@@ -692,6 +692,7 @@ const swapSources = computed<SwapSource[]>(() => {
 const swapCategory = computed(() => (swapSource.value === 'upload' ? imageCategory.value : materials.value.find((item) => item.id === selectedBackgroundMaterialIds.value[0])?.category || 'general'))
 const swapJobs = useSceneSwapJobs()
 const swapBusy = swapJobs.busy
+const swapOpenId = swapJobs.openId
 let stopSwapJobs: (() => void) | undefined
 const selectedDownloadedVideos = computed(() =>
   downloadableParserVideos.value.filter((item) => selectedParserVideoIds.value.includes(item.id)),
@@ -1404,7 +1405,8 @@ onUnmounted(() => {
 
     <!-- ============ 换场景 ============ -->
     <template v-else-if="activeTab === 'swap'">
-    <div class="pm-split pm-split--swap">
+    <!-- 点开某批时，批次面板直接顶替选图区显示在上面；返回再回来 -->
+    <div v-if="!swapOpenId" class="pm-split pm-split--swap">
       <section class="pm-card pm-card--flush">
         <header class="pm-bar">
           <div class="pm-bar__title">

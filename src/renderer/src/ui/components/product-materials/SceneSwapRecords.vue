@@ -12,8 +12,8 @@ const jobs = useSceneSwapJobs()
 const { batches, busy, info, openId } = jobs
 const opened = computed(() => batches.value.find((item) => item.id === openId.value))
 const root = ref<HTMLElement | null>(null)
-// 点开（或刚开始换）时滚到批次面板，免得在页面下面看不到
-watch(openId, (id) => { if (id) void nextTick(() => root.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })) })
+// 点开（或刚开始换）时批次面板顶替选图区；滚到面板顶上，免得停在页面中间
+watch(openId, (id) => { if (id) void nextTick(() => root.value?.scrollIntoView({ block: 'nearest' })) })
 const title = computed(() => (locale.value === 'zh-CN' ? '换场景记录' : locale.value === 'vi-VN' ? 'Lịch sử đổi bối cảnh' : 'Swap history'))
 const waitingHint = computed(() => (locale.value === 'zh-CN' ? '试图好了，点开看看，满意就做完' : locale.value === 'vi-VN' ? 'Ảnh thử xong, mở ra xem' : 'Trial ready, open to continue'))
 const finished = (batch: SceneSwapBatch) => batch.items.filter((row) => ['passed', 'review', 'failed', 'rejected'].includes(row.status)).length
