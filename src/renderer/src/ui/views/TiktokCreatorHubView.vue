@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
-import { AlertCircle, CheckCircle2, ChevronLeft, Clapperboard, Info, LayoutDashboard, Package, Percent, Receipt, RefreshCw, Store, UserCog, UserSearch, Users, Wallet } from 'lucide-vue-next'
+import { AlertCircle, CheckCircle2, Clapperboard, Info, LayoutDashboard, Package, Percent, Receipt, RefreshCw, Store, UserCog, UserSearch, Users, Wallet } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import type {
   CreatorHubContact,
@@ -45,7 +44,6 @@ const ALL = 'all'
 const SHOP_KEY = 'creatorHub.currentShop'
 const TAB_KEY = 'creatorHub.tab'
 
-const router = useRouter()
 const { t } = useI18n()
 const api = window.api.tiktokCreatorHub
 
@@ -411,7 +409,6 @@ onBeforeUnmount(() => {
 <template>
   <div class="vg-scope vg-page ch-page" data-testid="creator-hub-page">
     <header class="vg-page-head">
-      <button class="vg-icon-btn" type="button" :title="t('creatorHub.actions.back')" @click="router.push('/plugins')"><ChevronLeft :size="18" /></button>
       <span class="vg-page-head__icon"><Users :size="20" /></span>
       <div class="vg-page-head__text">
         <h1>{{ t('creatorHub.title') }}</h1>

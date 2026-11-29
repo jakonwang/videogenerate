@@ -32,6 +32,7 @@
   "settingsGroup": "AI Nhà sản xuất",
   "nav": {
     "garmentStudio": "AI chỉnh ảnh",
+    "frameScene": "Tách ảnh đổi cảnh",
     "workbench": "Bàn làm việc",
     "inbox": "Hộp duyệt",
     "groupCreate": "Sáng tạo",
@@ -61,10 +62,18 @@
       "templates": "Thư viện mẫu",
       "tasks": "Tác vụ",
       "assets": "Tư liệu",
-      "models": "Người mẫu",
+      "models": "Người mẫu video",
+      "photoModels": "Người mẫu ảnh",
+      "scenes": "Bối cảnh",
+      "products": "Sản phẩm",
+      "listings": "Đăng bán",
+      "shops": "Cửa hàng",
+      "creators": "KOC",
+      "inventory": "Bán hàng & tồn kho",
+      "gmv": "GMV MAX",
       "overview": "Tổng quan"
     },
-    "library": "Thư viện tư liệu",
+    "library": "Tư liệu",
     "launch": "Lên hàng"
   },
   "line": {
@@ -816,7 +825,7 @@
     "back": "Về hộp công cụ",
     "groupDesc": {
       "source": "Tìm, cắt và gom tư liệu",
-      "image": "Đổi sản phẩm, thêm thương hiệu",
+      "image": "Chỉnh ảnh, thêm thương hiệu",
       "video": "Phụ đề và watermark",
       "operations": "Quảng cáo, đăng bán, KOC và tồn kho"
     },
@@ -834,6 +843,10 @@
       "live-slicer": {
         "name": "Cắt livestream",
         "desc": "Cắt bản ghi livestream hoặc video dài thành đoạn ngắn"
+      },
+      "garment-studio": {
+        "name": "AI chỉnh ảnh",
+        "desc": "Ảnh người mẫu, đổi người mẫu, đổi sản phẩm"
       },
       "product-image-materials": {
         "name": "Tách ảnh đổi cảnh",

@@ -12,7 +12,6 @@ import {
   Images,
   Settings,
   Scissors,
-  Shirt,
   BarChart3,
   Clapperboard,
   Building2,
@@ -22,6 +21,7 @@ import {
   ArrowLeft,
   Check,
   Zap,
+  WandSparkles,
 } from "lucide-vue-next";
 import { storeToRefs } from "pinia";
 import TitleBar from "./components/TitleBar.vue";
@@ -31,7 +31,7 @@ import AssetLibraryPickerHost from "./components/AssetLibraryPickerHost.vue";
 import AiProducerPanel from "./components/ai/AiProducerPanel.vue";
 import AiCommandBar from "./components/ai/AiCommandBar.vue";
 import AiNotices from "./components/ai/AiNotices.vue";
-import { lastSectionTab, sectionActive } from "./navigation/sectionTabs";
+import { lastSectionTab, sectionActive, sectionForPath, sectionGroup, type SectionGroup } from "./navigation/sectionTabs";
 import { useAiProducerStore } from "@/stores/aiProducer";
 import { useCloneTopbarStore } from "@/stores/cloneTopbar";
 import { useDesignInspectorStore } from "@/stores/designInspector";
@@ -70,8 +70,17 @@ const topUserPlan = computed(() => {
 const isToolRoute = computed(() =>
   route.path === '/plugins' ||
   route.path === '/live-slicer' ||
-  (route.path.startsWith('/plugins/') && !route.path.startsWith('/plugins/tiktok-creative-studio') && !route.path.startsWith('/plugins/muse-creative-studio') && !route.path.startsWith('/plugins/live-photo-generator')),
+  route.path.startsWith('/garment-studio') ||
+  // 并进主菜单标签的插件（创意室、上架、达人、库存、GMV MAX……）不算「更多工具」
+  (route.path.startsWith('/plugins/') && !sectionForPath(route.path) && !route.path.startsWith('/plugins/product-image-materials')),
 )
+
+/** 合并入口：回到上次用的标签；那个标签被后台关了就去第一个能用的 */
+function sectionTarget(key: SectionGroup["key"]) {
+  const allowed = (to: string) => cloudAuth.hasFeature(featureForPath(to));
+  const last = lastSectionTab(key);
+  return allowed(last.to) ? last.to : sectionGroup(key).tabs.find((tab) => allowed(tab.to))?.to ?? last.to;
+}
 
 const allNavItems = computed(() => [
   {
@@ -90,16 +99,17 @@ const allSections = computed(() => [
     title: t("ai.nav.groupProduct"),
     items: [
       { to: "/product-research", icon: SearchCheck, label: t("nav.productResearch"), active: route.path.startsWith("/product-research") },
-      { to: "/products", icon: FolderOpen, label: t("ai.nav.products"), active: route.path.startsWith("/products") },
+      { to: sectionTarget("products"), icon: FolderOpen, label: t("ai.nav.products"), active: sectionActive("products", route.path) },
     ],
   },
   {
     title: t("ai.nav.groupContent"),
     items: [
       { to: "/launch", icon: Zap, label: t("ai.nav.launch"), active: route.path.startsWith("/launch") },
-      { to: lastSectionTab("library").to, icon: Images, label: t("ai.nav.assets"), active: sectionActive("library", route.path) },
-      { to: "/garment-studio", icon: Shirt, label: t("ai.nav.garmentStudio"), active: route.path.startsWith("/garment-studio") },
-      { to: lastSectionTab("aiVideo").to, icon: Clapperboard, label: t("ai.nav.aiVideo"), active: sectionActive("aiVideo", route.path) },
+      { to: sectionTarget("library"), icon: Images, label: t("ai.nav.assets"), active: sectionActive("library", route.path) },
+      // 拆图换景在主菜单（素材管理下面）；智能修图收进「更多工具」
+      { to: "/plugins/product-image-materials", icon: WandSparkles, label: t("ai.nav.frameScene"), active: route.path.startsWith("/plugins/product-image-materials") },
+      { to: sectionTarget("aiVideo"), icon: Clapperboard, label: t("ai.nav.aiVideo"), active: sectionActive("aiVideo", route.path) },
       { to: "/production", icon: Scissors, label: t("ai.nav.production"), active: sectionActive("production", route.path) },
     ],
   },
@@ -107,8 +117,8 @@ const allSections = computed(() => [
     title: t("ai.nav.groupSell"),
     items: [
       { to: "/publish", icon: Send, label: t("ai.nav.publish"), active: route.path.startsWith("/publish") },
-      { to: "/shops", icon: Building2, label: t("ai.nav.shops"), active: route.path.startsWith("/shops") },
-      { to: "/insights", icon: BarChart3, label: t("ai.nav.insights"), active: route.path.startsWith("/insights") },
+      { to: sectionTarget("shops"), icon: Building2, label: t("ai.nav.shops"), active: sectionActive("shops", route.path) },
+      { to: sectionTarget("insights"), icon: BarChart3, label: t("ai.nav.insights"), active: sectionActive("insights", route.path) },
     ],
   },
   {

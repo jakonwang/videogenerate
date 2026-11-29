@@ -5,10 +5,12 @@ import { useI18n } from 'vue-i18n'
 import { Copy, FolderOpen, Minus, Square, X } from 'lucide-vue-next'
 import AiTitlebarActions from './ai/AiTitlebarActions.vue'
 import SectionTabs from '../navigation/SectionTabs.vue'
+import { featureForPath, useCloudAuthStore } from '@/stores/cloudAuth'
 import brandIconAsset from '../../../../../resources/icon-brand-green.png'
 
 const { t } = useI18n()
 const route = useRoute()
+const cloudAuth = useCloudAuthStore()
 const maximized = ref(false)
 
 async function sync() {
@@ -49,7 +51,7 @@ async function close() {
       <span class="vg-titlebar__subtitle">{{ t('titleBar.productSubtitle') }}</span>
     </div>
 
-    <SectionTabs v-if="!route.meta.public" :translate="(key) => t(key)" />
+    <SectionTabs v-if="!route.meta.public" :translate="(key) => t(key)" :allow="(to) => cloudAuth.hasFeature(featureForPath(to))" />
     <div class="vg-titlebar__drag" @dblclick="toggleMax"></div>
 
     <div class="vg-titlebar__actions">

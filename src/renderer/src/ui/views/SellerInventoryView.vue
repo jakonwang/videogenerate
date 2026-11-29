@@ -7,7 +7,6 @@ import {
   ArrowDownRight,
   ArrowUpRight,
   Boxes,
-  ChevronLeft,
   Cookie,
   ExternalLink,
   Flame,
@@ -401,7 +400,6 @@ watch(onlyUnmapped, () => { mappingLimit.value = PAGE_ROWS })
         <p>{{ t('sellerInv.subtitle') }}</p>
       </div>
       <div class="vg-page-head__actions">
-        <button type="button" class="vg-btn vg-btn--ghost" @click="router.push('/plugins')"><ChevronLeft :size="15" />{{ t('sellerInv.back') }}</button>
       </div>
     </header>
 

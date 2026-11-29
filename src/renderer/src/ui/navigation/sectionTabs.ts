@@ -1,5 +1,5 @@
 import type { Component } from 'vue'
-import { Clapperboard, Film, Layers, LayoutDashboard, CopyPlus, Images, LayoutTemplate, ListVideo, PlaySquare, Scissors, Sparkles, Wand2 } from 'lucide-vue-next'
+import { BarChart3, Boxes, Building2, Clapperboard, Film, FolderOpen, Layers, LayoutDashboard, CopyPlus, Images, LayoutTemplate, ListVideo, PlaySquare, Scissors, ShoppingBag, Sparkles, UserRound, Users, Wand2 } from 'lucide-vue-next'
 
 /**
  * 侧边栏的合并入口：一个入口下的几个页面在页面上方用标签切换（菜单更短，功能都还在、地址不变）。
@@ -21,7 +21,7 @@ export type SectionTab = {
 }
 
 export type SectionGroup = {
-  key: 'aiVideo' | 'production' | 'library'
+  key: 'aiVideo' | 'production' | 'library' | 'products' | 'shops' | 'insights'
   /** 侧边栏上这个入口的名字（标签条左侧也显示） */
   labelKey: string
   zh: string
@@ -37,7 +37,7 @@ export const SECTION_GROUPS: SectionGroup[] = [
     // AI 出片：复刻 / tk创意室 / 图生视频（复刻项目里面有自己的步骤条，不显示这些标签）
     key: 'aiVideo',
     labelKey: 'ai.nav.aiVideo',
-    zh: 'AI 出片',
+    zh: '智能出片',
     icon: Clapperboard,
     tabs: [
       { key: 'clone', to: '/clone', labelKey: 'ai.nav.tabs.clone', zh: '爆款复刻', icon: CopyPlus, match: exact('/clone', '/clone/cloud') },
@@ -61,14 +61,50 @@ export const SECTION_GROUPS: SectionGroup[] = [
     ],
   },
   {
-    // 素材库：素材 / 模特
+    // 素材管理：素材 / 视频模特（复刻用）/ 图片模特（智能修图用）/ 场景（智能修图、拆图换景共用）
     key: 'library',
     labelKey: 'ai.nav.assets',
-    zh: '素材库',
+    zh: '素材管理',
     icon: Images,
     tabs: [
       { key: 'assets', to: '/asset-library', labelKey: 'ai.nav.tabs.assets', zh: '素材', icon: Images, match: under('/asset-library', '/assets') },
-      { key: 'models', to: '/models', labelKey: 'ai.nav.tabs.models', zh: '模特', icon: Sparkles, match: under('/models') },
+      { key: 'models', to: '/models', labelKey: 'ai.nav.tabs.models', zh: '视频模特', icon: Sparkles, match: under('/models') },
+      { key: 'photoModels', to: '/photo-models', labelKey: 'ai.nav.tabs.photoModels', zh: '图片模特', icon: UserRound, match: under('/photo-models') },
+      { key: 'scenes', to: '/scenes', labelKey: 'ai.nav.tabs.scenes', zh: '场景', icon: Images, match: under('/scenes') },
+    ],
+  },
+  {
+    // 商品管理：商品 / 上架（TikTok 上架助手）
+    key: 'products',
+    labelKey: 'ai.nav.products',
+    zh: '商品管理',
+    icon: FolderOpen,
+    tabs: [
+      { key: 'products', to: '/products', labelKey: 'ai.nav.tabs.products', zh: '商品', icon: FolderOpen, match: under('/products') },
+      { key: 'listings', to: '/plugins/tiktok-listing-helper', labelKey: 'ai.nav.tabs.listings', zh: '上架', icon: ShoppingBag, match: under('/plugins/tiktok-listing-helper', '/listings') },
+    ],
+  },
+  {
+    // 店铺管理：店铺 / 达人 / 销售与库存
+    key: 'shops',
+    labelKey: 'ai.nav.shops',
+    zh: '店铺管理',
+    icon: Building2,
+    tabs: [
+      { key: 'shops', to: '/shops', labelKey: 'ai.nav.tabs.shops', zh: '店铺', icon: Building2, match: under('/shops') },
+      { key: 'creators', to: '/plugins/tiktok-creator-hub', labelKey: 'ai.nav.tabs.creators', zh: '达人', icon: Users, match: under('/plugins/tiktok-creator-hub', '/creators') },
+      { key: 'inventory', to: '/plugins/seller-inventory', labelKey: 'ai.nav.tabs.inventory', zh: '销售与库存', icon: Boxes, match: under('/plugins/seller-inventory', '/sales') },
+    ],
+  },
+  {
+    // 数据复盘：总览 / GMV MAX
+    key: 'insights',
+    labelKey: 'ai.nav.insights',
+    zh: '数据复盘',
+    icon: BarChart3,
+    tabs: [
+      { key: 'insights', to: '/insights', labelKey: 'ai.nav.tabs.overview', zh: '总览', icon: LayoutDashboard, match: under('/insights') },
+      { key: 'gmv', to: '/plugins/tiktok-gmv-max-optimizer', labelKey: 'ai.nav.tabs.gmv', zh: 'GMV MAX', icon: BarChart3, match: under('/plugins/tiktok-gmv-max-optimizer', '/gmv') },
     ],
   },
 ]

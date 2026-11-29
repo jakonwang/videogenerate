@@ -14,7 +14,9 @@ import {
   Download,
   Eye,
   FolderPlus,
-  Images,
+  Shirt,
+  Stamp,
+  Tag,
   Infinity as InfinityIcon,
   Inbox,
   Layers,
@@ -30,7 +32,6 @@ import {
   ShieldCheck,
   ShoppingBag,
   Sparkles,
-  Users,
   Wand2,
   XCircle,
   AlertTriangle,
@@ -178,16 +179,20 @@ const autopilotStages = computed(() => [
 ].map((stage) => ({ ...stage, title: t(`ai.home.autopilot.stages.${stage.key}.title`), sub: t(`ai.home.autopilot.stages.${stage.key}.sub`) })))
 
 // ── Bottom row ───────────────────────────────────────────────────────────────
+// 工具箱只放「更多工具」里的小工具（主菜单里有的不重复放），名字和说明跟「更多工具」页一致
 const tools = computed(() => [
-  { key: 'parser', to: '/plugins/video-parser-download', icon: Download, tone: 'teal' },
-  { key: 'subtitle', to: '/plugins/video-batch-subtitle', icon: Captions, tone: 'indigo' },
-  { key: 'materials', to: '/plugins/product-image-materials', icon: Images, tone: 'blue' },
-  { key: 'production', to: '/production', icon: Scissors, tone: 'violet' },
-  { key: 'creators', to: '/plugins/tiktok-creator-hub', icon: Users, tone: 'violet' },
-  { key: 'gmv', to: '/plugins/tiktok-gmv-max-optimizer', icon: BarChart3, tone: 'orange' },
-  { key: 'inventory', to: '/plugins/dianxiaomi-inventory', icon: Package, tone: 'blue' },
+  { key: 'video-parser-download', to: '/plugins/video-parser-download', icon: Download, tone: 'teal' },
+  { key: 'live-slicer', to: '/live-slicer', icon: Scissors, tone: 'orange' },
+  { key: 'garment-studio', to: '/garment-studio', icon: Shirt, tone: 'violet' },
+  { key: 'product-watermark', to: '/plugins/product-watermark', icon: Tag, tone: 'blue' },
+  { key: 'video-batch-subtitle', to: '/plugins/video-batch-subtitle', icon: Captions, tone: 'indigo' },
+  { key: 'video-batch-watermark', to: '/plugins/video-batch-watermark', icon: Stamp, tone: 'teal' },
   { key: 'all', to: '/plugins', icon: LayoutGrid, tone: 'slate' },
-].map((tool) => ({ ...tool, title: t(`ai.home.tools.${tool.key}`) })))
+].map((tool) => ({
+  ...tool,
+  title: tool.key === 'all' ? t('ai.home.tools.all') : t(`ai.tools.items.${tool.key}.name`),
+  desc: tool.key === 'all' ? t('ai.home.toolDesc.all') : t(`ai.tools.items.${tool.key}.desc`),
+})))
 
 const BRIEF_ROWS = 4
 const PROJECT_ROWS = 4
@@ -411,7 +416,7 @@ onBeforeUnmount(() => unsubscribe?.())
           <span class="home-panel__title"><LayoutGrid :size="18" /> {{ t('ai.home.quickTools') }}</span>
         </header>
         <div class="home-quick__grid">
-          <button v-for="tool in tools" :key="tool.key" type="button" class="home-quick__tool" :class="`home-quick__tool--${tool.tone}`" :title="t(`ai.home.toolDesc.${tool.key}`)" @click="router.push(tool.to)">
+          <button v-for="tool in tools" :key="tool.key" type="button" class="home-quick__tool" :class="`home-quick__tool--${tool.tone}`" :title="tool.desc" @click="router.push(tool.to)">
             <component :is="tool.icon" :size="24" />
             <span>{{ tool.title }}</span>
           </button>

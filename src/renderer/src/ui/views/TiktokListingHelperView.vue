@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import { thumbnailUrl } from '@/lib/localMedia'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import {
   CheckCircle2,
   ChevronDown,
-  ChevronLeft,
   CircleAlert,
   Download,
   Eye,
@@ -58,7 +57,6 @@ type ExportCategoryConfig = {
   productAttributes: string
 }
 
-const router = useRouter()
 const route = useRoute()
 const { t: tr, locale } = useI18n()
 
@@ -615,7 +613,6 @@ onBeforeUnmount(() => {
           <p>{{ activeTab === 'list' ? tr('autoUi.k_13ba9420d681') : tr('autoUi.k_5040843bf739') }}</p>
         </div>
         <div class="vg-page-head__actions">
-          <button class="vg-btn vg-btn--ghost" type="button" @click="router.push('/plugins')"><ChevronLeft :size="15" />{{ tr('ai.tools.back') }}</button>
           <button class="vg-btn" type="button" @click="openExportConfigDialog"><Pencil :size="15" />{{ tr('autoUi.k_3d05c8ad5e08') }}</button>
           <button class="vg-btn" type="button" @click="openCreate"><Plus :size="15" />{{ activeTab === 'list' ? tr('autoUi.k_78e54d4ece28') : tr('autoUi.k_8d420ca267bb') }}</button>
           <button class="vg-btn vg-btn--primary" type="button" :disabled="exporting" @click="exportExcel"><Download :size="15" />{{ exporting ? tr('autoUi.k_a2c0cf876cfc') : tr('autoUi.k_10462051c131') }}</button>

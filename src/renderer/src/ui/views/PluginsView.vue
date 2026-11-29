@@ -4,24 +4,18 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import {
   ArrowRight,
-  BarChart3,
-  Boxes,
   Captions,
   Download,
   FolderInput,
   History,
   Image,
-  Images,
   Film,
-  Package,
-  Replace,
   Scissors,
   Search,
-  ShoppingBag,
+  Shirt,
   Stamp,
   Store,
   Tag,
-  Users,
   Wrench,
 } from 'lucide-vue-next'
 import { featureForPath, useCloudAuthStore } from '@/stores/cloudAuth'
@@ -38,16 +32,12 @@ const recentIds = ref<string[]>([])
 const TOOLS: Tool[] = [
   { id: 'video-parser-download', route: '/plugins/video-parser-download', icon: Download, group: 'source' },
   { id: 'live-slicer', route: '/live-slicer', icon: Scissors, group: 'source' },
-  { id: 'product-image-materials', route: '/plugins/product-image-materials', icon: Images, group: 'source' },
-  { id: 'product-replacement', route: '/plugins/product-replacement', icon: Replace, group: 'image' },
+  { id: 'garment-studio', route: '/garment-studio', icon: Shirt, group: 'image' },
   { id: 'product-watermark', route: '/plugins/product-watermark', icon: Tag, group: 'image' },
   { id: 'video-batch-subtitle', route: '/plugins/video-batch-subtitle', icon: Captions, group: 'video' },
   { id: 'video-batch-watermark', route: '/plugins/video-batch-watermark', icon: Stamp, group: 'video' },
-  { id: 'tiktok-gmv-max-optimizer', route: '/plugins/tiktok-gmv-max-optimizer', icon: BarChart3, group: 'operations' },
-  { id: 'tiktok-listing-helper', route: '/plugins/tiktok-listing-helper', icon: ShoppingBag, group: 'operations' },
-  { id: 'tiktok-creator-hub', route: '/plugins/tiktok-creator-hub', icon: Users, group: 'operations' },
-  { id: 'seller-inventory', route: '/plugins/seller-inventory', icon: Boxes, group: 'operations' },
-  { id: 'dianxiaomi-inventory', route: '/plugins/dianxiaomi-inventory', icon: Package, group: 'operations' },
+  // 上架 → 商品管理、达人 / 销售与库存 → 店铺管理、GMV MAX → 数据复盘（顶栏标签）；
+  // 商品替换并进智能修图「换商品」；店小秘不再用。这里只放偶尔用的小工具（地址都还在）
 ]
 
 // Each group has its own icon and tint, so the four panels read apart at a glance.

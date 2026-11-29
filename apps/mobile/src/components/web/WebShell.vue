@@ -5,7 +5,7 @@
  */
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Clapperboard, FolderOpen, House, PanelLeftClose, PanelLeftOpen, Scissors, Settings, Wrench, Zap } from 'lucide-vue-next'
+import { BarChart3, Building2, Clapperboard, FolderOpen, House, PanelLeftClose, PanelLeftOpen, Scissors, Settings, WandSparkles, Wrench, Zap } from 'lucide-vue-next'
 import type { Component } from 'vue'
 import { lastSectionTab, sectionActive } from '@desktop-src/ui/navigation/sectionTabs'
 import DsMainLayout from '@design/layout/MainLayout.vue'
@@ -54,28 +54,33 @@ const navItems = computed(() => [
 // 复刻 / tk创意室 / 图生视频 are one entry (智能出片), 模特库 sits under 素材管理 and 模板库 under 批量混剪 —
 // the pages switch with tabs on top (SectionTabs).
 const SECTIONS: Array<{ title: string; keys: string[] }> = [
-  { title: '找商品', keys: ['research', 'products'] },
-  { title: '做内容', keys: ['launch', 'assets', 'garment-studio', 'ai-video', 'production', 'works'] },
-  { title: '卖出去', keys: ['publish', 'shops', 'insights'] },
+  { title: '找商品', keys: ['research', 'products-section'] },
+  { title: '做内容', keys: ['launch', 'assets', 'frame-scene', 'ai-video', 'production', 'works'] },
+  { title: '卖出去', keys: ['publish', 'shops-section', 'insights-section'] },
 ]
 /** Sidebar-only labels (the phone grid keeps the module names in lib/modules.ts). */
 const NAV_LABELS: Record<string, string> = {
   research: '数据选品',
   products: '商品管理',
-  'garment-studio': '智能修图',
   works: '作品管理',
   shops: '店铺管理',
   insights: '数据复盘',
 }
 /** 合并入口：侧边栏一项，进入后在页面上方切换 */
-const MERGED: Record<string, { name: string; icon: Component; group: 'aiVideo' | 'library' | 'production' }> = {
+const MERGED: Record<string, { name: string; icon: Component; group: 'aiVideo' | 'library' | 'production' | 'products' | 'shops' | 'insights' }> = {
+  // 上架 → 商品管理；达人、销售与库存 → 店铺管理；GMV MAX → 数据复盘（顶栏标签切换，和电脑端一样）
+  'products-section': { name: '商品管理', icon: FolderOpen, group: 'products' },
+  'shops-section': { name: '店铺管理', icon: Building2, group: 'shops' },
+  'insights-section': { name: '数据复盘', icon: BarChart3, group: 'insights' },
   'ai-video': { name: '智能出片', icon: Clapperboard, group: 'aiVideo' },
   assets: { name: '素材管理', icon: FolderOpen, group: 'library' },
   production: { name: '批量混剪', icon: Scissors, group: 'production' },
 }
 /** 一键上新：只在网页（电脑端同一个页面，跑在服务器引擎上），手机 App 的模块宫格里没有 */
 const LAUNCH_MODULE = { key: 'launch', name: '一键上新', icon: Zap, route: '/launch', group: 'create', phase: 1, description: '' } as MobileModule
-const TOOL_ROUTES = ['/toolbox', '/tools/', '/product-images', '/product-replace', '/product-watermark', '/listings', '/gmv', '/creators', '/inventory', '/sales', '/business?tab=creators', '/business?tab=inventory']
+/** 拆图换景：网页宽屏就是电脑端同一个页面（/product-images）；智能修图收进「更多工具」 */
+const FRAME_SCENE_MODULE = { key: 'frame-scene', name: '拆图换景', icon: WandSparkles, route: '/product-images', group: 'create', phase: 2, description: '' } as MobileModule
+const TOOL_ROUTES = ['/toolbox', '/tools/', '/garment-studio', '/scene-swap', '/product-replace', '/product-watermark', '/inventory']
 const byKey = new Map(MODULES.map((item) => [item.key, item]))
 const sections = computed(() =>
   SECTIONS.map((section) => ({
@@ -83,6 +88,7 @@ const sections = computed(() =>
     items: section.keys
       .map((key) => {
         if (key === 'launch') return isWeb ? LAUNCH_MODULE : undefined
+        if (key === 'frame-scene') return isWeb ? FRAME_SCENE_MODULE : byKey.get(key)
         const merged = MERGED[key]
         if (!merged) return byKey.get(key)
         // Route of the tab used last (desktop paths redirect to the web pages).

@@ -2,7 +2,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { ChevronDown, ImagePlus, Images, Layers, LoaderCircle, Plus, Shirt, UserRound, X } from 'lucide-vue-next'
+import { ChevronDown, ImagePlus, Layers, LoaderCircle, Plus, Shirt, X } from 'lucide-vue-next'
 import { PRODUCT_VIEWS, SCENE_SWAP_MAX_IMAGES, SCENE_SWAP_MAX_SCENES, SCENE_SWAP_TASKS, TRYON_DEFAULT_SHOTS, TRYON_MAX_PRODUCT_IMAGES, TRYON_SHOTS, productViewOf, styleGroupOf, tryonShotsFor, type ProductView, type SceneSwapBatch, type SceneSwapInfo, type SceneSwapItem, type SceneSwapMode, type SceneSwapScene, type SceneSwapSize, type SceneSwapTask, type SwapModel, type TryonShot } from '../../../../shared/sceneSwap'
 import { openAssetLibraryPicker } from '@/lib/assetLibraryPicker'
 import BatchPanel from './garment-studio/BatchPanel.vue'
@@ -71,7 +71,9 @@ const go = (name: string) => router.push({ query: name ? { pane: name } : {} })
 /** 换场景（只换背景）归「拆图换景」，这里只管改人和衣服；老的换场景批次照样能看 */
 const STUDIO_TASKS = SCENE_SWAP_TASKS.filter((name) => name !== 'scene')
 const FRAME_SCENE_ROUTE = '/plugins/product-image-materials'
-const PANES = [{ name: '', icon: Plus }, { name: 'batches', icon: Layers }, { name: 'models', icon: UserRound }, { name: 'scenes', icon: Images }]
+/** 模特、场景库在「素材管理 · 图片模特 / 场景」统一管理，这里只挑 */
+const PANES = [{ name: '', icon: Plus }, { name: 'batches', icon: Layers }]
+const LIBRARY_PANES: Record<string, string> = { models: '/photo-models', scenes: '/scenes' }
 const SIZES: SceneSwapSize[] = ['original', '3:4', '1:1', '9:16']
 const canStart = computed(() => total.value > 0 && !uploading.value && !busy.value && (!needModel.value || Boolean(model.value)) && (task.value !== 'product' || product.value.fileIds.length > 0) && !blocked.value && !(task.value === 'tryon' && total.value > SCENE_SWAP_MAX_IMAGES))
 
@@ -234,20 +236,6 @@ async function uploadModel() {
     uploadingModel.value = false
   }
 }
-async function removeModel(item: SwapModel) {
-  if (!window.confirm(k('confirmRemoveModel', { name: item.name }))) return
-  await guard(async () => {
-    await api.removeModel(item.id)
-    await loadInfo()
-  })
-}
-async function removeScene(scene: SceneSwapScene) {
-  if (!window.confirm(k('confirmRemoveScene', { name: scene.name }))) return
-  await guard(async () => {
-    await api.removeScene(scene.id)
-    await loadInfo()
-  })
-}
 
 /* ------------------------------------------------------------------ 批次 */
 
@@ -313,6 +301,8 @@ onMounted(() => {
 })
 onUnmounted(() => clearInterval(timer))
 watch(() => route.query.batch, () => { error.value = ''; notice.value = '' })
+// 老链接（?pane=models / scenes）去素材管理
+watch(pane, (name) => { if (LIBRARY_PANES[name]) void router.replace(LIBRARY_PANES[name]) }, { immediate: true })
 </script>
 
 <template>
@@ -335,19 +325,7 @@ watch(() => route.query.batch, () => { error.value = ''; notice.value = '' })
         <button v-for="item in PANES" :key="item.name" type="button" class="gs-tab" :class="{ 'is-active': pane === item.name }" :aria-current="pane === item.name ? 'page' : undefined" @click="go(item.name)"><component :is="item.icon" :size="15" />{{ k(`pane.${item.name || 'new'}`) }}<span v-if="item.name === 'batches' && batches.length" class="vg-count">{{ batches.length }}</span></button>
       </nav>
 
-      <div v-if="pane === 'scenes'" class="garment__scroll">
-        <p class="garment__lead">{{ k('sceneLibraryHint') }}</p>
-        <SceneGallery :scenes="info?.scenes ?? []" :selected="picked" :uploading="uploadingScene" manage @toggle="toggleScene" @upload="uploadScene" @remove="removeScene" />
-        <div v-if="picked.length" class="garment__use"><span>{{ k('pickedScenes', { count: picked.length }) }}</span><button type="button" class="vg-btn vg-btn--primary" @click="go('')">{{ k('useScenes') }}</button></div>
-      </div>
-
-      <div v-else-if="pane === 'models'" class="garment__scroll">
-        <p class="garment__lead">{{ k('modelLibraryHint') }}</p>
-        <ModelGallery :models="info?.models ?? []" :selected="modelId" :uploading="uploadingModel" manage @pick="modelId = modelId === $event ? '' : $event" @upload="uploadModel" @remove="removeModel" />
-        <div v-if="model" class="garment__use"><span>{{ k('pickedModel', { name: model.name }) }}</span><button type="button" class="vg-btn" @click="setTask('model'); go('')">{{ k('useForModel') }}</button><button type="button" class="vg-btn vg-btn--primary" @click="setTask('tryon'); go('')">{{ k('useForTryon') }}</button></div>
-      </div>
-
-      <div v-else-if="pane === 'batches'" class="garment__scroll">
+      <div v-if="pane === 'batches'" class="garment__scroll">
         <div v-if="batches.length" class="garment__batches">
           <button v-for="item in batches" :key="item.id" type="button" class="tile" @click="router.push({ query: { batch: item.id } })">
             <span class="tile__cover"><SwapImage v-for="row in [...item.items].sort((a, b) => Number(Boolean(b.outputFileId)) - Number(Boolean(a.outputFileId))).slice(0, 3)" :key="row.id" :file-id="row.outputFileId || row.sourceFileId" :width="140" /></span>

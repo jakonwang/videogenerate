@@ -47,7 +47,7 @@ async function download(items: SceneSwapItem[]) {
     </header>
     <div class="ssr__grid">
       <button v-for="item in batches.slice(0, 12)" :key="item.id" type="button" class="ssr__tile" @click="openId = item.id">
-        <span class="ssr__cover"><SwapImage v-for="row in covers(item)" :key="row.id" :file-id="row.outputFileId || row.sourceFileId" :width="140" /></span>
+        <span class="ssr__cover" :style="{ gridTemplateColumns: `repeat(${covers(item).length}, 1fr)` }"><SwapImage v-for="row in covers(item)" :key="row.id" :file-id="row.outputFileId || row.sourceFileId" :width="320" /></span>
         <strong>{{ item.title }}</strong>
         <small :class="{ 'is-ready': item.status === 'trial_ready' }">{{ item.status === 'trial_ready' ? waitingHint : t(`ai.sceneSwap.batchStatus.${item.status}`) }} · {{ t('ai.sceneSwap.done', { done: finished(item), total: item.items.length }) }}</small>
       </button>
@@ -59,7 +59,9 @@ async function download(items: SceneSwapItem[]) {
 .ssr { --gs-line: var(--theme-border); --gs-well: var(--theme-panel-soft); --gs-hover: var(--theme-control-hover); --gs-bg: var(--theme-shell); --gs-panel: var(--theme-panel); }
 .ssr__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px 16px; }
 .ssr__tile { min-width: 0; padding: 0; border: 0; background: none; color: var(--theme-text); text-align: left; cursor: pointer; }
-.ssr__cover { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; overflow: hidden; border-radius: 8px; background: var(--gs-well); transition: opacity .15s; }
+/* 只有一两张时也铺满整块，不留空 */
+.ssr__cover { display: grid; gap: 2px; height: 124px; overflow: hidden; border-radius: 8px; background: var(--gs-well); transition: opacity .15s; }
+.ssr__cover :deep(.swap-img) { height: 100%; aspect-ratio: auto; }
 .ssr__tile:hover .ssr__cover { opacity: .85; }
 .ssr__tile strong { display: block; margin-top: 8px; overflow: hidden; font-size: 13px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
 .ssr__tile small { color: var(--theme-text-muted); font-size: 12px; }

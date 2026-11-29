@@ -127,6 +127,17 @@ const router = createRouter({
           name: "garment-studio",
           component: () => import("@/ui/views/GarmentStudioView.vue"),
         },
+        // 素材管理 · 图片模特 / 场景（智能修图、拆图换景共用）
+        {
+          path: "photo-models",
+          name: "photo-models",
+          component: () => import("@/ui/views/SceneSwapLibraryView.vue"),
+        },
+        {
+          path: "scenes",
+          name: "scene-library",
+          component: () => import("@/ui/views/SceneSwapLibraryView.vue"),
+        },
         {
           path: "plugins/product-replacement",
           name: "plugin-product-replacement",

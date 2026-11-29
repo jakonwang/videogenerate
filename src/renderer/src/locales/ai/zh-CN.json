@@ -32,6 +32,7 @@
   "settingsGroup": "AI 制片人",
   "nav": {
     "garmentStudio": "智能修图",
+    "frameScene": "拆图换景",
     "workbench": "工作总览",
     "inbox": "审核收件箱",
     "groupCreate": "创作",
@@ -61,10 +62,18 @@
       "templates": "模板库",
       "tasks": "任务",
       "assets": "素材",
-      "models": "模特",
+      "models": "视频模特",
+      "photoModels": "图片模特",
+      "scenes": "场景",
+      "products": "商品",
+      "listings": "上架",
+      "shops": "店铺",
+      "creators": "达人",
+      "inventory": "销售与库存",
+      "gmv": "GMV MAX",
       "overview": "总览"
     },
-    "library": "素材库",
+    "library": "素材管理",
     "launch": "一键上新"
   },
   "line": {
@@ -624,7 +633,7 @@
       "creators": "合作达人、寄样和带货数据",
       "gmv": "盯投放素材，该停的停、该加的加",
       "inventory": "看库存，提醒补货和滞销",
-      "all": "图片、视频、运营工具都在这里"
+      "all": "找视频、修图、字幕水印的小工具都在这里"
     },
     "autopilot": {
       "badge": "一个人，一条龙",
@@ -809,14 +818,14 @@
   },
   "tools": {
     "title": "更多工具",
-    "desc": "素材获取、图片加工、视频后期和店铺运营工具，点开即用。",
+    "desc": "找视频、修图、加字幕加水印的小工具，点开即用。",
     "search": "搜索工具",
     "recent": "最近使用",
     "noMatch": "没有匹配的工具",
     "back": "返回工具箱",
     "groupDesc": {
       "source": "找视频、切片段、攒图片",
-      "image": "换商品、加品牌",
+      "image": "修图、加品牌",
       "video": "加字幕、加水印",
       "operations": "投放、上架、达人与库存，一处打理"
     },
@@ -834,6 +843,10 @@
       "live-slicer": {
         "name": "直播切片",
         "desc": "把直播录像或长视频切成可复用的短片段"
+      },
+      "garment-studio": {
+        "name": "智能修图",
+        "desc": "生成模特图、换模特、换商品"
       },
       "product-image-materials": {
         "name": "拆图换景",
@@ -1028,7 +1041,7 @@
     "noBatches": "还没有批次",
     "pickedScenes": "已选 {count} 个场景",
     "useScenes": "用这些场景",
-    "title": "AI 修图",
+    "title": "智能修图",
     "subtitle": "先免费试图，满意再出整批。",
     "sceneLibrary": "场景库",
     "sceneLibraryHint": "系统场景直接用，自己上传的三端都能看到。",
@@ -1189,7 +1202,7 @@
     "modelRights": "须有肖像使用权",
     "removeModel": "删除模特",
     "confirmRemoveModel": "删除模特「{name}」？",
-    "modelLibraryHint": "系统模特直接用；自己上传的，以及「模特库」里已同步的模特也在这里。",
+    "modelLibraryHint": "系统模特直接用；自己上传的，以及「视频模特」里已同步的模特也在这里。",
     "pickedModel": "已选 {name}",
     "useForModel": "去换模特",
     "useForTryon": "去生成模特图",

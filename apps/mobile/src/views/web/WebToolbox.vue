@@ -2,8 +2,9 @@
 /** 工具箱 — same layout as the desktop PluginsView: grouped tool cards with search. */
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { ArrowRight, BarChart3, Boxes, Captions, Download, Droplets, Film, ImagePlus, PackageSearch, Replace, Rocket, Scissors, Search, Stamp, Store, Warehouse, Wrench } from 'lucide-vue-next'
+import { ArrowRight, BarChart3, Boxes, Captions, Download, Droplets, Film, PackageSearch, Replace, Rocket, Scissors, Search, Shirt, Stamp, Store, Wrench } from 'lucide-vue-next'
 import PageHeader from '@/components/PageHeader.vue'
+import { isWeb } from '@/lib/platform'
 
 const router = useRouter()
 const query = ref('')
@@ -19,8 +20,8 @@ const GROUPS = [
   {
     title: '图片加工',
     tools: [
-      { name: '商品图素材', desc: 'AI 生成商品主图、上身图和细节特写', icon: ImagePlus, tone: 'blue', to: '/product-images' },
-      { name: '商品替换', desc: '把场景图里的商品批量换成你的商品', icon: Replace, tone: 'green', to: '/product-replace' },
+      { name: '智能修图', desc: '生成模特图、换模特、换商品', icon: Shirt, tone: 'blue', to: '/garment-studio' },
+      ...(isWeb ? [] : [{ name: '商品替换', desc: '把场景图里的商品批量换成你的商品', icon: Replace, tone: 'green', to: '/product-replace' }]),
       { name: '商品品牌水印', desc: '商品图裁成正方形并加上品牌水印', icon: Stamp, tone: 'violet', to: '/product-watermark' },
     ],
   },
@@ -39,7 +40,6 @@ const GROUPS = [
       { name: '达人管理', desc: '多店铺寄样管理与达人履约跟进', icon: PackageSearch, tone: 'violet', to: '/creators' },
       { name: 'GMV MAX 优化器', desc: '分析投放数据，给出预算与 ROI 调整建议', icon: Rocket, tone: 'green', to: '/gmv' },
       { name: '销售与库存', desc: '多店铺按统一 SKU 看每日销量、库存预警和爆款', icon: Boxes, tone: 'green', to: '/sales' },
-      { name: '店小秘库存分析', desc: '同步发货量，预测断货并提示补货', icon: Warehouse, tone: 'amber', to: '/inventory' },
       { name: '数据复盘', desc: '生产线产出、通过率和发布复盘', icon: BarChart3, tone: 'blue', to: '/business?tab=insights' },
     ],
   },
@@ -47,13 +47,14 @@ const GROUPS = [
 
 const groups = computed(() => {
   const word = query.value.trim().toLowerCase()
-  if (!word) return GROUPS
-  return GROUPS.map((group) => ({ ...group, tools: group.tools.filter((tool) => `${tool.name}${tool.desc}`.toLowerCase().includes(word)) })).filter((group) => group.tools.length)
+  const base = isWeb ? GROUPS.filter((group) => group.title !== '店铺运营') : GROUPS
+  if (!word) return base
+  return base.map((group) => ({ ...group, tools: group.tools.filter((tool) => `${tool.name}${tool.desc}`.toLowerCase().includes(word)) })).filter((group) => group.tools.length)
 })
 </script>
 
 <template>
-  <PageHeader title="工具箱" description="素材获取、图片加工、视频后期和店铺运营工具，点开即用。" :icon="Wrench">
+  <PageHeader title="工具箱" :description="isWeb ? '找视频、修图、加字幕加水印的小工具，点开即用。' : '素材获取、图片加工、视频后期和店铺运营工具，点开即用。'" :icon="Wrench">
     <template #actions>
       <label class="vg-search tb-search">
         <Search :size="14" />

@@ -32,6 +32,7 @@
   "settingsGroup": "AI Producer",
   "nav": {
     "garmentStudio": "AI photo edit",
+    "frameScene": "Frames & Scenes",
     "workbench": "Workbench",
     "inbox": "Review inbox",
     "groupCreate": "Create",
@@ -61,10 +62,18 @@
       "templates": "Templates",
       "tasks": "Tasks",
       "assets": "Assets",
-      "models": "Models",
+      "models": "Video models",
+      "photoModels": "Photo models",
+      "scenes": "Scenes",
+      "products": "Products",
+      "listings": "Listing",
+      "shops": "Shops",
+      "creators": "Creators",
+      "inventory": "Sales & stock",
+      "gmv": "GMV MAX",
       "overview": "Overview"
     },
-    "library": "Asset library",
+    "library": "Assets",
     "launch": "Launch"
   },
   "line": {
@@ -809,14 +818,14 @@
   },
   "tools": {
     "title": "Toolbox",
-    "desc": "Tools for sourcing, image editing, video post-production and shop operations.",
+    "desc": "Small tools for sourcing videos, photo edits, subtitles and watermarks.",
     "search": "Search tools",
     "recent": "Recently used",
     "noMatch": "No matching tools",
     "back": "Back to toolbox",
     "groupDesc": {
       "source": "Find, slice and collect",
-      "image": "Swap products, add branding",
+      "image": "Photo edits, branding",
       "video": "Subtitles and watermarks",
       "operations": "Ads, listings, creators and stock in one place"
     },
@@ -834,6 +843,10 @@
       "live-slicer": {
         "name": "Live slicer",
         "desc": "Cut live recordings or long videos into reusable clips"
+      },
+      "garment-studio": {
+        "name": "AI photo edit",
+        "desc": "Model shots, swap model, swap product"
       },
       "product-image-materials": {
         "name": "Frames & Scenes",
