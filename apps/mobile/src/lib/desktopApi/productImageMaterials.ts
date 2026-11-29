@@ -28,13 +28,14 @@ import {
 } from '../imageMaterials'
 import { downloadBlob } from '../platform'
 import { errorMessage } from '../session'
-import { listRecords } from '../sync'
+import { listRecords, requestSync } from '../sync'
 import { toast } from '../toast'
 import { markRunUsed, type VideoToolRunItem } from '../videoTools'
 import type { DesktopApi } from './contract'
 import { cloudFileIdOf, fileNameOf, getPathForFile, pickFiles } from './files'
 import { promptVersionApi } from './prompts'
 import parserApi from './videoParserDownload'
+import sceneSwapApi from './sceneSwap'
 
 const prompts = promptVersionApi(SYNC_COLLECTIONS.imageMaterialPrompts, 'Default Lifestyle', DEFAULT_DERIVED_IMAGE_PROMPT, upgradeDerivedPrompt)
 
@@ -198,6 +199,11 @@ const productImageMaterials = {
   retryBatch,
   createBackgroundVariants,
   createImageVariants,
+  // 网页版：云端换好的图服务器直接写进图片库，这里同步一次就能看到
+  importSceneResults: async () => {
+    await requestSync().catch(() => undefined)
+    return { count: 0 }
+  },
   listPromptVersions: prompts.listPromptVersions,
   savePromptVersion: prompts.savePromptVersion,
   activatePromptVersion: prompts.activatePromptVersion,
@@ -228,6 +234,8 @@ const productImageMaterials = {
 /** 这个页面打开期间替换的 window.api 部分 */
 export default {
   productImageMaterials,
+  // 换场景在云端跑，和「AI 修图」同一套接口
+  sceneSwap: sceneSwapApi.sceneSwap,
   videoParserDownload: { listItems: listParserVideos },
   pickFiles,
   getPathForFile,

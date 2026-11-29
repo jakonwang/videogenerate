@@ -1,0 +1,156 @@
+<script setup lang="ts">
+/** 拆图换景 · 换场景的设置卡片：随机场景 / 指定场景，两种都只换背景，人物和商品是原图像素 */
+import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
+import { LoaderCircle, Wand2, X } from 'lucide-vue-next'
+import { SCENE_SWAP_MAX_IMAGES, SCENE_SWAP_MAX_SCENES, SCENE_SWAP_MAX_VARIANTS } from '../../../../../shared/sceneSwap'
+import SceneGallery from '../../views/garment-studio/SceneGallery.vue'
+import { useSceneSwapJobs, type SwapSource } from './sceneSwapJobs'
+
+const props = defineProps<{ sources: SwapSource[]; category: string }>()
+const emit = defineEmits<{ started: [] }>()
+const { locale } = useI18n()
+const router = useRouter()
+const jobs = useSceneSwapJobs()
+const { info, busy, progress, error } = jobs
+
+const method = ref<'random' | 'pick'>('random')
+const variants = ref(2)
+const text = ref('')
+const picked = ref<string[]>([])
+const uploadingScene = ref(false)
+const tip = ref('')
+
+const c = computed(() => {
+  if (locale.value === 'zh-CN') return {
+    step: '换场景', hint: '只换背景，人物和商品保持原图不变。换好的图放进「图片库 · 换景图」',
+    method: '换法', random: '随机场景', pick: '指定场景',
+    randomDesc: 'AI 按描述生成新背景，每张都不一样', pickDesc: '从场景库里选，最多 {n} 个，每个场景出一张',
+    count: '每张出几张', text: '场景描述（可不填）', textHolder: '比如：大理石梳妆台，清晨阳光。不填就由系统挑',
+    start: '开始换场景', uploading: '正在上传原图', total: '共 {n} 张',
+    trial: '先免费试 {n} 张，满意再做完', cost: '每张 {p} 点', tooMany: '一批最多 {n} 张，请少选几张', noScene: '请选择场景',
+    tooManyScenes: '最多选 {n} 个场景', login: '去登录',
+  }
+  if (locale.value === 'vi-VN') return {
+    step: 'Đổi bối cảnh', hint: 'Chỉ đổi nền, người và sản phẩm giữ nguyên ảnh gốc.',
+    method: 'Cách đổi', random: 'Bối cảnh ngẫu nhiên', pick: 'Chọn bối cảnh',
+    randomDesc: 'AI tạo nền mới theo mô tả, mỗi ảnh một khác', pickDesc: 'Chọn từ thư viện, tối đa {n}, mỗi bối cảnh một ảnh',
+    count: 'Số ảnh mỗi ảnh gốc', text: 'Mô tả bối cảnh (không bắt buộc)', textHolder: 'Ví dụ: bàn trang điểm đá cẩm thạch, nắng sớm',
+    start: 'Bắt đầu đổi bối cảnh', uploading: 'Đang tải ảnh gốc', total: 'Tổng {n} ảnh',
+    trial: 'Thử miễn phí {n} ảnh trước', cost: '{p} điểm/ảnh', tooMany: 'Tối đa {n} ảnh mỗi lô', noScene: 'Hãy chọn bối cảnh',
+    tooManyScenes: 'Tối đa {n} bối cảnh', login: 'Đăng nhập',
+  }
+  return {
+    step: 'Swap scene', hint: 'Only the background changes; the person and product stay exactly as in the original.',
+    method: 'Method', random: 'Random scene', pick: 'Pick scenes',
+    randomDesc: 'AI makes a new background from the description, different each time', pickDesc: 'Pick up to {n} from the scene library, one image per scene',
+    count: 'Images per original', text: 'Scene description (optional)', textHolder: 'e.g. marble vanity, morning sun. Leave empty to let us choose',
+    start: 'Start swapping', uploading: 'Uploading originals', total: '{n} images',
+    trial: 'First {n} free to try, then finish the rest', cost: '{p} pts each', tooMany: 'Up to {n} images per batch', noScene: 'Pick a scene',
+    tooManyScenes: 'Up to {n} scenes', login: 'Sign in',
+  }
+})
+const fill = (template: string, n: number | string) => template.replace(/\{[np]\}/, String(n))
+
+const total = computed(() => props.sources.length * (method.value === 'random' ? variants.value : picked.value.length))
+const trial = computed(() => Math.min(2, total.value, info.value?.trialsLeft ?? 0))
+const needLogin = computed(() => error.value.includes('请先登录'))
+const canStart = computed(() => props.sources.length > 0 && total.value > 0 && total.value <= SCENE_SWAP_MAX_IMAGES && !busy.value)
+
+function toggle(id: string) {
+  tip.value = ''
+  if (picked.value.includes(id)) picked.value = picked.value.filter((item) => item !== id)
+  else if (picked.value.length >= SCENE_SWAP_MAX_SCENES) tip.value = fill(c.value.tooManyScenes, SCENE_SWAP_MAX_SCENES)
+  else picked.value = [...picked.value, id]
+}
+async function uploadScene() {
+  uploadingScene.value = true
+  try {
+    for (const scene of await jobs.uploadScenes()) if (picked.value.length < SCENE_SWAP_MAX_SCENES) picked.value = [...picked.value, scene.id]
+  } finally {
+    uploadingScene.value = false
+  }
+}
+async function start() {
+  if (!canStart.value) return
+  const created = await jobs.start({
+    sources: props.sources.map((source) => ({ ...source })),
+    category: props.category,
+    sceneIds: method.value === 'pick' ? picked.value : [],
+    ...(method.value === 'random' ? { random: { text: text.value.trim(), variants: variants.value } } : {}),
+  })
+  if (created) emit('started')
+}
+</script>
+
+<template>
+  <section class="pm-card ssf">
+    <header class="pm-card__head">
+      <span class="pm-num">2</span>
+      <div class="pm-card__title">
+        <h2>{{ c.step }}</h2>
+        <p>{{ c.hint }}</p>
+      </div>
+    </header>
+
+    <div v-if="error" class="ssf__alert" role="alert">
+      <span>{{ error }}</span>
+      <button v-if="needLogin" type="button" class="vg-btn vg-btn--sm" @click="router.push({ path: '/login', query: { next: router.currentRoute.value.fullPath } })">{{ c.login }}</button>
+      <button v-else type="button" class="vg-icon-btn vg-icon-btn--sm" aria-label="×" @click="error = ''"><X :size="13" /></button>
+    </div>
+
+    <div class="pm-field">
+      <span class="pm-field__label">{{ c.method }}</span>
+      <div class="pm-seg pm-seg--full" data-testid="swap-method">
+        <button type="button" :class="{ 'is-on': method === 'random' }" @click="method = 'random'">{{ c.random }}</button>
+        <button type="button" :class="{ 'is-on': method === 'pick' }" @click="method = 'pick'">{{ c.pick }}</button>
+      </div>
+      <small class="vg-muted">{{ method === 'random' ? c.randomDesc : fill(c.pickDesc, SCENE_SWAP_MAX_SCENES) }}</small>
+    </div>
+
+    <slot />
+
+    <template v-if="method === 'random'">
+      <div class="pm-field">
+        <span class="pm-field__label">{{ c.count }}</span>
+        <div class="pm-seg pm-seg--full" data-testid="swap-count">
+          <button v-for="n in SCENE_SWAP_MAX_VARIANTS" :key="n" type="button" :class="{ 'is-on': variants === n }" @click="variants = n">{{ n }}</button>
+        </div>
+      </div>
+      <label class="pm-field">
+        <span class="pm-field__label">{{ c.text }}</span>
+        <textarea v-model="text" class="vg-textarea ssf__text" rows="2" maxlength="300" :placeholder="c.textHolder" data-testid="swap-text" />
+      </label>
+    </template>
+    <div v-else class="pm-field ssf__scenes" data-testid="swap-scenes">
+      <SceneGallery :scenes="info?.scenes ?? []" :selected="picked" :uploading="uploadingScene" @toggle="toggle" @upload="uploadScene" />
+      <small v-if="tip" class="ssf__tip">{{ tip }}</small>
+    </div>
+
+    <p v-if="total" class="ssf__sum">
+      <span>{{ fill(c.total, total) }}</span>
+      <span v-if="trial">{{ fill(c.trial, trial) }}</span>
+      <span v-if="info?.pointsPerImage">{{ fill(c.cost, info.pointsPerImage) }}</span>
+      <b v-if="total > SCENE_SWAP_MAX_IMAGES" class="ssf__tip">{{ fill(c.tooMany, SCENE_SWAP_MAX_IMAGES) }}</b>
+    </p>
+
+    <button class="vg-btn vg-btn--primary vg-btn--lg vg-btn--block" data-testid="product-image-materials-generate" type="button" :disabled="!canStart" @click="start">
+      <LoaderCircle v-if="busy" :size="16" class="vg-spin" />
+      <Wand2 v-else :size="16" />
+      {{ progress.total ? c.uploading : c.start }}
+      <em v-if="progress.total" class="pm-btn-count">{{ progress.done }}/{{ progress.total }}</em>
+      <em v-else-if="sources.length" class="pm-btn-count">{{ sources.length }} × {{ method === 'random' ? variants : picked.length }}</em>
+    </button>
+  </section>
+</template>
+
+<style scoped>
+.ssf { --gs-line: var(--theme-border); --gs-well: var(--theme-panel-soft); --gs-hover: var(--theme-control-hover); --gs-bg: var(--theme-shell); }
+.ssf__alert { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 8px; background: var(--theme-danger-soft, rgba(220, 80, 80, .12)); color: var(--theme-danger, #d05050); font-size: 12.5px; }
+.ssf__alert span { flex: 1; min-width: 0; }
+.ssf__text { resize: vertical; min-height: 56px; }
+.ssf__scenes { max-height: 420px; overflow: auto; }
+.ssf__tip { color: var(--theme-warning, #c58a20); font-size: 12px; font-weight: 400; }
+.ssf__sum { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; color: var(--theme-text-muted); font-size: 12px; }
+</style>

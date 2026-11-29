@@ -888,6 +888,8 @@ const api = {
       ipcRenderer.invoke('plugin:productImageMaterials:createBackgroundVariants', payload),
     createImageVariants: (payload: { userId: string; sourceImagePath: string; category: string; variantCount: number; promptVersionId?: string; prompt?: string }) =>
       ipcRenderer.invoke('plugin:productImageMaterials:createImageVariants', payload),
+    importSceneResults: (payload: { userId: string; items: Array<{ key: string; fileId: string; sourceName: string; category: string; derivedFromMaterialId?: string; variantIndex?: number }> }) =>
+      ipcRenderer.invoke('plugin:productImageMaterials:importSceneResults', payload) as Promise<{ count: number }>,
     listPromptVersions: () => ipcRenderer.invoke('plugin:productImageMaterials:listPromptVersions'),
     savePromptVersion: (payload: { id?: string; name?: string; prompt: string }) =>
       ipcRenderer.invoke('plugin:productImageMaterials:savePromptVersion', payload),

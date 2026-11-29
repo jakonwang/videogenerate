@@ -501,7 +501,7 @@ onUnmounted(() => {
           <template v-else>
             <div class="vg-toolbar__spacer"></div>
             <button v-if="counts.failed" class="vg-btn vg-btn--xs" type="button" :disabled="busy" @click="retry(items)"><RefreshCcw :size="13" />全部重试（{{ counts.failed }}）</button>
-            <button v-if="counts.completed" class="vg-btn vg-btn--xs vg-btn--soft" type="button" @click="goMakeImages"><Images :size="13" />去拆帧做图生图</button>
+            <button v-if="counts.completed" class="vg-btn vg-btn--xs vg-btn--soft" type="button" @click="goMakeImages"><Images :size="13" />去拆图换景</button>
           </template>
         </div>
 

@@ -68,6 +68,9 @@ const total = computed(() => {
 const trialCount = computed(() => Math.min(2, task.value === 'tryon' ? groups.value.length : total.value))
 const pointsPerImage = computed(() => info.value?.pointsPerImage ?? 0)
 const go = (name: string) => router.push({ query: name ? { pane: name } : {} })
+/** 换场景（只换背景）归「拆图换景」，这里只管改人和衣服；老的换场景批次照样能看 */
+const STUDIO_TASKS = SCENE_SWAP_TASKS.filter((name) => name !== 'scene')
+const FRAME_SCENE_ROUTE = '/plugins/product-image-materials'
 const PANES = [{ name: '', icon: Plus }, { name: 'batches', icon: Layers }, { name: 'models', icon: UserRound }, { name: 'scenes', icon: Images }]
 const SIZES: SceneSwapSize[] = ['original', '3:4', '1:1', '9:16']
 const canStart = computed(() => total.value > 0 && !uploading.value && !busy.value && (!needModel.value || Boolean(model.value)) && (task.value !== 'product' || product.value.fileIds.length > 0) && !blocked.value && !(task.value === 'tryon' && total.value > SCENE_SWAP_MAX_IMAGES))
@@ -94,7 +97,7 @@ async function loadInfo() {
   picked.value = picked.value.filter((id) => info.value!.scenes.some((scene) => scene.id === id))
 }
 async function loadBatches() {
-  batches.value = (await api.list()) as SceneSwapBatch[]
+  batches.value = ((await api.list()) as SceneSwapBatch[]).filter((item) => item.origin !== 'materials')
 }
 
 /* ------------------------------------------------------------------ 传图 */
@@ -282,6 +285,7 @@ async function removeBatch() {
 }
 function again() {
   const old = batch.value!
+  if (old.task === 'scene') return void router.push(FRAME_SCENE_ROUTE)
   const list = old.images ?? [...new Map(old.items.map((item) => [item.sourceFileId, { fileId: item.sourceFileId, name: item.sourceName, group: item.group }])).values()]
   sources.value = list.map((image) => ({ key: `s${(seq += 1)}`, path: '', name: image.name, group: image.group || styleGroupOf(image.name), view: ('view' in image && image.view) || productViewOf(image.name), fileId: image.fileId }))
   task.value = old.task
@@ -355,7 +359,8 @@ watch(() => route.query.batch, () => { error.value = ''; notice.value = '' })
       </div>
 
       <template v-else>
-      <TaskCards :task="task" :tasks="SCENE_SWAP_TASKS" @pick="setTask" />
+      <TaskCards :task="task" :tasks="STUDIO_TASKS" @pick="setTask" />
+      <p class="garment__moved" data-testid="scene-moved">{{ k('sceneMoved') }}<button type="button" class="vg-link" @click="router.push(FRAME_SCENE_ROUTE)">{{ k('sceneMovedGo') }} →</button></p>
       <div class="garment__work">
         <section class="stage" :class="{ 'is-drop': dragging }" @dragover.prevent="dragging = true" @dragleave.self="dragging = false" @drop.prevent="drop">
           <div v-if="!sources.length" class="stage__empty">
@@ -483,6 +488,7 @@ watch(() => route.query.batch, () => { error.value = ''; notice.value = '' })
 .garment__alert.is-error { background: var(--theme-danger-soft); color: var(--theme-danger-text); }
 .garment__scroll { flex: 1; min-height: 0; overflow: auto; padding: 18px; border: 1px solid var(--gs-line); border-radius: 12px; background: var(--gs-panel); }
 .garment__lead { margin-bottom: 18px; color: var(--theme-text-muted); }
+.garment__moved { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: -4px 0 10px; color: var(--theme-text-muted); font-size: 12.5px; }
 .garment__none { padding: 90px 0; color: var(--theme-text-muted); text-align: center; }
 .garment__use { position: sticky; bottom: -18px; display: flex; gap: 16px; align-items: center; justify-content: flex-end; margin: 24px -18px -18px; padding: 14px 18px; border-top: 1px solid var(--gs-line); background: var(--gs-panel); }
 .garment__batches { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 28px 20px; }

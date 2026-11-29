@@ -130,11 +130,11 @@ Cookie-Editor 导出的 JSON，只保留 muse.ai 的 Cookie|JSON exported by Coo
 按框选重新换图|Swap again with region|Thay lại theo vùng khoanh
 重新换图|Swap again|Thay lại
 通过，生成视频|Approve and generate|Duyệt, tạo video
-从衍生图选图|From derived pictures|Từ ảnh phái sinh
-选中的衍生图会标记为已使用|Picked pictures are marked as used|Ảnh đã chọn sẽ được đánh dấu đã dùng
+从换景图选图|From new-scene pictures|Từ ảnh đổi cảnh
+选中的换景图会标记为已使用|Picked pictures are marked as used|Ảnh đã chọn sẽ được đánh dấu đã dùng
 已使用|Used|Đã dùng
 正在读取…|Loading…|Đang tải…
-没有衍生图|No derived pictures|Không có ảnh phái sinh
+没有换景图|No new-scene pictures|Không có ảnh đổi cảnh
 已选|Selected|Đã chọn
 添加|Add|Thêm
 提示词版本|Prompt versions|Phiên bản prompt

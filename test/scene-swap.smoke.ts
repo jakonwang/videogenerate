@@ -285,6 +285,34 @@ async function main() {
     assert.equal(await status(alice.sceneSwap.create({ ...input, sceneIds: ['nope'] })), 400)
     assert.equal(await status(bob.sceneSwap.create({ ...input, sceneIds: [system.id] })), 404, 'cannot use images of another account')
 
+    // ---- 随机场景：不选场景图，按描述出空背景，人物 / 商品还是原图像素；每张出几张；只能保真
+    assert.equal(await status(alice.sceneSwap.create({ ...input, sceneIds: [] })), 400, 'no scene and no random')
+    const refsBefore = refLog.length
+    const randomBatch = await alice.sceneSwap.create({ ...input, mode: 'blend', sceneIds: [], random: { text: '大理石梳妆台', variants: 9 }, origin: 'materials', materialCategory: 'earring', images: images.slice(0, 2).map((image, i) => ({ ...image, materialId: i ? undefined : 'mat-1' })) })
+    assert.equal(randomBatch.mode, 'keep')
+    assert.equal(randomBatch.items.length, 2 * 4, 'variants are capped at 4')
+    assert.deepEqual([...new Set(randomBatch.items.map((item) => item.sceneName))], ['随机场景 1', '随机场景 2', '随机场景 3', '随机场景 4'])
+    await done(randomBatch.id)
+    await alice.sceneSwap.action(randomBatch.id, 'run')
+    const randomDone = await done(randomBatch.id)
+    assert.ok(randomDone.items.every((item) => item.status === 'passed'), JSON.stringify(randomDone.items.map((item) => [item.status, item.error])))
+    assert.ok(refLog.slice(refsBefore).every((n) => n === 0), 'random scene sends no reference image')
+    assert.match(lastPrompt, /EMPTY background photo: 大理石梳妆台/)
+    const assetsBefore = (await alice.sync.pull(0, [SYNC_COLLECTIONS.assets])).changes.filter((change) => change.id.startsWith('ssi_') && randomDone.items.some((item) => item.id === change.id))
+    assert.equal(assetsBefore.length, 0, 'materials results do not go to the asset library')
+    const mats = (await alice.sync.pull(0, [SYNC_COLLECTIONS.imageMaterials])).changes.filter((change) => change.id.startsWith('swap_'))
+    assert.equal(mats.length, 8)
+    assert.equal(mats.filter((change) => (change.data as any).derivedFromId === 'mat-1').length, 4)
+    assert.ok(mats.every((change) => (change.data as any).origin === 'derived' && (change.data as any).category === 'earring'))
+    {
+      const out = await sharp(Buffer.from(await (await alice.sync.downloadFile(randomDone.items[0]!.outputFileId!)).arrayBuffer())).raw().toBuffer()
+      const src = await sharp(await photo(2)).raw().toBuffer()
+      let diff = 0
+      for (let y = 40; y < 140; y += 1) for (let x = 48; x < 72; x += 1) diff += Math.abs(src[(y * W + x) * 3]! - out[(y * W + x) * 3]!)
+      assert.ok(diff / (100 * 24) < 6, `person pixels kept, diff ${diff / 2400}`)
+    }
+    assert.equal(await status(alice.sceneSwap.create({ ...input, sceneIds: [], random: { variants: 4 }, images: [...Array(26)].map(() => images[0]!) })), 400, 'too many outputs')
+
     // ---- 模特库：自己的、系统的、同步上来的；场景列表里看不到模特
     assert.deepEqual([productViewOf('A1-背面.jpg'), productViewOf('A1_detail.png'), productViewOf('A1-1.jpg')], ['back', 'detail', 'front'])
     assert.deepEqual(tryonProducts([...Array(5)].map((_, i) => ({ i, view: 'front' as const })).concat([{ i: 9, view: 'back' as any }])).map((p) => p.i), [0, 1, 2, 9], 'back photo is always kept')

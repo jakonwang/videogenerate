@@ -2851,8 +2851,8 @@
         "description": "通过 TikTok for Business MCP 审核并执行受保护的 GMV MAX 预算与目标 ROI 建议。"
       },
       "product-image-materials": {
-        "name": "图生图",
-        "description": "批量切分视频并生成可复用商品图片素材，支持七牛上传和使用状态管理。"
+        "name": "拆图换景",
+        "description": "把视频拆成图片，给商品图换场景，拆解图和换景图统一放在图片库。"
       },
       "dianxiaomi-inventory": {
         "name": "店小秘库存分析",
@@ -3130,8 +3130,8 @@
       "referenceNote": "按当前比例批量创建任务",
       "referenceUploadTitle": "点击上传或拖拽图片到此处",
       "referenceUploadDesc": "支持 JPG、PNG、WEBP，建议宽度 2000 像素以上，可连续追加多张图片。",
-      "materialLibrarySelect": "从衍生图选图",
-      "materialLibraryDesc": "打开衍生图库，批量选择已生成的衍生图片。",
+      "materialLibrarySelect": "从换景图选图",
+      "materialLibraryDesc": "打开换景图库，批量选择已经换好场景的图片。",
       "materialLibraryEmpty": "当前没有可用的未绑定商品素材图片。",
       "materialLibraryAddSelected": "加入参考图",
       "selected": "已选择",
@@ -3218,7 +3218,7 @@
       "revertSubtitles": "恢复原字幕",
       "materialUsed": "已使用",
       "materialUnused": "未使用",
-      "materialDerived": "衍生图"
+      "materialDerived": "换景图"
     }
   },
   "tiktokCreative": {
@@ -3248,8 +3248,8 @@
       "continueWithVideoStarted": "已跳过图片审核，正在生成视频"
     },
     "material": {
-      "derivedOnly": "仅可选择衍生图，以保护来源素材合规。",
-      "empty": "暂无可用衍生图。",
+      "derivedOnly": "只能选择换景图，以保护来源素材合规。",
+      "empty": "暂无可用换景图。",
       "filterLabel": "素材状态",
       "filterAll": "全部",
       "selected": "项已选择"
@@ -4883,8 +4883,8 @@
           "description": "创建、检查和导出图生视频"
         },
         "product-materials": {
-          "label": "图生图",
-          "description": "准备和管理可复用商品素材"
+          "label": "拆图换景",
+          "description": "把视频拆成图片，给商品图换场景"
         },
         "tiktok-creative": {
           "label": "tk创意室",

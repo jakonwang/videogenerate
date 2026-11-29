@@ -9,7 +9,7 @@ import { transaction } from '../db'
 import type { BillingService } from '../billing'
 import { badRequest, CloudError } from '../security'
 import type { SyncService } from '../sync'
-import { SYNC_COLLECTIONS, type SyncAsset, type SyncModel } from '../../../../src/shared/cloud/sync'
+import { SYNC_COLLECTIONS, type SyncAsset, type SyncImageMaterial, type SyncModel } from '../../../../src/shared/cloud/sync'
 import {
   MODEL_BODIES,
   MODEL_GENDERS,
@@ -18,6 +18,8 @@ import {
   SCENE_CATEGORIES,
   SCENE_SWAP_MAX_IMAGES,
   SCENE_SWAP_MAX_SCENES,
+  SCENE_SWAP_MAX_VARIANTS,
+  RANDOM_SCENE_NAME,
   SCENE_SWAP_TASKS,
   SCENE_SWAP_TRIAL_IMAGES,
   SWAP_MAX_PRODUCT_IMAGES,
@@ -48,7 +50,7 @@ import {
 import { canvasFor, checkKeep, composeKeep, maskStats, normalizeSource, readMask, type MaskStats } from './compose'
 import type { Matting } from './matting'
 import { modelCheckKeys, modelInspectPrompt, modelSwapPrompt, productSwapPrompt, tryOnPrompt } from './modelPrompts'
-import { blendPrompt, inspectPrompt, parseInspection, platePrompt } from './prompts'
+import { blendPrompt, inspectPrompt, parseInspection, platePrompt, textPlatePrompt } from './prompts'
 
 /**
  * AI 修图（换场景 / 生成模特图 / 换模特 / 换商品）：批次和队列都在云端，三端只是看和点，关掉页面也会跑完。
@@ -58,9 +60,9 @@ import { blendPrompt, inspectPrompt, parseInspection, platePrompt } from './prom
  */
 
 type BatchRow = { id: string; user_id: string; status: SceneSwapBatchStatus | 'deleted'; data: string; created_at: number; updated_at: number }
-type BatchData = { title: string; task?: SceneSwapTask; mode: SceneSwapMode; size: SceneSwapSize; matchLight: boolean; modelId?: string; modelName?: string; modelFileId?: string; shots?: TryonShot[]; productName?: string; productFileIds?: string[]; images?: SceneSwapImage[]; notice?: string }
+type BatchData = { title: string; task?: SceneSwapTask; mode: SceneSwapMode; size: SceneSwapSize; matchLight: boolean; modelId?: string; modelName?: string; modelFileId?: string; shots?: TryonShot[]; productName?: string; productFileIds?: string[]; images?: SceneSwapImage[]; notice?: string; origin?: 'materials'; materialCategory?: string }
 type ItemRow = { id: string; batch_id: string; user_id: string; ord: number; status: SceneSwapItemStatus; trial: number; hold_id: string | null; output_file_id: string | null; attempts: number; data: string; updated_at: number }
-type ItemData = { sourceFileId: string; sourceName: string; group: string; sceneId: string; sceneName: string; sceneFileId: string; modelFileId?: string; products?: Array<{ fileId: string; view: ProductView }>; shot?: TryonShot; masterId?: string; checks?: SceneSwapCheck[]; error?: string; reasons?: string[] }
+type ItemData = { materialId?: string; sceneText?: string; variant?: number; sourceFileId: string; sourceName: string; group: string; sceneId: string; sceneName: string; sceneFileId: string; modelFileId?: string; products?: Array<{ fileId: string; view: ProductView }>; shot?: TryonShot; masterId?: string; checks?: SceneSwapCheck[]; error?: string; reasons?: string[] }
 type SceneRow = { id: string; owner_id: string; is_system: number; name: string; category: string; file_id: string; meta: string; created_at: number }
 
 export type RenderImage = (input: { userId: string; prompt: string; refs: Array<{ fileId: string; path: string }>; width: number; height: number; workDir: string }) => Promise<string>
@@ -157,6 +159,7 @@ export function createSceneSwapService(deps: {
       sceneId: data.sceneId,
       sceneName: data.sceneName,
       sceneFileId: data.sceneFileId,
+      materialId: data.materialId,
       master: data.shot ? !data.masterId : undefined,
       shot: data.shot,
       status: row.status,
@@ -285,11 +288,13 @@ export function createSceneSwapService(deps: {
 
   function create(userId: string, body: SceneSwapCreateInput): SceneSwapBatch {
     const task: SceneSwapTask = SCENE_SWAP_TASKS.find((item) => item === body?.task) ?? 'scene'
-    const images = (Array.isArray(body?.images) ? body.images : []).map((image) => ({ fileId: String(image?.fileId || ''), name: String(image?.name || '图片').slice(0, 120), group: String(image?.group || '').trim().slice(0, 40), view: PRODUCT_VIEWS.find((view) => view === image?.view) ?? productViewOf(String(image?.name || '')) }))
+    const images = (Array.isArray(body?.images) ? body.images : []).map((image) => ({ fileId: String(image?.fileId || ''), name: String(image?.name || '图片').slice(0, 120), group: String(image?.group || '').trim().slice(0, 40), view: PRODUCT_VIEWS.find((view) => view === image?.view) ?? productViewOf(String(image?.name || '')), materialId: String(image?.materialId || '').slice(0, 80) || undefined }))
     if (!images.length) throw badRequest('请先上传图片')
     if (images.length > SCENE_SWAP_MAX_IMAGES) throw badRequest(`一次最多 ${SCENE_SWAP_MAX_IMAGES} 张图片`)
     const sceneIds = task === 'product' ? [] : [...new Set((Array.isArray(body.sceneIds) ? body.sceneIds : []).map(String))]
-    if (task === 'scene' && !sceneIds.length) throw badRequest('请选择场景')
+    const random = task === 'scene' && !sceneIds.length && body.random && typeof body.random === 'object' ? { text: String(body.random.text || '').trim().slice(0, 300), variants: Math.max(1, Math.min(SCENE_SWAP_MAX_VARIANTS, Math.floor(Number(body.random.variants) || 1))) } : null
+    if (task === 'scene' && !sceneIds.length && !random) throw badRequest('请选择场景')
+    if (random && images.length * random.variants > SCENE_SWAP_MAX_IMAGES) throw badRequest(`一批最多出 ${SCENE_SWAP_MAX_IMAGES} 张，现在是 ${images.length * random.variants} 张`)
     const maxScenes = task === 'tryon' ? 1 : SCENE_SWAP_MAX_SCENES
     if (sceneIds.length > maxScenes) throw badRequest(`一次最多选 ${maxScenes} 个场景`)
     const all = new Map(listScenes(userId).map((scene) => [scene.id, scene]))
@@ -302,7 +307,8 @@ export function createSceneSwapService(deps: {
     if (productFileIds.length > SWAP_MAX_PRODUCT_IMAGES) throw badRequest(`商品参考图最多 ${SWAP_MAX_PRODUCT_IMAGES} 张`)
     for (const fileId of productFileIds) if (!deps.sync.readFile(userId, fileId).mime.startsWith('image/')) throw badRequest('商品参考图要用图片')
     const productName = task === 'product' ? String(body.productName || '').trim().slice(0, 60) || '商品' : undefined
-    const mode: SceneSwapMode = task !== 'scene' || body.mode === 'blend' ? 'blend' : 'keep'
+    // 随机场景没有场景图，只能保真（人物和商品不动）
+    const mode: SceneSwapMode = task !== 'scene' ? 'blend' : random ? 'keep' : body.mode === 'blend' ? 'blend' : 'keep'
     if (mode === 'keep' && !deps.matting.available()) throw new CloudError('NO_ENTITLEMENT', '管理员还没有配置抠图服务，暂时不能用保真模式', 503)
     deps.assertConfigured()
     for (const image of images) if (!deps.sync.readFile(userId, image.fileId).mime.startsWith('image/')) throw badRequest(`「${image.name}」不是图片`)
@@ -311,10 +317,13 @@ export function createSceneSwapService(deps: {
     const withGroup = images.map((image) => ({ ...image, group: image.group || styleGroupOf(image.name) }))
     const groups = [...new Set(withGroup.map((image) => image.group))]
     const title = String(body.title || '').trim().slice(0, 60) || [groups.slice(0, 2).join('、'), model?.name, productName, scenes.map((scene) => scene.name).slice(0, 2).join('、')].filter(Boolean).join(' · ')
-    const head: BatchData = { title, task, mode, size, matchLight: body.matchLight !== false, ...(model ? { modelId: model.id, modelName: model.name, modelFileId: model.fileId } : {}), ...(productName ? { productName, productFileIds } : {}) }
+    const fromMaterials = task === 'scene' && body.origin === 'materials'
+    const head: BatchData = { title, task, mode, size, matchLight: body.matchLight !== false, ...(fromMaterials ? { origin: 'materials' as const, materialCategory: String(body.materialCategory || 'general').slice(0, 40) } : {}), ...(model ? { modelId: model.id, modelName: model.name, modelFileId: model.fileId } : {}), ...(productName ? { productName, productFileIds } : {}) }
     if (task === 'tryon') return createTryon(userId, head, withGroup, groups, scenes[0], body.shots)
     // 换模特可以不换场景，换商品没有场景
-    const places = scenes.length ? scenes : [{ id: '', name: model?.name ?? productName ?? '', fileId: '' }]
+    const places: Array<{ id: string; name: string; fileId: string; text?: string; variant?: number }> = random
+      ? [...Array(random.variants).keys()].map((variant) => ({ id: '', name: random.variants > 1 ? `${RANDOM_SCENE_NAME} ${variant + 1}` : RANDOM_SCENE_NAME, fileId: '', text: random.text, variant }))
+      : scenes.length ? scenes : [{ id: '', name: model?.name ?? productName ?? '', fileId: '' }]
 
     // 试图：第一个场景，从不同款里各抽一张，不够再补
     const firstOfGroup = groups.map((group) => withGroup.findIndex((image) => image.group === group))
@@ -329,7 +338,7 @@ export function createSceneSwapService(deps: {
       for (const [sceneIndex, scene] of places.entries()) {
         for (const [imageIndex, image] of withGroup.entries()) {
           const isTrial = sceneIndex === 0 && trialImages.has(imageIndex)
-          const data: ItemData = { sourceFileId: image.fileId, sourceName: image.name, group: image.group, sceneId: scene.id, sceneName: scene.name, sceneFileId: scene.fileId, modelFileId: model?.fileId, ...(productFileIds.length ? { products: productFileIds.map((fileId) => ({ fileId, view: 'front' as const })) } : {}) }
+          const data: ItemData = { ...(random ? { sceneText: (scene as { text?: string }).text, variant: (scene as { variant?: number }).variant } : {}), sourceFileId: image.fileId, sourceName: image.name, ...(fromMaterials && image.materialId ? { materialId: image.materialId } : {}), group: image.group, sceneId: scene.id, sceneName: scene.name, sceneFileId: scene.fileId, modelFileId: model?.fileId, ...(productFileIds.length ? { products: productFileIds.map((fileId) => ({ fileId, view: 'front' as const })) } : {}) }
           db.prepare('INSERT INTO scene_swap_items (id, batch_id, user_id, ord, status, trial, attempts, data, updated_at) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)').run(`ssi_${randomUUID()}`, id, userId, (ord += 1), isTrial ? 'queued' : 'waiting', isTrial && takeTrial(userId) ? 1 : 0, JSON.stringify(data), t)
         }
       }
@@ -477,6 +486,13 @@ export function createSceneSwapService(deps: {
     const current = db.prepare('SELECT * FROM scene_swap_items WHERE id = ?').get(row.id) as ItemRow
     if (!current.output_file_id) return
     const data = parse<ItemData>(current.data)
+    const batch = parse<BatchData>((db.prepare('SELECT data FROM scene_swap_batches WHERE id = ?').get(current.batch_id) as BatchRow).data)
+    if (batch.origin === 'materials') {
+      // 拆图换景：进「图片库 · 换景图」（网页、手机直接看到；电脑端自己拉回本机）
+      const material: SyncImageMaterial = { category: (batch.materialCategory || 'general') as SyncImageMaterial['category'], origin: 'derived', fileId: current.output_file_id, status: 'succeeded', sourceName: data.sourceName, ...(data.materialId ? { derivedFromId: data.materialId } : { sourceFileId: data.sourceFileId }), variantIndex: (data.variant ?? 0) + 1, usage: 'unused', createdAt: now() }
+      deps.sync.push(row.user_id, { changes: [{ collection: SYNC_COLLECTIONS.imageMaterials, id: `swap_${row.id}`, updatedAt: now(), deleted: false, data: material }] })
+      return
+    }
     const file = deps.sync.readFile(row.user_id, current.output_file_id)
     const asset: SyncAsset = { name: `${data.sourceName.replace(/\.[^.]+$/, '')}_${data.sceneName}`, kind: 'image', fileId: current.output_file_id, mime: file.mime, size: file.size, folder: `${{ scene: '批量换景', tryon: '模特图', model: '换模特', product: '换商品' }[taskOf(current.batch_id)]} / ${data.group}`, createdAt: now() }
     deps.sync.push(row.user_id, { changes: [{ collection: SYNC_COLLECTIONS.assets, id: row.id, updatedAt: now(), deleted: false, data: asset }] })
@@ -534,8 +550,9 @@ export function createSceneSwapService(deps: {
     stages.enter(batch.mode === 'keep' ? '抠图' : '读取原图')
     const source = await prepareSource(row.user_id, data.sourceFileId, batch.mode === 'keep')
     const scenePath = join(workDir, 'scene.png')
-    if (!existsSync(scenePath)) await normalizeSource(deps.sync.readFile(row.user_id, data.sceneFileId).body, scenePath)
+    if (data.sceneFileId && !existsSync(scenePath)) await normalizeSource(deps.sync.readFile(row.user_id, data.sceneFileId).body, scenePath)
     const scene = { fileId: data.sceneFileId, path: scenePath }
+    const randomScene = !data.sceneFileId
     const output = join(workDir, `out_${randomUUID()}.jpg`)
 
     if (batch.mode === 'keep') {
@@ -546,7 +563,9 @@ export function createSceneSwapService(deps: {
       stages.enter('AI 出图')
       let ok = false
       try {
-        plate = await deps.renderImage({ userId: row.user_id, prompt: platePrompt({ stats, width: source.width, height: source.height, variation: row.ord, reasons }), refs: [scene], width: source.width, height: source.height, workDir })
+        plate = randomScene
+          ? await deps.renderImage({ userId: row.user_id, prompt: textPlatePrompt({ text: data.sceneText ?? '', stats, width: source.width, height: source.height, variation: row.ord + row.attempts, reasons }), refs: [], width: source.width, height: source.height, workDir })
+          : await deps.renderImage({ userId: row.user_id, prompt: platePrompt({ stats, width: source.width, height: source.height, variation: row.ord, reasons }), refs: [scene], width: source.width, height: source.height, workDir })
         ok = true
       } finally {
         deps.quota.record(row.user_id, ok)

@@ -5488,7 +5488,7 @@ onBeforeUnmount(() => {
             <span class="ts-dropzone__icon"><ImagePlus :size="22" /></span>
             <span class="ts-dropzone__copy">
               <strong>{{ tr("autoUi.k_f961c4d8b29f") }}</strong>
-              <small>{{ tr("autoUi.k_4b7af20133a5") }} · 也可以从素材库或衍生图中选择</small>
+              <small>{{ tr("autoUi.k_4b7af20133a5") }} · 也可以从素材库或换景图中选择</small>
             </span>
           </button>
           <footer v-if="referenceImagePaths.length" class="ts-block__foot">

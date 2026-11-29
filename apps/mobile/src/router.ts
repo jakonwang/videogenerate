@@ -161,6 +161,8 @@ export const router = createRouter({
     isWeb
       ? { path: '/garment-studio', ...desktopPage(() => import('@desktop-views/GarmentStudioView.vue'), () => import('./lib/desktopApi/sceneSwap')), meta: { tabs: false }, beforeEnter: (to: { query: LocationQueryRaw }) => isWideScreen.value || { path: '/scene-swap', query: to.query } }
       : { path: '/garment-studio', redirect: '/scene-swap' },
+    // 拆图换景（手机版）；网页宽屏用电脑端同一页面
+    { path: '/frame-scene', component: () => import('./views/FrameSceneView.vue'), meta: { tabs: false }, beforeEnter: () => (isWeb && isWideScreen.value ? '/product-images' : true) },
     { path: '/scene-swap', component: () => import('./views/SceneSwapView.vue'), meta: { tabs: false }, beforeEnter: (to: { query: LocationQueryRaw }) => (isWeb && isWideScreen.value ? { path: '/garment-studio', query: to.query } : true) },
     { path: '/works', component: () => import('./views/WorksView.vue'), meta: { tabs: false } },
     // Web: the desktop 素材库 page itself, backed by the web assetLibrary API (cloud assets; images and videos only).

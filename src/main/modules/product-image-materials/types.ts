@@ -38,6 +38,8 @@ export type ProductImageMaterialItem = {
   materialOrigin?: 'original' | 'derived'
   derivedFromMaterialId?: string
   derivedVariantIndex?: number
+  /** 云端换场景的那张图（拉回本机时去重用） */
+  sceneSwapItemId?: string
   usageStatus: ProductImageMaterialUsageStatus
   boundProductId?: string
   createdAt: number

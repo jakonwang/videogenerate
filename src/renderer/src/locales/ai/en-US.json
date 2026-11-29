@@ -609,7 +609,7 @@
     "tools": {
       "parser": "Video download",
       "subtitle": "Batch subtitles",
-      "materials": "Video to images",
+      "materials": "Frames & Scenes",
       "production": "Batch remix",
       "creators": "Creators",
       "gmv": "GMV MAX",
@@ -836,8 +836,8 @@
         "desc": "Cut live recordings or long videos into reusable clips"
       },
       "product-image-materials": {
-        "name": "Product image materials",
-        "desc": "Extract reusable product images from videos in bulk"
+        "name": "Frames & Scenes",
+        "desc": "Split videos into pictures and swap product photo scenes"
       },
       "product-replacement": {
         "name": "Product replacement",
@@ -1081,6 +1081,8 @@
     "original": "Original",
     "result": "Result",
     "trialReady": "Trial is ready. Happy with it?",
+    "sceneMoved": "Background-only swaps (person and product unchanged) moved to Frames & Scenes",
+    "sceneMovedGo": "Open Frames & Scenes",
     "trialHint": "One photo from each style",
     "batchHint": "{mode} · You can leave, it keeps running",
     "pause": "Pause",
@@ -1172,6 +1174,8 @@
     "exported": "{count} exported",
     "category": {
       "全部": "All",
+      "首饰陈列": "Jewelry display",
+      "居家生活": "Home life",
       "街拍": "Street",
       "室内": "Indoor",
       "户外": "Outdoor",

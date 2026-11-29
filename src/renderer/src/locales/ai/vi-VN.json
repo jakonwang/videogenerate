@@ -609,7 +609,7 @@
     "tools": {
       "parser": "Tải video",
       "subtitle": "Phụ đề hàng loạt",
-      "materials": "Video thành ảnh",
+      "materials": "Tách ảnh đổi cảnh",
       "production": "Trộn hàng loạt",
       "creators": "Nhà sáng tạo",
       "gmv": "GMV MAX",
@@ -836,7 +836,7 @@
         "desc": "Cắt bản ghi livestream hoặc video dài thành đoạn ngắn"
       },
       "product-image-materials": {
-        "name": "Ảnh sản phẩm từ video",
+        "name": "Tách ảnh đổi cảnh",
         "desc": "Trích xuất hàng loạt ảnh sản phẩm từ video"
       },
       "product-replacement": {
@@ -1081,6 +1081,8 @@
     "original": "Ảnh gốc",
     "result": "Kết quả",
     "trialReady": "Ảnh thử đã xong, bạn ưng chứ?",
+    "sceneMoved": "Đổi nền (giữ người và sản phẩm) đã chuyển sang Tách ảnh đổi cảnh",
+    "sceneMovedGo": "Mở Tách ảnh đổi cảnh",
     "trialHint": "Mỗi mẫu lấy một ảnh",
     "batchHint": "{mode} · Có thể rời trang, máy chủ vẫn chạy",
     "pause": "Tạm dừng",
@@ -1172,6 +1174,8 @@
     "exported": "Đã xuất {count} ảnh",
     "category": {
       "全部": "Tất cả",
+      "首饰陈列": "Trưng bày trang sức",
+      "居家生活": "Sinh hoạt tại nhà",
       "街拍": "Đường phố",
       "室内": "Trong nhà",
       "户外": "Ngoài trời",

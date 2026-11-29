@@ -2150,8 +2150,8 @@
         "description": "Review and execute guarded GMV MAX budget and target ROI recommendations through TikTok for Business MCP."
       },
       "product-image-materials": {
-        "name": "Product Image Materials",
-        "description": "Split videos into reusable product image materials with Qiniu upload and usage tracking."
+        "name": "Frames & Scenes",
+        "description": "Split videos into pictures and swap the scene of product photos."
       },
       "dianxiaomi-inventory": {
         "name": "Dianxiaomi Inventory Analytics",
@@ -4896,7 +4896,7 @@
           "description": "Create, review, and export Live Photo outputs"
         },
         "product-materials": {
-          "label": "Product image materials",
+          "label": "Frames & Scenes",
           "description": "Prepare and manage reusable product materials"
         },
         "tiktok-creative": {

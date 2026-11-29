@@ -26,7 +26,6 @@ const step = ref<1 | 2>(1)
 const TASKS: Array<{ name: SceneSwapTask; title: string; hint: string }> = [
   { name: 'tryon', title: '生成模特图', hint: '传产品图，AI 模特穿上' },
   { name: 'model', title: '换模特', hint: '衣服姿势不变，只换人' },
-  { name: 'scene', title: '换场景', hint: '人和衣服不变，只换背景' },
   { name: 'product', title: '换商品', hint: '传产品图替换，其他不变' },
 ]
 const VIEW_LABEL: Record<ProductView, string> = { front: '正面', back: '背面', detail: '细节' }
@@ -251,7 +250,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <PageHeader :title="batch ? (trialMode ? '看看试图' : '做好的图') : 'AI 修图'" :back="batch ? '/scene-swap' : '/create'">
+  <PageHeader :title="batch ? (trialMode ? '看看试图' : '做好的图') : 'AI 修图'" :back="batch ? (batch.origin === 'materials' ? '/frame-scene?tab=swap' : '/scene-swap') : '/create'">
     <template v-if="batch" #actions><button type="button" class="m-icon-btn" aria-label="删除这一批" :disabled="busy" @click="removeBatch"><Trash2 :size="20" /></button></template>
   </PageHeader>
 
@@ -260,7 +259,7 @@ onBeforeUnmount(() => {
     <section v-if="!trialMode" class="m-card progress">
       <strong>{{ finished }} / {{ batch.items.length }}</strong>
       <div class="bar" role="progressbar" :aria-valuenow="finished" aria-valuemin="0" :aria-valuemax="batch.items.length"><span :style="{ width: `${(finished / Math.max(1, batch.items.length)) * 100}%` }" /></div>
-      <span class="m-muted small">{{ finished < batch.items.length ? '可以先离开，云端会继续生成' : `合格 ${passed.length} 张，已存进素材库` }}</span>
+      <span class="m-muted small">{{ finished < batch.items.length ? '可以先离开，云端会继续生成' : `合格 ${passed.length} 张，已存进${batch.origin === 'materials' ? '拆图换景的图片库' : '素材库'}` }}</span>
     </section>
     <p v-else class="m-muted small">{{ batch.task === 'tryon' ? '其余图片会照着主图来出，满意再出整组。' : '不满意可以换图再试，满意再跑整批。' }}</p>
     <button v-if="!trialMode && review.length" type="button" class="m-card warn" @click="open(review[0])"><strong>{{ review.length }} 张要看一下</strong><br />点开决定，不要的不扣点</button>
@@ -300,6 +299,7 @@ onBeforeUnmount(() => {
 
   <main v-else class="m-page m-page--no-tabs swap" data-testid="scene-swap-new">
     <template v-if="step === 1">
+      <button type="button" class="m-card moved" data-testid="scene-moved" @click="router.push({ path: '/frame-scene', query: { tab: 'swap' } })">只换背景（人物和商品不动）已经移到「拆图换景」 →</button>
       <div class="tasks" role="group" aria-label="选功能"><button v-for="item in TASKS" :key="item.name" type="button" class="task" :class="{ 'is-on': task === item.name }" :aria-pressed="task === item.name" @click="setTask(item.name)"><strong>{{ item.title }}</strong><span class="m-muted small">{{ item.hint }}</span></button></div>
       <p class="m-muted small">{{ task === 'tryon' ? `选产品实拍图，同一款放一起，每款最多参考 ${TRYON_MAX_PRODUCT_IMAGES} 张。` : task === 'model' ? '选已经穿好衣服的模特图。' : task === 'product' ? '选要改的图，里面的商品会换成你的。' : '选要换背景的照片。' }}</p>
       <button type="button" class="m-btn m-btn--block pick" @click="photoInput?.click()"><ImagePlus :size="20" /> 从相册多选（{{ photos.length }}/{{ SCENE_SWAP_MAX_IMAGES }}）</button>
@@ -310,9 +310,9 @@ onBeforeUnmount(() => {
         <div class="grid"><div v-for="photo in group.items" :key="photo.key"><button type="button" class="cell" :class="{ 'is-failed': photo.failed }" :aria-label="photo.failed ? '重新上传' : '移除'" @click="tapPhoto(photo)"><img :src="photo.url" alt="" /><span class="tag">{{ photo.failed ? '点我重传' : '移除' }}</span></button><button v-if="task === 'tryon'" type="button" class="view" :aria-label="`现在是${VIEW_LABEL[photo.view]}，点一下切换`" @click="nextView(photo)">{{ VIEW_LABEL[photo.view] }} ⇄</button></div></div>
         <p v-if="task === 'tryon' && shots.includes('back') && !group.items.some((item) => item.view === 'back')" class="m-muted small">没有背面图，这款不出背面</p>
       </section>
-      <section v-if="!photos.length && batches.length" class="m-section">
+      <section v-if="!photos.length && batches.some((item) => item.origin !== 'materials')" class="m-section">
         <div class="m-section__head"><h2 class="m-section__title">最近的批次</h2></div>
-        <div class="m-card m-list"><button v-for="item in batches" :key="item.id" type="button" class="m-row" @click="router.push({ query: { batch: item.id } })"><span class="cover"><CloudImage :file-id="item.items.find((row) => row.outputFileId)?.outputFileId || item.items[0]?.sourceFileId" /></span><span class="m-row__main"><span class="m-row__title">{{ item.title }}</span><span class="m-row__sub">{{ item.status === 'trial_ready' ? '试图好了，等你确认' : item.status === 'paused' ? '已暂停' : item.status === 'done' ? '已完成' : '生成中' }}</span></span></button></div>
+        <div class="m-card m-list"><button v-for="item in batches.filter((row) => row.origin !== 'materials')" :key="item.id" type="button" class="m-row" @click="router.push({ query: { batch: item.id } })"><span class="cover"><CloudImage :file-id="item.items.find((row) => row.outputFileId)?.outputFileId || item.items[0]?.sourceFileId" /></span><span class="m-row__main"><span class="m-row__title">{{ item.title }}</span><span class="m-row__sub">{{ item.status === 'trial_ready' ? '试图好了，等你确认' : item.status === 'paused' ? '已暂停' : item.status === 'done' ? '已完成' : '生成中' }}</span></span></button></div>
       </section>
       <div class="foot"><button type="button" class="m-btn m-btn--primary m-btn--block" :disabled="!ready.length || uploading > 0" @click="step = 2">{{ task === 'scene' ? '下一步：选场景' : task === 'product' ? '下一步：传产品图' : '下一步：选模特' }}</button></div>
     </template>
@@ -363,6 +363,7 @@ onBeforeUnmount(() => {
 <style scoped>
 .swap { display: flex; flex-direction: column; gap: 14px; }
 .small { font-size: 13px; }
+.moved { color: var(--theme-text-muted); font-size: 13px; text-align: left; }
 .pick { min-height: 64px; border-style: dashed; }
 .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .grid--big { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }

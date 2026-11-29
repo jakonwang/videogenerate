@@ -16,6 +16,7 @@ import { readJsonFile, writeJsonFile } from '../../lib/storeJson'
 import { productImageMaterialsQueue } from './queue'
 import { productImageMaterialsRepo } from './repo'
 import { videoParserDownloadService } from '../video-parser-download/service'
+import { sceneSwapService } from '../scene-swap/service'
 import {
   DEFAULT_DERIVED_IMAGE_PROMPT,
   DEFAULT_DERIVED_PROMPT_NAME,
@@ -642,6 +643,50 @@ export const productImageMaterialsService = {
     }
     if (!created.length) throw new Error(errors.join(' | ') || 'No image variants were generated')
     return { ok: true, count: created.length, created, failedCount: errors.length, errors }
+  },
+
+  /** 云端换好场景的图拉回本机，放进「图片库 · 换景图」；同一张只拉一次 */
+  async importSceneResults(input: { userId: string; items: Array<{ key: string; fileId: string; sourceName: string; category: string; derivedFromMaterialId?: string; variantIndex?: number }> }) {
+    const userId = String(input.userId || '').trim()
+    if (!userId) throw new Error('userId is required')
+    const existing = new Set((await productImageMaterialsRepo.listMaterials(userId)).map((item) => item.sceneSwapItemId).filter(Boolean))
+    const credentials = await cloneRepo.getCredentials().catch(() => null)
+    const dir = join(getAppPaths().dataDir, 'product-image-materials', 'derived', 'scene-swap')
+    await mkdir(dir, { recursive: true })
+    let count = 0
+    for (const entry of input.items ?? []) {
+      const key = String(entry?.key || '').trim()
+      if (!key || existing.has(key)) continue
+      const cached = await sceneSwapService.imagePath(String(entry.fileId || ''))
+      const localImagePath = join(dir, `${key.replace(/[^a-zA-Z0-9_-]/g, '_')}.jpg`)
+      await copyFile(cached, localImagePath)
+      // 七牛没配好也照样进图片库，只是没有公网链接
+      const qiniuUrl = credentials ? await deps.toPublicUrlViaQiniu(credentials, localImagePath, 'product-image-materials/scene-swap').catch(() => '') : ''
+      const item: ProductImageMaterialItem = {
+        id: randomUUID(),
+        userId,
+        batchId: 'scene-swap',
+        category: ensureCategory(String(entry.category || 'general')),
+        sourceVideoPath: '',
+        sourceVideoName: String(entry.sourceName || ''),
+        segmentIndex: 0,
+        segmentPath: '',
+        frameTimeSec: 0,
+        localImagePath,
+        qiniuUrl: qiniuUrl || `vg://file?path=${encodeURIComponent(localImagePath)}`,
+        materialOrigin: 'derived',
+        ...(entry.derivedFromMaterialId ? { derivedFromMaterialId: String(entry.derivedFromMaterialId) } : {}),
+        derivedVariantIndex: Number(entry.variantIndex) || 1,
+        sceneSwapItemId: key,
+        usageStatus: 'unused',
+        createdAt: now(),
+        updatedAt: now(),
+      }
+      await productImageMaterialsRepo.upsertMaterial(item)
+      existing.add(key)
+      count += 1
+    }
+    return { count }
   },
 
   async listPromptVersions() {

@@ -226,13 +226,13 @@ const pillOf = (state: string) => (state === 'completed' ? 'vg-pill--green' : st
             <div class="tc-card__actions">
               <button type="button" class="vg-btn vg-btn--sm" :disabled="full" @click="input?.click()"><ImagePlus :size="13" /> 上传参考图</button>
               <button type="button" class="vg-btn vg-btn--sm" :disabled="full" @click="picking = 'assets'"><FolderOpen :size="13" /> 从素材库选图</button>
-              <button type="button" class="vg-btn vg-btn--sm" :disabled="full" @click="picking = 'derived'"><LayoutGrid :size="13" /> 从衍生图选图 <span class="vg-count">{{ derived.length }}</span></button>
+              <button type="button" class="vg-btn vg-btn--sm" :disabled="full" @click="picking = 'derived'"><LayoutGrid :size="13" /> 从换景图选图 <span class="vg-count">{{ derived.length }}</span></button>
             </div>
           </header>
           <input ref="input" type="file" accept="image/*" multiple hidden @change="onFiles" />
           <label v-if="!scenes.length" class="tc-drop" :class="{ 'is-drag': dragging }" @click.prevent="input?.click()" @dragover.prevent="dragging = true" @dragleave="dragging = false" @drop.prevent="dragging = false; addFiles(Array.from($event.dataTransfer?.files || []))">
             <span class="tc-drop__icon"><LoaderCircle v-if="uploading" :size="20" class="vg-spin" /><ImagePlus v-else :size="20" /></span>
-            <span><strong>上传参考图</strong><small>支持 JPG、PNG、WEBP，可多选 · 也可以从素材库或衍生图中选择</small></span>
+            <span><strong>上传参考图</strong><small>支持 JPG、PNG、WEBP，可多选 · 也可以从素材库或换景图中选择</small></span>
           </label>
           <div v-else class="tc-scenes">
             <div v-for="fileId in scenes" :key="fileId" class="tc-scene"><CloudImage :file-id="fileId" /><button type="button" class="tc-scene__x" aria-label="移除" @click="toggleScene(fileId)"><X :size="12" /></button></div>
@@ -347,7 +347,7 @@ const pillOf = (state: string) => (state === 'completed' ? 'vg-pill--green' : st
     <ProductPicker v-else-if="picking === 'products'" multiple :selected-ids="styleProducts.map((item) => item.id)" @close="picking = ''" @pick-many="(items: ProductItem[]) => { styleProducts = items; picking = '' }" />
     <div v-else-if="picking" class="vg-backdrop" @click.self="picking = ''">
       <div class="vg-dialog tc-dialog" role="dialog" aria-modal="true">
-        <div class="vg-dialog__head"><span class="vg-dialog__title">{{ picking === 'assets' ? '从素材库选图' : '从衍生图选图' }}</span><button type="button" class="vg-icon-btn" aria-label="关闭" @click="picking = ''"><X :size="16" /></button></div>
+        <div class="vg-dialog__head"><span class="vg-dialog__title">{{ picking === 'assets' ? '从素材库选图' : '从换景图选图' }}</span><button type="button" class="vg-icon-btn" aria-label="关闭" @click="picking = ''"><X :size="16" /></button></div>
         <div class="vg-dialog__body">
           <div class="tc-pick-grid">
             <template v-if="picking === 'assets'"><button v-for="a in libraryImages" :key="a.id" type="button" class="tc-pick" :class="{ 'is-active': scenes.includes(a.fileId) }" @click="toggleScene(a.fileId)"><CloudImage :file-id="a.fileId" /></button></template>

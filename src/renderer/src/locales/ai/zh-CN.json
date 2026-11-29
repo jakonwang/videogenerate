@@ -609,7 +609,7 @@
     "tools": {
       "parser": "视频解析下载",
       "subtitle": "视频批量字幕",
-      "materials": "图生图",
+      "materials": "拆图换景",
       "production": "批量混剪",
       "creators": "达人管理",
       "gmv": "GMV MAX 优化器",
@@ -836,8 +836,8 @@
         "desc": "把直播录像或长视频切成可复用的短片段"
       },
       "product-image-materials": {
-        "name": "图生图",
-        "desc": "从视频中批量截取可复用的商品图片"
+        "name": "拆图换景",
+        "desc": "把视频拆成图片，给商品图换场景"
       },
       "product-replacement": {
         "name": "商品替换",
@@ -1081,6 +1081,8 @@
     "original": "原图",
     "result": "做好的",
     "trialReady": "试图好了，看看满不满意",
+    "sceneMoved": "只换背景（人物和商品不动）已经移到「拆图换景」",
+    "sceneMovedGo": "去拆图换景",
     "trialHint": "从不同款里各抽一张",
     "batchHint": "{mode} · 可以离开页面，云端会继续",
     "pause": "暂停",
@@ -1172,6 +1174,8 @@
     "exported": "已导出 {count} 张",
     "category": {
       "全部": "全部",
+      "首饰陈列": "首饰陈列",
+      "居家生活": "居家生活",
       "街拍": "街拍",
       "室内": "室内",
       "户外": "户外",

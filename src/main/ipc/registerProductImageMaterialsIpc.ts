@@ -27,6 +27,7 @@ export function registerProductImageMaterialsIpc(ipcMain: IpcMain) {
     promptVersionId?: string
     prompt?: string
   }) => await productImageMaterialsService.createImageVariants(payload))
+  ipcMain.handle('plugin:productImageMaterials:importSceneResults', async (_e, payload) => await productImageMaterialsService.importSceneResults(payload))
   ipcMain.handle('plugin:productImageMaterials:listPromptVersions', async () => await productImageMaterialsService.listPromptVersions())
   ipcMain.handle('plugin:productImageMaterials:savePromptVersion', async (_e, payload: { id?: string; name?: string; prompt: string }) =>
     await productImageMaterialsService.savePromptVersion(payload),

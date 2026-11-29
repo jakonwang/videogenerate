@@ -81,7 +81,7 @@ export const ADMIN_DATA_GROUPS: Array<{ key: string; title: string; collections:
       { collection: 'generations', label: '生成作品' },
       { collection: 'video-tool-runs', label: '视频工具' },
       { collection: 'live-photo-items', label: '图生视频' },
-      { collection: 'image-materials', label: '图生图素材' },
+      { collection: 'image-materials', label: '拆图换景素材' },
       { collection: 'image-material-batches', label: '拆解批次' },
       { collection: 'replace-batches', label: '商品替换批次' },
       { collection: 'creative-requests', label: '创意需求' },
@@ -152,7 +152,7 @@ export const ADMIN_DATA_GROUPS: Array<{ key: string; title: string; collections:
     collections: [
       { collection: 'templates', label: '剪辑模板' },
       { collection: 'watermark-templates', label: '水印模板' },
-      { collection: 'image-material-prompts', label: '图生图提示词' },
+      { collection: 'image-material-prompts', label: '拆图换景场景描述' },
       { collection: 'replace-prompts', label: '商品替换提示词' },
       { collection: 'product-analysis-prompts', label: '商品分析提示词' },
       { collection: 'desktop-status', label: '电脑端状态' },

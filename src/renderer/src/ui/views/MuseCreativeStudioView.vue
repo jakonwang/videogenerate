@@ -443,7 +443,7 @@ onBeforeUnmount(() => clearInterval(timer))
             <div class="ts-block__tools">
               <button class="vg-btn vg-btn--sm" type="button" data-testid="muse-pick" @click="pickImages"><ImagePlus :size="14" />{{ m('上传参考图') }}</button>
               <button class="vg-btn vg-btn--sm" type="button" @click="pickFromLibrary"><FolderOpen :size="14" />{{ m('从素材库选图') }}</button>
-              <button class="vg-btn vg-btn--sm" type="button" data-testid="muse-open-materials" @click="materialsOpen = true"><LayoutGrid :size="14" />{{ m('从衍生图选图') }}</button>
+              <button class="vg-btn vg-btn--sm" type="button" data-testid="muse-open-materials" @click="materialsOpen = true"><LayoutGrid :size="14" />{{ m('从换景图选图') }}</button>
             </div>
           </header>
           <div v-if="form.imagePaths.length" class="ts-refs">

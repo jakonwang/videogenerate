@@ -9,13 +9,11 @@ import {
   ChevronLeft,
   CircleCheck,
   CloudUpload,
-  Copy,
   Download,
   Eye,
   FileVideo,
   Film,
   FolderOpen,
-  History,
   Image as ImageIcon,
   ImagePlus,
   Images,
@@ -24,9 +22,7 @@ import {
   ListPlus,
   RefreshCcw,
   RotateCcw,
-  Save,
   ShieldCheck,
-  SlidersHorizontal,
   Sparkles,
   Trash2,
   TriangleAlert,
@@ -38,6 +34,9 @@ import CategorySelect from '../components/product/CategorySelect.vue'
 import { productCategoryLabel, productCategoryOptions } from '../../../../shared/productCategories'
 import MaterialPager from '../components/product-materials/MaterialPager.vue'
 import MaterialTile from '../components/product-materials/MaterialTile.vue'
+import SceneSwapForm from '../components/product-materials/SceneSwapForm.vue'
+import SceneSwapRecords from '../components/product-materials/SceneSwapRecords.vue'
+import { useSceneSwapJobs, type SwapSource } from '../components/product-materials/sceneSwapJobs'
 // The page brings its own stylesheet so the web version (which reuses this page) gets it too.
 import '@/design-system/product-materials.css'
 
@@ -108,8 +107,11 @@ const router = useRouter()
 const DESKTOP_USER_ID = 'desktop-local'
 const ASSET_USAGE_PLUGIN = 'product-image-materials'
 
-type PromptVersion = { id: string; name: string; version: number; prompt: string; active: boolean }
-const activeTab = ref<'batch' | 'image-to-image' | 'background' | 'library'>('batch')
+const activeTab = ref<'batch' | 'swap' | 'library'>('batch')
+/** 换场景的原图从哪来：本地图片 / 拆解图 / 换景图 */
+const swapSource = ref<'upload' | 'frames' | 'derived'>('upload')
+/** 图片库看哪一类 */
+const libraryKind = ref<'frames' | 'derived'>('derived')
 const batchSourceMode = ref<'upload' | 'downloaded'>('upload')
 const categories = ref<Category[]>(productCategoryOptions())
 const selectedCategory = ref<Category>('general')
@@ -127,23 +129,13 @@ const parserVideoPage = ref(1)
 const libraryPageSize = ref(24)
 const parserVideoPageSize = ref(12)
 const selectedMaterialIds = ref<string[]>([])
-const backgroundMaterialCount = ref(3)
-const imageVariantCount = ref(3)
 const imageCategory = ref<Category>('general')
 const sourceImagePaths = ref<string[]>([])
-const imageGenerateProgress = ref({ done: 0, total: 0 })
 function fileBaseName(path: string) { return path.split(/[\\/]/).pop() || '' }
 function filePreviewSrc(path: string) { return `vg://file?path=${encodeURIComponent(path)}` }
-const promptVersions = ref<PromptVersion[]>([])
-const selectedPromptVersionId = ref('')
-const promptVersionName = ref('')
-const promptText = ref('')
-const promptBusy = ref(false)
-const imageGenerating = ref(false)
 const selectedBackgroundMaterialIds = ref<string[]>([])
 const loading = ref(false)
 const submitting = ref(false)
-const backgroundSubmitting = ref(false)
 const actionBusyId = ref('')
 const errorText = ref('')
 const notice = ref('')
@@ -156,7 +148,7 @@ let loadAllInFlight = false
 const copy = computed(() => {
   if (locale.value === 'vi-VN') {
     return {
-      pluginName: 'Tao anh tu anh',
+      pluginName: 'Tach anh doi canh',
       kicker: 'Kho vat lieu hinh anh san pham',
       title: 'Xu ly hang loat, quan ly hieu qua',
       subtitle: 'Tach video theo loat, lay khung hinh giua an toan, tai len Qiniu va duy tri thu vien anh co the tai su dung.',
@@ -165,8 +157,8 @@ const copy = computed(() => {
       processingCount: 'Dang xu ly',
       completedCount: 'Hoan thanh',
       workspace: 'Khong gian lam viec',
-      workspaceHint: 'Chuyen nhanh giua xu ly batch va thu vien vat lieu',
-      batchTab: 'Tach video',
+      workspaceHint: 'Tach video thanh anh, doi boi canh cho anh san pham',
+      batchTab: 'Tach anh tu video',
       imageToImageTab: 'Anh sang anh',
       libraryTab: 'Thu vien vat lieu',
       createBatch: 'Tao batch',
@@ -223,7 +215,7 @@ const copy = computed(() => {
 
   if (locale.value === 'zh-CN') {
     return {
-      pluginName: '图生图',
+      pluginName: '拆图换景',
       kicker: '商品图片素材库',
       title: '批量处理，高效管理',
       subtitle: '批量拆分视频，提取安全中帧，上传到七牛，并维护可复用的图片素材库。',
@@ -232,8 +224,8 @@ const copy = computed(() => {
       processingCount: '处理中',
       completedCount: '已完成',
       workspace: '工作区',
-      workspaceHint: '在批次处理与素材相册之间快速切换',
-      batchTab: '\u62c6\u89e3\u89c6\u9891',
+      workspaceHint: '把视频拆成图片，给商品图换场景',
+      batchTab: '视频拆图',
       imageToImageTab: '\u56fe\u751f\u56fe',
       libraryTab: '素材库',
       createBatch: '创建批次',
@@ -265,7 +257,7 @@ const copy = computed(() => {
       images: '图片',
       skipped: '跳过',
       retryFailed: '重试失败项',
-      queueTip: '提示：处理完成的图片已自动上传至七牛云，可在「素材库」中查看与管理。',
+      queueTip: '拆出来的图片在「图片库 · 拆解图」里，可以直接拿去换场景。',
       materialLibrary: '素材库',
       materialLibraryDesc: '以相册墙方式浏览素材，并直接进行单张管理。',
       materialLibraryHint: '宽屏下按 8 列相册布局显示',
@@ -291,7 +283,7 @@ const copy = computed(() => {
   }
 
   return {
-    pluginName: 'Image to Image',
+    pluginName: 'Frames & Scenes',
     kicker: 'Product Image Materials',
     title: 'Batch processing, efficient management',
     subtitle: 'Split videos in batches, extract safe middle frames, upload to Qiniu, and maintain a reusable image-material library.',
@@ -300,8 +292,8 @@ const copy = computed(() => {
     processingCount: 'Processing',
     completedCount: 'Completed',
     workspace: 'Workspace',
-    workspaceHint: 'Switch quickly between batch processing and the material album',
-    batchTab: 'Break Down Video',
+    workspaceHint: 'Split videos into pictures and swap the scene of product photos',
+    batchTab: 'Split Video',
     imageToImageTab: 'Image to Image',
     libraryTab: 'Material Library',
     createBatch: 'Create Batch',
@@ -491,9 +483,9 @@ const generationCopy = computed(() => {
       clearSelection: 'Bo chon',
       selected: 'Da chon',
       totalOutput: 'Tong dau ra',
-      original: 'Anh nguon',
-      derived: 'Anh phai sinh',
-      derivedFrom: 'Tu nguon',
+      original: 'Anh goc',
+      derived: 'Anh doi canh',
+      derivedFrom: 'Tu',
       success: 'Da tao anh phai sinh:',
     }
   }
@@ -508,10 +500,10 @@ const generationCopy = computed(() => {
       clearSelection: '\u6e05\u7a7a\u9009\u62e9',
       selected: '\u5df2\u9009',
       totalOutput: '\u603b\u8f93\u51fa',
-      original: '\u6e90\u56fe',
-      derived: '\u884d\u751f\u56fe',
-      derivedFrom: '\u884d\u751f\u81ea',
-      success: '\u884d\u751f\u56fe\u5df2\u751f\u6210\uff1a',
+      original: '原图',
+      derived: '换景图',
+      derivedFrom: '来自',
+      success: '换景图已生成：',
     }
   }
   return {
@@ -524,9 +516,9 @@ const generationCopy = computed(() => {
     clearSelection: 'Clear Selection',
     selected: 'Selected',
     totalOutput: 'Total Output',
-    original: 'Source Image',
-    derived: 'Derived Image',
-    derivedFrom: 'Derived From',
+    original: 'Original',
+    derived: 'New-scene image',
+    derivedFrom: 'From',
     success: 'Derived images generated:',
   }
 })
@@ -556,8 +548,8 @@ const uiText = computed(() => {
     queueEmpty: '在左侧选择视频并加入队列，处理进度会在这里实时更新。',
     promptDesc: '生成时使用当前选中的版本，可保存、复制或回滚。',
     sceneHint: '{scene} 会自动换成不同场景；想固定一个场景，把它改成那个场景就行。',
-    sourceEmpty: '先在「拆解视频」中处理视频，拆解出的图片会出现在这里。',
-    sourceCount: '已选 {n} 张源图', clearAll: '清空', addMore: '继续添加', sourceFailed: '部分源图生成失败：', sourceMultiHint: '可一次选择多张',
+    sourceEmpty: '先在「视频拆图」里拆视频，拆出来的图片会出现在这里。',
+    sourceCount: '已选 {n} 张原图', clearAll: '清空', addMore: '继续添加', sourceFailed: '部分原图没换成：', sourceMultiHint: '可一次选择多张',
   }
   if (locale.value === 'vi-VN') return {
     source: 'Nguon video', selected: 'Da chon', videos: 'video', remove: 'Bo', history: 'Batch gan day', imagesUnit: 'anh',
@@ -577,11 +569,43 @@ const uiText = computed(() => {
   }
 })
 
-const promptPanelOpen = ref(false)
-const activePromptLabel = computed(() => {
-  const current = promptVersions.value.find((item) => item.id === selectedPromptVersionId.value)
-  return current ? `V${current.version}` : '-'
+/** 换场景 / 图片库的文字 */
+const swapUi = computed(() => {
+  if (locale.value === 'zh-CN') return {
+    tab: '换场景', libraryTab: '图片库', libraryDesc: '视频拆出来的图和换过场景的图都在这里，勾选后可以去换场景、导出或删除。',
+    step1: '选原图', step1Desc: '本地上传，或从图片库里选拆解图、换景图（可多选）',
+    srcUpload: '本地图片', srcFrames: '拆解图', srcDerived: '换景图',
+    framesEmpty: '还没有拆解图', derivedEmpty: '还没有换景图', derivedEmptyHint: '在「换场景」里换好的图会出现在这里。',
+    step2: '换场景', resultHint: '换好的图会放进「图片库 · 换景图」', method: '换法',
+    methodRandom: '随机场景', methodRandomDesc: 'AI 按场景描述随机换场景，每张都不一样',
+    count: '每张出几张', start: '开始换场景',
+    advanced: '高级设置 · 场景描述', advancedDesc: '一般不用改。改了以后点「保存更新」，换场景时就按新的描述来。',
+    goSwap: '去换场景',
+  }
+  if (locale.value === 'vi-VN') return {
+    tab: 'Doi boi canh', libraryTab: 'Thu vien anh', libraryDesc: 'Anh tach tu video va anh da doi boi canh deu o day.',
+    step1: 'Chon anh goc', step1Desc: 'Tai len tu may, hoac chon anh tach / anh doi canh trong thu vien',
+    srcUpload: 'Anh tren may', srcFrames: 'Anh tach', srcDerived: 'Anh doi canh',
+    framesEmpty: 'Chua co anh tach', derivedEmpty: 'Chua co anh doi canh', derivedEmptyHint: 'Anh doi canh xong se hien thi tai day.',
+    step2: 'Doi boi canh', resultHint: 'Anh moi se vao Thu vien anh · Anh doi canh', method: 'Cach doi',
+    methodRandom: 'Boi canh ngau nhien', methodRandomDesc: 'AI doi boi canh ngau nhien theo mo ta',
+    count: 'So anh moi anh goc', start: 'Bat dau doi boi canh',
+    advanced: 'Cai dat nang cao · Mo ta boi canh', advancedDesc: 'Thuong khong can sua.',
+    goSwap: 'Doi boi canh',
+  }
+  return {
+    tab: 'Swap Scene', libraryTab: 'Library', libraryDesc: 'Video frames and new-scene images live here. Select some to swap scenes, export or delete.',
+    step1: 'Pick originals', step1Desc: 'Upload from your computer, or pick frames / new-scene images from the library',
+    srcUpload: 'Local images', srcFrames: 'Frames', srcDerived: 'New-scene',
+    framesEmpty: 'No frames yet', derivedEmpty: 'No new-scene images yet', derivedEmptyHint: 'Images made in Swap Scene show up here.',
+    step2: 'Swap scene', resultHint: 'Results go to Library · New-scene', method: 'Method',
+    methodRandom: 'Random scene', methodRandomDesc: 'AI picks a different scene for each image from the description',
+    count: 'Images per original', start: 'Start swapping',
+    advanced: 'Advanced · Scene description', advancedDesc: 'Usually no need to change this.',
+    goSwap: 'Swap scene',
+  }
 })
+
 const olderBatches = computed(() => batches.value.slice(1, 6))
 
 function stateClass(status: BatchItem['status'] | BatchItem['sourceItems'][number]['status']) {
@@ -628,23 +652,25 @@ const canSubmitDownloadedBatch = computed(() => selectedParserVideoIds.value.len
 
 const filteredMaterials = computed(() =>
   materials.value.filter((item) => {
-    if (item.materialOrigin !== 'derived') return false
+    if ((item.materialOrigin === 'derived') !== (libraryKind.value === 'derived')) return false
     if (filterCategory.value !== 'all' && item.category !== filterCategory.value) return false
     if (filterUsageStatus.value !== 'all' && item.usageStatus !== filterUsageStatus.value) return false
     return true
   }),
 )
-const derivedMaterialCount = computed(() => materials.value.filter((item) => item.materialOrigin === 'derived').length)
-const backgroundSourceMaterials = computed(() => materials.value.filter((item) => item.materialOrigin !== 'derived'))
+const derivedMaterials = computed(() => materials.value.filter((item) => item.materialOrigin === 'derived'))
+const frameMaterials = computed(() => materials.value.filter((item) => item.materialOrigin !== 'derived'))
+/** 换场景里可勾选的图（拆解图或换景图） */
+const swapMaterials = computed(() => (swapSource.value === 'derived' ? derivedMaterials.value : frameMaterials.value))
 const libraryTotalPages = computed(() => Math.max(1, Math.ceil(filteredMaterials.value.length / libraryPageSize.value)))
-const backgroundTotalPages = computed(() => Math.max(1, Math.ceil(backgroundSourceMaterials.value.length / libraryPageSize.value)))
+const backgroundTotalPages = computed(() => Math.max(1, Math.ceil(swapMaterials.value.length / libraryPageSize.value)))
 const pagedMaterials = computed(() => {
   const start = (libraryPage.value - 1) * libraryPageSize.value
   return filteredMaterials.value.slice(start, start + libraryPageSize.value)
 })
 const pagedBackgroundMaterials = computed(() => {
   const start = (backgroundPage.value - 1) * libraryPageSize.value
-  return backgroundSourceMaterials.value.slice(start, start + libraryPageSize.value)
+  return swapMaterials.value.slice(start, start + libraryPageSize.value)
 })
 const selectedVisibleCount = computed(() => pagedMaterials.value.filter((item) => selectedMaterialIds.value.includes(item.id)).length)
 const allVisibleSelected = computed(() => pagedMaterials.value.length > 0 && selectedVisibleCount.value === pagedMaterials.value.length)
@@ -654,7 +680,19 @@ const selectedBackgroundVisibleCount = computed(() =>
 const allBackgroundVisibleSelected = computed(
   () => pagedBackgroundMaterials.value.length > 0 && selectedBackgroundVisibleCount.value === pagedBackgroundMaterials.value.length,
 )
-const backgroundTotalOutput = computed(() => selectedBackgroundMaterialIds.value.length * Math.max(1, Math.floor(backgroundMaterialCount.value || 1)))
+/** 换场景的原图：本地图片，或图片库里勾选的图（换好的记在原图名下） */
+const swapSources = computed<SwapSource[]>(() => {
+  if (swapSource.value === 'upload') return sourceImagePaths.value.map((path) => ({ path, name: fileBaseName(path) }))
+  const byId = new Map(materials.value.map((item) => [item.id, item]))
+  return selectedBackgroundMaterialIds.value.flatMap((id) => {
+    const item = byId.get(id)
+    return item?.localImagePath ? [{ path: item.localImagePath, name: `${(item.sourceVideoName || 'image').replace(/\.[^.]+$/, '')}_${item.segmentIndex + 1}.jpg`, materialId: item.id }] : []
+  })
+})
+const swapCategory = computed(() => (swapSource.value === 'upload' ? imageCategory.value : materials.value.find((item) => item.id === selectedBackgroundMaterialIds.value[0])?.category || 'general'))
+const swapJobs = useSceneSwapJobs()
+const swapBusy = swapJobs.busy
+let stopSwapJobs: (() => void) | undefined
 const selectedDownloadedVideos = computed(() =>
   downloadableParserVideos.value.filter((item) => selectedParserVideoIds.value.includes(item.id)),
 )
@@ -730,7 +768,7 @@ function backgroundMaterialTitle(item: MaterialItem) {
     const source = shortMaterialId(item.derivedFromMaterialId || '')
     return `${generationCopy.value.derivedFrom} ${source}`
   }
-  return `${copy.value.segment} ${item.segmentIndex + 1}`
+  return `${copy.value.segment} ${item.segmentIndex + 1} · ${Number(item.frameTimeSec || 0).toFixed(1)}s`
 }
 
 async function loadAll() {
@@ -770,77 +808,6 @@ async function loadAll() {
   }
 }
 
-async function loadPromptManagement() {
-  const versions = await window.api.productImageMaterials.listPromptVersions() as PromptVersion[]
-  promptVersions.value = Array.isArray(versions) ? versions : []
-  const selected = promptVersions.value.find((item) => item.id === selectedPromptVersionId.value)
-    || promptVersions.value.find((item) => item.active)
-    || promptVersions.value[0]
-  if (selected) {
-    selectedPromptVersionId.value = selected.id
-    promptVersionName.value = selected.name
-    promptText.value = selected.prompt
-  }
-}
-
-function selectPromptVersion() {
-  const selected = promptVersions.value.find((item) => item.id === selectedPromptVersionId.value)
-  if (!selected) return
-  promptVersionName.value = selected.name
-  promptText.value = selected.prompt
-}
-
-async function savePromptVersion(copyVersion = false) {
-  promptBusy.value = true
-  errorText.value = ''
-  try {
-    const selected = promptVersions.value.find((item) => item.id === selectedPromptVersionId.value)
-    const saved = await window.api.productImageMaterials.savePromptVersion({
-      id: copyVersion ? undefined : selected?.id,
-      name: promptVersionName.value,
-      prompt: promptText.value,
-    }) as PromptVersion
-    await loadPromptManagement()
-    selectedPromptVersionId.value = saved.id
-    selectPromptVersion()
-    notice.value = `${promptUi.value.saved} V${saved.version}`
-  } catch (error: any) {
-    errorText.value = error?.message ?? String(error)
-  } finally {
-    promptBusy.value = false
-  }
-}
-
-async function activatePromptVersion() {
-  if (!selectedPromptVersionId.value) return
-  promptBusy.value = true
-  try {
-    await window.api.productImageMaterials.activatePromptVersion(selectedPromptVersionId.value)
-    await loadPromptManagement()
-    notice.value = promptUi.value.activated
-  } catch (error: any) {
-    errorText.value = error?.message ?? String(error)
-  } finally {
-    promptBusy.value = false
-  }
-}
-
-async function rollbackPromptVersion() {
-  if (!selectedPromptVersionId.value) return
-  promptBusy.value = true
-  try {
-    const saved = await window.api.productImageMaterials.rollbackPromptVersion(selectedPromptVersionId.value) as PromptVersion
-    await loadPromptManagement()
-    selectedPromptVersionId.value = saved.id
-    selectPromptVersion()
-    notice.value = `${promptUi.value.restored} V${saved.version}`
-  } catch (error: any) {
-    errorText.value = error?.message ?? String(error)
-  } finally {
-    promptBusy.value = false
-  }
-}
-
 async function pickSourceImage() {
   const paths = await window.api.pickFiles({
     title: promptUi.value.pickSourceTitle,
@@ -867,42 +834,6 @@ function removeSourceImage(path: string) {
 
 function clearSourceImage() {
   sourceImagePaths.value = []
-}
-
-async function generateFromUploadedImage() {
-  if (!sourceImagePaths.value.length || imageGenerating.value) return
-  const paths = [...sourceImagePaths.value]
-  imageGenerating.value = true
-  imageGenerateProgress.value = { done: 0, total: paths.length }
-  errorText.value = ''
-  notice.value = ''
-  let generated = 0
-  const failures: string[] = []
-  try {
-    for (const path of paths) {
-      try {
-        const result = await window.api.productImageMaterials.createImageVariants({
-          userId: DESKTOP_USER_ID,
-          sourceImagePath: path,
-          category: imageCategory.value,
-          variantCount: Math.max(1, Math.min(6, Math.floor(Number(imageVariantCount.value || 1)))),
-          promptVersionId: selectedPromptVersionId.value,
-          prompt: promptText.value,
-        })
-        generated += Number(result?.count || 0)
-        // Successful sources leave the list, so a retry only re-runs the failed ones.
-        removeSourceImage(path)
-      } catch (error: any) {
-        failures.push(`${fileBaseName(path)}: ${error?.message ?? String(error)}`)
-      }
-      imageGenerateProgress.value = { ...imageGenerateProgress.value, done: imageGenerateProgress.value.done + 1 }
-    }
-    if (generated) notice.value = `${generationCopy.value.success} ${generated}`
-    if (failures.length) errorText.value = `${uiText.value.sourceFailed} ${failures.join('; ')}`
-    await loadAll()
-  } finally {
-    imageGenerating.value = false
-  }
 }
 
 function toggleMaterialSelection(materialId: string) {
@@ -949,8 +880,14 @@ function clearSelectedBackgroundMaterials() {
   selectedBackgroundMaterialIds.value = []
 }
 
-watch([filterCategory, filterUsageStatus], () => {
+watch([filterCategory, filterUsageStatus, libraryKind], () => {
   libraryPage.value = 1
+  selectedMaterialIds.value = []
+})
+
+watch(swapSource, () => {
+  backgroundPage.value = 1
+  selectedBackgroundMaterialIds.value = []
 })
 
 watch([filteredMaterials, libraryPageSize], () => {
@@ -959,7 +896,7 @@ watch([filteredMaterials, libraryPageSize], () => {
   }
 })
 
-watch([backgroundSourceMaterials, libraryPageSize], () => {
+watch([swapMaterials, libraryPageSize], () => {
   if (backgroundPage.value > backgroundTotalPages.value) {
     backgroundPage.value = backgroundTotalPages.value
   }
@@ -1163,51 +1100,21 @@ async function exportSelectedMaterials() {
   }
 }
 
-async function exportSelectedBackgroundMaterials() {
-  const materialIds = selectedBackgroundMaterialIds.value.filter(Boolean)
-  if (!materialIds.length) return
-  const outputDir = await window.api.pickDir({ title: libraryBatchCopy.value.exportPickDir })
-  if (!outputDir) return
-  actionBusyId.value = 'export-background-materials'
-  errorText.value = ''
-  notice.value = ''
-  try {
-    await window.api.productImageMaterials.exportMaterials({
-      userId: DESKTOP_USER_ID,
-      materialIds,
-      outputDir,
-    })
-    notice.value = libraryBatchCopy.value.exportSuccess
-    selectedBackgroundMaterialIds.value = []
-  } catch (error: any) {
-    errorText.value = error?.message ?? String(error)
-  } finally {
-    actionBusyId.value = ''
-  }
+/** 换场景：开始后清掉已选的原图，避免重复提交 */
+function onSwapStarted() {
+  if (swapSource.value === 'upload') sourceImagePaths.value = []
+  else selectedBackgroundMaterialIds.value = []
 }
 
-async function generateBackgroundVariants() {
-  const materialIds = selectedBackgroundMaterialIds.value.filter(Boolean)
-  if (!materialIds.length) return
-  backgroundSubmitting.value = true
-  errorText.value = ''
-  notice.value = ''
-  try {
-    const result = await window.api.productImageMaterials.createBackgroundVariants({
-      userId: DESKTOP_USER_ID,
-      materialIds,
-      variantCount: Math.max(1, Math.min(6, Math.floor(Number(backgroundMaterialCount.value || 1)))),
-      promptVersionId: selectedPromptVersionId.value,
-      prompt: promptText.value,
-    })
-    selectedBackgroundMaterialIds.value = []
-    notice.value = `${generationCopy.value.success} ${result.count}`
-    await loadAll()
-  } catch (error: any) {
-    errorText.value = error?.message ?? String(error)
-  } finally {
-    backgroundSubmitting.value = false
-  }
+/** 图片库里勾好的图带到「换场景」 */
+function goSwapFromLibrary() {
+  if (!selectedMaterialIds.value.length) return
+  const ids = [...selectedMaterialIds.value]
+  swapSource.value = libraryKind.value
+  selectedMaterialIds.value = []
+  // 换来源时会清空勾选，等它清完再放进去
+  setTimeout(() => { selectedBackgroundMaterialIds.value = ids }, 0)
+  activeTab.value = 'swap'
 }
 
 function openPublicUrl(url: string) {
@@ -1221,8 +1128,8 @@ async function showInFolder(path: string) {
 }
 
 onMounted(async () => {
+  stopSwapJobs = swapJobs.mount(() => void loadAll())
   await loadAll()
-  await loadPromptManagement().catch((error) => { errorText.value = error?.message ?? String(error) })
   refreshTimer = setInterval(() => {
     if (document.visibilityState === 'hidden' || loadAllInFlight) return
     const hasActiveWork = batches.value.some((item) => item.status === 'queued' || item.status === 'processing')
@@ -1233,6 +1140,7 @@ onMounted(async () => {
 })
 
 onUnmounted(() => {
+  stopSwapJobs?.()
   if (refreshTimer) clearInterval(refreshTimer)
 })
 </script>
@@ -1261,14 +1169,11 @@ onUnmounted(() => {
         <button class="pm-tab" :class="{ 'is-active': activeTab === 'batch' }" data-tab="batch" role="tab" type="button" @click="activeTab = 'batch'">
           <Film :size="15" />{{ copy.batchTab }}
         </button>
-        <button class="pm-tab" :class="{ 'is-active': activeTab === 'image-to-image' }" data-tab="image-to-image" role="tab" type="button" @click="activeTab = 'image-to-image'">
-          <Wand2 :size="15" />{{ copy.imageToImageTab }}
-        </button>
-        <button class="pm-tab" :class="{ 'is-active': activeTab === 'background' }" data-tab="background" role="tab" type="button" @click="activeTab = 'background'">
-          <ImageIcon :size="15" />{{ generationCopy.tab }}<em>{{ backgroundSourceMaterials.length }}</em>
+        <button class="pm-tab" :class="{ 'is-active': activeTab === 'swap' }" data-tab="swap" role="tab" type="button" @click="activeTab = 'swap'">
+          <Wand2 :size="15" />{{ swapUi.tab }}
         </button>
         <button class="pm-tab" :class="{ 'is-active': activeTab === 'library' }" data-tab="library" role="tab" type="button" @click="activeTab = 'library'">
-          <Layers :size="15" />{{ libraryDisplayCopy.tab }}<em>{{ derivedMaterialCount }}</em>
+          <Layers :size="15" />{{ swapUi.libraryTab }}<em>{{ materials.length }}</em>
         </button>
       </nav>
     </section>
@@ -1497,223 +1402,134 @@ onUnmounted(() => {
       </section>
     </div>
 
-    <!-- ============ 图生图 ============ -->
-    <div v-else-if="activeTab === 'image-to-image'" class="pm-split pm-split--i2i">
-      <section class="pm-card">
-        <header class="pm-card__head">
-          <span class="pm-num">1</span>
-          <div class="pm-card__title">
-            <h2>{{ promptUi.source }}</h2>
-            <p>{{ generationCopy.hint }}</p>
+    <!-- ============ 换场景 ============ -->
+    <template v-else-if="activeTab === 'swap'">
+    <div class="pm-split pm-split--swap">
+      <section class="pm-card pm-card--flush">
+        <header class="pm-bar">
+          <div class="pm-bar__title">
+            <h2><span class="pm-num">1</span>{{ swapUi.step1 }}</h2>
+            <p>{{ swapUi.step1Desc }}</p>
+          </div>
+          <div class="pm-bar__tools">
+            <div class="pm-seg" data-testid="swap-source">
+              <button type="button" :class="{ 'is-on': swapSource === 'upload' }" :disabled="swapBusy" @click="swapSource = 'upload'">{{ swapUi.srcUpload }}</button>
+              <button type="button" :class="{ 'is-on': swapSource === 'frames' }" :disabled="swapBusy" @click="swapSource = 'frames'">{{ swapUi.srcFrames }} <em class="vg-num">{{ frameMaterials.length }}</em></button>
+              <button type="button" :class="{ 'is-on': swapSource === 'derived' }" :disabled="swapBusy" @click="swapSource = 'derived'">{{ swapUi.srcDerived }} <em class="vg-num">{{ derivedMaterials.length }}</em></button>
+            </div>
           </div>
         </header>
 
-        <div class="pm-source-img" :class="{ 'has-image': sourceImagePaths.length }">
-          <button v-if="!sourceImagePaths.length" class="pm-source-img__preview" data-testid="product-image-materials-source-preview" type="button" @click="pickSourceImage">
-            <span class="pm-source-img__empty">
-              <span class="pm-drop__icon"><ImagePlus :size="22" /></span>
-              <strong>{{ promptUi.empty }}</strong>
-              <small>{{ promptUi.sourceHint }} · {{ uiText.sourceMultiHint }}</small>
-            </span>
-          </button>
-          <div v-else class="pm-source-grid" data-testid="product-image-materials-source-grid">
-            <div v-for="path in sourceImagePaths" :key="path" class="pm-source-grid__item" :title="path">
-              <img :src="filePreviewSrc(path)" :alt="fileBaseName(path)" />
-              <button class="vg-icon-btn vg-icon-btn--sm vg-icon-btn--danger pm-source-grid__remove" type="button" :disabled="imageGenerating" :title="uiText.remove" :aria-label="uiText.remove" @click="removeSourceImage(path)">
-                <X :size="12" />
+        <!-- 本地图片 -->
+        <div v-if="swapSource === 'upload'" class="pm-swap-upload">
+          <div class="pm-source-img" :class="{ 'has-image': sourceImagePaths.length }">
+            <button v-if="!sourceImagePaths.length" class="pm-source-img__preview" data-testid="product-image-materials-source-preview" type="button" @click="pickSourceImage">
+              <span class="pm-source-img__empty">
+                <span class="pm-drop__icon"><ImagePlus :size="22" /></span>
+                <strong>{{ promptUi.empty }}</strong>
+                <small>{{ promptUi.sourceHint }} · {{ uiText.sourceMultiHint }}</small>
+              </span>
+            </button>
+            <div v-else class="pm-source-grid" data-testid="product-image-materials-source-grid">
+              <div v-for="path in sourceImagePaths" :key="path" class="pm-source-grid__item" :title="path">
+                <img :src="filePreviewSrc(path)" :alt="fileBaseName(path)" />
+                <button class="vg-icon-btn vg-icon-btn--sm vg-icon-btn--danger pm-source-grid__remove" type="button" :disabled="swapBusy" :title="uiText.remove" :aria-label="uiText.remove" @click="removeSourceImage(path)">
+                  <X :size="12" />
+                </button>
+              </div>
+              <button class="pm-source-grid__add" type="button" :disabled="swapBusy" :title="uiText.addMore" @click="pickSourceImage">
+                <ImagePlus :size="18" /><small>{{ uiText.addMore }}</small>
               </button>
             </div>
-            <button class="pm-source-grid__add" type="button" :disabled="imageGenerating" :title="uiText.addMore" @click="pickSourceImage">
-              <ImagePlus :size="18" /><small>{{ uiText.addMore }}</small>
-            </button>
+            <div v-if="sourceImagePaths.length" class="pm-source-img__bar">
+              <ImageIcon :size="14" />
+              <span>{{ uiText.sourceCount.replace('{n}', String(sourceImagePaths.length)) }}</span>
+              <button class="vg-btn vg-btn--sm vg-btn--ghost" data-testid="product-image-materials-clear-image" type="button" :disabled="swapBusy" @click="clearSourceImage">
+                <X :size="13" />{{ uiText.clearAll }}
+              </button>
+            </div>
           </div>
-          <div v-if="sourceImagePaths.length" class="pm-source-img__bar">
-            <ImageIcon :size="14" />
-            <span>{{ uiText.sourceCount.replace('{n}', String(sourceImagePaths.length)) }}</span>
-            <button class="vg-btn vg-btn--sm vg-btn--ghost" data-testid="product-image-materials-clear-image" type="button" :disabled="imageGenerating" @click="clearSourceImage">
-              <X :size="13" />{{ uiText.clearAll }}
+          <div class="pm-row pm-row--fill">
+            <button class="vg-btn" data-testid="product-image-materials-local-image" type="button" @click="pickSourceImage">
+              <CloudUpload :size="15" /><span>{{ promptUi.localUpload }}</span>
+            </button>
+            <button class="vg-btn" data-testid="product-image-materials-library-image" type="button" @click="pickSourceImageFromAssetLibrary">
+              <Images :size="15" /><span>{{ promptUi.assetLibrary }}</span>
             </button>
           </div>
         </div>
 
-        <div class="pm-row pm-row--fill">
-          <button class="vg-btn" data-testid="product-image-materials-local-image" type="button" @click="pickSourceImage">
-            <CloudUpload :size="15" /><span>{{ promptUi.localUpload }}</span>
-          </button>
-          <button class="vg-btn" data-testid="product-image-materials-library-image" type="button" @click="pickSourceImageFromAssetLibrary">
-            <Images :size="15" /><span>{{ promptUi.assetLibrary }}</span>
-          </button>
-        </div>
+        <!-- 拆解图 / 换景图 -->
+        <template v-else>
+          <div v-if="swapMaterials.length" class="pm-selbar" :class="{ 'is-live': selectedBackgroundMaterialIds.length }">
+            <label class="pm-check">
+              <input type="checkbox" :checked="allBackgroundVisibleSelected" @change="toggleSelectAllBackgroundVisible" />
+              <span>{{ libraryBatchCopy.selectAll }}</span>
+            </label>
+            <span class="vg-muted">{{ generationCopy.selected }} <b class="vg-num">{{ selectedBackgroundMaterialIds.length }}</b></span>
+            <button v-if="selectedBackgroundMaterialIds.length" class="vg-link vg-link--muted" type="button" @click="clearSelectedBackgroundMaterials">{{ generationCopy.clearSelection }}</button>
+          </div>
+          <div v-if="!swapMaterials.length" class="vg-empty pm-empty pm-empty--tall">
+            <span class="vg-empty__icon"><ImageIcon :size="22" /></span>
+            <h3>{{ swapSource === 'frames' ? swapUi.framesEmpty : swapUi.derivedEmpty }}</h3>
+            <p>{{ swapSource === 'frames' ? uiText.sourceEmpty : swapUi.derivedEmptyHint }}</p>
+            <button v-if="swapSource === 'frames'" class="vg-btn vg-btn--primary" type="button" @click="activeTab = 'batch'"><Film :size="15" />{{ copy.batchTab }}</button>
+          </div>
+          <div v-else class="pm-gallery-wrap">
+            <div class="pm-gallery">
+              <MaterialTile
+                v-for="item in pagedBackgroundMaterials"
+                :key="item.id"
+                :src="item.qiniuUrl"
+                :title="shortMaterialId(item.id)"
+                :selected="selectedBackgroundMaterialIds.includes(item.id)"
+                :flag="item.usageStatus === 'used' ? copy.used : undefined"
+                flag-tone="warn"
+                @toggle="toggleBackgroundMaterialSelection(item.id)"
+                @preview="openMaterialPreview(item)"
+              >
+                <template #tools>
+                  <button class="pm-tool" type="button" :title="copy.preview" @click.stop="openMaterialPreview(item)"><Eye :size="13" /></button>
+                </template>
+                <template #aside><span class="vg-chip">{{ categoryLabel(item.category) }}</span></template>
+                <div class="pm-tile__meta">{{ backgroundMaterialTitle(item) }}</div>
+              </MaterialTile>
+            </div>
+            <MaterialPager
+              v-if="swapMaterials.length > 24"
+              v-model:page="backgroundPage"
+              v-model:page-size="libraryPageSize"
+              :total-pages="backgroundTotalPages"
+              :total="swapMaterials.length"
+              :sizes="[24, 32, 48, 64]"
+              :labels="paginationCopy"
+            />
+          </div>
+        </template>
+      </section>
 
-        <div class="pm-field">
+      <SceneSwapForm :sources="swapSources" :category="swapCategory" @started="onSwapStarted">
+        <div v-if="swapSource === 'upload'" class="pm-field">
           <span class="pm-field__label">{{ promptUi.category }}</span>
           <CategorySelect v-model="imageCategory" :used="categories" data-testid="image-category" />
         </div>
-        <div class="pm-field">
-          <span class="pm-field__label">{{ promptUi.count }}</span>
-          <div class="pm-seg pm-seg--full">
-            <button v-for="n in 6" :key="n" type="button" :class="{ 'is-on': imageVariantCount === n }" @click="imageVariantCount = n">{{ n }}</button>
-          </div>
-        </div>
-
-        <button class="vg-btn vg-btn--primary vg-btn--lg vg-btn--block" data-testid="product-image-materials-generate" type="button" :disabled="!sourceImagePaths.length || imageGenerating" @click="generateFromUploadedImage">
-          <RefreshCcw v-if="imageGenerating" :size="16" class="vg-spin" />
-          <Wand2 v-else :size="16" />
-          {{ promptUi.generate }}
-          <em v-if="imageGenerating" class="pm-btn-count">{{ imageGenerateProgress.done }}/{{ imageGenerateProgress.total }}</em>
-          <em v-else class="pm-btn-count">{{ sourceImagePaths.length > 1 ? `${sourceImagePaths.length} × ` : '× ' }}{{ imageVariantCount }}</em>
-        </button>
-      </section>
-
-      <section class="pm-card">
-        <header class="pm-card__head">
-          <span class="pm-num">2</span>
-          <div class="pm-card__title">
-            <h2>{{ promptUi.title }}</h2>
-            <p>{{ uiText.promptDesc }}</p>
-          </div>
-        </header>
-        <div class="vg-form-grid">
-          <label class="vg-field">
-            <span class="vg-field__label">{{ promptUi.version }}</span>
-            <select v-model="selectedPromptVersionId" class="vg-select" @change="selectPromptVersion">
-              <option v-for="version in promptVersions" :key="version.id" :value="version.id">V{{ version.version }} · {{ version.name }}{{ version.active ? ` · ${promptUi.active}` : '' }}</option>
-            </select>
-          </label>
-          <label class="vg-field">
-            <span class="vg-field__label">{{ promptUi.name }}</span>
-            <input v-model="promptVersionName" class="vg-input" type="text" />
-          </label>
-        </div>
-        <label class="vg-field pm-grow">
-          <span class="vg-field__label">{{ promptUi.content }}</span>
-          <textarea v-model="promptText" class="vg-textarea pm-prompt" rows="12" spellcheck="false" />
-          <span class="vg-field__hint">{{ uiText.sceneHint }}</span>
-        </label>
-        <footer class="pm-card__foot">
-          <button class="vg-btn vg-btn--sm vg-btn--ghost" type="button" :disabled="promptBusy || !selectedPromptVersionId" @click="rollbackPromptVersion"><History :size="13" />{{ promptUi.rollback }}</button>
-          <div class="pm-row">
-            <button class="vg-btn vg-btn--sm" type="button" :disabled="promptBusy || !promptText.trim()" @click="savePromptVersion(true)"><Copy :size="13" />{{ promptUi.copy }}</button>
-            <button class="vg-btn vg-btn--sm" type="button" :disabled="promptBusy || !selectedPromptVersionId" @click="activatePromptVersion"><CircleCheck :size="13" />{{ promptUi.activate }}</button>
-            <button class="vg-btn vg-btn--sm vg-btn--primary" type="button" :disabled="promptBusy || !selectedPromptVersionId" @click="savePromptVersion()"><Save :size="13" />{{ promptUi.update }}</button>
-          </div>
-        </footer>
-      </section>
+      </SceneSwapForm>
     </div>
+    <SceneSwapRecords />
+    </template>
 
-    <!-- ============ 视频拆解图片库 ============ -->
-    <section v-else-if="activeTab === 'background'" class="pm-card pm-card--flush">
-      <header class="pm-bar">
-        <div class="pm-bar__title">
-          <h2>{{ generationCopy.tab }}</h2>
-          <p>{{ generationCopy.desc }}</p>
-        </div>
-        <div class="pm-bar__tools">
-          <span class="pm-inline-label">{{ generationCopy.materialCount }}</span>
-          <div class="pm-seg">
-            <button v-for="n in 6" :key="n" type="button" :class="{ 'is-on': backgroundMaterialCount === n }" @click="backgroundMaterialCount = n">{{ n }}</button>
-          </div>
-          <button class="vg-btn vg-btn--sm" :class="{ 'is-active': promptPanelOpen }" type="button" @click="promptPanelOpen = !promptPanelOpen">
-            <SlidersHorizontal :size="13" />{{ promptUi.version }}
-            <em class="pm-btn-count">{{ activePromptLabel }}</em>
-          </button>
-        </div>
-      </header>
-
-      <div v-if="promptPanelOpen" class="pm-prompt-panel">
-        <div class="vg-form-grid">
-          <label class="vg-field">
-            <span class="vg-field__label">{{ promptUi.version }}</span>
-            <select v-model="selectedPromptVersionId" class="vg-select" @change="selectPromptVersion">
-              <option v-for="version in promptVersions" :key="version.id" :value="version.id">V{{ version.version }} · {{ version.name }}{{ version.active ? ` · ${promptUi.active}` : '' }}</option>
-            </select>
-          </label>
-          <label class="vg-field">
-            <span class="vg-field__label">{{ promptUi.name }}</span>
-            <input v-model="promptVersionName" class="vg-input" type="text" />
-          </label>
-        </div>
-        <label class="vg-field">
-          <span class="vg-field__label">{{ promptUi.content }}</span>
-          <textarea v-model="promptText" class="vg-textarea pm-prompt" rows="5" spellcheck="false" />
-          <span class="vg-field__hint">{{ uiText.sceneHint }}</span>
-        </label>
-        <div class="pm-row pm-row--end">
-          <button class="vg-btn vg-btn--sm vg-btn--ghost" type="button" :disabled="promptBusy || !selectedPromptVersionId" @click="rollbackPromptVersion"><History :size="13" />{{ promptUi.rollback }}</button>
-          <button class="vg-btn vg-btn--sm" type="button" :disabled="promptBusy || !promptText.trim()" @click="savePromptVersion(true)"><Copy :size="13" />{{ promptUi.copy }}</button>
-          <button class="vg-btn vg-btn--sm" type="button" :disabled="promptBusy || !selectedPromptVersionId" @click="activatePromptVersion"><CircleCheck :size="13" />{{ promptUi.activate }}</button>
-          <button class="vg-btn vg-btn--sm vg-btn--primary" type="button" :disabled="promptBusy || !selectedPromptVersionId" @click="savePromptVersion()"><Save :size="13" />{{ promptUi.update }}</button>
-        </div>
-      </div>
-
-      <div v-if="backgroundSourceMaterials.length" class="pm-selbar" :class="{ 'is-live': selectedBackgroundMaterialIds.length }">
-        <label class="pm-check">
-          <input type="checkbox" :checked="allBackgroundVisibleSelected" @change="toggleSelectAllBackgroundVisible" />
-          <span>{{ libraryBatchCopy.selectAll }}</span>
-        </label>
-        <span class="vg-muted">{{ generationCopy.selected }} <b class="vg-num">{{ selectedBackgroundMaterialIds.length }}</b> · {{ generationCopy.totalOutput }} <b class="vg-num">{{ backgroundTotalOutput }}</b></span>
-        <button v-if="selectedBackgroundMaterialIds.length" class="vg-link vg-link--muted" type="button" @click="clearSelectedBackgroundMaterials">{{ generationCopy.clearSelection }}</button>
-        <span class="vg-toolbar__spacer" />
-        <button
-          class="vg-btn vg-btn--sm"
-          type="button"
-          :disabled="!selectedBackgroundMaterialIds.length || backgroundSubmitting || actionBusyId === 'export-background-materials'"
-          @click="exportSelectedBackgroundMaterials"
-        >
-          <Download :size="13" />{{ libraryBatchCopy.exportSelected }}
-        </button>
-        <button class="vg-btn vg-btn--sm vg-btn--primary" type="button" :disabled="!selectedBackgroundMaterialIds.length || backgroundSubmitting" @click="generateBackgroundVariants">
-          <RefreshCcw v-if="backgroundSubmitting" :size="13" class="vg-spin" />
-          <Wand2 v-else :size="13" />
-          {{ generationCopy.generate }}
-        </button>
-      </div>
-
-      <div v-if="!backgroundSourceMaterials.length" class="vg-empty pm-empty pm-empty--tall">
-        <span class="vg-empty__icon"><ImageIcon :size="22" /></span>
-        <h3>{{ copy.noMaterials }}</h3>
-        <p>{{ uiText.sourceEmpty }}</p>
-        <button class="vg-btn vg-btn--primary" type="button" @click="activeTab = 'batch'"><Film :size="15" />{{ copy.batchTab }}</button>
-      </div>
-      <div v-else class="pm-gallery-wrap">
-        <div class="pm-gallery">
-          <MaterialTile
-            v-for="item in pagedBackgroundMaterials"
-            :key="item.id"
-            :src="item.qiniuUrl"
-            :title="shortMaterialId(item.id)"
-            :selected="selectedBackgroundMaterialIds.includes(item.id)"
-            @toggle="toggleBackgroundMaterialSelection(item.id)"
-            @preview="openMaterialPreview(item)"
-          >
-            <template #tools>
-              <button class="pm-tool" type="button" :title="copy.preview" @click.stop="openMaterialPreview(item)"><Eye :size="13" /></button>
-              <button class="pm-tool pm-tool--danger" type="button" :title="copy.deleteMaterial" :disabled="actionBusyId === item.id" @click.stop="deleteMaterial(item.id)"><Trash2 :size="13" /></button>
-            </template>
-            <template #aside><span class="vg-chip">{{ categoryLabel(item.category) }}</span></template>
-            <div class="pm-tile__meta">{{ backgroundMaterialTitle(item) }} · <span class="vg-num">{{ item.frameTimeSec.toFixed(2) }}s</span></div>
-          </MaterialTile>
-        </div>
-        <MaterialPager
-          v-if="backgroundSourceMaterials.length > 24"
-          v-model:page="backgroundPage"
-          v-model:page-size="libraryPageSize"
-          :total-pages="backgroundTotalPages"
-          :total="backgroundSourceMaterials.length"
-          :sizes="[24, 32, 48, 64]"
-          :labels="paginationCopy"
-        />
-      </div>
-    </section>
-
-    <!-- ============ 衍生图素材 ============ -->
+    <!-- ============ 图片库：拆解图 / 换景图 ============ -->
     <section v-else class="pm-card pm-card--flush">
       <header class="pm-bar">
         <div class="pm-bar__title">
-          <h2>{{ libraryDisplayCopy.title }}</h2>
-          <p>{{ libraryDisplayCopy.desc }}</p>
+          <h2>{{ swapUi.libraryTab }}</h2>
+          <p>{{ swapUi.libraryDesc }}</p>
         </div>
         <div class="pm-bar__tools">
+          <div class="pm-seg" data-testid="library-kind">
+            <button type="button" :class="{ 'is-on': libraryKind === 'frames' }" @click="libraryKind = 'frames'">{{ swapUi.srcFrames }} <em class="vg-num">{{ frameMaterials.length }}</em></button>
+            <button type="button" :class="{ 'is-on': libraryKind === 'derived' }" @click="libraryKind = 'derived'">{{ swapUi.srcDerived }} <em class="vg-num">{{ derivedMaterials.length }}</em></button>
+          </div>
           <select class="vg-select vg-select--sm" :value="filterCategory" :aria-label="copy.category" @change="setLibraryCategory(($event.target as HTMLSelectElement).value)">
             <option value="all">{{ copy.all }}</option>
             <option v-for="item in categories" :key="item" :value="item">{{ categoryLabel(item) }}</option>
@@ -1737,15 +1553,18 @@ onUnmounted(() => {
         <button class="vg-btn vg-btn--sm vg-btn--danger" type="button" :disabled="!selectedMaterialIds.length || actionBusyId === 'delete-materials'" @click="deleteSelectedMaterials">
           <Trash2 :size="13" />{{ batchDeleteCopy.action }}
         </button>
-        <button class="vg-btn vg-btn--sm vg-btn--primary" type="button" :disabled="!selectedMaterialIds.length || actionBusyId === 'export-materials'" @click="exportSelectedMaterials">
+        <button class="vg-btn vg-btn--sm" type="button" :disabled="!selectedMaterialIds.length || actionBusyId === 'export-materials'" @click="exportSelectedMaterials">
           <Download :size="13" />{{ libraryBatchCopy.exportSelected }}
+        </button>
+        <button class="vg-btn vg-btn--sm vg-btn--primary" type="button" data-testid="library-go-swap" :disabled="!selectedMaterialIds.length" @click="goSwapFromLibrary">
+          <Wand2 :size="13" />{{ swapUi.goSwap }}
         </button>
       </div>
 
       <div v-if="!filteredMaterials.length" class="vg-empty pm-empty pm-empty--tall">
         <span class="vg-empty__icon"><Layers :size="22" /></span>
         <h3>{{ copy.noMaterials }}</h3>
-        <p>{{ libraryDisplayCopy.hint }}</p>
+        <p>{{ libraryKind === 'frames' ? uiText.sourceEmpty : swapUi.derivedEmptyHint }}</p>
       </div>
       <div v-else class="pm-gallery-wrap">
         <div class="pm-gallery">
@@ -1767,7 +1586,7 @@ onUnmounted(() => {
               <button class="pm-tool pm-tool--danger" type="button" :title="copy.deleteMaterial" :disabled="actionBusyId === item.id" @click.stop="deleteMaterial(item.id)"><Trash2 :size="13" /></button>
             </template>
             <template #aside><span class="vg-chip">{{ categoryLabel(item.category) }}</span></template>
-            <div class="pm-tile__meta">{{ generationCopy.derivedFrom }} <span class="vg-num">{{ shortMaterialId(item.derivedFromMaterialId || '') }}</span></div>
+            <div class="pm-tile__meta">{{ backgroundMaterialTitle(item) }}</div>
             <div class="pm-tile__row">
               <button
                 class="pm-usage"

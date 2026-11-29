@@ -3,7 +3,10 @@
 export const SCENE_SWAP_MAX_IMAGES = 100
 export const SCENE_SWAP_MAX_SCENES = 5
 export const SCENE_SWAP_TRIAL_IMAGES = 2
-export const SCENE_CATEGORIES = ['街拍', '室内', '户外', '棚拍'] as const
+export const SCENE_CATEGORIES = ['首饰陈列', '居家生活', '街拍', '室内', '户外', '棚拍'] as const
+/** 随机场景：一张原图最多出几张 */
+export const SCENE_SWAP_MAX_VARIANTS = 4
+export const RANDOM_SCENE_NAME = '随机场景'
 
 /** scene = 换场景；tryon = 产品图生成模特图；model = 换模特；product = 换商品 */
 export const SCENE_SWAP_TASKS = ['tryon', 'model', 'scene', 'product'] as const
@@ -41,7 +44,8 @@ export const redoReasonsOf = (task: SceneSwapTask): readonly string[] => (task =
 export type SceneSwapScene = { id: string; name: string; category: string; fileId: string; source: 'system' | 'mine' }
 /** library = 「模特库」里已同步到云端的模特 */
 export type SwapModel = { id: string; name: string; gender: string; skin: string; body: string; fileId: string; source: 'system' | 'mine' | 'library' }
-export type SceneSwapImage = { fileId: string; name: string; group?: string; view?: ProductView }
+/** materialId：拆图换景里从图片库选的图（换好的图记在它名下） */
+export type SceneSwapImage = { fileId: string; name: string; group?: string; view?: ProductView; materialId?: string }
 export type SceneSwapItem = {
   id: string
   sourceFileId: string
@@ -51,6 +55,7 @@ export type SceneSwapItem = {
   /** 换场景 / 换模特是场景名，生成模特图是镜头名 */
   sceneName: string
   sceneFileId: string
+  materialId?: string
   /** 生成模特图的主图（同款其余的图照着它出） */
   master?: boolean
   shot?: TryonShot
@@ -77,6 +82,9 @@ export type SceneSwapBatch = {
   productFileIds?: string[]
   /** 生成模特图的全部产品图（再做一批时用） */
   images?: SceneSwapImage[]
+  /** materials = 拆图换景发起的：合格图进「图片库 · 换景图」，不进素材库 */
+  origin?: 'materials'
+  materialCategory?: string
   status: SceneSwapBatchStatus
   /** 自动暂停的原因（如点数不足） */
   notice?: string
@@ -92,8 +100,13 @@ export type SceneSwapCreateInput = {
   size: SceneSwapSize
   matchLight: boolean
   images: SceneSwapImage[]
-  /** 换场景必选；换模特不选 = 背景不变；生成模特图最多 1 个，不选 = 纯色影棚 */
+  /** 换场景：选场景或用 random；换模特不选 = 背景不变；生成模特图最多 1 个，不选 = 纯色影棚 */
   sceneIds: string[]
+  /** 换场景不选场景 = 随机场景：AI 按描述出背景（空 = 系统挑），人物和商品照样保留原图像素 */
+  random?: { text?: string; variants?: number }
+  origin?: 'materials'
+  /** 拆图换景：换景图的商品分类 */
+  materialCategory?: string
   modelId?: string
   shots?: TryonShot[]
   /** 换商品：商品参考图 */

@@ -28,6 +28,37 @@ export function platePrompt(input: { stats: MaskStats; width: number; height: nu
   ].join('\n')
 }
 
+/** 随机场景：系统轮流挑的背景，适合首饰和服装；用户写了描述就用描述 */
+const RANDOM_SCENES = [
+  'a bright minimalist living room with light wood and linen, soft daylight from a window',
+  'a marble vanity table with a small vase of flowers, warm morning light',
+  'a cozy cafe corner with blurred warm lights in the distance',
+  'a sunny city street with soft bokeh, clean modern shop fronts',
+  'a calm garden terrace with green plants and soft natural light',
+  'a clean beige studio backdrop with a subtle gradient and soft shadows',
+  'an elegant boutique interior with soft spotlights and neutral tones',
+  'a seaside boardwalk at golden hour, gentle blurred sea in the background',
+]
+const RANDOM_TWISTS = ['', 'Choose a different time of day.', 'Use a different color palette.', 'Use a different but fitting location.']
+
+/** 随机场景：没有场景图，只按文字出空背景（人物 / 商品之后从原图贴回） */
+export function textPlatePrompt(input: { text: string; stats: MaskStats; width: number; height: number; variation: number; reasons: string[] }) {
+  const custom = input.text.trim()
+  const place = custom || RANDOM_SCENES[input.variation % RANDOM_SCENES.length]!
+  const { box, bottom } = input.stats
+  return [
+    `Create a photorealistic EMPTY background photo: ${place}.`,
+    'Absolutely no people, mannequins, body parts, hands, jewelry, clothes, products, text, logos or watermarks.',
+    bottom
+      ? `The subject will later be pasted near ${pct((box.x0 + box.x1) / 2 / input.width)} horizontally, cropped at the bottom edge, top at ${pct(box.y0 / input.height)} of the height. Background slightly out of focus, eye-level camera.`
+      : `The subject will later be pasted with its top at ${pct(box.y0 / input.height)} and bottom at ${pct(box.y1 / input.height)} of the height, horizontally around ${pct((box.x0 + box.x1) / 2 / input.width)}. Leave a plausible open space there with matching perspective and scale.`,
+    'Keep that area uncluttered. Natural soft light, no strong color cast.',
+    custom ? RANDOM_TWISTS[input.variation % RANDOM_TWISTS.length]! : '',
+    VARIATIONS[input.variation % VARIATIONS.length]!,
+    ...hints(input.reasons),
+  ].filter(Boolean).join('\n')
+}
+
 export function blendPrompt(reasons: string[]) {
   return [
     'Image 1 is a fashion photo. Image 2 is a location. Replace only the background of image 1 with the location in image 2.',

@@ -2,7 +2,7 @@
  * 网页版的批量换景接口：电脑端「AI 修图」页面在网页上原样显示。
  * 批次和队列都在云端（和电脑、手机同一份），这里只负责浏览器里的选图、上传和下载。
  */
-import { cloudFileRef } from '@shared/cloud/relay'
+import { cloudFileRef, parseCloudFileRef } from '@shared/cloud/relay'
 import { uploadSceneImage } from '../sceneSwap'
 import { fileBlob } from '../files'
 import { downloadBlob } from '../platform'
@@ -28,6 +28,8 @@ const sceneSwap = {
   pick: async (kind: 'files' | 'folder') => asPaths(kind === 'folder' ? await chooseFolder() : await chooseFiles('image/jpeg,image/png,image/webp', true)),
   expandPaths: async (paths: string[]) => paths.filter((path) => IMAGE.test(path)).map((path) => ({ path, name: fileNameOf(path) })),
   upload: async (path: string) => {
+    const ref = parseCloudFileRef(path)
+    if (ref) return { fileId: ref.fileId }
     const file = droppedFile(path)
     if (!file) throw new Error('这个文件已经失效，请重新选择')
     return { fileId: (await uploadSceneImage(file)).fileId }

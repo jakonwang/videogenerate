@@ -1619,7 +1619,7 @@
         "description": "Theo doi SKU, dong bo so luong da giao va du bao rui ro can nhap hang."
       },
       "product-image-materials": {
-        "name": "Tai nguyen anh san pham",
+        "name": "Tach anh doi canh",
         "description": "Cat video thanh tai nguyen anh co the tai su dung, ho tro tai len Qiniu va theo doi trang thai."
       },
       "live-photo-generator": {
@@ -3617,7 +3617,7 @@
           "description": "Tao, kiem tra va xuat Live Photo"
         },
         "product-materials": {
-          "label": "Tai nguyen anh san pham",
+          "label": "Tach anh doi canh",
           "description": "Chuan bi va quan ly tai nguyen co the tai su dung"
         },
         "tiktok-creative": {

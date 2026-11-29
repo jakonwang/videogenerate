@@ -49,14 +49,14 @@ async function confirm() {
   <div v-if="open" class="vg-scope vg-backdrop" data-testid="muse-materials" @click.self="emit('close')">
     <section class="vg-dialog vg-dialog--xl" role="dialog" aria-modal="true" aria-labelledby="mm-title">
       <header class="vg-dialog__head">
-        <div class="vg-dialog__title"><span class="vg-dialog__title-icon"><LayoutGrid :size="20" /></span><div><h2 id="mm-title">{{ m('从衍生图选图') }}</h2><p>{{ m('选中的衍生图会标记为已使用') }}</p></div></div>
+        <div class="vg-dialog__title"><span class="vg-dialog__title-icon"><LayoutGrid :size="20" /></span><div><h2 id="mm-title">{{ m('从换景图选图') }}</h2><p>{{ m('选中的换景图会标记为已使用') }}</p></div></div>
         <button class="vg-icon-btn" type="button" :aria-label="m('关闭')" @click="emit('close')"><X :size="18" /></button>
       </header>
       <div class="vg-dialog__body mm__body">
         <div class="ts-seg"><button type="button" :class="{ 'is-on': filter === 'all' }" @click="filter = 'all'">{{ m('全部') }}</button><button type="button" :class="{ 'is-on': filter === 'unused' }" @click="filter = 'unused'">{{ m('未使用') }}</button><button type="button" :class="{ 'is-on': filter === 'used' }" @click="filter = 'used'">{{ m('已使用') }}</button></div>
         <p v-if="error" class="vg-notice vg-notice--danger" role="alert">{{ m(error) }}</p>
         <p v-else-if="loading" class="vg-muted">{{ m('正在读取…') }}</p>
-        <p v-else-if="!visible.length" class="vg-muted">{{ m('没有衍生图') }}</p>
+        <p v-else-if="!visible.length" class="vg-muted">{{ m('没有换景图') }}</p>
         <div class="ts-refs">
           <button v-for="item in visible" :key="item.id" type="button" class="ts-ref mm__item" :class="{ 'is-on': selected.includes(item.id) }" :aria-pressed="selected.includes(item.id)" @click="toggle(item.id)"><img :src="`vg://file?path=${encodeURIComponent(item.localImagePath)}&w=240`" alt="" loading="lazy" /></button>
         </div>
