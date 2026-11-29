@@ -131,6 +131,17 @@
       "cartToOrder": "Orders / carts. Low means wanted but not paid: check price and shipping",
       "cvr": "Orders / clicks",
       "gpm": "GMV per 1000 impressions"
+    },
+    "dash": {
+      "chain": "Conversion path",
+      "chainHint": "How many people stay at each step, from seeing the live to ordering",
+      "weakStep": "{name} dropped the most vs the previous period — check it first",
+      "fewSample": "Few sessions",
+      "slotsHint": "Only slots with 3+ sessions are compared",
+      "openLine": "{rooms} sessions · {hours} h",
+      "aovLine": "Price per item {value}",
+      "dailyOf": "Daily {name}",
+      "vsPrev": "vs previous {n} days"
     }
   },
   "title": "Shops",
@@ -431,7 +442,14 @@
     "openSeller": "Open in Seller Center",
     "dailyTitle": "Daily GMV",
     "showMore": "Show 50 more ({n} left)",
-    "note": "From Seller Center Data Compass → Product card, counted by people and updated daily for the day before. People summed over several days can overlap, so rates are the better guide. Stock and restock advice come from Sales & inventory and need the product's SKU codes."
+    "note": "From Seller Center Data Compass → Product card, counted by people and updated daily for the day before. People summed over several days can overlap, so rates are the better guide. Stock and restock advice come from Sales & inventory and need the product's SKU codes.",
+    "dash": {
+      "vsPrev": "vs previous {n} days",
+      "total": "All products",
+      "all": "All",
+      "restock": "Winners to restock",
+      "fresh": "New in testing"
+    }
   },
   "sb": {
     "byStyle": "By style",
@@ -510,6 +528,56 @@
     "archiveFailed": "Could not add: {message}",
     "noLive": "No LIVE data in 30 days",
     "noAds": "No ad spend in 30 days",
-    "vsNote": "Percentages compare with the average of all styles. Ads only include single-style listings."
+    "vsNote": "Percentages compare with the average of all styles. Ads only include single-style listings.",
+    "dash": {
+      "kpi": {
+        "styles": "Styles on sale",
+        "moving": "Selling styles",
+        "hot": "Hot styles",
+        "restock": "Need restock"
+      },
+      "foot": {
+        "todo": "{n} need action",
+        "vsPrev": "vs previous 7 days",
+        "share": "{p} of sales",
+        "restock": "Selling, stock running low",
+        "movingHint": "Sold in the last 7 days"
+      },
+      "topTitle": "Top {n} styles by sales",
+      "topHint": "Last {n} days",
+      "distTitle": "Performance mix",
+      "adviceTitle": "What to do",
+      "total": "All styles",
+      "tier": {
+        "all": "All",
+        "hot": "Hot",
+        "moving": "Selling",
+        "potential": "Potential",
+        "slow": "Stale"
+      },
+      "tierDesc": {
+        "hot": "Marked hot in the product library",
+        "moving": "Sold in the last 7 days",
+        "potential": "Sold in the last 30 days",
+        "slow": "No sales in 30 days"
+      },
+      "advice": "{n} styles: {action}",
+      "adviceNone": "Nothing needs attention",
+      "col": {
+        "tags": "Tags",
+        "amount30": "Sales (30d)",
+        "units30": "Units",
+        "adsRoi": "Ads ROI",
+        "cardCart": "Card add-to-cart",
+        "cardPay": "Card conversion",
+        "liveGmv": "Live sales",
+        "adsSpend": "Ad spend",
+        "daysLeft": "Stock lasts",
+        "next": "Next step",
+        "op": "Actions"
+      },
+      "detail": "Details",
+      "ok": "OK"
+    }
   }
 }

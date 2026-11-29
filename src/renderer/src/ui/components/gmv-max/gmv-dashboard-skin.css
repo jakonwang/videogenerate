@@ -1349,3 +1349,82 @@ html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-cx-row-button.is-plai
   html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-cx-detail { grid-template-columns: minmax(0, 1fr); }
   html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-cx-detail__stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+/* ---------- KPI strip as gradient cards (same tones as the data overview) ---------- */
+html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-kpistrip { gap: 14px; border: 0; border-radius: 0; background: none; }
+html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-kpistrip__item {
+  --tone: #14b8a6;
+  position: relative;
+  overflow: hidden;
+  padding: 16px 18px;
+  border: 1px solid color-mix(in srgb, var(--tone) 55%, transparent);
+  border-radius: 14px;
+  background:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--tone) 55%, transparent), transparent 60%), linear-gradient(135deg, color-mix(in srgb, var(--tone) 42%, var(--theme-panel)), color-mix(in srgb, var(--tone) 14%, var(--theme-panel)));
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--tone) 22%, transparent), inset 0 1px 0 color-mix(in srgb, #fff 18%, transparent);
+}
+html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-kpistrip__item + .gmv-kpistrip__item { border-left: 1px solid color-mix(in srgb, var(--tone) 55%, transparent); }
+html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-kpistrip__item:nth-child(2) { --tone: #8b5cf6; }
+html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-kpistrip__item:nth-child(3) { --tone: #3b82f6; }
+html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-kpistrip__item:nth-child(4) { --tone: #f97316; }
+html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-kpistrip__item:nth-child(5) { --tone: #14b8a6; }
+html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-kpistrip__item > span { color: color-mix(in srgb, #fff 82%, transparent); }
+html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-kpistrip__item > strong { color: #fff; font-weight: 800; }
+html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-kpistrip__hint,
+html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-kpistrip__change i { color: color-mix(in srgb, #fff 72%, transparent) !important; }
+html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-kpistrip__change.is-up { color: #6ee7b7 !important; }
+html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-kpistrip__change.is-down { color: #fca5a5 !important; }
+html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-kpistrip__change.is-flat { color: color-mix(in srgb, #fff 72%, transparent) !important; }
+@media (max-width: 1100px) { html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-kpistrip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ---------- Summary tiles (待审批 / 自动策略 / 增长计划 / 利润与成本) as gradient cards ---------- */
+html[data-app-theme] body #app .gmv-workspace.gv-skin :is(.gmv-task-summary, .gmv-today-status, .gmv-cost-summary, .gmv-v2-decision-categories, .gmv-dkpis) { gap: 14px !important; }
+html[data-app-theme] body #app .gmv-workspace.gv-skin :is(.gmv-task-summary, .gmv-today-status, .gmv-cost-summary, .gmv-v2-decision-categories) > article, html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-dkpi {
+  --tone: #14b8a6;
+  position: relative;
+  overflow: hidden;
+  padding: 14px 16px !important;
+  border: 1px solid color-mix(in srgb, var(--tone) 55%, transparent) !important;
+  border-radius: 14px !important;
+  background:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--tone) 55%, transparent), transparent 60%), linear-gradient(135deg, color-mix(in srgb, var(--tone) 42%, var(--theme-panel)), color-mix(in srgb, var(--tone) 14%, var(--theme-panel))) !important;
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--tone) 22%, transparent), inset 0 1px 0 color-mix(in srgb, #fff 18%, transparent) !important;
+}
+html[data-app-theme] body #app .gmv-workspace.gv-skin :is(.gmv-task-summary, .gmv-today-status, .gmv-cost-summary, .gmv-v2-decision-categories) > article:nth-child(5n + 2), html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-dkpi:nth-child(5n + 2) { --tone: #8b5cf6; }
+html[data-app-theme] body #app .gmv-workspace.gv-skin :is(.gmv-task-summary, .gmv-today-status, .gmv-cost-summary, .gmv-v2-decision-categories) > article:nth-child(5n + 3), html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-dkpi:nth-child(5n + 3) { --tone: #3b82f6; }
+html[data-app-theme] body #app .gmv-workspace.gv-skin :is(.gmv-task-summary, .gmv-today-status, .gmv-cost-summary, .gmv-v2-decision-categories) > article:nth-child(5n + 4), html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-dkpi:nth-child(5n + 4) { --tone: #f97316; }
+html[data-app-theme] body #app .gmv-workspace.gv-skin :is(.gmv-task-summary, .gmv-today-status, .gmv-cost-summary, .gmv-v2-decision-categories) > article:nth-child(5n + 5), html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-dkpi:nth-child(5n + 5) { --tone: #14b8a6; }
+html[data-app-theme] body #app .gmv-workspace.gv-skin :is(.gmv-task-summary, .gmv-today-status, .gmv-cost-summary, .gmv-v2-decision-categories) > article :is(span, small), html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-dkpi :is(span, small) { color: color-mix(in srgb, #fff 80%, transparent) !important; }
+html[data-app-theme] body #app .gmv-workspace.gv-skin :is(.gmv-task-summary, .gmv-today-status, .gmv-cost-summary, .gmv-v2-decision-categories) > article strong, html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-dkpi strong { color: #fff !important; font-weight: 800 !important; }
+html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-dkpi.is-selected { outline: 2px solid color-mix(in srgb, #fff 75%, var(--tone)); outline-offset: 2px; box-shadow: none !important; }
+
+/* KPI strip: gradient icon tile on the left, text on the right */
+html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-kpistrip__item { grid-template-columns: 46px minmax(0, 1fr); column-gap: 14px; row-gap: 3px; align-content: center; }
+html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-kpistrip__item > :not(.gmv-kpistrip__icon) { grid-column: 2; }
+html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-kpistrip__icon {
+  grid-column: 1; grid-row: 1 / span 3; align-self: center;
+  display: inline-flex; align-items: center; justify-content: center; width: 46px; height: 46px; border-radius: 12px;
+  background: color-mix(in srgb, #fff 16%, transparent); border: 1px solid color-mix(in srgb, #fff 22%, transparent);
+  color: #fff; font-style: normal;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 25%, transparent);
+}
+html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-kpistrip__icon svg { width: 22px; height: 22px; color: #fff; }
+html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-page-kpis { margin-bottom: 14px; }
+
+/* Each metric keeps one colour on every page (same as the 今日 tiles) */
+html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-kpistrip__item:is([data-kpi='profit'], [data-kpi='videos'], [data-kpi='products']) { --tone: #14b8a6; }
+html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-kpistrip__item[data-kpi='gmv'] { --tone: #8b5cf6; }
+html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-kpistrip__item[data-kpi='spend'] { --tone: #3b82f6; }
+html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-kpistrip__item[data-kpi='roi'] { --tone: #f97316; }
+html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-kpistrip__item[data-kpi='orders'] { --tone: #14b8a6; }
+html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-kpistrip__item:is([data-kpi='risk'], [data-kpi='todo']) { --tone: #f87171; }
+
+/* 人民币换算的小字 */
+html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-kpistrip__sub { color: var(--text-muted); font-size: 12px; font-style: normal; font-variant-numeric: tabular-nums; white-space: nowrap; }
+html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-kpistrip__icon { grid-row: 1 / span 4; }
+
+/* Rich gradient cards: text in white tones (same as the data overview) */
+html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-kpistrip__item > span { color: color-mix(in srgb, #fff 82%, transparent) !important; }
+html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-kpistrip__sub { color: color-mix(in srgb, #fff 74%, transparent); }
+html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-kpistrip__change.is-up { color: #6ee7b7 !important; }
+html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-kpistrip__change.is-down { color: #fca5a5 !important; }

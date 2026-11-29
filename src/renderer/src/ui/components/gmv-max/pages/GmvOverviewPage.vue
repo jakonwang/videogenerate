@@ -26,12 +26,13 @@ export default defineComponent({
       const before = page.previousSummary;
       const store = ws.selectedStore.value !== "all" ? ws.selectedStore.value : ws.uniqueStores.value[0]?.storeId;
       const money = (cny: number, native: number) => (performance.moneyReady ? ws.formatCny(cny, undefined, true) : ws.formatCny(native, store));
+      const hint = (cny: number, native: number) => (performance.moneyReady ? ws.formatCnyHint(cny, undefined, true) : ws.formatCnyHint(native, store));
       const roi = performance.cost > 0 ? performance.revenue / performance.cost : null;
       const roiNow = now.cost > 0 ? now.revenue / now.cost : null;
       const roiBefore = before && before.cost > 0 ? before.revenue / before.cost : null;
       return [
-        { key: "gmv", label: t("gmvMaxV2.overview.gmv"), value: money(performance.revenue, now.revenue), change: periodChange(now.revenue, before?.revenue), goodWhenUp: true },
-        { key: "spend", label: t("gmvMaxV2.overview.spend"), value: money(performance.cost, now.cost), change: periodChange(now.cost, before?.cost), goodWhenUp: null },
+        { key: "gmv", label: t("gmvMaxV2.overview.gmv"), value: money(performance.revenue, now.revenue), sub: hint(performance.revenue, now.revenue), change: periodChange(now.revenue, before?.revenue), goodWhenUp: true },
+        { key: "spend", label: t("gmvMaxV2.overview.spend"), value: money(performance.cost, now.cost), sub: hint(performance.cost, now.cost), change: periodChange(now.cost, before?.cost), goodWhenUp: null },
         { key: "roi", label: t("gmvMaxV2.overview.actualRoi"), value: (roi ?? roiNow) === null ? "—" : ws.formatRoi(roi ?? roiNow), change: periodChange(roiNow, roiBefore), goodWhenUp: true },
         {
           key: "profit",

@@ -131,6 +131,17 @@
       "cartToOrder": "Đơn / thêm giỏ; thấp thì xem lại giá và phí ship",
       "cvr": "Đơn / nhấp",
       "gpm": "Doanh số trên 1000 hiển thị"
+    },
+    "dash": {
+      "chain": "Chuỗi chuyển đổi",
+      "chainHint": "Mỗi bước giữ lại bao nhiêu người, từ thấy live đến đặt hàng",
+      "weakStep": "{name} giảm nhiều nhất so với kỳ trước, xem bước này trước",
+      "fewSample": "Ít phiên",
+      "slotsHint": "Chỉ so sánh khung giờ có từ 3 phiên",
+      "openLine": "{rooms} phiên · {hours} giờ",
+      "aovLine": "Giá mỗi món {value}",
+      "dailyOf": "{name} mỗi ngày",
+      "vsPrev": "so với {n} ngày trước"
     }
   },
   "title": "Quản lý cửa hàng",
@@ -431,7 +442,14 @@
     "openSeller": "Xem trong Seller Center",
     "dailyTitle": "GMV theo ngày",
     "showMore": "Hiện thêm 50 (còn {n})",
-    "note": "Dữ liệu từ Seller Center La bàn dữ liệu → Thẻ sản phẩm, tính theo người, cập nhật mỗi ngày cho ngày hôm trước. Cộng nhiều ngày có thể trùng người nên tỷ lệ đáng tin hơn. Tồn kho và đề xuất nhập lấy từ Bán hàng & tồn kho, cần mã SKU của sản phẩm."
+    "note": "Dữ liệu từ Seller Center La bàn dữ liệu → Thẻ sản phẩm, tính theo người, cập nhật mỗi ngày cho ngày hôm trước. Cộng nhiều ngày có thể trùng người nên tỷ lệ đáng tin hơn. Tồn kho và đề xuất nhập lấy từ Bán hàng & tồn kho, cần mã SKU của sản phẩm.",
+    "dash": {
+      "vsPrev": "so với {n} ngày trước",
+      "total": "Tất cả sản phẩm",
+      "all": "Tất cả",
+      "restock": "Mẫu hot cần nhập",
+      "fresh": "Mẫu mới đang thử"
+    }
   },
   "sb": {
     "byStyle": "Theo mẫu",
@@ -510,6 +528,56 @@
     "archiveFailed": "Lỗi: {message}",
     "noLive": "Không có dữ liệu live 30 ngày",
     "noAds": "Không có chi phí quảng cáo 30 ngày",
-    "vsNote": "Phần trăm so với trung bình tất cả mẫu. Quảng cáo chỉ gồm liên kết một mẫu."
+    "vsNote": "Phần trăm so với trung bình tất cả mẫu. Quảng cáo chỉ gồm liên kết một mẫu.",
+    "dash": {
+      "kpi": {
+        "styles": "Mẫu đang bán",
+        "moving": "Mẫu có đơn",
+        "hot": "Mẫu hot",
+        "restock": "Cần nhập hàng"
+      },
+      "foot": {
+        "todo": "{n} mẫu cần xử lý",
+        "vsPrev": "so với 7 ngày trước",
+        "share": "{p} doanh số",
+        "restock": "Đang bán, sắp hết hàng",
+        "movingHint": "Có đơn trong 7 ngày"
+      },
+      "topTitle": "{n} mẫu doanh số cao nhất",
+      "topHint": "{n} ngày gần đây",
+      "distTitle": "Phân bố hiệu quả",
+      "adviceTitle": "Gợi ý vận hành",
+      "total": "Tất cả mẫu",
+      "tier": {
+        "all": "Tất cả",
+        "hot": "Hot",
+        "moving": "Có đơn",
+        "potential": "Tiềm năng",
+        "slow": "Chậm bán"
+      },
+      "tierDesc": {
+        "hot": "Đã đánh dấu hot",
+        "moving": "Có đơn trong 7 ngày",
+        "potential": "Có đơn trong 30 ngày",
+        "slow": "30 ngày không có đơn"
+      },
+      "advice": "{n} mẫu nên {action}",
+      "adviceNone": "Chưa có mẫu cần xử lý",
+      "col": {
+        "tags": "Nhãn",
+        "amount30": "Doanh số 30 ngày",
+        "units30": "Số lượng",
+        "adsRoi": "ROI quảng cáo",
+        "cardCart": "Tỷ lệ thêm giỏ",
+        "cardPay": "Tỷ lệ chuyển đổi",
+        "liveGmv": "Doanh số live",
+        "adsSpend": "Chi quảng cáo",
+        "daysLeft": "Tồn kho còn",
+        "next": "Bước tiếp theo",
+        "op": "Thao tác"
+      },
+      "detail": "Chi tiết",
+      "ok": "Ổn"
+    }
   }
 }

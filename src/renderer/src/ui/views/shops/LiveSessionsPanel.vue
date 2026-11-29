@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { AlertTriangle, ArrowDown, ArrowDownRight, ArrowUp, ArrowUpRight, ChevronRight, FileImage, Link2Off, LoaderCircle, Radio, RefreshCcw, Tv } from 'lucide-vue-next'
+import { AlertTriangle, ArrowDown, ArrowDownRight, ArrowUp, ArrowUpRight, ChartLine, ChevronRight, CircleDollarSign, Clock, Eye, FileImage, Filter, Link2Off, LoaderCircle, Radio, RefreshCcw, ShoppingBag, Timer, Tv } from 'lucide-vue-next'
 import type { LiveOverview, LiveRoomView, LiveSyncState } from '../../../../../shared/liveAccounts'
 import { dateRange, zonedDate } from '../../../../../shared/sellerInventory'
 import { freshnessText } from '../../../../../shared/sellerSyncText'
@@ -110,6 +110,29 @@ const kpis = computed(() => {
   })
 })
 
+/* 版式：四张彩色指标卡（点了换下面的走势）→ 转化链路 → 走势 + 开播时段 */
+const CARD_STYLE = { gmv: { tone: 'teal', icon: CircleDollarSign }, sales: { tone: 'violet', icon: ShoppingBag }, views: { tone: 'blue', icon: Eye }, perHour: { tone: 'orange', icon: Timer } } as const
+const cards = computed(() => kpis.value.filter((item) => item.chart).map((item) => ({ ...item, ...CARD_STYLE[item.chart!] })))
+const kpiOf = (key: string) => kpis.value.find((item) => item.key === key)
+/** 刷到 → 进房 → 点商品 → 加购 → 下单：每一步的比率和人数 */
+const chain = computed(() => {
+  const a = total.value
+  const counts: Record<string, string> = {
+    enterRate: `${num(a.views)} / ${num(a.impressions)}`,
+    ctr: `${num(a.clicks)} / ${num(a.exposures)}`,
+    cartRate: `${num(a.carts)} / ${num(a.clicks)}`,
+    cvr: `${num(a.orders)} / ${num(a.clicks)}`,
+  }
+  return ['enterRate', 'ctr', 'cartRate', 'cvr'].map((key) => ({ ...kpiOf(key)!, sub: counts[key] }))
+})
+/** 比上期掉得最多的一步（至少掉 0.3 个百分点才提） */
+const weakStep = computed(() => {
+  if (!comparable.value) return undefined
+  const drop = (item: { value?: number; before?: number }) => (item.value === undefined || item.before === undefined ? 0 : (item.value - item.before) * 100)
+  const worst = [...chain.value].sort((x, y) => drop(x) - drop(y))[0]
+  return worst && drop(worst) <= -0.3 ? worst.key : undefined
+})
+
 const pick = (day: LiveDay) => (metric.value === 'perHour' ? per(day.gmv, day.hours) || 0 : day[metric.value])
 const series = computed(() => daysOf(rooms.value, dateRange(start.value, end.value), dateOf).map((day) => ({ date: day.date, value: pick(day) })))
 const previousSeries = computed(() => (comparable.value ? daysOf(previousRooms.value, dateRange(prevStart.value, dateOf(now.value - days.value * DAY)), dateOf).map(pick) : undefined))
@@ -118,7 +141,11 @@ const formatPoint = (value: number) => (metric.value === 'gmv' || metric.value =
 // ===== 时段 =====
 const hourOf = (ms: number) => Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hourCycle: 'h23', timeZone: TIME_ZONE }).format(new Date(ms)))
 const slots = computed(() => slotsOf(rooms.value, hourOf))
-const slotPeak = computed(() => Math.max(1, ...slots.value.map((slot) => slot.perHour)))
+/** 条的长度按样本够的时段来比，只播过一两场的不拿来当最高 */
+const slotPeak = computed(() => {
+  const solid = slots.value.filter((slot) => slot.rooms >= 3)
+  return Math.max(1, ...(solid.length ? solid : slots.value).map((slot) => slot.perHour))
+})
 /** 至少播过 3 场的时段才下结论 */
 const bestSlot = computed(() => [...slots.value].filter((slot) => slot.rooms >= 3).sort((a, b) => b.perHour - a.perHour)[0])
 const pad = (value: number) => String(value).padStart(2, '0')
@@ -197,7 +224,7 @@ const vs = (room: LiveRoomView) => (average.value ? room.gmv / average.value - 1
 </script>
 
 <template>
-  <section class="lv" data-testid="live-sessions">
+  <section class="lv dk" data-testid="live-sessions">
     <div v-if="error" class="vg-notice vg-notice--danger"><AlertTriangle :size="16" /><span>{{ error }}</span></div>
     <section v-if="data && !data.accounts.length" class="vg-card vg-empty">
       <span class="vg-empty__icon"><Tv :size="26" /></span>
@@ -224,37 +251,57 @@ const vs = (room: LiveRoomView) => (average.value ? room.gmv / average.value - 1
       </section>
       <template v-else>
         <div v-if="mixed" class="vg-notice vg-notice--warning"><AlertTriangle :size="16" /><span>{{ t('shops.live.mixed') }}</span></div>
-        <!-- 概览 -->
-        <section class="vg-card lv-perf">
-          <header>
-            <h2 class="vg-section-title">{{ t('shops.live.overview') }}</h2>
-            <p class="lv-hint">{{ comparable ? t('shops.live.overviewHint', { n: days }) : t('shops.live.overviewHintNoCompare') }}</p>
-          </header>
-          <div class="lv-kpis">
-            <component :is="item.chart ? 'button' : 'div'" v-for="item in kpis" :key="item.key" :type="item.chart ? 'button' : undefined" class="lv-kpi" :class="{ 'is-active': item.chart === metric, 'is-link': item.chart }" @click="item.chart && (metric = item.chart)">
-              <span class="lv-kpi__label">{{ t(`shops.live.metric.${item.key}`) }}</span>
-              <span class="lv-kpi__value">{{ item.text }}</span>
-              <span v-if="item.diffText" class="lv-chg" :class="item.trend"><ArrowUpRight v-if="item.trend === 'up'" :size="12" /><ArrowDownRight v-else-if="item.trend === 'down'" :size="12" />{{ item.diffText }}</span>
-            </component>
-          </div>
-          <div class="lv-two">
-            <div>
-              <h3 class="lv-sub">{{ t('shops.live.daily', { name: t(`shops.live.metric.${metric}`) }) }}</h3>
-              <ShopTrendChart :points="series" :previous="previousSeries" :format="formatPoint" :height="190" />
-            </div>
-            <div>
-              <h3 class="lv-sub">{{ t('shops.live.slots') }}<small v-if="bestSlot">{{ t('shops.live.bestSlot', { hour: `${pad(bestSlot.hour)}:00`, value: money(bestSlot.perHour, true) }) }}</small></h3>
-              <ul class="lv-slots">
-                <li v-for="slot in slots" :key="slot.hour" :class="{ 'is-best': bestSlot?.hour === slot.hour }">
-                  <span>{{ pad(slot.hour) }}:00</span>
-                  <div><i :style="{ width: `${Math.max(1.5, (slot.perHour / slotPeak) * 100)}%` }"></i></div>
-                  <b>{{ money(slot.perHour, true) }}</b>
-                  <small>{{ t('shops.live.roomCount', { n: slot.rooms }) }}</small>
-                </li>
-              </ul>
-            </div>
-          </div>
+        <!-- 指标卡：点了换下面的走势 -->
+        <section class="dk-kpis">
+          <button v-for="item in cards" :key="item.key" type="button" class="dk-kpi" :class="[`dk-kpi--${item.tone}`, { 'is-active': item.chart === metric }]" :data-testid="`live-kpi-${item.key}`" @click="metric = item.chart!">
+            <span class="dk-kpi__icon"><component :is="item.icon" :size="24" /></span>
+            <span class="dk-kpi__copy">
+              <span class="dk-kpi__label">{{ t(`shops.live.metric.${item.key}`) }}</span>
+              <span class="dk-kpi__value">{{ item.text }}</span>
+              <span class="dk-kpi__foot"><b v-if="item.diffText" :class="item.trend === 'up' ? 'is-up' : item.trend === 'down' ? 'is-down' : ''"><ArrowUpRight v-if="item.trend === 'up'" :size="13" /><ArrowDownRight v-else-if="item.trend === 'down'" :size="13" />{{ item.diffText }}</b>{{ comparable ? t('shops.live.dash.vsPrev', { n: days }) : '' }}</span>
+            </span>
+            <svg class="dk-kpi__wave" viewBox="0 0 120 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 52 C 22 46, 30 30, 50 34 S 78 44, 92 22 S 112 10, 120 6 V60 H0 Z" fill="currentColor" /></svg>
+          </button>
         </section>
+
+        <!-- 转化链路 -->
+        <section class="vg-card dk-panel">
+          <header class="dk-panel__head"><h2 class="vg-section-title"><Filter :size="17" />{{ t('shops.live.dash.chain') }}</h2><span>{{ t('shops.live.dash.chainHint') }}</span></header>
+          <div class="lv-chainbar">
+            <div class="dk-chain">
+              <div v-for="step in chain" :key="step.key" class="dk-step" :class="{ 'is-weak': weakStep === step.key }" :data-testid="`live-step-${step.key}`">
+                <span class="dk-step__label">{{ t(`shops.live.metric.${step.key}`) }}</span>
+                <span class="dk-step__value">{{ step.text }}</span>
+                <span class="dk-step__sub">{{ step.sub }}<span v-if="step.diffText" class="dk-chg" :class="`is-${step.trend}`" style="margin-left: 8px"><ArrowUpRight v-if="step.trend === 'up'" :size="12" /><ArrowDownRight v-else-if="step.trend === 'down'" :size="12" />{{ step.diffText }}</span></span>
+              </div>
+            </div>
+            <div class="lv-side">
+              <span>{{ t('shops.live.dash.openLine', { rooms: total.rooms, hours: Math.round(total.hours) }) }}</span>
+              <span>{{ t('shops.live.dash.aovLine', { value: kpiOf('aov')?.text }) }}</span>
+            </div>
+          </div>
+          <p v-if="weakStep" class="lv-weak">{{ t('shops.live.dash.weakStep', { name: t(`shops.live.metric.${weakStep}`) }) }}</p>
+        </section>
+
+        <!-- 走势 + 开播时段 -->
+        <div class="lv-two">
+          <section class="vg-card dk-panel">
+            <header class="dk-panel__head"><h2 class="vg-section-title"><ChartLine :size="17" />{{ t('shops.live.dash.dailyOf', { name: t(`shops.live.metric.${metric}`) }) }}</h2><span>{{ comparable ? t('shops.live.overviewHint', { n: days }) : t('shops.live.overviewHintNoCompare') }}</span></header>
+            <ShopTrendChart :points="series" :previous="previousSeries" :format="formatPoint" :height="210" />
+          </section>
+          <section class="vg-card dk-panel">
+            <header class="dk-panel__head"><h2 class="vg-section-title"><Clock :size="17" />{{ t('shops.live.slots') }}</h2><span v-if="bestSlot" class="is-accent">{{ t('shops.live.bestSlot', { hour: `${pad(bestSlot.hour)}:00`, value: money(bestSlot.perHour, true) }) }}</span></header>
+            <ul class="lv-slots">
+              <li v-for="slot in slots" :key="slot.hour" :class="{ 'is-best': bestSlot?.hour === slot.hour, 'is-few': slot.rooms < 3 }" :title="slot.rooms < 3 ? t('shops.live.dash.slotsHint') : undefined">
+                <span>{{ pad(slot.hour) }}:00</span>
+                <div><i :style="{ width: `${Math.min(100, Math.max(1.5, (slot.perHour / slotPeak) * 100))}%` }"></i></div>
+                <b>{{ money(slot.perHour, true) }}</b>
+                <small>{{ t('shops.live.roomCount', { n: slot.rooms }) }}<template v-if="slot.rooms < 3"> · {{ t('shops.live.dash.fewSample') }}</template></small>
+              </li>
+            </ul>
+            <p class="dk-panel__hint">{{ t('shops.live.dash.slotsHint') }}</p>
+          </section>
+        </div>
 
         <!-- 爆款榜 -->
         <section class="vg-card lv-top">
@@ -360,26 +407,19 @@ const vs = (room: LiveRoomView) => (average.value ? room.gmv / average.value - 1
 .lv-none { margin: 0; padding: 30px !important; text-align: center; font-size: 13px; color: var(--theme-text-muted); }
 .up { color: var(--vg-green, #16a34a); } .down { color: var(--vg-red); } .flat { color: var(--theme-text-muted); }
 
-.lv-perf { display: flex; flex-direction: column; gap: 16px; }
-.lv-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border: 1px solid var(--theme-border); border-radius: 10px; overflow: hidden; }
-.lv-kpi { position: relative; display: flex; flex-direction: column; gap: 3px; padding: 13px 16px; border: 0; border-left: 1px solid var(--theme-divider); border-top: 1px solid var(--theme-divider); background: transparent; color: inherit; font: inherit; text-align: left; }
-.lv-kpi:nth-child(5n + 1) { border-left: 0; }
-.lv-kpi:nth-child(-n + 5) { border-top: 0; }
-.lv-kpi.is-link { cursor: pointer; }
-.lv-kpi.is-link:hover { background: var(--theme-panel-soft); }
-.lv-kpi.is-active { background: color-mix(in srgb, var(--vg-accent) 9%, transparent); }
-.lv-kpi.is-active::after { content: ''; position: absolute; inset: auto 0 0; height: 2px; background: var(--vg-accent); }
-.lv-kpi__label { font-size: 12px; color: var(--theme-text-muted); }
-.lv-kpi.is-active .lv-kpi__label { color: var(--vg-accent); }
-.lv-kpi__value { font-size: 21px; font-weight: 620; line-height: 1.25; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.lv-chg { display: inline-flex; align-items: center; gap: 2px; font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.lv-two { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 32px; }
+.lv-chainbar { display: flex; align-items: center; gap: 28px; }
+.lv-chainbar .dk-chain { flex: 1; }
+.lv-side { flex: none; display: flex; flex-direction: column; gap: 6px; padding-left: 24px; border-left: 1px solid var(--theme-divider); font-size: 12.5px; color: var(--theme-text-secondary); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lv-weak { margin: 0; font-size: 12px; color: var(--vg-red, #f87171); }
+.lv-two { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 14px; }
 .lv-slots { list-style: none; margin: 0; padding: 0 4px 0 0; display: flex; flex-direction: column; gap: 9px; max-height: 210px; overflow-y: auto; }
-.lv-slots li { display: grid; grid-template-columns: 46px 1fr 74px 48px; align-items: center; gap: 10px; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--theme-text-secondary); }
+.lv-slots li { display: grid; grid-template-columns: 46px 1fr 74px 84px; align-items: center; gap: 10px; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--theme-text-secondary); }
 .lv-slots div { height: 8px; border-radius: 4px; background: var(--theme-panel-soft); overflow: hidden; }
 .lv-slots i { display: block; height: 100%; border-radius: 4px; background: color-mix(in srgb, var(--vg-accent) 45%, transparent); }
 .lv-slots .is-best i { background: var(--vg-accent); }
 .lv-slots .is-best span { color: var(--vg-accent); font-weight: 650; }
+.lv-slots .is-few { opacity: .55; }
+.lv-slots .is-few i { background: color-mix(in srgb, var(--theme-text-muted) 45%, transparent); }
 .lv-slots b { text-align: right; font-weight: 600; color: var(--theme-text); }
 .lv-slots small { color: var(--theme-text-muted); text-align: right; }
 
@@ -463,8 +503,8 @@ const vs = (room: LiveRoomView) => (average.value ? room.gmv / average.value - 1
   .lv-two { grid-template-columns: 1fr; gap: 20px; }
 }
 @media (max-width: 900px) {
-  .lv-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .lv-kpi { border-top: 1px solid var(--theme-divider) !important; }
+  .lv-chainbar { flex-direction: column; align-items: stretch; }
+  .lv-side { padding-left: 0; border-left: 0; flex-direction: row; gap: 18px; }
   .lv-styles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .lv-room { grid-template-columns: 58px 1fr 1fr 18px; }
   .lv-room__num { display: none !important; }

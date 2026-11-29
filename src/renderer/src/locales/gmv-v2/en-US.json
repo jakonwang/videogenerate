@@ -564,6 +564,8 @@
     "gmv": "GMV",
     "roi": "ROI",
     "orders": "Orders",
+    "videos": "Videos",
+    "products": "Products",
     "vsPrevious": "vs previous",
     "noPrevious": "No previous data",
     "search": "Search campaign name or ID",

@@ -1,14 +1,29 @@
 <script lang="ts">
 // growth page of the GMV MAX workspace. State and handlers come from TiktokGmvMaxOptimizerView via provide/inject.
-import { defineComponent } from "vue";
+import { computed, defineComponent } from "vue";
+import GmvKpiStrip, { type GmvKpi } from "../GmvKpiStrip.vue";
 import { Filter, ChevronDown, Maximize2, ImageOff, Gauge, Pencil, ArrowRightLeft, Check } from "lucide-vue-next";
 import { useGmvWorkspace } from "./workspaceContext";
 
 export default defineComponent({
   name: "GmvProductsPage",
-  components: { Filter, ChevronDown, Maximize2, ImageOff, Gauge, Pencil, ArrowRightLeft, Check },
+  components: { Filter, ChevronDown, Maximize2, ImageOff, Gauge, Pencil, ArrowRightLeft, Check, GmvKpiStrip },
   setup() {
-    return useGmvWorkspace();
+    const ws = useGmvWorkspace();
+    /** 顶部指标卡：当前时间范围、当前筛选下全部商品的合计（金额按第一个店铺的币种显示） */
+    const productKpis = computed<GmvKpi[]>(() => {
+      const page = ws.productPage.value as { total: number; summary: { spend: number; revenue: number; orders: number; roi: number } };
+      const store = ws.selectedStore.value !== "all" ? ws.selectedStore.value : ws.uniqueStores.value[0]?.storeId;
+      const label = (key: string) => ws.t(`gmvV2.compare.${key}`);
+      return [
+        { key: "products", label: label("products"), value: ws.formatInteger(page.total) },
+        { key: "spend", label: label("spend"), value: ws.formatCny(page.summary.spend, store), sub: ws.formatCnyHint(page.summary.spend, store) },
+        { key: "gmv", label: label("gmv"), value: ws.formatCny(page.summary.revenue, store), sub: ws.formatCnyHint(page.summary.revenue, store) },
+        { key: "roi", label: label("roi"), value: page.summary.spend > 0 ? ws.formatRoi(page.summary.roi) : "—" },
+        { key: "orders", label: label("orders"), value: ws.formatInteger(page.summary.orders) },
+      ];
+    });
+    return { ...ws, productKpis };
   },
 });
 </script>
@@ -18,6 +33,7 @@ export default defineComponent({
   class="gmv-section"
   data-testid="gmv-growth-workspace"
 >
+  <GmvKpiStrip class="gmv-page-kpis" :items="productKpis" :compare="false" data-testid="gmv-product-kpis" />
   <section
     class="gmv-panel gmv-product-lab"
     data-testid="gmv-product-lab"

@@ -17,6 +17,7 @@ import './design-system/live-slicer.css'
 import './design-system/unified.css'
 import './design-system/unified-modules.css'
 import './design-system/dashboard.css'
+import './design-system/dash-kit.css'
 
 window.addEventListener('error', (event) => {
   console.error('[renderer-error]', {

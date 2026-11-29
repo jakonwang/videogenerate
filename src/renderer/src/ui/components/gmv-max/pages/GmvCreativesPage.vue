@@ -24,6 +24,7 @@ import {
   X,
 } from "lucide-vue-next";
 import { useGmvWorkspace } from "./workspaceContext";
+import GmvKpiStrip, { type GmvKpi } from "../GmvKpiStrip.vue";
 import GmvCreativePushDialog, { type GmvCreativePushResult, type GmvCreativePushRow } from "../GmvCreativePushDialog.vue";
 
 type Segment = "all" | "earning" | "average" | "no_orders" | "new";
@@ -59,6 +60,7 @@ type CreativeRow = {
 export default defineComponent({
   name: "GmvCreativesPage",
   components: {
+    GmvKpiStrip,
     GmvCreativePushDialog,
     AlertTriangle,
     ArrowRightLeft,
@@ -177,6 +179,19 @@ export default defineComponent({
     }, { immediate: true });
     onBeforeUnmount(() => clearTimeout(topsTimer));
 
+    /** 顶部指标卡：当前筛选范围内全部视频的合计 */
+    const creativeKpis = computed<GmvKpi[]>(() => {
+      const overall = lastOverall.value;
+      if (!overall) return [];
+      const label = (key: string) => ws.t(`gmvV2.compare.${key}`);
+      return [
+        { key: "videos", label: label("videos"), value: ws.formatInteger(overall.count) },
+        { key: "spend", label: label("spend"), value: ws.formatCny(overall.cost, totalsStore.value), sub: ws.formatCnyHint(overall.cost, totalsStore.value) },
+        { key: "gmv", label: label("gmv"), value: ws.formatCny(overall.revenue, totalsStore.value), sub: ws.formatCnyHint(overall.revenue, totalsStore.value) },
+        { key: "roi", label: label("roi"), value: overall.cost > 0 ? ws.formatRoi(overall.roi) : "—" },
+        { key: "orders", label: label("orders"), value: ws.formatInteger(overall.orders) },
+      ];
+    });
     const summaryLine = computed(() => {
       const overall = lastOverall.value;
       if (!overall) return "";
@@ -495,6 +510,7 @@ export default defineComponent({
       suggestionLabel,
       suggestionTarget,
       summaryLine,
+      creativeKpis,
       toggleRow,
       topEarners,
       topLabel,
@@ -523,6 +539,7 @@ export default defineComponent({
 
 <template>
 <section class="gmv-section gmv-dash-page gmv-am gmv-cx" data-testid="gmv-creatives-page">
+  <GmvKpiStrip v-if="creativeKpis.length" class="gmv-page-kpis" :items="creativeKpis" :compare="false" data-testid="gmv-creative-kpis" />
   <!-- 1. At a glance: what earns, what only spends -->
   <div class="gmv-cx-tops" data-testid="gmv-creative-tops">
     <section class="gmv-cx-top" data-testid="gmv-creative-top-earners">
@@ -618,7 +635,7 @@ export default defineComponent({
         </option>
       </select>
     </div>
-    <p v-if="summaryLine" class="gmv-cx-summary" data-testid="gmv-creative-summary">{{ summaryLine }}</p>
+    <p v-if="summaryLine" class="gmv-cx-summary" data-testid="gmv-creative-summary" hidden>{{ summaryLine }}</p>
 
     <!-- Pending suggestions, opened from the link above -->
     <section v-if="showSuggestions && pendingSuggestions.length" class="gmv-dcard gmv-cx-suggestions" data-testid="gmv-creative-suggestions">

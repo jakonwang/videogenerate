@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ArrowDown, ArrowDownRight, ArrowUp, ArrowUpRight, ChevronDown, ChevronRight, Copy, ExternalLink, Image as ImageIcon, LoaderCircle, PackageSearch, Search } from 'lucide-vue-next'
+import { ArrowDown, ArrowDownRight, ArrowUp, ArrowUpRight, ChartLine, ChevronDown, ChevronRight, CircleDollarSign, Copy, ExternalLink, Eye, Filter, Image as ImageIcon, LoaderCircle, MousePointerClick, PackageSearch, PieChart, Search, ShoppingCart } from 'lucide-vue-next'
 import { PC_VERDICTS, type PcOverview, type PcProduct, type PcRates, type PcTotals, type PcVerdict } from '../../../../../shared/productCards'
 import { friendlySyncError, freshnessText } from '../../../../../shared/sellerSyncText'
 import ShopTrendChart from './ShopTrendChart.vue'
@@ -36,6 +36,13 @@ type KpiKey = 'viewers' | 'clickUsers' | 'ctr' | 'cartUsers' | 'cartRate' | 'buy
 const KPIS: KpiKey[] = ['viewers', 'clickUsers', 'ctr', 'cartUsers', 'cartRate', 'buyers', 'clickToPay', 'gmv']
 const RATE_KPIS = new Set<KpiKey>(['ctr', 'cartRate', 'clickToPay'])
 const metric = ref<KpiKey>('gmv')
+/** 上面四张彩色指标卡（其余指标在走势图右上角的下拉里选） */
+const CARDS: Array<{ key: KpiKey; tone: string; icon: unknown }> = [
+  { key: 'gmv', tone: 'teal', icon: CircleDollarSign },
+  { key: 'viewers', tone: 'violet', icon: Eye },
+  { key: 'ctr', tone: 'blue', icon: MousePointerClick },
+  { key: 'clickToPay', tone: 'orange', icon: ShoppingCart },
+]
 
 const region = computed(() => (shopKey.value ? props.shops.find((shop) => shop.shopKey === shopKey.value)?.region : props.shops[0]?.region))
 const multiShop = computed(() => !shopKey.value && props.shops.length > 1)
@@ -105,6 +112,19 @@ const funnel = computed(() => {
 const funnelMax = computed(() => Math.max(1, ...funnel.value.map((step) => step.value)))
 
 const VERDICT_TONE: Record<PcVerdict, string> = { winner: 'green', potential: 'blue', leaky: 'amber', weak: 'red', steady: 'gray', testing: 'violet' }
+const VERDICT_COLOR: Record<PcVerdict, string> = { winner: '#14b8a6', potential: '#3b82f6', leaky: '#f59e0b', weak: '#f87171', steady: '#64748b', testing: '#8b5cf6' }
+const donut = computed(() => {
+  const total = data.value?.products.length || 0
+  if (!data.value || !total) return 'var(--theme-panel-soft)'
+  let from = 0
+  const stops = PC_VERDICTS.map((verdict) => {
+    const share = (data.value!.counts[verdict] / total) * 100
+    const stop = `${VERDICT_COLOR[verdict]} ${from}% ${from + share}%`
+    from += share
+    return stop
+  })
+  return `conic-gradient(${stops.join(', ')}, var(--theme-panel-soft) ${from}% 100%)`
+})
 
 const visible = computed(() => {
   const words = query.value.trim().toLowerCase()
@@ -206,7 +226,7 @@ const rangeText = computed(() => (data.value ? `${data.value.start.slice(5).repl
 </script>
 
 <template>
-  <div class="pc" data-testid="product-cards">
+  <div class="pc dk" data-testid="product-cards">
     <div class="pc-toolbar">
       <div class="vg-seg vg-seg--sm">
         <button v-for="n in [7, 14, 30]" :key="n" type="button" class="vg-seg__btn" :class="{ 'is-active': days === n }" @click="days = n">{{ t('sellerInv.days', { n }) }}</button>
@@ -229,59 +249,45 @@ const rangeText = computed(() => (data.value ? `${data.value.start.slice(5).repl
     </section>
 
     <template v-else-if="data">
-      <!-- Verdicts first: the answer, then the numbers behind it. -->
-      <section class="vg-card pc-verdicts" data-testid="product-cards-verdicts">
-        <header class="pc-head">
-          <div>
-            <h2 class="vg-section-title">{{ t('shops.pc.verdictTitle') }}</h2>
-            <p class="pc-hint">{{ t('shops.pc.verdictHint') }}</p>
-          </div>
-          <div class="pc-callouts">
-            <button type="button" class="pc-callout pc-callout--restock" :class="{ 'is-active': verdictFilter === 'restock' }" :disabled="!data.restockCount" @click="pickFilter('restock')">
-              <strong>{{ data.restockCount }}</strong><span>{{ t('shops.pc.restockCallout') }}</span>
-            </button>
-            <button type="button" class="pc-callout" :class="{ 'is-active': verdictFilter === 'new' }" :disabled="!data.newCount" @click="pickFilter('new')">
-              <strong>{{ data.newCount }}</strong><span>{{ t('shops.pc.newCallout') }}</span>
-            </button>
-          </div>
-        </header>
-        <div class="pc-verdict-grid">
-          <button
-            v-for="verdict in PC_VERDICTS"
-            :key="verdict"
-            type="button"
-            class="pc-verdict"
-            :class="[`tone-${VERDICT_TONE[verdict]}`, { 'is-active': verdictFilter === verdict }]"
-            :data-testid="`pc-verdict-${verdict}`"
-            @click="pickFilter(verdict)"
-          >
-            <span class="pc-verdict__top"><i></i>{{ t(`shops.pc.verdict.${verdict}`) }}</span>
-            <strong>{{ data.counts[verdict] }}</strong>
-            <small>{{ t(`shops.pc.verdictDesc.${verdict}`) }}</small>
-          </button>
-        </div>
+      <!-- 指标卡：点了换下面的走势 -->
+      <section class="dk-kpis">
+        <button v-for="card in CARDS" :key="card.key" type="button" class="dk-kpi" :class="[`dk-kpi--${card.tone}`, { 'is-active': metric === card.key }]" :data-testid="`pc-kpi-${card.key}`" @click="metric = card.key">
+          <span class="dk-kpi__icon"><component :is="card.icon" :size="24" /></span>
+          <span class="dk-kpi__copy">
+            <span class="dk-kpi__label">{{ t(`shops.pc.metric.${card.key}`) }}</span>
+            <span class="dk-kpi__value">{{ fmtKpi(card.key, kpiValue(card.key, data.totals, data.rates)) }}</span>
+            <span class="dk-kpi__foot"><b v-if="kpiDelta(card.key)" :class="kpiDelta(card.key)?.dir === 'up' ? 'is-up' : kpiDelta(card.key)?.dir === 'down' ? 'is-down' : ''"><ArrowUpRight v-if="kpiDelta(card.key)?.dir === 'up'" :size="13" /><ArrowDownRight v-else-if="kpiDelta(card.key)?.dir === 'down'" :size="13" />{{ kpiDelta(card.key)?.text }}</b>{{ t('shops.pc.dash.vsPrev', { n: data.days }) }}</span>
+          </span>
+          <svg class="dk-kpi__wave" viewBox="0 0 120 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 52 C 22 46, 30 30, 50 34 S 78 44, 92 22 S 112 10, 120 6 V60 H0 Z" fill="currentColor" /></svg>
+        </button>
       </section>
 
-      <section class="vg-card pc-perf">
-        <header class="pc-head">
-          <div>
-            <h2 class="vg-section-title">{{ t('shops.pc.overviewTitle') }}</h2>
-            <p class="pc-hint">{{ t('shops.pc.overviewHint', { n: data.days }) }}</p>
+      <section class="pc-mid">
+        <article class="vg-card dk-panel">
+          <header class="dk-panel__head">
+            <h2 class="vg-section-title"><ChartLine :size="17" />{{ t('shops.pc.trendTitle', { metric: t(`shops.pc.metric.${metric}`) }) }}</h2>
+            <select v-model="metric" class="vg-select vg-select--sm pc-metric" :aria-label="t('shops.pc.overviewTitle')"><option v-for="key in KPIS" :key="key" :value="key">{{ t(`shops.pc.metric.${key}`) }}</option></select>
+          </header>
+          <ShopTrendChart :points="trendPoints" :format="(v: number) => fmtKpi(metric, v, false)" :height="210" />
+        </article>
+
+        <article class="vg-card dk-panel" data-testid="product-cards-verdicts">
+          <header class="dk-panel__head"><h2 class="vg-section-title"><PieChart :size="17" />{{ t('shops.pc.verdictTitle') }}</h2></header>
+          <div class="dk-dist">
+            <div class="dk-donut" :style="{ background: donut }"><div><b>{{ fmtNumber(data.products.length, locale) }}</b><small>{{ t('shops.pc.dash.total') }}</small></div></div>
+            <ul class="dk-legend">
+              <li v-for="verdict in PC_VERDICTS" :key="verdict">
+                <button type="button" :class="{ 'is-active': verdictFilter === verdict }" :title="t(`shops.pc.verdictDesc.${verdict}`)" :data-testid="`pc-verdict-${verdict}`" @click="pickFilter(verdict)">
+                  <i :style="{ background: VERDICT_COLOR[verdict] }" /><span>{{ t(`shops.pc.verdict.${verdict}`) }}</span><b>{{ data.counts[verdict] }}</b><small>{{ fmtPercent(data.products.length ? data.counts[verdict] / data.products.length : 0, locale, 1) }}</small>
+                </button>
+              </li>
+            </ul>
           </div>
-        </header>
-        <div class="pc-kpis">
-          <button v-for="key in KPIS" :key="key" type="button" class="pc-kpi" :class="{ 'is-active': metric === key }" @click="metric = key">
-            <span class="pc-kpi__label">{{ t(`shops.pc.metric.${key}`) }}</span>
-            <strong class="pc-kpi__value">{{ fmtKpi(key, kpiValue(key, data.totals, data.rates)) }}</strong>
-            <small v-if="kpiDelta(key)" class="pc-chg" :class="kpiDelta(key)?.dir">
-              <ArrowUpRight v-if="kpiDelta(key)?.dir === 'up'" :size="11" /><ArrowDownRight v-else-if="kpiDelta(key)?.dir === 'down'" :size="11" />{{ kpiDelta(key)?.text }}
-            </small>
-            <small v-else class="pc-chg flat">—</small>
-          </button>
-        </div>
-        <div class="pc-two">
+        </article>
+
+        <article class="vg-card dk-panel">
+          <header class="dk-panel__head"><h2 class="vg-section-title"><Filter :size="17" />{{ t('shops.pc.funnelTitle') }}</h2></header>
           <div class="pc-funnel">
-            <h3 class="pc-sub">{{ t('shops.pc.funnelTitle') }}</h3>
             <div v-for="step in funnel" :key="step.key" class="pc-funnel__step">
               <div class="pc-funnel__label"><span>{{ t(`shops.pc.metric.${step.key}`) }}</span><strong>{{ fmtNumber(step.value, locale) }}</strong></div>
               <div class="pc-funnel__bar"><span :style="{ width: `${Math.max(1.5, (step.value / funnelMax) * 100)}%` }"></span></div>
@@ -289,24 +295,26 @@ const rangeText = computed(() => (data.value ? `${data.value.start.slice(5).repl
             </div>
             <p class="pc-funnel__total">{{ t('shops.pc.viewToPay', { value: fmtPercent(data.rates.viewToPay, locale, 3) }) }} · GPM {{ money(data.rates.gpm) }}</p>
           </div>
-          <div class="pc-trend">
-            <h3 class="pc-sub">{{ t('shops.pc.trendTitle', { metric: t(`shops.pc.metric.${metric}`) }) }}</h3>
-            <ShopTrendChart :points="trendPoints" :format="(v: number) => fmtKpi(metric, v, false)" :height="210" />
-          </div>
+        </article>
+      </section>
+
+      <section class="dk-filters">
+        <div class="dk-chips" role="group">
+          <button type="button" class="dk-chip" :class="{ 'is-active': !verdictFilter }" @click="verdictFilter = ''">{{ t('shops.pc.dash.all') }} ({{ data.products.length }})</button>
+          <button v-for="verdict in PC_VERDICTS" :key="verdict" type="button" class="dk-chip" :class="{ 'is-active': verdictFilter === verdict }" @click="pickFilter(verdict)">{{ t(`shops.pc.verdict.${verdict}`) }} ({{ data.counts[verdict] }})</button>
+          <button type="button" class="dk-chip" :class="{ 'is-active': verdictFilter === 'restock' }" :disabled="!data.restockCount" @click="pickFilter('restock')">{{ t('shops.pc.dash.restock') }} ({{ data.restockCount }})</button>
+          <button type="button" class="dk-chip" :class="{ 'is-active': verdictFilter === 'new' }" :disabled="!data.newCount" @click="pickFilter('new')">{{ t('shops.pc.dash.fresh') }} ({{ data.newCount }})</button>
         </div>
+        <label class="vg-search">
+          <Search :size="14" />
+          <input v-model="query" class="vg-input vg-input--sm" :placeholder="t('shops.pc.searchPlaceholder')" />
+        </label>
       </section>
 
       <section class="vg-card vg-card--flush pc-list" data-testid="product-cards-table">
         <div class="vg-card__head pc-list__head">
           <h2 class="vg-card__title">{{ t('shops.pc.listTitle') }}</h2>
           <span class="vg-muted pc-list__count">{{ t('shops.pc.count', { n: visible.length }) }}</span>
-          <button v-if="verdictFilter" type="button" class="vg-chip pc-list__filter" @click="verdictFilter = ''">
-            {{ verdictFilter === 'restock' ? t('shops.pc.restockCallout') : verdictFilter === 'new' ? t('shops.pc.newCallout') : t(`shops.pc.verdict.${verdictFilter}`) }} ×
-          </button>
-          <label class="vg-search pc-list__search">
-            <Search :size="14" />
-            <input v-model="query" class="vg-input vg-input--sm" :placeholder="t('shops.pc.searchPlaceholder')" />
-          </label>
         </div>
         <div class="vg-table-wrap pc-table-wrap">
           <table class="vg-table vg-table--compact pc-table">
@@ -417,6 +425,10 @@ const rangeText = computed(() => (data.value ? `${data.value.start.slice(5).repl
 </template>
 
 <style scoped>
+.pc-mid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, .9fr); gap: 14px; }
+.pc-metric { width: auto; min-width: 120px; }
+@media (max-width: 1280px) { .pc-mid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .pc-mid > :first-child { grid-column: 1 / -1; } }
+@media (max-width: 900px) { .pc-mid { grid-template-columns: minmax(0, 1fr); } }
 .pc { display: flex; flex-direction: column; gap: 16px; }
 .pc .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .pc-toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }

@@ -3606,13 +3606,10 @@ function formatNativeMoney(value: unknown, storeId?: string) {
   const amount = metricNumber(value);
   const compact = Math.abs(amount) >= 1_000_000;
   try {
-    return new Intl.NumberFormat(locale.value, {
-      style: "currency",
-      currency,
-      notation: compact ? "compact" : "standard",
-      minimumFractionDigits: compact ? 1 : 2,
-      maximumFractionDigits: compact ? 1 : 2,
-    }).format(amount);
+    return new Intl.NumberFormat(locale.value, compact
+      ? { style: "currency", currency, notation: "compact", minimumFractionDigits: 1, maximumFractionDigits: 1 }
+      : { style: "currency", currency },
+    ).format(amount);
   } catch {
     return null;
   }
@@ -3633,8 +3630,26 @@ function convertToCny(value: unknown, storeId?: string) {
   return rate === null ? null : metricNumber(value) * rate;
 }
 
+/** 金额显示用哪个店的货币：指定了店就用它；选「全部店铺」时用第一个店的 */
+function marketStoreId(storeId?: string) {
+  return storeId || (selectedStore.value !== "all" ? selectedStore.value : uniqueStores.value[0]?.storeId);
+}
+
+/**
+ * 金额统一按店铺所在市场的货币显示（越南店显示越南盾），不再换算成人民币；名字沿用旧的。
+ * alreadyCny：跨店合计是先换成人民币再相加的，这里按该市场的汇率换回来；没有汇率时才显示人民币。
+ */
 function formatCny(value: unknown, storeId?: string, alreadyCny = false) {
   if (optionalMetricNumber(value) === null) return "-";
+  const market = marketStoreId(storeId);
+  if (alreadyCny) {
+    const rate = storeCnyRate(market);
+    const native = rate ? formatNativeMoney(metricNumber(value) / rate, market) : null;
+    if (native) return native;
+  } else {
+    const native = formatNativeMoney(value, market);
+    if (native) return native;
+  }
   const amount = alreadyCny
     ? metricNumber(value)
     : convertToCny(value, storeId);
@@ -3648,6 +3663,19 @@ function formatCny(value: unknown, storeId?: string, alreadyCny = false) {
     maximumFractionDigits: compact ? 1 : 2,
   }).format(amount);
 }
+
+/** 人民币换算的小字（"≈ ¥1,234"）；市场本身就是人民币、或还没填汇率时不显示 */
+function formatCnyHint(value: unknown, storeId?: string, alreadyCny = false) {
+  if (optionalMetricNumber(value) === null) return "";
+  const market = marketStoreId(storeId);
+  const rate = storeCnyRate(market);
+  if (rate === null || rate === 1) return "";
+  const amount = alreadyCny ? metricNumber(value) : metricNumber(value) * rate;
+  const compact = Math.abs(amount) >= 1_000_000;
+  return `≈ ${new Intl.NumberFormat(locale.value, { style: "currency", currency: "CNY", notation: compact ? "compact" : "standard", maximumFractionDigits: compact ? 1 : Math.abs(amount) >= 100 ? 0 : 2 }).format(amount)}`;
+}
+/** 给「今日」「体检」用：当前市场 1 单位货币合多少人民币 */
+const marketCnyRate = computed(() => storeCnyRate(marketStoreId()));
 
 function decimalInput(value: number, maximumFractionDigits = 4) {
   return value.toLocaleString("en-US", {
@@ -6638,6 +6666,7 @@ provide(GMV_WORKSPACE_KEY, {
   filteredProductInsights,
   flowDateLabel,
   formatCny,
+  formatCnyHint,
   formatDate,
   formatEvidenceRange,
   formatExchangeRate,
@@ -7230,6 +7259,7 @@ provide(GMV_WORKSPACE_KEY, {
         <GmvV2Today
           v-if="activeTab === 'today'"
           :store-id="selectedStore"
+          :cny-rate="marketCnyRate"
           :connected="connected"
           :loading="loading || !!busyAction"
           :simple="simpleMode"

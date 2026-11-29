@@ -564,6 +564,8 @@
     "gmv": "GMV",
     "roi": "ROI",
     "orders": "订单",
+    "videos": "视频数",
+    "products": "商品数",
     "vsPrevious": "较上期",
     "noPrevious": "上期无数据",
     "search": "搜索推广系列名称或 ID",

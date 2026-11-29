@@ -76,6 +76,10 @@ html[data-app-theme][data-section] body #app :is(.app-shell, .web-shell) :is(.ds
   height: auto !important;
   min-height: 0 !important;
 }
+/* Other pages keep their natural height so the workspace scrolls (a flex column would squeeze them to the window). */
+html[data-app-theme][data-section] body #app :is(.app-shell, .web-shell) :is(.ds-workspace, .web-workspace) > :not(.plugin-workspace-standard, .live-photo-page, .asset-page) {
+  flex-shrink: 0;
+}
 /* Brand column = sidebar width, so the tabs start where the page content starts. */
 @media (min-width: 1181px) { html[data-section] .vg-titlebar > .vg-titlebar__brand { min-width: 232px; } }
 @media (max-width: 1180px) { html[data-section] .vg-titlebar > .vg-titlebar__brand { margin-right: 28px; } }

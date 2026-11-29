@@ -19,7 +19,6 @@ import {
   Images,
   Lightbulb,
   Loader2,
-  Minus,
   Percent,
   Rocket,
   ShieldCheck,
@@ -27,6 +26,11 @@ import {
   Undo2,
   Wand2,
   XOctagon,
+  BarChart3,
+  Layers,
+  ShoppingCart,
+  Target,
+  Wallet,
 } from 'lucide-vue-next'
 import { useAiProducerStore } from '@/stores/aiProducer'
 import GmvV2Lesson from './GmvV2Lesson.vue'
@@ -48,7 +52,15 @@ import {
 } from './useGmvV2'
 
 /** `simple` = beginner mode: guided setup, three plain numbers and step-by-step task cards. */
-const props = defineProps<{ storeId: string; connected: boolean; loading: boolean; simple?: boolean }>()
+const props = defineProps<{ storeId: string; connected: boolean; loading: boolean; simple?: boolean; cnyRate?: number | null }>()
+/** 人民币换算的小字；市场本身是人民币或没填汇率时不显示 */
+function cnyHint(value: number | null | undefined) {
+  const rate = props.cnyRate
+  if (!rate || rate === 1 || value === null || value === undefined || !Number.isFinite(value)) return ''
+  const amount = value * rate
+  const compact = Math.abs(amount) >= 1_000_000
+  return `≈ ${new Intl.NumberFormat(undefined, { style: 'currency', currency: 'CNY', notation: compact ? 'compact' : 'standard', maximumFractionDigits: compact ? 1 : Math.abs(amount) >= 100 ? 0 : 2 }).format(amount)}`
+}
 const emit = defineEmits<{ (e: 'open-campaigns', code?: DiagnosisCode): void; (e: 'sync'): void; (e: 'connect'): void }>()
 
 const { t, money, roi, percent, headline, reason, actionText, timingText, changeKindFor, friendlyError, stepsFor: stepsForCurrency } = useGmvV2Text()
@@ -76,7 +88,8 @@ const STATUS_ICON: Record<DiagnosisCode, any> = {
   collecting: CircleDot,
 }
 
-const currency = computed(() => workspace.value.currency)
+/** 选「全部店铺」时没有统一币种，用第一个店的市场货币 */
+const currency = computed(() => workspace.value.currency || workspace.value.stores.find((store) => store.currency)?.currency)
 const setupStores = computed(() => workspace.value.stores.filter((store) => workspace.value.setupNeeded.includes(store.storeId)))
 const checklist = computed(() => workspace.value.checklist.filter((item) => !doneIds.value.includes(item.campaignId)))
 const lessonOfDay = computed(() => LESSON_IDS[new Date().getDate() % LESSON_IDS.length])
@@ -86,7 +99,8 @@ const moneyShort = (value: number) => money(value, currency.value)
 const roiShort = (value: number) => value.toFixed(2)
 const compactMoney = (value: number) => {
   try {
-    return new Intl.NumberFormat(undefined, { style: 'currency', currency: currency.value || 'USD', notation: 'compact', maximumFractionDigits: 1 }).format(value)
+    if (!currency.value) return new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 1 }).format(value)
+    return new Intl.NumberFormat(undefined, { style: 'currency', currency: currency.value, notation: 'compact', maximumFractionDigits: 1 }).format(value)
   } catch {
     return String(Math.round(value))
   }
@@ -138,7 +152,8 @@ const statusRows = computed(() => {
   }))
 })
 
-type Tile = { key: string; label: string; value: string; delta: number | null; better: 'up' | 'down' | 'none'; series: Array<number | null>; reference?: number | null; note?: string }
+const TILE_ICON: Record<string, unknown> = { profit: Layers, gmv: ShoppingCart, spend: Wallet, roi: BarChart3, credit: Target }
+type Tile = { key: string; label: string; value: string; delta: number | null; better: 'up' | 'down' | 'none'; series: Array<number | null>; reference?: number | null; note?: string; sub?: string }
 const tiles = computed<Tile[]>(() => {
   const a = account.value
   const s = workspace.value.summary
@@ -148,13 +163,14 @@ const tiles = computed<Tile[]>(() => {
       key: 'profit',
       label: t('gmvV2.dash.tiles.profit'),
       value: s.profit7d === null ? t('gmvV2.today.needMargin') : money(s.profit7d, currency.value),
+      sub: cnyHint(s.profit7d),
       delta: change(a.current.profit, a.previous.profit),
       better: 'up',
       series: margin !== null ? a.grossRevenue.map((gmv, index) => Math.round((gmv * margin - a.cost[index]) * 100) / 100) : [],
       note: s.profit7d !== null ? t('gmvV2.dash.estimated') : undefined,
     },
-    { key: 'gmv', label: t('gmvV2.dash.tiles.gmv'), value: money(s.grossRevenue7d, currency.value), delta: change(a.current.grossRevenue, a.previous.grossRevenue), better: 'up', series: a.grossRevenue },
-    { key: 'spend', label: t('gmvV2.dash.tiles.spend'), value: money(s.cost7d, currency.value), delta: change(a.current.cost, a.previous.cost), better: 'none', series: a.cost },
+    { key: 'gmv', label: t('gmvV2.dash.tiles.gmv'), value: money(s.grossRevenue7d, currency.value), sub: cnyHint(s.grossRevenue7d), delta: change(a.current.grossRevenue, a.previous.grossRevenue), better: 'up', series: a.grossRevenue },
+    { key: 'spend', label: t('gmvV2.dash.tiles.spend'), value: money(s.cost7d, currency.value), sub: cnyHint(s.cost7d), delta: change(a.current.cost, a.previous.cost), better: 'none', series: a.cost },
     {
       key: 'roi',
       label: t('gmvV2.dash.tiles.roi'),
@@ -169,6 +185,7 @@ const tiles = computed<Tile[]>(() => {
       key: 'credit',
       label: t('gmvV2.dash.tiles.credit'),
       value: money(s.yesterdayProtectionCredit, currency.value),
+      sub: cnyHint(s.yesterdayProtectionCredit),
       delta: null,
       better: 'none',
       series: [],
@@ -388,19 +405,21 @@ onMounted(load)
 
       <!-- KPI tiles -->
       <section v-if="!simple" class="dash-tiles" :aria-label="t('gmvV2.dash.kpiAria')">
-        <article v-for="tile in tiles" :key="tile.key" class="dash-tile" :data-testid="`gmv-v2-tile-${tile.key}`">
-          <span class="dash-tile__label">{{ tile.label }}</span>
-          <span class="dash-tile__value" :class="{ 'is-negative': tile.key === 'profit' && (workspace.summary.profit7d ?? 0) < 0 }">{{ tile.value }}</span>
-          <div class="dash-tile__foot">
-            <span v-if="tile.delta !== null" class="dash-delta" :class="`gvt-${deltaTone(tile)}`">
-              <Minus v-if="Math.abs(tile.delta) < 0.005" :size="13" /><ArrowUpRight v-else-if="tile.delta > 0" :size="13" /><ArrowDownRight v-else :size="13" />
-              <b>{{ percent(Math.abs(tile.delta)) }}</b>
-              <small>{{ t('gmvV2.dash.vsPrev') }}</small>
-            </span>
-            <small v-else-if="tile.note" class="dash-tile__note">{{ tile.note }}</small>
-            <GmvV2Sparkline v-if="tile.series.length > 1" :values="tile.series" :reference="tile.reference" :label="t('gmvV2.dash.sparkAria', { name: tile.label })" fluid :height="30" />
+        <article v-for="tile in tiles" :key="tile.key" class="dash-tile" :class="`dash-tile--${tile.key}`" :data-testid="`gmv-v2-tile-${tile.key}`">
+          <div class="dash-tile__top">
+            <span class="dash-tile__icon"><component :is="TILE_ICON[tile.key] || Layers" :size="22" /></span>
+            <div class="dash-tile__copy">
+              <span class="dash-tile__label">{{ tile.label }}</span>
+              <span class="dash-tile__value" :class="{ 'is-negative': tile.key === 'profit' && (workspace.summary.profit7d ?? 0) < 0 }">{{ tile.value }}</span>
+              <span v-if="tile.sub" class="dash-tile__sub">{{ tile.sub }}</span>
+              <span v-if="tile.delta !== null" class="dash-delta" :class="`gvt-${deltaTone(tile)}`">
+                <b>{{ Math.abs(tile.delta) < 0.005 ? '–' : tile.delta > 0 ? '▲ +' : '▼ -' }}{{ Math.abs(tile.delta) < 0.005 ? '' : percent(Math.abs(tile.delta)) }}</b>
+                <small>{{ t('gmvV2.dash.vsPrev') }}</small>
+              </span>
+            </div>
           </div>
-          <small v-if="tile.delta !== null && tile.note" class="dash-tile__note">{{ tile.note }}</small>
+          <GmvV2Sparkline v-if="tile.series.length > 1" class="dash-tile__spark" :values="tile.series" :reference="tile.reference" :label="t('gmvV2.dash.sparkAria', { name: tile.label })" fluid area :height="34" />
+          <small v-if="tile.note" class="dash-tile__note">{{ tile.note }}</small>
         </article>
       </section>
 
@@ -594,16 +613,32 @@ onMounted(load)
 .dash-setup__how { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; }
 
 /* KPI tiles */
-.dash-tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.dash-tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
 @container (max-width: 800px) { .dash-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @container (max-width: 600px) { .dash-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.dash-tile { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 12px 14px; border: 1px solid var(--theme-border); border-radius: var(--vg-radius); background: var(--surface-1); }
-.dash-tile__label { font-size: 12.5px; color: var(--text-secondary); }
-.dash-tile__value { font-size: 22px; font-weight: 700; letter-spacing: -.01em; color: var(--text-primary); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dash-tile__value.is-negative { color: var(--text-primary); }
-.dash-tile__value.is-negative::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--status-critical); vertical-align: middle; }
+/* 指标卡：深色玻璃卡 + 淡彩光边，左边彩色图标块，底部同色走势（青绿 / 紫 / 蓝 / 金 / 青） */
+.dash-tile { --tone: #14b8a6; --series-1: color-mix(in srgb, var(--tone) 78%, #fff); position: relative; display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 14px 16px 10px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--tone) 55%, transparent); border-radius: 14px; background: radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--tone) 55%, transparent), transparent 60%), linear-gradient(135deg, color-mix(in srgb, var(--tone) 42%, var(--theme-panel)), color-mix(in srgb, var(--tone) 14%, var(--theme-panel))); box-shadow: 0 10px 30px color-mix(in srgb, var(--tone) 22%, transparent), inset 0 1px 0 color-mix(in srgb, #fff 18%, transparent); }
+.dash-tile--gmv { --tone: #8b5cf6; }
+.dash-tile--spend { --tone: #3b82f6; }
+.dash-tile--roi { --tone: #f97316; }
+.dash-tile--credit { --tone: #14b8a6; }
+.dash-tile__top { display: flex; align-items: flex-start; gap: 14px; min-width: 0; }
+.dash-tile__icon { display: inline-flex; align-items: center; justify-content: center; width: 46px; height: 46px; flex-shrink: 0; border-radius: 12px; background: color-mix(in srgb, #fff 16%, transparent); border: 1px solid color-mix(in srgb, #fff 22%, transparent); color: #fff; box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 25%, transparent); }
+.dash-tile__copy { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.dash-tile__label { font-size: 13px; color: color-mix(in srgb, #fff 82%, transparent); white-space: nowrap; }
+.dash-tile__value { font-size: 24px; font-weight: 800; letter-spacing: -.01em; line-height: 1.15; color: #fff; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dash-tile__value.is-negative { color: #fff; }
+.dash-tile__sub { font-size: 12px; color: color-mix(in srgb, #fff 72%, transparent); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dash-tile__spark { margin: 0 -4px; }
+/* 走势线跟卡片同色（图表组件自带的系列色是蓝的） */
+.dash-tile :deep(.spark__path) { stroke: color-mix(in srgb, #fff 85%, var(--tone)); stroke-width: 2; }
+.dash-tile :deep(.spark__area) { fill: #fff; opacity: .14; }
+.dash-tile :deep(.spark__dot) { fill: color-mix(in srgb, var(--tone) 80%, #fff); }
+.dash-tile .dash-delta b { font-weight: 700; color: color-mix(in srgb, #fff 85%, transparent); }
+.dash-tile .dash-delta small, .dash-tile .dash-tile__note { color: color-mix(in srgb, #fff 72%, transparent); }
+.dash-tile .dash-delta.gvt-good b { color: #6ee7b7; }
+.dash-tile .dash-delta.gvt-critical b { color: #fca5a5; }
 .dash-tile__foot { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
-.dash-tile__foot .dash-delta, .dash-tile__foot .dash-tile__note { min-height: 18px; }
 .dash-tile__note { font-size: 11.5px; color: var(--text-muted); }
 .dash-delta { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; color: var(--text-secondary); white-space: nowrap; }
 .dash-delta b { color: var(--text-primary); font-weight: 600; font-variant-numeric: tabular-nums; }

@@ -51,7 +51,8 @@ const error = ref('')
 const sortKey = ref<SortKey>('status')
 const sortDesc = ref(false)
 
-const currency = computed(() => workspace.value.currency)
+/** 选「全部店铺」时没有统一币种，用第一个店的市场货币 */
+const currency = computed(() => workspace.value.currency || workspace.value.stores.find((store) => store.currency)?.currency)
 const moneyShort = (value: number) => money(value, currency.value)
 const roiShort = (value: number) => value.toFixed(2)
 const compactMoney = (value: number) => {

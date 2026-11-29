@@ -29,8 +29,8 @@ export default defineComponent({
       const roiBefore = before && before.cost > 0 ? before.revenue / before.cost : null;
       const label = (key: string) => ws.t(`gmvV2.compare.${key}`);
       return [
-        { key: "spend", label: label("spend"), value: ws.formatCny(now.cost, totalsStore.value), change: change(now.cost, before?.cost), goodWhenUp: null },
-        { key: "gmv", label: label("gmv"), value: ws.formatCny(now.revenue, totalsStore.value), change: change(now.revenue, before?.revenue), goodWhenUp: true },
+        { key: "spend", label: label("spend"), value: ws.formatCny(now.cost, totalsStore.value), sub: ws.formatCnyHint(now.cost, totalsStore.value), change: change(now.cost, before?.cost), goodWhenUp: null },
+        { key: "gmv", label: label("gmv"), value: ws.formatCny(now.revenue, totalsStore.value), sub: ws.formatCnyHint(now.revenue, totalsStore.value), change: change(now.revenue, before?.revenue), goodWhenUp: true },
         { key: "roi", label: label("roi"), value: roi === null ? "—" : ws.formatRoi(roi), change: change(roi, roiBefore), goodWhenUp: true },
         { key: "orders", label: label("orders"), value: ws.formatInteger(now.orders), change: change(now.orders, before?.orders), goodWhenUp: true },
       ];
