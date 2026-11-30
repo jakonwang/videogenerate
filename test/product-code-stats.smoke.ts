@@ -122,6 +122,23 @@ async function main() {
     assert.deepEqual([a2.ads, a2.missingIn, a2.actions.some((item) => item.kind === 'gap')], [{ spend: 100, revenue: 500, orders: 5, creatives: 2 }, 'Arua', true])
     assert.equal(board.notArchived, 2)
 
+    // 同步店铺款：按销量排，标题和 SKU 不一致的不建；建好的不再出现，爆款建议写进爆款类型
+    const candidates = await productCodesService.syncCandidates()
+    assert.deepEqual(candidates.map((item) => [item.code, item.conflict, item.suggestion || '']), [['A-2', true, '大爆款'], ['E-3', false, '']])
+    assert.deepEqual(candidates[1].shops, ['Lumee', 'Arua'])
+    const named = await productsRepo.upsert({ name: 'e-3', type: 'ring' })
+    assert.deepEqual((await productCodesService.syncCandidates()).map((item) => item.code), ['A-2'])
+    await productsRepo.remove(named.id)
+    const synced = await productCodesService.syncApply(['A-2', 'e-3'])
+    assert.deepEqual([synced.created, synced.withoutImage, synced.failed], [1, [], []])
+    assert.deepEqual((await productCodesService.syncCandidates()).map((item) => item.code), ['A-2'])
+    const syncedProduct = (await productsRepo.list()).find((item) => item.code === 'E-3')!
+    assert.deepEqual([syncedProduct.type, syncedProduct.remark, syncedProduct.hotType], ['ring', 'Nhẫn E-3', undefined])
+    await productsRepo.remove(syncedProduct.id)
+    const hotMade = await productCodesService.archive('A-2', '大爆款')
+    assert.equal((await productsRepo.list()).find((item) => item.id === hotMade.productId)?.hotType, '大爆款')
+    await productsRepo.remove(hotMade.productId)
+
     // 一键建档：带款号和图片；再点一次不重复建
     const made = await productCodesService.archive('e-3')
     assert.deepEqual([made.created, made.image, (await productCodesService.archive('E-3')).created], [true, true, false])

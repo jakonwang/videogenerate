@@ -100,7 +100,7 @@ export async function applyImport(token: string): Promise<{ created: number; upd
 }
 
 /** 新建一个带封面的商品 */
-export async function saveWithImage(product: { name: string; code: string; type: ProductType; remark: string }, data?: Buffer): Promise<Product> {
+export async function saveWithImage(product: { name: string; code: string; type: ProductType; remark: string; hotType?: string }, data?: Buffer): Promise<Product> {
   if (!data) return productsRepo.upsert({ ...product, images: [] })
   const temp = join(getAppPaths().dataDir, 'tmp', `code-archive-${randomUUID()}`)
   await mkdir(temp, { recursive: true })

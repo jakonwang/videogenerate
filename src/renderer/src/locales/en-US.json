@@ -3770,6 +3770,27 @@
       "title": "No Products Yet",
       "noMatchDesc": "Adjust the search or filters and try again.",
       "desc": "Create a product and upload images to start maintaining its details."
+    },
+    "sync": {
+      "button": "Sync shop styles",
+      "title": "Sync shop styles",
+      "loading": "Reading shop products…",
+      "summary": "{count} styles have a code in the shop but are not in the library",
+      "filters": {
+        "hot": "Hot suggestion",
+        "sold": "Sold in 30 days",
+        "all": "All"
+      },
+      "tip": "Styles are recognised by the code in the shop title or seller SKU. Each new item gets the code, type, shop image and title; the hot-type suggestion is filled in too and can be changed later. Existing items are never duplicated.",
+      "picked": "{count} selected",
+      "conflict": "Title and SKU codes differ — fix it in Seller Center first",
+      "empty": "Nothing to sync",
+      "apply": "Sync {count} styles",
+      "applying": "Syncing…",
+      "running": "Creating {count} styles, downloading images may take a moment…",
+      "result": "Created {created} styles.",
+      "noImage": "No image for: {codes}, please add one.",
+      "failed": "Failed: {codes}."
     }
   },
   "mediaPreview": {

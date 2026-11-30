@@ -12,7 +12,7 @@ import {
 import type { SiPlatformSku } from '../../../shared/sellerInventory'
 import { getAppPaths } from '../../lib/paths'
 import { readJsonFile, writeJsonFile } from '../../lib/storeJson'
-import type { CodeStatsDetail, CodeStatsOverview } from '../../../shared/productCodeStats'
+import type { CodeStatsDetail, CodeStatsOverview, CodeSyncCandidate, CodeSyncResult } from '../../../shared/productCodeStats'
 import { buildYield, buildStyleBoard, type StyleAds, type StyleBoard, type YieldBy, type YieldRow, type YieldSourceRow } from '../../../shared/styleBoard'
 import type { LiveCodeTotals } from '../../../shared/liveAccounts'
 import type { Product } from '../products/types'
@@ -306,8 +306,52 @@ export const productCodesService = {
     return { rows: buildYield(rows, by, styles), currency: stats.currency }
   },
 
+  /** 店里有款号、商品库还没有的款，按近 30 天销量排；名称就是这个款号的旧商品走「补款号」，不在这里 */
+  async syncCandidates(): Promise<CodeSyncCandidate[]> {
+    const { products, match } = await load()
+    const taken = new Set(products.flatMap((item) => [normalizeProductCode(item.code), normalizeProductCode(item.name)]).filter(Boolean))
+    const stats = new Map(buildCodeStats(await statsInput()).items.map((item) => [item.code, item]))
+    const conflictIds = new Set(match.conflicts.map((item) => item.productId))
+    return [...match.links]
+      .filter(([code]) => !taken.has(code) && isValidProductCode(code))
+      .map(([code, links]): CodeSyncCandidate => {
+        const link = links.find((item) => !item.shared) || links[0]
+        const stat = stats.get(code)
+        return {
+          code,
+          title: link?.title || '',
+          image: link?.image,
+          shops: [...new Set(links.map((item) => item.shopName))],
+          units7: stat?.units7 || 0,
+          units30: stat?.units30 || 0,
+          stock: stat?.stock,
+          suggestion: stat?.suggestion,
+          reason: stat?.reason,
+          conflict: links.some((item) => conflictIds.has(item.productId)),
+        }
+      })
+      .sort((a, b) => b.units30 - a.units30 || b.units7 - a.units7 || compareCodes(a.code, b.code))
+  },
+
+  /** 选中的店铺款批量建档，爆款建议一起写进爆款类型 */
+  async syncApply(codes: string[]): Promise<CodeSyncResult> {
+    const wanted = new Set((Array.isArray(codes) ? codes : []).map(normalizeProductCode).filter(Boolean))
+    const result: CodeSyncResult = { created: 0, withoutImage: [], failed: [] }
+    for (const item of (await this.syncCandidates()).filter((entry) => wanted.has(entry.code) && !entry.conflict)) {
+      try {
+        const saved = await this.archive(item.code, item.suggestion)
+        if (!saved.created) continue
+        result.created += 1
+        if (!saved.image) result.withoutImage.push(item.code)
+      } catch (error) {
+        result.failed.push({ code: item.code, error: error instanceof Error ? error.message : String(error) })
+      }
+    }
+    return result
+  },
+
   /** 店里的款一键建档：款号、类型、店铺图片自动带上；已有档案直接返回 */
-  async archive(code: string): Promise<{ productId: string; created: boolean; image: boolean }> {
+  async archive(code: string, hotType?: string): Promise<{ productId: string; created: boolean; image: boolean }> {
     const key = normalizeProductCode(code)
     const existing = (await productsRepo.list()).find((item) => normalizeProductCode(item.code) === key)
     if (existing) return { productId: existing.id, created: false, image: true }
@@ -316,7 +360,7 @@ export const productCodesService = {
     if (!link) throw new Error('PRODUCT_CODE_NOT_LISTED')
     const { typeFromTitle, saveWithImage } = await import('./library')
     const data = link.image ? await deps.fetchImage(link.image).catch(() => undefined) : undefined
-    const saved = await saveWithImage({ name: key, code: await this.prepare(key), type: typeFromTitle(link.title), remark: link.title }, data)
+    const saved = await saveWithImage({ name: key, code: await this.prepare(key), type: typeFromTitle(link.title), remark: link.title, ...(hotType ? { hotType } : {}) }, data)
     await remember([key])
     return { productId: saved.id, created: true, image: Boolean(data) }
   },

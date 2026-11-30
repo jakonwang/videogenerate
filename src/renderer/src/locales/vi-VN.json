@@ -2491,6 +2491,27 @@
       "title": "Chua co san pham",
       "noMatchDesc": "Dieu chinh tim kiem hoac bo loc va thu lai.",
       "desc": "Tao san pham va tai anh len de bat dau quan ly chi tiet."
+    },
+    "sync": {
+      "button": "Đồng bộ mẫu từ shop",
+      "title": "Đồng bộ mẫu từ shop",
+      "loading": "Đang đọc sản phẩm của shop…",
+      "summary": "{count} mẫu có mã trong shop nhưng chưa có trong kho sản phẩm",
+      "filters": {
+        "hot": "Có gợi ý bán chạy",
+        "sold": "Có bán trong 30 ngày",
+        "all": "Tất cả"
+      },
+      "tip": "Nhận mẫu theo mã ở cuối tiêu đề hoặc SKU người bán. Khi tạo sẽ tự lấy mã, loại, ảnh chính và tiêu đề của shop; gợi ý bán chạy cũng được điền vào, có thể sửa sau. Mẫu đã có sẽ không tạo trùng.",
+      "picked": "Đã chọn {count}",
+      "conflict": "Mã trong tiêu đề và SKU khác nhau, hãy sửa trên Seller Center trước",
+      "empty": "Không có mẫu cần đồng bộ",
+      "apply": "Đồng bộ {count} mẫu",
+      "applying": "Đang đồng bộ…",
+      "running": "Đang tạo {count} mẫu, tải ảnh cần chút thời gian…",
+      "result": "Đã tạo {created} mẫu.",
+      "noImage": "Chưa có ảnh: {codes}, hãy bổ sung.",
+      "failed": "Lỗi: {codes}."
     }
   },
   "mediaPreview": {

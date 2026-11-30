@@ -80,6 +80,24 @@ export type CodeImportPreview = {
   skippedCount: number
 }
 
+/** 店铺里有款号、商品库还没建档的款，给「同步店铺款」用 */
+export type CodeSyncCandidate = {
+  code: string
+  /** 店铺标题，取单独成款的那条链接 */
+  title: string
+  image?: string
+  shops: string[]
+  units7: number
+  units30: number
+  stock?: number
+  suggestion?: string
+  reason?: string
+  /** 标题和商家 SKU 写的款号不一样，先去后台改正 */
+  conflict: boolean
+}
+
+export type CodeSyncResult = { created: number; withoutImage: string[]; failed: Array<{ code: string; error: string }> }
+
 /** 同款多个链接的判断取最好的一个 */
 const VERDICT_ORDER: PcVerdict[] = ['winner', 'potential', 'steady', 'leaky', 'weak', 'testing']
 export function bestVerdict(list: PcVerdict[]): PcVerdict | undefined {

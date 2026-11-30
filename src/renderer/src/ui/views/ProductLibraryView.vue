@@ -16,6 +16,7 @@ import {
   List,
   MoreHorizontal,
   Plus,
+  RefreshCw,
   Search,
   SlidersHorizontal,
   Tag,
@@ -26,6 +27,7 @@ import {
 import type { CodeImportPreview, CodeStats } from '../../../../shared/productCodeStats'
 import ProductCodeImportDialog from '../components/product/ProductCodeImportDialog.vue'
 import ProductCodesDialog from '../components/product/ProductCodesDialog.vue'
+import ProductCodeSyncDialog from '../components/product/ProductCodeSyncDialog.vue'
 import CategorySelect from '../components/product/CategorySelect.vue'
 import { productCategoryLabel, productCategoryOptions } from '../../../../shared/productCategories'
 import { productCodeError } from '../components/product/productCodeText'
@@ -85,9 +87,28 @@ const statusFilter = ref<ProductStatusFilter>('all')
 const viewMode = ref<ViewMode>('grid')
 const currentPage = ref(1)
 const pageSize = ref(12)
+/** 网格按窗口宽度自动排列，每页条数凑成整行，最后一行不留空位 */
+const gridRef = ref<HTMLElement | null>(null)
+const gridColumns = ref(1)
+let gridObserver: ResizeObserver | null = null
+function measureGridColumns() {
+  const el = gridRef.value
+  if (!el) return
+  gridColumns.value = Math.max(1, getComputedStyle(el).gridTemplateColumns.split(' ').filter(Boolean).length)
+}
+watch(gridRef, (el) => {
+  gridObserver?.disconnect()
+  if (!el) return
+  gridObserver = new ResizeObserver(measureGridColumns)
+  gridObserver.observe(el)
+  measureGridColumns()
+})
+const fitPageSize = (size: number) => (viewMode.value === 'list' ? size : Math.ceil(size / gridColumns.value) * gridColumns.value)
+const perPage = computed(() => fitPageSize(pageSize.value))
 const creating = reactive({ name: '', code: '', type: 'general' as ProductType })
 const createError = ref('')
 const codesOpen = ref(false)
+const syncOpen = ref(false)
 const codeMenuOpen = ref(false)
 const codeMessage = ref('')
 const importPreview = ref<CodeImportPreview | null>(null)
@@ -195,12 +216,12 @@ const filteredProducts = computed(() => {
 })
 
 const totalPages = computed(() => {
-  return Math.max(1, Math.ceil(filteredProducts.value.length / pageSize.value))
+  return Math.max(1, Math.ceil(filteredProducts.value.length / perPage.value))
 })
 
 const pagedProducts = computed(() => {
-  const start = (currentPage.value - 1) * pageSize.value
-  return filteredProducts.value.slice(start, start + pageSize.value)
+  const start = (currentPage.value - 1) * perPage.value
+  return filteredProducts.value.slice(start, start + perPage.value)
 })
 
 const visiblePages = computed(() => {
@@ -451,6 +472,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   document.removeEventListener('click', handleDocumentClick)
+  gridObserver?.disconnect()
 })
 </script>
 
@@ -466,6 +488,7 @@ onBeforeUnmount(() => {
         <p>{{ t('productLibrary.desc') }}</p>
       </div>
       <div class="vg-page-head__actions">
+        <button v-if="hasCodes" class="vg-btn vg-btn--ghost" data-testid="product-sync-open" type="button" @click="syncOpen = true"><RefreshCw :size="15" /> {{ t('productLibrary.sync.button') }}</button>
         <div v-if="hasCodes" class="vg-menu-wrap pl-codes" @click.stop>
           <button class="vg-btn vg-btn--ghost" data-testid="product-codes-menu" type="button" :aria-expanded="codeMenuOpen" @click="codeMenuOpen = !codeMenuOpen"><Tag :size="15" /> {{ t('productLibrary.sheet.menu') }}</button>
           <div v-if="codeMenuOpen" class="vg-menu">
@@ -556,6 +579,7 @@ onBeforeUnmount(() => {
 
     <div
       v-if="filteredProducts.length"
+      ref="gridRef"
       class="pl-grid"
       :class="{ 'pl-grid--list': viewMode === 'list' }"
       data-testid="product-library-grid"
@@ -624,12 +648,10 @@ onBeforeUnmount(() => {
       <button class="vg-btn vg-btn--primary" type="button" @click.stop="openCreate"><Plus :size="15" /> {{ t('productLibrary.create') }}</button>
     </div>
 
-    <footer v-if="filteredProducts.length > 12" class="vg-pager pl-pager">
+    <footer v-if="filteredProducts.length > fitPageSize(12)" class="vg-pager pl-pager">
       <div class="vg-pager__group">
         <select v-model.number="pageSize" class="vg-select vg-select--sm">
-          <option :value="12">12</option>
-          <option :value="24">24</option>
-          <option :value="48">48</option>
+          <option v-for="size in [12, 24, 48]" :key="size" :value="size">{{ fitPageSize(size) }}</option>
         </select>
         <span>{{ t('productLibrary.perPage') }}</span>
       </div>
@@ -651,6 +673,7 @@ onBeforeUnmount(() => {
 
     <p v-if="codeMessage" class="pl-toast" role="status">{{ codeMessage }}</p>
     <ProductCodeImportDialog :preview="importPreview" @close="importPreview = null" @done="refresh" />
+    <ProductCodeSyncDialog :open="syncOpen" @close="syncOpen = false" @done="refresh" />
     <ProductCodesDialog :open="codesOpen" @close="codesOpen = false" @changed="refresh" @open-product="codesOpen = false; openDetail($event)" />
 
     <Teleport to="body">

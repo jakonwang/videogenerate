@@ -23,6 +23,8 @@ export function registerProductsIpc(ipcMain: IpcMain) {
   ipcMain.handle('productCodes:board', async () => productCodesService.board())
   ipcMain.handle('productCodes:researchYield', async (_e, by: 'keyword' | 'source' | 'price') => productCodesService.researchYield(by))
   ipcMain.handle('productCodes:archive', async (_e, code: string) => productCodesService.archive(code))
+  ipcMain.handle('productCodes:syncCandidates', async () => productCodesService.syncCandidates())
+  ipcMain.handle('productCodes:syncApply', async (_e, codes: string[]) => productCodesService.syncApply(codes))
   ipcMain.handle('productCodes:importPreview', async () => {
     const picked = await dialog.showOpenDialog({ properties: ['openFile'], filters: [{ name: 'Excel', extensions: ['xlsx', 'xlsm', 'xls', 'csv'] }] })
     return picked.canceled || !picked.filePaths[0] ? null : previewImport(picked.filePaths[0])
