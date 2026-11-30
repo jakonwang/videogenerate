@@ -54,6 +54,8 @@ import {
 /** `simple` = beginner mode: guided setup, three plain numbers and step-by-step task cards. */
 const props = defineProps<{ storeId: string; connected: boolean; loading: boolean; simple?: boolean; cnyRate?: number | null }>()
 /** 人民币换算的小字；市场本身是人民币或没填汇率时不显示 */
+/** 一段文字大约占多少个数字宽（中文字比数字宽），用来把大数字缩到卡片里 */
+const textUnits = (text: string) => Math.max(6, [...text].reduce((sum, char) => sum + (char.charCodeAt(0) > 255 ? 1.6 : 1), 0))
 function cnyHint(value: number | null | undefined) {
   const rate = props.cnyRate
   if (!rate || rate === 1 || value === null || value === undefined || !Number.isFinite(value)) return ''
@@ -152,6 +154,39 @@ const statusRows = computed(() => {
   }))
 })
 
+/* ----- 状态环形图、今日必做的筛选、健康检查（都从现有诊断数据算，不另造分数） ----- */
+const STATUS_COLOR: Record<string, string> = { critical: '#f87171', serious: '#fb923c', warning: '#fbbf24', good: '#34d399', neutral: '#64748b' }
+const statusDonut = computed(() => {
+  if (!statusRows.value.length) return 'var(--theme-panel-soft)'
+  let from = 0
+  const stops = statusRows.value.map((row) => {
+    const share = row.share * 100
+    const stop = `${STATUS_COLOR[CODE_STATUS[row.code]]} ${from}% ${from + share}%`
+    from += share
+    return stop
+  })
+  return `conic-gradient(${stops.join(', ')}, var(--theme-panel-soft) ${from}% 100%)`
+})
+const mustFilter = ref<DiagnosisCode | ''>('')
+const mustCodes = computed(() => CODE_ORDER.filter((code) => checklist.value.some((item) => item.code === code)))
+const mustRows = computed(() => (mustFilter.value ? checklist.value.filter((item) => item.code === mustFilter.value) : checklist.value))
+watch(mustCodes, (codes) => { if (mustFilter.value && !codes.includes(mustFilter.value)) mustFilter.value = '' })
+const healthChecks = computed(() => {
+  const counts = workspace.value.summary.counts
+  const roiNow = workspace.value.summary.roi7d
+  const line = account.value.breakEvenRoi
+  const list: Array<{ key: string; ok: boolean; text: string }> = []
+  if (roiNow !== null && line) list.push({ key: 'roi', ok: roiNow >= line, text: t(roiNow >= line ? 'gmvV2.dash.health.roiOk' : 'gmvV2.dash.health.roiBad', { roi: roiNow.toFixed(2), line: line.toFixed(2) }) })
+  list.push({ key: 'blocked', ok: !counts.blocked, text: counts.blocked ? t('gmvV2.dash.health.blockedBad', { n: counts.blocked }) : t('gmvV2.dash.health.blockedOk') })
+  list.push({ key: 'losing', ok: !counts.losing, text: counts.losing ? t('gmvV2.dash.health.losingBad', { n: counts.losing }) : t('gmvV2.dash.health.losingOk') })
+  list.push({ key: 'creatives', ok: !counts.creatives, text: counts.creatives ? t('gmvV2.dash.health.creativesBad', { n: counts.creatives }) : t('gmvV2.dash.health.creativesOk') })
+  return list
+})
+const healthPassed = computed(() => healthChecks.value.filter((item) => item.ok).length)
+const healthTone = computed(() => (healthPassed.value === healthChecks.value.length ? 'good' : healthPassed.value * 2 >= healthChecks.value.length ? 'warning' : 'critical'))
+
+/** 图表横轴只显示日期（数据里带着 00:00:00） */
+const chartDates = computed(() => account.value.dates.map((date) => String(date).slice(0, 10)))
 const TILE_ICON: Record<string, unknown> = { profit: Layers, gmv: ShoppingCart, spend: Wallet, roi: BarChart3, credit: Target }
 type Tile = { key: string; label: string; value: string; delta: number | null; better: 'up' | 'down' | 'none'; series: Array<number | null>; reference?: number | null; note?: string; sub?: string }
 const tiles = computed<Tile[]>(() => {
@@ -405,12 +440,12 @@ onMounted(load)
 
       <!-- KPI tiles -->
       <section v-if="!simple" class="dash-tiles" :aria-label="t('gmvV2.dash.kpiAria')">
-        <article v-for="tile in tiles" :key="tile.key" class="dash-tile" :class="`dash-tile--${tile.key}`" :data-testid="`gmv-v2-tile-${tile.key}`">
+        <article v-for="tile in tiles" :key="tile.key" class="dash-tile" :class="[`dash-tile--${tile.key}`, { 'dash-tile--hero': tile.key === 'profit' }]" :data-testid="`gmv-v2-tile-${tile.key}`">
           <div class="dash-tile__top">
             <span class="dash-tile__icon"><component :is="TILE_ICON[tile.key] || Layers" :size="22" /></span>
             <div class="dash-tile__copy">
               <span class="dash-tile__label">{{ tile.label }}</span>
-              <span class="dash-tile__value" :class="{ 'is-negative': tile.key === 'profit' && (workspace.summary.profit7d ?? 0) < 0 }">{{ tile.value }}</span>
+              <span class="dash-tile__value" :style="{ '--chars': textUnits(tile.value) }" :title="tile.value" :class="{ 'is-negative': tile.key === 'profit' && (workspace.summary.profit7d ?? 0) < 0 }">{{ tile.value }}</span>
               <span v-if="tile.sub" class="dash-tile__sub">{{ tile.sub }}</span>
               <span v-if="tile.delta !== null" class="dash-delta" :class="`gvt-${deltaTone(tile)}`">
                 <b>{{ Math.abs(tile.delta) < 0.005 ? '–' : tile.delta > 0 ? '▲ +' : '▼ -' }}{{ Math.abs(tile.delta) < 0.005 ? '' : percent(Math.abs(tile.delta)) }}</b>
@@ -418,14 +453,14 @@ onMounted(load)
               </span>
             </div>
           </div>
-          <GmvV2Sparkline v-if="tile.series.length > 1" class="dash-tile__spark" :values="tile.series" :reference="tile.reference" :label="t('gmvV2.dash.sparkAria', { name: tile.label })" fluid area :height="34" />
+          <GmvV2Sparkline v-if="tile.series.length > 1 && (tile.key === 'profit' || tile.key === 'roi')" class="dash-tile__spark" :values="tile.series" :reference="tile.reference" :label="t('gmvV2.dash.sparkAria', { name: tile.label })" fluid area :height="34" />
           <small v-if="tile.note" class="dash-tile__note">{{ tile.note }}</small>
         </article>
       </section>
 
-      <div class="dash-grid">
+      <div class="dash-grid" :class="{ 'is-pro': !simple }">
         <!-- Must-do table -->
-        <section v-if="!simple" class="vg-card dash-card dash-card--wide">
+        <section v-if="!simple" class="vg-card dash-card dash-card--wide dash-card--must">
           <header class="dash-card__head">
             <div>
               <h3>{{ t('gmvV2.today.mustDo') }}</h3>
@@ -433,6 +468,10 @@ onMounted(load)
             </div>
             <span class="dash-count">{{ checklist.length }}</span>
           </header>
+          <div v-if="mustCodes.length > 1" class="dash-chips" role="group">
+            <button type="button" class="dash-chip" :class="{ 'is-active': !mustFilter }" @click="mustFilter = ''">{{ t('gmvV2.dash.health.all') }} {{ checklist.length }}</button>
+            <button v-for="code in mustCodes" :key="code" type="button" class="dash-chip" :class="{ 'is-active': mustFilter === code }" @click="mustFilter = code">{{ t(`gmvV2.codes.${code}.short`) }} {{ checklist.filter((item) => item.code === code).length }}</button>
+          </div>
           <div v-if="checklist.length" class="dash-table" role="table">
             <div class="dash-table__head" role="row">
               <span role="columnheader">#</span>
@@ -442,7 +481,7 @@ onMounted(load)
               <span role="columnheader" class="is-num">{{ t('gmvV2.dash.cols.impact') }}</span>
               <span role="columnheader"></span>
             </div>
-            <template v-for="(item, index) in checklist" :key="item.campaignId">
+            <template v-for="(item, index) in mustRows" :key="item.campaignId">
               <div class="dash-table__row" role="row" :class="{ 'is-open': expanded === item.campaignId }" data-testid="gmv-v2-task" @click="expanded = expanded === item.campaignId ? null : item.campaignId">
                 <span class="dash-rank">{{ index + 1 }}</span>
                 <span class="dash-status" :class="`gvt-${CODE_STATUS[item.code]}`"><component :is="STATUS_ICON[item.code]" :size="14" /> {{ headline(item) }}</span>
@@ -487,27 +526,44 @@ onMounted(load)
         </section>
 
         <!-- Status distribution -->
-        <section v-if="!simple" class="vg-card dash-card dash-card--side">
+        <section v-if="!simple" class="vg-card dash-card dash-card--side dash-card--status">
           <header class="dash-card__head">
             <div>
               <h3>{{ t('gmvV2.dash.statusTitle') }}</h3>
               <p>{{ t('gmvV2.dash.statusHint', { count: workspace.diagnoses.length }) }}</p>
             </div>
           </header>
-          <ul class="dash-statuslist">
-            <li v-for="row in statusRows" :key="row.code">
-              <button type="button" class="dash-statusrow" :aria-label="`${t(`gmvV2.codes.${row.code}.short`)} ${row.count}`" @click="emit('open-campaigns', row.code)">
-                <span class="dash-status" :class="`gvt-${CODE_STATUS[row.code]}`"><component :is="STATUS_ICON[row.code]" :size="14" /> {{ t(`gmvV2.codes.${row.code}.short`) }}</span>
-                <span class="dash-statusrow__bar"><i :class="`gvt-${CODE_STATUS[row.code]}`" :style="{ width: `${Math.max(4, row.share * 100)}%` }"></i></span>
-                <b>{{ row.count }}</b>
-              </button>
-            </li>
-          </ul>
+          <div class="dash-ring-wrap">
+            <div class="dash-ring" :style="{ background: statusDonut }"><div><b>{{ workspace.diagnoses.length }}</b><small>{{ t('gmvV2.dash.health.campaigns') }}</small></div></div>
+            <ul class="dash-statuslist">
+              <li v-for="row in statusRows" :key="row.code">
+                <button type="button" class="dash-statusrow" :aria-label="`${t(`gmvV2.codes.${row.code}.short`)} ${row.count}`" @click="emit('open-campaigns', row.code)">
+                  <i :style="{ background: STATUS_COLOR[CODE_STATUS[row.code]] }"></i>
+                  <span>{{ t(`gmvV2.codes.${row.code}.short`) }}</span>
+                  <b>{{ row.count }}</b>
+                  <small>{{ percent(row.share) }}</small>
+                </button>
+              </li>
+            </ul>
+          </div>
           <button type="button" class="vg-btn vg-btn--sm vg-btn--ghost dash-viewall" @click="emit('open-campaigns')">{{ t('gmvV2.dash.viewAll') }} <ChevronRight :size="14" /></button>
         </section>
 
+        <!-- 健康检查：几条硬指标过没过 -->
+        <section v-if="!simple" class="vg-card dash-card dash-card--health" data-testid="gmv-v2-health">
+          <header class="dash-card__head"><div><h3>{{ t('gmvV2.dash.health.title') }}</h3></div></header>
+          <div class="dash-health">
+            <div class="dash-gauge" :class="`is-${healthTone}`" :style="{ '--share': healthChecks.length ? healthPassed / healthChecks.length : 0 }">
+              <div><b>{{ healthPassed }}/{{ healthChecks.length }}</b><small>{{ t(`gmvV2.dash.health.${healthTone}`) }}</small></div>
+            </div>
+            <ul class="dash-checks">
+              <li v-for="item in healthChecks" :key="item.key" :class="{ 'is-bad': !item.ok }"><CheckCircle2 v-if="item.ok" :size="15" /><CircleDot v-else :size="15" /><span>{{ item.text }}</span></li>
+            </ul>
+          </div>
+        </section>
+
         <!-- Trend charts -->
-        <section v-if="!simple || showMore" class="vg-card dash-card">
+        <section v-if="!simple || showMore" class="vg-card dash-card dash-card--trend">
           <header class="dash-card__head">
             <div>
               <h3>{{ t('gmvV2.dash.trendTitle') }}</h3>
@@ -515,7 +571,7 @@ onMounted(load)
             </div>
           </header>
           <GmvV2LineChart
-            :dates="account.dates"
+            :dates="chartDates"
             :series="[
               { key: 'gmv', label: t('gmvV2.dash.tiles.gmv'), color: 'series-1', values: account.grossRevenue },
               { key: 'cost', label: t('gmvV2.dash.tiles.spend'), color: 'series-2', values: account.cost },
@@ -525,7 +581,7 @@ onMounted(load)
             :aria-label="t('gmvV2.dash.trendAria')"
           />
         </section>
-        <section v-if="!simple || showMore" class="vg-card dash-card">
+        <section v-if="!simple || showMore" class="vg-card dash-card dash-card--roi">
           <header class="dash-card__head">
             <div>
               <h3>{{ t('gmvV2.dash.roiTitle') }}</h3>
@@ -533,7 +589,7 @@ onMounted(load)
             </div>
           </header>
           <GmvV2LineChart
-            :dates="account.dates"
+            :dates="chartDates"
             :series="[{ key: 'roi', label: t('gmvV2.dash.tiles.roi'), color: 'series-1', values: account.roi }]"
             :ref-lines="[
               ...(account.targetRoi ? [{ label: t('gmvV2.lines.target'), value: account.targetRoi, tone: 'neutral' as const }] : []),
@@ -545,7 +601,7 @@ onMounted(load)
         </section>
 
         <!-- Observing -->
-        <section class="vg-card dash-card">
+        <section class="vg-card dash-card dash-card--observe">
           <header class="dash-card__head">
             <div>
               <h3><Hourglass :size="15" /> {{ t('gmvV2.today.observing') }}</h3>
@@ -613,7 +669,9 @@ onMounted(load)
 .dash-setup__how { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; }
 
 /* KPI tiles */
-.dash-tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
+.dash-tiles { display: grid; grid-template-columns: minmax(0, 1.5fr) repeat(4, minmax(0, 1fr)); gap: 14px; }
+.dash-tile--hero .dash-tile__value { font-size: min(32px, calc(100cqi / (var(--chars, 8) * 0.66))); }
+.dash-tile--hero .dash-tile__icon { width: 58px; height: 58px; }
 @container (max-width: 800px) { .dash-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @container (max-width: 600px) { .dash-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* 指标卡：深色玻璃卡 + 淡彩光边，左边彩色图标块，底部同色走势（青绿 / 紫 / 蓝 / 金 / 青） */
@@ -624,9 +682,10 @@ onMounted(load)
 .dash-tile--credit { --tone: #14b8a6; }
 .dash-tile__top { display: flex; align-items: flex-start; gap: 14px; min-width: 0; }
 .dash-tile__icon { display: inline-flex; align-items: center; justify-content: center; width: 46px; height: 46px; flex-shrink: 0; border-radius: 12px; background: color-mix(in srgb, #fff 16%, transparent); border: 1px solid color-mix(in srgb, #fff 22%, transparent); color: #fff; box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 25%, transparent); }
-.dash-tile__copy { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.dash-tile__label { font-size: 13px; color: color-mix(in srgb, #fff 82%, transparent); white-space: nowrap; }
-.dash-tile__value { font-size: 24px; font-weight: 800; letter-spacing: -.01em; line-height: 1.15; color: #fff; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dash-tile__copy { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; container-type: inline-size; }
+.dash-tile__label { font-size: 13px; line-height: 1.3; color: color-mix(in srgb, #fff 82%, transparent); }
+/* 数字按卡片宽度缩小字号，保证整个数字都显示（一个数字约 0.6em 宽） */
+.dash-tile__value { font-size: min(24px, calc(100cqi / (var(--chars, 8) * 0.66))); font-weight: 800; letter-spacing: -.01em; line-height: 1.15; color: #fff; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .dash-tile__value.is-negative { color: #fff; }
 .dash-tile__sub { font-size: 12px; color: color-mix(in srgb, #fff 72%, transparent); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .dash-tile__spark { margin: 0 -4px; }
@@ -652,6 +711,39 @@ onMounted(load)
 .dash-grid > .dash-card { grid-column: span 3; }
 .dash-grid > .dash-card--wide { grid-column: span 4; }
 .dash-grid > .dash-card--side { grid-column: span 2; }
+/* 专业模式按设计稿排：走势图在上；下面三栏 = 状态 | 今日必做 | 健康检查 + 今天学一招；最后是观察中 */
+.dash-grid.is-pro { grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-flow: dense; }
+.dash-grid.is-pro > .dash-card--trend { grid-column: 1 / span 7; grid-row: 1; }
+.dash-grid.is-pro > .dash-card--roi { grid-column: 8 / span 5; grid-row: 1; }
+.dash-grid.is-pro > .dash-card--status { grid-column: 1 / span 3; grid-row: 2 / span 2; }
+.dash-grid.is-pro > .dash-card--must { grid-column: 4 / span 6; grid-row: 2 / span 2; }
+.dash-grid.is-pro > .dash-card--health { grid-column: 10 / span 3; grid-row: 2; }
+.dash-grid.is-pro > .dash-learn { grid-column: 10 / span 3; grid-row: 3; }
+.dash-grid.is-pro > .dash-card--observe { grid-column: 1 / -1; grid-row: 4; }
+.dash-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.dash-chip { height: 26px; padding: 0 12px; border: 1px solid var(--theme-border); border-radius: 8px; background: none; color: var(--text-secondary); font: inherit; font-size: 12px; white-space: nowrap; cursor: pointer; }
+.dash-chip:hover { color: var(--text-primary); }
+.dash-chip.is-active { border-color: transparent; background: var(--vg-accent); color: #04221b; font-weight: 700; }
+.dash-ring-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }
+.dash-ring { position: relative; flex: none; width: 132px; aspect-ratio: 1; border-radius: 50%; }
+.dash-ring > div { position: absolute; inset: 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 50%; background: var(--theme-panel); }
+.dash-ring b { font-size: 24px; font-weight: 800; line-height: 1.1; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.dash-ring small { font-size: 11.5px; color: var(--text-muted); }
+.dash-ring-wrap .dash-statuslist { align-self: stretch; }
+.dash-ring-wrap .dash-statusrow { grid-template-columns: 9px minmax(0, 1fr) auto 44px; font-size: 12.5px; color: var(--text-primary); }
+.dash-ring-wrap .dash-statusrow i { width: 9px; height: 9px; border-radius: 50%; }
+.dash-ring-wrap .dash-statusrow small { text-align: right; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.dash-health { display: flex; align-items: center; gap: 16px; }
+.dash-gauge { --tone: #34d399; position: relative; flex: none; width: 96px; aspect-ratio: 1; border-radius: 50%; background: conic-gradient(var(--tone) calc(var(--share) * 100%), color-mix(in srgb, var(--text-primary) 8%, transparent) 0); }
+.dash-gauge.is-warning { --tone: #fbbf24; }
+.dash-gauge.is-critical { --tone: #f87171; }
+.dash-gauge > div { position: absolute; inset: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 50%; background: var(--theme-panel); }
+.dash-gauge b { font-size: 22px; font-weight: 800; line-height: 1.1; color: var(--tone); font-variant-numeric: tabular-nums; }
+.dash-gauge small { font-size: 11.5px; color: var(--tone); }
+.dash-checks { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; font-size: 12.5px; color: var(--text-primary); }
+.dash-checks li { display: flex; align-items: flex-start; gap: 7px; line-height: 1.4; }
+.dash-checks svg { flex: none; margin-top: 1px; color: #34d399; }
+.dash-checks .is-bad svg { color: #fbbf24; }
 .dash-card { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .dash-card__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .dash-card__head h3 { margin: 0; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; color: var(--text-primary); }
@@ -769,6 +861,8 @@ onMounted(load)
 }
 
 @container (max-width: 1080px) {
+  .dash-grid.is-pro > .dash-card { grid-column: 1 / -1; grid-row: auto; }
+  .dash-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .dash-grid > .dash-card--wide, .dash-grid > .dash-card--side { grid-column: span 6; }
 }
 @container (max-width: 760px) {

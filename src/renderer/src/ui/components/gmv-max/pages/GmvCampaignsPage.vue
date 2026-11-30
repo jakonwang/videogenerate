@@ -8,12 +8,13 @@ import { periodChange as change } from "./periodChange";
 import { CAMPAIGN_COLUMNS, useCampaignManager } from "./useCampaignManager";
 import GmvKpiStrip, { type GmvKpi } from "../GmvKpiStrip.vue";
 import GmvChangeDialog from "../GmvChangeDialog.vue";
+import GmvCampaignInsights from "../GmvCampaignInsights.vue";
 
 type Totals = { cost: number; revenue: number; orders: number };
 
 export default defineComponent({
   name: "GmvCampaignsPage",
-  components: { Bookmark, Check, ChevronDown, Columns3, Film, Filter, GmvChangeDialog, GmvKpiStrip, Package, Pencil, Search, SlidersHorizontal, Trash2, X, Zap },
+  components: { Bookmark, Check, ChevronDown, Columns3, Film, Filter, GmvCampaignInsights, GmvChangeDialog, GmvKpiStrip, Package, Pencil, Search, SlidersHorizontal, Trash2, X, Zap },
   setup() {
     const ws = useGmvWorkspace();
     const manager = useCampaignManager(ws);
@@ -70,6 +71,7 @@ export default defineComponent({
 <template>
   <section class="gmv-section gmv-campaigns-section gmv-dash-page gmv-am" data-testid="gmv-campaigns-page">
     <GmvKpiStrip :items="kpis" :compare="compareEnabled" data-testid="gmv-campaign-kpis" />
+    <GmvCampaignInsights />
 
     <!-- Bulk bar replaces the toolbar while campaigns are selected -->
     <div v-if="selected.length" class="gmv-am__toolbar gmv-am__bulk" data-testid="gmv-bulk-bar">

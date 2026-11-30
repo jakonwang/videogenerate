@@ -13,6 +13,8 @@ const { t } = useI18n()
 /** 每个指标的图标；没列出的用仪表盘 */
 const ICONS: Record<string, unknown> = { gmv: ShoppingCart, spend: Wallet, roi: BarChart3, profit: Layers, orders: ClipboardList, risk: ShieldAlert, todo: ShieldAlert, videos: Film, products: Package }
 
+/** 一段文字大约占多少个数字宽（中文字比数字宽），用来把大数字缩到卡片里 */
+const textUnits = (value: string) => Math.max(6, [...value].reduce((sum, char) => sum + (char.charCodeAt(0) > 255 ? 1.6 : 1), 0))
 function tone(value: number | null | undefined, goodWhenUp: boolean | null | undefined) {
   if (value == null || Math.abs(value) < 0.005 || goodWhenUp == null) return 'is-flat'
   return value > 0 === goodWhenUp ? 'is-up' : 'is-down'
@@ -28,7 +30,7 @@ function text(value: number) {
     <div v-for="kpi in items" :key="kpi.key" class="gmv-kpistrip__item" :data-kpi="kpi.key">
       <i class="gmv-kpistrip__icon" aria-hidden="true"><component :is="ICONS[kpi.key] || Gauge" :size="22" /></i>
       <span>{{ kpi.label }}</span>
-      <strong :title="kpi.value">{{ kpi.value }}</strong>
+      <strong :title="kpi.value" :style="{ '--chars': textUnits(kpi.value) }">{{ kpi.value }}</strong>
       <em v-if="kpi.sub" class="gmv-kpistrip__sub">{{ kpi.sub }}</em>
       <small v-if="compare && kpi.change !== undefined" :class="['gmv-kpistrip__change', tone(kpi.change, kpi.goodWhenUp)]">
         <template v-if="kpi.change !== null">{{ text(kpi.change) }} <i>{{ t('gmvV2.compare.vsPrevious') }}</i></template>

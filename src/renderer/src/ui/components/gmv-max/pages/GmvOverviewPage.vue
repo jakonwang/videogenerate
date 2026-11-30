@@ -1,7 +1,7 @@
 <script lang="ts">
 // Account overview page. State and handlers come from TiktokGmvMaxOptimizerView via provide/inject.
 import { computed, defineComponent } from "vue";
-import { Gauge, ArrowUpRight, Clock3, Store, ChevronRight, RefreshCw, Unlink, ClipboardCheck } from "lucide-vue-next";
+import { Gauge, ArrowUpRight, Clock3, Store, ChevronRight, RefreshCw, Unlink, ClipboardCheck, CheckCircle2, CircleDot } from "lucide-vue-next";
 import { useGmvWorkspace } from "./workspaceContext";
 import { periodChange } from "./periodChange";
 import GmvKpiStrip, { type GmvKpi } from "../GmvKpiStrip.vue";
@@ -10,7 +10,7 @@ type Totals = { cost: number; revenue: number; orders: number };
 
 export default defineComponent({
   name: "GmvOverviewPage",
-  components: { Gauge, ArrowUpRight, Clock3, Store, ChevronRight, RefreshCw, Unlink, ClipboardCheck, GmvKpiStrip },
+  components: { Gauge, ArrowUpRight, Clock3, Store, ChevronRight, RefreshCw, Unlink, ClipboardCheck, CheckCircle2, CircleDot, GmvKpiStrip },
   setup() {
     const ws = useGmvWorkspace();
     /**
@@ -48,13 +48,33 @@ export default defineComponent({
         },
       ];
     });
-    return { ...ws, overviewKpis };
+    /** 健康检查：几条硬指标过没过（都来自现有数据，不另造分数） */
+    const healthChecks = computed(() => {
+      const t = ws.t;
+      const page = ws.campaignDataPage.value as { summary: Totals; previousSummary?: Totals };
+      const now = page.summary;
+      const before = page.previousSummary;
+      const roiNow = now.cost > 0 ? now.revenue / now.cost : null;
+      const roiBefore = before && before.cost > 0 ? before.revenue / before.cost : null;
+      const mustFix = Number(ws.commandCenter.value.actionSummary.mustFix) || 0;
+      const broken = (ws.dashboard.value.connections as Array<{ state: string }>).filter((item) => item.state === "error" || item.state === "expired").length;
+      const failures = Number(ws.dashboard.value.scheduler.consecutiveFailures) || 0;
+      const list: Array<{ key: string; ok: boolean; text: string }> = [];
+      if (roiNow !== null && roiBefore !== null) list.push({ key: "roi", ok: roiNow >= roiBefore, text: t(roiNow >= roiBefore ? "gmvV2.dash.health.roiUp" : "gmvV2.dash.health.roiDown", { now: roiNow.toFixed(2), before: roiBefore.toFixed(2) }) });
+      list.push({ key: "risk", ok: mustFix === 0, text: mustFix ? t("gmvV2.dash.health.riskBad", { n: mustFix }) : t("gmvV2.dash.health.riskOk") });
+      list.push({ key: "conn", ok: broken === 0, text: broken ? t("gmvV2.dash.health.connBad", { n: broken }) : t("gmvV2.dash.health.connOk") });
+      list.push({ key: "sync", ok: failures === 0, text: failures ? t("gmvV2.dash.health.syncBad", { n: failures }) : t("gmvV2.dash.health.syncOk") });
+      return list;
+    });
+    const healthPassed = computed(() => healthChecks.value.filter((item) => item.ok).length);
+    const healthTone = computed(() => (healthPassed.value === healthChecks.value.length ? "good" : healthPassed.value * 2 >= healthChecks.value.length ? "warning" : "critical"));
+    return { ...ws, overviewKpis, healthChecks, healthPassed, healthTone };
   },
 });
 </script>
 
 <template>
-<section class="gmv-section">
+<section class="gmv-section gmv-ov">
   <GmvKpiStrip :items="overviewKpis" :compare="compareEnabled" data-testid="gmv-control-strip" />
   <section
     class="gmv-panel gmv-priority-panel gmv-v2-priority-panel"
@@ -202,7 +222,18 @@ export default defineComponent({
     </section>
   </div>
   <div class="gmv-grid gmv-grid--overview">
-    <section class="gmv-panel">
+    <section class="gmv-panel gmv-ov-health" data-testid="gmv-overview-health">
+      <div class="gmv-panel__heading"><div><h2>{{ t("gmvV2.dash.health.title") }}</h2></div></div>
+      <div class="gmv-ov-health__body">
+        <div class="gmv-ov-gauge" :class="`is-${healthTone}`" :style="{ '--share': healthChecks.length ? healthPassed / healthChecks.length : 0 }">
+          <div><b>{{ healthPassed }}/{{ healthChecks.length }}</b><small>{{ t(`gmvV2.dash.health.${healthTone}`) }}</small></div>
+        </div>
+        <ul class="gmv-ov-checks">
+          <li v-for="item in healthChecks" :key="item.key" :class="{ 'is-bad': !item.ok }"><CheckCircle2 v-if="item.ok" /><CircleDot v-else /><span>{{ item.text }}</span></li>
+        </ul>
+      </div>
+    </section>
+    <section class="gmv-panel gmv-ov-conn">
       <div class="gmv-panel__heading">
         <div>
           <h2>{{ t("gmvMax.connection.title") }}</h2>
@@ -250,7 +281,7 @@ export default defineComponent({
         {{ t("gmvMax.empty.connections") }}
       </div>
     </section>
-    <section class="gmv-panel">
+    <section class="gmv-panel gmv-ov-sched">
       <div class="gmv-panel__heading">
         <div>
           <h2>{{ t("gmvMax.scheduler.title") }}</h2>
