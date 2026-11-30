@@ -285,10 +285,10 @@ async function main() {
     assert.equal(await status(alice.sceneSwap.create({ ...input, sceneIds: ['nope'] })), 400)
     assert.equal(await status(bob.sceneSwap.create({ ...input, sceneIds: [system.id] })), 404, 'cannot use images of another account')
 
-    // ---- 随机场景：不选场景图，按描述出空背景，人物 / 商品还是原图像素；每张出几张；只能保真
+    // ---- 随机场景：不选场景图，按描述出空背景，人物 / 商品还是原图像素；每张出几张
     assert.equal(await status(alice.sceneSwap.create({ ...input, sceneIds: [] })), 400, 'no scene and no random')
     const refsBefore = refLog.length
-    const randomBatch = await alice.sceneSwap.create({ ...input, mode: 'blend', sceneIds: [], random: { text: '大理石梳妆台', variants: 9 }, origin: 'materials', materialCategory: 'earring', images: images.slice(0, 2).map((image, i) => ({ ...image, materialId: i ? undefined : 'mat-1' })) })
+    const randomBatch = await alice.sceneSwap.create({ ...input, sceneIds: [], random: { text: '大理石梳妆台', variants: 9 }, origin: 'materials', materialCategory: 'earring', images: images.slice(0, 2).map((image, i) => ({ ...image, materialId: i ? undefined : 'mat-1' })) })
     assert.equal(randomBatch.mode, 'keep')
     assert.equal(randomBatch.items.length, 2 * 4, 'variants are capped at 4')
     assert.deepEqual([...new Set(randomBatch.items.map((item) => item.sceneName))], ['随机场景 1', '随机场景 2', '随机场景 3', '随机场景 4'])
@@ -298,6 +298,18 @@ async function main() {
     assert.ok(randomDone.items.every((item) => item.status === 'passed'), JSON.stringify(randomDone.items.map((item) => [item.status, item.error])))
     assert.ok(refLog.slice(refsBefore).every((n) => n === 0), 'random scene sends no reference image')
     assert.match(lastPrompt, /EMPTY background photo: 大理石梳妆台/)
+    {
+      // ---- AI 重画：随机场景 + blend，整张按以前图生图的提示词重画，只带原图一张参考，可选比例
+      const before = refLog.length
+      const redraw = await alice.sceneSwap.create({ ...input, mode: 'blend', size: '9:16', sceneIds: [], random: { text: '海边栈道', variants: 1 }, images: images.slice(0, 1) })
+      assert.equal(redraw.mode, 'blend')
+      assert.equal(redraw.size, '9:16')
+      const redrawDone = await done(redraw.id)
+      assert.ok(redrawDone.items.every((item) => item.status === 'passed'), JSON.stringify(redrawDone.items.map((item) => [item.status, item.error])))
+      assert.ok(refLog.slice(before).every((n) => n === 1), 'redraw sends only the source image')
+      assert.match(lastPrompt, /Choose exactly one realistic lifestyle scene for this generation: 海边栈道/)
+      assert.match(lastPrompt, /vertical 9:16 image/)
+    }
     const assetsBefore = (await alice.sync.pull(0, [SYNC_COLLECTIONS.assets])).changes.filter((change) => change.id.startsWith('ssi_') && randomDone.items.some((item) => item.id === change.id))
     assert.equal(assetsBefore.length, 0, 'materials results do not go to the asset library')
     const mats = (await alice.sync.pull(0, [SYNC_COLLECTIONS.imageMaterials])).changes.filter((change) => change.id.startsWith('swap_'))

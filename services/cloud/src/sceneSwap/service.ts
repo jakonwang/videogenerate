@@ -47,10 +47,10 @@ import {
   type SceneSwapScene,
   type SceneSwapSize,
 } from '../../../../src/shared/sceneSwap'
-import { canvasFor, checkKeep, composeKeep, maskStats, normalizeSource, readMask, type MaskStats } from './compose'
+import { canvasFor, frameFor, checkKeep, composeKeep, maskStats, normalizeSource, readMask, type MaskStats } from './compose'
 import type { Matting } from './matting'
 import { modelCheckKeys, modelInspectPrompt, modelSwapPrompt, productSwapPrompt, tryOnPrompt } from './modelPrompts'
-import { blendPrompt, inspectPrompt, parseInspection, platePrompt, textPlatePrompt } from './prompts'
+import { blendPrompt, inspectPrompt, parseInspection, platePrompt, redrawPrompt, textPlatePrompt } from './prompts'
 
 /**
  * AI 修图（换场景 / 生成模特图 / 换模特 / 换商品）：批次和队列都在云端，三端只是看和点，关掉页面也会跑完。
@@ -307,8 +307,8 @@ export function createSceneSwapService(deps: {
     if (productFileIds.length > SWAP_MAX_PRODUCT_IMAGES) throw badRequest(`商品参考图最多 ${SWAP_MAX_PRODUCT_IMAGES} 张`)
     for (const fileId of productFileIds) if (!deps.sync.readFile(userId, fileId).mime.startsWith('image/')) throw badRequest('商品参考图要用图片')
     const productName = task === 'product' ? String(body.productName || '').trim().slice(0, 60) || '商品' : undefined
-    // 随机场景没有场景图，只能保真（人物和商品不动）
-    const mode: SceneSwapMode = task !== 'scene' ? 'blend' : random ? 'keep' : body.mode === 'blend' ? 'blend' : 'keep'
+    // 换场景两种做法：keep = 抠出人物商品贴到新背景；blend = 整张重画（随机场景时用以前图生图的提示词）
+    const mode: SceneSwapMode = task !== 'scene' ? 'blend' : body.mode === 'blend' ? 'blend' : 'keep'
     if (mode === 'keep' && !deps.matting.available()) throw new CloudError('NO_ENTITLEMENT', '管理员还没有配置抠图服务，暂时不能用保真模式', 503)
     deps.assertConfigured()
     for (const image of images) if (!deps.sync.readFile(userId, image.fileId).mime.startsWith('image/')) throw badRequest(`「${image.name}」不是图片`)
@@ -582,13 +582,31 @@ export function createSceneSwapService(deps: {
     let rendered = ''
     stages.enter('AI 出图')
     let ok = false
+    const frame = frameFor(source.width, source.height, batch.size)
+    const sourceRef = { fileId: data.sourceFileId, path: source.path }
     try {
-      rendered = await deps.renderImage({ userId: row.user_id, prompt: blendPrompt(reasons), refs: [{ fileId: data.sourceFileId, path: source.path }, scene], width: source.width, height: source.height, workDir })
+      rendered = randomScene
+        ? await deps.renderImage({ userId: row.user_id, prompt: redrawPrompt({ text: data.sceneText ?? '', category: batch.materialCategory || 'general', size: batch.size, reasons }), refs: [sourceRef], ...frame, workDir })
+        : await deps.renderImage({ userId: row.user_id, prompt: blendPrompt(reasons), refs: [sourceRef, scene], ...frame, workDir })
       ok = true
     } finally {
       deps.quota.record(row.user_id, ok)
     }
-    await sharp(rendered).rotate().flatten({ background: '#ffffff' }).jpeg({ quality: 95 }).toFile(output)
+    let image = sharp(await sharp(rendered).rotate().flatten({ background: '#ffffff' }).toBuffer())
+    if (batch.size !== 'original') {
+      // 平台只有固定几种比例：差得不多就裁成选的比例，差太多保留整张，避免切到商品
+      const meta = await image.metadata()
+      const target = frame.width / frame.height
+      const actual = meta.width! / meta.height!
+      if (Math.min(target, actual) / Math.max(target, actual) >= 0.84) {
+        const w = actual > target ? Math.round(meta.height! * target) : meta.width!
+        const h = actual > target ? meta.height! : Math.round(meta.width! / target)
+        image = image.resize(w, h, { fit: 'cover' })
+      }
+    }
+    await image.jpeg({ quality: 95 }).toFile(output)
+    // 重画本来就会换姿势和构图，「和原图一不一样」的质检不适用，交给用户自己看
+    if (randomScene) return { output, checks: [] }
     stages.enter('质检')
     return { output, checks: await vision('blend', source.path, output) }
   }

@@ -1,4 +1,5 @@
-import type { SceneSwapCheck, SceneSwapMode } from '../../../../src/shared/sceneSwap'
+import type { SceneSwapCheck, SceneSwapMode, SceneSwapSize } from '../../../../src/shared/sceneSwap'
+import { DEFAULT_DERIVED_IMAGE_PROMPT, buildBackgroundVariantPrompt } from '../../../../src/shared/imageMaterials'
 import type { MaskStats } from './compose'
 
 const REASON_HINT: Record<string, string> = {
@@ -57,6 +58,15 @@ export function textPlatePrompt(input: { text: string; stats: MaskStats; width: 
     VARIATIONS[input.variation % VARIATIONS.length]!,
     ...hints(input.reasons),
   ].filter(Boolean).join('\n')
+}
+
+/** AI 重画：和以前「图生图」同一套提示词，整张重新生成（商品照参考图，背景全新） */
+export function redrawPrompt(input: { text: string; category: string; size: SceneSwapSize; reasons: string[] }) {
+  return [
+    buildBackgroundVariantPrompt({ category: input.category as never, template: DEFAULT_DERIVED_IMAGE_PROMPT, scene: input.text }),
+    input.size === 'original' ? '' : `Compose the photo as a vertical ${input.size} image that fills the whole frame, with no borders or padding.`,
+    ...hints(input.reasons),
+  ].filter(Boolean).join(' ')
 }
 
 export function blendPrompt(reasons: string[]) {

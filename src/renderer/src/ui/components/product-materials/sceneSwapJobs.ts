@@ -63,7 +63,7 @@ async function guard(work: () => Promise<unknown>) {
 }
 
 /** 传图 → 建批次（先免费试 2 张，满意再做完） */
-async function start(input: { sources: SwapSource[]; category: string; sceneIds: string[]; random?: { text: string; variants: number } }) {
+async function start(input: { sources: SwapSource[]; category: string; sceneIds: string[]; random?: { text: string; variants: number }; mode?: 'keep' | 'blend'; size?: 'original' | '3:4' | '1:1' | '9:16' }) {
   let created: SceneSwapBatch | undefined
   await guard(async () => {
     progress.value = { done: 0, total: input.sources.length }
@@ -75,8 +75,8 @@ async function start(input: { sources: SwapSource[]; category: string; sceneIds:
     }
     created = (await api().create({
       task: 'scene',
-      mode: 'keep',
-      size: 'original',
+      mode: input.mode ?? 'keep',
+      size: input.size ?? 'original',
       matchLight: true,
       images,
       sceneIds: [...input.sceneIds],

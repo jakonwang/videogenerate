@@ -1,6 +1,6 @@
 <script setup lang="ts">
-/** 拆图换景 · 换场景的设置卡片：随机场景 / 指定场景，两种都只换背景，人物和商品是原图像素 */
-import { computed, ref } from 'vue'
+/** 拆图换景 · 换场景的设置卡片：随机场景 / 指定场景；效果可选「AI 重画」（整张按提示词重画）或「只换背景」（人物和商品是原图像素） */
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { LoaderCircle, Wand2, X } from 'lucide-vue-next'
@@ -21,10 +21,21 @@ const text = ref('')
 const picked = ref<string[]>([])
 const uploadingScene = ref(false)
 const tip = ref('')
+// 效果和比例记住上次选的；默认 AI 重画、9:16
+type Mode = 'blend' | 'keep'
+type Size = '9:16' | '3:4' | '1:1' | 'original'
+const SIZES: Size[] = ['9:16', '3:4', '1:1', 'original']
+const saved = (() => { try { return JSON.parse(localStorage.getItem('vg.sceneSwap.form') || '{}') as { mode?: Mode; size?: Size } } catch { return {} } })()
+const mode = ref<Mode>(saved.mode === 'keep' ? 'keep' : 'blend')
+const size = ref<Size>(SIZES.includes(saved.size as Size) ? (saved.size as Size) : '9:16')
+watch([mode, size], () => { try { localStorage.setItem('vg.sceneSwap.form', JSON.stringify({ mode: mode.value, size: size.value })) } catch { /* 存不了不影响使用 */ } })
 
 const c = computed(() => {
   if (locale.value === 'zh-CN') return {
-    step: '换场景', hint: '只换背景，人物和商品保持原图不变。换好的图放进「图片库 · 换景图」',
+    step: '换场景', hint: '换好的图放进「图片库 · 换景图」',
+    effect: '效果', redraw: 'AI 重画', keep: '只换背景',
+    redrawDesc: '整张按提示词重新生成，光线和场景更自然；商品照原图画，细节可能有很小的出入', keepDesc: '人物和商品是原图像素，一点不变；光线和边缘可能不如重画自然',
+    ratio: '比例', original: '跟原图',
     method: '换法', random: '随机场景', pick: '指定场景',
     randomDesc: 'AI 按描述生成新背景，每张都不一样', pickDesc: '从场景库里选，最多 {n} 个，每个场景出一张',
     count: '每张出几张', text: '场景描述（可不填）', textHolder: '比如：大理石梳妆台，清晨阳光。不填就由系统挑',
@@ -33,7 +44,10 @@ const c = computed(() => {
     tooManyScenes: '最多选 {n} 个场景', login: '去登录',
   }
   if (locale.value === 'vi-VN') return {
-    step: 'Đổi bối cảnh', hint: 'Chỉ đổi nền, người và sản phẩm giữ nguyên ảnh gốc.',
+    step: 'Đổi bối cảnh', hint: 'Ảnh xong nằm trong「Thư viện · Ảnh đổi cảnh」',
+    effect: 'Hiệu ứng', redraw: 'AI vẽ lại', keep: 'Chỉ đổi nền',
+    redrawDesc: 'Vẽ lại cả ảnh theo mô tả, ánh sáng tự nhiên hơn; chi tiết sản phẩm có thể lệch rất nhỏ', keepDesc: 'Người và sản phẩm giữ nguyên điểm ảnh gốc; ánh sáng và viền có thể kém tự nhiên hơn',
+    ratio: 'Tỉ lệ', original: 'Theo ảnh gốc',
     method: 'Cách đổi', random: 'Bối cảnh ngẫu nhiên', pick: 'Chọn bối cảnh',
     randomDesc: 'AI tạo nền mới theo mô tả, mỗi ảnh một khác', pickDesc: 'Chọn từ thư viện, tối đa {n}, mỗi bối cảnh một ảnh',
     count: 'Số ảnh mỗi ảnh gốc', text: 'Mô tả bối cảnh (không bắt buộc)', textHolder: 'Ví dụ: bàn trang điểm đá cẩm thạch, nắng sớm',
@@ -42,7 +56,10 @@ const c = computed(() => {
     tooManyScenes: 'Tối đa {n} bối cảnh', login: 'Đăng nhập',
   }
   return {
-    step: 'Swap scene', hint: 'Only the background changes; the person and product stay exactly as in the original.',
+    step: 'Swap scene', hint: 'Finished images go to "Library · New-scene images"',
+    effect: 'Effect', redraw: 'AI redraw', keep: 'Background only',
+    redrawDesc: 'The whole image is regenerated from the prompt, with more natural light; tiny product details may differ', keepDesc: 'The person and product keep their original pixels; light and edges may look less natural',
+    ratio: 'Ratio', original: 'Same as original',
     method: 'Method', random: 'Random scene', pick: 'Pick scenes',
     randomDesc: 'AI makes a new background from the description, different each time', pickDesc: 'Pick up to {n} from the scene library, one image per scene',
     count: 'Images per original', text: 'Scene description (optional)', textHolder: 'e.g. marble vanity, morning sun. Leave empty to let us choose',
@@ -77,6 +94,8 @@ async function start() {
   const created = await jobs.start({
     sources: props.sources.map((source) => ({ ...source })),
     category: props.category,
+    mode: mode.value,
+    size: size.value,
     sceneIds: method.value === 'pick' ? picked.value : [],
     ...(method.value === 'random' ? { random: { text: text.value.trim(), variants: variants.value } } : {}),
   })
@@ -107,6 +126,21 @@ async function start() {
         <button type="button" :class="{ 'is-on': method === 'pick' }" @click="method = 'pick'">{{ c.pick }}</button>
       </div>
       <small class="vg-muted">{{ method === 'random' ? c.randomDesc : fill(c.pickDesc, SCENE_SWAP_MAX_SCENES) }}</small>
+    </div>
+
+    <div class="pm-field">
+      <span class="pm-field__label">{{ c.effect }}</span>
+      <div class="pm-seg pm-seg--full" data-testid="swap-mode">
+        <button type="button" :class="{ 'is-on': mode === 'blend' }" @click="mode = 'blend'">{{ c.redraw }}</button>
+        <button type="button" :class="{ 'is-on': mode === 'keep' }" @click="mode = 'keep'">{{ c.keep }}</button>
+      </div>
+      <small class="vg-muted">{{ mode === 'blend' ? c.redrawDesc : c.keepDesc }}</small>
+    </div>
+    <div class="pm-field">
+      <span class="pm-field__label">{{ c.ratio }}</span>
+      <div class="pm-seg pm-seg--full" data-testid="swap-size">
+        <button v-for="item in SIZES" :key="item" type="button" :class="{ 'is-on': size === item }" @click="size = item">{{ item === 'original' ? c.original : item }}</button>
+      </div>
     </div>
 
     <slot />

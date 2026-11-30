@@ -108,8 +108,10 @@ export function computeFrameTimeSec(segment: VideoSegment) {
 export function buildBackgroundVariantPrompt(input: {
   category: ImageMaterialCategory
   template: string
+  /** 指定场景；不填就从场景表里轮流抽 */
+  scene?: string
 }) {
-  const selectedScene = nextVariantScene()
+  const selectedScene = input.scene?.trim() || nextVariantScene()
   return [
     'You are a realistic lifestyle product photography system.',
     input.template.replaceAll(SCENE_SLOT, selectedScene),

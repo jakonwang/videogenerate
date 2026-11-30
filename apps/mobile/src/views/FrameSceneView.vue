@@ -97,6 +97,14 @@ const photos = ref<Photo[]>([])
 const fromLibrary = ref<ImageMaterialItem[]>([])
 const method = ref<'random' | 'pick'>('random')
 const variants = ref(2)
+// 效果和比例记住上次选的；默认 AI 重画、9:16
+type SwapMode = 'blend' | 'keep'
+type SwapSize = '9:16' | '3:4' | '1:1' | 'original'
+const SIZES: SwapSize[] = ['9:16', '3:4', '1:1', 'original']
+const savedForm = (() => { try { return JSON.parse(localStorage.getItem('vg.sceneSwap.form') || '{}') as { mode?: SwapMode; size?: SwapSize } } catch { return {} } })()
+const mode = ref<SwapMode>(savedForm.mode === 'keep' ? 'keep' : 'blend')
+const size = ref<SwapSize>(SIZES.includes(savedForm.size as SwapSize) ? (savedForm.size as SwapSize) : '9:16')
+watch([mode, size], () => { try { localStorage.setItem('vg.sceneSwap.form', JSON.stringify({ mode: mode.value, size: size.value })) } catch { /* 存不了不影响使用 */ } })
 const text = ref('')
 const picked = ref<string[]>([])
 const photoInput = ref<HTMLInputElement>()
@@ -157,8 +165,8 @@ async function start() {
     ]
     const batch = await cloud.sceneSwap.create({
       task: 'scene',
-      mode: 'keep',
-      size: 'original',
+      mode: mode.value,
+      size: size.value,
       matchLight: true,
       images,
       sceneIds: method.value === 'pick' ? [...picked.value] : [],
@@ -239,7 +247,15 @@ onBeforeUnmount(() => {
       </div>
       <input ref="photoInput" type="file" accept="image/*" multiple hidden @change="addPhotos" />
 
-      <h2 class="m-section__title">2 换法</h2>
+      <h2 class="m-section__title">2 效果和比例</h2>
+      <div class="seg seg--two">
+        <button type="button" :class="{ 'is-on': mode === 'blend' }" data-testid="fs-redraw" @click="mode = 'blend'">AI 重画</button>
+        <button type="button" :class="{ 'is-on': mode === 'keep' }" data-testid="fs-keep" @click="mode = 'keep'">只换背景</button>
+      </div>
+      <p class="m-muted small">{{ mode === 'blend' ? '整张按提示词重新生成，光线和场景更自然；商品细节可能有很小的出入。' : '人物和商品是原图像素，一点不变；光线和边缘可能不如重画自然。' }}</p>
+      <div class="chips"><button v-for="item in SIZES" :key="item" type="button" class="chip" :class="{ 'is-on': size === item }" @click="size = item">{{ item === 'original' ? '跟原图' : item }}</button></div>
+
+      <h2 class="m-section__title">3 换法</h2>
       <div class="seg seg--two">
         <button type="button" :class="{ 'is-on': method === 'random' }" data-testid="fs-random" @click="method = 'random'">随机场景</button>
         <button type="button" :class="{ 'is-on': method === 'pick' }" data-testid="fs-pick" @click="method = 'pick'">指定场景</button>

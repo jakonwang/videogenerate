@@ -26,6 +26,13 @@ export function canvasFor(width: number, height: number, size: SceneSwapSize) {
   return { width: w, height: h, left: Math.floor((w - width) / 2), top: h - height }
 }
 
+/** 整张重画时给平台的画幅：选了比例就按比例（长边和原图一样），没选跟原图 */
+export function frameFor(width: number, height: number, size: SceneSwapSize) {
+  if (size === 'original') return { width, height }
+  const long = Math.max(width, height)
+  return { width: Math.round(long * RATIO[size]), height: long }
+}
+
 /** 读蒙版并收紧：边缘向内收约 1 像素（不带出旧背景的白边），去掉淡影，人物内部补满 */
 export async function readMask(path: string, width: number, height: number) {
   const raw = await sharp(path).resize(width, height, { fit: 'fill' }).extractChannel(0).raw().toBuffer()
