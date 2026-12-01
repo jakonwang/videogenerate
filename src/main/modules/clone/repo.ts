@@ -566,8 +566,19 @@ function mergeShotVideoOutputsForPersistence(current: any[] | undefined, incomin
       !String(item?.localPath ?? '').trim()
     const existingErrorText = String(existing?.error ?? '').trim().toLowerCase()
     const incomingStatus = String(item?.status ?? '').trim().toLowerCase()
+    // 真正的新一轮提交一定带着证据：自己的新 taskId、submitting 状态、提交时间 / 提交锁 / 旧 taskId 列表，或强制重新生成。
+    // 只有「远端还在跑」的状态、却没有 taskId 的记录（晚到的同一轮快照、缺 taskId 的失败回写）不能算新一轮，
+    // 否则会把正在跑的任务 ID 清掉：之后查不到成品，或重复提交扣费。
+    const incomingHasNewSubmissionEvidence =
+      incomingIsForceRegenerateReset ||
+      Boolean(incomingTaskId) ||
+      incomingStatus === 'submitting' ||
+      Boolean(item?.previousTaskIds?.length) ||
+      Boolean(item?.submissionStartedAt) ||
+      Boolean(item?.submissionLockedUntil)
     const incomingStartsReplacementRun =
       (hasPendingReplacementMarkers || incomingIsForceRegenerateReset) &&
+      incomingHasNewSubmissionEvidence &&
       (
         incomingIsForceRegenerateReset ||
         incomingStatus === 'submitting' ||
