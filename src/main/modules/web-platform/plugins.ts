@@ -120,12 +120,12 @@ export const pluginDefinitions: PluginDefinition[] = [
     name: "TikTok 商品上架助手",
     category: "ecommerce_listing",
     description:
-      "上传商品实拍图后生成 TikTok 上架图片、标题、描述，并批量导出 Excel 模板。",
+      "上传商品实拍图后生成 TikTok 上架图片、标题、描述。",
     version: "0.1.0",
     entryType: "tool",
     workspacePath: "/plugins/tiktok-listing-helper",
     usageHint:
-      "适合独立处理 TikTok 商品图生成与店小秘导入模板导出，不影响 /clone 主流程。",
+      "适合独立处理 TikTok 商品图和标题生成，不影响 /clone 主流程。",
     configSchema: [
       {
         key: "defaultLanguage",

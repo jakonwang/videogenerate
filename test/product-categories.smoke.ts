@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict'
 import { normalizeProductCategory, productCategoryLabel, productCategoryOptions, productCategoryPromptName } from '../src/shared/productCategories'
-import { buildListingExportRow, mergeListingExportConfigs } from '../src/shared/tiktokListingExport'
 import { buildTiktokListingDescriptionPrompt, buildTiktokListingImagePrompt, buildTiktokListingTitlePrompt } from '../src/shared/tiktokListingPrompts'
 
 assert.equal(normalizeProductCategory('  发夹 / 头饰 '), '发夹 头饰')
@@ -21,10 +20,4 @@ for (const index of [0, 1, 4]) {
 }
 for (const build of [buildTiktokListingTitlePrompt, buildTiktokListingDescriptionPrompt]) assert.doesNotMatch(build({ category: 'clothes', language: 'zh-CN', sku: 'A1' }), /undefined|jewelry/)
 
-// 导出：自定义分类要先填分类 id，填过就保留
-const item = { category: '发夹', title: 't', description: 'd', sku: 's', price: '1', imageUrls: ['u'] }
-assert.throws(() => buildListingExportRow(item), /发夹.*分类 id/)
-const config = mergeListingExportConfigs([{ category: '发夹', categoryId: '123', productAttributes: '' }]).find((row) => row.category === '发夹')!
-assert.equal(buildListingExportRow(item, config)['*分类id\n（必填）'], '123')
-assert.equal(buildListingExportRow({ ...item, category: 'ring' })['*分类id\n（必填）'], '605273')
 console.log('product categories smoke ok')

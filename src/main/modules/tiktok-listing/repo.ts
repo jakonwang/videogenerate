@@ -3,11 +3,10 @@ import { join } from 'node:path'
 import { getAppPaths } from '../../lib/paths'
 import { readJsonFile, writeJsonFile } from '../../lib/storeJson'
 import { materializeManagedAsset, materializeManagedAssets } from '../managed-assets/service'
-import type { TiktokListingExportCategoryConfig, TiktokListingItem } from './types'
+import type { TiktokListingItem } from './types'
 
 type DbShape = {
   items: TiktokListingItem[]
-  exportCategoryConfigs: TiktokListingExportCategoryConfig[]
 }
 
 function normalizeReferenceImagePaths(sourceImagePath: string, referenceImagePaths?: string[]) {
@@ -38,7 +37,6 @@ function now() {
 function defaultDb(): DbShape {
   return {
     items: [],
-    exportCategoryConfigs: [],
   }
 }
 
@@ -166,17 +164,5 @@ export const tiktokListingRepo = {
     }
     if (migrated) await writeJsonFile(dbPath(), db)
     return { migrated }
-  },
-
-  async getExportCategoryConfigs(): Promise<TiktokListingExportCategoryConfig[]> {
-    const db = await readJsonFile<DbShape>(dbPath(), defaultDb())
-    return [...(db.exportCategoryConfigs || [])]
-  },
-
-  async saveExportCategoryConfigs(configs: TiktokListingExportCategoryConfig[]) {
-    const db = await readJsonFile<DbShape>(dbPath(), defaultDb())
-    db.exportCategoryConfigs = [...configs]
-    await writeJsonFile(dbPath(), db)
-    return db.exportCategoryConfigs
   },
 }

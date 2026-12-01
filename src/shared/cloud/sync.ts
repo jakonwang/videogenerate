@@ -58,8 +58,6 @@ export const SYNC_COLLECTIONS = {
   imageMaterialPrompts: 'image-material-prompts',
   /** 每日 / 每周简报（id = kind_周期，同一周期只留一条） */
   briefs: 'briefs',
-  /** 上架助手：导出店小秘 Excel 的类目配置（一条，id 固定为 config） */
-  listingExportConfig: 'listing-export-config',
   /** 商品图水印：保存的水印模板 */
   watermarkTemplates: 'watermark-templates',
   /** 商品替换：提示词版本 */

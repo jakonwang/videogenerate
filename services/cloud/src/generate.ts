@@ -503,33 +503,6 @@ export function createGenerationService(deps: {
   }
 
   /**
-   * 上架助手导出 Excel：店小秘按图片链接下载商品图。配置了七牛就传到七牛（长期有效），
-   * 否则给签名链接，有效期默认 7 天、最长 30 天。
-   */
-  async function publicUrls(userId: string, body: { fileIds?: unknown; days?: unknown }) {
-    const ids = [...new Set((Array.isArray(body?.fileIds) ? body.fileIds : []).map(String).filter(Boolean))].slice(0, 100)
-    if (!ids.length) throw badRequest('没有要导出的图片')
-    const days = Math.max(1, Math.min(30, Math.round(Number(body?.days) || 7)))
-    const credentials = credentialsFrom(deps.readManagedSettings())
-    const hasQiniu = Boolean(credentials.qiniuAccessKey && credentials.qiniuSecretKey && credentials.qiniuBucket && credentials.qiniuDomain)
-    if (!hasQiniu && !deps.publicBaseUrl().trim()) throw new CloudError('NO_ENTITLEMENT', '管理员还没有配置七牛存储或云端对外地址，暂时无法给商品图生成导出链接，请联系客服', 503)
-    const workDir = join(tmpdir(), 'tiktokcut-public-urls', randomUUID())
-    await mkdir(workDir, { recursive: true })
-    try {
-      const urls: Record<string, string> = {}
-      for (const [index, fileId] of ids.entries()) {
-        const file = deps.files.read(userId, fileId)
-        const path = join(workDir, `img_${index}${EXT_BY_MIME[file.mime] || '.jpg'}`)
-        await writeFile(path, file.body)
-        urls[fileId] = await publicUrl(credentials, userId, fileId, path, days * 24 * 60 * 60 * 1000, 'tiktokcut/listing')
-      }
-      return { urls, days }
-    } finally {
-      await rm(workDir, { recursive: true, force: true }).catch(() => undefined)
-    }
-  }
-
-  /**
    * 网页上直接显示自己的图片 / 视频（<img> / <video> 带不了登录头）：给每个文件一个签名的相对链接，12 小时有效。
    * 链接末尾带上文件类型（如 &t=.mp4），电脑端复用过来的页面按扩展名判断是不是视频。
    */
@@ -554,7 +527,7 @@ export function createGenerationService(deps: {
     while (Object.values(lanes).some((lane) => lane.running || lane.queue.length)) await new Promise((resolve) => setTimeout(resolve, 20))
   }
 
-  return { create, get, list, readPublicFile, verifyPublicLink, signedLink, publicUrls, fileLinks, renderImage, assertImageConfigured: () => void assertConfigured('image'), idle }
+  return { create, get, list, readPublicFile, verifyPublicLink, signedLink, fileLinks, renderImage, assertImageConfigured: () => void assertConfigured('image'), idle }
 }
 
 export type GenerationService = ReturnType<typeof createGenerationService>

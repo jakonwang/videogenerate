@@ -119,7 +119,7 @@ export const autoUiEnUS = {
   "k_12fefde201ec": "Batch rendering...",
   "k_130448bce675": "pause",
   "k_13191048151a": "Refresh preview",
-  "k_13ba9420d681": "Manage your products and export store secretary Excel templates in batches",
+  "k_13ba9420d681": "Manage your products and generate titles and listing images in batches",
   "k_140953ff6916": "Suitable for accessories, cosmetics, and textured items, the vision is more advanced and more like a Gawker single-plant title.",
   "k_143b1332cb1f": "To be bound",
   "k_146e6100be2f": "Vietnam e-commerce short video cover-style title, high contrast red and white characters, stronger sense of symbol.",

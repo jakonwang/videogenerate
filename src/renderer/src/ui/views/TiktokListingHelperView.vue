@@ -7,7 +7,6 @@ import {
   CheckCircle2,
   ChevronDown,
   CircleAlert,
-  Download,
   Eye,
   Grid2X2,
   ImagePlus,
@@ -51,12 +50,6 @@ type Item = {
 
 type RuntimeLogItem = { id: string; level: 'info' | 'success' | 'error'; message: string; time: number }
 
-type ExportCategoryConfig = {
-  category: Category
-  categoryId: string
-  productAttributes: string
-}
-
 const route = useRoute()
 const { t: tr, locale } = useI18n()
 
@@ -79,9 +72,6 @@ const languageOptions = computed<Array<{ value: Language; label: string }>>(() =
 const loading = ref(false)
 const saving = ref(false)
 const generating = ref(false)
-const exporting = ref(false)
-const exportConfigSaving = ref(false)
-const selectedIds = ref<string[]>([])
 const notice = ref('')
 const errorText = ref('')
 const activeTab = ref<WorkspaceTab>('list')
@@ -94,11 +84,9 @@ const currentPage = ref(1)
 const pageSize = ref(10)
 const runtimeLogs = ref<RuntimeLogItem[]>([])
 const runtimeDialogOpen = ref(false)
-const exportConfigDialogOpen = ref(false)
 const deleteDialogOpen = ref(false)
 const deleteBusy = ref(false)
 const deleteTarget = ref<Item | null>(null)
-const exportCategoryConfigs = ref<ExportCategoryConfig[]>(defaultExportCategoryConfigs())
 let offRuntimeLog: (() => void) | undefined
 
 const form = reactive({
@@ -110,16 +98,6 @@ const form = reactive({
   localDisplayPrice: '',
   titleLanguage: 'zh-CN' as Language,
 })
-
-function defaultExportCategoryConfigs(): ExportCategoryConfig[] {
-  return categoryOptions.value.map((item) => ({
-    category: item.value,
-    categoryId: '',
-    productAttributes: '',
-  }))
-}
-
-const selectedCount = computed(() => selectedIds.value.length)
 
 function toFileUrl(filePath: string) {
   return `vg://file?path=${encodeURIComponent(filePath)}`
@@ -277,61 +255,6 @@ async function refresh() {
   }
 }
 
-async function loadExportCategoryConfigs() {
-  const loader = window.api.tiktokListing?.getExportCategoryConfigs
-  const configs = (typeof loader === 'function' ? await loader() : []) as ExportCategoryConfig[]
-  // 存过设置、但现在没有商品在用的分类也要留着
-  const extra = configs.filter((item) => !categoryOptions.value.some((option) => option.value === item.category))
-  exportCategoryConfigs.value = [...defaultExportCategoryConfigs(), ...extra].map((base) => {
-    const current = configs.find((item) => item.category === base.category)
-    return current
-      ? {
-          category: base.category,
-          categoryId: safeText(current.categoryId, ''),
-          productAttributes: String(current.productAttributes ?? ''),
-        }
-      : base
-  })
-}
-
-async function openExportConfigDialog() {
-  errorText.value = ''
-  exportConfigDialogOpen.value = true
-  if (!exportCategoryConfigs.value.length) exportCategoryConfigs.value = defaultExportCategoryConfigs()
-  pushRuntimeLog('[tiktok-listing] open export config dialog', 'info')
-  try {
-    await loadExportCategoryConfigs()
-  } catch (error: any) {
-    errorText.value = tr('autoUi.k_ec6d6684363f', { p0: error?.message ?? String(error) })
-    pushRuntimeLog(`[tiktok-listing] load export category configs failed message=${safeText(error?.message ?? error, 'unknown error')}`, 'error')
-  }
-}
-
-async function saveExportCategoryConfigs() {
-  exportConfigSaving.value = true
-  errorText.value = ''
-  notice.value = ''
-  try {
-    const saver = window.api.tiktokListing?.saveExportCategoryConfigs
-    if (typeof saver !== 'function') throw new Error(tr('autoUi.k_fdeee04bd605'))
-    await saver(
-      exportCategoryConfigs.value.map((item) => ({
-        category: item.category,
-        categoryId: safeText(item.categoryId, ''),
-        productAttributes: String(item.productAttributes ?? ''),
-      })),
-    )
-    notice.value = tr('autoUi.k_eab6bee944f2')
-    exportConfigDialogOpen.value = false
-    pushRuntimeLog('[tiktok-listing] save export category configs', 'success')
-  } catch (error: any) {
-    errorText.value = error?.message ?? String(error)
-    pushRuntimeLog(`[tiktok-listing] save export category configs failed message=${safeText(error?.message ?? error, 'unknown error')}`, 'error')
-  } finally {
-    exportConfigSaving.value = false
-  }
-}
-
 async function pickImage() {
   const paths = await window.api.pickFiles({
     title: tr('autoUi.k_35270ec460cb'),
@@ -452,7 +375,6 @@ async function removeItem(item: Item) {
   pushRuntimeLog(`[tiktok-listing] remove item sku=${item.sku}`, 'info')
   try {
     await window.api.tiktokListing.remove(item.id)
-    selectedIds.value = selectedIds.value.filter((id) => id !== item.id)
     if (form.id === item.id) resetForm()
     notice.value = tr('autoUi.k_a944730e9d9a', { p0: item.sku })
     pushRuntimeLog(`[tiktok-listing] remove item completed sku=${item.sku}`, 'success')
@@ -481,12 +403,6 @@ function viewItem(item: Item) {
   pushRuntimeLog(`[tiktok-listing] view item sku=${item.sku}`, 'info')
 }
 
-async function openExportFile(filePath: string) {
-  const resolved = safeText(filePath, '')
-  if (!resolved) return
-  await window.api.shell.showItemInFolder(resolved)
-}
-
 async function previewImage(filePath: string) {
   const resolved = safeText(filePath, '')
   if (!resolved) return
@@ -502,28 +418,6 @@ async function removeListingImage(item: Item, imageId: string) {
   pushRuntimeLog(`[tiktok-listing] remove listing image sku=${item.sku} remaining=${nextImages.length}`, 'info')
   await refresh()
   editItem(items.value.find((entry) => entry.id === updated.id) || updated)
-}
-
-async function exportExcel() {
-  if (!selectedIds.value.length) {
-    errorText.value = tr('autoUi.k_dff0626234ad')
-    activeTab.value = 'list'
-    return
-  }
-  exporting.value = true
-  errorText.value = ''
-  notice.value = ''
-  try {
-    const result = await window.api.tiktokListing.exportExcel({ ids: [...selectedIds.value].map((id) => String(id)) })
-    pushRuntimeLog(`[tiktok-listing] export excel path=${safeText((result as any).filePath, '')}`, 'success')
-    await openExportFile(String((result as any).filePath || ''))
-    notice.value = tr('autoUi.k_885b8964e1b3', { p0: (result as any).filePath })
-  } catch (error: any) {
-    errorText.value = error?.message ?? String(error)
-    pushRuntimeLog(`[tiktok-listing] export excel failed message=${safeText(error?.message ?? error, 'unknown error')}`, 'error')
-  } finally {
-    exporting.value = false
-  }
 }
 
 function resetForm() {
@@ -553,16 +447,6 @@ function editItem(item: Item) {
   activeTab.value = 'editor'
 }
 
-function toggleSelection(id: string) {
-  selectedIds.value = selectedIds.value.includes(id) ? selectedIds.value.filter((item) => item !== id) : [...selectedIds.value, id]
-}
-
-function toggleCurrentPageSelection() {
-  const ids = pagedItems.value.map((item) => item.id)
-  const allSelected = ids.length > 0 && ids.every((id) => selectedIds.value.includes(id))
-  selectedIds.value = allSelected ? selectedIds.value.filter((id) => !ids.includes(id)) : [...new Set([...selectedIds.value, ...ids])]
-}
-
 function resetFilters() {
   searchKeyword.value = ''
   categoryFilter.value = 'all'
@@ -583,11 +467,6 @@ onMounted(async () => {
     pushRuntimeLog(text, payload?.level || 'info')
   })
   pushRuntimeLog('[tiktok-listing] runtime console ready', 'info')
-  try {
-    await loadExportCategoryConfigs()
-  } catch (error: any) {
-    pushRuntimeLog(`[tiktok-listing] initial export config load failed message=${safeText(error?.message ?? error, 'unknown error')}`, 'error')
-  }
   await refresh()
   // Direct link to one item (?id=…, e.g. from the AI producer): open it in the editor.
   const linked = items.value.find((item) => item.id === String(route.query.id || ''))
@@ -613,9 +492,7 @@ onBeforeUnmount(() => {
           <p>{{ activeTab === 'list' ? tr('autoUi.k_13ba9420d681') : tr('autoUi.k_5040843bf739') }}</p>
         </div>
         <div class="vg-page-head__actions">
-          <button class="vg-btn" type="button" @click="openExportConfigDialog"><Pencil :size="15" />{{ tr('autoUi.k_3d05c8ad5e08') }}</button>
-          <button class="vg-btn" type="button" @click="openCreate"><Plus :size="15" />{{ activeTab === 'list' ? tr('autoUi.k_78e54d4ece28') : tr('autoUi.k_8d420ca267bb') }}</button>
-          <button class="vg-btn vg-btn--primary" type="button" :disabled="exporting" @click="exportExcel"><Download :size="15" />{{ exporting ? tr('autoUi.k_a2c0cf876cfc') : tr('autoUi.k_10462051c131') }}</button>
+          <button class="vg-btn vg-btn--primary" type="button" @click="openCreate"><Plus :size="15" />{{ activeTab === 'list' ? tr('autoUi.k_78e54d4ece28') : tr('autoUi.k_8d420ca267bb') }}</button>
         </div>
       </header>
 
@@ -705,11 +582,6 @@ onBeforeUnmount(() => {
 
           <div class="table-card">
             <div class="table-header">
-              <label class="check-label">
-                <input type="checkbox" :checked="pagedItems.length > 0 && pagedItems.every((item) => selectedIds.includes(item.id))" @change="toggleCurrentPageSelection" />
-                <span>{{ tr('autoUi.k_702a6e3aa1e2') }}</span>
-              </label>
-
               <div class="table-header__right">
                 <button class="icon-button" :class="{ active: listViewMode === 'table' }" type="button" @click="listViewMode = 'table'">
                   <List class="h-4 w-4" />
@@ -731,7 +603,6 @@ onBeforeUnmount(() => {
             <template v-else-if="listViewMode === 'table'">
               <div class="product-table">
                 <div class="product-table__head">
-                  <span></span>
                   <span>{{ tr('autoUi.k_004922066efd') }}</span>
                   <span>SKU</span>
                   <span>{{ tr('autoUi.k_435c5259e4df') }}</span>
@@ -743,10 +614,6 @@ onBeforeUnmount(() => {
                 </div>
 
                 <div v-for="item in pagedItems" :key="item.id" class="product-row">
-                  <label class="row-check">
-                    <input :checked="selectedIds.includes(item.id)" type="checkbox" @change="toggleSelection(item.id)" />
-                  </label>
-
                   <div class="product-info" @click="viewItem(item)">
                     <img :src="thumbnailUrl(item.sourceImagePath, 96)" alt="product" class="product-cover" loading="lazy" decoding="async" />
                     <div class="product-copy">
@@ -781,7 +648,6 @@ onBeforeUnmount(() => {
               </div>
 
               <div class="table-footer">
-                <div>{{ tr('autoUi.k_743aaf951e5d') }} {{ selectedCount }} {{ tr('autoUi.k_64728a772742') }}</div>
                 <div class="table-footer__meta">
                   <span>{{ tr('autoUi.k_3b6ef811b85a') }} {{ filteredItems.length }} {{ tr('autoUi.k_bce2ef61514a') }}</span>
                   <label class="page-size">
@@ -807,10 +673,7 @@ onBeforeUnmount(() => {
               <div class="grid-cards">
                 <article v-for="item in pagedItems" :key="item.id" class="grid-card">
                   <div class="grid-card__top">
-                    <label class="check-label">
-                      <input :checked="selectedIds.includes(item.id)" type="checkbox" @change="toggleSelection(item.id)" />
-                      <span>{{ item.sku || '--' }}</span>
-                    </label>
+                    <span class="check-label">{{ item.sku || '--' }}</span>
                     <span class="status-pill" :class="statusTone(item.generationStatus)">{{ statusLabel(item.generationStatus) }}</span>
                   </div>
                   <img :src="thumbnailUrl(item.sourceImagePath, 320)" alt="product" class="grid-card__image" loading="lazy" decoding="async" />
@@ -1066,41 +929,6 @@ onBeforeUnmount(() => {
         </section>
       </template>
     </section>
-
-    <div v-if="exportConfigDialogOpen" class="export-config-dialog-mask" @click.self="exportConfigDialogOpen = false">
-      <div class="export-config-dialog" @click.stop>
-        <div class="export-config-dialog__head">
-          <div class="export-config-dialog__copy">
-            <strong>{{ tr('autoUi.k_82232d270311') }}</strong>
-            <p>{{ tr('autoUi.k_4d47a4b75dae') }}</p>
-          </div>
-          <button type="button" class="export-config-dialog__close" @click="exportConfigDialogOpen = false">×</button>
-        </div>
-
-        <div class="export-config-dialog__body">
-          <article v-for="config in exportCategoryConfigs" :key="config.category" class="export-config-card">
-            <div class="export-config-card__head">
-              <strong>{{ categoryLabel(config.category) }}</strong>
-            </div>
-            <label class="export-config-field">
-              <span>{{ tr('autoUi.k_3381afb339a6') }}</span>
-              <input v-model="config.categoryId" type="text" :placeholder="tr('autoUi.k_1968c37da723')" />
-            </label>
-            <label class="export-config-field">
-              <span>{{ tr('autoUi.k_f72648e7131d') }}</span>
-              <textarea v-model="config.productAttributes" rows="6" :placeholder="tr('autoUi.k_00bda65b45c8')"></textarea>
-            </label>
-          </article>
-        </div>
-
-        <div class="export-config-dialog__footer">
-          <button type="button" class="toolbar-button toolbar-button--ghost" :disabled="exportConfigSaving" @click="exportConfigDialogOpen = false">{{ tr('autoUi.k_4d0b4688c787') }}</button>
-          <button type="button" class="hero-primary-button" :disabled="exportConfigSaving" @click="saveExportCategoryConfigs">
-            {{ exportConfigSaving ? tr('autoUi.k_d70d425039f2') : tr('autoUi.k_817af1870ca0') }}
-          </button>
-        </div>
-      </div>
-    </div>
 
     <div v-if="deleteDialogOpen" class="export-config-dialog-mask" @click.self="closeDeleteDialog">
       <div class="export-config-dialog delete-dialog" @click.stop>
@@ -1384,52 +1212,6 @@ onBeforeUnmount(() => {
   font-size: 18px;
 }
 
-.export-config-dialog__body {
-  overflow: auto;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-  padding: 18px 20px;
-}
-
-.export-config-card {
-  display: grid;
-  gap: 12px;
-  padding: 14px;
-  border: 1px solid var(--theme-border);
-  border-radius: 18px;
-  background: color-mix(in srgb, var(--theme-text) 4%, transparent);
-}
-
-.export-config-card__head strong {
-  color: var(--theme-text);
-  font-size: 14px;
-}
-
-.export-config-field {
-  display: grid;
-  gap: 6px;
-}
-
-.export-config-field span {
-  color: var(--theme-text);
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.export-config-field input,
-.export-config-field textarea {
-  width: 100%;
-  border: 1px solid var(--theme-border);
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--theme-panel-soft) 82%, transparent);
-  color: var(--theme-text);
-  padding: 12px 14px;
-  outline: none;
-  font-size: 13px;
-  resize: vertical;
-}
-
 .export-config-dialog__footer {
   border-top: 1px solid var(--theme-border);
   justify-content: flex-end;
@@ -1641,6 +1423,12 @@ onBeforeUnmount(() => {
   border-bottom: 1px solid var(--theme-border);
 }
 
+/* 左侧原来是全选（导出用），已去掉：右侧按钮和分页靠右 */
+.table-header__right,
+.table-footer__meta {
+  margin-left: auto;
+}
+
 .table-header__right,
 .row-actions,
 .grid-card__actions,
@@ -1654,8 +1442,7 @@ onBeforeUnmount(() => {
   gap: 8px;
 }
 
-.check-label,
-.row-check {
+.check-label {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -1690,7 +1477,7 @@ onBeforeUnmount(() => {
 .product-table__head,
 .product-row {
   display: grid;
-  grid-template-columns: 34px minmax(300px, 2.3fr) 1.15fr 1.1fr 1fr 0.95fr 1.15fr 1.1fr 168px;
+  grid-template-columns: minmax(300px, 2.3fr) 1.15fr 1.1fr 1fr 0.95fr 1.15fr 1.1fr 168px;
   gap: 12px;
   align-items: center;
   padding: 0 12px;
@@ -2228,7 +2015,7 @@ onBeforeUnmount(() => {
 @media (max-width: 1280px) {
   .product-table__head,
   .product-row {
-    grid-template-columns: 34px minmax(260px, 2fr) 1fr 1fr 1fr 1fr 1fr 148px;
+    grid-template-columns: minmax(240px, 2fr) 1fr 1fr 1fr 1fr 1fr 1fr 168px;
   }
 
   .result-image-strip {
@@ -2249,10 +2036,6 @@ onBeforeUnmount(() => {
 }
 
 @media (max-width: 1024px) {
-  .export-config-dialog__body {
-    grid-template-columns: 1fr;
-  }
-
   .table-footer,
   .editor-footer {
     flex-direction: column;

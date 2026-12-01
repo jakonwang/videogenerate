@@ -1,18 +1,15 @@
 /**
  * 网页版的 TikTok 上架助手接口：电脑端「上架助手」页面（TiktokListingHelperView）在网页上原样显示，
- * 它调用的 window.api.tiktokListing 由这里提供——数据存在 listings / listing-export-config（手机 App 同一份），
+ * 它调用的 window.api.tiktokListing 由这里提供——数据存在 listings（手机 App 同一份），
  * 生成用云端（标题和描述走 AI 对话，5 张商品图走云端出图，见 lib/listing.ts）。
  *
  * - 电脑端「生成」要等全部做完才返回；这里同样等云端出完 5 张图（最多 15 分钟，超时就先返回，状态仍是「生成中」）。
- * - 「导出店小秘 Excel」在浏览器里生成并下载；图片地址用云端的公网链接（30 天有效）。
  * - 图片路径都是 `cloudfile:<fileId>/<名字>`。
  */
 import { cloudFileRef } from '@shared/cloud/relay'
 import { SYNC_COLLECTIONS, type SyncListing } from '@shared/cloud/sync'
-import { LISTING_EXPORT_HEADERS, buildListingDescriptionFromUrls, buildListingExportRow, type ListingExportCategoryConfig } from '@shared/tiktokListingExport'
-import { LISTING_IMAGE_COUNT, generateListing, loadExportConfigs, refreshListings, saveExportConfigs, startListingPolling } from '../listing'
-import { downloadBlob } from '../platform'
-import { cloud, errorMessage } from '../session'
+import { generateListing, refreshListings, startListingPolling } from '../listing'
+import { errorMessage } from '../session'
 import { deleteRecord, getRecord, listRecords, newId, saveRecord } from '../sync'
 import { toast } from '../toast'
 import type { DesktopApi } from './contract'
@@ -121,48 +118,14 @@ async function remove(id: string) {
   return { ok: true }
 }
 
-/** 店小秘 Excel：和电脑端同样的检查和表头，在浏览器里生成后下载 */
-async function exportExcel(payload: { ids: string[] }) {
-  const ids = new Set((payload.ids ?? []).map(String))
-  if (!ids.size) throw new Error('请选择要导出的商品')
-  const chosen = (await rows()).filter((item) => ids.has(item.id))
-  if (!chosen.length) throw new Error('未找到可导出的商品')
-  const imagesOf = (item: Row) => (item.listingImages ?? []).filter((image) => image.status === 'succeeded' && image.fileId).map((image) => image.fileId!)
-  for (const item of chosen) {
-    if (!item.sku.trim()) throw new Error(`SKU 为空：${item.id}`)
-    if (!item.price.trim()) throw new Error(`价格为空：${item.sku}`)
-    if (!item.title.trim()) throw new Error(`标题未生成：${item.sku}`)
-    if (imagesOf(item).length < LISTING_IMAGE_COUNT) throw new Error(`商品图不足 5 张：${item.sku}`)
-  }
-  const { urls } = await cloud.ai.publicUrls(chosen.flatMap(imagesOf), 30)
-  const configs = new Map((await loadExportConfigs()).map((config) => [config.category, config]))
-  const sheetRows = chosen.map((item) => {
-    const imageUrls = imagesOf(item).map((fileId) => urls[fileId] || '')
-    return buildListingExportRow({ category: item.category, title: item.title, description: buildListingDescriptionFromUrls(imageUrls), sku: item.sku, price: item.price, imageUrls }, configs.get(item.category))
-  })
-  const XLSX = await import('xlsx')
-  const workbook = XLSX.utils.book_new()
-  XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(sheetRows, { header: LISTING_EXPORT_HEADERS }), 'Sheet1')
-  const array = XLSX.write(workbook, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer
-  const name = `tiktok-listing-${Date.now()}.xlsx`
-  downloadBlob(new Blob([array], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), name)
-  return { filePath: name, count: chosen.length }
-}
-
 const tiktokListing = {
   list,
-  getExportCategoryConfigs: () => loadExportConfigs(),
-  saveExportCategoryConfigs: async (configs: ListingExportCategoryConfig[]) => {
-    await saveExportConfigs(configs)
-    return loadExportConfigs()
-  },
   createOrUpdate,
   generate,
   remove,
-  exportExcel,
 } satisfies DesktopApi['tiktokListing']
 
-/** 打开图片：新标签页；导出后的「打开所在文件夹」：Excel 已由浏览器下载，不用再做什么 */
+/** 打开图片：新标签页 */
 async function openCloudFile(path: string) {
   if (!path.startsWith('cloudfile:')) return ''
   try {
@@ -179,5 +142,5 @@ export default {
   tiktokListing,
   pickFiles,
   getPathForFile,
-  shell: { openPath: openCloudFile, showItemInFolder: openCloudFile },
+  shell: { openPath: openCloudFile },
 }

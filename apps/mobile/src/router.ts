@@ -97,7 +97,7 @@ export const router = createRouter({
     ...(isWeb
       ? ['/photo-models', '/scenes'].map((path) => ({ path, ...desktopPage(() => import('@desktop-views/SceneSwapLibraryView.vue'), () => import('./lib/desktopApi/sceneSwap')), meta: { tabs: false } }))
       : []),
-    // Web: the desktop 上架助手 page (list / editor tabs, export config, 店小秘 Excel); the App keeps list + form.
+    // Web: the desktop 上架助手 page (list / editor tabs); the App keeps list + form.
     // Web: the desktop 上架助手 page itself, backed by the web tiktokListing API (cloud generation, Excel in the browser).
     isWeb
       ? { path: '/listings', ...desktopPage(() => import('@desktop-views/TiktokListingHelperView.vue'), () => import('./lib/desktopApi/tiktokListing')), meta: { tabs: false } }

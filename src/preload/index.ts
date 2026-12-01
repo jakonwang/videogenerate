@@ -1136,12 +1136,9 @@ const api = {
   },
   tiktokListing: {
     list: () => ipcRenderer.invoke('plugin:tiktokListing:list'),
-    getExportCategoryConfigs: () => ipcRenderer.invoke('plugin:tiktokListing:getExportCategoryConfigs'),
-    saveExportCategoryConfigs: (payload: any) => ipcRenderer.invoke('plugin:tiktokListing:saveExportCategoryConfigs', payload),
     createOrUpdate: (payload: any) => ipcRenderer.invoke('plugin:tiktokListing:createOrUpdate', payload),
     generate: (payload: { id: string }) => ipcRenderer.invoke('plugin:tiktokListing:generate', payload),
     remove: (id: string) => ipcRenderer.invoke('plugin:tiktokListing:remove', id),
-    exportExcel: (payload: { ids: string[] }) => ipcRenderer.invoke('plugin:tiktokListing:exportExcel', payload),
   },
   styleReference: {
     analyze: (payload: { videoPath: string }) => ipcRenderer.invoke('plugin:styleReference:analyze', payload),

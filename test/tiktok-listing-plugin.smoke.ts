@@ -131,8 +131,6 @@ async function main() {
       titleLanguage: 'zh-CN',
     })
 
-    await assert.rejects(() => tiktokListingService.exportExcel({ ids: [created.id] }), /标题未生成|商品图不足 5 张/)
-
     const generated = await tiktokListingService.generate({ id: created.id })
     assert.equal(generated.generationStatus, 'done')
     assert.match(String(generated.generatedTitle || ''), /SKU-001/)
@@ -218,10 +216,6 @@ async function main() {
       })),
       generationStatus: 'done',
     })
-
-    const exported = await tiktokListingService.exportExcel({ ids: [regenerated.id, second.id] })
-    assert.equal(exported.total, 2)
-    assert.match(exported.filePath, /\.xlsx$/)
 
     console.log('tiktok listing plugin smoke test passed')
   } finally {

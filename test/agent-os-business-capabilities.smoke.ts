@@ -38,10 +38,8 @@ async function main() {
     livePhotoSubtitleApplies: 0,
     livePhotoSubtitleReverts: 0,
     listings: 0,
-    exports: 0,
     listingSaves: 0,
     listingDeletes: 0,
-    listingConfigSaves: 0,
     productDeletes: 0,
     creativeCreates: 0,
     creativeStarts: 0,
@@ -278,10 +276,6 @@ async function main() {
         }],
       }
     }) as any,
-    exportListings: (async ({ ids }: { ids: string[] }) => {
-      calls.exports += 1
-      return { filePath: path.join(root, 'listings.xlsx'), total: ids.length }
-    }) as any,
     listListings: (async () => listings) as any,
     saveListing: (async (input: any) => {
       calls.listingSaves += 1
@@ -303,10 +297,6 @@ async function main() {
       calls.listingDeletes += 1
       listings.splice(listings.findIndex((item) => item.id === id), 1)
       return { ok: true }
-    }) as any,
-    saveListingExportConfigs: (async (configs: any[]) => {
-      calls.listingConfigSaves += 1
-      return configs
     }) as any,
     removeProduct: (async () => {
       calls.productDeletes += 1
@@ -835,10 +825,6 @@ async function main() {
     assert.ok(listing.artifacts.some((item) => item.kind === 'listing'))
     assert.ok(listing.artifacts.some((item) => item.kind === 'image'))
 
-    const exported = await execute('Intent.ListingExport', { listingIds: ['listing-1', 'listing-2'] })
-    assert.equal(calls.exports, 1)
-    assert.equal(exported.artifacts.find((item) => item.kind === 'spreadsheet')?.metadata.total, 2)
-
     const managedListing = await execute('Intent.ListingManage', {
       action: 'save',
       sourceImagePath: productImagePath,
@@ -850,11 +836,6 @@ async function main() {
     })
     assert.equal(calls.listingSaves, 1)
     assert.equal(managedListing.artifacts.find((item) => item.kind === 'listing')?.metadata.action, 'created')
-    await execute('Intent.ListingManage', {
-      action: 'save_export_config',
-      configs: [{ category: 'earring', categoryId: '123', productAttributes: 'material:silver' }],
-    })
-    assert.equal(calls.listingConfigSaves, 1)
     await execute('Intent.ListingManage', { action: 'delete', listingId: 'listing-managed' })
     assert.equal(calls.listingDeletes, 1)
 

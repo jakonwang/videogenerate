@@ -48,7 +48,6 @@ const intentCapabilities: Record<AgentIntentType, AgentCapabilityId> = {
   'Intent.SourceVideoImport': 'SourceVideo.Import',
   'Intent.SourceVideoManage': 'SourceVideo.Manage',
   'Intent.ListingGenerate': 'Listing.Generate',
-  'Intent.ListingExport': 'Listing.Export',
   'Intent.ListingManage': 'Listing.Manage',
   'Intent.TiktokCreativeManage': 'TiktokCreative.Manage',
   'Intent.ProductionBatchCreate': 'Production.BatchCreate',
@@ -82,11 +81,9 @@ type AgentCapabilityDependencies = {
   deleteMaterials: typeof productImageMaterialsService.deleteMaterials
   exportMaterials: typeof productImageMaterialsService.exportMaterials
   generateListing: typeof tiktokListingService.generate
-  exportListings: typeof tiktokListingService.exportExcel
   listListings: typeof tiktokListingService.list
   saveListing: typeof tiktokListingService.createOrUpdate
   removeListing: typeof tiktokListingService.remove
-  saveListingExportConfigs: typeof tiktokListingService.saveExportCategoryConfigs
   removeProduct: typeof productsRepo.remove
   listCreativeTasks: typeof tiktokCreativeStudioService.list
   createCreativeDrafts: typeof tiktokCreativeStudioService.createDraftsFromCloneProjects
@@ -151,11 +148,9 @@ const defaultCapabilityDependencies: AgentCapabilityDependencies = {
   deleteMaterials: (input) => productImageMaterialsService.deleteMaterials(input),
   exportMaterials: (input) => productImageMaterialsService.exportMaterials(input),
   generateListing: (input) => tiktokListingService.generate(input),
-  exportListings: (input) => tiktokListingService.exportExcel(input),
   listListings: () => tiktokListingService.list(),
   saveListing: (input) => tiktokListingService.createOrUpdate(input),
   removeListing: (id) => tiktokListingService.remove(id),
-  saveListingExportConfigs: (input) => tiktokListingService.saveExportCategoryConfigs(input),
   removeProduct: (id) => productsRepo.remove(id),
   listCreativeTasks: () => tiktokCreativeStudioService.list(),
   createCreativeDrafts: (input) => tiktokCreativeStudioService.createDraftsFromCloneProjects(input),
@@ -1805,38 +1800,6 @@ async function generateListingsForProducts(productIds: string[], input: Record<s
   })
 }
 
-const listingExportBinding: AgentCapabilityBinding = {
-  id: 'binding.listing.export.desktop.v1',
-  capabilityId: 'Listing.Export',
-  capabilityVersion: 1,
-  adapterVersion: '1.0.0',
-  priority: 100,
-  lockMode: 'write',
-  resourceType: 'Artifact',
-  isHealthy: async () => true,
-  estimateCost: async () => ({ credits: 0 }),
-  execute: async (input, context) => {
-    const listingIds = Array.from(new Set(strings(input.listingIds)))
-    if (!listingIds.length) return failed('missing_listings', 'Select at least one completed listing record.')
-    const result = await capabilityDependencies.exportListings({ ids: listingIds })
-    const artifactId = context.registerArtifact({
-      kind: 'spreadsheet',
-      name: basename(result.filePath),
-      uri: `vg-file://${encodeURIComponent(result.filePath)}`,
-      localPath: result.filePath,
-      mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      metadata: { listingIds, total: result.total },
-      sourceArtifactIds: context.dependencyArtifacts.map((artifact) => artifact.id),
-      lifecycle: 'managed',
-    })
-    return completed({
-      artifactIds: [artifactId],
-      logs: [`Exported ${result.total} listing records`],
-      externalRefs: { exportPath: result.filePath },
-    })
-  },
-}
-
 const listingLanguages = new Set(['zh-CN', 'en-US', 'vi-VN'])
 
 const listingManageBinding: AgentCapabilityBinding = {
@@ -1868,31 +1831,7 @@ const listingManageBinding: AgentCapabilityBinding = {
       return completed({ artifactIds: [artifactId], logs: [`Deleted listing record ${listingId}`], externalRefs: { listingId } })
     }
 
-    if (action === 'save_export_config') {
-      const rawConfigs = Array.isArray(input.configs) ? input.configs : [input]
-      const configs = rawConfigs.map((value) => {
-        const row = value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {}
-        return {
-          category: normalizeProductCategory(row.category),
-          categoryId: text(row.categoryId),
-          productAttributes: text(row.productAttributes),
-        }
-      }).filter((item) => item.category)
-      if (!configs.length) return failed('missing_listing_config', 'Add at least one supported listing category configuration.')
-      if (configs.some((item) => !item.categoryId)) return failed('missing_listing_category_id', 'Every listing category configuration requires a category identifier.')
-      const saved = await capabilityDependencies.saveListingExportConfigs(configs as any)
-      const artifactId = context.registerArtifact({
-        kind: 'report',
-        name: 'Listing export configuration',
-        uri: `agent-listing-config://${context.step.id}`,
-        metadata: { action, categories: configs.map((item) => item.category), configCount: Array.isArray(saved) ? saved.length : configs.length },
-        sourceArtifactIds: context.dependencyArtifacts.map((artifact) => artifact.id),
-        lifecycle: 'referenced',
-      })
-      return completed({ artifactIds: [artifactId], logs: [`Saved ${configs.length} listing export configurations`] })
-    }
-
-    if (action !== 'save') return failed('unsupported_listing_action', 'Choose save, delete, or save_export_config for the listing operation.')
+    if (action !== 'save') return failed('unsupported_listing_action', 'Choose save or delete for the listing operation.')
     const listingId = text(input.listingId)
     const current = listingId ? (await capabilityDependencies.listListings()).find((item) => item.id === listingId) : undefined
     if (listingId && !current) return failed('listing_not_found', 'The selected listing record does not exist.')
@@ -2404,8 +2343,7 @@ export const capabilityDefinitions: AgentCapabilityDefinition[] = [
   { id: 'SourceVideo.Import', version: 1, title: 'Import source videos', description: 'Import source videos from approved sharing links.', intentType: 'Intent.SourceVideoImport', expectedArtifacts: ['source_video'], bindings: [sourceVideoImportBinding] },
   { id: 'SourceVideo.Manage', version: 1, title: 'Manage source videos', description: 'Retry or delete an existing source video.', intentType: 'Intent.SourceVideoManage', expectedArtifacts: ['report'], bindings: [sourceVideoManageBinding] },
   { id: 'Listing.Generate', version: 1, title: 'Generate listing', description: 'Generate listing copy and product images.', intentType: 'Intent.ListingGenerate', expectedArtifacts: ['listing', 'image'], bindings: [listingGenerateBinding] },
-  { id: 'Listing.Export', version: 1, title: 'Export listings', description: 'Export completed listing records as a spreadsheet.', intentType: 'Intent.ListingExport', expectedArtifacts: ['spreadsheet'], bindings: [listingExportBinding] },
-  { id: 'Listing.Manage', version: 1, title: 'Manage listings', description: 'Create, update, delete, or configure product listing records.', intentType: 'Intent.ListingManage', expectedArtifacts: ['listing', 'report'], bindings: [listingManageBinding] },
+  { id: 'Listing.Manage', version: 1, title: 'Manage listings', description: 'Create, update, or delete product listing records.', intentType: 'Intent.ListingManage', expectedArtifacts: ['listing', 'report'], bindings: [listingManageBinding] },
   { id: 'TiktokCreative.Manage', version: 1, title: 'Manage TikTok creative tasks', description: 'Create and operate TikTok creative tasks from clone projects.', intentType: 'Intent.TiktokCreativeManage', expectedArtifacts: ['task', 'video'], bindings: [tiktokCreativeManageBinding] },
   { id: 'Production.BatchCreate', version: 1, title: 'Create production batch', description: 'Create queued production tasks from a product and template.', intentType: 'Intent.ProductionBatchCreate', expectedArtifacts: ['task'], bindings: [productionBatchBinding] },
   { id: 'Production.QueueControl', version: 1, title: 'Control production queue', description: 'Pause, resume, or cancel the production task queue.', intentType: 'Intent.ProductionQueueControl', expectedArtifacts: ['report'], bindings: [productionQueueControlBinding] },

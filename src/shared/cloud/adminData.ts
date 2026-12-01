@@ -132,7 +132,6 @@ export const ADMIN_DATA_GROUPS: Array<{ key: string; title: string; collections:
     title: '上架与发布',
     collections: [
       { collection: 'listings', label: '上架商品' },
-      { collection: 'listing-export-config', label: '导出配置' },
       { collection: 'publish-records', label: '发布记录' },
     ],
   },

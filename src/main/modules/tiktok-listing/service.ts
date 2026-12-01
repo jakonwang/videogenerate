@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto'
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir } from 'node:fs/promises'
 import { basename, join } from 'node:path'
-import * as XLSX from 'xlsx'
 import { cleanAiText, extractModelMessageContent } from '../clone/aiResponse'
 import { resolveApifoxHubCredentials, resolveApifoxHubProfile } from '../clone/apifoxProfile'
 import { generateGptShotFrameImage } from '../clone/gptImage'
@@ -13,11 +12,10 @@ import type { ModelCredentials } from '../clone/types'
 import { getAppPaths } from '../../lib/paths'
 import { buildTiktokListingImagePrompt, buildTiktokListingTitlePrompt } from './prompts'
 import { productCategoryLabel } from '../../../shared/productCategories'
-import { defaultListingExportConfig, LISTING_EXPORT_HEADERS, buildListingExportRow, mergeListingExportConfigs, normalizeGeneratedTitle } from '../../../shared/tiktokListingExport'
+import { normalizeGeneratedTitle } from '../../../shared/tiktokListingTitle'
 import { tiktokListingRepo } from './repo'
 import type {
   TiktokListingCategory,
-  TiktokListingExportCategoryConfig,
   TiktokListingImage,
   TiktokListingItem,
   TiktokListingLanguage,
@@ -49,13 +47,6 @@ let generationDeps: TiktokListingGenerationDeps | null = null
 
 function now() {
   return Date.now()
-}
-
-function safeName(input: string, fallback: string) {
-  const value = String(input || '')
-    .replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_')
-    .trim()
-  return value || fallback
 }
 
 function normalizeErrorMessage(error: unknown, fallback: string) {
@@ -401,50 +392,9 @@ export function __setTiktokListingGenerationDepsForTest(deps: TiktokListingGener
   generationDeps = deps
 }
 
-async function listExportCategoryConfigs(): Promise<TiktokListingExportCategoryConfig[]> {
-  return mergeListingExportConfigs(await tiktokListingRepo.getExportCategoryConfigs())
-}
-
-async function resolveExportCategoryConfigMap() {
-  const configs = await listExportCategoryConfigs()
-  return new Map<TiktokListingCategory, TiktokListingExportCategoryConfig>(configs.map((config) => [config.category, config]))
-}
-
-function buildWorksheetRows(
-  items: TiktokListingItem[],
-  configMap: Map<TiktokListingCategory, TiktokListingExportCategoryConfig>,
-) {
-  return items.map((item) =>
-    buildListingExportRow(
-      {
-        category: item.category,
-        title: item.generatedTitle || '',
-        description: item.generatedDescription || '',
-        sku: item.sku,
-        price: item.localDisplayPrice,
-        imageUrls: (item.listingImages || []).map((image) => String(image.publicUrl || '')),
-      },
-      configMap.get(item.category) || defaultListingExportConfig(item.category),
-    ),
-  )
-}
-
 export const tiktokListingService = {
   async list() {
     return await tiktokListingRepo.list()
-  },
-
-  async getExportCategoryConfigs() {
-    return await listExportCategoryConfigs()
-  },
-
-  async saveExportCategoryConfigs(configs: TiktokListingExportCategoryConfig[]) {
-    const normalized = (Array.isArray(configs) ? configs : []).map((config) => ({
-      category: config.category,
-      categoryId: String(config.categoryId || '').trim(),
-      productAttributes: String(config.productAttributes || '').trim(),
-    }))
-    return await tiktokListingRepo.saveExportCategoryConfigs(normalized)
   },
 
   async createOrUpdate(
@@ -572,54 +522,6 @@ export const tiktokListingService = {
         generationStatus: 'failed',
         generationError: message,
       })
-    }
-  },
-
-  async exportExcel(payload: { ids: string[] }) {
-    const ids = Array.isArray(payload.ids) ? payload.ids.map((item) => String(item || '').trim()).filter(Boolean) : []
-    if (!ids.length) throw new Error('请选择要导出的商品')
-
-    const all = await tiktokListingRepo.list()
-    const selected = all.filter((item) => ids.includes(item.id))
-    if (!selected.length) throw new Error('未找到可导出的商品')
-
-    for (const item of selected) {
-      if (!item.sku.trim()) throw new Error(`SKU 为空：${item.id}`)
-      if (!item.localDisplayPrice.trim()) throw new Error(`价格为空：${item.sku || item.id}`)
-      if (!item.generatedTitle?.trim()) throw new Error(`标题未生成：${item.sku || item.id}`)
-      if ((item.listingImages?.length || 0) < 5) throw new Error(`商品图不足 5 张：${item.sku || item.id}`)
-      if (!item.listingImages.every((image) => String(image.publicUrl || '').trim())) {
-        throw new Error(`存在未上传公网 URL 的图片：${item.sku || item.id}`)
-      }
-    }
-
-    const configMap = await resolveExportCategoryConfigMap()
-    const rows = buildWorksheetRows(
-      selected.map((item) => ({
-        ...item,
-        generatedDescription: buildListingDescriptionFromImages(item.listingImages || []),
-      })),
-      configMap,
-    )
-
-    const workbook = XLSX.utils.book_new()
-    const worksheet = XLSX.utils.json_to_sheet(rows, { header: LISTING_EXPORT_HEADERS })
-    XLSX.utils.book_append_sheet(workbook, worksheet, 'Sheet1')
-
-    const exportDir = join(getAppPaths().dataDir, 'exports', 'tiktok-listing')
-    await mkdir(exportDir, { recursive: true })
-    const filePath = join(exportDir, safeName(`tiktok-listing-${Date.now()}.xlsx`, 'tiktok-listing.xlsx'))
-
-    try {
-      const buffer = XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' }) as Buffer
-      await writeFile(filePath, buffer)
-    } catch (error) {
-      throw new Error(`cannot save file ${filePath}: ${normalizeErrorMessage(error, 'unknown error')}`)
-    }
-
-    return {
-      filePath,
-      total: selected.length,
     }
   },
 }

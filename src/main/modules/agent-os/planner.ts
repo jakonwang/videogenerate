@@ -46,8 +46,7 @@ const intentCatalog: Array<PlannedIntent & { description: string; employeeId: st
   { intentType: 'Intent.SourceVideoImport', title: 'Import source videos', description: 'Import source videos from approved sharing links.', employeeId: 'employee.material' },
   { intentType: 'Intent.SourceVideoManage', title: 'Manage source videos', description: 'Retry or delete an existing source video.', employeeId: 'employee.material' },
   { intentType: 'Intent.ListingGenerate', title: 'Generate product listing', description: 'Generate listing copy and product images for an existing listing record.', employeeId: 'employee.package' },
-  { intentType: 'Intent.ListingExport', title: 'Export product listings', description: 'Export completed listing records as a spreadsheet.', employeeId: 'employee.package' },
-  { intentType: 'Intent.ListingManage', title: 'Manage product listings', description: 'Create, update, delete, or configure product listing records.', employeeId: 'employee.package' },
+  { intentType: 'Intent.ListingManage', title: 'Manage product listings', description: 'Create, update, or delete product listing records.', employeeId: 'employee.package' },
   { intentType: 'Intent.TiktokCreativeManage', title: 'Manage TikTok creative tasks', description: 'Create and operate TikTok creative tasks from clone projects.', employeeId: 'employee.clone' },
   { intentType: 'Intent.ProductionBatchCreate', title: 'Create production batch', description: 'Create queued production tasks from an approved product and template.', employeeId: 'employee.package' },
   { intentType: 'Intent.ProductionQueueControl', title: 'Control production queue', description: 'Pause, resume, or cancel the production task queue.', employeeId: 'employee.package' },
@@ -105,7 +104,6 @@ function fallbackIntentTypes(prompt: string, attachments: AgentAttachment[]) {
   if (!sourceVideoManage && /(https?:\/\/|\u5206\u4eab\u94fe\u63a5|\u4e0b\u8f7d|download|import).*(tiktok|\u89c6\u9891|video)/.test(text)) intents.push('Intent.SourceVideoImport')
   if (sourceVideoManage) intents.push('Intent.SourceVideoManage')
   if (/(\u5546\u54c1\u520a\u767b|listing).*(\u751f\u6210|generate)/.test(text)) intents.push('Intent.ListingGenerate')
-  if (/(\u5546\u54c1\u520a\u767b|listing).*(\u5bfc\u51fa|export)/.test(text)) intents.push('Intent.ListingExport')
   if (listingManage) intents.push('Intent.ListingManage')
   if (creativeManage) intents.push('Intent.TiktokCreativeManage')
   if (/(\u751f\u4ea7\u6279\u6b21|\u751f\u4ea7\u4efb\u52a1|production batch|production task).*(\u521b\u5efa|\u751f\u6210|create)/.test(text)) intents.push('Intent.ProductionBatchCreate')

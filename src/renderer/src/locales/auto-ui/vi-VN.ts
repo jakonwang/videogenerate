@@ -119,7 +119,7 @@ export const autoUiViVN = {
   "k_12fefde201ec": "Kết xuất hàng loạt...",
   "k_130448bce675": "tạm dừng",
   "k_13191048151a": "Làm mới bản xem trước",
-  "k_13ba9420d681": "Quản lý sản phẩm của bạn và xuất các mẫu Excel thư ký cửa hàng theo lô",
+  "k_13ba9420d681": "Quản lý sản phẩm, tạo tiêu đề và ảnh sản phẩm hàng loạt",
   "k_140953ff6916": "Thích hợp cho các phụ kiện, mỹ phẩm và các mặt hàng có họa tiết, tầm nhìn cao cấp hơn và giống với danh hiệu cây đơn Gawker hơn.",
   "k_143b1332cb1f": "Bị ràng buộc",
   "k_146e6100be2f": "Tiêu đề bìa video ngắn thương mại điện tử Việt Nam, ký tự màu đỏ và trắng có độ tương phản cao, cảm giác biểu tượng mạnh mẽ hơn.",

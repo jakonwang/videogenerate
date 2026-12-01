@@ -2,12 +2,6 @@ import type { TiktokListingCategory, TiktokListingLanguage } from '../../../shar
 export type { TiktokListingCategory, TiktokListingLanguage }
 export type TiktokListingGenerationStatus = 'idle' | 'generating' | 'done' | 'failed'
 
-export type TiktokListingExportCategoryConfig = {
-  category: TiktokListingCategory
-  categoryId: string
-  productAttributes: string
-}
-
 export type TiktokListingImage = {
   id: string
   filePath: string

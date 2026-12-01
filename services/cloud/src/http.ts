@@ -254,7 +254,6 @@ export function createCloudHttpHandler(config: CloudConfig, service: CloudServic
   // 上架助手导出 Excel：图片的对外链接
   // 网页显示自己的图片 / 视频用的签名链接
   route('POST', '/api/v1/sync/file-links', (ctx) => generation.fileLinks(user(ctx).id, ctx.body as any))
-  route('POST', '/api/v1/ai/public-urls', (ctx) => generation.publicUrls(member(ctx).id, ctx.body as any))
   // 平台下载参考图用的签名链接（不需要登录，靠签名和有效期）
   route('GET', '/api/v1/public-files/:id', (ctx) => {
     const userId = generation.verifyPublicLink(ctx.params.id, query(ctx))

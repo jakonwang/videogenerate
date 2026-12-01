@@ -1,8 +1,8 @@
 import { productCategoryLabel } from '@shared/productCategories'
 import { SYNC_COLLECTIONS, type SyncFileRef, type SyncListing } from '@shared/cloud/sync'
 import { buildTiktokListingImagePrompt } from '@shared/tiktokListingPrompts'
-import { mergeListingExportConfigs, normalizeGeneratedTitle, type ListingExportCategoryConfig } from '@shared/tiktokListingExport'
-import { getRecord, listRecords, saveRecord } from './sync'
+import { normalizeGeneratedTitle } from '@shared/tiktokListingTitle'
+import { listRecords, saveRecord } from './sync'
 import {
   buildTiktokListingDescriptionPrompt,
   buildTiktokListingTitlePrompt,
@@ -145,13 +145,3 @@ export async function refreshListings(): Promise<number> {
   return still
 }
 
-/* ------------------------------------------------------------------ 导出店小秘 Excel */
-
-const EXPORT_CONFIG_ID = 'config'
-export async function loadExportConfigs(): Promise<ListingExportCategoryConfig[]> {
-  const record = await getRecord<{ configs: ListingExportCategoryConfig[] }>(SYNC_COLLECTIONS.listingExportConfig, EXPORT_CONFIG_ID)
-  return mergeListingExportConfigs(record?.data?.configs ?? [])
-}
-export async function saveExportConfigs(configs: ListingExportCategoryConfig[]) {
-  await saveRecord(SYNC_COLLECTIONS.listingExportConfig, EXPORT_CONFIG_ID, { configs: mergeListingExportConfigs(configs) })
-}
