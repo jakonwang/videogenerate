@@ -21,6 +21,22 @@ if (!sourceArg || !targetArg || !namesArg) {
 }
 const dry = flags.includes('--dry')
 const withClosure = flags.includes('--closure')
+// --pure：只允许搬不带运行时状态的代码（用于 Vue <script setup>：那里的顶层代码每个组件实例各执行一次，
+// ref()/computed()/useXxx() 这类常量搬到模块里就变成所有实例共用一份）。初始化里有函数调用 / new / await 的常量一律拒绝。
+const pure = flags.includes('--pure')
+function hasRuntimeInitializer(stmt) {
+  if (!ts.isVariableStatement(stmt)) return false
+  let found = false
+  const visit = (node) => {
+    if (found) return
+    // 箭头函数 / 函数表达式内部的调用只在被调用时执行，不算初始化时的状态
+    if (ts.isArrowFunction(node) || ts.isFunctionExpression(node)) return
+    if (ts.isCallExpression(node) || ts.isNewExpression(node) || ts.isAwaitExpression(node) || ts.isTaggedTemplateExpression(node)) { found = true; return }
+    ts.forEachChild(node, visit)
+  }
+  for (const d of stmt.declarationList.declarations) if (d.initializer) visit(d.initializer)
+  return found
+}
 const sourcePath = path.resolve(sourceArg)
 const targetPath = path.resolve(targetArg)
 const text = fs.readFileSync(sourcePath, 'utf8')
@@ -80,7 +96,42 @@ function referencedNames(stmt) {
   return out
 }
 
-const requested = namesArg.split(',').map((s) => s.trim()).filter(Boolean)
+/**
+ * 名字列表写 @auto-pure：自动选出所有能安全搬走的声明——先排除带运行时状态的常量和 let，
+ * 再反复排除依赖了已被排除者的声明，直到不再变化。Vue 的 defineProps/defineEmits/withDefaults
+ * 里用到的类型也排除（编译器要在 .vue 文件里解析它们）。
+ */
+function autoPureNames() {
+  const macroTypes = new Set()
+  const visitMacros = (node) => {
+    if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && ['defineProps', 'defineEmits', 'withDefaults', 'defineModel', 'defineSlots'].includes(node.expression.text)) {
+      const collect = (n) => { if (ts.isTypeReferenceNode(n) && ts.isIdentifier(n.typeName)) macroTypes.add(n.typeName.text); ts.forEachChild(n, collect) }
+      ts.forEachChild(node, collect)
+    }
+    ts.forEachChild(node, visitMacros)
+  }
+  visitMacros(sf)
+  const candidates = new Set()
+  for (const stmt of new Set(decls.values())) {
+    const names = declaredNames(stmt)
+    if (isMutableVar(stmt) || hasRuntimeInitializer(stmt)) continue
+    if (names.some((n) => macroTypes.has(n))) continue
+    candidates.add(stmt)
+  }
+  let shrinking = true
+  while (shrinking) {
+    shrinking = false
+    for (const stmt of [...candidates]) {
+      for (const ref of referencedNames(stmt)) {
+        const dep = decls.get(ref)
+        if (dep && dep !== stmt && !candidates.has(dep)) { candidates.delete(stmt); shrinking = true; break }
+      }
+    }
+  }
+  return [...candidates].flatMap(declaredNames)
+}
+const requested = namesArg === '@auto-pure' ? autoPureNames() : namesArg.split(',').map((s) => s.trim()).filter(Boolean)
+if (!requested.length) { console.log('nothing to move'); process.exit(0) }
 for (const name of requested) if (!decls.has(name)) { console.error(`not a top-level declaration: ${name}`); process.exit(1) }
 
 // 要搬的语句集合（按语句去重：一条 const 语句可能声明多个名字）
@@ -106,6 +157,7 @@ const neededImports = new Map() // spec -> Map(local -> {imported, typeOnly})
 const staysButNeeded = new Set()
 for (const stmt of moving) {
   if (isMutableVar(stmt)) problems.push(`module-level mutable state: ${declaredNames(stmt).join(', ')} (let/var cannot be moved safely)`)
+  if (pure && hasRuntimeInitializer(stmt)) problems.push(`runtime state (initialiser calls a function): ${declaredNames(stmt).join(', ')}`)
   for (const ref of referencedNames(stmt)) {
     if (movingNames.has(ref)) continue
     if (decls.has(ref)) staysButNeeded.add(ref)
