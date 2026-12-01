@@ -124,6 +124,8 @@
   .vg-input, .vg-select, .vg-textarea { height: 34px; padding: 0 10px; font-weight: 400; background: var(--theme-input); border: 1px solid var(--theme-border); border-radius: var(--vg-radius-sm); color: var(--theme-text); font-size: 13px; outline: none; transition: border-color .15s, box-shadow .15s; min-width: 0; }
   .vg-input::placeholder, .vg-textarea::placeholder { color: var(--theme-text-muted); }
   .vg-select { cursor: pointer; padding-right: 6px; }
+  /* 原生下拉的选项列表由系统绘制、底色常是白的，却继承了深色主题的浅色字，导致选项看不清：跟主题统一配色 */
+  .vg-select option { background-color: var(--theme-panel); color: var(--theme-text); }
   .vg-textarea { height: auto; padding: 9px 12px; resize: vertical; line-height: 1.55; }
   .vg-input:focus, .vg-select:focus, .vg-textarea:focus { border-color: var(--vg-accent); box-shadow: 0 0 0 3px var(--vg-accent-soft); }
   .vg-input:disabled, .vg-select:disabled, .vg-textarea:disabled { opacity: .6; cursor: not-allowed; }
