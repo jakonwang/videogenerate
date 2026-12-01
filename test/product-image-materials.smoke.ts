@@ -236,16 +236,7 @@ async function main() {
       /Source image file does not exist/,
     )
 
-    const options = await productImageMaterialsService.listHermesMaterialOptionsForProduct({
-      productId: product.id,
-      limit: 8,
-    })
-
-    assert.equal(options.category, 'ring')
-    assert.equal(options.options.length, 8)
-    assert.equal(options.options[0]?.id, 'mat-1')
-    assert.equal(options.options[0]?.index, 1)
-
+    // （为 Hermes 列素材选项的接口随 Hermes 在 v5.0.125 一起删除了）
     await productImageMaterialsService.markMaterialUsed('mat-1')
     const updated = await productImageMaterialsRepo.getMaterial('desktop-local', 'mat-1')
     assert.equal(updated?.usageStatus, 'used')

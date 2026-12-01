@@ -77,7 +77,9 @@ async function main() {
   })
 
   const compiledPrompt = String(preview.effectiveShot.compiledPrompt || '')
-  assert.match(compiledPrompt, /gentle visible sense of progression|controlled handheld motion that still feels alive/i)
+  // da5c48a5: the video prompt follows the reference shot (no invented rhythm lines). A shot marked "static" with no
+  // camera description still gets real handheld camera motion by default, not a "mostly static" shot.
+  assert.match(compiledPrompt, /Camera Motion: Implement [^\n]*camera movement[^\n]*physically real/i)
   assert.doesNotMatch(compiledPrompt, /mostly static handheld shot with tiny natural micro movement/i)
 
   console.log('clone shot video service preview motion defaults smoke test passed')
