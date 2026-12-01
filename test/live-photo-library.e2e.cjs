@@ -89,7 +89,9 @@ async function main() {
     await page.locator('[data-testid="live-photo-remove-lp-done"]').waitFor({ state: 'visible' })
     await page.locator('.lp-library').screenshot({ path: join(shots, '02-more-menu.png') })
     await page.keyboard.press('Escape')
-    await page.locator('.lp-library h2').first().click()
+    // 点菜单外任意处关闭（库页头已没有标题可点）
+    await page.evaluate(() => document.body.click())
+    await page.locator('[data-testid="live-photo-remove-lp-done"]').waitFor({ state: 'hidden' })
 
     // Detail of the waiting task: what it waits for, how long, and the model calls only under 技术详情.
     await page.locator('[data-testid="live-photo-details-lp-waiting"]').click()

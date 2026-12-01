@@ -920,7 +920,8 @@ async function createModelTask(options?: { selectAsActive?: boolean }) {
     modelTaskId.value = nextTaskId
   }
   await refreshModelTasks()
-  return modelTaskId.value
+  // 批量生成不切换当前任务，但每个模特要用自己新建的任务
+  return nextTaskId
 }
 
 async function pickModelReferenceImage() {

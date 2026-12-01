@@ -1,49 +1,40 @@
-const fs = require('node:fs');
-const path = require('node:path');
-const os = require('node:os');
-const assert = require('node:assert/strict');
-const { _electron: electron } = require('playwright');
+/**
+ * 实况图（参考图 → 实况）桌面端界面回归：选商品、选参考图、创建任务，等本地模拟生成打包完成，
+ * 在「库」里勾选并导出，检查成片视频被复制到选的目录、卡片菜单里能打开所在文件夹。
+ *
+ * 不登录云端、不调真实模型：用关授权的构建 + 临时数据目录，凭据里打开 allowMockWhenNoKey 走本地模拟。
+ * 用法：VG_LICENSE_MODE=off npx electron-vite build && node test/live-photo-desktop.e2e.cjs [截图目录]
+ */
+const fs = require('node:fs')
+const path = require('node:path')
+const os = require('node:os')
+const assert = require('node:assert/strict')
+const { execFileSync } = require('node:child_process')
+const { _electron: electron } = require('playwright')
+const ffmpeg = require('ffmpeg-static')
 
-const ROOT = path.resolve(__dirname, '..');
-const ARTIFACT_DIR = path.join(ROOT, 'test', 'artifacts', 'live-photo-desktop');
-const TEST_IMAGE =
-  process.env.LIVE_PHOTO_TEST_IMAGE ||
-  path.join(ROOT, 'test', 'artifacts', 'product-library-desktop', '03-image-uploaded.png');
-const TEST_PHONE = process.env.PRODUCT_LIBRARY_TEST_PHONE || '13800138000';
-const TEST_CODE = process.env.PRODUCT_LIBRARY_TEST_CODE || '123456';
-
-function ensureDir(dir) {
-  fs.mkdirSync(dir, { recursive: true });
-}
+const ROOT = path.resolve(__dirname, '..')
+const PRODUCT_NAME = 'Live Photo Smoke Product'
 
 async function waitFor(condition, timeoutMs, intervalMs = 250) {
-  const startedAt = Date.now();
+  const startedAt = Date.now()
   while (Date.now() - startedAt < timeoutMs) {
-    if (await condition()) return true;
-    await new Promise((resolve) => setTimeout(resolve, intervalMs));
+    const value = await condition()
+    if (value) return value
+    await new Promise((resolve) => setTimeout(resolve, intervalMs))
   }
-  throw new Error(`Timed out after ${timeoutMs}ms`);
-}
-
-async function screenshot(page, name) {
-  const filePath = path.join(ARTIFACT_DIR, `${name}.png`);
-  await page.screenshot({ path: filePath, fullPage: true });
-  return filePath;
+  throw new Error(`Timed out after ${timeoutMs}ms`)
 }
 
 async function openLivePhoto(page) {
-  await page.waitForLoadState('domcontentloaded');
-  await page.evaluate(() => {
-    location.hash = '#/plugins/live-photo-generator';
-  });
-  await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => location.hash.includes('/plugins/live-photo-generator') || location.hash.includes('/home'), { timeout: 30000 });
-  await page.waitForSelector('[data-testid="live-photo-page"]', { timeout: 30000 });
+  await page.evaluate(() => { window.location.hash = '#/plugins/live-photo-generator' })
+  await page.waitForSelector('[data-testid="live-photo-page"]', { timeout: 30000 })
 }
 
-async function ensureMockCredentials(page) {
+async function useMockGeneration(page) {
   await page.evaluate(async () => {
-    const current = await window.api.clone.getModelCredentials();
+    const current = await window.api.clone.getModelCredentials()
+    const off = (hub) => ({ ...(hub || {}), enabled: false, apiKey: '' })
     await window.api.clone.setModelCredentials({
       ...current,
       allowMockWhenNoKey: true,
@@ -52,256 +43,138 @@ async function ensureMockCredentials(page) {
       seedanceApiKey: '',
       grsaiApiKey: '',
       klingApiKey: '',
-      ai666Hub: {
-        ...(current.ai666Hub || {}),
-        enabled: false,
-        apiKey: '',
-      },
-      vectorEngineHub: {
-        ...(current.vectorEngineHub || {}),
-        enabled: false,
-        apiKey: '',
-      },
-      xibapiHub: {
-        ...(current.xibapiHub || {}),
-        enabled: false,
-        apiKey: '',
-      },
-      apifoxHub: {
-        ...(current.apifoxHub || {}),
-        enabled: false,
-        apiKey: '',
-      },
-    });
-  });
+      ai666Hub: off(current.ai666Hub),
+      vectorEngineHub: off(current.vectorEngineHub),
+      xibapiHub: off(current.xibapiHub),
+      apifoxHub: off(current.apifoxHub),
+    })
+  })
 }
 
-async function ensureProduct(page, imagePath) {
-  return await page.evaluate(async (inputPath) => {
-    const list = await window.api.products.list();
-    const existing = list.find((item) => String(item.name || '').trim() === 'Live Photo Smoke Product');
-    if (existing) return existing.id;
+async function seedProduct(page, imagePath) {
+  return await page.evaluate(async ({ inputPath, name }) => {
     const created = await window.api.products.upsert({
-      name: 'Live Photo Smoke Product',
+      name,
       type: 'general',
-      images: [
-        {
-          id: `img-${Date.now()}`,
-          productId: 'pending',
-          filePath: inputPath,
-          fileName: 'live-photo-source.png',
-          fileSize: 1,
-          createdAt: Date.now(),
-          updatedAt: Date.now(),
-          isCover: true,
-        },
-      ],
+      images: [{ id: `img-${Date.now()}`, productId: 'pending', filePath: inputPath, fileName: 'live-photo-source.png', fileSize: 1, createdAt: Date.now(), updatedAt: Date.now(), isCover: true }],
       coverImagePath: inputPath,
       analysisBoardPath: inputPath,
       analysisBoardStatus: 'done',
       canonicalSourcePath: inputPath,
       canonicalSourceStatus: 'done',
-    });
-    return created.id;
-  }, imagePath);
-}
-
-async function clearLivePhotoItems(page) {
-  await page.evaluate(async () => {
-    const items = await window.api.livePhoto.list();
-    for (const item of items) {
-      await window.api.livePhoto.remove(item.id);
-    }
-  });
+    })
+    return created.id
+  }, { inputPath: imagePath, name: PRODUCT_NAME })
 }
 
 async function main() {
-  ensureDir(ARTIFACT_DIR);
-  if (!fs.existsSync(TEST_IMAGE)) throw new Error(`Test image missing: ${TEST_IMAGE}`);
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'videogen-live-photo-desktop-'))
+  const userDataDir = path.join(root, 'userData')
+  const dataDir = path.join(userDataDir, '.videogenerate')
+  const exportDir = path.join(root, 'export')
+  const shots = process.argv[2] || path.join(root, 'shots')
+  for (const dir of [dataDir, exportDir, shots]) fs.mkdirSync(dir, { recursive: true })
+  const testImage = path.join(root, 'reference.png')
+  execFileSync(ffmpeg, ['-y', '-f', 'lavfi', '-i', 'testsrc=size=720x1280', '-frames:v', '1', testImage], { stdio: 'ignore' })
 
-  const exportDir = fs.mkdtempSync(path.join(os.tmpdir(), 'live-photo-export-'));
-  const isolatedRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'videogen-live-photo-desktop-'));
-  const isolatedUserDataDir = path.join(isolatedRoot, 'userData');
-  const isolatedDataDir = path.join(isolatedUserDataDir, '.videogenerate');
-  ensureDir(isolatedUserDataDir);
-  ensureDir(isolatedDataDir);
-  const report = {
-    startedAt: new Date().toISOString(),
-    testImage: TEST_IMAGE,
-    exportDir,
-    isolatedUserDataDir,
-    isolatedDataDir,
-    createdProductId: '',
-    steps: [],
-  };
-
-  const app = await electron.launch({
-    args: ['.'],
-    env: {
-      ...process.env,
-      VG_APP_ENV: 'development',
-      VG_ALLOW_MOCK_GENERATION: 'true',
-      VIDEOGENERATE_USER_DATA_DIR: isolatedUserDataDir,
-      VIDEOGENERATE_DATA_DIR: isolatedDataDir,
-    },
-  });
-  const page = await app.firstWindow();
-
+  let app
   try {
-    await openLivePhoto(page);
-    await ensureMockCredentials(page);
-    await clearLivePhotoItems(page);
-    await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('[data-testid="live-photo-page"]', { timeout: 30000 });
-    report.steps.push({ step: 'open-live-photo', screenshot: await screenshot(page, '01-live-photo-home') });
+    app = await electron.launch({
+      args: ['.'],
+      cwd: ROOT,
+      env: {
+        ...process.env,
+        VG_APP_ENV: 'development',
+        VG_ALLOW_MOCK_GENERATION: 'true',
+        VIDEOGENERATE_USER_DATA_DIR: userDataDir,
+        VIDEOGENERATE_DATA_DIR: dataDir,
+      },
+    })
+    const page = await app.firstWindow()
+    await page.setViewportSize({ width: 1480, height: 920 }).catch(() => undefined)
+    await page.waitForLoadState('domcontentloaded')
 
-    report.createdProductId = await ensureProduct(page, TEST_IMAGE);
-    await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('[data-testid="live-photo-page"]', { timeout: 30000 });
+    await useMockGeneration(page)
+    const productId = await seedProduct(page, testImage)
+    // 重新加载，让页面读到刚预置的商品和凭据
+    await page.reload({ waitUntil: 'domcontentloaded' })
+    await openLivePhoto(page)
+    await page.screenshot({ path: path.join(shots, '01-live-photo-home.png') })
 
-    await page.evaluate((testImage) => {
-      window.__VG_TEST_pickFiles = async () => [testImage];
-    }, TEST_IMAGE);
-    await page.evaluate((dir) => {
-      window.__VG_TEST_pickDirCalled = 0;
-      window.__VG_TEST_exportItemsCalled = 0;
-      window.__VG_TEST_lastExportPayload = null;
-      window.__VG_TEST_pickDir = async () => {
-        window.__VG_TEST_pickDirCalled += 1;
-        return dir;
-      };
-      const originalExportItems = window.api.livePhoto.exportItems;
-      window.api.livePhoto.exportItems = async (payload) => {
-        window.__VG_TEST_exportItemsCalled += 1;
-        window.__VG_TEST_lastExportPayload = payload;
-        return await originalExportItems(payload);
-      };
-    }, exportDir);
+    await page.evaluate(({ image, dir }) => {
+      window.__VG_TEST_pickFiles = async () => [image]
+      window.__VG_TEST_pickDir = async () => dir
+    }, { image: testImage, dir: exportDir })
 
-    await page.click('[data-testid="live-photo-product-select"]');
-    await page.locator('.product-dialog__card').filter({ hasText: report.createdProductId }).click();
-    await page.click('[data-testid="live-photo-pick-reference"]');
+    // 选商品 → 选参考图
+    await page.click('[data-testid="live-photo-product-select"]')
+    await page.locator('.product-dialog__card').filter({ hasText: PRODUCT_NAME }).first().click()
+    await page.locator('[data-testid="live-photo-pick-reference"]').first().click()
     await page.waitForFunction(() => {
-      const input = document.querySelector('[data-testid="live-photo-reference-path"]');
-      return Boolean(input && String(input.value || '').trim().length > 0);
-    }, { timeout: 30000 });
-    report.steps.push({ step: 'reference-picked', screenshot: await screenshot(page, '02-reference-picked') });
+      const input = document.querySelector('[data-testid="live-photo-reference-path"]')
+      return Boolean(input && String(input.value || '').trim())
+    }, null, { timeout: 30000 })
+    await page.screenshot({ path: path.join(shots, '02-reference-picked.png') })
 
-    await page.click('[data-testid="live-photo-create-reference"]', { force: true });
-    await page.click('[data-testid="live-photo-tab-library"]');
-    await page.waitForFunction(() => {
-      return document.querySelectorAll('[data-testid^="live-photo-item-"]').length >= 1;
-    }, { timeout: 30000 });
-    report.steps.push({ step: 'item-created', screenshot: await screenshot(page, '03-item-created') });
+    // 创建后自动切到「库」，出现一张任务卡
+    await page.click('[data-testid="live-photo-create-reference"]')
+    const card = page.locator('[data-testid^="live-photo-item-"]').first()
+    await card.waitFor({ timeout: 30000 })
+    const itemId = String(await card.getAttribute('data-testid')).replace('live-photo-item-', '')
+    assert.ok(itemId, 'expected a created Live Photo item')
+    const created = await page.evaluate(async (id) => (await window.api.livePhoto.list()).find((item) => item.id === id), itemId)
+    assert.equal(created.productId, productId, 'item belongs to the picked product')
+    assert.match(String(created.sourceType), /^reference/, 'item comes from the reference flow')
+    await page.screenshot({ path: path.join(shots, '03-item-created.png') })
 
-    const firstItemId = await page.evaluate(() => {
-      const cards = Array.from(document.querySelectorAll('[data-testid^="live-photo-item-"]'));
-      const firstCard = cards[0];
-      if (!firstCard) return '';
-      return String(firstCard.getAttribute('data-testid') || '').replace('live-photo-item-', '');
-    });
-    assert.ok(firstItemId, 'Expected a created Live Photo item');
     await waitFor(
-      async () =>
-        await page.evaluate(async (itemId) => {
-          const items = await window.api.livePhoto.list();
-          return items.some((item) => item.id === itemId && item.packagingStatus === 'completed');
-        }, firstItemId),
+      () => page.evaluate(async (id) => (await window.api.livePhoto.list()).some((item) => item.id === id && item.packagingStatus === 'completed'), itemId),
+      120000,
+    )
+
+    // 勾选卡片 → 批量栏出现「导出选中」
+    await page.locator(`[data-testid="live-photo-item-${itemId}"] .lpc__check`).click()
+    await page.waitForFunction((id) => document.querySelector(`[data-testid="live-photo-select-${id}"]`)?.checked, itemId, { timeout: 30000 })
+    const exportButton = page.locator('[data-testid="live-photo-export-selected"]')
+    await exportButton.waitFor({ timeout: 30000 })
+    await exportButton.click()
+
+    const exported = await waitFor(
+      () => page.evaluate(async (id) => (await window.api.livePhoto.list()).find((item) => item.id === id && item.exportBundlePath) || null, itemId),
       90000,
-    );
+    ).catch(async (error) => {
+      const debug = await page.evaluate(async (id) => ({
+        notice: document.querySelector('[data-testid="live-photo-notice"]')?.textContent || '',
+        error: document.querySelector('[data-testid="live-photo-error"]')?.textContent || '',
+        item: (await window.api.livePhoto.list()).find((item) => item.id === id) || null,
+      }), itemId)
+      console.error('[live-photo-desktop] export debug:', JSON.stringify(debug, null, 2))
+      throw error
+    })
+    await page.screenshot({ path: path.join(shots, '04-item-exported.png') })
 
-    const firstItemCheck = page.locator(`[data-testid="live-photo-item-${firstItemId}"] .live-console-row__check span`);
-    await firstItemCheck.click();
-    await page.waitForFunction((itemId) => {
-      const input = document.querySelector(`[data-testid="live-photo-select-${itemId}"]`);
-      return Boolean(input && input.checked);
-    }, firstItemId, { timeout: 30000 });
-    await page.waitForFunction(() => {
-      const button = document.querySelector('[data-testid="live-photo-export-selected"]');
-      return Boolean(button && !button.disabled);
-    }, { timeout: 30000 });
-    await page.evaluate(() => {
-      const button = document.querySelector('[data-testid="live-photo-export-selected"]');
-      if (!button) throw new Error('Missing export selected button');
-      button.click();
-    });
-    let exportedItem = null;
-    try {
-      exportedItem = await waitFor(
-        async () =>
-          await page.evaluate(async (itemId) => {
-            const items = await window.api.livePhoto.list();
-            return (
-              items.find((item) => item.id === itemId && item.exportBundlePath && item.packagingMetadataBridgePath) || null
-            );
-          }, firstItemId),
-        90000,
-      );
-    } catch (error) {
-      const exportDebug = await page.evaluate(async (itemId) => {
-        const items = await window.api.livePhoto.list();
-        const target = items.find((item) => item.id === itemId) || null;
-        const notice = document.querySelector('[data-testid="live-photo-notice"]')?.textContent || '';
-        const errorText = document.querySelector('[data-testid="live-photo-error"]')?.textContent || '';
-        const selected = document.querySelector(`[data-testid="live-photo-select-${itemId}"]`);
-        const button = document.querySelector('[data-testid="live-photo-export-selected"]');
-        let manualInvokeResult = null;
-        let manualInvokeError = '';
-        try {
-        } catch (error) {
-          manualInvokeError = error?.message || String(error || '');
-        }
-        return {
-          notice,
-          errorText,
-          pickDirCalled: Number(window.__VG_TEST_pickDirCalled || 0),
-          exportItemsCalled: Number(window.__VG_TEST_exportItemsCalled || 0),
-          lastExportPayload: window.__VG_TEST_lastExportPayload || null,
-          manualInvokeError,
-          selectedChecked: Boolean(selected && selected.checked),
-          exportButtonDisabled: Boolean(button && button.disabled),
-          target,
-        };
-      }, firstItemId);
-      console.error('[live-photo-desktop] export debug:', JSON.stringify(exportDebug, null, 2));
-      throw error;
-    }
-    await page.waitForFunction((itemId) => {
-      const button = document.querySelector(`[data-testid="live-photo-metadata-${itemId}"]`);
-      return Boolean(button && !button.disabled);
-    }, firstItemId, { timeout: 30000 });
-    report.steps.push({ step: 'item-exported', screenshot: await screenshot(page, '04-item-exported') });
+    // 导出 = 把成片视频复制到选的目录（文件名带商品名和任务号）
+    const exportedPath = String(exported.exportBundlePath)
+    assert.equal(path.dirname(exportedPath), exportDir, `exported into the picked directory: ${exportedPath}`)
+    assert.ok(fs.statSync(exportedPath).size > 0, 'exported video is not empty')
+    assert.ok(path.basename(exportedPath).includes(PRODUCT_NAME), `file name carries the product name: ${exportedPath}`)
+    const exportedFiles = fs.readdirSync(exportDir)
+    await page.waitForFunction(() => /1/.test(document.querySelector('[data-testid="live-photo-notice"]')?.textContent || ''), null, { timeout: 10000 })
 
-    const firstBundleDir = path.dirname(String(exportedItem.exportBundlePath || ''));
-    assert.ok(fs.existsSync(firstBundleDir), 'Expected exported Live Photo bundle directory');
-    const bundleFiles = fs.readdirSync(firstBundleDir);
-    assert.ok(bundleFiles.some((item) => item.endsWith('.livephoto.json')), 'Expected .livephoto.json bundle file');
-    assert.ok(bundleFiles.some((item) => item.endsWith('.asset-metadata.json')), 'Expected metadata bridge file');
+    // 卡片「更多」菜单里能打开所在文件夹
+    await page.locator(`[data-testid="live-photo-more-${itemId}"]`).click()
+    const revealButton = page.locator(`[data-testid="live-photo-reveal-${itemId}"]`)
+    await revealButton.waitFor({ timeout: 10000 })
+    assert.equal(await revealButton.isDisabled(), false, 'reveal menu entry is enabled')
 
-    const metadataButton = page.locator(`[data-testid="live-photo-metadata-${firstItemId}"]`);
-    assert.equal(await metadataButton.isVisible(), true);
-    assert.equal(await metadataButton.isDisabled(), false);
-
-    report.bundleDir = firstBundleDir;
-    report.bundleFiles = bundleFiles;
-    report.status = 'passed';
-    report.finishedAt = new Date().toISOString();
-    console.log(JSON.stringify(report, null, 2));
+    console.log(`live photo desktop e2e: ok (${exportedFiles.length} file exported, screenshots in ${shots})`)
   } finally {
-    try {
-      await page.evaluate(() => {
-        delete window.__VG_TEST_pickFiles;
-        delete window.__VG_TEST_pickDir;
-        delete window.__VG_TEST_pickDirCalled;
-        delete window.__VG_TEST_exportItemsCalled;
-        delete window.__VG_TEST_lastExportPayload;
-      });
-    } catch {}
-    await app.close().catch(() => {});
+    await app?.close().catch(() => undefined)
+    if (!process.argv[2]) fs.rmSync(root, { recursive: true, force: true })
   }
 }
 
-main().catch((error) => {
-  console.error('[live-photo-desktop] failed:', error);
-  process.exitCode = 1;
-});
+main().then(() => process.exit(0)).catch((error) => {
+  console.error('[live-photo-desktop] failed:', error)
+  process.exit(1)
+})

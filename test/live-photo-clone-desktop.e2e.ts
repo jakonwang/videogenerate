@@ -1,3 +1,10 @@
+/**
+ * 复刻分镜 → 实况图桌面端界面回归：本测试进程直接往临时数据目录写一个带分镜视频的复刻项目，
+ * 再启动应用确认已没有「复刻分镜」创建入口，经 window.api 把分镜排进实况任务，在「库」里勾选导出。
+ *
+ * 不登录云端：用关授权的构建（否则会先跳登录页）+ 临时 VIDEOGENERATE_USER_DATA_DIR / VIDEOGENERATE_DATA_DIR。
+ * 用法：VG_LICENSE_MODE=off npx electron-vite build && npx tsx test/live-photo-clone-desktop.e2e.ts
+ */
 import fs from 'node:fs'
 import path from 'node:path'
 import os from 'node:os'
