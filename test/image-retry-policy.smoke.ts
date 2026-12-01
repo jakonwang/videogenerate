@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readModuleSourceSync } from './fixtures/moduleSource'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { resolveLivePhotoImageRetryFailure } from '../src/main/modules/live-photo/retryPolicy'
@@ -52,7 +53,7 @@ assert.ok(backedOffPollDelay >= 20_000 && backedOffPollDelay <= 23_000)
 assert.ok(maximumPollDelay >= 30_000 && maximumPollDelay <= 33_000)
 
 const root = process.cwd()
-const livePhotoService = readFileSync(join(root, 'src/main/modules/live-photo/service.ts'), 'utf8')
+const livePhotoService = readModuleSourceSync('live-photo')
 const livePhotoView = readFileSync(join(root, 'src/renderer/src/ui/views/LivePhotoGeneratorView.vue'), 'utf8')
 const tiktokService = readFileSync(join(root, 'src/main/modules/tiktok-creative-studio/service.ts'), 'utf8')
 const tiktokView = readFileSync(join(root, 'src/renderer/src/ui/views/TiktokCreativeStudioView.vue'), 'utf8')

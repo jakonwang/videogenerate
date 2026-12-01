@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readModuleSourceSync } from './fixtures/moduleSource'
 import { readFileSync } from 'node:fs'
 import { buildStyleReferenceMotionPrompt } from '../src/main/modules/style-reference/service'
 
@@ -26,7 +27,7 @@ assert.match(empty, /Camera: follow the framing of the first frame/)
 assert.doesNotMatch(empty, /Lighting:|Background:|Action:/)
 
 // 图生视频: the template branch must not reuse the default near-static negatives that ban camera moves.
-const livePhoto = readFileSync('src/main/modules/live-photo/service.ts', 'utf-8')
+const livePhoto = readModuleSourceSync('live-photo')
 const branch = livePhoto.slice(livePhoto.indexOf('function buildStyleReferenceLivePhotoVideoPrompts'), livePhoto.indexOf('function buildLivePhotoVideoPrompts'))
 assert.ok(branch.length > 0)
 assert.doesNotMatch(branch, /'camera orbit'|'rapid push in'|'handheld sway'/)

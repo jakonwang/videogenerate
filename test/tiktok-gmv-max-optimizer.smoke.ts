@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readModuleSourceSync } from './fixtures/moduleSource'
 import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
@@ -1511,7 +1512,7 @@ async function main() {
     /code=40002, filtering is required/,
   )
 
-  const serviceSource = await readFile(new URL('../src/main/modules/tiktok-gmv-max/service.ts', import.meta.url), 'utf8')
+  const serviceSource = readModuleSourceSync('tiktok-gmv-max')
   const campaignQuerySource = serviceSource.slice(
     serviceSource.indexOf("gmvMaxMcpClient.call(binding.connectionId, 'gmv_max_campaign_get'"),
     serviceSource.indexOf('const currentRows = findArray', serviceSource.indexOf("gmvMaxMcpClient.call(binding.connectionId, 'gmv_max_campaign_get'")),

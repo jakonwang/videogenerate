@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { readModuleSourceSync } from './fixtures/moduleSource'
 import sharp from 'sharp'
 import { normalizeTiktokCookies } from '../src/main/modules/tiktok-creative-studio/accounts'
 import { createTiktokZoomedLastFrame, normalizeTiktokPreparedImageAspect } from '../src/main/modules/tiktok-creative-studio/imageAspect'
@@ -72,7 +73,7 @@ async function main() {
   const officialClient = await readFile(join(root, 'src/main/modules/tiktok-creative-studio/officialClient.ts'), 'utf8')
   const publisherClient = await readFile(join(root, 'src/main/modules/tiktok-publisher/creatokClient.ts'), 'utf8')
   const publisherService = await readFile(join(root, 'src/main/modules/tiktok-publisher/service.ts'), 'utf8')
-  const livePhotoService = await readFile(join(root, 'src/main/modules/live-photo/service.ts'), 'utf8')
+  const livePhotoService = readModuleSourceSync('live-photo')
   const runtimeLogDialog = await readFile(join(root, 'src/renderer/src/ui/components/RuntimeLogDialog.vue'), 'utf8')
 
   assert.match(view, /tr\("autoUi\.k_3a73e3f67a57"\)/)

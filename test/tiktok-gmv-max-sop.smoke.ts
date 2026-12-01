@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readModuleSourceSync } from './fixtures/moduleSource'
 import { mkdtemp, readFile, rm, readdir } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
@@ -385,7 +386,7 @@ async function main() {
   assert.match(rendererSource, /item\.status === 'executed' && item\.platformStateVerified/)
   assert.match(rendererSource, /actionPayload: \{ operation, creativeId: item\.creativeId \}/)
   assert.doesNotMatch(rendererSource, /gmvMaxSop\.dna\.draft/)
-  const serviceSource = await readFile(path.join(process.cwd(), 'src/main/modules/tiktok-gmv-max/service.ts'), 'utf8')
+  const serviceSource = readModuleSourceSync('tiktok-gmv-max')
   assert.match(serviceSource, /Shadow recommendations require explicit approval before TikTok execution/)
   assert.match(serviceSource, /promoteGmvMaxRecommendationToLive/)
   const recalculationSource = serviceSource.slice(serviceSource.indexOf('async function recalculateSopInternal'), serviceSource.indexOf('function nestedSopCreativeValue'))
