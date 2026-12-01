@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
+import { readCloneServiceSource } from './fixtures/cloneServiceSource'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
 async function main() {
-  const filePath = join(process.cwd(), 'src', 'main', 'modules', 'clone', 'service.ts')
-  const source = await readFile(filePath, 'utf8')
+  const source = await readCloneServiceSource()
 
   assert.match(source, /const SHOT_VIDEO_MISSING_TASK_GRACE_MS = 10 \* 60 \* 1000/)
   assert.match(source, /function isShotVideoMissingTaskGraceActive/)

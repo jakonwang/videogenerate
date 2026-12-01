@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
+import { readCloneServiceSource } from './fixtures/cloneServiceSource'
 import { readFile } from 'node:fs/promises'
 
 async function main() {
-  const source = await readFile('src/main/modules/clone/service.ts', 'utf8')
+  const source = await readCloneServiceSource()
 
   assert.match(
     source,

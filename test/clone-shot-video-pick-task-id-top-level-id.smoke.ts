@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict'
+import { readCloneServiceSource } from './fixtures/cloneServiceSource'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
 async function main() {
   const filePath = join(process.cwd(), 'src', 'main', 'modules', 'clone', 'unifiedVideo.ts')
   const source = await readFile(filePath, 'utf8')
-  const servicePath = join(process.cwd(), 'src', 'main', 'modules', 'clone', 'service.ts')
-  const serviceSource = await readFile(servicePath, 'utf8')
+  const serviceSource = await readCloneServiceSource()
 
   assert.match(source, /json\?\.id/)
   assert.match(source, /json\?\.uuid/)

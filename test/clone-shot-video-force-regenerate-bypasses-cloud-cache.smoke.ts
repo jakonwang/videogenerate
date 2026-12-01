@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
+import { readCloneServiceSourceSync } from './fixtures/cloneServiceSource'
 import { readFileSync } from 'node:fs'
 
-const source = readFileSync(new URL('../src/main/modules/clone/service.ts', import.meta.url), 'utf8')
+const source = readCloneServiceSourceSync()
 
 assert.match(
   source,

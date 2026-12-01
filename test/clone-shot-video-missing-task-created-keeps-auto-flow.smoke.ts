@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
+import { readCloneServiceSource } from './fixtures/cloneServiceSource'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
 async function main() {
-  const filePath = join(process.cwd(), 'src', 'main', 'modules', 'clone', 'service.ts')
-  const source = await readFile(filePath, 'utf8')
+  const source = await readCloneServiceSource()
 
   assert.match(source, /status: 'submitting'/)
   assert.match(source, /已锁定等待远端回写，期间不会重复创建视频任务/)

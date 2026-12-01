@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
+import { readCloneServiceSource } from './fixtures/cloneServiceSource'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
 async function main() {
-  const servicePath = join(process.cwd(), 'src', 'main', 'modules', 'clone', 'service.ts')
-  const source = await readFile(servicePath, 'utf8')
+  const source = await readCloneServiceSource()
 
   const ensureSegmentTaskBlockMatch = source.match(
     /async function ensureAi666SegmentVideoTask[\s\S]*?const created = await createAi666VideoTask\(\{([\s\S]*?)\}\)/,
