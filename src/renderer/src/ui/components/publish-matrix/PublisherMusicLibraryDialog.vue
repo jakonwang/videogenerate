@@ -1,0 +1,665 @@
+<script setup lang="ts">
+import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
+import {
+  ArrowDownUp, Check, CheckSquare, Clock3, Copy, ExternalLink, Heart, Keyboard, Library, Link2,
+  LoaderCircle, Music2, Pause, Play, Repeat, Search, Shuffle, SkipBack, SkipForward, Square,
+  Trash2, Volume2, VolumeX, Wand2, X,
+} from "lucide-vue-next";
+
+type Music = Record<string, any> & { id: string | number; title?: string; author?: string; duration?: number | string; cover_url?: string };
+
+const props = defineProps<{
+  open: boolean;
+  connections: Array<{ uid: string; name?: string }>;
+  connection: string;
+  favorites: Music[];
+  /** 「应用」会写入的视频数（选中的，否则全部待发布） */
+  targetCount: number;
+  randomizing?: boolean;
+}>();
+const emit = defineEmits<{
+  (e: "close"): void;
+  (e: "update:connection", uid: string): void;
+  (e: "update:favorites", list: Music[]): void;
+  (e: "apply", item: Music): void;
+  (e: "random"): void;
+}>();
+
+const HISTORY_KEY = "videogenerate.publisherMusicSearchHistory";
+const VOLUME_KEY = "videogenerate.publisherMusicVolume";
+
+type Tab = "favorites" | "search";
+type SortKey = "recent" | "title" | "short" | "long";
+type DurKey = "all" | "short" | "mid" | "long";
+
+const tab = ref<Tab>("favorites");
+const query = ref("");
+const filter = ref("");
+const sortKey = ref<SortKey>("recent");
+const durKey = ref<DurKey>("all");
+const results = ref<Music[]>([]);
+const searching = ref(false);
+const searched = ref("");
+const error = ref("");
+const toast = ref("");
+const history = ref<string[]>(readJson(HISTORY_KEY, []));
+const manage = ref(false);
+const picked = ref<Set<string>>(new Set());
+const focusIndex = ref(-1);
+const brokenCovers = ref<Set<string>>(new Set());
+const showKeys = ref(false);
+const searchInput = ref<HTMLInputElement | null>(null);
+const listEl = ref<HTMLElement | null>(null);
+
+// ---------- 播放器 ----------
+const playing = ref<Music | null>(null);
+const isPlaying = ref(false);
+const loadingId = ref("");
+const current = ref(0);
+const total = ref(0);
+const loop = ref(false);
+const volume = ref<number>(Number(readJson(VOLUME_KEY, 0.8)) || 0.8);
+const muted = ref(false);
+let audio: HTMLAudioElement | null = null;
+
+function readJson<T>(key: string, fallback: T): T {
+  try { const raw = localStorage.getItem(key); return raw ? (JSON.parse(raw) as T) : fallback; } catch { return fallback; }
+}
+function writeJson(key: string, value: unknown) {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* 无痕模式等 */ }
+}
+
+const idOf = (item: Music) => String(item?.id ?? "");
+const seconds = (item: Music) => { const n = Number(item?.duration); return Number.isFinite(n) && n > 0 ? n : 0; };
+function clock(value: number) {
+  if (!value || !Number.isFinite(value)) return "--:--";
+  const s = Math.round(value);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+const favoriteIds = computed(() => new Set(props.favorites.map(idOf)));
+const isFavorite = (item: Music) => favoriteIds.value.has(idOf(item));
+const hasCover = (item: Music) => Boolean(item?.cover_url) && !brokenCovers.value.has(idOf(item));
+function onCoverError(item: Music) { brokenCovers.value = new Set(brokenCovers.value).add(idOf(item)); }
+const totalFavoriteSeconds = computed(() => props.favorites.reduce((sum, item) => sum + seconds(item), 0));
+const isLink = computed(() => /^https?:\/\/(www\.)?tiktok\.com\/music\//i.test(query.value.trim()));
+
+function matchDuration(item: Music, key: DurKey = durKey.value) {
+  const s = seconds(item);
+  if (key === "all") return true;
+  if (!s) return false;
+  if (key === "short") return s <= 15;
+  if (key === "mid") return s > 15 && s <= 60;
+  return s > 60;
+}
+const visible = computed<Music[]>(() => {
+  const base = tab.value === "favorites" ? [...props.favorites].reverse() : results.value;
+  const kw = filter.value.trim().toLowerCase();
+  const list = base.filter((item) => matchDuration(item) && (!kw || `${item.title || ""} ${item.author || ""}`.toLowerCase().includes(kw)));
+  if (sortKey.value === "title") list.sort((a, b) => String(a.title || "").localeCompare(String(b.title || "")));
+  if (sortKey.value === "short") list.sort((a, b) => (seconds(a) || 1e9) - (seconds(b) || 1e9));
+  if (sortKey.value === "long") list.sort((a, b) => seconds(b) - seconds(a));
+  return list;
+});
+const durCounts = computed(() => {
+  const base = tab.value === "favorites" ? props.favorites : results.value;
+  const count = (k: DurKey) => base.filter((item) => matchDuration(item, k)).length;
+  return { all: base.length, short: count("short"), mid: count("mid"), long: count("long") };
+});
+const allPicked = computed(() => visible.value.length > 0 && visible.value.every((item) => picked.value.has(idOf(item))));
+
+// ---------- 收藏 ----------
+function setFavorites(list: Music[]) { emit("update:favorites", list); }
+function toggleFavorite(item: Music) {
+  if (isFavorite(item)) {
+    setFavorites(props.favorites.filter((f) => idOf(f) !== idOf(item)));
+    flash(`已取消收藏「${item.title || "音乐"}」`);
+  } else {
+    setFavorites([...props.favorites, { ...item, favoritedAt: Date.now() }]);
+    flash(`已收藏「${item.title || "音乐"}」`);
+  }
+}
+function togglePick(item: Music) {
+  const next = new Set(picked.value);
+  next.has(idOf(item)) ? next.delete(idOf(item)) : next.add(idOf(item));
+  picked.value = next;
+}
+function togglePickAll() {
+  picked.value = allPicked.value ? new Set() : new Set(visible.value.map(idOf));
+}
+function removePicked() {
+  const n = picked.value.size;
+  if (!n) return;
+  setFavorites(props.favorites.filter((f) => !picked.value.has(idOf(f))));
+  picked.value = new Set();
+  flash(`已移除 ${n} 首收藏`);
+}
+function favoriteAllResults() {
+  const add = results.value.filter((item) => !isFavorite(item)).map((item) => ({ ...item, favoritedAt: Date.now() }));
+  if (!add.length) return;
+  setFavorites([...props.favorites, ...add]);
+  flash(`已收藏 ${add.length} 首`);
+}
+
+// ---------- 搜索 ----------
+async function search(text?: string) {
+  const q = (text ?? query.value).trim();
+  query.value = q;
+  if (!props.connection) { error.value = "请先选择发布账号，音乐需按账号所在地区搜索"; return; }
+  if (!q) { searchInput.value?.focus(); return; }
+  searching.value = true;
+  error.value = "";
+  tab.value = "search";
+  try {
+    results.value = (await window.api.tiktokPublisher.music(q, props.connection)) || [];
+    searched.value = q;
+    history.value = [q, ...history.value.filter((h) => h !== q)].slice(0, 8);
+    writeJson(HISTORY_KEY, history.value);
+  } catch (e: any) {
+    error.value = e?.message || String(e);
+  } finally {
+    searching.value = false;
+  }
+}
+function clearHistory() { history.value = []; writeJson(HISTORY_KEY, []); }
+
+// ---------- 播放 ----------
+function playUrl(item: Music) {
+  return String(item?.play_url || item?.playUrl || item?.preview_url || item?.previewUrl || item?.audio_url || item?.audioUrl || item?.music_url || item?.musicUrl || item?.stream_url || item?.streamUrl || item?.url || "").trim();
+}
+function stop() {
+  audio?.pause();
+  audio = null;
+  isPlaying.value = false;
+  loadingId.value = "";
+}
+async function play(item: Music) {
+  const id = idOf(item);
+  if (playing.value && idOf(playing.value) === id && audio) {
+    if (audio.paused) { await audio.play().catch(() => undefined); } else { audio.pause(); }
+    return;
+  }
+  stop();
+  const url = playUrl(item);
+  playing.value = item;
+  current.value = 0;
+  total.value = seconds(item);
+  if (!url) { error.value = "这首音乐没有可试听的地址"; return; }
+  const el = new Audio(url);
+  el.preload = "auto";
+  el.volume = volume.value;
+  el.muted = muted.value;
+  audio = el;
+  loadingId.value = id;
+  el.addEventListener("timeupdate", () => { if (audio === el) current.value = el.currentTime; });
+  el.addEventListener("loadedmetadata", () => { if (audio === el && Number.isFinite(el.duration)) total.value = el.duration; });
+  el.addEventListener("play", () => { if (audio === el) isPlaying.value = true; });
+  el.addEventListener("pause", () => { if (audio === el) isPlaying.value = false; });
+  el.addEventListener("ended", () => { if (audio !== el) return; if (loop.value) { el.currentTime = 0; void el.play(); } else step(1, true); });
+  el.addEventListener("error", () => { if (audio !== el) return; error.value = "试听地址不可用或格式不受支持"; stop(); });
+  try {
+    await el.play();
+    error.value = "";
+  } catch (e: any) {
+    if (audio === el) { error.value = e?.message || "试听失败"; stop(); }
+  } finally {
+    if (loadingId.value === id) loadingId.value = "";
+  }
+}
+function step(dir: 1 | -1, auto = false) {
+  const list = visible.value;
+  if (!list.length) return;
+  const at = playing.value ? list.findIndex((item) => idOf(item) === idOf(playing.value!)) : -1;
+  const next = at + dir;
+  if (auto && (next < 0 || next >= list.length)) { stop(); return; }
+  void play(list[(next + list.length) % list.length]);
+}
+function seek(event: MouseEvent) {
+  if (!audio || !total.value) return;
+  const bar = event.currentTarget as HTMLElement;
+  const rect = bar.getBoundingClientRect();
+  audio.currentTime = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)) * total.value;
+}
+watch(volume, (v) => { if (audio) audio.volume = v; writeJson(VOLUME_KEY, v); });
+watch(muted, (m) => { if (audio) audio.muted = m; });
+const progress = computed(() => (total.value ? Math.min(100, (current.value / total.value) * 100) : 0));
+const isRowPlaying = (item: Music) => isPlaying.value && playing.value && idOf(playing.value) === idOf(item);
+
+// ---------- 其他操作 ----------
+let toastTimer: ReturnType<typeof setTimeout> | undefined;
+function flash(text: string) {
+  toast.value = text;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => (toast.value = ""), 1800);
+}
+async function copyTitle(item: Music) {
+  try { await navigator.clipboard.writeText(`${item.title || ""}${item.author ? ` - ${item.author}` : ""}`); flash("已复制音乐名"); } catch { flash("复制失败"); }
+}
+function tiktokUrl(item: Music) {
+  const own = String(item?.share_url || item?.shareUrl || item?.music_page_url || "");
+  return own.startsWith("http") ? own : `https://www.tiktok.com/music/-${idOf(item)}`;
+}
+function openInTiktok(item: Music) {
+  const url = tiktokUrl(item);
+  const api = (window as any).api?.shell?.openExternal;
+  if (api) void api(url); else window.open(url, "_blank", "noopener");
+}
+function apply(item: Music) {
+  if (!props.targetCount) { error.value = "发布列表里还没有待发布视频"; return; }
+  emit("apply", item);
+  flash(`已把「${item.title || "音乐"}」应用到 ${props.targetCount} 个视频`);
+}
+function random() {
+  if (!props.favorites.length) { error.value = "请先收藏至少一首音乐"; return; }
+  emit("random");
+}
+
+// ---------- 打开 / 关闭 / 快捷键 ----------
+function close() { stop(); playing.value = null; emit("close"); }
+function onKey(event: KeyboardEvent) {
+  if (!props.open) return;
+  const typing = event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement || event.target instanceof HTMLTextAreaElement;
+  if (event.key === "Escape") { event.preventDefault(); if (typing) (event.target as HTMLElement).blur(); else close(); return; }
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") { event.preventDefault(); searchInput.value?.focus(); return; }
+  if (typing) return;
+  const list = visible.value;
+  if (event.key === "/") { event.preventDefault(); searchInput.value?.focus(); }
+  else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    event.preventDefault();
+    if (!list.length) return;
+    focusIndex.value = Math.max(0, Math.min(list.length - 1, focusIndex.value + (event.key === "ArrowDown" ? 1 : -1)));
+    void nextTick(() => listEl.value?.querySelector<HTMLElement>(`[data-index="${focusIndex.value}"]`)?.scrollIntoView({ block: "nearest" }));
+  } else if (event.key === " " || event.key === "Enter") {
+    event.preventDefault();
+    const item = list[focusIndex.value];
+    if (item) void play(item); else if (audio) void play(playing.value!);
+  } else if (event.key.toLowerCase() === "f" && list[focusIndex.value]) toggleFavorite(list[focusIndex.value]);
+  else if (event.key.toLowerCase() === "a" && list[focusIndex.value]) apply(list[focusIndex.value]);
+  else if (event.key === "ArrowRight") step(1);
+  else if (event.key === "ArrowLeft") step(-1);
+}
+watch(() => props.open, (open) => {
+  if (open) {
+    window.addEventListener("keydown", onKey);
+    tab.value = props.favorites.length ? "favorites" : "search";
+    error.value = "";
+    if (!props.connection && props.connections.length === 1) emit("update:connection", props.connections[0].uid);
+    void nextTick(() => { if (!props.favorites.length) searchInput.value?.focus(); });
+  } else {
+    window.removeEventListener("keydown", onKey);
+    stop();
+  }
+}, { immediate: true });
+watch([tab, filter, sortKey, durKey], () => { focusIndex.value = -1; picked.value = new Set(); });
+watch(tab, (t) => { if (t === "search") manage.value = false; });
+onBeforeUnmount(() => { window.removeEventListener("keydown", onKey); stop(); clearTimeout(toastTimer); });
+
+const SORTS: Array<{ key: SortKey; label: string }> = [
+  { key: "recent", label: "最近收藏" }, { key: "title", label: "名称 A-Z" }, { key: "short", label: "时长 短→长" }, { key: "long", label: "时长 长→短" },
+];
+const DURS: Array<{ key: DurKey; label: string }> = [
+  { key: "all", label: "全部" }, { key: "short", label: "≤15秒" }, { key: "mid", label: "15–60秒" }, { key: "long", label: ">60秒" },
+];
+const sortLabel = computed(() => SORTS.find((s) => s.key === sortKey.value)?.label || "");
+function cycleSort() {
+  const keys = SORTS.map((s) => s.key).filter((k) => tab.value === "favorites" || k !== "recent");
+  const at = keys.indexOf(sortKey.value);
+  sortKey.value = keys[(at + 1) % keys.length];
+}
+watch(tab, (t) => { if (t === "search" && sortKey.value === "recent") sortKey.value = "title"; if (t === "favorites") sortKey.value = "recent"; });
+</script>
+
+<template>
+  <div v-if="open" class="vg-scope vg-backdrop" @click.self="close">
+    <section class="vg-dialog mlib" role="dialog" aria-modal="true" aria-labelledby="mlib-title" data-testid="publisher-music-library">
+      <!-- 头部 -->
+      <header class="mlib__head">
+        <div class="vg-dialog__title">
+          <span class="vg-dialog__title-icon mlib__logo"><Library :size="20" /></span>
+          <div>
+            <h2 id="mlib-title">音乐库</h2>
+            <p>搜索、试听、收藏 TikTok 音乐，一键配给发布列表里的视频</p>
+          </div>
+        </div>
+        <div class="mlib__stats">
+          <div><b>{{ favorites.length }}</b><span>收藏</span></div>
+          <div><b>{{ clock(totalFavoriteSeconds) }}</b><span>总时长</span></div>
+          <div><b>{{ targetCount }}</b><span>待配视频</span></div>
+        </div>
+        <div class="mlib__head-actions">
+          <button type="button" class="vg-icon-btn" :class="{ 'is-on': showKeys }" title="快捷键" @click="showKeys = !showKeys"><Keyboard :size="17" /></button>
+          <button type="button" class="vg-icon-btn" aria-label="关闭" title="关闭 (Esc)" @click="close"><X :size="18" /></button>
+        </div>
+      </header>
+
+      <div v-if="showKeys" class="mlib__keys">
+        <span><kbd>/</kbd><kbd>Ctrl K</kbd>搜索</span>
+        <span><kbd>↑</kbd><kbd>↓</kbd>选择</span>
+        <span><kbd>空格</kbd>播放/暂停</span>
+        <span><kbd>←</kbd><kbd>→</kbd>上/下一首</span>
+        <span><kbd>F</kbd>收藏</span>
+        <span><kbd>A</kbd>应用到视频</span>
+        <span><kbd>Esc</kbd>关闭</span>
+      </div>
+
+      <!-- 搜索栏 -->
+      <div class="mlib__search">
+        <label class="mlib__account">
+          <span>发布账号</span>
+          <select class="vg-select" :value="connection" @change="emit('update:connection', ($event.target as HTMLSelectElement).value)">
+            <option value="">选择账号</option>
+            <option v-for="item in connections" :key="item.uid" :value="item.uid">{{ item.name || item.uid }}</option>
+          </select>
+        </label>
+        <div class="mlib__query" :class="{ 'is-link': isLink }">
+          <Link2 v-if="isLink" :size="16" />
+          <Search v-else :size="16" />
+          <input
+            ref="searchInput"
+            v-model="query"
+            placeholder="搜索音乐名称、作者，或粘贴 TikTok 音乐链接"
+            @keydown.enter="search()"
+          />
+          <span v-if="isLink" class="vg-pill vg-pill--accent">识别链接</span>
+          <button v-if="query" type="button" class="mlib__clear" title="清空" @click="query = ''; searchInput?.focus()"><X :size="14" /></button>
+          <kbd v-else class="mlib__hint">/</kbd>
+        </div>
+        <button type="button" class="vg-btn vg-btn--primary mlib__go" :disabled="searching" @click="search()">
+          <LoaderCircle v-if="searching" :size="15" class="vg-spin" /><Search v-else :size="15" />搜索
+        </button>
+      </div>
+      <div v-if="history.length" class="mlib__history">
+        <Clock3 :size="13" />
+        <button v-for="h in history" :key="h" type="button" class="mlib__chip" @click="search(h)">{{ h }}</button>
+        <button type="button" class="mlib__chip-clear" @click="clearHistory">清除</button>
+      </div>
+
+      <!-- 标签 + 工具 -->
+      <div class="mlib__bar">
+        <div class="vg-tabs mlib__tabs">
+          <button type="button" class="vg-tabs__btn" :class="{ 'is-active': tab === 'favorites' }" @click="tab = 'favorites'">
+            <Heart :size="14" />我的收藏<span class="vg-count">{{ favorites.length }}</span>
+          </button>
+          <button type="button" class="vg-tabs__btn" :class="{ 'is-active': tab === 'search' }" @click="tab = 'search'">
+            <Search :size="14" />搜索结果<span class="vg-count">{{ results.length }}</span>
+          </button>
+        </div>
+        <div class="mlib__tools">
+          <div class="vg-seg vg-seg--sm">
+            <button v-for="d in DURS" :key="d.key" type="button" class="vg-seg__btn" :class="{ 'is-active': durKey === d.key }" @click="durKey = d.key">
+              {{ d.label }}<small>{{ durCounts[d.key] }}</small>
+            </button>
+          </div>
+          <div class="mlib__filter">
+            <Search :size="13" />
+            <input v-model="filter" placeholder="在列表中筛选" />
+          </div>
+          <button type="button" class="vg-btn vg-btn--sm" title="切换排序" @click="cycleSort"><ArrowDownUp :size="14" />{{ sortLabel }}</button>
+          <button v-if="tab === 'favorites' && favorites.length" type="button" class="vg-btn vg-btn--sm" :class="{ 'is-on': manage }" @click="manage = !manage; picked = new Set()">
+            <CheckSquare :size="14" />{{ manage ? "完成" : "管理" }}
+          </button>
+          <button v-if="tab === 'search' && results.length" type="button" class="vg-btn vg-btn--sm" @click="favoriteAllResults"><Heart :size="14" />全部收藏</button>
+        </div>
+      </div>
+
+      <div v-if="manage" class="mlib__batch">
+        <button type="button" class="mlib__pick-all" @click="togglePickAll">
+          <CheckSquare v-if="allPicked" :size="15" /><Square v-else :size="15" />全选
+        </button>
+        <span>已选 {{ picked.size }} 首</span>
+        <button type="button" class="vg-btn vg-btn--sm mlib__danger" :disabled="!picked.size" @click="removePicked"><Trash2 :size="14" />移除收藏</button>
+      </div>
+
+      <div v-if="error" class="mlib__error"><span>{{ error }}</span><button type="button" @click="error = ''"><X :size="13" /></button></div>
+
+      <!-- 列表 -->
+      <div ref="listEl" class="mlib__list">
+        <div v-if="searching && tab === 'search'" class="mlib__skeletons">
+          <div v-for="n in 6" :key="n" class="mlib__skeleton" />
+        </div>
+        <template v-else-if="visible.length">
+          <div class="mlib__row mlib__row--head">
+            <span>#</span><span>音乐</span><span>时长</span><span class="mlib__right">操作</span>
+          </div>
+          <div
+            v-for="(item, index) in visible"
+            :key="`${tab}-${item.id}`"
+            :data-index="index"
+            class="mlib__row"
+            :class="{ 'is-focus': focusIndex === index, 'is-current': playing && String(playing.id) === String(item.id), 'is-picked': picked.has(String(item.id)) }"
+            @click="focusIndex = index; manage && togglePick(item)"
+            @dblclick="!manage && play(item)"
+          >
+            <span class="mlib__idx">
+              <template v-if="manage"><CheckSquare v-if="picked.has(String(item.id))" :size="16" class="mlib__tick" /><Square v-else :size="16" /></template>
+              <span v-else-if="isRowPlaying(item)" class="mlib__eq"><i /><i /><i /></span>
+              <template v-else>{{ index + 1 }}</template>
+            </span>
+            <span class="mlib__track">
+              <button type="button" class="mlib__cover" :title="isRowPlaying(item) ? '暂停' : '试听'" @click.stop="play(item)">
+                <img v-if="hasCover(item)" :src="item.cover_url" alt="" @error="onCoverError(item)" />
+                <Music2 v-else :size="18" />
+                <span class="mlib__cover-play">
+                  <LoaderCircle v-if="loadingId === String(item.id)" :size="18" class="vg-spin" />
+                  <Pause v-else-if="isRowPlaying(item)" :size="18" />
+                  <Play v-else :size="18" />
+                </span>
+              </button>
+              <span class="mlib__meta">
+                <strong :title="item.title">{{ item.title }}</strong>
+                <small>{{ item.author || "未知作者" }}</small>
+              </span>
+            </span>
+            <span class="mlib__dur">{{ clock(seconds(item)) }}</span>
+            <span class="mlib__actions" @click.stop>
+              <button type="button" class="mlib__act" title="复制音乐名" @click="copyTitle(item)"><Copy :size="15" /></button>
+              <button type="button" class="mlib__act" title="在 TikTok 打开" @click="openInTiktok(item)"><ExternalLink :size="15" /></button>
+              <button type="button" class="mlib__act mlib__fav" :class="{ 'is-on': isFavorite(item) }" :title="isFavorite(item) ? '取消收藏 (F)' : '收藏 (F)'" @click="toggleFavorite(item)">
+                <Heart :size="15" />
+              </button>
+              <button type="button" class="vg-btn vg-btn--sm mlib__apply" :disabled="!targetCount" :title="`应用到 ${targetCount} 个视频 (A)`" @click="apply(item)">
+                <Wand2 :size="14" />应用
+              </button>
+            </span>
+          </div>
+        </template>
+        <div v-else class="vg-empty">
+          <span class="vg-empty__icon"><Heart v-if="tab === 'favorites' && !favorites.length" :size="24" /><Music2 v-else :size="24" /></span>
+          <template v-if="tab === 'favorites' && !favorites.length">
+            <h3>还没有收藏音乐</h3>
+            <p>搜索后点心形收藏，收藏的音乐可以一键随机分配给发布列表里的视频。</p>
+            <button type="button" class="vg-btn vg-btn--primary vg-btn--sm" @click="tab = 'search'; searchInput?.focus()"><Search :size="14" />去搜索</button>
+          </template>
+          <template v-else-if="tab === 'search' && !searched">
+            <h3>搜索 TikTok 音乐</h3>
+            <p>输入音乐名称、作者，或直接粘贴 TikTok 音乐链接。搜索结果按所选账号的地区返回。</p>
+          </template>
+          <template v-else>
+            <h3>没有匹配的音乐</h3>
+            <p>{{ tab === "search" ? `「${searched}」没有搜到结果，换个关键词试试` : "调整时长或筛选条件试试" }}</p>
+          </template>
+        </div>
+      </div>
+
+      <!-- 播放条 + 底部操作 -->
+      <footer class="mlib__foot">
+        <div class="mlib__player" :class="{ 'is-idle': !playing }">
+          <span class="mlib__player-cover">
+            <img v-if="playing && hasCover(playing)" :src="playing.cover_url" alt="" />
+            <Music2 v-else :size="16" />
+          </span>
+          <span class="mlib__player-meta">
+            <strong>{{ playing?.title || "未在播放" }}</strong>
+            <small>{{ playing ? playing.author || "未知作者" : "双击或点封面试听" }}</small>
+          </span>
+          <div class="mlib__player-ctrl">
+            <button type="button" class="mlib__act" title="上一首 (←)" :disabled="!visible.length" @click="step(-1)"><SkipBack :size="15" /></button>
+            <button type="button" class="mlib__play" :disabled="!playing" :title="isPlaying ? '暂停 (空格)' : '播放 (空格)'" @click="playing && play(playing)">
+              <LoaderCircle v-if="playing && loadingId === String(playing.id)" :size="16" class="vg-spin" />
+              <Pause v-else-if="isPlaying" :size="16" /><Play v-else :size="16" />
+            </button>
+            <button type="button" class="mlib__act" title="下一首 (→)" :disabled="!visible.length" @click="step(1)"><SkipForward :size="15" /></button>
+            <button type="button" class="mlib__act" :class="{ 'is-on': loop }" title="单曲循环" @click="loop = !loop"><Repeat :size="15" /></button>
+          </div>
+          <div class="mlib__progress">
+            <span>{{ clock(current) }}</span>
+            <div class="mlib__track-bar" @click="seek"><i :style="{ width: `${progress}%` }" /></div>
+            <span>{{ clock(total) }}</span>
+          </div>
+          <div class="mlib__volume">
+            <button type="button" class="mlib__act" :title="muted ? '取消静音' : '静音'" @click="muted = !muted"><VolumeX v-if="muted || !volume" :size="15" /><Volume2 v-else :size="15" /></button>
+            <input v-model.number="volume" type="range" min="0" max="1" step="0.05" :style="{ '--v': `${volume * 100}%` }" />
+          </div>
+        </div>
+        <div class="mlib__foot-actions">
+          <span class="mlib__foot-hint">{{ targetCount ? `「应用」和「随机分配」会写入 ${targetCount} 个待发布视频` : "发布列表里还没有待发布视频" }}</span>
+          <button type="button" class="vg-btn" @click="close">完成</button>
+          <button type="button" class="vg-btn vg-btn--primary" :disabled="randomizing || !favorites.length || !targetCount" @click="random">
+            <LoaderCircle v-if="randomizing" :size="15" class="vg-spin" /><Shuffle v-else :size="15" />随机分配收藏音乐
+          </button>
+        </div>
+      </footer>
+
+      <transition name="mlib-toast"><div v-if="toast" class="mlib__toast"><Check :size="14" />{{ toast }}</div></transition>
+    </section>
+  </div>
+</template>
+
+<style scoped>
+.mlib { position: relative; max-width: 1040px; height: min(860px, 92vh); }
+.mlib__head { display: flex; align-items: center; gap: 18px; padding: 18px 20px 14px; background: radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--vg-accent) 12%, transparent), transparent 55%); border-bottom: 1px solid var(--theme-divider); }
+.mlib__head h2 { margin: 0 0 3px; font-size: 18px; font-weight: 800; }
+.mlib__head p { font-size: 12px; color: var(--theme-text-muted); }
+.mlib__logo { background: linear-gradient(145deg, color-mix(in srgb, var(--vg-accent) 40%, var(--theme-panel)), color-mix(in srgb, var(--vg-accent) 10%, var(--theme-panel))); }
+.mlib__stats { display: flex; gap: 6px; margin-left: auto; }
+.mlib__stats > div { display: flex; flex-direction: column; align-items: center; min-width: 68px; padding: 6px 10px; border: 1px solid var(--theme-border); border-radius: var(--vg-radius-sm); background: var(--theme-panel-soft); }
+.mlib__stats b { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--theme-text); }
+.mlib__stats span { font-size: 11px; color: var(--theme-text-muted); }
+.mlib__head-actions { display: flex; gap: 4px; }
+.vg-icon-btn.is-on { color: var(--vg-accent); background: var(--vg-accent-soft); }
+
+.mlib__keys { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 9px 20px; font-size: 12px; color: var(--theme-text-muted); background: var(--theme-panel-soft); border-bottom: 1px solid var(--theme-divider); }
+.mlib__keys span { display: inline-flex; align-items: center; gap: 4px; }
+kbd { display: inline-flex; align-items: center; height: 18px; padding: 0 5px; border: 1px solid var(--theme-border-control); border-bottom-width: 2px; border-radius: 4px; background: var(--theme-control); color: var(--theme-text-secondary); font: 600 11px/1 ui-monospace, monospace; }
+
+.mlib__search { display: flex; align-items: center; gap: 10px; padding: 14px 20px 8px; }
+.mlib__account { display: flex; flex-direction: column; gap: 4px; width: 210px; flex-shrink: 0; }
+.mlib__account span { font-size: 11px; color: var(--theme-text-muted); }
+.mlib__account .vg-select { height: 40px; }
+.mlib__query { flex: 1; display: flex; align-items: center; gap: 8px; height: 40px; margin-top: 19px; padding: 0 10px 0 12px; background: var(--theme-input); border: 1px solid var(--theme-border); border-radius: var(--vg-radius); color: var(--theme-text-muted); transition: border-color .15s, box-shadow .15s; }
+.mlib__query:focus-within { border-color: var(--vg-accent); box-shadow: 0 0 0 3px var(--vg-accent-soft); }
+.mlib__query.is-link { color: var(--vg-accent); }
+.mlib__query input { flex: 1; min-width: 0; height: 100%; border: 0; outline: none; background: transparent; color: var(--theme-text); font-size: 13.5px; }
+.mlib__query input::placeholder { color: var(--theme-text-muted); }
+.mlib__clear { display: inline-flex; padding: 4px; border: 0; border-radius: 50%; background: var(--theme-panel-soft); color: var(--theme-text-muted); cursor: pointer; }
+.mlib__clear:hover { color: var(--theme-text); }
+.mlib__go { height: 40px; margin-top: 19px; padding: 0 18px; }
+
+.mlib__history { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 0 20px 8px; color: var(--theme-text-muted); }
+.mlib__chip { height: 24px; max-width: 180px; padding: 0 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: 1px solid var(--theme-border); border-radius: 999px; background: var(--theme-panel-soft); color: var(--theme-text-secondary); font-size: 12px; cursor: pointer; }
+.mlib__chip:hover { border-color: var(--vg-accent-line); color: var(--vg-accent); }
+.mlib__chip-clear { border: 0; background: none; color: var(--theme-text-muted); font-size: 12px; cursor: pointer; }
+.mlib__chip-clear:hover { color: var(--vg-red); }
+
+.mlib__bar { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 0 20px; border-bottom: 1px solid var(--theme-divider); }
+.mlib__tabs { border-bottom: 0; overflow: visible; flex-shrink: 0; }
+.mlib__tabs .vg-count { margin-left: 2px; }
+.mlib__tools { display: flex; align-items: center; gap: 8px; padding-bottom: 7px; flex-wrap: wrap; justify-content: flex-end; }
+.mlib__tools .vg-seg__btn small { font-size: 11px; opacity: .65; font-variant-numeric: tabular-nums; }
+.mlib__tools .vg-btn.is-on { color: var(--vg-accent); border-color: var(--vg-accent-line); background: var(--vg-accent-soft); }
+.mlib__filter { display: flex; align-items: center; gap: 6px; height: 28px; width: 150px; padding: 0 9px; border: 1px solid var(--theme-border); border-radius: var(--vg-radius-sm); background: var(--theme-input); color: var(--theme-text-muted); }
+.mlib__filter:focus-within { border-color: var(--vg-accent); }
+.mlib__filter input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; color: var(--theme-text); font-size: 12px; }
+
+.mlib__batch { display: flex; align-items: center; gap: 12px; padding: 8px 20px; font-size: 12.5px; color: var(--theme-text-secondary); background: var(--vg-accent-soft); border-bottom: 1px solid var(--vg-accent-line); }
+.mlib__pick-all { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; color: var(--theme-text); font-size: 12.5px; cursor: pointer; }
+.mlib__danger { margin-left: auto; }
+.mlib__danger:hover:not(:disabled) { color: var(--vg-red) !important; border-color: var(--vg-red) !important; }
+
+.mlib__error { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 10px 20px 0; padding: 8px 12px; border: 1px solid color-mix(in srgb, var(--vg-red) 40%, transparent); border-radius: var(--vg-radius-sm); background: color-mix(in srgb, var(--vg-red) 10%, transparent); color: var(--vg-red); font-size: 12.5px; }
+.mlib__error button { display: inline-flex; border: 0; background: none; color: inherit; cursor: pointer; }
+
+.mlib__list { flex: 1; min-height: 0; overflow-y: auto; padding: 6px 12px 10px; }
+.mlib__row { display: grid; grid-template-columns: 40px minmax(0, 1fr) 64px 196px; align-items: center; gap: 10px; padding: 7px 8px; border: 1px solid transparent; border-radius: var(--vg-radius); cursor: default; transition: background .12s, border-color .12s; }
+.mlib__row:not(.mlib__row--head):hover { background: var(--theme-panel-soft); }
+.mlib__row.is-focus { border-color: var(--vg-accent-line); }
+.mlib__row.is-current { background: var(--vg-accent-soft); }
+.mlib__row.is-picked { background: color-mix(in srgb, var(--vg-accent) 8%, transparent); }
+.mlib__row--head { position: sticky; top: 0; z-index: 1; padding-block: 6px; background: var(--theme-panel); color: var(--theme-text-muted); font-size: 11.5px; letter-spacing: .02em; border-bottom: 1px solid var(--theme-divider); border-radius: 0; }
+.mlib__row--head > span:first-child { text-align: center; }
+.mlib__right { text-align: right; padding-right: 4px; }
+.mlib__idx { display: flex; justify-content: center; color: var(--theme-text-muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.mlib__tick { color: var(--vg-accent); }
+.mlib__eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 14px; }
+.mlib__eq i { width: 3px; border-radius: 1px; background: var(--vg-accent); animation: mlib-eq .9s ease-in-out infinite; }
+.mlib__eq i:nth-child(2) { animation-delay: -.3s; }
+.mlib__eq i:nth-child(3) { animation-delay: -.6s; }
+@keyframes mlib-eq { 0%, 100% { height: 4px; } 50% { height: 14px; } }
+
+.mlib__track { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.mlib__cover { position: relative; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; width: 46px; height: 46px; padding: 0; overflow: hidden; border: 1px solid var(--theme-border); border-radius: 9px; background: linear-gradient(145deg, color-mix(in srgb, var(--vg-accent) 30%, var(--theme-panel-soft)), var(--theme-panel-soft)); color: var(--vg-accent); cursor: pointer; }
+.mlib__cover img { width: 100%; height: 100%; object-fit: cover; }
+.mlib__cover-play { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, .5); color: #fff; opacity: 0; transition: opacity .15s; }
+.mlib__row:hover .mlib__cover-play, .mlib__row.is-current .mlib__cover-play { opacity: 1; }
+.mlib__meta { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.mlib__meta strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; font-weight: 650; color: var(--theme-text); }
+.mlib__row.is-current .mlib__meta strong { color: var(--vg-accent); }
+.mlib__meta small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--theme-text-muted); }
+.mlib__dur { font-size: 12.5px; color: var(--theme-text-secondary); font-variant-numeric: tabular-nums; }
+
+.mlib__actions { display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
+.mlib__act { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--theme-text-muted); cursor: pointer; transition: all .15s; }
+.mlib__act:hover:not(:disabled) { color: var(--theme-text); background: var(--theme-control); border-color: var(--theme-border); }
+.mlib__act:disabled { opacity: .35; cursor: not-allowed; }
+.mlib__act.is-on { color: var(--vg-accent); }
+.mlib__actions .mlib__act:not(.mlib__fav) { opacity: 0; }
+.mlib__row:hover .mlib__actions .mlib__act, .mlib__row.is-focus .mlib__actions .mlib__act { opacity: 1; }
+.mlib__fav.is-on { color: var(--vg-accent); background: var(--vg-accent-soft); }
+.mlib__fav.is-on svg { fill: currentColor; }
+.mlib__apply { margin-left: 4px; }
+
+.mlib__skeletons { display: flex; flex-direction: column; gap: 8px; padding: 8px; }
+.mlib__skeleton { height: 56px; border-radius: var(--vg-radius); background: linear-gradient(90deg, var(--theme-panel-soft) 25%, color-mix(in srgb, var(--theme-text) 6%, var(--theme-panel-soft)) 50%, var(--theme-panel-soft) 75%); background-size: 200% 100%; animation: mlib-shimmer 1.2s linear infinite; }
+@keyframes mlib-shimmer { to { background-position: -200% 0; } }
+
+.mlib__foot { border-top: 1px solid var(--theme-divider); background: var(--theme-panel-soft); }
+.mlib__player { display: grid; grid-template-columns: 40px minmax(120px, 200px) auto minmax(160px, 1fr) 130px; align-items: center; gap: 14px; padding: 10px 20px; border-bottom: 1px solid var(--theme-divider); }
+.mlib__player.is-idle { opacity: .7; }
+.mlib__player-cover { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; overflow: hidden; border-radius: 8px; background: var(--vg-accent-soft); color: var(--vg-accent); }
+.mlib__player-cover img { width: 100%; height: 100%; object-fit: cover; }
+.mlib__player-meta { display: flex; flex-direction: column; min-width: 0; }
+.mlib__player-meta strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.mlib__player-meta small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; color: var(--theme-text-muted); }
+.mlib__player-ctrl { display: flex; align-items: center; gap: 4px; }
+.mlib__play { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--vg-accent); color: var(--theme-on-accent); cursor: pointer; transition: filter .15s, transform .15s; }
+.mlib__play:hover:not(:disabled) { filter: brightness(1.08); transform: scale(1.05); }
+.mlib__play:disabled { opacity: .4; cursor: not-allowed; }
+.mlib__progress { display: flex; align-items: center; gap: 10px; font-size: 11.5px; color: var(--theme-text-muted); font-variant-numeric: tabular-nums; }
+.mlib__track-bar { position: relative; flex: 1; height: 5px; border-radius: 999px; background: var(--theme-border); cursor: pointer; }
+.mlib__track-bar:hover { height: 7px; }
+.mlib__track-bar i { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--vg-accent); }
+.mlib__volume { display: flex; align-items: center; gap: 6px; }
+.mlib__volume input { flex: 1; min-width: 0; height: 4px; appearance: none; border-radius: 999px; background: linear-gradient(to right, var(--vg-accent) var(--v), var(--theme-border) var(--v)); cursor: pointer; }
+.mlib__volume input::-webkit-slider-thumb { appearance: none; width: 12px; height: 12px; border-radius: 50%; background: var(--theme-text); }
+.mlib__foot-actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 12px 20px; }
+.mlib__foot-hint { margin-right: auto; font-size: 12px; color: var(--theme-text-muted); }
+
+.mlib__toast { position: absolute; left: 50%; bottom: 128px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border: 1px solid var(--vg-accent-line); border-radius: 999px; background: var(--theme-panel); box-shadow: var(--theme-shadow-float); color: var(--theme-text); font-size: 12.5px; pointer-events: none; }
+.mlib__toast svg { color: var(--vg-accent); }
+.mlib-toast-enter-active, .mlib-toast-leave-active { transition: opacity .2s, transform .2s; }
+.mlib-toast-enter-from, .mlib-toast-leave-to { opacity: 0; transform: translate(-50%, 6px); }
+
+@media (max-width: 860px) {
+  .mlib__stats { display: none; }
+  .mlib__search { flex-wrap: wrap; }
+  .mlib__account { width: 100%; }
+  .mlib__query, .mlib__go { margin-top: 0; }
+  .mlib__bar { flex-direction: column; align-items: stretch; }
+  .mlib__row { grid-template-columns: 32px minmax(0, 1fr) 120px; }
+  .mlib__dur, .mlib__row--head > span:nth-child(3) { display: none; }
+  .mlib__actions .mlib__act:not(.mlib__fav) { display: none; }
+  .mlib__player { grid-template-columns: 40px minmax(0, 1fr) auto; }
+  .mlib__progress { grid-column: 1 / -1; }
+  .mlib__volume { display: none; }
+  .mlib__foot-hint { display: none; }
+}
+</style>

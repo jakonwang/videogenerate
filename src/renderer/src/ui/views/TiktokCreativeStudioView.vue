@@ -10,6 +10,7 @@ import StyleReferenceCard, { type StyleReference } from "../components/StyleRefe
 import RuntimeLogDialog from "../components/RuntimeLogDialog.vue";
 import StillPickDialog, { type StillPickSource } from "./live-photo/StillPickDialog.vue";
 import PublishMatrixAccountsDialog from "../components/publish-matrix/PublishMatrixAccountsDialog.vue";
+import PublisherMusicLibraryDialog from "../components/publish-matrix/PublisherMusicLibraryDialog.vue";
 import PublishMatrixDistributeDialog from "../components/publish-matrix/PublishMatrixDistributeDialog.vue";
 import PublishLocalizeDialog from "../components/publish-matrix/PublishLocalizeDialog.vue";
 import GeelarkConnectDialog from "../components/publish-matrix/GeelarkConnectDialog.vue";
@@ -2477,6 +2478,39 @@ async function applyRandomFavoriteMusic(ids?: string[]) {
     publisherMusicRandomizing.value = false;
   }
 }
+function publisherMusicTargets() {
+  const targetIds = publisherRowSelection.value.length
+    ? publisherRowSelection.value
+    : publisherPendingTasks.value.map((item) => String(item.id));
+  return publisherTasks.value.filter(
+    (row) =>
+      targetIds.includes(String(row.id)) &&
+      !["published", "queued", "scheduled", "publishing"].includes(String(row.state)),
+  );
+}
+const publisherMusicTargetCount = computed(() => publisherMusicTargets().length);
+function setPublisherFavoriteMusic(list: any[]) {
+  publisherFavoriteMusic.value = list;
+  persistPublisherFavoriteMusic();
+}
+async function applyMusicToPublisherTargets(music: any) {
+  const targets = publisherMusicTargets();
+  if (!targets.length) return;
+  publisherMusicRandomizing.value = true;
+  try {
+    for (const item of targets) {
+      item.music = toPlainPublisherMusic(music);
+      await savePublisherRow(item, false);
+    }
+    publisherTasks.value = await window.api.tiktokPublisher.refresh();
+    publisherEditorFields.music = true;
+    notice.value = `已把「${music?.title || "音乐"}」应用到 ${targets.length} 个视频`;
+  } catch (error: any) {
+    publisherSyncError.value = error?.message || String(error);
+  } finally {
+    publisherMusicRandomizing.value = false;
+  }
+}
 async function applyPublisherProductToSelection() {
   if (!publisherProduct.value || !publisherRowSelection.value.length) {
     publisherSyncError.value = "请先选择商品和视频";
@@ -2728,10 +2762,14 @@ function restorePublisherFavoriteMusic() {
   }
 }
 function persistPublisherFavoriteMusic() {
-  localStorage.setItem(
-    "videogenerate.publisherFavoriteMusic",
-    JSON.stringify(publisherFavoriteMusic.value),
-  );
+  try {
+    localStorage.setItem(
+      "videogenerate.publisherFavoriteMusic",
+      JSON.stringify(publisherFavoriteMusic.value),
+    );
+  } catch {
+    /* 存储不可用时只保留内存 */
+  }
 }
 function isPublisherMusicFavorite(item: any) {
   return publisherFavoriteMusic.value.some(
@@ -4962,127 +5000,18 @@ onBeforeUnmount(() => {
         </div>
       </div>
     </section>
-    <div
-      v-if="publisherMusicLibraryOpen"
-      class="live-subtitle-dialog"
-      @click.self="closePublisherMusicLibrary"
-    >
-      <div class="live-subtitle-dialog__panel publisher-music-library-dialog">
-        <div class="live-subtitle-dialog__head">
-          <div class="live-subtitle-dialog__titleblock">
-            <strong>音乐库</strong>
-            <p>提前搜索、试听并收藏发布时需要使用的音乐。</p>
-          </div>
-          <button
-            class="live-subtitle-dialog__close"
-            type="button"
-            title="关闭"
-            @click="closePublisherMusicLibrary"
-          >
-            <X class="h-4 w-4" />
-          </button>
-        </div>
-        <div class="publisher-music-library-toolbar">
-          <select v-model="publisherConnection">
-            <option value="">选择发布账号</option>
-            <option
-              v-for="item in publisherConnections"
-              :key="item.uid"
-              :value="item.uid"
-            >
-              {{ item.name || item.uid }}
-            </option>
-          </select>
-          <div class="publisher-selector-search">
-            <Search class="h-4 w-4" />
-            <input
-              v-model="publisherMusicQuery"
-              placeholder="搜索音乐名称、作者或链接"
-              @keydown.enter="searchPublisherMusic"
-            />
-            <button type="button" @click="searchPublisherMusic">搜索</button>
-          </div>
-        </div>
-        <div class="publisher-music-library-content">
-          <section v-if="publisherFavoriteMusic.length" class="publisher-music-group">
-            <div class="publisher-music-group-head">
-              <strong>已收藏</strong><span>{{ publisherFavoriteMusic.length }} 首</span>
-            </div>
-            <div class="publisher-music-list">
-              <div
-                v-for="item in publisherFavoriteMusic"
-                :key="`favorite-${item.id}`"
-                class="publisher-music-row"
-              >
-                <img v-if="hasPublisherMusicCover(item)" :data-music-id="item.id" :src="item.cover_url" alt="music" @error="hideBrokenPublisherMusicCover" />
-                <span v-else class="publisher-music-cover"><Music2 class="h-4 w-4" /></span>
-                <span class="publisher-music-meta">
-                  <strong>{{ item.title }}</strong>
-                  <small>{{ item.author || "未知作者" }} · {{ item.duration || "--" }} 秒</small>
-                </span>
-                <button
-                  class="publisher-music-icon-button"
-                  type="button"
-                  :title="publisherMusicPlayingId === String(item.id) ? '暂停' : '播放'"
-                  @click="togglePublisherMusicPlayback(item)"
-                >
-                  <Pause v-if="publisherMusicPlayingId === String(item.id)" class="h-4 w-4" />
-                  <Play v-else class="h-4 w-4" />
-                </button>
-                <button
-                  class="publisher-music-icon-button favorite active"
-                  type="button"
-                  title="取消收藏"
-                  @click="togglePublisherMusicFavorite(item)"
-                >
-                  <Heart class="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-          </section>
-          <section class="publisher-music-group">
-            <div class="publisher-music-group-head">
-              <strong>搜索结果</strong><span>{{ publisherMusic.length }} 首</span>
-            </div>
-            <div v-if="publisherMusic.length" class="publisher-music-list">
-              <div
-                v-for="item in publisherMusic"
-                :key="`result-${item.id}`"
-                class="publisher-music-row"
-              >
-                <img v-if="hasPublisherMusicCover(item)" :data-music-id="item.id" :src="item.cover_url" alt="music" @error="hideBrokenPublisherMusicCover" />
-                <span v-else class="publisher-music-cover"><Music2 class="h-4 w-4" /></span>
-                <span class="publisher-music-meta">
-                  <strong>{{ item.title }}</strong>
-                  <small>{{ item.author || "未知作者" }} · {{ item.duration || "--" }} 秒</small>
-                </span>
-                <button
-                  class="publisher-music-icon-button"
-                  type="button"
-                  :title="publisherMusicPlayingId === String(item.id) ? '暂停' : '播放'"
-                  @click="togglePublisherMusicPlayback(item)"
-                >
-                  <Pause v-if="publisherMusicPlayingId === String(item.id)" class="h-4 w-4" />
-                  <Play v-else class="h-4 w-4" />
-                </button>
-                <button
-                  class="publisher-music-icon-button favorite"
-                  :class="{ active: isPublisherMusicFavorite(item) }"
-                  type="button"
-                  :title="isPublisherMusicFavorite(item) ? '取消收藏' : '收藏'"
-                  @click="togglePublisherMusicFavorite(item)"
-                >
-                  <Heart class="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-            <div v-else class="publisher-picker-empty">
-              输入关键词或音乐链接后开始搜索。
-            </div>
-          </section>
-        </div>
-      </div>
-    </div>
+    <PublisherMusicLibraryDialog
+      :open="publisherMusicLibraryOpen"
+      :connections="publisherConnections"
+      v-model:connection="publisherConnection"
+      :favorites="publisherFavoriteMusic"
+      :target-count="publisherMusicTargetCount"
+      :randomizing="publisherMusicRandomizing"
+      @update:favorites="setPublisherFavoriteMusic"
+      @apply="applyMusicToPublisherTargets"
+      @random="applyRandomFavoriteMusic()"
+      @close="closePublisherMusicLibrary"
+    />
     <div
       v-if="publisherSelector"
       class="live-subtitle-dialog publisher-selector-overlay"
@@ -12718,69 +12647,6 @@ onBeforeUnmount(() => {
 .publisher-picker-pagination button:disabled {
   opacity: 0.35;
 }
-.publisher-music-library-dialog {
-  display: flex;
-  flex-direction: column;
-  width: min(760px, calc(100vw - 40px));
-  max-height: min(720px, calc(100vh - 48px));
-  overflow: hidden;
-}
-.publisher-music-library-toolbar {
-  display: grid;
-  grid-template-columns: 180px minmax(0, 1fr);
-  gap: 10px;
-  padding: 14px 18px;
-  border-bottom: 1px solid var(--theme-border);
-}
-.publisher-music-library-toolbar > select {
-  height: 40px;
-  min-width: 0;
-  padding: 0 10px;
-  border: 1px solid var(--theme-tone-blue);
-  border-radius: 7px;
-  background: var(--theme-panel-soft);
-  color: var(--theme-text);
-  font-size: 11px;
-}
-.publisher-music-library-content {
-  min-height: 280px;
-  padding: 4px 18px 18px;
-  overflow-y: auto;
-}
-.publisher-music-group {
-  padding-top: 14px;
-}
-.publisher-music-group + .publisher-music-group {
-  margin-top: 8px;
-  border-top: 1px solid var(--theme-border);
-}
-.publisher-music-group-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 8px;
-}
-.publisher-music-group-head strong {
-  color: var(--theme-text);
-  font-size: 12px;
-}
-.publisher-music-group-head span {
-  color: var(--theme-text-secondary);
-  font-size: 10px;
-}
-.publisher-music-list {
-  display: grid;
-}
-.publisher-music-row {
-  display: grid;
-  grid-template-columns: 40px minmax(0, 1fr) 34px 34px;
-  align-items: center;
-  gap: 10px;
-  min-height: 58px;
-  padding: 7px 4px;
-  border-bottom: 1px solid var(--theme-border);
-}
-.publisher-music-row > img,
 .publisher-music-cover,
 .publisher-music-option-main > img {
   width: 40px;
@@ -12793,25 +12659,6 @@ onBeforeUnmount(() => {
   display: grid;
   place-items: center;
   color: var(--theme-tone-blue);
-}
-.publisher-music-meta {
-  min-width: 0;
-}
-.publisher-music-meta strong,
-.publisher-music-meta small {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.publisher-music-meta strong {
-  color: var(--theme-text);
-  font-size: 12px;
-}
-.publisher-music-meta small {
-  margin-top: 4px;
-  color: var(--theme-text-secondary);
-  font-size: 10px;
 }
 .publisher-music-icon-button {
   display: grid;
@@ -12878,11 +12725,6 @@ onBeforeUnmount(() => {
   margin-left: 6px;
   color: var(--theme-tone-red);
   font-size: 9px;
-}
-@media (max-width: 900px) {
-  .publisher-music-library-toolbar {
-    grid-template-columns: 1fr;
-  }
 }
 /* Keep the publisher surface aligned with the active application theme. */
 .publisher-picker-dialog {
