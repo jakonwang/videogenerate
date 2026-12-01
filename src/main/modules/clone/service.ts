@@ -1,6 +1,5 @@
 import { spawn } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
-import { canUseMockGeneration } from './mockPolicy'
 import { copyFile, mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
@@ -8,35 +7,17 @@ import PQueue from 'p-queue'
 import { getFfmpegExecutable } from '../../lib/binariesPath'
 import { getAppPaths } from '../../lib/paths'
 import { cloneRepo } from './repo'
-import { getCapabilityPlatformLabel } from '../../../shared/platformSettings'
-import { resolveApifoxHubCredentials, resolveApifoxHubProfile } from './apifoxProfile'
+import { resolveApifoxHubCredentials } from './apifoxProfile'
 import { analyzeReferenceVideo } from './analyzer'
 import { analyzeProductStructureWithGrs, analyzeReferenceScriptWithGrs, applyScriptAnalysisToShots } from './aiScriptAnalyzer'
 import { generateShotVariantsWithAi } from './variantGenerator'
 import { scoreShotVariantsWithAi } from './variantScorer'
 import { buildVideoPlans } from './videoPlanBuilder'
-import {
-  generateShotByProviderChain,
-  buildVideoNegativePrompt,
-  generateShotKeyframesByProviderChain,
-  generateShotVideoByProviderChain,
-  buildRealisticPrompt,
-  publicUrlForCloudFrame,
-  regenerateOneShotKeyframeByProviderChain,
-} from './providers'
-import {
-  Ai666TaskTimeoutError,
-  createVideoTask as createAi666VideoTask,
-  pollTask as pollAi666Task,
-  queryAsyncTask as queryAi666Task,
-  recoverTaskById as recoverAi666TaskById,
-  syncRemoteTaskResult as syncAi666RemoteTaskResult,
-  submitTask as submitAi666Task,
-} from './unifiedVideo'
+import { buildVideoNegativePrompt, generateShotKeyframesByProviderChain, generateShotVideoByProviderChain, publicUrlForCloudFrame, regenerateOneShotKeyframeByProviderChain } from './providers'
+import { createVideoTask as createAi666VideoTask, queryAsyncTask as queryAi666Task, recoverTaskById as recoverAi666TaskById } from './unifiedVideo'
 import { productsRepo } from '../products/repo'
 import { productAnalysisBoardPromptVersionService } from '../products/promptVersions'
 import { templatesRepo } from '../templates/repo'
-import { getMediaInfo } from '../media/info'
 import { generateThumbnailJpg } from '../media/thumbnail'
 import { createBatchTasks } from '../tasks/createBatchTasks'
 import { taskQueue } from '../tasks/queue'
@@ -57,56 +38,14 @@ import {
 import { createBatchSubtitleJob, runBatchSubtitleJob } from '../web-platform/batchSubtitle'
 import { webPlatformRepo } from '../web-platform/repo'
 import { renderViralCloneBatch } from './renderViralCloneBatch'
-import {
-  buildModelLibraryPromptPreview,
-  buildModelIdentityPackPromptPreview,
-  buildFrameSceneAtmosphereText,
-  buildGptFramePrompt,
-  buildModelIdentityLockText,
-  buildProductDescriptionLockText,
-  buildReferenceResponsibilityText,
-  defaultModelIdentityDescription,
-  generateGptShotFrameImage,
-  generateModelIdentityPackImages,
-  resolveStoryboardReferenceMode,
-  type StoryboardReferenceMode,
-} from './gptImage'
+import { buildModelLibraryPromptPreview, buildModelIdentityPackPromptPreview, buildFrameSceneAtmosphereText, buildGptFramePrompt, buildModelIdentityLockText, buildProductDescriptionLockText, buildReferenceResponsibilityText, defaultModelIdentityDescription, generateGptShotFrameImage, generateModelIdentityPackImages, type StoryboardReferenceMode } from './gptImage'
 import { inferStoryboardReferenceDecision, type StoryboardReferenceDecision } from './storyboardReference'
 import type { StoryboardSubjectType } from './types'
 import { buildProductAnalysisBoard } from './productAnalysisBoard'
-import {
-  buildCloneShotPrompt,
-  buildCloneNegativePrompt,
-  detectProductMode,
-  buildFinalShotVideoPositivePrompt,
-  buildOptimizedVideoPrompt,
-  buildProductLockText,
-  buildRealismInstruction,
-  buildNoSpeakingInstruction,
-  buildViralRhythmShotGuidance,
-  buildVideoAntiSparkleNegativePrompt,
-  keepEnglishLikeText,
-  prependSilentCommercialGlobalRule,
-  sanitizeGeneratedVideoPrompt,
-  sanitizeNegativePrompt,
-  buildTextSafetyInstruction,
-  buildShotScriptConstraintText,
-  expandCommercialVideoPrompt,
-} from './prompt'
+import { buildCloneNegativePrompt, detectProductMode, buildFinalShotVideoPositivePrompt, prependSilentCommercialGlobalRule, expandCommercialVideoPrompt } from './prompt'
 import { generateChatCompletion } from './unifiedChat'
-import { getProductCanonicalSourcePrompt, sanitizeProductReferenceImages } from './productImageSanitizer'
-import {
-  computeCloudClipHash,
-  computeImagePromptHash,
-  computePromptHash,
-  getCachedCloudClipResult,
-  getCachedFrameResult,
-  getCachedPromptResult,
-  setCachedCloudClipResult,
-  setCachedFrameResult,
-  setCachedPromptResult,
-} from './cache'
-import { productionQualityCheckShot, shouldRetryByQualityMode } from './quality'
+import { computeCloudClipHash, computeImagePromptHash, computePromptHash, getCachedCloudClipResult, getCachedFrameResult, setCachedCloudClipResult, setCachedFrameResult, setCachedPromptResult } from './cache'
+import { productionQualityCheckShot } from './quality'
 import {
   createCloneGenerationQueue,
   enqueueCloneShotJob,
@@ -122,45 +61,7 @@ import {
 } from './videoTaskPoolRuntime'
 import { GLOBAL_STORYBOARD_FRAME_TASK_LIMIT, runStoryboardFrameTaskPoolJob } from './storyboardFrameTaskPoolRuntime'
 import { createShotVideoOrchestrator } from './shotVideoOrchestrator'
-import type {
-  CloneLocale,
-  CloneExecutionBlueprint,
-  CloneFinalComposeStatus,
-  ClonePipelineStatus,
-  ClonePreviewPipelineStatus,
-  CloneBlueprint,
-  CloneConsistencyAssetsSnapshot,
-  CloneProject,
-  CloneReviewStatus,
-  CloneScriptVariantCandidate,
-  CloneShotVideoOutput,
-  CloneStoryboardFrame,
-  CloneStoryboardGridBatch,
-  ModelCredentials,
-  ModelIdentityLibraryItem,
-  ModelIdentityPack,
-  ReplicaSession,
-  SessionResult,
-  ShotKeyframeAsset,
-  ShotSourceMode,
-  ShotSpec,
-  ConsistencyMode,
-  CloneProductType,
-  CloneQualityMode,
-  AiProviderName,
-  ImageProviderName,
-  ProductionQualityCheckResult,
-  ShotVariant,
-  ShotVariantScore,
-  VideoPlan,
-  CloneScriptCandidate,
-  CloneWorkflowV2Step,
-  CloneWorkflowV2Status,
-  CloneProjectSummary,
-  CloneRunMode,
-  CloneShotVideoFailureBreakdown,
-  CloneShotVideoSubmissionAuditLog,
-} from './types'
+import type { CloneLocale, CloneExecutionBlueprint, CloneFinalComposeStatus, ClonePipelineStatus, ClonePreviewPipelineStatus, CloneBlueprint, CloneConsistencyAssetsSnapshot, CloneProject, CloneReviewStatus, CloneScriptVariantCandidate, CloneShotVideoOutput, ModelCredentials, ModelIdentityLibraryItem, ModelIdentityPack, ReplicaSession, ShotKeyframeAsset, ShotSourceMode, ShotSpec, ConsistencyMode, CloneProductType, CloneQualityMode, AiProviderName, ImageProviderName, ShotVariant, ShotVariantScore, VideoPlan, CloneScriptCandidate, CloneWorkflowV2Step, CloneWorkflowV2Status, CloneProjectSummary, CloneRunMode, CloneShotVideoFailureBreakdown, CloneShotVideoSubmissionAuditLog } from './types'
 
 const CLONE_SUBTITLE_USER_ID = 'desktop-clone-task-list'
 
@@ -174,18 +75,6 @@ const autoFlowProjectLastQueuedAt = new Map<string, number>()
 const FINAL_COMPOSE_QUEUE_CONCURRENCY = 1
 const finalComposeQueue = new PQueue({ concurrency: FINAL_COMPOSE_QUEUE_CONCURRENCY })
 const finalComposeScheduled = new Set<string>()
-
-function mimeForImage(filePath: string) {
-  const lower = String(filePath || '').trim().toLowerCase()
-  if (lower.endsWith('.png')) return 'image/png'
-  if (lower.endsWith('.webp')) return 'image/webp'
-  return 'image/jpeg'
-}
-
-async function imageDataUrl(filePath: string) {
-  const buf = await readFile(filePath)
-  return `data:${mimeForImage(filePath)};base64,${buf.toString('base64')}`
-}
 
 async function generateVisionBooleanClassification(input: {
   credentials: ModelCredentials
@@ -284,15 +173,26 @@ function extractVisionClassificationJson(raw: string) {
   const objectText = extractJsonObjectText(text)
   return objectText || text
 }
-import type { MediaAsset, Product, ProductCanonicalSourceDiagnostic } from '../products/types'
+import type { Product, ProductCanonicalSourceDiagnostic } from '../products/types'
 import { queryGrsCredits } from './grsai'
 import { cleanAiText, extractJsonObjectText, extractModelMessageContent } from './aiResponse'
 import { downloadAtlasToFile } from './atlasRetry'
 import { promptConsistencyService } from './prompt-consistency/service'
-import { inferCloneProductTypeFromText, isEarringTarget, normalizeCloneProductType } from './productCategory'
+import { inferCloneProductTypeFromText, isEarringTarget } from './productCategory'
 import { createCloneProjectWorkspaceService } from './projectWorkspace'
 import { createCloneProductBindingService } from './productBinding'
 import { createCloneStoryboardGridWorkflow } from './storyboardGridWorkflow'
+import { imageDataUrl, now, trimText, snippetText, isImageFilePath, containsCjkText, fileExists, mapWithConcurrency, ensureUniqueExportPath, normalizeProductType, normalizeQualityMode } from './serviceUtils'
+import { buildReferenceScriptCandidate, alignVariantShotToBase, buildVariantCandidateTitle, composeWholeScriptFromShots, applyScriptVariantSafetyToCandidate, applyVariantTheme, hasEnoughVariantDiversity, enforceVariantCandidateDiversity, pickDefaultScriptVariantCandidate, SCRIPT_VARIANT_AUTO_SELECT_THRESHOLD, createLocalShotVariants, createLocalVariantScores } from './scriptVariants'
+import { collectVariantAvoidScripts, buildAvoidScriptsPromptLines } from './scriptVariants'
+import { videoProviderChain, videoProviderModel, generatedImageProvider, imageProviderModel, assertAnalysisBoardImageProviderReady, videoProviderLabel, isImageTaskMapping, imageProviderName, isLocalMockTestMode, mergeImageProviderOverrides, assertImageProviderKey, hasCloudVideoKey } from './providerHelpers'
+import { qualityCheckShot, segmentKeyByPurpose, upsertAssetToProduct, matchLocalAssetsForShot, ensureProjectAssetBankProduct, ensureDerivedTemplate, assessOutputQuality } from './assetMatching'
+import { buildStructuredShotPrompt, defaultQualityNegativePrompt, buildVideoPlanShotPrompt, normalizeLegacyShotPromptForPersistence } from './shotPromptText'
+import { resolveEffectiveVideoTaskId, classifyShotVideoFailure, hasReachedShotVideoRetryLimit, AUTO_CLONE_VIDEO_RETRY_LIMIT, sanitizeVideoTaskId, isActiveShotVideoRemoteStatus, isStaleImageTaskId, looksLikeImageProvider, looksLikeImageModel, hasInvalidVideoTaskMapping, resolveShotVideoRemoteUrl, mapLegacyShotVideoStatus, isShotVideoAwaitingReplacementTask, isSupersededShotVideoTaskBinding, isCloudTerminalFailure, isMissingRemoteVideoTask, videoPollingTimeoutMessage, hasSucceededRemoteVideoResult, isRecoverableVideoStatus, computeShotVideoSubmissionFingerprint, isShotVideoSubmissionLocked, resolveShotRequestedVideoSize, resolveProjectVideoAspectRatio, buildShotVideoCreatingLockReason } from './shotVideoState'
+import { normalizeStoredProductAnalysis, buildBoundProductSnapshotText, buildProjectProductAnalysisText, computeProductReferenceSignature, buildPromptProductDescriptionText, buildIdentityGridProductPoints } from './productText'
+import { buildStoryboardImageNegativePrompt } from './productText'
+export { buildStoryboardImageNegativePrompt } from './productText'
+export { collectVariantAvoidScripts, buildAvoidScriptsPromptLines } from './scriptVariants'
 
 const SHOT_IMAGE_PROMPT_PREVIEW_SENTINEL = 'shot-image-prompt-2026-05-23-product-analysis-refresh-v10'
 const SHOT_VIDEO_PROMPT_PREVIEW_SENTINEL = 'shot-video-prompt-2026-05-23-rollback-fused-v7'
@@ -307,10 +207,6 @@ const SHOT_VIDEO_MISSING_TASK_GRACE_MS = 10 * 60 * 1000
 const SHOT_VIDEO_RECONCILE_RETRY_DELAY_MS = 5_000
 const shotVideoOrchestrator = createShotVideoOrchestrator()
 let storyboardVideoReconcileTimer: NodeJS.Timeout | null = null
-
-function now() {
-  return Date.now()
-}
 
 function clearProjectRuntimeState(projectId: string) {
   const safeProjectId = String(projectId || '').trim()
@@ -666,29 +562,6 @@ function dispatchShotVideoBackgroundSync(input: {
   return task
 }
 
-async function fileExists(filePath: string) {
-  try {
-    await stat(filePath)
-    return true
-  } catch {
-    return false
-  }
-}
-
-async function ensureUniqueExportPath(outputDir: string, preferredName: string) {
-  const safeName = String(preferredName || 'final.mp4').trim() || 'final.mp4'
-  const extIndex = safeName.lastIndexOf('.')
-  const baseName = extIndex > 0 ? safeName.slice(0, extIndex) : safeName
-  const extName = extIndex > 0 ? safeName.slice(extIndex) : ''
-  let candidate = join(outputDir, safeName)
-  let cursor = 1
-  while (await fileExists(candidate)) {
-    candidate = join(outputDir, `${baseName}_${String(cursor).padStart(2, '0')}${extName}`)
-    cursor += 1
-  }
-  return candidate
-}
-
 function normalizeVideoShotStatus(value: unknown) {
   const status = String(value ?? '').trim().toLowerCase()
   if (status === 'success' || status === 'completed') return 'done'
@@ -935,7 +808,6 @@ type GenerateGptShotFramesInput = {
   grsaiImageModel?: string
   imageProviderCredentials?: Partial<ModelCredentials>
 }
-const AUTO_CLONE_VIDEO_RETRY_LIMIT = 2
 const AUTO_CLONE_VIDEO_IDLE_HEARTBEAT_THRESHOLD = 3
 
 function ensureAutoFlowStatus(project: CloneProject) {
@@ -1256,14 +1128,6 @@ function projectShots(project: CloneProject): ShotSpec[] {
   return executionBlueprintOf(project)?.shots ?? []
 }
 
-function trimText(value: unknown) {
-  return String(value ?? '').trim()
-}
-
-function snippetText(value: unknown, limit = 320) {
-  return trimText(value).slice(0, limit)
-}
-
 function normalizeRunMode(value: unknown): CloneRunMode {
   return value === 'auto' ? 'auto' : 'manual'
 }
@@ -1570,250 +1434,6 @@ function buildScriptCandidatesFromBlueprint(project: CloneProject): CloneScriptC
   return base
 }
 
-function uniqueTags(values: Array<string | undefined>) {
-  return Array.from(new Set(values.map((item) => String(item || '').trim()).filter(Boolean)))
-}
-
-function createLocalShotVariants(shot: ShotSpec, variantsPerShot: number): ShotVariant[] {
-  const total = Math.max(1, Math.min(6, Math.floor(Number(variantsPerShot) || 3)))
-  const baseScript = String(shot.scriptText || shot.generationPrompt || shot.visualDescription || '').trim()
-  const baseVisual = String(shot.visualDescription || shot.visual || '').trim()
-  const baseAction = String(shot.actionDescription || shot.action || '').trim()
-  const baseCamera = String(shot.cameraDescription || shot.cameraMovement || '').trim()
-  const baseFocus = String(shot.productFocus || shot.materialNeed || '').trim()
-  const presets: Array<{
-    styleType: ShotVariant['styleType']
-    tag: string
-    scriptSuffix: string
-    visualPrefix: string
-    actionPrefix: string
-    cameraPrefix: string
-  }> = [
-    {
-      styleType: 'real_person',
-      tag: 'high-retention',
-      scriptSuffix: '前3秒直接抛出痛点与结果反差，语气更像真实带货口播。',
-      visualPrefix: '真实生活场景中的人物带货镜头，',
-      actionPrefix: '人物自然演示产品并快速给出结果反馈，',
-      cameraPrefix: '手机手持近景快速切入，',
-    },
-    {
-      styleType: 'product_closeup',
-      tag: 'high-conversion',
-      scriptSuffix: '增加产品细节、材质、使用结果和购买理由。',
-      visualPrefix: '产品特写与细节展示镜头，',
-      actionPrefix: '突出佩戴、触摸、开合或使用动作，',
-      cameraPrefix: '微距推近与平稳移动镜头，',
-    },
-    {
-      styleType: 'aesthetic',
-      tag: 'anti-duplicate',
-      scriptSuffix: '保留卖点不变，但换成更强场景氛围和视觉差异。',
-      visualPrefix: '更强氛围感与高级感的商业短视频画面，',
-      actionPrefix: '动作更克制，突出氛围、质感和使用瞬间，',
-      cameraPrefix: '更有层次的构图与轻运动镜头，',
-    },
-    {
-      styleType: 'no_person',
-      tag: 'product-only',
-      scriptSuffix: '弱化人物，强调产品本身、材质、细节和场景关系。',
-      visualPrefix: '弱人物或无人空镜商品展示画面，',
-      actionPrefix: '通过转动、摆放、局部细节展示卖点，',
-      cameraPrefix: '稳定近景与产品转场镜头，',
-    },
-  ]
-  return presets.slice(0, total).map((preset, index) => {
-    const scriptText = `${baseScript} ${preset.scriptSuffix}`.trim()
-    const visualDescription = `${preset.visualPrefix}${baseVisual}`.trim()
-    const actionDescription = `${preset.actionPrefix}${baseAction}`.trim()
-    const cameraDescription = `${preset.cameraPrefix}${baseCamera}`.trim()
-    const generationPrompt = [
-      visualDescription,
-      actionDescription,
-      cameraDescription,
-      `Product focus: ${baseFocus || 'clear product visibility and authentic ecommerce presentation'}.`,
-      'Commercial short-video realism, no watermark, no subtitles, no UI, no logo, 9:16 vertical frame.',
-    ].join(' ')
-    return {
-      id: randomUUID(),
-      shotId: shot.id,
-      scriptRole: shot.scriptRole,
-      styleType: preset.styleType,
-      scriptText,
-      visualDescription,
-      sceneDescription: String(shot.sceneDescription?.location || shot.sceneDescription?.background || '').trim(),
-      actionDescription,
-      cameraDescription,
-      productDisplay: baseFocus,
-      textOverlay: {
-        content: String(shot.textOverlay?.content || shot.onScreenText || '').trim(),
-        position: String(shot.textOverlay?.position || 'center').trim(),
-        fontSize: String(shot.textOverlay?.fontSize || 'medium').trim(),
-        style: String(shot.textOverlay?.style || 'clean').trim(),
-      },
-      generationPrompt,
-      negativePrompt: String(shot.negativePrompt || 'blurry, fake hands, broken product, watermark, subtitle, logo, UI').trim(),
-      variationTags: uniqueTags([preset.tag, shot.scriptRole, shot.shotType, shot.realismStyle]),
-      isSelected: index === 0,
-      createdAt: now() + index,
-    }
-  })
-}
-
-function createLocalVariantScores(shot: ShotSpec, variants: ShotVariant[]): ShotVariantScore[] {
-  return variants.map((variant, index) => {
-    const base =
-      variant.styleType === 'real_person'
-        ? { hook: 8.9, engagement: 8.8, conversion: 8.4, gmv: 8.4, realism: 8.7, duplicate: 4.1 }
-        : variant.styleType === 'product_closeup'
-          ? { hook: 8.1, engagement: 8.0, conversion: 9.1, gmv: 8.9, realism: 8.5, duplicate: 4.4 }
-          : variant.styleType === 'aesthetic'
-            ? { hook: 7.8, engagement: 8.4, conversion: 8.0, gmv: 7.9, realism: 8.2, duplicate: 3.2 }
-            : { hook: 7.6, engagement: 7.5, conversion: 8.5, gmv: 8.2, realism: 8.4, duplicate: 3.5 }
-    const totalScore = Number(
-      (
-        0.25 * base.hook +
-        0.15 * base.engagement +
-        0.3 * base.conversion +
-        0.2 * base.gmv +
-        0.1 * base.realism -
-        0.15 * base.duplicate
-      ).toFixed(2),
-    )
-    return {
-      variantId: variant.id,
-      hookScore: base.hook,
-      engagementScore: base.engagement,
-      conversionScore: base.conversion,
-      gmvScore: base.gmv,
-      realismScore: base.realism,
-      duplicateRiskScore: base.duplicate,
-      totalScore,
-      reason:
-        index === 0
-          ? `本地兜底候选：优先保留 ${shot.scriptRole || '原始'} 分镜的卖点结构，并增强前3秒和真实感。`
-          : `本地兜底候选：保留原始卖点逻辑，改变镜头风格与画面组织，避免整片空白。`,
-      suggestion:
-        variant.styleType === 'product_closeup'
-          ? '适合强调细节、材质和转化展示。'
-          : variant.styleType === 'no_person'
-            ? '适合弱人物镜头或高频商品展示。'
-            : '适合继续生成并观察转化效果。',
-    }
-  })
-}
-
-const SCRIPT_VARIANT_BANNED_PATTERNS = [
-  /\bturn(?:s|ing)?\b/i,
-  /\brotate(?:s|d|ing)?\b/i,
-  /\bswing(?:s|ing)?\b/i,
-  /\bshake(?:s|n|ing)?\b/i,
-  /\btouch(?:es|ed|ing)?\b/i,
-  /\bhold(?:s|ing)?\b/i,
-  /\bwear(?:s|ing)?\b/i,
-  /\breveal(?:s|ed|ing)?\b/i,
-  /\bhidden parts?\b/i,
-  /\binside\b/i,
-  /\bback side\b/i,
-  /\bstructure\b/i,
-  /\bhinged?\b/i,
-  /\bcurved post\b/i,
-  /\bshine(?:s|d|ing)?\b/i,
-  /\bglow(?:s|ed|ing)?\b/i,
-  /\bsparkle(?:s|d|ing)?\b/i,
-  /\bhighlight(?:s|ed|ing)?\b/i,
-  /\bluxury\b/i,
-  /\bbeautiful\b/i,
-  /\bpremium\b/i,
-  /\bstunning\b/i,
-]
-
-const SCRIPT_VARIANT_SAFE_FALLBACKS = [
-  'Close-up shot of the earring.',
-  'Camera slowly zooms in.',
-  'No angle change.',
-].join(' ')
-
-function sanitizeSafeVariantText(value: unknown, fallback = SCRIPT_VARIANT_SAFE_FALLBACKS) {
-  let text = keepEnglishLikeText(String(value || '').replace(/\s+/g, ' ').trim(), '').trim()
-  if (!text) return fallback
-  text = text
-    .replace(/\bmodel turns? head\b/gi, '')
-    .replace(/\bshow product details\b/gi, 'camera slowly zooms in')
-    .replace(/\bearring shines\b/gi, '')
-    .replace(/\s+/g, ' ')
-    .trim()
-  for (const pattern of SCRIPT_VARIANT_BANNED_PATTERNS) {
-    text = text.replace(pattern, '').replace(/\s+/g, ' ').trim()
-  }
-  return text || fallback
-}
-
-function scriptVariantSafetyPenalty(input: {
-  scriptText?: string
-  visualDescription?: string
-  actionDescription?: string
-  cameraDescription?: string
-}) {
-  const text = [
-    input.scriptText,
-    input.visualDescription,
-    input.actionDescription,
-    input.cameraDescription,
-  ].map((item) => keepEnglishLikeText(item || '', '').toLowerCase()).join(' ')
-  let penalty = 0
-  for (const pattern of SCRIPT_VARIANT_BANNED_PATTERNS) {
-    if (pattern.test(text)) penalty += 2.5
-  }
-  if (!/\b(zoom|pan|static|close-?up|focus|centered|camera|framing)\b/i.test(text)) penalty += 2
-  return Number(penalty.toFixed(2))
-}
-
-function sanitizeVariantShotScriptRow<T extends {
-  scriptText: string
-  visualDescription: string
-  actionDescription: string
-  cameraDescription: string
-  generationPrompt: string
-}>(row: T): T {
-  const scriptText = sanitizeSafeVariantText(row.scriptText)
-  const visualDescription = 'Keep the exact reference composition.'
-  const actionDescription = 'A small visible gesture or product handling beat keeps the frame alive.'
-  const cameraDescription = sanitizeSafeVariantText(row.cameraDescription, 'Gentle handheld movement with a visible sense of progression.')
-  return {
-    ...row,
-    scriptText,
-    visualDescription,
-    actionDescription,
-    cameraDescription,
-    generationPrompt: [
-      'Keep a visible sense of motion in the shot.',
-      'Use gentle camera movement and a small natural action beat.',
-      'Keep the product and subject identity stable.',
-      scriptText,
-      visualDescription,
-      cameraDescription,
-    ].join(' '),
-  }
-}
-
-function applyScriptVariantSafetyToCandidate(candidate: CloneScriptVariantCandidate) {
-  const shotScripts = (candidate.shotScripts ?? []).map((row) => sanitizeVariantShotScriptRow(row))
-  const penalty = shotScripts.reduce((sum, row) => sum + scriptVariantSafetyPenalty(row), 0)
-  return {
-    ...candidate,
-    shotScripts,
-    score: Number(Math.max(0, Number(candidate.score || 0) - penalty).toFixed(2)),
-    summary: String(candidate.summary || '').trim() || shotScripts.map((row) => row.scriptText).filter(Boolean).slice(0, 3).join(' / ').slice(0, 220),
-    fullScript: shotScripts
-      .slice()
-      .sort((a, b) => Number(a.shotIndex || 0) - Number(b.shotIndex || 0))
-      .map((row, rowIndex) => `#${rowIndex + 1} ${row.scriptRole || 'unknown'}\n${String(row.scriptText || '').trim()}`)
-      .join('\n\n'),
-    reason: [String(candidate.reason || '').trim(), penalty > 0 ? `Safety penalty ${penalty.toFixed(2)}` : 'Safety cleared'].filter(Boolean).join(' | '),
-  }
-}
-
 function ensureProjectTitle(project: CloneProject) {
   const title = String(project.title || '').trim()
   if (title) return title
@@ -1917,72 +1537,6 @@ function buildProjectSummary(project: CloneProject): CloneProjectSummary {
   }
 }
 
-function videoProviderChain(credentials?: ModelCredentials) {
-  const p = credentials?.videoProviderPrimary
-  return [p === 'kling' || p === 'grsai' || p === 'apifox_hub' ? p : 'seedance'] as AiProviderName[]
-}
-
-function hasCloudVideoKey(credentials: ModelCredentials) {
-  const p = videoProviderChain(credentials)[0]
-  if (p === 'kling') return Boolean(String(credentials.klingApiKey ?? '').trim())
-  if (p === 'grsai') return Boolean(String(credentials.grsaiApiKey ?? '').trim())
-  if (p === 'apifox_hub') return Boolean(String(resolveApifoxHubCredentials(credentials, 'video')?.apiKey ?? '').trim())
-  return Boolean(String(credentials.seedanceApiKey ?? '').trim())
-}
-
-function videoProviderLabel(credentials: ModelCredentials) {
-  const p = videoProviderChain(credentials)[0]
-  if (p === 'kling') return 'AtlasCloud'
-  if (p === 'grsai') return 'GRS.AI'
-  if (p === 'apifox_hub') {
-    const profile = resolveApifoxHubProfile(credentials, 'video')
-    if (profile === 'ai666') return 'AI666'
-    if (profile === 'xibapi') return '小扳手'
-    if (profile === 'gaorui') return '高瑞'
-    return 'AI666'
-  }
-  return 'Seedance'
-}
-
-function videoProviderModel(credentials: ModelCredentials) {
-  const p = videoProviderChain(credentials)[0]
-  if (p === 'kling') return String(credentials.videoModelPrimary ?? '').trim() || 'google/veo3.1-lite/start-end-frame-to-video'
-  if (p === 'grsai') return String(credentials.grsaiVideoModel ?? '').trim() || 'grsai-video'
-  if (p === 'apifox_hub') {
-    const hub = resolveApifoxHubCredentials(credentials, 'video')
-    return (
-      String(
-        hub?.referenceVideoModel ||
-          hub?.startEndVideoModel ||
-          hub?.imageToVideoModel ||
-          hub?.textToVideoModel ||
-          '',
-      ).trim() || 'apifox-video'
-    )
-  }
-  return String(credentials.videoModelPrimary ?? '').trim() || 'bytedance/seedance-2.0/reference-to-video'
-}
-
-async function mapWithConcurrency<T, R>(
-  items: T[],
-  concurrency: number,
-  worker: (item: T, index: number) => Promise<R>,
-): Promise<R[]> {
-  const size = Math.max(1, Math.min(items.length || 1, Math.floor(Number(concurrency) || 1)))
-  const results = new Array<R>(items.length)
-  let cursor = 0
-  const runWorker = async () => {
-    while (true) {
-      const index = cursor
-      cursor += 1
-      if (index >= items.length) return
-      results[index] = await worker(items[index], index)
-    }
-  }
-  await Promise.all(Array.from({ length: size }, () => runWorker()))
-  return results
-}
-
 function previewPipelinePatch(
   project: CloneProject,
   patch: Partial<ClonePreviewPipelineStatus> & { status: ClonePreviewPipelineStatus['status'] },
@@ -2049,12 +1603,6 @@ function ensureCloneFlowState(project: CloneProject) {
     updatedAt: now(),
   } satisfies CloneFinalComposeStatus
   return project
-}
-
-function chunkArray<T>(items: T[], size: number) {
-  const out: T[][] = []
-  for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size))
-  return out
 }
 
 function projectBlueprintShots(project: CloneProject) {
@@ -2194,294 +1742,6 @@ async function ensureVideoCoverImage(videoPath?: string) {
 
 function gridTypeForCount(count: number): 'grid-6' | 'grid-9' {
   return count <= 6 ? 'grid-6' : 'grid-9'
-}
-
-function buildVariantCandidateTitle(index: number, scoreHint: number) {
-  return `脚本变体 ${index + 1} · ${scoreHint.toFixed(1)}`
-}
-
-function buildReferenceScriptCandidate(baseShots: ShotSpec[]): CloneScriptVariantCandidate {
-  const orderedShots = [...baseShots].sort((a, b) => Number(a.index || 0) - Number(b.index || 0))
-  const shotScripts = orderedShots.map((shot, shotIndex) => ({
-    shotId: shot.id,
-    shotIndex,
-    timeRange: buildShotTimeRange(shot),
-    scriptText: String(shot.scriptText || '').trim(),
-    scriptRole: (String(shot.scriptRole || 'unknown').trim() || 'unknown') as ShotSpec['scriptRole'],
-    visualDescription: String(shot.visualDescription || '').trim(),
-    actionDescription: String(shot.actionDescription || '').trim(),
-    cameraDescription: String(shot.cameraDescription || '').trim(),
-    generationPrompt: String(shot.generationPrompt || '').trim(),
-  }))
-  return {
-    id: randomUUID(),
-    title: '参考视频原脚本',
-    summary:
-      shotScripts
-        .map((row) => row.scriptText)
-        .filter(Boolean)
-        .slice(0, 3)
-        .join(' / ')
-        .slice(0, 220) || '沿用参考视频拆解出的原始脚本内容',
-    fullScript: composeWholeScriptFromShots(
-      orderedShots.map((shot) => ({
-        ...shot,
-        scriptText: String(shot.scriptText || '').trim(),
-        scriptRole: shot.scriptRole,
-        visualDescription: String(shot.visualDescription || '').trim(),
-        actionDescription: String(shot.actionDescription || '').trim(),
-        cameraDescription: String(shot.cameraDescription || '').trim(),
-        generationPrompt: String(shot.generationPrompt || '').trim(),
-      })),
-    ),
-    shotScripts,
-    score: 10,
-    reason: '默认沿用参考视频原始脚本，不自动切换到高分变体',
-    selected: true,
-    createdAt: now(),
-  }
-}
-
-function normalizeCandidateText(value: unknown) {
-  return String(value ?? '').replace(/\s+/g, ' ').trim()
-}
-
-function isLightRewriteCandidate(base: string, candidate: string) {
-  const baseText = normalizeCandidateText(base).toLowerCase()
-  const candidateText = normalizeCandidateText(candidate).toLowerCase()
-  if (!candidateText) return false
-  if (!baseText) return true
-  if (candidateText === baseText) return true
-  if (candidateText.includes(baseText) || baseText.includes(candidateText)) return true
-  const baseTokens = new Set(baseText.split(/[^a-z0-9\u4e00-\u9fa5]+/i).filter(Boolean))
-  const candidateTokens = candidateText.split(/[^a-z0-9\u4e00-\u9fa5]+/i).filter(Boolean)
-  if (!baseTokens.size || !candidateTokens.length) return false
-  const overlap = candidateTokens.filter((token) => baseTokens.has(token)).length
-  return overlap / Math.max(1, candidateTokens.length) >= 0.45
-}
-
-function shouldKeepVariantField(base: string, candidate: string, options?: { allowBroaderRewrite?: boolean }) {
-  const baseText = normalizeCandidateText(base)
-  const candidateText = normalizeCandidateText(candidate)
-  if (!candidateText) return false
-  if (!baseText) return true
-  if (candidateText === baseText) return true
-  if (options?.allowBroaderRewrite) {
-    if (candidateText.length >= Math.min(12, Math.max(6, Math.floor(baseText.length * 0.2)))) return true
-  }
-  return isLightRewriteCandidate(baseText, candidateText)
-}
-
-function alignVariantShotToBase(input: {
-  baseShot: ShotSpec
-  shotIndex: number
-  raw: any
-}) {
-  const baseTimeRange = buildShotTimeRange(input.baseShot)
-  const rawRole = String(input.raw?.scriptRole || '').trim()
-  const rawTimeRange = String(input.raw?.timeRange || input.raw?.time_range || '').trim()
-  const baseScriptText = String(input.baseShot.scriptText || '').trim()
-  const baseVisualDescription = String(input.baseShot.visualDescription || '').trim()
-  const baseActionDescription = String(input.baseShot.actionDescription || '').trim()
-  const baseCameraDescription = String(input.baseShot.cameraDescription || '').trim()
-  const baseGenerationPrompt = String(input.baseShot.generationPrompt || '').trim()
-  const candidateScriptText = keepEnglishLikeText(String(input.raw?.scriptText || '').trim(), '').trim()
-  const candidateVisualDescription = String(input.raw?.visualDescription || '').trim()
-  const candidateActionDescription = String(input.raw?.actionDescription || '').trim()
-  const candidateCameraDescription = String(input.raw?.cameraDescription || '').trim()
-  const candidateGenerationPrompt = String(input.raw?.generationPrompt || '').trim()
-
-  return {
-    shotId: input.baseShot.id,
-    shotIndex: input.shotIndex,
-    timeRange: rawTimeRange && rawTimeRange === baseTimeRange ? rawTimeRange : baseTimeRange,
-    scriptText: shouldKeepVariantField(baseScriptText, candidateScriptText, { allowBroaderRewrite: true }) ? candidateScriptText : baseScriptText,
-    scriptRole:
-      rawRole && rawRole === String(input.baseShot.scriptRole || 'unknown').trim()
-        ? (rawRole as ShotSpec['scriptRole'])
-        : ((String(input.baseShot.scriptRole || 'unknown').trim() || 'unknown') as ShotSpec['scriptRole']),
-    visualDescription: shouldKeepVariantField(baseVisualDescription, candidateVisualDescription, { allowBroaderRewrite: true })
-      ? candidateVisualDescription
-      : baseVisualDescription,
-    actionDescription: shouldKeepVariantField(baseActionDescription, candidateActionDescription, { allowBroaderRewrite: true })
-      ? candidateActionDescription
-      : baseActionDescription,
-    cameraDescription: shouldKeepVariantField(baseCameraDescription, candidateCameraDescription, { allowBroaderRewrite: true })
-      ? candidateCameraDescription
-      : baseCameraDescription,
-    generationPrompt: shouldKeepVariantField(baseGenerationPrompt, candidateGenerationPrompt, { allowBroaderRewrite: true })
-      ? candidateGenerationPrompt
-      : baseGenerationPrompt || [baseScriptText, baseVisualDescription, baseActionDescription, baseCameraDescription].filter(Boolean).join('\n'),
-  }
-}
-
-function pickHighestScoreCandidate(candidates: CloneScriptVariantCandidate[]) {
-  return candidates
-    .slice()
-    .sort((a, b) => Number(b.score || 0) - Number(a.score || 0))[0] || null
-}
-
-const SCRIPT_VARIANT_AUTO_SELECT_THRESHOLD = 8.5
-
-function pickDefaultScriptVariantCandidate(input: {
-  referenceCandidate: CloneScriptVariantCandidate
-  generatedCandidates: CloneScriptVariantCandidate[]
-}) {
-  const bestGeneratedCandidate = pickHighestScoreCandidate(input.generatedCandidates)
-  if (!bestGeneratedCandidate) return input.referenceCandidate
-  return Number(bestGeneratedCandidate.score || 0) > SCRIPT_VARIANT_AUTO_SELECT_THRESHOLD
-    ? bestGeneratedCandidate
-    : input.referenceCandidate
-}
-
-function normalizeVariantComparisonText(value: unknown) {
-  return String(value ?? '')
-    .toLowerCase()
-    .replace(/\s+/g, ' ')
-    .replace(/[^\p{L}\p{N}]+/gu, ' ')
-    .trim()
-}
-
-function areVariantCandidatesNearDuplicate(a: CloneScriptVariantCandidate, b: CloneScriptVariantCandidate) {
-  const aSummary = normalizeVariantComparisonText(a.summary)
-  const bSummary = normalizeVariantComparisonText(b.summary)
-  const aShots = (a.shotScripts ?? []).map((row) => normalizeVariantComparisonText(row.scriptText)).join(' | ')
-  const bShots = (b.shotScripts ?? []).map((row) => normalizeVariantComparisonText(row.scriptText)).join(' | ')
-  return Boolean(aSummary && bSummary && aSummary === bSummary) || Boolean(aShots && bShots && aShots === bShots)
-}
-
-function hasEnoughVariantDiversity(candidates: CloneScriptVariantCandidate[]) {
-  const generated = candidates.filter((item) => item.title !== '参考视频原脚本')
-  if (generated.length <= 1) return generated.length === 1
-  for (let i = 0; i < generated.length; i += 1) {
-    for (let j = i + 1; j < generated.length; j += 1) {
-      if (!areVariantCandidatesNearDuplicate(generated[i], generated[j])) return true
-    }
-  }
-  return false
-}
-
-/** The script each project actually turned into a video, as "do not repeat" context for its variants. */
-export function collectVariantAvoidScripts(projects: Array<Pick<CloneProject, 'scriptVariantCandidates' | 'selectedScriptVariantId'>>) {
-  const seen = new Set<string>()
-  const out: Array<{ title: string; summary: string }> = []
-  for (const project of projects) {
-    const candidates = project.scriptVariantCandidates ?? []
-    const used = candidates.find((item) => item.id === project.selectedScriptVariantId) || candidates.find((item) => item.selected)
-    const title = String(used?.title || '').trim()
-    const summary = String(used?.summary || '').trim()
-    const key = `${title}|${summary}`
-    if ((!title && !summary) || seen.has(key)) continue
-    seen.add(key)
-    out.push({ title, summary })
-  }
-  return out.slice(-8)
-}
-
-function scriptVariantThemePreset(index: number, locale: CloneLocale) {
-  if (locale === 'zh-CN') {
-    const presets = [
-      {
-        title: '潮流前卫',
-        summaryPrefix: '强调个性表达与视觉冲击，突出潮流佩戴氛围。',
-        reason: '偏潮流前卫角度，强化第一眼吸引力',
-        shotPrefix: '潮流感表达：',
-      },
-      {
-        title: '日常百搭',
-        summaryPrefix: '强调日常佩戴与轻松搭配，降低决策门槛。',
-        reason: '偏日常百搭角度，突出通勤与日常适配',
-        shotPrefix: '日常感表达：',
-      },
-      {
-        title: '礼物心动',
-        summaryPrefix: '强调精致细节与礼物感受，突出心动氛围。',
-        reason: '偏礼赠心动角度，强化精致与惊喜感',
-        shotPrefix: '礼物感表达：',
-      },
-      {
-        title: '质感细节',
-        summaryPrefix: '强调材质、做工与局部细节，突出高级感。',
-        reason: '偏质感细节角度，强化材质与工艺卖点',
-        shotPrefix: '质感向表达：',
-      },
-    ]
-    return presets[index % presets.length]
-  }
-  const presets = [
-    { title: 'Trend Focus', summaryPrefix: 'Lean into trend expression and visual punch.', reason: 'Trend-led angle with stronger first-glance impact', shotPrefix: 'Trend angle: ' },
-    { title: 'Daily Match', summaryPrefix: 'Lean into daily wear and easy matching.', reason: 'Daily-wear angle with lower decision pressure', shotPrefix: 'Daily angle: ' },
-    { title: 'Gift Mood', summaryPrefix: 'Lean into refined details and giftable mood.', reason: 'Gift-led angle with stronger emotional appeal', shotPrefix: 'Gift angle: ' },
-    { title: 'Detail Craft', summaryPrefix: 'Lean into material, finish, and crafted details.', reason: 'Detail-led angle with stronger craftsmanship focus', shotPrefix: 'Detail angle: ' },
-  ]
-  return presets[index % presets.length]
-}
-
-function applyVariantTheme(candidate: CloneScriptVariantCandidate, themeIndex: number, locale: CloneLocale) {
-  if (candidate.title === '参考视频原脚本') return candidate
-  const preset = scriptVariantThemePreset(themeIndex, locale)
-  const shotScripts = (candidate.shotScripts ?? []).map((row, shotIndex) => {
-    const baseScriptText = normalizeCandidateText(row.scriptText)
-    const nextScriptText = `${preset.shotPrefix}${baseScriptText || `分镜 ${shotIndex + 1} 围绕 ${preset.title} 角度表达`}`.trim()
-    return {
-      ...row,
-      scriptText: nextScriptText,
-      visualDescription: row.visualDescription ? `${preset.title}风格下，${row.visualDescription}` : row.visualDescription,
-      actionDescription: row.actionDescription ? `${preset.title}重点下，${row.actionDescription}` : row.actionDescription,
-      cameraDescription: row.cameraDescription ? `${preset.title}表达方式，${row.cameraDescription}` : row.cameraDescription,
-      generationPrompt: row.generationPrompt ? `${preset.summaryPrefix}\n${row.generationPrompt}` : row.generationPrompt,
-    }
-  })
-  return {
-    ...candidate,
-    title: `${preset.title} · ${candidate.title}`,
-    summary: `${preset.summaryPrefix} ${candidate.summary || ''}`.trim().slice(0, 220),
-    reason: preset.reason,
-    shotScripts,
-    fullScript: shotScripts
-      .slice()
-      .sort((a, b) => Number(a.shotIndex || 0) - Number(b.shotIndex || 0))
-      .map((row, rowIndex) => `#${rowIndex + 1} ${row.scriptRole || 'unknown'}\n${String(row.scriptText || row.generationPrompt || row.visualDescription || '').trim()}`)
-      .join('\n\n'),
-  }
-}
-
-function enforceVariantCandidateDiversity(candidates: CloneScriptVariantCandidate[], locale: CloneLocale) {
-  return candidates.map((candidate, index) => {
-    if (index === 0 || !candidates.slice(0, index).some((prev) => areVariantCandidatesNearDuplicate(prev, candidate))) {
-      return applyScriptVariantSafetyToCandidate(candidate)
-    }
-    return applyScriptVariantSafetyToCandidate(applyVariantTheme(candidate, index - 1, locale))
-  })
-}
-
-function composeWholeScriptFromShots(shots: ShotSpec[]) {
-  return shots
-    .sort((a, b) => Number(a.index || 0) - Number(b.index || 0))
-    .map((shot, idx) => `#${idx + 1} ${shot.scriptRole || 'unknown'}\n${String(shot.scriptText || shot.generationPrompt || shot.visualDescription || '').trim()}`)
-    .join('\n\n')
-}
-
-function buildShotTimeRange(shot: Pick<ShotSpec, 'startSec' | 'endSec' | 'durationSec'>) {
-  const startSec = Number(shot.startSec || 0)
-  const fallbackEnd = startSec + Number(shot.durationSec || 0)
-  const requestedEnd = Number(shot.endSec ?? fallbackEnd)
-  const clampedEnd = Math.max(startSec + 0.5, Math.min(requestedEnd, startSec + 8))
-  return `${startSec.toFixed(1)}s-${clampedEnd.toFixed(1)}s`
-}
-
-/** Prompt lines that keep a variant project from repeating scripts already made from the same reference. */
-export function buildAvoidScriptsPromptLines(avoidScripts?: Array<{ title: string; summary: string }>) {
-  const rows = (avoidScripts ?? [])
-    .map((item) => ({ title: String(item?.title || '').trim(), summary: String(item?.summary || '').trim() }))
-    .filter((item) => item.title || item.summary)
-    .slice(0, 8)
-  if (!rows.length) return []
-  return [
-    'These script angles were already produced as videos from this same reference. This run exists to test new angles against them.',
-    'Every variant must take a clearly different hook and selling emphasis from all of them, while keeping the shot order and structure:',
-    ...rows.map((item, index) => `Already used ${index + 1}: ${item.title}${item.summary ? ` - ${item.summary.slice(0, 200)}` : ''}`),
-  ]
 }
 
 async function generateWholeScriptVariantsWithAi(input: {
@@ -2668,29 +1928,6 @@ async function cropStoryboardGridBatch(input: {
     outputs.push(outPath)
   }
   return outputs
-}
-
-function imageProviderName(credentials: ModelCredentials): ImageProviderName {
-  if (credentials.imageProviderPrimary === 'kling' || credentials.imageProviderPrimary === 'grsai' || credentials.imageProviderPrimary === 'apifox_hub') {
-    return credentials.imageProviderPrimary
-  }
-  return 'apifox_hub'
-}
-
-function imageProviderLabel(credentials: ModelCredentials) {
-  const p = imageProviderName(credentials)
-  if (p === 'kling') return 'AtlasCloud 图片'
-  if (p === 'grsai') return 'GRS.AI 图片'
-  if (p === 'apifox_hub') return `${getCapabilityPlatformLabel(resolveApifoxHubProfile(credentials, 'image'))} 图片`
-  return '图片平台'
-}
-
-function imageProviderModel(credentials: ModelCredentials) {
-  const p = imageProviderName(credentials)
-  if (p === 'kling') return String(credentials.klingImageModel ?? '').trim() || 'openai/gpt-image-1/edit'
-  if (p === 'grsai') return String(credentials.grsaiImageModel ?? '').trim() || 'gpt-image-2'
-  if (p === 'apifox_hub') return String(resolveApifoxHubCredentials(credentials, 'image')?.imageModel ?? '').trim() || 'apifox-image'
-  return String(resolveApifoxHubCredentials(credentials, 'image')?.imageModel ?? credentials.openaiImageModel ?? '').trim() || 'apifox-image'
 }
 
 function compactStoryboardImageRefs(input: {
@@ -3231,116 +2468,6 @@ function previousShotContinuityAnchor(project: CloneProject, shot: ShotSpec) {
   return ''
 }
 
-function generatedImageProvider(credentials: ModelCredentials) {
-  const p = imageProviderName(credentials)
-  if (p === 'kling') return 'kling-image'
-  if (p === 'grsai') return 'grsai-image'
-  if (p === 'apifox_hub') return 'apifox-image'
-  return 'apifox-image'
-}
-
-function assertImageProviderKey(credentials: ModelCredentials, action: string) {
-  if (
-    canUseMockGeneration(credentials) &&
-    !String(credentials.klingApiKey ?? '').trim() &&
-    !String(credentials.grsaiApiKey ?? '').trim() &&
-    !String(resolveApifoxHubCredentials(credentials, 'image')?.apiKey ?? '').trim() &&
-    !String(credentials.openaiApiKey ?? '').trim()
-  ) {
-    return
-  }
-  const p = imageProviderName(credentials)
-  if (p === 'kling') {
-    if (String(credentials.klingApiKey ?? '').trim()) return
-    throw new Error(`未配置 AtlasCloud API Key，无法${action}`)
-  }
-  if (p === 'grsai') {
-    if (String(credentials.grsaiApiKey ?? '').trim()) return
-    throw new Error(`未配置 GRS.AI API Key，无法${action}`)
-  }
-  if (String(resolveApifoxHubCredentials(credentials, 'image')?.apiKey ?? '').trim()) return
-  if (String(credentials.openaiApiKey ?? '').trim()) return
-  throw new Error(`未配置图片平台的 API Key，无法${action}。当前图片供应商解析为 ${p}。`)
-}
-
-function isLocalMockTestMode(credentials: ModelCredentials) {
-  return (
-    canUseMockGeneration(credentials) &&
-    !String(credentials.klingApiKey ?? '').trim() &&
-    !String(credentials.grsaiApiKey ?? '').trim() &&
-    !String(credentials.seedanceApiKey ?? '').trim() &&
-    !String(resolveApifoxHubCredentials(credentials, 'image')?.apiKey ?? '').trim() &&
-    !String(credentials.openaiApiKey ?? '').trim()
-  )
-}
-
-function isImageTaskMapping(taskId?: string, provider?: string, model?: string) {
-  const taskText = String(taskId || '').trim().toLowerCase()
-  if (!taskText) return false
-  return taskText.startsWith('gpt_frame_') || taskText.startsWith('mj_')
-}
-
-function assertAnalysisBoardImageProviderReady(credentials: ModelCredentials) {
-  if (
-    canUseMockGeneration(credentials) &&
-    !String(credentials.klingApiKey ?? '').trim() &&
-    !String(credentials.grsaiApiKey ?? '').trim() &&
-    !String(resolveApifoxHubCredentials(credentials, 'image')?.apiKey ?? '').trim() &&
-    !String(credentials.openaiApiKey ?? '').trim()
-  ) {
-    throw new Error('当前处于本地 mock 图片模式，商品分析画板不会调用真实模型。请先配置可用的图片模型供应商和 API Key。')
-  }
-  const provider = imageProviderName(credentials)
-  if (provider === 'kling' && !String(credentials.klingApiKey ?? '').trim()) {
-    throw new Error('当前图片供应商为 AtlasCloud，但未配置 Kling API Key，无法生成商品分析画板。')
-  }
-  if (provider === 'grsai' && !String(credentials.grsaiApiKey ?? '').trim()) {
-    throw new Error('当前图片供应商为 GRS.AI，但未配置 GRS.AI API Key，无法生成商品分析画板。')
-  }
-  if (provider === 'apifox_hub' && !String(resolveApifoxHubCredentials(credentials, 'image')?.apiKey ?? '').trim()) {
-    throw new Error('当前图片供应商为中转平台，但未配置图片 API Key，无法生成商品分析画板。')
-  }
-  if (provider === 'openai' && !String(credentials.openaiApiKey ?? '').trim()) {
-    throw new Error('当前图片供应商为 OpenAI，但未配置 OpenAI API Key，无法生成商品分析画板。')
-  }
-}
-
-function mergeImageProviderOverrides(credentials: ModelCredentials, input: Partial<ModelCredentials>): ModelCredentials {
-  return {
-    ...credentials,
-    imageProviderPrimary:
-      input.imageProviderPrimary === 'kling' || input.imageProviderPrimary === 'grsai' || input.imageProviderPrimary === 'apifox_hub' || input.imageProviderPrimary === 'openai'
-        ? input.imageProviderPrimary
-        : credentials.imageProviderPrimary,
-    openaiApiKey: input.openaiApiKey ?? credentials.openaiApiKey,
-    openaiImageModel: input.openaiImageModel ?? credentials.openaiImageModel,
-    openaiImageQuality: input.openaiImageQuality ?? credentials.openaiImageQuality,
-    klingApiKey: input.klingApiKey ?? credentials.klingApiKey,
-    klingHost: input.klingHost ?? credentials.klingHost,
-    klingImageModel: input.klingImageModel ?? credentials.klingImageModel,
-    grsaiApiKey: input.grsaiApiKey ?? credentials.grsaiApiKey,
-    grsaiHost: input.grsaiHost ?? credentials.grsaiHost,
-    grsaiImageModel: input.grsaiImageModel ?? credentials.grsaiImageModel,
-    apifoxHub: input.apifoxHub
-      ? {
-          ...(resolveApifoxHubCredentials(credentials, 'image') ?? {}),
-          ...input.apifoxHub,
-        }
-      : resolveApifoxHubCredentials(credentials, 'image'),
-    qiniuAccessKey: input.qiniuAccessKey ?? credentials.qiniuAccessKey,
-    qiniuSecretKey: input.qiniuSecretKey ?? credentials.qiniuSecretKey,
-    qiniuBucket: input.qiniuBucket ?? credentials.qiniuBucket,
-    qiniuDomain: input.qiniuDomain ?? credentials.qiniuDomain,
-    qiniuUploadHost: input.qiniuUploadHost ?? credentials.qiniuUploadHost,
-    qiniuPrefix: input.qiniuPrefix ?? credentials.qiniuPrefix,
-  }
-}
-
-
-function normalizeProductType(v?: string): CloneProductType {
-  return normalizeCloneProductType(v)
-}
-
 function resolveProjectLevelProductType(project?: CloneProject) {
   // The bound product is the source of truth for the category. The blueprint
   // category comes from reference-video heuristics and is usually `general`,
@@ -3377,11 +2504,6 @@ function resolveShotPromptProductType(project: CloneProject | undefined, shot: P
 function consistencyRuntimeMode(shot: ShotSpec, strictConsistencyMode?: boolean): ConsistencyMode {
   if (shot.consistencyMode === 'strict' || strictConsistencyMode) return 'hard'
   return 'soft'
-}
-
-function normalizeQualityMode(v?: string): CloneQualityMode {
-  if (v === 'fast' || v === 'standard') return v
-  return 'high'
 }
 
 function identityLibraryDir(identityId?: string) {
@@ -3491,69 +2613,6 @@ function normalizeIdentityDescription(pack: ModelIdentityPack) {
     .join(' · ')
 }
 
-function productTypeLockPrompt(productType: CloneProductType) {
-  const base = [
-    'Product lock: the product must match the user uploaded reference images.',
-    'First identify the uploaded product category correctly and treat the uploaded product as the only source of truth.',
-    'Product fidelity has higher priority than model styling, outfit styling, composition polish and decorative atmosphere.',
-    'Do not change product color, shape, material, pattern, holes, pins, layout, decorative details or surface finish.',
-    'Do not add any logo, text, new charm, new pattern or non-existing accessory.',
-    'The product must be sharp, realistic, clearly visible and occupy the main visual area, not tiny in the frame.',
-  ]
-  const specific: Record<CloneProductType, string[]> = {
-    earrings: [
-      'If the original shot contains another earring or jewelry item, replace that item with the uploaded earrings only.',
-      'Earrings must keep the same shape, dangling structure, metal material, color, pearl or zircon details if present.',
-      'Use close-up on ear or hand display; jewelry must be crisp, realistic and in focus.',
-      'Do not generate duplicate earrings, wrong jewelry, deformed ear or extra accessories.',
-    ],
-    phone_case: [
-      'If the original shot contains another phone case, replace that case with the uploaded case only.',
-      'Phone case pattern, color, camera hole, border thickness and layout must match the reference image.',
-      'The case must be clearly visible on the phone; do not redesign the case.',
-    ],
-    clothes: [
-      'If the original outfit conflicts with the uploaded clothing product, replace only the relevant clothing item with the uploaded product.',
-      'Clothing color, fabric, cut, collar, sleeve shape and pattern must match the reference image.',
-      'Do not redesign the clothes or change the silhouette.',
-    ],
-    toy: [
-      'Toy shape, color blocks, material, face details and proportions must match the reference image.',
-      'Do not turn the toy into another character or change its scale.',
-    ],
-    necklace: [
-      'If the original shot contains another necklace, replace it with the uploaded necklace only.',
-      'Chain style, chain length, pendant shape, pendant count and clasp must match the reference image.',
-      'The necklace must drape naturally around the neck; do not add extra pendants or layers.',
-    ],
-    ring: [
-      'If the original shot contains another ring, replace it with the uploaded ring only.',
-      'Band width, setting, stone count and stone layout must match the reference image.',
-      'Keep a believable ring size on the finger; do not add extra rings or deform the finger.',
-    ],
-    bracelet: [
-      'If the original shot contains another bracelet or watch, replace it with the uploaded bracelet only.',
-      'Link shape, bead count, charm placement, clasp and width must match the reference image.',
-      'The bracelet must sit naturally on the wrist; do not add extra charms or layers.',
-    ],
-    bag: [
-      'If the original shot contains another bag, replace it with the uploaded bag only.',
-      'Bag silhouette, size, handle and strap structure, hardware, color and pattern must match the reference image.',
-      'Do not change the bag proportions or hardware layout.',
-    ],
-    shoes: [
-      'If the original shot contains other shoes, replace them with the uploaded shoes only.',
-      'Shoe silhouette, sole shape, upper material, lacing or straps, color blocks and pattern must match the reference image.',
-      'Keep a matching left-right pair with believable size on the foot.',
-    ],
-    general: [
-      'Keep the exact product identity from the reference image and avoid replacing it with a similar generic item.',
-      'If another object occupies the same display position in the reference shot, replace that object with the uploaded product only.',
-    ],
-  }
-  return [...base, ...(specific[productType] ?? specific.general)].join(' ')
-}
-
 function toPromptModelIdentity(pack: ModelIdentityPack | null | undefined) {
   if (!pack) return undefined
   return {
@@ -3569,142 +2628,6 @@ function toPromptModelIdentity(pack: ModelIdentityPack | null | undefined) {
     sceneStyle: pack.sceneStyle,
     imagePaths: pack.imagePaths,
   }
-}
-
-export function buildStoryboardImageNegativePrompt(base?: string) {
-  const fixed = [
-    'text',
-    'logo',
-    'watermark',
-    'subtitles',
-    'caption',
-    'typography',
-    'letters',
-    'numbers',
-    'brand mark',
-    'ui overlay',
-  ]
-  return sanitizeNegativePrompt([String(base || '').trim(), ...fixed].filter(Boolean).join(', '), 520)
-}
-
-function buildProductStructureDescription(input: {
-  category: CloneProductType
-  summary?: string
-  coreSubject?: string
-  connectionStructure?: string
-  materialDetails?: string
-  wearingPosition?: string
-  surfaceDetails?: string
-  colorDetails?: string
-  geometryDetails?: string
-  sizeScale?: string
-  matchingRules?: string[]
-  compact?: boolean
-}) {
-  const asciiText = (value: unknown, fallback: string) => {
-    const text = keepEnglishLikeText(value, '').trim()
-    return text || fallback
-  }
-  const isReflectiveAccessory =
-    normalizeProductType(input.category || 'general') === 'earrings' ||
-    /earrings?|ear jewelry|jewelry|jewellery|diamond|zircon|crystal|gem|gemstone|silver|gold|ring|necklace|bracelet/i.test(
-      [
-        input.category,
-        input.summary,
-        input.coreSubject,
-        input.materialDetails,
-        input.surfaceDetails,
-        input.colorDetails,
-      ]
-        .map((item) => String(item || ''))
-        .join(' '),
-    )
-  if (isReflectiveAccessory) {
-    const lines = input.compact
-      ? [
-          `Category: ${input.category}`,
-          `Core subject: ${asciiText(input.coreSubject || input.summary, 'same exact object from Product Canonical Source')}`,
-          `Connection structure: ${asciiText(input.connectionStructure, 'keep every attachment, connection point, and component relation unchanged')}`,
-          `Wearing/display position: ${asciiText(input.wearingPosition, 'keep the same wearing or display position')}`,
-          `Geometry details: ${asciiText(input.geometryDetails, 'preserve silhouette, proportions, component count, and hanging structure')}`,
-          `Size/scale: ${asciiText(input.sizeScale, 'keep object scale consistent with the reference images')}`,
-        ]
-      : [
-          `Category: ${input.category}`,
-          `Summary: ${asciiText(input.summary, 'use the bound product snapshot as the only product fact source')}`,
-          `Core subject: ${asciiText(input.coreSubject, 'same exact object from Product Canonical Source')}`,
-          `Connection structure: ${asciiText(input.connectionStructure, 'keep every attachment, connection point, and component relation unchanged')}`,
-          `Wearing/display position: ${asciiText(input.wearingPosition, 'keep the same wearing or display position')}`,
-          'Material handling: preserve only the visible structure and color grouping; do not instruct reflective, metallic, crystal, gemstone, glossy, transparent, or high-specular rendering.',
-          `Surface details: ${asciiText(input.surfaceDetails, 'preserve only stable visible surface pattern and micro structure')}`,
-          `Color details: ${asciiText(input.colorDetails, 'preserve the exact visible color family without material enhancement')}`,
-          `Geometry details: ${asciiText(input.geometryDetails, 'preserve silhouette, proportions, component count, and hanging structure')}`,
-          `Size/scale: ${asciiText(input.sizeScale, 'keep object scale consistent with the reference images')}`,
-          `Matching rules: ${input.matchingRules?.length ? input.matchingRules.join(' | ') : 'no redesign | no extra parts | no missing parts'}`,
-        ]
-    return lines.filter(Boolean).join('\n')
-  }
-  const lines = input.compact
-    ? [
-        `Category: ${input.category}`,
-        `Core subject: ${asciiText(input.coreSubject || input.summary, 'same exact product instance from Product Canonical Source')}`,
-        `Connection structure: ${asciiText(input.connectionStructure, 'keep every attachment and connection point unchanged')}`,
-        `Material details: ${asciiText(input.materialDetails, 'preserve the exact visible material family and finish')}`,
-        `Wearing/display position: ${asciiText(input.wearingPosition, 'keep the same wearing or display position')}`,
-        `Color details: ${asciiText(input.colorDetails, 'preserve the exact visible color family')}`,
-        `Geometry details: ${asciiText(input.geometryDetails, 'preserve silhouette, shape, proportions, and component count')}`,
-        `Size/scale: ${asciiText(input.sizeScale, 'keep product scale consistent with the reference images')}`,
-      ]
-    : [
-        `Category: ${input.category}`,
-        `Summary: ${asciiText(input.summary, 'use the bound product snapshot as the only product fact source')}`,
-        `Core subject: ${asciiText(input.coreSubject, 'same exact product instance from Product Canonical Source')}`,
-        `Connection structure: ${asciiText(input.connectionStructure, 'keep every attachment and connection point unchanged')}`,
-        `Material details: ${asciiText(input.materialDetails, 'preserve the exact visible material family and finish')}`,
-        `Wearing/display position: ${asciiText(input.wearingPosition, 'keep the same wearing or display position')}`,
-        `Surface details: ${asciiText(input.surfaceDetails, 'preserve the same surface texture and micro details')}`,
-        `Color details: ${asciiText(input.colorDetails, 'preserve the exact visible color family')}`,
-        `Geometry details: ${asciiText(input.geometryDetails, 'preserve silhouette, shape, proportions, and component count')}`,
-        `Size/scale: ${asciiText(input.sizeScale, 'keep product scale consistent with the reference images')}`,
-        `Matching rules: ${input.matchingRules?.length ? input.matchingRules.join(' | ') : 'no redesign | no extra parts | no missing parts'}`,
-      ]
-  return lines.filter(Boolean).join('\n')
-}
-
-function buildProjectProductAnalysisText(project: CloneProject, fallbackProductType?: CloneProductType) {
-  const productAnalysis =
-    normalizeStoredProductAnalysis((project as any).boundProductSnapshot?.productAnalysis, normalizeProductType(fallbackProductType || 'general')) ||
-    (project.baseBlueprint?.consistencyAssets as any)?.productAnalysis ||
-    (project.blueprint?.consistencyAssets as any)?.productAnalysis
-  return buildProductStructureDescription({
-    category: normalizeProductType(project.baseBlueprint?.productCategory || fallbackProductType || 'general'),
-    summary: String(productAnalysis?.summary || '').trim(),
-    coreSubject: String(productAnalysis?.coreSubject || '').trim(),
-    connectionStructure: String(productAnalysis?.connectionStructure || '').trim(),
-    materialDetails: String(productAnalysis?.materialDetails || '').trim(),
-    wearingPosition: String(productAnalysis?.wearingPosition || '').trim(),
-    surfaceDetails: String(productAnalysis?.surfaceDetails || '').trim(),
-    colorDetails: String(productAnalysis?.colorDetails || '').trim(),
-    geometryDetails: String(productAnalysis?.geometryDetails || '').trim(),
-    sizeScale: String(productAnalysis?.sizeScale || '').trim(),
-    matchingRules: Array.isArray(productAnalysis?.matchingRules) ? productAnalysis.matchingRules.map(String).filter(Boolean) : [],
-  })
-}
-
-function buildIdentityGridProductPoints(project: CloneProject, fallbackProductType?: CloneProductType) {
-  const productAnalysis =
-    normalizeStoredProductAnalysis((project as any).boundProductSnapshot?.productAnalysis, normalizeProductType(fallbackProductType || 'general')) ||
-    (project.baseBlueprint?.consistencyAssets as any)?.productAnalysis ||
-    (project.blueprint?.consistencyAssets as any)?.productAnalysis
-  const parts = [
-    String(project.boundProductSnapshot?.name || '').trim(),
-    String(productAnalysis?.category || '').trim(),
-    String(productAnalysis?.summary || '').trim(),
-    String(productAnalysis?.coreSubject || '').trim(),
-    String(productAnalysis?.wearingPosition || '').trim(),
-    String(productAnalysis?.rawDescription || '').trim(),
-  ].filter(Boolean)
-  return parts.join(' | ')
 }
 
 function buildEffectiveVideoCompiledPrompt(input: {
@@ -3750,27 +2673,6 @@ function buildEffectiveVideoCompiledPrompt(input: {
     composeOptimizationPatch: composeProject ? getProjectComposeOptimizationPatch(composeProject) : undefined,
     composeBodyUpgradePlan: composeProject ? getProjectComposeBodyUpgradePlan(composeProject) : undefined,
   })
-}
-
-function buildBoundProductSnapshotText(project: CloneProject) {
-  const snapshot = project.boundProductSnapshot || project.baseBlueprint?.consistencyAssets?.boundProductSnapshot || project.blueprint?.consistencyAssets?.boundProductSnapshot
-  if (!snapshot) return ''
-  return [
-    'BOUND PRODUCT SNAPSHOT (PRIMARY PRODUCT FACT SOURCE):',
-    `Product ID: ${snapshot.id}`,
-    `Product Name: ${snapshot.name}`,
-    `Product Type: ${snapshot.type}`,
-    snapshot.storyboardTemplateType ? `Storyboard Template Type: ${snapshot.storyboardTemplateType}` : '',
-    snapshot.remark ? `Product Remark: ${snapshot.remark}` : '',
-    snapshot.coverImagePath ? `Product Cover: ${snapshot.coverImagePath}` : '',
-    snapshot.canonicalSourcePath ? `Canonical Source: ${snapshot.canonicalSourcePath}` : '',
-    `Canonical Source Status: ${snapshot.canonicalSourceStatus || 'idle'}`,
-    snapshot.originalImagePaths.length ? `Original Image Count: ${snapshot.originalImagePaths.length}` : '',
-    snapshot.frozenReferenceImagePaths.length ? `Frozen Reference Count: ${snapshot.frozenReferenceImagePaths.length}` : '',
-    'This snapshot is frozen at binding time. If any later text conflicts with it, the snapshot and its reference images win.',
-  ]
-    .filter(Boolean)
-    .join('\n')
 }
 
 async function syncProjectBoundProductSnapshotFromLibrary(project: CloneProject) {
@@ -3906,47 +2808,6 @@ function resolveProductSnapshotText(project: CloneProject, fallbackProductType?:
   return buildProjectProductAnalysisText(project, fallbackProductType)
 }
 
-function buildPromptProductDescriptionText(project: CloneProject, fallbackProductType?: CloneProductType) {
-  const snapshot = project.boundProductSnapshot || project.baseBlueprint?.consistencyAssets?.boundProductSnapshot || project.blueprint?.consistencyAssets?.boundProductSnapshot
-  if (snapshot) {
-    const category = normalizeProductType(snapshot.type || fallbackProductType || 'general')
-    const name = keepEnglishLikeText(snapshot.name, 'bound product') || 'the bound product'
-    const remark = keepEnglishLikeText(snapshot.remark, '').trim()
-    const analysisText = buildCompactProjectProductAnalysisText(project, category)
-    return [
-      `Product source: Product Canonical Source only. Category: ${category}.`,
-      `Product instance: exact same single product as ${name}.`,
-      analysisText || 'Preserve structure, attachments, material, color, geometry, component count, and real wearing/display scale.',
-      remark ? `Bound note: ${remark}.` : '',
-      'No redesign, no substitute, no extra parts, no missing parts.',
-    ]
-      .filter(Boolean)
-      .join('\n')
-  }
-  return buildProjectProductAnalysisText(project, fallbackProductType)
-}
-
-function buildCompactProjectProductAnalysisText(project: CloneProject, fallbackProductType?: CloneProductType) {
-  const productAnalysis =
-    normalizeStoredProductAnalysis((project as any).boundProductSnapshot?.productAnalysis, normalizeProductType(fallbackProductType || 'general')) ||
-    (project.baseBlueprint?.consistencyAssets as any)?.productAnalysis ||
-    (project.blueprint?.consistencyAssets as any)?.productAnalysis
-  return buildProductStructureDescription({
-    category: normalizeProductType(project.baseBlueprint?.productCategory || fallbackProductType || 'general'),
-    summary: String(productAnalysis?.summary || '').trim(),
-    coreSubject: String(productAnalysis?.coreSubject || '').trim(),
-    connectionStructure: String(productAnalysis?.connectionStructure || '').trim(),
-    materialDetails: String(productAnalysis?.materialDetails || '').trim(),
-    wearingPosition: String(productAnalysis?.wearingPosition || '').trim(),
-    surfaceDetails: String(productAnalysis?.surfaceDetails || '').trim(),
-    colorDetails: String(productAnalysis?.colorDetails || '').trim(),
-    geometryDetails: String(productAnalysis?.geometryDetails || '').trim(),
-    sizeScale: String(productAnalysis?.sizeScale || '').trim(),
-    matchingRules: Array.isArray(productAnalysis?.matchingRules) ? productAnalysis.matchingRules.map(String).filter(Boolean) : [],
-    compact: true,
-  })
-}
-
 function storyboardPrimaryProductRefs(project: CloneProject): string[] {
   const snapshot = project.boundProductSnapshot || project.baseBlueprint?.consistencyAssets?.boundProductSnapshot || project.blueprint?.consistencyAssets?.boundProductSnapshot
   const analysisBoardPath = String((snapshot as any)?.analysisBoardPath || '').trim()
@@ -3977,10 +2838,6 @@ function analysisProductRefs(project: CloneProject): string[] {
   return Array.from(new Set(preferred.map((item) => String(item || '').trim()).filter(Boolean)))
 }
 
-function isImageFilePath(filePath: string) {
-  return /\.(png|jpe?g|webp|bmp)$/i.test(String(filePath || '').trim())
-}
-
 function collectCloneProductImageRefs(product: Product): string[] {
   const imageRefs = Array.isArray((product as any).images)
     ? ((product as any).images as Array<{ filePath?: string }>).map((item) => String(item?.filePath || '').trim())
@@ -3991,36 +2848,9 @@ function collectCloneProductImageRefs(product: Product): string[] {
   return Array.from(new Set(refs))
 }
 
-function computeProductReferenceSignature(refs: string[]) {
-  return refs
-    .map((item) => String(item || '').trim())
-    .filter(Boolean)
-    .sort()
-    .join('|')
-}
-
 async function getProductById(productId: string) {
   const products = await productsRepo.list()
   return products.find((item) => item.id === productId) || null
-}
-
-function normalizeStoredProductAnalysis(productAnalysis: any, fallbackProductType: CloneProductType) {
-  if (!productAnalysis || typeof productAnalysis !== 'object') return undefined
-  return {
-    category: normalizeProductType(productAnalysis.category || fallbackProductType),
-    summary: String(productAnalysis.summary || '').trim(),
-    coreSubject: String(productAnalysis.coreSubject || '').trim(),
-    connectionStructure: String(productAnalysis.connectionStructure || '').trim(),
-    materialDetails: String(productAnalysis.materialDetails || '').trim(),
-    wearingPosition: String(productAnalysis.wearingPosition || '').trim(),
-    surfaceDetails: String(productAnalysis.surfaceDetails || '').trim(),
-    colorDetails: String(productAnalysis.colorDetails || '').trim(),
-    geometryDetails: String(productAnalysis.geometryDetails || '').trim(),
-    sizeScale: String(productAnalysis.sizeScale || '').trim(),
-    matchingRules: Array.isArray(productAnalysis.matchingRules) ? productAnalysis.matchingRules.map(String).filter(Boolean) : [],
-    rawDescription: String(productAnalysis.rawDescription || '').trim(),
-    updatedAt: Number(productAnalysis.updatedAt ?? now()) || now(),
-  }
 }
 
 function buildBoardGenerationDiagnostics(input: {
@@ -5425,10 +4255,6 @@ function resolveShotVideoOrderedReferencePaths(project: CloneProject, shot: Shot
   }
 }
 
-function containsCjkText(value: unknown) {
-  return /[\u3400-\u9fff\u3040-\u30ff\uac00-\ud7af]/.test(String(value || ''))
-}
-
 function shouldRefreshProductAnalysis(productAnalysis: any) {
   if (!productAnalysis) return true
   const normalizedCategory = String(productAnalysis?.category || '').trim().toLowerCase()
@@ -5588,197 +4414,6 @@ async function ensureProjectProductAnalysis(project: CloneProject, refs: string[
   return await cloneRepo.upsertProject(project)
 }
 
-function shotRoleText(shot: ShotSpec) {
-  const role = String(shot.role || shot.purpose || 'detail')
-  const map: Record<string, string> = {
-    hook: 'opening hook shot that reveals the product clearly in the first second',
-    product_closeup: 'product close-up detail shot',
-    model_scene: 'usage or wearing scene shot',
-    detail: 'trust-building detail shot',
-    price_offer: 'offer or value demonstration shot without generated text',
-    social_proof: 'trust-building social proof shot',
-    cta: 'closing CTA structure shot without text in image',
-    problem: 'problem context shot',
-    solution: 'solution demonstration shot',
-    proof: 'proof and detail verification shot',
-  }
-  return map[role] ?? map.detail
-}
-
-function framingForShot(shot: ShotSpec, productType: CloneProductType) {
-  if (productType === 'earrings') return 'tight close-up on ear or hand display, jewelry fills the central focus area'
-  if (productType === 'phone_case') return 'close-up or medium close-up of the phone case, camera hole and border visible'
-  if (productType === 'clothes') return 'medium shot or close-up showing fabric, cut and pattern clearly'
-  if (shot.role === 'hook') return 'close-up with product immediately visible'
-  if (shot.role === 'model_scene') return 'medium close-up lifestyle framing'
-  return 'clean close-up product framing'
-}
-
-function movementForShot(shot: ShotSpec) {
-  const motion = String(shot.motion || 'static')
-  const map: Record<string, string> = {
-    static: 'stable handheld shot with an obvious visible motion progression',
-    zoom_in: 'smooth push in with a clear but restrained change in framing',
-    zoom_out: 'smooth pull back with a clear but restrained change in framing',
-    pan_left: 'gentle pan left that remains easy to follow',
-    pan_right: 'gentle pan right that remains easy to follow',
-    shake: 'controlled handheld movement with visible life',
-    fast_cut: 'brief practical reveal motion with a clear beat change',
-  }
-  return map[motion] ?? map.static
-}
-
-function hasLegacyClonePromptArtifacts(value: unknown) {
-  const text = String(value ?? '').trim().toLowerCase()
-  if (!text) return false
-  return (
-    text.includes('shot script lock:') ||
-    text.includes('script role:') ||
-    text.includes('generation prompt:') ||
-    text.includes('analysis notes:') ||
-    text.includes('reference lock mode:') ||
-    text.includes('must preserve:') ||
-    text.includes('script confidence:') ||
-    text.includes('aggregate chat model not enabled') ||
-    /[\u3400-\u9fff\u3040-\u30ff\uac00-\ud7af]/.test(text)
-  )
-}
-
-function buildStructuredShotPrompt(input: {
-  shot: ShotSpec
-  productType?: CloneProductType
-  productPoints?: string
-  productAnalysisText?: string
-  retryAttempt?: number
-}) {
-  const shot = input.shot
-  const existingPrompt = String(shot.aiPrompt || '').trim()
-  if (existingPrompt && !hasLegacyClonePromptArtifacts(existingPrompt)) {
-    return sanitizeGeneratedVideoPrompt(existingPrompt)
-  }
-  const productType = normalizeProductType(input.productType ?? shot.productType)
-  const blueprint = {
-    totalDurationSec: Number(shot.durationSec || 3),
-    referenceAspectRatio: (shot.prompt?.aspectRatio === '16:9' ? '16:9' : '9:16') as '16:9' | '9:16',
-    scriptFrame: { hook: '', problem: '', solution: '', proof: '', cta: '' },
-    scriptFramework: { hook: '', painPoint: '', solution: '', proof: '', offer: '', cta: '' },
-    rhythm: {
-      avgShotDurationSec: Number(shot.durationSec || 3),
-      cutDensity: (shot.motion === 'fast_cut' ? 'high' : 'medium') as 'low' | 'medium' | 'high',
-      first3SecShotCount: Number(shot.durationSec || 0) <= 3 ? 1 : 0,
-      hasFastCut: shot.motion === 'fast_cut',
-    },
-    visualStyle: {
-      scene: 'social commerce product demo scene',
-      lighting: 'soft natural daylight',
-      cameraStyle: 'smartphone framing',
-      movementStyle: movementForShot(shot),
-      realismStyle: shot.realismStyle || 'ugc',
-    },
-    shots: [shot],
-    analysisNotes: [],
-    transcript: '',
-  }
-  const prompt = buildCloneShotPrompt({
-    blueprint,
-    shot: {
-      ...shot,
-      shotType: shot.shotType ?? (shot.cloneClass === 'model_demo' ? 'model_demo' : 'real_product'),
-      framing: shot.framing ?? 'closeup',
-      cameraMovement: shot.cameraMovement ?? movementForShot(shot),
-      action: shot.action ?? (String(shot.visualPrompt || '').trim() || 'natural product reveal action'),
-    },
-    productRefs: shot.productReferenceImagePaths ?? [],
-    options: {
-      productType,
-      productDescription: [shot.materialNeed, input.productAnalysisText || ''].filter(Boolean).join('\n'),
-      qualityMode: normalizeQualityMode(shot.qualityMode),
-      productPoints: [
-        input.productPoints || shot.materialNeed,
-        input.productAnalysisText || '',
-        'Keep product rendering natural and restrained. If the product has diamond, zircon, crystal, gemstone, glossy metal, mirror, or reflective details, suppress highlights aggressively and keep reflections weak, flat, and visually quiet. Prefer a dimmer near-matte look over any noticeable shine. Do not add sparkle, glow, bloom, starburst shine, glitter, luxury VFX, reflective emphasis, or overexposed flashy rendering.',
-      ]
-        .filter(Boolean)
-        .join('\n'),
-    },
-  })
-  const rhythmGuidance = buildViralRhythmShotGuidance(shot)
-  return prependSilentCommercialGlobalRule([rhythmGuidance, prompt.positive].filter(Boolean))
-}
-
-function normalizeLegacyShotPromptForPersistence(shot: ShotSpec) {
-  const existingPrompt = String(shot.aiPrompt || '').trim()
-  if (!existingPrompt) return undefined
-  const cleaned = sanitizeGeneratedVideoPrompt(existingPrompt)
-  if (!cleaned) return undefined
-  if (hasLegacyClonePromptArtifacts(existingPrompt) || cleaned !== existingPrompt) {
-    return cleaned
-  }
-  return existingPrompt
-}
-
-function buildVideoPlanShotPrompt(input: {
-  shot: ShotSpec
-  variant: ShotVariant
-  productInfo: string
-}) {
-  const v = input.variant
-  const role = v.scriptRole || input.shot.scriptRole || 'unknown'
-  const overlay = v.textOverlay || { content: '', position: '', fontSize: 'medium', style: '' }
-  return [
-    'Create a realistic TikTok UGC ecommerce video shot.',
-    '',
-    'Shot role:',
-    String(role),
-    '',
-    'Script:',
-    String(v.scriptText || ''),
-    '',
-    'Visual scene:',
-    String(v.visualDescription || ''),
-    '',
-    'Action:',
-    String(v.actionDescription || ''),
-    '',
-    'Camera:',
-    String(v.cameraDescription || ''),
-    '',
-    'Product display:',
-    String(v.productDisplay || ''),
-    '',
-    'Text overlay:',
-    `${String(overlay.content || '')}, position: ${String(overlay.position || '')}, size: ${String(overlay.fontSize || 'medium')}`,
-    '',
-    'Product:',
-    input.productInfo,
-    '',
-    'Consistency:',
-    'Use the provided product reference image.',
-    'Maintain product shape, color, material and key design details.',
-    'Follow the provided start frame and end frame when available.',
-    '',
-    'Style:',
-    'Real handheld smartphone video, natural lighting, TikTok ecommerce style, 9:16 vertical, realistic human hands, natural motion, not cinematic CGI.',
-    '',
-    'Avoid:',
-    'watermark, platform UI, account name, logo, distorted product, wrong text, unreadable text, extra fingers, fake jewelry material, over-polished 3D render.',
-  ]
-    .join('\n')
-    .trim()
-}
-
-function defaultQualityNegativePrompt() {
-  return buildVideoAntiSparkleNegativePrompt(
-    'cgi, 3d render, cartoon, anime, plastic toy, fake product, changed color, changed shape, changed pattern, extra logo, watermark, text, titles, subtitles, captions, labels, packaging text, slogans, random letters, browser UI, ChatGPT, software screen, screen recording, tutorial overlay, account name, platform controls, typographic elements, bad hands, deformed ear, blurry jewelry, low resolution, overexposed, duplicate earrings, wrong product, extra accessories, distorted face, unrealistic skin, floating object, messy background',
-  )
-}
-
-function segmentKeyByPurpose(purpose: ShotSpec['purpose']): string {
-  if (purpose === 'hook') return 'hook'
-  if (purpose === 'problem' || purpose === 'solution') return 'show'
-  return 'detail'
-}
-
 function defaultOutputDirForProject(projectId: string) {
   return join(getAppPaths().dataDir, 'exports', 'clone', projectId)
 }
@@ -5786,351 +4421,6 @@ function defaultOutputDirForProject(projectId: string) {
 function makeSessionOutputDir(projectId: string, sessionId: string, prefer?: string) {
   const base = String(prefer ?? '').trim() || defaultOutputDirForProject(projectId)
   return join(base, sessionId.slice(0, 8))
-}
-
-function extractAllAssets(product: Product): MediaAsset[] {
-  const out: MediaAsset[] = []
-  for (const seg of Object.keys(product.assets ?? {})) {
-    out.push(...((product.assets as Record<string, MediaAsset[]>)[seg] ?? []))
-  }
-  return out
-}
-
-function findAssetById(product: Product, assetId: string): MediaAsset | null {
-  for (const seg of Object.keys(product.assets ?? {})) {
-    const hit = ((product.assets as Record<string, MediaAsset[]>)[seg] ?? []).find((x) => x.id === assetId)
-    if (hit) return hit
-  }
-  return null
-}
-
-async function ensureProjectAssetBankProduct(project: CloneProject): Promise<Product> {
-  const all = await productsRepo.list()
-  if (project.productId) {
-    const hit = all.find((x) => x.id === project.productId)
-    if (hit) return hit
-  }
-  const created = await productsRepo.upsert({
-    name: `clone-asset-bank-${project.referenceVideoName.replace(/\.[^.]+$/, '')}-${new Date().toISOString().slice(0, 10)}`,
-    type: 'phone_case',
-    assets: { hook: [], show: [], detail: [] },
-  })
-  project.productId = created.id
-  return created
-}
-
-function inferShotSegmentKey(shot: ShotSpec) {
-  const role = String(shot.shotRole || shot.role || shot.purpose || '').toLowerCase()
-  if (role.includes('hook') || role.includes('price')) return 'hook'
-  if (role.includes('detail') || role.includes('proof')) return 'detail'
-  return 'show'
-}
-
-function scoreAssetMatch(input: { shot: ShotSpec; asset: MediaAsset; segmentKey: string }) {
-  const { shot, asset, segmentKey } = input
-  const reasons: string[] = []
-  const expectedSegment = inferShotSegmentKey(shot)
-  const role = segmentKey === expectedSegment ? 22 : 10
-  if (segmentKey === expectedSegment) reasons.push(`段位匹配：${segmentKey}`)
-
-  const clarity = Math.max(0, Math.min(18, Math.round(Number(asset.qualityScore ?? 60) / 5)))
-  if ((asset.qualityScore ?? 0) >= 75) reasons.push('历史质量分较高')
-
-  const durationRatio = Number(shot.durationSec || 0) > 0 ? Number(asset.durationSec || 0) / Number(shot.durationSec || 1) : 0
-  const duration = durationRatio >= 1 ? 16 : durationRatio >= 0.75 ? 10 : durationRatio >= 0.5 ? 5 : 0
-  if (duration >= 10) reasons.push('时长接近目标分镜')
-
-  const width = Number(asset.width || 0)
-  const height = Number(asset.height || 0)
-  const aspect = width > 0 && height > 0 ? height / Math.max(width, 1) : 0
-  const aspectRatio = aspect >= 1.5 ? 14 : aspect >= 1.2 ? 10 : 4
-  if (aspectRatio >= 10) reasons.push('竖屏适配较好')
-
-  const shortSide = Math.min(width || 0, height || 0)
-  const resolution = shortSide >= 720 ? 12 : shortSide >= 540 ? 7 : 2
-  if (resolution >= 10) reasons.push('分辨率满足生产要求')
-
-  const fileName = String(asset.fileName || '').toLowerCase()
-  const shotType = String(shot.shotType || shot.cloneClass || '').toLowerCase()
-  const realism =
-    shotType.includes('model') || shotType.includes('handheld')
-      ? fileName.includes('wear') || fileName.includes('hand') || fileName.includes('model')
-        ? 12
-        : 7
-      : shotType.includes('close')
-        ? fileName.includes('detail') || fileName.includes('close') || fileName.includes('macro')
-          ? 12
-          : 7
-        : 8
-  if (realism >= 10) reasons.push('素材语义接近当前镜头')
-
-  const history = Math.max(0, Math.min(6, Math.round(Number(asset.qualityScore ?? 60) / 16)))
-  const total = role + clarity + duration + aspectRatio + resolution + realism + history
-  return {
-    score: Math.max(0, Math.min(100, total)),
-    reasons,
-    detail: { role, clarity, duration, aspectRatio, resolution, realism, history, total },
-  }
-}
-
-function pickBestAssetCandidate(product: Product, shot: ShotSpec) {
-  const ranked = Object.entries(product.assets ?? {})
-    .flatMap(([segmentKey, assets]) =>
-      (assets ?? [])
-        .filter((asset) => Number(asset.durationSec || 0) > 0)
-        .map((asset) => {
-          const scored = scoreAssetMatch({ shot, asset, segmentKey })
-          return {
-            assetId: asset.id,
-            filePath: asset.filePath,
-            source: 'local_video' as const,
-            score: scored.score,
-            detail: scored.detail,
-            reasons: scored.reasons,
-          }
-        }),
-    )
-    .sort((a, b) => b.score - a.score)
-  return ranked[0] ?? null
-}
-
-async function matchLocalAssetsForShot(project: CloneProject, shot: ShotSpec) {
-  if (!project.productId) return null
-  const products = await productsRepo.list()
-  const product = products.find((x) => x.id === project.productId)
-  if (!product) return null
-  const candidate = pickBestAssetCandidate(product, shot)
-  if (!candidate || candidate.score < 68) return null
-  const asset = findAssetById(product, candidate.assetId)
-  if (!asset) return null
-  return { candidate, asset, product }
-}
-
-async function upsertAssetToProduct(input: {
-  product: Product
-  segment: string
-  filePath: string
-}): Promise<{ product: Product; asset: MediaAsset }> {
-  const info = await getMediaInfo(input.filePath)
-  const ts = now()
-  const asset: MediaAsset = {
-    id: randomUUID(),
-    filePath: input.filePath,
-    fileName: info.fileName || basename(input.filePath),
-    fileSize: Number(info.fileSize || 0),
-    durationSec: Number(info.durationSec || 0),
-    width: typeof info.width === 'number' ? info.width : undefined,
-    height: typeof info.height === 'number' ? info.height : undefined,
-    fps: typeof info.fps === 'number' ? info.fps : undefined,
-    bitRate: typeof info.bitRate === 'number' ? info.bitRate : undefined,
-    qualityScore: typeof info.qualityScore === 'number' ? info.qualityScore : undefined,
-    qualityIssues: Array.isArray(info.qualityIssues) ? info.qualityIssues : undefined,
-    thumbnailPath: info.thumbnailPath ?? null,
-    thumbnailDataUrl: info.thumbnailDataUrl ?? null,
-    createdAt: ts,
-  }
-  const nextAssets = { ...(input.product.assets ?? {}) }
-  nextAssets[input.segment] = [...(nextAssets[input.segment] ?? []), asset]
-  const nextProduct = await productsRepo.upsert({
-    id: input.product.id,
-    name: input.product.name,
-    type: input.product.type,
-    assets: nextAssets,
-  })
-  return { product: nextProduct, asset }
-}
-
-function buildVariantTitles(project: CloneProject, count: number, strength: 'low' | 'medium' | 'high') {
-  const bp = project.baseBlueprint ?? project.blueprint
-  if (!bp) return []
-  const locale = project.locale
-  const starters =
-    locale === 'zh-CN'
-      ? ['别划走', '看完这一条', '新手也能用', '同款爆款逻辑', '真实效果展示']
-      : ['Dung luot qua', 'Xem het video nay', 'Lam nhanh va de', 'Cong thuc video viral', 'Meo nay chot don tot']
-  const ctas =
-    locale === 'zh-CN'
-      ? ['评论领取模板', '需要清单请私信', '收藏后照着拍']
-      : ['Comment de lay template', 'Nhan tin de lay checklist', 'Luu lai va quay ngay']
-  const filler =
-    strength === 'high'
-      ? locale === 'zh-CN'
-        ? ['开头突出利益点', '中段强化痛点和证明', '结尾给出明确行动']
-        : ['Mo dau bang loi ich', 'Danh vao pain point', 'Ket thuc bang CTA manh']
-      : strength === 'medium'
-        ? locale === 'zh-CN'
-          ? ['信息更紧凑', '保持口语感']
-          : ['Thong tin gon hon', 'Van phong cach doi thoai']
-        : locale === 'zh-CN'
-          ? ['轻微改写']
-          : ['Bien the nhe']
-  const out: string[] = []
-  for (let i = 0; i < count; i++) {
-    const a = starters[i % starters.length]!
-    const b = ctas[i % ctas.length]!
-    const c = filler[i % filler.length]!
-    out.push(`${a}\n${bp.scriptFrame.solution}\n${c}\n${b}`)
-  }
-  return out
-}
-
-async function ensureDerivedTemplate(input: {
-  project: CloneProject
-  sessionId: string
-  count: number
-  variantStrength: 'low' | 'medium' | 'high'
-}) {
-  const bp = input.project.baseBlueprint ?? input.project.blueprint
-  if (!bp) throw new Error('蓝图不存在，无法创建会话模板')
-  const structure = bp.shots.map((x) => segmentKeyByPurpose(x.purpose))
-  const uniqStructure: string[] = []
-  for (const seg of structure) if (!uniqStructure.includes(seg)) uniqStructure.push(seg)
-  const titlePool = buildVariantTitles(input.project, Math.max(6, input.count), input.variantStrength)
-  const minSec = Math.max(8, Math.floor(bp.totalDurationSec * 0.82))
-  const maxSec = Math.max(minSec + 2, Math.ceil(bp.totalDurationSec * 1.12))
-  return await templatesRepo.upsert({
-    name: `clone-session-${input.project.referenceVideoName.replace(/\.[^.]+$/, '')}-${input.sessionId.slice(0, 6)}`,
-    segmentSyncMode: 'fixed',
-    structure: uniqStructure,
-    totalDurationSec: { min: minSec, max: maxSec },
-    randomizeOrder: { mode: 'none' },
-    transition: { enabled: false, pool: ['hardcut'], durationSec: { min: 0.08, max: 0.14 } } as any,
-    audio: { source: 'mute', ducking: { enabled: false, amountDb: 0 } },
-    assSubtitle: {
-      enabled: true,
-      fontName: input.project.locale === 'zh-CN' ? 'Noto Sans SC' : 'Noto Sans',
-      fontSize: 72,
-      preset: 'white_shadow',
-      marginV: 320,
-      ttsMarginV: 260,
-    } as any,
-    titleOverlay: {
-      enabled: true,
-      textPool: titlePool,
-    } as any,
-    tts: {
-      enabled: false,
-      textPool: [],
-      voice: input.project.locale === 'zh-CN' ? 'zh-CN-XiaoxiaoNeural' : 'vi-VN-HoaiMyNeural',
-      rate: 'default',
-      pitch: 'default',
-      ttsVolume: 'default',
-      mixVolume: 0.9,
-      keepOriginal: false,
-    } as any,
-  } as any)
-}
-
-async function detectBlackFrameRatio(filePath: string): Promise<number> {
-  return await new Promise<number>((resolve) => {
-    let exe = ''
-    try {
-      exe = getFfmpegExecutable()
-    } catch {
-      return resolve(0)
-    }
-    const args = ['-hide_banner', '-i', filePath, '-vf', 'blackdetect=d=0.08:pic_th=0.98', '-an', '-f', 'null', '-']
-    const child = spawn(exe, args, { windowsHide: true })
-    let stderr = ''
-    child.stderr.on('data', (c: Buffer) => {
-      stderr += c.toString('utf8')
-    })
-    child.on('close', async () => {
-      try {
-        const meta = await probeMedia(filePath)
-        const dur = Math.max(0.01, Number(meta.durationSec || 0))
-        const matches = [...stderr.matchAll(/black_duration:(\d+(\.\d+)?)/g)]
-        const blackDur = matches.reduce((s, m) => s + Number(m[1] || 0), 0)
-        resolve(Math.max(0, Math.min(1, blackDur / dur)))
-      } catch {
-        resolve(0)
-      }
-    })
-    child.on('error', () => resolve(0))
-  })
-}
-
-async function assessOutputQuality(input: {
-  outPath: string
-  expectedDurationSec: number
-  gate: CloneProject['policy']['qualityGate']
-}): Promise<{ score: number; passed: boolean; reasons: string[] }> {
-  const reasons: string[] = []
-  let score = 100
-  const meta = await probeMedia(input.outPath)
-  const expected = Math.max(0.01, Number(input.expectedDurationSec || 0))
-  const ratio = Number(meta.durationSec || 0) / expected
-  if (ratio < input.gate.minDurationRatio || ratio > input.gate.maxDurationRatio) {
-    score -= 24
-    reasons.push(`duration_ratio:${ratio.toFixed(2)}`)
-  }
-  const shortSide = Math.min(Number(meta.width || 0), Number(meta.height || 0))
-  if (shortSide > 0 && shortSide < input.gate.minShortSide) {
-    score -= 20
-    reasons.push(`resolution_short_side:${shortSide}`)
-  }
-  if (input.gate.requireAudio && !meta.hasAudio) {
-    score -= 18
-    reasons.push('missing_audio')
-  }
-  const blackRatio = await detectBlackFrameRatio(input.outPath)
-  if (blackRatio > input.gate.maxBlackFrameRatio) {
-    score -= 28
-    reasons.push(`black_ratio:${blackRatio.toFixed(2)}`)
-  }
-  const passed = score >= 70 && reasons.length === 0
-  return { score: Math.max(0, Math.min(100, score)), passed, reasons }
-}
-
-async function detectFreezeRatio(filePath: string, durationSec: number): Promise<number> {
-  return await new Promise<number>((resolve) => {
-    let exe = ''
-    try {
-      exe = getFfmpegExecutable()
-    } catch {
-      return resolve(0)
-    }
-    const args = ['-hide_banner', '-i', filePath, '-vf', 'freezedetect=n=-55dB:d=0.8', '-an', '-f', 'null', '-']
-    const child = spawn(exe, args, { windowsHide: true })
-    let stderr = ''
-    child.stderr.on('data', (c: Buffer) => {
-      stderr += c.toString('utf8')
-    })
-    child.on('close', () => {
-      const freezes = [...stderr.matchAll(/freeze_duration:\s*([0-9.]+)/g)].map((m) => Number(m[1] || 0))
-      const total = freezes.reduce((s, x) => s + (Number.isFinite(x) ? x : 0), 0)
-      resolve(Math.max(0, Math.min(1, total / Math.max(0.01, durationSec))))
-    })
-    child.on('error', () => resolve(0))
-  })
-}
-
-async function qualityCheckShot(input: {
-  shot: ShotSpec
-  filePath: string
-  firstFramePath?: string
-  source?: 'cloud' | 'upload' | 'existing'
-}): Promise<{
-  passed: boolean
-  score: number
-  reasons: string[]
-  meta: { durationSec?: number; width?: number; height?: number }
-}> {
-  const result = await productionQualityCheckShot({
-    shot: input.shot,
-    filePath: input.filePath,
-    targetDurationSec: input.shot.durationSec,
-  })
-  return {
-    passed: result.canEnterRender,
-    score: result.qualityScore,
-    reasons: result.qualityReasons,
-    meta: {
-      durationSec: result.generatedClipDurationSec,
-      width: result.generatedClipWidth,
-      height: result.generatedClipHeight,
-    },
-  }
 }
 
 function patchQueueJobStatus(
@@ -6934,58 +5224,6 @@ function resolveShotVideoOutput(project: CloneProject, shot: ShotSpec): CloneSho
   }
 }
 
-function isActiveShotVideoRemoteStatus(status?: string) {
-  const normalized = String(status || '').trim().toLowerCase()
-  return (
-    normalized === 'submitting' ||
-    normalized === 'remote_pending' ||
-    normalized === 'remote_running'
-  )
-}
-
-function isStaleImageTaskId(value: unknown) {
-  const taskId = String(value ?? '').trim().toLowerCase()
-  if (!taskId) return false
-  return taskId.startsWith('gpt_frame_') || taskId.startsWith('mj_')
-}
-
-function resolveEffectiveVideoTaskId(taskId?: unknown, fallbackTaskId?: unknown) {
-  const primary = String(taskId ?? '').trim()
-  if (primary && !isStaleImageTaskId(primary)) return primary
-  const fallback = String(fallbackTaskId ?? '').trim()
-  if (fallback && !isStaleImageTaskId(fallback)) return fallback
-  return ''
-}
-
-function sanitizeVideoTaskId(value?: unknown) {
-  const taskId = String(value ?? '').trim()
-  if (!taskId || isStaleImageTaskId(taskId)) return undefined
-  return taskId
-}
-
-function looksLikeImageProvider(value: unknown) {
-  const provider = String(value ?? '').trim().toLowerCase()
-  if (!provider) return false
-  return provider.includes('image') || provider === 'openai'
-}
-
-function looksLikeImageModel(value: unknown) {
-  const model = String(value ?? '').trim().toLowerCase()
-  if (!model) return false
-  return model.includes('image') || model.includes('dall-e') || model.includes('/edit')
-}
-
-function hasInvalidVideoTaskMapping(output: CloneShotVideoOutput, shot: ShotSpec) {
-  const effectiveTaskId = resolveEffectiveVideoTaskId(output.taskId, shot.generatedTaskId)
-  if (effectiveTaskId) {
-    return isStaleImageTaskId(effectiveTaskId)
-  }
-  return (
-    isStaleImageTaskId(output.taskId) ||
-    isStaleImageTaskId(shot.generatedTaskId)
-  )
-}
-
 function clearInvalidVideoTaskMapping(project: CloneProject, shot: ShotSpec, reason: string) {
   if (!hasInvalidVideoTaskMapping(resolveShotVideoOutput(project, shot), shot)) return project
   console.log('[clone-debug] clear-invalid-video-task-mapping', {
@@ -7284,117 +5522,6 @@ async function canReuseShotVideo(output?: CloneShotVideoOutput) {
   }
 }
 
-function isRecoverableVideoStatus(status: unknown) {
-  return ['idle', 'submitting', 'remote_pending', 'remote_running', 'remote_succeeded_pending_download', 'downloading', 'failed_retryable', 'failed_terminal', 'creating', 'generating', 'polling_timeout', 'failed'].includes(String(status ?? '').toLowerCase())
-}
-
-function isCloudTerminalFailure(status: unknown) {
-  return ['failed', 'error', 'cancelled', 'canceled', 'expired'].includes(String(status ?? '').toLowerCase())
-}
-
-function isMissingRemoteVideoTask(input: { errorMessage?: string; raw?: any }) {
-  const message = String(input.errorMessage || input.raw?.error || input.raw?.message || input.raw?.terminalError || '').trim()
-  return /task_not_exist/i.test(message)
-}
-
-function ai666PollingTimeoutMessage() {
-  return '本地等待超时，但云端视频任务可能仍在生成或已完成，可继续查询，不会重新扣费生成。'
-}
-
-function videoPollingTimeoutMessage(providerName = '视频平台') {
-  return `本地等待超时，但 ${providerName} 云端任务可能仍在生成或已完成，可继续查询，不会重新扣费生成。`
-}
-
-function hasReachedShotVideoRetryLimit(retryCount: unknown, limit = AUTO_CLONE_VIDEO_RETRY_LIMIT) {
-  return Number(retryCount ?? 0) >= Math.max(0, Number(limit || 0))
-}
-
-function resolveShotVideoRemoteUrl(output: Partial<CloneShotVideoOutput> | undefined) {
-  const remoteRaw = (output?.remoteRaw ?? {}) as Record<string, any>
-  const remoteRawData =
-    remoteRaw?.data && typeof remoteRaw.data === 'object' ? (remoteRaw.data as Record<string, any>) : {}
-  const remoteResult =
-    remoteRaw?.result && typeof remoteRaw.result === 'object' ? (remoteRaw.result as Record<string, any>) : {}
-  const remoteOutput =
-    remoteRaw?.output && typeof remoteRaw.output === 'object' ? (remoteRaw.output as Record<string, any>) : {}
-  const remoteRawMetadata =
-    remoteRaw?.metadata && typeof remoteRaw.metadata === 'object' ? (remoteRaw.metadata as Record<string, any>) : {}
-  const remoteRawDataMetadata =
-    remoteRawData?.metadata && typeof remoteRawData.metadata === 'object' ? (remoteRawData.metadata as Record<string, any>) : {}
-  const remoteResultMetadata =
-    remoteResult?.metadata && typeof remoteResult.metadata === 'object' ? (remoteResult.metadata as Record<string, any>) : {}
-  const remoteOutputMetadata =
-    remoteOutput?.metadata && typeof remoteOutput.metadata === 'object' ? (remoteOutput.metadata as Record<string, any>) : {}
-  return String(
-    output?.videoUrl ||
-      remoteRaw?.video_url ||
-      remoteRawData?.video_url ||
-      remoteRaw?.videoUrl ||
-      remoteRawData?.videoUrl ||
-      remoteRaw?.url ||
-      remoteRawData?.url ||
-      remoteRaw?.outputUrl ||
-      remoteRaw?.output_url ||
-      remoteRawData?.outputUrl ||
-      remoteRawData?.output_url ||
-      remoteRaw?.output?.url ||
-      remoteRawData?.output?.url ||
-      remoteRawMetadata?.video_url ||
-      remoteRawMetadata?.videoUrl ||
-      remoteRawMetadata?.url ||
-      remoteRawDataMetadata?.video_url ||
-      remoteRawDataMetadata?.videoUrl ||
-      remoteRawDataMetadata?.url ||
-      remoteResult?.video_url ||
-      remoteResult?.videoUrl ||
-      remoteResult?.url ||
-      remoteResultMetadata?.video_url ||
-      remoteResultMetadata?.videoUrl ||
-      remoteResultMetadata?.url ||
-      remoteOutput?.video_url ||
-      remoteOutput?.videoUrl ||
-      remoteOutput?.url ||
-      remoteOutputMetadata?.video_url ||
-      remoteOutputMetadata?.videoUrl ||
-      remoteOutputMetadata?.url ||
-      '',
-  ).trim()
-}
-
-function classifyShotVideoFailure(input: {
-  status?: string
-  taskId?: string
-  error?: string
-  videoUrl?: string
-}) {
-  const status = String(input.status || '').trim().toLowerCase()
-  const taskId = String(input.taskId || '').trim()
-  const error = String(input.error || '').trim()
-  const hasVideoUrl = Boolean(String(input.videoUrl || '').trim())
-  if (!taskId && (status === 'failed' || status === 'failed_terminal' || error.includes('缺少可继续查询的 taskId'))) {
-    return 'missing_task'
-  }
-  if (status === 'downloading' && hasVideoUrl) {
-    return 'download_pending'
-  }
-  if (status === 'polling_timeout' || status === 'failed_retryable' || error.includes('本地等待超时')) {
-    return 'remote_timeout'
-  }
-  if (status === 'remote_running') {
-    return 'remote_running'
-  }
-  if ((status === 'failed' || status === 'failed_retryable') && hasVideoUrl) {
-    return 'download_failed'
-  }
-  if ((status === 'failed' || status === 'failed_terminal') && taskId) {
-    return 'remote_failed'
-  }
-  if (status === 'failed' || status === 'failed_terminal') {
-    return 'local_failed'
-  }
-  return 'unknown'
-}
-
 function canReuseExistingShotVideoTask(output: {
   status?: string
   taskId?: string
@@ -7424,82 +5551,6 @@ function canReuseExistingShotVideoTask(output: {
     return false
   }
   return false
-}
-
-function computeShotVideoSubmissionFingerprint(input: {
-  project?: CloneProject
-  shot: ShotSpec
-  firstFramePath: string
-  lastFramePath?: string
-  provider: string
-  model: string
-  requestCapability: CloneShotVideoOutput['requestCapability']
-}) {
-  const explicitVideoSize = resolveShotRequestedVideoSize(input.project, input.shot)
-  return computeCloudClipHash({
-    promptHash: computePromptHash({
-      shot: input.shot,
-      productRefs: input.shot.productReferenceImagePaths ?? [],
-      productDescription: [
-        String((input.shot as any).productIdentityText || '').trim(),
-        input.provider,
-        String(input.requestCapability || '').trim(),
-      ]
-        .filter(Boolean)
-        .join('|'),
-      model: input.model,
-      qualityMode: normalizeQualityMode(input.shot.qualityMode),
-    }),
-    firstFrame: String(input.firstFramePath || '').trim(),
-    lastFrame: String(input.lastFramePath || input.firstFramePath || '').trim(),
-    model: input.model,
-    duration: Number(input.shot.durationSec || 0),
-    aspectRatio: resolveProjectVideoAspectRatio(input.project, input.shot),
-    resolution: `${explicitVideoSize || '720p'}|${input.provider}|${String(input.requestCapability || '').trim()}`,
-  })
-}
-
-function isShotVideoSubmissionLocked(
-  output: Partial<CloneShotVideoOutput> | undefined,
-  fingerprint?: string,
-  currentTime = now(),
-) {
-  if (!output) return false
-  const status = String(output.status || '').trim().toLowerCase()
-  if (status !== 'creating' && status !== 'submitting') return false
-  const lockedUntil = Number(output.submissionLockedUntil ?? 0)
-  if (!lockedUntil || lockedUntil <= currentTime) return false
-  if (fingerprint && String(output.submissionFingerprint || '').trim() && String(output.submissionFingerprint).trim() !== fingerprint) {
-    return false
-  }
-  return true
-}
-
-function buildShotVideoCreatingLockReason(output?: Partial<CloneShotVideoOutput>) {
-  const lockedUntil = Number(output?.submissionLockedUntil ?? 0)
-  if (lockedUntil > now()) {
-    return `[submit_locked] 当前分镜视频任务已提交，等待任务号回写中，锁定至 ${new Date(lockedUntil).toISOString()}`
-  }
-  return '[submit_locked] 当前分镜视频任务正在提交中，等待任务号回写，不重复创建'
-}
-
-function normalizeXibapiVideoSize(size: unknown): '1280x720' | '720x1280' | '1920x1080' | '1080x1920' | undefined {
-  const value = String(size || '').trim()
-  if (value === '1280x720' || value === '720x1280' || value === '1920x1080' || value === '1080x1920') return value
-  return undefined
-}
-
-function resolveShotRequestedVideoSize(
-  project: CloneProject | undefined,
-  shot: ShotSpec,
-): '1280x720' | '720x1280' | '1920x1080' | '1080x1920' | undefined {
-  return normalizeXibapiVideoSize(project?.blueprint?.renderHints?.resolution) || normalizeXibapiVideoSize((shot as any)?.resolution)
-}
-
-function resolveProjectVideoAspectRatio(project: CloneProject | undefined, shot: ShotSpec): '9:16' | '16:9' {
-  if (project?.blueprint?.renderHints?.aspectRatio === '16:9') return '16:9'
-  if (project?.blueprint?.renderHints?.aspectRatio === '9:16') return '9:16'
-  return shot.prompt?.aspectRatio === '16:9' ? '16:9' : '9:16'
 }
 
 async function inferProjectRenderHintsFromStoryboardFrames(project: CloneProject) {
@@ -7536,68 +5587,6 @@ type NormalizedShotVideoIntent =
   | 'force_regenerate'
   | 'recover_if_possible'
 
-function isRetryableShotVideoFailure(status: string, error?: string, taskId?: string, videoUrl?: string) {
-  const failureType = classifyShotVideoFailure({
-    status,
-    taskId: taskId || undefined,
-    error,
-    videoUrl,
-  })
-  return failureType === 'remote_timeout' || failureType === 'download_failed'
-}
-
-function mapLegacyShotVideoStatus(input: {
-  status?: string
-  hasVideo: boolean
-  hasTaskId: boolean
-  hasVideoUrl: boolean
-  error?: string
-  remoteStatus?: string
-}) {
-  if (input.hasVideo) return 'done' as const
-  const status = String(input.status || '').trim().toLowerCase()
-  const remoteStatus = String(input.remoteStatus || '').trim().toLowerCase()
-  const remoteSucceeded = input.hasVideoUrl && ['succeeded', 'success', 'completed', 'done', 'finished'].includes(remoteStatus)
-  if (!status || status === 'idle') {
-    if (String(input.error || '').trim()) return input.hasTaskId ? ('failed_retryable' as const) : ('failed_terminal' as const)
-    return input.hasTaskId ? ('remote_running' as const) : ('idle' as const)
-  }
-  if (status === 'creating') return 'submitting' as const
-  if (status === 'submitting') return 'submitting' as const
-  if (status === 'generating') return input.hasTaskId ? ('remote_pending' as const) : ('submitting' as const)
-  if (status === 'remote_pending') return 'remote_pending' as const
-  if (status === 'remote_running') return 'remote_running' as const
-  if (status === 'remote_succeeded_pending_download') return input.hasVideoUrl ? ('remote_succeeded_pending_download' as const) : ('failed_retryable' as const)
-  if (status === 'downloading') return input.hasVideoUrl ? ('downloading' as const) : ('failed_retryable' as const)
-  if (status === 'polling_timeout') return input.hasTaskId ? ('failed_retryable' as const) : ('failed_terminal' as const)
-  if (status === 'done') return input.hasVideo ? ('done' as const) : input.hasVideoUrl ? ('remote_succeeded_pending_download' as const) : ('failed_retryable' as const)
-  if ((status === 'failed_retryable' || status === 'failed' || status === 'polling_timeout') && remoteSucceeded) {
-    return 'remote_succeeded_pending_download' as const
-  }
-  if (status === 'failed') return isRetryableShotVideoFailure(status, input.error, input.hasTaskId ? 'task' : '', input.hasVideoUrl ? 'url' : '') ? 'failed_retryable' as const : 'failed_terminal' as const
-  if (status === 'failed_retryable') return 'failed_retryable' as const
-  if (status === 'failed_terminal') return 'failed_terminal' as const
-  if (status === 'pending') return input.hasTaskId ? ('remote_running' as const) : ('idle' as const)
-  return input.hasTaskId ? ('remote_running' as const) : ('idle' as const)
-}
-
-function hasSucceededRemoteVideoResult(output: Partial<CloneShotVideoOutput> | undefined) {
-  const remoteRaw = (output?.remoteRaw ?? {}) as Record<string, any>
-  const remoteRawData = remoteRaw?.data && typeof remoteRaw.data === 'object' ? (remoteRaw.data as Record<string, any>) : {}
-  const remoteStatus = String(output?.remoteStatus || remoteRaw?.status || remoteRawData?.status || '').trim().toLowerCase()
-  const hasVideoUrl = Boolean(resolveShotVideoRemoteUrl(output))
-  return hasVideoUrl && ['succeeded', 'success', 'completed', 'done', 'finished'].includes(remoteStatus)
-}
-
-function isShotVideoAwaitingReplacementTask(output: Partial<CloneShotVideoOutput> | undefined) {
-  const status = String(output?.status || '').trim().toLowerCase()
-  return (
-    (status === 'submitting' || status === 'remote_pending' || status === 'remote_running') &&
-    Boolean(output?.previousTaskIds?.length) &&
-    !Boolean(String(output?.taskId || '').trim())
-  )
-}
-
 function isStaleShotVideoDownloadBlocked(
   output: Partial<CloneShotVideoOutput> | undefined,
   activeTaskIdInput?: unknown,
@@ -7613,21 +5602,6 @@ function isStaleShotVideoDownloadBlocked(
     isShotVideoAwaitingReplacementTask(output) ||
     (Boolean(taskId) && previousTaskIds.includes(taskId) && !isCurrentActiveTask)
   )
-}
-
-function isSupersededShotVideoTaskBinding(input: {
-  currentTaskId?: unknown
-  activeTaskId?: unknown
-  previousTaskIds?: unknown
-}) {
-  const currentTaskId = String(input.currentTaskId || '').trim()
-  const activeTaskId = String(input.activeTaskId || '').trim()
-  const previousTaskIds = Array.isArray(input.previousTaskIds)
-    ? input.previousTaskIds.map((item) => String(item || '').trim()).filter(Boolean)
-    : []
-  if (!currentTaskId || !activeTaskId) return false
-  if (currentTaskId === activeTaskId) return false
-  return previousTaskIds.includes(currentTaskId)
 }
 
 function resolveStoryboardFrameSource(shot: ShotSpec) {
