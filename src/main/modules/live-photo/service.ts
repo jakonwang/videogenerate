@@ -33,10 +33,12 @@ import { livePhotoAutoFlowQueue, scheduleLivePhotoTimer, drainLivePhotoAutoFlowF
 import { ExternalReferenceImagePreparationState } from './videoPrompts'
 import { submitLivePhotoVideoTask } from './stillTasks'
 import { materializeItem, classifyLivePhotoQualityFailures, restoreCompletedMaterializedItem, canResumeLivePhotoAutoFlow, resolveLivePhotoFailureStage, isLivePhotoImageValidationFailure, shouldForceTerminalLivePhotoFailure, resolveLivePhotoRemoteRetryDelayMs, pickCloneShotMedia, clearMaterializedArtifactsForVideoRetry, clearMaterializedArtifactsForImageRetry, shouldUpgradeFailedItemToTerminal } from './retryMaterialize'
-export { ExternalReferenceImagePreparationState, prepareReferenceImageForExternalWorkflow, resolvePasteStillCount } from './videoPrompts'
+export type { ExternalReferenceImagePreparationState } from './videoPrompts'
+export { prepareReferenceImageForExternalWorkflow, resolvePasteStillCount } from './videoPrompts'
 export { buildReferenceReplacementPrompt, buildLivePhotoCategorySpecificPromptRules, buildReferenceReplacementNegativePrompt, isFullSceneLivePhotoStill } from './replacementPrompts'
 export { TransientDownloadError } from './artifactPaths'
-export { LivePhotoModelCall, reviewLivePhotoReplacementPlacement } from './locateCache'
+export type { LivePhotoModelCall } from './locateCache'
+export { reviewLivePhotoReplacementPlacement } from './locateCache'
 
 const LIVE_PHOTO_SUBTITLE_USER_ID = 'desktop-live-photo'
 async function getConfiguredLivePhotoRetryLimit() {

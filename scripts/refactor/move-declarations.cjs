@@ -212,7 +212,12 @@ const lines = []
 if (backImports.length) lines.push(`import { ${backImports.join(', ')} } from '${targetSpec}'`)
 if (exportedFromSource.length) {
   lines.push(`import { ${exportedFromSource.filter((n) => usedByRemaining.has(n)).join(', ')} } from '${targetSpec}'`.replace('import {  } from', '// (none)'))
-  lines.push(`export { ${exportedFromSource.join(', ')} } from '${targetSpec}'`)
+  // 类型要用 export type 转出：打包器逐文件转译时类型已被擦掉，普通 export {} 会报“找不到导出”
+  const typeNames = new Set(sortedMoving.filter((s) => ts.isTypeAliasDeclaration(s) || ts.isInterfaceDeclaration(s)).flatMap(declaredNames))
+  const valueExports = exportedFromSource.filter((n) => !typeNames.has(n))
+  const typeExports = exportedFromSource.filter((n) => typeNames.has(n))
+  if (typeExports.length) lines.push(`export type { ${typeExports.join(', ')} } from '${targetSpec}'`)
+  if (valueExports.length) lines.push(`export { ${valueExports.join(', ')} } from '${targetSpec}'`)
 }
 const lastImport = [...sf.statements].filter(ts.isImportDeclaration).pop()
 const insertAt = lastImport ? out.indexOf(text.slice(lastImport.getStart(), lastImport.getEnd())) + (lastImport.getEnd() - lastImport.getStart()) : 0
