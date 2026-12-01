@@ -1,0 +1,51 @@
+{
+  "nav": {
+    "garmentStudio": "แต่งรูปด้วย AI",
+    "frameScene": "ภาพและฉาก",
+    "workbench": "โต๊ะทำงาน",
+    "inbox": "กล่องตรวจงาน",
+    "groupCreate": "สร้าง",
+    "groupAssets": "ไฟล์",
+    "creativeStudio": "TikTok Creative Studio",
+    "livePhoto": "Live Photo",
+    "production": "มิกซ์วิดีโอเป็นชุด",
+    "publish": "เผยแพร่",
+    "insights": "ภาพรวม",
+    "shops": "ร้านค้า",
+    "products": "สินค้า",
+    "models": "นายแบบ/นางแบบ",
+    "assets": "คลังไฟล์",
+    "templates": "เทมเพลต",
+    "tools": "กล่องเครื่องมือ",
+    "groupContent": "สร้างคอนเทนต์",
+    "groupSell": "ขาย",
+    "groupProduct": "แหล่งสินค้า",
+    "aiVideo": "วิดีโอ AI",
+    "tabs": {
+      "clone": "โคลนคลิปฮิต",
+      "creative": "TK Creative",
+      "muse": "Muse Creative",
+      "livePhoto": "ภาพเป็นวิดีโอ",
+      "mix": "สตูดิโอมิกซ์",
+      "pool": "คลังคลิป",
+      "templates": "เทมเพลต",
+      "tasks": "งาน",
+      "assets": "ไฟล์",
+      "models": "นายแบบวิดีโอ",
+      "photoModels": "นายแบบภาพ",
+      "scenes": "ฉาก",
+      "products": "สินค้า",
+      "listings": "ลงสินค้า",
+      "shops": "ร้านค้า",
+      "creators": "ครีเอเตอร์",
+      "inventory": "ยอดขายและสต็อก",
+      "gmv": "GMV MAX",
+      "overview": "ภาพรวม"
+    },
+    "library": "ไฟล์",
+    "launch": "ลงสินค้าใหม่"
+  },
+  "tools": {
+    "title": "กล่องเครื่องมือ"
+  }
+}

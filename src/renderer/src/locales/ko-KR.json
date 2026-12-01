@@ -1,0 +1,544 @@
+{
+  "shell": {
+    "help": "도움말",
+    "helpTitle": "도움말",
+    "helpDesc": "모듈을 선택하면 관련 작업으로 이동합니다.",
+    "project": "프로젝트",
+    "edit": "편집",
+    "view": "보기",
+    "export": "내보내기",
+    "openCloud": "클라우드 자산 열기",
+    "quickExport": "빠른 내보내기",
+    "localMode": "로컬 모드",
+    "helpModels": "재사용할 모델 인물 설정과 참고 자료를 관리합니다.",
+    "helpProducts": "상품 이미지, 상세 정보, 표준 소스를 관리합니다.",
+    "helpClone": "모델과 상품을 연결해 대본, 스토리보드, 영상을 생성합니다.",
+    "helpProduction": "제작 작업을 만들고 결과를 확인합니다.",
+    "helpSlicer": "긴 라이브 방송 영상을 재사용 가능한 소재로 자릅니다."
+  },
+  "nav": {
+    "home": "홈",
+    "productResearch": "상품 리서치",
+    "products": "제작",
+    "templates": "템플릿",
+    "tasks": "작업",
+    "clone": "영상 복제",
+    "models": "모델",
+    "productLibrary": "상품",
+    "assetLibrary": "자산 라이브러리",
+    "assets": "자산",
+    "liveSlicer": "라이브 자르기",
+    "publish": "게시",
+    "plugins": "플러그인",
+    "settings": "설정"
+  },
+  "common": {
+    "confirm": "확인",
+    "cancel": "취소",
+    "close": "닫기",
+    "save": "저장",
+    "language": "화면 언어",
+    "starting": "시작 중...",
+    "startGenerate": "생성 시작",
+    "remove": "삭제",
+    "refresh": "새로고침",
+    "all": "전체"
+  },
+  "auth": {
+    "title": "라이선스 활성화",
+    "subtitle": "Klipmill을 계속 사용하려면 라이선스 키를 입력하세요",
+    "machineId": "기기 ID",
+    "licenseKey": "라이선스 키",
+    "licensePlaceholder": "라이선스 키를 입력하세요",
+    "loading": "불러오는 중...",
+    "copy": "복사",
+    "copied": "복사됨",
+    "copyFailed": "복사하지 못했습니다. 기기 ID를 직접 복사하세요.",
+    "keyRequired": "라이선스 키를 입력하세요",
+    "verifyFailed": "라이선스 확인에 실패했습니다",
+    "activating": "활성화 중...",
+    "activate": "지금 활성화"
+  },
+  "update": {
+    "title": "업데이트 준비 완료",
+    "body": "새 버전을 다운로드했습니다. 다시 시작하면 사용할 수 있습니다.",
+    "restartNow": "지금 다시 시작",
+    "later": "나중에",
+    "manualTitle": "새 버전이 있습니다",
+    "manualBody": "Mac에서는 직접 설치해야 합니다. 새 버전을 다운로드한 뒤 '응용 프로그램'으로 끌어 기존 버전을 교체하세요.",
+    "download": "다운로드"
+  },
+  "titleBar": {
+    "ready": "준비됨",
+    "refreshStatus": "상태 새로고침",
+    "lastRefresh": "마지막 새로고침",
+    "localWorkspace": "로컬 작업 공간",
+    "taskCenter": "작업 센터",
+    "openDataDirectory": "데이터 폴더 열기",
+    "minimize": "최소화",
+    "maximize": "최대화",
+    "close": "닫기",
+    "productSubtitle": "AI 영상 제작 작업 공간"
+  },
+  "appNavigation": {
+    "collapse": "메인 메뉴 접기",
+    "expand": "메인 메뉴 펼치기"
+  },
+  "pluginPlaceholder": {
+    "back": "내 플러그인으로 돌아가기",
+    "title": "플러그인 작업 공간",
+    "description": "이 플러그인은 작업 공간 입구가 있지만 기능은 아직 사용할 수 없습니다.",
+    "status": "상태",
+    "enabled": "사용 중",
+    "disabled": "사용 안 함",
+    "unknown": "알 수 없음",
+    "route": "경로",
+    "notes": "메모",
+    "notesFallback": "작업 공간 입구만 사용할 수 있습니다."
+  },
+  "mediaPreview": {
+    "close": "미리보기 닫기",
+    "loading": "로컬 영상 불러오는 중...",
+    "errors": {
+      "unavailable": "이 영상은 여기서 미리볼 수 없습니다. 파일 열기로 로컬 영상을 확인하세요."
+    }
+  },
+  "promptKind": {
+    "image": "이미지",
+    "video": "영상"
+  },
+  "billing": {
+    "title": "멤버십 및 지갑",
+    "desc": "멤버십, 크레딧 잔액, 주문, 차감 내역을 관리합니다. 현재 결제 흐름은 로컬 데모입니다.",
+    "refresh": "데이터 새로고침",
+    "currentAccount": "현재 계정",
+    "currentPlan": "멤버십 플랜",
+    "balance": "크레딧 잔액",
+    "notActive": "미활성",
+    "days": "{count}일",
+    "creditCount": "{count} 크레딧",
+    "paying": "결제 중...",
+    "subscribe": "구독",
+    "recharging": "충전 중...",
+    "recharge": "충전",
+    "plans": {
+      "title": "멤버십 플랜",
+      "desc": "구매가 완료되면 플랜이 활성화되고 매월 크레딧이 지급됩니다.",
+      "credits": "기간마다 {count} 크레딧 포함"
+    },
+    "packs": {
+      "title": "크레딧 팩",
+      "desc": "비용이 큰 생성 작업을 위해 크레딧을 추가합니다.",
+      "light": "가벼운 테스트용",
+      "regular": "일반 제작용",
+      "batch": "잦은 대량 작업용"
+    },
+    "order": {
+      "title": "주문",
+      "desc": "이 환경은 모의 결제 알림을 사용합니다.",
+      "type": "주문 유형",
+      "amount": "금액",
+      "status": "상태",
+      "time": "시간",
+      "subscription": "멤버십 주문",
+      "compute": "크레딧 팩 주문",
+      "empty": "주문이 아직 없습니다"
+    },
+    "transactions": {
+      "title": "크레딧 내역",
+      "desc": "최근 충전 및 차감 내역입니다.",
+      "empty": "내역이 아직 없습니다"
+    },
+    "notes": {
+      "title": "상태 안내",
+      "membership": "멤버십은 기능 이용 권한과 기본 크레딧을 제공합니다. 추가 사용량은 크레딧 팩으로 충당합니다.",
+      "payment": "현재 결제 흐름은 로컬에서 모의로 처리되며 실제 결제 알림으로 바꿀 수 있습니다."
+    },
+    "messages": {
+      "subscribed": "멤버십이 활성화되고 크레딧이 추가되었습니다.",
+      "recharged": "크레딧이 추가되었습니다."
+    }
+  },
+  "plugins": {
+    "hero": {
+      "eyebrow": "플러그인 센터",
+      "marketTitle": "플러그인 마켓",
+      "installedTitle": "설치된 플러그인",
+      "marketDesc": "복제, 제작, 내보내기, 게시 작업을 확장하는 도구를 찾아보세요.",
+      "installedDesc": "설치한 도구를 관리하고 작업 공간으로 이동합니다."
+    },
+    "tabs": {
+      "market": "플러그인 마켓",
+      "installed": "설치됨"
+    },
+    "searchPlaceholder": "플러그인 검색...",
+    "status": {
+      "notInstalled": "설치 안 됨",
+      "enabled": "사용 중",
+      "disabled": "사용 안 함"
+    },
+    "categories": {
+      "livePhoto": "Live Photo",
+      "creativeStudio": "크리에이티브 스튜디오",
+      "publishing": "게시",
+      "advertisingOptimization": "광고 최적화",
+      "creatorManagement": "크리에이터 관리",
+      "inventoryAnalysis": "재고 분석",
+      "download": "다운로드",
+      "videoProcessing": "영상 처리",
+      "listing": "상품 등록"
+    },
+    "actions": {
+      "openWorkspace": "작업 공간 열기",
+      "install": "설치",
+      "enable": "사용",
+      "use": "사용하기",
+      "installPlugin": "플러그인 설치",
+      "enablePlugin": "플러그인 사용",
+      "disable": "사용 중지",
+      "uninstall": "제거"
+    },
+    "messages": {
+      "installed": "플러그인을 설치했습니다.",
+      "enabled": "플러그인을 사용하도록 설정했습니다.",
+      "disabled": "플러그인 사용을 중지했습니다.",
+      "uninstalled": "플러그인을 제거했습니다.",
+      "markedInstalledLocal": "로컬에서 설치됨으로 표시했습니다.",
+      "markedEnabledLocal": "로컬에서 사용 중으로 표시했습니다.",
+      "markedDisabledLocal": "로컬에서 사용 안 함으로 표시했습니다.",
+      "removedLocal": "로컬 상태에서 플러그인을 삭제했습니다."
+    },
+    "errors": {
+      "installFirst": "먼저 플러그인을 설치하세요.",
+      "enableFirst": "먼저 플러그인을 사용하도록 설정하세요."
+    },
+    "empty": {
+      "title": "설치된 플러그인이 아직 없습니다.",
+      "desc": "먼저 마켓에서 플러그인을 설치한 뒤 여기로 돌아와 사용하세요.",
+      "backToMarket": "마켓으로 돌아가기"
+    },
+    "catalog": {
+      "product-watermark": {
+        "name": "상품 브랜드 워터마크",
+        "description": "상품 이미지를 가운데 정사각형으로 자르고 재사용 가능한 투명 브랜드 워터마크를 넣습니다."
+      },
+      "product-replacement": {
+        "name": "상품 교체",
+        "description": "저장한 참고 이미지와 버전별 프롬프트로 장면 이미지 속 상품을 일괄 교체합니다."
+      },
+      "tiktok-gmv-max-optimizer": {
+        "name": "TikTok GMV MAX Optimizer",
+        "description": "TikTok for Business MCP를 통해 GMV MAX 예산 및 목표 ROI 추천을 안전하게 검토하고 실행합니다."
+      },
+      "product-image-materials": {
+        "name": "이미지 추출·배경 교체",
+        "description": "영상을 이미지로 나누고 상품 사진의 배경을 바꿉니다."
+      },
+      "live-photo-generator": {
+        "name": "Live Photo",
+        "description": "상품 참고 이미지로 Apple 호환 Live Photo를 만들고 미리보기·내보내기를 할 수 있습니다."
+      },
+      "tiktok-creative-studio": {
+        "name": "TikTok Creative Studio",
+        "description": "복제 작업의 샷과 프롬프트를 읽어 별도 작업 공간에서 크리에이티브 영상을 일괄 생성합니다."
+      },
+      "video-parser-download": {
+        "name": "링크로 영상 다운로드",
+        "description": "숏폼 공유 링크를 분석해 원본 영상을 다운로드하고 관리합니다."
+      },
+      "video-batch-watermark": {
+        "name": "영상 일괄 워터마크",
+        "description": "워터마크를 설정하고 여러 영상을 한 번에 처리합니다."
+      },
+      "video-batch-subtitle": {
+        "name": "영상 일괄 자막",
+        "description": "영상 자막을 인식하고 스타일을 입혀 영상에 넣고 내보냅니다."
+      },
+      "tiktok-creator-hub": {
+        "name": "크리에이터",
+        "description": "여러 상점의 크리에이터 관리: 샘플 요청, 크리에이터별 이행률과 샘플 비용을 TikTok Shop Affiliate에서 읽기 전용으로 동기화합니다."
+      },
+      "tiktok-listing-helper": {
+        "name": "TikTok 상품 등록 도우미",
+        "description": "상품 사진으로 TikTok 등록 이미지, 제목, 설명을 만들고 Excel 템플릿을 일괄로 내보냅니다."
+      }
+    },
+    "detail": {
+      "eyebrow": "플러그인 상세",
+      "status": "상태",
+      "category": "카테고리",
+      "path": "경로"
+    }
+  },
+  "settings": {
+    "hero": {
+      "kicker": "설정 / 제어 센터",
+      "title": "설정",
+      "subtitle": "화면 모양, AI 모델 연결, 저장 공간."
+    },
+    "appearance": {
+      "title": "화면 모양",
+      "subtitle": "테마 변경은 바로 적용되며 다시 시작해도 유지됩니다.",
+      "themes": {
+        "darkTeal": "다크 틸",
+        "lightTeal": "라이트 틸",
+        "softMint": "소프트 민트",
+        "warmPaper": "따뜻한 종이",
+        "clearSky": "맑은 하늘",
+        "mono": "흑백"
+      }
+    },
+    "access": {
+      "title": "로컬 키 설정",
+      "subtitle": "데스크톱 앱은 로그인 대신 로컬 키로 이용합니다.",
+      "localMode": "로컬 모드",
+      "keyLabel": "접근 키",
+      "placeholder": "키를 입력하세요",
+      "save": "저장",
+      "configured": "설정됨",
+      "notConfigured": "설정 안 됨",
+      "savedLocally": "키를 이 기기에 저장했습니다.",
+      "cleared": "키를 지웠습니다.",
+      "futureHint": "현재는 로컬 설정으로 저장하며 향후 검증을 위해 예약해 둡니다."
+    },
+    "actions": {
+      "checkUpdates": "업데이트 확인",
+      "openDataDir": "데이터 폴더 열기",
+      "refresh": "새로고침",
+      "saveSettings": "설정 저장",
+      "saving": "저장 중"
+    },
+    "navigation": {
+      "groups": {
+        "general": "일반",
+        "ai": "AI 모델",
+        "storage": "저장 및 전송"
+      }
+    },
+    "sections": {
+      "appearance": {
+        "label": "화면 모양",
+        "desc": "스킨과 테마"
+      },
+      "platforms": {
+        "label": "플랫폼 키",
+        "desc": "API 키와 서비스 엔드포인트 관리"
+      },
+      "capabilities": {
+        "label": "기능과 모델",
+        "desc": "영상, 이미지, 채팅 모델 선택"
+      },
+      "storageManagement": {
+        "label": "저장 공간 관리",
+        "desc": "캐시, 결과물, 실행 데이터를 확인하고 정리"
+      },
+      "qiniu": {
+        "label": "Qiniu Storage",
+        "desc": "업로드 및 자산 전송 설정"
+      }
+    },
+    "storageManagement": {
+      "kicker": "로컬 저장 공간",
+      "title": "저장 공간 관리",
+      "subtitle": "앱의 저장 공간을 분류별로 확인하고 보호된 정리 절차로 공간을 확보합니다.",
+      "total": "관리 데이터",
+      "scannedAt": "{time}에 검사함",
+      "scanning": "저장 공간 검사 중",
+      "fileCount": "파일 {count}개",
+      "itemCount": "완료된 프로젝트 {count}개",
+      "clean": "정리",
+      "protected": "보호됨",
+      "cancel": "취소",
+      "confirmTitle": "정리 확인",
+      "confirmClean": "지금 정리",
+      "typedConfirmationLabel": "계속하려면 아래 확인 문구를 입력하세요.",
+      "backupRequired": "정리를 시작하기 전에 백업이 완료되어야 합니다.",
+      "risks": {
+        "safe": "안전",
+        "caution": "확인 필요",
+        "destructive": "영구 삭제",
+        "protected": "보호됨"
+      },
+      "groups": {
+        "reclaimable": {
+          "label": "정리 가능한 데이터",
+          "desc": "캐시, 임시 파일, 미리보기, 오래된 진단 로그"
+        },
+        "advanced": {
+          "label": "고급 정리",
+          "desc": "더 강한 확인이 필요한 대용량 결과물과 실행 데이터"
+        },
+        "protected": {
+          "label": "보호된 데이터",
+          "desc": "원본 자산, 업무 기록, 자격 증명은 여기서 삭제할 수 없습니다"
+        }
+      },
+      "categories": {
+        "safe_cache": {
+          "label": "안전한 캐시",
+          "desc": "다시 만들 수 있는 브라우저, 썸네일, 품질 검사 캐시입니다."
+        },
+        "temporary_files": {
+          "label": "임시 파일",
+          "desc": "24시간 넘게 바뀌지 않은 작업 임시 파일입니다."
+        },
+        "preview_files": {
+          "label": "미리보기 파일",
+          "desc": "필요할 때 다시 만들 수 있는 자막 및 미디어 미리보기입니다."
+        },
+        "diagnostic_logs": {
+          "label": "오래된 진단 로그",
+          "desc": "7일이 지난 앱 및 충돌 로그 파일입니다. 최근 로그는 보존됩니다."
+        },
+        "completed_project_artifacts": {
+          "label": "완료된 프로젝트 결과물",
+          "desc": "완성된 Live Photo, 복제, 자막, 내보낸 파일입니다. 프로젝트 기록과 원본 자산은 보존됩니다."
+        },
+        "managed_source_assets": {
+          "label": "관리 중인 원본 자산",
+          "desc": "기존 프로젝트가 사용하는 가져온 이미지, 영상, 오디오, 상품 참고 자료입니다."
+        },
+        "business_records": {
+          "label": "업무 기록",
+          "desc": "프로젝트, 작업, 승인, 결과물, 이벤트 기록 데이터베이스입니다."
+        },
+        "configuration_credentials": {
+          "label": "설정 및 자격 증명",
+          "desc": "모델 키, 채널 자격 증명, 앱 설정입니다."
+        }
+      },
+      "confirmations": {
+        "safe_cache": "다시 만들 수 있는 캐시 삭제를 확인합니다.",
+        "temporary_files": "임시 파일 삭제를 확인합니다.",
+        "preview_files": "미리보기는 필요할 때 다시 생성된다는 것을 이해했습니다.",
+        "diagnostic_logs": "7일이 지난 진단 로그가 삭제된다는 것을 이해했습니다.",
+        "completed_project_artifacts": "완료된 로컬 결과물은 삭제되고 프로젝트 기록과 원본 자산은 보호된다는 것을 이해했습니다."
+      },
+      "messages": {
+        "cleaned": "{size}를 확보하고 파일 {files}개를 삭제했습니다.",
+        "backupCreated": "정리 전에 백업을 만들었습니다."
+      }
+    },
+    "platforms": {
+      "title": "플랫폼 자격 증명",
+      "subtitle": "플랫폼별 자격 증명을 한 번 설정하면 모든 기능에서 재사용합니다.",
+      "fields": {
+        "apiKey": "API Key",
+        "apiToken": "API Token"
+      },
+      "cards": {
+        "kling": {
+          "desc": "AtlasCloud 및 Kling 자격 증명에 사용합니다."
+        },
+        "grsai": {
+          "desc": "GRS.AI 영상, 이미지, 채팅 자격 증명에 사용합니다."
+        },
+        "ai666": {
+          "desc": "AI666 플랫폼 자격 증명에 사용합니다."
+        },
+        "xibapi": {
+          "desc": "XIBAPI 플랫폼 자격 증명에 사용합니다."
+        },
+        "replicate": {
+          "desc": "로컬 복제 이미지 작업에 사용합니다."
+        }
+      }
+    },
+    "capabilities": {
+      "title": "기능",
+      "subtitle": "각 기능이 사용할 플랫폼과 모델을 선택합니다.",
+      "fields": {
+        "primaryPlatform": "기본 플랫폼",
+        "primaryModel": "기본 모델",
+        "fallbackPlatform": "예비 플랫폼",
+        "fallbackModel": "예비 모델",
+        "imageQuality": "이미지 품질"
+      },
+      "placeholders": {
+        "videoPrimaryModel": "예: veo_3_1-fast",
+        "videoFallbackModel": "기본 경로가 실패하면 사용",
+        "imagePrimaryModel": "예: gpt-image-2",
+        "chatPrimaryModel": "예: gemini-3.1-pro"
+      },
+      "quality": {
+        "low": "낮음",
+        "medium": "보통",
+        "high": "높음"
+      },
+      "video": {
+        "title": "영상",
+        "desc": "영상 생성의 기본 및 예비 설정입니다."
+      },
+      "image": {
+        "title": "이미지",
+        "desc": "이미지 생성 및 편집의 기본 설정입니다."
+      },
+      "chat": {
+        "title": "채팅",
+        "desc": "대본 분석 및 작업 도우미 설정입니다."
+      }
+    },
+    "qiniu": {
+      "title": "Qiniu",
+      "subtitle": "업로드, 외부 링크, 리소스 접두사를 관리합니다.",
+      "fields": {
+        "accessKey": "Access Key",
+        "secretKey": "Secret Key",
+        "bucket": "Bucket",
+        "domain": "도메인",
+        "uploadHost": "업로드 호스트",
+        "prefix": "접두사"
+      }
+    },
+    "summary": {
+      "title": "현재 요약",
+      "rows": {
+        "video": "영상",
+        "image": "이미지",
+        "chat": "채팅"
+      },
+      "cards": {
+        "video": {
+          "title": "영상"
+        },
+        "image": {
+          "title": "이미지"
+        },
+        "chat": {
+          "title": "채팅"
+        },
+        "status": {
+          "title": "상태",
+          "waiting": "저장 대기",
+          "processing": "처리 중",
+          "ready": "준비됨"
+        }
+      }
+    },
+    "notes": {
+      "title": "사용 안내",
+      "items": {
+        "credentialsReuse": "플랫폼별 자격 증명은 '플랫폼'에서 한 번 설정하고 '기능'에서 용도를 선택하세요.",
+        "xibapiIndependent": "XIBAPI는 별도의 영상 플랫폼입니다.",
+        "reloadAfterSave": "저장하면 데스크톱 쪽에서 최신 설정을 다시 불러와 화면과 실행 상태를 맞춥니다.",
+        "imageQualityForwarded": "이미지 품질은 이미지 생성 관련 작업에 전달됩니다."
+      }
+    },
+    "messages": {
+      "loaded": "설정을 불러왔습니다",
+      "loadFailed": "설정을 불러오지 못했습니다",
+      "savedAndReloaded": "설정을 저장하고 다시 불러왔습니다",
+      "saveFailed": "설정을 저장하지 못했습니다",
+      "dataDirNotFound": "데이터 폴더를 찾을 수 없습니다",
+      "dataDirOpened": "데이터 폴더를 열었습니다",
+      "openDataDirFailed": "데이터 폴더를 열지 못했습니다",
+      "updateCheckStarted": "업데이트 확인을 시작했습니다",
+      "updateCheckFailed": "업데이트 확인에 실패했습니다"
+    },
+    "common": {
+      "show": "표시",
+      "hide": "숨기기",
+      "notSet": "설정 안 됨"
+    }
+  }
+}

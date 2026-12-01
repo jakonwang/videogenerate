@@ -1,0 +1,51 @@
+{
+  "nav": {
+    "garmentStudio": "AI 写真編集",
+    "frameScene": "画像・背景変更",
+    "workbench": "ワークベンチ",
+    "inbox": "確認待ち",
+    "groupCreate": "作成",
+    "groupAssets": "素材",
+    "creativeStudio": "TikTok Creative Studio",
+    "livePhoto": "Live Photo",
+    "production": "一括リミックス",
+    "publish": "投稿",
+    "insights": "概要",
+    "shops": "ショップ",
+    "products": "商品",
+    "models": "モデル",
+    "assets": "素材ライブラリ",
+    "templates": "テンプレート",
+    "tools": "ツールボックス",
+    "groupContent": "コンテンツ作成",
+    "groupSell": "販売",
+    "groupProduct": "仕入れ",
+    "aiVideo": "AI 動画",
+    "tabs": {
+      "clone": "ヒット動画をクローン",
+      "creative": "TK Creative",
+      "muse": "Muse Creative",
+      "livePhoto": "画像から動画",
+      "mix": "ミックススタジオ",
+      "pool": "クリッププール",
+      "templates": "テンプレート",
+      "tasks": "タスク",
+      "assets": "素材",
+      "models": "動画モデル",
+      "photoModels": "写真モデル",
+      "scenes": "背景",
+      "products": "商品",
+      "listings": "出品",
+      "shops": "ショップ",
+      "creators": "クリエイター",
+      "inventory": "売上・在庫",
+      "gmv": "GMV MAX",
+      "overview": "概要"
+    },
+    "library": "素材",
+    "launch": "新商品出品"
+  },
+  "tools": {
+    "title": "ツールボックス"
+  }
+}

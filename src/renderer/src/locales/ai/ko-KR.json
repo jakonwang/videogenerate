@@ -1,0 +1,51 @@
+{
+  "nav": {
+    "garmentStudio": "AI 사진 편집",
+    "frameScene": "이미지·배경",
+    "workbench": "워크벤치",
+    "inbox": "검토함",
+    "groupCreate": "만들기",
+    "groupAssets": "자산",
+    "creativeStudio": "TikTok Creative Studio",
+    "livePhoto": "Live Photo",
+    "production": "일괄 리믹스",
+    "publish": "게시",
+    "insights": "개요",
+    "shops": "상점",
+    "products": "상품",
+    "models": "모델",
+    "assets": "자산 라이브러리",
+    "templates": "템플릿",
+    "tools": "도구 상자",
+    "groupContent": "콘텐츠 만들기",
+    "groupSell": "판매",
+    "groupProduct": "소싱",
+    "aiVideo": "AI 영상",
+    "tabs": {
+      "clone": "인기 영상 복제",
+      "creative": "TK Creative",
+      "muse": "Muse Creative",
+      "livePhoto": "이미지로 영상",
+      "mix": "믹스 스튜디오",
+      "pool": "클립 풀",
+      "templates": "템플릿",
+      "tasks": "작업",
+      "assets": "자산",
+      "models": "영상 모델",
+      "photoModels": "사진 모델",
+      "scenes": "배경",
+      "products": "상품",
+      "listings": "상품 등록",
+      "shops": "상점",
+      "creators": "크리에이터",
+      "inventory": "판매·재고",
+      "gmv": "GMV MAX",
+      "overview": "개요"
+    },
+    "library": "자산",
+    "launch": "신상품 등록"
+  },
+  "tools": {
+    "title": "도구 상자"
+  }
+}

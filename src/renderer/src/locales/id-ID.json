@@ -1,0 +1,544 @@
+{
+  "shell": {
+    "help": "Bantuan",
+    "helpTitle": "Bantuan",
+    "helpDesc": "Pilih modul untuk langsung masuk ke alur kerja terkait.",
+    "project": "Proyek",
+    "edit": "Edit",
+    "view": "Tampilan",
+    "export": "Ekspor",
+    "openCloud": "Buka Aset Cloud",
+    "quickExport": "Ekspor Cepat",
+    "localMode": "Mode Lokal",
+    "helpModels": "Kelola identitas model dan aset referensi yang dapat dipakai ulang.",
+    "helpProducts": "Kelola foto, detail, dan sumber standar produk.",
+    "helpClone": "Hubungkan model dan produk untuk membuat naskah, storyboard, dan video.",
+    "helpProduction": "Buat tugas produksi dan tinjau hasilnya.",
+    "helpSlicer": "Potong video live panjang menjadi aset media yang dapat dipakai ulang."
+  },
+  "nav": {
+    "home": "Beranda",
+    "productResearch": "Riset Produk",
+    "products": "Produksi",
+    "templates": "Template",
+    "tasks": "Tugas",
+    "clone": "Klon",
+    "models": "Model",
+    "productLibrary": "Produk",
+    "assetLibrary": "Pustaka Aset",
+    "assets": "Aset",
+    "liveSlicer": "Potong Live",
+    "publish": "Publikasi",
+    "plugins": "Plugin",
+    "settings": "Pengaturan"
+  },
+  "common": {
+    "confirm": "Konfirmasi",
+    "cancel": "Batal",
+    "close": "Tutup",
+    "save": "Simpan",
+    "language": "Bahasa Antarmuka",
+    "starting": "Memulai...",
+    "startGenerate": "Mulai Buat",
+    "remove": "Hapus",
+    "refresh": "Muat Ulang",
+    "all": "Semua"
+  },
+  "auth": {
+    "title": "Aktivasi Lisensi",
+    "subtitle": "Masukkan kunci lisensi untuk terus menggunakan Klipmill",
+    "machineId": "ID Perangkat",
+    "licenseKey": "Kunci Lisensi",
+    "licensePlaceholder": "Masukkan kunci lisensi",
+    "loading": "Memuat...",
+    "copy": "Salin",
+    "copied": "Tersalin",
+    "copyFailed": "Gagal menyalin. Salin ID perangkat secara manual.",
+    "keyRequired": "Masukkan kunci lisensi",
+    "verifyFailed": "Verifikasi lisensi gagal",
+    "activating": "Mengaktifkan...",
+    "activate": "Aktifkan Sekarang"
+  },
+  "update": {
+    "title": "Pembaruan siap",
+    "body": "Versi baru sudah diunduh. Mulai ulang untuk mulai menggunakannya.",
+    "restartNow": "Mulai ulang sekarang",
+    "later": "Nanti",
+    "manualTitle": "Versi baru tersedia",
+    "manualBody": "Di Mac pembaruan dipasang manual: unduh versi baru lalu seret ke Applications untuk menggantikan versi lama.",
+    "download": "Unduh"
+  },
+  "titleBar": {
+    "ready": "Siap",
+    "refreshStatus": "Muat Ulang Status",
+    "lastRefresh": "Terakhir Dimuat",
+    "localWorkspace": "Ruang Kerja Lokal",
+    "taskCenter": "Pusat Tugas",
+    "openDataDirectory": "Buka Folder Data",
+    "minimize": "Perkecil",
+    "maximize": "Perbesar",
+    "close": "Tutup",
+    "productSubtitle": "Ruang Kerja Produksi Video AI"
+  },
+  "appNavigation": {
+    "collapse": "Ciutkan menu utama",
+    "expand": "Bentangkan menu utama"
+  },
+  "pluginPlaceholder": {
+    "back": "Kembali ke Plugin Saya",
+    "title": "Ruang Kerja Plugin",
+    "description": "Plugin ini sudah punya pintu masuk ruang kerja, tetapi fungsinya belum tersedia.",
+    "status": "Status",
+    "enabled": "Aktif",
+    "disabled": "Nonaktif",
+    "unknown": "Tidak diketahui",
+    "route": "Rute",
+    "notes": "Catatan",
+    "notesFallback": "Baru tersedia pintu masuk ruang kerja."
+  },
+  "mediaPreview": {
+    "close": "Tutup Pratinjau",
+    "loading": "Memuat video lokal...",
+    "errors": {
+      "unavailable": "Video ini tidak bisa dipratinjau di sini. Buka file untuk melihat video lokal."
+    }
+  },
+  "promptKind": {
+    "image": "Gambar",
+    "video": "Video"
+  },
+  "billing": {
+    "title": "Keanggotaan dan Dompet",
+    "desc": "Kelola keanggotaan, saldo kredit, pesanan, dan potongan. Alur pembayaran saat ini adalah demo lokal.",
+    "refresh": "Muat Ulang Data",
+    "currentAccount": "Akun Saat Ini",
+    "currentPlan": "Paket Keanggotaan",
+    "balance": "Saldo Kredit",
+    "notActive": "Belum Aktif",
+    "days": "{count} hari",
+    "creditCount": "{count} kredit",
+    "paying": "Membayar...",
+    "subscribe": "Berlangganan",
+    "recharging": "Mengisi ulang...",
+    "recharge": "Isi Ulang",
+    "plans": {
+      "title": "Paket Keanggotaan",
+      "desc": "Pembelian yang berhasil mengaktifkan paket dan menambah kredit bulanan.",
+      "credits": "Termasuk {count} kredit per periode"
+    },
+    "packs": {
+      "title": "Paket Kredit",
+      "desc": "Tambah kredit untuk pembuatan yang memakan banyak kredit.",
+      "light": "Untuk uji coba ringan",
+      "regular": "Untuk produksi rutin",
+      "batch": "Untuk kerja massal yang sering"
+    },
+    "order": {
+      "title": "Pesanan",
+      "desc": "Lingkungan ini memakai notifikasi pembayaran simulasi.",
+      "type": "Jenis Pesanan",
+      "amount": "Jumlah",
+      "status": "Status",
+      "time": "Waktu",
+      "subscription": "Pesanan Keanggotaan",
+      "compute": "Pesanan Paket Kredit",
+      "empty": "Belum ada pesanan"
+    },
+    "transactions": {
+      "title": "Transaksi Kredit",
+      "desc": "Isi ulang dan potongan terbaru.",
+      "empty": "Belum ada transaksi"
+    },
+    "notes": {
+      "title": "Catatan Status",
+      "membership": "Keanggotaan memberi akses fitur dan kredit dasar. Paket kredit untuk pemakaian tambahan.",
+      "payment": "Alur pembayaran saat ini disimulasikan secara lokal dan dapat diganti dengan notifikasi produksi."
+    },
+    "messages": {
+      "subscribed": "Keanggotaan aktif dan kredit ditambahkan.",
+      "recharged": "Kredit ditambahkan."
+    }
+  },
+  "plugins": {
+    "hero": {
+      "eyebrow": "Pusat Plugin",
+      "marketTitle": "Pasar Plugin",
+      "installedTitle": "Plugin Terpasang",
+      "marketDesc": "Temukan alat yang memperluas alur kerja klon, produksi, ekspor, dan publikasi.",
+      "installedDesc": "Kelola alat yang terpasang dan buka ruang kerjanya."
+    },
+    "tabs": {
+      "market": "Pasar Plugin",
+      "installed": "Terpasang"
+    },
+    "searchPlaceholder": "Cari plugin...",
+    "status": {
+      "notInstalled": "Belum Terpasang",
+      "enabled": "Aktif",
+      "disabled": "Nonaktif"
+    },
+    "categories": {
+      "livePhoto": "Live Photo",
+      "creativeStudio": "Studio Kreatif",
+      "publishing": "Publikasi",
+      "advertisingOptimization": "Optimasi Iklan",
+      "creatorManagement": "Manajemen Kreator",
+      "inventoryAnalysis": "Analisis Stok",
+      "download": "Unduh",
+      "videoProcessing": "Pemrosesan Video",
+      "listing": "Unggah Produk"
+    },
+    "actions": {
+      "openWorkspace": "Buka Ruang Kerja",
+      "install": "Pasang",
+      "enable": "Aktifkan",
+      "use": "Gunakan",
+      "installPlugin": "Pasang Plugin",
+      "enablePlugin": "Aktifkan Plugin",
+      "disable": "Nonaktifkan",
+      "uninstall": "Copot"
+    },
+    "messages": {
+      "installed": "Plugin terpasang.",
+      "enabled": "Plugin diaktifkan.",
+      "disabled": "Plugin dinonaktifkan.",
+      "uninstalled": "Plugin dicopot.",
+      "markedInstalledLocal": "Plugin ditandai terpasang secara lokal.",
+      "markedEnabledLocal": "Plugin ditandai aktif secara lokal.",
+      "markedDisabledLocal": "Plugin ditandai nonaktif secara lokal.",
+      "removedLocal": "Plugin dihapus dari status lokal."
+    },
+    "errors": {
+      "installFirst": "Pasang plugin terlebih dahulu.",
+      "enableFirst": "Aktifkan plugin terlebih dahulu."
+    },
+    "empty": {
+      "title": "Belum ada plugin terpasang.",
+      "desc": "Pasang plugin dari pasar terlebih dahulu, lalu kembali ke sini untuk menggunakannya.",
+      "backToMarket": "Kembali ke Pasar"
+    },
+    "catalog": {
+      "product-watermark": {
+        "name": "Watermark Merek Produk",
+        "description": "Potong foto produk menjadi persegi di tengah dan pasang watermark merek transparan yang dapat dipakai ulang."
+      },
+      "product-replacement": {
+        "name": "Ganti Produk",
+        "description": "Ganti produk di gambar adegan secara massal dengan referensi tersimpan dan prompt berversi."
+      },
+      "tiktok-gmv-max-optimizer": {
+        "name": "TikTok GMV MAX Optimizer",
+        "description": "Tinjau dan jalankan rekomendasi anggaran dan target ROI GMV MAX secara aman melalui TikTok for Business MCP."
+      },
+      "product-image-materials": {
+        "name": "Potong Gambar & Ganti Latar",
+        "description": "Pecah video menjadi gambar dan ganti latar foto produk."
+      },
+      "live-photo-generator": {
+        "name": "Live Photo",
+        "description": "Buat Live Photo yang kompatibel dengan Apple dari gambar referensi produk, lengkap dengan pratinjau dan ekspor."
+      },
+      "tiktok-creative-studio": {
+        "name": "TikTok Creative Studio",
+        "description": "Baca shot dan prompt dari klon, lalu jalankan batch video kreatif di ruang kerja terpisah."
+      },
+      "video-parser-download": {
+        "name": "Unduh Video dari Tautan",
+        "description": "Urai tautan berbagi video pendek, unduh dan kelola video sumber."
+      },
+      "video-batch-watermark": {
+        "name": "Watermark Video Massal",
+        "description": "Atur parameter watermark dan proses banyak video sekaligus."
+      },
+      "video-batch-subtitle": {
+        "name": "Subtitle Video Massal",
+        "description": "Kenali, atur gaya, tanam, dan ekspor subtitle video."
+      },
+      "tiktok-creator-hub": {
+        "name": "Kreator",
+        "description": "Kelola kreator banyak toko: permintaan sampel, tingkat pemenuhan tiap kreator, dan biaya sampel, disinkronkan hanya-baca dari TikTok Shop Affiliate."
+      },
+      "tiktok-listing-helper": {
+        "name": "Asisten Listing TikTok",
+        "description": "Buat gambar, judul, dan deskripsi listing TikTok dari foto produk, lalu ekspor template Excel secara massal."
+      }
+    },
+    "detail": {
+      "eyebrow": "Detail Plugin",
+      "status": "Status",
+      "category": "Kategori",
+      "path": "Jalur"
+    }
+  },
+  "settings": {
+    "hero": {
+      "kicker": "Pengaturan / Pusat Kontrol",
+      "title": "Pengaturan",
+      "subtitle": "Tampilan, akses model AI, dan penyimpanan."
+    },
+    "appearance": {
+      "title": "Tampilan",
+      "subtitle": "Perubahan tema langsung berlaku dan tetap tersimpan setelah mulai ulang.",
+      "themes": {
+        "darkTeal": "Teal Gelap",
+        "lightTeal": "Teal Terang",
+        "softMint": "Mint Lembut",
+        "warmPaper": "Kertas Hangat",
+        "clearSky": "Langit Cerah",
+        "mono": "Hitam Putih"
+      }
+    },
+    "access": {
+      "title": "Pengaturan Kunci Lokal",
+      "subtitle": "Aplikasi desktop memakai kunci lokal, bukan proses masuk.",
+      "localMode": "Mode Lokal",
+      "keyLabel": "Kunci Akses",
+      "placeholder": "Masukkan kunci",
+      "save": "Simpan",
+      "configured": "Sudah diatur",
+      "notConfigured": "Belum diatur",
+      "savedLocally": "Kunci disimpan di perangkat ini.",
+      "cleared": "Kunci dihapus.",
+      "futureHint": "Saat ini disimpan sebagai pengaturan lokal dan disiapkan untuk validasi di masa depan."
+    },
+    "actions": {
+      "checkUpdates": "Periksa Pembaruan",
+      "openDataDir": "Buka Folder Data",
+      "refresh": "Muat Ulang",
+      "saveSettings": "Simpan Pengaturan",
+      "saving": "Menyimpan"
+    },
+    "navigation": {
+      "groups": {
+        "general": "Umum",
+        "ai": "Model AI",
+        "storage": "Penyimpanan dan Pengiriman"
+      }
+    },
+    "sections": {
+      "appearance": {
+        "label": "Tampilan",
+        "desc": "Skin dan tema"
+      },
+      "platforms": {
+        "label": "Kunci Platform",
+        "desc": "Kelola API key dan endpoint layanan"
+      },
+      "capabilities": {
+        "label": "Kemampuan dan Model",
+        "desc": "Pilih model video, gambar, dan obrolan"
+      },
+      "storageManagement": {
+        "label": "Manajemen Penyimpanan",
+        "desc": "Periksa dan bersihkan cache, hasil, dan data runtime"
+      },
+      "qiniu": {
+        "label": "Qiniu Storage",
+        "desc": "Pengaturan unggah dan pengiriman aset"
+      }
+    },
+    "storageManagement": {
+      "kicker": "Penyimpanan Lokal",
+      "title": "Manajemen Penyimpanan",
+      "subtitle": "Tinjau penyimpanan aplikasi per kategori dan kosongkan ruang melalui pembersihan yang terlindungi.",
+      "total": "Data Terkelola",
+      "scannedAt": "Dipindai pada {time}",
+      "scanning": "Memindai penyimpanan",
+      "fileCount": "{count} file",
+      "itemCount": "{count} proyek selesai",
+      "clean": "Bersihkan",
+      "protected": "Terlindungi",
+      "cancel": "Batal",
+      "confirmTitle": "Konfirmasi Pembersihan",
+      "confirmClean": "Bersihkan Sekarang",
+      "typedConfirmationLabel": "Ketik teks konfirmasi di bawah untuk melanjutkan.",
+      "backupRequired": "Cadangan harus berhasil dibuat sebelum pembersihan dimulai.",
+      "risks": {
+        "safe": "Aman",
+        "caution": "Perlu konfirmasi",
+        "destructive": "Permanen",
+        "protected": "Terlindungi"
+      },
+      "groups": {
+        "reclaimable": {
+          "label": "Data yang Bisa Dibersihkan",
+          "desc": "Cache, file sementara, pratinjau, dan log diagnostik lama"
+        },
+        "advanced": {
+          "label": "Pembersihan Lanjutan",
+          "desc": "Hasil besar dan data runtime yang perlu konfirmasi lebih kuat"
+        },
+        "protected": {
+          "label": "Data Terlindungi",
+          "desc": "Aset sumber, catatan bisnis, dan kredensial tidak dapat dihapus di sini"
+        }
+      },
+      "categories": {
+        "safe_cache": {
+          "label": "Cache Aman",
+          "desc": "Cache browser, thumbnail, dan pemeriksaan kualitas yang dapat dibuat ulang."
+        },
+        "temporary_files": {
+          "label": "File Sementara",
+          "desc": "File tugas sementara yang tidak berubah lebih dari 24 jam."
+        },
+        "preview_files": {
+          "label": "File Pratinjau",
+          "desc": "Pratinjau subtitle dan media yang dapat dibuat lagi bila perlu."
+        },
+        "diagnostic_logs": {
+          "label": "Log Diagnostik Lama",
+          "desc": "File log aplikasi dan crash yang lebih dari tujuh hari. Log terbaru tetap disimpan."
+        },
+        "completed_project_artifacts": {
+          "label": "Hasil Proyek Selesai",
+          "desc": "File Live Photo, klon, subtitle, dan ekspor yang sudah selesai. Riwayat proyek dan aset sumber tetap disimpan."
+        },
+        "managed_source_assets": {
+          "label": "Aset Sumber Terkelola",
+          "desc": "Gambar, video, audio, dan referensi produk yang diimpor dan dipakai proyek."
+        },
+        "business_records": {
+          "label": "Catatan Bisnis",
+          "desc": "Basis data proyek, tugas, persetujuan, hasil, dan riwayat peristiwa."
+        },
+        "configuration_credentials": {
+          "label": "Konfigurasi dan Kredensial",
+          "desc": "Kunci model, kredensial kanal, dan pengaturan aplikasi."
+        }
+      },
+      "confirmations": {
+        "safe_cache": "Konfirmasi penghapusan cache yang dapat dibuat ulang.",
+        "temporary_files": "Konfirmasi penghapusan file sementara.",
+        "preview_files": "Saya mengerti pratinjau akan dibuat lagi bila perlu.",
+        "diagnostic_logs": "Saya mengerti log diagnostik yang lebih dari tujuh hari akan dihapus.",
+        "completed_project_artifacts": "Saya mengerti hasil lokal yang selesai akan dihapus, sementara catatan proyek dan aset sumber tetap terlindungi."
+      },
+      "messages": {
+        "cleaned": "Mengosongkan {size} dan menghapus {files} file.",
+        "backupCreated": "Cadangan dibuat sebelum pembersihan."
+      }
+    },
+    "platforms": {
+      "title": "Kredensial Platform",
+      "subtitle": "Atur kredensial tiap platform sekali dan pakai ulang di semua fitur.",
+      "fields": {
+        "apiKey": "API Key",
+        "apiToken": "API Token"
+      },
+      "cards": {
+        "kling": {
+          "desc": "Dipakai untuk kredensial AtlasCloud dan Kling."
+        },
+        "grsai": {
+          "desc": "Dipakai untuk kredensial video, gambar, dan obrolan GRS.AI."
+        },
+        "ai666": {
+          "desc": "Dipakai untuk kredensial platform AI666."
+        },
+        "xibapi": {
+          "desc": "Dipakai untuk kredensial platform XIBAPI."
+        },
+        "replicate": {
+          "desc": "Dipakai untuk alur gambar klon lokal."
+        }
+      }
+    },
+    "capabilities": {
+      "title": "Kemampuan",
+      "subtitle": "Pilih platform dan model yang dipakai setiap kemampuan.",
+      "fields": {
+        "primaryPlatform": "Platform Utama",
+        "primaryModel": "Model Utama",
+        "fallbackPlatform": "Platform Cadangan",
+        "fallbackModel": "Model Cadangan",
+        "imageQuality": "Kualitas Gambar"
+      },
+      "placeholders": {
+        "videoPrimaryModel": "Contoh veo_3_1-fast",
+        "videoFallbackModel": "Dipakai jika jalur utama gagal",
+        "imagePrimaryModel": "Contoh gpt-image-2",
+        "chatPrimaryModel": "Contoh gemini-3.1-pro"
+      },
+      "quality": {
+        "low": "Rendah",
+        "medium": "Sedang",
+        "high": "Tinggi"
+      },
+      "video": {
+        "title": "Video",
+        "desc": "Pengaturan utama dan cadangan untuk pembuatan video."
+      },
+      "image": {
+        "title": "Gambar",
+        "desc": "Pengaturan utama untuk pembuatan dan pengeditan gambar."
+      },
+      "chat": {
+        "title": "Obrolan",
+        "desc": "Pengaturan analisis naskah dan asisten alur kerja."
+      }
+    },
+    "qiniu": {
+      "title": "Qiniu",
+      "subtitle": "Kelola unggahan, tautan eksternal, dan prefiks sumber daya.",
+      "fields": {
+        "accessKey": "Access Key",
+        "secretKey": "Secret Key",
+        "bucket": "Bucket",
+        "domain": "Domain",
+        "uploadHost": "Host Unggah",
+        "prefix": "Prefiks"
+      }
+    },
+    "summary": {
+      "title": "Ringkasan Saat Ini",
+      "rows": {
+        "video": "Video",
+        "image": "Gambar",
+        "chat": "Obrolan"
+      },
+      "cards": {
+        "video": {
+          "title": "Video"
+        },
+        "image": {
+          "title": "Gambar"
+        },
+        "chat": {
+          "title": "Obrolan"
+        },
+        "status": {
+          "title": "Status",
+          "waiting": "Menunggu disimpan",
+          "processing": "Memproses",
+          "ready": "Siap"
+        }
+      }
+    },
+    "notes": {
+      "title": "Catatan Penggunaan",
+      "items": {
+        "credentialsReuse": "Atur kredensial tiap platform sekali di Platform, lalu pilih penggunaannya di Kemampuan.",
+        "xibapiIndependent": "XIBAPI adalah platform video tersendiri.",
+        "reloadAfterSave": "Menyimpan akan memuat ulang pengaturan terbaru dari sisi desktop agar tampilan dan runtime selaras.",
+        "imageQualityForwarded": "Kualitas gambar diteruskan ke alur yang terkait pembuatan gambar."
+      }
+    },
+    "messages": {
+      "loaded": "Pengaturan dimuat",
+      "loadFailed": "Gagal memuat pengaturan",
+      "savedAndReloaded": "Pengaturan disimpan dan dimuat ulang",
+      "saveFailed": "Gagal menyimpan pengaturan",
+      "dataDirNotFound": "Folder data tidak ditemukan",
+      "dataDirOpened": "Folder data dibuka",
+      "openDataDirFailed": "Gagal membuka folder data",
+      "updateCheckStarted": "Pemeriksaan pembaruan dimulai",
+      "updateCheckFailed": "Pemeriksaan pembaruan gagal"
+    },
+    "common": {
+      "show": "Tampilkan",
+      "hide": "Sembunyikan",
+      "notSet": "Belum diatur"
+    }
+  }
+}

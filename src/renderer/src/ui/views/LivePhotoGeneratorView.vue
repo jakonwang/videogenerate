@@ -122,9 +122,9 @@ const uiText = computed(() => ({
 
 /** Short labels for the reference-source buttons (previously hard-coded Chinese). */
 const lpText = computed(() => {
-  if (locale.value === 'en-US') return { localPick: 'Upload images', assetLibrary: 'From asset library' }
-  if (locale.value === 'vi-VN') return { localPick: 'Tai anh len', assetLibrary: 'Tu thu vien' }
-  return { localPick: '继续添加', assetLibrary: '从素材库选择' }
+  if (locale.value === 'zh-CN') return { localPick: '继续添加', assetLibrary: '从素材库选择' }
+  if (locale.value === 'vi-VN') return { localPick: 'Tải ảnh lên', assetLibrary: 'Từ thư viện' }
+  return { localPick: 'Upload images', assetLibrary: 'From asset library' }
 })
 
 const loading = ref(false)

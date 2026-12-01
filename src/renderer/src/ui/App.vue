@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { RouterView, useRoute } from 'vue-router'
-import { i18n, loadLocaleMessages } from '@/i18n'
+import { i18n, loadLocaleWithFallbacks } from '@/i18n'
 import UpdateReadyModal from './components/UpdateReadyModal.vue'
 import { useAppSettingsStore } from '@/stores/appSettings'
 import DesignInspectorOverlay from './components/DesignInspectorOverlay.vue'
@@ -17,7 +17,7 @@ let offUpdaterDownloaded: (() => void) | null = null
 
 onMounted(async () => {
   appSettings.applyTheme()
-  await loadLocaleMessages(appSettings.locale)
+  await loadLocaleWithFallbacks(appSettings.locale)
   i18n.global.locale.value = appSettings.locale
   await window.api.getPaths()
   await appSettings.syncLocaleToMain()

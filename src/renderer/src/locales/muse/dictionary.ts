@@ -478,7 +478,8 @@ const PATTERNS = Object.keys(MUSE_TEXTS)
 /** Translates a Chinese text; unknown texts (product names, Muse replies) are returned unchanged. */
 export function translateMuse(text: string, locale: string, args: unknown[] = []): string {
   const fill = (template: string, values: unknown[]) => template.replace(/\{(\d)\}/g, (whole, index) => (Number(index) in values ? String(values[Number(index)] ?? '') : whole))
-  const lang = locale === 'en-US' || locale === 'vi-VN' ? locale : null
+  // 只有中文原文、英文、越南语三份；其他界面语言用英文
+  const lang = locale === 'zh-CN' ? null : locale === 'vi-VN' ? 'vi-VN' : 'en-US'
   if (!lang) return fill(text, args)
   const exact = MUSE_TEXTS[text]
   if (exact) return fill(exact[lang], args)

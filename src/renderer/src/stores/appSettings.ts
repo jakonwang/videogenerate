@@ -1,8 +1,8 @@
 import { defineStore } from 'pinia'
 import type { AppLocale } from '../../../shared/locale'
-import { APP_LOCALES } from '../../../shared/locale'
+import { APP_LOCALES, APP_LOCALE_LABELS } from '../../../shared/locale'
 import { APP_SETTINGS_STORAGE_KEY, getInitialAppLocale, persistAppLocale } from '@/lib/appLocaleStorage'
-import { i18n, loadLocaleMessages } from '@/i18n'
+import { i18n, loadLocaleWithFallbacks } from '@/i18n'
 
 export type AppTheme = 'dark-teal' | 'light-teal' | 'mono'
 
@@ -34,11 +34,7 @@ export const useAppSettingsStore = defineStore('appSettings', {
   }),
   getters: {
     localeOptions(): { value: AppLocale; label: string }[] {
-      return [
-        { value: 'zh-CN', label: '简体中文' },
-        { value: 'en-US', label: 'English' },
-        { value: 'vi-VN', label: 'Tiếng Việt' },
-      ].filter((o): o is { value: AppLocale; label: string } => APP_LOCALES.includes(o.value as AppLocale))
+      return APP_LOCALES.map((value) => ({ value, label: APP_LOCALE_LABELS[value] }))
     },
   },
   actions: {
@@ -67,7 +63,7 @@ export const useAppSettingsStore = defineStore('appSettings', {
         await this.syncLocaleToMain()
         return
       }
-      await loadLocaleMessages(loc)
+      await loadLocaleWithFallbacks(loc)
       this.locale = loc
       persistAppLocale(loc)
       i18n.global.locale.value = loc

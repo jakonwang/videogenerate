@@ -1,0 +1,544 @@
+{
+  "shell": {
+    "help": "Bantuan",
+    "helpTitle": "Bantuan",
+    "helpDesc": "Pilih modul untuk terus ke aliran kerja berkaitan.",
+    "project": "Projek",
+    "edit": "Sunting",
+    "view": "Paparan",
+    "export": "Eksport",
+    "openCloud": "Buka Aset Awan",
+    "quickExport": "Eksport Pantas",
+    "localMode": "Mod Setempat",
+    "helpModels": "Urus identiti model dan aset rujukan yang boleh diguna semula.",
+    "helpProducts": "Urus gambar, butiran dan sumber standard produk.",
+    "helpClone": "Gabungkan model dan produk untuk menjana skrip, papan cerita dan video.",
+    "helpProduction": "Cipta tugasan pengeluaran dan semak hasilnya.",
+    "helpSlicer": "Potong video siaran langsung yang panjang kepada aset media yang boleh diguna semula."
+  },
+  "nav": {
+    "home": "Utama",
+    "productResearch": "Kajian Produk",
+    "products": "Pengeluaran",
+    "templates": "Templat",
+    "tasks": "Tugasan",
+    "clone": "Klon",
+    "models": "Model",
+    "productLibrary": "Produk",
+    "assetLibrary": "Pustaka Aset",
+    "assets": "Aset",
+    "liveSlicer": "Potong Live",
+    "publish": "Terbitkan",
+    "plugins": "Pemalam",
+    "settings": "Tetapan"
+  },
+  "common": {
+    "confirm": "Sahkan",
+    "cancel": "Batal",
+    "close": "Tutup",
+    "save": "Simpan",
+    "language": "Bahasa Antara Muka",
+    "starting": "Memulakan...",
+    "startGenerate": "Mula Jana",
+    "remove": "Buang",
+    "refresh": "Muat Semula",
+    "all": "Semua"
+  },
+  "auth": {
+    "title": "Pengaktifan Lesen",
+    "subtitle": "Masukkan kunci lesen untuk terus menggunakan Klipmill",
+    "machineId": "ID Mesin",
+    "licenseKey": "Kunci Lesen",
+    "licensePlaceholder": "Masukkan kunci lesen",
+    "loading": "Memuatkan...",
+    "copy": "Salin",
+    "copied": "Disalin",
+    "copyFailed": "Gagal menyalin. Sila salin ID mesin secara manual.",
+    "keyRequired": "Sila masukkan kunci lesen",
+    "verifyFailed": "Pengesahan lesen gagal",
+    "activating": "Mengaktifkan...",
+    "activate": "Aktifkan Sekarang"
+  },
+  "update": {
+    "title": "Kemas kini sedia",
+    "body": "Versi baharu telah dimuat turun. Mulakan semula untuk mula menggunakannya.",
+    "restartNow": "Mulakan semula sekarang",
+    "later": "Kemudian",
+    "manualTitle": "Versi baharu tersedia",
+    "manualBody": "Pada Mac kemas kini dipasang secara manual: muat turun versi baharu dan seret ke Applications untuk menggantikan versi lama.",
+    "download": "Muat turun"
+  },
+  "titleBar": {
+    "ready": "Sedia",
+    "refreshStatus": "Muat Semula Status",
+    "lastRefresh": "Muat Semula Terakhir",
+    "localWorkspace": "Ruang Kerja Setempat",
+    "taskCenter": "Pusat Tugasan",
+    "openDataDirectory": "Buka Folder Data",
+    "minimize": "Kecilkan",
+    "maximize": "Besarkan",
+    "close": "Tutup",
+    "productSubtitle": "Ruang Kerja Pengeluaran Video AI"
+  },
+  "appNavigation": {
+    "collapse": "Kuncupkan menu utama",
+    "expand": "Kembangkan menu utama"
+  },
+  "pluginPlaceholder": {
+    "back": "Kembali ke Pemalam Saya",
+    "title": "Ruang Kerja Pemalam",
+    "description": "Pemalam ini sudah ada pintu masuk ruang kerja, tetapi fungsinya belum tersedia.",
+    "status": "Status",
+    "enabled": "Didayakan",
+    "disabled": "Dilumpuhkan",
+    "unknown": "Tidak diketahui",
+    "route": "Laluan",
+    "notes": "Nota",
+    "notesFallback": "Hanya pintu masuk ruang kerja tersedia."
+  },
+  "mediaPreview": {
+    "close": "Tutup Pratonton",
+    "loading": "Memuatkan video setempat...",
+    "errors": {
+      "unavailable": "Video ini tidak boleh dipratonton di sini. Buka fail untuk melihat video setempat."
+    }
+  },
+  "promptKind": {
+    "image": "Imej",
+    "video": "Video"
+  },
+  "billing": {
+    "title": "Keahlian dan Dompet",
+    "desc": "Urus keahlian, baki kredit, pesanan dan caj. Aliran pembayaran semasa ialah demonstrasi setempat.",
+    "refresh": "Muat Semula Data",
+    "currentAccount": "Akaun Semasa",
+    "currentPlan": "Pelan Keahlian",
+    "balance": "Baki Kredit",
+    "notActive": "Belum Aktif",
+    "days": "{count} hari",
+    "creditCount": "{count} kredit",
+    "paying": "Membayar...",
+    "subscribe": "Langgan",
+    "recharging": "Menambah nilai...",
+    "recharge": "Tambah Nilai",
+    "plans": {
+      "title": "Pelan Keahlian",
+      "desc": "Pembelian yang berjaya mengaktifkan pelan dan menambah kredit bulanan.",
+      "credits": "Termasuk {count} kredit setiap tempoh"
+    },
+    "packs": {
+      "title": "Pek Kredit",
+      "desc": "Tambah kredit untuk penjanaan yang menggunakan banyak kredit.",
+      "light": "Untuk ujian ringan",
+      "regular": "Untuk pengeluaran biasa",
+      "batch": "Untuk kerja pukal yang kerap"
+    },
+    "order": {
+      "title": "Pesanan",
+      "desc": "Persekitaran ini menggunakan pemberitahuan pembayaran simulasi.",
+      "type": "Jenis Pesanan",
+      "amount": "Jumlah",
+      "status": "Status",
+      "time": "Masa",
+      "subscription": "Pesanan Keahlian",
+      "compute": "Pesanan Pek Kredit",
+      "empty": "Tiada pesanan lagi"
+    },
+    "transactions": {
+      "title": "Transaksi Kredit",
+      "desc": "Tambah nilai dan caj terkini.",
+      "empty": "Tiada transaksi lagi"
+    },
+    "notes": {
+      "title": "Nota Status",
+      "membership": "Keahlian memberi akses ciri dan kredit asas. Pek kredit untuk penggunaan tambahan.",
+      "payment": "Aliran pembayaran semasa disimulasikan secara setempat dan boleh diganti dengan pemberitahuan sebenar."
+    },
+    "messages": {
+      "subscribed": "Keahlian diaktifkan dan kredit ditambah.",
+      "recharged": "Kredit ditambah."
+    }
+  },
+  "plugins": {
+    "hero": {
+      "eyebrow": "Pusat Pemalam",
+      "marketTitle": "Pasaran Pemalam",
+      "installedTitle": "Pemalam Dipasang",
+      "marketDesc": "Temui alat yang memperluas aliran kerja klon, pengeluaran, eksport dan penerbitan.",
+      "installedDesc": "Urus alat yang dipasang dan masuk ke ruang kerjanya."
+    },
+    "tabs": {
+      "market": "Pasaran Pemalam",
+      "installed": "Dipasang"
+    },
+    "searchPlaceholder": "Cari pemalam...",
+    "status": {
+      "notInstalled": "Belum Dipasang",
+      "enabled": "Didayakan",
+      "disabled": "Dilumpuhkan"
+    },
+    "categories": {
+      "livePhoto": "Live Photo",
+      "creativeStudio": "Studio Kreatif",
+      "publishing": "Penerbitan",
+      "advertisingOptimization": "Pengoptimuman Iklan",
+      "creatorManagement": "Pengurusan Pencipta",
+      "inventoryAnalysis": "Analisis Stok",
+      "download": "Muat Turun",
+      "videoProcessing": "Pemprosesan Video",
+      "listing": "Senarai Produk"
+    },
+    "actions": {
+      "openWorkspace": "Buka Ruang Kerja",
+      "install": "Pasang",
+      "enable": "Dayakan",
+      "use": "Guna",
+      "installPlugin": "Pasang Pemalam",
+      "enablePlugin": "Dayakan Pemalam",
+      "disable": "Lumpuhkan",
+      "uninstall": "Nyahpasang"
+    },
+    "messages": {
+      "installed": "Pemalam dipasang.",
+      "enabled": "Pemalam didayakan.",
+      "disabled": "Pemalam dilumpuhkan.",
+      "uninstalled": "Pemalam dinyahpasang.",
+      "markedInstalledLocal": "Pemalam ditanda dipasang secara setempat.",
+      "markedEnabledLocal": "Pemalam ditanda didayakan secara setempat.",
+      "markedDisabledLocal": "Pemalam ditanda dilumpuhkan secara setempat.",
+      "removedLocal": "Pemalam dibuang daripada status setempat."
+    },
+    "errors": {
+      "installFirst": "Sila pasang pemalam dahulu.",
+      "enableFirst": "Sila dayakan pemalam dahulu."
+    },
+    "empty": {
+      "title": "Belum ada pemalam dipasang.",
+      "desc": "Pasang pemalam dari pasaran dahulu, kemudian kembali ke sini untuk menggunakannya.",
+      "backToMarket": "Kembali ke Pasaran"
+    },
+    "catalog": {
+      "product-watermark": {
+        "name": "Tera Air Jenama Produk",
+        "description": "Potong gambar produk kepada segi empat sama di tengah dan letakkan tera air jenama lutsinar yang boleh diguna semula."
+      },
+      "product-replacement": {
+        "name": "Ganti Produk",
+        "description": "Ganti produk dalam imej adegan secara pukal menggunakan rujukan tersimpan dan prompt berversi."
+      },
+      "tiktok-gmv-max-optimizer": {
+        "name": "TikTok GMV MAX Optimizer",
+        "description": "Semak dan laksanakan cadangan bajet dan sasaran ROI GMV MAX dengan selamat melalui TikTok for Business MCP."
+      },
+      "product-image-materials": {
+        "name": "Pecah Imej & Tukar Latar",
+        "description": "Pecahkan video kepada gambar dan tukar latar gambar produk."
+      },
+      "live-photo-generator": {
+        "name": "Live Photo",
+        "description": "Cipta Live Photo yang serasi dengan Apple daripada imej rujukan produk, dengan alat pratonton dan eksport."
+      },
+      "tiktok-creative-studio": {
+        "name": "TikTok Creative Studio",
+        "description": "Baca syot dan prompt daripada klon, kemudian jalankan kelompok video kreatif dalam ruang kerja berasingan."
+      },
+      "video-parser-download": {
+        "name": "Muat Turun Video dari Pautan",
+        "description": "Hurai pautan kongsi video pendek, muat turun dan urus video sumber."
+      },
+      "video-batch-watermark": {
+        "name": "Tera Air Video Pukal",
+        "description": "Tetapkan parameter tera air dan proses banyak video sekaligus."
+      },
+      "video-batch-subtitle": {
+        "name": "Sari Kata Video Pukal",
+        "description": "Kenal pasti, gayakan, benamkan dan eksport sari kata video."
+      },
+      "tiktok-creator-hub": {
+        "name": "Pencipta",
+        "description": "Urus pencipta pelbagai kedai: permintaan sampel, kadar pemenuhan setiap pencipta dan kos sampel, disegerakkan baca-sahaja daripada TikTok Shop Affiliate."
+      },
+      "tiktok-listing-helper": {
+        "name": "Pembantu Senarai TikTok",
+        "description": "Jana imej, tajuk dan penerangan senarai TikTok daripada gambar produk, dan eksport templat Excel secara pukal."
+      }
+    },
+    "detail": {
+      "eyebrow": "Butiran Pemalam",
+      "status": "Status",
+      "category": "Kategori",
+      "path": "Laluan"
+    }
+  },
+  "settings": {
+    "hero": {
+      "kicker": "Tetapan / Pusat Kawalan",
+      "title": "Tetapan",
+      "subtitle": "Penampilan, akses model AI dan storan."
+    },
+    "appearance": {
+      "title": "Penampilan",
+      "subtitle": "Perubahan tema berkuat kuasa serta-merta dan kekal selepas dimulakan semula.",
+      "themes": {
+        "darkTeal": "Teal Gelap",
+        "lightTeal": "Teal Cerah",
+        "softMint": "Pudina Lembut",
+        "warmPaper": "Kertas Hangat",
+        "clearSky": "Langit Cerah",
+        "mono": "Hitam Putih"
+      }
+    },
+    "access": {
+      "title": "Tetapan Kunci Setempat",
+      "subtitle": "Aplikasi desktop menggunakan kunci setempat dan bukannya log masuk.",
+      "localMode": "Mod Setempat",
+      "keyLabel": "Kunci Akses",
+      "placeholder": "Masukkan kunci",
+      "save": "Simpan",
+      "configured": "Telah ditetapkan",
+      "notConfigured": "Belum ditetapkan",
+      "savedLocally": "Kunci disimpan pada peranti ini.",
+      "cleared": "Kunci dikosongkan.",
+      "futureHint": "Kini disimpan sebagai konfigurasi setempat dan disediakan untuk pengesahan pada masa hadapan."
+    },
+    "actions": {
+      "checkUpdates": "Semak Kemas Kini",
+      "openDataDir": "Buka Folder Data",
+      "refresh": "Muat Semula",
+      "saveSettings": "Simpan Tetapan",
+      "saving": "Menyimpan"
+    },
+    "navigation": {
+      "groups": {
+        "general": "Umum",
+        "ai": "Model AI",
+        "storage": "Storan dan Penghantaran"
+      }
+    },
+    "sections": {
+      "appearance": {
+        "label": "Penampilan",
+        "desc": "Kulit dan tema"
+      },
+      "platforms": {
+        "label": "Kunci Platform",
+        "desc": "Urus API key dan titik akhir perkhidmatan"
+      },
+      "capabilities": {
+        "label": "Keupayaan dan Model",
+        "desc": "Pilih model video, imej dan sembang"
+      },
+      "storageManagement": {
+        "label": "Pengurusan Storan",
+        "desc": "Semak dan bersihkan cache, hasil dan data masa jalan"
+      },
+      "qiniu": {
+        "label": "Qiniu Storage",
+        "desc": "Tetapan muat naik dan penghantaran aset"
+      }
+    },
+    "storageManagement": {
+      "kicker": "Storan Setempat",
+      "title": "Pengurusan Storan",
+      "subtitle": "Semak storan aplikasi mengikut kategori dan dapatkan semula ruang melalui pembersihan yang dilindungi.",
+      "total": "Data Diurus",
+      "scannedAt": "Diimbas pada {time}",
+      "scanning": "Mengimbas storan",
+      "fileCount": "{count} fail",
+      "itemCount": "{count} projek selesai",
+      "clean": "Bersihkan",
+      "protected": "Dilindungi",
+      "cancel": "Batal",
+      "confirmTitle": "Sahkan Pembersihan",
+      "confirmClean": "Bersihkan Sekarang",
+      "typedConfirmationLabel": "Taip teks pengesahan di bawah untuk meneruskan.",
+      "backupRequired": "Sandaran mesti berjaya dibuat sebelum pembersihan bermula.",
+      "risks": {
+        "safe": "Selamat",
+        "caution": "Perlu pengesahan",
+        "destructive": "Kekal",
+        "protected": "Dilindungi"
+      },
+      "groups": {
+        "reclaimable": {
+          "label": "Data Boleh Dibersihkan",
+          "desc": "Cache, fail sementara, pratonton dan log diagnostik lama"
+        },
+        "advanced": {
+          "label": "Pembersihan Lanjutan",
+          "desc": "Hasil besar dan data masa jalan yang memerlukan pengesahan lebih kuat"
+        },
+        "protected": {
+          "label": "Data Dilindungi",
+          "desc": "Aset sumber, rekod perniagaan dan kelayakan tidak boleh dipadam di sini"
+        }
+      },
+      "categories": {
+        "safe_cache": {
+          "label": "Cache Selamat",
+          "desc": "Cache pelayar, lakaran kecil dan semakan kualiti yang boleh dibina semula."
+        },
+        "temporary_files": {
+          "label": "Fail Sementara",
+          "desc": "Fail tugasan sementara yang tidak berubah lebih daripada 24 jam."
+        },
+        "preview_files": {
+          "label": "Fail Pratonton",
+          "desc": "Pratonton sari kata dan media yang boleh dijana semula apabila perlu."
+        },
+        "diagnostic_logs": {
+          "label": "Log Diagnostik Lama",
+          "desc": "Fail log aplikasi dan ranap yang lebih lama daripada tujuh hari. Log terkini dikekalkan."
+        },
+        "completed_project_artifacts": {
+          "label": "Hasil Projek Selesai",
+          "desc": "Fail Live Photo, klon, sari kata dan eksport yang telah siap. Sejarah projek dan aset sumber dikekalkan."
+        },
+        "managed_source_assets": {
+          "label": "Aset Sumber Diurus",
+          "desc": "Imej, video, audio dan rujukan produk yang diimport dan digunakan oleh projek."
+        },
+        "business_records": {
+          "label": "Rekod Perniagaan",
+          "desc": "Pangkalan data projek, tugasan, kelulusan, hasil dan sejarah peristiwa."
+        },
+        "configuration_credentials": {
+          "label": "Konfigurasi dan Kelayakan",
+          "desc": "Kunci model, kelayakan saluran dan tetapan aplikasi."
+        }
+      },
+      "confirmations": {
+        "safe_cache": "Sahkan pembuangan cache yang boleh dibina semula.",
+        "temporary_files": "Sahkan pembuangan fail sementara.",
+        "preview_files": "Saya faham pratonton akan dijana semula apabila perlu.",
+        "diagnostic_logs": "Saya faham log diagnostik yang lebih lama daripada tujuh hari akan dipadam.",
+        "completed_project_artifacts": "Saya faham hasil setempat yang siap akan dipadam, manakala rekod projek dan aset sumber kekal dilindungi."
+      },
+      "messages": {
+        "cleaned": "Mendapatkan semula {size} dan membuang {files} fail.",
+        "backupCreated": "Sandaran dibuat sebelum pembersihan."
+      }
+    },
+    "platforms": {
+      "title": "Kelayakan Platform",
+      "subtitle": "Tetapkan kelayakan setiap platform sekali dan guna semula dalam semua ciri.",
+      "fields": {
+        "apiKey": "API Key",
+        "apiToken": "API Token"
+      },
+      "cards": {
+        "kling": {
+          "desc": "Digunakan untuk kelayakan AtlasCloud dan Kling."
+        },
+        "grsai": {
+          "desc": "Digunakan untuk kelayakan video, imej dan sembang GRS.AI."
+        },
+        "ai666": {
+          "desc": "Digunakan untuk kelayakan platform AI666."
+        },
+        "xibapi": {
+          "desc": "Digunakan untuk kelayakan platform XIBAPI."
+        },
+        "replicate": {
+          "desc": "Digunakan untuk aliran imej klon setempat."
+        }
+      }
+    },
+    "capabilities": {
+      "title": "Keupayaan",
+      "subtitle": "Pilih platform dan model yang digunakan oleh setiap keupayaan.",
+      "fields": {
+        "primaryPlatform": "Platform Utama",
+        "primaryModel": "Model Utama",
+        "fallbackPlatform": "Platform Sandaran",
+        "fallbackModel": "Model Sandaran",
+        "imageQuality": "Kualiti Imej"
+      },
+      "placeholders": {
+        "videoPrimaryModel": "Contohnya veo_3_1-fast",
+        "videoFallbackModel": "Digunakan apabila laluan utama gagal",
+        "imagePrimaryModel": "Contohnya gpt-image-2",
+        "chatPrimaryModel": "Contohnya gemini-3.1-pro"
+      },
+      "quality": {
+        "low": "Rendah",
+        "medium": "Sederhana",
+        "high": "Tinggi"
+      },
+      "video": {
+        "title": "Video",
+        "desc": "Tetapan utama dan sandaran untuk penjanaan video."
+      },
+      "image": {
+        "title": "Imej",
+        "desc": "Tetapan utama untuk penjanaan dan penyuntingan imej."
+      },
+      "chat": {
+        "title": "Sembang",
+        "desc": "Tetapan analisis skrip dan pembantu aliran kerja."
+      }
+    },
+    "qiniu": {
+      "title": "Qiniu",
+      "subtitle": "Urus muat naik, pautan luaran dan awalan sumber.",
+      "fields": {
+        "accessKey": "Access Key",
+        "secretKey": "Secret Key",
+        "bucket": "Bucket",
+        "domain": "Domain",
+        "uploadHost": "Hos Muat Naik",
+        "prefix": "Awalan"
+      }
+    },
+    "summary": {
+      "title": "Ringkasan Semasa",
+      "rows": {
+        "video": "Video",
+        "image": "Imej",
+        "chat": "Sembang"
+      },
+      "cards": {
+        "video": {
+          "title": "Video"
+        },
+        "image": {
+          "title": "Imej"
+        },
+        "chat": {
+          "title": "Sembang"
+        },
+        "status": {
+          "title": "Status",
+          "waiting": "Menunggu disimpan",
+          "processing": "Memproses",
+          "ready": "Sedia"
+        }
+      }
+    },
+    "notes": {
+      "title": "Nota Penggunaan",
+      "items": {
+        "credentialsReuse": "Tetapkan kelayakan setiap platform sekali di bawah Platform, kemudian pilih penggunaannya di bawah Keupayaan.",
+        "xibapiIndependent": "XIBAPI ialah platform video berasingan.",
+        "reloadAfterSave": "Menyimpan akan memuat semula tetapan terkini dari sisi desktop supaya paparan dan masa jalan selari.",
+        "imageQualityForwarded": "Kualiti imej dihantar ke aliran yang berkaitan dengan penjanaan imej."
+      }
+    },
+    "messages": {
+      "loaded": "Tetapan dimuatkan",
+      "loadFailed": "Gagal memuatkan tetapan",
+      "savedAndReloaded": "Tetapan disimpan dan dimuat semula",
+      "saveFailed": "Gagal menyimpan tetapan",
+      "dataDirNotFound": "Folder data tidak ditemui",
+      "dataDirOpened": "Folder data dibuka",
+      "openDataDirFailed": "Gagal membuka folder data",
+      "updateCheckStarted": "Semakan kemas kini bermula",
+      "updateCheckFailed": "Semakan kemas kini gagal"
+    },
+    "common": {
+      "show": "Tunjuk",
+      "hide": "Sembunyi",
+      "notSet": "Belum ditetapkan"
+    }
+  }
+}

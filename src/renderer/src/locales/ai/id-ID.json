@@ -1,0 +1,51 @@
+{
+  "nav": {
+    "garmentStudio": "Edit Foto AI",
+    "frameScene": "Gambar & Latar",
+    "workbench": "Meja Kerja",
+    "inbox": "Kotak Tinjauan",
+    "groupCreate": "Buat",
+    "groupAssets": "Aset",
+    "creativeStudio": "TikTok Creative Studio",
+    "livePhoto": "Live Photo",
+    "production": "Remix Massal",
+    "publish": "Publikasi",
+    "insights": "Ringkasan",
+    "shops": "Toko",
+    "products": "Produk",
+    "models": "Model",
+    "assets": "Pustaka Aset",
+    "templates": "Template",
+    "tools": "Kotak Alat",
+    "groupContent": "Buat Konten",
+    "groupSell": "Jual",
+    "groupProduct": "Sumber",
+    "aiVideo": "Video AI",
+    "tabs": {
+      "clone": "Klon Video Viral",
+      "creative": "TK Creative",
+      "muse": "Muse Creative",
+      "livePhoto": "Gambar ke Video",
+      "mix": "Studio Mix",
+      "pool": "Kumpulan Klip",
+      "templates": "Template",
+      "tasks": "Tugas",
+      "assets": "Aset",
+      "models": "Model Video",
+      "photoModels": "Model Foto",
+      "scenes": "Latar",
+      "products": "Produk",
+      "listings": "Listing",
+      "shops": "Toko",
+      "creators": "Kreator",
+      "inventory": "Penjualan & Stok",
+      "gmv": "GMV MAX",
+      "overview": "Ringkasan"
+    },
+    "library": "Aset",
+    "launch": "Produk Baru"
+  },
+  "tools": {
+    "title": "Kotak Alat"
+  }
+}
