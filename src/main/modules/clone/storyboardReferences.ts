@@ -3,6 +3,7 @@ import type { StoryboardReferenceMode } from './gptImage'
 import { type StoryboardReferenceDecision, inferStoryboardReferenceDecision } from './storyboardReference'
 import { normalizeProductType, imageDataUrl } from './serviceUtils'
 import { existsSync } from 'node:fs'
+import { dedupeReferencePaths } from './referencePathDedupe'
 import { cloneRepo } from './repo'
 import { replaceProjectShot, toProjectPackFromLibrary } from './autoRunWorkflow'
 import { inferCloneProductTypeFromText } from './productCategory'
@@ -793,21 +794,17 @@ export function storyboardPrimaryProductRefs(project: CloneProject): string[] {
     ...(project.blueprint?.consistencyAssets?.originalProductReferenceImages ?? []),
     ...(project.productReferenceImagePaths ?? []),
   ]
-  return Array.from(new Set(preferred.map((item) => String(item || '').trim()).filter(Boolean)))
+  return dedupeReferencePaths(preferred)
 }
 
 export function resolveStoryboardProductRefs(project: CloneProject, shot?: ShotSpec, requestedRefs?: string[]): string[] {
-  const refs = Array.from(
-    new Set(
-      [
-        ...(requestedRefs ?? []),
-        ...(shot?.productReferenceImagePaths ?? []),
-        ...(shot?.sanitizedProductReferenceImagePaths ?? []),
-        ...(shot?.originalProductReferenceImagePaths ?? []),
-        ...storyboardPrimaryProductRefs(project),
-      ].map((item) => String(item || '').trim()).filter(Boolean),
-    ),
-  )
+  const refs = dedupeReferencePaths([
+    ...(requestedRefs ?? []),
+    ...(shot?.productReferenceImagePaths ?? []),
+    ...(shot?.sanitizedProductReferenceImagePaths ?? []),
+    ...(shot?.originalProductReferenceImagePaths ?? []),
+    ...storyboardPrimaryProductRefs(project),
+  ])
   if (!refs.length) {
     throw new Error('请先为绑定商品生成标准源')
   }

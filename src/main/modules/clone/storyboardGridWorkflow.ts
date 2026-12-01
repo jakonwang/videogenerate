@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { cloneRepo } from './repo'
 import type { ShotSpec } from './types'
+import { dedupeReferencePaths } from './referencePathDedupe'
 
 export type CloneStoryboardGridWorkflowDeps = {
   ensureCloneFlowState: (project: any) => void
@@ -53,7 +54,7 @@ export function createCloneStoryboardGridWorkflow(deps: CloneStoryboardGridWorkf
       if (!shots.length) throw new Error('没有可用分镜')
       for (const shot of shots) {
         deps.replaceProjectShot(project, shot.id, {
-          productReferenceImagePaths: Array.from(new Set([...(shot.productReferenceImagePaths ?? []), ...refs])),
+          productReferenceImagePaths: dedupeReferencePaths([...(shot.productReferenceImagePaths ?? []), ...refs]),
         } as Partial<ShotSpec>)
       }
       await cloneRepo.upsertProject(project)

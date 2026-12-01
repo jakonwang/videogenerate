@@ -1,6 +1,5 @@
 {
   "clone-final-compose-viral-rhythm-variation.smoke.ts": "从 v5.0.16 新建起就没通过过：两个分镜的节奏变化断言与成片编排实际结果不一致，需要先确认期望再改",
-  "clone-next-round-plan-consumption.smoke.ts": "真实问题未修：下一轮方案把同一张商品参考图发了两次（原路径 + 托管目录里的副本），解析时没按内容去重",
   "live-photo-clone-desktop.e2e.ts": "界面测试：v5.0.25 起页面去掉了 data-testid=\"live-photo-page\"，且应用要先过授权；需按新界面重写",
   "live-photo-desktop.e2e.cjs": "界面测试：要用测试手机号登录云端，界面定位也已过时；需按新界面重写",
   "models-library-generate.e2e.cjs": "界面测试：要用测试手机号登录云端，界面定位也已过时；需按新界面重写",
