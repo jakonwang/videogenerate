@@ -387,6 +387,7 @@ async function main() {
     brain.resetAgentBrainTestDependencies()
     closeCloneSqlite()
     closeLivePhotoSqlite()
+    await (await import('../src/main/lib/backgroundRecordStore')).backgroundRecordStore.close()
     await rm(root, { recursive: true, force: true })
   }
 }

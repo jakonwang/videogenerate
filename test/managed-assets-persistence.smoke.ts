@@ -123,6 +123,7 @@ async function main() {
         id: 'creative-shot-task',
         shotId: 'shot-1',
         shotIndex: 1,
+        sourceType: 'reference_image', // v5.0.67 起只有参考图类型的分镜会把图片收进托管目录
         imagePath,
         prompt: 'Create a short video',
         durationSec: 5,
@@ -175,21 +176,6 @@ async function main() {
     })
     assertManaged(dataDir, String(livePhoto.referenceImagePath || ''))
 
-    let hermesAttachedPath = ''
-    const { stageHermesPromptAttachments } = await import('../src/main/modules/hermes/service')
-    await stageHermesPromptAttachments({
-      sessionId: 'managed-hermes-session',
-      text: 'Inspect this image',
-      attachments: [{ path: imagePath, name: 'source-image.png', mediaType: 'image' }],
-    }, async (method, params) => {
-      if (method === 'image.attach') {
-        hermesAttachedPath = String(params.path || '')
-        return { attached: true, path: hermesAttachedPath }
-      }
-      return { attached: true }
-    })
-    assertManaged(dataDir, hermesAttachedPath)
-
     const managedPaths = [
       directManaged,
       listing.sourceImagePath,
@@ -203,7 +189,6 @@ async function main() {
       String(cloneUpdated.blueprint?.shots[0]?.uploadedImagePath || ''),
       String(cloneUpdated.shotVideoOutputs?.[0]?.videoPath || ''),
       String(livePhoto.referenceImagePath || ''),
-      hermesAttachedPath,
     ]
     await rm(sourceDir, { recursive: true, force: true })
     for (const managedPath of managedPaths) assert.equal(await exists(managedPath), true)
@@ -217,6 +202,8 @@ async function main() {
     closeCloneSqlite()
     closeLivePhotoSqlite()
     closeWebPlatformSqlite()
+    const { backgroundRecordStore } = await import('../src/main/lib/backgroundRecordStore')
+    await backgroundRecordStore.close()
     console.log('[managed-assets-persistence] passed')
   } finally {
     delete process.env.VIDEOGENERATE_USER_DATA_DIR

@@ -1,6 +1,7 @@
-import { Worker } from 'node:worker_threads'
+import type { Worker } from 'node:worker_threads'
 import { join } from 'node:path'
-import { getAppPaths, getMainRuntimeDir } from './paths'
+import { getAppPaths } from './paths'
+import { createMainWorker } from './mainWorker'
 
 type WorkerResponse = { id: number; result?: unknown; error?: string }
 type Page<T> = { items: T[]; total: number; offset: number; limit: number }
@@ -11,7 +12,7 @@ const pending = new Map<number, { resolve: (value: any) => void; reject: (error:
 
 function getWorker() {
   if (worker) return worker
-  worker = new Worker(join(getMainRuntimeDir(), 'backgroundRecordStoreWorker.js'), {
+  worker = createMainWorker('backgroundRecordStoreWorker', {
     workerData: { databasePath: join(getAppPaths().dbDir, 'background-records.sqlite') },
   })
   worker.on('message', (message: WorkerResponse) => {

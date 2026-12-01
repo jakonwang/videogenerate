@@ -1,7 +1,35 @@
 import { parentPort, workerData } from 'node:worker_threads'
 import { readFile } from 'node:fs/promises'
 
-const Database = require('better-sqlite3')
+type SqliteDatabase = {
+  exec(sql: string): void
+  prepare(sql: string): { run(...args: unknown[]): { changes: number | bigint }; get(...args: unknown[]): unknown; all(...args: unknown[]): unknown[] }
+  close(): void
+}
+
+// 应用里（Electron）用按 Electron 编译的 better-sqlite3；直接用 Node 跑（测试）时它加载不了，就退回 Node 自带的 node:sqlite。
+function openDatabase(file: string): SqliteDatabase {
+  try {
+    const BetterSqlite = require('better-sqlite3')
+    return new BetterSqlite(file)
+  } catch (error) {
+    // 只有原生模块装不上（编译目标不是当前 Node）才退回；打不开文件之类的错照常抛出
+    if (!/NODE_MODULE_VERSION|bindings|Cannot find module 'better-sqlite3'/.test(String((error as Error)?.message || error))) throw error
+    const { DatabaseSync } = require('node:sqlite')
+    return new DatabaseSync(file)
+  }
+}
+
+function inTransaction(run: () => void) {
+  database.exec('BEGIN')
+  try {
+    run()
+    database.exec('COMMIT')
+  } catch (error) {
+    database.exec('ROLLBACK')
+    throw error
+  }
+}
 
 type Request = {
   id: number
@@ -16,9 +44,9 @@ type Request = {
   limit?: number
 }
 
-const database = new Database(String(workerData.databasePath))
-database.pragma('journal_mode = WAL')
-database.pragma('synchronous = NORMAL')
+const database = openDatabase(String(workerData.databasePath))
+database.exec('PRAGMA journal_mode = WAL')
+database.exec('PRAGMA synchronous = NORMAL')
 database.exec(`
   CREATE TABLE IF NOT EXISTS background_records (
     namespace TEXT NOT NULL,
@@ -60,14 +88,13 @@ async function migrate(request: Request) {
   } catch {
     values = []
   }
-  const transaction = database.transaction(() => {
+  inTransaction(() => {
     for (const value of values) {
       const key = recordKey(value)
       upsert.run(request.namespace, key, Number(value.updatedAt || value.createdAt || Date.now()), JSON.stringify(value))
     }
     database.prepare('INSERT INTO background_record_migrations(namespace, migrated_at) VALUES (?, ?)').run(request.namespace, Date.now())
   })
-  transaction()
   return { migrated: values.length }
 }
 
@@ -96,14 +123,14 @@ function execute(request: Request) {
   }
   if (request.action === 'upsertMany') {
     const values = request.values || []
-    database.transaction(() => {
+    inTransaction(() => {
       for (const value of values) upsert.run(request.namespace, recordKey(value), Number(value.updatedAt || value.createdAt || Date.now()), JSON.stringify(value))
-    })()
+    })
     return values
   }
   if (request.action === 'remove') {
     const result = database.prepare('DELETE FROM background_records WHERE namespace = ? AND record_key = ?').run(request.namespace, request.key)
-    return { removed: result.changes > 0 }
+    return { removed: Number(result.changes) > 0 }
   }
   throw new Error(`Unsupported background record action: ${request.action}`)
 }

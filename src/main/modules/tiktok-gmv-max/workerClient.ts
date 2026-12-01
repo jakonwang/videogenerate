@@ -1,6 +1,6 @@
-import { Worker } from 'node:worker_threads'
-import { join } from 'node:path'
-import { getAppPaths, getMainRuntimeDir } from '../../lib/paths'
+import type { Worker } from 'node:worker_threads'
+import { getAppPaths } from '../../lib/paths'
+import { createMainWorker } from '../../lib/mainWorker'
 import { gmvMaxAuthStore } from './authStore'
 import type { GmvMaxCloneDraftInput } from './hostBridge'
 import { gmvMaxMainHost } from './mainHost'
@@ -45,7 +45,7 @@ async function handleHostRequest(current: Worker, message: WorkerResponse) {
 function getWorker() {
   if (worker) return worker
   const paths = getAppPaths()
-  const current = new Worker(join(getMainRuntimeDir(), 'gmvMaxWorker.js'), {
+  const current = createMainWorker('gmvMaxWorker', {
     workerData: {
       userDataDir: paths.userData,
       dataDir: paths.dataDir,
