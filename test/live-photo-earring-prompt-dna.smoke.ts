@@ -34,22 +34,6 @@ const bowEarring = {
   },
 } as any
 
-const starPrompt = buildLivePhotoCategorySpecificPromptRules(starEarring).join('\n')
-assert.match(starPrompt, /Preserve the exact star motif and point count/i)
-assert.doesNotMatch(starPrompt, /bow tail crystal|baguette tail stones|Preserve the exact bow motif/i)
-
-const starNegativePrompt = buildReferenceReplacementNegativePrompt({ product: starEarring })
-assert.match(starNegativePrompt, /wrong star point count/i)
-assert.doesNotMatch(starNegativePrompt, /wrong bow shape/i)
-
-const bowPrompt = buildLivePhotoCategorySpecificPromptRules(bowEarring).join('\n')
-assert.match(bowPrompt, /Preserve the exact bow motif/i)
-assert.doesNotMatch(bowPrompt, /Preserve the exact star motif and point count/i)
-
-const bowNegativePrompt = buildReferenceReplacementNegativePrompt({ product: bowEarring })
-assert.match(bowNegativePrompt, /wrong bow shape/i)
-assert.doesNotMatch(bowNegativePrompt, /wrong star point count/i)
-
 const haloRing = {
   type: 'ring',
   productAnalysis: {
@@ -65,6 +49,24 @@ const haloRing = {
   },
 } as any
 
+
+// Since 0596806d (11-27) image-to-video no longer puts AI product analysis into prompts (a refresh rule that never
+// passed made every task wait for an analysis call). Structure rules come from the product type only, and the
+// motif itself is protected through the product image ("from Image 2"), so analysis-derived motif rules must
+// not appear even when an analysis is present.
+for (const earring of [starEarring, bowEarring]) {
+  const rules = buildLivePhotoCategorySpecificPromptRules(earring).join('\n')
+  assert.match(rules, /EARRING STRUCTURE LOCK:/)
+  assert.match(rules, /Preserve the exact front ornament motif and attachment from Image 2\. Do not substitute a different motif\./)
+  assert.match(rules, /Keep the exact stone, charm, and dangling-element count from Image 2/)
+  assert.doesNotMatch(rules, /star motif and point count|Preserve the exact bow motif|Treat the selected hoop or huggie/i)
+
+  const negative = buildReferenceReplacementNegativePrompt({ product: earring })
+  assert.match(negative, /wrong earring motif/i)
+  assert.match(negative, /wrong charm or stone count/i)
+  assert.doesNotMatch(negative, /wrong star point count|wrong bow shape/i)
+}
+
 const ringPrompt = buildLivePhotoCategorySpecificPromptRules(haloRing).join('\n')
 assert.match(ringPrompt, /RING STRUCTURE LOCK:/i)
 assert.match(ringPrompt, /complete ring silhouette/i)
@@ -75,6 +77,6 @@ const ringNegativePrompt = buildReferenceReplacementNegativePrompt({ product: ha
 assert.match(ringNegativePrompt, /missing ring band/i)
 assert.match(ringNegativePrompt, /ring head only/i)
 assert.match(ringNegativePrompt, /wrong ring metal color/i)
-assert.match(ringNegativePrompt, /missing halo stones/i)
+assert.doesNotMatch(ringNegativePrompt, /missing halo stones/i)
 
 console.log('live photo earring prompt DNA smoke test passed')
