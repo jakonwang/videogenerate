@@ -206,7 +206,7 @@ async function main() {
     assert.equal(decided.rec3.result, 'failed')
     assert.match(decided.rec3.error, /急停/)
 
-    // ---- business digest: insights / creators / inventory / creative studio; a broken module is skipped
+    // ---- business digest: insights / creators / creative studio; a broken module is skipped
     sync.setCloudSyncGmvSource(async () => null)
     sync.setCloudSyncBusinessSources({
       insights: async () => ({
@@ -218,15 +218,6 @@ async function main() {
         recommendations: ['复刻线通过率高，可以加量'],
       }),
       creators: async () => { throw new Error('creator hub not configured') },
-      inventory: async () => ({
-        items: [
-          { sku: 'EAR-001', currentStock: 0, averageDaily: 12.34, daysToStockout: 0, risk: 'out_of_stock' },
-          { sku: 'EAR-002', currentStock: 40, averageDaily: 10, daysToStockout: 4, risk: 'reorder' },
-          { sku: 'RING-01', currentStock: 300, averageDaily: 2, daysToStockout: 150, risk: 'healthy' },
-        ],
-        auth: { authenticated: true },
-        summary: { skuCount: 3, outOfStockCount: 1, reorderCount: 1, lastSyncAt: 123 },
-      }),
       creative: async () => [
         { id: 't1', productName: '耳环', status: 'running', totalShots: 4, completedShots: 2, failedShots: 0, createdAt: 2 },
         { id: 't2', productName: '戒指', status: 'requires_manual', totalShots: 3, completedShots: 1, failedShots: 1, lastError: '账号额度不足', createdAt: 1 },
@@ -237,8 +228,7 @@ async function main() {
     const b = business.data as any
     assert.equal(b.insights.publish.published, 6)
     assert.equal(b.creators, undefined, 'failing module is skipped')
-    assert.deepEqual(b.inventory.atRisk.map((x: any) => x.sku), ['EAR-001', 'EAR-002'], 'only at-risk SKUs, most urgent first')
-    assert.equal(b.inventory.atRisk[0].averageDaily, 12.3)
+    assert.equal(b.inventory, undefined, 'Dianxiaomi inventory is no longer part of the digest')
     assert.equal(b.creative.running, 1)
     assert.equal(b.creative.needsAttention, 1)
     await sync.runCloudSync()
