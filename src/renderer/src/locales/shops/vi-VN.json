@@ -107,6 +107,7 @@
       "running": "Đang đồng bộ",
       "api": "Trang LIVE chưa trả dữ liệu, thử lại sau"
     },
+    "zoom": "Bấm để phóng to",
     "soldIn": "bán ở {n} phiên",
     "col": {
       "gmv": "Doanh số",

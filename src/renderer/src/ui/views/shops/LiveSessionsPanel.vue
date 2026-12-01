@@ -10,6 +10,7 @@ import { fmtMoney, fmtNumber, fmtPercent } from './shopFormat'
 import { liveErrorText } from './liveText'
 import { daysOf, looseOf, per, slotsOf, stylesOf, sumRooms, type LiveDay, type LiveStyle } from './liveAnalysis'
 import LiveRoomDrawer from './LiveRoomDrawer.vue'
+import ShopImagePreview from './ShopImagePreview.vue'
 import ShopTrendChart from './ShopTrendChart.vue'
 
 /** 店铺 → 直播：先看结论（成交、走势、哪个时段好、哪些款好卖），再看每一场。 */
@@ -30,6 +31,8 @@ const metric = ref<'gmv' | 'sales' | 'views' | 'perHour'>('gmv')
 const order = ref<'time' | 'gmv' | 'perHour'>('time')
 const shown = ref(PAGE)
 const opened = ref<LiveRoomView | null>(null)
+/** 点表格里的商品图放大看 */
+const preview = ref<{ src: string; title?: string; sub?: string } | null>(null)
 const now = ref(Date.now())
 const syncing = computed(() => progress.value.some((item) => item.status === 'running'))
 const syncText = computed(() => {
@@ -358,13 +361,13 @@ const vs = (room: LiveRoomView) => (average.value ? room.gmv / average.value - 1
             </button>
           </div>
 
-          <div v-else-if="tab === 'codes'" class="lv-scroll">
+          <div v-else-if="tab === 'codes'" class="lv-scroll lv-scroll--sticky">
             <table class="lv-table lv-table--styles">
               <thead><tr><th>#</th><th>{{ t('shops.live.code') }}</th><th v-for="key in STYLE_COLUMNS" :key="key" class="num lv-sort" :class="{ 'is-active': styleSort === key }" :title="t(`shops.live.colHint.${key}`)" :data-testid="`live-sort-${key}`" @click="sortStyles(key)"><span>{{ t(`shops.live.col.${key}`) }}<ArrowDown v-if="styleSort === key && styleDesc" :size="11" /><ArrowUp v-else-if="styleSort === key" :size="11" /></span></th></tr></thead>
               <tbody>
                 <tr v-for="(item, index) in sortedStyles.slice(0, shown)" :key="item.code">
                   <td class="lv-rank">{{ index + 1 }}</td>
-                  <td><span class="lv-prod"><img v-if="item.image" :src="item.image" alt="" loading="lazy" /><span v-else class="lv-ph"><FileImage :size="14" /></span><span><b>{{ item.code }}</b><small :title="item.name">{{ item.name }}</small></span></span></td>
+                  <td><span class="lv-prod"><button v-if="item.image" type="button" class="lv-zoom" :title="t('shops.live.zoom')" data-testid="live-style-image" @click="preview = { src: item.image, title: item.code, sub: item.name }"><img :src="item.image" alt="" loading="lazy" /></button><span v-else class="lv-ph"><FileImage :size="14" /></span><span><b>{{ item.code }}</b><small :title="item.name">{{ item.name }}</small></span></span></td>
                   <td v-for="key in STYLE_COLUMNS" :key="key" class="num" :class="styleTone(item, key)">
                     <template v-if="key === 'gmv'"><b>{{ money(item.gmv) }}</b><span class="lv-track"><i :style="{ width: `${(item.gmv / stylePeak) * 100}%` }"></i></span><small v-if="item.estimated" class="lv-tag" :title="t('shops.live.estimatedHint')">{{ t('shops.live.estimated') }}</small></template>
                     <template v-else>{{ styleText(item, key) }}</template>
@@ -376,22 +379,25 @@ const vs = (room: LiveRoomView) => (average.value ? room.gmv / average.value - 1
 
           <template v-else>
             <p class="lv-tip">{{ t('shops.live.unassignedTip') }} {{ t('shops.live.unassignedFix') }}</p>
+            <div class="lv-scroll lv-scroll--sticky">
             <table class="lv-table">
               <thead><tr><th>{{ t('shops.live.product') }}</th><th class="num">{{ t('shops.live.gmv') }}</th><th class="num">{{ t('shops.live.share') }}</th><th class="num">{{ t('shops.live.sales') }}</th><th class="num">{{ t('shops.live.sessions') }}</th><th>{{ t('shops.live.why') }}</th></tr></thead>
               <tbody>
                 <tr v-for="item in loose.slice(0, shown)" :key="item.productId">
-                  <td><span class="lv-prod"><img v-if="item.image" :src="item.image" alt="" loading="lazy" /><span v-else class="lv-ph"><FileImage :size="14" /></span><span><b class="is-plain" :title="item.name">{{ item.name }}</b><small>ID {{ item.productId }}</small></span></span></td>
+                  <td><span class="lv-prod"><button v-if="item.image" type="button" class="lv-zoom" :title="t('shops.live.zoom')" @click="preview = { src: item.image, title: item.name, sub: `ID ${item.productId}` }"><img :src="item.image" alt="" loading="lazy" /></button><span v-else class="lv-ph"><FileImage :size="14" /></span><span><b class="is-plain" :title="item.name">{{ item.name }}</b><small>ID {{ item.productId }}</small></span></span></td>
                   <td class="num"><b>{{ money(item.gmv) }}</b></td><td class="num">{{ pct(item.share) }}</td><td class="num">{{ num(item.sales) }}</td><td class="num">{{ item.sessions }}</td><td>{{ t(`shops.live.reason.${item.generic ? 'generic' : 'noCode'}`) }}</td>
                 </tr>
                 <tr v-if="!loose.length"><td colspan="6" class="lv-none">{{ t('shops.live.allAssigned') }}</td></tr>
               </tbody>
             </table>
+            </div>
           </template>
           <button v-if="shown < (tab === 'rooms' ? rooms.length : tab === 'codes' ? styles.length : loose.length)" type="button" class="vg-btn vg-btn--ghost lv-more" @click="shown += 24">{{ t('shops.live.more') }}</button>
         </section>
       </template>
     </template>
     <LiveRoomDrawer v-if="opened" :room="opened" :average="total" :when="whenOf(opened)" @close="opened = null" />
+    <ShopImagePreview v-if="preview" :src="preview.src" :title="preview.title" :sub="preview.sub" @close="preview = null" />
   </section>
 </template>
 
@@ -489,6 +495,12 @@ const vs = (room: LiveRoomView) => (average.value ? room.gmv / average.value - 1
 .lv-prod b, .lv-prod small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lv-prod small { font-size: 11.5px; color: var(--theme-text-muted); }
 .lv-scroll { overflow-x: auto; }
+/* 表格自己滚动，表头停在顶上 */
+.lv-scroll--sticky { max-height: calc(100vh - 200px); overflow: auto; }
+.lv-scroll--sticky thead th { position: sticky; top: 0; z-index: 2; background: var(--theme-panel); box-shadow: inset 0 -1px 0 var(--theme-divider); }
+.lv-zoom { flex: none; padding: 0; border: 0; border-radius: 8px; background: none; cursor: zoom-in; transition: transform .15s, box-shadow .15s; }
+.lv-zoom:hover, .lv-zoom:focus-visible { transform: scale(1.06); box-shadow: 0 0 0 2px var(--vg-accent); }
+.lv-zoom img { display: block; }
 .lv-table--styles .lv-prod > span:last-child { max-width: 190px; }
 .lv-sort { cursor: pointer; user-select: none; }
 .lv-sort span { display: inline-flex; align-items: center; gap: 3px; }

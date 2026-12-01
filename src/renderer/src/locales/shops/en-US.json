@@ -107,6 +107,7 @@
       "running": "Sync is running",
       "api": "The LIVE manager returned no data, try again later"
     },
+    "zoom": "Click to enlarge",
     "soldIn": "sold in {n} sessions",
     "col": {
       "gmv": "GMV",

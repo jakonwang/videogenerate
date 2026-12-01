@@ -107,6 +107,7 @@
       "running": "Sinkronisasi sedang berjalan",
       "api": "LIVE manager tidak mengembalikan data, coba lagi nanti"
     },
+    "zoom": "Klik untuk memperbesar",
     "soldIn": "terjual di {n} sesi",
     "col": {
       "gmv": "GMV",

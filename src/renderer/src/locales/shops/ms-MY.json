@@ -107,6 +107,7 @@
       "running": "Segerak sedang berjalan",
       "api": "Pengurus LIVE tidak memulangkan data, cuba lagi nanti"
     },
+    "zoom": "Klik untuk besarkan",
     "soldIn": "terjual dalam {n} sesi",
     "col": {
       "gmv": "GMV",
