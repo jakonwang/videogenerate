@@ -7,6 +7,7 @@ import { readModuleSourceSync } from './fixtures/moduleSource'
 import sharp from 'sharp'
 import { normalizeTiktokCookies } from '../src/main/modules/tiktok-creative-studio/accounts'
 import { createTiktokZoomedLastFrame, normalizeTiktokPreparedImageAspect } from '../src/main/modules/tiktok-creative-studio/imageAspect'
+import { readViewSourceSync } from './fixtures/viewSource'
 
 async function main() {
   const cookies = normalizeTiktokCookies([
@@ -66,7 +67,7 @@ async function main() {
   }
 
   const root = process.cwd()
-  const view = await readFile(join(root, 'src/renderer/src/ui/views/TiktokCreativeStudioView.vue'), 'utf8')
+  const view = readViewSourceSync('TiktokCreativeStudioView')
   const ipc = await readFile(join(root, 'src/main/ipc/registerTiktokCreativeStudioIpc.ts'), 'utf8')
   const preload = await readFile(join(root, 'src/preload/index.ts'), 'utf8')
   const service = await readFile(join(root, 'src/main/modules/tiktok-creative-studio/service.ts'), 'utf8')

@@ -3,6 +3,7 @@ import { readModuleSourceSync } from './fixtures/moduleSource'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { resolveLivePhotoImageRetryFailure } from '../src/main/modules/live-photo/retryPolicy'
+import { readViewSourceSync } from './fixtures/viewSource'
 import {
   isTiktokOfficialTaskResultPendingError,
   resolveTiktokImageRetryFailure,
@@ -54,9 +55,9 @@ assert.ok(maximumPollDelay >= 30_000 && maximumPollDelay <= 33_000)
 
 const root = process.cwd()
 const livePhotoService = readModuleSourceSync('live-photo')
-const livePhotoView = readFileSync(join(root, 'src/renderer/src/ui/views/LivePhotoGeneratorView.vue'), 'utf8')
+const livePhotoView = readViewSourceSync('LivePhotoGeneratorView')
 const tiktokService = readFileSync(join(root, 'src/main/modules/tiktok-creative-studio/service.ts'), 'utf8')
-const tiktokView = readFileSync(join(root, 'src/renderer/src/ui/views/TiktokCreativeStudioView.vue'), 'utf8')
+const tiktokView = readViewSourceSync('TiktokCreativeStudioView')
 const tiktokRepo = readFileSync(join(root, 'src/main/modules/tiktok-creative-studio/repo.ts'), 'utf8')
 
 assert.match(livePhotoService, /input\.retryMode === 'manual_once' \? 'manual_once' : 'auto'/)

@@ -4,11 +4,12 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { configureAppPathRuntime } from '../src/main/lib/paths'
 import { isImageReplacementPrompt, tiktokCreativePromptVersions } from '../src/main/modules/tiktok-creative-studio/promptVersions'
+import { readViewSourceSync } from './fixtures/viewSource'
 
 async function main() {
   const root = process.cwd()
-  const livePhoto = await readFile(join(root, 'src/renderer/src/ui/views/LivePhotoGeneratorView.vue'), 'utf8')
-  const tiktokCreative = await readFile(join(root, 'src/renderer/src/ui/views/TiktokCreativeStudioView.vue'), 'utf8')
+  const livePhoto = readViewSourceSync('LivePhotoGeneratorView')
+  const tiktokCreative = readViewSourceSync('TiktokCreativeStudioView')
   const tiktokPromptVersions = await readFile(join(root, 'src/main/modules/tiktok-creative-studio/promptVersions.ts'), 'utf8')
   const tiktokService = await readFile(join(root, 'src/main/modules/tiktok-creative-studio/service.ts'), 'utf8')
 

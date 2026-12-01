@@ -7,6 +7,7 @@ import { advanceGmvMaxSopInterventionObservation, buildGmvMaxAutomaticSopInstanc
 import { defaultGmvMaxPolicy } from '../src/main/modules/tiktok-gmv-max/optimizer'
 import { buildGmvMaxSopIssueResolutions, GMV_MAX_ISSUE_CODES, isGmvMaxSopTaskApplicable } from '../src/main/modules/tiktok-gmv-max/resolutions'
 import type { GmvMaxCreativeInsight, GmvMaxDailyMetric, GmvMaxProfitGuard, GmvMaxSopInstance, GmvMaxSupplementalMetric } from '../src/main/modules/tiktok-gmv-max/types'
+import { readViewSourceSync } from './fixtures/viewSource'
 
 const campaignId = 'campaign-sop'
 const dailyMetrics: GmvMaxDailyMetric[] = Array.from({ length: 7 }, (_, index) => ({
@@ -366,7 +367,7 @@ async function main() {
   // The GMV MAX view renders its pages from components/gmv-max/pages, so check the view and its pages together.
   const pagesDir = path.join(process.cwd(), 'src/renderer/src/ui/components/gmv-max/pages')
   const rendererSource = [
-    await readFile(path.join(process.cwd(), 'src/renderer/src/ui/views/TiktokGmvMaxOptimizerView.vue'), 'utf8'),
+    readViewSourceSync('TiktokGmvMaxOptimizerView'),
     ...await Promise.all((await readdir(pagesDir)).filter((file) => file.endsWith('.vue')).map((file) => readFile(path.join(pagesDir, file), 'utf8'))),
   ].join('\n')
   assert.match(rendererSource, /const sopCanStart = computed/)

@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
+import { readViewSourceSync } from './fixtures/viewSource'
 
 async function main() {
   const root = process.cwd()
-  const viewPath = path.join(root, 'src/renderer/src/ui/views/LivePhotoGeneratorView.vue')
-  const view = await readFile(viewPath, 'utf8')
+  const view = readViewSourceSync('LivePhotoGeneratorView')
   const card = await readFile(path.join(root, 'src/renderer/src/ui/views/live-photo/LivePhotoTaskCard.vue'), 'utf8')
 
   assert.match(view, /const videoDialogItemId = ref\(''\)/)

@@ -32,6 +32,7 @@ import { mergeGmvMaxAccountMetadata, resolveGmvMaxAccountMetadata, resolveGmvMax
 import { convertGmvMaxMoneyToCny, createGmvMaxExchangeRateLoader, fetchGmvMaxCnyExchangeRate, normalizeGmvMaxExchangeRate, parseGmvMaxExchangeRate } from '../src/main/modules/tiktok-gmv-max/exchangeRate'
 import { buildGmvMaxRealtimeDeltas, buildGmvMaxRealtimeWindowSummary, getGmvMaxSixHourWindow } from '../src/main/modules/tiktok-gmv-max/realtimeWindow'
 import { evaluateGmvMaxRealtimeSignal } from '../src/main/modules/tiktok-gmv-max/realtimeSignals'
+import { readViewSourceSync } from './fixtures/viewSource'
 
 const now = Date.UTC(2026, 6, 27, 12, 0, 0)
 
@@ -1547,7 +1548,7 @@ async function main() {
   const preloadSource = await readFile(new URL('../src/preload/index.ts', import.meta.url), 'utf8')
   assert.match(preloadSource, /tiktokGmvMax:/)
   assert.match(preloadSource, /getCampaignPage:/)
-  const rendererSource = await readFile(new URL('../src/renderer/src/ui/views/TiktokGmvMaxOptimizerView.vue', import.meta.url), 'utf8')
+  const rendererSource = readViewSourceSync('TiktokGmvMaxOptimizerView')
   const percentageInputSource = rendererSource.slice(
     rendererSource.indexOf('function percentInputValue'),
     rendererSource.indexOf('function campaignStoreId'),

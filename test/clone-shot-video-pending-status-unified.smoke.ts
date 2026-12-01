@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { readViewSourceSync } from './fixtures/viewSource'
 
 async function main() {
-  const viewPath = join(process.cwd(), 'src', 'renderer', 'src', 'ui', 'views', 'CloneView.vue')
-  const composablePath = join(process.cwd(), 'src', 'renderer', 'src', 'composables', 'useCloneProjectWorkspace.video.ts')
-  const viewSource = await readFile(viewPath, 'utf8')
+    const composablePath = join(process.cwd(), 'src', 'renderer', 'src', 'composables', 'useCloneProjectWorkspace.video.ts')
+  const viewSource = readViewSourceSync('CloneView')
   const composableSource = await readFile(composablePath, 'utf8')
 
   assert.match(viewSource, /const remotePendingShotStatuses = new Set\(\[/)

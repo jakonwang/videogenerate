@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { readViewSourceSync } from './fixtures/viewSource'
 
 async function main() {
   const root = process.cwd()
   const [livePhoto, tiktokCreative, productImageMaterials, assetPicker, zhLocale] = await Promise.all([
-    readFile(join(root, 'src/renderer/src/ui/views/LivePhotoGeneratorView.vue'), 'utf8'),
-    readFile(join(root, 'src/renderer/src/ui/views/TiktokCreativeStudioView.vue'), 'utf8'),
+    readViewSourceSync('LivePhotoGeneratorView'),
+    readViewSourceSync('TiktokCreativeStudioView'),
     readFile(join(root, 'src/renderer/src/ui/views/ProductImageMaterialsView.vue'), 'utf8'),
     readFile(join(root, 'src/renderer/src/ui/components/AssetLibraryPickerHost.vue'), 'utf8'),
     readFile(join(root, 'src/renderer/src/locales/zh-CN.json'), 'utf8'),

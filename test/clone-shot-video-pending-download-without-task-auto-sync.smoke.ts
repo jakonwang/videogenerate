@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { readViewSourceSync } from './fixtures/viewSource'
 
 async function main() {
   const videoComposablePath = join(process.cwd(), 'src', 'renderer', 'src', 'composables', 'useCloneProjectWorkspace.video.ts')
-  const cloneViewPath = join(process.cwd(), 'src', 'renderer', 'src', 'ui', 'views', 'CloneView.vue')
-  const composableSource = await readFile(videoComposablePath, 'utf8')
-  const cloneViewSource = await readFile(cloneViewPath, 'utf8')
+    const composableSource = await readFile(videoComposablePath, 'utf8')
+  const cloneViewSource = readViewSourceSync('CloneView')
 
   assert.match(composableSource, /normalizedStatus === 'remote_succeeded_pending_download' \|\| normalizedStatus === 'downloading'/)
   assert.match(composableSource, /String\(item\.videoUrl \|\| ''\)\.trim\(\)/)

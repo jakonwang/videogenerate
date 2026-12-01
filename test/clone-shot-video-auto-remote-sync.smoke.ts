@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { readViewSourceSync } from './fixtures/viewSource'
 
 async function main() {
-  const filePath = join(process.cwd(), 'src', 'renderer', 'src', 'ui', 'views', 'CloneView.vue')
-  const source = await readFile(filePath, 'utf8')
+  const source = readViewSourceSync('CloneView')
 
   assert.match(source, /const AUTO_REMOTE_SYNC_INTERVAL_MS = 25_000/)
   assert.match(source, /let autoRemoteSyncInFlight = false/)
