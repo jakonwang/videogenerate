@@ -16,6 +16,18 @@ npm run dev
 
 打包前同样建议执行 `npm run setup:fonts`。`npm run build` 会将字体复制到 `out/main/resources/fonts`。
 
+## 测试
+
+```bash
+npm test                        # 全部冒烟测试（test/*.smoke.ts、*.smoke.cjs），默认 4 个并行
+npm test -- clone-shot gmv      # 只跑文件名包含任一关键词的
+npm test -- --e2e               # 另外跑 test/*.e2e.cjs（先 npm run build）
+npm test -- --list              # 只列出会跑哪些
+npx tsx test/xxx.smoke.ts       # 单跑一个
+```
+
+`test/known-failures.json` 登记了已知失败的测试和原因：它们失败不影响 `npm test` 的结果，只有新出现的失败才算失败。修好一个就从清单里删掉。
+
 ## 文档
 
 - `docs/requirements.md`：需求与模块说明、使用说明
