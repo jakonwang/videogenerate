@@ -648,8 +648,13 @@ export const gmvMaxRepo = {
           OR EXISTS (SELECT 1 FROM gmv_campaigns c WHERE c.id = aggregated.campaign_id
             AND LOWER(COALESCE(json_extract(c.payload, '$.name'), '')) LIKE ?)
           OR EXISTS (SELECT 1 FROM gmv_product_costs pc WHERE pc.store_id = aggregated.store_id AND pc.product_id = aggregated.item_group_id
-            AND LOWER(COALESCE(json_extract(pc.payload, '$.productName'), '')) LIKE ?))`)
-        scopedParameters.unshift(`%${search}%`, `%${search}%`, `%${search}%`, `%${search}%`)
+            AND LOWER(COALESCE(json_extract(pc.payload, '$.productName'), '')) LIKE ?)
+          OR EXISTS (SELECT 1 FROM gmv_creative_assets ca WHERE ca.store_id = aggregated.store_id
+            AND json_extract(ca.payload, '$.creativeId') = aggregated.creative_id
+            AND COALESCE(json_extract(ca.payload, '$.campaignId'), '') IN ('', aggregated.campaign_id)
+            AND LOWER(COALESCE(json_extract(ca.payload, '$.name'), '')) LIKE ?))`)
+        // The creative (video) name lives in gmv_creative_assets; the enriched path searches it as asset_name.
+        scopedParameters.unshift(`%${search}%`, `%${search}%`, `%${search}%`, `%${search}%`, `%${search}%`)
       }
       const segmentedSql = `
         WITH aggregated AS (
