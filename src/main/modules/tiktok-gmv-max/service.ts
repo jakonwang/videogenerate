@@ -29,9 +29,8 @@ import { assertGmvMaxPortfolioEvidenceFresh } from './portfolioFreshness'
 import { buildGmvMaxRealtimeDeltas, buildGmvMaxRealtimeWindowSummary, getGmvMaxSixHourWindow } from './realtimeWindow'
 import { evaluateGmvMaxRealtimeSignal } from './realtimeSignals'
 import { gmvMaxRepo } from './sqlite'
-import { cloneService } from '../clone/service'
-import { cloneRepo } from '../clone/repo'
 import { generateChatCompletion } from '../clone/unifiedChat'
+import { gmvMaxHost } from './hostBridge'
 import { advanceGmvMaxSopInterventionObservation, buildGmvMaxAutomaticSopInstance, buildGmvMaxDailySopTasks, buildGmvMaxMatureAssessment, buildGmvMaxProductDailyMetrics, buildGmvMaxSopAutomationRunId, buildGmvMaxSopInterventionOutcome, buildGmvMaxSopMetricSummary, classifyGmvMaxCreativeGrade, completeEvidenceBackedGmvMaxSopTasks, countGmvMaxObservedDeliveryDays, detectGmvMaxSopTrack, evaluateGmvMaxSopInstance, GMV_MAX_SOP_AUTOMATION_RETRY_MS, GMV_MAX_WINNER_DRAFT_RETRY_MS, planGmvMaxSopAutomation, selectGmvMaxAutomaticSopProductCandidate, shouldCreateGmvMaxSopRollback, shouldRunGmvMaxSopAutomation, supersedeExpiredGmvMaxSopTasks, supersedeGmvMaxSopAutomationTasks } from './sop'
 import { buildGmvMaxSopIssueResolutions, isGmvMaxSopTaskApplicable } from './resolutions'
 import {
@@ -2431,7 +2430,8 @@ async function createWinnerDraft(dna: GmvMaxWinnerDna) {
     const variationMix = instance?.track === 'mature_product'
       ? 'Variation mix: 25 percent protected historical Winners, 55 percent Winner variations, 20 percent new concepts.'
       : 'Variation mix: 70 percent winner variations, 20 percent new scenes, 10 percent new concepts.'
-    const result = await cloneService.createDraftProject({
+    // 复刻草稿由主线程代办（GMV 跑在 worker 里，不加载复刻模块），见 hostBridge.ts
+    const result = await gmvMaxHost().createCloneDraft({
       locale: 'vi-VN',
       strength: 'structure',
       runMode: 'manual',
@@ -2449,7 +2449,7 @@ async function createWinnerDraft(dna: GmvMaxWinnerDna) {
         variationMix,
       ].join('\n'),
     })
-    return gmvMaxRepo.saveWinnerDna({ ...pending, draftProjectId: result.project.id, draftStatus: 'created', nextDraftRetryAt: undefined, updatedAt: Date.now() })
+    return gmvMaxRepo.saveWinnerDna({ ...pending, draftProjectId: result.projectId, draftStatus: 'created', nextDraftRetryAt: undefined, updatedAt: Date.now() })
   } catch (error) {
     const failedAt = Date.now()
     return gmvMaxRepo.saveWinnerDna({ ...pending, draftStatus: 'failed', draftError: error instanceof Error ? error.message : String(error), nextDraftRetryAt: failedAt + GMV_MAX_WINNER_DRAFT_RETRY_MS, updatedAt: failedAt })
@@ -3241,7 +3241,7 @@ async function generateCoachForInstance(instance: GmvMaxSopInstanceView, ruleDec
   let model: string | undefined
   let rawOutput: string | undefined
   try {
-    const credentials = await cloneRepo.getCredentials()
+    const credentials = await gmvMaxHost().getModelCredentials()
     let response = await generateChatCompletion({
       credentials,
       system: 'You are the GMV MAX AI investment coach. Return one strict JSON object that follows the supplied contract and every safety constraint. Write all human-readable content in Simplified Chinese.',

@@ -1,6 +1,7 @@
 import { parentPort, workerData } from 'node:worker_threads'
 import { configureAppPathRuntime } from '../lib/paths'
 import { configureGmvMaxAuthRuntime } from '../modules/tiktok-gmv-max/authStore'
+import { configureGmvMaxHost, type GmvMaxHostAction } from '../modules/tiktok-gmv-max/hostBridge'
 import type { GmvMaxOAuthSecrets, GmvMaxSyncProgress } from '../modules/tiktok-gmv-max/types'
 
 type Request = { id: number; method: string; args?: unknown[] }
@@ -9,13 +10,16 @@ type AuthResponse = { authRequestId: number; result?: unknown; error?: string }
 let authSequence = 0
 const authPending = new Map<number, { resolve: (value: any) => void; reject: (error: Error) => void }>()
 
-function authCall<T>(action: string, payload: Record<string, unknown>) {
+/** 请主线程代办：auth-request 读写授权，host-request 见 hostBridge.ts（两者共用一套应答编号） */
+function mainThreadCall<T>(type: 'auth-request' | 'host-request', action: string, payload: Record<string, unknown>) {
   const authRequestId = ++authSequence
   return new Promise<T>((resolve, reject) => {
     authPending.set(authRequestId, { resolve, reject })
-    parentPort?.postMessage({ type: 'auth-request', authRequestId, action, payload })
+    parentPort?.postMessage({ type, authRequestId, action, payload })
   })
 }
+const authCall = <T>(action: string, payload: Record<string, unknown>) => mainThreadCall<T>('auth-request', action, payload)
+const hostCall = <T>(action: GmvMaxHostAction, payload: Record<string, unknown> = {}) => mainThreadCall<T>('host-request', action, payload)
 
 configureAppPathRuntime({
   userDataDir: String(workerData.userDataDir || ''),
@@ -26,6 +30,10 @@ configureGmvMaxAuthRuntime({
   read: (connectionId) => authCall<GmvMaxOAuthSecrets>('read', { connectionId }),
   write: (connectionId, secrets) => authCall<void>('write', { connectionId, secrets }),
   remove: (connectionId) => authCall<void>('remove', { connectionId }),
+})
+configureGmvMaxHost({
+  createCloneDraft: (input) => hostCall('createCloneDraft', { input }),
+  getModelCredentials: () => hostCall('getModelCredentials'),
 })
 
 parentPort?.on('message', async (message: Request | AuthResponse) => {

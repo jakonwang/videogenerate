@@ -2,6 +2,8 @@ import { Worker } from 'node:worker_threads'
 import { join } from 'node:path'
 import { getAppPaths, getMainRuntimeDir } from '../../lib/paths'
 import { gmvMaxAuthStore } from './authStore'
+import type { GmvMaxCloneDraftInput } from './hostBridge'
+import { gmvMaxMainHost } from './mainHost'
 import type { GmvMaxOAuthSecrets, GmvMaxSyncProgress } from './types'
 
 type WorkerResponse = { id?: number; result?: unknown; error?: string; type?: string; progress?: GmvMaxSyncProgress; authRequestId?: number; action?: string; payload?: Record<string, unknown> }
@@ -26,6 +28,20 @@ async function handleAuthRequest(current: Worker, message: WorkerResponse) {
   }
 }
 
+/** worker 请主线程代办的事（见 hostBridge.ts） */
+async function handleHostRequest(current: Worker, message: WorkerResponse) {
+  const authRequestId = Number(message.authRequestId)
+  try {
+    let result: unknown
+    if (message.action === 'createCloneDraft') result = await gmvMaxMainHost.createCloneDraft(message.payload?.input as GmvMaxCloneDraftInput)
+    else if (message.action === 'getModelCredentials') result = await gmvMaxMainHost.getModelCredentials()
+    else throw new Error(`Unsupported GMV MAX host action: ${message.action}`)
+    current.postMessage({ authRequestId, result })
+  } catch (error) {
+    current.postMessage({ authRequestId, error: error instanceof Error ? error.message : String(error) })
+  }
+}
+
 function getWorker() {
   if (worker) return worker
   const paths = getAppPaths()
@@ -40,6 +56,10 @@ function getWorker() {
   current.on('message', (message: WorkerResponse) => {
     if (message.type === 'auth-request') {
       void handleAuthRequest(current, message)
+      return
+    }
+    if (message.type === 'host-request') {
+      void handleHostRequest(current, message)
       return
     }
     if (message.type === 'progress' && message.progress) {
