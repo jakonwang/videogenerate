@@ -72,7 +72,9 @@ async function main() {
         },
       }),
     })
-    const cookie = JSON.stringify([{ name: 'sessionid', value: 'TEST-COOKIE-VALUE', domain: '.tiktok.com', path: '/', secure: true, expirationDate: now / 1000 + 86400 }])
+    // Cookie parsing checks expiry against the real clock (not the injected `now`), so expire a day from real time;
+    // basing it on the fixed NOW made this test pass only on the day it was written.
+    const cookie = JSON.stringify([{ name: 'sessionid', value: 'TEST-COOKIE-VALUE', domain: '.tiktok.com', path: '/', secure: true, expirationDate: Date.now() / 1000 + 86400 }])
 
     // 登录：没有会话信息的拒绝；同一账号重复导入是更新，不会多一个
     await assert.rejects(() => liveAccountsService.importCookies({ cookieJson: JSON.stringify([{ name: 'x', value: '1', domain: '.tiktok.com' }]) }), /NO_SESSION/)

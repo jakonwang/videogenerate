@@ -29,7 +29,6 @@ async function main() {
   const oldTimestamp = new Date(Date.now() - 48 * 60 * 60 * 1000)
   await utimes(temporaryFile, oldTimestamp, oldTimestamp)
   await writeFile(join(dataDir, 'batch-subtitle-preview', 'preview.bin'), Buffer.alloc(4096), { encoding: 'utf8' })
-  await writeFile(join(profileDir, 'cache', 'hermes.bin'), Buffer.alloc(512), { encoding: 'utf8' })
   const oldLog = join(dataDir, 'logs', 'old.log')
   const recentLog = join(dataDir, 'logs', 'recent.log')
   await writeFile(oldLog, Buffer.alloc(8192), { encoding: 'utf8' })
@@ -51,7 +50,8 @@ async function main() {
   ])
 
   const before = await storageManagementService.getOverview()
-  assert.equal(before.categories.find((item) => item.id === 'safe_cache')?.sizeBytes, 1536)
+  // The Hermes profile cache is no longer scanned (Hermes removed in v5.0.125): only the app cache counts
+  assert.equal(before.categories.find((item) => item.id === 'safe_cache')?.sizeBytes, 1024)
   assert.equal(before.categories.find((item) => item.id === 'temporary_files')?.sizeBytes, 2048)
   assert.equal(before.categories.find((item) => item.id === 'preview_files')?.sizeBytes, 4096)
   assert.equal(before.categories.find((item) => item.id === 'diagnostic_logs')?.sizeBytes, 8192)

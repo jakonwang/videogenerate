@@ -151,6 +151,8 @@ async function testServiceSync() {
             return { intervals: [{ start_date: time.start, rows: [{ values: { 4024: money(n * 1000), 4031: String(n), 4035: String(n), 4022: String(n), 6070: String(n * 10), 4029: money(n * 100), 4037: money(n * 800), 4033: money(n * 100), 4042: money(n * 100), 4043: money(0), 4045: money(n * 800), 4046: money(0) } }] }] }
           }) }
         }
+        // Product card analysis (added in 1d0c2a3d): no rows for any day in this fixture
+        if (input.path.endsWith('product/card/list')) return { code: 0, data: { segments: [{ timed_list: [{ list: [] }] }] } }
         throw new Error(`unexpected ${input.path}`)
       },
     }),
