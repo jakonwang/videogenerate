@@ -1514,6 +1514,15 @@ async function main() {
   )
 
   const serviceSource = readModuleSourceSync('tiktok-gmv-max')
+  // A function's source up to the next top-level declaration. Functions may live in split-out files now, so the
+  // following function is not a reliable end marker.
+  const functionSource = (source: string, name: string) => {
+    const start = source.search(new RegExp(`(?:^|\\n)(?:export )?(?:async )?function ${name}\\b`))
+    if (start < 0) return ''
+    const rest = source.slice(start + 1)
+    const end = rest.search(/\n(?:export )?(?:async )?(?:function|const|let|class) /)
+    return end < 0 ? rest : rest.slice(0, end)
+  }
   const campaignQuerySource = serviceSource.slice(
     serviceSource.indexOf("gmvMaxMcpClient.call(binding.connectionId, 'gmv_max_campaign_get'"),
     serviceSource.indexOf('const currentRows = findArray', serviceSource.indexOf("gmvMaxMcpClient.call(binding.connectionId, 'gmv_max_campaign_get'")),
@@ -1535,7 +1544,7 @@ async function main() {
   assert.match(serviceSource, /removeCreativeMetric\(legacyId\)/)
   assert.match(serviceSource, /if \(!bindings\.length\) return \[\]/)
   assert.match(serviceSource, /measureLearningOutcomes\(now, campaigns, profitData\)/)
-  const creativePageSource = serviceSource.slice(serviceSource.indexOf('function creativePage'), serviceSource.indexOf('function campaignDataPage'))
+  const creativePageSource = functionSource(serviceSource, 'creativePage')
   assert.match(creativePageSource, /listCreativeMetricAggregatePage/)
   assert.doesNotMatch(creativePageSource, /listCreativeMetricsRange/)
   assert.doesNotMatch(creativePageSource, /rows\.slice/)
@@ -1549,18 +1558,12 @@ async function main() {
   assert.match(preloadSource, /tiktokGmvMax:/)
   assert.match(preloadSource, /getCampaignPage:/)
   const rendererSource = readViewSourceSync('TiktokGmvMaxOptimizerView')
-  const percentageInputSource = rendererSource.slice(
-    rendererSource.indexOf('function percentInputValue'),
-    rendererSource.indexOf('function campaignStoreId'),
-  )
-  assert.match(percentageInputSource, /parsed \* 100/)
-  assert.match(percentageInputSource, /parsed \/ 100/)
+  // Rates are shown as percents (× 100) and stored as fractions (÷ 100) when typed
+  assert.match(functionSource(rendererSource, 'percentInputValue'), /parsed \* 100/)
+  assert.match(functionSource(rendererSource, 'setPercentField'), /parsed \/ 100/)
   assert.match(rendererSource, /gmvMaxRateInput\.example/)
   assert.match(rendererSource, /max="100"/)
-  const storeCostSaveSource = rendererSource.slice(
-    rendererSource.indexOf('function saveStoreCost'),
-    rendererSource.indexOf('function saveProductCost'),
-  )
+  const storeCostSaveSource = functionSource(rendererSource, 'saveStoreCost')
   assert.match(storeCostSaveSource, /const payload = \{ \.\.\.draft \}/)
   assert.match(storeCostSaveSource, /saveStoreCost\(payload as any\)/)
   assert.match(preloadSource, /getProductPage:/)
