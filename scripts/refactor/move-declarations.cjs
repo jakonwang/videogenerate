@@ -7,7 +7,8 @@
  *   --closure  自动带上这些声明在源文件里依赖的其它顶层声明（推荐先 --dry 看看会带上什么）
  *   --dry      只打印分析结果，不改文件
  *
- * 目标文件已存在时追加到末尾（import 合并）。搬过去的声明都会 export；原文件里被别处 export 过的照样从原文件 re-export。
+ * 目标文件已存在时追加到末尾，需要的 import 插在它最后一条 import 语句之后（已有的同样 import 不重复加；
+ * 同一模块的命名导入不会合并成一行，追加后可再跑 prune-unused-imports.cjs 和 tsc 检查）。搬过去的声明都会 export；原文件里被别处 export 过的照样从原文件 re-export。
  */
 const fs = require('fs')
 const path = require('path')
@@ -144,6 +145,23 @@ const relSpec = (fromFile, spec) => {
   if (!rel.startsWith('.')) rel = './' + rel
   return rel
 }
+// 目标文件里已经导入过的名字不再重复导入（重复导入同名标识符是编译错误）
+if (fs.existsSync(targetPath)) {
+  const targetSf = ts.createSourceFile(targetPath, fs.readFileSync(targetPath, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TS)
+  const already = new Set()
+  for (const stmt of targetSf.statements) {
+    if (!ts.isImportDeclaration(stmt) || !stmt.importClause) continue
+    const clause = stmt.importClause
+    if (clause.name) already.add(clause.name.text)
+    const nb = clause.namedBindings
+    if (nb && ts.isNamespaceImport(nb)) already.add(nb.name.text)
+    if (nb && ts.isNamedImports(nb)) nb.elements.forEach((el) => already.add(el.name.text))
+  }
+  for (const [spec, locals] of neededImports) {
+    for (const local of [...locals.keys()]) if (already.has(local)) locals.delete(local)
+    if (!locals.size) neededImports.delete(spec)
+  }
+}
 const importLines = []
 for (const [spec, locals] of neededImports) {
   const values = [...locals.values()]
@@ -164,14 +182,17 @@ const withExport = (stmt) => {
 const movedCode = sortedMoving.map(withExport).join('\n\n')
 let targetText
 if (fs.existsSync(targetPath)) {
-  const existing = fs.readFileSync(targetPath, 'utf8')
-  const lines = existing.split(/\r?\n/)
-  let lastImport = -1
-  lines.forEach((line, index) => { if (/^import /.test(line)) lastImport = index })
-  const existingImports = new Set(lines.filter((l) => /^import /.test(l)))
+  // 新 import 插在最后一条 import 语句结束之后（用语法树找，多行 import 也不会被插到中间）
+  const existing = fs.readFileSync(targetPath, 'utf8').replace(/\r\n/g, '\n')
+  const targetSf = ts.createSourceFile(targetPath, existing, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS)
+  const lastImportStmt = targetSf.statements.filter(ts.isImportDeclaration).pop()
+  const insertPos = lastImportStmt ? lastImportStmt.getEnd() : 0
+  const existingImports = new Set(targetSf.statements.filter(ts.isImportDeclaration).map((s) => s.getText(targetSf)))
   const newImports = importLines.filter((l) => !existingImports.has(l))
-  lines.splice(lastImport + 1, 0, ...newImports)
-  targetText = lines.join('\n').replace(/\s*$/, '') + '\n\n' + movedCode + '\n'
+  const head = existing.slice(0, insertPos)
+  const tail = existing.slice(insertPos)
+  const joined = newImports.length ? `${head}${head ? '\n' : ''}${newImports.join('\n')}${tail}` : existing
+  targetText = joined.replace(/\s*$/, '') + '\n\n' + movedCode + '\n'
 } else {
   targetText = `${importLines.join('\n')}\n\n${movedCode}\n`
 }
