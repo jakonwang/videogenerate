@@ -268,7 +268,9 @@ async function main() {
       } as any),
       (error: any) => {
         const message = String(error?.message || '')
-        return error === stopAfterPromptEvidence || /Seedance API Key|stop-after-prompt-evidence/i.test(message)
+        // generateShotClip wraps any error into "未配置 <provider> API Key" when no video key is set; the provider
+        // label is no longer Seedance (removed as a video provider), so accept any provider name
+        return error === stopAfterPromptEvidence || /API Key|stop-after-prompt-evidence/i.test(message)
       },
     )
   } finally {
