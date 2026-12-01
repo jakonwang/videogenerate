@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import type { AppLocale } from '../../../shared/locale'
 import { APP_LOCALES } from '../../../shared/locale'
 import { APP_SETTINGS_STORAGE_KEY, getInitialAppLocale, persistAppLocale } from '@/lib/appLocaleStorage'
-import { i18n } from '@/i18n'
+import { i18n, loadLocaleMessages } from '@/i18n'
 
 export type AppTheme = 'dark-teal' | 'light-teal' | 'mono'
 
@@ -67,6 +67,7 @@ export const useAppSettingsStore = defineStore('appSettings', {
         await this.syncLocaleToMain()
         return
       }
+      await loadLocaleMessages(loc)
       this.locale = loc
       persistAppLocale(loc)
       i18n.global.locale.value = loc

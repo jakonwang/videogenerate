@@ -5,7 +5,7 @@
   "author": "VideoGenerate",
   "private": true,
   "version": "5.0.192",
-  "main": "out/main/index.js",
+  "main": "out/main/bootstrap.js",
   "scripts": {
     "rebuild:native": "electron-rebuild -f -w better-sqlite3",
     "setup:fonts": "node scripts/ensure-bundled-fonts.mjs",

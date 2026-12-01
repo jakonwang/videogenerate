@@ -1,7 +1,7 @@
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import App from './ui/App.vue'
-import { i18n } from './i18n'
+import { i18n, setupI18n } from './i18n'
 import { router } from './router'
 import './styles.css'
 import './design-system/themes.css'
@@ -46,5 +46,6 @@ const pinia = createPinia()
 app.use(pinia)
 app.use(i18n)
 app.use(router)
-app.mount('#app')
+// 文案按语言拆包，先加载当前语言再挂载，避免首屏闪出文案 key
+void setupI18n().finally(() => app.mount('#app'))
 

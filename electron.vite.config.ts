@@ -29,6 +29,8 @@ export default defineConfig(({ command }) => {
     build: {
       rollupOptions: {
         input: {
+          // 入口是 bootstrap：装好 V8 编译缓存后再加载 index
+          bootstrap: resolve(__dirname, 'src/main/bootstrap.ts'),
           index: resolve(__dirname, 'src/main/index.ts'),
           backgroundRecordStoreWorker: resolve(__dirname, 'src/main/workers/backgroundRecordStoreWorker.ts'),
           gmvMaxWorker: resolve(__dirname, 'src/main/workers/gmvMaxWorker.ts'),

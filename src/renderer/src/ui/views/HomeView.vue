@@ -38,7 +38,7 @@ import {
   CheckCircle,
   ShoppingCart,
 } from 'lucide-vue-next'
-import heroImage from '@/assets/home-hero.png'
+import heroImage from '@/assets/home-hero.webp'
 import { thumbnailUrl } from '@/lib/localMedia'
 import { useAiProducerStore } from '@/stores/aiProducer'
 import AutopilotDailyPanel from '../components/ai/AutopilotDailyPanel.vue'
