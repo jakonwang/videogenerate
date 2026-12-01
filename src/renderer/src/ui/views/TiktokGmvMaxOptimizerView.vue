@@ -2007,6 +2007,13 @@ const productHasMultipleSkus = computed(() => {
   );
 });
 
+/** TikTok 只返回了目录价区间（最低价和最高价不同）：商品抽屉里显示区间和“需补全规格实际售价”的提示 */
+const productHasCatalogRange = computed(() => {
+  const minimum = String(productDraft.value.catalogMinPrice || "").trim();
+  const maximum = String(productDraft.value.catalogMaxPrice || "").trim();
+  return Boolean(minimum && maximum && minimum !== maximum);
+});
+
 function variantDraftProfitPreview(variant: ProductVariant) {
   const draft = productDraft.value;
   return buildProductProfitPreview(variant.sellingPrice, [
@@ -5245,6 +5252,7 @@ provide(GMV_WORKSPACE_KEY, {
   productDraft,
   productDraftProfitPreview,
   productHasMultipleSkus,
+  productHasCatalogRange,
   removeProductVariant,
   ruleDraft,
   savePolicy,
