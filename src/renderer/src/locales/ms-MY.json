@@ -540,5 +540,4383 @@
       "hide": "Sembunyi",
       "notSet": "Belum ditetapkan"
     }
+  },
+  "gmvMaxTaskEditCost": "Edit kos",
+  "gmvMaxTaskUi": {
+    "pages": {
+      "sop": {
+        "title": "Tugasan hari ini",
+        "subtitle": "Selesaikan isu paling penting sebelum menyiapkan tugasan operasi hari ini."
+      },
+      "overview": {
+        "title": "Gambaran perniagaan",
+        "subtitle": "Semak hasil, risiko utama dan tindakan yang diperlukan."
+      },
+      "growth": {
+        "title": "Pertumbuhan produk",
+        "subtitle": "Selesaikan produk yang tersekat sebelum menyemak peluang pertumbuhan."
+      },
+      "creatives": {
+        "title": "Pengoptimuman kreatif",
+        "subtitle": "Atasi kekurangan dan keletihan kreatif sebelum menyemak prestasi."
+      },
+      "profit": {
+        "title": "Untung dan kos",
+        "subtitle": "Lengkapkan data kos supaya setiap tindakan kekal dilindungi untung."
+      },
+      "campaigns": {
+        "title": "Kempen",
+        "subtitle": "Semak kempen luar biasa dan tindakan disyorkan dahulu."
+      },
+      "actions": {
+        "title": "Menunggu kelulusan",
+        "subtitle": "Semak perubahan, risiko dan bukti sebelum pelaksanaan."
+      },
+      "rules": {
+        "title": "Tetapan automasi",
+        "subtitle": "Konfigurasikan strategi, kebenaran dan skop mengikut matlamat perlindungan."
+      },
+      "audit": {
+        "title": "Log aktiviti",
+        "subtitle": "Jejak permintaan platform, hasil dan ralat dari semasa ke semasa."
+      },
+      "help": {
+        "title": "Bantuan",
+        "subtitle": "Cari aliran kerja yang sepadan dengan isu semasa."
+      }
+    },
+    "allStores": "Semua kedai",
+    "notSynced": "Belum disegerakkan",
+    "scope": "Skop semasa",
+    "updatedAt": "Data dikemas kini",
+    "filters": "Penapis",
+    "catalogDetails": "Butiran katalog",
+    "catalogSummary": "{products} produk, {videos} kreatif",
+    "summary": {
+      "needsAction": "Perlu tindakan",
+      "growthOpportunity": "Peluang pertumbuhan",
+      "testing": "Sedang diuji",
+      "costBlocked": "Tersekat kos",
+      "testBudgetMissing": "Bajet ujian tiada",
+      "fatiguedCreative": "Kreatif letih",
+      "costIncomplete": "Kos tidak lengkap",
+      "costComplete": "Kos lengkap",
+      "storeDefaults": "Lalai kedai",
+      "observing": "Perlu pemerhatian",
+      "normal": "Normal",
+      "pending": "Belum selesai",
+      "executed": "Dilaksanakan",
+      "failed": "Gagal"
+    },
+    "hints": {
+      "productRisk": "Produk berisiko atau tersekat kos",
+      "scaleReady": "Sedia untuk semakan tambah skala",
+      "collectEvidence": "Teruskan mengumpul bukti",
+      "completeProfit": "Lengkapkan model untung dahulu",
+      "testUnavailable": "Ujian kreatif tersekat",
+      "replaceCreative": "Ganti atau kurangkan trafik",
+      "automationBlocked": "Keputusan automasi dan untung tersekat",
+      "profitReady": "Keputusan untung tersedia",
+      "costFallback": "Sandaran untuk kos produk",
+      "pacingRisk": "Terlebih belanja atau data tidak stabil",
+      "underspend": "Penggunaan bajet rendah",
+      "noIntervention": "Tiada campur tangan diperlukan",
+      "awaitingApproval": "Menunggu kelulusan",
+      "observingResult": "Pemerhatian hasil sedang berjalan",
+      "reviewRetry": "Perlu semakan atau cuba semula"
+    },
+    "details": {
+      "health": "Lihat butiran kesihatan",
+      "healthHint": "Normal, terlebih belanja, kurang belanja dan kestabilan",
+      "metricFilters": "Penapis metrik lanjutan",
+      "metricFiltersHint": "Tapis mengikut status, perbelanjaan, pesanan, ROI dan penggunaan",
+      "growthStages": "Lihat peringkat pertumbuhan",
+      "growthStagesHint": "Semak taburan dari mula sejuk hingga tersekat",
+      "productFilters": "Tapis produk",
+      "productFiltersHint": "Tapis mengikut kempen, keadaan produk, peruntukan dan metrik",
+      "actionFilters": "Tapis tindakan kelulusan",
+      "actionFiltersHint": "Tapis mengikut kempen, jenis tindakan, risiko dan susunan",
+      "backtest": "Lihat ujian balik sejarah",
+      "backtestHint": "{count} larian untuk pengesahan strategi",
+      "auditFilters": "Tapis log aktiviti",
+      "auditFiltersHint": "Tapis mengikut kempen, status pelaksanaan dan tindakan",
+      "capabilities": "Lihat kebenaran platform",
+      "capabilitiesHint": "{enabled} / {total} keupayaan tersedia"
+    }
+  },
+  "gmvMaxSimpleNav": {
+    "primaryLabel": "Navigasi utama GMV MAX",
+    "secondaryLabel": "Ruang kerja semasa",
+    "today": "Hari ini",
+    "todayTitle": "Ruang kerja hari ini",
+    "todaySubtitle": "Selesaikan isu paling penting, siapkan tugasan hari ini, kemudian buka butiran operasi penuh.",
+    "catalog": "Produk dan kreatif",
+    "products": "Produk",
+    "approvals": "Kelulusan",
+    "settings": "Tetapan dan audit",
+    "filters": "Penapis",
+    "queueKicker": "Fokus hari ini",
+    "queueTitle": "Perkara untuk hari ini",
+    "queueSubtitle": "Selesaikan isu produk mengikut keutamaan dan buka butiran hanya apabila bukti diperlukan.",
+    "fullWorkspace": "Buka ruang kerja penuh",
+    "fullWorkspaceHint": "Kos, kreatif, data tambahan dan sejarah tersedia di sini."
+  },
+  "gmvMaxCoach": {
+    "title": "Jurulatih pelaburan AI",
+    "normal": "Produk normal",
+    "observing": "Perlu pemerhatian",
+    "actionRequired": "Perlu tindakan",
+    "suggestedActions": "Cadangan hari ini",
+    "refresh": "Jana semula keputusan AI",
+    "refreshed": "Keputusan AI dikemas kini",
+    "stage": "Peringkat semasa",
+    "historyPeak": "Puncak sejarah",
+    "recentBaseline": "Garis dasar terkini",
+    "recovery": "Kadar pemulihan",
+    "budgetUtilization": "Penggunaan bajet",
+    "diagnosis": "Diagnosis AI",
+    "plan": "3 hari seterusnya",
+    "evidence": "Bukti",
+    "guardrails": "Had perlindungan perubahan",
+    "unavailable": "Keputusan peraturan tersedia, keputusan AI tidak tersedia",
+    "dayLabel": "Hari {day}",
+    "actionLabels": {
+      "hold": "Kekalkan tetapan semasa",
+      "roiChange": "Ubah ROI sasaran",
+      "budgetChange": "Ubah bajet",
+      "profitProtection": "Guna perlindungan untung",
+      "creativeTest": "Jalankan ujian kreatif",
+      "manualExternal": "Urus secara luaran"
+    },
+    "evidenceMetrics": {
+      "currentGmv": "GMV semasa",
+      "currentRoi": "ROI semasa",
+      "recoveryRate": "Kadar pemulihan",
+      "budgetUtilization": "Penggunaan bajet",
+      "actualRoi": "ROI sebenar",
+      "breakEvenRoi": "ROI pulang modal",
+      "cvrTrend": "Trend CVR",
+      "ctrTrend": "Trend CTR"
+    },
+    "evidenceDetails": {
+      "currentGmv": "{comparison}. Purata hasil terkini berbanding tempoh sebelumnya.",
+      "currentRoi": "{comparison}. Kecekapan semasa berbanding paras untung minimum yang ditetapkan.",
+      "recoveryRate": "{comparison}. Pemulihan GMV terkini berbanding puncak sejarah.",
+      "budgetUtilization": "{comparison}. Sama ada penggunaan bajet sedang mengehadkan penghantaran iklan."
+    },
+    "guardrailValues": {
+      "aiUnavailable": "AI tidak tersedia; guna bukti peraturan deterministik sahaja.",
+      "approval": "Semua perubahan platform memerlukan kelulusan.",
+      "roiLimit": "Perubahan ROI terhad kepada +/-{value}.",
+      "budgetLimit": "Kenaikan bajet terhad kepada {value}%."
+    }
+  },
+  "gmvMaxDecisionScope": {
+    "queue": "Barisan keputusan operasi",
+    "queueHint": "Semak had untung, kelajuan dan tindakan seterusnya untuk kempen produk dan LIVE mengikut tahap risiko.",
+    "items": "keputusan"
+  },
+  "gmvMaxCockpit": {
+    "scope": "Skop semasa",
+    "lifecycle": "Kitaran hayat",
+    "running": "Sedang berjalan",
+    "paused": "Dijeda",
+    "closed": "Ditutup",
+    "exception": "Anomali",
+    "freshness": "Kesegaran data",
+    "fresh": "Data terkini",
+    "needsSync": "Perlu disegerakkan"
+  },
+  "gmvMaxDetailDrawer": {
+    "title": "Butiran objek operasi",
+    "close": "Tutup butiran",
+    "tabsLabel": "Tab butiran objek",
+    "tabs": {
+      "decision": "Penilaian sistem",
+      "tasks": "Tugasan hari ini",
+      "metrics": "Metrik utama",
+      "creative": "Analisis kreatif",
+      "history": "Sejarah bukti"
+    },
+    "systemJudgement": "Penilaian sistem",
+    "noIssue": "Tiada isu yang memerlukan tindakan segera. Teruskan memerhati data.",
+    "target": "Sasaran",
+    "freshness": "Kesegaran",
+    "handleIssue": "Urus isu",
+    "todayPlan": "Pelan hari ini",
+    "metricsTitle": "Metrik utama",
+    "metricsSubtitle": "Hasil semasa dan had yang dilindungi",
+    "metricSignal": "Daripada hari penghantaran lengkap terkini",
+    "dataFreshness": "Cap masa data",
+    "creativeTitle": "Analisis kreatif",
+    "historyTitle": "Sejarah bukti",
+    "historySubtitle": "Aktiviti SOP automatik dan kelulusan",
+    "noHistory": "Tiada sejarah"
+  },
+  "gmvMaxSopActionLabels": {
+    "pauseCurrent": "Jeda kitaran semasa",
+    "pauseCurrentHint": "Jeda kitaran SOP produk atau LIVE semasa supaya tiada tugasan harian baharu dijana.",
+    "resumeCurrent": "Sambung kitaran semasa",
+    "resumeCurrentHint": "Sambung kitaran SOP semasa dan teruskan menjana tugasan harian.",
+    "startCycle": "Mulakan kitaran operasi baharu",
+    "startCycleHint": "Pilih produk atau kempen LIVE dalam skop semasa dan cipta kitaran SOP baharu."
+  },
+  "gmvMaxExecutionTruth": {
+    "shadowSuggestion": "Cadangan bayangan",
+    "shadowApprovalHint": "Ini hanya cadangan bayangan. Luluskan dan laksanakan untuk menulis secara sebenar ke TikTok melalui MCP.",
+    "approveAndExecute": "Lulus dan laksana",
+    "batchApproveAndExecute": "Lulus dan laksana pukal",
+    "platformAccepted": "Diterima oleh TikTok",
+    "platformVerified": "Disahkan di TikTok",
+    "platformState": "Status pelaksanaan platform",
+    "requestId": "ID permintaan TikTok"
+  },
+  "gmvMaxDecision": {
+    "navigation": "Pusat Keputusan",
+    "title": "Pusat Keputusan Operasi GMV Max",
+    "subtitle": "Sistem membaca data penghantaran, mengelaskan keadaan produk, mencipta tindakan harian dan menjejak eksperimen yang diluluskan.",
+    "productDecisions": "Barisan keputusan produk",
+    "productDecisionsHint": "Semak status produk, had untung, kelajuan dan tindakan seterusnya mengikut tahap risiko.",
+    "product": "Produk",
+    "products": "produk",
+    "statusLabel": "Klasifikasi",
+    "health": "Kesihatan",
+    "roiSet": "ROI Sebenar / Sasaran / Pulang Modal / Marginal",
+    "velocity": "Kelajuan / Penggunaan",
+    "todayAction": "Tindakan hari ini",
+    "activeExperiments": "Eksperimen aktif",
+    "writeBlocked": "diagnosis sahaja",
+    "viewReason": "Lihat sebab",
+    "diagnosisOnly": "Diagnosis sahaja",
+    "empty": "Segerakkan dan kira semula untuk menjana keputusan produk.",
+    "priority": {
+      "p0": "P0 Bertindak sekarang",
+      "p0Hint": "Eksperimen untung atau pertumbuhan perlu disemak",
+      "p1": "P1 Optimumkan hari ini",
+      "p1Hint": "Isu kreatif, penukaran atau trafik",
+      "p2": "P2 Perhati",
+      "p2Hint": "Produk sihat dan calon tambah skala"
+    },
+    "status": {
+      "S1": "Mula sejuk",
+      "S2": "Untung stabil",
+      "S3": "ROI tinggi, kelajuan rendah",
+      "S4": "Belanja tinggi, ROI rendah",
+      "S5": "Keletihan kreatif",
+      "S6": "Kesesakan penukaran",
+      "S7": "Siling trafik"
+    },
+    "actions": {
+      "collect_data": "Kumpul data mula sejuk",
+      "hold": "Kekalkan tetapan semasa",
+      "roi_unlock": "Cipta eksperimen buka kunci ROI",
+      "stop_scaling": "Henti tambah skala dan periksa kecekapan",
+      "creative_expansion": "Cipta tugasan pengembangan kreatif",
+      "conversion_repair": "Baiki penukaran produk",
+      "product_expansion": "Kembangkan produk dan pintu masuk trafik",
+      "auto_budget": "Semak tambah skala Auto Budget",
+      "max_delivery": "Semak mod penghantaran pecutan",
+      "profit_protection": "Lindungi untung sekarang",
+      "rollback_roi": "Luluskan pengembalian ROI"
+    }
+  },
+  "gmvMaxSopVideoWorkbench": {
+    "gradeEmpty": "Tiada kreatif dalam gred ini. Pilih gred lain.",
+    "gradeFilter": "Tapis mengikut gred kreatif",
+    "page": "Halaman {current}/{total}, {count} item",
+    "sort": {
+      "label": "Susun mengikut",
+      "profit": "Anggaran sumbangan untung",
+      "score": "Skor kecerdasan",
+      "roi": "ROI tertinggi",
+      "gmv": "GMV tertinggi",
+      "spend": "Belanja tertinggi",
+      "orders": "Pesanan terbanyak",
+      "latest": "Data terbaharu"
+    },
+    "actions": {
+      "title": "Tindakan penghantaran kreatif",
+      "approvalHint": "Tindakan ini mencipta permintaan kelulusan sebelum sebarang penulisan ke platform.",
+      "heat": "Panaskan kreatif",
+      "heatTest": "Panaskan untuk pengesahan",
+      "heatHint": "Tambah atau pulihkan kreatif ke kumpulan kempen ini supaya TikTok boleh memperuntukkan trafik semula.",
+      "exclude": "Kecualikan kreatif",
+      "excludeHint": "Alih keluar kreatif daripada kumpulan kempen ini dan sahkan status platform selepas pelaksanaan.",
+      "protected": "Pemenang dilindungi",
+      "dataBlocked": "Liputan data operasi tidak mencukupi. Lengkapkan data dan kira semula dahulu.",
+      "staleBlocked": "Data sudah lapuk. Segerakkan laporan terkini dahulu.",
+      "observationBlocked": "Pemerhatian satu pemboleh ubah aktif untuk {days} hari penghantaran lagi.",
+      "pendingBlocked": "Kreatif ini sudah mempunyai tindakan yang menunggu kelulusan atau pemerhatian.",
+      "heatCreated": "Tindakan panaskan kreatif telah dicipta. Semak dalam Tindakan.",
+      "excludeCreated": "Tindakan kecualikan kreatif telah dicipta. Semak dalam Tindakan."
+    }
+  },
+  "gmvMaxSopVideo": {
+    "title": "Wawasan Video Pemenang",
+    "subtitle": "Semak pratonton video, prestasi penghantaran dan analisis berasaskan bukti. Tiada draf video dicipta secara automatik.",
+    "videoList": "Senarai video",
+    "days": "hari",
+    "noData": "Tiada data",
+    "previewUnavailable": "Muka depan tidak dipulangkan oleh TikTok",
+    "previewHint": "Segerakkan produk dan kreatif untuk mendapatkan muka depan dan butiran video.",
+    "preview": "Main pratonton",
+    "performanceLabel": "Prestasi video",
+    "videoId": "ID Video",
+    "source": "Sumber",
+    "authorization": "Kebenaran",
+    "delivery": "Penayangan",
+    "period": "Tempoh laporan",
+    "notAvailable": "Tiada data",
+    "playDepth": "Kadar tontonan 6 saat",
+    "analysisTitle": "Analisis sistem",
+    "freshness": {
+      "fresh": "Data terkini",
+      "stale": "Data lapuk",
+      "missing": "Laporan tiada"
+    },
+    "details": "Tunjuk butiran bukti",
+    "intelligenceScore": "Skor kecerdasan",
+    "roiTrend": "Trend ROI",
+    "samples": "Sampel laporan",
+    "lastSynced": "Penyegerakan terakhir",
+    "empty": "Tiada data video untuk produk ini. Segerakkan produk dan kreatif dahulu.",
+    "sources": {
+      "owned": "Video milik kedai",
+      "affiliate": "Video dibenarkan afiliasi",
+      "product_card": "Kad produk",
+      "unknown": "Sumber tidak diketahui"
+    },
+    "analysis": {
+      "data_missing": "Tiada laporan penayangan peringkat video. Segerakkan data sebelum menilai prestasi.",
+      "media_unavailable": "Laporan mengandungi video ini, tetapi TikTok belum memulangkan kulit atau URL mainnya. Segerakkan produk dan kreatif sekali lagi.",
+      "data_stale": "Laporan terkini lebih lama daripada dua hari lengkap, jadi kesimpulan ini hanya rujukan sejarah.",
+      "profitable_winner": "ROI mencapai sasaran berkesan dan ada pesanan. Lindungi penayangan dan terus pantau kualiti trafik.",
+      "conversion_gap": "Klik baik tetapi penukaran lemah. Semak halaman produk, harga, tawaran dan inventori dahulu.",
+      "opening_weak": "CTR lemah. Perbaiki dua saat pertama, bingkai pembukaan dan manfaat utama produk.",
+      "retention_weak": "Kadar tontonan 6 saat lemah. Pendekkan pengenalan dan tunjukkan hasil produk lebih awal.",
+      "fatigue_risk": "ROI menurun sekurang-kurangnya 15 peratus. Semak keletihan kreatif sebelum menambah bajet.",
+      "delivery_inactive": "Video ini tidak ditayangkan. Sahkan kebenaran dan konfigurasi kreatif kempen dahulu.",
+      "stable_observation": "Tiada anomali jelas. Kekalkan tetapan semasa dan kumpul lebih banyak hari penayangan lengkap."
+    }
+  },
+  "gmvMaxStructuredValues": {
+    "withinCompleteDays": "Dalam {count} hari penayangan lengkap terkini",
+    "values": {
+      "pending": "Menunggu",
+      "approved": "Diluluskan",
+      "rejected": "Ditolak",
+      "approved_or_rejected": "Diluluskan atau ditolak",
+      "complete": "Data lengkap",
+      "incomplete": "Data tidak lengkap",
+      "missing": "Tiada",
+      "derived": "Dikira sistem",
+      "api": "TikTok API",
+      "manual": "Input manual",
+      "csv": "Import CSV",
+      "failed": "Gagal",
+      "completed": "Selesai",
+      "active": "Penayangan aktif",
+      "verified_recovery": "Pemulihan disahkan",
+      "verified_platform_value": "Nilai platform disahkan",
+      "latest_delivery_date": "Tarikh penayangan terkini",
+      "current_day_spend": "Perbelanjaan hari ini",
+      "live_metrics": "Metrik LIVE",
+      "seller_center": "Seller Center",
+      "seller_center_evidence": "Bukti Seller Center",
+      "preparing": "Menyediakan",
+      "sop": "Pengiraan semula SOP",
+      "refresh": "Segar semula ruang kerja",
+      "before": "Sebelum pelaksanaan",
+      "after": "Selepas pelaksanaan",
+      "add": "Tambah kreatif",
+      "remove": "Kecualikan kreatif",
+      "rotate": "Ganti kreatif",
+      "allow": "Lindungi",
+      "deny": "Kecualikan",
+      "product_cost_coverage_is_below_95_percent_of_campaign_spend": "Liputan kos produk di bawah 95 peratus perbelanjaan kempen."
+    }
+  },
+  "gmvMaxRuntime": {
+    "workspaceTimeout": "Segar semula SOP tamat masa. Data semasa dikekalkan. Cuba lagi sebentar lagi.",
+    "shadowDaysRequired": "Mod bayang telah selesai {completed} hari. {remaining} hari lagi diperlukan sebelum automasi langsung boleh didayakan.",
+    "creativeVerificationPending": "Perubahan kreatif untuk kempen ini sedang disahkan. Tunggu pengesahan selesai sebelum mencuba lagi.",
+    "sessionVerificationPending": "Rangsangan kreatif untuk kempen ini sedang disahkan. Tunggu pengesahan selesai sebelum mencuba lagi.",
+    "actionVerificationPending": "Perubahan untuk kempen ini sedang disahkan. Tunggu pengesahan selesai sebelum mencuba lagi.",
+    "sessionItemUnsupported": "Kad produk tidak boleh dirangsang sebagai kreatif. Pilih kreatif dengan ID item video yang sah.",
+    "sessionIdentityRequired": "Video ini tiada kebenaran identiti TikTok dan belum boleh dirangsang. Segerakkan data kebenaran kreatif dahulu."
+  },
+  "gmvMaxIssueResolutions": {
+    "severity": {
+      "must_fix": "Wajib dibaiki",
+      "recommended": "Disyorkan",
+      "observing": "Dalam pemerhatian",
+      "resolved": "Diselesaikan"
+    },
+    "actions": {
+      "profit": "Lengkapkan kos",
+      "supplemental": "Tambah data",
+      "creatives": "Urus kreatif",
+      "actions": "Semak kelulusan",
+      "sync": "Segerak sekarang",
+      "audit": "Lihat audit",
+      "seller_center": "Selesaikan",
+      "none": "Tiada tindakan"
+    },
+    "objectContext": "{product} / {campaign}",
+    "currentValue": "Semasa",
+    "targetValue": "Diperlukan",
+    "evidenceSource": "Sumber bukti",
+    "solution": "Penyelesaian",
+    "allIssues": "Semua isu",
+    "externalEyebrow": "OPERASI SELLER CENTER",
+    "openSellerCenter": "Buka Seller Center",
+    "copyChecklist": "Salin senarai semak",
+    "checklistCopied": "Senarai semak operasi disalin.",
+    "operationDate": "Tarikh operasi",
+    "actualValue": "Tetapan sebenar",
+    "evidenceNote": "Bukti penyelesaian",
+    "evidencePlaceholder": "Catat lokasi, nilai sebelum dan selepas, serta hasil pengesahan",
+    "screenshotRef": "Rujukan tangkapan skrin atau rekod",
+    "screenshotOptional": "Laluan setempat atau ID rekod (pilihan)",
+    "observationStarts": "Penghantaran akan mengunci pemboleh ubah lain dan memulakan pemerhatian tiga hari penayangan.",
+    "recordAndObserve": "Rekod dan perhati",
+    "externalRecorded": "Operasi luaran direkodkan. Pemerhatian telah bermula.",
+    "executionFailed": "Pelaksanaan platform gagal",
+    "failureUnknown": "Tiada ralat khusus dipulangkan.",
+    "verifyBeforeRetry": "Platform mungkin telah menerima penulisan. Sahkan keadaan sebenar sebelum mencuba semula.",
+    "safeToRetry": "Tiada penulisan berlaku. Baiki punca dan cuba semula.",
+    "reviewAudit": "Semak audit dan keadaan platform dahulu.",
+    "steps": {
+      "open_profit": "Buka kos untuk produk semasa",
+      "complete_costs": "Lengkapkan kos harga, pembelian, logistik, komisen dan pemulangan",
+      "save_and_recalculate": "Simpan dan kira semula lantai keuntungan",
+      "open_supplemental": "Buka data tambahan untuk produk semasa",
+      "enter_target_roi": "Masukkan ROI sasaran platform semasa dan tarikh",
+      "open_creatives": "Buka kreatif untuk kempen semasa",
+      "review_supply": "Semak kreatif yang layak, penerokaan dan pemenang terdahulu",
+      "create_candidates": "Tambah calon ujian atau variasi Winner",
+      "sync_data": "Segerakkan kempen, laporan, produk dan kreatif",
+      "wait_complete_days": "Tunggu sehingga bukti hari lengkap mencapai keperluan polisi",
+      "collect_orders": "Kekalkan satu pemboleh ubah dan kumpul bukti pesanan",
+      "review_profit_evidence": "Semak ROI sebenar, untung bersih dan lantai keuntungan",
+      "open_actions": "Buka tindakan tertunda untuk kempen semasa",
+      "approve_one_variable": "Luluskan satu pemboleh ubah dan mulakan pemerhatian",
+      "verify_costs": "Sahkan definisi kos dan bayaran balik",
+      "review_reduction": "Semak pengurangan bajet atau perubahan ROI dilindungi",
+      "review_candidates": "Semak kreatif dengan tera, klik dan pesanan",
+      "run_protected_test": "Jalankan ujian kreatif dilindungi",
+      "wait_three_delivery_days": "Kumpul tiga hari penayangan lengkap yang menguntungkan",
+      "wait_seven_delivery_days": "Kumpul tujuh hari penayangan lengkap yang menguntungkan",
+      "verify_binding": "Sahkan pengikatan akaun, kedai dan kempen",
+      "verify_disabled_reason": "Sahkan sebab kempen dinyahdayakan",
+      "confirm_readiness": "Sahkan inventori, kos, status produk, ROI sasaran dan sokongan LIVE",
+      "record_external_change": "Rekod tetapan sebenar dan bukti",
+      "verify_latest_delivery": "Sahkan penayangan terkini dalam tempoh dua hari lengkap",
+      "verify_campaign_delivery": "Sahkan kempen menghasilkan perbelanjaan atau pesanan",
+      "enter_product_budget": "Masukkan bajet peringkat produk dan tarikh",
+      "enter_intraday_spend": "Masukkan perbelanjaan hari ini dan masa pengumpulan",
+      "verify_report_coverage": "Sahkan semua tarikh laporan tujuh hari terkini",
+      "review_mature_evidence": "Semak garis dasar 30 hari, 7 hari terkini dan 7 hari sebelumnya",
+      "keep_single_variable": "Ubah satu pemboleh ubah sahaja",
+      "observe_three_delivery_days": "Tunggu tiga hari penayangan sebelum menilai",
+      "enter_live_metrics": "Masukkan data LIVE UV, tempoh tinggal, klik, pesanan dan pesanan berbayar",
+      "review_failure": "Semak ralat, keadaan penulisan dan audit",
+      "review_approval": "Semak nilai sebelum dan selepas, kemudian luluskan atau tolak",
+      "open_seller_center": "Buka kedai dan kempen yang sepadan di Seller Center",
+      "change_one_variable": "Ubah hanya pemboleh ubah yang dinyatakan oleh tugasan ini",
+      "review_sync_error": "Semak fasa yang terganggu dan ralat",
+      "retry_sync": "Jalankan penyegerakan yang sama sekali lagi"
+    },
+    "items": {
+      "profit_model_incomplete": {
+        "title": "Model keuntungan produk tidak lengkap",
+        "reason": "Sistem tidak dapat mengesahkan sama ada penayangan menguntungkan.",
+        "solution": "Lengkapkan input harga dan kos, kemudian kira semula lantai keuntungan.",
+        "completion": "Diselesaikan apabila liputan kos dan lantai keuntungan yang sah tersedia."
+      },
+      "target_roi_missing": {
+        "title": "ROI sasaran tiada",
+        "reason": "Sasaran platform semasa tidak tersedia.",
+        "solution": "Masukkan ROI sasaran dan tarikh datanya untuk produk ini.",
+        "completion": "Diselesaikan selepas ROI sasaran yang sah disimpan."
+      },
+      "creative_supply_below_target": {
+        "title": "Bekalan kreatif di bawah sasaran",
+        "reason": "Kumpulan ujian lebih kecil daripada keperluan polisi.",
+        "solution": "Tambah variasi Winner dan calon baharu di ruang kerja kreatif kempen.",
+        "completion": "Diselesaikan apabila kumpulan mencapai minimum polisi."
+      },
+      "complete_days_below_target": {
+        "title": "Bukti hari lengkap tidak mencukupi",
+        "reason": "Tempoh semasa tidak dapat menyokong perubahan yang selamat.",
+        "solution": "Segerakkan laporan dan tunggu hari penayangan lengkap yang mencukupi.",
+        "completion": "Diselesaikan apabila hari lengkap mencapai sasaran polisi."
+      },
+      "orders_below_target": {
+        "title": "Bukti pesanan tidak mencukupi",
+        "reason": "Pesanan belum mencapai ambang keputusan.",
+        "solution": "Kekalkan tetapan satu pemboleh ubah dan kumpul pesanan yang sah.",
+        "completion": "Diselesaikan apabila pesanan mencapai sasaran polisi."
+      },
+      "roi_below_profit_floor": {
+        "title": "ROI di bawah lantai keuntungan",
+        "reason": "Penayangan semasa mungkin mengalami kerugian.",
+        "solution": "Semak kos dan kualiti trafik, kemudian luluskan satu perubahan dilindungi.",
+        "completion": "Diselesaikan selepas ROI pulih dan pemerhatian lulus."
+      },
+      "net_profit_negative": {
+        "title": "Anggaran untung bersih negatif",
+        "reason": "Anggaran keuntungan selepas kos dan bayaran balik di bawah sifar.",
+        "solution": "Sahkan kos, kemudian ubah hanya bajet, kreatif atau tawaran.",
+        "completion": "Diselesaikan apabila anggaran untung bersih tidak negatif."
+      },
+      "winner_missing": {
+        "title": "Tiada kreatif pemenang terbukti",
+        "reason": "Tiada kreatif yang memenuhi keperluan penukaran dan keuntungan.",
+        "solution": "Jalankan ujian calon dilindungi di ruang kerja kreatif.",
+        "completion": "Diselesaikan selepas sekurang-kurangnya satu Winner disahkan."
+      },
+      "three_profitable_days_required": {
+        "title": "Tiga hari menguntungkan diperlukan",
+        "reason": "Peningkatan skala memerlukan tiga hari penayangan lengkap yang menguntungkan.",
+        "solution": "Kekalkan tetapan dan teruskan penyegerakan.",
+        "completion": "Diselesaikan secara automatik selepas tiga hari yang layak."
+      },
+      "seven_profitable_days_required": {
+        "title": "Tujuh hari menguntungkan diperlukan",
+        "reason": "Operasi stabil memerlukan tujuh hari penayangan yang menguntungkan.",
+        "solution": "Kekalkan peraturan satu pemboleh ubah dan teruskan pemerhatian.",
+        "completion": "Diselesaikan secara automatik selepas tujuh hari yang layak."
+      },
+      "campaign_binding_missing": {
+        "title": "Pengikatan kempen tiada",
+        "reason": "Pengikatan akaun, kedai atau kempen yang sah tidak tersedia.",
+        "solution": "Segerak semula dan sahkan kebenaran serta pengikatan kedai.",
+        "completion": "Diselesaikan apabila pengikatan dipulihkan."
+      },
+      "campaign_disabled": {
+        "title": "Kempen dinyahdayakan",
+        "reason": "Prestasi pemulihan tidak dapat disahkan semasa penayangan dinyahdayakan.",
+        "solution": "Sahkan sebab penyahdayaan dan kesediaan sebelum merekod perubahan luaran.",
+        "completion": "Diselesaikan selepas penayangan bersambung dengan bukti baharu."
+      },
+      "delivery_data_stale": {
+        "title": "Data penayangan lapuk",
+        "reason": "Tarikh penayangan terakhir lebih lama daripada dua hari lengkap.",
+        "solution": "Segerakkan laporan dan sahkan keadaan kempen jika data masih lapuk.",
+        "completion": "Diselesaikan dengan bukti penayangan daripada dua hari lengkap terakhir."
+      },
+      "delivery_missing": {
+        "title": "Tiada data penayangan aktif",
+        "reason": "Tiada perbelanjaan atau pesanan dikesan.",
+        "solution": "Segerakkan dan sahkan bahawa kempen benar-benar ditayangkan.",
+        "completion": "Diselesaikan selepas perbelanjaan atau pesanan yang sah muncul."
+      },
+      "product_budget_missing": {
+        "title": "Bajet produk tiada",
+        "reason": "Penggunaan dan kelajuan produk tidak dapat dikira.",
+        "solution": "Masukkan bajet peringkat produk dalam data tambahan.",
+        "completion": "Diselesaikan selepas bajet yang sah tersedia."
+      },
+      "intraday_spend_missing": {
+        "title": "Perbelanjaan hari ini tiada",
+        "reason": "Kelajuan semasa tidak dapat dibandingkan dengan sejarah.",
+        "solution": "Masukkan perbelanjaan intrahari dan tarikh pengumpulannya.",
+        "completion": "Diselesaikan selepas perbelanjaan intrahari yang sah tersedia."
+      },
+      "report_coverage_low": {
+        "title": "Liputan laporan rendah",
+        "reason": "Terlalu banyak tarikh tujuh hari terkini yang tiada.",
+        "solution": "Segerakkan laporan dan sahkan zon waktu serta tarikh statistik.",
+        "completion": "Diselesaikan apabila liputan mencapai 80 peratus."
+      },
+      "mature_dormant_recovery": {
+        "title": "Pemulihan produk matang perlu disahkan",
+        "reason": "Penayangan dinyahdayakan, lapuk atau tiada.",
+        "solution": "Sahkan inventori, kos, status, ROI sasaran dan sokongan LIVE.",
+        "completion": "Beralih ke pemerhatian selepas kesediaan dan penayangan pulih."
+      },
+      "mature_diagnosis_required": {
+        "title": "Kawalan produk matang tidak lengkap",
+        "reason": "Liputan terlalu rendah untuk tindakan tulis yang selamat.",
+        "solution": "Tambah bajet produk, perbelanjaan intrahari dan ROI sasaran.",
+        "completion": "Tindakan tulis dibuka pada liputan 80 peratus."
+      },
+      "mature_velocity_constrained": {
+        "title": "Kelajuan produk matang terhad",
+        "reason": "ROI kukuh tetapi penggunaan bajet rendah.",
+        "solution": "Semak satu perubahan bajet produk dan perhati selama tiga hari.",
+        "completion": "Diselesaikan apabila perbelanjaan meningkat dengan ROI dan penukaran yang stabil."
+      },
+      "mature_scale_ready": {
+        "title": "Produk matang sedia untuk peningkatan skala terkawal",
+        "reason": "ROI dan penggunaan memenuhi syarat peningkatan skala.",
+        "solution": "Kekalkan landasan keuntungan dan lengkapkan tiga hari penayangan yang menguntungkan.",
+        "completion": "Maju selepas pemerhatian lulus."
+      },
+      "mature_quality_decay": {
+        "title": "Kualiti trafik produk matang menurun",
+        "reason": "ROI menurun atau jatuh di bawah lantai sementara perbelanjaan berterusan.",
+        "solution": "Semak kualiti trafik dan luluskan hanya satu tindakan dilindungi.",
+        "completion": "Diselesaikan selepas ROI pulih dan pemerhatian stabil."
+      },
+      "mature_competitive_decay": {
+        "title": "Daya saing produk matang menurun",
+        "reason": "ROI dan penggunaan bajet semakin lemah.",
+        "solution": "Baiki sama ada kreatif atau tawaran, bukan kedua-duanya.",
+        "completion": "Diselesaikan selepas kelajuan dan ROI pulih."
+      },
+      "mature_growth_ceiling": {
+        "title": "Produk matang mencapai siling pertumbuhan",
+        "reason": "ROI stabil tetapi pertumbuhan GMV terhad.",
+        "solution": "Cipta kreatif generasi kedua dan kembangkan sumber trafik.",
+        "completion": "Diselesaikan selepas bekalan baharu mewujudkan pertumbuhan tambahan."
+      },
+      "mature_healthy_hold": {
+        "title": "Produk matang sihat",
+        "reason": "Tiada kerugian, anomali atau risiko peningkatan skala yang aktif.",
+        "solution": "Kekalkan tetapan semasa dan pantau.",
+        "completion": "Tiada tindakan diperlukan."
+      },
+      "live_metrics_missing": {
+        "title": "Data penukaran LIVE tiada",
+        "reason": "Data LIVE UV, tempoh tinggal, klik atau pesanan berbayar tidak lengkap.",
+        "solution": "Lengkapkan medan corong LIVE untuk instans ini.",
+        "completion": "Diselesaikan selepas metrik LIVE utama tersedia."
+      },
+      "approval_pending": {
+        "title": "Satu pelarasan menunggu kelulusan",
+        "reason": "Tindakan dilindungi telah dicipta tetapi belum disemak.",
+        "solution": "Semak nilai, tempoh bukti dan had keuntungan, kemudian luluskan atau tolak.",
+        "completion": "Diselesaikan selepas kelulusan dilaksanakan atau ditolak."
+      },
+      "recommendation_failed": {
+        "title": "Pelarasan platform gagal",
+        "reason": "Penulisan platform tidak selesai atau tidak dapat disahkan.",
+        "solution": "Semak ralat dan audit. Cuba semula hanya jika tiada penulisan berlaku.",
+        "completion": "Diselesaikan selepas status platform dan pemulihan disahkan."
+      },
+      "observation_active": {
+        "title": "Perubahan satu pemboleh ubah sedang diperhatikan",
+        "reason": "Satu intervensi aktif dan pemboleh ubah lain dikunci.",
+        "solution": "Kekalkan tetapan dan segerakkan tiga hari tayangan.",
+        "completion": "Sistem menilai dan mengekalkan atau mengembalikan selepas pemerhatian."
+      },
+      "sync_interrupted": {
+        "title": "Penyegerakan sebelumnya terganggu",
+        "reason": "Aplikasi ditutup atau kehilangan proses penyegerakan.",
+        "solution": "Semak fasa terakhir dan cuba semula penyegerakan yang sama.",
+        "completion": "Diselesaikan selepas penyegerakan baharu selesai."
+      },
+      "external_campaign_setup": {
+        "title": "Sahkan tetapan kempen dan mod tayangan",
+        "reason": "Pelancaran produk baharu atau LIVE perlu mengesahkan tetapan platform.",
+        "solution": "Sahkan kempen dan tetapan Max Delivery, kemudian rekod nilai sebenar.",
+        "completion": "Pemerhatian bermula selepas bukti dihantar."
+      },
+      "external_delivery_mode": {
+        "title": "Sahkan mod tayangan",
+        "reason": "Peringkat ini memerlukan semakan Max Delivery berbanding Target ROI.",
+        "solution": "Tukar mod tayangan sahaja dan rekod nilai sebenarnya.",
+        "completion": "Pemerhatian tiga hari bermula selepas bukti dihantar."
+      },
+      "external_auto_budget": {
+        "title": "Sahkan kelayakan Auto Budget",
+        "reason": "Auto Budget memerlukan hari berkeuntungan dan kesediaan sokongan yang lengkap.",
+        "solution": "Sahkan inventori dan sokongan LIVE, kemudian rekod keadaan sebenar.",
+        "completion": "Pemerhatian tiga hari bermula selepas bukti dihantar."
+      },
+      "external_promotion_schedule": {
+        "title": "Konfigurasi jadual promosi",
+        "reason": "Tayangan promosi memerlukan bajet dan tempoh tarikh yang jelas.",
+        "solution": "Konfigurasi jadual dan rekod tetapan sebenar.",
+        "completion": "Diselesaikan selepas bukti jadual lengkap dihantar."
+      },
+      "external_manual_intervention": {
+        "title": "Rekod tindakan satu pemboleh ubah di Seller Center",
+        "reason": "Tetapan ini tidak boleh ditulis melalui antara muka semasa.",
+        "solution": "Tukar satu pemboleh ubah seperti diarahkan dan rekod hasilnya.",
+        "completion": "Pemerhatian bermula selepas nilai sebenar dan bukti dihantar."
+      }
+    }
+  },
+  "gmvMaxSopUi": {
+    "identifierCopied": "ID produk disalin.",
+    "creativeLabel": "Kreatif",
+    "notIdentified": "Belum dikenal pasti",
+    "noActiveDelivery": "Tiada tayangan aktif",
+    "currentObject": "Objek semasa",
+    "campaignLabel": "Kempen",
+    "changeObject": "Tukar produk",
+    "copyProductId": "Salin ID produk",
+    "systemDecision": "Keputusan sistem",
+    "phaseGuidance": "Objek ini dalam {phase}. Selesaikan tugasan hari ini dahulu.",
+    "profitFloorLabel": "Had keuntungan",
+    "automationPausedHint": "Auto SOP dijeda dan tidak akan mencipta diagnosis atau pelarasan baharu.",
+    "automationEnabledHint": "Auto SOP aktif. Sistem terus mendiagnosis, manakala setiap pelarasan masih memerlukan kelulusan.",
+    "automationSettings": "Tetapan Auto SOP",
+    "automationMode": "Mod operasi",
+    "recalculateNow": "Kira semula sekarang",
+    "todayTasks": "Tugasan hari ini",
+    "itemsPending": "belum selesai",
+    "sellerCenterRequired": "Tindakan luaran: selesaikan di Seller Center",
+    "markComplete": "Tandakan selesai",
+    "todayComplete": "Tugasan hari ini selesai",
+    "todayCompleteHint": "Sistem akan menilai semula selepas penyegerakan data seterusnya.",
+    "completedTasks": "Selesai",
+    "keyData": "Data utama",
+    "keyDataHint": "Enam metrik untuk keputusan semasa",
+    "hideAllMetrics": "Sembunyikan semua metrik",
+    "viewAllMetrics": "Lihat semua metrik",
+    "sopProgress": "Peringkat SOP",
+    "currentStep": "Peringkat {current} daripada {total}",
+    "fullDiagnosis": "Diagnosis penuh dan sejarah",
+    "fullDiagnosisHint": "Semak kesegaran data, kesihatan, kunci pemerhatian dan perbandingan tempoh.",
+    "notAvailable": "Tidak diberikan",
+    "insufficientData": "Data tidak mencukupi",
+    "historicalWinners": "Kreatif menang terdahulu",
+    "itemsUnit": "item",
+    "winnerRatioHint": "Kreatif menang terdahulu yang menguntungkan dilindungi daripada pembuangan pukal.",
+    "supplementalHint": "Tambah hanya data operasi yang tidak tersedia daripada API untuk produk ini.",
+    "dataObject": "Objek data",
+    "dataDate": "Tarikh data",
+    "batchTools": "Alat pukal",
+    "dnaHint": "S menang, A teruskan, B sahkan, C calon buang.",
+    "grades": {
+      "s": "Menang",
+      "a": "Teruskan",
+      "b": "Sahkan",
+      "c": "Calon buang"
+    },
+    "pickerTitle": "Pilih produk untuk diurus",
+    "pickerEyebrow": "RUANG KERJA GMV MAX SOP",
+    "pickerHint": "Setiap produk menunjukkan kempen, kedai dan status semasanya.",
+    "pickerSearch": "Cari produk, ID produk, kempen atau kedai",
+    "storeFilter": "Tapis mengikut kedai",
+    "allStores": "Semua kedai",
+    "objectsUnit": "objek",
+    "currentlySelected": "Dipilih",
+    "productIdLabel": "ID Produk",
+    "noMatchingObjects": "Tiada produk sepadan",
+    "noMatchingObjectsHint": "Cuba nama produk, ID, kempen atau kata kunci kedai."
+  },
+  "gmvMaxSopAutomationExtended": {
+    "superseded": "Digantikan",
+    "results": {
+      "blocker_resolution_task": "Penghalang bukti semasa telah ditukar kepada satu tugasan penyelesaian.",
+      "new_product_readiness_task": "Kesediaan pelancaran produk baharu sedang dilengkapkan secara automatik.",
+      "new_product_cold_start_task": "Semakan permulaan sejuk produk baharu yang dilindungi sudah sedia.",
+      "new_product_scaling_task": "Semakan penskalaan produk baharu yang dilindungi sudah sedia.",
+      "new_product_matrix_task": "Tugasan matriks produk dan kreatif sudah sedia.",
+      "new_product_factory_task": "Tugasan kilang kreatif produk baharu sudah sedia.",
+      "new_product_steady_task": "Semakan operasi stabil produk baharu sudah sedia.",
+      "live_readiness_task": "Tugasan kesediaan pelancaran LIVE sudah sedia.",
+      "live_cold_start_task": "Tugasan permulaan sejuk LIVE yang dilindungi sudah sedia.",
+      "live_growth_task": "Tugasan pengoptimuman pertumbuhan LIVE sudah sedia.",
+      "live_steady_task": "Semakan operasi stabil LIVE sudah sedia."
+    }
+  },
+  "gmvMaxSopAutomation": {
+    "enable": "Dayakan Auto SOP",
+    "disable": "Jeda Auto SOP",
+    "enabled": "Automasi aktif",
+    "disabled": "Automasi dijeda",
+    "runNow": "Jalankan automasi SOP sekarang",
+    "waiting": "Menunggu penilaian automatik pertama",
+    "nextRun": "Larian seterusnya",
+    "enabledMessage": "Automasi SOP didayakan.",
+    "disabledMessage": "Automasi SOP dijeda.",
+    "modeSaved": "Mod automasi SOP disimpan.",
+    "runCompleted": "Automasi SOP selesai.",
+    "modes": {
+      "diagnostic_only": "Tugasan diagnostik sahaja",
+      "draft_actions": "Cipta draf kelulusan secara automatik"
+    },
+    "results": {
+      "observe_intervention": "Satu intervensi sedang diperhatikan. Tindakan baharu kekal dikunci.",
+      "phase_review": "Fasa SOP semasa dan tugasan harian telah dimuat semula secara automatik.",
+      "recovery_task": "Tugasan diagnosis kesediaan pemulihan sudah sedia.",
+      "controls_task": "Tugasan kawalan produk yang tiada sudah sedia.",
+      "creative_task": "Tugasan kreatif generasi kedua dan draf Winner telah dimuat semula.",
+      "hold": "Produk sihat. Tetapan semasa kekal tidak berubah.",
+      "diagnostic_task": "Tugasan diagnostik dicipta tanpa tindakan penulisan.",
+      "product_budget_external": "Intervensi luaran bajet produk sedang menunggu pengesahan.",
+      "profit_observation_task": "Penskalaan kekal dikunci sehingga tiga hari tayangan berkeuntungan selesai.",
+      "auto_budget_external": "Tugasan luaran Auto Budget sedang menunggu pengesahan.",
+      "roi_approval_draft": "Pelarasan ROI dilindungi sedang menunggu kelulusan."
+    }
+  },
+  "gmvMaxSopOnboarding": {
+    "managed": "kempen terurus",
+    "autoStarted": "dimulakan automatik",
+    "waitingData": "menunggu data jualan",
+    "sources": {
+      "manual": "Persediaan manual",
+      "automatic": "Pengambilalihan automatik"
+    }
+  },
+  "gmvMaxMatureLabels": {
+    "lastReport": "Tarikh laporan terakhir",
+    "explicitZeroSeparated": "Nilai sifar eksplisit diasingkan daripada tarikh yang tiada"
+  },
+  "gmvMaxMaturePhases": {
+    "names": {
+      "recovery_diagnosis": "Diagnosis Pemulihan",
+      "single_variable_repair": "Pembaikan Satu Pemboleh Ubah",
+      "controlled_scaling": "Penskalaan Terkawal",
+      "second_generation_creatives": "Kreatif Generasi Kedua",
+      "traffic_pool_expansion": "Pengembangan Kolam Trafik",
+      "stable_operations": "Operasi Stabil"
+    },
+    "days": {
+      "recovery_diagnosis": "Sahkan tayangan dan data",
+      "single_variable_repair": "Satu pemboleh ubah pada satu masa",
+      "controlled_scaling": "Perhatikan tiga hari tayangan",
+      "second_generation_creatives": "25 / 55 / 20",
+      "traffic_pool_expansion": "Pengembangan produk dan LIVE",
+      "stable_operations": "Perlindungan keuntungan berterusan"
+    }
+  },
+  "gmvMaxMature": {
+    "track": "Trek SOP",
+    "autoTrack": "Kesan trek secara automatik",
+    "overrideTrack": "Ganti trek",
+    "overrideReason": "Masukkan sebab menggantikan trek",
+    "overrideSaved": "Trek SOP telah dikemas kini.",
+    "productAge": "Umur produk",
+    "lastDelivery": "Tarikh tayangan terakhir",
+    "health": "Kesihatan produk matang",
+    "coverage": "Liputan skor",
+    "dataCoverage": "Liputan data",
+    "writeReady": "Tindakan kelulusan tersedia",
+    "diagnosisOnly": "Tugasan diagnosis sahaja",
+    "observation": "Kunci pemerhatian",
+    "deliveryDaysRemaining": "hari tayangan berbaki",
+    "protectedWinners": "Winner Dilindungi",
+    "deliveryDays": "Hari tayangan",
+    "missingDays": "Hari tiada data",
+    "tracks": {
+      "new_product": "Produk baharu",
+      "mature_product": "Produk matang",
+      "live": "LIVE"
+    },
+    "freshness": {
+      "fresh": "Data terkini",
+      "stale": "Data lapuk",
+      "missing": "Tiada data tayangan"
+    },
+    "states": {
+      "dormant_recovery": "Diagnosis pemulihan produk matang",
+      "diagnosis_required": "Data diperlukan",
+      "velocity_constrained": "Kelajuan terhad",
+      "scale_ready": "Sedia untuk skala",
+      "quality_decay": "Kemerosotan kualiti trafik",
+      "competitive_decay": "Kemerosotan daya saing",
+      "growth_ceiling": "Had pertumbuhan",
+      "healthy_hold": "Kekal sihat"
+    },
+    "baselines": {
+      "baseline30d": "30 hari lepas",
+      "recent7d": "7 hari terkini",
+      "previous7d": "7 hari sebelumnya"
+    },
+    "actions": {
+      "verify_recovery_readiness": "Sahkan dahulu sebab dinyahdayakan, inventori, kos, status produk, sokongan LIVE dan sumber Target ROI.",
+      "complete_product_controls": "Tambah bajet produk, perbelanjaan intrahari dan Target ROI sebelum mencipta tindakan pelarasan.",
+      "review_single_budget_increase": "Semak satu perubahan bajet produk, kemudian perhatikan tiga hari tayangan penuh.",
+      "prepare_controlled_scaling": "Kekalkan trek keuntungan dan sediakan penskalaan terkawal tanpa Auto Budget atau Max Delivery.",
+      "review_traffic_quality": "Semak kualiti trafik dan had keuntungan sebelum menambah bajet.",
+      "refresh_offer_or_creative": "Baiki sama ada tawaran atau kreatif sebagai satu pemboleh ubah.",
+      "prepare_second_generation_creatives": "Bina generasi seterusnya dengan 25 peratus Winner dilindungi, 55 peratus variasi Winner dan 20 peratus konsep baharu.",
+      "keep_current_settings": "Kekalkan tetapan semasa dan pantau tanpa menukar berbilang pemboleh ubah."
+    }
+  },
+  "gmvMaxSop": {
+    "tab": "SOP 30 Hari",
+    "title": "SOP Operasi 30 Hari GMV MAX",
+    "subtitle": "Satukan permulaan sejuk, penskalaan, bekalan kreatif, penukaran LIVE dan bukti keuntungan dalam satu kitaran operasi harian.",
+    "empty": "Belum ada SOP dimulakan",
+    "emptyHint": "Pilih kempen yang disegerakkan dan mulakan kitaran operasi dilindunginya.",
+    "liveScope": "Skop kempen LIVE",
+    "currentDay": "Hari Semasa",
+    "profitFloor": "Had ROI Keuntungan",
+    "completeDays": "Hari Lengkap",
+    "profitableDays": "Hari Berkeuntungan Berturut-turut",
+    "liveScore": "Skor LIVE",
+    "blockedTitle": "Kemajuan peringkat disekat oleh bukti",
+    "phases": {
+      "preparation": "Persediaan",
+      "cold_start": "Permulaan Sejuk",
+      "scaling": "Skala",
+      "matrix": "Matriks Produk",
+      "factory": "Kilang Kreatif",
+      "steady": "Keadaan Stabil"
+    },
+    "phaseDays": {
+      "preparation": "Hari 0",
+      "cold_start": "Hari 1-7",
+      "scaling": "Hari 8-14",
+      "matrix": "Hari 15-21",
+      "factory": "Hari 22-30",
+      "steady": "Hari 31+"
+    },
+    "status": {
+      "active": "Aktif",
+      "blocked": "Disekat",
+      "paused": "Dijeda",
+      "completed": "Selesai"
+    },
+    "start": {
+      "title": "Mulakan kitaran operasi",
+      "hint": "Kitaran produk memerlukan satu Hero SKU. Kitaran LIVE menggunakan kempen yang disegerakkan.",
+      "campaign": "Pilih kempen",
+      "productId": "ID Hero SKU",
+      "productName": "Nama Hero SKU"
+    },
+    "actions": {
+      "start": "Mulakan SOP",
+      "pause": "Jeda",
+      "resume": "Sambung",
+      "completeTask": "Selesaikan tugasan",
+      "template": "Templat CSV",
+      "retry": "Cuba semula"
+    },
+    "messages": {
+      "started": "Kitaran operasi SOP aktif.",
+      "active": "SOP telah disambung semula.",
+      "paused": "SOP telah dijeda.",
+      "taskCompleted": "Tugasan harian selesai.",
+      "metricsSaved": "Metrik tambahan disimpan dan get SOP dikira semula.",
+      "metricsImported": "{count} baris metrik tambahan diimport.",
+      "draftCreated": "Draf Winner DNA telah dicipta."
+    },
+    "errors": {
+      "campaignRequired": "Pilih kempen yang disegerakkan dahulu."
+    },
+    "metrics": {
+      "spend": "Perbelanjaan",
+      "gmv": "GMV",
+      "roi": "ROI",
+      "orders": "Pesanan",
+      "aov": "AOV",
+      "costPerOrder": "Kos setiap Pesanan",
+      "ctr": "CTR",
+      "cvr": "CVR",
+      "creativeExplorationRate": "Kadar Penerokaan Kreatif",
+      "winningCreativeCount": "Kreatif Menang",
+      "liveUvToOrderCvr": "CVR LIVE UV ke Pesanan",
+      "netRoi": "ROI Bersih"
+    },
+    "tasks": {
+      "title": "Jadual Operasi Harian",
+      "subtitle": "Satu rentak semakan dari data pagi hingga tutup harian.",
+      "external": "Selesaikan secara manual di Seller Center",
+      "empty": "Tugasan operasi hari ini belum tersedia."
+    },
+    "taskKinds": {
+      "data_review": "09:00 Semakan Data",
+      "creative_review": "10:00 Semakan Kreatif",
+      "winner_variations": "11:00 Variasi Winner",
+      "ad_adjustment": "14:00 Pelarasan Dilindungi",
+      "live_review": "18:00 Semakan LIVE",
+      "daily_close": "23:00 Tutup Harian",
+      "external_operation": "Operasi Seller Center"
+    },
+    "taskDescriptions": {
+      "data_review": "Semak GMV, perbelanjaan, ROI, pesanan, AOV dan GMV Bersih.",
+      "creative_review": "Semak eksplorasi, kreatif baharu, Winner dan sekatan penghantaran.",
+      "winner_variations": "Sediakan 5 hingga 10 draf menggunakan campuran variasi 70/20/10.",
+      "ad_adjustment": "Semak perbelanjaan, ROI, penggunaan bajet, kreatif dan pesanan sebelum meluluskan perubahan.",
+      "live_review": "Semak LIVE UV, klik produk, penukaran dan GMV.",
+      "daily_close": "Rekod GMV akhir, kos iklan, ROI, pesanan, bayaran balik dan ROI Bersih.",
+      "external_operation": "Sahkan tetapan yang diperlukan di Seller Center dan rekod bukti penyelesaian."
+    },
+    "input": {
+      "title": "Data Perniagaan Tambahan",
+      "subtitle": "Isi medan yang tiada daripada antara muka TikTok semasa atau import secara pukal.",
+      "refundAmount": "Jumlah Bayaran Balik",
+      "netGmv": "GMV Bersih",
+      "liveUv": "LIVE UV",
+      "liveStayRate": "Kadar Kekal %",
+      "productClicks": "Klik Produk",
+      "addToCart": "Tambah ke Troli",
+      "orders": "Pesanan",
+      "paidOrders": "Pesanan Berbayar",
+      "productBudget": "Bajet Produk",
+      "targetRoi": "ROI Sasaran",
+      "intradaySpend": "Perbelanjaan Hari Ini",
+      "deliveryMode": "Mod Penghantaran",
+      "autoBudgetEnabled": "Bajet Automatik",
+      "inventoryReady": "Inventori Sedia",
+      "liveReady": "Sokongan LIVE Sedia",
+      "notProvided": "Tidak diberikan",
+      "yes": "Ya",
+      "no": "Tidak",
+      "deliveryModes": {
+        "targetRoi": "ROI Sasaran",
+        "maxDelivery": "Penghantaran Maksimum"
+      },
+      "sourcePriority": "Data API diutamakan. Rekod CSV dan manual kekal sebagai bukti sandaran."
+    },
+    "automationTasks": {
+      "rollback": {
+        "title": "Semak pengunduran intervensi",
+        "description": "Semak pengunduran yang disediakan sebelum pemboleh ubah lain boleh berubah."
+      },
+      "recovery": {
+        "title": "Sahkan kesediaan pemulihan produk matang",
+        "description": "Sahkan status penghantaran, inventori, kos, keadaan produk, sokongan LIVE dan sumber ROI sasaran."
+      },
+      "creative": {
+        "title": "Sediakan bekalan kreatif dilindungi",
+        "description": "Segar semula variasi Winner dan konsep baharu sambil melindungi kreatif yang terbukti."
+      },
+      "budget": {
+        "title": "Semak tindakan bajet dilindungi",
+        "description": "Sahkan bukti bajet peringkat produk dan kekalkan peraturan pemerhatian tiga hari penghantaran."
+      },
+      "profit": {
+        "title": "Semak bukti keuntungan dan ROI",
+        "description": "Sahkan lantai keuntungan, ROI sasaran dan bukti hari lengkap sebelum kelulusan."
+      },
+      "live": {
+        "title": "Semak kesediaan operasi LIVE",
+        "description": "Sahkan bukti penukaran LIVE, inventori, tawaran dan kempen."
+      },
+      "review": {
+        "title": "Semak keputusan SOP automatik",
+        "description": "Selesaikan tugasan bukti semasa sebelum SOP diteruskan."
+      }
+    },
+    "dna": {
+      "title": "Winner DNA dan Serahan Variasi",
+      "subtitle": "Winner mencipta draf video mod manual yang boleh diguna semula tanpa menghantar penjanaan berbayar.",
+      "creative": "Kreatif",
+      "grade": "Gred",
+      "draft": "Draf Video",
+      "empty": "Winner DNA muncul selepas kreatif mencapai status Winner.",
+      "status": {
+        "pending": "Menyediakan",
+        "created": "Draf Sedia",
+        "failed": "Draf Gagal"
+      }
+    },
+    "blockers": {
+      "profit_model_incomplete": "Lengkapkan kos produk dan input keuntungan",
+      "target_roi_missing": "Tetapkan ROI sasaran yang sah",
+      "creative_supply_below_target": "Bekalan kreatif di bawah sasaran polisi",
+      "complete_days_below_target": "Bukti hari lengkap di bawah sasaran polisi",
+      "orders_below_target": "Bukti pesanan di bawah sasaran polisi",
+      "roi_below_profit_floor": "ROI di bawah lantai keuntungan dilindungi",
+      "net_profit_negative": "Anggaran untung bersih negatif",
+      "winner_missing": "Tiada kreatif Winner yang terbukti",
+      "three_profitable_days_required": "Tiga hari berturut-turut yang menguntungkan diperlukan",
+      "seven_profitable_days_required": "Tujuh hari berturut-turut yang menguntungkan diperlukan",
+      "campaign_binding_missing": "Kempen atau pautan yang disegerakkan tiada",
+      "campaign_disabled": "Kempen dinyahdayakan",
+      "delivery_data_stale": "Data penghantaran lebih lama daripada dua hari lengkap"
+    }
+  },
+  "gmvMaxSyncProgress": {
+    "eyebrow": "SALURAN DATA SELAMAT",
+    "dataTitle": "Menyegerakkan Data Penghantaran",
+    "catalogTitle": "Menyegerakkan Produk dan Kreatif",
+    "preparing": "Mewujudkan sambungan selamat dan menyemak skop penyegerakan",
+    "dataRunning": "Menyegerakkan akaun, kedai, kempen dan data kreatif",
+    "catalogRunning": "Menyegerakkan katalog produk, identiti dibenarkan dan kreatif video",
+    "sop": "Mengira semula peringkat SOP, tugasan harian dan Winner DNA",
+    "refreshing": "Penyegerakan jauh selesai. Menyegar semula ruang kerja tempatan",
+    "complete": "Penyegerakan selesai. Data terkini sudah sedia",
+    "failed": "Penyegerakan tidak selesai. Semak ralat sebelum mencuba semula",
+    "blocked": "Tindakan ruang kerja dikunci semasa penyegerakan",
+    "failedAccess": "Penyegerakan dihentikan. Cuba semula atau kembali ke ruang kerja.",
+    "dismiss": "Kembali ke Ruang Kerja",
+    "keepOpen": "Pastikan aplikasi terus berjalan",
+    "backgroundHint": "Penyegerakan diteruskan di latar belakang dan ruang kerja ini masih boleh digunakan.",
+    "currentObject": "Peringkat semasa",
+    "lastUpdated": "Kemas kini terakhir",
+    "jobId": "ID Tugasan",
+    "steps": {
+      "prepare": "Sediakan penyegerakan",
+      "data": "Segerakkan data penghantaran",
+      "catalog": "Segerakkan produk dan kreatif",
+      "sop": "Kira semula SOP",
+      "refresh": "Segar semula ruang kerja"
+    }
+  },
+  "gmvMaxRecovery": {
+    "acknowledge": "Akui dan nyahsekat"
+  },
+  "gmvMaxCampaignRecommendations": {
+    "open": "Lihat cadangan belum selesai untuk kempen ini",
+    "title": "Cadangan Belum Selesai",
+    "subtitle": "Kempen ini mempunyai {count} cadangan menunggu semakan",
+    "empty": "Kempen ini tiada cadangan belum selesai."
+  },
+  "gmvMaxCampaignMetrics": {
+    "period": "Data lengkap untuk julat tarikh dipilih",
+    "realtime": "Masa nyata hari ini"
+  },
+  "gmvMaxCoverage": {
+    "exchange": "Liputan Kadar Pertukaran Sah"
+  },
+  "gmvMaxOperations": {
+    "netProfit": "Anggaran Untung Bersih",
+    "estimatedSource": "Dianggar daripada model kos yang dikonfigurasi",
+    "protectedSpend": "Perbelanjaan di bawah lantai keuntungan dilindungi",
+    "spendCoverage": "liputan kos perbelanjaan",
+    "profitPriority": "Disusun mengikut kesan untung unjuran",
+    "today": "Keutamaan Hari Ini",
+    "todaySubtitle": "Semak dahulu kesan untung unjuran tertinggi yang mempunyai bukti mencukupi.",
+    "noTodayActions": "Tiada cadangan pengoptimuman yang perlu diberi perhatian.",
+    "projectedProfit": "Perubahan Untung Unjuran",
+    "projectedGmv": "Perubahan GMV Unjuran",
+    "confidence": "Keyakinan",
+    "sortProfit": "Susun ikut Untung Unjuran",
+    "selected": "{count} cadangan dipilih",
+    "sameRiskRequired": "Kelulusan pukal memerlukan satu tahap risiko",
+    "batchApprove": "Luluskan Pilihan",
+    "batchApproved": "{count} cadangan telah diproses.",
+    "clearSelection": "Kosongkan pilihan",
+    "selectAction": "Pilih cadangan",
+    "stop": "Henti Kecemasan",
+    "resume": "Sambung Automasi",
+    "stopActive": "Operasi tulis TikTok sebenar dijeda.",
+    "paused": "Operasi tulis TikTok sebenar telah dijeda.",
+    "resumed": "Operasi tulis TikTok sebenar telah disambung semula.",
+    "lastSuccess": "Larian Berjaya Terakhir",
+    "failures": "Kegagalan Berturut-turut",
+    "recoveryTasks": "Tugasan Pemulihan",
+    "storeIssues": "Pusat isu kedai",
+    "mustFix": "mesti dibaiki",
+    "evidenceImage": "Tangkapan skrin operasi",
+    "chooseImage": "Pilih imej",
+    "submitEvidence": "Hantar untuk pengesahan",
+    "confirmVerification": "Sahkan keadaan platform",
+    "awaitingVerification": "Bukti disimpan. Sahkan keadaan sebenar platform sebelum pemerhatian bermula.",
+    "verificationStarted": "Keadaan platform disahkan. Pemerhatian tiga hari penghantaran telah bermula.",
+    "pendingHint": "Serahan akan melalui pengesahan platform sebelum pemerhatian bermula.",
+    "verificationHint": "Pemerhatian hanya bermula selepas nilai sebenar platform disahkan.",
+    "verification": {
+      "title": "Keadaan platform perlu disahkan",
+      "reason": "Operasi luaran telah direkodkan, tetapi tetapan platform belum disahkan.",
+      "solution": "Buka semula Seller Center, bandingkan nilai sebenar dan rekod bukti pengesahan.",
+      "completion": "Pemerhatian tiga hari penghantaran bermula selepas nilai sepadan."
+    }
+  },
+  "gmvMaxRecommendationUi": {
+    "suggestion": "Cadangan",
+    "reason": "Sebab:",
+    "simulation": "Simulasi sahaja",
+    "simulationHint": "Merekod cadangan tanpa mengubah penghantaran langsung.",
+    "unchanged": "Tiada perubahan",
+    "notAvailable": "Data tidak mencukupi",
+    "statisticsPeriod": "Tempoh laporan",
+    "dateTo": "hingga",
+    "actionTypes": {
+      "budget": "Laraskan bajet",
+      "roi": "Laraskan ROI sasaran",
+      "creative": "Urus kreatif",
+      "status": "Tukar status penghantaran",
+      "session": "Cipta rangsangan kreatif",
+      "portfolio": "Pindahkan bajet kempen",
+      "other": "Optimumkan penghantaran"
+    },
+    "actions": {
+      "removeCreative": "Jeda kreatif tidak cekap ini",
+      "rotateCreative": "Ganti kreatif tidak cekap",
+      "addCreative": "Tambah kreatif baharu untuk ujian"
+    },
+    "reasons": {
+      "creativeZeroOrders": "Kreatif ini menghabiskan bajet ujian selama dua hari penghantaran lengkap tanpa menjana pesanan.",
+      "creativeBelowProfitFloor": "Kreatif ini mempunyai sekurang-kurangnya tiga pesanan, tetapi ROI masih di bawah 70 peratus lantai keuntungan dilindungi.",
+      "replacementRequired": "Kreatif semasa sudah lesu atau membazir perbelanjaan, dan pengganti perlu disediakan dahulu.",
+      "creativeSupplyRequired": "Kumpulan ujian memerlukan satu lagi kreatif baharu.",
+      "creativeScaleReady": "Kreatif melebihi 120 peratus lantai keuntungan dan memenuhi keperluan pesanan.",
+      "validationScaleReady": "Pengesahan keuntungan dan kadar perbelanjaan lulus. Naikkan bajet sedikit untuk pemerhatian berterusan.",
+      "campaignScaleReady": "ROI dan penggunaan bajet memenuhi keperluan penskalaan selama dua hari penghantaran lengkap.",
+      "campaignBelowProtection": "ROI kekal di bawah lantai keuntungan dilindungi selama dua hari penghantaran lengkap.",
+      "zeroOrderPause": "Perbelanjaan mencecah tiga unit kos pemerolehan sasaran tanpa menjana pesanan.",
+      "intradayOverspend": "Perbelanjaan hari ini terlalu laju sementara kecekapan kekal di bawah ambang dilindungi.",
+      "zeroOrderReduce": "Perbelanjaan mencecah 1.5 unit kos pemerolehan sasaran tanpa menjana pesanan.",
+      "restoreAction": "Tindakan ini memulihkan pelarasan penghantaran sebelumnya.",
+      "fallback": "Sistem menjana cadangan ini daripada data penghantaran semasa. Buka butiran untuk menyemak bukti."
+    }
+  },
+  "gmvMaxGuide": {
+    "kicker": "BERMULA",
+    "title": "Empat langkah ke automasi dilindungi",
+    "connect": "Sambung TikTok",
+    "connectAction": "Lengkapkan kebenaran OAuth",
+    "sync": "Segerakkan Data",
+    "syncAction": "Muatkan akaun, kedai, kempen dan kreatif",
+    "cost": "Konfigurasi Keuntungan",
+    "costAction": "Masukkan kos kedai dan produk",
+    "shadow": "Sahkan Larian Bayangan",
+    "shadowAction": "Jalankan ujian balik dan semak cadangan",
+    "done": "Selesai"
+  },
+  "gmvMaxCurrency": {
+    "display": "Papar dalam CNY",
+    "sourceCurrency": "Mata Wang Akaun",
+    "timezone": "Zon Waktu Akaun",
+    "syncedField": "Disegerakkan daripada akaun TikTok",
+    "timezoneHint": "Disegerakkan secara automatik untuk laporan dan pengoptimuman",
+    "cnyRate": "Kadar Pertukaran CNY",
+    "cnyRateHint": "Nilai CNY bagi satu unit mata wang akaun, disegerakkan secara automatik",
+    "automaticSource": "Kadar automatik",
+    "syncPending": "Menunggu penyegerakan akaun",
+    "syncFailed": "Penyegerakan automatik gagal",
+    "syncFailedHint": "Kadar pertukaran automatik tidak dapat dikemas kini. Kadar sah terakhir dikekalkan jika ada; segerakkan akaun semula untuk mencuba lagi.",
+    "updatedAt": "Kadar Dikemas Kini",
+    "pending": "Kadar Diperlukan",
+    "missingHint": "Segerakkan akaun untuk memuatkan mata wang, zon waktu dan kadar pertukaran CNY secara automatik. Pengoptimuman terus menggunakan mata wang akaun.",
+    "cnyUnit": "CNY",
+    "storeScope": "Skop Kedai",
+    "legacyScope": "Peraturan mata wang akaun lama",
+    "inputConversionHint": "Dipaparkan dalam CNY dan ditukar kepada mata wang akaun semasa disimpan"
+  },
+  "gmvMaxCatalog": {
+    "sync": "Segerakkan Produk dan Kreatif",
+    "products": "Produk GMV MAX",
+    "configured": "Kos Dikonfigurasi",
+    "identities": "Identiti Dibenarkan",
+    "videos": "Video Tersedia",
+    "lastSync": "Penyegerakan Katalog Terakhir",
+    "synced": "Katalog produk dan kreatif telah disegerakkan",
+    "status": "Status Katalog",
+    "syncedAt": "Disegerakkan",
+    "notSynced": "Belum disegerakkan"
+  },
+  "gmvMaxData": {
+    "startDate": "Tarikh Mula",
+    "endDate": "Tarikh Tamat",
+    "applyFilters": "Guna",
+    "allStatuses": "Semua Status",
+    "allCampaigns": "Semua Kempen",
+    "minSpend": "Perbelanjaan Minimum",
+    "minOrders": "Pesanan Minimum",
+    "minRoi": "ROI Minimum",
+    "minUtilization": "Penggunaan Minimum %",
+    "maxCpa": "CPA Maksimum",
+    "minCtr": "CTR Minimum",
+    "applyMetrics": "Guna Metrik",
+    "previous": "Sebelum",
+    "next": "Seterusnya",
+    "loadingPage": "Memuatkan halaman ini...",
+    "pageSummary": "Halaman {current} daripada {total}, {count} rekod"
+  },
+  "gmvMaxPacing": {
+    "allStates": "Semua Keadaan Kadar",
+    "actualExpected": "sebenar / dijangka",
+    "window": "Tetingkap 6 jam",
+    "windowProgress": "selesai",
+    "signal": "Isyarat masa nyata",
+    "samplesConfirmed": "sampel disahkan",
+    "signalState": {
+      "insufficient_data": "Data tidak mencukupi",
+      "stale_data": "Data lapuk",
+      "single_point_anomaly": "Anomali satu titik, sedang diperhati",
+      "normal": "Normal",
+      "under_delivery": "Kurang penghantaran",
+      "over_delivery": "Lebih penghantaran",
+      "roi_decay": "Kemerosotan ROI",
+      "recovering": "Sedang pulih"
+    },
+    "state": {
+      "normal": "Ikut Kadar",
+      "overspend": "Dibelanjakan Awal",
+      "underspend": "Kurang penghantaran",
+      "unstable": "Data Tidak Stabil"
+    },
+    "hint": {
+      "normal": "Perbelanjaan mengikut keluk intrahari yang dilindungi.",
+      "overspend": "Perbelanjaan jauh mendahului keluk yang dijangka.",
+      "underspend": "Penghantaran iklan ketinggalan daripada keluk dijangka. Data hari ini tidak boleh mencetuskan penskalaan.",
+      "unstable": "Dua sampel zon waktu akaun yang monotonik belum tersedia."
+    }
+  },
+  "gmvMaxOfficial": {
+    "storeCount": "kedai",
+    "pendingSuggestions": "Cadangan Tertunda",
+    "protectedCampaigns": "Kempen Dilindungi Untung",
+    "automatedCampaigns": "Kempen Automatik",
+    "suggestions": "Cadangan",
+    "pending": "tertunda",
+    "roiProtection": "Perlindungan ROI",
+    "enhancements": "Peningkatan Aktif",
+    "boostReady": "Sedia Boost Kreatif",
+    "baseline": "Pengoptimuman Asas",
+    "protection": {
+      "eligible": "Layak Dilindungi",
+      "risk": "Bawah Paras Untung",
+      "incomplete": "Kos Tidak Lengkap"
+    },
+    "creativeFunnel": "Corong Pembelajaran Kreatif",
+    "creativeFunnelHint": "Kumpulkan siaran yang disegerakkan ke dalam baris gilir ujian, produktif, letih dan henti rugi.",
+    "trafficSignals": "Isyarat Trafik Kreatif",
+    "trafficSignalsHint": "Purata klik, penukaran dan kedalaman tontonan digunakan untuk mengesan kemerosotan kreatif.",
+    "todayGuard": "Data hari ini hanya untuk perlindungan pembaziran. Pengecualian kreatif memerlukan hari penghantaran yang lengkap.",
+    "funnel": {
+      "measured": "Siaran Berdata",
+      "testing": "Ujian Pembelajaran",
+      "productive": "Produktif",
+      "fatigued": "Letih",
+      "waste": "Baris Gilir Henti Rugi"
+    }
+  },
+  "gmvMaxCampaignWorkspace": {
+    "tabs": {
+      "overview": "Gambaran Kempen",
+      "creatives": "Kreatif Kempen",
+      "products": "Produk Kempen",
+      "automation": "Automasi"
+    },
+    "profitGuard": "Model Perlindungan Untung",
+    "breakEvenRoi": "ROI Pulang Modal",
+    "learning": "Peringkat Pembelajaran & Skala",
+    "costOverrides": "konfigurasi kos",
+    "recentActions": "Tindakan Pengoptimuman Terkini"
+  },
+  "gmvMaxCreativeExperiment": {
+    "eyebrow": "KAWALAN EKSPERIMEN KREATIF",
+    "subtitle": "Bukti penerokaan dilindungi, penggantian kreatif letih dan kesediaan skala untuk kempen ini.",
+    "state": "Status Eksperimen",
+    "states": {
+      "blocked": "Disekat",
+      "supply_needed": "Perlu Bekalan",
+      "testing": "Pembelajaran",
+      "ready": "Sedia Skala",
+      "rotation_pending": "Putaran Tertunda"
+    },
+    "activePool": "Kumpulan Ujian Aktif",
+    "missing": "kurang",
+    "testBudget": "Bajet Ujian",
+    "perCreative": "henti rugi setiap kreatif",
+    "explorationBudget": "Bajet Penerokaan",
+    "ofCampaignBudget": "daripada bajet kempen",
+    "winnerCap": "Kawalan Bahagian Pemenang",
+    "advisoryCap": "had nasihat",
+    "testing": "dalam ujian",
+    "candidateSupply": "Calon Baharu",
+    "toReplace": "berisiko",
+    "candidate": "Calon Seterusnya",
+    "retiring": "Sasaran Penggantian",
+    "noCandidate": "Tiada aset baharu yang layak",
+    "noRetiring": "Tiada penggantian kreatif letih diperlukan",
+    "reviewAction": "Semak Tindakan",
+    "explorationShare": "Bahagian Bajet Penerokaan %",
+    "minPool": "Kumpulan Kreatif Aktif Minimum",
+    "signals": {
+      "profit_guard_incomplete": "Lengkapkan kos produk sebelum penerokaan automatik",
+      "exploration_pool_incomplete": "Kumpulan penerokaan aktif di bawah sasaran",
+      "candidate_supply_missing": "Tiada video baharu yang layak",
+      "fatigued_replacement_ready": "Kreatif letih boleh diganti",
+      "waste_replacement_ready": "Kreatif henti rugi boleh diganti",
+      "winner_protected": "Kreatif pemenang kekal dilindungi",
+      "test_budget_missing": "Tetapkan bajet ujian sebelum bekalan kreatif automatik"
+    }
+  },
+  "gmvMaxCreativeOutcome": {
+    "title": "Keputusan Putaran Kreatif",
+    "successful": "keputusan menguntungkan",
+    "empty": "Keputusan dipaparkan selepas tiga hari lengkap sebelum dan selepas tindakan kreatif dilaksanakan."
+  },
+  "gmvMaxCostScope": {
+    "campaign": "Tetapan Kempen",
+    "storeDefault": "Lalai Kedai"
+  },
+  "gmvMaxRateInput": {
+    "percentUnit": "%",
+    "placeholder": "Contoh: 30",
+    "example": "Masukkan 30 untuk 30%. Jangan masukkan 0.3."
+  },
+  "gmvMaxSku": {
+    "title": "Harga dan Kos SKU",
+    "subtitle": "Konfigurasikan setiap SKU yang boleh dijual. Kos SKU kosong mewarisi lalai produk, kemudian lalai kedai.",
+    "add": "Tambah SKU",
+    "remove": "Buang SKU",
+    "name": "Nama SKU",
+    "price": "Harga Jualan Sebenar Selepas Diskaun",
+    "actualPrice": "Harga sebenar selepas diskaun",
+    "catalogRange": "Julat Harga Katalog Platform",
+    "minimum": "Harga Katalog Minimum",
+    "maximum": "Harga Katalog Maksimum",
+    "rangeWarning": "TikTok hanya memulangkan maklumat katalog, bukan harga transaksi selepas diskaun bagi setiap SKU. Tambah setiap SKU dan harga jualan sebenarnya sebelum perlindungan untung boleh didayakan.",
+    "empty": "Tiada butiran SKU dikonfigurasikan. Pengiraan untung berbilang SKU kekal disekat.",
+    "worstCase": "Untung menggunakan harga jualan sebenar selepas diskaun bagi setiap SKU. Paras ROI dilindungi menggunakan SKU dikonfigurasikan yang paling kurang untung kerana campuran jualan SKU tidak tersedia.",
+    "inherited": "Nilai kosong mewarisi lalai produk atau kedai.",
+    "saved": "Harga diskaun produk dan model kos disimpan."
+  },
+  "gmvMaxCostData": {
+    "allScopes": "Semua Skop Kos",
+    "campaignOverrides": "Kos Produk Kempen",
+    "storeDefaults": "Kos Lalai Produk Kedai",
+    "allCompleteness": "Semua Status Kos",
+    "complete": "Kos Sedia",
+    "incomplete": "Kos Tiada",
+    "completeness": "Status Kos",
+    "completeCount": "Sedia",
+    "incompleteCount": "Perlu Kos",
+    "search": "Cari nama atau ID produk",
+    "empty": "Tiada rekod kos produk sepadan dengan penapis ini.",
+    "currency": "Mata Wang",
+    "inheritedCurrency": "Diwarisi daripada pengiklan",
+    "catalogHint": "Metadata katalog belum disegerakkan",
+    "contributionMargin": "Margin Sumbangan",
+    "protectedFloor": "Paras ROI Dilindungi",
+    "completeCostHint": "Anda boleh simpan data semasa. Penskalaan untung kekal disekat sehingga setiap harga jualan selepas diskaun dan kos lengkap serta untung sumbangan positif.",
+    "importSuccess": "{count} rekod kos produk diimport dalam satu transaksi.",
+    "price": "Harga",
+    "inventory": "Stok",
+    "skuCount": "SKU",
+    "uncategorized": "Tidak Berkategori"
+  },
+  "gmvMaxCampaignLinks": {
+    "creatives": "Lihat Kreatif Kempen",
+    "products": "Lihat Produk Kempen"
+  },
+  "gmvMaxActionData": {
+    "allTypes": "Semua Jenis Tindakan",
+    "allRisks": "Semua Tahap Risiko",
+    "lowRisk": "Risiko Rendah",
+    "mediumRisk": "Risiko Sederhana",
+    "highRisk": "Risiko Tinggi",
+    "sortBy": "Isih mengikut",
+    "sortTime": "Isih mengikut Masa",
+    "sortRisk": "Isih mengikut Risiko",
+    "ascending": "Menaik",
+    "descending": "Menurun",
+    "actionSearch": "Penapis tindakan tepat"
+  },
+  "gmvMaxCapabilities": {
+    "core_read": "Baca Data Akaun",
+    "campaign_write": "Pengurusan Kempen",
+    "product_read": "Baca Data Produk",
+    "creative_read": "Baca Data Kreatif",
+    "creative_write": "Pengurusan Penghantaran Kreatif",
+    "status_write": "Pengurusan Status Penghantaran",
+    "session_read": "Baca Sesi Boost",
+    "session_write": "Pengurusan Sesi Boost"
+  },
+  "gmvMaxProductImage": {
+    "open": "Buka imej produk",
+    "preview": "Pratonton imej produk",
+    "close": "Tutup pratonton imej"
+  },
+  "gmvMaxVideoPreview": {
+    "open": "Pratonton video",
+    "title": "Pratonton video",
+    "close": "Tutup pratonton video",
+    "lazyHint": "Video hanya dimuatkan selepas pratonton dibuka",
+    "openBrowser": "Buka dalam pelayar"
+  },
+  "gmvMaxCreativeBlockers": {
+    "summary": "{costs} kempen mempunyai kos tidak lengkap dan {budgets} kempen tiada bajet ujian kreatif. Hanya cadangan konservatif yang boleh disahkan dijana.",
+    "configure": "Konfigurasi kos dan peraturan"
+  },
+  "gmvMaxCreativeOptimize": {
+    "action": "Optimumkan Kreatif",
+    "completed": "Pengoptimuman kreatif selesai dengan {count} cadangan bekalan, boost, putaran atau pengecualian.",
+    "exclusionQueued": "Kreatif telah ditambah ke senarai pengecualian dan tindakan pengecualian yang boleh disemak telah dibuat."
+  },
+  "gmvMaxNavigation": {
+    "collapse": "Kuncupkan menu ciri",
+    "expand": "Kembangkan menu ciri"
+  },
+  "gmvMaxOperationStatus": {
+    "enable": "Didayakan",
+    "enabled": "Didayakan",
+    "disable": "Dilumpuhkan",
+    "disabled": "Dilumpuhkan",
+    "active": "Aktif",
+    "available": "Tersedia",
+    "authorized": "Dibenarkan",
+    "ready": "Sedia",
+    "inactive": "Tidak Aktif",
+    "deleted": "Dipadam",
+    "cancelled": "Dibatalkan",
+    "ended": "Tamat"
+  },
+  "gmvMaxProfitCoverage": {
+    "label": "Liputan Untung"
+  },
+  "gmvMaxProfit": {
+    "coverage": "Liputan Untung",
+    "netProfit": "Anggaran Untung Bersih",
+    "capitalEfficiency": "Kecekapan Modal",
+    "atRiskSpend": "Perbelanjaan Berisiko",
+    "testSpend": "Perbelanjaan Ujian Produk",
+    "scaleReady": "Kempen Sedia Skala",
+    "empty": "Lengkapkan kos dan segerakkan data hari penuh untuk menjana ringkasan untung."
+  },
+  "gmvMaxProductData": {
+    "allStates": "Semua Status Produk",
+    "allAllocations": "Semua Status Trafik",
+    "minScore": "Skor Minimum"
+  },
+  "gmvMaxBacktest": {
+    "title": "Main Semula Strategi Harian",
+    "subtitle": "Main semula keputusan ujian, pengesahan, penskalaan dan pengecutan produk merentasi hari lengkap terdahulu.",
+    "runs": "main semula",
+    "scope": "Skop",
+    "scaleUp": "Naikkan Skala",
+    "scaleDown": "Turunkan Skala",
+    "hold": "Kekalkan",
+    "transitions": "Perubahan Peringkat",
+    "productProof": "Hari Bukti Produk",
+    "productGateBlocks": "Sekatan Skala Tidak Selamat",
+    "costBlockedDays": "hari disekat kos",
+    "missingEvidenceDays": "hari tiada bukti",
+    "coverageBlocks": "Sekatan Untung",
+    "empty": "Jalankan ujian balik 30 hari untuk menghasilkan bukti strategi harian."
+  },
+  "gmvMaxCalibration": {
+    "title": "Kalibrasi Untung Adaptif",
+    "subtitle": "Gunakan hasil untung sebenar untuk mengetatkan atau meluaskan langkah bajet sambil mematuhi setiap had keselamatan.",
+    "active": "kalibrasi aktif",
+    "source": "Sumber Pembelajaran",
+    "samples": "Sampel",
+    "winRate": "Kadar Menang Tindakan",
+    "profitLift": "Purata Perubahan Untung",
+    "step": "Pendarab Langkah Bajet",
+    "empty": "Hasil tindakan sebenar belum tersedia; langkah strategi asas kekal aktif.",
+    "sources": {
+      "campaign": "Kempen",
+      "store": "Kedai",
+      "preset": "Pratetap Strategi",
+      "none": "Sampel Tidak Mencukupi"
+    },
+    "state": {
+      "learning": "Pembelajaran",
+      "conservative": "Diketatkan",
+      "neutral": "Langkah Asas",
+      "accelerating": "Dipercepat"
+    }
+  },
+  "gmvMaxProductLab": {
+    "title": "Makmal Eksperimen Produk Baharu",
+    "subtitle": "Asingkan ekonomi produk, bukti kreatif dan peruntukan trafik sebelum kempen produk menerima lebih bajet.",
+    "products": "produk dianalisis",
+    "product": "Produk",
+    "stage": "Peringkat Ujian",
+    "profit": "Anggaran Untung",
+    "allocation": "Peruntukan Trafik",
+    "proof": "Bukti Pembelajaran",
+    "nextAction": "Tindakan Seterusnya",
+    "creatives": "kreatif",
+    "protected": "Dilindungi senarai benar",
+    "scaleReady": "Sedia Skala",
+    "scaleReadyHint": "Bukti untung, pesanan dan kreatif lulus",
+    "testing": "Dalam Ujian",
+    "testingHint": "Membina bukti produk dan kreatif",
+    "atRisk": "Berisiko",
+    "atRiskHint": "Kurangkan pembaziran sebelum menambah trafik",
+    "costBlocked": "Disekat Kos",
+    "costBlockedHint": "Lengkapkan model untung sebelum automasi",
+    "empty": "Segerakkan laporan peringkat produk untuk memulakan kitaran pembelajaran produk baharu.",
+    "states": {
+      "blocked": "Disekat",
+      "cold_start": "Mula Sejuk",
+      "testing": "Ujian",
+      "winner": "Pemenang Untung",
+      "scale_ready": "Sedia Skala",
+      "stable": "Stabil",
+      "declining": "Merosot",
+      "losing": "Rugi"
+    },
+    "allocationStates": {
+      "starved": "Kurang Dana",
+      "balanced": "Seimbang",
+      "overfunded": "Lebihan Dana",
+      "blocked": "Disekat"
+    },
+    "actions": {
+      "complete_costs": "Lengkapkan Kos",
+      "collect_data": "Kumpul Data",
+      "test_creatives": "Uji Kreatif",
+      "scale": "Tambah Trafik",
+      "hold": "Kekalkan",
+      "reduce": "Kurangkan Trafik",
+      "exclude": "Kecualikan daripada Skala"
+    },
+    "signals": {
+      "product_denied": "Produk dalam senarai larangan",
+      "cost_data_incomplete": "Data kos tidak lengkap",
+      "product_new": "Produk baharu mempunyai data terhad",
+      "test_budget_exhausted": "Bajet ujian habis tanpa pesanan",
+      "profit_floor_severely_breached": "ROI jauh di bawah paras untung",
+      "product_roi_decay": "ROI produk sedang menurun",
+      "profit_and_creative_proof": "Bukti keuntungan dan kreatif lulus",
+      "product_profit_winner": "Produk menguntungkan",
+      "sample_building": "Sampel pesanan sedang dikumpul",
+      "below_profit_floor": "ROI di bawah lantai keuntungan",
+      "performance_stable": "Prestasi stabil",
+      "product_protected": "Produk dilindungi senarai benar"
+    }
+  },
+  "gmvMaxIntelligence": {
+    "portfolioTitle": "Kumpulan Keuntungan Kedai",
+    "portfolioSubtitle": "Pindahkan bajet dilindungi daripada kempen yang merosot ke kempen yang terbukti untung tanpa menambah jumlah bajet kedai.",
+    "transferReady": "Pemindahan Modal Sedia",
+    "protectedCapital": "modal dilindungi",
+    "donor": "Penderma Bajet",
+    "receiver": "Penerima Skala",
+    "amount": "Jumlah Pindahan",
+    "budgetBeforeAfter": "Semakan Bajet Kedai",
+    "projectedProfit": "Unjuran Peningkatan Keuntungan",
+    "confidence": "Keyakinan",
+    "conserved": "Bajet terpelihara",
+    "notConserved": "Bajet tidak sepadan",
+    "noPortfolio": "Analisis pertumbuhan selepas data keuntungan dan kreatif lengkap tersedia.",
+    "fatigued": "Kreatif Lesu",
+    "creativeState": "Status Pembelajaran",
+    "score": "Skor Kualiti",
+    "roiTrend": "Trend ROI",
+    "status": {
+      "proposed": "Sedia untuk Semakan",
+      "blocked": "Dilindungi"
+    },
+    "creativeStates": {
+      "new": "Baharu",
+      "testing": "Diuji",
+      "winner": "Pemenang",
+      "stable": "Stabil",
+      "fatigued": "Lesu",
+      "waste": "Membazir",
+      "blocked": "Disekat"
+    },
+    "reason": {
+      "insufficient_profit_coverage": "Lengkapkan liputan kos dan keuntungan dahulu",
+      "no_scale_ready_receiver": "Tiada kempen boleh menyerap lebih bajet dengan selamat",
+      "no_eligible_donor": "Tiada kempen tidak cekap yang layak melepaskan bajet",
+      "profit_pool_reallocation": "Calon pemindahan untung positif",
+      "projected_profit_not_positive": "Unjuran peningkatan keuntungan tidak positif",
+      "portfolio_permission_required": "Dayakan kebenaran bajet pada kedua-dua kempen dan keluar mod promosi",
+      "no_compatible_pair": "Tiada pasangan penderma dan penerima yang serasi"
+    }
+  },
+  "gmvMaxLearningFeedback": {
+    "actionProof": "Tindakan Berjaya",
+    "actionLearning": "Kadar Kejayaan Tindakan",
+    "measuredActions": "tindakan diukur",
+    "outcomesTitle": "Pembelajaran Hasil Strategi",
+    "outcomesSubtitle": "Bandingkan tiga hari lengkap sebelum dan selepas setiap tindakan bajet atau ROI yang dilaksanakan.",
+    "result": "Hasil Pembelajaran",
+    "roiBeforeAfter": "ROI Sebelum / Selepas",
+    "profitBeforeAfter": "Keuntungan Sebelum / Selepas",
+    "roiLift": "Perubahan ROI",
+    "profitLift": "Perubahan Keuntungan",
+    "successful": "Bertambah Baik",
+    "needsAdjustment": "Perlu Pelarasan",
+    "noOutcomes": "Tindakan yang dilaksanakan memerlukan tiga hari lengkap selepas tindakan sebelum pembelajaran tersedia.",
+    "signals": {
+      "strategy_feedback_positive": "Tindakan lalu memperbaik hasil",
+      "strategy_feedback_negative": "Tindakan lalu perlu pelarasan"
+    }
+  },
+  "gmvMaxAdvanced": {
+    "tabs": {
+      "creatives": "Kreatif",
+      "profit": "Keuntungan",
+      "actions": "Tindakan"
+    },
+    "shadow": "Bayangan",
+    "actions": {
+      "restore": "Pulihkan",
+      "backtest": "Ujian Balik 30 Hari",
+      "import": "Import CSV",
+      "export": "Eksport CSV"
+    },
+    "fields": {
+      "profitFloor": "Lantai ROI Keuntungan",
+      "ruleName": "Nama Kumpulan Peraturan",
+      "targetCpa": "CPA Sasaran",
+      "testBudget": "Bajet Ujian Kreatif",
+      "shadowMode": "Mod Bayangan",
+      "pilot": "Kempen Perintis",
+      "creative": "Kreatif",
+      "spend": "Perbelanjaan",
+      "store": "Kedai",
+      "productId": "ID Produk",
+      "product": "Produk",
+      "price": "Harga Jualan"
+    },
+    "permissions": {
+      "budget": "Tindakan Bajet",
+      "roi": "Tindakan ROI",
+      "creative": "Tindakan Kreatif",
+      "status": "Tindakan Jeda",
+      "session": "Sesi Boost"
+    },
+    "creatives": {
+      "title": "Prestasi Kreatif",
+      "subtitle": "Prestasi milik sendiri, affiliate dan kad produk mengikut hari lengkap."
+    },
+    "profit": {
+      "title": "Model Keuntungan",
+      "subtitle": "Lalai kedai dan tindihan peringkat produk menentukan lantai ROI dilindungi.",
+      "productOverride": "Tindihan Kos Produk"
+    },
+    "cost": {
+      "purchaseCost": "Kos Belian",
+      "firstMileCost": "Kos Batu Pertama",
+      "lastMileCost": "Kos Batu Terakhir",
+      "warehousingCost": "Kos Pergudangan",
+      "platformCommissionRate": "Kadar Komisen Platform",
+      "creatorCommissionRate": "Kadar Komisen Pencipta",
+      "expectedReturnRate": "Kadar Pemulangan Dijangka",
+      "returnLossRate": "Kadar Kerugian Pemulangan"
+    },
+    "notifications": {
+      "title": "Pemberitahuan Feishu",
+      "enabled": "Dayakan Feishu",
+      "target": "ID Penerima",
+      "daily": "Ringkasan Harian"
+    },
+    "empty": {
+      "creatives": "Tiada data prestasi kreatif telah disegerakkan."
+    }
+  },
+  "gmvMaxLearning": {
+    "tab": "Pertumbuhan",
+    "title": "Pembelajaran Ujian & Skala Produk",
+    "subtitle": "Kelaskan setiap kempen daripada permulaan sejuk hingga skala matang menggunakan bukti keuntungan, kadar perbelanjaan, pesanan dan kreatif hari lengkap.",
+    "analyze": "Analisis Pertumbuhan",
+    "analyzed": "Analisis kitaran hayat pertumbuhan dikemas kini.",
+    "stage": "Kitaran Hayat",
+    "score": "Skor Pertumbuhan",
+    "confidence": "Keyakinan",
+    "recentRoi": "ROI Terkini",
+    "profitFloor": "Lantai Keuntungan",
+    "trend": "Trend ROI",
+    "creativeProof": "Kreatif Pemenang",
+    "actionProof": "Tindakan Berjaya",
+    "nextFocus": "Fokus Seterusnya",
+    "coverage": "Liputan Pembelajaran",
+    "readyToScale": "Sedia untuk Skala",
+    "profitAndPacingPassed": "Ambang keuntungan dan kadar perbelanjaan lulus",
+    "creativeGap": "Jurang Kreatif",
+    "needsWinner": "Kempen masih perlukan pemenang terbukti",
+    "riskQueue": "Baris Gilir Pemulihan",
+    "recoveryFirst": "Pulihkan kecekapan sebelum skala",
+    "actionLearning": "Kadar Kejayaan Tindakan",
+    "measuredActions": "tindakan diukur",
+    "outcomesTitle": "Pembelajaran Hasil Strategi",
+    "outcomesSubtitle": "Bandingkan tiga hari lengkap sebelum dan selepas setiap tindakan bajet atau ROI yang dilaksanakan.",
+    "result": "Hasil Pembelajaran",
+    "roiBeforeAfter": "ROI Sebelum / Selepas",
+    "profitBeforeAfter": "Keuntungan Sebelum / Selepas",
+    "roiLift": "Perubahan ROI",
+    "profitLift": "Perubahan Keuntungan",
+    "successful": "Bertambah Baik",
+    "needsAdjustment": "Perlu Pelarasan",
+    "noOutcomes": "Tindakan yang dilaksanakan memerlukan tiga hari lengkap selepas tindakan sebelum pembelajaran tersedia.",
+    "fromStage": "Dari {stage}",
+    "empty": "Jalankan analisis pertumbuhan selepas data hari lengkap disegerakkan.",
+    "stages": {
+      "cold_start": "Permulaan Sejuk",
+      "exploration": "Penerokaan",
+      "validation": "Pengesahan",
+      "scaling": "Penskalaan",
+      "mature": "Matang",
+      "declining": "Merosot",
+      "blocked": "Disekat"
+    },
+    "stageHint": {
+      "cold_start": "Sediakan bukti kos dan penyiaran",
+      "exploration": "Kumpul pesanan dan uji sudut kreatif",
+      "validation": "Sahkan keuntungan berulang sebelum skala",
+      "scaling": "Tambah bajet secara berperingkat dan dilindungi",
+      "mature": "Kekalkan kecekapan dan segarkan pemenang",
+      "declining": "Pulihkan ROI dan kurangkan pembaziran",
+      "blocked": "Lengkapkan input keuntungan yang diperlukan"
+    },
+    "focus": {
+      "collect_data": "Kumpul data lengkap",
+      "test_creatives": "Uji lebih banyak sudut kreatif",
+      "validate_profit": "Sahkan keuntungan berulang",
+      "scale_budget": "Skalakan bajet berperingkat",
+      "hold_efficiency": "Kekalkan kecekapan keuntungan",
+      "recover_efficiency": "Pulihkan kecekapan",
+      "complete_costs": "Lengkapkan model kos"
+    },
+    "signals": {
+      "cost_data_incomplete": "Data kos tidak lengkap",
+      "insufficient_complete_days": "Hari lengkap tidak mencukupi",
+      "order_sample_small": "Sampel pesanan kecil",
+      "roi_above_scale_threshold": "ROI melepasi ambang skala",
+      "roi_below_profit_floor": "ROI di bawah lantai keuntungan",
+      "budget_absorption_strong": "Penyerapan bajet kuat",
+      "budget_absorption_weak": "Penyerapan bajet lemah",
+      "roi_trend_improving": "Trend ROI bertambah baik",
+      "roi_trend_declining": "Trend ROI menurun",
+      "winning_creative_found": "Kreatif pemenang ditemui",
+      "creative_winner_missing": "Tiada kreatif pemenang",
+      "strategy_feedback_positive": "Tindakan lalu memperbaik hasil",
+      "strategy_feedback_negative": "Tindakan lalu perlu pelarasan"
+    }
+  },
+  "gmvMaxConsole": {
+    "search": "Cari kempen, kedai, hantaran atau pencipta",
+    "allStores": "Semua Kedai",
+    "allTypes": "Semua Jenis",
+    "clearFilters": "Kosongkan Penapis",
+    "connectedLive": "MCP Disambung",
+    "total": "jumlah",
+    "protected": "Dilindungi",
+    "enabled": "Didayakan",
+    "pilots": "perintis",
+    "costCoverage": "Liputan Kos",
+    "assets": "Hantaran Kreatif",
+    "metricRows": "baris metrik",
+    "readiness": "Kesediaan Kempen",
+    "readinessSubtitle": "Buka kempen untuk menyemak lantai keuntungan, kebenaran dan status automasinya.",
+    "viewAll": "Lihat Semua",
+    "automation": "Automasi",
+    "automatic": "automatik",
+    "manual": "Manual",
+    "editPolicy": "Edit Polisi",
+    "newRule": "Peraturan Baharu",
+    "boundCampaigns": "kempen terikat",
+    "createRule": "Cipta Kumpulan Peraturan",
+    "campaignAssignments": "Penetapan Peraturan Kempen",
+    "noRule": "Tiada Kumpulan Peraturan",
+    "configure": "Konfigurasi",
+    "allow": "Benarkan",
+    "deny": "Tolak",
+    "lists": "Senarai Perlindungan",
+    "entries": "entri",
+    "noEntries": "Tiada entri benarkan atau tolak.",
+    "addProductCost": "Tambah Kos Produk",
+    "available": "Tersedia",
+    "unavailable": "Tidak Tersedia",
+    "ruleEditor": "Editor Kumpulan Peraturan",
+    "productEditor": "Editor Kos Produk",
+    "actionDetail": "Butiran Tindakan",
+    "strategy": "Strategi",
+    "safetyMargin": "Margin Keselamatan Keuntungan",
+    "executionMode": "Mod Pelaksanaan",
+    "automationHint": "Dayakan pelaksanaan dilindungi hanya selepas pengesahan bayangan.",
+    "shadowHint": "Rekod keputusan tanpa mengubah TikTok.",
+    "pilotHint": "Hadkan pelaksanaan sebenar kepada kempen perintis ini.",
+    "permissions": "Kebenaran Tindakan",
+    "spend": "Perbelanjaan",
+    "grossRevenue": "Hasil Kasar",
+    "actualRoi": "ROI Sebenar",
+    "pacing": "Kadar Perbelanjaan Bajet",
+    "averageUtilization": "Purata penggunaan bajet",
+    "completeRows": "baris hari lengkap",
+    "previousCompleteDays": "Hari lengkap sebelumnya",
+    "winners": "pemenang",
+    "flowTitle": "Aliran Perbelanjaan dan Pulangan",
+    "flowSubtitle": "Tujuh hari lengkap. Bar membandingkan perbelanjaan dan hasil; nilai menunjukkan ROI harian.",
+    "completeData": "Data Lengkap",
+    "noFlowData": "Tiada data kadar perbelanjaan hari lengkap.",
+    "barValueRoi": "Nilai: ROI",
+    "storeControl": "Kawalan Berbilang Kedai",
+    "storeControlSubtitle": "Bandingkan kesihatan kedai dan masuk ke konteks operasi berfokus.",
+    "dailyBudget": "Bajet harian",
+    "creativeOfficialSubtitle": "Agregat prestasi hantaran dan pencipta hari lengkap sebelum menggunakan kawalan boleh balik.",
+    "posts": "Hantaran",
+    "creators": "Pencipta",
+    "post": "Hantaran / ID",
+    "creator": "Pencipta",
+    "creatorProduct": "Pencipta / Produk",
+    "authorization": "Pemberian Kuasa",
+    "authorizedPosts": "Hantaran Diukur",
+    "zeroOrderWaste": "Pembaziran Tanpa Pesanan",
+    "play6s": "Kadar Tontonan 6s",
+    "performance": "Prestasi",
+    "days": "hari",
+    "unknownCreator": "Pencipta Tidak Diketahui",
+    "noCreators": "Tiada data prestasi pencipta.",
+    "source": {
+      "all": "Semua Sumber",
+      "owned": "Milik Sendiri",
+      "affiliate": "Affiliate",
+      "product_card": "Kad Produk"
+    },
+    "status": {
+      "all": "Semua",
+      "pending": "Belum Selesai",
+      "executed": "Dilaksanakan",
+      "failed": "Gagal"
+    },
+    "flow": {
+      "fast": "Pantas",
+      "stable": "Stabil",
+      "slow": "Perlahan"
+    },
+    "performanceLabel": {
+      "winner": "Prestasi Terbaik",
+      "testing": "Sedang Diuji",
+      "waste": "Pembaziran Tanpa Pesanan",
+      "watch": "Pantau"
+    },
+    "permission": {
+      "budgetPermission": "Bajet",
+      "roiPermission": "Sasaran ROI",
+      "creativePermission": "Kreatif",
+      "statusPermission": "Jeda",
+      "sessionPermission": "Rangsang Sesi"
+    }
+  },
+  "gmvMax": {
+    "title": "Pengoptimum TikTok GMV MAX",
+    "subtitle": "Kawalan kempen, cadangan terlindung dan sejarah perubahan lengkap.",
+    "tabs": {
+      "overview": "Gambaran Keseluruhan",
+      "campaigns": "Kempen",
+      "recommendations": "Cadangan",
+      "policies": "Polisi",
+      "audit": "Sambungan & Audit"
+    },
+    "actions": {
+      "refresh": "Muat Semula",
+      "sync": "Segerakkan Data",
+      "connect": "Sambung TikTok",
+      "disconnect": "Putuskan Sambungan",
+      "evaluate": "Nilai Sekarang",
+      "approve": "Luluskan",
+      "reject": "Tolak",
+      "save": "Simpan"
+    },
+    "metrics": {
+      "connections": "Profil Disambungkan",
+      "campaigns": "Kempen",
+      "pending": "Menunggu Semakan",
+      "automatic": "Kempen Automatik"
+    },
+    "connection": {
+      "title": "Sambungan TikTok",
+      "subtitle": "Profil OAuth diasingkan daripada akaun Creative Studio."
+    },
+    "scheduler": {
+      "title": "Penjadual",
+      "subtitle": "Penyegerakan diteruskan semasa aplikasi disembunyikan ke dulang.",
+      "lastRun": "Larian Terakhir",
+      "nextRun": "Larian Seterusnya",
+      "dataCutoff": "Had Data",
+      "previousDay": "Hari Lengkap Sebelumnya"
+    },
+    "campaigns": {
+      "title": "Kempen GMV MAX",
+      "subtitle": "Kempen Produk dan LIVE merentasi pengiklan dan kedai yang dibenarkan."
+    },
+    "recommendations": {
+      "title": "Cadangan Pengoptimuman",
+      "subtitle": "Semak bukti dan perubahan nilai tepat sebelum diluluskan."
+    },
+    "policies": {
+      "title": "Polisi Kempen",
+      "subtitle": "Automasi didayakan secara berasingan bagi setiap kempen."
+    },
+    "audit": {
+      "title": "Audit Perubahan",
+      "subtitle": "Pengecam permintaan TikTok dan hasil pelaksanaan disimpan secara setempat."
+    },
+    "fields": {
+      "campaign": "Kempen",
+      "accountStore": "Pengiklan / Kedai",
+      "type": "Jenis",
+      "budget": "Bajet",
+      "targetRoi": "Sasaran ROI",
+      "status": "Status",
+      "updated": "Dikemas kini",
+      "dataRange": "Julat Data",
+      "averageRoi": "ROI Purata",
+      "utilization": "Penggunaan Bajet",
+      "orders": "Pesanan",
+      "preset": "Pratetap",
+      "minRoi": "ROI Minimum",
+      "automation": "Pelaksanaan Auto Terlindung",
+      "promotionAutomation": "Pelaksanaan Auto Promosi",
+      "time": "Masa",
+      "action": "Tindakan",
+      "requestId": "ID Permintaan TikTok"
+    },
+    "presets": {
+      "roi_guard": "Pengawal ROI",
+      "balanced_growth": "Pertumbuhan Seimbang",
+      "gmv_growth": "Pertumbuhan GMV"
+    },
+    "types": {
+      "product": "Produk",
+      "live": "LIVE"
+    },
+    "kinds": {
+      "scale_up": "Tingkatkan Skala",
+      "scale_down": "Kurangkan Skala"
+    },
+    "status": {
+      "connected": "Disambungkan",
+      "disconnected": "Terputus",
+      "authorizing": "Membenarkan",
+      "expired": "Tamat Tempoh",
+      "error": "Ralat",
+      "running": "Sedang Berjalan",
+      "ready": "Sedia",
+      "pending": "Menunggu",
+      "approved": "Diluluskan",
+      "rejected": "Ditolak",
+      "executing": "Sedang Dilaksanakan",
+      "executed": "Dilaksanakan",
+      "failed": "Gagal",
+      "succeeded": "Berjaya",
+      "started": "Dimulakan"
+    },
+    "empty": {
+      "connections": "Belum ada sambungan TikTok.",
+      "campaigns": "Segerakkan akaun yang dibenarkan untuk memuatkan kempen.",
+      "recommendations": "Tiada cadangan yang menunggu atau direkodkan.",
+      "policies": "Polisi muncul selepas kempen disegerakkan.",
+      "audit": "Tiada perubahan jauh yang telah dilaksanakan."
+    },
+    "messages": {
+      "connected": "Kebenaran TikTok selesai.",
+      "disconnected": "Sambungan TikTok dialih keluar.",
+      "synced": "Data GMV MAX disegerakkan.",
+      "evaluated": "Kempen yang layak telah dinilai.",
+      "approved": "Cadangan diluluskan dan dilaksanakan.",
+      "rejected": "Cadangan ditolak.",
+      "policySaved": "Polisi kempen disimpan."
+    },
+    "compatibilityError": "Operasi tulis dilumpuhkan kerana alat MCP yang diperlukan tiada: {tools}"
+  },
+  "productReplacement": {
+    "refresh": "Muat Semula",
+    "close": "Tutup",
+    "promptDirty": "Simpan versi supaya perubahan berkuat kuasa",
+    "noFiltered": "Tiada hasil sepadan",
+    "backToPlugins": "Kembali ke pemalam",
+    "eyebrow": "Suntingan imej pukal",
+    "title": "Penggantian Produk",
+    "description": "Gantikan produk dalam imej latar sambil mengekalkan persekitaran dan komposisinya.",
+    "targetProduct": "Produk sasaran",
+    "systemProduct": "Produk disimpan",
+    "chooseProduct": "Pilih produk",
+    "changeProduct": "Tukar produk",
+    "selectFromProducts": "Layari produk disimpan",
+    "selectedProduct": "Produk dipilih",
+    "referenceImagesShort": "imej rujukan",
+    "uploadProduct": "Muat naik imej produk",
+    "customProduct": "Produk tersuai",
+    "noProductImage": "Tambah satu hingga empat rujukan produk",
+    "sceneImages": "Imej latar",
+    "images": "imej",
+    "dropTitle": "Lepaskan imej latar di sini",
+    "dropDescription": "JPG, PNG, WebP dan GIF disokong",
+    "uploadScenes": "Muat naik imej",
+    "fromLibrary": "Pilih dari pustaka",
+    "remove": "Alih keluar",
+    "prompt": "Prompt",
+    "manageVersions": "Urus versi",
+    "activeVersion": "Versi prompt",
+    "active": "Aktif",
+    "promptPlaceholder": "Huraikan peraturan penggantian. Imej input pertama ialah latar; imej berikutnya ialah rujukan produk.",
+    "promptLoadFailed": "Tidak dapat memuatkan versi prompt. Mulakan semula aplikasi dan cuba lagi.",
+    "promptName": "Nama versi",
+    "saveVersion": "Simpan versi",
+    "promptSaved": "Versi prompt disimpan.",
+    "confirmTitle": "Semak kelompok",
+    "product": "Produk sasaran",
+    "notSelected": "Tidak dipilih",
+    "referenceImages": "Rujukan produk",
+    "variantsPerImage": "Hasil setiap imej latar",
+    "estimatedTasks": "Anggaran output",
+    "modelNote": "Menggunakan model suntingan imej yang ditetapkan dalam Tetapan. Hasil ditambah ke pustaka aset.",
+    "start": "Mulakan penggantian",
+    "processing": "Mencipta...",
+    "validation": "Pilih rujukan produk, imej latar dan versi prompt dahulu.",
+    "batchCreated": "Kelompok dicipta dan pemprosesan dimulakan.",
+    "output": "Output",
+    "taskHistory": "Sejarah kelompok",
+    "historyDescription": "Lihat dan urus sejarah penjanaan anda",
+    "historyRecords": "rekod",
+    "allResults": "Semua",
+    "imageResults": "Imej",
+    "completed": "selesai",
+    "tasks": "tugasan",
+    "noBatches": "Belum ada kelompok penggantian produk",
+    "promptManagement": "Versi prompt",
+    "activate": "Aktifkan",
+    "edit": "Edit",
+    "copy": "Salin versi",
+    "rollback": "Kembali ke versi ini",
+    "newPrompt": "Versi baharu",
+    "pause": "Jeda kelompok",
+    "resume": "Sambung kelompok",
+    "cancel": "Batal kelompok",
+    "retryFailed": "Cuba semula item gagal",
+    "export": "Eksport hasil",
+    "batchExport": "Eksport semua",
+    "exported": "Dieksport",
+    "selectExportable": "Pilih yang boleh dieksport",
+    "selectResult": "Pilih hasil",
+    "openLocation": "Tunjukkan lokasi fail",
+    "status": {
+      "queued": "Dalam baris gilir",
+      "processing": "Memproses",
+      "paused": "Dijeda",
+      "completed": "Selesai",
+      "partial_failed": "Sebahagian gagal",
+      "failed": "Gagal",
+      "cancelled": "Dibatalkan"
+    }
+  },
+  "productWatermark": {
+    "hero": {
+      "description": "Pangkas imej produk secara pukal dan gunakan tera air jenama lutsinar yang boleh diguna semula."
+    },
+    "sections": {
+      "template": "Templat tera air",
+      "images": "Imej produk",
+      "export": "Proses dan eksport"
+    },
+    "labels": {
+      "savedTemplates": "{count} disimpan",
+      "chooseSaved": "Pilih templat disimpan",
+      "transparent": "Tera air lutsinar",
+      "newTemplate": "Tambah templat",
+      "dropTemplate": "Lepaskan templat lutsinar 1:1 di sini",
+      "templateRules": "PNG atau WebP; segi empat sama dengan saluran alfa",
+      "imageCount": "{count} imej",
+      "selected": "Dipilih {selected} / {total}",
+      "dropImages": "Lepaskan imej produk di sini",
+      "supportedImages": "JPG, PNG, WebP; dipangkas di tengah menjadi segi empat sama",
+      "queue": "Baris gilir pemprosesan",
+      "squareOutput": "Segi empat sama",
+      "outputFolder": "Folder eksport",
+      "format": "Format output",
+      "crop": "Pangkasan imej",
+      "background": "Kawasan lutsinar",
+      "centerSquare": "Segi empat sama di tengah",
+      "white": "Isian putih",
+      "results": "Hasil",
+      "succeeded": "Berjaya {count}",
+      "failed": "Gagal {count}"
+    },
+    "placeholders": {
+      "template": "Pilih templat",
+      "templateName": "Nama templat",
+      "outputFolder": "Tiada folder dipilih"
+    },
+    "actions": {
+      "back": "Kembali ke pemalam",
+      "rename": "Namakan semula",
+      "delete": "Padam templat",
+      "chooseTemplate": "Pilih imej templat",
+      "saveTemplate": "Simpan templat",
+      "chooseImages": "Pilih imej",
+      "chooseFromLibrary": "Pilih dari pustaka aset",
+      "clear": "Kosongkan",
+      "selectAll": "Pilih semua",
+      "clearSelection": "Kosongkan pilihan",
+      "removeImage": "Alih keluar imej",
+      "chooseFolder": "Pilih folder",
+      "process": "Proses dan eksport JPEG",
+      "processing": "Memproses...",
+      "retryFailed": "Cuba semula imej gagal"
+    },
+    "empty": {
+      "images": "Tiada imej produk ditambah"
+    },
+    "pickers": {
+      "template": "Pilih templat tera air lutsinar",
+      "images": "Pilih imej produk",
+      "output": "Pilih folder eksport"
+    },
+    "prompts": {
+      "rename": "Nama templat",
+      "delete": "Padam templat ini?"
+    },
+    "errors": {
+      "templateFormat": "Templat mesti PNG atau WebP.",
+      "templateNameAndFile": "Pilih imej templat dan masukkan nama.",
+      "noSupportedImages": "Tiada imej disokong ditemui. Pilih fail JPG, PNG atau WebP.",
+      "selectTemplate": "Pilih templat tera air dahulu.",
+      "selectImages": "Tambah imej produk dahulu.",
+      "selectOutput": "Pilih folder eksport dahulu."
+    },
+    "messages": {
+      "templateSaved": "Templat disimpan.",
+      "processed": "Selesai: {success} berjaya, {failed} gagal."
+    }
+  },
+  "livePhoto": {
+    "hero": {
+      "back": "Kembali ke Pemalam",
+      "eyebrow": "Pemalam Live Photo",
+      "title": "Jana aset Live Photo sedia eksport daripada rujukan produk.",
+      "desc": "Gunakan ruang kerja pemalam khusus untuk mencipta pasangan gerakan yang boleh dipratonton, memeriksa kunci prompt, mengeksport berkas gaya Apple dan membuka output setempat.",
+      "refresh": "Muat Semula",
+      "completed": "Selesai"
+    },
+    "tabs": {
+      "reference": "Cipta Daripada Rujukan",
+      "library": "Pustaka / Eksport"
+    },
+    "reference": {
+      "title": "Ganti Rujukan",
+      "lock": "Kunci penggantian produk sahaja",
+      "referenceImage": "Imej Rujukan",
+      "referencePlaceholder": "Pilih foto model atau foto produk sebenar",
+      "pick": "Pilih",
+      "product": "Produk"
+    },
+    "rules": {
+      "title": "Peraturan Pelaksanaan",
+      "version": "Lalai V1",
+      "items": {
+        "identity": "Kekalkan identiti, pose, pembingkaian, pencahayaan dan susun atur latar orang yang sama.",
+        "replaceOnly": "Gantikan produk sahaja menggunakan syot kilat produk yang dipilih.",
+        "motion": "Panggil model video AI dahulu untuk menjana klip video sasaran.",
+        "package": "Tukar video yang dijana kepada Live Photo, kemudian bungkus `.jpg + .mov + manifest` ke dalam pakej output."
+      }
+    },
+    "library": {
+      "title": "Pustaka & Eksport",
+      "emptyTitle": "Belum ada item Live Photo.",
+      "emptyDesc": "Cipta satu daripada imej rujukan produk dahulu.",
+      "packagingMetadata": "Metadata Pembungkusan",
+      "preview": "Pratonton",
+      "metadata": "Metadata",
+      "reveal": "Buka Folder",
+      "retry": "Cuba Semula",
+      "regenerate": "Jana Semula",
+      "remove": "Buang"
+    },
+    "actions": {
+      "creating": "Mencipta...",
+      "createLivePhoto": "Cipta Live Photo",
+      "exporting": "Mengeksport...",
+      "exportSelected": "Eksport Pilihan"
+    },
+    "status": {
+      "completed": "Selesai",
+      "failed": "Gagal",
+      "processing": "Memproses",
+      "draft": "Draf"
+    },
+    "metadata": {
+      "videoTagged": "Metadata video ditulis",
+      "videoFallback": "Metadata video mod sandaran",
+      "pending": "Metadata belum dijana"
+    },
+    "pickers": {
+      "referenceImageTitle": "Pilih imej rujukan",
+      "imagesFilter": "Imej",
+      "exportDirectoryTitle": "Pilih folder eksport"
+    },
+    "messages": {
+      "referenceCreated": "Item Live Photo rujukan telah dicipta.",
+      "retried": "Item Live Photo dicuba semula.",
+      "regenerated": "Item Live Photo dijana semula.",
+      "exportedCount": "{count} item telah dieksport."
+    },
+    "workspace": {
+      "hint": "Tukar dengan pantas antara tugasan rujukan dan pustaka",
+      "referenceNote": "Cipta tugasan secara pukal mengikut nisbah aspek semasa",
+      "referenceUploadTitle": "Klik untuk muat naik atau lepaskan imej di sini",
+      "referenceUploadDesc": "Menyokong JPG, PNG dan WEBP. Imej lebih lebar daripada 2000 px disyorkan.",
+      "materialLibrarySelect": "Pilih Imej Terbitan",
+      "materialLibraryDesc": "Buka pustaka imej terbitan dan pilih imej yang dijana secara pukal.",
+      "materialLibraryEmpty": "Tiada imej produk yang belum diikat.",
+      "materialLibraryAddSelected": "Tambah Rujukan",
+      "selected": "Dipilih",
+      "selectAll": "Pilih Semua",
+      "clear": "Kosongkan",
+      "previousPage": "Sebelumnya",
+      "nextPage": "Seterusnya",
+      "perPage": "Setiap Halaman",
+      "referenceQueuedSuffix": "imej dalam baris gilir. Anda boleh tambah lagi rujukan.",
+      "pendingTasks": "Tugasan Menunggu",
+      "referenceTaskList": "Senarai Tugasan Rujukan",
+      "missingImage": "Imej tiada",
+      "createTaskPrefix": "Cipta Tugasan Live Photo",
+      "referenceSafe": "Aplikasi membaca rujukan produk, menjana imej ganti, kemudian meneruskan dengan output video dan Live Photo.",
+      "outputTitle": "Butiran Output",
+      "outputDesc": "Tugasan rujukan menjana imej ganti, pratonton gerakan dan hasil Live Photo untuk dieksport bersama dari pustaka.",
+      "previewStats": "Pratonton & Statistik",
+      "settingsTitle": "Tetapan Penjanaan",
+      "standardPackage": "Pakej Standard Apple Live Photo",
+      "recommended": "Disyorkan",
+      "standardPackageDesc": "Jana fail JPG, MOV dan manifest yang mematuhi standard untuk pratonton dan digunakan pada peranti iOS.",
+      "resolution": "Resolusi",
+      "frameRate": "Kadar Bingkai",
+      "quality": "Kualiti",
+      "itemUnit": "Item",
+      "filter": "Tapis",
+      "referenceCreatedPrefix": "Dicipta",
+      "referenceCreatedSuffix": "tugasan rujukan.",
+      "runtimeLogTitle": "Log Masa Jalan",
+      "primaryImage": "Imej Utama Live Photo",
+      "primaryImageRequired": "Produk ini tiada imej utama Live Photo, jadi tugasan ganti tidak boleh dicipta.",
+      "qualityGateTitle": "Versi prompt",
+      "qualityGateDesc": "Tugasan menunggu menggunakan versi aktif dan diteruskan ke penjanaan video selepas tukar produk selesai.",
+      "passRate": "Kadar Lulus",
+      "averageScore": "Skor Purata",
+      "retryCount": "Cubaan Semula",
+      "cacheHits": "Cache Hit",
+      "promptVersion": "Versi Prompt",
+      "activeVersion": "Aktif",
+      "versionName": "Nama Versi",
+      "promptContent": "Kandungan Prompt",
+      "updateVersion": "Kemas Kini Versi",
+      "copyVersion": "Salin Sebagai Baharu",
+      "activateVersion": "Aktifkan Versi",
+      "productRulesHint": "{slot} diisi dengan butiran produk. Perubahan yang disimpan dan diaktifkan berkuat kuasa mulai video seterusnya.",
+      "rollbackVersion": "Cipta Salinan Pulih",
+      "motionStrategy": "Strategi Gerakan",
+      "motionStrategyDesc": "Tetapan ini disimpan dan digunakan oleh tugasan rujukan, cubaan semula dan pemulihan.",
+      "referenceMotion": "Gerakan Rujukan Lalai",
+      "exportSettingsDesc": "Tetapan eksport disimpan dan digunakan pada resolusi, kadar bingkai dan pemampatan semasa eksport.",
+      "saving": "Menyimpan...",
+      "saveSettings": "Simpan Tetapan Live Photo",
+      "running": "Sedang Berjalan",
+      "paused": "Dijeda",
+      "successNotExported": "Sedia Dieksport",
+      "successExported": "Telah Dieksport",
+      "successNotSubtitled": "Tanpa Sari Kata",
+      "viewMode": "Mod Paparan",
+      "gridView": "Paparan Grid",
+      "listView": "Paparan Senarai",
+      "clearFiltered": "Kosongkan Pilihan Ditapis",
+      "selectFiltered": "Pilih Item Ditapis",
+      "retryFailed": "Cuba Semula yang Gagal",
+      "resumePaused": "Sambung yang Dijeda",
+      "pauseRunning": "Jeda yang Berjalan",
+      "batchDelete": "Padam Pukal",
+      "batchSubtitles": "Sari Kata Pukal",
+      "selectProduct": "Pilih Produk",
+      "retryGuard": "Pengawal Cubaan Semula",
+      "retrySettingsTitle": "Pengawal Cubaan Semula Imej",
+      "retrySettingsDesc": "Tetapkan had cubaan semula automatik untuk semakan kualiti penyediaan imej.",
+      "retryAutomaticRecovery": "Pemulihan automatik",
+      "retryAttemptUnit": "kali",
+      "retryManualOnly": "Tetapkan 0 untuk pemulihan manual sahaja.",
+      "retryMaximum": "Had cubaan semula",
+      "retryRangeHint": "Pilih nilai dari 0 hingga 20. Ini terpakai pada tugasan imej yang baharu dimulakan dan dicuba semula secara manual.",
+      "retrySave": "Simpan pengawal",
+      "retrySettingsSaved": "Tetapan cubaan semula disimpan",
+      "qualityChecker": "Kesan lokasi produk secara automatik",
+      "qualityCheckerDesc": "Apabila dihidupkan, AI mencari produk dalam gambar rujukan; apabila dimatikan, bahagian tengah gambar diganti. Gambar yang ditukar tidak diberi skor.",
+      "continueWithVideo": "Langkau semakan imej dan teruskan penjanaan video",
+      "continueWithVideoShort": "Teruskan video",
+      "continueWithVideoStarted": "Semakan imej dilangkau; penjanaan video dimulakan",
+      "revertSubtitles": "Pulihkan sari kata",
+      "materialUsed": "Digunakan",
+      "materialUnused": "Belum digunakan",
+      "materialDerived": "Terbitan"
+    }
+  },
+  "tiktokCreative": {
+    "generationMode": {
+      "label": "Mod penjanaan",
+      "referenceToVideo": "Rujukan ke video",
+      "imageToVideo": "Bingkai pertama ke video",
+      "imageToVideoHint": "Menggunakan First and last frame: bingkai pertama ialah imej yang dijana dan bingkai terakhir ialah zum masuk {p0}% di tengah.",
+      "zoomPercentLabel": "Zum bingkai terakhir"
+    },
+    "retry": {
+      "guard": "Pengawal Cubaan Semula",
+      "title": "Pengawal Cubaan Semula Imej",
+      "description": "Tetapkan had cubaan semula automatik untuk semakan kualiti penyediaan imej.",
+      "automaticRecovery": "Pemulihan automatik",
+      "attemptUnit": "kali",
+      "manualOnly": "Tetapkan 0 untuk pemulihan manual sahaja.",
+      "maximum": "Had cubaan semula",
+      "rangeHint": "Pilih nilai dari 0 hingga 20. Ini terpakai pada tugasan imej yang baharu dimulakan dan dicuba semula secara manual.",
+      "save": "Simpan pengawal",
+      "saving": "Menyimpan...",
+      "saved": "Tetapan cubaan semula disimpan",
+      "qualityChecker": "Kesan lokasi produk secara automatik",
+      "qualityCheckerDesc": "Apabila dihidupkan, AI mencari produk dalam gambar rujukan; apabila dimatikan, bahagian tengah gambar diganti. Gambar yang ditukar tidak diberi skor.",
+      "continueWithVideo": "Langkau semakan imej dan teruskan penjanaan video",
+      "continueWithVideoShort": "Teruskan video",
+      "continueWithVideoStarted": "Semakan imej dilangkau; penjanaan video dimulakan"
+    },
+    "material": {
+      "derivedOnly": "Hanya imej terbitan tersedia untuk melindungi pematuhan bahan sumber.",
+      "empty": "Tiada imej terbitan tersedia.",
+      "filterLabel": "Status bahan",
+      "filterAll": "Semua",
+      "selected": "dipilih"
+    },
+    "videoPreview": {
+      "fileInfo": "Maklumat fail",
+      "fileName": "Nama fail",
+      "createdAt": "Dicipta"
+    },
+    "account": {
+      "search": "Cari nama akaun atau ID...",
+      "allStatus": "Semua status",
+      "enabled": "Didayakan",
+      "disabled": "Dinyahdayakan",
+      "add": "Tambah akaun",
+      "cookieInfo": "Cookie",
+      "statusLabel": "Status",
+      "actions": "Tindakan",
+      "priority": "Keutamaan",
+      "ready": "Sedia untuk tugasan",
+      "paused": "Dijeda",
+      "noMatch": "Tiada akaun sepadan",
+      "page": "setiap halaman"
+    },
+    "revertSubtitles": "Pulihkan sari kata"
+  },
+  "cloneWorkflow": {
+    "uploadReference": "Muat Naik Video Viral",
+    "analyzeScript": "Analisis Skrip Viral",
+    "breakdownShots": "Pecahkan Skrip Syot",
+    "generateVariants": "Jana Variasi Skrip & Skor",
+    "generateStoryboards": "Jana Papan Cerita Secara Pukal",
+    "generateVideoShots": "Jana 3 Syot Video Teratas",
+    "exportFinal": "Gabung & Eksport Video Akhir",
+    "currentAction": "Tindakan Semasa",
+    "advanced": "Tetapan Lanjutan",
+    "retryFailed": "Cuba Semula Item Gagal",
+    "onlyMissing": "Isi Item Tertinggal Sahaja",
+    "costConfirmTitle": "Pengesahan Kos Video AI",
+    "costConfirmDesc": "Larian ini mungkin menjana banyak pelan video dan menambah kos AI. Disyorkan simpan 3 Teratas dahulu.",
+    "disabledReason": "Sila lengkapkan langkah sebelumnya dahulu",
+    "steps": {
+      "uploadAnalyze": "Muat Naik & Analisis Viral",
+      "modelProduct": "Konsistensi Model & Produk",
+      "storyboardVideo": "Papan Cerita & Video Pukal",
+      "exportFinal": "Eksport Akhir"
+    },
+    "actions": {
+      "uploadAnalyze": "Muat Naik & Analisis Viral (3 Calon Skrip)",
+      "generateConsistency": "Jana Aset Konsistensi Model/Produk",
+      "batchStoryboardVideo": "Papan Cerita Pukal & Jana 3 Video Teratas",
+      "exportFinal": "Gabung & Eksport Video Akhir"
+    },
+    "status": {
+      "running": "Sedang Berjalan",
+      "failed": "Gagal",
+      "done": "Selesai",
+      "current": "Semasa",
+      "pending": "Menunggu"
+    }
+  },
+  "tplx": {
+    "pageSub": "Jadikan video yang laris sebagai templat suntingan boleh guna semula: struktur syot, rentak, gerakan kamera, peralihan dan teks di satu tempat.",
+    "aiImport": "Import video AI",
+    "newBlank": "Templat baharu",
+    "presets": "Guna pratetap gaya",
+    "search": "Cari templat",
+    "sourceAi": "Import AI",
+    "sourceClone": "Pelan tindakan Klon",
+    "sourceManual": "Manual",
+    "segCount": "{n} segmen",
+    "newNamePh": "Nama templat baharu",
+    "create": "Cipta",
+    "cancel": "Batal",
+    "emptyList": "Tiada templat sepadan.",
+    "emptyTitle": "Mula daripada video yang laris",
+    "emptyDesc": "Import video dan AI mengesan potongan, fungsi setiap segmen, gerakan kamera dan peralihan, lalu membina templat sedia untuk remix pukal.",
+    "step1": "Pilih video rujukan",
+    "step2": "AI pecahkan syot dan rentak",
+    "step3": "Semak dan simpan sebagai templat",
+    "saving": "Menyimpan…",
+    "saved": "Disimpan secara automatik",
+    "useForMix": "Guna untuk Remix Pukal",
+    "duplicate": "Duplikasi",
+    "copySuffix": "salinan",
+    "delete": "Padam",
+    "kpiDuration": "Panjang output",
+    "kpiSegments": "Segmen",
+    "kpiAvgShot": "Purata setiap segmen",
+    "kpiTransition": "Peralihan",
+    "hardcut": "Potongan terus",
+    "transitionCount": "{n} jenis",
+    "timeline": "Garis masa syot",
+    "timelineHint": "Lebar mengikut purata panjang setiap segmen. Seret untuk susun semula, klik untuk sunting di sebelah kanan.",
+    "addSegPh": "Segmen baharu, cth. proof / cta",
+    "addSeg": "Tambah segmen",
+    "refTitle": "Pecahan rujukan",
+    "refMeta": "{name} · {dur}s · {n} syot",
+    "aiSummary": "Bacaan AI",
+    "sellingLogic": "Logik jualan",
+    "hookLine": "Hook",
+    "ctaLine": "Seruan tindakan",
+    "shotVoice": "Suara",
+    "shotCaption": "Kapsyen",
+    "editorTitle": "Peraturan templat",
+    "editorDesc": "Peraturan pemasangan, audio, sari kata dan output visual untuk keseluruhan video. Perubahan disimpan secara automatik.",
+    "segPanel": "Tetapan segmen",
+    "segPanelHint": "Pilih segmen pada garis masa untuk melaraskannya.",
+    "segDur": "Julat tempoh (s)",
+    "segZoom": "Zum",
+    "segMoveX": "Anjakan mendatar",
+    "segMoveY": "Anjakan menegak",
+    "segMotion": "Gerakan",
+    "moveUp": "Lebih awal",
+    "moveDown": "Lebih lewat",
+    "removeSeg": "Padam segmen",
+    "rulesTitle": "Gambaran peraturan",
+    "ruleSkip": "Langkau intro",
+    "ruleShuffle": "Susunan",
+    "ruleAudio": "Audio asal",
+    "ruleTts": "Suara AI",
+    "ruleTitle": "Tajuk pada skrin",
+    "ruleSubtitle": "Sari kata",
+    "ruleBgm": "Muzik",
+    "on": "Hidup",
+    "off": "Mati",
+    "keep": "Kekalkan",
+    "mute": "Senyap",
+    "fixedOrder": "Tetap",
+    "shuffleKeep": "Rawak ({n} pertama dikunci)",
+    "bgmCount": "{n} lagu",
+    "motion": {
+      "static": "Statik",
+      "zoom_in": "Zum masuk",
+      "zoom_out": "Zum keluar",
+      "pan_left": "Pan kiri",
+      "pan_right": "Pan kanan",
+      "shake": "Pegang tangan",
+      "fast_cut": "Potongan pantas"
+    },
+    "seg": {
+      "hook": "Cangkuk",
+      "pain": "Titik masalah",
+      "show": "Paparan produk",
+      "detail": "Perincian",
+      "scene": "Situasi penggunaan",
+      "proof": "Bukti",
+      "offer": "Tawaran",
+      "cta": "CTA"
+    },
+    "importTitle": "Bina templat daripada video dengan AI",
+    "importDesc": "Pilih video laris atau rujukan. AI akan mengekstrak struktur syot, rentak, pergerakan kamera dan teks. Ini menggunakan kredit AI.",
+    "pickVideo": "Pilih fail video",
+    "pickHint": "mp4 / mov / mkv / webm, sebaiknya di bawah 60 saat",
+    "folderTitle": "Analisis rentak folder (tanpa AI)",
+    "folderDesc": "Hanya mengukur panjang dan kekerapan potongan merentas video, lalu membina templat rentak.",
+    "folderRun": "Analisis folder",
+    "analyzing": "Menganalisis {name}",
+    "stageCut": "Mengesan potongan",
+    "stageFrames": "Mengekstrak bingkai utama",
+    "stageAi": "AI sedang membaca setiap segmen dan teksnya",
+    "stageBuild": "Menukar kepada tetapan templat",
+    "elapsed": "{s} saat berlalu",
+    "reviewName": "Nama templat",
+    "reviewDur": "Panjang video",
+    "reviewShots": "Syot",
+    "reviewSegs": "Segmen",
+    "reviewRatio": "Nisbah aspek",
+    "keepVoice": "Kekalkan suara latar yang dikesan",
+    "keepVoiceHint": "Disimpan dalam kumpulan teks suara; suara latar kekal dimatikan",
+    "keepCaption": "Kekalkan kapsyen yang dikesan",
+    "keepCaptionHint": "Disimpan dalam kumpulan tajuk; disembunyikan secara lalai",
+    "scriptWarn": "Analisis teks AI gagal, struktur dibina daripada rentak visual sahaja: {msg}",
+    "reselect": "Pilih video lain",
+    "saveTpl": "Simpan sebagai templat",
+    "failed": "Analisis gagal",
+    "retry": "Cuba lagi",
+    "notSupported": "Analisis video hanya tersedia dalam aplikasi desktop.",
+    "shotsTitle": "Syot dikesan"
+  },
+  "tpl": {
+    "defaultName": "Templat Lalai",
+    "newNamePh": "Masukkan nama templat baharu",
+    "totalDur": "Jumlah tempoh: {min}-{max}s",
+    "styleAnalyzeDone": "Analisis selesai. Templat telah dicipta.",
+    "styleAnalyzeFailed": "Analisis gagal",
+    "newSegPrompt": "Masukkan nama segmen papan cerita",
+    "newSegDefault": "Segmen baharu",
+    "segDup": "Nama segmen itu sudah wujud.",
+    "minTwoSeg": "Templat mesti mengekalkan sekurang-kurangnya dua segmen.",
+    "segDur": "Tempoh {min}-{max}s",
+    "navLibrary": "Pustaka Templat",
+    "navStudio": "Studio Templat",
+    "navSubtitlePresets": "Pratetap Sari Kata",
+    "navVoiceLibrary": "Pustaka Suara",
+    "sidebarTitle": "Ruang Kerja Templat",
+    "pageSub": "Edit templat, sari kata, suara dan tetapan struktur",
+    "wsHintStudio": "Edit struktur templat semasa dan tetapan utama di sini.",
+    "wsHintLibrary": "Semak imbas dan guna semula templat daripada pustaka.",
+    "wsHintSubtitle": "Urus gaya, susun atur dan fon sari kata.",
+    "wsHintVoice": "Tetapkan watak suara, kelajuan, nada dan campuran.",
+    "presetNaturalTitle": "Jualan Semula Jadi",
+    "presetNaturalDesc": "Rentak stabil untuk paparan produk biasa.",
+    "presetFastTitle": "Penukaran Pantas",
+    "presetFastDesc": "Potongan lebih pantas dengan cangkuk dan fokus penukaran yang lebih kuat.",
+    "presetCinematicTitle": "Cerita Sinematik",
+    "presetCinematicDesc": "Syot lebih stabil untuk gaya komersial premium.",
+    "presetModalTitle": "Pilih Pratetap Templat",
+    "presetModalDesc": "Gunakan set parameter pratetap pada templat {name}.",
+    "symbolLibModalTitle": "Pustaka Templat Simbol",
+    "symbolLibHint": "Urus simbol boleh guna semula untuk tajuk dan sari kata.",
+    "symbolLibColLabel": "Label",
+    "symbolLibColText": "Kandungan",
+    "symbolLibAdd": "Tambah Simbol",
+    "symbolLibReset": "Set Semula Lalai",
+    "symbolLibNewLabel": "Simbol Baharu",
+    "overlayGroupTitlePh": "Masukkan teks tajuk"
+  },
+  "cloneView": {
+    "videoStage": {
+      "title": "Jana Video Syot",
+      "description": "Lihat, jana dan cuba semula syot.",
+      "primaryAction": "Teruskan Menjana Syot Selebihnya",
+      "listTab": "Senarai Syot",
+      "settingsTab": "Tetapan Penjanaan",
+      "retryFailed": "Cuba Semula yang Gagal",
+      "refreshStatus": "Muat Semula Status",
+      "filters": {
+        "all": "Semua",
+        "ready": "Sedia",
+        "failed": "Gagal",
+        "pending": "Belum selesai"
+      },
+      "stats": {
+        "ordered": "Dijana mengikut urutan",
+        "failedPending": "Gagal, menunggu semakan"
+      },
+      "columns": {
+        "shot": "Syot",
+        "frame": "Bingkai",
+        "script": "Skrip / Dialog",
+        "duration": "Tempoh",
+        "motion": "Pergerakan",
+        "status": "Status",
+        "actions": "Tindakan"
+      },
+      "noFrame": "Tiada Bingkai",
+      "actionPreview": "Pratonton",
+      "actionRegenerate": "Jana Semula",
+      "actionRetryQuery": "Semak Semula",
+      "previewTag": "Pratonton Langsung",
+      "previewTitle": "Panel Pratonton",
+      "emptyPreviewTitle": "Tiada Pratonton Tersedia",
+      "emptyPreviewDescription": "Pilih syot di sebelah kiri atau tunggu penjanaan selesai.",
+      "currentShot": "Syot Semasa",
+      "notSelected": "Tidak dipilih",
+      "scriptTitle": "Skrip Syot",
+      "noScript": "Belum ada teks skrip untuk syot ini.",
+      "motionLabel": "Pergerakan",
+      "productRoleLabel": "Peranan Produk",
+      "referenceFrame": "Bingkai Rujukan",
+      "noReferenceFrame": "Tiada bingkai rujukan",
+      "modelLabel": "Model",
+      "taskIdLabel": "ID Tugasan"
+    }
+  },
+  "cloneTasks": {
+    "title": "Klon Video Viral",
+    "desc": "Klon video rujukan dan jana hasil projek yang mudah diurus.",
+    "selectedCount": "{count} tugasan dipilih",
+    "materialCount": "{images} imej / {videos} video",
+    "allMaterials": "Semua Bahan",
+    "stats": {
+      "all": "Semua Tugasan",
+      "allDesc": "Jumlah tugasan",
+      "draft": "Draf",
+      "draftDesc": "Tugasan belum lengkap",
+      "running": "Sedang berjalan",
+      "runningDesc": "Tugasan sedang diproses",
+      "completed": "Selesai",
+      "completedDesc": "Tugasan selesai",
+      "failed": "Gagal",
+      "failedDesc": "Tugasan gagal",
+      "pendingOutput": "Menunggu Output",
+      "pendingOutputDesc": "Belum ada hasil akhir"
+    },
+    "groups": {
+      "all": "Semua Tugasan",
+      "ungrouped": "Tanpa Kumpulan",
+      "more": "Lagi Kumpulan",
+      "create": "Cipta Kumpulan"
+    },
+    "steps": {
+      "reference": "Analisis Rujukan",
+      "script": "Penjanaan Skrip",
+      "identity": "Grid Identiti",
+      "storyboard": "Reka Bentuk Papan Cerita",
+      "videos": "Video Syot",
+      "compose": "Gubahan Akhir",
+      "pending": "Belum Bermula"
+    },
+    "status": {
+      "draft": "Draf",
+      "completed": "Selesai",
+      "failed": "Gagal",
+      "running": "Sedang berjalan",
+      "review": "Perlu Disemak"
+    },
+    "runMode": {
+      "auto": "Automatik",
+      "manual": "Manual"
+    },
+    "actions": {
+      "exporting": "Mengeksport...",
+      "batchExport": "Eksport Pukal",
+      "creating": "Mencipta...",
+      "create": "Cipta Tugasan",
+      "deleting": "Memadam...",
+      "batchDelete": "Padam Pukal",
+      "exportFinals": "Eksport Video Akhir",
+      "moveToGroup": "Pindah ke Kumpulan",
+      "batchSubtitle": "Tambah Sari Kata Secara Pukal",
+      "more": "Lagi Tindakan",
+      "rename": "Namakan Semula",
+      "delete": "Padam",
+      "viewError": "Lihat Ralat"
+    },
+    "selection": {
+      "exportable": "Video akhir boleh dieksport",
+      "subtitleReady": "Sedia untuk sari kata"
+    },
+    "sort": {
+      "newest": "Terbaru",
+      "oldest": "Terlama"
+    },
+    "columns": {
+      "preview": "Pratonton",
+      "task": "Tugasan",
+      "stage": "Peringkat",
+      "materials": "Bahan",
+      "progress": "Kemajuan",
+      "updated": "Dikemas kini",
+      "actions": "Tindakan"
+    },
+    "empty": {
+      "loading": "Memuatkan senarai tugasan",
+      "title": "Belum Ada Tugasan Klon",
+      "wait": "Sila tunggu...",
+      "desc": "Pilih Cipta Tugasan di penjuru kanan atas untuk mencipta projek klon pertama."
+    },
+    "pagination": {
+      "summary": "{count} kesemuanya, memaparkan {start}-{end}"
+    }
+  },
+  "modelLibrary": {
+    "spec": {
+      "total": "Jumlah model",
+      "ready": "Sedia",
+      "generating": "Menjana",
+      "failed": "Gagal",
+      "profile": "Profil",
+      "gender": "Jantina",
+      "age": "Julat umur",
+      "market": "Pasaran",
+      "skin": "Warna kulit",
+      "hair": "Rambut",
+      "outfit": "Pakaian",
+      "mood": "Suasana",
+      "scene": "Latar",
+      "gallery": "Aset pelbagai sudut",
+      "images": "{count} imej",
+      "copyId": "Salin ID",
+      "meta": "Rekod",
+      "selectHint": "Pilih model untuk melihat butiran",
+      "updated": "Dikemas kini {time}"
+    },
+    "title": "Pustaka Model",
+    "desc": "Urus model AI, tapis rupa dan latar, dan ikat pada projek klon.",
+    "import": "Import Model",
+    "create": "Cipta Model",
+    "itemCount": "{count}",
+    "perPage": "{count} setiap halaman",
+    "modelsUnit": "model",
+    "availableSummary": "Memaparkan rekod model sebenar",
+    "searchPlaceholder": "Cari nama atau tag model",
+    "selectedCount": "{count} dipilih",
+    "pageSelected": "Halaman dipilih",
+    "selecting": "Memilih berbilang",
+    "unselectPage": "Nyahpilih Halaman",
+    "selectPage": "Pilih Halaman",
+    "deleting": "Memadam",
+    "batchDelete": "Padam {count}",
+    "empty": "Tiada model sepadan dengan penapis semasa",
+    "totalCount": "{count} kesemuanya",
+    "unnamed": "Model Tanpa Nama",
+    "modelProvider": "Model Penjanaan",
+    "defaultName": "Model AI {index}",
+    "defaultDescription": "Tiada penerangan ditambah untuk model ini.",
+    "tabs": {
+      "all": "Semua Model",
+      "ready": "Sedia"
+    },
+    "filters": {
+      "allStatuses": "Semua Status",
+      "allAges": "Semua Umur",
+      "allTags": "Semua Tag",
+      "language": "Bahasa"
+    },
+    "status": {
+      "ready": "Sedia",
+      "generating": "Menjana",
+      "failed": "Penjanaan Gagal",
+      "incomplete": "Belum Lengkap"
+    },
+    "styles": {
+      "all": "Semua Gaya",
+      "urban": "Bandar",
+      "fashion": "Fesyen",
+      "girl": "Remaja",
+      "general": "Komersial Umum"
+    },
+    "profile": {
+      "autoRecommendation": "Jika tiada tetapan dipilih, profil yang disyorkan untuk jenis produk semasa akan digunakan.",
+      "identity": "Identiti",
+      "identityDesc": "Pasaran, jantina dan julat umur",
+      "appearance": "Penampilan",
+      "appearanceDesc": "Wajah, rambut, warna kulit dan bentuk badan",
+      "style": "Gaya Ekspresi",
+      "styleDesc": "Pakaian, aura, bahasa dan kehadiran depan kamera",
+      "scene": "Arah Latar",
+      "sceneDesc": "Keutamaan latar dan gaya"
+    },
+    "missingKey": {
+      "atlas": "Konfigurasikan API Key AtlasCloud dalam Tetapan dahulu",
+      "grsai": "Konfigurasikan API Key GRS.AI dalam Tetapan dahulu",
+      "vector": "Konfigurasikan API Key platform imej dalam Tetapan dahulu",
+      "image": "Konfigurasikan API Key penjanaan imej dalam Tetapan dahulu"
+    },
+    "typeTags": {
+      "earrings": "Manis",
+      "phone_case": "Bandar",
+      "clothes": "Fesyen",
+      "toy": "Remaja",
+      "general": "Gaya Hidup"
+    },
+    "defaults": {
+      "mood": "Aura Belum Ditetapkan",
+      "scene": "Latar Belum Ditetapkan",
+      "skin": "Warna Kulit Belum Ditetapkan",
+      "gender": "Jantina Belum Ditetapkan"
+    },
+    "actions": {
+      "assign": "Jadikan Model Projek Semasa",
+      "rename": "Namakan Semula",
+      "copyName": "Salin Nama",
+      "revealCover": "Tunjuk Fail Kulit",
+      "delete": "Padam Model",
+      "use": "Guna Model",
+      "edit": "Edit Maklumat",
+      "openCover": "Buka Imej Kulit"
+    },
+    "details": {
+      "tab": "Maklumat Model",
+      "basic": "Maklumat Asas",
+      "id": "ID Model",
+      "createdAt": "Dicipta",
+      "updatedAt": "Dikemas kini",
+      "generationStatus": "Status Penjanaan",
+      "tags": "Tag",
+      "description": "Penerangan",
+      "preview": "Pratonton"
+    },
+    "messages": {
+      "idCopied": "ID Model disalin",
+      "nameCopied": "Nama model disalin",
+      "promptCopied": "Prompt disalin"
+    },
+    "createDialog": {
+      "title": "Cipta Model",
+      "desc": "Tetapkan arah model dan muat naik satu imej rujukan.",
+      "basic": "Tetapan Asas",
+      "basicDesc": "Pilih arah utama, kemudian tambah butiran dan imej rujukan.",
+      "profile": "Profil Model",
+      "summary": "Ringkasan Profil Semasa",
+      "summaryHint": "Dikemas kini mengikut pilihan di sebelah kiri",
+      "batchCount": "Bilangan Pukal",
+      "reference": "Imej Rujukan Model",
+      "referenceDesc": "Muat naik satu imej rujukan untuk mengawal penampilan keseluruhan.",
+      "uploadPanel": "Muat Naik Rujukan",
+      "uploadDesc": "Pratonton lakaran kecil sebenar dipaparkan selepas dimuat naik.",
+      "upload": "Muat Naik Imej Rujukan",
+      "previewHint": "Pratonton rujukan dipaparkan di sini selepas dimuat naik",
+      "currentTask": "Tugasan Model Semasa",
+      "promptTitle": "Pratonton Prompt",
+      "promptDesc": "Menunjukkan prompt utama yang sebenarnya dihantar kepada model",
+      "viewPrompt": "Lihat Prompt",
+      "copyPrompt": "Salin Prompt",
+      "unsetGender": "Jantina Belum Ditetapkan",
+      "unsetMarket": "Pasaran Belum Ditetapkan",
+      "unsetOutfit": "Pakaian Belum Ditetapkan",
+      "unsetScene": "Latar Belum Ditetapkan",
+      "referenceCount": "{count} imej rujukan",
+      "promptEmpty": "Lihat prompt untuk menyalin prompt sebenar yang digunakan bagi mencipta model.",
+      "generating": "Menjana Model",
+      "generate": "Jana Model Baharu"
+    },
+    "renameDialog": {
+      "title": "Namakan Semula Model",
+      "desc": "Menamakan semula tidak menjejaskan aset yang dijana atau fail projek terdahulu.",
+      "name": "Nama Model",
+      "placeholder": "Masukkan nama model baharu",
+      "saving": "Menyimpan",
+      "save": "Simpan Nama"
+    },
+    "deleteDialog": {
+      "title": "Padam Model",
+      "desc": "Padam model \"{name}\"? Ini akan membuang rekod model dan direktori aset tetapi mengekalkan hasil projek terdahulu.",
+      "confirm": "Padam"
+    }
+  },
+  "productLibrary": {
+    "sheet": {
+      "menu": "Kod gaya",
+      "import": "Import helaian kod",
+      "export": "Eksport helaian kod",
+      "importTitle": "Import helaian kod",
+      "noSheet": "Tiada lajur kod ditemui",
+      "total": "Kod dalam helaian",
+      "create": "Produk baharu",
+      "update": "Produk sedia ada",
+      "withImage": "Dengan gambar",
+      "inShop": "Sudah ada di kedai",
+      "hotTypes": "Jenis",
+      "reserved": "Nombor terpelihara (tidak diimport)",
+      "skipped": "Kod tidak dapat dibaca, dilangkau",
+      "tip": "Produk sedia ada hanya ditambah gambar yang tiada dan jenis; nama dan gambar dikekalkan. Pustaka disandarkan dahulu.",
+      "apply": "Import",
+      "importing": "Mengimport…",
+      "result": "{created} dicipta, {updated} dikemas kini, {failed} gagal",
+      "exported": "{count} kod dieksport",
+      "nothing": "Belum ada produk yang mempunyai kod"
+    },
+    "hot": {
+      "label": "Jenis",
+      "none": "Belum ditetapkan",
+      "suggest": "Cadangan: {type}",
+      "use": "Guna",
+      "all": "Semua jenis",
+      "sales": "Jualan 7 hari"
+    },
+    "style": {
+      "title": "Prestasi jualan {code}",
+      "rank": "No. {rank} dalam 30 hari, {share}",
+      "loading": "Memuatkan…",
+      "empty": "Tiada jualan atau stok terkini untuk gaya ini.",
+      "error": "Data tidak dapat dibaca. Segerakkan kedai dahulu.",
+      "units7": "7 hari",
+      "units30": "30 hari",
+      "amount30": "Jualan 30 hari",
+      "stock": "Stok",
+      "daysLeft": "Baki {days} hari",
+      "profit": "Margin 30 hari",
+      "profitHint": "Jualan tolak yuran platform dan kos, sebelum iklan",
+      "noCost": "Kos belum ditetapkan",
+      "noFee": "Kadar yuran tidak diketahui",
+      "trend": "Unit harian, 30 hari",
+      "byShop": "Mengikut kedai",
+      "shop": "Kedai",
+      "notListed": "belum disenaraikan",
+      "funnel": "Kad produk, 30 hari",
+      "noFunnel": "Tiada data kad produk untuk gaya ini sahaja.",
+      "steps": {
+        "viewers": "Tontonan",
+        "clicks": "Klik",
+        "cart": "Troli",
+        "buyers": "Pembeli"
+      },
+      "restock": "Stok rendah, tambah {qty}"
+    },
+    "code": {
+      "gapLine": "{units} dalam 30 hari · dijual di {sold}, tiada di {missing}",
+      "title": "Kod gaya",
+      "placeholder": "cth. A-152",
+      "save": "Simpan",
+      "hint": "Produk kedai, pesanan dan stok dipadankan dengan gaya ini melalui kodnya.",
+      "linked": "Produk kedai bagi gaya ini ({count})",
+      "noLink": "Belum ada produk kedai yang membawa kod ini.",
+      "price": "Harga",
+      "stock": "Stok",
+      "shared": "penyenaraian dikongsi dengan gaya lain",
+      "taken": "Kod ini sudah digunakan oleh \"{name}\"",
+      "invalid": "Kod perlu ada huruf dan digit, cth. A-152",
+      "check": "Semakan kod",
+      "summary": "{matched} daripada {total} produk kedai mempunyai kod",
+      "tabs": {
+        "gaps": "Boleh disenaraikan",
+        "suggestions": "Boleh diisi",
+        "conflicts": "Tajuk dan SKU berbeza",
+        "duplicates": "Pendua",
+        "unmatched": "Tiada kod di kedai",
+        "notListed": "Belum disenaraikan"
+      },
+      "tips": {
+        "gaps": "Laris di satu kedai dalam 30 hari tetapi tiada di kedai lain.",
+        "suggestions": "Nama ini sudah pun kod dan boleh diisi dengan satu klik; buka yang berulang untuk membuat keputusan.",
+        "conflicts": "Kod dalam tajuk dan SKU penjual berbeza. Betulkan di Seller Center. Tajuk digunakan buat masa ini.",
+        "duplicates": "Satu kod digunakan oleh beberapa produk. Buka dan tukar yang berlebihan.",
+        "unmatched": "Tajuk dan SKU penjual tiada kod, jadi data ini bukan milik mana-mana gaya. Pautan live umum boleh diabaikan.",
+        "notListed": "Ada dalam pustaka tetapi tidak ditemui di mana-mana kedai."
+      },
+      "repeat": "Berulang, sila putuskan",
+      "inTitle": "tajuk",
+      "inSku": "SKU",
+      "apply": "Isi {count} kod",
+      "applied": "{count} kod diisi",
+      "empty": "Tiada apa untuk dilakukan",
+      "optional": "Kod gaya (pilihan)"
+    },
+    "title": "Pustaka Produk",
+    "desc": "Urus imej produk, papan analisis dan data teras sambil memastikan aset penjanaan konsisten.",
+    "namePlaceholder": "Masukkan nama produk",
+    "productType": "Jenis Produk",
+    "create": "Cipta Produk",
+    "unnamed": "Produk Tanpa Nama",
+    "confirmDelete": "Padam produk \"{name}\"?",
+    "statusLabel": "Status",
+    "allTypes": "Semua Jenis",
+    "allStatuses": "Semua Status",
+    "filter": "Tapis",
+    "searchPlaceholder": "Cari mengikut nama produk, ID, jenis atau status",
+    "analysisSummary": "Ringkasan Analisis Produk",
+    "analysisEmpty": "Imej standard dan pelbagai sudut belum sedia. Ringkasan Product DNA dipaparkan selepas pemodelan produk.",
+    "imageCount": "{count} imej",
+    "openDetail": "Buka Butiran",
+    "continue": "Teruskan",
+    "moreActions": "Lagi Tindakan",
+    "delete": "Padam Produk",
+    "previous": "Sebelumnya",
+    "next": "Seterusnya",
+    "perPage": "setiap halaman",
+    "promptSettings": {
+      "button": "Prompt Pelbagai Sudut",
+      "title": "Versi Prompt Pelbagai Sudut",
+      "desc": "Urus prompt yang digunakan untuk menjana papan analisis pelbagai sudut produk.",
+      "version": "Versi",
+      "name": "Nama Versi",
+      "content": "Kandungan Prompt",
+      "active": "Aktif",
+      "save": "Simpan Perubahan",
+      "copy": "Salin Sebagai Baharu",
+      "activate": "Aktifkan Versi",
+      "rollback": "Pulihkan Sebagai Baharu",
+      "close": "Tutup"
+    },
+    "types": {
+      "phone_case": "Sarung Telefon",
+      "earring": "Anting-anting",
+      "necklace": "Rantai Leher",
+      "ring": "Cincin",
+      "bracelet": "Gelang Tangan",
+      "clothes": "Pakaian",
+      "bag": "Beg",
+      "shoes": "Kasut",
+      "toy": "Mainan",
+      "general": "Produk Umum"
+    },
+    "status": {
+      "pending": "Belum Diproses",
+      "processing": "Menjana",
+      "done": "Selesai",
+      "failed": "Masalah"
+    },
+    "dna": {
+      "done": "DNA Sedia",
+      "pending": "DNA Belum Sedia"
+    },
+    "stats": {
+      "total": "Jumlah Produk",
+      "allProducts": "Semua Produk",
+      "pendingDesc": "Belum atau sedang diproses",
+      "doneDesc": "Penjanaan selesai",
+      "failedDesc": "Penjanaan gagal atau tiada imej",
+      "recent": "Terkini Dikemas Kini",
+      "recentDesc": "Diedit dalam 7 hari"
+    },
+    "sort": {
+      "updated": "Terkini Dikemas Kini",
+      "name": "Nama Produk",
+      "analysis": "Status Analisis"
+    },
+    "empty": {
+      "noMatch": "Tiada Produk Sepadan",
+      "title": "Belum Ada Produk",
+      "noMatchDesc": "Laraskan carian atau penapis dan cuba lagi.",
+      "desc": "Cipta produk dan muat naik imej untuk mula mengurus butirannya."
+    },
+    "sync": {
+      "button": "Segerak gaya kedai",
+      "title": "Segerak gaya kedai",
+      "loading": "Membaca produk kedai…",
+      "summary": "{count} gaya mempunyai kod di kedai tetapi tiada dalam pustaka",
+      "filters": {
+        "hot": "Cadangan laris",
+        "sold": "Terjual dalam 30 hari",
+        "all": "Semua"
+      },
+      "tip": "Gaya dikenal pasti melalui kod dalam tajuk kedai atau SKU penjual. Setiap item baharu mendapat kod, jenis, imej kedai dan tajuk; cadangan jenis laris turut diisi dan boleh diubah kemudian. Item sedia ada tidak akan diduakan.",
+      "picked": "{count} dipilih",
+      "conflict": "Kod tajuk dan SKU berbeza — betulkan di Seller Center dahulu",
+      "empty": "Tiada apa untuk disegerakkan",
+      "apply": "Segerakkan {count} gaya",
+      "applying": "Menyegerak…",
+      "running": "Mencipta {count} gaya, memuat turun imej mungkin mengambil sedikit masa…",
+      "result": "{created} gaya dicipta.",
+      "noImage": "Tiada imej untuk: {codes}, sila tambah.",
+      "failed": "Gagal: {codes}."
+    }
+  },
+  "production": {
+    "mixInsights": {
+      "title": "Prestasi remix",
+      "desc": "Memautkan setiap video remix dengan kreatif GMV Max dan menilai formula, gaya hook dan syot pembukaan berdasarkan penukaran sebenar, supaya kelompok seterusnya lebih banyak guna yang menang.",
+      "back": "Kembali ke studio remix",
+      "allProducts": "Semua produk",
+      "refresh": "Segerak data GMV Max",
+      "how": "Aliran: render → hantar ke pusat penerbitan (tag pautan ditambah) → jalankan iklan di TikTok → segerak di sini. Video dipautkan secara automatik mengikut tajuk siaran dan tempoh, atau pautkan secara manual. Satu keputusan baharu hanya menggerakkan skor sedikit, jadi kejayaan bertuah tidak dapat mengambil alih.",
+      "totals": {
+        "rendered": "Dirender",
+        "published": "Dihantar untuk diterbitkan",
+        "linked": "Kreatif dipautkan",
+        "measured": "Ada data iklan",
+        "winners": "Pemenang S/A"
+      },
+      "board": {
+        "formulas": "Formula",
+        "hookStyles": "Gaya hook",
+        "hookClips": "Syot pembuka (produk ini)"
+      },
+      "col": {
+        "name": "Nama",
+        "measured": "Diukur/jumlah",
+        "score": "Skor",
+        "share": "Bahagian seterusnya",
+        "video": "Video",
+        "status": "Status",
+        "grade": "Gred"
+      },
+      "noData": "Tiada data",
+      "emptyBoard": "Belum ada data iklan. Terbitkan, jalankan iklan, kemudian tekan \"Segerak data GMV Max\".",
+      "videos": "Video remix ({count})",
+      "publishAll": "Hantar semua yang belum diterbitkan ke pusat penerbitan ({count})",
+      "status": {
+        "rendered": "Belum diterbitkan",
+        "published": "Dihantar untuk diterbitkan",
+        "linkedAuto": "Dipaut automatik",
+        "linkedManual": "Dipaut manual"
+      },
+      "remake": "Buat semula pemenang",
+      "publish": "Hantar ke pusat penerbitan",
+      "link": "Pautkan kreatif",
+      "unlink": "Nyahpaut (henti paut automatik)",
+      "remove": "Padam rekod",
+      "removeConfirm": "Padam rekod ini? Fail video dikekalkan.",
+      "linkTitle": "Pautkan kreatif GMV Max",
+      "searchCreative": "Cari mengikut nama atau ID kreatif",
+      "alreadyLinked": "dipaut ke video lain; memilihnya akan memindahkan pautan ke sini",
+      "noCreatives": "Tiada kreatif untuk dipaut. Segerakkan data dalam pemalam GMV Max dahulu.",
+      "noGmvMax": "GMV Max belum ada data kreatif (benarkan kedai dan sediakan kempen dalam pemalam GMV Max dahulu)",
+      "refreshed": "Membaca {creatives} kreatif, {linked} pautan baharu, {updated} dikemas kini",
+      "published": "{count} draf penerbitan dicipta; pilih akaun dan produk di pusat penerbitan",
+      "empty": "Belum ada video remix. Video yang dirender dari studio remix akan dipaparkan di sini."
+    },
+    "mix": {
+      "useInsights": "Belajar daripada hasil iklan (lebih bahagian untuk formula dan pembuka yang menang)",
+      "learned": "Dipelajari daripada {measured} video berdata dan {winners} skrip pemenang. Kumpulan ini:",
+      "winner": {
+        "title": "Membuat semula pemenang:",
+        "desc": "mengekalkan formula, syot pembuka dan idea hook; menukar syot tengah dan skrip.",
+        "cancel": "Batal buat semula"
+      },
+      "title": "Studio remix AI",
+      "desc": "Bina video jualan daripada syot sebenar dalam kolam klip menggunakan formula terbukti, dengan tajuk hook dan sari kata suara latar. Setiap video mendapat pembuka, syot dan skrip berbeza.",
+      "back": "Kembali ke Remix Pukal",
+      "legacy": "Remix templat lama",
+      "step1": "1. Mod & produk",
+      "step2": "2. Formula",
+      "step3": "3. Skrip & output",
+      "mode": {
+        "ai": "Remix AI",
+        "aiDesc": "AI menulis hook dan suara latar berbeza untuk setiap video berdasarkan syotnya",
+        "auto": "Remix automatik",
+        "autoDesc": "Tiada panggilan LLM: menggilir kolam ayat anda sendiri, kos sifar"
+      },
+      "poolLine": "Kolam klip: {clips} syot, {tagged} berlabel, sebenar {real} / AI {ai}",
+      "poolEmpty": "Produk ini mempunyai kurang daripada 3 syot berlabel dalam kolam klipnya.",
+      "goPool": "Buka kolam klip",
+      "language": "Bahasa suara latar",
+      "voice": "Suara",
+      "languages": {
+        "vi-VN": "Bahasa Vietnam",
+        "zh-CN": "Bahasa Cina",
+        "en-US": "Bahasa Inggeris",
+        "th-TH": "Bahasa Thai",
+        "id-ID": "Bahasa Indonesia"
+      },
+      "formula": {
+        "hint": "Beberapa formula digilir supaya satu kumpulan meliputi pelbagai sudut",
+        "fromReference": "Ekstrak daripada video rujukan",
+        "extracting": "AI sedang menganalisis…",
+        "namePlaceholder": "Nama formula (pilihan)",
+        "extracted": "Formula \"{name}\" diekstrak dengan {count} bahagian",
+        "remove": "Padam formula",
+        "removeConfirm": "Padam formula \"{name}\"?",
+        "source": {
+          "builtin": "Terbina dalam",
+          "reference": "Rujukan",
+          "custom": "Tersuai"
+        }
+      },
+      "sellingPoints": "Nilai jual / harga / tawaran / sasaran",
+      "sellingPointsPlaceholder": "cth. perak 925, hipoalergenik; asal $19 kini $9.9; beli 2 percuma 1; hadiah untuk teman wanita",
+      "sellingPointsHint": "AI hanya guna harga dan tawaran yang ditulis di sini dan tidak akan mereka-reka.",
+      "lines": {
+        "hook": "Hook (satu setiap baris)",
+        "body": "Ayat jualan (satu setiap baris)",
+        "cta": "CTA penutup (satu setiap baris)",
+        "hint": "Setiap video menggilir 1 hook + 1-2 ayat jualan + 1 CTA. {'{product}'} akan diganti dengan nama produk."
+      },
+      "template": "Templat kemasan (pilihan)",
+      "templateNone": "Tiada (potongan terus + kapsyen kuning, lalai jualan)",
+      "keepOriginalAudio": "Kekalkan audio syot di bawah suara latar",
+      "allowAiClips": "Guna syot AI apabila syot sebenar habis",
+      "summary": "{count} video, menggilir {formulas} formula",
+      "generate": "Jana draf",
+      "generating": "Memilih syot dan menulis skrip…",
+      "draftsTitle": "Draf ({count})",
+      "draftsDesc": "Sejumlah {shots} syot; sunting tajuk dan suara latar sebelum render",
+      "renderAll": "Render semua ({count})",
+      "removeDraft": "Buang draf ini",
+      "draftTitle": "Tajuk hook pada skrin",
+      "voiceover": "Suara latar (TTS + sari kata dijana)",
+      "enqueueNone": "Tiada yang dibaris gilir ({skipped} sama dengan render terdahulu atau syot tidak mencukupi)",
+      "validation": {
+        "product": "Pilih produk",
+        "formula": "Pilih sekurang-kurangnya satu formula",
+        "outDir": "Pilih folder output"
+      }
+    },
+    "pool": {
+      "mismatch": {
+        "badge": "Produk salah",
+        "hint": "AI mengesan produk lain di sini; ia dikecualikan daripada suntingan produk ini melainkan anda tetapkan peranan secara manual.",
+        "notice": "{count} syot kelihatan seperti produk lain dan dikecualikan daripada suntingan. Semak sama ada ia difailkan di bawah produk yang salah, atau kemas kini penerangan produk."
+      },
+      "title": "Kolam klip",
+      "desc": "Pecahkan rakaman sebenar dan video jana AI produk kepada syot tunggal. AI melabel peranan, skor hook dan kualiti setiap syot supaya remix boleh memilih syot mengikut skrip.",
+      "back": "Kembali ke Remix Pukal",
+      "product": "Produk",
+      "noProducts": "Belum ada produk",
+      "sync": "Segerak rakaman produk",
+      "importReal": "Import rakaman sebenar",
+      "importAi": "Import video AI",
+      "retagAll": "Label semula semua",
+      "process": "Pecah & label ({count})",
+      "processing": "Memproses…",
+      "hint": "\"Segerak rakaman produk\" menarik video dari pustaka produk dan video klon siap untuk produk ini. Syot sebenar diutamakan dalam remix dan biasanya menukar lebih baik daripada rakaman AI semata-mata.",
+      "progress": {
+        "split": "Memecah syot {done}/{total}",
+        "tag": "AI melabel syot {done}/{total}"
+      },
+      "stats": {
+        "clips": "Syot boleh guna",
+        "tagged": "Berlabel",
+        "realVsAi": "Sebenar / AI",
+        "sources": "Video sumber"
+      },
+      "missing": {
+        "title": "Syot yang kurang:",
+        "desc": "video jualan lengkap memerlukan ini; rakam atau import lagi."
+      },
+      "clipsTitle": "Syot",
+      "filters": {
+        "all": "Semua"
+      },
+      "sort": {
+        "label": "Isih",
+        "hook": "Skor hook",
+        "quality": "Kualiti",
+        "time": "Masa"
+      },
+      "showDisabled": "Tunjuk yang dinyahdayakan",
+      "preview": "Pratonton syot",
+      "close": "Tutup",
+      "roles": {
+        "hook": "Hook",
+        "pain_point": "Masalah",
+        "unboxing": "Buka kotak",
+        "demo": "Demo",
+        "wear": "Dipakai / digunakan",
+        "detail": "Perincian",
+        "comparison": "Perbandingan",
+        "proof": "Bukti",
+        "cta": "CTA penutup",
+        "broll": "B-roll"
+      },
+      "origin": {
+        "real": "Sebenar",
+        "ai": "AI",
+        "unknown": "Belum ditetapkan"
+      },
+      "clip": {
+        "untagged": "Tidak berlabel",
+        "manual": "Manual",
+        "heuristic": "Tekaan peraturan",
+        "hook": "Hook",
+        "quality": "Kualiti",
+        "failed": "Label AI gagal; guna tekaan peraturan",
+        "auto": "Auto",
+        "override": "Tukar peranan syot",
+        "retag": "Label semula",
+        "disable": "Nyahdayakan syot",
+        "enable": "Pulihkan syot"
+      },
+      "empty": "Kolam kosong. Segerak rakaman produk atau import video dahulu.",
+      "emptyFiltered": "Tiada syot sepadan dengan penapis ini.",
+      "sources": {
+        "title": "Video sumber",
+        "empty": "Belum ada video sumber.",
+        "file": "Fail",
+        "kind": "Dari",
+        "origin": "Jenis",
+        "status": "Status",
+        "clips": "Syot",
+        "resplit": "Pecah semula",
+        "remove": "Buang dari kolam",
+        "removeConfirm": "Buang \"{name}\" dan syotnya dari kolam? Fail video tidak dipadam."
+      },
+      "sourceKind": {
+        "creative_studio": "TikTok Creative Studio",
+        "muse_studio": "Muse Creative",
+        "live_photo": "Live Photo",
+        "product_asset": "Rakaman produk",
+        "clone_output": "Video klon AI",
+        "import": "Diimport"
+      },
+      "sourceStatus": {
+        "pending": "Menunggu",
+        "splitting": "Memecah",
+        "ready": "Sedia",
+        "failed": "Gagal"
+      },
+      "toast": {
+        "noneLinked": "Produk ini belum ada video dalam pustaka produk, TikTok Creative Studio, Live Photo atau klon AI. Import rakaman sebenar, atau jana video untuknya dalam modul tersebut dahulu dan segerak semula.",
+        "synced": "{count} video sumber ditambah; sedang memecah dan melabel.",
+        "nothingNew": "Tiada rakaman produk baharu.",
+        "imported": "{count} video diimport; sedang memecah dan melabel."
+      }
+    },
+    "tabs": {
+      "ariaLabel": "Navigasi produksi",
+      "products": {
+        "label": "Pustaka Produk",
+        "desc": "Pilih produk, kemudian urus imej dan sumber produk kanonik."
+      },
+      "templates": {
+        "label": "Pusat Templat",
+        "desc": "Urus struktur templat, sari kata, audio dan peraturan output visual."
+      },
+      "tasks": {
+        "label": "Pusat Tugasan",
+        "desc": "Semak kemajuan produksi, kegagalan dan hasil eksport."
+      }
+    },
+    "home": {
+      "kicker": "Produksi",
+      "title": "Remix Pukal",
+      "desc": "Potong video secara pukal daripada bahan produk dan templat; urus tugasan dan templat di satu tempat.",
+      "taskCount": "{count} tugasan",
+      "templateCount": "{count} templat",
+      "stats": {
+        "totalTasks": "Jumlah Tugasan",
+        "running": "Sedang berjalan",
+        "failed": "Tugasan Gagal",
+        "templates": "Templat"
+      },
+      "entries": {
+        "mix": {
+          "title": "Studio remix AI",
+          "desc": "Pilih syot dari kolam klip mengikut formula terbukti, biar AI tulis suara latar, hasilkan video jualan secara pukal.",
+          "metric": "Mula remix"
+        },
+        "pool": {
+          "title": "Kolam klip",
+          "desc": "Pecahkan rakaman sebenar dan video AI kepada syot, dan biar AI label kegunaan setiap syot.",
+          "metric": "Urus klip"
+        },
+        "create": {
+          "title": "Cipta Tugasan",
+          "desc": "Cipta tugasan produksi daripada produk dan templat.",
+          "metric": "Buka halaman cipta"
+        },
+        "tasks": {
+          "title": "Senarai Tugasan",
+          "desc": "Semak baris gilir, kemajuan pelaksanaan dan hasil terkini."
+        },
+        "templates": {
+          "title": "Pusat Templat",
+          "desc": "Urus struktur templat, sari kata, audio dan peraturan output."
+        }
+      },
+      "recent": {
+        "title": "Tugasan Terkini",
+        "desc": "Terus semak hasil terkini atau tugasan gagal.",
+        "empty": "Belum ada tugasan. Cipta tugasan dahulu."
+      },
+      "scope": {
+        "title": "Skop Modul",
+        "desc": "Produksi mengurus tugasan dan templat. Penyelenggaraan produk kekal dalam pustaka produk.",
+        "productionTitle": "Produksi",
+        "productionDesc": "Laman utama, penciptaan tugasan, senarai tugasan, butiran tugasan dan tetapan templat.",
+        "productsTitle": "Pustaka Produk",
+        "productsDesc": "Data produk, imej, kulit muka dan cache sumber produk kanonik."
+      },
+      "refreshing": "Menyegar semula ringkasan produksi..."
+    },
+    "create": {
+      "kicker": "Produksi / Cipta Tugasan",
+      "title": "Tugasan remix baharu",
+      "desc": "Cipta tugasan di sini, kemudian semak log dan kegagalan dalam butiran tugasan.",
+      "noProduct": "Tiada Produk Dipilih",
+      "product": "Produk",
+      "template": "Templat",
+      "quantity": "Kuantiti",
+      "outputDir": "Direktori Output",
+      "chooseDir": "Pilih Direktori",
+      "currentProduct": "Produk Semasa",
+      "currentTemplate": "Templat Semasa",
+      "creating": "Mencipta...",
+      "submit": "Cipta Tugasan",
+      "viewTasks": "Lihat Senarai Tugasan",
+      "pickOutputDir": "Pilih Direktori Output",
+      "validation": "Pilih produk dan templat, kemudian tetapkan direktori output.",
+      "created": "{count} tugasan dicipta.",
+      "failed": "Gagal mencipta tugasan"
+    },
+    "tasks": {
+      "kicker": "Produksi / Senarai Tugasan",
+      "title": "Tugasan remix",
+      "desc": "Semak maklumat tugasan, tapis status pelaksanaan dan buka butiran tugasan.",
+      "create": "Cipta Tugasan",
+      "pause": "Jeda",
+      "resume": "Sambung",
+      "cancelAll": "Batal Semua",
+      "emptyTitle": "Tiada Tugasan",
+      "emptyDesc": "Cipta tugasan dahulu, kemudian kembali untuk menyemak pelaksanaannya.",
+      "product": "Produk",
+      "template": "Templat",
+      "createdAt": "Dicipta",
+      "progress": "Kemajuan",
+      "noOutput": "Belum ada laluan output",
+      "statusColumn": "Status",
+      "stats": {
+        "total": "Jumlah",
+        "running": "Sedang berjalan",
+        "done": "Selesai",
+        "failed": "Gagal"
+      },
+      "status": {
+        "queued": "Dalam baris gilir",
+        "running": "Sedang berjalan",
+        "paused": "Dijeda",
+        "done": "Selesai",
+        "error": "Gagal",
+        "skipped": "Dilangkau",
+        "cancelled": "Dibatalkan"
+      }
+    },
+    "detail": {
+      "kicker": "Pengeluaran / Butiran Tugasan",
+      "taskTitle": "Tugasan {id}",
+      "notFound": "Tugasan Tidak Ditemui",
+      "desc": "Semak log tugasan, butiran kegagalan, fail output dan laporan.",
+      "back": "Kembali ke Senarai Tugasan",
+      "status": "Status",
+      "progress": "Kemajuan",
+      "outputDir": "Direktori Output",
+      "error": "Butiran Ralat",
+      "locateOutput": "Tunjukkan Fail Output",
+      "openReport": "Buka Laporan",
+      "openOutputDir": "Buka Direktori Output",
+      "logs": "Log Masa Jalan",
+      "noLogs": "Belum ada log",
+      "missing": "Tugasan ini tidak wujud. Ia mungkin telah dibuang atau belum ditulis ke baris gilir tempatan."
+    }
+  },
+  "slicer": {
+    "title": "Pemotong Siaran Langsung",
+    "desc": "Import rakaman siaran langsung atau video panjang, kesan sorotan, perhalusi dan eksport klip menegak pendek secara pukal.",
+    "clipPrefix": "Klip",
+    "status": {
+      "idle": "Menunggu video",
+      "ready": "Sedia untuk dianalisis",
+      "analyzed": "Telah dianalisis",
+      "clips": "{n} klip",
+      "analyzing": "Menganalisis {pct}%",
+      "exporting": "Mengeksport {n}/{total}"
+    },
+    "actions": {
+      "changeVideo": "Tukar video",
+      "cancel": "Batal"
+    },
+    "pickers": {
+      "video": "Pilih rakaman siaran langsung atau video panjang",
+      "outputDir": "Pilih folder output"
+    },
+    "upload": {
+      "title": "Import rakaman siaran langsung atau video panjang",
+      "formats": "Lepaskan fail di sini atau klik untuk semak imbas · MP4 / MOV / MKV / WEBM / FLV / TS",
+      "choose": "Pilih fail video"
+    },
+    "steps": {
+      "analyzeTitle": "Analisis pintar",
+      "analyzeDesc": "Mencari sorotan daripada kelantangan, perubahan tenaga dan pertukaran babak",
+      "editTitle": "Penyuntingan garis masa",
+      "editDesc": "Seret tepi klip untuk memangkas, tanda dengan I / O, belah dengan S",
+      "exportTitle": "Eksport pukal",
+      "exportDesc": "Satu klik ke klip menegak 9:16 dengan fade dan penormalan kelantangan"
+    },
+    "player": {
+      "back5": "Undur 5 s",
+      "fwd5": "Maju 5 s",
+      "playPause": "Main / jeda (Space)",
+      "markIn": "Masuk",
+      "markOut": "Keluar",
+      "markInKey": "Tetapkan titik masuk di kepala main (I)",
+      "markOutKey": "Tetapkan titik keluar di kepala main (O)",
+      "addClip": "Tambah klip",
+      "addAtPlayhead": "Tambah di sini",
+      "addAtPlayheadHint": "Tambah klip panjang minimum bermula di kepala main",
+      "loop": "Ulang pratonton klip",
+      "speed": "Kelajuan main balik"
+    },
+    "timeline": {
+      "title": "Garis masa",
+      "energy": "Kelantangan",
+      "scene": "Pertukaran babak",
+      "clip": "Klip",
+      "zoomIn": "Zum masuk",
+      "zoomOut": "Zum keluar",
+      "noAnalysis": "Jalankan analisis untuk melihat gelombang kelantangan dan pertukaran babak"
+    },
+    "keys": {
+      "play": "Main",
+      "seek": "±1s (Shift ±5s)",
+      "mark": "Masuk / keluar",
+      "add": "Tambah klip",
+      "split": "Belah di kepala main",
+      "delete": "Padam klip",
+      "zoom": "Zum"
+    },
+    "editor": {
+      "titlePlaceholder": "Tajuk klip (digunakan dalam nama fail)",
+      "start": "Masuk",
+      "end": "Keluar",
+      "playhead": "Kepala main",
+      "fromPlayhead": "Tetapkan ke kedudukan kepala main",
+      "preview": "Pratonton",
+      "split": "Belah",
+      "delete": "Padam klip"
+    },
+    "clips": {
+      "title": "Klip",
+      "selectedMeta": "{n} dipilih · jumlah {dur}",
+      "sortTime": "Ikut masa",
+      "sortScore": "Ikut skor",
+      "selectAll": "Pilih semua",
+      "merge": "Gabung yang dipilih",
+      "copyTimecodes": "Salin kod masa",
+      "removeSelected": "Padam yang dipilih",
+      "clear": "Kosongkan",
+      "emptyTitle": "Belum ada klip",
+      "emptyDesc": "Pilih mod pengesanan di sebelah kanan dan analisis, atau tanda klip sendiri dengan titik masuk / keluar.",
+      "manual": "Manual",
+      "exported": "Dieksport",
+      "failed": "Gagal",
+      "scoreHint": "Skor: sekuat mana detik ini berbanding bahagian lain siaran",
+      "openFile": "Buka fail"
+    },
+    "source": {
+      "title": "Video sumber",
+      "open": "Buka asal",
+      "duration": "Tempoh",
+      "resolution": "Resolusi",
+      "fps": "Kadar bingkai",
+      "size": "Saiz fail",
+      "codec": "Codec",
+      "noAudio": "tiada audio",
+      "noAudioHint": "Video ini tiada trek audio yang boleh digunakan, jadi pengesanan pintar hanya boleh guna pertukaran babak. Panjang tetap atau penandaan manual lebih sesuai."
+    },
+    "mode": {
+      "highlight": "Sorotan",
+      "highlightDesc": "Cari detik terbaik",
+      "pause": "Jeda pertuturan",
+      "pauseDesc": "Belah semua pada jeda",
+      "interval": "Panjang tetap",
+      "intervalDesc": "Bahagian sama panjang",
+      "manual": "Manual",
+      "manualDesc": "Tanda masuk / keluar sendiri"
+    },
+    "analysis": {
+      "title": "Pengesanan",
+      "reset": "Set semula",
+      "minDuration": "Panjang min (s)",
+      "maxDuration": "Panjang maks (s)",
+      "maxClips": "Klip maks",
+      "sensitivity": "Kepekaan",
+      "low": "Rendah",
+      "medium": "Sederhana",
+      "high": "Tinggi",
+      "sensitivityHint": "Kepekaan lebih tinggi menemui lebih banyak calon; naikkan jika klip terlalu sedikit.",
+      "interval": "Panjang klip (s)",
+      "skipSilence": "Langkau bahagian senyap",
+      "manualTip": "Semasa dimainkan, tekan I untuk titik masuk, O untuk titik keluar dan Enter untuk menambah klip, atau guna \"Tambah di sini\" dan seretnya pada garis masa.",
+      "analyzingHint": "Mengekstrak kelantangan dan pertukaran babak. Video panjang mengambil masa beberapa minit; anda boleh batalkan pada bila-bila masa.",
+      "start": "Mula analisis pintar",
+      "generate": "Jana klip",
+      "reanalyze": "Analisis semula video",
+      "keepManual": "Jana semula hanya menggantikan klip automatik; klip manual dikekalkan."
+    },
+    "export": {
+      "title": "Eksport",
+      "cutMode": "Pemotongan",
+      "precise": "Tepat",
+      "fast": "Pantas tanpa kehilangan",
+      "preciseHint": "Tepat ke bingkai, menyokong pembingkaian semula dan kesan; video dikodkan semula.",
+      "fastHint": "Menyalin strim dan siap dalam beberapa saat. Potongan melekat pada bingkai utama (mungkin lari 1-3 s); tiada pemprosesan gambar atau audio.",
+      "aspect": "Nisbah aspek",
+      "aspectOriginal": "Asal",
+      "aspectCrop916": "Pangkas 9:16",
+      "aspectBlur916": "Kabur 9:16",
+      "resolution": "Resolusi",
+      "sourceQuality": "Sumber",
+      "padding": "Ruang tambahan",
+      "noPadding": "Tiada",
+      "fade": "Pudar masuk / keluar (0.35 s)",
+      "loudnorm": "Normalkan kelantangan (-14 LUFS)",
+      "namePrefix": "Awalan nama fail",
+      "outputDir": "Folder output",
+      "subFolder": "Cipta subfolder baharu untuk setiap eksport",
+      "start": "Eksport {n} klip",
+      "progress": "Mengeksport {n} daripada {total}",
+      "resultLine": "Selesai: {ok} berjaya, {failed} gagal",
+      "openDir": "Buka folder output",
+      "sendToPublish": "Hantar ke pusat penerbitan ({n})",
+      "sendToPublishHint": "Mencipta draf penerbitan bertajuk nama setiap klip, sedia diedarkan ke banyak akaun"
+    },
+    "toast": {
+      "restored": "Sesi pemotongan sebelum ini telah dipulihkan",
+      "unsupported": "Format fail tidak disokong",
+      "manualHint": "Guna titik masuk / keluar atau \"Tambah di sini\" untuk menanda klip",
+      "noneFound": "Tiada klip sepadan. Cuba kepekaan lebih tinggi atau panjang minimum lebih pendek.",
+      "generated": "{n} klip dijana",
+      "analyzeFailed": "Analisis gagal: {error}",
+      "removed": "{n} klip dipadam",
+      "splitHint": "Pilih klip dan alihkan kepala main ke dalamnya dahulu",
+      "copied": "{n} kod masa disalin",
+      "copyFailed": "Gagal menyalin",
+      "noOutputDir": "Pilih folder output dahulu",
+      "exportCancelled": "Eksport dibatalkan",
+      "exportPartial": "Selesai: {ok} berjaya, {failed} gagal",
+      "exported": "{n} klip dieksport"
+    }
+  },
+  "agentOs": {
+    "businessCommandCatalog": {
+      "scopeLabel": "Kategori arahan",
+      "scopes": {
+        "recommended": "Disyorkan",
+        "business": "Tindakan aplikasi",
+        "skill": "Kemahiran",
+        "workspace": "Halaman",
+        "management": "Tetapan"
+      },
+      "categories": {
+        "product": "Pengurusan produk",
+        "material": "Bahan produk",
+        "sourceVideo": "Video sumber",
+        "clone": "Klon video",
+        "livePhoto": "Live Photo",
+        "subtitle": "Sari kata dan pemotongan",
+        "listing": "Penyenaraian produk",
+        "creative": "Studio kreatif",
+        "modelIdentity": "Identiti model",
+        "template": "Templat pengeluaran",
+        "production": "Tugasan pengeluaran",
+        "publishing": "Penerbitan video",
+        "artifact": "Artifak"
+      },
+      "descriptions": {
+        "read": "Baca data dan status aplikasi semasa",
+        "write": "Cipta atau kemas kini data perniagaan melalui aplikasi",
+        "dangerous": "Tindakan ini mengubah, memadam atau menerbitkan data dan memerlukan pengesahan"
+      },
+      "prompts": {
+        "read": "Sila laksanakan \"{action}\". Baca data aplikasi semasa dahulu dan tanya saya jika sasaran tidak jelas.",
+        "write": "Sila laksanakan \"{action}\". Semak data semasa dan parameter yang diperlukan, tunjukkan pelan pelaksanaan dan tanya saya untuk maklumat yang tiada.",
+        "dangerous": "Bersedia untuk melaksanakan \"{action}\". Sahkan sasaran, kesan dan keadaan semasa, senaraikan perubahan yang tepat dan tunggu pengesahan jelas saya sebelum menyebabkan kesan yang tidak boleh diundur atau kesan luaran."
+      }
+    },
+    "common": {
+      "loading": "Memuatkan",
+      "remove": "Buang",
+      "close": "Tutup",
+      "cancel": "Batal",
+      "save": "Simpan",
+      "dismiss": "Abaikan",
+      "unknownError": "Operasi gagal. Cuba lagi."
+    },
+    "conversations": {
+      "title": "Sesi kerja",
+      "subtitle": "Tugasan berterusan dan sejarah",
+      "new": "Sesi kerja baharu",
+      "empty": "Belum ada sesi kerja"
+    },
+    "idle": {
+      "title": "Apa yang perlu pasukan anda siapkan hari ini?",
+      "subtitle": "Terangkan hasil yang dikehendaki dan tambah fail rujukan. Penyelia akan menyediakan pelan, menyelaras pakar dan meminta kelulusan sebelum pelaksanaan."
+    },
+    "composer": {
+      "placeholder": "Terangkan hasil lengkap, seperti memeriksa produk, mencipta tiga video dan menambah sari kata...",
+      "followup": "Tambah konteks atau cipta larian lain...",
+      "attach": "Tambah imej, video atau fail",
+      "send": "Hantar",
+      "hint": "Enter untuk hantar, Shift + Enter untuk baris baharu",
+      "mediaFiles": "Fail kerja"
+    },
+    "shortcuts": {
+      "video": "Cipta video produk",
+      "material": "Sediakan bahan",
+      "publish": "Sediakan penerbitan",
+      "videoPrompt": "Periksa produk semasa dan video rujukan, cipta tiga video produk dan tambah sari kata.",
+      "materialPrompt": "Periksa produk dan sediakan video yang dilampirkan sebagai bahan boleh guna semula.",
+      "publishPrompt": "Periksa video akhir sedia ada dan sediakan pelan penerbitan yang diluluskan."
+    },
+    "message": {
+      "you": "Anda",
+      "thinking": "Memahami permintaan dan menyemak keupayaan yang tersedia...",
+      "planReady": "Pelan pelaksanaan sudah sedia. Luluskan untuk memulakan larian #{run}.",
+      "completed": "Larian #{run} selesai dengan {count} artifak berdaftar.",
+      "failed": "Larian #{run} gagal: {error}"
+    },
+    "reply": {
+      "greeting": "Helo. Beritahu saya apa yang anda mahu cipta, periksa, terbitkan atau dapatkan.",
+      "capabilities": "Saya boleh memeriksa produk, menyediakan bahan, mencipta video dan Live Photo, menjana sari kata, menerbitkan video yang diluluskan dan mendapatkan hasil sedia ada.",
+      "thanks": "Sama-sama. Hantar objektif seterusnya apabila anda sudah sedia.",
+      "assistant_unavailable": "Pembantu pintar tidak tersedia buat sementara waktu. Saya tidak mencipta aliran kerja daripada permintaan perbualan ini. Sila cuba lagi.",
+      "assistant_busy": "Model AI sedang sibuk sekarang (baris gilirnya penuh). Tiada apa-apa dicipta. Sila hantar permintaan yang sama sekali lagi dalam satu atau dua minit.",
+      "artifact_results": "Saya menemui {count} video Live Photo terkini. Buka mana-mana hasil di bawah.",
+      "artifact_empty": "Saya tidak menemui video Live Photo yang telah siap pada peranti ini.",
+      "existing_results": "Saya menemui {count} hasil sedia ada dalam perbualan ini.",
+      "existing_empty": "Belum ada hasil sedia ada dalam perbualan ini.",
+      "output_directory": "Direktori output mana yang patut saya guna untuk eksport?",
+      "publish_account": "Akaun penerbitan diluluskan mana yang patut saya guna?",
+      "source_video": "Sila lampirkan atau pilih video sumber sebelum saya mencipta aliran kerja ini.",
+      "source_artifact": "Sila lampirkan hasil atau minta saya tunjukkan hasil sedia ada sebelum mengeksport."
+    },
+    "run": {
+      "workspace": "Ruang kerja ejen",
+      "approve": "Luluskan larian",
+      "reject": "Tolak",
+      "pause": "Jeda",
+      "resume": "Sambung",
+      "cancel": "Batalkan larian"
+    },
+    "runHistory": {
+      "title": "Sejarah larian",
+      "subtitle": "{count} larian perniagaan dalam sesi ini",
+      "button": "Larian",
+      "open": "Lihat sejarah larian",
+      "close": "Tutup sejarah larian",
+      "filterLabel": "Tapis status larian",
+      "filters": {
+        "all": "Semua",
+        "active": "Aktif",
+        "completed": "Selesai",
+        "failed": "Perhatian"
+      },
+      "noSummary": "Tiada ringkasan pelan",
+      "artifacts": "{count} artifak",
+      "warnings": "{count} amaran",
+      "empty": "Tiada larian sepadan dengan penapis ini"
+    },
+    "plan": {
+      "title": "Pelan pelaksanaan",
+      "version": "Versi {version}"
+    },
+    "timeline": {
+      "title": "Garis masa peristiwa",
+      "subtitle": "Sejarah larian boleh dipulihkan",
+      "empty": "Menunggu peristiwa larian",
+      "showAll": "Tunjuk semua {count}",
+      "showRecent": "Tunjuk terkini"
+    },
+    "artifacts": {
+      "title": "Artifak",
+      "count": "{count} hasil",
+      "empty": "Artifak akan didaftarkan di sini",
+      "productReportName": "Pemeriksaan produk: {name}"
+    },
+    "artifactActions": {
+      "preview": "Pratonton artifak",
+      "open": "Buka artifak",
+      "reveal": "Tunjuk dalam folder",
+      "saveAs": "Simpan artifak sebagai"
+    },
+    "artifactKind": {
+      "image": "Imej",
+      "video": "Video",
+      "subtitle": "Sari kata",
+      "thumbnail": "Imej kecil",
+      "report": "Laporan",
+      "publish_receipt": "Resit penerbitan",
+      "manifest": "Manifes",
+      "project": "Projek"
+    },
+    "employees": {
+      "title": "Pekerja",
+      "active": "{count} aktif",
+      "create": "Cipta pekerja tersuai",
+      "namePlaceholder": "Nama pekerja",
+      "builtIn": "Terbina dalam",
+      "custom": "Tersuai",
+      "enable": "Dayakan pekerja",
+      "disable": "Nyahdayakan pekerja",
+      "duplicate": "Duplikasi pekerja",
+      "details": "Lihat dan konfigurasi pekerja",
+      "archive": "Arkibkan pekerja"
+    },
+    "employeeEditor": {
+      "createTitle": "Cipta pekerja tersuai",
+      "editTitle": "Tetapan pekerja",
+      "subtitle": "Konfigurasi tanggungjawab dan polisi perniagaan tanpa mendedahkan butiran pelaksanaan",
+      "template": "Templat pekerja",
+      "name": "Nama pekerja",
+      "color": "Warna identiti",
+      "description": "Penerangan peranan",
+      "capabilities": "Keupayaan perniagaan dibenarkan",
+      "plannerPolicy": "Polisi perancangan",
+      "reviewerPolicy": "Polisi semakan",
+      "defaultContext": "Konteks lalai",
+      "contextHint": "Gunakan objek JSON untuk projek, kuantiti, bajet dan nilai lalai lain. Rahsia tidak dimasukkan dalam snapshot larian.",
+      "contextObjectError": "Konteks lalai mestilah objek JSON",
+      "builtInHint": "Identiti terbina dalam adalah tetap. Keupayaan dan polisi kerjanya boleh dilaraskan."
+    },
+    "sessionActions": {
+      "manage": "Urus sesi",
+      "rename": "Namakan semula",
+      "delete": "Padam",
+      "renameTitle": "Namakan semula sesi",
+      "deleteTitle": "Padam sesi",
+      "name": "Nama sesi",
+      "deleteConfirm": "Ini akan memadam sesi dan sejarah sembangnya secara kekal. Tindakan ini tidak boleh dibuat asal."
+    },
+    "review": {
+      "title": "Keputusan semakan",
+      "subtitle": "Penerimaan deterministik dan hasil pelaksanaan",
+      "passed": "Semua semakan lulus",
+      "pending": "Menunggu pelaksanaan dan semakan",
+      "needsAttention": "Perlukan perhatian manual",
+      "deterministic": "Sistem menyemak status langkah, bilangan artifak, amaran dan sebab kegagalan."
+    },
+    "execution": {
+      "status": "Status larian",
+      "duration": "Tempoh",
+      "attempts": "Percubaan",
+      "artifacts": "Artifak",
+      "warnings": "Amaran",
+      "cost": "Kos",
+      "noCost": "Tiada kos bermeter",
+      "pendingDuration": "Belum bermula",
+      "seconds": "{count} saat",
+      "minutes": "{count} min",
+      "minutesSeconds": "{minutes} min {seconds} saat",
+      "repairs": "{count} pembaikan automatik",
+      "attemptCount": "{count} percubaan",
+      "attemptVersion": "Percubaan {attempt}, versi keupayaan {version}",
+      "approved": "Diluluskan",
+      "rejected": "Ditolak",
+      "approvalMeta": "Versi {version} / {channel} / {time}"
+    },
+    "recovery": {
+      "action": "Minta Hermes diagnosis dan pulihkan",
+      "hint": "Selaraskan status tugasan luaran sebelum meneruskan atau mencipta larian baharu.",
+      "prompt": "Diagnosis dan pulihkan dengan selamat larian perniagaan #{shortId}, ID larian {runId}. Mula-mula gunakan keupayaan baca sahaja untuk memeriksa larian semasa, percubaan pelaksanaan, artifak dan status tugasan luaran. Jangan hantar semula operasi penerbitan, penjanaan, tulis ganti atau pemadaman secara membuta tuli. Guna semula artifak dan tugasan luaran sedia ada sebaik mungkin. Jika larian baharu atau operasi lain yang memberi kesan sampingan diperlukan, terangkan sebabnya dan minta kelulusan dahulu."
+    },
+    "employee": {
+      "supervisor": "Penyelia",
+      "material": "Pakar Bahan",
+      "video": "Pakar Video",
+      "package": "Pakar Pembungkusan",
+      "publish": "Pakar Penerbitan",
+      "unknown": "Pekerja AI"
+    },
+    "employeeDescription": {
+      "supervisor": "Merancang matlamat, menyelaraskan pakar dan menyampaikan hasil.",
+      "material": "Memeriksa data produk dan menyediakan bahan boleh guna semula.",
+      "video": "Mencipta video niaga dan Live Photo daripada rujukan yang diluluskan.",
+      "package": "Mencipta sari kata dan menyediakan artifak penghantaran.",
+      "publish": "Menghantar tugasan penerbitan ke akaun yang diluluskan."
+    },
+    "intent": {
+      "ProductInspect": "Periksa data produk",
+      "MaterialPrepare": "Sediakan bahan pengeluaran",
+      "CommerceVideoCreate": "Cipta video niaga",
+      "LivePhotoCreate": "Cipta Live Photo",
+      "SubtitleGenerate": "Cipta pakej sari kata",
+      "VideoPublish": "Terbitkan video",
+      "ArtifactInspect": "Periksa hasil sedia ada",
+      "ArtifactExport": "Eksport hasil serahan"
+    },
+    "status": {
+      "draft": "Draf",
+      "planning": "Merancang",
+      "waiting_approval": "Menunggu kelulusan",
+      "running": "Sedang berjalan",
+      "paused": "Dijeda",
+      "reviewing": "Menyemak",
+      "completed": "Selesai",
+      "failed": "Gagal",
+      "cancelled": "Dibatalkan",
+      "pending": "Belum selesai",
+      "ready": "Sedia",
+      "blocked": "Disekat",
+      "skipped": "Dilangkau"
+    },
+    "event": {
+      "run_planning": "Perancangan bermula",
+      "run_waiting_approval": "Pelan menunggu kelulusan",
+      "run_approved": "Larian diluluskan",
+      "run_rejected": "Larian ditolak",
+      "run_resumed": "Larian disambung semula",
+      "run_paused": "Larian dijeda",
+      "run_reviewing": "Semakan bermula",
+      "run_completed": "Larian selesai",
+      "run_failed": "Larian gagal",
+      "run_cancelled": "Larian dibatalkan",
+      "run_recovery_blocked": "Larian dijeda untuk pemulihan",
+      "step_started": "Pekerja memulakan langkah",
+      "step_reviewing": "Semakan langkah bermula",
+      "step_completed": "Langkah selesai",
+      "step_failed": "Langkah gagal",
+      "artifact_created": "Artifak didaftarkan"
+    },
+    "commandCatalog": {
+      "search": "Cari aliran kerja, pengurusan Hermes, kemahiran dan keupayaan aplikasi",
+      "managementGroup": "Tetapan Hermes dan aplikasi",
+      "management": {
+        "runtime": "Urus runtime dan model Hermes",
+        "skills": "Urus kemahiran Hermes",
+        "channels": "Urus saluran pemesejan",
+        "data": "Urus memori, sandaran dan diagnostik",
+        "platforms": "Konfigurasi API dan Key",
+        "capabilities": "Konfigurasi keupayaan lalai",
+        "appearance": "Tukar tema aplikasi"
+      },
+      "managementDescriptions": {
+        "runtime": "Pasang, mula, baiki dan pilih model Hermes lalai",
+        "skills": "Cari, pasang, kemas kini, dayakan dan audit kemahiran",
+        "channels": "Konfigurasi sambungan Feishu, WeCom dan Weixin",
+        "data": "Periksa memori, cipta sandaran dan diagnosis isu runtime",
+        "platforms": "Urus butiran sambungan untuk API video, imej dan sembang",
+        "capabilities": "Pilih pelaksanaan lalai untuk video, imej dan sembang",
+        "appearance": "Pilih tema gelap, cerah dan automatik"
+      },
+      "workspaces": {
+        "models": {
+          "label": "Pustaka model",
+          "description": "Urus identiti model dan aset rujukan"
+        },
+        "products": {
+          "label": "Pustaka produk",
+          "description": "Urus produk dan aset rujukan produk"
+        },
+        "clone-projects": {
+          "label": "Projek klon",
+          "description": "Semak dan urus projek klon video niaga"
+        },
+        "production": {
+          "label": "Pusat pengeluaran",
+          "description": "Cipta tugasan pukal dan semak status pengeluaran"
+        },
+        "production-tasks": {
+          "label": "Tugasan pengeluaran",
+          "description": "Semak kemajuan, kegagalan dan output"
+        },
+        "templates": {
+          "label": "Pustaka templat",
+          "description": "Urus templat pengeluaran, audio, visual dan sari kata"
+        },
+        "live-slicer": {
+          "label": "Pemotong video panjang",
+          "description": "Pecah dan proses sumber video panjang"
+        },
+        "plugins": {
+          "label": "Pusat pemalam",
+          "description": "Layari pemalam aplikasi yang dipasang dan tersedia"
+        },
+        "live-photo": {
+          "label": "Live Photo",
+          "description": "Cipta, semak dan eksport output Live Photo"
+        },
+        "product-materials": {
+          "label": "Pecah Imej & Tukar Latar",
+          "description": "Sediakan dan urus bahan produk boleh guna semula"
+        },
+        "tiktok-creative": {
+          "label": "TikTok Creative Studio",
+          "description": "Cipta syot video kreatif TikTok"
+        },
+        "tiktok-listing": {
+          "label": "Pembantu penyenaraian TikTok",
+          "description": "Jana dan eksport kandungan penyenaraian produk"
+        },
+        "video-downloads": {
+          "label": "Muat turun video",
+          "description": "Muat turun dan urus video sumber"
+        },
+        "video-subtitles": {
+          "label": "Sari kata video",
+          "description": "Jana, semak dan bungkus sari kata video"
+        },
+        "publisher": {
+          "label": "Akaun penerbitan",
+          "description": "Urus akaun penerbitan dan titik masuk"
+        },
+        "publish-center": {
+          "label": "Pusat penerbitan",
+          "description": "Sediakan dan hantar kerja penerbitan yang diluluskan"
+        },
+        "settings": {
+          "label": "Semua tetapan",
+          "description": "Urus tema, API, Hermes dan storan"
+        }
+      }
+    },
+    "commandCenter": {
+      "title": "Pusat arahan",
+      "search": "Cari aliran kerja, kemahiran dan halaman aplikasi",
+      "loadingSkills": "Memuatkan kemahiran Hermes yang dipasang",
+      "empty": "Tiada arahan sepadan",
+      "navigate": "Navigasi",
+      "select": "Pilih",
+      "skillDescription": "Kemahiran Hermes dipasang",
+      "skillPrompt": "Gunakan kemahiran {name} untuk tugasan ini: ",
+      "groups": {
+        "workflow": "Aliran kerja",
+        "skill": "Kemahiran Hermes",
+        "workspace": "Halaman aplikasi"
+      },
+      "commands": {
+        "video": "Cipta video niaga",
+        "material": "Sediakan bahan produk",
+        "livePhoto": "Cipta Live Photo",
+        "subtitle": "Jana sari kata",
+        "publish": "Terbitkan video yang diluluskan",
+        "production": "Semak status pengeluaran",
+        "research": "Selidik di web",
+        "delegate": "Agihkan tugasan kompleks",
+        "products": "Buka pustaka produk",
+        "clone": "Buka projek klon",
+        "productionCenter": "Buka pusat pengeluaran",
+        "settings": "Buka tetapan"
+      },
+      "descriptions": {
+        "video": "Rancang dan cipta output video produk",
+        "material": "Periksa produk dan sediakan bahan visual boleh guna semula",
+        "livePhoto": "Cipta output bergerak daripada rujukan produk",
+        "subtitle": "Jana dan bungkus sari kata untuk video tempatan",
+        "publish": "Sediakan aliran kerja penerbitan yang diluluskan",
+        "production": "Ringkaskan tugasan pengeluaran yang aktif, gagal dan selesai",
+        "research": "Gunakan pelayar yang disambungkan untuk mengumpul dan membandingkan maklumat terkini",
+        "delegate": "Pecahkan permintaan kompleks kepada subejen Hermes",
+        "products": "Layari produk dan aset rujukan",
+        "clone": "Semak dan urus projek video niaga",
+        "productionCenter": "Buka tugasan dan hasil pengeluaran",
+        "settings": "Urus Hermes, model, kemahiran, saluran dan tema"
+      },
+      "prompts": {
+        "livePhoto": "Cipta Live Photo daripada rujukan produk yang dipilih. Sahkan kuantiti dan keperluan gerakan sebelum pelaksanaan.",
+        "subtitle": "Jana sari kata untuk video yang dilampirkan atau dipilih, semak pemasaan dan sediakan hasil yang boleh dieksport.",
+        "production": "Semak baris gilir pengeluaran semasa dan ringkaskan tugasan aktif, kegagalan, sekatan dan output yang selesai.",
+        "research": "Selidik topik ini menggunakan pelayar yang disambungkan. Bandingkan sumber yang boleh dipercayai dan berikan rujukan: ",
+        "delegate": "Pecahkan tugasan ini kepada subtugasan selari, agihkan jika berguna, semak hasilnya dan kembalikan satu jawapan yang disatukan: "
+      }
+    }
+  },
+  "gmvMaxV2": {
+    "navigation": {
+      "overview": "Gambaran keseluruhan",
+      "operations": "Operasi",
+      "products": "Produk",
+      "campaigns": "Kempen",
+      "creatives": "Kreatif",
+      "profit": "Keuntungan",
+      "decisions": "Keputusan AI",
+      "pending": "Belum selesai",
+      "strategies": "Strategi Automatik",
+      "growth": "Pertumbuhan",
+      "audit": "Audit",
+      "settings": "Tetapan",
+      "help": "Bantuan"
+    },
+    "overview": {
+      "gmv": "GMV",
+      "spend": "Perbelanjaan",
+      "actualRoi": "ROI sebenar",
+      "estimatedProfit": "Anggaran keuntungan",
+      "completeDataHint": "Berdasarkan hari penghantaran lengkap",
+      "completeRows": "baris lengkap",
+      "profitBoundaryHint": "Dinilai dengan sempadan keuntungan",
+      "estimatedHint": "Anggaran model, bukan hasil terjamin",
+      "risk": "Risiko perniagaan",
+      "riskHint": "Perbelanjaan berisiko {spend}",
+      "opportunity": "Peluang skala",
+      "opportunityHint": "Disusun mengikut bukti berasaskan peraturan",
+      "today": "Buat dahulu hari ini",
+      "totalHint": "{total} cadangan kesemuanya",
+      "topActions": "Keutamaan hari ini",
+      "topActionsHint": "Disusun mengikut kesan, status pelaksanaan, kesegaran data dan status kelulusan"
+    },
+    "action": {
+      "impact": "Anggaran kesan untung bersih",
+      "unavailable": "Belum boleh dianggarkan",
+      "category": {
+        "high_risk": "Risiko tinggi",
+        "high_opportunity": "Peluang tinggi",
+        "optimization": "Pengoptimuman",
+        "observing": "Dalam pemerhatian"
+      },
+      "categoryHint": {
+        "high_risk": "Utamakan perlindungan untung dan keselamatan pelaksanaan",
+        "high_opportunity": "Cadangan dengan bukti untuk skala",
+        "optimization": "Tingkatkan kecekapan dan kestabilan",
+        "observing": "Tunggu keputusan hari iklan yang lengkap"
+      },
+      "status": {
+        "needs_action": "Perlu tindakan",
+        "pending_approval": "Menunggu kelulusan",
+        "failed": "Pelaksanaan gagal",
+        "blocked": "Penulisan disekat",
+        "observing": "Pemerhatian tiga hari",
+        "completed": "Selesai"
+      }
+    },
+    "strategy": {
+      "profit": "Perlindungan untung",
+      "profitHint": "Jaga ROI pulang modal dan had minimum untung",
+      "budget": "Perlindungan bajet",
+      "budgetHint": "Hadkan kenaikan bajet dan perbelanjaan luar biasa",
+      "roi": "Perlindungan ROI",
+      "roiHint": "Hadkan setiap perubahan dan kuatkuasakan kunci pemerhatian",
+      "data": "Perlindungan data",
+      "dataHint": "Sekat data yang hilang, lapuk dan tidak lengkap",
+      "permission": "Kebenaran pelaksanaan",
+      "permissionHint": "Setiap perubahan platform masih memerlukan kelulusan"
+    },
+    "audit": {
+      "execution": "Rekod pelaksanaan",
+      "results": "Penilaian keputusan",
+      "exceptions": "Pengecualian",
+      "before": "Sebelum",
+      "after": "Selepas",
+      "improved": "Berkesan",
+      "stable": "Stabil",
+      "invalid": "Tidak berkesan",
+      "noResults": "Tiada keputusan tersedia",
+      "noExceptions": "Tiada pengecualian"
+    },
+    "settings": {
+      "subtitle": "Urus sambungan, data, kos, strategi, kebenaran, pemberitahuan dan status keselamatan.",
+      "connection": "Sambungan TikTok",
+      "sync": "Penyegerakan data",
+      "cost": "Kos dan untung",
+      "strategy": "ROI dan strategi",
+      "permissions": "Kebenaran platform",
+      "notifications": "Pemberitahuan",
+      "emergency": "Henti kecemasan",
+      "configured": "Sudah dikonfigurasi",
+      "notConfigured": "Perlu disediakan",
+      "open": "Buka tetapan",
+      "syncNow": "Segerakan sekarang",
+      "staleItems": "item perlu data terkini",
+      "emergencyHint": "Penulisan platform aktif dan boleh dihentikan serta-merta",
+      "costHint": "Urus kos produk, kos lalai kedai dan had untung",
+      "strategyHint": "Urus peraturan ROI, bajet dan perlindungan data",
+      "permissionHint": "{enabled} daripada {total} keupayaan tersedia"
+    }
+  },
+  "gmvMaxCreativesSimple": {
+    "kpi": {
+      "spend": "Perbelanjaan",
+      "revenue": "Hasil",
+      "orders": "Pesanan"
+    },
+    "todo": {
+      "pendingText": "cadangan menunggu anda",
+      "noPendingText": "Tiada cadangan untuk disemak",
+      "replaceText": "Lihat video mana yang hilang trafik dan perlu diganti",
+      "setupText": "Kos dan bajet ujian belum lengkap, jadi cadangan mungkin tidak tepat",
+      "setupUnknown": "Segerakan data untuk semak tetapan",
+      "suggestions": "Cadangan untuk disemak",
+      "count": "{count}",
+      "review": "Semak",
+      "hide": "Sembunyi",
+      "generate": "Dapatkan cadangan",
+      "generating": "Sedang diproses…",
+      "suggestionsHint": "Cadangan tukar, rangsang atau henti berdasarkan data anda. Tiada apa berjalan sehingga anda terima.",
+      "replace": "Video untuk diganti",
+      "view": "Lihat",
+      "replaceHint": "Video yang hilang trafik, atau habis bajet ujian tanpa pesanan.",
+      "setupMissing": "Tetapan belum selesai",
+      "setupDone": "Tetapan selesai",
+      "setupSteps": "Tinggal {count} langkah",
+      "ready": "Sedia",
+      "setup": "Lengkapkan tetapan",
+      "viewSetup": "Lihat tetapan",
+      "setupHint": "{costs} kempen tiada kos dan {budgets} tiada bajet ujian. Isikan untuk cadangan yang tepat.",
+      "setupDoneHint": "Cadangan menggunakan kos dan bajet ujian anda."
+    },
+    "suggestions": {
+      "title": "Cadangan untuk disemak",
+      "hint": "TikTok hanya berubah selepas anda terima. Yang telah dilaksanakan boleh dibatalkan di bawah Lanjutan."
+    },
+    "operation": {
+      "ADD": "Tambah video baharu",
+      "REMOVE": "Hentikan video ini",
+      "ROTATE": "Ganti dengan video baharu",
+      "BOOST": "Rangsang video"
+    },
+    "actions": {
+      "detail": "Butiran",
+      "accept": "Terima",
+      "ignore": "Abaikan",
+      "keep": "Sentiasa jalankan",
+      "keepHint": "Tidak akan dihentikan secara automatik",
+      "stop": "Henti",
+      "stopHint": "Hentikan video ini dan beratur cadangan henti",
+      "remove": "Buang dari senarai"
+    },
+    "tabs": {
+      "label": "Tapis mengikut status",
+      "all": "Semua",
+      "good": "Prestasi baik",
+      "testing": "Sedang diuji",
+      "replace": "Ganti",
+      "waste": "Tiada pesanan"
+    },
+    "states": {
+      "good": "Prestasi baik",
+      "testing": "Sedang diuji",
+      "replace": "Ganti",
+      "waste": "Tiada pesanan",
+      "needsCost": "Belum dinilai",
+      "needsCostHint": "Tambah kos untuk menilai video ini"
+    },
+    "source": "Sumber video",
+    "sources": {
+      "all": "Semua sumber",
+      "owned": "Sendiri",
+      "affiliate": "Afiliat",
+      "product_card": "Kad produk"
+    },
+    "columns": {
+      "spendShare": "Perbelanjaan",
+      "video": "Video",
+      "status": "Status",
+      "suggestion": "Cadangan"
+    },
+    "days": "{count} hari",
+    "unknownCreator": "Sumber tidak diketahui",
+    "push": {
+      "exclude": "Kecualikan",
+      "excludeHint": "Kecualikan daripada kempen ini supaya ia berhenti berbelanja (anda sahkan dahulu)",
+      "restore": "Pulihkan",
+      "restoreHint": "Tambah semula video ini ke kempen",
+      "selected": "{count} dipilih",
+      "clear": "Kosongkan",
+      "bulkExclude": "Kecualikan dan tolak ke TikTok",
+      "selectPage": "Pilih video yang boleh dikecualikan di halaman ini",
+      "selectRow": "Pilih video ini",
+      "limit": "Sehingga {count} video setiap tolakan",
+      "excludeTitle": "Kecualikan {count} video dan tolak ke TikTok?",
+      "restoreTitle": "Pulihkan {count} video?",
+      "scope": "{campaigns} kempen",
+      "totals": "belanja {spend} · {orders} pesanan",
+      "excludeNote": "Anda boleh memulihkannya bila-bila masa.",
+      "restoreNote": "TikTok akan memberi trafik semula kepada video ini.",
+      "excludeConfirm": "Kecualikan dan tolak",
+      "restoreConfirm": "Pulihkan",
+      "cancel": "Batal",
+      "close": "Selesai",
+      "doneTitle": "Ditolak ke TikTok",
+      "doneSummary": "{pushed} berjaya, {failed} gagal",
+      "doneNote": "TikTok mengesahkan dalam kira-kira 20 minit; senarai menunjukkan kemajuan.",
+      "notConnected": "TikTok belum disambungkan. Sambungkan untuk menolak perubahan.",
+      "tags": {
+        "paused": "Kempen dijeda",
+        "pausedHint": "Kempen dijeda: ia tidak berbelanja dan kreatifnya tidak boleh diubah",
+        "excluding": "Mengecualikan · menunggu TikTok",
+        "excludingHint": "Telah ditolak; TikTok belum mengesahkan",
+        "restoring": "Memulihkan · menunggu TikTok",
+        "restoringHint": "Telah ditolak; TikTok belum mengesahkan",
+        "excluded": "Dikecualikan",
+        "excludedHint": "Video ini tidak lagi berjalan dalam kempen",
+        "failed": "Tolakan gagal",
+        "failedHint": "Tolakan terakhir tidak berjaya"
+      },
+      "errors": {
+        "paused": "Kempen ini dijeda, jadi TikTok tidak menerima perubahan kreatif.",
+        "locked": "Perubahan kreatif terakhir kempen ini masih menunggu TikTok (kira-kira 20 minit). Cuba lagi nanti.",
+        "emergency": "Henti kecemasan aktif, jadi semua tolakan dijeda.",
+        "permission": "Kebenaran TikTok anda tiada kebenaran edit kreatif. Benarkan semula dalam tetapan."
+      },
+      "excludeHintDialog": "Video ini akan dikecualikan daripada kempen GMV MAX dan berhenti berbelanja.",
+      "restoreHintDialog": "Video ini akan ditambah semula ke kempen GMV MAX."
+    },
+    "tops": {
+      "earners": "Video paling untung",
+      "wasters": "Berbelanja tanpa pesanan",
+      "all": "Semua ›",
+      "noEarners": "Belum ada video yang untung",
+      "noWasters": "Tiada video berbelanja tanpa pesanan",
+      "spentNoOrders": "Belanja {spend} · 0 pesanan"
+    },
+    "segments": {
+      "all": "Semua",
+      "earning": "Untung",
+      "average": "Sederhana",
+      "no_orders": "Tiada pesanan",
+      "new": "Baharu",
+      "allHint": "Semua video yang berbelanja dalam tempoh ini",
+      "earningHint": "3+ pesanan dan ROI sekurang-kurangnya 80% purata keseluruhan",
+      "averageHint": "Ada pesanan, tetapi ROI rendah atau pesanan sedikit",
+      "no_ordersHint": "Berbelanja tanpa sebarang pesanan",
+      "newHint": "Mula berbelanja dalam 7 hari lepas"
+    },
+    "summaryLine": "{count} video · belanja {spend} · hasil {revenue} · ROI {roi} · {orders} pesanan",
+    "suggestionsLink": "{count} cadangan untuk disemak",
+    "setupLink": "Kos belum lengkap",
+    "zeroOrders": "0 pesanan",
+    "productImageHint": "Tiada kulit video, memaparkan imej produk",
+    "untitled": "Video {id}",
+    "productBadge": "Produk",
+    "detail": {
+      "campaign": "Kempen",
+      "product": "Produk",
+      "authorization": "Kebenaran",
+      "cpa": "Kos setiap pesanan",
+      "ctr": "Kadar klik",
+      "cvr": "Kadar penukaran",
+      "play2s": "Kadar tontonan 2s",
+      "play6s": "Kadar tontonan 6s",
+      "score": "Skor kualiti",
+      "roiTrend": "Perubahan ROI",
+      "id": "ID Video",
+      "copy": "Salin",
+      "copied": "Disalin",
+      "preview": "Pratonton video"
+    },
+    "emptyTab": "Belum ada video dengan status ini.",
+    "advanced": {
+      "title": "Alat lanjutan",
+      "hint": "Penapis, corong, kumpulan ujian, pencipta, senarai sentiasa jalan/henti, sejarah cadangan",
+      "filters": "Tapis mengikut metrik",
+      "creators": "Pencipta",
+      "lists": "Senarai sentiasa jalan / henti",
+      "history": "Semua cadangan"
+    }
   }
 }

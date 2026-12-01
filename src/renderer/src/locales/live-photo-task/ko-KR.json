@@ -1,1 +1,133 @@
-{}
+{
+  "step": {
+    "locate": "상품 찾기",
+    "image": "이미지 생성",
+    "video": "영상 생성",
+    "package": "내보내기"
+  },
+  "state": {
+    "running": "진행 중",
+    "waiting": "대기 중",
+    "paused": "일시 중지됨",
+    "retrying": "재시도 중",
+    "failed": "실패",
+    "done": "완료",
+    "draft": "시작 전"
+  },
+  "now": {
+    "queued": "대기열에 있음, 곧 시작합니다",
+    "locate": "참조 이미지에서 상품을 찾는 중",
+    "image": "교체된 이미지를 생성하는 중",
+    "imageWaiting": "이미지 모델에 전송됨, 결과를 기다리는 중",
+    "video": "이미지를 영상으로 만드는 중",
+    "videoWaiting": "영상 모델에 전송됨, 결과를 기다리는 중",
+    "package": "내보내기 패키징 중",
+    "done": "완료",
+    "paused": "일시 중지됨"
+  },
+  "short": {
+    "locate": "상품 찾는 중",
+    "image": "이미지 생성 중",
+    "imageWaiting": "이미지 대기 중",
+    "video": "영상 생성 중",
+    "videoWaiting": "영상 대기 중",
+    "package": "패키징 중",
+    "queued": "대기열"
+  },
+  "waited": "{d} 경과",
+  "expected": "보통 {min}–{max}분",
+  "expectedUnderMinute": "보통 1분 이내",
+  "overdue": "평소보다 오래 걸립니다 — 계속 기다리거나 나중에 다시 시도하세요",
+  "dur": {
+    "s": "{s}초",
+    "ms": "{m}분 {s}초",
+    "hm": "{h}시간 {m}분"
+  },
+  "next": {
+    "auto": "자동으로 다음 단계로 넘어갑니다",
+    "retrying": "자동으로 재시도합니다 ({n}/{max})",
+    "retry": "다시 시도하려면 재시도를 클릭하세요",
+    "region": "교체할 상품을 직접 표시한 후 다시 생성하세요",
+    "resume": "계속하려면 재개를 클릭하세요",
+    "decide": "이미지를 다시 생성하거나 이 이미지로 영상을 만드세요",
+    "play": "재생하거나 자막을 추가하거나 내보내세요",
+    "retryAfterLimit": "자동 재시도 {max}회 후에도 실패했습니다 — 다시 시도하려면 재시도를 클릭하세요"
+  },
+  "failure": {
+    "locate": "참조 이미지에서 상품을 찾지 못했습니다",
+    "region": "교체할 상품을 찾지 못했습니다",
+    "reference": "이 참조 이미지는 사용할 수 없습니다: 상품이 옆/뒤를 향하거나 너무 작습니다. 상품이 카메라 정면을 향한 이미지를 사용하세요",
+    "image_quality": "생성된 이미지가 검사를 통과하지 못했습니다",
+    "image": "이미지 서비스를 일시적으로 사용할 수 없습니다",
+    "video": "영상 생성에 실패했습니다",
+    "timeout": "대기 시간이 초과되었습니다",
+    "other": "문제가 발생했습니다"
+  },
+  "action": {
+    "details": "상세",
+    "play": "재생",
+    "retry": "재시도",
+    "resume": "재개",
+    "pause": "일시 중지",
+    "continueVideo": "이 이미지로 영상 만들기",
+    "retryImage": "이미지 다시 생성",
+    "region": "상품 표시",
+    "more": "더 보기",
+    "logs": "실행 로그",
+    "subtitle": "자막 추가",
+    "revertSubtitle": "자막 제거",
+    "reveal": "폴더에서 보기",
+    "metadata": "메타데이터 파일 열기",
+    "regenerate": "다시 생성",
+    "delete": "삭제",
+    "close": "닫기",
+    "open": "열기",
+    "openLogs": "전체 로그",
+    "select": "선택"
+  },
+  "detail": {
+    "kind": {
+      "reference_replace": "참조 이미지 교체",
+      "clone_shot": "복제된 샷"
+    },
+    "product": "상품 {name}",
+    "created": "생성일 {time}",
+    "results": "결과",
+    "reference": "참조 이미지",
+    "still": "생성된 이미지",
+    "video": "최종 영상",
+    "notYet": "아직 없음",
+    "withSubtitle": "자막 포함",
+    "tech": "기술 정보",
+    "techHint": "모델 호출, 원격 작업 ID, 프롬프트 (문제 해결용)",
+    "modelCalls": "모델 호출",
+    "modelStep": {
+      "locate_product": "상품 찾기",
+      "image_generation": "이미지 생성",
+      "video_generation": "영상 생성"
+    },
+    "noModelCalls": "아직 호출 기록이 없습니다",
+    "cached": "이전 결과 재사용, 호출 안 함",
+    "remoteTasks": "원격 작업 ID",
+    "imageTask": "이미지",
+    "videoTask": "영상",
+    "retries": "재시도 횟수",
+    "promptVersion": "프롬프트 버전",
+    "quality": "품질 검사",
+    "qualityNone": "검사 안 함",
+    "cache": "캐시",
+    "cacheHit": "적중",
+    "cacheMiss": "미적중",
+    "fallback": "대체 사유",
+    "hardFailures": "치명적 실패",
+    "exportSpec": "내보내기 사양",
+    "assetId": "자산 ID",
+    "rawError": "원본 오류",
+    "imagePrompt": "이미지 프롬프트",
+    "videoPrompt": "영상 프롬프트",
+    "videoPromptSent": "실제 전송:",
+    "negative": "네거티브 프롬프트",
+    "recentLogs": "최근 로그",
+    "noLogs": "아직 로그가 없습니다"
+  }
+}

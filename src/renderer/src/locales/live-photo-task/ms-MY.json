@@ -1,1 +1,133 @@
-{}
+{
+  "step": {
+    "locate": "Cari produk",
+    "image": "Jana imej",
+    "video": "Jana video",
+    "package": "Eksport"
+  },
+  "state": {
+    "running": "Sedang berjalan",
+    "waiting": "Menunggu",
+    "paused": "Dijeda",
+    "retrying": "Mencuba semula",
+    "failed": "Gagal",
+    "done": "Selesai",
+    "draft": "Belum bermula"
+  },
+  "now": {
+    "queued": "Dalam giliran, akan bermula sebentar lagi",
+    "locate": "Mencari produk dalam imej rujukan",
+    "image": "Menjana imej yang telah diganti",
+    "imageWaiting": "Imej dihantar ke model imej, menunggu hasil",
+    "video": "Menukar imej menjadi video",
+    "videoWaiting": "Video dihantar ke model video, menunggu hasil",
+    "package": "Membungkus eksport",
+    "done": "Selesai",
+    "paused": "Dijeda"
+  },
+  "short": {
+    "locate": "Mencari produk",
+    "image": "Menjana imej",
+    "imageWaiting": "Menunggu imej",
+    "video": "Menjana video",
+    "videoWaiting": "Menunggu video",
+    "package": "Membungkus",
+    "queued": "Dalam giliran"
+  },
+  "waited": "{d} setakat ini",
+  "expected": "biasanya {min}–{max} min",
+  "expectedUnderMinute": "biasanya kurang seminit",
+  "overdue": "Lebih lama daripada biasa — terus tunggu atau cuba semula nanti",
+  "dur": {
+    "s": "{s}s",
+    "ms": "{m}m {s}s",
+    "hm": "{h}j {m}m"
+  },
+  "next": {
+    "auto": "Beralih ke langkah seterusnya secara automatik",
+    "retrying": "Akan cuba semula secara automatik ({n}/{max})",
+    "retry": "Klik Cuba Semula untuk mencuba lagi",
+    "region": "Tandakan produk untuk diganti secara manual, kemudian jana semula",
+    "resume": "Klik Sambung untuk meneruskan",
+    "decide": "Jana semula imej, atau buat video daripada imej ini",
+    "play": "Main, tambah sari kata atau eksport",
+    "retryAfterLimit": "Masih gagal selepas {max} cubaan semula automatik — klik Cuba Semula untuk mencuba lagi"
+  },
+  "failure": {
+    "locate": "Tidak dapat mencari produk dalam imej rujukan",
+    "region": "Tiada produk untuk diganti ditemui",
+    "reference": "Rujukan ini tidak boleh digunakan: produk menghadap ke sisi/belakang atau terlalu kecil. Gunakan imej yang produknya menghadap kamera",
+    "image_quality": "Imej yang dijana gagal semakan",
+    "image": "Perkhidmatan imej tidak tersedia buat sementara",
+    "video": "Penjanaan video gagal",
+    "timeout": "Tamat masa semasa menunggu",
+    "other": "Berlaku ralat"
+  },
+  "action": {
+    "details": "Butiran",
+    "play": "Main",
+    "retry": "Cuba Semula",
+    "resume": "Sambung",
+    "pause": "Jeda",
+    "continueVideo": "Buat video daripada imej ini",
+    "retryImage": "Jana semula imej",
+    "region": "Tandakan produk",
+    "more": "Lagi tindakan",
+    "logs": "Log jalanan",
+    "subtitle": "Tambah sari kata",
+    "revertSubtitle": "Buang sari kata",
+    "reveal": "Tunjuk dalam folder",
+    "metadata": "Buka fail metadata",
+    "regenerate": "Jana semula",
+    "delete": "Padam",
+    "close": "Tutup",
+    "open": "Buka",
+    "openLogs": "Log penuh",
+    "select": "Pilih"
+  },
+  "detail": {
+    "kind": {
+      "reference_replace": "Ganti rujukan",
+      "clone_shot": "Syot diklon"
+    },
+    "product": "Produk {name}",
+    "created": "Dicipta {time}",
+    "results": "Hasil",
+    "reference": "Rujukan",
+    "still": "Imej dijana",
+    "video": "Video akhir",
+    "notYet": "Belum ada",
+    "withSubtitle": "Dengan sari kata",
+    "tech": "Butiran teknikal",
+    "techHint": "Panggilan model, ID tugasan jauh dan prompt, untuk penyelesaian masalah",
+    "modelCalls": "Panggilan model",
+    "modelStep": {
+      "locate_product": "Cari produk",
+      "image_generation": "Jana imej",
+      "video_generation": "Jana video"
+    },
+    "noModelCalls": "Belum ada panggilan direkodkan",
+    "cached": "Guna semula hasil terdahulu, tidak dipanggil",
+    "remoteTasks": "ID tugasan jauh",
+    "imageTask": "Imej",
+    "videoTask": "Video",
+    "retries": "Cubaan semula",
+    "promptVersion": "Versi prompt",
+    "quality": "Semakan kualiti",
+    "qualityNone": "Tidak disemak",
+    "cache": "Cache",
+    "cacheHit": "Kena",
+    "cacheMiss": "Terlepas",
+    "fallback": "Sebab sandaran",
+    "hardFailures": "Kegagalan kritikal",
+    "exportSpec": "Spesifikasi eksport",
+    "assetId": "ID aset",
+    "rawError": "Ralat mentah",
+    "imagePrompt": "Prompt imej",
+    "videoPrompt": "Prompt video",
+    "videoPromptSent": "dihantar dengan",
+    "negative": "Prompt negatif",
+    "recentLogs": "Log terkini",
+    "noLogs": "Belum ada log"
+  }
+}

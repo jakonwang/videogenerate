@@ -1,1 +1,206 @@
-{}
+{
+  "title": "Jualan & Inventori",
+  "subtitle": "Gabungkan jualan, hasil dan stok semua kedai mengikut kod SKU anda sendiri, dapatkan amaran tambah stok dan kenal pasti produk terlaris. Penyegerakan baca sahaja daripada TikTok Shop Seller Center.",
+  "back": "Kembali ke kotak alat",
+  "allShops": "Semua kedai",
+  "days": "{n} hari",
+  "sync": "Segerak data",
+  "syncing": "Menyegerak…",
+  "syncAgain": "Segerak semula",
+  "lastSync": "Segerak terakhir: {time}",
+  "neverSynced": "Belum pernah disegerak",
+  "stage": {
+    "account": "Menyemak log masuk",
+    "products": "Membaca produk dan stok {detail}",
+    "orders": "Membaca pesanan {detail}",
+    "compass": "Membaca sejarah jualan {detail}",
+    "productCard": "Membaca data kad produk {detail}",
+    "shopDaily": "Membaca metrik harian kedai {detail}",
+    "health": "Menyemak kesihatan kedai",
+    "finance": "Membaca penyelesaian {detail}"
+  },
+  "noShop": "Belum ada kedai. Klik \"Tambah kedai\" dan tampal cookie log masuk yang dieksport daripada Seller Center.",
+  "loginExpired": "{shop}: log masuk Seller Center telah tamat tempoh. Klik \"Tampal cookie untuk log masuk\", atau \"Log masuk ke Seller Center\" untuk log masuk terus.",
+  "syncFailed": "{shop} gagal disegerak: {error}",
+  "openSellerCenter": "Log masuk ke Seller Center",
+  "firstSyncHint": "Penyegerakan pertama membaca pesanan {orders} hari terakhir dan sejarah jualan {history} hari. Ia mengambil masa beberapa minit.",
+  "kpi": {
+    "amountToday": "Hasil hari ini",
+    "unitsToday": "Unit hari ini",
+    "amount7": "Hasil, 7 hari lepas",
+    "reorder": "Perlu tambah stok",
+    "out": "Habis dijual",
+    "hot": "Terlaris",
+    "vsYesterday": "Semalam {value}",
+    "vsPrev7": "{value} berbanding 7 hari sebelumnya",
+    "orders": "{n} pesanan",
+    "skuUnit": "SKU"
+  },
+  "tabs": {
+    "overview": "Gambaran keseluruhan",
+    "daily": "Jualan harian",
+    "stock": "Stok",
+    "mapping": "Pemetaan SKU",
+    "settings": "Tetapan"
+  },
+  "todo": {
+    "title": "Perlu dibuat hari ini",
+    "empty": "Tiada yang perlu diberi perhatian sekarang.",
+    "out": "{code} habis dijual; {units} terjual dalam 7 hari lepas",
+    "urgent": "{code} hanya cukup {days} hari; tambah stok {qty}",
+    "reorder": "{code} sudah mencapai titik tambah stok; tambah stok {qty}",
+    "hot": "{code} produk terlaris: {units} terjual dalam 7 hari ({growth})",
+    "unmapped": "{n} produk tiada kod SKU, jadi jualannya tidak digabungkan",
+    "fixMapping": "Petakan"
+  },
+  "filter": {
+    "all": "Semua",
+    "attention": "Tambah stok",
+    "hot": "Laris / meningkat",
+    "slow": "Perlahan",
+    "unmapped": "Belum dipetakan",
+    "search": "Cari SKU atau produk"
+  },
+  "table": {
+    "sku": "SKU",
+    "today": "Hari ini",
+    "yesterday": "Semalam",
+    "units7": "7 hari",
+    "growth": "Pertumbuhan",
+    "amount7": "Hasil 7 hari",
+    "stock": "Stok",
+    "daysLeft": "Baki hari",
+    "status": "Status",
+    "suggest": "Tambah stok",
+    "actions": "Tindakan",
+    "empty": "Belum ada data. Klik \"Segerak data\" untuk membaca daripada Seller Center.",
+    "noMatch": "Tiada SKU yang sepadan.",
+    "unmappedBadge": "Belum dipetakan",
+    "stockPlatform": "Stok platform",
+    "stockLedger": "Kiraan anda sendiri",
+    "stockNone": "Belum ditetapkan",
+    "inbound": "Stok masuk",
+    "detail": "Butiran",
+    "total": "Jumlah"
+  },
+  "risk": {
+    "out": "Habis dijual",
+    "urgent": "Hampir habis",
+    "reorder": "Tambah stok",
+    "healthy": "OK",
+    "overstock": "Stok berlebihan",
+    "unknown": "—"
+  },
+  "tag": {
+    "hot": "Laris",
+    "rising": "Meningkat",
+    "stable": "Stabil",
+    "declining": "Menurun",
+    "slow": "Perlahan",
+    "new": "Baharu"
+  },
+  "daily": {
+    "units": "Unit",
+    "amount": "Hasil",
+    "hint": "Hari ini dikira secara langsung daripada pesanan (tidak termasuk yang belum dibayar dan dibatalkan); \"7 hari\" dan pertumbuhan menggunakan hari lengkap, tidak termasuk hari ini. Hari lebih awal datang daripada Data Compass."
+  },
+  "stock": {
+    "addTitle": "Rekod stok",
+    "code": "Kod SKU",
+    "kind": "Jenis",
+    "kinds": {
+      "count": "Kiraan (stok di tangan sekarang)",
+      "inbound": "Stok masuk (penghantaran)",
+      "adjust": "Pelarasan (rosak / lain-lain)"
+    },
+    "kindShort": {
+      "count": "Kiraan",
+      "inbound": "Stok masuk",
+      "adjust": "Pelarasan"
+    },
+    "quantity": "Kuantiti",
+    "quantityHint": {
+      "count": "Jumlah yang ada di tangan sekarang; jualan selepas ini ditolak secara automatik",
+      "inbound": "Unit yang diterima dalam penghantaran ini",
+      "adjust": "Gunakan nombor negatif untuk mengurangkan, cth. -3"
+    },
+    "date": "Tarikh",
+    "unitCost": "Kos seunit (pilihan)",
+    "note": "Nota (pilihan)",
+    "save": "Simpan",
+    "saved": "Disimpan",
+    "ledgerTitle": "Lejar stok",
+    "ledgerEmpty": "Belum ada rekod. Buat satu \"Kiraan\" bagi setiap SKU; stok kemudian berkurang mengikut jualan secara automatik.",
+    "remove": "Padam",
+    "confirmRemove": "Padam rekod stok ini?",
+    "howItWorks": "SKU yang belum pernah dikira menunjukkan stok Seller Center. SKU yang sudah dikira menggunakan: kiraan + stok masuk ± pelarasan − unit terjual sejak itu."
+  },
+  "mapping": {
+    "intro": "Petakan produk setiap kedai kepada kod SKU anda sendiri. Jualan dan stok dengan kod yang sama akan digabungkan. Produk yang mempunyai SKU penjual dalam Seller Center dipetakan secara automatik.",
+    "applyAll": "Guna cadangan ({n})",
+    "applied": "{n} cadangan digunakan",
+    "onlyUnmapped": "Hanya yang tiada kod",
+    "product": "Produk",
+    "shop": "Kedai",
+    "sellerSku": "SKU penjual",
+    "code": "Kod anda",
+    "suggestion": "Cadangan",
+    "use": "Guna",
+    "units30": "Unit 30 hari",
+    "empty": "Produk akan dipaparkan di sini selepas penyegerakan.",
+    "placeholder": "Kod, cth. A-152",
+    "saved": "Disimpan"
+  },
+  "settings": {
+    "title": "Peraturan tambah stok",
+    "leadDays": "Tempoh pendahuluan (hari)",
+    "leadDaysHint": "Hari dari memesan stok sehingga boleh dijual",
+    "safetyDays": "Hari keselamatan",
+    "safetyDaysHint": "Hari stok tambahan untuk elak kehabisan",
+    "coverDays": "Setiap tambah stok cukup untuk (hari)",
+    "historyDays": "Hari sejarah jualan untuk dibaca",
+    "orderWindowDays": "Hari pesanan pada penyegerakan pertama",
+    "save": "Simpan",
+    "saved": "Tetapan disimpan",
+    "formula": "Purata harian = unit dalam 14 hari lepas ÷ 14. Titik tambah stok = purata harian × (tempoh pendahuluan + hari keselamatan). Cadangan tambah stok = purata harian × (tempoh pendahuluan + hari keselamatan + hari cukup) − stok semasa.",
+    "tagRule": "Laris: 20% teratas mengikut unit 7 hari dan naik 50%+ berbanding 7 hari sebelumnya. Meningkat: naik 30%+. Menurun: turun 30%+. Perlahan: ada stok tetapi tiada jualan selama 14 hari.",
+    "shopsTitle": "Kedai",
+    "shopState": {
+      "ok": "OK",
+      "never": "Belum disegerak",
+      "failed": "Gagal"
+    },
+    "skuCount": "{n} SKU"
+  },
+  "detail": {
+    "title": "Butiran {code}",
+    "avgDaily": "Purata harian",
+    "reorderPoint": "Titik tambah stok",
+    "units30": "Unit, 30 hari",
+    "amount30": "Hasil, 30 hari",
+    "chart": "Unit harian",
+    "byShop": "Unit mengikut kedai, 7 hari lepas",
+    "ownRules": "Peraturan untuk SKU ini",
+    "name": "Nama paparan",
+    "useDefault": "Kosong = lalai",
+    "saveRules": "Simpan",
+    "moves": "Rekod stok",
+    "addInbound": "Stok masuk / kiraan",
+    "needCode": "Berikan kod dalam \"Pemetaan SKU\" dahulu untuk merekod stok.",
+    "cost": "Kos seunit (untuk untung)",
+    "costPlaceholder": "Kos seunit"
+  },
+  "errors": {
+    "SELLER_LOGIN_REQUIRED": "Log masuk Seller Center tamat tempoh",
+    "SELLER_INVENTORY_CODE_REQUIRED": "Masukkan kod SKU",
+    "SELLER_INVENTORY_QUANTITY_INVALID": "Kuantiti tidak sah",
+    "SELLER_INVENTORY_DATE_IN_FUTURE": "Tarikh tidak boleh selepas hari ini",
+    "SELLER_INVENTORY_SYNC_RUNNING": "Penyegerakan sedang berjalan"
+  },
+  "addShop": "Tambah kedai",
+  "updateCookie": "Tampal cookie untuk log masuk",
+  "cookieSaved": "Log masuk untuk {shop} dikemas kini; menyegerak semula",
+  "sharedLogin": "Log masuk kedai diurus di satu tempat di bawah \"Kedai\" di bar sisi dan dikongsi dengan Hab Pencipta; kemas kini di mana-mana akan mengemas kini semua.",
+  "manageShops": "Kedai",
+  "showMore": "Tunjuk 100 lagi ({n} berbaki)"
+}

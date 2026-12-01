@@ -1,1 +1,184 @@
-{}
+{
+  "uploadOnSubmit": "Imej tempatan — dimuat naik dan ditukar kepada URL awam semasa anda hantar",
+  "createTitle": "Pilih cara ia dijalankan",
+  "autoDesc": "AI melengkapkan kesemua 6 langkah mengikut urutan. Sesuai untuk penghasilan pukal.",
+  "manualDesc": "Sahkan setiap langkah sebelum meneruskan. Sesuai untuk penalaan halus.",
+  "search": "Cari tugasan, model atau video rujukan",
+  "outputReady": "Video akhir sedia",
+  "outputPending": "Video akhir belum siap",
+  "stepOf": "Langkah {n}/6",
+  "open": "Buka tugasan",
+  "play": "Pratonton video",
+  "runLog": "Log jalanan",
+  "clearSelection": "Kosongkan pilihan",
+  "listView": "Paparan senarai",
+  "gridView": "Paparan grid",
+  "perPage": "{n} / halaman",
+  "group": "Kumpulan",
+  "filtering": "Ditapis: {name}",
+  "clearFilter": "Kosongkan penapis",
+  "noMatch": "Tiada tugasan sepadan",
+  "noMatchDesc": "Cuba kata kunci lain atau kosongkan penapis.",
+  "close": "Tutup",
+  "cancel": "Batal",
+  "save": "Simpan",
+  "selectPage": "Pilih halaman",
+  "updated": "Dikemas kini",
+  "exportFinals": "Eksport video",
+  "subtitle": "Tambah sari kata",
+  "move": "Alih ke kumpulan",
+  "delete": "Padam",
+  "backToList": "Semua tugasan",
+  "promptManager": {
+    "entry": "Prompt",
+    "title": "Pengurusan prompt Klon",
+    "desc": "Urus versi prompt bagi setiap langkah dan kategori produk. Versi aktif digunakan untuk penjanaan baharu; hasil sedia ada tidak berubah.",
+    "kinds": {
+      "shot_video": {
+        "label": "Video syot",
+        "hint": "Dihantar kepada model video bagi setiap syot. Pemegang tempat diisi daripada syot dan kategori produk."
+      },
+      "storyboard_model": {
+        "label": "Papan cerita · Model",
+        "hint": "Digunakan untuk bingkai mula/akhir syot persembahan model. Imej 1 ialah rujukan model dan produk, Imej 2 ialah rujukan latar."
+      },
+      "storyboard_product": {
+        "label": "Papan cerita · Produk",
+        "hint": "Digunakan untuk bingkai mula/akhir syot dekat produk. Imej 1 ialah rujukan produk, Imej 2 ialah rujukan latar."
+      },
+      "script_analysis": {
+        "label": "Analisis skrip",
+        "hint": "Panduan untuk menganalisis video rujukan. Format output dan garis masa syot ditambah secara automatik."
+      }
+    },
+    "category": "Kategori",
+    "categoryHint": "Kategori menggunakan versi aktifnya dahulu, kemudian versi \"Semua kategori\", kemudian lalai terbina dalam.",
+    "customized": "diubah suai",
+    "version": "Versi",
+    "versionHint": "Simpan suntingan anda di tempat yang sama, atau simpan sebagai versi baharu.",
+    "builtinHint": "Lalai terbina dalam adalah baca sahaja. Simpan sebagai versi baharu untuk mengubahnya.",
+    "builtinName": "Lalai terbina dalam",
+    "active": "Aktif",
+    "name": "Nama versi",
+    "namePlaceholder": "Biarkan kosong untuk dinamakan secara automatik",
+    "content": "Kandungan prompt",
+    "placeholders": "Pemegang tempat:",
+    "insertPlaceholder": "Klik untuk tambah di hujung",
+    "save": "Simpan perubahan",
+    "saveAsNew": "Simpan sebagai versi baharu",
+    "activate": "Aktifkan versi",
+    "rollback": "Kembalikan sebagai versi baharu",
+    "remove": "Padam",
+    "saved": "V{version} disimpan. Aktifkan untuk menggunakannya.",
+    "activated": "Diaktifkan. Penjanaan baharu akan menggunakan versi ini.",
+    "restored": "Dipulihkan sebagai V{version} dan diaktifkan.",
+    "deleted": "Dipadam.",
+    "discardConfirm": "Buang perubahan yang belum disimpan?",
+    "deleteConfirm": "Padam V{version}? Tindakan ini tidak boleh dibatalkan.",
+    "categories": {
+      "all": "Semua kategori",
+      "earrings": "Subang",
+      "necklace": "Rantai leher",
+      "ring": "Cincin",
+      "bracelet": "Gelang tangan",
+      "phone_case": "Sarung telefon",
+      "clothes": "Pakaian",
+      "bag": "Beg",
+      "shoes": "Kasut",
+      "toy": "Mainan",
+      "general": "Umum"
+    },
+    "titleFor": "Prompt {kind}"
+  },
+  "simple": {
+    "headline": {
+      "setup": "Klon video laris",
+      "running": "Sedang menghasilkan video anda",
+      "paused": "Belum selesai",
+      "error": "Ada masalah berlaku",
+      "done": "Video anda sudah sedia"
+    },
+    "subline": {
+      "setup": "Pilih tiga perkara di bawah dan tekan butang. AI uruskan selebihnya.",
+      "running": "Anda boleh tinggalkan halaman ini; kemajuan masih ada apabila anda kembali.",
+      "paused": "Ia berhenti separuh jalan kali lepas. Tekan \"Teruskan\" untuk menyambung.",
+      "error": "Semak sebabnya, betulkan, kemudian tekan \"Cuba semula\". Ia akan sambung dari tempat ia berhenti.",
+      "done": "Simpan dan gunakannya, atau buat satu lagi."
+    },
+    "openAdvanced": "Langkah demi langkah",
+    "change": "Tukar",
+    "video": {
+      "title": "Video rujukan",
+      "hint": "Video laris yang anda mahu tiru",
+      "action": "Pilih video",
+      "chosen": "Dipilih"
+    },
+    "product": {
+      "title": "Produk anda",
+      "hint": "Pilih produk yang anda jual daripada pustaka",
+      "action": "Pilih produk"
+    },
+    "model": {
+      "title": "Model",
+      "hint": "Pilih daripada pustaka model; ia akan diingati untuk kali seterusnya",
+      "action": "Pilih model"
+    },
+    "start": "Mula klon",
+    "starting": "Memulakan…",
+    "startHint": "Analisis, visual, video dan suntingan akhir dijalankan secara automatik.",
+    "missing": "Masih diperlukan: {items}",
+    "startFailed": "Tidak dapat mula menjana",
+    "phases": {
+      "analyze": {
+        "title": "Analisis rujukan",
+        "desc": "Fahami syot dan rentak"
+      },
+      "visuals": {
+        "title": "Hasilkan visual",
+        "desc": "Tulis skrip dan letakkan produk serta model anda dalam setiap syot"
+      },
+      "videos": {
+        "title": "Jana video",
+        "desc": "Hidupkan setiap syot; langkah ini paling lama"
+      },
+      "compose": {
+        "title": "Himpun video",
+        "desc": "Gabungkan syot menjadi satu video"
+      }
+    },
+    "runningHint": "Menjana video biasanya mengambil masa beberapa hingga lima belas minit.",
+    "pausedHint": "Bahagian yang siap disimpan.",
+    "errorHint": "Jika terus gagal, buka \"Langkah demi langkah\" di kanan atas untuk melihat setiap langkah.",
+    "retry": "Cuba semula",
+    "resume": "Teruskan",
+    "reveal": "Simpan / tunjuk dalam folder",
+    "open": "Buka dalam pemain",
+    "newTask": "Buat satu lagi",
+    "doneHint": "Mahu ubah satu syot? Buka \"Langkah demi langkah\" di kanan atas.",
+    "advancedLabel": "Langkah demi langkah",
+    "advancedHint": "Semak dan ubah setiap langkah di sini. Untuk kegunaan harian, kembali ke mod ringkas.",
+    "backToSimple": "Kembali ke mod ringkas"
+  },
+  "video": {
+    "progress": "{done}/{total} syot siap",
+    "running": "{n} sedang dijana",
+    "failed": "{n} gagal",
+    "waiting": "{n} menunggu",
+    "allDone": "Semua syot sudah sedia. Teruskan ke video akhir.",
+    "runningHint": "Menjana di awan. Hasil akan kembali dengan sendirinya, walaupun anda tinggalkan halaman ini.",
+    "idleHint": "Gunakan butang di kanan atas untuk menjana syot yang tinggal.",
+    "failedHint": "Sesetengah syot gagal. Anda boleh jana semula semua syot yang gagal sekali gus.",
+    "overlayRunning": "Menjana di awan",
+    "overlayWaiting": "Menunggu untuk dijana",
+    "overlayFailed": "Penjanaan gagal",
+    "prevShot": "Syot sebelumnya",
+    "nextShot": "Syot seterusnya",
+    "retryThis": "Jana semula syot ini",
+    "details": "Butiran teknikal",
+    "jumpTo": "Lihat syot {n}",
+    "longTake": "Syot panjang {n}/{total}",
+    "longTakeHint": "Dijana bersama syot bersebelahan sebagai satu syot berterusan, supaya sambungan tidak melompat",
+    "relay": "Bersambung",
+    "relayHint": "Klip ini berakhir pada bingkai pertama syot seterusnya, jadi sambungannya lancar"
+  }
+}

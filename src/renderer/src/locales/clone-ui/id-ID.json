@@ -1,1 +1,184 @@
-{}
+{
+  "uploadOnSubmit": "Gambar lokal — diunggah dan diganti URL publik saat dikirim",
+  "createTitle": "Pilih cara menjalankan",
+  "autoDesc": "AI menyelesaikan 6 langkah secara berurutan. Cocok untuk produksi massal.",
+  "manualDesc": "Konfirmasi tiap langkah sebelum lanjut. Cocok untuk penyesuaian detail.",
+  "search": "Cari tugas, model, atau video referensi",
+  "outputReady": "Video final siap",
+  "outputPending": "Video final belum dibuat",
+  "stepOf": "Langkah {n}/6",
+  "open": "Buka tugas",
+  "play": "Pratinjau video",
+  "runLog": "Log proses",
+  "clearSelection": "Hapus pilihan",
+  "listView": "Tampilan daftar",
+  "gridView": "Tampilan grid",
+  "perPage": "{n} / halaman",
+  "group": "Grup",
+  "filtering": "Difilter: {name}",
+  "clearFilter": "Hapus filter",
+  "noMatch": "Tidak ada tugas yang cocok",
+  "noMatchDesc": "Coba kata kunci lain atau hapus filter.",
+  "close": "Tutup",
+  "cancel": "Batal",
+  "save": "Simpan",
+  "selectPage": "Pilih halaman ini",
+  "updated": "Diperbarui",
+  "exportFinals": "Ekspor video",
+  "subtitle": "Tambah subtitle",
+  "move": "Pindah ke grup",
+  "delete": "Hapus",
+  "backToList": "Semua tugas",
+  "promptManager": {
+    "entry": "Prompt",
+    "title": "Manajemen prompt Klon",
+    "desc": "Kelola versi prompt per tahap dan kategori produk. Versi aktif dipakai untuk generate berikutnya; hasil yang sudah ada tidak berubah.",
+    "kinds": {
+      "shot_video": {
+        "label": "Video shot",
+        "hint": "Dikirim ke model video untuk tiap shot. Placeholder diisi otomatis dari shot dan kategori produk."
+      },
+      "storyboard_model": {
+        "label": "Storyboard · Model",
+        "hint": "Dipakai untuk frame awal/akhir shot presentasi model. Gambar 1 adalah referensi model dan produk, Gambar 2 adalah referensi latar."
+      },
+      "storyboard_product": {
+        "label": "Storyboard · Produk",
+        "hint": "Dipakai untuk frame awal/akhir shot close-up produk. Gambar 1 adalah referensi produk, Gambar 2 adalah referensi latar."
+      },
+      "script_analysis": {
+        "label": "Analisis naskah",
+        "hint": "Panduan untuk menganalisis video referensi. Format output dan timeline shot ditambahkan otomatis."
+      }
+    },
+    "category": "Kategori",
+    "categoryHint": "Kategori memakai versi aktifnya sendiri lebih dulu, lalu versi \"Semua kategori\", lalu bawaan default.",
+    "customized": "disesuaikan",
+    "version": "Versi",
+    "versionHint": "Simpan perubahan di versi ini, atau simpan sebagai versi baru.",
+    "builtinHint": "Bawaan default hanya bisa dibaca. Simpan sebagai versi baru untuk mengubahnya.",
+    "builtinName": "Bawaan default",
+    "active": "Aktif",
+    "name": "Nama versi",
+    "namePlaceholder": "Kosongkan untuk nama otomatis",
+    "content": "Isi prompt",
+    "placeholders": "Placeholder:",
+    "insertPlaceholder": "Klik untuk menambahkan",
+    "save": "Simpan perubahan",
+    "saveAsNew": "Simpan sebagai versi baru",
+    "activate": "Aktifkan versi",
+    "rollback": "Kembalikan sebagai versi baru",
+    "remove": "Hapus",
+    "saved": "V{version} tersimpan. Aktifkan untuk memakainya.",
+    "activated": "Diaktifkan. Generate berikutnya akan memakai versi ini.",
+    "restored": "Dipulihkan sebagai V{version} dan diaktifkan.",
+    "deleted": "Dihapus.",
+    "discardConfirm": "Buang perubahan yang belum disimpan?",
+    "deleteConfirm": "Hapus V{version}? Tindakan ini tidak bisa dibatalkan.",
+    "categories": {
+      "all": "Semua kategori",
+      "earrings": "Anting",
+      "necklace": "Kalung",
+      "ring": "Cincin",
+      "bracelet": "Gelang",
+      "phone_case": "Casing HP",
+      "clothes": "Pakaian",
+      "bag": "Tas",
+      "shoes": "Sepatu",
+      "toy": "Mainan",
+      "general": "Umum"
+    },
+    "titleFor": "Prompt {kind}"
+  },
+  "simple": {
+    "headline": {
+      "setup": "Klon video yang laris",
+      "running": "Sedang membuat videomu",
+      "paused": "Belum selesai",
+      "error": "Terjadi kesalahan",
+      "done": "Videomu sudah siap"
+    },
+    "subline": {
+      "setup": "Pilih tiga hal di bawah lalu tekan tombol. Sisanya dikerjakan AI.",
+      "running": "Kamu bisa meninggalkan halaman ini; progres tetap ada saat kamu kembali.",
+      "paused": "Proses sebelumnya berhenti di tengah. Tekan \"Lanjutkan\" untuk meneruskan.",
+      "error": "Cek penyebabnya, perbaiki, lalu tekan \"Coba lagi\". Proses lanjut dari titik terakhir.",
+      "done": "Simpan dan gunakan, atau buat yang lain."
+    },
+    "openAdvanced": "Langkah demi langkah",
+    "change": "Ganti",
+    "video": {
+      "title": "Video referensi",
+      "hint": "Video laris yang ingin kamu tiru",
+      "action": "Pilih video",
+      "chosen": "Dipilih"
+    },
+    "product": {
+      "title": "Produkmu",
+      "hint": "Pilih produk yang kamu jual dari pustaka",
+      "action": "Pilih produk"
+    },
+    "model": {
+      "title": "Model",
+      "hint": "Pilih dari pustaka model; akan diingat untuk berikutnya",
+      "action": "Pilih model"
+    },
+    "start": "Mulai klon",
+    "starting": "Memulai…",
+    "startHint": "Analisis, visual, video, dan editing final berjalan otomatis.",
+    "missing": "Masih kurang: {items}",
+    "startFailed": "Gagal memulai generate",
+    "phases": {
+      "analyze": {
+        "title": "Analisis referensi",
+        "desc": "Pahami shot dan ritmenya"
+      },
+      "visuals": {
+        "title": "Buat visual",
+        "desc": "Tulis naskah dan tempatkan produk serta model di tiap shot"
+      },
+      "videos": {
+        "title": "Generate video",
+        "desc": "Hidupkan tiap shot; tahap ini paling lama"
+      },
+      "compose": {
+        "title": "Gabungkan video",
+        "desc": "Satukan shot menjadi satu video"
+      }
+    },
+    "runningHint": "Generate video biasanya memakan beberapa hingga lima belas menit.",
+    "pausedHint": "Bagian yang selesai tetap disimpan.",
+    "errorHint": "Jika terus gagal, buka \"Langkah demi langkah\" di kanan atas untuk melihat tiap langkah.",
+    "retry": "Coba lagi",
+    "resume": "Lanjutkan",
+    "reveal": "Simpan / tampilkan di folder",
+    "open": "Buka di pemutar",
+    "newTask": "Buat lagi",
+    "doneHint": "Ingin mengubah shot? Buka \"Langkah demi langkah\" di kanan atas.",
+    "advancedLabel": "Langkah demi langkah",
+    "advancedHint": "Tinjau dan ubah tiap langkah di sini. Untuk pemakaian sehari-hari, kembali ke mode sederhana.",
+    "backToSimple": "Kembali ke mode sederhana"
+  },
+  "video": {
+    "progress": "{done}/{total} shot selesai",
+    "running": "{n} sedang dibuat",
+    "failed": "{n} gagal",
+    "waiting": "{n} menunggu",
+    "allDone": "Semua shot siap. Lanjut ke video final.",
+    "runningHint": "Sedang dibuat di cloud. Hasil kembali otomatis, meski kamu meninggalkan halaman ini.",
+    "idleHint": "Gunakan tombol di kanan atas untuk membuat shot yang tersisa.",
+    "failedHint": "Beberapa shot gagal. Kamu bisa membuat ulang semua shot yang gagal sekaligus.",
+    "overlayRunning": "Sedang dibuat di cloud",
+    "overlayWaiting": "Menunggu dibuat",
+    "overlayFailed": "Gagal dibuat",
+    "prevShot": "Shot sebelumnya",
+    "nextShot": "Shot berikutnya",
+    "retryThis": "Buat ulang shot ini",
+    "details": "Detail teknis",
+    "jumpTo": "Lihat shot {n}",
+    "longTake": "Long take {n}/{total}",
+    "longTakeHint": "Dibuat bersama shot di sebelahnya sebagai satu take kontinu, jadi sambungannya tidak melompat",
+    "relay": "Tersambung",
+    "relayHint": "Klip ini berakhir di frame pertama shot berikutnya, jadi sambungannya mulus"
+  }
+}

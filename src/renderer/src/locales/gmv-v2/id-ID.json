@@ -1,1 +1,714 @@
-{}
+{
+  "nav": {
+    "today": "Hari Ini",
+    "diagnosis": "Cek Kampanye",
+    "academy": "Akademi",
+    "groups": {
+      "daily": "Harian",
+      "data": "Performa",
+      "ai": "Keputusan AI",
+      "more": "Lainnya"
+    },
+    "campaigns": "Kampanye",
+    "products": "Produk",
+    "creatives": "Kreatif",
+    "profit": "Laba & Biaya",
+    "pending": "Persetujuan",
+    "strategies": "Otomatisasi",
+    "growth": "Rencana Pertumbuhan",
+    "overview": "Ringkasan Akun",
+    "audit": "Log Perubahan",
+    "settings": "Pengaturan",
+    "modules": {
+      "home": "Ringkasan",
+      "delivery": "Pengelola Iklan",
+      "creatives": "Kreatif",
+      "profit": "Laba",
+      "automation": "Otomatisasi",
+      "tools": "Alat"
+    }
+  },
+  "pages": {
+    "today": "Lihat sekilas apa yang bermasalah dan apa yang harus dilakukan hari ini. Semua saran mengikuti aturan resmi TikTok.",
+    "diagnosis": "Satu kesimpulan dan satu tindakan per kampanye. Buka baris untuk melihat tiga garis ROI dan 14 hari terakhir.",
+    "academy": "Sepuluh pelajaran satu menit, plus pengaturan margin dan aturan Anda.",
+    "campaigns": "Biaya, ROI, laju anggaran, dan saran resmi untuk setiap kampanye dalam satu tabel.",
+    "growth": "Biaya, penjualan, dan tahap uji per produk, agar Anda tahu mana yang didorong dan mana yang dihentikan.",
+    "creatives": "Penjualan kreatif, kejenuhan, dan kekurangan. Lengkapi kekurangan dulu, lalu optimalkan.",
+    "profit": "Tambahkan biaya produk agar setiap tindakan bisa dicek untung atau ruginya.",
+    "actions": "Perubahan yang disarankan AI. Periksa buktinya, lalu setujui.",
+    "rules": "Atur otomatisasi dan batas aman untuk setiap kampanye.",
+    "sop": "Rencana harian untuk produk baru dan live streaming.",
+    "overview": "Hasil, risiko, dan laju biaya di semua toko.",
+    "audit": "Setiap perubahan yang dikirim ke TikTok, hasilnya, dan alasan jika gagal.",
+    "settings": "Akses akun, pengikatan toko, biaya, dan notifikasi."
+  },
+  "codes": {
+    "blocked": {
+      "title": "Terblokir",
+      "short": "Terblokir"
+    },
+    "losing": {
+      "title": "Merugi",
+      "short": "Rugi"
+    },
+    "underspend": {
+      "title": "Anggaran tak terpakai",
+      "short": "Kurang belanja"
+    },
+    "scale": {
+      "title": "Siap ditingkatkan",
+      "short": "Tingkatkan"
+    },
+    "creatives": {
+      "title": "Kreatif kurang",
+      "short": "Kreatif"
+    },
+    "learning": {
+      "title": "Sedang belajar, jangan diubah",
+      "short": "Belajar"
+    },
+    "healthy": {
+      "title": "Sehat, pertahankan",
+      "short": "Sehat"
+    },
+    "collecting": {
+      "title": "Mengumpulkan data",
+      "short": "Mengumpulkan"
+    }
+  },
+  "reasons": {
+    "paused": "Kampanye ini sedang tidak tayang.",
+    "no_spend": "Hampir tidak ada biaya selama {days} hari; sistem tidak menayangkannya.",
+    "collecting": "Baru dimulai. Data belum cukup, biarkan berjalan beberapa hari.",
+    "no_creatives": "Tidak ada kreatif yang bisa tayang (ditolak, tidak tersedia, atau perlu otorisasi).",
+    "learning_after_change": "ROI atau anggaran baru diubah. TikTok butuh minimal 3 hari untuk belajar ulang; mengubahnya sekarang hanya mengganggu.",
+    "learning_new": "Kampanye baru masih dalam masa belajar; fluktuasi di 3 hari pertama itu normal.",
+    "losing_protected": "ROI 7 hari {roi} di bawah titik impas {breakEven}. Tapi hari ini ada lebih dari 20 pesanan dan ROI di bawah 90% target, jadi perlindungan ROI berlaku dan TikTok akan mengembalikan selisihnya sebagai kredit iklan.",
+    "losing_max_delivery": "Kampanye ini memakai Max delivery (tanpa target ROI). ROI 7 hari {roi} di bawah titik impas {breakEven}; setiap tambahan biaya berarti rugi.",
+    "losing_target_low": "ROI 7 hari {roi} di bawah titik impas {breakEven}: makin banyak terjual, makin besar rugi. Target ROI {target} disetel di bawah titik impas.",
+    "losing_target_ok": "Target ROI {target} sudah di atas titik impas, tapi ROI aktual 7 hari hanya {roi}: konversi atau margin produk tidak mampu menopangnya.",
+    "underspend": "Hanya {utilization}% anggaran terpakai dalam 7 hari padahal ROI {roi} sudah mencapai target {target}. Anggaran tak terpakai biasanya berarti target ROI terlalu ketat.",
+    "underspend_at_floor": "Hanya {utilization}% anggaran terpakai, tapi target ROI sudah mendekati titik impas dan tidak bisa diturunkan lagi. Butuh kreatif yang lebih baik atau penawaran yang lebih kuat.",
+    "scale": "{utilization}% anggaran terpakai dalam 7 hari dengan ROI {roi} di atas atau sama dengan target {target}. Anggaran jadi batas atas; tambah anggaran berarti tambah penjualan.",
+    "scale_max_delivery": "Anggaran hampir habis di Max delivery dan ROI {roi} di atas titik impas; naikkan anggaran sedikit demi sedikit.",
+    "creatives_blocked": "{blocked} kreatif terblokir (perlu otorisasi, ditolak, atau tidak tersedia) dan tidak bisa tayang.",
+    "creatives_few": "Hanya {delivering} kreatif yang tayang; disarankan minimal {need} agar sistem bisa menemukan pemenang.",
+    "healthy": "ROI di atas target dan pemakaian anggaran normal; laba sekitar {profitPerDay} per hari.",
+    "healthy_low_volume": "Belum ada masalah, tapi pesanan masih sedikit. Terus pantau."
+  },
+  "actions": {
+    "raiseRoi": "Naikkan target ROI dari {from} ke {to}",
+    "raiseRoiMaxDelivery": "Kembali ke Target ROI dengan target {to}",
+    "lowerRoi": "Turunkan target ROI dari {from} ke {to}",
+    "raiseBudget": "Naikkan anggaran harian dari {from} ke {to}",
+    "fixBlocker": {
+      "paused": "Cek apakah perlu diaktifkan lagi; abaikan jika sengaja dijeda",
+      "no_spend": "Cek berurutan: saldo akun, produk dijual dan ada stok, kreatif sudah diotorisasi, target ROI tidak terlalu tinggi",
+      "no_creatives": "Otorisasi atau ganti kreatif yang terblokir agar setidaknya ada yang bisa tayang"
+    },
+    "fixCreatives": "Perbaiki {blocked} kreatif yang terblokir dulu, lalu tambah video baru",
+    "reviewOffer": "Tinjau harga, penawaran, dan margin; keluarkan produk yang terus merugi",
+    "waitProtection": "Jangan diubah hari ini; tunggu kredit perlindungan ROI dan naikkan ROI besok pagi",
+    "waitLearning": "Jangan diubah; cek lagi dalam {days} hari",
+    "keep": "Biarkan apa adanya"
+  },
+  "timing": {
+    "morning": "Hal pertama besok pagi",
+    "onceToday": "Hanya sekali hari ini",
+    "oncePerDay": "Maksimal sekali sehari"
+  },
+  "protection": {
+    "protected_today_wait": "Hari ini memenuhi syarat perlindungan ROI; menaikkan ROI sekarang akan menghilangkan kredit hari ini.",
+    "raise_voids_today": "Menaikkan ROI membatalkan perlindungan ROI hari itu, jadi lakukan di pagi hari sebelum yang lain."
+  },
+  "lines": {
+    "aria": "ROI impas {breakEven}, target ROI {target}, ROI aktual {actual}",
+    "breakEven": "Titik impas",
+    "target": "Target",
+    "actual": "Aktual (7h)",
+    "unknown": "margin belum diatur",
+    "maxDelivery": "Max delivery"
+  },
+  "lesson": {
+    "why": "Kenapa",
+    "how": "Caranya",
+    "gotIt": "Mengerti",
+    "source": {
+      "official": "Aturan resmi TikTok",
+      "experience": "Praktik industri, bisa diubah di pengaturan"
+    }
+  },
+  "lessons": {
+    "daily_rhythm": {
+      "title": "Cek tiga kali sehari",
+      "oneLine": "Pagi: tentukan arah. Siang: pantau laju. Malam: tambah kreatif.",
+      "why": "GMV Max sepenuhnya otomatis; terlalu sering diubah akan mengganggu proses belajar. Mengelompokkan tindakan di jam tetap membantu menangkap masalah tanpa terlalu banyak mengubah.",
+      "how": {
+        "0": "09.00: tinjau data lengkap kemarin dan kerjakan tugas wajib hari ini (naikkan ROI hanya di jam ini)",
+        "1": "Siang: hanya tanggapi biaya yang terlalu cepat atau terlalu lambat; naikkan anggaran atau turunkan ROI, jangan naikkan ROI",
+        "2": "20.00: perbaiki kreatif yang terblokir dan tambah video baru"
+      },
+      "sourceType": "experience",
+      "sourceName": "TikTok: Praktik terbaik Max delivery",
+      "url": "https://ads.tiktok.com/help/article/best-practices-for-max-delivery-optimization"
+    },
+    "break_even": {
+      "title": "ROI impas menentukan segalanya",
+      "oneLine": "ROI impas = 1 / margin. Di bawahnya Anda rugi.",
+      "why": "ROI GMV Max = pendapatan kotor / biaya iklan. Dengan margin 40% setelah biaya produk, ongkir, dan komisi, Anda hanya boleh mengeluarkan maksimal 40 per 100 penjualan, yaitu ROI 2,5. Di bawah 2,5 setiap penjualan merugi.",
+      "how": {
+        "0": "Masukkan margin toko (sebelum iklan) di pengaturan",
+        "1": "Setel target ROI sekitar titik impas x 1,15 untuk ruang aman 15%",
+        "2": "Jangan pernah setel target ROI di bawah titik impas"
+      },
+      "sourceType": "experience",
+      "sourceName": "Pihak ketiga: Praktik terbaik GMV Max",
+      "url": "https://bemomentiq.com/blog/gmv-max-best-practices-5-rules-every-tiktok-shop-account"
+    },
+    "learning_period": {
+      "title": "Tunggu 3 hari setelah setiap perubahan",
+      "oneLine": "Setelah mengubah ROI atau anggaran, tunggu minimal 3 hari penuh.",
+      "why": "Setiap perubahan membuat sistem menjelajahi trafik ulang; fluktuasi awal itu normal. Mengembalikan pengaturan karena fluktuasi membuat sistem tidak pernah selesai belajar.",
+      "how": {
+        "0": "Klik \"Sudah saya ubah\" agar hitung mundur 3 hari dimulai",
+        "1": "Kampanye biru \"Belajar\" jangan diubah",
+        "2": "Setelah 3 hari, nilai dengan data bergulir 7 hari"
+      },
+      "sourceType": "official",
+      "sourceName": "TikTok: Praktik terbaik LIVE GMV Max",
+      "url": "https://ads.tiktok.com/help/article/best-practices-for-live-gmv-max"
+    },
+    "underspend_roi": {
+      "title": "Anggaran tak terpakai = ROI terlalu tinggi",
+      "oneLine": "Anggaran tak terpakai padahal ROI sesuai target biasanya berarti target terlalu ketat.",
+      "why": "Di mode Target ROI, anggaran hanya batas atas; target adalah penyaring trafik. Penyaring terlalu tinggi membuat tidak ada trafik yang lolos. TikTok menyarankan menurunkan target sedikit saat biaya lambat terpakai.",
+      "how": {
+        "0": "Turunkan sekitar 10% setiap kali",
+        "1": "Maksimal sekali sehari (menurunkan dua kali membatalkan perlindungan ROI hari itu)",
+        "2": "Jangan di bawah titik impas x 1,05",
+        "3": "Jika di batas bawah masih tak terpakai, masalahnya ada di kreatif atau penawaran"
+      },
+      "sourceType": "official",
+      "sourceName": "TikTok: Praktik terbaik LIVE GMV Max",
+      "url": "https://ads.tiktok.com/help/article/best-practices-for-live-gmv-max"
+    },
+    "scale_budget": {
+      "title": "Tingkatkan maksimal 30% sehari",
+      "oneLine": "Anggaran terpakai di atas 80–90% dan ROI sesuai target: naikkan anggaran.",
+      "why": "Pemakaian tinggi berarti anggaran membatasi trafik yang menguntungkan. TikTok menyarankan kenaikan bertahap hingga 30% per hari; penurunan ROI sesaat setelahnya itu normal.",
+      "how": {
+        "0": "Tambah 30% setiap kali, jangan langsung dua kali lipat",
+        "1": "Tunggu 3 hari dan pastikan ROI tetap di atas target",
+        "2": "Berhenti menaikkan saat ROI turun di bawah target"
+      },
+      "sourceType": "official",
+      "sourceName": "TikTok: Praktik terbaik Max delivery",
+      "url": "https://ads.tiktok.com/help/article/best-practices-for-max-delivery-optimization"
+    },
+    "roi_protection": {
+      "title": "Perlindungan ROI: jangan sampai kehilangan kredit",
+      "oneLine": "Jika ROI harian di bawah 90% target dengan lebih dari 20 pesanan, TikTok mengembalikan selisihnya.",
+      "why": "Kredit = biaya hari itu dikurangi pendapatan hari itu / (target ROI x 0,9). Kredit hilang hari itu jika Anda menaikkan target secara manual, menurunkannya lebih dari sekali, menjeda atau menghapus kampanye, atau mengedit produk. Biaya Max delivery dan Creative Boost tidak ditanggung.",
+      "how": {
+        "0": "Naikkan ROI di pagi hari dan terima hilangnya perlindungan hari itu",
+        "1": "Jika hari ini sudah memenuhi syarat, jangan diubah",
+        "2": "Di TikTok, arahkan kursor ke lencana \"ROI protected\" dan pilih View history (disimpan 60 hari)"
+      },
+      "sourceType": "official",
+      "sourceName": "TikTok: Tentang perlindungan ROI",
+      "url": "https://ads.tiktok.com/help/article/about-roi-protection-for-gmv-max-campaigns?lang=en"
+    },
+    "creative_supply": {
+      "title": "Makin banyak kreatif, makin banyak pemenang",
+      "oneLine": "Jaga jumlah video yang bisa tayang tetap cukup dan tambah yang baru secara rutin.",
+      "why": "GMV Max menguji semua kreatif yang memenuhi syarat lalu memusatkan anggaran pada yang terbaik. Makin banyak kreatif yang bisa diuji, makin mudah menemukan pemenang. TikTok Shop University menyarankan minimal 40 video pendek yang tayang untuk Product GMV Max; LIVE butuh 50–70 per sesi atau 5–10 baru per hari.",
+      "how": {
+        "0": "Perbaiki kreatif yang terblokir dulu (otorisasi, ditolak, tidak tersedia)",
+        "1": "Tambah video baru tiap minggu: hook, kreator, dan demo baru",
+        "2": "Kirim kreatif terbaik ke AI Producer untuk dibuat variasinya",
+        "3": "Gunakan Accelerate testing atau Creative Boost bila perlu"
+      },
+      "sourceType": "official",
+      "sourceName": "TikTok: Tingkatkan eksplorasi kreatif di Product GMV Max",
+      "url": "https://ads.tiktok.com/resources/help/article/how-to-improve-creative-exploration-in-product-gmv-max"
+    },
+    "blockers": {
+      "title": "Singkirkan penghambat dulu",
+      "oneLine": "Tidak ada biaya? Cek saldo, produk, dan otorisasi sebelum ROI.",
+      "why": "Tambah anggaran tidak bisa memperbaiki produk yang tidak tersedia atau video yang belum diotorisasi. TikTok mencantumkan 9 status kreatif; perlu otorisasi, ditolak, tidak tersedia, dan dikecualikan tidak bisa tayang, dan video yang ditolak mungkin tetap memakan biaya.",
+      "how": {
+        "0": "Cek saldo akun iklan",
+        "1": "Pastikan produk dijual dan ada stok",
+        "2": "Otorisasi video yang membutuhkannya (sekitar 20 menit)",
+        "3": "Ganti atau ajukan banding video yang ditolak; pulihkan yang salah dikecualikan"
+      },
+      "sourceType": "official",
+      "sourceName": "TikTok: Metrik di laporan GMV Max",
+      "url": "https://business-api.tiktok.com/portal/docs/metrics-in-gmv-max-campaign-reports/v1.3"
+    },
+    "max_delivery": {
+      "title": "Max delivery hanya untuk lonjakan",
+      "oneLine": "Target ROI adalah default; Max delivery untuk peluncuran, cuci gudang, dan promo besar.",
+      "why": "Max delivery menghabiskan anggaran tanpa jaminan ROI. TikTok menyarankan 3–5 hari Max delivery untuk toko atau produk baru dengan anggaran harian minimal 10x AOV, dan 1–5x biaya normal saat promo besar; di atas 5x ROI bisa turun tajam. Biaya Max delivery tidak ditanggung perlindungan ROI.",
+      "how": {
+        "0": "Produk baru: 3–5 hari Max delivery, lalu beralih ke Target ROI",
+        "1": "Promo besar: maksimal 5x biaya normal",
+        "2": "ROI di bawah titik impas: kembali ke Target ROI"
+      },
+      "sourceType": "official",
+      "sourceName": "TikTok: Tentang Max delivery",
+      "url": "https://ads.tiktok.com/help/article/about-max-delivery-optimization-for-gmv-max?lang=en"
+    },
+    "seven_day_rolling": {
+      "title": "Lihat 7 hari, bukan kemarin",
+      "oneLine": "Semua kesimpulan memakai data bergulir 7 hari agar tidak terpengaruh fluktuasi harian.",
+      "why": "ROI harian naik turun. Menilai tren dengan data 7 hari plus masa belajar menghasilkan keputusan yang stabil. Biaya produk dan kreatif bisa tertunda hingga 11 jam dan pesanannya termasuk penjualan organik, jadi kesimpulan hanya memakai data tingkat kampanye.",
+      "how": {
+        "0": "Gunakan ROI \"Aktual (7h)\", bukan ROI kemarin",
+        "1": "Pantau anomali sesaat sebelum bertindak",
+        "2": "Gunakan data produk dan kreatif untuk mencari masalah kreatif, bukan menilai laba"
+      },
+      "sourceType": "experience",
+      "sourceName": "TikTok: Metrik di laporan GMV Max (catatan keterlambatan)",
+      "url": "https://business-api.tiktok.com/portal/docs/metrics-in-gmv-max-campaign-reports/v1.3"
+    }
+  },
+  "setup": {
+    "title": "Langkah 1: masukkan satu margin (30 detik)",
+    "desc": "Margin = sisa harga setelah biaya produk, ongkir, komisi platform dan kreator (sebelum iklan). Dengan ini sistem bisa tahu tiap kampanye untung atau rugi. Nilai kira-kira sudah cukup; bisa diubah kapan saja.",
+    "placeholder": "mis. 40",
+    "invalid": "Masukkan margin antara 1 dan 99",
+    "breakEvenPreview": "ROI impas sekitar {roi}",
+    "how": "Cara menghitung margin?"
+  },
+  "today": {
+    "connectTitle": "Hubungkan akun iklan TikTok Anda dulu",
+    "connectDesc": "Klik Hubungkan di kanan atas, otorisasi, lalu sinkronkan untuk melihat diagnosis.",
+    "profit7d": "Laba 7 hari (perkiraan)",
+    "needMargin": "Masukkan margin untuk melihat",
+    "spend7d": "Biaya 7 hari",
+    "gmv7d": "Pendapatan 7 hari",
+    "roi7d": "ROI 7 hari",
+    "credit": "Perkiraan kredit perlindungan ROI (kemarin)",
+    "creditHint": "Diperkirakan dengan rumus TikTok; catatan TikTok yang berlaku",
+    "mustDo": "Wajib hari ini",
+    "mustDoHint": "Diurutkan berdasarkan dampak, maksimal 5",
+    "impact": "sekitar {value}/hari",
+    "why": "Kenapa",
+    "aiCreatives": "Minta kreatif ke AI",
+    "aiCreativePrompt": "Kampanye GMV MAX \"{name}\" kekurangan kreatif (disarankan minimal {need} yang tayang). Buatkan satu batch kreatif video baru untuk produk terbaiknya.",
+    "openTikTok": "Buka TikTok",
+    "done": "Sudah saya ubah",
+    "recorded": "Perubahan \"{name}\" dicatat. Observasi 3 hari dimulai.",
+    "allGood": "Tidak ada tugas hari ini",
+    "allGoodHint": "Semua kampanye sedang belajar atau sehat. Tidak mengubahnya adalah langkah terbaik.",
+    "observing": "Diamati",
+    "observingLine": "{kind}, sisa {days} hari",
+    "daysLeft": "Sisa {days} hari",
+    "noObserving": "Tidak ada perubahan yang diamati.",
+    "recentChanges": "Perubahan yang baru dicatat",
+    "undo": "Batalkan catatan",
+    "lessonOfDay": "Pelajaran hari ini",
+    "learnMore": "Pelajari",
+    "noDataTitle": "Belum ada data penayangan",
+    "noDataDesc": "Sinkronkan sekali dan diagnosis tiap kampanye akan muncul di sini.",
+    "syncNow": "Sinkronkan sekarang"
+  },
+  "changeKinds": {
+    "roi": "Ubah ROI",
+    "budget": "Ubah anggaran",
+    "products": "Ubah produk",
+    "status": "Ubah status",
+    "other": "Perubahan lain"
+  },
+  "campaigns": {
+    "all": "Semua",
+    "search": "Cari kampanye",
+    "cols": {
+      "campaign": "Kampanye",
+      "diagnosis": "Diagnosis",
+      "lines": "Impas / target / aktual",
+      "utilization": "Anggaran terpakai",
+      "spend": "Biaya 7h",
+      "profit": "Laba 7h"
+    },
+    "live": "LIVE",
+    "product": "Produk",
+    "target": "Target ROI {value}",
+    "marginMissing": "Margin belum diatur, jadi laba tidak bisa dinilai. Atur di Akademi.",
+    "marginStore": "Diperkirakan dengan margin default toko; lengkapi biaya produk agar lebih akurat.",
+    "kv": {
+      "gmv": "Pendapatan 7h",
+      "orders": "Pesanan 7h",
+      "aov": "Rata-rata nilai pesanan",
+      "netCost": "Biaya bersih (setelah kredit)",
+      "creatives": "Kreatif"
+    },
+    "creativeLine": "{delivering} tayang, {learning} diuji, {blocked} terblokir",
+    "chartAria": "Belanja harian dan ROI selama 14 hari",
+    "chartLegend": "Batang: belanja harian. Hijau: ROI harian. Putus-putus abu-abu: target. Putus-putus merah: titik impas.",
+    "loading": "Memuat…",
+    "empty": "Tidak ada kampanye yang cocok"
+  },
+  "academy": {
+    "lessonsTitle": "Sepuluh pelajaran satu menit",
+    "lessonsHint": "Setiap \"Kenapa\" mengarah ke sini",
+    "settingsTitle": "Pengaturan saya",
+    "settingsHint": "Margin menentukan garis impas; ambang menentukan kapan Anda diberi peringatan",
+    "margins": "Margin toko (sebelum iklan)",
+    "noStores": "Toko akan muncul di sini setelah Anda menghubungkan dan menyinkronkan.",
+    "rules": "Ambang aturan",
+    "thresholds": {
+      "safetyMargin": "Buffer keamanan (%)",
+      "learningDays": "Masa pembelajaran (hari)",
+      "underspendUtilization": "Kurang belanja: anggaran terpakai di bawah (%)",
+      "scaleUtilization": "Skala: anggaran terpakai di atas (%)",
+      "roiStep": "Turunkan ROI sebesar (%)",
+      "budgetStep": "Naikkan anggaran sebesar (%)",
+      "minDeliveringCreatives": "Kreatif tayang minimal",
+      "minOrdersForVerdict": "Pesanan minimal untuk menyatakan rugi"
+    },
+    "thresholdHints": {
+      "safetyMargin": "Target disarankan = titik impas x (1 + nilai ini)",
+      "learningDays": "TikTok menyarankan minimal 3",
+      "underspendUtilization": "Default 50%",
+      "scaleUtilization": "TikTok menyarankan 80–90%+",
+      "roiStep": "Default 10%, turunkan bertahap",
+      "budgetStep": "TikTok menyarankan maksimal 30% per hari",
+      "minDeliveringCreatives": "Shop University menyarankan 40+",
+      "minOrdersForVerdict": "Tidak ada kesimpulan untuk sampel kecil"
+    },
+    "saved": "Tersimpan"
+  },
+  "dash": {
+    "kpiAria": "Metrik utama akun, 7 hari terakhir",
+    "tiles": {
+      "profit": "Laba (7 hari)",
+      "gmv": "Pendapatan kotor",
+      "spend": "Belanja",
+      "roi": "ROI",
+      "credit": "Perkiraan kredit perlindungan ROI (kemarin)"
+    },
+    "estimated": "Diperkirakan dari margin Anda",
+    "breakEvenNote": "Impas {value}",
+    "creditNote": "Diperkirakan dengan aturan resmi; TikTok Ads Manager yang menjadi acuan",
+    "vsPrev": "vs 7 hari sebelumnya",
+    "sparkAria": "{name}, tren 14 hari",
+    "cols": {
+      "status": "Status",
+      "campaign": "Kampanye",
+      "action": "Yang perlu dilakukan",
+      "impact": "Dampak / hari",
+      "roi": "ROI (7 hari)",
+      "trend": "ROI 14 hari"
+    },
+    "perDay": "~{value}",
+    "details": "Tampilkan detail",
+    "statusTitle": "Status kampanye",
+    "statusHint": "{count} kampanye. Klik baris untuk melihatnya.",
+    "viewAll": "Lihat semua kampanye",
+    "trendTitle": "Pendapatan kotor dan belanja (14 hari)",
+    "trendHint": "Makin lebar jarak antar garis, makin besar untung Anda",
+    "trendAria": "Pendapatan kotor dan belanja harian, 14 hari terakhir",
+    "roiTitle": "Tren ROI (14 hari)",
+    "roiHint": "Di bawah garis putus-putus merah berarti rugi",
+    "roiAria": "ROI harian 14 hari terakhir dibanding target dan titik impas",
+    "roiVs": "Target {target} · impas {breakEven}",
+    "total": "Total ({count})",
+    "floor": "Batas bawah",
+    "health": {
+      "title": "Cek kesehatan akun",
+      "all": "Semua",
+      "campaigns": "kampanye",
+      "good": "Baik",
+      "warning": "Pantau",
+      "critical": "Tindak sekarang",
+      "roiOk": "ROI di atas titik impas ({roi} > {line})",
+      "roiBad": "ROI di bawah titik impas ({roi} < {line})",
+      "blockedOk": "Tidak ada kampanye terblokir",
+      "blockedBad": "{n} kampanye terblokir",
+      "losingOk": "Tidak ada kampanye yang merugi",
+      "losingBad": "{n} kampanye sedang merugi",
+      "creativesOk": "Kreatif cukup",
+      "creativesBad": "{n} kampanye butuh lebih banyak kreatif",
+      "riskOk": "Tidak ada risiko yang wajib ditangani",
+      "riskBad": "{n} risiko perlu ditindak",
+      "roiUp": "ROI tidak di bawah periode lalu ({now} vs {before})",
+      "roiDown": "ROI di bawah periode lalu ({now} vs {before})",
+      "connOk": "Akun iklan terhubung",
+      "connBad": "{n} akun iklan bermasalah koneksi",
+      "syncOk": "Sinkronisasi data normal",
+      "syncBad": "Sinkronisasi data gagal {n} kali berturut-turut"
+    },
+    "camp": {
+      "trendTitle": "Tren penayangan",
+      "last7": "7 hari terakhir",
+      "splitTitle": "ROI vs target",
+      "unit": "kampanye",
+      "met": "Capai target",
+      "below": "Di bawah target",
+      "idle": "Tanpa belanja",
+      "paused": "Dijeda",
+      "splitHint": "ROI aktual tiap kampanye selama 7 hari terakhir dibanding target ROI-nya sendiri.",
+      "adviceTitle": "Saran",
+      "view": "Lihat",
+      "noAdvice": "Belum ada saran"
+    }
+  },
+  "errors": {
+    "restart": "Inti aplikasi belum memuat fitur baru. Tutup aplikasi sepenuhnya lalu buka lagi (saat pengembangan, restart npm run dev).",
+    "unknown": "Gagal memuat, coba lagi."
+  },
+  "rules": {
+    "groups": "Grup aturan",
+    "groupsHint": "Template strategi yang bisa dipakai ulang",
+    "auto": "Otomatis",
+    "autoHint": "Menyesuaikan sendiri saat kondisi terpenuhi",
+    "shadowHint": "Hanya simulasi, tidak pernah mengubah TikTok",
+    "manualHint": "Hanya saran, Anda yang mengubah",
+    "unbound": "Tanpa aturan",
+    "unboundHint": "Kampanye yang belum punya strategi",
+    "guards": "Aturan keamanan yang diikuti semua strategi",
+    "groupsTitle": "Grup aturan",
+    "groupsSubtitle": "Atur ROI minimum, target CPA, dan anggaran uji kreatif, lalu kaitkan ke kampanye.",
+    "ruleCol": "Aturan",
+    "scopeCol": "Toko",
+    "modeCol": "Mode",
+    "assignHint": "Pilih aturan dan tindakan yang diizinkan untuk tiap kampanye",
+    "allowed": "diizinkan",
+    "notAllowed": "tidak diizinkan",
+    "noGroups": "Belum ada grup aturan. Buat satu, lalu kaitkan ke kampanye.",
+    "delete": "Hapus",
+    "boundCol": "Kampanye"
+  },
+  "simple": {
+    "nav": {
+      "today": "Yang dilakukan hari ini",
+      "diagnosis": "Cek kampanye",
+      "academy": "Akademi",
+      "settings": "Koneksi & pengaturan"
+    },
+    "mode": {
+      "toPro": "Buka mode pro",
+      "toProHint": "Tampilkan semua alat dan data lengkap",
+      "toSimple": "Kembali ke mode pemula",
+      "toSimpleHint": "Hanya yang perlu dilakukan hari ini",
+      "simple": "Pemula",
+      "pro": "Pro"
+    },
+    "start": {
+      "title": "Mulai dalam 3 langkah",
+      "desc": "Selesaikan 3 langkah ini dan aplikasi akan memberi tahu setiap hari apa yang perlu diubah. Sekitar 3 menit.",
+      "progress": "{done}/3 selesai",
+      "connect": "Hubungkan akun iklan TikTok Anda",
+      "connectDesc": "Diperlukan agar aplikasi bisa membaca data kampanye Anda. Aplikasi tidak pernah mengubah iklan Anda sendiri.",
+      "connectDone": "Terhubung",
+      "connectBtn": "Hubungkan",
+      "sync": "Sinkronkan data kampanye",
+      "syncDesc": "Mengambil data belanja dan penjualan 14 hari terakhir. Biasanya 1 sampai 3 menit.",
+      "syncDone": "Data tersinkron",
+      "margin": "Masukkan margin kotor Anda",
+      "marginDesc": "Margin = (harga − biaya produk − ongkir dll.) ÷ harga. Belum yakin? Isi 30 dulu dan ubah nanti. Aplikasi memakainya untuk menilai apakah Anda untung atau rugi.",
+      "marginPreview": "Setiap 1 belanja iklan harus menghasilkan minimal {roi} agar impas",
+      "marginExample": "Contoh: harga 100, biaya plus ongkir 60, isi 40"
+    },
+    "kpi": {
+      "profit": "Laba 7 hari terakhir",
+      "profitHint": "Diperkirakan dari margin Anda, setelah belanja iklan",
+      "profitMissing": "Masukkan margin untuk melihat ini",
+      "spend": "Belanja iklan 7 hari terakhir",
+      "spendHint": "Menghasilkan penjualan {gmv}",
+      "roi": "Penjualan per 1 belanja",
+      "roiHint": "Di bawah {value} berarti rugi",
+      "roiNoMargin": "Masukkan margin untuk tahu apakah Anda untung",
+      "vsLastWeek": "{value} vs minggu lalu"
+    },
+    "tasks": {
+      "title": "{count} hal yang perlu dilakukan hari ini",
+      "hint": "Mulai dari nomor 1. Masing-masing menunjukkan apa yang diklik di TikTok Ads Manager. Setelah selesai, kembali dan klik \"Sudah saya ubah\".",
+      "impact": "Sekitar {value}/hari",
+      "whyLabel": "Alasan: ",
+      "doLabel": "Lakukan: ",
+      "done": "Sudah saya ubah",
+      "learn": "Kenapa harus begini?"
+    },
+    "moreData": "Tampilkan grafik tren",
+    "lessData": "Sembunyikan grafik tren",
+    "campaigns": {
+      "verdict": "Kesimpulan",
+      "next": "Langkah berikutnya",
+      "roi": "Penjualan per 1 belanja",
+      "roiHelp": "ROI: penjualan dari setiap 1 belanja iklan",
+      "roiVs": "Di bawah {breakEven} rugi",
+      "nothing": "Tidak ada yang perlu diubah"
+    },
+    "steps": {
+      "raise_roi": {
+        "0": "Klik \"Buka TikTok\" di bawah",
+        "1": "Buka GMV Max dan cari kampanye \"{name}\"",
+        "2": "Klik Edit dan ubah target ROI dari {from} menjadi {to}",
+        "3": "Simpan, lalu kembali dan klik \"Sudah saya ubah\"",
+        "4": "Biarkan selama 3 hari agar sistem bisa belajar ulang"
+      },
+      "lower_roi": {
+        "0": "Klik \"Buka TikTok\" di bawah",
+        "1": "Buka GMV Max dan cari kampanye \"{name}\"",
+        "2": "Klik Edit dan ubah target ROI dari {from} menjadi {to}",
+        "3": "Simpan, lalu kembali dan klik \"Sudah saya ubah\"",
+        "4": "Ubah maksimal sekali sehari, lalu tunggu 3 hari"
+      },
+      "raise_budget": {
+        "0": "Klik \"Buka TikTok\" di bawah",
+        "1": "Buka GMV Max dan cari kampanye \"{name}\"",
+        "2": "Klik Edit dan ubah anggaran harian dari {from} menjadi {to}",
+        "3": "Simpan, lalu kembali dan klik \"Sudah saya ubah\"",
+        "4": "Naikkan anggaran maksimal sekali sehari"
+      },
+      "fix_creatives": {
+        "0": "Buka TikTok Ads Manager dan masuk ke kampanye \"{name}\"",
+        "1": "Buka daftar kreatif dan cari video yang ditandai perlu otorisasi, ditolak, atau tidak tersedia",
+        "2": "Otorisasi yang perlu; ganti yang ditolak dengan video baru",
+        "3": "Video kurang? Klik \"Minta AI buat kreatif\"",
+        "4": "Setelah selesai, kembali dan klik \"Sudah saya ubah\""
+      },
+      "fix_blocker": {
+        "0": "Buka TikTok Ads Manager dan masuk ke kampanye \"{name}\"",
+        "1": "Perbaiki sesuai baris \"Lakukan\", seperti saldo akun, status produk, atau masalah peninjauan",
+        "2": "Setelah selesai, kembali dan klik \"Sudah saya ubah\""
+      },
+      "review_offer": {
+        "0": "Cek produk di \"{name}\": apakah harga, stok, dan promonya kompetitif?",
+        "1": "Bandingkan harga jual dan bonus produk serupa",
+        "2": "Setelah menyesuaikan, klik \"Sudah saya ubah\" dan cek lagi dalam 3 hari"
+      }
+    }
+  },
+  "table": {
+    "moreCampaigns": "+{count} kampanye lagi"
+  },
+  "range": {
+    "label": "Rentang tanggal",
+    "yesterday": "Kemarin",
+    "lastDays": "{days} hari terakhir",
+    "custom": "Kustom",
+    "start": "Tanggal mulai",
+    "end": "Tanggal akhir",
+    "compare": "Bandingkan"
+  },
+  "compare": {
+    "spend": "Belanja",
+    "gmv": "GMV",
+    "roi": "ROI",
+    "orders": "Pesanan",
+    "videos": "Video",
+    "products": "Produk",
+    "vsPrevious": "vs sebelumnya",
+    "noPrevious": "Tidak ada data sebelumnya",
+    "search": "Cari nama atau ID kampanye",
+    "allPacing": "Semua",
+    "suggestions": "{count} saran",
+    "evaluateHint": "Evaluasi ulang semua kampanye dengan data terbaru"
+  },
+  "edit": {
+    "selected": "{count} kampanye dipilih",
+    "selectAll": "Pilih halaman ini",
+    "enable": "Aktifkan",
+    "pause": "Jeda",
+    "clear": "Hapus pilihan",
+    "adjustBudget": "Sesuaikan anggaran",
+    "adjustRoi": "Sesuaikan target ROI",
+    "preview": "Pratinjau perubahan",
+    "modes": {
+      "up": "Naikkan %",
+      "down": "Turunkan %",
+      "setBudget": "Atur jumlah",
+      "setRoi": "Atur ke"
+    },
+    "editBudget": "Edit anggaran harian",
+    "editRoi": "Edit target ROI",
+    "enterHint": "Enter untuk konfirmasi, Esc untuk batal",
+    "fields": {
+      "budget": "Anggaran harian",
+      "roi": "Target ROI",
+      "status": "Penayangan"
+    },
+    "confirmTitle": "Konfirmasi {count} perubahan",
+    "confirmHint": "Perubahan ditulis ke TikTok. Nilai diperiksa sebelum dan sesudah penulisan, dicatat, dan bisa dibatalkan.",
+    "confirm": "Terapkan ({count})",
+    "cancel": "Batal",
+    "close": "Selesai",
+    "undo": "Batalkan perubahan ini",
+    "undone": "Dibatalkan",
+    "doneTitle": "Hasil",
+    "doneSummary": "{ok} berhasil, {failed} gagal",
+    "warningCount": "{count} catatan risiko, tinjau sebelum menerapkan",
+    "safety": "Diperiksa sebelum dan sesudah penulisan, bisa dibatalkan",
+    "warn": {
+      "budgetJump": "Menaikkan anggaran lebih dari 50% sekaligus bisa memulai ulang masa pembelajaran; naikkan bertahap",
+      "budgetCut": "Memotong anggaran lebih dari 50% akan memperlambat penayangan secara nyata",
+      "belowFloor": "Target ROI di bawah ROI impas {floor}; makin banyak penjualan, makin besar rugi",
+      "roiJump": "Target ROI berubah lebih dari 30%; belanja dan penayangan bisa bergeser banyak",
+      "pause": "Penayangan langsung berhenti; saat diaktifkan lagi harus naik bertahap dari awal"
+    },
+    "errors": {
+      "noChange": "Tidak ada perubahan",
+      "budgetInvalid": "Anggaran harus lebih dari 0",
+      "roiInvalid": "Target ROI harus lebih dari 0",
+      "stopped": "Penghentian darurat aktif, jadi semua penulisan dijeda. Matikan dulu.",
+      "pending": "Perubahan sebelumnya pada kampanye ini masih diverifikasi; coba lagi dalam beberapa menit",
+      "changedRemotely": "Nilai sudah diubah di TikTok; sinkronkan data dulu",
+      "notConnected": "Tidak ada otorisasi TikTok atau izin tulis yang bisa dipakai; hubungkan ulang akun di pengaturan"
+    }
+  },
+  "views": {
+    "title": "Tampilan",
+    "empty": "Belum ada tampilan tersimpan. Atur filter, urutan, dan kolom, lalu simpan di sini.",
+    "namePlaceholder": "Nama tampilan, mis. Rugi",
+    "save": "Simpan tampilan ini",
+    "remove": "Hapus tampilan"
+  },
+  "columns": {
+    "title": "Kolom",
+    "status": "Status",
+    "budget": "Anggaran harian",
+    "spend": "Biaya",
+    "gmv": "GMV",
+    "roi": "ROI",
+    "orders": "Pesanan",
+    "cpa": "Biaya per pesanan",
+    "aov": "Rata-rata nilai pesanan",
+    "protection": "Pelindung profit",
+    "reset": "Reset kolom"
+  },
+  "alerts": {
+    "title": "Peringatan",
+    "empty": "Tidak ada peringatan saat ini",
+    "desktop": "Notifikasi desktop",
+    "desktopHint": "Tampilkan notifikasi sistem untuk peringatan baru (dicek tiap 15 menit setelah GMV MAX dibuka)",
+    "settingsTitle": "Notifikasi peringatan",
+    "roi_below_floor": {
+      "title": "ROI di bawah titik impas",
+      "detail": "ROI 3 hari {roi}, titik impas perlu {floor}"
+    },
+    "budget_overspend": {
+      "title": "Anggaran mungkin habis lebih awal",
+      "detail": "Terpakai {spent}, seharusnya {expected}"
+    },
+    "creative_fatigue": {
+      "title": "Kreatif mulai jenuh",
+      "detail": "{count} kreatif menurun; tambahkan yang baru"
+    }
+  },
+  "auth": {
+    "expired": "Otorisasi TikTok kedaluwarsa, data tidak bisa disinkronkan. Otorisasi ulang untuk melanjutkan.",
+    "expiredError": "Otorisasi TikTok kedaluwarsa. Klik Otorisasi ulang, konfirmasi di halaman TikTok yang terbuka, lalu sinkronkan.",
+    "reauthorize": "Otorisasi ulang",
+    "done": "TikTok sudah diotorisasi ulang; Anda bisa sinkronkan sekarang.",
+    "status": "Otorisasi kedaluwarsa"
+  },
+  "filters": {
+    "type": "Jenis kampanye",
+    "clear": "Hapus filter"
+  }
+}

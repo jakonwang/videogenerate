@@ -1,1 +1,714 @@
-{}
+{
+  "nav": {
+    "today": "오늘",
+    "diagnosis": "캠페인 진단",
+    "academy": "아카데미",
+    "groups": {
+      "daily": "일일",
+      "data": "성과",
+      "ai": "AI 의사결정",
+      "more": "더보기"
+    },
+    "campaigns": "캠페인",
+    "products": "상품",
+    "creatives": "소재",
+    "profit": "수익 및 비용",
+    "pending": "승인 대기",
+    "strategies": "자동화",
+    "growth": "성장 계획",
+    "overview": "계정 개요",
+    "audit": "변경 기록",
+    "settings": "설정",
+    "modules": {
+      "home": "개요",
+      "delivery": "광고 관리",
+      "creatives": "소재",
+      "profit": "수익",
+      "automation": "자동화",
+      "tools": "도구"
+    }
+  },
+  "pages": {
+    "today": "무엇이 문제이고 오늘 무엇을 해야 하는지 한눈에 확인하세요. 모든 제안은 TikTok 공식 규칙을 따릅니다.",
+    "diagnosis": "캠페인마다 진단 하나, 조치 하나. 행을 펼치면 ROI 세 개 기준선과 최근 14일 추이를 볼 수 있습니다.",
+    "academy": "1분짜리 강의 10개와 마진 및 규칙 설정.",
+    "campaigns": "모든 캠페인의 지출, ROI, 예산 소진 속도와 공식 제안을 한 표에서 확인하세요.",
+    "growth": "상품별 지출, 매출, 테스트 단계를 보고 밀어줄 상품과 중단할 상품을 파악하세요.",
+    "creatives": "소재별 매출, 피로도, 부족분. 부족분을 먼저 채운 뒤 최적화하세요.",
+    "profit": "상품 원가를 입력하면 모든 조치의 수익성을 확인할 수 있습니다.",
+    "actions": "AI가 제안한 변경 사항입니다. 근거를 확인한 뒤 승인하세요.",
+    "rules": "캠페인별 자동화 및 안전 한도를 설정하세요.",
+    "sop": "신상품과 라이브 방송을 위한 일자별 계획.",
+    "overview": "상점 전체의 성과, 리스크, 지출 속도.",
+    "audit": "TikTok에 보낸 모든 변경 사항과 결과, 실패 사유.",
+    "settings": "계정 연동, 상점 연결, 비용 및 알림 설정."
+  },
+  "codes": {
+    "blocked": {
+      "title": "차단됨",
+      "short": "차단됨"
+    },
+    "losing": {
+      "title": "손실 발생 중",
+      "short": "손실"
+    },
+    "underspend": {
+      "title": "예산 소진 안 됨",
+      "short": "소진 부족"
+    },
+    "scale": {
+      "title": "확장 가능",
+      "short": "확장"
+    },
+    "creatives": {
+      "title": "소재 부족",
+      "short": "소재 부족"
+    },
+    "learning": {
+      "title": "학습 중, 건드리지 마세요",
+      "short": "학습 중"
+    },
+    "healthy": {
+      "title": "양호, 그대로 유지",
+      "short": "양호"
+    },
+    "collecting": {
+      "title": "데이터 수집 중",
+      "short": "수집 중"
+    }
+  },
+  "reasons": {
+    "paused": "이 캠페인은 현재 게재되지 않고 있습니다.",
+    "no_spend": "{days}일 동안 거의 지출이 없습니다. 시스템이 이 캠페인을 게재하지 않고 있습니다.",
+    "collecting": "막 시작했습니다. 아직 데이터가 부족하니 며칠 더 운영해 보세요.",
+    "no_creatives": "게재 가능한 소재가 없습니다(거절, 사용 불가 또는 승인 필요).",
+    "learning_after_change": "최근 ROI 또는 예산을 변경했습니다. TikTok은 재학습에 최소 3일이 필요하며, 지금 변경하면 방해만 됩니다.",
+    "learning_new": "새 캠페인이 아직 학습 기간입니다. 처음 3일간의 변동은 정상입니다.",
+    "losing_protected": "7일 ROI {roi}가 손익분기점 {breakEven}보다 낮습니다. 하지만 오늘 주문이 20건을 넘고 ROI가 목표의 90% 미만이므로 ROI 보장이 적용되어 TikTok이 차액을 광고 크레딧으로 환급합니다.",
+    "losing_max_delivery": "이 캠페인은 최대 게재(ROI 목표 없음)를 사용합니다. 7일 ROI {roi}가 손익분기점 {breakEven}보다 낮아 추가 지출할수록 손실이 납니다.",
+    "losing_target_low": "7일 ROI {roi}가 손익분기점 {breakEven}보다 낮습니다. 많이 팔수록 손해가 커집니다. 목표 ROI {target}이 손익분기점보다 낮게 설정되어 있습니다.",
+    "losing_target_ok": "목표 ROI {target}은 이미 손익분기점보다 높지만 실제 7일 ROI는 {roi}에 불과합니다. 상품의 전환율이나 마진이 이를 감당하지 못합니다.",
+    "underspend": "7일간 예산의 {utilization}%만 사용했지만 ROI {roi}는 이미 목표 {target}에 도달했습니다. 예산이 소진되지 않는 것은 대개 ROI 목표가 너무 높기 때문입니다.",
+    "underspend_at_floor": "예산의 {utilization}%만 사용했지만 목표 ROI가 이미 손익분기점에 가까워 더 낮출 수 없습니다. 더 좋은 소재나 더 매력적인 혜택이 필요합니다.",
+    "scale": "7일간 예산의 {utilization}%를 사용했고 ROI {roi}가 목표 {target} 이상입니다. 예산이 상한선이 되었으니 예산을 늘리면 더 팔 수 있습니다.",
+    "scale_max_delivery": "최대 게재에서 예산이 거의 소진되었고 ROI {roi}가 손익분기점보다 높습니다. 예산을 조금씩 늘리세요.",
+    "creatives_blocked": "소재 {blocked}개가 차단되어(승인 필요, 거절 또는 사용 불가) 게재할 수 없습니다.",
+    "creatives_few": "게재 중인 소재가 {delivering}개뿐입니다. 시스템이 인기 소재를 찾으려면 최소 {need}개를 권장합니다.",
+    "healthy": "ROI가 목표 이상이고 예산 사용도 정상입니다. 하루 약 {profitPerDay}의 수익이 납니다.",
+    "healthy_low_volume": "아직 문제는 없지만 주문이 적습니다. 계속 지켜보세요."
+  },
+  "actions": {
+    "raiseRoi": "목표 ROI를 {from}에서 {to}(으)로 올리기",
+    "raiseRoiMaxDelivery": "목표 ROI 모드로 되돌리고 목표를 {to}(으)로 설정",
+    "lowerRoi": "목표 ROI를 {from}에서 {to}(으)로 낮추기",
+    "raiseBudget": "일 예산을 {from}에서 {to}(으)로 늘리기",
+    "fixBlocker": {
+      "paused": "다시 켜야 하는지 확인하세요. 의도적으로 일시중지했다면 무시하세요",
+      "no_spend": "순서대로 확인: 계정 잔액, 상품 판매 중 및 재고 여부, 소재 승인 여부, 목표 ROI가 너무 높지 않은지",
+      "no_creatives": "차단된 소재를 승인하거나 교체해 일부라도 게재되도록 하세요"
+    },
+    "fixCreatives": "차단된 소재 {blocked}개를 먼저 해결한 뒤 새 영상을 추가하세요",
+    "reviewOffer": "가격, 혜택, 마진을 검토하고 계속 손실 나는 상품은 제외하세요",
+    "waitProtection": "오늘은 건드리지 마세요. ROI 보장 크레딧을 기다렸다가 내일 아침에 ROI를 올리세요",
+    "waitLearning": "건드리지 말고 {days}일 후 다시 확인하세요",
+    "keep": "현재 상태 유지"
+  },
+  "timing": {
+    "morning": "내일 아침 가장 먼저",
+    "onceToday": "오늘 한 번만",
+    "oncePerDay": "하루 최대 한 번"
+  },
+  "protection": {
+    "protected_today_wait": "오늘은 ROI 보장 대상입니다. 지금 ROI를 올리면 오늘 크레딧을 잃습니다.",
+    "raise_voids_today": "ROI를 올리면 그날의 ROI 보장이 무효가 되므로 아침에 가장 먼저 하세요."
+  },
+  "lines": {
+    "aria": "손익분기 ROI {breakEven}, 목표 ROI {target}, 실제 ROI {actual}",
+    "breakEven": "손익분기점",
+    "target": "목표",
+    "actual": "실제(7일)",
+    "unknown": "마진 미설정",
+    "maxDelivery": "최대 게재"
+  },
+  "lesson": {
+    "why": "이유",
+    "how": "방법",
+    "gotIt": "확인",
+    "source": {
+      "official": "TikTok 공식 규칙",
+      "experience": "업계 관행, 설정에서 조정 가능"
+    }
+  },
+  "lessons": {
+    "daily_rhythm": {
+      "title": "하루 세 번만 확인",
+      "oneLine": "아침: 방향 설정. 낮: 속도 확인. 저녁: 소재 보충.",
+      "why": "GMV Max는 완전 자동이라 잦은 수정은 학습을 방해합니다. 정해진 시간에 조치를 모아서 하면 과도한 수정 없이 문제를 잡을 수 있습니다.",
+      "how": {
+        "0": "9:00: 어제 전체 데이터를 검토하고 오늘의 필수 작업 처리(ROI 올리기는 이 시간에만)",
+        "1": "낮: 지출이 너무 빠르거나 느릴 때만 대응. 예산을 늘리거나 ROI를 낮추고, ROI는 올리지 마세요",
+        "2": "20:00: 차단된 소재를 처리하고 새 영상 추가"
+      },
+      "sourceType": "experience",
+      "sourceName": "TikTok: 최대 게재 모범 사례",
+      "url": "https://ads.tiktok.com/help/article/best-practices-for-max-delivery-optimization"
+    },
+    "break_even": {
+      "title": "손익분기 ROI가 모든 것을 결정합니다",
+      "oneLine": "손익분기 ROI = 1 / 마진. 이보다 낮으면 손실입니다.",
+      "why": "GMV Max ROI = 총매출 / 광고비. 상품 원가, 배송비, 수수료를 뺀 마진이 40%라면 매출 100당 광고비는 최대 40, 즉 ROI 2.5입니다. 2.5 미만이면 팔 때마다 손해입니다.",
+      "how": {
+        "0": "설정에서 상점 마진(광고비 제외 전)을 입력하세요",
+        "1": "목표 ROI는 손익분기점 x 1.15 정도로 설정해 15% 안전 여유를 두세요",
+        "2": "목표 ROI를 손익분기점 아래로 설정하지 마세요"
+      },
+      "sourceType": "experience",
+      "sourceName": "서드파티: GMV Max 모범 사례",
+      "url": "https://bemomentiq.com/blog/gmv-max-best-practices-5-rules-every-tiktok-shop-account"
+    },
+    "learning_period": {
+      "title": "변경 후 3일 기다리기",
+      "oneLine": "ROI나 예산을 변경한 뒤 최소 3일을 꼬박 기다리세요.",
+      "why": "변경할 때마다 시스템이 트래픽을 다시 탐색하므로 초기 변동은 정상입니다. 변동 때문에 되돌리면 학습이 끝나지 않습니다.",
+      "how": {
+        "0": "\"변경 완료\"를 클릭하면 3일 카운트다운이 시작됩니다",
+        "1": "파란색 \"학습 중\" 캠페인은 건드리지 마세요",
+        "2": "3일 후 7일 롤링 데이터로 판단하세요"
+      },
+      "sourceType": "official",
+      "sourceName": "TikTok: LIVE GMV Max 모범 사례",
+      "url": "https://ads.tiktok.com/help/article/best-practices-for-live-gmv-max"
+    },
+    "underspend_roi": {
+      "title": "예산 미소진 = ROI 과다",
+      "oneLine": "ROI는 목표 달성인데 예산이 남는다면 대개 목표가 너무 빡빡한 것입니다.",
+      "why": "목표 ROI 모드에서 예산은 상한선일 뿐이고 목표가 트래픽 필터입니다. 필터가 너무 높으면 적합한 트래픽이 없습니다. TikTok은 지출이 느릴 때 목표를 조금 낮출 것을 권장합니다.",
+      "how": {
+        "0": "한 번에 약 10%씩 낮추기",
+        "1": "하루 최대 한 번(두 번 낮추면 그날의 ROI 보장이 무효가 됨)",
+        "2": "손익분기점 x 1.05 아래로는 낮추지 마세요",
+        "3": "하한선에서도 소진되지 않으면 소재나 혜택이 문제입니다"
+      },
+      "sourceType": "official",
+      "sourceName": "TikTok: LIVE GMV Max 모범 사례",
+      "url": "https://ads.tiktok.com/help/article/best-practices-for-live-gmv-max"
+    },
+    "scale_budget": {
+      "title": "확장은 하루 최대 30%",
+      "oneLine": "예산 사용률 80–90% 이상에 ROI가 목표 달성: 예산을 늘리세요.",
+      "why": "사용률이 높다는 것은 예산이 수익성 있는 트래픽을 막고 있다는 뜻입니다. TikTok은 하루 최대 30%씩 점진적으로 늘릴 것을 권장하며, 이후 ROI가 잠시 떨어지는 것은 정상입니다.",
+      "how": {
+        "0": "한 번에 30%씩 늘리고, 두 배로 늘리지 마세요",
+        "1": "3일 기다린 뒤 ROI가 목표 이상인지 확인하세요",
+        "2": "ROI가 목표 아래로 떨어지면 증액을 멈추세요"
+      },
+      "sourceType": "official",
+      "sourceName": "TikTok: 최대 게재 모범 사례",
+      "url": "https://ads.tiktok.com/help/article/best-practices-for-max-delivery-optimization"
+    },
+    "roi_protection": {
+      "title": "ROI 보장: 크레딧을 놓치지 마세요",
+      "oneLine": "하루 ROI가 목표의 90% 미만이고 주문이 20건을 넘으면 TikTok이 차액을 환급합니다.",
+      "why": "크레딧 = 당일 비용 - 당일 매출 / (목표 ROI x 0.9). 그날 목표를 수동으로 올리거나, 두 번 이상 낮추거나, 캠페인을 일시중지·삭제하거나, 상품을 수정하면 크레딧을 잃습니다. 최대 게재와 Creative Boost 지출은 보장되지 않습니다.",
+      "how": {
+        "0": "ROI는 아침에 가장 먼저 올리고, 그날의 보장은 포기하세요",
+        "1": "오늘 이미 대상이라면 건드리지 마세요",
+        "2": "TikTok에서 \"ROI protected\" 배지에 마우스를 올리고 View history를 선택하세요(60일 보관)"
+      },
+      "sourceType": "official",
+      "sourceName": "TikTok: ROI 보장 안내",
+      "url": "https://ads.tiktok.com/help/article/about-roi-protection-for-gmv-max-campaigns?lang=en"
+    },
+    "creative_supply": {
+      "title": "소재가 많을수록 인기 소재도 많아집니다",
+      "oneLine": "게재 가능한 영상을 충분히 유지하고 정기적으로 새 영상을 추가하세요.",
+      "why": "GMV Max는 적합한 모든 소재를 테스트한 뒤 가장 좋은 소재에 예산을 집중합니다. 테스트할 소재가 많을수록 인기 소재를 찾기 쉽습니다. TikTok Shop University는 Product GMV Max에 게재 중인 숏폼 영상을 최소 40개, LIVE는 회당 50–70개 또는 하루 5–10개 신규를 권장합니다.",
+      "how": {
+        "0": "차단된 소재(승인 필요, 거절, 사용 불가)를 먼저 해결하세요",
+        "1": "매주 새 영상 추가: 새 후킹, 크리에이터, 시연",
+        "2": "가장 좋은 소재를 AI Producer에 보내 변형을 만드세요",
+        "3": "필요하면 테스트 가속 또는 Creative Boost를 사용하세요"
+      },
+      "sourceType": "official",
+      "sourceName": "TikTok: Product GMV Max 소재 탐색 개선",
+      "url": "https://ads.tiktok.com/resources/help/article/how-to-improve-creative-exploration-in-product-gmv-max"
+    },
+    "blockers": {
+      "title": "차단 요인부터 제거하세요",
+      "oneLine": "지출이 없나요? ROI보다 잔액, 상품, 승인을 먼저 확인하세요.",
+      "why": "예산을 늘려도 판매 불가 상품이나 미승인 영상은 해결되지 않습니다. TikTok은 소재 상태를 9가지로 구분하며, 승인 필요·거절·사용 불가·제외 상태는 게재되지 않고, 거절된 영상도 지출이 발생할 수 있습니다.",
+      "how": {
+        "0": "광고 계정 잔액 확인",
+        "1": "상품이 판매 중이고 재고가 있는지 확인",
+        "2": "승인이 필요한 영상 승인(약 20분 소요)",
+        "3": "거절된 영상은 교체하거나 이의 신청하고, 잘못 제외된 영상은 복원하세요"
+      },
+      "sourceType": "official",
+      "sourceName": "TikTok: GMV Max 보고서 지표",
+      "url": "https://business-api.tiktok.com/portal/docs/metrics-in-gmv-max-campaign-reports/v1.3"
+    },
+    "max_delivery": {
+      "title": "최대 게재는 단기 집중용",
+      "oneLine": "기본은 목표 ROI, 최대 게재는 출시, 재고 정리, 대형 세일에만.",
+      "why": "최대 게재는 ROI 보장 없이 예산을 소진합니다. TikTok은 신규 상점이나 상품에 객단가 10배 이상의 일 예산으로 3–5일간 최대 게재를, 대형 세일에는 평소 지출의 1–5배를 권장합니다. 5배를 넘으면 ROI가 크게 떨어질 수 있습니다. 최대 게재 지출은 ROI 보장 대상이 아닙니다.",
+      "how": {
+        "0": "신상품: 3–5일간 최대 게재 후 목표 ROI로 전환",
+        "1": "대형 세일: 평소 지출의 최대 5배",
+        "2": "ROI가 손익분기점 미만: 목표 ROI로 되돌리기"
+      },
+      "sourceType": "official",
+      "sourceName": "TikTok: 최대 게재 안내",
+      "url": "https://ads.tiktok.com/help/article/about-max-delivery-optimization-for-gmv-max?lang=en"
+    },
+    "seven_day_rolling": {
+      "title": "어제가 아니라 7일을 보세요",
+      "oneLine": "모든 진단은 하루 단위 노이즈를 피하기 위해 7일 롤링 데이터를 사용합니다.",
+      "why": "일별 ROI는 변동이 큽니다. 7일 데이터와 학습 기간을 함께 보고 추세를 판단해야 안정적인 결정을 내릴 수 있습니다. 상품·소재 비용은 최대 11시간 지연될 수 있고 주문에 자연 매출이 포함되므로, 진단은 캠페인 단위 데이터만 사용합니다.",
+      "how": {
+        "0": "어제 ROI가 아닌 \"실제(7일)\" ROI를 보세요",
+        "1": "일회성 이상치는 지켜본 뒤 조치하세요",
+        "2": "상품·소재 데이터는 소재 문제를 찾는 데만 쓰고 수익 판단에는 쓰지 마세요"
+      },
+      "sourceType": "experience",
+      "sourceName": "TikTok: GMV Max 보고서 지표(지연 안내)",
+      "url": "https://business-api.tiktok.com/portal/docs/metrics-in-gmv-max-campaign-reports/v1.3"
+    }
+  },
+  "setup": {
+    "title": "1단계: 마진 하나 입력(30초)",
+    "desc": "마진 = 가격에서 상품 원가, 배송비, 플랫폼 및 크리에이터 수수료를 뺀 나머지(광고비 제외 전)입니다. 이를 통해 시스템이 각 캠페인의 손익을 판단합니다. 대략적인 값도 괜찮으며 언제든 변경할 수 있습니다.",
+    "placeholder": "예: 40",
+    "invalid": "1~99 사이의 마진을 입력하세요",
+    "breakEvenPreview": "손익분기 ROI 약 {roi}",
+    "how": "마진은 어떻게 계산하나요?"
+  },
+  "today": {
+    "connectTitle": "먼저 TikTok 광고 계정을 연결하세요",
+    "connectDesc": "오른쪽 상단의 연결을 클릭해 승인하고 동기화하면 진단을 볼 수 있습니다.",
+    "profit7d": "7일 수익(추정)",
+    "needMargin": "마진을 입력하면 표시",
+    "spend7d": "7일 지출",
+    "gmv7d": "7일 매출",
+    "roi7d": "7일 ROI",
+    "credit": "예상 ROI 보장 크레딧(어제)",
+    "creditHint": "TikTok 공식으로 추정했으며, TikTok 기록이 최종 기준입니다",
+    "mustDo": "오늘의 필수 작업",
+    "mustDoHint": "영향도 순, 최대 5개",
+    "impact": "약 {value}/일",
+    "why": "이유",
+    "aiCreatives": "AI에게 소재 요청",
+    "aiCreativePrompt": "GMV MAX 캠페인 \"{name}\"에 소재가 부족합니다(게재 중 최소 {need}개 권장). 성과가 좋은 상품으로 새 영상 소재를 한 묶음 만들어 주세요.",
+    "openTikTok": "TikTok 열기",
+    "done": "변경 완료",
+    "recorded": "\"{name}\"의 변경을 기록했습니다. 3일 관찰을 시작합니다.",
+    "allGood": "오늘 할 일이 없습니다",
+    "allGoodHint": "모든 캠페인이 학습 중이거나 양호합니다. 건드리지 않는 것이 최선입니다.",
+    "observing": "관찰 중",
+    "observingLine": "{kind}, {days}일 남음",
+    "daysLeft": "{days}일 남음",
+    "noObserving": "관찰 중인 변경 사항이 없습니다.",
+    "recentChanges": "최근 기록된 변경 사항",
+    "undo": "기록 취소",
+    "lessonOfDay": "오늘의 강의",
+    "learnMore": "배우기",
+    "noDataTitle": "아직 게재 데이터가 없습니다",
+    "noDataDesc": "한 번 동기화하면 캠페인별 진단이 여기에 표시됩니다.",
+    "syncNow": "지금 동기화"
+  },
+  "changeKinds": {
+    "roi": "ROI 변경",
+    "budget": "예산 변경",
+    "products": "상품 변경",
+    "status": "상태 변경",
+    "other": "기타 변경"
+  },
+  "campaigns": {
+    "all": "전체",
+    "search": "캠페인 검색",
+    "cols": {
+      "campaign": "캠페인",
+      "diagnosis": "진단",
+      "lines": "손익분기 / 목표 / 실제",
+      "utilization": "예산 사용률",
+      "spend": "7일 지출",
+      "profit": "7일 수익"
+    },
+    "live": "LIVE",
+    "product": "상품",
+    "target": "목표 ROI {value}",
+    "marginMissing": "아직 마진이 설정되지 않아 수익을 판단할 수 없습니다. 아카데미에서 설정하세요.",
+    "marginStore": "상점 기본 마진으로 추정했습니다. 정확도를 높이려면 상품 원가를 입력하세요.",
+    "kv": {
+      "gmv": "7일 매출",
+      "orders": "7일 주문",
+      "aov": "객단가",
+      "netCost": "순비용(크레딧 차감 후)",
+      "creatives": "소재"
+    },
+    "creativeLine": "{delivering}개 집행 중, {learning}개 테스트 중, {blocked}개 막힘",
+    "chartAria": "14일간 일일 지출 및 ROI",
+    "chartLegend": "막대: 일일 지출. 초록: 일일 ROI. 회색 점선: 목표. 빨간 점선: 손익분기점.",
+    "loading": "로딩 중…",
+    "empty": "일치하는 캠페인이 없습니다"
+  },
+  "academy": {
+    "lessonsTitle": "1분 강의 10개",
+    "lessonsHint": "모든 \"이유\"는 여기에서 나옵니다",
+    "settingsTitle": "내 설정",
+    "settingsHint": "마진으로 손익분기선이 정해지고, 임계값으로 알림 시점이 정해집니다",
+    "margins": "상점 마진(광고비 차감 전)",
+    "noStores": "연결 및 동기화 후 상점이 여기에 표시됩니다.",
+    "rules": "규칙 임계값",
+    "thresholds": {
+      "safetyMargin": "안전 여유(%)",
+      "learningDays": "학습 기간(일)",
+      "underspendUtilization": "지출 부족: 예산 사용률 미만(%)",
+      "scaleUtilization": "확장: 예산 사용률 초과(%)",
+      "roiStep": "ROI 인하 폭(%)",
+      "budgetStep": "예산 증액 폭(%)",
+      "minDeliveringCreatives": "최소 집행 소재 수",
+      "minOrdersForVerdict": "손실 판단에 필요한 주문 수"
+    },
+    "thresholdHints": {
+      "safetyMargin": "권장 목표 = 손익분기점 x (1 + 이 값)",
+      "learningDays": "TikTok 권장: 최소 3",
+      "underspendUtilization": "기본값 50%",
+      "scaleUtilization": "TikTok 권장: 80–90% 이상",
+      "roiStep": "기본값 10%, 점진적으로 낮추세요",
+      "budgetStep": "TikTok 권장: 하루 최대 30%",
+      "minDeliveringCreatives": "Shop University 권장: 40개 이상",
+      "minOrdersForVerdict": "표본이 적으면 판단하지 않습니다"
+    },
+    "saved": "저장됨"
+  },
+  "dash": {
+    "kpiAria": "계정 핵심 지표, 최근 7일",
+    "tiles": {
+      "profit": "수익(7일)",
+      "gmv": "총매출",
+      "spend": "지출",
+      "roi": "ROI",
+      "credit": "예상 ROI 보호 크레딧(어제)"
+    },
+    "estimated": "마진 기준 추정치",
+    "breakEvenNote": "손익분기점 {value}",
+    "creditNote": "공식 규칙으로 추정하며, 최종 기준은 TikTok Ads Manager입니다",
+    "vsPrev": "이전 7일 대비",
+    "sparkAria": "{name}, 14일 추세",
+    "cols": {
+      "status": "상태",
+      "campaign": "캠페인",
+      "action": "할 일",
+      "impact": "영향 / 일",
+      "roi": "ROI(7일)",
+      "trend": "14일 ROI"
+    },
+    "perDay": "~{value}",
+    "details": "자세히 보기",
+    "statusTitle": "캠페인 상태",
+    "statusHint": "캠페인 {count}개. 행을 클릭하면 볼 수 있습니다.",
+    "viewAll": "전체 캠페인 보기",
+    "trendTitle": "총매출 및 지출(14일)",
+    "trendHint": "두 선의 간격이 넓을수록 더 많이 법니다",
+    "trendAria": "최근 14일 일일 총매출 및 지출",
+    "roiTitle": "ROI 추세(14일)",
+    "roiHint": "빨간 점선 아래면 손실입니다",
+    "roiAria": "최근 14일 일일 ROI(목표 및 손익분기점 대비)",
+    "roiVs": "목표 {target} · 손익분기 {breakEven}",
+    "total": "합계({count})",
+    "floor": "하한선",
+    "health": {
+      "title": "계정 상태 점검",
+      "all": "전체",
+      "campaigns": "캠페인",
+      "good": "양호",
+      "warning": "주의",
+      "critical": "즉시 조치",
+      "roiOk": "ROI가 손익분기점 초과({roi} > {line})",
+      "roiBad": "ROI가 손익분기점 미만({roi} < {line})",
+      "blockedOk": "막힌 캠페인 없음",
+      "blockedBad": "캠페인 {n}개가 막혀 있습니다",
+      "losingOk": "손실 캠페인 없음",
+      "losingBad": "캠페인 {n}개가 손실 중입니다",
+      "creativesOk": "소재 충분",
+      "creativesBad": "캠페인 {n}개에 소재가 더 필요합니다",
+      "riskOk": "필수 조치 위험 없음",
+      "riskBad": "조치가 필요한 위험 {n}건",
+      "roiUp": "ROI가 지난 기간 이상({now} vs {before})",
+      "roiDown": "ROI가 지난 기간보다 낮음({now} vs {before})",
+      "connOk": "광고 계정 연결됨",
+      "connBad": "광고 계정 {n}개에 연결 문제가 있습니다",
+      "syncOk": "데이터 동기화 정상",
+      "syncBad": "데이터 동기화 {n}회 연속 실패"
+    },
+    "camp": {
+      "trendTitle": "집행 추세",
+      "last7": "최근 7일",
+      "splitTitle": "ROI 대 목표",
+      "unit": "캠페인",
+      "met": "목표 달성",
+      "below": "목표 미달",
+      "idle": "지출 없음",
+      "paused": "일시중지됨",
+      "splitHint": "각 캠페인의 최근 7일 실제 ROI를 자체 목표 ROI와 비교합니다.",
+      "adviceTitle": "제안",
+      "view": "보기",
+      "noAdvice": "현재 제안이 없습니다"
+    }
+  },
+  "errors": {
+    "restart": "앱 코어가 아직 새 기능을 로드하지 않았습니다. 앱을 완전히 종료한 후 다시 여세요(개발 환경에서는 npm run dev를 재시작하세요).",
+    "unknown": "불러오지 못했습니다. 다시 시도하세요."
+  },
+  "rules": {
+    "groups": "규칙 그룹",
+    "groupsHint": "재사용 가능한 전략 템플릿",
+    "auto": "자동",
+    "autoHint": "조건 충족 시 자동으로 조정합니다",
+    "shadowHint": "시뮬레이션만 하며 TikTok은 변경하지 않습니다",
+    "manualHint": "제안만 하며 변경은 직접 합니다",
+    "unbound": "규칙 없음",
+    "unboundHint": "아직 전략이 없는 캠페인",
+    "guards": "모든 전략이 따르는 안전 규칙",
+    "groupsTitle": "규칙 그룹",
+    "groupsSubtitle": "최소 ROI, 목표 CPA, 소재 테스트 예산을 설정한 후 캠페인에 연결하세요.",
+    "ruleCol": "규칙",
+    "scopeCol": "상점",
+    "modeCol": "모드",
+    "assignHint": "캠페인별로 규칙과 허용 작업을 선택하세요",
+    "allowed": "허용",
+    "notAllowed": "허용 안 함",
+    "noGroups": "아직 규칙 그룹이 없습니다. 만든 후 캠페인에 연결하세요.",
+    "delete": "삭제",
+    "boundCol": "캠페인"
+  },
+  "simple": {
+    "nav": {
+      "today": "오늘 할 일",
+      "diagnosis": "캠페인 점검",
+      "academy": "아카데미",
+      "settings": "연결 및 설정"
+    },
+    "mode": {
+      "toPro": "프로 모드 열기",
+      "toProHint": "모든 도구와 상세 데이터 표시",
+      "toSimple": "초보자 모드로 돌아가기",
+      "toSimpleHint": "오늘 할 일만 보기",
+      "simple": "초보자",
+      "pro": "프로"
+    },
+    "start": {
+      "title": "3단계로 시작하기",
+      "desc": "이 3단계를 마치면 앱이 매일 무엇을 바꿔야 할지 알려 줍니다. 약 3분 걸립니다.",
+      "progress": "{done}/3 완료",
+      "connect": "TikTok 광고 계정 연결",
+      "connectDesc": "앱이 캠페인 데이터를 읽으려면 필요합니다. 광고를 임의로 변경하지 않습니다.",
+      "connectDone": "연결됨",
+      "connectBtn": "연결",
+      "sync": "캠페인 데이터 동기화",
+      "syncDesc": "최근 14일의 지출과 매출을 가져옵니다. 보통 1~3분 걸립니다.",
+      "syncDone": "데이터 동기화됨",
+      "margin": "총마진 입력",
+      "marginDesc": "마진 = (가격 − 상품 원가 − 배송비 등) ÷ 가격. 잘 모르겠다면 일단 30을 입력하고 나중에 바꾸세요. 앱은 이 값으로 수익인지 손실인지 판단합니다.",
+      "marginPreview": "광고비 1당 최소 {roi}를 회수해야 손익분기점입니다",
+      "marginExample": "예: 가격 100, 원가+배송비 60이면 40 입력"
+    },
+    "kpi": {
+      "profit": "최근 7일 수익",
+      "profitHint": "마진 기준 추정, 광고비 차감 후",
+      "profitMissing": "마진을 입력하면 볼 수 있습니다",
+      "spend": "최근 7일 광고비",
+      "spendHint": "매출 {gmv} 발생",
+      "roi": "1 지출당 매출",
+      "roiHint": "{value} 미만이면 손실입니다",
+      "roiNoMargin": "마진을 입력하면 수익 여부를 알 수 있습니다",
+      "vsLastWeek": "지난주 대비 {value}"
+    },
+    "tasks": {
+      "title": "오늘 할 일 {count}개",
+      "hint": "1번부터 시작하세요. 각 항목에 TikTok Ads Manager에서 클릭할 곳이 나와 있습니다. 완료 후 돌아와서 \"변경 완료\"를 클릭하세요.",
+      "impact": "약 {value}/일",
+      "whyLabel": "이유: ",
+      "doLabel": "할 일: ",
+      "done": "변경 완료",
+      "learn": "왜 이렇게 하나요?"
+    },
+    "moreData": "추세 차트 보기",
+    "lessData": "추세 차트 숨기기",
+    "campaigns": {
+      "verdict": "판정",
+      "next": "다음 단계",
+      "roi": "1 지출당 매출",
+      "roiHelp": "ROI: 광고비 1당 발생한 매출",
+      "roiVs": "{breakEven} 미만이면 손실",
+      "nothing": "변경할 것 없음"
+    },
+    "steps": {
+      "raise_roi": {
+        "0": "아래 \"TikTok 열기\"를 클릭하세요",
+        "1": "GMV Max에서 \"{name}\" 캠페인을 찾으세요",
+        "2": "편집을 클릭하고 ROI 목표를 {from}에서 {to}(으)로 변경하세요",
+        "3": "저장한 후 돌아와서 \"변경 완료\"를 클릭하세요",
+        "4": "다시 학습할 수 있도록 3일간 그대로 두세요"
+      },
+      "lower_roi": {
+        "0": "아래 \"TikTok 열기\"를 클릭하세요",
+        "1": "GMV Max에서 \"{name}\" 캠페인을 찾으세요",
+        "2": "편집을 클릭하고 ROI 목표를 {from}에서 {to}(으)로 변경하세요",
+        "3": "저장한 후 돌아와서 \"변경 완료\"를 클릭하세요",
+        "4": "하루에 최대 한 번만 변경하고 3일 기다리세요"
+      },
+      "raise_budget": {
+        "0": "아래 \"TikTok 열기\"를 클릭하세요",
+        "1": "GMV Max에서 \"{name}\" 캠페인을 찾으세요",
+        "2": "편집을 클릭하고 일일 예산을 {from}에서 {to}(으)로 변경하세요",
+        "3": "저장한 후 돌아와서 \"변경 완료\"를 클릭하세요",
+        "4": "예산 증액은 하루에 최대 한 번만 하세요"
+      },
+      "fix_creatives": {
+        "0": "TikTok Ads Manager를 열고 \"{name}\" 캠페인으로 이동하세요",
+        "1": "소재 목록을 열고 승인 필요, 거부됨 또는 사용 불가로 표시된 동영상을 찾으세요",
+        "2": "승인이 필요한 것은 승인하고, 거부된 것은 새 동영상으로 교체하세요",
+        "3": "동영상이 부족하면 \"AI에 소재 요청\"을 클릭하세요",
+        "4": "완료 후 돌아와서 \"변경 완료\"를 클릭하세요"
+      },
+      "fix_blocker": {
+        "0": "TikTok Ads Manager를 열고 \"{name}\" 캠페인으로 이동하세요",
+        "1": "\"할 일\" 항목에 따라 계정 잔액, 상품 상태, 심사 문제 등을 해결하세요",
+        "2": "완료 후 돌아와서 \"변경 완료\"를 클릭하세요"
+      },
+      "review_offer": {
+        "0": "\"{name}\"의 상품을 확인하세요: 가격, 재고, 혜택이 경쟁력 있나요?",
+        "1": "유사 상품의 판매 가격과 구성 혜택을 비교하세요",
+        "2": "조정 후 \"변경 완료\"를 클릭하고 3일 후 다시 확인하세요"
+      }
+    }
+  },
+  "table": {
+    "moreCampaigns": "+{count}개 캠페인 더"
+  },
+  "range": {
+    "label": "기간",
+    "yesterday": "어제",
+    "lastDays": "최근 {days}일",
+    "custom": "사용자 지정",
+    "start": "시작일",
+    "end": "종료일",
+    "compare": "비교"
+  },
+  "compare": {
+    "spend": "지출",
+    "gmv": "GMV",
+    "roi": "ROI",
+    "orders": "주문",
+    "videos": "동영상",
+    "products": "상품",
+    "vsPrevious": "이전 대비",
+    "noPrevious": "이전 데이터 없음",
+    "search": "캠페인 이름 또는 ID 검색",
+    "allPacing": "전체",
+    "suggestions": "제안 {count}개",
+    "evaluateHint": "최신 데이터로 모든 캠페인 재평가"
+  },
+  "edit": {
+    "selected": "캠페인 {count}개 선택됨",
+    "selectAll": "이 페이지 선택",
+    "enable": "켜기",
+    "pause": "일시중지",
+    "clear": "선택 해제",
+    "adjustBudget": "예산 조정",
+    "adjustRoi": "목표 ROI 조정",
+    "preview": "변경 사항 미리보기",
+    "modes": {
+      "up": "%만큼 인상",
+      "down": "%만큼 인하",
+      "setBudget": "금액 설정",
+      "setRoi": "설정값"
+    },
+    "editBudget": "일일 예산 편집",
+    "editRoi": "목표 ROI 편집",
+    "enterHint": "Enter로 확인, Esc로 취소",
+    "fields": {
+      "budget": "일일 예산",
+      "roi": "목표 ROI",
+      "status": "집행"
+    },
+    "confirmTitle": "변경 {count}건 확인",
+    "confirmHint": "변경 사항은 TikTok에 기록됩니다. 기록 전후로 값을 확인하고 로그를 남기며, 실행 취소할 수 있습니다.",
+    "confirm": "적용({count})",
+    "cancel": "취소",
+    "close": "완료",
+    "undo": "이 변경 실행 취소",
+    "undone": "실행 취소됨",
+    "doneTitle": "결과",
+    "doneSummary": "{ok}건 성공, {failed}건 실패",
+    "warningCount": "위험 알림 {count}건, 적용 전에 검토하세요",
+    "safety": "기록 전후 확인, 실행 취소 가능",
+    "warn": {
+      "budgetJump": "예산을 한 번에 50% 넘게 올리면 학습이 다시 시작될 수 있습니다. 단계적으로 올리세요",
+      "budgetCut": "예산을 50% 넘게 줄이면 집행이 눈에 띄게 느려집니다",
+      "belowFloor": "목표 ROI가 손익분기 ROI {floor}보다 낮습니다. 매출이 늘수록 손실도 커집니다",
+      "roiJump": "목표 ROI 변경 폭이 30%를 넘습니다. 지출과 집행이 크게 바뀔 수 있습니다",
+      "pause": "집행이 즉시 중지됩니다. 다시 켜면 처음부터 다시 증량해야 합니다"
+    },
+    "errors": {
+      "noChange": "변경 사항 없음",
+      "budgetInvalid": "예산은 0보다 커야 합니다",
+      "roiInvalid": "목표 ROI는 0보다 커야 합니다",
+      "stopped": "긴급 중지가 켜져 있어 모든 쓰기가 일시중지되었습니다. 먼저 해제하세요.",
+      "pending": "이 캠페인의 이전 변경을 아직 확인 중입니다. 몇 분 후 다시 시도하세요",
+      "changedRemotely": "TikTok에서 값이 변경되었습니다. 먼저 데이터를 동기화하세요",
+      "notConnected": "사용 가능한 TikTok 권한 또는 쓰기 권한이 없습니다. 설정에서 계정을 다시 연결하세요"
+    }
+  },
+  "views": {
+    "title": "보기",
+    "empty": "저장된 보기가 없습니다. 필터, 정렬, 열을 설정한 후 여기에 저장하세요.",
+    "namePlaceholder": "보기 이름(예: 적자 캠페인)",
+    "save": "현재 보기 저장",
+    "remove": "보기 삭제"
+  },
+  "columns": {
+    "title": "열",
+    "status": "상태",
+    "budget": "일일 예산",
+    "spend": "지출",
+    "gmv": "GMV",
+    "roi": "ROI",
+    "orders": "주문",
+    "cpa": "주문당 비용",
+    "aov": "평균 주문 금액",
+    "protection": "수익 보호",
+    "reset": "열 초기화"
+  },
+  "alerts": {
+    "title": "알림",
+    "empty": "현재 알림이 없습니다",
+    "desktop": "데스크톱 알림",
+    "desktopHint": "새 알림이 있으면 시스템 알림을 표시합니다(GMV MAX를 연 후 15분마다 확인)",
+    "settingsTitle": "알림 설정",
+    "roi_below_floor": {
+      "title": "ROI가 손익분기점 미만",
+      "detail": "최근 3일 ROI {roi}, 손익분기점은 {floor}"
+    },
+    "budget_overspend": {
+      "title": "예산이 조기 소진될 수 있음",
+      "detail": "{spent} 지출, 예상 지출 {expected}"
+    },
+    "creative_fatigue": {
+      "title": "소재 피로도 증가",
+      "detail": "소재 {count}개의 성과가 하락 중입니다. 새 소재를 추가하세요"
+    }
+  },
+  "auth": {
+    "expired": "TikTok 권한이 만료되어 데이터를 동기화할 수 없습니다. 다시 인증하면 복구됩니다.",
+    "expiredError": "TikTok 권한이 만료되었습니다. 다시 인증을 클릭하고 열리는 TikTok 페이지에서 확인한 후 동기화하세요.",
+    "reauthorize": "다시 인증",
+    "done": "TikTok 인증이 완료되었습니다. 이제 동기화할 수 있습니다.",
+    "status": "인증 만료"
+  },
+  "filters": {
+    "type": "캠페인 유형",
+    "clear": "필터 지우기"
+  }
+}

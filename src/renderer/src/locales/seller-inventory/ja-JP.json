@@ -1,1 +1,206 @@
-{}
+{
+  "title": "販売・在庫",
+  "subtitle": "自社SKUコードで全ショップの販売数・売上・在庫を統合し、補充アラートや売れ筋を把握できます。TikTok Shop Seller Centerから読み取り専用で同期します。",
+  "back": "ツールボックスに戻る",
+  "allShops": "全ショップ",
+  "days": "{n}日",
+  "sync": "データを同期",
+  "syncing": "同期中…",
+  "syncAgain": "再同期",
+  "lastSync": "前回の同期：{time}",
+  "neverSynced": "未同期",
+  "stage": {
+    "account": "ログインを確認中",
+    "products": "商品と在庫を読み込み中 {detail}",
+    "orders": "注文を読み込み中 {detail}",
+    "compass": "販売履歴を読み込み中 {detail}",
+    "productCard": "商品カードのデータを読み込み中 {detail}",
+    "shopDaily": "ショップの日次データを読み込み中 {detail}",
+    "health": "ショップの健全性を確認中",
+    "finance": "決済データを読み込み中 {detail}"
+  },
+  "noShop": "ショップがまだありません。「ショップを追加」をクリックし、Seller Centerからエクスポートしたログイン用Cookieを貼り付けてください。",
+  "loginExpired": "{shop}：Seller Centerのログインが期限切れです。「Cookieを貼り付けてログイン」をクリックするか、「Seller Centerにログイン」から直接ログインしてください。",
+  "syncFailed": "{shop}の同期に失敗しました：{error}",
+  "openSellerCenter": "Seller Centerにログイン",
+  "firstSyncHint": "初回同期では直近{orders}日分の注文と{history}日分の販売履歴を読み込みます。数分かかります。",
+  "kpi": {
+    "amountToday": "本日の売上",
+    "unitsToday": "本日の販売数",
+    "amount7": "売上（直近7日）",
+    "reorder": "要補充",
+    "out": "売り切れ",
+    "hot": "売れ筋",
+    "vsYesterday": "昨日 {value}",
+    "vsPrev7": "前7日比 {value}",
+    "orders": "{n}件の注文",
+    "skuUnit": "SKU"
+  },
+  "tabs": {
+    "overview": "概要",
+    "daily": "日別販売",
+    "stock": "在庫",
+    "mapping": "SKU紐付け",
+    "settings": "設定"
+  },
+  "todo": {
+    "title": "今日のやること",
+    "empty": "現在対応が必要な項目はありません。",
+    "out": "{code}は売り切れです。直近7日で{units}個売れました",
+    "urgent": "{code}の在庫は残り{days}日分です。{qty}個の補充を推奨します",
+    "reorder": "{code}が発注点に達しました。{qty}個の補充を推奨します",
+    "hot": "{code}は売れ筋です：7日間で{units}個販売（{growth}）",
+    "unmapped": "{n}件の商品にSKUコードがないため、販売数を統合できません",
+    "fixMapping": "紐付ける"
+  },
+  "filter": {
+    "all": "すべて",
+    "attention": "要補充",
+    "hot": "売れ筋 / 上昇",
+    "slow": "低回転",
+    "unmapped": "未紐付け",
+    "search": "SKUまたは商品名で検索"
+  },
+  "table": {
+    "sku": "SKU",
+    "today": "今日",
+    "yesterday": "昨日",
+    "units7": "7日間",
+    "growth": "成長率",
+    "amount7": "7日売上",
+    "stock": "在庫",
+    "daysLeft": "残り日数",
+    "status": "ステータス",
+    "suggest": "推奨補充",
+    "actions": "操作",
+    "empty": "データがまだありません。「データを同期」をクリックしてSeller Centerから読み込んでください。",
+    "noMatch": "一致するSKUがありません。",
+    "unmappedBadge": "未紐付け",
+    "stockPlatform": "プラットフォーム在庫",
+    "stockLedger": "自己管理在庫",
+    "stockNone": "未設定",
+    "inbound": "入庫",
+    "detail": "詳細",
+    "total": "合計"
+  },
+  "risk": {
+    "out": "売り切れ",
+    "urgent": "在庫僅少",
+    "reorder": "要発注",
+    "healthy": "正常",
+    "overstock": "過剰在庫",
+    "unknown": "—"
+  },
+  "tag": {
+    "hot": "売れ筋",
+    "rising": "上昇",
+    "stable": "安定",
+    "declining": "下降",
+    "slow": "低回転",
+    "new": "新商品"
+  },
+  "daily": {
+    "units": "販売数",
+    "amount": "売上",
+    "hint": "今日の数値は注文からリアルタイムで集計します（未払い・キャンセルを除く）。「7日間」と成長率は今日を除く完全な日数で計算します。それ以前のデータはData Compassから取得します。"
+  },
+  "stock": {
+    "addTitle": "在庫を記録",
+    "code": "SKUコード",
+    "kind": "種類",
+    "kinds": {
+      "count": "棚卸（現在の実在庫）",
+      "inbound": "入庫（入荷）",
+      "adjust": "調整（破損・その他）"
+    },
+    "kindShort": {
+      "count": "棚卸",
+      "inbound": "入庫",
+      "adjust": "調整"
+    },
+    "quantity": "数量",
+    "quantityHint": {
+      "count": "現在の手元在庫数を入力してください。以降の販売分は自動で差し引かれます",
+      "inbound": "今回入荷した数量",
+      "adjust": "減らす場合はマイナスで入力（例：-3）"
+    },
+    "date": "日付",
+    "unitCost": "仕入単価（任意）",
+    "note": "メモ（任意）",
+    "save": "保存",
+    "saved": "保存しました",
+    "ledgerTitle": "在庫台帳",
+    "ledgerEmpty": "記録がまだありません。まずSKUごとに「棚卸」を1回行うと、以降は販売に応じて在庫が自動で減ります。",
+    "remove": "削除",
+    "confirmRemove": "この在庫記録を削除しますか？",
+    "howItWorks": "棚卸していないSKUはSeller Centerの在庫を表示します。棚卸済みのSKUは「棚卸数 + 入庫 ± 調整 − 以降の販売数」で計算します。"
+  },
+  "mapping": {
+    "intro": "各ショップの商品を自社SKUコードに紐付けます。同じコードの販売数と在庫は統合されます。Seller CenterでセラーSKUが設定されている商品は自動で紐付けられます。",
+    "applyAll": "提案を適用（{n}）",
+    "applied": "{n}件の提案を適用しました",
+    "onlyUnmapped": "コード未設定のみ",
+    "product": "商品",
+    "shop": "ショップ",
+    "sellerSku": "セラーSKU",
+    "code": "自社コード",
+    "suggestion": "提案",
+    "use": "使用",
+    "units30": "30日販売数",
+    "empty": "同期後、ここに商品が表示されます。",
+    "placeholder": "コード（例：A-152）",
+    "saved": "保存しました"
+  },
+  "settings": {
+    "title": "補充ルール",
+    "leadDays": "リードタイム（日）",
+    "leadDaysHint": "発注から販売可能になるまでの日数",
+    "safetyDays": "安全日数",
+    "safetyDaysHint": "欠品を防ぐための余裕日数",
+    "coverDays": "1回の補充でカバーする日数",
+    "historyDays": "読み込む販売履歴の日数",
+    "orderWindowDays": "初回同期で読み込む注文の日数",
+    "save": "保存",
+    "saved": "設定を保存しました",
+    "formula": "日平均 = 直近14日の販売数 ÷ 14。発注点 = 日平均 ×（リードタイム + 安全日数）。推奨補充数 = 日平均 ×（リードタイム + 安全日数 + カバー日数）− 現在の在庫。",
+    "tagRule": "売れ筋：7日販売数が上位20%かつ前7日比50%以上増。上昇：30%以上増。下降：30%以上減。低回転：在庫はあるが14日間販売なし。",
+    "shopsTitle": "ショップ",
+    "shopState": {
+      "ok": "正常",
+      "never": "未同期",
+      "failed": "失敗"
+    },
+    "skuCount": "{n} SKU"
+  },
+  "detail": {
+    "title": "{code}の詳細",
+    "avgDaily": "日平均",
+    "reorderPoint": "発注点",
+    "units30": "販売数（30日）",
+    "amount30": "売上（30日）",
+    "chart": "日別販売数",
+    "byShop": "ショップ別販売数（直近7日）",
+    "ownRules": "このSKUのルール",
+    "name": "表示名",
+    "useDefault": "空欄＝デフォルト",
+    "saveRules": "保存",
+    "moves": "在庫記録",
+    "addInbound": "入庫 / 棚卸",
+    "needCode": "在庫を記録するには、まず「SKU紐付け」でコードを設定してください。",
+    "cost": "仕入単価（利益計算用）",
+    "costPlaceholder": "1個あたりのコスト"
+  },
+  "errors": {
+    "SELLER_LOGIN_REQUIRED": "Seller Centerのログインが期限切れです",
+    "SELLER_INVENTORY_CODE_REQUIRED": "SKUコードを入力してください",
+    "SELLER_INVENTORY_QUANTITY_INVALID": "数量が正しくありません",
+    "SELLER_INVENTORY_DATE_IN_FUTURE": "日付は今日より後にできません",
+    "SELLER_INVENTORY_SYNC_RUNNING": "同期はすでに実行中です"
+  },
+  "addShop": "ショップを追加",
+  "updateCookie": "Cookieを貼り付けてログイン",
+  "cookieSaved": "{shop}のログインを更新しました。再同期中です",
+  "sharedLogin": "ショップのログインはサイドバーの「ショップ」で一括管理され、クリエイターハブと共有されます。どこで更新してもすべてに反映されます。",
+  "manageShops": "ショップ",
+  "showMore": "さらに100件表示（残り{n}件）"
+}

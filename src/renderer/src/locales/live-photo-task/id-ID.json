@@ -1,1 +1,133 @@
-{}
+{
+  "step": {
+    "locate": "Cari produk",
+    "image": "Buat gambar",
+    "video": "Buat video",
+    "package": "Ekspor"
+  },
+  "state": {
+    "running": "Sedang diproses",
+    "waiting": "Menunggu",
+    "paused": "Dijeda",
+    "retrying": "Mencoba ulang",
+    "failed": "Gagal",
+    "done": "Selesai",
+    "draft": "Belum dimulai"
+  },
+  "now": {
+    "queued": "Dalam antrean, segera dimulai",
+    "locate": "Mencari produk di gambar referensi",
+    "image": "Membuat gambar pengganti",
+    "imageWaiting": "Gambar dikirim ke model gambar, menunggu hasil",
+    "video": "Mengubah gambar menjadi video",
+    "videoWaiting": "Video dikirim ke model video, menunggu hasil",
+    "package": "Mengemas ekspor",
+    "done": "Selesai",
+    "paused": "Dijeda"
+  },
+  "short": {
+    "locate": "Mencari produk",
+    "image": "Membuat gambar",
+    "imageWaiting": "Menunggu gambar",
+    "video": "Membuat video",
+    "videoWaiting": "Menunggu video",
+    "package": "Mengemas",
+    "queued": "Dalam antrean"
+  },
+  "waited": "Sudah {d}",
+  "expected": "biasanya {min}–{max} menit",
+  "expectedUnderMinute": "biasanya kurang dari semenit",
+  "overdue": "Lebih lama dari biasanya — tunggu atau coba lagi nanti",
+  "dur": {
+    "s": "{s} dtk",
+    "ms": "{m} mnt {s} dtk",
+    "hm": "{h} jam {m} mnt"
+  },
+  "next": {
+    "auto": "Lanjut ke langkah berikutnya secara otomatis",
+    "retrying": "Akan dicoba ulang otomatis ({n}/{max})",
+    "retry": "Klik Coba Lagi untuk mencoba lagi",
+    "region": "Tandai produk yang akan diganti secara manual, lalu buat ulang",
+    "resume": "Klik Lanjutkan untuk meneruskan",
+    "decide": "Buat ulang gambar, atau buat video dari gambar ini",
+    "play": "Putar, tambahkan subtitle, atau ekspor",
+    "retryAfterLimit": "Masih gagal setelah {max} kali coba ulang otomatis — klik Coba Lagi untuk mencoba lagi"
+  },
+  "failure": {
+    "locate": "Produk tidak ditemukan di gambar referensi",
+    "region": "Tidak ada produk yang bisa diganti",
+    "reference": "Referensi ini tidak bisa dipakai: produk menghadap samping/belakang atau terlalu kecil. Gunakan yang produknya menghadap kamera",
+    "image_quality": "Gambar yang dibuat tidak lolos pemeriksaan",
+    "image": "Layanan gambar sedang tidak tersedia",
+    "video": "Pembuatan video gagal",
+    "timeout": "Waktu tunggu habis",
+    "other": "Terjadi kesalahan"
+  },
+  "action": {
+    "details": "Detail",
+    "play": "Putar",
+    "retry": "Coba Lagi",
+    "resume": "Lanjutkan",
+    "pause": "Jeda",
+    "continueVideo": "Buat video dari gambar ini",
+    "retryImage": "Buat ulang gambar",
+    "region": "Tandai produk",
+    "more": "Aksi lainnya",
+    "logs": "Log proses",
+    "subtitle": "Tambah subtitle",
+    "revertSubtitle": "Hapus subtitle",
+    "reveal": "Tampilkan di folder",
+    "metadata": "Buka file metadata",
+    "regenerate": "Buat ulang",
+    "delete": "Hapus",
+    "close": "Tutup",
+    "open": "Buka",
+    "openLogs": "Log lengkap",
+    "select": "Pilih"
+  },
+  "detail": {
+    "kind": {
+      "reference_replace": "Ganti referensi",
+      "clone_shot": "Shot klon"
+    },
+    "product": "Produk {name}",
+    "created": "Dibuat {time}",
+    "results": "Hasil",
+    "reference": "Referensi",
+    "still": "Gambar hasil",
+    "video": "Video akhir",
+    "notYet": "Belum ada",
+    "withSubtitle": "Dengan subtitle",
+    "tech": "Detail teknis",
+    "techHint": "Panggilan model, ID tugas jarak jauh, dan prompt, untuk pemecahan masalah",
+    "modelCalls": "Panggilan model",
+    "modelStep": {
+      "locate_product": "Cari produk",
+      "image_generation": "Buat gambar",
+      "video_generation": "Buat video"
+    },
+    "noModelCalls": "Belum ada panggilan tercatat",
+    "cached": "Memakai hasil sebelumnya, tidak dipanggil",
+    "remoteTasks": "ID tugas jarak jauh",
+    "imageTask": "Gambar",
+    "videoTask": "Video",
+    "retries": "Percobaan ulang",
+    "promptVersion": "Versi prompt",
+    "quality": "Pemeriksaan kualitas",
+    "qualityNone": "Belum diperiksa",
+    "cache": "Cache",
+    "cacheHit": "Hit",
+    "cacheMiss": "Miss",
+    "fallback": "Alasan fallback",
+    "hardFailures": "Kegagalan fatal",
+    "exportSpec": "Spesifikasi ekspor",
+    "assetId": "ID aset",
+    "rawError": "Error mentah",
+    "imagePrompt": "Prompt gambar",
+    "videoPrompt": "Prompt video",
+    "videoPromptSent": "dikirim dengan",
+    "negative": "Prompt negatif",
+    "recentLogs": "Log terbaru",
+    "noLogs": "Belum ada log"
+  }
+}

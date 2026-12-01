@@ -1,1 +1,133 @@
-{}
+{
+  "step": {
+    "locate": "商品を特定",
+    "image": "画像を生成",
+    "video": "動画を生成",
+    "package": "エクスポート"
+  },
+  "state": {
+    "running": "処理中",
+    "waiting": "結果待ち",
+    "paused": "一時停止中",
+    "retrying": "自動リトライ中",
+    "failed": "失敗",
+    "done": "完了",
+    "draft": "未開始"
+  },
+  "now": {
+    "queued": "キュー待ち、まもなく開始します",
+    "locate": "参考画像内の商品の位置を特定しています",
+    "image": "置き換え後の画像を生成しています",
+    "imageWaiting": "画像を画像モデルに送信しました。結果を待っています",
+    "video": "画像から動画を生成しています",
+    "videoWaiting": "動画を動画モデルに送信しました。生成を待っています",
+    "package": "エクスポート用にパッケージ化しています",
+    "done": "完了",
+    "paused": "一時停止中"
+  },
+  "short": {
+    "locate": "商品を特定中",
+    "image": "画像を生成中",
+    "imageWaiting": "画像待ち",
+    "video": "動画を生成中",
+    "videoWaiting": "動画待ち",
+    "package": "パッケージ化中",
+    "queued": "キュー待ち"
+  },
+  "waited": "{d} 経過",
+  "expected": "通常 {min}–{max} 分",
+  "expectedUnderMinute": "通常 1 分以内",
+  "overdue": "通常より時間がかかっています。このまま待つか、後でリトライしてください",
+  "dur": {
+    "s": "{s}秒",
+    "ms": "{m}分{s}秒",
+    "hm": "{h}時間{m}分"
+  },
+  "next": {
+    "auto": "完了すると自動で次のステップに進みます",
+    "retrying": "自動でリトライします（{n}/{max} 回目）",
+    "retry": "「リトライ」をクリックしてもう一度お試しください",
+    "region": "置き換える商品を手動で囲んでから、再生成してください",
+    "resume": "「再開」をクリックして続行します",
+    "decide": "画像を再生成するか、この画像から動画を生成できます",
+    "play": "再生、字幕追加、エクスポートができます",
+    "retryAfterLimit": "{max} 回自動リトライしても失敗しました。「リトライ」をクリックしてもう一度お試しください"
+  },
+  "failure": {
+    "locate": "参考画像内の商品の位置を特定できませんでした",
+    "region": "置き換える商品が見つかりませんでした",
+    "reference": "この参考画像は使用できません：商品が横向き・後ろ向き、または小さすぎます。商品が正面を向いている画像を使用してください",
+    "image_quality": "生成された画像がチェックに通りませんでした",
+    "image": "画像サービスが一時的に利用できません",
+    "video": "動画の生成に失敗しました",
+    "timeout": "待機中にタイムアウトしました",
+    "other": "エラーが発生しました"
+  },
+  "action": {
+    "details": "詳細",
+    "play": "再生",
+    "retry": "リトライ",
+    "resume": "再開",
+    "pause": "一時停止",
+    "continueVideo": "この画像から動画を生成",
+    "retryImage": "画像を再生成",
+    "region": "商品を囲む",
+    "more": "その他の操作",
+    "logs": "実行ログ",
+    "subtitle": "字幕を追加",
+    "revertSubtitle": "字幕を削除",
+    "reveal": "フォルダで表示",
+    "metadata": "メタデータファイルを開く",
+    "regenerate": "再生成",
+    "delete": "削除",
+    "close": "閉じる",
+    "open": "開く",
+    "openLogs": "全ログ",
+    "select": "選択"
+  },
+  "detail": {
+    "kind": {
+      "reference_replace": "参考画像の置き換え",
+      "clone_shot": "クローンしたショット"
+    },
+    "product": "商品 {name}",
+    "created": "作成日時 {time}",
+    "results": "結果",
+    "reference": "参考画像",
+    "still": "生成画像",
+    "video": "完成動画",
+    "notYet": "未生成",
+    "withSubtitle": "字幕あり",
+    "tech": "技術的な詳細",
+    "techHint": "モデル呼び出し、リモートタスク ID、プロンプト（トラブルシューティング用）",
+    "modelCalls": "モデル呼び出し",
+    "modelStep": {
+      "locate_product": "商品を特定",
+      "image_generation": "画像を生成",
+      "video_generation": "動画を生成"
+    },
+    "noModelCalls": "呼び出し記録はまだありません",
+    "cached": "前回の結果を再利用（呼び出しなし）",
+    "remoteTasks": "リモートタスク ID",
+    "imageTask": "画像",
+    "videoTask": "動画",
+    "retries": "リトライ回数",
+    "promptVersion": "プロンプトバージョン",
+    "quality": "品質チェック",
+    "qualityNone": "未チェック",
+    "cache": "キャッシュ",
+    "cacheHit": "ヒット",
+    "cacheMiss": "ミス",
+    "fallback": "フォールバック理由",
+    "hardFailures": "致命的な失敗",
+    "exportSpec": "エクスポート仕様",
+    "assetId": "アセット ID",
+    "rawError": "元のエラー",
+    "imagePrompt": "画像プロンプト",
+    "videoPrompt": "動画プロンプト",
+    "videoPromptSent": "実際の送信内容",
+    "negative": "ネガティブプロンプト",
+    "recentLogs": "最近のログ",
+    "noLogs": "ログはまだありません"
+  }
+}

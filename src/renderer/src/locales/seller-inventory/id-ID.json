@@ -1,1 +1,206 @@
-{}
+{
+  "title": "Penjualan & Stok",
+  "subtitle": "Gabungkan penjualan, omzet, dan stok semua toko berdasarkan kode SKU Anda sendiri, dapatkan pengingat restok, dan temukan produk terlaris. Sinkronisasi baca-saja dari Seller Center TikTok Shop.",
+  "back": "Kembali ke kotak alat",
+  "allShops": "Semua toko",
+  "days": "{n} hari",
+  "sync": "Sinkronkan data",
+  "syncing": "Menyinkronkan…",
+  "syncAgain": "Sinkronkan lagi",
+  "lastSync": "Sinkronisasi terakhir: {time}",
+  "neverSynced": "Belum pernah disinkronkan",
+  "stage": {
+    "account": "Memeriksa login",
+    "products": "Membaca produk dan stok {detail}",
+    "orders": "Membaca pesanan {detail}",
+    "compass": "Membaca riwayat penjualan {detail}",
+    "productCard": "Membaca data kartu produk {detail}",
+    "shopDaily": "Membaca metrik harian toko {detail}",
+    "health": "Memeriksa kesehatan toko",
+    "finance": "Membaca penyelesaian dana {detail}"
+  },
+  "noShop": "Belum ada toko. Klik \"Tambah toko\" lalu tempel cookie login yang diekspor dari Seller Center.",
+  "loginExpired": "{shop}: login Seller Center sudah kedaluwarsa. Klik \"Tempel cookie untuk login\", atau \"Login ke Seller Center\" untuk login langsung.",
+  "syncFailed": "{shop} gagal disinkronkan: {error}",
+  "openSellerCenter": "Login ke Seller Center",
+  "firstSyncHint": "Sinkronisasi pertama membaca pesanan {orders} hari terakhir dan riwayat penjualan {history} hari. Butuh beberapa menit.",
+  "kpi": {
+    "amountToday": "Omzet hari ini",
+    "unitsToday": "Unit hari ini",
+    "amount7": "Omzet, 7 hari terakhir",
+    "reorder": "Perlu restok",
+    "out": "Habis",
+    "hot": "Terlaris",
+    "vsYesterday": "Kemarin {value}",
+    "vsPrev7": "{value} vs 7 hari sebelumnya",
+    "orders": "{n} pesanan",
+    "skuUnit": "SKU"
+  },
+  "tabs": {
+    "overview": "Ringkasan",
+    "daily": "Penjualan harian",
+    "stock": "Stok",
+    "mapping": "Pemetaan SKU",
+    "settings": "Pengaturan"
+  },
+  "todo": {
+    "title": "Tugas hari ini",
+    "empty": "Tidak ada yang perlu ditangani saat ini.",
+    "out": "{code} habis; terjual {units} dalam 7 hari terakhir",
+    "urgent": "{code} hanya cukup {days} hari; restok {qty}",
+    "reorder": "{code} mencapai titik pemesanan ulang; restok {qty}",
+    "hot": "{code} terlaris: terjual {units} dalam 7 hari ({growth})",
+    "unmapped": "{n} produk belum punya kode SKU, jadi penjualannya tidak digabung",
+    "fixMapping": "Petakan"
+  },
+  "filter": {
+    "all": "Semua",
+    "attention": "Restok",
+    "hot": "Laris / naik",
+    "slow": "Lambat",
+    "unmapped": "Belum dipetakan",
+    "search": "Cari SKU atau produk"
+  },
+  "table": {
+    "sku": "SKU",
+    "today": "Hari ini",
+    "yesterday": "Kemarin",
+    "units7": "7 hari",
+    "growth": "Pertumbuhan",
+    "amount7": "Omzet 7 hari",
+    "stock": "Stok",
+    "daysLeft": "Sisa hari",
+    "status": "Status",
+    "suggest": "Restok",
+    "actions": "Aksi",
+    "empty": "Belum ada data. Klik \"Sinkronkan data\" untuk membaca dari Seller Center.",
+    "noMatch": "Tidak ada SKU yang cocok.",
+    "unmappedBadge": "Belum dipetakan",
+    "stockPlatform": "Stok platform",
+    "stockLedger": "Hitungan sendiri",
+    "stockNone": "Belum diatur",
+    "inbound": "Stok masuk",
+    "detail": "Detail",
+    "total": "Total"
+  },
+  "risk": {
+    "out": "Habis",
+    "urgent": "Hampir habis",
+    "reorder": "Pesan ulang",
+    "healthy": "OK",
+    "overstock": "Stok berlebih",
+    "unknown": "—"
+  },
+  "tag": {
+    "hot": "Laris",
+    "rising": "Naik",
+    "stable": "Stabil",
+    "declining": "Menurun",
+    "slow": "Lambat",
+    "new": "Baru"
+  },
+  "daily": {
+    "units": "Unit",
+    "amount": "Omzet",
+    "hint": "Hari ini dihitung langsung dari pesanan (tidak termasuk yang belum dibayar dan dibatalkan); \"7 hari\" dan pertumbuhan memakai hari penuh, tanpa hari ini. Hari-hari sebelumnya diambil dari Data Compass."
+  },
+  "stock": {
+    "addTitle": "Catat stok",
+    "code": "Kode SKU",
+    "kind": "Jenis",
+    "kinds": {
+      "count": "Hitung (stok yang ada sekarang)",
+      "inbound": "Stok masuk (kiriman)",
+      "adjust": "Penyesuaian (rusak / lainnya)"
+    },
+    "kindShort": {
+      "count": "Hitung",
+      "inbound": "Stok masuk",
+      "adjust": "Penyesuaian"
+    },
+    "quantity": "Jumlah",
+    "quantityHint": {
+      "count": "Jumlah yang ada sekarang; penjualan berikutnya dipotong otomatis",
+      "inbound": "Unit yang diterima dalam kiriman ini",
+      "adjust": "Pakai angka negatif untuk mengurangi, mis. -3"
+    },
+    "date": "Tanggal",
+    "unitCost": "Harga satuan (opsional)",
+    "note": "Catatan (opsional)",
+    "save": "Simpan",
+    "saved": "Tersimpan",
+    "ledgerTitle": "Buku stok",
+    "ledgerEmpty": "Belum ada catatan. Lakukan satu kali \"Hitung\" per SKU; stok lalu berkurang otomatis sesuai penjualan.",
+    "remove": "Hapus",
+    "confirmRemove": "Hapus catatan stok ini?",
+    "howItWorks": "SKU yang belum pernah dihitung menampilkan stok Seller Center. SKU yang sudah dihitung memakai: hitungan + stok masuk ± penyesuaian − unit terjual sejak itu."
+  },
+  "mapping": {
+    "intro": "Petakan produk tiap toko ke kode SKU Anda sendiri. Penjualan dan stok dengan kode yang sama akan digabung. Produk yang punya Seller SKU di Seller Center dipetakan otomatis.",
+    "applyAll": "Terapkan saran ({n})",
+    "applied": "{n} saran diterapkan",
+    "onlyUnmapped": "Hanya yang belum berkode",
+    "product": "Produk",
+    "shop": "Toko",
+    "sellerSku": "Seller SKU",
+    "code": "Kode Anda",
+    "suggestion": "Saran",
+    "use": "Pakai",
+    "units30": "Unit 30 hari",
+    "empty": "Produk muncul di sini setelah sinkronisasi.",
+    "placeholder": "Kode, mis. A-152",
+    "saved": "Tersimpan"
+  },
+  "settings": {
+    "title": "Aturan restok",
+    "leadDays": "Waktu tunggu (hari)",
+    "leadDaysHint": "Hari dari memesan stok sampai bisa dijual",
+    "safetyDays": "Hari pengaman",
+    "safetyDaysHint": "Stok cadangan beberapa hari agar tidak kehabisan",
+    "coverDays": "Tiap restok cukup untuk (hari)",
+    "historyDays": "Hari riwayat penjualan yang dibaca",
+    "orderWindowDays": "Hari pesanan pada sinkronisasi pertama",
+    "save": "Simpan",
+    "saved": "Pengaturan tersimpan",
+    "formula": "Rata-rata harian = unit 14 hari terakhir ÷ 14. Titik pemesanan ulang = rata-rata harian × (waktu tunggu + hari pengaman). Saran restok = rata-rata harian × (waktu tunggu + hari pengaman + hari cukup) − stok saat ini.",
+    "tagRule": "Laris: 20% teratas menurut unit 7 hari dan naik 50%+ vs 7 hari sebelumnya. Naik: naik 30%+. Menurun: turun 30%+. Lambat: ada stok tapi tidak terjual 14 hari.",
+    "shopsTitle": "Toko",
+    "shopState": {
+      "ok": "OK",
+      "never": "Belum disinkronkan",
+      "failed": "Gagal"
+    },
+    "skuCount": "{n} SKU"
+  },
+  "detail": {
+    "title": "Detail {code}",
+    "avgDaily": "Rata-rata harian",
+    "reorderPoint": "Titik pemesanan ulang",
+    "units30": "Unit, 30 hari",
+    "amount30": "Omzet, 30 hari",
+    "chart": "Unit harian",
+    "byShop": "Unit per toko, 7 hari terakhir",
+    "ownRules": "Aturan untuk SKU ini",
+    "name": "Nama tampilan",
+    "useDefault": "Kosong = default",
+    "saveRules": "Simpan",
+    "moves": "Catatan stok",
+    "addInbound": "Stok masuk / hitung",
+    "needCode": "Beri kode di \"Pemetaan SKU\" dulu untuk mencatat stok.",
+    "cost": "Harga satuan (untuk laba)",
+    "costPlaceholder": "Biaya per unit"
+  },
+  "errors": {
+    "SELLER_LOGIN_REQUIRED": "Login Seller Center kedaluwarsa",
+    "SELLER_INVENTORY_CODE_REQUIRED": "Masukkan kode SKU",
+    "SELLER_INVENTORY_QUANTITY_INVALID": "Jumlah tidak valid",
+    "SELLER_INVENTORY_DATE_IN_FUTURE": "Tanggal tidak boleh setelah hari ini",
+    "SELLER_INVENTORY_SYNC_RUNNING": "Sinkronisasi sedang berjalan"
+  },
+  "addShop": "Tambah toko",
+  "updateCookie": "Tempel cookie untuk login",
+  "cookieSaved": "Login {shop} diperbarui; menyinkronkan lagi",
+  "sharedLogin": "Login toko dikelola di satu tempat di \"Toko\" pada sidebar dan dipakai bersama dengan Creator Hub; perbarui di mana saja, semua ikut terbarui.",
+  "manageShops": "Toko",
+  "showMore": "Tampilkan 100 lagi (sisa {n})"
+}

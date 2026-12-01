@@ -540,5 +540,4383 @@
       "hide": "非表示",
       "notSet": "未設定"
     }
+  },
+  "gmvMaxTaskEditCost": "コストを編集",
+  "gmvMaxTaskUi": {
+    "pages": {
+      "sop": {
+        "title": "今日のタスク",
+        "subtitle": "最も重要な問題から対応し、今日の運用タスクを完了してください。"
+      },
+      "overview": {
+        "title": "ビジネス概要",
+        "subtitle": "結果、主なリスク、必要な対応を確認します。"
+      },
+      "growth": {
+        "title": "商品の成長",
+        "subtitle": "成長機会を確認する前に、ブロックされた商品を解決してください。"
+      },
+      "creatives": {
+        "title": "クリエイティブ最適化",
+        "subtitle": "パフォーマンスを確認する前に、クリエイティブの不足と疲弊を解消してください。"
+      },
+      "profit": {
+        "title": "利益とコスト",
+        "subtitle": "すべての施策で利益を保護できるよう、コストデータを入力してください。"
+      },
+      "campaigns": {
+        "title": "キャンペーン",
+        "subtitle": "異常なキャンペーンと推奨アクションを先に確認してください。"
+      },
+      "actions": {
+        "title": "承認待ち",
+        "subtitle": "実行前に変更内容、リスク、根拠を確認してください。"
+      },
+      "rules": {
+        "title": "自動化設定",
+        "subtitle": "保護目標ごとに戦略、権限、適用範囲を設定します。"
+      },
+      "audit": {
+        "title": "操作ログ",
+        "subtitle": "プラットフォームへのリクエスト、結果、エラーを時系列で追跡します。"
+      },
+      "help": {
+        "title": "ヘルプ",
+        "subtitle": "現在の問題に合ったワークフローを探します。"
+      }
+    },
+    "allStores": "すべてのショップ",
+    "notSynced": "未同期",
+    "scope": "現在の範囲",
+    "updatedAt": "データ更新日時",
+    "filters": "フィルター",
+    "catalogDetails": "カタログ詳細",
+    "catalogSummary": "商品 {products} 件、クリエイティブ {videos} 件",
+    "summary": {
+      "needsAction": "要対応",
+      "growthOpportunity": "成長機会",
+      "testing": "テスト中",
+      "costBlocked": "コストでブロック",
+      "testBudgetMissing": "テスト予算なし",
+      "fatiguedCreative": "疲弊したクリエイティブ",
+      "costIncomplete": "コスト未完了",
+      "costComplete": "コスト入力済み",
+      "storeDefaults": "ショップのデフォルト",
+      "observing": "要観察",
+      "normal": "正常",
+      "pending": "承認待ち",
+      "executed": "実行済み",
+      "failed": "失敗"
+    },
+    "hints": {
+      "productRisk": "リスクまたはコストでブロックされた商品",
+      "scaleReady": "拡大の検討が可能",
+      "collectEvidence": "引き続き根拠を収集",
+      "completeProfit": "先に利益モデルを完成させてください",
+      "testUnavailable": "クリエイティブテストができません",
+      "replaceCreative": "差し替えまたはトラフィック削減",
+      "automationBlocked": "自動化と利益判断がブロックされています",
+      "profitReady": "利益判断が可能です",
+      "costFallback": "商品コストのフォールバック値",
+      "pacingRisk": "消化過多またはデータ不安定",
+      "underspend": "予算消化率が低い",
+      "noIntervention": "介入不要",
+      "awaitingApproval": "承認待ち",
+      "observingResult": "結果を観察中",
+      "reviewRetry": "確認または再試行が必要"
+    },
+    "details": {
+      "health": "ヘルス詳細を表示",
+      "healthHint": "正常、消化過多、消化不足、安定性",
+      "metricFilters": "詳細な指標フィルター",
+      "metricFiltersHint": "ステータス、消化額、注文数、ROI、消化率で絞り込み",
+      "growthStages": "成長段階を表示",
+      "growthStagesHint": "コールドスタートからブロックまでの分布を確認",
+      "productFilters": "商品を絞り込み",
+      "productFiltersHint": "キャンペーン、商品状態、配分、指標で絞り込み",
+      "actionFilters": "承認アクションを絞り込み",
+      "actionFiltersHint": "キャンペーン、アクション種別、リスク、並び順で絞り込み",
+      "backtest": "過去のバックテストを表示",
+      "backtestHint": "戦略検証のため {count} 回実行",
+      "auditFilters": "操作ログを絞り込み",
+      "auditFiltersHint": "キャンペーン、実行ステータス、アクションで絞り込み",
+      "capabilities": "プラットフォーム権限を表示",
+      "capabilitiesHint": "{enabled} / {total} 件の機能が利用可能"
+    }
+  },
+  "gmvMaxSimpleNav": {
+    "primaryLabel": "GMV MAX メインナビゲーション",
+    "secondaryLabel": "現在のワークスペース",
+    "today": "今日",
+    "todayTitle": "今日のワークスペース",
+    "todaySubtitle": "最も重要な問題に対応し、今日のタスクを完了してから、運用の詳細を開いてください。",
+    "catalog": "商品とクリエイティブ",
+    "products": "商品",
+    "approvals": "承認",
+    "settings": "設定と監査",
+    "filters": "フィルター",
+    "queueKicker": "今日の重点",
+    "queueTitle": "今日やること",
+    "queueSubtitle": "優先順に商品の問題に対応し、根拠が必要な場合のみ詳細を開いてください。",
+    "fullWorkspace": "ワークスペース全体を開く",
+    "fullWorkspaceHint": "コスト、クリエイティブ、補足データ、履歴はこちらで確認できます。"
+  },
+  "gmvMaxCoach": {
+    "title": "AI 広告コーチ",
+    "normal": "正常な商品",
+    "observing": "要観察",
+    "actionRequired": "要対応",
+    "suggestedActions": "今日の提案",
+    "refresh": "AI 判断を再生成",
+    "refreshed": "AI 判断を更新しました",
+    "stage": "現在の段階",
+    "historyPeak": "過去のピーク",
+    "recentBaseline": "直近のベースライン",
+    "recovery": "回復率",
+    "budgetUtilization": "予算消化率",
+    "diagnosis": "AI 診断",
+    "plan": "今後 3 日間",
+    "evidence": "根拠",
+    "guardrails": "変更の制限",
+    "unavailable": "ルール判断は利用可能、AI 判断は利用できません",
+    "dayLabel": "{day} 日目",
+    "actionLabels": {
+      "hold": "現在の設定を維持",
+      "roiChange": "目標 ROI を変更",
+      "budgetChange": "予算を変更",
+      "profitProtection": "利益保護を適用",
+      "creativeTest": "クリエイティブテストを実施",
+      "manualExternal": "外部で対応"
+    },
+    "evidenceMetrics": {
+      "currentGmv": "現在の GMV",
+      "currentRoi": "現在の ROI",
+      "recoveryRate": "回復率",
+      "budgetUtilization": "予算消化率",
+      "actualRoi": "実際の ROI",
+      "breakEvenRoi": "損益分岐 ROI",
+      "cvrTrend": "CVR の推移",
+      "ctrTrend": "CTR の推移"
+    },
+    "evidenceDetails": {
+      "currentGmv": "{comparison}。直近の平均売上と前期間の比較です。",
+      "currentRoi": "{comparison}。現在の効率と設定した利益下限の比較です。",
+      "recoveryRate": "{comparison}。過去のピークに対する直近の GMV 回復度です。",
+      "budgetUtilization": "{comparison}。予算消化が現在配信を制限しているかどうかです。"
+    },
+    "guardrailValues": {
+      "aiUnavailable": "AI は利用できません。確定的なルールの根拠のみを使用します。",
+      "approval": "プラットフォームの変更はすべて承認が必要です。",
+      "roiLimit": "ROI の変更は +/-{value} までに制限されています。",
+      "budgetLimit": "予算の増額は {value}% までに制限されています。"
+    }
+  },
+  "gmvMaxDecisionScope": {
+    "queue": "運用判断キュー",
+    "queueHint": "商品および LIVE キャンペーンの利益境界、速度、次のアクションをリスク順に確認します。",
+    "items": "件の判断"
+  },
+  "gmvMaxCockpit": {
+    "scope": "現在の範囲",
+    "lifecycle": "ライフサイクル",
+    "running": "稼働中",
+    "paused": "一時停止中",
+    "closed": "終了",
+    "exception": "異常",
+    "freshness": "データ鮮度",
+    "fresh": "最新データ",
+    "needsSync": "同期が必要"
+  },
+  "gmvMaxDetailDrawer": {
+    "title": "運用対象の詳細",
+    "close": "詳細を閉じる",
+    "tabsLabel": "対象詳細タブ",
+    "tabs": {
+      "decision": "システム判断",
+      "tasks": "今日のタスク",
+      "metrics": "主要指標",
+      "creative": "クリエイティブ分析",
+      "history": "根拠の履歴"
+    },
+    "systemJudgement": "システム判断",
+    "noIssue": "すぐに対応が必要な問題はありません。引き続きデータを観察してください。",
+    "target": "目標",
+    "freshness": "鮮度",
+    "handleIssue": "問題に対応",
+    "todayPlan": "今日の計画",
+    "metricsTitle": "主要指標",
+    "metricsSubtitle": "現在の結果と保護境界",
+    "metricSignal": "直近の完全な配信日のデータ",
+    "dataFreshness": "データ時刻",
+    "creativeTitle": "クリエイティブ分析",
+    "historyTitle": "根拠の履歴",
+    "historySubtitle": "自動 SOP と承認の履歴",
+    "noHistory": "履歴はありません"
+  },
+  "gmvMaxSopActionLabels": {
+    "pauseCurrent": "現在のサイクルを一時停止",
+    "pauseCurrentHint": "現在の商品または LIVE の SOP サイクルを一時停止し、新しい日次タスクを生成しません。",
+    "resumeCurrent": "現在のサイクルを再開",
+    "resumeCurrentHint": "現在の SOP サイクルを再開し、日次タスクの生成を続けます。",
+    "startCycle": "新しい運用サイクルを開始",
+    "startCycleHint": "現在の範囲で商品または LIVE キャンペーンを選択し、新しい SOP サイクルを作成します。"
+  },
+  "gmvMaxExecutionTruth": {
+    "shadowSuggestion": "シャドー提案",
+    "shadowApprovalHint": "これはシャドー提案です。承認して実行すると、MCP を通じて TikTok に実際に書き込みます。",
+    "approveAndExecute": "承認して実行",
+    "batchApproveAndExecute": "一括承認して実行",
+    "platformAccepted": "TikTok が受理",
+    "platformVerified": "TikTok で確認済み",
+    "platformState": "プラットフォーム実行状態",
+    "requestId": "TikTok リクエスト ID"
+  },
+  "gmvMaxDecision": {
+    "navigation": "判断センター",
+    "title": "GMV Max 運用判断センター",
+    "subtitle": "システムが配信データを読み取り、商品状態を分類し、日次アクションを作成し、承認済みの実験を追跡します。",
+    "productDecisions": "商品判断キュー",
+    "productDecisionsHint": "商品ステータス、利益境界、速度、次のアクションをリスク順に確認します。",
+    "product": "商品",
+    "products": "件の商品",
+    "statusLabel": "分類",
+    "health": "ヘルス",
+    "roiSet": "実際 / 目標 / 損益分岐 / 限界 ROI",
+    "velocity": "速度 / 消化率",
+    "todayAction": "今日のアクション",
+    "activeExperiments": "実施中の実験",
+    "writeBlocked": "診断のみ",
+    "viewReason": "理由を表示",
+    "diagnosisOnly": "診断のみ",
+    "empty": "同期して再計算すると、商品の判断が生成されます。",
+    "priority": {
+      "p0": "P0 今すぐ対応",
+      "p0Hint": "利益または成長の実験に確認が必要です",
+      "p1": "P1 今日最適化",
+      "p1Hint": "クリエイティブ、コンバージョン、トラフィックの問題",
+      "p2": "P2 観察",
+      "p2Hint": "健全な商品と拡大候補"
+    },
+    "status": {
+      "S1": "コールドスタート",
+      "S2": "安定した利益",
+      "S3": "高 ROI・低速度",
+      "S4": "高消化・低 ROI",
+      "S5": "クリエイティブ疲弊",
+      "S6": "コンバージョンのボトルネック",
+      "S7": "トラフィックの上限"
+    },
+    "actions": {
+      "collect_data": "コールドスタートデータを収集",
+      "hold": "現在の設定を維持",
+      "roi_unlock": "ROI 解除実験を作成",
+      "stop_scaling": "拡大を停止して効率を確認",
+      "creative_expansion": "クリエイティブ拡充タスクを作成",
+      "conversion_repair": "商品のコンバージョンを改善",
+      "product_expansion": "商品とトラフィックの入口を拡大",
+      "auto_budget": "Auto Budget の拡大を確認",
+      "max_delivery": "集中配信モードを確認",
+      "profit_protection": "今すぐ利益を保護",
+      "rollback_roi": "ROI のロールバックを承認"
+    }
+  },
+  "gmvMaxSopVideoWorkbench": {
+    "gradeEmpty": "このグレードにはクリエイティブがありません。別のグレードを選択してください。",
+    "gradeFilter": "クリエイティブグレードで絞り込み",
+    "page": "{current}/{total} ページ、{count} 件",
+    "sort": {
+      "label": "並び替え",
+      "profit": "推定利益貢献",
+      "score": "総合スコア",
+      "roi": "ROI が高い順",
+      "gmv": "GMV が高い順",
+      "spend": "消化額が多い順",
+      "orders": "注文数が多い順",
+      "latest": "新しいデータ順"
+    },
+    "actions": {
+      "title": "クリエイティブ配信アクション",
+      "approvalHint": "プラットフォームへの書き込み前に承認リクエストが作成されます。",
+      "heat": "クリエイティブを加熱",
+      "heatTest": "検証のため加熱",
+      "heatHint": "クリエイティブをこのキャンペーンプールに追加または復元し、TikTok が再びトラフィックを配分できるようにします。",
+      "exclude": "クリエイティブを除外",
+      "excludeHint": "このキャンペーンプールからクリエイティブを削除し、実行後にプラットフォームの状態を確認します。",
+      "protected": "勝ちクリエイティブは保護されています",
+      "dataBlocked": "運用データのカバー率が不足しています。データを補完して再計算してください。",
+      "staleBlocked": "データが古くなっています。先に最新のレポートを同期してください。",
+      "observationBlocked": "単一変数の観察中です。あと {days} 配信日必要です。",
+      "pendingBlocked": "このクリエイティブには承認待ちまたは観察中のアクションがあります。",
+      "heatCreated": "クリエイティブの加熱アクションを作成しました。アクションで確認してください。",
+      "excludeCreated": "クリエイティブの除外アクションを作成しました。アクションで確認してください。"
+    }
+  },
+  "gmvMaxSopVideo": {
+    "title": "勝ち動画インサイト",
+    "subtitle": "動画プレビュー、配信実績、根拠に基づく分析を確認します。動画の下書きは自動作成されません。",
+    "videoList": "動画一覧",
+    "days": "日",
+    "noData": "データなし",
+    "previewUnavailable": "TikTok からサムネイルが返されませんでした",
+    "previewHint": "商品とクリエイティブを同期すると、サムネイルと動画の詳細を取得できます。",
+    "preview": "プレビューを再生",
+    "performanceLabel": "動画パフォーマンス",
+    "videoId": "動画ID",
+    "source": "ソース",
+    "authorization": "認可",
+    "delivery": "配信",
+    "period": "レポート期間",
+    "notAvailable": "取得できません",
+    "playDepth": "6秒視聴率",
+    "analysisTitle": "システム分析",
+    "freshness": {
+      "fresh": "データは最新です",
+      "stale": "データが古くなっています",
+      "missing": "レポートなし"
+    },
+    "details": "根拠の詳細を表示",
+    "intelligenceScore": "総合スコア",
+    "roiTrend": "ROI推移",
+    "samples": "レポートサンプル",
+    "lastSynced": "最終同期",
+    "empty": "この商品の動画データはありません。先に商品と素材を同期してください。",
+    "sources": {
+      "owned": "ショップ所有動画",
+      "affiliate": "アフィリエイト認可動画",
+      "product_card": "商品カード",
+      "unknown": "不明なソース"
+    },
+    "analysis": {
+      "data_missing": "動画単位の配信レポートがありません。パフォーマンスを評価する前にデータを同期してください。",
+      "media_unavailable": "レポートにこの動画は含まれていますが、TikTok からカバーまたは再生 URL が返されていません。商品と素材を再同期してください。",
+      "data_stale": "最新レポートが2完全日以上前のため、この結論は過去の参考値です。",
+      "profitable_winner": "ROI が有効な目標に達し、注文も発生しています。配信を維持し、トラフィックの質を引き続き監視してください。",
+      "conversion_gap": "クリックは良好ですがコンバージョンが低めです。まず商品ページ、価格、オファー、在庫を確認してください。",
+      "opening_weak": "CTR が低めです。冒頭2秒、最初のフレーム、商品の主なメリットを改善してください。",
+      "retention_weak": "6秒視聴率が低めです。前置きを短くし、商品の効果を早めに見せてください。",
+      "fatigue_risk": "ROI が15%以上低下しています。予算を増やす前に素材の疲弊を確認してください。",
+      "delivery_inactive": "この動画は配信されていません。まず認可とキャンペーンの素材設定を確認してください。",
+      "stable_observation": "明らかな異常はありません。現在の設定を維持し、完全な配信日を蓄積してください。"
+    }
+  },
+  "gmvMaxStructuredValues": {
+    "withinCompleteDays": "直近{count}完全配信日以内",
+    "values": {
+      "pending": "保留中",
+      "approved": "承認済み",
+      "rejected": "却下済み",
+      "approved_or_rejected": "承認済みまたは却下済み",
+      "complete": "完全なデータ",
+      "incomplete": "不完全なデータ",
+      "missing": "欠落",
+      "derived": "システム算出",
+      "api": "TikTok API",
+      "manual": "手動入力",
+      "csv": "CSVインポート",
+      "failed": "失敗",
+      "completed": "完了",
+      "active": "配信中",
+      "verified_recovery": "回復確認済み",
+      "verified_platform_value": "プラットフォーム値確認済み",
+      "latest_delivery_date": "最新配信日",
+      "current_day_spend": "当日の消化額",
+      "live_metrics": "LIVE指標",
+      "seller_center": "Seller Center",
+      "seller_center_evidence": "Seller Center の証跡",
+      "preparing": "準備中",
+      "sop": "SOP再計算",
+      "refresh": "ワークスペース更新",
+      "before": "実行前",
+      "after": "実行後",
+      "add": "素材を追加",
+      "remove": "素材を除外",
+      "rotate": "素材を差し替え",
+      "allow": "保護",
+      "deny": "除外",
+      "product_cost_coverage_is_below_95_percent_of_campaign_spend": "商品原価のカバー率がキャンペーン消化額の95%未満です。"
+    }
+  },
+  "gmvMaxRuntime": {
+    "workspaceTimeout": "SOP の更新がタイムアウトしました。現在のデータは保持されています。しばらくしてから再試行してください。",
+    "shadowDaysRequired": "シャドーモードは{completed}日完了しました。本番の自動実行を有効にするには、あと{remaining}日必要です。",
+    "creativeVerificationPending": "このキャンペーンの素材変更を検証中です。検証完了後に再試行してください。",
+    "sessionVerificationPending": "このキャンペーンの素材ブーストを検証中です。検証完了後に再試行してください。",
+    "actionVerificationPending": "このキャンペーンの変更を検証中です。検証完了後に再試行してください。",
+    "sessionItemUnsupported": "商品カードは素材としてブーストできません。有効な動画アイテムIDを持つ素材を選択してください。",
+    "sessionIdentityRequired": "この動画は TikTok の ID 認可がないため、まだブーストできません。先に素材の認可データを同期してください。"
+  },
+  "gmvMaxIssueResolutions": {
+    "severity": {
+      "must_fix": "要対応",
+      "recommended": "推奨",
+      "observing": "観察中",
+      "resolved": "解決済み"
+    },
+    "actions": {
+      "profit": "原価を補完",
+      "supplemental": "データを追加",
+      "creatives": "素材を処理",
+      "actions": "承認を確認",
+      "sync": "今すぐ同期",
+      "audit": "監査を表示",
+      "seller_center": "対応する",
+      "none": "操作不要"
+    },
+    "objectContext": "{product} / {campaign}",
+    "currentValue": "現在値",
+    "targetValue": "必要値",
+    "evidenceSource": "根拠の出典",
+    "solution": "解決策",
+    "allIssues": "すべての問題",
+    "externalEyebrow": "SELLER CENTER での操作",
+    "openSellerCenter": "Seller Center を開く",
+    "copyChecklist": "チェックリストをコピー",
+    "checklistCopied": "操作チェックリストをコピーしました。",
+    "operationDate": "操作日",
+    "actualValue": "実際の設定値",
+    "evidenceNote": "完了の根拠",
+    "evidencePlaceholder": "変更箇所、変更前後の値、確認結果を記録してください",
+    "screenshotRef": "スクリーンショットまたは記録の参照",
+    "screenshotOptional": "任意：ローカルパスまたは記録ID",
+    "observationStarts": "送信すると他の変数がロックされ、3配信日の観察が始まります。",
+    "recordAndObserve": "記録して観察",
+    "externalRecorded": "外部操作を記録しました。観察を開始しました。",
+    "executionFailed": "プラットフォームでの実行に失敗しました",
+    "failureUnknown": "明確なエラーは返されませんでした。",
+    "verifyBeforeRetry": "プラットフォームが書き込みを受け付けた可能性があります。再試行する前に実際の状態を確認してください。",
+    "safeToRetry": "書き込みは行われていません。原因を修正して再試行してください。",
+    "reviewAudit": "まず監査記録とプラットフォームの状態を確認してください。",
+    "steps": {
+      "open_profit": "現在の商品の原価を開く",
+      "complete_costs": "価格、仕入、物流、手数料、返品の原価を入力",
+      "save_and_recalculate": "保存して利益ラインを再計算",
+      "open_supplemental": "現在の商品の補足データを開く",
+      "enter_target_roi": "現在のプラットフォーム目標 ROI と日付を入力",
+      "open_creatives": "現在のキャンペーンの素材を開く",
+      "review_supply": "配信可能、探索中、過去の優秀素材を確認",
+      "create_candidates": "テスト候補または Winner のバリエーションを追加",
+      "sync_data": "キャンペーン、レポート、商品、素材を同期",
+      "wait_complete_days": "完全日の根拠がポリシー要件に達するまで待つ",
+      "collect_orders": "1つの変数を固定したまま注文の根拠を蓄積",
+      "review_profit_evidence": "実際の ROI、純利益、利益ラインを確認",
+      "open_actions": "現在のキャンペーンの保留中アクションを開く",
+      "approve_one_variable": "1つの変数を承認して観察を開始",
+      "verify_costs": "原価と返金の定義を確認",
+      "review_reduction": "予算削減または保護付き ROI 変更を確認",
+      "review_candidates": "インプレッション、クリック、注文のある素材を確認",
+      "run_protected_test": "保護付き素材テストを実行",
+      "wait_three_delivery_days": "利益の出た完全配信日を3日分蓄積",
+      "wait_seven_delivery_days": "利益の出た完全配信日を7日分蓄積",
+      "verify_binding": "アカウント、ストア、キャンペーンの紐付けを確認",
+      "verify_disabled_reason": "キャンペーンが停止された理由を確認",
+      "confirm_readiness": "在庫、原価、商品ステータス、目標 ROI、LIVE 対応を確認",
+      "record_external_change": "実際の設定値と根拠を記録",
+      "verify_latest_delivery": "最新配信日が2完全日以内であることを確認",
+      "verify_campaign_delivery": "キャンペーンで消化または注文が発生したことを確認",
+      "enter_product_budget": "商品単位の予算と日付を入力",
+      "enter_intraday_spend": "当日の消化額と取得時刻を入力",
+      "verify_report_coverage": "直近7日間のレポート日付がすべて揃っているか確認",
+      "review_mature_evidence": "30日、直近7日、前7日のベースラインを確認",
+      "keep_single_variable": "変更する変数は1つだけ",
+      "observe_three_delivery_days": "評価前に3配信日待つ",
+      "enter_live_metrics": "LIVE の UV、滞在、クリック、注文、支払済み注文データを入力",
+      "review_failure": "エラー、書き込み状態、監査を確認",
+      "review_approval": "変更前後の値を確認し、承認または却下",
+      "open_seller_center": "Seller Center で該当するストアとキャンペーンを開く",
+      "change_one_variable": "このタスクで指定された変数のみ変更",
+      "review_sync_error": "中断したフェーズとエラーを確認",
+      "retry_sync": "同じ同期を再実行"
+    },
+    "items": {
+      "profit_model_incomplete": {
+        "title": "商品の利益モデルが不完全です",
+        "reason": "配信が利益を生んでいるかシステムで確認できません。",
+        "solution": "価格と原価を入力し、利益ラインを再計算してください。",
+        "completion": "原価カバー率と有効な利益ラインが揃うと解決します。"
+      },
+      "target_roi_missing": {
+        "title": "目標 ROI が未設定です",
+        "reason": "現在のプラットフォーム目標が取得できません。",
+        "solution": "この商品の目標 ROI とデータ日付を入力してください。",
+        "completion": "有効な目標 ROI を保存すると解決します。"
+      },
+      "creative_supply_below_target": {
+        "title": "素材の供給が目標を下回っています",
+        "reason": "テストプールがポリシー要件より少ないです。",
+        "solution": "キャンペーンの素材ワークスペースで Winner のバリエーションと新しい候補を追加してください。",
+        "completion": "プールがポリシーの最低数に達すると解決します。"
+      },
+      "complete_days_below_target": {
+        "title": "完全日の根拠が不足しています",
+        "reason": "現在の期間では安全な変更を行えません。",
+        "solution": "レポートを同期し、十分な完全配信日を待ってください。",
+        "completion": "完全日がポリシー目標に達すると解決します。"
+      },
+      "orders_below_target": {
+        "title": "注文の根拠が不足しています",
+        "reason": "注文数が判断のしきい値に達していません。",
+        "solution": "単一変数の設定を維持し、有効な注文を蓄積してください。",
+        "completion": "注文数がポリシー目標に達すると解決します。"
+      },
+      "roi_below_profit_floor": {
+        "title": "ROI が利益ラインを下回っています",
+        "reason": "現在の配信は赤字の可能性があります。",
+        "solution": "原価とトラフィックの質を確認し、保護付き変更を1つ承認してください。",
+        "completion": "ROI が回復し観察を通過すると解決します。"
+      },
+      "net_profit_negative": {
+        "title": "推定純利益がマイナスです",
+        "reason": "原価と返金を差し引いた推定利益が0を下回っています。",
+        "solution": "原価を確認したうえで、予算・素材・オファーのいずれか1つだけを変更してください。",
+        "completion": "推定純利益が0以上になると解決します。"
+      },
+      "winner_missing": {
+        "title": "実証済みの優秀素材がありません",
+        "reason": "コンバージョンと利益の両方の要件を満たす素材がありません。",
+        "solution": "素材ワークスペースで保護付き候補テストを実行してください。",
+        "completion": "Winner が1つ以上確認されると解決します。"
+      },
+      "three_profitable_days_required": {
+        "title": "利益の出た日が3日必要です",
+        "reason": "スケールには利益の出た完全配信日が3日必要です。",
+        "solution": "設定を変えずに同期を続けてください。",
+        "completion": "条件を満たす日が3日に達すると自動で解決します。"
+      },
+      "seven_profitable_days_required": {
+        "title": "利益の出た日が7日必要です",
+        "reason": "安定運用には利益の出た配信日が7日必要です。",
+        "solution": "単一変数ルールを守り、観察を続けてください。",
+        "completion": "条件を満たす日が7日に達すると自動で解決します。"
+      },
+      "campaign_binding_missing": {
+        "title": "キャンペーンの紐付けがありません",
+        "reason": "有効なアカウント、ストア、キャンペーンの紐付けがありません。",
+        "solution": "再同期し、認可とストアの紐付けを確認してください。",
+        "completion": "紐付けが復旧すると解決します。"
+      },
+      "campaign_disabled": {
+        "title": "キャンペーンが停止されています",
+        "reason": "配信停止中は回復後のパフォーマンスを確認できません。",
+        "solution": "外部変更を記録する前に、停止理由と再開条件を確認してください。",
+        "completion": "配信が再開し新しい根拠が得られると解決します。"
+      },
+      "delivery_data_stale": {
+        "title": "配信データが古くなっています",
+        "reason": "最終配信日が2完全日以上前です。",
+        "solution": "レポートを同期し、データが古いままならキャンペーンの状態を確認してください。",
+        "completion": "直近2完全日以内の配信根拠が得られると解決します。"
+      },
+      "delivery_missing": {
+        "title": "有効な配信データがありません",
+        "reason": "消化額または注文が検出されていません。",
+        "solution": "同期して、キャンペーンが実際に配信されているか確認してください。",
+        "completion": "有効な消化額または注文が発生すると解決します。"
+      },
+      "product_budget_missing": {
+        "title": "商品予算が未設定です",
+        "reason": "商品の予算消化率とペースを計算できません。",
+        "solution": "補足データに商品単位の予算を入力してください。",
+        "completion": "有効な予算が設定されると解決します。"
+      },
+      "intraday_spend_missing": {
+        "title": "当日の消化額がありません",
+        "reason": "現在のペースを過去と比較できません。",
+        "solution": "当日の消化額と取得日を入力してください。",
+        "completion": "有効な当日消化額が得られると解決します。"
+      },
+      "report_coverage_low": {
+        "title": "レポートのカバー率が低いです",
+        "reason": "直近7日間に欠落した日付が多すぎます。",
+        "solution": "レポートを同期し、タイムゾーンと集計日を確認してください。",
+        "completion": "カバー率が80%に達すると解決します。"
+      },
+      "mature_dormant_recovery": {
+        "title": "定番商品の回復条件の確認が必要です",
+        "reason": "配信が停止中、データが古い、または配信記録がありません。",
+        "solution": "在庫、原価、ステータス、目標 ROI、LIVE 対応を確認してください。",
+        "completion": "条件が揃い配信が回復したら観察に移行します。"
+      },
+      "mature_diagnosis_required": {
+        "title": "定番商品の管理データが不足しています",
+        "reason": "カバー率が低すぎるため、安全な書き込み操作ができません。",
+        "solution": "商品予算、当日消化額、目標 ROI を追加してください。",
+        "completion": "カバー率が80%に達すると書き込み操作が可能になります。"
+      },
+      "mature_velocity_constrained": {
+        "title": "定番商品の配信ペースが制限されています",
+        "reason": "ROI は良好ですが予算消化が少ないです。",
+        "solution": "商品予算の変更を1回だけ検討し、3日間観察してください。",
+        "completion": "ROI とコンバージョンが安定したまま消化額が増えると解決します。"
+      },
+      "mature_scale_ready": {
+        "title": "定番商品は段階的なスケールが可能です",
+        "reason": "ROI と予算消化率がスケールの条件を満たしています。",
+        "solution": "利益トラックを維持し、利益の出た配信日を3日蓄積してください。",
+        "completion": "観察を通過したら次の段階へ進みます。"
+      },
+      "mature_quality_decay": {
+        "title": "定番商品のトラフィックの質が低下しています",
+        "reason": "消化が続く中で ROI が低下、または利益ラインを下回りました。",
+        "solution": "トラフィックの質を確認し、保護付きアクションを1つだけ承認してください。",
+        "completion": "ROI が回復し観察結果が安定すると解決します。"
+      },
+      "mature_competitive_decay": {
+        "title": "定番商品の競争力が低下しています",
+        "reason": "ROI と予算消化率が弱まっています。",
+        "solution": "素材かオファーのどちらか一方だけを改善してください。",
+        "completion": "ペースと ROI が回復すると解決します。"
+      },
+      "mature_growth_ceiling": {
+        "title": "定番商品が成長の上限に達しました",
+        "reason": "ROI は安定していますが GMV の伸びが限られています。",
+        "solution": "第2世代の素材を作成し、トラフィックソースを拡大してください。",
+        "completion": "新しい供給で増分が生まれると解決します。"
+      },
+      "mature_healthy_hold": {
+        "title": "定番商品は健全です",
+        "reason": "赤字、異常、スケールのリスクはありません。",
+        "solution": "現在の設定を維持して監視してください。",
+        "completion": "対応は不要です。"
+      },
+      "live_metrics_missing": {
+        "title": "LIVE のコンバージョンデータがありません",
+        "reason": "LIVE の UV、滞在、クリック、支払済み注文データが不完全です。",
+        "solution": "このインスタンスの LIVE ファネル項目を入力してください。",
+        "completion": "LIVEの主要指標がそろうと解決されます。"
+      },
+      "approval_pending": {
+        "title": "調整が承認待ちです",
+        "reason": "保護対象のアクションが作成されましたが、まだ確認されていません。",
+        "solution": "変更前後の値、根拠期間、利益ラインを確認して承認または却下してください。",
+        "completion": "承認後の実行または却下で解決されます。"
+      },
+      "recommendation_failed": {
+        "title": "プラットフォームでの調整に失敗しました",
+        "reason": "プラットフォームへの書き込みが完了していないか、確認できませんでした。",
+        "solution": "エラーと監査ログを確認してください。書き込みが発生していない場合のみ再試行できます。",
+        "completion": "プラットフォームの状態と復旧が確認されると解決されます。"
+      },
+      "observation_active": {
+        "title": "単一変数の変更を観察中です",
+        "reason": "介入が1件実行中のため、他の変数はロックされています。",
+        "solution": "設定を維持し、配信日3日分を同期してください。",
+        "completion": "観察後、システムが評価して維持またはロールバックします。"
+      },
+      "sync_interrupted": {
+        "title": "前回の同期が中断されました",
+        "reason": "アプリが終了したか、同期プロセスが失われました。",
+        "solution": "最後のフェーズを確認し、同じ同期を再試行してください。",
+        "completion": "新しい同期が完了すると解決されます。"
+      },
+      "external_campaign_setup": {
+        "title": "キャンペーン設定と配信モードを確認",
+        "reason": "新商品またはLIVEの開始には、プラットフォーム設定の確認が必要です。",
+        "solution": "キャンペーンとMax Delivery設定を確認し、実際の値を記録してください。",
+        "completion": "根拠の提出後に観察が始まります。"
+      },
+      "external_delivery_mode": {
+        "title": "配信モードを確認",
+        "reason": "このステージではMax DeliveryとTarget ROIの確認が必要です。",
+        "solution": "配信モードのみ変更し、実際の値を記録してください。",
+        "completion": "根拠の提出後に3日間の観察が始まります。"
+      },
+      "external_auto_budget": {
+        "title": "Auto Budgetの適用条件を確認",
+        "reason": "Auto Budgetには黒字日と十分なサポート体制が必要です。",
+        "solution": "在庫とLIVEのサポート体制を確認し、実際の状態を記録してください。",
+        "completion": "根拠の提出後に3日間の観察が始まります。"
+      },
+      "external_promotion_schedule": {
+        "title": "プロモーション日程を設定",
+        "reason": "プロモーション配信には明確な予算と期間が必要です。",
+        "solution": "日程を設定し、実際の設定内容を記録してください。",
+        "completion": "日程の根拠がすべて提出されると解決されます。"
+      },
+      "external_manual_intervention": {
+        "title": "Seller Centerでの単一変数操作を記録",
+        "reason": "この設定は現在のインターフェースでは書き込めません。",
+        "solution": "指示どおりに1つの変数を変更し、結果を記録してください。",
+        "completion": "実際の値と根拠の提出後に観察が始まります。"
+      }
+    }
+  },
+  "gmvMaxSopUi": {
+    "identifierCopied": "商品IDをコピーしました。",
+    "creativeLabel": "クリエイティブ",
+    "notIdentified": "未識別",
+    "noActiveDelivery": "有効な配信なし",
+    "currentObject": "現在の対象",
+    "campaignLabel": "キャンペーン",
+    "changeObject": "商品を変更",
+    "copyProductId": "商品IDをコピー",
+    "systemDecision": "システム判断",
+    "phaseGuidance": "この対象は現在{phase}です。まず今日のタスクを完了してください。",
+    "profitFloorLabel": "利益ライン",
+    "automationPausedHint": "Auto SOPは一時停止中のため、新しい診断や調整は作成されません。",
+    "automationEnabledHint": "Auto SOPは有効です。システムは診断を続けますが、調整にはすべて承認が必要です。",
+    "automationSettings": "Auto SOP設定",
+    "automationMode": "運用モード",
+    "recalculateNow": "今すぐ再計算",
+    "todayTasks": "今日のタスク",
+    "itemsPending": "件未処理",
+    "sellerCenterRequired": "外部操作：Seller Centerで完了してください",
+    "markComplete": "完了にする",
+    "todayComplete": "今日のタスクは完了しました",
+    "todayCompleteHint": "次回のデータ同期後に再評価されます。",
+    "completedTasks": "完了",
+    "keyData": "主要データ",
+    "keyDataHint": "現在の判断に使う6つの指標",
+    "hideAllMetrics": "全指標を隠す",
+    "viewAllMetrics": "全指標を表示",
+    "sopProgress": "SOPステージ",
+    "currentStep": "ステージ {current} / {total}",
+    "fullDiagnosis": "詳細診断と履歴",
+    "fullDiagnosisHint": "データの鮮度、健全性、観察ロック、期間比較を確認します。",
+    "notAvailable": "未入力",
+    "insufficientData": "データ不足",
+    "historicalWinners": "過去の勝ちクリエイティブ",
+    "itemsUnit": "件",
+    "winnerRatioHint": "利益の出た過去の勝ちクリエイティブは一括削除から保護されます。",
+    "supplementalHint": "この商品でAPIから取得できない運用データのみ追加してください。",
+    "dataObject": "データ対象",
+    "dataDate": "データ日付",
+    "batchTools": "一括ツール",
+    "dnaHint": "S 勝ち、A 継続、B 要検証、C 削除候補。",
+    "grades": {
+      "s": "勝ち",
+      "a": "継続",
+      "b": "要検証",
+      "c": "削除候補"
+    },
+    "pickerTitle": "操作する商品を選択",
+    "pickerEyebrow": "GMV MAX SOP ワークスペース",
+    "pickerHint": "各商品のキャンペーン、ショップ、現在の状態を表示します。",
+    "pickerSearch": "商品名、商品ID、キャンペーン、ショップで検索",
+    "storeFilter": "ショップで絞り込み",
+    "allStores": "すべてのショップ",
+    "objectsUnit": "件",
+    "currentlySelected": "選択中",
+    "productIdLabel": "商品ID",
+    "noMatchingObjects": "一致する商品がありません",
+    "noMatchingObjectsHint": "商品名、ID、キャンペーン、ショップのキーワードをお試しください。"
+  },
+  "gmvMaxSopAutomationExtended": {
+    "superseded": "置き換え済み",
+    "results": {
+      "blocker_resolution_task": "現在の根拠のブロック要因を1件の解決タスクに変換しました。",
+      "new_product_readiness_task": "新商品の公開準備を自動で整えています。",
+      "new_product_cold_start_task": "保護付きの新商品コールドスタートレビューの準備ができました。",
+      "new_product_scaling_task": "保護付きの新商品スケールレビューの準備ができました。",
+      "new_product_matrix_task": "商品とクリエイティブのマトリクスタスクの準備ができました。",
+      "new_product_factory_task": "新商品のクリエイティブ量産タスクの準備ができました。",
+      "new_product_steady_task": "新商品の安定運用レビューの準備ができました。",
+      "live_readiness_task": "LIVEの開始準備タスクの準備ができました。",
+      "live_cold_start_task": "保護付きのLIVEコールドスタートタスクの準備ができました。",
+      "live_growth_task": "LIVEの成長最適化タスクの準備ができました。",
+      "live_steady_task": "LIVEの安定運用レビューの準備ができました。"
+    }
+  },
+  "gmvMaxSopAutomation": {
+    "enable": "Auto SOPを有効にする",
+    "disable": "Auto SOPを一時停止",
+    "enabled": "自動運用中",
+    "disabled": "自動化を一時停止中",
+    "runNow": "SOP自動化を今すぐ実行",
+    "waiting": "初回の自動評価を待っています",
+    "nextRun": "次回実行",
+    "enabledMessage": "SOP自動化を有効にしました。",
+    "disabledMessage": "SOP自動化を一時停止しました。",
+    "modeSaved": "SOP自動化モードを保存しました。",
+    "runCompleted": "SOP自動化が完了しました。",
+    "modes": {
+      "diagnostic_only": "診断タスクのみ",
+      "draft_actions": "承認待ちの下書きを自動作成"
+    },
+    "results": {
+      "observe_intervention": "介入を1件観察中です。新しいアクションはロックされたままです。",
+      "phase_review": "現在のSOPフェーズと日次タスクを自動更新しました。",
+      "recovery_task": "復旧準備の診断タスクの準備ができました。",
+      "controls_task": "不足している商品管理データのタスクの準備ができました。",
+      "creative_task": "第2世代クリエイティブのタスクとWinnerの下書きを更新しました。",
+      "hold": "商品は健全です。現在の設定は変更しません。",
+      "diagnostic_task": "書き込み操作なしで診断タスクを作成しました。",
+      "product_budget_external": "商品予算の外部介入が確認待ちです。",
+      "profit_observation_task": "黒字の配信日が3日続くまで、スケールはロックされます。",
+      "auto_budget_external": "Auto Budgetの外部タスクが確認待ちです。",
+      "roi_approval_draft": "保護付きのROI調整が承認待ちです。"
+    }
+  },
+  "gmvMaxSopOnboarding": {
+    "managed": "管理中のキャンペーン",
+    "autoStarted": "自動開始",
+    "waitingData": "売上データ待ち",
+    "sources": {
+      "manual": "手動設定",
+      "automatic": "自動オンボーディング"
+    }
+  },
+  "gmvMaxMatureLabels": {
+    "lastReport": "最終レポート日",
+    "explicitZeroSeparated": "明示的なゼロ値は欠損日と区別されます"
+  },
+  "gmvMaxMaturePhases": {
+    "names": {
+      "recovery_diagnosis": "復旧診断",
+      "single_variable_repair": "単一変数の修正",
+      "controlled_scaling": "管理されたスケール",
+      "second_generation_creatives": "第2世代クリエイティブ",
+      "traffic_pool_expansion": "トラフィックプール拡大",
+      "stable_operations": "安定運用"
+    },
+    "days": {
+      "recovery_diagnosis": "配信とデータを確認",
+      "single_variable_repair": "一度に1つの変数",
+      "controlled_scaling": "配信日3日間を観察",
+      "second_generation_creatives": "25 / 55 / 20",
+      "traffic_pool_expansion": "商品とLIVEの拡大",
+      "stable_operations": "継続的な利益保護"
+    }
+  },
+  "gmvMaxMature": {
+    "track": "SOPトラック",
+    "autoTrack": "トラックを自動判定",
+    "overrideTrack": "トラックを手動変更",
+    "overrideReason": "トラックを手動変更する理由を入力してください",
+    "overrideSaved": "SOPトラックを更新しました。",
+    "productAge": "商品の経過日数",
+    "lastDelivery": "最終配信日",
+    "health": "既存商品の健全性",
+    "coverage": "スコアカバー率",
+    "dataCoverage": "データカバー率",
+    "writeReady": "承認アクション利用可",
+    "diagnosisOnly": "診断タスクのみ",
+    "observation": "観察ロック",
+    "deliveryDaysRemaining": "配信日後に解除",
+    "protectedWinners": "保護対象のWinner",
+    "deliveryDays": "配信日数",
+    "missingDays": "欠損日数",
+    "tracks": {
+      "new_product": "新商品",
+      "mature_product": "既存商品",
+      "live": "LIVE"
+    },
+    "freshness": {
+      "fresh": "データは最新です",
+      "stale": "データが古くなっています",
+      "missing": "配信データなし"
+    },
+    "states": {
+      "dormant_recovery": "既存商品の復旧診断",
+      "diagnosis_required": "データが必要",
+      "velocity_constrained": "流入速度に制限あり",
+      "scale_ready": "スケール可能",
+      "quality_decay": "トラフィック品質の低下",
+      "competitive_decay": "競争力の低下",
+      "growth_ceiling": "成長の頭打ち",
+      "healthy_hold": "健全・維持"
+    },
+    "baselines": {
+      "baseline30d": "直近30日",
+      "recent7d": "直近7日",
+      "previous7d": "前の7日間"
+    },
+    "actions": {
+      "verify_recovery_readiness": "まず停止理由、在庫、コスト、商品ステータス、LIVEのサポート体制、目標ROIの根拠を確認してください。",
+      "complete_product_controls": "調整アクションを作成する前に、商品予算、当日の消化額、目標ROIを追加してください。",
+      "review_single_budget_increase": "商品予算の変更を1回だけ検討し、その後配信日3日間を観察してください。",
+      "prepare_controlled_scaling": "利益トラックを維持し、Auto BudgetやMax Deliveryを使わずに管理されたスケールを準備してください。",
+      "review_traffic_quality": "予算を増やす前に、トラフィック品質と利益ラインを確認してください。",
+      "refresh_offer_or_creative": "オファーかクリエイティブのどちらか1つを変数として修正してください。",
+      "prepare_second_generation_creatives": "保護対象のWinner 25%、Winnerのバリエーション55%、新しいコンセプト20%で次世代を作成してください。",
+      "keep_current_settings": "現在の設定を維持し、複数の変数を同時に変えずにモニタリングしてください。"
+    }
+  },
+  "gmvMaxSop": {
+    "tab": "30日SOP",
+    "title": "GMV MAX 30日運用SOP",
+    "subtitle": "コールドスタート、スケール、クリエイティブ供給、LIVEのコンバージョン、利益の根拠を1つの日次運用サイクルにまとめます。",
+    "empty": "SOPはまだ開始されていません",
+    "emptyHint": "同期済みのキャンペーンを選択して、保護付きの運用サイクルを開始してください。",
+    "liveScope": "LIVEキャンペーンの範囲",
+    "currentDay": "現在の日数",
+    "profitFloor": "利益ROIライン",
+    "completeDays": "完全データ日数",
+    "profitableDays": "連続黒字日数",
+    "liveScore": "LIVEスコア",
+    "blockedTitle": "根拠不足によりステージの進行が止まっています",
+    "phases": {
+      "preparation": "準備",
+      "cold_start": "コールドスタート",
+      "scaling": "スケール",
+      "matrix": "商品マトリクス",
+      "factory": "クリエイティブ量産",
+      "steady": "安定期"
+    },
+    "phaseDays": {
+      "preparation": "Day 0",
+      "cold_start": "Day 1-7",
+      "scaling": "Day 8-14",
+      "matrix": "Day 15-21",
+      "factory": "Day 22-30",
+      "steady": "Day 31+"
+    },
+    "status": {
+      "active": "進行中",
+      "blocked": "ブロック中",
+      "paused": "一時停止中",
+      "completed": "完了"
+    },
+    "start": {
+      "title": "運用サイクルを開始",
+      "hint": "商品サイクルにはHero SKUが1つ必要です。LIVEサイクルは同期済みのキャンペーンを使用します。",
+      "campaign": "キャンペーンを選択",
+      "productId": "Hero SKU ID",
+      "productName": "Hero SKU名"
+    },
+    "actions": {
+      "start": "SOPを開始",
+      "pause": "一時停止",
+      "resume": "再開",
+      "completeTask": "タスクを完了",
+      "template": "CSVテンプレート",
+      "retry": "再試行"
+    },
+    "messages": {
+      "started": "SOP運用サイクルが有効になりました。",
+      "active": "SOPを再開しました。",
+      "paused": "SOPを一時停止しました。",
+      "taskCompleted": "日次タスクが完了しました。",
+      "metricsSaved": "補足指標を保存し、SOPの条件を再計算しました。",
+      "metricsImported": "補足指標を{count}行インポートしました。",
+      "draftCreated": "Winner DNAの下書きを作成しました。"
+    },
+    "errors": {
+      "campaignRequired": "先に同期済みのキャンペーンを選択してください。"
+    },
+    "metrics": {
+      "spend": "消化額",
+      "gmv": "GMV",
+      "roi": "ROI",
+      "orders": "注文数",
+      "aov": "客単価",
+      "costPerOrder": "1注文あたりのコスト",
+      "ctr": "CTR",
+      "cvr": "CVR",
+      "creativeExplorationRate": "クリエイティブ探索率",
+      "winningCreativeCount": "勝ちクリエイティブ数",
+      "liveUvToOrderCvr": "LIVE UV注文率",
+      "netRoi": "純ROI"
+    },
+    "tasks": {
+      "title": "日次運用スケジュール",
+      "subtitle": "朝のデータ確認から夜の日次締めまで、一貫した運用リズムです。",
+      "external": "Seller Center で手動で完了してください",
+      "empty": "本日の運用タスクはまだ生成されていません。"
+    },
+    "taskKinds": {
+      "data_review": "09:00 データ振り返り",
+      "creative_review": "10:00 素材チェック",
+      "winner_variations": "11:00 Winner バリエーション",
+      "ad_adjustment": "14:00 保護付き調整",
+      "live_review": "18:00 LIVE 振り返り",
+      "daily_close": "23:00 日次締め",
+      "external_operation": "Seller Center 外部操作"
+    },
+    "taskDescriptions": {
+      "data_review": "GMV、広告費、ROI、注文数、客単価、純 GMV を振り返ります。",
+      "creative_review": "素材の探索状況、新素材、Winner、配信のブロック要因を確認します。",
+      "winner_variations": "70/20/10 の比率で 5〜10 件のバリエーション下書きを準備します。",
+      "ad_adjustment": "承認前に広告費、ROI、予算消化、素材、注文を確認します。",
+      "live_review": "LIVE UV、商品クリック、コンバージョン、GMV を確認します。",
+      "daily_close": "最終 GMV、広告費、ROI、注文、返金、純 ROI を記録します。",
+      "external_operation": "Seller Center で必要な設定を確認し、完了の証拠を記録します。"
+    },
+    "input": {
+      "title": "補足ビジネスデータ",
+      "subtitle": "現在の TikTok API で取得できない項目を入力するか、一括インポートします。",
+      "refundAmount": "返金額",
+      "netGmv": "純 GMV",
+      "liveUv": "LIVE UV",
+      "liveStayRate": "滞在率 %",
+      "productClicks": "商品クリック",
+      "addToCart": "カート追加",
+      "orders": "注文",
+      "paidOrders": "支払済み注文",
+      "productBudget": "商品予算",
+      "targetRoi": "目標 ROI",
+      "intradaySpend": "当日の広告費",
+      "deliveryMode": "配信モード",
+      "autoBudgetEnabled": "自動予算",
+      "inventoryReady": "在庫準備完了",
+      "liveReady": "LIVE サポート準備完了",
+      "notProvided": "未入力",
+      "yes": "はい",
+      "no": "いいえ",
+      "deliveryModes": {
+        "targetRoi": "目標 ROI",
+        "maxDelivery": "最大配信"
+      },
+      "sourcePriority": "API データを優先します。CSV と手動記録は予備の証拠として保持されます。"
+    },
+    "automationTasks": {
+      "rollback": {
+        "title": "介入のロールバックを確認",
+        "description": "他の変数を変更する前に、準備されたロールバックを確認してください。"
+      },
+      "recovery": {
+        "title": "既存商品の回復条件を確認",
+        "description": "配信状況、在庫、コスト、商品状態、LIVE サポート、目標 ROI の出所を確認してください。"
+      },
+      "creative": {
+        "title": "保護付き素材供給を準備",
+        "description": "実績のある素材を保護しつつ、Winner バリエーションと新しいコンセプトを補充します。"
+      },
+      "budget": {
+        "title": "保護付き予算アクションを確認",
+        "description": "商品単位の予算根拠を確認し、3 配信日の観察ルールを守ってください。"
+      },
+      "profit": {
+        "title": "利益と ROI の根拠を確認",
+        "description": "承認前に利益ライン、目標 ROI、完全日のデータを確認してください。"
+      },
+      "live": {
+        "title": "LIVE 運用の準備状況を確認",
+        "description": "LIVE のコンバージョン、在庫、オファー、キャンペーンの根拠を確認してください。"
+      },
+      "review": {
+        "title": "自動 SOP 判定を確認",
+        "description": "SOP を進める前に、現在の根拠タスクを解決してください。"
+      }
+    },
+    "dna": {
+      "title": "Winner DNA とバリエーションの引き継ぎ",
+      "subtitle": "Winner から再利用可能な手動モードの動画下書きを作成します。有料生成は送信されません。",
+      "creative": "素材",
+      "grade": "グレード",
+      "draft": "動画下書き",
+      "empty": "素材が Winner ステータスになると Winner DNA が表示されます。",
+      "status": {
+        "pending": "準備中",
+        "created": "下書き準備完了",
+        "failed": "下書き失敗"
+      }
+    },
+    "blockers": {
+      "profit_model_incomplete": "商品コストと利益の入力を完了してください",
+      "target_roi_missing": "有効な目標 ROI を設定してください",
+      "creative_supply_below_target": "素材の供給数がポリシー目標を下回っています",
+      "complete_days_below_target": "完全日のデータがポリシー目標を下回っています",
+      "orders_below_target": "注文の根拠がポリシー目標を下回っています",
+      "roi_below_profit_floor": "ROI が利益保護ラインを下回っています",
+      "net_profit_negative": "推定純利益がマイナスです",
+      "winner_missing": "実績のある Winner 素材がありません",
+      "three_profitable_days_required": "3 日連続の黒字が必要です",
+      "seven_profitable_days_required": "7 日連続の黒字が必要です",
+      "campaign_binding_missing": "同期済みキャンペーンまたは紐付けがありません",
+      "campaign_disabled": "キャンペーンが無効になっています",
+      "delivery_data_stale": "配信データが 2 完全日以上更新されていません"
+    }
+  },
+  "gmvMaxSyncProgress": {
+    "eyebrow": "セキュアデータパイプライン",
+    "dataTitle": "配信データを同期中",
+    "catalogTitle": "商品と素材を同期中",
+    "preparing": "安全な接続を確立し、同期範囲を確認しています",
+    "dataRunning": "アカウント、ショップ、キャンペーン、素材データを同期しています",
+    "catalogRunning": "商品カタログ、承認済み ID、動画素材を同期しています",
+    "sop": "SOP ステージ、日次タスク、Winner DNA を再計算しています",
+    "refreshing": "リモート同期が完了しました。ローカルのワークスペースを更新しています",
+    "complete": "同期が完了しました。最新データの準備ができました",
+    "failed": "同期が完了しませんでした。エラーを確認してから再試行してください",
+    "blocked": "同期中はワークスペースの操作がロックされます",
+    "failedAccess": "同期が停止しました。再試行するか、ワークスペースに戻ってください。",
+    "dismiss": "ワークスペースに戻る",
+    "keepOpen": "アプリを起動したままにしてください",
+    "backgroundHint": "同期はバックグラウンドで続行され、このワークスペースは引き続き使用できます。",
+    "currentObject": "現在のステージ",
+    "lastUpdated": "最終更新",
+    "jobId": "ジョブ ID",
+    "steps": {
+      "prepare": "同期を準備",
+      "data": "配信データを同期",
+      "catalog": "商品と素材を同期",
+      "sop": "SOP を再計算",
+      "refresh": "ワークスペースを更新"
+    }
+  },
+  "gmvMaxRecovery": {
+    "acknowledge": "確認してブロック解除"
+  },
+  "gmvMaxCampaignRecommendations": {
+    "open": "このキャンペーンの保留中の提案を表示",
+    "title": "保留中の提案",
+    "subtitle": "このキャンペーンには確認待ちの提案が {count} 件あります",
+    "empty": "このキャンペーンに保留中の提案はありません。"
+  },
+  "gmvMaxCampaignMetrics": {
+    "period": "選択した期間の完全データ",
+    "realtime": "本日リアルタイム"
+  },
+  "gmvMaxCoverage": {
+    "exchange": "有効な為替レートのカバー率"
+  },
+  "gmvMaxOperations": {
+    "netProfit": "推定純利益",
+    "estimatedSource": "設定したコストモデルに基づく推定値",
+    "protectedSpend": "利益保護ラインを下回る広告費",
+    "spendCoverage": "広告費のコストカバー率",
+    "profitPriority": "予測利益への影響順",
+    "today": "本日の優先事項",
+    "todaySubtitle": "根拠が十分で、予測利益への影響が最も大きいものから確認してください。",
+    "noTodayActions": "対応が必要な最適化提案はありません。",
+    "projectedProfit": "予測利益の変化",
+    "projectedGmv": "予測 GMV の変化",
+    "confidence": "信頼度",
+    "sortProfit": "予測利益で並べ替え",
+    "selected": "{count} 件の提案を選択中",
+    "sameRiskRequired": "一括承認には同じリスクレベルが必要です",
+    "batchApprove": "選択項目を承認",
+    "batchApproved": "{count} 件の提案を処理しました。",
+    "clearSelection": "選択を解除",
+    "selectAction": "提案を選択",
+    "stop": "緊急停止",
+    "resume": "自動化を再開",
+    "stopActive": "TikTok への実際の書き込み操作は一時停止中です。",
+    "paused": "TikTok への実際の書き込み操作を一時停止しました。",
+    "resumed": "TikTok への実際の書き込み操作を再開しました。",
+    "lastSuccess": "最終成功実行",
+    "failures": "連続失敗",
+    "recoveryTasks": "復旧タスク",
+    "storeIssues": "ショップ問題センター",
+    "mustFix": "要対応",
+    "evidenceImage": "操作スクリーンショット",
+    "chooseImage": "画像を選択",
+    "submitEvidence": "検証に提出",
+    "confirmVerification": "プラットフォームの状態を確認",
+    "awaitingVerification": "証拠を保存しました。観察を開始する前に、プラットフォームの実際の状態を確認してください。",
+    "verificationStarted": "プラットフォームの状態を確認しました。3 配信日の観察を開始しました。",
+    "pendingHint": "提出後はまずプラットフォームの検証に入り、その後に観察が始まります。",
+    "verificationHint": "プラットフォームの実際の値が確認されてから観察が始まります。",
+    "verification": {
+      "title": "プラットフォームの状態の確認が必要です",
+      "reason": "外部操作は記録されましたが、プラットフォームの設定はまだ確認されていません。",
+      "solution": "Seller Center を再度開き、実際の値を照合して検証の証拠を記録してください。",
+      "completion": "値が一致した後、3 配信日の観察が始まります。"
+    }
+  },
+  "gmvMaxRecommendationUi": {
+    "suggestion": "提案",
+    "reason": "理由：",
+    "simulation": "シミュレーションのみ",
+    "simulationHint": "提案を記録するだけで、実際の配信は変更しません。",
+    "unchanged": "変更なし",
+    "notAvailable": "データ不足",
+    "statisticsPeriod": "集計期間",
+    "dateTo": "〜",
+    "actionTypes": {
+      "budget": "予算を調整",
+      "roi": "目標 ROI を調整",
+      "creative": "素材を管理",
+      "status": "配信ステータスを変更",
+      "session": "素材ブーストを作成",
+      "portfolio": "キャンペーン予算を移動",
+      "other": "配信を最適化"
+    },
+    "actions": {
+      "removeCreative": "この非効率な素材を一時停止",
+      "rotateCreative": "非効率な素材を差し替え",
+      "addCreative": "テスト用の新しい素材を追加"
+    },
+    "reasons": {
+      "creativeZeroOrders": "この素材は 2 完全配信日にわたってテスト予算を消化しましたが、注文が発生していません。",
+      "creativeBelowProfitFloor": "この素材は 3 件以上の注文がありますが、ROI が利益保護ラインの 70% を下回っています。",
+      "replacementRequired": "現在の素材は疲弊しているか広告費を浪費しているため、まず差し替えが必要です。",
+      "creativeSupplyRequired": "テストプールに新しい素材があと 1 件必要です。",
+      "creativeScaleReady": "この素材は利益ラインの 120% を超え、注文数の要件も満たしました。",
+      "validationScaleReady": "利益とペーシングの検証に合格しました。予算を少し増やして観察を続けてください。",
+      "campaignScaleReady": "2 完全配信日にわたり、ROI と予算消化率が拡大の要件を満たしました。",
+      "campaignBelowProtection": "2 完全配信日にわたり、ROI が利益保護ラインを下回りました。",
+      "zeroOrderPause": "広告費が目標獲得コストの 3 倍に達しましたが、注文が発生していません。",
+      "intradayOverspend": "本日の広告費の消化が速すぎる一方、効率が保護しきい値を下回っています。",
+      "zeroOrderReduce": "広告費が目標獲得コストの 1.5 倍に達しましたが、注文が発生していません。",
+      "restoreAction": "このアクションは前回の配信調整を元に戻します。",
+      "fallback": "現在の配信データからシステムが生成した提案です。詳細を開いて根拠を確認してください。"
+    }
+  },
+  "gmvMaxGuide": {
+    "kicker": "はじめに",
+    "title": "保護付き自動化まで 4 ステップ",
+    "connect": "TikTok を接続",
+    "connectAction": "OAuth 認証を完了",
+    "sync": "データを同期",
+    "syncAction": "アカウント、ショップ、キャンペーン、素材を読み込み",
+    "cost": "利益を設定",
+    "costAction": "ショップと商品のコストを入力",
+    "shadow": "シャドウ実行を検証",
+    "shadowAction": "バックテストを実行して提案を確認",
+    "done": "完了"
+  },
+  "gmvMaxCurrency": {
+    "display": "人民元で表示",
+    "sourceCurrency": "アカウント通貨",
+    "timezone": "アカウントのタイムゾーン",
+    "syncedField": "TikTok アカウントから同期",
+    "timezoneHint": "レポートと最適化のために自動同期されます",
+    "cnyRate": "人民元為替レート",
+    "cnyRateHint": "アカウント通貨 1 単位あたりの人民元額（自動同期）",
+    "automaticSource": "自動レート",
+    "syncPending": "アカウントの同期待ち",
+    "syncFailed": "自動同期に失敗しました",
+    "syncFailedHint": "自動為替レートを更新できませんでした。前回の有効なレートがあれば保持されます。アカウントを再同期して再試行してください。",
+    "updatedAt": "レート更新日時",
+    "pending": "レートが必要です",
+    "missingHint": "アカウントを同期すると、通貨、タイムゾーン、人民元為替レートが自動で読み込まれます。最適化には引き続きアカウント通貨が使用されます。",
+    "cnyUnit": "人民元",
+    "storeScope": "対象ショップ",
+    "legacyScope": "旧アカウント通貨ルール",
+    "inputConversionHint": "人民元で表示し、保存時にアカウント通貨に換算します"
+  },
+  "gmvMaxCatalog": {
+    "sync": "商品と素材を同期",
+    "products": "GMV MAX 商品",
+    "configured": "コスト設定済み",
+    "identities": "承認済み ID",
+    "videos": "利用可能な動画",
+    "lastSync": "カタログ最終同期",
+    "synced": "商品と素材のカタログを同期しました",
+    "status": "カタログ状態",
+    "syncedAt": "同期済み",
+    "notSynced": "未同期"
+  },
+  "gmvMaxData": {
+    "startDate": "開始日",
+    "endDate": "終了日",
+    "applyFilters": "適用",
+    "allStatuses": "すべてのステータス",
+    "allCampaigns": "すべてのキャンペーン",
+    "minSpend": "最低広告費",
+    "minOrders": "最低注文数",
+    "minRoi": "最低 ROI",
+    "minUtilization": "最低予算消化率 %",
+    "maxCpa": "最大 CPA",
+    "minCtr": "最低 CTR",
+    "applyMetrics": "指標を適用",
+    "previous": "前へ",
+    "next": "次へ",
+    "loadingPage": "このページを読み込み中...",
+    "pageSummary": "{current} / {total} ページ、全 {count} 件"
+  },
+  "gmvMaxPacing": {
+    "allStates": "すべてのペーシング状態",
+    "actualExpected": "実績 / 予測",
+    "window": "6 時間ウィンドウ",
+    "windowProgress": "完了",
+    "signal": "リアルタイムシグナル",
+    "samplesConfirmed": "サンプル確認済み",
+    "signalState": {
+      "insufficient_data": "データ不足",
+      "stale_data": "データが古い",
+      "single_point_anomaly": "単発の異常、観察中",
+      "normal": "正常",
+      "under_delivery": "配信不足",
+      "over_delivery": "配信過多",
+      "roi_decay": "ROI 低下",
+      "recovering": "回復中"
+    },
+    "state": {
+      "normal": "ペース通り",
+      "overspend": "前倒し消化",
+      "underspend": "配信不足",
+      "unstable": "データ不安定"
+    },
+    "hint": {
+      "normal": "消化額は保護ペース曲線に沿っています。",
+      "overspend": "消化額が想定曲線を大きく上回っています。",
+      "underspend": "配信が想定曲線を下回っています。本日のデータでは拡大を実行できません。",
+      "unstable": "アカウントタイムゾーンの単調増加サンプルが2件そろっていません。"
+    }
+  },
+  "gmvMaxOfficial": {
+    "storeCount": "ショップ",
+    "pendingSuggestions": "未対応の提案",
+    "protectedCampaigns": "利益保護キャンペーン",
+    "automatedCampaigns": "自動実行キャンペーン",
+    "suggestions": "提案",
+    "pending": "未対応",
+    "roiProtection": "ROI 保護",
+    "enhancements": "有効な強化機能",
+    "boostReady": "クリエイティブブースト準備完了",
+    "baseline": "基本最適化",
+    "protection": {
+      "eligible": "保護対象",
+      "risk": "利益下限未満",
+      "incomplete": "コスト未入力"
+    },
+    "creativeFunnel": "クリエイティブ学習ファネル",
+    "creativeFunnelHint": "同期した投稿をテスト中・有効・疲弊・損切りのキューに分類します。",
+    "trafficSignals": "クリエイティブのトラフィックシグナル",
+    "trafficSignalsHint": "平均クリック率・コンバージョン率・視聴深度からクリエイティブの劣化を検知します。",
+    "todayGuard": "本日のデータは無駄な消化の防止にのみ使用します。クリエイティブの除外には配信が完了した日のデータが必要です。",
+    "funnel": {
+      "measured": "データあり投稿",
+      "testing": "学習テスト",
+      "productive": "有効",
+      "fatigued": "疲弊",
+      "waste": "損切りキュー"
+    }
+  },
+  "gmvMaxCampaignWorkspace": {
+    "tabs": {
+      "overview": "キャンペーン概要",
+      "creatives": "キャンペーンのクリエイティブ",
+      "products": "キャンペーンの商品",
+      "automation": "自動化"
+    },
+    "profitGuard": "利益保護モデル",
+    "breakEvenRoi": "損益分岐 ROI",
+    "learning": "学習・拡大ステージ",
+    "costOverrides": "件のコスト設定",
+    "recentActions": "最近の最適化アクション"
+  },
+  "gmvMaxCreativeExperiment": {
+    "eyebrow": "クリエイティブ実験コントロール",
+    "subtitle": "このキャンペーンの保護付き探索、疲弊クリエイティブの差し替え、拡大準備の根拠を表示します。",
+    "state": "実験ステータス",
+    "states": {
+      "blocked": "ブロック中",
+      "supply_needed": "素材補充が必要",
+      "testing": "学習中",
+      "ready": "拡大可能",
+      "rotation_pending": "ローテーション待ち"
+    },
+    "activePool": "有効テストプール",
+    "missing": "件不足",
+    "testBudget": "テスト予算",
+    "perCreative": "クリエイティブごとの損切り額",
+    "explorationBudget": "探索予算",
+    "ofCampaignBudget": "キャンペーン予算に対する割合",
+    "winnerCap": "勝ちクリエイティブのシェア保護",
+    "advisoryCap": "推奨上限",
+    "testing": "件テスト中",
+    "candidateSupply": "新規候補",
+    "toReplace": "件差し替え対象",
+    "candidate": "次の候補",
+    "retiring": "差し替え対象",
+    "noCandidate": "利用可能な新しい素材がありません",
+    "noRetiring": "差し替えが必要な疲弊クリエイティブはありません",
+    "reviewAction": "アクションを確認",
+    "explorationShare": "探索予算の割合 %",
+    "minPool": "最小有効クリエイティブ数",
+    "signals": {
+      "profit_guard_incomplete": "自動探索の前に商品コストを入力してください",
+      "exploration_pool_incomplete": "有効な探索プールが目標を下回っています",
+      "candidate_supply_missing": "条件を満たす新しい動画がありません",
+      "fatigued_replacement_ready": "疲弊したクリエイティブを差し替えできます",
+      "waste_replacement_ready": "損切り対象のクリエイティブを差し替えできます",
+      "winner_protected": "勝ちクリエイティブは引き続き保護されます",
+      "test_budget_missing": "自動素材補充の前にテスト予算を設定してください"
+    }
+  },
+  "gmvMaxCreativeOutcome": {
+    "title": "クリエイティブローテーション結果",
+    "successful": "件の利益結果",
+    "empty": "クリエイティブアクションの実行前後でそれぞれ3日分の完全なデータがそろうと結果が表示されます。"
+  },
+  "gmvMaxCostScope": {
+    "campaign": "キャンペーン個別設定",
+    "storeDefault": "ショップのデフォルト"
+  },
+  "gmvMaxRateInput": {
+    "percentUnit": "%",
+    "placeholder": "例: 30",
+    "example": "30%の場合は30と入力してください。0.3とは入力しないでください。"
+  },
+  "gmvMaxSku": {
+    "title": "SKU の価格とコスト",
+    "subtitle": "販売可能な各 SKU を設定してください。SKU のコストが空欄の場合は、商品のデフォルト、次にショップのデフォルトを継承します。",
+    "add": "SKU を追加",
+    "remove": "SKU を削除",
+    "name": "SKU 名",
+    "price": "割引後の実売価格",
+    "actualPrice": "割引後の実売価格",
+    "catalogRange": "プラットフォームのカタログ価格帯",
+    "minimum": "最低カタログ価格",
+    "maximum": "最高カタログ価格",
+    "rangeWarning": "TikTok からはカタログ情報のみが返され、各 SKU の割引後の取引価格は返されていません。利益保護を有効にするには、すべての SKU と実売価格を追加してください。",
+    "empty": "SKU の詳細が設定されていません。複数 SKU の利益計算はブロックされたままです。",
+    "worstCase": "利益は各 SKU の割引後の実売価格で計算します。SKU の販売構成が取得できないため、保護 ROI 下限には設定済み SKU のうち最も利益の低いものを使用します。",
+    "inherited": "空欄の値は商品またはショップのデフォルトを継承します。",
+    "saved": "商品の割引価格とコストモデルを保存しました。"
+  },
+  "gmvMaxCostData": {
+    "allScopes": "すべてのコスト範囲",
+    "campaignOverrides": "キャンペーン商品の個別コスト",
+    "storeDefaults": "ショップ商品のデフォルトコスト",
+    "allCompleteness": "すべてのコスト状態",
+    "complete": "コスト入力済み",
+    "incomplete": "コスト未入力",
+    "completeness": "コスト状態",
+    "completeCount": "入力済み",
+    "incompleteCount": "コスト要入力",
+    "search": "商品名または ID で検索",
+    "empty": "この条件に一致する商品コストの記録はありません。",
+    "currency": "通貨",
+    "inheritedCurrency": "広告アカウントの通貨を継承",
+    "catalogHint": "商品カタログ情報が未同期です",
+    "contributionMargin": "貢献利益率",
+    "protectedFloor": "保護 ROI 下限",
+    "completeCostHint": "現在のデータは保存できます。割引後の実売価格とコストをすべて入力し、貢献利益がプラスになるまで、利益に基づく拡大はブロックされます。",
+    "importSuccess": "{count} 件の商品コスト記録を1回の処理でインポートしました。",
+    "price": "価格",
+    "inventory": "在庫",
+    "skuCount": "SKU 数",
+    "uncategorized": "未分類"
+  },
+  "gmvMaxCampaignLinks": {
+    "creatives": "キャンペーンのクリエイティブを表示",
+    "products": "キャンペーンの商品を表示"
+  },
+  "gmvMaxActionData": {
+    "allTypes": "すべてのアクション種別",
+    "allRisks": "すべてのリスクレベル",
+    "lowRisk": "低リスク",
+    "mediumRisk": "中リスク",
+    "highRisk": "高リスク",
+    "sortBy": "並び替え",
+    "sortTime": "時間順",
+    "sortRisk": "リスク順",
+    "ascending": "昇順",
+    "descending": "降順",
+    "actionSearch": "アクションの完全一致フィルター"
+  },
+  "gmvMaxCapabilities": {
+    "core_read": "アカウントデータの読み取り",
+    "campaign_write": "キャンペーン管理",
+    "product_read": "商品データの読み取り",
+    "creative_read": "クリエイティブデータの読み取り",
+    "creative_write": "クリエイティブ配信管理",
+    "status_write": "配信ステータス管理",
+    "session_read": "ブーストセッションの読み取り",
+    "session_write": "ブーストセッション管理"
+  },
+  "gmvMaxProductImage": {
+    "open": "商品画像を拡大",
+    "preview": "商品画像プレビュー",
+    "close": "画像プレビューを閉じる"
+  },
+  "gmvMaxVideoPreview": {
+    "open": "動画をプレビュー",
+    "title": "動画プレビュー",
+    "close": "動画プレビューを閉じる",
+    "lazyHint": "動画はプレビューを開いた後に読み込まれます",
+    "openBrowser": "ブラウザで開く"
+  },
+  "gmvMaxCreativeBlockers": {
+    "summary": "{costs} 件のキャンペーンでコストが不完全、{budgets} 件のキャンペーンでクリエイティブのテスト予算が未設定です。検証可能な保守的な提案のみを生成します。",
+    "configure": "コストとルールを設定"
+  },
+  "gmvMaxCreativeOptimize": {
+    "action": "クリエイティブを最適化",
+    "completed": "クリエイティブの最適化が完了し、補充・ブースト・ローテーション・除外の提案を {count} 件生成しました。",
+    "exclusionQueued": "クリエイティブを除外リストに追加し、確認待ちの除外アクションを作成しました。"
+  },
+  "gmvMaxNavigation": {
+    "collapse": "機能メニューを折りたたむ",
+    "expand": "機能メニューを展開"
+  },
+  "gmvMaxOperationStatus": {
+    "enable": "有効",
+    "enabled": "有効",
+    "disable": "無効",
+    "disabled": "無効",
+    "active": "配信中",
+    "available": "利用可能",
+    "authorized": "認証済み",
+    "ready": "準備完了",
+    "inactive": "未有効",
+    "deleted": "削除済み",
+    "cancelled": "キャンセル済み",
+    "ended": "終了"
+  },
+  "gmvMaxProfitCoverage": {
+    "label": "利益カバー率"
+  },
+  "gmvMaxProfit": {
+    "coverage": "利益カバー率",
+    "netProfit": "推定純利益",
+    "capitalEfficiency": "資金効率",
+    "atRiskSpend": "リスクのある消化額",
+    "testSpend": "新商品テスト消化額",
+    "scaleReady": "拡大可能なキャンペーン",
+    "empty": "コストを入力し、完了日のデータを同期すると利益サマリーが生成されます。"
+  },
+  "gmvMaxProductData": {
+    "allStates": "すべての商品ステータス",
+    "allAllocations": "すべてのトラフィックステータス",
+    "minScore": "最低スコア"
+  },
+  "gmvMaxBacktest": {
+    "title": "日次戦略リプレイ",
+    "subtitle": "過去の完了日をもとに、商品のテスト・検証・拡大・縮小の判断を再現します。",
+    "runs": "回のリプレイ",
+    "scope": "範囲",
+    "scaleUp": "拡大",
+    "scaleDown": "縮小",
+    "hold": "維持",
+    "transitions": "ステージ変化",
+    "productProof": "商品の根拠日数",
+    "productGateBlocks": "危険な拡大のブロック",
+    "costBlockedDays": "コストでブロックされた日数",
+    "missingEvidenceDays": "根拠不足の日数",
+    "coverageBlocks": "利益によるブロック",
+    "empty": "30日間のバックテストを実行すると、日次の戦略根拠が表示されます。"
+  },
+  "gmvMaxCalibration": {
+    "title": "利益の自動キャリブレーション",
+    "subtitle": "実際の利益結果に基づいて予算ステップを縮小・拡大します。安全上限は常に守られます。",
+    "active": "件の有効なキャリブレーション",
+    "source": "学習ソース",
+    "samples": "サンプル",
+    "winRate": "アクション勝率",
+    "profitLift": "平均利益変化",
+    "step": "予算ステップ係数",
+    "empty": "実測のアクション結果がまだありません。基本の戦略ステップを使用中です。",
+    "sources": {
+      "campaign": "キャンペーン",
+      "store": "ショップ",
+      "preset": "戦略プリセット",
+      "none": "サンプル不足"
+    },
+    "state": {
+      "learning": "学習中",
+      "conservative": "引き締め",
+      "neutral": "基本ステップ",
+      "accelerating": "加速"
+    }
+  },
+  "gmvMaxProductLab": {
+    "title": "新商品実験ラボ",
+    "subtitle": "商品キャンペーンの予算を増やす前に、商品の収益性・クリエイティブの根拠・トラフィック配分を個別に検証します。",
+    "products": "件の商品を分析済み",
+    "product": "商品",
+    "stage": "テスト段階",
+    "profit": "推定利益",
+    "allocation": "トラフィック配分",
+    "proof": "学習の根拠",
+    "nextAction": "次のアクション",
+    "creatives": "件のクリエイティブ",
+    "protected": "許可リストで保護",
+    "scaleReady": "拡大可能",
+    "scaleReadyHint": "利益・注文・クリエイティブの根拠をクリア",
+    "testing": "テスト中",
+    "testingHint": "商品とクリエイティブの根拠を蓄積中",
+    "atRisk": "リスクあり",
+    "atRiskHint": "トラフィックを増やす前に無駄を削減",
+    "costBlocked": "コストでブロック",
+    "costBlockedHint": "自動化の前に収益モデルを入力",
+    "empty": "商品別レポートを同期すると新商品の学習ループが始まります。",
+    "states": {
+      "blocked": "ブロック中",
+      "cold_start": "コールドスタート",
+      "testing": "テスト中",
+      "winner": "利益の勝ち商品",
+      "scale_ready": "拡大可能",
+      "stable": "安定",
+      "declining": "減退",
+      "losing": "赤字"
+    },
+    "allocationStates": {
+      "starved": "トラフィック不足",
+      "balanced": "バランス良好",
+      "overfunded": "トラフィック過多",
+      "blocked": "ブロック中"
+    },
+    "actions": {
+      "complete_costs": "コストを入力",
+      "collect_data": "データを収集",
+      "test_creatives": "クリエイティブをテスト",
+      "scale": "トラフィックを増やす",
+      "hold": "維持",
+      "reduce": "トラフィックを減らす",
+      "exclude": "拡大から除外"
+    },
+    "signals": {
+      "product_denied": "商品は拒否リストに登録されています",
+      "cost_data_incomplete": "コストデータが不完全です",
+      "product_new": "新商品のデータが少ないです",
+      "test_budget_exhausted": "テスト予算を使い切りましたが注文がありません",
+      "profit_floor_severely_breached": "ROI が利益下限を大きく下回っています",
+      "product_roi_decay": "商品の ROI が低下しています",
+      "profit_and_creative_proof": "利益と素材の検証に合格",
+      "product_profit_winner": "商品は利益を出しています",
+      "sample_building": "注文サンプルを蓄積中",
+      "below_profit_floor": "ROI が利益ラインを下回っています",
+      "performance_stable": "パフォーマンスは安定しています",
+      "product_protected": "商品は許可リストで保護されています"
+    }
+  },
+  "gmvMaxIntelligence": {
+    "portfolioTitle": "ショップ利益プール",
+    "portfolioSubtitle": "ショップの総予算を増やさずに、保護された予算を低迷中のキャンペーンから利益実績のあるキャンペーンへ移します。",
+    "transferReady": "移動可能な予算",
+    "protectedCapital": "保護された予算",
+    "donor": "予算の供給元",
+    "receiver": "拡大の受け入れ先",
+    "amount": "移動額",
+    "budgetBeforeAfter": "ショップ予算チェック",
+    "projectedProfit": "予想利益増加額",
+    "confidence": "信頼度",
+    "conserved": "予算は保たれています",
+    "notConserved": "予算が一致しません",
+    "noPortfolio": "利益と素材のデータが揃ってから成長を分析します。",
+    "fatigued": "疲弊した素材",
+    "creativeState": "学習状態",
+    "score": "品質スコア",
+    "roiTrend": "ROI トレンド",
+    "status": {
+      "proposed": "レビュー待ち",
+      "blocked": "保護済み"
+    },
+    "creativeStates": {
+      "new": "新規",
+      "testing": "テスト中",
+      "winner": "勝ち素材",
+      "stable": "安定",
+      "fatigued": "疲弊",
+      "waste": "無駄",
+      "blocked": "ブロック済み"
+    },
+    "reason": {
+      "insufficient_profit_coverage": "先にコストと利益のカバー率を補完してください",
+      "no_scale_ready_receiver": "予算を安全に追加できるキャンペーンがありません",
+      "no_eligible_donor": "予算を解放できる低効率キャンペーンがありません",
+      "profit_pool_reallocation": "利益向上が見込める移動候補",
+      "projected_profit_not_positive": "予想利益の改善がプラスではありません",
+      "portfolio_permission_required": "両方のキャンペーンで予算権限を有効にし、プロモーションモードを解除してください",
+      "no_compatible_pair": "適合する供給元と受け入れ先の組み合わせがありません"
+    }
+  },
+  "gmvMaxLearningFeedback": {
+    "actionProof": "アクション成功数",
+    "actionLearning": "アクション成功率",
+    "measuredActions": "件の測定済みアクション",
+    "outcomesTitle": "戦略結果の学習",
+    "outcomesSubtitle": "実行した予算または ROI アクションの前後 3 日間（完全日）を比較します。",
+    "result": "学習結果",
+    "roiBeforeAfter": "ROI 調整前 / 後",
+    "profitBeforeAfter": "利益 調整前 / 後",
+    "roiLift": "ROI の変化",
+    "profitLift": "利益の変化",
+    "successful": "改善",
+    "needsAdjustment": "要調整",
+    "noOutcomes": "アクション実行後、学習結果が出るまで完全日が 3 日必要です。",
+    "signals": {
+      "strategy_feedback_positive": "過去のアクションで改善しました",
+      "strategy_feedback_negative": "過去のアクションは調整が必要です"
+    }
+  },
+  "gmvMaxAdvanced": {
+    "tabs": {
+      "creatives": "素材",
+      "profit": "利益",
+      "actions": "アクション"
+    },
+    "shadow": "シャドウ",
+    "actions": {
+      "restore": "復元",
+      "backtest": "30 日バックテスト",
+      "import": "CSV をインポート",
+      "export": "CSV をエクスポート"
+    },
+    "fields": {
+      "profitFloor": "利益 ROI 下限",
+      "ruleName": "ルールグループ名",
+      "targetCpa": "目標 CPA",
+      "testBudget": "素材テスト予算",
+      "shadowMode": "シャドウモード",
+      "pilot": "パイロットキャンペーン",
+      "creative": "素材",
+      "spend": "消化額",
+      "store": "ショップ",
+      "productId": "商品 ID",
+      "product": "商品",
+      "price": "販売価格"
+    },
+    "permissions": {
+      "budget": "予算アクション",
+      "roi": "ROI アクション",
+      "creative": "素材アクション",
+      "status": "停止アクション",
+      "session": "ブーストセッション"
+    },
+    "creatives": {
+      "title": "素材パフォーマンス",
+      "subtitle": "完全日ごとの自社・アフィリエイト・商品カードのパフォーマンス。"
+    },
+    "profit": {
+      "title": "利益モデル",
+      "subtitle": "ショップのデフォルトと商品ごとの上書きで、保護 ROI 下限を決定します。",
+      "productOverride": "商品コストの上書き"
+    },
+    "cost": {
+      "purchaseCost": "仕入れコスト",
+      "firstMileCost": "ファーストマイルコスト",
+      "lastMileCost": "ラストマイルコスト",
+      "warehousingCost": "倉庫保管コスト",
+      "platformCommissionRate": "プラットフォーム手数料率",
+      "creatorCommissionRate": "クリエイター手数料率",
+      "expectedReturnRate": "想定返品率",
+      "returnLossRate": "返品損失率"
+    },
+    "notifications": {
+      "title": "Feishu 通知",
+      "enabled": "Feishu を有効化",
+      "target": "受信者 ID",
+      "daily": "日次サマリー"
+    },
+    "empty": {
+      "creatives": "素材パフォーマンスのデータがまだ同期されていません。"
+    }
+  },
+  "gmvMaxLearning": {
+    "tab": "成長",
+    "title": "商品テストと拡大の学習",
+    "subtitle": "完全日の利益、消化ペース、注文、素材の実績から、各キャンペーンをコールドスタートから成熟拡大まで分類します。",
+    "analyze": "成長を分析",
+    "analyzed": "成長ライフサイクル分析を更新しました。",
+    "stage": "ライフサイクル",
+    "score": "成長スコア",
+    "confidence": "信頼度",
+    "recentRoi": "直近の ROI",
+    "profitFloor": "利益ライン",
+    "trend": "ROI トレンド",
+    "creativeProof": "勝ち素材",
+    "actionProof": "アクション成功数",
+    "nextFocus": "次の重点",
+    "coverage": "学習カバー率",
+    "readyToScale": "拡大可能",
+    "profitAndPacingPassed": "利益とペースの基準をクリア",
+    "creativeGap": "素材の不足",
+    "needsWinner": "まだ勝ち素材が必要なキャンペーン",
+    "riskQueue": "回復キュー",
+    "recoveryFirst": "拡大前に効率を回復",
+    "actionLearning": "アクション成功率",
+    "measuredActions": "件の測定済みアクション",
+    "outcomesTitle": "戦略結果の学習",
+    "outcomesSubtitle": "実行した予算または ROI アクションの前後 3 日間（完全日）を比較します。",
+    "result": "学習結果",
+    "roiBeforeAfter": "ROI 調整前 / 後",
+    "profitBeforeAfter": "利益 調整前 / 後",
+    "roiLift": "ROI の変化",
+    "profitLift": "利益の変化",
+    "successful": "改善",
+    "needsAdjustment": "要調整",
+    "noOutcomes": "アクション実行後、学習結果が出るまで完全日が 3 日必要です。",
+    "fromStage": "{stage} から",
+    "empty": "完全日のデータを同期してから成長分析を実行してください。",
+    "stages": {
+      "cold_start": "コールドスタート",
+      "exploration": "探索期",
+      "validation": "検証期",
+      "scaling": "拡大期",
+      "mature": "成熟期",
+      "declining": "低迷期",
+      "blocked": "ブロック済み"
+    },
+    "stageHint": {
+      "cold_start": "コストと配信の実績を初期化",
+      "exploration": "注文を集め、素材の切り口をテスト",
+      "validation": "拡大前に再現性のある利益を確認",
+      "scaling": "保護された幅で予算を増額",
+      "mature": "効率を維持し、勝ち素材を更新",
+      "declining": "ROI を回復し、無駄を削減",
+      "blocked": "必要な利益データを入力"
+    },
+    "focus": {
+      "collect_data": "完全なデータを収集",
+      "test_creatives": "より多くの素材の切り口をテスト",
+      "validate_profit": "再現性のある利益を検証",
+      "scale_budget": "予算を段階的に拡大",
+      "hold_efficiency": "利益効率を維持",
+      "recover_efficiency": "効率を回復",
+      "complete_costs": "コストモデルを補完"
+    },
+    "signals": {
+      "cost_data_incomplete": "コストデータが不完全です",
+      "insufficient_complete_days": "完全日が不足しています",
+      "order_sample_small": "注文サンプルが少ないです",
+      "roi_above_scale_threshold": "ROI が拡大基準をクリアしました",
+      "roi_below_profit_floor": "ROI が利益ラインを下回っています",
+      "budget_absorption_strong": "予算の消化力が高いです",
+      "budget_absorption_weak": "予算の消化力が低いです",
+      "roi_trend_improving": "ROI トレンドが改善中",
+      "roi_trend_declining": "ROI トレンドが低下中",
+      "winning_creative_found": "勝ち素材が見つかりました",
+      "creative_winner_missing": "勝ち素材がありません",
+      "strategy_feedback_positive": "過去のアクションで改善しました",
+      "strategy_feedback_negative": "過去のアクションは調整が必要です"
+    }
+  },
+  "gmvMaxConsole": {
+    "search": "キャンペーン、ショップ、投稿、クリエイターを検索",
+    "allStores": "すべてのショップ",
+    "allTypes": "すべてのタイプ",
+    "clearFilters": "フィルターをクリア",
+    "connectedLive": "MCP 接続済み",
+    "total": "合計",
+    "protected": "保護済み",
+    "enabled": "有効",
+    "pilots": "件のパイロット",
+    "costCoverage": "コストカバー率",
+    "assets": "素材投稿",
+    "metricRows": "件の指標行",
+    "readiness": "キャンペーンの準備状況",
+    "readinessSubtitle": "キャンペーンを開いて、利益ライン、権限、自動化の状態を確認します。",
+    "viewAll": "すべて表示",
+    "automation": "自動化",
+    "automatic": "自動",
+    "manual": "手動",
+    "editPolicy": "ポリシーを編集",
+    "newRule": "新規ルール",
+    "boundCampaigns": "件の紐付けキャンペーン",
+    "createRule": "ルールグループを作成",
+    "campaignAssignments": "キャンペーンのルール割り当て",
+    "noRule": "ルールグループなし",
+    "configure": "設定",
+    "allow": "許可",
+    "deny": "拒否",
+    "lists": "保護リスト",
+    "entries": "件",
+    "noEntries": "許可・拒否のエントリはありません。",
+    "addProductCost": "商品コストを追加",
+    "available": "利用可能",
+    "unavailable": "利用不可",
+    "ruleEditor": "ルールグループエディター",
+    "productEditor": "商品コストエディター",
+    "actionDetail": "アクション詳細",
+    "strategy": "戦略",
+    "safetyMargin": "利益の安全マージン",
+    "executionMode": "実行モード",
+    "automationHint": "シャドウ検証の完了後にのみ、保護付き実行を有効にしてください。",
+    "shadowHint": "TikTok を変更せずに判断のみ記録します。",
+    "pilotHint": "実際の実行をこのパイロットキャンペーンに限定します。",
+    "permissions": "アクション権限",
+    "spend": "消化額",
+    "grossRevenue": "総収益",
+    "actualRoi": "実績 ROI",
+    "pacing": "予算消化ペース",
+    "averageUtilization": "平均予算消化率",
+    "completeRows": "件の完全日データ",
+    "previousCompleteDays": "過去の完全日",
+    "winners": "件の勝ち素材",
+    "flowTitle": "消化ペースとリターン",
+    "flowSubtitle": "直近 7 日間（完全日）。棒グラフは消化額と収益を比較し、数値は日次 ROI を示します。",
+    "completeData": "完全データ",
+    "noFlowData": "完全日の消化ペースデータがありません。",
+    "barValueRoi": "数値：ROI",
+    "storeControl": "複数ショップ管理",
+    "storeControlSubtitle": "ショップの健全性を比較し、個別の運用画面に入ります。",
+    "dailyBudget": "日予算",
+    "creativeOfficialSubtitle": "元に戻せる最適化を適用する前に、完全日の投稿とクリエイターのパフォーマンスを集計します。",
+    "posts": "投稿",
+    "creators": "クリエイター",
+    "post": "投稿 / ID",
+    "creator": "クリエイター",
+    "creatorProduct": "クリエイター / 商品",
+    "authorization": "認可",
+    "authorizedPosts": "測定済み投稿",
+    "zeroOrderWaste": "注文ゼロの無駄",
+    "play6s": "6 秒再生率",
+    "performance": "パフォーマンス",
+    "days": "日",
+    "unknownCreator": "不明なクリエイター",
+    "noCreators": "クリエイターのパフォーマンスデータがありません。",
+    "source": {
+      "all": "すべてのソース",
+      "owned": "自社",
+      "affiliate": "アフィリエイト",
+      "product_card": "商品カード"
+    },
+    "status": {
+      "all": "すべて",
+      "pending": "保留中",
+      "executed": "実行済み",
+      "failed": "失敗"
+    },
+    "flow": {
+      "fast": "速い",
+      "stable": "安定",
+      "slow": "遅い"
+    },
+    "performanceLabel": {
+      "winner": "好成績",
+      "testing": "テスト中",
+      "waste": "受注ゼロの浪費",
+      "watch": "要観察"
+    },
+    "permission": {
+      "budgetPermission": "予算",
+      "roiPermission": "目標 ROI",
+      "creativePermission": "クリエイティブ",
+      "statusPermission": "一時停止",
+      "sessionPermission": "セッションブースト"
+    }
+  },
+  "gmvMax": {
+    "title": "TikTok GMV MAX オプティマイザー",
+    "subtitle": "キャンペーン管理、保護された最適化提案、完全な変更履歴。",
+    "tabs": {
+      "overview": "概要",
+      "campaigns": "キャンペーン",
+      "recommendations": "最適化提案",
+      "policies": "ポリシー",
+      "audit": "接続と監査"
+    },
+    "actions": {
+      "refresh": "更新",
+      "sync": "データ同期",
+      "connect": "TikTok に接続",
+      "disconnect": "接続解除",
+      "evaluate": "今すぐ評価",
+      "approve": "承認",
+      "reject": "却下",
+      "save": "保存"
+    },
+    "metrics": {
+      "connections": "接続済みプロファイル",
+      "campaigns": "キャンペーン",
+      "pending": "審査待ち",
+      "automatic": "自動キャンペーン"
+    },
+    "connection": {
+      "title": "TikTok 接続",
+      "subtitle": "OAuth プロファイルは Creative Studio のアカウントとは分離されています。"
+    },
+    "scheduler": {
+      "title": "スケジューラー",
+      "subtitle": "アプリをトレイに隠しても同期は継続されます。",
+      "lastRun": "前回の実行",
+      "nextRun": "次回の実行",
+      "dataCutoff": "データ締め",
+      "previousDay": "前日（全日分）"
+    },
+    "campaigns": {
+      "title": "GMV MAX キャンペーン",
+      "subtitle": "認可済みの広告主・ショップの商品キャンペーンと LIVE キャンペーン。"
+    },
+    "recommendations": {
+      "title": "最適化提案",
+      "subtitle": "承認前に根拠データと具体的な変更値を確認します。"
+    },
+    "policies": {
+      "title": "キャンペーンポリシー",
+      "subtitle": "自動化はキャンペーンごとに個別に有効化します。"
+    },
+    "audit": {
+      "title": "変更監査",
+      "subtitle": "TikTok のリクエスト ID と実行結果はローカルに保存されます。"
+    },
+    "fields": {
+      "campaign": "キャンペーン",
+      "accountStore": "広告主 / ショップ",
+      "type": "タイプ",
+      "budget": "予算",
+      "targetRoi": "目標 ROI",
+      "status": "ステータス",
+      "updated": "更新日時",
+      "dataRange": "データ期間",
+      "averageRoi": "平均 ROI",
+      "utilization": "予算消化率",
+      "orders": "注文数",
+      "preset": "プリセット",
+      "minRoi": "最低 ROI",
+      "automation": "保護付き自動実行",
+      "promotionAutomation": "プロモーション期間の自動実行",
+      "time": "時間",
+      "action": "操作",
+      "requestId": "TikTok リクエスト ID"
+    },
+    "presets": {
+      "roi_guard": "ROI ガード",
+      "balanced_growth": "バランス成長",
+      "gmv_growth": "GMV 成長"
+    },
+    "types": {
+      "product": "商品",
+      "live": "LIVE"
+    },
+    "kinds": {
+      "scale_up": "拡大",
+      "scale_down": "縮小"
+    },
+    "status": {
+      "connected": "接続済み",
+      "disconnected": "切断済み",
+      "authorizing": "認可中",
+      "expired": "期限切れ",
+      "error": "エラー",
+      "running": "実行中",
+      "ready": "準備完了",
+      "pending": "保留中",
+      "approved": "承認済み",
+      "rejected": "却下済み",
+      "executing": "実行中",
+      "executed": "実行済み",
+      "failed": "失敗",
+      "succeeded": "成功",
+      "started": "開始済み"
+    },
+    "empty": {
+      "connections": "TikTok 接続はまだありません。",
+      "campaigns": "認可済みアカウントを同期するとキャンペーンが表示されます。",
+      "recommendations": "待機中または記録済みの提案はありません。",
+      "policies": "キャンペーンを同期するとポリシーが表示されます。",
+      "audit": "リモートでの変更はまだ実行されていません。"
+    },
+    "messages": {
+      "connected": "TikTok の認可が完了しました。",
+      "disconnected": "TikTok 接続を削除しました。",
+      "synced": "GMV MAX データを同期しました。",
+      "evaluated": "対象キャンペーンを評価しました。",
+      "approved": "提案を承認して実行しました。",
+      "rejected": "提案を却下しました。",
+      "policySaved": "キャンペーンポリシーを保存しました。"
+    },
+    "compatibilityError": "必要な MCP ツールが不足しているため、書き込み操作は無効です: {tools}"
+  },
+  "productReplacement": {
+    "refresh": "更新",
+    "close": "閉じる",
+    "promptDirty": "変更を反映するにはバージョンを保存してください",
+    "noFiltered": "一致する結果はありません",
+    "backToPlugins": "プラグインに戻る",
+    "eyebrow": "画像の一括編集",
+    "title": "商品置き換え",
+    "description": "シーン画像の環境と構図を保ったまま商品を置き換えます。",
+    "targetProduct": "対象商品",
+    "systemProduct": "保存済み商品",
+    "chooseProduct": "商品を選択",
+    "changeProduct": "商品を変更",
+    "selectFromProducts": "保存済み商品を見る",
+    "selectedProduct": "選択中の商品",
+    "referenceImagesShort": "枚の参考画像",
+    "uploadProduct": "商品画像をアップロード",
+    "customProduct": "カスタム商品",
+    "noProductImage": "商品の参考画像を1〜4枚追加してください",
+    "sceneImages": "シーン画像",
+    "images": "枚の画像",
+    "dropTitle": "シーン画像をここにドロップ",
+    "dropDescription": "JPG、PNG、WebP、GIF に対応しています",
+    "uploadScenes": "画像をアップロード",
+    "fromLibrary": "ライブラリから選択",
+    "remove": "削除",
+    "prompt": "プロンプト",
+    "manageVersions": "バージョン管理",
+    "activeVersion": "プロンプトバージョン",
+    "active": "使用中",
+    "promptPlaceholder": "置き換えルールを記述してください。最初の入力画像がシーン、以降の画像が商品の参考画像です。",
+    "promptLoadFailed": "プロンプトバージョンを読み込めませんでした。アプリを再起動してもう一度お試しください。",
+    "promptName": "バージョン名",
+    "saveVersion": "バージョンを保存",
+    "promptSaved": "プロンプトバージョンを保存しました。",
+    "confirmTitle": "バッチを確認",
+    "product": "対象商品",
+    "notSelected": "未選択",
+    "referenceImages": "商品の参考画像",
+    "variantsPerImage": "シーン画像あたりの生成数",
+    "estimatedTasks": "予想生成数",
+    "modelNote": "設定で構成した画像編集モデルを使用します。結果は素材ライブラリに追加されます。",
+    "start": "置き換えを開始",
+    "processing": "作成中...",
+    "validation": "先に商品の参考画像、シーン画像、プロンプトバージョンを選択してください。",
+    "batchCreated": "バッチを作成し、処理を開始しました。",
+    "output": "出力",
+    "taskHistory": "バッチ履歴",
+    "historyDescription": "生成履歴を確認・管理します",
+    "historyRecords": "件",
+    "allResults": "すべて",
+    "imageResults": "画像",
+    "completed": "枚完了",
+    "tasks": "件のタスク",
+    "noBatches": "商品置き換えのバッチはまだありません",
+    "promptManagement": "プロンプトバージョン",
+    "activate": "有効化",
+    "edit": "編集",
+    "copy": "バージョンをコピー",
+    "rollback": "このバージョンに戻す",
+    "newPrompt": "新規バージョン",
+    "pause": "バッチを一時停止",
+    "resume": "バッチを再開",
+    "cancel": "バッチをキャンセル",
+    "retryFailed": "失敗した項目を再試行",
+    "export": "結果をエクスポート",
+    "batchExport": "すべてエクスポート",
+    "exported": "エクスポート済み",
+    "selectExportable": "エクスポート可能を選択",
+    "selectResult": "結果を選択",
+    "openLocation": "ファイルの場所を表示",
+    "status": {
+      "queued": "待機中",
+      "processing": "処理中",
+      "paused": "一時停止中",
+      "completed": "完了",
+      "partial_failed": "一部失敗",
+      "failed": "失敗",
+      "cancelled": "キャンセル済み"
+    }
+  },
+  "productWatermark": {
+    "hero": {
+      "description": "商品画像を一括でトリミングし、再利用可能な透過ブランド透かしを適用します。"
+    },
+    "sections": {
+      "template": "透かしテンプレート",
+      "images": "商品画像",
+      "export": "処理とエクスポート"
+    },
+    "labels": {
+      "savedTemplates": "{count} 件保存済み",
+      "chooseSaved": "保存済みテンプレートを選択",
+      "transparent": "透過透かし",
+      "newTemplate": "テンプレートを追加",
+      "dropTemplate": "1:1 の透過テンプレートをここにドロップ",
+      "templateRules": "PNG または WebP、アルファチャンネル付きの正方形",
+      "imageCount": "{count} 枚",
+      "selected": "{selected} / {total} を選択中",
+      "dropImages": "商品画像をここにドロップ",
+      "supportedImages": "JPG、PNG、WebP（中央を基準に正方形にトリミング）",
+      "queue": "処理キュー",
+      "squareOutput": "正方形",
+      "outputFolder": "エクスポート先フォルダー",
+      "format": "出力形式",
+      "crop": "画像トリミング",
+      "background": "透過部分",
+      "centerSquare": "中央の正方形",
+      "white": "白で塗りつぶし",
+      "results": "結果",
+      "succeeded": "成功 {count}",
+      "failed": "失敗 {count}"
+    },
+    "placeholders": {
+      "template": "テンプレートを選択",
+      "templateName": "テンプレート名",
+      "outputFolder": "フォルダー未選択"
+    },
+    "actions": {
+      "back": "プラグインに戻る",
+      "rename": "名前を変更",
+      "delete": "テンプレートを削除",
+      "chooseTemplate": "テンプレート画像を選択",
+      "saveTemplate": "テンプレートを保存",
+      "chooseImages": "画像を選択",
+      "chooseFromLibrary": "素材ライブラリから選択",
+      "clear": "クリア",
+      "selectAll": "すべて選択",
+      "clearSelection": "選択を解除",
+      "removeImage": "画像を削除",
+      "chooseFolder": "フォルダーを選択",
+      "process": "処理して JPEG でエクスポート",
+      "processing": "処理中...",
+      "retryFailed": "失敗した画像を再試行"
+    },
+    "empty": {
+      "images": "商品画像が追加されていません"
+    },
+    "pickers": {
+      "template": "透過透かしテンプレートを選択",
+      "images": "商品画像を選択",
+      "output": "エクスポート先フォルダーを選択"
+    },
+    "prompts": {
+      "rename": "テンプレート名",
+      "delete": "このテンプレートを削除しますか？"
+    },
+    "errors": {
+      "templateFormat": "テンプレートは PNG または WebP 形式である必要があります。",
+      "templateNameAndFile": "テンプレート画像を選択し、名前を入力してください。",
+      "noSupportedImages": "対応する画像が見つかりません。JPG、PNG、WebP ファイルを選択してください。",
+      "selectTemplate": "先に透かしテンプレートを選択してください。",
+      "selectImages": "先に商品画像を追加してください。",
+      "selectOutput": "先にエクスポート先フォルダーを選択してください。"
+    },
+    "messages": {
+      "templateSaved": "テンプレートを保存しました。",
+      "processed": "完了: 成功 {success} 件、失敗 {failed} 件。"
+    }
+  },
+  "livePhoto": {
+    "hero": {
+      "back": "プラグインに戻る",
+      "eyebrow": "Live Photo プラグイン",
+      "title": "商品の参考画像からそのままエクスポートできる Live Photo 素材を生成します。",
+      "desc": "専用のプラグインワークスペースで、プレビュー可能なモーションペアの作成、プロンプトロックの確認、Apple 形式バンドルのエクスポート、ローカル出力の表示を行えます。",
+      "refresh": "更新",
+      "completed": "完了"
+    },
+    "tabs": {
+      "reference": "参考画像から作成",
+      "library": "ライブラリ / エクスポート"
+    },
+    "reference": {
+      "title": "参考画像で置き換え",
+      "lock": "商品のみ置き換えロック",
+      "referenceImage": "参考画像",
+      "referencePlaceholder": "モデル写真または実物の商品写真を選択",
+      "pick": "選択",
+      "product": "商品"
+    },
+    "rules": {
+      "title": "実行ルール",
+      "version": "V1 デフォルト",
+      "items": {
+        "identity": "人物の同一性、ポーズ、構図、照明、シーンレイアウトを維持します。",
+        "replaceOnly": "選択した商品スナップショットを使って商品のみを置き換えます。",
+        "motion": "まず AI 動画モデルを呼び出して目標の動画クリップを生成します。",
+        "package": "生成した動画を Live Photo に変換し、`.jpg + .mov + manifest` を出力パッケージにまとめます。"
+      }
+    },
+    "library": {
+      "title": "ライブラリとエクスポート",
+      "emptyTitle": "Live Photo のアイテムはまだありません。",
+      "emptyDesc": "まず商品の参考画像から作成してください。",
+      "packagingMetadata": "パッケージメタデータ",
+      "preview": "プレビュー",
+      "metadata": "メタデータ",
+      "reveal": "フォルダを開く",
+      "retry": "再試行",
+      "regenerate": "再生成",
+      "remove": "削除"
+    },
+    "actions": {
+      "creating": "作成中...",
+      "createLivePhoto": "Live Photo を作成",
+      "exporting": "エクスポート中...",
+      "exportSelected": "選択項目をエクスポート"
+    },
+    "status": {
+      "completed": "完了",
+      "failed": "失敗",
+      "processing": "処理中",
+      "draft": "下書き"
+    },
+    "metadata": {
+      "videoTagged": "動画メタデータを書き込み済み",
+      "videoFallback": "動画メタデータ（フォールバック）",
+      "pending": "メタデータ未生成"
+    },
+    "pickers": {
+      "referenceImageTitle": "参考画像を選択",
+      "imagesFilter": "画像",
+      "exportDirectoryTitle": "エクスポート先を選択"
+    },
+    "messages": {
+      "referenceCreated": "参考 Live Photo アイテムを作成しました。",
+      "retried": "Live Photo アイテムを再試行しました。",
+      "regenerated": "Live Photo アイテムを再生成しました。",
+      "exportedCount": "{count} 件をエクスポートしました。"
+    },
+    "workspace": {
+      "hint": "参考画像タスクとライブラリをすばやく切り替え",
+      "referenceNote": "現在のアスペクト比でタスクを一括作成",
+      "referenceUploadTitle": "クリックしてアップロード、または画像をここにドロップ",
+      "referenceUploadDesc": "JPG、PNG、WEBP に対応。幅 2000 px 以上の画像を推奨します。",
+      "materialLibrarySelect": "背景変更画像から選択",
+      "materialLibraryDesc": "背景変更画像ライブラリを開き、生成済みの画像をまとめて選択します。",
+      "materialLibraryEmpty": "利用できる未紐付けの商品画像がありません。",
+      "materialLibraryAddSelected": "参考画像を追加",
+      "selected": "選択済み",
+      "selectAll": "すべて選択",
+      "clear": "クリア",
+      "previousPage": "前へ",
+      "nextPage": "次へ",
+      "perPage": "表示件数",
+      "referenceQueuedSuffix": "枚の画像が待機中です。参考画像をさらに追加できます。",
+      "pendingTasks": "作成待ちタスク",
+      "referenceTaskList": "参考画像タスク一覧",
+      "missingImage": "画像が見つかりません",
+      "createTaskPrefix": "Live Photo タスクを作成",
+      "referenceSafe": "商品の参考データを読み取って差し替え画像を生成し、続けて動画と Live Photo を出力します。",
+      "outputTitle": "出力について",
+      "outputDesc": "参考画像タスクでは差し替え画像、モーションプレビュー、Live Photo を生成し、ライブラリからまとめてエクスポートできます。",
+      "previewStats": "プレビューと統計",
+      "settingsTitle": "生成設定",
+      "standardPackage": "Apple Live Photo 標準パッケージ",
+      "recommended": "おすすめ",
+      "standardPackageDesc": "iOS 端末でプレビュー・利用できる標準準拠の JPG、MOV、manifest ファイルを生成します。",
+      "resolution": "解像度",
+      "frameRate": "フレームレート",
+      "quality": "画質",
+      "itemUnit": "件",
+      "filter": "絞り込み",
+      "referenceCreatedPrefix": "作成済み",
+      "referenceCreatedSuffix": "件の参考画像タスク。",
+      "runtimeLogTitle": "実行ログ",
+      "primaryImage": "Live Photo メイン画像",
+      "primaryImageRequired": "この商品には Live Photo メイン画像がないため、差し替えタスクを作成できません。",
+      "qualityGateTitle": "プロンプトバージョン",
+      "qualityGateDesc": "待機中のタスクは有効なバージョンを使用し、商品の差し替え完了後に動画生成へ進みます。",
+      "passRate": "合格率",
+      "averageScore": "平均スコア",
+      "retryCount": "再試行回数",
+      "cacheHits": "キャッシュヒット",
+      "promptVersion": "プロンプトバージョン",
+      "activeVersion": "有効",
+      "versionName": "バージョン名",
+      "promptContent": "プロンプト内容",
+      "updateVersion": "バージョンを更新",
+      "copyVersion": "新規としてコピー",
+      "activateVersion": "バージョンを有効化",
+      "productRulesHint": "{slot} には商品情報が自動で入ります。保存して有効化した変更は次の動画から反映されます。",
+      "rollbackVersion": "ロールバック用コピーを作成",
+      "motionStrategy": "モーション戦略",
+      "motionStrategyDesc": "この設定は保存され、参考画像タスク・再試行・復旧に使用されます。",
+      "referenceMotion": "参考画像のデフォルトモーション",
+      "exportSettingsDesc": "エクスポート設定は保存され、エクスポート時の解像度・フレームレート・圧縮に適用されます。",
+      "saving": "保存中...",
+      "saveSettings": "Live Photo 設定を保存",
+      "running": "実行中",
+      "paused": "一時停止",
+      "successNotExported": "エクスポート待ち",
+      "successExported": "エクスポート済み",
+      "successNotSubtitled": "字幕なし",
+      "viewMode": "表示モード",
+      "gridView": "グリッド表示",
+      "listView": "リスト表示",
+      "clearFiltered": "絞り込み中の選択を解除",
+      "selectFiltered": "絞り込み結果を選択",
+      "retryFailed": "失敗分を再試行",
+      "resumePaused": "一時停止分を再開",
+      "pauseRunning": "実行中を一時停止",
+      "batchDelete": "一括削除",
+      "batchSubtitles": "一括字幕",
+      "selectProduct": "商品を選択",
+      "retryGuard": "再試行ガード",
+      "retrySettingsTitle": "画像の再試行設定",
+      "retrySettingsDesc": "画像準備の品質チェックで自動再試行する最大回数を設定します。",
+      "retryAutomaticRecovery": "自動復旧",
+      "retryAttemptUnit": "回",
+      "retryManualOnly": "0 にすると手動復旧のみになります。",
+      "retryMaximum": "最大再試行回数",
+      "retryRangeHint": "0〜20 の値を指定してください。新規作成および手動再試行した画像タスクに適用されます。",
+      "retrySave": "設定を保存",
+      "retrySettingsSaved": "再試行設定を保存しました",
+      "qualityChecker": "商品の位置を自動検出",
+      "qualityCheckerDesc": "オンにすると AI が参考画像内の商品を見つけます。オフの場合は画像の中央を差し替えます。差し替え画像は採点されません。",
+      "continueWithVideo": "画像レビューをスキップして動画生成を続行",
+      "continueWithVideoShort": "動画生成を続行",
+      "continueWithVideoStarted": "画像レビューをスキップし、動画生成を開始しました",
+      "revertSubtitles": "字幕を元に戻す",
+      "materialUsed": "使用済み",
+      "materialUnused": "未使用",
+      "materialDerived": "背景変更画像"
+    }
+  },
+  "tiktokCreative": {
+    "generationMode": {
+      "label": "生成モード",
+      "referenceToVideo": "参考画像から動画",
+      "imageToVideo": "最初のフレームから動画",
+      "imageToVideoHint": "First and last frame を使用：最初のフレームは生成画像、最後のフレームは中央を {p0}% ズームインした画像です。",
+      "zoomPercentLabel": "最後のフレームのズーム"
+    },
+    "retry": {
+      "guard": "再試行ガード",
+      "title": "画像の再試行設定",
+      "description": "画像準備の品質チェックで自動再試行する最大回数を設定します。",
+      "automaticRecovery": "自動復旧",
+      "attemptUnit": "回",
+      "manualOnly": "0 にすると手動復旧のみになります。",
+      "maximum": "最大再試行回数",
+      "rangeHint": "0〜20 の値を指定してください。新規作成および手動再試行した画像タスクに適用されます。",
+      "save": "設定を保存",
+      "saving": "保存中...",
+      "saved": "再試行設定を保存しました",
+      "qualityChecker": "商品の位置を自動検出",
+      "qualityCheckerDesc": "オンにすると AI が参考画像内の商品を見つけます。オフの場合は画像の中央を差し替えます。差し替え画像は採点されません。",
+      "continueWithVideo": "画像レビューをスキップして動画生成を続行",
+      "continueWithVideoShort": "動画生成を続行",
+      "continueWithVideoStarted": "画像レビューをスキップし、動画生成を開始しました"
+    },
+    "material": {
+      "derivedOnly": "素材のコンプライアンス保護のため、背景変更画像のみ選択できます。",
+      "empty": "利用できる背景変更画像がありません。",
+      "filterLabel": "素材ステータス",
+      "filterAll": "すべて",
+      "selected": "件選択中"
+    },
+    "videoPreview": {
+      "fileInfo": "ファイル情報",
+      "fileName": "ファイル名",
+      "createdAt": "作成日時"
+    },
+    "account": {
+      "search": "アカウント名または ID で検索...",
+      "allStatus": "すべてのステータス",
+      "enabled": "有効",
+      "disabled": "無効",
+      "add": "アカウントを追加",
+      "cookieInfo": "Cookie",
+      "statusLabel": "ステータス",
+      "actions": "操作",
+      "priority": "優先度",
+      "ready": "タスクに使用可能",
+      "paused": "一時停止中",
+      "noMatch": "一致するアカウントがありません",
+      "page": "件/ページ"
+    },
+    "revertSubtitles": "字幕を元に戻す"
+  },
+  "cloneWorkflow": {
+    "uploadReference": "バズ動画をアップロード",
+    "analyzeScript": "バズ動画の台本を分析",
+    "breakdownShots": "ショット台本に分解",
+    "generateVariants": "台本バリエーションを生成・採点",
+    "generateStoryboards": "絵コンテを一括生成",
+    "generateVideoShots": "上位 3 本の動画ショットを生成",
+    "exportFinal": "結合して完成動画をエクスポート",
+    "currentAction": "現在の操作",
+    "advanced": "詳細設定",
+    "retryFailed": "失敗項目を再試行",
+    "onlyMissing": "不足分のみ補完",
+    "costConfirmTitle": "AI 動画のコスト確認",
+    "costConfirmDesc": "今回は多くの動画案が生成され、AI コストが増える可能性があります。まずは上位 3 本に絞ることをおすすめします。",
+    "disabledReason": "先に前のステップを完了してください",
+    "steps": {
+      "uploadAnalyze": "バズ動画をアップロード・分析",
+      "modelProduct": "モデルと商品の一貫性",
+      "storyboardVideo": "絵コンテと動画を一括生成",
+      "exportFinal": "完成動画をエクスポート"
+    },
+    "actions": {
+      "uploadAnalyze": "バズ動画をアップロード・分析（台本候補 3 件）",
+      "generateConsistency": "モデル／商品の一貫性素材を生成",
+      "batchStoryboardVideo": "絵コンテを一括生成し上位 3 本の動画を作成",
+      "exportFinal": "結合して完成動画をエクスポート"
+    },
+    "status": {
+      "running": "実行中",
+      "failed": "失敗",
+      "done": "完了",
+      "current": "現在",
+      "pending": "待機中"
+    }
+  },
+  "tplx": {
+    "pageSub": "売れる動画を再利用できる編集テンプレートに。ショット構成、テンポ、カメラワーク、トランジション、コピーをまとめて管理します。",
+    "aiImport": "AI で動画を取り込む",
+    "newBlank": "新規テンプレート",
+    "presets": "スタイルプリセットを適用",
+    "search": "テンプレートを検索",
+    "sourceAi": "AI 取り込み",
+    "sourceClone": "クローン設計図",
+    "sourceManual": "手動",
+    "segCount": "{n} セグメント",
+    "newNamePh": "新しいテンプレート名",
+    "create": "作成",
+    "cancel": "キャンセル",
+    "emptyList": "一致するテンプレートがありません。",
+    "emptyTitle": "売れる動画から始める",
+    "emptyDesc": "動画を取り込むと、AI がカット点、各セグメントの役割、カメラワーク、トランジションを検出し、一括リミックスにすぐ使えるテンプレートを作成します。",
+    "step1": "参考動画を選ぶ",
+    "step2": "AI がショットとテンポを分解",
+    "step3": "確認してテンプレートとして保存",
+    "saving": "保存中…",
+    "saved": "自動保存しました",
+    "useForMix": "一括リミックスに使用",
+    "duplicate": "複製",
+    "copySuffix": "コピー",
+    "delete": "削除",
+    "kpiDuration": "出力の長さ",
+    "kpiSegments": "セグメント数",
+    "kpiAvgShot": "セグメント平均",
+    "kpiTransition": "トランジション",
+    "hardcut": "ハードカット",
+    "transitionCount": "{n} 種類",
+    "timeline": "ショットタイムライン",
+    "timelineHint": "幅は各セグメントの平均の長さに対応します。ドラッグで並べ替え、クリックで右側で編集できます。",
+    "addSegPh": "新しいセグメント（例：proof / cta）",
+    "addSeg": "セグメントを追加",
+    "refTitle": "参考動画の分解",
+    "refMeta": "{name} · {dur}s · {n} ショット",
+    "aiSummary": "AI の解釈",
+    "sellingLogic": "セールスロジック",
+    "hookLine": "フック",
+    "ctaLine": "行動喚起",
+    "shotVoice": "ナレーション",
+    "shotCaption": "キャプション",
+    "editorTitle": "テンプレートルール",
+    "editorDesc": "動画全体の構成・音声・字幕・映像の出力ルールです。変更は自動保存されます。",
+    "segPanel": "セグメント設定",
+    "segPanelHint": "タイムライン上のセグメントを選んで調整します。",
+    "segDur": "長さの範囲（秒）",
+    "segZoom": "ズーム",
+    "segMoveX": "水平パン",
+    "segMoveY": "垂直パン",
+    "segMotion": "モーション",
+    "moveUp": "前へ",
+    "moveDown": "後へ",
+    "removeSeg": "セグメントを削除",
+    "rulesTitle": "ルール概要",
+    "ruleSkip": "イントロをスキップ",
+    "ruleShuffle": "順序",
+    "ruleAudio": "元の音声",
+    "ruleTts": "AI音声",
+    "ruleTitle": "画面タイトル",
+    "ruleSubtitle": "字幕",
+    "ruleBgm": "BGM",
+    "on": "オン",
+    "off": "オフ",
+    "keep": "保持",
+    "mute": "ミュート",
+    "fixedOrder": "固定順",
+    "shuffleKeep": "ランダム（先頭{n}本固定）",
+    "bgmCount": "{n}曲",
+    "motion": {
+      "static": "固定",
+      "zoom_in": "ズームイン",
+      "zoom_out": "ズームアウト",
+      "pan_left": "左パン",
+      "pan_right": "右パン",
+      "shake": "手ブレ",
+      "fast_cut": "高速カット"
+    },
+    "seg": {
+      "hook": "フック",
+      "pain": "悩み",
+      "show": "商品紹介",
+      "detail": "ディテール",
+      "scene": "使用シーン",
+      "proof": "信頼の証拠",
+      "offer": "価格・特典",
+      "cta": "CTA"
+    },
+    "importTitle": "AIで動画からテンプレートを作成",
+    "importDesc": "売れている動画や参考動画を選んでください。AIがショット構成、テンポ、カメラワーク、コピーを抽出します。AIクレジットを消費します。",
+    "pickVideo": "動画ファイルを選択",
+    "pickHint": "mp4 / mov / mkv / webm に対応、60秒以内を推奨",
+    "folderTitle": "フォルダのテンポを分析（AI不使用）",
+    "folderDesc": "複数動画の長さとカット頻度だけを集計し、テンポテンプレートを作成します。",
+    "folderRun": "フォルダを分析",
+    "analyzing": "{name}を分析中",
+    "stageCut": "カット点を検出中",
+    "stageFrames": "キーフレームを抽出中",
+    "stageAi": "AIが各セグメントの役割とコピーを解析中",
+    "stageBuild": "テンプレート設定に変換中",
+    "elapsed": "経過 {s}秒",
+    "reviewName": "テンプレート名",
+    "reviewDur": "動画の長さ",
+    "reviewShots": "ショット数",
+    "reviewSegs": "セグメント",
+    "reviewRatio": "アスペクト比",
+    "keepVoice": "検出したナレーションを保存",
+    "keepVoiceHint": "ナレーション文案プールに保存します（音声はオフのまま）",
+    "keepCaption": "検出したテロップを保存",
+    "keepCaptionHint": "タイトルプールに保存します（デフォルトは非表示）",
+    "scriptWarn": "AIコピー解析に失敗したため、映像のテンポのみで構成を作成しました：{msg}",
+    "reselect": "別の動画を選ぶ",
+    "saveTpl": "テンプレートとして保存",
+    "failed": "解析に失敗しました",
+    "retry": "再試行",
+    "notSupported": "動画解析はデスクトップアプリでのみ利用できます。",
+    "shotsTitle": "検出したショット"
+  },
+  "tpl": {
+    "defaultName": "基本テンプレート",
+    "newNamePh": "新しいテンプレート名を入力",
+    "totalDur": "合計時間：{min}-{max}秒",
+    "styleAnalyzeDone": "分析が完了し、テンプレートを作成しました。",
+    "styleAnalyzeFailed": "分析に失敗しました",
+    "newSegPrompt": "絵コンテのセグメント名を入力",
+    "newSegDefault": "新規セグメント",
+    "segDup": "そのセグメント名はすでに存在します。",
+    "minTwoSeg": "テンプレートには少なくとも2つのセグメントが必要です。",
+    "segDur": "長さ {min}-{max}秒",
+    "navLibrary": "テンプレートライブラリ",
+    "navStudio": "テンプレート編集",
+    "navSubtitlePresets": "字幕プリセット",
+    "navVoiceLibrary": "ボイスライブラリ",
+    "sidebarTitle": "テンプレートワークスペース",
+    "pageSub": "テンプレート、字幕、音声、構成設定を編集",
+    "wsHintStudio": "現在のテンプレートの構成と主な設定をここで編集します。",
+    "wsHintLibrary": "ライブラリからテンプレートを閲覧・再利用します。",
+    "wsHintSubtitle": "字幕のスタイル、レイアウト、フォントを管理します。",
+    "wsHintVoice": "ボイス役、話速、ピッチ、ミックスを設定します。",
+    "presetNaturalTitle": "ナチュラル販促",
+    "presetNaturalDesc": "安定したテンポで、通常の商品紹介に最適です。",
+    "presetFastTitle": "スピード重視",
+    "presetFastDesc": "カットを速くし、フックとコンバージョンを強調します。",
+    "presetCinematicTitle": "シネマティック",
+    "presetCinematicDesc": "安定したショットで上質な商業映像風に仕上げます。",
+    "presetModalTitle": "テンプレートプリセットを選択",
+    "presetModalDesc": "テンプレート「{name}」にプリセット設定を適用します。",
+    "symbolLibModalTitle": "記号テンプレートライブラリ",
+    "symbolLibHint": "タイトルや字幕で使う記号スニペットを管理します。",
+    "symbolLibColLabel": "ラベル",
+    "symbolLibColText": "内容",
+    "symbolLibAdd": "記号を追加",
+    "symbolLibReset": "初期設定に戻す",
+    "symbolLibNewLabel": "新しい記号",
+    "overlayGroupTitlePh": "タイトル文を入力"
+  },
+  "cloneView": {
+    "videoStage": {
+      "title": "ショット動画を生成",
+      "description": "ショットの確認・生成・再試行を行います。",
+      "primaryAction": "残りのショットを生成",
+      "listTab": "ショット一覧",
+      "settingsTab": "生成設定",
+      "retryFailed": "失敗分を再試行",
+      "refreshStatus": "ステータスを更新",
+      "filters": {
+        "all": "すべて",
+        "ready": "完了",
+        "failed": "失敗",
+        "pending": "未完了"
+      },
+      "stats": {
+        "ordered": "順番に生成",
+        "failedPending": "失敗・要確認"
+      },
+      "columns": {
+        "shot": "ショット",
+        "frame": "フレーム",
+        "script": "画面説明 / セリフ",
+        "duration": "長さ",
+        "motion": "カメラワーク",
+        "status": "ステータス",
+        "actions": "操作"
+      },
+      "noFrame": "フレームなし",
+      "actionPreview": "プレビュー",
+      "actionRegenerate": "再生成",
+      "actionRetryQuery": "再照会",
+      "previewTag": "ライブプレビュー",
+      "previewTitle": "プレビューパネル",
+      "emptyPreviewTitle": "プレビューできるショットがありません",
+      "emptyPreviewDescription": "左側でショットを選択するか、生成完了までお待ちください。",
+      "currentShot": "現在のショット",
+      "notSelected": "未選択",
+      "scriptTitle": "ショット台本",
+      "noScript": "このショットにはまだ台本がありません。",
+      "motionLabel": "カメラワーク",
+      "productRoleLabel": "商品の役割",
+      "referenceFrame": "参考フレーム",
+      "noReferenceFrame": "参考フレームなし",
+      "modelLabel": "モデル",
+      "taskIdLabel": "タスクID"
+    }
+  },
+  "cloneTasks": {
+    "title": "バズ動画クローン",
+    "desc": "参考動画をクローンし、管理しやすいプロジェクト成果物を生成します。",
+    "selectedCount": "{count}件のタスクを選択中",
+    "materialCount": "画像{images}枚 / 動画{videos}本",
+    "allMaterials": "すべての素材",
+    "stats": {
+      "all": "すべてのタスク",
+      "allDesc": "タスク総数",
+      "draft": "下書き",
+      "draftDesc": "未完成のタスク",
+      "running": "実行中",
+      "runningDesc": "処理中のタスク",
+      "completed": "完了",
+      "completedDesc": "完了したタスク",
+      "failed": "失敗",
+      "failedDesc": "失敗したタスク",
+      "pendingOutput": "出力待ち",
+      "pendingOutputDesc": "完成動画はまだありません"
+    },
+    "groups": {
+      "all": "すべてのタスク",
+      "ungrouped": "未分類",
+      "more": "その他のグループ",
+      "create": "グループを作成"
+    },
+    "steps": {
+      "reference": "参考動画分析",
+      "script": "台本生成",
+      "identity": "キャラクター設定画",
+      "storyboard": "絵コンテ設計",
+      "videos": "ショット動画",
+      "compose": "最終合成",
+      "pending": "未開始"
+    },
+    "status": {
+      "draft": "下書き",
+      "completed": "完了",
+      "failed": "失敗",
+      "running": "実行中",
+      "review": "要確認"
+    },
+    "runMode": {
+      "auto": "自動",
+      "manual": "手動"
+    },
+    "actions": {
+      "exporting": "エクスポート中...",
+      "batchExport": "一括エクスポート",
+      "creating": "作成中...",
+      "create": "タスクを作成",
+      "deleting": "削除中...",
+      "batchDelete": "一括削除",
+      "exportFinals": "完成動画をエクスポート",
+      "moveToGroup": "グループへ移動",
+      "batchSubtitle": "字幕を一括追加",
+      "more": "その他の操作",
+      "rename": "名前を変更",
+      "delete": "削除",
+      "viewError": "エラーを表示"
+    },
+    "selection": {
+      "exportable": "エクスポート可能な完成動画",
+      "subtitleReady": "字幕追加可能"
+    },
+    "sort": {
+      "newest": "新しい順",
+      "oldest": "古い順"
+    },
+    "columns": {
+      "preview": "プレビュー",
+      "task": "タスク",
+      "stage": "段階",
+      "materials": "素材",
+      "progress": "進捗",
+      "updated": "更新日時",
+      "actions": "操作"
+    },
+    "empty": {
+      "loading": "タスク一覧を読み込み中",
+      "title": "クローンタスクはまだありません",
+      "wait": "お待ちください...",
+      "desc": "右上の「タスクを作成」から最初のクローンプロジェクトを作成してください。"
+    },
+    "pagination": {
+      "summary": "全{count}件中 {start}-{end}件を表示"
+    }
+  },
+  "modelLibrary": {
+    "spec": {
+      "total": "モデル総数",
+      "ready": "準備完了",
+      "generating": "生成中",
+      "failed": "失敗",
+      "profile": "プロフィール",
+      "gender": "性別",
+      "age": "年齢層",
+      "market": "ターゲット市場",
+      "skin": "肌の色",
+      "hair": "ヘア",
+      "outfit": "コーデ",
+      "mood": "雰囲気",
+      "scene": "シーン",
+      "gallery": "多角度素材",
+      "images": "{count}枚",
+      "copyId": "IDをコピー",
+      "meta": "記録情報",
+      "selectHint": "モデルを選択して詳細を表示",
+      "updated": "{time}に更新"
+    },
+    "title": "モデルライブラリ",
+    "desc": "AIモデルを管理し、外見やシーンで絞り込んで、クローンプロジェクトに紐付けます。",
+    "import": "モデルをインポート",
+    "create": "モデルを作成",
+    "itemCount": "{count}",
+    "perPage": "{count}件/ページ",
+    "modelsUnit": "人",
+    "availableSummary": "実際のモデル記録を表示中",
+    "searchPlaceholder": "モデル名やタグを検索",
+    "selectedCount": "{count}件選択中",
+    "pageSelected": "このページを全選択済み",
+    "selecting": "複数選択中",
+    "unselectPage": "このページの選択を解除",
+    "selectPage": "このページを全選択",
+    "deleting": "削除中",
+    "batchDelete": "{count}件を削除",
+    "empty": "現在の条件に一致するモデルはありません",
+    "totalCount": "全{count}件",
+    "unnamed": "名称未設定のモデル",
+    "modelProvider": "生成モデル",
+    "defaultName": "AIモデル {index}",
+    "defaultDescription": "このモデルにはまだ説明がありません。",
+    "tabs": {
+      "all": "すべてのモデル",
+      "ready": "準備完了"
+    },
+    "filters": {
+      "allStatuses": "すべてのステータス",
+      "allAges": "すべての年齢",
+      "allTags": "すべてのタグ",
+      "language": "対応言語"
+    },
+    "status": {
+      "ready": "準備完了",
+      "generating": "生成中",
+      "failed": "生成失敗",
+      "incomplete": "未完成"
+    },
+    "styles": {
+      "all": "すべてのスタイル",
+      "urban": "アーバン",
+      "fashion": "ファッション",
+      "girl": "ガーリー",
+      "general": "汎用コマーシャル"
+    },
+    "profile": {
+      "autoRecommendation": "設定を選択しない場合、現在の商品カテゴリのおすすめプロフィールが使用されます。",
+      "identity": "基本プロフィール",
+      "identityDesc": "市場・性別・年齢層",
+      "appearance": "外見",
+      "appearanceDesc": "顔立ち・髪型・肌の色・体型",
+      "style": "表現スタイル",
+      "styleDesc": "服装・雰囲気・言語・カメラ映え",
+      "scene": "シーンの傾向",
+      "sceneDesc": "シーンとスタイルの重点"
+    },
+    "missingKey": {
+      "atlas": "先に設定で AtlasCloud の API Key を設定してください",
+      "grsai": "先に設定で GRS.AI の API Key を設定してください",
+      "vector": "先に設定で画像プラットフォームの API Key を設定してください",
+      "image": "先に設定で画像生成の API Key を設定してください"
+    },
+    "typeTags": {
+      "earrings": "スイート",
+      "phone_case": "アーバン",
+      "clothes": "ファッション",
+      "toy": "ガーリー",
+      "general": "ライフスタイル"
+    },
+    "defaults": {
+      "mood": "雰囲気未設定",
+      "scene": "シーン未設定",
+      "skin": "肌の色未設定",
+      "gender": "性別未設定"
+    },
+    "actions": {
+      "assign": "現在のプロジェクトのモデルに設定",
+      "rename": "名前を変更",
+      "copyName": "名前をコピー",
+      "revealCover": "カバーファイルを表示",
+      "delete": "モデルを削除",
+      "use": "モデルを使用",
+      "edit": "情報を編集",
+      "openCover": "カバー画像を開く"
+    },
+    "details": {
+      "tab": "モデル情報",
+      "basic": "基本情報",
+      "id": "モデル ID",
+      "createdAt": "作成日時",
+      "updatedAt": "更新日時",
+      "generationStatus": "生成状況",
+      "tags": "タグ",
+      "description": "説明",
+      "preview": "プレビュー"
+    },
+    "messages": {
+      "idCopied": "モデル ID をコピーしました",
+      "nameCopied": "モデル名をコピーしました",
+      "promptCopied": "プロンプトをコピーしました"
+    },
+    "createDialog": {
+      "title": "モデルを作成",
+      "desc": "モデルの方向性を設定し、参考画像を 1 枚アップロードしてください。",
+      "basic": "基本設定",
+      "basicDesc": "まず主な方向性を選び、詳細と参考画像を追加してください。",
+      "profile": "モデル設定",
+      "summary": "現在の設定概要",
+      "summaryHint": "左側の選択に合わせて更新されます",
+      "batchCount": "一括生成数",
+      "reference": "モデル参考画像",
+      "referenceDesc": "参考画像を 1 枚アップロードして、全体の外見を指定します。",
+      "uploadPanel": "参考画像アップロード",
+      "uploadDesc": "アップロード後にサムネイルが表示されます。",
+      "upload": "参考画像をアップロード",
+      "previewHint": "アップロード後、ここに参考画像のプレビューが表示されます",
+      "currentTask": "現在のモデルタスク",
+      "promptTitle": "プロンプトのプレビュー",
+      "promptDesc": "モデルに実際に送信されるメインのプロンプトを表示します",
+      "viewPrompt": "プロンプトを表示",
+      "copyPrompt": "プロンプトをコピー",
+      "unsetGender": "性別未設定",
+      "unsetMarket": "市場未設定",
+      "unsetOutfit": "服装未設定",
+      "unsetScene": "シーン未設定",
+      "referenceCount": "参考画像 {count} 枚",
+      "promptEmpty": "プロンプトを表示すると、モデル作成に使われた実際のプロンプトをコピーできます。",
+      "generating": "モデルを生成中",
+      "generate": "新しいモデルを生成"
+    },
+    "renameDialog": {
+      "title": "モデル名を変更",
+      "desc": "名前を変更しても、生成済みの素材や過去のプロジェクトファイルには影響しません。",
+      "name": "モデル名",
+      "placeholder": "新しいモデル名を入力",
+      "saving": "保存中",
+      "save": "名前を保存"
+    },
+    "deleteDialog": {
+      "title": "モデルを削除",
+      "desc": "モデル「{name}」を削除しますか？モデルの記録と素材フォルダは削除されますが、過去のプロジェクト成果物は残ります。",
+      "confirm": "削除"
+    }
+  },
+  "productLibrary": {
+    "sheet": {
+      "menu": "品番",
+      "import": "品番シートをインポート",
+      "export": "品番シートをエクスポート",
+      "importTitle": "品番シートをインポート",
+      "noSheet": "品番の列が見つかりません",
+      "total": "シート内の品番",
+      "create": "新規商品",
+      "update": "既存商品",
+      "withImage": "画像あり",
+      "inShop": "ショップに出品済み",
+      "hotTypes": "タイプ",
+      "reserved": "空き番号（インポート対象外）",
+      "skipped": "読み取れない品番（スキップ）",
+      "tip": "既存商品は不足している画像とタイプのみ追加され、名前と画像はそのまま残ります。インポート前に商品ライブラリを自動でバックアップします。",
+      "apply": "インポート",
+      "importing": "インポート中…",
+      "result": "作成 {created} 件、更新 {updated} 件、失敗 {failed} 件",
+      "exported": "{count} 件の品番をエクスポートしました",
+      "nothing": "品番が設定された商品はまだありません"
+    },
+    "hot": {
+      "label": "タイプ",
+      "none": "未設定",
+      "suggest": "おすすめ：{type}",
+      "use": "採用",
+      "all": "すべてのタイプ",
+      "sales": "7 日間の販売数"
+    },
+    "style": {
+      "title": "{code} の売れ行き",
+      "rank": "30 日間で {rank} 位、{share}",
+      "loading": "読み込み中…",
+      "empty": "この品番の最近の販売・在庫データはありません。",
+      "error": "データを読み込めませんでした。先にショップを同期してください。",
+      "units7": "7 日間",
+      "units30": "30 日間",
+      "amount30": "30 日間の売上",
+      "stock": "在庫",
+      "daysLeft": "残り {days} 日分",
+      "profit": "30 日間の粗利",
+      "profitHint": "売上から手数料と原価を差し引いた額（広告費は除く）",
+      "noCost": "原価未設定",
+      "noFee": "手数料率不明",
+      "trend": "30 日間の日別販売数",
+      "byShop": "ショップ別",
+      "shop": "ショップ",
+      "notListed": "未出品",
+      "funnel": "商品カード（30 日間）",
+      "noFunnel": "この品番単独の商品カードデータはありません。",
+      "steps": {
+        "viewers": "閲覧",
+        "clicks": "クリック",
+        "cart": "カート追加",
+        "buyers": "購入者"
+      },
+      "restock": "在庫が少なめです。{qty} 個の補充をおすすめします"
+    },
+    "code": {
+      "gapLine": "30 日間で {units} 個 · 販売中 {sold}、未出品 {missing}",
+      "title": "品番",
+      "placeholder": "例：A-152",
+      "save": "保存",
+      "hint": "品番を設定すると、ショップの商品・注文・在庫がこの品番に自動で紐づきます。",
+      "linked": "この品番のショップ商品（{count}）",
+      "noLink": "この品番が付いたショップ商品はまだありません。",
+      "price": "価格",
+      "stock": "在庫",
+      "shared": "他の品番と共用のリスティング",
+      "taken": "この品番はすでに「{name}」で使われています",
+      "invalid": "品番には英字と数字の両方が必要です（例：A-152）",
+      "check": "品番チェック",
+      "summary": "ショップ商品 {total} 件中 {matched} 件に品番あり",
+      "tabs": {
+        "gaps": "出品可能",
+        "suggestions": "補完可能",
+        "conflicts": "タイトルと SKU が不一致",
+        "duplicates": "重複",
+        "unmatched": "ショップに品番なし",
+        "notListed": "未出品"
+      },
+      "tips": {
+        "gaps": "30 日間で一方のショップでよく売れていますが、もう一方にはありません。",
+        "suggestions": "これらの商品名はそのまま品番として、ワンクリックで補完できます。重複しているものは開いて判断してください。",
+        "conflicts": "タイトルの品番と出品者 SKU が一致しません。セラーセンターで修正してください。現在はタイトルを基準にしています。",
+        "duplicates": "1 つの品番が複数の商品で使われています。開いて余分なものを変更してください。",
+        "unmatched": "タイトルにも出品者 SKU にも品番がないため、このデータはどの品番にも属しません。ライブ用の共通リンクは無視して構いません。",
+        "notListed": "ライブラリにはありますが、どのショップにも見つかりません。"
+      },
+      "repeat": "重複あり、確認してください",
+      "inTitle": "タイトル",
+      "inSku": "SKU",
+      "apply": "{count} 件の品番を補完",
+      "applied": "{count} 件の品番を補完しました",
+      "empty": "対応が必要な項目はありません",
+      "optional": "品番（任意）"
+    },
+    "title": "商品ライブラリ",
+    "desc": "商品画像・分析ボード・基本情報をまとめて管理し、生成素材の一貫性を保ちます。",
+    "namePlaceholder": "商品名を入力",
+    "productType": "商品タイプ",
+    "create": "商品を作成",
+    "unnamed": "名称未設定の商品",
+    "confirmDelete": "商品「{name}」を削除しますか？",
+    "statusLabel": "ステータス",
+    "allTypes": "すべてのタイプ",
+    "allStatuses": "すべてのステータス",
+    "filter": "絞り込み",
+    "searchPlaceholder": "商品名・ID・タイプ・ステータスで検索",
+    "analysisSummary": "商品分析の概要",
+    "analysisEmpty": "標準画像と多角度画像がまだありません。商品モデリング完了後に Product DNA の概要が表示されます。",
+    "imageCount": "{count} 枚の画像",
+    "openDetail": "詳細を開く",
+    "continue": "続ける",
+    "moreActions": "その他の操作",
+    "delete": "商品を削除",
+    "previous": "前へ",
+    "next": "次へ",
+    "perPage": "件 / ページ",
+    "promptSettings": {
+      "button": "多角度画像プロンプト",
+      "title": "多角度画像プロンプトのバージョン",
+      "desc": "商品の多角度分析ボード生成に使うプロンプトを管理します。",
+      "version": "バージョン",
+      "name": "バージョン名",
+      "content": "プロンプト内容",
+      "active": "使用中",
+      "save": "変更を保存",
+      "copy": "新しいバージョンとしてコピー",
+      "activate": "このバージョンを有効化",
+      "rollback": "新しいバージョンとしてロールバック",
+      "close": "閉じる"
+    },
+    "types": {
+      "phone_case": "スマホケース",
+      "earring": "イヤリング",
+      "necklace": "ネックレス",
+      "ring": "指輪",
+      "bracelet": "ブレスレット",
+      "clothes": "衣類",
+      "bag": "バッグ",
+      "shoes": "靴",
+      "toy": "おもちゃ",
+      "general": "一般商品"
+    },
+    "status": {
+      "pending": "未処理",
+      "processing": "生成中",
+      "done": "完了",
+      "failed": "異常"
+    },
+    "dna": {
+      "done": "DNA 生成済み",
+      "pending": "DNA 未生成"
+    },
+    "stats": {
+      "total": "商品総数",
+      "allProducts": "すべての商品",
+      "pendingDesc": "未処理または処理中",
+      "doneDesc": "生成完了",
+      "failedDesc": "生成失敗または画像なし",
+      "recent": "最近の更新",
+      "recentDesc": "7 日以内に編集された商品"
+    },
+    "sort": {
+      "updated": "更新日順",
+      "name": "商品名順",
+      "analysis": "分析ステータス順"
+    },
+    "empty": {
+      "noMatch": "該当する商品がありません",
+      "title": "商品はまだありません",
+      "noMatchDesc": "検索語や絞り込み条件を変更して、もう一度お試しください。",
+      "desc": "商品を作成して画像をアップロードし、商品情報の管理を始めましょう。"
+    },
+    "sync": {
+      "button": "ショップの品番を同期",
+      "title": "ショップの品番を同期",
+      "loading": "ショップ商品を読み込み中…",
+      "summary": "ショップに品番があり、ライブラリにない品番が {count} 件あります",
+      "filters": {
+        "hot": "ヒット提案あり",
+        "sold": "30 日間で販売実績あり",
+        "all": "すべて"
+      },
+      "tip": "ショップのタイトルまたは出品者 SKU にある品番で識別します。新規登録時に品番・タイプ・ショップのメイン画像・タイトルを自動で取り込み、ヒットタイプの提案も入力されます（後で変更可）。登録済みのものは重複しません。",
+      "picked": "{count} 件選択中",
+      "conflict": "タイトルと SKU の品番が一致しません。先にセラーセンターで修正してください",
+      "empty": "同期する品番はありません",
+      "apply": "{count} 件の品番を同期",
+      "applying": "同期中…",
+      "running": "{count} 件の品番を登録中です。画像のダウンロードに少し時間がかかります…",
+      "result": "{created} 件の品番を登録しました。",
+      "noImage": "画像を取得できませんでした：{codes}。画像を追加してください。",
+      "failed": "失敗：{codes}。"
+    }
+  },
+  "production": {
+    "mixInsights": {
+      "title": "リミックス効果分析",
+      "desc": "リミックスで作った各動画を GMV Max の広告素材と紐づけ、実際のコンバージョンで構成パターン・フックのスタイル・冒頭ショットを採点し、次回のリミックスで成果の高いものを多く使います。",
+      "back": "リミックススタジオに戻る",
+      "allProducts": "すべての商品",
+      "refresh": "GMV Max データを同期",
+      "how": "流れ：レンダリング → 投稿センターへ送信（紐づけタグを自動付与）→ TikTok で広告配信 → ここで同期。投稿タイトルと動画の長さで自動的に紐づけられ、手動でも紐づけできます。新しい結果 1 件でスコアは少ししか変わらないため、偶然のヒットに引っ張られません。",
+      "totals": {
+        "rendered": "レンダリング済み",
+        "published": "投稿へ送信済み",
+        "linked": "紐づけ済み素材",
+        "measured": "広告データあり",
+        "winners": "S/A ヒット作"
+      },
+      "board": {
+        "formulas": "公式",
+        "hookStyles": "フックスタイル",
+        "hookClips": "冒頭ショット（この商品）"
+      },
+      "col": {
+        "name": "名前",
+        "measured": "データあり/合計",
+        "score": "スコア",
+        "share": "次回配分",
+        "video": "動画",
+        "status": "ステータス",
+        "grade": "評価"
+      },
+      "noData": "データなし",
+      "emptyBoard": "広告データはまだありません。投稿して広告配信後、「GMV Max データを同期」を押してください。",
+      "videos": "ミックス動画（{count}）",
+      "publishAll": "未投稿をすべて投稿センターへ送る（{count}）",
+      "status": {
+        "rendered": "未投稿",
+        "published": "投稿へ送信済み",
+        "linkedAuto": "自動リンク",
+        "linkedManual": "手動リンク"
+      },
+      "remake": "ヒット作を再現",
+      "publish": "投稿センターへ送る",
+      "link": "クリエイティブをリンク",
+      "unlink": "リンク解除（自動リンクを停止）",
+      "remove": "記録を削除",
+      "removeConfirm": "この記録を削除しますか？動画ファイルは残ります。",
+      "linkTitle": "GMV Max クリエイティブをリンク",
+      "searchCreative": "クリエイティブ名または ID で検索",
+      "alreadyLinked": "他の動画にリンク済みです。選択するとこちらにリンクが移ります",
+      "noCreatives": "リンクできるクリエイティブがありません。先に GMV Max プラグインでデータを同期してください。",
+      "noGmvMax": "GMV Max にクリエイティブデータがまだありません（先に GMV Max プラグインでショップを認証し、キャンペーンを作成してください）",
+      "refreshed": "クリエイティブ {creatives} 件を読み込み、新規リンク {linked} 件、更新 {updated} 件",
+      "published": "投稿下書きを {count} 件作成しました。投稿センターでアカウントと商品を選んでください",
+      "empty": "ミックス動画はまだありません。ミックススタジオでレンダリングした動画がここに表示されます。"
+    },
+    "mix": {
+      "useInsights": "広告結果から学習（成果の良い公式と冒頭に多く配分）",
+      "learned": "データあり動画 {measured} 件とヒット台本 {winners} 件から学習しました。今回の配分：",
+      "winner": {
+        "title": "ヒット作を再現：",
+        "desc": "公式・冒頭ショット・フックの発想はそのままに、中盤のショットと台本を変えます。",
+        "cancel": "再現をキャンセル"
+      },
+      "title": "AI ミックススタジオ",
+      "desc": "素材プールの実写ショットから実績ある公式で売れる動画を作成し、フックタイトルとナレーション字幕を付けます。動画ごとに冒頭・ショット・台本が異なります。",
+      "back": "一括リミックスに戻る",
+      "legacy": "旧テンプレートミックス",
+      "step1": "1. モードと商品",
+      "step2": "2. 公式",
+      "step3": "3. 台本と出力",
+      "mode": {
+        "ai": "AI ミックス",
+        "aiDesc": "AI がショット内容に合わせて動画ごとに異なるフックとナレーションを作成します",
+        "auto": "自動ミックス",
+        "autoDesc": "LLM を呼び出さず、自分の文案プールをローテーション。コストゼロ"
+      },
+      "poolLine": "素材プール：ショット {clips} 件、識別済み {tagged}、実写 {real} / AI {ai}",
+      "poolEmpty": "この商品の素材プールには識別済みショットが 3 件未満です。",
+      "goPool": "素材プールを開く",
+      "language": "ナレーション言語",
+      "voice": "音声",
+      "languages": {
+        "vi-VN": "ベトナム語",
+        "zh-CN": "中国語",
+        "en-US": "英語",
+        "th-TH": "タイ語",
+        "id-ID": "インドネシア語"
+      },
+      "formula": {
+        "hint": "複数の公式をローテーションし、1 回で複数の切り口をカバーします",
+        "fromReference": "参考動画から抽出",
+        "extracting": "AI 分析中…",
+        "namePlaceholder": "公式名（任意）",
+        "extracted": "公式「{name}」を抽出しました（{count} パート）",
+        "remove": "公式を削除",
+        "removeConfirm": "公式「{name}」を削除しますか？",
+        "source": {
+          "builtin": "内蔵",
+          "reference": "参考",
+          "custom": "カスタム"
+        }
+      },
+      "sellingPoints": "セールスポイント / 価格 / 特典 / ターゲット",
+      "sellingPointsPlaceholder": "例：925シルバー、金属アレルギー対応；通常 $19 が今だけ $9.9；2つ買うと1つ無料；彼女へのプレゼントに",
+      "sellingPointsHint": "AI はここに書かれた価格と特典のみを使い、勝手に作りません。",
+      "lines": {
+        "hook": "フック（1行に1つ）",
+        "body": "セールス文（1行に1つ）",
+        "cta": "締めの CTA（1行に1つ）",
+        "hint": "各動画でフック 1 件 + セールス文 1〜2 件 + CTA 1 件をローテーションします。{'{product}'} は商品名に置き換わります。"
+      },
+      "template": "仕上げテンプレート（任意）",
+      "templateNone": "なし（ハードカット + 黄色字幕、販売向け標準）",
+      "keepOriginalAudio": "ナレーションの下にショットの元音声を残す",
+      "allowAiClips": "実写が足りないときは AI ショットを使う",
+      "summary": "動画 {count} 件、公式 {formulas} 件をローテーション",
+      "generate": "下書きを生成",
+      "generating": "ショットを選び台本を作成中…",
+      "draftsTitle": "下書き（{count}）",
+      "draftsDesc": "ショット合計 {shots} 件。レンダリング前にタイトルとナレーションを編集できます",
+      "renderAll": "すべてレンダリング（{count}）",
+      "removeDraft": "この下書きを削除",
+      "draftTitle": "画面上のフックタイトル",
+      "voiceover": "ナレーション（TTS と字幕を自動生成）",
+      "enqueueNone": "キューに追加されませんでした（{skipped} 件は過去の出力と重複、またはショット不足）",
+      "validation": {
+        "product": "商品を選択してください",
+        "formula": "公式を 1 つ以上選択してください",
+        "outDir": "出力フォルダを選択してください"
+      }
+    },
+    "pool": {
+      "mismatch": {
+        "badge": "別商品",
+        "hint": "AI はここに別の商品が映っていると判断しました。手動で役割を指定しない限り、この商品の編集には使われません。",
+        "notice": "{count} 件のショットが別商品と判定され、編集から除外されました。誤った商品に登録されていないか確認するか、商品説明を更新してください。"
+      },
+      "title": "素材プール",
+      "desc": "商品の実写素材と AI 生成動画を単一ショットに分割します。AI が各ショットの役割・フックスコア・画質をラベル付けし、ミックス時に台本に沿って選べるようにします。",
+      "back": "一括リミックスに戻る",
+      "product": "商品",
+      "noProducts": "商品がまだありません",
+      "sync": "商品素材を同期",
+      "importReal": "実写素材をインポート",
+      "importAi": "AI 動画をインポート",
+      "retagAll": "すべて再ラベル付け",
+      "process": "分割とラベル付け（{count}）",
+      "processing": "処理中…",
+      "hint": "「商品素材を同期」は商品ライブラリの動画と、この商品の動画クローン完成動画を取り込みます。ミックスでは実写ショットが優先され、通常は AI のみの映像より成約率が高くなります。",
+      "progress": {
+        "split": "ショット分割中 {done}/{total}",
+        "tag": "AI がショットをラベル付け中 {done}/{total}"
+      },
+      "stats": {
+        "clips": "使用可能なショット",
+        "tagged": "ラベル付け済み",
+        "realVsAi": "実写 / AI",
+        "sources": "元動画"
+      },
+      "missing": {
+        "title": "不足ショット：",
+        "desc": "完成した販売動画にはこれらが必要です。撮影またはインポートしてください。"
+      },
+      "clipsTitle": "ショット",
+      "filters": {
+        "all": "すべて"
+      },
+      "sort": {
+        "label": "並べ替え",
+        "hook": "フックスコア",
+        "quality": "画質",
+        "time": "時系列"
+      },
+      "showDisabled": "無効化済みを表示",
+      "preview": "ショットをプレビュー",
+      "close": "閉じる",
+      "roles": {
+        "hook": "フック",
+        "pain_point": "悩み",
+        "unboxing": "開封",
+        "demo": "デモ",
+        "wear": "着用 / 使用シーン",
+        "detail": "ディテール",
+        "comparison": "比較",
+        "proof": "信頼の証拠",
+        "cta": "CTA 締め",
+        "broll": "B ロール"
+      },
+      "origin": {
+        "real": "実写",
+        "ai": "AI",
+        "unknown": "未設定"
+      },
+      "clip": {
+        "untagged": "未ラベル",
+        "manual": "手動",
+        "heuristic": "ルール推定",
+        "hook": "フック",
+        "quality": "画質",
+        "failed": "AI ラベル付けに失敗したため、ルール推定を使用しています",
+        "auto": "自動",
+        "override": "ショットの役割を変更",
+        "retag": "再ラベル付け",
+        "disable": "ショットを無効化",
+        "enable": "ショットを復元"
+      },
+      "empty": "プールが空です。先に商品素材を同期するか、動画をインポートしてください。",
+      "emptyFiltered": "この条件に一致するショットはありません。",
+      "sources": {
+        "title": "元動画",
+        "empty": "元動画はまだありません。",
+        "file": "ファイル",
+        "kind": "取得元",
+        "origin": "種類",
+        "status": "ステータス",
+        "clips": "ショット",
+        "resplit": "再分割",
+        "remove": "プールから削除",
+        "removeConfirm": "「{name}」とそのショットをプールから削除しますか？動画ファイルは削除されません。"
+      },
+      "sourceKind": {
+        "creative_studio": "TikTok Creative Studio",
+        "muse_studio": "Muse Creative",
+        "live_photo": "Live Photo",
+        "product_asset": "商品素材",
+        "clone_output": "AI 動画クローン",
+        "import": "インポート"
+      },
+      "sourceStatus": {
+        "pending": "保留中",
+        "splitting": "分割中",
+        "ready": "準備完了",
+        "failed": "失敗"
+      },
+      "toast": {
+        "noneLinked": "この商品には商品ライブラリ、TikTok Creative Studio、Live Photo、AI 動画クローンのいずれにも動画がありません。実写素材をインポートするか、これらのモジュールで動画を生成してから再同期してください。",
+        "synced": "元動画を {count} 件追加しました。分割とラベル付けを行います。",
+        "nothingNew": "新しい商品素材はありません。",
+        "imported": "動画を {count} 件インポートしました。分割とラベル付けを行います。"
+      }
+    },
+    "tabs": {
+      "ariaLabel": "制作ナビゲーション",
+      "products": {
+        "label": "商品ライブラリ",
+        "desc": "商品を選択し、画像と正式な商品ソースを管理します。"
+      },
+      "templates": {
+        "label": "テンプレートセンター",
+        "desc": "テンプレートの構成、字幕、音声、映像出力ルールを管理します。"
+      },
+      "tasks": {
+        "label": "タスクセンター",
+        "desc": "制作の進捗、失敗、出力結果を確認します。"
+      }
+    },
+    "home": {
+      "kicker": "制作",
+      "title": "一括リミックス",
+      "desc": "商品素材とテンプレートから動画を一括編集し、タスクとテンプレートをまとめて管理します。",
+      "taskCount": "{count} 件のタスク",
+      "templateCount": "{count} 件のテンプレート",
+      "stats": {
+        "totalTasks": "タスク総数",
+        "running": "実行中",
+        "failed": "失敗したタスク",
+        "templates": "テンプレート"
+      },
+      "entries": {
+        "mix": {
+          "title": "AI ミックススタジオ",
+          "desc": "実績ある公式で素材プールからショットを選び、AI がナレーションを作成。販売動画を一括制作します。",
+          "metric": "ミックスを開始"
+        },
+        "pool": {
+          "title": "素材プール",
+          "desc": "実写素材と AI 動画をショットに分割し、AI が各ショットの用途をラベル付けします。",
+          "metric": "素材を管理"
+        },
+        "create": {
+          "title": "タスクを作成",
+          "desc": "商品とテンプレートから制作タスクを作成します。",
+          "metric": "作成画面を開く"
+        },
+        "tasks": {
+          "title": "タスク一覧",
+          "desc": "キュー、実行状況、最近の結果を確認します。"
+        },
+        "templates": {
+          "title": "テンプレートセンター",
+          "desc": "テンプレートの構成、字幕、音声、出力ルールを管理します。"
+        }
+      },
+      "recent": {
+        "title": "最近のタスク",
+        "desc": "最近の結果や失敗したタスクを引き続き確認します。",
+        "empty": "タスクはまだありません。先にタスクを作成してください。"
+      },
+      "scope": {
+        "title": "モジュールの範囲",
+        "desc": "制作ではタスクとテンプレートを管理します。商品の管理は商品ライブラリで行います。",
+        "productionTitle": "制作",
+        "productionDesc": "ホーム、タスク作成、タスク一覧、タスク詳細、テンプレート設定。",
+        "productsTitle": "商品ライブラリ",
+        "productsDesc": "商品データ、画像、カバー、正式な商品ソースのキャッシュ。"
+      },
+      "refreshing": "制作サマリーを更新中..."
+    },
+    "create": {
+      "kicker": "制作 / タスクを作成",
+      "title": "新規リミックスタスク",
+      "desc": "ここでタスクを作成し、ログと失敗はタスク詳細で確認します。",
+      "noProduct": "商品が選択されていません",
+      "product": "商品",
+      "template": "テンプレート",
+      "quantity": "数量",
+      "outputDir": "出力フォルダ",
+      "chooseDir": "フォルダを選択",
+      "currentProduct": "現在の商品",
+      "currentTemplate": "現在のテンプレート",
+      "creating": "作成中...",
+      "submit": "タスクを作成",
+      "viewTasks": "タスク一覧を表示",
+      "pickOutputDir": "出力フォルダを選択",
+      "validation": "商品とテンプレートを選択し、出力フォルダを設定してください。",
+      "created": "{count} 件のタスクを作成しました。",
+      "failed": "タスクの作成に失敗しました"
+    },
+    "tasks": {
+      "kicker": "制作 / タスク一覧",
+      "title": "リミックスタスク",
+      "desc": "タスク情報を確認し、実行状態で絞り込み、タスク詳細を開きます。",
+      "create": "タスクを作成",
+      "pause": "一時停止",
+      "resume": "再開",
+      "cancelAll": "すべてキャンセル",
+      "emptyTitle": "タスクなし",
+      "emptyDesc": "先にタスクを作成し、後で実行状況を確認してください。",
+      "product": "商品",
+      "template": "テンプレート",
+      "createdAt": "作成日時",
+      "progress": "進捗",
+      "noOutput": "出力パスはまだありません",
+      "statusColumn": "ステータス",
+      "stats": {
+        "total": "合計",
+        "running": "実行中",
+        "done": "完了",
+        "failed": "失敗"
+      },
+      "status": {
+        "queued": "待機中",
+        "running": "実行中",
+        "paused": "一時停止中",
+        "done": "完了",
+        "error": "失敗",
+        "skipped": "スキップ",
+        "cancelled": "キャンセル済み"
+      }
+    },
+    "detail": {
+      "kicker": "制作 / タスク詳細",
+      "taskTitle": "タスク {id}",
+      "notFound": "タスクが見つかりません",
+      "desc": "タスクのログ、失敗の詳細、出力ファイル、レポートを確認します。",
+      "back": "タスク一覧に戻る",
+      "status": "ステータス",
+      "progress": "進捗",
+      "outputDir": "出力フォルダ",
+      "error": "エラー詳細",
+      "locateOutput": "出力ファイルを表示",
+      "openReport": "レポートを開く",
+      "openOutputDir": "出力フォルダを開く",
+      "logs": "実行ログ",
+      "noLogs": "ログはまだありません",
+      "missing": "このタスクは存在しません。削除されたか、ローカルキューにまだ書き込まれていない可能性があります。"
+    }
+  },
+  "slicer": {
+    "title": "ライブ切り抜き",
+    "desc": "ライブ録画や長尺動画を読み込み、見どころを検出・微調整して、縦型ショート動画を一括書き出しします。",
+    "clipPrefix": "クリップ",
+    "status": {
+      "idle": "動画を待機中",
+      "ready": "分析待ち",
+      "analyzed": "分析済み",
+      "clips": "{n} 件のクリップ",
+      "analyzing": "分析中 {pct}%",
+      "exporting": "書き出し中 {n}/{total}"
+    },
+    "actions": {
+      "changeVideo": "動画を変更",
+      "cancel": "キャンセル"
+    },
+    "pickers": {
+      "video": "ライブ録画または長尺動画を選択",
+      "outputDir": "出力フォルダを選択"
+    },
+    "upload": {
+      "title": "ライブ録画または長尺動画を読み込む",
+      "formats": "ファイルをここにドロップ、またはクリックして選択 · MP4 / MOV / MKV / WEBM / FLV / TS",
+      "choose": "動画ファイルを選択"
+    },
+    "steps": {
+      "analyzeTitle": "スマート分析",
+      "analyzeDesc": "音量、盛り上がりの変化、シーン切り替えから見どころを検出します",
+      "editTitle": "タイムライン編集",
+      "editDesc": "クリップの端をドラッグしてトリミング、I / O でマーク、S で分割",
+      "exportTitle": "一括書き出し",
+      "exportDesc": "ワンクリックでフェードとラウドネス正規化付きの 9:16 縦型クリップに"
+    },
+    "player": {
+      "back5": "5秒戻る",
+      "fwd5": "5秒進む",
+      "playPause": "再生 / 一時停止 (Space)",
+      "markIn": "イン",
+      "markOut": "アウト",
+      "markInKey": "再生ヘッドにイン点を設定 (I)",
+      "markOutKey": "再生ヘッドにアウト点を設定 (O)",
+      "addClip": "クリップを追加",
+      "addAtPlayhead": "ここに追加",
+      "addAtPlayheadHint": "再生ヘッドから最短の長さのクリップを追加",
+      "loop": "クリップをループプレビュー",
+      "speed": "再生速度"
+    },
+    "timeline": {
+      "title": "タイムライン",
+      "energy": "音量",
+      "scene": "シーン切り替え",
+      "clip": "クリップ",
+      "zoomIn": "拡大",
+      "zoomOut": "縮小",
+      "noAnalysis": "分析を実行すると音量波形とシーン切り替えが表示されます"
+    },
+    "keys": {
+      "play": "再生",
+      "seek": "±1秒（Shift ±5秒）",
+      "mark": "イン / アウト",
+      "add": "クリップを追加",
+      "split": "再生ヘッドで分割",
+      "delete": "クリップを削除",
+      "zoom": "ズーム"
+    },
+    "editor": {
+      "titlePlaceholder": "クリップタイトル（ファイル名に使用）",
+      "start": "イン",
+      "end": "アウト",
+      "playhead": "再生ヘッド",
+      "fromPlayhead": "再生ヘッドの位置に設定",
+      "preview": "プレビュー",
+      "split": "分割",
+      "delete": "クリップを削除"
+    },
+    "clips": {
+      "title": "クリップ一覧",
+      "selectedMeta": "{n} 件選択 · 合計 {dur}",
+      "sortTime": "時間順",
+      "sortScore": "スコア順",
+      "selectAll": "すべて選択",
+      "merge": "選択を結合",
+      "copyTimecodes": "タイムコードをコピー",
+      "removeSelected": "選択を削除",
+      "clear": "クリア",
+      "emptyTitle": "クリップはまだありません",
+      "emptyDesc": "右側で検出モードを選んで分析するか、イン / アウト点で手動でクリップをマークしてください。",
+      "manual": "手動",
+      "exported": "書き出し済み",
+      "failed": "失敗",
+      "scoreHint": "スコア：配信全体と比べたこの場面の盛り上がり度",
+      "openFile": "ファイルを開く"
+    },
+    "source": {
+      "title": "元動画",
+      "open": "元動画を開く",
+      "duration": "長さ",
+      "resolution": "解像度",
+      "fps": "フレームレート",
+      "size": "ファイルサイズ",
+      "codec": "コーデック",
+      "noAudio": "音声なし",
+      "noAudioHint": "この動画には使用できる音声トラックがないため、スマート検出はシーン切り替えのみを使用します。固定長または手動マークをおすすめします。"
+    },
+    "mode": {
+      "highlight": "ハイライト",
+      "highlightDesc": "最高の瞬間を見つける",
+      "pause": "発話の間",
+      "pauseDesc": "発話の間ですべて分割",
+      "interval": "固定長",
+      "intervalDesc": "同じ長さで分割",
+      "manual": "手動",
+      "manualDesc": "イン / アウトを自分でマーク"
+    },
+    "analysis": {
+      "title": "検出設定",
+      "reset": "リセット",
+      "minDuration": "最短（秒）",
+      "maxDuration": "最長（秒）",
+      "maxClips": "最大クリップ数",
+      "sensitivity": "感度",
+      "low": "低",
+      "medium": "中",
+      "high": "高",
+      "sensitivityHint": "感度を上げると候補が増えます。クリップが少なすぎる場合は上げてください。",
+      "interval": "クリップの長さ（秒）",
+      "skipSilence": "無音部分をスキップ",
+      "manualTip": "再生中に I でイン点、O でアウト点、Enter でクリップを追加します。「ここに追加」を使ってタイムライン上でドラッグすることもできます。",
+      "analyzingHint": "音量とシーン切り替えを抽出しています。長い動画は数分かかります。いつでもキャンセルできます。",
+      "start": "スマート分析を開始",
+      "generate": "クリップを生成",
+      "reanalyze": "動画を再分析",
+      "keepManual": "再生成で置き換わるのは自動クリップのみで、手動クリップは保持されます。"
+    },
+    "export": {
+      "title": "書き出し",
+      "cutMode": "カット方式",
+      "precise": "精密",
+      "fast": "高速ロスレス",
+      "preciseHint": "フレーム単位で正確、リフレームやエフェクトに対応。動画を再エンコードします。",
+      "fastHint": "ストリームをコピーして数秒で完了します。カット位置はキーフレームに合わせられ（1〜3秒ずれる場合あり）、映像・音声の処理はできません。",
+      "aspect": "アスペクト比",
+      "aspectOriginal": "オリジナル",
+      "aspectCrop916": "9:16 クロップ",
+      "aspectBlur916": "9:16 ぼかし",
+      "resolution": "解像度",
+      "sourceQuality": "元の画質",
+      "padding": "前後の余白",
+      "noPadding": "なし",
+      "fade": "フェードイン / アウト（0.35秒）",
+      "loudnorm": "ラウドネス正規化（-14 LUFS）",
+      "namePrefix": "ファイル名の接頭辞",
+      "outputDir": "出力フォルダ",
+      "subFolder": "書き出しごとに新しいサブフォルダを作成",
+      "start": "{n} 件のクリップを書き出し",
+      "progress": "{total} 件中 {n} 件目を書き出し中",
+      "resultLine": "完了：成功 {ok} 件、失敗 {failed} 件",
+      "openDir": "出力フォルダを開く",
+      "sendToPublish": "投稿センターに送る（{n}）",
+      "sendToPublishHint": "各クリップ名をタイトルにした投稿下書きを作成し、複数アカウントへすぐ配信できます"
+    },
+    "toast": {
+      "restored": "前回の切り抜きセッションを復元しました",
+      "unsupported": "サポートされていないファイル形式です",
+      "manualHint": "イン / アウト点または「ここに追加」でクリップをマークしてください",
+      "noneFound": "条件に合うクリップがありません。感度を上げるか、最短の長さを短くしてください。",
+      "generated": "{n} 件のクリップを生成しました",
+      "analyzeFailed": "分析に失敗しました：{error}",
+      "removed": "{n} 件のクリップを削除しました",
+      "splitHint": "まずクリップを選択し、再生ヘッドをその中に移動してください",
+      "copied": "{n} 件のタイムコードをコピーしました",
+      "copyFailed": "コピーに失敗しました",
+      "noOutputDir": "先に出力フォルダを選択してください",
+      "exportCancelled": "書き出しをキャンセルしました",
+      "exportPartial": "完了：成功 {ok} 件、失敗 {failed} 件",
+      "exported": "{n} 件のクリップを書き出しました"
+    }
+  },
+  "agentOs": {
+    "businessCommandCatalog": {
+      "scopeLabel": "コマンドカテゴリ",
+      "scopes": {
+        "recommended": "おすすめ",
+        "business": "アプリ機能",
+        "skill": "スキル",
+        "workspace": "ページ",
+        "management": "設定"
+      },
+      "categories": {
+        "product": "商品管理",
+        "material": "商品素材",
+        "sourceVideo": "元動画",
+        "clone": "動画クローン",
+        "livePhoto": "Live Photo",
+        "subtitle": "字幕と切り抜き",
+        "listing": "商品出品",
+        "creative": "クリエイティブスタジオ",
+        "modelIdentity": "モデル情報",
+        "template": "制作テンプレート",
+        "production": "制作タスク",
+        "publishing": "動画投稿",
+        "artifact": "成果物"
+      },
+      "descriptions": {
+        "read": "現在のアプリのデータとステータスを取得します",
+        "write": "アプリを通じて業務データを作成・更新します",
+        "dangerous": "この操作はデータを変更・削除・公開するため、確認が必要です"
+      },
+      "prompts": {
+        "read": "「{action}」を実行してください。まず現在のアプリのデータを確認し、対象が不明な場合は私に確認してください。",
+        "write": "「{action}」を実行してください。現在のデータと必要なパラメータを確認して実行計画を示し、不足している情報があれば私に確認してください。",
+        "dangerous": "「{action}」の実行を準備してください。対象、影響範囲、現在の状態を確認して具体的な変更内容を列挙し、元に戻せない操作や外部への影響が生じる前に、私の明確な承認を待ってください。"
+      }
+    },
+    "common": {
+      "loading": "読み込み中",
+      "remove": "削除",
+      "close": "閉じる",
+      "cancel": "キャンセル",
+      "save": "保存",
+      "dismiss": "閉じる",
+      "unknownError": "操作に失敗しました。もう一度お試しください。"
+    },
+    "conversations": {
+      "title": "作業セッション",
+      "subtitle": "進行中のタスクと履歴",
+      "new": "新しい作業セッション",
+      "empty": "作業セッションはまだありません"
+    },
+    "idle": {
+      "title": "今日はチームに何を任せますか？",
+      "subtitle": "目標を説明し、参考ファイルを追加してください。スーパーバイザーが計画を立てて専門スタッフを調整し、実行前に承認を求めます。"
+    },
+    "composer": {
+      "placeholder": "完成形を説明してください。例：商品を確認し、動画を3本作成して字幕を追加...",
+      "followup": "補足情報を追加、または新しい実行を作成...",
+      "attach": "画像・動画・ファイルを追加",
+      "send": "送信",
+      "hint": "Enter で送信、Shift + Enter で改行",
+      "mediaFiles": "作業ファイル"
+    },
+    "shortcuts": {
+      "video": "商品動画を作成",
+      "material": "素材を準備",
+      "publish": "投稿を準備",
+      "videoPrompt": "現在の商品と参考動画を確認し、商品動画を3本作成して字幕を追加してください。",
+      "materialPrompt": "商品を確認し、添付した動画を再利用可能な素材として整理してください。",
+      "publishPrompt": "既存の完成動画を確認し、承認済みの投稿計画を準備してください。"
+    },
+    "message": {
+      "you": "あなた",
+      "thinking": "リクエストを理解し、利用可能な機能を確認しています...",
+      "planReady": "実行計画の準備ができました。承認すると実行 #{run} を開始します。",
+      "completed": "実行 #{run} が完了しました。{count} 件の成果物を登録しました。",
+      "failed": "実行 #{run} に失敗しました：{error}"
+    },
+    "reply": {
+      "greeting": "こんにちは。作成・確認・投稿・検索したい内容を教えてください。",
+      "capabilities": "商品の確認、素材の準備、動画と Live Photo の作成、字幕の生成、承認済み動画の投稿、既存結果の検索ができます。",
+      "thanks": "どういたしまして。準備ができたら次の目標を送ってください。",
+      "assistant_unavailable": "インテリジェントアシスタントは一時的に利用できません。この会話リクエストからワークフローは作成していません。もう一度お試しください。",
+      "assistant_busy": "AI モデルは現在混雑しています（キューが満杯です）。何も作成されていません。1〜2分後に同じリクエストをもう一度送信してください。",
+      "artifact_results": "最近の Live Photo 動画が {count} 件見つかりました。下の結果から開けます。",
+      "artifact_empty": "このデバイスで完了した Live Photo 動画は見つかりませんでした。",
+      "existing_results": "この会話で既存の結果が {count} 件見つかりました。",
+      "existing_empty": "この会話にはまだ結果がありません。",
+      "output_directory": "書き出し先の出力フォルダはどれにしますか？",
+      "publish_account": "どの承認済み投稿アカウントを使いますか？",
+      "source_video": "このワークフローを作成する前に、元動画を添付または選択してください。",
+      "source_artifact": "書き出す前に、結果を添付するか、既存の結果の表示を依頼してください。"
+    },
+    "run": {
+      "workspace": "エージェントワークスペース",
+      "approve": "実行を承認",
+      "reject": "却下",
+      "pause": "一時停止",
+      "resume": "再開",
+      "cancel": "実行をキャンセル"
+    },
+    "runHistory": {
+      "title": "実行履歴",
+      "subtitle": "このセッションの業務実行 {count} 件",
+      "button": "実行",
+      "open": "実行履歴を表示",
+      "close": "実行履歴を閉じる",
+      "filterLabel": "実行ステータスで絞り込み",
+      "filters": {
+        "all": "すべて",
+        "active": "進行中",
+        "completed": "完了",
+        "failed": "異常"
+      },
+      "noSummary": "計画の概要はありません",
+      "artifacts": "成果物 {count} 件",
+      "warnings": "警告 {count} 件",
+      "empty": "この条件に一致する実行履歴はありません"
+    },
+    "plan": {
+      "title": "実行計画",
+      "version": "バージョン {version}"
+    },
+    "timeline": {
+      "title": "イベントタイムライン",
+      "subtitle": "復元可能な実行履歴",
+      "empty": "実行イベントを待機中",
+      "showAll": "すべて表示（{count} 件）",
+      "showRecent": "最近のみ表示"
+    },
+    "artifacts": {
+      "title": "成果物",
+      "count": "{count} 件の結果",
+      "empty": "実行後、成果物がここに登録されます",
+      "productReportName": "商品チェック：{name}"
+    },
+    "artifactActions": {
+      "preview": "成果物をプレビュー",
+      "open": "成果物を開く",
+      "reveal": "フォルダーで表示",
+      "saveAs": "成果物を名前を付けて保存"
+    },
+    "artifactKind": {
+      "image": "画像",
+      "video": "動画",
+      "subtitle": "字幕",
+      "thumbnail": "サムネイル",
+      "report": "レポート",
+      "publish_receipt": "投稿受付記録",
+      "manifest": "マニフェスト",
+      "project": "プロジェクト"
+    },
+    "employees": {
+      "title": "社員",
+      "active": "{count} 名が稼働中",
+      "create": "カスタム社員を作成",
+      "namePlaceholder": "社員名",
+      "builtIn": "内蔵",
+      "custom": "カスタム",
+      "enable": "社員を有効化",
+      "disable": "社員を無効化",
+      "duplicate": "社員を複製",
+      "details": "社員の表示と設定",
+      "archive": "社員をアーカイブ"
+    },
+    "employeeEditor": {
+      "createTitle": "カスタム社員を作成",
+      "editTitle": "社員設定",
+      "subtitle": "業務上の役割とルールのみを設定し、内部の実装には触れません",
+      "template": "社員テンプレート",
+      "name": "社員名",
+      "color": "識別カラー",
+      "description": "役割の説明",
+      "capabilities": "許可する業務機能",
+      "plannerPolicy": "計画ルール",
+      "reviewerPolicy": "レビュールール",
+      "defaultContext": "デフォルトコンテキスト",
+      "contextHint": "JSON オブジェクトでプロジェクト、数量、予算などのデフォルト値を指定します。シークレットは実行スナップショットに含まれません。",
+      "contextObjectError": "デフォルトコンテキストは JSON オブジェクトである必要があります",
+      "builtInHint": "内蔵社員の役割は固定ですが、機能と作業ルールは調整できます。"
+    },
+    "sessionActions": {
+      "manage": "セッションを管理",
+      "rename": "名前を変更",
+      "delete": "削除",
+      "renameTitle": "セッション名を変更",
+      "deleteTitle": "セッションを削除",
+      "name": "セッション名",
+      "deleteConfirm": "このセッションとチャット履歴を完全に削除します。この操作は元に戻せません。"
+    },
+    "review": {
+      "title": "レビュー結果",
+      "subtitle": "確定的な検収と実行結果",
+      "passed": "すべてのチェックに合格しました",
+      "pending": "実行とレビューを待機中",
+      "needsAttention": "手動対応が必要です",
+      "deterministic": "システムがステップの状態、成果物の数、警告、失敗理由をチェックします。"
+    },
+    "execution": {
+      "status": "実行ステータス",
+      "duration": "所要時間",
+      "attempts": "実行回数",
+      "artifacts": "成果物",
+      "warnings": "警告",
+      "cost": "コスト",
+      "noCost": "従量コストなし",
+      "pendingDuration": "未開始",
+      "seconds": "{count} 秒",
+      "minutes": "{count} 分",
+      "minutesSeconds": "{minutes} 分 {seconds} 秒",
+      "repairs": "自動修復 {count} 回",
+      "attemptCount": "{count} 回実行",
+      "attemptVersion": "{attempt} 回目、機能バージョン {version}",
+      "approved": "承認済み",
+      "rejected": "却下済み",
+      "approvalMeta": "バージョン {version} / {channel} / {time}"
+    },
+    "recovery": {
+      "action": "Hermes に診断と復旧を依頼",
+      "hint": "外部タスクの状態を確認してから、続行するか新しい実行を作成するかを決めてください。",
+      "prompt": "ビジネス実行 #{shortId}（実行 ID {runId}）を診断し、安全に復旧してください。まず読み取り専用の機能で、現在の実行、実行試行、成果物、外部タスクの状態を確認してください。投稿、生成、上書き、削除の操作をむやみに再送信しないでください。既存の成果物と外部タスクはできる限り再利用してください。新しい実行や副作用のある操作が必要な場合は、理由を説明し、先に承認を求めてください。"
+    },
+    "employee": {
+      "supervisor": "統括担当",
+      "material": "素材担当",
+      "video": "動画担当",
+      "package": "パッケージング担当",
+      "publish": "投稿担当",
+      "unknown": "AI社員"
+    },
+    "employeeDescription": {
+      "supervisor": "目標を計画し、専門担当を調整して成果を届けます。",
+      "material": "商品データを確認し、再利用できる素材を準備します。",
+      "video": "承認済みの参考素材から商品動画と Live Photo を作成します。",
+      "package": "字幕を作成し、納品用の成果物を準備します。",
+      "publish": "承認済みアカウントに投稿タスクを送信します。"
+    },
+    "intent": {
+      "ProductInspect": "商品データを確認",
+      "MaterialPrepare": "制作素材を準備",
+      "CommerceVideoCreate": "商品動画を作成",
+      "LivePhotoCreate": "Live Photo を作成",
+      "SubtitleGenerate": "字幕パッケージを作成",
+      "VideoPublish": "動画を投稿",
+      "ArtifactInspect": "既存の結果を確認",
+      "ArtifactExport": "成果物をエクスポート"
+    },
+    "status": {
+      "draft": "下書き",
+      "planning": "計画中",
+      "waiting_approval": "承認待ち",
+      "running": "実行中",
+      "paused": "一時停止中",
+      "reviewing": "レビュー中",
+      "completed": "完了",
+      "failed": "失敗",
+      "cancelled": "キャンセル済み",
+      "pending": "待機中",
+      "ready": "準備完了",
+      "blocked": "ブロック中",
+      "skipped": "スキップ済み"
+    },
+    "event": {
+      "run_planning": "計画を作成中",
+      "run_waiting_approval": "計画が承認待ちです",
+      "run_approved": "実行が承認されました",
+      "run_rejected": "実行が却下されました",
+      "run_resumed": "実行を再開しました",
+      "run_paused": "実行を一時停止しました",
+      "run_reviewing": "レビューを開始しました",
+      "run_completed": "実行が完了しました",
+      "run_failed": "実行に失敗しました",
+      "run_cancelled": "実行がキャンセルされました",
+      "run_recovery_blocked": "復旧待ちのため実行を一時停止しました",
+      "step_started": "社員がステップを開始しました",
+      "step_reviewing": "ステップのレビューを開始しました",
+      "step_completed": "ステップが完了しました",
+      "step_failed": "ステップに失敗しました",
+      "artifact_created": "成果物を登録しました"
+    },
+    "commandCatalog": {
+      "search": "ワークフロー、Hermes 管理、スキル、アプリ機能を検索",
+      "managementGroup": "Hermes とアプリの設定",
+      "management": {
+        "runtime": "Hermes ランタイムとモデルを管理",
+        "skills": "Hermes スキルを管理",
+        "channels": "メッセージチャネルを管理",
+        "data": "メモリ、バックアップ、診断を管理",
+        "platforms": "API と Key を設定",
+        "capabilities": "デフォルト機能を設定",
+        "appearance": "アプリのテーマを変更"
+      },
+      "managementDescriptions": {
+        "runtime": "Hermes のインストール、起動、修復とデフォルトモデルの選択",
+        "skills": "スキルの検索、インストール、更新、有効化、監査",
+        "channels": "Feishu、WeCom、Weixin の接続を設定",
+        "data": "メモリの確認、バックアップの作成、実行時の問題の診断",
+        "platforms": "動画・画像・チャット API の接続情報を管理",
+        "capabilities": "動画・画像・チャットのデフォルト実装を選択",
+        "appearance": "ダーク、ライト、自動テーマを選択"
+      },
+      "workspaces": {
+        "models": {
+          "label": "モデルライブラリ",
+          "description": "モデルのプロフィールと参考素材を管理"
+        },
+        "products": {
+          "label": "商品ライブラリ",
+          "description": "商品と商品の参考素材を管理"
+        },
+        "clone-projects": {
+          "label": "動画クローンプロジェクト",
+          "description": "EC 動画のクローンプロジェクトを確認・管理"
+        },
+        "production": {
+          "label": "制作センター",
+          "description": "一括タスクを作成し、制作状況を確認"
+        },
+        "production-tasks": {
+          "label": "制作タスク",
+          "description": "進捗、失敗理由、出力を確認"
+        },
+        "templates": {
+          "label": "テンプレートライブラリ",
+          "description": "制作・音声・ビジュアル・字幕のテンプレートを管理"
+        },
+        "live-slicer": {
+          "label": "長尺動画カッター",
+          "description": "長尺動画素材を分割・処理"
+        },
+        "plugins": {
+          "label": "プラグインセンター",
+          "description": "インストール済みと利用可能なアプリのプラグインを表示"
+        },
+        "live-photo": {
+          "label": "Live Photo",
+          "description": "Live Photo を作成・確認・エクスポート"
+        },
+        "product-materials": {
+          "label": "画像切り出し・背景変更",
+          "description": "再利用できる商品素材を準備・管理"
+        },
+        "tiktok-creative": {
+          "label": "TikTok クリエイティブスタジオ",
+          "description": "TikTok クリエイティブ動画のショットを作成"
+        },
+        "tiktok-listing": {
+          "label": "TikTok 出品アシスタント",
+          "description": "商品の出品コンテンツを生成・エクスポート"
+        },
+        "video-downloads": {
+          "label": "動画ダウンロード",
+          "description": "元動画をダウンロード・管理"
+        },
+        "video-subtitles": {
+          "label": "動画字幕",
+          "description": "動画字幕を生成・確認・パッケージ化"
+        },
+        "publisher": {
+          "label": "投稿アカウント",
+          "description": "投稿アカウントと投稿の入口を管理"
+        },
+        "publish-center": {
+          "label": "投稿センター",
+          "description": "承認済みの投稿ジョブを準備・送信"
+        },
+        "settings": {
+          "label": "すべての設定",
+          "description": "テーマ、API、Hermes、ストレージを管理"
+        }
+      }
+    },
+    "commandCenter": {
+      "title": "コマンドセンター",
+      "search": "ワークフロー、スキル、アプリページを検索",
+      "loadingSkills": "Hermes スキルを読み込み中",
+      "empty": "一致するコマンドはありません",
+      "navigate": "移動",
+      "select": "選択",
+      "skillDescription": "インストール済みの Hermes スキル",
+      "skillPrompt": "{name} スキルを使って次のタスクを実行してください: ",
+      "groups": {
+        "workflow": "ワークフロー",
+        "skill": "Hermes スキル",
+        "workspace": "アプリページ"
+      },
+      "commands": {
+        "video": "商品動画を作成",
+        "material": "商品素材を準備",
+        "livePhoto": "Live Photo を作成",
+        "subtitle": "字幕を生成",
+        "publish": "承認済み動画を投稿",
+        "production": "制作状況を確認",
+        "research": "Web で調査",
+        "delegate": "複雑なタスクを分担",
+        "products": "商品ライブラリを開く",
+        "clone": "動画クローンプロジェクトを開く",
+        "productionCenter": "制作センターを開く",
+        "settings": "設定を開く"
+      },
+      "descriptions": {
+        "video": "商品動画を計画・作成",
+        "material": "商品を確認し、再利用できるビジュアル素材を準備",
+        "livePhoto": "商品の参考画像から動きのある成果物を作成",
+        "subtitle": "ローカル動画の字幕を生成・パッケージ化",
+        "publish": "承認が必要な投稿ワークフローを準備",
+        "production": "進行中・失敗・完了の制作タスクを要約",
+        "research": "接続済みブラウザで最新情報を収集・比較",
+        "delegate": "複雑な依頼を Hermes サブエージェントに分担",
+        "products": "商品と参考素材を表示",
+        "clone": "EC 動画プロジェクトを確認・管理",
+        "productionCenter": "制作タスクと結果を開く",
+        "settings": "Hermes、モデル、スキル、チャネル、テーマを管理"
+      },
+      "prompts": {
+        "livePhoto": "選択した商品の参考画像から Live Photo を作成してください。実行前に数量と動きの要件を確認してください。",
+        "subtitle": "添付または選択した動画の字幕を生成し、タイミングを確認して、エクスポート可能な結果を準備してください。",
+        "production": "現在の制作キューを確認し、進行中のタスク、失敗、ブロック、完了した成果物を要約してください。",
+        "research": "接続済みブラウザでこのテーマを調査し、信頼できる情報源を比較して出典を示してください: ",
+        "delegate": "このタスクを並列のサブタスクに分割し、必要に応じて委任し、結果を確認して、ひとつの統合された回答を返してください: "
+      }
+    }
+  },
+  "gmvMaxV2": {
+    "navigation": {
+      "overview": "概要",
+      "operations": "運営",
+      "products": "商品",
+      "campaigns": "キャンペーン",
+      "creatives": "クリエイティブ",
+      "profit": "利益",
+      "decisions": "AI 判断",
+      "pending": "保留中",
+      "strategies": "自動戦略",
+      "growth": "成長",
+      "audit": "監査",
+      "settings": "設定",
+      "help": "ヘルプ"
+    },
+    "overview": {
+      "gmv": "GMV",
+      "spend": "消化額",
+      "actualRoi": "実績 ROI",
+      "estimatedProfit": "推定利益",
+      "completeDataHint": "配信完了日に基づく",
+      "completeRows": "件の完全なデータ",
+      "profitBoundaryHint": "利益ラインに基づいて評価",
+      "estimatedHint": "モデルによる推定値であり、収益を保証するものではありません",
+      "risk": "ビジネスリスク",
+      "riskHint": "リスクのある消化額 {spend}",
+      "opportunity": "拡大チャンス",
+      "opportunityHint": "ルールに基づく根拠で並べ替え済み",
+      "today": "今日まずやること",
+      "totalHint": "提案は合計 {total} 件",
+      "topActions": "今日の優先事項",
+      "topActionsHint": "影響度、実行状況、データの鮮度、承認状況の順で並べています"
+    },
+    "action": {
+      "impact": "予想純利益への影響",
+      "unavailable": "現在は試算できません",
+      "category": {
+        "high_risk": "高リスク",
+        "high_opportunity": "高チャンス",
+        "optimization": "最適化",
+        "observing": "観察中"
+      },
+      "categoryHint": {
+        "high_risk": "利益と実行の安全を最優先",
+        "high_opportunity": "拡大の根拠がある提案",
+        "optimization": "効率と安定性を改善",
+        "observing": "配信日の結果が揃うのを待っています"
+      },
+      "status": {
+        "needs_action": "対応が必要",
+        "pending_approval": "承認待ち",
+        "failed": "実行失敗",
+        "blocked": "書き込みブロック",
+        "observing": "3日間観察中",
+        "completed": "完了"
+      }
+    },
+    "strategy": {
+      "profit": "利益保護",
+      "profitHint": "損益分岐 ROI と利益の下限を守ります",
+      "budget": "予算保護",
+      "budgetHint": "予算の増額幅と異常な消化を制限します",
+      "roi": "ROI 保護",
+      "roiHint": "1回あたりの変更を制限し、観察ロックを適用します",
+      "data": "データ保護",
+      "dataHint": "欠損・古い・不完全なデータをブロックします",
+      "permission": "実行権限",
+      "permissionHint": "プラットフォームへの変更はすべて承認が必要です"
+    },
+    "audit": {
+      "execution": "実行記録",
+      "results": "結果評価",
+      "exceptions": "例外記録",
+      "before": "変更前",
+      "after": "変更後",
+      "improved": "有効",
+      "stable": "安定",
+      "invalid": "無効",
+      "noResults": "評価できる結果はまだありません",
+      "noExceptions": "例外はありません"
+    },
+    "settings": {
+      "subtitle": "接続、データ、コスト、戦略、権限、通知、安全状態をまとめて管理します。",
+      "connection": "TikTok 接続",
+      "sync": "データ同期",
+      "cost": "コストと利益",
+      "strategy": "ROI と戦略",
+      "permissions": "プラットフォーム権限",
+      "notifications": "通知",
+      "emergency": "緊急停止",
+      "configured": "設定済み",
+      "notConfigured": "要設定",
+      "open": "設定を開く",
+      "syncNow": "今すぐ同期",
+      "staleItems": "件のデータを更新する必要があります",
+      "emergencyHint": "プラットフォームへの書き込みは正常です。必要に応じてすぐ停止できます",
+      "costHint": "商品コスト、ショップのデフォルトコスト、利益の境界を管理します",
+      "strategyHint": "ROI、予算、データ保護のルールを管理します",
+      "permissionHint": "{total} 件中 {enabled} 件の機能が利用可能"
+    }
+  },
+  "gmvMaxCreativesSimple": {
+    "kpi": {
+      "spend": "消化額",
+      "revenue": "売上",
+      "orders": "注文"
+    },
+    "todo": {
+      "pendingText": "件の提案が確認待ちです",
+      "noPendingText": "確認待ちの提案はありません",
+      "replaceText": "流入が落ちて差し替えるべき動画を確認しましょう",
+      "setupText": "コストとテスト予算が未入力のため、提案が不正確な可能性があります",
+      "setupUnknown": "データを同期して設定を確認してください",
+      "suggestions": "確認待ちの提案",
+      "count": "{count}",
+      "review": "確認する",
+      "hide": "閉じる",
+      "generate": "提案を生成",
+      "generating": "生成中…",
+      "suggestionsHint": "データに基づき、差し替え・ブースト・停止を提案します。承認するまで実行されません。",
+      "replace": "差し替えるべき動画",
+      "view": "表示",
+      "replaceHint": "流入が落ちた、またはテスト予算を使い切っても注文がない動画です。",
+      "setupMissing": "未完了の設定があります",
+      "setupDone": "設定完了",
+      "setupSteps": "残り {count} ステップ",
+      "ready": "準備完了",
+      "setup": "設定する",
+      "viewSetup": "設定を表示",
+      "setupHint": "{costs} 件のキャンペーンにコスト未入力、{budgets} 件にテスト予算が未設定です。入力すると提案が正確になります。",
+      "setupDoneHint": "提案は入力したコストとテスト予算に基づきます。"
+    },
+    "suggestions": {
+      "title": "確認待ちの提案",
+      "hint": "承認後にのみ TikTok に反映されます。実行済みのものは「詳細設定」で取り消せます。"
+    },
+    "operation": {
+      "ADD": "新しい動画を追加",
+      "REMOVE": "この動画を停止",
+      "ROTATE": "新しい動画に差し替え",
+      "BOOST": "動画をブースト"
+    },
+    "actions": {
+      "detail": "詳細",
+      "accept": "承認",
+      "ignore": "無視",
+      "keep": "常に配信",
+      "keepHint": "自動停止されません",
+      "stop": "停止",
+      "stopHint": "この動画の配信を停止し、停止の提案を確認待ちに追加します",
+      "remove": "リストから削除"
+    },
+    "tabs": {
+      "label": "ステータスで絞り込み",
+      "all": "すべて",
+      "good": "好調",
+      "testing": "テスト中",
+      "replace": "要差し替え",
+      "waste": "注文なし"
+    },
+    "states": {
+      "good": "好調",
+      "testing": "テスト中",
+      "replace": "要差し替え",
+      "waste": "注文なし",
+      "needsCost": "未評価",
+      "needsCostHint": "コストを入力するとこの動画を評価できます"
+    },
+    "source": "動画の出所",
+    "sources": {
+      "all": "すべての出所",
+      "owned": "自社",
+      "affiliate": "アフィリエイト",
+      "product_card": "商品カード"
+    },
+    "columns": {
+      "spendShare": "消化額",
+      "video": "動画",
+      "status": "ステータス",
+      "suggestion": "提案"
+    },
+    "days": "{count} 日",
+    "unknownCreator": "出所不明",
+    "push": {
+      "exclude": "除外",
+      "excludeHint": "このキャンペーンから除外し、消化を止めます（実行前に確認します）",
+      "restore": "配信を再開",
+      "restoreHint": "この動画をキャンペーンに戻します",
+      "selected": "{count} 件選択中",
+      "clear": "選択解除",
+      "bulkExclude": "除外して TikTok に反映",
+      "selectPage": "このページで除外可能な動画を選択",
+      "selectRow": "この動画を選択",
+      "limit": "1回の反映は最大 {count} 本までです",
+      "excludeTitle": "{count} 本の動画を除外して TikTok に反映しますか？",
+      "restoreTitle": "{count} 本の動画の配信を再開しますか？",
+      "scope": "{campaigns} 件のキャンペーン",
+      "totals": "消化額 {spend} · {orders} 件の注文",
+      "excludeNote": "いつでも「配信を再開」で戻せます。",
+      "restoreNote": "再開すると TikTok がこれらの動画に再び流入を割り当てます。",
+      "excludeConfirm": "除外して反映",
+      "restoreConfirm": "再開する",
+      "cancel": "キャンセル",
+      "close": "完了",
+      "doneTitle": "TikTok に反映しました",
+      "doneSummary": "成功 {pushed} 件、失敗 {failed} 件",
+      "doneNote": "TikTok での反映確認には約 20 分かかります。進捗はリストに表示されます。",
+      "notConnected": "TikTok が未接続です。接続すると変更を反映できます。",
+      "tags": {
+        "paused": "キャンペーン一時停止中",
+        "pausedHint": "キャンペーンが一時停止中のため、消化はなく、クリエイティブも変更できません",
+        "excluding": "除外中 · TikTok の確認待ち",
+        "excludingHint": "反映済み。TikTok の確認待ちです",
+        "restoring": "再開中 · TikTok の確認待ち",
+        "restoringHint": "反映済み。TikTok の確認待ちです",
+        "excluded": "除外済み",
+        "excludedHint": "この動画はキャンペーンで配信されていません",
+        "failed": "反映失敗",
+        "failedHint": "前回の反映が完了しませんでした"
+      },
+      "errors": {
+        "paused": "このキャンペーンは一時停止中のため、TikTok でクリエイティブを変更できません。",
+        "locked": "このキャンペーンの前回のクリエイティブ変更が TikTok の確認待ちです（約 20 分）。しばらくしてから再度お試しください。",
+        "emergency": "緊急停止がオンのため、すべての反映を一時停止しています。",
+        "permission": "TikTok の認可にクリエイティブ編集権限がありません。設定で再認可してください。"
+      },
+      "excludeHintDialog": "これらの動画は GMV MAX キャンペーンから除外され、消化が止まります。",
+      "restoreHintDialog": "これらの動画は GMV MAX キャンペーンに戻されます。"
+    },
+    "tops": {
+      "earners": "売上上位の動画",
+      "wasters": "消化のみで注文なし",
+      "all": "すべて ›",
+      "noEarners": "売上が出ている動画はまだありません",
+      "noWasters": "消化のみで注文なしの動画はありません",
+      "spentNoOrders": "消化 {spend} · 注文 0 件"
+    },
+    "segments": {
+      "all": "すべて",
+      "earning": "好調",
+      "average": "普通",
+      "no_orders": "注文なし",
+      "new": "新規",
+      "allHint": "期間中に消化があったすべての動画",
+      "earningHint": "注文 3 件以上かつ ROI が全体平均の 80% 以上",
+      "averageHint": "注文はあるが ROI が低いか注文が少ない",
+      "no_ordersHint": "消化したのに注文が 1 件もない",
+      "newHint": "直近 7 日以内に消化を開始"
+    },
+    "summaryLine": "動画 {count} 本 · 消化額 {spend} · 売上 {revenue} · ROI {roi} · 注文 {orders} 件",
+    "suggestionsLink": "確認待ちの提案 {count} 件",
+    "setupLink": "コスト未入力",
+    "zeroOrders": "注文 0 件",
+    "productImageHint": "動画カバーがないため商品画像を表示しています",
+    "untitled": "動画 {id}",
+    "productBadge": "商品",
+    "detail": {
+      "campaign": "キャンペーン",
+      "product": "商品",
+      "authorization": "認可",
+      "cpa": "注文単価コスト",
+      "ctr": "クリック率",
+      "cvr": "コンバージョン率",
+      "play2s": "2秒視聴率",
+      "play6s": "6秒視聴率",
+      "score": "品質スコア",
+      "roiTrend": "ROI の変化",
+      "id": "動画 ID",
+      "copy": "コピー",
+      "copied": "コピーしました",
+      "preview": "動画をプレビュー"
+    },
+    "emptyTab": "このステータスの動画はまだありません。",
+    "advanced": {
+      "title": "詳細ツール",
+      "hint": "絞り込み、ファネル、テストプール、クリエイター、常時配信/停止リスト、提案履歴",
+      "filters": "指標で絞り込み",
+      "creators": "クリエイター",
+      "lists": "常時配信 / 停止リスト",
+      "history": "すべての提案"
+    }
   }
 }

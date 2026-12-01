@@ -1,1 +1,286 @@
-{}
+{
+  "eyebrow": "PUSAT BELAJAR GMV MAX",
+  "title": "Pusat Bantuan",
+  "navLabel": "Pusat Bantuan",
+  "viewResolution": "Lihat solusi",
+  "pluginTitle": "Pengoptimal TikTok GMV MAX",
+  "pluginSubtitle": "Manajemen kampanye, rekomendasi optimasi yang terlindungi, dan catatan perubahan lengkap.",
+  "connected": "Terhubung",
+  "disconnected": "Terputus",
+  "expand": "Buka menu fitur",
+  "collapse": "Ciutkan menu fitur",
+  "navigation": {
+    "overview": "Ringkasan",
+    "sop": "SOP 30 hari",
+    "campaigns": "Kampanye",
+    "growth": "Pertumbuhan",
+    "rules": "Kebijakan",
+    "creatives": "Kreatif",
+    "profit": "Profit",
+    "actions": "Aksi",
+    "audit": "Koneksi dan audit"
+  },
+  "subtitle": "Pelajari setiap fitur dan cara penyelesaian, mulai dari sinkronisasi data dan diagnosis SOP hingga eksekusi yang disetujui.",
+  "currentObject": "Objek saat ini",
+  "noObject": "Belum ada produk atau kampanye yang dipilih",
+  "searchPlaceholder": "Cari fitur, metrik, kode masalah, anggaran, ROI, atau Seller Center",
+  "results": "hasil",
+  "currentIssues": "Masalah objek saat ini",
+  "currentIssuesHint": "Buka masalah untuk melihat bukti, langkah, dan aturan penyelesaian",
+  "directory": "Daftar isi",
+  "searchResults": "Hasil pencarian",
+  "noResults": "Tidak ada konten terkait. Coba produk, kreatif, anggaran, atau ROI.",
+  "guideLabel": "Panduan fitur",
+  "issueLabel": "Penyelesaian masalah",
+  "useFeature": "Buka fitur",
+  "systemSteps": "Langkah penyelesaian",
+  "externalNoteTitle": "Eksekusi nyata",
+  "externalNote": "Perubahan di aplikasi masuk ke alur persetujuan. Perubahan di Seller Center wajib diisi nilai aktual dan bukti setelah selesai. Halaman bantuan ini tidak pernah menulis data.",
+  "yes": "Perlu persetujuan",
+  "no": "Tanpa persetujuan",
+  "supported": "Rollback didukung jika memenuhi syarat",
+  "notSupported": "Tanpa rollback otomatis",
+  "notAvailable": "Tidak tersedia",
+  "fields": {
+    "purpose": "Tujuan",
+    "when": "Kapan digunakan",
+    "data": "Data yang dibutuhkan",
+    "logic": "Logika keputusan",
+    "steps": "Langkah",
+    "result": "Hasil",
+    "risk": "Risiko",
+    "solution": "Solusi yang disarankan",
+    "completion": "Aturan penyelesaian",
+    "approval": "Persetujuan",
+    "rollback": "Rollback",
+    "currentValue": "Nilai saat ini",
+    "targetValue": "Nilai yang diminta",
+    "evidenceSource": "Sumber bukti"
+  },
+  "chapters": {
+    "quick_start": {
+      "title": "Mulai cepat",
+      "summary": "Hubungkan, sinkronkan, lengkapi biaya, dan validasi dalam mode bayangan sebelum operasi nyata.",
+      "purpose": "Bangun ruang kerja GMV MAX yang dapat didiagnosis, disetujui, dan diaudit.",
+      "when": "Penggunaan pertama, pergantian toko, atau otorisasi ulang akun TikTok.",
+      "data": "Koneksi yang valid, toko terhubung, kampanye, produk, kreatif, dan minimal satu hari laporan lengkap.",
+      "logic": "Kesiapan diperiksa dari koneksi, data, model profit, dan validasi historis. Lapisan yang belum lengkap tidak pernah tampil seolah bisa dieksekusi.",
+      "steps": {
+        "1": "Hubungkan TikTok dan pastikan izin akun, toko, dan kampanye.",
+        "2": "Sinkronkan data, lalu sinkronkan produk dan kreatif.",
+        "3": "Lengkapi harga, biaya, dan asumsi refund untuk produk saat ini.",
+        "4": "Tinjau diagnosis dan saran bayangan sebelum mengaktifkan izin persetujuan."
+      },
+      "result": "Ruang kerja menampilkan objek nyata, batas profit, masalah, dan jalur aksi yang valid.",
+      "risk": "Jangan setujui perubahan anggaran atau ROI jika biaya belum lengkap atau data sudah usang."
+    },
+    "data_sync": {
+      "title": "Sinkronisasi data",
+      "summary": "Pahami sinkronisasi penuh, sinkronisasi katalog, dan kesegaran data.",
+      "purpose": "Perbarui kampanye, laporan, produk, kreatif, dan otorisasi platform untuk keputusan lokal.",
+      "when": "Sebelum review harian, setelah edit di platform, atau setelah data usang atau terputus.",
+      "data": "Koneksi platform yang valid dan izin baca. Hari lengkap mengikuti zona waktu toko.",
+      "logic": "Sinkronisasi penuh memproses toko, kampanye, laporan, data real-time, dan SOP. Sinkronisasi katalog memproses produk, kreatif, otorisasi, dan SOP.",
+      "steps": {
+        "1": "Pastikan toko dan tanggal statistik.",
+        "2": "Mulai sinkronisasi yang diperlukan dan tunggu hingga progres pemblokir selesai.",
+        "3": "Jika gagal, periksa tahap yang tepat dan hindari mencoba ulang secara bersamaan.",
+        "4": "Periksa tanggal penayangan terbaru dan sumber data."
+      },
+      "result": "SOP, grade kreatif, dan diagnosis profit dihitung ulang dengan bukti terbaru.",
+      "risk": "Waktu sinkronisasi bukan tanggal penayangan terbaru, dan tanggal yang hilang bukan nilai nol."
+    },
+    "overview": {
+      "title": "Ringkasan bisnis",
+      "summary": "Tinjau risiko, profit, dan aksi tertunda sebelum membuka detail.",
+      "purpose": "Lihat biaya, GMV, pesanan, ROI, perlindungan profit, dan persetujuan di seluruh toko dan kampanye.",
+      "when": "Review harian, pengecekan anomali, dan ringkasan untuk manajemen.",
+      "data": "Laporan kampanye, model biaya, pengaturan kebijakan, dan status sinkronisasi.",
+      "logic": "Metrik digabung dari toko, jenis, dan tanggal lengkap yang dipilih. Kesimpulan profit memerlukan cakupan biaya yang memadai.",
+      "steps": {
+        "1": "Pilih toko, jenis, dan rentang tanggal.",
+        "2": "Periksa perlindungan profit, kesegaran data, dan peringatan.",
+        "3": "Buka masalah dengan prioritas tertinggi.",
+        "4": "Sinkronkan lagi setelah ditangani dan periksa statusnya."
+      },
+      "result": "Anda tahu objek mana yang harus ditangani lebih dulu dan alasannya.",
+      "risk": "Data agregat tidak bisa menggantikan anggaran tingkat produk atau biaya intrahari."
+    },
+    "sop": {
+      "title": "SOP 30 hari",
+      "summary": "Produk baru, produk lama, dan LIVE memakai jalur dan syarat yang berbeda.",
+      "purpose": "Ubah operasi menjadi tahap, masalah, tugas harian, satu aksi yang disarankan, dan kunci observasi.",
+      "when": "Peluncuran produk, pemulihan produk lama, dukungan LIVE, dan scaling terkendali.",
+      "data": "Usia produk, hari penayangan, pesanan, profit, kreatif, LIVE, dan metrik tambahan.",
+      "logic": "Tanggal hanya menentukan tahap paling awal. Bukti menentukan kenaikan tahap. Produk lama yang berhenti atau datanya usang masuk diagnosis pemulihan.",
+      "steps": {
+        "1": "Pastikan produk, kampanye, toko, dan jalur di pemilih objek.",
+        "2": "Tangani masalah wajib pertama.",
+        "3": "Ubah satu variabel dan amati tiga hari penayangan.",
+        "4": "Naik tahap hanya jika ada hari profit, data lengkap, dan pasokan kreatif."
+      },
+      "result": "Setiap instans punya tahap, pemblokir, jalur, dan aturan penyelesaian yang jelas.",
+      "risk": "Mengganti jalur secara manual wajib disertai alasan. Jangan jalankan produk lama dengan cold start produk baru."
+    },
+    "campaigns": {
+      "title": "Kampanye",
+      "summary": "Periksa anggaran, target ROI, pacing, fase pembelajaran, dan status perlindungan.",
+      "purpose": "Temukan kondisi kampanye lalu buka bukti dan aksi tertundanya.",
+      "when": "Anomali biaya, perubahan ROI, kampanye nonaktif, atau scaling terkendali.",
+      "data": "Pengaturan kampanye, laporan, biaya intrahari sesuai zona waktu toko, kebijakan, dan batas profit.",
+      "logic": "Pacing membandingkan periode saat ini dengan hari historis yang valid. Total kampanye tidak pernah dipakai untuk menggantikan metrik produk yang hilang.",
+      "steps": {
+        "1": "Filter dan buka kampanye target.",
+        "2": "Periksa status, anggaran, target ROI, dan tanggal bukti.",
+        "3": "Tinjau nilai saat ini dan nilai yang diusulkan.",
+        "4": "Gunakan persetujuan untuk setiap aksi penulisan."
+      },
+      "result": "Setiap masalah menunjuk ke kampanye dan variabel yang tepat.",
+      "risk": "Produk lama dalam pemulihan tidak boleh langsung mengaktifkan Auto Budget, Max Delivery, atau menaikkan anggaran."
+    },
+    "growth": {
+      "title": "Pertumbuhan dan pembelajaran",
+      "summary": "Kenali produk yang bisa di-scale, sedang diuji, dan menurun berdasarkan bukti.",
+      "purpose": "Evaluasi siklus hidup, alokasi, hasil aksi, dan peluang pertumbuhan berikutnya.",
+      "when": "Setelah profit stabil, saat produk lama mentok, atau saat membandingkan kontribusi produk.",
+      "data": "Biaya, GMV, pesanan, ROI, profit, jumlah kreatif, dan hasil aksi per produk.",
+      "logic": "Lindungi profit terverifikasi dan Winner terlebih dahulu, lalu alokasikan pengujian dan scaling berdasarkan bukti.",
+      "steps": {
+        "1": "Urutkan produk berdasarkan profit atau potensi pertumbuhan.",
+        "2": "Buka produk dan tinjau bukti terbaru serta historis.",
+        "3": "Pastikan cakupan biaya dan pasokan kreatif.",
+        "4": "Kirim saran yang memenuhi syarat ke persetujuan."
+      },
+      "result": "Aksi pertumbuhan mencakup produk, periode bukti, dan dampak profit yang diharapkan.",
+      "risk": "Proyeksi bukan jaminan platform dan harus divalidasi dengan hari penayangan."
+    },
+    "rules": {
+      "title": "Pengaturan kebijakan",
+      "summary": "Atur batas perlindungan: utamakan profit, pertumbuhan seimbang, atau pertumbuhan GMV.",
+      "purpose": "Tentukan ambang ROI, anggaran uji, porsi eksplorasi, dan izin penulisan.",
+      "when": "Inisialisasi kampanye, perubahan target, atau mengaktifkan draf SOP otomatis.",
+      "data": "Batas profit, target CPA, ukuran pool kreatif, dan preferensi risiko.",
+      "logic": "Kebijakan mengubah batas rekomendasi. Penulisan tetap memerlukan izin, persetujuan, kunci satu variabel, dan verifikasi platform.",
+      "steps": {
+        "1": "Pilih preset kebijakan yang sesuai dengan tujuan bisnis.",
+        "2": "Periksa ROI minimum, target CPA, dan anggaran uji kreatif.",
+        "3": "Aktifkan izin anggaran, ROI, status, atau kreatif satu per satu.",
+        "4": "Jalankan validasi bayangan sebelum draf otomatis."
+      },
+      "result": "Keputusan memakai nilai kebijakan saat ini yang jelas dan dapat diaudit.",
+      "risk": "Jangan ubah beberapa ambang sekaligus karena efeknya jadi tidak bisa ditelusuri."
+    },
+    "creatives": {
+      "title": "Ruang kerja kreatif",
+      "summary": "Kelola video Winner, berkelanjutan, menunggu validasi, dan kandidat dikecualikan.",
+      "purpose": "Tinjau pratinjau dan bukti, lalu buat aksi persetujuan untuk heat, pengecualian, atau rotasi.",
+      "when": "Pasokan kreatif rendah, ROI menurun, scaling butuh pasokan, atau pemborosan harus dihapus.",
+      "data": "Identitas video, impresi, klik, CTR, pesanan, GMV, biaya, ROI, kedalaman tonton, dan otorisasi.",
+      "logic": "S adalah Winner yang profit, A punya konversi berkelanjutan, B punya eksposur yang menunggu bukti, dan C klik serta konversinya lemah. Winner historis yang profit dilindungi.",
+      "steps": {
+        "1": "Filter berdasarkan grade dan urutkan berdasarkan profit, ROI, atau kesegaran data.",
+        "2": "Buka pratinjau video dan periksa identitas serta buktinya.",
+        "3": "Untuk heat, atur anggaran, waktu mulai, dan waktu selesai. Sebelum mengecualikan, pastikan perlindungan Winner.",
+        "4": "Ajukan persetujuan dan amati profit aktual setelah eksekusi."
+      },
+      "result": "Setiap aksi kreatif memiliki objek, jadwal, anggaran, alasan, dan jejak audit.",
+      "risk": "Jangan heat atau kecualikan jika bukti belum cukup. Bantuan tidak pernah membuat draf atau menulis ke platform."
+    },
+    "profit": {
+      "title": "Perlindungan profit",
+      "summary": "Hitung Break-even ROI dan batas efektif dari biaya lengkap.",
+      "purpose": "Cegah GMV atau ROI platform menutupi kerugian pembelian, logistik, komisi, dan retur.",
+      "when": "Pengaturan produk, perubahan biaya atau mata uang, atau peringatan rugi.",
+      "data": "Harga, pembelian, first mile, last mile, penyimpanan, komisi, tingkat retur, dan kerugian retur.",
+      "logic": "Break-even ROI adalah pendapatan dibagi biaya iklan yang dapat ditoleransi. Batas efektif menambahkan margin aman dari kebijakan saat ini.",
+      "steps": {
+        "1": "Filter produk saat ini dan periksa mata uang.",
+        "2": "Lengkapi biaya produk atau varian.",
+        "3": "Simpan lalu tinjau cakupan biaya dan batas efektif.",
+        "4": "Hitung ulang SOP dan rekomendasi."
+      },
+      "result": "Saran anggaran, ROI, dan kreatif mengikuti batas profit yang nyata.",
+      "risk": "Mata uang, refund, atau biaya default yang salah langsung mengubah keputusan profit."
+    },
+    "actions": {
+      "title": "Aksi persetujuan",
+      "summary": "Tinjau nilai sebelum dan sesudah, bukti, dan risiko sebelum penulisan nyata ke platform.",
+      "purpose": "Setujui operasi anggaran, target ROI, status, dan kreatif dengan catatan eksekusi dan rollback.",
+      "when": "Setelah SOP atau pengoptimal membuat rekomendasi tertunda.",
+      "data": "Nilai saat ini dan usulan, tanggal bukti, batas profit, pesanan, izin, dan kunci observasi.",
+      "logic": "Hanya persetujuan yang memicu penulisan nyata. Penerimaan platform dan verifikasi status dicatat terpisah. Status tidak diketahui harus diverifikasi sebelum mencoba ulang.",
+      "steps": {
+        "1": "Filter kampanye dan status tertunda.",
+        "2": "Periksa variabel, besar perubahan, batas profit, dan tanggal.",
+        "3": "Setujui atau tolak satu aksi.",
+        "4": "Tinjau request ID, verifikasi, dan hasil observasi."
+      },
+      "result": "Setiap perubahan platform memiliki persetujuan, permintaan, hasil, dan kelayakan rollback.",
+      "risk": "Jangan pernah langsung mencoba ulang penulisan yang tidak pasti karena bisa diterapkan dua kali."
+    },
+    "audit": {
+      "title": "Koneksi dan audit",
+      "summary": "Lacak kemampuan, permintaan, kegagalan, dan status eksekusi nyata.",
+      "purpose": "Pastikan kemampuan baca dan tulis yang tersedia dan telusuri setiap operasi.",
+      "when": "Eksekusi gagal, perubahan izin, status tidak cocok, atau review.",
+      "data": "Kemampuan koneksi, aksi audit, request ID, error, dan stempel waktu.",
+      "logic": "Audit membedakan status dimulai, diterima, terverifikasi, gagal, dan tidak pasti.",
+      "steps": {
+        "1": "Filter berdasarkan kampanye, status, atau aksi.",
+        "2": "Periksa request ID dan detail error.",
+        "3": "Verifikasi dulu aksi yang tidak pasti di platform.",
+        "4": "Coba ulang hanya jika tidak ada penulisan, atau lakukan rollback jika memenuhi syarat."
+      },
+      "result": "Catatan menunjukkan apa yang dilakukan sistem, apa yang dikembalikan platform, dan status akhirnya.",
+      "risk": "Diterima tanpa verifikasi tidak membuktikan pengaturan sudah berlaku."
+    },
+    "metrics": {
+      "title": "Metrik dan rumus",
+      "summary": "Pahami ROI, Net ROI, Live Score, dan cakupan kesehatan produk lama.",
+      "purpose": "Gunakan definisi yang konsisten dan jangan anggap nilai yang hilang sebagai nol.",
+      "when": "Meninjau diagnosis, membandingkan laporan, atau menjelaskan tahap yang terblokir.",
+      "data": "Biaya, GMV, refund, pesanan, klik, impresi, funnel LIVE, dan baseline historis.",
+      "logic": "ROI=GMV/biaya; Net GMV=GMV-refund; Net ROI=Net GMV/biaya. Bobot Live Score: klik 30%, pesanan 40%, bayar 20%, dan durasi tonton 10%.",
+      "steps": {
+        "1": "Pastikan tanggal statistik, zona waktu toko, dan mata uang.",
+        "2": "Pisahkan tanggal yang hilang, hari tanpa biaya, dan hari penayangan lengkap.",
+        "3": "Tinjau sumber metrik dan waktu pembaruan.",
+        "4": "Tafsirkan berdasarkan kebijakan saat ini, bukan nilai tetap yang universal."
+      },
+      "result": "Metrik dapat dihitung ulang dan ditelusuri ke sumbernya.",
+      "risk": "Hari tanpa biaya bukan hari profit. Cakupan produk lama di bawah 80% hanya untuk diagnosis."
+    },
+    "execution": {
+      "title": "Eksekusi nyata dan rollback",
+      "summary": "Pahami persetujuan, penerimaan, verifikasi, observasi, dan rollback.",
+      "purpose": "Pastikan rekomendasi menghasilkan aksi nyata yang terkendali tanpa penulisan ganda atau gangguan antarvariabel.",
+      "when": "Sebelum persetujuan, setelah gagal, setelah performa turun, atau sebelum pemulihan.",
+      "data": "Catatan persetujuan, request ID, respons platform, nilai sebelum dan sesudah, serta tiga hari penayangan.",
+      "logic": "Hanya satu variabel yang dieksekusi dalam satu waktu. Variabel lain dikunci selama tiga hari penayangan, lalu sistem mempertahankan atau mengusulkan rollback berdasarkan bukti profit.",
+      "steps": {
+        "1": "Pastikan koneksi mendukung penulisan yang dimaksud.",
+        "2": "Setujui satu aksi dan catat permintaan platform.",
+        "3": "Sinkronkan dan verifikasi status aktual di platform.",
+        "4": "Setelah observasi, pertahankan atau setujui rollback yang memenuhi syarat."
+      },
+      "result": "Aksi nyata membentuk siklus yang dapat diaudit dari rekomendasi hingga hasil.",
+      "risk": "Aksi eksternal di Seller Center memerlukan nilai aktual, tanggal, dan bukti sebelum dianggap selesai."
+    },
+    "issues": {
+      "title": "Basis pengetahuan masalah",
+      "summary": "Mencakup setiap pemblokir SOP, anomali operasi, kegagalan sinkronisasi, dan kegagalan penulisan.",
+      "purpose": "Jelaskan penilaian, nilai, jalur penyelesaian, dan aturan penyelesaian.",
+      "when": "Muncul masalah SOP atau langkah berikutnya belum jelas.",
+      "data": "Kode masalah, bukti, target kebijakan, sumber, dan status aksi untuk objek saat ini.",
+      "logic": "Masalah diurutkan: wajib diperbaiki, disarankan, dalam observasi, dan selesai. Satu kode selalu terhubung ke satu aturan penyelesaian.",
+      "steps": {
+        "1": "Buka masalah dari daftar saat ini atau pencarian.",
+        "2": "Baca penyebab, nilai, dan aturan penyelesaian.",
+        "3": "Ikuti langkah di aplikasi atau di Seller Center.",
+        "4": "Sinkronkan bukti baru dan biarkan sistem memverifikasi penyelesaian."
+      },
+      "result": "Setiap masalah memiliki penyelesaian yang bisa dijalankan, bukan sekadar petunjuk umum.",
+      "risk": "Masalah menunggu data tidak bisa diselesaikan manual dan memerlukan bukti nyata."
+    }
+  }
+}

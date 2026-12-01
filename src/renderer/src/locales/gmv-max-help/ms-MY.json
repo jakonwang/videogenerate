@@ -1,1 +1,286 @@
-{}
+{
+  "eyebrow": "PUSAT PEMBELAJARAN GMV MAX",
+  "title": "Pusat Bantuan",
+  "navLabel": "Pusat Bantuan",
+  "viewResolution": "Lihat penyelesaian",
+  "pluginTitle": "Pengoptimum TikTok GMV MAX",
+  "pluginSubtitle": "Pengurusan kempen, cadangan pengoptimuman yang dilindungi dan rekod perubahan lengkap.",
+  "connected": "Disambungkan",
+  "disconnected": "Terputus",
+  "expand": "Kembangkan menu ciri",
+  "collapse": "Runtuhkan menu ciri",
+  "navigation": {
+    "overview": "Gambaran keseluruhan",
+    "sop": "SOP 30 hari",
+    "campaigns": "Kempen",
+    "growth": "Pertumbuhan",
+    "rules": "Polisi",
+    "creatives": "Kreatif",
+    "profit": "Keuntungan",
+    "actions": "Tindakan",
+    "audit": "Sambungan dan audit"
+  },
+  "subtitle": "Pelajari setiap ciri dan cara penyelesaian, daripada penyegerakan data dan diagnosis SOP hingga pelaksanaan yang diluluskan.",
+  "currentObject": "Objek semasa",
+  "noObject": "Tiada produk atau kempen dipilih",
+  "searchPlaceholder": "Cari ciri, metrik, kod isu, bajet, ROI atau Seller Center",
+  "results": "hasil",
+  "currentIssues": "Isu untuk objek semasa",
+  "currentIssuesHint": "Buka isu untuk melihat bukti, langkah dan syarat selesai",
+  "directory": "Kandungan",
+  "searchResults": "Hasil carian",
+  "noResults": "Tiada kandungan berkaitan. Cuba produk, kreatif, bajet atau ROI.",
+  "guideLabel": "Panduan ciri",
+  "issueLabel": "Penyelesaian isu",
+  "useFeature": "Pergi ke ciri",
+  "systemSteps": "Langkah penyelesaian",
+  "externalNoteTitle": "Pelaksanaan sebenar",
+  "externalNote": "Perubahan dalam aplikasi masuk ke rantaian kelulusan. Perubahan di Seller Center memerlukan nilai sebenar dan bukti selepas selesai. Halaman bantuan ini tidak pernah menulis data.",
+  "yes": "Perlu kelulusan",
+  "no": "Tidak perlu kelulusan",
+  "supported": "Pemulihan disokong jika layak",
+  "notSupported": "Tiada pemulihan automatik",
+  "notAvailable": "Tiada data",
+  "fields": {
+    "purpose": "Tujuan",
+    "when": "Bila digunakan",
+    "data": "Data diperlukan",
+    "logic": "Logik keputusan",
+    "steps": "Langkah",
+    "result": "Hasil",
+    "risk": "Risiko",
+    "solution": "Penyelesaian disyorkan",
+    "completion": "Syarat selesai",
+    "approval": "Kelulusan",
+    "rollback": "Pemulihan",
+    "currentValue": "Nilai semasa",
+    "targetValue": "Nilai diperlukan",
+    "evidenceSource": "Sumber bukti"
+  },
+  "chapters": {
+    "quick_start": {
+      "title": "Mula pantas",
+      "summary": "Sambung, segerak, lengkapkan kos dan sahkan dalam mod bayangan sebelum operasi sebenar.",
+      "purpose": "Wujudkan ruang kerja GMV MAX yang boleh didiagnosis, diluluskan dan diaudit.",
+      "when": "Penggunaan pertama, pertukaran kedai atau kebenaran semula akaun TikTok.",
+      "data": "Sambungan sah, ikatan kedai, kempen, produk, kreatif dan sekurang-kurangnya satu hari laporan lengkap.",
+      "logic": "Kesediaan disemak merentasi sambungan, data, model keuntungan dan pengesahan sejarah. Lapisan yang belum lengkap tidak akan kelihatan boleh dilaksanakan.",
+      "steps": {
+        "1": "Sambungkan TikTok dan sahkan kebenaran akaun, kedai dan kempen.",
+        "2": "Segerakkan data, kemudian segerakkan produk dan kreatif.",
+        "3": "Lengkapkan harga, kos dan andaian bayaran balik untuk produk semasa.",
+        "4": "Semak diagnosis dan cadangan bayangan sebelum mendayakan kebenaran kelulusan."
+      },
+      "result": "Ruang kerja memaparkan objek sebenar, lantai keuntungan, isu dan laluan tindakan yang sah.",
+      "risk": "Jangan luluskan perubahan bajet atau ROI jika kos tidak lengkap atau data lapuk."
+    },
+    "data_sync": {
+      "title": "Penyegerakan data",
+      "summary": "Fahami penyegerakan penuh, penyegerakan katalog dan kesegaran data.",
+      "purpose": "Kemas kini kempen, laporan, produk, kreatif dan kebenaran platform untuk keputusan setempat.",
+      "when": "Sebelum semakan harian, selepas suntingan platform, atau apabila data lapuk atau terganggu.",
+      "data": "Sambungan platform yang sah dan kebenaran baca. Hari lengkap menggunakan zon waktu kedai.",
+      "logic": "Penyegerakan penuh memproses kedai, kempen, laporan, data masa nyata dan SOP. Penyegerakan katalog memproses produk, kreatif, kebenaran dan SOP.",
+      "steps": {
+        "1": "Sahkan kedai dan tarikh statistik.",
+        "2": "Mulakan penyegerakan yang diperlukan dan tunggu sehingga kemajuan penyekat selesai.",
+        "3": "Jika gagal, semak fasa tepat dan elakkan cubaan semula serentak.",
+        "4": "Sahkan tarikh penghantaran iklan terkini dan sumber data."
+      },
+      "result": "SOP, gred kreatif dan diagnosis keuntungan dikira semula dengan bukti semasa.",
+      "risk": "Masa penyegerakan bukan tarikh penghantaran terkini, dan tarikh yang hilang bukan nilai sifar."
+    },
+    "overview": {
+      "title": "Gambaran perniagaan",
+      "summary": "Semak risiko, keuntungan dan tindakan tertunda sebelum membuka butiran.",
+      "purpose": "Lihat perbelanjaan, GMV, pesanan, ROI, perlindungan keuntungan dan kelulusan merentasi kedai dan kempen.",
+      "when": "Semakan harian, pemeriksaan anomali dan ringkasan pengurusan.",
+      "data": "Laporan kempen, model kos, tetapan polisi dan status penyegerakan.",
+      "logic": "Metrik digabungkan mengikut kedai, jenis dan tarikh lengkap yang dipilih. Kesimpulan keuntungan memerlukan liputan kos yang mencukupi.",
+      "steps": {
+        "1": "Pilih kedai, jenis dan julat tarikh.",
+        "2": "Semak perlindungan keuntungan, kesegaran data dan amaran.",
+        "3": "Buka isu keutamaan tertinggi.",
+        "4": "Segerak semula selepas tindakan dan sahkan statusnya."
+      },
+      "result": "Anda boleh kenal pasti objek pertama untuk ditangani dan sebabnya.",
+      "risk": "Data agregat tidak boleh menggantikan bajet peringkat produk atau perbelanjaan intrahari."
+    },
+    "sop": {
+      "title": "SOP 30 hari",
+      "summary": "Produk baharu, produk matang dan LIVE menggunakan trek dan syarat berbeza.",
+      "purpose": "Jadikan operasi sebagai peringkat, isu, tugasan harian, satu tindakan disyorkan dan kunci pemerhatian.",
+      "when": "Pelancaran produk, pemulihan produk matang, sokongan LIVE dan peningkatan skala terkawal.",
+      "data": "Usia produk, hari penghantaran, pesanan, keuntungan, kreatif, LIVE dan metrik tambahan.",
+      "logic": "Tarikh hanya menentukan fasa paling awal. Bukti menentukan kemajuan. Produk matang yang dorman atau lapuk masuk ke diagnosis pemulihan.",
+      "steps": {
+        "1": "Sahkan produk, kempen, kedai dan trek dalam pemilih objek.",
+        "2": "Tangani isu wajib pertama.",
+        "3": "Ubah satu pemboleh ubah dan perhatikan tiga hari penghantaran.",
+        "4": "Maju hanya dengan hari menguntungkan, data lengkap dan bekalan kreatif."
+      },
+      "result": "Setiap instans mempunyai fasa, penyekat, laluan dan syarat selesai yang jelas.",
+      "risk": "Penggantian trek memerlukan sebab. Jangan jalankan produk matang melalui mula sejuk produk baharu."
+    },
+    "campaigns": {
+      "title": "Kempen",
+      "summary": "Semak bajet, ROI sasaran, kadar perbelanjaan, fasa pembelajaran dan status perlindungan.",
+      "purpose": "Kenal pasti kesihatan kempen dan buka bukti serta tindakan tertundanya.",
+      "when": "Anomali perbelanjaan, perubahan ROI, kempen dinyahdayakan atau peningkatan skala terkawal.",
+      "data": "Tetapan kempen, laporan, perbelanjaan intrahari dalam zon waktu kedai, polisi dan lantai keuntungan.",
+      "logic": "Kadar perbelanjaan membandingkan tempoh semasa dengan hari sejarah yang sah. Jumlah kempen tidak akan menyamar sebagai metrik produk yang hilang.",
+      "steps": {
+        "1": "Tapis dan buka kempen sasaran.",
+        "2": "Sahkan status, bajet, ROI sasaran dan tarikh bukti.",
+        "3": "Semak nilai semasa dan nilai dicadangkan.",
+        "4": "Gunakan kelulusan untuk sebarang tindakan tulis."
+      },
+      "result": "Setiap isu menunjuk kepada kempen dan pemboleh ubah yang tepat.",
+      "risk": "Pemulihan produk matang tidak boleh terus mendayakan Auto Budget, Max Delivery atau menaikkan bajet."
+    },
+    "growth": {
+      "title": "Pertumbuhan dan pembelajaran",
+      "summary": "Kenal pasti produk yang boleh diskala, sedang diuji dan merosot berdasarkan bukti.",
+      "purpose": "Nilai kitaran hayat, peruntukan, hasil tindakan dan peluang pertumbuhan seterusnya.",
+      "when": "Selepas keuntungan stabil, pada siling pertumbuhan produk matang, atau semasa membandingkan sumbangan produk.",
+      "data": "Perbelanjaan, GMV, pesanan, ROI, keuntungan, bilangan kreatif dan hasil tindakan produk.",
+      "logic": "Lindungi keuntungan sebenar dan Winner yang disahkan dahulu, kemudian peruntukkan ujian dan peningkatan skala berdasarkan bukti.",
+      "steps": {
+        "1": "Susun produk mengikut keuntungan atau potensi pertumbuhan.",
+        "2": "Buka produk dan semak bukti terkini dan sejarah.",
+        "3": "Sahkan liputan kos dan bekalan kreatif.",
+        "4": "Hantar cadangan yang layak untuk kelulusan."
+      },
+      "result": "Tindakan pertumbuhan merangkumi produk, tempoh bukti dan jangkaan kesan keuntungan.",
+      "risk": "Unjuran bukan jaminan platform dan perlu disahkan dengan hari penghantaran."
+    },
+    "rules": {
+      "title": "Tetapan polisi",
+      "summary": "Tetapkan sempadan perlindungan utamakan keuntungan, pertumbuhan seimbang atau pertumbuhan GMV.",
+      "purpose": "Tentukan ambang ROI, bajet ujian, bahagian penerokaan dan kebenaran tulis.",
+      "when": "Permulaan kempen, perubahan matlamat atau mendayakan draf SOP automatik.",
+      "data": "Lantai keuntungan, CPA sasaran, saiz kumpulan kreatif dan keutamaan risiko.",
+      "logic": "Polisi mengubah sempadan cadangan. Penulisan masih memerlukan kebenaran, kelulusan, kunci satu pemboleh ubah dan pengesahan platform.",
+      "steps": {
+        "1": "Pilih pratetap polisi yang sepadan dengan matlamat perniagaan.",
+        "2": "Sahkan ROI minimum, CPA sasaran dan bajet ujian kreatif.",
+        "3": "Dayakan kebenaran bajet, ROI, status atau kreatif satu demi satu.",
+        "4": "Jalankan pengesahan bayangan sebelum draf automatik."
+      },
+      "result": "Keputusan menggunakan nilai polisi semasa yang jelas dan boleh diaudit.",
+      "risk": "Jangan ubah beberapa ambang serentak kerana atribusi menjadi mustahil."
+    },
+    "creatives": {
+      "title": "Ruang kerja kreatif",
+      "summary": "Urus video Winner, mampan, menunggu pengesahan dan calon pengecualian.",
+      "purpose": "Semak pratonton dan bukti, kemudian cipta tindakan kelulusan pemanasan, pengecualian atau putaran.",
+      "when": "Bekalan kreatif rendah, ROI merosot, peningkatan skala perlukan bekalan, atau pembaziran perlu dibuang.",
+      "data": "Identiti video, tera, klik, CTR, pesanan, GMV, perbelanjaan, ROI, kedalaman tontonan dan kebenaran.",
+      "logic": "S ialah Winner yang menguntungkan, A mempunyai penukaran mampan, B ada tera tetapi menunggu bukti, dan C lemah klik dan penukaran. Winner sejarah yang menguntungkan dilindungi.",
+      "steps": {
+        "1": "Tapis mengikut gred dan susun mengikut keuntungan, ROI atau kesegaran.",
+        "2": "Buka pratonton video dan sahkan identiti serta bukti.",
+        "3": "Untuk pemanasan, tetapkan bajet, masa mula dan tamat. Sebelum pengecualian, sahkan perlindungan Winner.",
+        "4": "Hantar untuk kelulusan dan perhatikan keuntungan sebenar selepas pelaksanaan."
+      },
+      "result": "Setiap tindakan kreatif mempunyai objek, jadual, bajet, sebab dan jejak audit.",
+      "risk": "Jangan panaskan atau kecualikan jika bukti tidak mencukupi. Bantuan tidak pernah mencipta draf atau menulis ke platform."
+    },
+    "profit": {
+      "title": "Perlindungan keuntungan",
+      "summary": "Kira ROI pulang modal dan lantai berkesan daripada kos lengkap.",
+      "purpose": "Elakkan GMV atau ROI platform menyembunyikan kerugian pembelian, logistik, komisen dan pemulangan.",
+      "when": "Persediaan produk, perubahan kos atau mata wang, atau amaran kerugian.",
+      "data": "Harga, pembelian, batu pertama, batu terakhir, penyimpanan, komisen, kadar pemulangan dan kerugian pemulangan.",
+      "logic": "ROI pulang modal ialah hasil dibahagi kos iklan yang dibenarkan. Lantai berkesan menambah margin keselamatan polisi semasa.",
+      "steps": {
+        "1": "Tapis produk semasa dan sahkan mata wang.",
+        "2": "Lengkapkan kos produk atau varian.",
+        "3": "Simpan dan semak liputan serta lantai berkesan.",
+        "4": "Kira semula SOP dan cadangan."
+      },
+      "result": "Cadangan bajet, ROI dan kreatif mematuhi sempadan keuntungan sebenar.",
+      "risk": "Mata wang, bayaran balik atau kos lalai yang salah terus mengubah keputusan keuntungan."
+    },
+    "actions": {
+      "title": "Tindakan kelulusan",
+      "summary": "Semak nilai sebelum dan selepas, bukti dan risiko sebelum penulisan sebenar ke platform.",
+      "purpose": "Luluskan operasi bajet, ROI sasaran, status dan kreatif dengan rekod pelaksanaan dan pemulihan.",
+      "when": "Selepas SOP atau pengoptimum mencipta cadangan tertunda.",
+      "data": "Nilai semasa dan dicadangkan, tarikh bukti, lantai keuntungan, pesanan, kebenaran dan kunci pemerhatian.",
+      "logic": "Hanya kelulusan mencetuskan penulisan sebenar. Penerimaan platform dan pengesahan status adalah berasingan. Status tidak diketahui perlu disahkan sebelum cuba semula.",
+      "steps": {
+        "1": "Tapis kempen dan status tertunda.",
+        "2": "Semak pemboleh ubah, saiz perubahan, lantai keuntungan dan tarikh.",
+        "3": "Luluskan atau tolak satu tindakan.",
+        "4": "Semak ID permintaan, pengesahan dan hasil pemerhatian."
+      },
+      "result": "Setiap perubahan platform mempunyai kelulusan, permintaan, hasil dan kelayakan pemulihan.",
+      "risk": "Jangan sekali-kali cuba semula penulisan yang tidak pasti secara terus kerana ia mungkin berlaku dua kali."
+    },
+    "audit": {
+      "title": "Sambungan dan audit",
+      "summary": "Jejak keupayaan, permintaan, kegagalan dan status pelaksanaan sebenar.",
+      "purpose": "Sahkan keupayaan baca dan tulis yang tersedia serta jejak setiap operasi.",
+      "when": "Kegagalan pelaksanaan, perubahan kebenaran, status tidak sepadan atau semakan.",
+      "data": "Keupayaan sambungan, tindakan audit, ID permintaan, ralat dan cap masa.",
+      "logic": "Audit membezakan status dimulakan, diterima, disahkan, gagal dan tidak pasti.",
+      "steps": {
+        "1": "Tapis mengikut kempen, status atau tindakan.",
+        "2": "Semak ID permintaan dan butiran ralat.",
+        "3": "Sahkan tindakan tidak pasti di platform dahulu.",
+        "4": "Cuba semula hanya jika tiada penulisan berlaku, atau pulihkan jika layak."
+      },
+      "result": "Rekod menunjukkan apa yang dilakukan sistem, apa yang dipulangkan platform dan status akhir.",
+      "risk": "Diterima tanpa pengesahan tidak membuktikan tetapan telah berkuat kuasa."
+    },
+    "metrics": {
+      "title": "Metrik dan formula",
+      "summary": "Fahami ROI, Net ROI, Live Score dan liputan kesihatan produk matang.",
+      "purpose": "Gunakan definisi yang konsisten dan jangan anggap nilai yang hilang sebagai sifar.",
+      "when": "Menyemak diagnosis, membandingkan laporan atau menerangkan fasa yang tersekat.",
+      "data": "Perbelanjaan, GMV, bayaran balik, pesanan, klik, tera, corong LIVE dan garis dasar sejarah.",
+      "logic": "ROI=GMV/perbelanjaan; Net GMV=GMV-bayaran balik; Net ROI=Net GMV/perbelanjaan. Live Score memberi pemberat klik 30%, pesanan 40%, bayaran 20% dan tempoh tonton 10%.",
+      "steps": {
+        "1": "Sahkan tarikh statistik, zon waktu kedai dan mata wang.",
+        "2": "Bezakan tarikh hilang, hari tanpa perbelanjaan dan hari penghantaran lengkap.",
+        "3": "Semak sumber metrik dan masa kemas kini.",
+        "4": "Tafsir berdasarkan polisi semasa, bukan nilai tetap sejagat."
+      },
+      "result": "Metrik boleh dikira semula dan dijejak ke sumbernya.",
+      "risk": "Hari tanpa perbelanjaan bukan hari menguntungkan. Liputan produk matang di bawah 80% hanya membenarkan diagnosis."
+    },
+    "execution": {
+      "title": "Pelaksanaan sebenar dan pemulihan",
+      "summary": "Fahami kelulusan, penerimaan, pengesahan, pemerhatian dan pemulihan.",
+      "purpose": "Pastikan cadangan menghasilkan tindakan sebenar yang terkawal tanpa penulisan berganda atau gangguan pemboleh ubah.",
+      "when": "Sebelum kelulusan, selepas kegagalan, selepas prestasi merosot atau sebelum pemulihan tetapan.",
+      "data": "Rekod kelulusan, ID permintaan, respons platform, nilai sebelum dan selepas, dan tiga hari penghantaran.",
+      "logic": "Hanya satu pemboleh ubah dilaksanakan pada satu masa. Pemboleh ubah lain dikunci selama tiga hari penghantaran, kemudian sistem mengekalkan atau mencadangkan pemulihan berdasarkan bukti keuntungan.",
+      "steps": {
+        "1": "Sahkan sambungan menyokong penulisan yang dimaksudkan.",
+        "2": "Luluskan satu tindakan dan rekod permintaan platform.",
+        "3": "Segerak dan sahkan status sebenar platform.",
+        "4": "Selepas pemerhatian, kekalkan atau luluskan pemulihan yang layak."
+      },
+      "result": "Tindakan sebenar membentuk gelung boleh diaudit daripada cadangan hingga hasil.",
+      "risk": "Tindakan luaran di Seller Center memerlukan nilai sebenar, tarikh dan bukti sebelum selesai."
+    },
+    "issues": {
+      "title": "Pangkalan pengetahuan isu",
+      "summary": "Merangkumi setiap penyekat SOP, anomali operasi, kegagalan penyegerakan dan kegagalan penulisan.",
+      "purpose": "Terangkan pertimbangan, nilai, laluan penyelesaian dan syarat selesai.",
+      "when": "Isu SOP muncul atau tindakan seterusnya tidak jelas.",
+      "data": "Kod isu, bukti, sasaran polisi, sumber dan status tindakan untuk objek semasa.",
+      "logic": "Isu disusun sebagai wajib dibaiki, disyorkan, dalam pemerhatian dan diselesaikan. Satu kod sentiasa dipetakan kepada satu kontrak penyelesaian.",
+      "steps": {
+        "1": "Buka isu daripada senarai semasa atau carian.",
+        "2": "Baca punca, nilai dan syarat selesai.",
+        "3": "Ikut langkah dalam aplikasi atau di Seller Center.",
+        "4": "Segerakkan bukti baharu dan biarkan sistem mengesahkan penyelesaian."
+      },
+      "result": "Setiap isu mempunyai penyelesaian yang boleh dilaksanakan, bukan petunjuk umum.",
+      "risk": "Isu menunggu data tidak boleh diselesaikan secara manual dan memerlukan bukti sebenar."
+    }
+  }
+}
