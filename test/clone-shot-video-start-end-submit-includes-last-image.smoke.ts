@@ -7,7 +7,8 @@ async function main() {
   const source = await readCloneServiceSource()
 
   const ensureSegmentTaskBlockMatch = source.match(
-    /async function ensureAi666SegmentVideoTask[\s\S]*?const created = await createAi666VideoTask\(\{([\s\S]*?)\}\)/,
+    // `created` is declared before the call since v4.2.0 (retry path), so match the assignment with or without const
+    /async function ensureAi666SegmentVideoTask[\s\S]*?(?:const )?created = await createAi666VideoTask\(\{([\s\S]*?)\}\)/,
   )
   assert.ok(ensureSegmentTaskBlockMatch, '未找到 ensureAi666SegmentVideoTask 的提交代码块')
 

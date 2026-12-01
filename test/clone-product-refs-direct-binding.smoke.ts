@@ -7,7 +7,8 @@ async function main() {
   const source = await readCloneServiceSource()
 
   assert.match(source, /await persistProjectProductRefsDirectly\(project, refs\)/)
-  assert.match(source, /const refs = storyboardPrimaryProductRefs\(project\)/)
+  // v5.0.16: the resolver also merges the shot's own product refs; the project's primary refs are still included
+  assert.match(source, /\.\.\.storyboardPrimaryProductRefs\(project\)/)
   assert.match(source, /return refs/)
   assert.match(source, /project\.sanitizedProductReferenceImagePaths = normalizedOriginals/)
   assert.doesNotMatch(source, /await sanitizeAndPersistProjectProductRefs\(project, refs\)/)
