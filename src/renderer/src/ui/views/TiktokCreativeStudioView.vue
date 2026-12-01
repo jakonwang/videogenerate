@@ -73,142 +73,10 @@ import {
   UserRound,
   X,
 } from "lucide-vue-next";
+import { Product, Material, Task, Account, PromptVersion, zoomPercentOptions, Shot, SubtitlePresetId, SubtitleCaptionStyle, libraryPageSize, fileName, publisherLivePhotoPath, publisherPickerPageSize, publisherProductsPageSize, LogItem, clampRegion, defaultSubtitleTitleForItems, toPublisherDateTimeInput, shuffledPublisherMusic, toPlainPublisherMusic, toPlainPublisherTags, publisherMusicUrl, publisherLocalizeLabel, regionCorners, libraryFilterOptions, previewSrc, shotPreviewPath, publisherPosterSrc, formatTime, formatPublisherSchedule, publisherStateLabel, publisherStateTone, publisherErrorText, publisherFriendlyError, publisherVariantLabel, shotStateClass, accountTone, canContinueWithVideo, canRetryImageOnce, canCorrectRegion, imageAttemptCount, qualityScore, qualityFailures, requestTraceJson } from './TiktokCreativeStudioView.helpers'
 const props = withDefaults(defineProps<{ publisherOnly?: boolean }>(), {
   publisherOnly: false,
 });
-type Account = {
-  id: string;
-  name: string;
-  priority: number;
-  enabled: boolean;
-  state: string;
-  credit?: number;
-  cookieCount: number;
-  lastError?: string;
-  updatedAt: number;
-};
-type Product = {
-  id: string;
-  name: string;
-  coverImagePath?: string;
-  livePhotoReferenceImagePath?: string;
-};
-type Material = {
-  id: string;
-  localImagePath: string;
-  boundProductId?: string;
-  usageStatus: string;
-  materialOrigin?: "original" | "derived";
-};
-type PromptVersion = {
-  id: string;
-  name: string;
-  version: number;
-  prompt: string;
-  promptHash: string;
-  active: boolean;
-  createdAt: number;
-  updatedAt: number;
-};
-type LogItem = {
-  id: string;
-  level: "info" | "success" | "error";
-  message: string;
-  time: number;
-};
-type RequestTrace = {
-  stage: "upload" | "create" | "check";
-  method: string;
-  url: string;
-  headers: Record<string, string>;
-  body?: unknown;
-  capturedAt: number;
-};
-type ReplacementRegion = {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-  source?: "auto" | "manual";
-  revision?: number;
-  updatedAt?: number;
-};
-type QualityReport = {
-  score?: number;
-  decision?: string;
-  hardFailures?: string[];
-};
-type SubtitlePresetId = "viral-hook" | "deal-punch" | "premium-drop";
-type SubtitleCaptionStyle = {
-  fontName: string;
-  fontSize: number;
-  fontColor: string;
-  strokeColor: string;
-  strokeWidth: number;
-  shadowColor: string;
-  shadowBlur: number;
-  position: "top" | "center" | "bottom";
-  textAlign: "left" | "center" | "right";
-  safeMargin: number;
-  maxLines: number;
-  maxWidthRatio: number;
-  lineGap: number;
-  bottomMargin: number;
-};
-type Shot = {
-  shotId: string;
-  shotIndex: number;
-  imagePath: string;
-  referenceImagePath?: string;
-  preparedImagePath?: string;
-  imagePreparation?: {
-    promptVersion?: number;
-    promptVersionId?: string;
-    promptHash?: string;
-    imagePromptPreview?: unknown;
-    replacementRegion?: ReplacementRegion;
-    generationAttempts?: Array<{ outputPath?: string }>;
-    generationAttemptCount?: number;
-    qualityReport?: QualityReport;
-    generatedStillPath?: string;
-  };
-  imageRetryCount?: number;
-  imageRetryLimit?: number;
-  imageRetryMode?: 'auto' | 'manual_once';
-  imageValidationBypassed?: boolean;
-  awaitingStillPick?: boolean;
-  accountId?: string;
-  officialTaskId?: string;
-  officialVideoId?: string;
-  remoteStatus?: string;
-  status: string;
-  resultVideoPath?: string;
-  posterPath?: string;
-  lastError?: string;
-  logs: LogItem[];
-  requestTrace?: RequestTrace[];
-  subtitleVideoPath?: string;
-  subtitleCoverImagePath?: string;
-  subtitleJobId?: string;
-  subtitleAppliedAt?: number;
-  exportedAt?: number;
-  exportedVideoPath?: string;
-  createdAt: number;
-  updatedAt: number;
-};
-type Task = {
-  id: string;
-  productId?: string;
-  productName?: string;
-  status: string;
-  totalShots: number;
-  completedShots: number;
-  failedShots: number;
-  waitingShots: number;
-  shots: Shot[];
-  logs: LogItem[];
-  updatedAt: number;
-};
 
 const router = useRouter();
 const route = useRoute();
@@ -262,7 +130,6 @@ let promptVersionLoadSequence = 0;
 const promptVersionBusy = ref(false);
 const referenceImagePaths = ref<string[]>([]);
 const generationMode = ref<"reference_to_video" | "image_to_video">("reference_to_video");
-const zoomPercentOptions = [10, 20, 30, 40, 50, 60, 70, 80] as const;
 const zoomPercent = ref<(typeof zoomPercentOptions)[number]>(20);
 const selectedProductId = ref("");
 // 同款模板: one reference clip copied onto several products.
@@ -313,7 +180,6 @@ const publisherConnections = ref<any[]>([]);
 const publisherProducts = ref<any[]>([]);
 const publisherProductsLoading = ref(false);
 const publisherProductsPage = ref(1);
-const publisherProductsPageSize = 20;
 const publisherProductsNextPageToken = ref("");
 const publisherProductsPageTokens = ref<string[]>([]);
 const publisherProductsTotal = ref<number | undefined>(undefined);
@@ -352,7 +218,6 @@ const publisherLivePhotoItems = ref<any[]>([]);
 const publisherCloneItems = ref<any[]>([]);
 const publisherPickerLoading = ref(false);
 const publisherPickerPage = ref(1);
-const publisherPickerPageSize = 12;
 const publisherStep = ref(1);
 const publisherRowSelection = ref<string[]>([]);
 const publisherPage = ref(1);
@@ -399,16 +264,6 @@ async function onGeelarkChanged(status: { configured: boolean }) {
 // 多语言版
 const localizeOpen = ref(false);
 const localizeIds = ref<string[]>([]);
-const LOCALIZE_STAGE_LABEL: Record<string, string> = { recognizing: "识别原片语音", translating: "AI 改写成当地说法", voicing: "配音", rendering: "合成视频" };
-function publisherLocalizeLabel(item: any) {
-  const info = item?.localize;
-  if (!info) return "";
-  const name = `${LOCALIZE_LANGUAGES[info.language as keyof typeof LOCALIZE_LANGUAGES]?.label || info.language}版`;
-  if (info.status === "pending") return `${name} · 排队中`;
-  if (info.status === "rendering") return `${name} · ${LOCALIZE_STAGE_LABEL[info.stage] || "生成中"}`;
-  if (info.status === "failed") return `${name} · 生成失败`;
-  return info.noSpeech ? `${name} · 原片没人说话，只翻译了文案` : name;
-}
 const localizeFailedIds = computed(() =>
   publisherSelectedTasks.value.filter((item: any) => item?.localize?.status === "failed").map((item: any) => item.id),
 );
@@ -473,7 +328,6 @@ const libraryFilter = ref<
 >("all");
 const libraryViewMode = ref<"grid" | "list">("grid");
 const libraryPage = ref(1);
-const libraryPageSize = 12;
 const detailTask = ref<Task | null>(null);
 const detailShot = ref<Shot | null>(null);
 const detailTab = ref<"overview" | "request">("overview");
@@ -517,7 +371,6 @@ const regionDialogTarget = ref<{ task: Task; shot: Shot } | null>(null);
 const regionStage = ref<HTMLElement | null>(null);
 const regionBusy = ref(false);
 const regionDraft = ref({ x: 0.25, y: 0.25, width: 0.5, height: 0.5 });
-const regionCorners = ["nw", "ne", "sw", "se"] as const;
 const regionInteraction = ref<{
   mode: "draw" | "move" | "resize";
   corner?: "nw" | "ne" | "sw" | "se";
@@ -700,7 +553,6 @@ const filteredItems = computed(() =>
 const totalPages = computed(() =>
   Math.max(1, Math.ceil(filteredItems.value.length / libraryPageSize)),
 );
-const libraryFilterOptions = ["all", "running", "failed", "paused", "success_not_exported", "success_exported", "success_not_subtitled"] as const;
 const libraryFilterCounts = computed(() => {
   const counts: Record<string, number> = { all: allShots.value.length, running: 0, failed: 0, paused: 0, success_not_exported: 0, success_exported: 0, success_not_subtitled: 0 };
   for (const { shot } of allShots.value) {
@@ -1101,123 +953,11 @@ const subtitlePresets = computed<
     },
   },
 ]);
-
-function previewSrc(path?: string, thumbWidth?: number) {
-  const value = String(path || "").trim();
-  if (!value) return "";
-  if (/^(https?:|data:|blob:|vg:)/i.test(value)) return value;
-  // `&w=` asks the vg:// protocol for a cached, downscaled thumbnail.
-  const thumb = thumbWidth ? `&w=${thumbWidth}` : "";
-  return `vg://file?path=${encodeURIComponent(value)}${thumb}`;
-}
-function generatedImagePath(shot?: Shot) {
-  if (!shot) return "";
-  const attempts = [...(shot.imagePreparation?.generationAttempts || [])].reverse();
-  return String(
-    shot.preparedImagePath ||
-      shot.imagePreparation?.generatedStillPath ||
-      attempts.find((attempt) => String(attempt?.outputPath || "").trim())?.outputPath ||
-      "",
-  ).trim();
-}
-function shotPreviewPath(shot?: Shot) {
-  if (!shot) return "";
-  const generatedPath = generatedImagePath(shot);
-  if (shot.status === "requires_manual" && generatedPath) return generatedPath;
-  return String(
-    shot.subtitleCoverImagePath ||
-      shot.posterPath ||
-      generatedPath ||
-      shot.referenceImagePath ||
-      shot.imagePath ||
-      "",
-  ).trim();
-}
-function publisherPosterSrc(item: any) {
-  const poster = String(item?.posterPath || '').trim()
-  return poster ? previewSrc(poster) : ''
-}
-function fileName(path?: string) {
-  return (
-    String(path || "")
-      .replace(/\\/g, "/")
-      .split("/")
-      .pop() || "--"
-  );
-}
-function formatTime(value?: number) {
-  return value
-    ? new Date(value).toLocaleString("zh-CN", { hour12: false })
-    : "--";
-}
-function toPublisherDateTimeInput(value?: string | number) {
-  const date = value ? new Date(value) : new Date(Date.now() + 3600000);
-  if (Number.isNaN(date.getTime())) return "";
-  const pad = (part: number) => String(part).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
-function formatPublisherSchedule(value?: string | number) {
-  if (!value) return "立即发布";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "立即发布";
-  return date
-    .toLocaleString("zh-CN", {
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: false,
-    })
-    .replace(/\//g, "-");
-}
-function publisherStateLabel(state?: string) {
-  if (state === "published") return "已发布";
-  if (state === "draft") return "草稿";
-  if (state === "failed") return "发布失败";
-  if (state === "result_unknown") return "结果未知";
-  if (state === "scheduled") return "已排期";
-  if (state === "prechecking" || state === "uploading" || state === "queued" || state === "publishing") return "发布中";
-  return "待发布";
-}
-function publisherStateTone(state?: string) {
-  if (state === "published") return "green";
-  if (state === "failed" || state === "result_unknown") return "red";
-  if (state === "scheduled" || state === "prechecking" || state === "uploading" || state === "queued" || state === "publishing") return "blue";
-  if (state === "draft") return "gray";
-  return "amber";
-}
 function publisherAccountName(item: any) {
   if (item?.connectionName) return item.connectionName;
   const uid = item?.connectionUid;
   if (!uid) return "未选择账号";
   return publisherConnections.value.find((account: any) => account.uid === uid)?.name || uid;
-}
-function publisherErrorText(item: any) {
-  const error = item?.error;
-  if (!error) return "";
-  return [
-    error.message,
-    error.reason,
-    error.stage,
-    error.request_id || error.requestId
-      ? `request_id: ${error.request_id || error.requestId}`
-      : "",
-  ]
-    .filter(Boolean)
-    .join(" · ");
-}
-function publisherFriendlyError(item: any) {
-  if (item?.variant?.status === "failed") return friendlyPublishError(`变体 ${item.variant.error || ""}`);
-  if (item?.localize?.status === "failed") return friendlyPublishError(`外语版 ${item.localize.error || ""}`);
-  return item?.error ? friendlyPublishError(item.error.message) : "";
-}
-function publisherVariantLabel(item: any) {
-  const status = item?.variant?.status;
-  if (status === "pending") return "等待生成变体";
-  if (status === "rendering") return "正在生成变体";
-  if (status === "failed") return "变体生成失败";
-  return "";
 }
 const matrixFailedVariantIds = computed(() =>
   publisherSelectedTasks.value.filter((item: any) => item?.variant?.status === "failed").map((item: any) => item.id),
@@ -1258,23 +998,6 @@ function openPublisherStatusDetail(item: any) {
 function closePublisherStatusDetail() {
   publisherStatusDetail.value = null;
 }
-function toPlainPublisherMusic(value: any) {
-  if (!value || typeof value !== "object") return undefined;
-  return {
-    id: String(value.id || ""),
-    title: String(value.title || ""),
-    ...(value.author ? { author: String(value.author) } : {}),
-    ...(value.url ? { url: String(value.url) } : {}),
-    ...(value.duration !== undefined ? { duration: value.duration } : {}),
-    ...(value.cover_url ? { cover_url: String(value.cover_url) } : {}),
-    ...(value.play_url ? { play_url: String(value.play_url) } : {}),
-  };
-}
-function toPlainPublisherTags(value: any) {
-  return Array.isArray(value)
-    ? value.map((tag) => String(tag)).filter(Boolean)
-    : undefined;
-}
 function statusLabel(shot: Shot) {
   if (shot.status === "completed") return tr("autoUi.k_e99b48a29bdf");
   if (shot.status === "failed") return tr("autoUi.k_3e3c8068bb0e");
@@ -1292,15 +1015,6 @@ function statusLabel(shot: Shot) {
   if (shot.remoteStatus === "queued") return tr("autoUi.k_4dcbbcfa6154");
   return tr("autoUi.k_4f1f8aa3ffd7");
 }
-function statusTone(shot: Shot) {
-  return shot.status === "completed"
-    ? "status-completed"
-    : shot.status === "failed"
-      ? "status-failed"
-      : shot.remoteStatus?.startsWith("paused") || shot.awaitingStillPick
-        ? "status-paused"
-        : "status-processing";
-}
 function libraryFilterLabel(value: string = libraryFilter.value) {
   const labels: Record<string, string> = {
     all: tr("autoUi.k_778fc8f99453"),
@@ -1313,10 +1027,6 @@ function libraryFilterLabel(value: string = libraryFilter.value) {
     paused: tr("autoUi.k_130448bce675"),
   };
   return labels[value] || labels.all;
-}
-function shotStateClass(shot: Shot) {
-  const tone = statusTone(shot);
-  return tone === "status-completed" ? "ts-state--ok" : tone === "status-failed" ? "ts-state--err" : tone === "status-paused" ? "ts-state--warn" : "ts-state--run";
 }
 function setLibraryFilter(value: typeof libraryFilter.value) {
   libraryFilter.value = value;
@@ -1335,13 +1045,6 @@ function accountState(account: Account) {
     });
   if (account.state === "error") return tr("autoUi.k_92d705e913f9");
   return tr("autoUi.k_b681ca1274b8");
-}
-function accountTone(account: Account) {
-  if (!account.enabled) return "";
-  if (account.state === "ready") return "ts-state--ok";
-  if (account.state === "insufficient_credit") return "ts-state--warn";
-  if (account.state === "expired" || account.state === "error") return "ts-state--err";
-  return "ts-state--run";
 }
 function setPromptVersion(id: string) {
   const item = promptVersions.value.find((version) => version.id === id);
@@ -1760,46 +1463,6 @@ async function continueWithVideo(task: Task, shot: Shot) {
     errorText.value = error?.message || String(error);
   }
 }
-function canContinueWithVideo(shot: Shot) {
-  return Boolean(
-    shot.status === 'requires_manual' &&
-      !shot.officialTaskId &&
-      String(shot.lastError || '').includes('[image_retry_exhausted]') &&
-      generatedImagePath(shot),
-  );
-}
-function canRetryImageOnce(shot: Shot) {
-  return Boolean(
-    shot.status === 'requires_manual' &&
-      !shot.officialTaskId &&
-      String(shot.lastError || '').includes('[image_retry_exhausted]') &&
-      (shot.referenceImagePath || shot.imagePath),
-  )
-}
-function canCorrectRegion(shot: Shot) {
-  return (
-    !shot.officialTaskId &&
-    Boolean(shot.referenceImagePath || shot.imagePath) &&
-    Boolean(shot.lastError?.includes("[image_retry_exhausted]"))
-  );
-}
-function imageAttemptCount(shot: Shot) {
-  return (
-    shot.imagePreparation?.generationAttempts?.length ??
-    shot.imagePreparation?.generationAttemptCount ??
-    0
-  );
-}
-function qualityScore(shot: Shot) {
-  const score = Number(shot.imagePreparation?.qualityReport?.score);
-  return Number.isFinite(score) ? score.toFixed(3) : "--";
-}
-function qualityFailures(shot: Shot) {
-  return shot.imagePreparation?.qualityReport?.hardFailures?.join(", ") || "--";
-}
-function clampRegion(value: number, minimum: number, maximum: number) {
-  return Math.max(minimum, Math.min(maximum, value));
-}
 function regionStyle() {
   return {
     left: `${regionDraft.value.x * 100}%`,
@@ -1988,17 +1651,6 @@ function applySubtitlePreset(presetId: SubtitlePresetId) {
   subtitleSelectedPreset.value = preset.id;
   Object.assign(subtitleCaptionStyle, preset.style);
 }
-function defaultSubtitleTitleForItems(
-  items: Array<{ task: Task; shot: Shot }>,
-) {
-  return (
-    items
-      .map(({ task, shot }) =>
-        String(task.productName || shot.shotId || "").trim(),
-      )
-      .find(Boolean) || "TikTok Creative Studio"
-  );
-}
 function buildSubtitleTitleConfig() {
   const pool = subtitleTitlePoolText.value
     .split(/\r?\n/)
@@ -2141,16 +1793,6 @@ async function confirmBatchDelete() {
   if (failedIds.length)
     errorText.value = tr("autoUi.k_2e4898151fcc", { p0: failedIds.length });
   batchDeleteBusy.value = false;
-}
-function requestTraceJson(shot?: Shot | null) {
-  return JSON.stringify(
-    {
-      imagePreparation: shot?.imagePreparation || null,
-      officialRequests: shot?.requestTrace || [],
-    },
-    null,
-    2,
-  );
 }
 function openSubtitleDialog() {
   if (!subtitleEligibleItems.value.length) return;
@@ -2426,14 +2068,6 @@ async function applyPublisherDefaults(ids?: string[]) {
   publisherTasks.value = await window.api.tiktokPublisher.refresh();
   notice.value = `已应用到 ${targetItems.length} 个视频`;
 }
-function shuffledPublisherMusic(items: any[]) {
-  const result = [...items];
-  for (let index = result.length - 1; index > 0; index -= 1) {
-    const randomIndex = Math.floor(Math.random() * (index + 1));
-    [result[index], result[randomIndex]] = [result[randomIndex], result[index]];
-  }
-  return result;
-}
 async function applyRandomFavoriteMusic(ids?: string[]) {
   restorePublisherFavoriteMusic();
   const favorites = publisherFavoriteMusic.value.filter(
@@ -2676,15 +2310,6 @@ async function loadPublisherLivePhotos() {
     publisherPickerLoading.value = false;
   }
 }
-function publisherLivePhotoPath(item: any) {
-  return String(
-    item?.subtitleVideoPath ||
-      item?.livePhotoVideoPath ||
-      item?.previewVideoPath ||
-      item?.motionVideoPath ||
-      "",
-  ).trim();
-}
 async function uploadPublisherVideos() {
   const paths = await window.api.pickFiles({
     title: "Select local videos",
@@ -2783,27 +2408,6 @@ function togglePublisherMusicFavorite(item: any) {
       )
     : [...publisherFavoriteMusic.value, item];
   persistPublisherFavoriteMusic();
-}
-function publisherMusicUrl(item: any) {
-  return String(
-    item?.play_url ||
-      item?.play_uri ||
-      item?.playUrl ||
-      item?.preview_url ||
-      item?.preview_uri ||
-      item?.previewUrl ||
-      item?.audio_url ||
-      item?.audio_uri ||
-      item?.audioUrl ||
-      item?.music_url ||
-      item?.music_uri ||
-      item?.musicUrl ||
-      item?.stream_url ||
-      item?.stream_uri ||
-      item?.streamUrl ||
-      item?.url ||
-      "",
-  ).trim();
 }
 function hideBrokenPublisherMusicCover(event: Event) {
   const image = event.currentTarget;
