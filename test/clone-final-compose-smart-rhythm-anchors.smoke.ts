@@ -35,7 +35,7 @@ async function main() {
     '-f',
     'lavfi',
     '-i',
-    'color=c=black:s=1080x1920:d=8',
+    'testsrc2=s=1080x1920:d=8:r=30',
     '-c:v',
     'libx264',
     '-pix_fmt',

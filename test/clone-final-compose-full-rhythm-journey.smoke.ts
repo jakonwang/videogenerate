@@ -35,7 +35,7 @@ async function main() {
     '-f',
     'lavfi',
     '-i',
-    'color=c=black:s=1080x1920:d=12',
+    'testsrc2=s=1080x1920:d=12:r=30',
     '-c:v',
     'libx264',
     '-pix_fmt',
@@ -144,7 +144,9 @@ async function main() {
   assert.ok(Number(repeatProof?.clipStartSec || 0) > Number(payoff?.clipStartSec || 0))
   assert.ok(Number(cta?.clipDurationSec || 0) < 1.98)
   assert.ok(Number(cta?.clipStartSec || 0) > Number(repeatProof?.clipStartSec || 0))
-  assert.ok(Number(hook?.clipStartSec || 0) < Number(payoff?.clipStartSec || 0))
+  // Since v5.0.21 product-priority roles (the proof/payoff shot here) are pulled toward the product moment
+  // harder than other shots, so the payoff window starts no later than the hook's.
+  assert.ok(Number(payoff?.clipStartSec || 0) <= Number(hook?.clipStartSec || 0))
 
   console.log('clone final compose full rhythm journey smoke test passed')
 }

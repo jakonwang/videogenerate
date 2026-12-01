@@ -233,7 +233,8 @@ async function main() {
     await mkdir(imageDir, { recursive: true })
     await writeFile(path.join(imageDir, 'ring.png'), 'png')
     const ring = await productsRepo.upsert({ name: 'Silver Ring', type: 'ring', images: [{ filePath: path.join(imageDir, 'ring.png') } as any] })
-    const bag = await productsRepo.upsert({ name: 'Tote Bag', type: 'bag', images: [{ filePath: path.join(imageDir, 'ring.png') } as any] })
+    // Every category can be listed since custom categories (3e79409b); a product without an image still can't.
+    const bag = await productsRepo.upsert({ name: 'Tote Bag', type: 'bag', images: [] })
     const savedListings: any[] = []
     registry.setAgentCapabilityTestDependencies({
       listListings: (async () => savedListings) as any,
@@ -251,7 +252,7 @@ async function main() {
     assert.equal(noPrice.error?.code, 'missing_listing_price')
     const listed = await listingBinding.execute({ listingPrice: '9.99' }, context(productArtifacts))
     assert.equal(listed.success, true, JSON.stringify(listed))
-    assert.equal(listed.status, 'partial', 'unsupported category is reported, not silently dropped')
+    assert.equal(listed.status, 'partial', 'a product that cannot be listed (no image) is reported, not silently dropped')
     assert.equal(savedListings.length, 1)
     assert.equal(savedListings[0].category, 'ring')
     assert.equal(savedListings[0].localDisplayPrice, '9.99')
