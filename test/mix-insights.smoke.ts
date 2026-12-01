@@ -1,19 +1,21 @@
 /**
  * Smoke for the mix performance loop (no network, no render):
  *   ELECTRON_RUN_AS_NODE=1 npx electron --import tsx test/mix-insights.smoke.ts <video1.mp4> [video2.mp4 ...]
+ * 不传视频时用 ffmpeg 现场生成 3 段示例视频。
  */
 import assert from 'node:assert/strict'
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createRequire } from 'node:module'
+import { makeSampleVideos } from './fixtures/sampleVideos'
 
 process.env.VIDEOGENERATE_DATA_DIR = mkdtempSync(join(tmpdir(), 'mixinsights-'))
 const req = createRequire(__filename)
 
 async function main() {
-  const videos = process.argv.slice(2).filter((p) => p.endsWith('.mp4'))
-  assert.ok(videos.length >= 1, 'pass at least one mp4')
+  const passed = process.argv.slice(2).filter((p) => p.endsWith('.mp4'))
+  const videos = passed.length ? passed : makeSampleVideos(join(process.env.VIDEOGENERATE_DATA_DIR!, 'samples'), 3)
   const ins = req('../src/main/modules/mix-studio/insights') as typeof import('../src/main/modules/mix-studio/insights')
   const { productsRepo } = req('../src/main/modules/products/repo') as typeof import('../src/main/modules/products/repo')
   const { mixPoolService } = req('../src/main/modules/mix-pool/service') as typeof import('../src/main/modules/mix-pool/service')

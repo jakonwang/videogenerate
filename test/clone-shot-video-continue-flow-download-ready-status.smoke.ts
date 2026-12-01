@@ -64,6 +64,7 @@ async function main() {
   const synced = await cloneService.syncShotVideoTask({ cloneProjectId: project.id, shotId: 'shot_1' })
   assert.notEqual(String(synced.status || ''), 'remote_succeeded_pending_download')
   console.log('clone shot video continue flow download ready status smoke test passed')
+  process.exit(0) // 克隆服务的调度计时器不会自己停，参照其他克隆测试直接退出
 }
 
 main().catch((error) => {

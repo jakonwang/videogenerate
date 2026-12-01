@@ -12,6 +12,8 @@ async function main() {
   const { cloneRepo } = await import('../src/main/modules/clone/repo')
   const { cloneService } = await import('../src/main/modules/clone/service')
 
+  // 自 v5.0.13 起，分镜记录里只要带着本地视频路径就视为已完成（用来自愈卡住的分镜；重新生成会先清掉路径）。
+  // 所以这里只在磁盘上留一个旧文件、不写进记录：下载中的分镜不能因为目录里有个旧文件就被当成完成。
   const staleLocalPath = join(root, 'stale_generated_clip.mp4')
   await writeFile(staleLocalPath, 'stale-video')
 
@@ -34,7 +36,6 @@ async function main() {
           index: 0,
           status: 'generating',
           generatedTaskId: 'veo_3_1-fast-4K:task_old',
-          generatedClipPath: staleLocalPath,
         },
       ],
     },
@@ -47,8 +48,6 @@ async function main() {
         taskId: 'veo_3_1-fast-4K:task_old',
         remoteStatus: 'succeeded',
         videoUrl: 'https://example.com/fake.mp4',
-        videoPath: staleLocalPath,
-        localPath: staleLocalPath,
         updatedAt: Date.now(),
       },
     ],
@@ -70,6 +69,7 @@ async function main() {
   assert.equal(String(synced.project?.shotVideoOutputs?.[0]?.status || ''), 'failed_retryable')
   assert.equal(String(synced.project?.blueprint?.shots?.[0]?.status || ''), 'failed')
   console.log('clone shot video downloading stale local not done smoke test passed')
+  process.exit(0) // 克隆服务的调度计时器不会自己停，参照其他克隆测试直接退出
 }
 
 main().catch((error) => {

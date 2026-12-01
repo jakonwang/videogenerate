@@ -3,7 +3,7 @@
  *
  *   npm test                         全部冒烟测试（*.smoke.ts 用 tsx，*.smoke.cjs 用 Electron 自带的 Node）
  *   npm test -- clone-shot gmv       只跑文件名包含任一关键词的
- *   npm test -- --e2e                另外加上 *.e2e.cjs（要先 npm run build；用 Electron 自带的 Node 跑）
+ *   npm test -- --e2e                另外加上 *.e2e.cjs / *.e2e.ts（要先 npm run build；用 Electron 自带的 Node 跑）
  *   npm test -- --jobs 1             并行数（默认 4）
  *   npm test -- --list               只列出会跑哪些
  *   npm test -- --skip-known         跳过 test/known-failures.json 里登记的已知失败
@@ -43,7 +43,7 @@ const runnerFor = (file) => {
   return [require('electron'), [file], { ELECTRON_RUN_AS_NODE: '1' }]
 }
 
-const pattern = flag('--e2e') ? /\.(smoke\.(ts|cjs)|e2e\.cjs)$/ : /\.smoke\.(ts|cjs)$/
+const pattern = flag('--e2e') ? /\.(smoke|e2e)\.(ts|cjs)$/ : /\.smoke\.(ts|cjs)$/
 const files = readdirSync(testDir)
   .filter((name) => pattern.test(name))
   .filter((name) => !filters.length || filters.some((word) => name.toLowerCase().includes(word)))

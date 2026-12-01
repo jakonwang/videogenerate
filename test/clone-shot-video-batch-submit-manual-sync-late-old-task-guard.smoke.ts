@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { mkdir, mkdtemp, writeFile, readFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { join } from 'node:path'
+import { spawnSync } from 'node:child_process'
 
 async function main() {
   const root = await mkdtemp(join(tmpdir(), 'vg-shot-video-batch-manual-sync-guard-'))
@@ -19,12 +20,16 @@ async function main() {
   await writeFile(oldVideoPath, 'old-video')
   await writeFile(newVideoPath, 'new-video')
 
-  const fixtureVideoPath = resolve(
-    'test',
-    'automation_output',
-    'user_request_afterfix2_20260411_132112',
-    '鑷姩鍖栨祴璇曚骇鍝?鍚厤涔愭枃瀛?20260411_132113_鑷姩鍖栨祴璇曟ā鏉?鍚厤涔愭枃瀛?20260411_132113_1775888491921_0e6c0ee0.mp4',
-  )
+  // 远端"新视频"的内容：现场用 ffmpeg 生成一段真实可解码的短视频（原来引用的是作者本机的录制文件）
+  const fixtureVideoPath = join(root, 'remote_new.mp4')
+  const { getFfmpegExecutable } = await import('../src/main/lib/binariesPath')
+  const ffmpegRun = spawnSync(getFfmpegExecutable(), [
+    '-hide_banner', '-loglevel', 'error', '-y',
+    '-f', 'lavfi', '-i', 'testsrc2=size=720x1280:rate=30:duration=2',
+    '-f', 'lavfi', '-i', 'sine=frequency=440:duration=2',
+    '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', fixtureVideoPath,
+  ])
+  assert.equal(ffmpegRun.status, 0, String(ffmpegRun.stderr || ''))
   const fixtureVideo = await readFile(fixtureVideoPath)
   const originalFetch = globalThis.fetch
   globalThis.fetch = (async (input: any) => {

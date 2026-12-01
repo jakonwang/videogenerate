@@ -2,6 +2,7 @@
  * End-to-end smoke for the mix studio (auto mode, no LLM): product footage → clip pool → drafts → render.
  * Needs Electron's Node ABI (better-sqlite3 is built for it):
  *   ELECTRON_RUN_AS_NODE=1 npx electron --import tsx test/mix-studio.smoke.ts <video1.mp4> [video2.mp4 ...]
+ * 不传视频时用 ffmpeg 现场生成 3 段示例视频，并默认跳过配音（不联网）；要测配音就传真实视频或设 SMOKE_NO_TTS=0。
  * Edge TTS needs network access. The temp data dir is deleted on success; SMOKE_KEEP=1 keeps it.
  */
 import assert from 'node:assert/strict'
@@ -10,6 +11,7 @@ import { existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createRequire } from 'node:module'
+import { makeSampleVideos } from './fixtures/sampleVideos'
 
 const dataDir = mkdtempSync(join(tmpdir(), 'mixstudio-'))
 process.env.VIDEOGENERATE_DATA_DIR = dataDir
@@ -38,8 +40,9 @@ function finish(code: number): never {
 }
 
 async function main() {
-  const videos = process.argv.slice(2).filter((p) => p.endsWith('.mp4'))
-  assert.ok(videos.length >= 1, 'pass at least one mp4')
+  const passed = process.argv.slice(2).filter((p) => p.endsWith('.mp4'))
+  const videos = passed.length ? passed : makeSampleVideos(join(dataDir, 'samples'), 3)
+  if (!passed.length && process.env.SMOKE_NO_TTS === undefined) process.env.SMOKE_NO_TTS = '1'
 
   const { productsRepo } = await import('../src/main/modules/products/repo')
   const { mixPoolService } = await import('../src/main/modules/mix-pool/service')

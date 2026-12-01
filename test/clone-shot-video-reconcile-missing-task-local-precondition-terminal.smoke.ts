@@ -79,10 +79,13 @@ async function main() {
   const latest = await cloneRepo.getProject('missing-task-local-precondition-project')
   const output = latest?.shotVideoOutputs?.find((item) => item.shotId === 'shot_2')
 
-  assert.ok(result?.results?.some((item: any) => item.shotId === 'shot_2' && item.status === 'failed_terminal'))
-  assert.equal(String(output?.status || ''), 'failed_terminal')
-  assert.match(String(output?.error || ''), /\[local_failed\]/)
-  assert.equal(String(latest?.lastErrorContext?.action || ''), 'reconcile_remote_storyboard_videos_missing_task_id_local_precondition')
+  // 自 v5.0.6 起，已提交但没回写 taskId 的分镜不再在对账时自动重新生成（远端可能还在处理，重提会重复扣费），
+  // 也就走不到"本地前置条件不足→终止"那一步；它应保持可重试，等自动恢复或用户手动重试。
+  assert.ok(result?.results?.some((item: any) => item.shotId === 'shot_2' && item.status === 'failed_retryable'))
+  assert.equal(String(output?.status || ''), 'failed_retryable')
+  assert.match(String(output?.error || ''), /\[missing_task\]/)
+  assert.equal(String(output?.taskId || ''), '')
+  assert.equal(String(latest?.lastErrorContext?.action || ''), 'reconcile_remote_storyboard_videos_missing_task_id')
   console.log('clone shot video reconcile missing task local precondition terminal smoke test passed')
   process.exit(0)
 }

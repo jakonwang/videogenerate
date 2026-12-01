@@ -4683,7 +4683,7 @@
     - 正常用户仍走 `window.api.pickFiles`
     - 仅桌面自动化测试时可注入本地图片路径，避免被系统文件选择框阻塞
   - 新增桌面端商品库冒烟脚本：
-    - `test/product-library-desktop.smoke.cjs`
+    - `test/product-library-desktop.e2e.cjs`
   - 新增测试命令：
     - `npm run test:product-library-desktop`
   - 冒烟覆盖范围：

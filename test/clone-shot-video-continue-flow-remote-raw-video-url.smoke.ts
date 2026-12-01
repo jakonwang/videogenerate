@@ -78,6 +78,7 @@ async function main() {
   assert.ok(['remote_succeeded_pending_download', 'downloading', 'failed_retryable', 'done'].includes(String(output?.status || '')))
   assert.notEqual(String(shot?.status || ''), 'remote_running')
   console.log('clone shot video continue flow remote raw video url smoke test passed')
+  process.exit(0) // 克隆服务的调度计时器不会自己停，参照其他克隆测试直接退出
 }
 
 main().catch((error) => {

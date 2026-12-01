@@ -56,6 +56,7 @@ async function main() {
   const synced = await cloneService.syncShotVideoTask({ cloneProjectId: project.id, shotId: 'shot_1' })
   assert.notEqual(synced.project?.shotVideoOutputs?.[0]?.status, 'done')
   console.log('clone shot video done requires local file smoke test passed')
+  process.exit(0) // 克隆服务的调度计时器不会自己停，参照其他克隆测试直接退出
 }
 
 main().catch((error) => {
