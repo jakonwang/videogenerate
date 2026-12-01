@@ -389,7 +389,10 @@ async function main() {
   const serviceSource = readModuleSourceSync('tiktok-gmv-max')
   assert.match(serviceSource, /Shadow recommendations require explicit approval before TikTok execution/)
   assert.match(serviceSource, /promoteGmvMaxRecommendationToLive/)
-  const recalculationSource = serviceSource.slice(serviceSource.indexOf('async function recalculateSopInternal'), serviceSource.indexOf('function nestedSopCreativeValue'))
+  // 截到下一个顶层声明为止（函数在哪个文件、后面跟着哪个函数都不影响）
+  const recalculationStart = serviceSource.indexOf('async function recalculateSopInternal')
+  const recalculationEnd = serviceSource.slice(recalculationStart + 1).search(/\n(?:export )?(?:async )?(?:function|const|let) /)
+  const recalculationSource = serviceSource.slice(recalculationStart, recalculationStart + 1 + recalculationEnd)
   assert.doesNotMatch(recalculationSource, /createWinnerDraft\(/)
   await verifyDeclinedInterventionRollbackIntegration()
   await verifyExternalOperationAndInterruptedSyncIntegration()
