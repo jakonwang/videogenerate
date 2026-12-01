@@ -49,4 +49,22 @@ module.exports = async function afterPack(context) {
   if (!existsSync(ffprobe)) throw new Error('Packaged Windows x64 ffprobe is missing.')
   run(ffprobe, ['-version'], context.appOutDir, 'Packaged ffprobe verification')
 
+  // 安装包只带白名单里的 node_modules：用打好的程序真正加载一遍主进程要用的包，缺了就让打包失败
+  const { collectRuntimeModules } = require('./desktop-runtime-modules.cjs')
+  const { roots } = collectRuntimeModules(context.packager.projectDir)
+  const exe = join(context.appOutDir, `${context.packager.appInfo.productFilename}.exe`)
+  const asarModules = join(resources, 'app.asar', 'node_modules')
+  const probe = `for (const name of ${JSON.stringify(roots)}) require(require('path').join(${JSON.stringify(asarModules)}, name))`
+  const result = spawnSync(exe, ['-e', probe], {
+    cwd: context.appOutDir,
+    encoding: 'utf8',
+    windowsHide: true,
+    timeout: 120000,
+    env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
+  })
+  if (result.status !== 0) {
+    throw new Error(`Packaged runtime modules failed to load: ${String(result.stderr || result.stdout || result.error || '').trim()}`)
+  }
+  console.log(`[after-pack] runtime modules load ok: ${roots.join(', ')}`)
+
 }
