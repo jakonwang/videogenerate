@@ -13,7 +13,7 @@ const ROUTES = [
   '/production', '/production/create', '/production/tasks', '/publish', '/insights', '/products', '/models', '/asset-library',
   '/templates', '/live-slicer', '/plugins', '/plugins?tab=installed', '/plugins/product-replacement', '/plugins/product-watermark',
   '/plugins/product-image-materials', '/plugins/video-parser-download', '/plugins/video-batch-subtitle', '/plugins/video-batch-watermark',
-  '/plugins/tiktok-listing-helper', '/plugins/tiktok-creator-hub', '/plugins/tiktok-gmv-max-optimizer', '/plugins/dianxiaomi-inventory',
+  '/plugins/tiktok-listing-helper', '/plugins/tiktok-creator-hub', '/plugins/tiktok-gmv-max-optimizer',
   '/settings', '/settings?section=platforms', '/settings?section=capabilities', '/settings?section=storage-management',
   '/settings?section=qiniu', '/settings?section=brand', '/settings?section=automation', '/billing',
 ]

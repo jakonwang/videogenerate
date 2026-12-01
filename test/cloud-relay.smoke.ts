@@ -79,7 +79,6 @@ async function main() {
     worker.registerRelayHandlerForTest('clone:getModelCredentials', async () => ({ grsaiHost: 'https://grs.example.com', grsaiApiKey: '••••managed' }))
     assert.equal((await web.relay.call<any>('clone', 'getModelCredentials', [])).grsaiHost, 'https://grs.example.com')
     await assert.rejects(web.relay.call('clone', 'debugLog', ['x']), (error: any) => /需要在电脑端完成/.test(error.message))
-    await assert.rejects(web.relay.call('dianxiaomiInventory', 'openLogin', []), (error: any) => /需要在电脑端完成/.test(error.message))
     // unknown methods / other modules never reach the computer
     await assert.rejects(web.relay.call('tiktokGmvMax', 'noSuchMethod', []), (error: any) => /不支持/.test(error.message))
     await assert.rejects(web.relay.call('assetLibrary', 'list', []), (error: any) => /不支持的功能/.test(error.message))

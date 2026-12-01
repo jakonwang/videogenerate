@@ -110,7 +110,7 @@ export type OverviewInput = {
 export const OVERVIEW_ROUTES = {
   ads: '/plugins/tiktok-gmv-max-optimizer',
   creators: '/plugins/tiktok-creator-hub',
-  inventory: '/plugins/dianxiaomi-inventory',
+  inventory: '/plugins/seller-inventory',
   review: '/inbox',
   publish: '/publish',
   tasks: '/tasks',

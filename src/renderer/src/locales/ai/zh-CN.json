@@ -883,10 +883,6 @@
       "tiktok-gmv-max-optimizer": {
         "name": "GMV MAX 优化器",
         "desc": "分析投放数据，给出预算与 ROI 调整建议"
-      },
-      "dianxiaomi-inventory": {
-        "name": "店小秘库存分析",
-        "desc": "同步发货量，预测断货并提示补货"
       }
     }
   },

@@ -47,7 +47,7 @@ const DESKTOP_PATHS: Array<[string, string]> = [
   ['/plugins/tiktok-listing-helper', '/listings'],
   ['/plugins/tiktok-gmv-max-optimizer', '/gmv'],
   ['/plugins/tiktok-creator-hub', '/creators'],
-  ['/plugins/dianxiaomi-inventory', '/inventory'],
+  ['/plugins/dianxiaomi-inventory', '/sales'], // 店小秘库存已下线
   ['/plugins/seller-inventory', '/sales'],
   ['/plugins/video-parser-download', '/tools/download'],
   ['/plugins/video-batch-watermark', '/tools/watermark'],
@@ -192,7 +192,6 @@ export const router = createRouter({
     { path: '/shops', component: () => import('./views/web/WebShops.vue').then((m) => m.default as Component), meta: { tabs: false }, beforeEnter: () => (isWeb ? true : '/business?tab=shops') },
     { path: '/shops/:shopKey', component: () => import('./views/web/WebShops.vue').then((m) => m.default as Component), props: { detail: true }, meta: { tabs: false }, beforeEnter: () => (isWeb ? true : '/business?tab=shops') },
     { path: '/sales', component: () => import('./views/web/WebSales.vue').then((m) => m.default as Component), meta: { tabs: false }, beforeEnter: () => (isWeb ? true : '/business?tab=shops') },
-    { path: '/inventory', component: () => import('./views/web/WebInventory.vue').then((m) => m.default as Component), meta: { tabs: false }, beforeEnter: () => (isWeb ? true : '/business?tab=inventory') },
     { path: '/production/pool', ...productionPage(() => import('@desktop-views/ProductionClipPoolView.vue'), () => import('./views/production/ProductionPool.vue')), meta: { tabs: false } },
     { path: '/production/mix', ...productionPage(() => import('@desktop-views/ProductionMixStudioView.vue'), () => import('./views/production/ProductionMix.vue')), meta: { tabs: false } },
     { path: '/production/tasks', ...productionPage(() => import('@desktop-views/TasksView.vue'), () => import('./views/production/ProductionTasks.vue')), meta: { tabs: false } },

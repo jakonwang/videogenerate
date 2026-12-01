@@ -117,7 +117,6 @@
     "test:tiktok-creator-hub:e2e": "node test/tiktok-creator-hub-electron.e2e.cjs",
     "test:tiktok-gmv-max-help-electron": "node test/tiktok-gmv-max-help-electron.e2e.cjs",
     "test:tiktok-gmv-max-electron": "node test/tiktok-gmv-max-electron.e2e.cjs",
-    "test:dianxiaomi-inventory": "tsx test/dianxiaomi-inventory.smoke.ts",
     "test:seller-inventory": "tsx test/seller-inventory.smoke.ts",
     "test:shop-analysis": "tsx test/shop-analysis.smoke.ts",
     "test:seller-inventory:e2e": "node test/seller-inventory.e2e.cjs",

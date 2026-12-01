@@ -39,11 +39,6 @@ const LOCAL: Partial<Record<RelayNamespace, Record<string, (...args: any[]) => u
       throw new Error('上传凭证附件请在电脑端操作')
     },
   },
-  dianxiaomiInventory: {
-    openLogin: async () => {
-      throw new Error('店小秘登录要在电脑端完成：打开电脑上的 Klipmill → 店小秘库存 → 登录')
-    },
-  },
   tiktokCreative: Object.fromEntries(
     ['importAccount', 'updateAccount', 'testAccount', 'removeAccount'].map((method) => [
       method,

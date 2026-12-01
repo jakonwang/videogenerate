@@ -80,7 +80,7 @@ const MERGED: Record<string, { name: string; icon: Component; group: 'aiVideo' |
 const LAUNCH_MODULE = { key: 'launch', name: '一键上新', icon: Zap, route: '/launch', group: 'create', phase: 1, description: '' } as MobileModule
 /** 拆图换景：网页宽屏就是电脑端同一个页面（/product-images）；智能修图收进「更多工具」 */
 const FRAME_SCENE_MODULE = { key: 'frame-scene', name: '拆图换景', icon: WandSparkles, route: '/product-images', group: 'create', phase: 2, description: '' } as MobileModule
-const TOOL_ROUTES = ['/toolbox', '/tools/', '/garment-studio', '/scene-swap', '/product-replace', '/product-watermark', '/inventory']
+const TOOL_ROUTES = ['/toolbox', '/tools/', '/garment-studio', '/scene-swap', '/product-replace', '/product-watermark']
 const byKey = new Map(MODULES.map((item) => [item.key, item]))
 const sections = computed(() =>
   SECTIONS.map((section) => ({

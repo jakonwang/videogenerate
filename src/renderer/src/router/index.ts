@@ -163,11 +163,8 @@ const router = createRouter({
           name: "plugin-seller-inventory",
           component: () => import("@/ui/views/SellerInventoryView.vue"),
         },
-        {
-          path: "plugins/dianxiaomi-inventory",
-          name: "plugin-dianxiaomi-inventory",
-          component: () => import("@/ui/views/DianxiaomiInventoryView.vue"),
-        },
+        // 店小秘库存已下线（库存改看商家后台），旧地址转到销售与库存
+        { path: "plugins/dianxiaomi-inventory", redirect: "/plugins/seller-inventory" },
         {
           path: "plugins/tiktok-creative-studio",
           name: "plugin-tiktok-creative-studio",

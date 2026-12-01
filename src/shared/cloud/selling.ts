@@ -102,16 +102,6 @@ export type BusinessCreators = {
   sampleFunnel: { applications: number; shipped: number; fulfilled: number; withSales: number }
 }
 
-/** 店小秘库存：缺货 / 需补货的 SKU */
-export type BusinessInventory = {
-  skuCount: number
-  outOfStockCount: number
-  reorderCount: number
-  lastSyncAt?: number
-  authenticated: boolean
-  atRisk: Array<{ sku: string; imageUrl?: string; currentStock: number; averageDaily: number; daysToStockout?: number; risk: 'out_of_stock' | 'reorder' }>
-}
-
 /** tk创意室：创意视频任务进度 */
 export type BusinessCreative = {
   total: number
@@ -148,7 +138,6 @@ export type SyncBusinessDigest = {
   shops?: BusinessShops
   insights?: BusinessInsights
   creators?: BusinessCreators
-  inventory?: BusinessInventory
   creative?: BusinessCreative
 }
 

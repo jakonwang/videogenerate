@@ -883,10 +883,6 @@
       "tiktok-gmv-max-optimizer": {
         "name": "GMV MAX optimizer",
         "desc": "Analyse ad data and suggest budget and ROI changes"
-      },
-      "dianxiaomi-inventory": {
-        "name": "Dianxiaomi inventory",
-        "desc": "Sync shipments, forecast stockouts and flag reorders"
       }
     }
   },

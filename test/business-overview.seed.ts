@@ -1,6 +1,6 @@
 /**
  * Data for the business overview e2e: the product-spine channel data plus a bound product, two weeks of
- * GMV Max campaign metrics (GMV falling, one campaign burning money), a creator shop and two inventory SKUs.
+ * GMV Max campaign metrics (GMV falling, one campaign burning money) and a creator shop.
  * CLI: VIDEOGENERATE_DATA_DIR=<dir> tsx test/business-overview.seed.ts
  */
 import path from 'node:path'
@@ -35,16 +35,6 @@ export async function seedBusinessOverview(dataDir: string, now = Date.now()) {
 
   creatorHubRepo.saveShop({ id: 'shop-1', name: 'Demo Shop', region: 'US', shopId: 'S1', loginState: 'ok', createdAt: now, updatedAt: now } as any)
   channels.close()
-
-  const { dianxiaomiInventoryRepo } = await import('../src/main/modules/dianxiaomi-inventory/repo')
-  const baselineDate = localDay(20, now)
-  const sku = async (id: string, code: string, stock: number, perDay: number) => {
-    await dianxiaomiInventoryRepo.upsertSku({ id, sku: code, baselineDate, baselineStock: stock, forecastWindowDays: 14, warningDays: 7, createdAt: now, updatedAt: now, lastSyncAt: now } as any)
-    const rows = Array.from({ length: 21 }, (_, index) => ({ id: `${id}:${localDay(index, now)}`, skuId: id, date: localDay(index, now), quantity: perDay, orderCount: perDay, syncedAt: now }))
-    await dianxiaomiInventoryRepo.replaceShipments(id, baselineDate, localDay(0, now), rows)
-  }
-  await sku('sku-1', 'EAR-PEARL-01', 100, 5)
-  await sku('sku-2', 'NECK-GOLD-02', 120, 5)
 
   const content = await seedProductWithCloneVideo(dataDir)
   const { productsRepo } = await import('../src/main/modules/products/repo')

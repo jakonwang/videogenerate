@@ -45,7 +45,6 @@ import { registerContentHubIpc } from './ipc/registerContentHubIpc'
 import { registerVideoWatermarkIpc } from './ipc/registerVideoWatermarkIpc'
 import { registerStorageManagementIpc } from './ipc/registerStorageManagementIpc'
 import { registerTiktokGmvMaxIpc } from './ipc/registerTiktokGmvMaxIpc'
-import { registerDianxiaomiInventoryIpc } from './ipc/registerDianxiaomiInventoryIpc'
 import { registerLiveAccountsIpc } from './ipc/registerLiveAccountsIpc'
 import { registerSellerInventoryIpc } from './ipc/registerSellerInventoryIpc'
 import { registerTiktokCreatorHubIpc } from './ipc/registerTiktokCreatorHubIpc'
@@ -833,7 +832,6 @@ function wireIpc() {
   registerStorageManagementIpc(ipcMain)
   // 网页版的 GMV Max / 达人中心页面通过云端实时转交到这台电脑执行（cloud-sync/relayWorker）
   registerTiktokGmvMaxIpc(recordIpcHandlers(ipcMain))
-  registerDianxiaomiInventoryIpc(recordIpcHandlers(ipcMain), () => mainWindow)
   registerSellerInventoryIpc(recordIpcHandlers(ipcMain))
   registerLiveAccountsIpc(ipcMain)
   registerTiktokCreatorHubIpc(recordIpcHandlers(ipcMain))

@@ -2,7 +2,7 @@
 import { useInWebShell } from '@/lib/layout'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { AlertTriangle, Clock, Lightbulb, LoaderCircle, Monitor, PackageX, TrendingDown, TrendingUp } from 'lucide-vue-next'
+import { Clock, Lightbulb, LoaderCircle, Monitor, TrendingDown, TrendingUp } from 'lucide-vue-next'
 import { BUSINESS_DIGEST_ID, type SyncBusinessDigest } from '@shared/cloud/selling'
 import { SYNC_COLLECTIONS } from '@shared/cloud/sync'
 import PageHeader from '@/components/PageHeader.vue'
@@ -10,21 +10,20 @@ import { relativeTime } from '@/lib/library'
 import { getRecord, syncState } from '@/lib/sync'
 
 /**
- * 经营数据（手机版，只读）：数据复盘、达人中心、店小秘库存、tk创意室。
+ * 经营数据（手机版，只读）：店铺、数据复盘、达人中心、tk创意室。
  * 数据来自电脑端（持有店铺 / 后台登录），每次同步时更新。
  */
-type Tab = 'shops' | 'insights' | 'creators' | 'inventory' | 'creative'
+type Tab = 'shops' | 'insights' | 'creators' | 'creative'
 const route = useRoute()
 const router = useRouter()
 const TABS: Array<{ key: Tab; label: string }> = [
   { key: 'shops', label: '店铺' },
   { key: 'insights', label: '复盘' },
   { key: 'creators', label: '达人' },
-  { key: 'inventory', label: '库存' },
   { key: 'creative', label: '创意室' },
 ]
 const tab = ref<Tab>(TABS.some((t) => t.key === route.query.tab) ? (route.query.tab as Tab) : 'shops')
-// Sidebar entries (数据复盘 / 达人 / 库存 / tk创意室) switch tabs on the same page: follow the URL.
+// Sidebar entries (数据复盘 / 达人 / tk创意室) switch tabs on the same page: follow the URL.
 watch(() => route.query.tab, (value) => {
   if (TABS.some((t) => t.key === value)) tab.value = value as Tab
 })
@@ -33,7 +32,6 @@ const WEB_TITLE: Record<Tab, [string, string]> = {
   shops: ['店铺', '每个店铺的今日经营、近 7 天利润和要处理的事（电脑端同步）。'],
   insights: ['数据复盘', '看看每条生产线产出了多少、通过了多少、发出去多少，再决定下一步。'],
   creators: ['达人管理', '多店铺寄样、达人履约与带货数据（电脑端同步）。'],
-  inventory: ['店小秘库存', '缺货与需补货的 SKU（电脑端同步）。'],
   creative: ['tk创意室', '创意视频任务进度（电脑端生成，结果同步到这里）。'],
 }
 watch(tab, (value) => router.replace({ query: { tab: value } }))
@@ -61,7 +59,6 @@ const EMPTY_TEXT: Record<Tab, string> = {
   shops: '电脑端还没有同步店铺数据（在电脑上打开「店铺」添加店铺并同步）',
   insights: '电脑端还没有生产数据，用复刻、图生视频等生成内容后会出现在这里',
   creators: '电脑端还没有接入达人中心店铺',
-  inventory: '电脑端还没有在店小秘库存里添加 SKU',
   creative: '电脑端还没有 tk创意室任务',
 }
 
@@ -190,29 +187,6 @@ const hasSection = computed(() => Boolean(digest.value?.[tab.value]))
       </section>
     </template>
 
-    <!-- 店小秘库存 -->
-    <template v-else-if="tab === 'inventory' && digest?.inventory">
-      <p v-if="!digest.inventory.authenticated" class="m-notice m-notice--amber"><AlertTriangle :size="16" /> 电脑端店小秘登录已失效，库存可能不是最新</p>
-      <section class="kpis three">
-        <div class="kpi"><small>SKU</small><strong>{{ digest.inventory.skuCount }}</strong></div>
-        <div class="kpi"><small>缺货</small><strong :class="{ bad: digest.inventory.outOfStockCount > 0 }">{{ digest.inventory.outOfStockCount }}</strong></div>
-        <div class="kpi"><small>需补货</small><strong :class="{ warn: digest.inventory.reorderCount > 0 }">{{ digest.inventory.reorderCount }}</strong></div>
-      </section>
-      <section class="m-section">
-        <div class="m-section__head"><h2 class="m-section__title">需要处理的 SKU</h2></div>
-        <div v-if="digest.inventory.atRisk.length" class="m-card m-list">
-          <div v-for="item in digest.inventory.atRisk" :key="item.sku" class="m-row">
-            <span class="sku-img"><img v-if="item.imageUrl" :src="item.imageUrl" alt="" /><PackageX v-else :size="18" /></span>
-            <span class="m-row__main">
-              <span class="m-row__title">{{ item.sku }}</span>
-              <span class="m-row__sub">库存 {{ item.currentStock }} · 日均出货 {{ item.averageDaily }}<template v-if="item.daysToStockout !== undefined && item.risk === 'reorder'"> · 约 {{ item.daysToStockout }} 天卖完</template></span>
-            </span>
-            <span class="m-badge" :class="item.risk === 'out_of_stock' ? 'm-badge--red' : 'm-badge--amber'">{{ item.risk === 'out_of_stock' ? '缺货' : '补货' }}</span>
-          </div>
-        </div>
-        <div v-else class="m-card m-empty"><span class="m-empty__title">库存都正常</span></div>
-      </section>
-    </template>
 
     <!-- tk创意室 -->
     <template v-else-if="tab === 'creative' && digest?.creative">
@@ -284,7 +258,5 @@ const hasSection = computed(() => Boolean(digest.value?.[tab.value]))
 .funnel__row b { text-align: right; font-variant-numeric: tabular-nums; }
 .funnel__bar { height: 8px; border-radius: 999px; background: var(--theme-control-hover); overflow: hidden; }
 .funnel__bar span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--m-accent), var(--m-accent-2)); }
-.sku-img { flex: none; display: grid; place-items: center; width: 40px; height: 40px; overflow: hidden; border-radius: 8px; background: var(--theme-control); color: var(--theme-text-muted); }
-.sku-img img { width: 100%; height: 100%; object-fit: cover; }
 .err { display: block; margin-top: 2px; color: var(--theme-danger-text); font-size: 11px; white-space: normal; }
 </style>

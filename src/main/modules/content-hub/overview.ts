@@ -6,15 +6,12 @@ import { reviewInbox } from './reviewInbox'
 import { brandMemoryStore, reviewStore } from './stores'
 import { gmvMaxRepo } from '../tiktok-gmv-max/sqlite'
 import { creatorHubRepo } from '../tiktok-creator-hub/repo'
-import { dianxiaomiInventoryRepo } from '../dianxiaomi-inventory/repo'
-import { computeInventorySkuSummary, todayLocalDate } from '../dianxiaomi-inventory/calculator'
 import { buildOverview as buildCreatorOverview } from '../../../shared/creatorHubAnalytics'
 import {
   computeOverview,
   type AdsTotals,
   type OverviewAdsInput,
   type OverviewCreatorsInput,
-  type OverviewInventoryInput,
   type OverviewProductInput,
   type OverviewReport,
 } from '../../../shared/overviewReport'
@@ -149,16 +146,6 @@ export function readCreatorsInput(now: number): OverviewCreatorsInput | null {
   }
 }
 
-export async function readInventoryInput(now: number): Promise<OverviewInventoryInput | null> {
-  const skus = await dianxiaomiInventoryRepo.listSkus()
-  if (!skus.length) return null
-  const today = todayLocalDate(now)
-  return await Promise.all(skus.map(async (sku) => {
-    const summary = computeInventorySkuSummary(sku, await dianxiaomiInventoryRepo.listShipments(sku.id, sku.baselineDate, today), now)
-    return { sku: summary.sku, risk: summary.risk, daysToStockout: summary.daysToStockout, averageDaily: summary.averageDaily }
-  }))
-}
-
 async function readProductsInput(items: ReportItem[], rangeDays: number, now: number): Promise<OverviewProductInput[]> {
   const since = now - rangeDays * DAY
   const products = (await productCodesService.linkedProducts())
@@ -191,7 +178,6 @@ export async function buildBusinessOverview(rangeDays = 7, now = Date.now()): Pr
   ])
   const ads = await safely(() => readAdsInput(days, now), null)
   const creators = await safely(() => readCreatorsInput(now), null)
-  const inventory = await safely(() => readInventoryInput(now), null)
   const products = await safely(() => readProductsInput(items, days, now), [])
   const health = await safely(async () => (await getHealthReport(30 * 60_000)).items, [])
   const report = computeOverview({
@@ -205,7 +191,6 @@ export async function buildBusinessOverview(rangeDays = 7, now = Date.now()): Pr
     },
     ads,
     creators,
-    inventory,
     products,
     health,
   })

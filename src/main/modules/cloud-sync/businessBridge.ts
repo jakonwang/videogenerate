@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto'
-import type { BusinessCreative, BusinessCreators, BusinessInsights, BusinessInventory, BusinessShops, SyncBusinessDigest } from '../../../shared/cloud/selling'
+import type { BusinessCreative, BusinessCreators, BusinessInsights, BusinessShops, SyncBusinessDigest } from '../../../shared/cloud/selling'
 
 /**
- * 经营摘要：把电脑端的数据复盘、达人中心、店小秘库存、tk创意室整理成一份小摘要给手机看。
+ * 经营摘要：把电脑端的数据复盘、达人中心、tk创意室整理成一份小摘要给手机看。
  * 每个模块各自取数，没开通 / 出错的模块直接跳过，不影响其它模块。
  * 数据源以接口注入，测试时不用加载这些大模块。
  */
@@ -17,11 +17,6 @@ export type BusinessSources = {
     recommendations: string[]
   }>
   creators?: () => Promise<{ totals: Omit<BusinessCreators, 'shopCount'> & Record<string, unknown>; shops: unknown[] }>
-  inventory?: () => Promise<{
-    items: Array<{ sku: string; imageUrl?: string; currentStock: number; averageDaily: number; daysToStockout?: number; risk: string }>
-    auth: { authenticated: boolean }
-    summary: { skuCount: number; outOfStockCount: number; reorderCount: number; lastSyncAt?: number }
-  }>
   shops?: () => Promise<BusinessShops>
   creative?: () => Promise<Array<{ id: string; productName?: string; status: string; totalShots: number; completedShots: number; failedShots: number; lastError?: string; createdAt: number }>>
 }
@@ -36,10 +31,9 @@ async function safely<T>(load: (() => Promise<T>) | undefined): Promise<T | unde
 }
 
 export async function buildBusinessDigest(sources: BusinessSources, now = Date.now()): Promise<SyncBusinessDigest> {
-  const [insights, creators, inventory, creative, shops] = await Promise.all([
+  const [insights, creators, creative, shops] = await Promise.all([
     safely(sources.insights),
     safely(sources.creators),
-    safely(sources.inventory),
     safely(sources.creative),
     safely(sources.shops),
   ])
@@ -79,18 +73,6 @@ export async function buildBusinessDigest(sources: BusinessSources, now = Date.n
     } satisfies BusinessCreators
   }
 
-  if (inventory && inventory.summary.skuCount > 0) {
-    digest.inventory = {
-      ...inventory.summary,
-      authenticated: inventory.auth.authenticated,
-      atRisk: inventory.items
-        .filter((item) => item.risk === 'out_of_stock' || item.risk === 'reorder')
-        .sort((a, b) => (a.daysToStockout ?? -1) - (b.daysToStockout ?? -1))
-        .slice(0, 30)
-        .map((item) => ({ sku: item.sku, imageUrl: item.imageUrl, currentStock: item.currentStock, averageDaily: Math.round(item.averageDaily * 10) / 10, daysToStockout: item.daysToStockout, risk: item.risk as 'out_of_stock' | 'reorder' })),
-    } satisfies BusinessInventory
-  }
-
   if (creative && creative.length) {
     const sorted = [...creative].sort((a, b) => b.createdAt - a.createdAt)
     digest.creative = {
@@ -119,14 +101,13 @@ export function businessFingerprint(digest: SyncBusinessDigest) {
 }
 
 export function isEmptyBusinessDigest(digest: SyncBusinessDigest) {
-  return !digest.insights && !digest.creators && !digest.inventory && !digest.creative && !digest.shops
+  return !digest.insights && !digest.creators && !digest.creative && !digest.shops
 }
 
 /** 默认数据源：按需加载电脑端各模块（只在需要时才加载） */
 export const DEFAULT_BUSINESS_SOURCES: BusinessSources = {
   insights: async () => (await import('../content-hub/service')).contentHubService.insights(7),
   creators: async () => (await import('../tiktok-creator-hub/service')).creatorHubService.getOverview() as any,
-  inventory: async () => (await import('../dianxiaomi-inventory/service')).dianxiaomiInventoryService.getDashboard() as any,
   creative: async () => (await import('../tiktok-creative-studio/service')).tiktokCreativeStudioService.listSummary() as any,
   shops: async () => (await import('../seller-inventory/service')).sellerInventoryService.businessDigest(),
 }

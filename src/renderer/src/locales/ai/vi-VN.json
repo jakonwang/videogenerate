@@ -883,10 +883,6 @@
       "tiktok-gmv-max-optimizer": {
         "name": "Tối ưu GMV MAX",
         "desc": "Phân tích quảng cáo và gợi ý ngân sách, ROI"
-      },
-      "dianxiaomi-inventory": {
-        "name": "Tồn kho Dianxiaomi",
-        "desc": "Đồng bộ xuất kho, dự báo hết hàng và nhắc nhập hàng"
       }
     }
   },

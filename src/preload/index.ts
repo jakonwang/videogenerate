@@ -12,12 +12,6 @@ import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { CapabilityStoredProviderKey, ChatPlatformProfile, ImagePlatformProfile, PlatformProfile } from '../shared/platformSettings'
 import { storageCleanupConfirmation, type StorageCategoryId } from '../shared/storageManagement'
 import type { CreatorHubContact, CreatorHubContactChannel, CreatorHubContactInput, CreatorHubFetchContactsResult, CreatorHubMessageTemplate, CreatorHubCreatorDetail,CreatorHubDiscoverQuery, CreatorHubDiscoverResult, CreatorHubPoolRow, CreatorHubCreatorProfile, CreatorHubCrmRow,CreatorHubFulfillmentReport, CreatorHubImportCookiesInput, CreatorHubOrder, CreatorHubOverview, CreatorHubProductCost, CreatorHubSample, CreatorHubSettings, CreatorHubShop, CreatorHubSyncJob, CreatorHubSyncProgress, CreatorHubSyncStage, CreatorHubVideo } from '../shared/creatorHub'
-import type {
-  InventoryDashboard,
-  InventoryDetail,
-  InventorySyncResult,
-  SaveInventorySkuInput,
-} from '../main/modules/dianxiaomi-inventory/types'
 import type { MorningReport, ReportSettings } from '../shared/shopAnalysis'
 import type { ShopProfit } from '../shared/shopProfit'
 import type { CodeImportPreview, CodeStatsDetail, CodeStatsOverview } from '../shared/productCodeStats'
@@ -969,17 +963,6 @@ const api = {
     importShareUrls: (payload: { userId: string; shareUrls: string[] }) => ipcRenderer.invoke('plugin:videoParserDownload:importShareUrls', payload),
     retryItem: (payload: { userId: string; id: string }) => ipcRenderer.invoke('plugin:videoParserDownload:retryItem', payload),
     deleteItem: (payload: { userId: string; id: string }) => ipcRenderer.invoke('plugin:videoParserDownload:deleteItem', payload),
-  },
-  dianxiaomiInventory: {
-    getDashboard: () => ipcRenderer.invoke('plugin:dianxiaomiInventory:getDashboard') as Promise<InventoryDashboard>,
-    getDetail: (payload: { skuId: string; startDate?: string; endDate?: string }) =>
-      ipcRenderer.invoke('plugin:dianxiaomiInventory:getDetail', payload) as Promise<InventoryDetail>,
-    saveSku: (payload: SaveInventorySkuInput) => ipcRenderer.invoke('plugin:dianxiaomiInventory:saveSku', payload),
-    removeSku: (id: string) => ipcRenderer.invoke('plugin:dianxiaomiInventory:removeSku', id),
-    sync: (payload?: { skuId?: string }) => ipcRenderer.invoke('plugin:dianxiaomiInventory:sync', payload) as Promise<InventorySyncResult>,
-    getAuthStatus: () => ipcRenderer.invoke('plugin:dianxiaomiInventory:getAuthStatus'),
-    openLogin: () => ipcRenderer.invoke('plugin:dianxiaomiInventory:openLogin'),
-    logout: () => ipcRenderer.invoke('plugin:dianxiaomiInventory:logout'),
   },
   liveAccounts: {
     list: () => ipcRenderer.invoke('plugin:liveAccounts:list') as Promise<LiveAccount[]>,
