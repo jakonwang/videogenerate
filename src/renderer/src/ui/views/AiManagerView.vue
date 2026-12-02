@@ -9,6 +9,9 @@ import ManagerApprovals from './ai-manager/ManagerApprovals.vue'
 import ManagerLog from './ai-manager/ManagerLog.vue'
 import ManagerGoals from './ai-manager/ManagerGoals.vue'
 import ManagerSettings from './ai-manager/ManagerSettings.vue'
+import ManagerAlerts from './ai-manager/ManagerAlerts.vue'
+import ManagerReview from './ai-manager/ManagerReview.vue'
+import ManagerChat from './ai-manager/ManagerChat.vue'
 
 /** AI 店长页：总览 / 待批准 / 做过的事 / 目标 / 设置 */
 const { t } = useI18n()
@@ -42,6 +45,12 @@ const taskPercent = computed(() => {
 const dataNote = computed(() => adDataNote(t, stats.value))
 const recent = computed(() => recentLabel(t, stats.value))
 const tagTone: Record<string, string> = { loss: 'vg-pill--red', winner: 'vg-pill--green', content: 'vg-pill--accent', publish: 'vg-pill--violet', info: '' }
+/** 今天的运行：每日计划 / 手动看一遍 + 每小时巡检，按时间倒序 */
+const timeline = computed(() => {
+  const runs = (state.value?.runsToday || []).map((item) => ({ kind: 'run' as const, at: item.startedAt, run: item }))
+  const checks = (state.value?.checksToday || []).map((item) => ({ kind: 'check' as const, at: item.at, check: item }))
+  return [...runs, ...checks].sort((a, b) => b.at - a.at).slice(0, 10)
+})
 const time = (at?: number) => (at ? new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '')
 const dateTime = (at?: number) => (at ? new Date(at).toLocaleString([], { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '')
 </script>
@@ -86,6 +95,7 @@ const dateTime = (at?: number) => (at ? new Date(at).toLocaleString([], { month:
     <template v-if="state && settings && stats">
       <!-- 总览 -->
       <section v-if="tab === 'overview'" class="aim__overview">
+        <ManagerAlerts :manager="manager" />
         <div class="vg-stats aim__stats">
           <div class="vg-stat">
             <span class="vg-stat__icon"><TrendingUp :size="17" /></span>
@@ -134,6 +144,7 @@ const dateTime = (at?: number) => (at ? new Date(at).toLocaleString([], { month:
         </div>
 
         <div class="aim__grid">
+          <div class="aim__col">
           <div class="vg-card aim__panel">
             <div class="aim__panel-head">
               <h3><Sparkles :size="16" /> {{ t('aiManager.brief.title') }}</h3>
@@ -154,24 +165,31 @@ const dateTime = (at?: number) => (at ? new Date(at).toLocaleString([], { month:
             </div>
 
             <h4 class="aim__subhead"><Clock3 :size="14" /> {{ t('aiManager.timeline.title') }}</h4>
-            <ol v-if="state.runsToday.length" class="aim__timeline">
-              <li v-for="item in state.runsToday" :key="item.id" :class="`is-${item.status}`">
-                <time class="vg-num">{{ time(item.startedAt) }}</time>
+            <ol v-if="timeline.length" class="aim__timeline">
+              <li v-for="entry in timeline" :key="`${entry.kind}:${entry.at}`" :class="entry.kind === 'run' ? `is-${entry.run.status}` : entry.check.alerts ? 'is-alert' : 'is-check'">
+                <time class="vg-num">{{ time(entry.at) }}</time>
                 <span class="aim__rail"><i></i></span>
-                <div>
-                  {{ t(`aiManager.timeline.${item.trigger}`) }} ·
-                  <template v-if="item.status === 'running'">{{ t('aiManager.running') }}</template>
-                  <template v-else-if="item.status === 'failed'">{{ t('aiManager.timeline.failed') }}</template>
-                  <template v-else>{{ t('aiManager.timeline.counts', item.counts) }}</template>
-                  <small class="vg-muted">{{ t(item.usedAi ? 'aiManager.brief.byAi' : 'aiManager.brief.byRule') }}</small>
-                  <small v-if="item.adSync?.status === 'done'" class="vg-muted">{{ t('aiManager.timeline.synced', { day: item.adSync.dataThrough || '—' }) }}</small>
-                  <small v-else-if="item.adSync?.status === 'failed'" class="aim__error">{{ t('aiManager.timeline.syncFailed', { error: item.adSync.error }) }}</small>
+                <div v-if="entry.kind === 'check'">
+                  {{ t('aiManager.timeline.hourly') }} · {{ entry.check.found ? t('aiManager.timeline.found', { found: entry.check.found, alerts: entry.check.alerts }) : t('aiManager.timeline.allGood') }}
+                  <small class="vg-muted">{{ t('aiManager.timeline.free') }}</small>
+                </div>
+                <div v-else>
+                  {{ t(`aiManager.timeline.${entry.run.trigger}`) }} ·
+                  <template v-if="entry.run.status === 'running'">{{ t('aiManager.running') }}</template>
+                  <template v-else-if="entry.run.status === 'failed'">{{ t('aiManager.timeline.failed') }}</template>
+                  <template v-else>{{ t('aiManager.timeline.counts', entry.run.counts) }}</template>
+                  <small class="vg-muted">{{ t(entry.run.usedAi ? 'aiManager.brief.byAi' : 'aiManager.brief.byRule') }}</small>
+                  <small v-if="entry.run.adSync?.status === 'done'" class="vg-muted">{{ t('aiManager.timeline.synced', { day: entry.run.adSync.dataThrough || '—' }) }}</small>
+                  <small v-else-if="entry.run.adSync?.status === 'failed'" class="aim__error">{{ t('aiManager.timeline.syncFailed', { error: entry.run.adSync.error }) }}</small>
                 </div>
               </li>
             </ol>
             <p v-else class="vg-muted aim__note">{{ settings.enabled ? t('aiManager.timeline.none', { hour: settings.hour }) : t('aiManager.timeline.off') }}</p>
           </div>
+          <ManagerReview :manager="manager" />
+          </div>
 
+          <div class="aim__col">
           <div class="vg-card aim__panel">
             <div class="aim__panel-head">
               <h3><CheckCheck :size="16" /> {{ t('aiManager.card.waiting') }} <span v-if="pendingOnly.length" class="vg-pill vg-pill--amber">{{ pendingOnly.length }}</span></h3>
@@ -182,6 +200,8 @@ const dateTime = (at?: number) => (at ? new Date(at).toLocaleString([], { month:
               <button v-if="pendingOnly.length > 3" type="button" class="vg-link" @click="setTab('approvals')">{{ t('aiManager.seeAll', { count: pendingOnly.length }) }}</button>
             </div>
             <p v-else class="vg-muted aim__note">{{ t('aiManager.approvals.empty') }}</p>
+          </div>
+          <ManagerChat :manager="manager" />
           </div>
         </div>
       </section>
@@ -214,6 +234,7 @@ const dateTime = (at?: number) => (at ? new Date(at).toLocaleString([], { month:
 .aim__data { color: var(--theme-text-muted); line-height: 1.45; }
 .aim__data.is-warn { color: var(--vg-amber, #f59e0b); }
 .aim__data .vg-link { margin-left: 4px; font-size: 11.5px; }
+.aim__col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .aim__grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(300px, 1fr); gap: 14px; align-items: start; }
 .aim__panel { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; }
 .aim__panel-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
@@ -238,7 +259,8 @@ const dateTime = (at?: number) => (at ? new Date(at).toLocaleString([], { month:
 .aim__timeline li:last-child .aim__rail::before { display: none; }
 .aim__rail i { position: absolute; top: 5px; left: 2px; width: 9px; height: 9px; border-radius: 50%; background: var(--vg-accent); }
 .aim__timeline li.is-failed .aim__rail i { background: var(--vg-red); }
-.aim__timeline li.is-running .aim__rail i { background: var(--vg-amber, #f59e0b); }
+.aim__timeline li.is-running .aim__rail i, .aim__timeline li.is-alert .aim__rail i { background: var(--vg-amber, #f59e0b); }
+.aim__timeline li.is-check .aim__rail i { background: var(--theme-border-control); }
 .aim__mini { display: flex; flex-direction: column; gap: 8px; }
 @media (max-width: 1100px) {
   .aim__grid { grid-template-columns: minmax(0, 1fr); }

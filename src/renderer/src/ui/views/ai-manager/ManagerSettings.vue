@@ -1,14 +1,18 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ChevronDown, Clock3, Film, LayoutGrid, Send, ShieldCheck, TrendingUp } from 'lucide-vue-next'
+import { useRouter } from 'vue-router'
+import { Bell, ChevronDown, Clock3, Film, LayoutGrid, Play, Send, ShieldCheck, TrendingUp } from 'lucide-vue-next'
 import { AI_MANAGER_TOOLS, type AiManagerArea, type AiManagerPermission, type AiManagerToolKey } from '../../../../../shared/aiManager'
 import type { useAiManager } from './useAiManager'
 
 /** 设置：默认只露出按区域的开关和运行时间；每件事的权限和上限收在「高级设置」 */
 const props = defineProps<{ manager: ReturnType<typeof useAiManager> }>()
 const { t } = useI18n()
-const { state, save } = props.manager
+const { state, save, busy, resumeTool } = props.manager
+const router = useRouter()
+const pausedList = computed(() => Object.entries(state.value?.paused || {}) as Array<[AiManagerToolKey, { until: number; reason: string }]>)
+const untilText = (at: number) => new Date(at).toLocaleString([], { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })
 
 const settings = computed(() => state.value!.settings)
 const AREAS: Array<{ key: AiManagerArea; icon: unknown }> = [
@@ -53,8 +57,37 @@ const setLimit = (tool: AiManagerToolKey, value: string) => save({ limits: { ...
         </div>
         <div class="aim-set__row">
           <div>{{ t('aiManager.settings.hourly') }}<small>{{ t('aiManager.settings.hourlyDesc') }}</small></div>
-          <span class="vg-pill">{{ t('aiManager.settings.soon') }}</span>
+          <button type="button" class="vg-switch" :class="{ 'is-on': settings.hourly }" :aria-label="t('aiManager.settings.hourly')" data-testid="ai-manager-hourly" @click="save({ hourly: !settings.hourly })"><span class="vg-switch__track"></span></button>
         </div>
+        <div class="aim-set__row">
+          <div>{{ t('aiManager.settings.weekly') }}<small>{{ t('aiManager.settings.weeklyDesc') }}</small></div>
+          <span class="aim-set__pair">
+            <select class="vg-select vg-select--sm" :value="settings.weeklyDay" :aria-label="t('aiManager.settings.weekly')" @change="save({ weeklyDay: Number(($event.target as HTMLSelectElement).value) })">
+              <option v-for="day in [1, 2, 3, 4, 5, 6, 0]" :key="day" :value="day">{{ t(`aiManager.weekday.${day}`) }}</option>
+            </select>
+            <select class="vg-select vg-select--sm" :value="settings.weeklyHour" :aria-label="t('aiManager.settings.weekly')" @change="save({ weeklyHour: Number(($event.target as HTMLSelectElement).value) })">
+              <option v-for="h in 24" :key="h - 1" :value="h - 1">{{ String(h - 1).padStart(2, '0') }}:00</option>
+            </select>
+          </span>
+        </div>
+      </div>
+
+      <div class="vg-card aim-set__card">
+        <h3><Bell :size="16" /> {{ t('aiManager.settings.alerts') }}</h3>
+        <div class="aim-set__row">
+          <div>{{ t('aiManager.settings.alertDesktop') }}<small>{{ t('aiManager.settings.alertDesktopDesc') }}</small></div>
+          <button type="button" class="vg-switch" :class="{ 'is-on': settings.alertDesktop }" :aria-label="t('aiManager.settings.alertDesktop')" @click="save({ alertDesktop: !settings.alertDesktop })"><span class="vg-switch__track"></span></button>
+        </div>
+        <div class="aim-set__row">
+          <div>{{ t('aiManager.settings.alertFeishu') }}<small>{{ t('aiManager.settings.alertFeishuDesc') }} <button type="button" class="vg-link" @click="router.push({ path: '/settings', query: { section: 'automation' } })">{{ t('aiManager.settings.feishuSetup') }}</button></small></div>
+          <button type="button" class="vg-switch" :class="{ 'is-on': settings.alertFeishu }" :aria-label="t('aiManager.settings.alertFeishu')" @click="save({ alertFeishu: !settings.alertFeishu })"><span class="vg-switch__track"></span></button>
+        </div>
+        <template v-if="pausedList.length">
+          <div v-for="[tool, pause] in pausedList" :key="tool" class="aim-set__row aim-set__paused" :data-testid="`ai-manager-paused-${tool}`">
+            <div>{{ t('aiManager.settings.paused', { tool: t(`aiManager.tool.${tool}.label`) }) }}<small>{{ pause.reason }} · {{ t('aiManager.settings.pausedUntil', { time: untilText(pause.until) }) }}</small></div>
+            <button type="button" class="vg-btn vg-btn--sm" :disabled="Boolean(busy)" @click="resumeTool(tool)"><Play :size="13" /> {{ t('aiManager.settings.resume') }}</button>
+          </div>
+        </template>
       </div>
     </div>
 
@@ -111,6 +144,9 @@ const setLimit = (tool: AiManagerToolKey, value: string) => save({ limits: { ...
 .aim-set__table td { vertical-align: middle; font-size: 12.5px; }
 .aim-set__table td b { display: block; color: var(--theme-text); }
 .aim-set__table td small { display: block; font-size: 11.5px; color: var(--theme-text-muted); }
+.aim-set__pair { display: inline-flex; gap: 6px; }
+.aim-set__paused div { color: var(--vg-amber, #f59e0b); }
+.aim-set__row .vg-link { font-size: 12px; }
 .aim-set__limit { display: inline-flex; align-items: center; gap: 6px; }
 .aim-set__limit .vg-input { width: 64px; }
 .aim-set__guard { max-width: 280px; color: var(--theme-text-secondary); }

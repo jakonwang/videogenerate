@@ -1481,6 +1481,11 @@ const api = {
     aiManagerApproveAll: () => ipcRenderer.invoke('contentHub:aiManagerApproveAll') as Promise<{ ok: number; failed: number }>,
     aiManagerSkip: (id: string) => ipcRenderer.invoke('contentHub:aiManagerSkip', id) as Promise<import('../shared/aiManager').AiManagerProposal>,
     aiManagerUndo: (actionId: string) => ipcRenderer.invoke('contentHub:aiManagerUndo', actionId) as Promise<import('../shared/aiManager').AiManagerAction>,
+    aiManagerAcknowledgeAlert: (id: string) => ipcRenderer.invoke('contentHub:aiManagerAcknowledgeAlert', id) as Promise<boolean>,
+    aiManagerResumeTool: (tool: string) => ipcRenderer.invoke('contentHub:aiManagerResumeTool', tool) as Promise<boolean>,
+    aiManagerReview: () => ipcRenderer.invoke('contentHub:aiManagerReview') as Promise<boolean>,
+    aiManagerAsk: (question: string) => ipcRenderer.invoke('contentHub:aiManagerAsk', question) as Promise<import('../shared/aiManager').AiManagerState>,
+    aiManagerClearChat: () => ipcRenderer.invoke('contentHub:aiManagerClearChat') as Promise<boolean>,
     aiManagerSaveSettings: (settings: Partial<import('../shared/aiManager').AiManagerSettings>) => ipcRenderer.invoke('contentHub:aiManagerSaveSettings', settings) as Promise<import('../shared/aiManager').AiManagerSettings>,
     creativeGenes: (productId: string) =>
       ipcRenderer.invoke('contentHub:creativeGenes', productId) as Promise<{ report: import('../shared/creativeGenes').GeneReport | null; pending: number; job: CreativeGeneJob | null }>,

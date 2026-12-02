@@ -177,6 +177,11 @@ export function installContentHubApi() {
     aiManagerSkip: viaDesktop('aiManagerSkip'),
     aiManagerUndo: viaDesktop('aiManagerUndo'),
     aiManagerSaveSettings: viaDesktop('aiManagerSaveSettings'),
+    aiManagerAcknowledgeAlert: viaDesktop('aiManagerAcknowledgeAlert'),
+    aiManagerResumeTool: viaDesktop('aiManagerResumeTool'),
+    aiManagerReview: viaDesktop('aiManagerReview'),
+    aiManagerAsk: viaDesktop('aiManagerAsk'),
+    aiManagerClearChat: viaDesktop('aiManagerClearChat'),
     // 选品「竞品雷达」：关注列表和爆款检测在电脑上
     radarState: viaDesktop('radarState'),
     radarAdd: viaDesktop('radarAdd'),

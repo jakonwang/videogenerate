@@ -86,7 +86,8 @@
     "needs_approval": "Perlu persetujuan Anda",
     "over_limit": "Melebihi batas hari ini",
     "over_monthly_cap": "Melebihi batas tugas bulan ini",
-    "reminder": "Pengingat"
+    "reminder": "Pengingat",
+    "paused_after_errors": "Gagal berulang, menunggu Anda dulu"
   },
   "prop": {
     "undoable": "Bisa dibatalkan dalam 7 hari",
@@ -116,7 +117,11 @@
     "none": "Belum berjalan hari ini, otomatis pukul {hour}:00",
     "off": "Manajer dijeda dan tidak berjalan sendiri",
     "synced": "Data iklan disinkronkan dulu (terbaru {day})",
-    "syncFailed": "Sinkronisasi data iklan gagal: {error}"
+    "syncFailed": "Sinkronisasi data iklan gagal: {error}",
+    "hourly": "Pemeriksaan per jam",
+    "found": "{found} ditemukan, {alerts} pemberitahuan baru",
+    "allGood": "Semua baik",
+    "free": "Hanya diperiksa aplikasi, tanpa kredit"
   },
   "approvals": {
     "empty": "Saat ini tidak ada yang perlu Anda setujui.",
@@ -196,7 +201,18 @@
     "limitNote": "Batas hanya berlaku untuk yang dikerjakan manajer sendiri; yang Anda setujui tidak dibatasi. Dalam mode Hanya saran, pengaturan ini belum berlaku.",
     "never": "Manajer tidak pernah:",
     "syncAds": "Sinkronkan data iklan sebelum memeriksa",
-    "syncAdsDesc": "Jika data iklan belum terbaru dan otorisasi TikTok valid, sinkronkan dulu (butuh beberapa menit)"
+    "syncAdsDesc": "Jika data iklan belum terbaru dan otorisasi TikTok valid, sinkronkan dulu (butuh beberapa menit)",
+    "weekly": "Tinjauan mingguan",
+    "weeklyDesc": "Merangkum minggu lalu dan yang Anda tolak, serta menyimpan pelajaran",
+    "alerts": "Peringatan",
+    "alertDesktop": "Notifikasi komputer",
+    "alertDesktopDesc": "Tampilkan notifikasi saat pemeriksaan menemukan masalah",
+    "alertFeishu": "Kirim ke grup Feishu",
+    "alertFeishuDesc": "Siapkan bot Feishu dulu.",
+    "feishuSetup": "Atur",
+    "paused": "\"{tool}\" sementara menunggu Anda",
+    "pausedUntil": "sampai {time}",
+    "resume": "Kerjakan otomatis lagi"
   },
   "tool": {
     "variants": {
@@ -236,5 +252,47 @@
     "account": "Mengubah akun, pembayaran, atau pengaturan toko",
     "topup": "Mengisi saldo iklan",
     "captcha": "Menyelesaikan captcha"
+  },
+  "alerts": {
+    "title": "{count} hal perlu diperhatikan",
+    "hint": "Ditemukan oleh pemeriksaan per jam. Klik Mengerti untuk menyembunyikan",
+    "allSeen": "Semua dilihat",
+    "more": "{count} lagi"
+  },
+  "review": {
+    "title": "Tinjauan mingguan",
+    "week": "Minggu {week}",
+    "now": "Tinjau sekarang",
+    "done": "{count} selesai",
+    "skipped": "{count} Anda tolak",
+    "failed": "{count} gagal",
+    "wins": "Berjalan baik",
+    "problems": "Masalah",
+    "nextWeek": "Minggu depan dulu",
+    "none": "Belum ada tinjauan. Berjalan setiap {day} pukul {hour}:00.",
+    "lessons": "Pelajaran yang diingat",
+    "lessonsHint": "Rencana harian mengikutinya; tinjauan berikutnya memperbaruinya."
+  },
+  "weekday": {
+    "0": "Minggu",
+    "1": "Senin",
+    "2": "Selasa",
+    "3": "Rabu",
+    "4": "Kamis",
+    "5": "Jumat",
+    "6": "Sabtu"
+  },
+  "chat": {
+    "title": "Tanya manajer",
+    "clear": "Hapus obrolan",
+    "thinking": "Manajer sedang berpikir…",
+    "hint": "Tanyakan kenapa penjualan turun minggu ini atau produk mana paling untung. Manajer hanya menjawab, tidak bertindak.",
+    "quick": {
+      "today": "Apa yang dikerjakan dulu hari ini",
+      "best": "Produk mana paling untung",
+      "whyNot": "Kenapa anggaran saya tidak dinaikkan"
+    },
+    "placeholder": "Tanya manajer…",
+    "send": "Kirim"
   }
 }

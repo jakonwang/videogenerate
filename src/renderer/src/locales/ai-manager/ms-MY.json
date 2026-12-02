@@ -86,7 +86,8 @@
     "needs_approval": "Perlu kelulusan anda",
     "over_limit": "Melebihi had hari ini",
     "over_monthly_cap": "Melebihi had tugas bulan ini",
-    "reminder": "Peringatan"
+    "reminder": "Peringatan",
+    "paused_after_errors": "Gagal berulang kali, tunggu anda dahulu"
   },
   "prop": {
     "undoable": "Boleh dibatalkan dalam 7 hari",
@@ -116,7 +117,11 @@
     "none": "Belum berjalan hari ini, berjalan pada {hour}:00",
     "off": "Pengurus dijeda dan tidak berjalan sendiri",
     "synced": "Data iklan disegerakkan dahulu (terkini {day})",
-    "syncFailed": "Penyegerakan data iklan gagal: {error}"
+    "syncFailed": "Penyegerakan data iklan gagal: {error}",
+    "hourly": "Semakan setiap jam",
+    "found": "{found} ditemui, {alerts} amaran baharu",
+    "allGood": "Semua baik",
+    "free": "Disemak aplikasi sahaja, tiada kredit digunakan"
   },
   "approvals": {
     "empty": "Tiada apa yang perlu anda luluskan sekarang.",
@@ -196,7 +201,18 @@
     "limitNote": "Had hanya untuk kerja yang pengurus buat sendiri; yang anda luluskan tidak dihadkan. Dalam mod Cadang sahaja, tetapan ini belum berkuat kuasa.",
     "never": "Pengurus tidak akan:",
     "syncAds": "Segerakkan data iklan sebelum menyemak",
-    "syncAdsDesc": "Apabila data iklan belum terkini dan kebenaran TikTok sah, segerakkan dahulu (ambil beberapa minit)"
+    "syncAdsDesc": "Apabila data iklan belum terkini dan kebenaran TikTok sah, segerakkan dahulu (ambil beberapa minit)",
+    "weekly": "Semakan mingguan",
+    "weeklyDesc": "Merumuskan minggu lepas dan apa yang anda tolak, serta menyimpan pengajaran",
+    "alerts": "Amaran",
+    "alertDesktop": "Pemberitahuan komputer",
+    "alertDesktopDesc": "Tunjukkan pemberitahuan apabila semakan menemui masalah",
+    "alertFeishu": "Hantar ke kumpulan Feishu",
+    "alertFeishuDesc": "Sediakan bot Feishu dahulu.",
+    "feishuSetup": "Tetapkan",
+    "paused": "\"{tool}\" buat sementara tunggu anda",
+    "pausedUntil": "sehingga {time}",
+    "resume": "Buat automatik semula"
   },
   "tool": {
     "variants": {
@@ -236,5 +252,47 @@
     "account": "Menukar akaun, pembayaran atau tetapan kedai",
     "topup": "Menambah nilai iklan",
     "captcha": "Menyelesaikan captcha"
+  },
+  "alerts": {
+    "title": "{count} perkara perlu perhatian",
+    "hint": "Ditemui oleh semakan setiap jam. Klik Faham untuk sembunyi",
+    "allSeen": "Semua dilihat",
+    "more": "{count} lagi"
+  },
+  "review": {
+    "title": "Semakan mingguan",
+    "week": "Minggu {week}",
+    "now": "Semak sekarang",
+    "done": "{count} selesai",
+    "skipped": "{count} anda tolak",
+    "failed": "{count} gagal",
+    "wins": "Berjalan baik",
+    "problems": "Masalah",
+    "nextWeek": "Minggu depan dahulu",
+    "none": "Belum ada semakan. Berjalan setiap {day} pada {hour}:00.",
+    "lessons": "Pengajaran diingati",
+    "lessonsHint": "Pelan harian mengikutinya; semakan seterusnya mengemas kininya."
+  },
+  "weekday": {
+    "0": "Ahad",
+    "1": "Isnin",
+    "2": "Selasa",
+    "3": "Rabu",
+    "4": "Khamis",
+    "5": "Jumaat",
+    "6": "Sabtu"
+  },
+  "chat": {
+    "title": "Tanya pengurus",
+    "clear": "Kosongkan sembang",
+    "thinking": "Pengurus sedang berfikir…",
+    "hint": "Tanya kenapa jualan jatuh minggu ini atau produk mana paling untung. Pengurus hanya menjawab, tidak bertindak.",
+    "quick": {
+      "today": "Apa patut dibuat dahulu hari ini",
+      "best": "Produk mana paling untung",
+      "whyNot": "Kenapa bajet saya tidak ditambah"
+    },
+    "placeholder": "Tanya pengurus…",
+    "send": "Hantar"
   }
 }

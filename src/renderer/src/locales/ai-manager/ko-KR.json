@@ -86,7 +86,8 @@
     "needs_approval": "승인 필요",
     "over_limit": "오늘 한도 초과",
     "over_monthly_cap": "이번 달 작업 한도 초과",
-    "reminder": "알림"
+    "reminder": "알림",
+    "paused_after_errors": "연속 실패로 먼저 승인 대기"
   },
   "prop": {
     "undoable": "7일 안에 되돌릴 수 있음",
@@ -116,7 +117,11 @@
     "none": "오늘은 아직 실행하지 않았습니다. {hour}:00에 자동으로 확인합니다",
     "off": "점장이 일시 중지되어 자동으로 실행되지 않습니다",
     "synced": "먼저 광고 데이터를 동기화했습니다 (최신 {day})",
-    "syncFailed": "광고 데이터 동기화 실패: {error}"
+    "syncFailed": "광고 데이터 동기화 실패: {error}",
+    "hourly": "매시간 점검",
+    "found": "{found}건 발견, 새 알림 {alerts}건",
+    "allGood": "모두 정상",
+    "free": "프로그램으로만 점검, 포인트 사용 안 함"
   },
   "approvals": {
     "empty": "지금은 승인할 일이 없습니다.",
@@ -196,7 +201,18 @@
     "limitNote": "한도는 점장이 스스로 하는 일에만 적용되며, 내가 승인한 것은 제한되지 않습니다. 제안만 모드에서는 이 설정이 아직 적용되지 않습니다.",
     "never": "점장이 절대 하지 않는 일:",
     "syncAds": "확인 전에 광고 데이터 동기화",
-    "syncAdsDesc": "광고 데이터가 최신이 아니고 TikTok 권한이 유효하면 먼저 동기화합니다 (몇 분 걸림)"
+    "syncAdsDesc": "광고 데이터가 최신이 아니고 TikTok 권한이 유효하면 먼저 동기화합니다 (몇 분 걸림)",
+    "weekly": "주간 회고",
+    "weeklyDesc": "지난주 한 일과 거절한 일을 정리하고 교훈을 기억합니다",
+    "alerts": "이상 알림",
+    "alertDesktop": "컴퓨터 알림",
+    "alertDesktopDesc": "점검에서 이상을 찾으면 알림 표시",
+    "alertFeishu": "Feishu 그룹으로 보내기",
+    "alertFeishuDesc": "먼저 Feishu 봇을 설정하세요.",
+    "feishuSetup": "설정하러 가기",
+    "paused": "「{tool}」 잠시 승인 대기",
+    "pausedUntil": "{time}까지",
+    "resume": "다시 자동 실행"
   },
   "tool": {
     "variants": {
@@ -236,5 +252,47 @@
     "account": "계정·결제·스토어 설정 변경",
     "topup": "광고비 충전",
     "captcha": "인증 코드 처리"
+  },
+  "alerts": {
+    "title": "주의할 일 {count}건",
+    "hint": "매시간 점검에서 찾은 것입니다. 확인을 누르면 숨겨집니다",
+    "allSeen": "모두 확인",
+    "more": "{count}건 더"
+  },
+  "review": {
+    "title": "주간 회고",
+    "week": "{week} 주",
+    "now": "지금 회고",
+    "done": "완료 {count}건",
+    "skipped": "거절 {count}건",
+    "failed": "실패 {count}건",
+    "wins": "잘된 점",
+    "problems": "문제",
+    "nextWeek": "다음 주 먼저 할 일",
+    "none": "아직 회고가 없습니다. 매주 {day} {hour}:00에 자동으로 합니다.",
+    "lessons": "기억할 교훈",
+    "lessonsHint": "매일 계획에 반영되고, 다음 회고 때 갱신됩니다."
+  },
+  "weekday": {
+    "0": "일요일",
+    "1": "월요일",
+    "2": "화요일",
+    "3": "수요일",
+    "4": "목요일",
+    "5": "금요일",
+    "6": "토요일"
+  },
+  "chat": {
+    "title": "점장에게 묻기",
+    "clear": "대화 지우기",
+    "thinking": "점장이 생각 중…",
+    "hint": "이번 주 매출이 왜 떨어졌는지, 어떤 상품이 가장 남는지 물어보세요. 점장은 답만 하고 직접 실행하지 않습니다.",
+    "quick": {
+      "today": "오늘 먼저 할 일은?",
+      "best": "가장 남는 상품은?",
+      "whyNot": "왜 예산을 안 늘려줘?"
+    },
+    "placeholder": "점장에게 묻기…",
+    "send": "보내기"
   }
 }

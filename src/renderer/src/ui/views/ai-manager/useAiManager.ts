@@ -15,7 +15,7 @@ export function useAiManager() {
 
   const clean = (cause: unknown) => String((cause as Error)?.message || cause).replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
   const pendingOnly = computed(() => (state.value?.pending || []).filter((item) => item.status === 'pending'))
-  const busyWork = computed(() => Boolean(state.value?.running || state.value?.pending.some((item) => item.status === 'running') || state.value?.actions.some((item) => item.status === 'running')))
+  const busyWork = computed(() => Boolean(state.value?.running || state.value?.asking || state.value?.pending.some((item) => item.status === 'running') || state.value?.actions.some((item) => item.status === 'running')))
 
   async function load() {
     loading.value = true
@@ -52,6 +52,11 @@ export function useAiManager() {
   const skip = (id: string) => act(id, () => api().aiManagerSkip(id))
   const undo = (actionId: string) => act(actionId, () => api().aiManagerUndo(actionId))
   const save = (patch: Partial<AiManagerSettings>) => act('settings', () => api().aiManagerSaveSettings(patch))
+  const acknowledge = (id: string) => act(`alert:${id}`, () => api().aiManagerAcknowledgeAlert(id))
+  const resumeTool = (tool: string) => act(`resume:${tool}`, () => api().aiManagerResumeTool(tool))
+  const review = () => act('review', () => api().aiManagerReview())
+  const ask = (question: string) => act('ask', async () => { state.value = await api().aiManagerAsk(question) })
+  const clearChat = () => act('clearChat', () => api().aiManagerClearChat())
 
   onMounted(() => {
     void load()
@@ -64,7 +69,7 @@ export function useAiManager() {
     unsubscribe?.()
   })
 
-  return { state, loading, busy, error, pendingOnly, load, run, approve, approveAll, skip, undo, save }
+  return { state, loading, busy, error, pendingOnly, load, run, approve, approveAll, skip, undo, save, acknowledge, resumeTool, review, ask, clearChat }
 }
 
 export const AREA_TONE: Record<string, string> = { content: 'vg-pill--accent', publish: 'vg-pill--violet', ads: 'vg-pill--blue' }

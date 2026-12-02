@@ -1,6 +1,7 @@
 import { geelarkWarmup } from '../tiktok-publisher/geelarkWarmup'
 import { competitorRadar } from './competitorRadar'
 import { aiManager } from '../ai-manager/service'
+import { buildAlertCard } from '../ai-manager/watch'
 import { join } from 'node:path'
 import { Notification } from 'electron'
 import { getAppPaths } from '../../lib/paths'
@@ -75,6 +76,44 @@ let schedulerTimer: NodeJS.Timeout | null = null
 let syncTimer: NodeJS.Timeout | null = null
 let initialized = false
 
+function showNotification(title: string, body: string) {
+  if (!Notification.isSupported()) return
+  try {
+    new Notification({ title, body, silent: false }).show()
+  } catch {
+    // Notifications are best-effort.
+  }
+}
+
+/** 店长巡检发现的新提醒：按店长自己的开关发电脑通知和飞书（机器人地址用自动化设置里的） */
+async function sendManagerAlerts(settings: AutomationSettings, alerts: Array<{ level: 'critical' | 'warning'; title: string; detail: string }>) {
+  const managerSettings = (await aiManager.state()).settings
+  if (managerSettings.alertDesktop) {
+    const top = alerts[0]!
+    showNotification(alerts.length === 1 ? `AI 店长：${top.title}` : `AI 店长：${alerts.length} 件事要注意`, alerts.length === 1 ? top.detail : alerts.slice(0, 3).map((item) => item.title).join('；'))
+  }
+  if (managerSettings.alertFeishu && settings.feishu.enabled && settings.feishu.webhookUrl) {
+    try {
+      await sendFeishuMessage(settings.feishu, buildAlertCard(alerts))
+    } catch (error) {
+      console.warn('[content-hub] feishu alert push failed', error)
+    }
+  }
+}
+
+function buildReviewCard(review: { summary: string; wins: string[]; problems: string[]; lessons: string[]; nextWeek: string[]; week: string }) {
+  const section = (title: string, items: string[]) => (items.length ? [`**${title}**`, ...items.map((item) => `• ${item}`)].join('\n') : '')
+  const content = [review.summary, section('做得好的', review.wins), section('问题', review.problems), section('记住的经验', review.lessons), section('下周先做', review.nextWeek)].filter(Boolean).join('\n\n')
+  return {
+    msg_type: 'interactive',
+    card: {
+      config: { wide_screen_mode: true },
+      header: { template: 'blue', title: { tag: 'plain_text', content: 'Klipmill AI 店长 · 每周复盘' } },
+      elements: [{ tag: 'div', text: { tag: 'lark_md', content } }, { tag: 'note', elements: [{ tag: 'plain_text', content: `${review.week} 这周 · 打开 Klipmill → AI 店长查看` }] }],
+    },
+  }
+}
+
 function notify(title: string, body: string) {
   void readSettings().then((settings) => {
     if (!settings.desktopNotifications || !Notification.isSupported()) return
@@ -133,6 +172,29 @@ async function runScheduledAutomations() {
     }
   } catch (error) {
     console.warn('[content-hub] ai manager failed', error)
+  }
+  // AI 店长每小时巡检（只用程序看，不花点数）和每周复盘
+  try {
+    const fresh = await aiManager.runHourly()
+    if (fresh?.length) {
+      await sendManagerAlerts(settings, fresh)
+      await emitChange('aiManager')
+    }
+  } catch (error) {
+    console.warn('[content-hub] ai manager hourly check failed', error)
+  }
+  try {
+    const review = await aiManager.runWeekly()
+    if (review) {
+      const managerSettings = (await aiManager.state()).settings
+      if (managerSettings.alertDesktop) showNotification('AI 店长 · 每周复盘', review.summary.slice(0, 120))
+      if (managerSettings.alertFeishu && settings.feishu.enabled && settings.feishu.webhookUrl) {
+        await sendFeishuMessage(settings.feishu, buildReviewCard(review)).catch((error) => console.warn('[content-hub] feishu review push failed', error))
+      }
+      await emitChange('aiManager')
+    }
+  } catch (error) {
+    console.warn('[content-hub] ai manager weekly review failed', error)
   }
   // 云手机自动养号：给养号期内的 GeeLark TikTok 号建今天的养号任务
   try {
@@ -345,6 +407,33 @@ export const contentHubService = {
   },
   async aiManagerUndo(actionId: string) {
     const result = await aiManager.undo(actionId)
+    await emitChange('aiManager')
+    return result
+  },
+  async aiManagerAcknowledgeAlert(id: string) {
+    const result = await aiManager.acknowledgeAlert(id)
+    await emitChange('aiManager')
+    return result
+  },
+  async aiManagerResumeTool(tool: string) {
+    const result = await aiManager.resumeTool(tool as import('../../../shared/aiManager').AiManagerToolKey)
+    await emitChange('aiManager')
+    return result
+  },
+  /** 立即复盘：在后台跑，跑完发 aiManager 变更 */
+  async aiManagerReview() {
+    void aiManager.review().catch((error) => console.warn('[ai-manager] review failed', error)).finally(() => void emitChange('aiManager'))
+    return true
+  },
+  /** 问店长：要等大模型回答，所以在后台跑，先把问题记下来 */
+  async aiManagerAsk(question: string) {
+    const pending = aiManager.ask(question)
+    void pending.catch(() => undefined).finally(() => void emitChange('aiManager'))
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    return await aiManager.state()
+  },
+  async aiManagerClearChat() {
+    const result = await aiManager.clearChat()
     await emitChange('aiManager')
     return result
   },

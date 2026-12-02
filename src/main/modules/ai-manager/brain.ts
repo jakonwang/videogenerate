@@ -52,6 +52,8 @@ export async function planDay(input: {
   stats: AiManagerStats
   /** 你最近拒绝过的事（标题） */
   rejected: string[]
+  /** 每周复盘记住的经验 */
+  lessons?: string[]
   complete: CompleteFn
 }): Promise<{ brief: AiManagerBrief; picks: ManagerCandidate[] }> {
   const { candidates, settings, stats } = input
@@ -60,7 +62,7 @@ export async function planDay(input: {
     '你是一家 TikTok 小店的 AI 店长。老板给了目标，你每天看一遍数据，决定今天先做什么。',
     '只能从 candidates 里挑，用它们的 id，不能编新的事。',
     '优先级：先止损，再补疲劳素材、放大赚钱的，再发布；离月目标越远越要放大爆款，利润低的不要放大。',
-    '老板最近拒绝过的同类事少提。',
+    '老板最近拒绝过的同类事少提。lessons 是每周复盘记住的经验，排计划时照着做。',
     'month.adSource 为 none 表示本月投放数据还没同步到（dataThrough 是最新日期），不要据此说成交为 0，要提醒先同步数据。',
     'month.adIssue 不为空时（auth_expired 授权过期 / stale 数据停了），简报第一句必须先说这件事和该怎么做；判断用 month.recent（最近 7 天）。',
     '只返回 JSON：{"summary":"两三句话的今日简报","highlights":[{"tag":"loss|winner|content|publish|info","text":"一句话，带数字"}],"picks":["c1","c3"]}',
@@ -70,6 +72,7 @@ export async function planDay(input: {
     goals: settings.goals,
     month: { adGmv: Math.round(stats.adGmv), adCost: Math.round(stats.adCost), roi: Number(stats.roi.toFixed(2)), elapsedPercent: Math.round(stats.monthElapsed * 100), tasksThisMonth: stats.tasksThisMonth, adSource: stats.adSource, dataThrough: stats.dataThrough, currency: stats.currency, recent: stats.recent, adIssue: stats.adIssue },
     rejectedRecently: input.rejected.slice(0, 20),
+    lessons: (input.lessons || []).slice(0, 8),
     candidates: candidates.map((item) => ({ id: item.id, kind: item.tool, title: item.title, reason: item.reason, change: item.change })),
   })
   const raw = await input.complete({ system, prompt })

@@ -58,6 +58,14 @@ export type AiManagerSettings = {
   useAi: boolean
   /** 看店前先同步 GMV MAX 投放数据（数据不是最新、授权有效时） */
   syncAds: boolean
+  /** 每小时用程序巡检一次（不花点数），有异常就提醒 */
+  hourly: boolean
+  /** 每周复盘：星期几（0=周日）、几点 */
+  weeklyDay: number
+  weeklyHour: number
+  /** 异常提醒发到哪：电脑通知 / 飞书群（机器人地址在「设置 → 自动化」里配） */
+  alertDesktop: boolean
+  alertFeishu: boolean
   areas: Record<AiManagerArea, boolean>
   permissions: Record<AiManagerToolKey, AiManagerPermission>
   limits: Record<AiManagerToolKey, number>
@@ -70,6 +78,11 @@ export const AI_MANAGER_DEFAULTS: AiManagerSettings = {
   hour: 9,
   useAi: true,
   syncAds: true,
+  hourly: true,
+  weeklyDay: 1,
+  weeklyHour: 8,
+  alertDesktop: true,
+  alertFeishu: true,
   areas: { content: true, publish: true, ads: true },
   permissions: Object.fromEntries(AI_MANAGER_TOOLS.map((tool) => [tool.key, tool.defaultPermission])) as Record<AiManagerToolKey, AiManagerPermission>,
   limits: Object.fromEntries(AI_MANAGER_TOOLS.map((tool) => [tool.key, tool.defaultLimit])) as Record<AiManagerToolKey, number>,
@@ -100,6 +113,11 @@ export function normalizeAiManagerSettings(input: any = {}): AiManagerSettings {
     hour: int(src.hour, base.hour, 0, 23),
     useAi: src.useAi !== false,
     syncAds: src.syncAds !== false,
+    hourly: src.hourly !== false,
+    weeklyDay: int(src.weeklyDay, base.weeklyDay, 0, 6),
+    weeklyHour: int(src.weeklyHour, base.weeklyHour, 0, 23),
+    alertDesktop: src.alertDesktop !== false,
+    alertFeishu: src.alertFeishu !== false,
     areas,
     permissions,
     limits,
@@ -149,7 +167,7 @@ export type AiManagerProposal = {
   /** 受什么护栏限制（给人看的） */
   guard?: string
   /** 为什么没有自动做：模式是只建议 / 权限是等批准 / 超出上限 */
-  waitReason: 'suggest_mode' | 'needs_approval' | 'over_limit' | 'over_monthly_cap' | 'reminder'
+  waitReason: 'suggest_mode' | 'needs_approval' | 'over_limit' | 'over_monthly_cap' | 'reminder' | 'paused_after_errors'
   undoable: boolean
   route?: string
   status: AiManagerProposalStatus
@@ -207,6 +225,44 @@ export type AiManagerStats = {
   autoToday: Record<AiManagerToolKey, number>
 }
 
+/** 每小时巡检发现的异常（同一件事一天只提醒一次） */
+export type AiManagerAlertKind = 'ads_loss' | 'ads_overspend' | 'creative_fatigue' | 'data_stale' | 'auth_expired' | 'action_failed' | 'tool_paused' | 'approval_expiring'
+export type AiManagerAlert = {
+  id: string
+  key: string
+  at: number
+  kind: AiManagerAlertKind
+  level: 'critical' | 'warning'
+  title: string
+  detail: string
+  route?: string
+  acknowledgedAt?: number
+}
+
+/** 一次每小时巡检：纯程序，不花点数 */
+export type AiManagerCheck = { at: number; found: number; alerts: number }
+
+/** 连续出错的事：暂时改成等你批准 */
+export type AiManagerPause = { until: number; reason: string; at: number }
+
+export type AiManagerReview = {
+  id: string
+  /** 复盘的是哪一周：周一的日期 */
+  week: string
+  at: number
+  usedAi: boolean
+  aiError?: string
+  summary: string
+  wins: string[]
+  problems: string[]
+  /** 记住的经验：以后每天排计划都会参考 */
+  lessons: string[]
+  nextWeek: string[]
+  numbers: { done: number; approved: number; skipped: number; failed: number; blocked: number; adGmv: number; adCost: number; prevAdGmv: number; prevAdCost: number }
+}
+
+export type AiManagerChatMessage = { id: string; role: 'user' | 'manager'; text: string; at: number; error?: boolean }
+
 export type AiManagerState = {
   settings: AiManagerSettings
   stats: AiManagerStats
@@ -217,6 +273,16 @@ export type AiManagerState = {
   recentDecided: AiManagerProposal[]
   actions: AiManagerAction[]
   running: boolean
+  /** 最近 24 小时还没点「知道了」的异常 */
+  alerts: AiManagerAlert[]
+  /** 今天的每小时巡检 */
+  checksToday: AiManagerCheck[]
+  /** 因连续出错暂时改成等批准的事 */
+  paused: Partial<Record<AiManagerToolKey, AiManagerPause>>
+  latestReview: AiManagerReview | null
+  lessons: string[]
+  chat: AiManagerChatMessage[]
+  asking: boolean
 }
 
 /** 本地日期 YYYY-MM-DD */

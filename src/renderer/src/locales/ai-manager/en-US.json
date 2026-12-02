@@ -86,7 +86,8 @@
     "needs_approval": "Needs your approval",
     "over_limit": "Over today's limit",
     "over_monthly_cap": "Over this month's task cap",
-    "reminder": "Reminder"
+    "reminder": "Reminder",
+    "paused_after_errors": "Failed repeatedly, asks you first"
   },
   "prop": {
     "undoable": "Can be undone within 7 days",
@@ -116,7 +117,11 @@
     "none": "No run yet today, it runs at {hour}:00",
     "off": "The manager is paused and will not run on its own",
     "synced": "Synced ad data first (latest {day})",
-    "syncFailed": "Ad data sync failed: {error}"
+    "syncFailed": "Ad data sync failed: {error}",
+    "hourly": "Hourly check",
+    "found": "{found} found, {alerts} new alerts",
+    "allGood": "All good",
+    "free": "Checked by the app only, no credits used"
   },
   "approvals": {
     "empty": "Nothing needs your approval right now.",
@@ -196,7 +201,18 @@
     "limitNote": "Limits only apply to what the manager does on its own; what you approve is not limited. In Suggest only mode none of these apply yet.",
     "never": "The manager never:",
     "syncAds": "Sync ad data before checking",
-    "syncAdsDesc": "When ad data is not current and TikTok authorization is valid, sync first (takes a few minutes)"
+    "syncAdsDesc": "When ad data is not current and TikTok authorization is valid, sync first (takes a few minutes)",
+    "weekly": "Weekly review",
+    "weeklyDesc": "Sums up last week and what you rejected, and keeps lessons",
+    "alerts": "Alerts",
+    "alertDesktop": "Desktop notifications",
+    "alertDesktopDesc": "Show a notification when the check finds a problem",
+    "alertFeishu": "Send to Feishu group",
+    "alertFeishuDesc": "Set up the Feishu bot first.",
+    "feishuSetup": "Set up",
+    "paused": "\"{tool}\" asks you first for now",
+    "pausedUntil": "until {time}",
+    "resume": "Act again"
   },
   "tool": {
     "variants": {
@@ -236,5 +252,47 @@
     "account": "Change account, payment or shop settings",
     "topup": "Top up ad accounts",
     "captcha": "Solve captchas"
+  },
+  "alerts": {
+    "title": "{count} things need attention",
+    "hint": "Found by the hourly check. Click Got it to hide one",
+    "allSeen": "All seen",
+    "more": "{count} more"
+  },
+  "review": {
+    "title": "Weekly review",
+    "week": "Week of {week}",
+    "now": "Review now",
+    "done": "{count} done",
+    "skipped": "{count} skipped by you",
+    "failed": "{count} failed",
+    "wins": "Went well",
+    "problems": "Problems",
+    "nextWeek": "Next week first",
+    "none": "No review yet. It runs every {day} at {hour}:00.",
+    "lessons": "Lessons kept",
+    "lessonsHint": "The daily plan follows these; the next review updates them."
+  },
+  "weekday": {
+    "0": "Sunday",
+    "1": "Monday",
+    "2": "Tuesday",
+    "3": "Wednesday",
+    "4": "Thursday",
+    "5": "Friday",
+    "6": "Saturday"
+  },
+  "chat": {
+    "title": "Ask the manager",
+    "clear": "Clear chat",
+    "thinking": "Thinking…",
+    "hint": "Ask why sales dropped this week or which product makes the most. The manager only answers, it does not act.",
+    "quick": {
+      "today": "What should I do first today",
+      "best": "Which product makes the most",
+      "whyNot": "Why no budget increase for me"
+    },
+    "placeholder": "Ask the manager…",
+    "send": "Send"
   }
 }

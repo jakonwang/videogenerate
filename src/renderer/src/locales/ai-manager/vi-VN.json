@@ -86,7 +86,8 @@
     "needs_approval": "Cần bạn duyệt",
     "over_limit": "Vượt giới hạn hôm nay",
     "over_monthly_cap": "Vượt giới hạn tác vụ tháng",
-    "reminder": "Nhắc nhở"
+    "reminder": "Nhắc nhở",
+    "paused_after_errors": "Lỗi liên tiếp, chờ bạn duyệt trước"
   },
   "prop": {
     "undoable": "Hoàn tác được trong 7 ngày",
@@ -116,7 +117,11 @@
     "none": "Hôm nay chưa chạy, mỗi ngày {hour}:00 tự xem",
     "off": "Quản lý đã tạm dừng, sẽ không tự chạy",
     "synced": "Đã đồng bộ dữ liệu quảng cáo trước (mới nhất {day})",
-    "syncFailed": "Đồng bộ dữ liệu quảng cáo không thành công: {error}"
+    "syncFailed": "Đồng bộ dữ liệu quảng cáo không thành công: {error}",
+    "hourly": "Kiểm tra mỗi giờ",
+    "found": "Phát hiện {found}, nhắc mới {alerts}",
+    "allGood": "Mọi thứ ổn",
+    "free": "Chỉ dùng chương trình kiểm tra, không tốn điểm"
   },
   "approvals": {
     "empty": "Hiện không có việc cần bạn duyệt.",
@@ -196,7 +201,18 @@
     "limitNote": "Giới hạn chỉ áp cho việc quản lý tự làm; việc bạn duyệt không bị giới hạn. Ở chế độ Chỉ gợi ý, các cài đặt này chưa có hiệu lực.",
     "never": "Quản lý không bao giờ:",
     "syncAds": "Đồng bộ dữ liệu quảng cáo trước khi xem",
-    "syncAdsDesc": "Khi dữ liệu quảng cáo chưa mới và ủy quyền TikTok còn hiệu lực, đồng bộ trước (mất vài phút)"
+    "syncAdsDesc": "Khi dữ liệu quảng cáo chưa mới và ủy quyền TikTok còn hiệu lực, đồng bộ trước (mất vài phút)",
+    "weekly": "Tổng kết tuần",
+    "weeklyDesc": "Tóm tắt tuần trước đã làm gì, bạn từ chối gì, ghi nhớ kinh nghiệm",
+    "alerts": "Nhắc bất thường",
+    "alertDesktop": "Thông báo trên máy tính",
+    "alertDesktopDesc": "Hiện thông báo khi kiểm tra phát hiện bất thường",
+    "alertFeishu": "Gửi vào nhóm Feishu",
+    "alertFeishuDesc": "Cần cài bot Feishu trước.",
+    "feishuSetup": "Đi cài đặt",
+    "paused": "«{tool}» tạm thời chờ bạn duyệt",
+    "pausedUntil": "đến {time}",
+    "resume": "Tự làm lại"
   },
   "tool": {
     "variants": {
@@ -236,5 +252,47 @@
     "account": "Đổi tài khoản, thanh toán, cài đặt cửa hàng",
     "topup": "Nạp tiền quảng cáo",
     "captcha": "Giải mã xác minh"
+  },
+  "alerts": {
+    "title": "{count} việc cần chú ý",
+    "hint": "Do kiểm tra mỗi giờ phát hiện, bấm Đã biết để ẩn",
+    "allSeen": "Đã biết tất cả",
+    "more": "Còn {count} việc"
+  },
+  "review": {
+    "title": "Tổng kết tuần",
+    "week": "Tuần {week}",
+    "now": "Tổng kết ngay",
+    "done": "Làm được {count}",
+    "skipped": "Bạn từ chối {count}",
+    "failed": "Thất bại {count}",
+    "wins": "Làm tốt",
+    "problems": "Vấn đề",
+    "nextWeek": "Tuần sau làm trước",
+    "none": "Chưa tổng kết lần nào. Tự tổng kết vào {day} lúc {hour}:00.",
+    "lessons": "Kinh nghiệm ghi nhớ",
+    "lessonsHint": "Kế hoạch hằng ngày sẽ làm theo; lần tổng kết sau sẽ cập nhật."
+  },
+  "weekday": {
+    "0": "Chủ nhật",
+    "1": "Thứ hai",
+    "2": "Thứ ba",
+    "3": "Thứ tư",
+    "4": "Thứ năm",
+    "5": "Thứ sáu",
+    "6": "Thứ bảy"
+  },
+  "chat": {
+    "title": "Hỏi quản lý",
+    "clear": "Xóa trò chuyện",
+    "thinking": "Quản lý đang nghĩ…",
+    "hint": "Hỏi vì sao tuần này giảm, sản phẩm nào lời nhất. Quản lý chỉ trả lời, không tự làm.",
+    "quick": {
+      "today": "Hôm nay nên làm gì trước",
+      "best": "Sản phẩm nào lời nhất",
+      "whyNot": "Sao không tăng ngân sách cho tôi"
+    },
+    "placeholder": "Hỏi quản lý…",
+    "send": "Gửi"
   }
 }

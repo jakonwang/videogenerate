@@ -13,7 +13,12 @@ import {
   aiManagerTool,
   normalizeAiManagerSettings,
   type AiManagerAction,
+  type AiManagerAlert,
+  type AiManagerChatMessage,
+  type AiManagerCheck,
+  type AiManagerPause,
   type AiManagerProposal,
+  type AiManagerReview,
   type AiManagerRun,
   type AiManagerSettings,
   type AiManagerState,
@@ -29,6 +34,8 @@ import { cloneRepo } from '../clone/repo'
 import { generateChatCompletion } from '../clone/unifiedChat'
 import { candidatesFromAutopilot, candidatesFromGmv, finalizeCandidates, type CandidatePayload, type ManagerCandidate } from './candidates'
 import { planDay, ruleBrief, type CompleteFn } from './brain'
+import { BREAKER_PAUSE_MS, findAlerts, shouldPause, type GmvAlertInput } from './watch'
+import { aiReview, answerQuestion, ruleReview, type ReviewInput } from './review'
 
 const DAY = 86_400_000
 const PROPOSAL_TTL = 2 * DAY
@@ -37,6 +44,11 @@ const UNDO_WINDOW = 7 * DAY
 const KEEP_RUNS = 60
 const KEEP_PROPOSALS_DAYS = 14
 const KEEP_ACTIONS = 500
+const HOUR = 3_600_000
+const KEEP_ALERTS = 200
+const KEEP_CHECKS = 72
+const KEEP_REVIEWS = 12
+const KEEP_CHAT = 60
 
 type AdTotals = { gmv: number; cost: number }
 type AdSnapshot = AdTotals & Pick<AiManagerStats, 'adSource' | 'dataThrough' | 'currency' | 'recent' | 'adIssue'>
@@ -46,26 +58,35 @@ const shiftDay = (day: string, days: number) => {
   return aiManagerDayKey(new Date(y!, m! - 1, d! + days).getTime())
 }
 
+// 不同币种不能相加：按币种分开，取金额最大的那个（和首页概览一样）
+function campaignTotals(from: string, to: string, pick?: string) {
+  const currencyOf = new Map(gmvMaxRepo.listBindings().map((binding) => [String(binding.advertiserId), String(binding.currency || '').toUpperCase()]))
+  const byCurrency = new Map<string, AdTotals>()
+  for (const row of gmvMaxRepo.listMetricsRange(from, to)) {
+    const currency = currencyOf.get(String(row.advertiserId)) || ''
+    const entry = byCurrency.get(currency) || { gmv: 0, cost: 0 }
+    entry.gmv += Number(row.grossRevenue) || 0
+    entry.cost += Number(row.cost) || 0
+    byCurrency.set(currency, entry)
+  }
+  const currency = pick ?? [...byCurrency.entries()].sort((a, b) => b[1].gmv - a[1].gmv)[0]?.[0] ?? ''
+  return { currency, ...(byCurrency.get(currency) || { gmv: 0, cost: 0 }) }
+}
+
+function creativeTotals(from: string, to: string) {
+  const row = gmvMaxRepo.creativeTotalsRange(from, to)
+  return { gmv: row.revenue, cost: row.cost }
+}
+
+/** 一段日期的投放合计：计划日报优先，没有就用素材日报 */
+function adRangeTotals(from: string, to: string, pick?: string) {
+  const byCampaign = campaignTotals(from, to, pick)
+  if (byCampaign.gmv || byCampaign.cost) return byCampaign
+  return { currency: byCampaign.currency, ...creativeTotals(from, to) }
+}
+
 /** 投放数据快照：本月合计（计划日报优先，缺了用素材日报）、最近 7 天、数据是否断了 */
 function readAdSnapshot(fromDay: string, toDay: string, now: number): AdSnapshot {
-  const currencyOf = new Map(gmvMaxRepo.listBindings().map((binding) => [String(binding.advertiserId), String(binding.currency || '').toUpperCase()]))
-  // 不同币种不能相加：按币种分开，取金额最大的那个（和首页概览一样）
-  const campaignTotals = (from: string, to: string, pick?: string) => {
-    const byCurrency = new Map<string, AdTotals>()
-    for (const row of gmvMaxRepo.listMetricsRange(from, to)) {
-      const currency = currencyOf.get(String(row.advertiserId)) || ''
-      const entry = byCurrency.get(currency) || { gmv: 0, cost: 0 }
-      entry.gmv += Number(row.grossRevenue) || 0
-      entry.cost += Number(row.cost) || 0
-      byCurrency.set(currency, entry)
-    }
-    const currency = pick ?? [...byCurrency.entries()].sort((a, b) => b[1].gmv - a[1].gmv)[0]?.[0] ?? ''
-    return { currency, ...(byCurrency.get(currency) || { gmv: 0, cost: 0 }) }
-  }
-  const creativeTotals = (from: string, to: string) => {
-    const row = gmvMaxRepo.creativeTotalsRange(from, to)
-    return { gmv: row.revenue, cost: row.cost }
-  }
   const latest = gmvMaxRepo.latestMetricDays()
   const dataThrough = [latest.campaign, latest.creative].filter(Boolean).sort().pop() || ''
 
@@ -105,9 +126,15 @@ type Db = {
   proposals: StoredProposal[]
   actions: AiManagerAction[]
   skipped: Array<{ key: string; title: string; at: number }>
+  alerts: AiManagerAlert[]
+  checks: AiManagerCheck[]
+  paused: Partial<Record<AiManagerToolKey, AiManagerPause>>
+  reviews: AiManagerReview[]
+  lessons: string[]
+  chat: AiManagerChatMessage[]
 }
 
-const store = createJsonStore<Db>('ai-manager.json', () => ({ schemaVersion: 1, settings: normalizeAiManagerSettings(), migrated: false, runs: [], proposals: [], actions: [], skipped: [] }), (db) => ({
+const store = createJsonStore<Db>('ai-manager.json', () => ({ schemaVersion: 1, settings: normalizeAiManagerSettings(), migrated: false, runs: [], proposals: [], actions: [], skipped: [], alerts: [], checks: [], paused: {}, reviews: [], lessons: [], chat: [] }), (db) => ({
   schemaVersion: 1,
   settings: normalizeAiManagerSettings(db?.settings),
   migrated: Boolean(db?.migrated),
@@ -115,6 +142,12 @@ const store = createJsonStore<Db>('ai-manager.json', () => ({ schemaVersion: 1, 
   proposals: Array.isArray(db?.proposals) ? db.proposals : [],
   actions: Array.isArray(db?.actions) ? db.actions : [],
   skipped: Array.isArray(db?.skipped) ? db.skipped : [],
+  alerts: Array.isArray(db?.alerts) ? db.alerts : [],
+  checks: Array.isArray(db?.checks) ? db.checks : [],
+  paused: db?.paused && typeof db.paused === 'object' ? db.paused : {},
+  reviews: Array.isArray(db?.reviews) ? db.reviews : [],
+  lessons: Array.isArray(db?.lessons) ? db.lessons : [],
+  chat: Array.isArray(db?.chat) ? db.chat : [],
 }))
 
 /* ------------------------------------------------------------------ 依赖（测试可替换） */
@@ -135,6 +168,10 @@ type Deps = {
   adConnection: () => 'valid' | 'expired' | 'none'
   /** 同步 GMV MAX 投放数据（和 GMV MAX 页面的「同步」按钮同一个任务） */
   syncAds: () => Promise<void>
+  /** GMV MAX 自己算的告警：亏钱 / 超速 / 素材疲劳 */
+  gmvAlerts: () => GmvAlertInput[]
+  /** 一段日期的投放合计（复盘用） */
+  adRange: (from: string, to: string) => { gmv: number; cost: number; currency: string }
 }
 
 const defaultDeps: Deps = {
@@ -170,6 +207,20 @@ const defaultDeps: Deps = {
     }
   },
   syncAds: async () => { await gmvMaxService.runSyncJob({ action: 'data' }) },
+  gmvAlerts: () => {
+    try {
+      return gmvMaxService.getAlerts()
+    } catch {
+      return []
+    }
+  },
+  adRange: (from, to) => {
+    try {
+      return adRangeTotals(from, to)
+    } catch {
+      return { gmv: 0, cost: 0, currency: '' }
+    }
+  },
   complete: async ({ system, prompt }) => {
     const credentials = await cloneRepo.getCredentials()
     return (await generateChatCompletion({ credentials, system, prompt, timeoutMs: 90_000 })).content
@@ -287,9 +338,31 @@ async function execute(input: { key?: string; tool: AiManagerToolKey; title: str
   }
   await store.mutate((db) => {
     db.actions = [action, ...db.actions].slice(0, KEEP_ACTIONS)
+    if (action.status === 'failed') tripBreaker(db, action.tool, deps.now())
   })
   return action
 }
+
+/** 熔断：同一件事 24 小时内连着失败 3 次，暂时改成等你批准 24 小时 */
+function tripBreaker(db: Db, tool: AiManagerToolKey, now: number) {
+  const current = db.paused[tool]
+  if (current && current.until > now) return
+  const reason = shouldPause(db.actions, tool, now)
+  if (reason) db.paused[tool] = { at: now, until: now + BREAKER_PAUSE_MS, reason: `最近连续 3 次没做成（${reason.slice(0, 80)}）` }
+}
+
+function activePauses(db: Db, now: number) {
+  return Object.fromEntries(Object.entries(db.paused).filter(([, pause]) => pause && pause.until > now)) as Partial<Record<AiManagerToolKey, AiManagerPause>>
+}
+
+/** 周一的日期：复盘按周记 */
+function weekKey(at: number) {
+  const d = new Date(at)
+  const monday = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7))
+  return aiManagerDayKey(monday.getTime())
+}
+
+let asking = false
 
 let running = false
 
@@ -311,6 +384,13 @@ export const aiManager = {
       recentDecided: db.proposals.filter((item) => ['done', 'skipped', 'acknowledged'].includes(item.status) && (item.decidedAt || 0) > now - DAY).map(stripPayload),
       actions: db.actions.slice(0, 200),
       running,
+      alerts: db.alerts.filter((item) => !item.acknowledgedAt && item.at > now - DAY),
+      checksToday: db.checks.filter((item) => aiManagerDayKey(item.at) === today),
+      paused: activePauses(db, now),
+      latestReview: [...db.reviews].sort((a, b) => b.at - a.at)[0] || null,
+      lessons: db.lessons,
+      chat: db.chat.slice(-30),
+      asking,
     }
   },
 
@@ -374,7 +454,7 @@ export const aiManager = {
       run.brief = ruleBrief(candidates, stats, settings)
       if (settings.useAi && candidates.length) {
         try {
-          const planned = await planDay({ candidates, settings, stats, rejected: skipped.map((item) => item.title), complete: deps.complete })
+          const planned = await planDay({ candidates, settings, stats, rejected: skipped.map((item) => item.title), lessons: db.lessons, complete: deps.complete })
           picks = planned.picks
           run.brief = planned.brief
           run.usedAi = true
@@ -408,11 +488,13 @@ export const aiManager = {
           status: 'pending', createdAt: now, expiresAt: now + PROPOSAL_TTL, payload: candidate.payload,
         })
       }
+      const pauses = activePauses(db, now)
       for (const candidate of picks) {
         if (candidate.tool === 'reminder') { propose(candidate, 'reminder'); continue }
         const tool = aiManagerTool(candidate.tool)
         if (settings.mode === 'suggest') { propose(candidate, 'suggest_mode'); continue }
         if (settings.permissions[tool.key] === 'approve' || candidate.forceApprove) { propose(candidate, 'needs_approval'); continue }
+        if (pauses[tool.key]) { propose(candidate, 'paused_after_errors'); continue }
         if (used[tool.key] >= settings.limits[tool.key]) { propose(candidate, 'over_limit'); continue }
         if (tool.generation && tasks >= settings.goals.monthlyTaskCap) { propose(candidate, 'over_monthly_cap'); continue }
         const action = await execute({ ...candidate, tool: tool.key, by: 'auto', runId: run.id })
@@ -547,13 +629,134 @@ export const aiManager = {
           const item = state.actions.find((entry) => entry.id === action.id)
           if (!item) return
           item.status = next
-          if (next === 'failed') item.result = error || '执行失败，打开 AI 制片人查看'
+          if (next === 'failed') {
+            item.result = error || '执行失败，打开 AI 制片人查看'
+            tripBreaker(state, item.tool, deps.now())
+          }
           else item.result = item.tool === 'publish_drafts' ? '发布草稿已建好，去发布中心确认' : '已出片，去审核收件箱看'
         })
       } catch {
         /* 执行记录被删了：保持原样 */
       }
     }
+  },
+
+  /** 每小时巡检：只用程序看，不花点数。返回这次新发现的提醒（没到时间或关掉了返回 null） */
+  async runHourly(now = deps.now()): Promise<AiManagerAlert[] | null> {
+    await migrateIfNeeded()
+    const before = await store.read()
+    if (!before.settings.enabled || !before.settings.hourly) return null
+    const last = before.checks.reduce((max, item) => Math.max(max, item.at), 0)
+    if (now - last < HOUR - 5 * 60_000) return null
+    await this.sync()
+    await this.expire()
+    const db = await store.read()
+    const found = findAlerts({
+      now,
+      gmvAlerts: db.settings.areas.ads ? deps.gmvAlerts() : [],
+      stats: computeStats(db, now),
+      actions: db.actions,
+      pending: db.proposals,
+      paused: activePauses(db, now),
+    })
+    return store.mutate((state) => {
+      const known = new Set(state.alerts.map((item) => item.key))
+      const fresh: AiManagerAlert[] = found.filter((item) => !known.has(item.key)).map((item) => ({ ...item, id: randomUUID(), at: now }))
+      state.alerts = [...fresh, ...state.alerts].slice(0, KEEP_ALERTS)
+      state.checks = [{ at: now, found: found.length, alerts: fresh.length }, ...state.checks].slice(0, KEEP_CHECKS)
+      return fresh
+    })
+  },
+
+  /** 提醒点「知道了」；传 all 就全部知道了 */
+  async acknowledgeAlert(id: string) {
+    const now = deps.now()
+    return store.mutate((db) => {
+      for (const item of db.alerts) if (item.id === id || (id === 'all' && !item.acknowledgedAt)) item.acknowledgedAt = now
+      return true
+    })
+  },
+
+  /** 解除熔断：你确认问题处理好了 */
+  async resumeTool(tool: AiManagerToolKey) {
+    return store.mutate((db) => {
+      delete db.paused[tool]
+      return true
+    })
+  },
+
+  /** 每周复盘：到了设定的星期几和钟点、这周还没复盘过就复盘一次 */
+  async runWeekly(now = deps.now()): Promise<AiManagerReview | null> {
+    await migrateIfNeeded()
+    const db = await store.read()
+    const d = new Date(now)
+    if (!db.settings.enabled || d.getDay() !== db.settings.weeklyDay || d.getHours() < db.settings.weeklyHour) return null
+    if (db.reviews.some((item) => item.week === weekKey(now))) return null
+    return this.review(now)
+  },
+
+  /** 复盘过去 7 天：数字 + 大模型写总结和经验；经验以后每天排计划都会参考 */
+  async review(now = deps.now()): Promise<AiManagerReview> {
+    const db = await store.read()
+    const today = aiManagerDayKey(now)
+    const since = now - 7 * DAY
+    const ads = deps.adRange(shiftDay(today, -7), shiftDay(today, -1))
+    const prev = deps.adRange(shiftDay(today, -14), shiftDay(today, -8))
+    const input: ReviewInput = {
+      week: weekKey(now),
+      actions: db.actions.filter((item) => item.at >= since),
+      skipped: db.skipped.filter((item) => item.at >= since),
+      ads: { gmv: ads.gmv, cost: ads.cost, prevGmv: prev.gmv, prevCost: prev.cost, currency: ads.currency || prev.currency },
+      previousLessons: db.lessons,
+      settings: db.settings,
+    }
+    let body = ruleReview(input)
+    let usedAi = false
+    let aiError: string | undefined
+    if (db.settings.useAi) {
+      try {
+        body = await aiReview(input, deps.complete)
+        usedAi = true
+      } catch (error) {
+        aiError = errorText(error)
+      }
+    }
+    const review: AiManagerReview = { ...body, id: randomUUID(), at: now, usedAi, aiError }
+    await store.mutate((state) => {
+      state.reviews = [review, ...state.reviews.filter((item) => item.week !== review.week)].slice(0, KEEP_REVIEWS)
+      state.lessons = review.lessons
+    })
+    return review
+  },
+
+  /** 问店长：只回答，不做事 */
+  async ask(question: string) {
+    const text = String(question || '').trim().slice(0, 500)
+    if (!text) throw new Error('先输入问题')
+    if (asking) throw new Error('店长还在回答上一个问题')
+    asking = true
+    const mine: AiManagerChatMessage = { id: randomUUID(), role: 'user', text, at: deps.now() }
+    try {
+      await store.mutate((db) => { db.chat = [...db.chat, mine].slice(-KEEP_CHAT) })
+      const { chat, asking: _asking, ...rest } = await this.state()
+      let reply: AiManagerChatMessage
+      try {
+        reply = { id: randomUUID(), role: 'manager', text: await answerQuestion({ question: text, history: chat.slice(0, -1), state: rest }, deps.complete), at: deps.now() }
+      } catch (error) {
+        reply = { id: randomUUID(), role: 'manager', text: `没答上来：${errorText(error)}`, at: deps.now(), error: true }
+      }
+      await store.mutate((db) => { db.chat = [...db.chat, reply].slice(-KEEP_CHAT) })
+      return reply
+    } finally {
+      asking = false
+    }
+  },
+
+  async clearChat() {
+    return store.mutate((db) => {
+      db.chat = []
+      return true
+    })
   },
 
   /** 48 小时没处理的待批准作废 */

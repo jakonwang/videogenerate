@@ -13,7 +13,7 @@ const { t } = useI18n()
 const router = useRouter()
 
 const icon = computed(() => ({ variants: Film, publish_drafts: Send, ads_stop_loss: TrendingDown, ads_scale_up: TrendingUp, reminder: Bell }[props.item.tool]))
-const waitTone: Record<string, string> = { over_limit: 'vg-pill--amber', over_monthly_cap: 'vg-pill--amber', reminder: 'vg-pill--red', needs_approval: '', suggest_mode: '' }
+const waitTone: Record<string, string> = { paused_after_errors: 'vg-pill--amber', over_limit: 'vg-pill--amber', over_monthly_cap: 'vg-pill--amber', reminder: 'vg-pill--red', needs_approval: '', suggest_mode: '' }
 const locked = computed(() => Boolean(props.busy))
 const isRunning = computed(() => props.item.status === 'running' || props.busy === props.item.id)
 </script>
@@ -25,7 +25,7 @@ const isRunning = computed(() => props.item.status === 'running' || props.busy =
       <h5>
         <span class="aim-prop__title">{{ item.title }}</span>
         <span class="vg-pill" :class="AREA_TONE[item.area]">{{ t(`aiManager.area.${item.area}`) }}</span>
-        <span v-if="!compact || item.waitReason.startsWith('over')" class="vg-pill" :class="waitTone[item.waitReason]">{{ t(`aiManager.wait.${item.waitReason}`) }}</span>
+        <span v-if="!compact || item.waitReason.startsWith('over') || item.waitReason === 'paused_after_errors'" class="vg-pill" :class="waitTone[item.waitReason]">{{ t(`aiManager.wait.${item.waitReason}`) }}</span>
       </h5>
       <p class="aim-prop__why">{{ item.reason }}</p>
       <div v-if="!compact" class="aim-prop__meta">

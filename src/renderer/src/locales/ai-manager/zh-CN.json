@@ -86,7 +86,8 @@
     "needs_approval": "需要你批准",
     "over_limit": "超出今天上限",
     "over_monthly_cap": "超出本月任务上限",
-    "reminder": "提醒"
+    "reminder": "提醒",
+    "paused_after_errors": "连续出错，先等你批准"
   },
   "prop": {
     "undoable": "7 天内可撤销",
@@ -116,7 +117,11 @@
     "none": "今天还没运行，每天 {hour}:00 自动看一遍",
     "off": "店长已暂停，不会自动运行",
     "synced": "先同步了投放数据（最新到 {day}）",
-    "syncFailed": "同步投放数据没成功：{error}"
+    "syncFailed": "同步投放数据没成功：{error}",
+    "hourly": "每小时巡检",
+    "found": "发现 {found} 件，新提醒 {alerts} 件",
+    "allGood": "一切正常",
+    "free": "只用程序检查，不花点数"
   },
   "approvals": {
     "empty": "现在没有要你批准的事。",
@@ -196,7 +201,18 @@
     "limitNote": "上限只管店长自己做的；你批准的不受限。工作方式选「只建议」时，这里的设置都先不生效。",
     "never": "店长永远不做：",
     "syncAds": "看店前先同步投放数据",
-    "syncAdsDesc": "投放数据不是最新、TikTok 授权有效时，先同步一遍（要几分钟）"
+    "syncAdsDesc": "投放数据不是最新、TikTok 授权有效时，先同步一遍（要几分钟）",
+    "weekly": "每周复盘",
+    "weeklyDesc": "总结上周做了什么、你拒绝了什么，记住经验",
+    "alerts": "异常提醒",
+    "alertDesktop": "电脑通知",
+    "alertDesktopDesc": "巡检发现异常时弹出通知",
+    "alertFeishu": "推送到飞书群",
+    "alertFeishuDesc": "需要先配好飞书机器人。",
+    "feishuSetup": "去设置",
+    "paused": "「{tool}」暂时改成等你批准",
+    "pausedUntil": "到 {time}",
+    "resume": "恢复自动做"
   },
   "tool": {
     "variants": {
@@ -236,5 +252,47 @@
     "account": "改账号、支付、店铺设置",
     "topup": "给广告充值",
     "captcha": "处理验证码"
+  },
+  "alerts": {
+    "title": "{count} 件事要注意",
+    "hint": "每小时巡检发现的，点「知道了」就不再显示",
+    "allSeen": "全部知道了",
+    "more": "还有 {count} 件"
+  },
+  "review": {
+    "title": "每周复盘",
+    "week": "{week} 这周",
+    "now": "现在复盘",
+    "done": "做成 {count} 件",
+    "skipped": "你拒绝 {count} 件",
+    "failed": "失败 {count} 件",
+    "wins": "做得好的",
+    "problems": "问题",
+    "nextWeek": "下周先做",
+    "none": "还没复盘过，每{day} {hour}:00 自动复盘一次。",
+    "lessons": "记住的经验",
+    "lessonsHint": "以后每天排计划都会照着做，下次复盘会更新。"
+  },
+  "weekday": {
+    "0": "周日",
+    "1": "周一",
+    "2": "周二",
+    "3": "周三",
+    "4": "周四",
+    "5": "周五",
+    "6": "周六"
+  },
+  "chat": {
+    "title": "问店长",
+    "clear": "清空对话",
+    "thinking": "店长在想…",
+    "hint": "问问这周为什么掉量、哪个商品最赚钱。店长只回答，不会直接做事。",
+    "quick": {
+      "today": "今天该先做什么",
+      "best": "哪个商品最赚钱",
+      "whyNot": "为什么没给我加预算"
+    },
+    "placeholder": "问问店长…",
+    "send": "发送"
   }
 }
