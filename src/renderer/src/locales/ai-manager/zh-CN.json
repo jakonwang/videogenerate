@@ -97,7 +97,9 @@
     "retry": "重试",
     "approve": "同意",
     "skip": "不要",
-    "doing": "正在做…"
+    "doing": "正在做…",
+    "queuedApprove": "已排队：同意",
+    "queuedSkip": "已排队：不要"
   },
   "status": {
     "pending": "待批准",
@@ -212,7 +214,9 @@
     "feishuSetup": "去设置",
     "paused": "「{tool}」暂时改成等你批准",
     "pausedUntil": "到 {time}",
-    "resume": "恢复自动做"
+    "resume": "恢复自动做",
+    "offlineAlarm": "电脑没开时提醒我",
+    "offlineAlarmDesc": "到了每日计划时间过 1 小时电脑还没开，云端推飞书提醒你（一天一次）。会把飞书机器人地址存到你的云端账号。"
   },
   "tool": {
     "variants": {
@@ -294,5 +298,10 @@
     },
     "placeholder": "问问店长…",
     "send": "发送"
+  },
+  "offline": {
+    "banner": "电脑不在线，下面是电脑 {time} 上报的数据。",
+    "short": "电脑不在线 · 数据更新于 {time}。",
+    "queued": "你的 {count} 个操作已排队，电脑上线后执行。"
   }
 }

@@ -759,6 +759,43 @@ export const aiManager = {
     })
   },
 
+  /** 最近一次「每日计划」是哪天（云端闹钟用来判断今天看过店没有） */
+  async dailyRanOn() {
+    const db = await store.read()
+    return db.runs.filter((item) => item.trigger === 'daily').map((item) => item.day).sort().pop() || ''
+  },
+
+  /** 执行网页 / 手机在电脑离线时排队的一条决定 */
+  async applyDecision(decision: import('../../../shared/cloud/aiManagerSync').AiManagerDecision) {
+    const target = String(decision.target || '')
+    switch (decision.kind) {
+      case 'approve': {
+        const result = await this.approve(target)
+        if (result.status === 'failed') throw new Error(result.error || '执行失败')
+        return
+      }
+      case 'skip': await this.skip(target); return
+      case 'approveAll': {
+        // 只批准你点「全部同意」时看到的那几条；那之后才出的新提案留给你看
+        const db = await store.read()
+        const ids = (decision.targets || []).filter((id) => db.proposals.some((item) => item.id === id && item.status === 'pending'))
+        let failed = 0
+        for (const id of ids) {
+          const result = await this.approve(id).catch(() => null)
+          if (!result || result.status === 'failed') failed += 1
+        }
+        if (failed) throw new Error(`${failed} 件没做成`)
+        return
+      }
+      case 'acknowledgeAlert': await this.acknowledgeAlert(target || 'all'); return
+      case 'resumeTool': await this.resumeTool(target as AiManagerToolKey); return
+      case 'undo': await this.undo(target); return
+      case 'saveSettings': await this.saveSettings(decision.patch || {}); return
+      case 'run': if (!running) await this.run('manual'); return
+      default: throw new Error('不认识的操作')
+    }
+  },
+
   /** 48 小时没处理的待批准作废 */
   async expire() {
     const now = deps.now()

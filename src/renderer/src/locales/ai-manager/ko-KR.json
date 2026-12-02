@@ -97,7 +97,9 @@
     "retry": "다시 시도",
     "approve": "승인",
     "skip": "안 함",
-    "doing": "진행 중…"
+    "doing": "진행 중…",
+    "queuedApprove": "대기 중: 승인",
+    "queuedSkip": "대기 중: 안 함"
   },
   "status": {
     "pending": "승인 대기",
@@ -212,7 +214,9 @@
     "feishuSetup": "설정하러 가기",
     "paused": "「{tool}」 잠시 승인 대기",
     "pausedUntil": "{time}까지",
-    "resume": "다시 자동 실행"
+    "resume": "다시 자동 실행",
+    "offlineAlarm": "컴퓨터가 꺼져 있으면 알려 주기",
+    "offlineAlarmDesc": "일일 계획 시간이 1시간 지나도 컴퓨터가 꺼져 있으면 클라우드가 Feishu로 알려 줍니다(하루 한 번). Feishu 봇 주소가 클라우드 계정에 저장됩니다."
   },
   "tool": {
     "variants": {
@@ -294,5 +298,10 @@
     },
     "placeholder": "점장에게 묻기…",
     "send": "보내기"
+  },
+  "offline": {
+    "banner": "컴퓨터가 오프라인입니다. 컴퓨터가 {time}에 보낸 데이터를 보여 줍니다.",
+    "short": "컴퓨터 오프라인 · {time} 데이터.",
+    "queued": "내 작업 {count}건이 대기 중이며 컴퓨터가 켜지면 실행됩니다."
   }
 }

@@ -76,6 +76,7 @@ const openManager = (tab?: string) => router.push({ path: '/ai-manager', query: 
     </div>
 
     <div class="aim-card__brief">
+      <p v-if="state?.offline" class="aim-card__offline" data-testid="ai-manager-card-offline">{{ t('aiManager.offline.short', { time: new Date(state.offline.since).toLocaleString([], { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) }) }}<template v-if="state.offline.queued"> {{ t('aiManager.offline.queued', { count: state.offline.queued }) }}</template></p>
       <button v-if="state?.alerts.length" type="button" class="aim-card__alert" data-testid="ai-manager-card-alerts" @click="openManager()">
         <AlertTriangle :size="14" /> {{ t('aiManager.alerts.title', { count: state.alerts.length }) }} · {{ state.alerts[0]!.title }}
       </button>
@@ -135,6 +136,7 @@ const openManager = (tab?: string) => router.push({ path: '/ai-manager', query: 
 .aim-card__warn { color: var(--vg-amber, #f59e0b); line-height: 1.45; }
 .aim-card__pipeline { display: inline-flex; align-items: center; gap: 5px; align-self: flex-start; font-size: 12px; }
 .aim-card__brief { display: flex; flex-direction: column; gap: 10px; }
+.aim-card__offline { margin: 0; font-size: 12px; color: var(--vg-amber, #f59e0b); }
 .aim-card__alert { display: flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid color-mix(in srgb, var(--vg-amber, #f59e0b) 40%, transparent); border-radius: 8px; background: color-mix(in srgb, var(--vg-amber, #f59e0b) 10%, transparent); color: var(--theme-warning-text, #fde68a); font: inherit; font-size: 12px; text-align: left; cursor: pointer; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .aim-card__brief h4 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; color: var(--theme-text); }
 .aim-card__brief h4 svg { color: var(--vg-accent); }

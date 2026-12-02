@@ -97,7 +97,9 @@
     "retry": "再試行",
     "approve": "承認",
     "skip": "見送る",
-    "doing": "実行中…"
+    "doing": "実行中…",
+    "queuedApprove": "順番待ち：承認",
+    "queuedSkip": "順番待ち：見送り"
   },
   "status": {
     "pending": "承認待ち",
@@ -212,7 +214,9 @@
     "feishuSetup": "設定へ",
     "paused": "「{tool}」は一時的に承認待ち",
     "pausedUntil": "{time} まで",
-    "resume": "自動に戻す"
+    "resume": "自動に戻す",
+    "offlineAlarm": "パソコンが起動していないとき知らせる",
+    "offlineAlarmDesc": "毎日の計画時刻から 1 時間たってもパソコンが起動していなければ、クラウドから Feishu で通知します（1 日 1 回）。Feishu ボットのアドレスをクラウドのアカウントに保存します。"
   },
   "tool": {
     "variants": {
@@ -294,5 +298,10 @@
     },
     "placeholder": "店長に聞く…",
     "send": "送信"
+  },
+  "offline": {
+    "banner": "パソコンがオフラインです。{time} にパソコンが送ったデータを表示しています。",
+    "short": "パソコンはオフライン · {time} 時点のデータ。",
+    "queued": "あなたの操作 {count} 件は順番待ちで、パソコンがオンラインになると実行されます。"
   }
 }

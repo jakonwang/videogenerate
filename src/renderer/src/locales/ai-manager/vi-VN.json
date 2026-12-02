@@ -97,7 +97,9 @@
     "retry": "Thử lại",
     "approve": "Đồng ý",
     "skip": "Bỏ qua",
-    "doing": "Đang làm…"
+    "doing": "Đang làm…",
+    "queuedApprove": "Đã xếp hàng: đồng ý",
+    "queuedSkip": "Đã xếp hàng: bỏ qua"
   },
   "status": {
     "pending": "Chờ duyệt",
@@ -212,7 +214,9 @@
     "feishuSetup": "Đi cài đặt",
     "paused": "«{tool}» tạm thời chờ bạn duyệt",
     "pausedUntil": "đến {time}",
-    "resume": "Tự làm lại"
+    "resume": "Tự làm lại",
+    "offlineAlarm": "Nhắc tôi khi máy tính chưa bật",
+    "offlineAlarmDesc": "Quá giờ lập kế hoạch 1 tiếng mà máy tính chưa bật, đám mây gửi nhắc qua Feishu (mỗi ngày một lần). Địa chỉ bot Feishu sẽ được lưu vào tài khoản đám mây của bạn."
   },
   "tool": {
     "variants": {
@@ -294,5 +298,10 @@
     },
     "placeholder": "Hỏi quản lý…",
     "send": "Gửi"
+  },
+  "offline": {
+    "banner": "Máy tính đang ngoại tuyến, dưới đây là dữ liệu máy tính gửi lúc {time}.",
+    "short": "Máy tính ngoại tuyến · dữ liệu lúc {time}.",
+    "queued": "{count} thao tác của bạn đã xếp hàng, sẽ chạy khi máy tính trực tuyến."
   }
 }

@@ -97,7 +97,9 @@
     "retry": "Cuba lagi",
     "approve": "Luluskan",
     "skip": "Langkau",
-    "doing": "Sedang dibuat…"
+    "doing": "Sedang dibuat…",
+    "queuedApprove": "Dalam giliran: luluskan",
+    "queuedSkip": "Dalam giliran: langkau"
   },
   "status": {
     "pending": "Perlu lulus",
@@ -212,7 +214,9 @@
     "feishuSetup": "Tetapkan",
     "paused": "\"{tool}\" buat sementara tunggu anda",
     "pausedUntil": "sehingga {time}",
-    "resume": "Buat automatik semula"
+    "resume": "Buat automatik semula",
+    "offlineAlarm": "Ingatkan saya apabila komputer mati",
+    "offlineAlarmDesc": "Jika komputer masih mati sejam selepas masa pelan harian, awan menghantar amaran Feishu (sekali sehari). Alamat bot Feishu disimpan dalam akaun awan anda."
   },
   "tool": {
     "variants": {
@@ -294,5 +298,10 @@
     },
     "placeholder": "Tanya pengurus…",
     "send": "Hantar"
+  },
+  "offline": {
+    "banner": "Komputer di luar talian. Ini data yang dilaporkan komputer pada {time}.",
+    "short": "Komputer di luar talian · data dari {time}.",
+    "queued": "{count} tindakan anda dalam baris gilir dan dijalankan apabila komputer kembali."
   }
 }

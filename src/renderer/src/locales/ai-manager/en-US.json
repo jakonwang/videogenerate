@@ -97,7 +97,9 @@
     "retry": "Retry",
     "approve": "Approve",
     "skip": "Skip",
-    "doing": "Working…"
+    "doing": "Working…",
+    "queuedApprove": "Queued: approve",
+    "queuedSkip": "Queued: skip"
   },
   "status": {
     "pending": "To approve",
@@ -212,7 +214,9 @@
     "feishuSetup": "Set up",
     "paused": "\"{tool}\" asks you first for now",
     "pausedUntil": "until {time}",
-    "resume": "Act again"
+    "resume": "Act again",
+    "offlineAlarm": "Alert me when the computer is off",
+    "offlineAlarmDesc": "If the computer is still off an hour after the daily plan time, the cloud sends a Feishu alert (once a day). This stores the Feishu bot address in your cloud account."
   },
   "tool": {
     "variants": {
@@ -294,5 +298,10 @@
     },
     "placeholder": "Ask the manager…",
     "send": "Send"
+  },
+  "offline": {
+    "banner": "The computer is offline. Showing data it reported at {time}.",
+    "short": "Computer offline · data from {time}.",
+    "queued": "{count} of your actions are queued and run when it is back."
   }
 }

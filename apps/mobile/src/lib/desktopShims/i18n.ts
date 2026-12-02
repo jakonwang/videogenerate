@@ -16,12 +16,13 @@ import bsxZhCN from '../../../../../src/renderer/src/locales/batch-subtitle/zh-C
 import sellerInvZhCN from '../../../../../src/renderer/src/locales/seller-inventory/zh-CN.json'
 import shopsZhCN from '../../../../../src/renderer/src/locales/shops/zh-CN.json'
 import lpTaskZhCN from '../../../../../src/renderer/src/locales/live-photo-task/zh-CN.json'
+import aiManagerZhCN from '../../../../../src/renderer/src/locales/ai-manager/zh-CN.json'
 
 export const i18n = createI18n({
   legacy: false,
   locale: 'zh-CN',
   fallbackLocale: 'zh-CN',
   messages: {
-    'zh-CN': { ...zhCN, gmvMaxHelp: gmvMaxHelpZhCN, creatorHub: creatorHubZhCN, cloud: cloudZhCN, cloneUi: cloneUiZhCN, autoUi: autoUiZhCN, ai: aiZhCN, gmvV2: gmvV2ZhCN, bsx: bsxZhCN, sellerInv: sellerInvZhCN, shops: shopsZhCN, lpTask: lpTaskZhCN },
+    'zh-CN': { ...zhCN, gmvMaxHelp: gmvMaxHelpZhCN, creatorHub: creatorHubZhCN, cloud: cloudZhCN, cloneUi: cloneUiZhCN, autoUi: autoUiZhCN, ai: aiZhCN, gmvV2: gmvV2ZhCN, bsx: bsxZhCN, sellerInv: sellerInvZhCN, shops: shopsZhCN, lpTask: lpTaskZhCN, aiManager: aiManagerZhCN },
   },
 })

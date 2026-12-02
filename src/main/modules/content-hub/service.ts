@@ -410,6 +410,10 @@ export const contentHubService = {
     await emitChange('aiManager')
     return result
   },
+  /** 店长状态在别处变了（例如执行了网页排队的决定）：通知界面刷新 */
+  async aiManagerChanged() {
+    await emitChange('aiManager')
+  },
   async aiManagerAcknowledgeAlert(id: string) {
     const result = await aiManager.acknowledgeAlert(id)
     await emitChange('aiManager')

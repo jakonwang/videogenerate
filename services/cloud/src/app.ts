@@ -14,6 +14,7 @@ import { createGenerationService, type GenerationProviders } from './generate'
 import { createHash } from 'node:crypto'
 import { createCloneEngine } from './cloneEngine'
 import { createRelay } from './relay'
+import { createAiManagerAlarm } from './aiManagerAlarm'
 import { createAiProxy } from './aiProxy'
 import { createFfmpegThumbnailer, createGenerationLog, type Thumbnailer } from './generationLog'
 import { createAdminDataService } from './adminData'
@@ -35,6 +36,9 @@ export function createCloudApp(overrides: Partial<CloudConfig> = {}, options: { 
   const service = createCloudService({ config, db, repo, entitlementPrivateKey: privateKey, now: options.now })
   service.ensureSeed()
   const sync = createSyncService({ db, dataDir: config.dataDir, quotaBytes: config.syncQuotaBytes, now: options.now ?? Date.now })
+  const relay = createRelay()
+  // AI 店长闹钟：电脑没开时推飞书（只对打开了这个开关的账号）
+  const aiManagerAlarm = createAiManagerAlarm({ db, sync, now: options.now ?? Date.now, fetchImpl: options.fetchImpl, desktopOnline: (userId) => relay.online(userId).online })
   const ai = createAiService({
     db,
     now: options.now ?? Date.now,
@@ -122,7 +126,7 @@ export function createCloudApp(overrides: Partial<CloudConfig> = {}, options: { 
     genLog,
   })
   const adminData = createAdminDataService({ db, now: options.now ?? Date.now, sync, generation })
-  const handler = createCloudHttpHandler(config, service, sync, ai, generation, createRelay(), cloneEngine, aiProxy, sceneSwap, adminData, createProductCutout({ matting, dataDir: config.dataDir, now: options.now }))
+  const handler = createCloudHttpHandler(config, service, sync, ai, generation, relay, cloneEngine, aiProxy, sceneSwap, adminData, createProductCutout({ matting, dataDir: config.dataDir, now: options.now }))
   const server = http.createServer((req, res) => void handler(req, res))
 
   // Storage housekeeping: files no record points to are removed after CLOUD_ORPHAN_FILE_DAYS.
@@ -160,6 +164,7 @@ export function createCloudApp(overrides: Partial<CloudConfig> = {}, options: { 
     server,
     generation,
     sync,
+    aiManagerAlarm,
     cloneEngine,
     sceneSwap,
     genLog,
@@ -181,6 +186,7 @@ export function createCloudApp(overrides: Partial<CloudConfig> = {}, options: { 
           const address = server.address()
           listenPort = typeof address === 'object' && address ? address.port : config.port
           sceneSwap.start()
+          aiManagerAlarm.start()
           resolve(listenPort)
         })
       }),
@@ -190,6 +196,7 @@ export function createCloudApp(overrides: Partial<CloudConfig> = {}, options: { 
         cleanupTimer = null
         if (dedupeTimer) clearInterval(dedupeTimer)
         dedupeTimer = null
+        aiManagerAlarm.stop()
         cloneEngine.close()
         sceneSwap.close()
         genLog.close()

@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { Bot, CheckCheck, Clock3, Coins, LayoutGrid, ListChecks, Loader2, Pause, Play, Settings2, Sparkles, Target, TrendingUp, BarChart3 } from 'lucide-vue-next'
+import { WifiOff, Bot, CheckCheck, Clock3, Coins, LayoutGrid, ListChecks, Loader2, Pause, Play, Settings2, Sparkles, Target, TrendingUp, BarChart3 } from 'lucide-vue-next'
 import { adDataNote, formatMoney, recentLabel, useAiManager } from './ai-manager/useAiManager'
 import ProposalCard from './ai-manager/ProposalCard.vue'
 import ManagerApprovals from './ai-manager/ManagerApprovals.vue'
@@ -90,6 +90,10 @@ const dateTime = (at?: number) => (at ? new Date(at).toLocaleString([], { month:
       </button>
     </nav>
 
+    <div v-if="state?.offline" class="vg-notice vg-notice--warning aim__offline" data-testid="ai-manager-offline">
+      <WifiOff :size="15" />
+      <span>{{ t('aiManager.offline.banner', { time: dateTime(state.offline.since) }) }}<template v-if="state.offline.queued"> {{ t('aiManager.offline.queued', { count: state.offline.queued }) }}</template></span>
+    </div>
     <div v-if="error" class="vg-notice vg-notice--danger">{{ error }}</div>
 
     <template v-if="state && settings && stats">
@@ -218,6 +222,7 @@ const dateTime = (at?: number) => (at ? new Date(at).toLocaleString([], { month:
 <style scoped>
 .aim { display: flex; flex-direction: column; gap: 14px; }
 .aim__label { font-size: 12px; }
+.aim__offline { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
 .aim__tabs { display: flex; gap: 26px; border-bottom: 1px solid var(--theme-divider); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
 .aim__tabs::-webkit-scrollbar { display: none; }
 .aim__tab { position: relative; display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0; border: 0; background: none; color: var(--theme-text-muted); font: inherit; font-size: 13.5px; font-weight: 500; white-space: nowrap; cursor: pointer; }

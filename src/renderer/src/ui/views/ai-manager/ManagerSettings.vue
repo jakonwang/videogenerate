@@ -82,6 +82,10 @@ const setLimit = (tool: AiManagerToolKey, value: string) => save({ limits: { ...
           <div>{{ t('aiManager.settings.alertFeishu') }}<small>{{ t('aiManager.settings.alertFeishuDesc') }} <button type="button" class="vg-link" @click="router.push({ path: '/settings', query: { section: 'automation' } })">{{ t('aiManager.settings.feishuSetup') }}</button></small></div>
           <button type="button" class="vg-switch" :class="{ 'is-on': settings.alertFeishu }" :aria-label="t('aiManager.settings.alertFeishu')" @click="save({ alertFeishu: !settings.alertFeishu })"><span class="vg-switch__track"></span></button>
         </div>
+        <div class="aim-set__row">
+          <div>{{ t('aiManager.settings.offlineAlarm') }}<small>{{ t('aiManager.settings.offlineAlarmDesc') }}</small></div>
+          <button type="button" class="vg-switch" :class="{ 'is-on': settings.offlineAlarm }" :aria-label="t('aiManager.settings.offlineAlarm')" data-testid="ai-manager-offline-alarm" @click="save({ offlineAlarm: !settings.offlineAlarm })"><span class="vg-switch__track"></span></button>
+        </div>
         <template v-if="pausedList.length">
           <div v-for="[tool, pause] in pausedList" :key="tool" class="aim-set__row aim-set__paused" :data-testid="`ai-manager-paused-${tool}`">
             <div>{{ t('aiManager.settings.paused', { tool: t(`aiManager.tool.${tool}.label`) }) }}<small>{{ pause.reason }} · {{ t('aiManager.settings.pausedUntil', { time: untilText(pause.until) }) }}</small></div>

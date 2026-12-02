@@ -74,6 +74,8 @@ export const router = createRouter({
     isWeb
       ? { path: '/', ...byScreen(desktopPage(() => import('@desktop-views/HomeView.vue')), () => import('./views/HomeView.vue')) }
       : { path: '/', component: () => import('./views/HomeView.vue') },
+    // Web: AI 店长页就是电脑端页面（window.api.contentHub.aiManager* 经电脑代办，电脑不在线时看云端摘要）
+    ...(isWeb ? [{ path: '/ai-manager', ...desktopPage(() => import('@desktop-views/AiManagerView.vue')), meta: { tabs: false } }] : []),
     { path: '/research', component: () => import('./views/ResearchView.vue') },
     { path: '/research/:id', component: () => import('./views/ResearchTaskView.vue'), meta: { tabs: false } },
     { path: '/create', component: () => import('./views/CreateView.vue') },

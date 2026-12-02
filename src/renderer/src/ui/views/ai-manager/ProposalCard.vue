@@ -36,7 +36,8 @@ const isRunning = computed(() => props.item.status === 'running' || props.busy =
       <p v-if="item.status === 'failed'" class="aim-prop__error"><AlertTriangle :size="13" /> {{ item.error }}</p>
     </div>
     <div class="aim-prop__actions">
-      <template v-if="item.status === 'pending' || item.status === 'failed'">
+      <span v-if="item.queued" class="vg-pill vg-pill--amber" :data-testid="`ai-manager-queued-${item.tool}`">{{ t(item.queued === 'skip' ? 'aiManager.prop.queuedSkip' : 'aiManager.prop.queuedApprove') }}</span>
+      <template v-else-if="item.status === 'pending' || item.status === 'failed'">
         <template v-if="item.tool === 'reminder'">
           <button v-if="item.route" type="button" class="vg-btn vg-btn--xs vg-btn--primary" @click="router.push(item.route!)">{{ t('aiManager.prop.goHandle') }}</button>
           <button type="button" class="vg-btn vg-btn--xs" :disabled="locked" @click="emit('approve')"><Check :size="12" /> {{ t('aiManager.prop.gotIt') }}</button>

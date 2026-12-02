@@ -22,6 +22,15 @@ import {
   type SyncTemplate,
   BRAND_RECORD_ID,
 } from '../../../shared/cloud/sync'
+import {
+  AI_MANAGER_DIGEST_ID,
+  buildAiManagerDigest,
+  decisionExpired,
+  digestFingerprint as aiManagerFingerprint,
+  type AiManagerAlarmConfig,
+  type AiManagerDecision,
+} from '../../../shared/cloud/aiManagerSync'
+import type { AiManagerState } from '../../../shared/aiManager'
 import { getAppPaths } from '../../lib/paths'
 import { readJsonFile, writeJsonFile } from '../../lib/storeJson'
 import { cloneRepo } from '../clone/repo'
@@ -74,6 +83,11 @@ type SyncStateFile = {
   uploaded: Record<string, true>
   /** 上次发布的 GMV Max 摘要指纹，没变化就不重复上传 */
   gmvDigestFingerprint?: string
+  /** 已执行过的店长决定（云端记录 id → 结果）：回写失败时下次只补写，不重复执行 */
+  aiManagerApplied?: Record<string, AiManagerDecision>
+  /** 上次发布的 AI 店长摘要指纹和时间 */
+  aiManagerFingerprint?: string
+  aiManagerDigestAt?: number
   /** 上次发布的经营摘要（数据复盘 / 达人 / 库存 / 创意室）指纹 */
   businessFingerprint?: string
   /** 已导入电脑素材库的手机作品（generations 记录 id） */
@@ -485,6 +499,103 @@ async function publishGmvDigest(session: Session, state: SyncStateFile) {
   state.gmvDigestFingerprint = fingerprint
 }
 
+/* ------------------------------------------------------------------ AI 店长：摘要给网页 / 手机看，排队的决定在这里执行 */
+
+export type AiManagerSyncSource = {
+  state: () => Promise<AiManagerState>
+  dailyRanOn: () => Promise<string>
+  apply: (decision: AiManagerDecision) => Promise<void>
+  /** 打开了「电脑没开时提醒我」并配好飞书机器人时才有 */
+  alarm: () => Promise<AiManagerAlarmConfig | undefined>
+}
+
+async function defaultAiManagerSource(): Promise<AiManagerSyncSource> {
+  const { aiManager } = await import('../ai-manager/service')
+  const { contentHubService } = await import('../content-hub/service')
+  return {
+    state: () => aiManager.state(),
+    dailyRanOn: () => aiManager.dailyRanOn(),
+    apply: async (decision) => {
+      try {
+        await aiManager.applyDecision(decision)
+      } finally {
+        void contentHubService.aiManagerChanged()
+      }
+    },
+    alarm: async () => {
+      const settings = (await aiManager.state()).settings
+      if (!settings.enabled || !settings.offlineAlarm) return undefined
+      const feishu = (await contentHubService.getAutomationSettings()).feishu
+      if (!feishu.enabled || !feishu.webhookUrl) return undefined
+      return { webhookUrl: feishu.webhookUrl, secret: feishu.secret, dailyHour: settings.hour, tzOffsetMinutes: new Date().getTimezoneOffset() }
+    },
+  }
+}
+
+let aiManagerSource: () => Promise<AiManagerSyncSource | null> = () => defaultAiManagerSource().catch(() => null)
+
+/** 仅测试使用：替换 AI 店长 */
+export function setCloudSyncAiManagerSource(source: () => Promise<AiManagerSyncSource | null>) {
+  aiManagerSource = source
+}
+
+/** 摘要内容没变时，也至少这么久重写一次，网页能看出电脑还在 */
+const AI_MANAGER_DIGEST_REFRESH_MS = 10 * 60_000
+
+/** 执行网页 / 手机排队的决定（按排队先后），结果写回同一条记录 */
+async function applyAiManagerDecisions(session: Session, state: SyncStateFile, changes: SyncChange[]): Promise<number> {
+  const todo = changes
+    .filter((change) => !change.deleted && change.data && !(change.data as AiManagerDecision).result)
+    .sort((a, b) => (a.data as AiManagerDecision).decidedAt - (b.data as AiManagerDecision).decidedAt)
+  if (!todo.length) return 0
+  const source = await aiManagerSource()
+  const results: SyncChange[] = []
+  const applied = (state.aiManagerApplied ??= {})
+  for (const change of todo) {
+    const decision = change.data as AiManagerDecision
+    let outcome: AiManagerDecision
+    if (applied[change.id]) outcome = applied[change.id]!
+    else if (decisionExpired(decision, Date.now())) outcome = { ...decision, result: 'expired', resultAt: Date.now(), error: '排队超过 48 小时，已作废' }
+    else if (!source) outcome = { ...decision, result: 'failed', resultAt: Date.now(), error: '这台电脑上的 AI 店长不可用' }
+    else {
+      try {
+        await source.apply(decision)
+        outcome = { ...decision, result: 'done', resultAt: Date.now() }
+      } catch (error) {
+        outcome = { ...decision, result: 'failed', resultAt: Date.now(), error: String((error as Error)?.message || error).slice(0, 300) }
+      }
+    }
+    // 先记在本地（同步结束时会写盘），回写失败下次也不会再执行一遍
+    applied[change.id] = outcome
+    results.push({ collection: SYNC_COLLECTIONS.aiManagerDecisions, id: change.id, updatedAt: Math.max(Date.now(), change.updatedAt + 1), deleted: false, data: outcome })
+  }
+  if (session.canWrite) {
+    await session.client.sync.push(results)
+    for (const item of results) delete applied[item.id]
+  }
+  return results.length
+}
+
+/** 发布 AI 店长摘要：内容变了就传，没变也每 10 分钟刷新一次时间 */
+async function publishAiManagerDigest(session: Session, state: SyncStateFile) {
+  const source = await aiManagerSource()
+  if (!source) return
+  let digest
+  try {
+    const current = await source.state()
+    digest = buildAiManagerDigest(current, { at: Date.now(), dailyRanOn: await source.dailyRanOn(), alarm: await source.alarm().catch(() => undefined) })
+  } catch {
+    return
+  }
+  // 从没开过店长的电脑不用传
+  if (!digest.settings.enabled && !digest.latestRun && !digest.actions.length && !state.aiManagerFingerprint) return
+  const fingerprint = aiManagerFingerprint(digest)
+  if (fingerprint === state.aiManagerFingerprint && Date.now() - (state.aiManagerDigestAt || 0) < AI_MANAGER_DIGEST_REFRESH_MS) return
+  await session.client.sync.push([{ collection: SYNC_COLLECTIONS.aiManagerDigest, id: AI_MANAGER_DIGEST_ID, updatedAt: Date.now(), deleted: false, data: digest }])
+  state.aiManagerFingerprint = fingerprint
+  state.aiManagerDigestAt = Date.now()
+}
+
 /* ------------------------------------------------------------------ 经营摘要 */
 
 let businessSources: BusinessSources = DEFAULT_BUSINESS_SOURCES
@@ -621,6 +732,7 @@ async function pull(session: Session, state: SyncStateFile, creativeInbox: SyncC
       SYNC_COLLECTIONS.researchTasks,
       SYNC_COLLECTIONS.researchResults,
       SYNC_COLLECTIONS.gmvDecisions,
+      SYNC_COLLECTIONS.aiManagerDecisions,
       SYNC_COLLECTIONS.generations,
       SYNC_COLLECTIONS.listings,
       SYNC_COLLECTIONS.creativeRequests,
@@ -637,10 +749,12 @@ async function pull(session: Session, state: SyncStateFile, creativeInbox: SyncC
     if (research.length) pulled += await importResearch(session, state, research)
     const decisions = page.changes.filter((change) => change.collection === SYNC_COLLECTIONS.gmvDecisions)
     if (decisions.length) pulled += await applyGmvDecisions(session, decisions)
+    const managerDecisions = page.changes.filter((change) => change.collection === SYNC_COLLECTIONS.aiManagerDecisions)
+    if (managerDecisions.length) pulled += await applyAiManagerDecisions(session, state, managerDecisions)
     const outputs = page.changes.filter((change) => change.collection === SYNC_COLLECTIONS.generations || change.collection === SYNC_COLLECTIONS.listings)
     if (outputs.length) pulled += await importPhoneOutputs(session, state, outputs)
     for (const change of page.changes) {
-      if (research.includes(change) || decisions.includes(change) || outputs.includes(change) || creative.includes(change) || assets.includes(change) || production.includes(change)) continue
+      if (research.includes(change) || decisions.includes(change) || managerDecisions.includes(change) || outputs.includes(change) || creative.includes(change) || assets.includes(change) || production.includes(change)) continue
       const collection: Collection = change.collection === COLLECTION_NAME.models ? 'models' : 'products'
       const links = state.links[collection]
       const link = links[change.id]
@@ -1436,6 +1550,8 @@ async function runOnce(): Promise<CloudSyncStatus> {
     if (session.canWrite) {
       await publishGmvDigest(session, state)
       await publishBusinessDigest(session, state)
+      // 排队的决定已在 pull 里执行，这里传的是执行后的状态
+      await publishAiManagerDigest(session, state).catch((error) => console.warn('[cloud-sync] AI 店长摘要上传失败', (error as Error).message))
       // After products are applied, so new orders can find their product on this computer.
       await acceptCreativeRequests(session, state, creativeInbox)
       await reportCreativeProgress(session, state)

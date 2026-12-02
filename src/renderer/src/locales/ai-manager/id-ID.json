@@ -97,7 +97,9 @@
     "retry": "Coba lagi",
     "approve": "Setujui",
     "skip": "Lewati",
-    "doing": "Sedang dikerjakan…"
+    "doing": "Sedang dikerjakan…",
+    "queuedApprove": "Antre: setujui",
+    "queuedSkip": "Antre: lewati"
   },
   "status": {
     "pending": "Perlu disetujui",
@@ -212,7 +214,9 @@
     "feishuSetup": "Atur",
     "paused": "\"{tool}\" sementara menunggu Anda",
     "pausedUntil": "sampai {time}",
-    "resume": "Kerjakan otomatis lagi"
+    "resume": "Kerjakan otomatis lagi",
+    "offlineAlarm": "Ingatkan saya saat komputer mati",
+    "offlineAlarmDesc": "Jika komputer masih mati satu jam setelah jam rencana harian, cloud mengirim peringatan Feishu (sekali sehari). Alamat bot Feishu disimpan di akun cloud Anda."
   },
   "tool": {
     "variants": {
@@ -294,5 +298,10 @@
     },
     "placeholder": "Tanya manajer…",
     "send": "Kirim"
+  },
+  "offline": {
+    "banner": "Komputer offline. Ini data yang dilaporkan komputer pada {time}.",
+    "short": "Komputer offline · data dari {time}.",
+    "queued": "{count} tindakan Anda masuk antrean dan dijalankan saat komputer kembali."
   }
 }

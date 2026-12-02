@@ -21,7 +21,8 @@ import { computeOverview } from '@shared/overviewReport'
 import { approve, reject, type GenerationItem } from './generate'
 import { cloud } from './session'
 import { cachedFileLink, resolveFileLinks } from './fileLinks'
-import { listRecords, newId, saveRecord, syncState } from './sync'
+import { getRecord, listRecords, newId, saveRecord, syncState } from './sync'
+import { AI_MANAGER_DIGEST_ID, offlineState, type AiManagerDecision, type AiManagerDecisionKind, type AiManagerDigest } from '@shared/cloud/aiManagerSync'
 import { watch } from 'vue'
 
 /**
@@ -152,6 +153,40 @@ watch(
 )
 const emit = (kind: string) => listeners.forEach((fn) => fn({ kind }))
 
+/* ---------------------------------------------------------------- AI 店长：电脑不在线时看云端摘要，操作排队 */
+
+const isOffline = (error: unknown) => (error as { code?: string })?.code === 'DESKTOP_OFFLINE'
+
+async function managerOfflineState() {
+  const digest = await getRecord<AiManagerDigest>(SYNC_COLLECTIONS.aiManagerDigest, AI_MANAGER_DIGEST_ID)
+  if (!digest?.data) return null
+  const decisions = (await listRecords<AiManagerDecision>(SYNC_COLLECTIONS.aiManagerDecisions))
+    .filter((item) => item.data)
+    .map((item) => ({ id: item.id, data: item.data as AiManagerDecision }))
+  return offlineState(digest.data, decisions, Date.now())
+}
+
+async function queueManagerDecision(kind: AiManagerDecisionKind, extra: Partial<AiManagerDecision> = {}) {
+  const decision: AiManagerDecision = { kind, decidedAt: Date.now(), ...extra }
+  await saveRecord(SYNC_COLLECTIONS.aiManagerDecisions, newId('aim'), decision)
+  emit('aiManager')
+  return { queued: true as const }
+}
+
+/** 经电脑代办调用；电脑不在线就走 fallback（读摘要 / 排队） */
+function managerCall(relay: Record<string, (...args: unknown[]) => unknown>, method: string, offline: (...args: unknown[]) => Promise<unknown>) {
+  return async (...args: unknown[]) => {
+    try {
+      return await relay[method]!(...args)
+    } catch (error) {
+      if (!isOffline(error)) throw error
+      return await offline(...args)
+    }
+  }
+}
+
+const OFFLINE_ONLY_DESKTOP = '电脑不在线：问店长、复盘要等电脑上的 Klipmill 开着才能用'
+
 export function installContentHubApi() {
   const w = window as unknown as { api?: Record<string, unknown> }
   w.api ??= {}
@@ -170,18 +205,31 @@ export function installContentHubApi() {
     autopilotSkip: viaDesktop('autopilotSkip'),
     autopilotSaveSettings: viaDesktop('autopilotSaveSettings'),
     // AI 店长：在电脑上跑，网页上看、批准、撤销、改设置
-    aiManagerState: viaDesktop('aiManagerState'),
-    aiManagerRun: viaDesktop('aiManagerRun'),
-    aiManagerApprove: viaDesktop('aiManagerApprove'),
-    aiManagerApproveAll: viaDesktop('aiManagerApproveAll'),
-    aiManagerSkip: viaDesktop('aiManagerSkip'),
-    aiManagerUndo: viaDesktop('aiManagerUndo'),
-    aiManagerSaveSettings: viaDesktop('aiManagerSaveSettings'),
-    aiManagerAcknowledgeAlert: viaDesktop('aiManagerAcknowledgeAlert'),
-    aiManagerResumeTool: viaDesktop('aiManagerResumeTool'),
-    aiManagerReview: viaDesktop('aiManagerReview'),
-    aiManagerAsk: viaDesktop('aiManagerAsk'),
-    aiManagerClearChat: viaDesktop('aiManagerClearChat'),
+    // 电脑不在线时：看电脑最后上报的摘要；同意、不要、改设置等排队，电脑上线后执行（见 @shared/cloud/aiManagerSync）
+    aiManagerState: managerCall(relay, 'aiManagerState', async () => {
+      const state = await managerOfflineState()
+      if (!state) throw Object.assign(new Error('电脑端不在线，云端也还没有 AI 店长的数据：请打开电脑上的 Klipmill'), { code: 'DESKTOP_OFFLINE' })
+      return state
+    }),
+    aiManagerRun: managerCall(relay, 'aiManagerRun', async () => {
+      await queueManagerDecision('run', { title: '看一遍全店' })
+      return await managerOfflineState()
+    }),
+    aiManagerApprove: managerCall(relay, 'aiManagerApprove', (id) => queueManagerDecision('approve', { target: String(id) })),
+    aiManagerApproveAll: managerCall(relay, 'aiManagerApproveAll', async () => {
+      // 记下点的时候看到的那几条：电脑上线后只批准这些
+      const state = await managerOfflineState()
+      const targets = (state?.pending || []).filter((item) => item.status === 'pending' && !item.queued).map((item) => item.id)
+      return queueManagerDecision('approveAll', { targets })
+    }),
+    aiManagerSkip: managerCall(relay, 'aiManagerSkip', (id) => queueManagerDecision('skip', { target: String(id) })),
+    aiManagerUndo: managerCall(relay, 'aiManagerUndo', (id) => queueManagerDecision('undo', { target: String(id) })),
+    aiManagerSaveSettings: managerCall(relay, 'aiManagerSaveSettings', (patch) => queueManagerDecision('saveSettings', { patch: (patch || {}) as AiManagerDecision['patch'] })),
+    aiManagerAcknowledgeAlert: managerCall(relay, 'aiManagerAcknowledgeAlert', (id) => queueManagerDecision('acknowledgeAlert', { target: String(id) })),
+    aiManagerResumeTool: managerCall(relay, 'aiManagerResumeTool', (tool) => queueManagerDecision('resumeTool', { target: String(tool) })),
+    aiManagerReview: managerCall(relay, 'aiManagerReview', async () => { throw new Error(OFFLINE_ONLY_DESKTOP) }),
+    aiManagerAsk: managerCall(relay, 'aiManagerAsk', async () => { throw new Error(OFFLINE_ONLY_DESKTOP) }),
+    aiManagerClearChat: managerCall(relay, 'aiManagerClearChat', async () => { throw new Error(OFFLINE_ONLY_DESKTOP) }),
     // 选品「竞品雷达」：关注列表和爆款检测在电脑上
     radarState: viaDesktop('radarState'),
     radarAdd: viaDesktop('radarAdd'),

@@ -66,6 +66,8 @@ export type AiManagerSettings = {
   /** 异常提醒发到哪：电脑通知 / 飞书群（机器人地址在「设置 → 自动化」里配） */
   alertDesktop: boolean
   alertFeishu: boolean
+  /** 电脑没开时让云端推飞书提醒（要把飞书机器人地址存到云端账号，所以默认关） */
+  offlineAlarm: boolean
   areas: Record<AiManagerArea, boolean>
   permissions: Record<AiManagerToolKey, AiManagerPermission>
   limits: Record<AiManagerToolKey, number>
@@ -83,6 +85,7 @@ export const AI_MANAGER_DEFAULTS: AiManagerSettings = {
   weeklyHour: 8,
   alertDesktop: true,
   alertFeishu: true,
+  offlineAlarm: false,
   areas: { content: true, publish: true, ads: true },
   permissions: Object.fromEntries(AI_MANAGER_TOOLS.map((tool) => [tool.key, tool.defaultPermission])) as Record<AiManagerToolKey, AiManagerPermission>,
   limits: Object.fromEntries(AI_MANAGER_TOOLS.map((tool) => [tool.key, tool.defaultLimit])) as Record<AiManagerToolKey, number>,
@@ -118,6 +121,7 @@ export function normalizeAiManagerSettings(input: any = {}): AiManagerSettings {
     weeklyHour: int(src.weeklyHour, base.weeklyHour, 0, 23),
     alertDesktop: src.alertDesktop !== false,
     alertFeishu: src.alertFeishu !== false,
+    offlineAlarm: src.offlineAlarm === true,
     areas,
     permissions,
     limits,
@@ -176,6 +180,8 @@ export type AiManagerProposal = {
   decidedAt?: number
   error?: string
   actionId?: string
+  /** 网页 / 手机：电脑不在线时已排队，等电脑上线执行 */
+  queued?: 'approve' | 'skip'
 }
 
 export type AiManagerActionStatus = 'running' | 'done' | 'failed' | 'blocked' | 'undone'
@@ -283,6 +289,8 @@ export type AiManagerState = {
   lessons: string[]
   chat: AiManagerChatMessage[]
   asking: boolean
+  /** 只在网页 / 手机上、电脑不在线时有：页面显示的是电脑最后一次上报的摘要 */
+  offline?: { since: number; queued: number }
 }
 
 /** 本地日期 YYYY-MM-DD */

@@ -29,6 +29,10 @@ export const SYNC_COLLECTIONS = {
   gmvDigest: 'gmv-digest',
   gmvDecisions: 'gmv-decisions',
   businessDigest: 'business-digest',
+  /** AI 店长：电脑写摘要，网页 / 手机看；电脑不在线时网页 / 手机的操作排队，电脑上线后执行（见 ./aiManagerSync.ts） */
+  aiManagerDigest: 'ai-manager-digest',
+  aiManagerDecisions: 'ai-manager-decisions',
+  aiManagerAlarm: 'ai-manager-alarm',
   assets: 'assets',
   /** 素材库里的文件夹（空文件夹、回收站里的文件夹）；有素材的文件夹由素材的 folder 路径自然得出 */
   assetFolders: 'asset-folders',
