@@ -6,13 +6,23 @@
   "enable": "开启",
   "pause": "暂停",
   "runNow": "现在看一遍",
-  "running": "店长正在看，要一两分钟…",
+  "running": "店长正在看，先同步投放数据可能要几分钟…",
   "loading": "正在读取…",
   "approveAll": "全部同意",
   "approveAllCount": "全部同意（{count}）",
   "seeAll": "查看全部 {count} 件",
-  "mode": { "label": "工作方式", "suggest": "只建议", "auto": "权限内自动做" },
-  "tabs": { "overview": "总览", "approvals": "待批准", "log": "做过的事", "goals": "目标", "settings": "设置" },
+  "mode": {
+    "label": "工作方式",
+    "suggest": "只建议",
+    "auto": "权限内自动做"
+  },
+  "tabs": {
+    "overview": "总览",
+    "approvals": "待批准",
+    "log": "做过的事",
+    "goals": "目标",
+    "settings": "设置"
+  },
   "card": {
     "off": "已关闭",
     "offDesc": "打开后，店长每天看一遍投放数据：亏钱的提醒止损，衰退的素材照着补，爆款多做几条，审核通过的送去发布。你每天点同意就行。",
@@ -32,7 +42,16 @@
     "cost": "花费 {cost}",
     "tasks": "本月店长发起的生成任务",
     "pending": "等你批准",
-    "expire": "48 小时没处理会自动作废"
+    "expire": "48 小时没处理会自动作废",
+    "dataThrough": "数据更新到 {day}",
+    "fromCreatives": "本月计划日报还没同步，按素材日报加总",
+    "noData": "本月还没有投放数据{latest}，去 GMV MAX 同步",
+    "latest": "（最新到 {day}）",
+    "sync": "去同步",
+    "authExpired": "TikTok 投放授权 {date} 已过期，数据停在 {day}，去 GMV MAX 重新授权",
+    "stale": "投放数据停在 {day}，好几天没同步了",
+    "recent": "近 7 天（{from}–{to}）",
+    "recentGmv": "近 7 天 GMV {gmv}"
   },
   "brief": {
     "title": "今日简报",
@@ -42,9 +61,26 @@
     "never": "店长还没看过。点「现在看一遍」，一两分钟出简报。",
     "aiFailed": "这次 AI 没排成，按规则排的：{error}"
   },
-  "tag": { "loss": "亏钱", "winner": "爆款", "content": "素材", "publish": "发布", "info": "提示" },
-  "chip": { "all": "全部", "content": "素材", "publish": "发布", "ads": "投放", "reminder": "提醒", "over": "超出上限" },
-  "area": { "content": "出素材", "publish": "发布", "ads": "投放" },
+  "tag": {
+    "loss": "亏钱",
+    "winner": "爆款",
+    "content": "素材",
+    "publish": "发布",
+    "info": "提示"
+  },
+  "chip": {
+    "all": "全部",
+    "content": "素材",
+    "publish": "发布",
+    "ads": "投放",
+    "reminder": "提醒",
+    "over": "超出上限"
+  },
+  "area": {
+    "content": "出素材",
+    "publish": "发布",
+    "ads": "投放"
+  },
   "wait": {
     "suggest_mode": "只建议模式",
     "needs_approval": "需要你批准",
@@ -62,7 +98,15 @@
     "skip": "不要",
     "doing": "正在做…"
   },
-  "status": { "pending": "待批准", "running": "正在做", "done": "已同意", "failed": "失败", "skipped": "不要了", "expired": "已作废", "acknowledged": "知道了" },
+  "status": {
+    "pending": "待批准",
+    "running": "正在做",
+    "done": "已同意",
+    "failed": "失败",
+    "skipped": "不要了",
+    "expired": "已作废",
+    "acknowledged": "知道了"
+  },
   "timeline": {
     "title": "今天的运行",
     "daily": "每日计划",
@@ -70,9 +114,14 @@
     "failed": "没看成",
     "counts": "做了 {done} 件，{pending} 件等批准，拦下 {blocked} 件",
     "none": "今天还没运行，每天 {hour}:00 自动看一遍",
-    "off": "店长已暂停，不会自动运行"
+    "off": "店长已暂停，不会自动运行",
+    "synced": "先同步了投放数据（最新到 {day}）",
+    "syncFailed": "同步投放数据没成功：{error}"
   },
-  "approvals": { "empty": "现在没有要你批准的事。", "decided": "今天处理过的" },
+  "approvals": {
+    "empty": "现在没有要你批准的事。",
+    "decided": "今天处理过的"
+  },
   "log": {
     "today": "今天",
     "week": "近 7 天",
@@ -89,8 +138,18 @@
     "open": "去看看",
     "empty": "这段时间店长还没做过事。"
   },
-  "by": { "auto": "自动", "approved": "你批准的", "blocked": "被护栏拦下" },
-  "actionStatus": { "running": "进行中", "done": "完成", "failed": "失败", "blocked": "没做", "undone": "已撤销" },
+  "by": {
+    "auto": "自动",
+    "approved": "你批准的",
+    "blocked": "被护栏拦下"
+  },
+  "actionStatus": {
+    "running": "进行中",
+    "done": "完成",
+    "failed": "失败",
+    "blocked": "没做",
+    "undone": "已撤销"
+  },
   "goals": {
     "title": "你只要填这几项",
     "gmv": "本月投放 GMV 目标",
@@ -135,15 +194,47 @@
     "undo": "能撤销",
     "perDay": "次",
     "limitNote": "上限只管店长自己做的；你批准的不受限。工作方式选「只建议」时，这里的设置都先不生效。",
-    "never": "店长永远不做："
+    "never": "店长永远不做：",
+    "syncAds": "看店前先同步投放数据",
+    "syncAdsDesc": "投放数据不是最新、TikTok 授权有效时，先同步一遍（要几分钟）"
   },
   "tool": {
-    "variants": { "label": "出素材变体", "desc": "补货、放大爆款、补素材", "guard": "亏钱的商品不补；同一条素材 3 天内不重复" },
-    "publish_drafts": { "label": "建发布草稿", "desc": "审核通过还没发的成片", "guard": "只建草稿，不会自动提交" },
-    "ads_stop_loss": { "label": "投放止损", "desc": "降预算、提高目标 ROI、暂停亏钱计划、换疲劳素材", "guard": "GMV MAX 改前改后都核对 TikTok 实际状态" },
-    "ads_scale_up": { "label": "加预算 / 放量", "desc": "给赚钱的计划加预算或降目标 ROI", "guard": "利润率低于底线的不加；影子建议一律等你批准" }
+    "variants": {
+      "label": "出素材变体",
+      "desc": "补货、放大爆款、补素材",
+      "guard": "亏钱的商品不补；同一条素材 3 天内不重复"
+    },
+    "publish_drafts": {
+      "label": "建发布草稿",
+      "desc": "审核通过还没发的成片",
+      "guard": "只建草稿，不会自动提交"
+    },
+    "ads_stop_loss": {
+      "label": "投放止损",
+      "desc": "降预算、提高目标 ROI、暂停亏钱计划、换疲劳素材",
+      "guard": "GMV MAX 改前改后都核对 TikTok 实际状态"
+    },
+    "ads_scale_up": {
+      "label": "加预算 / 放量",
+      "desc": "给赚钱的计划加预算或降目标 ROI",
+      "guard": "利润率低于底线的不加；影子建议一律等你批准"
+    }
   },
-  "permission": { "auto": "自己做", "approve": "等批准", "off": "不做" },
-  "undoable": { "yes": "能", "no": "不能", "sometimes": "大多能" },
-  "never": { "refund": "退款", "delete": "删除商品或素材", "account": "改账号、支付、店铺设置", "topup": "给广告充值", "captcha": "处理验证码" }
+  "permission": {
+    "auto": "自己做",
+    "approve": "等批准",
+    "off": "不做"
+  },
+  "undoable": {
+    "yes": "能",
+    "no": "不能",
+    "sometimes": "大多能"
+  },
+  "never": {
+    "refund": "退款",
+    "delete": "删除商品或素材",
+    "account": "改账号、支付、店铺设置",
+    "topup": "给广告充值",
+    "captcha": "处理验证码"
+  }
 }

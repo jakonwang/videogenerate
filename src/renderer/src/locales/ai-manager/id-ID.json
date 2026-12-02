@@ -6,13 +6,23 @@
   "enable": "Aktifkan",
   "pause": "Jeda",
   "runNow": "Periksa sekarang",
-  "running": "Manajer sedang memeriksa, butuh satu dua menit…",
+  "running": "Manajer sedang memeriksa. Sinkronisasi data iklan dulu bisa butuh beberapa menit…",
   "loading": "Memuat…",
   "approveAll": "Setujui semua",
   "approveAllCount": "Setujui semua ({count})",
   "seeAll": "Lihat semua {count}",
-  "mode": { "label": "Cara kerja", "suggest": "Hanya saran", "auto": "Kerjakan dalam batas" },
-  "tabs": { "overview": "Ringkasan", "approvals": "Perlu disetujui", "log": "Yang sudah dikerjakan", "goals": "Target", "settings": "Pengaturan" },
+  "mode": {
+    "label": "Cara kerja",
+    "suggest": "Hanya saran",
+    "auto": "Kerjakan dalam batas"
+  },
+  "tabs": {
+    "overview": "Ringkasan",
+    "approvals": "Perlu disetujui",
+    "log": "Yang sudah dikerjakan",
+    "goals": "Target",
+    "settings": "Pengaturan"
+  },
   "card": {
     "off": "Mati",
     "offDesc": "Setelah aktif, manajer membaca data iklan setiap hari: mengingatkan stop-loss kampanye rugi, menyegarkan video yang menurun, memperbanyak video laris, dan mengirim video yang disetujui ke publikasi. Anda cukup menyetujui.",
@@ -32,7 +42,16 @@
     "cost": "Biaya {cost}",
     "tasks": "Tugas pembuatan yang dimulai manajer bulan ini",
     "pending": "Menunggu Anda",
-    "expire": "Kedaluwarsa jika tidak ditangani dalam 48 jam"
+    "expire": "Kedaluwarsa jika tidak ditangani dalam 48 jam",
+    "dataThrough": "Data hingga {day}",
+    "fromCreatives": "Laporan kampanye bulan ini belum tersinkron, dijumlahkan dari laporan video",
+    "noData": "Belum ada data iklan bulan ini{latest}. Sinkronkan di GMV MAX",
+    "latest": " (terbaru {day})",
+    "sync": "Sinkronkan",
+    "authExpired": "Otorisasi iklan TikTok kedaluwarsa pada {date}, data berhenti di {day}. Otorisasi ulang di GMV MAX",
+    "stale": "Data iklan berhenti di {day}, sudah beberapa hari tidak tersinkron",
+    "recent": "7 hari terakhir ({from}–{to})",
+    "recentGmv": "GMV 7 hari terakhir {gmv}"
   },
   "brief": {
     "title": "Ringkasan hari ini",
@@ -42,9 +61,26 @@
     "never": "Manajer belum pernah memeriksa. Klik Periksa sekarang, ringkasan siap dalam satu dua menit.",
     "aiFailed": "Kali ini AI gagal memprioritaskan, dipakai aturan: {error}"
   },
-  "tag": { "loss": "Rugi", "winner": "Laris", "content": "Video", "publish": "Publikasi", "info": "Catatan" },
-  "chip": { "all": "Semua", "content": "Video", "publish": "Publikasi", "ads": "Iklan", "reminder": "Pengingat", "over": "Melebihi batas" },
-  "area": { "content": "Membuat video", "publish": "Publikasi", "ads": "Iklan" },
+  "tag": {
+    "loss": "Rugi",
+    "winner": "Laris",
+    "content": "Video",
+    "publish": "Publikasi",
+    "info": "Catatan"
+  },
+  "chip": {
+    "all": "Semua",
+    "content": "Video",
+    "publish": "Publikasi",
+    "ads": "Iklan",
+    "reminder": "Pengingat",
+    "over": "Melebihi batas"
+  },
+  "area": {
+    "content": "Membuat video",
+    "publish": "Publikasi",
+    "ads": "Iklan"
+  },
   "wait": {
     "suggest_mode": "Mode hanya saran",
     "needs_approval": "Perlu persetujuan Anda",
@@ -62,7 +98,15 @@
     "skip": "Lewati",
     "doing": "Sedang dikerjakan…"
   },
-  "status": { "pending": "Perlu disetujui", "running": "Dikerjakan", "done": "Disetujui", "failed": "Gagal", "skipped": "Dilewati", "expired": "Kedaluwarsa", "acknowledged": "Dilihat" },
+  "status": {
+    "pending": "Perlu disetujui",
+    "running": "Dikerjakan",
+    "done": "Disetujui",
+    "failed": "Gagal",
+    "skipped": "Dilewati",
+    "expired": "Kedaluwarsa",
+    "acknowledged": "Dilihat"
+  },
   "timeline": {
     "title": "Jalannya hari ini",
     "daily": "Rencana harian",
@@ -70,9 +114,14 @@
     "failed": "Tidak selesai",
     "counts": "{done} dikerjakan, {pending} perlu disetujui, {blocked} diblokir",
     "none": "Belum berjalan hari ini, otomatis pukul {hour}:00",
-    "off": "Manajer dijeda dan tidak berjalan sendiri"
+    "off": "Manajer dijeda dan tidak berjalan sendiri",
+    "synced": "Data iklan disinkronkan dulu (terbaru {day})",
+    "syncFailed": "Sinkronisasi data iklan gagal: {error}"
   },
-  "approvals": { "empty": "Saat ini tidak ada yang perlu Anda setujui.", "decided": "Ditangani hari ini" },
+  "approvals": {
+    "empty": "Saat ini tidak ada yang perlu Anda setujui.",
+    "decided": "Ditangani hari ini"
+  },
   "log": {
     "today": "Hari ini",
     "week": "7 hari terakhir",
@@ -89,8 +138,18 @@
     "open": "Buka",
     "empty": "Manajer belum mengerjakan apa pun dalam periode ini."
   },
-  "by": { "auto": "Otomatis", "approved": "Anda setujui", "blocked": "Diblokir pagar pengaman" },
-  "actionStatus": { "running": "Berjalan", "done": "Selesai", "failed": "Gagal", "blocked": "Tidak dikerjakan", "undone": "Dibatalkan" },
+  "by": {
+    "auto": "Otomatis",
+    "approved": "Anda setujui",
+    "blocked": "Diblokir pagar pengaman"
+  },
+  "actionStatus": {
+    "running": "Berjalan",
+    "done": "Selesai",
+    "failed": "Gagal",
+    "blocked": "Tidak dikerjakan",
+    "undone": "Dibatalkan"
+  },
   "goals": {
     "title": "Cukup isi ini saja",
     "gmv": "Target GMV iklan bulan ini",
@@ -135,15 +194,47 @@
     "undo": "Batalkan",
     "perDay": "kali",
     "limitNote": "Batas hanya berlaku untuk yang dikerjakan manajer sendiri; yang Anda setujui tidak dibatasi. Dalam mode Hanya saran, pengaturan ini belum berlaku.",
-    "never": "Manajer tidak pernah:"
+    "never": "Manajer tidak pernah:",
+    "syncAds": "Sinkronkan data iklan sebelum memeriksa",
+    "syncAdsDesc": "Jika data iklan belum terbaru dan otorisasi TikTok valid, sinkronkan dulu (butuh beberapa menit)"
   },
   "tool": {
-    "variants": { "label": "Varian video", "desc": "Menyegarkan, memperbanyak yang laris, menambah video", "guard": "Produk rugi tidak disegarkan; video yang sama paling banyak sekali dalam 3 hari" },
-    "publish_drafts": { "label": "Draf publikasi", "desc": "Video disetujui yang belum diposting", "guard": "Hanya draf, tidak pernah diposting otomatis" },
-    "ads_stop_loss": { "label": "Stop-loss iklan", "desc": "Turunkan anggaran, naikkan ROI target, jeda kampanye rugi, ganti video lelah", "guard": "GMV MAX memeriksa status nyata di TikTok sebelum dan sesudah perubahan" },
-    "ads_scale_up": { "label": "Tambah anggaran / perbesar", "desc": "Tambah anggaran atau turunkan ROI target untuk kampanye untung", "guard": "Tidak di bawah margin minimum; saran bayangan selalu perlu persetujuan" }
+    "variants": {
+      "label": "Varian video",
+      "desc": "Menyegarkan, memperbanyak yang laris, menambah video",
+      "guard": "Produk rugi tidak disegarkan; video yang sama paling banyak sekali dalam 3 hari"
+    },
+    "publish_drafts": {
+      "label": "Draf publikasi",
+      "desc": "Video disetujui yang belum diposting",
+      "guard": "Hanya draf, tidak pernah diposting otomatis"
+    },
+    "ads_stop_loss": {
+      "label": "Stop-loss iklan",
+      "desc": "Turunkan anggaran, naikkan ROI target, jeda kampanye rugi, ganti video lelah",
+      "guard": "GMV MAX memeriksa status nyata di TikTok sebelum dan sesudah perubahan"
+    },
+    "ads_scale_up": {
+      "label": "Tambah anggaran / perbesar",
+      "desc": "Tambah anggaran atau turunkan ROI target untuk kampanye untung",
+      "guard": "Tidak di bawah margin minimum; saran bayangan selalu perlu persetujuan"
+    }
   },
-  "permission": { "auto": "Kerjakan", "approve": "Tanya", "off": "Jangan" },
-  "undoable": { "yes": "Ya", "no": "Tidak", "sometimes": "Umumnya" },
-  "never": { "refund": "Mengembalikan dana", "delete": "Menghapus produk atau aset", "account": "Mengubah akun, pembayaran, atau pengaturan toko", "topup": "Mengisi saldo iklan", "captcha": "Menyelesaikan captcha" }
+  "permission": {
+    "auto": "Kerjakan",
+    "approve": "Tanya",
+    "off": "Jangan"
+  },
+  "undoable": {
+    "yes": "Ya",
+    "no": "Tidak",
+    "sometimes": "Umumnya"
+  },
+  "never": {
+    "refund": "Mengembalikan dana",
+    "delete": "Menghapus produk atau aset",
+    "account": "Mengubah akun, pembayaran, atau pengaturan toko",
+    "topup": "Mengisi saldo iklan",
+    "captcha": "Menyelesaikan captcha"
+  }
 }

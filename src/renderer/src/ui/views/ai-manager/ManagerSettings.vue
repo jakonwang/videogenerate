@@ -48,6 +48,10 @@ const setLimit = (tool: AiManagerToolKey, value: string) => save({ limits: { ...
           <button type="button" class="vg-switch" :class="{ 'is-on': settings.useAi }" :aria-label="t('aiManager.settings.useAi')" @click="save({ useAi: !settings.useAi })"><span class="vg-switch__track"></span></button>
         </div>
         <div class="aim-set__row">
+          <div>{{ t('aiManager.settings.syncAds') }}<small>{{ t('aiManager.settings.syncAdsDesc') }}</small></div>
+          <button type="button" class="vg-switch" :class="{ 'is-on': settings.syncAds }" :aria-label="t('aiManager.settings.syncAds')" data-testid="ai-manager-sync-ads" @click="save({ syncAds: !settings.syncAds })"><span class="vg-switch__track"></span></button>
+        </div>
+        <div class="aim-set__row">
           <div>{{ t('aiManager.settings.hourly') }}<small>{{ t('aiManager.settings.hourlyDesc') }}</small></div>
           <span class="vg-pill">{{ t('aiManager.settings.soon') }}</span>
         </div>

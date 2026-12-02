@@ -127,6 +127,7 @@ async function main() {
     await page.locator('[data-testid="ai-manager-tab-overview"]').click()
     await page.waitForSelector('[data-testid="ai-manager-summary"]')
     const overview = await noRawKeys('[data-testid="ai-manager-page"]')
+    assert.match(await page.locator('[data-testid="ai-manager-data-note"]').innerText(), /本月还没有投放数据/)
     for (const label of ['本月投放 GMV', '30,000', '今日简报', 'AI 排的优先级', '今天的运行', '每日计划']) assert.ok(overview.includes(label), `overview shows ${label}`)
     await noOverflow('[data-testid="ai-manager-page"]')
     await page.screenshot({ path: join(shots, '03-overview.png'), fullPage: true })

@@ -1,5 +1,5 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import type { AiManagerSettings, AiManagerState } from '../../../../../shared/aiManager'
+import type { AiManagerSettings, AiManagerState, AiManagerStats } from '../../../../../shared/aiManager'
 
 /**
  * AI 店长的数据：读状态、店长在看或有事在跑时每 6 秒刷新一次，其他页面改了（批准、跑完）也会收到通知刷新。
@@ -71,4 +71,24 @@ export const AREA_TONE: Record<string, string> = { content: 'vg-pill--accent', p
 
 export function formatMoney(value: number) {
   return Math.round(value || 0).toLocaleString()
+}
+
+const shortDay = (day: string) => (day ? day.slice(5).replace('-', '/') : '')
+
+/** 投放数据新不新：授权过期或数据停了要明确提醒；本月没数据要提醒去同步；用素材日报兜底时说清楚 */
+export function adDataNote(t: (key: string, values?: Record<string, unknown>) => string, stats?: AiManagerStats | null) {
+  if (!stats) return null
+  const day = shortDay(stats.dataThrough)
+  if (stats.adIssue?.kind === 'auth_expired') return { warn: true, text: t('aiManager.stats.authExpired', { date: shortDay(stats.adIssue.since), day: day || '—' }) }
+  if (stats.adIssue?.kind === 'stale') return { warn: true, text: t('aiManager.stats.stale', { day }) }
+  if (stats.adSource === 'none') return { warn: true, text: t('aiManager.stats.noData', { latest: day ? t('aiManager.stats.latest', { day }) : '' }) }
+  if (stats.adSource === 'creative') return { warn: false, text: `${t('aiManager.stats.fromCreatives')} · ${t('aiManager.stats.dataThrough', { day })}` }
+  return day ? { warn: false, text: t('aiManager.stats.dataThrough', { day }) } : null
+}
+
+/** 本月没数据时拿最近 7 天当参考 */
+export function recentLabel(t: (key: string, values?: Record<string, unknown>) => string, stats?: AiManagerStats | null) {
+  const recent = stats?.adSource === 'none' ? stats.recent : null
+  if (!recent) return null
+  return { ...recent, roi: recent.cost > 0 ? recent.gmv / recent.cost : 0, label: t('aiManager.stats.recent', { from: shortDay(recent.from), to: shortDay(recent.to) }) }
 }

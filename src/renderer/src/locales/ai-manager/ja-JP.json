@@ -6,13 +6,23 @@
   "enable": "オンにする",
   "pause": "一時停止",
   "runNow": "今すぐ確認",
-  "running": "店長が確認中です。1〜2 分かかります…",
+  "running": "店長が確認中です。先に広告データを同期するため数分かかることがあります…",
   "loading": "読み込み中…",
   "approveAll": "すべて承認",
   "approveAllCount": "すべて承認（{count}）",
   "seeAll": "{count} 件すべて表示",
-  "mode": { "label": "動作モード", "suggest": "提案のみ", "auto": "権限内で自動実行" },
-  "tabs": { "overview": "概要", "approvals": "承認待ち", "log": "実行履歴", "goals": "目標", "settings": "設定" },
+  "mode": {
+    "label": "動作モード",
+    "suggest": "提案のみ",
+    "auto": "権限内で自動実行"
+  },
+  "tabs": {
+    "overview": "概要",
+    "approvals": "承認待ち",
+    "log": "実行履歴",
+    "goals": "目標",
+    "settings": "設定"
+  },
   "card": {
     "off": "オフ",
     "offDesc": "オンにすると、店長が毎日広告データを確認します。赤字のキャンペーンには損切りを促し、落ちてきた素材を補充し、売れている素材を増やし、承認済みの動画を投稿へ回します。あなたは承認するだけです。",
@@ -32,7 +42,16 @@
     "cost": "広告費 {cost}",
     "tasks": "今月店長が開始した生成タスク",
     "pending": "承認待ち",
-    "expire": "48 時間処理しないと自動で無効になります"
+    "expire": "48 時間処理しないと自動で無効になります",
+    "dataThrough": "{day} までのデータ",
+    "fromCreatives": "今月のキャンペーン日報が未同期のため、素材日報を合計しています",
+    "noData": "今月の広告データがまだありません{latest}。GMV MAX で同期してください",
+    "latest": "（最新 {day}）",
+    "sync": "同期する",
+    "authExpired": "TikTok 広告の認可が {date} に期限切れになり、データは {day} で止まっています。GMV MAX で再認可してください",
+    "stale": "広告データが {day} で止まっています。数日同期されていません",
+    "recent": "直近 7 日（{from}〜{to}）",
+    "recentGmv": "直近 7 日の GMV {gmv}"
   },
   "brief": {
     "title": "今日のサマリー",
@@ -42,9 +61,26 @@
     "never": "店長はまだ一度も確認していません。「今すぐ確認」を押すと 1〜2 分でサマリーが出ます。",
     "aiFailed": "今回は AI が優先順位を付けられなかったため、ルールを使いました：{error}"
   },
-  "tag": { "loss": "赤字", "winner": "好調", "content": "素材", "publish": "投稿", "info": "メモ" },
-  "chip": { "all": "すべて", "content": "素材", "publish": "投稿", "ads": "広告", "reminder": "お知らせ", "over": "上限超過" },
-  "area": { "content": "素材制作", "publish": "投稿", "ads": "広告" },
+  "tag": {
+    "loss": "赤字",
+    "winner": "好調",
+    "content": "素材",
+    "publish": "投稿",
+    "info": "メモ"
+  },
+  "chip": {
+    "all": "すべて",
+    "content": "素材",
+    "publish": "投稿",
+    "ads": "広告",
+    "reminder": "お知らせ",
+    "over": "上限超過"
+  },
+  "area": {
+    "content": "素材制作",
+    "publish": "投稿",
+    "ads": "広告"
+  },
   "wait": {
     "suggest_mode": "提案のみモード",
     "needs_approval": "承認が必要",
@@ -62,7 +98,15 @@
     "skip": "見送る",
     "doing": "実行中…"
   },
-  "status": { "pending": "承認待ち", "running": "実行中", "done": "承認済み", "failed": "失敗", "skipped": "見送り", "expired": "無効", "acknowledged": "確認済み" },
+  "status": {
+    "pending": "承認待ち",
+    "running": "実行中",
+    "done": "承認済み",
+    "failed": "失敗",
+    "skipped": "見送り",
+    "expired": "無効",
+    "acknowledged": "確認済み"
+  },
   "timeline": {
     "title": "今日の実行",
     "daily": "毎日の計画",
@@ -70,9 +114,14 @@
     "failed": "確認できませんでした",
     "counts": "実行 {done} 件、承認待ち {pending} 件、ブロック {blocked} 件",
     "none": "今日はまだ実行していません。{hour}:00 に自動で確認します",
-    "off": "店長は一時停止中で、自動では動きません"
+    "off": "店長は一時停止中で、自動では動きません",
+    "synced": "先に広告データを同期しました（最新 {day}）",
+    "syncFailed": "広告データの同期に失敗しました：{error}"
   },
-  "approvals": { "empty": "今は承認が必要なことはありません。", "decided": "今日処理したもの" },
+  "approvals": {
+    "empty": "今は承認が必要なことはありません。",
+    "decided": "今日処理したもの"
+  },
   "log": {
     "today": "今日",
     "week": "過去 7 日",
@@ -89,8 +138,18 @@
     "open": "開く",
     "empty": "この期間、店長はまだ何もしていません。"
   },
-  "by": { "auto": "自動", "approved": "あなたが承認", "blocked": "ガードレールでブロック" },
-  "actionStatus": { "running": "実行中", "done": "完了", "failed": "失敗", "blocked": "未実行", "undone": "取り消し済み" },
+  "by": {
+    "auto": "自動",
+    "approved": "あなたが承認",
+    "blocked": "ガードレールでブロック"
+  },
+  "actionStatus": {
+    "running": "実行中",
+    "done": "完了",
+    "failed": "失敗",
+    "blocked": "未実行",
+    "undone": "取り消し済み"
+  },
   "goals": {
     "title": "入力はこれだけ",
     "gmv": "今月の広告 GMV 目標",
@@ -135,15 +194,47 @@
     "undo": "取り消し",
     "perDay": "回",
     "limitNote": "上限は店長が自分で行う作業にのみ適用され、あなたが承認したものは制限されません。「提案のみ」モードではこれらの設定はまだ効きません。",
-    "never": "店長が絶対にしないこと："
+    "never": "店長が絶対にしないこと：",
+    "syncAds": "確認前に広告データを同期",
+    "syncAdsDesc": "広告データが最新でなく TikTok の認可が有効なとき、先に同期します（数分かかります）"
   },
   "tool": {
-    "variants": { "label": "素材バリエーション", "desc": "補充、好調素材の拡大、素材追加", "guard": "赤字の商品は補充しない。同じ素材は 3 日以内に繰り返さない" },
-    "publish_drafts": { "label": "投稿下書き", "desc": "承認済みで未投稿の動画", "guard": "下書きのみ。自動では投稿しません" },
-    "ads_stop_loss": { "label": "広告の損切り", "desc": "予算を下げる、目標 ROI を上げる、赤字キャンペーンを停止、疲れた素材を入れ替え", "guard": "GMV MAX が変更前後に TikTok の実際の状態を確認" },
-    "ads_scale_up": { "label": "予算増額 / 拡大", "desc": "利益の出ているキャンペーンの予算を増やす、または目標 ROI を下げる", "guard": "最低利益率を下回るものは増額しない。シャドー提案は常に承認が必要" }
+    "variants": {
+      "label": "素材バリエーション",
+      "desc": "補充、好調素材の拡大、素材追加",
+      "guard": "赤字の商品は補充しない。同じ素材は 3 日以内に繰り返さない"
+    },
+    "publish_drafts": {
+      "label": "投稿下書き",
+      "desc": "承認済みで未投稿の動画",
+      "guard": "下書きのみ。自動では投稿しません"
+    },
+    "ads_stop_loss": {
+      "label": "広告の損切り",
+      "desc": "予算を下げる、目標 ROI を上げる、赤字キャンペーンを停止、疲れた素材を入れ替え",
+      "guard": "GMV MAX が変更前後に TikTok の実際の状態を確認"
+    },
+    "ads_scale_up": {
+      "label": "予算増額 / 拡大",
+      "desc": "利益の出ているキャンペーンの予算を増やす、または目標 ROI を下げる",
+      "guard": "最低利益率を下回るものは増額しない。シャドー提案は常に承認が必要"
+    }
   },
-  "permission": { "auto": "自動", "approve": "承認制", "off": "しない" },
-  "undoable": { "yes": "可", "no": "不可", "sometimes": "多くは可" },
-  "never": { "refund": "返金", "delete": "商品や素材の削除", "account": "アカウント・支払い・ショップ設定の変更", "topup": "広告費のチャージ", "captcha": "認証コードの処理" }
+  "permission": {
+    "auto": "自動",
+    "approve": "承認制",
+    "off": "しない"
+  },
+  "undoable": {
+    "yes": "可",
+    "no": "不可",
+    "sometimes": "多くは可"
+  },
+  "never": {
+    "refund": "返金",
+    "delete": "商品や素材の削除",
+    "account": "アカウント・支払い・ショップ設定の変更",
+    "topup": "広告費のチャージ",
+    "captcha": "認証コードの処理"
+  }
 }

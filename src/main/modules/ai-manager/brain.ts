@@ -33,7 +33,13 @@ export function ruleBrief(candidates: ManagerCandidate[], stats: AiManagerStats,
     ads - Math.min(ads, losses) > 0 ? `${ads - Math.min(ads, losses)} 件投放调整` : '',
     candidates.some((item) => item.tool === 'publish_drafts') ? '1 件发布' : '',
   ].filter(Boolean)
-  const goal = settings.goals.monthlyGmv > 0
+  const issue = stats.adIssue?.kind === 'auth_expired'
+    ? `TikTok 投放授权 ${stats.adIssue.since} 已过期，数据停在 ${stats.dataThrough || '—'}，请先到 GMV MAX 重新授权。`
+    : stats.adIssue?.kind === 'stale' ? `投放数据停在 ${stats.adIssue.since}，好几天没同步了，请到 GMV MAX 看看。` : ''
+  const noData = issue || (stats.adSource === 'none'
+    ? `本月还没有投放数据${stats.dataThrough ? `（最新到 ${stats.dataThrough}）` : ''}，先去 GMV MAX 同步。`
+    : '')
+  const goal = noData ? noData : settings.goals.monthlyGmv > 0
     ? `本月投放 GMV ${Math.round(stats.adGmv)}，目标 ${Math.round(settings.goals.monthlyGmv)}（${Math.round((stats.adGmv / settings.goals.monthlyGmv) * 100)}%，时间过去 ${Math.round(stats.monthElapsed * 100)}%）。`
     : ''
   const summary = candidates.length ? `${goal}今天发现 ${candidates.length} 件事：${parts.join('、') || '其他'}。` : `${goal}今天没发现需要处理的事。`
@@ -55,12 +61,14 @@ export async function planDay(input: {
     '只能从 candidates 里挑，用它们的 id，不能编新的事。',
     '优先级：先止损，再补疲劳素材、放大赚钱的，再发布；离月目标越远越要放大爆款，利润低的不要放大。',
     '老板最近拒绝过的同类事少提。',
+    'month.adSource 为 none 表示本月投放数据还没同步到（dataThrough 是最新日期），不要据此说成交为 0，要提醒先同步数据。',
+    'month.adIssue 不为空时（auth_expired 授权过期 / stale 数据停了），简报第一句必须先说这件事和该怎么做；判断用 month.recent（最近 7 天）。',
     '只返回 JSON：{"summary":"两三句话的今日简报","highlights":[{"tag":"loss|winner|content|publish|info","text":"一句话，带数字"}],"picks":["c1","c3"]}',
     'highlights 最多 3 条；picks 按先后排序，不值得做的可以不选。全部用简体中文，不提系统内部名称。',
   ].join('\n')
   const prompt = JSON.stringify({
     goals: settings.goals,
-    month: { adGmv: Math.round(stats.adGmv), adCost: Math.round(stats.adCost), roi: Number(stats.roi.toFixed(2)), elapsedPercent: Math.round(stats.monthElapsed * 100), tasksThisMonth: stats.tasksThisMonth },
+    month: { adGmv: Math.round(stats.adGmv), adCost: Math.round(stats.adCost), roi: Number(stats.roi.toFixed(2)), elapsedPercent: Math.round(stats.monthElapsed * 100), tasksThisMonth: stats.tasksThisMonth, adSource: stats.adSource, dataThrough: stats.dataThrough, currency: stats.currency, recent: stats.recent, adIssue: stats.adIssue },
     rejectedRecently: input.rejected.slice(0, 20),
     candidates: candidates.map((item) => ({ id: item.id, kind: item.tool, title: item.title, reason: item.reason, change: item.change })),
   })

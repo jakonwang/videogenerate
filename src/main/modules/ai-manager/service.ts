@@ -38,6 +38,64 @@ const KEEP_RUNS = 60
 const KEEP_PROPOSALS_DAYS = 14
 const KEEP_ACTIONS = 500
 
+type AdTotals = { gmv: number; cost: number }
+type AdSnapshot = AdTotals & Pick<AiManagerStats, 'adSource' | 'dataThrough' | 'currency' | 'recent' | 'adIssue'>
+
+const shiftDay = (day: string, days: number) => {
+  const [y, m, d] = day.split('-').map(Number)
+  return aiManagerDayKey(new Date(y!, m! - 1, d! + days).getTime())
+}
+
+/** 投放数据快照：本月合计（计划日报优先，缺了用素材日报）、最近 7 天、数据是否断了 */
+function readAdSnapshot(fromDay: string, toDay: string, now: number): AdSnapshot {
+  const currencyOf = new Map(gmvMaxRepo.listBindings().map((binding) => [String(binding.advertiserId), String(binding.currency || '').toUpperCase()]))
+  // 不同币种不能相加：按币种分开，取金额最大的那个（和首页概览一样）
+  const campaignTotals = (from: string, to: string, pick?: string) => {
+    const byCurrency = new Map<string, AdTotals>()
+    for (const row of gmvMaxRepo.listMetricsRange(from, to)) {
+      const currency = currencyOf.get(String(row.advertiserId)) || ''
+      const entry = byCurrency.get(currency) || { gmv: 0, cost: 0 }
+      entry.gmv += Number(row.grossRevenue) || 0
+      entry.cost += Number(row.cost) || 0
+      byCurrency.set(currency, entry)
+    }
+    const currency = pick ?? [...byCurrency.entries()].sort((a, b) => b[1].gmv - a[1].gmv)[0]?.[0] ?? ''
+    return { currency, ...(byCurrency.get(currency) || { gmv: 0, cost: 0 }) }
+  }
+  const creativeTotals = (from: string, to: string) => {
+    const row = gmvMaxRepo.creativeTotalsRange(from, to)
+    return { gmv: row.revenue, cost: row.cost }
+  }
+  const latest = gmvMaxRepo.latestMetricDays()
+  const dataThrough = [latest.campaign, latest.creative].filter(Boolean).sort().pop() || ''
+
+  const month = campaignTotals(fromDay, toDay)
+  let source: AdSnapshot['adSource'] = 'campaign'
+  let totals: AdTotals = month
+  if (!month.gmv && !month.cost) {
+    totals = creativeTotals(fromDay, toDay)
+    source = totals.gmv || totals.cost ? 'creative' : 'none'
+  }
+  let recent: AdSnapshot['recent'] = null
+  if (dataThrough) {
+    const from = shiftDay(dataThrough, -6)
+    const byCampaign = campaignTotals(from, dataThrough, month.gmv || month.cost ? month.currency : undefined)
+    const pick = byCampaign.gmv || byCampaign.cost ? byCampaign : creativeTotals(from, dataThrough)
+    if (pick.gmv || pick.cost) recent = { gmv: pick.gmv, cost: pick.cost, from, to: dataThrough }
+  }
+  const currency = month.gmv || month.cost ? month.currency : campaignTotals(shiftDay(dataThrough || toDay, -6), dataThrough || toDay).currency
+
+  // 授权过期：连接还标着已连接，但授权时间已经过了，之后就同步不到数据
+  let adIssue: AdSnapshot['adIssue'] = null
+  const expired = gmvMaxRepo.listConnections()
+    .filter((item) => item.state === 'connected' && Number(item.expiresAt) > 0 && Number(item.expiresAt) < now)
+    .sort((a, b) => Number(b.expiresAt) - Number(a.expiresAt))[0]
+  const anyValid = gmvMaxRepo.listConnections().some((item) => item.state === 'connected' && (!item.expiresAt || Number(item.expiresAt) >= now))
+  if (expired && !anyValid) adIssue = { kind: 'auth_expired', since: aiManagerDayKey(Number(expired.expiresAt)) }
+  else if (dataThrough && dataThrough < shiftDay(aiManagerDayKey(now), -2)) adIssue = { kind: 'stale', since: dataThrough }
+  return { ...totals, adSource: source, dataThrough, currency, recent, adIssue }
+}
+
 type StoredProposal = AiManagerProposal & { payload: CandidatePayload }
 type Db = {
   schemaVersion: 1
@@ -66,13 +124,17 @@ type Deps = {
   autopilotSettings: () => Promise<AutopilotSettings>
   autopilotProposals: (now: number, history: AutopilotDay[], settings: AutopilotSettings) => Promise<import('../../../shared/autopilot').AutopilotProposal[]>
   gmv: () => { recommendations: import('../tiktok-gmv-max/types').GmvMaxRecommendation[]; campaigns: import('../tiktok-gmv-max/types').GmvMaxCampaign[] }
-  adTotals: (fromDay: string, toDay: string) => { gmv: number; cost: number }
+  adTotals: (fromDay: string, toDay: string, now: number) => AdSnapshot
   startVariant: (proposal: import('../../../shared/autopilot').AutopilotProposal) => Promise<{ runId: string; conversationId: string }>
   variantStatus: (runId: string) => Promise<{ status: string; error?: string }>
   approveGmv: (id: string) => Promise<{ status?: string; lastError?: string }>
   rejectGmv: (id: string) => Promise<unknown>
   rollbackGmv: (id: string) => Promise<{ status?: string; lastError?: string }>
   complete: CompleteFn
+  /** TikTok 投放授权：有效 / 过期 / 没连 */
+  adConnection: () => 'valid' | 'expired' | 'none'
+  /** 同步 GMV MAX 投放数据（和 GMV MAX 页面的「同步」按钮同一个任务） */
+  syncAds: () => Promise<void>
 }
 
 const defaultDeps: Deps = {
@@ -86,17 +148,11 @@ const defaultDeps: Deps = {
       return { recommendations: [], campaigns: [] }
     }
   },
-  adTotals: (fromDay, toDay) => {
+  adTotals: (fromDay, toDay, now) => {
     try {
-      let gmv = 0
-      let cost = 0
-      for (const row of gmvMaxRepo.listMetricsRange(fromDay, toDay)) {
-        gmv += Number(row.grossRevenue) || 0
-        cost += Number(row.cost) || 0
-      }
-      return { gmv, cost }
+      return readAdSnapshot(fromDay, toDay, now)
     } catch {
-      return { gmv: 0, cost: 0 }
+      return { gmv: 0, cost: 0, adSource: 'none', dataThrough: '', currency: '', recent: null, adIssue: null }
     }
   },
   startVariant: async (proposal) => startAutopilotRun(proposal),
@@ -104,6 +160,16 @@ const defaultDeps: Deps = {
   approveGmv: async (id) => gmvMaxService.approveRecommendation(id),
   rejectGmv: async (id) => gmvMaxService.rejectRecommendation(id),
   rollbackGmv: async (id) => gmvMaxService.rollbackAction(id),
+  adConnection: () => {
+    try {
+      const connected = gmvMaxRepo.listConnections().filter((item) => item.state === 'connected')
+      if (!connected.length) return 'none'
+      return connected.some((item) => !item.expiresAt || Number(item.expiresAt) >= Date.now()) ? 'valid' : 'expired'
+    } catch {
+      return 'none'
+    }
+  },
+  syncAds: async () => { await gmvMaxService.runSyncJob({ action: 'data' }) },
   complete: async ({ system, prompt }) => {
     const credentials = await cloneRepo.getCredentials()
     return (await generateChatCompletion({ credentials, system, prompt, timeoutMs: 90_000 })).content
@@ -127,7 +193,7 @@ const countsAsWork = (action: AiManagerAction) => action.by !== 'blocked' && act
 function computeStats(db: Db, now: number): AiManagerStats {
   const start = monthStart(now)
   const today = aiManagerDayKey(now)
-  const totals = deps.adTotals(aiManagerDayKey(start), today)
+  const totals = deps.adTotals(aiManagerDayKey(start), today, now)
   const d = new Date(now)
   const daysInMonth = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()
   const autoToday = Object.fromEntries(AI_MANAGER_TOOLS.map((tool) => [tool.key, 0])) as Record<AiManagerToolKey, number>
@@ -142,6 +208,11 @@ function computeStats(db: Db, now: number): AiManagerStats {
     adGmv: totals.gmv,
     adCost: totals.cost,
     roi: totals.cost > 0 ? totals.gmv / totals.cost : 0,
+    adSource: totals.adSource,
+    dataThrough: totals.dataThrough,
+    currency: totals.currency,
+    recent: totals.recent,
+    adIssue: totals.adIssue,
     monthElapsed: Math.min(1, (d.getDate() - 1 + d.getHours() / 24) / daysInMonth),
     tasksThisMonth,
     autoToday,
@@ -268,6 +339,19 @@ export const aiManager = {
     const run: AiManagerRun = { id: randomUUID(), day: aiManagerDayKey(now), trigger, startedAt: now, status: 'running', usedAi: false, counts: { done: 0, pending: 0, blocked: 0 } }
     try {
       await store.mutate((db) => { db.runs = [run, ...db.runs].slice(0, KEEP_RUNS) })
+      // 0. 投放数据不是最新（截至昨天）、授权有效：先同步一遍再看（同步要几分钟，失败也照样看）
+      const before = await store.read()
+      if (before.settings.syncAds && before.settings.areas.ads && deps.adConnection() === 'valid') {
+        const latest = computeStats(before, now).dataThrough
+        if (!latest || latest < shiftDay(aiManagerDayKey(now), -1)) {
+          try {
+            await deps.syncAds()
+            run.adSync = { status: 'done', dataThrough: computeStats(before, deps.now()).dataThrough }
+          } catch (error) {
+            run.adSync = { status: 'failed', error: errorText(error) }
+          }
+        }
+      }
       const db = await store.read()
       const settings = db.settings
       const skipped = db.skipped.filter((item) => item.at > now - SKIP_MEMORY)

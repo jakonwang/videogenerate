@@ -331,6 +331,20 @@ export const gmvMaxRepo = {
     if (!campaignId) return list<GmvMaxDailyMetric>('gmv_metrics', 'stat_date DESC')
     return getDatabase().prepare('SELECT payload FROM gmv_metrics WHERE campaign_id = ? ORDER BY stat_date ASC').all(campaignId).map((row: any) => JSON.parse(String(row.payload)) as GmvMaxDailyMetric)
   },
+  /** 素材日报加总（同一素材同一天只取最后一次同步的那行），计划日报缺数据时用它估投放总额 */
+  creativeTotalsRange(startDate: string, endDate: string) {
+    const row = getDatabase().prepare(`SELECT COALESCE(SUM(cost), 0) AS cost, COALESCE(SUM(gross_revenue), 0) AS revenue FROM (
+      SELECT cost, gross_revenue, MAX(synced_at) FROM gmv_creative_metrics WHERE stat_day >= ? AND stat_day <= ?
+      GROUP BY campaign_id, creative_id, item_group_id, stat_day)`).get(startDate, endDate) as { cost: number; revenue: number } | undefined
+    return { cost: Number(row?.cost) || 0, revenue: Number(row?.revenue) || 0 }
+  },
+  /** 计划日报、素材日报各自最新到哪一天（YYYY-MM-DD，没有数据为空） */
+  latestMetricDays() {
+    const db = getDatabase()
+    const campaign = db.prepare('SELECT MAX(substr(stat_date, 1, 10)) AS day FROM gmv_metrics').get() as { day: string | null } | undefined
+    const creative = db.prepare('SELECT MAX(stat_day) AS day FROM gmv_creative_metrics').get() as { day: string | null } | undefined
+    return { campaign: String(campaign?.day || ''), creative: String(creative?.day || '') }
+  },
   listMetricsRange(startDate: string, endDate: string, campaignIds?: string[]) {
     const ids = [...new Set((campaignIds || []).filter(Boolean))]
     const campaignClause = ids.length ? ` AND campaign_id IN (${ids.map(() => '?').join(', ')})` : ''

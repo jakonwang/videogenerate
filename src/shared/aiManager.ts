@@ -56,6 +56,8 @@ export type AiManagerSettings = {
   hour: number
   /** 让大模型排优先级、写简报；关掉就按固定规则排 */
   useAi: boolean
+  /** 看店前先同步 GMV MAX 投放数据（数据不是最新、授权有效时） */
+  syncAds: boolean
   areas: Record<AiManagerArea, boolean>
   permissions: Record<AiManagerToolKey, AiManagerPermission>
   limits: Record<AiManagerToolKey, number>
@@ -67,6 +69,7 @@ export const AI_MANAGER_DEFAULTS: AiManagerSettings = {
   mode: 'suggest',
   hour: 9,
   useAi: true,
+  syncAds: true,
   areas: { content: true, publish: true, ads: true },
   permissions: Object.fromEntries(AI_MANAGER_TOOLS.map((tool) => [tool.key, tool.defaultPermission])) as Record<AiManagerToolKey, AiManagerPermission>,
   limits: Object.fromEntries(AI_MANAGER_TOOLS.map((tool) => [tool.key, tool.defaultLimit])) as Record<AiManagerToolKey, number>,
@@ -96,6 +99,7 @@ export function normalizeAiManagerSettings(input: any = {}): AiManagerSettings {
     mode: src.mode === 'auto' ? 'auto' : 'suggest',
     hour: int(src.hour, base.hour, 0, 23),
     useAi: src.useAi !== false,
+    syncAds: src.syncAds !== false,
     areas,
     permissions,
     limits,
@@ -123,6 +127,8 @@ export type AiManagerRun = {
   usedAi: boolean
   aiError?: string
   counts: { done: number; pending: number; blocked: number }
+  /** 看店前同步投放数据的结果（没同步就没有） */
+  adSync?: { status: 'done' | 'failed'; error?: string; dataThrough?: string }
   error?: string
 }
 
@@ -183,6 +189,16 @@ export type AiManagerStats = {
   adGmv: number
   adCost: number
   roi: number
+  /** 本月投放数从哪来：计划日报 / 素材日报加总（计划日报本月没数据时）/ 都没有 */
+  adSource: 'campaign' | 'creative' | 'none'
+  /** 投放数据最新到哪一天（YYYY-MM-DD，没有数据为空） */
+  dataThrough: string
+  /** 金额的币种（多个币种时取金额最大的那个，不同币种不相加） */
+  currency: string
+  /** 最近有数据的 7 天（截止到 dataThrough）：月初或同步断了时给个参考 */
+  recent: { gmv: number; cost: number; from: string; to: string } | null
+  /** 数据有问题：TikTok 授权过期 / 数据好几天没更新 */
+  adIssue: { kind: 'auth_expired' | 'stale'; since: string } | null
   /** 本月已过天数占比 0~1 */
   monthElapsed: number
   /** 本月店长发起的生成任务（自动 + 你批准的） */

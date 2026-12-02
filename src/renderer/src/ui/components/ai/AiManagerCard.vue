@@ -5,7 +5,7 @@ import { useRouter } from 'vue-router'
 import { ArrowRight, Bot, CheckCheck, Loader2, Play, Rocket, Sparkles } from 'lucide-vue-next'
 import { aiManagerDayKey } from '../../../../../shared/aiManager'
 import { useAiProducerStore } from '@/stores/aiProducer'
-import { formatMoney, useAiManager } from '../../views/ai-manager/useAiManager'
+import { adDataNote, formatMoney, useAiManager } from '../../views/ai-manager/useAiManager'
 
 /** 首页「AI 店长」卡片：开关和进度、今日简报、等你批准的事。代替原来的「每日自动驾驶」面板。 */
 const { t } = useI18n()
@@ -36,6 +36,7 @@ const areaCounts = computed(() => {
   }
   return Object.entries(counts)
 })
+const dataNote = computed(() => adDataNote(t, stats.value))
 const chipTone: Record<string, string> = { content: 'vg-pill--accent', publish: 'vg-pill--violet', ads: 'vg-pill--blue', reminder: 'vg-pill--red', over: 'vg-pill--amber' }
 const tagTone: Record<string, string> = { loss: 'vg-pill--red', winner: 'vg-pill--green', content: 'vg-pill--accent', publish: 'vg-pill--violet', info: '' }
 
@@ -63,7 +64,8 @@ const openManager = (tab?: string) => router.push({ path: '/ai-manager', query: 
             <button v-else type="button" class="vg-link" @click="openManager('goals')">{{ t('aiManager.card.setGoal') }}</button>
           </div>
           <div class="vg-progress"><span class="vg-progress__bar"><span class="vg-progress__fill" :style="{ width: `${goalPercent}%` }"></span></span></div>
-          <small v-if="settings.goals.monthlyGmv" class="vg-muted">{{ t('aiManager.card.goalPace', { progress: goalPercent, elapsed: elapsedPercent }) }}</small>
+          <small v-if="dataNote?.warn" class="aim-card__warn">{{ dataNote.text }}</small>
+          <small v-else-if="settings.goals.monthlyGmv" class="vg-muted">{{ t('aiManager.card.goalPace', { progress: goalPercent, elapsed: elapsedPercent }) }}</small>
         </div>
         <div class="aim-card__meter">
           <div class="aim-card__meter-label"><span>{{ t('aiManager.stats.tasks') }}</span><b class="vg-num">{{ stats.tasksThisMonth }} / {{ settings.goals.monthlyTaskCap }}</b></div>
@@ -127,6 +129,7 @@ const openManager = (tab?: string) => router.push({ path: '/ai-manager', query: 
 .aim-card__meter-label { display: flex; justify-content: space-between; gap: 8px; color: var(--theme-text-muted); }
 .aim-card__meter-label b { color: var(--theme-text); font-weight: 600; }
 .aim-card__meter small { font-size: 11.5px; }
+.aim-card__warn { color: var(--vg-amber, #f59e0b); line-height: 1.45; }
 .aim-card__pipeline { display: inline-flex; align-items: center; gap: 5px; align-self: flex-start; font-size: 12px; }
 .aim-card__brief { display: flex; flex-direction: column; gap: 10px; }
 .aim-card__brief h4 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; color: var(--theme-text); }

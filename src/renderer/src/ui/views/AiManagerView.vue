@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { Bot, CheckCheck, Clock3, Coins, LayoutGrid, ListChecks, Loader2, Pause, Play, Settings2, Sparkles, Target, TrendingUp, BarChart3 } from 'lucide-vue-next'
-import { formatMoney, useAiManager } from './ai-manager/useAiManager'
+import { adDataNote, formatMoney, recentLabel, useAiManager } from './ai-manager/useAiManager'
 import ProposalCard from './ai-manager/ProposalCard.vue'
 import ManagerApprovals from './ai-manager/ManagerApprovals.vue'
 import ManagerLog from './ai-manager/ManagerLog.vue'
@@ -39,6 +39,8 @@ const taskPercent = computed(() => {
   const cap = settings.value?.goals.monthlyTaskCap || 0
   return cap > 0 ? Math.min(100, Math.round(((stats.value?.tasksThisMonth || 0) / cap) * 100)) : 100
 })
+const dataNote = computed(() => adDataNote(t, stats.value))
+const recent = computed(() => recentLabel(t, stats.value))
 const tagTone: Record<string, string> = { loss: 'vg-pill--red', winner: 'vg-pill--green', content: 'vg-pill--accent', publish: 'vg-pill--violet', info: '' }
 const time = (at?: number) => (at ? new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '')
 const dateTime = (at?: number) => (at ? new Date(at).toLocaleString([], { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '')
@@ -92,14 +94,25 @@ const dateTime = (at?: number) => (at ? new Date(at).toLocaleString([], { month:
               <span class="vg-stat__value vg-num">{{ formatMoney(stats.adGmv) }}<small v-if="settings.goals.monthlyGmv" class="aim__of"> / {{ formatMoney(settings.goals.monthlyGmv) }}</small></span>
               <span v-if="settings.goals.monthlyGmv" class="vg-progress"><span class="vg-progress__bar"><span class="vg-progress__fill" :style="{ width: `${goalPercent}%` }"></span></span></span>
               <button v-else type="button" class="vg-link aim__sub" @click="setTab('goals')">{{ t('aiManager.card.setGoal') }}</button>
+              <span v-if="recent" class="aim__sub vg-muted vg-num">{{ t('aiManager.stats.recentGmv', { gmv: formatMoney(recent.gmv) }) }} {{ stats.currency }}</span>
+              <span v-if="dataNote" class="aim__sub aim__data" :class="{ 'is-warn': dataNote.warn }" data-testid="ai-manager-data-note">
+                {{ dataNote.text }}
+                <button v-if="dataNote.warn" type="button" class="vg-link" @click="router.push('/plugins/tiktok-gmv-max-optimizer')">{{ t('aiManager.stats.sync') }}</button>
+              </span>
             </span>
           </div>
           <div class="vg-stat">
             <span class="vg-stat__icon vg-stat__icon--blue"><BarChart3 :size="17" /></span>
             <span class="vg-stat__body">
               <span class="vg-stat__label">{{ t('aiManager.stats.roi') }}</span>
-              <span class="vg-stat__value vg-num">{{ stats.roi ? stats.roi.toFixed(2) : '—' }}</span>
-              <span class="aim__sub vg-muted">{{ t('aiManager.stats.cost', { cost: formatMoney(stats.adCost) }) }}</span>
+              <template v-if="recent">
+                <span class="vg-stat__value vg-num">{{ recent.roi ? recent.roi.toFixed(2) : '—' }}</span>
+                <span class="aim__sub vg-muted">{{ recent.label }} · {{ t('aiManager.stats.cost', { cost: formatMoney(recent.cost) }) }}</span>
+              </template>
+              <template v-else>
+                <span class="vg-stat__value vg-num">{{ stats.roi ? stats.roi.toFixed(2) : '—' }}</span>
+                <span class="aim__sub vg-muted">{{ t('aiManager.stats.cost', { cost: formatMoney(stats.adCost) }) }} {{ stats.currency }}</span>
+              </template>
             </span>
           </div>
           <div class="vg-stat">
@@ -151,6 +164,8 @@ const dateTime = (at?: number) => (at ? new Date(at).toLocaleString([], { month:
                   <template v-else-if="item.status === 'failed'">{{ t('aiManager.timeline.failed') }}</template>
                   <template v-else>{{ t('aiManager.timeline.counts', item.counts) }}</template>
                   <small class="vg-muted">{{ t(item.usedAi ? 'aiManager.brief.byAi' : 'aiManager.brief.byRule') }}</small>
+                  <small v-if="item.adSync?.status === 'done'" class="vg-muted">{{ t('aiManager.timeline.synced', { day: item.adSync.dataThrough || '—' }) }}</small>
+                  <small v-else-if="item.adSync?.status === 'failed'" class="aim__error">{{ t('aiManager.timeline.syncFailed', { error: item.adSync.error }) }}</small>
                 </div>
               </li>
             </ol>
@@ -196,6 +211,9 @@ const dateTime = (at?: number) => (at ? new Date(at).toLocaleString([], { month:
 .aim__stats .vg-progress { margin-top: 2px; }
 .aim__of { font-size: 12px; font-weight: 500; color: var(--theme-text-muted); }
 .aim__sub { align-self: flex-start; font-size: 11.5px; }
+.aim__data { color: var(--theme-text-muted); line-height: 1.45; }
+.aim__data.is-warn { color: var(--vg-amber, #f59e0b); }
+.aim__data .vg-link { margin-left: 4px; font-size: 11.5px; }
 .aim__grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(300px, 1fr); gap: 14px; align-items: start; }
 .aim__panel { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; }
 .aim__panel-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }

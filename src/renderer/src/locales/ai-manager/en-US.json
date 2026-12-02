@@ -6,13 +6,23 @@
   "enable": "Turn on",
   "pause": "Pause",
   "runNow": "Check now",
-  "running": "The manager is checking, this takes a minute or two…",
+  "running": "The manager is checking. Syncing ad data first can take a few minutes…",
   "loading": "Loading…",
   "approveAll": "Approve all",
   "approveAllCount": "Approve all ({count})",
   "seeAll": "See all {count}",
-  "mode": { "label": "How it works", "suggest": "Suggest only", "auto": "Act within limits" },
-  "tabs": { "overview": "Overview", "approvals": "To approve", "log": "Activity", "goals": "Goals", "settings": "Settings" },
+  "mode": {
+    "label": "How it works",
+    "suggest": "Suggest only",
+    "auto": "Act within limits"
+  },
+  "tabs": {
+    "overview": "Overview",
+    "approvals": "To approve",
+    "log": "Activity",
+    "goals": "Goals",
+    "settings": "Settings"
+  },
   "card": {
     "off": "Off",
     "offDesc": "Once on, the manager reads your ad data every day: it flags campaigns losing money, refreshes tired creatives, makes more of your winners and sends approved videos to publishing. You just approve.",
@@ -32,7 +42,16 @@
     "cost": "Spend {cost}",
     "tasks": "Generation tasks started this month",
     "pending": "Waiting for you",
-    "expire": "Items expire after 48 hours"
+    "expire": "Items expire after 48 hours",
+    "dataThrough": "Data through {day}",
+    "fromCreatives": "Campaign reports for this month are not synced yet, summed from creative reports",
+    "noData": "No ad data for this month yet{latest}. Sync in GMV MAX",
+    "latest": " (latest {day})",
+    "sync": "Sync",
+    "authExpired": "TikTok ads authorization expired on {date}, data stops at {day}. Re-authorize in GMV MAX",
+    "stale": "Ad data stops at {day}, not synced for several days",
+    "recent": "Last 7 days ({from}–{to})",
+    "recentGmv": "Last 7 days GMV {gmv}"
   },
   "brief": {
     "title": "Today's brief",
@@ -42,9 +61,26 @@
     "never": "The manager has not checked yet. Click Check now for a brief in a minute or two.",
     "aiFailed": "The AI could not prioritize this time, rules were used: {error}"
   },
-  "tag": { "loss": "Loss", "winner": "Winner", "content": "Creative", "publish": "Publish", "info": "Note" },
-  "chip": { "all": "All", "content": "Creatives", "publish": "Publishing", "ads": "Ads", "reminder": "Reminders", "over": "Over limit" },
-  "area": { "content": "Creatives", "publish": "Publishing", "ads": "Ads" },
+  "tag": {
+    "loss": "Loss",
+    "winner": "Winner",
+    "content": "Creative",
+    "publish": "Publish",
+    "info": "Note"
+  },
+  "chip": {
+    "all": "All",
+    "content": "Creatives",
+    "publish": "Publishing",
+    "ads": "Ads",
+    "reminder": "Reminders",
+    "over": "Over limit"
+  },
+  "area": {
+    "content": "Creatives",
+    "publish": "Publishing",
+    "ads": "Ads"
+  },
   "wait": {
     "suggest_mode": "Suggest only",
     "needs_approval": "Needs your approval",
@@ -62,7 +98,15 @@
     "skip": "Skip",
     "doing": "Working…"
   },
-  "status": { "pending": "To approve", "running": "Working", "done": "Approved", "failed": "Failed", "skipped": "Skipped", "expired": "Expired", "acknowledged": "Seen" },
+  "status": {
+    "pending": "To approve",
+    "running": "Working",
+    "done": "Approved",
+    "failed": "Failed",
+    "skipped": "Skipped",
+    "expired": "Expired",
+    "acknowledged": "Seen"
+  },
   "timeline": {
     "title": "Today's runs",
     "daily": "Daily plan",
@@ -70,9 +114,14 @@
     "failed": "Did not finish",
     "counts": "{done} done, {pending} to approve, {blocked} blocked",
     "none": "No run yet today, it runs at {hour}:00",
-    "off": "The manager is paused and will not run on its own"
+    "off": "The manager is paused and will not run on its own",
+    "synced": "Synced ad data first (latest {day})",
+    "syncFailed": "Ad data sync failed: {error}"
   },
-  "approvals": { "empty": "Nothing needs your approval right now.", "decided": "Handled today" },
+  "approvals": {
+    "empty": "Nothing needs your approval right now.",
+    "decided": "Handled today"
+  },
   "log": {
     "today": "Today",
     "week": "Last 7 days",
@@ -89,8 +138,18 @@
     "open": "Open",
     "empty": "The manager has not done anything in this period."
   },
-  "by": { "auto": "Automatic", "approved": "You approved", "blocked": "Blocked by a guardrail" },
-  "actionStatus": { "running": "In progress", "done": "Done", "failed": "Failed", "blocked": "Not done", "undone": "Undone" },
+  "by": {
+    "auto": "Automatic",
+    "approved": "You approved",
+    "blocked": "Blocked by a guardrail"
+  },
+  "actionStatus": {
+    "running": "In progress",
+    "done": "Done",
+    "failed": "Failed",
+    "blocked": "Not done",
+    "undone": "Undone"
+  },
   "goals": {
     "title": "Just fill in these",
     "gmv": "Ad GMV goal this month",
@@ -135,15 +194,47 @@
     "undo": "Undo",
     "perDay": "times",
     "limitNote": "Limits only apply to what the manager does on its own; what you approve is not limited. In Suggest only mode none of these apply yet.",
-    "never": "The manager never:"
+    "never": "The manager never:",
+    "syncAds": "Sync ad data before checking",
+    "syncAdsDesc": "When ad data is not current and TikTok authorization is valid, sync first (takes a few minutes)"
   },
   "tool": {
-    "variants": { "label": "Creative variants", "desc": "Refresh, scale winners, add creatives", "guard": "No refresh for products losing money; the same creative at most once in 3 days" },
-    "publish_drafts": { "label": "Publish drafts", "desc": "Approved videos not posted yet", "guard": "Drafts only, never posted automatically" },
-    "ads_stop_loss": { "label": "Ad stop-loss", "desc": "Lower budget, raise target ROI, pause losing campaigns, swap tired creatives", "guard": "GMV MAX checks TikTok's actual state before and after each change" },
-    "ads_scale_up": { "label": "Raise budget / scale", "desc": "More budget or lower target ROI for profitable campaigns", "guard": "Nothing below your minimum margin; shadow suggestions always need approval" }
+    "variants": {
+      "label": "Creative variants",
+      "desc": "Refresh, scale winners, add creatives",
+      "guard": "No refresh for products losing money; the same creative at most once in 3 days"
+    },
+    "publish_drafts": {
+      "label": "Publish drafts",
+      "desc": "Approved videos not posted yet",
+      "guard": "Drafts only, never posted automatically"
+    },
+    "ads_stop_loss": {
+      "label": "Ad stop-loss",
+      "desc": "Lower budget, raise target ROI, pause losing campaigns, swap tired creatives",
+      "guard": "GMV MAX checks TikTok's actual state before and after each change"
+    },
+    "ads_scale_up": {
+      "label": "Raise budget / scale",
+      "desc": "More budget or lower target ROI for profitable campaigns",
+      "guard": "Nothing below your minimum margin; shadow suggestions always need approval"
+    }
   },
-  "permission": { "auto": "Act", "approve": "Ask", "off": "Never" },
-  "undoable": { "yes": "Yes", "no": "No", "sometimes": "Mostly" },
-  "never": { "refund": "Issue refunds", "delete": "Delete products or assets", "account": "Change account, payment or shop settings", "topup": "Top up ad accounts", "captcha": "Solve captchas" }
+  "permission": {
+    "auto": "Act",
+    "approve": "Ask",
+    "off": "Never"
+  },
+  "undoable": {
+    "yes": "Yes",
+    "no": "No",
+    "sometimes": "Mostly"
+  },
+  "never": {
+    "refund": "Issue refunds",
+    "delete": "Delete products or assets",
+    "account": "Change account, payment or shop settings",
+    "topup": "Top up ad accounts",
+    "captcha": "Solve captchas"
+  }
 }

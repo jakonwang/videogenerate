@@ -6,13 +6,23 @@
   "enable": "Bật",
   "pause": "Tạm dừng",
   "runNow": "Xem ngay",
-  "running": "Quản lý đang xem, mất một hai phút…",
+  "running": "Quản lý đang xem, đồng bộ dữ liệu quảng cáo trước có thể mất vài phút…",
   "loading": "Đang tải…",
   "approveAll": "Đồng ý tất cả",
   "approveAllCount": "Đồng ý tất cả ({count})",
   "seeAll": "Xem cả {count} việc",
-  "mode": { "label": "Cách làm việc", "suggest": "Chỉ gợi ý", "auto": "Tự làm trong quyền" },
-  "tabs": { "overview": "Tổng quan", "approvals": "Chờ duyệt", "log": "Việc đã làm", "goals": "Mục tiêu", "settings": "Cài đặt" },
+  "mode": {
+    "label": "Cách làm việc",
+    "suggest": "Chỉ gợi ý",
+    "auto": "Tự làm trong quyền"
+  },
+  "tabs": {
+    "overview": "Tổng quan",
+    "approvals": "Chờ duyệt",
+    "log": "Việc đã làm",
+    "goals": "Mục tiêu",
+    "settings": "Cài đặt"
+  },
   "card": {
     "off": "Đã tắt",
     "offDesc": "Khi bật, quản lý xem dữ liệu quảng cáo mỗi ngày: báo cắt lỗ chiến dịch lỗ, bổ sung video đang xuống, làm thêm video bán chạy, đưa video đã duyệt sang đăng. Bạn chỉ cần bấm đồng ý.",
@@ -32,7 +42,16 @@
     "cost": "Chi phí {cost}",
     "tasks": "Tác vụ tạo do quản lý khởi chạy tháng này",
     "pending": "Chờ bạn duyệt",
-    "expire": "Quá 48 giờ không xử lý sẽ tự hủy"
+    "expire": "Quá 48 giờ không xử lý sẽ tự hủy",
+    "dataThrough": "Dữ liệu đến {day}",
+    "fromCreatives": "Báo cáo chiến dịch tháng này chưa đồng bộ, đang cộng từ báo cáo video",
+    "noData": "Tháng này chưa có dữ liệu quảng cáo{latest}, hãy đồng bộ trong GMV MAX",
+    "latest": " (mới nhất {day})",
+    "sync": "Đồng bộ",
+    "authExpired": "Ủy quyền quảng cáo TikTok đã hết hạn ngày {date}, dữ liệu dừng ở {day}. Hãy ủy quyền lại trong GMV MAX",
+    "stale": "Dữ liệu quảng cáo dừng ở {day}, đã mấy ngày chưa đồng bộ",
+    "recent": "7 ngày gần nhất ({from}–{to})",
+    "recentGmv": "GMV 7 ngày gần nhất {gmv}"
   },
   "brief": {
     "title": "Bản tin hôm nay",
@@ -42,9 +61,26 @@
     "never": "Quản lý chưa xem lần nào. Bấm Xem ngay, một hai phút sẽ có bản tin.",
     "aiFailed": "Lần này AI không sắp xếp được, đã dùng quy tắc: {error}"
   },
-  "tag": { "loss": "Lỗ", "winner": "Bán chạy", "content": "Video", "publish": "Đăng", "info": "Lưu ý" },
-  "chip": { "all": "Tất cả", "content": "Video", "publish": "Đăng", "ads": "Quảng cáo", "reminder": "Nhắc nhở", "over": "Vượt giới hạn" },
-  "area": { "content": "Làm video", "publish": "Đăng bài", "ads": "Quảng cáo" },
+  "tag": {
+    "loss": "Lỗ",
+    "winner": "Bán chạy",
+    "content": "Video",
+    "publish": "Đăng",
+    "info": "Lưu ý"
+  },
+  "chip": {
+    "all": "Tất cả",
+    "content": "Video",
+    "publish": "Đăng",
+    "ads": "Quảng cáo",
+    "reminder": "Nhắc nhở",
+    "over": "Vượt giới hạn"
+  },
+  "area": {
+    "content": "Làm video",
+    "publish": "Đăng bài",
+    "ads": "Quảng cáo"
+  },
   "wait": {
     "suggest_mode": "Chế độ chỉ gợi ý",
     "needs_approval": "Cần bạn duyệt",
@@ -62,7 +98,15 @@
     "skip": "Bỏ qua",
     "doing": "Đang làm…"
   },
-  "status": { "pending": "Chờ duyệt", "running": "Đang làm", "done": "Đã đồng ý", "failed": "Thất bại", "skipped": "Đã bỏ qua", "expired": "Đã hủy", "acknowledged": "Đã biết" },
+  "status": {
+    "pending": "Chờ duyệt",
+    "running": "Đang làm",
+    "done": "Đã đồng ý",
+    "failed": "Thất bại",
+    "skipped": "Đã bỏ qua",
+    "expired": "Đã hủy",
+    "acknowledged": "Đã biết"
+  },
   "timeline": {
     "title": "Các lần chạy hôm nay",
     "daily": "Kế hoạch hằng ngày",
@@ -70,9 +114,14 @@
     "failed": "Không xem được",
     "counts": "Đã làm {done}, chờ duyệt {pending}, chặn {blocked}",
     "none": "Hôm nay chưa chạy, mỗi ngày {hour}:00 tự xem",
-    "off": "Quản lý đã tạm dừng, sẽ không tự chạy"
+    "off": "Quản lý đã tạm dừng, sẽ không tự chạy",
+    "synced": "Đã đồng bộ dữ liệu quảng cáo trước (mới nhất {day})",
+    "syncFailed": "Đồng bộ dữ liệu quảng cáo không thành công: {error}"
   },
-  "approvals": { "empty": "Hiện không có việc cần bạn duyệt.", "decided": "Đã xử lý hôm nay" },
+  "approvals": {
+    "empty": "Hiện không có việc cần bạn duyệt.",
+    "decided": "Đã xử lý hôm nay"
+  },
   "log": {
     "today": "Hôm nay",
     "week": "7 ngày qua",
@@ -89,8 +138,18 @@
     "open": "Mở",
     "empty": "Trong khoảng này quản lý chưa làm việc gì."
   },
-  "by": { "auto": "Tự động", "approved": "Bạn đã duyệt", "blocked": "Bị rào chắn chặn" },
-  "actionStatus": { "running": "Đang làm", "done": "Xong", "failed": "Thất bại", "blocked": "Không làm", "undone": "Đã hoàn tác" },
+  "by": {
+    "auto": "Tự động",
+    "approved": "Bạn đã duyệt",
+    "blocked": "Bị rào chắn chặn"
+  },
+  "actionStatus": {
+    "running": "Đang làm",
+    "done": "Xong",
+    "failed": "Thất bại",
+    "blocked": "Không làm",
+    "undone": "Đã hoàn tác"
+  },
   "goals": {
     "title": "Bạn chỉ cần điền mấy mục này",
     "gmv": "Mục tiêu GMV quảng cáo tháng này",
@@ -135,15 +194,47 @@
     "undo": "Hoàn tác",
     "perDay": "lần",
     "limitNote": "Giới hạn chỉ áp cho việc quản lý tự làm; việc bạn duyệt không bị giới hạn. Ở chế độ Chỉ gợi ý, các cài đặt này chưa có hiệu lực.",
-    "never": "Quản lý không bao giờ:"
+    "never": "Quản lý không bao giờ:",
+    "syncAds": "Đồng bộ dữ liệu quảng cáo trước khi xem",
+    "syncAdsDesc": "Khi dữ liệu quảng cáo chưa mới và ủy quyền TikTok còn hiệu lực, đồng bộ trước (mất vài phút)"
   },
   "tool": {
-    "variants": { "label": "Làm biến thể video", "desc": "Bổ sung, nhân bản video bán chạy, thêm video", "guard": "Sản phẩm lỗ không bổ sung; cùng một video không lặp lại trong 3 ngày" },
-    "publish_drafts": { "label": "Tạo bản nháp đăng", "desc": "Video đã duyệt chưa đăng", "guard": "Chỉ tạo nháp, không tự gửi" },
-    "ads_stop_loss": { "label": "Cắt lỗ quảng cáo", "desc": "Giảm ngân sách, nâng ROI mục tiêu, tạm dừng chiến dịch lỗ, thay video mệt", "guard": "GMV MAX đối chiếu trạng thái thực trên TikTok trước và sau khi đổi" },
-    "ads_scale_up": { "label": "Tăng ngân sách / mở rộng", "desc": "Thêm ngân sách hoặc giảm ROI mục tiêu cho chiến dịch có lãi", "guard": "Dưới biên lợi nhuận tối thiểu thì không tăng; gợi ý bóng luôn chờ bạn duyệt" }
+    "variants": {
+      "label": "Làm biến thể video",
+      "desc": "Bổ sung, nhân bản video bán chạy, thêm video",
+      "guard": "Sản phẩm lỗ không bổ sung; cùng một video không lặp lại trong 3 ngày"
+    },
+    "publish_drafts": {
+      "label": "Tạo bản nháp đăng",
+      "desc": "Video đã duyệt chưa đăng",
+      "guard": "Chỉ tạo nháp, không tự gửi"
+    },
+    "ads_stop_loss": {
+      "label": "Cắt lỗ quảng cáo",
+      "desc": "Giảm ngân sách, nâng ROI mục tiêu, tạm dừng chiến dịch lỗ, thay video mệt",
+      "guard": "GMV MAX đối chiếu trạng thái thực trên TikTok trước và sau khi đổi"
+    },
+    "ads_scale_up": {
+      "label": "Tăng ngân sách / mở rộng",
+      "desc": "Thêm ngân sách hoặc giảm ROI mục tiêu cho chiến dịch có lãi",
+      "guard": "Dưới biên lợi nhuận tối thiểu thì không tăng; gợi ý bóng luôn chờ bạn duyệt"
+    }
   },
-  "permission": { "auto": "Tự làm", "approve": "Chờ duyệt", "off": "Không làm" },
-  "undoable": { "yes": "Được", "no": "Không", "sometimes": "Phần lớn được" },
-  "never": { "refund": "Hoàn tiền", "delete": "Xóa sản phẩm hoặc tư liệu", "account": "Đổi tài khoản, thanh toán, cài đặt cửa hàng", "topup": "Nạp tiền quảng cáo", "captcha": "Giải mã xác minh" }
+  "permission": {
+    "auto": "Tự làm",
+    "approve": "Chờ duyệt",
+    "off": "Không làm"
+  },
+  "undoable": {
+    "yes": "Được",
+    "no": "Không",
+    "sometimes": "Phần lớn được"
+  },
+  "never": {
+    "refund": "Hoàn tiền",
+    "delete": "Xóa sản phẩm hoặc tư liệu",
+    "account": "Đổi tài khoản, thanh toán, cài đặt cửa hàng",
+    "topup": "Nạp tiền quảng cáo",
+    "captcha": "Giải mã xác minh"
+  }
 }
