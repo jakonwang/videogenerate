@@ -22,6 +22,7 @@ import {
   Check,
   Zap,
   WandSparkles,
+  Bot,
 } from "lucide-vue-next";
 import { storeToRefs } from "pinia";
 import TitleBar from "./components/TitleBar.vue";
@@ -89,7 +90,27 @@ const allNavItems = computed(() => [
     label: t("ai.nav.workbench"),
     active: route.path.startsWith("/home"),
   },
+  {
+    // AI 店长：角标是等你批准的件数
+    to: "/ai-manager",
+    icon: Bot,
+    label: t("aiManager.title"),
+    active: route.path.startsWith("/ai-manager"),
+    badge: aiManagerPending.value,
+  },
 ]);
+
+/** 侧边栏 AI 店长的角标：打开软件时读一次，店长有变化时再读 */
+const aiManagerPending = ref(0);
+let stopAiManagerWatch: (() => void) | undefined;
+async function refreshAiManagerPending() {
+  try {
+    const state = await window.api.contentHub.aiManagerState();
+    aiManagerPending.value = state.pending.filter((item) => item.status === "pending").length;
+  } catch {
+    // 电脑端不在线（网页）或店长还没用过：不显示角标
+  }
+}
 
 // 侧边栏按业务链路排：找商品（选品 → 商品）→ 做内容（素材 → 修图 → 出片 → 混剪）→ 卖出去（发布 → 店铺 → 复盘）。
 // 中文名统一四个字。复刻 / tk创意室 / 图生视频合成「智能出片」，模特库并进素材管理、
@@ -172,10 +193,15 @@ onMounted(() => {
     localStorage.getItem(APP_SIDEBAR_STORAGE_KEY) === "true";
   window.addEventListener("keydown", onGlobalKeydown);
   void aiProducer.init();
+  void refreshAiManagerPending();
+  stopAiManagerWatch = window.api.contentHub?.onChanged?.((event: { kind?: string }) => {
+    if (event?.kind === "aiManager") void refreshAiManagerPending();
+  });
 });
 
 onBeforeUnmount(() => {
   window.removeEventListener("keydown", onGlobalKeydown);
+  stopAiManagerWatch?.();
 });
 </script>
 

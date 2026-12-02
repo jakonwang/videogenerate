@@ -1,0 +1,85 @@
+/**
+ * AI 店长的大脑（一期）：一次对话，读目标、本月进度和候选清单，挑出今天该做的、排好先后，写三行简报。
+ * 只能在候选里挑：返回里不认识的编号一律丢掉；止损和提醒不能被丢掉。大模型出错就按固定规则排。
+ */
+import { extractJsonObjectText } from '../clone/aiResponse'
+import type { AiManagerBrief, AiManagerHighlightTag, AiManagerSettings, AiManagerStats } from '../../../shared/aiManager'
+import type { ManagerCandidate } from './candidates'
+
+export type CompleteFn = (input: { system: string; prompt: string }) => Promise<string>
+
+const TAGS: AiManagerHighlightTag[] = ['loss', 'winner', 'content', 'publish', 'info']
+
+function mustKeep(candidate: ManagerCandidate) {
+  return candidate.tool === 'reminder' || candidate.tool === 'ads_stop_loss'
+}
+
+function tagOf(candidate: ManagerCandidate): AiManagerHighlightTag {
+  if (candidate.tool === 'reminder' || candidate.tool === 'ads_stop_loss') return 'loss'
+  if (candidate.tool === 'ads_scale_up') return 'winner'
+  if (candidate.tool === 'publish_drafts') return 'publish'
+  if (candidate.payload.type === 'autopilot' && candidate.payload.proposal.kind === 'scale_winner') return 'winner'
+  return 'content'
+}
+
+/** 不用大模型时的简报：数一数今天有什么事 */
+export function ruleBrief(candidates: ManagerCandidate[], stats: AiManagerStats, settings: AiManagerSettings): AiManagerBrief {
+  const losses = candidates.filter((item) => tagOf(item) === 'loss').length
+  const content = candidates.filter((item) => item.tool === 'variants').length
+  const ads = candidates.filter((item) => item.area === 'ads' && item.tool !== 'reminder').length
+  const parts = [
+    losses ? `${losses} 件止损` : '',
+    content ? `${content} 件补素材` : '',
+    ads - Math.min(ads, losses) > 0 ? `${ads - Math.min(ads, losses)} 件投放调整` : '',
+    candidates.some((item) => item.tool === 'publish_drafts') ? '1 件发布' : '',
+  ].filter(Boolean)
+  const goal = settings.goals.monthlyGmv > 0
+    ? `本月投放 GMV ${Math.round(stats.adGmv)}，目标 ${Math.round(settings.goals.monthlyGmv)}（${Math.round((stats.adGmv / settings.goals.monthlyGmv) * 100)}%，时间过去 ${Math.round(stats.monthElapsed * 100)}%）。`
+    : ''
+  const summary = candidates.length ? `${goal}今天发现 ${candidates.length} 件事：${parts.join('、') || '其他'}。` : `${goal}今天没发现需要处理的事。`
+  return { summary, highlights: candidates.slice(0, 3).map((item) => ({ tag: tagOf(item), text: `${item.title}：${item.reason}`.slice(0, 120) })) }
+}
+
+export async function planDay(input: {
+  candidates: ManagerCandidate[]
+  settings: AiManagerSettings
+  stats: AiManagerStats
+  /** 你最近拒绝过的事（标题） */
+  rejected: string[]
+  complete: CompleteFn
+}): Promise<{ brief: AiManagerBrief; picks: ManagerCandidate[] }> {
+  const { candidates, settings, stats } = input
+  if (!candidates.length) return { brief: ruleBrief(candidates, stats, settings), picks: [] }
+  const system = [
+    '你是一家 TikTok 小店的 AI 店长。老板给了目标，你每天看一遍数据，决定今天先做什么。',
+    '只能从 candidates 里挑，用它们的 id，不能编新的事。',
+    '优先级：先止损，再补疲劳素材、放大赚钱的，再发布；离月目标越远越要放大爆款，利润低的不要放大。',
+    '老板最近拒绝过的同类事少提。',
+    '只返回 JSON：{"summary":"两三句话的今日简报","highlights":[{"tag":"loss|winner|content|publish|info","text":"一句话，带数字"}],"picks":["c1","c3"]}',
+    'highlights 最多 3 条；picks 按先后排序，不值得做的可以不选。全部用简体中文，不提系统内部名称。',
+  ].join('\n')
+  const prompt = JSON.stringify({
+    goals: settings.goals,
+    month: { adGmv: Math.round(stats.adGmv), adCost: Math.round(stats.adCost), roi: Number(stats.roi.toFixed(2)), elapsedPercent: Math.round(stats.monthElapsed * 100), tasksThisMonth: stats.tasksThisMonth },
+    rejectedRecently: input.rejected.slice(0, 20),
+    candidates: candidates.map((item) => ({ id: item.id, kind: item.tool, title: item.title, reason: item.reason, change: item.change })),
+  })
+  const raw = await input.complete({ system, prompt })
+  const parsed = JSON.parse(extractJsonObjectText(raw))
+  const byId = new Map(candidates.map((item) => [item.id, item]))
+  const picked: ManagerCandidate[] = []
+  for (const id of Array.isArray(parsed?.picks) ? parsed.picks : []) {
+    const item = byId.get(String(id))
+    if (item && !picked.includes(item)) picked.push(item)
+  }
+  // 止损和提醒不能被漏掉：没选上的按原顺序放到最前面
+  const kept = candidates.filter((item) => mustKeep(item) && !picked.includes(item))
+  const picks = [...kept, ...picked]
+  const summary = String(parsed?.summary || '').trim().slice(0, 400)
+  const highlights = (Array.isArray(parsed?.highlights) ? parsed.highlights : [])
+    .map((item: any) => ({ tag: TAGS.includes(item?.tag) ? item.tag : 'info', text: String(item?.text || '').trim().slice(0, 160) }))
+    .filter((item: { text: string }) => item.text)
+    .slice(0, 3)
+  if (!summary) throw new Error('AI 没有写简报')
+  return { brief: { summary, highlights }, picks }
+}

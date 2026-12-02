@@ -3,8 +3,6 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import {
-  ArrowRight,
-  BarChart3,
   Captions,
   CheckCircle2,
   ChevronRight,
@@ -17,17 +15,13 @@ import {
   Shirt,
   Stamp,
   Tag,
-  Infinity as InfinityIcon,
   Inbox,
   Layers,
   LayoutGrid,
   LineChart,
   Loader2,
   Music2,
-  Package,
-  Rocket,
   Scissors,
-  Search,
   SendHorizontal,
   ShieldCheck,
   ShoppingBag,
@@ -41,7 +35,7 @@ import {
 import heroImage from '@/assets/home-hero.webp'
 import { thumbnailUrl } from '@/lib/localMedia'
 import { useAiProducerStore } from '@/stores/aiProducer'
-import AutopilotDailyPanel from '../components/ai/AutopilotDailyPanel.vue'
+import AiManagerCard from '../components/ai/AiManagerCard.vue'
 import TrendChart from '../components/home/TrendChart.vue'
 import { formatKpi, kpiDeltaText, kpiDeltaTone } from '@/lib/overviewFormat'
 import type { AdsTotals, OverviewKpi, OverviewReport, OverviewSignal, OverviewTrend } from '../../../../shared/overviewReport'
@@ -165,18 +159,6 @@ const moreProblems = computed(() => Math.max(0, (overview.value?.problems.length
 function openSignal(signal: OverviewSignal) {
   void router.push(signal.route || '/insights')
 }
-
-// ── Autopilot pipeline ───────────────────────────────────────────────────────
-// Stations of the autopilot pipeline; each one opens the workspace where that stage can be done by hand.
-const autopilotStages = computed(() => [
-  { key: 'research', icon: Search, to: '/product-research' },
-  { key: 'product', icon: Package, to: '/products' },
-  { key: 'reference', icon: Download, to: '/plugins/video-parser-download' },
-  { key: 'video', icon: Clapperboard, to: '/clone' },
-  { key: 'review', icon: ShieldCheck, to: '/inbox' },
-  { key: 'publish', icon: SendHorizontal, to: '/publish' },
-  { key: 'insights', icon: BarChart3, to: '/insights' },
-].map((stage) => ({ ...stage, title: t(`ai.home.autopilot.stages.${stage.key}.title`), sub: t(`ai.home.autopilot.stages.${stage.key}.sub`) })))
 
 // ── Bottom row ───────────────────────────────────────────────────────────────
 // 工具箱只放「更多工具」里的小工具（主菜单里有的不重复放），名字和说明跟「更多工具」页一致
@@ -357,31 +339,8 @@ onBeforeUnmount(() => unsubscribe?.())
       </div>
     </section>
 
-    <!-- Autopilot pipeline -->
-    <section class="home-pipe" data-testid="home-autopilot">
-      <div class="home-pipe__intro">
-        <span class="home-pipe__logo"><InfinityIcon :size="30" /></span>
-        <span class="home-pipe__copy">
-          <strong>{{ t('ai.home.autopilot.title') }}</strong>
-          <small>{{ t('ai.home.autopilot.desc') }}</small>
-        </span>
-      </div>
-      <ol class="home-pipe__stages">
-        <li v-for="(stage, index) in autopilotStages" :key="stage.key" class="home-pipe__stage">
-          <button type="button" class="home-pipe__stop" :data-testid="`home-autopilot-stage-${stage.key}`" @click="router.push(stage.to)">
-            <span class="home-pipe__dot"><component :is="stage.icon" :size="18" /></span>
-            <strong>{{ index + 1 }}. {{ stage.title }}</strong>
-            <small>{{ stage.sub }}</small>
-          </button>
-          <ArrowRight v-if="index < autopilotStages.length - 1" :size="16" class="home-pipe__arrow" />
-        </li>
-      </ol>
-      <button type="button" class="home-pipe__start" data-testid="home-autopilot-start" @click="ai.open({ recipeId: 'autopilot' })">
-        <Rocket :size="17" /> {{ t('ai.home.autopilot.cta') }}
-      </button>
-    </section>
-    <!-- The daily plan is the pipeline's schedule, so it hangs off the pipeline as one block. -->
-    <AutopilotDailyPanel class="home-pipe-daily" />
+    <!-- AI 店长：开关和进度、今日简报、等你批准的事（代替原来的流水线条和每日自动驾驶） -->
+    <AiManagerCard />
 
     <!-- Brief · quick tools · continue -->
     <section class="home-row home-row--lower">
@@ -617,47 +576,6 @@ onBeforeUnmount(() => unsubscribe?.())
 .home-radar__item small { display: block; width: 100%; font-size: 12px; color: var(--theme-text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .home-radar__ok { display: flex; align-items: center; gap: 8px; margin: 0; padding: 12px; border-radius: 10px; background: color-mix(in srgb, var(--vg-green) 10%, transparent); color: var(--vg-green); font-size: 13px; }
 
-/* ── Pipeline ── */
-.home-pipe {
-  display: flex;
-  align-items: center;
-  gap: 22px;
-  padding: 16px 22px;
-  border: 1px solid color-mix(in srgb, var(--vg-accent) 35%, var(--theme-border));
-  border-radius: 16px;
-  background:
-    radial-gradient(60% 200% at 0% 50%, color-mix(in srgb, var(--vg-accent) 20%, transparent), transparent 60%),
-    radial-gradient(50% 200% at 100% 50%, color-mix(in srgb, var(--home-blue) 16%, transparent), transparent 60%),
-    var(--theme-panel);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--vg-accent) 25%, transparent);
-}
-/* Pipeline and daily plan read as one block: square seam, no gap, shared border. */
-.home-pipe:has(+ .home-pipe-daily) { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
-.home-pipe-daily {
-  margin-top: -14px;
-  padding: 12px 22px 14px;
-  border: 1px solid color-mix(in srgb, var(--vg-accent) 35%, var(--theme-border));
-  border-top: 1px dashed color-mix(in srgb, var(--vg-accent) 22%, transparent);
-  border-radius: 0 0 16px 16px;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--vg-accent) 6%, var(--theme-panel)), var(--theme-panel));
-  box-shadow: none;
-}
-.home-pipe__intro { display: flex; align-items: center; gap: 14px; flex: 0 1 320px; min-width: 0; }
-.home-pipe__logo { display: inline-flex; align-items: center; justify-content: center; width: 52px; height: 52px; flex-shrink: 0; border-radius: 14px; background: color-mix(in srgb, var(--vg-accent) 14%, transparent); border: 1px solid color-mix(in srgb, var(--vg-accent) 35%, transparent); color: var(--vg-accent); }
-.home-pipe__copy { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.home-pipe__copy strong { font-size: 19px; font-weight: 900; letter-spacing: .02em; }
-.home-pipe__copy small { font-size: 12px; line-height: 1.5; color: var(--theme-text-secondary); }
-.home-pipe__stages { display: flex; align-items: flex-start; flex: 1; min-width: 0; margin: 0; padding: 0; list-style: none; }
-.home-pipe__stage { display: flex; align-items: flex-start; flex: 1; min-width: 0; }
-.home-pipe__stop { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: 1; min-width: 0; padding: 0 2px; border: 0; background: none; color: var(--theme-text); font: inherit; text-align: center; cursor: pointer; }
-.home-pipe__dot { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin-bottom: 4px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--vg-accent) 55%, #fff 10%), color-mix(in srgb, var(--vg-accent) 25%, var(--theme-panel))); border: 1px solid color-mix(in srgb, var(--vg-accent) 60%, transparent); color: #fff; box-shadow: 0 0 16px color-mix(in srgb, var(--vg-accent) 35%, transparent); transition: transform .15s, box-shadow .15s; }
-.home-pipe__stop:hover .home-pipe__dot { transform: translateY(-2px); box-shadow: 0 0 24px color-mix(in srgb, var(--vg-accent) 60%, transparent); }
-.home-pipe__stop strong { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-.home-pipe__stop small { font-size: 11.5px; color: var(--theme-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-.home-pipe__arrow { flex-shrink: 0; margin-top: 12px; color: var(--theme-text-muted); }
-.home-pipe__start { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; height: 44px; padding: 0 26px; border: 0; border-radius: 12px; background: linear-gradient(100deg, #5eead4, var(--vg-accent)); color: #04221b; font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; box-shadow: 0 8px 24px color-mix(in srgb, var(--vg-accent) 40%, transparent), inset 0 1px 0 rgba(255, 255, 255, .45); transition: transform .15s; }
-.home-pipe__start:hover { transform: translateY(-1px); }
-
 /* ── Brief ── */
 .home-brief__list { display: flex; flex-direction: column; }
 .home-brief__item { display: flex; align-items: center; gap: 12px; width: 100%; padding: 9px 4px; border: 0; border-bottom: 1px solid color-mix(in srgb, var(--theme-text) 7%, transparent); background: none; color: var(--theme-text); font: inherit; text-align: left; cursor: pointer; }
@@ -724,9 +642,6 @@ onBeforeUnmount(() => unsubscribe?.())
   .home-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .home-row--data { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .home-trend { grid-column: 1 / -1; }
-  .home-pipe { flex-wrap: wrap; }
-  .home-pipe__intro { flex-basis: 100%; }
-  .home-pipe__stages { flex-basis: calc(100% - 200px); }
 }
 @media (max-width: 1120px) {
   .home-row--lower { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
@@ -737,7 +652,5 @@ onBeforeUnmount(() => unsubscribe?.())
   .home-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .home-row--data, .home-row--lower { grid-template-columns: minmax(0, 1fr); }
   .home-hero__copy { padding: 22px; }
-  .home-pipe__stages { flex-basis: 100%; overflow-x: auto; }
-  .home-pipe__stage { min-width: 92px; }
 }
 </style>

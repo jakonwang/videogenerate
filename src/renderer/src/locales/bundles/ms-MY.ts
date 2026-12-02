@@ -11,5 +11,6 @@ import bsx from '../batch-subtitle/ms-MY.json'
 import sellerInv from '../seller-inventory/ms-MY.json'
 import shops from '../shops/ms-MY.json'
 import lpTask from '../live-photo-task/ms-MY.json'
+import aiManager from '../ai-manager/ms-MY.json'
 
-export default { ...base, gmvMaxHelp, creatorHub, cloud, cloneUi, autoUi, ai, gmvV2, bsx, sellerInv, shops, lpTask }
+export default { ...base, aiManager, gmvMaxHelp, creatorHub, cloud, cloneUi, autoUi, ai, gmvV2, bsx, sellerInv, shops, lpTask }

@@ -1,6 +1,6 @@
 import { geelarkWarmup } from '../tiktok-publisher/geelarkWarmup'
 import { competitorRadar } from './competitorRadar'
-import { autopilot } from './autopilot'
+import { aiManager } from '../ai-manager/service'
 import { join } from 'node:path'
 import { Notification } from 'electron'
 import { getAppPaths } from '../../lib/paths'
@@ -119,17 +119,20 @@ async function runScheduledAutomations() {
   } catch (error) {
     console.warn('[content-hub] scheduled automation failed', error)
   }
-  // 每日自动驾驶：到点生成今日计划（自动模式在额度内直接执行）
+  // AI 店长（代替原来的每日自动驾驶）：到点看一遍全店，权限内的自己做，其余放进待批准
   try {
-    const result = await autopilot.runDaily()
-    if (result && (result.pending || result.started)) {
-      notify('自动驾驶', result.started
-        ? `已自动开始 ${result.started} 个任务${result.pending ? `，还有 ${result.pending} 条待你批准` : ''}`
-        : `今日计划已生成：${result.pending} 条待你批准，打开工作台查看`)
-      await emitChange('autopilot')
+    const run = await aiManager.runDaily()
+    if (run) {
+      const { done, pending } = run.counts
+      if (done || pending) {
+        notify('AI 店长', done
+          ? `今天已经做了 ${done} 件事${pending ? `，还有 ${pending} 件等你批准` : ''}`
+          : `今日计划已出：${pending} 件事等你批准，打开 AI 店长查看`)
+      }
+      await emitChange('aiManager')
     }
   } catch (error) {
-    console.warn('[content-hub] autopilot failed', error)
+    console.warn('[content-hub] ai manager failed', error)
   }
   // 云手机自动养号：给养号期内的 GeeLark TikTok 号建今天的养号任务
   try {
@@ -316,6 +319,41 @@ export const contentHubService = {
   async listBriefs(limit?: number) {
     return await briefs.list(limit)
   },
+  // ---------- AI 店长 ----------
+  async aiManagerState() {
+    return await aiManager.state()
+  },
+  /** 立即看一遍：在后台跑（要一两分钟），先返回当前状态，跑完发 aiManager 变更 */
+  async aiManagerRun() {
+    void aiManager.run('manual').catch((error) => console.warn('[ai-manager] run failed', error)).finally(() => void emitChange('aiManager'))
+    return await aiManager.state()
+  },
+  async aiManagerApprove(id: string) {
+    const result = await aiManager.approve(id)
+    await emitChange('aiManager')
+    return result
+  },
+  async aiManagerApproveAll() {
+    const result = await aiManager.approveAll()
+    await emitChange('aiManager')
+    return result
+  },
+  async aiManagerSkip(id: string) {
+    const result = await aiManager.skip(id)
+    await emitChange('aiManager')
+    return result
+  },
+  async aiManagerUndo(actionId: string) {
+    const result = await aiManager.undo(actionId)
+    await emitChange('aiManager')
+    return result
+  },
+  async aiManagerSaveSettings(input: Partial<import('../../../shared/aiManager').AiManagerSettings>) {
+    const result = await aiManager.saveSettings(input || {})
+    await emitChange('aiManager')
+    return result
+  },
+
   async getAutomationSettings() {
     return await readSettings()
   },

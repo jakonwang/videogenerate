@@ -23,6 +23,11 @@ const router = createRouter({
         { path: "", redirect: { name: "home" } },
         { path: "home", name: "home", component: HomeView },
         {
+          path: "ai-manager",
+          name: "ai-manager",
+          component: () => import("@/ui/views/AiManagerView.vue"),
+        },
+        {
           path: "inbox",
           name: "inbox",
           component: () => import("@/ui/views/ReviewInboxView.vue"),

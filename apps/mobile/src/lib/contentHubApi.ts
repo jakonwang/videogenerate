@@ -169,6 +169,14 @@ export function installContentHubApi() {
     autopilotApprove: viaDesktop('autopilotApprove'),
     autopilotSkip: viaDesktop('autopilotSkip'),
     autopilotSaveSettings: viaDesktop('autopilotSaveSettings'),
+    // AI 店长：在电脑上跑，网页上看、批准、撤销、改设置
+    aiManagerState: viaDesktop('aiManagerState'),
+    aiManagerRun: viaDesktop('aiManagerRun'),
+    aiManagerApprove: viaDesktop('aiManagerApprove'),
+    aiManagerApproveAll: viaDesktop('aiManagerApproveAll'),
+    aiManagerSkip: viaDesktop('aiManagerSkip'),
+    aiManagerUndo: viaDesktop('aiManagerUndo'),
+    aiManagerSaveSettings: viaDesktop('aiManagerSaveSettings'),
     // 选品「竞品雷达」：关注列表和爆款检测在电脑上
     radarState: viaDesktop('radarState'),
     radarAdd: viaDesktop('radarAdd'),

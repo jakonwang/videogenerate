@@ -204,6 +204,17 @@ async function planFor(proposal: AutopilotProposal): Promise<{ content: string; 
   }
 }
 
+/** AI 店长复用：把一条建议交给 AI 制片人执行（建计划并替用户批准） */
+export async function startAutopilotRun(proposal: AutopilotProposal) {
+  return startRun(proposal)
+}
+
+/** AI 店长复用：AI 制片人那边这次执行跑到哪了（completed / failed / cancelled / 其他） */
+export async function autopilotRunStatus(runId: string): Promise<{ status: string; error?: string }> {
+  const detail: any = await deps.agent.getRun(runId)
+  return { status: String(detail?.run?.status || ''), error: detail?.run?.error ? String(detail.run.error) : undefined }
+}
+
 async function startRun(proposal: AutopilotProposal) {
   const plan = await planFor(proposal)
   const conversation = await deps.agent.createConversation({ title: `自动驾驶 · ${proposal.title}`.slice(0, 80), context: plan.context })

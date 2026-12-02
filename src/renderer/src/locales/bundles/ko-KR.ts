@@ -11,5 +11,6 @@ import bsx from '../batch-subtitle/ko-KR.json'
 import sellerInv from '../seller-inventory/ko-KR.json'
 import shops from '../shops/ko-KR.json'
 import lpTask from '../live-photo-task/ko-KR.json'
+import aiManager from '../ai-manager/ko-KR.json'
 
-export default { ...base, gmvMaxHelp, creatorHub, cloud, cloneUi, autoUi, ai, gmvV2, bsx, sellerInv, shops, lpTask }
+export default { ...base, aiManager, gmvMaxHelp, creatorHub, cloud, cloneUi, autoUi, ai, gmvV2, bsx, sellerInv, shops, lpTask }

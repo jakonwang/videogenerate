@@ -1475,6 +1475,13 @@ const api = {
     autopilotApprove: (id: string) => ipcRenderer.invoke('contentHub:autopilotApprove', id) as Promise<import('../shared/autopilot').AutopilotProposal>,
     autopilotSkip: (id: string) => ipcRenderer.invoke('contentHub:autopilotSkip', id) as Promise<import('../shared/autopilot').AutopilotProposal>,
     autopilotSaveSettings: (settings: Partial<import('../shared/autopilot').AutopilotSettings>) => ipcRenderer.invoke('contentHub:autopilotSaveSettings', settings) as Promise<import('../shared/autopilot').AutopilotSettings>,
+    aiManagerState: () => ipcRenderer.invoke('contentHub:aiManagerState') as Promise<import('../shared/aiManager').AiManagerState>,
+    aiManagerRun: () => ipcRenderer.invoke('contentHub:aiManagerRun') as Promise<import('../shared/aiManager').AiManagerState>,
+    aiManagerApprove: (id: string) => ipcRenderer.invoke('contentHub:aiManagerApprove', id) as Promise<import('../shared/aiManager').AiManagerProposal>,
+    aiManagerApproveAll: () => ipcRenderer.invoke('contentHub:aiManagerApproveAll') as Promise<{ ok: number; failed: number }>,
+    aiManagerSkip: (id: string) => ipcRenderer.invoke('contentHub:aiManagerSkip', id) as Promise<import('../shared/aiManager').AiManagerProposal>,
+    aiManagerUndo: (actionId: string) => ipcRenderer.invoke('contentHub:aiManagerUndo', actionId) as Promise<import('../shared/aiManager').AiManagerAction>,
+    aiManagerSaveSettings: (settings: Partial<import('../shared/aiManager').AiManagerSettings>) => ipcRenderer.invoke('contentHub:aiManagerSaveSettings', settings) as Promise<import('../shared/aiManager').AiManagerSettings>,
     creativeGenes: (productId: string) =>
       ipcRenderer.invoke('contentHub:creativeGenes', productId) as Promise<{ report: import('../shared/creativeGenes').GeneReport | null; pending: number; job: CreativeGeneJob | null }>,
     analyzeCreativeGenes: (productId: string) => ipcRenderer.invoke('contentHub:analyzeCreativeGenes', productId) as Promise<CreativeGeneJob>,

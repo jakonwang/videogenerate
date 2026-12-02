@@ -1,0 +1,116 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { ChevronDown, Clock3, Film, LayoutGrid, Send, ShieldCheck, TrendingUp } from 'lucide-vue-next'
+import { AI_MANAGER_TOOLS, type AiManagerArea, type AiManagerPermission, type AiManagerToolKey } from '../../../../../shared/aiManager'
+import type { useAiManager } from './useAiManager'
+
+/** 设置：默认只露出按区域的开关和运行时间；每件事的权限和上限收在「高级设置」 */
+const props = defineProps<{ manager: ReturnType<typeof useAiManager> }>()
+const { t } = useI18n()
+const { state, save } = props.manager
+
+const settings = computed(() => state.value!.settings)
+const AREAS: Array<{ key: AiManagerArea; icon: unknown }> = [
+  { key: 'content', icon: Film },
+  { key: 'publish', icon: Send },
+  { key: 'ads', icon: TrendingUp },
+]
+const PERMISSIONS: AiManagerPermission[] = ['auto', 'approve', 'off']
+const setArea = (area: AiManagerArea, on: boolean) => save({ areas: { ...settings.value.areas, [area]: on } })
+const setPermission = (tool: AiManagerToolKey, mode: AiManagerPermission) => save({ permissions: { ...settings.value.permissions, [tool]: mode } })
+const setLimit = (tool: AiManagerToolKey, value: string) => save({ limits: { ...settings.value.limits, [tool]: Number(value) || 0 } })
+</script>
+
+<template>
+  <section class="aim-set" data-testid="ai-manager-settings">
+    <div class="aim-set__grid">
+      <div class="vg-card aim-set__card">
+        <h3><LayoutGrid :size="16" /> {{ t('aiManager.settings.areas') }}</h3>
+        <div v-for="area in AREAS" :key="area.key" class="aim-set__area">
+          <span class="aim-set__icon"><component :is="area.icon" :size="16" /></span>
+          <div><strong>{{ t(`aiManager.area.${area.key}`) }}</strong><small>{{ t(`aiManager.settings.areaDesc.${area.key}`) }}</small></div>
+          <button type="button" class="vg-switch" :class="{ 'is-on': settings.areas[area.key] }" :aria-label="t(`aiManager.area.${area.key}`)" :data-testid="`ai-manager-area-${area.key}`" @click="setArea(area.key, !settings.areas[area.key])"><span class="vg-switch__track"></span></button>
+        </div>
+        <p class="vg-muted aim-set__later">{{ t('aiManager.settings.later') }}</p>
+      </div>
+
+      <div class="vg-card aim-set__card">
+        <h3><Clock3 :size="16" /> {{ t('aiManager.settings.when') }}</h3>
+        <div class="aim-set__row">
+          <div>{{ t('aiManager.settings.daily') }}<small>{{ t('aiManager.settings.dailyDesc') }}</small></div>
+          <select class="vg-select vg-select--sm" :value="settings.hour" :aria-label="t('aiManager.settings.daily')" @change="save({ hour: Number(($event.target as HTMLSelectElement).value) })">
+            <option v-for="h in 24" :key="h - 1" :value="h - 1">{{ String(h - 1).padStart(2, '0') }}:00</option>
+          </select>
+        </div>
+        <div class="aim-set__row">
+          <div>{{ t('aiManager.settings.useAi') }}<small>{{ t('aiManager.settings.useAiDesc') }}</small></div>
+          <button type="button" class="vg-switch" :class="{ 'is-on': settings.useAi }" :aria-label="t('aiManager.settings.useAi')" @click="save({ useAi: !settings.useAi })"><span class="vg-switch__track"></span></button>
+        </div>
+        <div class="aim-set__row">
+          <div>{{ t('aiManager.settings.hourly') }}<small>{{ t('aiManager.settings.hourlyDesc') }}</small></div>
+          <span class="vg-pill">{{ t('aiManager.settings.soon') }}</span>
+        </div>
+      </div>
+    </div>
+
+    <details class="vg-card aim-set__adv">
+      <summary><ShieldCheck :size="16" /> {{ t('aiManager.settings.advanced') }} <small class="vg-muted">{{ t('aiManager.settings.advancedDesc') }}</small><ChevronDown :size="16" class="aim-set__chev" /></summary>
+      <div class="vg-table-wrap aim-set__table">
+        <table class="vg-table">
+          <thead><tr><th>{{ t('aiManager.settings.tool') }}</th><th>{{ t('aiManager.settings.how') }}</th><th>{{ t('aiManager.settings.limit') }}</th><th>{{ t('aiManager.settings.guard') }}</th><th>{{ t('aiManager.settings.undo') }}</th></tr></thead>
+          <tbody>
+            <tr v-for="tool in AI_MANAGER_TOOLS" :key="tool.key">
+              <td><b>{{ t(`aiManager.tool.${tool.key}.label`) }}</b><small>{{ t(`aiManager.tool.${tool.key}.desc`) }}</small></td>
+              <td>
+                <div class="vg-seg vg-seg--sm">
+                  <button v-for="mode in PERMISSIONS" :key="mode" type="button" class="vg-seg__btn" :class="{ 'is-active': settings.permissions[tool.key] === mode }" :data-testid="`ai-manager-perm-${tool.key}-${mode}`" @click="setPermission(tool.key, mode)">{{ t(`aiManager.permission.${mode}`) }}</button>
+                </div>
+              </td>
+              <td><span class="aim-set__limit"><input class="vg-input vg-input--sm" type="number" min="0" :max="tool.maxLimit" :value="settings.limits[tool.key]" :aria-label="t('aiManager.settings.limit')" @change="setLimit(tool.key, ($event.target as HTMLInputElement).value)" /><small>{{ t('aiManager.settings.perDay') }}</small></span></td>
+              <td class="aim-set__guard">{{ t(`aiManager.tool.${tool.key}.guard`) }}</td>
+              <td>{{ t(`aiManager.undoable.${tool.undoable}`) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="aim-set__limits-note vg-muted">{{ t('aiManager.settings.limitNote') }}</p>
+      <div class="aim-set__never">
+        <span class="vg-muted">{{ t('aiManager.settings.never') }}</span>
+        <span v-for="key in ['refund', 'delete', 'account', 'topup', 'captcha']" :key="key" class="vg-pill">{{ t(`aiManager.never.${key}`) }}</span>
+      </div>
+    </details>
+  </section>
+</template>
+
+<style scoped>
+.aim-set { display: flex; flex-direction: column; gap: 14px; }
+.aim-set__grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(300px, 1fr); gap: 14px; align-items: start; }
+.aim-set__card { display: flex; flex-direction: column; padding: 12px 16px; }
+.aim-set__card h3, .aim-set__adv summary { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 14px; font-weight: 700; color: var(--theme-text); }
+.aim-set__card h3 svg, .aim-set__adv summary > svg:first-child { color: var(--vg-accent); }
+.aim-set__area { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--theme-divider); }
+.aim-set__icon { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid color-mix(in srgb, var(--vg-accent) 22%, transparent); border-radius: 10px; background: color-mix(in srgb, var(--vg-accent) 14%, var(--theme-panel)); color: var(--vg-accent); }
+.aim-set__area strong { display: block; font-size: 13px; color: var(--theme-text); }
+.aim-set__area small, .aim-set__row small { display: block; font-size: 12px; color: var(--theme-text-muted); }
+.aim-set__later { margin: 10px 0 2px; font-size: 12px; }
+.aim-set__row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--theme-divider); font-size: 13px; color: var(--theme-text); }
+.aim-set__row:last-child, .aim-set__area:last-of-type { border-bottom: 0; }
+.aim-set__adv { padding: 0; }
+.aim-set__adv summary { margin: 0; padding: 12px 16px; list-style: none; cursor: pointer; }
+.aim-set__adv summary::-webkit-details-marker { display: none; }
+.aim-set__adv summary small { font-weight: 400; font-size: 12px; }
+.aim-set__chev { margin-left: auto; color: var(--theme-text-muted); transition: transform .15s; }
+.aim-set__adv[open] .aim-set__chev { transform: rotate(180deg); }
+.aim-set__table { overflow-x: auto; border-top: 1px solid var(--theme-border); }
+.aim-set__table table { min-width: 860px; }
+.aim-set__table td { vertical-align: middle; font-size: 12.5px; }
+.aim-set__table td b { display: block; color: var(--theme-text); }
+.aim-set__table td small { display: block; font-size: 11.5px; color: var(--theme-text-muted); }
+.aim-set__limit { display: inline-flex; align-items: center; gap: 6px; }
+.aim-set__limit .vg-input { width: 64px; }
+.aim-set__guard { max-width: 280px; color: var(--theme-text-secondary); }
+.aim-set__limits-note { margin: 0; padding: 10px 16px 0; font-size: 12px; }
+.aim-set__never { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 12px 16px 14px; font-size: 12px; }
+@media (max-width: 1000px) { .aim-set__grid { grid-template-columns: minmax(0, 1fr); } }
+</style>

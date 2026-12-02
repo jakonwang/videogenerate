@@ -1,0 +1,486 @@
+/**
+ * AI 店长（一期，跑在电脑主进程）：每天到点看一遍，权限内的自己做，超出的放进「待批准」，每件事都记进「做过的事」。
+ *
+ * 护栏顺序（全部在代码里）：区域开关 → 这件事的权限（不做的直接不提）→ 工作方式（只建议就全部等批准）
+ *   → 权限是等批准 → 今天自动做的次数到上限 → 本月生成任务到上限 → 才自动执行。
+ * 你批准的不受每日上限限制（那是你自己的决定）；你拒绝的 7 天内不再提。
+ * 代替原来的「每日自动驾驶」：首次读取时把它的设置搬过来，以后由这里定时运行。
+ */
+import { randomUUID } from 'node:crypto'
+import {
+  AI_MANAGER_TOOLS,
+  aiManagerDayKey,
+  aiManagerTool,
+  normalizeAiManagerSettings,
+  type AiManagerAction,
+  type AiManagerProposal,
+  type AiManagerRun,
+  type AiManagerSettings,
+  type AiManagerState,
+  type AiManagerStats,
+  type AiManagerToolKey,
+} from '../../../shared/aiManager'
+import { normalizeAutopilotSettings, type AutopilotDay, type AutopilotSettings } from '../../../shared/autopilot'
+import { createJsonStore } from '../content-hub/stores'
+import { autopilot, autopilotRunStatus, generateProposals, startAutopilotRun } from '../content-hub/autopilot'
+import { gmvMaxRepo } from '../tiktok-gmv-max/sqlite'
+import { gmvMaxService } from '../tiktok-gmv-max/service'
+import { cloneRepo } from '../clone/repo'
+import { generateChatCompletion } from '../clone/unifiedChat'
+import { candidatesFromAutopilot, candidatesFromGmv, finalizeCandidates, type CandidatePayload, type ManagerCandidate } from './candidates'
+import { planDay, ruleBrief, type CompleteFn } from './brain'
+
+const DAY = 86_400_000
+const PROPOSAL_TTL = 2 * DAY
+const SKIP_MEMORY = 7 * DAY
+const UNDO_WINDOW = 7 * DAY
+const KEEP_RUNS = 60
+const KEEP_PROPOSALS_DAYS = 14
+const KEEP_ACTIONS = 500
+
+type StoredProposal = AiManagerProposal & { payload: CandidatePayload }
+type Db = {
+  schemaVersion: 1
+  settings: AiManagerSettings
+  migrated: boolean
+  runs: AiManagerRun[]
+  proposals: StoredProposal[]
+  actions: AiManagerAction[]
+  skipped: Array<{ key: string; title: string; at: number }>
+}
+
+const store = createJsonStore<Db>('ai-manager.json', () => ({ schemaVersion: 1, settings: normalizeAiManagerSettings(), migrated: false, runs: [], proposals: [], actions: [], skipped: [] }), (db) => ({
+  schemaVersion: 1,
+  settings: normalizeAiManagerSettings(db?.settings),
+  migrated: Boolean(db?.migrated),
+  runs: Array.isArray(db?.runs) ? db.runs : [],
+  proposals: Array.isArray(db?.proposals) ? db.proposals : [],
+  actions: Array.isArray(db?.actions) ? db.actions : [],
+  skipped: Array.isArray(db?.skipped) ? db.skipped : [],
+}))
+
+/* ------------------------------------------------------------------ 依赖（测试可替换） */
+
+type Deps = {
+  now: () => number
+  autopilotSettings: () => Promise<AutopilotSettings>
+  autopilotProposals: (now: number, history: AutopilotDay[], settings: AutopilotSettings) => Promise<import('../../../shared/autopilot').AutopilotProposal[]>
+  gmv: () => { recommendations: import('../tiktok-gmv-max/types').GmvMaxRecommendation[]; campaigns: import('../tiktok-gmv-max/types').GmvMaxCampaign[] }
+  adTotals: (fromDay: string, toDay: string) => { gmv: number; cost: number }
+  startVariant: (proposal: import('../../../shared/autopilot').AutopilotProposal) => Promise<{ runId: string; conversationId: string }>
+  variantStatus: (runId: string) => Promise<{ status: string; error?: string }>
+  approveGmv: (id: string) => Promise<{ status?: string; lastError?: string }>
+  rejectGmv: (id: string) => Promise<unknown>
+  rollbackGmv: (id: string) => Promise<{ status?: string; lastError?: string }>
+  complete: CompleteFn
+}
+
+const defaultDeps: Deps = {
+  now: () => Date.now(),
+  autopilotSettings: async () => autopilot.settings(),
+  autopilotProposals: async (now, history, settings) => generateProposals(now, history, settings),
+  gmv: () => {
+    try {
+      return { recommendations: gmvMaxRepo.listRecommendations(), campaigns: gmvMaxRepo.listCampaigns() }
+    } catch {
+      return { recommendations: [], campaigns: [] }
+    }
+  },
+  adTotals: (fromDay, toDay) => {
+    try {
+      let gmv = 0
+      let cost = 0
+      for (const row of gmvMaxRepo.listMetricsRange(fromDay, toDay)) {
+        gmv += Number(row.grossRevenue) || 0
+        cost += Number(row.cost) || 0
+      }
+      return { gmv, cost }
+    } catch {
+      return { gmv: 0, cost: 0 }
+    }
+  },
+  startVariant: async (proposal) => startAutopilotRun(proposal),
+  variantStatus: async (runId) => autopilotRunStatus(runId),
+  approveGmv: async (id) => gmvMaxService.approveRecommendation(id),
+  rejectGmv: async (id) => gmvMaxService.rejectRecommendation(id),
+  rollbackGmv: async (id) => gmvMaxService.rollbackAction(id),
+  complete: async ({ system, prompt }) => {
+    const credentials = await cloneRepo.getCredentials()
+    return (await generateChatCompletion({ credentials, system, prompt, timeoutMs: 90_000 })).content
+  },
+}
+let deps: Deps = defaultDeps
+export function setAiManagerTestDependencies(next: Partial<Deps>) {
+  deps = { ...defaultDeps, ...next }
+  store.resetCache()
+}
+
+/* ------------------------------------------------------------------ 小工具 */
+
+const monthStart = (now: number) => {
+  const d = new Date(now)
+  return new Date(d.getFullYear(), d.getMonth(), 1).getTime()
+}
+const errorText = (error: unknown) => String((error as Error)?.message || error).slice(0, 300)
+const countsAsWork = (action: AiManagerAction) => action.by !== 'blocked' && action.status !== 'failed'
+
+function computeStats(db: Db, now: number): AiManagerStats {
+  const start = monthStart(now)
+  const today = aiManagerDayKey(now)
+  const totals = deps.adTotals(aiManagerDayKey(start), today)
+  const d = new Date(now)
+  const daysInMonth = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()
+  const autoToday = Object.fromEntries(AI_MANAGER_TOOLS.map((tool) => [tool.key, 0])) as Record<AiManagerToolKey, number>
+  let tasksThisMonth = 0
+  for (const action of db.actions) {
+    if (!countsAsWork(action)) continue
+    if (action.at >= start && aiManagerTool(action.tool)?.generation) tasksThisMonth += 1
+    if (action.by === 'auto' && aiManagerDayKey(action.at) === today) autoToday[action.tool] += 1
+  }
+  return {
+    month: today.slice(0, 7),
+    adGmv: totals.gmv,
+    adCost: totals.cost,
+    roi: totals.cost > 0 ? totals.gmv / totals.cost : 0,
+    monthElapsed: Math.min(1, (d.getDate() - 1 + d.getHours() / 24) / daysInMonth),
+    tasksThisMonth,
+    autoToday,
+  }
+}
+
+/** 自动驾驶的「3 天内同一条素材不重复」靠历史判断：用店长做过的事拼一份给它 */
+function historyFromActions(actions: AiManagerAction[]): AutopilotDay[] {
+  const proposals = actions
+    .filter((item) => item.key?.startsWith('autopilot:') && countsAsWork(item))
+    .map((item) => {
+      const [, kind, target] = item.key!.split(':')
+      return { id: item.id, kind, creativeId: /^\d{8,25}$/.test(target || '') ? target : undefined, title: item.title, reason: item.reason, action: { type: 'route', route: '' }, status: 'done', decidedAt: item.at } as any
+    })
+  return proposals.length ? [{ day: 'ai-manager', generatedAt: 0, proposals }] : []
+}
+
+function stripPayload(item: StoredProposal): AiManagerProposal {
+  const { payload: _payload, ...rest } = item
+  return rest
+}
+
+/** 第一次用：把「每日自动驾驶」的设置搬过来 */
+async function migrateIfNeeded() {
+  const db = await store.read()
+  if (db.migrated) return
+  let old: AutopilotSettings | null = null
+  try {
+    old = normalizeAutopilotSettings(await deps.autopilotSettings())
+  } catch {
+    old = null
+  }
+  await store.mutate((state) => {
+    if (state.migrated) return
+    if (old) {
+      state.settings = normalizeAiManagerSettings({
+        ...state.settings,
+        enabled: old.enabled,
+        hour: old.hour,
+        mode: old.mode,
+        limits: { ...state.settings.limits, variants: old.maxTasksPerDay },
+        permissions: { ...state.settings.permissions, publish_drafts: old.includePublish ? state.settings.permissions.publish_drafts : 'off' },
+      })
+    }
+    state.migrated = true
+  })
+}
+
+/* ------------------------------------------------------------------ 执行 */
+
+async function execute(input: { key?: string; tool: AiManagerToolKey; title: string; reason: string; change?: AiManagerProposal['change']; route?: string; payload: CandidatePayload; by: 'auto' | 'approved'; runId?: string }): Promise<AiManagerAction> {
+  const now = deps.now()
+  const action: AiManagerAction = { id: randomUUID(), at: now, runId: input.runId, key: input.key, tool: input.tool, title: input.title, reason: input.reason, change: input.change, by: input.by, status: 'running', route: input.route }
+  try {
+    if (input.payload.type === 'autopilot') {
+      const started = await deps.startVariant(input.payload.proposal)
+      action.agentRunId = started.runId
+      action.conversationId = started.conversationId
+      action.result = input.tool === 'publish_drafts' ? '已交给 AI 制片人建发布草稿' : '已交给 AI 制片人出片，做完会进审核收件箱'
+    } else if (input.payload.type === 'gmv') {
+      const result = await deps.approveGmv(input.payload.recommendationId)
+      if (result?.status === 'failed') throw new Error(result.lastError || 'GMV MAX 没有改成功')
+      action.status = 'done'
+      action.result = 'GMV MAX 已改好，并核对了 TikTok 上的实际状态'
+      if (input.payload.reversible) action.undo = { kind: 'gmv_rollback', recommendationId: input.payload.recommendationId, until: now + UNDO_WINDOW }
+    } else {
+      throw new Error('提醒不需要执行')
+    }
+  } catch (error) {
+    action.status = 'failed'
+    action.result = errorText(error)
+  }
+  await store.mutate((db) => {
+    db.actions = [action, ...db.actions].slice(0, KEEP_ACTIONS)
+  })
+  return action
+}
+
+let running = false
+
+export const aiManager = {
+  async state(): Promise<AiManagerState> {
+    await migrateIfNeeded()
+    await this.sync()
+    await this.expire()
+    const db = await store.read()
+    const now = deps.now()
+    const today = aiManagerDayKey(now)
+    const runs = [...db.runs].sort((a, b) => b.startedAt - a.startedAt)
+    return {
+      settings: db.settings,
+      stats: computeStats(db, now),
+      latestRun: runs[0] || null,
+      runsToday: runs.filter((run) => run.day === today),
+      pending: db.proposals.filter((item) => item.status === 'pending' || item.status === 'running' || item.status === 'failed').map(stripPayload),
+      recentDecided: db.proposals.filter((item) => ['done', 'skipped', 'acknowledged'].includes(item.status) && (item.decidedAt || 0) > now - DAY).map(stripPayload),
+      actions: db.actions.slice(0, 200),
+      running,
+    }
+  },
+
+  async saveSettings(patch: Partial<AiManagerSettings>) {
+    await migrateIfNeeded()
+    return store.mutate((db) => {
+      const current = db.settings
+      db.settings = normalizeAiManagerSettings({
+        ...current,
+        ...patch,
+        areas: { ...current.areas, ...(patch.areas || {}) },
+        permissions: { ...current.permissions, ...(patch.permissions || {}) },
+        limits: { ...current.limits, ...(patch.limits || {}) },
+        goals: { ...current.goals, ...(patch.goals || {}) },
+      })
+      return db.settings
+    })
+  },
+
+  /** 看一遍全店：收候选 → 大模型排序写简报 → 按护栏执行或放进待批准 */
+  async run(trigger: 'daily' | 'manual' = 'manual'): Promise<AiManagerRun> {
+    if (running) throw new Error('店长正在看，请稍等')
+    running = true
+    await migrateIfNeeded()
+    const now = deps.now()
+    const run: AiManagerRun = { id: randomUUID(), day: aiManagerDayKey(now), trigger, startedAt: now, status: 'running', usedAi: false, counts: { done: 0, pending: 0, blocked: 0 } }
+    try {
+      await store.mutate((db) => { db.runs = [run, ...db.runs].slice(0, KEEP_RUNS) })
+      const db = await store.read()
+      const settings = db.settings
+      const skipped = db.skipped.filter((item) => item.at > now - SKIP_MEMORY)
+
+      // 1. 收候选（区域关了、权限是「不做」的事直接不提）
+      const autopilotSettings = normalizeAutopilotSettings({ enabled: true, includePublish: true })
+      const fromAutopilot = await deps.autopilotProposals(now, historyFromActions(db.actions), autopilotSettings).catch(() => [])
+      const gmv = candidatesFromGmv({ ...deps.gmv(), settings, now })
+      const allowed = (tool: AiManagerToolKey | 'reminder', area: keyof AiManagerSettings['areas']) =>
+        settings.areas[area] && (tool === 'reminder' || settings.permissions[tool] !== 'off')
+      const candidates = finalizeCandidates(
+        [...candidatesFromAutopilot(fromAutopilot), ...gmv.candidates].filter((item) => allowed(item.tool, item.area)),
+        new Set(skipped.map((item) => item.key)),
+      )
+      const blocked = gmv.blocked.filter((item) => allowed(item.tool, 'ads'))
+
+      // 2. 大模型挑、排、写简报；出错就按规则
+      const stats = computeStats(db, now)
+      let picks: ManagerCandidate[] = candidates
+      run.brief = ruleBrief(candidates, stats, settings)
+      if (settings.useAi && candidates.length) {
+        try {
+          const planned = await planDay({ candidates, settings, stats, rejected: skipped.map((item) => item.title), complete: deps.complete })
+          picks = planned.picks
+          run.brief = planned.brief
+          run.usedAi = true
+        } catch (error) {
+          run.aiError = errorText(error)
+        }
+      }
+
+      // 3. 旧的待批准被今天的新计划替换（还成立的会重新出现）
+      await store.mutate((state) => {
+        for (const item of state.proposals) {
+          if (item.status === 'pending') { item.status = 'expired'; item.error = '已被新的计划替换'; item.decidedAt = now }
+        }
+        // 被护栏拦下的记一笔（同一件事一天只记一次）
+        for (const item of blocked) {
+          const already = state.actions.some((action) => action.by === 'blocked' && action.title === item.title && aiManagerDayKey(action.at) === run.day)
+          if (already) continue
+          state.actions.unshift({ id: randomUUID(), at: now, runId: run.id, tool: item.tool, title: item.title, reason: item.reason, change: item.change, by: 'blocked', status: 'blocked', result: item.reason })
+          run.counts.blocked += 1
+        }
+      })
+
+      // 4. 按护栏逐条决定
+      const used = { ...stats.autoToday }
+      let tasks = stats.tasksThisMonth
+      const proposals: StoredProposal[] = []
+      const propose = (candidate: ManagerCandidate, waitReason: AiManagerProposal['waitReason']) => {
+        proposals.push({
+          id: randomUUID(), runId: run.id, key: candidate.key, tool: candidate.tool, area: candidate.area, title: candidate.title, reason: candidate.reason,
+          change: candidate.change, guard: candidate.guard, waitReason, undoable: candidate.undoable, route: candidate.route,
+          status: 'pending', createdAt: now, expiresAt: now + PROPOSAL_TTL, payload: candidate.payload,
+        })
+      }
+      for (const candidate of picks) {
+        if (candidate.tool === 'reminder') { propose(candidate, 'reminder'); continue }
+        const tool = aiManagerTool(candidate.tool)
+        if (settings.mode === 'suggest') { propose(candidate, 'suggest_mode'); continue }
+        if (settings.permissions[tool.key] === 'approve' || candidate.forceApprove) { propose(candidate, 'needs_approval'); continue }
+        if (used[tool.key] >= settings.limits[tool.key]) { propose(candidate, 'over_limit'); continue }
+        if (tool.generation && tasks >= settings.goals.monthlyTaskCap) { propose(candidate, 'over_monthly_cap'); continue }
+        const action = await execute({ ...candidate, tool: tool.key, by: 'auto', runId: run.id })
+        if (action.status !== 'failed') {
+          used[tool.key] += 1
+          if (tool.generation) tasks += 1
+        }
+        run.counts.done += 1
+      }
+      run.counts.pending = proposals.length
+      run.status = 'done'
+      run.finishedAt = deps.now()
+      await store.mutate((state) => {
+        const cutoff = now - KEEP_PROPOSALS_DAYS * DAY
+        state.proposals = [...proposals, ...state.proposals.filter((item) => item.createdAt > cutoff)]
+        state.runs = state.runs.map((item) => (item.id === run.id ? run : item))
+      })
+      return run
+    } catch (error) {
+      run.status = 'failed'
+      run.error = errorText(error)
+      run.finishedAt = deps.now()
+      await store.mutate((state) => { state.runs = state.runs.map((item) => (item.id === run.id ? run : item)) })
+      throw error
+    } finally {
+      running = false
+    }
+  },
+
+  /** 到点了而且今天还没看过：看一遍。返回要通知的内容（没运行返回 null） */
+  async runDaily(now = deps.now()): Promise<AiManagerRun | null> {
+    await migrateIfNeeded()
+    const db = await store.read()
+    if (!db.settings.enabled || running || new Date(now).getHours() < db.settings.hour) return null
+    const today = aiManagerDayKey(now)
+    if (db.runs.some((item) => item.day === today && item.trigger === 'daily')) return null
+    return this.run('daily')
+  },
+
+  async approve(id: string) {
+    const db = await store.read()
+    const proposal = db.proposals.find((item) => item.id === id)
+    if (!proposal) throw new Error('这条不存在或已过期')
+    if (proposal.status !== 'pending' && proposal.status !== 'failed') throw new Error('这条已经处理过了')
+    const now = deps.now()
+    if (proposal.tool === 'reminder') {
+      return store.mutate((state) => {
+        const item = state.proposals.find((entry) => entry.id === id)!
+        item.status = 'acknowledged'
+        item.decidedAt = now
+        return stripPayload(item)
+      })
+    }
+    await store.mutate((state) => {
+      const item = state.proposals.find((entry) => entry.id === id)!
+      item.status = 'running'
+      item.decidedAt = now
+      item.error = undefined
+    })
+    const action = await execute({ key: proposal.key, tool: proposal.tool, title: proposal.title, reason: proposal.reason, change: proposal.change, route: proposal.route, payload: proposal.payload, by: 'approved', runId: proposal.runId })
+    return store.mutate((state) => {
+      const item = state.proposals.find((entry) => entry.id === id)!
+      item.actionId = action.id
+      item.status = action.status === 'failed' ? 'failed' : 'done'
+      item.error = action.status === 'failed' ? action.result : undefined
+      return stripPayload(item)
+    })
+  },
+
+  /** 全部同意：提醒标成知道了，其余逐条执行；出错的留着 */
+  async approveAll() {
+    const db = await store.read()
+    const ids = db.proposals.filter((item) => item.status === 'pending').map((item) => item.id)
+    let ok = 0
+    let failed = 0
+    for (const id of ids) {
+      try {
+        const result = await this.approve(id)
+        if (result.status === 'failed') failed += 1
+        else ok += 1
+      } catch {
+        failed += 1
+      }
+    }
+    return { ok, failed }
+  },
+
+  /** 不要：记住 7 天；GMV MAX 的建议同时在那边标成拒绝 */
+  async skip(id: string) {
+    const db = await store.read()
+    const proposal = db.proposals.find((item) => item.id === id)
+    if (!proposal) throw new Error('这条不存在或已过期')
+    if (proposal.status !== 'pending' && proposal.status !== 'failed') throw new Error('这条已经处理过了')
+    if (proposal.payload.type === 'gmv') await deps.rejectGmv(proposal.payload.recommendationId).catch(() => undefined)
+    const now = deps.now()
+    return store.mutate((state) => {
+      const item = state.proposals.find((entry) => entry.id === id)!
+      item.status = 'skipped'
+      item.decidedAt = now
+      if (item.tool !== 'reminder') state.skipped = [{ key: item.key, title: item.title, at: now }, ...state.skipped.filter((entry) => entry.at > now - SKIP_MEMORY && entry.key !== item.key)].slice(0, 200)
+      return stripPayload(item)
+    })
+  },
+
+  async undo(actionId: string) {
+    const db = await store.read()
+    const action = db.actions.find((item) => item.id === actionId)
+    if (!action) throw new Error('这条记录不存在')
+    if (!action.undo) throw new Error('这件事不能撤销')
+    if (action.undoneAt) throw new Error('已经撤销过了')
+    if (deps.now() > action.undo.until) throw new Error('超过 7 天，不能撤销了')
+    const result = await deps.rollbackGmv(action.undo.recommendationId)
+    if (result?.status === 'failed') throw new Error(result.lastError || '撤销没有成功')
+    return store.mutate((state) => {
+      const item = state.actions.find((entry) => entry.id === actionId)!
+      item.status = 'undone'
+      item.undoneAt = deps.now()
+      return { ...item }
+    })
+  },
+
+  /** 交给 AI 制片人的事：看看跑完没有 */
+  async sync() {
+    const db = await store.read()
+    const active = db.actions.filter((item) => item.status === 'running' && item.agentRunId)
+    for (const action of active) {
+      try {
+        const { status, error } = await deps.variantStatus(action.agentRunId!)
+        const next = status === 'completed' ? 'done' : ['failed', 'cancelled'].includes(status) ? 'failed' : null
+        if (!next) continue
+        await store.mutate((state) => {
+          const item = state.actions.find((entry) => entry.id === action.id)
+          if (!item) return
+          item.status = next
+          if (next === 'failed') item.result = error || '执行失败，打开 AI 制片人查看'
+          else item.result = item.tool === 'publish_drafts' ? '发布草稿已建好，去发布中心确认' : '已出片，去审核收件箱看'
+        })
+      } catch {
+        /* 执行记录被删了：保持原样 */
+      }
+    }
+  },
+
+  /** 48 小时没处理的待批准作废 */
+  async expire() {
+    const now = deps.now()
+    const db = await store.read()
+    if (!db.proposals.some((item) => item.status === 'pending' && item.expiresAt <= now)) return
+    await store.mutate((state) => {
+      for (const item of state.proposals) {
+        if (item.status === 'pending' && item.expiresAt <= now) { item.status = 'expired'; item.error = '48 小时没处理，已作废'; item.decidedAt = now }
+      }
+    })
+  },
+}

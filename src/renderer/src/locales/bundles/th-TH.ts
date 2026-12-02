@@ -11,5 +11,6 @@ import bsx from '../batch-subtitle/th-TH.json'
 import sellerInv from '../seller-inventory/th-TH.json'
 import shops from '../shops/th-TH.json'
 import lpTask from '../live-photo-task/th-TH.json'
+import aiManager from '../ai-manager/th-TH.json'
 
-export default { ...base, gmvMaxHelp, creatorHub, cloud, cloneUi, autoUi, ai, gmvV2, bsx, sellerInv, shops, lpTask }
+export default { ...base, aiManager, gmvMaxHelp, creatorHub, cloud, cloneUi, autoUi, ai, gmvV2, bsx, sellerInv, shops, lpTask }
