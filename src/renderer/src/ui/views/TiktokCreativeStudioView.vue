@@ -200,9 +200,8 @@ const publisherVideoPreview = ref<any | null>(null);
 const publisherPreviewLinks = ref<ProductCodeLink[]>([]);
 const publisherPreviewLinksLoading = ref(false);
 const publisherPreviewLinkBusy = ref("");
-/** 预览视频是哪个款：先看关联的本地商品，再从标题 / 文件名里认 */
-const publisherPreviewCode = computed(() => {
-  const item = publisherVideoPreview.value;
+/** 发布任务是哪个款：先看关联的本地商品，再从标题 / 文件名里认 */
+function publisherTaskCode(item: any) {
   if (!item) return "";
   const local = item.localProductId
     ? products.value.find((product) => product.id === item.localProductId)
@@ -216,7 +215,8 @@ const publisherPreviewCode = computed(() => {
     if (fromTitle) return fromTitle;
   }
   return "";
-});
+}
+const publisherPreviewCode = computed(() => publisherTaskCode(publisherVideoPreview.value));
 watch(publisherPreviewCode, async (code) => {
   publisherPreviewLinks.value = [];
   if (!code) return;
@@ -2445,9 +2445,11 @@ async function confirmPublisherPicker() {
         music: toPlainPublisherMusic(publisherSelectedMusic.value),
       };
       // Muse drafts keep a link to their video, so they are marked as published later.
-      const created: any[] = publisherPickerSource.value === "muse"
-        ? (await Promise.all(picked.map((item) => window.api.tiktokPublisher.createDraftsFromPaths({ paths: [item.filePath], defaults: { ...defaults, sourceRef: item.sourceRef } })))).flat()
-        : await window.api.tiktokPublisher.createDraftsFromPaths({ paths, defaults });
+      // 每条都带上来源商品，发布中心才知道是哪个款；Muse 还记着来源视频，发布后能标记已发
+      const created: any[] = (await Promise.all(picked.map((item) => window.api.tiktokPublisher.createDraftsFromPaths({
+        paths: [item.filePath],
+        defaults: { ...defaults, localProductId: item.productId || undefined, ...(item.sourceRef ? { sourceRef: item.sourceRef } : {}) },
+      })))).flat();
       publisherTasks.value = [...publisherTasks.value, ...created];
       publisherRowSelection.value = created.map((item: any) => item.id);
       publisherPickerOpen.value = false;
@@ -3409,6 +3411,7 @@ onBeforeUnmount(() => {
                   </button>
                   <span class="pub-video__meta">
                     <strong :title="item.sourceVideoPath">{{ fileName(item.sourceVideoPath) }}</strong>
+                    <span v-if="publisherTaskCode(item)" class="pub-video__code" :title="`款号 ${publisherTaskCode(item)}`">款号 {{ publisherTaskCode(item) }}</span>
                     <small><UserRound :size="11" />{{ publisherAccountName(item) }}</small>
                   </span>
                 </div>
