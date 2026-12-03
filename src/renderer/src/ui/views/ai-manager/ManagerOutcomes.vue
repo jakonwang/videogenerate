@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { CheckCircle2, ChevronRight, Hourglass, Target, XCircle } from 'lucide-vue-next'
-import { formatMoney, type useAiManager } from './useAiManager'
+import { formatMoney, readableIds, type useAiManager } from './useAiManager'
 
 /** 店长的决定准不准：做完 7 天自动核对，算命中率和估算多赚 */
 const props = defineProps<{ manager: ReturnType<typeof useAiManager>; compact?: boolean }>()
@@ -46,7 +46,7 @@ const day = (at: number) => new Date(at).toLocaleDateString([], { month: 'numeri
             <CheckCircle2 v-if="item.outcome.verdict === 'hit'" :size="16" class="is-up" />
             <XCircle v-else :size="16" class="is-down" />
             <div>
-              <b>{{ item.title }}</b>
+              <b :title="item.title">{{ readableIds(item.title, t) }}</b>
               <small class="vg-num">{{ day(item.at) }} · {{ t(`aiManager.outcomes.by.${item.by}`) }}<template v-if="item.expected"> · {{ t('aiManager.outcomes.expected', { text: item.expected }) }}</template></small>
             </div>
             <span class="aim-outcomes__res vg-num" :class="item.outcome.verdict === 'hit' ? 'is-up' : 'is-down'">{{ item.outcome.text }}</span>

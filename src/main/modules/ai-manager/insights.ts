@@ -103,7 +103,7 @@ export function productBoard(input: {
     }
   })
   products.sort((a, b) => b.spend - a.spend)
-  return { products: products.slice(0, 40), quadrants }
+  return { products: products.slice(0, 200), quadrants }
 }
 
 /* ------------------------------------------------------------------ 素材变弱 */

@@ -153,7 +153,9 @@
     "undo": "Undo",
     "openRun": "Progress",
     "open": "Open",
-    "empty": "The manager has not done anything in this period."
+    "empty": "The manager has not done anything in this period.",
+    "checked": "Checked after 7 days: {text}",
+    "watching": "Checked automatically after 7 days"
   },
   "by": {
     "auto": "Automatic",
@@ -444,7 +446,8 @@
       "orders": "Orders",
       "trend": "Trend",
       "plan": "Plan"
-    }
+    },
+    "none": "No products in this group"
   },
   "creatives": {
     "title": "Creative pipeline",
@@ -479,5 +482,6 @@
       "auto": "Automatic",
       "approved": "Approved by you"
     }
-  }
+  },
+  "videoTail": "video …{tail}"
 }

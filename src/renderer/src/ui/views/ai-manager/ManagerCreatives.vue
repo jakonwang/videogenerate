@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { ChevronRight, Clapperboard, Eye, Flame, Loader2, Radio, Send, TrendingDown, Workflow } from 'lucide-vue-next'
-import { formatMoney, sparkPoints, type useAiManager } from './useAiManager'
+import { formatMoney, imgSrc, readableIds, sparkPoints, type useAiManager } from './useAiManager'
 
 /** 素材生产线：生成中 → 待审核 → 待发布 → 在投 → 变弱要换；下面是在投素材的点击率走势 */
 const props = defineProps<{ manager: ReturnType<typeof useAiManager>; compact?: boolean }>()
@@ -50,13 +50,13 @@ const ctrText = (value: number) => `${value ? value.toFixed(2) : '0'}%`
         <div v-if="cards.length" class="aim-creatives__grid">
           <article v-for="item in cards" :key="item.creativeId" class="aim-creative" :class="`is-${item.status}`">
             <span class="aim-creative__pic">
-              <img v-if="item.imageUrl && !failed.has(item.creativeId)" :src="item.imageUrl" alt="" loading="lazy" referrerpolicy="no-referrer" @error="failed = new Set([...failed, item.creativeId])" />
+              <img v-if="item.imageUrl && !failed.has(item.creativeId)" :src="imgSrc(item.imageUrl)" alt="" loading="lazy" referrerpolicy="no-referrer" @error="failed = new Set([...failed, item.creativeId])" />
               <Clapperboard v-else :size="22" />
               <span v-if="item.status === 'fatigue'" class="aim-tag" :class="item.replaced ? 'aim-tag--green' : 'aim-tag--red'">{{ t(item.replaced ? 'aiManager.creatives.hasBackup' : 'aiManager.creatives.fatigue') }}</span>
               <span v-else-if="item.status === 'hot'" class="aim-tag aim-tag--amber"><Flame :size="12" /> {{ t('aiManager.creatives.hot') }}</span>
             </span>
             <div class="aim-creative__body">
-              <b :title="item.name">{{ item.name || item.creativeId.slice(-6) }}</b>
+              <b :title="item.name">{{ readableIds(item.name || item.creativeId, t) }}</b>
               <small :title="item.productName">{{ item.productName || item.productId }}</small>
               <div class="aim-creative__ctr vg-num">
                 <span>CTR {{ ctrText(item.ctrFrom) }} → <em :class="item.ctrTo >= item.ctrFrom ? 'is-up' : 'is-down'">{{ ctrText(item.ctrTo) }}</em></span>

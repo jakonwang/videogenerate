@@ -153,7 +153,9 @@
     "undo": "Hoàn tác",
     "openRun": "Xem tiến độ",
     "open": "Mở",
-    "empty": "Trong khoảng này quản lý chưa làm việc gì."
+    "empty": "Trong khoảng này quản lý chưa làm việc gì.",
+    "checked": "Kiểm sau 7 ngày: {text}",
+    "watching": "Tự kiểm sau 7 ngày"
   },
   "by": {
     "auto": "Tự động",
@@ -444,7 +446,8 @@
       "orders": "Đơn",
       "trend": "Xu hướng",
       "plan": "Kế hoạch"
-    }
+    },
+    "none": "Nhóm này chưa có sản phẩm"
   },
   "creatives": {
     "title": "Dây chuyền video",
@@ -479,5 +482,6 @@
       "auto": "Tự động",
       "approved": "Bạn duyệt"
     }
-  }
+  },
+  "videoTail": "video đuôi {tail}"
 }

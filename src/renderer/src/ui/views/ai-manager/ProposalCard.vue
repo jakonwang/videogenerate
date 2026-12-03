@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { AlertTriangle, ArrowRight, Bell, Check, Film, Loader2, RotateCcw, Send, ShieldCheck, ShoppingBag, TrendingDown, TrendingUp, Upload, X } from 'lucide-vue-next'
 import type { AiManagerProposal } from '../../../../../shared/aiManager'
+import { imgSrc, readableIds } from './useAiManager'
 
 /** 一条待批准：商品图、做什么、为什么、依据数字、预计影响、把握、能不能撤销 */
 const props = defineProps<{ item: AiManagerProposal; busy: string; compact?: boolean }>()
@@ -26,16 +27,16 @@ const confidence = computed(() => props.item.evidence?.confidence || 0)
 <template>
   <article class="aim-prop" :class="[`is-${item.status}`, { 'is-reminder': item.tool === 'reminder', 'is-compact': compact }]" :data-testid="`ai-manager-proposal-${item.tool}`">
     <span v-if="!compact" class="aim-prop__pic" :class="{ 'has-image': item.imageUrl && !imageFailed }">
-      <img v-if="item.imageUrl && !imageFailed" :src="item.imageUrl" :alt="item.productName || ''" loading="lazy" referrerpolicy="no-referrer" @error="imageFailed = true" />
+      <img v-if="item.imageUrl && !imageFailed" :src="imgSrc(item.imageUrl)" :alt="item.productName || ''" loading="lazy" referrerpolicy="no-referrer" @error="imageFailed = true" />
       <component :is="icon" v-else :size="24" />
     </span>
     <div class="aim-prop__body">
       <h5>
-        <span class="aim-prop__title">{{ item.title }}</span>
+        <span class="aim-prop__title" :title="item.title">{{ readableIds(item.title, t) }}</span>
         <span class="aim-tag" :class="tagClass">{{ tagText }}</span>
         <span v-if="showWait" class="vg-pill" :class="{ 'vg-pill--amber': urgentWait }">{{ t(`aiManager.wait.${item.waitReason}`) }}</span>
       </h5>
-      <p class="aim-prop__why">{{ item.reason }}</p>
+      <p class="aim-prop__why">{{ readableIds(item.reason, t) }}</p>
       <div v-if="!compact && (item.evidence?.metrics.length || item.evidence?.impact || item.change)" class="aim-prop__ev">
         <span v-for="(metric, index) in item.evidence?.metrics || []" :key="index" class="aim-chip">{{ metric.label }} <b :class="metric.tone ? `is-${metric.tone}` : ''">{{ metric.value }}</b></span>
         <span v-if="item.change" class="aim-chip vg-num">{{ item.change.label }} <s>{{ item.change.from }}</s><ArrowRight :size="12" /><b>{{ item.change.to }}</b></span>

@@ -225,7 +225,7 @@ type Deps = {
   productDaily: (from: string, to: string) => ProductDay[]
   creativeDaily: (from: string, to: string) => CreativeDay[]
   productImages: (ids: string[]) => Map<string, { name: string; imageUrl: string }>
-  localProducts: () => Promise<Map<string, { name: string; tiktokIds: string[] }>>
+  localProducts: () => Promise<Map<string, { name: string; tiktokIds: string[]; cover?: string }>>
   /** 审核收件箱里等你看的、发布记录（看发布节奏） */
   reviewPending: () => Promise<number>
   publishTasks: () => Promise<Array<{ state: string; updatedAt: number }>>
@@ -374,7 +374,7 @@ const defaultDeps: Deps = {
       return new Map()
     }
   },
-  localProducts: async () => new Map((await productsRepo.list()).map((item) => [item.id, { name: item.name, tiktokIds: (item.tiktokProductIds || []).map(String) }])),
+  localProducts: async () => new Map((await productsRepo.list()).map((item) => [item.id, { name: item.name, tiktokIds: (item.tiktokProductIds || []).map(String), cover: String((item as any).coverImagePath || (item as any).imageUrl || '') }])),
   reviewPending: async () => (await reviewInbox.counts()).pending,
   publishTasks: async () => (await creatokPublisherRepo.list()).map((task) => ({ state: task.state, updatedAt: task.updatedAt })),
   campaignRange: (campaignId, from, to) => {
@@ -462,20 +462,33 @@ const countsAsWork = (action: AiManagerAction) => action.by !== 'blocked' && act
 
 /** 商品名（TikTok 商品 id → 商品库名字）：读商品库较慢，每次 state() 前刷新一次 */
 let cachedNames = new Map<string, string>()
-let cachedLocal = new Map<string, { name: string; tiktokIds: string[] }>()
+let cachedLocal = new Map<string, { name: string; tiktokIds: string[]; cover?: string }>()
 async function refreshNames() {
   cachedNames = await deps.productNames().catch(() => cachedNames)
   cachedLocal = await deps.localProducts().catch(() => cachedLocal)
 }
 
+/** 商品图：GMV MAX 成本表里有就用；没有就用商品库里绑了这个 TikTok 商品的封面 */
+function productImagesWithLocal(ids: string[]) {
+  const images = ids.length ? deps.productImages(ids) : new Map<string, { name: string; imageUrl: string }>()
+  const missing = new Set(ids.filter((id) => !images.get(id)?.imageUrl))
+  if (!missing.size) return images
+  for (const local of cachedLocal.values()) {
+    if (!local.cover) continue
+    for (const id of local.tiktokIds) if (missing.has(id)) { images.set(id, { name: images.get(id)?.name || local.name, imageUrl: local.cover }); missing.delete(id) }
+  }
+  return images
+}
+
 /** 候选动的商品 → TikTok 商品 id、名字、商品图 */
 function resolveProduct(product: ManagerCandidate['product']) {
   if (!product) return null
-  const tiktokIds = product.kind === 'tiktok' ? [product.id] : cachedLocal.get(product.id)?.tiktokIds || []
-  const images = tiktokIds.length ? deps.productImages(tiktokIds) : new Map<string, { name: string; imageUrl: string }>()
+  const local = product.kind === 'local' ? cachedLocal.get(product.id) : undefined
+  const tiktokIds = product.kind === 'tiktok' ? [product.id] : local?.tiktokIds || []
+  const images = productImagesWithLocal(tiktokIds)
   const image = tiktokIds.map((id) => images.get(id)).find((item) => item?.imageUrl)
-  const name = product.name || cachedLocal.get(product.id)?.name || (tiktokIds[0] ? cachedNames.get(tiktokIds[0]) : '') || image?.name || ''
-  return { tiktokIds, name, imageUrl: image?.imageUrl || '' }
+  const name = product.name || local?.name || (tiktokIds[0] ? cachedNames.get(tiktokIds[0]) : '') || image?.name || ''
+  return { tiktokIds, name, imageUrl: image?.imageUrl || local?.cover || '' }
 }
 
 function targetOf(candidate: Pick<ManagerCandidate, 'campaignId' | 'product'>): AiManagerTarget | undefined {
@@ -557,7 +570,7 @@ async function computeInsights(db: Db, now: number, stats: AiManagerStats): Prom
   const productRows = deps.productDaily(days[0]!, end)
   const creativeRows = deps.creativeDaily(shiftDay(end, -13), end)
   const productIds = [...new Set([...productRows.map((row) => row.productId), ...creativeRows.map((row) => row.productId)].filter(Boolean))]
-  const images = deps.productImages(productIds)
+  const images = productImagesWithLocal(productIds)
   const margins = deps.margins(productIds)
 
   // 商品 → 待批准的事；已经安排了替补的素材 / 商品

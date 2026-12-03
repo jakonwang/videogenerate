@@ -168,7 +168,7 @@ async function main() {
     // Activity
     await page.locator('[data-testid="ai-manager-tab-log"]').click()
     await page.waitForSelector('[data-testid="ai-manager-log"]')
-    await page.locator('[data-testid="ai-manager-log"] .vg-seg__btn').nth(1).click()
+    await page.locator('[data-testid="ai-manager-log"] .aim-log__filter').nth(1).click()
     const log = await noRawKeys('[data-testid="ai-manager-page"]')
     for (const label of ['自动', '被护栏拦下', '你批准的', '撤销', '利润率 12%']) assert.ok(log.includes(label), `log shows ${label}`)
     await page.screenshot({ path: join(shots, '04-log.png'), fullPage: true })

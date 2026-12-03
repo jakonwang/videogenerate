@@ -123,3 +123,16 @@ export function shortMoney(value: number, locale: string) {
   if (abs >= 1e4) return `${Number((n / 1e3).toFixed(0))}K`
   return n.toLocaleString()
 }
+
+/** 商品图地址：网址直接用；商品库里的本地图片走 vg:// 协议（网页 / 手机上打不开会退回图标） */
+export function imgSrc(path?: string) {
+  const value = String(path || '').trim()
+  if (!value) return ''
+  if (/^(https?:|data:|blob:|vg:)/i.test(value)) return value
+  return `vg://file?path=${encodeURIComponent(value)}`
+}
+
+/** 没有名字的投放素材只有一长串数字 id：换成「尾号 6132 的视频」这种人看得懂的说法 */
+export function readableIds(text: string | undefined, t: (key: string, values?: Record<string, unknown>) => string) {
+  return String(text || '').replace(/(^|[「“"\s])(\d{12,25})(?=[」”"\s，,。]|$)/g, (_, lead: string, id: string) => `${lead}${t('aiManager.videoTail', { tail: id.slice(-4) })}`)
+}

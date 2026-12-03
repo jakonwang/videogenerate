@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { Package, Rocket, ShieldCheck, Wrench, OctagonX, ChevronRight } from 'lucide-vue-next'
 import { AI_MANAGER_QUADRANTS, type AiManagerQuadrant } from '../../../../../shared/aiManager'
-import { formatMoney, sparkPoints, type useAiManager } from './useAiManager'
+import { formatMoney, imgSrc, readableIds, sparkPoints, type useAiManager } from './useAiManager'
 
 /** 商品怎么打：四类（放量 / 维持 / 优化 / 止损）+ 每个商品的数字和店长打算 */
 const props = defineProps<{ manager: ReturnType<typeof useAiManager>; compact?: boolean }>()
@@ -64,7 +64,7 @@ const roiText = (value: number) => (value ? value.toFixed(2) : '—')
                 <td>
                   <span class="aim-products__name">
                     <span class="aim-thumb">
-                      <img v-if="item.imageUrl && !failed.has(item.productId)" :src="item.imageUrl" alt="" loading="lazy" referrerpolicy="no-referrer" @error="failed = new Set([...failed, item.productId])" />
+                      <img v-if="item.imageUrl && !failed.has(item.productId)" :src="imgSrc(item.imageUrl)" alt="" loading="lazy" referrerpolicy="no-referrer" @error="failed = new Set([...failed, item.productId])" />
                       <Package v-else :size="16" />
                     </span>
                     <span class="aim-products__text"><b :title="item.name">{{ item.name || item.productId }}</b><small v-if="!compact" class="vg-num">{{ t('aiManager.products.creatives', { count: item.creatives }) }}</small></span>
@@ -83,8 +83,9 @@ const roiText = (value: number) => (value ? value.toFixed(2) : '—')
                     <polyline :points="sparkPoints(item.trend, 72, 24)" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
                   </svg>
                 </td>
-                <td class="aim-products__plan" :class="{ 'is-proposal': item.planFromProposal }">{{ item.plan }}</td>
+                <td class="aim-products__plan" :class="{ 'is-proposal': item.planFromProposal }">{{ readableIds(item.plan, t) }}</td>
               </tr>
+              <tr v-if="!rows.length"><td :colspan="compact ? 6 : 8" class="aim-products__none">{{ t('aiManager.products.none') }}</td></tr>
             </tbody>
           </table>
         </div>
@@ -115,6 +116,7 @@ const roiText = (value: number) => (value ? value.toFixed(2) : '—')
 .aim-products__spark { width: 72px; height: 24px; stroke: var(--vg-accent); }
 .aim-products__plan { min-width: 140px; font-size: 12.5px; line-height: 1.5; }
 .aim-products__plan.is-proposal { color: var(--theme-text); }
+.aim-products__none { padding: 28px 12px; text-align: center; color: var(--theme-text-muted); }
 .aim-products__clear { align-self: flex-start; margin-top: 10px; font-size: 12px; }
 .aim-products__empty { margin: 0; font-size: 12.5px; line-height: 1.6; }
 @media (max-width: 760px) { .aim-products__quads { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
