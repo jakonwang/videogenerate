@@ -34,7 +34,7 @@ import ChSamplesPanel from './creator-hub/ChSamplesPanel.vue'
 import ChShopsPanel from './creator-hub/ChShopsPanel.vue'
 import ChVideosPanel from './creator-hub/ChVideosPanel.vue'
 import ChZaloDialog from './creator-hub/ChZaloDialog.vue'
-import { creatorHubError, type CreatorDetailTarget, type DetailSavePayload } from './creator-hub/creatorHubFormat'
+import { creatorHubError, loadMoneyRates, type CreatorDetailTarget, type DetailSavePayload } from './creator-hub/creatorHubFormat'
 import './creator-hub/creator-hub.css'
 
 type Tab = 'overview' | 'discover' | 'fulfillment' | 'samples' | 'videos' | 'creators' | 'orders' | 'costs' | 'shops'
@@ -120,6 +120,7 @@ function fail(error: unknown) {
 
 async function loadShops() {
   shops.value = await api.listShops()
+  void loadMoneyRates(shops.value)
   if (currentShop.value !== ALL && !shops.value.some((item) => item.id === currentShop.value)) currentShop.value = ALL
 }
 /** Sample-based data is small and shared by several tabs; the heavier lists load with their tab. */
@@ -472,7 +473,7 @@ onBeforeUnmount(() => {
     />
     <ChOrdersPanel v-else-if="tab === 'orders'" :orders="orders" :shops="shops" :show-shop="showShopColumn" :window-days="settings.orderWindowDays" />
     <template v-else-if="tab === 'costs'">
-      <ChCostsPanel v-if="selectedShop" :shop-id="selectedShop.id" :samples="samples" :costs="costs" :saving="savingCost" @save="saveCost" @remove="removeCost" />
+      <ChCostsPanel v-if="selectedShop" :shop-id="selectedShop.id" :shops="shops" :samples="samples" :costs="costs" :saving="savingCost" @save="saveCost" @remove="removeCost" />
       <div v-else class="vg-card vg-empty">
         <span class="vg-empty__icon"><Store :size="26" /></span>
         <h3>{{ t('creatorHub.costs.pickShopTitle') }}</h3>
@@ -511,6 +512,7 @@ onBeforeUnmount(() => {
     <ChProfileDialog :row="profileRow" :busy="profileBusy" :known-tags="knownTags" @close="profileRow = null" @save="saveProfile" />
     <ChCreatorDetailDialog
       :target="detailTarget"
+      :shops="shops"
       :detail="detail"
       :loading="detailLoading"
       :busy="detailBusy"

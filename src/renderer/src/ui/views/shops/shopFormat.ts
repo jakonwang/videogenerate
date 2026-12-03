@@ -6,6 +6,14 @@ export function currencyOf(region?: string) {
   return CURRENCY[String(region || '').toUpperCase()] || ''
 }
 
+const CODE_SYMBOL: Record<string, string> = { VND: '₫', THB: '฿', MYR: 'RM', PHP: '₱', IDR: 'Rp', SGD: 'S$', USD: '$', GBP: '£', CNY: '¥' }
+
+/** 币种代码 → 符号（几家店合计时用：同币种是当地符号，混了币种是 ¥） */
+export function symbolOfCurrency(currency?: string) {
+  const code = String(currency || '').toUpperCase()
+  return CODE_SYMBOL[code] || code
+}
+
 export function fmtNumber(value: number | undefined, locale: string, digits = 0) {
   if (value === undefined || value === null || !Number.isFinite(value)) return '—'
   return new Intl.NumberFormat(locale, { maximumFractionDigits: digits }).format(value)
@@ -18,6 +26,15 @@ export function fmtMoney(value: number | undefined, locale: string, region?: str
     ? new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }).format(value)
     : new Intl.NumberFormat(locale, { maximumFractionDigits: value >= 1000 ? 0 : 2 }).format(value)
   return `${text}${currencyOf(region)}`
+}
+
+/** 同 fmtMoney，币种按代码给（合计、全部店铺） */
+export function fmtMoneyIn(value: number | undefined, locale: string, currency?: string, compact = false) {
+  if (value === undefined || !Number.isFinite(value)) return '—'
+  const text = compact && Math.abs(value) >= 10_000
+    ? new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }).format(value)
+    : new Intl.NumberFormat(locale, { maximumFractionDigits: value >= 1000 ? 0 : 2 }).format(value)
+  return `${text}${symbolOfCurrency(currency)}`
 }
 
 export function fmtPercent(value: number | undefined, locale: string, digits = 1) {

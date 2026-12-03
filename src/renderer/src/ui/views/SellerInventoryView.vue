@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { symbolOfCurrency } from './shops/shopFormat'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -70,7 +71,8 @@ let noticeTimer: ReturnType<typeof setTimeout> | null = null
 const CURRENCY: Record<string, string> = { VN: '₫', TH: '฿', MY: 'RM', PH: '₱', ID: 'Rp', SG: 'S$', US: '$', GB: '£' }
 
 const allShops = ref<SiShop[]>([])
-const currency = computed(() => CURRENCY[(allShops.value[0]?.region || '').toUpperCase()] || '')
+// 金额币种以后端给的为准：一家店或同币种几家店是当地币种，混了币种是换算后的人民币
+const currency = computed(() => (dashboard.value?.currency ? symbolOfCurrency(dashboard.value.currency) : CURRENCY[(allShops.value[0]?.region || '').toUpperCase()] || ''))
 const { progress, syncing, started, markLoaded } = useSyncWatcher({
   refresh: async () => {
     await loadDashboard()

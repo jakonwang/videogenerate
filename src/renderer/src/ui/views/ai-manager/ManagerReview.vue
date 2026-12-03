@@ -19,8 +19,8 @@ const mini = computed(() => {
   const prevRoi = n.prevAdCost > 0 ? n.prevAdGmv / n.prevAdCost : 0
   return [
     { key: 'done', value: String(n.done + n.approved), delta: null as number | null, sub: t('aiManager.review.skippedFailed', { skipped: n.skipped, failed: n.failed }) },
-    { key: 'gmv', value: formatMoney(n.adGmv), delta: change(n.adGmv, n.prevAdGmv), sub: '' },
-    { key: 'cost', value: formatMoney(n.adCost), delta: change(n.adCost, n.prevAdCost), sub: '' },
+    { key: 'gmv', value: formatMoney(n.adGmv, n.currency), delta: change(n.adGmv, n.prevAdGmv), sub: '' },
+    { key: 'cost', value: formatMoney(n.adCost, n.currency), delta: change(n.adCost, n.prevAdCost), sub: '' },
     { key: 'roi', value: roi ? roi.toFixed(2) : '—', delta: roi && prevRoi ? change(roi, prevRoi) : null, sub: '' },
   ]
 })
@@ -68,12 +68,12 @@ const money = computed(() => {
       <p v-else class="vg-muted aim-review__note">{{ t('aiManager.review.none', { day: weekdays[state?.settings.weeklyDay ?? 1], hour: state?.settings.weeklyHour ?? 8 }) }}</p>
 
       <div v-if="money" class="aim-review__money" data-testid="ai-manager-money">
-        <h4>{{ t('aiManager.review.money.title') }} <small class="vg-num">{{ t('aiManager.review.money.total', { total: formatMoney(money.total) }) }}</small></h4>
+        <h4>{{ t('aiManager.review.money.title') }} <small class="vg-num">{{ t('aiManager.review.money.total', { total: formatMoney(money.total, state?.stats.currency) }) }}</small></h4>
         <div class="aim-review__bar"><i v-for="part in money.parts" :key="part.key" :class="`is-${part.key}`" :style="{ width: `${part.pct}%` }" :title="`${t(`aiManager.review.money.${part.key}`)} ${part.pct}%`"></i></div>
         <ul class="aim-review__legend">
-          <li v-for="part in money.parts" :key="part.key"><i :class="`is-${part.key}`"></i>{{ t(`aiManager.review.money.${part.key}`) }} <b class="vg-num">{{ formatMoney(part.value) }}</b><small class="vg-num">{{ part.pct }}%</small></li>
+          <li v-for="part in money.parts" :key="part.key"><i :class="`is-${part.key}`"></i>{{ t(`aiManager.review.money.${part.key}`) }} <b class="vg-num">{{ formatMoney(part.value, state?.stats.currency) }}</b><small class="vg-num">{{ part.pct }}%</small></li>
         </ul>
-        <p v-if="money.loss" class="aim-review__loss vg-num">{{ t('aiManager.review.money.loss', { value: formatMoney(-money.loss) }) }}</p>
+        <p v-if="money.loss" class="aim-review__loss vg-num">{{ t('aiManager.review.money.loss', { value: formatMoney(-money.loss, state?.stats.currency) }) }}</p>
       </div>
 
       <ul v-if="latest || state?.lessons.length" class="aim-review__lines" data-testid="ai-manager-lessons">

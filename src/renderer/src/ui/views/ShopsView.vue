@@ -11,7 +11,7 @@ import ProductCardsPanel from './shops/ProductCardsPanel.vue'
 import StyleBoardPanel from './shops/StyleBoardPanel.vue'
 import { findingText } from '../../../../shared/shopReportText'
 import ShopReportDialog from './shops/ShopReportDialog.vue'
-import { change, fmtChange, fmtMoney, fmtNumber, fmtPercent } from './shops/shopFormat'
+import { change, fmtChange, fmtMoney, fmtMoneyIn, fmtNumber, fmtPercent } from './shops/shopFormat'
 import { useSyncWatcher } from './shops/useSyncWatcher'
 import { freshnessText, friendlyStageError, friendlySyncError } from '../../../../shared/sellerSyncText'
 
@@ -65,8 +65,15 @@ function finished(jobs: SiSyncProgress[]) {
   if (notice.value?.tone === 'accent') setTimeout(() => { if (notice.value?.tone === 'accent') notice.value = null }, 4000)
 }
 
-function money(value: number | undefined, compact = true) {
-  return fmtMoney(value, locale.value, region.value, compact)
+/** 每张店铺卡片用自己店的币种 */
+function money(value: number | undefined, compact = true, shopRegion = region.value) {
+  return fmtMoney(value, locale.value, shopRegion, compact)
+}
+
+/** 合计：同一个币种用当地币种，混了币种是换算后的人民币 */
+function totalMoney(value: number | undefined, compact = true) {
+  const currency = overview.value?.total.currency
+  return currency ? fmtMoneyIn(value, locale.value, currency, compact) : money(value, compact)
 }
 
 function sparkPath(card: ShopCard) {
@@ -206,8 +213,8 @@ onBeforeUnmount(() => clearInterval(clock))
         <section class="shops-sum" data-testid="shops-totals">
           <div class="shops-sum__item shops-sum__item--lead">
             <span class="shops-sum__label">{{ t('shops.total.todayGmv') }}</span>
-            <strong class="shops-sum__value">{{ money(overview.total.todayGmv, false) }}</strong>
-            <small>{{ t('shops.vsYesterday', { value: money(overview.total.yesterdayGmv) }) }}</small>
+            <strong class="shops-sum__value">{{ totalMoney(overview.total.todayGmv, false) }}</strong>
+            <small>{{ t('shops.vsYesterday', { value: totalMoney(overview.total.yesterdayGmv) }) }}</small>
           </div>
           <div class="shops-sum__item">
             <span class="shops-sum__label">{{ t('shops.total.todayOrders') }}</span>
@@ -219,7 +226,7 @@ onBeforeUnmount(() => clearInterval(clock))
           </div>
           <div class="shops-sum__item">
             <span class="shops-sum__label">{{ t('shops.total.gmv7') }}</span>
-            <strong class="shops-sum__value">{{ money(overview.total.gmv7, false) }}</strong>
+            <strong class="shops-sum__value">{{ totalMoney(overview.total.gmv7, false) }}</strong>
             <small v-if="change(overview.total.gmv7, overview.total.gmvPrev7) !== undefined" class="shops-chg" :class="trend(overview.total.gmv7, overview.total.gmvPrev7)">
               <ArrowUpRight v-if="trend(overview.total.gmv7, overview.total.gmvPrev7) === 'up'" :size="12" /><ArrowDownRight v-else-if="trend(overview.total.gmv7, overview.total.gmvPrev7) === 'down'" :size="12" />{{ fmtChange(change(overview.total.gmv7, overview.total.gmvPrev7)) }} <span>{{ t('shops.vsPrevPeriod') }}</span>
             </small>
@@ -241,8 +248,8 @@ onBeforeUnmount(() => clearInterval(clock))
             <div class="shop-biz__main">
               <div class="shop-biz__headline">
                 <span class="shop-biz__label">{{ t('shops.metric.todayGmv') }}</span>
-                <strong class="shop-biz__gmv">{{ money(card.today?.gmv, false) }}</strong>
-                <span class="shop-biz__vs">{{ t('shops.vsYesterday', { value: money(card.yesterday?.gmv) }) }}</span>
+                <strong class="shop-biz__gmv">{{ money(card.today?.gmv, false, card.shop.region) }}</strong>
+                <span class="shop-biz__vs">{{ t('shops.vsYesterday', { value: money(card.yesterday?.gmv, true, card.shop.region) }) }}</span>
               </div>
               <svg viewBox="0 0 100 32" preserveAspectRatio="none" class="shop-biz__spark" aria-hidden="true">
                 <defs><linearGradient :id="`spark-${card.shop.shopKey}`" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--vg-accent)" stop-opacity="0.28" /><stop offset="1" stop-color="var(--vg-accent)" stop-opacity="0" /></linearGradient></defs>
@@ -258,14 +265,14 @@ onBeforeUnmount(() => clearInterval(clock))
               <div>
                 <dt>{{ t('shops.metric.gmv7') }}</dt>
                 <dd>
-                  {{ money(card.gmv7) }}
+                  {{ money(card.gmv7, true, card.shop.region) }}
                   <span v-if="change(card.gmv7, card.gmvPrev7) !== undefined" class="shops-chg" :class="trend(card.gmv7, card.gmvPrev7)">{{ fmtChange(change(card.gmv7, card.gmvPrev7)) }}</span>
                 </dd>
               </div>
               <div>
                 <dt>{{ t('shops.metric.profit7') }}</dt>
                 <dd :class="{ 'is-neg': (card.profit7 ?? 0) < 0 }">
-                  {{ card.profit7 === undefined ? '—' : money(card.profit7) }}
+                  {{ card.profit7 === undefined ? '—' : money(card.profit7, true, card.shop.region) }}
                   <span v-if="card.margin7 !== undefined" class="shop-biz__margin">{{ fmtPercent(card.margin7, locale, 0) }}</span>
                 </dd>
               </div>

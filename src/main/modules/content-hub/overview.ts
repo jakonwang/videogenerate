@@ -5,6 +5,7 @@ import { createSpineReads, productSpine } from './productSpine'
 import { reviewInbox } from './reviewInbox'
 import { brandMemoryStore, reviewStore } from './stores'
 import { gmvMaxRepo } from '../tiktok-gmv-max/sqlite'
+import { adMoney, prepareAdMoney } from '../tiktok-gmv-max/adCurrency'
 import { creatorHubRepo } from '../tiktok-creator-hub/repo'
 import { buildOverview as buildCreatorOverview } from '../../../shared/creatorHubAnalytics'
 import {
@@ -16,6 +17,8 @@ import {
   type OverviewReport,
 } from '../../../shared/overviewReport'
 import type { ReportFeedback, ReportItem, ReportReview } from '../../../shared/contentReports'
+import { crossRate, shopMoneyPlan } from '../money/rates'
+import { CNY } from '../../../shared/displayCurrency'
 
 /**
  * Gathers every module's numbers for the business overview. Each source is optional: a module the
@@ -40,9 +43,9 @@ function emptyTotals(): AdsTotals {
   return { spend: 0, revenue: 0, orders: 0 }
 }
 
-function addTo(totals: AdsTotals, row: { cost: unknown; grossRevenue: unknown; orders: unknown }) {
-  totals.spend += num(row.cost)
-  totals.revenue += num(row.grossRevenue)
+function addTo(totals: AdsTotals, row: { cost: unknown; grossRevenue: unknown; orders: unknown }, factor = 1) {
+  totals.spend += num(row.cost) * factor
+  totals.revenue += num(row.grossRevenue) * factor
   totals.orders += num(row.orders)
 }
 
@@ -71,26 +74,20 @@ export function readAdsInput(rangeDays: number, now: number): OverviewAdsInput |
   const metrics = gmvMaxRepo.listMetricsRange(previousStart, end)
   if (!metrics.length && !gmvMaxRepo.listBindings().length) return null
 
-  const currencyByAdvertiser = new Map(gmvMaxRepo.listBindings().map((binding) => [String(binding.advertiserId), String(binding.currency || '').toUpperCase()]))
+  // 币种规则：所有店铺同一个币种就用当地币种；混了币种就每个账户先换成人民币再相加
+  const money = adMoney()
+  const currency = money.currency
   const names = new Map(gmvMaxRepo.listCampaigns().map((campaign) => [campaign.id, campaign.name]))
-  const revenueByCurrency = new Map<string, number>()
-  for (const row of metrics) {
-    const currency = currencyByAdvertiser.get(String(row.advertiserId)) || ''
-    revenueByCurrency.set(currency, (revenueByCurrency.get(currency) || 0) + num(row.grossRevenue))
-  }
-  // Money in different currencies cannot be added up: show the biggest one, list the rest.
-  const ranked = [...revenueByCurrency.entries()].sort((a, b) => b[1] - a[1]).map(([currency]) => currency)
-  const currency = ranked[0] ?? ''
 
   const current = emptyTotals()
   const previous = emptyTotals()
   const campaigns = new Map<string, { id: string; name: string; current: AdsTotals; previous: AdsTotals }>()
   for (const row of metrics) {
-    if ((currencyByAdvertiser.get(String(row.advertiserId)) || '') !== currency) continue
+    const factor = money.advertiserFactor(row.advertiserId)
     const isCurrent = String(row.statDate).slice(0, 10) >= currentStart
     const entry = campaigns.get(row.campaignId) || { id: row.campaignId, name: names.get(row.campaignId) || row.campaignId, current: emptyTotals(), previous: emptyTotals() }
-    addTo(isCurrent ? current : previous, row)
-    addTo(isCurrent ? entry.current : entry.previous, row)
+    addTo(isCurrent ? current : previous, row, factor)
+    addTo(isCurrent ? entry.current : entry.previous, row, factor)
     campaigns.set(row.campaignId, entry)
   }
   let pendingActions = 0
@@ -98,10 +95,9 @@ export function readAdsInput(rangeDays: number, now: number): OverviewAdsInput |
 
   const byDate = new Map<string, AdsTotals>()
   for (const row of metrics) {
-    if ((currencyByAdvertiser.get(String(row.advertiserId)) || '') !== currency) continue
     const date = String(row.statDate).slice(0, 10)
     const totals = byDate.get(date) || emptyTotals()
-    addTo(totals, row)
+    addTo(totals, row, money.advertiserFactor(row.advertiserId))
     byDate.set(date, totals)
   }
   const days = Array.from({ length: rangeDays }, (_, index) => {
@@ -116,7 +112,7 @@ export function readAdsInput(rangeDays: number, now: number): OverviewAdsInput |
     previous,
     campaigns: [...campaigns.values()],
     pendingActions,
-    otherCurrencies: ranked.slice(1).filter(Boolean),
+    otherCurrencies: [],
     trend: { currency, days, lastDataDate: [...byDate.keys()].sort().pop() },
   }
 }
@@ -125,7 +121,9 @@ export function readCreatorsInput(now: number): OverviewCreatorsInput | null {
   const shops = creatorHubRepo.listShops()
   if (!shops.length) return null
   const settings = creatorHubRepo.getSettings()
+  const money = shopMoneyPlan(shops)
   const { totals } = buildCreatorOverview({
+    money: { currency: money.currency, factor: money.shopFactor },
     shopIds: shops.map((shop) => shop.id),
     perf: creatorHubRepo.listCreatorPerf(),
     samples: creatorHubRepo.listSamples(),
@@ -135,6 +133,7 @@ export function readCreatorsInput(now: number): OverviewCreatorsInput | null {
     now,
   })
   return {
+    currency: money.currency,
     gmv: totals.gmv,
     previousGmv: totals.previousGmv,
     orders: totals.orders,
@@ -168,6 +167,26 @@ async function readProductsInput(items: ReportItem[], rangeDays: number, now: nu
   return rows
 }
 
+const scaleTotals = (totals: AdsTotals, factor: number): AdsTotals => ({ ...totals, spend: totals.spend * factor, revenue: totals.revenue * factor })
+
+/** 投放和达人带货的币种不一样时（总 GMV 要把两边相加），两边都换成人民币，整页一个币种 */
+function alignCurrencies(ads: OverviewAdsInput | null, creators: OverviewCreatorsInput | null) {
+  if (!ads || !creators || !ads.currency || !creators.currency || ads.currency === creators.currency) return { ads, creators }
+  const adsFactor = crossRate(ads.currency, CNY)
+  const creatorsFactor = crossRate(creators.currency, CNY)
+  return {
+    ads: {
+      ...ads,
+      currency: CNY,
+      current: scaleTotals(ads.current, adsFactor),
+      previous: scaleTotals(ads.previous, adsFactor),
+      campaigns: ads.campaigns.map((item) => ({ ...item, current: scaleTotals(item.current, adsFactor), previous: scaleTotals(item.previous, adsFactor) })),
+      trend: ads.trend ? { ...ads.trend, currency: CNY, days: ads.trend.days.map((day) => ({ ...day, current: scaleTotals(day.current, adsFactor), previous: scaleTotals(day.previous, adsFactor) })) } : ads.trend,
+    },
+    creators: { ...creators, currency: CNY, gmv: creators.gmv * creatorsFactor, previousGmv: creators.previousGmv === undefined ? undefined : creators.previousGmv * creatorsFactor },
+  }
+}
+
 export async function buildBusinessOverview(rangeDays = 7, now = Date.now()): Promise<OverviewReport> {
   const days = [1, 7, 14, 30, 90].includes(rangeDays) ? rangeDays : 7
   const [items, reviewDb, memory, counts] = await Promise.all([
@@ -176,8 +195,10 @@ export async function buildBusinessOverview(rangeDays = 7, now = Date.now()): Pr
     brandMemoryStore.read(),
     safely(() => reviewInbox.counts(), { pending: 0 } as { pending: number }),
   ])
-  const ads = await safely(() => readAdsInput(days, now), null)
-  const creators = await safely(() => readCreatorsInput(now), null)
+  await prepareAdMoney().catch(() => undefined)
+  const rawAds = await safely(() => readAdsInput(days, now), null)
+  const rawCreators = await safely(() => readCreatorsInput(now), null)
+  const { ads, creators } = alignCurrencies(rawAds, rawCreators)
   const products = await safely(() => readProductsInput(items, days, now), [])
   const health = await safely(async () => (await getHealthReport(30 * 60_000)).items, [])
   const report = computeOverview({

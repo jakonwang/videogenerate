@@ -75,8 +75,15 @@ export function useAiManager() {
 
 export const AREA_TONE: Record<string, string> = { content: 'vg-pill--accent', publish: 'vg-pill--violet', ads: 'vg-pill--blue', launch: 'vg-pill--green' }
 
-export function formatMoney(value: number) {
-  return Math.round(value || 0).toLocaleString()
+/** 金额；给了币种就带上（统计页一律：同一个币种用当地币种，混了币种是换算后的人民币） */
+export function formatMoney(value: number, currency?: string) {
+  const text = Math.round(value || 0).toLocaleString()
+  return currency ? `${text} ${currency}` : text
+}
+
+/** 标题后面的币种：「7天花费 (VND)」 */
+export function currencyTag(currency?: string) {
+  return currency ? ` (${currency})` : ''
 }
 
 const shortDay = (day: string) => (day ? day.slice(5).replace('-', '/') : '')

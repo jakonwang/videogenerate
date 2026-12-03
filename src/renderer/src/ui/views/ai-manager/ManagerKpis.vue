@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { BarChart3, CheckCheck, Layers, TrendingUp } from 'lucide-vue-next'
-import { adDataNote, formatMoney, recentLabel, sparkPoints, type useAiManager } from './useAiManager'
+import { adDataNote, currencyTag, formatMoney, recentLabel, sparkPoints, type useAiManager } from './useAiManager'
 
 /** 总览顶上四张彩色数据卡：GMV（绿）、利润（紫）、生成任务（蓝）、等批准（金） */
 const props = defineProps<{ manager: ReturnType<typeof useAiManager> }>()
@@ -44,7 +44,7 @@ const hours = computed(() => Math.round(((insights.value?.savedMinutes || 0) / 6
     <div class="aim-kpi aim-kpi--green">
       <span class="aim-kpi__ic"><TrendingUp :size="24" /></span>
       <div class="aim-kpi__body">
-        <span class="aim-kpi__lb">{{ t('aiManager.stats.gmv') }}</span>
+        <span class="aim-kpi__lb">{{ t('aiManager.stats.gmv') }}{{ currencyTag(stats.currency) }}</span>
         <span class="aim-kpi__v vg-num">{{ formatMoney(stats.adGmv) }}<small v-if="settings.goals.monthlyGmv">/ {{ formatMoney(settings.goals.monthlyGmv) }}</small></span>
         <span v-if="settings.goals.monthlyGmv" class="aim-bar"><i :style="{ width: `${gmvPct}%` }"></i><u :style="{ left: `${elapsed}%` }"></u></span>
         <span class="aim-kpi__sub" :class="{ 'is-warn': dataNote?.warn }" data-testid="ai-manager-data-note">
@@ -65,7 +65,7 @@ const hours = computed(() => Math.round(((insights.value?.savedMinutes || 0) / 6
     <div class="aim-kpi aim-kpi--violet" data-testid="ai-manager-profit">
       <span class="aim-kpi__ic"><BarChart3 :size="24" /></span>
       <div v-if="stats.profit" class="aim-kpi__body">
-        <span class="aim-kpi__lb">{{ t(stats.profit.window === 'month' ? 'aiManager.stats.profit' : 'aiManager.stats.profitRecent') }}</span>
+        <span class="aim-kpi__lb">{{ t(stats.profit.window === 'month' ? 'aiManager.stats.profit' : 'aiManager.stats.profitRecent') }}{{ currencyTag(stats.currency) }}</span>
         <span class="aim-kpi__v vg-num" :class="{ 'is-down': stats.profit.value < 0 }">{{ formatMoney(stats.profit.value) }}<small v-if="settings.goals.monthlyProfit">/ {{ formatMoney(settings.goals.monthlyProfit) }}</small></span>
         <span v-if="settings.goals.monthlyProfit" class="aim-bar"><i :style="{ width: `${profitPct}%` }"></i><u :style="{ left: `${elapsed}%` }"></u></span>
         <span class="aim-kpi__sub">

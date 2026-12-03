@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n'
 import type { CreatorHubOrder, CreatorHubShop } from '../../../../../shared/creatorHub'
 import { orderSummary } from '../../../../../shared/creatorHubAnalytics'
 import ChPager from './ChPager.vue'
-import { formatCount, formatDateTime, formatMoney, formatPercent } from './creatorHubFormat'
+import { formatCount, formatDateTime, formatMoney, formatPercent, shopMoney, sumMoney } from './creatorHubFormat'
 
 const props = defineProps<{ orders: CreatorHubOrder[]; shops: CreatorHubShop[]; showShop: boolean; windowDays: number }>()
 const { t } = useI18n()
@@ -31,6 +31,13 @@ const filtered = computed(() => {
   })
 })
 const summary = computed(() => orderSummary(filtered.value))
+// 汇总金额：店铺同一个币种用当地币种，混了币种换成人民币；明细行用自己店的币种
+const money = computed(() => {
+  const list = filtered.value
+  const sum = (pick: (order: CreatorHubOrder) => number) => sumMoney(list, pick, (order) => order.shopId, props.shops)
+  return { amount: sum((order) => order.amount), estCommission: sum((order) => order.estCommission), actualCommission: sum((order) => order.actualCommission || 0), adsCommission: sum((order) => order.estAdsCommission) }
+})
+const rowMoney = (value: number, shopId: string) => formatMoney(value, shopMoney(props.shops, shopId))
 
 const byCreator = computed(() => {
   const map = new Map<string, { key: string; shopId: string; handle: string; nickname: string; orders: number; amount: number; commission: number; refunded: number; video: number; live: number }>()
@@ -62,10 +69,10 @@ function stateTone(state: string) {
   <div class="vg-stack" data-testid="creator-hub-orders">
     <div class="vg-stats">
       <div class="vg-stat"><span class="vg-stat__icon vg-stat__icon--blue"><ShoppingBag :size="17" /></span><div class="vg-stat__body"><span class="vg-stat__label">{{ t('creatorHub.orders.count') }}</span><span class="vg-stat__value">{{ formatCount(summary.orders) }}</span></div></div>
-      <div class="vg-stat"><span class="vg-stat__icon"><TrendingUp :size="17" /></span><div class="vg-stat__body"><span class="vg-stat__label">{{ t('creatorHub.orders.amount') }}</span><span class="vg-stat__value">{{ formatMoney(summary.amount) }}</span></div></div>
-      <div class="vg-stat"><span class="vg-stat__icon vg-stat__icon--violet"><Coins :size="17" /></span><div class="vg-stat__body"><span class="vg-stat__label">{{ t('creatorHub.orders.estCommission') }}</span><span class="vg-stat__value">{{ formatMoney(summary.estCommission) }}</span></div></div>
-      <div class="vg-stat"><span class="vg-stat__icon"><CheckCircle2 :size="17" /></span><div class="vg-stat__body"><span class="vg-stat__label">{{ t('creatorHub.orders.actualCommission') }}</span><span class="vg-stat__value">{{ formatMoney(summary.actualCommission) }}</span></div></div>
-      <div class="vg-stat"><span class="vg-stat__icon vg-stat__icon--amber"><Receipt :size="17" /></span><div class="vg-stat__body"><span class="vg-stat__label">{{ t('creatorHub.orders.adsCommission') }}</span><span class="vg-stat__value">{{ formatMoney(summary.adsCommission) }}</span></div></div>
+      <div class="vg-stat"><span class="vg-stat__icon"><TrendingUp :size="17" /></span><div class="vg-stat__body"><span class="vg-stat__label">{{ t('creatorHub.orders.amount') }}</span><span class="vg-stat__value">{{ formatMoney(money.amount.value, money.amount.currency) }}</span></div></div>
+      <div class="vg-stat"><span class="vg-stat__icon vg-stat__icon--violet"><Coins :size="17" /></span><div class="vg-stat__body"><span class="vg-stat__label">{{ t('creatorHub.orders.estCommission') }}</span><span class="vg-stat__value">{{ formatMoney(money.estCommission.value, money.estCommission.currency) }}</span></div></div>
+      <div class="vg-stat"><span class="vg-stat__icon"><CheckCircle2 :size="17" /></span><div class="vg-stat__body"><span class="vg-stat__label">{{ t('creatorHub.orders.actualCommission') }}</span><span class="vg-stat__value">{{ formatMoney(money.actualCommission.value, money.actualCommission.currency) }}</span></div></div>
+      <div class="vg-stat"><span class="vg-stat__icon vg-stat__icon--amber"><Receipt :size="17" /></span><div class="vg-stat__body"><span class="vg-stat__label">{{ t('creatorHub.orders.adsCommission') }}</span><span class="vg-stat__value">{{ formatMoney(money.adsCommission.value, money.adsCommission.currency) }}</span></div></div>
       <div class="vg-stat"><span class="vg-stat__icon vg-stat__icon--red"><RotateCcw :size="17" /></span><div class="vg-stat__body"><span class="vg-stat__label">{{ t('creatorHub.orders.refunded') }}</span><span class="vg-stat__value">{{ formatCount(summary.refunded) }}<small>{{ formatPercent(summary.orders ? summary.refunded / summary.orders : undefined) }}</small></span></div></div>
     </div>
 
@@ -126,11 +133,11 @@ function stateTone(state: string) {
                 <td><div class="vg-list__main"><span class="vg-list__title">{{ order.creatorNickname || order.creatorHandle || '-' }}</span><span class="vg-list__sub">@{{ order.creatorHandle }}</span></div></td>
                 <td v-if="showShop" class="vg-muted">{{ shopNames.get(order.shopId) || '-' }}</td>
                 <td><span class="vg-chip">{{ t(`creatorHub.orders.content.${order.contentType}`) }}</span></td>
-                <td class="num ch-nowrap">{{ formatMoney(order.amount) }}<small v-if="order.quantity > 1" class="vg-muted"> x{{ order.quantity }}</small></td>
+                <td class="num ch-nowrap">{{ rowMoney(order.amount, order.shopId) }}<small v-if="order.quantity > 1" class="vg-muted"> x{{ order.quantity }}</small></td>
                 <td class="num">{{ formatPercent(order.standardRate) }}</td>
-                <td class="num">{{ formatMoney(order.estCommission) }}</td>
-                <td class="num">{{ order.actualCommission != null ? formatMoney(order.actualCommission) : '-' }}</td>
-                <td class="num">{{ formatMoney(order.estAdsCommission) }}</td>
+                <td class="num">{{ rowMoney(order.estCommission, order.shopId) }}</td>
+                <td class="num">{{ order.actualCommission != null ? rowMoney(order.actualCommission, order.shopId) : '-' }}</td>
+                <td class="num">{{ rowMoney(order.estAdsCommission, order.shopId) }}</td>
                 <td><span class="vg-pill vg-pill--dot" :class="stateTone(stateOf(order))">{{ t(`creatorHub.orders.state.${stateOf(order)}`) }}</span></td>
               </tr>
               <tr v-if="!pagedOrders.length"><td :colspan="showShop ? 11 : 10" class="vg-table__empty">{{ t('creatorHub.samples.noMatch') }}</td></tr>
@@ -153,8 +160,8 @@ function stateTone(state: string) {
                 <td><div class="vg-list__main"><span class="vg-list__title">{{ row.nickname || row.handle || '-' }}</span><span class="vg-list__sub">@{{ row.handle }}</span></div></td>
                 <td v-if="showShop" class="vg-muted">{{ shopNames.get(row.shopId) || '-' }}</td>
                 <td class="num">{{ row.orders }}</td>
-                <td class="num">{{ formatMoney(row.amount) }}</td>
-                <td class="num">{{ formatMoney(row.commission) }}</td>
+                <td class="num">{{ rowMoney(row.amount, row.shopId) }}</td>
+                <td class="num">{{ rowMoney(row.commission, row.shopId) }}</td>
                 <td class="num">{{ row.video }} / {{ row.live }}</td>
                 <td class="num"><span :class="{ 'ch-error-line': row.refunded > 0 }">{{ row.refunded }}</span></td>
               </tr>

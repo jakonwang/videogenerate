@@ -204,7 +204,8 @@ export type ShopCard = {
 export type ShopsOverview = {
   today: string
   cards: ShopCard[]
-  total: { todayGmv: number; todayOrders: number; todayVisitors: number; yesterdayGmv: number; gmv7: number; gmvPrev7: number }
+  /** currency：合计金额的币种（店铺同一个币种是当地币种，混了是换算后的 CNY）；每张卡片是自己店的当地币种 */
+  total: { todayGmv: number; todayOrders: number; todayVisitors: number; yesterdayGmv: number; gmv7: number; gmvPrev7: number; currency?: string }
   syncing: boolean
 }
 
@@ -290,6 +291,8 @@ export type SiCodeSummary = {
 }
 
 export type SiDashboard = {
+  /** 金额的币种代码（一家店或同币种几家店：当地币种；混了：换算后的 CNY） */
+  currency?: string
   today: string
   rangeStart: string
   dates: string[]

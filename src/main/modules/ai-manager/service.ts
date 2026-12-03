@@ -31,6 +31,7 @@ import { normalizeAutopilotSettings, type AutopilotDay, type AutopilotSettings }
 import { createJsonStore } from '../content-hub/stores'
 import { autopilot, autopilotRunStatus, generateProposals, startAutopilotRun } from '../content-hub/autopilot'
 import { gmvMaxRepo } from '../tiktok-gmv-max/sqlite'
+import { prepareAdMoney, adMoney } from '../tiktok-gmv-max/adCurrency'
 import { gmvMaxService } from '../tiktok-gmv-max/service'
 import { cloneRepo } from '../clone/repo'
 import { generateChatCompletion } from '../clone/unifiedChat'
@@ -79,19 +80,16 @@ const shiftDay = (day: string, days: number) => {
   return aiManagerDayKey(new Date(y!, m! - 1, d! + days).getTime())
 }
 
-// 不同币种不能相加：按币种分开，取金额最大的那个（和首页概览一样）
-function campaignTotals(from: string, to: string, pick?: string) {
-  const currencyOf = new Map(gmvMaxRepo.listBindings().map((binding) => [String(binding.advertiserId), String(binding.currency || '').toUpperCase()]))
-  const byCurrency = new Map<string, AdTotals>()
+// 币种规则（全软件一样）：所有店铺同一个币种就用当地币种；混了币种就每个账户先换成人民币再相加
+function campaignTotals(from: string, to: string) {
+  const money = adMoney()
+  const totals: AdTotals = { gmv: 0, cost: 0 }
   for (const row of gmvMaxRepo.listMetricsRange(from, to)) {
-    const currency = currencyOf.get(String(row.advertiserId)) || ''
-    const entry = byCurrency.get(currency) || { gmv: 0, cost: 0 }
-    entry.gmv += Number(row.grossRevenue) || 0
-    entry.cost += Number(row.cost) || 0
-    byCurrency.set(currency, entry)
+    const factor = money.advertiserFactor(row.advertiserId)
+    totals.gmv += (Number(row.grossRevenue) || 0) * factor
+    totals.cost += (Number(row.cost) || 0) * factor
   }
-  const currency = pick ?? [...byCurrency.entries()].sort((a, b) => b[1].gmv - a[1].gmv)[0]?.[0] ?? ''
-  return { currency, ...(byCurrency.get(currency) || { gmv: 0, cost: 0 }) }
+  return { currency: money.currency, ...totals }
 }
 
 function creativeTotals(from: string, to: string) {
@@ -100,8 +98,8 @@ function creativeTotals(from: string, to: string) {
 }
 
 /** 一段日期的投放合计：计划日报优先，没有就用素材日报 */
-function adRangeTotals(from: string, to: string, pick?: string) {
-  const byCampaign = campaignTotals(from, to, pick)
+function adRangeTotals(from: string, to: string) {
+  const byCampaign = campaignTotals(from, to)
   if (byCampaign.gmv || byCampaign.cost) return byCampaign
   return { currency: byCampaign.currency, ...creativeTotals(from, to) }
 }
@@ -121,11 +119,11 @@ function readAdSnapshot(fromDay: string, toDay: string, now: number): AdSnapshot
   let recent: AdSnapshot['recent'] = null
   if (dataThrough) {
     const from = shiftDay(dataThrough, -6)
-    const byCampaign = campaignTotals(from, dataThrough, month.gmv || month.cost ? month.currency : undefined)
+    const byCampaign = campaignTotals(from, dataThrough)
     const pick = byCampaign.gmv || byCampaign.cost ? byCampaign : creativeTotals(from, dataThrough)
     if (pick.gmv || pick.cost) recent = { gmv: pick.gmv, cost: pick.cost, from, to: dataThrough }
   }
-  const currency = month.gmv || month.cost ? month.currency : campaignTotals(shiftDay(dataThrough || toDay, -6), dataThrough || toDay).currency
+  const currency = month.currency
 
   // 授权过期：连接还标着已连接，但授权时间已经过了，之后就同步不到数据
   let adIssue: AdSnapshot['adIssue'] = null
@@ -379,8 +377,9 @@ const defaultDeps: Deps = {
   publishTasks: async () => (await creatokPublisherRepo.list()).map((task) => ({ state: task.state, updatedAt: task.updatedAt })),
   campaignRange: (campaignId, from, to) => {
     try {
+      const money = adMoney()
       const rows = gmvMaxRepo.listMetricsRange(from, to, [campaignId])
-      return { revenue: rows.reduce((sum, row) => sum + (Number(row.grossRevenue) || 0), 0), cost: rows.reduce((sum, row) => sum + (Number(row.cost) || 0), 0) }
+      return { revenue: rows.reduce((sum, row) => sum + (Number(row.grossRevenue) || 0) * money.advertiserFactor(row.advertiserId), 0), cost: rows.reduce((sum, row) => sum + (Number(row.cost) || 0) * money.advertiserFactor(row.advertiserId), 0) }
     } catch {
       return { revenue: 0, cost: 0 }
     }
@@ -563,7 +562,7 @@ function productIdsOf(item: { target?: AiManagerTarget }) {
 
 async function computeInsights(db: Db, now: number, stats: AiManagerStats): Promise<AiManagerInsights> {
   const pendingList = db.proposals.filter((item) => item.status === 'pending')
-  const cacheKey = `${stats.dataThrough}|${db.actions.length}|${db.actions.filter((item) => item.status === 'running').length}|${pendingList.map((item) => item.id).join(',')}|${aiManagerDayKey(now)}`
+  const cacheKey = `${stats.currency}|${stats.dataThrough}|${db.actions.length}|${db.actions.filter((item) => item.status === 'running').length}|${pendingList.map((item) => item.id).join(',')}|${aiManagerDayKey(now)}`
   if (insightsCache && insightsCache.key === cacheKey && now - insightsCache.at < INSIGHTS_TTL) return insightsCache.value
   const end = stats.dataThrough || aiManagerDayKey(now)
   const days = Array.from({ length: 7 }, (_, index) => shiftDay(end, index - 6))
@@ -640,7 +639,7 @@ async function evaluateOutcomes(now: number, dataThrough: string) {
       const rates = target.ids.map((id) => map.get(id)?.marginRate || 0).filter((rate) => rate > 0)
       margin = rates.length ? rates.reduce((sum, rate) => sum + rate, 0) / rates.length : null
     }
-    const outcome = evaluateOutcome({ tool: action.tool, before: range(shiftDay(day, -7), shiftDay(day, -1)), after: range(shiftDay(day, 1), shiftDay(day, 7)), margin, now })
+    const outcome = evaluateOutcome({ tool: action.tool, before: range(shiftDay(day, -7), shiftDay(day, -1)), after: range(shiftDay(day, 1), shiftDay(day, 7)), margin, now, currency: adMoney().currency })
     if (outcome) results.set(action.id, outcome)
   }
   if (!results.size) return
@@ -775,6 +774,7 @@ export const aiManager = {
     await this.sync()
     await this.expire()
     await refreshNames()
+    await prepareAdMoney().catch(() => undefined)
     const now = deps.now()
     const today = aiManagerDayKey(now)
     const before = await store.read()
@@ -859,7 +859,7 @@ export const aiManager = {
       // 1. 收候选（区域关了、权限是「不做」的事直接不提）
       const autopilotSettings = normalizeAutopilotSettings({ enabled: true, includePublish: true })
       const fromAutopilot = await deps.autopilotProposals(now, historyFromActions(db.actions), autopilotSettings).catch(() => [])
-      const gmv = candidatesFromGmv({ ...deps.gmv(), settings, now })
+      const gmv = candidatesFromGmv({ ...deps.gmv(), settings, now, currencyOf: (id) => adMoney().advertiserCurrency(id) })
       // 三期：上新（选品方案里标成候选的）、提交发布（还没发的草稿）、补成本提醒
       await refreshNames()
       const stats0 = computeStats(db, now)

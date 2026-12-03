@@ -82,6 +82,8 @@ export type PcProduct = {
 }
 
 export type PcOverview = {
+  /** 金额的币种代码（一家店或同币种几家店：当地币种；混了：换算后的 CNY） */
+  currency?: string
   start: string
   end: string
   days: number

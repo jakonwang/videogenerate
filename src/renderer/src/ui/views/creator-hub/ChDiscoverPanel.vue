@@ -6,7 +6,7 @@ import type { CreatorHubDiscoverQuery, CreatorHubPoolRow, CreatorHubShop, Creato
 import { CREATOR_HUB_GMV_GROUPS, CREATOR_HUB_MARKET_CATEGORIES, CREATOR_HUB_UNITS_GROUPS } from '../../../../../shared/creatorHub'
 import { zaloNumber } from '../../../../../shared/creatorHubContacts'
 import ChPager from './ChPager.vue'
-import { formatCount, formatDate, formatMoney, formatPercent, rateTone } from './creatorHubFormat'
+import { formatCount, formatDate, formatMoney, formatPercent, rateTone, shopMoney } from './creatorHubFormat'
 
 type SortKey = 'score' | 'gmv' | 'followers' | 'avgViews' | 'engagementRate' | 'unitsSold' | 'lastSeenAt'
 type SearchForm = Omit<CreatorHubDiscoverQuery, 'shopId'>
@@ -160,7 +160,7 @@ function tierTone(tier: CreatorHubTier) {
   return tier === 'A' ? 'vg-pill--green' : tier === 'B' ? 'vg-pill--blue' : tier === 'C' ? 'vg-pill--amber' : 'vg-pill--red'
 }
 function gmvText(row: CreatorHubPoolRow) {
-  return row.gmv != null ? formatMoney(row.gmv) : row.gmvRange || '-'
+  return row.gmv != null ? formatMoney(row.gmv, shopMoney(props.shops, row.shopId)) : row.gmvRange || '-'
 }
 function scoreTitle(row: CreatorHubPoolRow) {
   return t('creatorHub.discover.scoreParts', { sales: row.parts.sales, content: row.parts.content, account: row.parts.account, history: row.parts.history })

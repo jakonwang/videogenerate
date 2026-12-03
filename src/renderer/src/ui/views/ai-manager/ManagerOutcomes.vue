@@ -37,7 +37,7 @@ const day = (at: number) => new Date(at).toLocaleDateString([], { month: 'numeri
           </div>
           <div class="aim-outcomes__nums">
             <div><small>{{ t('aiManager.outcomes.evaluated') }}</small><b class="vg-num">{{ summary.hits }} / {{ summary.evaluated }}</b></div>
-            <div><small>{{ t('aiManager.outcomes.gained') }}</small><b class="vg-num" :class="summary.gained >= 0 ? 'is-up' : 'is-down'">{{ summary.gained ? `${summary.gained > 0 ? '+' : ''}${formatMoney(summary.gained)}` : '—' }}</b></div>
+            <div><small>{{ t('aiManager.outcomes.gained') }}</small><b class="vg-num" :class="summary.gained >= 0 ? 'is-up' : 'is-down'">{{ summary.gained ? `${summary.gained > 0 ? '+' : ''}${formatMoney(summary.gained, state?.stats.currency)}` : '—' }}</b></div>
             <div><small>{{ t('aiManager.outcomes.watching') }}</small><b class="vg-num">{{ summary.watching }}</b></div>
           </div>
         </div>

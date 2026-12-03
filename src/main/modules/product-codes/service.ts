@@ -55,8 +55,10 @@ const defaultDeps: Deps = {
       const rate = sellerInventoryService.getShopProfit({ shopKey: shop.shopKey, days: 30 }).feeRate
       if (rate !== undefined) feeRates.set(shop.shopKey, rate)
     }
-    const currencies = new Set(shops.map((shop) => REGION_CURRENCY[shop.region.toUpperCase()] || ''))
-    return { ...sellerInventoryService.getCodeDashboards(skuCodes), cards: sellerInventoryService.getProductCards({ days: 30 }).products, currency: currencies.size === 1 ? [...currencies][0] : '', feeRates }
+    // 币种规则：店铺同一个币种用当地币种，混了币种（看板里已经换算好）用人民币
+    const { shopMoneyPlan } = await import('../money/rates')
+    const currency = shopMoneyPlan(shops.map((shop) => ({ id: shop.shopKey, region: shop.region }))).currency
+    return { ...sellerInventoryService.getCodeDashboards(skuCodes), cards: sellerInventoryService.getProductCards({ days: 30 }).products, currency, feeRates }
   },
   async dataVersion() {
     return (await import('../seller-inventory/repo')).sellerInventoryRepo.version()
@@ -72,8 +74,13 @@ const defaultDeps: Deps = {
   async ads(currency) {
     const { gmvMaxRepo } = await import('../tiktok-gmv-max/sqlite')
     const day = (ms: number) => new Date(ms).toISOString().slice(0, 10)
+    const { prepareAdMoney } = await import('../tiktok-gmv-max/adCurrency')
+    const { crossRate } = await import('../money/rates')
     const now = Date.now()
-    return new Map(gmvMaxRepo.listProductAdTotals(day(now - 29 * 86_400_000), day(now), currency).map((item) => [item.productId, { spend: item.spend, revenue: item.revenue, orders: item.orders, creatives: item.creatives }]))
+    // 投放金额先按投放的币种规则汇总，再换成和销售数据同一个币种
+    const adCurrency = (await prepareAdMoney()).currency
+    const factor = currency && adCurrency ? crossRate(adCurrency, currency) : 1
+    return new Map(gmvMaxRepo.listProductAdTotals(day(now - 29 * 86_400_000), day(now), '').map((item) => [item.productId, { spend: item.spend * factor, revenue: item.revenue * factor, orders: item.orders, creatives: item.creatives }]))
   },
   async researchRows() {
     const { productResearchService } = await import('../product-research/service')
@@ -85,7 +92,6 @@ const defaultDeps: Deps = {
     return Buffer.from(await response.arrayBuffer())
   },
 }
-const REGION_CURRENCY: Record<string, string> = { VN: 'VND', TH: 'THB', MY: 'MYR', PH: 'PHP', ID: 'IDR', SG: 'SGD', US: 'USD', GB: 'GBP' }
 let deps: Deps = defaultDeps
 export function setProductCodesTestDependencies(next?: Partial<Deps>) {
   deps = { ...defaultDeps, ...next }

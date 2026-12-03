@@ -106,8 +106,10 @@ function verbOf(rec: GmvMaxRecommendation, stopLoss: boolean) {
   return stopLoss ? '降低日预算' : '提高日预算'
 }
 
-export function candidatesFromGmv(input: { recommendations: GmvMaxRecommendation[]; campaigns: GmvMaxCampaign[]; settings: AiManagerSettings; now: number }) {
+export function candidatesFromGmv(input: { recommendations: GmvMaxRecommendation[]; campaigns: GmvMaxCampaign[]; settings: AiManagerSettings; now: number; currencyOf?: (advertiserId: string) => string }) {
   const names = new Map(input.campaigns.map((item) => [item.id, item.name]))
+  // 改预算的钱是这个计划自己账户的币种
+  const currencies = new Map(input.campaigns.map((item) => [item.id, input.currencyOf?.(String(item.advertiserId || '')) || '']))
   const candidates: Array<Omit<ManagerCandidate, 'id'>> = []
   const blocked: BlockedCandidate[] = []
   for (const rec of input.recommendations) {
@@ -127,7 +129,7 @@ export function candidatesFromGmv(input: { recommendations: GmvMaxRecommendation
     ].filter(Boolean)
     const reason = `${parts.join('，') || 'GMV MAX 按近几天数据给出的建议'}。`
     const change = changeOf(rec)
-    const evidence = gmvEvidence(rec, stopLoss)
+    const evidence = gmvEvidence(rec, stopLoss, currencies.get(rec.campaignId))
     const key = `gmv:${rec.id}`
     // 利润护栏：利润率算得出来、又低于你设的底线，就不建议加预算
     if (!stopLoss && rec.profitGuard?.complete) {
@@ -153,7 +155,7 @@ export function candidatesFromGmv(input: { recommendations: GmvMaxRecommendation
 }
 
 /** GMV MAX 建议的依据：近几天 ROI、保本 ROI、出单；改预算时按「每多花 1 块赚 ROI ÷ 保本 ROI − 1 块」估每天多赚 / 少亏 */
-export function gmvEvidence(rec: GmvMaxRecommendation, stopLoss: boolean): AiManagerEvidence {
+export function gmvEvidence(rec: GmvMaxRecommendation, stopLoss: boolean, currency = ''): AiManagerEvidence {
   const e = rec.evidence || ({} as GmvMaxRecommendation['evidence'])
   const roi = num(e.averageRoi)
   const breakEven = num(rec.profitGuard?.breakEvenRoi)
@@ -166,7 +168,7 @@ export function gmvEvidence(rec: GmvMaxRecommendation, stopLoss: boolean): AiMan
   const to = num(rec.proposedBudget)
   if (rec.actionType !== 'roi' && rec.actionType !== 'status' && rec.actionType !== 'creative' && from > 0 && to > 0 && from !== to && roi > 0 && breakEven > 0) {
     const delta = (to - from) * (roi / breakEven - 1)
-    if (delta > 0) impact = { label: stopLoss ? '预计每天少亏' : '预计每天多赚', value: money(delta), tone: 'good' }
+    if (delta > 0) impact = { label: stopLoss ? '预计每天少亏' : '预计每天多赚', value: `${money(delta)} ${currency}`.trim(), tone: 'good' }
   }
   const days = num(e.consecutiveDays)
   let confidence: AiManagerEvidence['confidence'] = days >= 5 ? 4 : days >= 3 ? 3 : 2

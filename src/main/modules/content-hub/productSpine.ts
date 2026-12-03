@@ -1,6 +1,7 @@
 import { productsRepo } from '../products/repo'
 import { creatokPublisherRepo } from '../tiktok-publisher/repo'
 import { gmvMaxRepo } from '../tiktok-gmv-max/sqlite'
+import { adMoney } from '../tiktok-gmv-max/adCurrency'
 import { creatorHubRepo } from '../tiktok-creator-hub/repo'
 import type { PublishTaskLike } from './performance'
 import { blendedMargin, profitOf, readProductMargins, type ProductMargin } from './productMargin'
@@ -47,6 +48,8 @@ export type SpineAds = {
   /** 商品在 GMV MAX 填了成本才有：保本 ROI 和近 N 天利润（成交额 × 毛利率 − 花费） */
   breakEvenRoi?: number
   profit?: number
+  /** 金额的币种（店铺同一个币种是当地币种，混了是换算后的 CNY） */
+  currency?: string
 }
 
 export type SpineCreators = {
@@ -295,6 +298,7 @@ export function summarizeAds(
     if (daysLeft !== undefined) Object.assign(item, { daysLeft })
   }
   return {
+    currency: adMoney().currency || undefined,
     windowDays: SPINE_ADS_WINDOW_DAYS,
     spend: round(spend),
     revenue: round(revenue),

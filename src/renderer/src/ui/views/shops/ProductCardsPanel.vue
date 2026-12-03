@@ -5,7 +5,7 @@ import { ArrowDown, ArrowDownRight, ArrowUp, ArrowUpRight, ChartLine, ChevronDow
 import { PC_VERDICTS, type PcOverview, type PcProduct, type PcRates, type PcTotals, type PcVerdict } from '../../../../../shared/productCards'
 import { friendlySyncError, freshnessText } from '../../../../../shared/sellerSyncText'
 import ShopTrendChart from './ShopTrendChart.vue'
-import { change, fmtChange, fmtMoney, fmtNumber, fmtPercent } from './shopFormat'
+import { change, fmtChange, fmtMoney, fmtMoneyIn, fmtNumber, fmtPercent } from './shopFormat'
 import { useSyncWatcher } from './useSyncWatcher'
 
 /**
@@ -64,7 +64,9 @@ async function load() {
 
 watch([days, shopKey], () => { limit.value = 50; void load() }, { immediate: true })
 
+/** 金额币种以后端给的为准（几家店混了币种时是换算后的人民币） */
 function money(value: number | undefined, compact = true) {
+  if (data.value?.currency) return fmtMoneyIn(value, locale.value, data.value.currency, compact)
   return fmtMoney(value, locale.value, region.value, compact)
 }
 

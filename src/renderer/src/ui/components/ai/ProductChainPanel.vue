@@ -12,7 +12,7 @@ export type ProductSpine = {
   inferredIds: string[]
   tiktokProductIds: string[]
   channelProducts: ChannelProduct[]
-  ads: { windowDays: number; spend: number; revenue: number; orders: number; roi: number; creativeCount: number; activeCreativeCount: number; breakEvenRoi?: number; profit?: number } | null
+  ads: { windowDays: number; spend: number; revenue: number; orders: number; roi: number; creativeCount: number; activeCreativeCount: number; breakEvenRoi?: number; profit?: number; currency?: string } | null
   creators: { sampleCount: number; awaitingContentCount: number; creatorCount: number; videoCount: number; gmv: number; orders: number } | null
   signals: Signal[]
 }
@@ -61,8 +61,8 @@ const stages = computed(() => {
       value: ads ? `ROI ${number(ads.roi)}` : '—',
       detail: ads
         ? [
-            ads.profit !== undefined ? t(ads.profit < 0 ? 'ai.spine.adsLosing' : 'ai.spine.adsProfit', { profit: number(Math.abs(ads.profit)) }) : '',
-            t('ai.spine.adsDetail', { days: ads.windowDays, spend: number(ads.spend), creatives: ads.activeCreativeCount }),
+            ads.profit !== undefined ? t(ads.profit < 0 ? 'ai.spine.adsLosing' : 'ai.spine.adsProfit', { profit: `${number(Math.abs(ads.profit))}${ads.currency ? ` ${ads.currency}` : ''}` }) : '',
+            t('ai.spine.adsDetail', { days: ads.windowDays, spend: `${number(ads.spend)}${ads.currency ? ` ${ads.currency}` : ''}`, creatives: ads.activeCreativeCount }),
           ].filter(Boolean).join(' · ')
         : t(bound.value ? 'ai.spine.adsEmpty' : 'ai.spine.needBind'),
       action: () => (bound.value ? void router.push(ADS_ROUTE) : openBind()),

@@ -4,7 +4,7 @@ import { Clapperboard, ExternalLink, Eye, Package, Search, ShoppingBag, Trending
 import { useI18n } from 'vue-i18n'
 import type { CreatorHubShop, CreatorHubVideo } from '../../../../../shared/creatorHub'
 import ChPager from './ChPager.vue'
-import { formatCount, formatDate, formatMoney, formatPercent } from './creatorHubFormat'
+import { formatCount, formatDate, formatMoney, formatPercent, shopMoney, sumMoney } from './creatorHubFormat'
 
 type VideoRow = CreatorHubVideo & { sampleId?: string }
 type SortKey = 'gmv' | 'orders' | 'views' | 'gpm' | 'finishRate' | 'postedAt' | 'commission'
@@ -41,9 +41,12 @@ const summary = computed(() => {
   return {
     videos: list.length,
     gmv: sum((video) => video.gmv),
+    // 金额汇总：店铺同一个币种用当地币种，混了币种换成人民币
+    money: sumMoney(list, (video) => video.gmv, (video) => video.shopId, props.shops),
+    sampleMoney: sumMoney(sampleVideos, (video) => video.gmv, (video) => video.shopId, props.shops),
     orders: sum((video) => video.orders),
     views,
-    gpm: views ? (sum((video) => video.gmv) / views) * 1000 : 0,
+    gpm: views ? (sumMoney(list, (video) => video.gmv, (video) => video.shopId, props.shops).value / views) * 1000 : 0,
     finishRate: finishRates.length ? finishRates.reduce((total, video) => total + (video.finishRate || 0) * video.views, 0) / finishRates.reduce((total, video) => total + video.views, 0) : undefined,
     sampleVideos: sampleVideos.length,
     sampleGmv: sampleVideos.reduce((total, video) => total + video.gmv, 0),
@@ -61,11 +64,11 @@ function openVideo(video: VideoRow) {
   <div class="vg-stack" data-testid="creator-hub-videos">
     <div class="vg-stats">
       <div class="vg-stat"><span class="vg-stat__icon vg-stat__icon--blue"><Clapperboard :size="17" /></span><div class="vg-stat__body"><span class="vg-stat__label">{{ t('creatorHub.videos.count') }}</span><span class="vg-stat__value">{{ formatCount(summary.videos) }}</span></div></div>
-      <div class="vg-stat"><span class="vg-stat__icon"><TrendingUp :size="17" /></span><div class="vg-stat__body"><span class="vg-stat__label">{{ t('creatorHub.videos.gmv') }}</span><span class="vg-stat__value">{{ formatMoney(summary.gmv) }}</span></div></div>
+      <div class="vg-stat"><span class="vg-stat__icon"><TrendingUp :size="17" /></span><div class="vg-stat__body"><span class="vg-stat__label">{{ t('creatorHub.videos.gmv') }}</span><span class="vg-stat__value">{{ formatMoney(summary.money.value, summary.money.currency) }}</span></div></div>
       <div class="vg-stat"><span class="vg-stat__icon vg-stat__icon--blue"><ShoppingBag :size="17" /></span><div class="vg-stat__body"><span class="vg-stat__label">{{ t('creatorHub.videos.orders') }}</span><span class="vg-stat__value">{{ formatCount(summary.orders) }}</span></div></div>
       <div class="vg-stat"><span class="vg-stat__icon vg-stat__icon--amber"><Eye :size="17" /></span><div class="vg-stat__body"><span class="vg-stat__label">{{ t('creatorHub.videos.views') }}</span><span class="vg-stat__value">{{ formatCount(summary.views) }}</span></div></div>
-      <div class="vg-stat"><span class="vg-stat__icon vg-stat__icon--violet"><Timer :size="17" /></span><div class="vg-stat__body"><span class="vg-stat__label">{{ t('creatorHub.videos.gpmFinish') }}</span><span class="vg-stat__value">{{ formatMoney(summary.gpm) }}<small>{{ formatPercent(summary.finishRate) }}</small></span></div></div>
-      <div class="vg-stat"><span class="vg-stat__icon"><Package :size="17" /></span><div class="vg-stat__body"><span class="vg-stat__label">{{ t('creatorHub.videos.sampleVideos') }}</span><span class="vg-stat__value">{{ formatCount(summary.sampleVideos) }}<small>{{ formatMoney(summary.sampleGmv) }}</small></span></div></div>
+      <div class="vg-stat"><span class="vg-stat__icon vg-stat__icon--violet"><Timer :size="17" /></span><div class="vg-stat__body"><span class="vg-stat__label">{{ t('creatorHub.videos.gpmFinish') }}</span><span class="vg-stat__value">{{ formatMoney(summary.gpm, summary.money.currency) }}<small>{{ formatPercent(summary.finishRate) }}</small></span></div></div>
+      <div class="vg-stat"><span class="vg-stat__icon"><Package :size="17" /></span><div class="vg-stat__body"><span class="vg-stat__label">{{ t('creatorHub.videos.sampleVideos') }}</span><span class="vg-stat__value">{{ formatCount(summary.sampleVideos) }}<small>{{ formatMoney(summary.sampleMoney.value, summary.sampleMoney.currency) }}</small></span></div></div>
     </div>
 
     <div class="vg-toolbar">
@@ -132,13 +135,13 @@ function openVideo(video: VideoRow) {
                   </div>
                 </td>
                 <td v-if="showShop" class="vg-muted">{{ shopNames.get(video.shopId) || '-' }}</td>
-                <td class="num">{{ formatMoney(video.gmv) }}</td>
+                <td class="num">{{ formatMoney(video.gmv, shopMoney(shops, video.shopId)) }}</td>
                 <td class="num">{{ formatCount(video.orders) }}</td>
                 <td class="num">{{ formatCount(video.views) }}</td>
                 <td class="num">{{ formatPercent(video.finishRate) }}</td>
                 <td class="num">{{ formatPercent(video.ctr) }}</td>
-                <td class="num">{{ formatMoney(video.gpm) }}</td>
-                <td class="num">{{ formatMoney(video.commission) }}</td>
+                <td class="num">{{ formatMoney(video.gpm, shopMoney(shops, video.shopId)) }}</td>
+                <td class="num">{{ formatMoney(video.commission, shopMoney(shops, video.shopId)) }}</td>
                 <td><button class="vg-icon-btn" :title="t('creatorHub.videos.open')" @click="openVideo(video)"><ExternalLink :size="15" /></button></td>
               </tr>
               <tr v-if="!paged.length"><td :colspan="showShop ? 11 : 10" class="vg-table__empty">{{ t('creatorHub.samples.noMatch') }}</td></tr>

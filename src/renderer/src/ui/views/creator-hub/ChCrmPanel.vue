@@ -4,7 +4,7 @@ import { ArrowDownUp, Ban, Eye, Pencil, Search, Users } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import type { CreatorHubCrmRow, CreatorHubShop, CreatorHubTier } from '../../../../../shared/creatorHub'
 import ChPager from './ChPager.vue'
-import { formatCount, formatMoney, formatPercent, rateTone } from './creatorHubFormat'
+import { formatCount, formatMoney, formatPercent, rateTone, shopMoney } from './creatorHubFormat'
 
 type SortKey = 'score' | 'gmv' | 'commission' | 'samplesShipped' | 'fulfillmentRate' | 'sampleRoi'
 
@@ -120,8 +120,8 @@ defineExpose({ allTags })
                 <td v-if="showShop" class="vg-muted">{{ shopNames.get(row.shopId) || '-' }}</td>
                 <td class="ch-nowrap"><span class="vg-pill" :class="tierTone(row.tier)">{{ row.tier }}</span> <span class="vg-num vg-muted">{{ row.score }}</span></td>
                 <td><div class="vg-row ch-tags"><span v-for="tag in row.tags" :key="tag" class="vg-chip">{{ tag }}</span></div></td>
-                <td class="num">{{ formatMoney(row.gmv) }}</td>
-                <td class="num">{{ formatMoney(row.commission) }}</td>
+                <td class="num">{{ formatMoney(row.gmv, shopMoney(shops, row.shopId)) }}</td>
+                <td class="num">{{ formatMoney(row.commission, shopMoney(shops, row.shopId)) }}</td>
                 <td class="num ch-nowrap">{{ row.videos }} / {{ row.lives }}</td>
                 <td class="num">{{ row.samplesShipped }}</td>
                 <td class="num"><span v-if="row.fulfillmentRate != null" class="vg-pill" :class="`vg-pill--${rateTone(row.fulfillmentRate)}`">{{ formatPercent(row.fulfillmentRate) }}</span><span v-else class="vg-muted">-</span></td>

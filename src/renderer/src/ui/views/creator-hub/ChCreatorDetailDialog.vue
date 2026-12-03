@@ -2,13 +2,16 @@
 import { computed, ref, watch } from 'vue'
 import { Contact, ExternalLink, MessageCircle, Package, RefreshCw, Star, UserSearch, X } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
-import type { CreatorHubContactStatus, CreatorHubCreatorDetail } from '../../../../../shared/creatorHub'
+import type { CreatorHubContactStatus, CreatorHubCreatorDetail, CreatorHubShop } from '../../../../../shared/creatorHub'
 import { CREATOR_HUB_CONTACT_STATUSES } from '../../../../../shared/creatorHub'
 import { normalizeVnPhone } from '../../../../../shared/creatorHubContacts'
 import { POOL_WEIGHTS } from '../../../../../shared/creatorHubDiscovery'
-import { formatCount, formatDate, formatDateTime, formatMoney, formatPercent, rateTone, stageTone, type CreatorDetailTarget, type DetailSavePayload } from './creatorHubFormat'
+import { formatCount, formatDate, formatDateTime, formatMoney, formatPercent, rateTone, shopMoney, stageTone, type CreatorDetailTarget, type DetailSavePayload } from './creatorHubFormat'
 
-const props = defineProps<{ target: CreatorDetailTarget | null; detail: CreatorHubCreatorDetail | null; loading: boolean; busy: boolean; knownTags: string[]; shopName?: string }>()
+const props = defineProps<{ target: CreatorDetailTarget | null; detail: CreatorHubCreatorDetail | null; loading: boolean; busy: boolean; knownTags: string[]; shopName?: string; shops?: CreatorHubShop[] }>()
+// 这个达人所在店的币种
+const currency = computed(() => shopMoney(props.shops || [], props.target?.shopId))
+const money = (value: number) => formatMoney(value, currency.value)
 const emit = defineEmits<{ close: []; save: [payload: DetailSavePayload]; star: [id: string, starred: boolean]; zalo: []; openBackend: [] }>()
 const { t } = useI18n()
 
@@ -36,12 +39,12 @@ const platformStats = computed(() => {
   if (!row) return []
   return [
     { key: 'followers', label: t('creatorHub.discover.colFollowers'), value: formatCount(row.followers) },
-    { key: 'gmv', label: 'GMV', value: row.gmv != null ? formatMoney(row.gmv) : row.gmvRange || '-' },
+    { key: 'gmv', label: 'GMV', value: row.gmv != null ? money(row.gmv) : row.gmvRange || '-' },
     { key: 'units', label: t('creatorHub.discover.colUnits'), value: formatCount(row.unitsSold) },
     { key: 'views', label: t('creatorHub.discover.colViews'), value: `${formatCount(row.avgViews)} / ${formatCount(row.medianViews)}` },
     { key: 'engagement', label: t('creatorHub.discover.colEngagement'), value: formatPercent(row.engagementRate, 2) },
-    { key: 'split', label: t('creatorHub.detail.videoLiveGmv'), value: `${row.videoGmv != null ? formatMoney(row.videoGmv) : '-'} / ${row.liveGmv != null ? formatMoney(row.liveGmv) : '-'}` },
-    { key: 'gpm', label: t('creatorHub.detail.videoGpm'), value: row.videoGpmMax ? `${formatMoney(row.videoGpmMin || 0)} - ${formatMoney(row.videoGpmMax)}` : '-' },
+    { key: 'split', label: t('creatorHub.detail.videoLiveGmv'), value: `${row.videoGmv != null ? money(row.videoGmv) : '-'} / ${row.liveGmv != null ? money(row.liveGmv) : '-'}` },
+    { key: 'gpm', label: t('creatorHub.detail.videoGpm'), value: row.videoGpmMax ? `${money(row.videoGpmMin || 0)} - ${money(row.videoGpmMax)}` : '-' },
     { key: 'live', label: t('creatorHub.detail.liveViewers'), value: formatCount(row.liveAvgViewers) },
   ]
 })
@@ -57,9 +60,9 @@ const historyStats = computed(() => {
   return [
     { key: 'samples', label: t('creatorHub.fulfillment.colShipped'), value: String(row?.samplesShipped ?? pool.value?.ourSamples ?? 0) },
     { key: 'rate', label: t('creatorHub.fulfillment.colRate'), value: formatPercent(row?.fulfillmentRate ?? pool.value?.ourFulfillmentRate), tone: rateTone(row?.fulfillmentRate ?? pool.value?.ourFulfillmentRate) },
-    { key: 'gmv', label: t('creatorHub.overview.gmv'), value: formatMoney(row?.gmv || 0) },
-    { key: 'orders', label: t('creatorHub.detail.orders'), value: `${detail.orders.count} / ${formatMoney(detail.orders.amount)}` },
-    { key: 'commission', label: t('creatorHub.overview.commission'), value: formatMoney(detail.orders.commission) },
+    { key: 'gmv', label: t('creatorHub.overview.gmv'), value: money(row?.gmv || 0) },
+    { key: 'orders', label: t('creatorHub.detail.orders'), value: `${detail.orders.count} / ${money(detail.orders.amount)}` },
+    { key: 'commission', label: t('creatorHub.overview.commission'), value: money(detail.orders.commission) },
     { key: 'roi', label: t('creatorHub.crm.colRoi'), value: row?.sampleRoi != null ? `${row.sampleRoi.toFixed(1)}x` : '-' },
   ]
 })
@@ -182,7 +185,7 @@ const zaloReady = computed(() => Boolean(normalizeVnPhone(contactForm.value.zalo
                     <tbody>
                       <tr v-for="video in detail.videos.slice(0, 20)" :key="video.id">
                         <td><button class="vg-link ch-detail__cell vg-ellipsis" :title="video.title" @click="openVideo(video.itemId)">{{ video.title || video.itemId }}</button></td>
-                        <td class="num">{{ formatMoney(video.gmv) }}</td>
+                        <td class="num">{{ money(video.gmv) }}</td>
                         <td class="num">{{ formatCount(video.views) }}</td>
                       </tr>
                       <tr v-if="!detail.videos.length"><td colspan="3" class="vg-table__empty">{{ t('creatorHub.detail.noShopVideos') }}</td></tr>

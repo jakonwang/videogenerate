@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { Package, Rocket, ShieldCheck, Wrench, OctagonX, ChevronRight } from 'lucide-vue-next'
 import { AI_MANAGER_QUADRANTS, type AiManagerQuadrant } from '../../../../../shared/aiManager'
-import { formatMoney, imgSrc, readableIds, sparkPoints, type useAiManager } from './useAiManager'
+import { currencyTag, formatMoney, imgSrc, readableIds, sparkPoints, type useAiManager } from './useAiManager'
 
 /** 商品怎么打：四类（放量 / 维持 / 优化 / 止损）+ 每个商品的数字和店长打算 */
 const props = defineProps<{ manager: ReturnType<typeof useAiManager>; compact?: boolean }>()
@@ -13,6 +13,7 @@ const router = useRouter()
 const { state } = props.manager
 
 const insights = computed(() => state.value?.insights)
+const cur = computed(() => currencyTag(state.value?.stats.currency))
 const filter = ref<AiManagerQuadrant | ''>('')
 const ICON = { scale: Rocket, keep: ShieldCheck, fix: Wrench, stop: OctagonX }
 const rows = computed(() => {
@@ -52,8 +53,8 @@ const roiText = (value: number) => (value ? value.toFixed(2) : '—')
                 <th>{{ t('aiManager.products.col.product') }}</th>
                 <th>{{ t('aiManager.products.col.type') }}</th>
                 <th class="is-right">ROI</th>
-                <th class="is-right">{{ t('aiManager.products.col.spend') }}</th>
-                <th v-if="!compact" class="is-right">{{ t('aiManager.products.col.revenue') }}</th>
+                <th class="is-right">{{ t('aiManager.products.col.spend') }}{{ cur }}</th>
+                <th v-if="!compact" class="is-right">{{ t('aiManager.products.col.revenue') }}{{ cur }}</th>
                 <th v-if="!compact" class="is-right">{{ t('aiManager.products.col.orders') }}</th>
                 <th>{{ t('aiManager.products.col.trend') }}</th>
                 <th>{{ t('aiManager.products.col.plan') }}</th>

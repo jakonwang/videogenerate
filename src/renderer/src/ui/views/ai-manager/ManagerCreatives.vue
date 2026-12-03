@@ -62,7 +62,7 @@ const ctrText = (value: number) => `${value ? value.toFixed(2) : '0'}%`
                 <span>CTR {{ ctrText(item.ctrFrom) }} → <em :class="item.ctrTo >= item.ctrFrom ? 'is-up' : 'is-down'">{{ ctrText(item.ctrTo) }}</em></span>
                 <svg viewBox="0 0 60 18" preserveAspectRatio="none" aria-hidden="true"><polyline :points="sparkPoints(item.ctr, 60, 18)" fill="none" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" /></svg>
               </div>
-              <small class="vg-num">{{ t('aiManager.creatives.days', { days: item.days, spend: formatMoney(item.spend) }) }}</small>
+              <small class="vg-num">{{ t('aiManager.creatives.days', { days: item.days, spend: formatMoney(item.spend, state?.stats.currency) }) }}</small>
             </div>
           </article>
         </div>

@@ -31,6 +31,7 @@ import { parseCookieEditorJson } from './cookies'
 import { costKey, creatorStats, summarize } from '../../../shared/creatorHubFulfillment'
 import { creatorHubRepo, type StoredShop } from './repo'
 import { parseSamplePage } from './sampleParser'
+import { shopMoneyPlan } from '../money/rates'
 
 const PAGE_SIZE = 50
 const MAX_PAGES = 200
@@ -434,8 +435,11 @@ export const creatorHubService = {
 
   getOverview(shopId?: string) {
     const settings = creatorHubRepo.getSettings()
-    const shopIds = shopId ? [shopId] : creatorHubRepo.listShops().map((shop) => shop.id)
+    const allShops = creatorHubRepo.listShops()
+    const shopIds = shopId ? [shopId] : allShops.map((shop) => shop.id)
+    const money = shopMoneyPlan(allShops.filter((shop) => shopIds.includes(shop.id)))
     return buildOverview({
+      money: { currency: money.currency, factor: money.shopFactor },
       shopIds,
       perf: creatorHubRepo.listCreatorPerf(shopId),
       samples: creatorHubRepo.listSamples(shopId),

@@ -2,13 +2,14 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { Save, Search, Trash2, Wallet } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
-import type { CreatorHubProductCost, CreatorHubSample } from '../../../../../shared/creatorHub'
+import type { CreatorHubProductCost, CreatorHubSample, CreatorHubShop } from '../../../../../shared/creatorHub'
 import { costKey } from '../../../../../shared/creatorHubFulfillment'
 import ChPager from './ChPager.vue'
-import { formatMoney } from './creatorHubFormat'
+import { formatMoney, shopMoney } from './creatorHubFormat'
 
 /** Sample cost entry per product (default for every SKU). Requires a single shop. */
-const props = defineProps<{ shopId: string; samples: CreatorHubSample[]; costs: CreatorHubProductCost[]; saving: string }>()
+const props = defineProps<{ shopId: string; samples: CreatorHubSample[]; costs: CreatorHubProductCost[]; saving: string; shops?: CreatorHubShop[] }>()
+const currency = computed(() => shopMoney(props.shops || [], props.shopId))
 const emit = defineEmits<{
   save: [payload: { shopId: string; productId: string; productTitle?: string; unitCost: number; shippingCost: number }]
   remove: [id: string]
@@ -125,7 +126,7 @@ function save(row: Row) {
                 <td class="num">{{ row.shipped }}</td>
                 <td><input v-model="draftOf(row).unitCost" class="vg-input vg-input--sm ch-cost-input" :class="{ 'vg-input--error': !isValid(draftOf(row).unitCost, false) }" inputmode="decimal" :placeholder="t('creatorHub.costs.unitPlaceholder')" @keyup.enter="save(row)" /></td>
                 <td><input v-model="draftOf(row).shippingCost" class="vg-input vg-input--sm ch-cost-input" :class="{ 'vg-input--error': !isValid(draftOf(row).shippingCost, false) }" inputmode="decimal" placeholder="0" @keyup.enter="save(row)" /></td>
-                <td class="num">{{ row.cost ? formatMoney(row.cost.unitCost + row.cost.shippingCost) : '-' }}</td>
+                <td class="num">{{ row.cost ? formatMoney(row.cost.unitCost + row.cost.shippingCost, currency) : '-' }}</td>
                 <td>
                   <div class="vg-row ch-nowrap">
                     <button class="vg-btn vg-btn--xs vg-btn--soft" :disabled="!canSave(row) || saving === row.productId" @click="save(row)"><Save :size="12" />{{ t('creatorHub.actions.save') }}</button>

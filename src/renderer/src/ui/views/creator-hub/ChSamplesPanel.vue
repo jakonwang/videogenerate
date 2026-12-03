@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n'
 import type { CreatorHubProductCost, CreatorHubSample, CreatorHubSettings, CreatorHubShop } from '../../../../../shared/creatorHub'
 import { classifySample, sampleCost, sampleDeadline } from '../../../../../shared/creatorHubFulfillment'
 import ChPager from './ChPager.vue'
-import { SAMPLE_STAGES, formatCount, formatDate, formatMoney, formatPercent, fulfillmentTone, stageTone } from './creatorHubFormat'
+import { SAMPLE_STAGES, formatCount, formatDate, formatMoney, formatPercent, fulfillmentTone, shopMoney, stageTone } from './creatorHubFormat'
 
 const props = defineProps<{ samples: CreatorHubSample[]; costs: CreatorHubProductCost[]; settings: CreatorHubSettings; shops: CreatorHubShop[]; showShop: boolean; preset?: { stage?: string; fulfillment?: string; token: number } | null }>()
 const emit = defineEmits<{ saveCost: [payload: { id: string; costOverride: number | null }]; open: [shopId: string] }>()
@@ -158,7 +158,7 @@ function commitEdit(sample: CreatorHubSample) {
                     @blur="commitEdit(sample)"
                   />
                   <button v-else class="ch-cost-btn" :title="t('creatorHub.samples.editCost')" @click="startEdit(sample, cost)">
-                    <span :class="{ 'vg-muted': cost == null }">{{ cost == null ? t('creatorHub.samples.noCost') : formatMoney(cost) }}</span>
+                    <span :class="{ 'vg-muted': cost == null }">{{ cost == null ? t('creatorHub.samples.noCost') : formatMoney(cost, shopMoney(shops, sample.shopId)) }}</span>
                     <small v-if="sample.costOverride != null" class="vg-chip">{{ t('creatorHub.samples.override') }}</small>
                     <Pencil :size="12" />
                   </button>

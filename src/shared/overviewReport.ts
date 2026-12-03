@@ -75,6 +75,8 @@ export type OverviewTrendDay = { date: string; current: AdsTotals; previous: Ads
 /** lastDataDate: the newest day that has synced ad data, so the UI can say how far the numbers go. */
 export type OverviewTrend = { currency: string; days: OverviewTrendDay[]; lastDataDate?: string }
 export type OverviewCreatorsInput = {
+  /** 达人带货 GMV 的币种（店铺同一个币种就是当地币种，混了就是换算后的 CNY） */
+  currency?: string
   gmv: number
   previousGmv?: number
   orders: number
@@ -268,9 +270,9 @@ export function computeOverview(input: OverviewInput): OverviewReport {
   if (creators) {
     const change = percentChange(creators.gmv, creators.previousGmv ?? null)
     if (change !== null && change <= -OVERVIEW_THRESHOLDS.creatorGmvChange) {
-      push({ id: 'creators.gmv.down', kind: 'problem', level: 'warning', area: 'creators', title: `达人带货 GMV 下滑 ${change}%`, detail: `本期 ${money(creators.gmv)}，上一期 ${money(creators.previousGmv || 0)}。`, route: OVERVIEW_ROUTES.creators })
+      push({ id: 'creators.gmv.down', kind: 'problem', level: 'warning', area: 'creators', title: `达人带货 GMV 下滑 ${change}%`, detail: `本期 ${money(creators.gmv, creators.currency)}，上一期 ${money(creators.previousGmv || 0, creators.currency)}。`, route: OVERVIEW_ROUTES.creators })
     } else if (change !== null && change >= OVERVIEW_THRESHOLDS.creatorGmvChange) {
-      push({ id: 'creators.gmv.up', kind: 'growth', level: 'success', area: 'creators', title: `达人带货 GMV 增长 ${signed(change)}`, detail: `本期 ${money(creators.gmv)}，上一期 ${money(creators.previousGmv || 0)}。`, route: OVERVIEW_ROUTES.creators })
+      push({ id: 'creators.gmv.up', kind: 'growth', level: 'success', area: 'creators', title: `达人带货 GMV 增长 ${signed(change)}`, detail: `本期 ${money(creators.gmv, creators.currency)}，上一期 ${money(creators.previousGmv || 0, creators.currency)}。`, route: OVERVIEW_ROUTES.creators })
     }
     if (creators.overdueSamples > 0) {
       push({ id: 'creators.overdue', kind: 'problem', level: 'warning', area: 'creators', title: `${creators.overdueSamples} 个寄样超期没出视频`, detail: '样品已经寄出，达人还没履约，需要催一下或停止合作。', route: OVERVIEW_ROUTES.creators })
@@ -340,7 +342,7 @@ export function computeOverview(input: OverviewInput): OverviewReport {
     { key: 'spend', area: 'ads', format: 'money', value: ads ? round(ads.current.spend) : null, previous: ads ? round(ads.previous.spend) : null, change: ads ? percentChange(ads.current.spend, ads.previous.spend) : null, goodWhenUp: null, currency: ads?.currency, available: !!ads, route: OVERVIEW_ROUTES.ads },
     { key: 'roi', area: 'ads', format: 'roi', value: adsRoi, previous: adsRoiBefore, change: percentChange(adsRoi, adsRoiBefore), goodWhenUp: true, available: !!ads, route: OVERVIEW_ROUTES.ads },
     { key: 'orders', area: 'ads', format: 'number', value: ads ? ads.current.orders : null, previous: ads ? ads.previous.orders : null, change: ads ? percentChange(ads.current.orders, ads.previous.orders) : null, goodWhenUp: true, available: !!ads, route: OVERVIEW_ROUTES.ads },
-    { key: 'creatorGmv', area: 'creators', format: 'money', value: creators ? round(creators.gmv) : null, previous: creators?.previousGmv ?? null, change: creators ? percentChange(creators.gmv, creators.previousGmv ?? null) : null, goodWhenUp: true, available: !!creators, route: OVERVIEW_ROUTES.creators },
+    { key: 'creatorGmv', area: 'creators', format: 'money', value: creators ? round(creators.gmv) : null, previous: creators?.previousGmv ?? null, change: creators ? percentChange(creators.gmv, creators.previousGmv ?? null) : null, goodWhenUp: true, currency: creators?.currency, available: !!creators, route: OVERVIEW_ROUTES.creators },
     { key: 'produced', area: 'content', format: 'number', value: nowContent.produced, previous: beforeContent.produced, change: percentChange(nowContent.produced, beforeContent.produced), goodWhenUp: true, available: true, route: OVERVIEW_ROUTES.home },
     { key: 'approvalRate', area: 'content', format: 'percent', value: nowContent.approvalRate, previous: beforeContent.approvalRate, change: nowContent.approvalRate !== null && beforeContent.approvalRate !== null ? nowContent.approvalRate - beforeContent.approvalRate : null, goodWhenUp: true, available: true, route: OVERVIEW_ROUTES.review },
     { key: 'published', area: 'content', format: 'number', value: nowContent.published, previous: beforeContent.published, change: percentChange(nowContent.published, beforeContent.published), goodWhenUp: true, available: true, route: OVERVIEW_ROUTES.publish },

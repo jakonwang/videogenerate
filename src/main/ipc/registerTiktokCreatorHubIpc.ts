@@ -1,6 +1,7 @@
 import type { IpcMain } from 'electron'
 import type { CreatorHubSyncStage } from '../../shared/creatorHub'
 import { creatorHubService } from '../modules/tiktok-creator-hub/service'
+import { cnyRatesFor } from '../modules/money/rates'
 
 export function registerTiktokCreatorHubIpc(ipcMain: IpcMain) {
   ipcMain.handle('plugin:tiktokCreatorHub:listShops', () => creatorHubService.listShops())
@@ -16,6 +17,7 @@ export function registerTiktokCreatorHubIpc(ipcMain: IpcMain) {
   ipcMain.handle('plugin:tiktokCreatorHub:listCrm', (_e, shopId?: string) => creatorHubService.listCrm(shopId))
   ipcMain.handle('plugin:tiktokCreatorHub:saveProfile', (_e, payload) => creatorHubService.saveProfile(payload))
   ipcMain.handle('plugin:tiktokCreatorHub:getOverview', (_e, shopId?: string) => creatorHubService.getOverview(shopId))
+  ipcMain.handle('plugin:tiktokCreatorHub:cnyRates', (_e, currencies: string[]) => cnyRatesFor(Array.isArray(currencies) ? currencies.map(String) : []))
   ipcMain.handle('plugin:tiktokCreatorHub:getSyncProgress', (_e, id: string) => creatorHubService.getSyncProgress(id))
   ipcMain.handle('plugin:tiktokCreatorHub:listSyncJobs', (_e, id: string) => creatorHubService.listSyncJobs(id))
   ipcMain.handle('plugin:tiktokCreatorHub:listSamples', (_e, shopId?: string) => creatorHubService.listSamples(shopId))

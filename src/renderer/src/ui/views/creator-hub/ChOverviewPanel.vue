@@ -3,13 +3,15 @@ import { computed } from 'vue'
 import { AlertTriangle, ArrowDownRight, ArrowUpRight, Clapperboard, ClipboardCheck, Clock3, Coins, LayoutDashboard, Package, ShoppingBag, TrendingUp, Users, Wallet } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import type { CreatorHubOverview, CreatorHubShop, CreatorHubShopOverview } from '../../../../../shared/creatorHub'
-import { formatCount, formatDate, formatDateTime, formatMoney, formatPercent, rateTone } from './creatorHubFormat'
+import { formatCount, formatDate, formatDateTime, formatMoney, formatPercent, rateTone, regionMoney } from './creatorHubFormat'
 
 const props = defineProps<{ overview: CreatorHubOverview | null; shops: CreatorHubShop[]; showShops: boolean }>()
 const emit = defineEmits<{ go: [target: 'samples-review' | 'samples-overdue' | 'costs' | 'shops' | 'fulfillment'] }>()
 const { t } = useI18n()
 
 const totals = computed(() => props.overview?.totals)
+// 合计：店铺同一个币种用当地币种，混了币种是换算后的人民币；每家店的行用自己店的币种
+const totalCurrency = computed(() => props.overview?.currency || regionMoney(props.shops[0]?.region) || undefined)
 const shopNames = computed(() => new Map(props.shops.map((item) => [item.id, item])))
 const expiredShops = computed(() => props.shops.filter((item) => item.loginState === 'expired'))
 const neverSynced = computed(() => props.shops.filter((item) => !item.lastSyncAt))
@@ -24,10 +26,10 @@ const kpis = computed(() => {
   const value = totals.value
   if (!value) return []
   return [
-    { key: 'gmv', icon: TrendingUp, tone: '', label: t('creatorHub.overview.gmv'), value: formatMoney(value.gmv), delta: change(value.gmv, value.previousGmv) },
-    { key: 'commission', icon: Coins, tone: 'violet', label: t('creatorHub.overview.commission'), value: formatMoney(value.commission), delta: change(value.commission, value.previousCommission) },
+    { key: 'gmv', icon: TrendingUp, tone: '', label: t('creatorHub.overview.gmv'), value: formatMoney(value.gmv, totalCurrency.value), delta: change(value.gmv, value.previousGmv) },
+    { key: 'commission', icon: Coins, tone: 'violet', label: t('creatorHub.overview.commission'), value: formatMoney(value.commission, totalCurrency.value), delta: change(value.commission, value.previousCommission) },
     { key: 'orders', icon: ShoppingBag, tone: 'blue', label: t('creatorHub.overview.orders'), value: formatCount(value.orders), delta: change(value.orders, value.previousOrders) },
-    { key: 'refunds', icon: Wallet, tone: 'red', label: t('creatorHub.overview.refunds'), value: formatMoney(value.refundedGmv), delta: undefined },
+    { key: 'refunds', icon: Wallet, tone: 'red', label: t('creatorHub.overview.refunds'), value: formatMoney(value.refundedGmv, totalCurrency.value), delta: undefined },
     { key: 'videos', icon: Clapperboard, tone: 'blue', label: t('creatorHub.overview.content'), value: `${formatCount(value.videos)} / ${formatCount(value.lives)}`, delta: undefined },
     { key: 'creators', icon: Users, tone: 'amber', label: t('creatorHub.overview.creators'), value: `${formatCount(value.creatorsWithSales)} / ${formatCount(value.creatorsPosting)}`, delta: undefined },
   ]
@@ -147,8 +149,8 @@ function shopRow(item: CreatorHubShopOverview) {
             <tbody>
               <tr v-for="item in overview.shops" :key="item.shopId">
                 <td>{{ shopRow(item)?.name || item.shopId }}</td>
-                <td class="num">{{ formatMoney(item.gmv) }}</td>
-                <td class="num">{{ formatMoney(item.commission) }}</td>
+                <td class="num">{{ formatMoney(item.gmv, regionMoney(shopRow(item)?.region) || undefined) }}</td>
+                <td class="num">{{ formatMoney(item.commission, regionMoney(shopRow(item)?.region) || undefined) }}</td>
                 <td class="num">{{ formatCount(item.orders) }}</td>
                 <td class="num">{{ item.pendingReview }}</td>
                 <td class="num"><span :class="{ 'ch-error-line': item.overdueSamples > 0 }">{{ item.overdueSamples }}</span></td>

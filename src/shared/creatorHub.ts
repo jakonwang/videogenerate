@@ -327,7 +327,8 @@ export type CreatorHubShopOverview = {
   sampleFunnel: { applications: number; shipped: number; fulfilled: number; withSales: number }
 }
 
-export type CreatorHubOverview = { totals: CreatorHubShopOverview; shops: CreatorHubShopOverview[] }
+/** currency：totals 的币种（店铺同一个币种就是当地币种，混了就是换算后的 CNY）；shops 里每家是自己的当地币种 */
+export type CreatorHubOverview = { totals: CreatorHubShopOverview; shops: CreatorHubShopOverview[]; currency?: string }
 
 export type CreatorHubImportCookiesInput = { cookieJson: string; shopId?: string; name?: string }
 

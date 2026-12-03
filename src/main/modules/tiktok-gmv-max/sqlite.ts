@@ -2,6 +2,7 @@ import { existsSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { getAppPaths } from '../../lib/paths'
 import { normalizeGmvMaxReportRate } from './reportContract'
+import { adMoney } from './adCurrency'
 import type {
   GmvMaxAccountBinding,
   GmvMaxAuditRecord,
@@ -333,17 +334,26 @@ export const gmvMaxRepo = {
   },
   /** 素材日报加总（同一素材同一天只取最后一次同步的那行），计划日报缺数据时用它估投放总额 */
   creativeTotalsRange(startDate: string, endDate: string) {
-    const row = getDatabase().prepare(`SELECT COALESCE(SUM(cost), 0) AS cost, COALESCE(SUM(gross_revenue), 0) AS revenue FROM (
-      SELECT cost, gross_revenue, MAX(synced_at) FROM gmv_creative_metrics WHERE stat_day >= ? AND stat_day <= ?
-      GROUP BY campaign_id, creative_id, item_group_id, stat_day)`).get(startDate, endDate) as { cost: number; revenue: number } | undefined
+    const f = adMoney().storeFactorSql()
+    const row = getDatabase().prepare(`SELECT COALESCE(SUM(cost * f), 0) AS cost, COALESCE(SUM(gross_revenue * f), 0) AS revenue FROM (
+      SELECT cost, gross_revenue, ${f.expr} AS f, MAX(synced_at) FROM gmv_creative_metrics WHERE stat_day >= ? AND stat_day <= ?
+      GROUP BY campaign_id, creative_id, item_group_id, stat_day)`).get(...f.params, startDate, endDate) as { cost: number; revenue: number } | undefined
     return { cost: Number(row?.cost) || 0, revenue: Number(row?.revenue) || 0 }
   },
   /** 按 TikTok 商品加总素材日报（同一素材同一天只取最后一次同步）：算利润用 */
   creativeTotalsByProduct(startDate: string, endDate: string) {
-    const rows = getDatabase().prepare(`SELECT item_group_id AS productId, COALESCE(SUM(cost), 0) AS cost, COALESCE(SUM(gross_revenue), 0) AS revenue FROM (
-      SELECT item_group_id, cost, gross_revenue, MAX(synced_at) FROM gmv_creative_metrics WHERE stat_day >= ? AND stat_day <= ? AND item_group_id != ''
-      GROUP BY campaign_id, creative_id, item_group_id, stat_day) GROUP BY item_group_id`).all(startDate, endDate) as Array<{ productId: string; cost: number; revenue: number }>
+    const f = adMoney().storeFactorSql()
+    const rows = getDatabase().prepare(`SELECT item_group_id AS productId, COALESCE(SUM(cost * f), 0) AS cost, COALESCE(SUM(gross_revenue * f), 0) AS revenue FROM (
+      SELECT item_group_id, cost, gross_revenue, ${f.expr} AS f, MAX(synced_at) FROM gmv_creative_metrics WHERE stat_day >= ? AND stat_day <= ? AND item_group_id != ''
+      GROUP BY campaign_id, creative_id, item_group_id, stat_day) GROUP BY item_group_id`).all(...f.params, startDate, endDate) as Array<{ productId: string; cost: number; revenue: number }>
     return rows.map((row) => ({ productId: String(row.productId), cost: Number(row.cost) || 0, revenue: Number(row.revenue) || 0 }))
+  },
+  /** 素材日报里 TikTok 带回来的币种（账户元数据没同步到币种时，靠它知道每个店铺用什么钱） */
+  creativeStoreCurrencies() {
+    return (getDatabase().prepare(`SELECT store_id AS storeId, MAX(json_extract(payload, '$.raw.metrics.currency')) AS currency
+      FROM gmv_creative_metrics WHERE store_id <> '' GROUP BY store_id`).all() as Array<{ storeId: string; currency: string | null }>)
+      .map((row) => ({ storeId: String(row.storeId), currency: String(row.currency || '').trim().toUpperCase() }))
+      .filter((row) => row.currency)
   },
   /** 计划日报、素材日报各自最新到哪一天（YYYY-MM-DD，没有数据为空） */
   latestMetricDays() {
@@ -521,41 +531,45 @@ export const gmvMaxRepo = {
   listCreativeDailyForProducts(productIds: string[], startDate: string, endDate: string) {
     const ids = [...new Set(productIds.map((id) => String(id || '').trim()).filter(Boolean))]
     if (!ids.length) return []
+    const f = adMoney().storeFactorSql()
     return getDatabase().prepare(`SELECT campaign_id AS campaignId, creative_id AS creativeId, item_group_id AS productId, stat_day AS statDay,
-        MAX(cost) AS cost, MAX(gross_revenue) AS grossRevenue, MAX(orders) AS orders,
+        MAX(cost * ${f.expr}) AS cost, MAX(gross_revenue * ${f.expr}) AS grossRevenue, MAX(orders) AS orders,
         MAX(COALESCE(json_extract(payload, '$.creativeName'), '')) AS creativeName
       FROM gmv_creative_metrics
       WHERE stat_day >= ? AND stat_day <= ? AND item_group_id IN (${ids.map(() => '?').join(', ')})
       GROUP BY campaign_id, creative_id, item_group_id, stat_day`)
-      .all(startDate, endDate, ...ids) as Array<{ campaignId: string; creativeId: string; productId: string; statDay: string; cost: number; grossRevenue: number; orders: number; creativeName: string }>
+      .all(...f.params, ...f.params, startDate, endDate, ...ids) as Array<{ campaignId: string; creativeId: string; productId: string; statDay: string; cost: number; grossRevenue: number; orders: number; creativeName: string }>
   },
   /** 币种传空不筛。每个商品的花费、成交和有花费的视频素材数（不算商品图卡）；同一素材同一天按最大值，和上面一致 */
   listProductAdTotals(startDate: string, endDate: string, currency: string) {
+    const f = adMoney().storeFactorSql()
     return getDatabase().prepare(`SELECT productId, SUM(cost) AS spend, SUM(revenue) AS revenue, SUM(orders) AS orders, COUNT(DISTINCT CASE WHEN cost > 0 AND creativeId GLOB '[0-9]*' THEN creativeId END) AS creatives FROM (
-        SELECT campaign_id, creative_id AS creativeId, item_group_id AS productId, stat_day, MAX(cost) AS cost, MAX(gross_revenue) AS revenue, MAX(orders) AS orders
+        SELECT campaign_id, creative_id AS creativeId, item_group_id AS productId, stat_day, MAX(cost * ${f.expr}) AS cost, MAX(gross_revenue * ${f.expr}) AS revenue, MAX(orders) AS orders
         FROM gmv_creative_metrics
         WHERE stat_day >= ? AND stat_day <= ? AND item_group_id <> '' AND (? = '' OR COALESCE(json_extract(payload, '$.raw.metrics.currency'), ?) = ?)
         GROUP BY campaign_id, creative_id, item_group_id, stat_day) GROUP BY productId`)
-      .all(startDate, endDate, currency, currency, currency) as Array<{ productId: string; spend: number; revenue: number; orders: number; creatives: number }>
+      .all(...f.params, ...f.params, startDate, endDate, currency, currency, currency) as Array<{ productId: string; spend: number; revenue: number; orders: number; creatives: number }>
   },
   /** AI 店长看板：每个商品每天的花费、成交、出单（同一素材同一天按最大值，和上面一致） */
   productDailyRange(startDate: string, endDate: string) {
+    const f = adMoney().storeFactorSql()
     return (getDatabase().prepare(`SELECT productId, stat_day AS statDay, SUM(cost) AS cost, SUM(revenue) AS revenue, SUM(orders) AS orders,
         COUNT(DISTINCT CASE WHEN cost > 0 AND creativeId GLOB '[0-9]*' THEN creativeId END) AS creatives FROM (
-        SELECT creative_id AS creativeId, item_group_id AS productId, stat_day, MAX(cost) AS cost, MAX(gross_revenue) AS revenue, MAX(orders) AS orders
+        SELECT creative_id AS creativeId, item_group_id AS productId, stat_day, MAX(cost * ${f.expr}) AS cost, MAX(gross_revenue * ${f.expr}) AS revenue, MAX(orders) AS orders
         FROM gmv_creative_metrics WHERE stat_day >= ? AND stat_day <= ? AND item_group_id <> ''
         GROUP BY campaign_id, creative_id, item_group_id, stat_day) GROUP BY productId, stat_day`)
-      .all(startDate, endDate) as Array<{ productId: string; statDay: string; cost: number; revenue: number; orders: number; creatives: number }>)
+      .all(...f.params, ...f.params, startDate, endDate) as Array<{ productId: string; statDay: string; cost: number; revenue: number; orders: number; creatives: number }>)
       .map((row) => ({ productId: String(row.productId), statDay: String(row.statDay), cost: Number(row.cost) || 0, revenue: Number(row.revenue) || 0, orders: Number(row.orders) || 0, creatives: Number(row.creatives) || 0 }))
   },
   /** AI 店长看板：视频素材每天的花费和点击率（看素材是不是在变弱） */
   creativeDailyRange(startDate: string, endDate: string) {
-    return (getDatabase().prepare(`SELECT creative_id AS creativeId, item_group_id AS productId, stat_day AS statDay, MAX(cost) AS cost, MAX(gross_revenue) AS revenue,
+    const f = adMoney().storeFactorSql()
+    return (getDatabase().prepare(`SELECT creative_id AS creativeId, item_group_id AS productId, stat_day AS statDay, MAX(cost * ${f.expr}) AS cost, MAX(gross_revenue * ${f.expr}) AS revenue,
         MAX(CAST(COALESCE(json_extract(payload, '$.ctr'), '0') AS REAL)) AS ctr,
         MAX(COALESCE(json_extract(payload, '$.creativeName'), '')) AS creativeName
       FROM gmv_creative_metrics WHERE stat_day >= ? AND stat_day <= ? AND creative_id GLOB '[0-9]*'
       GROUP BY campaign_id, creative_id, item_group_id, stat_day`)
-      .all(startDate, endDate) as Array<{ creativeId: string; productId: string; statDay: string; cost: number; revenue: number; ctr: number; creativeName: string }>)
+      .all(...f.params, ...f.params, startDate, endDate) as Array<{ creativeId: string; productId: string; statDay: string; cost: number; revenue: number; ctr: number; creativeName: string }>)
       .map((row) => ({ creativeId: String(row.creativeId), productId: String(row.productId || ''), statDay: String(row.statDay), cost: Number(row.cost) || 0, revenue: Number(row.revenue) || 0, ctr: Number(row.ctr) || 0, creativeName: String(row.creativeName || '') }))
   },
   /** 商品图和名字（成本表里同步来的），不分店铺 */

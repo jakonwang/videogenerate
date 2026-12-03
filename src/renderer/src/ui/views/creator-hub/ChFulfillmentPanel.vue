@@ -4,7 +4,7 @@ import { AlertTriangle, ArrowDownUp, CheckCircle2, Clock3, Info, Package, Percen
 import { useI18n } from 'vue-i18n'
 import type { CreatorHubCreatorStat, CreatorHubFulfillmentReport, CreatorHubSettings, CreatorHubShop } from '../../../../../shared/creatorHub'
 import ChPager from './ChPager.vue'
-import { formatCount, formatDate, formatMoney, formatPercent, rateTone } from './creatorHubFormat'
+import { formatCount, formatDate, formatMoney, formatPercent, rateTone, shopMoney, sumMoney } from './creatorHubFormat'
 
 const props = defineProps<{ report: CreatorHubFulfillmentReport | null; shops: CreatorHubShop[]; showShop: boolean; savingSettings: boolean }>()
 const emit = defineEmits<{ saveSettings: [settings: Partial<CreatorHubSettings>] }>()
@@ -21,6 +21,8 @@ watch(() => props.report?.settings, (settings) => { if (settings) { draft.fulfil
 
 const shopNames = computed(() => new Map(props.shops.map((item) => [item.id, item.name])))
 const summary = computed(() => props.report?.summary)
+// 样品成本合计：店铺同一个币种用当地币种，混了币种换成人民币
+const sampleCost = computed(() => sumMoney(props.report?.creators || [], (item) => item.sampleCost, (item) => item.shopId, props.shops))
 const settingsDirty = computed(() => Boolean(props.report) && (draft.fulfillmentWindowDays !== props.report!.settings.fulfillmentWindowDays || draft.logisticsBufferDays !== props.report!.settings.logisticsBufferDays))
 
 const filtered = computed(() => {
@@ -54,7 +56,7 @@ function saveSettings() {
       <div class="vg-stat"><span class="vg-stat__icon"><CheckCircle2 :size="17" /></span><div class="vg-stat__body"><span class="vg-stat__label">{{ t('creatorHub.fulfillment.fulfilled') }}</span><span class="vg-stat__value">{{ formatCount(summary?.fulfilled || 0) }}</span></div></div>
       <div class="vg-stat"><span class="vg-stat__icon vg-stat__icon--red"><AlertTriangle :size="17" /></span><div class="vg-stat__body"><span class="vg-stat__label">{{ t('creatorHub.fulfillment.overdue') }}</span><span class="vg-stat__value">{{ formatCount(summary?.overdue || 0) }}</span></div></div>
       <div class="vg-stat"><span class="vg-stat__icon vg-stat__icon--amber"><Clock3 :size="17" /></span><div class="vg-stat__body"><span class="vg-stat__label">{{ t('creatorHub.fulfillment.pending') }}</span><span class="vg-stat__value">{{ formatCount(summary?.pending || 0) }}</span></div></div>
-      <div class="vg-stat"><span class="vg-stat__icon vg-stat__icon--violet"><Wallet :size="17" /></span><div class="vg-stat__body"><span class="vg-stat__label">{{ t('creatorHub.fulfillment.sampleCost') }}</span><span class="vg-stat__value">{{ formatMoney(summary?.sampleCost || 0) }}</span></div></div>
+      <div class="vg-stat"><span class="vg-stat__icon vg-stat__icon--violet"><Wallet :size="17" /></span><div class="vg-stat__body"><span class="vg-stat__label">{{ t('creatorHub.fulfillment.sampleCost') }}</span><span class="vg-stat__value">{{ formatMoney(sampleCost.value, sampleCost.currency) }}</span></div></div>
     </div>
 
     <section class="vg-card">
@@ -124,7 +126,7 @@ function saveSettings() {
                 <td class="num"><span :class="{ 'ch-error-line': item.overdue > 0 }">{{ item.overdue }}</span></td>
                 <td class="num">{{ item.pending }}</td>
                 <td class="num ch-nowrap">
-                  {{ formatMoney(item.sampleCost) }}
+                  {{ formatMoney(item.sampleCost, shopMoney(shops, item.shopId)) }}
                   <small v-if="item.missingCost" class="vg-chip" :title="t('creatorHub.fulfillment.missingCostHint')">{{ t('creatorHub.fulfillment.missingCost', { count: item.missingCost }) }}</small>
                 </td>
                 <td class="vg-num ch-nowrap">{{ formatDate(item.lastAppliedAt) }}</td>

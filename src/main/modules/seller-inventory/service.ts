@@ -33,6 +33,7 @@ import { analyzeShop, type MorningReport, type ReportSettings, type ShopAnalysis
 import { actionText, buildReportCard, findingText, reportNotification } from '../../../shared/shopReportText'
 import type { BusinessShops } from '../../../shared/cloud/selling'
 import { sellerInventoryRepo as repo } from './repo'
+import { shopMoneyPlan } from '../money/rates'
 import { addTotals, classifyProduct, emptyTotals, PC_NEW_DAYS, PC_VERDICTS, ratesOf, type PcDay, type PcOverview, type PcProduct, type PcRestock, type PcTotals } from '../../../shared/productCards'
 
 const DEFAULT_TZ = 'Asia/Ho_Chi_Minh'
@@ -482,8 +483,14 @@ async function syncHealth(session: Pick<SellerSession, 'api'>, shop: ShopRecord,
   repo.saveShopHealth(parseShopHealth({ homeTask, performance, violation }, shop.id, deps.now()))
 }
 
+/** 几家店一起算时，币种不一样的店先把金额换成人民币（同一个币种原样相加） */
 function dailyRows(shops: ShopRecord[], today: string, settings: SiSettings): SiDailyRow[] {
-  return shops.flatMap((shop) => cached(`daily|${shop.id}|${today}|${settings.historyDays}`, () => shopDailyRows(shop, today, settings)))
+  const money = shopMoneyPlan(shops)
+  return shops.flatMap((shop) => {
+    const rows = cached(`daily|${shop.id}|${today}|${settings.historyDays}`, () => shopDailyRows(shop, today, settings))
+    const factor = money.shopFactor(shop.id)
+    return factor === 1 ? rows : rows.map((row) => ({ ...row, amount: row.amount * factor }))
+  })
 }
 
 function shopDailyRows(shop: ShopRecord, today: string, settings: SiSettings) {
@@ -524,6 +531,7 @@ function buildProductCards(input?: { days?: number; shopKey?: string }): PcOverv
   const span = Math.min(90, Math.max(1, Math.trunc(Number(input?.days) || 7)))
   const allShops = deps.listShops()
   const shops = input?.shopKey ? allShops.filter((shop) => shop.id === input.shopKey) : allShops
+  const money = shopMoneyPlan(shops)
   // Data Compass is T+1: the period ends with yesterday, a complete day.
   const end = shiftDate(zonedDate(deps.now(), businessTimeZone(allShops)), -1)
   const start = shiftDate(end, -(span - 1))
@@ -542,7 +550,8 @@ function buildProductCards(input?: { days?: number; shopKey?: string }): PcOverv
     for (const at of fetchedDates.values()) lastFetchedAt = Math.max(lastFetchedAt, at)
     // A product only counts as new when it first showed up after the stored history began.
     const historyStart = [...fetchedDates.keys()].sort()[0] || end
-    const rows = repo.listProductCardDays(record.id, prevStart, end)
+    const factor = money.shopFactor(record.id)
+    const rows = factor === 1 ? repo.listProductCardDays(record.id, prevStart, end) : repo.listProductCardDays(record.id, prevStart, end).map((row) => ({ ...row, gmv: row.gmv * factor }))
     stored += rows.length
     const firstSeen = repo.productCardFirstSeen(record.id)
     // Product -> unified SKU codes of its variants (seller SKU, or the manual mapping).
@@ -642,6 +651,7 @@ function buildProductCards(input?: { days?: number; shopKey?: string }): PcOverv
     newCount: products.filter((product) => product.isNew).length,
     lastFetchedAt: lastFetchedAt || undefined,
     empty: stored === 0,
+    currency: money.currency,
   }
 }
 
@@ -656,7 +666,8 @@ export const sellerInventoryService = {
       const shops = input?.shopKey ? allShops.filter((shop) => shop.id === input.shopKey) : allShops
       const settings = repo.getSettings()
       const today = zonedDate(deps.now(), businessTimeZone(allShops))
-      return buildDashboard({
+      const currency = shopMoneyPlan(shops).currency
+      const board = buildDashboard({
         today,
         days: Math.min(settings.historyDays, Math.max(7, Math.trunc(Number(input?.days) || 30))),
         shops: shops.map(toShop),
@@ -667,6 +678,7 @@ export const sellerInventoryService = {
         skuSettings: repo.listSkuSettings(),
         settings,
       })
+      return { ...board, currency }
     })
   },
 
@@ -675,8 +687,8 @@ export const sellerInventoryService = {
     const allShops = deps.listShops()
     const settings = repo.getSettings()
     const today = zonedDate(deps.now(), businessTimeZone(allShops))
-    const build = (shops: ShopRecord[]) =>
-      buildDashboard({
+    const build = (shops: ShopRecord[]): SiDashboard => ({
+      ...buildDashboard({
         today,
         days: Math.min(settings.historyDays, 31),
         shops: shops.map(toShop),
@@ -686,7 +698,9 @@ export const sellerInventoryService = {
         moves: repo.listMoves(),
         skuSettings: repo.listSkuSettings(),
         settings,
-      })
+      }),
+      currency: shopMoneyPlan(shops).currency,
+    })
     return { all: build(allShops), byShop: new Map(allShops.map((shop) => [shop.id, build([shop])])) }
   },
 
@@ -735,14 +749,17 @@ export const sellerInventoryService = {
           topFinding: analysis.findings.find((item) => item.level === 'error' || item.level === 'warning') || analysis.findings.find((item) => item.level === 'growth'),
         }
       })
-      const total = { todayGmv: 0, todayOrders: 0, todayVisitors: 0, yesterdayGmv: 0, gmv7: 0, gmvPrev7: 0 }
+      // 合计：店铺同一个币种就原样相加，混了币种先换成人民币
+      const money = shopMoneyPlan(shops)
+      const total = { todayGmv: 0, todayOrders: 0, todayVisitors: 0, yesterdayGmv: 0, gmv7: 0, gmvPrev7: 0, currency: money.currency }
       for (const card of cards) {
-        total.todayGmv += card.today?.gmv || 0
+        const factor = money.shopFactor(card.shop.shopKey)
+        total.todayGmv += (card.today?.gmv || 0) * factor
         total.todayOrders += card.today?.orders || 0
         total.todayVisitors += card.today?.visitors || 0
-        total.yesterdayGmv += card.yesterday?.gmv || 0
-        total.gmv7 += card.gmv7
-        total.gmvPrev7 += card.gmvPrev7
+        total.yesterdayGmv += (card.yesterday?.gmv || 0) * factor
+        total.gmv7 += card.gmv7 * factor
+        total.gmvPrev7 += card.gmvPrev7 * factor
       }
       return { today, cards, total, syncing: this.isSyncing() }
     })

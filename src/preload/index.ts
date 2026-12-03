@@ -1016,6 +1016,8 @@ const api = {
     listCrm: (shopId?: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:listCrm', shopId) as Promise<CreatorHubCrmRow[]>,
     saveProfile: (payload: { shopId: string; creatorId: string; tags?: string[]; note?: string; blocked?: boolean }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:saveProfile', payload) as Promise<CreatorHubCreatorProfile>,
     getOverview: (shopId?: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:getOverview', shopId) as Promise<CreatorHubOverview>,
+    /** 币种 → 人民币汇率（几家店币种不一样时页面汇总用） */
+    cnyRates: (currencies: string[]) => ipcRenderer.invoke('plugin:tiktokCreatorHub:cnyRates', currencies) as Promise<Record<string, number>>,
     getSyncProgress: (id: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:getSyncProgress', id) as Promise<CreatorHubSyncProgress | null>,
     listSyncJobs: (id: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:listSyncJobs', id) as Promise<CreatorHubSyncJob[]>,
     listSamples: (shopId?: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:listSamples', shopId) as Promise<CreatorHubSample[]>,

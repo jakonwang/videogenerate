@@ -218,8 +218,11 @@ export function evaluateOutcome(input: {
   /** 利润率（填了成本才有） */
   margin: number | null
   now: number
+  /** 金额的币种（统计页同一规则） */
+  currency?: string
 }): AiManagerOutcome | null {
   const { before, after, margin } = input
+  const unit = input.currency ? ` ${input.currency}` : ''
   if (!before.cost && !before.revenue && !after.cost && !after.revenue) return null
   const roiBefore = before.cost > 0 ? before.revenue / before.cost : 0
   const roiAfter = after.cost > 0 ? after.revenue / after.cost : 0
@@ -233,10 +236,10 @@ export function evaluateOutcome(input: {
     text = `ROI ${fmt(roiBefore)} → ${fmt(roiAfter)}`
   } else if (input.tool === 'ads_scale_up') {
     hit = gained !== null ? gained > 0 : after.revenue > before.revenue && roiAfter >= roiBefore * 0.85
-    text = `成交 ${money(before.revenue / 7)} → ${money(after.revenue / 7)} /天`
+    text = `成交 ${money(before.revenue / 7)} → ${money(after.revenue / 7)}${unit} /天`
   } else {
     hit = gained !== null ? gained > 0 : after.revenue > before.revenue * 1.05
-    text = `成交 ${money(before.revenue / 7)} → ${money(after.revenue / 7)} /天`
+    text = `成交 ${money(before.revenue / 7)} → ${money(after.revenue / 7)}${unit} /天`
   }
   return { verdict: hit ? 'hit' : 'miss', text, gained, at: input.now }
 }

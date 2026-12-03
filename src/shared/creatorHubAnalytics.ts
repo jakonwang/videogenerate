@@ -155,6 +155,8 @@ export function buildOverview(input: {
   orders: CreatorHubOrder[]
   settings: CreatorHubSettings
   now?: number
+  /** 多个店铺加总时金额的换算（店铺币种不一样就换成人民币）；不给就原样相加 */
+  money?: { currency: string; factor: (shopId: string) => number }
 }): CreatorHubOverview {
   const now = input.now ?? Date.now()
   const shops = new Map(input.shopIds.map((id) => [id, emptyShopOverview(id)]))
@@ -220,9 +222,10 @@ export function buildOverview(input: {
   const list = [...shops.values()]
   const totals = emptyShopOverview('all')
   for (const shop of list) {
-    totals.gmv += shop.gmv
-    totals.refundedGmv += shop.refundedGmv
-    totals.commission += shop.commission
+    const factor = input.money?.factor(shop.shopId) ?? 1
+    totals.gmv += shop.gmv * factor
+    totals.refundedGmv += shop.refundedGmv * factor
+    totals.commission += shop.commission * factor
     totals.orders += shop.orders
     totals.itemsSold += shop.itemsSold
     totals.videos += shop.videos
@@ -237,14 +240,14 @@ export function buildOverview(input: {
     totals.sampleFunnel.shipped += shop.sampleFunnel.shipped
     totals.sampleFunnel.fulfilled += shop.sampleFunnel.fulfilled
     totals.sampleFunnel.withSales += shop.sampleFunnel.withSales
-    if (shop.previousGmv != null) totals.previousGmv = (totals.previousGmv || 0) + shop.previousGmv
-    if (shop.previousCommission != null) totals.previousCommission = (totals.previousCommission || 0) + shop.previousCommission
+    if (shop.previousGmv != null) totals.previousGmv = (totals.previousGmv || 0) + shop.previousGmv * factor
+    if (shop.previousCommission != null) totals.previousCommission = (totals.previousCommission || 0) + shop.previousCommission * factor
     if (shop.previousOrders != null) totals.previousOrders = (totals.previousOrders || 0) + shop.previousOrders
     if (shop.window && (!totals.window || shop.window.end > totals.window.end)) totals.window = shop.window
   }
   const due = totals.sampleFunnel.fulfilled + totals.overdueSamples
   totals.fulfillmentRate = due ? totals.sampleFunnel.fulfilled / due : undefined
-  return { totals, shops: list }
+  return { totals, shops: list, currency: input.money?.currency }
 }
 
 export function orderSummary(orders: CreatorHubOrder[]) {
