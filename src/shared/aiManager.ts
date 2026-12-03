@@ -175,6 +175,27 @@ export type AiManagerRun = {
 
 export type AiManagerChange = { label: string; from: string; to: string }
 
+/** 提议的依据：几个关键数字、预计影响、把握（1~4 格）、要花什么。全部由程序按数据算，不让大模型编 */
+export type AiManagerEvidence = {
+  metrics: Array<{ label: string; value: string; tone?: 'good' | 'bad' }>
+  impact?: { label: string; value: string; tone?: 'good' | 'bad' }
+  confidence: 1 | 2 | 3 | 4
+  cost?: string
+}
+
+/** 事后核对效果用：这件事动的是哪个投放计划 / 哪些 TikTok 商品 */
+export type AiManagerTarget = { kind: 'campaign'; id: string } | { kind: 'products'; ids: string[] }
+
+/** 做完 7 天后核对：前 7 天 vs 后 7 天 */
+export type AiManagerOutcome = {
+  verdict: 'hit' | 'miss'
+  /** 给人看的结果，例如「ROI 1.31 → 2.05」 */
+  text: string
+  /** 估算多赚（负数 = 少赚）；没填成本算不出时为 null */
+  gained: number | null
+  at: number
+}
+
 export type AiManagerProposalStatus = 'pending' | 'running' | 'done' | 'failed' | 'skipped' | 'expired' | 'acknowledged'
 export type AiManagerProposal = {
   id: string
@@ -201,6 +222,10 @@ export type AiManagerProposal = {
   actionId?: string
   /** 网页 / 手机：电脑不在线时已排队，等电脑上线执行 */
   queued?: 'approve' | 'skip'
+  evidence?: AiManagerEvidence
+  /** 商品图（TikTok 商品在 GMV MAX 成本表里的图） */
+  imageUrl?: string
+  productName?: string
 }
 
 export type AiManagerActionStatus = 'running' | 'done' | 'failed' | 'blocked' | 'undone'
@@ -226,6 +251,10 @@ export type AiManagerAction = {
   /** 复刻爆款：交给无人值守复刻的项目 id（跑完前状态是 running） */
   cloneProjectId?: string
   route?: string
+  /** 做的时候预计的影响（给人看） */
+  expected?: string
+  target?: AiManagerTarget
+  outcome?: AiManagerOutcome
 }
 
 export type AiManagerStats = {
@@ -268,6 +297,89 @@ export type AiManagerProfit = {
   missingCost: Array<{ productId: string; name: string; cost: number; revenue: number }>
   /** 本月没数据时用的是最近 7 天 */
   window: 'month' | 'recent'
+  /** 钱去哪了：全部商品的成交额、花费；有成本的商品的商品成本和平台费（成交额 × (1 − 利润率)） */
+  totalRevenue?: number
+  totalCost?: number
+  goodsCost?: number
+}
+
+/* ------------------------------------------------------------------ 四期：经营看板（全是程序算，不花点数） */
+
+/** 商品四类：放量（又赚又多）/ 维持（赚但量小）/ 优化（花得多不赚）/ 止损（不赚也没量） */
+export type AiManagerQuadrant = 'scale' | 'keep' | 'fix' | 'stop'
+export const AI_MANAGER_QUADRANTS: AiManagerQuadrant[] = ['scale', 'keep', 'fix', 'stop']
+
+export type AiManagerProductRow = {
+  /** TikTok 商品 id */
+  productId: string
+  name: string
+  imageUrl?: string
+  quadrant: AiManagerQuadrant
+  /** 最近 7 天（截止到数据最新那天） */
+  roi: number
+  spend: number
+  revenue: number
+  orders: number
+  /** 有花费的视频素材数 */
+  creatives: number
+  /** 保本 ROI（填了成本才有） */
+  breakEvenRoi: number | null
+  /** 7 天每天的成交额 */
+  trend: number[]
+  /** 店长对它的打算：有待批准的就写那件事，没有就按分类给默认打法 */
+  plan: string
+  planFromProposal: boolean
+}
+
+export type AiManagerCreativeRow = {
+  creativeId: string
+  name: string
+  productId: string
+  productName: string
+  imageUrl?: string
+  /** 最近 14 天有花费的天数 */
+  days: number
+  spend: number
+  /** 点击率：头 3 天平均 → 最近 3 天平均（百分比） */
+  ctrFrom: number
+  ctrTo: number
+  ctr: number[]
+  status: 'fatigue' | 'hot' | 'steady'
+  /** 已经安排了替补（出变体 / 复刻） */
+  replaced: boolean
+}
+
+export type AiManagerHealthPart = 'profit' | 'ads' | 'fresh' | 'publish' | 'data'
+export type AiManagerHealth = {
+  score: number
+  /** 7 天前的分（没记录为 null） */
+  prevScore: number | null
+  parts: Array<{ key: AiManagerHealthPart; score: number | null }>
+}
+
+export type AiManagerOutcomeSummary = {
+  /** 最近 30 天核对过的 */
+  evaluated: number
+  hits: number
+  /** 估算多赚（只算填了成本的） */
+  gained: number
+  /** 做了还不满 7 天、等着核对的 */
+  watching: number
+  items: Array<{ actionId: string; title: string; at: number; by: 'auto' | 'approved'; expected?: string; outcome: AiManagerOutcome }>
+}
+
+export type AiManagerInsights = {
+  at: number
+  health: AiManagerHealth
+  products: AiManagerProductRow[]
+  quadrants: Record<AiManagerQuadrant, number>
+  pipeline: { generating: number; toReview: number; toPublish: number; live: number; fatigued: number; replaced: number }
+  creatives: AiManagerCreativeRow[]
+  outcomes: AiManagerOutcomeSummary
+  /** 本月店长做成的事（自动 + 你批准的） */
+  doneThisMonth: number
+  /** 估算省下的时间（分钟）：每件事按人工大概要花的时间算 */
+  savedMinutes: number
 }
 
 /** 目标拆解：按剩余天数和最近 7 天的效率倒推每天要做到多少 */
@@ -358,6 +470,8 @@ export type AiManagerState = {
   delegationTips: AiManagerDelegationTip[]
   /** 只在网页 / 手机上、电脑不在线时有：页面显示的是电脑最后一次上报的摘要 */
   offline?: { since: number; queued: number }
+  /** 经营看板（老版本电脑上报的摘要里没有） */
+  insights?: AiManagerInsights
 }
 
 /** 本地日期 YYYY-MM-DD */

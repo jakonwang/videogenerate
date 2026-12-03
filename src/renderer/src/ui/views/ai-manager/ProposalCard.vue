@@ -1,84 +1,102 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { AlertTriangle, ArrowRight, Bell, Check, Film, ShoppingBag, Upload, Loader2, RotateCcw, Send, ShieldCheck, TrendingDown, TrendingUp, Undo2, X } from 'lucide-vue-next'
+import { AlertTriangle, ArrowRight, Bell, Check, Film, Loader2, RotateCcw, Send, ShieldCheck, ShoppingBag, TrendingDown, TrendingUp, Upload, X } from 'lucide-vue-next'
 import type { AiManagerProposal } from '../../../../../shared/aiManager'
-import { AREA_TONE } from './useAiManager'
 
-/** 一条待批准：做什么、为什么（带数字）、改前改后、受什么限制、能不能撤销 */
+/** 一条待批准：商品图、做什么、为什么、依据数字、预计影响、把握、能不能撤销 */
 const props = defineProps<{ item: AiManagerProposal; busy: string; compact?: boolean }>()
 const emit = defineEmits<{ approve: []; skip: [] }>()
 const { t } = useI18n()
 const router = useRouter()
 
 const icon = computed(() => ({ variants: Film, publish_drafts: Send, ads_stop_loss: TrendingDown, ads_scale_up: TrendingUp, launch_product: ShoppingBag, publish_submit: Upload, clone_video: Film, reminder: Bell }[props.item.tool]))
-const waitTone: Record<string, string> = { paused_after_errors: 'vg-pill--amber', over_limit: 'vg-pill--amber', over_monthly_cap: 'vg-pill--amber', reminder: 'vg-pill--red', needs_approval: '', suggest_mode: '' }
+const TAG: Record<string, string> = { ads: 'aim-tag--amber', content: 'aim-tag--green', publish: 'aim-tag--violet', launch: 'aim-tag--blue' }
+const tagClass = computed(() => (props.item.tool === 'reminder' ? 'aim-tag--blue' : TAG[props.item.area]))
+const tagText = computed(() => (props.item.tool === 'reminder' ? t('aiManager.chip.reminder') : t(`aiManager.area.${props.item.area}`)))
+const urgentWait = computed(() => props.item.waitReason.startsWith('over') || props.item.waitReason === 'paused_after_errors')
+const showWait = computed(() => props.item.tool !== 'reminder' && (urgentWait.value || !props.compact))
 const locked = computed(() => Boolean(props.busy))
 const isRunning = computed(() => props.item.status === 'running' || props.busy === props.item.id)
+const imageFailed = ref(false)
+const confidence = computed(() => props.item.evidence?.confidence || 0)
 </script>
 
 <template>
-  <article class="aim-prop" :class="[`is-${item.status}`, { 'is-risk': item.tool === 'ads_stop_loss' || item.tool === 'reminder', 'is-compact': compact }]" :data-testid="`ai-manager-proposal-${item.tool}`">
-    <span v-if="!compact" class="aim-prop__icon"><component :is="icon" :size="18" /></span>
+  <article class="aim-prop" :class="[`is-${item.status}`, { 'is-reminder': item.tool === 'reminder', 'is-compact': compact }]" :data-testid="`ai-manager-proposal-${item.tool}`">
+    <span v-if="!compact" class="aim-prop__pic" :class="{ 'has-image': item.imageUrl && !imageFailed }">
+      <img v-if="item.imageUrl && !imageFailed" :src="item.imageUrl" :alt="item.productName || ''" loading="lazy" referrerpolicy="no-referrer" @error="imageFailed = true" />
+      <component :is="icon" v-else :size="24" />
+    </span>
     <div class="aim-prop__body">
       <h5>
         <span class="aim-prop__title">{{ item.title }}</span>
-        <span class="vg-pill" :class="AREA_TONE[item.area]">{{ t(`aiManager.area.${item.area}`) }}</span>
-        <span v-if="!compact || item.waitReason.startsWith('over') || item.waitReason === 'paused_after_errors'" class="vg-pill" :class="waitTone[item.waitReason]">{{ t(`aiManager.wait.${item.waitReason}`) }}</span>
+        <span class="aim-tag" :class="tagClass">{{ tagText }}</span>
+        <span v-if="showWait" class="vg-pill" :class="{ 'vg-pill--amber': urgentWait }">{{ t(`aiManager.wait.${item.waitReason}`) }}</span>
       </h5>
       <p class="aim-prop__why">{{ item.reason }}</p>
-      <div v-if="!compact" class="aim-prop__meta">
-        <span v-if="item.change" class="aim-prop__change vg-num">{{ item.change.label }} <s>{{ item.change.from }}</s><ArrowRight :size="12" />{{ item.change.to }}</span>
-        <span v-if="item.guard"><ShieldCheck :size="13" />{{ item.guard }}</span>
-        <span v-if="item.tool !== 'reminder'"><Undo2 :size="13" />{{ item.undoable ? t('aiManager.prop.undoable') : t('aiManager.prop.notUndoable') }}</span>
+      <div v-if="!compact && (item.evidence?.metrics.length || item.evidence?.impact || item.change)" class="aim-prop__ev">
+        <span v-for="(metric, index) in item.evidence?.metrics || []" :key="index" class="aim-chip">{{ metric.label }} <b :class="metric.tone ? `is-${metric.tone}` : ''">{{ metric.value }}</b></span>
+        <span v-if="item.change" class="aim-chip vg-num">{{ item.change.label }} <s>{{ item.change.from }}</s><ArrowRight :size="12" /><b>{{ item.change.to }}</b></span>
+        <span v-if="item.evidence?.impact" class="aim-chip aim-prop__impact">{{ item.evidence.impact.label }} <b :class="item.evidence.impact.tone ? `is-${item.evidence.impact.tone}` : ''">{{ item.evidence.impact.value }}</b></span>
       </div>
+      <p v-if="!compact && item.guard" class="aim-prop__guard"><ShieldCheck :size="13" /> {{ item.guard }}</p>
       <p v-if="item.status === 'failed'" class="aim-prop__error"><AlertTriangle :size="13" /> {{ item.error }}</p>
-    </div>
-    <div class="aim-prop__actions">
-      <span v-if="item.queued" class="vg-pill vg-pill--amber" :data-testid="`ai-manager-queued-${item.tool}`">{{ t(item.queued === 'skip' ? 'aiManager.prop.queuedSkip' : 'aiManager.prop.queuedApprove') }}</span>
-      <template v-else-if="item.status === 'pending' || item.status === 'failed'">
-        <template v-if="item.tool === 'reminder'">
-          <button v-if="item.route" type="button" class="vg-btn vg-btn--xs vg-btn--primary" @click="router.push(item.route!)">{{ t('aiManager.prop.goHandle') }}</button>
-          <button type="button" class="vg-btn vg-btn--xs" :disabled="locked" @click="emit('approve')"><Check :size="12" /> {{ t('aiManager.prop.gotIt') }}</button>
+      <div class="aim-prop__ft">
+        <span v-if="item.queued" class="vg-pill vg-pill--amber" :data-testid="`ai-manager-queued-${item.tool}`">{{ t(item.queued === 'skip' ? 'aiManager.prop.queuedSkip' : 'aiManager.prop.queuedApprove') }}</span>
+        <template v-else-if="item.status === 'pending' || item.status === 'failed'">
+          <template v-if="item.tool === 'reminder'">
+            <button v-if="item.route" type="button" class="vg-btn vg-btn--sm vg-btn--primary" @click="router.push(item.route!)">{{ t('aiManager.prop.goHandle') }}</button>
+            <button type="button" class="vg-btn vg-btn--sm" :disabled="locked" @click="emit('approve')"><Check :size="13" /> {{ t('aiManager.prop.gotIt') }}</button>
+          </template>
+          <template v-else>
+            <button type="button" class="vg-btn vg-btn--sm vg-btn--primary" :disabled="locked" :data-testid="`ai-manager-approve-${item.tool}`" @click="emit('approve')">
+              <Loader2 v-if="isRunning" :size="13" class="vg-spin" /><RotateCcw v-else-if="item.status === 'failed'" :size="13" /><Check v-else :size="13" />
+              {{ item.status === 'failed' ? t('aiManager.prop.retry') : t('aiManager.prop.approve') }}
+            </button>
+            <button type="button" class="vg-btn vg-btn--sm vg-btn--ghost" :disabled="locked" @click="emit('skip')"><X :size="13" /> {{ t('aiManager.prop.skip') }}</button>
+          </template>
         </template>
-        <template v-else>
-          <button type="button" class="vg-btn vg-btn--xs vg-btn--primary" :disabled="locked" :data-testid="`ai-manager-approve-${item.tool}`" @click="emit('approve')">
-            <Loader2 v-if="isRunning" :size="12" class="vg-spin" /><RotateCcw v-else-if="item.status === 'failed'" :size="12" /><Check v-else :size="12" />
-            {{ item.status === 'failed' ? t('aiManager.prop.retry') : t('aiManager.prop.approve') }}
-          </button>
-          <button type="button" class="vg-btn vg-btn--xs vg-btn--ghost" :disabled="locked" @click="emit('skip')"><X :size="12" /> {{ t('aiManager.prop.skip') }}</button>
-        </template>
-      </template>
-      <span v-else-if="item.status === 'running'" class="vg-muted aim-prop__state"><Loader2 :size="12" class="vg-spin" /> {{ t('aiManager.prop.doing') }}</span>
-      <span v-else class="vg-pill" :class="item.status === 'done' ? 'vg-pill--green' : ''">{{ t(`aiManager.status.${item.status}`) }}</span>
+        <span v-else-if="item.status === 'running'" class="vg-muted aim-prop__state"><Loader2 :size="12" class="vg-spin" /> {{ t('aiManager.prop.doing') }}</span>
+        <span v-else class="vg-pill" :class="item.status === 'done' ? 'vg-pill--green' : ''">{{ t(`aiManager.status.${item.status}`) }}</span>
+        <span v-if="!compact" class="aim-prop__meta">
+          <template v-if="confidence">{{ t('aiManager.prop.confidence') }} <span class="aim-conf"><i v-for="n in 4" :key="n" :class="{ 'is-on': n <= confidence }"></i></span></template>
+          <template v-if="item.tool !== 'reminder'"><span v-if="confidence" class="aim-prop__dot">·</span>{{ item.undoable ? t('aiManager.prop.undoable') : t('aiManager.prop.notUndoable') }}</template>
+          <template v-if="item.evidence?.cost"><span v-if="confidence || item.tool !== 'reminder'" class="aim-prop__dot">·</span>{{ item.evidence.cost }}</template>
+        </span>
+      </div>
     </div>
   </article>
 </template>
 
 <style scoped>
-.aim-prop { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; gap: 14px; align-items: start; padding: 14px 16px; border: 1px solid var(--theme-border); border-radius: 12px; background: var(--theme-panel); }
-.aim-prop.is-compact { grid-template-columns: minmax(0, 1fr) auto; gap: 10px; padding: 10px 12px; background: var(--theme-panel-soft); }
-.aim-prop.is-risk { border-left: 3px solid var(--vg-amber, #f59e0b); }
+.aim-prop { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 14px; padding: 14px; border: 1px solid var(--theme-border); border-radius: 14px; background: color-mix(in srgb, var(--theme-root, #030c0f) 40%, var(--theme-panel)); }
+.aim-prop.is-reminder { border-color: color-mix(in srgb, var(--vg-amber, #f59e0b) 55%, transparent); background: linear-gradient(135deg, color-mix(in srgb, var(--vg-amber, #f59e0b) 8%, var(--theme-panel)), var(--theme-panel) 55%); box-shadow: 0 0 22px -12px color-mix(in srgb, var(--vg-amber, #f59e0b) 60%, transparent); }
+.aim-prop.is-compact { grid-template-columns: minmax(0, 1fr); padding: 10px 12px; }
 .aim-prop.is-skipped, .aim-prop.is-acknowledged, .aim-prop.is-done, .aim-prop.is-expired { opacity: .6; }
-.aim-prop__icon { display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid color-mix(in srgb, var(--vg-accent) 22%, transparent); border-radius: 10px; background: color-mix(in srgb, var(--vg-accent) 14%, var(--theme-panel)); color: var(--vg-accent); }
-.aim-prop__body { min-width: 0; }
-.aim-prop h5 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 14px; font-weight: 600; color: var(--theme-text); }
+.aim-prop__pic { display: grid; place-items: center; width: 64px; height: 64px; overflow: hidden; border: 1px solid var(--theme-border); border-radius: 11px; background: linear-gradient(145deg, color-mix(in srgb, var(--vg-accent) 18%, var(--theme-panel)), var(--theme-panel-soft)); color: var(--vg-accent); }
+.aim-prop__pic img { width: 100%; height: 100%; object-fit: cover; }
+.aim-prop__body { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.aim-prop h5 { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0; font-size: 14.5px; font-weight: 700; line-height: 1.45; color: var(--theme-text); }
 .aim-prop.is-compact h5 { font-size: 13px; }
 .aim-prop__title { min-width: 0; overflow-wrap: anywhere; }
-.aim-prop__why { margin: 0 0 8px; font-size: 12.5px; line-height: 1.6; color: var(--theme-text-secondary); }
-.aim-prop.is-compact .aim-prop__why { margin: 0; font-size: 12px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.aim-prop__meta { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--theme-text-muted); }
-.aim-prop__meta > span { display: inline-flex; align-items: center; gap: 5px; }
-.aim-prop__change { padding: 2px 8px; border: 1px solid var(--theme-border); border-radius: 6px; background: var(--theme-input); color: var(--theme-text) !important; }
-.aim-prop__change s { color: var(--theme-text-muted); }
-.aim-prop__error { display: flex; align-items: center; gap: 5px; margin: 6px 0 0; color: var(--vg-red); font-size: 12px; }
-.aim-prop__actions { display: flex; flex-direction: column; align-items: stretch; gap: 6px; min-width: 84px; }
-.aim-prop.is-compact .aim-prop__actions { flex-direction: row; min-width: 0; }
+.aim-prop .aim-tag { height: 20px; min-width: 0; font-size: 11.5px; }
+.aim-prop__why { margin: 0; font-size: 13px; line-height: 1.6; color: var(--theme-text-secondary); }
+.aim-prop.is-compact .aim-prop__why { font-size: 12px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.aim-prop__ev { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.aim-prop__ev s { color: var(--theme-text-muted); }
+.aim-prop__impact { border-color: color-mix(in srgb, var(--vg-accent) 35%, transparent); }
+.aim-prop__guard { display: flex; align-items: center; gap: 5px; margin: 0; color: var(--theme-text-muted); font-size: 12px; }
+.aim-prop__guard svg { flex: none; color: var(--vg-accent); }
+.aim-prop__error { display: flex; align-items: center; gap: 5px; margin: 0; color: var(--vg-red); font-size: 12px; }
+.aim-prop__ft { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; }
+.aim-prop__meta { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-left: auto; font-size: 12px; color: var(--theme-text-muted); }
+.aim-prop__dot { opacity: .6; }
 .aim-prop__state { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; }
 @media (max-width: 700px) {
-  .aim-prop { grid-template-columns: minmax(0, 1fr); }
-  .aim-prop__icon { display: none; }
-  .aim-prop__actions { flex-direction: row; flex-wrap: wrap; }
+  .aim-prop { grid-template-columns: 48px minmax(0, 1fr); }
+  .aim-prop__pic { width: 48px; height: 48px; }
+  .aim-prop__meta { margin-left: 0; }
 }
 </style>

@@ -21,7 +21,10 @@
     "approvals": "To approve",
     "log": "Activity",
     "goals": "Goals",
-    "settings": "Settings"
+    "settings": "Settings",
+    "products": "Products",
+    "creatives": "Creatives",
+    "outcomes": "Results"
   },
   "card": {
     "off": "Off",
@@ -105,7 +108,8 @@
     "skip": "Skip",
     "doing": "Working…",
     "queuedApprove": "Queued: approve",
-    "queuedSkip": "Queued: skip"
+    "queuedSkip": "Queued: skip",
+    "confidence": "Confidence"
   },
   "status": {
     "pending": "To approve",
@@ -300,7 +304,30 @@
     "nextWeek": "Next week first",
     "none": "No review yet. It runs every {day} at {hour}:00.",
     "lessons": "Lessons kept",
-    "lessonsHint": "The daily plan follows these; the next review updates them."
+    "lessonsHint": "The daily plan follows these; the next review updates them.",
+    "vsLastWeek": "vs last week",
+    "skippedFailed": "{skipped} declined · {failed} failed",
+    "stat": {
+      "done": "Done",
+      "gmv": "GMV",
+      "cost": "Ad spend",
+      "roi": "ROI"
+    },
+    "money": {
+      "title": "Where the money went this month",
+      "total": "Revenue {total}",
+      "ads": "Ad spend",
+      "goods": "Goods & fees",
+      "profit": "Profit",
+      "other": "Products without cost",
+      "loss": "Based on entered costs, this month lost {value}"
+    },
+    "tag": {
+      "win": "Win",
+      "problem": "Issue",
+      "lesson": "Learned",
+      "next": "Next week"
+    }
   },
   "weekday": {
     "0": "Sunday",
@@ -319,10 +346,12 @@
     "quick": {
       "today": "What should I do first today",
       "best": "Which product makes the most",
-      "whyNot": "Why no budget increase for me"
+      "whyNot": "Why no budget increase for me",
+      "report": "Monthly report"
     },
     "placeholder": "Ask the manager…",
-    "send": "Send"
+    "send": "Send",
+    "meta": "Answers from your store data"
   },
   "offline": {
     "banner": "The computer is offline. Showing data it reported at {time}.",
@@ -360,5 +389,95 @@
     "noGoal": "Fill in a GMV or profit goal on the left and the manager breaks it into daily targets.",
     "missingCost": "Spending products without a cost",
     "missingCostHint": "Without a cost the profit is unknown and the manager will not raise their budget. Fill it in under GMV MAX costs."
+  },
+  "insightsMissing": "The desktop app is too old to send the dashboard. Update it to see this.",
+  "kpi": {
+    "reached": "{pct}% done",
+    "vs3d": "last 3 days",
+    "behind": "{pct}% behind",
+    "ahead": "Ahead of plan",
+    "noCost": "Add product costs to see profit",
+    "done": "{count} done",
+    "saved": "~{hours} h saved"
+  },
+  "health": {
+    "title": "Store health",
+    "vsLastWeek": "vs last week",
+    "profit": "Profit pace",
+    "ads": "Ad efficiency",
+    "fresh": "Fresh creatives",
+    "publish": "Posting pace",
+    "data": "Data quality",
+    "hint": {
+      "profit": "This month profit / GMV against your goal",
+      "ads": "7-day ROI against break-even",
+      "fresh": "Share of live creatives that are not fading",
+      "publish": "Days with posts in the last 7 days",
+      "data": "Ad data freshness and product cost coverage"
+    }
+  },
+  "products": {
+    "title": "Product playbook",
+    "meta": "Last 7 days · by spend",
+    "all": "All {count}",
+    "empty": "No product ad data yet. After a GMV MAX sync, products are sorted into Scale, Keep, Fix and Stop.",
+    "clear": "Show all products",
+    "creatives": "{count} live creatives",
+    "be": "Break-even {roi}",
+    "quad": {
+      "scale": "Scale",
+      "keep": "Keep",
+      "fix": "Fix",
+      "stop": "Stop"
+    },
+    "quadHint": {
+      "scale": "Profitable with volume: add budget",
+      "keep": "Profitable but small: grow slowly",
+      "fix": "Big spend, no profit: new creatives",
+      "stop": "No profit, no volume: pause"
+    },
+    "col": {
+      "product": "Product",
+      "type": "Type",
+      "spend": "7d spend",
+      "revenue": "7d revenue",
+      "orders": "Orders",
+      "trend": "Trend",
+      "plan": "Plan"
+    }
+  },
+  "creatives": {
+    "title": "Creative pipeline",
+    "meta": "From generation to live; fading ones get backups",
+    "all": "All {count}",
+    "empty": "No live creative data yet.",
+    "hot": "Hot",
+    "fatigue": "Fading",
+    "hasBackup": "Backup queued",
+    "replaced": "{count} backups queued",
+    "days": "{days} days live · spend {spend}",
+    "step": {
+      "generating": "Generating",
+      "toReview": "To review",
+      "toPublish": "To post",
+      "live": "Live",
+      "fatigued": "Fading"
+    }
+  },
+  "outcomes": {
+    "title": "Were the decisions right?",
+    "meta": "Checked 7 days after",
+    "all": "All",
+    "rate": "Hit rate",
+    "evaluated": "Checked (30 days)",
+    "gained": "Est. extra profit",
+    "watching": "Waiting",
+    "expected": "Said: {text}",
+    "empty": "Nothing to check yet. Budget changes, variants and clones are checked 7 days after they run.",
+    "waiting": "{count} actions are under 7 days old and will be checked automatically.",
+    "by": {
+      "auto": "Automatic",
+      "approved": "Approved by you"
+    }
   }
 }

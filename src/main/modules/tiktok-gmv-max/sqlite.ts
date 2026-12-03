@@ -538,6 +538,35 @@ export const gmvMaxRepo = {
         GROUP BY campaign_id, creative_id, item_group_id, stat_day) GROUP BY productId`)
       .all(startDate, endDate, currency, currency, currency) as Array<{ productId: string; spend: number; revenue: number; orders: number; creatives: number }>
   },
+  /** AI 店长看板：每个商品每天的花费、成交、出单（同一素材同一天按最大值，和上面一致） */
+  productDailyRange(startDate: string, endDate: string) {
+    return (getDatabase().prepare(`SELECT productId, stat_day AS statDay, SUM(cost) AS cost, SUM(revenue) AS revenue, SUM(orders) AS orders,
+        COUNT(DISTINCT CASE WHEN cost > 0 AND creativeId GLOB '[0-9]*' THEN creativeId END) AS creatives FROM (
+        SELECT creative_id AS creativeId, item_group_id AS productId, stat_day, MAX(cost) AS cost, MAX(gross_revenue) AS revenue, MAX(orders) AS orders
+        FROM gmv_creative_metrics WHERE stat_day >= ? AND stat_day <= ? AND item_group_id <> ''
+        GROUP BY campaign_id, creative_id, item_group_id, stat_day) GROUP BY productId, stat_day`)
+      .all(startDate, endDate) as Array<{ productId: string; statDay: string; cost: number; revenue: number; orders: number; creatives: number }>)
+      .map((row) => ({ productId: String(row.productId), statDay: String(row.statDay), cost: Number(row.cost) || 0, revenue: Number(row.revenue) || 0, orders: Number(row.orders) || 0, creatives: Number(row.creatives) || 0 }))
+  },
+  /** AI 店长看板：视频素材每天的花费和点击率（看素材是不是在变弱） */
+  creativeDailyRange(startDate: string, endDate: string) {
+    return (getDatabase().prepare(`SELECT creative_id AS creativeId, item_group_id AS productId, stat_day AS statDay, MAX(cost) AS cost, MAX(gross_revenue) AS revenue,
+        MAX(CAST(COALESCE(json_extract(payload, '$.ctr'), '0') AS REAL)) AS ctr,
+        MAX(COALESCE(json_extract(payload, '$.creativeName'), '')) AS creativeName
+      FROM gmv_creative_metrics WHERE stat_day >= ? AND stat_day <= ? AND creative_id GLOB '[0-9]*'
+      GROUP BY campaign_id, creative_id, item_group_id, stat_day`)
+      .all(startDate, endDate) as Array<{ creativeId: string; productId: string; statDay: string; cost: number; revenue: number; ctr: number; creativeName: string }>)
+      .map((row) => ({ creativeId: String(row.creativeId), productId: String(row.productId || ''), statDay: String(row.statDay), cost: Number(row.cost) || 0, revenue: Number(row.revenue) || 0, ctr: Number(row.ctr) || 0, creativeName: String(row.creativeName || '') }))
+  },
+  /** 商品图和名字（成本表里同步来的），不分店铺 */
+  productImagesByIds(productIds: string[]) {
+    const ids = [...new Set(productIds.map((id) => String(id || '').trim()).filter(Boolean))]
+    if (!ids.length) return [] as Array<{ productId: string; productName: string; imageUrl: string }>
+    return (getDatabase().prepare(`SELECT product_id, MAX(COALESCE(json_extract(payload, '$.productName'), '')) AS product_name, MAX(COALESCE(json_extract(payload, '$.imageUrl'), '')) AS image_url
+      FROM gmv_product_costs WHERE product_id IN (${ids.map(() => '?').join(', ')}) GROUP BY product_id`)
+      .all(...ids) as Array<{ product_id: string; product_name: string | null; image_url: string | null }>)
+      .map((row) => ({ productId: String(row.product_id), productName: String(row.product_name || ''), imageUrl: String(row.image_url || '') }))
+  },
   /** Only the fields needed for "latest status per creative", without parsing whole metric payloads. */
   listCreativeStatusesRange(startDate: string, endDate: string, campaignIds: string[]) {
     const ids = [...new Set(campaignIds.filter(Boolean))]

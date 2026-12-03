@@ -24,6 +24,8 @@ import {
   type AiManagerState,
   type AiManagerStats,
   type AiManagerToolKey,
+  type AiManagerInsights,
+  type AiManagerTarget,
 } from '../../../shared/aiManager'
 import { normalizeAutopilotSettings, type AutopilotDay, type AutopilotSettings } from '../../../shared/autopilot'
 import { createJsonStore } from '../content-hub/stores'
@@ -34,6 +36,8 @@ import { cloneRepo } from '../clone/repo'
 import { generateChatCompletion } from '../clone/unifiedChat'
 import { candidatesFromAutopilot, candidatesFromCloneRefs, candidatesFromGmv, candidatesFromMissingCost, candidatesFromPublish, candidatesFromResearch, finalizeCandidates, type CandidatePayload, type CloneNeed, type CloneReference, type ManagerCandidate } from './candidates'
 import { computeGoalPlan, computeProfit, delegationTips } from './plan'
+import { computeHealth, creativeBoard, dueForOutcome, evaluateOutcome, outcomeSummary, productBoard, savedMinutes, type CreativeDay, type ProductDay, type RangeTotals } from './insights'
+import { reviewInbox } from '../content-hub/reviewInbox'
 import { readProductMargins } from '../content-hub/productMargin'
 import { productCodesService } from '../product-codes/service'
 import { productResearchService } from '../product-research/service'
@@ -134,7 +138,7 @@ function readAdSnapshot(fromDay: string, toDay: string, now: number): AdSnapshot
   return { ...totals, adSource: source, dataThrough, currency, recent, adIssue }
 }
 
-type StoredProposal = AiManagerProposal & { payload: CandidatePayload }
+type StoredProposal = AiManagerProposal & { payload: CandidatePayload; target?: AiManagerTarget }
 type Db = {
   schemaVersion: 1
   settings: AiManagerSettings
@@ -153,9 +157,11 @@ type Db = {
   launched: Record<string, number>
   /** 你点了「不用」的放权建议（30 天内不再提） */
   dismissedTips: Partial<Record<AiManagerToolKey, number>>
+  /** 每天一个店铺健康分（看比上周涨跌） */
+  health: Array<{ day: string; score: number }>
 }
 
-const store = createJsonStore<Db>('ai-manager.json', () => ({ schemaVersion: 1, settings: normalizeAiManagerSettings(), migrated: false, runs: [], proposals: [], actions: [], skipped: [], alerts: [], checks: [], paused: {}, reviews: [], lessons: [], chat: [], launched: {}, dismissedTips: {} }), (db) => ({
+const store = createJsonStore<Db>('ai-manager.json', () => ({ schemaVersion: 1, settings: normalizeAiManagerSettings(), migrated: false, runs: [], proposals: [], actions: [], skipped: [], alerts: [], checks: [], paused: {}, reviews: [], lessons: [], chat: [], launched: {}, dismissedTips: {}, health: [] }), (db) => ({
   schemaVersion: 1,
   settings: normalizeAiManagerSettings(db?.settings),
   migrated: Boolean(db?.migrated),
@@ -171,6 +177,7 @@ const store = createJsonStore<Db>('ai-manager.json', () => ({ schemaVersion: 1, 
   chat: Array.isArray(db?.chat) ? db.chat : [],
   launched: db?.launched && typeof db.launched === 'object' ? db.launched : {},
   dismissedTips: db?.dismissedTips && typeof db.dismissedTips === 'object' ? db.dismissedTips : {},
+  health: Array.isArray(db?.health) ? db.health : [],
 }))
 
 /* ------------------------------------------------------------------ 依赖（测试可替换） */
@@ -214,6 +221,17 @@ type Deps = {
   startClone: (payload: Extract<CandidatePayload, { type: 'clone' }>) => Promise<{ projectId: string }>
   cloneStatus: (projectId: string) => Promise<Pick<AutoCloneResult, 'status' | 'error' | 'finalVideoPath' | 'shotReports'>>
   registerClone: (input: { projectId: string; productId: string; sourceRef: string; finalVideoPath?: string }) => Promise<void>
+  /** 看板：每个商品每天、每条视频素材每天的数；商品图；商品库 id → TikTok 商品 id */
+  productDaily: (from: string, to: string) => ProductDay[]
+  creativeDaily: (from: string, to: string) => CreativeDay[]
+  productImages: (ids: string[]) => Map<string, { name: string; imageUrl: string }>
+  localProducts: () => Promise<Map<string, { name: string; tiktokIds: string[] }>>
+  /** 审核收件箱里等你看的、发布记录（看发布节奏） */
+  reviewPending: () => Promise<number>
+  publishTasks: () => Promise<Array<{ state: string; updatedAt: number }>>
+  /** 一段日期某个投放计划 / 某些商品的成交和花费（核对效果用） */
+  campaignRange: (campaignId: string, from: string, to: string) => RangeTotals
+  productsRange: (ids: string[], from: string, to: string) => RangeTotals
 }
 
 const defaultDeps: Deps = {
@@ -343,6 +361,38 @@ const defaultDeps: Deps = {
     return { projectId: started.projectId }
   },
   cloneStatus: async (projectId) => getAutoCloneStatus(projectId),
+  productDaily: (from, to) => {
+    try { return gmvMaxRepo.productDailyRange(from, to) } catch { return [] }
+  },
+  creativeDaily: (from, to) => {
+    try { return gmvMaxRepo.creativeDailyRange(from, to) } catch { return [] }
+  },
+  productImages: (ids) => {
+    try {
+      return new Map(gmvMaxRepo.productImagesByIds(ids).map((row) => [row.productId, { name: row.productName, imageUrl: row.imageUrl }]))
+    } catch {
+      return new Map()
+    }
+  },
+  localProducts: async () => new Map((await productsRepo.list()).map((item) => [item.id, { name: item.name, tiktokIds: (item.tiktokProductIds || []).map(String) }])),
+  reviewPending: async () => (await reviewInbox.counts()).pending,
+  publishTasks: async () => (await creatokPublisherRepo.list()).map((task) => ({ state: task.state, updatedAt: task.updatedAt })),
+  campaignRange: (campaignId, from, to) => {
+    try {
+      const rows = gmvMaxRepo.listMetricsRange(from, to, [campaignId])
+      return { revenue: rows.reduce((sum, row) => sum + (Number(row.grossRevenue) || 0), 0), cost: rows.reduce((sum, row) => sum + (Number(row.cost) || 0), 0) }
+    } catch {
+      return { revenue: 0, cost: 0 }
+    }
+  },
+  productsRange: (ids, from, to) => {
+    try {
+      const rows = gmvMaxRepo.listCreativeDailyForProducts(ids, from, to)
+      return { revenue: rows.reduce((sum, row) => sum + (Number(row.grossRevenue) || 0), 0), cost: rows.reduce((sum, row) => sum + (Number(row.cost) || 0), 0) }
+    } catch {
+      return { revenue: 0, cost: 0 }
+    }
+  },
   registerClone: async (input) => {
     // 复刻项目本来就在内容库里（clone:项目id）；这里补上来源和成片，刷新内容库
     if (input.sourceRef) await lineage.record({ fromRef: input.sourceRef, toRef: `clone:${input.projectId}`, relation: 'derived_from', productId: input.productId || undefined, meta: { by: 'ai-manager', finalVideoPath: input.finalVideoPath } }).catch(() => null)
@@ -412,8 +462,26 @@ const countsAsWork = (action: AiManagerAction) => action.by !== 'blocked' && act
 
 /** 商品名（TikTok 商品 id → 商品库名字）：读商品库较慢，每次 state() 前刷新一次 */
 let cachedNames = new Map<string, string>()
+let cachedLocal = new Map<string, { name: string; tiktokIds: string[] }>()
 async function refreshNames() {
   cachedNames = await deps.productNames().catch(() => cachedNames)
+  cachedLocal = await deps.localProducts().catch(() => cachedLocal)
+}
+
+/** 候选动的商品 → TikTok 商品 id、名字、商品图 */
+function resolveProduct(product: ManagerCandidate['product']) {
+  if (!product) return null
+  const tiktokIds = product.kind === 'tiktok' ? [product.id] : cachedLocal.get(product.id)?.tiktokIds || []
+  const images = tiktokIds.length ? deps.productImages(tiktokIds) : new Map<string, { name: string; imageUrl: string }>()
+  const image = tiktokIds.map((id) => images.get(id)).find((item) => item?.imageUrl)
+  const name = product.name || cachedLocal.get(product.id)?.name || (tiktokIds[0] ? cachedNames.get(tiktokIds[0]) : '') || image?.name || ''
+  return { tiktokIds, name, imageUrl: image?.imageUrl || '' }
+}
+
+function targetOf(candidate: Pick<ManagerCandidate, 'campaignId' | 'product'>): AiManagerTarget | undefined {
+  if (candidate.campaignId) return { kind: 'campaign', id: candidate.campaignId }
+  const ids = resolveProduct(candidate.product)?.tiktokIds || []
+  return ids.length ? { kind: 'products', ids } : undefined
 }
 
 function computeStats(db: Db, now: number): AiManagerStats {
@@ -470,6 +538,107 @@ function computeStats(db: Db, now: number): AiManagerStats {
   }
 }
 
+/* ------------------------------------------------------------------ 经营看板（四期） */
+
+const INSIGHTS_TTL = 60_000
+let insightsCache: { key: string; at: number; value: AiManagerInsights } | null = null
+const CREATIVE_KEY = /^autopilot:[a-z_]+:(\d{8,25})$/
+
+function productIdsOf(item: { target?: AiManagerTarget }) {
+  return item.target?.kind === 'products' ? item.target.ids : []
+}
+
+async function computeInsights(db: Db, now: number, stats: AiManagerStats): Promise<AiManagerInsights> {
+  const pendingList = db.proposals.filter((item) => item.status === 'pending')
+  const cacheKey = `${stats.dataThrough}|${db.actions.length}|${db.actions.filter((item) => item.status === 'running').length}|${pendingList.map((item) => item.id).join(',')}|${aiManagerDayKey(now)}`
+  if (insightsCache && insightsCache.key === cacheKey && now - insightsCache.at < INSIGHTS_TTL) return insightsCache.value
+  const end = stats.dataThrough || aiManagerDayKey(now)
+  const days = Array.from({ length: 7 }, (_, index) => shiftDay(end, index - 6))
+  const productRows = deps.productDaily(days[0]!, end)
+  const creativeRows = deps.creativeDaily(shiftDay(end, -13), end)
+  const productIds = [...new Set([...productRows.map((row) => row.productId), ...creativeRows.map((row) => row.productId)].filter(Boolean))]
+  const images = deps.productImages(productIds)
+  const margins = deps.margins(productIds)
+
+  // 商品 → 待批准的事；已经安排了替补的素材 / 商品
+  const plans = new Map<string, string>()
+  for (const item of pendingList) for (const id of productIdsOf(item)) if (!plans.has(id)) plans.set(id, item.title)
+  const since7 = now - 7 * DAY
+  const replaced = new Set<string>()
+  const replacedProducts = new Set<string>()
+  const working = [...db.actions.filter((item) => item.at >= since7 && countsAsWork(item)), ...pendingList]
+  for (const item of working) {
+    if (item.tool !== 'variants' && item.tool !== 'clone_video') continue
+    const creative = CREATIVE_KEY.exec(String(item.key || ''))?.[1]
+    if (creative) replaced.add(creative)
+    else for (const id of productIdsOf(item as { target?: AiManagerTarget })) replacedProducts.add(id)
+  }
+  const board = productBoard({ rows: productRows, days, margins, names: cachedNames, images, plans })
+  const creatives = creativeBoard({ rows: creativeRows, dataThrough: end, names: cachedNames, images, replaced, replacedProducts })
+
+  // 保本 ROI：有成本的商品按成交额加权
+  let covered = 0
+  let coveredMargin = 0
+  for (const product of board.products) {
+    const margin = margins.get(product.productId)?.marginRate || 0
+    if (margin > 0) { covered += product.revenue; coveredMargin += product.revenue * margin }
+  }
+  const tasks = await deps.publishTasks().catch(() => [])
+  const publishDays = tasks.length ? new Set(tasks.filter((task) => task.state === 'published' && task.updatedAt >= since7).map((task) => aiManagerDayKey(task.updatedAt))).size : null
+  const health = computeHealth({ plan: stats.plan, stats, profit: stats.profit, breakEvenRoi: coveredMargin > 0 ? covered / coveredMargin : null, live: creatives.live, fatigued: creatives.fatigued, publishDays })
+  const weekAgo = shiftDay(aiManagerDayKey(now), -7)
+  const prev = [...db.health].filter((item) => item.day <= weekAgo).sort((a, b) => b.day.localeCompare(a.day))[0]
+  const start = monthStart(now)
+  const value: AiManagerInsights = {
+    at: now,
+    health: { ...health, prevScore: prev ? prev.score : null },
+    products: board.products,
+    quadrants: board.quadrants,
+    pipeline: {
+      generating: db.actions.filter((item) => item.status === 'running' && aiManagerTool(item.tool)?.generation).length,
+      toReview: await deps.reviewPending().catch(() => 0),
+      toPublish: (await deps.publishDrafts().catch(() => [])).length,
+      live: creatives.live,
+      fatigued: creatives.fatigued,
+      replaced: creatives.replaced,
+    },
+    creatives: creatives.creatives,
+    outcomes: outcomeSummary(db.actions, now),
+    doneThisMonth: db.actions.filter((item) => item.at >= start && item.by !== 'blocked' && item.status === 'done').length,
+    savedMinutes: savedMinutes(db.actions, start),
+  }
+  insightsCache = { key: cacheKey, at: now, value }
+  return value
+}
+
+/** 做完满 7 天的事：拿前 7 天和后 7 天比，记下达没达到目的 */
+async function evaluateOutcomes(now: number, dataThrough: string) {
+  const db = await store.read()
+  const due = db.actions.filter((item) => dueForOutcome(item, dataThrough, now)).slice(0, 20)
+  if (!due.length) return
+  const results = new Map<string, NonNullable<AiManagerAction['outcome']>>()
+  for (const action of due) {
+    const target = action.target!
+    const day = aiManagerDayKey(action.at)
+    const range = (from: string, to: string) => (target.kind === 'campaign' ? deps.campaignRange(target.id, from, to) : deps.productsRange(target.ids, from, to))
+    let margin: number | null = null
+    if (target.kind === 'products') {
+      const map = deps.margins(target.ids)
+      const rates = target.ids.map((id) => map.get(id)?.marginRate || 0).filter((rate) => rate > 0)
+      margin = rates.length ? rates.reduce((sum, rate) => sum + rate, 0) / rates.length : null
+    }
+    const outcome = evaluateOutcome({ tool: action.tool, before: range(shiftDay(day, -7), shiftDay(day, -1)), after: range(shiftDay(day, 1), shiftDay(day, 7)), margin, now })
+    if (outcome) results.set(action.id, outcome)
+  }
+  if (!results.size) return
+  await store.mutate((state) => {
+    for (const item of state.actions) {
+      const outcome = results.get(item.id)
+      if (outcome && !item.outcome) item.outcome = outcome
+    }
+  })
+}
+
 /** 自动驾驶的「3 天内同一条素材不重复」靠历史判断：用店长做过的事拼一份给它 */
 function historyFromActions(actions: AiManagerAction[]): AutopilotDay[] {
   const proposals = actions
@@ -482,9 +651,11 @@ function historyFromActions(actions: AiManagerAction[]): AutopilotDay[] {
 }
 
 function stripPayload(item: StoredProposal): AiManagerProposal {
-  const { payload: _payload, ...rest } = item
+  const { payload: _payload, target: _target, ...rest } = item
   return rest
 }
+
+const impactText = (evidence?: AiManagerProposal['evidence']) => (evidence?.impact ? `${evidence.impact.label} ${evidence.impact.value}` : undefined)
 
 /** 第一次用：把「每日自动驾驶」的设置搬过来 */
 async function migrateIfNeeded() {
@@ -514,9 +685,9 @@ async function migrateIfNeeded() {
 
 /* ------------------------------------------------------------------ 执行 */
 
-async function execute(input: { key?: string; tool: AiManagerToolKey; title: string; reason: string; change?: AiManagerProposal['change']; route?: string; payload: CandidatePayload; by: 'auto' | 'approved'; runId?: string }): Promise<AiManagerAction> {
+async function execute(input: { key?: string; tool: AiManagerToolKey; title: string; reason: string; change?: AiManagerProposal['change']; route?: string; payload: CandidatePayload; by: 'auto' | 'approved'; runId?: string; target?: AiManagerTarget; expected?: string }): Promise<AiManagerAction> {
   const now = deps.now()
-  const action: AiManagerAction = { id: randomUUID(), at: now, runId: input.runId, key: input.key, tool: input.tool, title: input.title, reason: input.reason, change: input.change, by: input.by, status: 'running', route: input.route }
+  const action: AiManagerAction = { id: randomUUID(), at: now, runId: input.runId, key: input.key, tool: input.tool, title: input.title, reason: input.reason, change: input.change, by: input.by, status: 'running', route: input.route, target: input.target, expected: input.expected }
   try {
     if (input.payload.type === 'autopilot') {
       const started = await deps.startVariant(input.payload.proposal)
@@ -591,14 +762,28 @@ export const aiManager = {
     await this.sync()
     await this.expire()
     await refreshNames()
-    const db = await store.read()
     const now = deps.now()
     const today = aiManagerDayKey(now)
+    const before = await store.read()
+    const stats = computeStats(before, now)
+    await evaluateOutcomes(now, stats.dataThrough).catch(() => undefined)
+    const db = await store.read()
+    let insights: AiManagerInsights | undefined
+    try {
+      insights = await computeInsights(db, now, stats)
+      if (insights.health.score > 0 && !db.health.some((item) => item.day === today)) {
+        const score = insights.health.score
+        await store.mutate((state) => { state.health = [...state.health.filter((item) => item.day !== today), { day: today, score }].slice(-60) })
+      }
+    } catch {
+      insights = undefined
+    }
     const runs = [...db.runs].sort((a, b) => b.startedAt - a.startedAt)
     const skippedTools = new Map(db.proposals.filter((item) => item.tool !== 'reminder').map((item) => [item.key, item.tool as AiManagerToolKey]))
     return {
       settings: db.settings,
-      stats: computeStats(db, now),
+      stats,
+      insights,
       latestRun: runs[0] || null,
       runsToday: runs.filter((run) => run.day === today),
       pending: db.proposals.filter((item) => item.status === 'pending' || item.status === 'running' || item.status === 'failed').map(stripPayload),
@@ -729,10 +914,12 @@ export const aiManager = {
       let tasks = stats.tasksThisMonth
       const proposals: StoredProposal[] = []
       const propose = (candidate: ManagerCandidate, waitReason: AiManagerProposal['waitReason']) => {
+        const product = resolveProduct(candidate.product)
         proposals.push({
           id: randomUUID(), runId: run.id, key: candidate.key, tool: candidate.tool, area: candidate.area, title: candidate.title, reason: candidate.reason,
           change: candidate.change, guard: candidate.guard, waitReason, undoable: candidate.undoable, route: candidate.route,
           status: 'pending', createdAt: now, expiresAt: now + PROPOSAL_TTL, payload: candidate.payload,
+          evidence: candidate.evidence, imageUrl: product?.imageUrl || undefined, productName: product?.name || undefined, target: targetOf(candidate),
         })
       }
       const pauses = activePauses(db, now)
@@ -744,7 +931,7 @@ export const aiManager = {
         if (pauses[tool.key]) { propose(candidate, 'paused_after_errors'); continue }
         if (used[tool.key] >= settings.limits[tool.key]) { propose(candidate, 'over_limit'); continue }
         if (tool.generation && tasks >= settings.goals.monthlyTaskCap) { propose(candidate, 'over_monthly_cap'); continue }
-        const action = await execute({ ...candidate, tool: tool.key, by: 'auto', runId: run.id })
+        const action = await execute({ ...candidate, tool: tool.key, by: 'auto', runId: run.id, target: targetOf(candidate), expected: impactText(candidate.evidence) })
         if (action.status !== 'failed') {
           used[tool.key] += 1
           if (tool.generation) tasks += 1
@@ -801,7 +988,7 @@ export const aiManager = {
       item.decidedAt = now
       item.error = undefined
     })
-    const action = await execute({ key: proposal.key, tool: proposal.tool, title: proposal.title, reason: proposal.reason, change: proposal.change, route: proposal.route, payload: proposal.payload, by: 'approved', runId: proposal.runId })
+    const action = await execute({ key: proposal.key, tool: proposal.tool, title: proposal.title, reason: proposal.reason, change: proposal.change, route: proposal.route, payload: proposal.payload, by: 'approved', runId: proposal.runId, target: proposal.target, expected: impactText(proposal.evidence) })
     return store.mutate((state) => {
       const item = state.proposals.find((entry) => entry.id === id)!
       item.actionId = action.id
@@ -924,6 +1111,7 @@ export const aiManager = {
     if (now - last < HOUR - 5 * 60_000) return null
     await this.sync()
     await this.expire()
+    await evaluateOutcomes(now, computeStats(await store.read(), now).dataThrough).catch(() => undefined)
     const db = await store.read()
     const found = findAlerts({
       now,

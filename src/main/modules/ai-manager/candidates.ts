@@ -8,7 +8,7 @@
  */
 import type { AutopilotProposal } from '../../../shared/autopilot'
 import { AUTOPILOT_PRIORITY } from '../../../shared/autopilot'
-import type { AiManagerArea, AiManagerChange, AiManagerLaunchMarket, AiManagerProfit, AiManagerSettings, AiManagerToolKey } from '../../../shared/aiManager'
+import type { AiManagerArea, AiManagerChange, AiManagerEvidence, AiManagerLaunchMarket, AiManagerProfit, AiManagerSettings, AiManagerToolKey } from '../../../shared/aiManager'
 import type { GmvMaxCampaign, GmvMaxRecommendation } from '../tiktok-gmv-max/types'
 import { BUILTIN_PRODUCT_CATEGORIES, normalizeProductCategory, productCategoryLabel } from '../../../shared/productCategories'
 
@@ -41,11 +41,18 @@ export type ManagerCandidate = {
   /** 不管权限怎么设都要你批准（例如 GMV MAX 的影子建议） */
   forceApprove?: boolean
   payload: CandidatePayload
+  /** 依据、预计影响、把握（程序算的） */
+  evidence?: AiManagerEvidence
+  /** 动的是哪个商品（TikTok 商品 id 或商品库 id）、哪个投放计划：配商品图、事后核对效果 */
+  product?: { kind: 'tiktok' | 'local'; id: string; name?: string }
+  campaignId?: string
 }
 
 export type BlockedCandidate = { key: string; tool: AiManagerToolKey; title: string; reason: string; change?: AiManagerChange }
 
 const num = (value: unknown) => Number(value) || 0
+const money = (value: number) => Math.round(value).toLocaleString('en-US')
+const GENERATION_KINDS = new Set(['scale_winner', 'replenish'])
 const fmt = (value: unknown, digits = 2) => {
   const n = Number(value)
   return Number.isFinite(n) ? String(Number(n.toFixed(digits))) : String(value ?? '')
@@ -61,11 +68,16 @@ export function candidatesFromAutopilot(proposals: AutopilotProposal[]): Array<O
         key, tool: 'reminder', area: 'ads', title: proposal.title, priority,
         reason: proposal.reason.replace(/（自动驾驶[^）]*）/g, '').trim(),
         undoable: false, route: ADS_ROUTE, payload: { type: 'reminder' },
+        product: proposal.productId ? { kind: 'local', id: proposal.productId, name: proposal.productName } : undefined,
       })
     } else if (proposal.kind === 'publish_approved') {
-      out.push({ key, tool: 'publish_drafts', area: 'publish', title: proposal.title, reason: proposal.reason, priority, guard: '只建发布草稿，不会自动提交', undoable: false, payload: { type: 'autopilot', proposal } })
+      out.push({ key, tool: 'publish_drafts', area: 'publish', title: proposal.title, reason: proposal.reason, priority, guard: '只建发布草稿，不会自动提交', undoable: false, payload: { type: 'autopilot', proposal }, evidence: { metrics: [], confidence: 3, cost: '只建草稿，不发出去' } })
     } else {
-      out.push({ key, tool: 'variants', area: 'content', title: proposal.title, reason: proposal.reason, priority, guard: '亏钱的商品不补；同一条素材 3 天内不重复', undoable: false, payload: { type: 'autopilot', proposal } })
+      out.push({
+        key, tool: 'variants', area: 'content', title: proposal.title, reason: proposal.reason, priority, guard: '亏钱的商品不补；同一条素材 3 天内不重复', undoable: false, payload: { type: 'autopilot', proposal },
+        evidence: { metrics: [], confidence: GENERATION_KINDS.has(proposal.kind) ? 3 : 2, cost: '花 1 次生成' },
+        product: proposal.productId ? { kind: 'local', id: proposal.productId, name: proposal.productName } : undefined,
+      })
     }
   }
   return out
@@ -115,6 +127,7 @@ export function candidatesFromGmv(input: { recommendations: GmvMaxRecommendation
     ].filter(Boolean)
     const reason = `${parts.join('，') || 'GMV MAX 按近几天数据给出的建议'}。`
     const change = changeOf(rec)
+    const evidence = gmvEvidence(rec, stopLoss)
     const key = `gmv:${rec.id}`
     // 利润护栏：利润率算得出来、又低于你设的底线，就不建议加预算
     if (!stopLoss && rec.profitGuard?.complete) {
@@ -132,9 +145,33 @@ export function candidatesFromGmv(input: { recommendations: GmvMaxRecommendation
       route: ADS_ROUTE,
       forceApprove: Boolean(rec.shadow),
       payload: { type: 'gmv', recommendationId: rec.id, reversible: Boolean(rec.reversible && rec.rollbackPayload) },
+      evidence,
+      campaignId: rec.campaignId,
     })
   }
   return { candidates, blocked }
+}
+
+/** GMV MAX 建议的依据：近几天 ROI、保本 ROI、出单；改预算时按「每多花 1 块赚 ROI ÷ 保本 ROI − 1 块」估每天多赚 / 少亏 */
+export function gmvEvidence(rec: GmvMaxRecommendation, stopLoss: boolean): AiManagerEvidence {
+  const e = rec.evidence || ({} as GmvMaxRecommendation['evidence'])
+  const roi = num(e.averageRoi)
+  const breakEven = num(rec.profitGuard?.breakEvenRoi)
+  const metrics: AiManagerEvidence['metrics'] = []
+  if (roi > 0) metrics.push({ label: e.consecutiveDays ? `近 ${e.consecutiveDays} 天 ROI` : '近几天 ROI', value: fmt(roi), tone: breakEven > 0 ? (roi < breakEven ? 'bad' : 'good') : undefined })
+  if (breakEven > 0) metrics.push({ label: '保本 ROI', value: fmt(breakEven) })
+  if (num(e.totalOrders) > 0) metrics.push({ label: '出单', value: fmt(e.totalOrders, 0) })
+  let impact: AiManagerEvidence['impact']
+  const from = num(rec.currentBudget)
+  const to = num(rec.proposedBudget)
+  if (rec.actionType !== 'roi' && rec.actionType !== 'status' && rec.actionType !== 'creative' && from > 0 && to > 0 && from !== to && roi > 0 && breakEven > 0) {
+    const delta = (to - from) * (roi / breakEven - 1)
+    if (delta > 0) impact = { label: stopLoss ? '预计每天少亏' : '预计每天多赚', value: money(delta), tone: 'good' }
+  }
+  const days = num(e.consecutiveDays)
+  let confidence: AiManagerEvidence['confidence'] = days >= 5 ? 4 : days >= 3 ? 3 : 2
+  if (rec.shadow && confidence > 2) confidence = 2
+  return { metrics, impact, confidence }
 }
 
 /** 合并、去掉你最近拒绝过的、排好序、编上短号 */
@@ -183,6 +220,11 @@ export function candidatesFromResearch(input: {
         undoable: false,
         route: '/launch',
         payload: { type: 'launch' as const, resultId: item.resultId, imagePath: item.imagePath, name: item.title, price: item.priceText, markets },
+        evidence: {
+          metrics: [item.priceText ? { label: '售价', value: item.priceText } : null, item.salesText ? { label: '销量', value: item.salesText } : null, { label: '市场', value: markets.join('、') }].filter(Boolean) as AiManagerEvidence['metrics'],
+          confidence: 2 as const,
+          cost: '生成主图、文案和视频，不会自动上架',
+        },
       }
     })
 }
@@ -203,6 +245,7 @@ export function candidatesFromPublish(input: { drafts: Array<{ id: string; title
     undoable: false,
     route: '/publish',
     payload: { type: 'publish', taskIds: drafts.map((item) => item.id), accounts: input.accounts },
+    evidence: { metrics: [{ label: '草稿', value: `${drafts.length} 条` }, { label: '账号', value: `${input.accounts.length} 个` }], confidence: 3, cost: '不花点数' },
   }]
 }
 
@@ -219,6 +262,8 @@ export function candidatesFromMissingCost(profit: AiManagerProfit | null, curren
     undoable: false,
     route: COST_ROUTE,
     payload: { type: 'reminder' as const },
+    evidence: { metrics: [{ label: profit.window === 'month' ? '本月花费' : '近 7 天花费', value: `${money(item.cost)} ${currency}`.trim(), tone: 'bad' as const }], confidence: 4 as const },
+    product: { kind: 'tiktok' as const, id: item.productId, name: item.name },
   }))
 }
 
@@ -323,6 +368,8 @@ export function candidatesFromCloneRefs(input: {
       undoable: false,
       route: '/clone',
       payload: { type: 'clone', productId: need.productId, productName: need.productName, reference: { id: ref.id, source: ref.source, title: ref.title, videoPath: ref.videoPath, radarVideoId: ref.radarVideoId } },
+      evidence: { metrics: [{ label: '参考', value: ref.source === 'library' ? '自己出过单的成片' : '竞品爆款' }], confidence: ref.source === 'library' ? 3 : 2, cost: '花 1 次生成，约几十分钟' },
+      product: { kind: 'local', id: need.productId, name: need.productName },
     })
   }
   return out

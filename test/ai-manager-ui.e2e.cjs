@@ -129,7 +129,7 @@ async function main() {
     await page.locator('[data-testid="ai-manager-card"] button:has-text("打开 AI 店长")').click()
     await page.waitForSelector('[data-testid="ai-manager-alerts"]')
     const overviewText = await noRawKeys('[data-testid="ai-manager-page"]')
-    for (const label of ['2 件事要注意', '在亏钱', '每周复盘', '记住的经验', '出片失败先查服务再补', '每小时巡检', '不花点数', '问店长']) assert.ok(overviewText.includes(label), `overview shows ${label}`)
+    for (const label of ['2 件事要注意', '在亏钱', '每周复盘', '学到', '出片失败先查服务再补', '每小时巡检', '不花点数', '问店长']) assert.ok(overviewText.includes(label), `overview shows ${label}`)
     await noOverflow('[data-testid="ai-manager-page"]')
     await page.screenshot({ path: join(shots, '02a-overview-phase2.png'), fullPage: true })
     await page.locator('[data-testid="ai-manager-alert-ads_loss"] button:has-text("知道了")').click()
@@ -154,7 +154,7 @@ async function main() {
     // A reminder is acknowledged
     await page.locator('[data-testid="ai-manager-proposal-reminder"] button:has-text("知道了")').click()
     await waitForState(page, (state) => state.pending.filter((item) => item.status === 'pending').length === 3)
-    await page.waitForFunction(() => document.querySelector('.aim__count')?.textContent?.trim() === '3')
+    await page.waitForFunction(() => document.querySelector('.aim-count')?.textContent?.trim() === '3')
 
     // Overview
     await page.locator('[data-testid="ai-manager-tab-overview"]').click()

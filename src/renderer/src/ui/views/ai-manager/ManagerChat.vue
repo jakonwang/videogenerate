@@ -10,7 +10,7 @@ const { t } = useI18n()
 const { state, busy, ask, clearChat } = props.manager
 const question = ref('')
 const list = ref<HTMLElement | null>(null)
-const QUICK = ['today', 'best', 'whyNot'] as const
+const QUICK = ['today', 'best', 'whyNot', 'report'] as const
 
 async function send(text = question.value) {
   const value = text.trim()
@@ -26,11 +26,13 @@ watch(() => state.value?.chat.length, async () => {
 </script>
 
 <template>
-  <div class="vg-card aim-chat" data-testid="ai-manager-chat">
-    <div class="aim-chat__head">
-      <h3><MessageCircle :size="16" /> {{ t('aiManager.chat.title') }}</h3>
-      <button v-if="state?.chat.length" type="button" class="vg-icon-btn vg-icon-btn--sm" :title="t('aiManager.chat.clear')" :aria-label="t('aiManager.chat.clear')" :disabled="busy === 'clearChat'" @click="clearChat"><Trash2 :size="14" /></button>
+  <div class="aim-card aim-chat" data-testid="ai-manager-chat">
+    <div class="aim-card__hd">
+      <h3><MessageCircle :size="18" /> {{ t('aiManager.chat.title') }}</h3>
+      <span class="aim-card__meta">{{ t('aiManager.chat.meta') }}</span>
+      <button v-if="state?.chat.length" type="button" class="vg-icon-btn vg-icon-btn--sm aim-card__right" :title="t('aiManager.chat.clear')" :aria-label="t('aiManager.chat.clear')" :disabled="busy === 'clearChat'" @click="clearChat"><Trash2 :size="14" /></button>
     </div>
+    <div class="aim-card__bd aim-chat__bd">
     <div v-if="state?.chat.length" ref="list" class="aim-chat__list">
       <div v-for="item in state.chat" :key="item.id" class="aim-chat__msg" :class="[`is-${item.role}`, { 'aim-chat__msg--error': item.error }]">{{ item.text }}</div>
       <div v-if="state.asking" class="aim-chat__msg is-manager is-thinking"><Loader2 :size="13" class="vg-spin" /> {{ t('aiManager.chat.thinking') }}</div>
@@ -45,24 +47,22 @@ watch(() => state.value?.chat.length, async () => {
         <Loader2 v-if="state?.asking" :size="14" class="vg-spin" /><SendHorizontal v-else :size="14" />
       </button>
     </form>
+    </div>
   </div>
 </template>
 
 <style scoped>
-.aim-chat { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; }
-.aim-chat__head { display: flex; align-items: center; justify-content: space-between; }
-.aim-chat__head h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; font-weight: 700; color: var(--theme-text); }
-.aim-chat__head h3 svg { color: var(--vg-accent); }
-.aim-chat__list { display: flex; flex-direction: column; gap: 8px; max-height: 320px; overflow-y: auto; }
-.aim-chat__msg { max-width: 92%; padding: 8px 11px; border-radius: 12px; font-size: 12.5px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
-.aim-chat__msg.is-user { align-self: flex-end; border-bottom-right-radius: 4px; background: var(--vg-accent-soft); color: var(--theme-text); }
-.aim-chat__msg.is-manager { align-self: flex-start; border-bottom-left-radius: 4px; background: var(--theme-panel-soft); color: var(--theme-text-secondary); }
+.aim-chat__bd { gap: 10px; }
+.aim-chat__list { display: flex; flex-direction: column; gap: 8px; max-height: 300px; overflow-y: auto; }
+.aim-chat__msg { max-width: 92%; padding: 9px 12px; border-radius: 12px; font-size: 12.5px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.aim-chat__msg.is-user { align-self: flex-end; border-bottom-right-radius: 4px; background: color-mix(in srgb, var(--vg-accent) 22%, var(--theme-panel)); color: var(--theme-text); }
+.aim-chat__msg.is-manager { align-self: flex-start; border: 1px solid var(--theme-border); border-bottom-left-radius: 4px; background: color-mix(in srgb, var(--theme-root, #030c0f) 40%, var(--theme-panel)); color: var(--theme-text-secondary); }
 .aim-chat__msg.aim-chat__msg--error { color: var(--vg-red); }
 .aim-chat__msg.is-thinking { display: inline-flex; align-items: center; gap: 6px; }
-.aim-chat__hint { margin: 0; font-size: 12px; }
+.aim-chat__hint { margin: 0; font-size: 12.5px; line-height: 1.6; }
 .aim-chat__quick { display: flex; flex-wrap: wrap; gap: 6px; }
-.aim-chat__quick button { height: 24px; padding: 0 9px; border: 1px solid var(--theme-border-control); border-radius: 999px; background: none; color: var(--theme-text-muted); font: inherit; font-size: 11.5px; cursor: pointer; }
-.aim-chat__quick button:hover:not(:disabled) { color: var(--theme-text); }
-.aim-chat__ask { display: flex; gap: 8px; }
+.aim-chat__quick button { height: 28px; padding: 0 11px; border: 1px solid color-mix(in srgb, var(--vg-accent) 30%, var(--theme-border)); border-radius: 999px; background: color-mix(in srgb, var(--vg-accent) 6%, transparent); color: var(--theme-text-secondary); font: inherit; font-size: 12px; cursor: pointer; }
+.aim-chat__quick button:hover:not(:disabled) { border-color: var(--vg-accent); color: var(--theme-text); }
+.aim-chat__ask { display: flex; gap: 8px; margin-top: auto; }
 .aim-chat__ask .vg-input { flex: 1; min-width: 0; }
 </style>

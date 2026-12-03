@@ -26,15 +26,19 @@ export function computeProfit(input: {
   let revenue = 0
   let cost = 0
   let total = 0
+  let totalCost = 0
+  let goodsCost = 0
   const missing: AiManagerProfit['missingCost'] = []
   for (const row of rows) {
     total += row.revenue
+    totalCost += row.cost
     const margin = input.margins.get(row.productId)
     if (!margin) {
       if (row.cost > 0) missing.push({ productId: row.productId, name: input.names.get(row.productId) || row.productId, cost: row.cost, revenue: row.revenue })
       continue
     }
     value += row.revenue * margin.marginRate - row.cost
+    goodsCost += row.revenue * (1 - margin.marginRate)
     revenue += row.revenue
     cost += row.cost
   }
@@ -45,6 +49,9 @@ export function computeProfit(input: {
     coverage: total > 0 ? revenue / total : 0,
     missingCost: missing.sort((a, b) => b.cost - a.cost).slice(0, 8),
     window: input.window,
+    totalRevenue: Math.round(total),
+    totalCost: Math.round(totalCost),
+    goodsCost: Math.round(goodsCost),
   }
 }
 

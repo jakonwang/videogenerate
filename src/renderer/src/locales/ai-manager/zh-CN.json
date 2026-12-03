@@ -21,7 +21,10 @@
     "approvals": "待批准",
     "log": "做过的事",
     "goals": "目标",
-    "settings": "设置"
+    "settings": "设置",
+    "products": "商品",
+    "creatives": "素材",
+    "outcomes": "决策效果"
   },
   "card": {
     "off": "已关闭",
@@ -105,7 +108,8 @@
     "skip": "不要",
     "doing": "正在做…",
     "queuedApprove": "已排队：同意",
-    "queuedSkip": "已排队：不要"
+    "queuedSkip": "已排队：不要",
+    "confidence": "把握"
   },
   "status": {
     "pending": "待批准",
@@ -300,7 +304,30 @@
     "nextWeek": "下周先做",
     "none": "还没复盘过，每{day} {hour}:00 自动复盘一次。",
     "lessons": "记住的经验",
-    "lessonsHint": "以后每天排计划都会照着做，下次复盘会更新。"
+    "lessonsHint": "以后每天排计划都会照着做，下次复盘会更新。",
+    "vsLastWeek": "比上周",
+    "skippedFailed": "拒绝 {skipped} · 失败 {failed}",
+    "stat": {
+      "done": "做成",
+      "gmv": "GMV",
+      "cost": "广告花费",
+      "roi": "ROI"
+    },
+    "money": {
+      "title": "本月的钱去哪了",
+      "total": "成交 {total}",
+      "ads": "广告花费",
+      "goods": "商品成本和平台费",
+      "profit": "利润",
+      "other": "没填成本的商品",
+      "loss": "按已填成本算，本月亏了 {value}"
+    },
+    "tag": {
+      "win": "做得好",
+      "problem": "问题",
+      "lesson": "学到",
+      "next": "下周"
+    }
   },
   "weekday": {
     "0": "周日",
@@ -319,10 +346,12 @@
     "quick": {
       "today": "今天该先做什么",
       "best": "哪个商品最赚钱",
-      "whyNot": "为什么没给我加预算"
+      "whyNot": "为什么没给我加预算",
+      "report": "出本月报告"
     },
     "placeholder": "问问店长…",
-    "send": "发送"
+    "send": "发送",
+    "meta": "按店里的数据回答"
   },
   "offline": {
     "banner": "电脑不在线，下面是电脑 {time} 上报的数据。",
@@ -360,5 +389,95 @@
     "noGoal": "在左边填 GMV 或利润目标，店长就会把它拆成每天要做到多少。",
     "missingCost": "在花钱但没填成本的商品",
     "missingCostHint": "没填成本的商品算不出利润，店长也不会给它们加预算。去 GMV MAX 的成本设置里填上。"
+  },
+  "insightsMissing": "电脑端版本太旧，还没有经营看板数据，更新桌面软件后就有了。",
+  "kpi": {
+    "reached": "已完成 {pct}%",
+    "vs3d": "近3天",
+    "behind": "落后 {pct}%",
+    "ahead": "跑在前面",
+    "noCost": "填了商品成本才能算利润",
+    "done": "做成 {count} 件",
+    "saved": "约省 {hours} 小时"
+  },
+  "health": {
+    "title": "店铺健康",
+    "vsLastWeek": "比上周",
+    "profit": "利润进度",
+    "ads": "投放效率",
+    "fresh": "素材新鲜",
+    "publish": "发布节奏",
+    "data": "数据完整",
+    "hint": {
+      "profit": "本月利润 / GMV 跟目标比，跑在前面就高",
+      "ads": "近 7 天 ROI 和保本线比",
+      "fresh": "在投素材里没变弱的占多少",
+      "publish": "近 7 天有几天发了视频",
+      "data": "投放数据新不新、商品成本填了多少"
+    }
+  },
+  "products": {
+    "title": "商品怎么打",
+    "meta": "近 7 天 · 按花费排",
+    "all": "全部 {count} 个",
+    "empty": "还没有商品投放数据。同步一次 GMV MAX 数据后，这里会把商品分成放量、维持、优化、止损四类。",
+    "clear": "看全部商品",
+    "creatives": "{count} 条素材在投",
+    "be": "保本 {roi}",
+    "quad": {
+      "scale": "放量",
+      "keep": "维持",
+      "fix": "优化",
+      "stop": "止损"
+    },
+    "quadHint": {
+      "scale": "又赚又有量，加预算",
+      "keep": "赚钱但量小，小步加",
+      "fix": "花得多不赚，换素材",
+      "stop": "不赚也没量，先停"
+    },
+    "col": {
+      "product": "商品",
+      "type": "分类",
+      "spend": "7天花费",
+      "revenue": "7天成交",
+      "orders": "出单",
+      "trend": "成交走势",
+      "plan": "店长打算"
+    }
+  },
+  "creatives": {
+    "title": "素材生产线",
+    "meta": "从生成到在投，变弱的自动排替补",
+    "all": "全部 {count} 条",
+    "empty": "还没有在投素材的数据。",
+    "hot": "正当红",
+    "fatigue": "变弱",
+    "hasBackup": "已排替补",
+    "replaced": "已排替补 {count}",
+    "days": "投了 {days} 天 · 花费 {spend}",
+    "step": {
+      "generating": "生成中",
+      "toReview": "待审核",
+      "toPublish": "待发布",
+      "live": "在投",
+      "fatigued": "变弱要换"
+    }
+  },
+  "outcomes": {
+    "title": "店长的决定准不准",
+    "meta": "做完 7 天自动核对",
+    "all": "全部",
+    "rate": "命中率",
+    "evaluated": "近 30 天核对",
+    "gained": "估算多赚",
+    "watching": "等着核对",
+    "expected": "当时说「{text}」",
+    "empty": "还没有能核对的决定。店长加减预算、出变体、复刻做完 7 天后，会自动看效果。",
+    "waiting": "{count} 件事做完还不满 7 天，到时自动核对。",
+    "by": {
+      "auto": "自动做的",
+      "approved": "你批准的"
+    }
   }
 }

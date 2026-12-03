@@ -98,3 +98,28 @@ export function recentLabel(t: (key: string, values?: Record<string, unknown>) =
   if (!recent) return null
   return { ...recent, roi: recent.cost > 0 ? recent.gmv / recent.cost : 0, label: t('aiManager.stats.recent', { from: shortDay(recent.from), to: shortDay(recent.to) }) }
 }
+
+/** 小折线：把一串数换成 SVG polyline 的点（w × h 的框里，上下留 2px） */
+export function sparkPoints(values: number[], w: number, h: number) {
+  if (!values.length) return ''
+  const max = Math.max(...values)
+  const min = Math.min(...values)
+  const span = max - min || 1
+  const step = values.length > 1 ? w / (values.length - 1) : 0
+  return values.map((value, index) => `${Math.round(index * step * 10) / 10},${Math.round((h - 2 - ((value - min) / span) * (h - 4)) * 10) / 10}`).join(' ')
+}
+
+/** 金额缩写：12,480,000 → 1248万 / 12.5M（按界面语言） */
+export function shortMoney(value: number, locale: string) {
+  const n = Math.round(value || 0)
+  const abs = Math.abs(n)
+  if (locale.startsWith('zh')) {
+    if (abs >= 1e8) return `${Number((n / 1e8).toFixed(2))}亿`
+    if (abs >= 1e4) return `${Number((n / 1e4).toFixed(abs >= 1e6 ? 0 : 1))}万`
+    return n.toLocaleString()
+  }
+  if (abs >= 1e9) return `${Number((n / 1e9).toFixed(2))}B`
+  if (abs >= 1e6) return `${Number((n / 1e6).toFixed(1))}M`
+  if (abs >= 1e4) return `${Number((n / 1e3).toFixed(0))}K`
+  return n.toLocaleString()
+}

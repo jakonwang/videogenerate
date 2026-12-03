@@ -1,0 +1,73 @@
+/*
+ * AI 店长页共用样式（2026-12-03 设计稿）：发光卡片、彩色数据卡、实心标签、表格色带。
+ * 颜色全部取主题变量，浅色主题下自动变淡；只在 .aim 页面里生效。
+ */
+.aim { --aim-glow: color-mix(in srgb, var(--vg-accent) 38%, transparent); --aim-radius: 16px; }
+
+/* 卡片 */
+.aim .aim-card { position: relative; display: flex; flex-direction: column; min-width: 0; border: 1px solid color-mix(in srgb, var(--vg-accent) 16%, var(--theme-border)); border-radius: var(--aim-radius); background: linear-gradient(160deg, color-mix(in srgb, var(--vg-accent) 7%, var(--theme-panel)), var(--theme-panel) 42%); box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 3%, transparent); }
+.aim .aim-card--glow { border-color: color-mix(in srgb, var(--vg-accent) 42%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--vg-accent) 8%, transparent), 0 0 32px -12px var(--aim-glow), inset 0 1px 0 color-mix(in srgb, #fff 5%, transparent); }
+.aim .aim-card--warn { border-color: color-mix(in srgb, var(--vg-amber, #f59e0b) 55%, transparent); background: linear-gradient(135deg, color-mix(in srgb, var(--vg-amber, #f59e0b) 8%, var(--theme-panel)), var(--theme-panel) 50%); box-shadow: 0 0 22px -12px color-mix(in srgb, var(--vg-amber, #f59e0b) 60%, transparent); }
+.aim .aim-card__hd { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 16px 20px 0; }
+.aim .aim-card__hd h3 { display: flex; align-items: center; gap: 9px; margin: 0; font-size: 16px; font-weight: 800; color: var(--theme-text); }
+.aim .aim-card__hd h3 > svg { color: var(--vg-accent); }
+.aim .aim-card__hd .aim-card__meta { color: var(--theme-text-muted); font-size: 12.5px; }
+.aim .aim-card__hd .aim-card__right { margin-left: auto; display: flex; align-items: center; gap: 10px; color: var(--theme-text-muted); font-size: 12.5px; }
+.aim .aim-card__bd { display: flex; flex-direction: column; flex: 1; padding: 14px 20px 18px; min-width: 0; }
+.aim .aim-inset { border: 1px solid var(--theme-border); border-radius: 12px; background: color-mix(in srgb, var(--theme-root, #030c0f) 45%, transparent); }
+
+/* 数字计数徽标 */
+.aim .aim-count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--theme-warning-soft, #493316); color: var(--theme-warning-text, #fde68a); font-size: 12px; font-weight: 700; font-style: normal; }
+
+/* 实心标签：亏钱 / 爆款 / 提示 */
+.aim .aim-tag { display: inline-grid; flex: none; place-items: center; min-width: 44px; height: 22px; padding: 0 8px; border-radius: 7px; font-size: 12px; font-weight: 700; color: #fff; white-space: nowrap; }
+.aim .aim-tag--red { background: linear-gradient(135deg, #ef5350, #c62828); }
+.aim .aim-tag--green { background: linear-gradient(135deg, color-mix(in srgb, var(--vg-accent) 85%, #fff), color-mix(in srgb, var(--vg-accent) 80%, #000)); }
+.aim .aim-tag--blue { background: linear-gradient(135deg, #3b82f6, #1d4ed8); }
+.aim .aim-tag--amber { background: linear-gradient(135deg, #f5b52e, #b7791f); }
+.aim .aim-tag--violet { background: linear-gradient(135deg, #8b7cf6, #5b45c9); }
+.aim .aim-tag--gray { background: var(--theme-control-hover, #1c343b); color: var(--theme-text-secondary); }
+
+/* 小指标块 */
+.aim .aim-chip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 1px solid var(--theme-border); border-radius: 8px; background: var(--theme-input); font-size: 12px; color: var(--theme-text-muted); white-space: nowrap; }
+.aim .aim-chip b { font-size: 13px; color: var(--theme-text); font-variant-numeric: tabular-nums; }
+.aim .aim-chip b.is-good { color: var(--vg-green, var(--vg-accent)); }
+.aim .aim-chip b.is-bad { color: var(--vg-red); }
+
+/* 把握：4 格 */
+.aim .aim-conf { display: inline-flex; gap: 3px; vertical-align: middle; }
+.aim .aim-conf i { width: 11px; height: 5px; border-radius: 3px; background: color-mix(in srgb, var(--theme-text) 14%, transparent); }
+.aim .aim-conf i.is-on { background: var(--vg-accent); }
+
+/* 进度条 */
+.aim .aim-bar { position: relative; height: 6px; border-radius: 6px; background: color-mix(in srgb, var(--theme-text) 9%, transparent); }
+.aim .aim-bar > i { position: absolute; inset: 0 auto 0 0; border-radius: 6px; background: var(--vg-accent); }
+.aim .aim-bar > u { position: absolute; top: -4px; width: 2px; height: 14px; border-radius: 2px; background: var(--theme-text); opacity: .75; }
+
+/* 表格：表头色带 */
+.aim .aim-table { width: 100%; border-collapse: collapse; }
+.aim .aim-table th { height: 36px; padding: 0 12px; text-align: left; font-size: 12.5px; font-weight: 600; color: var(--theme-text-secondary); background: color-mix(in srgb, var(--vg-accent) 8%, var(--theme-panel)); white-space: nowrap; }
+.aim .aim-table th:first-child { border-radius: 9px 0 0 9px; }
+.aim .aim-table th:last-child { border-radius: 0 9px 9px 0; }
+.aim .aim-table td { padding: 10px 12px; border-bottom: 1px solid var(--theme-divider); font-size: 13px; color: var(--theme-text-secondary); vertical-align: middle; }
+.aim .aim-table tr:last-child td { border-bottom: 0; }
+.aim .aim-table .is-right { text-align: right; }
+
+/* 商品图 */
+.aim .aim-thumb { flex: none; display: grid; place-items: center; width: 40px; height: 40px; overflow: hidden; border: 1px solid var(--theme-border); border-radius: 9px; background: var(--theme-panel-soft); color: var(--vg-accent); }
+.aim .aim-thumb img { width: 100%; height: 100%; object-fit: cover; }
+
+.aim .is-up { color: var(--vg-green, var(--vg-accent)); }
+.aim .is-down { color: var(--vg-red); }
+.aim .aim-pill-quad { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.aim .aim-pill-quad--scale { background: color-mix(in srgb, var(--vg-green, var(--vg-accent)) 14%, transparent); color: var(--vg-green, var(--vg-accent)); }
+.aim .aim-pill-quad--keep { background: color-mix(in srgb, var(--vg-blue, #60a5fa) 14%, transparent); color: var(--vg-blue, #60a5fa); }
+.aim .aim-pill-quad--fix { background: color-mix(in srgb, var(--vg-amber, #f59e0b) 14%, transparent); color: var(--vg-amber, #f59e0b); }
+.aim .aim-pill-quad--stop { background: color-mix(in srgb, var(--vg-red) 14%, transparent); color: var(--vg-red); }
+
+/* 窄屏：页头按钮换行，不撑破页面 */
+.aim .vg-page-head__actions { flex-wrap: wrap; }
+@media (max-width: 700px) {
+  .aim .vg-page-head { flex-wrap: wrap; }
+  .aim .vg-page-head__actions { width: 100%; }
+}

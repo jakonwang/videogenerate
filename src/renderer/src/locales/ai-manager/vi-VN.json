@@ -21,7 +21,10 @@
     "approvals": "Chờ duyệt",
     "log": "Việc đã làm",
     "goals": "Mục tiêu",
-    "settings": "Cài đặt"
+    "settings": "Cài đặt",
+    "products": "Sản phẩm",
+    "creatives": "Video",
+    "outcomes": "Hiệu quả"
   },
   "card": {
     "off": "Đã tắt",
@@ -105,7 +108,8 @@
     "skip": "Bỏ qua",
     "doing": "Đang làm…",
     "queuedApprove": "Đã xếp hàng: đồng ý",
-    "queuedSkip": "Đã xếp hàng: bỏ qua"
+    "queuedSkip": "Đã xếp hàng: bỏ qua",
+    "confidence": "Độ chắc"
   },
   "status": {
     "pending": "Chờ duyệt",
@@ -300,7 +304,30 @@
     "nextWeek": "Tuần sau làm trước",
     "none": "Chưa tổng kết lần nào. Tự tổng kết vào {day} lúc {hour}:00.",
     "lessons": "Kinh nghiệm ghi nhớ",
-    "lessonsHint": "Kế hoạch hằng ngày sẽ làm theo; lần tổng kết sau sẽ cập nhật."
+    "lessonsHint": "Kế hoạch hằng ngày sẽ làm theo; lần tổng kết sau sẽ cập nhật.",
+    "vsLastWeek": "so tuần trước",
+    "skippedFailed": "Từ chối {skipped} · lỗi {failed}",
+    "stat": {
+      "done": "Hoàn thành",
+      "gmv": "GMV",
+      "cost": "Chi quảng cáo",
+      "roi": "ROI"
+    },
+    "money": {
+      "title": "Tiền tháng này đi đâu",
+      "total": "Doanh thu {total}",
+      "ads": "Chi quảng cáo",
+      "goods": "Giá vốn và phí sàn",
+      "profit": "Lợi nhuận",
+      "other": "Sản phẩm chưa nhập giá vốn",
+      "loss": "Theo giá vốn đã nhập, tháng này lỗ {value}"
+    },
+    "tag": {
+      "win": "Tốt",
+      "problem": "Vấn đề",
+      "lesson": "Bài học",
+      "next": "Tuần sau"
+    }
   },
   "weekday": {
     "0": "Chủ nhật",
@@ -319,10 +346,12 @@
     "quick": {
       "today": "Hôm nay nên làm gì trước",
       "best": "Sản phẩm nào lời nhất",
-      "whyNot": "Sao không tăng ngân sách cho tôi"
+      "whyNot": "Sao không tăng ngân sách cho tôi",
+      "report": "Báo cáo tháng"
     },
     "placeholder": "Hỏi quản lý…",
-    "send": "Gửi"
+    "send": "Gửi",
+    "meta": "Trả lời theo dữ liệu shop"
   },
   "offline": {
     "banner": "Máy tính đang ngoại tuyến, dưới đây là dữ liệu máy tính gửi lúc {time}.",
@@ -360,5 +389,95 @@
     "noGoal": "Điền mục tiêu GMV hoặc lợi nhuận bên trái, quản lý sẽ chia thành mục tiêu mỗi ngày.",
     "missingCost": "Sản phẩm đang tiêu tiền chưa nhập giá vốn",
     "missingCostHint": "Không có giá vốn thì không tính được lợi nhuận và quản lý sẽ không tăng ngân sách. Nhập trong phần giá vốn GMV MAX."
+  },
+  "insightsMissing": "Phiên bản máy tính quá cũ, chưa có bảng kinh doanh. Hãy cập nhật ứng dụng.",
+  "kpi": {
+    "reached": "Đạt {pct}%",
+    "vs3d": "3 ngày gần",
+    "behind": "Chậm {pct}%",
+    "ahead": "Vượt kế hoạch",
+    "noCost": "Nhập giá vốn để tính lợi nhuận",
+    "done": "Xong {count} việc",
+    "saved": "Tiết kiệm ~{hours} giờ"
+  },
+  "health": {
+    "title": "Sức khỏe shop",
+    "vsLastWeek": "so tuần trước",
+    "profit": "Tiến độ lợi nhuận",
+    "ads": "Hiệu quả quảng cáo",
+    "fresh": "Độ mới video",
+    "publish": "Nhịp đăng",
+    "data": "Dữ liệu đầy đủ",
+    "hint": {
+      "profit": "Lợi nhuận / GMV tháng so với mục tiêu",
+      "ads": "ROI 7 ngày so với điểm hòa vốn",
+      "fresh": "Tỷ lệ video đang chạy chưa yếu đi",
+      "publish": "Số ngày có đăng video trong 7 ngày",
+      "data": "Dữ liệu quảng cáo mới và giá vốn đã nhập"
+    }
+  },
+  "products": {
+    "title": "Chiến lược sản phẩm",
+    "meta": "7 ngày gần · theo chi phí",
+    "all": "Tất cả {count}",
+    "empty": "Chưa có dữ liệu quảng cáo sản phẩm. Sau khi đồng bộ GMV MAX, sản phẩm sẽ được chia thành 4 nhóm.",
+    "clear": "Xem tất cả",
+    "creatives": "{count} video đang chạy",
+    "be": "Hòa vốn {roi}",
+    "quad": {
+      "scale": "Tăng tốc",
+      "keep": "Duy trì",
+      "fix": "Tối ưu",
+      "stop": "Cắt lỗ"
+    },
+    "quadHint": {
+      "scale": "Có lãi và có số lượng: tăng ngân sách",
+      "keep": "Có lãi nhưng ít: tăng từ từ",
+      "fix": "Tốn nhiều không lãi: đổi video",
+      "stop": "Không lãi, không số lượng: dừng"
+    },
+    "col": {
+      "product": "Sản phẩm",
+      "type": "Nhóm",
+      "spend": "Chi 7 ngày",
+      "revenue": "Doanh thu 7 ngày",
+      "orders": "Đơn",
+      "trend": "Xu hướng",
+      "plan": "Kế hoạch"
+    }
+  },
+  "creatives": {
+    "title": "Dây chuyền video",
+    "meta": "Từ tạo đến chạy; video yếu được thay",
+    "all": "Tất cả {count}",
+    "empty": "Chưa có dữ liệu video đang chạy.",
+    "hot": "Đang hot",
+    "fatigue": "Yếu đi",
+    "hasBackup": "Đã có thay thế",
+    "replaced": "{count} đã có thay thế",
+    "days": "Chạy {days} ngày · chi {spend}",
+    "step": {
+      "generating": "Đang tạo",
+      "toReview": "Chờ duyệt",
+      "toPublish": "Chờ đăng",
+      "live": "Đang chạy",
+      "fatigued": "Cần thay"
+    }
+  },
+  "outcomes": {
+    "title": "Quyết định có đúng không?",
+    "meta": "Tự kiểm tra sau 7 ngày",
+    "all": "Tất cả",
+    "rate": "Tỷ lệ đúng",
+    "evaluated": "Đã kiểm (30 ngày)",
+    "gained": "Ước lãi thêm",
+    "watching": "Chờ kiểm",
+    "expected": "Đã nói: {text}",
+    "empty": "Chưa có quyết định để kiểm. Thay đổi ngân sách, biến thể và nhân bản được kiểm sau 7 ngày.",
+    "waiting": "{count} việc chưa đủ 7 ngày, sẽ tự kiểm.",
+    "by": {
+      "auto": "Tự động",
+      "approved": "Bạn duyệt"
+    }
   }
 }
