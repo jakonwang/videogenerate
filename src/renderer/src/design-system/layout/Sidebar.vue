@@ -87,9 +87,11 @@ function navigate(to: string) {
 .vg-nav.is-collapsed .vg-nav__section { margin-top: 9px; padding-top: 9px; border-top: 1px solid var(--theme-divider); }
 /* Narrow windows always use the icon rail. */
 @media (max-width: 1180px) {
-  .vg-nav { padding-inline: 10px; }
+  .vg-nav { padding-inline: 8px; }
   .vg-nav__item { justify-content: center; padding: 0; }
   .vg-nav__label, .vg-nav__section-title { display: none; }
+  /* 带数字的那项（如 AI 店长）：数字挂在图标右上角，不然会把图标挤歪、数字被裁掉 */
+  .vg-nav__badge { position: absolute; top: 0; right: 2px; min-width: 14px; padding: 0 3px; font-size: 9px; line-height: 14px; }
   .vg-nav__section, .vg-nav__section.is-untitled { margin-top: 9px; padding-top: 9px; border-top: 1px solid var(--theme-divider); }
 }
 </style>
