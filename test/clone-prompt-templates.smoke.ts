@@ -39,7 +39,7 @@ async function main() {
     assert.equal(initial[0].builtin, true)
     assert.equal(initial[0].active, true)
     assert.equal(initial[0].prompt, getDefaultClonePromptTemplate('shot_video'))
-    assert.match(videoPrompt('bag'), /^Main Instruction:/)
+    assert.match(videoPrompt('bag'), /^Shot: /)
 
     // --- unknown placeholders are rejected, because they would reach the model literally
     await assert.rejects(
@@ -58,7 +58,7 @@ async function main() {
     })
     assert.equal(allV1.version, 1)
     assert.equal(allV1.active, false)
-    assert.match(videoPrompt('bag'), /^Main Instruction:/)
+    assert.match(videoPrompt('bag'), /^Shot: /)
 
     await clonePromptTemplateService.activate({ id: allV1.id, kind: 'shot_video' })
     const bagPrompt = videoPrompt('bag')
@@ -103,8 +103,8 @@ async function main() {
     const rolledBack = await clonePromptTemplateService.rollback({ id: 'builtin:shot_video', kind: 'shot_video', productType: 'earrings' })
     assert.equal(rolledBack.version, 3)
     assert.equal(rolledBack.active, true)
-    assert.match(videoPrompt('earrings'), /^Main Instruction:/)
-    assert.match(videoPrompt('earrings'), /unseen parts of the Earring\./)
+    assert.match(videoPrompt('earrings'), /^Shot: /)
+    assert.match(videoPrompt('earrings'), /Product Lock: The Earring stays the exact same single product/)
 
     // --- activating the built-in default deactivates the saved versions of that scope only
     await clonePromptTemplateService.activate({ id: 'builtin:shot_video', kind: 'shot_video', productType: 'earrings' })
@@ -132,14 +132,14 @@ async function main() {
 
     // --- persistence: a fresh registry is restored from disk by load()
     setActiveClonePromptTemplates([])
-    assert.match(videoPrompt('bag'), /^Main Instruction:/)
+    assert.match(videoPrompt('bag'), /^Shot: /)
     await clonePromptTemplateService.load()
     assert.match(videoPrompt('bag'), /^ALL-TEMPLATE for Bag/)
 
     // --- removing the active version falls back to the default
     assert.deepEqual(await clonePromptTemplateService.remove({ id: allV1.id }), { removed: true })
     assert.deepEqual(await clonePromptTemplateService.remove({ id: allV1.id }), { removed: false })
-    assert.match(videoPrompt('bag'), /^Main Instruction:/)
+    assert.match(videoPrompt('bag'), /^Shot: /)
 
     // --- script analysis default keeps its two placeholders and no output contract
     const scriptDefault = getDefaultClonePromptTemplate('script_analysis')

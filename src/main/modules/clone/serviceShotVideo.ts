@@ -24,6 +24,160 @@ import { computePromptHash, computeCloudClipHash, getCachedCloudClipResult, setC
 import { recoverTaskById as recoverAi666TaskById } from './unifiedVideo'
 import { resolveApifoxHubCredentials } from './apifoxProfile'
 import { storyboardBatchVideoGenerationKey, storyboardBatchVideoGenerationInFlight, scheduleRemoteStoryboardVideoReconcile, inferProjectRenderHintsFromStoryboardFrames, summarizeShotVideoQueue, ensureProjectContinuityPlan, clearInvalidVideoTaskMapping, isCompletedVideoShotStatus, checkLocalTaskStatus, isDownloadReadyShotStatus, downloadCompletedSegmentTask, pollExistingSegmentTask, SHOT_VIDEO_SUBMISSION_LOCK_MS, ensureAi666SegmentVideoTask, ensureShotVideoState, reconcileRemoteStoryboardVideosInternal, isMissingCloneProjectError, hasPendingRemoteStoryboardVideoWork, isBackgroundAutoRunRecoverable, scheduleStartupCloneAutoFlowRecovery, reorderProjectCollections, resetFinalComposeArtifacts, canReuseShotVideo, saveSegmentDone } from './service'
+import { resolveCloneShotClosingFrame, toCloneShotClosingFrameMarker } from './shotClosingFrame'
+import { readShotVideoQualityRecord, runShotVideoQualityGate, type CloneShotVideoQualityGateResult } from './shotVideoQuality'
+import { resolveCloneShotVideoTuning } from './shotVideoTuning'
+
+/**
+ * 提交前决定尾帧（见 shotClosingFrame.ts），并把决定写到分镜上：
+ * service.ts 提交时会重新读项目，提示词据此补「平滑推近到尾帧」，质检据此找首帧。
+ */
+async function applyShotClosingFrame(input: {
+  project: CloneProject
+  shot: ShotSpec
+  firstFramePath: string
+  candidateLastFramePath?: string
+  credentials: Awaited<ReturnType<typeof cloneRepo.getCredentials>>
+}) {
+  const decision = await resolveCloneShotClosingFrame({
+    project: input.project,
+    shot: input.shot,
+    firstFramePath: input.firstFramePath,
+    candidateLastFramePath: input.candidateLastFramePath,
+    credentials: input.credentials,
+  })
+  const marker = toCloneShotClosingFrameMarker(decision, input.firstFramePath)
+  replaceProjectShot(input.project, input.shot.id, { videoClosingFrame: marker } as unknown as Partial<ShotSpec>)
+  await cloneRepo.upsertProject(input.project)
+  console.log('[clone-debug] shot-video-closing-frame', {
+    projectId: input.project.id,
+    shotId: input.shot.id,
+    strategy: decision.strategy,
+    zoomPercent: decision.zoomPercent,
+    lastFramePath: decision.lastFramePath,
+    note: decision.note,
+  })
+  return { decision, shot: { ...input.shot, videoClosingFrame: marker } as ShotSpec }
+}
+
+const projectShotVideoQualityInFlight = new Map<string, Promise<CloneShotVideoQualityGateResult[]>>()
+
+function hasFinishedShotClip(project: CloneProject, shot: ShotSpec) {
+  const output = resolveShotVideoOutput(project, shot)
+  const clip = String(shot.generatedClipPath || output.videoPath || output.localPath || '').trim()
+  return Boolean(clip) && (isCompletedVideoShotStatus((shot as any).status) || String(output.status || '').trim().toLowerCase() === 'done')
+}
+
+/**
+ * 对项目里已经出了视频、还没检查过的分镜跑商品漂移质检；不合格的自动重新生成（受开关和次数上限控制）。
+ * 同一个项目同时只跑一轮；后来的调用排队：等前一轮结束再查自己要的分镜（已查过的同一个视频直接返回记录，不重复花钱），
+ * 不能直接拿前一轮（可能只查了别的镜头）的结果当自己的。
+ */
+export async function runProjectShotVideoQualityGates(projectId: string, shotIds?: string[]): Promise<CloneShotVideoQualityGateResult[]> {
+  for (let inFlight = projectShotVideoQualityInFlight.get(projectId); inFlight; inFlight = projectShotVideoQualityInFlight.get(projectId)) {
+    await inFlight.catch(() => [])
+  }
+  const task = (async () => {
+    const project = await cloneRepo.getProject(projectId)
+    if (!project) return []
+    if (!resolveCloneShotVideoTuning(project).qualityCheck) return []
+    ensureCloneFlowState(project)
+    const wanted = shotIds?.length ? new Set(shotIds) : undefined
+    const shots = projectBlueprintShots(project).filter((shot) => (!wanted || wanted.has(shot.id)) && hasFinishedShotClip(project, shot))
+    if (!shots.length) return []
+    return await mapWithConcurrency(shots, 2, async (shot) =>
+      await runShotVideoQualityGate({
+        projectId,
+        shotId: shot.id,
+        regenerate: async (pid, sid) => await ensureShotVideoState(pid, sid, 'force_regenerate'),
+      }).catch((error: any): CloneShotVideoQualityGateResult => ({
+        shotId: shot.id,
+        index: Number(shot.index ?? 0),
+        action: 'unchecked',
+        note: `视频质检出错：${String(error?.message || error)}`,
+      })),
+    )
+  })().finally(() => projectShotVideoQualityInFlight.delete(projectId))
+  projectShotVideoQualityInFlight.set(projectId, task)
+  return await task
+}
+
+/** 后台跑质检，不阻塞界面 */
+export function scheduleProjectShotVideoQualityGates(projectId: string, shotIds?: string[]) {
+  void runProjectShotVideoQualityGates(projectId, shotIds).catch((error) => {
+    console.warn('[clone-debug] shot-video-quality-gate:background-failed', { projectId, error: String((error as Error)?.message || error) })
+  })
+}
+
+export type CloneProjectAutoVideoShotResult = {
+  shotId: string
+  index: number
+  /** done=有视频；pending=还在生成 / 自动重生成中；failed=失败；skipped=没有分镜图 */
+  videoStatus: 'done' | 'pending' | 'failed' | 'skipped'
+  videoPath?: string
+  error?: string
+  qualityStatus?: ShotSpec['qualityStatus']
+  qualityScore?: number
+  qualityReasons: string[]
+  /** 质检不合格自动重新生成过几次 */
+  qualityAutoRetryCount: number
+  /** 尾帧策略（zoom_push_in / first_only / hold / explicit / continuity / disabled） */
+  closingFrameStrategy?: string
+}
+
+export type CloneProjectAutoVideoResult = {
+  projectId: string
+  /** 所有有分镜图的分镜都已出视频或已失败（没有还在跑的） */
+  finished: boolean
+  doneCount: number
+  pendingCount: number
+  failedCount: number
+  /** 质检不合格且已到重试上限、保留下来的分镜数（AI 店长可据此决定要不要人工看） */
+  qualityWarningCount: number
+  shots: CloneProjectAutoVideoShotResult[]
+  batchErrors: Array<{ shotId: string; index: number; reason: string }>
+}
+
+function summarizeProjectAutoVideo(project: CloneProject): CloneProjectAutoVideoResult {
+  const shots: CloneProjectAutoVideoShotResult[] = projectBlueprintShots(project)
+    .sort((a, b) => Number(a.index || 0) - Number(b.index || 0))
+    .map((shot) => {
+      const output = resolveShotVideoOutput(project, shot)
+      const outputStatus = String(output.status || '').trim().toLowerCase()
+      const clip = String(shot.generatedClipPath || output.videoPath || output.localPath || '').trim()
+      const record = readShotVideoQualityRecord(shot)
+      const videoStatus: CloneProjectAutoVideoShotResult['videoStatus'] = !resolveStoryboardFrameSource(shot)
+        ? 'skipped'
+        : hasFinishedShotClip(project, shot)
+          ? 'done'
+          : outputStatus === 'failed_terminal' || (String((shot as any).status || '') === 'failed' && !resolveEffectiveVideoTaskId(output.taskId, shot.generatedTaskId))
+            ? 'failed'
+            : 'pending'
+      return {
+        shotId: shot.id,
+        index: Number(shot.index ?? 0),
+        videoStatus,
+        videoPath: videoStatus === 'done' ? clip : undefined,
+        error: videoStatus === 'failed' ? String(output.error || shot.error || '').trim() || undefined : undefined,
+        qualityStatus: shot.qualityStatus,
+        qualityScore: shot.qualityScore,
+        qualityReasons: shot.qualityReasons ?? [],
+        qualityAutoRetryCount: Number(record?.autoRetryCount || 0),
+        closingFrameStrategy: (shot as { videoClosingFrame?: { strategy?: string } }).videoClosingFrame?.strategy,
+      }
+    })
+  const count = (status: CloneProjectAutoVideoShotResult['videoStatus']) => shots.filter((item) => item.videoStatus === status).length
+  return {
+    projectId: project.id,
+    finished: count('pending') === 0,
+    doneCount: count('done'),
+    pendingCount: count('pending'),
+    failedCount: count('failed'),
+    qualityWarningCount: shots.filter((item) => item.videoStatus === 'done' && item.qualityStatus === 'warning').length,
+    shots,
+    batchErrors: [],
+  }
+}
 
 export const cloneShotVideoMethods = {
   async generateShotVideosFromStoryboardFrames(input: {
@@ -456,18 +610,26 @@ export const cloneShotVideoMethods = {
               throw new Error(`分镜缺少首帧，无法提交视频任务: ${shot.id}`)
             }
             if (videoProviderChain(credsForSubmit)[0] === 'apifox_hub') {
+              const closing = await applyShotClosingFrame({
+                project: refreshedProject,
+                shot: refreshedShot,
+                firstFramePath,
+                candidateLastFramePath: lastFramePath,
+                credentials: credsForSubmit,
+              })
               console.log('[clone-debug] storyboard-video-batch:submit-apifox', {
                 projectId: refreshedProject.id,
                 shotId: refreshedShot.id,
                 firstFramePath,
-                lastFramePath: lastFramePath || firstFramePath,
+                lastFramePath: closing.decision.lastFramePath,
+                closingFrameStrategy: closing.decision.strategy,
                 mode: normalizeQualityMode(refreshedShot.qualityMode),
               })
               await ensureAi666SegmentVideoTask({
                 project: refreshedProject,
-                shot: refreshedShot,
+                shot: closing.shot,
                 firstFramePath,
-                lastFramePath: lastFramePath || firstFramePath,
+                lastFramePath: closing.decision.lastFramePath,
                 mode: normalizeQualityMode(refreshedShot.qualityMode),
               })
               return
@@ -560,6 +722,14 @@ export const cloneShotVideoMethods = {
         return { shotId: shot.id, index: Number(shot.index ?? 0), status: 'failed' as const, reason: classifiedReason }
       }
     })
+    // 这一批里已经出了视频的分镜：做商品漂移质检，不合格的自动重新生成（远端异步完成的在同步 / 续查后再检查）
+    const qualityGates = await runProjectShotVideoQualityGates(
+      input.cloneProjectId,
+      results.filter((item) => item.status === 'done').map((item) => item.shotId),
+    ).catch((error: any) => {
+      console.warn('[clone-debug] storyboard-video-batch:quality-gate-failed', { projectId: input.cloneProjectId, error: String(error?.message || error) })
+      return [] as CloneShotVideoQualityGateResult[]
+    })
     const errors = results
       .filter((item) => item.status === 'failed' || item.status === 'timeout')
       .map((item) => ({
@@ -616,12 +786,72 @@ export const cloneShotVideoMethods = {
       },
       failureBreakdown: summarized.failureBreakdown,
       errors,
+      qualityGates,
     }
     })().finally(() => {
       storyboardBatchVideoGenerationInFlight.delete(batchKey)
     })
     storyboardBatchVideoGenerationInFlight.set(batchKey, batchTask)
     return await batchTask
+  },
+
+  /**
+   * 给 AI 店长等自动流程用：一键把整个复刻项目的分镜视频跑完并质检。
+   * 1. 提交所有有分镜图、还没视频的分镜（同 generateShotVideosFromStoryboardFrames，提交时自动用推近尾帧）；
+   * 2. 在 waitMs 内定时续查 / 下载远端任务；
+   * 3. 出了视频的分镜做商品漂移质检，不合格且没到上限的自动重新生成一次；
+   * 4. 返回每一镜的视频状态和质检结论。没跑完（finished=false）可以过一会再调一次，已完成和已检查过的不会重复处理。
+   */
+  async generateProjectVideosAuto(input: {
+    cloneProjectId: string
+    /** 最多等多久（毫秒），默认 15 分钟；0 = 只提交 + 检查已有结果，不等待 */
+    waitMs?: number
+    /** 续查间隔，默认 15 秒 */
+    pollIntervalMs?: number
+    /** 远端失败时自动重新提交的次数，默认 1 */
+    maxAutoRetryPerShot?: number
+  }): Promise<CloneProjectAutoVideoResult> {
+    const waitMs = Math.max(0, Number(input.waitMs ?? 15 * 60_000) || 0)
+    const pollIntervalMs = Math.max(2_000, Number(input.pollIntervalMs ?? 15_000) || 15_000)
+    const deadline = now() + waitMs
+    const batch = await this.generateShotVideosFromStoryboardFrames({
+      cloneProjectId: input.cloneProjectId,
+      maxAutoRetryPerShot: input.maxAutoRetryPerShot ?? 1,
+    })
+    const batchErrors = batch.errors ?? []
+    for (;;) {
+      const project = await cloneRepo.getProject(input.cloneProjectId)
+      if (!project) throw new Error('复刻项目不存在')
+      ensureCloneFlowState(project)
+      const pendingShots = projectBlueprintShots(project).filter((shot) => {
+        if (!resolveStoryboardFrameSource(shot) || hasFinishedShotClip(project, shot)) return false
+        const output = resolveShotVideoOutput(project, shot)
+        return Boolean(resolveEffectiveVideoTaskId(output.taskId, shot.generatedTaskId)) && String(output.status || '').trim().toLowerCase() !== 'failed_terminal'
+      })
+      for (const shot of pendingShots) {
+        try {
+          await this.syncShotVideoTask({ cloneProjectId: project.id, shotId: shot.id })
+        } catch (error: any) {
+          console.warn('[clone-debug] project-videos-auto:sync-failed', { projectId: project.id, shotId: shot.id, error: String(error?.message || error) })
+        }
+      }
+      await runProjectShotVideoQualityGates(project.id)
+      const latest = (await cloneRepo.getProject(project.id)) || project
+      ensureCloneFlowState(latest)
+      const summary = summarizeProjectAutoVideo(latest)
+      if (summary.finished || now() >= deadline) {
+        console.log('[clone-debug] project-videos-auto:result', {
+          projectId: latest.id,
+          finished: summary.finished,
+          doneCount: summary.doneCount,
+          pendingCount: summary.pendingCount,
+          failedCount: summary.failedCount,
+          qualityWarningCount: summary.qualityWarningCount,
+        })
+        return { ...summary, batchErrors }
+      }
+      await new Promise((resolve) => setTimeout(resolve, Math.min(pollIntervalMs, Math.max(0, deadline - now()))))
+    }
   },
 
   async replaceShotVideoForProject(input: {
@@ -742,6 +972,7 @@ export const cloneShotVideoMethods = {
         latestSubmissionLockedUntil: latestOutput.submissionLockedUntil,
       })
     }
+    if (String(latestOutput.videoPath || latestOutput.localPath || '').trim()) scheduleProjectShotVideoQualityGates(latest.id, [latestShot.id])
     return {
       project: latest,
       task: {
@@ -778,6 +1009,7 @@ export const cloneShotVideoMethods = {
         latestSubmissionLockedUntil: latestOutput.submissionLockedUntil,
       })
     }
+    if (String(latestOutput.videoPath || latestOutput.localPath || '').trim()) scheduleProjectShotVideoQualityGates(latest.id, [latestShot.id])
     return {
       project: latest,
       status: latestOutput.status || 'downloading',
@@ -814,7 +1046,11 @@ export const cloneShotVideoMethods = {
 
   async reconcileRemoteStoryboardVideos(input: { cloneProjectId: string }) {
     try {
-      return await reconcileRemoteStoryboardVideosInternal(input.cloneProjectId)
+      const reconciled = await reconcileRemoteStoryboardVideosInternal(input.cloneProjectId)
+      // 只检查这次续查刚下载完的分镜（不扫全项目：老项目、用户替换的视频不该被翻出来重查、重生成）
+      const syncedShotIds = (reconciled.results ?? []).filter((item) => item.synced).map((item) => item.shotId)
+      if (syncedShotIds.length) scheduleProjectShotVideoQualityGates(input.cloneProjectId, syncedShotIds)
+      return reconciled
     } catch (error) {
       if (isMissingCloneProjectError(error)) {
         return { project: undefined, results: [], missing: true, error: '复刻项目不存在，可能已被删除或当前选择的是失效历史项目。' }
@@ -1401,7 +1637,16 @@ export const cloneShotVideoMethods = {
           })
           const latest = (await cloneRepo.getProject(input.cloneProjectId)) || item
           ensureCloneFlowState(latest)
-          const latestShot = projectBlueprintShots(latest).find((x) => x.id === input.shotId) || strengthenedShot
+          const latestShotBase = projectBlueprintShots(latest).find((x) => x.id === input.shotId) || strengthenedShot
+          // 尾帧：支持尾帧的模型用首帧放大做推近；不支持只传首帧（见 shotClosingFrame.ts）
+          const closing = await applyShotClosingFrame({
+            project: latest,
+            shot: latestShotBase,
+            firstFramePath: first,
+            candidateLastFramePath: last,
+            credentials: creds,
+          })
+          const latestShot = closing.shot
           const submitted = await runVideoTaskPoolJob({
             pool: 'submit',
             project: latest,
@@ -1410,7 +1655,7 @@ export const cloneShotVideoMethods = {
                 project: latest,
                 shot: latestShot,
                 firstFramePath: first,
-                lastFramePath: last || first,
+                lastFramePath: closing.decision.lastFramePath,
                 mode,
                 forceRegenerate: Boolean(input.forceRegenerate),
               }),

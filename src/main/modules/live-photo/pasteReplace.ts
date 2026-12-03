@@ -10,7 +10,7 @@
  */
 import { createHash } from 'node:crypto'
 import { existsSync } from 'node:fs'
-import { mkdir, readFile } from 'node:fs/promises'
+import { mkdir, readFile, rename, unlink } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { getAppPaths } from '../../lib/paths'
 import type { ModelCredentials } from '../clone/types'
@@ -57,6 +57,9 @@ export function canUsePasteReplace(credentials: ModelCredentials) {
 /**
  * keepPair：参考图里商品是拿在手里 / 放着（常是一对）时保留成对；戴在身上（一只耳朵）时只留一只。
  */
+/** 同一张图正在抠（分镜出图多镜并发）：共用一次请求，不重复扣费、不同时写同一个缓存文件 */
+const cutoutInFlight = new Map<string, Promise<{ path: string; width: number; height: number }>>()
+
 export async function ensureProductCutout(sourcePath: string, options: { keepPair?: boolean } = {}): Promise<{ path: string; width: number; height: number }> {
   if (!cutoutProvider) throw new Error('[cutout_unavailable] 贴真实商品需要登录账号（抠图在服务器上完成）')
   await ensureSharp()
@@ -68,6 +71,17 @@ export async function ensureProductCutout(sourcePath: string, options: { keepPai
     const meta = await sharp(output).metadata()
     return { path: output, width: meta.width, height: meta.height }
   }
+  const running = cutoutInFlight.get(hash)
+  if (running) return running
+  const task = createProductCutout(source, output, options).finally(() => {
+    if (cutoutInFlight.get(hash) === task) cutoutInFlight.delete(hash)
+  })
+  cutoutInFlight.set(hash, task)
+  return task
+}
+
+async function createProductCutout(source: Buffer, output: string, options: { keepPair?: boolean }): Promise<{ path: string; width: number; height: number }> {
+  if (!cutoutProvider) throw new Error('[cutout_unavailable] 贴真实商品需要登录账号（抠图在服务器上完成）')
   // 发给服务器前缩到 2000 以内、转成白底 JPEG（腾讯云抠图要不透明的图）
   const { data: prepared, info } = await sharp(source, { failOn: 'error' })
     .rotate()
@@ -98,7 +112,15 @@ export async function ensureProductCutout(sourcePath: string, options: { keepPai
   const trimmed = await sharp(rgba, { raw: { width: info.width, height: info.height, channels: 4 } })
     .png()
     .toBuffer()
-  await sharp(trimmed).trim({ threshold: 1 }).png().toFile(output)
+  // 先写临时文件再改名：别的镜头看到缓存文件时一定是写完的
+  const temp = `${output}.${process.pid}.${Date.now()}.tmp`
+  try {
+    await sharp(trimmed).trim({ threshold: 1 }).png().toFile(temp)
+    await rename(temp, output)
+  } catch (error) {
+    await unlink(temp).catch(() => undefined)
+    if (!existsSync(output)) throw error
+  }
   const meta = await sharp(output).metadata()
   return { path: output, width: meta.width, height: meta.height }
 }

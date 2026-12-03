@@ -34,6 +34,7 @@ import {
   buildReferenceLockText,
   buildReferenceLookText,
   buildShotScriptConstraintText,
+  keepEnglishLikeText,
   prependSilentCommercialGlobalRule,
   sanitizeGeneratedVideoPrompt,
 } from './prompt'
@@ -1579,7 +1580,7 @@ function composeStoryboardFrameTransferTemplate(mode: StoryboardReferenceMode, h
     '4. TEXT AND LOGO REMOVAL:',
     'Completely ignore, erase, and remove any text, brand logos, watermarks, alphabets, or signages present in Image 2. Do not replicate any words or graphic logos from the background scene. Replace those areas with plain, natural background textures that match the nearby surfaces in Image 2.',
     '',
-    'Style: Photorealistic, matching the look of Image 2. Product materials render true to life: crisp metal edges, real stone facets and real specular highlights that sit on the material surface. No CGI or 3D-render look, no fantasy glow, no starburst or lens-flare effects. Single panel only, no sketches, no animation.',
+    'Style: Photorealistic, matching the look of Image 2. Product materials render true to life: real texture, real edges and real highlights that sit on the material surface. No CGI or 3D-render look, no fantasy glow, no starburst or lens-flare effects. Single panel only, no sketches, no animation.',
   ].join('\n').trim()
 }
 
@@ -1652,6 +1653,8 @@ export function buildGptFramePrompt(input: {
   which: 'start' | 'end'
   compiledPrompt?: string
   explicitTemplateType?: StoryboardImageTemplateType
+  /** 实际传给出图模型的参考图各是第几张（见 storyboardReferences.ts resolveStoryboardSceneFitRefPlan）；不传就不写图序说明 */
+  referenceRoles?: StoryboardFrameReferenceRoles
 }) {
   const referenceMode: StoryboardReferenceMode =
     input.shot.storyboardReferenceMode === 'product_closeup' || input.shot.storyboardReferenceMode === 'model_presentation'
@@ -1661,7 +1664,78 @@ export function buildGptFramePrompt(input: {
           shot: input.shot,
           explicitTemplateType: input.explicitTemplateType,
         })
-  return buildStoryboardFrameTransferTemplate(referenceMode, input.shot, input.productType)
+  // 模板（可能是用户在提示词管理里改过的）放最前面；后面追加：图序说明、这一镜具体拍什么、商品要点。
+  // 首尾帧共用同一段（不按 which 区分），compiledPrompt 是给视频用的长约束，不拼进出图提示词。
+  return [
+    buildStoryboardFrameTransferTemplate(referenceMode, input.shot, input.productType),
+    buildStoryboardFrameReferenceRoleText(referenceMode, input.referenceRoles),
+    buildStoryboardShotContentText(input.shot),
+    buildStoryboardProductFactsText(input.productDescription, input.productPoints),
+  ]
+    .filter(Boolean)
+    .join('\n\n')
+}
+
+/** 实际传给出图模型的参考图图序：Image N 从 1 开始；没有的角色不写 */
+export type StoryboardFrameReferenceRoles = {
+  identity?: number
+  scene?: number
+  product?: number
+  total: number
+}
+
+function compactFramePromptText(value: unknown, maxLength: number) {
+  const text = keepEnglishLikeText(value, '').replace(/^[\s.;,]+|[\s.;,]+$/g, '').trim()
+  if (!text) return ''
+  if (text.length <= maxLength) return text
+  const cut = text.slice(0, maxLength)
+  const lastStop = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('; '), cut.lastIndexOf(', '))
+  return (lastStop > maxLength * 0.5 ? cut.slice(0, lastStop) : cut).trim()
+}
+
+/**
+ * 图序说明：模板写死 Image 1 / Image 2，模特展示时商品权威图是第 3 张，要说清楚；
+ * 场景帧缺失等情况下图序变了，也以这里为准。
+ */
+export function buildStoryboardFrameReferenceRoleText(mode: StoryboardReferenceMode, roles?: StoryboardFrameReferenceRoles) {
+  if (!roles || !roles.total) return ''
+  const lines: string[] = [`Attached reference images (${roles.total} in total, in this order):`]
+  if (roles.identity) lines.push(`- Image ${roles.identity}: the model identity sheet. Use it only for the person, face, skin tone, hair and outfit.`)
+  if (roles.scene) lines.push(`- Image ${roles.scene}: the reference video frame. Copy its composition, camera angle, scene, lighting and the way the product is shown.`)
+  if (roles.product) {
+    lines.push(
+      mode === 'model_presentation'
+        ? `- Image ${roles.product}: the authoritative product photo. The product in the result must match Image ${roles.product} exactly (shape, color, material, parts, real-world size). If the product on the model in Image ${roles.identity ?? 1} differs from Image ${roles.product}, follow Image ${roles.product}.`
+        : `- Image ${roles.product}: the authoritative product photo. The product in the result must match it exactly (shape, color, material, parts, real-world size).`,
+    )
+  }
+  if (!roles.scene) lines.push('- No reference video frame is attached: keep a natural, simple real-life scene that fits the shot description below.')
+  lines.push('If an instruction above refers to an image number that is not listed here, use this list instead. Never show more than one copy of the product unless the reference frame does.')
+  return lines.join('\n')
+}
+
+/** 这一镜具体拍什么（精简后）：以前出图提示词完全没用到分镜内容 */
+export function buildStoryboardShotContentText(shot: ShotSpec) {
+  const lines = [
+    ['Scene', compactFramePromptText(shot.visualDescription || shot.visualPrompt, 220)],
+    ['Action', compactFramePromptText(shot.actionDescription || shot.action, 160)],
+    ['Product focus', compactFramePromptText(shot.productFocus, 140)],
+    ['Camera', compactFramePromptText(shot.cameraDescription, 120)],
+  ]
+    .filter(([, value]) => Boolean(value))
+    .map(([label, value]) => `- ${label}: ${value}.`)
+  if (!lines.length) return ''
+  return ['This shot (a still frame, nobody is talking):', ...lines].join('\n')
+}
+
+/** 商品要点（精简后）：来自绑定商品的分析，告诉模型哪些结构不能改 */
+export function buildStoryboardProductFactsText(productDescription?: string, productPoints?: string) {
+  const facts = compactFramePromptText(String(productDescription || '').replace(/\n+/g, ' '), 420)
+  const points = compactFramePromptText(productPoints, 160)
+  if (!facts && !points) return ''
+  return ['Product facts (do not change them):', facts ? `- ${facts}` : '', points ? `- Selling point to show: ${points}.` : '']
+    .filter(Boolean)
+    .join('\n')
 }
 export async function generateModelIdentityPackImages(input: {
   credentials: ModelCredentials

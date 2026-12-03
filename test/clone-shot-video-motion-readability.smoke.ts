@@ -25,11 +25,11 @@ async function main() {
 
   assert.match(
     prompt,
-    /The movement must feel alive and physically real instead of like a static image\./i,
+    /one real, continuous camera recording at natural speed\./i,
   )
   assert.match(
     prompt,
-    /Camera Motion: Implement .*, smooth and physically real, keeping the product as the visual anchor\./i,
+    /^Shot: .*, continuing the base image/im,
   )
 
   const referenceLock = buildReferenceLock({

@@ -1,5 +1,5 @@
 import type { CloneProject, ShotSpec, StoryboardSubjectType, ModelIdentityPack, ConsistencyMode, ModelIdentityLibraryItem, ModelCredentials } from './types'
-import type { StoryboardReferenceMode } from './gptImage'
+import type { StoryboardReferenceMode, StoryboardFrameReferenceRoles } from './gptImage'
 import { type StoryboardReferenceDecision, inferStoryboardReferenceDecision } from './storyboardReference'
 import { normalizeProductType, imageDataUrl } from './serviceUtils'
 import { existsSync } from 'node:fs'
@@ -627,18 +627,68 @@ export async function ensureShotReferenceModeLock(project: CloneProject, shot: S
   }
 }
 
-export function resolveStoryboardSceneFitRefs(project: CloneProject, shot: ShotSpec, pack?: ModelIdentityPack | null, mode: 'start' | 'end' = 'start') {
+/**
+ * 分镜出图（AI 合成）实际传给出图模型的参考图，以及每张图在提示词里是第几张。
+ * 提示词模板（含用户在「提示词管理」里改的）写死「Image 1 = 商品/模特，Image 2 = 参考视频帧」，
+ * 所以顺序必须固定：
+ *   - 商品特写：[商品权威图（只传 1 张）, 参考视频帧]
+ *   - 模特展示：[身份定妆图, 参考视频帧, 商品权威图]（商品图放第 3 张，不打乱模板里的 Image 1 / Image 2）
+ * 以前商品特写会把分析板、标准源、净化图、原图全塞进去，场景帧就不再是 Image 2；模特展示又没带商品图，细节全丢。
+ */
+export type StoryboardSceneFitRefPlan = {
+  refs: string[]
+  roles: StoryboardFrameReferenceRoles
+  referenceMode: StoryboardReferenceMode
+}
+
+/** 商品只传 1 张：分析板 > 标准源 > 其它商品图；优先本机存在的文件 */
+export function resolveStoryboardAuthoritativeProductRef(project: CloneProject, shot?: ShotSpec) {
+  const snapshot = project.boundProductSnapshot || project.baseBlueprint?.consistencyAssets?.boundProductSnapshot || project.blueprint?.consistencyAssets?.boundProductSnapshot
+  let fallbackRefs: string[] = []
+  try {
+    fallbackRefs = resolveStoryboardProductRefs(project, shot)
+  } catch {
+    fallbackRefs = []
+  }
+  const candidates = normalizePreviewReferencePaths([
+    String((snapshot as any)?.analysisBoardPath || '').trim(),
+    String(snapshot?.canonicalSourcePath || '').trim(),
+    ...fallbackRefs,
+  ])
+  return candidates.find((item) => existsSync(item)) || candidates[0] || ''
+}
+
+export function resolveStoryboardSceneFitRefPlan(
+  project: CloneProject,
+  shot: ShotSpec,
+  _pack?: ModelIdentityPack | null,
+  mode: 'start' | 'end' = 'start',
+): StoryboardSceneFitRefPlan {
   const identityGridPath = String(project.projectIdentityGridPath || '').trim()
   const sceneReferencePath =
     String(shot.thumbnailPath || '').trim() ||
     (mode === 'end' ? previousShotContinuityAnchor(project, shot) : '') ||
     previousShotContinuityAnchor(project, shot)
   const referenceMode = resolveStoryboardReferenceModeForProject(project, shot)
-  const productReferencePaths = normalizePreviewReferencePaths(resolveStoryboardProductRefs(project, shot))
-  if (referenceMode === 'product_closeup') {
-    return [...productReferencePaths, sceneReferencePath].map((item) => String(item || '').trim()).filter(Boolean)
+  const productReferencePath = resolveStoryboardAuthoritativeProductRef(project, shot)
+  const ordered: Array<[keyof Omit<StoryboardFrameReferenceRoles, 'total'>, string]> =
+    referenceMode === 'product_closeup'
+      ? [['product', productReferencePath], ['scene', sceneReferencePath]]
+      : [['identity', identityGridPath], ['scene', sceneReferencePath], ['product', productReferencePath]]
+  const refs: string[] = []
+  const roles: StoryboardFrameReferenceRoles = { total: 0 }
+  for (const [role, path] of ordered) {
+    const value = String(path || '').trim()
+    if (!value || refs.includes(value)) continue
+    refs.push(value)
+    roles[role] = refs.length
   }
-  return [identityGridPath, sceneReferencePath].map((item) => String(item || '').trim()).filter(Boolean)
+  roles.total = refs.length
+  return { refs, roles, referenceMode }
+}
+
+export function resolveStoryboardSceneFitRefs(project: CloneProject, shot: ShotSpec, pack?: ModelIdentityPack | null, mode: 'start' | 'end' = 'start') {
+  return resolveStoryboardSceneFitRefPlan(project, shot, pack, mode).refs
 }
 
 export function previousShotContinuityAnchor(project: CloneProject, shot: ShotSpec) {

@@ -9,7 +9,18 @@ import { hasCloudVideoKey, videoProviderLabel, videoProviderChain, mergeImagePro
 import { generateShotKeyframesByProviderChain, regenerateOneShotKeyframeByProviderChain } from './providers'
 import { buildStructuredShotPrompt, defaultQualityNegativePrompt } from './shotPromptText'
 import { gptFrameKey, gptFramesInFlight, replaceProjectShot, selectedIdentityPack, rebuildProjectStoryboardFrames } from './autoRunWorkflow'
-import { syncProjectSelectedIdentity, ensureShotReferenceModeLock, resolveStoryboardReferenceDecisionForProject, resolveStoryboardProductRefs, toPromptModelIdentity, resolveProjectStoryboardTemplateType, previousShotContinuityAnchor, resolveStoryboardSceneFitRefs } from './storyboardReferences'
+import { syncProjectSelectedIdentity, ensureShotReferenceModeLock, resolveStoryboardReferenceDecisionForProject, resolveStoryboardProductRefs, toPromptModelIdentity, resolveProjectStoryboardTemplateType, resolveStoryboardSceneFitRefPlan, resolveStoryboardAuthoritativeProductRef } from './storyboardReferences'
+import {
+  checkStoryboardFrameQuality,
+  finalizeStoryboardFrameQuality,
+  generateRealProductFrame,
+  shouldSwapModelBeforePaste,
+  isMockStoryboardImageGeneration,
+  isStoryboardFrameQualityCheckEnabled,
+  markRealProductFrameSource,
+  type StoryboardFrameQualityResult,
+} from './realProductFrame'
+import { existsSync } from 'node:fs'
 import { ensureProjectProductAnalysis } from './requestPreview'
 import { promptConsistencyService } from './prompt-consistency/service'
 import { buildGptFramePrompt, generateGptShotFrameImage } from './gptImage'
@@ -300,6 +311,8 @@ export const cloneStoryboardMethods = {
     })
     const productIdentityText = buildPromptProductDescriptionText(latest, productType)
     const explicitTemplateType = resolveProjectStoryboardTemplateType(latest)
+    // 实际传给出图模型的参考图（顺序和提示词里的 Image 1/2/3 一致），缓存哈希也按它算
+    const sceneFitPlan = resolveStoryboardSceneFitRefPlan(latest, refreshedShot, pack ?? undefined, 'start')
     const startPrompt = buildGptFramePrompt({
       shot: refreshedShot,
       productType,
@@ -309,6 +322,7 @@ export const cloneStoryboardMethods = {
       which: 'start',
       explicitTemplateType,
       compiledPrompt: compiled.finalPrompt,
+      referenceRoles: sceneFitPlan.roles,
     })
     const promptHash = computePromptHash({
       shot: refreshedShot,
@@ -317,49 +331,148 @@ export const cloneStoryboardMethods = {
       model: imageProviderModel(creds),
       qualityMode: normalizeQualityMode(latestShot.qualityMode),
     })
-    const continuityAnchorPath = previousShotContinuityAnchor(latest, refreshedShot)
     const storyboardImageNegativePrompt = buildStoryboardImageNegativePrompt(compiled.finalNegativePrompt)
-    const generationRefs =
-      storyboardReferenceMode === 'product_closeup'
-        ? [...refs, continuityAnchorPath].filter(Boolean)
-        : [...(pack?.imagePaths.slice(0, 1) ?? []), ...refs, continuityAnchorPath].filter(Boolean)
+    const startRefs = sceneFitPlan.refs
     const imagePromptHash = computeImagePromptHash({
       promptHash,
       which,
-      refs: generationRefs,
+      refs: startRefs,
       model: imageProviderModel(creds),
       positivePrompt: startPrompt,
       negativePrompt: storyboardImageNegativePrompt,
     })
-    const cachedFrame = input.forceRegenerate ? null : getCachedFrameResult(latest, imagePromptHash)
     let firstPath = refreshedShot.gptFirstFramePath
-    let lastPath = ''
+    const mockImage = isMockStoryboardImageGeneration(creds)
+    const filePrefix = `gpt_first_${refreshedShot.index + 1}`
+    const productRefPath = resolveStoryboardAuthoritativeProductRef(latest, refreshedShot)
+    const sceneRefPath = String(refreshedShot.thumbnailPath || '').trim()
+    let frameSource: 'real_product' | 'ai_compose' = 'ai_compose'
+    let fallbackMessage = ''
+    let frameProvider = generatedImageProvider(creds)
+    let frameModel = imageProviderModel(creds)
+    let frameQuality: StoryboardFrameQualityResult = { status: 'unchecked', score: 0, reasons: [], retry: false }
+    const swapModelBeforePaste = shouldSwapModelBeforePaste({
+      shot: refreshedShot,
+      hasModelPack: Boolean(pack && String(latest.projectIdentityGridPath || '').trim()),
+      referenceMode: sceneFitPlan.referenceMode,
+    })
+    // AI 合成（贴不了真实商品时的退回路径）；fresh = 不用缓存重出
+    const composeWithAi = async (fresh: boolean) => {
+      const cachedFrame = input.forceRegenerate || fresh ? null : getCachedFrameResult(latest!, imagePromptHash)
+      const cachedPath = String(cachedFrame?.imagePaths?.[0] || '').trim()
+      if (cachedPath && existsSync(cachedPath)) return { path: cachedPath, cached: true }
+      const path = await generateGptShotFrameImage({
+        credentials: creds,
+        outDir,
+        filePrefix,
+        prompt: startPrompt,
+        negativePrompt: storyboardImageNegativePrompt,
+        imagePaths: startRefs,
+      })
+      return { path, cached: false }
+    }
     try {
-      if (cachedFrame?.imagePaths?.length) {
-        firstPath = cachedFrame.imagePaths[0] || firstPath
-      } else {
-      if (which === 'start') {
-        const startRefs = resolveStoryboardSceneFitRefs(latest, refreshedShot, pack ?? undefined, 'start')
-        firstPath = await generateGptShotFrameImage({
+      // 质检不合格自动重出一次（受自动出图重试上限约束）
+      const qualityRetryLimit = Math.min(1, AUTO_CLONE_IMAGE_RETRY_LIMIT)
+      let qualityRetried = false
+      // 这次已经贴失败过：质检重出时直接走 AI 合成，不再等一轮贴图
+      let pasteFailedThisRun = false
+      for (let qualityAttempt = 0; qualityAttempt <= qualityRetryLimit; qualityAttempt += 1) {
+        const fresh = Boolean(input.forceRegenerate) || qualityAttempt > 0
+        qualityRetried = qualityAttempt > 0
+        let composedFresh = false
+        let composedForSwap = false
+        frameSource = 'ai_compose'
+        if (which === 'start' && !mockImage && !pasteFailedThisRun) {
+          // 露脸的模特镜头：先 AI 换成选定模特，再在那张图上贴真实商品（人换了，商品还是真的）
+          let baseImagePath: string | undefined
+          if (swapModelBeforePaste) {
+            const composed = await composeWithAi(fresh)
+            firstPath = composed.path
+            composedFresh = !composed.cached
+            composedForSwap = true
+            frameProvider = generatedImageProvider(creds)
+            frameModel = imageProviderModel(creds)
+            baseImagePath = composed.path
+          }
+          const real = await generateRealProductFrame({
+            project: latest,
+            shot: refreshedShot,
+            credentials: creds,
+            outDir,
+            filePrefix,
+            fresh,
+            baseImagePath,
+          })
+          if (real.ok) {
+            firstPath = real.framePath
+            frameSource = 'real_product'
+            frameProvider = 'grsai-image'
+            frameModel = String(creds.livePhotoReplaceImageModel || '').trim() || 'nano-banana-2.1'
+          } else {
+            fallbackMessage = swapModelBeforePaste
+              ? `已换成选定模特，但商品没贴上，保留 AI 合成的商品：${real.message}`
+              : real.message
+            pasteFailedThisRun = true
+          }
+        } else if (mockImage) {
+          fallbackMessage = '本地测试模式，不贴真实商品'
+        }
+        if (frameSource === 'ai_compose' && which === 'start' && !composedForSwap) {
+          const composed = await composeWithAi(fresh)
+          firstPath = composed.path
+          composedFresh = !composed.cached
+          frameProvider = generatedImageProvider(creds)
+          frameModel = imageProviderModel(creds)
+        }
+        // 只出尾帧时（旧入口）不动首帧，也不质检
+        if (which !== 'start') break
+        frameQuality = await checkStoryboardFrameQuality({
+          framePath: String(firstPath || ''),
+          source: frameSource,
           credentials: creds,
-          outDir,
-          filePrefix: `gpt_first_${refreshedShot.index + 1}`,
-          prompt: startPrompt,
-          negativePrompt: storyboardImageNegativePrompt,
-          imagePaths: startRefs,
+          enabled: isStoryboardFrameQualityCheckEnabled(latest),
+          mock: mockImage,
+          productRefPath,
+          sceneRefPath,
+          productType,
+          expectProduct: refreshedShot.productVisibility !== 'none',
         })
-      }
-        setCachedFrameResult(latest, {
-          hash: imagePromptHash,
+        console.log('[clone-debug] storyboard-frame-quality', {
+          projectId: latest.id,
           shotId: refreshedShot.id,
-          imagePaths: [firstPath].filter(Boolean) as string[],
-          provider: generatedImageProvider(creds),
-          model: imageProviderModel(creds),
-          createdAt: now(),
-          sourceProductRefs: refs,
-          promptHash,
+          attempt: qualityAttempt,
+          source: frameSource,
+          status: frameQuality.status,
+          reasons: frameQuality.reasons,
+          fallbackMessage,
         })
+        // 合格的 AI 合成图才进缓存，免得下次命中一张不合格的
+        if (frameSource === 'ai_compose' && composedFresh && firstPath && frameQuality.status !== 'failed') {
+          setCachedFrameResult(latest, {
+            hash: imagePromptHash,
+            shotId: refreshedShot.id,
+            imagePaths: [firstPath],
+            provider: generatedImageProvider(creds),
+            model: imageProviderModel(creds),
+            createdAt: now(),
+            sourceProductRefs: startRefs,
+            promptHash,
+          })
+        }
+        if (frameQuality.status !== 'failed' || !frameQuality.retry) break
       }
+      frameQuality = finalizeStoryboardFrameQuality(frameQuality, qualityRetried)
+      if (frameSource === 'ai_compose' && fallbackMessage) {
+        frameQuality = { ...frameQuality, reasons: [fallbackMessage, ...frameQuality.reasons] }
+      }
+      if (which === 'start') await markRealProductFrameSource({
+        projectId: latest.id,
+        shotId: refreshedShot.id,
+        source: frameSource,
+        framePath: String(firstPath || '') || undefined,
+        message: frameSource === 'ai_compose' ? fallbackMessage || undefined : undefined,
+      }).catch(() => undefined)
       setCachedPromptResult(latest, {
         hash: promptHash,
         shotId: refreshedShot.id,
@@ -378,15 +491,15 @@ export const cloneStoryboardMethods = {
         gptFrameStatus: 'done',
         gptFrameError: '',
         gptFrameSource: 'gpt_image',
-        gptFrameModel: imageProviderModel(creds),
+        gptFrameModel: frameModel,
         gptFrameConfirmed: false,
         productReferenceImagePaths: refs,
         productType,
         generatedFirstFramePath: firstPath,
         generatedLastFramePath: undefined,
         generatedSource: 'cloud',
-        generatedProvider: generatedImageProvider(creds),
-        generatedModel: imageProviderModel(creds),
+        generatedProvider: frameProvider,
+        generatedModel: frameModel,
         generatedTaskId: `gpt_frame_${randomUUID()}`,
         promptHash,
         imagePromptHash,
@@ -394,8 +507,12 @@ export const cloneStoryboardMethods = {
         compiledNegativePrompt: storyboardImageNegativePrompt,
         promptCompilerVersion: compiled.compilerVersion,
         consistencyMode: compiled.strictConsistencyMode ? 'strict' : 'standard',
+        // 新首帧：视频 / 成片门禁的质检结论作废（和以前一样重置），出图质检单独存
         qualityStatus: 'unchecked',
         qualityReasons: [],
+        frameQualityStatus: frameQuality.status,
+        frameQualityScore: frameQuality.status === 'unchecked' ? undefined : frameQuality.score,
+        frameQualityReasons: frameQuality.reasons,
         status: 'ready',
         error: '',
       })

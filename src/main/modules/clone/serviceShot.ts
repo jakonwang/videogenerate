@@ -7,7 +7,7 @@ import { projectBlueprintShots, selectedIdentityPack, replaceProjectShot } from 
 import { syncProjectBlueprintLayers } from './projectSummary'
 import { randomUUID } from 'node:crypto'
 import { promptConsistencyService } from './prompt-consistency/service'
-import { toPromptModelIdentity, syncProjectSelectedIdentity, ensureShotReferenceModeLock, normalizePreviewReferencePaths, resolveStoryboardProductRefs, previousShotContinuityAnchor, resolveProjectStoryboardTemplateType, resolveStoryboardSceneFitRefs, resolveShotPromptProductType } from './storyboardReferences'
+import { toPromptModelIdentity, syncProjectSelectedIdentity, ensureShotReferenceModeLock, normalizePreviewReferencePaths, resolveStoryboardProductRefs, previousShotContinuityAnchor, resolveProjectStoryboardTemplateType, resolveStoryboardSceneFitRefPlan, resolveShotPromptProductType } from './storyboardReferences'
 import { resolveProductSnapshotText, syncProjectBoundProductSnapshotFromLibrary, getProjectComposeOptimizationPatch, sanitizeLegacyShotPromptText, buildEffectiveVideoCompiledPrompt } from './productSnapshot'
 import { normalizeProductType } from './serviceUtils'
 import { buildPromptProductDescriptionText, buildStoryboardImageNegativePrompt } from './productText'
@@ -266,6 +266,8 @@ export const cloneShotMethods = {
       missingIdentityGrid: !identityGridPreviewPaths[0],
     })
     const explicitTemplateType = resolveProjectStoryboardTemplateType(item)
+    // 和实际出图（serviceStoryboard）同一套参考图顺序 + 图序说明，预览才和真实请求一致
+    const sceneFitPlan = resolveStoryboardSceneFitRefPlan(item, shot, pack ?? undefined, 'start')
     const startPrompt = buildGptFramePrompt({
       shot,
       productType,
@@ -275,9 +277,10 @@ export const cloneShotMethods = {
       which: 'start',
       compiledPrompt: compiled.finalPrompt,
       explicitTemplateType,
+      referenceRoles: sceneFitPlan.roles,
     })
     const continuityAnchorPath = previousShotContinuityAnchor(item, shot)
-    const startRefs = resolveStoryboardSceneFitRefs(item, shot, pack ?? undefined, 'start')
+    const startRefs = sceneFitPlan.refs
     console.log('[clone-debug] shot-image-prompt-preview:start-refs', {
       projectId: item.id,
       shotId: shot.id,

@@ -30,7 +30,7 @@ async function main() {
   assert.doesNotMatch(prompt, /0\.0s-2\.6s Close-up shot/i)
   assert.doesNotMatch(prompt, /Extreme close-up shot/i)
   assert.match(prompt, /Slowly pans slightly to center the ear\./i)
-  assert.match(prompt, /Implement Slowly pans slightly to center the ear\. Slight horizontal pan, smooth/i)
+  assert.match(prompt, /Shot: Slowly pans slightly to center the ear\. Slight horizontal pan, continuing/i)
   // The reference camera movement replaces the category default.
   assert.doesNotMatch(prompt, /Subtle handheld close-up on the ear area/i)
   assert.match(prompt, /Ear lobe|Hands and Fingers|Wrist and Fingers/i)

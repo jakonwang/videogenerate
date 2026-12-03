@@ -167,9 +167,14 @@ export type ShotSpec = {
   generatedSource?: 'cloud' | 'mock' | 'local'
   isMock?: boolean
   qualityMode?: CloneQualityMode
+  /** 视频 / 成片门禁的质检结论（分镜视频质检、本地上传素材检查都写这里，成片前门禁读它） */
   qualityStatus?: ShotQualityStatus
   qualityScore?: number
   qualityReasons?: string[]
+  /** 分镜首帧（出图）质检结论，和视频质检分开存，不参与成片门禁 */
+  frameQualityStatus?: ShotQualityStatus
+  frameQualityScore?: number
+  frameQualityReasons?: string[]
   retryCount?: number
   productType?: CloneProductType
   productMainImage?: string
@@ -1005,6 +1010,17 @@ export type CloneGenerationPolicy = {
     minShortSide: number
     requireAudio: boolean
   }
+  /** 分镜首帧默认「贴真实商品 + 融合」；false = 全部走 AI 合成（旧逻辑）。见 realProductFrame.ts */
+  realProductFrameEnabled?: boolean
+  /** 出视频的几项新行为开关（默认全开）。见 shotVideoTuning.ts */
+  shotVideoTuning?: {
+    /** 支持尾帧的模型把首帧放大当尾帧做可控推近；false = 首帧当尾帧 */
+    closingFrame?: boolean
+    /** 视频质检：抽帧和首帧比，看商品有没有漂移 / 变形 */
+    qualityCheck?: boolean
+    /** 质检不合格自动重新生成的次数上限（0 = 只标记不重生成） */
+    maxQualityRetries?: number
+  } | null
 }
 
 export type CloneProjectStatus =

@@ -78,7 +78,7 @@ async function main() {
 
   assert.match(String(preview.effectiveShot.aiPrompt || ''), /Hook Rhythm: The first beat must communicate product value immediately, not after a soft setup\./i)
   assert.match(String(preview.effectiveShot.aiPrompt || ''), /Hook Payoff Clarity: Make the visible result or hero product confirmation unmistakable inside this shot\./i)
-  assert.ok(String(preview.effectiveShot.compiledPrompt || '').trim().startsWith('Main Instruction:'))
+  assert.ok(String(preview.effectiveShot.compiledPrompt || '').trim().startsWith('Shot: '))
   assert.match(String(preview.scriptSpliceText || ''), /soft setup before product payoff/i)
 
   const shotLayer = preview.compiled.layers.find((item: any) => item.name === 'SHOT_LAYER')

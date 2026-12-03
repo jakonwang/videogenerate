@@ -59,12 +59,12 @@ async function main() {
       storyboardReferenceMode: 'model_presentation' as any,
     },
   })
-  assert.match(clothesPrompt, /unseen parts of the Garment\./)
+  assert.match(clothesPrompt, /Product Lock: The Garment stays the exact same single product/)
   assert.match(clothesPrompt, /Reference Action: .*turns left and right, then lifts the hem to show the fabric\./)
   assert.match(clothesPrompt, /Reference Scene Beat: .*knit cardigan in a bedroom\./)
   assert.match(clothesPrompt, /Face Framing: Follow the base image framing exactly/)
   assert.doesNotMatch(clothesPrompt, /Wrist and Fingers|Absolute Anonymity: The camera angle/)
-  assert.match(clothesPrompt, /The model must remain completely silent\./)
+  assert.match(clothesPrompt, /Silent: the shot has no speech\./)
 
   // --- a clothes detail shot still stays cropped
   const clothesDetailPrompt = buildFinalShotVideoPositivePrompt({
@@ -89,16 +89,16 @@ async function main() {
       shotType: 'product_demo' as any,
     },
   })
-  assert.match(casePrompt, /unseen parts of the Phone Case\./)
+  assert.match(casePrompt, /Product Lock: The Phone Case stays the exact same single product/)
   assert.match(casePrompt, /Reference Action: .*flips the phone to reveal the back of the case\./)
   assert.doesNotMatch(casePrompt, /earring|Ear lobe/i)
 
   // --- new categories get their own wording
   const expectations: Array<[string, RegExp, RegExp]> = [
-    ['necklace', /unseen parts of the Necklace\./, /cropped on the Collarbone and Neck/],
-    ['bracelet', /unseen parts of the Bracelet\./, /cropped on the Wrist and Hand/],
-    ['shoes', /unseen parts of the Shoes\./, /cropped on the Feet and Ankles/],
-    ['bag', /unseen parts of the Bag\./, /cropped on the Hand, Arm and Shoulder carrying the bag/],
+    ['necklace', /Product Lock: The Necklace stays the exact same single product/, /cropped on the Collarbone and Neck/],
+    ['bracelet', /Product Lock: The Bracelet stays the exact same single product/, /cropped on the Wrist and Hand/],
+    ['shoes', /Product Lock: The Shoes stays the exact same single product/, /cropped on the Feet and Ankles/],
+    ['bag', /Product Lock: The Bag stays the exact same single product/, /cropped on the Hand, Arm and Shoulder carrying the bag/],
   ]
   for (const [productType, namePattern, bodyPattern] of expectations) {
     const prompt = buildFinalShotVideoPositivePrompt({

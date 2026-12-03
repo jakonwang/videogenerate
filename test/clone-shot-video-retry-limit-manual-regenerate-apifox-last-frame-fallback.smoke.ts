@@ -17,9 +17,14 @@ async function main() {
     source,
     /usedFirstFrameAsLastFrame: mode === 'high' && !last/,
   )
+  // 没有尾帧时不再报错，交给 shotClosingFrame.ts 决定尾帧（推近 / 只传首帧 / 原帧）
   assert.match(
     source,
-    /lastFramePath: last \|\| first,/,
+    /candidateLastFramePath: last,/,
+  )
+  assert.match(
+    source,
+    /lastFramePath: closing\.decision\.lastFramePath,/,
   )
 
   console.log('clone shot video retry limit manual regenerate apifox last frame fallback smoke test passed')

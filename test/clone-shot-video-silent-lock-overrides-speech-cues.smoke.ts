@@ -34,8 +34,8 @@ async function main() {
     productMode: 'STRICT' as any,
   })
 
-  assert.match(prompt, /The model must remain completely silent\./i)
-  assert.match(prompt, /Every visible frame must read as fully silent, never mid-speech, never about to speak, and never finishing a spoken line\./i)
+  assert.match(prompt, /Silent: the shot has no speech\./)
+  assert.match(prompt, /no lip-sync, no mouth performance/i)
   assert.doesNotMatch(prompt, /talks to camera|talking to camera|speaking to camera/i)
   assert.doesNotMatch(prompt, /\bspeaker presentation\b/i)
   console.log('clone shot video silent lock overrides speech cues smoke test passed')

@@ -23,10 +23,10 @@ async function main() {
     productIdentityText: 'exact same bound product only',
     productMode: 'STRICT' as any,
   })
-  assert.match(handheldPrompt, /NO INFERENCE RULE: Do not infer, reconstruct, redesign, or generate unseen parts of the Phone Case\./i)
-  assert.match(handheldPrompt, /STRUCTURE LOCK: Preserve the exact visible structure, silhouette, proportions, connection points, and orientation from the reference image\./i)
-  assert.match(handheldPrompt, /Keep realistic micro-shadows consistent with the scene and product placement\./i)
-  assert.match(handheldPrompt, /Implement Macro sliding pan across the case edge, smooth and physically real/i)
+  assert.match(handheldPrompt, /Product Lock: The Phone Case stays the exact same single product shown in the base image/i)
+  assert.match(handheldPrompt, /Do not redesign or regenerate it and do not invent unseen parts/i)
+  assert.match(handheldPrompt, /Scene Lock: Keep the base image framing, background, lighting direction and color grade\./i)
+  assert.match(handheldPrompt, /Shot: Macro sliding pan across the case edge, continuing the base image/i)
   assert.doesNotMatch(handheldPrompt, /Micro-handheld camera movement focusing on the hands/i)
   assert.match(handheldPrompt, /The hand turns the phone gently so the case back, edges, and camera cutout stay readable, with realistic micro-shadows\./i)
 
@@ -50,10 +50,10 @@ async function main() {
     productIdentityText: 'exact same bound product only',
     productMode: 'STRICT' as any,
   })
-  assert.match(jewelryPrompt, /NO INFERENCE RULE: Do not infer, reconstruct, redesign, or generate unseen parts of the Earring\./i)
-  assert.match(jewelryPrompt, /STRUCTURE LOCK: Preserve the exact visible structure, silhouette, proportions, connection points, and orientation from the reference image\./i)
-  assert.match(jewelryPrompt, /Keep realistic micro-shadows consistent with the scene and product placement\./i)
-  assert.match(jewelryPrompt, /Implement Macro close-up with tilt, smooth and physically real/i)
+  assert.match(jewelryPrompt, /Product Lock: The Earring stays the exact same single product shown in the base image/i)
+  assert.match(jewelryPrompt, /Do not redesign or regenerate it and do not invent unseen parts/i)
+  assert.match(jewelryPrompt, /Scene Lock: Keep the base image framing, background, lighting direction and color grade\./i)
+  assert.match(jewelryPrompt, /Shot: Macro close-up with tilt, continuing the base image/i)
   assert.match(jewelryPrompt, /The earring sways naturally under gravity with gentle realistic movement\./i)
 
   const accessoryPrompt = buildFinalShotVideoPositivePrompt({
@@ -76,10 +76,10 @@ async function main() {
     productIdentityText: 'exact same bound product only',
     productMode: 'STRICT' as any,
   })
-  assert.match(accessoryPrompt, /NO INFERENCE RULE: Do not infer, reconstruct, redesign, or generate unseen parts of the Ring\./i)
-  assert.match(accessoryPrompt, /STRUCTURE LOCK: Preserve the exact visible structure, silhouette, proportions, connection points, and orientation from the reference image\./i)
-  assert.match(accessoryPrompt, /Keep realistic micro-shadows consistent with the scene and product placement\./i)
-  assert.match(accessoryPrompt, /Implement Macro sliding pan across fingers, smooth and physically real/i)
+  assert.match(accessoryPrompt, /Product Lock: The Ring stays the exact same single product shown in the base image/i)
+  assert.match(accessoryPrompt, /Do not redesign or regenerate it and do not invent unseen parts/i)
+  assert.match(accessoryPrompt, /Scene Lock: Keep the base image framing, background, lighting direction and color grade\./i)
+  assert.match(accessoryPrompt, /Shot: Macro sliding pan across fingers, continuing the base image/i)
   assert.match(accessoryPrompt, /The accessory moves naturally and gently with realistic micro-shadows/i)
   assert.doesNotMatch(accessoryPrompt, /100% strict structural consistency|millimeter precision|tiny 3 degrees|natural physical inertia|natural ambient occlusion/i)
 
@@ -105,7 +105,7 @@ async function main() {
     productIdentityText: 'exact same bound product only',
     productMode: 'STRICT' as any,
   })
-  assert.match(noMovementPrompt, /Implement Subtle handheld close-up on the ear area, smooth and physically real/i)
+  assert.match(noMovementPrompt, /Shot: Subtle handheld close-up on the ear area, continuing the base image/i)
   assert.match(noMovementPrompt, /- Reference Look: lighting: hard side light with crisp metal highlights; background: dark velvet\./i)
 
   console.log('clone shot video physical lighting lock template smoke test passed')

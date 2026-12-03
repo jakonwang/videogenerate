@@ -231,31 +231,28 @@ function composePromptParagraphs(sections: Array<string | null | undefined>, max
   return sanitizeGeneratedVideoPrompt(compact, maxChars)
 }
 
-const PHYSICAL_LIGHTING_LOCK_VIDEO_TEMPLATE = `Main Instruction: A crisp, high-definition (HD) 60fps short-form product video that continues the provided base image as a real camera recording. Keep the look of the base image and the reference shot: the same lighting, background, color tone and polish level. The movement must feel alive and physically real instead of like a static image. Absolutely PROHIBIT robotic PPT-style panning/zooming and any CGI or 3D-render look.
-
-1. THE COMPOSITION CORE (Ref. Base Image):
-- Timeline Initiation: Seamlessly initiate the video timeline directly from the provided base image.
-- NO INFERENCE RULE: Do not infer, reconstruct, redesign, or generate unseen parts of the {{productName}}.
-- STRUCTURE LOCK: Preserve the exact visible structure, silhouette, proportions, connection points, and orientation from the reference image.
-
-2. LIGHT AND MATERIAL (Ref. Base Image):
-- Light Match: Keep the light direction, hardness, contrast and color temperature of the base image throughout the shot.
-{{referenceLookLine}}
-- Material Response: Metal, stones and glossy surfaces react to the light like real materials: crisp edge highlights and real facet sparkle that stay attached to the surface and move with the product.
-- Shadow Response: Keep realistic micro-shadows consistent with the scene and product placement.
-
-3. HANDHELD CAMERA MECHANICS:
-- Camera Motion: Implement {{cameraMovement}}, smooth and physically real, keeping the product as the visual anchor.
-- Spatial Parallax: Keep subtle spatial parallax so the {{productName}} remains grounded in a believable 3D scene.
-
-4. BIOMETRIC INTERACTION & ABSOLUTE ANONYMITY:
+/**
+ * 默认分镜视频提示词：短、动作优先。
+ * 先一句话说这个镜头怎么动（参考运镜 + 参考动作 + 品类自然动作），再锁首帧里的商品和场景，最后静音。
+ * 只用提示词管理里登记过的占位符，用户把它复制去改也能直接保存。
+ * 品类材质说明（珠宝才写金属/宝石，服装写面料……）由代码插在 Product Lock 后面，只在用内置模板时加。
+ */
+const PHYSICAL_LIGHTING_LOCK_VIDEO_TEMPLATE = `Shot: {{cameraMovement}}, continuing the base image as one real, continuous camera recording at natural speed.
 {{referenceActionLine}}
+- Natural Motion: {{specificMicroAction}}
 {{referenceSceneLine}}
-- Micro-Action: {{specificMicroAction}}
-{{faceRuleLine}}
-- Silent Performance Lock: The model must remain completely silent. No talking, no speaking voice, no lip-sync, no mouth performance, no vocalization, no open-mouth speaking expression, no speech-like lip shapes, and no presenter-style delivery. Keep lips closed or only minimally relaxed at all times. Every visible frame must read as fully silent, never mid-speech, never about to speak, and never finishing a spoken line.
 
-Visual Aesthetic: Match the base image: same color grade, depth of field and polish level, realistic skin textures, true-to-life product materials. No fantasy glow, no starburst or lens-flare effects, no CGI look. Single panel only.`
+Locked from the base image:
+- Product Lock: The {{productName}} stays the exact same single product shown in the base image, with the same shape, size, proportions, color, details and position. Do not redesign or regenerate it and do not invent unseen parts; if a movement would change the product, keep it still instead.
+- Scene Lock: Keep the base image framing, background, lighting direction and color grade. No new objects, props, text or logos.
+{{referenceLookLine}}
+{{faceRuleLine}}
+
+Silent: the shot has no speech. No talking, no lip-sync, no mouth performance; lips stay closed or relaxed.
+Look: real camera footage with true-to-life materials. No CGI look, no glow, starburst or lens flare. Single panel only.`
+
+/** The line of the built-in template the category material note goes after. */
+const DEFAULT_TEMPLATE_MATERIAL_ANCHOR = '- Scene Lock:'
 
 /** Built-in shot video template, shown in prompt management as the default version. */
 export const DEFAULT_SHOT_VIDEO_PROMPT_TEMPLATE = PHYSICAL_LIGHTING_LOCK_VIDEO_TEMPLATE
@@ -345,6 +342,32 @@ const VIDEO_SLOT_PROFILES: Record<CloneProductType, VideoSlotProfile> = {
     microAction: 'The product moves naturally and gently with realistic micro-shadows.',
     faceRule: 'follow_base_image',
   },
+}
+
+const JEWELRY_MATERIAL_NOTE =
+  'Metal and stones keep their exact color, shape and count; highlights stay small, stay on the surface and move with it. No added sparkle, glow or shine.'
+
+/**
+ * 品类材质说明：只有珠宝写金属 / 宝石，服装写面料垂坠，包装类（美妆、日用等归 general）写包装文字不变。
+ * 只在内置模板里插入，用户自定义模板不受影响。
+ */
+const VIDEO_MATERIAL_NOTES: Record<CloneProductType, string> = {
+  earrings: JEWELRY_MATERIAL_NOTE,
+  necklace: JEWELRY_MATERIAL_NOTE,
+  ring: JEWELRY_MATERIAL_NOTE,
+  bracelet: JEWELRY_MATERIAL_NOTE,
+  clothes:
+    'Fabric keeps its exact color, print, weave, cut and fit; it drapes, folds and sways with gravity and body motion. Never change the pattern, logo, neckline or length.',
+  bag: 'Leather or fabric, hardware, stitching and logo stay exactly the same; the bag moves with believable weight.',
+  shoes: 'Upper material, sole, laces and logo stay exactly the same; the shoes flex only where real shoes bend.',
+  phone_case: 'Case color, print, edges and camera cutout stay exactly the same; reflections follow the real surface finish.',
+  toy: 'Colors, shape, printed details and parts stay exactly the same; no extra or missing parts.',
+  general:
+    'Packaging shape, label, logo, printed text and colors stay exactly the same and readable; no new, blurred or changed text.',
+}
+
+export function cloneVideoMaterialNote(productType?: unknown) {
+  return VIDEO_MATERIAL_NOTES[normalizeCloneProductType(productType)]
 }
 
 /** Human-readable product name for a category, as used inside prompts ("Earring", "Garment", "Product"). */
@@ -1347,10 +1370,33 @@ function buildVideoExecutionStackPrompt(input: {
     }),
   })
   // A custom template without the look placeholder still gets the reference look.
-  const filled =
+  const withLook =
     referenceLookLine && !template.includes('{{referenceLookLine}}') ? `${filledTemplate}\n${referenceLookLine}` : filledTemplate
+  // 内置模板：在 Scene Lock 前插入品类材质说明（自定义模板不动）
+  const withMaterial = template === PHYSICAL_LIGHTING_LOCK_VIDEO_TEMPLATE
+    ? insertLineBefore(withLook, DEFAULT_TEMPLATE_MATERIAL_ANCHOR, `- Material: ${VIDEO_MATERIAL_NOTES[slotProductType]}`)
+    : withLook
+  // 用了推近尾帧：告诉模型平滑推近到尾帧，而不是跳切或突然放大
+  const closingLine = buildClosingFrameMotionLine(shot)
+  const filled = closingLine ? insertLineBefore(withMaterial, '\nLocked from the base image:', closingLine) : withMaterial
   // Optional lines that resolved to nothing leave an empty line inside a list block; remove only those.
-  return filled.replace(/(\n- [^\n]*|:)\n(?:[ \t]*\n)+(?=- )/g, '$1\n')
+  return filled
+    .replace(/(\n- [^\n]*|:)\n(?:[ \t]*\n)+(?=- )/g, '$1\n')
+    .replace(/^([^\n]+)\n(?:[ \t]*\n)+(?=- )/, '$1\n')
+    .replace(/\n(?:[ \t]*\n){2,}/g, '\n\n')
+}
+
+function insertLineBefore(text: string, anchor: string, line: string) {
+  const index = text.indexOf(`\n${anchor}`)
+  if (index < 0) return `${text}\n${line}`
+  return `${text.slice(0, index)}\n${line}${text.slice(index)}`
+}
+
+/** 分镜上记录了「首帧放大当尾帧」时补的一句运镜说明（字段由 shotClosingFrame.ts 写入） */
+function buildClosingFrameMotionLine(shot: unknown) {
+  const marker = (shot as { videoClosingFrame?: { strategy?: string; zoomPercent?: number } } | null)?.videoClosingFrame
+  if (!marker || marker.strategy !== 'zoom_push_in') return ''
+  return '- End Frame: The provided end frame is a slightly closer view of the same moment. Reach it with one smooth, gradual camera push-in over the whole shot; never cut, jump or snap-zoom.'
 }
 
 export function buildFinalShotVideoPositivePrompt(input: {

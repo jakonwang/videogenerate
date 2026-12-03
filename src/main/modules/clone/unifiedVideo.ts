@@ -6,6 +6,7 @@ import { resolveApifoxHubCredentials, resolveApifoxHubProfile } from './apifoxPr
 import type { ModelCredentials, UnifiedCapability } from './types'
 import { withUsageCharge, type UsageCharge } from './usageMeter'
 import { buildVideoSubmitRequest, findVideoModelSpec, resolveVideoParams } from '../../../shared/videoModels'
+import { snapRequestedVideoDurationSec } from '../../../shared/cloud/cloneContinuity'
 
 
 function providerLabel(credentials: ModelCredentials) {
@@ -190,6 +191,49 @@ function buildAuthHeaders(key: string) {
 
 function clampSeedanceDuration(durationSec: number) {
   return Math.max(4, Math.min(15, Math.round(Number(durationSec || 5))))
+}
+
+/**
+ * 分镜视频要向平台要多长：按分镜时长向上取整，再收敛到当前视频模型支持的时长（取不短于分镜的最短一档，没有就取最长）。
+ * 合成时会再按分镜时长剪回，所以只要「够长、尽量不多」：省点数，动作节奏也和原镜头一致。
+ *   - 高瑞 / 小扳手且模型在清单里：按清单的可选时长（首尾帧模式按清单的上限），最后过一遍 resolveVideoParams；
+ *   - AI666 Seedance 2：4~15 秒按整秒；
+ *   - 其他已知平台（可灵 / 即梦 / Vidu / Sora 等）：按 snapRequestedVideoDurationSec 的档位；
+ *   - 不认识的平台 / 模型：返回 undefined，沿用平台默认时长（不乱发平台不收的值）。
+ */
+export function resolveRequestedShotVideoDurationSec(input: {
+  credentials: ModelCredentials
+  capability: Extract<UnifiedCapability, 'video_text_to_video' | 'video_image_to_video' | 'video_start_end_to_video' | 'video_reference_to_video'>
+  targetSec: number
+  hasLastFrame?: boolean
+}): number | undefined {
+  const raw = Number(input.targetSec)
+  if (!Number.isFinite(raw) || raw <= 0) return undefined
+  // 3.0000001 这种浮点误差不要进成 4
+  const target = Math.max(1, Math.ceil(raw - 0.05))
+  const cfg = resolveApifoxHubCredentials(input.credentials, 'video')
+  if (!cfg) return undefined
+  const provider = String(cfg.videoProvider || '').trim()
+  if (provider === 'gaorui' || provider === 'xibapi') {
+    const model = modelForCapability(cfg, input.capability)
+    const spec = model ? findVideoModelSpec(`${provider}:${model}`) : undefined
+    if (!spec) return undefined
+    let options = [...spec.durations].sort((a, b) => a - b)
+    if (input.hasLastFrame && spec.lastFrame && spec.maxDurationWithLastFrame) {
+      const capped = options.filter((value) => value <= spec.maxDurationWithLastFrame!)
+      if (capped.length) options = capped
+    }
+    if (!options.length) return undefined
+    const picked = options.find((value) => value >= target) ?? options[options.length - 1]!
+    return resolveVideoParams(spec, {
+      prompt: '',
+      firstFrameUrl: 'about:blank',
+      lastFrameUrl: input.hasLastFrame ? 'about:blank' : undefined,
+      durationSec: picked,
+    }).durationSec
+  }
+  if (isAi666Seedance2Video(input.credentials, cfg)) return clampSeedanceDuration(target)
+  return snapRequestedVideoDurationSec(provider, target)
 }
 
 type XibapiVideoSize = '1280x720' | '720x1280' | '1920x1080' | '1080x1920'

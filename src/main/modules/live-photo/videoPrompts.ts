@@ -960,7 +960,17 @@ export async function prepareReferenceImageForExternalWorkflow(input: {
     try {
       stillPath = await runPasteReplacement({ item, product, referenceImagePath: input.referenceImagePath, credentials, save, root: input.outputRoot, stillCount: input.autoPickStill ? 1 : undefined })
     } catch (error: any) {
-      if (!String(error?.message || '').includes('[awaiting_still_pick]')) throw error
+      if (!String(error?.message || '').includes('[awaiting_still_pick]')) {
+        // 失败也把已做完的中间产物（擦好的图、抠图、摆放）交回去，调用方存下来下次接着用，不重复扣费
+        if (error && typeof error === 'object') {
+          try {
+            error.preparationState = toState(latest)
+          } catch {
+            // 冻结的错误对象挂不上就算了
+          }
+        }
+        throw error
+      }
       const first = latest.stillCandidates?.find((candidate) => candidate?.path && existsSync(candidate.path))
       if (!input.autoPickStill || !first) return { pending: false, awaitingStillPick: true, preparedImagePath: '', state: toState(latest) }
       latest = { ...latest, pickedStillIndex: latest.stillCandidates!.indexOf(first) }

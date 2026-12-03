@@ -8,7 +8,7 @@ import { getAppPaths } from '../../lib/paths'
 import { cloneRepo } from './repo'
 import { resolveApifoxHubCredentials } from './apifoxProfile'
 import { buildVideoNegativePrompt, publicUrlForCloudFrame } from './providers'
-import { createVideoTask as createAi666VideoTask, queryAsyncTask as queryAi666Task } from './unifiedVideo'
+import { createVideoTask as createAi666VideoTask, queryAsyncTask as queryAi666Task, resolveRequestedShotVideoDurationSec } from './unifiedVideo'
 import { generateThumbnailJpg } from '../media/thumbnail'
 import { probeMedia } from '../ffmpeg/probe'
 import {
@@ -20,7 +20,6 @@ import {
   longTakePartWindow,
   measureFrameSimilarity,
   planLongTakeGroups,
-  snapRequestedVideoDurationSec,
   type ContinuityBoundary,
   type LongTakeWindow,
 } from './continuity'
@@ -64,7 +63,8 @@ import { cloneScriptMethods } from './serviceScript'
 import { cloneIdentityMethods } from './serviceIdentity'
 import { cloneShotMethods } from './serviceShot'
 import { cloneStoryboardMethods } from './serviceStoryboard'
-import { cloneShotVideoMethods } from './serviceShotVideo'
+import { cloneShotVideoMethods, runProjectShotVideoQualityGates } from './serviceShotVideo'
+import { isShotVideoQualityGatePending } from './shotVideoQuality'
 import { cloneSessionMethods } from './serviceSession'
 export { __test_buildShotVideoPromptPreviewText, __test_buildNextRoundPromptPlanFromComposeReport } from './requestPreview'
 export { buildStoryboardImageNegativePrompt } from './productText'
@@ -2493,6 +2493,12 @@ export function isDownloadReadyShotStatus(status: unknown) {
   return normalized === 'downloading' || normalized === 'remote_succeeded_pending_download'
 }
 
+/** 自动流程进合成前正在跑视频质检的项目 */
+const autoStoryboardVideoQualityInFlight = new Set<string>()
+/** 进合成前的视频质检已经跑了几轮（质检本身反复出错时别一直卡着不合成） */
+const autoStoryboardVideoQualityRounds = new Map<string, number>()
+const AUTO_STORYBOARD_VIDEO_QUALITY_MAX_ROUNDS = 3
+
 /** 自动流程停在「分镜视频」、又没有任务在等了：收尾或进入合成 */
 async function settleAutoStoryboardVideos(projectId: string) {
   const key = autoRunStoryboardVideosKey(projectId)
@@ -2533,6 +2539,35 @@ async function settleAutoStoryboardVideos(projectId: string) {
     await cloneRepo.upsertProject(project)
     return
   }
+  // 进合成前，还没做过视频质检的镜头先查完（后台续查下载的镜头也走这里）；查的时候有镜头被自动重新生成，就等它出完再说
+  const qualityCredentials = await cloneRepo.getCredentials()
+  const qualityPendingShotIds: string[] = []
+  for (const shot of shots) {
+    if (await isShotVideoQualityGatePending(project, shot, qualityCredentials).catch(() => false)) qualityPendingShotIds.push(shot.id)
+  }
+  const qualityRounds = autoStoryboardVideoQualityRounds.get(projectId) ?? 0
+  if (qualityPendingShotIds.length && qualityRounds < AUTO_STORYBOARD_VIDEO_QUALITY_MAX_ROUNDS) {
+    if (autoStoryboardVideoQualityInFlight.has(projectId)) return
+    autoStoryboardVideoQualityInFlight.add(projectId)
+    autoStoryboardVideoQualityRounds.set(projectId, qualityRounds + 1)
+    console.log('[clone-debug] auto-storyboard-videos:quality-before-compose', { projectId, shotIds: qualityPendingShotIds })
+    void runProjectShotVideoQualityGates(projectId, qualityPendingShotIds)
+      .then(async (gates) => {
+        autoStoryboardVideoQualityInFlight.delete(projectId)
+        if (gates.some((item) => item.action === 'retry_submitted')) {
+          // 有镜头重新提交了：交给续查，等新视频下载、质检完再合成
+          scheduleRemoteStoryboardVideoReconcile(projectId, SHOT_VIDEO_RECONCILE_RETRY_DELAY_MS)
+          return
+        }
+        await settleAutoStoryboardVideos(projectId)
+      })
+      .catch((error) => {
+        console.warn('[clone-debug] auto-storyboard-videos:quality-before-compose-failed', { projectId, error: String((error as Error)?.message || error) })
+      })
+      .finally(() => autoStoryboardVideoQualityInFlight.delete(projectId))
+    return
+  }
+  autoStoryboardVideoQualityRounds.delete(projectId)
   setAutoFlowStage(project, 'final_compose', 'running', '分镜视频已齐，自动进入成片合成')
   await cloneRepo.upsertProject(project)
   finalGateInFlight.add(projectId)
@@ -3290,15 +3325,19 @@ export async function ensureAi666SegmentVideoTask(input: {
         relayToShotId = next.id
       }
     }
-    const videoProviderName = String(resolveApifoxHubCredentials(creds, 'video')?.videoProvider || '')
-    const continuityTargetSec = membership
-      ? membership.groupDurationSec
-      : relayToShotId
-        ? Number(plannedShot.durationSec || 0)
-        : 0
-    const requestedDurationSec = continuityTargetSec > 0 ? snapRequestedVideoDurationSec(videoProviderName, continuityTargetSec) : undefined
-
     const capability = input.lastFramePath ? 'video_start_end_to_video' : 'video_image_to_video'
+    // 向平台要的时长：连续镜头按整组时长，普通分镜按自己的时长；向上取整后收敛到模型支持的档位
+    // （不认识的模型沿用平台默认）。合成时再按分镜时长剪回。
+    const targetDurationSec = membership ? membership.groupDurationSec : Number(plannedShot.durationSec || 0)
+    const requestedDurationSec =
+      targetDurationSec > 0
+        ? resolveRequestedShotVideoDurationSec({
+            credentials: creds,
+            capability,
+            targetSec: targetDurationSec,
+            hasLastFrame: Boolean(input.lastFramePath),
+          })
+        : undefined
     const provider = 'apifox_hub'
     const model = videoProviderModel(creds)
     const endpointStyle = resolveApifoxHubCredentials(creds, 'video')?.videoEndpointStyle
@@ -3886,6 +3925,14 @@ export const cloneService = {
     selectedModelIdentityId?: string
     productReferenceImagePaths?: string[]
     autoBindModelPack?: boolean
+    /**
+     * 无人值守复刻（autoClone）用：补出图走 generateProjectFramesAuto（贴真实商品 + 出图质检 + 自动重出），
+     * 出视频走 generateProjectVideosAuto（等视频出完 + 视频质检 + 不合格自动重新生成），都完了才进合成。
+     * 脚本、模特自动挑选和其他步骤不变。
+     */
+    autoQuality?: boolean
+    /** autoQuality 时出视频最多等多久（毫秒），默认 30 分钟；没等完的交给后台续查 */
+    videoWaitMs?: number
   }) {
     const autoRunLockKey = autoRunStoryboardVideosKey(input.cloneProjectId)
     const existingAutoRun = autoRunStoryboardVideosInFlight.get(autoRunLockKey)
@@ -4006,7 +4053,43 @@ export const cloneService = {
     if (!project) throw new Error('分镜图片生成后未返回项目快照')
 
     const frameRetryErrors: Array<{ shotId: string; index: number; reason: string }> = []
-    const frameRetryCandidates = (await cloneRepo.getProject(project.id))?.blueprint?.shots ?? []
+    if (input.autoQuality) {
+      // 没出成的镜头：走 generateProjectFramesAuto 补（同一出图入口，带贴真实商品、出图质检、质检重出）
+      const { generateProjectFramesAuto } = await import('./realProductFrame')
+      let missingShotIds = projectBlueprintShots((await cloneRepo.getProject(project.id)) || project)
+        .filter((shot) => !String(shot.gptFirstFramePath || shot.generatedFirstFramePath || '').trim())
+        .map((shot) => shot.id)
+      let lastReasons = new Map<string, string>()
+      for (let attempt = 1; attempt <= AUTO_CLONE_IMAGE_RETRY_LIMIT && missingShotIds.length; attempt += 1) {
+        try {
+          const frames = await generateProjectFramesAuto({ projectId: project.id, onlyMissing: true, shotIds: missingShotIds })
+          lastReasons = new Map(frames.shots.filter((item) => !item.ok).map((item) => [item.shotId, String(item.error || '').trim()]))
+          missingShotIds = frames.shots.filter((item) => !item.ok).map((item) => item.shotId)
+        } catch (error: any) {
+          const reason = String(error?.message ?? error ?? '分镜图片生成失败')
+          lastReasons = new Map(missingShotIds.map((id) => [id, reason]))
+        }
+        const latest = await cloneRepo.getProject(project.id)
+        if (latest) {
+          for (const shotId of missingShotIds) {
+            const reason = lastReasons.get(shotId) || '分镜图片生成失败'
+            replaceProjectShot(latest, shotId, { retryCount: attempt, gptFrameError: reason, error: reason })
+          }
+          rebuildProjectStoryboardFrames(latest)
+          project = await cloneRepo.upsertProject(latest)
+        }
+      }
+      const finalShots = projectBlueprintShots((await cloneRepo.getProject(project.id)) || project)
+      for (const shotId of missingShotIds) {
+        const shot = finalShots.find((item) => item.id === shotId)
+        frameRetryErrors.push({
+          shotId,
+          index: Number(shot?.index ?? 0),
+          reason: lastReasons.get(shotId) || String(shot?.gptFrameError || shot?.error || '分镜图片生成失败'),
+        })
+      }
+    }
+    const frameRetryCandidates = input.autoQuality ? [] : (await cloneRepo.getProject(project.id))?.blueprint?.shots ?? []
     for (const shot of frameRetryCandidates) {
       const hasFrame = Boolean(String(shot.gptFirstFramePath || shot.generatedFirstFramePath || '').trim())
       if (hasFrame) continue
@@ -4074,10 +4157,12 @@ export const cloneService = {
 
     setAutoFlowStage(project, 'storyboard_videos', 'running', '自动生成分镜视频')
     await cloneRepo.upsertProject(project)
-    const videoResult = await this.generateShotVideosFromStoryboardFrames({
-      cloneProjectId: project.id,
-      maxAutoRetryPerShot: AUTO_CLONE_VIDEO_RETRY_LIMIT,
-    } as any)
+    const videoResult = input.autoQuality
+      ? await this.runAutoQualityShotVideos(project.id, input.videoWaitMs)
+      : await this.generateShotVideosFromStoryboardFrames({
+          cloneProjectId: project.id,
+          maxAutoRetryPerShot: AUTO_CLONE_VIDEO_RETRY_LIMIT,
+        } as any)
     project = videoResult.project
     if (!project) throw new Error('分镜视频批量生成后未返回项目快照')
     const pendingVideoCount = Number(videoResult.queueSummary?.pending ?? 0)
@@ -4154,6 +4239,54 @@ export const cloneService = {
       throw error
     } finally {
       autoRunStoryboardVideosInFlight.delete(autoRunLockKey)
+    }
+  },
+
+  /**
+   * autoQuality 的出视频一段：generateProjectVideosAuto（提交 → 等 → 视频质检 → 不合格自动重新生成），
+   * 结果整理成和 generateShotVideosFromStoryboardFrames 一样的形状，后面的心跳 / 收尾 / 进合成逻辑照旧。
+   */
+  async runAutoQualityShotVideos(cloneProjectId: string, videoWaitMs?: number) {
+    const auto = await this.generateProjectVideosAuto({
+      cloneProjectId,
+      waitMs: Math.max(0, Number(videoWaitMs ?? 30 * 60_000) || 0),
+      maxAutoRetryPerShot: AUTO_CLONE_VIDEO_RETRY_LIMIT,
+    })
+    const project = await cloneRepo.getProject(cloneProjectId)
+    if (!project) throw new Error('复刻项目不存在')
+    ensureCloneFlowState(project)
+    const summarized = summarizeShotVideoQueue(project, projectBlueprintShots(project))
+    const runtime = project.generationQueue?.runtime
+    const failedShotIds = new Set(auto.shots.filter((item) => item.videoStatus === 'failed').map((item) => item.shotId))
+    const errors = auto.shots
+      .filter((item) => item.videoStatus === 'failed')
+      .map((item) => ({
+        shotId: item.shotId,
+        index: item.index,
+        reason: String(item.error || auto.batchErrors.find((err) => err.shotId === item.shotId)?.reason || '分镜视频生成失败').trim(),
+      }))
+    console.log('[clone-debug] auto-run-storyboard-videos:auto-quality-videos', {
+      cloneProjectId,
+      finished: auto.finished,
+      doneCount: auto.doneCount,
+      pendingCount: auto.pendingCount,
+      failedCount: auto.failedCount,
+      qualityWarningCount: auto.qualityWarningCount,
+      failedShotIds: [...failedShotIds],
+    })
+    return {
+      project,
+      queueSummary: {
+        ...summarized.queueSummary,
+        done: auto.doneCount,
+        failed: auto.failedCount,
+        pending: auto.pendingCount,
+        timeout: 0,
+        submitActive: runtime?.submitActive ?? 0,
+        pollActive: runtime?.pollActive ?? 0,
+        downloadActive: runtime?.downloadActive ?? 0,
+      },
+      errors,
     }
   },
 
