@@ -10,6 +10,7 @@ import { useAiProducerStore } from '@/stores/aiProducer'
 import { cleanSignalText, compactChange, formatKpi as formatKpiValue, kpiDeltaTone } from '@/lib/overviewFormat'
 import { thumbnailUrl } from '@/lib/localMedia'
 import TrendChart from '../components/home/TrendChart.vue'
+import UiSkeleton from '../components/UiSkeleton.vue'
 import ConversionFunnel, { type FunnelRow } from '../components/insights/ConversionFunnel.vue'
 import OutputDonut, { type DonutSegment } from '../components/insights/OutputDonut.vue'
 import Sparkline from '../components/insights/Sparkline.vue'
@@ -37,6 +38,8 @@ const overview = ref<OverviewReport | null>(null)
 const history = ref<Brief[]>([])
 const covers = ref<Record<string, string>>({})
 const loading = ref(false)
+// Skeletons until the first answer; later reloads (range change, refresh) keep the old numbers on screen.
+const ready = ref(false)
 const generating = ref(false)
 const rangeMenu = ref(false)
 const showAllSignals = ref(false)
@@ -59,6 +62,7 @@ async function load() {
     overview.value = report as OverviewReport | null
   } finally {
     loading.value = false
+    ready.value = true
   }
 }
 
@@ -314,7 +318,8 @@ onMounted(() => {
     </header>
 
     <!-- KPI tiles -->
-    <section v-if="tiles.length" class="dash-kpis" data-testid="overview-kpis">
+    <UiSkeleton v-if="!ready" variant="kpis" :count="5" />
+    <section v-else-if="tiles.length" class="dash-kpis" data-testid="overview-kpis">
       <button
         v-for="tile in tiles"
         :key="tile.key"
@@ -356,8 +361,9 @@ onMounted(() => {
           </div>
         </div>
         <div class="dash-trend__chart">
+          <UiSkeleton v-if="!ready" variant="chart" class="dash-skel-fill" />
           <TrendChart
-            v-if="trendHasData"
+            v-else-if="trendHasData"
             :points="trendPoints"
             :format="formatMetric"
             :axis-format="formatAxis"
@@ -378,14 +384,16 @@ onMounted(() => {
         <div class="dash-panel__head">
           <span class="dash-panel__title"><Filter :size="18" /> {{ t('ai.insights.dash.funnel') }}</span>
         </div>
-        <ConversionFunnel :rows="funnelRows" :locale="locale" @open="go" />
+        <UiSkeleton v-if="!ready" variant="funnel" :count="4" />
+        <ConversionFunnel v-else :rows="funnelRows" :locale="locale" @open="go" />
       </div>
 
       <div class="dash-panel">
         <div class="dash-panel__head">
           <span class="dash-panel__title"><PieChart :size="18" /> {{ t('ai.insights.dash.distribution') }}</span>
         </div>
-        <OutputDonut :segments="segments" :total-label="t('ai.insights.dash.totalProduced')" :locale="locale" />
+        <UiSkeleton v-if="!ready" variant="lines" :count="4" />
+        <OutputDonut v-else :segments="segments" :total-label="t('ai.insights.dash.totalProduced')" :locale="locale" />
       </div>
     </section>
 
@@ -396,7 +404,8 @@ onMounted(() => {
           <span class="dash-panel__title"><span class="dash-ai-badge">AI</span> {{ t('ai.insights.dash.diagnosis') }}</span>
           <button type="button" class="dash-link dash-link--end" @click="askAi(t('ai.insights.overview.askAiPrompt'))"><Wand2 :size="14" /> {{ t('ai.insights.overview.askAi') }}</button>
         </div>
-        <ul v-if="diagnosis.length" class="dash-diag">
+        <UiSkeleton v-if="!ready" variant="list" :count="3" />
+        <ul v-else-if="diagnosis.length" class="dash-diag">
           <li v-for="row in diagnosis" :key="row.id" class="dash-diag__item" :class="`dash-diag__item--${row.tone}`">
             <span class="dash-diag__icon"><component :is="row.icon" :size="17" /></span>
             <span class="dash-diag__copy">
@@ -413,7 +422,8 @@ onMounted(() => {
         <div class="dash-panel__head">
           <span class="dash-panel__title"><Factory :size="18" /> {{ t('ai.insights.dash.lines') }}</span>
         </div>
-        <div class="dash-table-wrap">
+        <UiSkeleton v-if="!ready" variant="list" :count="4" />
+        <div v-else class="dash-table-wrap">
           <table class="dash-table">
             <thead>
               <tr>
@@ -451,7 +461,8 @@ onMounted(() => {
         <div class="dash-panel__head">
           <span class="dash-panel__title"><ShieldCheck :size="18" /> {{ t('ai.insights.dash.radar', { count: radar.total }) }}</span>
         </div>
-        <div class="dash-radar">
+        <UiSkeleton v-if="!ready" variant="list" :count="1" />
+        <div v-else class="dash-radar">
           <span class="dash-radar__chip dash-radar__chip--red"><strong class="vg-num">{{ radar.high }}</strong>{{ t('ai.insights.dash.high') }}</span>
           <span class="dash-radar__chip dash-radar__chip--amber"><strong class="vg-num">{{ radar.mid }}</strong>{{ t('ai.insights.dash.mid') }}</span>
           <span class="dash-radar__chip dash-radar__chip--blue"><strong class="vg-num">{{ radar.tip }}</strong>{{ t('ai.insights.dash.tip') }}</span>
@@ -465,7 +476,8 @@ onMounted(() => {
         <div class="dash-panel__head">
           <span class="dash-panel__title"><Trophy :size="18" /> {{ t('ai.insights.dash.top') }}</span>
         </div>
-        <div v-if="topProducts.length" class="dash-top">
+        <UiSkeleton v-if="!ready" variant="list" :count="3" media />
+        <div v-else-if="topProducts.length" class="dash-top">
           <button v-for="product in topProducts" :key="product.productId" type="button" class="dash-top__item" @click="go(`/products/${product.productId}`)">
             <span class="dash-top__cover">
               <img v-if="product.cover" :src="product.cover" alt="" loading="lazy" />
@@ -684,6 +696,7 @@ onMounted(() => {
 /* ── Trend ── */
 .dash-trend { min-height: 260px; }
 .dash-trend__chart { position: relative; flex: 1; min-height: 190px; }
+.dash-skel-fill { position: absolute; inset: 0; }
 .dash-trend__chart .dash-empty { position: absolute; inset: 0; }
 .dash-trend__legend { display: flex; justify-content: center; gap: 22px; font-size: 12.5px; color: var(--theme-text-secondary); }
 .dash-trend__synced { color: var(--vg-amber); }

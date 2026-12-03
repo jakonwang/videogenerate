@@ -4316,14 +4316,6 @@ h3,
   gap: 24px;
 }
 
-.home-panel {
-  min-height: 404px;
-  border: 1px solid rgba(148, 163, 184, 0.12);
-  border-radius: 18px;
-  background: linear-gradient(135deg, rgba(17, 27, 44, 0.88), rgba(10, 18, 31, 0.95));
-  padding: 34px;
-}
-
 .home-panel-head {
   display: flex;
   align-items: center;
@@ -4639,12 +4631,6 @@ h3,
 
 .home-bottom-grid {
   gap: 20px !important;
-}
-
-.home-panel {
-  min-height: 328px !important;
-  border-radius: 16px !important;
-  padding: 26px !important;
 }
 
 .home-panel-head {

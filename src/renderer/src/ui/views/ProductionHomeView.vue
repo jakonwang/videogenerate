@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { AlertTriangle, Clapperboard, Film, FolderKanban, LayoutTemplate, ListChecks, Loader, PlayCircle, PlusCircle, Sparkles } from 'lucide-vue-next'
+import UiSkeleton from '@/ui/components/UiSkeleton.vue'
 import { taskStatusTone as statusTone } from '@/lib/taskStatus'
 
 type TaskSummary = {
@@ -19,6 +20,8 @@ const { t } = useI18n()
 const tasks = ref<TaskSummary[]>([])
 const templates = ref<TemplateSummary[]>([])
 const loading = ref(false)
+// Skeletons until the first answer, instead of zeros that look like real numbers.
+const ready = ref(false)
 
 const totalTaskCount = computed(() => tasks.value.length)
 const runningTaskCount = computed(() =>
@@ -79,6 +82,7 @@ async function refresh() {
     templates.value = ((await window.api.templates.list()) as TemplateSummary[]) ?? []
   } finally {
     loading.value = false
+    ready.value = true
   }
 }
 
@@ -100,7 +104,8 @@ onMounted(refresh)
       </div>
     </header>
 
-    <section class="vg-stats">
+    <UiSkeleton v-if="!ready" variant="kpis" :count="4" class="prod-home__skel" />
+    <section v-else class="vg-stats">
       <div class="vg-stat">
         <span class="vg-stat__icon"><ListChecks :size="17" /></span>
         <span class="vg-stat__body"><span class="vg-stat__label">{{ t('production.home.stats.totalTasks') }}</span><span class="vg-stat__value">{{ totalTaskCount }}</span></span>
@@ -142,7 +147,8 @@ onMounted(refresh)
           <span class="vg-card__title"><PlayCircle :size="16" /> {{ t('production.home.recent.title') }} <small>{{ t('production.home.recent.desc') }}</small></span>
           <button class="vg-btn vg-btn--sm" type="button" @click="go('/production/tasks')">{{ t('production.home.entries.tasks.title') }}</button>
         </div>
-        <div v-if="recentTasks.length" class="vg-list">
+        <UiSkeleton v-if="!ready" variant="list" :count="4" />
+        <div v-else-if="recentTasks.length" class="vg-list">
           <button
             v-for="task in recentTasks"
             :key="task.id"
@@ -166,6 +172,8 @@ onMounted(refresh)
 
 <style scoped>
 .prod-home__detail--single { grid-template-columns: minmax(0, 1fr) !important; }
+.prod-home__skel { --skel-cols: 4; }
+.prod-home__skel :deep(.ui-skel__tile) { height: 76px; }
 .prod-home { width: min(1408px, 100%); margin: 0 auto; }
 .prod-entry { display: flex; align-items: center; gap: 12px; text-align: left; color: var(--theme-text); }
 .prod-entry__icon { width: 44px; height: 44px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; background: var(--vg-accent-soft); border: 1px solid var(--vg-accent-line); color: var(--vg-accent); }

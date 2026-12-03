@@ -16,6 +16,7 @@ import {
   Trash2,
   Undo2,
 } from 'lucide-vue-next'
+import UiSkeleton from '@/ui/components/UiSkeleton.vue'
 import { localMediaUrl, thumbnailUrl } from '@/lib/localMedia'
 import { useAiProducerStore } from '@/stores/aiProducer'
 
@@ -45,6 +46,8 @@ const items = ref<ReviewItem[]>([])
 const counts = ref<Record<Decision, number>>({ pending: 0, approved: 0, redo: 0, discarded: 0 })
 const index = ref(0)
 const loading = ref(false)
+// The first load shows a skeleton, so the "nothing to review" message never flashes before the list arrives.
+const ready = ref(false)
 const busy = ref(false)
 const redoOpen = ref(false)
 const redoReason = ref<(typeof REDO_REASONS)[number]>('product_mismatch')
@@ -70,6 +73,7 @@ async function load(keepIndex = false) {
     index.value = Math.min(index.value, Math.max(0, items.value.length - 1))
   } finally {
     loading.value = false
+    ready.value = true
   }
 }
 
@@ -209,7 +213,11 @@ onBeforeUnmount(() => {
       <span><kbd>Z</kbd> {{ t('ai.inbox.undo') }}</span>
     </div>
 
-    <div v-if="!items.length && !loading" class="vg-card inbox__empty">
+    <section v-if="!ready && !items.length" class="inbox__loading">
+      <div class="vg-card inbox__loading-stage"><span class="vg-skeleton" /></div>
+      <div class="vg-card"><UiSkeleton variant="list" :count="6" media /></div>
+    </section>
+    <div v-else-if="!items.length && !loading" class="vg-card inbox__empty">
       <div class="vg-empty">
         <span class="vg-empty__icon"><Sparkles :size="24" /></span>
         <h3>{{ decision === 'pending' ? t('ai.inbox.emptyPending') : t('ai.inbox.empty') }}</h3>
@@ -301,6 +309,9 @@ onBeforeUnmount(() => {
 .inbox__line { width: 150px; }
 .inbox__shortcuts { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12.5px; }
 .inbox__empty { padding: 40px 0; }
+.inbox__loading { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 12px; }
+.inbox__loading-stage { display: flex; min-height: 420px; padding: 14px; }
+.inbox__loading-stage .vg-skeleton { flex: 1; border-radius: 10px; }
 .inbox__body { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
 .inbox__stage { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 0; padding: 0; overflow: hidden; }
 .inbox__media { position: relative; min-height: 460px; height: calc(100vh - 330px); max-height: 760px; background: #000; display: flex; align-items: center; justify-content: center; }

@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { AlertTriangle, ArrowDownRight, ArrowUpRight, Bell, Building2, CheckCircle2, ChevronRight, LoaderCircle, RefreshCcw } from 'lucide-vue-next'
+import UiSkeleton from '@/ui/components/UiSkeleton.vue'
 import type { ShopCard, ShopsOverview, SiSyncProgress, SiSyncStage } from '../../../../shared/sellerInventory'
 import ShopAccountsPanel from './shops/ShopAccountsPanel.vue'
 import LiveAccountsSection from './shops/LiveAccountsSection.vue'
@@ -288,7 +289,10 @@ onBeforeUnmount(() => clearInterval(clock))
         </section>
         <p class="shops-view__note">{{ t('shops.dataNote') }}</p>
       </template>
-      <section v-else-if="loading" class="vg-empty"><LoaderCircle :size="22" class="vg-spin" /></section>
+      <section v-else-if="!errorText" class="shops-view__loading">
+        <UiSkeleton variant="kpis" :count="4" style="--skel-cols: 4" />
+        <UiSkeleton variant="grid" :count="3" style="--skel-card: 380px; --skel-cover: 16 / 6" />
+      </section>
     </template>
     <ShopReportDialog :open="reportOpen" @close="reportOpen = false" />
   </main>
@@ -301,6 +305,7 @@ onBeforeUnmount(() => clearInterval(clock))
 .shops-view__tabs { overflow-y: hidden; flex-shrink: 0; }
 .shops-view__sync { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
 .shops-view__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 16px; }
+.shops-view__loading { display: flex; flex-direction: column; gap: 16px; }
 .shops-view__note { font-size: 11.5px; line-height: 1.6; margin: 0; color: var(--theme-text-muted); }
 .shops-view__notice > span { flex: 1; white-space: pre-line; }
 
