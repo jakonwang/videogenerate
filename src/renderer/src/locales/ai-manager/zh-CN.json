@@ -51,7 +51,11 @@
     "authExpired": "TikTok 投放授权 {date} 已过期，数据停在 {day}，去 GMV MAX 重新授权",
     "stale": "投放数据停在 {day}，好几天没同步了",
     "recent": "近 7 天（{from}–{to}）",
-    "recentGmv": "近 7 天 GMV {gmv}"
+    "recentGmv": "近 7 天 GMV {gmv}",
+    "profit": "本月贡献利润",
+    "profitRecent": "最近 7 天贡献利润",
+    "coverage": "算进了 {pct}% 的成交",
+    "missingCost": "{count} 个在花钱的商品没填成本"
   },
   "brief": {
     "title": "今日简报",
@@ -74,12 +78,14 @@
     "publish": "发布",
     "ads": "投放",
     "reminder": "提醒",
-    "over": "超出上限"
+    "over": "超出上限",
+    "launch": "上新"
   },
   "area": {
     "content": "出素材",
     "publish": "发布",
-    "ads": "投放"
+    "ads": "投放",
+    "launch": "上新"
   },
   "wait": {
     "suggest_mode": "只建议模式",
@@ -174,16 +180,19 @@
     "ahead": "完成 {progress}%，时间过去 {elapsed}%，进度领先",
     "behind": "完成 {progress}%，时间过去 {elapsed}%，进度落后，店长会优先放大爆款",
     "noGoal": "还没设 GMV 目标。设了之后，店长会对照目标决定先做什么。",
-    "howUsed": "店长只会在你设的上下限里调整，不会自己突破上限。"
+    "howUsed": "店长只会在你设的上下限里调整，不会自己突破上限。",
+    "profit": "本月贡献利润目标",
+    "profitHint": "填了就以利润为主：店长按利润倒推每天要做到多少。按 GMV MAX 里填的成本算。"
   },
   "settings": {
     "areas": "店长可以管哪些事",
     "areaDesc": {
       "content": "照爆款出变体、补疲劳素材，成片先进审核收件箱",
       "publish": "把审核通过的成片建成发布草稿，真正发出还要你确认",
-      "ads": "GMV MAX 的止损、加预算建议，默认都要你批准"
+      "ads": "GMV MAX 的止损、加预算建议，默认都要你批准",
+      "launch": "选品方案里你标成候选的商品，一键生成主图、上架文案和投放视频"
     },
-    "later": "选品、上新、库存、达人会在后续版本加入。",
+    "later": "选品搜索、库存、达人会在后续版本加入。",
     "when": "什么时候干活",
     "daily": "每天看一遍全店",
     "dailyDesc": "电脑开着时，到点自动出今日计划",
@@ -216,7 +225,8 @@
     "pausedUntil": "到 {time}",
     "resume": "恢复自动做",
     "offlineAlarm": "电脑没开时提醒我",
-    "offlineAlarmDesc": "到了每日计划时间过 1 小时电脑还没开，云端推飞书提醒你（一天一次）。会把飞书机器人地址存到你的云端账号。"
+    "offlineAlarmDesc": "到了每日计划时间过 1 小时电脑还没开，云端推飞书提醒你（一天一次）。会把飞书机器人地址存到你的云端账号。",
+    "markets": "上新到："
   },
   "tool": {
     "variants": {
@@ -238,6 +248,21 @@
       "label": "加预算 / 放量",
       "desc": "给赚钱的计划加预算或降目标 ROI",
       "guard": "利润率低于底线的不加；影子建议一律等你批准"
+    },
+    "launch_product": {
+      "label": "上新",
+      "desc": "选品方案里标成候选、还没上新的商品",
+      "guard": "只生成商品资料和视频，不会自动上架到店铺"
+    },
+    "publish_submit": {
+      "label": "提交发布",
+      "desc": "把还没发的发布草稿错峰发到矩阵账号",
+      "guard": "按每个号的每日上限、间隔、养号期排期；同一条视频给不同号会出变体"
+    },
+    "clone_video": {
+      "label": "复刻爆款",
+      "desc": "素材不够的商品，照同品类的爆款视频从头复刻一条",
+      "guard": "只复刻同品类的爆款；同一个商品同一条参考不重复；做完进内容库，不会自动发布"
     }
   },
   "permission": {
@@ -303,5 +328,37 @@
     "banner": "电脑不在线，下面是电脑 {time} 上报的数据。",
     "short": "电脑不在线 · 数据更新于 {time}。",
     "queued": "你的 {count} 个操作已排队，电脑上线后执行。"
+  },
+  "tips": {
+    "text": "「{tool}」最近你批准了 {count} 次，没拒绝、没撤销、也没失败过。要不要改成店长自己做？",
+    "accept": "改成自己做",
+    "dismiss": "不用"
+  },
+  "plan": {
+    "title": "目标拆解",
+    "introProfit": "还剩 {days} 天，本月利润做到 {done} / {goal}。按最近 7 天的效率，每天要做到：",
+    "introGmv": "还剩 {days} 天，本月 GMV 做到 {done} / {goal}。按最近 7 天的效率，每天要做到：",
+    "need": "每天要",
+    "now": "最近 7 天每天",
+    "dailyProfit": "贡献利润",
+    "dailyGmv": "投放 GMV",
+    "dailySpend": "花费（ROI {roi}）",
+    "dailyCreatives": "新素材（条）",
+    "status": {
+      "ahead": "领先",
+      "on_track": "正常",
+      "behind": "落后",
+      "no_data": "没数据"
+    },
+    "advice": {
+      "ahead": "领先 {gap}%，不用急着加预算，保持素材供应就行。",
+      "on_track": "进度正常，照现在的节奏做。",
+      "behind": "落后 {gap}%：店长会优先放大爆款、补素材、提议上新；也可以考虑加预算。",
+      "no_data": ""
+    },
+    "noData": "最近 7 天没有投放数据，算不出每天要做多少。先去 GMV MAX 同步数据。",
+    "noGoal": "在左边填 GMV 或利润目标，店长就会把它拆成每天要做到多少。",
+    "missingCost": "在花钱但没填成本的商品",
+    "missingCostHint": "没填成本的商品算不出利润，店长也不会给它们加预算。去 GMV MAX 的成本设置里填上。"
   }
 }

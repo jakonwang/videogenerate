@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Check, Loader2, Target, TrendingUp } from 'lucide-vue-next'
+import { Check, ListChecks, Loader2, Target, TrendingUp } from 'lucide-vue-next'
 import type { AiManagerGoals } from '../../../../../shared/aiManager'
 import { formatMoney, type useAiManager } from './useAiManager'
 
@@ -10,17 +10,20 @@ const props = defineProps<{ manager: ReturnType<typeof useAiManager> }>()
 const { t } = useI18n()
 const { state, busy, save } = props.manager
 
-const form = reactive<AiManagerGoals>({ monthlyGmv: 0, minMarginPct: 20, monthlyTaskCap: 60, direction: '' })
+const form = reactive<AiManagerGoals>({ monthlyGmv: 0, monthlyProfit: 0, minMarginPct: 20, monthlyTaskCap: 60, direction: '' })
 watch(() => state.value?.settings.goals, (goals) => { if (goals) Object.assign(form, goals) }, { immediate: true })
 const dirty = computed(() => {
   const goals = state.value?.settings.goals
-  return Boolean(goals && (['monthlyGmv', 'minMarginPct', 'monthlyTaskCap', 'direction'] as const).some((key) => String(goals[key]) !== String(form[key])))
+  return Boolean(goals && (['monthlyGmv', 'monthlyProfit', 'minMarginPct', 'monthlyTaskCap', 'direction'] as const).some((key) => String(goals[key]) !== String(form[key])))
 })
 const stats = computed(() => state.value?.stats)
 const goalPercent = computed(() => (form.monthlyGmv > 0 ? Math.min(100, Math.round(((stats.value?.adGmv || 0) / form.monthlyGmv) * 100)) : 0))
 const elapsed = computed(() => Math.round((stats.value?.monthElapsed || 0) * 100))
 const ahead = computed(() => goalPercent.value >= elapsed.value)
-const submit = () => save({ goals: { ...form, monthlyGmv: Number(form.monthlyGmv) || 0, minMarginPct: Number(form.minMarginPct) || 0, monthlyTaskCap: Number(form.monthlyTaskCap) || 0 } })
+const plan = computed(() => state.value?.stats.plan || null)
+const profit = computed(() => state.value?.stats.profit || null)
+const statusTone: Record<string, string> = { ahead: 'vg-pill--green', on_track: 'vg-pill--accent', behind: 'vg-pill--amber', no_data: '' }
+const submit = () => save({ goals: { ...form, monthlyGmv: Number(form.monthlyGmv) || 0, monthlyProfit: Number(form.monthlyProfit) || 0, minMarginPct: Number(form.minMarginPct) || 0, monthlyTaskCap: Number(form.monthlyTaskCap) || 0 } })
 </script>
 
 <template>
@@ -31,6 +34,11 @@ const submit = () => save({ goals: { ...form, monthlyGmv: Number(form.monthlyGmv
         <span class="vg-field__label">{{ t('aiManager.goals.gmv') }}</span>
         <input id="aim-goal-gmv" v-model.number="form.monthlyGmv" class="vg-input" type="number" min="0" step="100" inputmode="numeric" data-testid="ai-manager-goal-gmv" />
         <span class="vg-field__hint">{{ t('aiManager.goals.gmvHint') }}</span>
+      </label>
+      <label class="vg-field">
+        <span class="vg-field__label">{{ t('aiManager.goals.profit') }} <small class="vg-muted">{{ t('aiManager.goals.optional') }}</small></span>
+        <input id="aim-goal-profit" v-model.number="form.monthlyProfit" class="vg-input" type="number" min="0" step="100" inputmode="numeric" data-testid="ai-manager-goal-profit" />
+        <span class="vg-field__hint">{{ t('aiManager.goals.profitHint') }}</span>
       </label>
       <label class="vg-field">
         <span class="vg-field__label">{{ t('aiManager.goals.margin') }}</span>
@@ -64,6 +72,32 @@ const submit = () => save({ goals: { ...form, monthlyGmv: Number(form.monthlyGmv
       <div v-if="stats" class="aim-goals__row"><span>{{ t('aiManager.stats.tasks') }}</span><b class="vg-num">{{ stats.tasksThisMonth }} / {{ form.monthlyTaskCap }}</b></div>
       <p class="vg-notice aim-goals__note">{{ t('aiManager.goals.howUsed') }}</p>
     </div>
+
+    <div class="vg-card aim-goals__card aim-goals__plan" data-testid="ai-manager-plan">
+      <h3><ListChecks :size="16" /> {{ t('aiManager.plan.title') }} <span v-if="plan" class="vg-pill" :class="statusTone[plan.status]">{{ t(`aiManager.plan.status.${plan.status}`) }}</span></h3>
+      <template v-if="plan && plan.status !== 'no_data'">
+        <p class="vg-muted aim-goals__note">{{ t(plan.basis === 'profit' ? 'aiManager.plan.introProfit' : 'aiManager.plan.introGmv', { days: plan.daysLeft, done: formatMoney(plan.done), goal: formatMoney(plan.goal) }) }}</p>
+        <table class="aim-goals__table vg-num">
+          <thead><tr><th></th><th>{{ t('aiManager.plan.need') }}</th><th>{{ t('aiManager.plan.now') }}</th></tr></thead>
+          <tbody>
+            <tr v-if="plan.basis === 'profit'"><td>{{ t('aiManager.plan.dailyProfit') }}</td><td>{{ formatMoney(plan.dailyProfitNeeded) }}</td><td :class="{ 'is-low': plan.dailyProfitNow < plan.dailyProfitNeeded }">{{ formatMoney(plan.dailyProfitNow) }}</td></tr>
+            <tr><td>{{ t('aiManager.plan.dailyGmv') }}</td><td>{{ formatMoney(plan.dailyGmvNeeded) }}</td><td :class="{ 'is-low': plan.dailyGmvNow < plan.dailyGmvNeeded }">{{ formatMoney(plan.dailyGmvNow) }}</td></tr>
+            <tr><td>{{ t('aiManager.plan.dailySpend', { roi: plan.roi || '—' }) }}</td><td>{{ formatMoney(plan.dailySpendNeeded) }}</td><td>{{ formatMoney(plan.dailySpendNow) }}</td></tr>
+            <tr><td>{{ t('aiManager.plan.dailyCreatives') }}</td><td>{{ plan.dailyCreativesNeeded }}</td><td :class="{ 'is-low': plan.dailyCreativesNow < plan.dailyCreativesNeeded }">{{ plan.dailyCreativesNow }}</td></tr>
+          </tbody>
+        </table>
+        <p class="aim-goals__pace" :class="plan.status === 'behind' ? 'is-behind' : 'is-ahead'">{{ t(`aiManager.plan.advice.${plan.status}`, { gap: Math.abs(plan.gapPct) }) }}</p>
+      </template>
+      <p v-else-if="plan" class="vg-muted aim-goals__note">{{ t('aiManager.plan.noData') }}</p>
+      <p v-else class="vg-muted aim-goals__note">{{ t('aiManager.plan.noGoal') }}</p>
+      <template v-if="profit?.missingCost.length">
+        <h4 class="aim-goals__sub">{{ t('aiManager.plan.missingCost') }}</h4>
+        <ul class="aim-goals__missing">
+          <li v-for="item in profit.missingCost" :key="item.productId"><span>{{ item.name }}</span><b class="vg-num">{{ formatMoney(item.cost) }}</b></li>
+        </ul>
+        <small class="vg-muted">{{ t('aiManager.plan.missingCostHint') }}</small>
+      </template>
+    </div>
   </section>
 </template>
 
@@ -82,5 +116,14 @@ const submit = () => save({ goals: { ...form, monthlyGmv: Number(form.monthlyGmv
 .aim-goals__pace.is-ahead { color: var(--vg-green); }
 .aim-goals__pace.is-behind { color: var(--vg-amber, #f59e0b); }
 .aim-goals__note { margin: 0; font-size: 12px; }
+.aim-goals__plan { grid-column: 1 / -1; }
+.aim-goals__table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.aim-goals__table th { text-align: left; padding: 6px 8px; color: var(--theme-text-muted); font-weight: 500; border-bottom: 1px solid var(--theme-divider); }
+.aim-goals__table td { padding: 7px 8px; border-bottom: 1px solid var(--theme-divider); color: var(--theme-text-secondary); }
+.aim-goals__table td:first-child { color: var(--theme-text); }
+.aim-goals__table td.is-low { color: var(--vg-amber, #f59e0b); font-weight: 600; }
+.aim-goals__sub { margin: 4px 0 0; font-size: 12.5px; color: var(--theme-text); }
+.aim-goals__missing { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: 12.5px; }
+.aim-goals__missing li { display: flex; justify-content: space-between; gap: 10px; color: var(--theme-text-secondary); }
 @media (max-width: 1000px) { .aim-goals { grid-template-columns: minmax(0, 1fr); } }
 </style>

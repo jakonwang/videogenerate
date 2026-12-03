@@ -338,6 +338,13 @@ export const gmvMaxRepo = {
       GROUP BY campaign_id, creative_id, item_group_id, stat_day)`).get(startDate, endDate) as { cost: number; revenue: number } | undefined
     return { cost: Number(row?.cost) || 0, revenue: Number(row?.revenue) || 0 }
   },
+  /** 按 TikTok 商品加总素材日报（同一素材同一天只取最后一次同步）：算利润用 */
+  creativeTotalsByProduct(startDate: string, endDate: string) {
+    const rows = getDatabase().prepare(`SELECT item_group_id AS productId, COALESCE(SUM(cost), 0) AS cost, COALESCE(SUM(gross_revenue), 0) AS revenue FROM (
+      SELECT item_group_id, cost, gross_revenue, MAX(synced_at) FROM gmv_creative_metrics WHERE stat_day >= ? AND stat_day <= ? AND item_group_id != ''
+      GROUP BY campaign_id, creative_id, item_group_id, stat_day) GROUP BY item_group_id`).all(startDate, endDate) as Array<{ productId: string; cost: number; revenue: number }>
+    return rows.map((row) => ({ productId: String(row.productId), cost: Number(row.cost) || 0, revenue: Number(row.revenue) || 0 }))
+  },
   /** 计划日报、素材日报各自最新到哪一天（YYYY-MM-DD，没有数据为空） */
   latestMetricDays() {
     const db = getDatabase()

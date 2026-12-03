@@ -414,6 +414,11 @@ export const contentHubService = {
   async aiManagerChanged() {
     await emitChange('aiManager')
   },
+  async aiManagerDismissTip(tool: string) {
+    const result = await aiManager.dismissTip(tool as import('../../../shared/aiManager').AiManagerToolKey)
+    await emitChange('aiManager')
+    return result
+  },
   async aiManagerAcknowledgeAlert(id: string) {
     const result = await aiManager.acknowledgeAlert(id)
     await emitChange('aiManager')

@@ -623,6 +623,19 @@ class ProductResearchService {
     return Object.values(this.state.schemeStates).flatMap((item) => (item.productEdits || []).map((edit) => edit.code || '')).filter(Boolean)
   }
 
+  /** AI 店长用：选品方案里标成候选、有商品图的商品（只读，不启动采集服务） */
+  async launchCandidates() {
+    await this.ensureLoaded()
+    const schemes = new Map(this.state.schemes.map((scheme) => [scheme.id, scheme]))
+    return this.state.results
+      .filter((result) => result.schemeId && result.imagePath && this.state.schemeStates[result.schemeId]?.candidateIds?.includes(result.id))
+      .map((result) => {
+        const scheme = schemes.get(result.schemeId!)
+        return { resultId: result.id, title: result.title, imagePath: result.imagePath!, priceText: result.priceText, salesText: result.salesText, schemeName: scheme?.name || '', market: scheme?.market || '', status: scheme?.status }
+      })
+      .filter((item) => item.status !== 'completed')
+  }
+
   /** 每个采集商品走到哪一步，给命中率统计用 */
   async listYieldRows() {
     await this.ensureLoaded()

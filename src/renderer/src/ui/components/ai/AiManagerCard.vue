@@ -37,7 +37,7 @@ const areaCounts = computed(() => {
   return Object.entries(counts)
 })
 const dataNote = computed(() => adDataNote(t, stats.value))
-const chipTone: Record<string, string> = { content: 'vg-pill--accent', publish: 'vg-pill--violet', ads: 'vg-pill--blue', reminder: 'vg-pill--red', over: 'vg-pill--amber' }
+const chipTone: Record<string, string> = { content: 'vg-pill--accent', publish: 'vg-pill--violet', ads: 'vg-pill--blue', launch: 'vg-pill--green', reminder: 'vg-pill--red', over: 'vg-pill--amber' }
 const tagTone: Record<string, string> = { loss: 'vg-pill--red', winner: 'vg-pill--green', content: 'vg-pill--accent', publish: 'vg-pill--violet', info: '' }
 
 const openManager = (tab?: string) => router.push({ path: '/ai-manager', query: tab ? { tab } : undefined })

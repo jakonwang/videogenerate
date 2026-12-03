@@ -2,8 +2,8 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { Bell, ChevronDown, Clock3, Film, LayoutGrid, Play, Send, ShieldCheck, TrendingUp } from 'lucide-vue-next'
-import { AI_MANAGER_TOOLS, type AiManagerArea, type AiManagerPermission, type AiManagerToolKey } from '../../../../../shared/aiManager'
+import { Bell, ChevronDown, Clock3, Film, LayoutGrid, Play, Send, ShieldCheck, ShoppingBag, TrendingUp } from 'lucide-vue-next'
+import { AI_MANAGER_LAUNCH_MARKETS, AI_MANAGER_TOOLS, type AiManagerLaunchMarket, type AiManagerArea, type AiManagerPermission, type AiManagerToolKey } from '../../../../../shared/aiManager'
 import type { useAiManager } from './useAiManager'
 
 /** 设置：默认只露出按区域的开关和运行时间；每件事的权限和上限收在「高级设置」 */
@@ -16,6 +16,7 @@ const untilText = (at: number) => new Date(at).toLocaleString([], { month: 'nume
 
 const settings = computed(() => state.value!.settings)
 const AREAS: Array<{ key: AiManagerArea; icon: unknown }> = [
+  { key: 'launch', icon: ShoppingBag },
   { key: 'content', icon: Film },
   { key: 'publish', icon: Send },
   { key: 'ads', icon: TrendingUp },
@@ -23,6 +24,11 @@ const AREAS: Array<{ key: AiManagerArea; icon: unknown }> = [
 const PERMISSIONS: AiManagerPermission[] = ['auto', 'approve', 'off']
 const setArea = (area: AiManagerArea, on: boolean) => save({ areas: { ...settings.value.areas, [area]: on } })
 const setPermission = (tool: AiManagerToolKey, mode: AiManagerPermission) => save({ permissions: { ...settings.value.permissions, [tool]: mode } })
+function toggleMarket(market: AiManagerLaunchMarket) {
+  const current = settings.value.launchMarkets
+  const next = current.includes(market) ? current.filter((item) => item !== market) : [...current, market]
+  if (next.length) void save({ launchMarkets: next })
+}
 const setLimit = (tool: AiManagerToolKey, value: string) => save({ limits: { ...settings.value.limits, [tool]: Number(value) || 0 } })
 </script>
 
@@ -35,6 +41,10 @@ const setLimit = (tool: AiManagerToolKey, value: string) => save({ limits: { ...
           <span class="aim-set__icon"><component :is="area.icon" :size="16" /></span>
           <div><strong>{{ t(`aiManager.area.${area.key}`) }}</strong><small>{{ t(`aiManager.settings.areaDesc.${area.key}`) }}</small></div>
           <button type="button" class="vg-switch" :class="{ 'is-on': settings.areas[area.key] }" :aria-label="t(`aiManager.area.${area.key}`)" :data-testid="`ai-manager-area-${area.key}`" @click="setArea(area.key, !settings.areas[area.key])"><span class="vg-switch__track"></span></button>
+        </div>
+        <div v-if="settings.areas.launch" class="aim-set__markets">
+          <span class="vg-muted">{{ t('aiManager.settings.markets') }}</span>
+          <button v-for="market in AI_MANAGER_LAUNCH_MARKETS" :key="market" type="button" class="vg-chip" :class="{ 'is-active': settings.launchMarkets.includes(market) }" :aria-pressed="settings.launchMarkets.includes(market)" @click="toggleMarket(market)">{{ market }}</button>
         </div>
         <p class="vg-muted aim-set__later">{{ t('aiManager.settings.later') }}</p>
       </div>
@@ -148,6 +158,8 @@ const setLimit = (tool: AiManagerToolKey, value: string) => save({ limits: { ...
 .aim-set__table td { vertical-align: middle; font-size: 12.5px; }
 .aim-set__table td b { display: block; color: var(--theme-text); }
 .aim-set__table td small { display: block; font-size: 11.5px; color: var(--theme-text-muted); }
+.aim-set__markets { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 10px 0 0; font-size: 12px; }
+.aim-set__markets .vg-chip.is-active { border-color: color-mix(in srgb, var(--vg-accent) 55%, transparent); background: var(--vg-accent-soft); color: var(--theme-control-selected-text, var(--vg-accent)); }
 .aim-set__pair { display: inline-flex; gap: 6px; }
 .aim-set__paused div { color: var(--vg-amber, #f59e0b); }
 .aim-set__row .vg-link { font-size: 12px; }

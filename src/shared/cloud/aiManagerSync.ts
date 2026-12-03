@@ -38,7 +38,7 @@ export type AiManagerDigest = Omit<AiManagerState, 'running' | 'asking'> & {
 /** 云端闹钟记下的：哪天已经提醒过 */
 export type AiManagerAlarmState = { lastSentDay: string; sentAt: number; error?: string }
 
-export type AiManagerDecisionKind = 'approve' | 'skip' | 'approveAll' | 'acknowledgeAlert' | 'resumeTool' | 'undo' | 'saveSettings' | 'run'
+export type AiManagerDecisionKind = 'approve' | 'skip' | 'approveAll' | 'acknowledgeAlert' | 'resumeTool' | 'undo' | 'saveSettings' | 'run' | 'dismissTip'
 export type AiManagerDecision = {
   kind: AiManagerDecisionKind
   /** 待批准 / 做过的事 / 提醒的 id，或工具名 */

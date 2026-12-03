@@ -11,7 +11,7 @@ const props = defineProps<{ manager: ReturnType<typeof useAiManager> }>()
 const { t } = useI18n()
 const { state, busy, approveAll, approve, skip } = props.manager
 
-type Filter = 'all' | 'content' | 'publish' | 'ads' | 'reminder' | 'over'
+type Filter = 'all' | 'launch' | 'content' | 'publish' | 'ads' | 'reminder' | 'over'
 const filter = ref<Filter>('all')
 const open = computed(() => state.value?.pending || [])
 const matches = (item: AiManagerProposal, key: Filter) => {
@@ -20,7 +20,7 @@ const matches = (item: AiManagerProposal, key: Filter) => {
   if (key === 'over') return item.waitReason === 'over_limit' || item.waitReason === 'over_monthly_cap'
   return item.tool !== 'reminder' && item.area === key
 }
-const filters = computed(() => (['all', 'ads', 'content', 'publish', 'reminder', 'over'] as Filter[])
+const filters = computed(() => (['all', 'ads', 'launch', 'content', 'publish', 'reminder', 'over'] as Filter[])
   .map((key) => ({ key, count: open.value.filter((item) => matches(item, key)).length }))
   .filter((item) => item.key === 'all' || item.count))
 const list = computed(() => open.value.filter((item) => matches(item, filter.value)))

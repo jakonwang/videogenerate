@@ -8,8 +8,8 @@
 
 export type AiManagerMode = 'suggest' | 'auto'
 export type AiManagerPermission = 'auto' | 'approve' | 'off'
-export type AiManagerArea = 'content' | 'publish' | 'ads'
-export type AiManagerToolKey = 'variants' | 'publish_drafts' | 'ads_stop_loss' | 'ads_scale_up'
+export type AiManagerArea = 'content' | 'publish' | 'ads' | 'launch'
+export type AiManagerToolKey = 'variants' | 'publish_drafts' | 'ads_stop_loss' | 'ads_scale_up' | 'launch_product' | 'publish_submit' | 'clone_video'
 
 export type AiManagerToolMeta = {
   key: AiManagerToolKey
@@ -31,8 +31,16 @@ export const AI_MANAGER_TOOLS: AiManagerToolMeta[] = [
   { key: 'publish_drafts', area: 'publish', defaultPermission: 'auto', defaultLimit: 1, maxLimit: 5, generation: false, undoable: 'no' },
   { key: 'ads_stop_loss', area: 'ads', defaultPermission: 'approve', defaultLimit: 5, maxLimit: 20, generation: false, undoable: 'sometimes' },
   { key: 'ads_scale_up', area: 'ads', defaultPermission: 'approve', defaultLimit: 3, maxLimit: 10, generation: false, undoable: 'sometimes' },
+  // 三期：把选品和发布接进来，链路闭环（都会对外、花钱，默认等你批准）
+  { key: 'launch_product', area: 'launch', defaultPermission: 'approve', defaultLimit: 2, maxLimit: 10, generation: true, undoable: 'no' },
+  { key: 'publish_submit', area: 'publish', defaultPermission: 'approve', defaultLimit: 1, maxLimit: 5, generation: false, undoable: 'no' },
+  // 复刻爆款：照同品类的爆款视频从头复刻一条（要几十分钟、花点数，默认等你批准，每天最多 2 条）
+  { key: 'clone_video', area: 'content', defaultPermission: 'approve', defaultLimit: 2, maxLimit: 5, generation: true, undoable: 'no' },
 ]
-export const AI_MANAGER_AREAS: AiManagerArea[] = ['content', 'publish', 'ads']
+export const AI_MANAGER_AREAS: AiManagerArea[] = ['launch', 'content', 'publish', 'ads']
+/** 上新的目标市场（和一键上新一致） */
+export const AI_MANAGER_LAUNCH_MARKETS = ['VN', 'TH', 'ID', 'MY', 'PH', 'US'] as const
+export type AiManagerLaunchMarket = (typeof AI_MANAGER_LAUNCH_MARKETS)[number]
 
 export function aiManagerTool(key: AiManagerToolKey) {
   return AI_MANAGER_TOOLS.find((item) => item.key === key)!
@@ -41,6 +49,8 @@ export function aiManagerTool(key: AiManagerToolKey) {
 export type AiManagerGoals = {
   /** 本月投放 GMV 目标（GMV MAX 店铺币种），0 = 没填 */
   monthlyGmv: number
+  /** 本月贡献利润目标（同币种），0 = 没填；填了就以利润为主 */
+  monthlyProfit: number
   /** 最低利润率（%）：低于它的计划不建议加预算 */
   minMarginPct: number
   /** 店长每月最多自动发起几个生成任务 */
@@ -66,6 +76,8 @@ export type AiManagerSettings = {
   /** 异常提醒发到哪：电脑通知 / 飞书群（机器人地址在「设置 → 自动化」里配） */
   alertDesktop: boolean
   alertFeishu: boolean
+  /** 上新到哪些市场 */
+  launchMarkets: AiManagerLaunchMarket[]
   /** 电脑没开时让云端推飞书提醒（要把飞书机器人地址存到云端账号，所以默认关） */
   offlineAlarm: boolean
   areas: Record<AiManagerArea, boolean>
@@ -86,10 +98,12 @@ export const AI_MANAGER_DEFAULTS: AiManagerSettings = {
   alertDesktop: true,
   alertFeishu: true,
   offlineAlarm: false,
-  areas: { content: true, publish: true, ads: true },
+  // 上新会生成图片、文案、视频（花点数），默认关，你在设置里打开
+  areas: { content: true, publish: true, ads: true, launch: false },
+  launchMarkets: ['VN'],
   permissions: Object.fromEntries(AI_MANAGER_TOOLS.map((tool) => [tool.key, tool.defaultPermission])) as Record<AiManagerToolKey, AiManagerPermission>,
   limits: Object.fromEntries(AI_MANAGER_TOOLS.map((tool) => [tool.key, tool.defaultLimit])) as Record<AiManagerToolKey, number>,
-  goals: { monthlyGmv: 0, minMarginPct: 20, monthlyTaskCap: 60, direction: '' },
+  goals: { monthlyGmv: 0, monthlyProfit: 0, minMarginPct: 20, monthlyTaskCap: 60, direction: '' },
 }
 
 const int = (value: unknown, fallback: number, min: number, max: number) => {
@@ -122,11 +136,16 @@ export function normalizeAiManagerSettings(input: any = {}): AiManagerSettings {
     alertDesktop: src.alertDesktop !== false,
     alertFeishu: src.alertFeishu !== false,
     offlineAlarm: src.offlineAlarm === true,
+    launchMarkets: (() => {
+      const list = (Array.isArray(src.launchMarkets) ? src.launchMarkets : []).filter((item: unknown) => (AI_MANAGER_LAUNCH_MARKETS as readonly string[]).includes(String(item)))
+      return list.length ? [...new Set(list)] as AiManagerLaunchMarket[] : [...base.launchMarkets]
+    })(),
     areas,
     permissions,
     limits,
     goals: {
       monthlyGmv: Math.max(0, Math.min(1e10, Number(goals.monthlyGmv) || 0)),
+      monthlyProfit: Math.max(0, Math.min(1e10, Number(goals.monthlyProfit) || 0)),
       minMarginPct: int(goals.minMarginPct, base.goals.minMarginPct, 0, 90),
       monthlyTaskCap: int(goals.monthlyTaskCap, base.goals.monthlyTaskCap, 0, 1000),
       direction: String(goals.direction || '').slice(0, 300),
@@ -204,6 +223,8 @@ export type AiManagerAction = {
   undoneAt?: number
   conversationId?: string
   agentRunId?: string
+  /** 复刻爆款：交给无人值守复刻的项目 id（跑完前状态是 running） */
+  cloneProjectId?: string
   route?: string
 }
 
@@ -223,6 +244,10 @@ export type AiManagerStats = {
   recent: { gmv: number; cost: number; from: string; to: string } | null
   /** 数据有问题：TikTok 授权过期 / 数据好几天没更新 */
   adIssue: { kind: 'auth_expired' | 'stale'; since: string } | null
+  /** 本月贡献利润（按 GMV MAX 里填的成本算；没填成本的商品不算进来） */
+  profit: AiManagerProfit | null
+  /** 目标拆解：每天要做到多少、现在做到多少 */
+  plan: AiManagerGoalPlan | null
   /** 本月已过天数占比 0~1 */
   monthElapsed: number
   /** 本月店长发起的生成任务（自动 + 你批准的） */
@@ -230,6 +255,46 @@ export type AiManagerStats = {
   /** 今天各工具已自动做了几次 */
   autoToday: Record<AiManagerToolKey, number>
 }
+
+export type AiManagerProfit = {
+  /** 贡献利润 = 有成本的商品：成交额 × 利润率 − 花费 */
+  value: number
+  /** 算进来的商品的成交额、花费 */
+  revenue: number
+  cost: number
+  /** 有成本的成交额占全部成交额的比例 0~1 */
+  coverage: number
+  /** 在花钱但没填成本的商品（按花费排） */
+  missingCost: Array<{ productId: string; name: string; cost: number; revenue: number }>
+  /** 本月没数据时用的是最近 7 天 */
+  window: 'month' | 'recent'
+}
+
+/** 目标拆解：按剩余天数和最近 7 天的效率倒推每天要做到多少 */
+export type AiManagerGoalPlan = {
+  basis: 'profit' | 'gmv'
+  goal: number
+  done: number
+  daysLeft: number
+  /** 剩下每天要做到的 GMV、花费（按最近 7 天 ROI 推）、利润（以利润为目标时） */
+  dailyGmvNeeded: number
+  dailySpendNeeded: number
+  dailyProfitNeeded: number
+  /** 最近 7 天每天实际做到的 */
+  dailyGmvNow: number
+  dailySpendNow: number
+  dailyProfitNow: number
+  roi: number
+  /** 每天要出的新素材、要发的视频：按最近 7 天的「素材 → 成交」效率倒推 */
+  dailyCreativesNeeded: number
+  dailyCreativesNow: number
+  /** 落后多少（正数 = 落后的百分比，负数 = 领先） */
+  gapPct: number
+  status: 'ahead' | 'on_track' | 'behind' | 'no_data'
+}
+
+/** 某件事你一直在批准、从没拒绝 / 撤销：建议改成自己做 */
+export type AiManagerDelegationTip = { tool: AiManagerToolKey; approvals: number }
 
 /** 每小时巡检发现的异常（同一件事一天只提醒一次） */
 export type AiManagerAlertKind = 'ads_loss' | 'ads_overspend' | 'creative_fatigue' | 'data_stale' | 'auth_expired' | 'action_failed' | 'tool_paused' | 'approval_expiring'
@@ -289,6 +354,8 @@ export type AiManagerState = {
   lessons: string[]
   chat: AiManagerChatMessage[]
   asking: boolean
+  /** 建议改成自己做的事 */
+  delegationTips: AiManagerDelegationTip[]
   /** 只在网页 / 手机上、电脑不在线时有：页面显示的是电脑最后一次上报的摘要 */
   offline?: { since: number; queued: number }
 }

@@ -20,7 +20,7 @@ export type GmvAlertInput = { key: string; kind: 'roi_below_floor' | 'budget_ove
 
 type Found = Omit<AiManagerAlert, 'id' | 'at'>
 
-const TOOL_LABEL: Record<AiManagerToolKey, string> = { variants: '出素材变体', publish_drafts: '建发布草稿', ads_stop_loss: '投放止损', ads_scale_up: '加预算 / 放量' }
+const TOOL_LABEL: Record<AiManagerToolKey, string> = { variants: '出素材变体', publish_drafts: '建发布草稿', ads_stop_loss: '投放止损', ads_scale_up: '加预算 / 放量', launch_product: '上新', publish_submit: '提交发布', clone_video: '复刻爆款' }
 
 export function toolLabel(tool: AiManagerToolKey) {
   return TOOL_LABEL[tool] || tool

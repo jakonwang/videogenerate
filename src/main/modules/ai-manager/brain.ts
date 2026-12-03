@@ -25,7 +25,7 @@ function tagOf(candidate: ManagerCandidate): AiManagerHighlightTag {
 /** 不用大模型时的简报：数一数今天有什么事 */
 export function ruleBrief(candidates: ManagerCandidate[], stats: AiManagerStats, settings: AiManagerSettings): AiManagerBrief {
   const losses = candidates.filter((item) => tagOf(item) === 'loss').length
-  const content = candidates.filter((item) => item.tool === 'variants').length
+  const content = candidates.filter((item) => item.tool === 'variants' || item.tool === 'clone_video').length
   const ads = candidates.filter((item) => item.area === 'ads' && item.tool !== 'reminder').length
   const parts = [
     losses ? `${losses} 件止损` : '',
@@ -39,7 +39,8 @@ export function ruleBrief(candidates: ManagerCandidate[], stats: AiManagerStats,
   const noData = issue || (stats.adSource === 'none'
     ? `本月还没有投放数据${stats.dataThrough ? `（最新到 ${stats.dataThrough}）` : ''}，先去 GMV MAX 同步。`
     : '')
-  const goal = noData ? noData : settings.goals.monthlyGmv > 0
+  const pace = stats.plan?.status === 'behind' ? `目标进度落后 ${stats.plan.gapPct}%，每天要做到 ${stats.plan.basis === 'profit' ? `利润 ${stats.plan.dailyProfitNeeded}` : `GMV ${stats.plan.dailyGmvNeeded}`}。` : ''
+  const goal = noData ? noData : pace ? pace : settings.goals.monthlyGmv > 0
     ? `本月投放 GMV ${Math.round(stats.adGmv)}，目标 ${Math.round(settings.goals.monthlyGmv)}（${Math.round((stats.adGmv / settings.goals.monthlyGmv) * 100)}%，时间过去 ${Math.round(stats.monthElapsed * 100)}%）。`
     : ''
   const summary = candidates.length ? `${goal}今天发现 ${candidates.length} 件事：${parts.join('、') || '其他'}。` : `${goal}今天没发现需要处理的事。`
@@ -63,14 +64,16 @@ export async function planDay(input: {
     '只能从 candidates 里挑，用它们的 id，不能编新的事。',
     '优先级：先止损，再补疲劳素材、放大赚钱的，再发布；离月目标越远越要放大爆款，利润低的不要放大。',
     '老板最近拒绝过的同类事少提。lessons 是每周复盘记住的经验，排计划时照着做。',
+    'kind 为 clone_video 是「照同品类的爆款视频从头复刻一条」：只在商品素材疲劳或卖得好要补素材、又有对得上的爆款参考时才有；一条要几十分钟、花点数，同一个商品 variants（照自己的素材出变体）能解决的优先 variants，clone_video 一天挑一两条就够。',
     'month.adSource 为 none 表示本月投放数据还没同步到（dataThrough 是最新日期），不要据此说成交为 0，要提醒先同步数据。',
+    'month.plan 是目标拆解：status 为 behind 时优先放大爆款、补素材、上新，ahead 时不必加预算；gapPct 是落后的百分比。month.profit 是贡献利润，coverage 低说明很多商品没填成本。',
     'month.adIssue 不为空时（auth_expired 授权过期 / stale 数据停了），简报第一句必须先说这件事和该怎么做；判断用 month.recent（最近 7 天）。',
     '只返回 JSON：{"summary":"两三句话的今日简报","highlights":[{"tag":"loss|winner|content|publish|info","text":"一句话，带数字"}],"picks":["c1","c3"]}',
     'highlights 最多 3 条；picks 按先后排序，不值得做的可以不选。全部用简体中文，不提系统内部名称。',
   ].join('\n')
   const prompt = JSON.stringify({
     goals: settings.goals,
-    month: { adGmv: Math.round(stats.adGmv), adCost: Math.round(stats.adCost), roi: Number(stats.roi.toFixed(2)), elapsedPercent: Math.round(stats.monthElapsed * 100), tasksThisMonth: stats.tasksThisMonth, adSource: stats.adSource, dataThrough: stats.dataThrough, currency: stats.currency, recent: stats.recent, adIssue: stats.adIssue },
+    month: { adGmv: Math.round(stats.adGmv), adCost: Math.round(stats.adCost), roi: Number(stats.roi.toFixed(2)), elapsedPercent: Math.round(stats.monthElapsed * 100), tasksThisMonth: stats.tasksThisMonth, adSource: stats.adSource, dataThrough: stats.dataThrough, currency: stats.currency, recent: stats.recent, adIssue: stats.adIssue, plan: stats.plan, profit: stats.profit ? { value: stats.profit.value, coverage: Number(stats.profit.coverage.toFixed(2)), window: stats.profit.window } : null },
     rejectedRecently: input.rejected.slice(0, 20),
     lessons: (input.lessons || []).slice(0, 8),
     candidates: candidates.map((item) => ({ id: item.id, kind: item.tool, title: item.title, reason: item.reason, change: item.change })),

@@ -57,6 +57,7 @@ export function useAiManager() {
   const review = () => act('review', () => api().aiManagerReview())
   const ask = (question: string) => act('ask', async () => { state.value = await api().aiManagerAsk(question) })
   const clearChat = () => act('clearChat', () => api().aiManagerClearChat())
+  const dismissTip = (tool: string) => act(`tip:${tool}`, () => api().aiManagerDismissTip(tool))
 
   onMounted(() => {
     void load()
@@ -69,10 +70,10 @@ export function useAiManager() {
     unsubscribe?.()
   })
 
-  return { state, loading, busy, error, pendingOnly, load, run, approve, approveAll, skip, undo, save, acknowledge, resumeTool, review, ask, clearChat }
+  return { state, loading, busy, error, pendingOnly, load, run, approve, approveAll, skip, undo, save, acknowledge, resumeTool, review, ask, clearChat, dismissTip }
 }
 
-export const AREA_TONE: Record<string, string> = { content: 'vg-pill--accent', publish: 'vg-pill--violet', ads: 'vg-pill--blue' }
+export const AREA_TONE: Record<string, string> = { content: 'vg-pill--accent', publish: 'vg-pill--violet', ads: 'vg-pill--blue', launch: 'vg-pill--green' }
 
 export function formatMoney(value: number) {
   return Math.round(value || 0).toLocaleString()

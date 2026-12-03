@@ -32,6 +32,7 @@ export function registerContentHubIpc(ipcMain: IpcMain, getWindow: () => Browser
   ipcMain.handle('contentHub:aiManagerApproveAll', async () => await contentHubService.aiManagerApproveAll())
   ipcMain.handle('contentHub:aiManagerSkip', async (_event, id: string) => await contentHubService.aiManagerSkip(String(id || '')))
   ipcMain.handle('contentHub:aiManagerUndo', async (_event, id: string) => await contentHubService.aiManagerUndo(String(id || '')))
+  ipcMain.handle('contentHub:aiManagerDismissTip', async (_event, tool: string) => await contentHubService.aiManagerDismissTip(String(tool || '')))
   ipcMain.handle('contentHub:aiManagerAcknowledgeAlert', async (_event, id: string) => await contentHubService.aiManagerAcknowledgeAlert(String(id || '')))
   ipcMain.handle('contentHub:aiManagerResumeTool', async (_event, tool: string) => await contentHubService.aiManagerResumeTool(String(tool || '')))
   ipcMain.handle('contentHub:aiManagerReview', async () => await contentHubService.aiManagerReview())

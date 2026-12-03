@@ -100,6 +100,12 @@ const dateTime = (at?: number) => (at ? new Date(at).toLocaleString([], { month:
       <!-- 总览 -->
       <section v-if="tab === 'overview'" class="aim__overview">
         <ManagerAlerts :manager="manager" />
+        <div v-for="tip in state.delegationTips" :key="tip.tool" class="vg-notice vg-notice--accent aim__tip" :data-testid="`ai-manager-tip-${tip.tool}`">
+          <Sparkles :size="15" />
+          <span>{{ t('aiManager.tips.text', { tool: t(`aiManager.tool.${tip.tool}.label`), count: tip.approvals }) }}</span>
+          <button type="button" class="vg-btn vg-btn--xs vg-btn--primary" :disabled="Boolean(busy)" @click="save({ permissions: { ...settings.permissions, [tip.tool]: 'auto' } })">{{ t('aiManager.tips.accept') }}</button>
+          <button type="button" class="vg-btn vg-btn--xs vg-btn--ghost" :disabled="Boolean(busy)" @click="manager.dismissTip(tip.tool)">{{ t('aiManager.tips.dismiss') }}</button>
+        </div>
         <div class="vg-stats aim__stats">
           <div class="vg-stat">
             <span class="vg-stat__icon"><TrendingUp :size="17" /></span>
@@ -115,7 +121,16 @@ const dateTime = (at?: number) => (at ? new Date(at).toLocaleString([], { month:
               </span>
             </span>
           </div>
-          <div class="vg-stat">
+          <div v-if="stats.profit" class="vg-stat" data-testid="ai-manager-profit">
+            <span class="vg-stat__icon vg-stat__icon--blue"><BarChart3 :size="17" /></span>
+            <span class="vg-stat__body">
+              <span class="vg-stat__label">{{ t(stats.profit.window === 'month' ? 'aiManager.stats.profit' : 'aiManager.stats.profitRecent') }}</span>
+              <span class="vg-stat__value vg-num" :class="{ 'aim__neg': stats.profit.value < 0 }">{{ formatMoney(stats.profit.value) }}<small v-if="settings.goals.monthlyProfit" class="aim__of"> / {{ formatMoney(settings.goals.monthlyProfit) }}</small></span>
+              <span class="aim__sub vg-muted">ROI {{ (recent ? recent.roi : stats.roi) ? (recent ? recent.roi : stats.roi).toFixed(2) : '—' }} · {{ t('aiManager.stats.coverage', { pct: Math.round(stats.profit.coverage * 100) }) }}</span>
+              <button v-if="stats.profit.missingCost.length" type="button" class="vg-link aim__sub aim__data is-warn" @click="router.push('/plugins/tiktok-gmv-max-optimizer')">{{ t('aiManager.stats.missingCost', { count: stats.profit.missingCost.length }) }}</button>
+            </span>
+          </div>
+          <div v-else class="vg-stat">
             <span class="vg-stat__icon vg-stat__icon--blue"><BarChart3 :size="17" /></span>
             <span class="vg-stat__body">
               <span class="vg-stat__label">{{ t('aiManager.stats.roi') }}</span>
@@ -222,6 +237,9 @@ const dateTime = (at?: number) => (at ? new Date(at).toLocaleString([], { month:
 <style scoped>
 .aim { display: flex; flex-direction: column; gap: 14px; }
 .aim__label { font-size: 12px; }
+.aim__tip { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12.5px; }
+.aim__tip span { flex: 1; min-width: 200px; }
+.aim__neg { color: var(--vg-red); }
 .aim__offline { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
 .aim__tabs { display: flex; gap: 26px; border-bottom: 1px solid var(--theme-divider); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
 .aim__tabs::-webkit-scrollbar { display: none; }

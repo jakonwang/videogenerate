@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { AlertTriangle, ArrowRight, Bell, Check, Film, Loader2, RotateCcw, Send, ShieldCheck, TrendingDown, TrendingUp, Undo2, X } from 'lucide-vue-next'
+import { AlertTriangle, ArrowRight, Bell, Check, Film, ShoppingBag, Upload, Loader2, RotateCcw, Send, ShieldCheck, TrendingDown, TrendingUp, Undo2, X } from 'lucide-vue-next'
 import type { AiManagerProposal } from '../../../../../shared/aiManager'
 import { AREA_TONE } from './useAiManager'
 
@@ -12,7 +12,7 @@ const emit = defineEmits<{ approve: []; skip: [] }>()
 const { t } = useI18n()
 const router = useRouter()
 
-const icon = computed(() => ({ variants: Film, publish_drafts: Send, ads_stop_loss: TrendingDown, ads_scale_up: TrendingUp, reminder: Bell }[props.item.tool]))
+const icon = computed(() => ({ variants: Film, publish_drafts: Send, ads_stop_loss: TrendingDown, ads_scale_up: TrendingUp, launch_product: ShoppingBag, publish_submit: Upload, clone_video: Film, reminder: Bell }[props.item.tool]))
 const waitTone: Record<string, string> = { paused_after_errors: 'vg-pill--amber', over_limit: 'vg-pill--amber', over_monthly_cap: 'vg-pill--amber', reminder: 'vg-pill--red', needs_approval: '', suggest_mode: '' }
 const locked = computed(() => Boolean(props.busy))
 const isRunning = computed(() => props.item.status === 'running' || props.busy === props.item.id)

@@ -32,10 +32,24 @@ import { gmvMaxRepo } from '../tiktok-gmv-max/sqlite'
 import { gmvMaxService } from '../tiktok-gmv-max/service'
 import { cloneRepo } from '../clone/repo'
 import { generateChatCompletion } from '../clone/unifiedChat'
-import { candidatesFromAutopilot, candidatesFromGmv, finalizeCandidates, type CandidatePayload, type ManagerCandidate } from './candidates'
+import { candidatesFromAutopilot, candidatesFromCloneRefs, candidatesFromGmv, candidatesFromMissingCost, candidatesFromPublish, candidatesFromResearch, finalizeCandidates, type CandidatePayload, type CloneNeed, type CloneReference, type ManagerCandidate } from './candidates'
+import { computeGoalPlan, computeProfit, delegationTips } from './plan'
+import { readProductMargins } from '../content-hub/productMargin'
+import { productCodesService } from '../product-codes/service'
+import { productResearchService } from '../product-research/service'
+import { productLaunchService } from '../product-launch/service'
+import { publishMatrixService } from '../tiktok-publisher/matrix'
+import { creatokPublisherRepo } from '../tiktok-publisher/repo'
 import { planDay, ruleBrief, type CompleteFn } from './brain'
 import { BREAKER_PAUSE_MS, findAlerts, shouldPause, type GmvAlertInput } from './watch'
 import { aiReview, answerQuestion, ruleReview, type ReviewInput } from './review'
+import { existsSync } from 'node:fs'
+import { competitorRadar } from '../content-hub/competitorRadar'
+import { contentIndex } from '../content-hub/contentIndex'
+import { lineage, performanceLinkStore } from '../content-hub/stores'
+import { verdictFor } from '../content-hub/performance'
+import { productsRepo } from '../products/repo'
+import { getAutoCloneStatus, startAutoClone, type AutoCloneResult } from '../clone/autoClone'
 
 const DAY = 86_400_000
 const PROPOSAL_TTL = 2 * DAY
@@ -49,6 +63,9 @@ const KEEP_ALERTS = 200
 const KEEP_CHECKS = 72
 const KEEP_REVIEWS = 12
 const KEEP_CHAT = 60
+/** 复刻爆款：同一个商品 + 同一条参考 14 天内不重复；参考雷达最近 14 天的爆款 */
+const CLONE_REPEAT_MS = 14 * DAY
+const CLONE_NEED_KINDS = new Set(['replenish', 'scale_winner', 'more_content'])
 
 type AdTotals = { gmv: number; cost: number }
 type AdSnapshot = AdTotals & Pick<AiManagerStats, 'adSource' | 'dataThrough' | 'currency' | 'recent' | 'adIssue'>
@@ -132,9 +149,13 @@ type Db = {
   reviews: AiManagerReview[]
   lessons: string[]
   chat: AiManagerChatMessage[]
+  /** 已经提议过上新、上过新的选品结果（不再重复提） */
+  launched: Record<string, number>
+  /** 你点了「不用」的放权建议（30 天内不再提） */
+  dismissedTips: Partial<Record<AiManagerToolKey, number>>
 }
 
-const store = createJsonStore<Db>('ai-manager.json', () => ({ schemaVersion: 1, settings: normalizeAiManagerSettings(), migrated: false, runs: [], proposals: [], actions: [], skipped: [], alerts: [], checks: [], paused: {}, reviews: [], lessons: [], chat: [] }), (db) => ({
+const store = createJsonStore<Db>('ai-manager.json', () => ({ schemaVersion: 1, settings: normalizeAiManagerSettings(), migrated: false, runs: [], proposals: [], actions: [], skipped: [], alerts: [], checks: [], paused: {}, reviews: [], lessons: [], chat: [], launched: {}, dismissedTips: {} }), (db) => ({
   schemaVersion: 1,
   settings: normalizeAiManagerSettings(db?.settings),
   migrated: Boolean(db?.migrated),
@@ -148,6 +169,8 @@ const store = createJsonStore<Db>('ai-manager.json', () => ({ schemaVersion: 1, 
   reviews: Array.isArray(db?.reviews) ? db.reviews : [],
   lessons: Array.isArray(db?.lessons) ? db.lessons : [],
   chat: Array.isArray(db?.chat) ? db.chat : [],
+  launched: db?.launched && typeof db.launched === 'object' ? db.launched : {},
+  dismissedTips: db?.dismissedTips && typeof db.dismissedTips === 'object' ? db.dismissedTips : {},
 }))
 
 /* ------------------------------------------------------------------ 依赖（测试可替换） */
@@ -172,6 +195,25 @@ type Deps = {
   gmvAlerts: () => GmvAlertInput[]
   /** 一段日期的投放合计（复盘用） */
   adRange: (from: string, to: string) => { gmv: number; cost: number; currency: string }
+  /** 按 TikTok 商品的成交额和花费、有成本的商品的利润率、商品名（算利润用） */
+  profitRows: (from: string, to: string) => Array<{ productId: string; revenue: number; cost: number }>
+  margins: (productIds: string[]) => Map<string, { marginRate: number }>
+  productNames: () => Promise<Map<string, string>>
+  /** 选品方案里标成候选的商品 */
+  researchPicks: () => Promise<Array<{ resultId: string; title: string; imagePath: string; priceText: string; salesText?: string; schemeName: string; market: string }>>
+  /** 一键上新 */
+  launch: (payload: Extract<CandidatePayload, { type: 'launch' }>) => Promise<{ jobId: string }>
+  /** 还没发出去的发布草稿、能发的矩阵账号、错峰分发 */
+  publishDrafts: () => Promise<Array<{ id: string; title?: string }>>
+  matrixAccounts: (today: string) => Promise<Array<{ uid: string; name?: string }>>
+  distribute: (taskIds: string[], accounts: Array<{ uid: string; name?: string }>) => Promise<{ count: number }>
+  /** 复刻爆款：能用的参考视频（竞品雷达的爆款 + 自己出过单的复刻成片）、商品分类 */
+  cloneReferences: (now: number) => Promise<CloneReference[]>
+  productCategories: () => Promise<Map<string, string>>
+  /** 无人值守复刻：开跑（马上返回项目 id）、查进度、做完登记进内容库 */
+  startClone: (payload: Extract<CandidatePayload, { type: 'clone' }>) => Promise<{ projectId: string }>
+  cloneStatus: (projectId: string) => Promise<Pick<AutoCloneResult, 'status' | 'error' | 'finalVideoPath' | 'shotReports'>>
+  registerClone: (input: { projectId: string; productId: string; sourceRef: string; finalVideoPath?: string }) => Promise<void>
 }
 
 const defaultDeps: Deps = {
@@ -221,10 +263,137 @@ const defaultDeps: Deps = {
       return { gmv: 0, cost: 0, currency: '' }
     }
   },
+  profitRows: (from, to) => {
+    try {
+      return gmvMaxRepo.creativeTotalsByProduct(from, to)
+    } catch {
+      return []
+    }
+  },
+  margins: (productIds) => readProductMargins(productIds),
+  productNames: async () => {
+    const map = new Map<string, string>()
+    try {
+      for (const product of await productCodesService.linkedProducts()) for (const id of product.tiktokProductIds || []) map.set(String(id), product.name)
+    } catch {
+      /* 商品库读不到：用 TikTok 商品 id 显示 */
+    }
+    return map
+  },
+  researchPicks: async () => productResearchService.launchCandidates(),
+  launch: async (payload) => {
+    const job = await productLaunchService.create({ markets: payload.markets, options: {}, items: [{ source: 'upload', imagePath: payload.imagePath, name: payload.name, price: payload.price }] }) as { id?: string }
+    return { jobId: String(job?.id || '') }
+  },
+  publishDrafts: async () => (await creatokPublisherRepo.list())
+    .filter((task) => task.state === 'draft' && !task.scheduleAt && (!task.variant || task.variant.status === 'ready'))
+    .map((task) => ({ id: task.id, title: (task as { title?: string }).title })),
+  matrixAccounts: async (today) => (await publishMatrixService.accounts())
+    .filter((account) => account.dailyLimit > 0 && (!account.warmupUntil || account.warmupUntil < today))
+    .map((account) => ({ uid: account.uid })),
+  distribute: async (taskIds, accounts) => {
+    const result = await publishMatrixService.distribute({ taskIds, accounts, videoVariants: true, captionVariants: true }) as { tasks?: unknown[]; items?: unknown[] } | unknown[]
+    const list = Array.isArray(result) ? result : (result as { tasks?: unknown[]; items?: unknown[] })?.tasks || (result as { items?: unknown[] })?.items || []
+    return { count: list.length || taskIds.length }
+  },
   complete: async ({ system, prompt }) => {
     const credentials = await cloneRepo.getCredentials()
     return (await generateChatCompletion({ credentials, system, prompt, timeoutMs: 90_000 })).content
   },
+  cloneReferences: async (now) => {
+    const refs: CloneReference[] = []
+    try {
+      const radar = await competitorRadar.state()
+      const notes = new Map(radar.competitors.map((item) => [item.handle, `${item.note || ''} ${item.nickname || ''}`]))
+      for (const item of radar.breakouts.filter((entry) => entry.firstSeenAt >= now - CLONE_REPEAT_MS).slice(0, 40)) {
+        refs.push({
+          id: `radar:${item.id}`,
+          source: 'radar',
+          title: (item.desc || `@${item.handle}`).replace(/\s+/g, ' ').trim().slice(0, 40),
+          text: `${item.desc} ${notes.get(item.handle) || ''}`,
+          score: item.multiple,
+          evidence: `竞品 @${item.handle} 的视频播放 ${Math.round(item.plays).toLocaleString()}，是它平时的 ${Number(item.multiple.toFixed(1))} 倍`,
+          radarVideoId: item.id,
+        })
+      }
+    } catch {
+      /* 雷达没配或读不到：只用内容库的 */
+    }
+    try {
+      refs.push(...(await libraryCloneReferences(now)))
+    } catch {
+      /* 投放数据读不到：只用雷达的 */
+    }
+    return refs
+  },
+  productCategories: async () => new Map((await productsRepo.list()).map((item) => [item.id, String(item.type || '')])),
+  startClone: async (payload) => {
+    let videoPath = payload.reference.videoPath
+    if (!videoPath && payload.reference.radarVideoId) {
+      try {
+        videoPath = (await competitorRadar.download(payload.reference.radarVideoId)).localVideoPath
+      } catch (error) {
+        throw new Error(`竞品爆款的原视频没下载下来：${errorText(error)}`)
+      }
+    }
+    if (!videoPath) throw new Error('参考视频没有了，换一条爆款再试')
+    const started = await startAutoClone({ referenceVideoPath: videoPath, productId: payload.productId, title: `复刻 · ${payload.productName}`, sourceRef: payload.reference.id })
+    await lineage.record({ fromRef: payload.reference.id, toRef: `clone:${started.projectId}`, relation: 'derived_from', productId: payload.productId, meta: { by: 'ai-manager' } }).catch(() => null)
+    contentIndex.invalidate()
+    return { projectId: started.projectId }
+  },
+  cloneStatus: async (projectId) => getAutoCloneStatus(projectId),
+  registerClone: async (input) => {
+    // 复刻项目本来就在内容库里（clone:项目id）；这里补上来源和成片，刷新内容库
+    if (input.sourceRef) await lineage.record({ fromRef: input.sourceRef, toRef: `clone:${input.projectId}`, relation: 'derived_from', productId: input.productId || undefined, meta: { by: 'ai-manager', finalVideoPath: input.finalVideoPath } }).catch(() => null)
+    if (input.productId) await lineage.record({ fromRef: `product:${input.productId}`, toRef: `clone:${input.projectId}`, relation: 'product_of', productId: input.productId, meta: { by: 'ai-manager' } }).catch(() => null)
+    contentIndex.invalidate()
+  },
+}
+
+/** 自己出过单的复刻成片（出单验证里关联了投放素材、算得上爆款）：拿它的原参考视频给同品类的别的商品复刻 */
+async function libraryCloneReferences(now: number): Promise<CloneReference[]> {
+  const links = (await performanceLinkStore.read()).links
+  const linked = Object.values(links).filter((link) => link.ref.startsWith('clone:'))
+  if (!linked.length) return []
+  const products = new Map((await productsRepo.list()).map((item) => [item.id, item]))
+  const projects = new Map((await cloneRepo.listProjects()).map((item) => [item.id, item]))
+  const from = aiManagerDayKey(now - 29 * DAY)
+  const to = aiManagerDayKey(now)
+  const out: CloneReference[] = []
+  for (const link of linked) {
+    const project = projects.get(link.ref.slice('clone:'.length))
+    const productId = String(project?.productId || '')
+    const product = products.get(productId)
+    const videoPath = String(project?.referenceVideoPath || '')
+    if (!project || !product || !videoPath || !existsSync(videoPath)) continue
+    const rows = gmvMaxRepo.listCreativeDailyForProducts(product.tiktokProductIds || [], from, to)
+    const total = { spend: 0, revenue: 0 }
+    const mine = { spend: 0, revenue: 0, orders: 0 }
+    for (const row of rows) {
+      total.spend += Number(row.cost) || 0
+      total.revenue += Number(row.grossRevenue) || 0
+      if (row.creativeId !== link.creativeId) continue
+      mine.spend += Number(row.cost) || 0
+      mine.revenue += Number(row.grossRevenue) || 0
+      mine.orders += Number(row.orders) || 0
+    }
+    if (verdictFor(mine, total.spend > 0 ? total.revenue / total.spend : 0) !== 'winner') continue
+    const roi = mine.revenue / mine.spend
+    const title = String(project.title || project.referenceVideoName || `复刻 ${project.id.slice(0, 6)}`)
+    out.push({
+      id: `clone:${project.id}`,
+      source: 'library',
+      title: title.slice(0, 40),
+      text: `${title} ${product.name}`,
+      category: String(product.type || ''),
+      productId,
+      score: roi,
+      evidence: `你自己的复刻成片「${title.slice(0, 20)}」给「${product.name}」带来 ${mine.orders} 单，ROI ${Number(roi.toFixed(2))}`,
+      videoPath,
+    })
+  }
+  return out
 }
 let deps: Deps = defaultDeps
 export function setAiManagerTestDependencies(next: Partial<Deps>) {
@@ -241,6 +410,12 @@ const monthStart = (now: number) => {
 const errorText = (error: unknown) => String((error as Error)?.message || error).slice(0, 300)
 const countsAsWork = (action: AiManagerAction) => action.by !== 'blocked' && action.status !== 'failed'
 
+/** 商品名（TikTok 商品 id → 商品库名字）：读商品库较慢，每次 state() 前刷新一次 */
+let cachedNames = new Map<string, string>()
+async function refreshNames() {
+  cachedNames = await deps.productNames().catch(() => cachedNames)
+}
+
 function computeStats(db: Db, now: number): AiManagerStats {
   const start = monthStart(now)
   const today = aiManagerDayKey(now)
@@ -254,8 +429,33 @@ function computeStats(db: Db, now: number): AiManagerStats {
     if (action.at >= start && aiManagerTool(action.tool)?.generation) tasksThisMonth += 1
     if (action.by === 'auto' && aiManagerDayKey(action.at) === today) autoToday[action.tool] += 1
   }
+  // 利润：本月按商品算；本月没数据就用最近 7 天
+  let profit: AiManagerStats['profit'] = null
+  let recentProfit: number | null = null
+  try {
+    const names = cachedNames
+    const monthRows = deps.profitRows(aiManagerDayKey(start), today)
+    const recentRows = totals.recent ? deps.profitRows(totals.recent.from, totals.recent.to) : []
+    const margins = deps.margins([...new Set([...monthRows, ...recentRows].map((row) => row.productId))])
+    profit = computeProfit({ rows: monthRows, margins, names, window: 'month' }) ?? computeProfit({ rows: recentRows, margins, names, window: 'recent' })
+    recentProfit = computeProfit({ rows: recentRows, margins, names, window: 'recent' })?.value ?? null
+  } catch {
+    profit = null
+  }
+  const since7 = now - 7 * DAY
+  const recentCreatives = db.actions.filter((item) => item.at >= since7 && countsAsWork(item) && aiManagerTool(item.tool)?.generation).length
+  const plan = computeGoalPlan({
+    settings: db.settings,
+    monthGmv: totals.gmv,
+    monthProfit: profit && profit.window === 'month' ? profit.value : totals.gmv || totals.cost ? 0 : null,
+    recent: totals.recent ? { gmv: totals.recent.gmv, cost: totals.recent.cost, profit: recentProfit, days: 7 } : null,
+    recentCreatives,
+    now,
+  })
   return {
     month: today.slice(0, 7),
+    profit,
+    plan,
     adGmv: totals.gmv,
     adCost: totals.cost,
     roi: totals.cost > 0 ? totals.gmv / totals.cost : 0,
@@ -329,6 +529,25 @@ async function execute(input: { key?: string; tool: AiManagerToolKey; title: str
       action.status = 'done'
       action.result = 'GMV MAX 已改好，并核对了 TikTok 上的实际状态'
       if (input.payload.reversible) action.undo = { kind: 'gmv_rollback', recommendationId: input.payload.recommendationId, until: now + UNDO_WINDOW }
+    } else if (input.payload.type === 'launch') {
+      const { jobId } = await deps.launch(input.payload)
+      action.status = 'done'
+      action.result = '已开始一键上新：生成主图、上架文案和投放视频，去「一键上新」看进度'
+      action.route = '/launch'
+      const resultId = input.payload.resultId
+      await store.mutate((db) => { db.launched[resultId] = deps.now() })
+      void jobId
+    } else if (input.payload.type === 'publish') {
+      const { count } = await deps.distribute(input.payload.taskIds, input.payload.accounts)
+      action.status = 'done'
+      action.result = `已错峰排好 ${count} 条发布，去发布中心看排期`
+      action.route = '/publish'
+    } else if (input.payload.type === 'clone') {
+      // 无人值守复刻：开跑就返回，跑完由 sync() 收尾（成片进内容库）
+      const { projectId } = await deps.startClone(input.payload)
+      action.cloneProjectId = projectId
+      action.route = `/clone/${projectId}`
+      action.result = '已开始复刻：分析参考视频 → 写脚本 → 出图 → 出视频 → 合成，全程自动挑，做完进内容库'
     } else {
       throw new Error('提醒不需要执行')
     }
@@ -371,10 +590,12 @@ export const aiManager = {
     await migrateIfNeeded()
     await this.sync()
     await this.expire()
+    await refreshNames()
     const db = await store.read()
     const now = deps.now()
     const today = aiManagerDayKey(now)
     const runs = [...db.runs].sort((a, b) => b.startedAt - a.startedAt)
+    const skippedTools = new Map(db.proposals.filter((item) => item.tool !== 'reminder').map((item) => [item.key, item.tool as AiManagerToolKey]))
     return {
       settings: db.settings,
       stats: computeStats(db, now),
@@ -391,6 +612,7 @@ export const aiManager = {
       lessons: db.lessons,
       chat: db.chat.slice(-30),
       asking,
+      delegationTips: db.settings.mode === 'auto' ? delegationTips({ actions: db.actions, skipped: db.skipped, skippedTools, settings: db.settings, dismissed: db.dismissedTips, now }) : [],
     }
   },
 
@@ -440,10 +662,35 @@ export const aiManager = {
       const autopilotSettings = normalizeAutopilotSettings({ enabled: true, includePublish: true })
       const fromAutopilot = await deps.autopilotProposals(now, historyFromActions(db.actions), autopilotSettings).catch(() => [])
       const gmv = candidatesFromGmv({ ...deps.gmv(), settings, now })
+      // 三期：上新（选品方案里标成候选的）、提交发布（还没发的草稿）、补成本提醒
+      await refreshNames()
+      const stats0 = computeStats(db, now)
+      const extra: Array<Omit<ManagerCandidate, 'id'>> = []
+      if (settings.areas.launch && settings.permissions.launch_product !== 'off') {
+        extra.push(...candidatesFromResearch({ picks: await deps.researchPicks().catch(() => []), launched: new Set(Object.keys(db.launched)), settings }))
+      }
+      if (settings.areas.publish && settings.permissions.publish_submit !== 'off') {
+        const drafts = await deps.publishDrafts().catch(() => [])
+        if (drafts.length) extra.push(...candidatesFromPublish({ drafts, accounts: await deps.matrixAccounts(aiManagerDayKey(now)).catch(() => []) }))
+      }
+      if (settings.areas.ads) extra.push(...candidatesFromMissingCost(stats0.profit, stats0.currency))
+      // 复刻爆款：素材疲劳 / 在赚钱要补素材的商品，找得到同品类的爆款参考才提
+      if (settings.areas.content && settings.permissions.clone_video !== 'off') {
+        const categories = await deps.productCategories().catch(() => new Map<string, string>())
+        const needs: CloneNeed[] = fromAutopilot
+          .filter((item) => item.productId && CLONE_NEED_KINDS.has(item.kind))
+          .map((item) => ({ productId: item.productId!, productName: item.productName || item.productId!, category: categories.get(item.productId!) || '', why: item.reason }))
+        if (needs.length) {
+          const cloneActions = db.actions.filter((item) => item.tool === 'clone_video' && item.key)
+          const recentKeys = new Set(cloneActions.filter((item) => countsAsWork(item) && item.at >= now - CLONE_REPEAT_MS).map((item) => item.key!))
+          const busyProducts = new Set(cloneActions.filter((item) => item.status === 'running').map((item) => item.key!.split(':')[1] || ''))
+          extra.push(...candidatesFromCloneRefs({ needs, references: await deps.cloneReferences(now).catch(() => []), recentKeys, busyProducts }))
+        }
+      }
       const allowed = (tool: AiManagerToolKey | 'reminder', area: keyof AiManagerSettings['areas']) =>
         settings.areas[area] && (tool === 'reminder' || settings.permissions[tool] !== 'off')
       const candidates = finalizeCandidates(
-        [...candidatesFromAutopilot(fromAutopilot), ...gmv.candidates].filter((item) => allowed(item.tool, item.area)),
+        [...candidatesFromAutopilot(fromAutopilot), ...gmv.candidates, ...extra].filter((item) => allowed(item.tool, item.area)),
         new Set(skipped.map((item) => item.key)),
       )
       const blocked = gmv.blocked.filter((item) => allowed(item.tool, 'ads'))
@@ -639,6 +886,33 @@ export const aiManager = {
         /* 执行记录被删了：保持原样 */
       }
     }
+    // 复刻爆款：跑完了就把成片登记进内容库；没跑成记失败（巡检会按「没做成」提醒）
+    const cloning = db.actions.filter((item) => item.status === 'running' && item.cloneProjectId)
+    for (const action of cloning) {
+      try {
+        const result = await deps.cloneStatus(action.cloneProjectId!)
+        if (result.status === 'running') continue
+        if (result.status === 'done') {
+          const [, productId = '', ...rest] = String(action.key || '').split(':')
+          await deps.registerClone({ projectId: action.cloneProjectId!, productId, sourceRef: rest.join(':'), finalVideoPath: result.finalVideoPath }).catch(() => undefined)
+        }
+        await store.mutate((state) => {
+          const item = state.actions.find((entry) => entry.id === action.id)
+          if (!item || item.status !== 'running') return
+          if (result.status === 'done') {
+            const retried = result.shotReports.filter((shot) => shot.retried).length
+            item.status = 'done'
+            item.result = `已复刻好成片（${result.shotReports.length} 个镜头${retried ? `，其中 ${retried} 个自动重做过` : ''}），进了内容库，去复刻项目看`
+          } else {
+            item.status = 'failed'
+            item.result = result.error || '复刻没跑完，打开复刻项目看看'
+            tripBreaker(state, item.tool, deps.now())
+          }
+        })
+      } catch {
+        /* 查不到进度：下次再看 */
+      }
+    }
   },
 
   /** 每小时巡检：只用程序看，不花点数。返回这次新发现的提醒（没到时间或关掉了返回 null） */
@@ -759,6 +1033,15 @@ export const aiManager = {
     })
   },
 
+  /** 放权建议点了「不用」：30 天内不再提 */
+  async dismissTip(tool: AiManagerToolKey) {
+    const now = deps.now()
+    return store.mutate((db) => {
+      db.dismissedTips[tool] = now
+      return true
+    })
+  },
+
   /** 最近一次「每日计划」是哪天（云端闹钟用来判断今天看过店没有） */
   async dailyRanOn() {
     const db = await store.read()
@@ -792,6 +1075,7 @@ export const aiManager = {
       case 'undo': await this.undo(target); return
       case 'saveSettings': await this.saveSettings(decision.patch || {}); return
       case 'run': if (!running) await this.run('manual'); return
+      case 'dismissTip': await this.dismissTip(target as AiManagerToolKey); return
       default: throw new Error('不认识的操作')
     }
   },

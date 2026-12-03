@@ -51,7 +51,11 @@
     "authExpired": "Otorisasi iklan TikTok kedaluwarsa pada {date}, data berhenti di {day}. Otorisasi ulang di GMV MAX",
     "stale": "Data iklan berhenti di {day}, sudah beberapa hari tidak tersinkron",
     "recent": "7 hari terakhir ({from}–{to})",
-    "recentGmv": "GMV 7 hari terakhir {gmv}"
+    "recentGmv": "GMV 7 hari terakhir {gmv}",
+    "profit": "Laba kontribusi bulan ini",
+    "profitRecent": "Laba kontribusi 7 hari terakhir",
+    "coverage": "mencakup {pct}% penjualan",
+    "missingCost": "{count} produk yang belanja iklan belum punya biaya"
   },
   "brief": {
     "title": "Ringkasan hari ini",
@@ -74,12 +78,14 @@
     "publish": "Publikasi",
     "ads": "Iklan",
     "reminder": "Pengingat",
-    "over": "Melebihi batas"
+    "over": "Melebihi batas",
+    "launch": "Listing"
   },
   "area": {
     "content": "Membuat video",
     "publish": "Publikasi",
-    "ads": "Iklan"
+    "ads": "Iklan",
+    "launch": "Listing"
   },
   "wait": {
     "suggest_mode": "Mode hanya saran",
@@ -174,16 +180,19 @@
     "ahead": "Tercapai {progress}% dengan {elapsed}% bulan berlalu, lebih cepat dari rencana",
     "behind": "Tercapai {progress}% dengan {elapsed}% bulan berlalu, tertinggal. Manajer akan mendahulukan produk laris",
     "noGoal": "Belum ada target GMV. Dengan target, manajer memutuskan apa yang dikerjakan dulu.",
-    "howUsed": "Manajer hanya menyesuaikan dalam batas yang Anda tetapkan dan tidak pernah melewatinya."
+    "howUsed": "Manajer hanya menyesuaikan dalam batas yang Anda tetapkan dan tidak pernah melewatinya.",
+    "profit": "Target laba kontribusi bulan ini",
+    "profitHint": "Jika diisi, laba jadi acuan: manajer menghitung target harian dari laba. Berdasarkan biaya di GMV MAX."
   },
   "settings": {
     "areas": "Yang boleh ditangani manajer",
     "areaDesc": {
       "content": "Varian dari video laris dan video baru untuk yang menurun; video jadi masuk kotak tinjauan dulu",
       "publish": "Mengubah video yang disetujui menjadi draf publikasi; posting tetap perlu konfirmasi Anda",
-      "ads": "Saran stop-loss dan tambah anggaran dari GMV MAX, default perlu persetujuan Anda"
+      "ads": "Saran stop-loss dan tambah anggaran dari GMV MAX, default perlu persetujuan Anda",
+      "launch": "Produk yang Anda tandai sebagai kandidat di riset: gambar, teks listing, dan video iklan sekaligus"
     },
-    "later": "Riset produk, listing, stok, dan kreator hadir di versi berikutnya.",
+    "later": "Pencarian riset, stok, dan kreator hadir di versi berikutnya.",
     "when": "Kapan bekerja",
     "daily": "Periksa toko setiap hari",
     "dailyDesc": "Saat komputer menyala, rencana harian dibuat pada jam ini",
@@ -216,7 +225,8 @@
     "pausedUntil": "sampai {time}",
     "resume": "Kerjakan otomatis lagi",
     "offlineAlarm": "Ingatkan saya saat komputer mati",
-    "offlineAlarmDesc": "Jika komputer masih mati satu jam setelah jam rencana harian, cloud mengirim peringatan Feishu (sekali sehari). Alamat bot Feishu disimpan di akun cloud Anda."
+    "offlineAlarmDesc": "Jika komputer masih mati satu jam setelah jam rencana harian, cloud mengirim peringatan Feishu (sekali sehari). Alamat bot Feishu disimpan di akun cloud Anda.",
+    "markets": "Listing di:"
   },
   "tool": {
     "variants": {
@@ -238,6 +248,21 @@
       "label": "Tambah anggaran / perbesar",
       "desc": "Tambah anggaran atau turunkan ROI target untuk kampanye untung",
       "guard": "Tidak di bawah margin minimum; saran bayangan selalu perlu persetujuan"
+    },
+    "launch_product": {
+      "label": "Listing produk",
+      "desc": "Kandidat riset yang belum di-listing",
+      "guard": "Hanya membuat konten produk dan video, tidak pernah listing ke toko sendiri"
+    },
+    "publish_submit": {
+      "label": "Kirim posting",
+      "desc": "Sebar draf yang belum diposting ke akun matriks",
+      "guard": "Dijadwalkan sesuai batas harian, jeda, dan masa pemanasan tiap akun; tiap akun dapat varian sendiri"
+    },
+    "clone_video": {
+      "label": "Tiru video viral",
+      "desc": "Untuk produk yang kekurangan materi, tiru video viral dari kategori yang sama dari awal",
+      "guard": "Hanya video viral dari kategori yang sama; produk dan referensi yang sama tidak diulang; hasil masuk ke pustaka konten dan tidak dipublikasikan otomatis"
     }
   },
   "permission": {
@@ -303,5 +328,37 @@
     "banner": "Komputer offline. Ini data yang dilaporkan komputer pada {time}.",
     "short": "Komputer offline · data dari {time}.",
     "queued": "{count} tindakan Anda masuk antrean dan dijalankan saat komputer kembali."
+  },
+  "tips": {
+    "text": "Belakangan Anda menyetujui \"{tool}\" {count} kali tanpa lewati, batal, atau gagal. Biarkan manajer mengerjakannya sendiri?",
+    "accept": "Biarkan otomatis",
+    "dismiss": "Tidak"
+  },
+  "plan": {
+    "title": "Rincian target",
+    "introProfit": "Sisa {days} hari, laba {done} / {goal}. Dengan efisiensi 7 hari terakhir, tiap hari perlu:",
+    "introGmv": "Sisa {days} hari, GMV {done} / {goal}. Dengan efisiensi 7 hari terakhir, tiap hari perlu:",
+    "need": "Perlu per hari",
+    "now": "7 hari terakhir per hari",
+    "dailyProfit": "Laba kontribusi",
+    "dailyGmv": "GMV iklan",
+    "dailySpend": "Biaya (ROI {roi})",
+    "dailyCreatives": "Video baru",
+    "status": {
+      "ahead": "Di depan",
+      "on_track": "Sesuai",
+      "behind": "Tertinggal",
+      "no_data": "Tidak ada data"
+    },
+    "advice": {
+      "ahead": "{gap}% di depan. Belum perlu menaikkan anggaran, jaga pasokan video.",
+      "on_track": "Sesuai rencana. Pertahankan ritme sekarang.",
+      "behind": "{gap}% tertinggal: manajer akan mendahulukan produk laris, menambah video, dan mengusulkan listing; menaikkan anggaran juga bisa dipertimbangkan.",
+      "no_data": ""
+    },
+    "noData": "Tidak ada data iklan 7 hari terakhir, target harian tidak bisa dihitung. Sinkronkan GMV MAX dulu.",
+    "noGoal": "Isi target GMV atau laba di kiri, manajer akan memecahnya jadi target harian.",
+    "missingCost": "Produk yang belanja iklan tanpa biaya",
+    "missingCostHint": "Tanpa biaya, laba tidak diketahui dan manajer tidak akan menaikkan anggarannya. Isi di pengaturan biaya GMV MAX."
   }
 }

@@ -226,6 +226,7 @@ export function installContentHubApi() {
     aiManagerUndo: managerCall(relay, 'aiManagerUndo', (id) => queueManagerDecision('undo', { target: String(id) })),
     aiManagerSaveSettings: managerCall(relay, 'aiManagerSaveSettings', (patch) => queueManagerDecision('saveSettings', { patch: (patch || {}) as AiManagerDecision['patch'] })),
     aiManagerAcknowledgeAlert: managerCall(relay, 'aiManagerAcknowledgeAlert', (id) => queueManagerDecision('acknowledgeAlert', { target: String(id) })),
+    aiManagerDismissTip: managerCall(relay, 'aiManagerDismissTip', (tool) => queueManagerDecision('dismissTip', { target: String(tool) })),
     aiManagerResumeTool: managerCall(relay, 'aiManagerResumeTool', (tool) => queueManagerDecision('resumeTool', { target: String(tool) })),
     aiManagerReview: managerCall(relay, 'aiManagerReview', async () => { throw new Error(OFFLINE_ONLY_DESKTOP) }),
     aiManagerAsk: managerCall(relay, 'aiManagerAsk', async () => { throw new Error(OFFLINE_ONLY_DESKTOP) }),

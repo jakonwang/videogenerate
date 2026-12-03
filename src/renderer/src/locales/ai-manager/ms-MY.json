@@ -51,7 +51,11 @@
     "authExpired": "Kebenaran iklan TikTok tamat pada {date}, data berhenti pada {day}. Benarkan semula dalam GMV MAX",
     "stale": "Data iklan berhenti pada {day}, sudah beberapa hari tidak disegerakkan",
     "recent": "7 hari lepas ({from}–{to})",
-    "recentGmv": "GMV 7 hari lepas {gmv}"
+    "recentGmv": "GMV 7 hari lepas {gmv}",
+    "profit": "Untung sumbangan bulan ini",
+    "profitRecent": "Untung sumbangan 7 hari lepas",
+    "coverage": "meliputi {pct}% jualan",
+    "missingCost": "{count} produk yang berbelanja belum ada kos"
   },
   "brief": {
     "title": "Ringkasan hari ini",
@@ -74,12 +78,14 @@
     "publish": "Terbitan",
     "ads": "Iklan",
     "reminder": "Peringatan",
-    "over": "Melebihi had"
+    "over": "Melebihi had",
+    "launch": "Penyenaraian"
   },
   "area": {
     "content": "Hasilkan video",
     "publish": "Terbitan",
-    "ads": "Iklan"
+    "ads": "Iklan",
+    "launch": "Penyenaraian"
   },
   "wait": {
     "suggest_mode": "Mod cadang sahaja",
@@ -174,16 +180,19 @@
     "ahead": "Capai {progress}% dengan {elapsed}% bulan berlalu, mendahului",
     "behind": "Capai {progress}% dengan {elapsed}% bulan berlalu, ketinggalan. Pengurus akan dahulukan produk laris",
     "noGoal": "Belum ada sasaran GMV. Dengan sasaran, pengurus memutuskan apa yang dibuat dahulu.",
-    "howUsed": "Pengurus hanya melaraskan dalam had yang anda tetapkan dan tidak pernah melepasinya."
+    "howUsed": "Pengurus hanya melaraskan dalam had yang anda tetapkan dan tidak pernah melepasinya.",
+    "profit": "Sasaran untung sumbangan bulan ini",
+    "profitHint": "Jika diisi, untung jadi utama: pengurus mengira sasaran harian daripada untung. Berdasarkan kos dalam GMV MAX."
   },
   "settings": {
     "areas": "Apa yang boleh diurus pengurus",
     "areaDesc": {
       "content": "Varian daripada video laris dan video baharu untuk yang merosot; video siap masuk peti semakan dahulu",
       "publish": "Menukar video yang diluluskan kepada draf terbitan; menerbitkan tetap perlukan pengesahan anda",
-      "ads": "Cadangan henti rugi dan tambah bajet GMV MAX, lalai perlukan kelulusan anda"
+      "ads": "Cadangan henti rugi dan tambah bajet GMV MAX, lalai perlukan kelulusan anda",
+      "launch": "Produk yang anda tandakan sebagai calon dalam kajian: gambar, teks penyenaraian dan video iklan sekali gus"
     },
-    "later": "Kajian produk, penyenaraian, stok dan pencipta akan datang dalam versi seterusnya.",
+    "later": "Carian kajian, stok dan pencipta akan datang dalam versi seterusnya.",
     "when": "Bila bekerja",
     "daily": "Semak kedai setiap hari",
     "dailyDesc": "Ketika komputer hidup, pelan harian dibuat pada masa ini",
@@ -216,7 +225,8 @@
     "pausedUntil": "sehingga {time}",
     "resume": "Buat automatik semula",
     "offlineAlarm": "Ingatkan saya apabila komputer mati",
-    "offlineAlarmDesc": "Jika komputer masih mati sejam selepas masa pelan harian, awan menghantar amaran Feishu (sekali sehari). Alamat bot Feishu disimpan dalam akaun awan anda."
+    "offlineAlarmDesc": "Jika komputer masih mati sejam selepas masa pelan harian, awan menghantar amaran Feishu (sekali sehari). Alamat bot Feishu disimpan dalam akaun awan anda.",
+    "markets": "Senarai di:"
   },
   "tool": {
     "variants": {
@@ -238,6 +248,21 @@
       "label": "Tambah bajet / besarkan",
       "desc": "Tambah bajet atau turunkan ROI sasaran untuk kempen untung",
       "guard": "Tidak di bawah margin minimum; cadangan bayangan sentiasa perlukan kelulusan"
+    },
+    "launch_product": {
+      "label": "Senaraikan produk",
+      "desc": "Calon kajian yang belum disenaraikan",
+      "guard": "Hanya membuat kandungan produk dan video, tidak menyenaraikan ke kedai sendiri"
+    },
+    "publish_submit": {
+      "label": "Hantar siaran",
+      "desc": "Agihkan draf yang belum disiarkan ke akaun matriks",
+      "guard": "Dijadualkan ikut had harian, jarak dan tempoh memanaskan akaun; setiap akaun dapat varian sendiri"
+    },
+    "clone_video": {
+      "label": "Klon video tular",
+      "desc": "Untuk produk yang kurang bahan iklan, klon video tular daripada kategori yang sama dari awal",
+      "guard": "Hanya video tular daripada kategori yang sama; produk dan rujukan yang sama tidak diulang; hasil masuk ke pustaka kandungan dan tidak diterbitkan secara automatik"
     }
   },
   "permission": {
@@ -303,5 +328,37 @@
     "banner": "Komputer di luar talian. Ini data yang dilaporkan komputer pada {time}.",
     "short": "Komputer di luar talian · data dari {time}.",
     "queued": "{count} tindakan anda dalam baris gilir dan dijalankan apabila komputer kembali."
+  },
+  "tips": {
+    "text": "Kebelakangan ini anda meluluskan \"{tool}\" {count} kali tanpa langkau, batal atau gagal. Biar pengurus buat sendiri?",
+    "accept": "Biar automatik",
+    "dismiss": "Tidak"
+  },
+  "plan": {
+    "title": "Pecahan sasaran",
+    "introProfit": "Tinggal {days} hari, untung {done} / {goal}. Ikut kecekapan 7 hari lepas, setiap hari perlu:",
+    "introGmv": "Tinggal {days} hari, GMV {done} / {goal}. Ikut kecekapan 7 hari lepas, setiap hari perlu:",
+    "need": "Perlu sehari",
+    "now": "7 hari lepas sehari",
+    "dailyProfit": "Untung sumbangan",
+    "dailyGmv": "GMV iklan",
+    "dailySpend": "Belanja (ROI {roi})",
+    "dailyCreatives": "Video baharu",
+    "status": {
+      "ahead": "Mendahului",
+      "on_track": "Ikut jadual",
+      "behind": "Ketinggalan",
+      "no_data": "Tiada data"
+    },
+    "advice": {
+      "ahead": "Mendahului {gap}%. Belum perlu tambah bajet, kekalkan bekalan video.",
+      "on_track": "Ikut jadual. Teruskan rentak sekarang.",
+      "behind": "Ketinggalan {gap}%: pengurus akan dahulukan produk laris, tambah video dan cadang penyenaraian; tambah bajet juga boleh dipertimbang.",
+      "no_data": ""
+    },
+    "noData": "Tiada data iklan 7 hari lepas, sasaran harian tidak dapat dikira. Segerakkan GMV MAX dahulu.",
+    "noGoal": "Isi sasaran GMV atau untung di kiri, pengurus akan memecahkannya kepada sasaran harian.",
+    "missingCost": "Produk yang berbelanja tanpa kos",
+    "missingCostHint": "Tanpa kos, untung tidak diketahui dan pengurus tidak akan tambah bajetnya. Isi dalam tetapan kos GMV MAX."
   }
 }

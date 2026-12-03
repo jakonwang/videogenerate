@@ -51,7 +51,11 @@
     "authExpired": "Ủy quyền quảng cáo TikTok đã hết hạn ngày {date}, dữ liệu dừng ở {day}. Hãy ủy quyền lại trong GMV MAX",
     "stale": "Dữ liệu quảng cáo dừng ở {day}, đã mấy ngày chưa đồng bộ",
     "recent": "7 ngày gần nhất ({from}–{to})",
-    "recentGmv": "GMV 7 ngày gần nhất {gmv}"
+    "recentGmv": "GMV 7 ngày gần nhất {gmv}",
+    "profit": "Lợi nhuận đóng góp tháng này",
+    "profitRecent": "Lợi nhuận đóng góp 7 ngày",
+    "coverage": "tính được {pct}% doanh số",
+    "missingCost": "{count} sản phẩm đang tiêu tiền chưa nhập giá vốn"
   },
   "brief": {
     "title": "Bản tin hôm nay",
@@ -74,12 +78,14 @@
     "publish": "Đăng",
     "ads": "Quảng cáo",
     "reminder": "Nhắc nhở",
-    "over": "Vượt giới hạn"
+    "over": "Vượt giới hạn",
+    "launch": "Lên sản phẩm"
   },
   "area": {
     "content": "Làm video",
     "publish": "Đăng bài",
-    "ads": "Quảng cáo"
+    "ads": "Quảng cáo",
+    "launch": "Lên sản phẩm"
   },
   "wait": {
     "suggest_mode": "Chế độ chỉ gợi ý",
@@ -174,16 +180,19 @@
     "ahead": "Đạt {progress}%, tháng đã qua {elapsed}%, đang vượt tiến độ",
     "behind": "Đạt {progress}%, tháng đã qua {elapsed}%, đang chậm, quản lý sẽ ưu tiên đẩy sản phẩm bán chạy",
     "noGoal": "Chưa đặt mục tiêu GMV. Có mục tiêu, quản lý sẽ đối chiếu để quyết định làm gì trước.",
-    "howUsed": "Quản lý chỉ điều chỉnh trong giới hạn bạn đặt, không tự vượt qua."
+    "howUsed": "Quản lý chỉ điều chỉnh trong giới hạn bạn đặt, không tự vượt qua.",
+    "profit": "Mục tiêu lợi nhuận đóng góp tháng này",
+    "profitHint": "Khi điền, lợi nhuận là chính: quản lý suy ra mục tiêu mỗi ngày từ lợi nhuận. Theo giá vốn nhập trong GMV MAX."
   },
   "settings": {
     "areas": "Quản lý được lo những việc gì",
     "areaDesc": {
       "content": "Làm biến thể theo video bán chạy, bổ sung video đang xuống; video xong vào hộp duyệt trước",
       "publish": "Biến video đã duyệt thành bản nháp đăng; đăng thật vẫn cần bạn xác nhận",
-      "ads": "Gợi ý cắt lỗ, tăng ngân sách của GMV MAX, mặc định đều cần bạn duyệt"
+      "ads": "Gợi ý cắt lỗ, tăng ngân sách của GMV MAX, mặc định đều cần bạn duyệt",
+      "launch": "Sản phẩm bạn đánh dấu ứng viên trong chọn sản phẩm: tạo ảnh, nội dung đăng và video quảng cáo một lần"
     },
-    "later": "Chọn sản phẩm, lên sản phẩm, tồn kho, KOL sẽ có ở các phiên bản sau.",
+    "later": "Tìm kiếm chọn sản phẩm, tồn kho, KOL sẽ có ở phiên bản sau.",
     "when": "Khi nào làm việc",
     "daily": "Mỗi ngày xem toàn cửa hàng",
     "dailyDesc": "Khi máy tính đang mở, đến giờ tự lập kế hoạch hôm nay",
@@ -216,7 +225,8 @@
     "pausedUntil": "đến {time}",
     "resume": "Tự làm lại",
     "offlineAlarm": "Nhắc tôi khi máy tính chưa bật",
-    "offlineAlarmDesc": "Quá giờ lập kế hoạch 1 tiếng mà máy tính chưa bật, đám mây gửi nhắc qua Feishu (mỗi ngày một lần). Địa chỉ bot Feishu sẽ được lưu vào tài khoản đám mây của bạn."
+    "offlineAlarmDesc": "Quá giờ lập kế hoạch 1 tiếng mà máy tính chưa bật, đám mây gửi nhắc qua Feishu (mỗi ngày một lần). Địa chỉ bot Feishu sẽ được lưu vào tài khoản đám mây của bạn.",
+    "markets": "Lên ở:"
   },
   "tool": {
     "variants": {
@@ -238,6 +248,21 @@
       "label": "Tăng ngân sách / mở rộng",
       "desc": "Thêm ngân sách hoặc giảm ROI mục tiêu cho chiến dịch có lãi",
       "guard": "Dưới biên lợi nhuận tối thiểu thì không tăng; gợi ý bóng luôn chờ bạn duyệt"
+    },
+    "launch_product": {
+      "label": "Lên sản phẩm",
+      "desc": "Ứng viên chọn sản phẩm chưa lên",
+      "guard": "Chỉ tạo nội dung và video, không tự đăng lên cửa hàng"
+    },
+    "publish_submit": {
+      "label": "Gửi đăng",
+      "desc": "Rải các bản nháp chưa đăng ra tài khoản ma trận",
+      "guard": "Xếp lịch theo giới hạn ngày, khoảng cách và thời gian nuôi tài khoản; mỗi tài khoản một biến thể"
+    },
+    "clone_video": {
+      "label": "Sao chép video viral",
+      "desc": "Với sản phẩm thiếu tư liệu quảng cáo, sao chép từ đầu một video viral cùng ngành hàng",
+      "guard": "Chỉ sao chép video viral cùng ngành hàng; không lặp lại cùng sản phẩm và cùng video tham khảo; video hoàn thành vào thư viện nội dung, không tự đăng"
     }
   },
   "permission": {
@@ -303,5 +328,37 @@
     "banner": "Máy tính đang ngoại tuyến, dưới đây là dữ liệu máy tính gửi lúc {time}.",
     "short": "Máy tính ngoại tuyến · dữ liệu lúc {time}.",
     "queued": "{count} thao tác của bạn đã xếp hàng, sẽ chạy khi máy tính trực tuyến."
+  },
+  "tips": {
+    "text": "Gần đây bạn đã duyệt «{tool}» {count} lần, không bỏ qua, không hoàn tác, không lỗi. Để quản lý tự làm nhé?",
+    "accept": "Để tự làm",
+    "dismiss": "Không cần"
+  },
+  "plan": {
+    "title": "Chia nhỏ mục tiêu",
+    "introProfit": "Còn {days} ngày, lợi nhuận {done} / {goal}. Theo hiệu quả 7 ngày qua, mỗi ngày cần:",
+    "introGmv": "Còn {days} ngày, GMV {done} / {goal}. Theo hiệu quả 7 ngày qua, mỗi ngày cần:",
+    "need": "Mỗi ngày cần",
+    "now": "7 ngày qua mỗi ngày",
+    "dailyProfit": "Lợi nhuận đóng góp",
+    "dailyGmv": "GMV quảng cáo",
+    "dailySpend": "Chi phí (ROI {roi})",
+    "dailyCreatives": "Video mới",
+    "status": {
+      "ahead": "Vượt",
+      "on_track": "Đúng tiến độ",
+      "behind": "Chậm",
+      "no_data": "Chưa có dữ liệu"
+    },
+    "advice": {
+      "ahead": "Vượt {gap}%. Chưa cần tăng ngân sách, giữ nguồn video là được.",
+      "on_track": "Đúng tiến độ, cứ làm như hiện tại.",
+      "behind": "Chậm {gap}%: quản lý sẽ ưu tiên đẩy sản phẩm bán chạy, bổ sung video, đề xuất lên sản phẩm; cũng có thể tăng ngân sách.",
+      "no_data": ""
+    },
+    "noData": "7 ngày qua không có dữ liệu quảng cáo nên chưa tính được. Hãy đồng bộ GMV MAX trước.",
+    "noGoal": "Điền mục tiêu GMV hoặc lợi nhuận bên trái, quản lý sẽ chia thành mục tiêu mỗi ngày.",
+    "missingCost": "Sản phẩm đang tiêu tiền chưa nhập giá vốn",
+    "missingCostHint": "Không có giá vốn thì không tính được lợi nhuận và quản lý sẽ không tăng ngân sách. Nhập trong phần giá vốn GMV MAX."
   }
 }

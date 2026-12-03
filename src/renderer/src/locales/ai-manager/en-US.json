@@ -51,7 +51,11 @@
     "authExpired": "TikTok ads authorization expired on {date}, data stops at {day}. Re-authorize in GMV MAX",
     "stale": "Ad data stops at {day}, not synced for several days",
     "recent": "Last 7 days ({from}–{to})",
-    "recentGmv": "Last 7 days GMV {gmv}"
+    "recentGmv": "Last 7 days GMV {gmv}",
+    "profit": "Contribution profit this month",
+    "profitRecent": "Contribution profit, last 7 days",
+    "coverage": "covers {pct}% of sales",
+    "missingCost": "{count} spending products have no cost"
   },
   "brief": {
     "title": "Today's brief",
@@ -74,12 +78,14 @@
     "publish": "Publishing",
     "ads": "Ads",
     "reminder": "Reminders",
-    "over": "Over limit"
+    "over": "Over limit",
+    "launch": "Listing"
   },
   "area": {
     "content": "Creatives",
     "publish": "Publishing",
-    "ads": "Ads"
+    "ads": "Ads",
+    "launch": "Listing"
   },
   "wait": {
     "suggest_mode": "Suggest only",
@@ -174,16 +180,19 @@
     "ahead": "{progress}% done with {elapsed}% of the month gone, ahead of pace",
     "behind": "{progress}% done with {elapsed}% of the month gone, behind pace. The manager will push winners first",
     "noGoal": "No GMV goal yet. With a goal, the manager decides what to do first against it.",
-    "howUsed": "The manager only adjusts within the limits you set and never goes past them."
+    "howUsed": "The manager only adjusts within the limits you set and never goes past them.",
+    "profit": "Contribution profit goal this month",
+    "profitHint": "When set, profit leads: the manager works out the daily target from profit. Based on the costs in GMV MAX."
   },
   "settings": {
     "areas": "What the manager may handle",
     "areaDesc": {
       "content": "Variants of winners and fresh creatives for tired ones. Finished videos go to the review inbox first",
       "publish": "Turns approved videos into publish drafts. You still confirm before anything is posted",
-      "ads": "GMV MAX stop-loss and budget increase suggestions, both need your approval by default"
+      "ads": "GMV MAX stop-loss and budget increase suggestions, both need your approval by default",
+      "launch": "Products you marked as candidates in research: images, listing copy and ad videos in one go"
     },
-    "later": "Product research, listing, inventory and creators come in later versions.",
+    "later": "Research searches, inventory and creators come in later versions.",
     "when": "When it works",
     "daily": "Daily shop check",
     "dailyDesc": "While the computer is on, the daily plan is made at this time",
@@ -216,7 +225,8 @@
     "pausedUntil": "until {time}",
     "resume": "Act again",
     "offlineAlarm": "Alert me when the computer is off",
-    "offlineAlarmDesc": "If the computer is still off an hour after the daily plan time, the cloud sends a Feishu alert (once a day). This stores the Feishu bot address in your cloud account."
+    "offlineAlarmDesc": "If the computer is still off an hour after the daily plan time, the cloud sends a Feishu alert (once a day). This stores the Feishu bot address in your cloud account.",
+    "markets": "List in:"
   },
   "tool": {
     "variants": {
@@ -238,6 +248,21 @@
       "label": "Raise budget / scale",
       "desc": "More budget or lower target ROI for profitable campaigns",
       "guard": "Nothing below your minimum margin; shadow suggestions always need approval"
+    },
+    "launch_product": {
+      "label": "List product",
+      "desc": "Research candidates not listed yet",
+      "guard": "Creates product content and videos only, never lists in the shop by itself"
+    },
+    "publish_submit": {
+      "label": "Submit posts",
+      "desc": "Spread unposted drafts across matrix accounts",
+      "guard": "Scheduled within each account's daily limit, gap and warm-up; each account gets its own variant"
+    },
+    "clone_video": {
+      "label": "Clone a hit video",
+      "desc": "For products short on ads, clone a hit video from the same category from scratch",
+      "guard": "Only hits from the same category; never the same product and reference twice; finished videos go to the content library and are not published automatically"
     }
   },
   "permission": {
@@ -303,5 +328,37 @@
     "banner": "The computer is offline. Showing data it reported at {time}.",
     "short": "Computer offline · data from {time}.",
     "queued": "{count} of your actions are queued and run when it is back."
+  },
+  "tips": {
+    "text": "You approved \"{tool}\" {count} times lately with no skip, undo or failure. Let the manager do it on its own?",
+    "accept": "Let it act",
+    "dismiss": "No thanks"
+  },
+  "plan": {
+    "title": "Goal breakdown",
+    "introProfit": "{days} days left, profit {done} / {goal}. At the last 7 days' efficiency, each day needs:",
+    "introGmv": "{days} days left, GMV {done} / {goal}. At the last 7 days' efficiency, each day needs:",
+    "need": "Needed per day",
+    "now": "Last 7 days per day",
+    "dailyProfit": "Contribution profit",
+    "dailyGmv": "Ad GMV",
+    "dailySpend": "Spend (ROI {roi})",
+    "dailyCreatives": "New creatives",
+    "status": {
+      "ahead": "Ahead",
+      "on_track": "On track",
+      "behind": "Behind",
+      "no_data": "No data"
+    },
+    "advice": {
+      "ahead": "{gap}% ahead. No need to raise budgets, just keep creatives coming.",
+      "on_track": "On track. Keep the current pace.",
+      "behind": "{gap}% behind: the manager will push winners, add creatives and suggest listings first; a budget increase may also help.",
+      "no_data": ""
+    },
+    "noData": "No ad data in the last 7 days, so daily targets cannot be worked out. Sync GMV MAX first.",
+    "noGoal": "Fill in a GMV or profit goal on the left and the manager breaks it into daily targets.",
+    "missingCost": "Spending products without a cost",
+    "missingCostHint": "Without a cost the profit is unknown and the manager will not raise their budget. Fill it in under GMV MAX costs."
   }
 }
