@@ -123,12 +123,10 @@ export const router = createRouter({
     ...(isWeb ? [{ path: '/launch', ...desktopPage(() => import('@desktop-views/ProductLaunchView.vue'), () => import('./lib/desktopApi/productLaunch')), meta: { tabs: false } }] : []),
     isWeb ? { path: '/review', ...desktopPage(() => import('@desktop-views/ReviewInboxView.vue')), meta: { tabs: false } } : { path: '/review', component: () => import('./views/ReviewView.vue'), meta: { tabs: false } },
     { path: '/insights', ...desktopPage(() => import('@desktop-views/InsightsView.vue')), meta: { tabs: false }, beforeEnter: () => (isWeb ? true : '/business?tab=insights') },
-    // Web: 复刻 is the desktop page through the computer when it is online (cloud 复刻 when it is not).
-    { path: '/clone', component: isWeb ? () => import('./views/web/WebClone.vue') : () => import('./views/CloneListView.vue'), meta: { tabs: false } },
+    // 复刻（网页和手机 App 一样）：电脑端同一个复刻页面，在服务器复刻引擎上跑；以前旧版做的项目在 /clone/cloud，打开时自动用旧页面。
+    { path: '/clone', component: () => import('./views/web/WebClone.vue'), meta: { tabs: false } },
     { path: '/clone/cloud', component: () => import('./views/web/WebCloneList.vue').then((m) => m.default as Component), meta: { tabs: false } },
-    isWeb
-      ? { path: '/clone/:projectId', component: () => import('./views/web/WebCloneProject.vue').then((m) => m.default as Component), meta: { tabs: false } }
-      : { path: '/clone/:id', component: () => import('./views/CloneProjectView.vue'), meta: { tabs: false } },
+    { path: '/clone/:projectId', component: () => import('./views/web/WebCloneProject.vue').then((m) => m.default as Component), meta: { tabs: false } },
     { path: '/producer', component: () => import('./views/ProducerView.vue'), meta: { tabs: false } },
     // Web: each video tool has its own desktop-style page; the App keeps the shared VideoToolView.
     // Web: the desktop 直播切片 page itself, backed by the web liveSlicer API (cloud analyze / export).

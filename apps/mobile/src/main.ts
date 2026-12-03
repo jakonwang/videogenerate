@@ -47,6 +47,10 @@ async function boot() {
   if (isWeb) {
     // 电脑端的选品方案页面在网页上原样复用：window.api 换成走云同步的网页版。
     installResearchApi()
+  }
+  // 电脑端页面的替身：网页全部用；手机 App 的复刻也是电脑端同一个页面（在服务器复刻引擎上跑），一样要装。
+  // App 自己的页面不读 window.api，装上不影响它们。
+  {
     installDesktopRelayApi()
     // 工作台 / 审核收件箱 / 数据复盘 / 账号与会员：电脑端页面原样复用，数据来自网页同步
     installContentHubApi()
