@@ -843,6 +843,7 @@ const api = {
   productCodes: {
     overview: () => ipcRenderer.invoke('productCodes:overview') as Promise<ProductCodeOverview>,
     links: (code: string) => ipcRenderer.invoke('productCodes:links', code) as Promise<ProductCodeLink[]>,
+    ofProducts: (ids: string[]) => ipcRenderer.invoke('productCodes:ofProducts', ids) as Promise<Record<string, { codes: string[]; image?: string; title: string }>>,
     next: (payload: { start: string; count?: number; reserved?: string[] }) => ipcRenderer.invoke('productCodes:next', payload) as Promise<string[]>,
     stats: () => ipcRenderer.invoke('productCodes:stats') as Promise<CodeStatsOverview>,
     detail: (code: string) => ipcRenderer.invoke('productCodes:detail', code) as Promise<CodeStatsDetail | null>,

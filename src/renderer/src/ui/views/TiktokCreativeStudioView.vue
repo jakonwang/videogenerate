@@ -247,6 +247,38 @@ async function usePublisherPreviewLink(link: ProductCodeLink) {
     publisherPreviewLinkBusy.value = "";
   }
 }
+/** 店铺商品 ID → 款号 / 商品图，让每行一眼看出选的是哪个款 */
+const publisherProductCodes = ref<Record<string, { codes: string[]; image?: string; title: string }>>({});
+const publisherProductCodeIds = computed(() =>
+  [...new Set(publisherTasks.value.map((item) => String(item.productId || "")).filter(Boolean))].sort().join(","),
+);
+watch(publisherProductCodeIds, async (joined) => {
+  const ids = joined ? joined.split(",").filter((id) => !(id in publisherProductCodes.value)) : [];
+  if (!ids.length || !window.api.productCodes?.ofProducts) return;
+  try {
+    const found = await window.api.productCodes.ofProducts(ids);
+    const next = { ...publisherProductCodes.value };
+    for (const id of ids) next[id] = found?.[id] || { codes: [], title: "" };
+    publisherProductCodes.value = next;
+  } catch {
+    /* 款号只是辅助信息，查不到就只显示商品名 */
+  }
+}, { immediate: true });
+function publisherRowProduct(item: any) {
+  const id = String(item?.productId || "");
+  if (!id) return null;
+  const known = publisherProductCodes.value[id];
+  const shop = publisherProducts.value.find((product) => String(product.id) === id);
+  const title = item.productTitle || shop?.title || shop?.name || known?.title || id;
+  const code = known?.codes?.length ? known.codes.join(" / ") : codeFromTitle(title) || "";
+  const rawImage = known?.image || shop?.coverImagePath || shop?.imageUrl || shop?.image || shop?.cover_url || shop?.image_url || "";
+  return { id, title, code, image: rawImage ? previewSrc(rawImage) : "" };
+}
+function publisherRowProductTip(item: any) {
+  const product = publisherRowProduct(item);
+  if (!product) return "";
+  return [product.code ? `款号 ${product.code}` : "", product.title, `商品 ID ${product.id}`].filter(Boolean).join("\n");
+}
 function copyPublisherProductId(id: string) {
   void navigator.clipboard?.writeText(id).then(() => { notice.value = `已复制商品 ID ${id}`; });
 }
@@ -3385,8 +3417,23 @@ onBeforeUnmount(() => {
                   <small v-if="item.description">{{ item.description }}</small>
                 </div>
                 <div class="pub-links">
-                  <button type="button" class="pub-link" :class="{ 'is-empty': !item.productTitle }" :disabled="item.state === 'published'" @click="publisherEditId = item.id; openPublisherSelector('product')">
-                    <Package :size="13" /><span>{{ item.productTitle || "选择商品" }}</span>
+                  <button
+                    v-if="publisherRowProduct(item)"
+                    type="button"
+                    class="pub-link pub-link--product"
+                    :disabled="item.state === 'published'"
+                    :title="publisherRowProductTip(item)"
+                    @click="publisherEditId = item.id; openPublisherSelector('product')"
+                  >
+                    <img v-if="publisherRowProduct(item)!.image" class="pub-link__thumb" :src="publisherRowProduct(item)!.image" alt="" loading="lazy" />
+                    <Package v-else :size="13" />
+                    <span class="pub-link__body">
+                      <b v-if="publisherRowProduct(item)!.code" class="pub-link__code">{{ publisherRowProduct(item)!.code }}</b>
+                      <span class="pub-link__title">{{ publisherRowProduct(item)!.title }}</span>
+                    </span>
+                  </button>
+                  <button v-else type="button" class="pub-link is-empty" :disabled="item.state === 'published'" @click="publisherEditId = item.id; openPublisherSelector('product')">
+                    <Package :size="13" /><span>选择商品</span>
                   </button>
                   <small v-if="item.music?.title" class="pub-links__music"><Music2 :size="11" />{{ item.music.title }}</small>
                 </div>
@@ -4777,7 +4824,11 @@ onBeforeUnmount(() => {
                 alt="product" /><Package v-else class="h-5 w-5" /></span
             ><span
               ><strong>{{ item.title || item.name }}</strong
-              ><small>{{ item.id }}</small></span
+              ><small
+                ><template v-if="publisherProductCodes[String(item.id)]?.codes?.length || codeFromTitle(item.title || item.name)"
+                  >款号 {{ publisherProductCodes[String(item.id)]?.codes?.join(" / ") || codeFromTitle(item.title || item.name) }} · </template
+                >{{ item.id }}</small
+              ></span
             ><CheckCircle2
               v-if="publisherProduct === item.id"
               class="publisher-option-check h-4 w-4"

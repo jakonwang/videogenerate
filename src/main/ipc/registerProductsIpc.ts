@@ -17,6 +17,7 @@ export function registerProductsIpc(ipcMain: IpcMain) {
   })
   ipcMain.handle('productCodes:overview', async () => productCodesService.overview())
   ipcMain.handle('productCodes:links', async (_e, code: string) => productCodesService.links(code))
+  ipcMain.handle('productCodes:ofProducts', async (_e, ids: string[]) => productCodesService.ofProducts(ids))
   ipcMain.handle('productCodes:next', async (_e, payload: { start: string; count?: number; reserved?: string[] }) => productCodesService.next(payload))
   ipcMain.handle('productCodes:stats', async () => productCodesService.stats())
   ipcMain.handle('productCodes:detail', async (_e, code: string) => productCodesService.detail(code))

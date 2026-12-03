@@ -103,6 +103,11 @@ button.pub-video__poster:focus-visible .pub-video__play { opacity: 1; }
 .pub-link:hover:not(:disabled) svg { color: var(--vg-accent); }
 .pub-link.is-empty { border-style: dashed; background: transparent; color: var(--theme-text-muted); }
 .pub-link:disabled { cursor: default; }
+.pub-link--product { height: auto; min-height: 26px; padding: 4px 9px 4px 4px; text-align: left; }
+.pub-link__thumb { flex-shrink: 0; width: 34px; height: 34px; border-radius: 5px; object-fit: cover; background: var(--theme-panel); }
+.pub-link__body { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.pub-link__code { color: var(--vg-accent); font-size: 12px; font-weight: 700; letter-spacing: .02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pub-link__title { color: var(--theme-text-secondary); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pub-links__music { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; color: var(--theme-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .pub-time { font-size: 12px; color: var(--theme-text-secondary); font-variant-numeric: tabular-nums; white-space: nowrap; }

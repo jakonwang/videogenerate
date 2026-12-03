@@ -257,6 +257,23 @@ export const productCodesService = {
     return (await load()).match.links.get(key) || []
   },
 
+  /** 店铺商品 ID → 款号和商品图：发布中心选了商品后告诉用户是哪个款 */
+  async ofProducts(ids: string[]): Promise<Record<string, { codes: string[]; image?: string; title: string }>> {
+    const wanted = new Set((Array.isArray(ids) ? ids : []).map(String).filter(Boolean))
+    const result: Record<string, { codes: string[]; image?: string; title: string }> = {}
+    if (!wanted.size) return result
+    for (const [code, list] of (await load()).match.links) {
+      for (const link of list) {
+        if (!wanted.has(link.productId)) continue
+        const entry = (result[link.productId] ||= { codes: [], title: link.title })
+        if (!entry.codes.includes(code)) entry.codes.push(code)
+        if (!entry.image && link.image) entry.image = link.image
+      }
+    }
+    for (const entry of Object.values(result)) entry.codes.sort()
+    return result
+  },
+
   /** 全部款号 → 店铺商品 ID（跨店合并），给广告、达人数据用；只含单独成款的商品，避免混入别的款 */
   async storeProductIds(): Promise<Map<string, string[]>> {
     const { match } = await load()
