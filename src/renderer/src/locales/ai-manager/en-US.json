@@ -137,7 +137,21 @@
   },
   "approvals": {
     "empty": "Nothing needs your approval right now.",
-    "decided": "Handled today"
+    "decided": "Handled today",
+    "sortHint": "Most urgent first",
+    "groupCount": "{count}",
+    "merged": "Similar reminders merged",
+    "costGroup": "{count} products have no cost set",
+    "costWhy": "Profit can't be calculated, so the manager won't raise their budgets",
+    "costTotal": "Total spend",
+    "allGotIt": "Got it, all",
+    "fillCost": "Set costs",
+    "fillOne": "Set",
+    "summary": "Waiting on you",
+    "summaryCount": "to approve · {remind} reminders",
+    "expireIn": "The oldest expires in {hours} h if not handled",
+    "undoable": "Can be undone",
+    "rules": "Rules the manager follows"
   },
   "log": {
     "today": "Today",
@@ -155,7 +169,14 @@
     "open": "Open",
     "empty": "The manager has not done anything in this period.",
     "checked": "Checked after 7 days: {text}",
-    "watching": "Checked automatically after 7 days"
+    "watching": "Checked automatically after 7 days",
+    "yesterday": "Yesterday",
+    "count": "{count}",
+    "unit": "actions",
+    "hit": "7-day check: worked",
+    "miss": "7-day check: didn't work",
+    "waitCheck": "Awaiting 7-day check",
+    "canUndo": "Can still undo"
   },
   "by": {
     "auto": "Automatic",

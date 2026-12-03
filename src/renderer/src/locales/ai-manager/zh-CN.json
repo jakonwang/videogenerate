@@ -137,7 +137,21 @@
   },
   "approvals": {
     "empty": "现在没有要你批准的事。",
-    "decided": "今天处理过的"
+    "decided": "今天处理过的",
+    "sortHint": "按要紧程度排",
+    "groupCount": "{count} 条",
+    "merged": "同类已合并成一条",
+    "costGroup": "{count} 个商品没填成本",
+    "costWhy": "算不出利润，店长不会给它们加预算",
+    "costTotal": "合计花费",
+    "allGotIt": "都知道了",
+    "fillCost": "去填成本",
+    "fillOne": "填",
+    "summary": "等你拍板",
+    "summaryCount": "条要同意 · {remind} 条提醒",
+    "expireIn": "最早一条还剩 {hours} 小时，到时没处理自动作废",
+    "undoable": "能撤销",
+    "rules": "店长守的规矩"
   },
   "log": {
     "today": "今天",
@@ -155,7 +169,14 @@
     "open": "去看看",
     "empty": "这段时间店长还没做过事。",
     "checked": "7 天后核对：{text}",
-    "watching": "做完满 7 天自动核对效果"
+    "watching": "做完满 7 天自动核对效果",
+    "yesterday": "昨天",
+    "count": "{count} 件",
+    "unit": "件事",
+    "hit": "7 天后核对：做对了",
+    "miss": "7 天后核对：没做对",
+    "waitCheck": "等 7 天核对",
+    "canUndo": "还能撤销的"
   },
   "by": {
     "auto": "自动",

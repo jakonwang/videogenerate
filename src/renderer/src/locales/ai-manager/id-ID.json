@@ -133,7 +133,21 @@
   },
   "approvals": {
     "empty": "Saat ini tidak ada yang perlu Anda setujui.",
-    "decided": "Ditangani hari ini"
+    "decided": "Ditangani hari ini",
+    "sortHint": "Paling mendesak dulu",
+    "groupCount": "{count} item",
+    "merged": "Pengingat sejenis digabung",
+    "costGroup": "{count} produk belum diisi biaya",
+    "costWhy": "Laba tak bisa dihitung, anggaran tidak akan dinaikkan",
+    "costTotal": "Total belanja",
+    "allGotIt": "Mengerti semua",
+    "fillCost": "Isi biaya",
+    "fillOne": "Isi",
+    "summary": "Menunggu Anda",
+    "summaryCount": "perlu disetujui · {remind} pengingat",
+    "expireIn": "Yang tertua kedaluwarsa dalam {hours} jam",
+    "undoable": "Bisa dibatalkan",
+    "rules": "Aturan yang dipatuhi manajer"
   },
   "log": {
     "today": "Hari ini",
@@ -149,7 +163,14 @@
     "undo": "Batalkan",
     "openRun": "Lihat progres",
     "open": "Buka",
-    "empty": "Manajer belum mengerjakan apa pun dalam periode ini."
+    "empty": "Manajer belum mengerjakan apa pun dalam periode ini.",
+    "yesterday": "Kemarin",
+    "count": "{count} item",
+    "unit": "tindakan",
+    "hit": "Cek 7 hari: berhasil",
+    "miss": "Cek 7 hari: tidak berhasil",
+    "waitCheck": "Menunggu cek 7 hari",
+    "canUndo": "Masih bisa dibatalkan"
   },
   "by": {
     "auto": "Otomatis",

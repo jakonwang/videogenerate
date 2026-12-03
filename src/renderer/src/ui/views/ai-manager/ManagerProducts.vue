@@ -46,7 +46,7 @@ const roiText = (value: number) => (value ? value.toFixed(2) : '—')
             <small>{{ t(`aiManager.products.quadHint.${key}`) }}</small>
           </button>
         </div>
-        <div class="aim-products__wrap">
+        <div class="aim-products__wrap" :class="{ 'is-fixed': !compact }">
           <table class="aim-table">
             <thead>
               <tr>
@@ -110,6 +110,9 @@ const roiText = (value: number) => (value ? value.toFixed(2) : '—')
 .aim-quad b { font-size: 22px; font-weight: 800; color: var(--q); }
 .aim-quad small { grid-column: 1 / -1; font-size: 11.5px; color: var(--theme-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .aim-products__wrap { overflow-x: auto; }
+/* 商品标签页：四类卡和表头不动，只滚商品列表 */
+.aim-products__wrap.is-fixed { max-height: max(320px, calc(100vh - 460px)); overflow-y: auto; overscroll-behavior: contain; }
+.aim-products__wrap.is-fixed thead th { position: sticky; top: 0; z-index: 1; }
 .aim-products__name { display: flex; align-items: center; gap: 10px; min-width: 150px; }
 .aim-products__text { display: flex; flex-direction: column; min-width: 0; }
 .aim-products__text b { max-width: 220px; overflow: hidden; color: var(--theme-text); font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }

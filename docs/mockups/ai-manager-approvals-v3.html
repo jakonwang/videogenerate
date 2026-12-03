@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>AI 店长 · 待批准 v3 效果图</title>
+<style>
+/* 色值取自 src/renderer/src/design-system/themes.css（dark-teal），视觉语言沿用 ai-manager-v2.html */
+:root{
+  --root:#030c0f;--shell:#061316;--panel:#0b191e;--soft:#12252b;--input:#08151a;
+  --border:#1b3137;--ctrl:#2e484f;--div:#162a30;
+  --text:#f5faf9;--sec:#ccd8d8;--mut:#90a5a8;
+  --acc:#12cfa1;--acc-txt:#5eecc8;--green:#1fdcab;--blue:#60a5fa;--amber:#fbbf24;--red:#f87171;--violet:#a78bfa;
+  --glow:color-mix(in srgb,var(--acc) 38%,transparent);
+}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(900px 500px at 70% -10%,rgba(18,207,161,.08),transparent 60%),var(--shell);color:var(--text);font:14px/1.55 "PingFang SC","Microsoft YaHei UI","Microsoft YaHei",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.num{font-variant-numeric:tabular-nums}.mut{color:var(--mut)}.up{color:var(--green)}.dn{color:var(--red)}
+main{padding:20px 28px 40px;max-width:1500px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+
+/* 页头（与现有一致，插画靠右贴住按钮，不再悬在中间） */
+.head{display:flex;align-items:center;gap:16px}
+.head__icon{width:54px;height:54px;border-radius:15px;display:grid;place-items:center;background:linear-gradient(145deg,#19dcae,#0b8f72);color:#fff;box-shadow:0 8px 24px -8px var(--glow)}
+.head__icon svg{width:26px;height:26px}
+.head h1{margin:0;font-size:26px;font-weight:800;display:flex;align-items:center;gap:12px}
+.head p{margin:4px 0 0;color:var(--sec);font-size:14px}
+.run{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:999px;font-size:12.5px;font-weight:600;color:var(--acc-txt);background:rgba(18,207,161,.14);border:1px solid rgba(18,207,161,.4)}
+.run::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--acc);box-shadow:0 0 8px var(--acc)}
+.head__r{margin-left:auto;display:flex;align-items:center;gap:10px}
+.seg{display:inline-flex;padding:3px;border-radius:10px;background:var(--input);border:1px solid var(--border)}
+.seg span{height:30px;padding:0 13px;display:grid;place-items:center;border-radius:8px;font-size:13.5px;color:var(--sec)}
+.seg span.on{background:var(--soft);color:var(--text);font-weight:700;box-shadow:inset 0 0 0 1px var(--ctrl)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:0 14px;border-radius:9px;border:1px solid var(--ctrl);background:var(--soft);color:var(--text);font:inherit;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer}
+.btn.p{background:linear-gradient(135deg,#19dcae,#0ea888);border-color:transparent;color:#fff;box-shadow:0 6px 20px -8px var(--glow)}
+.btn.sm{height:28px;padding:0 10px;font-size:12.5px;border-radius:8px}
+.btn.gh{background:transparent;border-color:transparent;color:var(--mut)}
+.btn.ol{background:transparent}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--div)}
+.tabs span{position:relative;height:44px;display:inline-flex;align-items:center;gap:7px;padding:0 14px;color:var(--sec);font-size:14.5px}
+.tabs span.on{color:var(--text);font-weight:700}
+.tabs span.on::after{content:"";position:absolute;left:12px;right:12px;bottom:-1px;height:2px;border-radius:2px;background:var(--acc);box-shadow:0 0 10px var(--acc)}
+.cnt{min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:rgba(251,191,36,.18);color:var(--amber);font-size:11.5px;font-weight:700;display:inline-grid;place-items:center}
+
+/* 12 栏：左 8 列清单，右 4 列汇总 */
+.grid{display:grid;grid-template-columns:minmax(0,8fr) minmax(0,4fr);gap:16px;align-items:start}
+.card{background:linear-gradient(180deg,rgba(18,37,43,.55),var(--panel));border:1px solid var(--border);border-radius:16px;overflow:hidden}
+.card__hd{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--div)}
+.card__hd h3{margin:0;font-size:15.5px;display:flex;align-items:center;gap:8px}
+.card__hd h3 svg{color:var(--acc)}
+.card__hd .r{margin-left:auto;display:flex;align-items:center;gap:10px}
+
+.chips{display:flex;gap:6px}
+.chip{height:28px;padding:0 12px;border-radius:999px;border:1px solid var(--ctrl);color:var(--mut);font-size:12.5px;display:inline-flex;align-items:center;gap:6px}
+.chip.on{border-color:rgba(18,207,161,.55);background:rgba(18,207,161,.12);color:var(--acc-txt);font-weight:600}
+
+/* 分组带（表头色带） */
+.band{display:flex;align-items:center;gap:8px;padding:8px 18px;font-size:12.5px;font-weight:700;color:var(--sec);background:linear-gradient(90deg,rgba(18,207,161,.12),transparent 70%);border-bottom:1px solid var(--div)}
+.band.amber{background:linear-gradient(90deg,rgba(251,191,36,.12),transparent 70%)}
+.band .dot{width:8px;height:8px;border-radius:50%;background:var(--acc)}
+.band.amber .dot{background:var(--amber)}
+.band small{font-weight:400;color:var(--mut);margin-left:auto}
+
+/* 一行一条：图 | 做什么+为什么 | 依据 | 操作（列宽固定，全部对齐） */
+.row{display:grid;grid-template-columns:52px minmax(0,1fr) 230px 168px;gap:16px;align-items:center;padding:14px 18px;border-bottom:1px solid var(--div)}
+.row:hover{background:rgba(18,207,161,.04)}
+.pic{width:52px;height:52px;border-radius:10px;border:1px solid var(--border);background:#0d1c21 center/cover;display:grid;place-items:center;color:var(--acc)}
+.pic.vid{position:relative}
+.pic.vid::after{content:"";position:absolute;right:4px;bottom:4px;width:16px;height:16px;border-radius:5px;background:rgba(0,0,0,.6) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'><path d='M8 5v14l11-7z'/></svg>") center/10px no-repeat}
+.what b{font-size:14px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.what p{margin:2px 0 0;font-size:12.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag{display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:5px;font-size:11px;font-weight:700;margin-left:6px;vertical-align:2px}
+.tag.g{background:rgba(31,220,171,.16);color:var(--green)}.tag.a{background:rgba(251,191,36,.16);color:var(--amber)}
+.ev{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:var(--mut)}
+.ev span{display:flex;justify-content:space-between;gap:10px}
+.ev b{color:var(--text);font-weight:600}
+.ev s{color:var(--mut);margin-right:4px}
+.act{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.act .bt{display:flex;gap:6px}
+.act small{font-size:11.5px;color:var(--mut)}
+
+/* 合并提醒：3 条同类 → 一行 + 展开小表 */
+.mini{margin:0 18px 14px 86px;border:1px solid var(--div);border-radius:10px;overflow:hidden}
+.mini div{display:grid;grid-template-columns:40px 1fr 160px 72px;align-items:center;gap:12px;padding:8px 12px;font-size:12.5px;border-bottom:1px solid var(--div)}
+.mini div:last-child{border-bottom:0}
+.mini .p{width:28px;height:28px;border-radius:7px;background:#0d1c21 center/cover;border:1px solid var(--border)}
+.mini .m{text-align:right}
+
+/* 右侧 */
+.side{display:flex;flex-direction:column;gap:16px}
+.sum{padding:18px}
+.sum .big{font-size:30px;font-weight:800;line-height:1.1}
+.sum .big small{font-size:14px;color:var(--mut);font-weight:500;margin-left:6px}
+.kv{display:grid;grid-template-columns:1fr auto;gap:10px 12px;margin:14px 0 16px;font-size:13px}
+.kv span{color:var(--mut)}.kv b{text-align:right}
+.bar{height:6px;border-radius:3px;background:var(--soft);overflow:hidden;margin-top:12px}
+.bar i{display:block;height:100%;width:22%;background:linear-gradient(90deg,var(--amber),#f59e0b)}
+.sum .btn{width:100%}
+.rules{padding:6px 18px 14px;font-size:12.5px;color:var(--mut)}
+.rules li{margin:8px 0;display:flex;gap:8px}
+.rules li svg{color:var(--acc);margin-top:2px}
+.rules ul{list-style:none;padding:0;margin:0}
+.dec{padding:4px 0}
+.dec div{display:grid;grid-template-columns:1fr auto;gap:8px;padding:9px 18px;font-size:12.5px;border-bottom:1px solid var(--div)}
+.dec div:last-child{border-bottom:0}
+.dec b{font-weight:500;color:var(--sec)}
+.pill{height:20px;padding:0 8px;border-radius:999px;font-size:11px;display:inline-grid;place-items:center;background:var(--soft);color:var(--mut)}
+.pill.g{background:rgba(31,220,171,.14);color:var(--green)}
+.note{max-width:1500px;margin:0 auto;padding:0 28px 40px;color:var(--mut);font-size:13px}
+.note b{color:var(--sec)}
+</style>
+</head>
+<body>
+<main>
+  <div class="head">
+    <span class="head__icon"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9 13v1M15 13v1"/></svg></span>
+    <div>
+      <h1>AI 店长 <span class="run">运行中</span></h1>
+      <p>每天 9:00 看一遍全店；权限内的自己做，超出的等你批准</p>
+    </div>
+    <div class="head__r">
+      <span class="mut" style="font-size:13.5px">工作方式</span>
+      <span class="seg"><span class="on">只建议</span><span>权限内自动做</span></span>
+      <button class="btn">暂停</button>
+      <button class="btn p">现在看一遍</button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <span>总览</span><span class="on">待批准 <i class="cnt">5</i></span><span>商品</span><span>素材</span><span>决策效果</span><span>做过的事</span><span>目标</span><span>设置</span>
+  </div>
+
+  <div class="grid">
+    <!-- 左：清单 -->
+    <section class="card">
+      <div class="card__hd">
+        <div class="chips"><span class="chip on">全部 5</span><span class="chip">出素材 2</span><span class="chip">提醒 3</span></div>
+        <div class="r"><span class="mut" style="font-size:12.5px">按要紧程度排</span></div>
+      </div>
+
+      <div class="band"><i class="dot"></i>出素材 · 2 条 <small>同意后生成变体，走生成额度</small></div>
+
+      <div class="row">
+        <span class="pic vid" style="background-image:linear-gradient(135deg,#2a3a3e,#0f1e22)"></span>
+        <div class="what">
+          <b>给 A-111 补一批变体<span class="tag g">出素材</span></b>
+          <p>主力素材「尾号 6132」ROI 从 3.31 跌到 0.74，已破底线</p>
+        </div>
+        <div class="ev num">
+          <span>花费占比 <b>18%</b></span>
+          <span>ROI <b><s>3.31</s><em class="dn" style="font-style:normal">0.74</em></b></span>
+          <span>把握 <b class="up">●●●○</b></span>
+        </div>
+        <div class="act">
+          <div class="bt"><button class="btn sm gh">不要</button><button class="btn sm p">同意</button></div>
+          <small>做了不能撤销</small>
+        </div>
+      </div>
+
+      <div class="row">
+        <span class="pic vid" style="background-image:linear-gradient(135deg,#33302a,#11191b)"></span>
+        <div class="what">
+          <b>给 D-10 补一批变体<span class="tag g">出素材</span></b>
+          <p>主力素材「尾号 0117」占 20% 花费，ROI 已经掉到 0</p>
+        </div>
+        <div class="ev num">
+          <span>花费占比 <b>20%</b></span>
+          <span>ROI <b><s>0</s><em class="dn" style="font-style:normal">0</em></b></span>
+          <span>把握 <b class="up">●●○○</b></span>
+        </div>
+        <div class="act">
+          <div class="bt"><button class="btn sm gh">不要</button><button class="btn sm p">同意</button></div>
+          <small>做了不能撤销</small>
+        </div>
+      </div>
+
+      <div class="band amber"><i class="dot"></i>提醒 · 3 条 <small>同类已合并成一条</small></div>
+
+      <div class="row" style="border-bottom:0">
+        <span class="pic" style="color:var(--amber);background:rgba(251,191,36,.08);border-color:rgba(251,191,36,.3)"><svg class="i" viewBox="0 0 24 24" style="width:22px;height:22px"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/></svg></span>
+        <div class="what">
+          <b>3 个商品没填成本<span class="tag a">提醒</span></b>
+          <p>算不出利润，店长不会给它们加预算</p>
+        </div>
+        <div class="ev num">
+          <span>本月合计花费 <b>10,219,413 ₫</b></span>
+        </div>
+        <div class="act">
+          <div class="bt"><button class="btn sm gh">都知道了</button><button class="btn sm p">去填成本</button></div>
+        </div>
+      </div>
+      <div class="mini num">
+        <div><span class="p"></span><b>A-152</b><span class="m mut">4,062,385 ₫</span><span class="m"><button class="btn sm ol">填</button></span></div>
+        <div><span class="p"></span><b>A-36</b><span class="m mut">3,592,124 ₫</span><span class="m"><button class="btn sm ol">填</button></span></div>
+        <div><span class="p"></span><b>A-67</b><span class="m mut">2,564,904 ₫</span><span class="m"><button class="btn sm ol">填</button></span></div>
+      </div>
+    </section>
+
+    <!-- 右：汇总 -->
+    <aside class="side">
+      <section class="card sum">
+        <div class="mut" style="font-size:13px">等你拍板</div>
+        <div class="big num">2 <small>条要同意 · 3 条提醒</small></div>
+        <div class="bar"><i></i></div>
+        <div class="mut" style="font-size:12px;margin-top:6px">还剩 37 小时，到时没处理自动作废</div>
+        <div class="kv num">
+          <span>会花生成额度</span><b>2 / 本月剩 50</b>
+          <span>涉及在投花费</span><b>38%</b>
+          <span>能撤销</span><b>0 条</b>
+        </div>
+        <button class="btn p">全部同意（2）</button>
+      </section>
+
+      <section class="card">
+        <div class="card__hd"><h3>店长守的规矩</h3></div>
+        <div class="rules"><ul>
+          <li><svg class="i" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>亏钱的商品不补素材</li>
+          <li><svg class="i" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>同一条素材 3 天内不重复</li>
+          <li><svg class="i" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>没填成本的不加预算</li>
+        </ul></div>
+      </section>
+
+      <section class="card">
+        <div class="card__hd"><h3>最近决定</h3><div class="r"><span class="mut" style="font-size:12.5px">看全部</span></div></div>
+        <div class="dec">
+          <div><b>A-67 加预算 30%</b><span class="pill g">已做</span></div>
+          <div><b>D-10 降预算 30%</b><span class="pill">没要</span></div>
+          <div><b>提交 6 条草稿到矩阵</b><span class="pill g">已做</span></div>
+        </div>
+      </section>
+    </aside>
+  </div>
+</main>
+<p class="note"><b>改了什么：</b>①每条从 1600px 宽大卡改成对齐的一行（图 | 做什么 | 依据 | 按钮），右边不再空一大片；②标题只留商品，素材尾号放进原因里，不再重复；③同类提醒合并成一条，下面小表逐个填；④金色大边框去掉，只用分组色带区分；⑤「同意 / 不要 / 能否撤销」固定在右列；⑥规矩（护栏）不在每条里重复，统一放右侧；⑦右侧加「等你拍板」汇总和最近决定。</p>
+</body>
+</html>

@@ -133,7 +133,21 @@
   },
   "approvals": {
     "empty": "今は承認が必要なことはありません。",
-    "decided": "今日処理したもの"
+    "decided": "今日処理したもの",
+    "sortHint": "緊急度順",
+    "groupCount": "{count} 件",
+    "merged": "同じ種類のリマインドをまとめました",
+    "costGroup": "{count} 件の商品で原価が未入力",
+    "costWhy": "利益が計算できないため、予算は増やしません",
+    "costTotal": "合計支出",
+    "allGotIt": "すべて確認",
+    "fillCost": "原価を入力",
+    "fillOne": "入力",
+    "summary": "あなたの判断待ち",
+    "summaryCount": "件の承認待ち · リマインド {remind} 件",
+    "expireIn": "最も古いものはあと {hours} 時間で失効",
+    "undoable": "取り消し可",
+    "rules": "店長が守るルール"
   },
   "log": {
     "today": "今日",
@@ -149,7 +163,14 @@
     "undo": "取り消す",
     "openRun": "進捗を見る",
     "open": "開く",
-    "empty": "この期間、店長はまだ何もしていません。"
+    "empty": "この期間、店長はまだ何もしていません。",
+    "yesterday": "昨日",
+    "count": "{count} 件",
+    "unit": "件",
+    "hit": "7日後の確認：効果あり",
+    "miss": "7日後の確認：効果なし",
+    "waitCheck": "7日後の確認待ち",
+    "canUndo": "まだ取り消せるもの"
   },
   "by": {
     "auto": "自動",

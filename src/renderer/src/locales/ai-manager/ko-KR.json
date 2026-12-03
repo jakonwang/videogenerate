@@ -133,7 +133,21 @@
   },
   "approvals": {
     "empty": "지금은 승인할 일이 없습니다.",
-    "decided": "오늘 처리한 것"
+    "decided": "오늘 처리한 것",
+    "sortHint": "급한 순",
+    "groupCount": "{count}건",
+    "merged": "같은 종류 알림을 합쳤어요",
+    "costGroup": "원가 미입력 상품 {count}개",
+    "costWhy": "이익을 계산할 수 없어 예산을 늘리지 않아요",
+    "costTotal": "총 지출",
+    "allGotIt": "모두 확인",
+    "fillCost": "원가 입력",
+    "fillOne": "입력",
+    "summary": "결정 대기",
+    "summaryCount": "건 승인 대기 · 알림 {remind}건",
+    "expireIn": "가장 오래된 건은 {hours}시간 후 만료",
+    "undoable": "되돌릴 수 있음",
+    "rules": "매니저가 지키는 규칙"
   },
   "log": {
     "today": "오늘",
@@ -149,7 +163,14 @@
     "undo": "되돌리기",
     "openRun": "진행 보기",
     "open": "열기",
-    "empty": "이 기간에는 점장이 한 일이 없습니다."
+    "empty": "이 기간에는 점장이 한 일이 없습니다.",
+    "yesterday": "어제",
+    "count": "{count}건",
+    "unit": "건",
+    "hit": "7일 후 확인: 효과 있음",
+    "miss": "7일 후 확인: 효과 없음",
+    "waitCheck": "7일 확인 대기",
+    "canUndo": "아직 되돌릴 수 있음"
   },
   "by": {
     "auto": "자동",

@@ -137,7 +137,21 @@
   },
   "approvals": {
     "empty": "Hiện không có việc cần bạn duyệt.",
-    "decided": "Đã xử lý hôm nay"
+    "decided": "Đã xử lý hôm nay",
+    "sortHint": "Gấp nhất trước",
+    "groupCount": "{count} mục",
+    "merged": "Đã gộp nhắc nhở cùng loại",
+    "costGroup": "{count} sản phẩm chưa nhập giá vốn",
+    "costWhy": "Không tính được lợi nhuận nên sẽ không tăng ngân sách",
+    "costTotal": "Tổng chi",
+    "allGotIt": "Đã biết tất cả",
+    "fillCost": "Nhập giá vốn",
+    "fillOne": "Nhập",
+    "summary": "Chờ bạn quyết",
+    "summaryCount": "cần duyệt · {remind} nhắc nhở",
+    "expireIn": "Mục sớm nhất còn {hours} giờ sẽ tự hủy",
+    "undoable": "Có thể hoàn tác",
+    "rules": "Quy tắc quản lý tuân theo"
   },
   "log": {
     "today": "Hôm nay",
@@ -155,7 +169,14 @@
     "open": "Mở",
     "empty": "Trong khoảng này quản lý chưa làm việc gì.",
     "checked": "Kiểm sau 7 ngày: {text}",
-    "watching": "Tự kiểm sau 7 ngày"
+    "watching": "Tự kiểm sau 7 ngày",
+    "yesterday": "Hôm qua",
+    "count": "{count} việc",
+    "unit": "việc",
+    "hit": "Kiểm tra 7 ngày: đúng",
+    "miss": "Kiểm tra 7 ngày: chưa đúng",
+    "waitCheck": "Chờ kiểm tra 7 ngày",
+    "canUndo": "Còn hoàn tác được"
   },
   "by": {
     "auto": "Tự động",
