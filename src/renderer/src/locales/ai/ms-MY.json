@@ -760,6 +760,8 @@
     "platformSub": "Pemilihan produk · Video · Remix · Terbit · Iklan · semua di satu tempat",
     "slogan": "Video tular,",
     "slogan2": "lebih pantas dan mudah!",
+    "heroTags": { "clone": "Tiru video tular", "mix": "Remiks pukal", "publish": "Terbit automatik" },
+    "kpiNotConnected": "Belum disambung",
     "quickGenerate": "Jana video",
     "newTask": "Tugasan baharu",
     "quickTools": "Alat pantas",

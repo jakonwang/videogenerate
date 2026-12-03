@@ -690,6 +690,8 @@
     "platformSub": "选品 · 出片 · 混剪 · 发布 · 投流 · 一站式提效",
     "slogan": "让爆款视频，",
     "slogan2": "更快、更简单！",
+    "heroTags": { "clone": "爆款复刻", "mix": "批量混剪", "publish": "自动发布" },
+    "kpiNotConnected": "未接入",
     "quickGenerate": "一键生成视频",
     "newTask": "新建创作任务",
     "quickTools": "快捷工具",

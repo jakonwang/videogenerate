@@ -675,28 +675,28 @@ onMounted(load)
 @container (max-width: 800px) { .dash-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @container (max-width: 600px) { .dash-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* 指标卡：深色玻璃卡 + 淡彩光边，左边彩色图标块，底部同色走势（青绿 / 紫 / 蓝 / 金 / 青） */
-.dash-tile { --tone: #14b8a6; --series-1: color-mix(in srgb, var(--tone) 78%, #fff); position: relative; display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 14px 16px 10px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--tone) 55%, transparent); border-radius: 14px; background: radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--tone) 55%, transparent), transparent 60%), linear-gradient(135deg, color-mix(in srgb, var(--tone) 42%, var(--theme-panel)), color-mix(in srgb, var(--tone) 14%, var(--theme-panel))); box-shadow: 0 10px 30px color-mix(in srgb, var(--tone) 22%, transparent), inset 0 1px 0 color-mix(in srgb, #fff 18%, transparent); }
+.dash-tile { --tone: #14b8a6; --series-1: color-mix(in srgb, var(--tone) 78%, #fff); position: relative; display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 14px 16px 10px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--tone) 55%, transparent); border-radius: 14px; background: radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--tone) calc(55% * var(--tile-scale, 1)), transparent), transparent 60%), linear-gradient(135deg, color-mix(in srgb, var(--tone) calc(42% * var(--tile-scale, 1)), var(--theme-panel)), color-mix(in srgb, var(--tone) calc(14% * var(--tile-scale, 1)), var(--theme-panel))); box-shadow: 0 10px 30px color-mix(in srgb, var(--tone) 22%, transparent), inset 0 1px 0 color-mix(in srgb, #fff 18%, transparent); }
 .dash-tile--gmv { --tone: #8b5cf6; }
 .dash-tile--spend { --tone: #3b82f6; }
 .dash-tile--roi { --tone: #f97316; }
 .dash-tile--credit { --tone: #14b8a6; }
 .dash-tile__top { display: flex; align-items: flex-start; gap: 14px; min-width: 0; }
-.dash-tile__icon { display: inline-flex; align-items: center; justify-content: center; width: 46px; height: 46px; flex-shrink: 0; border-radius: 12px; background: color-mix(in srgb, #fff 16%, transparent); border: 1px solid color-mix(in srgb, #fff 22%, transparent); color: #fff; box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 25%, transparent); }
+.dash-tile__icon { display: inline-flex; align-items: center; justify-content: center; width: 46px; height: 46px; flex-shrink: 0; border-radius: 12px; background: color-mix(in srgb, var(--tone) var(--tile-icon-tone, 0%), rgb(255 255 255 / .16)); border: 1px solid color-mix(in srgb, #fff 22%, transparent); color: #fff; box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 25%, transparent); }
 .dash-tile__copy { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; container-type: inline-size; }
-.dash-tile__label { font-size: 13px; line-height: 1.3; color: color-mix(in srgb, #fff 82%, transparent); }
+.dash-tile__label { font-size: 13px; line-height: 1.3; color: color-mix(in srgb, var(--tile-ink) 82%, transparent); }
 /* 数字按卡片宽度缩小字号，保证整个数字都显示（一个数字约 0.6em 宽） */
-.dash-tile__value { font-size: min(24px, calc(100cqi / (var(--chars, 8) * 0.66))); font-weight: 800; letter-spacing: -.01em; line-height: 1.15; color: #fff; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.dash-tile__value.is-negative { color: #fff; }
-.dash-tile__sub { font-size: 12px; color: color-mix(in srgb, #fff 72%, transparent); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dash-tile__value { font-size: min(24px, calc(100cqi / (var(--chars, 8) * 0.66))); font-weight: 800; letter-spacing: -.01em; line-height: 1.15; color: var(--tile-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dash-tile__value.is-negative { color: var(--tile-ink); }
+.dash-tile__sub { font-size: 12px; color: color-mix(in srgb, var(--tile-ink) 72%, transparent); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .dash-tile__spark { margin: 0 -4px; }
 /* 走势线跟卡片同色（图表组件自带的系列色是蓝的） */
 .dash-tile :deep(.spark__path) { stroke: color-mix(in srgb, #fff 85%, var(--tone)); stroke-width: 2; }
 .dash-tile :deep(.spark__area) { fill: #fff; opacity: .14; }
 .dash-tile :deep(.spark__dot) { fill: color-mix(in srgb, var(--tone) 80%, #fff); }
-.dash-tile .dash-delta b { font-weight: 700; color: color-mix(in srgb, #fff 85%, transparent); }
-.dash-tile .dash-delta small, .dash-tile .dash-tile__note { color: color-mix(in srgb, #fff 72%, transparent); }
-.dash-tile .dash-delta.gvt-good b { color: #6ee7b7; }
-.dash-tile .dash-delta.gvt-critical b { color: #fca5a5; }
+.dash-tile .dash-delta b { font-weight: 700; color: color-mix(in srgb, var(--tile-ink) 85%, transparent); }
+.dash-tile .dash-delta small, .dash-tile .dash-tile__note { color: color-mix(in srgb, var(--tile-ink) 72%, transparent); }
+.dash-tile .dash-delta.gvt-good b { color: var(--tile-up, #6ee7b7); }
+.dash-tile .dash-delta.gvt-critical b { color: var(--tile-down, #fca5a5); }
 .dash-tile__foot { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
 .dash-tile__note { font-size: 11.5px; color: var(--text-muted); }
 .dash-delta { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; color: var(--text-secondary); white-space: nowrap; }
@@ -723,7 +723,7 @@ onMounted(load)
 .dash-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .dash-chip { height: 26px; padding: 0 12px; border: 1px solid var(--theme-border); border-radius: 8px; background: none; color: var(--text-secondary); font: inherit; font-size: 12px; white-space: nowrap; cursor: pointer; }
 .dash-chip:hover { color: var(--text-primary); }
-.dash-chip.is-active { border-color: transparent; background: var(--vg-accent); color: #04221b; font-weight: 700; }
+.dash-chip.is-active { border-color: transparent; background: var(--vg-accent); color: var(--theme-on-accent-bright); font-weight: 700; }
 .dash-ring-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }
 .dash-ring { position: relative; flex: none; width: 132px; aspect-ratio: 1; border-radius: 50%; }
 .dash-ring > div { position: absolute; inset: 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 50%; background: var(--theme-panel); }

@@ -760,6 +760,8 @@
     "platformSub": "Riset produk · Video · Remix · Publikasi · Iklan · semua dalam satu tempat",
     "slogan": "Video viral,",
     "slogan2": "lebih cepat dan mudah!",
+    "heroTags": { "clone": "Tiru video viral", "mix": "Remix massal", "publish": "Publikasi otomatis" },
+    "kpiNotConnected": "Belum terhubung",
     "quickGenerate": "Buat video",
     "newTask": "Tugas baru",
     "quickTools": "Alat cepat",

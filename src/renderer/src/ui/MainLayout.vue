@@ -343,21 +343,21 @@ onBeforeUnmount(() => {
 }
 
 /* ===== Sidebar footer ===== */
-.shell-foot__btn { display: flex; align-items: center; gap: 12px; width: 100%; height: 39px; padding: 0 9px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: color-mix(in srgb, var(--theme-text) 92%, transparent); font-size: 14.5px; text-align: left; cursor: pointer; transition: background .14s; }
+.shell-foot__btn { display: flex; align-items: center; gap: 10px; width: 100%; height: 34px; padding: 0 8px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: color-mix(in srgb, var(--theme-text) 92%, transparent); font-size: 13.5px; text-align: left; cursor: pointer; transition: background .14s; }
 .shell-foot__btn:hover { background: color-mix(in srgb, var(--theme-text) 5%, transparent); }
 .shell-foot__btn.is-active { border-color: color-mix(in srgb, var(--theme-accent) 20%, transparent); background: linear-gradient(90deg, color-mix(in srgb, var(--theme-accent) 24%, transparent), color-mix(in srgb, var(--theme-accent) 7%, transparent)); color: var(--theme-text); font-weight: 600; }
-.shell-foot__tile { display: grid; place-items: center; width: 28px; height: 28px; flex-shrink: 0; border: 1px solid color-mix(in srgb, var(--theme-text) 5%, transparent); border-radius: 7px; background: color-mix(in srgb, var(--theme-text) 7%, transparent); color: color-mix(in srgb, var(--theme-text) 88%, transparent); }
-.shell-foot__tile .shell-foot__icon { width: 15px; height: 15px; stroke-width: 1.9; }
+.shell-foot__tile { display: grid; place-items: center; width: 24px; height: 24px; flex-shrink: 0; border: 1px solid color-mix(in srgb, var(--theme-text) 5%, transparent); border-radius: 7px; background: color-mix(in srgb, var(--theme-text) 7%, transparent); color: color-mix(in srgb, var(--theme-text) 88%, transparent); }
+.shell-foot__tile .shell-foot__icon { width: 14px; height: 14px; stroke-width: 1.9; }
 .shell-foot__btn.is-active .shell-foot__tile { border-color: transparent; background: linear-gradient(145deg, color-mix(in srgb, var(--theme-accent) 94%, #fff), color-mix(in srgb, var(--theme-accent) 78%, #003d31)); color: #fff; box-shadow: 0 0 12px color-mix(in srgb, var(--theme-accent) 40%, transparent); }
 .shell-foot__icon { width: 15px; height: 15px; flex-shrink: 0; stroke-width: 1.8; }
-.shell-foot__user { display: flex; align-items: center; gap: 9px; min-width: 0; margin-top: 8px; padding: 8px 6px 8px 9px; border: 1px solid var(--theme-border); border-radius: 10px; background: linear-gradient(160deg, color-mix(in srgb, var(--theme-text) 8%, transparent), color-mix(in srgb, var(--theme-text) 3%, transparent)); cursor: pointer; }
+.shell-foot__user { display: flex; align-items: center; gap: 8px; min-width: 0; margin-top: 6px; padding: 6px 6px 6px 8px; border: 1px solid var(--theme-border); border-radius: 10px; background: linear-gradient(160deg, color-mix(in srgb, var(--theme-text) 8%, transparent), color-mix(in srgb, var(--theme-text) 3%, transparent)); cursor: pointer; }
 .shell-foot__user:hover { border-color: var(--theme-border-control); }
-.shell-foot__avatar { width: 30px; height: 30px; flex-shrink: 0; border-radius: 8px; background: linear-gradient(145deg, var(--theme-accent), color-mix(in srgb, var(--theme-accent) 70%, #003d31)); color: #fff; font-size: 12px; font-weight: 700; }
+.shell-foot__avatar { width: 26px; height: 26px; flex-shrink: 0; border-radius: 8px; background: linear-gradient(145deg, var(--theme-accent), color-mix(in srgb, var(--theme-accent) 70%, #003d31)); color: #fff; font-size: 12px; font-weight: 700; }
 /* Language picker rendered as a nav row with an icon tile */
-.app-shell :deep(.vg-nav__footer .locale-select) { height: 39px; }
-.app-shell :deep(.vg-nav__footer .locale-select::before) { content: ''; position: absolute; left: 10px; width: 28px; height: 28px; border: 1px solid color-mix(in srgb, var(--theme-text) 5%, transparent); border-radius: 7px; background: color-mix(in srgb, var(--theme-text) 7%, transparent); color: color-mix(in srgb, var(--theme-text) 88%, transparent); box-sizing: border-box; pointer-events: none; }
-.app-shell :deep(.vg-nav__footer .locale-select__icon) { left: 16.5px; z-index: 1; width: 15px; height: 15px; color: color-mix(in srgb, var(--theme-text) 88%, transparent); stroke-width: 2; }
-.app-shell :deep(.vg-nav__footer .locale-select__control) { height: 39px; padding-left: 50px; border-color: transparent; border-radius: 9px; background-color: transparent; box-shadow: none; color: color-mix(in srgb, var(--theme-text) 92%, transparent); font-size: 14.5px; font-weight: 400; cursor: pointer; }
+.app-shell :deep(.vg-nav__footer .locale-select) { height: 34px; }
+.app-shell :deep(.vg-nav__footer .locale-select::before) { content: ''; position: absolute; left: 9px; width: 24px; height: 24px; border: 1px solid color-mix(in srgb, var(--theme-text) 5%, transparent); border-radius: 7px; background: color-mix(in srgb, var(--theme-text) 7%, transparent); color: color-mix(in srgb, var(--theme-text) 88%, transparent); box-sizing: border-box; pointer-events: none; }
+.app-shell :deep(.vg-nav__footer .locale-select__icon) { left: 14px; z-index: 1; width: 14px; height: 14px; color: color-mix(in srgb, var(--theme-text) 88%, transparent); stroke-width: 2; }
+.app-shell :deep(.vg-nav__footer .locale-select__control) { height: 34px; padding-left: 43px; border-color: transparent; border-radius: 9px; background-color: transparent; box-shadow: none; color: color-mix(in srgb, var(--theme-text) 92%, transparent); font-size: 13.5px; font-weight: 400; cursor: pointer; }
 .app-shell :deep(.vg-nav__footer .locale-select__control:hover) { background-color: color-mix(in srgb, var(--theme-text) 5%, transparent); }
 .shell-foot__user-copy {
   display: flex;

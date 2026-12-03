@@ -52,7 +52,7 @@ function shareText(share: number | null, locale: string) {
   border: 1px solid color-mix(in srgb, var(--tone) 30%, transparent);
   border-radius: 6px 10px 10px 6px;
   clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 10px 50%);
-  background: linear-gradient(90deg, color-mix(in srgb, var(--tone) 62%, var(--theme-panel)), color-mix(in srgb, var(--tone) 10%, var(--theme-panel)) 70%);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--tone) calc(62% * var(--tile-scale, 1)), var(--theme-panel)), color-mix(in srgb, var(--tone) calc(10% * var(--tile-scale, 1)), var(--theme-panel)) 70%);
   color: var(--theme-text);
   font: inherit;
   text-align: left;
@@ -64,8 +64,8 @@ function shareText(share: number | null, locale: string) {
 .funnel__row--1 { --tone: color-mix(in srgb, var(--vg-accent) 80%, #22d3ee); }
 .funnel__row--2 { --tone: color-mix(in srgb, var(--vg-accent) 55%, #3b82f6); }
 .funnel__row--3 { --tone: #8b5cf6; }
-.funnel__icon { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 7px; background: color-mix(in srgb, #fff 16%, transparent); color: #fff; }
-.funnel__label { font-size: 13.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #fff; }
+.funnel__icon { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 7px; background: color-mix(in srgb, var(--tone) var(--tile-icon-tone, 0%), rgb(255 255 255 / .16)); color: #fff; }
+.funnel__label { font-size: 13.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--tile-ink); }
 .funnel__value { font-size: 15px; font-weight: 800; }
 .funnel__share { font-size: 12px; text-align: right; color: var(--theme-text-secondary); }
 </style>

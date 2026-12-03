@@ -48,22 +48,22 @@
   }
   html[data-app-theme] body #app .vg-dash .vg-tabs__btn { height: 32px; padding: 0 18px; border-radius: 9px; color: var(--theme-text-secondary); font-weight: 600; transition: background .15s, color .15s; }
   html[data-app-theme] body #app .vg-dash .vg-tabs__btn:hover { color: var(--theme-text); }
-  html[data-app-theme] body #app .vg-dash .vg-tabs__btn.is-active { background: var(--vg-accent); color: #04221b; font-weight: 700; box-shadow: 0 2px 12px var(--dash-glow); }
+  html[data-app-theme] body #app .vg-dash .vg-tabs__btn.is-active { background: var(--vg-accent); color: var(--theme-on-accent-bright); font-weight: 700; box-shadow: 0 2px 12px var(--dash-glow); }
   html[data-app-theme] body #app .vg-dash .vg-tabs__btn.is-active::after { display: none; }
 
   /* Segmented buttons: same pill group, a size smaller */
   html[data-app-theme] body #app .vg-dash .vg-seg { gap: 2px; padding: 3px; border: 1px solid var(--theme-border); border-radius: 10px; background: color-mix(in srgb, var(--theme-text) 4%, transparent); }
   html[data-app-theme] body #app .vg-dash .vg-seg__btn { height: 28px; padding: 0 14px; border: 0; border-radius: 7px; background: transparent; font-weight: 600; }
   html[data-app-theme] body #app .vg-dash .vg-seg__btn:hover:not(:disabled) { border-color: transparent; }
-  html[data-app-theme] body #app .vg-dash .vg-seg__btn.is-active { background: var(--vg-accent); color: #04221b; box-shadow: 0 2px 10px var(--dash-glow); }
-  html[data-app-theme] body #app .vg-dash .vg-seg__btn.is-active .vg-count { background: #04221b; color: var(--vg-accent); }
+  html[data-app-theme] body #app .vg-dash .vg-seg__btn.is-active { background: var(--vg-accent); color: var(--theme-on-accent-bright); box-shadow: 0 2px 10px var(--dash-glow); }
+  html[data-app-theme] body #app .vg-dash .vg-seg__btn.is-active .vg-count { background: var(--theme-on-accent-bright); color: var(--vg-accent); }
   html[data-app-theme] body #app .vg-dash .vg-seg--sm .vg-seg__btn { height: 26px; padding: 0 12px; }
 
   /* Primary action glows like the home page's */
   html[data-app-theme] body #app .vg-dash .vg-btn--primary {
     border-color: transparent;
     background: linear-gradient(100deg, #5eead4, var(--vg-accent));
-    color: #04221b;
+    color: var(--theme-on-accent-bright);
     font-weight: 700;
     box-shadow: 0 6px 18px color-mix(in srgb, var(--vg-accent) 32%, transparent), inset 0 1px 0 rgba(255, 255, 255, .4);
   }

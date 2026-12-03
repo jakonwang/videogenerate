@@ -690,6 +690,8 @@
     "platformSub": "Chọn hàng · Ra video · Trộn · Đăng · Quảng cáo · trọn gói",
     "slogan": "Video bùng nổ,",
     "slogan2": "nhanh hơn, đơn giản hơn!",
+    "heroTags": { "clone": "Nhân bản video hot", "mix": "Trộn hàng loạt", "publish": "Tự động đăng" },
+    "kpiNotConnected": "Chưa kết nối",
     "quickGenerate": "Tạo video ngay",
     "newTask": "Tạo tác vụ mới",
     "quickTools": "Công cụ nhanh",

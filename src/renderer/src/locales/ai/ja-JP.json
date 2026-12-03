@@ -760,6 +760,8 @@
     "platformSub": "商品選定 · 動画制作 · リミックス · 投稿 · 広告 · すべてをひとつに",
     "slogan": "ヒット動画を、",
     "slogan2": "もっと速く、もっと簡単に！",
+    "heroTags": { "clone": "ヒット動画を複製", "mix": "一括ミックス", "publish": "自動投稿" },
+    "kpiNotConnected": "未接続",
     "quickGenerate": "動画を生成",
     "newTask": "新規タスク",
     "quickTools": "クイックツール",

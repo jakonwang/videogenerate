@@ -57,7 +57,7 @@ html[data-app-theme='mono'] {
   --theme-divider: #ededee;
   --theme-text: #171717;
   --theme-text-secondary: #737780;
-  --theme-text-muted: #9ca0a8;
+  --theme-text-muted: #80848c;
   --theme-accent: #171717;
   --theme-accent-soft: #f0f0f1;
   --theme-control: #ffffff;
@@ -151,6 +151,17 @@ html[data-app-theme='light-teal'] {
 :root,
 html[data-app-theme='dark-teal'] {
   --theme-accent-hover: #24dcb0;
+  /* Text on a solid accent fill: dark on the bright teal, white on the deep accents of the light themes. */
+  --theme-on-accent-bright: #04221b;
+  /*
+   * Coloured KPI tiles (var(--tone) mixed into the panel): saturated cards with white text here,
+   * pale tinted cards with normal text in the light themes (--tile-scale shrinks every tone share).
+   */
+  --tile-scale: 1;
+  --tile-ink: #ffffff;
+  --tile-up: #6ee7b7;
+  --tile-down: #fca5a5;
+  --tile-icon-tone: 0%;
   --theme-tone-green: #1fdcab;
   --theme-tone-blue: #60a5fa;
   --theme-tone-amber: #fbbf24;
@@ -164,6 +175,12 @@ html[data-app-theme='dark-teal'] {
 
 html[data-app-theme='light-teal'] {
   --theme-tone-green: #00875a;
+  --theme-on-accent-bright: #ffffff;
+  --tile-scale: .38;
+  --tile-ink: var(--theme-text);
+  --tile-up: var(--theme-tone-green);
+  --tile-down: var(--theme-tone-red);
+  --tile-icon-tone: 100%;
   --theme-tone-blue: #2563eb;
   --theme-tone-amber: #b45309;
   --theme-tone-red: #c2413b;
@@ -177,6 +194,12 @@ html[data-app-theme='light-teal'] {
 html[data-app-theme='mono'] {
   --theme-accent-hover: #2b2f2c;
   --theme-tone-green: #21664d;
+  --theme-on-accent-bright: #ffffff;
+  --tile-scale: .38;
+  --tile-ink: var(--theme-text);
+  --tile-up: var(--theme-tone-green);
+  --tile-down: var(--theme-tone-red);
+  --tile-icon-tone: 100%;
   --theme-tone-blue: #3b5b8c;
   --theme-tone-amber: #7b6330;
   --theme-tone-red: #9a453d;

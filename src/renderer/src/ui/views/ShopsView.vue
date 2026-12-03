@@ -312,22 +312,22 @@ onBeforeUnmount(() => clearInterval(clock))
   border: 1px solid color-mix(in srgb, var(--tone) 55%, transparent);
   border-radius: 14px;
   background:
-    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--tone) 55%, transparent), transparent 60%),
-    linear-gradient(135deg, color-mix(in srgb, var(--tone) 42%, var(--theme-panel)), color-mix(in srgb, var(--tone) 14%, var(--theme-panel)));
+    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--tone) calc(55% * var(--tile-scale, 1)), transparent), transparent 60%),
+    linear-gradient(135deg, color-mix(in srgb, var(--tone) calc(42% * var(--tile-scale, 1)), var(--theme-panel)), color-mix(in srgb, var(--tone) calc(14% * var(--tile-scale, 1)), var(--theme-panel)));
   box-shadow: 0 10px 30px color-mix(in srgb, var(--tone) 20%, transparent), inset 0 1px 0 color-mix(in srgb, #fff 18%, transparent);
-  color: #fff;
+  color: var(--tile-ink);
 }
 .shops-sum__item:nth-child(1) { --tone: #8b5cf6; }
 .shops-sum__item:nth-child(2) { --tone: #14b8a6; }
 .shops-sum__item:nth-child(3) { --tone: #3b82f6; }
 .shops-sum__item:nth-child(4) { --tone: #f97316; }
-.shops-sum__label { font-size: 12.5px; color: color-mix(in srgb, #fff 80%, transparent); }
+.shops-sum__label { font-size: 12.5px; color: color-mix(in srgb, var(--tile-ink) 80%, transparent); }
 .shops-sum__value { font-size: 24px; font-weight: 800; line-height: 1.2; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .shops-sum__item--lead .shops-sum__value { font-size: 28px; }
-.shops-sum__item small { font-size: 12px; color: color-mix(in srgb, #fff 72%, transparent); }
-.shops-sum .shops-chg.up { color: #6ee7b7 !important; }
-.shops-sum .shops-chg.down { color: #fca5a5 !important; }
-.shops-sum .shops-chg > span { color: color-mix(in srgb, #fff 65%, transparent); }
+.shops-sum__item small { font-size: 12px; color: color-mix(in srgb, var(--tile-ink) 72%, transparent); }
+.shops-sum .shops-chg.up { color: var(--tile-up, #6ee7b7) !important; }
+.shops-sum .shops-chg.down { color: var(--tile-down, #fca5a5) !important; }
+.shops-sum .shops-chg > span { color: color-mix(in srgb, var(--tile-ink) 65%, transparent); }
 
 .shops-chg { display: inline-flex; align-items: center; gap: 2px; font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .shops-chg > span { font-weight: 400; color: var(--theme-text-muted); margin-left: 2px; }

@@ -35,7 +35,7 @@ const props = defineProps<{
 
 <style scoped>
 .vg-shell {
-  --vg-sidebar-width: 228px;
+  --vg-sidebar-width: 200px;
   display: grid;
   grid-template-columns: var(--vg-sidebar-width) minmax(0, 1fr);
   height: 100%;
@@ -43,8 +43,8 @@ const props = defineProps<{
   background: var(--theme-shell);
   transition: grid-template-columns .18s ease;
 }
-.vg-shell.is-collapsed { --vg-sidebar-width: 64px; }
-@media (max-width: 1180px) { .vg-shell { --vg-sidebar-width: 64px; } }
+.vg-shell.is-collapsed { --vg-sidebar-width: 58px; }
+@media (max-width: 1180px) { .vg-shell { --vg-sidebar-width: 58px; } }
 
 .ds-shell__main {
   min-width: 0;

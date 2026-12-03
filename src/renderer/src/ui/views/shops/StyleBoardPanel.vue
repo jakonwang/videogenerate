@@ -285,22 +285,22 @@ const advice = computed(() => {
 /* 色调跟「数据复盘」一致（InsightsView 的 dash-kpi） */
 .sb { --sb-teal: #14b8a6; --sb-violet: #8b5cf6; --sb-blue: #3b82f6; --sb-orange: #f97316; --sb-line: color-mix(in srgb, var(--vg-accent) 16%, var(--theme-border)); display: flex; flex-direction: column; gap: 14px; }
 .sb-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
-.sb-kpi { --tone: #14b8a6; position: relative; display: flex; align-items: center; gap: 14px; min-width: 0; min-height: 100px; padding: 14px 16px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--tone) 55%, transparent); border-radius: 14px; background: radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--tone) 55%, transparent), transparent 60%), linear-gradient(135deg, color-mix(in srgb, var(--tone) 42%, var(--theme-panel)), color-mix(in srgb, var(--tone) 14%, var(--theme-panel))); box-shadow: 0 10px 30px color-mix(in srgb, var(--tone) 22%, transparent), inset 0 1px 0 color-mix(in srgb, #fff 18%, transparent); color: var(--theme-text); font: inherit; text-align: left; transition: transform .18s, border-color .18s, box-shadow .18s; }
+.sb-kpi { --tone: #14b8a6; position: relative; display: flex; align-items: center; gap: 14px; min-width: 0; min-height: 100px; padding: 14px 16px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--tone) 55%, transparent); border-radius: 14px; background: radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--tone) calc(55% * var(--tile-scale, 1)), transparent), transparent 60%), linear-gradient(135deg, color-mix(in srgb, var(--tone) calc(42% * var(--tile-scale, 1)), var(--theme-panel)), color-mix(in srgb, var(--tone) calc(14% * var(--tile-scale, 1)), var(--theme-panel))); box-shadow: 0 10px 30px color-mix(in srgb, var(--tone) 22%, transparent), inset 0 1px 0 color-mix(in srgb, #fff 18%, transparent); color: var(--theme-text); font: inherit; text-align: left; transition: transform .18s, border-color .18s, box-shadow .18s; }
 .sb-kpi:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--tone) 70%, transparent); }
 .sb-kpi { cursor: pointer; }
 .sb-kpi--violet { --tone: #8b5cf6; }
 .sb-kpi--blue { --tone: #3b82f6; }
 .sb-kpi--orange { --tone: #f97316; }
-.sb-kpi__icon { position: relative; z-index: 1; display: inline-flex; align-items: center; justify-content: center; width: 46px; height: 46px; flex-shrink: 0; border-radius: 12px; background: color-mix(in srgb, #fff 16%, transparent); border: 1px solid color-mix(in srgb, #fff 22%, transparent); color: #fff; box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 25%, transparent); }
+.sb-kpi__icon { position: relative; z-index: 1; display: inline-flex; align-items: center; justify-content: center; width: 46px; height: 46px; flex-shrink: 0; border-radius: 12px; background: color-mix(in srgb, var(--tone) var(--tile-icon-tone, 0%), rgb(255 255 255 / .16)); border: 1px solid color-mix(in srgb, #fff 22%, transparent); color: #fff; box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 25%, transparent); }
 .sb-kpi__copy { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.sb-kpi__label { font-size: 13px; color: color-mix(in srgb, #fff 82%, transparent); white-space: nowrap; }
-.sb-kpi__value { font-size: 26px; font-weight: 800; line-height: 1.15; letter-spacing: -.01em; color: #fff; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.sb-kpi__value small { margin-left: 8px; font-size: 14px; font-weight: 600; color: color-mix(in srgb, #fff 80%, transparent); }
-.sb-kpi__foot { display: flex; align-items: center; gap: 8px; min-height: 18px; font-size: 12.5px; color: color-mix(in srgb, #fff 78%, transparent); white-space: nowrap; }
-.sb-kpi__foot b { display: inline-flex; align-items: center; gap: 2px; font-weight: 700; font-variant-numeric: tabular-nums; color: color-mix(in srgb, #fff 85%, transparent); }
-.sb-kpi__foot b.is-up { color: #6ee7b7; }
-.sb-kpi__foot b.is-down { color: #fca5a5; }
-.sb-kpi__wave { position: absolute; right: 0; bottom: 0; width: 46%; height: 78%; opacity: .22; color: #fff; pointer-events: none; }
+.sb-kpi__label { font-size: 13px; color: color-mix(in srgb, var(--tile-ink) 82%, transparent); white-space: nowrap; }
+.sb-kpi__value { font-size: 26px; font-weight: 800; line-height: 1.15; letter-spacing: -.01em; color: var(--tile-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sb-kpi__value small { margin-left: 8px; font-size: 14px; font-weight: 600; color: color-mix(in srgb, var(--tile-ink) 80%, transparent); }
+.sb-kpi__foot { display: flex; align-items: center; gap: 8px; min-height: 18px; font-size: 12.5px; color: color-mix(in srgb, var(--tile-ink) 78%, transparent); white-space: nowrap; }
+.sb-kpi__foot b { display: inline-flex; align-items: center; gap: 2px; font-weight: 700; font-variant-numeric: tabular-nums; color: color-mix(in srgb, var(--tile-ink) 85%, transparent); }
+.sb-kpi__foot b.is-up { color: var(--tile-up, #6ee7b7); }
+.sb-kpi__foot b.is-down { color: var(--tile-down, #fca5a5); }
+.sb-kpi__wave { position: absolute; right: 0; bottom: 0; width: 46%; height: 78%; opacity: .22; color: var(--tile-ink); pointer-events: none; }
 
 .sb-mid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, .9fr); gap: 14px; }
 .sb-panel { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
@@ -345,7 +345,7 @@ const advice = computed(() => {
 .sb-chips { display: flex; flex-wrap: wrap; gap: 2px; padding: 3px; border: 1px solid var(--theme-border); border-radius: 12px; background: color-mix(in srgb, var(--theme-panel) 70%, transparent); }
 .sb-chip { height: 30px; padding: 0 16px; border: 0; border-radius: 9px; background: none; color: var(--theme-text-secondary, var(--theme-text-muted)); font: inherit; font-size: 13px; font-weight: 500; white-space: nowrap; cursor: pointer; }
 .sb-chip:hover { color: var(--theme-text); }
-.sb-chip.is-active { background: var(--vg-accent); color: #04221b; font-weight: 700; box-shadow: 0 2px 12px color-mix(in srgb, var(--vg-accent) 45%, transparent); }
+.sb-chip.is-active { background: var(--vg-accent); color: var(--theme-on-accent-bright); font-weight: 700; box-shadow: 0 2px 12px color-mix(in srgb, var(--vg-accent) 45%, transparent); }
 
 .sb-list { display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
 /* 和「按商品链接」的表一样：表格在限高的框里滚，表头固定在上面 */

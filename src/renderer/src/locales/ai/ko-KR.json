@@ -760,6 +760,8 @@
     "platformSub": "소싱 · 영상 · 리믹스 · 게시 · 광고 · 한곳에서 모두",
     "slogan": "히트 영상을,",
     "slogan2": "더 빠르고 간편하게!",
+    "heroTags": { "clone": "히트 영상 복제", "mix": "일괄 믹스", "publish": "자동 게시" },
+    "kpiNotConnected": "미연결",
     "quickGenerate": "영상 생성",
     "newTask": "새 작업",
     "quickTools": "빠른 도구",

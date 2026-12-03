@@ -591,9 +591,9 @@ onMounted(() => {
 .dash-seg { display: inline-flex; padding: 4px; border: 1px solid var(--theme-border); border-radius: 12px; background: color-mix(in srgb, var(--theme-text) 4%, transparent); }
 .dash-seg button { height: 32px; padding: 0 16px; border: 0; border-radius: 8px; background: transparent; color: var(--theme-text-secondary); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: background .15s, color .15s; }
 .dash-seg button:hover { color: var(--theme-text); }
-.dash-seg button.is-active { background: var(--vg-accent); color: #04221b; box-shadow: 0 2px 12px color-mix(in srgb, var(--vg-accent) 45%, transparent); }
+.dash-seg button.is-active { background: var(--vg-accent); color: var(--theme-on-accent-bright); box-shadow: 0 2px 12px color-mix(in srgb, var(--vg-accent) 45%, transparent); }
 .dash-seg--sm button { height: 28px; padding: 0 16px; font-size: 13.5px; }
-.dash-seg--sm button.is-active { background: var(--vg-accent); color: #04221b; box-shadow: 0 2px 10px color-mix(in srgb, var(--vg-accent) 45%, transparent); }
+.dash-seg--sm button.is-active { background: var(--vg-accent); color: var(--theme-on-accent-bright); box-shadow: 0 2px 10px color-mix(in srgb, var(--vg-accent) 45%, transparent); }
 .dash-seg--end { margin-left: auto; }
 
 .dash-date { position: relative; }
@@ -622,10 +622,10 @@ onMounted(() => {
   border: 1px solid color-mix(in srgb, var(--tone) 55%, transparent);
   border-radius: 14px;
   background:
-    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--tone) 55%, transparent), transparent 60%),
-    linear-gradient(135deg, color-mix(in srgb, var(--tone) 42%, var(--theme-panel)), color-mix(in srgb, var(--tone) 14%, var(--theme-panel)));
+    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--tone) calc(55% * var(--tile-scale, 1)), transparent), transparent 60%),
+    linear-gradient(135deg, color-mix(in srgb, var(--tone) calc(42% * var(--tile-scale, 1)), var(--theme-panel)), color-mix(in srgb, var(--tone) calc(14% * var(--tile-scale, 1)), var(--theme-panel)));
   box-shadow: 0 10px 30px color-mix(in srgb, var(--tone) 22%, transparent), inset 0 1px 0 color-mix(in srgb, #fff 18%, transparent);
-  color: #fff;
+  color: var(--tile-ink);
   font: inherit;
   text-align: left;
   cursor: pointer;
@@ -637,20 +637,20 @@ onMounted(() => {
 .dash-kpi--blue { --tone: var(--dash-blue); }
 .dash-kpi--orange { --tone: var(--dash-orange); }
 .dash-kpi--pink { --tone: var(--dash-pink); }
-.dash-kpi--hero { background: radial-gradient(120% 160% at 0% 0%, color-mix(in srgb, var(--tone) 70%, transparent), transparent 60%), linear-gradient(120deg, color-mix(in srgb, var(--tone) 58%, var(--theme-panel)), color-mix(in srgb, var(--tone) 20%, var(--theme-panel))); }
-.dash-kpi__icon { position: relative; z-index: 1; display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; flex-shrink: 0; border-radius: 14px; background: color-mix(in srgb, #fff 16%, transparent); border: 1px solid color-mix(in srgb, #fff 22%, transparent); box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 25%, transparent); }
+.dash-kpi--hero { background: radial-gradient(120% 160% at 0% 0%, color-mix(in srgb, var(--tone) calc(70% * var(--tile-scale, 1)), transparent), transparent 60%), linear-gradient(120deg, color-mix(in srgb, var(--tone) calc(58% * var(--tile-scale, 1)), var(--theme-panel)), color-mix(in srgb, var(--tone) calc(20% * var(--tile-scale, 1)), var(--theme-panel))); }
+.dash-kpi__icon { position: relative; z-index: 1; display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; flex-shrink: 0; border-radius: 14px; background: color-mix(in srgb, var(--tone) var(--tile-icon-tone, 0%), rgb(255 255 255 / .16)); border: 1px solid color-mix(in srgb, #fff 22%, transparent); box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 25%, transparent); }
 .dash-kpi--hero .dash-kpi__icon { width: 62px; height: 62px; }
 .dash-kpi__copy { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; container-type: inline-size; }
-.dash-kpi__label { font-size: 13px; color: color-mix(in srgb, #fff 82%, transparent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dash-kpi__label { font-size: 13px; color: color-mix(in srgb, var(--tile-ink) 82%, transparent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Shrinks with the card so the whole number always shows (digits are about 0.6em wide). */
 .dash-kpi__value { --max: 28px; font-size: min(var(--max), calc(100cqi / (var(--chars, 8) * 0.6))); font-weight: 800; letter-spacing: -.01em; line-height: 1.2; white-space: nowrap; }
 .dash-kpi--hero .dash-kpi__value { --max: 38px; }
-.dash-kpi__value--off { font-size: 17px !important; color: color-mix(in srgb, #fff 75%, transparent); }
-.dash-kpi__foot { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 13px; white-space: nowrap; color: color-mix(in srgb, #fff 80%, transparent); }
-.dash-kpi__delta { flex-shrink: 0; font-weight: 700; color: color-mix(in srgb, #fff 85%, transparent); }
-.dash-kpi__delta--green { color: #6ee7b7; }
-.dash-kpi__delta--red { color: #fca5a5; }
-.dash-kpi__prev { overflow: hidden; text-overflow: ellipsis; color: color-mix(in srgb, #fff 72%, transparent); }
+.dash-kpi__value--off { font-size: 17px !important; color: color-mix(in srgb, var(--tile-ink) 75%, transparent); }
+.dash-kpi__foot { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 13px; white-space: nowrap; color: color-mix(in srgb, var(--tile-ink) 80%, transparent); }
+.dash-kpi__delta { flex-shrink: 0; font-weight: 700; color: color-mix(in srgb, var(--tile-ink) 85%, transparent); }
+.dash-kpi__delta--green { color: var(--tile-up, #6ee7b7); }
+.dash-kpi__delta--red { color: var(--tile-down, #fca5a5); }
+.dash-kpi__prev { overflow: hidden; text-overflow: ellipsis; color: color-mix(in srgb, var(--tile-ink) 72%, transparent); }
 .dash-kpi__wave { position: absolute; right: 0; bottom: 0; width: 46%; height: 78%; opacity: .5; pointer-events: none; }
 .dash-kpi__wave path { fill: color-mix(in srgb, #5eead4 55%, transparent); }
 .dash-note { margin: -4px 0 0; }
@@ -691,7 +691,7 @@ onMounted(() => {
 .dash-dot--prev { background: var(--vg-violet); }
 
 /* ── Diagnosis ── */
-.dash-ai-badge { display: inline-flex; align-items: center; justify-content: center; height: 20px; padding: 0 6px; border-radius: 6px; background: var(--vg-accent); color: #04221b; font-size: 11px; font-weight: 900; }
+.dash-ai-badge { display: inline-flex; align-items: center; justify-content: center; height: 20px; padding: 0 6px; border-radius: 6px; background: var(--vg-accent); color: var(--theme-on-accent-bright); font-size: 11px; font-weight: 900; }
 .dash-diag { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
 .dash-diag__item { --tone: var(--vg-accent); display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid color-mix(in srgb, var(--theme-text) 7%, transparent); }
 .dash-diag__item:first-child { border-top: 0; padding-top: 2px; }
@@ -723,7 +723,7 @@ onMounted(() => {
 
 /* ── Risk radar ── */
 .dash-radar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-content: center; flex: 1; }
-.dash-radar__chip { --tone: #ef4444; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; height: 72px; cursor: default; border: 1px solid color-mix(in srgb, var(--tone) 55%, transparent); border-radius: 10px; background: linear-gradient(160deg, color-mix(in srgb, var(--tone) 42%, var(--theme-panel)), color-mix(in srgb, var(--tone) 16%, var(--theme-panel))); color: #fff; font-size: 12.5px; }
+.dash-radar__chip { --tone: #ef4444; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; height: 72px; cursor: default; border: 1px solid color-mix(in srgb, var(--tone) 55%, transparent); border-radius: 10px; background: linear-gradient(160deg, color-mix(in srgb, var(--tone) calc(42% * var(--tile-scale, 1)), var(--theme-panel)), color-mix(in srgb, var(--tone) calc(16% * var(--tile-scale, 1)), var(--theme-panel))); color: var(--tile-ink); font-size: 12.5px; }
 .dash-radar__chip strong { font-size: 22px; font-weight: 800; line-height: 1.1; }
 .dash-radar__chip--amber { --tone: #f59e0b; }
 .dash-radar__chip--blue { --tone: #3b82f6; }

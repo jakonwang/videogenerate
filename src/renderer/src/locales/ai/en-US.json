@@ -690,6 +690,8 @@
     "platformSub": "Sourcing · Videos · Remix · Publish · Ads · all in one place",
     "slogan": "Hit videos,",
     "slogan2": "faster and simpler!",
+    "heroTags": { "clone": "Clone hits", "mix": "Batch remix", "publish": "Auto publish" },
+    "kpiNotConnected": "Not connected",
     "quickGenerate": "Generate video",
     "newTask": "New task",
     "quickTools": "Quick tools",

@@ -4,6 +4,9 @@
  * Avoid tag/pill/chip/badge/stage/card/panel/count substrings in class names (legacy [class*=…] selectors).
  */
 
+/* The legacy `.ds-workspace > *` rule in styles.css paints every page root a fixed dark purple card; this page sits on the theme shell. */
+.ds-workspace > .live-slicer-page { border-radius: 0 !important; background: transparent !important; }
+
 .ls-main { display: flex; flex-direction: column; gap: 14px; padding: 16px 20px 40px; min-height: 100%; }
 
 /* ---------- head ---------- */
