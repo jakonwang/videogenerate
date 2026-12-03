@@ -78,9 +78,13 @@ export const reviewInbox = {
 
   async counts() {
     await this.sync()
-    const db = await reviewStore.read()
+    const [items, db] = await Promise.all([contentIndex.listAll(), reviewStore.read()])
+    // 和 list() 一样：成品已被删除的记录不算，否则数字比列表里多
+    const live = new Set(items.map((item) => item.ref))
     const counts = { pending: 0, approved: 0, redo: 0, discarded: 0 }
-    for (const record of Object.values(db.records)) counts[record.decision] += 1
+    for (const record of Object.values(db.records)) {
+      if (live.has(record.ref)) counts[record.decision] += 1
+    }
     return counts
   },
 

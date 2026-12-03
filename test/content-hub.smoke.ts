@@ -228,6 +228,12 @@ async function main() {
     await reviewInbox.reopen('livephoto:lp-1')
     assert.equal((await reviewInbox.counts()).pending, 1)
 
+    // 12. 成品删掉后，审核收件箱的数字跟着少，和列表一致。
+    await livePhotoRepo.remove('lp-1')
+    contentIndex.invalidate()
+    assert.equal((await reviewInbox.list({ decision: 'pending' })).length, 0)
+    assert.equal((await reviewInbox.counts()).pending, 0, 'deleted output no longer counted')
+
     console.log('content-hub smoke: ok')
   } finally {
     brain.resetAgentBrainTestDependencies()

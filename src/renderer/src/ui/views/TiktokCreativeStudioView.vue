@@ -19,6 +19,7 @@ import { LOCALIZE_LANGUAGES } from "../../../../shared/localize";
 import { friendlyPublishError } from "../../../../shared/publishMatrix";
 import { formatProfit, type PublishProfitReport } from "../../../../shared/publishProfit";
 import { buildProductLinkTitle, PRODUCT_LINK_TITLE_MAX_LENGTH } from "../../../../shared/productLinkTitle";
+import { codeFromTitle, isValidProductCode, normalizeProductCode, type ProductCodeLink } from "../../../../shared/productCode";
 import {
   Activity,
   AlertTriangle,
@@ -195,6 +196,60 @@ let publisherMusicAudio: HTMLAudioElement | null = null;
 const publisherBrokenMusicCovers = ref(new Set<string>());
 const publisherMusicRandomizing = ref(false);
 const publisherEditId = ref("");
+const publisherVideoPreview = ref<any | null>(null);
+const publisherPreviewLinks = ref<ProductCodeLink[]>([]);
+const publisherPreviewLinksLoading = ref(false);
+const publisherPreviewLinkBusy = ref("");
+/** 预览视频是哪个款：先看关联的本地商品，再从标题 / 文件名里认 */
+const publisherPreviewCode = computed(() => {
+  const item = publisherVideoPreview.value;
+  if (!item) return "";
+  const local = item.localProductId
+    ? products.value.find((product) => product.id === item.localProductId)
+    : undefined;
+  const localCode = normalizeProductCode(local?.code);
+  if (localCode) return localCode;
+  for (const text of [item.videoTitle, item.productTitle, local?.name, fileName(item.sourceVideoPath).replace(/\.[^.]+$/, "")]) {
+    const value = normalizeProductCode(text);
+    if (value && isValidProductCode(value) && value.length <= 20) return value;
+    const fromTitle = codeFromTitle(text);
+    if (fromTitle) return fromTitle;
+  }
+  return "";
+});
+watch(publisherPreviewCode, async (code) => {
+  publisherPreviewLinks.value = [];
+  if (!code) return;
+  publisherPreviewLinksLoading.value = true;
+  try {
+    const links = await window.api.productCodes.links(code);
+    if (publisherPreviewCode.value === code) publisherPreviewLinks.value = Array.isArray(links) ? links : [];
+  } catch {
+    publisherPreviewLinks.value = [];
+  } finally {
+    if (publisherPreviewCode.value === code) publisherPreviewLinksLoading.value = false;
+  }
+});
+async function usePublisherPreviewLink(link: ProductCodeLink) {
+  const preview = publisherVideoPreview.value;
+  if (!preview || preview.state === "published") return;
+  const item = publisherTasks.value.find((row) => String(row.id) === String(preview.id)) || preview;
+  publisherPreviewLinkBusy.value = link.productId;
+  try {
+    if (item.productId !== link.productId) item.productLinkTitle = undefined;
+    item.productId = link.productId;
+    item.productTitle = link.title;
+    await savePublisherRow(item);
+    publisherVideoPreview.value =
+      publisherTasks.value.find((row) => String(row.id) === String(preview.id)) || item;
+    notice.value = `已关联商品：${link.title}`;
+  } finally {
+    publisherPreviewLinkBusy.value = "";
+  }
+}
+function copyPublisherProductId(id: string) {
+  void navigator.clipboard?.writeText(id).then(() => { notice.value = `已复制商品 ID ${id}`; });
+}
 const publisherBusy = ref(false);
 const publisherLoadedAt = ref(0);
 let publisherRefreshPromise: Promise<void> | null = null;
@@ -3309,10 +3364,17 @@ onBeforeUnmount(() => {
                   />
                 </span>
                 <div class="pub-video">
-                  <span class="pub-video__poster">
+                  <button
+                    type="button"
+                    class="pub-video__poster"
+                    :disabled="!item.sourceVideoPath"
+                    :title="`预览 ${fileName(item.sourceVideoPath)}`"
+                    :aria-label="`预览 ${fileName(item.sourceVideoPath)}`"
+                    @click="publisherVideoPreview = item"
+                  >
                     <img v-if="publisherPosterSrc(item)" :src="publisherPosterSrc(item)" alt="" loading="lazy" />
-                    <Play v-else :size="14" />
-                  </span>
+                    <span class="pub-video__play"><Play :size="14" /></span>
+                  </button>
                   <span class="pub-video__meta">
                     <strong :title="item.sourceVideoPath">{{ fileName(item.sourceVideoPath) }}</strong>
                     <small><UserRound :size="11" />{{ publisherAccountName(item) }}</small>
@@ -5783,6 +5845,89 @@ onBeforeUnmount(() => {
       </div>
     </div>
     <div
+      v-if="publisherVideoPreview"
+      class="live-subtitle-dialog"
+      data-testid="publisher-video-preview"
+      @click.self="publisherVideoPreview = null"
+      @keydown.esc="publisherVideoPreview = null"
+    >
+      <div class="live-subtitle-dialog__panel video-dialog">
+        <video
+          class="video-dialog__player"
+          controls
+          autoplay
+          playsinline
+          :poster="publisherPosterSrc(publisherVideoPreview) || undefined"
+          :src="previewSrc(publisherVideoPreview.sourceVideoPath)"
+        />
+        <aside class="video-dialog__side">
+          <div class="video-dialog__head">
+            <div class="live-subtitle-dialog__titleblock">
+              <strong>{{ publisherVideoPreview.videoTitle || fileName(publisherVideoPreview.sourceVideoPath) }}</strong>
+              <p>{{ publisherStateLabel(publisherVideoPreview.state) }} · {{ formatPublisherSchedule(publisherVideoPreview.scheduleAt) }}</p>
+            </div>
+            <button class="live-subtitle-dialog__close" type="button" aria-label="关闭" @click="publisherVideoPreview = null">
+              <X class="h-4 w-4" />
+            </button>
+          </div>
+          <div class="video-dialog__info">
+            <div class="video-dialog__info-title">视频信息</div>
+            <div class="video-dialog__info-row"><span>文件名</span><strong>{{ fileName(publisherVideoPreview.sourceVideoPath) }}</strong></div>
+            <div class="video-dialog__info-row"><span>账号</span><strong>{{ publisherAccountName(publisherVideoPreview) }}</strong></div>
+            <div class="video-dialog__info-row"><span>款号</span><strong class="pub-preview__code">{{ publisherPreviewCode || "没认出款号" }}</strong></div>
+            <div class="video-dialog__info-row"><span>已选商品</span><strong>{{ publisherVideoPreview.productTitle || "未选择" }}</strong></div>
+            <div v-if="publisherVideoPreview.description" class="video-dialog__info-row"><span>描述</span><strong>{{ publisherVideoPreview.description }}</strong></div>
+          </div>
+          <div class="pub-preview__links">
+            <div class="video-dialog__info-title">
+              这个款在店铺里的商品<span v-if="publisherPreviewLinks.length">{{ publisherPreviewLinks.length }}</span>
+            </div>
+            <p v-if="!publisherPreviewCode" class="pub-preview__hint">标题或文件名里没有款号，可以在列表里点「选择商品」手动选。</p>
+            <p v-else-if="publisherPreviewLinksLoading" class="pub-preview__hint"><LoaderCircle :size="13" class="animate-spin" />正在查找…</p>
+            <p v-else-if="!publisherPreviewLinks.length" class="pub-preview__hint">店铺里还没有款号 {{ publisherPreviewCode }} 的商品，请在列表里点「选择商品」手动选。</p>
+            <ul v-else>
+              <li
+                v-for="link in publisherPreviewLinks"
+                :key="`${link.shopKey}:${link.productId}`"
+                :class="{ 'is-current': link.productId === publisherVideoPreview.productId }"
+              >
+                <img v-if="link.image" :src="link.image" alt="" loading="lazy" />
+                <span v-else class="pub-preview__noimg"><Package :size="14" /></span>
+                <div class="pub-preview__link-meta">
+                  <strong :title="link.title">{{ link.title }}</strong>
+                  <small>
+                    {{ link.shopName }} · 库存 {{ link.stock }}<template v-if="link.shared"> · 含其他款</template>
+                  </small>
+                  <button type="button" class="pub-preview__id" :title="`复制商品 ID ${link.productId}`" @click="copyPublisherProductId(link.productId)">ID {{ link.productId }}</button>
+                </div>
+                <span v-if="link.productId === publisherVideoPreview.productId" class="pub-preview__current"><Check :size="13" />已选</span>
+                <button
+                  v-else-if="publisherVideoPreview.state !== 'published'"
+                  type="button"
+                  class="pub-preview__use"
+                  :disabled="Boolean(publisherPreviewLinkBusy)"
+                  @click="usePublisherPreviewLink(link)"
+                >
+                  <LoaderCircle v-if="publisherPreviewLinkBusy === link.productId" :size="13" class="animate-spin" />用这个
+                </button>
+              </li>
+            </ul>
+          </div>
+          <div class="video-dialog__actions">
+            <button
+              v-if="publisherVideoPreview.state !== 'published'"
+              class="ghost-button"
+              type="button"
+              @click="focusPublisherRow(publisherVideoPreview); publisherVideoPreview = null"
+            >
+              <Pencil class="h-4 w-4" />编辑
+            </button>
+            <button class="primary-button" type="button" @click="publisherVideoPreview = null">关闭</button>
+          </div>
+        </aside>
+      </div>
+    </div>
+    <div
       v-if="videoDialog"
       class="live-subtitle-dialog"
       @click.self="videoDialog = null"
@@ -6029,19 +6174,23 @@ onBeforeUnmount(() => {
       class="publisher-delete-modal"
       @click.self="cancelPublisherDelete"
     >
-      <div class="publisher-delete-modal__panel" role="dialog" aria-modal="true">
+      <div class="publisher-delete-modal__panel" role="dialog" aria-modal="true" aria-labelledby="publisher-delete-title">
         <div class="publisher-delete-modal__icon">
           <Trash2 class="h-5 w-5" />
         </div>
         <div class="publisher-delete-modal__content">
-          <h3>删除发布任务？</h3>
-          <p>删除后将从批量发布列表中移除该任务，此操作无法撤销。</p>
-          <small>{{ fileName(publisherDeleteTarget.sourceVideoPath) }}</small>
+          <h3 id="publisher-delete-title">删除这条发布任务？</h3>
+          <p>只从发布列表里移除，原视频文件会保留。删除后无法撤销。</p>
+          <div class="publisher-delete-modal__file">
+            <img v-if="publisherPosterSrc(publisherDeleteTarget)" :src="publisherPosterSrc(publisherDeleteTarget)" alt="" />
+            <span v-else></span>
+            <small :title="publisherDeleteTarget.sourceVideoPath">{{ fileName(publisherDeleteTarget.sourceVideoPath) }}</small>
+          </div>
         </div>
         <div class="publisher-delete-modal__actions">
           <button type="button" @click="cancelPublisherDelete">取消</button>
           <button type="button" class="danger" @click="confirmPublisherDelete">
-            确认删除
+            <Trash2 class="h-4 w-4" />删除
           </button>
         </div>
       </div>

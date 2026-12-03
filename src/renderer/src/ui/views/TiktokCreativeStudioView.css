@@ -5712,7 +5712,7 @@
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: color-mix(in srgb, var(--theme-input) 72%, transparent);
+  background: color-mix(in srgb, var(--theme-root) 72%, transparent);
   backdrop-filter: blur(8px);
 }
 .publisher-confirm-modal {
@@ -5835,71 +5835,101 @@
   color: var(--theme-on-accent);
 }
 .publisher-delete-modal__panel {
-  width: min(420px, 100%);
-  padding: 22px;
-  border: 1px solid var(--theme-border-control);
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  column-gap: 14px;
+  width: min(440px, 100%);
+  padding: 20px;
+  border: 1px solid var(--theme-border);
   border-radius: 16px;
-  background: linear-gradient(155deg, var(--theme-tone-blue) 0%, var(--theme-panel) 100%);
-  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.44), 0 0 0 1px rgba(50, 224, 196, 0.08);
+  background: var(--theme-panel);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.42);
+  color: var(--theme-text);
 }
 .publisher-delete-modal__icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 42px;
-  height: 42px;
-  margin-bottom: 14px;
-  border: 1px solid color-mix(in srgb, var(--theme-tone-red) 36%, transparent);
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
   border-radius: 12px;
-  background: color-mix(in srgb, var(--theme-tone-red) 16%, transparent);
-  color: var(--theme-tone-red);
+  background: var(--theme-danger-soft);
+  color: var(--theme-danger-text);
 }
+.publisher-delete-modal__content { min-width: 0; }
 .publisher-delete-modal__content h3 {
-  margin: 0;
+  margin: 2px 0 0;
   color: var(--theme-text);
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 700;
 }
 .publisher-delete-modal__content p {
-  margin: 8px 0 6px;
-  color: var(--theme-text-secondary);
-  font-size: 13px;
+  margin: 6px 0 12px;
+  color: var(--theme-text-muted);
+  font-size: 12px;
   line-height: 1.6;
 }
-.publisher-delete-modal__content small {
-  display: block;
+.publisher-delete-modal__file {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--theme-border);
+  border-radius: 10px;
+  background: var(--theme-panel-soft);
+}
+.publisher-delete-modal__file img,
+.publisher-delete-modal__file > span {
+  flex-shrink: 0;
+  width: 24px;
+  height: 34px;
+  border-radius: 5px;
+  object-fit: cover;
+  background: var(--theme-control);
+}
+.publisher-delete-modal__file small {
   overflow: hidden;
-  color: var(--theme-accent);
+  color: var(--theme-text-secondary);
   font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .publisher-delete-modal__actions {
+  grid-column: 1 / -1;
   display: flex;
-  gap: 10px;
-  margin-top: 22px;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 18px;
 }
 .publisher-delete-modal__actions button {
-  flex: 1;
-  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 88px;
+  height: 36px;
+  padding: 0 14px;
   border: 1px solid var(--theme-border-control);
-  border-radius: 8px;
-  background: var(--theme-tone-blue);
-  color: var(--theme-tone-blue);
+  border-radius: 10px;
+  background: var(--theme-control);
+  color: var(--theme-text-secondary);
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color .15s ease, background .15s ease, color .15s ease;
 }
 .publisher-delete-modal__actions button:hover {
-  border-color: color-mix(in srgb, var(--theme-accent) 65%, transparent);
-  background: var(--theme-tone-blue);
-}
-.publisher-delete-modal__actions button.danger {
-  border-color: color-mix(in srgb, var(--theme-tone-red) 68%, transparent);
-  background: var(--theme-tone-red);
+  border-color: var(--theme-border-strong, var(--theme-border-control));
   color: var(--theme-text);
 }
+.publisher-delete-modal__actions button.danger {
+  border-color: var(--theme-danger);
+  background: var(--theme-danger);
+  color: var(--theme-on-danger);
+}
 .publisher-delete-modal__actions button.danger:hover {
-  background: var(--theme-tone-red);
+  background: color-mix(in srgb, var(--theme-danger) 86%, #000);
+  color: var(--theme-on-danger);
 }
 .publisher-status-modal {
   position: fixed;
@@ -6243,4 +6273,14 @@
   color: var(--theme-accent-strong) !important;
   background: var(--theme-control-selected) !important;
   border-color: var(--theme-accent) !important;
+}
+/* 全局按钮主题规则带 !important，删除按钮要盖过它才显示红色 */
+html[data-app-theme] body #app .publisher-delete-modal__actions button.danger {
+  border-color: var(--theme-danger) !important;
+  background: var(--theme-danger) !important;
+  color: var(--theme-on-danger) !important;
+  -webkit-text-fill-color: var(--theme-on-danger) !important;
+}
+html[data-app-theme] body #app .publisher-delete-modal__actions button.danger:hover {
+  background: color-mix(in srgb, var(--theme-danger) 86%, #000) !important;
 }

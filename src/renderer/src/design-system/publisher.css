@@ -78,7 +78,13 @@
 
 .pub-video { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .pub-video__poster { display: grid; place-items: center; width: 38px; height: 54px; flex-shrink: 0; border: 1px solid var(--theme-border); border-radius: 7px; background: var(--theme-panel-soft); color: var(--theme-text-muted); overflow: hidden; }
+button.pub-video__poster { position: relative; padding: 0; cursor: pointer; transition: border-color .15s ease; }
+button.pub-video__poster:disabled { cursor: default; }
+button.pub-video__poster:not(:disabled):hover { border-color: var(--theme-accent, #2dd4a8); }
 .pub-video__poster img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pub-video__poster img + .pub-video__play { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0, 0, 0, .38); color: #fff; opacity: 0; transition: opacity .15s ease; }
+button.pub-video__poster:not(:disabled):hover .pub-video__play,
+button.pub-video__poster:focus-visible .pub-video__play { opacity: 1; }
 .pub-video__meta { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .pub-video__meta strong { font-size: 13px; font-weight: 600; color: var(--theme-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pub-video__meta small { display: inline-flex; align-items: center; gap: 4px; color: var(--theme-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -185,3 +191,25 @@
   .pub-body { grid-template-columns: minmax(0, 1fr); overflow-y: auto; }
   .pub-main { min-height: 520px; }
 }
+
+/* 发布中心：视频预览里的款号和店铺商品 */
+.pub-preview__code { color: var(--theme-accent); font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+.pub-preview__links { display: flex; flex-direction: column; gap: 8px; min-height: 0; flex: 1; }
+.pub-preview__links .video-dialog__info-title { display: flex; align-items: center; gap: 6px; }
+.pub-preview__links .video-dialog__info-title span { padding: 0 6px; border-radius: 999px; background: var(--theme-accent-soft); color: var(--theme-accent); font-size: 11px; line-height: 18px; }
+.pub-preview__hint { display: flex; align-items: center; gap: 6px; margin: 0; padding: 10px 12px; border: 1px dashed var(--theme-border); border-radius: 10px; color: var(--theme-text-muted); font-size: 12px; line-height: 1.6; }
+.pub-preview__links ul { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; overflow-y: auto; max-height: 300px; }
+.pub-preview__links li { display: flex; align-items: center; gap: 10px; padding: 8px; border: 1px solid var(--theme-border); border-radius: 10px; background: var(--theme-panel-soft); }
+.pub-preview__links li.is-current { border-color: color-mix(in srgb, var(--theme-accent) 55%, var(--theme-border)); }
+.pub-preview__links li > img,
+.pub-preview__noimg { flex-shrink: 0; width: 40px; height: 40px; border-radius: 8px; object-fit: cover; background: var(--theme-control); }
+.pub-preview__noimg { display: grid; place-items: center; color: var(--theme-text-muted); }
+.pub-preview__link-meta { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.pub-preview__link-meta strong { overflow: hidden; color: var(--theme-text); font-size: 12px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.pub-preview__link-meta small { color: var(--theme-text-muted); font-size: 11px; }
+.pub-preview__id { align-self: flex-start; padding: 0; border: 0; background: none; color: var(--theme-text-muted); font-size: 11px; font-variant-numeric: tabular-nums; cursor: copy; }
+.pub-preview__id:hover { color: var(--theme-accent); }
+.pub-preview__current { display: inline-flex; flex-shrink: 0; align-items: center; gap: 3px; color: var(--theme-accent); font-size: 12px; font-weight: 600; }
+.pub-preview__use { display: inline-flex; flex-shrink: 0; align-items: center; gap: 4px; height: 28px; padding: 0 10px; border: 1px solid var(--theme-border-control); border-radius: 8px; background: var(--theme-control); color: var(--theme-text-secondary); font-size: 12px; font-weight: 600; cursor: pointer; }
+.pub-preview__use:not(:disabled):hover { border-color: var(--theme-accent); color: var(--theme-accent); }
+.pub-preview__use:disabled { opacity: .5; cursor: default; }

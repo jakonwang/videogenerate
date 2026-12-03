@@ -16,6 +16,8 @@ export type Account = {
 export type Product = {
   id: string;
   name: string;
+  /** 款号 */
+  code?: string;
   coverImagePath?: string;
   livePhotoReferenceImagePath?: string;
 };
