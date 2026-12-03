@@ -19,6 +19,7 @@ export type AdMoney = MoneyPlan & {
 
 const TTL_MS = 30_000
 let cached: { at: number; value: AdMoney } | null = null
+const lookedUp = new Map<string, string>()
 
 function build(): AdMoney {
   const byStore = new Map<string, string>()
@@ -29,9 +30,18 @@ function build(): AdMoney {
     const currency = normalizeCurrency(binding.currency)
     if (currency && binding.storeId) byStore.set(String(binding.storeId), currency)
   }
-  try {
-    for (const row of gmvMaxRepo.creativeStoreCurrencies()) if (!byStore.has(row.storeId)) byStore.set(row.storeId, normalizeCurrency(row.currency))
-  } catch { /* 没有素材日报 */ }
+  // 绑定里没币种的店铺才去素材日报里查，每个店铺本次运行只查一次（查到会补进绑定，下次启动就不用查了）
+  for (const binding of bindings) {
+    const storeId = String(binding.storeId || '')
+    if (!storeId || byStore.has(storeId)) continue
+    if (!lookedUp.has(storeId)) {
+      let found = ''
+      try { found = normalizeCurrency(gmvMaxRepo.creativeStoreCurrency(storeId)) } catch { /* 没有素材日报 */ }
+      lookedUp.set(storeId, found)
+    }
+    const found = lookedUp.get(storeId)
+    if (found) byStore.set(storeId, found)
+  }
   for (const binding of bindings) {
     const currency = normalizeCurrency(binding.currency) || byStore.get(String(binding.storeId)) || ''
     if (currency) byAdvertiser.set(String(binding.advertiserId), currency)

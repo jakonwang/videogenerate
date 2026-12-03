@@ -349,11 +349,13 @@ export const gmvMaxRepo = {
     return rows.map((row) => ({ productId: String(row.productId), cost: Number(row.cost) || 0, revenue: Number(row.revenue) || 0 }))
   },
   /** 素材日报里 TikTok 带回来的币种（账户元数据没同步到币种时，靠它知道每个店铺用什么钱） */
-  creativeStoreCurrencies() {
-    return (getDatabase().prepare(`SELECT store_id AS storeId, MAX(json_extract(payload, '$.raw.metrics.currency')) AS currency
-      FROM gmv_creative_metrics WHERE store_id <> '' GROUP BY store_id`).all() as Array<{ storeId: string; currency: string | null }>)
-      .map((row) => ({ storeId: String(row.storeId), currency: String(row.currency || '').trim().toUpperCase() }))
-      .filter((row) => row.currency)
+  /** 某个店铺素材日报里 TikTok 带回来的币种：只看最近 60 天（走 stat_day 索引），别扫整张表 */
+  creativeStoreCurrency(storeId: string) {
+    const since = new Date(Date.now() - 60 * 86_400_000).toISOString().slice(0, 10)
+    const row = getDatabase().prepare(`SELECT json_extract(payload, '$.raw.metrics.currency') AS currency
+      FROM gmv_creative_metrics WHERE stat_day >= ? AND store_id = ? AND json_extract(payload, '$.raw.metrics.currency') <> '' LIMIT 1`)
+      .get(since, storeId) as { currency: string | null } | undefined
+    return String(row?.currency || '').trim().toUpperCase()
   },
   /** 计划日报、素材日报各自最新到哪一天（YYYY-MM-DD，没有数据为空） */
   latestMetricDays() {
@@ -565,7 +567,7 @@ export const gmvMaxRepo = {
   creativeDailyRange(startDate: string, endDate: string) {
     const f = adMoney().storeFactorSql()
     return (getDatabase().prepare(`SELECT creative_id AS creativeId, item_group_id AS productId, stat_day AS statDay, MAX(cost * ${f.expr}) AS cost, MAX(gross_revenue * ${f.expr}) AS revenue,
-        MAX(CAST(COALESCE(json_extract(payload, '$.ctr'), '0') AS REAL)) AS ctr,
+        MAX(COALESCE(ctr, 0)) AS ctr,
         MAX(COALESCE(json_extract(payload, '$.creativeName'), '')) AS creativeName
       FROM gmv_creative_metrics WHERE stat_day >= ? AND stat_day <= ? AND creative_id GLOB '[0-9]*'
       GROUP BY campaign_id, creative_id, item_group_id, stat_day`)
