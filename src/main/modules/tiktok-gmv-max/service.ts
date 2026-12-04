@@ -8,6 +8,7 @@ import { analyzeGmvMaxLifecycle } from './learning'
 import { executeGmvMaxPortfolioTransfer, GmvMaxPortfolioExecutionError } from './portfolioExecutor'
 import { executeGmvMaxCreativeRotation } from './creativeRotation'
 import { buildGmvMaxStoreProfitSummaries } from './storeProfit'
+import { calculateGmvMaxConfiguredProductProfitGuard } from './profit'
 import { replayGmvMaxStrategy } from './backtest'
 import { convertGmvMaxMoneyToCny, parseGmvMaxExchangeRate } from './exchangeRate'
 import { resolveGmvMaxProductCostScope, validateGmvMaxCostInput, validateGmvMaxOptionalCostInput, validateGmvMaxProductSellingPrice } from './costValidation'
@@ -1862,7 +1863,16 @@ export const gmvMaxService = {
   },
 
   async getProductCostPage(input?: Parameters<typeof gmvMaxRepo.listProductCostsPage>[0]) {
-    return gmvMaxRepo.listProductCostsPage(input)
+    const result = gmvMaxRepo.listProductCostsPage(input)
+    // 每行的毛利率（和 GMV MAX 成本页一样，店铺默认成本只认最新那条）；没填全就不给
+    const latestStoreCost = new Map<string, GmvMaxStoreCost>()
+    for (const item of gmvMaxRepo.listStoreCosts()) if (!latestStoreCost.has(item.storeId)) latestStoreCost.set(item.storeId, item)
+    const items = result.items.map((item) => {
+      const guard = calculateGmvMaxConfiguredProductProfitGuard({ product: item, storeCost: latestStoreCost.get(item.storeId), minRoi: '0', safetyMarginPercent: 0 })
+      const marginRate = Number(guard.contributionMarginRate)
+      return guard.complete && Number.isFinite(marginRate) ? { ...item, marginRate } : item
+    })
+    return { ...result, items }
   },
 
   async getListEntryPage(input?: Parameters<typeof gmvMaxRepo.listListEntriesPage>[0]) {

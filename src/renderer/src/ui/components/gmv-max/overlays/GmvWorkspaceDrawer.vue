@@ -1,12 +1,12 @@
 <script lang="ts">
 // Side drawer for policies, campaign workspace, recommendations, stores, rules and product costs. State and handlers come from the page via provide/inject (see workspaceContext).
 import { defineComponent } from "vue";
-import { X, Film, CircleDollarSign, Pencil, SlidersHorizontal, ChevronRight, Save, ShieldAlert, Plus, Trash2, RotateCcw } from "lucide-vue-next";
+import { X, Film, CircleDollarSign, Pencil, SlidersHorizontal, ChevronRight, Save, ShieldAlert, Plus, Trash2, RotateCcw, Store, Clock3 } from "lucide-vue-next";
 import { useGmvWorkspace } from "../pages/workspaceContext";
 
 export default defineComponent({
   name: "GmvWorkspaceDrawer",
-  components: { X, Film, CircleDollarSign, Pencil, SlidersHorizontal, ChevronRight, Save, ShieldAlert, Plus, Trash2, RotateCcw },
+  components: { X, Film, CircleDollarSign, Pencil, SlidersHorizontal, ChevronRight, Save, ShieldAlert, Plus, Trash2, RotateCcw, Store, Clock3 },
   setup() {
     return useGmvWorkspace();
   },
@@ -41,7 +41,7 @@ export default defineComponent({
                       : drawer.kind === "product"
                         ? t("gmvMaxConsole.productEditor")
                         : drawer.kind === "store"
-                          ? t("gmvMaxAdvanced.profit.title")
+                          ? t("gmvProfit.storeDrawerTitle")
                           : t("gmvMaxConsole.actionDetail")
             }}
           </h2>
@@ -1244,6 +1244,78 @@ export default defineComponent({
           ><button
             class="gmv-button gmv-button--primary"
             @click="saveProductDraft"
+          >
+            <Save class="gmv-icon" />{{ t("gmvMax.actions.save") }}
+          </button>
+        </footer>
+      </div>
+
+      <!-- 店铺默认成本：从利润页挪进抽屉 -->
+      <div
+        v-else-if="drawer.kind === 'store' && drawer.id"
+        class="gmv-drawer__body"
+        data-testid="gmv-store-cost-drawer"
+      >
+        <p class="gmv-drawer__lead">
+          <strong>{{ dashboard.bindings.find((item) => item.storeId === drawer.id)?.storeName || drawer.id }}</strong>
+          <small>{{ t("gmvProfit.storeDrawerHint") }}</small>
+        </p>
+        <template v-if="storeCostDrafts[drawer.id]">
+          <div class="gmv-account-metadata" data-testid="gmv-account-metadata">
+            <article>
+              <Store class="gmv-account-metadata__icon" />
+              <div>
+                <span>{{ t("gmvMaxCurrency.sourceCurrency") }}</span><strong>{{ storeCostDrafts[drawer.id].currency || "-" }}</strong><small>{{ t("gmvMaxCurrency.syncedField") }}</small>
+              </div>
+            </article>
+            <article>
+              <Clock3 class="gmv-account-metadata__icon" />
+              <div>
+                <span>{{ t("gmvMaxCurrency.timezone") }}</span><strong>{{ storeCostDrafts[drawer.id].timezone || "-" }}</strong><small>{{ t("gmvMaxCurrency.timezoneHint") }}</small>
+              </div>
+            </article>
+            <article :class="{ 'is-error': storeCostDrafts[drawer.id].exchangeRateError }">
+              <CircleDollarSign class="gmv-account-metadata__icon" />
+              <div>
+                <span>{{ t("gmvMaxCurrency.cnyRate") }}</span><strong>{{ formatExchangeRate(storeCostDrafts[drawer.id].cnyExchangeRate) }}</strong>
+                <small v-if="storeCostDrafts[drawer.id].exchangeRateUpdatedAt">{{ storeCostDrafts[drawer.id].exchangeRateSource || t("gmvMaxCurrency.automaticSource") }} / {{ formatDate(storeCostDrafts[drawer.id].exchangeRateUpdatedAt) }}</small>
+                <small v-else>{{ storeCostDrafts[drawer.id].exchangeRateError ? t("gmvMaxCurrency.syncFailed") : t("gmvMaxCurrency.syncPending") }}</small>
+              </div>
+            </article>
+          </div>
+          <div class="gmv-form-grid gmv-form-grid--cost">
+            <label v-for="field in moneyCostFields" :key="field"
+              ><span>{{ t(`gmvMaxAdvanced.cost.${field}`) }} ({{ t("gmvMaxCurrency.cnyUnit") }})</span
+              ><input
+                :value="moneyInputValue(storeCostDrafts[drawer.id][field], drawer.id)"
+                inputmode="decimal"
+                :disabled="storeCnyRate(drawer.id) === null"
+                @input="setMoneyField(storeCostDrafts[drawer.id!] as unknown as Record<string, unknown>, field, $event, drawer.id)"
+            /></label>
+            <label v-for="field in rateCostFields" :key="field"
+              ><span>{{ t(`gmvMaxAdvanced.cost.${field}`) }} ({{ t("gmvMaxRateInput.percentUnit") }})</span
+              ><input
+                :value="percentInputValue(storeCostDrafts[drawer.id][field])"
+                type="number"
+                inputmode="decimal"
+                min="0"
+                max="100"
+                step="0.1"
+                :placeholder="t('gmvMaxRateInput.placeholder')"
+                @input="setPercentField(storeCostDrafts[drawer.id!] as unknown as Record<string, unknown>, field, $event)"
+              /><small>{{ t("gmvMaxRateInput.example") }}</small></label
+            >
+          </div>
+        </template>
+        <div v-if="storeCnyRate(drawer.id) === null" class="gmv-alert gmv-alert--warning">
+          <CircleDollarSign class="gmv-icon" />{{ storeCostDrafts[drawer.id]?.exchangeRateError ? t("gmvMaxCurrency.syncFailedHint") : t("gmvMaxCurrency.missingHint") }}
+        </div>
+        <footer>
+          <button class="gmv-button gmv-button--secondary" @click="closeDrawer">{{ t("gmvProfit.cancel") }}</button
+          ><button
+            class="gmv-button gmv-button--primary"
+            data-testid="gmv-store-cost-save"
+            @click="saveStoreCost(drawer.id!); closeDrawer()"
           >
             <Save class="gmv-icon" />{{ t("gmvMax.actions.save") }}
           </button>

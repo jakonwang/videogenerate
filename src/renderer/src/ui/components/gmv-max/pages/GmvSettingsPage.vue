@@ -3,10 +3,11 @@
 import { defineComponent } from "vue";
 import { Link2, RefreshCw, CircleDollarSign, Gauge, ShieldCheck, Bell, ShieldAlert } from "lucide-vue-next";
 import { useGmvWorkspace } from "./workspaceContext";
+import UiSkeleton from "../../UiSkeleton.vue";
 
 export default defineComponent({
   name: "GmvSettingsPage",
-  components: { Link2, RefreshCw, CircleDollarSign, Gauge, ShieldCheck, Bell, ShieldAlert },
+  components: { UiSkeleton, Link2, RefreshCw, CircleDollarSign, Gauge, ShieldCheck, Bell, ShieldAlert },
   setup() {
     return useGmvWorkspace();
   },
@@ -24,7 +25,9 @@ export default defineComponent({
       <p>{{ t("gmvMaxV2.settings.subtitle") }}</p>
     </div>
   </div>
-  <div class="gmv-v2-settings-grid">
+  <!-- 连接状态没读回来前先显示骨架，不先报「待配置」 -->
+  <UiSkeleton v-if="!dashboardReady" variant="grid" :count="6" />
+  <div v-else class="gmv-v2-settings-grid">
     <article>
       <Link2 /><div><strong>{{ t("gmvMaxV2.settings.connection") }}</strong><span :class="['gmv-status', connected ? 'is-success' : 'is-danger']">{{ connected ? t("gmvMaxV2.settings.configured") : t("gmvMaxV2.settings.notConfigured") }}</span><small>{{ dashboard.connection?.advertiserName || selectedStoreLabel }}</small></div>
       <button class="gmv-button gmv-button--secondary" @click="connected ? refreshWorkspace(false) : connect()">{{ connected ? t("gmvMax.actions.refresh") : t("gmvMax.actions.connect") }}</button>
@@ -48,6 +51,19 @@ export default defineComponent({
     <article>
       <Bell /><div><strong>{{ t("gmvMaxV2.settings.notifications") }}</strong><span>{{ notificationDraft.enabled ? t("gmvMaxV2.settings.configured") : t("gmvMaxV2.settings.notConfigured") }}</span><small>{{ notificationDraft.target || "-" }}</small></div>
       <button class="gmv-button gmv-button--secondary" @click="saveNotification">{{ t("gmvMax.actions.save") }}</button>
+    </article>
+    <!-- 桌面提醒：从利润页挪过来 -->
+    <article data-testid="gmv-notification-panel">
+      <Bell /><div><strong>{{ t("gmvV2.alerts.settingsTitle") }}</strong><span>{{ desktopAlertsEnabled ? t("gmvMaxV2.settings.configured") : t("gmvMaxV2.settings.notConfigured") }}</span><small>{{ t("gmvV2.alerts.desktopHint") }}</small></div>
+      <label class="gmv-notification-toggle">
+        <input
+          :checked="desktopAlertsEnabled"
+          data-testid="gmv-notification-enabled"
+          type="checkbox"
+          @change="setDesktopAlerts(($event.target as HTMLInputElement).checked)"
+        />
+        <span>{{ t("gmvV2.alerts.desktop") }}</span>
+      </label>
     </article>
     <article class="is-danger">
       <ShieldAlert /><div><strong>{{ t("gmvMaxV2.settings.emergency") }}</strong><span>{{ dashboard.scheduler.emergencyStopped ? t("gmvMaxOperations.stopActive") : t("gmvMaxConsole.available") }}</span><small>{{ dashboard.scheduler.pausedReason || t("gmvMaxV2.settings.emergencyHint") }}</small></div>

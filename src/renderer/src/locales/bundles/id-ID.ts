@@ -7,10 +7,11 @@ import cloneUi from '../clone-ui/id-ID.json'
 import autoUi from '../auto-ui/id-ID.json'
 import ai from '../ai/id-ID.json'
 import gmvV2 from '../gmv-v2/id-ID.json'
+import gmvProfit from '../gmv-profit/id-ID.json'
 import bsx from '../batch-subtitle/id-ID.json'
 import sellerInv from '../seller-inventory/id-ID.json'
 import shops from '../shops/id-ID.json'
 import lpTask from '../live-photo-task/id-ID.json'
 import aiManager from '../ai-manager/id-ID.json'
 
-export default { ...base, aiManager, gmvMaxHelp, creatorHub, cloud, cloneUi, autoUi, ai, gmvV2, bsx, sellerInv, shops, lpTask }
+export default { ...base, aiManager, gmvMaxHelp, creatorHub, cloud, cloneUi, autoUi, ai, gmvV2, gmvProfit, bsx, sellerInv, shops, lpTask }

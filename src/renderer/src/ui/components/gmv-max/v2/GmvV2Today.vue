@@ -34,6 +34,7 @@ import {
 } from 'lucide-vue-next'
 import { useAiProducerStore } from '@/stores/aiProducer'
 import GmvV2Lesson from './GmvV2Lesson.vue'
+import UiSkeleton from '../../UiSkeleton.vue'
 import GmvV2LineChart from './GmvV2LineChart.vue'
 import GmvV2Sparkline from './GmvV2Sparkline.vue'
 import './gmv-v2-viz.css'
@@ -52,7 +53,7 @@ import {
 } from './useGmvV2'
 
 /** `simple` = beginner mode: guided setup, three plain numbers and step-by-step task cards. */
-const props = defineProps<{ storeId: string; connected: boolean; loading: boolean; simple?: boolean; cnyRate?: number | null }>()
+const props = defineProps<{ storeId: string; connected: boolean; ready?: boolean; loading: boolean; simple?: boolean; cnyRate?: number | null }>()
 /** 人民币换算的小字；市场本身是人民币或没填汇率时不显示 */
 /** 一段文字大约占多少个数字宽（中文字比数字宽），用来把大数字缩到卡片里 */
 const textUnits = (text: string) => Math.max(6, [...text].reduce((sum, char) => sum + (char.charCodeAt(0) > 255 ? 1.6 : 1), 0))
@@ -96,6 +97,10 @@ const setupStores = computed(() => workspace.value.stores.filter((store) => work
 const checklist = computed(() => workspace.value.checklist.filter((item) => !doneIds.value.includes(item.campaignId)))
 const lessonOfDay = computed(() => LESSON_IDS[new Date().getDate() % LESSON_IDS.length])
 const hasData = computed(() => workspace.value.diagnoses.length > 0)
+/** 第一次读完之前（或看板还没读回连接状态）只显示骨架，不先报「先连接 TikTok」 */
+const loaded = ref(false)
+const settled = computed(() => loaded.value && props.ready !== false)
+const showSkeleton = computed(() => !hasData.value && (!settled.value || busy.value || props.loading))
 const account = computed(() => aggregateAccount(workspace.value.diagnoses))
 const moneyShort = (value: number) => money(value, currency.value)
 const roiShort = (value: number) => value.toFixed(2)
@@ -246,6 +251,7 @@ async function load() {
     error.value = friendlyError(cause)
   } finally {
     busy.value = false
+    loaded.value = true
   }
 }
 
@@ -309,7 +315,13 @@ onMounted(load)
     <div v-if="error" class="vg-notice vg-notice--danger" data-testid="gmv-v2-error">{{ error }}</div>
     <div v-if="flash" class="vg-notice vg-notice--accent">{{ flash }}</div>
 
-    <section v-if="!simple && !connected && !hasData" class="vg-card dash-empty">
+    <template v-if="showSkeleton">
+      <UiSkeleton variant="kpis" :count="4" />
+      <section class="vg-card dash-skel"><UiSkeleton variant="chart" /></section>
+      <section class="vg-card dash-skel"><UiSkeleton variant="list" :count="4" /></section>
+    </template>
+
+    <section v-if="!showSkeleton && !simple && !connected && !hasData" class="vg-card dash-empty">
       <div class="vg-empty">
         <span class="vg-empty__icon"><ShieldCheck :size="24" /></span>
         <h3>{{ t('gmvV2.today.connectTitle') }}</h3>
@@ -339,7 +351,7 @@ onMounted(load)
     </section>
 
     <!-- Beginner: three steps to get started -->
-    <section v-if="simple && !setupDone" class="vg-card sim-start" data-testid="gmv-v2-start">
+    <section v-if="!showSkeleton && simple && !setupDone" class="vg-card sim-start" data-testid="gmv-v2-start">
       <header class="sim-start__head">
         <div>
           <h3>{{ t('gmvV2.simple.start.title') }}</h3>
@@ -637,7 +649,7 @@ onMounted(load)
       </div>
     </template>
 
-    <section v-if="!simple && !hasData && connected && !busy" class="vg-card dash-empty">
+    <section v-if="!showSkeleton && !simple && !hasData && connected" class="vg-card dash-empty">
       <div class="vg-empty">
         <span class="vg-empty__icon"><Loader2 :size="24" /></span>
         <h3>{{ t('gmvV2.today.noDataTitle') }}</h3>
@@ -654,6 +666,7 @@ onMounted(load)
 .dash { display: flex; flex-direction: column; gap: 14px; transition: opacity .2s; container-type: inline-size; }
 .dash.is-refreshing { opacity: .6; }
 .dash-empty { padding: 28px 0; }
+.dash-skel { padding: 18px 20px; min-height: 220px; }
 .dash-muted { margin: 0; font-size: 12.5px; color: var(--text-muted); }
 
 /* setup */

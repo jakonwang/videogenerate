@@ -7,10 +7,11 @@ import cloneUi from '../clone-ui/ja-JP.json'
 import autoUi from '../auto-ui/ja-JP.json'
 import ai from '../ai/ja-JP.json'
 import gmvV2 from '../gmv-v2/ja-JP.json'
+import gmvProfit from '../gmv-profit/ja-JP.json'
 import bsx from '../batch-subtitle/ja-JP.json'
 import sellerInv from '../seller-inventory/ja-JP.json'
 import shops from '../shops/ja-JP.json'
 import lpTask from '../live-photo-task/ja-JP.json'
 import aiManager from '../ai-manager/ja-JP.json'
 
-export default { ...base, aiManager, gmvMaxHelp, creatorHub, cloud, cloneUi, autoUi, ai, gmvV2, bsx, sellerInv, shops, lpTask }
+export default { ...base, aiManager, gmvMaxHelp, creatorHub, cloud, cloneUi, autoUi, ai, gmvV2, gmvProfit, bsx, sellerInv, shops, lpTask }

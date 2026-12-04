@@ -214,6 +214,10 @@ export type ProductCost = CostFields & {
   id: string;
   storeId: string;
   campaignId?: string;
+  /** 成本分页带回：区间内花费（店铺币种） */
+  spend?: number;
+  /** 成本分页带回：成本填全时的贡献毛利率（0~1） */
+  marginRate?: number;
   productId: string;
   productName?: string;
   imageUrl?: string;
@@ -429,6 +433,12 @@ export type ProductCostPage = {
     storeDefaults: number;
     complete: number;
     incomplete: number;
+    /** 缺成本、区间内又在花钱的记录数 */
+    incompleteSpending?: number;
+    /** 缺成本记录在区间内的花费，按店铺（店铺币种） */
+    incompleteSpendByStore?: Record<string, number>;
+    startDate?: string;
+    endDate?: string;
   };
 };
 

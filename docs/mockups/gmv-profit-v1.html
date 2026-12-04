@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>GMV MAX · 利润 v1 效果图</title>
+<style>
+/* 色值取自 src/renderer/src/design-system/themes.css（dark-teal），视觉语言沿用 ai-manager-approvals-v3.html */
+:root{
+  --root:#030c0f;--shell:#061316;--panel:#0b191e;--soft:#12252b;--input:#08151a;
+  --border:#1b3137;--ctrl:#2e484f;--div:#162a30;
+  --text:#f5faf9;--sec:#ccd8d8;--mut:#90a5a8;
+  --acc:#12cfa1;--acc-txt:#5eecc8;--green:#1fdcab;--blue:#60a5fa;--amber:#fbbf24;--red:#f87171;--violet:#a78bfa;
+  --glow:color-mix(in srgb,var(--acc) 38%,transparent);
+}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(900px 500px at 70% -10%,rgba(18,207,161,.08),transparent 60%),var(--shell);color:var(--text);font:14px/1.55 "PingFang SC","Microsoft YaHei UI","Microsoft YaHei",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.num{font-variant-numeric:tabular-nums}.mut{color:var(--mut)}.up{color:var(--green)}.dn{color:var(--red)}
+main{padding:18px 28px 40px;max-width:1560px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+
+/* GMV MAX 顶栏（现有，不改） */
+.top{display:flex;align-items:center;gap:22px;padding:0 0 2px;border-bottom:1px solid var(--div)}
+.top__brand{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:800;padding:10px 0}
+.top__brand i{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--soft);border:1px solid var(--ctrl);color:var(--acc)}
+.top span.t{position:relative;height:52px;display:inline-flex;align-items:center;gap:7px;color:var(--sec);font-size:15px;font-weight:600}
+.top span.t.on{color:var(--text)}
+.top span.t.on::after{content:"";position:absolute;left:0;right:0;bottom:-3px;height:2px;border-radius:2px;background:var(--acc);box-shadow:0 0 10px var(--acc)}
+
+/* 页头：标题 + 工具 */
+.head{display:flex;align-items:center;gap:16px}
+.head__icon{width:50px;height:50px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(145deg,#19dcae,#0b8f72);color:#fff;box-shadow:0 8px 24px -8px var(--glow)}
+.head__icon svg{width:24px;height:24px}
+.head h1{margin:0;font-size:23px;font-weight:800}
+.head p{margin:2px 0 0;color:var(--mut);font-size:13px}
+.head__r{margin-left:auto;display:flex;align-items:center;gap:10px}
+.seg{display:inline-flex;padding:3px;border-radius:10px;background:var(--input);border:1px solid var(--border)}
+.seg span{height:28px;padding:0 12px;display:grid;place-items:center;border-radius:8px;font-size:13px;color:var(--sec)}
+.seg span.on{background:var(--soft);color:var(--text);font-weight:700;box-shadow:inset 0 0 0 1px var(--ctrl)}
+.sel{height:34px;padding:0 12px;border-radius:9px;border:1px solid var(--ctrl);background:var(--input);display:inline-flex;align-items:center;gap:8px;color:var(--sec);font-size:13px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:0 14px;border-radius:9px;border:1px solid var(--ctrl);background:var(--soft);color:var(--text);font:inherit;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer}
+.btn.p{background:linear-gradient(135deg,#19dcae,#0ea888);border-color:transparent;color:#fff;box-shadow:0 6px 20px -8px var(--glow)}
+.btn.sm{height:28px;padding:0 10px;font-size:12.5px;border-radius:8px}
+.btn.gh{background:transparent;border-color:transparent;color:var(--mut)}
+.btn.ol{background:transparent}
+
+/* 统计卡：4 等分，面板底 + 彩色图标块，颜色只点缀 */
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.kpi{position:relative;padding:16px 18px;border-radius:16px;border:1px solid var(--border);background:linear-gradient(180deg,rgba(18,37,43,.55),var(--panel));display:flex;gap:14px;align-items:flex-start;overflow:hidden}
+.kpi::before{content:"";position:absolute;left:0;top:0;right:0;height:2px;background:var(--c);opacity:.85}
+.kpi__ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:var(--c);background:color-mix(in srgb,var(--c) 15%,transparent);border:1px solid color-mix(in srgb,var(--c) 35%,transparent)}
+.kpi__ic svg{width:20px;height:20px}
+.kpi small{display:block;font-size:12.5px;color:var(--mut)}
+.kpi b{display:block;font-size:26px;font-weight:800;line-height:1.25;margin-top:2px}
+.kpi b em{font-style:normal;font-size:14px;color:var(--mut);font-weight:600;margin-left:4px}
+.kpi p{margin:4px 0 0;font-size:12px;color:var(--mut)}
+.kpi .bar{margin-top:8px;height:6px;border-radius:3px;background:var(--input);overflow:hidden}
+.kpi .bar i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,var(--c),color-mix(in srgb,var(--c) 60%,#fff))}
+.kpi .go{margin-left:auto;align-self:center}
+
+/* 卡片 + 表格 */
+.card{background:linear-gradient(180deg,rgba(18,37,43,.55),var(--panel));border:1px solid var(--border);border-radius:16px;overflow:hidden}
+.card__hd{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--div)}
+.card__hd h3{margin:0;font-size:15.5px;display:flex;align-items:center;gap:8px}
+.card__hd h3 svg{color:var(--acc)}
+.card__hd h3 small{font-size:12.5px;font-weight:400;color:var(--mut)}
+.card__hd .r{margin-left:auto;display:flex;align-items:center;gap:10px}
+table{width:100%;border-collapse:collapse}
+thead th{text-align:left;font-size:12px;font-weight:700;color:var(--sec);padding:9px 14px;background:linear-gradient(90deg,rgba(18,207,161,.12),rgba(18,207,161,.03));border-bottom:1px solid var(--div);white-space:nowrap}
+thead th.n,td.n{text-align:right}
+tbody td{padding:12px 14px;border-bottom:1px solid var(--div);font-size:13.5px;white-space:nowrap}
+tbody tr:hover{background:rgba(18,207,161,.04)}
+tbody tr:last-child td{border-bottom:0}
+td b{font-weight:700}
+.store{display:flex;align-items:center;gap:10px}
+.store i{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:13px;color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);border:1px solid color-mix(in srgb,var(--c) 32%,transparent)}
+.store b{display:block;font-size:14px}
+.store small{display:block;font-size:11.5px;color:var(--mut)}
+.cov{display:flex;align-items:center;gap:8px;min-width:130px}
+.cov .bar{flex:1;height:6px;border-radius:3px;background:var(--input);overflow:hidden}
+.cov .bar i{display:block;height:100%;border-radius:3px;background:var(--c,var(--acc))}
+.cov span{font-size:12.5px;width:40px;text-align:right}
+.pill{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:6px;font-size:12px;font-weight:600}
+.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.pill.g{background:rgba(31,220,171,.13);color:var(--green)}
+.pill.a{background:rgba(251,191,36,.13);color:var(--amber)}
+.pill.r{background:rgba(248,113,113,.13);color:var(--red)}
+.pill.b{background:rgba(96,165,250,.13);color:var(--blue)}
+.pill.n{background:var(--soft);color:var(--mut)}
+.pill.n::before{display:none}
+.hint{font-size:12px;color:var(--amber);font-weight:600}
+.prod{display:flex;align-items:center;gap:10px;max-width:340px}
+.pic{width:40px;height:40px;border-radius:9px;border:1px solid var(--border);background:#0d1c21 center/cover;flex:none}
+.prod b{display:block;font-size:13.5px;overflow:hidden;text-overflow:ellipsis}
+.prod small{display:block;font-size:11.5px;color:var(--mut)}
+.margin{display:flex;align-items:center;gap:8px}
+.margin .bar{width:64px;height:6px;border-radius:3px;background:var(--input);overflow:hidden}
+.margin .bar i{display:block;height:100%;border-radius:3px;background:var(--green)}
+.miss{color:var(--amber);font-size:12.5px}
+.tools{display:flex;align-items:center;gap:10px;padding:12px 18px;border-bottom:1px solid var(--div)}
+.chips{display:flex;gap:6px}
+.chip{height:30px;padding:0 12px;border-radius:999px;border:1px solid var(--ctrl);color:var(--mut);font-size:12.5px;display:inline-flex;align-items:center;gap:6px}
+.chip b{font-weight:700;color:var(--sec)}
+.chip.on{border-color:rgba(18,207,161,.55);background:rgba(18,207,161,.12);color:var(--acc-txt);font-weight:600}
+.chip.on b{color:var(--acc-txt)}
+.chip.warn b{color:var(--amber)}
+.search{flex:0 0 300px;height:32px;border-radius:9px;border:1px solid var(--ctrl);background:var(--input);display:flex;align-items:center;gap:8px;padding:0 10px;color:var(--mut);font-size:13px;margin-left:auto}
+.foot{display:flex;align-items:center;gap:10px;padding:10px 18px;border-top:1px solid var(--div);font-size:12.5px;color:var(--mut)}
+.foot .r{margin-left:auto;display:flex;gap:6px;align-items:center}
+.pg{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;border:1px solid var(--ctrl);color:var(--sec);font-size:12.5px}
+.pg.on{background:rgba(18,207,161,.14);border-color:rgba(18,207,161,.5);color:var(--acc-txt);font-weight:700}
+.acts{display:flex;gap:6px;justify-content:flex-end}
+.ib{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;color:var(--mut);border:1px solid transparent}
+.ib:hover{border-color:var(--ctrl)}
+.note{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--mut);padding:0 4px}
+.note svg{color:var(--acc)}
+
+/* 说明标注（只在效果图里，不进软件） */
+.ann{margin-top:8px;padding:14px 18px;border-radius:14px;border:1px dashed var(--ctrl);color:var(--sec);font-size:13px;background:rgba(18,37,43,.35)}
+.ann b{color:var(--acc-txt)}
+.ann ol{margin:6px 0 0;padding-left:20px}
+.ann li{margin:3px 0}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></symbol>
+  <symbol id="coins" viewBox="0 0 24 24"><circle cx="8" cy="8" r="5"/><path d="M18.1 10.4A5 5 0 1 1 10.4 18"/><path d="M8 6v4M6.5 7.5h3"/></symbol>
+  <symbol id="shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></symbol>
+  <symbol id="pkg" viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></symbol>
+  <symbol id="alert" viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v4M12 17.5v.01"/></symbol>
+  <symbol id="store" viewBox="0 0 24 24"><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M3 9h18"/><path d="M9 20v-6h6v6"/></symbol>
+  <symbol id="up" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="M12 5v14M5 12l7 7 7-7"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></symbol>
+  <symbol id="pen" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></symbol>
+  <symbol id="trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="sync" viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3"/><path d="M20 4v4h-4M4 20v-4h4"/></symbol>
+  <symbol id="dl" viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M4 20h16"/></symbol>
+  <symbol id="ul" viewBox="0 0 24 24"><path d="M12 20V8M7 13l5-5 5 5M4 4h16"/></symbol>
+  <symbol id="set" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+  <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/></symbol>
+</svg>
+
+<main>
+  <!-- GMV MAX 顶栏：现有，不改 -->
+  <div class="top">
+    <div class="top__brand"><i><svg class="i"><use href="#chart"/></svg></i>GMV MAX</div>
+    <span class="t">概览</span><span class="t">投放管理</span><span class="t">素材</span><span class="t on">利润</span><span class="t">自动化</span>
+  </div>
+
+  <!-- 页头：标题 + 日期/店铺/同步，导入导出收成次要按钮 -->
+  <div class="head">
+    <div class="head__icon"><svg class="i"><use href="#coins"/></svg></div>
+    <div>
+      <h1>利润与成本</h1>
+      <p>成本填全的商品才算得出利润，店长和自动化也只会给它们加预算</p>
+    </div>
+    <div class="head__r">
+      <div class="seg"><span>近 7 天</span><span>近 14 天</span><span class="on">近 30 天</span><span>自定义</span></div>
+      <div class="sel"><svg class="i"><use href="#store"/></svg>全部店铺 ▾</div>
+      <button class="btn ol"><svg class="i"><use href="#ul"/></svg>导入</button>
+      <button class="btn ol"><svg class="i"><use href="#dl"/></svg>导出</button>
+      <button class="btn p"><svg class="i"><use href="#sync"/></svg>同步数据</button>
+    </div>
+  </div>
+
+  <!-- 4 张统计卡，取代原来红紫蓝三张大色块 -->
+  <div class="kpis num">
+    <div class="kpi" style="--c:var(--green)">
+      <div class="kpi__ic"><svg class="i"><use href="#chart"/></svg></div>
+      <div><small>估算净利润 · 近 30 天</small><b>₫38.6M<em>≈ ¥9,800</em></b><p>只算成本已填的花费（覆盖 75%）</p></div>
+    </div>
+    <div class="kpi" style="--c:var(--acc)">
+      <div class="kpi__ic"><svg class="i"><use href="#shield"/></svg></div>
+      <div style="flex:1"><small>花费成本覆盖率</small><b>75.4%<em>目标 95%</em></b><div class="bar"><i style="width:75.4%"></i></div></div>
+    </div>
+    <div class="kpi" style="--c:var(--blue)">
+      <div class="kpi__ic"><svg class="i"><use href="#pkg"/></svg></div>
+      <div><small>成本已填全的商品</small><b>186<em>/ 213</em></b><p>其中 1 个店铺用默认成本兜底</p></div>
+    </div>
+    <div class="kpi" style="--c:var(--amber)">
+      <div class="kpi__ic"><svg class="i"><use href="#alert"/></svg></div>
+      <div><small>在花钱但没填成本</small><b>27<em>个商品</em></b><p>近 30 天花了 ₫12.4M</p></div>
+      <button class="btn sm go">去补成本</button>
+    </div>
+  </div>
+
+  <!-- 店铺利润：卡片改成对齐的表格，一行一个店铺 -->
+  <section class="card">
+    <div class="card__hd">
+      <h3><svg class="i"><use href="#store"/></svg>各店铺利润 <small>2026/10/31 – 2026/11/29</small></h3>
+      <div class="r"><span class="mut" style="font-size:12.5px">覆盖率不到 95% 时净利润不可信，先补成本</span></div>
+    </div>
+    <table class="num">
+      <thead><tr>
+        <th>店铺</th><th class="n">花费</th><th class="n">ROI</th><th class="n">估算净利润</th><th class="n">资金效率</th><th class="n">风险花费</th><th>花费成本覆盖</th><th>店铺默认成本</th><th></th>
+      </tr></thead>
+      <tbody>
+        <tr>
+          <td><div class="store" style="--c:var(--acc)"><i>AR</i><div><b>ARUAGEMSVN</b><small>VND · 汇率 100%</small></div></div></td>
+          <td class="n">₫1.60亿</td><td class="n"><b>4.54x</b></td>
+          <td class="n"><span class="hint">差 21% 覆盖</span></td><td class="n mut">—</td><td class="n">₫0</td>
+          <td><div class="cov"><div class="bar"><i style="width:74%;--c:var(--amber);background:var(--amber)"></i></div><span>74%</span></div></td>
+          <td><span class="pill g">已设置</span></td>
+          <td class="n"><button class="btn sm ol">默认成本</button></td>
+        </tr>
+        <tr>
+          <td><div class="store" style="--c:var(--violet)"><i>LU</i><div><b>LUMÉE JEWELRY</b><small>VND · 汇率 100%</small></div></div></td>
+          <td class="n">₫5,931.2万</td><td class="n"><b>4.34x</b></td>
+          <td class="n"><span class="hint">差 18% 覆盖</span></td><td class="n mut">—</td><td class="n dn">₫143.6万</td>
+          <td><div class="cov"><div class="bar"><i style="width:77%;background:var(--amber)"></i></div><span>77%</span></div></td>
+          <td><span class="pill g">已设置</span></td>
+          <td class="n"><button class="btn sm ol">默认成本</button></td>
+        </tr>
+        <tr>
+          <td><div class="store" style="--c:var(--blue)"><i>BE</i><div><b>Beautystrap</b><small>VND · 汇率 100%</small></div></div></td>
+          <td class="n">₫2,140.5万</td><td class="n"><b>3.92x</b></td>
+          <td class="n up"><b>₫412.8万</b></td><td class="n">19.3%</td><td class="n">₫0</td>
+          <td><div class="cov"><div class="bar"><i style="width:100%"></i></div><span>100%</span></div></td>
+          <td><span class="pill a">未设置</span></td>
+          <td class="n"><button class="btn sm">去设置</button></td>
+        </tr>
+        <tr>
+          <td><div class="store" style="--c:var(--amber)"><i>QI</i><div><b>qiaotian</b><small>VND · 至 11/19 有数据</small></div></div></td>
+          <td class="n">₫0</td><td class="n mut">—</td>
+          <td class="n mut">—</td><td class="n mut">—</td><td class="n">₫0</td>
+          <td><div class="cov"><div class="bar"><i style="width:0"></i></div><span>0%</span></div></td>
+          <td><span class="pill a">未设置</span></td>
+          <td class="n"><button class="btn sm">去设置</button></td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 商品成本：筛选收成一排胶囊 + 搜索，表格加毛利率 -->
+  <section class="card">
+    <div class="card__hd">
+      <h3><svg class="i"><use href="#pkg"/></svg>商品成本 <small>213 个商品</small></h3>
+      <div class="r"><button class="btn sm p"><svg class="i"><use href="#plus"/></svg>添加商品成本</button></div>
+    </div>
+    <div class="tools">
+      <div class="chips">
+        <span class="chip">全部 <b>213</b></span>
+        <span class="chip on warn">缺成本 <b>27</b></span>
+        <span class="chip">已填全 <b>186</b></span>
+      </div>
+      <div class="sel" style="height:30px">全部推广系列 ▾</div>
+      <div class="sel" style="height:30px">店铺默认 + 系列覆盖 ▾</div>
+      <div class="search"><svg class="i"><use href="#search"/></svg>搜商品名或商品 ID</div>
+    </div>
+    <table class="num">
+      <thead><tr>
+        <th>商品</th><th>成本来源</th><th class="n">售价</th><th class="n">采购成本</th><th class="n">平台佣金</th><th class="n">预计退货</th><th>毛利率</th><th>状态</th><th class="n">近 30 天花费</th><th></th>
+      </tr></thead>
+      <tbody>
+        <tr>
+          <td><div class="prod"><span class="pic" style="background:linear-gradient(135deg,#3a2a2a,#6b4f45)"></span><div><b>#13 Bông tai hoa đồng mạ bạc 925 · A-152</b><small>ARUAGEMSVN · 1733996651879434010</small></div></div></td>
+          <td><span class="pill n">店铺默认</span></td>
+          <td class="n">₫98,000</td><td class="n miss">未填</td><td class="n miss">未填</td><td class="n miss">未填</td>
+          <td class="mut">算不出</td>
+          <td><span class="pill a">缺成本</span></td>
+          <td class="n"><b>₫4,064,326</b></td>
+          <td><div class="acts"><button class="btn sm p"><svg class="i"><use href="#pen"/></svg>填成本</button></div></td>
+        </tr>
+        <tr>
+          <td><div class="prod"><span class="pic" style="background:linear-gradient(135deg,#4a3434,#a07a6a)"></span><div><b>Bông tai ngôi sao đính đá zircon · A-36</b><small>ARUAGEMSVN · 1733673312731498266</small></div></div></td>
+          <td><span class="pill n">店铺默认</span></td>
+          <td class="n">₫98,000</td><td class="n miss">未填</td><td class="n miss">未填</td><td class="n miss">未填</td>
+          <td class="mut">算不出</td>
+          <td><span class="pill a">缺成本</span></td>
+          <td class="n"><b>₫3,592,595</b></td>
+          <td><div class="acts"><button class="btn sm p"><svg class="i"><use href="#pen"/></svg>填成本</button></div></td>
+        </tr>
+        <tr>
+          <td><div class="prod"><span class="pic" style="background:linear-gradient(135deg,#3b3530,#8c7a66)"></span><div><b>Khuyên tai ngọc trai mini · A-67</b><small>LUMÉE JEWELRY · 1733451742636902170</small></div></div></td>
+          <td><span class="pill b">#21 系列覆盖</span></td>
+          <td class="n">₫129,000</td><td class="n">₫9,200</td><td class="n">30%</td><td class="n miss">未填</td>
+          <td class="mut">算不出</td>
+          <td><span class="pill a">缺 1 项</span></td>
+          <td class="n"><b>₫2,564,945</b></td>
+          <td><div class="acts"><button class="btn sm p"><svg class="i"><use href="#pen"/></svg>填成本</button></div></td>
+        </tr>
+        <tr>
+          <td><div class="prod"><span class="pic" style="background:linear-gradient(135deg,#2e3a3a,#5f7d78)"></span><div><b>#24 Khuyên tai khoen tròn xoắn · A-1000</b><small>LUMÉE JEWELRY · 1738713655870063960</small></div></div></td>
+          <td><span class="pill n">店铺默认</span></td>
+          <td class="n">₫99,800</td><td class="n">₫7,782</td><td class="n">30%</td><td class="n">25%</td>
+          <td><div class="margin"><div class="bar"><i style="width:58.7%"></i></div><b class="up">58.7%</b></div></td>
+          <td><span class="pill g">已填全</span></td>
+          <td class="n">₫376,128</td>
+          <td><div class="acts"><button class="btn sm ol"><svg class="i"><use href="#pen"/></svg>编辑</button><span class="ib"><svg class="i"><use href="#trash"/></svg></span></div></td>
+        </tr>
+        <tr>
+          <td><div class="prod"><span class="pic" style="background:linear-gradient(135deg,#33302c,#7a6b58)"></span><div><b>Dây Chuyền Nữ Mặt Ngôi Sao · A-21</b><small>LUMÉE JEWELRY · 1738716012647432</small></div></div></td>
+          <td><span class="pill b">#13 系列覆盖</span></td>
+          <td class="n">₫378,000</td><td class="n">₫42,000</td><td class="n">30%</td><td class="n">20%</td>
+          <td><div class="margin"><div class="bar"><i style="width:49.2%"></i></div><b class="up">49.2%</b></div></td>
+          <td><span class="pill g">已填全</span></td>
+          <td class="n">₫305,128</td>
+          <td><div class="acts"><button class="btn sm ol"><svg class="i"><use href="#pen"/></svg>编辑</button><span class="ib"><svg class="i"><use href="#trash"/></svg></span></div></td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="foot num">
+      第 1 / 3 页 · 27 个
+      <div class="r"><span class="pg on">1</span><span class="pg">2</span><span class="pg">3</span><span style="margin-left:8px">每页 10 ▾</span></div>
+    </div>
+  </section>
+
+  <div class="note"><svg class="i"><use href="#info"/></svg>毛利率已扣采购、头程尾程、仓储、平台和达人佣金、退货损失；店铺默认成本给没单独填的商品兜底。</div>
+
+  <div class="ann">
+    <b>和现在比，改了这些</b>（这块说明只在效果图里，不进软件）
+    <ol>
+      <li>顶部红 / 紫 / 蓝三张大色块 → 4 张统一的统计卡：净利润、覆盖率、已填全、缺成本（带「去补成本」）。颜色只在图标和顶边点一下。</li>
+      <li>店铺利润从一堆「-」的大卡片 → 一行一个店铺的对齐表格；净利润算不出时直接写「差 21% 覆盖」，不再只显示「-」。</li>
+      <li>每个店铺一大块的「店铺默认成本」表单从页面上拿掉，改成表格里的「默认成本」按钮，点开右侧抽屉填（就是现在商品成本那个抽屉的样式）。</li>
+      <li>商品成本表：三个下拉筛选 → 「全部 / 缺成本 / 已填全」胶囊 + 搜索；新增「毛利率」「近 30 天花费」两列，缺成本的按花费从高到低排，按钮直接叫「填成本」。</li>
+      <li>页面底下那个「桌面提醒」开关挪到 GMV MAX 的设置页。</li>
+    </ol>
+  </div>
+</main>
+</body>
+</html>

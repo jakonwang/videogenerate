@@ -7,10 +7,11 @@ import cloneUi from '../clone-ui/ko-KR.json'
 import autoUi from '../auto-ui/ko-KR.json'
 import ai from '../ai/ko-KR.json'
 import gmvV2 from '../gmv-v2/ko-KR.json'
+import gmvProfit from '../gmv-profit/ko-KR.json'
 import bsx from '../batch-subtitle/ko-KR.json'
 import sellerInv from '../seller-inventory/ko-KR.json'
 import shops from '../shops/ko-KR.json'
 import lpTask from '../live-photo-task/ko-KR.json'
 import aiManager from '../ai-manager/ko-KR.json'
 
-export default { ...base, aiManager, gmvMaxHelp, creatorHub, cloud, cloneUi, autoUi, ai, gmvV2, bsx, sellerInv, shops, lpTask }
+export default { ...base, aiManager, gmvMaxHelp, creatorHub, cloud, cloneUi, autoUi, ai, gmvV2, gmvProfit, bsx, sellerInv, shops, lpTask }

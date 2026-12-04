@@ -7,10 +7,11 @@ import cloneUi from '../clone-ui/vi-VN.json'
 import { autoUiViVN as autoUi } from '../auto-ui/vi-VN'
 import ai from '../ai/vi-VN.json'
 import gmvV2 from '../gmv-v2/vi-VN.json'
+import gmvProfit from '../gmv-profit/vi-VN.json'
 import bsx from '../batch-subtitle/vi-VN.json'
 import sellerInv from '../seller-inventory/vi-VN.json'
 import shops from '../shops/vi-VN.json'
 import lpTask from '../live-photo-task/vi-VN.json'
 import aiManager from '../ai-manager/vi-VN.json'
 
-export default { ...base, aiManager, gmvMaxHelp, creatorHub, cloud, cloneUi, autoUi, ai, gmvV2, bsx, sellerInv, shops, lpTask }
+export default { ...base, aiManager, gmvMaxHelp, creatorHub, cloud, cloneUi, autoUi, ai, gmvV2, gmvProfit, bsx, sellerInv, shops, lpTask }

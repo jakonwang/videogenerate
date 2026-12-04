@@ -13,6 +13,8 @@ const props = defineProps<{
   modules: GmvNavModule[]
   activeTab: string
   connected: boolean
+  /** 首次看板数据还没读回来时为 false */
+  ready?: boolean
   connectionLabel: string
   helpLabel: string
   settingsLabel?: string
@@ -56,7 +58,9 @@ const badge = (count: number) => (count > 99 ? '99+' : String(count))
       </nav>
 
       <div class="gmv-topnav__tools">
-        <span class="gmv-topnav__status" :title="connectionLabel">
+        <!-- 连接状态没读到之前显示骨架，不先报「已断开」 -->
+        <span v-if="ready === false" class="gmv-topnav__status" aria-busy="true"><span class="vg-skeleton gmv-topnav__status-skel" /></span>
+        <span v-else class="gmv-topnav__status" :title="connectionLabel">
           <i :class="{ 'is-connected': connected }"></i><span>{{ connectionLabel }}</span>
         </span>
         <div class="gmv-topnav__mode" role="group" :aria-label="modeHint" :title="modeHint">
@@ -136,6 +140,7 @@ const badge = (count: number) => (count > 99 ? '99+' : String(count))
 .gmv-topnav__tools { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 .gmv-topnav__status { margin-right: 8px; display: inline-flex; align-items: center; gap: 7px; color: var(--theme-text-muted); font-size: 12px; white-space: nowrap; }
 .gmv-topnav__status i { width: 7px; height: 7px; border-radius: 50%; background: var(--theme-danger); }
+.gmv-topnav__status-skel { display: block; width: 64px; height: 14px; border-radius: 6px; }
 .gmv-topnav__status i.is-connected { background: var(--theme-success-text); box-shadow: 0 0 0 3px color-mix(in srgb, var(--theme-success-text) 14%, transparent); }
 .gmv-topnav__sub { height: 40px; padding: 0 24px; display: flex; align-items: stretch; gap: 24px; border-top: 1px solid var(--theme-divider); overflow-x: auto; scrollbar-width: none; }
 @media (max-width: 1280px) {

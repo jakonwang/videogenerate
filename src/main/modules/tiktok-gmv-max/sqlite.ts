@@ -438,7 +438,7 @@ export const gmvMaxRepo = {
       .all(...uniqueStoreIds, ...uniqueCampaignIds)
       .map((row: any) => JSON.parse(String(row.payload)) as GmvMaxProductCost)
   },
-  listProductCostsPage(input?: { page?: number; pageSize?: number; storeId?: string; campaignId?: string; scope?: string; completeness?: string; search?: string; sortBy?: string; sortDirection?: 'asc' | 'desc' }) {
+  listProductCostsPage(input?: { page?: number; pageSize?: number; storeId?: string; campaignId?: string; scope?: string; completeness?: string; search?: string; sortBy?: string; sortDirection?: 'asc' | 'desc'; startDate?: string; endDate?: string }) {
     const page = Math.max(1, Math.trunc(Number(input?.page || 1)))
     const pageSize = Math.max(1, Math.min(100, Math.trunc(Number(input?.pageSize || 25))))
     const effectiveCostFields = ['purchaseCost', 'firstMileCost', 'lastMileCost', 'warehousingCost', 'platformCommissionRate', 'creatorCommissionRate', 'expectedReturnRate', 'returnLossRate']
@@ -457,14 +457,27 @@ export const gmvMaxRepo = {
     if (input?.campaignId && input.campaignId !== 'all') { conditions.push("json_extract(pc.payload, '$.campaignId') = ?"); parameters.push(input.campaignId) }
     if (input?.scope === 'campaign') conditions.push("COALESCE(json_extract(pc.payload, '$.campaignId'), '') <> ''")
     if (input?.scope === 'store_default') conditions.push("COALESCE(json_extract(pc.payload, '$.campaignId'), '') = ''")
-    if (input?.completeness === 'complete') conditions.push(`${completenessExpression} = 1`)
-    if (input?.completeness === 'incomplete') conditions.push(`${completenessExpression} = 0`)
     const search = String(input?.search || '').trim().toLowerCase()
     if (search) {
       conditions.push("(LOWER(COALESCE(json_extract(pc.payload, '$.productName'), '')) LIKE ? OR LOWER(pc.product_id) LIKE ?)")
       parameters.push(`%${search}%`, `%${search}%`)
     }
+    // 统计按店铺 / 系列 / 搜索算，不随「缺成本 / 已填全」切换变（那几个数要做筛选胶囊上的数字）
+    const baseWhere = conditions.length ? ` WHERE ${conditions.join(' AND ')}` : ''
+    const baseParameters = [...parameters]
+    if (input?.completeness === 'complete') conditions.push(`${completenessExpression} = 1`)
+    if (input?.completeness === 'incomplete') conditions.push(`${completenessExpression} = 0`)
+    // 区间内每个商品的花费（店铺币种），来自素材日报；系列覆盖那条只算那个系列的花费
+    const isoDay = (value: unknown, fallback: string) => (/^\d{4}-\d{2}-\d{2}$/.test(String(value || '')) ? String(value) : fallback)
+    const endDay = isoDay(input?.endDate, new Date().toISOString().slice(0, 10))
+    const startDay = isoDay(input?.startDate, new Date(Date.parse(`${endDay}T00:00:00Z`) - 29 * 86_400_000).toISOString().slice(0, 10))
+    const spendCte = `WITH sp AS MATERIALIZED (SELECT item_group_id AS pid, store_id AS sid, campaign_id AS cid, SUM(cost) AS spend FROM (
+      SELECT item_group_id, store_id, campaign_id, cost, MAX(synced_at) FROM gmv_creative_metrics WHERE stat_day >= ? AND stat_day <= ? AND item_group_id != ''
+      GROUP BY campaign_id, creative_id, item_group_id, stat_day) GROUP BY item_group_id, store_id, campaign_id) `
+    const spendParameters = [startDay, endDay]
+    const spendExpression = "(SELECT COALESCE(SUM(sp.spend), 0) FROM sp WHERE sp.pid = pc.product_id AND (sp.sid = pc.store_id OR sp.sid = '') AND (COALESCE(json_extract(pc.payload, '$.campaignId'), '') = '' OR sp.cid = json_extract(pc.payload, '$.campaignId')))"
     const sortExpressions: Record<string, string> = {
+      spend: spendExpression,
       updatedAt: 'pc.updated_at',
       completeness: completenessExpression,
       productName: "LOWER(COALESCE(json_extract(pc.payload, '$.productName'), pc.product_id))",
@@ -477,16 +490,22 @@ export const gmvMaxRepo = {
     const direction = input?.sortDirection === 'asc' ? 'ASC' : 'DESC'
     const where = conditions.length ? ` WHERE ${conditions.join(' AND ')}` : ''
     const totalRow = getDatabase().prepare(`SELECT COUNT(*) AS total FROM ${from}${where}`).get(...parameters) as { total: number }
-    const rows = getDatabase().prepare(`SELECT pc.payload FROM ${from}${where} ORDER BY ${sortExpression} ${direction}, pc.id ASC LIMIT ? OFFSET ?`)
-      .all(...parameters, pageSize, (page - 1) * pageSize)
-      .map((row: any) => JSON.parse(String(row.payload)) as GmvMaxProductCost)
-    const summaryRows = getDatabase().prepare(`SELECT CASE WHEN COALESCE(json_extract(pc.payload, '$.campaignId'), '') = '' THEN 'store_default' ELSE 'campaign' END AS scope, ${completenessExpression} AS complete, COUNT(*) AS total FROM ${from}${where} GROUP BY scope, complete`).all(...parameters) as Array<{ scope: string; complete: number; total: number }>
-    const summary = { campaignOverrides: 0, storeDefaults: 0, complete: 0, incomplete: 0 }
+    const rows = getDatabase().prepare(`${spendCte}SELECT pc.payload, ${spendExpression} AS spend FROM ${from}${where} ORDER BY ${sortExpression} ${direction}, pc.id ASC LIMIT ? OFFSET ?`)
+      .all(...spendParameters, ...parameters, pageSize, (page - 1) * pageSize)
+      .map((row: any) => ({ ...(JSON.parse(String(row.payload)) as GmvMaxProductCost), spend: Number(row.spend) || 0 }))
+    const summaryRows = getDatabase().prepare(`${spendCte}SELECT scope, complete, store_id, COUNT(*) AS total, SUM(CASE WHEN spend > 0 THEN 1 ELSE 0 END) AS spending, COALESCE(SUM(spend), 0) AS spend FROM (
+      SELECT CASE WHEN COALESCE(json_extract(pc.payload, '$.campaignId'), '') = '' THEN 'store_default' ELSE 'campaign' END AS scope, ${completenessExpression} AS complete, pc.store_id AS store_id, ${spendExpression} AS spend FROM ${from}${baseWhere}
+    ) GROUP BY scope, complete, store_id`).all(...spendParameters, ...baseParameters) as Array<{ scope: string; complete: number; store_id: string; total: number; spending: number; spend: number }>
+    const summary = { campaignOverrides: 0, storeDefaults: 0, complete: 0, incomplete: 0, incompleteSpending: 0, incompleteSpendByStore: {} as Record<string, number>, startDate: startDay, endDate: endDay }
     for (const row of summaryRows) {
       if (row.scope === 'campaign') summary.campaignOverrides += Number(row.total)
       if (row.scope === 'store_default') summary.storeDefaults += Number(row.total)
       if (Number(row.complete)) summary.complete += Number(row.total)
-      else summary.incomplete += Number(row.total)
+      else {
+        summary.incomplete += Number(row.total)
+        summary.incompleteSpending += Number(row.spending) || 0
+        summary.incompleteSpendByStore[row.store_id] = (summary.incompleteSpendByStore[row.store_id] || 0) + (Number(row.spend) || 0)
+      }
     }
     return { items: rows, total: Number(totalRow.total || 0), page, pageSize, summary }
   },

@@ -136,6 +136,8 @@ const todayDetailsExpanded = ref(false);
 const helpFocusIssueCode = ref("");
 const auditView = ref<"execution" | "results" | "exceptions">("execution");
 const loading = ref(false);
+/** 第一次看板数据读回来之前，连接状态和各页内容都显示骨架，不先报「已断开 / 先连接」 */
+const dashboardReady = ref(false);
 const busyAction = ref("");
 const syncProgress = ref<SyncProgressState | null>(null);
 const syncDisplayProgress = ref(0);
@@ -545,6 +547,8 @@ const productCostPage = shallowRef<ProductCostPage>({
     storeDefaults: 0,
     complete: 0,
     incomplete: 0,
+    incompleteSpending: 0,
+    incompleteSpendByStore: {},
   },
 });
 const productCostLoading = ref(false);
@@ -552,7 +556,7 @@ const productCostCampaign = ref("all");
 const productCostScope = ref("all");
 const productCostCompleteness = ref("incomplete");
 const productCostSearch = ref("");
-const productCostSortBy = ref("updatedAt");
+const productCostSortBy = ref("spend");
 const productCostSortDirection = ref<"asc" | "desc">("desc");
 const imagePreview = ref<{
   url: string;
@@ -738,27 +742,7 @@ const taskSummary = computed(() => {
         tone: "danger",
       },
     ];
-  if (activeTab.value === "profit")
-    return [
-      {
-        label: t("gmvMaxTaskUi.summary.costIncomplete"),
-        value: productCostPage.value.summary.incomplete,
-        hint: t("gmvMaxTaskUi.hints.automationBlocked"),
-        tone: "danger",
-      },
-      {
-        label: t("gmvMaxTaskUi.summary.costComplete"),
-        value: productCostPage.value.summary.complete,
-        hint: t("gmvMaxTaskUi.hints.profitReady"),
-        tone: "success",
-      },
-      {
-        label: t("gmvMaxTaskUi.summary.storeDefaults"),
-        value: productCostPage.value.summary.storeDefaults,
-        hint: t("gmvMaxTaskUi.hints.costFallback"),
-        tone: "neutral",
-      },
-    ];
+  // 利润页的统计卡在页面里（GmvProfitPage），这里不再放三张大色块
   if (activeTab.value === "campaigns")
     return [
       {
@@ -2393,6 +2377,61 @@ function storeProfitSummary(storeId: string) {
   );
 }
 
+/* ---------- 利润页（利润与成本） ---------- */
+/** 各店铺利润表：一行一个店铺（没有利润汇总的店铺也列出来，好去设默认成本） */
+const profitStoreRows = computed(() => {
+  const summaries = new Map(dashboard.value.storeProfitSummaries.map((item) => [item.storeId, item]));
+  return dashboard.value.bindings
+    .filter((item, index, values) => values.findIndex((entry) => entry.storeId === item.storeId) === index)
+    .filter((item) => selectedStore.value === "all" || item.storeId === selectedStore.value)
+    .map((binding) => ({ storeId: binding.storeId, storeName: binding.storeName || binding.storeId, summary: summaries.get(binding.storeId) }));
+});
+function storeDefaultCostSet(storeId: string) {
+  const draft = storeCostDrafts.value[storeId] as unknown as Record<string, unknown> | undefined;
+  return Boolean(draft) && [...moneyCostFields, ...rateCostFields].some((field) => String(draft?.[field] ?? "").trim() !== "");
+}
+/** 利润页顶上 4 张统计卡 */
+const profitKpis = computed(() => {
+  const stores = profitStoreRows.value.map((row) => row.summary).filter((item): item is StoreProfitSummary => Boolean(item));
+  let spendCny = 0;
+  let coveredCny = 0;
+  let profitCny = 0;
+  let profitStores = 0;
+  for (const item of stores) {
+    const spend = convertToCny(item.spend, item.storeId) || 0;
+    spendCny += spend;
+    coveredCny += spend * (Number(item.spendCoveragePercent) || 0) / 100;
+    if (item.profitEstimateAvailable) {
+      profitCny += convertToCny(item.estimatedNetProfit, item.storeId) || 0;
+      profitStores += 1;
+    }
+  }
+  const coverage = spendCny > 0 ? (coveredCny / spendCny) * 100 : 0;
+  const summary = productCostPage.value.summary;
+  let missingCny = 0;
+  for (const [storeId, value] of Object.entries(summary.incompleteSpendByStore || {})) {
+    if (selectedStore.value !== "all" && storeId !== selectedStore.value) continue;
+    missingCny += convertToCny(value, storeId) || 0;
+  }
+  return {
+    profitAvailable: profitStores > 0,
+    profit: profitStores > 0 ? formatCny(profitCny, undefined, true) : "—",
+    profitHint: profitStores > 0 ? formatCnyHint(profitCny, undefined, true) : "",
+    profitNegative: profitCny < 0,
+    coverage,
+    coverageLabel: `${coverage.toFixed(1)}%`,
+    complete: summary.complete,
+    total: summary.complete + summary.incomplete,
+    missing: summary.incompleteSpending || 0,
+    missingSpend: formatCny(missingCny, undefined, true),
+  };
+});
+function setProductCostCompleteness(value: string) {
+  if (productCostCompleteness.value === value) return;
+  productCostCompleteness.value = value;
+  void loadProductCostPage(1);
+}
+
 function storeProfitValue(item?: StoreProfitSummary) {
   return item?.profitEstimateAvailable
     ? formatCny(item.estimatedNetProfit, item.storeId)
@@ -3134,6 +3173,7 @@ async function loadDashboard() {
   );
   if (!result.current) return;
   loading.value = false;
+  dashboardReady.value = true;
   if (result.status === "error") {
     errorText.value =
       (result.error as any)?.message || String(result.error);
@@ -3376,6 +3416,8 @@ async function loadProductCostPage(page = productCostPage.value.page) {
     search: productCostSearch.value,
     sortBy: productCostSortBy.value,
     sortDirection: productCostSortDirection.value,
+    startDate: startDate.value,
+    endDate: endDate.value,
   };
   const result = await productCostPageRequest.run(
     JSON.stringify(input),
@@ -5071,6 +5113,12 @@ provide(GMV_WORKSPACE_KEY, {
   openHelpIssue,
   openPolicy,
   openProduct,
+  openStore,
+  profitStoreRows,
+  storeDefaultCostSet,
+  profitKpis,
+  setProductCostCompleteness,
+  dashboardReady,
   openProductImage,
   openProductInsight,
   openRule,
@@ -5317,6 +5365,7 @@ provide(GMV_WORKSPACE_KEY, {
         :academy-label="simpleMode ? undefined : t('gmvV2.nav.academy')"
         :active-tab="activeTab"
         :connected="connected && !authExpired"
+        :ready="dashboardReady"
         :connection-label="authExpired ? t('gmvV2.auth.status') : connected ? t('gmvMaxHelp.connected') : t('gmvMaxHelp.disconnected')"
         :help-label="t('gmvMaxV2.navigation.help')"
         :simple="simpleMode"
@@ -5408,7 +5457,8 @@ provide(GMV_WORKSPACE_KEY, {
             <div class="gmv-v2-freshness">
               <Clock3 /><span
                 ><small>{{ t("gmvMaxTaskUi.updatedAt") }}</small
-                ><strong>{{ workspaceFreshness }}</strong></span
+                ><strong v-if="dashboardReady">{{ workspaceFreshness }}</strong
+                ><span v-else class="vg-skeleton gmv-freshness-skel" /></span
               >
             </div>
             <button
@@ -5456,7 +5506,7 @@ provide(GMV_WORKSPACE_KEY, {
               <Activity class="gmv-icon" />{{ t("gmvMax.actions.sync") }}
             </button>
             <button
-              v-else
+              v-else-if="dashboardReady"
               class="gmv-button gmv-button--primary"
               :disabled="!!busyAction"
               @click="connect"
@@ -5665,6 +5715,7 @@ provide(GMV_WORKSPACE_KEY, {
           :store-id="selectedStore"
           :cny-rate="marketCnyRate"
           :connected="connected"
+          :ready="dashboardReady"
           :loading="loading || !!busyAction"
           :simple="simpleMode"
           @open-campaigns="openDiagnosis"

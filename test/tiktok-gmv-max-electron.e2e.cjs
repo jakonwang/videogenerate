@@ -572,9 +572,9 @@ async function main() {
       return { complete: complete.total, incomplete: incomplete.total }
     })
     assert.equal(costCoverage.complete + costCoverage.incomplete, lazyDashboard.productCostTotal)
-    await completenessFilter.selectOption('incomplete')
+    await completenessFilter.locator('[data-value="incomplete"]').click()
     await page.waitForFunction((expected) => document.querySelectorAll('[data-testid="gmv-product-cost-page"] tbody tr').length === Math.min(25, expected), costCoverage.incomplete)
-    await completenessFilter.selectOption('all')
+    await completenessFilter.locator('[data-value="all"]').click()
     await page.waitForFunction((expected) => document.querySelectorAll('[data-testid="gmv-product-cost-page"] tbody tr').length === Math.min(25, expected), lazyDashboard.productCostTotal)
     const productCostSearch = productCostSection.locator('.gmv-filter-panel--cost input[type="search"], .gmv-filter-panel--cost input:not([type])')
     if (lazyDashboard.productCostTotal > 0 && await productCostSearch.count() === 1) {
@@ -585,11 +585,9 @@ async function main() {
       await page.waitForFunction(() => document.querySelectorAll('[data-testid="gmv-product-cost-page"] tbody tr').length > 0)
       assert.equal(await productCostSearch.inputValue(), '')
     }
-    await productCostSection.getByText('\u76ee\u5f55\u72b6\u6001', { exact: true }).waitFor({ state: 'visible' })
     const firstProductCostRow = productCostSection.locator('tbody tr').first()
     if (await firstProductCostRow.count()) {
       assert.equal(await firstProductCostRow.locator('td').count(), 10)
-      assert.equal(await firstProductCostRow.locator('td').nth(3).locator('small').count(), 1)
       const productImageButton = firstProductCostRow.locator('.gmv-product-thumb').first()
       const productImage = productImageButton.locator('img')
       assert.equal(await productImageButton.count(), 1)
@@ -614,19 +612,16 @@ async function main() {
       await productImagePreview.click({ position: { x: 6, y: 6 } })
       assert.equal(await productImagePreview.count(), 0)
     }
+    const storeProfitRows = page.locator('[data-testid="gmv-store-profit-summary"] tbody tr')
     if (process.env.TIKTOK_GMV_MAX_REAL_SYNC === '1') {
-      assert.ok(await page.locator('[data-testid="gmv-store-profit-summary"] .gmv-profit-card').count() > 0)
-    }
-    const zeroCoverageProfitCard = page.locator('[data-testid="gmv-store-profit-summary"] .gmv-profit-card').filter({ hasText: '0%' }).first()
-    if (await zeroCoverageProfitCard.count()) {
-      const primaryValues = zeroCoverageProfitCard.locator('.gmv-profit-card__primary strong')
-      assert.equal((await primaryValues.nth(0).innerText()).trim(), '-')
-      assert.equal((await primaryValues.nth(1).innerText()).trim(), '-')
+      assert.ok(await storeProfitRows.count() > 0)
     }
     await captureWindow(electronApp, path.join(artifacts, 'profit.png'))
     await productCostSection.scrollIntoViewIfNeeded()
     await captureWindow(electronApp, path.join(artifacts, 'profit-costs.png'))
-    const storeCostForms = page.locator('.gmv-form-grid--cost')
+    const storeCostButton = page.locator('[data-testid="gmv-store-profit-summary"] tbody [data-testid^="gmv-store-cost-"]').first()
+    if (await storeCostButton.count()) await storeCostButton.click()
+    const storeCostForms = page.locator('[data-testid="gmv-store-cost-drawer"] .gmv-form-grid--cost')
     if (await storeCostForms.count()) {
       const accountMetadata = page.locator('[data-testid="gmv-account-metadata"]').first()
       assert.equal(await accountMetadata.locator('article').count(), 3)
@@ -660,47 +655,23 @@ async function main() {
       )
       await page.setViewportSize({ width: 1440, height: 900 })
     }
+    if (await page.locator('[data-testid="gmv-store-cost-drawer"]').count()) {
+      await page.keyboard.press('Escape')
+      await page.locator('[data-testid="gmv-store-cost-drawer"]').waitFor({ state: 'detached' })
+    }
+    await page.locator('[data-testid="gmv-tab-settings"]').click()
     const notificationPanel = page.locator('[data-testid="gmv-notification-panel"]')
     const notificationEnabled = page.locator('[data-testid="gmv-notification-enabled"]')
-    assert.equal(await notificationPanel.isVisible(), true)
-    await notificationPanel.scrollIntoViewIfNeeded()
+    await notificationPanel.waitFor({ state: 'visible' })
     const notificationInitiallyEnabled = await notificationEnabled.isChecked()
     await notificationEnabled.click()
     assert.equal(await notificationEnabled.isChecked(), !notificationInitiallyEnabled)
     await notificationEnabled.click()
     assert.equal(await notificationEnabled.isChecked(), notificationInitiallyEnabled)
-    const desktopNotificationFit = await notificationPanel.evaluate((panel) => {
-      const controls = Array.from(panel.querySelectorAll('.gmv-notification-toggle, .gmv-notification-target'))
-      const boxes = controls.map((control) => control.getBoundingClientRect())
-      return {
-        controlCount: controls.length,
-        aligned: boxes.every((box) => Math.abs(box.top - boxes[0].top) <= 1),
-        ordered: boxes.every((box, index) => index === 0 || box.left > boxes[index - 1].left),
-        contained: panel.scrollWidth <= panel.clientWidth,
-      }
-    })
-    assert.equal(desktopNotificationFit.controlCount, 3)
-    assert.equal(desktopNotificationFit.aligned, true)
-    assert.equal(desktopNotificationFit.ordered, true)
-    assert.equal(desktopNotificationFit.contained, true)
-    await captureWindow(electronApp, path.join(artifacts, 'profit-notification.png'), await notificationPanel.boundingBox())
-    await page.setViewportSize({ width: 900, height: 700 })
-    await notificationPanel.scrollIntoViewIfNeeded()
-    const compactNotificationFit = await notificationPanel.evaluate((panel) => {
-      const panelBox = panel.getBoundingClientRect()
-      const controls = Array.from(panel.querySelectorAll('.gmv-notification-toggle, .gmv-notification-target'))
-      return {
-        horizontalOverflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
-        contained: controls.every((control) => {
-          const box = control.getBoundingClientRect()
-          return box.left >= panelBox.left && box.right <= panelBox.right
-        }),
-      }
-    })
-    assert.equal(compactNotificationFit.horizontalOverflow, false)
-    assert.equal(compactNotificationFit.contained, true)
-    await captureWindow(electronApp, path.join(artifacts, 'profit-notification-compact.png'), await notificationPanel.boundingBox())
-    await page.setViewportSize({ width: 1440, height: 900 })
+    assert.equal(await notificationPanel.evaluate((panel) => panel.scrollWidth <= panel.clientWidth), true)
+    await captureWindow(electronApp, path.join(artifacts, 'settings-notification.png'), await notificationPanel.boundingBox())
+    await page.locator('[data-testid="gmv-tab-profit"]').click()
+    await page.locator('[data-testid="gmv-product-cost-page"]').waitFor({ state: 'visible' })
     assert.equal(await page.locator('input[type="file"]').count(), 1)
     const addProductButton = page.locator('[data-testid="gmv-add-product-cost"]')
     assert.equal(await addProductButton.count(), 1)

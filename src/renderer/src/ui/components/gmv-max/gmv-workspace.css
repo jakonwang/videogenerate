@@ -11512,3 +11512,11 @@
     justify-self: start;
   }
 }
+
+/* 店铺默认成本抽屉：店铺名 + 一句说明 */
+.gmv-drawer__lead { display: flex; flex-direction: column; gap: 2px; margin: 0 0 14px; }
+.gmv-drawer__lead strong { font-size: 15px; color: var(--theme-text); }
+.gmv-drawer__lead small { font-size: 12.5px; color: var(--theme-text-muted); }
+
+/* 看板数据没读回来前，「更新时间」先显示骨架 */
+.gmv-v2-freshness .gmv-freshness-skel { display: inline-block; width: 120px; height: 13px; border-radius: 6px; vertical-align: middle; }
