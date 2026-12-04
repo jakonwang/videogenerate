@@ -10,6 +10,7 @@ import {
   watch,
 } from "vue";
 import { useI18n } from "vue-i18n";
+import { useRoute, useRouter } from "vue-router";
 import GmvV2Today from "../components/gmv-max/v2/GmvV2Today.vue";
 import GmvV2Campaigns from "../components/gmv-max/v2/GmvV2Campaigns.vue";
 import GmvV2Academy from "../components/gmv-max/v2/GmvV2Academy.vue";
@@ -2637,6 +2638,39 @@ async function handleCommandCenterAction(item: CommandCenterAction) {
   }
 }
 
+/**
+ * 从别处跳来填成本（AI 店长“去填成本/填”）：?tab=profit[&productId=xxx]
+ * 有商品 ID 就直接打开这件商品的成本编辑；没有就列出所有缺成本的商品。
+ */
+const route = useRoute();
+const router = useRouter();
+async function openCostFromRoute() {
+  if (route.query.tab !== "profit") return;
+  const productId = typeof route.query.productId === "string" ? route.query.productId : "";
+  void router.replace({ path: route.path });
+  productCostCampaign.value = "all";
+  productCostScope.value = "all";
+  productCostCompleteness.value = productId ? "all" : "incomplete";
+  productCostSearch.value = productId;
+  activeTab.value = "profit";
+  await loadProductCostPage(1);
+  if (!productId) return;
+  const findItem = () => productCostPage.value.items.find((item) => item.productId === productId);
+  // 当前只看某个店铺时可能找不到，换成全部店铺再找一次
+  if (!findItem() && selectedStore.value !== "all") {
+    selectedStore.value = "all";
+    await loadProductCostPage(1);
+  }
+  const existing = findItem();
+  if (existing) openProduct(existing);
+}
+watch(
+  () => route.query.tab,
+  (tab) => {
+    if (tab === "profit") void openCostFromRoute();
+  },
+);
+
 async function openProfitIssueEditor(issue: SopIssueResolution) {
   const storeId =
     selectedSop.value?.storeId ||
@@ -4801,6 +4835,7 @@ watch(
 );
 onMounted(() => {
   restoreSavedFilters();
+  void openCostFromRoute();
   window.addEventListener("keydown", handleWorkspaceKeydown);
   removeSyncProgressListener = window.api.tiktokGmvMax.onSyncProgress(
     (progress) => {

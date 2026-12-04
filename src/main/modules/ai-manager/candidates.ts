@@ -262,7 +262,7 @@ export function candidatesFromMissingCost(profit: AiManagerProfit | null, curren
     reason: `${profit.window === 'month' ? '本月' : '最近 7 天'}花了 ${Math.round(item.cost).toLocaleString()} ${currency}，算不出利润，店长也不会给它加预算。去 GMV MAX 的成本设置里填上。`,
     priority: 0.5,
     undoable: false,
-    route: COST_ROUTE,
+    route: `${COST_ROUTE}?tab=profit&productId=${encodeURIComponent(item.productId)}`,
     payload: { type: 'reminder' as const },
     evidence: { metrics: [{ label: profit.window === 'month' ? '本月花费' : '近 7 天花费', value: `${money(item.cost)} ${currency}`.trim(), tone: 'bad' as const }], confidence: 4 as const },
     product: { kind: 'tiktok' as const, id: item.productId, name: item.name },

@@ -5,7 +5,7 @@ import { useRouter } from 'vue-router'
 import { Bell, CheckCheck, ListChecks, Loader2, Package, ShieldCheck } from 'lucide-vue-next'
 import type { AiManagerArea, AiManagerProposal } from '../../../../../shared/aiManager'
 import ApprovalRow from './ApprovalRow.vue'
-import { imgSrc, readableIds, type useAiManager } from './useAiManager'
+import { imgSrc, proposalRoute, readableIds, type useAiManager } from './useAiManager'
 
 /** 待批准：左边按类分组、一行一条；同类提醒合并；右边汇总、规矩、最近决定 */
 const props = defineProps<{ manager: ReturnType<typeof useAiManager> }>()
@@ -47,7 +47,12 @@ const costTotal = computed(() => {
   const sum = costItems.value.reduce((total, item) => total + (Number(costValue(item).replace(/[^\d.-]/g, '')) || 0), 0)
   return `${Math.round(sum).toLocaleString()} ${unit}`.trim()
 })
-const costRoute = computed(() => costItems.value.find((item) => item.route)?.route)
+/** 直接打开 GMV MAX 里这件商品的成本编辑；合并行先开花钱最多的那件 */
+const costItemRoute = (item: AiManagerProposal) => proposalRoute(item)!
+const costRoute = computed(() => {
+  const top = [...costItems.value].sort((a, b) => (Number(costValue(b).replace(/[^\d.-]/g, '')) || 0) - (Number(costValue(a).replace(/[^\d.-]/g, '')) || 0))[0]
+  return top ? costItemRoute(top) : undefined
+})
 const costFailed = ref(new Set<string>())
 const ackAllCost = async () => {
   for (const item of costItems.value.filter((entry) => entry.status === 'pending')) await approve(item.id)
@@ -112,7 +117,7 @@ const decided = computed(() => (state.value?.recentDecided || []).slice(0, 6))
                 </span>
                 <b :title="costName(item)">{{ costName(item) }}</b>
                 <span class="aim-ap__amt">{{ costValue(item) }}</span>
-                <button v-if="item.route" type="button" class="vg-btn vg-btn--sm" @click="router.push(item.route!)">{{ t('aiManager.approvals.fillOne') }}</button>
+                <button type="button" class="vg-btn vg-btn--sm" @click="router.push(costItemRoute(item))">{{ t('aiManager.approvals.fillOne') }}</button>
               </div>
             </div>
           </template>

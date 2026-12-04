@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { AlertTriangle, ArrowRight, Bell, Check, Film, Loader2, RotateCcw, Send, ShieldCheck, ShoppingBag, TrendingDown, TrendingUp, Upload, X } from 'lucide-vue-next'
 import type { AiManagerProposal } from '../../../../../shared/aiManager'
-import { imgSrc, readableIds } from './useAiManager'
+import { imgSrc, proposalRoute, readableIds } from './useAiManager'
 
 /** 一条待批准：商品图、做什么、为什么、依据数字、预计影响、把握、能不能撤销 */
 const props = defineProps<{ item: AiManagerProposal; busy: string; compact?: boolean }>()
@@ -48,7 +48,7 @@ const confidence = computed(() => props.item.evidence?.confidence || 0)
         <span v-if="item.queued" class="vg-pill vg-pill--amber" :data-testid="`ai-manager-queued-${item.tool}`">{{ t(item.queued === 'skip' ? 'aiManager.prop.queuedSkip' : 'aiManager.prop.queuedApprove') }}</span>
         <template v-else-if="item.status === 'pending' || item.status === 'failed'">
           <template v-if="item.tool === 'reminder'">
-            <button v-if="item.route" type="button" class="vg-btn vg-btn--sm vg-btn--primary" @click="router.push(item.route!)">{{ t('aiManager.prop.goHandle') }}</button>
+            <button v-if="item.route" type="button" class="vg-btn vg-btn--sm vg-btn--primary" @click="router.push(proposalRoute(item)!)">{{ t('aiManager.prop.goHandle') }}</button>
             <button type="button" class="vg-btn vg-btn--sm" :disabled="locked" @click="emit('approve')"><Check :size="13" /> {{ t('aiManager.prop.gotIt') }}</button>
           </template>
           <template v-else>

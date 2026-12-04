@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { AlertTriangle, ArrowRight, Bell, Check, Film, Loader2, RotateCcw, Send, ShoppingBag, TrendingDown, TrendingUp, Upload } from 'lucide-vue-next'
 import type { AiManagerProposal } from '../../../../../shared/aiManager'
-import { imgSrc, readableIds } from './useAiManager'
+import { imgSrc, proposalRoute, readableIds } from './useAiManager'
 
 /** 待批准页的一行：图 | 做什么 + 为什么 | 依据 | 按钮。列宽固定，所有行对齐 */
 const props = defineProps<{ item: AiManagerProposal; busy: string }>()
@@ -55,7 +55,7 @@ const metrics = computed(() => (props.item.evidence?.metrics || []).slice(0, 2))
       <div v-else class="aim-row__btns">
         <template v-if="isReminder">
           <button type="button" class="vg-btn vg-btn--sm vg-btn--ghost" :disabled="locked" @click="emit('approve')">{{ t('aiManager.prop.gotIt') }}</button>
-          <button v-if="item.route" type="button" class="vg-btn vg-btn--sm vg-btn--primary" @click="router.push(item.route!)">{{ t('aiManager.prop.goHandle') }}</button>
+          <button v-if="item.route" type="button" class="vg-btn vg-btn--sm vg-btn--primary" @click="router.push(proposalRoute(item)!)">{{ t('aiManager.prop.goHandle') }}</button>
         </template>
         <template v-else>
           <button type="button" class="vg-btn vg-btn--sm vg-btn--ghost" :disabled="locked" @click="emit('skip')">{{ t('aiManager.prop.skip') }}</button>

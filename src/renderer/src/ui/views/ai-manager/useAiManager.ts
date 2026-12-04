@@ -132,6 +132,16 @@ export function shortMoney(value: number, locale: string) {
 }
 
 /** 商品图地址：网址直接用；商品库里的本地图片走 vg:// 协议（网页 / 手机上打不开会退回图标） */
+/**
+ * 提议的「去处理」去哪：没填成本的提醒直接打开 GMV MAX 里这件商品的成本编辑
+ * （旧提醒存的只是 GMV MAX 首页，这里按 cost:商品ID 补上）
+ */
+export const COST_PAGE = '/plugins/tiktok-gmv-max-optimizer'
+export function proposalRoute(item: { key: string; route?: string }) {
+  if (item.key.startsWith('cost:')) return { path: COST_PAGE, query: { tab: 'profit', productId: item.key.slice('cost:'.length) } }
+  return item.route
+}
+
 export function imgSrc(path?: string) {
   const value = String(path || '').trim()
   if (!value) return ''
