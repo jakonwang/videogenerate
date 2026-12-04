@@ -20,16 +20,28 @@ function safely<T>(read: () => T, fallback: T): T {
 
 export function computeProductMargins(input: { productIds: string[]; productCosts: GmvMaxProductCost[]; storeCosts: GmvMaxStoreCost[] }): Map<string, ProductMargin> {
   const out = new Map<string, ProductMargin>()
+  const latestStoreCost = new Map<string, GmvMaxStoreCost>()
+  for (const item of input.storeCosts) {
+    const current = latestStoreCost.get(item.storeId)
+    if (!current || Number(item.updatedAt || 0) > Number(current.updatedAt || 0)) latestStoreCost.set(item.storeId, item)
+  }
   for (const productId of new Set(input.productIds.map((id) => String(id || '').trim()).filter(Boolean))) {
-    // 店铺通用的成本优先于某个计划专用的
-    const candidates = input.productCosts.filter((item) => item.productId === productId)
-    const product = candidates.find((item) => !item.campaignId) || candidates[0]
-    if (!product) continue
-    const storeCost = input.storeCosts.find((item) => item.storeId === product.storeId)
-    const guard = calculateGmvMaxConfiguredProductProfitGuard({ product, storeCost, minRoi: '0', safetyMarginPercent: 0 })
-    const marginRate = Number(guard.contributionMarginRate)
-    const breakEvenRoi = Number(guard.breakEvenRoi)
-    if (guard.complete && marginRate > 0 && breakEvenRoi > 0) out.set(productId, { marginRate, breakEvenRoi })
+    // 店铺通用的成本优先于某个计划专用的；店铺通用那条没填全时，用计划里填好的那条
+    // （很多商品只在「推广系列」那条里填了成本，店铺默认那条是空的，不能就此算成没填成本）
+    const candidates = input.productCosts
+      .filter((item) => item.productId === productId)
+      .sort((a, b) => Number(Boolean(a.campaignId)) - Number(Boolean(b.campaignId)) || Number(b.updatedAt || 0) - Number(a.updatedAt || 0))
+    for (const product of candidates) {
+      // 同一个店铺可能有好几条店铺默认成本（每个授权连接一条），和 GMV MAX 成本页一样只认最新那条
+      const storeCost = latestStoreCost.get(product.storeId)
+      const guard = calculateGmvMaxConfiguredProductProfitGuard({ product, storeCost, minRoi: '0', safetyMarginPercent: 0 })
+      const marginRate = Number(guard.contributionMarginRate)
+      const breakEvenRoi = Number(guard.breakEvenRoi)
+      if (guard.complete && marginRate > 0 && breakEvenRoi > 0) {
+        out.set(productId, { marginRate, breakEvenRoi })
+        break
+      }
+    }
   }
   return out
 }

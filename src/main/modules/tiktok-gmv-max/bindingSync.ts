@@ -95,10 +95,14 @@ export async function syncBindings(connection: GmvMaxConnection) {
   const synchronizedStores = saved.filter((binding, index, items) => items.findIndex((item) => item.advertiserId === binding.advertiserId && item.storeId === binding.storeId) === index)
   for (const binding of synchronizedStores) {
     const currency = text(binding.currency).toUpperCase()
-    const existing = gmvMaxRepo.listStoreCosts().find((item) => item.connectionId === binding.connectionId && item.advertiserId === binding.advertiserId && item.storeId === binding.storeId)
+    const storeCosts = gmvMaxRepo.listStoreCosts()
+    const existing = inheritGmvMaxStoreCostFields(
+      storeCosts.find((item) => item.connectionId === binding.connectionId && item.advertiserId === binding.advertiserId && item.storeId === binding.storeId),
+      storeCosts.filter((item) => item.storeId === binding.storeId),
+    )
     if (!currency) {
       gmvMaxRepo.saveStoreCost({
-        ...(existing || emptyGmvMaxStoreCost(binding)),
+        ...(existing || inheritGmvMaxStoreCostFields(emptyGmvMaxStoreCost(binding), storeCosts.filter((item) => item.storeId === binding.storeId))!),
         currency: existing?.currency,
         timezone: binding.timezone || existing?.timezone,
         exchangeRateError: 'Account currency is unavailable.',
@@ -108,7 +112,7 @@ export async function syncBindings(connection: GmvMaxConnection) {
     }
     const exchangeRate = await loadExchangeRate(currency)
     gmvMaxRepo.saveStoreCost({
-      ...(existing || emptyGmvMaxStoreCost(binding)),
+      ...(existing || inheritGmvMaxStoreCostFields(emptyGmvMaxStoreCost(binding), storeCosts.filter((item) => item.storeId === binding.storeId))!),
       currency,
       timezone: binding.timezone,
       cnyExchangeRate: exchangeRate.rate || existing?.cnyExchangeRate,
@@ -119,6 +123,23 @@ export async function syncBindings(connection: GmvMaxConnection) {
     })
   }
   return saved
+}
+
+const STORE_COST_FIELDS = ['purchaseCost', 'firstMileCost', 'lastMileCost', 'warehousingCost', 'platformCommissionRate', 'creatorCommissionRate', 'expectedReturnRate', 'returnLossRate'] as const
+
+/**
+ * 重新授权 TikTok 会多出一个连接，同一个店铺就会多一条店铺默认成本。
+ * 这条要是空的，就沿用同店铺之前填好的成本，不然最新的空记录会把填好的盖掉，所有商品都变成“没填成本”。
+ */
+export function inheritGmvMaxStoreCostFields(target: GmvMaxStoreCost | undefined, sameStore: GmvMaxStoreCost[]): GmvMaxStoreCost | undefined {
+  if (!target) return target
+  const filled = (item: GmvMaxStoreCost) => STORE_COST_FIELDS.some((field) => String(item[field] ?? '').trim() !== '')
+  if (filled(target)) return target
+  const source = sameStore
+    .filter((item) => item.id !== target.id && filled(item))
+    .sort((a, b) => Number(b.updatedAt || 0) - Number(a.updatedAt || 0))[0]
+  if (!source) return target
+  return { ...target, ...Object.fromEntries(STORE_COST_FIELDS.map((field) => [field, source[field] ?? ''])) }
 }
 
 export function emptyGmvMaxStoreCost(binding: GmvMaxAccountBinding): GmvMaxStoreCost {
