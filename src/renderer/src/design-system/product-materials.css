@@ -100,7 +100,10 @@ html[data-app-theme='dark-teal'] .pm-head::before { content: ''; position: absol
 .pm-video { display: flex; flex-direction: column; min-width: 0; padding: 0; overflow: hidden; border: 1px solid var(--theme-border); border-radius: 10px; background: var(--theme-panel); color: var(--theme-text); text-align: left; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
 .pm-video:hover { border-color: var(--theme-border-control); }
 .pm-video.is-on { border-color: var(--vg-accent); box-shadow: 0 0 0 3px var(--vg-accent-soft); }
-.pm-video__thumb { position: relative; display: grid; place-items: center; aspect-ratio: 1 / 1; background: var(--theme-panel-soft); color: var(--theme-text-muted); }
+/* Square via a padding spacer, not aspect-ratio: inside a <button> the older Chromium in Electron collapses an aspect-ratio box to 0 height. */
+.pm-video__thumb { position: relative; display: grid; place-items: center; flex-shrink: 0; background: var(--theme-panel-soft); color: var(--theme-text-muted); }
+.pm-video__thumb::before { content: ''; grid-area: 1 / 1; padding-top: 100%; }
+.pm-video__thumb > svg { grid-area: 1 / 1; }
 .pm-video__thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .pm-video__check { position: absolute; top: 7px; left: 7px; display: grid; place-items: center; width: 18px; height: 18px; border: 1.5px solid rgba(255, 255, 255, .85); border-radius: 5px; background: rgba(0, 0, 0, .35); color: var(--theme-on-accent); }
 .pm-video.is-on .pm-video__check { border-color: var(--vg-accent); background: var(--vg-accent); }
