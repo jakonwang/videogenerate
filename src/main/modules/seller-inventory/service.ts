@@ -161,10 +161,12 @@ const progress = new Map<string, SiSyncProgress>()
  * Computed views (dashboards, reports, profit) are cached until the data changes. They run on the
  * main process, so recomputing them on every poll froze the whole app for up to a second.
  */
+/** 数据没变时最多 5 分钟重算一次（云同步每分钟都会读经营看板） */
+const VIEW_CACHE_MS = 5 * 60_000
 const viewCache = new Map<string, unknown>()
 let viewCacheKey = ''
 function cached<T>(key: string, compute: () => T): T {
-  const current = `${repo.version()}|${zonedDate(deps.now(), DEFAULT_TZ)}|${Math.floor(deps.now() / 60_000)}`
+  const current = `${repo.version()}|${zonedDate(deps.now(), DEFAULT_TZ)}|${Math.floor(deps.now() / VIEW_CACHE_MS)}`
   if (current !== viewCacheKey) {
     viewCache.clear()
     viewCacheKey = current

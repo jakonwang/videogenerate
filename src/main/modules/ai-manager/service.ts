@@ -30,7 +30,7 @@ import {
 import { normalizeAutopilotSettings, type AutopilotDay, type AutopilotSettings } from '../../../shared/autopilot'
 import { createJsonStore } from '../content-hub/stores'
 import { autopilot, autopilotRunStatus, generateProposals, startAutopilotRun } from '../content-hub/autopilot'
-import { gmvMaxRepo } from '../tiktok-gmv-max/sqlite'
+import { gmvDataVersion, gmvMaxRepo } from '../tiktok-gmv-max/sqlite'
 import { prepareAdMoney, adMoney } from '../tiktok-gmv-max/adCurrency'
 import { gmvMaxService } from '../tiktok-gmv-max/service'
 import { cloneRepo } from '../clone/repo'
@@ -232,6 +232,23 @@ type Deps = {
   productsRange: (ids: string[], from: string, to: string) => RangeTotals
 }
 
+/**
+ * 投放汇总查询要扫几百 MB 的素材日报，每次 0.3～1 秒，而且是同步查询会卡住整个软件。
+ * 店长状态被侧边栏、首页、云同步（每分钟）反复读：投放库没写过新数据就直接用上次的结果，最多 5 分钟重算一次。
+ */
+const AD_READ_TTL = 5 * 60_000
+const adReadCache = new Map<string, { version: number; at: number; value: unknown }>()
+function memoAdRead<T>(key: string, compute: () => T): T {
+  const version = gmvDataVersion()
+  const now = Date.now()
+  const hit = adReadCache.get(key)
+  if (hit && hit.version === version && now - hit.at < AD_READ_TTL) return hit.value as T
+  const value = compute()
+  if (adReadCache.size > 50) adReadCache.clear()
+  adReadCache.set(key, { version, at: now, value })
+  return value
+}
+
 const defaultDeps: Deps = {
   now: () => Date.now(),
   autopilotSettings: async () => autopilot.settings(),
@@ -245,7 +262,7 @@ const defaultDeps: Deps = {
   },
   adTotals: (fromDay, toDay, now) => {
     try {
-      return readAdSnapshot(fromDay, toDay, now)
+      return memoAdRead(`adTotals|${fromDay}|${toDay}|${aiManagerDayKey(now)}`, () => readAdSnapshot(fromDay, toDay, now))
     } catch {
       return { gmv: 0, cost: 0, adSource: 'none', dataThrough: '', currency: '', recent: null, adIssue: null }
     }
@@ -281,7 +298,7 @@ const defaultDeps: Deps = {
   },
   profitRows: (from, to) => {
     try {
-      return gmvMaxRepo.creativeTotalsByProduct(from, to)
+      return memoAdRead(`profitRows|${from}|${to}`, () => gmvMaxRepo.creativeTotalsByProduct(from, to))
     } catch {
       return []
     }
@@ -360,10 +377,10 @@ const defaultDeps: Deps = {
   },
   cloneStatus: async (projectId) => getAutoCloneStatus(projectId),
   productDaily: (from, to) => {
-    try { return gmvMaxRepo.productDailyRange(from, to) } catch { return [] }
+    try { return memoAdRead(`productDaily|${from}|${to}`, () => gmvMaxRepo.productDailyRange(from, to)) } catch { return [] }
   },
   creativeDaily: (from, to) => {
-    try { return gmvMaxRepo.creativeDailyRange(from, to) } catch { return [] }
+    try { return memoAdRead(`creativeDaily|${from}|${to}`, () => gmvMaxRepo.creativeDailyRange(from, to)) } catch { return [] }
   },
   productImages: (ids) => {
     try {

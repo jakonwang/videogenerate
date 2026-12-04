@@ -506,7 +506,8 @@ export type AiManagerSyncSource = {
   dailyRanOn: () => Promise<string>
   apply: (decision: AiManagerDecision) => Promise<void>
   /** 打开了「电脑没开时提醒我」并配好飞书机器人时才有 */
-  alarm: () => Promise<AiManagerAlarmConfig | undefined>
+  /** settings 传进来就不用再读一遍店长状态（读一次要查投放库） */
+  alarm: (settings?: AiManagerState['settings']) => Promise<AiManagerAlarmConfig | undefined>
 }
 
 async function defaultAiManagerSource(): Promise<AiManagerSyncSource> {
@@ -522,8 +523,8 @@ async function defaultAiManagerSource(): Promise<AiManagerSyncSource> {
         void contentHubService.aiManagerChanged()
       }
     },
-    alarm: async () => {
-      const settings = (await aiManager.state()).settings
+    alarm: async (known) => {
+      const settings = known ?? (await aiManager.state()).settings
       if (!settings.enabled || !settings.offlineAlarm) return undefined
       const feishu = (await contentHubService.getAutomationSettings()).feishu
       if (!feishu.enabled || !feishu.webhookUrl) return undefined
@@ -583,7 +584,7 @@ async function publishAiManagerDigest(session: Session, state: SyncStateFile) {
   let digest
   try {
     const current = await source.state()
-    digest = buildAiManagerDigest(current, { at: Date.now(), dailyRanOn: await source.dailyRanOn(), alarm: await source.alarm().catch(() => undefined) })
+    digest = buildAiManagerDigest(current, { at: Date.now(), dailyRanOn: await source.dailyRanOn(), alarm: await source.alarm(current.settings).catch(() => undefined) })
   } catch {
     return
   }

@@ -3,7 +3,7 @@ import { app, BrowserWindow, ipcMain, dialog, protocol, Menu, Tray, nativeImage,
 import { randomUUID } from 'node:crypto'
 import { basename, join } from 'node:path'
 import { createReadStream, existsSync } from 'node:fs'
-import { mkdir, readFile, stat, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { Readable } from 'node:stream'
 import { monitorEventLoopDelay, performance } from 'node:perf_hooks'
 import { ensureAppDirs, getAppPaths } from './lib/paths'
@@ -150,6 +150,17 @@ function markStartupStage(stage: string, details: Record<string, unknown> = {}) 
   })
 }
 
+/** 诊断文件只留最近 200 个（以前不清理，长期开着会堆上万个） */
+const MAX_DIAGNOSTIC_FILES = 200
+let diagnosticWrites = 0
+async function pruneDiagnostics(diagnosticsDir: string) {
+  if (diagnosticWrites++ % 20 !== 0) return
+  const files = (await readdir(diagnosticsDir)).filter((name) => /^renderer-\d+\.json$/.test(name))
+  if (files.length <= MAX_DIAGNOSTIC_FILES) return
+  const stale = files.sort((a, b) => Number(a.slice(9, -5)) - Number(b.slice(9, -5))).slice(0, files.length - MAX_DIAGNOSTIC_FILES)
+  for (const name of stale) await rm(join(diagnosticsDir, name), { force: true }).catch(() => undefined)
+}
+
 async function persistRendererDiagnostic(event: string, details: Record<string, unknown> = {}) {
   try {
     const diagnosticsDir = join(getAppPaths().dataDir, 'diagnostics')
@@ -172,6 +183,7 @@ async function persistRendererDiagnostic(event: string, details: Record<string, 
         'utf8',
       ),
     ])
+    await pruneDiagnostics(diagnosticsDir)
   } catch (error) {
     console.error('[window] failed to persist renderer diagnostic', error)
   }

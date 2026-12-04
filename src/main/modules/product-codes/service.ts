@@ -37,6 +37,8 @@ type Deps = {
   fetchImage: (url: string) => Promise<Buffer>
 }
 
+let adTotalsCache: { from: string; to: string; version: number; at: number; rows: Array<{ productId: string; spend: number; revenue: number; orders: number; creatives: number }> } | null = null
+
 const defaultDeps: Deps = {
   async store() {
     const { sellerInventoryRepo } = await import('../seller-inventory/repo')
@@ -72,7 +74,7 @@ const defaultDeps: Deps = {
     return (await liveAccountsService.overview({ since: Date.now() - 30 * 86_400_000 })).codes
   },
   async ads(currency) {
-    const { gmvMaxRepo } = await import('../tiktok-gmv-max/sqlite')
+    const { gmvDataVersion, gmvMaxRepo } = await import('../tiktok-gmv-max/sqlite')
     const day = (ms: number) => new Date(ms).toISOString().slice(0, 10)
     const { prepareAdMoney } = await import('../tiktok-gmv-max/adCurrency')
     const { crossRate } = await import('../money/rates')
@@ -80,7 +82,14 @@ const defaultDeps: Deps = {
     // 投放金额先按投放的币种规则汇总，再换成和销售数据同一个币种
     const adCurrency = (await prepareAdMoney()).currency
     const factor = currency && adCurrency ? crossRate(adCurrency, currency) : 1
-    return new Map(gmvMaxRepo.listProductAdTotals(day(now - 29 * 86_400_000), day(now), '').map((item) => [item.productId, { spend: item.spend * factor, revenue: item.revenue * factor, orders: item.orders, creatives: item.creatives }]))
+    // 要扫近 30 天的素材日报（同步查询，0.3 秒左右），商品库一次会读好几遍：投放库没新数据就用上次的
+    const from = day(now - 29 * 86_400_000)
+    const to = day(now)
+    const version = gmvDataVersion()
+    if (!adTotalsCache || adTotalsCache.from !== from || adTotalsCache.to !== to || adTotalsCache.version !== version || now - adTotalsCache.at > 5 * 60_000) {
+      adTotalsCache = { from, to, version, at: now, rows: gmvMaxRepo.listProductAdTotals(from, to, '') }
+    }
+    return new Map(adTotalsCache.rows.map((item) => [item.productId, { spend: item.spend * factor, revenue: item.revenue * factor, orders: item.orders, creatives: item.creatives }]))
   },
   async researchRows() {
     const { productResearchService } = await import('../product-research/service')

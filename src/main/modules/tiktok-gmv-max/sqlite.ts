@@ -300,7 +300,14 @@ function list<T>(table: string, orderBy = 'updated_at DESC'): T[] {
   return getDatabase().prepare(`SELECT payload FROM ${table} ORDER BY ${orderBy}`).all().map((row: any) => JSON.parse(String(row.payload)))
 }
 
+/** 每次写库加一：读得慢的汇总（AI 店长看板等）按它缓存，数据没变就不重算 */
+let dataVersion = 0
+export function gmvDataVersion() {
+  return dataVersion
+}
+
 function upsert(table: string, columns: string[], values: unknown[], payload: unknown) {
+  dataVersion += 1
   const names = [...columns, 'payload']
   const placeholders = names.map(() => '?').join(', ')
   getDatabase().prepare(`INSERT OR REPLACE INTO ${table} (${names.join(', ')}) VALUES (${placeholders})`).run(...values, JSON.stringify(payload))
@@ -309,7 +316,7 @@ function upsert(table: string, columns: string[], values: unknown[], payload: un
 export const gmvMaxRepo = {
   listConnections: () => list<GmvMaxConnection>('gmv_connections'),
   saveConnection(item: GmvMaxConnection) { upsert('gmv_connections', ['id', 'updated_at'], [item.id, item.updatedAt], item); return item },
-  removeConnection(id: string) { getDatabase().prepare('DELETE FROM gmv_connections WHERE id = ?').run(id) },
+  removeConnection(id: string) { dataVersion += 1; getDatabase().prepare('DELETE FROM gmv_connections WHERE id = ?').run(id) },
   listBindings: () => list<GmvMaxAccountBinding>('gmv_bindings'),
   listBindingsByIds(ids: string[]) {
     const uniqueIds = [...new Set(ids.filter(Boolean))]
@@ -532,7 +539,7 @@ export const gmvMaxRepo = {
       throw error
     }
   },
-  removeProductCost(id: string) { getDatabase().prepare('DELETE FROM gmv_product_costs WHERE id = ?').run(id) },
+  removeProductCost(id: string) { dataVersion += 1; getDatabase().prepare('DELETE FROM gmv_product_costs WHERE id = ?').run(id) },
   listCreativeMetrics: () => list<GmvMaxCreativeMetric>('gmv_creative_metrics', 'stat_date DESC'),
   listCreativeMetricsRange(startDate: string, endDate: string, input?: { campaignIds?: string[]; storeId?: string; source?: string }) {
     const conditions = ['stat_day >= ?', 'stat_day <= ?']
@@ -948,7 +955,7 @@ export const gmvMaxRepo = {
     )
     return item
   },
-  removeCreativeMetric(id: string) { getDatabase().prepare('DELETE FROM gmv_creative_metrics WHERE id = ?').run(id) },
+  removeCreativeMetric(id: string) { dataVersion += 1; getDatabase().prepare('DELETE FROM gmv_creative_metrics WHERE id = ?').run(id) },
   listCreativeAssets: () => list<GmvMaxCreativeAsset>('gmv_creative_assets', 'synced_at DESC'),
   listCreativeAssetsForScope(input: { storeIds: string[]; campaignIds?: string[]; creativeIds?: string[] }) {
     const storeIds = [...new Set(input.storeIds.filter(Boolean))]
