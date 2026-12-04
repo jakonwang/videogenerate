@@ -50,7 +50,7 @@ import {
   Trash2,
   X,
 } from 'lucide-vue-next'
-import { LivePhotoVideoModelOption, VIDEO_MODEL_STORAGE_KEY, readSavedVideoChoice, videoZoomOptions, Product, ProductImageMaterialOption, readPlacementMode, PLACEMENT_MODE_STORAGE_KEY, LivePhotoPromptVersion, SubtitlePresetId, SubtitleCaptionStyle, defaultSubtitleCaptionStyle, LivePhotoSettings, fileNameOf, livePhotoDisplayVideoPath, itemHasAppliedSubtitle, previewSrc, livePhotoThumbnailPath, itemHasSubtitle, canCorrectReplacementRegion, canRetryImageOnce, canContinueWithVideo, showPath, openPath, sanitizeVisibleText, LIBRARY_REFRESH_DEDUP_WINDOW_MS, loadWithTimeout, dedupePaths, splitExistingReferencePaths, clampRegionValue, LIBRARY_REFRESH_INTERVAL_MS, livePhotoProductBlockedReason, replacementRegionCorners, formatTime } from './LivePhotoGeneratorView.helpers'
+import { LivePhotoVideoModelOption, VIDEO_MODEL_STORAGE_KEY, readSavedVideoChoice, videoZoomOptions, Product, ProductImageMaterialOption, readPlacementMode, PLACEMENT_MODE_STORAGE_KEY, readSwapProduct, SWAP_PRODUCT_STORAGE_KEY, LivePhotoPromptVersion, SubtitlePresetId, SubtitleCaptionStyle, defaultSubtitleCaptionStyle, LivePhotoSettings, fileNameOf, livePhotoDisplayVideoPath, itemHasAppliedSubtitle, previewSrc, livePhotoThumbnailPath, itemHasSubtitle, canCorrectReplacementRegion, canRetryImageOnce, canContinueWithVideo, showPath, openPath, sanitizeVisibleText, LIBRARY_REFRESH_DEDUP_WINDOW_MS, loadWithTimeout, dedupePaths, splitExistingReferencePaths, clampRegionValue, LIBRARY_REFRESH_INTERVAL_MS, livePhotoProductBlockedReason, replacementRegionCorners, formatTime } from './LivePhotoGeneratorView.helpers'
 
 const router = useRouter()
 const route = useRoute()
@@ -286,6 +286,16 @@ function setPlacementMode(value: 'auto' | 'confirm') {
     // 存不了就只在这次有效
   }
 }
+/** 商品换图：true = 换成所选商品（默认）；false = 不换图，参考图直接生成视频（和 Muse 一样，记在本机） */
+const swapProduct = ref<boolean>(readSwapProduct())
+function setSwapProduct(value: boolean) {
+  swapProduct.value = value
+  try {
+    localStorage.setItem(SWAP_PRODUCT_STORAGE_KEY, value ? '1' : '0')
+  } catch {
+    // 存不了就只在这次有效
+  }
+}
 /** 抠图用的商品图：默认商品主图；商品有多张图时可以换一张（单只、白底最好） */
 const cutoutSourcePath = ref('')
 const replacementRegionDialogItem = ref<LivePhotoItem | null>(null)
@@ -369,7 +379,8 @@ const selectedProductLivePhotoRef = computed(() => {
   if (analysisBoardRef) return analysisBoardRef
   return String(selectedProduct.value?.livePhotoReferenceImagePath || '').trim()
 })
-const selectedProductReadyForLivePhoto = computed(() => Boolean(selectedProductLivePhotoRef.value))
+// 不换图时商品只用来归类成片，没有主图也能做
+const selectedProductReadyForLivePhoto = computed(() => !swapProduct.value || Boolean(selectedProductLivePhotoRef.value))
 const primaryReferenceImage = computed(() => referenceImagePaths.value[0] || '')
 const referenceTaskRows = computed(() =>
   referenceImagePaths.value.map((path, index) => ({
@@ -717,7 +728,7 @@ function cardCaps(item: LivePhotoItem): LivePhotoCardCaps {
     hasSubtitle: itemHasSubtitle(item),
     hasAppliedSubtitle: itemHasAppliedSubtitle(item),
     hasMetadata: Boolean(item.packagingMetadataBridgePath),
-    canRegion: canCorrectReplacementRegion(item) && item.replaceMode !== 'paste',
+    canRegion: canCorrectReplacementRegion(item) && !item.replaceMode,
     canPlacement: item.replaceMode === 'paste' && item.sourceType === 'reference_replace' && (Boolean(item.awaitingPlacement) || item.packagingStatus !== 'processing'),
     // 出过候选图就能挑（做完视频后也能换一张重做，5.0.181 图中图的任务靠这个救回来）
     canPickStill: item.replaceMode === 'paste' && Boolean(item.stillCandidates?.length) && (Boolean(item.awaitingStillPick) || item.packagingStatus !== 'processing'),
@@ -1278,6 +1289,7 @@ async function createReferenceItem() {
     const selectedProductIdSnapshot = selectedProductId.value
     const videoChoiceSnapshot = videoChoicePayload()
     const placementModeSnapshot = placementMode.value
+    const swapProductSnapshot = swapProduct.value
     const cutoutSourceSnapshot = selectedCutoutSource.value
     notice.value =
       existingPaths.length > 1
@@ -1305,7 +1317,8 @@ async function createReferenceItem() {
         motionTemplate: livePhotoSettings.value.referenceMotionTemplate,
         ...videoChoiceSnapshot,
         placementMode: placementModeSnapshot,
-        cutoutSourcePath: cutoutSourceSnapshot || undefined,
+        cutoutSourcePath: swapProductSnapshot ? cutoutSourceSnapshot || undefined : undefined,
+        swapProduct: swapProductSnapshot,
       })
       const createdItems = (Array.isArray(created) ? created : [created]).filter(Boolean) as LivePhotoItem[]
       mergeLivePhotoItems(createdItems)
@@ -1830,7 +1843,7 @@ watch([unboundMaterialOptions, materialPickerPageSize], () => {
                   </span>
                   <ChevronDown :size="15" class="lp-product__chev" />
                 </button>
-                <div class="lp-master" :class="{ 'is-missing': !selectedProductLivePhotoRef }">
+                <div v-if="swapProduct || selectedProductLivePhotoRef" class="lp-master" :class="{ 'is-missing': !selectedProductLivePhotoRef }">
                   <button v-if="selectedProductLivePhotoRef" class="lp-master__thumb" type="button" :title="selectedProductLivePhotoRef" @click="openPath(selectedProductLivePhotoRef)">
                     <img :src="previewSrc(selectedProductLivePhotoRef)" alt="" />
                   </button>
@@ -1843,7 +1856,17 @@ watch([unboundMaterialOptions, materialPickerPageSize], () => {
                 </div>
               </div>
             </div>
-            <div v-if="!styleReference" class="lp-field" data-testid="live-photo-placement-mode">
+            <div v-if="!styleReference" class="lp-field" data-testid="live-photo-swap-product">
+              <div class="lp-field__label">
+                <span>商品换图</span>
+                <small>{{ swapProduct ? '把参考图里的商品换成所选商品，再生成视频' : '参考图里已经是你的商品就不用换图，直接生成视频' }}</small>
+              </div>
+              <div class="lp-seg" role="group" aria-label="商品换图">
+                <button type="button" :class="{ 'is-on': !swapProduct }" data-testid="live-photo-keep-original" @click="setSwapProduct(false)">不换图</button>
+                <button type="button" :class="{ 'is-on': swapProduct }" @click="setSwapProduct(true)">换成所选商品</button>
+              </div>
+            </div>
+            <div v-if="!styleReference && swapProduct" class="lp-field" data-testid="live-photo-placement-mode">
               <div class="lp-field__label">
                 <span>商品摆放</span>
                 <small>贴真实商品图，商品不会变样；每个任务约多 0.1 元</small>
@@ -1934,7 +1957,7 @@ watch([unboundMaterialOptions, materialPickerPageSize], () => {
             </div>
 
             <footer class="lp-card__foot">
-              <span class="lp-safe"><ShieldCheck :size="14" />{{ uiText.referenceSafe }}</span>
+              <span class="lp-safe"><ShieldCheck :size="14" />{{ !styleReference && !swapProduct ? '不换图：参考图直接当首帧生成视频，不调图片模型。' : uiText.referenceSafe }}</span>
               <button class="vg-btn vg-btn--primary vg-btn--lg" data-testid="live-photo-create-reference" type="button" :disabled="creatingReference || (styleReference ? !styleProductIds.length : !referenceImagePaths.length || !selectedProductId || !selectedProductReadyForLivePhoto)" @click="createReferenceItem">
                 <LoaderCircle v-if="creatingReference" :size="16" class="vg-spin" />
                 <Sparkles v-else :size="16" />

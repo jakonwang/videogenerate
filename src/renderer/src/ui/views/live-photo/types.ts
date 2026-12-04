@@ -14,7 +14,7 @@ export type LivePhotoItem = {
   }
   referenceImagePath?: string
   /** 贴真实商品（见主进程 live-photo/pasteReplace.ts） */
-  replaceMode?: 'paste'
+  replaceMode?: 'paste' | 'none'
   placementMode?: 'auto' | 'confirm'
   erasedScenePath?: string
   productCutoutPath?: string

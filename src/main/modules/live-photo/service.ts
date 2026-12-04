@@ -70,6 +70,27 @@ async function finalizeReferenceItem(input: {
   const credentials = await cloneRepo.getCredentials()
   const stillOutputDir = join(livePhotoRoot(input.item.id), 'generated-still')
   const cropOutputDir = join(livePhotoRoot(input.item.id), 'generated-crops')
+  if (input.item.replaceMode === 'none') {
+    // 不换图：参考图复制一份当首帧（不直接用原文件，重试清理时不会删到用户的图），直接进视频这步
+    const currentStill = String(input.item.generatedStillPath || '').trim()
+    if (!currentStill || !existsSync(currentStill)) {
+      await ensureDir(stillOutputDir)
+      const stillPath = join(stillOutputDir, `original${extname(input.referenceImagePath) || '.png'}`)
+      await copyFile(input.referenceImagePath, stillPath)
+      input.item = await livePhotoRepo.upsert({
+        ...appendLivePhotoLogs(input.item, [buildLivePhotoLog('[live-photo] 不换图：参考图直接作为首帧', 'success')]),
+        generatedStillPath: stillPath,
+        workflow: patchWorkflow(patchWorkflow(input.item.workflow, 'image_generation', 'image_generation', 'done'), 'video_generation', 'video_generation', 'running'),
+        autoFlowStatus: patchAutoFlowStatus(input.item, 'video_generation', 'running'),
+        updatedAt: now(),
+      })
+    } else if (String(input.item.workflow?.currentStep || '').trim() !== 'video_generation') {
+      input.item = {
+        ...input.item,
+        workflow: patchWorkflow(input.item.workflow, 'video_generation', 'video_generation', 'running'),
+      }
+    }
+  }
   const workflowCurrentStep = String(input.item.workflow?.currentStep || '').trim()
   const autoFlowCurrentStage = String(input.item.autoFlowStatus?.currentStage || '').trim()
   const hasPendingOrGeneratedVideo =
@@ -940,24 +961,29 @@ async function createReferenceProcessingItems(input: CreateReferenceLivePhotoInp
       }
     : undefined
   const referenceImagePaths = template ? [template.firstFramePath] : normalizeLivePhotoScenePaths(input)
-  const product = await buildProductSnapshot(String(input.productId || '').trim())
+  // 不换图（同款模板一定要换）：参考图直接当首帧，跳过抠图、换图
+  const keepOriginal = !template && input.swapProduct === false
+  const product = await buildProductSnapshot(String(input.productId || '').trim(), { lenient: keepOriginal })
   const credentials = await cloneRepo.getCredentials()
   const videoChoice = resolveLivePhotoVideoChoice(credentials, input)
   // 这里存的是「替换商品图」用的图片提示词；视频提示词在提交视频时才用
   const promptVersion = livePhotoPromptVersionService.getActive('image')
-  ensureLivePhotoStrictImageEditProvider(credentials)
+  if (!keepOriginal) ensureLivePhotoStrictImageEditProvider(credentials)
   const motionTemplate = input.motionTemplate || 'push_in'
   const retryLimit = await getConfiguredLivePhotoRetryLimit()
   await productImageMaterialsService.markMaterialsUsedByLocalImagePaths(referenceImagePaths)
   const created: LivePhotoItem[] = []
   for (const referenceImagePath of referenceImagePaths) {
     const timestamp = now()
-    const imagePromptPreview = buildReferenceReplacementImagePromptPreview({
-      product,
-      referenceImagePath,
-      credentials,
-      prompt: promptVersion.prompt,
-    })
+    // 不换图不出图片请求，也就没有图片提示词
+    const imagePromptPreview = keepOriginal
+      ? undefined
+      : buildReferenceReplacementImagePromptPreview({
+          product,
+          referenceImagePath,
+          credentials,
+          prompt: promptVersion.prompt,
+        })
     const item: LivePhotoItem = {
       id: randomUUID(),
       sourceType: 'reference_replace',
@@ -966,8 +992,10 @@ async function createReferenceProcessingItems(input: CreateReferenceLivePhotoInp
       referenceImagePath,
       styleReference,
       ...videoChoice,
-      // 贴真实商品：能抠图（已登录）且有 GRS.AI 时默认用；否则走原来的 AI 直接画
-      ...(canUsePasteReplace(credentials)
+      // 不换图：参考图直接生成视频；贴真实商品：能抠图（已登录）且有 GRS.AI 时默认用；否则走原来的 AI 直接画
+      ...(keepOriginal
+        ? { replaceMode: 'none' as const }
+        : canUsePasteReplace(credentials)
         ? {
             replaceMode: 'paste' as const,
             placementMode: input.placementMode === 'confirm' ? ('confirm' as const) : ('auto' as const),
@@ -1008,6 +1036,7 @@ async function createReferenceProcessingItems(input: CreateReferenceLivePhotoInp
         buildLivePhotoLog('[live-photo] reference task created'),
         buildLivePhotoLog(`[live-photo] reference image selected: ${referenceImagePath}`),
         buildLivePhotoLog(`[live-photo] product selected: ${product.name}`),
+        ...(keepOriginal ? [buildLivePhotoLog('[live-photo] 不换图：参考图直接生成视频')] : []),
         ...(styleReference ? [buildLivePhotoLog(`[live-photo] 同款模板: ${styleReference.videoName}`)] : []),
       ],
       createdAt: timestamp,
@@ -1665,11 +1694,11 @@ export const livePhotoService = {
     const credentials = await cloneRepo.getCredentials()
     const refreshedProductSnapshot =
       existing.productId && (existing.sourceType === 'reference_replace' || existing.sourceType === 'clone_shot')
-        ? await buildProductSnapshot(existing.productId)
+        ? await buildProductSnapshot(existing.productId, { lenient: existing.replaceMode === 'none' })
         : existing.productSnapshot
     const recoveredReferenceImagePath = resolveLivePhotoReferenceImagePath(existing)
     const refreshedImagePromptPreview =
-      refreshedProductSnapshot && recoveredReferenceImagePath
+      refreshedProductSnapshot && recoveredReferenceImagePath && existing.replaceMode !== 'none'
         ? buildReferenceReplacementImagePromptPreview({
             product: refreshedProductSnapshot,
             referenceImagePath: recoveredReferenceImagePath,

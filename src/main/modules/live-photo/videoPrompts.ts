@@ -294,10 +294,22 @@ export async function pollLivePhotoVideoTask(input: {
   }
 }
 
-export async function buildProductSnapshot(productId: string): Promise<LivePhotoProductSnapshot> {
+export async function buildProductSnapshot(productId: string, options: { lenient?: boolean } = {}): Promise<LivePhotoProductSnapshot> {
   const products = await productsRepo.list()
   const product = products.find((item) => item.id === productId)
   if (!product) throw new Error('Selected product does not exist')
+  // 不换图：商品只用来归类成片、写进视频提示词，没有主图也能做
+  if (options.lenient && !hasLivePhotoStructuredProductReference(product)) {
+    const coverImagePath = resolveLivePhotoAuthoritativeReferencePath(product) || undefined
+    return {
+      id: product.id,
+      name: product.name,
+      type: product.type,
+      coverImagePath,
+      authoritativeProductReferencePath: coverImagePath,
+      imagePaths: coverImagePath ? [coverImagePath] : [],
+    }
+  }
   if (!hasLivePhotoStructuredProductReference(product)) {
     throw new Error('Please generate or assign a structured product reference before creating a Live Photo task.')
   }

@@ -94,8 +94,8 @@ export type LivePhotoProductPlacement = {
   confirmedAt?: number
 }
 
-/** 商品替换方式：paste = 贴真实商品再让 AI 融合（新任务默认）；不填 = 原来的 AI 直接画（旧任务） */
-export type LivePhotoReplaceMode = 'paste'
+/** 商品替换方式：paste = 贴真实商品再让 AI 融合（新任务默认）；none = 不换图，参考图直接当首帧生成视频；不填 = 原来的 AI 直接画（旧任务） */
+export type LivePhotoReplaceMode = 'paste' | 'none'
 export type LivePhotoPlacementMode = 'auto' | 'confirm'
 
 export type LivePhotoSceneInteractionMode = 'worn' | 'held' | 'placed' | 'hanging' | 'attached' | 'none' | 'unknown'
@@ -353,6 +353,8 @@ export type CreateReferenceLivePhotoInput = {
   placementMode?: LivePhotoPlacementMode
   /** 抠图用的商品图（单只、白底最好）；不填用商品主图 */
   cutoutSourcePath?: string
+  /** false = 不换图：参考图里已经是自己的商品，直接拿参考图生成视频（和 Muse 的「不换图」一样）；默认换 */
+  swapProduct?: boolean
 }
 
 export type CreateCloneShotLivePhotosInput = {

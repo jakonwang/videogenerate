@@ -114,6 +114,17 @@ export function readPlacementMode(): 'auto' | 'confirm' {
   }
 }
 
+/** 商品换图：默认换；选过「不换图」记在本机 */
+export const SWAP_PRODUCT_STORAGE_KEY = 'vg.livePhoto.swapProduct'
+
+export function readSwapProduct(): boolean {
+  try {
+    return localStorage.getItem(SWAP_PRODUCT_STORAGE_KEY) !== '0'
+  } catch {
+    return true
+  }
+}
+
 export const replacementRegionCorners = ['nw', 'ne', 'sw', 'se'] as const
 
 export const livePhotoSteps = ['queued', 'image_generation', 'image_validation', 'video_generation', 'live_photo_packaging', 'completed'] as const
