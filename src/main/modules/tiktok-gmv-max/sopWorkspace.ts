@@ -41,21 +41,41 @@ export function sopCreativeUrl(raw: Record<string, unknown>, keys: string[]) {
   return /^https?:\/\//i.test(value) ? value : undefined
 }
 
+/**
+ * metrics：不带原始返回的素材日报（gmvMaxRepo.listCreativeMetricsLite）。封面、视频地址这些只看每个素材最新的那一行，
+ * 那几行的原始返回另外按 id 取，不用为了它把几十万行的原始数据都读进内存。
+ */
 export function buildSopCreativeVideos(
   instances: Array<GmvMaxSopInstance & { targetRoi: string; profitFloor: string }>,
+  metrics: GmvMaxCreativeMetric[],
 ): GmvMaxSopCreativeVideo[] {
-  const metrics = gmvMaxRepo.listCreativeMetrics()
   const insights = latestCreativeInsights([...new Set(instances.map((item) => item.campaignId))])
   const assets = gmvMaxRepo.listCreativeAssets()
   const now = Date.now()
   const scopeKey = (campaignId: string, creativeId: string, productId?: string) => `${campaignId}:${creativeId}:${productId || 'unscoped'}`
   const metricsByScope = new Map<string, GmvMaxCreativeMetric[]>()
+  const latestByScope = new Map<string, GmvMaxCreativeMetric>()
   for (const metric of metrics) {
     const key = scopeKey(metric.campaignId, metric.creativeId, metric.itemGroupId)
     { const bucket = metricsByScope.get(key); if (bucket) bucket.push(metric); else metricsByScope.set(key, [metric]) }
+    const latest = latestByScope.get(key)
+    if (!latest || metric.statDate.localeCompare(latest.statDate) > 0 || (metric.statDate === latest.statDate && metric.syncedAt > latest.syncedAt)) latestByScope.set(key, metric)
   }
   const insightsByCampaign = new Map<string, typeof insights>()
   for (const insight of insights) { const bucket = insightsByCampaign.get(insight.campaignId); if (bucket) bucket.push(insight); else insightsByCampaign.set(insight.campaignId, [insight]) }
+  const usedInsight = (instance: (typeof instances)[number], insight: (typeof insights)[number]) => insight.source !== 'product_card'
+    && !insight.creativeId.startsWith('product-card:')
+    && insight.campaignId === instance.campaignId
+    && (!instance.productId || insight.itemGroupId === instance.productId)
+  const latestIds = new Set<string>()
+  for (const instance of instances) {
+    for (const insight of insightsByCampaign.get(instance.campaignId) || []) {
+      if (!usedInsight(instance, insight)) continue
+      const latest = latestByScope.get(scopeKey(instance.campaignId, insight.creativeId, insight.itemGroupId))
+      if (latest) latestIds.add(latest.id)
+    }
+  }
+  const latestRaws = gmvMaxRepo.creativeMetricRaws([...latestIds])
   const campaignAssets = new Map<string, (typeof assets)[number]>()
   const storeAssets = new Map<string, (typeof assets)[number]>()
   for (const asset of assets) {
@@ -68,13 +88,12 @@ export function buildSopCreativeVideos(
   }
 
   return instances.flatMap((instance) => (insightsByCampaign.get(instance.campaignId) || [])
-    .filter((insight) => insight.source !== 'product_card'
-      && !insight.creativeId.startsWith('product-card:')
-      && insight.campaignId === instance.campaignId
-      && (!instance.productId || insight.itemGroupId === instance.productId))
+    .filter((insight) => usedInsight(instance, insight))
     .map((insight) => {
-      const scopedMetrics = metricsByScope.get(scopeKey(instance.campaignId, insight.creativeId, insight.itemGroupId)) || []
-      const latestMetric = [...scopedMetrics].sort((a, b) => b.statDate.localeCompare(a.statDate) || b.syncedAt - a.syncedAt)[0]
+      const scope = scopeKey(instance.campaignId, insight.creativeId, insight.itemGroupId)
+      const scopedMetrics = metricsByScope.get(scope) || []
+      const latestLite = latestByScope.get(scope)
+      const latestMetric = latestLite ? { ...latestLite, raw: latestRaws.get(latestLite.id) || latestLite.raw || {} } : undefined
       const asset = campaignAssets.get(`${instance.storeId}:${instance.campaignId}:${insight.creativeId}`)
         || storeAssets.get(`${instance.storeId}:${insight.creativeId}`)
       const raw = { ...(asset?.raw || {}), ...(latestMetric?.raw || {}) }
@@ -252,7 +271,7 @@ export async function sopWorkspace() {
       issueResolutions,
     }
   })
-  const creativeVideos = buildSopCreativeVideos(instances)
+  const creativeVideos = buildSopCreativeVideos(instances, await gmvMaxRepo.listCreativeMetricsLite())
   const activeBindingIds = new Set(gmvMaxRepo.listBindings().filter((item) => item.active).map((item) => item.id))
   const eligibleCampaigns = [...campaigns.values()].filter((item) => activeBindingIds.has(item.bindingId))
   const managedCampaignIds = new Set(instances.map((item) => item.campaignId))

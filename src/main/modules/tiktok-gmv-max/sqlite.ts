@@ -306,6 +306,34 @@ export function gmvDataVersion() {
   return dataVersion
 }
 
+/** 素材日报单独计数：同步进度等别的写入不让下面的缓存失效 */
+let creativeMetricsVersion = 0
+const CREATIVE_LITE_TTL_MS = 60_000
+const CREATIVE_LITE_PAGE = 20_000
+let creativeLiteCache: { version: number; at: number; promise: Promise<GmvMaxCreativeMetric[]> } | null = null
+
+async function readCreativeMetricsLite() {
+  const statement = getDatabase().prepare(`SELECT rowid AS r, json_set(json_remove(payload, '$.raw'), '$.raw', json_patch('{}', json_object(
+      'product_name', json_extract(payload, '$.raw.product_name'),
+      'product_title', json_extract(payload, '$.raw.product_title'),
+      'item_group_name', json_extract(payload, '$.raw.item_group_name'),
+      'item_name', json_extract(payload, '$.raw.item_name')
+    ))) AS p
+    FROM gmv_creative_metrics WHERE rowid > ? ORDER BY rowid LIMIT ?`)
+  const metrics: GmvMaxCreativeMetric[] = []
+  let lastRowId = 0
+  for (;;) {
+    const rows = statement.all(lastRowId, CREATIVE_LITE_PAGE) as Array<{ r: number; p: string }>
+    for (const row of rows) metrics.push(JSON.parse(String(row.p)) as GmvMaxCreativeMetric)
+    if (rows.length < CREATIVE_LITE_PAGE) break
+    lastRowId = Number(rows[rows.length - 1]!.r)
+    await new Promise<void>((resolve) => setImmediate(resolve))
+  }
+  // 和 listCreativeMetrics 一样按日期从新到旧
+  metrics.sort((left, right) => (left.statDate < right.statDate ? 1 : left.statDate > right.statDate ? -1 : 0))
+  return metrics
+}
+
 function upsert(table: string, columns: string[], values: unknown[], payload: unknown) {
   dataVersion += 1
   const names = [...columns, 'payload']
@@ -541,6 +569,48 @@ export const gmvMaxRepo = {
   },
   removeProductCost(id: string) { dataVersion += 1; getDatabase().prepare('DELETE FROM gmv_product_costs WHERE id = ?').run(id) },
   listCreativeMetrics: () => list<GmvMaxCreativeMetric>('gmv_creative_metrics', 'stat_date DESC'),
+  /**
+   * 全部素材日报，但不带 TikTok 原始返回（raw 占每行约 2/3）：只留算商品名用的几个字段。
+   * 素材日报有几十万行，一次性读完要 10 秒、1 GB 以上内存，而且卡住整个软件（5.0.208 同步投放数据时卡死、崩溃）。
+   * 这里分页读，每页之间让出主线程；同一份数据 60 秒内复用（同步后重算 SOP、刷新工作台各要一次）。
+   */
+  listCreativeMetricsLite(): Promise<GmvMaxCreativeMetric[]> {
+    const version = creativeMetricsVersion
+    const now = Date.now()
+    if (creativeLiteCache && creativeLiteCache.version === version && now - creativeLiteCache.at < CREATIVE_LITE_TTL_MS) return creativeLiteCache.promise
+    const promise = readCreativeMetricsLite()
+    creativeLiteCache = { version, at: now, promise }
+    promise.catch(() => { if (creativeLiteCache?.promise === promise) creativeLiteCache = null })
+    // 用完就放掉，别一直占着几百 MB
+    const timer = setTimeout(() => { if (creativeLiteCache?.promise === promise) creativeLiteCache = null }, CREATIVE_LITE_TTL_MS)
+    timer.unref?.()
+    return promise
+  },
+  /** 某个投放计划的素材日报（带 raw），不用读整张表 */
+  listCreativeMetricsForCampaign(campaignId: string) {
+    return getDatabase().prepare('SELECT payload FROM gmv_creative_metrics WHERE campaign_id = ? ORDER BY stat_date DESC')
+      .all(campaignId)
+      .map((row: any) => JSON.parse(String(row.payload)) as GmvMaxCreativeMetric)
+  },
+  /** 按 id 取素材日报的原始返回（只给需要封面、视频地址的那几行用） */
+  creativeMetricRaws(ids: string[]) {
+    const unique = [...new Set(ids.filter(Boolean))]
+    const result = new Map<string, Record<string, unknown>>()
+    const db = getDatabase()
+    for (let index = 0; index < unique.length; index += 500) {
+      const chunk = unique.slice(index, index + 500)
+      const rows = db.prepare(`SELECT id, json_extract(payload, '$.raw') AS raw FROM gmv_creative_metrics WHERE id IN (${chunk.map(() => '?').join(', ')})`).all(...chunk) as Array<{ id: string; raw: string | null }>
+      for (const row of rows) {
+        try {
+          const raw = row.raw ? JSON.parse(String(row.raw)) : {}
+          if (raw && typeof raw === 'object' && !Array.isArray(raw)) result.set(String(row.id), raw)
+        } catch {
+          // 坏数据当没有
+        }
+      }
+    }
+    return result
+  },
   listCreativeMetricsRange(startDate: string, endDate: string, input?: { campaignIds?: string[]; storeId?: string; source?: string }) {
     const conditions = ['stat_day >= ?', 'stat_day <= ?']
     const parameters: string[] = [startDate, endDate]
@@ -947,6 +1017,7 @@ export const gmvMaxRepo = {
     }
   },
   saveCreativeMetric(item: GmvMaxCreativeMetric) {
+    creativeMetricsVersion += 1
     upsert(
       'gmv_creative_metrics',
       ['id', 'campaign_id', 'creative_id', 'item_group_id', 'store_id', 'source', 'stat_date', 'stat_day', 'cost', 'gross_revenue', 'orders', 'ctr', 'conversion_rate', 'play_2s_rate', 'play_depth', 'synced_at'],
@@ -955,7 +1026,7 @@ export const gmvMaxRepo = {
     )
     return item
   },
-  removeCreativeMetric(id: string) { dataVersion += 1; getDatabase().prepare('DELETE FROM gmv_creative_metrics WHERE id = ?').run(id) },
+  removeCreativeMetric(id: string) { dataVersion += 1; creativeMetricsVersion += 1; getDatabase().prepare('DELETE FROM gmv_creative_metrics WHERE id = ?').run(id) },
   listCreativeAssets: () => list<GmvMaxCreativeAsset>('gmv_creative_assets', 'synced_at DESC'),
   listCreativeAssetsForScope(input: { storeIds: string[]; campaignIds?: string[]; creativeIds?: string[] }) {
     const storeIds = [...new Set(input.storeIds.filter(Boolean))]

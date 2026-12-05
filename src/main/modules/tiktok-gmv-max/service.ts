@@ -738,14 +738,17 @@ function ensureDeclinedSopRollback(intervention: GmvMaxSopIntervention, localDat
   return rollback
 }
 
-function ensureAutomaticSopInstances() {
+async function ensureAutomaticSopInstances(loadCreativeMetrics: () => Promise<GmvMaxCreativeMetric[]>) {
   const existing = gmvMaxRepo.listSopInstances()
   const existingCampaignIds = new Set(existing.map((item) => item.campaignId))
   const activeBindingIds = new Set(gmvMaxRepo.listBindings().filter((item) => item.active).map((item) => item.id))
-  const creativeMetrics = gmvMaxRepo.listCreativeMetrics()
+  const campaigns = gmvMaxRepo.listCampaigns()
+  // 没有要新建 SOP 的计划就不用读素材日报（几十万行）
+  if (!campaigns.some((campaign) => !existingCampaignIds.has(campaign.id) && activeBindingIds.has(campaign.bindingId))) return 0
+  const creativeMetrics = await loadCreativeMetrics()
   const productCosts = gmvMaxRepo.listProductCosts()
   let created = 0
-  for (const campaign of gmvMaxRepo.listCampaigns()) {
+  for (const campaign of campaigns) {
     if (existingCampaignIds.has(campaign.id) || !activeBindingIds.has(campaign.bindingId)) continue
     const binding = gmvMaxRepo.listBindings().find((item) => item.id === campaign.bindingId)
     if (!binding) continue
@@ -770,14 +773,15 @@ function ensureAutomaticSopInstances() {
 }
 
 async function recalculateSopInternal(_createDrafts: boolean) {
-  ensureAutomaticSopInstances()
+  // 素材日报不带原始返回、分页读（整张表一次读完会卡死软件），新建 SOP 和下面的重算共用一份
+  await ensureAutomaticSopInstances(() => gmvMaxRepo.listCreativeMetricsLite())
   const instances = gmvMaxRepo.listSopInstances()
   if (!instances.length) return
   const instanceCampaignIds = [...new Set(instances.map((item) => item.campaignId))]
+  const creativeMetrics = await gmvMaxRepo.listCreativeMetricsLite()
   const campaigns = new Map(gmvMaxRepo.listCampaigns().map((item) => [item.id, item]))
   const bindings = new Map(gmvMaxRepo.listBindings().map((item) => [item.id, item]))
   const supplemental = gmvMaxRepo.listSupplementalMetrics()
-  const creativeMetrics = gmvMaxRepo.listCreativeMetrics()
   const insights = latestCreativeInsights(instances.map((item) => item.campaignId))
   const creativeMetricsByCampaign = new Map<string, GmvMaxCreativeMetric[]>()
   for (const metric of creativeMetrics) { const bucket = creativeMetricsByCampaign.get(metric.campaignId); if (bucket) bucket.push(metric); else creativeMetricsByCampaign.set(metric.campaignId, [metric]) }

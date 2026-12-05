@@ -32,7 +32,7 @@ import { createJsonStore } from '../content-hub/stores'
 import { autopilot, autopilotRunStatus, generateProposals, startAutopilotRun } from '../content-hub/autopilot'
 import { gmvDataVersion, gmvMaxRepo } from '../tiktok-gmv-max/sqlite'
 import { prepareAdMoney, adMoney } from '../tiktok-gmv-max/adCurrency'
-import { gmvMaxService } from '../tiktok-gmv-max/service'
+import { gmvMaxWorkerClient } from '../tiktok-gmv-max/workerClient'
 import { cloneRepo } from '../clone/repo'
 import { generateChatCompletion } from '../clone/unifiedChat'
 import { candidatesFromAutopilot, candidatesFromCloneRefs, candidatesFromGmv, candidatesFromMissingCost, candidatesFromPublish, candidatesFromResearch, finalizeCandidates, type CandidatePayload, type CloneNeed, type CloneReference, type ManagerCandidate } from './candidates'
@@ -197,7 +197,7 @@ type Deps = {
   /** 同步 GMV MAX 投放数据（和 GMV MAX 页面的「同步」按钮同一个任务） */
   syncAds: () => Promise<void>
   /** GMV MAX 自己算的告警：亏钱 / 超速 / 素材疲劳 */
-  gmvAlerts: () => GmvAlertInput[]
+  gmvAlerts: () => GmvAlertInput[] | Promise<GmvAlertInput[]>
   /** 一段日期的投放合计（复盘用） */
   adRange: (from: string, to: string) => { gmv: number; cost: number; currency: string }
   /** 按 TikTok 商品的成交额和花费、有成本的商品的利润率、商品名（算利润用） */
@@ -269,9 +269,10 @@ const defaultDeps: Deps = {
   },
   startVariant: async (proposal) => startAutopilotRun(proposal),
   variantStatus: async (runId) => autopilotRunStatus(runId),
-  approveGmv: async (id) => gmvMaxService.approveRecommendation(id),
-  rejectGmv: async (id) => gmvMaxService.rejectRecommendation(id),
-  rollbackGmv: async (id) => gmvMaxService.rollbackAction(id),
+  // 投放的读写都交给 GMV MAX 的后台线程（和投放页面一样）：在主进程里跑会把几十万行素材日报读进主线程，整个软件卡死
+  approveGmv: async (id) => gmvMaxWorkerClient.call<{ status?: string; lastError?: string }>('approveRecommendation', [id]),
+  rejectGmv: async (id) => gmvMaxWorkerClient.call('rejectRecommendation', [id]),
+  rollbackGmv: async (id) => gmvMaxWorkerClient.call<{ status?: string; lastError?: string }>('rollbackAction', [id]),
   adConnection: () => {
     try {
       const connected = gmvMaxRepo.listConnections().filter((item) => item.state === 'connected')
@@ -281,10 +282,14 @@ const defaultDeps: Deps = {
       return 'none'
     }
   },
-  syncAds: async () => { await gmvMaxService.runSyncJob({ action: 'data' }) },
-  gmvAlerts: () => {
+  syncAds: async () => {
+    await gmvMaxWorkerClient.call('runSyncJob', [{ action: 'data' }])
+    // 数据是后台线程写的，主进程的写库计数不会变：同步完清掉投放汇总缓存，马上用新数据
+    adReadCache.clear()
+  },
+  gmvAlerts: async () => {
     try {
-      return gmvMaxService.getAlerts()
+      return await gmvMaxWorkerClient.call<GmvAlertInput[]>('getAlerts')
     } catch {
       return []
     }
@@ -1145,7 +1150,7 @@ export const aiManager = {
     const db = await store.read()
     const found = findAlerts({
       now,
-      gmvAlerts: db.settings.areas.ads ? deps.gmvAlerts() : [],
+      gmvAlerts: db.settings.areas.ads ? await deps.gmvAlerts() : [],
       stats: computeStats(db, now),
       actions: db.actions,
       pending: db.proposals,

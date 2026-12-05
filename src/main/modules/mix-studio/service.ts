@@ -41,8 +41,9 @@ taskQueue.onEvent((evt) => {
 
 async function readCreatives(): Promise<{ creatives: CreativeVideoLike[]; available: boolean; message?: string }> {
   try {
-    const { gmvMaxService } = await import('../tiktok-gmv-max/service')
-    const ws = await gmvMaxService.getSopWorkspace()
+    // 交给 GMV MAX 后台线程算：在主进程里算会读几十万行素材日报，卡住整个软件
+    const { gmvMaxWorkerClient } = await import('../tiktok-gmv-max/workerClient')
+    const ws = await gmvMaxWorkerClient.call<Awaited<ReturnType<typeof import('../tiktok-gmv-max/service').gmvMaxService.getSopWorkspace>>>('getSopWorkspace')
     // The same creative can appear under several SOP instances; keep the copy with the most data.
     const best = new Map<string, CreativeVideoLike & { samples: number }>()
     for (const c of ws.creativeVideos ?? []) {

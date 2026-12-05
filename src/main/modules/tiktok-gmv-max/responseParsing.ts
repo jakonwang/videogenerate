@@ -208,7 +208,7 @@ export function remoteCampaignBudget(value: Record<string, unknown>) {
 
 export function creativeTargetsForAction(campaign: GmvMaxCampaign, actionPayload: Record<string, unknown> | undefined) {
   const operation = text(actionPayload?.operation).toUpperCase()
-  const metrics = gmvMaxRepo.listCreativeMetrics().filter((item) => item.campaignId === campaign.id)
+  const metrics = gmvMaxRepo.listCreativeMetricsForCampaign(campaign.id)
   const assets = gmvMaxRepo.listCreativeAssets().filter((item) => item.campaignId === campaign.id || (!item.campaignId && item.storeId === campaign.storeId))
   const resolve = (creativeId: string, action: 'ADD' | 'REMOVE') => resolveGmvMaxCreativeTarget({
     campaign,
