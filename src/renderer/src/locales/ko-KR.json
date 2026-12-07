@@ -2908,7 +2908,15 @@
       "revertSubtitles": "자막 되돌리기",
       "materialUsed": "사용됨",
       "materialUnused": "미사용",
-      "materialDerived": "배경 교체"
+      "materialDerived": "배경 교체",
+      "materialFilterEmpty": "이 탭에 이미지가 없습니다.",
+      "materialPickerDesc": "생성된 배경 교체 이미지에서 참고 이미지를 고르면 다음 생성에 사용됩니다",
+      "materialPickerSelected": "선택됨",
+      "materialPickerPageCount": "전체 {total}장 · 이 페이지 {page}장",
+      "materialPickerSelectPage": "이 페이지 전체 선택",
+      "materialPickerUsedHint": "추가한 이미지는 '사용됨'으로 표시됩니다",
+      "materialPickerEmptySelection": "이미지를 클릭해 선택하세요",
+      "materialPickerRemove": "제거"
     }
   },
   "tiktokCreative": {

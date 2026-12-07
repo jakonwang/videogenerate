@@ -116,7 +116,7 @@ async function regenerate() {
           <strong>挑一张图</strong>
           <span v-if="title">{{ title }}</span>
         </div>
-        <button class="vg-icon-btn" type="button" aria-label="关闭" :disabled="busy" @click="emit('close')"><X :size="16" /></button>
+        <button class="vg-icon-btn" type="button" aria-label="关闭" :disabled="busy" @click="emit('close')"><X :size="20" /></button>
       </header>
 
       <div class="spd__bar">
@@ -197,4 +197,16 @@ async function regenerate() {
 .spd__check { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--vg-accent); color: var(--theme-panel); }
 .spd__actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .spd__spacer { flex: 1; }
+
+/* 外壳对齐全局 .vg-dialog：圆角 14、64px 标题栏（标题 | 说明）、42px 按钮、实心青绿主按钮 */
+.spd { background: var(--theme-overlay); backdrop-filter: none; }
+.spd__panel { gap: 16px; padding: 0 24px 20px; border-radius: 14px; background: var(--theme-panel); box-shadow: var(--theme-shadow-dialog); }
+.spd__head { position: sticky; top: 0; z-index: 3; min-height: 64px; box-sizing: border-box; margin: 0 -24px; padding: 10px 16px 10px 24px; border-bottom: 1px solid var(--theme-divider); background: var(--theme-panel); }
+.spd__head > div { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.spd__head strong { flex-shrink: 0; font-size: 20px; font-weight: 700; white-space: nowrap; }
+.spd__head span { min-width: 0; padding-left: 16px; border-left: 1px solid var(--theme-border-control); font-size: 13px; color: var(--theme-text-secondary); }
+.spd__head .vg-icon-btn { width: 36px; height: 36px; border-color: transparent; background: transparent; color: var(--theme-text); }
+.spd__actions .vg-btn { height: 42px; padding: 0 22px; border-radius: 9px; font-size: 15px; font-weight: 600; }
+.spd__actions .vg-btn--primary { background: var(--vg-accent); border-color: var(--vg-accent); color: var(--theme-on-accent-strong, var(--theme-on-accent)); font-weight: 700; }
+.spd__actions { position: sticky; bottom: -20px; z-index: 3; min-height: 76px; box-sizing: border-box; margin: 0 -24px -20px; padding: 14px 20px 14px 24px; gap: 12px; border-top: 1px solid var(--theme-divider); background: var(--theme-panel); }
 </style>

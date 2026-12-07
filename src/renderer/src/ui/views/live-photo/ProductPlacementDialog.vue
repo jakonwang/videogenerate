@@ -181,7 +181,7 @@ async function confirm() {
           <strong>调整商品摆放</strong>
           <span v-if="title">{{ title }}</span>
         </div>
-        <button class="vg-icon-btn" type="button" aria-label="关闭" :disabled="busy" @click="emit('close')"><X :size="16" /></button>
+        <button class="vg-icon-btn" type="button" aria-label="关闭" :disabled="busy" @click="emit('close')"><X :size="20" /></button>
       </header>
 
       <p v-if="loadError" class="ppd__error">{{ loadError }}</p>
@@ -271,4 +271,15 @@ async function confirm() {
 .ppd__note { margin: auto 0 0; font-size: 12px; color: var(--theme-text-muted); }
 .ppd__actions { display: flex; justify-content: flex-end; gap: 8px; }
 @media (max-width: 760px) { .ppd__body { grid-template-columns: 1fr; } }
+
+/* 外壳对齐全局 .vg-dialog：圆角 14、64px 标题栏（标题 | 说明）、42px 按钮、实心青绿主按钮 */
+.ppd { background: var(--theme-overlay); backdrop-filter: none; }
+.ppd__panel { gap: 16px; padding: 0 24px 20px; border-radius: 14px; background: var(--theme-panel); box-shadow: var(--theme-shadow-dialog); }
+.ppd__head { position: sticky; top: 0; z-index: 3; min-height: 64px; box-sizing: border-box; margin: 0 -24px; padding: 10px 16px 10px 24px; border-bottom: 1px solid var(--theme-divider); background: var(--theme-panel); }
+.ppd__head > div { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.ppd__head strong { flex-shrink: 0; font-size: 20px; font-weight: 700; white-space: nowrap; }
+.ppd__head span { min-width: 0; padding-left: 16px; border-left: 1px solid var(--theme-border-control); font-size: 13px; color: var(--theme-text-secondary); }
+.ppd__head .vg-icon-btn { width: 36px; height: 36px; border-color: transparent; background: transparent; color: var(--theme-text); }
+.ppd__actions .vg-btn { height: 42px; padding: 0 22px; border-radius: 9px; font-size: 15px; font-weight: 600; }
+.ppd__actions .vg-btn--primary { background: var(--vg-accent); border-color: var(--vg-accent); color: var(--theme-on-accent-strong, var(--theme-on-accent)); font-weight: 700; }
 </style>

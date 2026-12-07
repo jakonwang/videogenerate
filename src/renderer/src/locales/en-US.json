@@ -2513,7 +2513,15 @@
       "revertSubtitles": "Revert subtitles",
       "materialUsed": "Used",
       "materialUnused": "Unused",
-      "materialDerived": "Derived"
+      "materialDerived": "Derived",
+      "materialFilterEmpty": "No pictures in this tab.",
+      "materialPickerDesc": "Pick new-scene pictures as references for the next generation",
+      "materialPickerSelected": "Selected",
+      "materialPickerPageCount": "{total} total · {page} on this page",
+      "materialPickerSelectPage": "Select page",
+      "materialPickerUsedHint": "Pictures you add are marked as used",
+      "materialPickerEmptySelection": "Click a picture to select it",
+      "materialPickerRemove": "Remove"
     }
   },
   "tiktokCreative": {

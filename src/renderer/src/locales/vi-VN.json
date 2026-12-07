@@ -1980,7 +1980,15 @@
       "revertSubtitles": "Khoi phuc phu de goc",
       "materialUsed": "Da dung",
       "materialUnused": "Chua dung",
-      "materialDerived": "Anh phai sinh"
+      "materialDerived": "Anh phai sinh",
+      "materialFilterEmpty": "Khong co anh trong muc nay.",
+      "materialPickerDesc": "Chon anh doi canh lam anh tham chieu cho lan tao tiep theo",
+      "materialPickerSelected": "Da chon",
+      "materialPickerPageCount": "Tong {total} · trang nay {page}",
+      "materialPickerSelectPage": "Chon ca trang",
+      "materialPickerUsedHint": "Anh da them se duoc danh dau da dung",
+      "materialPickerEmptySelection": "Bam vao anh de chon",
+      "materialPickerRemove": "Xoa"
     }
   },
   "tiktokCreative": {

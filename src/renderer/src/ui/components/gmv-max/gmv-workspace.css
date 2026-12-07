@@ -11520,3 +11520,49 @@
 
 /* 看板数据没读回来前，「更新时间」先显示骨架 */
 .gmv-v2-freshness .gmv-freshness-skel { display: inline-block; width: 120px; height: 13px; border-radius: 6px; vertical-align: middle; }
+
+/* 弹窗外壳对齐全局 .vg-dialog（圆角 14、64px 标题栏、76px 底栏、42px 按钮）；按钮配色保留 GMV 模块自身规范 */
+:root .gmv-external-operation,
+:root .gmv-sop-picker {
+  border-color: var(--theme-border);
+  border-radius: 14px;
+  box-shadow: var(--theme-shadow-dialog);
+}
+:root .gmv-external-operation > header {
+  min-height: 64px;
+  box-sizing: border-box;
+  padding: 14px 16px 14px 24px;
+  align-items: center;
+}
+:root .gmv-external-operation > header span,
+:root .gmv-sop-picker__heading > span {
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+:root .gmv-external-operation > header h2 {
+  font-size: 20px;
+  font-weight: 700;
+}
+:root .gmv-external-operation > header p,
+:root .gmv-sop-picker__heading p {
+  font-size: 13px;
+  color: var(--theme-text-secondary);
+}
+:root .gmv-sop-picker__heading h2 {
+  font-size: 20px;
+  font-weight: 700;
+}
+:root .gmv-external-operation > footer {
+  min-height: 76px;
+  box-sizing: border-box;
+  padding: 14px 20px 14px 24px;
+}
+:root .gmv-external-operation > footer > span {
+  font-size: 13px;
+}
+:root .gmv-external-operation > footer .gmv-button {
+  height: 42px;
+  padding: 0 22px;
+  border-radius: 9px;
+  font-size: 15px;
+}

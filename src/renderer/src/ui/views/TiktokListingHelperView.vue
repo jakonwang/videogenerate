@@ -18,6 +18,7 @@ import {
   Sparkles,
   Trash2,
   Upload,
+  X,
 } from 'lucide-vue-next'
 import RuntimeLogDialog from '../components/RuntimeLogDialog.vue'
 import CategorySelect from '../components/product/CategorySelect.vue'
@@ -930,33 +931,33 @@ onBeforeUnmount(() => {
       </template>
     </section>
 
-    <div v-if="deleteDialogOpen" class="export-config-dialog-mask" @click.self="closeDeleteDialog">
-      <div class="export-config-dialog delete-dialog" @click.stop>
-        <div class="export-config-dialog__head">
-          <div class="export-config-dialog__copy">
-            <strong>{{ tr('autoUi.k_1c4e19354208') }}</strong>
-            <p>{{ tr('autoUi.k_e228b9e5d1d9') }}{{ deleteTargetLabel(deleteTarget) }}{{ tr('autoUi.k_fd97c2f368d3') }}</p>
+    <div v-if="deleteDialogOpen" class="vg-scope vg-backdrop listing-dialog-backdrop" @click.self="closeDeleteDialog">
+      <section class="vg-dialog listing-delete-dialog" role="alertdialog" aria-modal="true" aria-labelledby="listing-delete-title">
+        <header class="vg-dialog__head">
+          <div class="vg-dialog__title">
+            <span class="vg-dialog__title-icon listing-delete-dialog__icon"><Trash2 /></span>
+            <div>
+              <h2 id="listing-delete-title">{{ tr('autoUi.k_1c4e19354208') }}</h2>
+              <p>{{ tr('autoUi.k_e228b9e5d1d9') }}{{ deleteTargetLabel(deleteTarget) }}{{ tr('autoUi.k_fd97c2f368d3') }}</p>
+            </div>
           </div>
-          <button type="button" class="export-config-dialog__close" :disabled="deleteBusy" @click="closeDeleteDialog">×</button>
-        </div>
-
-        <div class="delete-dialog__body">
-          <div class="delete-dialog__icon">
-            <Trash2 class="h-5 w-5" />
-          </div>
-          <div class="delete-dialog__content">
+          <button type="button" class="vg-icon-btn" :aria-label="tr('autoUi.k_4d0b4688c787')" :disabled="deleteBusy" @click="closeDeleteDialog"><X :size="20" /></button>
+        </header>
+        <div class="vg-dialog__body">
+          <div class="listing-delete-dialog__target">
             <strong>{{ deleteTarget?.sku || tr('autoUi.k_81918f2f9c19') }}</strong>
             <span>{{ previewTitle(deleteTarget) }}</span>
           </div>
         </div>
-
-        <div class="export-config-dialog__footer">
-          <button type="button" class="toolbar-button toolbar-button--ghost" :disabled="deleteBusy" @click="closeDeleteDialog">{{ tr('autoUi.k_4d0b4688c787') }}</button>
-          <button type="button" class="hero-primary-button delete-dialog__confirm" :disabled="deleteBusy" @click="confirmRemoveItem">
-            {{ deleteBusy ? tr('autoUi.k_6f941d67b36a') : tr('autoUi.k_3c06abe11651') }}
-          </button>
-        </div>
-      </div>
+        <footer class="vg-dialog__foot">
+          <div class="vg-dialog__foot-actions">
+            <button type="button" class="vg-btn" :disabled="deleteBusy" @click="closeDeleteDialog">{{ tr('autoUi.k_4d0b4688c787') }}</button>
+            <button type="button" class="vg-btn listing-delete-dialog__confirm" :disabled="deleteBusy" @click="confirmRemoveItem">
+              <Trash2 :size="16" />{{ deleteBusy ? tr('autoUi.k_6f941d67b36a') : tr('autoUi.k_3c06abe11651') }}
+            </button>
+          </div>
+        </footer>
+      </section>
     </div>
 
     <RuntimeLogDialog
@@ -2085,4 +2086,13 @@ html[data-app-theme] body #app .app-shell :is(.field-shell, .select-shell, .page
   height: auto !important;
   padding: 0 !important;
 }
+
+/* 删除确认：统一 .vg-dialog 外壳 */
+.listing-delete-dialog { max-width: 520px; }
+.listing-delete-dialog__icon { color: var(--theme-tone-red); }
+.listing-delete-dialog__target { display: grid; gap: 4px; padding: 12px 14px; border: 1px solid var(--theme-border); border-radius: 10px; background: var(--theme-panel-soft); }
+.listing-delete-dialog__target strong { font-size: 14px; color: var(--theme-text); }
+.listing-delete-dialog__target span { font-size: 13px; color: var(--theme-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vg-dialog__foot-actions .listing-delete-dialog__confirm { gap: 6px; border-color: transparent; background: color-mix(in srgb, var(--theme-danger) 85%, #000); color: var(--theme-on-danger, #fff); font-weight: 700; }
+.vg-dialog__foot-actions .listing-delete-dialog__confirm:hover:not(:disabled) { background: color-mix(in srgb, var(--theme-danger) 85%, #000); color: var(--theme-on-danger, #fff); filter: brightness(1.1); }
 </style>

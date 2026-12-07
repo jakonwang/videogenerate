@@ -136,4 +136,16 @@ const verb = computed(() => (props.operation === 'REMOVE' ? 'exclude' : 'restore
 .gcp__primary.is-danger { background: var(--status-critical, #d03b3b); }
 .gcp__primary:disabled, .gcp__secondary:disabled { opacity: .5; cursor: not-allowed; }
 .gcp__primary svg { width: 15px; height: 15px; }
+
+/* 统一成 .vg-dialog「专业剪辑软件」外观：64px 标题栏（标题 | 说明）、76px 底栏、42px 按钮、实心青绿主按钮 */
+.gcp__card { border-radius: 14px; }
+.gcp__head { display: flex; flex-wrap: wrap; align-items: center; column-gap: 16px; row-gap: 6px; min-height: 64px; box-sizing: border-box; padding: 12px 24px; border-bottom: 1px solid var(--theme-divider); margin-bottom: 8px; }
+.gcp__head h2 { font-size: 20px; font-weight: 700; white-space: nowrap; }
+.gcp__head p { flex: 1; min-width: 0; margin: 0; padding-left: 16px; border-left: 1px solid var(--theme-border-control); color: var(--theme-text-secondary); }
+.gcp__head p.gcp__summary { flex-basis: 100%; padding-left: 0; border-left: 0; }
+.gcp__foot { min-height: 76px; box-sizing: border-box; padding: 14px 20px 14px 24px; gap: 12px; }
+.gcp__secondary, .gcp__primary { height: 42px; padding: 0 22px; border-radius: 9px; font-size: 15px; font-weight: 600; }
+.gcp__primary { color: var(--theme-on-accent-strong, var(--theme-on-accent)); font-weight: 700; }
+.gcp__primary:hover:not(:disabled) { filter: brightness(1.08); }
+.gcp__primary.is-danger { background: color-mix(in srgb, var(--theme-danger) 85%, #000); color: var(--theme-on-danger, #fff); }
 </style>

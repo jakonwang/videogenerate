@@ -4274,393 +4274,424 @@ onUnmounted(() => {
       :empty-description="'\u5728 /clone \u5185\u6267\u884c\u5206\u6790\u3001\u751f\u6210\u3001\u540c\u6b65\u3001\u5408\u6210\u7b49\u64cd\u4f5c\u540e\uff0c\u8fd9\u91cc\u4f1a\u663e\u793a\u6700\u65b0\u8fd0\u884c\u4fe1\u606f\u3002'"
     />
 
-    <div v-if="framePreviewOpen" class="modal-mask" @click.self="framePreviewOpen = false">
-      <div class="modal-panel modal-panel--frame-preview">
-        <div class="panel-head">
-          <div>
-            <span class="panel-tag">{{ tr('autoUi.k_76917c58e1ee') }}</span>
-            <h2>{{ safeText(framePreviewTitle, tr('autoUi.k_daa6ea9a0eb4')) }}</h2>
+    <div v-if="framePreviewOpen" class="vg-scope vg-backdrop clone-dialog-backdrop" @click.self="framePreviewOpen = false">
+      <section class="vg-dialog vg-dialog--xl clone-dialog" role="dialog" aria-modal="true">
+        <header class="vg-dialog__head">
+          <div class="vg-dialog__title">
+            <span class="vg-dialog__title-icon"><ImageIcon /></span>
+            <div>
+              <h2>{{ safeText(framePreviewTitle, tr('autoUi.k_daa6ea9a0eb4')) }}</h2>
+              <p>{{ tr('autoUi.k_76917c58e1ee') }}</p>
+            </div>
           </div>
-          <button class="ghost-button small" type="button" @click="framePreviewOpen = false">{{ tr('autoUi.k_6c14bd7f6f9e') }}</button>
+          <div class="clone-dialog__actions">
+            <button class="vg-icon-btn" type="button" :aria-label="tr('autoUi.k_6c14bd7f6f9e')" @click="framePreviewOpen = false"><X :size="20" /></button>
+          </div>
+        </header>
+        <div class="vg-dialog__body clone-dialog__body">
+          <div class="frame-preview-shell">
+            <img v-if="framePreviewPath" :src="previewImage(framePreviewPath, Date.now())" alt="frame-preview" />
+          </div>
         </div>
-        <div class="frame-preview-shell">
-          <img v-if="framePreviewPath" :src="previewImage(framePreviewPath, Date.now())" alt="frame-preview" />
-        </div>
-      </div>
+      </section>
     </div>
 
-    <div v-if="identityGridPromptPreviewOpen" class="modal-mask" @click.self="identityGridPromptPreviewOpen = false">
-      <div class="modal-card prompt-preview-modal prompt-preview-modal--identity-grid">
-        <div class="modal-card__header">
-          <div class="prompt-preview-modal__title">
-            <span class="panel-tag">{{ tr('autoUi.k_54f65b6b0c67') }}</span>
-            <strong>{{ tr('autoUi.k_ed96bfd66e94') }}</strong>
-            <p>{{ tr('autoUi.k_021b8a7dec6e') }}</p>
-          </div>
-          <div class="modal-card__actions">
-            <button class="ghost-button small" type="button" :disabled="!(identityGridPromptPreview?.prompt || current?.projectIdentityGridPromptPreview?.prompt)" @click="copyPromptText(identityGridPromptPreview?.prompt || current?.projectIdentityGridPromptPreview?.prompt || '', tr('autoUi.k_abc7750ecb1f'))">{{ tr('autoUi.k_55f59bc2f0c3') }}</button>
-            <button class="ghost-button small" type="button" @click="identityGridPromptPreviewOpen = false">{{ tr('autoUi.k_6c14bd7f6f9e') }}</button>
-          </div>
-        </div>
-        <div v-if="identityGridPromptSource" class="prompt-preview-card prompt-preview-card--identity-grid">
-          <div class="identity-grid-preview-summary identity-grid-preview-summary--compact">
-            <div v-for="item in identityGridPreviewStats" :key="item.label" class="identity-grid-preview-stat identity-grid-preview-stat--compact">
-              <span>{{ item.label }}</span>
-              <strong>{{ item.value }}</strong>
+    <div v-if="identityGridPromptPreviewOpen" class="vg-scope vg-backdrop clone-dialog-backdrop" @click.self="identityGridPromptPreviewOpen = false">
+      <section class="vg-dialog vg-dialog--xl clone-dialog" role="dialog" aria-modal="true">
+        <header class="vg-dialog__head">
+          <div class="vg-dialog__title">
+            <span class="vg-dialog__title-icon"><FileText /></span>
+            <div>
+              <h2>{{ tr('autoUi.k_ed96bfd66e94') }}</h2>
+              <p>{{ tr('autoUi.k_021b8a7dec6e') }}</p>
             </div>
           </div>
-          <div class="identity-grid-preview-main">
-            <div class="identity-grid-preview-column">
-              <div v-if="identityGridReferencePaths.length || identityGridModelReferencePaths.length" class="prompt-preview-section identity-grid-preview-section">
-                <div class="prompt-preview-section__header">
-                  <strong>{{ tr('autoUi.k_a4c9a83772b3') }}</strong>
-                  <span>{{ tr('autoUi.k_e2efc3482a19') }}</span>
-                </div>
-                <div class="identity-grid-asset-pair">
-                  <div class="identity-grid-asset-group">
-                    <div class="identity-grid-asset-group__head">
-                      <strong>{{ tr('autoUi.k_9ae39426bcca') }}</strong>
-                      <span>{{ identityGridReferencePaths.length ? tr('autoUi.k_30a97706c37b', { p0: identityGridReferencePaths.length }) : tr('autoUi.k_5dbd015496af') }}</span>
-                    </div>
-                    <div v-if="identityGridReferencePaths.length" class="prompt-reference-grid prompt-reference-grid--identity-grid">
-                      <div v-for="(item, index) in identityGridReferencePaths" :key="`identity-ref-${item}`" class="prompt-reference-card prompt-reference-card--compact prompt-reference-card--identity-grid">
-                        <button class="prompt-reference-card__thumb" type="button" @click="openFramePreview(item, tr('autoUi.k_c8b458421614', { p0: index + 1 }))">
-                          <img :src="previewImage(item)" alt="identity-grid-reference" />
-                        </button>
-                        <div class="prompt-reference-card__actions">
-                          <button class="ghost-button tiny" type="button" @click="openFramePreview(item, tr('autoUi.k_c8b458421614', { p0: index + 1 }))">{{ tr('autoUi.k_d7f48a059cf3') }}</button>
-                          <button class="ghost-button tiny" type="button" @click="downloadMediaFile(item)">{{ tr('autoUi.k_2b9d013177da') }}</button>
-                        </div>
-                      </div>
-                    </div>
-                    <div v-else class="prompt-reference-empty">{{ tr('autoUi.k_b7da8f65d973') }}</div>
-                  </div>
-                  <div class="identity-grid-asset-group">
-                    <div class="identity-grid-asset-group__head">
-                      <strong>{{ tr('autoUi.k_63b2cf7794b3') }}</strong>
-                      <span>{{ identityGridModelReferencePaths.length ? tr('autoUi.k_30a97706c37b', { p0: identityGridModelReferencePaths.length }) : tr('autoUi.k_5dbd015496af') }}</span>
-                    </div>
-                    <div v-if="identityGridModelReferencePaths.length" class="prompt-reference-grid prompt-reference-grid--identity-grid">
-                      <div v-for="(item, index) in identityGridModelReferencePaths" :key="`identity-model-ref-${item}`" class="prompt-reference-card prompt-reference-card--compact prompt-reference-card--identity-grid">
-                        <button class="prompt-reference-card__thumb" type="button" @click="openFramePreview(item, tr('autoUi.k_52b08e4bfe85', { p0: index + 1 }))">
-                          <img :src="previewImage(item)" alt="identity-grid-model-reference" />
-                        </button>
-                        <div class="prompt-reference-card__actions">
-                          <button class="ghost-button tiny" type="button" @click="openFramePreview(item, tr('autoUi.k_52b08e4bfe85', { p0: index + 1 }))">{{ tr('autoUi.k_d7f48a059cf3') }}</button>
-                          <button class="ghost-button tiny" type="button" @click="downloadMediaFile(item)">{{ tr('autoUi.k_2b9d013177da') }}</button>
-                        </div>
-                      </div>
-                    </div>
-                    <div v-else class="prompt-reference-empty">{{ tr('autoUi.k_87c3e289a734') }}</div>
-                  </div>
-                </div>
-              </div>
-              <div v-else class="prompt-preview-section identity-grid-preview-section">
-                <div class="prompt-preview-section__header">
-                  <strong>{{ tr('autoUi.k_a4c9a83772b3') }}</strong>
-                  <span>{{ tr('autoUi.k_e370cdaf4557') }}</span>
-                </div>
-                <div class="prompt-reference-empty">{{ tr('autoUi.k_06a6c7335e59') }}</div>
-              </div>
-            </div>
-            <div class="identity-grid-preview-column">
-              <div class="prompt-preview-section prompt-preview-section--textarea prompt-preview-section--identity-grid-prompt">
-                <div class="prompt-preview-section__header">
-                  <strong>{{ tr('autoUi.k_63b7e2717fbb') }}</strong>
-                  <span>{{ tr('autoUi.k_ee92e0cae58d') }}</span>
-                </div>
-                <div class="prompt-preview-code-shell prompt-preview-code-shell--identity-grid-top">
-                  <pre class="prompt-preview-code prompt-preview-code--identity-grid">{{ identityGridPromptSource.prompt || '' }}</pre>
-                </div>
-              </div>
-              <div v-if="safeArray(identityGridPromptSource?.gridUsagePlan).length" class="prompt-preview-section identity-grid-preview-usage">
-                <div class="prompt-preview-section__header">
-                  <strong>{{ tr('autoUi.k_b06c340dc0e4') }}</strong>
-                  <span>{{ tr('autoUi.k_f2d06a139c22', { p0: safeArray(identityGridPromptSource?.gridUsagePlan).length }) }}</span>
-                </div>
-                <div class="prompt-preview-paths prompt-preview-paths--chips">
-                  <span v-for="item in safeArray(identityGridPromptSource?.gridUsagePlan)" :key="item">{{ item }}</span>
-                </div>
-              </div>
-              <div class="prompt-preview-section identity-grid-preview-section">
-                <div class="prompt-preview-section__header">
-                  <strong>{{ tr('autoUi.k_08dca24f2c10') }}</strong>
-                  <span>{{ tr('autoUi.k_203dfc5a8216') }}</span>
-                </div>
-                <div v-if="identityGridRequestParamRowsCompact.length" class="prompt-param-table prompt-param-table--compact">
-                  <div class="prompt-param-table__head">
-                    <span>{{ tr('autoUi.k_ecb6c72b4c56') }}</span>
-                    <span>{{ tr('autoUi.k_b9e8f6fc752b') }}</span>
-                    <span>{{ tr('autoUi.k_f3ea6d345e2a') }}</span>
-                  </div>
-                  <div v-for="row in identityGridRequestParamRowsCompact" :key="`identity-grid-compact-${row.key}`" class="prompt-param-table__row">
-                    <strong>{{ row.key }}</strong>
-                    <pre>{{ row.value }}</pre>
-                    <button class="ghost-button tiny" type="button" @click="copyPromptText(row.value, tr('autoUi.k_b2a92ec67b81', { p0: row.key }))">{{ tr('autoUi.k_4edd1d00875d') }}</button>
-                  </div>
-                </div>
-                <div v-else class="prompt-preview-empty">{{ tr('autoUi.k_95eb81c7b494') }}</div>
-              </div>
-            </div>
+          <div class="clone-dialog__actions">
+            <button class="vg-btn vg-btn--sm" type="button" :disabled="!(identityGridPromptPreview?.prompt || current?.projectIdentityGridPromptPreview?.prompt)" @click="copyPromptText(identityGridPromptPreview?.prompt || current?.projectIdentityGridPromptPreview?.prompt || '', tr('autoUi.k_abc7750ecb1f'))">{{ tr('autoUi.k_55f59bc2f0c3') }}</button>
+            <button class="vg-icon-btn" type="button" :aria-label="tr('autoUi.k_6c14bd7f6f9e')" @click="identityGridPromptPreviewOpen = false"><X :size="20" /></button>
           </div>
-          <div class="prompt-preview-block prompt-preview-block--identity-grid">
-            <div class="prompt-preview-block__head">
-              <strong>{{ tr('autoUi.k_5cf0f59c3cd1') }}</strong>
-              <button
-                class="ghost-button small"
-                type="button"
-                :disabled="!(identityGridPromptPreview?.requestJson || current?.projectIdentityGridPromptPreview?.requestJson)"
-                @click="copyPromptText(safeText(identityGridPromptPreview?.requestJson || current?.projectIdentityGridPromptPreview?.requestJson, ''), tr('autoUi.k_8a2f4f1fa013'))"
-              > {{ tr('autoUi.k_55f59bc2f0c3') }} </button>
-            </div>
-            <div v-if="identityGridRequestParamRowsExpanded.length" class="prompt-param-table prompt-param-table--expanded">
-              <div class="prompt-param-table__head">
-                <span>{{ tr('autoUi.k_ecb6c72b4c56') }}</span>
-                <span>{{ tr('autoUi.k_b9e8f6fc752b') }}</span>
-                <span>{{ tr('autoUi.k_f3ea6d345e2a') }}</span>
-              </div>
-              <div v-for="row in identityGridRequestParamRowsExpanded" :key="`identity-grid-expanded-${row.key}`" class="prompt-param-table__row">
-                <strong>{{ row.key }}</strong>
-                <pre>{{ row.value }}</pre>
-                <button class="ghost-button tiny" type="button" @click="copyPromptText(row.value, tr('autoUi.k_b2a92ec67b81', { p0: row.key }))">{{ tr('autoUi.k_4edd1d00875d') }}</button>
-              </div>
-            </div>
-            <div v-else class="prompt-preview-empty">{{ tr('autoUi.k_fb1b15f4a1c9') }}</div>
-          </div>
-          <div v-if="identityGridPromptSource.description" class="prompt-preview-section identity-grid-preview-section">
-            <div class="prompt-preview-section__header">
-              <strong>{{ tr('autoUi.k_2564f3578ec4') }}</strong>
-              <span>{{ tr('autoUi.k_9c72a5cd5060') }}</span>
-            </div>
-            <div class="prompt-highlight-card__block">
-              <pre>{{ identityGridPromptSource.description }}</pre>
-            </div>
-          </div>
-          <div class="prompt-preview-section prompt-preview-section--textarea">
-            <div class="prompt-preview-section__header">
-              <strong>{{ tr('autoUi.k_63b7e2717fbb') }}</strong>
-              <span>{{ tr('autoUi.k_2d0a5be2d7a0') }}</span>
-            </div>
-            <div class="prompt-preview-code-shell">
-              <pre class="prompt-preview-code prompt-preview-code--identity-grid">{{ identityGridPromptSource.prompt || '' }}</pre>
-            </div>
-          </div>
-        </div>
-        <div v-else-if="identityGridPromptPreviewError" class="prompt-preview-empty prompt-preview-empty--error">
-          {{ identityGridPromptPreviewError }}
-        </div>
-      </div>
-    </div>
-
-    <div v-if="shotPromptPreviewOpen" class="modal-mask" @click.self="shotPromptPreviewOpen = false">
-      <div class="modal-panel modal-panel--prompt-preview">
-        <div class="panel-head">
-          <div>
-            <span class="panel-tag">{{ tr('autoUi.k_ca445a4a0ad9') }}</span>
-            <h2>{{ selectedStoryboardRow ? tr('autoUi.k_24f7d6982256', { p0: String(selectedStoryboardRow.shotIndex).padStart(2, '0') }) : tr('autoUi.k_9fec4d6ec5ef') }}</h2>
-          </div>
-          <div class="panel-actions">
-            <button class="ghost-button small" type="button" data-testid="clone-shot-image-open-prompt-manager" @click="openPromptManager('grid', { kind: shotImageReferenceMode === 'product_closeup' ? 'storyboard_product' : 'storyboard_model', productType: shotImagePromptPreview?.productType })">{{ tr('cloneUi.promptManager.entry') }}</button>
-            <button class="ghost-button small" type="button" :disabled="!shotImagePromptPreview" @click="copyAllShotPrompts">{{ tr('autoUi.k_55f59bc2f0c3') }}</button>
-            <button class="ghost-button small" type="button" @click="shotPromptPreviewOpen = false">{{ tr('autoUi.k_6c14bd7f6f9e') }}</button>
-          </div>
-        </div>
-        <div v-if="shotImagePromptPreview" class="prompt-preview-card">
-          <div class="prompt-preview-meta">
-            <span>{{ tr('autoUi.k_04dc94e11529') }}{{ safeText(shotImagePromptPreview.consistencyMode, '--') }}</span>
-            <span>{{ tr('autoUi.k_abd5bce91f06') }}{{ safeText(shotImagePromptPreview.productType, '--') }}</span>
-            <span>{{ tr('autoUi.k_f20d9f75fb6a') }}{{ Number(shotImagePromptPreview.referenceImageCount || 0) }}</span>
-            <span>{{ tr('autoUi.k_439f5ea210cc') }}{{ shotImageReferenceMode === 'product_closeup' ? tr('autoUi.k_4d17c549bcdc') : tr('autoUi.k_646cba661d87') }}</span>
-            <span v-if="shotImageReferenceReasonSummary">{{ shotImageReferenceReasonSummary }}</span>
-            <span v-if="shotImageReferenceLockSummary">{{ shotImageReferenceLockSummary }}</span>
-            <span v-if="shotPromptCopyMessage">{{ shotPromptCopyMessage }}</span>
-          </div>
-          <div class="prompt-preview-block">
-            <div class="prompt-preview-block__head">
-              <strong>Image Request Params</strong>
-              <button class="ghost-button small" type="button" @click="copyPromptText(safeText(shotImagePromptPreview.requestJsonStart, ''), tr('autoUi.k_8a2f4f1fa013'))">{{ tr('autoUi.k_55f59bc2f0c3') }}</button>
-            </div>
-            <div v-if="shotImageRequestParamRows.length" class="prompt-param-table">
-              <div class="prompt-param-table__head">
-                <span>{{ tr('autoUi.k_ecb6c72b4c56') }}</span>
-                <span>{{ tr('autoUi.k_b9e8f6fc752b') }}</span>
-                <span>{{ tr('autoUi.k_f3ea6d345e2a') }}</span>
-              </div>
-              <div v-for="row in shotImageRequestParamRows" :key="row.key" class="prompt-param-table__row">
-                <strong>{{ row.key }}</strong>
-                <pre>{{ row.value }}</pre>
-                <button class="ghost-button tiny" type="button" @click="copyPromptText(row.value, tr('autoUi.k_b2a92ec67b81', { p0: row.key }))">{{ tr('autoUi.k_4edd1d00875d') }}</button>
-              </div>
-            </div>
-            <div v-else class="prompt-preview-empty">{{ tr('autoUi.k_b56039e4f65c') }}</div>
-          </div>
-          <div class="prompt-highlight-card">
-            <div class="prompt-highlight-card__head">
-              <strong>{{ tr('autoUi.k_5149ae9c3017') }}</strong>
-              <span>{{ tr('autoUi.k_32ad59d1654e') }}</span>
-            </div>
-            <div v-if="safeShotImageDisplayRefs.length" class="prompt-reference-grid">
-              <div v-for="item in safeShotImageDisplayRefs" :key="`image-ref-${item.path}`" class="prompt-reference-card">
-                <a :href="mediaUrl(item.path)" target="_blank" rel="noreferrer">
-                  <img :src="previewImage(item.path)" alt="image-product-reference" />
-                </a>
+        </header>
+        <div class="vg-dialog__body clone-dialog__body">
+          <div v-if="identityGridPromptSource" class="prompt-preview-card prompt-preview-card--identity-grid">
+            <div class="identity-grid-preview-summary identity-grid-preview-summary--compact">
+              <div v-for="item in identityGridPreviewStats" :key="item.label" class="identity-grid-preview-stat identity-grid-preview-stat--compact">
                 <span>{{ item.label }}</span>
-                <div class="prompt-reference-card__actions">
-                  <button class="ghost-button tiny" type="button" @click="copyPromptText(item.path, tr('autoUi.k_d14d5d43036b'))">{{ tr('autoUi.k_e0c29eaeb30b') }}</button>
-                  <button class="ghost-button tiny" type="button" @click="downloadMediaFile(item.path)">{{ tr('autoUi.k_2b9d013177da') }}</button>
-                </div>
+                <strong>{{ item.value }}</strong>
               </div>
             </div>
-            <div v-else class="prompt-reference-empty">{{ tr('autoUi.k_53bbf3d53751') }}</div>
-          </div>
-        </div>
-        <div v-else-if="shotImagePromptPreviewError" class="prompt-preview-empty prompt-preview-empty--error">
-          {{ shotImagePromptPreviewError }}
-        </div>
-        <div v-else class="prompt-preview-empty"> {{ tr('autoUi.k_5aaf25feec91') }} </div>
-      </div>
-    </div>
-
-    <div v-if="shotVideoPromptPreviewOpen" class="modal-mask" @click.self="shotVideoPromptPreviewOpen = false">
-      <div class="modal-panel modal-panel--prompt-preview">
-        <div class="panel-head">
-          <div>
-            <span class="panel-tag">{{ tr('autoUi.k_161657ad1c55') }}</span>
-            <h2>{{ selectedShotOutput ? tr('autoUi.k_24f7d6982256', { p0: String((selectedShotIndex >= 0 ? selectedShotIndex : 0) + 1).padStart(2, '0') }) : tr('autoUi.k_589157bc90cb') }}</h2>
-          </div>
-          <div class="panel-actions">
-            <button class="ghost-button small" type="button" data-testid="clone-shot-video-open-prompt-manager" @click="openPromptManager('video', { productType: shotVideoPromptPreview?.productType })">{{ tr('cloneUi.promptManager.entry') }}</button>
-            <button class="ghost-button small" type="button" :disabled="!shotVideoPromptPreview" @click="copyAllShotVideoPrompts">{{ tr('autoUi.k_55f59bc2f0c3') }}</button>
-            <button class="ghost-button small" type="button" @click="shotVideoPromptPreviewOpen = false">{{ tr('autoUi.k_6c14bd7f6f9e') }}</button>
-          </div>
-        </div>
-        <div v-if="shotVideoPromptPreview" class="prompt-preview-card">
-          <div class="prompt-preview-meta">
-            <span>{{ tr('autoUi.k_abd5bce91f06') }}{{ safeText(shotVideoPromptPreview.productType, '--') }}</span>
-          </div>
-          <div class="prompt-highlight-card">
-            <div class="prompt-highlight-card__head">
-              <strong>{{ tr('autoUi.k_bb8ed1a96b33') }}</strong>
-              <span>{{ tr('autoUi.k_b00a94cc6010') }}</span>
-            </div>
-            <div v-if="shotVideoReferencePaths.length" class="prompt-reference-grid">
-              <div v-for="(item, index) in shotVideoReferencePaths" :key="`video-ref-${item}`" class="prompt-reference-card">
-                <a :href="mediaUrl(item)" target="_blank" rel="noreferrer">
-                  <img :src="previewImage(item)" alt="video-request-reference" />
-                </a>
-                <span>{{ tr('autoUi.k_038c4864181e', { p0: index + 1, p1: shortPath(item) }) }}</span>
-                <div class="prompt-reference-card__actions">
-                  <button class="ghost-button tiny" type="button" @click="copyPromptText(item, tr('autoUi.k_d14d5d43036b'))">{{ tr('autoUi.k_e0c29eaeb30b') }}</button>
-                  <button class="ghost-button tiny" type="button" @click="downloadMediaFile(item)">{{ tr('autoUi.k_2b9d013177da') }}</button>
-                </div>
-              </div>
-            </div>
-            <div v-else class="prompt-reference-empty">{{ tr('autoUi.k_a6dfe908a7d4') }}</div>
-          </div>
-          <div class="prompt-preview-block">
-            <div class="prompt-preview-block__head">
-              <strong>Video Request Params</strong>
-              <button class="ghost-button small" type="button" @click="copyPromptText(shotVideoPayloadText(shotVideoPromptPreview), tr('autoUi.k_368cd625a419'))">{{ tr('autoUi.k_55f59bc2f0c3') }}</button>
-            </div>
-            <div v-if="shotVideoRequestParamRows.length" class="prompt-param-table">
-              <div class="prompt-param-table__head">
-                <span>{{ tr('autoUi.k_ecb6c72b4c56') }}</span>
-                <span>{{ tr('autoUi.k_b9e8f6fc752b') }}</span>
-                <span>{{ tr('autoUi.k_f3ea6d345e2a') }}</span>
-              </div>
-              <div v-for="row in shotVideoRequestParamRows" :key="`video-${row.key}`" class="prompt-param-table__row">
-                <strong>{{ row.key }}</strong>
-                <div v-if="row.uploadPaths?.length" class="prompt-param-upload">
-                  <a v-for="path in row.uploadPaths" :key="path" :href="mediaUrl(path)" target="_blank" rel="noreferrer" class="prompt-param-upload__thumb">
-                    <img :src="previewImage(path)" alt="upload-on-submit" />
-                  </a>
-                  <div class="prompt-param-upload__copy">
-                    <pre>{{ row.value }}</pre>
-                    <span>{{ tr('cloneUi.uploadOnSubmit') }}</span>
+            <div class="identity-grid-preview-main">
+              <div class="identity-grid-preview-column">
+                <div v-if="identityGridReferencePaths.length || identityGridModelReferencePaths.length" class="prompt-preview-section identity-grid-preview-section">
+                  <div class="prompt-preview-section__header">
+                    <strong>{{ tr('autoUi.k_a4c9a83772b3') }}</strong>
+                    <span>{{ tr('autoUi.k_e2efc3482a19') }}</span>
+                  </div>
+                  <div class="identity-grid-asset-pair">
+                    <div class="identity-grid-asset-group">
+                      <div class="identity-grid-asset-group__head">
+                        <strong>{{ tr('autoUi.k_9ae39426bcca') }}</strong>
+                        <span>{{ identityGridReferencePaths.length ? tr('autoUi.k_30a97706c37b', { p0: identityGridReferencePaths.length }) : tr('autoUi.k_5dbd015496af') }}</span>
+                      </div>
+                      <div v-if="identityGridReferencePaths.length" class="prompt-reference-grid prompt-reference-grid--identity-grid">
+                        <div v-for="(item, index) in identityGridReferencePaths" :key="`identity-ref-${item}`" class="prompt-reference-card prompt-reference-card--compact prompt-reference-card--identity-grid">
+                          <button class="prompt-reference-card__thumb" type="button" @click="openFramePreview(item, tr('autoUi.k_c8b458421614', { p0: index + 1 }))">
+                            <img :src="previewImage(item)" alt="identity-grid-reference" />
+                          </button>
+                          <div class="prompt-reference-card__actions">
+                            <button class="ghost-button tiny" type="button" @click="openFramePreview(item, tr('autoUi.k_c8b458421614', { p0: index + 1 }))">{{ tr('autoUi.k_d7f48a059cf3') }}</button>
+                            <button class="ghost-button tiny" type="button" @click="downloadMediaFile(item)">{{ tr('autoUi.k_2b9d013177da') }}</button>
+                          </div>
+                        </div>
+                      </div>
+                      <div v-else class="prompt-reference-empty">{{ tr('autoUi.k_b7da8f65d973') }}</div>
+                    </div>
+                    <div class="identity-grid-asset-group">
+                      <div class="identity-grid-asset-group__head">
+                        <strong>{{ tr('autoUi.k_63b2cf7794b3') }}</strong>
+                        <span>{{ identityGridModelReferencePaths.length ? tr('autoUi.k_30a97706c37b', { p0: identityGridModelReferencePaths.length }) : tr('autoUi.k_5dbd015496af') }}</span>
+                      </div>
+                      <div v-if="identityGridModelReferencePaths.length" class="prompt-reference-grid prompt-reference-grid--identity-grid">
+                        <div v-for="(item, index) in identityGridModelReferencePaths" :key="`identity-model-ref-${item}`" class="prompt-reference-card prompt-reference-card--compact prompt-reference-card--identity-grid">
+                          <button class="prompt-reference-card__thumb" type="button" @click="openFramePreview(item, tr('autoUi.k_52b08e4bfe85', { p0: index + 1 }))">
+                            <img :src="previewImage(item)" alt="identity-grid-model-reference" />
+                          </button>
+                          <div class="prompt-reference-card__actions">
+                            <button class="ghost-button tiny" type="button" @click="openFramePreview(item, tr('autoUi.k_52b08e4bfe85', { p0: index + 1 }))">{{ tr('autoUi.k_d7f48a059cf3') }}</button>
+                            <button class="ghost-button tiny" type="button" @click="downloadMediaFile(item)">{{ tr('autoUi.k_2b9d013177da') }}</button>
+                          </div>
+                        </div>
+                      </div>
+                      <div v-else class="prompt-reference-empty">{{ tr('autoUi.k_87c3e289a734') }}</div>
+                    </div>
                   </div>
                 </div>
-                <pre v-else>{{ row.value }}</pre>
-                <button class="ghost-button tiny" type="button" @click="copyPromptText(row.value, tr('autoUi.k_b2a92ec67b81', { p0: row.key }))">{{ tr('autoUi.k_4edd1d00875d') }}</button>
+                <div v-else class="prompt-preview-section identity-grid-preview-section">
+                  <div class="prompt-preview-section__header">
+                    <strong>{{ tr('autoUi.k_a4c9a83772b3') }}</strong>
+                    <span>{{ tr('autoUi.k_e370cdaf4557') }}</span>
+                  </div>
+                  <div class="prompt-reference-empty">{{ tr('autoUi.k_06a6c7335e59') }}</div>
+                </div>
+              </div>
+              <div class="identity-grid-preview-column">
+                <div class="prompt-preview-section prompt-preview-section--textarea prompt-preview-section--identity-grid-prompt">
+                  <div class="prompt-preview-section__header">
+                    <strong>{{ tr('autoUi.k_63b7e2717fbb') }}</strong>
+                    <span>{{ tr('autoUi.k_ee92e0cae58d') }}</span>
+                  </div>
+                  <div class="prompt-preview-code-shell prompt-preview-code-shell--identity-grid-top">
+                    <pre class="prompt-preview-code prompt-preview-code--identity-grid">{{ identityGridPromptSource.prompt || '' }}</pre>
+                  </div>
+                </div>
+                <div v-if="safeArray(identityGridPromptSource?.gridUsagePlan).length" class="prompt-preview-section identity-grid-preview-usage">
+                  <div class="prompt-preview-section__header">
+                    <strong>{{ tr('autoUi.k_b06c340dc0e4') }}</strong>
+                    <span>{{ tr('autoUi.k_f2d06a139c22', { p0: safeArray(identityGridPromptSource?.gridUsagePlan).length }) }}</span>
+                  </div>
+                  <div class="prompt-preview-paths prompt-preview-paths--chips">
+                    <span v-for="item in safeArray(identityGridPromptSource?.gridUsagePlan)" :key="item">{{ item }}</span>
+                  </div>
+                </div>
+                <div class="prompt-preview-section identity-grid-preview-section">
+                  <div class="prompt-preview-section__header">
+                    <strong>{{ tr('autoUi.k_08dca24f2c10') }}</strong>
+                    <span>{{ tr('autoUi.k_203dfc5a8216') }}</span>
+                  </div>
+                  <div v-if="identityGridRequestParamRowsCompact.length" class="prompt-param-table prompt-param-table--compact">
+                    <div class="prompt-param-table__head">
+                      <span>{{ tr('autoUi.k_ecb6c72b4c56') }}</span>
+                      <span>{{ tr('autoUi.k_b9e8f6fc752b') }}</span>
+                      <span>{{ tr('autoUi.k_f3ea6d345e2a') }}</span>
+                    </div>
+                    <div v-for="row in identityGridRequestParamRowsCompact" :key="`identity-grid-compact-${row.key}`" class="prompt-param-table__row">
+                      <strong>{{ row.key }}</strong>
+                      <pre>{{ row.value }}</pre>
+                      <button class="ghost-button tiny" type="button" @click="copyPromptText(row.value, tr('autoUi.k_b2a92ec67b81', { p0: row.key }))">{{ tr('autoUi.k_4edd1d00875d') }}</button>
+                    </div>
+                  </div>
+                  <div v-else class="prompt-preview-empty">{{ tr('autoUi.k_95eb81c7b494') }}</div>
+                </div>
               </div>
             </div>
-            <div v-else class="prompt-preview-empty">{{ tr('autoUi.k_80ee3f68f9ff') }}</div>
+            <div class="prompt-preview-block prompt-preview-block--identity-grid">
+              <div class="prompt-preview-block__head">
+                <strong>{{ tr('autoUi.k_5cf0f59c3cd1') }}</strong>
+                <button
+                  class="ghost-button small"
+                  type="button"
+                  :disabled="!(identityGridPromptPreview?.requestJson || current?.projectIdentityGridPromptPreview?.requestJson)"
+                  @click="copyPromptText(safeText(identityGridPromptPreview?.requestJson || current?.projectIdentityGridPromptPreview?.requestJson, ''), tr('autoUi.k_8a2f4f1fa013'))"
+                > {{ tr('autoUi.k_55f59bc2f0c3') }} </button>
+              </div>
+              <div v-if="identityGridRequestParamRowsExpanded.length" class="prompt-param-table prompt-param-table--expanded">
+                <div class="prompt-param-table__head">
+                  <span>{{ tr('autoUi.k_ecb6c72b4c56') }}</span>
+                  <span>{{ tr('autoUi.k_b9e8f6fc752b') }}</span>
+                  <span>{{ tr('autoUi.k_f3ea6d345e2a') }}</span>
+                </div>
+                <div v-for="row in identityGridRequestParamRowsExpanded" :key="`identity-grid-expanded-${row.key}`" class="prompt-param-table__row">
+                  <strong>{{ row.key }}</strong>
+                  <pre>{{ row.value }}</pre>
+                  <button class="ghost-button tiny" type="button" @click="copyPromptText(row.value, tr('autoUi.k_b2a92ec67b81', { p0: row.key }))">{{ tr('autoUi.k_4edd1d00875d') }}</button>
+                </div>
+              </div>
+              <div v-else class="prompt-preview-empty">{{ tr('autoUi.k_fb1b15f4a1c9') }}</div>
+            </div>
+            <div v-if="identityGridPromptSource.description" class="prompt-preview-section identity-grid-preview-section">
+              <div class="prompt-preview-section__header">
+                <strong>{{ tr('autoUi.k_2564f3578ec4') }}</strong>
+                <span>{{ tr('autoUi.k_9c72a5cd5060') }}</span>
+              </div>
+              <div class="prompt-highlight-card__block">
+                <pre>{{ identityGridPromptSource.description }}</pre>
+              </div>
+            </div>
+            <div class="prompt-preview-section prompt-preview-section--textarea">
+              <div class="prompt-preview-section__header">
+                <strong>{{ tr('autoUi.k_63b7e2717fbb') }}</strong>
+                <span>{{ tr('autoUi.k_2d0a5be2d7a0') }}</span>
+              </div>
+              <div class="prompt-preview-code-shell">
+                <pre class="prompt-preview-code prompt-preview-code--identity-grid">{{ identityGridPromptSource.prompt || '' }}</pre>
+              </div>
+            </div>
+          </div>
+          <div v-else-if="identityGridPromptPreviewError" class="prompt-preview-empty prompt-preview-empty--error">
+            {{ identityGridPromptPreviewError }}
           </div>
         </div>
-        <div v-else-if="shotVideoPromptPreviewError" class="prompt-preview-empty prompt-preview-empty--error">
-          {{ shotVideoPromptPreviewError }}
-        </div>
-        <div v-else class="prompt-preview-empty"> {{ tr('autoUi.k_a91b1682f300') }} </div>
-      </div>
+      </section>
     </div>
 
-    <div v-if="modelModalOpen" class="modal-mask" @click.self="modelModalOpen = false">
-      <div class="modal-panel">
-        <div class="panel-head">
-          <div>
-            <span class="panel-tag">{{ tr('autoUi.k_d6c594acfe3a') }}</span>
-            <h2>{{ tr('autoUi.k_e7365a7456ac') }}</h2>
-          </div>
-          <div class="panel-actions">
-            <button class="ghost-button small" type="button" @click="modelModalOpen = false">{{ tr('autoUi.k_6c14bd7f6f9e') }}</button>
-          </div>
-        </div>
-
-        <div class="model-grid">
-          <CloneMediaCard v-for="item in models" :key="item.id" as="button" class="model-card" type="button" @click="selectModel(item)">
-            <div class="model-card-cover">
-              <img v-if="modelPreview(item)" :src="modelPreview(item)" alt="model-preview" />
-              <div v-else class="empty-state small-empty">{{ tr('autoUi.k_a42d709dc06f') }}</div>
+    <div v-if="shotPromptPreviewOpen" class="vg-scope vg-backdrop clone-dialog-backdrop" @click.self="shotPromptPreviewOpen = false">
+      <section class="vg-dialog vg-dialog--xl clone-dialog" role="dialog" aria-modal="true">
+        <header class="vg-dialog__head">
+          <div class="vg-dialog__title">
+            <span class="vg-dialog__title-icon"><FileText /></span>
+            <div>
+              <h2>{{ selectedStoryboardRow ? tr('autoUi.k_24f7d6982256', { p0: String(selectedStoryboardRow.shotIndex).padStart(2, '0') }) : tr('autoUi.k_9fec4d6ec5ef') }}</h2>
+              <p>{{ tr('autoUi.k_ca445a4a0ad9') }}</p>
             </div>
-            <div class="model-card-copy data-card-copy">
-              <strong>{{ safeText(item.name, tr('autoUi.k_524ed3a52e93')) }}</strong>
-              <span>{{ safeText(item.sceneStyle || item.model, tr('autoUi.k_a5890121d6e5')) }}</span>
+          </div>
+          <div class="clone-dialog__actions">
+            <button class="vg-btn vg-btn--sm" type="button" data-testid="clone-shot-image-open-prompt-manager" @click="openPromptManager('grid', { kind: shotImageReferenceMode === 'product_closeup' ? 'storyboard_product' : 'storyboard_model', productType: shotImagePromptPreview?.productType })">{{ tr('cloneUi.promptManager.entry') }}</button>
+            <button class="vg-btn vg-btn--sm" type="button" :disabled="!shotImagePromptPreview" @click="copyAllShotPrompts">{{ tr('autoUi.k_55f59bc2f0c3') }}</button>
+            <button class="vg-icon-btn" type="button" :aria-label="tr('autoUi.k_6c14bd7f6f9e')" @click="shotPromptPreviewOpen = false"><X :size="20" /></button>
+          </div>
+        </header>
+        <div class="vg-dialog__body clone-dialog__body">
+          <div v-if="shotImagePromptPreview" class="prompt-preview-card">
+            <div class="prompt-preview-meta">
+              <span>{{ tr('autoUi.k_04dc94e11529') }}{{ safeText(shotImagePromptPreview.consistencyMode, '--') }}</span>
+              <span>{{ tr('autoUi.k_abd5bce91f06') }}{{ safeText(shotImagePromptPreview.productType, '--') }}</span>
+              <span>{{ tr('autoUi.k_f20d9f75fb6a') }}{{ Number(shotImagePromptPreview.referenceImageCount || 0) }}</span>
+              <span>{{ tr('autoUi.k_439f5ea210cc') }}{{ shotImageReferenceMode === 'product_closeup' ? tr('autoUi.k_4d17c549bcdc') : tr('autoUi.k_646cba661d87') }}</span>
+              <span v-if="shotImageReferenceReasonSummary">{{ shotImageReferenceReasonSummary }}</span>
+              <span v-if="shotImageReferenceLockSummary">{{ shotImageReferenceLockSummary }}</span>
+              <span v-if="shotPromptCopyMessage">{{ shotPromptCopyMessage }}</span>
             </div>
-          </CloneMediaCard>
+            <div class="prompt-preview-block">
+              <div class="prompt-preview-block__head">
+                <strong>Image Request Params</strong>
+                <button class="ghost-button small" type="button" @click="copyPromptText(safeText(shotImagePromptPreview.requestJsonStart, ''), tr('autoUi.k_8a2f4f1fa013'))">{{ tr('autoUi.k_55f59bc2f0c3') }}</button>
+              </div>
+              <div v-if="shotImageRequestParamRows.length" class="prompt-param-table">
+                <div class="prompt-param-table__head">
+                  <span>{{ tr('autoUi.k_ecb6c72b4c56') }}</span>
+                  <span>{{ tr('autoUi.k_b9e8f6fc752b') }}</span>
+                  <span>{{ tr('autoUi.k_f3ea6d345e2a') }}</span>
+                </div>
+                <div v-for="row in shotImageRequestParamRows" :key="row.key" class="prompt-param-table__row">
+                  <strong>{{ row.key }}</strong>
+                  <pre>{{ row.value }}</pre>
+                  <button class="ghost-button tiny" type="button" @click="copyPromptText(row.value, tr('autoUi.k_b2a92ec67b81', { p0: row.key }))">{{ tr('autoUi.k_4edd1d00875d') }}</button>
+                </div>
+              </div>
+              <div v-else class="prompt-preview-empty">{{ tr('autoUi.k_b56039e4f65c') }}</div>
+            </div>
+            <div class="prompt-highlight-card">
+              <div class="prompt-highlight-card__head">
+                <strong>{{ tr('autoUi.k_5149ae9c3017') }}</strong>
+                <span>{{ tr('autoUi.k_32ad59d1654e') }}</span>
+              </div>
+              <div v-if="safeShotImageDisplayRefs.length" class="prompt-reference-grid">
+                <div v-for="item in safeShotImageDisplayRefs" :key="`image-ref-${item.path}`" class="prompt-reference-card">
+                  <a :href="mediaUrl(item.path)" target="_blank" rel="noreferrer">
+                    <img :src="previewImage(item.path)" alt="image-product-reference" />
+                  </a>
+                  <span>{{ item.label }}</span>
+                  <div class="prompt-reference-card__actions">
+                    <button class="ghost-button tiny" type="button" @click="copyPromptText(item.path, tr('autoUi.k_d14d5d43036b'))">{{ tr('autoUi.k_e0c29eaeb30b') }}</button>
+                    <button class="ghost-button tiny" type="button" @click="downloadMediaFile(item.path)">{{ tr('autoUi.k_2b9d013177da') }}</button>
+                  </div>
+                </div>
+              </div>
+              <div v-else class="prompt-reference-empty">{{ tr('autoUi.k_53bbf3d53751') }}</div>
+            </div>
+          </div>
+          <div v-else-if="shotImagePromptPreviewError" class="prompt-preview-empty prompt-preview-empty--error">
+            {{ shotImagePromptPreviewError }}
+          </div>
+          <div v-else class="prompt-preview-empty"> {{ tr('autoUi.k_5aaf25feec91') }} </div>
         </div>
-      </div>
+      </section>
     </div>
 
-    <div v-if="productModalOpen" class="modal-mask" @click.self="productModalOpen = false">
-      <div class="modal-panel">
-        <div class="panel-head">
-          <div>
-            <span class="panel-tag">{{ tr('autoUi.k_b69b999b0e86') }}</span>
-            <h2>{{ tr('autoUi.k_ed1d3b8effdf') }}</h2>
+    <div v-if="shotVideoPromptPreviewOpen" class="vg-scope vg-backdrop clone-dialog-backdrop" @click.self="shotVideoPromptPreviewOpen = false">
+      <section class="vg-dialog vg-dialog--xl clone-dialog" role="dialog" aria-modal="true">
+        <header class="vg-dialog__head">
+          <div class="vg-dialog__title">
+            <span class="vg-dialog__title-icon"><Film /></span>
+            <div>
+              <h2>{{ selectedShotOutput ? tr('autoUi.k_24f7d6982256', { p0: String((selectedShotIndex >= 0 ? selectedShotIndex : 0) + 1).padStart(2, '0') }) : tr('autoUi.k_589157bc90cb') }}</h2>
+              <p>{{ tr('autoUi.k_161657ad1c55') }}</p>
+            </div>
           </div>
-          <div class="panel-actions">
-            <button class="ghost-button small" type="button" @click="productModalOpen = false">{{ tr('autoUi.k_6c14bd7f6f9e') }}</button>
+          <div class="clone-dialog__actions">
+            <button class="vg-btn vg-btn--sm" type="button" data-testid="clone-shot-video-open-prompt-manager" @click="openPromptManager('video', { productType: shotVideoPromptPreview?.productType })">{{ tr('cloneUi.promptManager.entry') }}</button>
+            <button class="vg-btn vg-btn--sm" type="button" :disabled="!shotVideoPromptPreview" @click="copyAllShotVideoPrompts">{{ tr('autoUi.k_55f59bc2f0c3') }}</button>
+            <button class="vg-icon-btn" type="button" :aria-label="tr('autoUi.k_6c14bd7f6f9e')" @click="shotVideoPromptPreviewOpen = false"><X :size="20" /></button>
+          </div>
+        </header>
+        <div class="vg-dialog__body clone-dialog__body">
+          <div v-if="shotVideoPromptPreview" class="prompt-preview-card">
+            <div class="prompt-preview-meta">
+              <span>{{ tr('autoUi.k_abd5bce91f06') }}{{ safeText(shotVideoPromptPreview.productType, '--') }}</span>
+            </div>
+            <div class="prompt-highlight-card">
+              <div class="prompt-highlight-card__head">
+                <strong>{{ tr('autoUi.k_bb8ed1a96b33') }}</strong>
+                <span>{{ tr('autoUi.k_b00a94cc6010') }}</span>
+              </div>
+              <div v-if="shotVideoReferencePaths.length" class="prompt-reference-grid">
+                <div v-for="(item, index) in shotVideoReferencePaths" :key="`video-ref-${item}`" class="prompt-reference-card">
+                  <a :href="mediaUrl(item)" target="_blank" rel="noreferrer">
+                    <img :src="previewImage(item)" alt="video-request-reference" />
+                  </a>
+                  <span>{{ tr('autoUi.k_038c4864181e', { p0: index + 1, p1: shortPath(item) }) }}</span>
+                  <div class="prompt-reference-card__actions">
+                    <button class="ghost-button tiny" type="button" @click="copyPromptText(item, tr('autoUi.k_d14d5d43036b'))">{{ tr('autoUi.k_e0c29eaeb30b') }}</button>
+                    <button class="ghost-button tiny" type="button" @click="downloadMediaFile(item)">{{ tr('autoUi.k_2b9d013177da') }}</button>
+                  </div>
+                </div>
+              </div>
+              <div v-else class="prompt-reference-empty">{{ tr('autoUi.k_a6dfe908a7d4') }}</div>
+            </div>
+            <div class="prompt-preview-block">
+              <div class="prompt-preview-block__head">
+                <strong>Video Request Params</strong>
+                <button class="ghost-button small" type="button" @click="copyPromptText(shotVideoPayloadText(shotVideoPromptPreview), tr('autoUi.k_368cd625a419'))">{{ tr('autoUi.k_55f59bc2f0c3') }}</button>
+              </div>
+              <div v-if="shotVideoRequestParamRows.length" class="prompt-param-table">
+                <div class="prompt-param-table__head">
+                  <span>{{ tr('autoUi.k_ecb6c72b4c56') }}</span>
+                  <span>{{ tr('autoUi.k_b9e8f6fc752b') }}</span>
+                  <span>{{ tr('autoUi.k_f3ea6d345e2a') }}</span>
+                </div>
+                <div v-for="row in shotVideoRequestParamRows" :key="`video-${row.key}`" class="prompt-param-table__row">
+                  <strong>{{ row.key }}</strong>
+                  <div v-if="row.uploadPaths?.length" class="prompt-param-upload">
+                    <a v-for="path in row.uploadPaths" :key="path" :href="mediaUrl(path)" target="_blank" rel="noreferrer" class="prompt-param-upload__thumb">
+                      <img :src="previewImage(path)" alt="upload-on-submit" />
+                    </a>
+                    <div class="prompt-param-upload__copy">
+                      <pre>{{ row.value }}</pre>
+                      <span>{{ tr('cloneUi.uploadOnSubmit') }}</span>
+                    </div>
+                  </div>
+                  <pre v-else>{{ row.value }}</pre>
+                  <button class="ghost-button tiny" type="button" @click="copyPromptText(row.value, tr('autoUi.k_b2a92ec67b81', { p0: row.key }))">{{ tr('autoUi.k_4edd1d00875d') }}</button>
+                </div>
+              </div>
+              <div v-else class="prompt-preview-empty">{{ tr('autoUi.k_80ee3f68f9ff') }}</div>
+            </div>
+          </div>
+          <div v-else-if="shotVideoPromptPreviewError" class="prompt-preview-empty prompt-preview-empty--error">
+            {{ shotVideoPromptPreviewError }}
+          </div>
+          <div v-else class="prompt-preview-empty"> {{ tr('autoUi.k_a91b1682f300') }} </div>
+        </div>
+      </section>
+    </div>
+
+    <div v-if="modelModalOpen" class="vg-scope vg-backdrop clone-dialog-backdrop" @click.self="modelModalOpen = false">
+      <section class="vg-dialog vg-dialog--xl clone-dialog" role="dialog" aria-modal="true">
+        <header class="vg-dialog__head">
+          <div class="vg-dialog__title">
+            <span class="vg-dialog__title-icon"><UserRound /></span>
+            <div>
+              <h2>{{ tr('autoUi.k_e7365a7456ac') }}</h2>
+              <p>{{ tr('autoUi.k_d6c594acfe3a') }}</p>
+            </div>
+          </div>
+          <div class="clone-dialog__actions">
+            <button class="vg-icon-btn" type="button" :aria-label="tr('autoUi.k_6c14bd7f6f9e')" @click="modelModalOpen = false"><X :size="20" /></button>
+          </div>
+        </header>
+        <div class="vg-dialog__body clone-dialog__body">
+
+          <div class="model-grid">
+            <CloneMediaCard v-for="item in models" :key="item.id" as="button" class="model-card" type="button" @click="selectModel(item)">
+              <div class="model-card-cover">
+                <img v-if="modelPreview(item)" :src="modelPreview(item)" alt="model-preview" />
+                <div v-else class="empty-state small-empty">{{ tr('autoUi.k_a42d709dc06f') }}</div>
+              </div>
+              <div class="model-card-copy data-card-copy">
+                <strong>{{ safeText(item.name, tr('autoUi.k_524ed3a52e93')) }}</strong>
+                <span>{{ safeText(item.sceneStyle || item.model, tr('autoUi.k_a5890121d6e5')) }}</span>
+              </div>
+            </CloneMediaCard>
           </div>
         </div>
+      </section>
+    </div>
 
-        <input v-model="productQuery" class="field-control" type="text" :placeholder="tr('autoUi.k_5f35074561bb')" />
+    <div v-if="productModalOpen" class="vg-scope vg-backdrop clone-dialog-backdrop" @click.self="productModalOpen = false">
+      <section class="vg-dialog vg-dialog--xl clone-dialog" role="dialog" aria-modal="true">
+        <header class="vg-dialog__head">
+          <div class="vg-dialog__title">
+            <span class="vg-dialog__title-icon"><Package /></span>
+            <div>
+              <h2>{{ tr('autoUi.k_ed1d3b8effdf') }}</h2>
+              <p>{{ tr('autoUi.k_b69b999b0e86') }}</p>
+            </div>
+          </div>
+          <div class="clone-dialog__actions">
+            <button class="vg-icon-btn" type="button" :aria-label="tr('autoUi.k_6c14bd7f6f9e')" @click="productModalOpen = false"><X :size="20" /></button>
+          </div>
+        </header>
+        <div class="vg-dialog__body clone-dialog__body">
 
-        <div v-if="filteredProducts.length" class="model-grid">
-          <CloneMediaCard
-            v-for="item in filteredProducts"
-            :key="item.id"
-            as="button"
-            class="model-card"
-            :class="{
-              'model-card--selected': selectedProductId === item.id,
-              'model-card--bound': current?.productId === item.id,
-            }"
-            type="button"
-            @click="selectProduct(item)"
-          >
-            <div class="model-card-cover">
-              <img v-if="previewImage(item.coverImagePath || item.images?.[0]?.filePath)" :src="previewImage(item.coverImagePath || item.images?.[0]?.filePath)" alt="product-preview" />
-              <div v-else class="empty-state small-empty">{{ tr('autoUi.k_a42d709dc06f') }}</div>
-            </div>
-            <div class="model-card-copy data-card-copy">
-              <strong>{{ safeText(item.name, tr('autoUi.k_81918f2f9c19')) }}</strong>
-              <span>{{ safeText(item.type, tr('autoUi.k_004922066efd')) }} · {{ item.id }}</span>
-              <span v-if="current?.productId === item.id" class="model-card-badge">{{ tr('autoUi.k_6956b88d0e95') }}</span>
-              <span v-else-if="selectedProductId === item.id" class="model-card-badge model-card-badge--selected">{{ tr('autoUi.k_230e98fe5340') }}</span>
-            </div>
-          </CloneMediaCard>
+          <input v-model="productQuery" class="field-control" type="text" :placeholder="tr('autoUi.k_5f35074561bb')" />
+
+          <div v-if="filteredProducts.length" class="model-grid">
+            <CloneMediaCard
+              v-for="item in filteredProducts"
+              :key="item.id"
+              as="button"
+              class="model-card"
+              :class="{
+                'model-card--selected': selectedProductId === item.id,
+                'model-card--bound': current?.productId === item.id,
+              }"
+              type="button"
+              @click="selectProduct(item)"
+            >
+              <div class="model-card-cover">
+                <img v-if="previewImage(item.coverImagePath || item.images?.[0]?.filePath)" :src="previewImage(item.coverImagePath || item.images?.[0]?.filePath)" alt="product-preview" />
+                <div v-else class="empty-state small-empty">{{ tr('autoUi.k_a42d709dc06f') }}</div>
+              </div>
+              <div class="model-card-copy data-card-copy">
+                <strong>{{ safeText(item.name, tr('autoUi.k_81918f2f9c19')) }}</strong>
+                <span>{{ safeText(item.type, tr('autoUi.k_004922066efd')) }} · {{ item.id }}</span>
+                <span v-if="current?.productId === item.id" class="model-card-badge">{{ tr('autoUi.k_6956b88d0e95') }}</span>
+                <span v-else-if="selectedProductId === item.id" class="model-card-badge model-card-badge--selected">{{ tr('autoUi.k_230e98fe5340') }}</span>
+              </div>
+            </CloneMediaCard>
+          </div>
+          <div v-else class="prompt-preview-empty"> {{ tr('autoUi.k_4638e45ae2ad') }} </div>
         </div>
-        <div v-else class="prompt-preview-empty"> {{ tr('autoUi.k_4638e45ae2ad') }} </div>
-      </div>
+      </section>
     </div>
 
     <ClonePromptManager

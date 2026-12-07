@@ -2908,7 +2908,15 @@
       "revertSubtitles": "คืนซับไตเติลเดิม",
       "materialUsed": "ใช้แล้ว",
       "materialUnused": "ยังไม่ใช้",
-      "materialDerived": "รูปเปลี่ยนฉาก"
+      "materialDerived": "รูปเปลี่ยนฉาก",
+      "materialFilterEmpty": "ไม่มีรูปในแท็บนี้",
+      "materialPickerDesc": "เลือกรูปเปลี่ยนฉากเป็นภาพอ้างอิงสำหรับการสร้างครั้งถัดไป",
+      "materialPickerSelected": "เลือกแล้ว",
+      "materialPickerPageCount": "ทั้งหมด {total} รูป · หน้านี้ {page} รูป",
+      "materialPickerSelectPage": "เลือกทั้งหน้า",
+      "materialPickerUsedHint": "รูปที่เพิ่มจะถูกทำเครื่องหมายว่าใช้แล้ว",
+      "materialPickerEmptySelection": "คลิกรูปเพื่อเลือก",
+      "materialPickerRemove": "ลบ"
     }
   },
   "tiktokCreative": {

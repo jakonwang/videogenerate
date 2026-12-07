@@ -3214,7 +3214,15 @@
       "revertSubtitles": "恢复原字幕",
       "materialUsed": "已使用",
       "materialUnused": "未使用",
-      "materialDerived": "换景图"
+      "materialDerived": "换景图",
+      "materialFilterEmpty": "这个分类下没有图片。",
+      "materialPickerDesc": "从已生成的换景图中选择作为参考图，加入后将用于后续生成",
+      "materialPickerSelected": "已选",
+      "materialPickerPageCount": "共 {total} 张 · 本页 {page} 张",
+      "materialPickerSelectPage": "全选本页",
+      "materialPickerUsedHint": "加入后，这些图会标记为「已使用」",
+      "materialPickerEmptySelection": "点击图片即可选中",
+      "materialPickerRemove": "移除"
     }
   },
   "tiktokCreative": {

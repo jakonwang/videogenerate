@@ -214,14 +214,23 @@
 .prd-backdrop { position: fixed; inset: 0; z-index: 2000; display: flex; align-items: center; justify-content: center; padding: 20px; background: var(--theme-overlay, rgba(0, 0, 0, .6)); }
 .prd-dialog { width: 100%; max-width: 560px; max-height: 92vh; display: flex; flex-direction: column; background: var(--theme-panel); border: 1px solid var(--prd-green-line, var(--theme-border)); border-radius: 14px; box-shadow: var(--theme-shadow-dialog); overflow: hidden; color: var(--theme-text); font-size: 13px; --prd-green: var(--theme-accent); --prd-green-soft: color-mix(in srgb, var(--theme-accent) 14%, transparent); --prd-green-line: color-mix(in srgb, var(--theme-accent) 38%, transparent); --prd-red: var(--theme-tone-red); --prd-amber: var(--theme-tone-amber); --prd-blue: var(--theme-tone-blue); --prd-violet: var(--theme-tone-violet); --prd-gray: var(--theme-tone-gray); }
 .prd-dialog--wide { max-width: 820px; }
-.prd-dialog__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px 20px 14px; border-bottom: 1px solid var(--theme-divider); }
-.prd-dialog__title { display: flex; gap: 12px; align-items: flex-start; }
-.prd-dialog__title-icon { width: 40px; height: 40px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; background: var(--prd-green-soft); border: 1px solid var(--prd-green-line); color: var(--prd-green); flex-shrink: 0; }
-.prd-dialog__head h2 { margin: 0 0 3px; font-size: 18px; font-weight: 800; }
-.prd-dialog__head p { margin: 0; font-size: 12px; color: var(--theme-text-muted); }
-.prd-dialog__body { padding: 16px 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
-.prd-dialog__foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 20px; border-top: 1px solid var(--theme-divider); }
-.prd-dialog__foot-actions { display: inline-flex; gap: 10px; margin-left: auto; }
+/* 弹窗头/底与全局 .vg-dialog（专业剪辑风）保持一致 */
+.prd-dialog { border-color: var(--theme-border); }
+.prd-dialog__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; padding: 10px 16px 10px 24px; border-bottom: 1px solid var(--theme-divider); }
+.prd-dialog__title { display: flex; gap: 14px; align-items: center; min-width: 0; flex: 1; }
+.prd-dialog__title > div { display: flex; align-items: center; gap: 16px; min-width: 0; flex: 1; }
+.prd-dialog__title-icon { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--prd-green); }
+.prd-dialog__title-icon svg { width: 26px; height: 26px; stroke-width: 1.7; }
+.prd-dialog__head h2 { margin: 0; font-size: 20px; font-weight: 700; white-space: nowrap; flex-shrink: 0; }
+.prd-dialog__head p { flex: 1; min-width: 0; margin: 0; padding-left: 16px; border-left: 1px solid var(--theme-border-control); font-size: 13px; line-height: 1.45; color: var(--theme-text-secondary); }
+.prd-dialog__head > .prd-icon-btn { width: 36px; height: 36px; border-color: transparent; background: transparent; color: var(--theme-text); }
+.prd-dialog__body { padding: 20px 24px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+.prd-dialog__foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 76px; padding: 14px 20px 14px 24px; border-top: 1px solid var(--theme-divider); }
+.prd-dialog__foot-actions { display: inline-flex; align-items: center; gap: 12px; margin-left: auto; }
+.prd-dialog__foot-actions .prd-btn { height: 42px; padding: 0 22px; border-radius: 9px; font-size: 15px; font-weight: 600; }
+.prd-dialog__foot-actions .prd-btn--primary { color: var(--theme-on-accent-strong, var(--theme-on-accent)); font-weight: 700; }
+.prd-dialog__foot-actions .prd-btn--danger { background: color-mix(in srgb, var(--theme-danger) 85%, #000); border-color: transparent; color: var(--theme-on-danger, #fff); font-weight: 700; }
+.prd-dialog__foot-actions .prd-btn--danger:hover:not(:disabled) { background: color-mix(in srgb, var(--theme-danger) 85%, #000); color: var(--theme-on-danger, #fff); filter: brightness(1.1); }
 .prd-dialog__tip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--theme-text-muted); }
 .prd-dialog__tip svg { color: var(--prd-blue, #60a5fa); flex-shrink: 0; }
 .prd-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; }

@@ -52,18 +52,20 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 </template>
 
 <style scoped>
-.mv { display: grid; grid-template-columns: minmax(0, auto) 320px; max-width: 94vw; max-height: 88vh; overflow: hidden; border: 1px solid var(--theme-border); border-radius: 16px; background: var(--theme-panel); }
+.mv { display: grid; grid-template-columns: minmax(0, auto) 320px; max-width: 94vw; max-height: 88vh; overflow: hidden; border: 1px solid var(--theme-border); border-radius: 14px; background: var(--theme-panel); box-shadow: var(--theme-shadow-dialog); }
 .mv__player { display: block; max-width: 100%; height: min(760px, 88vh); min-width: 280px; background: #000; object-fit: contain; }
 .mv__side { display: flex; flex-direction: column; gap: 14px; min-height: 0; padding: 18px; overflow-y: auto; border-left: 1px solid var(--theme-divider); }
 .mv__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
 .mv__head div { min-width: 0; }
-.mv__head strong { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: 15px; }
-.mv__head p { margin-top: 4px; font-size: 12px; color: var(--theme-text-muted); }
+.mv__head strong { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: 18px; font-weight: 700; }
+.mv__head p { margin-top: 6px; font-size: 13px; color: var(--theme-text-secondary); }
 .mv__info { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 12px; border: 1px solid var(--theme-border); border-radius: 10px; font-size: 12.5px; }
 .mv__info div { display: flex; justify-content: space-between; gap: 12px; }
 .mv__info dt { flex-shrink: 0; color: var(--theme-text-muted); }
 .mv__info dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
 .mv__actions { display: flex; flex-direction: column; gap: 8px; margin-top: auto; }
+.mv__actions .vg-btn { height: 42px; border-radius: 9px; font-size: 14px; font-weight: 600; }
+.mv__actions .vg-btn--primary { background: var(--vg-accent); border-color: var(--vg-accent); color: var(--theme-on-accent-strong, var(--theme-on-accent)); font-weight: 700; }
 @media (max-width: 900px) {
   .mv { grid-template-columns: minmax(0, 1fr); overflow-y: auto; }
   .mv__player { width: 100%; height: 50vh; }

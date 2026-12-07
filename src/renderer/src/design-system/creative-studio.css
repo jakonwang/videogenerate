@@ -226,12 +226,13 @@ html[data-app-theme='dark-teal'] .ts-head::before { content: ''; position: absol
 
 /* ---------- account manager ---------- */
 .ts-acct-mask { z-index: 2200; }
-.ts-acct { display: flex; flex-direction: column; width: min(1180px, 94vw); height: min(760px, 88vh); overflow: hidden; border: 1px solid var(--theme-border-control); border-radius: 18px; background: var(--theme-panel); color: var(--theme-text); box-shadow: var(--theme-shadow-dialog); }
-.ts-acct__head { display: flex; align-items: center; gap: 14px; padding: 18px 20px; border-bottom: 1px solid var(--theme-divider); }
-.ts-acct__icon { display: grid; place-items: center; width: 42px; height: 42px; flex-shrink: 0; border: 1px solid var(--vg-accent-line); border-radius: 12px; background: var(--vg-accent-soft); color: var(--vg-accent); }
-.ts-acct__title { flex: 1; min-width: 0; }
-.ts-acct__title h2 { font-size: 18px; font-weight: 800; }
-.ts-acct__title p { margin-top: 2px; font-size: 12px; color: var(--theme-text-muted); }
+.ts-acct { display: flex; flex-direction: column; width: min(1180px, 94vw); height: min(760px, 88vh); overflow: hidden; border: 1px solid var(--theme-border); border-radius: 14px; background: var(--theme-panel); color: var(--theme-text); box-shadow: var(--theme-shadow-dialog); }
+.ts-acct__head { display: flex; align-items: center; gap: 14px; min-height: 64px; box-sizing: border-box; padding: 10px 16px 10px 24px; border-bottom: 1px solid var(--theme-divider); }
+.ts-acct__icon { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--vg-accent); }
+.ts-acct__icon svg { width: 26px; height: 26px; stroke-width: 1.7; }
+.ts-acct__title { flex: 1; min-width: 0; display: flex; align-items: center; gap: 16px; }
+.ts-acct__title h2 { flex-shrink: 0; font-size: 20px; font-weight: 700; white-space: nowrap; }
+.ts-acct__title p { min-width: 0; margin: 0; padding-left: 16px; border-left: 1px solid var(--theme-border-control); font-size: 13px; line-height: 1.45; color: var(--theme-text-secondary); }
 .ts-acct__sum { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 .ts-acct__body { display: grid; grid-template-columns: minmax(0, 1fr) 360px; flex: 1; min-height: 0; }
 .ts-acct__list { display: flex; flex-direction: column; min-width: 0; min-height: 0; }

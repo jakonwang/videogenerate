@@ -281,19 +281,28 @@
   .vg-menu button.danger { color: var(--vg-red); }
   .vg-menu button:disabled { opacity: .4; cursor: not-allowed; }
 
-  /* ===== Dialog ===== */
+  /* ===== Dialog =====
+   * Editor-style panel: flat surface, 64px title bar (icon · title | description),
+   * 76px footer with large actions. Approved design: "Klipmill 弹窗专业化设计". */
   .vg-backdrop { position: fixed; inset: 0; z-index: 2000; display: flex; align-items: center; justify-content: center; padding: 20px; background: var(--theme-overlay); }
-  .vg-dialog { width: 100%; max-width: 560px; max-height: 92vh; display: flex; flex-direction: column; background: var(--theme-panel); border: 1px solid var(--theme-border-control); border-radius: var(--vg-radius-lg); box-shadow: var(--theme-shadow-dialog); overflow: hidden; color: var(--theme-text); }
+  .vg-dialog { width: 100%; max-width: 560px; max-height: 92vh; display: flex; flex-direction: column; background: var(--theme-panel); border: 1px solid var(--theme-border); border-radius: 14px; box-shadow: var(--theme-shadow-dialog); overflow: hidden; color: var(--theme-text); }
   .vg-dialog--wide { max-width: 820px; }
   .vg-dialog--xl { max-width: 1080px; }
-  .vg-dialog__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px 20px 14px; border-bottom: 1px solid var(--theme-divider); }
-  .vg-dialog__title { display: flex; gap: 12px; align-items: flex-start; min-width: 0; }
-  .vg-dialog__title-icon { width: 40px; height: 40px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; background: var(--vg-accent-soft); border: 1px solid var(--vg-accent-line); color: var(--vg-accent); flex-shrink: 0; }
-  .vg-dialog__head h2 { margin: 0 0 3px; font-size: 18px; font-weight: 800; }
-  .vg-dialog__head p { font-size: 12px; color: var(--theme-text-muted); }
-  .vg-dialog__body { padding: 16px 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
-  .vg-dialog__foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 20px; border-top: 1px solid var(--theme-divider); }
-  .vg-dialog__foot-actions { display: inline-flex; gap: 10px; margin-left: auto; }
+  .vg-dialog__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; box-sizing: border-box; padding: 10px 16px 10px 24px; border-bottom: 1px solid var(--theme-divider); }
+  .vg-dialog__title { display: flex; gap: 14px; align-items: center; min-width: 0; flex: 1; }
+  .vg-dialog__title > div { display: flex; align-items: center; gap: 16px; min-width: 0; flex: 1; }
+  .vg-dialog__title-icon { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--vg-accent); }
+  .vg-dialog__title-icon svg { width: 26px; height: 26px; stroke-width: 1.7; }
+  .vg-dialog__head h2 { margin: 0; font-size: 20px; font-weight: 700; white-space: nowrap; flex-shrink: 0; }
+  .vg-dialog__head p { flex: 1; min-width: 0; margin: 0; padding-left: 16px; border-left: 1px solid var(--theme-border-control); font-size: 13px; line-height: 1.45; color: var(--theme-text-secondary); }
+  .vg-dialog__head .vg-icon-btn { width: 36px; height: 36px; border-color: transparent; background: transparent; color: var(--theme-text); }
+  .vg-dialog__body { padding: 20px 24px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
+  .vg-dialog__foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 76px; box-sizing: border-box; padding: 14px 20px 14px 24px; border-top: 1px solid var(--theme-divider); font-size: 13px; color: var(--theme-text-muted); }
+  .vg-dialog__foot-actions { display: inline-flex; align-items: center; gap: 12px; margin-left: auto; }
+  .vg-dialog__foot-actions .vg-btn { height: 42px; padding: 0 22px; border-radius: 9px; font-size: 15px; font-weight: 600; }
+  .vg-dialog .vg-btn--primary,
+  .vg-dialog .vg-btn--primary:hover:not(:disabled) { background: var(--vg-accent); border-color: var(--vg-accent); color: var(--theme-on-accent-strong, var(--theme-on-accent)); font-weight: 700; }
+  .vg-dialog .vg-btn--primary:hover:not(:disabled) { filter: brightness(1.08); }
 
   /* ===== Toast ===== */
   .vg-toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 3000; display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: var(--vg-radius); background: var(--theme-panel); border: 1px solid var(--theme-border-control); box-shadow: var(--theme-shadow-float); font-size: 13px; color: var(--theme-text); max-width: min(90vw, 560px); }

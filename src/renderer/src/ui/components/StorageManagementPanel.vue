@@ -258,45 +258,53 @@ onMounted(() => {
       </div>
     </section>
 
-    <div v-if="pendingCategory" class="storage-modal-backdrop" @click.self="closeConfirmation">
-      <section class="storage-modal" role="dialog" aria-modal="true">
-        <button class="modal-close" type="button" :disabled="Boolean(cleaningCategoryId)" :title="t('settings.storageManagement.cancel')" @click="closeConfirmation">
-          <X :size="17" />
-        </button>
-        <div class="storage-modal__icon" :class="`risk-${pendingCategory.risk}`"><Trash2 :size="20" /></div>
-        <h3>{{ t('settings.storageManagement.confirmTitle') }}</h3>
-        <p>{{ t(categoryKey(pendingCategory.id, 'desc')) }}</p>
-        <div class="storage-modal__summary">
-          <span>{{ t(categoryKey(pendingCategory.id, 'label')) }}</span>
-          <strong>{{ formatBytes(pendingCategory.sizeBytes) }}</strong>
+    <div v-if="pendingCategory" class="vg-scope vg-backdrop storage-dialog-backdrop" @click.self="closeConfirmation">
+      <section class="vg-dialog storage-dialog" role="alertdialog" aria-modal="true" aria-labelledby="storage-dialog-title">
+        <header class="vg-dialog__head">
+          <div class="vg-dialog__title">
+            <span class="vg-dialog__title-icon storage-dialog__icon" :class="`risk-${pendingCategory.risk}`"><Trash2 /></span>
+            <div>
+              <h2 id="storage-dialog-title">{{ t('settings.storageManagement.confirmTitle') }}</h2>
+              <p>{{ t(categoryKey(pendingCategory.id, 'desc')) }}</p>
+            </div>
+          </div>
+          <button class="vg-icon-btn" type="button" :disabled="Boolean(cleaningCategoryId)" :aria-label="t('settings.storageManagement.cancel')" @click="closeConfirmation"><X :size="20" /></button>
+        </header>
+        <div class="vg-dialog__body">
+          <div class="storage-modal__summary">
+            <span>{{ t(categoryKey(pendingCategory.id, 'label')) }}</span>
+            <strong>{{ formatBytes(pendingCategory.sizeBytes) }}</strong>
+          </div>
+          <label v-if="pendingNeedsAcknowledgement" class="confirm-check">
+            <input v-model="destructiveConfirmed" type="checkbox" />
+            <span>{{ t(`settings.storageManagement.confirmations.${pendingCategory.id}`) }}</span>
+          </label>
+          <div v-if="pendingCategory.requiresTypedConfirmation" class="typed-confirmation">
+            <label>{{ t('settings.storageManagement.typedConfirmationLabel') }}</label>
+            <code>{{ pendingChallenge }}</code>
+            <input v-model="typedConfirmation" type="text" autocomplete="off" :placeholder="pendingChallenge" />
+          </div>
+          <div v-if="pendingCategory.backupRequired" class="backup-note">
+            <ShieldCheck :size="15" />{{ t('settings.storageManagement.backupRequired') }}
+          </div>
         </div>
-        <label v-if="pendingNeedsAcknowledgement" class="confirm-check">
-          <input v-model="destructiveConfirmed" type="checkbox" />
-          <span>{{ t(`settings.storageManagement.confirmations.${pendingCategory.id}`) }}</span>
-        </label>
-        <div v-if="pendingCategory.requiresTypedConfirmation" class="typed-confirmation">
-          <label>{{ t('settings.storageManagement.typedConfirmationLabel') }}</label>
-          <code>{{ pendingChallenge }}</code>
-          <input v-model="typedConfirmation" type="text" autocomplete="off" :placeholder="pendingChallenge" />
-        </div>
-        <div v-if="pendingCategory.backupRequired" class="backup-note">
-          <ShieldCheck :size="15" />{{ t('settings.storageManagement.backupRequired') }}
-        </div>
-        <div class="storage-modal__actions">
-          <button class="modal-button secondary" type="button" :disabled="Boolean(cleaningCategoryId)" @click="closeConfirmation">
-            {{ t('settings.storageManagement.cancel') }}
-          </button>
-          <button
-            class="modal-button danger"
-            type="button"
-            :disabled="Boolean(cleaningCategoryId) || (pendingNeedsAcknowledgement && !destructiveConfirmed) || !pendingTypedConfirmationValid"
-            @click="confirmCleanup"
-          >
-            <LoaderCircle v-if="cleaningCategoryId" class="spin" :size="15" />
-            <Trash2 v-else :size="15" />
-            {{ t('settings.storageManagement.confirmClean') }}
-          </button>
-        </div>
+        <footer class="vg-dialog__foot">
+          <div class="vg-dialog__foot-actions">
+            <button class="vg-btn" type="button" :disabled="Boolean(cleaningCategoryId)" @click="closeConfirmation">
+              {{ t('settings.storageManagement.cancel') }}
+            </button>
+            <button
+              class="vg-btn storage-dialog__danger"
+              type="button"
+              :disabled="Boolean(cleaningCategoryId) || (pendingNeedsAcknowledgement && !destructiveConfirmed) || !pendingTypedConfirmationValid"
+              @click="confirmCleanup"
+            >
+              <LoaderCircle v-if="cleaningCategoryId" class="spin" :size="16" />
+              <Trash2 v-else :size="16" />
+              {{ t('settings.storageManagement.confirmClean') }}
+            </button>
+          </div>
+        </footer>
       </section>
     </div>
   </section>
@@ -737,4 +745,13 @@ button:disabled {
     align-items: center;
   }
 }
+
+/* 清理确认：统一 .vg-dialog 外壳 */
+.storage-dialog-backdrop { z-index: 2000; }
+.storage-dialog { max-width: 520px; }
+.storage-dialog__icon { color: var(--theme-tone-amber, #f59e0b); }
+.storage-dialog__icon.risk-safe { color: var(--theme-accent); }
+.storage-dialog__icon:is(.risk-destructive, .risk-protected) { color: var(--theme-tone-red); }
+.vg-dialog__foot-actions .storage-dialog__danger { gap: 6px; border-color: transparent; background: color-mix(in srgb, var(--theme-danger) 85%, #000); color: var(--theme-on-danger, #fff); font-weight: 700; }
+.vg-dialog__foot-actions .storage-dialog__danger:hover:not(:disabled) { background: color-mix(in srgb, var(--theme-danger) 85%, #000); color: var(--theme-on-danger, #fff); filter: brightness(1.1); }
 </style>

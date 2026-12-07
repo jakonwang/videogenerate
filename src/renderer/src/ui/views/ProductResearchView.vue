@@ -703,9 +703,9 @@ onBeforeUnmount(() => {
     />
     <Teleport to="body">
       <div v-if="sopGuideOpen" class="vg-scope prd-backdrop" @click.self="sopGuideOpen = false">
-        <div class="prd-dialog prd-dialog--wide">
+        <div class="prd-dialog prd-dialog--wide" role="dialog" aria-modal="true">
           <div class="prd-dialog__head">
-            <div><h2>选品 SOP 流程</h2><p>每个方案独立维护数据，按 5 个阶段推进，任意阶段都可以回退调整。</p></div>
+            <div class="prd-dialog__title"><div><h2>选品 SOP 流程</h2><p>每个方案独立维护数据，按 5 个阶段推进，任意阶段都可以回退调整。</p></div></div>
             <button class="prd-icon-btn" aria-label="关闭" @click="sopGuideOpen = false"><X :size="16" /></button>
           </div>
           <div class="prd-dialog__body">

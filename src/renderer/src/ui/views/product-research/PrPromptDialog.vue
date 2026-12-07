@@ -38,9 +38,11 @@ function submit() {
     <div v-if="open" class="vg-scope prd-backdrop" @click.self="emit('close')" @keydown.esc="emit('close')">
       <div class="prd-dialog" role="dialog" aria-modal="true">
         <div class="prd-dialog__head">
-          <div>
-            <h2>{{ title }}</h2>
-            <p v-if="description">{{ description }}</p>
+          <div class="prd-dialog__title">
+            <div>
+              <h2>{{ title }}</h2>
+              <p v-if="description">{{ description }}</p>
+            </div>
           </div>
           <button class="prd-icon-btn" aria-label="关闭" @click="emit('close')"><X :size="16" /></button>
         </div>

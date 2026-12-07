@@ -152,4 +152,15 @@ const changeText = (value?: number | null) =>
 .gcd__primary svg { width: 15px; height: 15px; }
 .gcd__undo { height: 28px; margin-top: 8px; padding: 0 10px; border: 1px solid var(--theme-border); background: transparent; color: var(--theme-text-secondary); font-size: 12.5px; }
 .gcd__undo svg { width: 13px; height: 13px; }
+
+/* 统一成 .vg-dialog「专业剪辑软件」外观：64px 标题栏（标题 | 说明）、76px 底栏、42px 按钮、实心青绿主按钮 */
+.gcd__card { border-radius: 14px; }
+.gcd__head { display: flex; flex-wrap: wrap; align-items: center; column-gap: 16px; row-gap: 6px; min-height: 64px; box-sizing: border-box; padding: 12px 24px; border-bottom: 1px solid var(--theme-divider); margin-bottom: 8px; }
+.gcd__head h2 { font-size: 20px; font-weight: 700; white-space: nowrap; }
+.gcd__head p { flex: 1; min-width: 0; margin: 0; padding-left: 16px; border-left: 1px solid var(--theme-border-control); color: var(--theme-text-secondary); }
+.gcd__head p.gcd__summary { flex-basis: 100%; padding-left: 0; border-left: 0; }
+.gcd__foot { min-height: 76px; box-sizing: border-box; padding: 14px 20px 14px 24px; gap: 12px; }
+.gcd__secondary, .gcd__primary { height: 42px; padding: 0 22px; border-radius: 9px; font-size: 15px; font-weight: 600; }
+.gcd__primary { color: var(--theme-on-accent-strong, var(--theme-on-accent)); font-weight: 700; }
+.gcd__primary:hover:not(:disabled) { filter: brightness(1.08); }
 </style>

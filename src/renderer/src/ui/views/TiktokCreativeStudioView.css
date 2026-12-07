@@ -6284,3 +6284,15 @@ html[data-app-theme] body #app .publisher-delete-modal__actions button.danger {
 html[data-app-theme] body #app .publisher-delete-modal__actions button.danger:hover {
   background: color-mix(in srgb, var(--theme-danger) 86%, #000) !important;
 }
+
+/* 发布相关弹窗：统一 .vg-dialog 外壳 */
+.pub-credential-dialog { max-width: 520px; }
+.pub-confirm-dialog, .pub-delete-dialog { max-width: 520px; }
+.pub-status-dialog { max-width: 560px; }
+.pub-status-dialog .publisher-status-modal__icon { width: auto; height: auto; border: 0; background: transparent; }
+.pub-dialog__icon--danger { color: var(--theme-tone-red); }
+.pub-dialog__danger-link { border-color: transparent; background: transparent; color: var(--theme-tone-red); }
+.pub-dialog__danger-link:hover:not(:disabled) { background: color-mix(in srgb, var(--theme-tone-red) 12%, transparent); color: var(--theme-tone-red); }
+.vg-dialog__foot-actions .pub-dialog__danger { border-color: transparent; background: color-mix(in srgb, var(--theme-danger) 85%, #000); color: var(--theme-on-danger, #fff); font-weight: 700; }
+.vg-dialog__foot-actions .pub-dialog__danger:hover:not(:disabled) { background: color-mix(in srgb, var(--theme-danger) 85%, #000); color: var(--theme-on-danger, #fff); filter: brightness(1.1); }
+.pub-confirm-dialog .vg-dialog__foot-actions .vg-btn, .pub-delete-dialog .vg-dialog__foot-actions .vg-btn { gap: 6px; }

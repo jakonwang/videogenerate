@@ -21,6 +21,8 @@ html[data-app-theme='dark-teal'] {
   --theme-control-selected: #0c3b34;
   --theme-control-selected-text: #5eecc8;
   --theme-on-accent: #ffffff;
+  /* Text on large solid accent surfaces (dialog primary actions): white fails contrast on #12cfa1. */
+  --theme-on-accent-strong: #02110d;
   --theme-danger: #ef4444;
   --theme-danger-soft: #4a1f2a;
   --theme-danger-text: #fecaca;

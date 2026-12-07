@@ -5739,3 +5739,8 @@
     min-height: 320px;
   }
 }
+
+/* 爆款复刻：预览 / 选择类弹窗统一 .vg-dialog 外壳，头部右侧放操作按钮 + 关闭 */
+.clone-dialog__actions { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.clone-dialog__actions .vg-btn { height: 36px; padding: 0 14px; border-radius: 8px; font-size: 13px; }
+.clone-dialog__body > .field-control { width: 100%; }

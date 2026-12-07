@@ -5,6 +5,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useCloudAuthStore } from '@/stores/cloudAuth'
 import { useI18n } from 'vue-i18n'
 import BatchDeleteDialog from '../components/BatchDeleteDialog.vue'
+import MaterialPickerDialog, { type MaterialPickerItem } from '../components/MaterialPickerDialog.vue'
 import ProductSelectDialog from '../components/ProductSelectDialog.vue'
 import StyleReferenceCard, { type StyleReference } from '../components/StyleReferenceCard.vue'
 import UiModelSelect, { type UiModelSelectGroup } from '../components/UiModelSelect.vue'
@@ -25,10 +26,9 @@ import {
   Captions,
   CheckCircle2,
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   Clock3,
   FileImage,
+  Film,
   FolderOpen,
   Grid2x2,
   ImagePlus,
@@ -263,8 +263,6 @@ const referenceMaterialIds = ref<string[]>([])
 const materialPickerOpen = ref(false)
 const livePhotoRetrySettingsOpen = ref(false)
 const selectedMaterialImageIds = ref<string[]>([])
-const materialPickerPage = ref(1)
-const materialPickerPageSize = ref(12)
 const selectedLibraryIds = ref<string[]>([])
 const batchDeleteOpen = ref(false)
 const batchDeleteBusy = ref(false)
@@ -393,12 +391,14 @@ const referenceTaskRows = computed(() =>
 const unboundMaterialOptions = computed(() =>
   productImageMaterials.value.filter((item) => item.materialOrigin === 'derived' && String(item.localImagePath || '').trim()),
 )
-const materialPickerTotalPages = computed(() => Math.max(1, Math.ceil(unboundMaterialOptions.value.length / materialPickerPageSize.value)))
-const pagedMaterialOptions = computed(() => {
-  const start = (materialPickerPage.value - 1) * materialPickerPageSize.value
-  return unboundMaterialOptions.value.slice(start, start + materialPickerPageSize.value)
-})
-const selectedPagedMaterialCount = computed(() => pagedMaterialOptions.value.filter((item) => selectedMaterialImageIds.value.includes(item.id)).length)
+const materialPickerItems = computed<MaterialPickerItem[]>(() =>
+  unboundMaterialOptions.value.map((item) => ({
+    id: item.id,
+    src: item.qiniuUrl,
+    name: fileNameOf(item.localImagePath),
+    used: item.usageStatus === 'used',
+  })),
+)
 const selectedMaterialOptions = computed(() =>
   unboundMaterialOptions.value.filter((item) => selectedMaterialImageIds.value.includes(item.id)),
 )
@@ -1164,7 +1164,6 @@ async function pickReferenceImageFromLibrary() {
 }
 
 function openMaterialPicker() {
-  materialPickerPage.value = 1
   materialPickerOpen.value = true
 }
 
@@ -1172,21 +1171,7 @@ function closeMaterialPicker() {
   materialPickerOpen.value = false
 }
 
-function toggleMaterialImageSelection(materialId: string) {
-  const next = new Set(selectedMaterialImageIds.value)
-  if (next.has(materialId)) next.delete(materialId)
-  else next.add(materialId)
-  selectedMaterialImageIds.value = Array.from(next)
-}
 
-function selectAllMaterialImages() {
-  selectedMaterialImageIds.value = pagedMaterialOptions.value.map((item) => item.id)
-}
-
-function clearMaterialImageSelection() {
-  const pagedIds = new Set(pagedMaterialOptions.value.map((item) => item.id))
-  selectedMaterialImageIds.value = selectedMaterialImageIds.value.filter((item) => !pagedIds.has(item))
-}
 
 function materialIdsFromPaths(paths: string[]) {
   const pathSet = new Set((paths || []).map((item) => String(item || '').trim()).filter(Boolean))
@@ -1721,11 +1706,6 @@ watch(
   { immediate: true },
 )
 
-watch([unboundMaterialOptions, materialPickerPageSize], () => {
-  if (materialPickerPage.value > materialPickerTotalPages.value) {
-    materialPickerPage.value = materialPickerTotalPages.value
-  }
-})
 </script>
 
 <template>
@@ -2103,138 +2083,76 @@ watch([unboundMaterialOptions, materialPickerPageSize], () => {
       </section>
     </div>
 
-    <div
-      v-if="materialPickerOpen"
-      class="reference-material-dialog"
-      data-testid="live-photo-material-picker-dialog"
-      role="dialog"
-      aria-modal="true"
-      @click.self="closeMaterialPicker"
-    >
-      <div class="reference-material-dialog__panel">
-        <div class="reference-material-dialog__head">
-          <div class="reference-material-dialog__title">
-            <strong>{{ uiText.materialLibrarySelect }}</strong>
-            <p>
-              {{ unboundMaterialOptions.length }} {{ uiText.itemUnit }}
-              · {{ uiText.materialLibrarySelected }} {{ selectedMaterialImageIds.length }}
-            </p>
-          </div>
-          <button class="ghost-button small" data-testid="live-photo-close-material-picker" type="button" @click="closeMaterialPicker">
-            {{ uiText.materialLibraryClose }}
-          </button>
-        </div>
-
-        <div class="reference-material-picker__toolbar">
-          <div class="reference-material-picker__actions">
-            <button class="ghost-button small" type="button" @click="selectAllMaterialImages">{{ uiText.materialLibrarySelectAll }}</button>
-            <button class="ghost-button small" type="button" @click="clearMaterialImageSelection">{{ uiText.materialLibraryClear }}</button>
-          </div>
-          <div class="reference-material-picker__pager">
-            <button class="ghost-button small" type="button" :disabled="materialPickerPage <= 1" @click="materialPickerPage -= 1">
-              {{ uiText.previousPage }}
-            </button>
-            <span>{{ materialPickerPage }} / {{ materialPickerTotalPages }}</span>
-            <button class="ghost-button small" type="button" :disabled="materialPickerPage >= materialPickerTotalPages" @click="materialPickerPage += 1">
-              {{ uiText.nextPage }}
-            </button>
-            <select v-model.number="materialPickerPageSize" class="field-select-mini">
-              <option :value="8">8 / {{ uiText.perPage }}</option>
-              <option :value="12">12 / {{ uiText.perPage }}</option>
-              <option :value="16">16 / {{ uiText.perPage }}</option>
-            </select>
-          </div>
-        </div>
-
-        <div v-if="unboundMaterialOptions.length" class="reference-material-grid">
-          <label
-            v-for="material in pagedMaterialOptions"
-            :key="material.id"
-            class="reference-material-card"
-            :class="{ active: selectedMaterialImageIds.includes(material.id) }"
-          >
-            <input
-              type="checkbox"
-              :checked="selectedMaterialImageIds.includes(material.id)"
-              @change="toggleMaterialImageSelection(material.id)"
-            />
-            <img :src="material.qiniuUrl" alt="material option" loading="lazy" decoding="async" />
-            <div class="reference-material-card__copy">
-              <strong>{{ fileNameOf(material.localImagePath) }}</strong>
-              <small>
-                {{ material.usageStatus === 'used' ? t('livePhoto.workspace.materialUsed') : t('livePhoto.workspace.materialUnused') }}
-                <span v-if="material.materialOrigin === 'derived'"> · {{ t('livePhoto.workspace.materialDerived') }}</span>
-              </small>
-            </div>
-          </label>
-        </div>
-        <div v-else class="reference-material-dialog__empty">{{ uiText.materialLibraryEmpty }}</div>
-
-        <div class="reference-material-dialog__footer">
-          <button class="ghost-button" type="button" @click="closeMaterialPicker">{{ uiText.materialLibraryClose }}</button>
-          <button
-            class="primary-button"
-            data-testid="live-photo-confirm-material-picker"
-            type="button"
-            :disabled="!selectedMaterialImageIds.length"
-            @click="appendMaterialImagesAsReferences"
-          >
-            <ImagePlus class="h-4 w-4" />
-            {{ uiText.materialLibraryAddSelected }} ({{ selectedMaterialImageIds.length }})
-          </button>
-        </div>
-      </div>
-    </div>
+    <MaterialPickerDialog
+      v-model:selected="selectedMaterialImageIds"
+      :open="materialPickerOpen"
+      :items="materialPickerItems"
+      :title="uiText.materialLibrarySelect"
+      :confirm-label="uiText.materialLibraryAddSelected"
+      :empty-text="uiText.materialLibraryEmpty"
+      test-id-prefix="live-photo"
+      @close="closeMaterialPicker"
+      @confirm="appendMaterialImagesAsReferences"
+    />
 
     <div
       v-if="livePhotoRetrySettingsOpen"
-      class="live-subtitle-dialog"
+      class="vg-scope vg-backdrop lp-dialog-backdrop"
       @click.self="!livePhotoSettingsBusy && (livePhotoRetrySettingsOpen = false)"
     >
-      <section class="live-subtitle-dialog__panel live-photo-retry-settings-panel" role="dialog" aria-modal="true" aria-labelledby="live-photo-retry-settings-title">
-        <div class="live-subtitle-dialog__head">
-          <div class="live-subtitle-dialog__titleblock">
-            <strong id="live-photo-retry-settings-title">{{ t('livePhoto.workspace.retrySettingsTitle') }}</strong>
-            <p>{{ t('livePhoto.workspace.retrySettingsDesc') }}</p>
+      <section class="vg-dialog lp-retry-dialog" role="dialog" aria-modal="true" aria-labelledby="live-photo-retry-settings-title">
+        <header class="vg-dialog__head">
+          <div class="vg-dialog__title">
+            <span class="vg-dialog__title-icon"><RefreshCcw /></span>
+            <div>
+              <h2 id="live-photo-retry-settings-title">{{ t('livePhoto.workspace.retrySettingsTitle') }}</h2>
+              <p>{{ t('livePhoto.workspace.retrySettingsDesc') }}</p>
+            </div>
           </div>
-          <button class="live-subtitle-dialog__close" type="button" :disabled="livePhotoSettingsBusy" :aria-label="t('common.close')" @click="livePhotoRetrySettingsOpen = false">
-            <X class="h-4 w-4" />
+          <button class="vg-icon-btn" type="button" :disabled="livePhotoSettingsBusy" :aria-label="t('common.close')" @click="livePhotoRetrySettingsOpen = false">
+            <X :size="20" />
           </button>
-        </div>
-        <div class="live-photo-retry-settings-hero">
-          <div class="live-photo-retry-settings-icon"><RefreshCcw class="h-5 w-5" /></div>
-          <div>
-            <span>{{ t('livePhoto.workspace.retryAutomaticRecovery') }}</span>
-            <strong>{{ livePhotoSettings.retryLimit ?? 0 }} {{ t('livePhoto.workspace.retryAttemptUnit') }}</strong>
-            <small>{{ t('livePhoto.workspace.retryManualOnly') }}</small>
+        </header>
+        <div class="vg-dialog__body">
+          <div class="live-photo-retry-settings-hero">
+            <div class="live-photo-retry-settings-icon"><RefreshCcw class="h-5 w-5" /></div>
+            <div>
+              <span>{{ t('livePhoto.workspace.retryAutomaticRecovery') }}</span>
+              <strong>{{ livePhotoSettings.retryLimit ?? 0 }} {{ t('livePhoto.workspace.retryAttemptUnit') }}</strong>
+              <small>{{ t('livePhoto.workspace.retryManualOnly') }}</small>
+            </div>
+          </div>
+          <div class="lp-retry-dialog__fields">
+            <label class="live-photo-retry-settings-field">
+              <div>
+                <span>{{ t('livePhoto.workspace.retryMaximum') }}</span>
+                <small>{{ t('livePhoto.workspace.retryRangeHint') }}</small>
+              </div>
+              <div class="live-photo-retry-settings-input">
+                <input v-model.number="livePhotoSettings.retryLimit" type="number" min="0" max="20" step="1" inputmode="numeric" />
+                <span>{{ t('livePhoto.workspace.retryAttemptUnit') }}</span>
+              </div>
+            </label>
+            <label class="live-photo-retry-settings-field">
+              <div>
+                <span>贴真实商品每次出几张图</span>
+                <small>出好后让你挑一张再做视频，1–6 张，每张约 0.06 元。tk创意室、Muse创意室也按这个</small>
+              </div>
+              <div class="live-photo-retry-settings-input">
+                <input v-model.number="livePhotoSettings.pasteStillCount" data-testid="live-photo-paste-still-count" type="number" min="1" max="6" step="1" inputmode="numeric" />
+                <span>张</span>
+              </div>
+            </label>
           </div>
         </div>
-        <label class="live-photo-retry-settings-field">
-          <div>
-            <span>{{ t('livePhoto.workspace.retryMaximum') }}</span>
-            <small>{{ t('livePhoto.workspace.retryRangeHint') }}</small>
+        <footer class="vg-dialog__foot">
+          <div class="vg-dialog__foot-actions">
+            <button class="vg-btn" type="button" :disabled="livePhotoSettingsBusy" @click="livePhotoRetrySettingsOpen = false">{{ t('common.cancel') }}</button>
+            <button class="vg-btn vg-btn--primary" type="button" :disabled="livePhotoSettingsBusy" @click="saveLivePhotoSettings(true)">
+              {{ livePhotoSettingsBusy ? t('livePhoto.workspace.saving') : t('livePhoto.workspace.retrySave') }}
+            </button>
           </div>
-          <div class="live-photo-retry-settings-input">
-            <input v-model.number="livePhotoSettings.retryLimit" type="number" min="0" max="20" step="1" inputmode="numeric" />
-            <span>{{ t('livePhoto.workspace.retryAttemptUnit') }}</span>
-          </div>
-        </label>
-        <label class="live-photo-retry-settings-field">
-          <div>
-            <span>贴真实商品每次出几张图</span>
-            <small>出好后让你挑一张再做视频，1–6 张，每张约 0.06 元。tk创意室、Muse创意室也按这个</small>
-          </div>
-          <div class="live-photo-retry-settings-input">
-            <input v-model.number="livePhotoSettings.pasteStillCount" data-testid="live-photo-paste-still-count" type="number" min="1" max="6" step="1" inputmode="numeric" />
-            <span>张</span>
-          </div>
-        </label>
-        <div class="live-subtitle-dialog__actions live-photo-retry-settings-actions">
-          <button class="ghost-button" type="button" :disabled="livePhotoSettingsBusy" @click="livePhotoRetrySettingsOpen = false">{{ t('common.cancel') }}</button>
-          <button class="primary-button" type="button" :disabled="livePhotoSettingsBusy" @click="saveLivePhotoSettings(true)">
-            {{ livePhotoSettingsBusy ? t('livePhoto.workspace.saving') : t('livePhoto.workspace.retrySave') }}
-          </button>
-        </div>
+        </footer>
       </section>
     </div>
 
@@ -2250,43 +2168,49 @@ watch([unboundMaterialOptions, materialPickerPageSize], () => {
       @reveal="showPath"
     />
 
-    <div v-if="videoDialogItem" class="live-subtitle-dialog" @click.self="closeVideoDialog">
-      <div class="live-subtitle-dialog__panel live-photo-video-dialog" role="dialog" aria-modal="true" :aria-label="t('autoUi.k_1bb36d91a68c')">
-        <div class="live-subtitle-dialog__head">
-          <div class="live-subtitle-dialog__titleblock">
-            <strong>{{ videoDialogItem.sourceShotLabel || videoDialogItem.productSnapshot?.name || t('autoUi.k_9609fccf1585') }}</strong>
-            <p>{{ itemHasAppliedSubtitle(videoDialogItem) ? t('autoUi.k_6d27a746c36c') : t('autoUi.k_1a73a0bbb20c') }} · {{ formatTime(videoDialogItem.createdAt) }}</p>
+    <div v-if="videoDialogItem" class="vg-scope vg-backdrop lp-dialog-backdrop" @click.self="closeVideoDialog">
+      <section class="vg-dialog vg-dialog--wide lp-video-dialog" role="dialog" aria-modal="true" :aria-label="t('autoUi.k_1bb36d91a68c')">
+        <header class="vg-dialog__head">
+          <div class="vg-dialog__title">
+            <span class="vg-dialog__title-icon"><Film /></span>
+            <div>
+              <h2>{{ videoDialogItem.sourceShotLabel || videoDialogItem.productSnapshot?.name || t('autoUi.k_9609fccf1585') }}</h2>
+              <p>{{ itemHasAppliedSubtitle(videoDialogItem) ? t('autoUi.k_6d27a746c36c') : t('autoUi.k_1a73a0bbb20c') }} · {{ formatTime(videoDialogItem.createdAt) }}</p>
+            </div>
           </div>
-          <button class="live-subtitle-dialog__close" type="button" :disabled="subtitleDialogBusy" :aria-label="t('autoUi.k_03a55b6d4114')" @click="closeVideoDialog">
-            <X class="h-4 w-4" />
+          <button class="vg-icon-btn" type="button" :disabled="subtitleDialogBusy" :aria-label="t('autoUi.k_03a55b6d4114')" @click="closeVideoDialog">
+            <X :size="20" />
           </button>
+        </header>
+        <div class="vg-dialog__body lp-video-dialog__body">
+          <video
+            class="live-photo-video-dialog__player"
+            controls
+            autoplay
+            playsinline
+            preload="metadata"
+            :src="previewSrc(livePhotoDisplayVideoPath(videoDialogItem))"
+          ></video>
         </div>
-        <video
-          class="live-photo-video-dialog__player"
-          controls
-          autoplay
-          playsinline
-          preload="metadata"
-          :src="previewSrc(livePhotoDisplayVideoPath(videoDialogItem))"
-        ></video>
-        <div class="live-photo-video-dialog__meta">
-          <span>{{ fileNameOf(livePhotoDisplayVideoPath(videoDialogItem)) }}</span>
-          <span>{{ liveTaskStatusLabel(videoDialogItem) }}</span>
-        </div>
-        <div class="live-subtitle-dialog__actions">
-          <button class="ghost-button" type="button" :disabled="subtitleDialogBusy" @click="openSingleSubtitleDialog(videoDialogItem)">
-            <Captions class="h-4 w-4" /> {{ t('autoUi.k_9475af4a63e9') }} </button>
-          <button
-            v-if="itemHasAppliedSubtitle(videoDialogItem)"
-            class="ghost-button"
-            type="button"
-            :disabled="subtitleDialogBusy"
-            @click="revertSubtitleFromItem(videoDialogItem)"
-          >
-            <RefreshCcw class="h-4 w-4" /> {{ t('autoUi.k_6d32dea55ea6') }} </button>
-          <button class="primary-button" type="button" :disabled="subtitleDialogBusy" @click="closeVideoDialog">{{ t('autoUi.k_6c14bd7f6f9e') }}</button>
-        </div>
-      </div>
+        <footer class="vg-dialog__foot">
+          <span class="lp-video-dialog__meta">{{ fileNameOf(livePhotoDisplayVideoPath(videoDialogItem)) }} · {{ liveTaskStatusLabel(videoDialogItem) }}</span>
+          <div class="vg-dialog__foot-actions">
+            <button class="vg-btn" type="button" :disabled="subtitleDialogBusy" @click="openSingleSubtitleDialog(videoDialogItem)">
+              <Captions :size="16" /> {{ t('autoUi.k_9475af4a63e9') }}
+            </button>
+            <button
+              v-if="itemHasAppliedSubtitle(videoDialogItem)"
+              class="vg-btn"
+              type="button"
+              :disabled="subtitleDialogBusy"
+              @click="revertSubtitleFromItem(videoDialogItem)"
+            >
+              <RefreshCcw :size="16" /> {{ t('autoUi.k_6d32dea55ea6') }}
+            </button>
+            <button class="vg-btn vg-btn--primary" type="button" :disabled="subtitleDialogBusy" @click="closeVideoDialog">{{ t('autoUi.k_6c14bd7f6f9e') }}</button>
+          </div>
+        </footer>
+      </section>
     </div>
 
     <!-- 批量添加字幕：和「视频批量字幕」同一套标题 / 样式 / 实时预览 -->

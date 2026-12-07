@@ -2908,7 +2908,15 @@
       "revertSubtitles": "Kembalikan subtitle",
       "materialUsed": "Terpakai",
       "materialUnused": "Belum terpakai",
-      "materialDerived": "Ganti Latar"
+      "materialDerived": "Ganti Latar",
+      "materialFilterEmpty": "Tidak ada gambar di tab ini.",
+      "materialPickerDesc": "Pilih gambar ganti latar sebagai referensi untuk pembuatan berikutnya",
+      "materialPickerSelected": "Dipilih",
+      "materialPickerPageCount": "Total {total} · {page} di halaman ini",
+      "materialPickerSelectPage": "Pilih halaman ini",
+      "materialPickerUsedHint": "Gambar yang ditambahkan akan ditandai terpakai",
+      "materialPickerEmptySelection": "Klik gambar untuk memilih",
+      "materialPickerRemove": "Hapus"
     }
   },
   "tiktokCreative": {

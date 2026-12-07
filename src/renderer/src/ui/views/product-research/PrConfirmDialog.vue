@@ -39,5 +39,5 @@ const emit = defineEmits<{ close: []; confirm: [] }>()
 </template>
 
 <style scoped>
-.confirm-icon--danger { background: color-mix(in srgb, var(--theme-tone-red) 14%, transparent); border-color: color-mix(in srgb, var(--theme-tone-red) 40%, transparent); color: var(--theme-tone-red); }
+.confirm-icon--danger { color: var(--theme-tone-red); }
 </style>

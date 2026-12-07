@@ -1554,3 +1554,14 @@
 .product-picker-button:hover { border-color: color-mix(in srgb, var(--theme-accent) 44%, transparent); }
 .product-picker-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
 .batch-delete-button { color: var(--theme-tone-red); border-color: color-mix(in srgb, var(--theme-tone-red) 24%, transparent); }
+
+
+/* 重试设置 / 视频预览：统一 .vg-dialog 外壳 */
+.lp-retry-dialog { max-width: 520px; }
+.lp-retry-dialog__fields { display: grid; }
+.lp-retry-dialog__fields .live-photo-retry-settings-field + .live-photo-retry-settings-field { border-top-width: 0; }
+.lp-video-dialog { max-width: 940px; }
+.lp-video-dialog__body { padding: 16px 24px; }
+.lp-video-dialog__body .live-photo-video-dialog__player { min-height: 280px; max-height: 64vh; border-radius: 10px; background: #000; }
+.lp-video-dialog__meta { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--theme-text-muted); font-size: 13px; }
+.lp-video-dialog .vg-dialog__foot-actions .vg-btn { display: inline-flex; align-items: center; gap: 6px; }

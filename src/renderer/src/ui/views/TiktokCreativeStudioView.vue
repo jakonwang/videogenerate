@@ -6,6 +6,7 @@ import { useI18n } from "vue-i18n";
 import { openAssetLibraryPicker } from "@/lib/assetLibraryPicker";
 import BatchDeleteDialog from "../components/BatchDeleteDialog.vue";
 import ProductSelectDialog from "../components/ProductSelectDialog.vue";
+import MaterialPickerDialog, { type MaterialPickerItem } from "../components/MaterialPickerDialog.vue";
 import StyleReferenceCard, { type StyleReference } from "../components/StyleReferenceCard.vue";
 import RuntimeLogDialog from "../components/RuntimeLogDialog.vue";
 import StillPickDialog, { type StillPickSource } from "./live-photo/StillPickDialog.vue";
@@ -140,7 +141,6 @@ const styleProductPickerOpen = ref(false);
 const productPickerOpen = ref(false);
 const accountDialogOpen = ref(false);
 const materialDialogOpen = ref(false);
-const materialFilter = ref<"all" | "unused" | "used">("unused");
 const retrySettingsOpen = ref(false);
 const retrySettingsBusy = ref(false);
 const creativeSettings = ref({ imageRetryLimit: 2, qualityCheckerEnabled: true });
@@ -592,11 +592,14 @@ const derivedMaterials = computed(() =>
       item.materialOrigin === "derived" && Boolean(item.localImagePath?.trim()),
   ),
 );
-const filteredDerivedMaterials = computed(() => {
-  if (materialFilter.value === "used") return derivedMaterials.value.filter((item) => item.usageStatus === "used");
-  if (materialFilter.value === "unused") return derivedMaterials.value.filter((item) => item.usageStatus !== "used");
-  return derivedMaterials.value;
-});
+const materialPickerItems = computed<MaterialPickerItem[]>(() =>
+  derivedMaterials.value.map((item) => ({
+    id: item.id,
+    src: previewSrc(item.localImagePath),
+    name: fileName(item.localImagePath),
+    used: item.usageStatus === "used",
+  })),
+);
 const allShots = computed(() =>
   tasks.value
     .flatMap((task) => task.shots.map((shot) => ({ task, shot })))
@@ -1265,14 +1268,7 @@ async function pickReferenceImagesFromAssetLibrary() {
 async function openMaterialPicker() {
   await loadMaterials();
   selectedMaterialIds.value = [];
-  materialFilter.value = "unused";
   materialDialogOpen.value = true;
-}
-function toggleMaterial(id: string) {
-  if (!filteredDerivedMaterials.value.some((item) => item.id === id)) return;
-  selectedMaterialIds.value = selectedMaterialIds.value.includes(id)
-    ? selectedMaterialIds.value.filter((item) => item !== id)
-    : [...selectedMaterialIds.value, id];
 }
 async function addMaterials() {
   const selected = derivedMaterials.value.filter((item) => selectedMaterialIds.value.includes(item.id))
@@ -3201,50 +3197,50 @@ onBeforeUnmount(() => {
     </div>
     <div
       v-if="publisherCredentialOpen"
-      class="publisher-credential-modal"
+      class="vg-scope vg-backdrop pub-dialog-backdrop"
       @click.self="publisherCredentialOpen = false"
     >
-      <section class="publisher-credential-modal__panel" role="dialog" aria-modal="true" aria-labelledby="publisher-credential-title">
-        <header class="publisher-credential-modal__head">
-          <div class="publisher-credential-modal__icon"><KeyRound class="h-5 w-5" /></div>
-          <div>
-            <h2 id="publisher-credential-title">CreatOK API 连接</h2>
-            <p>管理发布账号连接和 TikTok Shop 发布权限。</p>
+      <section class="vg-dialog pub-credential-dialog" role="dialog" aria-modal="true" aria-labelledby="publisher-credential-title">
+        <header class="vg-dialog__head">
+          <div class="vg-dialog__title">
+            <span class="vg-dialog__title-icon"><KeyRound /></span>
+            <div>
+              <h2 id="publisher-credential-title">CreatOK API 连接</h2>
+              <p>管理发布账号连接和 TikTok Shop 发布权限。</p>
+            </div>
           </div>
-          <button
-            class="publisher-credential-modal__close"
-            type="button"
-            aria-label="关闭"
-            @click="publisherCredentialOpen = false"
-          ><X class="h-4 w-4" /></button>
+          <button class="vg-icon-btn" type="button" aria-label="关闭" @click="publisherCredentialOpen = false"><X :size="20" /></button>
         </header>
-        <div class="publisher-credential-modal__status" :class="{ ready: publisherConfigured }">
-          <span class="publisher-credential-modal__status-dot"></span>
-          <div>
-            <strong>{{ publisherConfigured ? "已连接" : "未连接" }}</strong>
-            <small>{{ publisherConfigured ? (publisherMaskedKey || "API Key 已安全保存") : "请输入 CreatOK API Key 以连接发布服务" }}</small>
+        <div class="vg-dialog__body">
+          <div class="publisher-credential-modal__status" :class="{ ready: publisherConfigured }">
+            <span class="publisher-credential-modal__status-dot"></span>
+            <div>
+              <strong>{{ publisherConfigured ? "已连接" : "未连接" }}</strong>
+              <small>{{ publisherConfigured ? (publisherMaskedKey || "API Key 已安全保存") : "请输入 CreatOK API Key 以连接发布服务" }}</small>
+            </div>
           </div>
+          <label class="publisher-credential-modal__field">
+            <span>CreatOK API Key</span>
+            <input
+              v-model="publisherKey"
+              type="password"
+              autocomplete="new-password"
+              placeholder="粘贴 API Key"
+            />
+          </label>
+          <p class="publisher-credential-modal__hint">密钥只保存在本机安全存储中，不会显示完整内容。</p>
         </div>
-        <label class="publisher-credential-modal__field">
-          <span>CreatOK API Key</span>
-          <input
-            v-model="publisherKey"
-            type="password"
-            autocomplete="new-password"
-            placeholder="粘贴 API Key"
-          />
-        </label>
-        <p class="publisher-credential-modal__hint">密钥只保存在本机安全存储中，不会显示完整内容。</p>
-        <footer class="publisher-credential-modal__actions">
+        <footer class="vg-dialog__foot">
           <button
             v-if="publisherConfigured"
-            class="publisher-credential-modal__danger"
+            class="vg-btn pub-dialog__danger-link"
             type="button"
             @click="clearPublisherKey"
           >清除密钥</button>
-          <span></span>
-          <button class="publisher-credential-modal__secondary" type="button" @click="testPublisherKey">测试连接</button>
-          <button class="publisher-credential-modal__primary" type="button" @click="savePublisherKey">保存并验证</button>
+          <div class="vg-dialog__foot-actions">
+            <button class="vg-btn" type="button" @click="testPublisherKey">测试连接</button>
+            <button class="vg-btn vg-btn--primary" type="button" @click="savePublisherKey">保存并验证</button>
+          </div>
         </footer>
       </section>
     </div>
@@ -5544,66 +5540,18 @@ onBeforeUnmount(() => {
       </section>
     </div>
 
-    <div v-if="materialDialogOpen" class="live-subtitle-dialog">
-      <div class="live-subtitle-dialog__panel">
-        <div class="live-subtitle-dialog__head">
-          <div class="live-subtitle-dialog__titleblock">
-            <strong>{{ tr("autoUi.k_2d9e0489e21f") }}</strong>
-            <p>{{ tr("tiktokCreative.material.derivedOnly") }}</p>
-          </div>
-          <button
-            class="live-subtitle-dialog__close"
-            type="button"
-            @click="materialDialogOpen = false"
-          >
-            <X class="h-4 w-4" />
-          </button>
-        </div>
-        <div class="material-picker-toolbar">
-          <div class="material-picker-tabs" role="tablist" :aria-label="tr('tiktokCreative.material.filterLabel')">
-            <button type="button" :class="{ active: materialFilter === 'all' }" @click="materialFilter = 'all'">
-              {{ tr("tiktokCreative.material.filterAll") }} <span>{{ derivedMaterials.length }}</span>
-            </button>
-            <button type="button" :class="{ active: materialFilter === 'unused' }" @click="materialFilter = 'unused'">
-              {{ tr("livePhoto.workspace.materialUnused") }} <span>{{ derivedMaterials.filter((item) => item.usageStatus !== 'used').length }}</span>
-            </button>
-            <button type="button" :class="{ active: materialFilter === 'used' }" @click="materialFilter = 'used'">
-              {{ tr("livePhoto.workspace.materialUsed") }} <span>{{ derivedMaterials.filter((item) => item.usageStatus === 'used').length }}</span>
-            </button>
-          </div>
-          <span class="material-picker-selection">{{ selectedMaterialIds.length }} {{ tr("tiktokCreative.material.selected") }}</span>
-        </div>
-        <div class="material-grid">
-          <button
-            v-for="material in filteredDerivedMaterials"
-            :key="material.id"
-            class="material-card"
-            :class="{ active: selectedMaterialIds.includes(material.id) }"
-            type="button"
-            @click="toggleMaterial(material.id)"
-          >
-            <img
-              :src="previewSrc(material.localImagePath)"
-              alt="material"
-            /><span>{{ fileName(material.localImagePath) }}</span><small class="material-usage-badge" :class="{ used: material.usageStatus === 'used' }">
-              {{ material.usageStatus === 'used' ? tr("livePhoto.workspace.materialUsed") : tr("livePhoto.workspace.materialUnused") }}
-            </small>
-          </button>
-        </div>
-        <div v-if="!derivedMaterials.length" class="material-grid-empty">{{ tr("tiktokCreative.material.empty") }}</div>
-        <div class="dialog-actions">
-          <button
-            class="ghost-button"
-            type="button"
-            @click="materialDialogOpen = false"
-          >
-            {{ tr("autoUi.k_4d0b4688c787") }}</button
-          ><button class="primary-button" type="button" @click="addMaterials">
-            {{ tr("autoUi.k_556b607baa1d") }}
-          </button>
-        </div>
-      </div>
-    </div>
+    <MaterialPickerDialog
+      v-model:selected="selectedMaterialIds"
+      :open="materialDialogOpen"
+      :items="materialPickerItems"
+      :title="tr('autoUi.k_2d9e0489e21f')"
+      :description="tr('tiktokCreative.material.derivedOnly')"
+      :confirm-label="tr('autoUi.k_556b607baa1d')"
+      :empty-text="tr('tiktokCreative.material.empty')"
+      test-id-prefix="tiktok-creative"
+      @close="materialDialogOpen = false"
+      @confirm="addMaterials"
+    />
     <div
       v-if="retrySettingsOpen"
       class="live-subtitle-dialog"
@@ -6189,65 +6137,72 @@ onBeforeUnmount(() => {
     </section>
     <div
       v-if="publisherConfirmOpen"
-      class="publisher-confirm-modal"
+      class="vg-scope vg-backdrop pub-dialog-backdrop"
       @click.self="cancelPublisherConfirm"
     >
-      <div
-        class="publisher-confirm-modal__panel"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="publisher-confirm-title"
-      >
-        <header class="publisher-confirm-modal__header">
-          <div class="publisher-confirm-modal__icon">
-            <Send class="h-5 w-5" />
+      <section class="vg-dialog pub-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="publisher-confirm-title">
+        <header class="vg-dialog__head">
+          <div class="vg-dialog__title">
+            <span class="vg-dialog__title-icon"><Send /></span>
+            <div>
+              <h2 id="publisher-confirm-title">确认提交发布？</h2>
+              <p>提交后，已接受的任务会从待发布列表中移除。</p>
+            </div>
           </div>
-          <div>
-            <h3 id="publisher-confirm-title">确认提交发布？</h3>
-            <p>提交后，已接受的任务会从待发布列表中移除。</p>
-          </div>
+          <button class="vg-icon-btn" type="button" aria-label="关闭" @click="cancelPublisherConfirm"><X :size="20" /></button>
         </header>
-        <div class="publisher-confirm-modal__summary">
-          <span>本次提交</span>
-          <strong>{{ publisherConfirmCount }}<small>个视频</small></strong>
+        <div class="vg-dialog__body">
+          <div class="publisher-confirm-modal__summary">
+            <span>本次提交</span>
+            <strong>{{ publisherConfirmCount }}<small>个视频</small></strong>
+          </div>
+          <div class="publisher-confirm-modal__notice">
+            <Clock3 class="h-4 w-4" />
+            <span>排期任务也会立即标记为已发布，实际发布时间以 TikTok 设置为准。</span>
+          </div>
         </div>
-        <div class="publisher-confirm-modal__notice">
-          <Clock3 class="h-4 w-4" />
-          <span>排期任务也会立即标记为已发布，实际发布时间以 TikTok 设置为准。</span>
-        </div>
-        <footer class="publisher-confirm-modal__actions">
-          <button type="button" @click="cancelPublisherConfirm">返回检查</button>
-          <button type="button" class="primary" @click="confirmPublisherSubmit">
-            <Send class="h-4 w-4" />确认提交
-          </button>
+        <footer class="vg-dialog__foot">
+          <div class="vg-dialog__foot-actions">
+            <button class="vg-btn" type="button" @click="cancelPublisherConfirm">返回检查</button>
+            <button class="vg-btn vg-btn--primary" type="button" @click="confirmPublisherSubmit">
+              <Send :size="16" />确认提交
+            </button>
+          </div>
         </footer>
-      </div>
+      </section>
     </div>
     <div
       v-if="publisherDeleteTarget"
-      class="publisher-delete-modal"
+      class="vg-scope vg-backdrop pub-dialog-backdrop"
       @click.self="cancelPublisherDelete"
     >
-      <div class="publisher-delete-modal__panel" role="dialog" aria-modal="true" aria-labelledby="publisher-delete-title">
-        <div class="publisher-delete-modal__icon">
-          <Trash2 class="h-5 w-5" />
-        </div>
-        <div class="publisher-delete-modal__content">
-          <h3 id="publisher-delete-title">删除这条发布任务？</h3>
-          <p>只从发布列表里移除，原视频文件会保留。删除后无法撤销。</p>
+      <section class="vg-dialog pub-delete-dialog" role="alertdialog" aria-modal="true" aria-labelledby="publisher-delete-title">
+        <header class="vg-dialog__head">
+          <div class="vg-dialog__title">
+            <span class="vg-dialog__title-icon pub-dialog__icon--danger"><Trash2 /></span>
+            <div>
+              <h2 id="publisher-delete-title">删除这条发布任务？</h2>
+              <p>只从发布列表里移除，原视频文件会保留。删除后无法撤销。</p>
+            </div>
+          </div>
+          <button class="vg-icon-btn" type="button" aria-label="关闭" @click="cancelPublisherDelete"><X :size="20" /></button>
+        </header>
+        <div class="vg-dialog__body">
           <div class="publisher-delete-modal__file">
             <img v-if="publisherPosterSrc(publisherDeleteTarget)" :src="publisherPosterSrc(publisherDeleteTarget)" alt="" />
             <span v-else></span>
             <small :title="publisherDeleteTarget.sourceVideoPath">{{ fileName(publisherDeleteTarget.sourceVideoPath) }}</small>
           </div>
         </div>
-        <div class="publisher-delete-modal__actions">
-          <button type="button" @click="cancelPublisherDelete">取消</button>
-          <button type="button" class="danger" @click="confirmPublisherDelete">
-            <Trash2 class="h-4 w-4" />删除
-          </button>
-        </div>
-      </div>
+        <footer class="vg-dialog__foot">
+          <div class="vg-dialog__foot-actions">
+            <button class="vg-btn" type="button" @click="cancelPublisherDelete">取消</button>
+            <button class="vg-btn pub-dialog__danger" type="button" @click="confirmPublisherDelete">
+              <Trash2 :size="16" />删除
+            </button>
+          </div>
+        </footer>
+      </section>
     </div>
     <GeelarkConnectDialog :open="geelarkOpen" @close="geelarkOpen = false" @changed="onGeelarkChanged" />
     <PublishLocalizeDialog
@@ -6273,72 +6228,53 @@ onBeforeUnmount(() => {
     />
     <div
       v-if="publisherStatusDetail"
-      class="publisher-status-modal"
+      class="vg-scope vg-backdrop pub-dialog-backdrop"
       @click.self="closePublisherStatusDetail"
     >
-      <div
-        class="publisher-status-modal__panel"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="publisher-status-title"
-      >
-        <div class="publisher-status-modal__header">
-          <div
-            class="publisher-status-modal__icon"
-            :class="`state-${publisherStatusDetail.state}`"
-          >
-            <AlertTriangle
-              v-if="publisherStatusDetail.state === 'failed' || publisherStatusDetail.state === 'result_unknown'"
-              class="h-5 w-5"
-            />
-            <CheckCircle2
-              v-else-if="publisherStatusDetail.state === 'published'"
-              class="h-5 w-5"
-            />
-            <Clock3 v-else class="h-5 w-5" />
+      <section class="vg-dialog pub-status-dialog" role="dialog" aria-modal="true" aria-labelledby="publisher-status-title">
+        <header class="vg-dialog__head">
+          <div class="vg-dialog__title">
+            <span class="vg-dialog__title-icon publisher-status-modal__icon" :class="`state-${publisherStatusDetail.state}`">
+              <AlertTriangle v-if="publisherStatusDetail.state === 'failed' || publisherStatusDetail.state === 'result_unknown'" />
+              <CheckCircle2 v-else-if="publisherStatusDetail.state === 'published'" />
+              <Clock3 v-else />
+            </span>
+            <div>
+              <h2 id="publisher-status-title">{{ publisherStateLabel(publisherStatusDetail.state) }}</h2>
+              <p>{{ fileName(publisherStatusDetail.sourceVideoPath) }}</p>
+            </div>
           </div>
-          <div>
-            <div class="publisher-status-modal__eyebrow">PUBLISH STATUS</div>
-            <h3 id="publisher-status-title">{{ publisherStateLabel(publisherStatusDetail.state) }}</h3>
+          <button class="vg-icon-btn" type="button" aria-label="关闭状态详情" title="关闭" @click="closePublisherStatusDetail"><X :size="20" /></button>
+        </header>
+        <div class="vg-dialog__body">
+          <dl class="publisher-status-modal__details">
+            <div>
+              <dt>发布时间</dt>
+              <dd>{{ formatPublisherSchedule(publisherStatusDetail.scheduleAt) }}</dd>
+            </div>
+            <div v-if="publisherStatusDetail.remoteJobId">
+              <dt>远端任务</dt>
+              <dd>{{ publisherStatusDetail.remoteJobId }}</dd>
+            </div>
+            <div v-if="publisherStatusDetail.connectionUid">
+              <dt>发布账号</dt>
+              <dd>{{ publisherStatusDetail.connectionUid }}</dd>
+            </div>
+          </dl>
+          <div v-if="publisherFriendlyError(publisherStatusDetail)" class="publisher-status-modal__error">
+            <AlertTriangle class="h-4 w-4" />
+            <p>
+              <b>{{ publisherFriendlyError(publisherStatusDetail) }}</b>
+              <small v-if="publisherErrorText(publisherStatusDetail)" class="publisher-status-modal__raw">{{ publisherErrorText(publisherStatusDetail) }}</small>
+            </p>
           </div>
-          <button
-            type="button"
-            class="publisher-status-modal__close"
-            aria-label="关闭状态详情"
-            title="关闭"
-            @click="closePublisherStatusDetail"
-          >
-            <X class="h-4 w-4" />
-          </button>
         </div>
-        <div class="publisher-status-modal__file">
-          {{ fileName(publisherStatusDetail.sourceVideoPath) }}
-        </div>
-        <dl class="publisher-status-modal__details">
-          <div>
-            <dt>发布时间</dt>
-            <dd>{{ formatPublisherSchedule(publisherStatusDetail.scheduleAt) }}</dd>
+        <footer class="vg-dialog__foot">
+          <div class="vg-dialog__foot-actions">
+            <button class="vg-btn vg-btn--primary" type="button" @click="closePublisherStatusDetail">关闭</button>
           </div>
-          <div v-if="publisherStatusDetail.remoteJobId">
-            <dt>远端任务</dt>
-            <dd>{{ publisherStatusDetail.remoteJobId }}</dd>
-          </div>
-          <div v-if="publisherStatusDetail.connectionUid">
-            <dt>发布账号</dt>
-            <dd>{{ publisherStatusDetail.connectionUid }}</dd>
-          </div>
-        </dl>
-        <div v-if="publisherFriendlyError(publisherStatusDetail)" class="publisher-status-modal__error">
-          <AlertTriangle class="h-4 w-4" />
-          <p>
-            <b>{{ publisherFriendlyError(publisherStatusDetail) }}</b>
-            <small v-if="publisherErrorText(publisherStatusDetail)" class="publisher-status-modal__raw">{{ publisherErrorText(publisherStatusDetail) }}</small>
-          </p>
-        </div>
-        <div class="publisher-status-modal__actions">
-          <button type="button" @click="closePublisherStatusDetail">关闭</button>
-        </div>
-      </div>
+        </footer>
+      </section>
     </div>
 </template>
 
