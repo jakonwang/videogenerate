@@ -757,14 +757,87 @@ export async function splitAnalysisBoard(boardPath: string, outDir: string) {
   for (let r = 0; r < rows; r += 1) {
     for (let c = 0; c < cols; c += 1) {
       const padX = Math.round(cellW * 0.03)
-      const top = r * cellH + Math.round(cellH * 0.14)
-      const panel = { left: c * cellW + padX, top, width: cellW - padX * 2, height: Math.round(cellH * 0.72) }
+      const cell = { left: c * cellW + padX, top: r * cellH, width: cellW - padX * 2, height: cellH }
+      const span = (await boardCellContentRows(boardPath, cell)) ?? { top: Math.round(cellH * 0.14), bottom: Math.round(cellH * 0.86) }
+      const panel = { left: cell.left, top: cell.top + span.top, width: cell.width, height: Math.max(1, span.bottom - span.top) }
       const file = join(outDir, `view-${r * cols + c + 1}.png`)
       await sharp(boardPath).rotate().extract(panel).png().toFile(file)
       out.push(file)
     }
   }
   return out
+}
+
+/**
+ * 一格里商品占的行范围（相对格子顶部）：只去掉格子上下的文字标签（如「Front View」），商品一点不切。
+ * 以前固定裁掉上下各 14%，标签只在下面时，项链吊坠最底下的钻被切掉、链子也短一截（2026-12-08 D-15）。
+ * 标签 = 最靠上 / 最靠下的一段有墨的行，离商品有空白隔开、不高、但横向够宽（细长的吊坠、链子不会被当成标签）。
+ */
+async function boardCellContentRows(boardPath: string, cell: { left: number; top: number; width: number; height: number }) {
+  try {
+    const { data, info } = await sharp(boardPath).rotate().extract(cell).greyscale().raw().toBuffer({ resolveWithObject: true })
+    const w = info.width
+    const h = info.height
+    const rowInk: number[] = []
+    const rowMin: number[] = []
+    const rowMax: number[] = []
+    for (let y = 0; y < h; y += 1) {
+      let dark = 0
+      let min = w
+      let max = -1
+      for (let x = 0; x < w; x += 1) {
+        if (data[y * w + x] < 215) {
+          dark += 1
+          if (x < min) min = x
+          max = x
+        }
+      }
+      rowInk.push(dark)
+      rowMin.push(min)
+      rowMax.push(max)
+    }
+    // 有墨的行连成段（中间隔一两行空白不算断开）
+    const segments: Array<{ start: number; end: number }> = []
+    const gapAllowed = Math.max(2, Math.round(h * 0.004))
+    for (let y = 0; y < h; y += 1) {
+      if (rowInk[y] < 1) continue
+      const last = segments[segments.length - 1]
+      if (last && y - last.end <= gapAllowed) last.end = y
+      else segments.push({ start: y, end: y })
+    }
+    // 贴着格子边缘的一两行细线是分隔线或隔壁格子露过来的边，不算内容
+    const sliver = Math.max(4, Math.round(h * 0.012))
+    while (segments.length && segments[segments.length - 1].end >= h - 3 && segments[segments.length - 1].end - segments[segments.length - 1].start + 1 <= sliver) segments.pop()
+    while (segments.length && segments[0].start <= 2 && segments[0].end - segments[0].start + 1 <= sliver) segments.shift()
+    if (!segments.length) return null
+    const isLabel = (seg: { start: number; end: number }, neighbour: { start: number; end: number } | undefined, atBottom: boolean) => {
+      if (!neighbour) return false
+      const height = seg.end - seg.start + 1
+      const gap = atBottom ? seg.start - neighbour.end : neighbour.start - seg.end
+      let left = w
+      let right = -1
+      for (let y = seg.start; y <= seg.end; y += 1) {
+        if (rowMax[y] < 0) continue
+        left = Math.min(left, rowMin[y])
+        right = Math.max(right, rowMax[y])
+      }
+      const near = atBottom ? seg.start > h * 0.75 : seg.end < h * 0.25
+      return near && height < h * 0.1 && gap >= h * 0.01 && right - left > w * 0.15
+    }
+    let first = 0
+    let last = segments.length - 1
+    if (isLabel(segments[last], segments[last - 1], true)) last -= 1
+    if (last > first && isLabel(segments[first], segments[first + 1], false)) first += 1
+    if (last < first) return null
+    const margin = Math.round(h * 0.02)
+    const top = Math.max(0, segments[first].start - margin)
+    // 下边留白不能盖到标签上
+    const limit = last < segments.length - 1 ? segments[last + 1].start - 1 : h
+    const bottom = Math.min(limit, segments[last].end + 1 + margin)
+    return bottom - top >= h * 0.2 ? { top, bottom } : null
+  } catch {
+    return null
+  }
 }
 
 /** 分析板是 2 列还是 3 列：比较 1/2 处和 1/3、2/3 处那一条竖带里的「深色像素」比例，分隔处应该几乎是空白 */
