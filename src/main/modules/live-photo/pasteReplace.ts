@@ -825,8 +825,10 @@ export async function pickProductViewByAngle(input: {
           'Ignore design differences; judge only the viewing angle and pose. Prefer a candidate that shows the same number of pieces as Image 0 when angles are similar.',
           'The product is being sold, so its decorated front (stones, charm, logo) must stay visible: never pick a rear or back view unless Image 0 clearly shows the back of the item; between a tilted front view and a tilted rear view, pick the front one.',
           'Do not pick a close-up detail crop.',
+          'The picked photo is cut out and pasted into Image 0, so everything that is not the product comes along: never pick a candidate where the product is held in a hand, touched by fingers, worn on a body, or shown on a model, even when Image 0 itself shows a hand. A product-only shot (on a plain background, a stand or a flat surface) is always better.',
+          'List in "people" every candidate that shows any hand, finger, skin, body part or person.',
           'First COUNT how many pieces of the item are in Image 0 (look carefully: two earrings side by side, overlapping, or one behind the other count as 2).',
-          'Return JSON only: {"count": <1 or 2>, "best": <candidate number 1..N>}',
+          'Return JSON only: {"count": <1 or 2>, "best": <candidate number 1..N>, "ranking": [<all candidate numbers, best first>], "people": [<candidate numbers showing a hand, finger, skin, body or person>]}',
         ].join('\n'),
       },
       { type: 'text', text: 'Image 0:' },
@@ -854,12 +856,19 @@ export async function pickProductViewByAngle(input: {
         const best = Math.round(Number(parsed?.best))
         if (!Number.isFinite(best) || best < 1 || best > input.candidatePaths.length) continue
         const pair = Number(parsed?.count) >= 2 || parsed?.pair === true
-        // 原图是一对、挑的图却只有一只（比如侧面图）：一只会被拉大去填两只的位置。换成有一对的图
+        // 带手、戴在人身上的商品图抠出来会连手一起贴进画面（2026-12-08 项链 D-15：贴出一只张开的手）。
+        // 按排名挑第一张没有人的；全都有人才退回 best
+        const people = new Set(numberList(parsed?.people, input.candidatePaths.length))
+        const ranking = [best, ...numberList(parsed?.ranking, input.candidatePaths.length)]
+        const clean = (i: number) => !people.has(i + 1)
+        let index = clean(best - 1) ? best - 1 : (ranking.map((n) => n - 1).find(clean) ?? input.candidatePaths.findIndex((_, i) => clean(i)))
+        if (index < 0) index = best - 1
+        // 原图是一对、挑的图却只有一只（比如侧面图）：一只会被拉大去填两只的位置。换成有一对的图（同样不要带手的）
         const counts = await Promise.all(input.candidatePaths.map((path) => countProductPieces(path).catch(() => 1)))
-        let index = best - 1
         if (pair && counts[index] < 2) {
-          const pairIndex = counts.findIndex((count) => count >= 2)
-          if (pairIndex >= 0) index = preferredPairIndex(input.candidatePaths, counts) ?? pairIndex
+          const preferred = preferredPairIndex(input.candidatePaths, counts)
+          const pairIndex = preferred !== null && preferred !== undefined && clean(preferred) ? preferred : counts.findIndex((count, i) => count >= 2 && clean(i))
+          if (pairIndex >= 0) index = pairIndex
         }
         return { path: input.candidatePaths[index], pair, index: index + 1 }
       } catch (error) {
@@ -870,6 +879,12 @@ export async function pickProductViewByAngle(input: {
   } catch {
     return null
   }
+}
+
+/** 对话模型回的候选编号数组：只留 1..max 的整数，去重 */
+function numberList(value: unknown, max: number) {
+  if (!Array.isArray(value)) return []
+  return [...new Set(value.map((v) => Math.round(Number(v))).filter((n) => Number.isFinite(n) && n >= 1 && n <= max))]
 }
 
 /**
