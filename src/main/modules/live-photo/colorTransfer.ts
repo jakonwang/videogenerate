@@ -25,6 +25,7 @@ export function transferSceneTone(input: {
   const gw = Math.ceil(w / step)
   const gh = Math.ceil(h / step)
   const weight = new Float32Array(gw * gh)
+  const changed = new Float32Array(gw * gh)
   const diff = [0, 1, 2].map(() => new Float32Array(gw * gh))
   for (let gy = 0; gy < gh; gy += 1) {
     for (let gx = 0; gx < gw; gx += 1) {
@@ -38,7 +39,10 @@ export function transferSceneTone(input: {
           const d1 = reference[i * 3 + 1] - ai[i * 3 + 1]
           const d2 = reference[i * 3 + 2] - ai[i * 3 + 2]
           // 差得太多 = 内容不一样（旧商品被擦掉、新商品、AI 改了形状），不是调色，不看
-          if ((Math.abs(d0) + Math.abs(d1) + Math.abs(d2)) / 3 > 45) continue
+          if ((Math.abs(d0) + Math.abs(d1) + Math.abs(d2)) / 3 > 45) {
+            changed[gy * gw + gx] += 1
+            continue
+          }
           sum[0] += d0
           sum[1] += d1
           sum[2] += d2
@@ -49,6 +53,27 @@ export function transferSceneTone(input: {
       weight[g] = count
       for (let c = 0; c < 3; c += 1) diff[c][g] = sum[c]
     }
+  }
+  // 内容改过的地方周围一圈也不看：旧吊坠边缘颜色差得不够多，会把旧商品的颜色（紫色）带回来（2026-12-08 D-15）
+  const cellPixels = step * step
+  const ring = 2
+  const skip = new Uint8Array(gw * gh)
+  for (let gy = 0; gy < gh; gy += 1) {
+    for (let gx = 0; gx < gw; gx += 1) {
+      if (changed[gy * gw + gx] <= cellPixels * 0.02) continue
+      for (let dy = -ring; dy <= ring; dy += 1) {
+        for (let dx = -ring; dx <= ring; dx += 1) {
+          const y = gy + dy
+          const x = gx + dx
+          if (y >= 0 && y < gh && x >= 0 && x < gw) skip[y * gw + x] = 1
+        }
+      }
+    }
+  }
+  for (let g = 0; g < gw * gh; g += 1) {
+    if (!skip[g]) continue
+    weight[g] = 0
+    for (let c = 0; c < 3; c += 1) diff[c][g] = 0
   }
   const total = weight.reduce((a, b) => a + b, 0)
   if (total < n * 0.05) return ai

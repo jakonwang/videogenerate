@@ -18,7 +18,7 @@ import type { ModelCredentials } from '../clone/types'
 import { toPublicUrlViaQiniu } from '../clone/qiniu'
 import { withUsageCharge } from '../clone/usageMeter'
 import type { LivePhotoProductPlacement, LivePhotoProductViewCheck, LivePhotoProductViewKind, LivePhotoReplacementRegion } from './types'
-import { compositeLivePhotoReplacementCrop, prepareLivePhotoReplacementCrop } from './replacementRegion'
+import { compositeLivePhotoReplacementCrop, nearestImageAspectRatio, prepareLivePhotoReplacementCrop } from './replacementRegion'
 import { extractJsonObjectText, extractModelMessageContent } from '../clone/aiResponse'
 
 let sharp: any
@@ -480,7 +480,7 @@ export async function eraseRegionProduct(input: {
 }) {
   const cropPath = input.outputPath.replace(/\.png$/i, '-crop.png')
   const aiPath = input.outputPath.replace(/\.png$/i, '-ai.png')
-  const crop = await prepareLivePhotoReplacementCrop({ scenePath: input.scenePath, outputPath: cropPath, region: input.region })
+  const crop = await prepareLivePhotoReplacementCrop({ scenePath: input.scenePath, outputPath: cropPath, region: input.region, coverTarget: true })
   const { model } = await generateWithGrs({
     credentials: input.credentials,
     prompt: [
@@ -489,7 +489,7 @@ export async function eraseRegionProduct(input: {
       'Do not add any new jewelry or object. Keep everything else exactly the same: same shapes, hair strands, lighting, framing, and crop.',
     ].join('\n'),
     imagePaths: [cropPath],
-    aspectRatio: '1:1',
+    aspectRatio: nearestImageAspectRatio(crop.geometry.context.width, crop.geometry.context.height),
     outputPath: aiPath,
     uploadKeyPrefix: 'grsai-input/live-photo/erase',
   })

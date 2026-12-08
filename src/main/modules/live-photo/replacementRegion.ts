@@ -138,6 +138,11 @@ export function resolveLivePhotoReplacementGeometry(input: {
   region: LivePhotoReplacementRegion
   imageWidth: number
   imageHeight: number
+  /**
+   * 交给 AI 的那块必须盖住整个商品框：盖不住就整张图交给 AI（不再强制正方形）。
+   * 擦除用：手里捏着的长项链框比正方形高，方块外面的链子擦不掉，贴回后指缝和手下面还留着旧链子（2026-12-08 D-15）
+   */
+  coverTarget?: boolean
 }): LivePhotoReplacementGeometry {
   const imageWidth = Math.max(1, Math.round(input.imageWidth))
   const imageHeight = Math.max(1, Math.round(input.imageHeight))
@@ -149,7 +154,10 @@ export function resolveLivePhotoReplacementGeometry(input: {
   const bottom = clamp(Math.ceil((normalized.y + normalized.height) * imageHeight), top + 1, imageHeight)
   const target = { left, top, width: right - left, height: bottom - top }
   const shortSide = Math.min(imageWidth, imageHeight)
-  const context = expandedBounds(target, imageWidth, imageHeight, 3, true, shortSide * MIN_CONTEXT_SHORT_SIDE_RATIO)
+  let context = expandedBounds(target, imageWidth, imageHeight, 3, true, shortSide * MIN_CONTEXT_SHORT_SIDE_RATIO)
+  if (input.coverTarget && !containsWithMargin(context, target, Math.round(shortSide * 0.03), imageWidth, imageHeight)) {
+    context = { left: 0, top: 0, width: imageWidth, height: imageHeight }
+  }
   const writeback = intersectBounds(
     expandedBounds(target, imageWidth, imageHeight, 2.4, false, context.width * MIN_WRITEBACK_CONTEXT_RATIO),
     context,
@@ -165,10 +173,27 @@ export function resolveLivePhotoReplacementGeometry(input: {
   }
 }
 
+/** inner 是否在 outer 里面、四周至少留 margin（贴着整张图边的那一侧不用留） */
+function containsWithMargin(outer: LivePhotoPixelBounds, inner: LivePhotoPixelBounds, margin: number, imageWidth: number, imageHeight: number) {
+  const leftOk = outer.left === 0 || inner.left - outer.left >= margin
+  const topOk = outer.top === 0 || inner.top - outer.top >= margin
+  const rightOk = outer.left + outer.width === imageWidth || outer.left + outer.width - (inner.left + inner.width) >= margin
+  const bottomOk = outer.top + outer.height === imageHeight || outer.top + outer.height - (inner.top + inner.height) >= margin
+  return leftOk && topOk && rightOk && bottomOk && inner.left >= outer.left && inner.top >= outer.top && inner.left + inner.width <= outer.left + outer.width && inner.top + inner.height <= outer.top + outer.height
+}
+
+/** 出图接口支持的比例里最接近 width:height 的 */
+export function nearestImageAspectRatio(width: number, height: number) {
+  const options: Array<[string, number]> = [['1:1', 1], ['3:4', 3 / 4], ['4:3', 4 / 3], ['2:3', 2 / 3], ['3:2', 3 / 2], ['9:16', 9 / 16], ['16:9', 16 / 9]]
+  const ratio = width / Math.max(1, height)
+  return options.reduce((best, item) => (Math.abs(Math.log(item[1] / ratio)) < Math.abs(Math.log(best[1] / ratio)) ? item : best))[0]
+}
+
 export async function prepareLivePhotoReplacementCrop(input: {
   scenePath: string
   outputPath: string
   region: LivePhotoReplacementRegion
+  coverTarget?: boolean
 }) {
   await ensureSharp()
   try {
@@ -178,6 +203,7 @@ export async function prepareLivePhotoReplacementCrop(input: {
       region: input.region,
       imageWidth: metadata.width,
       imageHeight: metadata.height,
+      coverTarget: input.coverTarget,
     })
     await mkdir(dirname(input.outputPath), { recursive: true })
     await sharp(input.scenePath, { failOn: 'error' })
