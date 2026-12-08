@@ -1,5 +1,14 @@
 import type { LivePhotoItem } from './live-photo/types'
 
+/**
+ * 耳环、戒指：融合时按参考图里原商品的姿态重画，不看摆放（和主进程 shouldReposeSmallProduct 一致），
+ * 界面上不给「生成前让我确认」「调整摆放」
+ */
+export function isPoseRedrawnProductType(type?: string) {
+  const value = String(type || '').trim().toLowerCase()
+  return /^(earring|ring)s?$/.test(value) || /耳|戒指/.test(value)
+}
+
 export type ProductImageAsset = {
   id: string
   productId: string

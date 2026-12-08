@@ -9,6 +9,7 @@
  * 实测（2026-11-27）：只靠提示词限定大小，模型会把商品画大还会改款；先贴好再融合，大小、位置、款式都能保住。
  */
 import { transferSceneTone } from './colorTransfer'
+import { harmonizePlacedProduct, type HarmonizeReport } from './productHarmonize'
 import { createHash } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { mkdir, readFile, rename, unlink } from 'node:fs/promises'
@@ -547,6 +548,13 @@ export async function integratePlacedProduct(input: {
   interactionMode?: string
   outputDir: string
   count?: number
+  /**
+   * 按旧商品的姿态重画：不让 AI 照着贴好的正面图改，而是给它擦干净的画面 + 原图 + 贴好的图（只看大小和位置），
+   * 让它按旧商品的朝向、倾斜、拿法把新商品画进去。小件（耳环、戒指）斜着、躺着、被夹着时，正面抠图贴上去永远是贴纸
+   */
+  repose?: boolean
+  /** 重画姿态时也给贴好的图看大小（默认给）。给了 AI 会照它的摆法画：一对并排、立着，跟原图斜着交叠、平躺对不上 */
+  reposeWithGuide?: boolean
 }) {
   await ensureSharp()
   const meta = await sharp(input.guidePath).metadata()
@@ -558,8 +566,9 @@ export async function integratePlacedProduct(input: {
   const right = Math.max(region.left + region.width, input.productBounds.left + input.productBounds.width)
   const bottom = Math.max(region.top + region.height, input.productBounds.top + input.productBounds.height)
   const union = { left, top, width: right - left, height: bottom - top }
-  // 交给 AI 的是商品周围一块正方形（至少画面短边的 45%）：AI 出 1:1 的图，缩回去不变形，贴回时不会错位
-  const side = Math.round(Math.min(W, H, Math.max(Math.max(union.width, union.height) * 3, Math.min(W, H) * 0.45)))
+  // 交给 AI 的是商品周围一块正方形：AI 出 1:1 的图，缩回去不变形，贴回时不会错位。
+  // 以前至少取短边的 45%，耳环、戒指在里面只占一小点，AI 不去动它，成品就是贴纸（2026-12-08 测评集）；改成至少 32%
+  const side = Math.round(Math.min(W, H, Math.max(Math.max(union.width, union.height) * 2.4, Math.min(W, H) * 0.32)))
   const crop = {
     left: Math.round(Math.min(W - side, Math.max(0, union.left + union.width / 2 - side / 2))),
     top: Math.round(Math.min(H - side, Math.max(0, union.top + union.height / 2 - side / 2))),
@@ -570,15 +579,51 @@ export async function integratePlacedProduct(input: {
   const stamp = Date.now()
   const guideCrop = join(input.outputDir, `integrate-${stamp}-guide.png`)
   const originalCrop = join(input.outputDir, `integrate-${stamp}-original.png`)
-  await sharp(input.guidePath).extract(crop).png().toFile(guideCrop)
   await sharp(input.referenceScenePath).rotate().resize(W, H, { fit: 'fill' }).extract(crop).png().toFile(originalCrop)
   const cropMask = await sharp(input.productMaskPath).resize(W, H, { fit: 'fill' }).extract(crop).extractChannel(0).png().toBuffer()
-  const prompt = [
+  // 先把贴上去的商品按原图旧商品的清晰度、明暗、颗粒调一遍（不改款式），AI 拿到的就不是一张锐利的抠图
+  let harmonize: HarmonizeReport | undefined
+  try {
+    const raw = async (img: any) => img.extract(crop).removeAlpha().raw().toBuffer()
+    const result = await harmonizePlacedProduct({
+      sharp,
+      guide: await raw(sharp(input.guidePath)),
+      original: await raw(sharp(input.referenceScenePath).rotate().resize(W, H, { fit: 'fill' })),
+      erased: await raw(sharp(input.erasedScenePath).rotate().resize(W, H, { fit: 'fill' })),
+      productMask: await sharp(cropMask).extractChannel(0).raw().toBuffer(),
+      width: side,
+      height: side,
+      oldRegion: { left: region.left - crop.left, top: region.top - crop.top, width: region.width, height: region.height },
+    })
+    harmonize = result.report
+    await sharp(result.image, { raw: { width: side, height: side, channels: 3 } }).png().toFile(guideCrop)
+  } catch (error) {
+    console.warn('[live-photo] harmonize placed product failed', (error as Error)?.message || error)
+    await sharp(input.guidePath).extract(crop).png().toFile(guideCrop)
+  }
+  const erasedCrop = join(input.outputDir, `integrate-${stamp}-erased.png`)
+  if (input.repose) await sharp(input.erasedScenePath).rotate().resize(W, H, { fit: 'fill' }).extract(crop).removeAlpha().png().toFile(erasedCrop)
+  const withGuide = input.reposeWithGuide !== false
+  const reposePrompt = [
+    'Image 1 is a photo of a scene where the old item has been removed.',
+    'Image 2 is the same scene WITH the old item: it shows exactly where the item is and its POSE: which way it faces, how it is tilted or turned in 3D, whether it lies flat, stands, hangs, is worn, held or pinched, and which parts are hidden behind fingers, ear or skin.',
+    ...(withGuide ? ['Image 3 is a rough flat paste of the new product: use it ONLY for the size and position of the new product, NOT for its pose (it is just a front view pasted flat).'] : []),
+    `Images ${withGuide ? 4 : 3} and after are the real new product from several angles: they are the only source of truth for its design.`,
+    withGuide
+      ? 'Draw the new product into Image 1 at the place of the old item, in the SAME POSE as the old item in Image 2: same orientation, same 3D tilt and perspective, same side toward the camera, the same number of pieces arranged the same way, about the size shown in Image 3.'
+      : 'Draw the new product into Image 1 at the place of the old item, in the SAME POSE as the old item in Image 2: same orientation, same 3D tilt and perspective, same side toward the camera, the same number of pieces arranged the same way (overlapping, lying flat, inserted into slots, two in one ear: exactly like the old ones), each piece about the same size as the old piece it replaces.',
+    interactionInstruction(input.interactionMode, input.productType),
+    'Keep its design EXACTLY as in the product images: same shape, same number and layout of motifs and stones, same colored or enamel parts if present, same hoop or chain form, same metal color. Do not add, remove or change any part. Only its viewing angle may change to match the pose.',
+    'Make it look PHOTOGRAPHED in this scene: the same focus and softness as the old item, the same light direction, color temperature and reflections as the scene, a soft contact shadow where it touches, no outline, halo or cut-out edge.',
+    'Keep everything else exactly as in Image 1: skin, fingers, ear, hair, background, lighting, framing and crop.',
+  ].join('\n')
+  const prompt = input.repose ? reposePrompt : [
     'Image 1 is a photo where the new product has been roughly pasted in as a flat cut-out: its POSITION and overall SIZE are right, but it does not look physically real.',
     'Image 2 is the original photo of the same scene with the old item: it shows how the item is worn, held or placed.',
     'Images 3 and after are the real new product from several angles: they are the only source of truth for its design.',
     `Redraw the new product in Image 1 so it is physically real in the scene. ${interactionInstruction(input.interactionMode, input.productType)}`,
     'Keep its design EXACTLY as in the product images: same shape, same number and layout of motifs and stones, same colored or enamel parts if present, same hoop or chain form, same metal color. Do not add, remove or change any part. Keep one piece or a pair exactly as in Image 1.',
+    'Make it look PHOTOGRAPHED in this scene, not pasted: the same focus and softness as the old item in Image 2, the same light direction, color temperature and reflections as the scene, a soft contact shadow where it touches, no outline, halo, rim or cut-out edge.',
     'Keep the overall size and position as in Image 1, do not enlarge or shrink it.',
     'Keep everything else exactly as in Image 1: skin, fingers, ear, hair, background, lighting, framing and crop.',
   ].join('\n')
@@ -625,7 +670,7 @@ export async function integratePlacedProduct(input: {
         const generated = await generateWithGrs({
           credentials: input.credentials,
           prompt,
-          imagePaths: [guideCrop, originalCrop, ...views],
+          imagePaths: input.repose ? [erasedCrop, originalCrop, ...(withGuide ? [guideCrop] : []), ...views] : [guideCrop, originalCrop, ...views],
           aspectRatio: '1:1',
           outputPath: aiPath,
           uploadKeyPrefix: 'grsai-input/live-photo/integrate',
@@ -634,10 +679,12 @@ export async function integratePlacedProduct(input: {
         // AI 常把整块调亮 / 调暖：先按商品以外的地方把颜色校回原图，贴回去才不会一块深一块浅
         const aiRaw = await sharp(aiPath).resize(side, side, { fit: 'fill' }).removeAlpha().png().toBuffer()
         // 判断「AI 有没有把画面改掉」时先按引导图校色：只是整体调亮 / 调暖不算改掉
-        const aiForDrift = await matchSceneColors({ image: aiRaw, reference: guideCrop, productMask: cropMask })
+        const driftBase = input.repose ? erasedCrop : guideCrop
+        const driftMask = input.repose ? await regionAndProductMask(cropMask, side, { left: union.left - crop.left, top: union.top - crop.top, width: union.width, height: union.height }) : cropMask
+        const aiForDrift = await matchSceneColors({ image: aiRaw, reference: driftBase, productMask: driftMask })
         // 贴回用的把大范围明暗、色调换回原参考图的（AI 把皮肤调亮调粉，只对齐平均值压不下去，旁边的原图就显得发灰，2026-12-08 D-15）
-        const aiCrop = await toneMatchedToOriginal({ image: aiRaw, original: originalCrop, productMask: cropMask, side })
-        const drift = Math.round((await measureSceneDrift({ before: guideCrop, after: aiForDrift, productMask: cropMask })) * 10) / 10
+        const aiCrop = await toneMatchedToOriginal({ image: aiRaw, original: originalCrop, productMask: driftMask, side })
+        const drift = Math.round((await measureSceneDrift({ before: driftBase, after: aiForDrift, productMask: driftMask })) * 10) / 10
         if (drift > MAX_SCENE_DRIFT) {
           console.warn('[live-photo] integrate candidate changed the scene, retrying', index + 1, attempt, drift)
           lastError = `AI 把整块画面改掉了（变化 ${drift}）`
@@ -656,7 +703,27 @@ export async function integratePlacedProduct(input: {
   }))
   const candidates = results.filter((r) => r.path).map(({ path, drift }) => ({ path, drift }))
   if (!candidates.length) throw new Error(results[0]?.error || '融合失败，请重试')
-  return { candidates, model, failed: results.length - candidates.length }
+  return { candidates, model, failed: results.length - candidates.length, harmonize }
+}
+
+/** 耳环、戒指（小件，常斜着、躺着、被手指夹着）：融合时按旧商品姿态重画，不照正面贴图改 */
+export function shouldReposeSmallProduct(productType?: string) {
+  const type = String(productType || '').trim().toLowerCase()
+  return /^(earring|ring)s?$/.test(type) || /耳|戒指/.test(type)
+}
+
+/** 新商品形状 + 原商品和新商品的外框（重画姿态时商品可能画在框里任何地方） */
+async function regionAndProductMask(productMask: Buffer, side: number, box: { left: number; top: number; width: number; height: number }) {
+  const left = Math.max(0, Math.round(box.left))
+  const top = Math.max(0, Math.round(box.top))
+  const width = Math.max(1, Math.min(side - left, Math.round(box.width)))
+  const height = Math.max(1, Math.min(side - top, Math.round(box.height)))
+  const rect = await sharp({ create: { width, height, channels: 3, background: '#ffffff' } }).png().toBuffer()
+  return sharp(await sharp(productMask).resize(side, side, { fit: 'fill' }).toColourspace('srgb').png().toBuffer())
+    .composite([{ input: rect, left, top }])
+    .extractChannel(0)
+    .png()
+    .toBuffer()
 }
 
 /** 融合结果的大范围明暗、色调换回原参考图的（新商品不参与比较），细节保留 AI 的 */

@@ -114,8 +114,9 @@ async function main() {
       qiniuUploadHost: 'https://upload.qiniup.com',
     } as any)
     const product = await productsRepo.upsert({
-      name: 'Paste Earring',
-      type: 'earrings',
+      // 确认摆放、照摆放图融合这条路只有项链、手链走；耳环、戒指见 5b
+      name: 'Paste Necklace',
+      type: 'necklace',
       images: [{ id: 'img-1', productId: 'pending', filePath: productImage, fileName: 'product.png', fileSize: 1, createdAt: Date.now(), updatedAt: Date.now(), isCover: true }],
       coverImagePath: productImage,
       canonicalSourcePath: productImage,
@@ -230,6 +231,33 @@ async function main() {
     })
     assert.equal(cutoutCalls, 1, 'same product image is cut out only once')
     assert.equal(generateBodies.length, 11)
+
+    // 5b) 耳环：选了「生成前让我确认」也不等摆放，融合按原商品姿态重画、不给贴好的图
+    {
+      const earring = await productsRepo.upsert({
+        name: 'Paste Earring',
+        type: 'earrings',
+        images: [{ id: 'img-e', productId: 'pending', filePath: productImage, fileName: 'product.png', fileSize: 1, createdAt: Date.now(), updatedAt: Date.now(), isCover: true }],
+        coverImagePath: productImage,
+        canonicalSourcePath: productImage,
+        canonicalSourceStatus: 'done',
+      } as any)
+      const callsBefore = generateBodies.length
+      const ear: any = await livePhotoService.createFromReference({ referenceImagePath: refImage, productId: earring.id, motionTemplate: 'push_in', videoModelId: 'gaorui:veo_3_1-fl', videoZoomPercent: 0, placementMode: 'confirm' } as any)
+      const earPicking: any = await waitFor('earring awaiting pick', async () => {
+        const item: any = await livePhotoService.get(ear.id)
+        if (item?.packagingStatus === 'failed') throw new Error(`failed: ${item.error}`)
+        if (item?.awaitingPlacement) throw new Error('earring must not wait for placement')
+        return item?.awaitingStillPick ? item : null
+      })
+      assert.equal(earPicking.stillCandidates.length, 3)
+      const integrateBodies = generateBodies.slice(callsBefore).filter((body: any) => /SAME POSE/.test(String(body.prompt)))
+      assert.equal(integrateBodies.length, 3, 'earring integrate redraws in the old item pose')
+      assert.doesNotMatch(String(integrateBodies[0].prompt), /rough flat paste/, 'no placed guide is sent for earrings')
+      assert.equal(paste.shouldReposeSmallProduct('ring'), true)
+      assert.equal(paste.shouldReposeSmallProduct('necklace'), false)
+      assert.equal(paste.shouldReposeSmallProduct('bracelet'), false)
+    }
 
     // 6) 没登录（不能抠图）：新任务回到原来的方式
     paste.setProductCutoutProvider(null)

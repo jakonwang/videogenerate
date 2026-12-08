@@ -53,7 +53,7 @@ async function main() {
 
   const settings = JSON.parse(await readFile(join(DATA_DIR, 'db/clone-settings.json'), 'utf8'))
   // clone-settings.json 里的分析模型可能是旧的，软件实际用的由 --analysis-model 指定
-  const credentials = { ...settings.plaintextCredentials, grsaiAnalysisModel: arg('analysis-model', 'gpt-5.6-sol') }
+  const credentials = { ...settings.plaintextCredentials, grsaiAnalysisModel: arg('analysis-model', 'gpt-5.6-sol'), livePhotoReplaceImageModel: arg('image-model', 'gpt-image-2.6') }
   const products = JSON.parse(await readFile(join(DATA_DIR, 'db/products.json'), 'utf8')).products as any[]
   const cases = (JSON.parse(await readFile(casesPath, 'utf8')) as EvalCase[]).filter((c) => !only.length || only.includes(c.id))
   await mkdir(outDir, { recursive: true })
@@ -187,7 +187,7 @@ async function main() {
         integrated = await paste.integratePlacedProduct({
           credentials, referenceScenePath: c.reference, guidePath, erasedScenePath: erased, productMaskPath: guide.maskPath,
           productViewPaths: views, productType: type, productBounds: guide.bounds, region,
-          interactionMode: located?.interaction?.mode, outputDir: join(dir, 'integrate'),
+          interactionMode: located?.interaction?.mode, outputDir: join(dir, 'integrate'), repose: process.env.REPOSE === '1', reposeWithGuide: process.env.REPOSE_GUIDE !== '0',
         })
         for (const [i, candidate] of integrated.candidates.entries()) await writeFile(join(dir, `cand-${i + 1}.png`), await readFile(candidate.path))
         await writeFile(join(dir, 'final.png'), await readFile(integrated.candidates[0].path))

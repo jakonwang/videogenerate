@@ -17,7 +17,7 @@ import { downloadUrlToFile, isTransientDownloadFailure, withTimeout } from './ar
 import { queryGrsTask, createGrsImageTask } from '../clone/grsai'
 import { syncRemoteTaskResult } from '../clone/unifiedVideo'
 import { productsRepo } from '../products/repo'
-import { canUsePasteReplace, renderPlacementGuide, integratePlacedProduct, checkReferenceSuitability, MIN_PRODUCT_SIZE_PX, eraseRegionProduct, pickProductViewByAngle, resolveCutoutPair, ensureProductCutout, readImageSize, defaultProductPlacement, normalizeProductPlacement, PASTE_STILL_CANDIDATES, splitAnalysisBoard, pasteUsableBoardViews } from './pasteReplace'
+import { canUsePasteReplace, renderPlacementGuide, integratePlacedProduct, shouldReposeSmallProduct, checkReferenceSuitability, MIN_PRODUCT_SIZE_PX, eraseRegionProduct, pickProductViewByAngle, resolveCutoutPair, ensureProductCutout, readImageSize, defaultProductPlacement, normalizeProductPlacement, PASTE_STILL_CANDIDATES, splitAnalysisBoard, pasteUsableBoardViews } from './pasteReplace'
 import { finalizeGeneratedLivePhotoReplacement, buildReferenceReplacementNegativePrompt, bindPreparedLivePhotoReplacementInputs, buildLivePhotoRetryGuidance, buildReferenceReplacementPrompt, buildLivePhotoUploadKeyPrefixes, buildLivePhotoUploadFileNames } from './replacementPrompts'
 import { inferLivePhotoReplacementStrategy, LivePhotoReplacementStrategy, resolveLivePhotoReplacementRenderConfig } from './validation'
 import { generateImage as generateApifoxImage } from '../clone/unifiedImage'
@@ -762,7 +762,8 @@ export async function runPasteReplacement(input: {
   const save = input.save ?? ((next: LivePhotoItem) => livePhotoRepo.upsert(next))
   const prepared = await preparePasteReplacementInputs(input)
   let item = prepared.item
-  if (item.placementMode === 'confirm' && !prepared.placement.confirmedAt) {
+  // 耳环、戒指融合时按原图旧商品的姿态重画、不看摆放图，确认摆放没有意义：不等用户
+  if (item.placementMode === 'confirm' && !prepared.placement.confirmedAt && !shouldReposeSmallProduct(input.product.type)) {
     throw new Error('[awaiting_placement] 等你确认商品摆放')
   }
   // 已经挑好了：直接用挑的那张（重试、续跑都不再重新生成）
@@ -800,6 +801,11 @@ export async function runPasteReplacement(input: {
     interactionMode: item.sceneInteraction?.mode,
     outputDir: join(root, 'generated-still'),
     count,
+    // 耳环、戒指按旧商品的姿态重画（斜着、躺着、被夹着），项链、手链照贴好的图融合
+    repose: shouldReposeSmallProduct(input.product.type),
+    // 重画时不给贴好的图：给了 AI 会照它的摆法画（一对并排、立着），对不上原图里斜着交叠、平躺、插在盒缝里的
+    // （2026-12-08 测评集：这 4 种场景 0/3 → 3/3；大小照旧商品画，没有一张判成尺寸不对）
+    reposeWithGuide: false,
   })
   await save({
     ...appendLivePhotoLogs(item, [

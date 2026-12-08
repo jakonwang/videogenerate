@@ -50,7 +50,7 @@ import {
   Trash2,
   X,
 } from 'lucide-vue-next'
-import { LivePhotoVideoModelOption, VIDEO_MODEL_STORAGE_KEY, readSavedVideoChoice, videoZoomOptions, Product, ProductImageMaterialOption, readPlacementMode, PLACEMENT_MODE_STORAGE_KEY, readSwapProduct, SWAP_PRODUCT_STORAGE_KEY, LivePhotoPromptVersion, SubtitlePresetId, SubtitleCaptionStyle, defaultSubtitleCaptionStyle, LivePhotoSettings, fileNameOf, livePhotoDisplayVideoPath, itemHasAppliedSubtitle, previewSrc, livePhotoThumbnailPath, itemHasSubtitle, canCorrectReplacementRegion, canRetryImageOnce, canContinueWithVideo, showPath, openPath, sanitizeVisibleText, LIBRARY_REFRESH_DEDUP_WINDOW_MS, loadWithTimeout, dedupePaths, splitExistingReferencePaths, clampRegionValue, LIBRARY_REFRESH_INTERVAL_MS, livePhotoProductBlockedReason, replacementRegionCorners, formatTime } from './LivePhotoGeneratorView.helpers'
+import { LivePhotoVideoModelOption, VIDEO_MODEL_STORAGE_KEY, readSavedVideoChoice, videoZoomOptions, Product, ProductImageMaterialOption, readPlacementMode, PLACEMENT_MODE_STORAGE_KEY, readSwapProduct, SWAP_PRODUCT_STORAGE_KEY, LivePhotoPromptVersion, SubtitlePresetId, SubtitleCaptionStyle, defaultSubtitleCaptionStyle, LivePhotoSettings, fileNameOf, livePhotoDisplayVideoPath, itemHasAppliedSubtitle, previewSrc, livePhotoThumbnailPath, itemHasSubtitle, canCorrectReplacementRegion, canRetryImageOnce, canContinueWithVideo, showPath, openPath, sanitizeVisibleText, LIBRARY_REFRESH_DEDUP_WINDOW_MS, loadWithTimeout, dedupePaths, splitExistingReferencePaths, clampRegionValue, LIBRARY_REFRESH_INTERVAL_MS, livePhotoProductBlockedReason, replacementRegionCorners, formatTime, isPoseRedrawnProductType } from './LivePhotoGeneratorView.helpers'
 
 const router = useRouter()
 const route = useRoute()
@@ -361,6 +361,7 @@ const qualityOptions = computed(() => [
 ] as const)
 
 const selectedProduct = computed(() => products.value.find((item) => item.id === selectedProductId.value) || null)
+const selectedProductPoseRedrawn = computed(() => isPoseRedrawnProductType(selectedProduct.value?.type))
 const cutoutCandidates = computed(() => {
   const product = selectedProduct.value
   if (!product) return [] as string[]
@@ -729,7 +730,8 @@ function cardCaps(item: LivePhotoItem): LivePhotoCardCaps {
     hasAppliedSubtitle: itemHasAppliedSubtitle(item),
     hasMetadata: Boolean(item.packagingMetadataBridgePath),
     canRegion: canCorrectReplacementRegion(item) && !item.replaceMode,
-    canPlacement: item.replaceMode === 'paste' && item.sourceType === 'reference_replace' && (Boolean(item.awaitingPlacement) || item.packagingStatus !== 'processing'),
+    // 耳环、戒指不看摆放（按原商品姿态重画）：只有升级前就在等确认的旧任务还给入口，确认一下就能接着跑
+    canPlacement: item.replaceMode === 'paste' && item.sourceType === 'reference_replace' && (Boolean(item.awaitingPlacement) || (item.packagingStatus !== 'processing' && !isPoseRedrawnProductType(item.productSnapshot?.type))),
     // 出过候选图就能挑（做完视频后也能换一张重做，5.0.181 图中图的任务靠这个救回来）
     canPickStill: item.replaceMode === 'paste' && Boolean(item.stillCandidates?.length) && (Boolean(item.awaitingStillPick) || item.packagingStatus !== 'processing'),
     canRetryImage: canRetryImageOnce(item),
@@ -1849,9 +1851,10 @@ watch(
             <div v-if="!styleReference && swapProduct" class="lp-field" data-testid="live-photo-placement-mode">
               <div class="lp-field__label">
                 <span>商品摆放</span>
-                <small>贴真实商品图，商品不会变样；每个任务约多 0.1 元</small>
+                <small>{{ selectedProductPoseRedrawn ? '照真实商品图画进去，款式不变；每个任务约多 0.1 元' : '贴真实商品图，商品不会变样；每个任务约多 0.1 元' }}</small>
               </div>
-              <div class="lp-seg" role="group" aria-label="商品摆放">
+              <p v-if="selectedProductPoseRedrawn" class="lp-field__note" data-testid="live-photo-placement-auto-note">耳环、戒指会照参考图里原商品的角度和拿法自动摆放，不用确认</p>
+              <div v-else class="lp-seg" role="group" aria-label="商品摆放">
                 <button type="button" :class="{ 'is-on': placementMode === 'auto' }" @click="setPlacementMode('auto')">自动（和原商品一样大）</button>
                 <button type="button" :class="{ 'is-on': placementMode === 'confirm' }" @click="setPlacementMode('confirm')">生成前让我确认</button>
               </div>
