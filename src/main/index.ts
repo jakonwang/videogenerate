@@ -729,6 +729,10 @@ function wireIpc() {
         xibapiHub?: import('./modules/clone/types').ApifoxHubCredentials
         gaoruiHub?: import('./modules/clone/types').ApifoxHubCredentials
         apifoxHub?: import('./modules/clone/types').ApifoxHubCredentials
+        replicateApiToken?: string
+        livePhotoReplaceImageModel?: string
+        videoModelSwitches?: Record<string, boolean>
+        videoDefaultModelId?: string
       },
     ) => {
       const normalizedProfiles = normalizeCapabilityProfileState({
@@ -794,6 +798,11 @@ function wireIpc() {
         xibapiHub: payload?.xibapiHub,
         gaoruiHub: payload?.gaoruiHub,
         apifoxHub: payload?.apifoxHub,
+        // 后台下发的这几项以前没列在这里，保存时被丢掉：换商品一直用默认模型、模型开关和默认视频模型不生效
+        replicateApiToken: payload?.replicateApiToken,
+        livePhotoReplaceImageModel: payload?.livePhotoReplaceImageModel,
+        videoModelSwitches: payload?.videoModelSwitches,
+        videoDefaultModelId: payload?.videoDefaultModelId,
       })
     }
   registerManagedCredentialsBridge({
