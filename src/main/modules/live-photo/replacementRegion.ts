@@ -1,3 +1,4 @@
+import { transferSceneTone } from './colorTransfer'
 import { mkdir } from 'node:fs/promises'
 import { dirname } from 'node:path'
 let sharp: any
@@ -195,6 +196,22 @@ function smoothStep(value: number) {
   return normalized * normalized * (3 - 2 * normalized)
 }
 
+/** core 离贴回范围的边（不是整张图的边）至少留出 feather 宽，留不出就往里缩 core */
+function insetFromWritebackEdges(core: LivePhotoPixelBounds, writeback: LivePhotoPixelBounds, feather: number, imageWidth: number, imageHeight: number): LivePhotoPixelBounds {
+  let left = core.left
+  let top = core.top
+  let right = core.left + core.width
+  let bottom = core.top + core.height
+  const wbRight = writeback.left + writeback.width
+  const wbBottom = writeback.top + writeback.height
+  if (writeback.left > 0) left = Math.max(left, writeback.left + feather)
+  if (writeback.top > 0) top = Math.max(top, writeback.top + feather)
+  if (wbRight < imageWidth) right = Math.min(right, wbRight - feather)
+  if (wbBottom < imageHeight) bottom = Math.min(bottom, wbBottom - feather)
+  if (right - left < 2 || bottom - top < 2) return core
+  return { left, top, width: right - left, height: bottom - top }
+}
+
 function buildFeatherMask(input: {
   width: number
   height: number
@@ -234,7 +251,9 @@ export async function compositeLivePhotoReplacementCrop(input: {
   await ensureSharp()
   try {
     const { context, writeback } = input.geometry
-    const target = input.geometry.core ?? input.geometry.target
+    // 羽化带至少要这么宽：商品框很大时 core 会顶到贴回范围的边，那条边就没有过渡，贴回的方块一亮一暗成了接缝（2026-12-08 D-15）
+    const feather = Math.max(8, Math.round(Math.min(writeback.width, writeback.height) * 0.08))
+    const target = insetFromWritebackEdges(input.geometry.core ?? input.geometry.target, writeback, feather, input.geometry.imageWidth, input.geometry.imageHeight)
     const relative = {
       left: writeback.left - context.left,
       top: writeback.top - context.top,
@@ -254,6 +273,10 @@ export async function compositeLivePhotoReplacementCrop(input: {
       target,
       writeback,
     })
+    // AI 常把整块调亮 / 调暖（皮肤尤其）：大范围明暗、色调换回原图的，擦掉旧商品的细节保留
+    const scene = await sharp(input.scenePath, { failOn: 'error' }).rotate().extract(writeback).removeAlpha().raw().toBuffer()
+    const toned = transferSceneTone({ ai: generated.data, reference: scene, width: writeback.width, height: writeback.height })
+    toned.copy(generated.data)
     const rgba = Buffer.alloc(writeback.width * writeback.height * 4)
     for (let index = 0; index < writeback.width * writeback.height; index += 1) {
       rgba[index * 4] = generated.data[index * 3] || 0

@@ -8,6 +8,7 @@
  *
  * 实测（2026-11-27）：只靠提示词限定大小，模型会把商品画大还会改款；先贴好再融合，大小、位置、款式都能保住。
  */
+import { transferSceneTone } from './colorTransfer'
 import { createHash } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { mkdir, readFile, rename, unlink } from 'node:fs/promises'
@@ -588,10 +589,25 @@ export async function integratePlacedProduct(input: {
   const boxTop = Math.max(0, Math.round(union.top - grow))
   const boxW = Math.max(1, Math.min(W - boxLeft, Math.round(union.width + grow * 2)))
   const boxH = Math.max(1, Math.min(H - boxTop, Math.round(union.height + grow * 2)))
-  const rect = await sharp({ create: { width: boxW, height: boxH, channels: 3, background: '#ffffff' } }).png().toBuffer()
-  const softMask = await sharp({ create: { width: W, height: H, channels: 3, background: '#000000' } })
-    .composite([{ input: rect, left: boxLeft, top: boxTop }])
-    .blur(Math.max(1.5, grow * 0.5))
+  // 贴回范围不能超出交给 AI 的那块正方形，还要往里收一圈羽化宽度：
+  // 商品很大时（手上的项链）范围会盖满整块正方形，正方形的边就成了一条硬接缝，AI 调过色的那块和原图一深一浅（2026-12-08 D-15）
+  const feather = Math.max(8, Math.round(side * 0.08))
+  const clipLeft = crop.left + (crop.left > 0 ? feather : 0)
+  const clipTop = crop.top + (crop.top > 0 ? feather : 0)
+  const clipRight = crop.left + side - (crop.left + side < W ? feather : 0)
+  const clipBottom = crop.top + side - (crop.top + side < H ? feather : 0)
+  const maskLeft = Math.max(boxLeft, clipLeft)
+  const maskTop = Math.max(boxTop, clipTop)
+  const maskW = Math.max(1, Math.min(boxLeft + boxW, clipRight) - maskLeft)
+  const maskH = Math.max(1, Math.min(boxTop + boxH, clipBottom) - maskTop)
+  const rect = await sharp({ create: { width: maskW, height: maskH, channels: 3, background: '#ffffff' } }).png().toBuffer()
+  // sharp 的 composite 总在最后执行：同一条链里先 composite 再 blur，blur 其实作用在叠加前的黑底上，蒙版是硬边。先出图再模糊
+  const hardMask = await sharp({ create: { width: W, height: H, channels: 3, background: '#000000' } })
+    .composite([{ input: rect, left: maskLeft, top: maskTop }])
+    .png()
+    .toBuffer()
+  const softMask = await sharp(hardMask)
+    .blur(Math.max(1.5, Math.min(grow * 0.5, feather / 2.5)))
     .extractChannel(0)
     .raw()
     .toBuffer()
@@ -615,8 +631,13 @@ export async function integratePlacedProduct(input: {
           uploadKeyPrefix: 'grsai-input/live-photo/integrate',
         })
         model = generated.model
-        const aiCrop = await sharp(aiPath).resize(side, side, { fit: 'fill' }).removeAlpha().png().toBuffer()
-        const drift = Math.round((await measureSceneDrift({ before: guideCrop, after: aiCrop, productMask: cropMask })) * 10) / 10
+        // AI 常把整块调亮 / 调暖：先按商品以外的地方把颜色校回原图，贴回去才不会一块深一块浅
+        const aiRaw = await sharp(aiPath).resize(side, side, { fit: 'fill' }).removeAlpha().png().toBuffer()
+        // 判断「AI 有没有把画面改掉」时先按引导图校色：只是整体调亮 / 调暖不算改掉
+        const aiForDrift = await matchSceneColors({ image: aiRaw, reference: guideCrop, productMask: cropMask })
+        // 贴回用的把大范围明暗、色调换回原参考图的（AI 把皮肤调亮调粉，只对齐平均值压不下去，旁边的原图就显得发灰，2026-12-08 D-15）
+        const aiCrop = await toneMatchedToOriginal({ image: aiRaw, original: originalCrop, productMask: cropMask, side })
+        const drift = Math.round((await measureSceneDrift({ before: guideCrop, after: aiForDrift, productMask: cropMask })) * 10) / 10
         if (drift > MAX_SCENE_DRIFT) {
           console.warn('[live-photo] integrate candidate changed the scene, retrying', index + 1, attempt, drift)
           lastError = `AI 把整块画面改掉了（变化 ${drift}）`
@@ -636,6 +657,67 @@ export async function integratePlacedProduct(input: {
   const candidates = results.filter((r) => r.path).map(({ path, drift }) => ({ path, drift }))
   if (!candidates.length) throw new Error(results[0]?.error || '融合失败，请重试')
   return { candidates, model, failed: results.length - candidates.length }
+}
+
+/** 融合结果的大范围明暗、色调换回原参考图的（新商品不参与比较），细节保留 AI 的 */
+async function toneMatchedToOriginal(input: { image: Buffer; original: string; productMask: Buffer; side: number }) {
+  try {
+    const ai = await sharp(input.image).resize(input.side, input.side, { fit: 'fill' }).removeAlpha().raw().toBuffer()
+    const reference = await sharp(input.original).resize(input.side, input.side, { fit: 'fill' }).removeAlpha().raw().toBuffer()
+    // 商品往外扩一点也不看：链子边缘、阴影 AI 本来就会改
+    const exclude = await sharp(input.productMask).resize(input.side, input.side, { fit: 'fill' }).blur(Math.max(1.5, input.side * 0.006)).linear(10, 0).extractChannel(0).raw().toBuffer()
+    const out = transferSceneTone({ ai, reference, width: input.side, height: input.side, exclude })
+    return await sharp(out, { raw: { width: input.side, height: input.side, channels: 3 } }).png().toBuffer()
+  } catch {
+    return input.image
+  }
+}
+
+/**
+ * 把 AI 出的图按参考图校色：只看商品以外的像素（商品往外扩一圈不算），每个通道对齐均值和反差（反差最多改 25%）。
+ * 失败就原样返回。
+ */
+export async function matchSceneColors(input: { image: Buffer; reference: string | Buffer; productMask: Buffer }) {
+  try {
+    const { data: img, info } = await sharp(input.image).removeAlpha().raw().toBuffer({ resolveWithObject: true })
+    const w = info.width
+    const h = info.height
+    const ref = await sharp(input.reference).resize(w, h, { fit: 'fill' }).removeAlpha().raw().toBuffer()
+    const mask = await sharp(input.productMask).resize(w, h, { fit: 'fill' }).blur(Math.max(2, w * 0.02)).linear(10, 0).extractChannel(0).raw().toBuffer()
+    const stats = [0, 1, 2].map(() => ({ a: 0, aa: 0, b: 0, bb: 0 }))
+    let n = 0
+    for (let i = 0; i < w * h; i += 1) {
+      if (mask[i] > 8) continue
+      n += 1
+      for (let c = 0; c < 3; c += 1) {
+        const a = img[i * 3 + c]
+        const b = ref[i * 3 + c]
+        stats[c].a += a
+        stats[c].aa += a * a
+        stats[c].b += b
+        stats[c].bb += b * b
+      }
+    }
+    if (n < w * h * 0.1) return input.image
+    const fit = stats.map(({ a, aa, b, bb }) => {
+      const meanA = a / n
+      const meanB = b / n
+      const sdA = Math.sqrt(Math.max(1, aa / n - meanA * meanA))
+      const sdB = Math.sqrt(Math.max(1, bb / n - meanB * meanB))
+      const gain = Math.min(1.25, Math.max(0.8, sdB / sdA))
+      return { meanA, meanB, gain }
+    })
+    const out = Buffer.alloc(img.length)
+    for (let i = 0; i < w * h; i += 1) {
+      for (let c = 0; c < 3; c += 1) {
+        const { meanA, meanB, gain } = fit[c]
+        out[i * 3 + c] = Math.max(0, Math.min(255, Math.round((img[i * 3 + c] - meanA) * gain + meanB)))
+      }
+    }
+    return await sharp(out, { raw: { width: w, height: h, channels: 3 } }).png().toBuffer()
+  } catch {
+    return input.image
+  }
 }
 
 /** 商品以外的画面平均差多少（0~255）才算 AI 把整张图改掉了。正常融合在 10 以内，整张重画在 30 以上 */
