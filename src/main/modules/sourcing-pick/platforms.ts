@@ -2,7 +2,7 @@ import sharp from 'sharp'
 import { readFile } from 'node:fs/promises'
 import { justoneCall } from '../justone/client'
 import type { JustoneCost } from '../../../shared/justone'
-import type { SourcingTrendItem, SourcingTrendPlatform } from '../../../shared/sourcingPick'
+import { parseSalesText, trendPlatformInfo, type SourcingTrendItem, type SourcingTrendPlatform } from '../../../shared/sourcingPick'
 
 /**
  * 1688 货源、抖音电商 / TikTok Shop 爆款参考：把 JustOneAPI 的返回整理成统一的行。
@@ -176,6 +176,87 @@ function tiktokItem(entry: any): SourcingTrendItem | null {
   }
 }
 
+function taobaoItem(entry: any): SourcingTrendItem | null {
+  const id = str(entry?.itemId)
+  if (!id) return null
+  const price = Number(entry?.priceZKYuanDouble ?? entry?.discntPriceYuan ?? entry?.priceYuanDouble)
+  return {
+    id,
+    platform: 'taobao',
+    title: str(entry.itemName),
+    priceText: Number.isFinite(price) && price > 0 ? `¥${price}` : '',
+    imageUrl: https(str(entry.picUrlFull) || (entry.picUrl ? `https://img.alicdn.com/imgextra/${str(entry.picUrl)}` : '')),
+    sales: parseSalesText(entry.orderPayUV),
+    salesLabel: '付款',
+    shop: str(entry.shopName),
+    url: `https://item.taobao.com/item.htm?id=${id}`,
+  }
+}
+
+/** 小红书标签里的销量：after_price 是这款的已售，after_shop_name 是全店的 */
+function xhsSold(tags: any): number | undefined {
+  const text = (Array.isArray(tags?.after_price) ? tags.after_price : []).map((tag: any) => JSON.stringify(tag)).join(' ')
+  const match = text.match(/"content":"([^"]*sold[^"]*)"/i)
+  return match ? parseSalesText(match[1]) : undefined
+}
+
+function xhsItem(card: any): SourcingTrendItem | null {
+  const entry = card?.content
+  const id = str(entry?.id)
+  if (!id || !entry?.title) return null
+  const price = Number(entry?.price_info?.price)
+  return {
+    id,
+    platform: 'xiaohongshu-ec',
+    title: str(entry.title),
+    // 实测：price 是人民币，symbol 却给的是 "$"（对应 rds_price 美元价），这里直接用 ¥
+    priceText: Number.isFinite(price) && price > 0 ? `¥${price}` : '',
+    imageUrl: https(str(entry?.image?.[0]?.url)),
+    sales: xhsSold(entry.tag_strategy_map),
+    salesLabel: '已售',
+    shop: str(entry?.vendor?.vendor_name),
+    url: `https://www.xiaohongshu.com/goods-detail/${id}`,
+  }
+}
+
+function aliexpressItem(entry: any): SourcingTrendItem | null {
+  const item = entry?.item
+  const id = str(item?.itemId)
+  if (!id) return null
+  const def = item?.sku?.def || {}
+  const price = Number(def.promotionPrice ?? def.price)
+  return {
+    id,
+    platform: 'aliexpress',
+    title: str(item.title),
+    priceText: Number.isFinite(price) && price > 0 ? `$${price}` : '',
+    imageUrl: https(str(item.image)),
+    sales: parseSalesText(item.sales),
+    salesLabel: '已售',
+    shop: '',
+    url: https(str(item.itemUrl)) || `https://www.aliexpress.com/item/${id}.html`,
+  }
+}
+
+function amazonItem(entry: any): SourcingTrendItem | null {
+  const id = str(entry?.asin)
+  if (!id) return null
+  return {
+    id,
+    platform: 'amazon',
+    title: str(entry.product_title),
+    priceText: str(entry.product_price),
+    imageUrl: str(entry.product_photo),
+    // sales_volume 形如 "30K+ bought in past month"，没有就空着
+    sales: entry.sales_volume ? parseSalesText(entry.sales_volume) : undefined,
+    salesLabel: '月销',
+    shop: '',
+    url: str(entry.product_url) || `https://www.amazon.com/dp/${id}`,
+  }
+}
+
+const pageOf = (next?: Record<string, string>) => Math.max(1, Number(next?.page || 1))
+
 export async function searchTrend(input: { platform: SourcingTrendPlatform; keyword: string; region?: string; next?: Record<string, string> }): Promise<TrendPage> {
   const keyword = input.keyword.trim()
   if (!keyword) throw new Error('请输入关键词')
@@ -186,6 +267,41 @@ export async function searchTrend(input: { platform: SourcingTrendPlatform; keyw
     const items = (Array.isArray(data.summary_promotions) ? data.summary_promotions : []).map(douyinItem).filter(Boolean) as SourcingTrendItem[]
     const searchId = str(data?.extra?.search_id)
     return { items, cost: res.cost, next: data.has_more && items.length ? { page: String(page + 1), searchId } : undefined }
+  }
+  if (input.platform === 'taobao') {
+    const page = pageOf(input.next)
+    const res = await justoneCall({ path: '/api/taobao/search-item-list/v1', params: { keyword, sort: '_sale', page }, feature: 'trend' })
+    const model = res.data?.model || {}
+    const items = (Array.isArray(model.itemList) ? model.itemList : []).map(taobaoItem).filter(Boolean) as SourcingTrendItem[]
+    const totalPages = int(model?.page?.totalPages) ?? 0
+    return { items, cost: res.cost, next: items.length && page < totalPages ? { page: String(page + 1) } : undefined }
+  }
+  if (input.platform === 'xiaohongshu-ec') {
+    const page = pageOf(input.next)
+    const res = await justoneCall({ path: '/api/xiaohongshu-ec/search-products/v1', params: { keyword, page, searchId: input.next?.searchId }, feature: 'trend' })
+    const data = res.data || {}
+    const cards = Array.isArray(data?.data?.module?.data) ? data.data.module.data : []
+    const items = cards.map(xhsItem).filter(Boolean) as SourcingTrendItem[]
+    const more = data?.data?.hierarchy?.common?.load_more !== false
+    return { items, cost: res.cost, next: items.length && more && data.next_page ? { page: str(data.next_page), searchId: str(data.search_id) } : undefined }
+  }
+  if (input.platform === 'aliexpress') {
+    const page = pageOf(input.next)
+    const res = await justoneCall({ path: '/api/aliexpress/search-products/v1', params: { q: keyword, page, sort: 'salesDesc' }, feature: 'trend' })
+    const result = res.data?.result || {}
+    const items = (Array.isArray(result.resultList) ? result.resultList : []).map(aliexpressItem).filter(Boolean) as SourcingTrendItem[]
+    const total = int(result?.base?.totalResults) ?? 0
+    const size = int(result?.base?.pageSize) || 20
+    return { items, cost: res.cost, next: items.length && page * size < total ? { page: String(page + 1) } : undefined }
+  }
+  if (input.platform === 'amazon') {
+    const page = pageOf(input.next)
+    const country = trendPlatformInfo('amazon').regions!.some((r) => r.code === input.region) ? input.region! : 'US'
+    const res = await justoneCall({ path: '/api/amazon/search-products/v1', params: { keyword, country, sortBy: 'BEST_SELLERS', page }, feature: 'trend' })
+    const data = res.data || {}
+    const items = (Array.isArray(data.products) ? data.products : []).map(amazonItem).filter(Boolean) as SourcingTrendItem[]
+    const total = int(data.total_products) ?? 0
+    return { items, cost: res.cost, next: items.length && page * items.length < total && page < 20 ? { page: String(page + 1) } : undefined }
   }
   const region = TIKTOK_REGIONS.includes(input.region as any) ? input.region! : 'US'
   const res = await justoneCall({

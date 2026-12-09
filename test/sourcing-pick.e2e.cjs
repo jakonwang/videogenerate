@@ -70,6 +70,12 @@ async function startMock() {
         calls.justone[p] = (calls.justone[p] || 0) + 1
         assert.equal(url.searchParams.get('token'), 'jo-test')
         const base = `http://127.0.0.1:${server.address().port}`
+        if (p === '/api/taobao/search-item-list/v1') {
+          assert.equal(url.searchParams.get('sort'), '_sale')
+          return json({ code: 0, data: { code: 'SUCCESS', model: { page: { pageNo: 1, totalPages: 3 }, itemList: Array.from({ length: 10 }, (_, i) => ({
+            itemId: 9100 + i, itemName: `淘宝戒指 ${i}`, priceZKYuanDouble: 9.9 + i, picUrlFull: `${base}/img/${i}.jpg`, orderPayUV: ['1000+', '2万+', '300+', '50'][i % 4], shopName: `淘宝店 ${i}`,
+          })) } } })
+        }
         if (p === '/api/douyin-ec/search-item-list/v1') {
           return json({ code: 0, data: { has_more: true, total: 300, extra: { search_id: 's1' }, summary_promotions: Array.from({ length: 8 }, (_, i) => ({
             product_id: `dy${i}`,
@@ -277,12 +283,22 @@ async function main() {
     await page.locator('[data-testid="sp-trend-open"]').click()
     const trend = page.locator('[data-testid="sp-trend-dialog"]')
     await trend.waitFor()
+    // 二期：淘宝按付款人数排，“2万+”排第一；没有站点选择
+    await page.locator('[data-testid="sp-trend-taobao"]').click()
+    assert.equal(await page.locator('[data-testid="sp-trend-region"]').count(), 0)
+    await page.locator('[data-testid="sp-trend-keyword"]').fill('戒指')
+    await page.locator('[data-testid="sp-trend-search"]').click()
+    await page.locator('[data-testid="sp-trend-item"]').nth(9).waitFor()
+    assert.match(await page.locator('[data-testid="sp-trend-item"]').first().innerText(), /付款 2\.0万/)
+    await page.locator('[data-testid="sp-trend-spent"]', { hasText: '¥0.20' }).waitFor()
+    await page.locator('[data-testid="sp-trend-amazon"]').click()
+    assert.equal(await page.locator('[data-testid="sp-trend-region"]').inputValue(), 'US')
     await page.locator('[data-testid="sp-trend-douyin-ec"]').click()
     await page.locator('[data-testid="sp-trend-keyword"]').fill('戒指')
     await page.locator('[data-testid="sp-trend-search"]').click()
     await page.locator('[data-testid="sp-trend-item"]').nth(7).waitFor()
     assert.match(await page.locator('[data-testid="sp-trend-item"]').first().innerText(), /5\.6万/, '销量最高的排第一')
-    assert.match(await page.locator('[data-testid="sp-trend-spent"]').innerText(), /¥0\.25/)
+    assert.match(await page.locator('[data-testid="sp-trend-spent"]').innerText(), /¥0\.45/)
     await trend.getByRole('button', { name: '选销量前 6' }).click()
     await page.screenshot({ path: join(shots, '05-trend.png') })
     const before = await page.locator('.sp-sample').count()
@@ -297,7 +313,7 @@ async function main() {
     await page.locator('[data-testid="sp-preview-cost"]', { hasText: '¥0.10' }).waitFor()
     await page.locator('[data-testid="sp-limit-100"]').click()
     await page.locator('[data-testid="sp-estimate-data"]', { hasText: '¥0.50' }).waitFor()
-    await page.locator('[data-testid="sp-costbar"]', { hasText: '¥0.35' }).waitFor()
+    await page.locator('[data-testid="sp-costbar"]', { hasText: '¥0.55' }).waitFor()
     await page.screenshot({ path: join(shots, '06-1688-new.png'), fullPage: true })
     await page.locator('[data-testid="sp-start"]').click()
     await page.locator('[data-testid="sp-result"]').waitFor()
@@ -310,11 +326,11 @@ async function main() {
     const detail1688 = await page.evaluate((id) => window.api.sourcingPick.getRun(id), run1688.id)
     assert.ok(detail1688.items.every((item) => item.sales !== undefined && item.url && item.factory.startsWith('义乌饰品厂')))
     await page.locator('[data-testid="sp-run-datacost"]', { hasText: '¥0.50' }).waitFor()
-    await page.locator('[data-testid="sp-costbar"]', { hasText: '¥0.75' }).waitFor({ timeout: 5000 })
+    await page.locator('[data-testid="sp-costbar"]', { hasText: '¥0.95' }).waitFor({ timeout: 5000 })
     await page.locator('.sp-sales').first().waitFor()
     await page.screenshot({ path: join(shots, '07-1688-result.png'), fullPage: true })
     const usage = await page.evaluate(() => window.api.sourcingPick.dataUsage())
-    assert.equal(usage.local.today.fen, 75)
+    assert.equal(usage.local.today.fen, 95)
     assert.deepEqual(errors, [])
     console.log('sourcing-pick e2e ok', shots)
   } catch (error) {

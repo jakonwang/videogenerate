@@ -407,6 +407,8 @@ onBeforeUnmount(() => {
               <div class="sp-bar-row" style="--sp-c: var(--prd-blue)"><span>精致度</span><i><i :style="{ width: `${(item.scores.finesse / SOURCING_SCORE_MAX.finesse) * 100}%` }" /></i><span>{{ item.scores.finesse }}/{{ SOURCING_SCORE_MAX.finesse }}</span></div>
               <div class="sp-bar-row" style="--sp-c: var(--prd-amber)"><span>价格优势</span><i><i :style="{ width: `${(item.scores.price / SOURCING_SCORE_MAX.price) * 100}%` }" /></i><span>{{ item.scores.price }}/{{ SOURCING_SCORE_MAX.price }}</span></div>
               <div class="sp-bar-row" style="--sp-c: var(--prd-violet)"><span>不重复</span><i><i :style="{ width: `${(item.scores.unique / SOURCING_SCORE_MAX.unique) * 100}%` }" /></i><span>{{ item.scores.unique }}/{{ SOURCING_SCORE_MAX.unique }}</span></div>
+              <div v-if="item.scores.heat !== undefined" class="sp-bar-row" style="--sp-c: var(--prd-red)" data-testid="sp-heat"><span>市场热度</span><i><i :style="{ width: `${(item.scores.heat / SOURCING_SCORE_MAX.heat) * 100}%` }" /></i><span>{{ item.scores.heat }}/{{ SOURCING_SCORE_MAX.heat }}</span></div>
+              <p v-if="item.scores.heat !== undefined" class="sp-muted" style="margin-top: 2px">热度按 1688 销量在本次候选里的排名算；加上热度后总分按 110 折回 100</p>
               <p>{{ item.reason || '—' }}<br /><span class="sp-muted">{{ item.title }}</span></p>
               <div v-if="groupOthers(item).length" class="sp-pop__others">
                 <span>同款其他货源</span>

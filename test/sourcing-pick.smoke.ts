@@ -10,6 +10,7 @@ import {
   differenceHash,
   factoryExcluded,
   finalizeScores,
+  parseSalesText,
   groupDuplicates,
   hammingDistance,
   markTop,
@@ -97,6 +98,25 @@ async function main() {
   assert.ok(!scored[3].picked)
   markTop(scored, 1)
   assert.equal(scored.filter((x) => x.rank === 1).length, 1)
+  assert.equal(scored[0].scores!.heat, undefined, '没有销量就不算热度')
+
+  // 市场热度：货源带销量时，销量最高 10 分、没卖过 0 分，总分按 110 折回 100
+  const hot = [
+    item('h1', { price: 4, sales: 50000, scores: { element: 30, finesse: 20, price: 0, unique: 0 }, category: 'a', tags: ['a'] }),
+    item('h2', { price: 4, sales: 500, scores: { element: 30, finesse: 20, price: 0, unique: 0 }, category: 'b', tags: ['b'] }),
+    item('h3', { price: 4, sales: 0, scores: { element: 30, finesse: 20, price: 0, unique: 0 }, category: 'c', tags: ['c'] }),
+  ]
+  finalizeScores(hot, 4)
+  assert.deepEqual(hot.map((x) => x.scores!.heat), [10, 5, 0])
+  assert.equal(hot[0].score, Math.round((30 + 20 + 20 + 15 + 10) * 100 / 110))
+  assert.ok(hot[0].score! > hot[1].score! && hot[1].score! > hot[2].score!)
+
+  assert.equal(parseSalesText('1000+'), 1000)
+  assert.equal(parseSalesText('2万+'), 20000)
+  assert.equal(parseSalesText('30K+ bought in past month'), 30000)
+  assert.equal(parseSalesText('26.7k+ sold'), 26700)
+  assert.equal(parseSalesText('31637'), 31637)
+  assert.equal(parseSalesText(''), undefined)
 
   // Excel：写带图表格再读回来
   const dir = await mkdtemp(path.join(os.tmpdir(), 'sourcing-'))

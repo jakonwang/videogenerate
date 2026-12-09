@@ -84,11 +84,49 @@ export const addDataCost = (a: SourcingDataCost, b: SourcingDataCost): SourcingD
 export const isApiSource = (kind: SourcingSourceKind) => kind === '1688shop' || kind === '1688search'
 
 /** 爆款参考：从销量高的平台抓爆款当样图 */
-export type SourcingTrendPlatform = 'douyin-ec' | 'tiktok-shop'
-export const SOURCING_TREND_PLATFORMS: Array<{ key: SourcingTrendPlatform; label: string; hint: string }> = [
-  { key: 'tiktok-shop', label: 'TikTok Shop', hint: '海外各站点，按已售' },
-  { key: 'douyin-ec', label: '抖音电商', hint: '国内，按月销' },
+export type SourcingTrendPlatform = 'tiktok-shop' | 'taobao' | 'xiaohongshu-ec' | 'douyin-ec' | 'aliexpress' | 'amazon'
+export type SourcingTrendRegion = { code: string; label: string }
+export type SourcingTrendPlatformInfo = {
+  key: SourcingTrendPlatform
+  label: string
+  hint: string
+  /** 每页大约花多少（分），实际以后台单价为准 */
+  pageFen: number
+  /** 有站点可选的平台：第一个是默认 */
+  regions?: SourcingTrendRegion[]
+}
+const TIKTOK_REGION_LIST: SourcingTrendRegion[] = [
+  { code: 'VN', label: '越南' }, { code: 'TH', label: '泰国' }, { code: 'MY', label: '马来西亚' }, { code: 'PH', label: '菲律宾' },
+  { code: 'ID', label: '印尼' }, { code: 'SG', label: '新加坡' }, { code: 'US', label: '美国' }, { code: 'GB', label: '英国' }, { code: 'FR', label: '法国' },
 ]
+const AMAZON_REGION_LIST: SourcingTrendRegion[] = [
+  { code: 'US', label: '美国' }, { code: 'CA', label: '加拿大' }, { code: 'AU', label: '澳大利亚' }, { code: 'SG', label: '新加坡' },
+  { code: 'DE', label: '德国' }, { code: 'FR', label: '法国' }, { code: 'IT', label: '意大利' }, { code: 'NL', label: '荷兰' },
+  { code: 'MX', label: '墨西哥' }, { code: 'BR', label: '巴西' }, { code: 'IN', label: '印度' },
+]
+/**
+ * 2026-12-09 实测：TikTok Shop / 淘宝 / 小红书电商 / AliExpress / 亚马逊都能用；
+ * 抖音电商一直 301 采集失败，Shopee（台湾/印尼/泰国）也一直失败，暂不放进来。
+ */
+export const SOURCING_TREND_PLATFORMS: SourcingTrendPlatformInfo[] = [
+  { key: 'tiktok-shop', label: 'TikTok Shop', hint: '东南亚、欧美各站，按已售', pageFen: 10, regions: TIKTOK_REGION_LIST },
+  { key: 'taobao', label: '淘宝天猫', hint: '国内，按付款人数', pageFen: 20 },
+  { key: 'xiaohongshu-ec', label: '小红书', hint: '国内，按已售', pageFen: 20 },
+  { key: 'douyin-ec', label: '抖音电商', hint: '国内，按月销', pageFen: 25 },
+  { key: 'aliexpress', label: 'AliExpress', hint: '全球跨境，按已售', pageFen: 20 },
+  { key: 'amazon', label: '亚马逊', hint: '欧美各站，按月销', pageFen: 10, regions: AMAZON_REGION_LIST },
+]
+export const trendPlatformInfo = (key: SourcingTrendPlatform) => SOURCING_TREND_PLATFORMS.find((item) => item.key === key) || SOURCING_TREND_PLATFORMS[0]
+
+/** 把“1000+”“30K+ bought”“2.5万”“100k+ sold”这类销量文字转成数字（取下限） */
+export function parseSalesText(text: unknown): number | undefined {
+  const raw = String(text ?? '').replace(/,/g, '').trim()
+  const match = raw.match(/(\d+(?:\.\d+)?)\s*([kKwW万千]?)/)
+  if (!match) return undefined
+  const unit = match[2].toLowerCase()
+  const factor = unit === 'k' || unit === '千' ? 1000 : unit === 'w' || unit === '万' ? 10000 : 1
+  return Math.round(Number(match[1]) * factor)
+}
 export type SourcingTrendItem = {
   id: string
   platform: SourcingTrendPlatform
@@ -149,9 +187,10 @@ export const SOURCING_REJECT_LABEL: Record<SourcingRejectReason, string> = {
   avoid: '命中不要的特征',
 }
 
-export type SourcingScores = { element: number; finesse: number; price: number; unique: number }
+/** heat：市场热度，只在货源带销量（1688）时才有 */
+export type SourcingScores = { element: number; finesse: number; price: number; unique: number; heat?: number }
 
-export const SOURCING_SCORE_MAX: SourcingScores = { element: 40, finesse: 25, price: 20, unique: 15 }
+export const SOURCING_SCORE_MAX: Required<SourcingScores> = { element: 40, finesse: 25, price: 20, unique: 15, heat: 10 }
 
 export type SourcingItem = {
   id: string
@@ -334,6 +373,33 @@ export function finalizeScores(items: SourcingItem[], maxPrice?: number) {
     item.scores!.unique = Math.max(0, SOURCING_SCORE_MAX.unique - 6 * similar)
     item.score = base(item) + item.scores!.unique
   })
+  applyHeat(scored)
+}
+
+/**
+ * 市场热度 0–10：货源自带销量（1688 成交量）时，按本次候选里的销量排名折算——
+ * 卖得最好的 10 分，没卖过的 0 分。加上热度后总分按 110 折回 100 分制。
+ * 一半以上候选没有销量（飞书、Excel 货源）就不算热度，总分不变。
+ */
+export function applyHeat(scored: SourcingItem[]) {
+  const withSales = scored.filter((item) => item.sales !== undefined)
+  if (!scored.length || withSales.length * 2 < scored.length) {
+    for (const item of scored) delete item.scores!.heat
+    return
+  }
+  const levels = [...new Set(withSales.map((item) => Math.log10(1 + (item.sales || 0))))].sort((a, b) => a - b)
+  const top = SOURCING_SCORE_MAX.heat
+  const full = 100 + top
+  for (const item of scored) {
+    let heat = 0
+    if (item.sales) {
+      const level = Math.log10(1 + item.sales)
+      const rank = levels.indexOf(level)
+      heat = levels.length > 1 ? Math.round((top * rank) / (levels.length - 1)) : top
+    }
+    item.scores!.heat = heat
+    item.score = Math.round(((item.score ?? 0) + heat) * 100 / full)
+  }
 }
 
 /** 按评分排序（已淘汰的排最后） */

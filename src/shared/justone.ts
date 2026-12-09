@@ -46,6 +46,13 @@ export const JUSTONE_DEFAULT_ENDPOINTS: JustoneEndpoint[] = [
   { path: '/api/douyin-ec/get-shop-item-list/v1', label: '抖音电商 · 店铺商品', fen: 20, cacheHours: 24, method: 'GET', enabled: true },
   { path: '/api/tiktok-shop/search-products/v1', label: 'TikTok Shop · 关键词搜索', fen: 10, cacheHours: 24, method: 'GET', enabled: true },
   { path: '/api/tiktok-shop/get-product-detail/v1', label: 'TikTok Shop · 商品详情', fen: 10, cacheHours: 72, method: 'GET', enabled: true },
+  // 二期：单价未在控制台核对，按偏高估；以后台填的为准
+  { path: '/api/taobao/search-item-list/v1', label: '淘宝天猫 · 关键词搜索', fen: 20, cacheHours: 24, method: 'GET', enabled: true },
+  { path: '/api/xiaohongshu-ec/search-products/v1', label: '小红书电商 · 关键词搜索', fen: 20, cacheHours: 24, method: 'GET', enabled: true },
+  { path: '/api/aliexpress/search-products/v1', label: 'AliExpress · 关键词搜索', fen: 20, cacheHours: 24, method: 'GET', enabled: true },
+  { path: '/api/shopee/search-item-list/v1', label: 'Shopee · 关键词搜索', fen: 20, cacheHours: 24, method: 'GET', enabled: true },
+  { path: '/api/amazon/search-products/v1', label: '亚马逊 · 关键词搜索', fen: 10, cacheHours: 24, method: 'GET', enabled: true },
+  { path: '/api/amazon/get-best-sellers/v1', label: '亚马逊 · 热销榜', fen: 10, cacheHours: 24, method: 'GET', enabled: true },
 ]
 
 export type JustoneSettings = {

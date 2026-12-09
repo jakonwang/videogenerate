@@ -267,7 +267,10 @@ html body #app .pr-tabs .pr-tab .pr-tab__new { display: inline-grid; place-items
 
 /* ===== 从平台找爆款 ===== */
 .sp-trend { width: min(1040px, 94vw); max-height: 88vh; display: flex; flex-direction: column; }
-.sp-trend__bar { display: flex; gap: 10px; align-items: center; padding: 12px 24px 0; }
+.sp-trend__platforms { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 12px 24px 0; }
+.sp-trend__platforms .sp-seg { margin-bottom: 0; flex-wrap: wrap; }
+.sp-trend__hint { font-size: 12px; color: var(--theme-text-muted); }
+.sp-trend__bar { display: flex; gap: 10px; align-items: center; padding: 10px 24px 0; }
 .sp-trend__bar .sp-seg { margin-bottom: 0; }
 .sp-trend__meta { display: flex; gap: 16px; justify-content: space-between; padding: 8px 24px 10px; font-size: 12px; color: var(--theme-text-muted); border-bottom: 1px solid var(--theme-divider); }
 .sp-trend__meta span { display: inline-flex; align-items: center; gap: 5px; }

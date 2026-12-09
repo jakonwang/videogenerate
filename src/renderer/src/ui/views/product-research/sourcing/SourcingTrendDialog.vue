@@ -1,28 +1,16 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { Check, Coins, Flame, Loader2, Search, X } from 'lucide-vue-next'
-import { SOURCING_TREND_PLATFORMS, type SourcingTrendItem, type SourcingTrendPlatform } from '../../../../../../shared/sourcingPick'
+import { SOURCING_TREND_PLATFORMS, trendPlatformInfo, type SourcingTrendItem, type SourcingTrendPlatform } from '../../../../../../shared/sourcingPick'
 
-/** 从抖音电商 / TikTok Shop 按关键词抓销量高的款，勾选后作为爆款样图 */
+/** 从 TikTok Shop / 淘宝 / 小红书 / 抖音电商 / AliExpress / 亚马逊按关键词抓销量高的款，勾选后作为爆款样图 */
 const props = defineProps<{ open: boolean; room: number }>()
 const emit = defineEmits<{ close: []; added: [paths: string[]]; spent: []; notify: [text: string, tone: 'info' | 'success' | 'error'] }>()
-
-const REGIONS = [
-  { code: 'VN', label: '越南' },
-  { code: 'TH', label: '泰国' },
-  { code: 'MY', label: '马来西亚' },
-  { code: 'PH', label: '菲律宾' },
-  { code: 'ID', label: '印尼' },
-  { code: 'SG', label: '新加坡' },
-  { code: 'US', label: '美国' },
-  { code: 'GB', label: '英国' },
-  { code: 'FR', label: '法国' },
-]
-const PAGE_FEN: Record<SourcingTrendPlatform, number> = { 'douyin-ec': 25, 'tiktok-shop': 10 }
 
 // 默认 TikTok Shop 越南站：越南是主要市场；抖音电商搜索 2026-12-09 实测 JustOneAPI 一直返回 301 采集失败
 const platform = ref<SourcingTrendPlatform>('tiktok-shop')
 const region = ref('VN')
+const info = computed(() => trendPlatformInfo(platform.value))
 const keyword = ref('')
 const items = ref<SourcingTrendItem[]>([])
 const next = ref<Record<string, string> | undefined>()
@@ -42,6 +30,9 @@ watch(() => props.open, (open) => {
     error.value = ''
     selected.value = []
   }
+})
+watch(platform, () => {
+  region.value = info.value.regions?.[0]?.code || ''
 })
 watch([platform, region], () => {
   items.value = []
@@ -124,12 +115,15 @@ async function add() {
           <button class="prd-icon-btn" :disabled="!!busy" aria-label="关闭" @click="emit('close')"><X :size="16" /></button>
         </div>
 
-        <div class="sp-trend__bar">
+        <div class="sp-trend__platforms">
           <div class="sp-seg">
-            <button v-for="item in SOURCING_TREND_PLATFORMS" :key="item.key" :class="{ 'is-on': platform === item.key }" :data-testid="`sp-trend-${item.key}`" @click="platform = item.key">{{ item.label }}</button>
+            <button v-for="item in SOURCING_TREND_PLATFORMS" :key="item.key" :class="{ 'is-on': platform === item.key }" :title="item.hint" :data-testid="`sp-trend-${item.key}`" @click="platform = item.key">{{ item.label }}</button>
           </div>
-          <select v-if="platform === 'tiktok-shop'" v-model="region" class="prd-select" style="width: 110px" title="站点">
-            <option v-for="r in REGIONS" :key="r.code" :value="r.code">{{ r.label }}</option>
+          <span class="sp-trend__hint">{{ info.hint }}</span>
+        </div>
+        <div class="sp-trend__bar">
+          <select v-if="info.regions" v-model="region" class="prd-select" style="width: 110px" title="站点" data-testid="sp-trend-region">
+            <option v-for="r in info.regions" :key="r.code" :value="r.code">{{ r.label }}</option>
           </select>
           <input v-model="keyword" class="prd-input" style="flex: 1" placeholder="关键词，如：戒指 女 开口" data-testid="sp-trend-keyword" @keydown.enter="search()" />
           <button class="prd-btn prd-btn--primary" :disabled="!!busy" data-testid="sp-trend-search" @click="search()">
@@ -137,7 +131,7 @@ async function add() {
           </button>
         </div>
         <div class="sp-trend__meta">
-          <span><Coins :size="13" />每页约 {{ yuan(PAGE_FEN[platform]) }}，24 小时内重复搜索免费</span>
+          <span><Coins :size="13" />每页约 {{ yuan(info.pageFen) }}，24 小时内重复搜索免费</span>
           <span v-if="spent.calls" data-testid="sp-trend-spent">本次已花 <b>{{ yuan(spent.fen) }}</b>{{ spent.points ? ` · ${spent.points} 点` : '' }}{{ spent.cached ? ` · ${spent.cached} 次命中缓存` : '' }}</span>
         </div>
 
@@ -145,7 +139,7 @@ async function add() {
           <div v-if="error" class="sp-err" style="margin-bottom: 10px"><span>{{ error }}</span></div>
           <div v-if="!searched && !busy" class="sp-trend__empty">
             <Flame :size="28" />
-            <p>输入你要卖的品类关键词，看看{{ platform === 'douyin-ec' ? '抖音电商' : 'TikTok Shop' }}上卖得最好的是哪些款</p>
+            <p>输入你要卖的品类关键词，看看{{ info.label }}上卖得最好的是哪些款{{ info.regions ? '（海外站用当地语言搜更准）' : '' }}</p>
           </div>
           <div v-else-if="busy === 'search'" class="sp-trend__empty"><Loader2 :size="26" class="prd-spin" /><p>正在搜索…</p></div>
           <div v-else-if="!sorted.length" class="sp-trend__empty"><p>没有搜到商品，换个关键词试试</p></div>
@@ -172,7 +166,7 @@ async function add() {
             </button>
           </div>
           <div v-if="next && sorted.length" style="text-align: center; margin-top: 12px">
-            <button class="prd-btn prd-btn--outline prd-btn--sm" :disabled="!!busy" @click="search(true)"><Loader2 v-if="busy === 'more'" :size="13" class="prd-spin" />再读一页（{{ yuan(PAGE_FEN[platform]) }}）</button>
+            <button class="prd-btn prd-btn--outline prd-btn--sm" :disabled="!!busy" @click="search(true)"><Loader2 v-if="busy === 'more'" :size="13" class="prd-spin" />再读一页（{{ yuan(info.pageFen) }}）</button>
           </div>
         </div>
 
