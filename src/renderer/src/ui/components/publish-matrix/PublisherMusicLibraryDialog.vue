@@ -166,6 +166,26 @@ function clearHistory() { history.value = []; writeJson(HISTORY_KEY, []); }
 function playUrl(item: Music) {
   return String(item?.play_url || item?.playUrl || item?.preview_url || item?.previewUrl || item?.audio_url || item?.audioUrl || item?.music_url || item?.musicUrl || item?.stream_url || item?.streamUrl || item?.url || "").trim();
 }
+/** TikTok 试听地址带签名，几小时后就 403；从链接里读出过期时间（读不出来就当没过期） */
+function urlExpired(url: string) {
+  const fromPath = url.match(/tiktokcdn(?:-[a-z]+)?\.com\/[0-9a-f]{32}\/([0-9a-f]{8})\//i);
+  const fromQuery = url.match(/[?&](?:VExpiration|x-expires|expire|expires)=(\d{9,11})/i);
+  const at = fromPath ? parseInt(fromPath[1], 16) : fromQuery ? Number(fromQuery[1]) : 0;
+  return at > 0 && at * 1000 < Date.now() + 60_000;
+}
+/** 拿音乐页链接重新解析一次，换到新的试听地址，并写回收藏 */
+async function refreshItem(item: Music): Promise<Music | null> {
+  const connection = props.connection || props.connections[0]?.uid;
+  if (!connection) return null;
+  const list = (await window.api.tiktokPublisher.music(musicPageUrl(item), connection)) || [];
+  const fresh = list.find((m: Music) => idOf(m) === idOf(item)) || list[0];
+  if (!fresh || !playUrl(fresh)) return null;
+  const merged: Music = { ...item, play_url: playUrl(fresh), ...(fresh.cover_url ? { cover_url: fresh.cover_url } : {}) };
+  if (isFavorite(item)) setFavorites(props.favorites.map((f) => (idOf(f) === idOf(item) ? { ...f, play_url: merged.play_url, ...(fresh.cover_url ? { cover_url: fresh.cover_url } : {}) } : f)));
+  results.value = results.value.map((r) => (idOf(r) === idOf(item) ? { ...r, play_url: merged.play_url } : r));
+  brokenCovers.value.delete(idOf(item));
+  return merged;
+}
 function stop() {
   audio?.pause();
   audio = null;
@@ -179,11 +199,22 @@ async function play(item: Music) {
     return;
   }
   stop();
-  const url = playUrl(item);
   playing.value = item;
   current.value = 0;
   total.value = seconds(item);
-  if (!url) { error.value = "这首音乐没有可试听的地址"; return; }
+  let url = playUrl(item);
+  if (!url || urlExpired(url)) {
+    loadingId.value = id;
+    const fresh = await refreshItem(item).catch(() => null);
+    if (playing.value !== item) return;
+    loadingId.value = "";
+    if (!fresh) { error.value = props.connection || props.connections.length ? "试听地址已过期，刷新失败，请重新搜索这首音乐" : "试听地址已过期，请先选择发布账号再试听"; return; }
+    url = playUrl(fresh);
+  }
+  void startAudio(item, url, false);
+}
+async function startAudio(item: Music, url: string, retried: boolean) {
+  const id = idOf(item);
   const el = new Audio(url);
   el.preload = "auto";
   el.volume = volume.value;
@@ -195,14 +226,27 @@ async function play(item: Music) {
   el.addEventListener("play", () => { if (audio === el) isPlaying.value = true; });
   el.addEventListener("pause", () => { if (audio === el) isPlaying.value = false; });
   el.addEventListener("ended", () => { if (audio !== el) return; if (loop.value) { el.currentTime = 0; void el.play(); } else step(1, true); });
-  el.addEventListener("error", () => { if (audio !== el) return; error.value = "试听地址不可用或格式不受支持"; stop(); });
+  el.addEventListener("error", () => {
+    if (audio !== el) return;
+    stop();
+    if (retried) { error.value = "试听地址不可用或格式不受支持"; return; }
+    // 地址可能刚过期：换一次新地址再试
+    loadingId.value = id;
+    void refreshItem(item).catch(() => null).then((fresh) => {
+      if (playing.value !== item) return;
+      loadingId.value = "";
+      if (fresh) void startAudio(item, playUrl(fresh), true);
+      else error.value = "试听地址已过期，刷新失败，请重新搜索这首音乐";
+    });
+  });
   try {
     await el.play();
     error.value = "";
   } catch (e: any) {
-    if (audio === el) { error.value = e?.message || "试听失败"; stop(); }
+    // 加载失败交给上面的 error 事件（会换新地址重试）
+    if (audio === el && !el.error && e?.name !== "NotSupportedError") { error.value = e?.message || "试听失败"; stop(); }
   } finally {
-    if (loadingId.value === id) loadingId.value = "";
+    if (audio === el && loadingId.value === id) loadingId.value = "";
   }
 }
 function step(dir: 1 | -1, auto = false) {
@@ -234,9 +278,14 @@ function flash(text: string) {
 async function copyTitle(item: Music) {
   try { await navigator.clipboard.writeText(`${item.title || ""}${item.author ? ` - ${item.author}` : ""}`); flash("已复制音乐名"); } catch { flash("复制失败"); }
 }
+/** TikTok 音乐页链接：/music/<名称>-<ID>，名称部分不能为空，否则 TikTok 和 Creatok 都认不出 */
+function musicPageUrl(item: Music) {
+  const slug = String(item?.title || "").normalize("NFKD").replace(/[^\w\s-]/g, "").trim().replace(/[\s_]+/g, "-").replace(/-+/g, "-").toLowerCase().slice(0, 60).replace(/^-|-$/g, "");
+  return `https://www.tiktok.com/music/${slug || "sound"}-${idOf(item)}`;
+}
 function tiktokUrl(item: Music) {
   const own = String(item?.share_url || item?.shareUrl || item?.music_page_url || "");
-  return own.startsWith("http") ? own : `https://www.tiktok.com/music/-${idOf(item)}`;
+  return own.startsWith("http") ? own : musicPageUrl(item);
 }
 function openInTiktok(item: Music) {
   const url = tiktokUrl(item);
