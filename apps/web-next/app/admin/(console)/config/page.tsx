@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { Braces, Download, Megaphone, Save, ToggleRight } from 'lucide-react'
+import { Braces, Download, Gauge, Megaphone, Save, ToggleRight } from 'lucide-react'
 
 import { CLOUD_FEATURES } from '@shared/cloud/types'
 import type { CloudConfigEntry } from '@shared/cloud/types'
@@ -23,9 +23,18 @@ const FEATURE_LABELS: Record<string, string> = {
 /** 页面上以表单形式编辑的配置项 */
 const TEXT_KEYS = ['client.announcement', 'support.contact', 'client.minVersion', 'client.downloadUrl', 'client.latestVersion', 'client.releaseNotes', 'mac.downloadUrlArm64', 'mac.downloadUrlX64', 'mobile.androidDownloadUrl', 'mobile.androidVersion'] as const
 const FLAGS_KEY = 'client.featureFlags'
-const MANAGED_KEYS = new Set<string>([...TEXT_KEYS, FLAGS_KEY])
+/** 图生视频同时跑几个任务：存成数字 */
+const CONCURRENCY_KEY = 'client.livePhotoConcurrency'
+const CONCURRENCY_DEFAULT = 4
+const CONCURRENCY_MAX = 8
+const MANAGED_KEYS = new Set<string>([...TEXT_KEYS, FLAGS_KEY, CONCURRENCY_KEY])
 
-type Draft = Record<(typeof TEXT_KEYS)[number], string> & { flags: Record<string, boolean> }
+type Draft = Record<(typeof TEXT_KEYS)[number], string> & { flags: Record<string, boolean>; concurrency: string }
+
+function parseConcurrency(value: string) {
+  const n = Math.floor(Number(value))
+  return Number.isFinite(n) && n >= 1 && n <= CONCURRENCY_MAX ? n : null
+}
 
 function toDraft(entries: CloudConfigEntry[]): Draft {
   const get = (key: string) => {
@@ -47,6 +56,7 @@ function toDraft(entries: CloudConfigEntry[]): Draft {
     'mobile.androidDownloadUrl': get('mobile.androidDownloadUrl'),
     'mobile.androidVersion': get('mobile.androidVersion'),
     flags,
+    concurrency: get(CONCURRENCY_KEY) || String(CONCURRENCY_DEFAULT),
   }
 }
 
@@ -68,6 +78,11 @@ export default function AdminConfigPage() {
 
   const save = async () => {
     if (!draft || !original) return
+    const concurrency = parseConcurrency(draft.concurrency)
+    if (concurrency === null) {
+      setNotice({ tone: 'danger', text: `图生视频同时跑的任务数要填 1–${CONCURRENCY_MAX} 的整数` })
+      return
+    }
     setSaving(true)
     setNotice(null)
     try {
@@ -79,6 +94,7 @@ export default function AdminConfigPage() {
         const disabled = Object.fromEntries(Object.entries(draft.flags).filter(([, on]) => !on).map(([k]) => [k, false]))
         await adminClient.admin.saveConfig({ key: FLAGS_KEY, value: disabled })
       }
+      if (draft.concurrency !== original.concurrency) await adminClient.admin.saveConfig({ key: CONCURRENCY_KEY, value: concurrency, scope: 'public' })
       await config.reload()
       setNotice({ tone: 'success', text: '已保存，客户端与官网下次读取配置时生效' })
     } catch (err) {
@@ -176,6 +192,21 @@ export default function AdminConfigPage() {
                   <Switch checked={draft.flags[f]} onChange={(v) => setDraft({ ...draft, flags: { ...draft.flags, [f]: v } })} label={FEATURE_LABELS[f] ?? f} hint={draft.flags[f] ? '已开启' : '已关闭'} />
                 </div>
               ))}
+            </div>
+          </AdminPanel>
+
+          <AdminPanel icon={Gauge} title="任务速度" subtitle="电脑端启动时、以及每 6 小时读取一次">
+            <div className="grid gap-4 md:grid-cols-2">
+              <AdminField label="图生视频同时跑几个任务" hint={`1–${CONCURRENCY_MAX}，默认 ${CONCURRENCY_DEFAULT}。调大整批更快，但生图接口可能限流报错`}>
+                <Input
+                  type="number"
+                  min={1}
+                  max={CONCURRENCY_MAX}
+                  step={1}
+                  value={draft.concurrency}
+                  onChange={(e) => setDraft({ ...draft, concurrency: e.target.value })}
+                />
+              </AdminField>
             </div>
           </AdminPanel>
 

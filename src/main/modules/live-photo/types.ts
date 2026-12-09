@@ -380,6 +380,8 @@ export type RetryLivePhotoItemInput = {
   retryMode?: 'auto' | 'manual_once'
   /** 一定从出图那步重做（例如改了商品摆放），不只重做视频 */
   forceImageStage?: boolean
+  /** 插到队首（挑好图后只剩提交视频，别排在别人的融合后面） */
+  jumpQueue?: boolean
   /** 重试时换模型 / 时长（不传 = 沿用任务原来的） */
   videoModelId?: string
   videoDurationSec?: number

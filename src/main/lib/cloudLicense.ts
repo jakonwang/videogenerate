@@ -20,6 +20,7 @@ import { decryptRuntimeString, encryptRuntimeString } from './runtimeCrypto'
 import { setQiniuUploadGrantProvider } from '../modules/clone/qiniu'
 import { setProductCutoutProvider } from '../modules/live-photo/pasteReplace'
 import { setTikhubBaseUrlOverride } from '../modules/video-parser-download/tikhub'
+import { setLivePhotoAutoFlowConcurrency } from '../modules/live-photo/autoFlowQueue'
 
 declare const __VG_LICENSE_MODE__: string | undefined
 declare const __VG_CLOUD_API_BASE__: string | undefined
@@ -133,6 +134,7 @@ async function syncRemoteConfig() {
         .filter(([, on]) => on === false)
         .map(([key]) => key as CloudFeature),
     }
+    setLivePhotoAutoFlowConcurrency(values['client.livePhotoConcurrency'])
   } catch {
     // 离线时沿用上一次的配置
   }

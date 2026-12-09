@@ -1,8 +1,24 @@
 import PQueue from 'p-queue'
 
-export const LIVE_PHOTO_AUTO_FLOW_CONCURRENCY = 2
+/** 图生视频同时跑几个任务。各步基本都在等远端 AI 接口，本机只做少量图片拼接；总后台「公告与开关」可改（client.livePhotoConcurrency） */
+export const LIVE_PHOTO_AUTO_FLOW_CONCURRENCY = 4
+export const LIVE_PHOTO_AUTO_FLOW_CONCURRENCY_MAX = 8
 
 export const livePhotoAutoFlowQueue = new PQueue({ concurrency: LIVE_PHOTO_AUTO_FLOW_CONCURRENCY })
+
+/** 后台下发的并发数：不合法就用默认值，限制在 1–8 */
+export function normalizeLivePhotoConcurrency(value: unknown) {
+  const n = Math.floor(Number(value))
+  if (value === '' || value === null || value === undefined || !Number.isFinite(n) || n < 1) return LIVE_PHOTO_AUTO_FLOW_CONCURRENCY
+  return Math.min(LIVE_PHOTO_AUTO_FLOW_CONCURRENCY_MAX, n)
+}
+
+/** 改并发数立刻生效：调大马上多开，调小等手上的做完 */
+export function setLivePhotoAutoFlowConcurrency(value: unknown) {
+  const next = normalizeLivePhotoConcurrency(value)
+  if (livePhotoAutoFlowQueue.concurrency !== next) livePhotoAutoFlowQueue.concurrency = next
+  return next
+}
 
 export const livePhotoPendingTimers = new Set<ReturnType<typeof setTimeout>>()
 

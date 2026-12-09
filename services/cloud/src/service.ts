@@ -79,6 +79,7 @@ export const DEFAULT_CONFIG: Array<{ key: string; value: unknown; scope: 'public
   { key: 'client.announcement', value: '', scope: 'public', description: '桌面端顶部公告，留空不显示' },
   { key: 'client.minVersion', value: '', scope: 'public', description: '最低可用客户端版本，低于此版本强制更新' },
   { key: 'client.featureFlags', value: {}, scope: 'public', description: '功能开关，例如 {"gmv-max": false}' },
+  { key: 'client.livePhotoConcurrency', value: 4, scope: 'public', description: '图生视频同时跑几个任务（1–8），调大更快，但生图接口可能限流' },
   { key: 'support.contact', value: '', scope: 'public', description: '客服联系方式（微信 / 电话）' },
   { key: 'client.downloadUrl', value: '', scope: 'public', description: 'Windows 客户端安装包下载地址（官网下载页使用）' },
   { key: 'client.latestVersion', value: '', scope: 'public', description: '官网展示的最新版本号，例如 5.0.129' },

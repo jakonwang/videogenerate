@@ -820,11 +820,16 @@ async function runLivePhotoItemAutoFlow(
   }
 }
 
+/** 已经到视频 / 打包的任务（多半只是查一下远端进度）排在还要出图的前面，不被一串几分钟的融合卡住 */
+function livePhotoQueuePriority(stage: string | undefined) {
+  return stage === 'video_generation' || stage === 'live_photo_packaging' ? 10 : 0
+}
+
 function enqueueLivePhotoAutoFlow(
   itemId: string,
   motionTemplate: LivePhotoMotionTemplate | undefined,
   reason: string,
-  options?: { bypassCooldown?: boolean },
+  options?: { bypassCooldown?: boolean; priority?: number },
 ) {
   const safeItemId = String(itemId || '').trim()
   if (!safeItemId) return
@@ -843,7 +848,7 @@ function enqueueLivePhotoAutoFlow(
         queuePending: livePhotoAutoFlowQueue.pending,
       })
       await runLivePhotoItemAutoFlow(safeItemId, motionTemplate)
-    })
+    }, { priority: options?.priority ?? 0 })
     .catch(async (error: any) => {
       if (error instanceof LivePhotoAutoFlowHandledError) {
         if (!error.terminal) {
@@ -860,7 +865,7 @@ function enqueueLivePhotoAutoFlow(
             current.status === 'failed_retryable'
           if (shouldRetry) {
             scheduleLivePhotoTimer(() => {
-              enqueueLivePhotoAutoFlow(safeItemId, motionTemplate, 'auto_retry', { bypassCooldown: true })
+              enqueueLivePhotoAutoFlow(safeItemId, motionTemplate, 'auto_retry', { bypassCooldown: true, priority: livePhotoQueuePriority(currentStage) })
             }, resolveLivePhotoRemoteRetryDelayMs(currentStage))
           }
         }
@@ -931,7 +936,7 @@ function enqueueLivePhotoAutoFlow(
       })
       if (!terminal) {
         scheduleLivePhotoTimer(() => {
-          enqueueLivePhotoAutoFlow(safeItemId, motionTemplate, 'auto_retry', { bypassCooldown: true })
+          enqueueLivePhotoAutoFlow(safeItemId, motionTemplate, 'auto_retry', { bypassCooldown: true, priority: livePhotoQueuePriority(currentStage) })
         }, 0)
       }
     })
@@ -1845,7 +1850,8 @@ export const livePhotoService = {
       processingItem.id,
       input.motionTemplate || (processingItem.sourceType === 'reference_replace' ? 'push_in' : 'ambient_sway'),
       'manual_retry',
-      { bypassCooldown: true },
+      // 挑好图的只剩提交视频，几秒钟的事：插到队首，别排在一串几分钟的融合后面
+      { bypassCooldown: true, priority: input.jumpQueue ? 10 : 0 },
     )
     return (await livePhotoRepo.get(processingItem.id)) || processingItem
   },
@@ -1929,7 +1935,7 @@ export const livePhotoService = {
       awaitingStillPick: false,
       updatedAt: now(),
     })
-    return await this.retry({ id: existing.id, motionTemplate: input.motionTemplate, forceImageStage: true })
+    return await this.retry({ id: existing.id, motionTemplate: input.motionTemplate, forceImageStage: true, jumpQueue: true })
   },
 
   /** 几张都不满意：丢掉，重新融合出几张（擦图、抠图、摆放都复用） */

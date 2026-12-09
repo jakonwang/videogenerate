@@ -34,7 +34,8 @@ export function resolveLivePhotoPhase(item: ProgressItemLike): LivePhotoProgress
     !String(item.generatedStillPath || '').trim() &&
     !String(item.imageTaskId || '').trim()
   if (step === 'queued') {
-    if (auto?.status === 'running' || item.packagingStatus === 'processing') return needsLocate ? 'locate' : 'image'
+    // 已进处理中、但还在队列里等空位（autoFlowStatus 仍是 idle）的不算开始出图：显示「排队中」，别显示成「生成图片·已等 N 分」
+    if (auto?.status === 'running' || (!auto?.status && item.packagingStatus === 'processing')) return needsLocate ? 'locate' : 'image'
     return 'queued'
   }
   return needsLocate ? 'locate' : 'image'
