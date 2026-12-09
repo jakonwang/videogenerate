@@ -2254,15 +2254,19 @@ watch(
       @picked="(updated) => onStillPicked(updated, false)"
       @regenerated="(updated) => onStillPicked(updated, true)"
     />
-    <div v-if="replacementRegionDialogOpen && replacementRegionDialogItem" class="replacement-region-dialog" @click.self="closeReplacementRegionEditor">
-      <div class="replacement-region-dialog__panel">
-        <div class="replacement-region-dialog__head">
-          <div>
-            <strong>{{ t('autoUi.k_329d5e81ce23') }}</strong>
-            <span>{{ replacementRegionDialogItem.productSnapshot?.name || replacementRegionDialogItem.id }}</span>
+    <div v-if="replacementRegionDialogOpen && replacementRegionDialogItem" class="vg-scope vg-backdrop" @click.self="!replacementRegionBusy && closeReplacementRegionEditor()">
+      <section class="vg-dialog vg-dialog--wide lp-region-dialog" role="dialog" aria-modal="true" aria-labelledby="lp-region-title">
+        <header class="vg-dialog__head">
+          <div class="vg-dialog__title">
+            <span class="vg-dialog__title-icon"><ScanLine /></span>
+            <div>
+              <h2 id="lp-region-title">{{ t('autoUi.k_329d5e81ce23') }}</h2>
+              <p>{{ replacementRegionDialogItem.productSnapshot?.name || replacementRegionDialogItem.id }}</p>
+            </div>
           </div>
-          <button type="button" :disabled="replacementRegionBusy" @click="closeReplacementRegionEditor">{{ t('autoUi.k_6c14bd7f6f9e') }}</button>
-        </div>
+          <button class="vg-icon-btn" type="button" :aria-label="t('autoUi.k_6c14bd7f6f9e')" :disabled="replacementRegionBusy" @click="closeReplacementRegionEditor"><X :size="20" /></button>
+        </header>
+        <div class="vg-dialog__body lp-region-dialog__body">
         <div
           ref="replacementRegionStage"
           class="replacement-region-stage"
@@ -2286,18 +2290,21 @@ watch(
             ></span>
           </div>
         </div>
-        <div class="replacement-region-dialog__meta">
-          <span>{{ t('autoUi.k_223bacf5d4b9') }} {{ replacementRegionDialogItem.replacementRegion?.revision || 0 }}</span>
-          <span>{{ Math.round(replacementRegionDraft.width * 100) }}% x {{ Math.round(replacementRegionDraft.height * 100) }}%</span>
         </div>
-        <div class="replacement-region-dialog__actions">
-          <button type="button" class="ghost-button" :disabled="replacementRegionBusy" @click="closeReplacementRegionEditor">{{ t('autoUi.k_4d0b4688c787') }}</button>
-          <button type="button" class="primary-button" :disabled="replacementRegionBusy" @click="saveReplacementRegionAndRetry">
-            <ScanLine class="h-4 w-4" />
-            {{ replacementRegionBusy ? t('autoUi.k_d70d425039f2') : t('autoUi.k_c33516da3121') }}
-          </button>
-        </div>
-      </div>
+        <footer class="vg-dialog__foot">
+          <div class="replacement-region-dialog__meta">
+            <span>{{ t('autoUi.k_223bacf5d4b9') }} {{ replacementRegionDialogItem.replacementRegion?.revision || 0 }}</span>
+            <span>{{ Math.round(replacementRegionDraft.width * 100) }}% x {{ Math.round(replacementRegionDraft.height * 100) }}%</span>
+          </div>
+          <div class="vg-dialog__foot-actions">
+            <button type="button" class="vg-btn" :disabled="replacementRegionBusy" @click="closeReplacementRegionEditor">{{ t('autoUi.k_4d0b4688c787') }}</button>
+            <button type="button" class="vg-btn vg-btn--primary" :disabled="replacementRegionBusy" @click="saveReplacementRegionAndRetry">
+              <LoaderCircle v-if="replacementRegionBusy" :size="16" class="animate-spin" /><ScanLine v-else :size="16" />
+              {{ replacementRegionBusy ? t('autoUi.k_d70d425039f2') : t('autoUi.k_c33516da3121') }}
+            </button>
+          </div>
+        </footer>
+      </section>
     </div>
 
     <BatchDeleteDialog

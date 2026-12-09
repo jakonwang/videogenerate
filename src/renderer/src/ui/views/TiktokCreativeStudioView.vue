@@ -46,6 +46,7 @@ import {
   Headphones,
   Heart,
   ImagePlus,
+  FileText,
   Info,
   KeyRound,
   LayoutGrid,
@@ -4799,42 +4800,44 @@ onBeforeUnmount(() => {
     />
     <div
       v-if="publisherSelector"
-      class="live-subtitle-dialog publisher-selector-overlay"
+      class="vg-scope vg-backdrop pub-dialog-backdrop"
       @click.self="publisherSelector = ''"
     >
-      <div class="live-subtitle-dialog__panel publisher-selector-dialog">
-        <div class="live-subtitle-dialog__head">
-          <div class="live-subtitle-dialog__titleblock">
-            <strong>{{
-              publisherSelector === "account"
-                ? "选择发布账号"
-                : publisherSelector === "product"
-                  ? "选择关联商品"
-                  : "选择背景音乐"
-            }}</strong>
-            <p>
-              {{
-                publisherSelector === "music"
-                  ? "搜索名称、作者或 TikTok 音乐链接。未选择时保留原声。"
-                  : "点击卡片即可应用到批量默认配置。"
-              }}
-            </p>
+      <section class="vg-dialog vg-dialog--wide pub-selector-dialog" role="dialog" aria-modal="true" aria-labelledby="publisher-selector-title">
+        <header class="vg-dialog__head">
+          <div class="vg-dialog__title">
+            <span class="vg-dialog__title-icon">
+              <UserRound v-if="publisherSelector === 'account'" /><Package v-else-if="publisherSelector === 'product'" /><Music2 v-else />
+            </span>
+            <div>
+              <h2 id="publisher-selector-title">{{
+                publisherSelector === "account"
+                  ? "选择发布账号"
+                  : publisherSelector === "product"
+                    ? "选择关联商品"
+                    : "选择背景音乐"
+              }}</h2>
+              <p>
+                {{
+                  publisherSelector === "music"
+                    ? "搜索名称、作者或 TikTok 音乐链接。未选择时保留原声。"
+                    : "点击即可应用到批量默认配置。"
+                }}
+              </p>
+            </div>
           </div>
-          <button
-            class="live-subtitle-dialog__close"
-            type="button"
-            @click="publisherSelector = ''"
-          >
-            <X class="h-4 w-4" />
-          </button>
-        </div>
-        <div class="publisher-selector-search">
-          <Search class="h-4 w-4" /><input
+          <button class="vg-icon-btn" type="button" aria-label="关闭" @click="publisherSelector = ''"><X :size="20" /></button>
+        </header>
+        <div class="pub-selector-toolbar">
+        <div class="publisher-selector-search vg-search">
+          <Search :size="14" /><input class="vg-input"
             v-model="publisherSelectorQuery"
             :placeholder="
               publisherSelector === 'music'
                 ? '搜索音乐名称或作者'
-                : isGeelarkAccount(publisherConnection)
+                : publisherSelector === 'account'
+                  ? '搜索账号名称'
+                  : isGeelarkAccount(publisherConnection)
                   ? '云手机账号：搜投放 / 达人里出现过的商品，或直接粘贴 TikTok 商品 ID'
                   : '输入商品名称或 ID 搜索'
             "
@@ -4847,12 +4850,15 @@ onBeforeUnmount(() => {
           />
           <button
             v-if="publisherSelector === 'music'"
+            class="vg-btn vg-btn--sm"
             type="button"
             @click="searchPublisherMusic"
           >
             搜索
           </button>
         </div>
+        </div>
+        <div class="vg-dialog__body pub-selector-body">
         <div
           v-if="publisherSelector === 'account'"
           class="publisher-option-grid"
@@ -4908,31 +4914,6 @@ onBeforeUnmount(() => {
           </button>
           <div v-if="!publisherFilteredProducts.length" class="publisher-picker-empty">
             {{ publisherProductsLoading ? "正在加载商品..." : "当前账号没有可选择的商品。" }}
-          </div>
-          <div v-if="publisherProducts.length || publisherProductsTotal" class="publisher-picker-pagination">
-            <span>
-              <template v-if="publisherProductsTotal !== undefined">共 {{ publisherProductsTotal }} 个商品</template>
-              <template v-else>当前页 {{ publisherProducts.length }} 个商品</template>
-            </span>
-            <div>
-              <button
-                type="button"
-                :disabled="publisherProductsLoading || publisherProductsPage <= 1"
-                @click="changePublisherProductsPage(publisherProductsPage - 1)"
-              >
-                <ChevronLeft class="h-4 w-4" />
-              </button>
-              <span>
-                {{ publisherProductsPage }}<template v-if="publisherProductsPageCount"> / {{ publisherProductsPageCount }}</template>
-              </span>
-              <button
-                type="button"
-                :disabled="publisherProductsLoading || !publisherProductsNextPageToken"
-                @click="changePublisherProductsPage(publisherProductsPage + 1)"
-              >
-                <ChevronRight class="h-4 w-4" />
-              </button>
-            </div>
           </div>
         </div>
         <div v-else class="publisher-option-grid">
@@ -4996,7 +4977,24 @@ onBeforeUnmount(() => {
         >
           输入关键词后按回车搜索音乐。
         </div>
-      </div>
+        </div>
+        <footer class="vg-dialog__foot">
+          <div v-if="publisherSelector === 'product' && (publisherProducts.length || publisherProductsTotal)" class="pub-selector-pager">
+            <span>
+              <template v-if="publisherProductsTotal !== undefined">共 {{ publisherProductsTotal }} 个商品</template>
+              <template v-else>当前页 {{ publisherProducts.length }} 个商品</template>
+            </span>
+            <div class="vg-pager__group">
+              <button class="vg-pg" type="button" aria-label="上一页" :disabled="publisherProductsLoading || publisherProductsPage <= 1" @click="changePublisherProductsPage(publisherProductsPage - 1)"><ChevronLeft :size="14" /></button>
+              <span class="pub-picker-page">{{ publisherProductsPage }}<template v-if="publisherProductsPageCount"> / {{ publisherProductsPageCount }}</template></span>
+              <button class="vg-pg" type="button" aria-label="下一页" :disabled="publisherProductsLoading || !publisherProductsNextPageToken" @click="changePublisherProductsPage(publisherProductsPage + 1)"><ChevronRight :size="14" /></button>
+            </div>
+          </div>
+          <div class="vg-dialog__foot-actions">
+            <button class="vg-btn" type="button" @click="publisherSelector = ''">关闭</button>
+          </div>
+        </footer>
+      </section>
     </div>
     <div
       v-if="publisherPickerOpen"
@@ -5555,19 +5553,21 @@ onBeforeUnmount(() => {
     />
     <div
       v-if="retrySettingsOpen"
-      class="live-subtitle-dialog"
+      class="vg-scope vg-backdrop pub-dialog-backdrop"
       @click.self="!retrySettingsBusy && (retrySettingsOpen = false)"
     >
-      <section class="live-subtitle-dialog__panel retry-settings-panel" role="dialog" aria-modal="true" aria-labelledby="retry-settings-title">
-        <div class="live-subtitle-dialog__head">
-          <div class="live-subtitle-dialog__titleblock">
-            <strong id="retry-settings-title">{{ tr("tiktokCreative.retry.title") }}</strong>
-            <p>{{ tr("tiktokCreative.retry.description") }}</p>
+      <section class="vg-dialog retry-settings-panel" role="dialog" aria-modal="true" aria-labelledby="retry-settings-title">
+        <header class="vg-dialog__head">
+          <div class="vg-dialog__title">
+            <span class="vg-dialog__title-icon"><RefreshCcw /></span>
+            <div>
+              <h2 id="retry-settings-title">{{ tr("tiktokCreative.retry.title") }}</h2>
+              <p>{{ tr("tiktokCreative.retry.description") }}</p>
+            </div>
           </div>
-          <button class="live-subtitle-dialog__close" type="button" :disabled="retrySettingsBusy" @click="retrySettingsOpen = false">
-            <X class="h-4 w-4" />
-          </button>
-        </div>
+          <button class="vg-icon-btn" type="button" aria-label="关闭" :disabled="retrySettingsBusy" @click="retrySettingsOpen = false"><X :size="20" /></button>
+        </header>
+        <div class="vg-dialog__body">
         <div class="retry-settings-hero">
           <div class="retry-settings-icon"><RefreshCcw class="h-5 w-5" /></div>
           <div>
@@ -5593,51 +5593,72 @@ onBeforeUnmount(() => {
           </div>
           <input v-model="creativeSettings.qualityCheckerEnabled" type="checkbox" />
         </label>
-        <div class="dialog-actions retry-settings-actions">
-          <button class="ghost-button" type="button" :disabled="retrySettingsBusy" @click="retrySettingsOpen = false">{{ tr("common.cancel") }}</button>
-          <button class="primary-button" type="button" :disabled="retrySettingsBusy" @click="saveRetrySettings">
-            {{ retrySettingsBusy ? tr("tiktokCreative.retry.saving") : tr("tiktokCreative.retry.save") }}
-          </button>
         </div>
+        <footer class="vg-dialog__foot">
+          <div class="vg-dialog__foot-actions">
+            <button class="vg-btn" type="button" :disabled="retrySettingsBusy" @click="retrySettingsOpen = false">{{ tr("common.cancel") }}</button>
+            <button class="vg-btn vg-btn--primary" type="button" :disabled="retrySettingsBusy" @click="saveRetrySettings">
+              {{ retrySettingsBusy ? tr("tiktokCreative.retry.saving") : tr("tiktokCreative.retry.save") }}
+            </button>
+          </div>
+        </footer>
       </section>
     </div>
-    <div v-if="detailTask && detailShot" class="live-subtitle-dialog">
-      <div class="live-subtitle-dialog__panel detail-dialog">
-        <div class="live-subtitle-dialog__head">
-          <div class="live-subtitle-dialog__titleblock">
-            <strong>{{ tr("autoUi.k_6b6b728583aa") }}</strong>
-            <p>
-              {{ detailTask.productName || tr("autoUi.k_389d39a28bbe") }}
-              {{ tr("autoUi.k_c392241e0aa1") }}
-              {{ formatTime(detailShot.createdAt) }}
-            </p>
+    <div
+      v-if="detailTask && detailShot"
+      class="vg-scope vg-backdrop pub-dialog-backdrop"
+      @click.self="
+        detailTask = null;
+        detailShot = null;
+      "
+    >
+      <section class="vg-dialog vg-dialog--wide detail-dialog" role="dialog" aria-modal="true" aria-labelledby="shot-detail-title">
+        <header class="vg-dialog__head">
+          <div class="vg-dialog__title">
+            <span class="vg-dialog__title-icon"><FileText /></span>
+            <div>
+              <h2 id="shot-detail-title">{{ tr("autoUi.k_6b6b728583aa") }}</h2>
+              <p>
+                {{ detailTask.productName || tr("autoUi.k_389d39a28bbe") }}
+                {{ tr("autoUi.k_c392241e0aa1") }}
+                {{ formatTime(detailShot.createdAt) }}
+              </p>
+            </div>
           </div>
           <button
-            class="live-subtitle-dialog__close"
+            class="vg-icon-btn"
             type="button"
+            aria-label="关闭"
             @click="
               detailTask = null;
               detailShot = null;
             "
           >
-            <X class="h-4 w-4" />
+            <X :size="20" />
           </button>
+        </header>
+        <div class="detail-toolbar">
+          <div class="vg-seg vg-seg--sm" role="tablist">
+            <button
+              class="vg-seg__btn"
+              :class="{ 'is-active': detailTab === 'overview' }"
+              type="button"
+              role="tab"
+              @click="detailTab = 'overview'"
+            >
+              <Info :size="14" />{{ tr("autoUi.k_b19fb2fe5dc6") }}</button
+            ><button
+              class="vg-seg__btn"
+              :class="{ 'is-active': detailTab === 'request' }"
+              type="button"
+              role="tab"
+              @click="detailTab = 'request'"
+            >
+              <Code2 :size="14" />{{ tr("autoUi.k_1f9ac54b152b") }}
+            </button>
+          </div>
         </div>
-        <div class="detail-tabs">
-          <button
-            :class="{ active: detailTab === 'overview' }"
-            type="button"
-            @click="detailTab = 'overview'"
-          >
-            {{ tr("autoUi.k_b19fb2fe5dc6") }}</button
-          ><button
-            :class="{ active: detailTab === 'request' }"
-            type="button"
-            @click="detailTab = 'request'"
-          >
-            <Code2 class="h-4 w-4" />{{ tr("autoUi.k_1f9ac54b152b") }}
-          </button>
-        </div>
+        <div class="vg-dialog__body">
         <div v-if="detailTab === 'overview'" class="detail-shot">
           <img
             :src="previewSrc(shotPreviewPath(detailShot))"
@@ -5731,11 +5752,11 @@ onBeforeUnmount(() => {
             >
               <span>{{ tr("autoUi.k_442c3cfae6ff") }}</span
               ><button
-                class="primary-button"
+                class="vg-btn vg-btn--soft vg-btn--sm"
                 type="button"
                 @click="openRegionEditor(detailTask, detailShot)"
               >
-                <ScanLine class="h-4 w-4" />{{ tr("autoUi.k_e24cb2a63e93") }}
+                <ScanLine :size="14" />{{ tr("autoUi.k_e24cb2a63e93") }}
               </button>
             </div>
           </div>
@@ -5753,28 +5774,40 @@ onBeforeUnmount(() => {
           </div>
           <pre>{{ requestTraceJson(fullShotOf(detailTask, detailShot)) }}</pre>
         </div>
-      </div>
+        </div>
+        <footer class="vg-dialog__foot">
+          <div class="vg-dialog__foot-actions">
+            <button
+              class="vg-btn"
+              type="button"
+              @click="
+                detailTask = null;
+                detailShot = null;
+              "
+            >
+              关闭
+            </button>
+          </div>
+        </footer>
+      </section>
     </div>
     <div
       v-if="regionDialogTarget"
-      class="live-subtitle-dialog"
+      class="vg-scope vg-backdrop pub-dialog-backdrop"
       @click.self="closeRegionEditor"
     >
-      <div class="live-subtitle-dialog__panel region-dialog">
-        <div class="live-subtitle-dialog__head">
-          <div class="live-subtitle-dialog__titleblock">
-            <strong>{{ tr("autoUi.k_323968104a8c") }}</strong>
-            <p>{{ tr("autoUi.k_6b6454d249df") }}</p>
+      <section class="vg-dialog vg-dialog--wide region-dialog" role="dialog" aria-modal="true" aria-labelledby="region-dialog-title">
+        <header class="vg-dialog__head">
+          <div class="vg-dialog__title">
+            <span class="vg-dialog__title-icon"><ScanLine /></span>
+            <div>
+              <h2 id="region-dialog-title">{{ tr("autoUi.k_323968104a8c") }}</h2>
+              <p>{{ tr("autoUi.k_6b6454d249df") }}</p>
+            </div>
           </div>
-          <button
-            class="live-subtitle-dialog__close"
-            type="button"
-            :disabled="regionBusy"
-            @click="closeRegionEditor"
-          >
-            <X class="h-4 w-4" />
-          </button>
-        </div>
+          <button class="vg-icon-btn" type="button" aria-label="关闭" :disabled="regionBusy" @click="closeRegionEditor"><X :size="20" /></button>
+        </header>
+        <div class="vg-dialog__body region-body">
         <div
           ref="regionStage"
           class="region-stage"
@@ -5809,43 +5842,34 @@ onBeforeUnmount(() => {
             />
           </div>
         </div>
-        <div class="region-meta">
-          <span
-            >{{ tr("autoUi.k_223bacf5d4b9") }}
-            {{
-              regionDialogTarget.shot.imagePreparation?.replacementRegion
-                ?.revision || 0
-            }}</span
-          ><span
-            >{{ Math.round(regionDraft.width * 100) }}% x
-            {{ Math.round(regionDraft.height * 100) }}%</span
-          >
         </div>
-        <div class="dialog-actions">
-          <button
-            class="ghost-button"
-            type="button"
-            :disabled="regionBusy"
-            @click="closeRegionEditor"
-          >
-            {{ tr("autoUi.k_4d0b4688c787") }}</button
-          ><button
-            class="primary-button"
-            type="button"
-            :disabled="regionBusy"
-            @click="saveRegionAndRetry"
-          >
-            <LoaderCircle
-              v-if="regionBusy"
-              class="h-4 w-4 animate-spin"
-            /><ScanLine v-else class="h-4 w-4" />{{
-              regionBusy
-                ? tr("autoUi.k_d70d425039f2")
-                : tr("autoUi.k_7219420300d1")
-            }}
-          </button>
-        </div>
-      </div>
+        <footer class="vg-dialog__foot">
+          <div class="region-meta">
+            <span
+              >{{ tr("autoUi.k_223bacf5d4b9") }}
+              {{
+                regionDialogTarget.shot.imagePreparation?.replacementRegion
+                  ?.revision || 0
+              }}</span
+            ><span
+              >{{ Math.round(regionDraft.width * 100) }}% x
+              {{ Math.round(regionDraft.height * 100) }}%</span
+            >
+          </div>
+          <div class="vg-dialog__foot-actions">
+            <button class="vg-btn" type="button" :disabled="regionBusy" @click="closeRegionEditor">
+              {{ tr("autoUi.k_4d0b4688c787") }}
+            </button>
+            <button class="vg-btn vg-btn--primary" type="button" :disabled="regionBusy" @click="saveRegionAndRetry">
+              <LoaderCircle v-if="regionBusy" :size="16" class="animate-spin" /><ScanLine v-else :size="16" />{{
+                regionBusy
+                  ? tr("autoUi.k_d70d425039f2")
+                  : tr("autoUi.k_7219420300d1")
+              }}
+            </button>
+          </div>
+        </footer>
+      </section>
     </div>
     <div
       v-if="publisherVideoPreview"
@@ -6020,60 +6044,49 @@ onBeforeUnmount(() => {
         >{{ tr("autoUi.k_5d2a55f19c91") }}</button>
       </template>
     </SubtitleStudioDialog>
-    <div v-if="deleteTarget" class="live-subtitle-dialog">
-      <div class="live-subtitle-dialog__panel delete-dialog">
-        <div class="live-subtitle-dialog__head">
-          <div class="live-subtitle-dialog__titleblock">
-            <strong>{{ tr("autoUi.k_4647e4a087a9") }}</strong>
-            <p>{{ tr("autoUi.k_3877e6a6b5e2") }}</p>
+    <div
+      v-if="deleteTarget"
+      class="vg-scope vg-backdrop pub-dialog-backdrop"
+      @click.self="!deleteBusy && (deleteTarget = null)"
+    >
+      <section class="vg-dialog pub-delete-dialog" role="alertdialog" aria-modal="true" aria-labelledby="shot-delete-title">
+        <header class="vg-dialog__head">
+          <div class="vg-dialog__title">
+            <span class="vg-dialog__title-icon pub-dialog__icon--danger"><Trash2 /></span>
+            <div>
+              <h2 id="shot-delete-title">{{ tr("autoUi.k_4647e4a087a9") }}</h2>
+              <p>{{ tr("autoUi.k_3877e6a6b5e2") }}</p>
+            </div>
           </div>
-          <button
-            class="live-subtitle-dialog__close"
-            type="button"
-            :disabled="deleteBusy"
-            @click="deleteTarget = null"
-          >
-            <X class="h-4 w-4" />
-          </button>
-        </div>
-        <div class="delete-dialog__body">
-          <div class="delete-dialog__icon"><Trash2 class="h-5 w-5" /></div>
-          <div>
+          <button class="vg-icon-btn" type="button" aria-label="关闭" :disabled="deleteBusy" @click="deleteTarget = null"><X :size="20" /></button>
+        </header>
+        <div class="vg-dialog__body">
+          <div class="shot-delete-summary">
             <strong>{{
               deleteTarget.task.productName || tr("autoUi.k_0c5cc87ef67f")
             }}</strong>
-            <p>
+            <span>
               {{ tr("autoUi.k_4c01f3eb14ec")
               }}{{ formatTime(deleteTarget.shot.createdAt) }}
-            </p>
-            <p>{{ tr("autoUi.k_104afca4e63e") }}</p>
+            </span>
+            <small>{{ tr("autoUi.k_104afca4e63e") }}</small>
           </div>
         </div>
-        <div class="dialog-actions">
-          <button
-            class="ghost-button"
-            type="button"
-            :disabled="deleteBusy"
-            @click="deleteTarget = null"
-          >
-            {{ tr("autoUi.k_4d0b4688c787") }}</button
-          ><button
-            class="primary-button delete-confirm-button"
-            type="button"
-            :disabled="deleteBusy"
-            @click="confirmRemoveShot"
-          >
-            <LoaderCircle
-              v-if="deleteBusy"
-              class="h-4 w-4 animate-spin"
-            /><Trash2 v-else class="h-4 w-4" />{{
-              deleteBusy
-                ? tr("autoUi.k_ac8071a63a9d")
-                : tr("autoUi.k_3c06abe11651")
-            }}
-          </button>
-        </div>
-      </div>
+        <footer class="vg-dialog__foot">
+          <div class="vg-dialog__foot-actions">
+            <button class="vg-btn" type="button" :disabled="deleteBusy" @click="deleteTarget = null">
+              {{ tr("autoUi.k_4d0b4688c787") }}
+            </button>
+            <button class="vg-btn pub-dialog__danger" type="button" :disabled="deleteBusy" @click="confirmRemoveShot">
+              <LoaderCircle v-if="deleteBusy" :size="16" class="animate-spin" /><Trash2 v-else :size="16" />{{
+                deleteBusy
+                  ? tr("autoUi.k_ac8071a63a9d")
+                  : tr("autoUi.k_3c06abe11651")
+              }}
+            </button>
+          </div>
+        </footer>
+      </section>
     </div>
     <BatchDeleteDialog
       :open="batchDeleteOpen"

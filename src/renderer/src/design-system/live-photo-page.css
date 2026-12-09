@@ -150,13 +150,6 @@ html[data-app-theme] body #app :is(.app-shell, .web-shell) .live-photo-page .ref
 }
 
 /* Keep replacement correction focused on the source image, without card or box frames. */
-html[data-app-theme] body #app :is(.app-shell, .web-shell) .live-photo-page .replacement-region-dialog__panel {
-  border: 0 !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-  box-shadow: none !important;
-}
-
 html[data-app-theme] body #app :is(.app-shell, .web-shell) .live-photo-page .replacement-region-stage {
   border: 0 !important;
   border-radius: 0 !important;

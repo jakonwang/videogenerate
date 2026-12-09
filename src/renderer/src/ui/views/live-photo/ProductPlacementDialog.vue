@@ -174,16 +174,20 @@ async function confirm() {
 </script>
 
 <template>
-  <div class="ppd vg-scope" data-testid="live-photo-placement-dialog" @click.self="!busy && emit('close')">
-    <section class="ppd__panel" role="dialog" aria-modal="true" aria-label="调整商品摆放">
-      <header class="ppd__head">
-        <div>
-          <strong>调整商品摆放</strong>
-          <span v-if="title">{{ title }}</span>
+  <div class="vg-scope vg-backdrop ppd" data-testid="live-photo-placement-dialog" @click.self="!busy && emit('close')">
+    <section class="vg-dialog vg-dialog--xl ppd__panel" role="dialog" aria-modal="true" aria-labelledby="ppd-title">
+      <header class="vg-dialog__head">
+        <div class="vg-dialog__title">
+          <span class="vg-dialog__title-icon"><Move /></span>
+          <div>
+            <h2 id="ppd-title">调整商品摆放</h2>
+            <p>{{ title || '拖动商品改位置，拖右下角改大小。' }}</p>
+          </div>
         </div>
         <button class="vg-icon-btn" type="button" aria-label="关闭" :disabled="busy" @click="emit('close')"><X :size="20" /></button>
       </header>
 
+      <div class="vg-dialog__body">
       <p v-if="loadError" class="ppd__error">{{ loadError }}</p>
       <div v-else-if="!data" class="ppd__loading">正在读取…</div>
 
@@ -201,9 +205,9 @@ async function confirm() {
 
         <aside class="ppd__side">
           <p class="ppd__tip"><Move :size="14" />拖动商品改位置，拖右下角改大小。虚线框是原商品的位置。</p>
-          <div class="ppd__view" role="group" aria-label="显示范围">
-            <button type="button" :class="{ 'is-on': zoomed }" @click="zoomed = true"><ZoomIn :size="13" />放大看</button>
-            <button type="button" :class="{ 'is-on': !zoomed }" @click="zoomed = false"><Maximize :size="13" />看全图</button>
+          <div class="vg-seg vg-seg--sm ppd__view" role="group" aria-label="显示范围">
+            <button type="button" class="vg-seg__btn" :class="{ 'is-active': zoomed }" @click="zoomed = true"><ZoomIn :size="13" />放大看</button>
+            <button type="button" class="vg-seg__btn" :class="{ 'is-active': !zoomed }" @click="zoomed = false"><Maximize :size="13" />看全图</button>
           </div>
 
           <label class="ppd__field">
@@ -227,26 +231,27 @@ async function confirm() {
 
           <button class="vg-btn vg-btn--sm" type="button" :disabled="busy" @click="reset"><RotateCcw :size="13" />还原自动摆放</button>
 
-          <p class="ppd__note">确认后会重新融合并生成视频，商品本身不会变样。</p>
-          <div class="ppd__actions">
-            <button class="vg-btn" type="button" :disabled="busy" @click="emit('close')">取消</button>
-            <button class="vg-btn vg-btn--primary" type="button" data-testid="live-photo-placement-confirm" :disabled="busy" @click="confirm">
-              {{ busy ? '提交中…' : '确认并生成' }}
-            </button>
-          </div>
         </aside>
       </div>
+      </div>
+      <footer class="vg-dialog__foot">
+        <span class="ppd__note">确认后会重新融合并生成视频，商品本身不会变样。</span>
+        <div class="vg-dialog__foot-actions">
+          <button class="vg-btn" type="button" :disabled="busy" @click="emit('close')">取消</button>
+          <button class="vg-btn vg-btn--primary" type="button" data-testid="live-photo-placement-confirm" :disabled="busy || !data" @click="confirm">
+            {{ busy ? '提交中…' : '确认并生成' }}
+          </button>
+        </div>
+      </footer>
     </section>
   </div>
 </template>
 
 <style scoped>
-.ppd { position: fixed; inset: var(--app-titlebar-height, 62px) 0 0; z-index: 90; display: grid; place-items: center; padding: 24px; background: color-mix(in srgb, var(--theme-input) 78%, transparent); backdrop-filter: blur(10px); }
-.ppd__panel { width: min(1040px, 100%); max-height: calc(100vh - var(--app-titlebar-height, 62px) - 48px); display: flex; flex-direction: column; gap: 14px; overflow: auto; padding: 18px; border: 1px solid var(--theme-border); border-radius: 14px; background: var(--theme-panel); }
-.ppd__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.ppd__head > div { display: grid; gap: 3px; }
-.ppd__head strong { font-size: 16px; color: var(--theme-text); }
-.ppd__head span { font-size: 12px; color: var(--theme-text-muted); }
+.ppd__panel { height: min(820px, calc(100vh - 40px)); }
+.ppd__panel > .vg-dialog__body { flex: 1; min-height: 0; }
+.ppd__view { align-self: flex-start; }
+.ppd__note { font-size: 12px; color: var(--theme-text-muted); }
 .ppd__error { margin: 0; padding: 10px 12px; border-radius: 8px; background: color-mix(in srgb, var(--vg-amber) 12%, transparent); color: var(--vg-amber); font-size: 13px; }
 .ppd__loading { padding: 40px; text-align: center; color: var(--theme-text-muted); font-size: 13px; }
 .ppd__body { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(240px, 1fr); gap: 18px; min-height: 0; }
@@ -257,9 +262,6 @@ async function confirm() {
 .ppd__product { position: absolute; cursor: move; outline: 1px solid color-mix(in srgb, var(--vg-accent) 70%, transparent); outline-offset: 2px; transform-origin: center; }
 .ppd__product img { width: 100%; height: 100%; object-fit: fill; pointer-events: none; }
 .ppd__handle { position: absolute; right: -5px; bottom: -5px; width: 9px; height: 9px; border: 1.5px solid var(--vg-accent); border-radius: 50%; background: transparent; cursor: nwse-resize; }
-.ppd__view { display: inline-flex; align-self: flex-start; padding: 2px; border: 1px solid var(--theme-border); border-radius: 8px; }
-.ppd__view button { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border: 0; border-radius: 6px; background: transparent; color: var(--theme-text-secondary); font-size: 12px; cursor: pointer; }
-.ppd__view button.is-on { background: var(--vg-accent-soft); color: var(--vg-accent); }
 .ppd__side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .ppd__tip { display: flex; gap: 6px; align-items: flex-start; margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--theme-text-secondary); }
 .ppd__tip svg { flex-shrink: 0; margin-top: 2px; color: var(--vg-accent); }
@@ -268,18 +270,6 @@ async function confirm() {
 .ppd__field small { font-size: 11.5px; color: var(--theme-text-muted); }
 .ppd__field input[type='range'] { width: 100%; accent-color: var(--vg-accent); }
 .ppd__side .vg-btn.is-on { border-color: var(--vg-accent); color: var(--vg-accent); background: var(--vg-accent-soft); }
-.ppd__note { margin: auto 0 0; font-size: 12px; color: var(--theme-text-muted); }
-.ppd__actions { display: flex; justify-content: flex-end; gap: 8px; }
 @media (max-width: 760px) { .ppd__body { grid-template-columns: 1fr; } }
 
-/* 外壳对齐全局 .vg-dialog：圆角 14、64px 标题栏（标题 | 说明）、42px 按钮、实心青绿主按钮 */
-.ppd { background: var(--theme-overlay); backdrop-filter: none; }
-.ppd__panel { gap: 16px; padding: 0 24px 20px; border-radius: 14px; background: var(--theme-panel); box-shadow: var(--theme-shadow-dialog); }
-.ppd__head { position: sticky; top: 0; z-index: 3; min-height: 64px; box-sizing: border-box; margin: 0 -24px; padding: 10px 16px 10px 24px; border-bottom: 1px solid var(--theme-divider); background: var(--theme-panel); }
-.ppd__head > div { display: flex; align-items: center; gap: 16px; min-width: 0; }
-.ppd__head strong { flex-shrink: 0; font-size: 20px; font-weight: 700; white-space: nowrap; }
-.ppd__head span { min-width: 0; padding-left: 16px; border-left: 1px solid var(--theme-border-control); font-size: 13px; color: var(--theme-text-secondary); }
-.ppd__head .vg-icon-btn { width: 36px; height: 36px; border-color: transparent; background: transparent; color: var(--theme-text); }
-.ppd__actions .vg-btn { height: 42px; padding: 0 22px; border-radius: 9px; font-size: 15px; font-weight: 600; }
-.ppd__actions .vg-btn--primary { background: var(--vg-accent); border-color: var(--vg-accent); color: var(--theme-on-accent-strong, var(--theme-on-accent)); font-weight: 700; }
 </style>

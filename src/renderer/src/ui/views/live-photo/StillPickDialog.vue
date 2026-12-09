@@ -109,23 +109,28 @@ async function regenerate() {
 </script>
 
 <template>
-  <div class="spd vg-scope" data-testid="live-photo-still-pick-dialog" @click.self="!busy && emit('close')">
-    <section class="spd__panel" role="dialog" aria-modal="true" aria-label="挑一张图">
-      <header class="spd__head">
-        <div>
-          <strong>挑一张图</strong>
-          <span v-if="title">{{ title }}</span>
+  <div class="vg-scope vg-backdrop spd" data-testid="live-photo-still-pick-dialog" @click.self="!busy && emit('close')">
+    <section class="vg-dialog vg-dialog--xl spd__panel" role="dialog" aria-modal="true" aria-labelledby="spd-title">
+      <header class="vg-dialog__head">
+        <div class="vg-dialog__title">
+          <span class="vg-dialog__title-icon"><Images /></span>
+          <div>
+            <h2 id="spd-title">挑一张图</h2>
+            <p>{{ title || '从生成的几张图里挑一张。' }}</p>
+          </div>
         </div>
         <button class="vg-icon-btn" type="button" aria-label="关闭" :disabled="busy" @click="emit('close')"><X :size="20" /></button>
       </header>
 
       <div class="spd__bar">
         <p class="spd__tip"><Images :size="14" />挑款式最像、戴法或拿法最自然的一张，用它来做视频。</p>
-        <div class="spd__view" role="group" aria-label="显示范围">
-          <button type="button" :class="{ 'is-on': zoomed }" @click="zoomed = true"><ZoomIn :size="13" />放大看</button>
-          <button type="button" :class="{ 'is-on': !zoomed }" @click="zoomed = false"><Maximize :size="13" />看全图</button>
+        <div class="vg-seg vg-seg--sm" role="group" aria-label="显示范围">
+          <button type="button" class="vg-seg__btn" :class="{ 'is-active': zoomed }" @click="zoomed = true"><ZoomIn :size="13" />放大看</button>
+          <button type="button" class="vg-seg__btn" :class="{ 'is-active': !zoomed }" @click="zoomed = false"><Maximize :size="13" />看全图</button>
         </div>
       </div>
+
+      <div class="vg-dialog__body">
 
       <p v-if="loadError" class="spd__error">{{ loadError }}</p>
       <div v-if="!data && !loadError" class="spd__loading">正在读取…</div>
@@ -155,32 +160,27 @@ async function regenerate() {
           <span class="spd__label">第 {{ order + 1 }} 张</span>
         </button>
       </div>
+      </div>
 
-      <footer class="spd__actions">
-        <button class="vg-btn" type="button" :disabled="busy" data-testid="live-photo-still-regenerate" @click="regenerate"><RefreshCcw :size="13" />都不行，重新生成</button>
-        <span class="spd__spacer" />
-        <button class="vg-btn" type="button" :disabled="busy" @click="emit('close')">取消</button>
-        <button class="vg-btn vg-btn--primary" type="button" data-testid="live-photo-still-confirm" :disabled="busy || selected === null" @click="confirm">
-          {{ busy ? '提交中…' : '用这张做视频' }}
-        </button>
+      <footer class="vg-dialog__foot">
+        <button class="vg-btn vg-btn--ghost" type="button" :disabled="busy" data-testid="live-photo-still-regenerate" @click="regenerate"><RefreshCcw :size="14" />都不行，重新生成</button>
+        <div class="vg-dialog__foot-actions">
+          <button class="vg-btn" type="button" :disabled="busy" @click="emit('close')">取消</button>
+          <button class="vg-btn vg-btn--primary" type="button" data-testid="live-photo-still-confirm" :disabled="busy || selected === null" @click="confirm">
+            {{ busy ? '提交中…' : '用这张做视频' }}
+          </button>
+        </div>
       </footer>
     </section>
   </div>
 </template>
 
 <style scoped>
-.spd { position: fixed; inset: var(--app-titlebar-height, 62px) 0 0; z-index: 90; display: grid; place-items: center; padding: 24px; background: color-mix(in srgb, var(--theme-input) 78%, transparent); backdrop-filter: blur(10px); }
-.spd__panel { width: min(1100px, 100%); max-height: calc(100vh - var(--app-titlebar-height, 62px) - 48px); display: flex; flex-direction: column; gap: 14px; overflow: auto; padding: 18px; border: 1px solid var(--theme-border); border-radius: 14px; background: var(--theme-panel); }
-.spd__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.spd__head > div { display: grid; gap: 3px; }
-.spd__head strong { font-size: 16px; color: var(--theme-text); }
-.spd__head span { font-size: 12px; color: var(--theme-text-muted); }
-.spd__bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.spd__panel { height: min(860px, calc(100vh - 40px)); }
+.spd__panel > .vg-dialog__body { flex: 1; min-height: 0; }
+.spd__bar { flex: none; padding: 12px 24px; border-bottom: 1px solid var(--theme-divider); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .spd__tip { display: flex; gap: 6px; align-items: center; margin: 0; font-size: 12.5px; color: var(--theme-text-secondary); }
 .spd__tip svg { flex-shrink: 0; color: var(--vg-accent); }
-.spd__view { display: inline-flex; padding: 2px; border: 1px solid var(--theme-border); border-radius: 8px; }
-.spd__view button { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border: 0; border-radius: 6px; background: transparent; color: var(--theme-text-secondary); font-size: 12px; cursor: pointer; }
-.spd__view button.is-on { background: var(--vg-accent-soft); color: var(--vg-accent); }
 .spd__error { margin: 0; padding: 10px 12px; border-radius: 8px; background: color-mix(in srgb, var(--vg-amber) 12%, transparent); color: var(--vg-amber); font-size: 13px; }
 .spd__loading { padding: 40px; text-align: center; color: var(--theme-text-muted); font-size: 13px; }
 .spd__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
@@ -195,18 +195,5 @@ async function regenerate() {
 .spd__pick.is-on .spd__frame { outline-color: var(--vg-accent); }
 .spd__pick.is-on .spd__label { color: var(--vg-accent); font-weight: 600; }
 .spd__check { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--vg-accent); color: var(--theme-panel); }
-.spd__actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.spd__spacer { flex: 1; }
 
-/* 外壳对齐全局 .vg-dialog：圆角 14、64px 标题栏（标题 | 说明）、42px 按钮、实心青绿主按钮 */
-.spd { background: var(--theme-overlay); backdrop-filter: none; }
-.spd__panel { gap: 16px; padding: 0 24px 20px; border-radius: 14px; background: var(--theme-panel); box-shadow: var(--theme-shadow-dialog); }
-.spd__head { position: sticky; top: 0; z-index: 3; min-height: 64px; box-sizing: border-box; margin: 0 -24px; padding: 10px 16px 10px 24px; border-bottom: 1px solid var(--theme-divider); background: var(--theme-panel); }
-.spd__head > div { display: flex; align-items: center; gap: 16px; min-width: 0; }
-.spd__head strong { flex-shrink: 0; font-size: 20px; font-weight: 700; white-space: nowrap; }
-.spd__head span { min-width: 0; padding-left: 16px; border-left: 1px solid var(--theme-border-control); font-size: 13px; color: var(--theme-text-secondary); }
-.spd__head .vg-icon-btn { width: 36px; height: 36px; border-color: transparent; background: transparent; color: var(--theme-text); }
-.spd__actions .vg-btn { height: 42px; padding: 0 22px; border-radius: 9px; font-size: 15px; font-weight: 600; }
-.spd__actions .vg-btn--primary { background: var(--vg-accent); border-color: var(--vg-accent); color: var(--theme-on-accent-strong, var(--theme-on-accent)); font-weight: 700; }
-.spd__actions { position: sticky; bottom: -20px; z-index: 3; min-height: 76px; box-sizing: border-box; margin: 0 -24px -20px; padding: 14px 20px 14px 24px; gap: 12px; border-top: 1px solid var(--theme-divider); background: var(--theme-panel); }
 </style>

@@ -1103,48 +1103,9 @@
 .lp-cutout__item img { width: 100%; height: 100%; object-fit: contain; }
 .lp-cutout__auto { display: grid; place-items: center; font-size: 12px; color: var(--theme-text-secondary); background: var(--theme-panel-soft); }
 .lp-cutout__item.is-on { border-color: var(--vg-accent); box-shadow: 0 0 0 2px var(--vg-accent-soft); }
-.replacement-region-dialog {
-  position: fixed;
-  inset: var(--app-titlebar-height, 62px) 0 0;
-  z-index: 90;
-  display: grid;
-  place-items: center;
-  padding: 24px;
-  background: color-mix(in srgb, var(--theme-input) 78%, transparent);
-  backdrop-filter: blur(10px);
-}
-.replacement-region-dialog__panel {
-  width: min(980px, 100%);
-  max-height: calc(100vh - var(--app-titlebar-height, 62px) - 48px);
-  display: grid;
-  gap: 14px;
-  overflow: auto;
-  padding: 16px;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-}
-.replacement-region-dialog__head,
-.replacement-region-dialog__actions,
-.replacement-region-dialog__meta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-.replacement-region-dialog__head > div { display: grid; gap: 4px; }
-.replacement-region-dialog__head strong { color: var(--theme-text); font-size: 18px; }
-.replacement-region-dialog__head span,
-.replacement-region-dialog__meta { color: var(--theme-text-secondary); font-size: 12px; }
-.replacement-region-dialog__head button {
-  width: 38px;
-  height: 38px;
-  border: 1px solid var(--theme-border);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--theme-text) 4%, transparent);
-  color: var(--theme-text);
-}
+.lp-region-dialog { max-width: 1000px; }
+.lp-region-dialog__body { align-items: center; }
+.replacement-region-dialog__meta { display: inline-flex; align-items: center; gap: 16px; color: var(--theme-text-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .replacement-region-stage {
   position: relative;
   width: fit-content;
@@ -1215,12 +1176,7 @@
 .replacement-region-handle.is-ne { right: -9px; top: -9px; cursor: nesw-resize; }
 .replacement-region-handle.is-sw { left: -9px; bottom: -9px; cursor: nesw-resize; }
 .replacement-region-handle.is-se { right: -9px; bottom: -9px; cursor: nwse-resize; }
-.replacement-region-dialog__actions { justify-content: flex-end; }
-.replacement-region-dialog__actions .primary-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
+
 .live-detail-dialog {
   position: fixed;
   inset: var(--app-titlebar-height, 62px) 0 0;
