@@ -1,4 +1,5 @@
 import { createRelay, type RelayService } from './relay'
+import { createPublishApi } from './publishApi'
 import { engineFilesToCloudRefs, routesToCloneEngine, type CloneEngine } from './cloneEngine'
 import http from 'node:http'
 import { createReadStream } from 'node:fs'
@@ -203,6 +204,11 @@ export function createCloudHttpHandler(config: CloudConfig, service: CloudServic
     return engineFilesToCloudRefs(cloneEngine, id, body.args).then((args) => relay.call(id, { ...body, args } as any))
   })
   route('GET', '/api/v1/relay/status', (ctx) => relay.online(user(ctx).id))
+  // 发布接口：API Key 把云端视频交给电脑端发布中心，由 GeeLark 云手机发到社媒（见 publishApi.ts）
+  const publish = createPublishApi(relay)
+  route('GET', '/api/v1/publish/accounts', (ctx) => publish.accounts(member(ctx).id), { apiKey: true })
+  route('POST', '/api/v1/publish/posts', (ctx) => publish.create(member(ctx).id, ctx.body), { apiKey: true })
+  route('GET', '/api/v1/publish/posts', (ctx) => publish.list(member(ctx).id, String(ctx.url.searchParams.get('ids') || '').split(',')), { apiKey: true })
   route('GET', '/api/v1/relay/next', (ctx) => relay.next(member(ctx).id, Number(ctx.url.searchParams.get('wait')) || undefined))
   // Large results allowed: the body is read raw (custom size), so parse it here.
   route('POST', '/api/v1/relay/result', (ctx) => relay.result(member(ctx).id, parseJsonBody(ctx.bodyBuffer)), { maxBodyBytes: 16 * 1024 * 1024 })
