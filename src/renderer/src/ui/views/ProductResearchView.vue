@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router'
 import {
   Archive, ArrowDownUp, BarChart3, CalendarDays, CheckCircle2, ChevronRight, Copy, Eye, FolderOpen, List, Loader2,
   MoreHorizontal, Package, Pencil, Play, Plus, RefreshCw, Search, ShoppingBag, ShoppingCart, Smartphone, Star,
-  Trash2, TrendingUp, X, Radar,
+  Trash2, TrendingUp, X, Radar, Sparkles,
 } from 'lucide-vue-next'
 import type {
   ProductResearchScheme,
@@ -15,6 +15,7 @@ import type {
 import PrPager from './product-research/PrPager.vue'
 import { vFloatMenu } from './product-research/floatMenu'
 import CompetitorRadarPanel from '../components/ai/CompetitorRadarPanel.vue'
+import SourcingPanel from './product-research/sourcing/SourcingPanel.vue'
 import PrToast from './product-research/PrToast.vue'
 import PrConfirmDialog from './product-research/PrConfirmDialog.vue'
 import PrPairingDialog from './product-research/PrPairingDialog.vue'
@@ -26,13 +27,16 @@ import {
 import type { YieldBy, YieldRow } from '../../../../shared/styleBoard'
 import { PRODUCT_RESEARCH_SOURCES, type ProductResearchSource } from '../../../../shared/productResearch'
 import './product-research/product-research.css'
+import './product-research/sourcing/sourcing.css'
 
-type Tab = 'schemes' | 'tasks' | 'analytics' | 'radar'
+type Tab = 'schemes' | 'sourcing' | 'tasks' | 'analytics' | 'radar'
 type SortKey = 'name' | 'updatedAt'
 
 const router = useRouter()
 
 const tab = ref<Tab>('schemes')
+/** 网页版暂时没有挑货源的服务端，入口只在桌面端显示 */
+const hasSourcing = Boolean(window.api.sourcingPick)
 const schemes = ref<ProductResearchScheme[]>([])
 const loading = ref(true)
 const loadError = ref('')
@@ -417,6 +421,7 @@ onBeforeUnmount(() => {
     <!-- Tabs -->
     <nav class="pr-tabs" role="tablist">
       <button class="pr-tab" :class="{ 'is-active': tab === 'schemes' }" role="tab" @click="tab = 'schemes'"><List :size="17" />方案列表</button>
+      <button v-if="hasSourcing" class="pr-tab" :class="{ 'is-active': tab === 'sourcing' }" role="tab" data-testid="pr-tab-sourcing" @click="tab = 'sourcing'"><Sparkles :size="16" />按爆款挑货源<span class="pr-tab__new">新</span></button>
       <button class="pr-tab" :class="{ 'is-active': tab === 'tasks' }" role="tab" @click="tab = 'tasks'">
         <Play :size="16" />任务执行<span v-if="taskCounts.active" class="prd-seg__count pr-tab__badge">{{ taskCounts.active }}</span>
       </button>
@@ -606,6 +611,7 @@ onBeforeUnmount(() => {
 
     <!-- ===== 竞品雷达 ===== -->
     <CompetitorRadarPanel v-else-if="tab === 'radar'" />
+    <SourcingPanel v-else-if="tab === 'sourcing'" @notify="notify" />
 
     <!-- ===== 数据分析 ===== -->
     <template v-else>

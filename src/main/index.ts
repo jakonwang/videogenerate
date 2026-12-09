@@ -56,6 +56,7 @@ import { registerProductReplacementIpc } from './ipc/registerProductReplacementI
 import { registerSceneSwapIpc } from './ipc/registerSceneSwapIpc'
 import { registerProductLaunchIpc } from './ipc/registerProductLaunchIpc'
 import { registerProductResearchIpc } from './ipc/registerProductResearchIpc'
+import { registerSourcingPickIpc } from './ipc/registerSourcingPickIpc'
 import { registerCloudSyncIpc } from './ipc/registerCloudSyncIpc'
 import { startCloudSync, stopCloudSync } from './modules/cloud-sync/service'
 import { recordAllIpcHandlers, recordIpcHandlers, registerRelayHandler, startRelayWorker, stopRelayWorker } from './modules/cloud-sync/relayWorker'
@@ -862,6 +863,7 @@ function wireIpc() {
   registerSceneSwapIpc(ipcMain)
   registerProductLaunchIpc(ipcMain)
   registerProductResearchIpc(ipcMain)
+  registerSourcingPickIpc(ipcMain)
   registerCloudSyncIpc(ipcMain)
   void productReplacementService.recoverOnStartup()
 }

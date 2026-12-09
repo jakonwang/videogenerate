@@ -36,6 +36,10 @@ export type CloudApiError = { ok: false; error: string; code?: CloudErrorCode; d
 
 export type CloudErrorCode =
   | 'UNAUTHORIZED'
+  /** 管理员还没配置某项服务（如电商数据接口令牌） */
+  | 'NOT_CONFIGURED'
+  /** 第三方平台（如 JustOneAPI）返回失败 */
+  | 'UPSTREAM'
   | 'FORBIDDEN'
   | 'NOT_FOUND'
   | 'BAD_REQUEST'

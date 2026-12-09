@@ -19,6 +19,7 @@ import { AI_PROXY_PATH, applyManagedSettings, SECRET_MASK_PREFIX, toProxiedManag
 import { decryptRuntimeString, encryptRuntimeString } from './runtimeCrypto'
 import { setQiniuUploadGrantProvider } from '../modules/clone/qiniu'
 import { setProductCutoutProvider } from '../modules/live-photo/pasteReplace'
+import { setJustoneProvider } from '../modules/justone/client'
 import { setTikhubBaseUrlOverride } from '../modules/video-parser-download/tikhub'
 import { setLivePhotoAutoFlowConcurrency } from '../modules/live-photo/autoFlowQueue'
 
@@ -147,6 +148,14 @@ const client = createCloudClient({
   getBaseUrl: getCloudApiBase,
   getToken: () => state?.sessionToken ?? null,
   timeoutMs: 20_000,
+})
+
+// 电商数据接口（JustOneAPI）：令牌在服务器，登录后经云端调用、记账、扣点
+setJustoneProvider({
+  available: () => Boolean(state?.sessionToken),
+  call: (input) => client.justoneCall(input),
+  prices: () => client.justonePrices(),
+  usage: () => client.justoneUsage(),
 })
 
 async function loadState() {

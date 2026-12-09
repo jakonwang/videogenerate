@@ -160,6 +160,57 @@ export function readCodeSheet(file: Buffer): { rows: SheetRow[]; skipped: Array<
   return { rows, skipped, sheets }
 }
 
+export type ImageTable = { sheet: string; header: string[]; rows: Array<{ row: number; cells: string[]; image?: { data: Buffer; ext: string } }> }
+
+/**
+ * 通用读表：每张表找第一行非空的表头，后面每行的单元格文字 + 这一行的图片（浮动图片 / WPS 单元格图片 / Excel 单元格图片）。
+ * 链接单元格优先取超链接地址。
+ */
+export function readImageTables(file: Buffer): ImageTable[] {
+  const book = XLSX.read(file, { type: 'buffer', cellStyles: false })
+  const zip = file[0] === 0x50 ? new Zip(file) : null
+  const bookRels = zip?.rels('xl/workbook.xml')
+  const paths = new Map<string, string>()
+  if (zip && bookRels) {
+    let index = 0
+    for (const match of zip.text('xl/workbook.xml').matchAll(/<(?:\w+:)?sheet\b[^>]*>/g)) {
+      const path = bookRels.get(/\br:id="([^"]+)"/.exec(match[0])?.[1] || '')
+      if (path) paths.set(book.SheetNames[index], path)
+      index += 1
+    }
+  }
+  const out: ImageTable[] = []
+  for (const name of book.SheetNames) {
+    const sheet = book.Sheets[name]
+    if (!sheet?.['!ref']) continue
+    const range = XLSX.utils.decode_range(sheet['!ref'])
+    const value = (r: number, c: number) => {
+      const cell = sheet[XLSX.utils.encode_cell({ r, c })] as XLSX.CellObject | undefined
+      const link = (cell as { l?: { Target?: string } } | undefined)?.l?.Target
+      return String(link && /^https?:/i.test(link) ? link : cell?.w ?? cell?.v ?? '').trim()
+    }
+    let headerRow = -1
+    for (let r = range.s.r; r <= Math.min(range.e.r, range.s.r + 9) && headerRow < 0; r += 1) {
+      let filled = 0
+      for (let c = range.s.c; c <= range.e.c; c += 1) if (value(r, c)) filled += 1
+      if (filled >= 2) headerRow = r
+    }
+    if (headerRow < 0) continue
+    const header: string[] = []
+    for (let c = range.s.c; c <= range.e.c; c += 1) header.push(value(headerRow, c) || `列${c + 1}`)
+    const images = zip && paths.get(name) ? sheetImages(zip, paths.get(name)!) : new Map<number, Img>()
+    const rows: ImageTable['rows'] = []
+    for (let r = headerRow + 1; r <= range.e.r; r += 1) {
+      const cells = header.map((_, i) => value(r, range.s.c + i))
+      const image = images.get(r)
+      if (!image && cells.every((cell) => !cell)) continue
+      rows.push({ row: r + 1, cells, image })
+    }
+    out.push({ sheet: name, header, rows })
+  }
+  return out
+}
+
 /** 同一款号出现多次（如「主推款式」表）合并成一条，前面的优先，空的用后面的补 */
 export function mergeRows(rows: SheetRow[]): SheetRow[] {
   const out = new Map<string, SheetRow>()
@@ -178,6 +229,81 @@ export type ExportRow = { code: string; hotType: string; units30?: number; stock
 
 const esc = (value: string) => value.replace(/[&<>"]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[char]!)
 const ROW_PT = 56
+
+export type ImageSheet = {
+  name: string
+  header: string[]
+  /** 列宽（字符数） */
+  widths?: number[]
+  rows: Array<{ cells: Array<string | number>; image?: Buffer }>
+  /** 图片放在第几列（0 起） */
+  imageCol: number
+  /** 图片边长（像素），行高跟着调 */
+  imagePx?: number
+}
+
+/** 通用写表：每行一张 JPEG 图放进指定列 */
+export function writeImageSheets(sheets: ImageSheet[]): Buffer {
+  const book = XLSX.utils.book_new()
+  for (const item of sheets) {
+    const px = item.imagePx || 70
+    const sheet = XLSX.utils.aoa_to_sheet([item.header, ...item.rows.map((row) => row.cells)])
+    sheet['!cols'] = item.header.map((_, i) => ({ wch: item.widths?.[i] ?? 12 }))
+    sheet['!rows'] = [{ hpt: 24 }, ...item.rows.map(() => ({ hpt: Math.round((px + 6) * 0.75) }))]
+    XLSX.utils.book_append_sheet(book, sheet, item.name.replace(/[[\]:*?/\\]/g, '').slice(0, 31) || 'Sheet1')
+  }
+  return embedImages(XLSX.write(book, { type: 'buffer', bookType: 'xlsx', compression: true }) as Buffer, sheets.map((item) => ({
+    col: item.imageCol,
+    px: item.imagePx || 70,
+    images: item.rows.map((row) => row.image),
+  })))
+}
+
+/** 把图片按行放进已生成的 xlsx（第 n 张表 ↔ placements[n]），第 0 行是表头 */
+function embedImages(xlsx: Buffer, placements: Array<{ col: number; px: number; images: Array<Buffer | undefined> }>): Buffer {
+  const base = CFB.read(xlsx, { type: 'buffer' })
+  const set = (path: string, content: string | Buffer) => {
+    const index = base.FullPaths.findIndex((item) => item.replace(/^[^/]*\//, '') === path)
+    const data = Buffer.isBuffer(content) ? content : Buffer.from(content, 'utf8')
+    if (index >= 0) {
+      base.FileIndex[index].content = data
+      ;(base.FileIndex[index] as CfbEntry & { size?: number }).size = data.length
+    } else CFB.utils.cfb_add(base, `/${path}`, data)
+  }
+  const get = (path: string) => {
+    const index = base.FullPaths.findIndex((item) => item.replace(/^[^/]*\//, '') === path)
+    return index >= 0 ? Buffer.from(base.FileIndex[index].content).toString('utf8') : ''
+  }
+  let types = get('[Content_Types].xml')
+  let imageNo = 0
+  const EMU = 9525
+  placements.forEach((placement, sheetIndex) => {
+    const sheetNo = sheetIndex + 1
+    const anchors: string[] = []
+    const rels: string[] = []
+    placement.images.forEach((image, index) => {
+      if (!image) return
+      imageNo += 1
+      set(`xl/media/image${imageNo}.jpg`, image)
+      const id = `rId${rels.length + 1}`
+      const size = placement.px * EMU
+      rels.push(`<Relationship Id="${id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/image${imageNo}.jpg"/>`)
+      anchors.push(`<xdr:oneCellAnchor><xdr:from><xdr:col>${placement.col}</xdr:col><xdr:colOff>${4 * EMU}</xdr:colOff><xdr:row>${index + 1}</xdr:row><xdr:rowOff>${3 * EMU}</xdr:rowOff></xdr:from><xdr:ext cx="${size}" cy="${size}"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="${imageNo + 1}" name="image${imageNo}"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="${id}"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${size}" cy="${size}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor>`)
+    })
+    if (!anchors.length) return
+    set(`xl/drawings/drawing${sheetNo}.xml`, `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">${anchors.join('')}</xdr:wsDr>`)
+    set(`xl/drawings/_rels/drawing${sheetNo}.xml.rels`, `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${rels.join('')}</Relationships>`)
+    set(`xl/worksheets/_rels/sheet${sheetNo}.xml.rels`, `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdDrawing" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing${sheetNo}.xml"/></Relationships>`)
+    const path = `xl/worksheets/sheet${sheetNo}.xml`
+    let xml = get(path)
+    if (!/xmlns:r=/.test(xml)) xml = xml.replace('<worksheet ', '<worksheet xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" ')
+    set(path, xml.replace('</worksheet>', '<drawing r:id="rIdDrawing"/></worksheet>'))
+    types = types.replace('</Types>', `<Override PartName="/xl/drawings/drawing${sheetNo}.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/></Types>`)
+  })
+  if (imageNo && !/Extension="jpg"/.test(types)) types = types.replace(/(<Types[^>]*>)/, '$1<Default Extension="jpg" ContentType="image/jpeg"/>')
+  set('[Content_Types].xml', types)
+  return Buffer.from(CFB.write(base, { type: 'buffer', fileType: 'zip', compression: true }))
+}
 
 /** 按前缀分表，图片放进单元格位置（JPEG） */
 export function writeCodeSheet(rows: ExportRow[]): Buffer {

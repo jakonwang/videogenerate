@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>选品 · 按爆款挑货源 v1 效果图</title>
+<style>
+/* 色值取自 src/renderer/src/design-system/themes.css（dark-teal），视觉语言沿用 gmv-profit-v1.html */
+:root{
+  --root:#030c0f;--shell:#061316;--panel:#0b191e;--soft:#12252b;--input:#08151a;
+  --border:#1b3137;--ctrl:#2e484f;--div:#162a30;
+  --text:#f5faf9;--sec:#ccd8d8;--mut:#90a5a8;
+  --acc:#12cfa1;--acc-txt:#5eecc8;--accs:#0c3b34;--green:#1fdcab;--blue:#60a5fa;--amber:#fbbf24;--red:#f87171;--violet:#a78bfa;--pink:#f472b6;
+  --glow:color-mix(in srgb,var(--acc) 38%,transparent);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--root);color:var(--text);font:14px/1.55 "PingFang SC","Microsoft YaHei UI","Microsoft YaHei",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.num{font-variant-numeric:tabular-nums}.mut{color:var(--mut)}
+.screen{width:1440px;margin:0 auto 40px;background:radial-gradient(900px 500px at 70% -10%,rgba(18,207,161,.08),transparent 60%),var(--shell);border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.cap{width:1440px;margin:28px auto 10px;color:var(--mut);font-size:13px;display:flex;gap:10px;align-items:center}
+.cap b{color:var(--text);font-size:15px}
+main{padding:0 28px 28px;display:flex;flex-direction:column;gap:16px}
+
+/* 模块顶栏 */
+.top{display:flex;align-items:center;gap:22px;padding:0 28px;border-bottom:1px solid var(--div)}
+.top__brand{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:800;padding:10px 0}
+.top__brand i{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--soft);border:1px solid var(--ctrl);color:var(--acc)}
+.top span.t{position:relative;height:56px;display:inline-flex;align-items:center;gap:7px;color:var(--sec);font-size:15px;font-weight:600}
+.top span.t.on{color:var(--text)}
+.top span.t.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;border-radius:2px;background:var(--acc);box-shadow:0 0 10px var(--acc)}
+.top .new{font-size:10.5px;font-weight:800;color:#02110d;background:var(--acc);border-radius:5px;padding:0 5px;line-height:16px}
+
+.head{display:flex;align-items:center;gap:16px;padding-top:18px}
+.head__icon{width:50px;height:50px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(145deg,#19dcae,#0b8f72);color:#fff;box-shadow:0 8px 24px -8px var(--glow)}
+.head__icon svg{width:24px;height:24px}
+.head h1{margin:0;font-size:23px;font-weight:800}
+.head p{margin:2px 0 0;color:var(--mut);font-size:13px}
+.head__r{margin-left:auto;display:flex;align-items:center;gap:10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:0 14px;border-radius:9px;border:1px solid var(--ctrl);background:var(--soft);color:var(--text);font:inherit;font-size:13px;font-weight:600;white-space:nowrap}
+.btn.p{background:linear-gradient(135deg,#19dcae,#0ea888);border-color:transparent;color:#fff;box-shadow:0 6px 20px -8px var(--glow)}
+.btn.lg{height:44px;padding:0 22px;font-size:15px;border-radius:11px}
+.btn.sm{height:28px;padding:0 10px;font-size:12.5px;border-radius:8px}
+.btn.gh{background:transparent;border-color:transparent;color:var(--mut)}
+.btn.ol{background:transparent}
+.sel{height:34px;padding:0 12px;border-radius:9px;border:1px solid var(--ctrl);background:var(--input);display:inline-flex;align-items:center;gap:8px;color:var(--sec);font-size:13px}
+
+/* 步骤条 */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border:1px solid var(--border);border-radius:14px;background:var(--panel);overflow:hidden}
+.step{display:flex;align-items:center;gap:12px;padding:14px 18px;border-right:1px solid var(--div);position:relative}
+.step:last-child{border-right:0}
+.step i{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:13px;background:var(--input);border:1px solid var(--ctrl);color:var(--mut)}
+.step b{display:block;font-size:14px}.step small{color:var(--mut);font-size:12px}
+.step.on i{background:var(--acc);border-color:var(--acc);color:#02110d;box-shadow:0 0 0 4px var(--accs)}
+.step.on::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--acc)}
+.step.done i{background:var(--accs);border-color:var(--acc);color:var(--acc-txt)}
+
+/* 卡片 */
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px;align-items:stretch}
+.c8{grid-column:span 8}.c4{grid-column:span 4}.c3{grid-column:span 3}.c9{grid-column:span 9}
+.card{background:linear-gradient(180deg,rgba(18,37,43,.55),var(--panel));border:1px solid var(--border);border-radius:16px;display:flex;flex-direction:column}
+.card__h{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--div);background:linear-gradient(90deg,rgba(18,207,161,.10),transparent 55%);border-radius:16px 16px 0 0}
+.card__h .ic{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;color:var(--c,var(--acc));background:color-mix(in srgb,var(--c,var(--acc)) 15%,transparent);border:1px solid color-mix(in srgb,var(--c,var(--acc)) 35%,transparent)}
+.card__h h3{margin:0;font-size:15px;font-weight:700}
+.card__h .r{margin-left:auto;display:flex;gap:8px;align-items:center}
+.card__b{padding:16px 18px;display:flex;flex-direction:column;gap:16px;flex:1}
+.lbl{font-size:12.5px;color:var(--mut);margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.lbl b{color:var(--sec);font-weight:700}
+
+/* 样图 */
+.samples{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+.smp{aspect-ratio:1;border-radius:12px;overflow:hidden;border:1px solid var(--border);position:relative;background:#fff}
+.smp img{width:100%;height:100%;object-fit:cover;display:block}
+.smp .x{position:absolute;top:5px;right:5px;width:20px;height:20px;border-radius:50%;background:rgba(3,12,15,.75);color:#fff;display:grid;place-items:center}
+.smp .x svg{width:11px;height:11px}
+.add{aspect-ratio:1;border-radius:12px;border:1.5px dashed var(--ctrl);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--mut);font-size:12px;background:var(--input)}
+.add svg{width:22px;height:22px;color:var(--acc)}
+.ta{border:1px solid var(--ctrl);background:var(--input);border-radius:10px;padding:10px 12px;color:var(--sec);font-size:13.5px;min-height:46px}
+
+/* 画像标签 */
+.ai-box{border:1px solid color-mix(in srgb,var(--acc) 35%,transparent);background:linear-gradient(180deg,rgba(12,59,52,.35),rgba(8,21,26,.6));border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+.ai-box__h{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--acc-txt);font-weight:700}
+.ai-box__h .r{margin-left:auto;color:var(--mut);font-weight:500;font-size:12px}
+.tagrow{display:grid;grid-template-columns:64px 1fr;gap:10px;align-items:start}
+.tagrow>span{font-size:12.5px;color:var(--mut);padding-top:4px}
+.tags{display:flex;flex-wrap:wrap;gap:7px}
+.tag{display:inline-flex;align-items:center;gap:5px;height:27px;padding:0 10px;border-radius:8px;font-size:12.5px;background:var(--soft);border:1px solid var(--ctrl);color:var(--sec)}
+.tag.on{background:var(--accs);border-color:color-mix(in srgb,var(--acc) 55%,transparent);color:var(--acc-txt);font-weight:600}
+.tag.no{background:rgba(74,31,42,.55);border-color:rgba(248,113,113,.35);color:#fecaca}
+.tag.plus{border-style:dashed;background:transparent;color:var(--mut)}
+.tag em{font-style:normal;font-size:11px;opacity:.75}
+.tag svg{width:12px;height:12px}
+
+/* 硬条件 */
+.conds{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.field{border:1px solid var(--ctrl);background:var(--input);border-radius:10px;padding:8px 12px}
+.field small{display:block;color:var(--mut);font-size:11.5px}
+.field b{font-size:14px;font-weight:700;display:flex;align-items:center;gap:6px}
+
+/* 货源 */
+.srcs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.src{display:flex;gap:10px;align-items:center;padding:11px 12px;border-radius:12px;border:1px solid var(--border);background:var(--input)}
+.src .lg{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;font-weight:800;font-size:13px;color:#fff;flex:none}
+.src b{display:block;font-size:13.5px}.src small{color:var(--mut);font-size:11.5px}
+.src.on{border-color:var(--acc);background:rgba(12,59,52,.45);box-shadow:inset 0 0 0 1px var(--acc)}
+.src.soon{opacity:.55}
+.input{display:flex;align-items:center;gap:8px;height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--acc);background:var(--input);color:var(--sec);font-size:13px;box-shadow:0 0 0 3px rgba(18,207,161,.12)}
+.input svg{color:var(--acc)}
+.okline{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--acc-txt)}
+.mini{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.mini div{border:1px solid var(--border);border-radius:10px;padding:8px 10px;background:var(--input)}
+.mini small{display:block;color:var(--mut);font-size:11.5px}.mini b{font-size:18px}
+.cost{border-radius:12px;border:1px solid var(--border);background:var(--input);padding:12px 14px;display:flex;flex-direction:column;gap:7px;font-size:13px}
+.cost .row{display:flex;justify-content:space-between;color:var(--sec)}
+.cost .row span:first-child{color:var(--mut)}
+.cost .tot{border-top:1px solid var(--div);padding-top:8px;font-weight:800;font-size:15px;color:var(--text)}
+.cost .tot span:last-child{color:var(--acc-txt)}
+.adv{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:12.5px;padding:2px 0}
+.foot{display:flex;align-items:center;gap:12px;padding:14px 18px;border-top:1px solid var(--div)}
+.foot .r{margin-left:auto;display:flex;gap:10px}
+
+/* ===== 结果页 ===== */
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.kpi{position:relative;padding:14px 18px;border-radius:16px;border:1px solid var(--border);background:linear-gradient(180deg,rgba(18,37,43,.55),var(--panel));display:flex;gap:14px;align-items:flex-start;overflow:hidden}
+.kpi::before{content:"";position:absolute;left:0;top:0;right:0;height:2px;background:var(--c);opacity:.85}
+.kpi__ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:var(--c);background:color-mix(in srgb,var(--c) 15%,transparent);border:1px solid color-mix(in srgb,var(--c) 35%,transparent)}
+.kpi__ic svg{width:20px;height:20px}
+.kpi small{display:block;font-size:12.5px;color:var(--mut)}
+.kpi b{display:block;font-size:26px;font-weight:800;line-height:1.25;margin-top:2px}
+.kpi b em{font-style:normal;font-size:14px;color:var(--mut);font-weight:600;margin-left:4px}
+.kpi p{margin:3px 0 0;font-size:12px;color:var(--mut)}
+.funnel{display:flex;height:6px;border-radius:3px;overflow:hidden;margin-top:8px;background:var(--input)}
+.funnel i{display:block;height:100%}
+
+.filters .grp{display:flex;flex-direction:column;gap:6px}
+.filters .grp+.grp{border-top:1px solid var(--div);padding-top:14px}
+.fl{display:flex;align-items:center;gap:9px;height:32px;padding:0 10px;border-radius:9px;color:var(--sec);font-size:13px}
+.fl .cb{width:16px;height:16px;border-radius:5px;border:1.5px solid var(--ctrl);display:grid;place-items:center}
+.fl.on{background:var(--accs);color:var(--acc-txt);font-weight:600}
+.fl.on .cb{background:var(--acc);border-color:var(--acc);color:#02110d}
+.fl .cb svg{width:11px;height:11px;stroke-width:3}
+.fl em{margin-left:auto;font-style:normal;color:var(--mut);font-size:12px}
+.range{height:6px;border-radius:3px;background:var(--input);position:relative;margin:14px 6px 6px}
+.range i{position:absolute;left:0;right:22%;top:0;bottom:0;border-radius:3px;background:var(--acc)}
+.range b{position:absolute;top:-5px;width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid var(--acc)}
+.rlab{display:flex;justify-content:space-between;color:var(--mut);font-size:12px}
+.hist{display:flex;align-items:flex-end;gap:3px;height:40px;margin-top:4px}
+.hist i{flex:1;background:var(--ctrl);border-radius:2px 2px 0 0}
+.hist i.on{background:var(--acc)}
+
+.bar{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--div);background:linear-gradient(90deg,rgba(18,207,161,.10),transparent 55%);border-radius:16px 16px 0 0}
+.bar .sel{height:32px}
+.chips{display:flex;gap:6px}
+.chip{height:30px;padding:0 12px;border-radius:15px;display:inline-flex;align-items:center;gap:6px;font-size:12.5px;border:1px solid var(--ctrl);color:var(--sec);background:var(--input)}
+.chip.on{border-color:var(--acc);color:var(--acc-txt);background:var(--accs);font-weight:600}
+.bar .r{margin-left:auto;display:flex;gap:8px;align-items:center}
+.selbar{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--div);background:rgba(12,59,52,.35);font-size:13px}
+.selbar b{color:var(--acc-txt)}
+.selbar .r{margin-left:auto;display:flex;gap:8px}
+
+.wall{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;padding:16px}
+.it{border:1px solid var(--border);border-radius:14px;background:var(--input);overflow:hidden;display:flex;flex-direction:column;position:relative}
+.it.pick{border-color:color-mix(in srgb,var(--acc) 65%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--acc) 40%,transparent)}
+.it__img{aspect-ratio:1;background:#fff;position:relative;border-radius:13px 13px 0 0;overflow:hidden}
+.it__img img{width:100%;height:100%;object-fit:cover;display:block}
+.score{position:absolute;left:8px;top:8px;height:28px;min-width:44px;padding:0 8px;border-radius:9px;display:flex;align-items:center;justify-content:center;gap:3px;font-weight:800;font-size:15px;color:#fff;backdrop-filter:blur(4px)}
+.score.s1{background:linear-gradient(135deg,#19dcae,#0ea888)}
+.score.s2{background:rgba(37,99,235,.92)}
+.score.s3{background:rgba(71,85,105,.92)}
+.rank{position:absolute;right:8px;top:8px;height:22px;padding:0 7px;border-radius:6px;font-size:11px;font-weight:800;color:#3b2500;background:linear-gradient(135deg,#fde68a,#f59e0b);display:flex;align-items:center;gap:3px}
+.ck{position:absolute;right:8px;bottom:8px;width:24px;height:24px;border-radius:7px;background:rgba(3,12,15,.65);border:1.5px solid rgba(255,255,255,.7);display:grid;place-items:center}
+.it.pick .ck{background:var(--acc);border-color:var(--acc);color:#02110d}
+.ck svg{width:14px;height:14px;stroke-width:3}
+.grp-badge{position:absolute;left:8px;bottom:8px;height:22px;padding:0 7px;border-radius:6px;font-size:11px;background:rgba(3,12,15,.75);color:#fff;display:flex;align-items:center;gap:4px}
+.grp-badge svg{width:12px;height:12px}
+.it__b{padding:10px 11px 11px;display:flex;flex-direction:column;gap:6px}
+.it__p{display:flex;align-items:baseline;gap:6px}
+.it__p b{font-size:18px;color:var(--text)}.it__p b small{font-size:12px;margin-right:1px}
+.it__p span{margin-left:auto;font-size:11.5px;color:var(--mut)}
+.it__t{display:flex;flex-wrap:wrap;gap:4px}
+.it__t i{font-style:normal;font-size:11px;height:20px;padding:0 6px;border-radius:5px;display:inline-flex;align-items:center;background:var(--soft);color:var(--sec);border:1px solid var(--border)}
+.it__t i.hit{background:var(--accs);color:var(--acc-txt);border-color:color-mix(in srgb,var(--acc) 40%,transparent)}
+.it__r{font-size:12px;color:var(--mut);line-height:1.45;height:35px;overflow:hidden}
+.it__f{display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--mut);border-top:1px solid var(--div);padding-top:7px}
+.it__f svg{width:12px;height:12px}
+.it__f a{margin-left:auto;color:var(--acc-txt);text-decoration:none;display:flex;align-items:center;gap:3px}
+
+/* 评分明细浮层 */
+.pop{position:absolute;z-index:5;left:calc(100% - 30px);top:48px;width:268px;border-radius:14px;border:1px solid var(--ctrl);background:#0d1e23;box-shadow:0 24px 50px -12px rgba(0,0,0,.75);padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.pop h4{margin:0;font-size:14px;display:flex;align-items:center;gap:8px}
+.pop h4 b{margin-left:auto;font-size:22px;color:var(--acc-txt)}
+.sb{display:grid;grid-template-columns:80px 1fr 40px;gap:8px;align-items:center;font-size:12.5px;color:var(--sec)}
+.sb .t{height:6px;border-radius:3px;background:var(--input);overflow:hidden}
+.sb .t i{display:block;height:100%;border-radius:3px;background:var(--c)}
+.sb span:last-child{text-align:right;color:var(--mut)}
+.pop p{margin:0;font-size:12.5px;color:var(--sec);background:var(--input);border-radius:9px;padding:8px 10px;line-height:1.55}
+.pop .others{font-size:12px;color:var(--mut);display:flex;flex-direction:column;gap:4px}
+.pop .others div{display:flex;justify-content:space-between}
+.pop .others b{color:var(--sec);font-weight:600}
+
+.pager{display:flex;align-items:center;gap:10px;padding:0 16px 16px;color:var(--mut);font-size:12.5px}
+.pager .r{margin-left:auto;display:flex;gap:6px}
+.pg{width:30px;height:30px;border-radius:8px;border:1px solid var(--ctrl);display:grid;place-items:center;color:var(--sec)}
+.pg.on{background:var(--accs);border-color:var(--acc);color:var(--acc-txt);font-weight:700}
+.note{color:var(--mut);font-size:12px;padding:4px 2px 0;display:flex;gap:18px}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="spark" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></symbol>
+  <symbol id="target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
+  <symbol id="store" viewBox="0 0 24 24"><path d="M3 9l1.5-5h15L21 9"/><path d="M3 9h18v2a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z"/><path d="M5 13v8h14v-8"/></symbol>
+  <symbol id="img" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></symbol>
+  <symbol id="link" viewBox="0 0 24 24"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></symbol>
+  <symbol id="coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9h4.5a1.5 1.5 0 0 1 0 3h-3a1.5 1.5 0 0 0 0 3H15M12 7v2M12 15v2"/></symbol>
+  <symbol id="filter" viewBox="0 0 24 24"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></symbol>
+  <symbol id="scan" viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M4 12h16"/></symbol>
+  <symbol id="star" viewBox="0 0 24 24"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/></symbol>
+  <symbol id="cart" viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.5 12h12L22 7H6"/></symbol>
+  <symbol id="dl" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></symbol>
+  <symbol id="up" viewBox="0 0 24 24"><path d="M12 19V7M7 12l5-5 5 5M4 4h16"/></symbol>
+  <symbol id="box" viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5 9 5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></symbol>
+  <symbol id="layers" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></symbol>
+  <symbol id="factory" viewBox="0 0 24 24"><path d="M3 21V10l6 4V10l6 4V5h6v16z"/><path d="M7 17h2M12 17h2M17 17h2"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="save" viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h8V3M8 21v-7h8v7"/></symbol>
+  <symbol id="sliders" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+  <symbol id="trophy" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></symbol>
+  <symbol id="eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+</svg>
+
+<!-- =================== 画面 1：新建挑款 =================== -->
+<div class="cap"><b>画面 1 · 新建挑款</b>告诉系统什么样的款好卖 + 给一个货源，一屏填完就能开始</div>
+<div class="screen">
+  <div class="top">
+    <div class="top__brand"><i><svg class="i"><use href="#target"/></svg></i>选品</div>
+    <span class="t">找爆款（关键词）</span>
+    <span class="t on">按爆款挑货源 <span class="new">新</span></span>
+    <span class="t">挑款记录</span>
+    <span class="t">爆款画像库</span>
+  </div>
+  <main>
+    <div class="head">
+      <div class="head__icon"><svg class="i"><use href="#spark"/></svg></div>
+      <div><h1>按爆款挑货源</h1><p>给几张卖得好的图，AI 去货源里找像它、又便宜的款，打分后录入系统</p></div>
+      <div class="head__r">
+        <span class="btn ol"><svg class="i"><use href="#layers"/></svg>用已存画像</span>
+      </div>
+    </div>
+
+    <div class="steps">
+      <div class="step on"><i>1</i><div><b>爆款画像</b><small>什么样的款好卖</small></div></div>
+      <div class="step on"><i>2</i><div><b>货源</b><small>去哪里挑</small></div></div>
+      <div class="step"><i>3</i><div><b>看结果</b><small>评分、筛选、导出</small></div></div>
+    </div>
+
+    <div class="grid">
+      <!-- 左：画像 -->
+      <section class="card c8">
+        <div class="card__h"><span class="ic"><svg class="i"><use href="#spark"/></svg></span><h3>① 爆款画像</h3>
+          <div class="r"><span class="mut" style="font-size:12.5px">画像名称</span><span class="sel" style="height:30px">越南戒指爆款 <svg class="i"><use href="#down"/></svg></span></div></div>
+        <div class="card__b">
+          <div>
+            <div class="lbl"><b>爆款样图</b>4 / 20 张 · 自己店里卖得好的、竞品的、截图都行</div>
+            <div class="samples">
+              <div class="smp"><img src="assets/sourcing/r348.jpg"><span class="x"><svg class="i"><use href="#x"/></svg></span></div>
+              <div class="smp"><img src="assets/sourcing/r345.jpg"><span class="x"><svg class="i"><use href="#x"/></svg></span></div>
+              <div class="smp"><img src="assets/sourcing/r452.jpg"><span class="x"><svg class="i"><use href="#x"/></svg></span></div>
+              <div class="smp"><img src="assets/sourcing/r1026.jpg"><span class="x"><svg class="i"><use href="#x"/></svg></span></div>
+              <div class="add"><svg class="i"><use href="#plus"/></svg>拖入或点击</div>
+              <div class="add"><svg class="i"><use href="#link"/></svg>粘贴链接</div>
+            </div>
+          </div>
+          <div>
+            <div class="lbl"><b>一句话描述</b>可不填</div>
+            <div class="ta">越南卖得好，细圈开口可调，带锆石，蝴蝶/蝴蝶结/小花这类元素，看起来精致不廉价</div>
+          </div>
+
+          <div class="ai-box">
+            <div class="ai-box__h"><svg class="i"><use href="#spark"/></svg>AI 从样图里看出的爆款特征 <span class="r">点标签可取消 · 共 16 个</span></div>
+            <div class="tagrow"><span>元素</span><div class="tags">
+              <span class="tag on">蝴蝶 <em>×3</em></span><span class="tag on">蝴蝶结</span><span class="tag on">珐琅小花</span><span class="tag on">四叶草</span><span class="tag on">皇冠</span><span class="tag on">爱心</span><span class="tag">樱花</span><span class="tag plus"><svg class="i"><use href="#plus"/></svg>添加</span>
+            </div></div>
+            <div class="tagrow"><span>颜色</span><div class="tags">
+              <span class="tag on">粉</span><span class="tag on">紫</span><span class="tag on">海蓝</span><span class="tag on">银白</span><span class="tag">果绿</span>
+            </div></div>
+            <div class="tagrow"><span>工艺</span><div class="tags">
+              <span class="tag on">锆石微镶</span><span class="tag on">滴油珐琅</span><span class="tag on">开口可调</span><span class="tag on">细圈</span>
+            </div></div>
+            <div class="tagrow"><span>风格</span><div class="tags">
+              <span class="tag on">精致小巧</span><span class="tag on">少女甜美</span><span class="tag">仙气</span>
+            </div></div>
+            <div class="tagrow"><span>不要</span><div class="tags">
+              <span class="tag no"><svg class="i"><use href="#x"/></svg>素圈</span><span class="tag no"><svg class="i"><use href="#x"/></svg>宽面粗犷</span><span class="tag no"><svg class="i"><use href="#x"/></svg>大logo</span><span class="tag plus"><svg class="i"><use href="#plus"/></svg>添加</span>
+            </div></div>
+          </div>
+
+          <div>
+            <div class="lbl"><b>硬条件</b>不满足的直接淘汰，不花 AI 点数</div>
+            <div class="conds">
+              <div class="field"><small>单价上限</small><b>≤ ¥5.00</b></div>
+              <div class="field"><small>排除厂家</small><b>喜凰银饰厂 <span class="mut" style="font-weight:500;font-size:12px">+0</span></b></div>
+              <div class="field"><small>每款采购数量</small><b>5 个</b></div>
+            </div>
+          </div>
+        </div>
+        <div class="foot">
+          <span class="btn gh sm"><svg class="i"><use href="#save"/></svg>存为画像，下次直接用</span>
+        </div>
+      </section>
+
+      <!-- 右：货源 -->
+      <section class="card c4">
+        <div class="card__h"><span class="ic" style="--c:var(--amber)"><svg class="i"><use href="#store"/></svg></span><h3>② 货源</h3></div>
+        <div class="card__b">
+          <div class="srcs">
+            <div class="src on"><span class="lg" style="background:#3370ff">飞</span><div><b>飞书表格</b><small>多维表格链接</small></div></div>
+            <div class="src"><span class="lg" style="background:#ff6a00">16</span><div><b>1688 店铺</b><small>店铺链接/名称</small></div></div>
+            <div class="src"><span class="lg" style="background:#ff6a00">搜</span><div><b>1688 搜索</b><small>关键词前 N 页</small></div></div>
+            <div class="src"><span class="lg" style="background:#1d6f42">X</span><div><b>Excel</b><small>带图表格</small></div></div>
+          </div>
+          <div>
+            <div class="lbl"><b>多维表格链接</b></div>
+            <div class="input"><svg class="i"><use href="#link"/></svg>feishu.cn/base/DQcS…?table=tblRh…&view=vewk…</div>
+          </div>
+          <div class="okline"><svg class="i"><use href="#check"/></svg>已读到「越南戒指一体式表格 › 铜」</div>
+          <div class="mini">
+            <div><small>商品</small><b class="num">735</b></div>
+            <div><small>厂家</small><b class="num">9</b></div>
+            <div><small>有图</small><b class="num">733</b></div>
+          </div>
+          <div class="cost">
+            <div class="row"><span>硬条件 + 同图去重（免费）</span><span class="num">约剩 410 款</span></div>
+            <div class="row"><span>AI 粗评 410 款</span><span class="num">41 点</span></div>
+            <div class="row"><span>AI 精评前 30%</span><span class="num">25 点</span></div>
+            <div class="row tot"><span>预计花费</span><span class="num">约 66 点</span></div>
+          </div>
+          <div class="adv"><svg class="i"><use href="#sliders"/></svg>高级设置：评分权重、模型 <svg class="i" style="margin-left:auto"><use href="#down"/></svg></div>
+        </div>
+        <div class="foot">
+          <span class="btn p lg" style="flex:1"><svg class="i"><use href="#spark"/></svg>开始挑款</span>
+        </div>
+      </section>
+    </div>
+    <div class="note"><span>· 1688 以图搜同款比价在结果页按需点，不默认调用</span><span>· 浏览器采集插件（任意批发网页“采集本页”）二期加入货源</span></div>
+  </main>
+</div>
+
+<!-- =================== 画面 2：结果 =================== -->
+<div class="cap"><b>画面 2 · 挑款结果</b>评分卡片墙 + 左侧筛选，一键取前 N、导出、回写</div>
+<div class="screen">
+  <div class="top">
+    <div class="top__brand"><i><svg class="i"><use href="#target"/></svg></i>选品</div>
+    <span class="t">找爆款（关键词）</span>
+    <span class="t on">按爆款挑货源 <span class="new">新</span></span>
+    <span class="t">挑款记录</span>
+    <span class="t">爆款画像库</span>
+  </div>
+  <main>
+    <div class="head">
+      <div class="head__icon"><svg class="i"><use href="#spark"/></svg></div>
+      <div><h1>越南戒指爆款 × 铜</h1><p>飞书表格 · 735 款 · 2026-12-09 15:42 完成 · 实际花费 63 点</p></div>
+      <div class="head__r">
+        <span class="btn ol"><svg class="i"><use href="#scan"/></svg>换货源再挑</span>
+        <span class="btn ol"><svg class="i"><use href="#dl"/></svg>导出带图 Excel</span>
+        <span class="btn ol"><svg class="i"><use href="#up"/></svg>回写飞书</span>
+        <span class="btn p"><svg class="i"><use href="#box"/></svg>入选款加入选品</span>
+      </div>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi" style="--c:var(--blue)"><span class="kpi__ic"><svg class="i"><use href="#scan"/></svg></span><div style="flex:1"><small>扫描商品</small><b class="num">735</b>
+        <div class="funnel"><i style="width:44%;background:var(--mut)"></i><i style="width:48%;background:var(--blue)"></i><i style="width:8%;background:var(--acc)"></i></div>
+        <p>硬条件淘汰 325 · AI 评分 410</p></div></div>
+      <div class="kpi" style="--c:var(--violet)"><span class="kpi__ic"><svg class="i"><use href="#layers"/></svg></span><div><small>同款合并</small><b class="num">38<em>组</em></b><p>同图不同价，默认留最便宜</p></div></div>
+      <div class="kpi" style="--c:var(--acc)"><span class="kpi__ic"><svg class="i"><use href="#star"/></svg></span><div><small>已入选</small><b class="num">60<em>款</em></b><p>平均 86 分 · 共 300 个</p></div></div>
+      <div class="kpi" style="--c:var(--amber)"><span class="kpi__ic"><svg class="i"><use href="#coin"/></svg></span><div><small>预计采购</small><b class="num">¥1,329.5</b><p>均价 ¥4.43 / 个</p></div></div>
+    </div>
+
+    <div class="grid">
+      <!-- 筛选 -->
+      <aside class="card c3 filters">
+        <div class="card__h"><span class="ic"><svg class="i"><use href="#filter"/></svg></span><h3>筛选</h3><div class="r"><span class="btn gh sm">重置</span></div></div>
+        <div class="card__b">
+          <div class="grp">
+            <div class="lbl"><b>分类</b>AI 自动归类</div>
+            <div class="fl on"><span class="cb"><svg class="i"><use href="#check"/></svg></span>全部<em class="num">410</em></div>
+            <div class="fl"><span class="cb"></span>蝴蝶<em class="num">96</em></div>
+            <div class="fl"><span class="cb"></span>蝴蝶结<em class="num">41</em></div>
+            <div class="fl"><span class="cb"></span>花朵 / 樱花<em class="num">88</em></div>
+            <div class="fl"><span class="cb"></span>四叶草<em class="num">23</em></div>
+            <div class="fl"><span class="cb"></span>皇冠 / 爱心<em class="num">57</em></div>
+            <div class="fl"><span class="cb"></span>其他<em class="num">105</em></div>
+          </div>
+          <div class="grp">
+            <div class="lbl"><b>评分</b>≥ 80</div>
+            <div class="hist"><i style="height:12%"></i><i style="height:20%"></i><i style="height:34%"></i><i style="height:52%"></i><i style="height:70%"></i><i style="height:100%"></i><i style="height:82%"></i><i class="on" style="height:60%"></i><i class="on" style="height:38%"></i><i class="on" style="height:16%"></i></div>
+            <div class="rlab"><span>0</span><span>100</span></div>
+          </div>
+          <div class="grp">
+            <div class="lbl"><b>单价</b>¥3.0 – ¥5.0</div>
+            <div class="range"><i style="left:20%"></i><b style="left:calc(20% - 8px)"></b><b style="left:calc(78% - 8px)"></b></div>
+            <div class="rlab"><span>¥2</span><span>¥7</span></div>
+          </div>
+          <div class="grp">
+            <div class="lbl"><b>厂家</b></div>
+            <div class="fl"><span class="cb"></span>十间首饰商行<em class="num">212</em></div>
+            <div class="fl"><span class="cb"></span>九好首饰商行<em class="num">131</em></div>
+            <div class="fl"><span class="cb"></span>银晶缘珠宝<em class="num">44</em></div>
+            <div class="fl" style="color:var(--mut)">+ 5 家</div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- 卡片墙 -->
+      <section class="card c9">
+        <div class="bar">
+          <div class="chips">
+            <span class="chip on">全部 410</span><span class="chip">已入选 60</span><span class="chip">未选</span><span class="chip">淘汰 325</span>
+          </div>
+          <div class="r">
+            <span class="sel">排序：评分从高到低 <svg class="i"><use href="#down"/></svg></span>
+            <span class="btn sm"><svg class="i"><use href="#star"/></svg>按评分取前 <b>60</b> 款</span>
+            <span class="btn sm"><svg class="i"><use href="#trophy"/></svg>标出最爆 TOP <b>12</b></span>
+          </div>
+        </div>
+        <div class="selbar">
+          <svg class="i" style="color:var(--acc)"><use href="#check"/></svg>已入选 <b class="num">60</b> 款 · 每款 5 个 · 合计 <b class="num">¥1,329.5</b>
+          <div class="r"><span class="btn gh sm">清空入选</span></div>
+        </div>
+        <div class="wall">
+          <div class="it pick" style="overflow:visible;z-index:4">
+            <div class="it__img"><img src="assets/sourcing/r348.jpg"><span class="score s1 num">96</span><span class="rank"><svg class="i" style="width:11px;height:11px"><use href="#trophy"/></svg>TOP1</span><span class="grp-badge"><svg class="i"><use href="#layers"/></svg>同款 3 家</span><span class="ck"><svg class="i"><use href="#check"/></svg></span></div>
+            <div class="it__b">
+              <div class="it__p"><b class="num"><small>¥</small>4.50</b><span>起批 2</span></div>
+              <div class="it__t"><i class="hit">蝴蝶</i><i class="hit">满钻</i><i class="hit">开口</i></div>
+              <div class="it__r">大闪钻蝴蝶，上手最亮眼，拍视频反光好</div>
+              <div class="it__f"><svg class="i"><use href="#factory"/></svg>十间首饰商行<a href="#"><svg class="i"><use href="#link"/></svg>链接</a></div>
+            </div>
+            <div class="pop">
+              <h4>评分明细 <b class="num">96</b></h4>
+              <div class="sb" style="--c:var(--acc)"><span>爆款元素</span><span class="t"><i style="width:97%"></i></span><span class="num">39/40</span></div>
+              <div class="sb" style="--c:var(--blue)"><span>精致度</span><span class="t"><i style="width:96%"></i></span><span class="num">24/25</span></div>
+              <div class="sb" style="--c:var(--amber)"><span>价格优势</span><span class="t"><i style="width:85%"></i></span><span class="num">17/20</span></div>
+              <div class="sb" style="--c:var(--violet)"><span>不重复</span><span class="t"><i style="width:100%"></i></span><span class="num">15/15</span></div>
+              <p>命中样图 1 的“满钻蝴蝶”，细圈开口，镶钻密，¥4.50 在上限内。</p>
+              <div class="others"><span>同款其他货源</span>
+                <div><span>十间首饰商行</span><b class="num">¥4.50 ✓</b></div>
+                <div><span>十间首饰商行（另一条）</span><b class="num">¥4.70</b></div>
+                <div><span>九好首饰商行</span><b class="num">¥4.90</b></div>
+              </div>
+              <span class="btn sm ol"><svg class="i"><use href="#img"/></svg>1688 以图搜同款比价 · 0.2 点</span>
+            </div>
+          </div>
+          <div class="it pick">
+            <div class="it__img"><img src="assets/sourcing/r345.jpg"><span class="score s1 num">94</span><span class="rank">TOP3</span><span class="ck"><svg class="i"><use href="#check"/></svg></span></div>
+            <div class="it__b"><div class="it__p"><b class="num"><small>¥</small>4.50</b><span>起批 2</span></div>
+              <div class="it__t"><i class="hit">蝴蝶</i><i class="hit">珐琅</i><i class="hit">紫</i></div>
+              <div class="it__r">紫色珐琅双蝴蝶，颜色甜，可配粉绿款一起上</div>
+              <div class="it__f"><svg class="i"><use href="#factory"/></svg>十间首饰商行<a href="#"><svg class="i"><use href="#link"/></svg>链接</a></div></div>
+          </div>
+          <div class="it pick">
+            <div class="it__img"><img src="assets/sourcing/r452.jpg"><span class="score s1 num">93</span><span class="rank">TOP5</span><span class="ck"><svg class="i"><use href="#check"/></svg></span></div>
+            <div class="it__b"><div class="it__p"><b class="num"><small>¥</small>4.80</b><span>起批 2</span></div>
+              <div class="it__t"><i class="hit">蝴蝶结</i><i class="hit">粉</i><i>礼物</i></div>
+              <div class="it__r">粉色蝴蝶结，少女感强，适合做礼物款</div>
+              <div class="it__f"><svg class="i"><use href="#factory"/></svg>十间首饰商行<a href="#"><svg class="i"><use href="#link"/></svg>链接</a></div></div>
+          </div>
+          <div class="it pick">
+            <div class="it__img"><img src="assets/sourcing/r424.jpg"><span class="score s1 num">91</span><span class="rank">TOP7</span><span class="ck"><svg class="i"><use href="#check"/></svg></span></div>
+            <div class="it__b"><div class="it__p"><b class="num"><small>¥</small>4.70</b><span>起批 2</span></div>
+              <div class="it__t"><i class="hit">四叶草</i><i class="hit">紫</i></div>
+              <div class="it__r">紫色四叶草，寓意好运，越南长期好卖</div>
+              <div class="it__f"><svg class="i"><use href="#factory"/></svg>十间首饰商行<a href="#"><svg class="i"><use href="#link"/></svg>链接</a></div></div>
+          </div>
+          <div class="it pick">
+            <div class="it__img"><img src="assets/sourcing/r693.jpg"><span class="score s1 num">90</span><span class="rank">TOP8</span><span class="ck"><svg class="i"><use href="#check"/></svg></span></div>
+            <div class="it__b"><div class="it__p"><b class="num"><small>¥</small>3.70</b><span>起批 3</span></div>
+              <div class="it__t"><i class="hit">四叶草</i><i class="hit">海蓝</i><i>低价</i></div>
+              <div class="it__r">蓝色四叶草，同类里最便宜，价格分满</div>
+              <div class="it__f"><svg class="i"><use href="#factory"/></svg>银晶缘珠宝<a href="#"><svg class="i"><use href="#link"/></svg>链接</a></div></div>
+          </div>
+
+          <div class="it pick">
+            <div class="it__img"><img src="assets/sourcing/r1026.jpg"><span class="score s1 num">89</span><span class="rank">TOP9</span><span class="ck"><svg class="i"><use href="#check"/></svg></span></div>
+            <div class="it__b"><div class="it__p"><b class="num"><small>¥</small>4.60</b><span>起批 2</span></div>
+              <div class="it__t"><i class="hit">珐琅小花</i><i class="hit">粉</i></div>
+              <div class="it__r">粉色珐琅花簇，和样图风格最接近</div>
+              <div class="it__f"><svg class="i"><use href="#factory"/></svg>九好首饰商行<a href="#"><svg class="i"><use href="#link"/></svg>链接</a></div></div>
+          </div>
+          <div class="it pick">
+            <div class="it__img"><img src="assets/sourcing/r436.jpg"><span class="score s1 num">87</span><span class="rank">TOP11</span><span class="ck"><svg class="i"><use href="#check"/></svg></span></div>
+            <div class="it__b"><div class="it__p"><b class="num"><small>¥</small>4.70</b><span>起批 2</span></div>
+              <div class="it__t"><i class="hit">皇冠</i><i class="hit">爱心</i></div>
+              <div class="it__r">爱心皇冠，送礼向，满天星碎钻</div>
+              <div class="it__f"><svg class="i"><use href="#factory"/></svg>十间首饰商行<a href="#"><svg class="i"><use href="#link"/></svg>链接</a></div></div>
+          </div>
+          <div class="it pick">
+            <div class="it__img"><img src="assets/sourcing/r49.jpg"><span class="score s1 num">84</span><span class="ck"><svg class="i"><use href="#check"/></svg></span></div>
+            <div class="it__b"><div class="it__p"><b class="num"><small>¥</small>4.80</b><span>起批 2</span></div>
+              <div class="it__t"><i class="hit">珐琅</i><i class="hit">蝴蝶</i><i class="hit">海蓝</i></div>
+              <div class="it__r">蓝色珐琅蝴蝶花，海洋风，元素命中 3 个</div>
+              <div class="it__f"><svg class="i"><use href="#factory"/></svg>九好首饰商行<a href="#"><svg class="i"><use href="#link"/></svg>链接</a></div></div>
+          </div>
+          <div class="it">
+            <div class="it__img"><img src="assets/sourcing/r330.jpg"><span class="score s2 num">78</span><span class="ck"></span></div>
+            <div class="it__b"><div class="it__p"><b class="num"><small>¥</small>4.40</b><span>起批 2</span></div>
+              <div class="it__t"><i class="hit">四叶草</i><i>果绿</i></div>
+              <div class="it__r">和 TOP7/TOP8 太像，不重复分扣了 9 分</div>
+              <div class="it__f"><svg class="i"><use href="#factory"/></svg>十间首饰商行<a href="#"><svg class="i"><use href="#link"/></svg>链接</a></div></div>
+          </div>
+          <div class="it">
+            <div class="it__img"><img src="assets/sourcing/r0.jpg"><span class="score s3 num">—</span><span class="ck"></span></div>
+            <div class="it__b"><div class="it__p"><b class="num" style="color:var(--red)"><small>¥</small>7.40</b><span>超价淘汰</span></div>
+              <div class="it__t"><i>镶钻</i><i>宽面</i></div>
+              <div class="it__r">超过单价上限 ¥5.00，未花 AI 点数</div>
+              <div class="it__f"><svg class="i"><use href="#factory"/></svg>旭平首饰<a href="#"><svg class="i"><use href="#link"/></svg>链接</a></div></div>
+          </div>
+        </div>
+        <div class="pager"><span>第 1–10 款 / 共 410 款 · 每页 50</span>
+          <div class="r"><span class="pg on">1</span><span class="pg">2</span><span class="pg">3</span><span class="pg">…</span><span class="pg">9</span></div></div>
+      </section>
+    </div>
+    <div class="note"><span>· 鼠标移到卡片上看评分明细（如第一张）</span><span>· 回写飞书：入选款填数量 5、是否购买“是”，其他“是”可选择一并取消</span><span>· 点卡片右下角勾选/取消入选</span></div>
+  </main>
+</div>
+</body>
+</html>

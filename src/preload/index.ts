@@ -19,6 +19,12 @@ import type { LiveAccount, LiveOverview, LiveSyncState } from '../shared/liveAcc
 import type { ProductCodeLink, ProductCodeOverview } from '../shared/productCode'
 import type { ShopReport, ShopsOverview, SiAddMoveInput, SiDashboard, SiMappingRow, SiSettings, SiShop, SiStockMove, SiSyncProgress, SiSkuSettings } from '../shared/sellerInventory'
 import type { PcOverview } from '../shared/productCards'
+import type {
+  SourcingProfile, SourcingRun, SourcingRunDetail, SourcingSettings, SourcingSource, SourcingSourceKind,
+  SourcingSourcePreview, SourcingTags, SourcingWriteBackInput, SourcingWriteBackResult,
+  SourcingDataCost, SourcingTrendItem, SourcingTrendPlatform,
+} from '../shared/sourcingPick'
+import type { JustoneUsageSummary } from '../shared/justone'
 import type { ProductResearchFirewall, ProductResearchPairing, ProductResearchSnapshot, ProductResearchTask, ProductResearchScheme, ProductResearchSchemeState } from '../shared/productResearch'
 import type { CloudLicenseStatus } from '../main/lib/cloudLicense'
 import type { CloudSyncStatus } from '../main/modules/cloud-sync/service'
@@ -46,6 +52,41 @@ function normalizeFilePickerOptions(opts?: { title?: string; filters?: Electron.
 
 
 const api = {
+  sourcingPick: {
+    getSettings: () => ipcRenderer.invoke('sourcingPick:getSettings') as Promise<SourcingSettings>,
+    saveSettings: (input: { feishuAppId?: string; feishuAppSecret?: string }) => ipcRenderer.invoke('sourcingPick:saveSettings', input) as Promise<SourcingSettings>,
+    listProfiles: () => ipcRenderer.invoke('sourcingPick:listProfiles') as Promise<SourcingProfile[]>,
+    saveProfile: (input: Partial<SourcingProfile> & { name: string }) => ipcRenderer.invoke('sourcingPick:saveProfile', input) as Promise<SourcingProfile>,
+    deleteProfile: (id: string) => ipcRenderer.invoke('sourcingPick:deleteProfile', id) as Promise<boolean>,
+    extractTags: (input: { sampleImages: string[]; description: string }) => ipcRenderer.invoke('sourcingPick:extractTags', input) as Promise<SourcingTags>,
+    previewSource: (input: { kind: SourcingSourceKind; input: string; options?: SourcingSource['options'] }) => ipcRenderer.invoke('sourcingPick:previewSource', input) as Promise<SourcingSourcePreview>,
+    estimate: (input: { source: SourcingSource; maxPrice?: number; excludeFactories: string[] }) =>
+      ipcRenderer.invoke('sourcingPick:estimate', input) as Promise<{ total: number; afterFilter: number; aiCalls: number; data?: { calls: number; fen: number; points: number } }>,
+    trendSearch: (input: { platform: SourcingTrendPlatform; keyword: string; region?: string; next?: Record<string, string> }) =>
+      ipcRenderer.invoke('sourcingPick:trendSearch', input) as Promise<{ items: SourcingTrendItem[]; next?: Record<string, string>; cost: { fen: number; points: number; cached: boolean } }>,
+    trendSamples: (urls: string[]) => ipcRenderer.invoke('sourcingPick:trendSamples', urls) as Promise<string[]>,
+    dataUsage: () =>
+      ipcRenderer.invoke('sourcingPick:dataUsage') as Promise<{
+        ready: boolean
+        loggedIn: boolean
+        local: JustoneUsageSummary
+        account: JustoneUsageSummary | null
+        pointsPerYuan: number
+        spentRuns: SourcingDataCost
+      }>,
+    listRuns: () => ipcRenderer.invoke('sourcingPick:listRuns') as Promise<SourcingRun[]>,
+    getRun: (runId: string) => ipcRenderer.invoke('sourcingPick:getRun', runId) as Promise<SourcingRunDetail>,
+    start: (input: { profileId: string; source: SourcingSource }) => ipcRenderer.invoke('sourcingPick:start', input) as Promise<SourcingRun>,
+    resume: (runId: string) => ipcRenderer.invoke('sourcingPick:resume', runId) as Promise<SourcingRun>,
+    cancel: (runId: string) => ipcRenderer.invoke('sourcingPick:cancel', runId) as Promise<boolean>,
+    removeRun: (runId: string) => ipcRenderer.invoke('sourcingPick:removeRun', runId) as Promise<boolean>,
+    setPicked: (runId: string, ids: string[], picked: boolean) => ipcRenderer.invoke('sourcingPick:setPicked', runId, ids, picked) as Promise<SourcingRunDetail>,
+    pickTop: (runId: string, n: number) => ipcRenderer.invoke('sourcingPick:pickTop', runId, n) as Promise<SourcingRunDetail>,
+    markTop: (runId: string, k: number) => ipcRenderer.invoke('sourcingPick:markTop', runId, k) as Promise<SourcingRunDetail>,
+    exportExcel: (runId: string) => ipcRenderer.invoke('sourcingPick:exportExcel', runId) as Promise<{ path: string; fileName: string; count: number }>,
+    writeBack: (input: SourcingWriteBackInput) => ipcRenderer.invoke('sourcingPick:writeBack', input) as Promise<SourcingWriteBackResult>,
+    addToResearch: (runId: string) => ipcRenderer.invoke('sourcingPick:addToResearch', runId) as Promise<{ schemeId: string; count: number }>,
+  },
   productResearch: {
     snapshot: (schemeId?: string) => ipcRenderer.invoke('productResearch:snapshot', schemeId) as Promise<ProductResearchSnapshot>,
     createPairing: () => ipcRenderer.invoke('productResearch:createPairing') as Promise<ProductResearchPairing>,

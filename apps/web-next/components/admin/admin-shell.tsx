@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import {
   Coins,
+  Database,
   FileClock,
   GalleryHorizontalEnd,
   Images,
@@ -45,6 +46,7 @@ const NAV: ReadonlyArray<{ section: string; items: NavItem[] }> = [
     items: [
       { href: '/admin/plans', title: '套餐与价格', icon: Package },
       { href: '/admin/billing', title: '计费与模型', icon: Coins },
+      { href: '/admin/justone', title: '电商数据接口', icon: Database },
       { href: '/admin/redeem-codes', title: '卡密', icon: KeyRound },
     ],
   },

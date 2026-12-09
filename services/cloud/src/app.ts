@@ -16,6 +16,7 @@ import { createCloneEngine } from './cloneEngine'
 import { createRelay } from './relay'
 import { createAiManagerAlarm } from './aiManagerAlarm'
 import { createAiProxy } from './aiProxy'
+import { createJustoneService } from './justone'
 import { createFfmpegThumbnailer, createGenerationLog, type Thumbnailer } from './generationLog'
 import { createAdminDataService } from './adminData'
 import { applyManagedSettings, toProxiedManagedSettings } from '../../../src/shared/cloud/managedSettings'
@@ -126,7 +127,8 @@ export function createCloudApp(overrides: Partial<CloudConfig> = {}, options: { 
     genLog,
   })
   const adminData = createAdminDataService({ db, now: options.now ?? Date.now, sync, generation })
-  const handler = createCloudHttpHandler(config, service, sync, ai, generation, relay, cloneEngine, aiProxy, sceneSwap, adminData, createProductCutout({ matting, dataDir: config.dataDir, now: options.now }))
+  const justone = createJustoneService({ db, repo, billing: service.billing, now: options.now ?? Date.now, fetchImpl: options.fetchImpl })
+  const handler = createCloudHttpHandler(config, service, sync, ai, generation, relay, cloneEngine, aiProxy, sceneSwap, adminData, createProductCutout({ matting, dataDir: config.dataDir, now: options.now }), justone)
   const server = http.createServer((req, res) => void handler(req, res))
 
   // Storage housekeeping: files no record points to are removed after CLOUD_ORPHAN_FILE_DAYS.
@@ -146,6 +148,11 @@ export function createCloudApp(overrides: Partial<CloudConfig> = {}, options: { 
     }
   }
   function runCleanup() {
+    try {
+      justone.sweep()
+    } catch (error) {
+      console.warn('[cloud] 清理电商数据缓存失败', error)
+    }
     if (!config.orphanFileDays) return
     void sceneSwap.cleanupCache().catch(() => undefined)
     try {

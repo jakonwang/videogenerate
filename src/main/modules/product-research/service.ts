@@ -617,6 +617,57 @@ class ProductResearchService {
     return { tasks, results }
   }
 
+  /**
+   * 「按爆款挑货源」的入选款放进选品：新建一个方案（阶段：确认商品），
+   * 入选款都进候选并标为确定保留，后面接测款、上新。返回方案 id。
+   */
+  async importSourcingPicks(input: {
+    name: string
+    need: string
+    items: Array<{ id: string; title: string; priceText: string; priceValue?: number; shopName: string; productUrl?: string; imagePath?: string; rank: number; category: string; sellingPoint: string }>
+  }): Promise<string> {
+    await this.ensureLoaded()
+    const ts = Date.now()
+    const scheme: ProductResearchScheme = {
+      id: randomUUID(), name: input.name.slice(0, 60), need: input.need, market: '', status: 'active', sopStage: 3,
+      keywordCount: 0, resultCount: 0, candidateCount: 0, createdAt: ts, updatedAt: ts,
+    }
+    this.state.schemes.push(scheme)
+    const taskId = `sourcing-${scheme.id}`
+    const results: ProductResearchResult[] = []
+    for (const item of input.items) {
+      const id = `${item.id}-${scheme.id.slice(0, 8)}`
+      let imagePath: string | undefined
+      if (item.imagePath) {
+        try {
+          await mkdir(this.imageDirectory, { recursive: true })
+          imagePath = join(this.imageDirectory, `${id}.jpg`)
+          await writeFile(imagePath, await readFile(item.imagePath))
+        } catch {
+          imagePath = undefined
+        }
+      }
+      results.push({
+        id, taskId, schemeId: scheme.id, keyword: '按爆款挑货源', source: '1688', currency: 'CNY',
+        title: item.title, priceText: item.priceText, priceValue: item.priceValue, salesText: '', shopName: item.shopName,
+        productUrl: item.productUrl, rank: item.rank, imagePath, capturedAt: ts, confidence: 0.9,
+      })
+    }
+    this.state.results.push(...results)
+    this.state.schemeStates[scheme.id] = {
+      keywords: [],
+      candidateIds: results.map((item) => item.id),
+      productEdits: results.map((result, index) => ({
+        resultId: result.id, kept: true, category: input.items[index].category, targetPrice: result.priceText, sellingPoint: input.items[index].sellingPoint,
+      })),
+      liveTestRecords: [],
+    }
+    scheme.resultCount = results.length
+    scheme.candidateCount = results.length
+    await this.persist()
+    return scheme.id
+  }
+
   /** 各方案里填过的款号 */
   async listCodes(): Promise<string[]> {
     await this.ensureLoaded()

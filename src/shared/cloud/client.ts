@@ -60,6 +60,7 @@ export type CloudGenerateRedeemInput = {
 
 export type CloudBillingOverview = { defaults: BillingDefaults; models: AiModelEntry[] }
 
+import type { JustoneAdminStats, JustoneCallInput, JustoneCallResult, JustonePricesResponse, JustoneSettings, JustoneUsageSummary } from '../justone'
 import type { SceneSwapBatch, SceneSwapCreateInput, SceneSwapInfo, SceneSwapScene, SwapModel } from '../sceneSwap'
 
 export type CloudUsageStats = {
@@ -229,6 +230,11 @@ export function createCloudClient(options: CloudClientOptions) {
       request<{ token: string; key: string; uploadHost: string; domain: string }>('POST', '/api/v1/client/qiniu-upload-grant', input),
     redeem: (code: string) => request<CloudRedeemResult>('POST', '/api/v1/redeem', { code }),
 
+    /* 电商数据接口（JustOneAPI，云端记账 + 缓存 + 扣点） */
+    justonePrices: () => request<JustonePricesResponse>('GET', '/api/v1/justone/prices'),
+    justoneUsage: () => request<JustoneUsageSummary>('GET', '/api/v1/justone/usage'),
+    justoneCall: <T = any>(input: JustoneCallInput) => request<JustoneCallResult<T>>('POST', '/api/v1/justone/call', input, 150_000),
+
     /* 点数计费 */
     pricing: () => request<PricingResponse>('GET', '/api/v1/pricing'),
     credits: (page = 1) => request<CreditsResponse>('GET', `/api/v1/credits${qs({ page })}`),
@@ -273,6 +279,9 @@ export function createCloudClient(options: CloudClientOptions) {
       saveModel: (model: Partial<AiModelEntry>) => request<CloudBillingOverview>('POST', '/api/v1/admin/billing/models', model),
       deleteModel: (id: string) => request<CloudBillingOverview>('DELETE', `/api/v1/admin/billing/models/${encodeURIComponent(id)}`),
       usageStats: (days = 30) => request<CloudUsageStats>('GET', `/api/v1/admin/billing/usage${qs({ days })}`),
+      getJustone: () => request<JustoneSettings & { hasToken: boolean }>('GET', '/api/v1/admin/justone'),
+      saveJustone: (input: Partial<JustoneSettings>) => request<JustoneSettings & { hasToken: boolean }>('PUT', '/api/v1/admin/justone', input),
+      justoneStats: (days = 30) => request<JustoneAdminStats>('GET', `/api/v1/admin/justone/stats${qs({ days })}`),
       setRedeemStatus: (code: string, status: 'unused' | 'disabled') =>
         request<{ code: CloudRedeemCode }>('PATCH', `/api/v1/admin/redeem-codes/${encodeURIComponent(code)}`, { status }),
       listConfig: () => request<{ entries: CloudConfigEntry[] }>('GET', '/api/v1/admin/config'),

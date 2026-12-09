@@ -13,6 +13,7 @@ import type { GenerationService } from './generate'
 import { SYNC_MAX_FILE_BYTES } from '../../../src/shared/cloud/sync'
 import { CloudError, badRequest } from './security'
 import type { AiProxy } from './aiProxy'
+import type { JustoneService } from './justone'
 import type { SceneSwapService } from './sceneSwap/service'
 import type { ProductCutoutService } from './productCutout'
 
@@ -114,7 +115,7 @@ function clientIp(req: http.IncomingMessage, trustProxy: boolean): string {
   return String(req.socket.remoteAddress || '').slice(0, 64)
 }
 
-export function createCloudHttpHandler(config: CloudConfig, service: CloudService, sync: SyncService, ai: AiService, generation: GenerationService, relay: RelayService = createRelay(), cloneEngine?: CloneEngine, aiProxy?: AiProxy, sceneSwap?: SceneSwapService, adminData?: AdminDataService, productCutout?: ProductCutoutService) {
+export function createCloudHttpHandler(config: CloudConfig, service: CloudService, sync: SyncService, ai: AiService, generation: GenerationService, relay: RelayService = createRelay(), cloneEngine?: CloneEngine, aiProxy?: AiProxy, sceneSwap?: SceneSwapService, adminData?: AdminDataService, productCutout?: ProductCutoutService, justone?: JustoneService) {
   const routes: Array<{ method: string; pattern: RegExp; keys: string[]; handler: Handler; options: RouteOptions }> = []
 
   function route(method: string, path: string, handler: Handler, options: RouteOptions = {}) {
@@ -319,6 +320,20 @@ export function createCloudHttpHandler(config: CloudConfig, service: CloudServic
   route('GET', '/api/v1/admin/redeem-batches/:batchId', (ctx) => (admin(ctx), service.admin.exportRedeemBatch(ctx.params.batchId)))
   route('PATCH', '/api/v1/admin/redeem-batches/:batchId', (ctx) => service.admin.setRedeemBatchStatus(admin(ctx), ctx.params.batchId, ctx.body.status === 'disabled' ? 'disabled' : 'unused'))
   route('POST', '/api/v1/admin/users/:id/credits', (ctx) => service.admin.adjustCredits(admin(ctx), ctx.params.id, ctx.body as any))
+  /* 电商数据接口（JustOneAPI）：令牌在服务器，记账 + 共享缓存 + 扣点 */
+  const needJustone = () => {
+    if (!justone) throw new CloudError('NOT_FOUND', '云端没有启用电商数据接口', 404)
+    return justone
+  }
+  route('GET', '/api/v1/justone/prices', (ctx) => (user(ctx), needJustone().prices()))
+  route('GET', '/api/v1/justone/usage', (ctx) => needJustone().usage(user(ctx).id))
+  route('POST', '/api/v1/justone/call', async (ctx) => {
+    const client = String(ctx.req?.headers?.['x-vg-client'] || 'desktop')
+    return await needJustone().call(user(ctx).id, ctx.body as any, client === 'web' || client === 'mobile' ? client : 'desktop')
+  })
+  route('GET', '/api/v1/admin/justone', (ctx) => (admin(ctx), needJustone().adminSettings()))
+  route('PUT', '/api/v1/admin/justone', (ctx) => needJustone().saveSettings(ctx.body, admin(ctx).user.id))
+  route('GET', '/api/v1/admin/justone/stats', (ctx) => (admin(ctx), needJustone().adminStats(ctx.url.searchParams.get('days'))))
   route('GET', '/api/v1/admin/billing', (ctx) => (admin(ctx), service.admin.billing()))
   route('PUT', '/api/v1/admin/billing/defaults', (ctx) => service.admin.saveBillingDefaults(admin(ctx), ctx.body))
   route('POST', '/api/v1/admin/billing/models', (ctx) => service.admin.upsertModel(admin(ctx), ctx.body))
