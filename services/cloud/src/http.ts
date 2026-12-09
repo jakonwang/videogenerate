@@ -5,7 +5,7 @@ import { createReadStream } from 'node:fs'
 import type { AdminDataService } from './adminData'
 import { createWebApp } from './webApp'
 import type { CloudConfig } from './config'
-import type { CloudService } from './service'
+import { API_KEY_PREFIX, type CloudService } from './service'
 import type { SyncService } from './sync'
 import type { AiService } from './ai'
 import type { GenerationService } from './generate'
@@ -75,7 +75,8 @@ function sendFile(req: http.IncomingMessage, res: http.ServerResponse, file: Fil
   stream.pipe(res)
 }
 
-type RouteOptions = { maxBodyBytes?: number }
+/** apiKey：服务器对接的 API Key（kmk_…）也能调这个接口；没标的一律拒绝 */
+type RouteOptions = { maxBodyBytes?: number; apiKey?: boolean }
 
 function readBody(req: http.IncomingMessage, maxBytes = MAX_BODY_BYTES): Promise<Buffer> {
   return new Promise((resolve, reject) => {
@@ -163,7 +164,11 @@ export function createCloudHttpHandler(config: CloudConfig, service: CloudServic
     service.logout(tokenHash)
     return {}
   })
-  route('GET', '/api/v1/me', (ctx) => service.me(user(ctx)))
+  route('GET', '/api/v1/me', (ctx) => service.me(user(ctx)), { apiKey: true })
+  // 服务器对接用的 API Key：只能用登录会话管理，不能用 Key 管 Key
+  route('GET', '/api/v1/me/api-keys', (ctx) => service.listApiKeys(user(ctx)))
+  route('POST', '/api/v1/me/api-keys', (ctx) => service.createApiKey(user(ctx), ctx.body, ctx.ip))
+  route('DELETE', '/api/v1/me/api-keys/:id', (ctx) => service.revokeApiKey(user(ctx), ctx.params.id, ctx.ip))
   route('POST', '/api/v1/me/password', async (ctx) => {
     const auth = service.authenticate(ctx.token)
     await service.changePassword(auth.user, ctx.body.oldPassword, ctx.body.newPassword, auth.tokenHash)
@@ -202,16 +207,16 @@ export function createCloudHttpHandler(config: CloudConfig, service: CloudServic
   // Large results allowed: the body is read raw (custom size), so parse it here.
   route('POST', '/api/v1/relay/result', (ctx) => relay.result(member(ctx).id, parseJsonBody(ctx.bodyBuffer)), { maxBodyBytes: 16 * 1024 * 1024 })
   route('GET', '/api/v1/sync/usage', (ctx) => sync.usage(user(ctx).id))
-  route('PUT', '/api/v1/files', (ctx) => sync.uploadFile(member(ctx).id, ctx.bodyBuffer, String(ctx.req.headers['content-type'] || '')), { maxBodyBytes: SYNC_MAX_FILE_BYTES })
+  route('PUT', '/api/v1/files', (ctx) => sync.uploadFile(member(ctx).id, ctx.bodyBuffer, String(ctx.req.headers['content-type'] || '')), { maxBodyBytes: SYNC_MAX_FILE_BYTES, apiKey: true })
   route('GET', '/api/v1/files/:id', (ctx) => {
     const file = sync.readFile(user(ctx).id, ctx.params.id)
     // Content-addressed: the bytes behind an id never change.
     return raw(200, file.body, file.mime, { 'Cache-Control': 'private, max-age=31536000, immutable' })
-  })
+  }, { apiKey: true })
 
   /* ---------------------------------------------------------------- AI 网关（手机 App） */
   route('POST', '/api/v1/ai/chat', (ctx) => ai.chat(member(ctx).id, ctx.body as any))
-  route('GET', '/api/v1/ai/usage', (ctx) => ai.usage(user(ctx).id))
+  route('GET', '/api/v1/ai/usage', (ctx) => ai.usage(user(ctx).id), { apiKey: true })
   /* ---------------------------------------------------------------- AI 修图 · 批量换景 */
   if (sceneSwap) {
     const base = '/api/v1/scene-swap'
@@ -248,9 +253,9 @@ export function createCloudHttpHandler(config: CloudConfig, service: CloudServic
     })
   }
 
-  route('POST', '/api/v1/ai/jobs', (ctx) => ({ job: generation.create(member(ctx).id, ctx.body as any) }))
-  route('GET', '/api/v1/ai/jobs', (ctx) => generation.list(user(ctx).id, String(ctx.url.searchParams.get('ids') || '').split(',')))
-  route('GET', '/api/v1/ai/jobs/:id', (ctx) => ({ job: generation.get(user(ctx).id, ctx.params.id) }))
+  route('POST', '/api/v1/ai/jobs', (ctx) => ({ job: generation.create(member(ctx).id, ctx.body as any) }), { apiKey: true })
+  route('GET', '/api/v1/ai/jobs', (ctx) => generation.list(user(ctx).id, String(ctx.url.searchParams.get('ids') || '').split(',')), { apiKey: true })
+  route('GET', '/api/v1/ai/jobs/:id', (ctx) => ({ job: generation.get(user(ctx).id, ctx.params.id) }), { apiKey: true })
   // 上架助手导出 Excel：图片的对外链接
   // 网页显示自己的图片 / 视频用的签名链接
   route('POST', '/api/v1/sync/file-links', (ctx) => generation.fileLinks(user(ctx).id, ctx.body as any))
@@ -272,7 +277,7 @@ export function createCloudHttpHandler(config: CloudConfig, service: CloudServic
   route('GET', '/api/v1/credits', (ctx) => {
     const page = Math.max(1, Number.parseInt(String(ctx.url.searchParams.get('page') || '1'), 10) || 1)
     return service.billing.credits(user(ctx), page, 20)
-  })
+  }, { apiKey: true })
   // 电脑端 / 服务器复刻引擎每次向 AI 平台发起视频 / 图片生成前冻结点数，结束后结算
   route('POST', '/api/v1/usage/hold', (ctx) => ({ hold: service.billing.hold(user(ctx).id, ctx.body as any, { origin: 'client' }) }))
   route('POST', '/api/v1/usage/holds/:id/settle', (ctx) => ({
@@ -431,6 +436,7 @@ export function createCloudHttpHandler(config: CloudConfig, service: CloudServic
         bodyBuffer,
         body,
       }
+      if (ctx.token?.startsWith(API_KEY_PREFIX) && !matched.options.apiKey) throw new CloudError('FORBIDDEN', 'API Key 不能调用这个接口', 403)
       const result = await matched.handler(ctx)
       if (result && typeof result === 'object' && (result as FileResponse).__file) {
         sendFile(req, res, result as FileResponse)

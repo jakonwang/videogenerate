@@ -5,6 +5,9 @@
 
 export type CloudUserRole = 'user' | 'admin' | 'super_admin'
 export type CloudUserStatus = 'active' | 'disabled'
+/** 服务器对接用的 API Key（不含明文） */
+export type CloudApiKey = { id: string; name: string; prefix: string; createdAt: number; lastUsedAt: number | null }
+
 export type CloudClientKind = 'desktop' | 'mobile' | 'web' | 'admin'
 export type CloudPayChannel = 'wechat' | 'alipay' | 'mock'
 export type CloudOrderStatus = 'pending' | 'paid' | 'closed' | 'refunded'

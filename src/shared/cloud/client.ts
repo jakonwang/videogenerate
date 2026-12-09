@@ -2,6 +2,7 @@
  * 云端服务的轻量 fetch 客户端：桌面端主进程与 Web 管理后台共用。不依赖 Node 专有模块。
  */
 import type {
+  CloudApiKey,
   CloudAdminStats,
   CloudAdminUserDetail,
   CloudAdminUserPatch,
@@ -209,6 +210,11 @@ export function createCloudClient(options: CloudClientOptions) {
 
     activateDevice: (input: CloudDeviceActivateRequest) => request<CloudDeviceActivateResponse>('POST', '/api/v1/devices/activate', input),
     unbindDevice: (deviceId: string) => request<{ devices: CloudDevice[] }>('DELETE', `/api/v1/devices/${encodeURIComponent(deviceId)}`),
+
+    /** 服务器对接用的 API Key（明文只在创建时返回一次） */
+    listApiKeys: () => request<{ keys: CloudApiKey[] }>('GET', '/api/v1/me/api-keys'),
+    createApiKey: (name: string) => request<{ key: CloudApiKey; secret: string }>('POST', '/api/v1/me/api-keys', { name }),
+    revokeApiKey: (id: string) => request<Record<string, never>>('DELETE', `/api/v1/me/api-keys/${encodeURIComponent(id)}`),
 
     createOrder: (input: CloudCreateOrderRequest) => request<{ order: CloudOrder }>('POST', '/api/v1/orders', input),
     getOrder: (orderNo: string) => request<{ order: CloudOrder }>('GET', `/api/v1/orders/${encodeURIComponent(orderNo)}`),

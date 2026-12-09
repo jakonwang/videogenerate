@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect } from 'react'
 import type { LucideIcon } from 'lucide-react'
-import { CreditCard, Download, KeyRound, LayoutGrid, LoaderCircle, LogOut, MonitorSmartphone, ReceiptText, ShieldCheck } from 'lucide-react'
+import { CreditCard, Download, KeyRound, KeySquare, LayoutGrid, LoaderCircle, LogOut, MonitorSmartphone, ReceiptText, ShieldCheck } from 'lucide-react'
 
 import { BrandMark } from '@/components/site/site-shell'
 import { ThemeToggle } from '@/components/theme/theme-toggle'
@@ -16,6 +16,7 @@ const NAV: ReadonlyArray<{ href: string; label: string; icon: LucideIcon }> = [
   { href: '/account/buy', label: '购买续费', icon: CreditCard },
   { href: '/account/redeem', label: '兑换码', icon: KeyRound },
   { href: '/account/devices', label: '我的设备', icon: MonitorSmartphone },
+  { href: '/account/api-keys', label: 'API Key', icon: KeySquare },
   { href: '/account/orders', label: '订单记录', icon: ReceiptText },
   { href: '/account/security', label: '账号安全', icon: ShieldCheck },
 ]

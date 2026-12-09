@@ -341,6 +341,23 @@ const MIGRATIONS: Array<{ id: number; sql: string }> = [
       CREATE INDEX IF NOT EXISTS idx_ai_jobs_created ON ai_jobs(created_at);
     `,
   },
+  {
+    // 服务器对接用的 API Key（如独立站后台调图生视频）：只存哈希，只能调白名单接口
+    id: 12,
+    sql: `
+      CREATE TABLE api_keys (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL REFERENCES users(id),
+        name TEXT NOT NULL DEFAULT '',
+        key_hash TEXT NOT NULL UNIQUE,
+        prefix TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        last_used_at INTEGER,
+        revoked_at INTEGER
+      );
+      CREATE INDEX idx_api_keys_user ON api_keys(user_id, revoked_at);
+    `,
+  },
 ]
 
 export function openCloudDb(path: string): CloudDb {

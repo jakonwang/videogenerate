@@ -150,6 +150,19 @@ function likeTerm(keyword: string) {
   return `%${keyword.replace(/[\\%_]/g, (ch) => `\\${ch}`)}%`
 }
 
+export type ApiKeyRow = { id: string; userId: string; name: string; prefix: string; createdAt: number; lastUsedAt: number | null; revokedAt: number | null }
+function mapApiKey(row: Row): ApiKeyRow {
+  return {
+    id: String(row.id),
+    userId: String(row.user_id),
+    name: String(row.name || ''),
+    prefix: String(row.prefix),
+    createdAt: Number(row.created_at),
+    lastUsedAt: num(row.last_used_at),
+    revokedAt: num(row.revoked_at),
+  }
+}
+
 export function createRepo(db: CloudDb) {
   return {
     /* ---------------------------------------------------------- users */
@@ -252,6 +265,31 @@ export function createRepo(db: CloudDb) {
     revokeSession(tokenHash: string, now: number) {
       db.prepare('UPDATE sessions SET revoked_at = ? WHERE token_hash = ? AND revoked_at IS NULL').run(now, tokenHash)
     },
+    /* ---------------------------------------------------------- API keys */
+    insertApiKey(input: { id: string; userId: string; name: string; keyHash: string; prefix: string; now: number }) {
+      db.prepare('INSERT INTO api_keys (id, user_id, name, key_hash, prefix, created_at) VALUES (?, ?, ?, ?, ?, ?)').run(
+        input.id,
+        input.userId,
+        input.name,
+        input.keyHash,
+        input.prefix,
+        input.now,
+      )
+    },
+    getApiKeyByHash(keyHash: string) {
+      const row = db.prepare('SELECT * FROM api_keys WHERE key_hash = ?').get(keyHash) as Row | undefined
+      return row ? mapApiKey(row) : null
+    },
+    listApiKeys(userId: string) {
+      return (db.prepare('SELECT * FROM api_keys WHERE user_id = ? AND revoked_at IS NULL ORDER BY created_at DESC').all(userId) as Row[]).map(mapApiKey)
+    },
+    touchApiKey(id: string, now: number) {
+      db.prepare('UPDATE api_keys SET last_used_at = ? WHERE id = ?').run(now, id)
+    },
+    revokeApiKey(userId: string, id: string, now: number) {
+      return Number(db.prepare('UPDATE api_keys SET revoked_at = ? WHERE id = ? AND user_id = ? AND revoked_at IS NULL').run(now, id, userId).changes) > 0
+    },
+
     revokeUserSessions(userId: string, now: number, machineId?: string) {
       if (machineId) {
         db.prepare('UPDATE sessions SET revoked_at = ? WHERE user_id = ? AND machine_id = ? AND revoked_at IS NULL').run(now, userId, machineId)

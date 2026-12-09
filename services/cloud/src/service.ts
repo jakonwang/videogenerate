@@ -41,7 +41,10 @@ import { createBillingService } from './billing'
 import { defaultPlanQuotas, newPlanQuotas, normalizePlanQuotas, type CloudRedeemKind } from '../../../src/shared/cloud/billing'
 import { AlipayGateway } from './payments/alipay'
 import { WechatPayV3, type WechatSignatureHeaders } from './payments/wechatPayV3'
-import { publicUser, type CloudRepo, type UserRow } from './repo'
+import { publicUser, type ApiKeyRow, type CloudRepo, type UserRow } from './repo'
+
+export const API_KEY_PREFIX = 'kmk_'
+const MAX_API_KEYS = 10
 import {
   CloudError,
   LoginThrottle,
@@ -251,6 +254,7 @@ export function createCloudService(deps: {
   function authenticate(token: string | null, options: { admin?: boolean; superAdmin?: boolean } = {}) {
     if (!token) throw unauthorized()
     const tokenHash = sha256(token)
+    if (token.startsWith(API_KEY_PREFIX)) return authenticateApiKey(tokenHash, options)
     const session = repo.getSession(tokenHash)
     const t = now()
     if (!session || session.revokedAt || session.expiresAt <= t) throw unauthorized('登录已失效，请重新登录')
@@ -261,6 +265,45 @@ export function createCloudService(deps: {
     if (options.superAdmin && user.role !== 'super_admin') throw forbidden('仅超级管理员可操作')
     if (t - session.lastSeenAt > 60_000) repo.touchSession(tokenHash, t)
     return { user, session, tokenHash }
+  }
+
+  /** 服务器对接用的 API Key：不能进后台；能调哪些接口由 http.ts 的白名单决定 */
+  function authenticateApiKey(tokenHash: string, options: { admin?: boolean; superAdmin?: boolean }) {
+    const key = repo.getApiKeyByHash(tokenHash)
+    if (!key || key.revokedAt) throw unauthorized('API Key 无效或已删除')
+    const user = repo.getUserById(key.userId)
+    if (!user) throw unauthorized('API Key 无效或已删除')
+    if (user.status !== 'active') throw new CloudError('ACCOUNT_DISABLED', '账号已被停用，请联系客服', 403)
+    if (options.admin || options.superAdmin) throw forbidden('API Key 不能用于管理后台')
+    const t = now()
+    if (!key.lastUsedAt || t - key.lastUsedAt > 60_000) repo.touchApiKey(key.id, t)
+    const session = { userId: user.id, client: 'api', machineId: null, expiresAt: Number.MAX_SAFE_INTEGER, lastSeenAt: key.lastUsedAt ?? key.createdAt, revokedAt: null, apiKeyId: key.id }
+    return { user, session, tokenHash }
+  }
+
+  function publicApiKey(key: ApiKeyRow) {
+    return { id: key.id, name: key.name, prefix: key.prefix, createdAt: key.createdAt, lastUsedAt: key.lastUsedAt }
+  }
+
+  function listApiKeys(user: UserRow) {
+    return { keys: repo.listApiKeys(user.id).map(publicApiKey) }
+  }
+
+  /** 明文 Key 只在创建时返回这一次 */
+  function createApiKey(user: UserRow, input: { name?: unknown }, ip = '') {
+    if (repo.listApiKeys(user.id).length >= MAX_API_KEYS) throw badRequest(`最多 ${MAX_API_KEYS} 个 API Key，请先删除不用的`)
+    const name = String(input?.name || '').trim().slice(0, 40) || 'API Key'
+    const secret = `${API_KEY_PREFIX}${newSessionToken()}`
+    const id = newId('k')
+    repo.insertApiKey({ id, userId: user.id, name, keyHash: sha256(secret), prefix: secret.slice(0, API_KEY_PREFIX.length + 6), now: now() })
+    audit({ user, ip }, 'apiKey.create', id)
+    return { key: publicApiKey(repo.listApiKeys(user.id).find((item) => item.id === id)!), secret }
+  }
+
+  function revokeApiKey(user: UserRow, id: string, ip = '') {
+    if (!repo.revokeApiKey(user.id, String(id || ''), now())) throw new CloudError('NOT_FOUND', 'API Key 不存在', 404)
+    audit({ user, ip }, 'apiKey.revoke', id)
+    return {}
   }
 
   function logout(tokenHash: string) {
@@ -1060,6 +1103,9 @@ export function createCloudService(deps: {
     register,
     login,
     authenticate,
+    listApiKeys,
+    createApiKey,
+    revokeApiKey,
     logout,
     me,
     changePassword,
