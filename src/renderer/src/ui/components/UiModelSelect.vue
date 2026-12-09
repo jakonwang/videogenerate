@@ -21,8 +21,10 @@ const props = withDefaults(
     disabled?: boolean
     /** 收起时的副标题（不分组时用） */
     caption?: string
+    /** 搜索框占位文字 */
+    searchPlaceholder?: string
   }>(),
-  { groups: () => [], items: () => [], placeholder: '请选择', searchable: false, disabled: false, caption: '' },
+  { groups: () => [], items: () => [], placeholder: '请选择', searchable: false, disabled: false, caption: '', searchPlaceholder: '搜索模型或平台' },
 )
 const emit = defineEmits<{ 'update:modelValue': [value: string]; change: [value: string] }>()
 
@@ -115,7 +117,7 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onDocDown))
     <div v-if="open" class="ums-panel" role="listbox">
       <label v-if="searchable" class="ums-search">
         <Search :size="14" />
-        <input ref="searchInput" v-model="query" placeholder="搜索模型或平台" @input="active = 0" />
+        <input ref="searchInput" v-model="query" :placeholder="searchPlaceholder" @input="active = 0" />
       </label>
       <div ref="list" class="ums-list">
         <div v-for="group in filtered" :key="group.key || 'all'" class="ums-group">

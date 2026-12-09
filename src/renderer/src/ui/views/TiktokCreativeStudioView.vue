@@ -7,6 +7,7 @@ import { openAssetLibraryPicker } from "@/lib/assetLibraryPicker";
 import BatchDeleteDialog from "../components/BatchDeleteDialog.vue";
 import ProductSelectDialog from "../components/ProductSelectDialog.vue";
 import MaterialPickerDialog, { type MaterialPickerItem } from "../components/MaterialPickerDialog.vue";
+import UiModelSelect from "../components/UiModelSelect.vue";
 import StyleReferenceCard, { type StyleReference } from "../components/StyleReferenceCard.vue";
 import RuntimeLogDialog from "../components/RuntimeLogDialog.vue";
 import StillPickDialog, { type StillPickSource } from "./live-photo/StillPickDialog.vue";
@@ -39,6 +40,7 @@ import {
   FileImage,
   FileUp,
   Filter,
+  Film,
   FolderOpen,
   Grid2x2,
   Headphones,
@@ -703,8 +705,9 @@ const publisherPublishedPaths = computed(
         .map((item) => String(item.sourceVideoPath || "").toLowerCase()),
     ),
 );
-const publisherSourceItems = computed(() => {
-  if (publisherPickerSource.value === "creative") {
+type PublisherPickerSource = "clone" | "live-photo" | "creative" | "muse";
+function buildPublisherSourceItems(source: PublisherPickerSource) {
+  if (source === "creative") {
     return publisherPickerItems.value.map(({ task, shot }) => ({
       key: `creative:${shot.shotId}`,
       taskId: task.id,
@@ -716,7 +719,7 @@ const publisherSourceItems = computed(() => {
       createdAt: shot.createdAt,
     }));
   }
-  if (publisherPickerSource.value === "muse") {
+  if (source === "muse") {
     return publisherMuseItems.value.map((job) => ({
       key: `muse:${job.id}`,
       title: job.productName || "Muse",
@@ -727,7 +730,7 @@ const publisherSourceItems = computed(() => {
       createdAt: job.createdAt,
     }));
   }
-  if (publisherPickerSource.value === "live-photo") {
+  if (source === "live-photo") {
     return publisherLivePhotoItems.value.map((item) => ({
       key: `live-photo:${item.id}`,
       title:
@@ -752,15 +755,85 @@ const publisherSourceItems = computed(() => {
     productId: item.productId || item.boundProductSnapshot?.id || "",
     createdAt: item.updatedAt,
   }));
-});
+}
+const publisherSourceItems = computed(() =>
+  buildPublisherSourceItems(publisherPickerSource.value),
+);
+function isPublisherItemUnpublished(item: { filePath?: string }) {
+  return !publisherPublishedPaths.value.has(String(item.filePath).toLowerCase());
+}
+/** 当前来源里所有未发布视频（不看商品筛选），用于商品下拉的计数。 */
+const publisherUnpublishedSourceItems = computed(() =>
+  publisherSourceItems.value.filter(isPublisherItemUnpublished),
+);
 const publisherFilteredSourceItems = computed(() =>
-  publisherSourceItems.value.filter(
+  publisherUnpublishedSourceItems.value.filter(
     (item) =>
-      !publisherPublishedPaths.value.has(String(item.filePath).toLowerCase()) &&
-      (!publisherPickerProduct.value ||
-        item.productId === publisherPickerProduct.value),
+      !publisherPickerProduct.value ||
+      item.productId === publisherPickerProduct.value,
   ),
 );
+const publisherPickerSourceTabs = computed(() =>
+  (
+    [
+      { key: "clone", label: "复刻视频" },
+      { key: "live-photo", label: "图生视频" },
+      { key: "creative", label: "tk创意室" },
+      { key: "muse", label: "Muse创意室" },
+    ] as { key: PublisherPickerSource; label: string }[]
+  )
+    .filter((tab) => tab.key !== "muse" || publisherMuseItems.value.length)
+    .map((tab) => ({
+      ...tab,
+      count: buildPublisherSourceItems(tab.key).filter(isPublisherItemUnpublished).length,
+    })),
+);
+function choosePublisherPickerSource(source: PublisherPickerSource) {
+  if (publisherPickerSource.value === source) return;
+  publisherPickerSource.value = source;
+  publisherPickerSelected.value = [];
+  publisherPickerPage.value = 1;
+}
+/** 商品下拉：只列当前来源里有未发布视频的商品，右侧显示数量。 */
+const publisherPickerProductOptions = computed(() => {
+  const counts = new Map<string, number>();
+  for (const item of publisherUnpublishedSourceItems.value) {
+    const id = String(item.productId || "");
+    if (id) counts.set(id, (counts.get(id) || 0) + 1);
+  }
+  const options = products.value
+    .filter(
+      (product) =>
+        counts.has(String(product.id)) ||
+        String(product.id) === publisherPickerProduct.value,
+    )
+    .map((product) => ({
+      value: String(product.id),
+      label: product.name,
+      meta: String(counts.get(String(product.id)) || 0),
+    }));
+  return [
+    {
+      value: "",
+      label: "全部商品",
+      meta: String(publisherUnpublishedSourceItems.value.length),
+    },
+    ...options,
+  ];
+});
+const publisherPickerPageAllSelected = computed(
+  () =>
+    publisherPagedSourceItems.value.length > 0 &&
+    publisherPagedSourceItems.value.every((item) =>
+      publisherPickerSelected.value.includes(item.key),
+    ),
+);
+function togglePublisherPickerPage() {
+  const keys = publisherPagedSourceItems.value.map((item) => item.key);
+  publisherPickerSelected.value = publisherPickerPageAllSelected.value
+    ? publisherPickerSelected.value.filter((key) => !keys.includes(key))
+    : [...new Set([...publisherPickerSelected.value, ...keys])];
+}
 const publisherPickerPageCount = computed(() =>
   Math.max(
     1,
@@ -4927,178 +5000,106 @@ onBeforeUnmount(() => {
     </div>
     <div
       v-if="publisherPickerOpen"
-      class="live-subtitle-dialog publisher-selector-overlay"
+      class="vg-scope vg-backdrop pub-dialog-backdrop"
       @click.self="publisherPickerOpen = false"
     >
-      <div class="live-subtitle-dialog__panel publisher-picker-dialog">
-        <div class="live-subtitle-dialog__head">
-          <div class="live-subtitle-dialog__titleblock">
-            <strong>从素材库选择视频</strong>
-            <p>仅显示未发布视频，可按来源和商品分类选择。</p>
-          </div>
-          <button
-            class="live-subtitle-dialog__close"
-            type="button"
-            @click="publisherPickerOpen = false"
-          >
-            <X class="h-4 w-4" />
-          </button>
-        </div>
-        <div class="publisher-source-tabs">
-          <button
-            type="button"
-            :class="{ active: publisherPickerSource === 'clone' }"
-            @click="
-              publisherPickerSource = 'clone';
-              publisherPickerSelected = [];
-              publisherPickerPage = 1;
-            "
-          >
-            复刻视频
-          </button>
-          <button
-            type="button"
-            :class="{ active: publisherPickerSource === 'live-photo' }"
-            @click="
-              publisherPickerSource = 'live-photo';
-              publisherPickerSelected = [];
-              publisherPickerPage = 1;
-            "
-          >
-            图生视频
-          </button>
-          <button
-            type="button"
-            :class="{ active: publisherPickerSource === 'creative' }"
-            @click="
-              publisherPickerSource = 'creative';
-              publisherPickerSelected = [];
-              publisherPickerPage = 1;
-            "
-          >
-            tk创意室
-          </button>
-          <button
-            v-if="publisherMuseItems.length"
-            type="button"
-            :class="{ active: publisherPickerSource === 'muse' }"
-            @click="
-              publisherPickerSource = 'muse';
-              publisherPickerSelected = [];
-              publisherPickerPage = 1;
-            "
-          >
-            Muse创意室
-          </button>
-        </div>
-        <div class="publisher-picker-filter">
-          <span>按商品筛选</span>
-          <div class="publisher-filter-pills">
-            <button
-              type="button"
-              :class="{ active: !publisherPickerProduct }"
-              @click="
-                choosePublisherVideoProduct('');
-                publisherPickerPage = 1;
-              "
-            >
-              全部商品</button
-            ><button
-              v-for="product in products"
-              :key="product.id"
-              type="button"
-              :class="{ active: publisherPickerProduct === product.id }"
-              @click="
-                choosePublisherVideoProduct(product.id);
-                publisherPickerPage = 1;
-              "
-            >
-              {{ product.name }}
-            </button>
-          </div>
-        </div>
-        <div
-          v-if="publisherPagedSourceItems.length"
-          class="publisher-picker-list"
-        >
-          <button
-            v-for="item in publisherPagedSourceItems"
-            :key="item.key"
-            class="publisher-picker-row"
-            :class="{ selected: publisherPickerSelected.includes(item.key) }"
-            type="button"
-            @click="togglePublisherPickerShot(item.key)"
-          >
-            <span class="publisher-picker-check"
-              ><CheckCircle2
-                v-if="publisherPickerSelected.includes(item.key)"
-                class="h-4 w-4" /><span v-else></span></span
-            ><img
-              v-if="item.posterPath"
-              :src="previewSrc(item.posterPath)"
-              alt="video poster"
-            />
+      <section class="vg-dialog vg-dialog--wide pub-picker-dialog" role="dialog" aria-modal="true" aria-labelledby="publisher-picker-title">
+        <header class="vg-dialog__head">
+          <div class="vg-dialog__title">
+            <span class="vg-dialog__title-icon"><FolderOpen /></span>
             <div>
-              <strong>{{ item.title || "未关联商品" }}</strong
-              ><span>{{ fileName(item.filePath) }}</span
-              ><small>创建于 {{ formatTime(item.createdAt) }}</small>
+              <h2 id="publisher-picker-title">从素材库选择视频</h2>
+              <p>仅显示未发布视频，可按来源和商品筛选。</p>
             </div>
-          </button>
-        </div>
-        <div v-else class="publisher-picker-empty">
-          <LoaderCircle
-            v-if="publisherPickerLoading"
-            class="h-5 w-5 animate-spin"
-          />
-          没有符合条件的未发布视频。
-        </div>
-        <div
-          v-if="publisherFilteredSourceItems.length"
-          class="publisher-picker-pagination"
-        >
-          <span>共 {{ publisherFilteredSourceItems.length }} 个视频</span>
-          <div>
+          </div>
+          <button class="vg-icon-btn" type="button" aria-label="关闭" @click="publisherPickerOpen = false"><X :size="20" /></button>
+        </header>
+        <div class="pub-picker-toolbar">
+          <div class="vg-seg vg-seg--sm" role="tablist" aria-label="视频来源">
             <button
+              v-for="tab in publisherPickerSourceTabs"
+              :key="tab.key"
               type="button"
-              :disabled="publisherPickerPage <= 1"
-              @click="publisherPickerPage--"
+              role="tab"
+              class="vg-seg__btn"
+              :class="{ 'is-active': publisherPickerSource === tab.key }"
+              :aria-selected="publisherPickerSource === tab.key"
+              @click="choosePublisherPickerSource(tab.key)"
             >
-              <ChevronLeft class="h-4 w-4" />
-            </button>
-            <span
-              >{{ publisherPickerPage }} / {{ publisherPickerPageCount }}</span
-            >
-            <button
-              type="button"
-              :disabled="publisherPickerPage >= publisherPickerPageCount"
-              @click="publisherPickerPage++"
-            >
-              <ChevronRight class="h-4 w-4" />
+              {{ tab.label }}<span class="vg-count">{{ tab.count }}</span>
             </button>
           </div>
+          <div class="pub-picker-product">
+            <span>商品</span>
+            <UiModelSelect
+              :model-value="publisherPickerProduct"
+              :items="publisherPickerProductOptions"
+              searchable
+              search-placeholder="搜索商品编号或名称"
+              @update:model-value="(id: string) => { choosePublisherVideoProduct(id); publisherPickerPage = 1; }"
+            />
+          </div>
         </div>
-        <div class="dialog-actions">
-          <button
-            class="ghost-button"
-            type="button"
-            @click="publisherPickerOpen = false"
-          >
-            取消</button
-          ><button
-            class="primary-button"
-            type="button"
-            :disabled="!publisherPickerSelected.length"
-            @click="confirmPublisherPicker"
-          >
-            加入发布队列
-            {{
-              publisherPickerSelected.length
-                ? `(${publisherPickerSelected.length})`
-                : ""
-            }}
-          </button>
+        <div class="vg-dialog__body pub-picker-body">
+          <div v-if="publisherPagedSourceItems.length" class="pub-picker-list" role="listbox" aria-multiselectable="true">
+            <div class="pub-picker-list__head">
+              <label class="pub-picker-check">
+                <input type="checkbox" :checked="publisherPickerPageAllSelected" @change="togglePublisherPickerPage" />
+                <span>全选本页</span>
+              </label>
+              <span>视频</span>
+              <span class="pub-picker-list__time">创建时间</span>
+            </div>
+            <button
+              v-for="item in publisherPagedSourceItems"
+              :key="item.key"
+              class="pub-picker-row"
+              :class="{ 'is-selected': publisherPickerSelected.includes(item.key) }"
+              type="button"
+              role="option"
+              :aria-selected="publisherPickerSelected.includes(item.key)"
+              @click="togglePublisherPickerShot(item.key)"
+            >
+              <span class="pub-picker-check">
+                <input type="checkbox" tabindex="-1" :checked="publisherPickerSelected.includes(item.key)" @click.stop="togglePublisherPickerShot(item.key)" />
+              </span>
+              <span class="pub-picker-row__thumb">
+                <img v-if="item.posterPath" :src="previewSrc(item.posterPath)" alt="" loading="lazy" />
+                <Film v-else :size="16" />
+              </span>
+              <span class="pub-picker-row__text">
+                <strong>{{ item.title || "未关联商品" }}</strong>
+                <small :title="item.filePath">{{ fileName(item.filePath) }}</small>
+              </span>
+              <span class="pub-picker-list__time">{{ formatTime(item.createdAt) }}</span>
+            </button>
+          </div>
+          <div v-else class="vg-empty pub-picker-empty">
+            <span class="vg-empty__icon">
+              <LoaderCircle v-if="publisherPickerLoading" :size="24" class="animate-spin" />
+              <Film v-else :size="24" />
+            </span>
+            <h3>{{ publisherPickerLoading ? "正在读取素材库…" : "没有符合条件的未发布视频" }}</h3>
+            <p v-if="!publisherPickerLoading">换一个来源或商品试试。</p>
+          </div>
         </div>
-      </div>
+        <footer class="vg-dialog__foot">
+          <div class="pub-picker-foot-info">
+            <span>共 {{ publisherFilteredSourceItems.length }} 个视频<template v-if="publisherPickerSelected.length"> · 已选 <b>{{ publisherPickerSelected.length }}</b> 个</template></span>
+            <div v-if="publisherPickerPageCount > 1" class="vg-pager__group">
+              <button class="vg-pg" type="button" aria-label="上一页" :disabled="publisherPickerPage <= 1" @click="publisherPickerPage--"><ChevronLeft :size="14" /></button>
+              <span class="pub-picker-page">{{ publisherPickerPage }} / {{ publisherPickerPageCount }}</span>
+              <button class="vg-pg" type="button" aria-label="下一页" :disabled="publisherPickerPage >= publisherPickerPageCount" @click="publisherPickerPage++"><ChevronRight :size="14" /></button>
+            </div>
+          </div>
+          <div class="vg-dialog__foot-actions">
+            <button class="vg-btn" type="button" @click="publisherPickerOpen = false">取消</button>
+            <button class="vg-btn vg-btn--primary" type="button" :disabled="!publisherPickerSelected.length" @click="confirmPublisherPicker">
+              <Send :size="16" />加入发布队列{{ publisherPickerSelected.length ? `（${publisherPickerSelected.length}）` : "" }}
+            </button>
+          </div>
+        </footer>
+      </section>
     </div>
     <section v-if="activeTab === 'reference'" class="vg-scope ts-create">
       <div class="ts-main">
