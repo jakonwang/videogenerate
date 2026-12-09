@@ -17,6 +17,10 @@ export type VideoJobOptions = {
   fullFrame?: boolean
   position?: 'tl' | 'tr' | 'bl' | 'br' | 'center' | 'bottom' | 'middle'
   opacity?: number
+  /** 水印：按时间段烧进画面的字幕（如商品短视频每个镜头一句），自动换行、居中、带底色 */
+  captions?: VideoCaption[]
+  /** 字幕位置：画面下方（默认）、中间、上方 */
+  captionPosition?: 'bottom' | 'middle' | 'top'
   /** 字幕：识别语言（zh / en / vi，不填自动识别）和字号 */
   language?: string
   fontSize?: number
@@ -54,6 +58,12 @@ export type VideoJobOptions = {
   normalizeAudio?: boolean
   padding?: number
 }
+
+export type VideoCaption = { text: string; startSec: number; endSec: number }
+
+/** 一个视频最多多少句字幕、每句最多多少字 */
+export const MAX_CAPTIONS = 20
+export const MAX_CAPTION_CHARS = 120
 
 export type VideoJobOutput = { fileId: string; mime: string; durationSec?: number; /** 直播切片：对应的片段 id */ segmentId?: string; /** 拆图：这一帧在视频里的秒数 */ atSec?: number; /** 视频封面（链接下载时截一帧） */ posterFileId?: string }
 

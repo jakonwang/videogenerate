@@ -117,13 +117,13 @@ export async function runAnalyze(input: { videoFileId: string; locale?: string; 
   return result
 }
 
-const SIZE = { '9:16': [720, 1280], '16:9': [1280, 720] } as const
+const SIZE = { '9:16': [720, 1280], '16:9': [1280, 720], '1:1': [960, 960] } as const
 
 /** 合成成片：每段按目标时长裁剪 / 补帧，统一尺寸和帧率后拼接（不带声音，配乐在发布时加） */
 export async function runCompose(input: { clips: CloneComposeClip[]; aspectRatio?: '9:16' | '16:9' | '1:1'; workDir: string; files: Files; providers: CloneProviders }) {
   if (!input.clips.length) throw badRequest('没有可合成的片段')
   if (input.clips.length > MAX_SHOTS) throw badRequest(`最多合成 ${MAX_SHOTS} 段`)
-  const [width, height] = SIZE[input.aspectRatio === '16:9' ? '16:9' : '9:16']
+  const [width, height] = SIZE[input.aspectRatio === '16:9' || input.aspectRatio === '1:1' ? input.aspectRatio : '9:16']
   const fit = `scale=${width}:${height}:force_original_aspect_ratio=decrease,pad=${width}:${height}:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1,fps=30,format=yuv420p`
 
   type Plan = { source: string; isImage: boolean; startSec: number; usedSec: number; outSec: number; speed: number; pad: boolean }

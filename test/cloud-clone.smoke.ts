@@ -96,6 +96,16 @@ async function main() {
     assert.equal(info.streams[0].height, 1280)
     assert.ok(Math.abs(Number(info.format.duration) - 11.5) < 0.4, `final duration ${info.format.duration}`)
 
+    // square compose for feeds that want 1:1
+    job = (await client.ai.createJob({ kind: 'compose', aspectRatio: '1:1', clips: [{ fileId: clip.fileId, durationSec: 2 }] })).job
+    await app.generation.idle()
+    job = (await client.ai.getJob(job.id)).job
+    assert.equal(job.status, 'succeeded', job.error)
+    const square = join(dir, 'square.mp4')
+    writeFileSync(square, Buffer.from(await (await client.sync.downloadFile(job.outputFileId!)).arrayBuffer()))
+    const squareInfo = JSON.parse(String(spawnSync(getFfprobeExecutable(), ['-v', 'error', '-show_entries', 'stream=width,height', '-of', 'json', square]).stdout))
+    assert.deepEqual([squareInfo.streams[0].width, squareInfo.streams[0].height], [960, 960])
+
     // compose does not use the AI quota
     const usage = await client.ai.usage()
     assert.equal(usage.usedToday, 1)

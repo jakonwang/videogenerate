@@ -108,6 +108,33 @@ async function main() {
     assert.ok(titled.format.duration > 8)
     assert.equal(titled.streams.find((s: any) => s.codec_type === 'video').width, 360, 'keeps the video size')
 
+    // ---- captions burned in at their time (商品短视频每个镜头一句): frames differ only while a caption shows
+    job = await runJob({
+      kind: 'watermark',
+      videoFileId: videoId,
+      options: { captions: [{ text: 'Meet the gold hoops you will wear every single day', startSec: 0, endSec: 3 }, { text: 'Tap to shop', startSec: 5, endSec: 7 }] },
+    })
+    const captioned = await download(job.outputFileId!, 'captioned.mp4')
+    assert.ok(probe(captioned).streams.some((s: any) => s.codec_type === 'audio'), 'captions keep the sound')
+    const bottomDiff = (atSec: number) => {
+      const grab = (path: string, name: string) => {
+        const out = join(dir, name)
+        run(['-ss', String(atSec), '-i', path, '-frames:v', '1', '-vf', 'crop=360:200:0:380,scale=36:20', '-f', 'rawvideo', '-pix_fmt', 'gray', out])
+        return readFileSync(out)
+      }
+      const a = grab(video, `src_${atSec}.raw`)
+      const b = grab(captioned, `cap_${atSec}.raw`)
+      return a.reduce((sum, v, i) => sum + Math.abs(v - (b[i] ?? 0)), 0) / a.length
+    }
+    assert.ok(bottomDiff(1) > 8, `caption visible at 1s (diff ${bottomDiff(1)})`)
+    const none = bottomDiff(4)
+    assert.ok(none < 2, `no caption at 4s (diff ${none})`)
+    assert.ok(bottomDiff(6) > none + 1.5, `second caption at 6s (diff ${bottomDiff(6)} vs ${none})`)
+    const { wrapCaption } = await import('../services/cloud/src/videoJobs')
+    assert.deepEqual(wrapCaption('Meet the gold hoops you will wear every day', 16), ['Meet the gold', 'hoops you will', 'wear every day'])
+    assert.equal(wrapCaption('a b c d e f g h i j k l m n o p q r s t u v w', 4).length, 3, 'at most 3 lines')
+    assert.deepEqual(wrapCaption('这款耳环真的太好看了', 5), ['这款耳环真', '的太好看了'])
+
     // ---- slicing into 5-second parts (5 s minimum): 9 s → 5 s + 4 s
     job = await runJob({ kind: 'slice', videoFileId: videoId, options: { segmentSec: 5 } })
     let outputs = (job.result as any).outputs

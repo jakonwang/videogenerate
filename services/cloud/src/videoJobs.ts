@@ -7,7 +7,7 @@ import { badRequest, CloudError } from './security'
 import type { CloneProviders } from './cloneJobs'
 import { transcribeWithWhisperCompatible, type WhisperCue } from '../../../src/main/modules/web-platform/whisperCompatible'
 import { extractFirstUrl, parseShareLink, type ParsedVideo, type TikhubFetch } from '../../../src/shared/videoParserPlatforms'
-import type { VideoJobOptions, VideoJobOutput } from '../../../src/shared/cloud/videoTools'
+import { MAX_CAPTIONS, MAX_CAPTION_CHARS, type VideoJobOptions, type VideoJobOutput } from '../../../src/shared/cloud/videoTools'
 import { computeFrameTimeSec, fallbackCuts, round3, toSegments, MIN_SEGMENT_DURATION_SEC } from '../../../src/shared/imageMaterials'
 import { ENERGY_STEP_SEC, buildAudioChain, buildVideoChain, createEnergyParser, createSceneParser, energyFilter, sceneFilter, type LiveSlicerAnalysis } from '../../../src/shared/liveSlicer'
 
@@ -49,6 +49,62 @@ function fontPath(fontsDir: string) {
 
 /* ------------------------------------------------------------------ 水印 */
 
+/** Breaks a caption into at most 3 lines of about maxChars characters, on spaces when there are any (CJK text has none). */
+export function wrapCaption(text: string, maxChars: number): string[] {
+  const clean = text.replace(/\s+/g, ' ').trim().slice(0, MAX_CAPTION_CHARS)
+  if (!clean) return []
+  const lines: string[] = []
+  if (clean.includes(' ')) {
+    let line = ''
+    for (const word of clean.split(' ')) {
+      if (line && (line + ' ' + word).length > maxChars) {
+        lines.push(line)
+        line = word
+      } else line = line ? `${line} ${word}` : word
+    }
+    if (line) lines.push(line)
+  } else {
+    for (let i = 0; i < clean.length; i += maxChars) lines.push(clean.slice(i, i + maxChars))
+  }
+  if (lines.length <= 3) return lines
+  const kept = lines.slice(0, 3)
+  kept[2] = `${kept[2].slice(0, Math.max(1, maxChars - 1))}…`
+  return kept
+}
+
+/** Captions burned in at their time: each line centred on its own, white on a soft dark box, one ffmpeg pass. */
+async function burnCaptions(input: { options: VideoJobOptions; workDir: string; providers: VideoToolProviders; fontsDir: string }, source: string) {
+  const captions = (input.options.captions ?? [])
+    .slice(0, MAX_CAPTIONS)
+    .map((c) => ({ text: String(c?.text ?? ''), start: Math.max(0, Number(c?.startSec) || 0), end: Number(c?.endSec) || 0 }))
+    .filter((c) => c.text.trim() && c.end > c.start)
+  if (!captions.length) throw badRequest('字幕为空')
+  const info = await liveProbe(input.providers, source)
+  const width = info.width || 720
+  const height = info.height || 1280
+  const fontSize = Math.max(18, Math.round(Math.min(width, height) * 0.055))
+  const maxChars = Math.max(8, Math.floor((width * 0.86) / (fontSize * 0.56)))
+  const lineHeight = Math.round(fontSize * 1.45)
+  await copyFile(fontPath(input.fontsDir), join(input.workDir, 'font.otf'))
+  const where = input.options.captionPosition ?? 'bottom'
+  const filters: string[] = []
+  for (const [i, caption] of captions.entries()) {
+    const lines = wrapCaption(caption.text, maxChars)
+    const block = lines.length * lineHeight
+    const top = where === 'top' ? Math.round(height * 0.1) : where === 'middle' ? Math.round((height - block) / 2) : Math.round(height * 0.8 - block)
+    for (const [j, line] of lines.entries()) {
+      const name = `caption_${i}_${j}.txt`
+      await writeFile(join(input.workDir, name), line, 'utf8')
+      filters.push(
+        `drawtext=fontfile=font.otf:textfile=${name}:fontsize=${fontSize}:fontcolor=white:box=1:boxcolor=black@0.45:boxborderw=${Math.round(fontSize * 0.3)}` +
+          `:x=(w-tw)/2:y=${top + j * lineHeight}:enable='between(t,${caption.start.toFixed(2)},${caption.end.toFixed(2)})'`,
+      )
+    }
+  }
+  // Paths are relative to the work dir so the filter needs no drive-letter escaping on Windows.
+  await input.providers.ffmpeg(['-i', 'source.mp4', '-vf', filters.join(','), ...ENCODE, '-c:a', 'copy', '-movflags', '+faststart', 'output.mp4'], input.workDir)
+}
+
 /** overlay（图片水印）用 W/H 主画面、w/h 水印；drawtext（文字水印）用 w/h 画面、tw/th 文字 */
 const OVERLAY_POSITION: Record<string, { x: string; y: string }> = {
   tl: { x: '24', y: '24' },
@@ -69,6 +125,10 @@ export async function runWatermark(input: { videoFileId: string; options: VideoJ
   const source = join(input.workDir, 'source.mp4')
   await writeInput(input.files, input.videoFileId, source, 'video')
   const output = join(input.workDir, 'output.mp4')
+  if (input.options.captions?.length) {
+    await burnCaptions(input, source)
+    return [{ fileId: input.files.store(await readFile(output), 'video/mp4').fileId, mime: 'video/mp4' }]
+  }
   const positionKey = String(input.options.position || 'br')
   const opacity = Math.max(0.1, Math.min(1, Number(input.options.opacity ?? 0.7)))
   if (input.options.logoFileId) {
