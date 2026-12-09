@@ -388,6 +388,72 @@ async function processBatch(batchId: string) {
 
 productImageMaterialsQueue.setProcessor(processBatch)
 
+type SceneImportInput = { userId: string; items: Array<{ key: string; fileId: string; sourceName: string; category: string; derivedFromMaterialId?: string; variantIndex?: number }> }
+
+let sceneImportQueue: Promise<unknown> = Promise.resolve()
+
+/** 同一张换景结果只留一份：优先留已使用/已绑商品的，其次最早入库的 */
+async function removeDuplicateSceneResults(userId: string) {
+  const groups = new Map<string, ProductImageMaterialItem[]>()
+  for (const item of await productImageMaterialsRepo.listMaterials(userId)) {
+    if (!item.sceneSwapItemId) continue
+    groups.set(item.sceneSwapItemId, [...(groups.get(item.sceneSwapItemId) ?? []), item])
+  }
+  for (const list of groups.values()) {
+    if (list.length < 2) continue
+    const rank = (item: ProductImageMaterialItem) => (item.usageStatus === 'used' ? 2 : 0) + (item.boundProductId ? 1 : 0)
+    const [, ...extra] = [...list].sort((a, b) => rank(b) - rank(a) || a.createdAt - b.createdAt)
+    for (const item of extra) {
+      const removed = await productImageMaterialsRepo.removeMaterial(userId, item.id).catch(() => null)
+      if (removed) await cleanupMaterialFiles(removed).catch(() => undefined)
+    }
+  }
+}
+
+async function importSceneResultsNow(input: SceneImportInput) {
+  const userId = String(input.userId || '').trim()
+  if (!userId) throw new Error('userId is required')
+  await removeDuplicateSceneResults(userId)
+  const existing = new Set((await productImageMaterialsRepo.listMaterials(userId)).map((item) => item.sceneSwapItemId).filter(Boolean))
+  const credentials = await cloneRepo.getCredentials().catch(() => null)
+  const dir = join(getAppPaths().dataDir, 'product-image-materials', 'derived', 'scene-swap')
+  await mkdir(dir, { recursive: true })
+  let count = 0
+  for (const entry of input.items ?? []) {
+    const key = String(entry?.key || '').trim()
+    if (!key || existing.has(key)) continue
+    const cached = await sceneSwapService.imagePath(String(entry.fileId || ''))
+    const localImagePath = join(dir, `${key.replace(/[^a-zA-Z0-9_-]/g, '_')}.jpg`)
+    await copyFile(cached, localImagePath)
+    // 七牛没配好也照样进图片库，只是没有公网链接
+    const qiniuUrl = credentials ? await deps.toPublicUrlViaQiniu(credentials, localImagePath, 'product-image-materials/scene-swap').catch(() => '') : ''
+    const item: ProductImageMaterialItem = {
+      id: randomUUID(),
+      userId,
+      batchId: 'scene-swap',
+      category: ensureCategory(String(entry.category || 'general')),
+      sourceVideoPath: '',
+      sourceVideoName: String(entry.sourceName || ''),
+      segmentIndex: 0,
+      segmentPath: '',
+      frameTimeSec: 0,
+      localImagePath,
+      qiniuUrl: qiniuUrl || `vg://file?path=${encodeURIComponent(localImagePath)}`,
+      materialOrigin: 'derived',
+      ...(entry.derivedFromMaterialId ? { derivedFromMaterialId: String(entry.derivedFromMaterialId) } : {}),
+      derivedVariantIndex: Number(entry.variantIndex) || 1,
+      sceneSwapItemId: key,
+      usageStatus: 'unused',
+      createdAt: now(),
+      updatedAt: now(),
+    }
+    await productImageMaterialsRepo.upsertMaterial(item)
+    existing.add(key)
+    count += 1
+  }
+  return { count }
+}
+
 export const productImageMaterialsService = {
   async initialize() {
     const db = await productImageMaterialsRepo.readDb()
@@ -647,46 +713,10 @@ export const productImageMaterialsService = {
 
   /** 云端换好场景的图拉回本机，放进「图片库 · 换景图」；同一张只拉一次 */
   async importSceneResults(input: { userId: string; items: Array<{ key: string; fileId: string; sourceName: string; category: string; derivedFromMaterialId?: string; variantIndex?: number }> }) {
-    const userId = String(input.userId || '').trim()
-    if (!userId) throw new Error('userId is required')
-    const existing = new Set((await productImageMaterialsRepo.listMaterials(userId)).map((item) => item.sceneSwapItemId).filter(Boolean))
-    const credentials = await cloneRepo.getCredentials().catch(() => null)
-    const dir = join(getAppPaths().dataDir, 'product-image-materials', 'derived', 'scene-swap')
-    await mkdir(dir, { recursive: true })
-    let count = 0
-    for (const entry of input.items ?? []) {
-      const key = String(entry?.key || '').trim()
-      if (!key || existing.has(key)) continue
-      const cached = await sceneSwapService.imagePath(String(entry.fileId || ''))
-      const localImagePath = join(dir, `${key.replace(/[^a-zA-Z0-9_-]/g, '_')}.jpg`)
-      await copyFile(cached, localImagePath)
-      // 七牛没配好也照样进图片库，只是没有公网链接
-      const qiniuUrl = credentials ? await deps.toPublicUrlViaQiniu(credentials, localImagePath, 'product-image-materials/scene-swap').catch(() => '') : ''
-      const item: ProductImageMaterialItem = {
-        id: randomUUID(),
-        userId,
-        batchId: 'scene-swap',
-        category: ensureCategory(String(entry.category || 'general')),
-        sourceVideoPath: '',
-        sourceVideoName: String(entry.sourceName || ''),
-        segmentIndex: 0,
-        segmentPath: '',
-        frameTimeSec: 0,
-        localImagePath,
-        qiniuUrl: qiniuUrl || `vg://file?path=${encodeURIComponent(localImagePath)}`,
-        materialOrigin: 'derived',
-        ...(entry.derivedFromMaterialId ? { derivedFromMaterialId: String(entry.derivedFromMaterialId) } : {}),
-        derivedVariantIndex: Number(entry.variantIndex) || 1,
-        sceneSwapItemId: key,
-        usageStatus: 'unused',
-        createdAt: now(),
-        updatedAt: now(),
-      }
-      await productImageMaterialsRepo.upsertMaterial(item)
-      existing.add(key)
-      count += 1
-    }
-    return { count }
+    // 轮询和页面操作会同时触发导入；排队执行，否则两次都查不到「已导入」，同一张图会进库两份
+    const run = sceneImportQueue.then(() => importSceneResultsNow(input))
+    sceneImportQueue = run.catch(() => undefined)
+    return await run
   },
 
   async listPromptVersions() {

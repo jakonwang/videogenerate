@@ -27,8 +27,16 @@ async function loadInfo() {
   info.value = (await api().info()) as SceneSwapInfo
 }
 
-/** 合格的新图进图片库；有新图就通知页面刷新图片库 */
-async function collect() {
+let collecting: Promise<void> = Promise.resolve()
+
+/** 合格的新图进图片库；有新图就通知页面刷新图片库。一次只跑一轮，避免同一张图被导入两次 */
+function collect() {
+  const run = collecting.then(collectNow)
+  collecting = run.catch(() => undefined)
+  return run
+}
+
+async function collectNow() {
   const fresh = batches.value.flatMap((batch) =>
     batch.items
       .filter((item) => item.status === 'passed' && item.outputFileId && !imported.has(item.id))
