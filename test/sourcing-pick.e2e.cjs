@@ -82,8 +82,9 @@ async function startMock() {
         }
         if (p === '/api/1688/search-item-list/v2') {
           const pageNo = Number(url.searchParams.get('page') || 1)
-          return json({ code: 0, data: { page: pageNo, total_count: 150, has_next_page: pageNo < 3, items: Array.from({ length: 50 }, (_, i) => {
-            const n = (pageNo - 1) * 50 + i
+          assert.equal(url.searchParams.get('pageSize'), '20', '1688 每页最多 20')
+          return json({ code: 0, data: { page: pageNo, total_count: 150, has_next_page: pageNo < 8, items: Array.from({ length: 20 }, (_, i) => {
+            const n = (pageNo - 1) * 20 + i
             return { item_id: 7000 + n, title: `戒指 ${n}`, price: (2 + (n % 30) / 10).toFixed(2), img: `${base}/img/${n % 11}.jpg`, product_url: `https://detail.1688.com/offer/${7000 + n}.html`, sale_info: { sale_quantity_int: 1000 - n }, shop_info: { company_name: `义乌饰品厂 ${n % 4}` } }
           }) } })
         }
@@ -276,6 +277,7 @@ async function main() {
     await page.locator('[data-testid="sp-trend-open"]').click()
     const trend = page.locator('[data-testid="sp-trend-dialog"]')
     await trend.waitFor()
+    await page.locator('[data-testid="sp-trend-douyin-ec"]').click()
     await page.locator('[data-testid="sp-trend-keyword"]').fill('戒指')
     await page.locator('[data-testid="sp-trend-search"]').click()
     await page.locator('[data-testid="sp-trend-item"]').nth(7).waitFor()
@@ -288,13 +290,13 @@ async function main() {
     await trend.waitFor({ state: 'detached' })
     assert.equal(await page.locator('.sp-sample').count(), before + 6)
 
-    // 11. 1688 关键词货源：读第 1 页（¥0.10）→ 选读 100 款 → 预估还要 1 页 → 开始
+    // 11. 1688 关键词货源：读第 1 页（¥0.10）→ 选读 100 款 → 预估还要 4 页 → 开始
     await page.locator('.sp-src', { hasText: '1688 搜索' }).click()
     await page.locator('[data-testid="sp-1688-input"]').fill('戒指')
     await page.locator('[data-testid="sp-read"]').click()
     await page.locator('[data-testid="sp-preview-cost"]', { hasText: '¥0.10' }).waitFor()
     await page.locator('[data-testid="sp-limit-100"]').click()
-    await page.locator('[data-testid="sp-estimate-data"]', { hasText: '¥0.20' }).waitFor()
+    await page.locator('[data-testid="sp-estimate-data"]', { hasText: '¥0.50' }).waitFor()
     await page.locator('[data-testid="sp-costbar"]', { hasText: '¥0.35' }).waitFor()
     await page.screenshot({ path: join(shots, '06-1688-new.png'), fullPage: true })
     await page.locator('[data-testid="sp-start"]').click()
@@ -303,16 +305,16 @@ async function main() {
     const run1688 = (await page.evaluate(() => window.api.sourcingPick.listRuns()))[0]
     assert.equal(run1688.status, 'done', run1688.error)
     assert.equal(run1688.total, 100)
-    assert.equal(run1688.dataCost.fen, 20, '预览 1 页 + 再读 1 页')
-    assert.equal(mock.calls.justone['/api/1688/search-item-list/v2'], 2, '第 1 页不重复读')
+    assert.equal(run1688.dataCost.fen, 50, '预览 1 页 + 再读 4 页')
+    assert.equal(mock.calls.justone['/api/1688/search-item-list/v2'], 5, '第 1 页不重复读')
     const detail1688 = await page.evaluate((id) => window.api.sourcingPick.getRun(id), run1688.id)
     assert.ok(detail1688.items.every((item) => item.sales !== undefined && item.url && item.factory.startsWith('义乌饰品厂')))
-    await page.locator('[data-testid="sp-run-datacost"]', { hasText: '¥0.20' }).waitFor()
-    await page.locator('[data-testid="sp-costbar"]', { hasText: '¥0.45' }).waitFor({ timeout: 5000 })
+    await page.locator('[data-testid="sp-run-datacost"]', { hasText: '¥0.50' }).waitFor()
+    await page.locator('[data-testid="sp-costbar"]', { hasText: '¥0.75' }).waitFor({ timeout: 5000 })
     await page.locator('.sp-sales').first().waitFor()
     await page.screenshot({ path: join(shots, '07-1688-result.png'), fullPage: true })
     const usage = await page.evaluate(() => window.api.sourcingPick.dataUsage())
-    assert.equal(usage.local.today.fen, 45)
+    assert.equal(usage.local.today.fen, 75)
     assert.deepEqual(errors, [])
     console.log('sourcing-pick e2e ok', shots)
   } catch (error) {

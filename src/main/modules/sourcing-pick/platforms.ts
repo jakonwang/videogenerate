@@ -49,7 +49,8 @@ const int = (value: unknown) => {
 }
 const https = (url: string) => (url.startsWith('//') ? `https:${url}` : url)
 
-export const PAGE_SIZE_1688 = 50
+/** 实测（2026-12-09）：1688 接口 pageSize 最大 20，填 50 会报参数错误 */
+export const PAGE_SIZE_1688 = 20
 const offerUrl = (id: string) => `https://detail.1688.com/offer/${id}.html`
 
 export function normalize1688ShopUrl(input: string) {
@@ -165,7 +166,8 @@ function tiktokItem(entry: any): SourcingTrendItem | null {
     id,
     platform: 'tiktok-shop',
     title: str(entry.title),
-    priceText: price?.sale_price_format ? str(price.sale_price_format) : price?.sale_price_decimal ? `${str(price.currency_symbol)}${str(price.sale_price_decimal)}` : '',
+    // 实测：sale_price_format 不带货币符号（如越南 "18.314"），自己拼上
+    priceText: price?.sale_price_format || price?.sale_price_decimal ? `${str(price.currency_symbol)}${str(price.sale_price_format || price.sale_price_decimal)}` : '',
     imageUrl: https(str(entry?.image?.url_list?.[0])),
     sales: int(entry?.sold_info?.sold_count),
     salesLabel: '已售',

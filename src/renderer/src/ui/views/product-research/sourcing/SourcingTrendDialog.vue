@@ -20,7 +20,8 @@ const REGIONS = [
 ]
 const PAGE_FEN: Record<SourcingTrendPlatform, number> = { 'douyin-ec': 25, 'tiktok-shop': 10 }
 
-const platform = ref<SourcingTrendPlatform>('douyin-ec')
+// 默认 TikTok Shop 越南站：越南是主要市场；抖音电商搜索 2026-12-09 实测 JustOneAPI 一直返回 301 采集失败
+const platform = ref<SourcingTrendPlatform>('tiktok-shop')
 const region = ref('VN')
 const keyword = ref('')
 const items = ref<SourcingTrendItem[]>([])

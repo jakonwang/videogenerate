@@ -61,7 +61,7 @@ export default function AdminJustonePage() {
       {notice ? <AdminNotice tone={notice.tone}>{notice.text}</AdminNotice> : null}
 
       <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-3">
-        <AdminStat icon={Wallet} label={`近 ${days} 天花费（成本）`} value={total ? justoneYuan(total.fen) : '—'} hint={total ? `${total.calls - total.cached} 次付费调用` : undefined} />
+        <AdminStat icon={Wallet} label={`近 ${days} 天花费（成本）`} value={total ? justoneYuan(total.fen) : '—'} hint={total ? `${total.calls - total.cached - total.failed} 次付费调用` : undefined} />
         <AdminStat icon={Zap} tone="violet" label="缓存省下" value={total ? justoneYuan(total.savedFen) : '—'} hint={total ? `命中 ${total.cached} 次` : undefined} />
         <AdminStat icon={Gauge} tone="amber" label="向用户扣点" value={total ? `${total.points} 点` : '—'} hint="超管 / 不限账号不扣点" />
         <AdminStat icon={ListOrdered} tone="red" label="失败（不收费）" value={total ? total.failed : '—'} />

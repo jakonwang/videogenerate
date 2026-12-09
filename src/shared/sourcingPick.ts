@@ -86,8 +86,8 @@ export const isApiSource = (kind: SourcingSourceKind) => kind === '1688shop' || 
 /** 爆款参考：从销量高的平台抓爆款当样图 */
 export type SourcingTrendPlatform = 'douyin-ec' | 'tiktok-shop'
 export const SOURCING_TREND_PLATFORMS: Array<{ key: SourcingTrendPlatform; label: string; hint: string }> = [
-  { key: 'douyin-ec', label: '抖音电商', hint: '国内，按月销' },
   { key: 'tiktok-shop', label: 'TikTok Shop', hint: '海外各站点，按已售' },
+  { key: 'douyin-ec', label: '抖音电商', hint: '国内，按月销' },
 ]
 export type SourcingTrendItem = {
   id: string

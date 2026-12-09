@@ -22,7 +22,7 @@ const emit = defineEmits<{ started: [runId: string]; notify: [text: string, tone
 
 const api = window.api.sourcingPick
 const MAX_SAMPLES = 20
-const PAGE_HINT = 50
+const PAGE_HINT = 20
 const SOURCE_STYLE: Record<SourcingSourceKind, { color: string; mark: string }> = {
   feishu: { color: '#3370ff', mark: '飞' },
   excel: { color: '#1d6f42', mark: 'X' },
@@ -66,7 +66,7 @@ const mapOpen = ref(false)
 const estimate = ref<{ total: number; afterFilter: number; aiCalls: number; data?: { calls: number; fen: number; points: number } } | null>(null)
 const searchMode = ref<'keyword' | 'image'>('keyword')
 const apiLimit = ref(100)
-const API_LIMITS = [50, 100, 200, 300, 500]
+const API_LIMITS = [40, 100, 200, 300]
 const trendOpen = ref(false)
 const isApi = computed(() => isApiSource(kind.value))
 const sourceOptions = computed<SourcingSource['options']>(() => (isApi.value ? { limit: apiLimit.value, mode: kind.value === '1688search' ? searchMode.value : undefined } : undefined))
