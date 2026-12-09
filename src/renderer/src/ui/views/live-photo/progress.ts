@@ -94,6 +94,16 @@ export function pasteReplaceSteps(item: LivePhotoItem): Array<{ label: string; s
   return labels.map((label, index) => ({ label, state: done[index] ? 'done' : index === active ? 'active' : 'todo' }))
 }
 
+/** 排队中的任务轮到后从哪一步接着做：之前的步骤算已完成 */
+function queuedResumeStep(item: LivePhotoItem): LpStepKey {
+  const stillReady = Boolean(String(item.generatedStillPath || '').trim()) ||
+    (item.replaceMode === 'paste' && typeof item.pickedStillIndex === 'number') ||
+    Boolean(String(item.videoTaskId || '').trim())
+  if (stillReady) return 'video'
+  if (item.sourceType !== 'reference_replace' || item.replacementRegion) return 'image'
+  return 'locate'
+}
+
 export function livePhotoProgress(item: LivePhotoItem): LivePhotoProgress {
   const auto = item.autoFlowStatus
   const reason = String(item.error || auto?.lastError || '').trim()
@@ -120,7 +130,12 @@ export function livePhotoProgress(item: LivePhotoItem): LivePhotoProgress {
     ? { kind: failureKind(item, reason), detail: cleanReason(reason), limitReached: reason.includes('[retry_limit]') || retryCount >= retryLimit }
     : undefined
 
-  const activeIndex = phase === 'done' ? steps.length : phase === 'queued' ? 0 : Math.max(0, steps.indexOf(phase))
+  // 排队中：已经做完的步骤照样亮着（重试、挑完图都是先回到队列再接着跑），不要整条清空
+  const activeIndex = phase === 'done'
+    ? steps.length
+    : phase === 'queued'
+      ? Math.max(0, steps.indexOf(queuedResumeStep(item)))
+      : Math.max(0, steps.indexOf(phase))
   const stepStates = steps.map((key, index) => ({
     key,
     state: (index < activeIndex

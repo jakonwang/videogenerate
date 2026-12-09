@@ -825,6 +825,20 @@ function livePhotoQueuePriority(stage: string | undefined) {
   return stage === 'video_generation' || stage === 'live_photo_packaging' ? 10 : 0
 }
 
+/**
+ * 贴真实商品的任务没有远端任务号（融合是同步调用，挑好的图只在本机），
+ * 软件一重启就既不在队列里、也不会被「有远端任务才续跑」的规则捡回来，永远卡在「排队中」。
+ * 这类任务是用户确认摆放 / 挑完图才进的队，中间产物都存着，重启后接着排队。
+ * 等用户确认摆放、挑图的（paused）不动。
+ */
+function isInterruptedPasteItem(item: LivePhotoItem) {
+  if (item.sourceType !== 'reference_replace' || item.replaceMode !== 'paste') return false
+  if (item.packagingStatus !== 'processing') return false
+  if (item.awaitingStillPick || item.awaitingPlacement) return false
+  const auto = ensureAutoFlowStatus(item)
+  return auto.enabled !== false && !auto.paused && (auto.status === 'idle' || auto.status === 'running')
+}
+
 function enqueueLivePhotoAutoFlow(
   itemId: string,
   motionTemplate: LivePhotoMotionTemplate | undefined,
@@ -2008,9 +2022,18 @@ export const livePhotoService = {
     }
     const normalizedItems = await livePhotoRepo.list()
     const resumable = normalizedItems.filter((item) =>
-      canResumeLivePhotoAutoFlow(item) &&
-      Boolean(String(item.imageTaskId || '').trim() || String(item.videoTaskId || '').trim()),
+      (canResumeLivePhotoAutoFlow(item) &&
+        Boolean(String(item.imageTaskId || '').trim() || String(item.videoTaskId || '').trim())) ||
+      isInterruptedPasteItem(item),
     )
+    for (const item of resumable) {
+      if (!isInterruptedPasteItem(item)) continue
+      await livePhotoRepo.upsert({
+        ...appendLivePhotoLogs(item, [buildLivePhotoLog('[live-photo] 软件重启，接着排队（擦图、抠图、摆放、挑好的图都复用）')]),
+        autoFlowStatus: { ...ensureAutoFlowStatus(item), status: 'idle' },
+        updatedAt: now(),
+      })
+    }
     console.log('[live-photo-debug] startup-resume-scan', {
       totalItemCount: normalizedItems.length,
       resumableCount: resumable.length,
@@ -2020,7 +2043,10 @@ export const livePhotoService = {
     resumable.forEach((item, index) => {
       const delayMs = Math.min(index, 6) * 900
       scheduleLivePhotoTimer(() => {
-        enqueueLivePhotoAutoFlow(item.id, undefined, 'startup_resume')
+        // 挑好图的只剩做视频：排前面
+        enqueueLivePhotoAutoFlow(item.id, undefined, 'startup_resume', {
+          priority: item.replaceMode === 'paste' && typeof item.pickedStillIndex === 'number' ? 10 : 0,
+        })
       }, delayMs)
     })
     return {

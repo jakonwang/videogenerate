@@ -81,9 +81,32 @@ async function main() {
       },
     } as any)
 
+    // 贴真实商品：确认摆放 / 挑完图后在排队、或融合到一半被重启打断的，没有远端任务号也要接着排队
+    await livePhotoRepo.upsert({
+      ...baseItem,
+      id: 'paste-queued-after-pick',
+      replaceMode: 'paste',
+      pickedStillIndex: 0,
+      autoFlowStatus: { enabled: true, status: 'idle', paused: false, retryLimit: 2, retryCount: 0, currentStage: 'queued' },
+    } as any)
+    await livePhotoRepo.upsert({
+      ...baseItem,
+      id: 'paste-interrupted-mid-fusion',
+      replaceMode: 'paste',
+      autoFlowStatus: { enabled: true, status: 'running', paused: false, retryLimit: 2, retryCount: 0, currentStage: 'image_generation' },
+    } as any)
+    // 等用户挑图的不动
+    await livePhotoRepo.upsert({
+      ...baseItem,
+      id: 'paste-awaiting-pick',
+      replaceMode: 'paste',
+      awaitingStillPick: true,
+      autoFlowStatus: { enabled: true, status: 'idle', paused: true, retryLimit: 2, retryCount: 0, currentStage: 'image_generation' },
+    } as any)
+
     const resumed = await livePhotoService.resumePendingTasksOnStartup()
-    assert.equal(resumed.resumableCount, 1)
-    assert.deepEqual(resumed.itemIds, ['running-with-remote-task'])
+    assert.equal(resumed.resumableCount, 3)
+    assert.deepEqual([...resumed.itemIds].sort(), ['paste-interrupted-mid-fusion', 'paste-queued-after-pick', 'running-with-remote-task'])
     assert.equal(resumed.itemIds.includes('exhausted-with-remote-task'), false)
 
     console.log('live photo startup resume filter smoke test passed')
