@@ -26,6 +26,8 @@ import { applyTheme } from './lib/theme'
 import { isWeb } from './lib/platform'
 import { installResearchApi } from './lib/researchApi'
 import { installDesktopRelayApi } from './lib/desktopRelay'
+import { sourcingPickWeb } from './lib/desktopApi/sourcingPick'
+import { getPathForFile } from './lib/desktopApi/files'
 import { createPinia } from 'pinia'
 import { installDesktopMediaRewriter } from './lib/desktopShims/localMedia'
 import { installContentHubApi } from './lib/contentHubApi'
@@ -52,6 +54,13 @@ async function boot() {
   // App 自己的页面不读 window.api，装上不影响它们。
   {
     installDesktopRelayApi()
+    // 按爆款挑货源：电脑端页面原样复用，在服务器引擎上跑（选图、导入选品方案等网页部分见 desktopApi/sourcingPick）
+    if (isWeb) {
+      const api = (window as unknown as { api: Record<string, unknown> }).api
+      api.sourcingPick = sourcingPickWeb
+      // 拖入爆款图：先给临时路径，保存画像 / 提取标签时再上传
+      api.getPathForFile ??= getPathForFile
+    }
     // 工作台 / 审核收件箱 / 数据复盘 / 账号与会员：电脑端页面原样复用，数据来自网页同步
     installContentHubApi()
     // 电脑端复刻页面用 pinia 的 store

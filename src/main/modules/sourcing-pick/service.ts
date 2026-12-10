@@ -265,6 +265,29 @@ class SourcingPickService {
     return true
   }
 
+  /**
+   * 云端同步拉下来的画像（另一台电脑或网页上建的 / 改的）：保留 id 和时间，样图复制进画像目录。
+   * sampleImages 是已经下载到本机的路径。
+   */
+  async applySyncedProfile(input: SourcingProfile): Promise<SourcingProfile> {
+    await this.ensureLoaded()
+    const dir = sampleDir(input.id)
+    await mkdir(dir, { recursive: true })
+    const existing = this.profiles.find((item) => item.id === input.id)
+    const sampleImages: string[] = []
+    for (const path of (input.sampleImages || []).slice(0, 20)) {
+      if (!path || !existsSync(path)) continue
+      const target = path.startsWith(dir) ? path : join(dir, basename(path))
+      if (!existsSync(target)) await copyFile(path, target)
+      if (!sampleImages.includes(target)) sampleImages.push(target)
+    }
+    for (const old of existing?.sampleImages || []) if (!sampleImages.includes(old)) await rm(old, { force: true }).catch(() => undefined)
+    const profile: SourcingProfile = { ...input, sampleImages, excludeFactories: input.excludeFactories || [], tags: input.tags || emptySourcingTags() }
+    this.profiles = [profile, ...this.profiles.filter((item) => item.id !== input.id)]
+    await writeJsonFile(profilesFile(), this.profiles)
+    return profile
+  }
+
   async extractTags(input: { sampleImages: string[]; description: string }) {
     const target = await sourcingVisionTarget()
     return extractProfileTags(target, { sampleImages: input.sampleImages.filter((path) => existsSync(path)), description: input.description })

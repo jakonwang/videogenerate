@@ -207,6 +207,8 @@ export function routesToCloneEngine(engine: CloneEngine, userId: string, body: {
   if (ns === 'livePhoto' || ns === 'webApi') return true
   // 一键上新：出图、写文案、图生视频都在服务器引擎上跑，电脑关着也能用
   if (ns === 'productLaunch') return true
+  // 按爆款挑货源：读货源、AI 评分都在服务器引擎上跑；爆款画像经云端和电脑互通
+  if (ns === 'sourcingPick') return true
   // 模板库：模板在引擎里编辑并经云端和电脑互通；素材下拉列表网页先问电脑，电脑不在线再指定服务器
   if (ns === 'templates') return body?.target === 'server'
   if (ns === 'luts' || ns === 'stickers' || ns === 'fonts') return body?.target === 'server'

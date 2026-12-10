@@ -31,6 +31,13 @@ const metas = new Map<string, UploadedMeta>()
 export const uploadedMeta = (fileId: string) => metas.get(fileId)
 
 /** 原样上传（视频走素材上传：有大小检查和封面），返回 cloudfile 路径 */
+/** 浏览器有时不给表格文件类型（Windows 上没装 Office 时常见）：按扩展名补上 */
+const SHEET_MIME: Record<string, string> = {
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  xls: 'application/vnd.ms-excel',
+  csv: 'text/csv',
+}
+
 async function uploadAsRef(file: File) {
   const isVideo = file.type.startsWith('video/') || VIDEO_EXT.test(file.name.split('.').pop() || '')
   if (isVideo) {
@@ -38,7 +45,7 @@ async function uploadAsRef(file: File) {
     metas.set(video.fileId, { size: video.size || file.size, durationSec: video.durationSec, width: video.width, height: video.height, posterFileId: video.posterFileId })
     return cloudFileRef(video.fileId, file.name)
   }
-  const { fileId } = await uploadRaw(file, file.type || 'application/octet-stream')
+  const { fileId } = await uploadRaw(file, file.type || SHEET_MIME[file.name.split('.').pop()?.toLowerCase() || ''] || 'application/octet-stream')
   metas.set(fileId, { size: file.size })
   return cloudFileRef(fileId, file.name)
 }

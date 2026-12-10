@@ -47,6 +47,7 @@ import type { ProductResearchDevice, ProductResearchResult, ProductResearchSchem
 import { defaultTemplateStore, fromSyncTemplate, toSyncTemplate, type TemplateLink, type TemplateStore } from './templateBridge'
 import { mergeProductDesktopFields, productDesktopFields, productDesktopFilePaths, type ProductFileKey } from './productBridge'
 import { brandDirection, defaultBrandStore, toSyncBrand, type BrandLink, type BrandStore } from './brandBridge'
+import { fromSyncProfile, profileAction, toSyncProfile, type SyncSourcingProfile } from './sourcingBridge'
 import { defaultCreativeService, reportFingerprint, requestState, shotState, type CreativeService } from './creativeBridge'
 import { defaultCloneStore, syncCloneWorkspaces, type CloneIdMaps, type CloneStore } from './cloneBridge'
 import type { Product, ProductImageAsset } from '../products/types'
@@ -98,6 +99,8 @@ type SyncStateFile = {
   creativeRequests?: Record<string, { taskId: string; request: SyncCreativeRequest; uploaded: Record<string, string>; reported?: string; updatedAt?: number }>
   /** 已拉到、还没处理完的新单（处理中断网也不会丢） */
   creativeQueue?: SyncChange[]
+  /** 爆款画像：画像 id → 两边对齐时的版本 */
+  sourcingProfiles?: Record<string, BrandLink>
   /** 品牌记忆上次两边对齐时的版本 */
   brand?: BrandLink
   /** 商品记忆：云端商品 id → 两边对齐时的版本 */
@@ -838,6 +841,51 @@ async function syncProductPrompts(session: Session): Promise<number> {
   return 0
 }
 
+/** 按爆款挑货源的爆款画像：每个画像一条，样图走云端文件（见 ./sourcingBridge.ts） */
+async function syncSourcingProfiles(session: Session, state: SyncStateFile): Promise<number> {
+  const { sourcingPickService } = await import('../sourcing-pick/service')
+  const links = (state.sourcingProfiles ??= {})
+  const local = new Map((await sourcingPickService.listProfiles()).map((profile) => [profile.id, profile]))
+  const remote = new Map((await session.client.sync.pull(0, [SYNC_COLLECTIONS.sourcingProfiles])).changes.map((change) => [change.id, change]))
+  let pulled = 0
+  const pushes: SyncChange[] = []
+  for (const id of new Set([...local.keys(), ...remote.keys()])) {
+    const mine = local.get(id)
+    const theirs = remote.get(id)
+    const action = profileAction(mine, theirs, links[id])
+    try {
+      if (action === 'pull' && theirs?.data) {
+        const data = theirs.data as SyncSourcingProfile
+        const samples: string[] = []
+        for (const ref of (Array.isArray(data.samples) ? data.samples : []).slice(0, 20)) samples.push(await downloadImage(session, state, ref))
+        const saved = await sourcingPickService.applySyncedProfile(fromSyncProfile(id, data, samples, theirs.updatedAt))
+        links[id] = { cloudUpdatedAt: theirs.updatedAt, localUpdatedAt: saved.updatedAt }
+        pulled += 1
+      } else if (action === 'delete-local') {
+        await sourcingPickService.deleteProfile(id)
+        delete links[id]
+        pulled += 1
+      } else if (session.canWrite && action === 'push' && mine) {
+        const samples: SyncFileRef[] = []
+        for (const path of mine.sampleImages) {
+          const ref = await uploadLocalImage(session, state, path)
+          if (ref && !samples.some((item) => item.fileId === ref.fileId)) samples.push(ref)
+        }
+        const updatedAt = Math.max(mine.updatedAt, (theirs?.updatedAt ?? 0) + 1)
+        pushes.push({ collection: SYNC_COLLECTIONS.sourcingProfiles, id, updatedAt, deleted: false, data: toSyncProfile(mine, samples) } as SyncChange)
+        links[id] = { cloudUpdatedAt: updatedAt, localUpdatedAt: mine.updatedAt }
+      } else if (session.canWrite && action === 'tombstone' && theirs) {
+        pushes.push({ collection: SYNC_COLLECTIONS.sourcingProfiles, id, updatedAt: Math.max(Date.now(), theirs.updatedAt + 1), deleted: true, data: null } as SyncChange)
+        delete links[id]
+      }
+    } catch (error) {
+      console.warn('[cloud-sync] 爆款画像同步失败', id, (error as Error).message)
+    }
+  }
+  for (let i = 0; i < pushes.length; i += SYNC_MAX_PUSH) await session.client.sync.push(pushes.slice(i, i + SYNC_MAX_PUSH) as any)
+  return pulled
+}
+
 /**
  * 竞品雷达：账号列表 + 爆款整份一条记录，谁后改谁为准。
  * 电脑开着时网页的操作都转给电脑做，所以两边同时改的情况很少；电脑关着时网页直接改云端这条。
@@ -1540,6 +1588,8 @@ async function runOnce(): Promise<CloudSyncStatus> {
       // 网页的模板库是电脑端同一个页面，在引擎里编辑：模板和电脑端经云端互通
       status.pulled += await syncTemplates(session, state)
       status.pulled += await syncProductPrompts(session).catch(() => 0)
+      // 网页的挑货源在引擎里跑：爆款画像和电脑端互通（挑款记录各自一份）
+      status.pulled += await syncSourcingProfiles(session, state).catch(() => 0)
       status.pulled += await syncClone(session, state)
       status.lastSyncedAt = Date.now()
       status.lastError = ''
@@ -1561,6 +1611,10 @@ async function runOnce(): Promise<CloudSyncStatus> {
     status.pulled += await syncTemplates(session, state)
     status.pulled += await syncProductPrompts(session).catch((error) => {
       console.warn('[cloud-sync] 商品分析提示词同步失败', (error as Error).message)
+      return 0
+    })
+    status.pulled += await syncSourcingProfiles(session, state).catch((error) => {
+      console.warn('[cloud-sync] 爆款画像同步失败', (error as Error).message)
       return 0
     })
     status.pulled += await syncRadar(session).catch((error) => {

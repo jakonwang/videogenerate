@@ -49,6 +49,8 @@ const CHANNEL_PREFIX: Record<string, string> = {
   products: 'products:',
   // 一键上新（网页上是电脑端同一个页面）：出图、写各国文案、图生视频
   productLaunch: 'productLaunch:',
+  // 按爆款挑货源（网页上是电脑端同一个页面）：读货源、AI 评分、电商数据（走云端数据网关）
+  sourcingPick: 'sourcingPick:',
 }
 const READ_ONLY = /^(get|list|describe)[A-Z]/
 
@@ -107,7 +109,7 @@ async function syncIfStale() {
   if (Date.now() - lastSyncAt < 10_000) return
   await Promise.race([runSync(), new Promise((resolve) => setTimeout(resolve, 5_000))])
 }
-const REFRESH_BEFORE = new Set(['clone:listProjectSummaries', 'clone:getProject', 'clone:getProjectSummary', 'templates:list', 'products:list'])
+const REFRESH_BEFORE = new Set(['clone:listProjectSummaries', 'clone:getProject', 'clone:getProjectSummary', 'templates:list', 'products:list', 'sourcingPick:listProfiles'])
 
 const send = (message: unknown) => process.send?.(message)
 
@@ -206,6 +208,7 @@ async function init(message: InitMessage) {
   await registerTemplateHandlers()
   await registerProductHandlers()
   await registerProductLaunchHandlers()
+  await registerSourcingPickHandlers(client)
   for (const channel of SERVER_BLOCKED) handlers.delete(channel)
 
   // The first sync brings in projects / products made on the computer; don't keep the page waiting too long for it.
@@ -248,6 +251,24 @@ async function registerProductHandlers() {
   registerProductsIpc({ handle: (channel: string, handler: Handler) => void handlers.set(channel, handler) } as never)
   handlers.set('products:cloudIdOf', async (_e, id) => sync.cloudProductIdForLocal(String(id ?? '')))
   handlers.set('products:localIdOf', async (_e, id) => sync.localProductIdForCloud(String(id ?? '')))
+}
+
+/**
+ * 按爆款挑货源：和电脑端同一套。电商数据（1688、淘宝、TikTok Shop…）经云端数据网关，用这个用户的会话记账扣点；
+ * 爆款画像经 cloud-sync 和电脑互通（挑款记录只在服务器上）。
+ */
+async function registerSourcingPickHandlers(client: { justoneCall: (input: never) => Promise<unknown>; justonePrices: () => Promise<unknown>; justoneUsage: () => Promise<unknown> }) {
+  const [{ setJustoneProvider }, { registerSourcingPickIpc }] = await Promise.all([
+    import('../../../src/main/modules/justone/client'),
+    import('../../../src/main/ipc/registerSourcingPickIpc'),
+  ])
+  setJustoneProvider({
+    available: () => true,
+    call: (input) => client.justoneCall(input as never) as never,
+    prices: () => client.justonePrices() as never,
+    usage: () => client.justoneUsage() as never,
+  })
+  registerSourcingPickIpc({ handle: (channel: string, handler: Handler) => void handlers.set(channel, handler) } as never)
 }
 
 /**

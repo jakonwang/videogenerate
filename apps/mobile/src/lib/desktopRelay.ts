@@ -106,7 +106,7 @@ function proxyFor(ns: RelayNamespace, webOwn?: Methods) {
       if (!relayAllows(ns, method)) return own ?? (async () => { throw new Error('这个操作需要在电脑端完成') })
       const call = async (...args: unknown[]) => {
         // clone / livePhoto / productLaunch always run on the server engine (services/cloud/src/cloneEngine.ts)
-        const toServer = ns === 'clone' || ns === 'livePhoto' || ns === 'productLaunch' || serverTargets.has(ns)
+        const toServer = ns === 'clone' || ns === 'livePhoto' || ns === 'productLaunch' || ns === 'sourcingPick' || serverTargets.has(ns)
         if (!toServer && own && desktopRelayOnline.value === false) return own(...args)
         try {
           const result = await cloud.relay.call(ns, method, args, serverTargets.has(ns) ? 'server' : undefined)
@@ -168,5 +168,15 @@ export function installDesktopRelayApi() {
     return null
   }
   w.api.pickDir ??= desktopOnly
-  w.api.saveFileAs ??= desktopOnly
+  // 「另存为」：网页上直接下载（引擎 / 电脑上的文件经云端在新标签页打开，浏览器按类型下载或预览）
+  w.api.saveFileAs ??= async (input?: { sourcePath?: string }) => {
+    if (!input?.sourcePath) return desktopOnly()
+    try {
+      await openDesktopFile(input.sourcePath)
+      return { ok: true, path: input.sourcePath }
+    } catch (error) {
+      toast(errorMessage(error))
+      return null
+    }
+  }
 }

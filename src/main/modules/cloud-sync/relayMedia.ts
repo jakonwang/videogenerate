@@ -9,7 +9,7 @@ import { extname, resolve, sep } from 'node:path'
 
 const IMAGE_EXT = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp'])
 const VIDEO_EXT = new Set(['.mp4', '.mov', '.webm', '.mkv', '.m4v'])
-const MIME: Record<string, string> = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.bmp': 'image/bmp', '.mp4': 'video/mp4', '.mov': 'video/quicktime', '.webm': 'video/webm', '.mkv': 'video/x-matroska', '.m4v': 'video/mp4' }
+const MIME: Record<string, string> = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.bmp': 'image/bmp', '.mp4': 'video/mp4', '.mov': 'video/quicktime', '.webm': 'video/webm', '.mkv': 'video/x-matroska', '.m4v': 'video/mp4', '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', '.xls': 'application/vnd.ms-excel', '.csv': 'text/csv' }
 /** 网页上直接看原视频时的大小上限（缩略图不受限） */
 const MAX_UPLOAD_BYTES = 200 * 1024 * 1024
 
@@ -39,7 +39,9 @@ export async function publishLocalMedia(deps: RelayMediaDeps, input: { path?: st
   const ext = extname(path).toLowerCase()
   const isImage = IMAGE_EXT.has(ext)
   const isVideo = VIDEO_EXT.has(ext)
-  if (!isImage && !isVideo) throw new Error('只能查看图片或视频')
+  // 表格：网页上「导出带图 Excel」（服务器引擎导出的文件经云端下载）
+  const isSheet = ext === '.xlsx' || ext === '.xls' || ext === '.csv'
+  if (!isImage && !isVideo && !isSheet) throw new Error('只能查看图片、视频或表格')
   const info = await stat(path)
   const width = Math.max(0, Math.min(2000, Math.round(Number(input?.width) || 0)))
   const key = `${path}|${info.size}|${info.mtimeMs}|${width}`
