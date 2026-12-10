@@ -28,6 +28,7 @@ import type { YieldBy, YieldRow } from '../../../../shared/styleBoard'
 import { PRODUCT_RESEARCH_SOURCES, type ProductResearchSource } from '../../../../shared/productResearch'
 import './product-research/product-research.css'
 import './product-research/sourcing/sourcing.css'
+import { sourcingIntent } from './product-research/sourcing/sourcingIntent'
 
 type Tab = 'schemes' | 'sourcing' | 'tasks' | 'analytics' | 'radar'
 type SortKey = 'name' | 'updatedAt'
@@ -35,6 +36,12 @@ type SortKey = 'name' | 'updatedAt'
 const router = useRouter()
 
 const tab = ref<Tab>('schemes')
+/** 竞品雷达「找货源」：带着关键词跳到按爆款挑货源 */
+function findSource(keyword: string) {
+  if (!hasSourcing) return
+  sourcingIntent.value = { keyword, at: Date.now() }
+  tab.value = 'sourcing'
+}
 /** 网页版暂时没有挑货源的服务端，入口只在桌面端显示 */
 const hasSourcing = Boolean(window.api.sourcingPick)
 const schemes = ref<ProductResearchScheme[]>([])
@@ -610,7 +617,7 @@ onBeforeUnmount(() => {
     </template>
 
     <!-- ===== 竞品雷达 ===== -->
-    <CompetitorRadarPanel v-else-if="tab === 'radar'" />
+    <CompetitorRadarPanel v-else-if="tab === 'radar'" @find-source="findSource" />
     <SourcingPanel v-else-if="tab === 'sourcing'" @notify="notify" />
 
     <!-- ===== 数据分析 ===== -->

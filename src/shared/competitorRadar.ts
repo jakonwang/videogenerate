@@ -7,7 +7,39 @@
 /** 雷达用到的 TikHub 接口（云端代理要放行，路径小写） */
 export const TIKHUB_RADAR_PATHS = ['/api/v1/tiktok/web/fetch_user_profile', '/api/v1/tiktok/app/v3/fetch_user_post_videos'] as const
 
-export type RadarCompetitor = { handle: string; note?: string; secUid?: string; nickname?: string; followers?: number; addedAt: number; lastCheckedAt?: number; error?: string }
+/**
+ * 三期：雷达也能盯抖音、小红书账号（数据走 JustOneAPI 云端网关）。
+ * 为了沿用原来按 handle 管理的逻辑，非 TikTok 账号的 handle 记成「dy:secUid」「xhs:userId」。
+ */
+export type RadarPlatform = 'tiktok' | 'douyin' | 'xiaohongshu'
+export const RADAR_PLATFORMS: Array<{ key: RadarPlatform; label: string; short: string; placeholder: string }> = [
+  { key: 'tiktok', label: 'TikTok', short: 'T', placeholder: '竞品账号：@shopname 或主页链接' },
+  { key: 'douyin', label: '抖音', short: '抖', placeholder: '抖音主页链接：douyin.com/user/MS4w… 或 v.douyin.com 短链' },
+  { key: 'xiaohongshu', label: '小红书', short: '红', placeholder: '小红书主页链接：xiaohongshu.com/user/profile/…' },
+]
+
+export type RadarCompetitor = { handle: string; platform?: RadarPlatform; note?: string; secUid?: string; nickname?: string; followers?: number; addedAt: number; lastCheckedAt?: number; error?: string }
+
+export const radarPlatformOf = (handle: string): RadarPlatform => (handle.startsWith('dy:') ? 'douyin' : handle.startsWith('xhs:') ? 'xiaohongshu' : 'tiktok')
+
+/** 从主页链接里取账号：抖音 secUid、小红书 userId。短链要先在主进程里跟随跳转 */
+export function parseRadarAccount(platform: RadarPlatform, input: string): string {
+  const text = String(input || '').trim()
+  if (platform === 'tiktok') return normalizeHandle(text)
+  if (platform === 'douyin') {
+    const sec = text.match(/douyin\.com\/user\/([A-Za-z0-9_-]{20,})/i)?.[1] || (/^MS4w[A-Za-z0-9_-]{20,}$/.test(text) ? text : '')
+    return sec ? `dy:${sec}` : ''
+  }
+  const uid = text.match(/xiaohongshu\.com\/user\/profile\/([0-9a-f]{24})/i)?.[1] || (/^[0-9a-f]{24}$/i.test(text) ? text : '')
+  return uid ? `xhs:${uid.toLowerCase()}` : ''
+}
+
+/** 账号显示名：抖音/小红书用昵称，TikTok 用 @handle */
+export function radarAuthorName(item: { handle: string; nickname?: string; author?: string }) {
+  const platform = radarPlatformOf(item.handle)
+  if (platform === 'tiktok') return `@${item.handle}`
+  return item.author || item.nickname || (platform === 'douyin' ? '抖音账号' : '小红书账号')
+}
 
 export type RadarVideo = {
   id: string
@@ -19,7 +51,18 @@ export type RadarVideo = {
   comments: number
   shares: number
   cover?: string
+  /** 非 TikTok：平台、作者昵称、打开 / 下载用的链接；抖音、小红书拿不到播放数，用点赞判断爆款 */
+  platform?: RadarPlatform
+  author?: string
+  url?: string
+  /** 小红书图文笔记没有视频，只能看灵感 */
+  isImage?: boolean
 }
+
+/** 判断爆款用哪个数：TikTok 用播放，抖音 / 小红书用点赞 */
+export const radarMetric = (video: Pick<RadarVideo, 'platform'>): 'plays' | 'likes' => (!video.platform || video.platform === 'tiktok' ? 'plays' : 'likes')
+export const radarMetricValue = (video: RadarVideo) => (radarMetric(video) === 'plays' ? video.plays : video.likes)
+export const radarMetricLabel = (video: Pick<RadarVideo, 'platform'>) => (radarMetric(video) === 'plays' ? '播放' : '点赞')
 
 export type RadarBreakout = RadarVideo & {
   /** 是这个账号平时播放（中位数）的几倍 */
@@ -36,8 +79,8 @@ export function normalizeHandle(input: string) {
   return /^[A-Za-z0-9._]{2,24}$/.test(handle) ? handle.toLowerCase() : ''
 }
 
-export function videoUrl(video: Pick<RadarVideo, 'handle' | 'id'>) {
-  return `https://www.tiktok.com/@${video.handle}/video/${video.id}`
+export function videoUrl(video: Pick<RadarVideo, 'handle' | 'id'> & { url?: string }) {
+  return video.url || `https://www.tiktok.com/@${video.handle}/video/${video.id}`
 }
 
 const num = (value: unknown) => {
@@ -77,7 +120,8 @@ export function parseTikhubProfile(payload: any): { secUid?: string; nickname?: 
   }
 }
 
-export const BREAKOUT_RULES = { maxAgeDays: 7, minPlays: 10_000, multiple: 3 }
+/** minLikes：抖音 / 小红书按点赞判断时的门槛 */
+export const BREAKOUT_RULES = { maxAgeDays: 7, minPlays: 10_000, minLikes: 1000, multiple: 3 }
 
 function median(values: number[]) {
   if (!values.length) return 0
@@ -97,10 +141,12 @@ export function detectBreakouts(videos: RadarVideo[], now: number, rules = BREAK
   for (const list of byHandle.values()) {
     if (list.length < 4) continue
     for (const video of list) {
-      if (now - video.createdAt > rules.maxAgeDays * 86_400_000 || video.plays < rules.minPlays) continue
-      const baseline = median(list.filter((other) => other.id !== video.id).map((other) => other.plays))
+      const value = radarMetricValue(video)
+      const floor = radarMetric(video) === 'plays' ? rules.minPlays : (rules.minLikes ?? 1000)
+      if (now - video.createdAt > rules.maxAgeDays * 86_400_000 || value < floor) continue
+      const baseline = median(list.filter((other) => other.id !== video.id).map(radarMetricValue))
       if (baseline <= 0) continue
-      const multiple = video.plays / baseline
+      const multiple = value / baseline
       if (multiple >= rules.multiple) out.push({ ...video, baseline: Math.round(baseline), multiple: Math.round(multiple * 10) / 10 })
     }
   }

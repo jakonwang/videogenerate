@@ -282,7 +282,9 @@ html body #app .pr-tabs .pr-tab .pr-tab__new { display: inline-grid; place-items
 .sp-trend__item { display: flex; flex-direction: column; padding: 0; border-radius: 10px; overflow: hidden; text-align: left; font: inherit; color: inherit; border: 1.5px solid var(--theme-border); background: var(--theme-panel); cursor: pointer; transition: border-color 0.15s, transform 0.15s; }
 .sp-trend__item:hover { border-color: var(--theme-border-control); transform: translateY(-1px); }
 .sp-trend__item.is-on { border-color: var(--theme-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--theme-accent) 18%, transparent); }
-.sp-trend__img { position: relative; aspect-ratio: 1; background: #fff; display: block; }
+/* 按钮在 Chromium 132 默认 align-items:flex-start，不写 width/align-self 图片坏了时会缩成小方块 */
+.sp-trend__img { position: relative; aspect-ratio: 1; width: 100%; align-self: stretch; background: #fff; display: block; overflow: hidden; }
+.sp-trend__noimg { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-size: 12px; color: #8a979b; background: #eef2f3; }
 .sp-trend__img img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .sp-trend__rank { position: absolute; left: 6px; top: 6px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 6px; display: grid; place-items: center; font-size: 12px; font-weight: 800; color: #fff; background: rgba(3, 12, 15, 0.72); }
 .sp-trend__rank.is-top { background: linear-gradient(135deg, #ff8a3d, #ff4d4f); }

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { Check, Coins, Flame, Loader2, Search, X } from 'lucide-vue-next'
+import { Check, Coins, Flame, ImageOff, Loader2, Search, X } from 'lucide-vue-next'
 import { SOURCING_TREND_PLATFORMS, trendPlatformInfo, type SourcingTrendItem, type SourcingTrendPlatform } from '../../../../../../shared/sourcingPick'
 
 /** 从 TikTok Shop / 淘宝 / 小红书 / 抖音电商 / AliExpress / 亚马逊按关键词抓销量高的款，勾选后作为爆款样图 */
@@ -19,6 +19,19 @@ const busy = ref<'' | 'search' | 'more' | 'add'>('')
 const error = ref('')
 const spent = ref({ fen: 0, points: 0, calls: 0, cached: 0 })
 const searched = ref(false)
+const moreNote = ref('')
+/** 每款正在用第几个图片地址；-1 表示全部打不开 */
+const imageTry = ref<Record<string, number>>({})
+
+const imageCandidates = (item: SourcingTrendItem) => [item.imageUrl, ...(item.imageFallbacks || [])].filter(Boolean)
+function imageOf(item: SourcingTrendItem) {
+  const index = imageTry.value[item.id] ?? 0
+  return index < 0 ? '' : imageCandidates(item)[index] || ''
+}
+function imageFailed(item: SourcingTrendItem) {
+  const index = (imageTry.value[item.id] ?? 0) + 1
+  imageTry.value[item.id] = index < imageCandidates(item).length ? index : -1
+}
 
 const sorted = computed(() => [...items.value].sort((a, b) => (b.sales ?? -1) - (a.sales ?? -1)))
 const yuan = (fen: number) => `¥${(fen / 100).toFixed(2)}`
@@ -39,6 +52,7 @@ watch([platform, region], () => {
   next.value = undefined
   searched.value = false
   selected.value = []
+  moreNote.value = ''
 })
 
 async function search(more = false) {
@@ -48,6 +62,7 @@ async function search(more = false) {
   }
   busy.value = more ? 'more' : 'search'
   error.value = ''
+  moreNote.value = ''
   try {
     const result = await window.api.sourcingPick.trendSearch({ platform: platform.value, keyword: keyword.value, region: region.value, next: more ? next.value : undefined })
     if (!more) {
@@ -55,8 +70,10 @@ async function search(more = false) {
       selected.value = []
     }
     const seen = new Set(items.value.map((item) => item.id))
-    items.value.push(...result.items.filter((item) => !seen.has(item.id)))
+    const fresh = result.items.filter((item) => !seen.has(item.id))
+    items.value.push(...fresh)
     next.value = result.next
+    if (more) moreNote.value = fresh.length ? `新读到 ${fresh.length} 款，已按销量重新排好` : result.next ? '这一页都是看过的款，可以再读一页' : '没有更多商品了'
     searched.value = true
     spent.value = {
       fen: spent.value.fen + result.cost.fen,
@@ -66,7 +83,9 @@ async function search(more = false) {
     }
     emit('spent')
   } catch (e) {
-    error.value = errorText(e)
+    // 翻页时报错框在列表顶部看不到，就近显示在按钮下面
+    if (more) moreNote.value = `再读一页失败：${errorText(e)}`
+    else error.value = errorText(e)
   } finally {
     busy.value = ''
   }
@@ -80,11 +99,14 @@ function toggle(item: SourcingTrendItem) {
 }
 
 function selectTop(n: number) {
-  selected.value = sorted.value.filter((item) => item.imageUrl).slice(0, Math.min(n, props.room)).map((item) => item.id)
+  selected.value = sorted.value.filter((item) => imageOf(item)).slice(0, Math.min(n, props.room)).map((item) => item.id)
 }
 
 async function add() {
-  const urls = selected.value.map((id) => items.value.find((item) => item.id === id)?.imageUrl).filter(Boolean) as string[]
+  const urls = selected.value.map((id) => {
+    const item = items.value.find((entry) => entry.id === id)
+    return item ? imageOf(item) : ''
+  }).filter(Boolean)
   if (!urls.length) return
   busy.value = 'add'
   try {
@@ -153,7 +175,8 @@ async function add() {
               @click="toggle(item)"
             >
               <span class="sp-trend__img">
-                <img v-if="item.imageUrl" :src="item.imageUrl" alt="" loading="lazy" referrerpolicy="no-referrer" />
+                <img v-if="imageOf(item)" :key="imageOf(item)" :src="imageOf(item)" alt="" loading="lazy" referrerpolicy="no-referrer" @error="imageFailed(item)" />
+                <span v-else class="sp-trend__noimg"><ImageOff :size="22" />图片打不开</span>
                 <span class="sp-trend__rank" :class="{ 'is-top': index < 3 }">{{ index + 1 }}</span>
                 <span class="sp-trend__check"><Check :size="13" :stroke-width="3" /></span>
               </span>
@@ -165,8 +188,9 @@ async function add() {
               </span>
             </button>
           </div>
-          <div v-if="next && sorted.length" style="text-align: center; margin-top: 12px">
-            <button class="prd-btn prd-btn--outline prd-btn--sm" :disabled="!!busy" @click="search(true)"><Loader2 v-if="busy === 'more'" :size="13" class="prd-spin" />再读一页（{{ yuan(info.pageFen) }}）</button>
+          <div v-if="sorted.length && (next || moreNote)" style="text-align: center; margin-top: 12px">
+            <button v-if="next" class="prd-btn prd-btn--outline prd-btn--sm" :disabled="!!busy" data-testid="sp-trend-more" @click="search(true)"><Loader2 v-if="busy === 'more'" :size="13" class="prd-spin" />{{ busy === 'more' ? '正在读取…' : `再读一页（${yuan(info.pageFen)}）` }}</button>
+            <p v-if="moreNote" :class="{ 'sp-err': moreNote.startsWith('再读一页失败') }" style="margin: 8px auto 0; font-size: 12px; opacity: 0.85; justify-content: center" data-testid="sp-trend-more-note">{{ moreNote }}</p>
           </div>
         </div>
 

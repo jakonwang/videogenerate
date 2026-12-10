@@ -1509,11 +1509,16 @@ const api = {
     unlinkContentPerformance: (ref: string) => ipcRenderer.invoke('contentHub:unlinkContentPerformance', ref) as Promise<{ ok: boolean }>,
     /** Download an ad creative's TikTok video with the video download interface, for cloning. */
     radarState: () => ipcRenderer.invoke('contentHub:radarState') as Promise<RadarState>,
-    radarAdd: (input: { handle: string; note?: string }) => ipcRenderer.invoke('contentHub:radarAdd', input) as Promise<RadarState>,
+    radarAdd: (input: { handle: string; note?: string; platform?: import('../shared/competitorRadar').RadarPlatform; nickname?: string }) => ipcRenderer.invoke('contentHub:radarAdd', input) as Promise<RadarState>,
     radarRemove: (handle: string) => ipcRenderer.invoke('contentHub:radarRemove', handle) as Promise<RadarState>,
     radarDismiss: (videoId: string) => ipcRenderer.invoke('contentHub:radarDismiss', videoId) as Promise<RadarState>,
     radarRefresh: () => ipcRenderer.invoke('contentHub:radarRefresh') as Promise<RadarState>,
     radarDownload: (videoId: string) => ipcRenderer.invoke('contentHub:radarDownload', videoId) as Promise<{ localVideoPath: string; title: string }>,
+    /** 竞品雷达三期：按关键词搜 TikTok / 抖音 / 小红书的爆款视频（走云端数据网关，按次扣点） */
+    radarSearch: (input: { platform: import('../shared/contentRadar').ContentSearchPlatform; keyword: string; region?: string; range?: import('../shared/contentRadar').ContentRange; next?: Record<string, string> }) =>
+      ipcRenderer.invoke('contentHub:radarSearch', input) as Promise<{ videos: import('../shared/competitorRadar').RadarVideo[]; next?: Record<string, string>; cost: { fen: number; points: number; cached: boolean } }>,
+    radarTopics: (input: { source: 'tiktok' | 'douyin'; country?: string; days?: '7' | '30' }) =>
+      ipcRenderer.invoke('contentHub:radarTopics', input) as Promise<{ topics: import('../shared/contentRadar').TrendTopic[]; cost: { fen: number; points: number; cached: boolean } }>,
     autopilotToday: () => ipcRenderer.invoke('contentHub:autopilotToday') as Promise<AutopilotToday>,
     autopilotGenerate: () => ipcRenderer.invoke('contentHub:autopilotGenerate') as Promise<AutopilotToday>,
     autopilotApprove: (id: string) => ipcRenderer.invoke('contentHub:autopilotApprove', id) as Promise<import('../shared/autopilot').AutopilotProposal>,

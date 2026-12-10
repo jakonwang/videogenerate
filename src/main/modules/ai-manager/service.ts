@@ -50,6 +50,7 @@ import { BREAKER_PAUSE_MS, findAlerts, shouldPause, type GmvAlertInput } from '.
 import { aiReview, answerQuestion, ruleReview, type ReviewInput } from './review'
 import { existsSync } from 'node:fs'
 import { competitorRadar } from '../content-hub/competitorRadar'
+import { radarAuthorName, radarMetricLabel, radarMetricValue } from '../../../shared/competitorRadar'
 import { contentIndex } from '../content-hub/contentIndex'
 import { lineage, performanceLinkStore } from '../content-hub/stores'
 import { verdictFor } from '../content-hub/performance'
@@ -347,10 +348,10 @@ const defaultDeps: Deps = {
         refs.push({
           id: `radar:${item.id}`,
           source: 'radar',
-          title: (item.desc || `@${item.handle}`).replace(/\s+/g, ' ').trim().slice(0, 40),
+          title: (item.desc || radarAuthorName(item)).replace(/\s+/g, ' ').trim().slice(0, 40),
           text: `${item.desc} ${notes.get(item.handle) || ''}`,
           score: item.multiple,
-          evidence: `竞品 @${item.handle} 的视频播放 ${Math.round(item.plays).toLocaleString()}，是它平时的 ${Number(item.multiple.toFixed(1))} 倍`,
+          evidence: `竞品 ${radarAuthorName(item)} 的视频${radarMetricLabel(item)} ${Math.round(radarMetricValue(item)).toLocaleString()}，是它平时的 ${Number(item.multiple.toFixed(1))} 倍`,
           radarVideoId: item.id,
         })
       }

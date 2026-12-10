@@ -35,14 +35,24 @@ export type SourcingProfile = {
   updatedAt: number
 }
 
-export type SourcingSourceKind = 'feishu' | 'excel' | '1688shop' | '1688search'
+export type SourcingSourceKind = 'feishu' | 'excel' | '1688shop' | '1688search' | 'taobao' | 'aliexpress'
 
 export const SOURCING_SOURCE_KINDS: Array<{ kind: SourcingSourceKind; label: string; hint: string; ready: boolean }> = [
   { kind: 'feishu', label: '飞书表格', hint: '多维表格链接', ready: true },
   { kind: 'excel', label: 'Excel', hint: '带图表格', ready: true },
   { kind: '1688shop', label: '1688 店铺', hint: '店铺链接，按销量读', ready: true },
   { kind: '1688search', label: '1688 搜索', hint: '关键词 / 以图搜同款', ready: true },
+  { kind: 'taobao', label: '淘宝搜索', hint: '关键词，按销量读', ready: true },
+  { kind: 'aliexpress', label: 'AliExpress', hint: '关键词，按销量读（美元价）', ready: true },
 ]
+
+/** 接口货源每页读多少款、走哪个接口（单价以云端价格表为准） */
+export const API_SOURCE_PAGE: Partial<Record<SourcingSourceKind, { size: number; path: string; name: string }>> = {
+  '1688shop': { size: 20, path: '/api/1688/get-shop-item-list-by-url/v1', name: '1688' },
+  '1688search': { size: 20, path: '/api/1688/search-item-list/v2', name: '1688' },
+  taobao: { size: 20, path: '/api/taobao/search-item-list/v1', name: '淘宝' },
+  aliexpress: { size: 20, path: '/api/aliexpress/search-products/v1', name: 'AliExpress' },
+}
 
 /** 货源表格里哪一列是什么；空字符串表示没有这一列 */
 export type SourcingFieldMap = {
@@ -81,7 +91,7 @@ export const addDataCost = (a: SourcingDataCost, b: SourcingDataCost): SourcingD
   calls: a.calls + b.calls,
   cached: a.cached + b.cached,
 })
-export const isApiSource = (kind: SourcingSourceKind) => kind === '1688shop' || kind === '1688search'
+export const isApiSource = (kind: SourcingSourceKind) => Boolean(API_SOURCE_PAGE[kind])
 
 /** 爆款参考：从销量高的平台抓爆款当样图 */
 export type SourcingTrendPlatform = 'tiktok-shop' | 'taobao' | 'xiaohongshu-ec' | 'douyin-ec' | 'aliexpress' | 'amazon'
@@ -133,6 +143,8 @@ export type SourcingTrendItem = {
   title: string
   priceText: string
   imageUrl: string
+  /** 备选图片地址：imageUrl 打不开时界面依次换着试（淘宝返回的图片字段格式不固定） */
+  imageFallbacks?: string[]
   sales?: number
   salesLabel: string
   shop: string

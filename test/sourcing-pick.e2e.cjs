@@ -331,6 +331,12 @@ async function main() {
     await page.screenshot({ path: join(shots, '07-1688-result.png'), fullPage: true })
     const usage = await page.evaluate(() => window.api.sourcingPick.dataUsage())
     assert.equal(usage.local.today.fen, 95)
+
+    // ===== 三期补：淘宝当货源（关键词，按销量；店铺名当厂家） =====
+    const tb = await page.evaluate(() => window.api.sourcingPick.previewSource({ kind: 'taobao', input: '戒指', options: { limit: 40 } }))
+    assert.equal(tb.label, '淘宝搜索「戒指」')
+    assert.equal(tb.total, 10)
+    assert.ok(tb.api && tb.api.hasMore && tb.api.pageSize === 20)
     assert.deepEqual(errors, [])
     console.log('sourcing-pick e2e ok', shots)
   } catch (error) {

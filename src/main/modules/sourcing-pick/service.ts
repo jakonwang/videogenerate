@@ -37,6 +37,7 @@ import {
   addDataCost,
   emptyDataCost,
   isApiSource,
+  API_SOURCE_PAGE,
 } from '../../../shared/sourcingPick'
 import { justoneAccountUsage, justoneLocalUsage, justonePrices, justoneReady } from '../justone/client'
 import {
@@ -49,6 +50,7 @@ import {
   fetch1688ShopPage,
   normalize1688ShopUrl,
   searchTrend,
+  fetchMarketSourcePage,
   type PageResult,
 } from './platforms'
 import { effectiveModel, extractProfileTags, scoreBatch, sourcingVisionTarget } from './ai'
@@ -330,7 +332,7 @@ class SourcingPickService {
 
   async previewSource(input: { kind: SourcingSourceKind; input: string; options?: SourcingSource['options'] }): Promise<SourcingSourcePreview> {
     const value = input.input.trim()
-    if (!value) throw new Error(input.kind === 'excel' ? '请选择 Excel 文件' : input.kind === '1688shop' ? '请粘贴 1688 店铺链接' : input.kind === '1688search' ? (input.options?.mode === 'image' ? '请选择一张商品图' : '请输入关键词') : '请粘贴链接')
+    if (!value) throw new Error(input.kind === 'excel' ? '请选择 Excel 文件' : input.kind === '1688shop' ? '请粘贴 1688 店铺链接' : input.kind === '1688search' || input.kind === 'taobao' || input.kind === 'aliexpress' ? (input.options?.mode === 'image' ? '请选择一张商品图' : '请输入关键词') : '请粘贴链接')
     if (isApiSource(input.kind)) return this.previewApi({ kind: input.kind, input: value, options: input.options })
     if (input.kind === 'feishu') {
       const { table, fields, records, columns } = await this.readFeishu(value)
@@ -366,7 +368,7 @@ class SourcingPickService {
   // ===== 1688 等接口货源 =====
 
   private async pagePrice(kind: SourcingSourceKind, mode?: string) {
-    const path = kind === '1688shop' ? '/api/1688/get-shop-item-list-by-url/v1' : mode === 'image' ? '/api/1688/search-item-by-image/v1' : '/api/1688/search-item-list/v2'
+    const path = kind === '1688search' && mode === 'image' ? '/api/1688/search-item-by-image/v1' : API_SOURCE_PAGE[kind]?.path || '/api/1688/search-item-list/v2'
     const prices = await justonePrices()
     const price = prices.prices.find((item) => item.path === path)
     return { fen: price?.fen ?? 10, points: price?.points ?? 0 }
@@ -382,6 +384,8 @@ class SourcingPickService {
       if (source.kind === '1688shop') {
         const info = await fetch1688ShopInfo(normalize1688ShopUrl(value), meter)
         cache = { at: Date.now(), label: `1688 店铺 · ${info.name}`, pages: new Map() }
+      } else if (source.kind === 'taobao' || source.kind === 'aliexpress') {
+        cache = { at: Date.now(), label: `${API_SOURCE_PAGE[source.kind]!.name}搜索「${value}」`, pages: new Map() }
       } else if (source.options?.mode === 'image') {
         if (!existsSync(value)) throw new Error('找不到这张图片，请重新选择')
         cache = { at: Date.now(), label: `1688 以图搜 · ${basename(value)}`, pages: new Map(), imgUrl: await convert1688Image(value, meter) }
@@ -396,7 +400,9 @@ class SourcingPickService {
       const hit = current.pages.get(page)
       if (hit) return hit
       const result =
-        source.kind === '1688shop'
+        source.kind === 'taobao' || source.kind === 'aliexpress'
+          ? await fetchMarketSourcePage(source.kind, value, page, meter)
+          : source.kind === '1688shop'
           ? await fetch1688ShopPage(normalize1688ShopUrl(value), shopName, page, meter)
           : current.imgUrl
             ? await fetch1688ImagePage(current.imgUrl, page, undefined, meter)
@@ -409,7 +415,7 @@ class SourcingPickService {
   }
 
   private async previewApi(source: { kind: SourcingSourceKind; input: string; options?: SourcingSource['options'] }): Promise<SourcingSourcePreview> {
-    if (!justoneReady()) throw new Error('读取 1688 数据要先登录 Klipmill 账号（按次扣点，相同内容 24 小时内重复读取免费）')
+    if (!justoneReady()) throw new Error(`读取${API_SOURCE_PAGE[source.kind]?.name || ''}数据要先登录 Klipmill 账号（按次扣点，相同内容 24 小时内重复读取免费）`)
     const meter = new CostMeter()
     const { cache, fetchPage } = await this.apiSource(source, meter)
     const first = await fetchPage(1)
@@ -420,7 +426,7 @@ class SourcingPickService {
     const read: SourceRead = { label: cache.label, columns: API_COLUMNS, rows: first.rows, purchaseOptions: [] }
     return {
       ...this.preview(source.kind, read, { ...API_FIELDS }),
-      api: { remoteTotal: cache.remoteTotal, hasMore: first.hasNext, pageSize: PAGE_SIZE_1688, pageFen: price.fen, pagePoints: price.points, spent: meter.value },
+      api: { remoteTotal: cache.remoteTotal, hasMore: first.hasNext, pageSize: API_SOURCE_PAGE[source.kind]?.size || PAGE_SIZE_1688, pageFen: price.fen, pagePoints: price.points, spent: meter.value },
     }
   }
 
@@ -855,7 +861,7 @@ class SourcingPickService {
         return !factoryExcluded(row.factory, input.excludeFactories) && Boolean(row.imageUrl)
       }).length
       const afterFilter = Math.round((total * pass) / Math.max(1, first.rows.length))
-      const pagesNeeded = Math.ceil(total / PAGE_SIZE_1688)
+      const pagesNeeded = Math.ceil(total / (API_SOURCE_PAGE[input.source.kind]?.size || PAGE_SIZE_1688))
       const calls = Math.max(0, pagesNeeded - [...cache.pages.keys()].filter((page) => page <= pagesNeeded).length)
       const price = await this.pagePrice(input.source.kind, input.source.options?.mode)
       return { total, afterFilter, aiCalls: estimateAiCalls(afterFilter), data: { calls, fen: calls * price.fen, points: calls * price.points } }

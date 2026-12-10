@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
+import { takeSourcingIntent } from './sourcingIntent'
 import { Check, ChevronDown, Coins, FileSpreadsheet, Flame, Image as ImageIcon, ImagePlus, Inbox, Search, Link2, Loader2, Plus, Save, SlidersHorizontal, Sparkles, Store, Trash2, X, AlertCircle } from 'lucide-vue-next'
 import {
   emptySourcingTags,
@@ -28,6 +29,8 @@ const SOURCE_STYLE: Record<SourcingSourceKind, { color: string; mark: string }> 
   excel: { color: '#1d6f42', mark: 'X' },
   '1688shop': { color: '#ff6a00', mark: '16' },
   '1688search': { color: '#ff6a00', mark: '搜' },
+  taobao: { color: '#ff5000', mark: '淘' },
+  aliexpress: { color: '#e62e04', mark: 'Ali' },
 }
 const FIELD_LABELS: Array<{ key: keyof SourcingFieldMap; label: string }> = [
   { key: 'image', label: '图片' },
@@ -76,6 +79,8 @@ const SOURCE_PLACEHOLDER: Record<string, string> = {
   feishu: 'https://xxx.feishu.cn/base/…?table=…&view=…',
   '1688shop': 'https://xxx.1688.com（店铺首页链接）',
   '1688search': '关键词，如：锆石 蝴蝶 戒指 开口',
+  taobao: '关键词，如：珍珠耳环 法式',
+  aliexpress: '英文关键词，如：pearl earrings',
 }
 const starting = ref(false)
 const feishuOpen = ref(false)
@@ -305,7 +310,17 @@ function onFeishuSaved() {
   if (sourceInput.value.trim()) void readSource()
 }
 
-onMounted(() => void loadProfiles())
+onMounted(() => {
+  void loadProfiles()
+  // 从竞品雷达「找货源」过来：选好 1688 关键词搜索并填上词，用户点「读取」才花钱
+  const intent = takeSourcingIntent()
+  if (intent) {
+    kind.value = '1688search'
+    searchMode.value = 'keyword'
+    // 换来源会清空输入框（上面的 watch），等它跑完再填
+    void nextTick(() => { sourceInput.value = intent.keyword })
+  }
+})
 </script>
 
 <template>
@@ -471,6 +486,13 @@ onMounted(() => void loadProfiles())
               <button class="prd-btn prd-btn--outline" :class="{ 'prd-btn--block': !sourceInput }" :disabled="previewing" data-testid="sp-pick-search-image" @click="pickSearchImage"><Loader2 v-if="previewing" :size="14" class="prd-spin" /><ImagePlus v-else :size="14" />{{ sourceInput ? '换一张' : '选择爆款图，搜 1688 同款' }}</button>
             </div>
           </div>
+          <div v-else-if="kind === 'taobao' || kind === 'aliexpress'">
+            <div class="sp-label"><b>{{ kind === 'taobao' ? '淘宝' : 'AliExpress' }}关键词</b>按销量从高到低读{{ kind === 'aliexpress' ? '，价格是美元' : '' }}</div>
+            <div class="sp-inline">
+              <input v-model="sourceInput" class="prd-input" :placeholder="SOURCE_PLACEHOLDER[kind]" data-testid="sp-market-input" @keydown.enter="readSource" />
+              <button class="prd-btn prd-btn--outline" :disabled="previewing || !sourceInput.trim()" data-testid="sp-read" @click="readSource"><Loader2 v-if="previewing" :size="14" class="prd-spin" /><Search v-else :size="14" />搜索</button>
+            </div>
+          </div>
           <div v-else-if="kind === 'excel'">
             <div class="sp-label"><b>Excel 表格</b></div>
             <div class="sp-inline">
@@ -483,6 +505,7 @@ onMounted(() => void loadProfiles())
             <Inbox v-if="!isApi" :size="22" /><Coins v-else :size="22" />
             <span v-if="kind === 'feishu'">在飞书里打开要挑的那张表，复制地址粘贴到上面，点「读取」。会自动认出图片、名称、单价、厂家这些列。</span>
             <span v-else-if="kind === 'excel'">选一个 Excel 文件，第一行是表头。会自动认出图片、名称、单价、厂家这些列。</span>
+            <span v-else-if="kind === 'taobao' || kind === 'aliexpress'">读取{{ kind === 'taobao' ? '淘宝' : ' AliExpress ' }}数据按页收费（每页约 {{ PAGE_HINT }} 款约 ¥0.20），先读第 1 页给你看，开始挑款时再读剩下的。这里是零售价，进货价一般更低；相同内容 24 小时内重复读取免费。</span>
             <span v-else>读取 1688 数据按页收费（每页 {{ PAGE_HINT }} 款约 ¥0.10），先读第 1 页给你看，开始挑款时再读剩下的。相同内容 24 小时内重复读取免费。</span>
           </div>
           <div v-if="sourceError" class="sp-err"><AlertCircle :size="14" style="flex: none; margin-top: 2px" /><span>{{ sourceError }}</span></div>

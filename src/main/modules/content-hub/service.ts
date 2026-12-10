@@ -1,5 +1,6 @@
 import { geelarkWarmup } from '../tiktok-publisher/geelarkWarmup'
 import { competitorRadar } from './competitorRadar'
+import { radarAuthorName, radarMetricLabel } from '../../../shared/competitorRadar'
 import { aiManager } from '../ai-manager/service'
 import { buildAlertCard } from '../ai-manager/watch'
 import { join } from 'node:path'
@@ -209,7 +210,7 @@ async function runScheduledAutomations() {
     if (radar?.newBreakouts.length) {
       const top = radar.newBreakouts[0]!
       notify('竞品爆款雷达', radar.newBreakouts.length === 1
-        ? `@${top.handle} 有条视频跑爆了：播放是平时的 ${top.multiple} 倍，打开「选品 → 竞品雷达」可以一键复刻`
+        ? `${radarAuthorName(top)} 有条视频跑爆了：${radarMetricLabel(top)}是平时的 ${top.multiple} 倍，打开「选品 → 竞品雷达」可以一键复刻`
         : `发现 ${radar.newBreakouts.length} 条竞品爆款，最高是平时的 ${top.multiple} 倍，打开「选品 → 竞品雷达」查看`)
       await emitChange('radar')
     }

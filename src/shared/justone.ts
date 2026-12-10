@@ -53,6 +53,14 @@ export const JUSTONE_DEFAULT_ENDPOINTS: JustoneEndpoint[] = [
   { path: '/api/shopee/search-item-list/v1', label: 'Shopee · 关键词搜索', fen: 20, cacheHours: 24, method: 'GET', enabled: true },
   { path: '/api/amazon/search-products/v1', label: '亚马逊 · 关键词搜索', fen: 10, cacheHours: 24, method: 'GET', enabled: true },
   { path: '/api/amazon/get-best-sellers/v1', label: '亚马逊 · 热销榜', fen: 10, cacheHours: 24, method: 'GET', enabled: true },
+  // 三期：内容平台（竞品雷达）。单价按偏高估，以后台为准；抖音指数、快手搜索 2026-12-10 实测一直 301 失败，先不放
+  { path: '/api/tiktok/search-post/v1', label: 'TikTok · 视频搜索', fen: 10, cacheHours: 24, method: 'GET', enabled: true },
+  { path: '/api/tiktok/get-trending-hashtags/v1', label: 'TikTok · 热门话题', fen: 10, cacheHours: 12, method: 'GET', enabled: true },
+  { path: '/api/douyin/search-video/v4', label: '抖音 · 视频搜索', fen: 10, cacheHours: 24, method: 'GET', enabled: true },
+  { path: '/api/douyin/get-user-video-list/v1', label: '抖音 · 用户作品', fen: 10, cacheHours: 24, method: 'GET', enabled: true },
+  { path: '/api/douyin/hot-list/v1', label: '抖音 · 热门话题榜', fen: 10, cacheHours: 12, method: 'GET', enabled: true },
+  { path: '/api/xiaohongshu/search-note/v2', label: '小红书 · 笔记搜索', fen: 10, cacheHours: 24, method: 'GET', enabled: true },
+  { path: '/api/xiaohongshu/get-user-note-list/v4', label: '小红书 · 用户笔记', fen: 10, cacheHours: 24, method: 'GET', enabled: true },
 ]
 
 export type JustoneSettings = {

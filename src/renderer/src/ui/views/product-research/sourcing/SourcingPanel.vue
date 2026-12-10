@@ -7,6 +7,7 @@ import SourcingResult from './SourcingResult.vue'
 import SourcingCostBar from './SourcingCostBar.vue'
 import PrConfirmDialog from '../PrConfirmDialog.vue'
 import './sourcing.css'
+import { sourcingIntent } from './sourcingIntent'
 
 const emit = defineEmits<{ notify: [text: string, tone: 'info' | 'success' | 'error'] }>()
 
@@ -31,7 +32,7 @@ const STATUS: Record<SourcingRun['status'], { label: string; tone: string }> = {
 
 async function loadRuns() {
   runs.value = await window.api.sourcingPick.listRuns()
-  if (!loaded.value && !runs.value.length) mode.value = 'new'
+  if ((!loaded.value && !runs.value.length) || sourcingIntent.value) mode.value = 'new'
   loaded.value = true
 }
 

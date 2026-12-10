@@ -176,16 +176,36 @@ function tiktokItem(entry: any): SourcingTrendItem | null {
   }
 }
 
+/**
+ * 淘宝图片字段格式不固定（文档没有样例）：可能是完整地址、// 开头、http 明文、
+ * "i4/123/O1CN..jpg" 这种路径，或只有文件名。全都转成 https 候选地址，界面打不开就换下一个。
+ */
+function taobaoImages(entry: any): string[] {
+  const raw = [entry?.picUrlFull, entry?.picUrl, ...(Array.isArray(entry?.picUrlList) ? entry.picUrlList : [])].map((v) => str(v).trim()).filter(Boolean)
+  const out: string[] = []
+  for (const value of raw) {
+    if (/^\/\//.test(value)) out.push(`https:${value}`)
+    else if (/^https?:\/\//i.test(value)) out.push(value.replace(/^http:\/\//i, 'https://'))
+    else {
+      const path = value.replace(/^\/+/, '')
+      out.push(`https://img.alicdn.com/bao/uploaded/${path}`, `https://img.alicdn.com/imgextra/${path}`, `https://gw.alicdn.com/bao/uploaded/${path}`)
+    }
+  }
+  return [...new Set(out)]
+}
+
 function taobaoItem(entry: any): SourcingTrendItem | null {
   const id = str(entry?.itemId)
   if (!id) return null
   const price = Number(entry?.priceZKYuanDouble ?? entry?.discntPriceYuan ?? entry?.priceYuanDouble)
+  const images = taobaoImages(entry)
   return {
     id,
     platform: 'taobao',
     title: str(entry.itemName),
     priceText: Number.isFinite(price) && price > 0 ? `¥${price}` : '',
-    imageUrl: https(str(entry.picUrlFull) || (entry.picUrl ? `https://img.alicdn.com/imgextra/${str(entry.picUrl)}` : '')),
+    imageUrl: images[0] || '',
+    imageFallbacks: images.slice(1),
     sales: parseSalesText(entry.orderPayUV),
     salesLabel: '付款',
     shop: str(entry.shopName),
@@ -257,6 +277,22 @@ function amazonItem(entry: any): SourcingTrendItem | null {
 
 const pageOf = (next?: Record<string, string>) => Math.max(1, Number(next?.page || 1))
 
+/** 淘宝 / AliExpress 当货源：复用爆款参考的搜索（按销量），换成货源行；店铺名当「厂家」 */
+export async function fetchMarketSourcePage(platform: 'taobao' | 'aliexpress', keyword: string, page: number, meter: CostMeter): Promise<PageResult> {
+  const result = await searchTrend({ platform, keyword, next: page > 1 ? { page: String(page) } : undefined })
+  meter.add(result.cost)
+  const rows: PlatformRow[] = result.items.map((item) => ({
+    rowKey: `${platform}:${item.id}`,
+    title: item.title,
+    priceText: item.priceText,
+    factory: item.shop || '',
+    url: item.url,
+    imageUrl: item.imageUrl,
+    sales: item.sales,
+  }))
+  return { rows, hasNext: Boolean(result.next) && rows.length > 0 }
+}
+
 export async function searchTrend(input: { platform: SourcingTrendPlatform; keyword: string; region?: string; next?: Record<string, string> }): Promise<TrendPage> {
   const keyword = input.keyword.trim()
   if (!keyword) throw new Error('请输入关键词')
@@ -272,7 +308,10 @@ export async function searchTrend(input: { platform: SourcingTrendPlatform; keyw
     const page = pageOf(input.next)
     const res = await justoneCall({ path: '/api/taobao/search-item-list/v1', params: { keyword, sort: '_sale', page }, feature: 'trend' })
     const model = res.data?.model || {}
-    const items = (Array.isArray(model.itemList) ? model.itemList : []).map(taobaoItem).filter(Boolean) as SourcingTrendItem[]
+    const list = Array.isArray(model.itemList) ? model.itemList : []
+    // 淘宝图片字段格式没有文档样例，记一条原始值方便排查
+    if (list[0]) console.info('[sourcing] taobao image fields', JSON.stringify({ picUrl: list[0].picUrl, picUrlFull: list[0].picUrlFull, picUrlList: list[0].picUrlList }).slice(0, 400))
+    const items = list.map(taobaoItem).filter(Boolean) as SourcingTrendItem[]
     const totalPages = int(model?.page?.totalPages) ?? 0
     return { items, cost: res.cost, next: items.length && page < totalPages ? { page: String(page + 1) } : undefined }
   }

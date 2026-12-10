@@ -76,3 +76,20 @@ export async function downloadCreativeVideo(input: { creativeId: string; timeout
     error: item.status === 'failed' ? item.error || '下载失败' : item.status === 'processing' ? '视频还在下载，稍后在「视频解析下载」里查看' : undefined,
   }
 }
+
+/**
+ * 竞品雷达三期：抖音 / 小红书的视频没有 TikTok 那样的固定链接规则，直接用平台给的作品链接，
+ * 交给「视频解析下载」去下（已下载过的复用）。
+ */
+export async function downloadVideoByShareUrl(input: { shareUrl: string; videoId: string; timeoutMs?: number }): Promise<{ status: 'completed' | 'processing' | 'failed'; localVideoPath?: string; title?: string; error?: string }> {
+  const imported = await deps.importShareUrls({ userId: USER_ID, shareUrls: [input.shareUrl] })
+  const started = imported.items[0]
+  if (!started) return { status: 'failed', error: imported.errors[0]?.message || '下载接口没有接收这条链接' }
+  const item: VideoParserDownloadItem = await deps.waitForItem({ userId: USER_ID, item: started, videoId: input.videoId, timeoutMs: input.timeoutMs })
+  return {
+    status: item.status,
+    localVideoPath: item.status === 'completed' ? item.localVideoPath : undefined,
+    title: item.title,
+    error: item.status === 'failed' ? item.error || '下载失败' : item.status === 'processing' ? '视频还在下载，稍后在「视频解析下载」里查看' : undefined,
+  }
+}

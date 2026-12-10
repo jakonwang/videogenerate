@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>选品 · 竞品雷达三期（内容与趋势）v1 效果图</title>
+<style>
+/* 色值同 ai-sourcing-pick-v1.html（dark-teal 主题） */
+:root{
+  --root:#030c0f;--shell:#061316;--panel:#0b191e;--soft:#12252b;--input:#08151a;
+  --border:#1b3137;--ctrl:#2e484f;--div:#162a30;
+  --text:#f5faf9;--sec:#ccd8d8;--mut:#90a5a8;
+  --acc:#12cfa1;--acc-txt:#5eecc8;--accs:#0c3b34;--blue:#60a5fa;--amber:#fbbf24;--red:#f87171;--violet:#a78bfa;--pink:#f472b6;
+  --glow:color-mix(in srgb,var(--acc) 38%,transparent);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--root);color:var(--text);font:14px/1.55 "PingFang SC","Microsoft YaHei UI","Microsoft YaHei",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.num{font-variant-numeric:tabular-nums}.mut{color:var(--mut)}
+.screen{width:1440px;margin:0 auto 40px;background:radial-gradient(900px 500px at 70% -10%,rgba(18,207,161,.08),transparent 60%),var(--shell);border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.cap{width:1440px;margin:28px auto 10px;color:var(--mut);font-size:13px;display:flex;gap:10px;align-items:center}
+.cap b{color:var(--text);font-size:15px}
+main{padding:0 28px 28px;display:flex;flex-direction:column;gap:16px}
+.top{display:flex;align-items:center;gap:22px;padding:0 28px;border-bottom:1px solid var(--div)}
+.top__brand{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:800;padding:10px 0}
+.top__brand i{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--soft);border:1px solid var(--ctrl);color:var(--acc);font-style:normal}
+.top span.t{position:relative;height:56px;display:inline-flex;align-items:center;gap:7px;color:var(--sec);font-size:15px;font-weight:600}
+.top span.t.on{color:var(--text)}
+.top span.t.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;border-radius:2px;background:var(--acc);box-shadow:0 0 10px var(--acc)}
+.costbar{display:flex;align-items:center;gap:18px;margin-top:16px;padding:10px 16px;border-radius:12px;border:1px solid var(--border);background:var(--panel);font-size:13px;color:var(--sec)}
+.costbar b{color:var(--text);font-size:15px}.costbar small{color:var(--mut)}
+.costbar .h{display:flex;gap:8px;align-items:center;font-weight:700;color:var(--text)}
+.costbar .hint{margin-left:auto;color:var(--mut);font-size:12px}
+.seg{display:inline-flex;padding:3px;gap:2px;border-radius:10px;background:var(--input);border:1px solid var(--border)}
+.seg span{height:32px;padding:0 16px;border-radius:8px;display:inline-flex;align-items:center;gap:7px;color:var(--mut);font-size:13.5px}
+.seg span.on{background:var(--panel);color:var(--text);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.seg span em{font-style:normal;font-size:11px;padding:0 6px;border-radius:5px;background:var(--accs);color:var(--acc-txt);line-height:17px}
+.seg.sm span{height:28px;padding:0 12px;font-size:12.5px}
+.views{display:flex;align-items:center;gap:14px}
+.views p{margin:0;color:var(--mut);font-size:12.5px}
+.card{background:linear-gradient(180deg,rgba(18,37,43,.55),var(--panel));border:1px solid var(--border);border-radius:16px;display:flex;flex-direction:column}
+.card__b{padding:16px 18px;display:flex;flex-direction:column;gap:14px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:0 14px;border-radius:9px;border:1px solid var(--ctrl);background:var(--soft);color:var(--text);font-size:13px;font-weight:600;white-space:nowrap}
+.btn.p{background:linear-gradient(135deg,#19dcae,#0ea888);border-color:transparent;color:#fff;box-shadow:0 6px 20px -8px var(--glow)}
+.btn.sm{height:28px;padding:0 10px;font-size:12.5px;border-radius:8px}
+.btn.gh{background:transparent;border-color:transparent;color:var(--mut)}
+.inp{height:34px;flex:1;min-width:200px;padding:0 12px;border-radius:9px;border:1px solid var(--ctrl);background:var(--input);color:var(--sec);font-size:13px;display:flex;align-items:center}
+.inp.on{border-color:var(--acc);box-shadow:0 0 0 3px rgba(18,207,161,.12);color:var(--text)}
+.sel{height:34px;padding:0 12px;border-radius:9px;border:1px solid var(--ctrl);background:var(--input);display:inline-flex;align-items:center;gap:8px;color:var(--sec);font-size:13px}
+.meta{font-size:12px;color:var(--mut);display:flex;gap:16px}
+.meta b{color:var(--amber)}
+.pf{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:5px;font-size:10px;font-weight:800;color:#fff;flex:none}
+.pf.tt{background:#111;border:1px solid #444}.pf.dy{background:#1f2937;color:#5eead4}.pf.xhs{background:#ff2442}.pf.ks{background:#ff7a00}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:5px 10px 5px 6px;border-radius:999px;border:1px solid var(--border);background:var(--soft);font-size:12.5px}
+.chip small{color:var(--mut)}
+.chip.err{border-color:rgba(248,113,113,.6)}.chip.err small{color:var(--red)}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.v{border:1px solid var(--border);border-radius:14px;background:var(--panel);overflow:hidden;display:flex;flex-direction:column}
+.v__c{position:relative;height:230px;background:linear-gradient(160deg,var(--g1,#1f3a40),var(--g2,#0b191e))}
+.v__c .m{position:absolute;left:8px;top:8px;display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:999px;background:rgba(220,60,40,.92);color:#fff;font-size:11.5px;font-weight:800}
+.v__c .r{position:absolute;right:8px;top:8px;width:24px;height:24px;border-radius:7px;display:grid;place-items:center;background:rgba(3,12,15,.75);font-size:12px;font-weight:800}
+.v__c .r.top{background:var(--amber);color:#1a1200}
+.v__c .pfb{position:absolute;left:8px;bottom:8px}
+.v__c .d{position:absolute;right:8px;bottom:8px;font-size:11px;padding:1px 6px;border-radius:5px;background:rgba(3,12,15,.75)}
+.v__b{padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.v__b strong{font-size:12.5px}
+.v__b p{margin:0;font-size:12.5px;color:var(--sec);line-height:1.45;height:36px;overflow:hidden}
+.v__s{display:flex;gap:10px;font-size:11.5px;color:var(--mut)}
+.v__s b{color:var(--text)}
+.v__a{display:flex;gap:6px}
+.two{display:grid;grid-template-columns:1.05fr 1fr;gap:16px}
+.list{display:flex;flex-direction:column}
+.li{display:grid;grid-template-columns:28px 1fr 90px 90px 120px;gap:10px;align-items:center;padding:9px 4px;border-bottom:1px solid var(--div);font-size:13px}
+.li:last-child{border-bottom:0}
+.li .n{font-weight:800;color:var(--mut);text-align:center}.li .n.top{color:var(--amber)}
+.li .up{color:var(--acc-txt);font-size:12px}.li .new{color:var(--pink);font-size:12px}
+.li .acts{display:flex;gap:4px;justify-content:flex-end}
+.hd{display:flex;align-items:center;gap:10px}
+.hd h3{margin:0;font-size:15px}
+.hd .r{margin-left:auto;display:flex;gap:8px;align-items:center}
+.lh{display:grid;grid-template-columns:28px 1fr 90px 90px 120px;gap:10px;padding:0 4px 6px;font-size:11.5px;color:var(--mut);border-bottom:1px solid var(--div)}
+.chart{height:220px;border:1px solid var(--div);border-radius:12px;background:var(--input);position:relative}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--sec)}
+.legend i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.kw{display:flex;gap:8px;flex-wrap:wrap}
+.note{border:1px dashed var(--ctrl);border-radius:12px;padding:12px 14px;font-size:12.5px;color:var(--sec);line-height:1.7}
+.note b{color:var(--acc-txt)}
+.empty{font-size:12px;color:var(--mut)}
+</style>
+</head>
+<body>
+
+<!-- ============ 1 盯账号 ============ -->
+<div class="cap"><b>① 盯账号</b>（原来的竞品雷达，加上抖音、小红书账号；三个平台的爆款混在一起，按发现时间排）</div>
+<div class="screen">
+  <div class="top">
+    <div class="top__brand"><i>◎</i>选品中心</div>
+    <span class="t">方案列表</span><span class="t">按爆款挑货源</span><span class="t">采集任务</span><span class="t">数据分析</span><span class="t on">竞品雷达</span>
+  </div>
+  <main>
+    <div class="costbar"><span class="h">数据费用</span><span>今天 <b class="num">¥1.60</b> <small>12 次</small></span><span>本月 <b class="num">¥38.20</b></span><span><small>缓存免费 41 次</small></span><span class="hint">挑货源、找爆款、雷达共用一个账本 · 24 小时内重复读取免费</span></div>
+    <div class="views">
+      <div class="seg"><span class="on">盯账号</span><span>搜爆款视频 <em>新</em></span><span>看趋势 <em>新</em></span></div>
+      <p>盯住竞品账号，哪条视频跑得比它平时好很多就提醒你</p>
+    </div>
+    <div class="card"><div class="card__b">
+      <div class="row">
+        <div class="seg sm"><span class="on"><i class="pf tt">T</i>TikTok</span><span><i class="pf dy">抖</i>抖音</span><span><i class="pf xhs">红</i>小红书</span></div>
+        <div class="inp on">https://www.douyin.com/user/MS4wLjABAAAA…（粘贴主页链接）</div>
+        <div class="inp" style="max-width:220px;flex:none">备注（可选）</div>
+        <span class="btn p">＋ 加入雷达</span>
+        <span class="btn">↻ 立即刷新</span>
+      </div>
+      <div class="chips">
+        <span class="chip"><i class="pf tt">T</i>@trangsuc.vn <small>· 同款耳环店 · 12.4万粉</small></span>
+        <span class="chip"><i class="pf tt">T</i>@bongtai_xinh <small>· 3.1万粉</small></span>
+        <span class="chip"><i class="pf dy">抖</i>小饰界 <small>· 对标 · 86万粉</small></span>
+        <span class="chip"><i class="pf xhs">红</i>耳环研究所 <small>· 12万粉</small></span>
+        <span class="chip err"><i class="pf dy">抖</i>银饰阿七 <small>· 读取失败</small></span>
+      </div>
+      <div class="meta"><span>上次刷新：2 小时前</span><span>TikTok 每 6 小时看一次（TikHub）</span><span>抖音、小红书每天看一次，每个账号约 <b>¥0.10/次</b>，5 个账号一个月约 ¥15</span></div>
+    </div></div>
+    <div class="grid">
+      <div class="v"><div class="v__c" style="--g1:#3b2440;--g2:#10202a"><span class="m">🔥 8.2×</span><span class="pfb"><i class="pf tt">T</i></span><span class="d">0:21</span></div>
+        <div class="v__b"><strong>@trangsuc.vn</strong><p>Bông tai ngọc trai mix nơ — đeo đi làm hay đi chơi đều xinh</p><div class="v__s"><span>播放 <b>124万</b></span><span>平时 15万</span><span>2 天前</span></div><div class="v__a"><span class="btn p sm">一键复刻</span><span class="btn sm">打开</span><span class="btn gh sm">忽略</span></div></div></div>
+      <div class="v"><div class="v__c" style="--g1:#24384a;--g2:#0b191e"><span class="m">🔥 5.6×</span><span class="pfb"><i class="pf dy">抖</i></span><span class="d">0:34</span></div>
+        <div class="v__b"><strong>小饰界</strong><p>9.9 的珍珠耳环戴出 99 的感觉，三种戴法教给你</p><div class="v__s"><span>点赞 <b>8.6万</b></span><span>平时 1.5万</span><span>1 天前</span></div><div class="v__a"><span class="btn p sm">一键复刻</span><span class="btn sm">打开</span><span class="btn gh sm">忽略</span></div></div></div>
+      <div class="v"><div class="v__c" style="--g1:#4a2430;--g2:#10202a"><span class="m">🔥 4.1×</span><span class="pfb"><i class="pf xhs">红</i></span><span class="d">图文</span></div>
+        <div class="v__b"><strong>耳环研究所</strong><p>夏天就要戴小众耳环｜10 款不撞款合集</p><div class="v__s"><span>点赞 <b>2.3万</b></span><span>平时 5600</span><span>3 天前</span></div><div class="v__a"><span class="btn sm">看灵感</span><span class="btn sm">打开</span><span class="btn gh sm">忽略</span></div></div></div>
+      <div class="v"><div class="v__c" style="--g1:#2a3d33;--g2:#0b191e"><span class="m">🔥 3.4×</span><span class="pfb"><i class="pf tt">T</i></span><span class="d">0:15</span></div>
+        <div class="v__b"><strong>@bongtai_xinh</strong><p>Unbox 20 đôi bông tai giá 15k 😱</p><div class="v__s"><span>播放 <b>38万</b></span><span>平时 11万</span><span>4 天前</span></div><div class="v__a"><span class="btn p sm">一键复刻</span><span class="btn sm">打开</span><span class="btn gh sm">忽略</span></div></div></div>
+    </div>
+  </main>
+</div>
+
+<!-- ============ 2 搜爆款视频 ============ -->
+<div class="cap"><b>② 搜爆款视频</b>（按关键词直接搜各平台播放最高的视频，不用先知道是哪个账号）</div>
+<div class="screen">
+  <div class="top">
+    <div class="top__brand"><i>◎</i>选品中心</div>
+    <span class="t">方案列表</span><span class="t">按爆款挑货源</span><span class="t">采集任务</span><span class="t">数据分析</span><span class="t on">竞品雷达</span>
+  </div>
+  <main>
+    <div class="views">
+      <div class="seg"><span>盯账号</span><span class="on">搜爆款视频 <em>新</em></span><span>看趋势 <em>新</em></span></div>
+      <p>输入你卖的品类，看看各平台最近卖这个的视频哪些最火</p>
+    </div>
+    <div class="card"><div class="card__b">
+      <div class="row">
+        <div class="seg sm"><span class="on"><i class="pf tt">T</i>TikTok</span><span><i class="pf dy">抖</i>抖音</span><span><i class="pf xhs">红</i>小红书</span><span><i class="pf ks">快</i>快手</span></div>
+        <span class="sel">站点：越南 ▾</span>
+        <span class="sel">最近 7 天 ▾</span>
+        <div class="inp on">bông tai ngọc trai</div>
+        <span class="btn p">搜索</span>
+      </div>
+      <div class="meta"><span>每页约 ¥0.10，24 小时内重复搜索免费</span><span>本次已花 <b>¥0.20</b></span><span>海外站用当地语言搜更准</span></div>
+    </div></div>
+    <div class="grid">
+      <div class="v"><div class="v__c" style="--g1:#3b2440;--g2:#10202a"><span class="r top">1</span><span class="pfb"><i class="pf tt">T</i></span><span class="d">0:18</span></div>
+        <div class="v__b"><strong>@ngoctrai.house</strong><p>Bông tai ngọc trai 3 kiểu cho nàng công sở</p><div class="v__s"><span>播放 <b>312万</b></span><span>赞 18万</span><span>3 天前</span></div><div class="v__a"><span class="btn p sm">一键复刻</span><span class="btn sm">盯这个号</span><span class="btn gh sm">打开</span></div></div></div>
+      <div class="v"><div class="v__c" style="--g1:#24384a;--g2:#0b191e"><span class="r top">2</span><span class="pfb"><i class="pf tt">T</i></span><span class="d">0:27</span></div>
+        <div class="v__b"><strong>@trangsuc.vn</strong><p>Bông tai ngọc trai mix nơ — đeo đi làm hay đi chơi đều xinh</p><div class="v__s"><span>播放 <b>124万</b></span><span>赞 7.2万</span><span>2 天前</span></div><div class="v__a"><span class="btn p sm">一键复刻</span><span class="btn sm">已在雷达</span><span class="btn gh sm">打开</span></div></div></div>
+      <div class="v"><div class="v__c" style="--g1:#4a3a24;--g2:#10202a"><span class="r top">3</span><span class="pfb"><i class="pf tt">T</i></span><span class="d">0:12</span></div>
+        <div class="v__b"><strong>@lily.accessories</strong><p>Đeo thử 5 đôi bông tai dưới 50k</p><div class="v__s"><span>播放 <b>86万</b></span><span>赞 4.1万</span><span>5 天前</span></div><div class="v__a"><span class="btn p sm">一键复刻</span><span class="btn sm">盯这个号</span><span class="btn gh sm">打开</span></div></div></div>
+      <div class="v"><div class="v__c" style="--g1:#2a3d33;--g2:#0b191e"><span class="r">4</span><span class="pfb"><i class="pf tt">T</i></span><span class="d">0:40</span></div>
+        <div class="v__b"><strong>@bongtai_xinh</strong><p>Unbox 20 đôi bông tai giá 15k 😱</p><div class="v__s"><span>播放 <b>38万</b></span><span>赞 2.2万</span><span>4 天前</span></div><div class="v__a"><span class="btn p sm">一键复刻</span><span class="btn sm">已在雷达</span><span class="btn gh sm">打开</span></div></div></div>
+    </div>
+    <div class="row" style="justify-content:center"><span class="btn sm">再读一页（¥0.10）</span></div>
+  </main>
+</div>
+
+<!-- ============ 3 看趋势 ============ -->
+<div class="cap"><b>③ 看趋势</b>（TikTok 各国热门话题、抖音热搜，再拿几个关键词比一比最近 30 天谁在涨）</div>
+<div class="screen">
+  <div class="top">
+    <div class="top__brand"><i>◎</i>选品中心</div>
+    <span class="t">方案列表</span><span class="t">按爆款挑货源</span><span class="t">采集任务</span><span class="t">数据分析</span><span class="t on">竞品雷达</span>
+  </div>
+  <main>
+    <div class="views">
+      <div class="seg"><span>盯账号</span><span>搜爆款视频 <em>新</em></span><span class="on">看趋势 <em>新</em></span></div>
+      <p>看现在大家在刷什么，再决定做什么货、拍什么视频</p>
+    </div>
+    <div class="two">
+      <div class="card"><div class="card__b">
+        <div class="hd"><h3>热门话题</h3><div class="r"><div class="seg sm"><span class="on"><i class="pf tt">T</i>TikTok</span><span><i class="pf dy">抖</i>抖音热搜</span></div><span class="sel">越南 ▾</span><span class="sel">近 7 天 ▾</span></div></div>
+        <div class="lh"><span>#</span><span>话题</span><span>发布数</span><span>变化</span><span></span></div>
+        <div class="list">
+          <div class="li"><span class="n top">1</span><span>#bongtaixinh</span><span class="num">4.2万</span><span class="up">↑ 38%</span><span class="acts"><span class="btn sm">搜视频</span><span class="btn gh sm">找货源</span></span></div>
+          <div class="li"><span class="n top">2</span><span>#phukiennu</span><span class="num">3.8万</span><span class="up">↑ 12%</span><span class="acts"><span class="btn sm">搜视频</span><span class="btn gh sm">找货源</span></span></div>
+          <div class="li"><span class="n top">3</span><span>#ngoctrai</span><span class="num">2.1万</span><span class="new">新上榜</span><span class="acts"><span class="btn sm">搜视频</span><span class="btn gh sm">找货源</span></span></div>
+          <div class="li"><span class="n">4</span><span>#outfitdilam</span><span class="num">1.9万</span><span class="up">↑ 6%</span><span class="acts"><span class="btn sm">搜视频</span><span class="btn gh sm">找货源</span></span></div>
+          <div class="li"><span class="n">5</span><span>#quatang2026</span><span class="num">1.6万</span><span class="new">新上榜</span><span class="acts"><span class="btn sm">搜视频</span><span class="btn gh sm">找货源</span></span></div>
+          <div class="li"><span class="n">6</span><span>#vongtayxinh</span><span class="num">1.2万</span><span class="mut">— 持平</span><span class="acts"><span class="btn sm">搜视频</span><span class="btn gh sm">找货源</span></span></div>
+        </div>
+        <div class="meta"><span>每次约 ¥0.10 · 每天更新，当天再看免费</span></div>
+      </div></div>
+      <div class="card"><div class="card__b">
+        <div class="hd"><h3>关键词趋势（抖音指数）</h3><div class="r"><span class="sel">最近 30 天 ▾</span></div></div>
+        <div class="kw"><span class="chip">珍珠耳环 ✕</span><span class="chip">蝴蝶结耳环 ✕</span><span class="chip">耳夹 ✕</span><span class="chip" style="border-style:dashed;color:var(--mut)">＋ 加词（最多 5 个）</span></div>
+        <div class="chart">
+          <svg viewBox="0 0 600 220" width="100%" height="100%" preserveAspectRatio="none">
+            <g stroke="#162a30" stroke-width="1"><line x1="0" y1="55" x2="600" y2="55"/><line x1="0" y1="110" x2="600" y2="110"/><line x1="0" y1="165" x2="600" y2="165"/></g>
+            <polyline fill="none" stroke="#12cfa1" stroke-width="2.5" points="0,150 40,146 80,140 120,138 160,130 200,126 240,120 280,110 320,104 360,96 400,84 440,80 480,66 520,58 560,50 600,40"/>
+            <polyline fill="none" stroke="#f472b6" stroke-width="2.5" points="0,120 40,118 80,122 120,116 160,118 200,114 240,116 280,112 320,114 360,110 400,112 440,108 480,110 520,106 560,108 600,104"/>
+            <polyline fill="none" stroke="#60a5fa" stroke-width="2.5" points="0,90 40,96 80,100 120,108 160,112 200,118 240,124 280,130 320,134 360,140 400,146 440,150 480,154 520,160 560,162 600,166"/>
+          </svg>
+        </div>
+        <div class="legend"><span><i style="background:#12cfa1"></i>珍珠耳环 <b style="color:var(--acc-txt)">↑ 74%</b></span><span><i style="background:#f472b6"></i>蝴蝶结耳环 ↑ 9%</span><span><i style="background:#60a5fa"></i>耳夹 <b style="color:var(--red)">↓ 31%</b></span></div>
+        <div class="meta"><span>一次比 5 个词约 ¥0.15</span></div>
+      </div></div>
+    </div>
+    <div class="note"><b>和前面打通：</b>话题和关键词旁边的「搜视频」跳到「搜爆款视频」并填好词；「找货源」跳到「按爆款挑货源」，用这个词去 1688 搜。<br><b>AI 店长：</b>每天早上的自动驾驶里加一条“昨天雷达发现 3 条竞品爆款、珍珠耳环热度在涨”，点一下就能复刻。</div>
+  </main>
+</div>
+</body>
+</html>
