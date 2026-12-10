@@ -153,7 +153,21 @@ const client = createCloudClient({
 // 电商数据接口（JustOneAPI）：令牌在服务器，登录后经云端调用、记账、扣点
 setJustoneProvider({
   available: () => Boolean(state?.sessionToken),
-  call: (input) => client.justoneCall(input),
+  call: async (input) => {
+    try {
+      return await client.justoneCall(input)
+    } catch (error) {
+      // 原文是“无法连接云端服务：fetch failed”，看不出连的是哪；开发版默认连本机 18300，没开云端服务就会这样
+      if (error instanceof CloudClientError && error.code === 'NETWORK') {
+        const base = getCloudApiBase()
+        const dev = !app.isPackaged && /127\.0\.0\.1|localhost/.test(base)
+        throw new Error(dev
+          ? `开发版连的是本机云端（${base}），它没启动。用 VG_CLOUD_API_BASE=https://www.klipmill.com 启动开发版，或用安装版`
+          : `连不上 Klipmill 云端（${base}），检查网络后重试`)
+      }
+      throw error
+    }
+  },
   prices: () => client.justonePrices(),
   usage: () => client.justoneUsage(),
 })
