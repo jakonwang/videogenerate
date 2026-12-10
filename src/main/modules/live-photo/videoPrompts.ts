@@ -38,14 +38,9 @@ export function resolveLivePhotoProductReferencePaths(product: Product) {
   const livePhotoReferenceImagePath = String((product as any).livePhotoReferenceImagePath || '').trim()
   const analysisBoardPath = String((product as any).analysisBoardPath || '').trim()
   const canonicalSourcePath = String((product as any).canonicalSourcePath || '').trim()
-  const preferredRefs = analysisBoardPath
-    ? [analysisBoardPath]
-    : canonicalSourcePath
-    ? [canonicalSourcePath]
-    : livePhotoReferenceImagePath
-    ? [livePhotoReferenceImagePath]
-    : []
-  return Array.from(new Set(preferredRefs.filter(Boolean))).filter((item) => existsSync(item))
+  // 按优先级取第一张还在的：分析板存在临时目录里，被清理掉后要退回商品原图，不能当成「没有参考图」
+  const preferred = [analysisBoardPath, canonicalSourcePath, livePhotoReferenceImagePath].find((item) => item && existsSync(item))
+  return preferred ? [preferred] : []
 }
 
 export function resolveLivePhotoAuthoritativeReferencePath(product: Product, fallbackRefs: string[] = []) {

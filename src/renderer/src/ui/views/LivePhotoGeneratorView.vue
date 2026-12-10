@@ -373,11 +373,20 @@ const cutoutCandidates = computed(() => {
 /** 手动选的抠图商品图；没选 = 让软件按参考图里原商品的角度自动挑（包括六视图里的各个角度） */
 const selectedCutoutSource = computed(() => (cutoutCandidates.value.includes(cutoutSourcePath.value) ? cutoutSourcePath.value : ''))
 const selectedProductAnalysisBoardRef = computed(() => String(selectedProduct.value?.analysisBoardPath || '').trim())
+/** 加载失败的主图（分析板存在临时目录里，可能已被清理）：换成商品原图，和后台取图规则一致 */
+const missingMasterRefs = ref(new Set<string>())
 const selectedProductLivePhotoRef = computed(() => {
-  const analysisBoardRef = selectedProductAnalysisBoardRef.value
-  if (analysisBoardRef) return analysisBoardRef
-  return String(selectedProduct.value?.livePhotoReferenceImagePath || '').trim()
+  const candidates = [
+    selectedProductAnalysisBoardRef.value,
+    String(selectedProduct.value?.canonicalSourcePath || '').trim(),
+    String(selectedProduct.value?.livePhotoReferenceImagePath || '').trim(),
+  ].filter(Boolean)
+  return candidates.find((path) => !missingMasterRefs.value.has(path)) || candidates[candidates.length - 1] || ''
 })
+function onMasterImageError(path: string) {
+  if (missingMasterRefs.value.has(path)) return
+  missingMasterRefs.value = new Set([...missingMasterRefs.value, path])
+}
 // 不换图时商品只用来归类成片，没有主图也能做
 const selectedProductReadyForLivePhoto = computed(() => !swapProduct.value || Boolean(selectedProductLivePhotoRef.value))
 const primaryReferenceImage = computed(() => referenceImagePaths.value[0] || '')
@@ -1315,7 +1324,9 @@ async function createReferenceItem() {
       })
     })()
       .catch((error: any) => {
-        errorText.value = error?.message ?? String(error)
+        // 上面先提示了「已创建」，其实一个都没建成：撤掉提示，报错说人话
+        notice.value = ''
+        errorText.value = referenceCreateErrorText(error)
       })
       .finally(() => {
         void refreshProductImageMaterials().catch(() => null)
@@ -1326,6 +1337,14 @@ async function createReferenceItem() {
     errorText.value = error?.message ?? String(error)
   }
   creatingReference.value = false
+}
+
+function referenceCreateErrorText(error: any) {
+  const raw = String(error?.message ?? error).replace(/^Error invoking remote method '[^']+':\s*(Error:\s*)?/, '')
+  if (/structured product reference/i.test(raw)) return '参考图任务没有创建：所选商品还没有可用的商品主图。请到「商品管理」给这个商品生成或指定商品图后再试'
+  if (/valid authoritative Live Photo reference/i.test(raw)) return '参考图任务没有创建：所选商品的主图文件找不到了，请到「商品管理」重新指定商品图'
+  if (/Selected product does not exist/i.test(raw)) return '参考图任务没有创建：所选商品已被删除，请重新选择商品'
+  return `参考图任务没有创建：${raw}`
 }
 
 async function exportSelected() {
@@ -1827,7 +1846,7 @@ watch(
                 </button>
                 <div v-if="swapProduct || selectedProductLivePhotoRef" class="lp-master" :class="{ 'is-missing': !selectedProductLivePhotoRef }">
                   <button v-if="selectedProductLivePhotoRef" class="lp-master__thumb" type="button" :title="selectedProductLivePhotoRef" @click="openPath(selectedProductLivePhotoRef)">
-                    <img :src="previewSrc(selectedProductLivePhotoRef)" alt="" />
+                    <img :src="previewSrc(selectedProductLivePhotoRef)" alt="" @error="onMasterImageError(selectedProductLivePhotoRef)" />
                   </button>
                   <span v-else class="lp-master__thumb"><AlertTriangle :size="15" /></span>
                   <span class="lp-master__text">
