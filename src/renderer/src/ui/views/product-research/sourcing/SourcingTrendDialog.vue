@@ -64,7 +64,7 @@ async function search(more = false) {
   error.value = ''
   moreNote.value = ''
   try {
-    const result = await window.api.sourcingPick.trendSearch({ platform: platform.value, keyword: keyword.value, region: region.value, next: more ? next.value : undefined })
+    const result = await window.api.sourcingPick.trendSearch({ platform: platform.value, keyword: keyword.value, region: region.value, next: more && next.value ? { ...next.value } : undefined })
     if (!more) {
       items.value = []
       selected.value = []

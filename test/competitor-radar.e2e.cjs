@@ -131,6 +131,11 @@ async function main() {
     await first.getByRole('button', { name: '盯这个号' }).click()
     await first.getByRole('button', { name: '已在雷达' }).waitFor()
     await page.screenshot({ path: join(shots, '03-radar-search.png') })
+    // 再读一页：翻页标记要以普通对象传给主进程（曾因传了响应式对象报 An object could not be cloned）
+    await panel.getByRole('button', { name: /再读一页/ }).click()
+    await page.waitForFunction(() => globalThis.__dummy === undefined && ![...document.querySelectorAll('button')].some((b) => /再读一页/.test(b.textContent || '') && b.disabled))
+    await page.waitForTimeout(300)
+    assert.equal(await panel.locator('[data-testid="radar-search-error"]').count(), 0, await panel.locator('[data-testid="radar-search-error"]').allInnerTexts().then(String))
     await panel.locator('[data-testid="radar-search-douyin"]').click()
     await panel.locator('[data-testid="radar-search-keyword"]').fill('珍珠耳环')
     await panel.locator('[data-testid="radar-search-go"]').click()
@@ -153,7 +158,7 @@ async function main() {
     await page.waitForFunction(() => document.querySelector('[data-testid="sp-1688-input"]')?.value === 'bongtaixinh')
 
     const joCalls = await app.evaluate(() => globalThis.__joCalls)
-    assert.equal(joCalls.filter((p) => p === '/api/tiktok/search-post/v1').length, 2, '搜视频跳过来再搜一次（关键词不同）')
+    assert.equal(joCalls.filter((p) => p === '/api/tiktok/search-post/v1').length, 3, '搜一次 + 再读一页 + 从趋势跳过来再搜一次')
     assert.deepEqual(errors, [])
     console.log('competitor-radar e2e passed; screenshots in', shots)
   } finally {

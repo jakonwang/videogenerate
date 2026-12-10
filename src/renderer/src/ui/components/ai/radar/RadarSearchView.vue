@@ -54,7 +54,7 @@ async function search(more = false) {
   busy.value = more ? 'more' : 'search'
   error.value = ''
   try {
-    const result = await window.api.contentHub.radarSearch({ platform: platform.value, keyword: keyword.value, region: region.value, range: range.value, next: more ? next.value : undefined })
+    const result = await window.api.contentHub.radarSearch({ platform: platform.value, keyword: keyword.value, region: region.value, range: range.value, next: more && next.value ? { ...next.value } : undefined })
     const seen = new Set(more ? videos.value.map((item) => item.id) : [])
     videos.value = [...(more ? videos.value : []), ...result.videos.filter((item) => !seen.has(item.id))]
     next.value = result.next
