@@ -28,7 +28,8 @@ watch(() => route.path, (path) => rememberSectionTab(path), { immediate: true })
 </script>
 
 <template>
-  <nav v-if="current" class="section-tabs" data-testid="section-tabs" :aria-label="label(current.group.labelKey, current.group.zh)">
+  <!-- 只有一个标签（如商品管理）就不显示标签条 -->
+  <nav v-if="current && tabs.length > 1" class="section-tabs" data-testid="section-tabs" :aria-label="label(current.group.labelKey, current.group.zh)">
     <RouterLink
       v-for="tab in tabs"
       :key="tab.key"

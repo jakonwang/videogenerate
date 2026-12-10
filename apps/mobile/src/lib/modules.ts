@@ -1,6 +1,6 @@
 import { isWeb } from './platform'
 import type { Component } from 'vue'
-import { BarChart3, Boxes, Building2, Captions, Clapperboard, Copy, Download, Droplets, Film, FolderOpen, ImagePlus, Images, Inbox, LayoutGrid, LayoutTemplate, ListChecks, Megaphone, PackageSearch, Replace, Rocket, ScanSearch, Scissors, Send, Shirt, Sparkles, Stamp, Store, Users, Wand2 } from 'lucide-vue-next'
+import { BarChart3, Boxes, Building2, Captions, Clapperboard, Copy, Download, Droplets, Film, FolderOpen, ImagePlus, Images, Inbox, LayoutGrid, LayoutTemplate, ListChecks, Megaphone, PackageSearch, Replace, Rocket, ScanSearch, Scissors, Send, Shirt, Sparkles, Stamp, Users, Wand2 } from 'lucide-vue-next'
 
 /**
  * 手机端模块清单（与桌面端一一对应）。phase 表示计划在第几阶段上线；
@@ -33,7 +33,6 @@ export const MODULES: MobileModule[] = [
   { key: 'product-watermark', name: '商品图水印', description: '透明 PNG 模板批量盖到商品图上', icon: Stamp, group: 'create', phase: 2, route: '/product-watermark' },
   { key: 'live-photo', name: '图生视频', description: '商品图生成视频', icon: Sparkles, group: 'create', phase: 2, route: '/image-to-video' },
   { key: 'review', name: '审核收件箱', description: '审核 AI 生成的素材', icon: Inbox, group: 'create', phase: 2, route: '/review' },
-  { key: 'listing', name: '上架助手', description: 'AI 看商品图写标题和描述', icon: Store, group: 'sell', phase: 2, route: '/listings' },
 
   { key: 'templates', name: '模板库', description: '混剪模板（时长、节奏、标题、音乐），和电脑端同步', icon: LayoutTemplate, group: 'library', phase: 3, route: '/templates' },
   { key: 'production', name: '批量混剪', description: '素材池 + 爆款公式 + AI 口播，批量出带货视频（电脑成片，或云端简版）', icon: Clapperboard, group: 'create', phase: 3, route: '/production' },

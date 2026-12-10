@@ -1,5 +1,5 @@
 import type { Component } from 'vue'
-import { BarChart3, Boxes, Building2, Clapperboard, Film, FolderOpen, Layers, LayoutDashboard, CopyPlus, Images, LayoutTemplate, ListVideo, PlaySquare, Scissors, ShoppingBag, Sparkles, UserRound, Users, Wand2 } from 'lucide-vue-next'
+import { BarChart3, Boxes, Building2, Clapperboard, Film, FolderOpen, Layers, LayoutDashboard, CopyPlus, Images, LayoutTemplate, ListVideo, PlaySquare, Scissors, Sparkles, UserRound, Users, Wand2 } from 'lucide-vue-next'
 
 /**
  * 侧边栏的合并入口：一个入口下的几个页面在页面上方用标签切换（菜单更短，功能都还在、地址不变）。
@@ -74,14 +74,13 @@ export const SECTION_GROUPS: SectionGroup[] = [
     ],
   },
   {
-    // 商品管理：商品 / 上架（TikTok 上架助手）
+    // 商品管理：只剩商品（「上架」入口已去掉；上架助手的生成能力一键上新 / AI 店长还在用，页面地址保留）
     key: 'products',
     labelKey: 'ai.nav.products',
     zh: '商品管理',
     icon: FolderOpen,
     tabs: [
       { key: 'products', to: '/products', labelKey: 'ai.nav.tabs.products', zh: '商品', icon: FolderOpen, match: under('/products') },
-      { key: 'listings', to: '/plugins/tiktok-listing-helper', labelKey: 'ai.nav.tabs.listings', zh: '上架', icon: ShoppingBag, match: under('/plugins/tiktok-listing-helper', '/listings') },
     ],
   },
   {

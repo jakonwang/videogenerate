@@ -104,7 +104,7 @@ const recent = computed<RecentRow[]>(() => {
 })
 const STATE_LABEL = { running: '生成中', failed: '失败', review: '待审核', done: '已完成' }
 
-const toolKeys = ['mix', 'subtitle', 'watermark', 'live-slicer', 'download', 'product-replace', 'product-watermark', 'listing', 'publish', 'assets']
+const toolKeys = ['mix', 'subtitle', 'watermark', 'live-slicer', 'download', 'product-replace', 'product-watermark', 'publish', 'assets']
 const TONES = ['accent', 'blue', 'amber', 'violet', 'green', 'gray']
 const tools = toolKeys
   .map((key) => MODULES.find((item) => item.key === key))

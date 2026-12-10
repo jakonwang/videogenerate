@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Clapperboard, ImagePlus, Store, Trash2 } from 'lucide-vue-next'
+import { Clapperboard, ImagePlus, Trash2 } from 'lucide-vue-next'
 import { SYNC_COLLECTIONS, type SyncProduct } from '@shared/cloud/sync'
 import { productCategoryLabel } from '@shared/productCategories'
 import CategoryChips from '@/components/CategoryChips.vue'
@@ -134,7 +134,6 @@ const makeEntries = computed(() => [
   { label: '商品图素材', desc: '主图、上身图、细节特写', icon: ImagePlus, tone: 'blue', to: '/product-images/angles', query: { product: id }, needsImage: true },
   { label: '图生视频', desc: '商品图生成竖屏短视频', icon: Sparkles, tone: 'violet', to: '/image-to-video', query: { product: id }, needsImage: true },
   { label: '复刻爆款', desc: '照着爆款视频做成片', icon: Copy, tone: 'accent', to: '/clone', query: {}, needsImage: false },
-  { label: '上架文案', desc: 'AI 写标题和描述', icon: Store, tone: 'amber', to: '/listings/new', query: { product: id }, needsImage: true },
 ])
 const inWebShell = useInWebShell()
 
@@ -331,9 +330,6 @@ async function remove() {
         <div class="m-section__head"><h2 class="m-section__title">商品图片</h2><span class="m-muted hint">{{ form.images.length }} 张</span></div>
         <ImageGrid v-model:images="form.images" v-model:cover="form.coverFileId" />
         <p class="m-muted hint tip">建议拍白底正面图、细节图和佩戴图，复刻和生成图片时会用到</p>
-        <button v-if="!isNew && form.images.length" type="button" class="m-btn m-btn--block listing-btn" @click="router.push({ path: '/listings/new', query: { product: id } })">
-          <Store :size="18" /> 用这个商品写上架文案
-        </button>
         <div v-if="!isNew && form.images.length" class="ai-row">
           <button type="button" class="m-btn" @click="router.push({ path: '/product-images', query: { product: id } })"><ImagePlus :size="18" /> 生成商品图</button>
           <button type="button" class="m-btn" @click="router.push({ path: '/image-to-video', query: { product: id } })"><Clapperboard :size="18" /> 图生视频</button>
@@ -397,7 +393,6 @@ async function remove() {
 
 .hint { font-size: 12px; }
 .tip { margin: 10px 2px 0; }
-.listing-btn { margin-top: 14px; }
 .ai-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
 .ai-row .m-btn { height: 44px; font-size: 14px; }
 .ids { min-height: 72px; font-family: ui-monospace, monospace; font-size: 13px; }
