@@ -414,7 +414,11 @@ async function importSceneResultsNow(input: SceneImportInput) {
   const userId = String(input.userId || '').trim()
   if (!userId) throw new Error('userId is required')
   await removeDuplicateSceneResults(userId)
-  const existing = new Set((await productImageMaterialsRepo.listMaterials(userId)).map((item) => item.sceneSwapItemId).filter(Boolean))
+  // 已在库里的、用户删过的都跳过；删过的不跳过的话，页面一轮询（或重开软件）就又拉回来了
+  const existing = new Set([
+    ...(await productImageMaterialsRepo.listMaterials(userId)).map((item) => item.sceneSwapItemId).filter(Boolean),
+    ...(await productImageMaterialsRepo.listDeletedSceneSwapItemIds()),
+  ])
   const credentials = await cloneRepo.getCredentials().catch(() => null)
   const dir = join(getAppPaths().dataDir, 'product-image-materials', 'derived', 'scene-swap')
   await mkdir(dir, { recursive: true })

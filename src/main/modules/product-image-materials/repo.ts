@@ -61,6 +61,16 @@ function normalizeMaterial(item: ProductImageMaterialItem): ProductImageMaterial
   }
 }
 
+const DELETED_SCENE_SWAP_LIMIT = 20_000
+
+function rememberDeletedSceneSwap(db: ProductImageMaterialDb, removed: ProductImageMaterialItem) {
+  const key = String(removed.sceneSwapItemId || '').trim()
+  if (!key) return
+  const list = (db.deletedSceneSwapItemIds ?? []).filter((item) => item !== key)
+  list.push(key)
+  db.deletedSceneSwapItemIds = list.slice(-DELETED_SCENE_SWAP_LIMIT)
+}
+
 export const productImageMaterialsRepo = {
   async readDb() {
     const currentTime = now()
@@ -71,6 +81,7 @@ export const productImageMaterialsRepo = {
       const normalized = {
         batches: Array.isArray(raw.batches) ? raw.batches.map(normalizeBatch) : [],
         materials: Array.isArray(raw.materials) ? raw.materials.map(normalizeMaterial) : [],
+        deletedSceneSwapItemIds: Array.isArray(raw.deletedSceneSwapItemIds) ? raw.deletedSceneSwapItemIds.map(String) : [],
       }
       dbCache = normalized
       dbCacheAt = now()
@@ -262,6 +273,7 @@ export const productImageMaterialsRepo = {
     if (index < 0) throw new Error('Material does not exist')
     const removed = db.materials[index]
     db.materials.splice(index, 1)
+    rememberDeletedSceneSwap(db, removed)
     await this.writeDb(db)
     return removed
   },
@@ -272,8 +284,14 @@ export const productImageMaterialsRepo = {
     if (index < 0) throw new Error('Material does not exist')
     const removed = db.materials[index]
     db.materials.splice(index, 1)
+    rememberDeletedSceneSwap(db, removed)
     await this.writeDb(db)
     return removed
+  },
+
+  /** 换景结果是否被用户删过（删过的不再从云端拉回） */
+  async listDeletedSceneSwapItemIds() {
+    return new Set((await this.readDb()).deletedSceneSwapItemIds ?? [])
   },
 
   async setMaterialUsageStatusAny(materialId: string, usageStatus: ProductImageMaterialUsageStatus) {

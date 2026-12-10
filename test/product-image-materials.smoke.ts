@@ -314,6 +314,38 @@ async function main() {
     assert.equal(await productImageMaterialsRepo.getMaterialAny('mat-delete-any'), null)
     assert.ok(deletedAny.id === 'mat-delete-any')
 
+    // 删掉的换景图要记下来，之后从云端轮询导入时跳过，不能删了又冒出来
+    const swapFrame = path.join(fixtureDir, 'scene-swap.jpg')
+    await writeFile(swapFrame, 'scene-swap', 'utf-8')
+    await productImageMaterialsRepo.upsertMaterial({
+      id: 'mat-scene-swap',
+      userId: 'desktop-local',
+      batchId: 'scene-swap',
+      category: 'ring',
+      sourceVideoPath: '',
+      sourceVideoName: 'swap.jpg',
+      segmentIndex: 0,
+      segmentPath: '',
+      frameTimeSec: 0,
+      localImagePath: swapFrame,
+      qiniuUrl: 'https://example.com/scene-swap.jpg',
+      materialOrigin: 'derived',
+      sceneSwapItemId: 'swap-item-1',
+      usageStatus: 'unused',
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    })
+    assert.equal((await productImageMaterialsRepo.listDeletedSceneSwapItemIds()).has('swap-item-1'), false)
+    await productImageMaterialsService.deleteMaterials({ userId: 'desktop-local', materialIds: ['mat-scene-swap'] })
+    assert.equal((await productImageMaterialsRepo.listDeletedSceneSwapItemIds()).has('swap-item-1'), true)
+    // 导入同一张换景结果：直接跳过，不去读云端缓存，也不进库
+    const reimport = await productImageMaterialsService.importSceneResults({
+      userId: 'desktop-local',
+      items: [{ key: 'swap-item-1', fileId: 'file-1', sourceName: 'swap.jpg', category: 'ring' }],
+    })
+    assert.equal(reimport.count, 0)
+    assert.equal((await productImageMaterialsRepo.listMaterials('desktop-local')).some((item) => item.sceneSwapItemId === 'swap-item-1'), false)
+
     console.log('product image materials smoke test passed')
     closeCloneSqlite()
   } finally {

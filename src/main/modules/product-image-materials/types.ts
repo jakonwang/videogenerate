@@ -66,6 +66,8 @@ export type ProductImageMaterialBatch = {
 export type ProductImageMaterialDb = {
   batches: ProductImageMaterialBatch[]
   materials: ProductImageMaterialItem[]
+  /** 用户删掉的换景图（云端换景结果 id）：轮询再拉回来时跳过，否则删了又冒出来 */
+  deletedSceneSwapItemIds?: string[]
 }
 
 export type ProductImageMaterialListFilters = {
