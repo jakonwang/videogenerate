@@ -28,6 +28,9 @@ export const CONTENT_PATHS = {
   douyinHotList: '/api/douyin/hot-list/v1',
   xhsSearch: '/api/xiaohongshu/search-note/v2',
   xhsUserNotes: '/api/xiaohongshu/get-user-note-list/v4',
+  /** 网页版（电脑不在线）和没填 TikHub 密钥时读 TikTok 账号用 */
+  tiktokUserDetail: '/api/tiktok/get-user-detail/v1',
+  tiktokUserPosts: '/api/tiktok/get-user-post/v1',
 } as const
 
 const num = (value: unknown) => {

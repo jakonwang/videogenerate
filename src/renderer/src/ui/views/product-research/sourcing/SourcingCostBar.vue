@@ -13,7 +13,10 @@ const yuan = (fen: number) => `¥${(fen / 100).toFixed(2)}`
 
 async function load() {
   try {
-    usage.value = await window.api.sourcingPick.dataUsage()
+    // 网页版没有挑货源，竞品雷达那边用 contentHub.dataUsage（账号合计）
+    const api = window.api as unknown as { sourcingPick?: { dataUsage: () => Promise<Usage> }; contentHub?: { dataUsage?: () => Promise<Usage> } }
+    const load = api.sourcingPick?.dataUsage ?? api.contentHub?.dataUsage
+    if (load) usage.value = await load()
   } catch {
     /* 拿不到就不显示 */
   }

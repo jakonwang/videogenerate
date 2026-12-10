@@ -24,6 +24,7 @@ import { cachedFileLink, resolveFileLinks } from './fileLinks'
 import { getRecord, listRecords, newId, saveRecord, syncState } from './sync'
 import { AI_MANAGER_DIGEST_ID, offlineState, type AiManagerDecision, type AiManagerDecisionKind, type AiManagerDigest } from '@shared/cloud/aiManagerSync'
 import { watch } from 'vue'
+import { radarWeb } from './radarWeb'
 
 /**
  * 网页版的 window.api.contentHub：电脑端的工作台、审核收件箱、数据复盘页面原样复用，
@@ -231,15 +232,20 @@ export function installContentHubApi() {
     aiManagerReview: managerCall(relay, 'aiManagerReview', async () => { throw new Error(OFFLINE_ONLY_DESKTOP) }),
     aiManagerAsk: managerCall(relay, 'aiManagerAsk', async () => { throw new Error(OFFLINE_ONLY_DESKTOP) }),
     aiManagerClearChat: managerCall(relay, 'aiManagerClearChat', async () => { throw new Error(OFFLINE_ONLY_DESKTOP) }),
-    // 选品「竞品雷达」：关注列表和爆款检测在电脑上
-    radarState: viaDesktop('radarState'),
-    radarAdd: viaDesktop('radarAdd'),
-    radarRemove: viaDesktop('radarRemove'),
-    radarDismiss: viaDesktop('radarDismiss'),
-    radarRefresh: viaDesktop('radarRefresh'),
+    // 选品「竞品雷达」：电脑开着时盯账号交给电脑（它有作品基线、每 6 小时自动查）；
+    // 电脑不在线时直接读写云端那条同步记录，刷新在服务器上走数据网关（见 ./radarWeb.ts）
+    radarState: managerCall(relay, 'radarState', () => radarWeb.state()),
+    radarAdd: managerCall(relay, 'radarAdd', (input) => radarWeb.add(input as never)),
+    radarRemove: managerCall(relay, 'radarRemove', (handle) => radarWeb.remove(String(handle || ''))),
+    radarDismiss: managerCall(relay, 'radarDismiss', (id) => radarWeb.dismiss(String(id || ''))),
+    radarRefresh: managerCall(relay, 'radarRefresh', () => radarWeb.refresh()),
+    // 搜爆款视频、看趋势：不用电脑，直接走云端数据网关
+    radarSearch: (input: unknown) => radarWeb.search(input as never),
+    radarTopics: (input: unknown) => radarWeb.topics(input as never),
+    dataUsage: () => radarWeb.dataUsage(),
     // 复刻要把原视频下载到电脑上再交给电脑端的 AI 制片人，网页上做不了
     radarDownload: async () => {
-      throw new Error('复刻竞品爆款要在电脑端操作：打开电脑上的 Klipmill → 选品 → 竞品雷达')
+      throw new Error('一键复刻要在电脑端操作：打开电脑上的 Klipmill → 选品 → 竞品雷达。网页上可以先点「打开」看原视频')
     },
     async listReviews(filter: { decision?: Decision | 'all'; line?: ReportLine; productId?: string } = {}) {
       const snap = await snapshot(true)

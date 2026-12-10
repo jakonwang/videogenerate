@@ -129,13 +129,58 @@ async function moduleTests() {
     assert.equal(state.breakouts.length, 0)
     state = await competitorRadar.remove('pearl.shop')
     assert.deepEqual(state.competitors.map((item) => item.handle), ['ghost'])
+
+    // 云端同步：每次改动都更新 changedAt；云端更新的那份整份换进来
+    const exported = await competitorRadar.exportForSync()
+    assert.ok(exported.changedAt > 0)
+    await competitorRadar.importFromSync({ competitors: [{ handle: 'dy:MS4wLjABAAAAweb', platform: 'douyin', nickname: '网页加的', addedAt: NOW }], breakouts: [], lastRunAt: NOW, changedAt: exported.changedAt + 5 })
+    state = await competitorRadar.state()
+    assert.deepEqual(state.competitors.map((item) => item.handle), ['dy:MS4wLjABAAAAweb'])
+    assert.equal((await competitorRadar.exportForSync()).changedAt, exported.changedAt + 5, '换进来的不算本机改动，不会再推回去')
   } finally {
     await rm(root, { recursive: true, force: true }).catch(() => undefined)
   }
 }
 
+/** 网页版（电脑不在线）走数据网关读账号：TikTok 先查 secUid 再读作品，置顶的不算；再合并进同步记录 */
+async function gatewayTests() {
+  const { readAccountViaJustone, applyAccountRead, radarStateView, emptySyncRadar, markAccountFailed } = await import('../src/shared/radarService')
+  const calls: string[] = []
+  const cost = { fen: 10, points: 1, cached: false }
+  const justone = async (input: { path: string; params?: Record<string, unknown> }) => {
+    calls.push(input.path)
+    if (input.path === '/api/tiktok/get-user-detail/v1') return { data: { userInfo: { user: { secUid: 'SEC1', nickname: 'Pearl' }, stats: { followerCount: 52000 } } }, cost }
+    if (input.path === '/api/tiktok/get-user-post/v1') {
+      assert.equal(input.params?.secUid, 'SEC1')
+      const payload = postsPayload('pearl.shop', [5000, 6000, 200000, 5500, 4800, 900000], [20, 40, 60, 80, 100, 30])
+      ;(payload.data.aweme_list[5] as any).is_top = 1
+      return { data: payload.data, cost }
+    }
+    if (input.path === '/api/douyin/get-user-video-list/v1') return { data: { aweme_list: [] }, cost }
+    throw new Error(`没有模拟 ${input.path}`)
+  }
+  const state = emptySyncRadar()
+  state.competitors.push({ handle: 'pearl.shop', addedAt: NOW })
+  const read = await readAccountViaJustone(justone, state.competitors[0]!)
+  assert.equal(read.profile.secUid, 'SEC1')
+  assert.equal(read.videos.length, 5, '置顶视频不进基线')
+  const fresh = applyAccountRead(state, 'pearl.shop', read, NOW)
+  assert.equal(fresh.length, 1)
+  assert.equal(fresh[0]!.plays, 200000)
+  assert.equal(state.competitors[0]!.followers, 52000)
+  // 第二次：已经有 secUid，只读作品；已有的爆款只更新数字
+  await readAccountViaJustone(justone, state.competitors[0]!)
+  assert.deepEqual(calls, ['/api/tiktok/get-user-detail/v1', '/api/tiktok/get-user-post/v1', '/api/tiktok/get-user-post/v1'])
+  assert.equal(applyAccountRead(state, 'pearl.shop', read, NOW + 1000).length, 0)
+  state.breakouts[0]!.dismissed = true
+  assert.equal(radarStateView(state).breakouts.length, 0)
+  markAccountFailed(state, 'pearl.shop', new Error('接口超时'), NOW)
+  assert.equal(state.competitors[0]!.error, '接口超时')
+}
+
 async function main() {
   sharedTests()
+  await gatewayTests()
   await moduleTests()
   console.log('competitor-radar smoke passed')
   process.exit(0)

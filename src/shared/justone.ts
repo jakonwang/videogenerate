@@ -61,6 +61,8 @@ export const JUSTONE_DEFAULT_ENDPOINTS: JustoneEndpoint[] = [
   { path: '/api/douyin/hot-list/v1', label: '抖音 · 热门话题榜', fen: 10, cacheHours: 12, method: 'GET', enabled: true },
   { path: '/api/xiaohongshu/search-note/v2', label: '小红书 · 笔记搜索', fen: 10, cacheHours: 24, method: 'GET', enabled: true },
   { path: '/api/xiaohongshu/get-user-note-list/v4', label: '小红书 · 用户笔记', fen: 10, cacheHours: 24, method: 'GET', enabled: true },
+  { path: '/api/tiktok/get-user-detail/v1', label: 'TikTok · 账号资料', fen: 10, cacheHours: 24, method: 'GET', enabled: true },
+  { path: '/api/tiktok/get-user-post/v1', label: 'TikTok · 账号作品', fen: 10, cacheHours: 24, method: 'GET', enabled: true },
 ]
 
 export type JustoneSettings = {

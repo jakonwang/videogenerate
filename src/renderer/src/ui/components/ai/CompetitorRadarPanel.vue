@@ -176,7 +176,7 @@ onBeforeUnmount(() => unsubscribe?.())
         </div>
         <small class="vg-muted cr__meta">
           {{ hasCompetitors ? `上次刷新：${ago(lastRunAt)}` : '先加几个竞品账号。' }}
-          TikTok 账号用 TikHub 读取（和视频解析下载同一个密钥）；抖音、小红书账号每天读一次，每个账号约 ¥0.10/次{{ paidCount ? `，现在 ${paidCount} 个，一个月约 ¥${(paidCount * 3).toFixed(0)}` : '' }}。
+          电脑开着时由电脑每 6 小时查一次：TikTok 账号用电脑上的 TikHub 密钥（没填就走数据网关），抖音、小红书每个账号约 ¥0.10/次{{ paidCount ? `（现在 ${paidCount} 个，一个月约 ¥${(paidCount * 3).toFixed(0)}）` : '' }}。电脑关着时在网页 / 手机上点「立即刷新」由服务器读，每个账号约 ¥0.10/次。账号列表各端同步。
         </small>
         <p v-if="error" class="cr__error" data-testid="radar-error">{{ error }}</p>
       </div>

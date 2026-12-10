@@ -839,6 +839,26 @@ async function syncProductPrompts(session: Session): Promise<number> {
 }
 
 /**
+ * 竞品雷达：账号列表 + 爆款整份一条记录，谁后改谁为准。
+ * 电脑开着时网页的操作都转给电脑做，所以两边同时改的情况很少；电脑关着时网页直接改云端这条。
+ */
+async function syncRadar(session: Session): Promise<number> {
+  const { competitorRadar } = await import('../content-hub/competitorRadar')
+  const { RADAR_RECORD_ID, normalizeSyncRadar } = await import('../../../shared/radarService')
+  const remote = (await session.client.sync.pull(0, [SYNC_COLLECTIONS.competitorRadar])).changes.find((change) => change.id === RADAR_RECORD_ID && !change.deleted && change.data)
+  const theirs = remote ? normalizeSyncRadar(remote.data as never) : null
+  const mine = await competitorRadar.exportForSync()
+  if (theirs && theirs.changedAt > mine.changedAt) {
+    await competitorRadar.importFromSync(theirs)
+    return 1
+  }
+  if (session.canWrite && mine.changedAt > (theirs?.changedAt ?? 0)) {
+    await session.client.sync.push([{ collection: SYNC_COLLECTIONS.competitorRadar, id: RADAR_RECORD_ID, updatedAt: Math.max(mine.changedAt, (remote?.updatedAt ?? 0) + 1), deleted: false, data: mine }] as never)
+  }
+  return 0
+}
+
+/**
  * 商品 id 换算（同一个商品在每台设备上的本地 id 可能不同，云端 id 是共同的）。
  * 网页的商品页面在服务器引擎上，交给电脑的调用（投放、内容表现）要先换成云端 id，电脑再换成自己的。
  */
@@ -1541,6 +1561,10 @@ async function runOnce(): Promise<CloudSyncStatus> {
     status.pulled += await syncTemplates(session, state)
     status.pulled += await syncProductPrompts(session).catch((error) => {
       console.warn('[cloud-sync] 商品分析提示词同步失败', (error as Error).message)
+      return 0
+    })
+    status.pulled += await syncRadar(session).catch((error) => {
+      console.warn('[cloud-sync] 竞品雷达同步失败', (error as Error).message)
       return 0
     })
     // After products / models, so projects can find them by their local ids.

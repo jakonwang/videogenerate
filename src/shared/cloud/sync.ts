@@ -74,6 +74,8 @@ export const SYNC_COLLECTIONS = {
   prResults: 'pr-results',
   prStatus: 'pr-status',
   prRequests: 'pr-requests',
+  /** 竞品雷达：盯的账号 + 发现的爆款，整份一条（见 ../radarService.ts） */
+  competitorRadar: 'competitor-radar',
 } as const
 
 export type SyncChange<T = unknown> = {
