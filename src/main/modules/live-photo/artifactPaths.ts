@@ -1,7 +1,7 @@
 import type { LivePhotoItem, LivePhotoSubtitleOverlay, LivePhotoItemSummary, LivePhotoProductSnapshot, LivePhotoWorkflow, LivePhotoAutoFlowStatus, LivePhotoWorkflowStep } from './types'
 import { livePhotoRoot, livePhotoDeps, ensureDir, buildLivePhotoLog } from './locateCache'
 import { join } from 'node:path'
-import { existsSync } from 'node:fs'
+import { existsSync, statSync } from 'node:fs'
 import { now } from './failureReasons'
 import { resolveLivePhotoPhaseStartedAt } from '../../../shared/livePhotoProgress'
 import { getAppPaths } from '../../lib/paths'
@@ -210,6 +210,18 @@ export async function renderPosterFromVideo(input: { videoPath: string; posterPa
   })
 }
 
+/** 已确认 ffmpeg 读不了的视频（按 路径+大小+修改时间 记），避免每次刷新列表都重跑一遍 ffmpeg */
+const unreadablePosterSources = new Set<string>()
+
+function posterSourceKey(videoPath: string) {
+  try {
+    const stat = statSync(videoPath)
+    return `${videoPath}|${stat.size}|${stat.mtimeMs}`
+  } catch {
+    return videoPath
+  }
+}
+
 export async function backfillMissingPosterArtifact(item: LivePhotoItem, logMessage: string) {
   const root = livePhotoRoot(item.id)
   const posterPath = join(root, 'poster.jpg')
@@ -231,25 +243,40 @@ export async function backfillMissingPosterArtifact(item: LivePhotoItem, logMess
       String(hydrated.generatedStillPath || '').trim(),
   )
   if (!hasGeneratedArtifact) return item
-  const sourceVideoPath =
-    [
+  const sourceVideoPaths = [
+    ...new Set([
       String(hydrated.livePhotoVideoPath || '').trim(),
       String(hydrated.previewVideoPath || '').trim(),
       String(hydrated.motionVideoPath || '').trim(),
-    ].find((candidate) => candidate && existsSync(candidate)) || ''
+    ]),
+  ].filter((candidate) => candidate && existsSync(candidate))
   const sourceImagePath =
     [
       String(hydrated.livePhotoImagePath || '').trim(),
       String(hydrated.generatedStillPath || '').trim(),
     ].find((candidate) => candidate && existsSync(candidate) && /\.jpe?g$/i.test(candidate)) || ''
 
-  if (!sourceVideoPath && !sourceImagePath) return item
+  if (!sourceVideoPaths.length && !sourceImagePath) return item
 
-  await ensureDir(root)
-  if (sourceVideoPath) {
-    await renderPosterFromVideo({ videoPath: sourceVideoPath, posterPath })
-  } else if (sourceImagePath) {
-    await copyFile(sourceImagePath, posterPath)
+  // 补封面只是锦上添花：视频文件坏了（下载没下完、moov atom 缺失）不能让整个列表/启动流程报错。
+  // 逐个视频试，都不行再用图片；全失败就原样返回，下次文件变了再试。
+  try {
+    await ensureDir(root)
+    for (const videoPath of sourceVideoPaths) {
+      const key = posterSourceKey(videoPath)
+      if (unreadablePosterSources.has(key)) continue
+      try {
+        await renderPosterFromVideo({ videoPath, posterPath })
+        if (existsSync(posterPath)) break
+      } catch (error) {
+        unreadablePosterSources.add(key)
+        console.warn(`[live-photo] poster backfill skipped unreadable video ${videoPath}: ${String((error as Error)?.message || error).split('\n')[0]}`)
+      }
+    }
+    if (!existsSync(posterPath) && sourceImagePath) await copyFile(sourceImagePath, posterPath)
+  } catch (error) {
+    console.warn(`[live-photo] poster backfill failed for ${item.id}: ${String((error as Error)?.message || error).split('\n')[0]}`)
+    return item
   }
 
   if (!existsSync(posterPath)) return item
