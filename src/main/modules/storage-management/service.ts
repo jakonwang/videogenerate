@@ -217,7 +217,9 @@ function definitions(): Record<StorageCategoryId, CategoryDefinition> {
       cleanupAllowed: true,
       requiresTypedConfirmation: false,
       backupRequired: false,
-      targets: async () => await staleFileTargets(tmpDir, STALE_TEMPORARY_FILE_AGE_MS),
+      // 旧版本把商品分析板存在临时目录里，商品库还在用，不能当临时文件删
+      targets: async () => (await staleFileTargets(tmpDir, STALE_TEMPORARY_FILE_AGE_MS))
+        .filter((target) => !relative(tmpDir, target.path).split(/[\\/]/).includes('product-library-analysis-board')),
     },
     preview_files: {
       id: 'preview_files',

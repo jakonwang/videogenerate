@@ -3,7 +3,7 @@ import type { StoryboardReferenceMode, StoryboardFrameReferenceRoles } from './g
 import { type StoryboardReferenceDecision, inferStoryboardReferenceDecision } from './storyboardReference'
 import { normalizeProductType, imageDataUrl } from './serviceUtils'
 import { existsSync } from 'node:fs'
-import { dedupeReferencePaths } from './referencePathDedupe'
+import { dedupeReferencePaths, dropMissingReferenceFiles } from './referencePathDedupe'
 import { cloneRepo } from './repo'
 import { replaceProjectShot, toProjectPackFromLibrary } from './autoRunWorkflow'
 import { inferCloneProductTypeFromText } from './productCategory'
@@ -844,17 +844,18 @@ export function storyboardPrimaryProductRefs(project: CloneProject): string[] {
     ...(project.blueprint?.consistencyAssets?.originalProductReferenceImages ?? []),
     ...(project.productReferenceImagePaths ?? []),
   ]
-  return dedupeReferencePaths(preferred)
+  // 分析板被清理后退回标准源/商品原图
+  return dropMissingReferenceFiles(dedupeReferencePaths(preferred))
 }
 
 export function resolveStoryboardProductRefs(project: CloneProject, shot?: ShotSpec, requestedRefs?: string[]): string[] {
-  const refs = dedupeReferencePaths([
+  const refs = dropMissingReferenceFiles(dedupeReferencePaths([
     ...(requestedRefs ?? []),
     ...(shot?.productReferenceImagePaths ?? []),
     ...(shot?.sanitizedProductReferenceImagePaths ?? []),
     ...(shot?.originalProductReferenceImagePaths ?? []),
     ...storyboardPrimaryProductRefs(project),
-  ])
+  ]))
   if (!refs.length) {
     throw new Error('请先为绑定商品生成标准源')
   }

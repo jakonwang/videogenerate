@@ -15,6 +15,22 @@ import { getAppPaths } from '../../lib/paths'
 import { syncProjectBlueprintLayers } from './projectSummary'
 import { markStepsStale, clearIdentityGrid } from './autoRunWorkflow'
 import { isEarringTarget } from './productCategory'
+import { dropMissingReferenceFiles, referenceFileExists } from './referencePathDedupe'
+
+/** 商品分析板的存放目录。以前放在临时目录，超过一天会被「清理临时文件」删掉，出片时就报找不到文件。 */
+export function productAnalysisBoardDir(productId: string) {
+  return join(getAppPaths().dataDir, 'product-library-analysis-board', productId)
+}
+
+/** 商品库里记着的分析板/标准源，只返回本机还在的；没了的当作没生成，调用方退回商品原图 */
+export function usableProductGeneratedRefs(product: Product) {
+  const board = String((product as any).analysisBoardPath || '').trim()
+  const canonical = String((product as any).canonicalSourcePath || '').trim()
+  return {
+    analysisBoardPath: referenceFileExists(board) ? board : '',
+    canonicalSourcePath: referenceFileExists(canonical) ? canonical : '',
+  }
+}
 
 export function sanitizeLegacyShotPromptText(value: unknown, productType?: unknown) {
   const text = String(value ?? '').trim()
@@ -123,8 +139,7 @@ export async function syncProjectBoundProductSnapshotFromLibrary(project: CloneP
   if (!product) return project
   const originalRefs = collectCloneProductImageRefs(product)
   const normalizedProductAnalysis = normalizeStoredProductAnalysis((product as any).productAnalysis, normalizeProductType(String(product.type || 'general')))
-  const analysisBoardPath = String((product as any).analysisBoardPath || '').trim()
-  const canonicalSourcePath = String((product as any).canonicalSourcePath || '').trim()
+  const { analysisBoardPath, canonicalSourcePath } = usableProductGeneratedRefs(product)
   const frozenReferenceImagePaths = analysisBoardPath
     ? [analysisBoardPath]
     : Array.from(new Set([canonicalSourcePath].filter(Boolean)))
@@ -220,20 +235,21 @@ export async function syncProjectBoundProductSnapshotFromLibrary(project: CloneP
 export function resolveBoundCanonicalSourcePath(project: CloneProject) {
   const snapshot = project.boundProductSnapshot || project.baseBlueprint?.consistencyAssets?.boundProductSnapshot || project.blueprint?.consistencyAssets?.boundProductSnapshot
   const snapshotBoard = String((snapshot as any)?.analysisBoardPath || '').trim()
-  if (snapshotBoard) return snapshotBoard
+  if (snapshotBoard && referenceFileExists(snapshotBoard)) return snapshotBoard
   const snapshotCanonical = String(snapshot?.canonicalSourcePath || '').trim()
-  if (snapshotCanonical) return snapshotCanonical
+  if (snapshotCanonical && referenceFileExists(snapshotCanonical)) return snapshotCanonical
 
-  const candidates = [
+  const candidates = dropMissingReferenceFiles([
     ...(project.sanitizedProductReferenceImagePaths ?? []),
     ...(project.baseBlueprint?.consistencyAssets?.sanitizedProductReferenceImages ?? []),
     ...(project.blueprint?.consistencyAssets?.sanitizedProductReferenceImages ?? []),
     ...(project.productReferenceImagePaths ?? []),
     ...(project.blueprint?.shots?.flatMap((shot) => shot.sanitizedProductReferenceImagePaths ?? []) ?? []),
     ...(project.blueprint?.shots?.flatMap((shot) => shot.productReferenceImagePaths ?? []) ?? []),
+    ...(project.originalProductReferenceImagePaths ?? []),
   ]
     .map((item) => String(item || '').trim())
-    .filter(Boolean)
+    .filter(Boolean))
 
   const canonicalLike = candidates.find((item) => item.toLowerCase().includes('canonical_source'))
   if (canonicalLike) return canonicalLike
@@ -259,7 +275,7 @@ export function analysisProductRefs(project: CloneProject): string[] {
     ...(project.baseBlueprint?.consistencyAssets?.originalProductReferenceImages ?? []),
     ...(project.blueprint?.consistencyAssets?.originalProductReferenceImages ?? []),
   ]
-  return Array.from(new Set(preferred.map((item) => String(item || '').trim()).filter(Boolean)))
+  return dropMissingReferenceFiles(Array.from(new Set(preferred.map((item) => String(item || '').trim()).filter(Boolean))))
 }
 
 export function collectCloneProductImageRefs(product: Product): string[] {
@@ -379,7 +395,7 @@ async function ensureProductCanonicalSourceCache(input: {
       const boardPath = await buildProductAnalysisBoard({
         credentials: creds,
         imagePaths: [existingCanonicalPath],
-        outDir: join(getAppPaths().tmpDir, 'product-library-analysis-board', processingProduct.id),
+        outDir: productAnalysisBoardDir(processingProduct.id),
         filePrefix: processingProduct.id,
         allowFallback: false,
       })
@@ -498,7 +514,7 @@ async function ensureProductCanonicalSourceCache(input: {
     const boardPath = await buildProductAnalysisBoard({
       credentials: creds,
       imagePaths: [canonicalPath],
-      outDir: join(getAppPaths().tmpDir, 'product-library-analysis-board', processingProduct.id),
+      outDir: productAnalysisBoardDir(processingProduct.id),
       filePrefix: processingProduct.id,
       allowFallback: false,
     })
@@ -649,7 +665,7 @@ export async function refreshProductCanonicalSourceFromLibrary(input: { productI
         const boardPath = await buildProductAnalysisBoard({
           credentials: creds,
           imagePaths: [directPath],
-          outDir: join(getAppPaths().tmpDir, 'product-library-analysis-board', processingProduct.id),
+          outDir: productAnalysisBoardDir(processingProduct.id),
           filePrefix: boardFilePrefix,
           allowFallback: false,
           prompt,
@@ -841,7 +857,7 @@ export async function tryUseDirectWhiteBackgroundProduct(input: {
   const boardPath = await buildProductAnalysisBoard({
     credentials: creds,
     imagePaths: [directPath],
-    outDir: join(getAppPaths().tmpDir, 'product-library-analysis-board', input.processingProduct.id),
+    outDir: productAnalysisBoardDir(input.processingProduct.id),
     filePrefix: input.processingProduct.id,
     allowFallback: false,
   })
@@ -1071,8 +1087,7 @@ export async function bindProjectProductFromLibrary(project: CloneProject, produ
 
   const productType = normalizeProductType(project.baseBlueprint?.productCategory || project.blueprint?.productCategory || 'general')
   const cachedProduct = product
-  const analysisBoardPath = String((cachedProduct as any).analysisBoardPath || '').trim()
-  const canonicalSourcePath = String((cachedProduct as any).canonicalSourcePath || '').trim()
+  const { analysisBoardPath, canonicalSourcePath } = usableProductGeneratedRefs(cachedProduct)
   const preferredRefs = analysisBoardPath
     ? [analysisBoardPath]
     : Array.from(new Set([canonicalSourcePath].filter(Boolean)))

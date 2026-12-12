@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { readFileSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, statSync } from 'node:fs'
 
 const contentKeyCache = new Map<string, { size: number; mtimeMs: number; key: string }>()
 
@@ -16,6 +16,23 @@ function contentKey(filePath: string) {
   } catch {
     return `path:${filePath}`
   }
+}
+
+/** 本机上还在的文件；网址这类不是本机路径的一律算在 */
+export function referenceFileExists(filePath: unknown) {
+  const text = String(filePath || '').trim()
+  if (!text) return false
+  if (/^(https?:|data:|blob:)/i.test(text)) return true
+  return existsSync(text)
+}
+
+/**
+ * 去掉本机已经不存在的参考图（比如被清理掉的商品分析板），免得发给出图平台时报「找不到文件」。
+ * 一张都不在时原样返回，由调用方照旧报错。
+ */
+export function dropMissingReferenceFiles(paths: string[]): string[] {
+  const existing = paths.filter((item) => referenceFileExists(item))
+  return existing.length ? existing : paths
 }
 
 /**
