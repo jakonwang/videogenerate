@@ -77,6 +77,8 @@ const scoredItems = computed(() => items.value.filter((item) => !item.rejected &
 const pickedItems = computed(() => items.value.filter((item) => item.picked))
 const pickedCost = computed(() => pickedItems.value.reduce((sum, item) => sum + (item.price || 0) * (run.value?.profile.quantity || 1), 0))
 const avgPicked = computed(() => (pickedItems.value.length ? Math.round(pickedItems.value.reduce((sum, item) => sum + (item.score || 0), 0) / pickedItems.value.length) : 0))
+/** 没下到商品图而被淘汰的款：结束后也给个入口再下一次（图片地址失效、网络抖动都会这样） */
+const noImageCount = computed(() => items.value.filter((item) => item.rejected === 'noimage').length)
 const hardRejected = computed(() => items.value.filter((item) => item.rejected && item.rejected !== 'duplicate').length)
 
 const categoryCounts = computed(() => {
@@ -274,13 +276,14 @@ onBeforeUnmount(() => {
 
     <SourcingStepper :steps="steps" />
 
-    <div v-if="running || run.status !== 'done' || run.error" class="sp-progress" :class="{ 'is-error': run.status === 'failed' }" data-testid="sp-progress">
+    <div v-if="running || run.status !== 'done' || run.error || noImageCount" class="sp-progress" :class="{ 'is-error': run.status === 'failed' }" data-testid="sp-progress">
       <Loader2 v-if="running" :size="16" class="prd-spin" /><AlertCircle v-else :size="16" />
-      <span>{{ run.stageText }}<template v-if="run.error">：{{ run.error }}</template></span>
+      <span v-if="!running && run.status === 'done' && !run.error && noImageCount" data-testid="sp-noimage-note">有 {{ noImageCount }} 款没下到商品图，没参加评分。重新下载不再收数据费，下到图的款会接着做 AI 评分</span>
+      <span v-else>{{ run.stageText }}<template v-if="run.error">：{{ run.error }}</template></span>
       <div v-if="running" class="sp-progress__bar"><i :style="{ width: `${progress}%` }" /></div>
       <span v-else style="flex: 1" />
       <button v-if="running" class="prd-btn prd-btn--outline prd-btn--sm" @click="cancel"><Square :size="12" />停止</button>
-      <button v-else class="prd-btn prd-btn--soft prd-btn--sm" :disabled="!!busy" @click="resume"><Play :size="12" />继续</button>
+      <button v-else class="prd-btn prd-btn--soft prd-btn--sm" :disabled="!!busy" @click="resume"><Play :size="12" />{{ run.status === 'done' && !run.error && noImageCount ? '重新下载图片' : '继续' }}</button>
     </div>
 
     <div class="sp-kpis">
