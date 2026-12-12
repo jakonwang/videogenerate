@@ -137,6 +137,18 @@ export function parseSalesText(text: unknown): number | undefined {
   const factor = unit === 'k' || unit === '千' ? 1000 : unit === 'w' || unit === '万' ? 10000 : 1
   return Math.round(Number(match[1]) * factor)
 }
+/**
+ * 把电商平台返回的图片地址整理成软件能下载的 https 地址。
+ * 实测（2026-12-12 淘宝搜索）：图片是 //g.search1.alicdn.com/img/bao/uploaded/i4/i3/…，
+ * 这个域名的 https 证书对不上，下载必失败；同一张图在 img.alicdn.com/bao/uploaded/ 下能正常打开。
+ */
+export function downloadableImageUrl(url: unknown): string {
+  let value = String(url ?? '').trim()
+  if (!value) return ''
+  if (value.startsWith('//')) value = `https:${value}`
+  value = value.replace(/^http:\/\//i, 'https://')
+  return value.replace(/^https:\/\/g\.search\d*\.alicdn\.com\/img\/bao\/uploaded\//i, 'https://img.alicdn.com/bao/uploaded/')
+}
 export type SourcingTrendItem = {
   id: string
   platform: SourcingTrendPlatform

@@ -2,7 +2,7 @@ import sharp from 'sharp'
 import { readFile } from 'node:fs/promises'
 import { justoneCall } from '../justone/client'
 import type { JustoneCost } from '../../../shared/justone'
-import { parseSalesText, trendPlatformInfo, type SourcingTrendItem, type SourcingTrendPlatform } from '../../../shared/sourcingPick'
+import { downloadableImageUrl, parseSalesText, trendPlatformInfo, type SourcingTrendItem, type SourcingTrendPlatform } from '../../../shared/sourcingPick'
 
 /**
  * 1688 货源、抖音电商 / TikTok Shop 爆款参考：把 JustOneAPI 的返回整理成统一的行。
@@ -177,16 +177,19 @@ function tiktokItem(entry: any): SourcingTrendItem | null {
 }
 
 /**
- * 淘宝图片字段格式不固定（文档没有样例）：可能是完整地址、// 开头、http 明文、
- * "i4/123/O1CN..jpg" 这种路径，或只有文件名。全都转成 https 候选地址，界面打不开就换下一个。
+ * 淘宝图片字段：实测是 //g.search1.alicdn.com/img/bao/uploaded/i4/i3/… （该域名 https 证书对不上，
+ * 要换成 img.alicdn.com）；也兼容完整地址、http 明文、"i4/123/O1CN..jpg" 路径或只有文件名。
+ * 全都转成 https 候选地址，打不开就换下一个。
  */
-function taobaoImages(entry: any): string[] {
+export function taobaoImages(entry: any): string[] {
   const raw = [entry?.picUrlFull, entry?.picUrl, ...(Array.isArray(entry?.picUrlList) ? entry.picUrlList : [])].map((v) => str(v).trim()).filter(Boolean)
   const out: string[] = []
   for (const value of raw) {
-    if (/^\/\//.test(value)) out.push(`https:${value}`)
-    else if (/^https?:\/\//i.test(value)) out.push(value.replace(/^http:\/\//i, 'https://'))
-    else {
+    if (/^(https?:)?\/\//i.test(value)) {
+      const fixed = downloadableImageUrl(value)
+      out.push(fixed)
+      if (/^https:\/\/img\.alicdn\.com\//.test(fixed)) out.push(fixed.replace('https://img.alicdn.com/', 'https://gw.alicdn.com/'))
+    } else {
       const path = value.replace(/^\/+/, '')
       out.push(`https://img.alicdn.com/bao/uploaded/${path}`, `https://img.alicdn.com/imgextra/${path}`, `https://gw.alicdn.com/bao/uploaded/${path}`)
     }
@@ -194,7 +197,7 @@ function taobaoImages(entry: any): string[] {
   return [...new Set(out)]
 }
 
-function taobaoItem(entry: any): SourcingTrendItem | null {
+export function taobaoItem(entry: any): SourcingTrendItem | null {
   const id = str(entry?.itemId)
   if (!id) return null
   const price = Number(entry?.priceZKYuanDouble ?? entry?.discntPriceYuan ?? entry?.priceYuanDouble)
@@ -239,7 +242,7 @@ function xhsItem(card: any): SourcingTrendItem | null {
   }
 }
 
-function aliexpressItem(entry: any): SourcingTrendItem | null {
+export function aliexpressItem(entry: any): SourcingTrendItem | null {
   const item = entry?.item
   const id = str(item?.itemId)
   if (!id) return null
@@ -310,7 +313,7 @@ export async function searchTrend(input: { platform: SourcingTrendPlatform; keyw
     const model = res.data?.model || {}
     const list = Array.isArray(model.itemList) ? model.itemList : []
     // 淘宝图片字段格式没有文档样例，记一条原始值方便排查
-    if (list[0]) console.info('[sourcing] taobao image fields', JSON.stringify({ picUrl: list[0].picUrl, picUrlFull: list[0].picUrlFull, picUrlList: list[0].picUrlList }).slice(0, 400))
+    if (list[0]) console.info('[sourcing] taobao raw fields', JSON.stringify({ picUrl: list[0].picUrl, picUrlFull: list[0].picUrlFull, orderPayUV: list[0].orderPayUV, keys: Object.keys(list[0]) }).slice(0, 900))
     const items = list.map(taobaoItem).filter(Boolean) as SourcingTrendItem[]
     const totalPages = int(model?.page?.totalPages) ?? 0
     return { items, cost: res.cost, next: items.length && page < totalPages ? { page: String(page + 1) } : undefined }

@@ -38,6 +38,7 @@ import {
   emptyDataCost,
   isApiSource,
   API_SOURCE_PAGE,
+  downloadableImageUrl,
 } from '../../../shared/sourcingPick'
 import { justoneAccountUsage, justoneLocalUsage, justonePrices, justoneReady } from '../justone/client'
 import {
@@ -72,6 +73,24 @@ import {
 import { excelThumb, runPool, saveThumbnail } from './images'
 
 /** 从货源读出来的一行 */
+/** 下载商品图：地址先整理成能下载的（淘宝的 g.search*.alicdn.com 要换域名），打不开再试备用域名 */
+async function downloadImage(url: string): Promise<Buffer> {
+  const first = downloadableImageUrl(url)
+  const candidates = [first]
+  if (first.startsWith('https://img.alicdn.com/')) candidates.push(first.replace('https://img.alicdn.com/', 'https://gw.alicdn.com/'))
+  let lastError: unknown
+  for (const candidate of candidates) {
+    try {
+      const res = await fetch(candidate, { signal: AbortSignal.timeout(30_000) })
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      return Buffer.from(await res.arrayBuffer())
+    } catch (error) {
+      lastError = error
+    }
+  }
+  throw lastError
+}
+
 type RawRow = {
   rowKey: string
   title: string
@@ -639,7 +658,7 @@ class SourcingPickService {
           // 飞书附件地址要带应用令牌；Excel 里的图片链接直接下载
           const data = credentials
             ? await downloadFeishuFile(credentials, item.imageUrl!)
-            : Buffer.from(await (await fetch(item.imageUrl!)).arrayBuffer())
+            : await downloadImage(item.imageUrl!)
           const path = join(imageDir(runId), `${item.id}.jpg`)
           item.hash = (await saveThumbnail(data, path)).hash
           item.imagePath = path
