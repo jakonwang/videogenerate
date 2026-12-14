@@ -281,6 +281,9 @@ export type SourcingRunStatus = 'reading' | 'filtering' | 'scoring' | 'done' | '
 /** 这次挑款是从哪儿发起的：竞店分析定好方向后带过来的，会记下是哪次分析、哪个方向 */
 export type SourcingOrigin = { kind: 'shopBattle'; runId: string; directionId: string; label: string }
 
+/** 接口货源没读全：重试后还读不到的页、整家读不到的店 / 关键词 */
+export type SourcingReadGaps = { pages: number; items: number; entries: string[] }
+
 export type SourcingRun = {
   id: string
   name: string
@@ -304,6 +307,7 @@ export type SourcingRun = {
   aiCalls: number
   /** 读 1688 等平台数据的花费 */
   dataCost?: SourcingDataCost
+  readGaps?: SourcingReadGaps
   model?: string
   error?: string
   createdAt: number

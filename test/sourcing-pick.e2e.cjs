@@ -372,7 +372,7 @@ async function main() {
     await page.locator('[data-testid="sp-entries"]').waitFor()
     assert.equal(await page.locator('[data-testid="sp-entries"] li').count(), 3)
     assert.equal(await page.locator('[data-testid="sp-entries"] li.is-bad').count(), 1)
-    await page.locator('[data-testid="sp-limit-40"]').click()
+    await page.locator('[data-testid="sp-limit-100"]').click()
     await page.locator('[data-testid="sp-estimate"]', { hasText: '剩' }).waitFor()
     await page.screenshot({ path: join(shots, '08-douyin-multi-shop.png'), fullPage: true })
     const dyEstimate = await page.evaluate(() => window.api.sourcingPick.estimate({ source: { kind: 'douyinshop', input: 'https://haohuo.jinritemai.com/views/shop/index?id=111\n9 【小店】 https://haohuo.jinritemai.com/views/shop/index?id=222 复制打开\nhttps://example.com/not-a-shop', label: '', fields: { title: '名称', price: '单价', factory: '厂家', image: '图片', link: '链接', quantity: '', purchase: '' }, options: { limit: 40 } }, excludeFactories: [] }))

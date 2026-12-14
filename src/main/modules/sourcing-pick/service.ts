@@ -25,6 +25,7 @@ import {
   type SourcingProfile,
   type SourcingOrigin,
   type SourcingRun,
+  type SourcingReadGaps,
   type SourcingRunDetail,
   type SourcingSettings,
   type SourcingSource,
@@ -60,6 +61,8 @@ import {
   resolveTaobaoShop,
   searchTrend,
   fetchMarketSourcePage,
+  isTransientFailure,
+  withRetry,
   type PageResult,
 } from './platforms'
 import { effectiveModel, extractProfileTags, scoreBatch, sourcingVisionTarget } from './ai'
@@ -146,6 +149,10 @@ const API_COLUMNS: SourcingSourceColumn[] = [
 ]
 const API_FIELDS: SourcingFieldMap = { title: '名称', price: '单价', factory: '厂家', image: '图片', link: '链接', quantity: '', purchase: '' }
 const DEFAULT_API_LIMIT = 100
+/** 一次挑款所有店铺 / 关键词合计最多读多少款（再多下图和 AI 评分都太久） */
+const TOTAL_API_LIMIT = 5000
+/** 连着几页都读不到，就认为这家店暂时读不了 */
+const MAX_FAILED_STREAK = 3
 const apiKey = (source: ApiSourceInput) =>
   `${source.kind}|${source.options?.mode === 'image' ? 'image' : 'keyword'}|${source.input.trim()}`
 
@@ -448,20 +455,20 @@ class SourcingPickService {
     const value = source.input.trim()
     if (!cache) {
       if (source.kind === '1688shop') {
-        const info = await fetch1688ShopInfo(normalize1688ShopUrl(value), meter)
+        const info = await withRetry(() => fetch1688ShopInfo(normalize1688ShopUrl(value), meter))
         cache = { at: Date.now(), label: `1688 店铺 · ${info.name}`, pages: new Map(), named: true }
       } else if (source.kind === 'douyinshop') {
-        const shop = await resolveDouyinShop(value, meter)
+        const shop = await withRetry(() => resolveDouyinShop(value, meter))
         cache = { at: Date.now(), label: `抖音店铺 · ${shop.name || shop.id}`, pages: new Map(), shopId: shop.id, named: Boolean(shop.name) }
       } else if (source.kind === 'taobaoshop') {
-        const shop = await resolveTaobaoShop(value, meter)
+        const shop = await withRetry(() => resolveTaobaoShop(value, meter))
         // 详情里不一定有店名（实测 v7 没给），先用「卖家 ID」顶上，读到商品时有店名再换
         cache = { at: Date.now(), label: `淘宝店铺 · ${shop.name || `卖家 ${shop.id.split('|')[0]}`}`, pages: new Map(), shopId: shop.id, named: Boolean(shop.name) }
       } else if (source.kind === 'taobao' || source.kind === 'aliexpress') {
         cache = { at: Date.now(), label: `${API_SOURCE_PAGE[source.kind]!.name}搜索「${value}」`, pages: new Map() }
       } else if (source.options?.mode === 'image') {
         if (!existsSync(value)) throw new Error('找不到这张图片，请重新选择')
-        cache = { at: Date.now(), label: `1688 以图搜 · ${basename(value)}`, pages: new Map(), imgUrl: await convert1688Image(value, meter) }
+        cache = { at: Date.now(), label: `1688 以图搜 · ${basename(value)}`, pages: new Map(), imgUrl: await withRetry(() => convert1688Image(value, meter)) }
       } else {
         cache = { at: Date.now(), label: `1688 搜索「${value}」`, pages: new Map() }
       }
@@ -474,7 +481,7 @@ class SourcingPickService {
       if (hit) return hit
       let result: PageResult
       if (source.kind === 'douyinshop' || source.kind === 'taobaoshop') {
-        const shopPage = source.kind === 'douyinshop' ? await fetchDouyinShopPage(current.shopId!, page, meter) : await fetchTaobaoShopPage(current.shopId!, page, meter)
+        const shopPage = await withRetry(() => (source.kind === 'douyinshop' ? fetchDouyinShopPage(current.shopId!, page, meter) : fetchTaobaoShopPage(current.shopId!, page, meter)))
         // 链接里只有 ID 时，用读到的商品里带的店铺名补上
         if (!current.named && shopPage.shopName) {
           current.label = `${source.kind === 'douyinshop' ? '抖音' : '淘宝'}店铺 · ${shopPage.shopName}`
@@ -483,14 +490,15 @@ class SourcingPickService {
         const name = current.named || source.kind === 'taobaoshop' ? current.label.replace(/^\S+店铺 · /, '') : ''
         result = { ...shopPage, rows: shopPage.rows.map((row) => ({ ...row, factory: row.factory || name })) }
       } else {
-        result =
+        result = await withRetry(() =>
           source.kind === 'taobao' || source.kind === 'aliexpress'
-            ? await fetchMarketSourcePage(source.kind, value, page, meter)
+            ? fetchMarketSourcePage(source.kind, value, page, meter)
             : source.kind === '1688shop'
-              ? await fetch1688ShopPage(normalize1688ShopUrl(value), shopName, page, meter)
+              ? fetch1688ShopPage(normalize1688ShopUrl(value), shopName, page, meter)
               : current.imgUrl
-                ? await fetch1688ImagePage(current.imgUrl, page, undefined, meter)
-                : await fetch1688SearchPage(value, page, undefined, meter)
+                ? fetch1688ImagePage(current.imgUrl, page, undefined, meter)
+                : fetch1688SearchPage(value, page, undefined, meter),
+        )
       }
       current.pages.set(page, result)
       if (result.total !== undefined) current.remoteTotal = result.total
@@ -560,14 +568,17 @@ class SourcingPickService {
   }
 
   /** 读接口货源：每一项（每家店 / 每个关键词）各读前 limit 款，合在一起去重 */
-  private async readApiRows(source: SourcingSource, meter: CostMeter): Promise<{ label: string; rows: RawRow[] }> {
+  private async readApiRows(source: SourcingSource, meter: CostMeter): Promise<{ label: string; rows: RawRow[]; gaps?: SourcingReadGaps }> {
     const limit = Math.max(1, Math.min(2000, Math.floor(source.options?.limit || DEFAULT_API_LIMIT)))
     const list = this.apiEntries(source)
     const rows: RawRow[] = []
     const seen = new Set<string>()
     const labels: string[] = []
     const errors: string[] = []
+    let missedPages = 0
+    const pageSize = API_SOURCE_PAGE[source.kind]?.size || PAGE_SIZE_1688
     for (const entry of list) {
+      if (rows.length >= TOTAL_API_LIMIT) break
       try {
         const { cache, fetchPage } = await this.apiSource(entry, meter)
         if (cache.previewCost) {
@@ -575,17 +586,45 @@ class SourcingPickService {
           cache.previewCost = undefined
         }
         let taken = 0
-        for (let page = 1; taken < limit; page += 1) {
-          const result = await fetchPage(page)
+        const room = () => taken < limit && rows.length < TOTAL_API_LIMIT
+        const take = (result: PageResult) => {
           for (const row of result.rows) {
-            if (taken >= limit) break
+            if (!room()) break
             if (seen.has(row.rowKey)) continue
             seen.add(row.rowKey)
             rows.push(row)
             taken += 1
           }
+        }
+        // 每页已经重试过几次；还读不到就先跳过接着读后面的，最后再补读一遍，不让一页失败拖垮整家店
+        const failed: number[] = []
+        let streak = 0
+        for (let page = 1; room(); page += 1) {
+          const lastPage = cache.remoteTotal ? Math.ceil(cache.remoteTotal / pageSize) : 0
+          if (lastPage && page > lastPage) break
+          let result: PageResult
+          try {
+            result = await fetchPage(page)
+          } catch (error) {
+            if (!isTransientFailure(error)) throw error
+            failed.push(page)
+            if (++streak >= MAX_FAILED_STREAK) break
+            continue
+          }
+          streak = 0
+          take(result)
           if (!result.hasNext) break
         }
+        for (const page of failed) {
+          if (!room()) break
+          try {
+            take(await fetchPage(page))
+          } catch (error) {
+            if (!isTransientFailure(error)) throw error
+            missedPages += 1
+          }
+        }
+        if (!taken && failed.length) throw new Error('平台采集失败，请稍后重试')
         if (taken) labels.push(cache.label)
       } catch (error) {
         // 只填了一项就直接报错；多项时跳过读不到的那家，其余照常挑
@@ -595,11 +634,12 @@ class SourcingPickService {
       }
     }
     if (!rows.length && errors.length) throw new Error(`都没读到商品。${errors[0]}`)
-    return { label: source.label || this.combinedLabel(labels), rows }
+    const gaps = missedPages || errors.length ? { pages: missedPages, items: missedPages * pageSize, entries: errors } : undefined
+    return { label: source.label || this.combinedLabel(labels), rows, gaps }
   }
 
   /** 按用户确认过的列映射读货源（预览时读过的直接用缓存） */
-  private async readSourceRows(source: SourcingSource, meter = new CostMeter()): Promise<{ label: string; rows: RawRow[] }> {
+  private async readSourceRows(source: SourcingSource, meter = new CostMeter()): Promise<{ label: string; rows: RawRow[]; gaps?: SourcingReadGaps }> {
     if (isApiSource(source.kind)) return this.readApiRows(source, meter)
     const key = `${source.kind}|${source.input.trim()}`
     const cached = this.sourceCache.get(key)
@@ -703,7 +743,7 @@ class SourcingPickService {
         run.status = 'reading'
         run.stageText = '正在读取货源'
         const meter = new CostMeter()
-        let read: { label: string; rows: RawRow[] }
+        let read: { label: string; rows: RawRow[]; gaps?: SourcingReadGaps }
         try {
           read = await this.readSourceRows(run.source, meter)
         } finally {
@@ -711,6 +751,7 @@ class SourcingPickService {
         }
         const { label, rows } = read
         run.source.label ||= label
+        run.readGaps = read.gaps
         items = rows.map((row) => ({
           id: randomUUID(),
           rowKey: row.rowKey,
@@ -1011,7 +1052,8 @@ class SourcingPickService {
         const first = cache?.pages.get(1)
         if (!cache || !first || !first.rows.length) continue
         readAny = true
-        const entryTotal = first.hasNext ? Math.min(limit, cache.remoteTotal || limit) : Math.min(limit, first.rows.length)
+        const entryTotal = Math.min(TOTAL_API_LIMIT - total, first.hasNext ? Math.min(limit, cache.remoteTotal || limit) : Math.min(limit, first.rows.length))
+        if (entryTotal <= 0) break
         const pass = first.rows.filter((row) => {
           const price = parsePrice(row.priceText)
           if (input.maxPrice && price !== undefined && price > input.maxPrice) return false

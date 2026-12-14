@@ -183,9 +183,8 @@ export async function resolveDouyinShop(input: string, meter: CostMeter): Promis
 }
 
 export async function fetchDouyinShopPage(shopId: string, page: number, meter: CostMeter): Promise<PageResult & { shopName?: string }> {
-  // 实测（2026-12-14）同一家店偶尔连着两次采集失败、过会儿又好了（失败不收费），所以失败了再试一次
-  const call = () => justoneCall({ path: '/api/douyin-ec/get-shop-item-list/v1', params: { shopId, page: String(page) }, feature: 'sourcing' })
-  const res = await tryVersions([call, call])
+  // 采集失败的重试在外层（withRetry）统一做
+  const res = await justoneCall({ path: '/api/douyin-ec/get-shop-item-list/v1', params: { shopId, page: String(page) }, feature: 'sourcing' })
   meter.add(res.cost)
   const data = res.data && typeof res.data === 'object' ? res.data : {}
   if (typeof res.data === 'string' && res.data.trim()) throw new Error(`抖音返回：${res.data.trim().slice(0, 60)}`)
@@ -222,6 +221,33 @@ export function taobaoSellerFromImage(url: unknown): string {
 }
 
 const isUpstreamFailure = (error: unknown) => /采集失败|稍后重试|不支持该参数|参数错误|301|302/.test(error instanceof Error ? error.message : String(error))
+
+/**
+ * 临时失败：平台采集失败、超时、网络抖动。失败不收费，过一会儿再试多半就好
+ * （实测 2026-12-14：抖音店铺列表约一半请求「采集失败」，同一页多试几次基本都能拿到）。
+ * 参数错误、没权限这类一直会失败的不算。
+ */
+export const isTransientFailure = (error: unknown) =>
+  /采集失败|稍后重试|超时|timeout|网络|fetch failed|ECONNRESET|ETIMEDOUT|socket hang up|HTTP 5\d\d|返回异常/i.test(error instanceof Error ? error.message : String(error))
+
+let retryDelays = [1000, 2000, 4000, 6000]
+
+/** 仅测试使用：缩短重试间隔 */
+export function setSourcingRetryDelays(delays: number[]) {
+  retryDelays = delays
+}
+
+/** 临时失败就等一会儿再试，最多试 retryDelays.length + 1 次 */
+export async function withRetry<T>(fn: () => Promise<T>): Promise<T> {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return await fn()
+    } catch (error) {
+      if (attempt >= retryDelays.length || !isTransientFailure(error)) throw error
+      await new Promise((resolve) => setTimeout(resolve, retryDelays[attempt]))
+    }
+  }
+}
 
 /** 按顺序换着试几个版本：前一个采集失败（不收费）就换下一个；最后一个的错误往外抛 */
 async function tryVersions<T>(attempts: Array<() => Promise<T>>): Promise<T> {

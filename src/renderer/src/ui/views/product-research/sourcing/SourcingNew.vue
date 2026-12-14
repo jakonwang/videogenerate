@@ -83,7 +83,7 @@ const mapOpen = ref(false)
 const estimate = ref<{ total: number; afterFilter: number; aiCalls: number; data?: { calls: number; fen: number; points: number } } | null>(null)
 const searchMode = ref<'keyword' | 'image'>('keyword')
 const apiLimit = ref(100)
-const API_LIMITS = [40, 100, 200, 300]
+const API_LIMITS = [100, 300, 500, 1000, 2000]
 const trendOpen = ref(false)
 const isApi = computed(() => isApiSource(kind.value))
 const sourceOptions = computed<SourcingSource['options']>(() => (isApi.value ? { limit: apiLimit.value, mode: kind.value === '1688search' ? searchMode.value : undefined } : undefined))
@@ -581,6 +581,7 @@ onMounted(async () => {
               <div class="sp-seg sp-seg--sm">
                 <button v-for="n in API_LIMITS" :key="n" :class="{ 'is-on': apiLimit === n }" :data-testid="`sp-limit-${n}`" @click="apiLimit = n">{{ n }}</button>
               </div>
+              <small v-if="(preview.api.entries?.filter((e) => e.ok).length || 1) > 1" class="sp-limit__hint">合计最多 5000 款</small>
             </div>
             <div v-if="!fields.image" class="sp-err"><AlertCircle :size="14" style="flex: none; margin-top: 2px" /><span>没认出图片列，请在下面「列对应」里选</span></div>
             <button v-if="!preview.api" class="sp-toggle" @click="mapOpen = !mapOpen"><SlidersHorizontal :size="13" />列对应：{{ fields.image || '?' }} / {{ fields.title || '?' }} / {{ fields.price || '?' }} / {{ fields.factory || '?' }}<ChevronDown :size="13" /></button>
