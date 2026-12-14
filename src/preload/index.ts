@@ -24,7 +24,7 @@ import type { PcOverview } from '../shared/productCards'
 import type {
   SourcingOrigin, SourcingProfile, SourcingRun, SourcingRunDetail, SourcingSettings, SourcingSource, SourcingSourceKind,
   SourcingSourcePreview, SourcingTags, SourcingWriteBackInput, SourcingWriteBackResult,
-  SourcingDataCost, SourcingTrendItem, SourcingTrendPlatform,
+  SourcingDataCost, SourcingTrendItem, SourcingTrendPlatform, FeiguaStatus,
 } from '../shared/sourcingPick'
 import type { JustoneUsageSummary } from '../shared/justone'
 import type { BattleRun, BattleShopCandidate, FastmossStatus } from '../shared/shopBattle'
@@ -84,6 +84,9 @@ const api = {
     resume: (runId: string) => ipcRenderer.invoke('sourcingPick:resume', runId) as Promise<SourcingRun>,
     refill: (runId: string, limit?: number) => ipcRenderer.invoke('sourcingPick:refill', runId, limit) as Promise<SourcingRun>,
     cancel: (runId: string) => ipcRenderer.invoke('sourcingPick:cancel', runId) as Promise<boolean>,
+    feiguaStatus: () => ipcRenderer.invoke('sourcingPick:feiguaStatus') as Promise<FeiguaStatus>,
+    checkFeigua: () => ipcRenderer.invoke('sourcingPick:checkFeigua') as Promise<FeiguaStatus>,
+    openFeiguaLogin: () => ipcRenderer.invoke('sourcingPick:openFeiguaLogin') as Promise<FeiguaStatus>,
     removeRun: (runId: string) => ipcRenderer.invoke('sourcingPick:removeRun', runId) as Promise<boolean>,
     setPicked: (runId: string, ids: string[], picked: boolean) => ipcRenderer.invoke('sourcingPick:setPicked', runId, ids, picked) as Promise<SourcingRunDetail>,
     pickTop: (runId: string, n: number) => ipcRenderer.invoke('sourcingPick:pickTop', runId, n) as Promise<SourcingRunDetail>,

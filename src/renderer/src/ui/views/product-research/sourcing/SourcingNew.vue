@@ -2,7 +2,7 @@
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { takeSourcingIntent } from './sourcingIntent'
 import { battleIntent } from '../battle/battleIntent'
-import { ArrowLeft, Check, ChevronDown, Coins, FileSpreadsheet, Flame, Image as ImageIcon, ImagePlus, Inbox, Search, Link2, Loader2, Plus, Save, SlidersHorizontal, Sparkles, Store, Trash2, X, AlertCircle } from 'lucide-vue-next'
+import { ArrowLeft, Check, ChevronDown, Coins, FileSpreadsheet, Flame, Image as ImageIcon, ImagePlus, Inbox, Search, Link2, Loader2, LogIn, Plus, RefreshCw, Save, SlidersHorizontal, Sparkles, Store, Trash2, X, AlertCircle } from 'lucide-vue-next'
 import {
   emptySourcingTags,
   isApiSource,
@@ -20,6 +20,7 @@ import {
   type SourcingSourcePreview,
   type SourcingTagGroupKey,
   type SourcingTags,
+  type FeiguaStatus,
 } from '../../../../../../shared/sourcingPick'
 import SourcingFeishuDialog from './SourcingFeishuDialog.vue'
 import SourcingStepper, { type SourcingStep } from './SourcingStepper.vue'
@@ -36,6 +37,7 @@ const SOURCE_STYLE: Record<SourcingSourceKind, { color: string; mark: string }> 
   '1688shop': { color: '#ff6a00', mark: '16' },
   '1688search': { color: '#ff6a00', mark: '搜' },
   douyinshop: { color: '#fe2c55', mark: '抖' },
+  feigua: { color: '#16b364', mark: '瓜' },
   taobaoshop: { color: '#ff5000', mark: '店' },
   taobao: { color: '#ff5000', mark: '淘' },
   aliexpress: { color: '#e62e04', mark: 'Ali' },
@@ -84,6 +86,14 @@ const estimate = ref<{ total: number; afterFilter: number; aiCalls: number; data
 const searchMode = ref<'keyword' | 'image'>('keyword')
 const apiLimit = ref(100)
 const API_LIMITS = [100, 300, 500, 1000, 2000]
+/** 飞瓜每页 50 款、一页约 12 秒，共享号有次数限制：选多了提醒一下要多久、多少次 */
+const feiguaLoad = computed(() => {
+  if (kind.value !== 'feigua') return null
+  const words = Math.max(1, preview.value?.api?.entries?.filter((e) => e.ok).length || entryCount.value || 1)
+  const pages = words * Math.ceil(apiLimit.value / 50)
+  const minutes = Math.max(1, Math.round((pages * 12) / 60))
+  return { pages, minutes, heavy: apiLimit.value > 500 }
+})
 const trendOpen = ref(false)
 const isApi = computed(() => isApiSource(kind.value))
 const sourceOptions = computed<SourcingSource['options']>(() => (isApi.value ? { limit: apiLimit.value, mode: kind.value === '1688search' ? searchMode.value : undefined } : undefined))
@@ -97,6 +107,7 @@ const SOURCE_PLACEHOLDER: Record<string, string> = {
   '1688search': '一行一个关键词，如：\n锆石 蝴蝶 戒指 开口\n珍珠 耳钉',
   taobao: '一行一个关键词，如：\n珍珠耳环 法式\n蝴蝶结 发夹',
   aliexpress: '一行一个英文关键词，如：\npearl earrings\nbutterfly ring',
+  feigua: '一行一个关键词，如：\n手链 女\n蝴蝶结 发夹',
 }
 /** 填了几项（每家店 / 每个关键词都要单独读） */
 const entryCount = computed(() => (isApi.value ? splitSourceEntries(kind.value, sourceInput.value, kind.value === '1688search' ? searchMode.value : undefined).length : 0))
@@ -106,6 +117,34 @@ const platformName = computed(() => API_SOURCE_PAGE[kind.value]?.name || '')
 const PAGE_YUAN: Partial<Record<SourcingSourceKind, string>> = { '1688shop': '0.10', '1688search': '0.10', douyinshop: '0.20', taobaoshop: '0.20', taobao: '0.20', aliexpress: '0.20' }
 const starting = ref(false)
 const feishuOpen = ref(false)
+
+// ===== 飞瓜登录状态（用户自己的飞瓜，在电脑上登录） =====
+const feigua = ref<FeiguaStatus | null>(null)
+const feiguaBusy = ref(false)
+async function loadFeigua(fresh = false) {
+  feiguaBusy.value = true
+  try {
+    feigua.value = fresh ? await api.checkFeigua() : await api.feiguaStatus()
+  } catch (error) {
+    feigua.value = { loggedIn: false, checkedAt: Date.now(), error: errorText(error) }
+  } finally {
+    feiguaBusy.value = false
+  }
+}
+async function loginFeigua() {
+  feiguaBusy.value = true
+  try {
+    feigua.value = await api.openFeiguaLogin()
+    if (feigua.value.loggedIn) emit('notify', '飞瓜已登录', 'success')
+  } catch (error) {
+    emit('notify', errorText(error), 'error')
+  } finally {
+    feiguaBusy.value = false
+  }
+}
+watch(kind, (value) => {
+  if (value === 'feigua' && !feigua.value) void loadFeigua()
+})
 
 const tagCount = computed(() => SOURCING_TAG_GROUPS.reduce((sum, group) => sum + draft.tags[group.key].filter((tag) => tag.on).length, 0))
 const hasTags = computed(() => SOURCING_TAG_GROUPS.some((group) => draft.tags[group.key].length))
@@ -539,6 +578,26 @@ onMounted(async () => {
               </div>
             </div>
           </div>
+          <div v-else-if="kind === 'feigua'">
+            <div class="sp-feigua" :class="{ 'is-ok': feigua?.loggedIn, 'is-bad': feigua && !feigua.loggedIn }" data-testid="sp-feigua-status">
+              <Loader2 v-if="feiguaBusy" :size="14" class="prd-spin" /><Check v-else-if="feigua?.loggedIn" :size="14" /><AlertCircle v-else :size="14" />
+              <span v-if="feiguaBusy && !feigua">正在看飞瓜登录了没有…</span>
+              <span v-else-if="feigua?.loggedIn">飞瓜已登录<template v-if="feigua.level">（{{ feigua.level }}）</template><template v-if="feigua.expiresText"> · 到期 {{ feigua.expiresText }}</template></span>
+              <span v-else>{{ feigua?.error || '飞瓜还没登录' }}</span>
+              <div class="sp-feigua__btns">
+                <button class="prd-btn prd-btn--ghost prd-btn--sm" :disabled="feiguaBusy" title="重新检查" @click="loadFeigua(true)"><RefreshCw :size="12" /></button>
+                <button class="prd-btn prd-btn--sm" :class="feigua?.loggedIn ? 'prd-btn--ghost' : 'prd-btn--outline'" :disabled="feiguaBusy" data-testid="sp-feigua-login" @click="loginFeigua"><LogIn :size="12" />{{ feigua?.loggedIn ? '重新登录' : '登录飞瓜' }}</button>
+              </div>
+            </div>
+            <div class="sp-label"><b>飞瓜搜索关键词</b>搜全抖音的商品，按近 30 天销量从高到低读，可以一次填多个，一行一个</div>
+            <div class="sp-multi">
+              <textarea v-model="sourceInput" class="sp-textarea" rows="2" :placeholder="SOURCE_PLACEHOLDER.feigua" data-testid="sp-feigua-input" @keydown.ctrl.enter="readSource" />
+              <div class="sp-multi__bar">
+                <span :class="{ 'is-warn': rawLineCount > MAX_SOURCE_ENTRIES }">{{ rawLineCount > MAX_SOURCE_ENTRIES ? `最多 ${MAX_SOURCE_ENTRIES} 个，多出的不搜` : entryCount > 1 ? `${entryCount} 个关键词，会合在一起挑` : 'Ctrl + 回车 搜索' }}</span>
+                <button class="prd-btn prd-btn--outline" :disabled="previewing || !sourceInput.trim()" data-testid="sp-read" @click="readSource"><Loader2 v-if="previewing" :size="14" class="prd-spin" /><Search v-else :size="14" />搜索</button>
+              </div>
+            </div>
+          </div>
           <div v-else-if="kind === 'excel'">
             <div class="sp-label"><b>Excel 表格</b></div>
             <div class="sp-inline">
@@ -552,6 +611,7 @@ onMounted(async () => {
             <span v-if="kind === 'feishu'">在飞书里打开要挑的那张表，复制地址粘贴到上面，点「读取」。会自动认出图片、名称、单价、厂家这些列。</span>
             <span v-else-if="kind === 'excel'">选一个 Excel 文件，第一行是表头。会自动认出图片、名称、单价、厂家这些列。</span>
             <span v-else-if="kind === 'douyinshop' || kind === 'taobaoshop'">读取{{ platformName }}数据按页收费（每页约 {{ API_SOURCE_PAGE[kind]?.size }} 款约 ¥{{ PAGE_YUAN[kind] }}），每家店先读第 1 页给你看，开始挑款时再读剩下的。粘商品链接时会多查一次商品详情来找到店铺。这里是零售价，进货价一般更低；相同内容 24 小时内重复读取免费。</span>
+            <span v-else-if="kind === 'feigua'">读的是你自己登录的飞瓜页面，不扣点。每页 50 款，带价格、近 30 天销量、店铺和抖音链接；翻页之间会停几秒，每个关键词先读第 1 页给你看。共享账号有次数限制，每读一页算一次搜索，建议先读 100–500 款。</span>
             <span v-else-if="kind === 'taobao' || kind === 'aliexpress'">读取{{ kind === 'taobao' ? '淘宝' : ' AliExpress ' }}数据按页收费（每页约 {{ PAGE_HINT }} 款约 ¥0.20），每个关键词先读第 1 页给你看，开始挑款时再读剩下的。这里是零售价，进货价一般更低；相同内容 24 小时内重复读取免费。</span>
             <span v-else>读取 1688 数据按页收费（每页 {{ PAGE_HINT }} 款约 ¥0.10），每一项先读第 1 页给你看，开始挑款时再读剩下的。相同内容 24 小时内重复读取免费。</span>
           </div>
@@ -582,6 +642,10 @@ onMounted(async () => {
                 <button v-for="n in API_LIMITS" :key="n" :class="{ 'is-on': apiLimit === n }" :data-testid="`sp-limit-${n}`" @click="apiLimit = n">{{ n }}</button>
               </div>
               <small v-if="(preview.api.entries?.filter((e) => e.ok).length || 1) > 1" class="sp-limit__hint">合计最多 5000 款</small>
+            </div>
+            <div v-if="feiguaLoad" class="sp-feigua-load" :class="{ 'is-warn': feiguaLoad.heavy }" data-testid="sp-feigua-load">
+              <AlertCircle v-if="feiguaLoad.heavy" :size="13" />
+              <span>要翻飞瓜 {{ feiguaLoad.pages }} 页（约 {{ feiguaLoad.minutes }} 分钟），每页算一次搜索<template v-if="feiguaLoad.heavy">；共享号次数有限，读太多可能被限次，限次后会停下并保留已读到的款</template></span>
             </div>
             <div v-if="!fields.image" class="sp-err"><AlertCircle :size="14" style="flex: none; margin-top: 2px" /><span>没认出图片列，请在下面「列对应」里选</span></div>
             <button v-if="!preview.api" class="sp-toggle" @click="mapOpen = !mapOpen"><SlidersHorizontal :size="13" />列对应：{{ fields.image || '?' }} / {{ fields.title || '?' }} / {{ fields.price || '?' }} / {{ fields.factory || '?' }}<ChevronDown :size="13" /></button>

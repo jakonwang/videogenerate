@@ -35,7 +35,7 @@ export type SourcingProfile = {
   updatedAt: number
 }
 
-export type SourcingSourceKind = 'feishu' | 'excel' | '1688shop' | '1688search' | 'douyinshop' | 'taobaoshop' | 'taobao' | 'aliexpress'
+export type SourcingSourceKind = 'feishu' | 'excel' | '1688shop' | '1688search' | 'douyinshop' | 'feigua' | 'taobaoshop' | 'taobao' | 'aliexpress'
 
 export const SOURCING_SOURCE_KINDS: Array<{ kind: SourcingSourceKind; label: string; hint: string; ready: boolean }> = [
   { kind: 'feishu', label: '飞书表格', hint: '多维表格链接', ready: true },
@@ -43,6 +43,7 @@ export const SOURCING_SOURCE_KINDS: Array<{ kind: SourcingSourceKind; label: str
   { kind: '1688shop', label: '1688 店铺', hint: '店铺链接，可填多家', ready: true },
   { kind: '1688search', label: '1688 搜索', hint: '关键词 / 以图搜同款', ready: true },
   { kind: 'douyinshop', label: '抖音店铺', hint: '店铺链接，可填多家', ready: true },
+  { kind: 'feigua', label: '飞瓜搜索', hint: '关键词，搜全抖音按销量读', ready: true },
   { kind: 'taobaoshop', label: '淘宝店铺', hint: '店铺 / 商品链接，可填多家', ready: true },
   { kind: 'taobao', label: '淘宝搜索', hint: '关键词，按销量读', ready: true },
   { kind: 'aliexpress', label: 'AliExpress', hint: '关键词，按销量读（美元价）', ready: true },
@@ -55,6 +56,8 @@ export const API_SOURCE_PAGE: Partial<Record<SourcingSourceKind, { size: number;
   // 实测（2026-12-14）：抖音店铺一页 10 款，淘宝店铺 v3 一页 40 款
   douyinshop: { size: 10, path: '/api/douyin-ec/get-shop-item-list/v1', name: '抖音' },
   taobaoshop: { size: 40, path: '/api/taobao/get-shop-item-list/v3', name: '淘宝' },
+  // 飞瓜不走数据网关：读用户自己登录的飞瓜页面，不扣点；页面每页设成 50 款
+  feigua: { size: 50, path: 'feigua', name: '飞瓜' },
   taobao: { size: 20, path: '/api/taobao/search-item-list/v1', name: '淘宝' },
   aliexpress: { size: 20, path: '/api/aliexpress/search-products/v1', name: 'AliExpress' },
 }
@@ -195,6 +198,9 @@ export const addDataCost = (a: SourcingDataCost, b: SourcingDataCost): SourcingD
   cached: a.cached + b.cached,
 })
 export const isApiSource = (kind: SourcingSourceKind) => Boolean(API_SOURCE_PAGE[kind])
+
+/** 飞瓜读取状态（用户自己的飞瓜共享账号，在电脑上登录） */
+export type FeiguaStatus = { loggedIn: boolean; checkedAt: number; level?: string; expiresText?: string; error?: string }
 
 /** 爆款参考：从销量高的平台抓爆款当样图 */
 export type SourcingTrendPlatform = 'tiktok-shop' | 'taobao' | 'xiaohongshu-ec' | 'douyin-ec' | 'aliexpress' | 'amazon'

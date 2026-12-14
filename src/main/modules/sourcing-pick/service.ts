@@ -393,7 +393,7 @@ class SourcingPickService {
 
   async previewSource(input: { kind: SourcingSourceKind; input: string; options?: SourcingSource['options'] }): Promise<SourcingSourcePreview> {
     const value = input.input.trim()
-    if (!value) throw new Error(input.kind === 'excel' ? '请选择 Excel 文件' : isShopSource(input.kind) ? `请粘贴${API_SOURCE_PAGE[input.kind]?.name || ''}店铺链接` : input.kind === '1688search' || input.kind === 'taobao' || input.kind === 'aliexpress' ? (input.options?.mode === 'image' ? '请选择一张商品图' : '请输入关键词') : '请粘贴链接')
+    if (!value) throw new Error(input.kind === 'excel' ? '请选择 Excel 文件' : isShopSource(input.kind) ? `请粘贴${API_SOURCE_PAGE[input.kind]?.name || ''}店铺链接` : input.kind === '1688search' || input.kind === 'taobao' || input.kind === 'aliexpress' || input.kind === 'feigua' ? (input.options?.mode === 'image' ? '请选择一张商品图' : '请输入关键词') : '请粘贴链接')
     if (isApiSource(input.kind)) return this.previewApi({ kind: input.kind, input: value, options: input.options })
     if (input.kind === 'feishu') {
       const { table, fields, records, columns } = await this.readFeishu(value)
@@ -429,6 +429,8 @@ class SourcingPickService {
   // ===== 1688 等接口货源 =====
 
   private async pagePrice(kind: SourcingSourceKind, mode?: string) {
+    // 飞瓜读的是用户自己的飞瓜页面，不扣点
+    if (kind === 'feigua') return { fen: 0, points: 0 }
     const path = kind === '1688search' && mode === 'image' ? '/api/1688/search-item-by-image/v1' : API_SOURCE_PAGE[kind]?.path || '/api/1688/search-item-list/v2'
     const prices = await justonePrices()
     const price = prices.prices.find((item) => item.path === path)
@@ -449,7 +451,7 @@ class SourcingPickService {
   }
 
   /** 拿到（或建好）某一项货源的分页读取器 */
-  private async apiSource(source: ApiSourceInput, meter: CostMeter) {
+  private async apiSource(source: ApiSourceInput, meter: CostMeter, stopped?: () => boolean) {
     const key = apiKey(source)
     let cache = this.apiCache.get(key)
     if (cache && Date.now() - cache.at > SOURCE_CACHE_MS) cache = undefined
@@ -465,7 +467,7 @@ class SourcingPickService {
         const shop = await withRetry(() => resolveTaobaoShop(value, meter))
         // 详情里不一定有店名（实测 v7 没给），先用「卖家 ID」顶上，读到商品时有店名再换
         cache = { at: Date.now(), label: `淘宝店铺 · ${shop.name || `卖家 ${shop.id.split('|')[0]}`}`, pages: new Map(), shopId: shop.id, named: Boolean(shop.name) }
-      } else if (source.kind === 'taobao' || source.kind === 'aliexpress') {
+      } else if (source.kind === 'taobao' || source.kind === 'aliexpress' || source.kind === 'feigua') {
         cache = { at: Date.now(), label: `${API_SOURCE_PAGE[source.kind]!.name}搜索「${value}」`, pages: new Map() }
       } else if (source.options?.mode === 'image') {
         if (!existsSync(value)) throw new Error('找不到这张图片，请重新选择')
@@ -481,7 +483,11 @@ class SourcingPickService {
       const hit = current.pages.get(page)
       if (hit) return hit
       let result: PageResult
-      if (source.kind === 'douyinshop' || source.kind === 'taobaoshop') {
+      if (source.kind === 'feigua') {
+        // 只在电脑端加载（用到 Electron 窗口）；服务器引擎上会提示到电脑端读取
+        const { fetchFeiguaPage } = await import('./feigua')
+        result = await fetchFeiguaPage(value, page, stopped)
+      } else if (source.kind === 'douyinshop' || source.kind === 'taobaoshop') {
         const shopPage = await withRetry(() => (source.kind === 'douyinshop' ? fetchDouyinShopPage(current.shopId!, page, meter) : fetchTaobaoShopPage(current.shopId!, page, meter)))
         // 链接里只有 ID 时，用读到的商品里带的店铺名补上
         if (!current.named && shopPage.shopName) {
@@ -513,14 +519,15 @@ class SourcingPickService {
   }
 
   private async previewApi(source: ApiSourceInput): Promise<SourcingSourcePreview> {
-    if (!justoneReady()) throw new Error(`读取${API_SOURCE_PAGE[source.kind]?.name || ''}数据要先登录 Klipmill 账号（按次扣点，相同内容 24 小时内重复读取免费）`)
+    if (source.kind !== 'feigua' && !justoneReady()) throw new Error(`读取${API_SOURCE_PAGE[source.kind]?.name || ''}数据要先登录 Klipmill 账号（按次扣点，相同内容 24 小时内重复读取免费）`)
     const list = this.apiEntries(source)
     const meter = new CostMeter()
     const results: SourcingSourceEntry[] = []
     const firstRows: PageResult['rows'][] = []
     /** 同一家店填了两次（比如一次粘商品链接、一次填店铺 ID）：平台总数只算一次 */
     const sameShop: string[] = []
-    await runPool(list, ENTRY_CONCURRENCY, async (entry, index) => {
+    // 飞瓜只有一个页面窗口，关键词一个一个读
+    await runPool(list, source.kind === 'feigua' ? 1 : ENTRY_CONCURRENCY, async (entry, index) => {
       const entryMeter = new CostMeter()
       try {
         const { cache, fetchPage } = await this.apiSource(entry, entryMeter)
@@ -587,7 +594,7 @@ class SourcingPickService {
       entryIndex += 1
       if (rows.length >= TOTAL_API_LIMIT) break
       try {
-        const { cache, fetchPage } = await this.apiSource(entry, meter)
+        const { cache, fetchPage } = await this.apiSource(entry, meter, watch.stopped)
         if (cache.previewCost) {
           meter.addTotal(cache.previewCost)
           cache.previewCost = undefined
@@ -607,6 +614,8 @@ class SourcingPickService {
         // 每页已经重试过几次；还读不到就先跳过接着读后面的，最后再补读一遍，不让一页失败拖垮整家店
         const failed: number[] = []
         let streak = 0
+        /** 读到一半遇到次数用完、没权限这类错误：已经读到的留下，这一项就读到这里 */
+        let cutShort = ''
         for (let page = 1; room(); page += 1) {
           const lastPage = cache.remoteTotal ? Math.ceil(cache.remoteTotal / pageSize) : 0
           if (lastPage && page > lastPage) break
@@ -615,7 +624,11 @@ class SourcingPickService {
           try {
             result = await fetchPage(page)
           } catch (error) {
-            if (!isTransientFailure(error)) throw error
+            if (!isTransientFailure(error)) {
+              if (!taken || errorText(error) === 'CANCELLED') throw error
+              cutShort = errorText(error)
+              break
+            }
             failed.push(page)
             if (++streak >= MAX_FAILED_STREAK) break
             continue
@@ -624,7 +637,7 @@ class SourcingPickService {
           take(result)
           if (!result.hasNext) break
         }
-        for (const page of failed) {
+        for (const page of cutShort ? [] : failed) {
           if (!room()) break
           checkStop()
           try {
@@ -636,6 +649,7 @@ class SourcingPickService {
         }
         if (!taken && failed.length) throw new Error('平台采集失败，请稍后重试')
         if (taken) labels.push(cache.label)
+        if (cutShort) errors.push(`${entry.input.slice(0, 40)}：读到 ${taken} 款后停了，${cutShort}`)
       } catch (error) {
         if (errorText(error) === 'CANCELLED') throw error
         // 只填了一项就直接报错；多项时跳过读不到的那家，其余照常挑
@@ -738,6 +752,24 @@ class SourcingPickService {
     await this.saveRuns()
     void this.execute(runId, true)
     return run
+  }
+
+  // ===== 飞瓜登录（只在电脑端） =====
+
+  async feiguaStatus() {
+    const { feiguaStatus, checkFeiguaLogin } = await import('./feigua')
+    const status = feiguaStatus()
+    return status.checkedAt ? status : checkFeiguaLogin()
+  }
+
+  async checkFeigua() {
+    const { checkFeiguaLogin } = await import('./feigua')
+    return checkFeiguaLogin()
+  }
+
+  async openFeiguaLogin() {
+    const { openFeiguaLogin } = await import('./feigua')
+    return openFeiguaLogin()
   }
 
   async cancel(runId: string) {

@@ -306,7 +306,7 @@ onBeforeUnmount(() => {
 
     <div v-if="run.readGaps && !running" class="sp-progress" data-testid="sp-read-gaps">
       <AlertCircle :size="16" />
-      <span>货源没读全：<template v-if="run.readGaps.pages">有 {{ run.readGaps.pages }} 页（约 {{ run.readGaps.items }} 款）平台一直采集失败</template><template v-if="run.readGaps.pages && run.readGaps.entries.length">；</template><template v-if="run.readGaps.entries.length">{{ run.readGaps.entries.length }} 项没读到（{{ run.readGaps.entries.join('；') }}）</template>。读不到的不收费，过一会儿点右上角「补读货源」可以补上</span>
+      <span>货源没读全：<template v-if="run.readGaps.pages">有 {{ run.readGaps.pages }} 页（约 {{ run.readGaps.items }} 款）平台一直采集失败</template><template v-if="run.readGaps.pages && run.readGaps.entries.length">；</template><template v-if="run.readGaps.entries.length">{{ run.readGaps.entries.length }} 项没读全（{{ run.readGaps.entries.join('；') }}）</template>。读不到的不收费，过一会儿点右上角「补读货源」可以补上</span>
     </div>
 
     <div class="sp-kpis">

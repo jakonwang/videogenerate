@@ -82,6 +82,8 @@ async function addToResearch(runId: string) {
 
 const pass = <K extends keyof SourcingPick>(method: K) => ((...args: unknown[]) => engine(method, args)) as SourcingPick[K]
 
+const WEB_FEIGUA = { loggedIn: false, checkedAt: 0, error: '飞瓜搜索要用你电脑上登录的飞瓜，请在电脑端读取' }
+
 export const sourcingPickWeb = {
   getSettings: pass('getSettings'),
   saveSettings: pass('saveSettings'),
@@ -100,6 +102,10 @@ export const sourcingPickWeb = {
   resume: pass('resume'),
   refill: pass('refill'),
   cancel: pass('cancel'),
+  // 飞瓜搜索要用电脑上登录的飞瓜，网页上不能读
+  feiguaStatus: (async () => WEB_FEIGUA) as SourcingPick['feiguaStatus'],
+  checkFeigua: (async () => WEB_FEIGUA) as SourcingPick['checkFeigua'],
+  openFeiguaLogin: (async () => { throw new Error(WEB_FEIGUA.error) }) as SourcingPick['openFeiguaLogin'],
   removeRun: pass('removeRun'),
   setPicked: pass('setPicked'),
   pickTop: pass('pickTop'),

@@ -114,6 +114,8 @@ async function startMock() {
         if (p === '/api/1688/search-item-list/v2') {
           const pageNo = Number(url.searchParams.get('page') || 1)
           assert.equal(url.searchParams.get('pageSize'), '20', '1688 每页最多 20')
+          // calls.cutAt：从这一页起点数不足（不是临时失败，重试也没用）
+          if (calls.cutAt && url.searchParams.get('keyword') === '项链' && pageNo >= calls.cutAt) return json({ code: 999, message: '点数不足', data: null })
           // calls.slow：模拟店里货很多、每页要读一会儿，用来测补读中途能停
           const reply = () => json({ code: 0, data: { page: pageNo, total_count: calls.slow ? 5000 : 150, has_next_page: calls.slow || pageNo < 8, items: Array.from({ length: 20 }, (_, i) => {
             const n = (pageNo - 1) * 20 + i
@@ -433,6 +435,20 @@ async function main() {
     await page.waitForTimeout(1000)
     assert.equal(mock.calls.justone['/api/1688/search-item-list/v2'], pagesAtStop, '停下后不再请求')
     mock.calls.slow = false
+
+    // ===== 读到一半点数不足：已经读到的款留下，照常预筛、评分，结果页提示没读全 =====
+    mock.calls.cutAt = 3
+    const cutRun = await page.evaluate((profileId) => window.api.sourcingPick.start({ profileId, source: { kind: '1688search', input: '项链', label: '', fields: { title: '名称', price: '单价', factory: '厂家', image: '图片', link: '链接', quantity: '', purchase: '' }, options: { limit: 300 } } }), refilled.run.profileId)
+    for (let i = 0; i < 360; i += 1) {
+      const status = await page.evaluate(async (id) => (await window.api.sourcingPick.listRuns()).find((item) => item.id === id)?.status, cutRun.id)
+      if (!['reading', 'filtering', 'scoring'].includes(status)) break
+      await page.waitForTimeout(500)
+    }
+    const cut = (await page.evaluate((id) => window.api.sourcingPick.getRun(id), cutRun.id)).run
+    assert.notEqual(cut.status, 'failed', cut.error)
+    assert.equal(cut.total, 40, '前 2 页 40 款留下')
+    assert.match(cut.readGaps?.entries?.[0] || '', /读到 40 款后停了，点数不足/)
+    mock.calls.cutAt = 0
     assert.deepEqual(errors, [])
     console.log('sourcing-pick e2e ok', shots)
   } catch (error) {
