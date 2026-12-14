@@ -41,6 +41,8 @@ export const JUSTONE_DEFAULT_ENDPOINTS: JustoneEndpoint[] = [
   { path: '/api/1688/convert-image/v1', label: '1688 · 图片转换（以图搜前一步）', fen: 10, cacheHours: 168, method: 'POST', enabled: true },
   { path: '/api/1688/search-item-by-image/v1', label: '1688 · 以图搜同款', fen: 10, cacheHours: 24, method: 'GET', enabled: true },
   { path: '/api/1688/get-item-detail/v2', label: '1688 · 商品详情', fen: 10, cacheHours: 72, method: 'GET', enabled: true },
+  // 一键上新采集 1688 详情图（v2 详情不带详情图）；单价按偏高估，以后台为准
+  { path: '/api/1688/get-item-description-images/v1', label: '1688 · 详情图', fen: 10, cacheHours: 72, method: 'GET', enabled: true },
   { path: '/api/douyin-ec/search-item-list/v1', label: '抖音电商 · 关键词搜索', fen: 25, cacheHours: 24, method: 'GET', enabled: true },
   { path: '/api/douyin-ec/get-item-detail/v2', label: '抖音电商 · 商品详情', fen: 18, cacheHours: 72, method: 'GET', enabled: true },
   { path: '/api/douyin-ec/get-shop-item-list/v1', label: '抖音电商 · 店铺商品', fen: 20, cacheHours: 24, method: 'GET', enabled: true },
@@ -48,6 +50,9 @@ export const JUSTONE_DEFAULT_ENDPOINTS: JustoneEndpoint[] = [
   { path: '/api/tiktok-shop/get-product-detail/v1', label: 'TikTok Shop · 商品详情', fen: 10, cacheHours: 72, method: 'GET', enabled: true },
   // 二期：单价未在控制台核对，按偏高估；以后台填的为准
   { path: '/api/taobao/search-item-list/v1', label: '淘宝天猫 · 关键词搜索', fen: 20, cacheHours: 24, method: 'GET', enabled: true },
+  // 挑货源 · 淘宝店铺：单价未在控制台核对，按偏高估；以后台填的为准
+  { path: '/api/taobao/get-shop-item-list/v1', label: '淘宝天猫 · 店铺商品', fen: 20, cacheHours: 24, method: 'GET', enabled: true },
+  { path: '/api/taobao/get-item-detail/v1', label: '淘宝天猫 · 商品详情（找店铺）', fen: 20, cacheHours: 168, method: 'GET', enabled: true },
   { path: '/api/xiaohongshu-ec/search-products/v1', label: '小红书电商 · 关键词搜索', fen: 20, cacheHours: 24, method: 'GET', enabled: true },
   { path: '/api/aliexpress/search-products/v1', label: 'AliExpress · 关键词搜索', fen: 20, cacheHours: 24, method: 'GET', enabled: true },
   { path: '/api/shopee/search-item-list/v1', label: 'Shopee · 关键词搜索', fen: 20, cacheHours: 24, method: 'GET', enabled: true },
@@ -106,6 +111,10 @@ export function normalizeJustoneSettings(input: unknown): JustoneSettings {
       method: item.method === 'POST' ? 'POST' : 'GET',
       enabled: item.enabled !== false,
     })
+  }
+  // 后台存过的接口表不会自动带上后来新增的默认接口：缺的补上（不想用就在后台关掉，不是删掉）
+  if (Array.isArray(src.endpoints)) {
+    for (const item of base.endpoints) if (!endpoints.some((entry) => entry.path === item.path)) endpoints.push({ ...item })
   }
   return {
     enabled: src.enabled !== false,
