@@ -51,7 +51,12 @@ export const JUSTONE_DEFAULT_ENDPOINTS: JustoneEndpoint[] = [
   // 二期：单价未在控制台核对，按偏高估；以后台填的为准
   { path: '/api/taobao/search-item-list/v1', label: '淘宝天猫 · 关键词搜索', fen: 20, cacheHours: 24, method: 'GET', enabled: true },
   // 挑货源 · 淘宝店铺：单价未在控制台核对，按偏高估；以后台填的为准
+  // 2026-12-14 看 JustOneAPI 接口健康：店铺列表 v3 成功率 100%，v1 只有两成；详情 v7/v6/v1 都不稳，按顺序换着试（失败不收费）
+  { path: '/api/taobao/get-shop-item-list/v3', label: '淘宝天猫 · 店铺商品（v3）', fen: 20, cacheHours: 24, method: 'GET', enabled: true },
+  { path: '/api/taobao/get-shop-item-list/v5', label: '淘宝天猫 · 店铺商品（v5）', fen: 20, cacheHours: 24, method: 'GET', enabled: true },
   { path: '/api/taobao/get-shop-item-list/v1', label: '淘宝天猫 · 店铺商品', fen: 20, cacheHours: 24, method: 'GET', enabled: true },
+  { path: '/api/taobao/get-item-detail/v7', label: '淘宝天猫 · 商品详情 v7（找店铺）', fen: 20, cacheHours: 168, method: 'GET', enabled: true },
+  { path: '/api/taobao/get-item-detail/v6', label: '淘宝天猫 · 商品详情 v6（找店铺）', fen: 20, cacheHours: 168, method: 'GET', enabled: true },
   { path: '/api/taobao/get-item-detail/v1', label: '淘宝天猫 · 商品详情（找店铺）', fen: 20, cacheHours: 168, method: 'GET', enabled: true },
   { path: '/api/xiaohongshu-ec/search-products/v1', label: '小红书电商 · 关键词搜索', fen: 20, cacheHours: 24, method: 'GET', enabled: true },
   { path: '/api/aliexpress/search-products/v1', label: 'AliExpress · 关键词搜索', fen: 20, cacheHours: 24, method: 'GET', enabled: true },
