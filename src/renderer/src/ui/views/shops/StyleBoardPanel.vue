@@ -307,10 +307,11 @@ const advice = computed(() => {
 .sb-panel__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .sb-panel__head > span { font-size: 12px; color: var(--theme-text-muted); }
 .sb-panel__none { margin: auto; padding: 24px 0; font-size: 12.5px; color: var(--theme-text-muted); }
-.sb-bars { flex: 1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; min-height: 176px; }
-.sb-bar { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.sb-bars { flex: 1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: end; gap: 10px; min-height: 176px; }
+/* 按钮在桌面端内核里不会把拉伸后的高度交给内部 flex，柱子轨道必须给固定高度，不能靠 flex:1 撑开 */
+.sb-bar { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 .sb-bar__value { font-size: 11px; color: var(--theme-text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.sb-bar__track { flex: 1; display: flex; align-items: flex-end; width: 100%; max-width: 34px; border-bottom: 1px solid var(--sb-line); }
+.sb-bar__track { flex: none; display: flex; align-items: flex-end; width: 100%; max-width: 34px; height: 180px; border-bottom: 1px solid var(--sb-line); }
 .sb-bar__track i { display: block; width: 100%; border-radius: 5px 5px 0 0; background: linear-gradient(180deg, #2dd4bf, color-mix(in srgb, var(--sb-teal) 55%, transparent)); transition: filter .15s; }
 .sb-bar:hover .sb-bar__track i { filter: brightness(1.2); }
 .sb-bar__label { max-width: 100%; overflow: hidden; font-size: 11.5px; text-overflow: ellipsis; white-space: nowrap; }

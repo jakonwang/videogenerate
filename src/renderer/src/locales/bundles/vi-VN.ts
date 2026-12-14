@@ -13,5 +13,6 @@ import sellerInv from '../seller-inventory/vi-VN.json'
 import shops from '../shops/vi-VN.json'
 import lpTask from '../live-photo-task/vi-VN.json'
 import aiManager from '../ai-manager/vi-VN.json'
+import listing from '../listing/vi-VN.json'
 
-export default { ...base, aiManager, gmvMaxHelp, creatorHub, cloud, cloneUi, autoUi, ai, gmvV2, gmvProfit, bsx, sellerInv, shops, lpTask }
+export default { ...base, listing, aiManager, gmvMaxHelp, creatorHub, cloud, cloneUi, autoUi, ai, gmvV2, gmvProfit, bsx, sellerInv, shops, lpTask }

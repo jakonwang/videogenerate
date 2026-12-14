@@ -49,7 +49,11 @@ export class SellerSession {
   private currentPath = ''
   private recovering: Promise<void> | null = null
 
-  constructor(private readonly target: SellerTarget) {}
+  /** extraPaths：别的模块（一键上新发布）自己声明要用的接口，这里的只读清单不变 */
+  constructor(
+    private readonly target: SellerTarget,
+    private readonly extraPaths: readonly string[] = [],
+  ) {}
 
   get contents(): WebContents {
     if (!this.window || this.window.isDestroyed()) throw new Error('SELLER_WINDOW_CLOSED')
@@ -81,7 +85,7 @@ export class SellerSession {
    * page's request signing.
    */
   async api(input: { method: 'GET' | 'POST'; path: string; query?: Record<string, string>; body?: unknown; headers?: Record<string, string>; timeoutMs?: number }) {
-    if (!ALLOWED_PATHS.includes(input.path)) throw new Error('SELLER_API_PATH_NOT_ALLOWED')
+    if (!ALLOWED_PATHS.includes(input.path) && !this.extraPaths.includes(input.path)) throw new Error('SELLER_API_PATH_NOT_ALLOWED')
     const query = new URLSearchParams({ locale: 'vi-VN', language: 'vi-VN', aid: '4068', app_name: 'i18n_ecom_shop', device_platform: 'web', ...(input.query || {}) })
     const request = {
       method: input.method,

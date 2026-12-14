@@ -1,4 +1,6 @@
 import type { MuseAccount, MuseCreateInput, MuseJob, MusePromptKind, MusePromptVersion, MuseQueue, MuseSettings } from '../main/modules/muse-creative-studio/types'
+import type { ListingAttribute, ListingCategoryOption, ListingDraftView, ListingOptions, ListingShopOption, ListingStage } from '../shared/listingDraft'
+import type { ListingDraftPatch } from '../main/modules/listing-drafts/service'
 import type { LaunchCreateInput, LaunchJob, LaunchJobStatus, LaunchStage, LaunchVideoEngine } from '../shared/productLaunch'
 import type { SceneSwapBatch, SceneSwapCreateInput, SceneSwapInfo, SceneSwapScene, SwapModel } from '../shared/sceneSwap'
 import type { MatrixAccountSettings } from '../shared/publishMatrix'
@@ -20,11 +22,13 @@ import type { ProductCodeLink, ProductCodeOverview } from '../shared/productCode
 import type { ShopReport, ShopsOverview, SiAddMoveInput, SiDashboard, SiMappingRow, SiSettings, SiShop, SiStockMove, SiSyncProgress, SiSkuSettings } from '../shared/sellerInventory'
 import type { PcOverview } from '../shared/productCards'
 import type {
-  SourcingProfile, SourcingRun, SourcingRunDetail, SourcingSettings, SourcingSource, SourcingSourceKind,
+  SourcingOrigin, SourcingProfile, SourcingRun, SourcingRunDetail, SourcingSettings, SourcingSource, SourcingSourceKind,
   SourcingSourcePreview, SourcingTags, SourcingWriteBackInput, SourcingWriteBackResult,
   SourcingDataCost, SourcingTrendItem, SourcingTrendPlatform,
 } from '../shared/sourcingPick'
 import type { JustoneUsageSummary } from '../shared/justone'
+import type { BattleRun, BattleShopCandidate, FastmossStatus } from '../shared/shopBattle'
+import type { BattleDirectionDraft } from '../shared/shopBattleDirection'
 import type { ProductResearchFirewall, ProductResearchPairing, ProductResearchSnapshot, ProductResearchTask, ProductResearchScheme, ProductResearchSchemeState } from '../shared/productResearch'
 import type { CloudLicenseStatus } from '../main/lib/cloudLicense'
 import type { CloudSyncStatus } from '../main/modules/cloud-sync/service'
@@ -76,7 +80,7 @@ const api = {
       }>,
     listRuns: () => ipcRenderer.invoke('sourcingPick:listRuns') as Promise<SourcingRun[]>,
     getRun: (runId: string) => ipcRenderer.invoke('sourcingPick:getRun', runId) as Promise<SourcingRunDetail>,
-    start: (input: { profileId: string; source: SourcingSource }) => ipcRenderer.invoke('sourcingPick:start', input) as Promise<SourcingRun>,
+    start: (input: { profileId: string; source: SourcingSource; origin?: SourcingOrigin }) => ipcRenderer.invoke('sourcingPick:start', input) as Promise<SourcingRun>,
     resume: (runId: string) => ipcRenderer.invoke('sourcingPick:resume', runId) as Promise<SourcingRun>,
     cancel: (runId: string) => ipcRenderer.invoke('sourcingPick:cancel', runId) as Promise<boolean>,
     removeRun: (runId: string) => ipcRenderer.invoke('sourcingPick:removeRun', runId) as Promise<boolean>,
@@ -86,6 +90,24 @@ const api = {
     exportExcel: (runId: string) => ipcRenderer.invoke('sourcingPick:exportExcel', runId) as Promise<{ path: string; fileName: string; count: number }>,
     writeBack: (input: SourcingWriteBackInput) => ipcRenderer.invoke('sourcingPick:writeBack', input) as Promise<SourcingWriteBackResult>,
     addToResearch: (runId: string) => ipcRenderer.invoke('sourcingPick:addToResearch', runId) as Promise<{ schemeId: string; count: number }>,
+  },
+  /** 竞店分析：读用户自己登录的 FastMoss 页面，只在桌面端有 */
+  shopBattle: {
+    status: () => ipcRenderer.invoke('shopBattle:status') as Promise<FastmossStatus>,
+    checkLogin: () => ipcRenderer.invoke('shopBattle:checkLogin') as Promise<FastmossStatus>,
+    openLogin: () => ipcRenderer.invoke('shopBattle:openLogin') as Promise<FastmossStatus>,
+    openShopPage: (sellerId: string) => ipcRenderer.invoke('shopBattle:openShopPage', sellerId) as Promise<FastmossStatus>,
+    searchShops: (input: { text: string; region: string }) => ipcRenderer.invoke('shopBattle:searchShops', input) as Promise<BattleShopCandidate[]>,
+    listRuns: () => ipcRenderer.invoke('shopBattle:listRuns') as Promise<BattleRun[]>,
+    getRun: (runId: string) => ipcRenderer.invoke('shopBattle:getRun', runId) as Promise<BattleRun>,
+    start: (input: { region: string; shops: Array<{ sellerId: string; name: string; avatar?: string }> }) => ipcRenderer.invoke('shopBattle:start', input) as Promise<BattleRun>,
+    resume: (runId: string) => ipcRenderer.invoke('shopBattle:resume', runId) as Promise<BattleRun>,
+    retryShop: (runId: string, sellerId: string) => ipcRenderer.invoke('shopBattle:retryShop', runId, sellerId) as Promise<BattleRun>,
+    cancel: (runId: string) => ipcRenderer.invoke('shopBattle:cancel', runId) as Promise<boolean>,
+    removeRun: (runId: string) => ipcRenderer.invoke('shopBattle:removeRun', runId) as Promise<boolean>,
+    makeDirections: (runId: string) => ipcRenderer.invoke('shopBattle:makeDirections', runId) as Promise<BattleRun>,
+    useDirection: (runId: string, input: BattleDirectionDraft) => ipcRenderer.invoke('shopBattle:useDirection', runId, input) as Promise<{ run: BattleRun; profileId: string }>,
+    exportPdf: (input: { html: string; fileName: string }) => ipcRenderer.invoke('shopBattle:exportPdf', input) as Promise<{ path: string } | null>,
   },
   productResearch: {
     snapshot: (schemeId?: string) => ipcRenderer.invoke('productResearch:snapshot', schemeId) as Promise<ProductResearchSnapshot>,
@@ -965,6 +987,25 @@ const api = {
     skip: (input: { jobId: string; itemId: string; stage: LaunchStage }) => ipcRenderer.invoke('productLaunch:skip', input) as Promise<(LaunchJob & { status: LaunchJobStatus }) | null>,
     setPaused: (input: { jobId: string; paused: boolean }) => ipcRenderer.invoke('productLaunch:setPaused', input) as Promise<(LaunchJob & { status: LaunchJobStatus }) | null>,
     remove: (id: string) => ipcRenderer.invoke('productLaunch:remove', id) as Promise<{ ok: true }>,
+  },
+  /** 一键上新 · 1688 链接上架：采集 → AI 优化 → 检查 → 发到 TikTok 店铺 */
+  listingDrafts: {
+    list: () => ipcRenderer.invoke('listingDrafts:list') as Promise<ListingDraftView[]>,
+    get: (id: string) => ipcRenderer.invoke('listingDrafts:get', id) as Promise<ListingDraftView | null>,
+    settings: () => ipcRenderer.invoke('listingDrafts:settings') as Promise<{ options: ListingOptions; publishGapMinutes: [number, number] }>,
+    create: (input: { links: string; options?: Partial<ListingOptions> }) => ipcRenderer.invoke('listingDrafts:create', input) as Promise<{ drafts: ListingDraftView[]; skipped: string[] }>,
+    update: (input: { id: string; patch: ListingDraftPatch }) => ipcRenderer.invoke('listingDrafts:update', input) as Promise<ListingDraftView | null>,
+    reprice: (input: { id: string; pricing: Partial<ListingOptions['pricing']> }) => ipcRenderer.invoke('listingDrafts:reprice', input) as Promise<ListingDraftView | null>,
+    retry: (input: { id: string; stage: ListingStage; watermarkTemplateId?: string }) => ipcRenderer.invoke('listingDrafts:retry', input) as Promise<ListingDraftView | null>,
+    remove: (id: string) => ipcRenderer.invoke('listingDrafts:remove', id) as Promise<{ ok: true }>,
+    shops: () => ipcRenderer.invoke('listingDrafts:shops') as Promise<ListingShopOption[]>,
+    searchCategories: (input: { shopKey: string; keyword: string; lang?: string }) => ipcRenderer.invoke('listingDrafts:searchCategories', input) as Promise<ListingCategoryOption[]>,
+    translateTitle: (input: { id: string; title: string }) => ipcRenderer.invoke('listingDrafts:translateTitle', input) as Promise<string>,
+    recommendCategories: (input: { shopKey: string; draftId: string; lang?: string }) => ipcRenderer.invoke('listingDrafts:recommendCategories', input) as Promise<{ recent: ListingCategoryOption[]; suggested: ListingCategoryOption[] }>,
+    categoryChildren: (input: { shopKey: string; parentId?: string; lang?: string }) => ipcRenderer.invoke('listingDrafts:categoryChildren', input) as Promise<Array<{ id: string; name: string; leaf: boolean }>>,
+    categoryAttributes: (input: { shopKey: string; categoryId: string; lang?: string }) => ipcRenderer.invoke('listingDrafts:categoryAttributes', input) as Promise<ListingAttribute[]>,
+    publish: (input: { ids: string[]; shopKeys: string[]; gapMinutes?: [number, number]; mode?: 'draft' | 'live' }) => ipcRenderer.invoke('listingDrafts:publish', input) as Promise<ListingDraftView[]>,
+    cancelPublish: (input: { id: string; shopKey: string }) => ipcRenderer.invoke('listingDrafts:cancelPublish', input) as Promise<ListingDraftView | null>,
   },
   /** AI 修图 · 批量换景 */
   sceneSwap: {

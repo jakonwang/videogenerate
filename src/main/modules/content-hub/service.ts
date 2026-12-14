@@ -210,8 +210,8 @@ async function runScheduledAutomations() {
     if (radar?.newBreakouts.length) {
       const top = radar.newBreakouts[0]!
       notify('竞品爆款雷达', radar.newBreakouts.length === 1
-        ? `${radarAuthorName(top)} 有条视频跑爆了：${radarMetricLabel(top)}是平时的 ${top.multiple} 倍，打开「选品 → 竞品雷达」可以一键复刻`
-        : `发现 ${radar.newBreakouts.length} 条竞品爆款，最高是平时的 ${top.multiple} 倍，打开「选品 → 竞品雷达」查看`)
+        ? `${radarAuthorName(top)} 有条视频跑爆了：${radarMetricLabel(top)}是平时的 ${top.multiple} 倍，打开「选品中心 → 对手监控」可以一键复刻`
+        : `发现 ${radar.newBreakouts.length} 条竞品爆款，最高是平时的 ${top.multiple} 倍，打开「选品中心 → 对手监控」查看`)
       await emitChange('radar')
     }
   } catch (error) {

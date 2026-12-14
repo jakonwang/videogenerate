@@ -13,5 +13,6 @@ import sellerInv from '../seller-inventory/zh-CN.json'
 import shops from '../shops/zh-CN.json'
 import lpTask from '../live-photo-task/zh-CN.json'
 import aiManager from '../ai-manager/zh-CN.json'
+import listing from '../listing/zh-CN.json'
 
-export default { ...base, aiManager, gmvMaxHelp, creatorHub, cloud, cloneUi, autoUi, ai, gmvV2, gmvProfit, bsx, sellerInv, shops, lpTask }
+export default { ...base, listing, aiManager, gmvMaxHelp, creatorHub, cloud, cloneUi, autoUi, ai, gmvV2, gmvProfit, bsx, sellerInv, shops, lpTask }

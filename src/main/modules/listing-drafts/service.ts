@@ -1,0 +1,706 @@
+/**
+ * 一键上新 · 1688 上架草稿（主进程）：
+ * 采集（JustOneAPI 1688 详情 + 详情图，图片下载到本地，建商品库条目）→ AI 越南语文案和规格翻译 → 品牌水印 → 用户检查编辑 → 发到 TikTok 店铺。
+ * 同一时间只跑一个草稿的一段；发布另有一条队列，两次发布之间随机隔几分钟。
+ */
+import { randomUUID } from 'node:crypto'
+import { existsSync } from 'node:fs'
+import { mkdir, readFile, stat, writeFile } from 'node:fs/promises'
+import { extname, join } from 'node:path'
+import { getAppPaths } from '../../lib/paths'
+import { createJsonStore } from '../content-hub/stores'
+import {
+  LISTING_MAX_IMAGES,
+  LISTING_MAX_LINKS,
+  LISTING_STAGES,
+  buildListingCopyPrompt,
+  freshListingStages,
+  listingBannedWords,
+  listingChecklist,
+  listingPrice,
+  listingReady,
+  listingSkuCode,
+  listingStatus,
+  nextListingStage,
+  normalize1688Detail,
+  normalizeListingOptions,
+  parse1688Links,
+  parse1688OfferId,
+  parseListingCopy,
+  buildTitleTranslatePrompt,
+  pruneTitleZh,
+  type ListingAttribute,
+  type ListingDraft,
+  type ListingImage,
+  type ListingLogistics,
+  type ListingOptions,
+  LISTING_MAX_DESCRIPTION_IMAGES,
+  type ListingPublish,
+  type ListingPublishMode,
+  type ListingSku,
+  type ListingStage,
+} from '../../../shared/listingDraft'
+
+type Db = { schemaVersion: 1; drafts: ListingDraft[]; options?: Partial<ListingOptions>; publishGapMinutes?: [number, number] }
+const store = createJsonStore<Db>('listing-drafts.json', () => ({ schemaVersion: 1, drafts: [] }), (db) => ({
+  schemaVersion: 1,
+  drafts: Array.isArray(db?.drafts) ? db.drafts : [],
+  options: db?.options,
+  publishGapMinutes: Array.isArray(db?.publishGapMinutes) ? db.publishGapMinutes : undefined,
+}))
+
+const text = (value: unknown) => String(value ?? '').trim()
+/** 界面语言 → 类目显示语言 */
+const listingLangOf = (value: unknown): 'zh' | 'en' | 'vi' => (/^vi/i.test(String(value || '')) ? 'vi' : /^en/i.test(String(value || '')) ? 'en' : 'zh')
+const messageOf = (error: unknown, fallback: string) => text((error as Error)?.message || error) || fallback
+const IMAGE_MIME: Record<string, string> = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp' }
+
+export type ListingShop = { shopKey: string; name: string; region: string; loggedIn: boolean }
+
+/** 发到店铺的那一步：按商家后台的真实接口实现，见 ./publisher */
+export type ListingPublisher = (input: {
+  draft: ListingDraft
+  shop: ListingShop
+  /** 之前已经存进这个店的商品 id：再发就是改这个草稿 */
+  productId?: string
+  mode?: ListingPublishMode
+  onStep: (step: NonNullable<ListingPublish['step']>) => Promise<void>
+  /** 商家后台草稿已存好（拿到商品 id）时调用 */
+  onSaved?: (tiktokProductId: string) => Promise<void>
+}) => Promise<{ tiktokProductId: string }>
+
+type Deps = {
+  now: () => number
+  justone: (input: { path: string; params: Record<string, string> }) => Promise<{ data: any }>
+  download: (url: string) => Promise<{ buffer: Buffer; ext: string }>
+  credentials: () => Promise<any>
+  chat: (input: { credentials: any; system?: string; prompt: string; images?: Array<{ mimeType: string; base64: string }>; timeoutMs?: number }) => Promise<unknown>
+  upsertProduct: (input: { id?: string; name: string; images: string[]; remark?: string; code?: string }) => Promise<{ id: string }>
+  linkTiktokProduct: (productId: string, tiktokProductId: string) => Promise<void>
+  watermark: (input: { templateId: string; sourcePaths: string[]; outputDir: string }) => Promise<{ success: string[]; failed: Array<{ name: string; reason: string }> }>
+  brand: () => Promise<{ name?: string; tone?: string; avoid?: string[] }>
+  shops: () => Promise<ListingShop[]>
+  publish: ListingPublisher
+  sleep: (ms: number) => Promise<void>
+  random: () => number
+  /** 1688 App 分享的短链接 → 商品 id（认不出返回空） */
+  resolveShortLink: (url: string) => Promise<string>
+}
+
+/** 短链接返回的正文里带着真正的商品链接（wireless1688://…url=https%3A%2F%2Fm.1688.com%2Foffer%2F123.html），也可能直接跳转 */
+export async function defaultResolveShortLink(url: string) {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), 15_000)
+  try {
+    const response = await fetch(url, { redirect: 'follow', signal: controller.signal, headers: { 'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36' } })
+    const body = await response.text()
+    let decoded = body
+    try {
+      decoded = decodeURIComponent(body)
+    } catch {
+      decoded = body
+    }
+    return parse1688OfferId(response.url) || parse1688OfferId(decoded) || (decoded.match(/offerId=(\d{6,20})/) || [])[1] || ''
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+async function defaultDownload(url: string) {
+  const candidates = [url]
+  if (url.startsWith('https://img.alicdn.com/')) candidates.push(url.replace('https://img.alicdn.com/', 'https://gw.alicdn.com/'))
+  let lastError: unknown
+  for (const candidate of candidates) {
+    try {
+      const res = await fetch(candidate, { signal: AbortSignal.timeout(30_000), headers: { Referer: 'https://detail.1688.com/' } })
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      const type = text(res.headers.get('content-type'))
+      const ext = /png/.test(type) ? '.png' : /webp/.test(type) ? '.webp' : '.jpg'
+      return { buffer: Buffer.from(await res.arrayBuffer()), ext }
+    } catch (error) {
+      lastError = error
+    }
+  }
+  throw lastError
+}
+
+const defaultDeps: Deps = {
+  now: () => Date.now(),
+  justone: async (input) => (await import('../justone/client')).justoneCall({ ...input, feature: 'listing-drafts' } as any),
+  download: defaultDownload,
+  credentials: async () => (await import('../clone/repo')).cloneRepo.getCredentials(),
+  chat: async (input) => (await import('../clone/unifiedChat')).generateChatCompletion(input),
+  upsertProduct: async (input) => {
+    const { productsRepo } = await import('../products/repo')
+    const at = Date.now()
+    const images = []
+    for (const [index, filePath] of input.images.entries()) {
+      const info = await stat(filePath).catch(() => null)
+      if (!info) continue
+      images.push({ id: randomUUID(), productId: input.id || '', filePath, fileName: filePath.split(/[\\/]/).pop() || '', fileSize: info.size, createdAt: at, updatedAt: at, isCover: index === 0 })
+    }
+    const saved = await productsRepo.upsert({
+      ...(input.id ? { id: input.id } : {}),
+      name: input.name,
+      type: 'general',
+      remark: input.remark,
+      ...(input.code ? { code: input.code } : {}),
+      images,
+      coverImagePath: images[0]?.filePath,
+      livePhotoReferenceImagePath: images[0]?.filePath,
+    } as any)
+    return { id: saved.id }
+  },
+  linkTiktokProduct: async (productId, tiktokProductId) => {
+    const { productsRepo } = await import('../products/repo')
+    const product = (await productsRepo.list()).find((entry) => entry.id === productId)
+    if (!product) return
+    const ids = Array.from(new Set([...(product.tiktokProductIds || []), tiktokProductId]))
+    await productsRepo.upsert({ id: product.id, name: product.name, type: product.type, tiktokProductIds: ids } as any)
+  },
+  watermark: async (input) => (await import('../product-watermark/service')).productWatermarkService.processBatch(input),
+  brand: async () => {
+    const { brandMemoryStore } = await import('../content-hub/stores')
+    const brand = (await brandMemoryStore.read()).brand
+    return { name: text(brand.brandName) || undefined, tone: text(brand.tone) || undefined, avoid: (brand.bannedWords || []).map(text).filter(Boolean) }
+  },
+  shops: async () => {
+    const { creatorHubService } = await import('../tiktok-creator-hub/service')
+    return (creatorHubService.listShops() as Array<{ id: string; name: string; region: string; loginState?: string }>).map((shop) => ({
+      shopKey: shop.id,
+      name: shop.name,
+      region: text(shop.region).toUpperCase() || 'VN',
+      loggedIn: shop.loginState === 'valid',
+    }))
+  },
+  publish: async (input) => (await import('./publisher')).publishToSellerCenter(input),
+  sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  random: () => Math.random(),
+  resolveShortLink: defaultResolveShortLink,
+}
+let deps: Deps = defaultDeps
+export function setListingDraftsTestDependencies(next: Partial<Deps>) {
+  deps = { ...defaultDeps, ...next }
+}
+
+const draftDir = (id: string) => join(getAppPaths().dataDir, 'listing-drafts', id)
+
+/* ------------------------------------------------------------------ 每一段 */
+
+async function saveImage(dir: string, name: string, url: string) {
+  const { buffer, ext } = await deps.download(url)
+  if (buffer.length < 200) throw new Error('图片是空的')
+  const file = join(dir, `${name}${ext}`)
+  await writeFile(file, buffer)
+  return file
+}
+
+/** 并发下载，失败的跳过（返回 null） */
+async function saveImages(dir: string, prefix: string, urls: string[], limit = 4) {
+  const out: Array<string | null> = new Array(urls.length).fill(null)
+  let cursor = 0
+  await Promise.all(
+    Array.from({ length: Math.min(limit, urls.length) }, async () => {
+      while (cursor < urls.length) {
+        const index = cursor++
+        out[index] = await saveImage(dir, `${prefix}-${String(index + 1).padStart(2, '0')}`, urls[index]).catch(() => null)
+      }
+    }),
+  )
+  return out
+}
+
+async function runCollect(draft: ListingDraft) {
+  const detail = await deps.justone({ path: '/api/1688/get-item-detail/v2', params: { itemId: draft.source.offerId } })
+  if (!detail?.data) throw new Error('1688 上没找到这个商品（可能已下架或链接不对）')
+  const description = await deps.justone({ path: '/api/1688/get-item-description-images/v1', params: { itemId: draft.source.offerId } }).catch(() => null)
+  const collected = normalize1688Detail(detail.data, description?.data)
+  const dir = draftDir(draft.id)
+  await mkdir(dir, { recursive: true })
+
+  const main = (await saveImages(dir, 'main', collected.mainImages.slice(0, 15))).filter((path): path is string => Boolean(path))
+  if (!main.length) throw new Error('1688 主图一张都没下载下来，请重试')
+  const skuImageUrls = collected.skuProps.flatMap((prop) => prop.values.map((value) => value.image || ''))
+  const skuImages = await saveImages(dir, 'sku', skuImageUrls.map((url) => url || 'about:blank'))
+  const detailImages = (await saveImages(dir, 'detail', collected.detailImages.slice(0, 30))).filter((path): path is string => Boolean(path))
+
+  let cursor = 0
+  draft.skuProps = collected.skuProps.map((prop) => ({
+    id: prop.id,
+    name: prop.name,
+    nameVi: '',
+    values: prop.values.map((value) => {
+      const image = skuImageUrls[cursor] ? skuImages[cursor] || undefined : undefined
+      cursor += 1
+      return { id: value.id, name: value.name, nameVi: '', image }
+    }),
+  }))
+  const base = draft.code || draft.source.offerId
+  draft.skus = collected.skus.slice(0, 100).map((sku, index): ListingSku => ({
+    id: sku.id,
+    valueIds: sku.valueIds,
+    costCny: sku.costCny,
+    price: listingPrice(sku.costCny, draft.options.pricing),
+    stock: draft.options.defaultStock,
+    sellerSku: listingSkuCode(base, index),
+    enabled: true,
+  }))
+  draft.source = { ...draft.source, title: collected.title, shopName: collected.shopName, moq: collected.moq, props: collected.props, priceText: collected.priceText }
+  draft.sourceImages = main
+  draft.images = main.slice(0, LISTING_MAX_IMAGES).map((path) => ({ path, original: path, origin: '1688' as const }))
+  draft.detailImages = detailImages
+  draft.logistics = collected.logistics
+  if (!draft.title) draft.title = collected.title
+
+  const product = await deps.upsertProduct({ id: draft.productId, name: collected.title.slice(0, 60) || `1688-${draft.source.offerId}`, images: main.slice(0, 5), remark: `1688：${draft.source.url}`, code: draft.code })
+  draft.productId = product.id
+}
+
+async function imageInput(path: string) {
+  const mimeType = IMAGE_MIME[extname(path).toLowerCase()]
+  if (!mimeType || !existsSync(path)) return null
+  return { mimeType, base64: (await readFile(path)).toString('base64') }
+}
+
+async function runCopy(draft: ListingDraft) {
+  const [credentials, brand] = await Promise.all([deps.credentials(), deps.brand().catch(() => ({}))])
+  const images = (await Promise.all(draft.images.slice(0, 2).map((image) => imageInput(image.original)))).filter((image): image is NonNullable<typeof image> => Boolean(image))
+  const enabled = draft.skus.filter((sku) => sku.enabled && sku.price > 0)
+  const priceVnd = enabled.length ? Math.min(...enabled.map((sku) => sku.price)) : undefined
+  const write = async (avoid?: string[]) => {
+    const result = await deps.chat({
+      credentials,
+      system: 'You write e-commerce listings for TikTok Shop Vietnam. Reply with JSON only.',
+      prompt: buildListingCopyPrompt({ sourceTitle: draft.source.title, props: draft.source.props, skuProps: draft.skuProps, priceVnd, brand, avoid }),
+      images,
+      timeoutMs: 120_000,
+    })
+    return parseListingCopy(text((result as { content?: unknown })?.content))
+  }
+  // 命中违禁词就带着这些词重写一次；还有就留着标出来给人看
+  let copy = await write()
+  const hits = listingBannedWords({ title: copy.titles.join('\n'), description: copy.description })
+  if (hits.length) copy = (await write(hits).catch(() => null)) || copy
+  draft.titleOptions = copy.titles
+  draft.title = copy.titles[0]
+  draft.titleZh = Object.fromEntries(copy.titles.map((title, index) => [title, copy.titlesZh[index] || '']).filter(([, zh]) => zh))
+  draft.description = copy.description
+  draft.skuProps = draft.skuProps.map((prop) => ({
+    ...prop,
+    nameVi: copy.options[prop.name] || prop.nameVi || prop.name,
+    values: prop.values.map((value) => ({ ...value, nameVi: copy.values[value.name] || value.nameVi || value.name })),
+  }))
+  if (brand && 'name' in brand && brand.name && !draft.brand) draft.brand = brand.name
+  draft.flags = listingBannedWords(draft)
+}
+
+async function runImages(draft: ListingDraft) {
+  const templateId = draft.options.watermarkTemplateId
+  if (!templateId) {
+    draft.images = draft.images.map((image) => ({ ...image, path: image.original }))
+    return
+  }
+  const outputDir = join(draftDir(draft.id), 'watermarked')
+  const sources = draft.images.map((image) => image.original)
+  const result = await deps.watermark({ templateId, sourcePaths: sources, outputDir })
+  if (!result.success.length) throw new Error(`加品牌水印失败：${result.failed[0]?.reason || '没有出图'}`)
+  // processBatch 按顺序输出、跳过失败的：按文件名对回原图
+  const stem = (path: string) => (path.split(/[\\/]/).pop() || '').replace(/\.[^.]+$/, '')
+  draft.images = draft.images.map((image) => {
+    const done = result.success.find((path) => stem(path).startsWith(`${stem(image.original)}-watermarked`))
+    return { ...image, path: done || image.original }
+  })
+}
+
+/* ------------------------------------------------------------------ 调度 */
+
+async function patchDraft(id: string, fn: (draft: ListingDraft) => void) {
+  await store.mutate((db) => {
+    const draft = db.drafts.find((entry) => entry.id === id)
+    if (!draft) return
+    fn(draft)
+    draft.updatedAt = deps.now()
+  })
+}
+
+async function runStage(draft: ListingDraft, stage: ListingStage) {
+  await patchDraft(draft.id, (entry) => {
+    entry.stages[stage] = { status: 'running', updatedAt: deps.now() }
+  })
+  const work = structuredClone(draft)
+  let state: ListingDraft['stages'][ListingStage]
+  try {
+    if (stage === 'collect') await runCollect(work)
+    if (stage === 'copy') await runCopy(work)
+    if (stage === 'images') await runImages(work)
+    state = { status: 'done', updatedAt: deps.now() }
+  } catch (error) {
+    state = { status: 'failed', error: messageOf(error, '这一步失败了'), updatedAt: deps.now() }
+  }
+  await patchDraft(draft.id, (entry) => {
+    const { stages: _stages, publishes: _publishes, id: _id, createdAt: _createdAt, updatedAt: _updatedAt, ...fields } = work
+    Object.assign(entry, fields)
+    entry.stages[stage] = state
+  })
+}
+
+let looping: Promise<void> | null = null
+
+async function pickWork() {
+  const db = await store.read()
+  for (const draft of [...db.drafts].sort((a, b) => a.createdAt - b.createdAt)) {
+    const stage = nextListingStage(draft)
+    if (stage && draft.stages[stage].status === 'pending') return { draft: structuredClone(draft), stage }
+  }
+  return null
+}
+
+function kick() {
+  looping ??= (async () => {
+    try {
+      for (let next = await pickWork(); next; next = await pickWork()) await runStage(next.draft, next.stage)
+    } catch (error) {
+      console.error('[listing-drafts] loop failed', error)
+    } finally {
+      looping = null
+    }
+  })()
+  return looping
+}
+
+/* ------------------------------------------------------------------ 发布队列 */
+
+let publishing: Promise<void> | null = null
+let lastPublishAt = 0
+
+async function pickPublish() {
+  const db = await store.read()
+  for (const draft of [...db.drafts].sort((a, b) => a.updatedAt - b.updatedAt)) {
+    const entry = draft.publishes.find((item) => item.status === 'queued')
+    if (entry) return { draft: structuredClone(draft), shopKey: entry.shopKey, gap: db.publishGapMinutes || [3, 8] }
+  }
+  return null
+}
+
+async function setPublish(draftId: string, shopKey: string, patch: Partial<ListingPublish>) {
+  await patchDraft(draftId, (draft) => {
+    const entry = draft.publishes.find((item) => item.shopKey === shopKey)
+    if (entry) Object.assign(entry, patch, { at: deps.now() })
+  })
+}
+
+async function runPublish(draft: ListingDraft, shopKey: string) {
+  const shop = (await deps.shops()).find((item) => item.shopKey === shopKey)
+  if (!shop) return await setPublish(draft.id, shopKey, { status: 'failed', error: '店铺已经删掉了' })
+  if (!listingReady(draft)) return await setPublish(draft.id, shopKey, { status: 'failed', error: '还有必填项没填好，先在上架编辑里补齐' })
+  await setPublish(draft.id, shopKey, { status: 'running', step: 'images', error: undefined })
+  try {
+    const entry = draft.publishes.find((item) => item.shopKey === shopKey)
+    const productId = entry?.tiktokProductId
+    const mode: ListingPublishMode = entry?.mode === 'live' ? 'live' : 'draft'
+    const result = await deps.publish({ draft, shop, productId, mode, onStep: async (step) => setPublish(draft.id, shopKey, { step }), onSaved: async (tiktokProductId) => setPublish(draft.id, shopKey, { tiktokProductId }) })
+    await setPublish(draft.id, shopKey, { step: mode === 'live' ? 'submit' : 'saved', tiktokProductId: result.tiktokProductId })
+    if (draft.productId) await deps.linkTiktokProduct(draft.productId, result.tiktokProductId).catch(() => undefined)
+    await setPublish(draft.id, shopKey, { status: 'done', step: 'linked' })
+  } catch (error) {
+    await setPublish(draft.id, shopKey, { status: 'failed', error: messageOf(error, '发布失败') })
+  }
+  lastPublishAt = deps.now()
+}
+
+function kickPublish() {
+  publishing ??= (async () => {
+    try {
+      for (let next = await pickPublish(); next; next = await pickPublish()) {
+        // 两次发布之间随机隔几分钟，别让商家后台觉得是机器在刷
+        const [min, max] = next.gap
+        const gapMs = (min + (max - min) * deps.random()) * 60_000
+        const wait = lastPublishAt ? lastPublishAt + gapMs - deps.now() : 0
+        if (wait > 0) await deps.sleep(wait)
+        await runPublish(next.draft, next.shopKey)
+      }
+    } catch (error) {
+      console.error('[listing-drafts] publish loop failed', error)
+    } finally {
+      publishing = null
+    }
+  })()
+  return publishing
+}
+
+/* ------------------------------------------------------------------ 对外 */
+
+export type ListingDraftPatch = Partial<{
+  singleSku: boolean
+  descriptionImages: string[]
+  title: string
+  description: string
+  code: string
+  brand: string
+  images: ListingImage[]
+  skus: ListingSku[]
+  skuProps: ListingDraft['skuProps']
+  logistics: ListingLogistics
+  category: ListingDraft['category'] | null
+  attributes: ListingAttribute[]
+}>
+
+const withStatus = (draft: ListingDraft) => ({ ...draft, status: listingStatus(draft), checks: listingChecklist(draft) })
+
+export const listingDraftsService = {
+  async list() {
+    const db = await store.read()
+    return [...db.drafts].sort((a, b) => b.createdAt - a.createdAt).map(withStatus)
+  },
+
+  async get(id: string) {
+    const draft = (await store.read()).drafts.find((entry) => entry.id === id)
+    return draft ? withStatus(draft) : null
+  },
+
+  /** 上次用的优化方案 */
+  async settings() {
+    const db = await store.read()
+    return { options: normalizeListingOptions(db.options), publishGapMinutes: db.publishGapMinutes || [3, 8] }
+  },
+
+  async create(input: { links: string; options?: Partial<ListingOptions> }) {
+    const parsed = parse1688Links(input?.links)
+    if (!parsed.ok.length) throw new Error(parsed.bad.length ? `这些不是 1688 商品链接：${parsed.bad.slice(0, 3).join('、')}` : '先粘贴 1688 商品链接')
+    if (parsed.ok.length > LISTING_MAX_LINKS) throw new Error(`一次最多 ${LISTING_MAX_LINKS} 个商品`)
+    // 短链接先解析成商品 id，再去重
+    const ok: Array<{ url: string; offerId: string }> = []
+    const unresolved: string[] = []
+    for (const link of parsed.ok) {
+      const offerId = link.short ? await deps.resolveShortLink(link.url).catch(() => '') : link.offerId
+      if (!offerId) {
+        unresolved.push(link.url)
+        continue
+      }
+      if (ok.some((item) => item.offerId === offerId)) continue
+      ok.push({ url: link.short ? `https://detail.1688.com/offer/${offerId}.html` : link.url, offerId })
+    }
+    if (!ok.length) throw new Error(`短链接解析不出商品，换成电脑上的商品链接试试：${unresolved.slice(0, 3).join('、')}`)
+    const options = normalizeListingOptions(input?.options)
+    const at = deps.now()
+    const drafts: ListingDraft[] = ok.map((link, index) => ({
+      id: randomUUID(),
+      market: 'VN',
+      source: { kind: '1688', url: link.url, offerId: link.offerId, title: '', props: [] },
+      options,
+      stages: freshListingStages(options, at),
+      title: '',
+      titleOptions: [],
+      description: '',
+      flags: [],
+      images: [],
+      sourceImages: [],
+      detailImages: [],
+      skuProps: [],
+      skus: [],
+      logistics: { weightKg: 0, lengthCm: 0, widthCm: 0, heightCm: 0 },
+      attributes: [],
+      publishes: [],
+      createdAt: at + index,
+      updatedAt: at + index,
+    }))
+    await store.mutate((db) => {
+      db.drafts.unshift(...drafts)
+      db.options = options
+    })
+    void kick()
+    return { drafts: drafts.map(withStatus), skipped: [...parsed.bad, ...unresolved] }
+  },
+
+  async update(input: { id: string; patch: ListingDraftPatch }) {
+    const patch = input?.patch || {}
+    let found = false
+    await patchDraft(input.id, (draft) => {
+      found = true
+      if (patch.title !== undefined) draft.title = text(patch.title).replace(/\s+/g, ' ').slice(0, 255)
+      if (patch.description !== undefined) draft.description = String(patch.description).slice(0, 5000)
+      if (patch.code !== undefined) draft.code = text(patch.code).slice(0, 40) || undefined
+      if (patch.brand !== undefined) draft.brand = text(patch.brand).slice(0, 80) || undefined
+      if (Array.isArray(patch.images)) {
+        const known = new Set([...draft.sourceImages, ...draft.images.map((image) => image.original), ...draft.images.map((image) => image.path), ...draft.skuProps.flatMap((prop) => prop.values.map((value) => value.image || ''))])
+        draft.images = patch.images.filter((image) => image && known.has(image.original) && (known.has(image.path) || image.path === image.original)).slice(0, LISTING_MAX_IMAGES)
+      }
+      if (typeof patch.singleSku === 'boolean') draft.singleSku = patch.singleSku
+      if (Array.isArray(patch.descriptionImages)) {
+        // 只认这个草稿自己的图
+        const own = new Set([...draft.images.map((image) => image.path), ...draft.images.map((image) => image.original), ...draft.sourceImages, ...draft.detailImages])
+        draft.descriptionImages = Array.from(new Set(patch.descriptionImages.filter((path) => typeof path === 'string' && own.has(path)))).slice(0, LISTING_MAX_DESCRIPTION_IMAGES)
+      }
+      if (Array.isArray(patch.skus)) {
+        const byId = new Map(draft.skus.map((sku) => [sku.id, sku]))
+        draft.skus = patch.skus
+          .filter((sku) => byId.has(sku.id))
+          .map((sku) => ({
+            ...byId.get(sku.id)!,
+            price: Math.max(0, Math.round(Number(sku.price) || 0)),
+            stock: Math.max(0, Math.round(Number(sku.stock) || 0)),
+            sellerSku: text(sku.sellerSku).slice(0, 50) || byId.get(sku.id)!.sellerSku,
+            enabled: sku.enabled !== false,
+          }))
+      }
+      if (Array.isArray(patch.skuProps)) {
+        draft.skuProps = draft.skuProps.map((prop) => {
+          const next = patch.skuProps!.find((entry) => entry.id === prop.id)
+          if (!next) return prop
+          return { ...prop, nameVi: text(next.nameVi).slice(0, 40) || prop.nameVi, values: prop.values.map((value) => ({ ...value, nameVi: text(next.values.find((entry) => entry.id === value.id)?.nameVi).slice(0, 60) || value.nameVi })) }
+        })
+      }
+      if (patch.logistics) {
+        const value = (key: keyof ListingLogistics) => Math.max(0, Number(patch.logistics![key]) || 0)
+        draft.logistics = { weightKg: value('weightKg'), lengthCm: value('lengthCm'), widthCm: value('widthCm'), heightCm: value('heightCm') }
+      }
+      if (patch.category !== undefined) draft.category = patch.category && text(patch.category.id) ? { id: text(patch.category.id), path: (patch.category.path || []).map(text).filter(Boolean) } : undefined
+      if (Array.isArray(patch.attributes)) draft.attributes = patch.attributes.map((attr) => ({ id: text(attr.id), name: text(attr.name), ...(text(attr.label) ? { label: text(attr.label) } : {}), required: Boolean(attr.required), value: text(attr.value).slice(0, 200), ...(Array.isArray(attr.options) && attr.options.length ? { options: attr.options.slice(0, 400).map((opt) => ({ id: text(opt?.id), name: text(opt?.name), ...(text(opt?.label) ? { label: text(opt?.label) } : {}) })).filter((opt) => opt.id && opt.name) } : {}) })).filter((attr) => attr.id)
+      draft.flags = listingBannedWords(draft)
+    })
+    if (!found) throw new Error('草稿不存在')
+    return await this.get(input.id)
+  },
+
+  /** 按新的定价公式重算所有 SKU 售价 */
+  async reprice(input: { id: string; pricing: Partial<ListingOptions['pricing']> }) {
+    await patchDraft(input.id, (draft) => {
+      draft.options = normalizeListingOptions({ ...draft.options, pricing: { ...draft.options.pricing, ...input.pricing } })
+      draft.skus = draft.skus.map((sku) => ({ ...sku, price: listingPrice(sku.costCny, draft.options.pricing) }))
+    })
+    await store.mutate((db) => {
+      db.options = normalizeListingOptions({ ...normalizeListingOptions(db.options), pricing: { ...normalizeListingOptions(db.options).pricing, ...input.pricing } })
+    })
+    return await this.get(input.id)
+  },
+
+  /** 重做某一段（采集 / 文案 / 水印）；可顺便换水印模板 */
+  async retry(input: { id: string; stage: ListingStage; watermarkTemplateId?: string }) {
+    if (!LISTING_STAGES.includes(input.stage)) throw new Error('不认识的步骤')
+    await patchDraft(input.id, (draft) => {
+      if (input.watermarkTemplateId !== undefined) draft.options = { ...draft.options, watermarkTemplateId: text(input.watermarkTemplateId) }
+      const from = LISTING_STAGES.indexOf(input.stage)
+      for (const stage of LISTING_STAGES.slice(from)) {
+        if (stage !== input.stage && draft.stages[stage].status === 'skipped') continue
+        if (stage !== input.stage && input.stage !== 'collect') continue
+        draft.stages[stage] = { status: 'pending', updatedAt: deps.now() }
+      }
+    })
+    void kick()
+    return await this.get(input.id)
+  },
+
+  async remove(id: string) {
+    await store.mutate((db) => {
+      db.drafts = db.drafts.filter((draft) => draft.id !== id)
+    })
+    return { ok: true }
+  },
+
+  async shops() {
+    return await deps.shops()
+  },
+
+  async searchCategories(input: { shopKey: string; keyword: string; lang?: string }) {
+    const shop = (await deps.shops()).find((item) => item.shopKey === input?.shopKey)
+    if (!shop) throw new Error('店铺不存在')
+    const keyword = text(input?.keyword).slice(0, 60)
+    if (!keyword) return []
+    return await (await import('./publisher')).searchSellerCategories(shop, keyword, listingLangOf(input?.lang))
+  },
+
+  /** 越南语标题翻成中文给人看；结果记在草稿上，下次不再翻 */
+  async translateTitle(input: { id: string; title: string }) {
+    const title = String(input?.title || '').trim().slice(0, 255)
+    if (!title) return ''
+    const draft = (await store.read()).drafts.find((item) => item.id === input.id)
+    if (!draft) throw new Error('草稿不存在')
+    const known = draft.titleZh?.[title]
+    if (known) return known
+    const result = await deps.chat({ credentials: await deps.credentials(), system: 'You translate e-commerce product titles. Reply with the translation only.', prompt: buildTitleTranslatePrompt(title), timeoutMs: 60_000 })
+    const zh = text((result as { content?: unknown })?.content).replace(/^["'“”「」]+|["'“”「」]+$/g, '').replace(/\s+/g, ' ').trim().slice(0, 300)
+    if (!zh) throw new Error('翻译没出来，稍后再试')
+    await patchDraft(draft.id, (next) => {
+      next.titleZh = { ...pruneTitleZh(next.titleZh, [...next.titleOptions, next.title, title]), [title]: zh }
+    })
+    return zh
+  },
+
+  async recommendCategories(input: { shopKey: string; draftId: string; lang?: string }) {
+    const shop = (await deps.shops()).find((item) => item.shopKey === input?.shopKey)
+    if (!shop) throw new Error('店铺不存在')
+    const draft = (await store.read()).drafts.find((item) => item.id === input?.draftId)
+    return await (await import('./publisher')).recommendSellerCategories(shop, draft?.title || '', listingLangOf(input?.lang))
+  },
+
+  async categoryChildren(input: { shopKey: string; parentId?: string; lang?: string }) {
+    const shop = (await deps.shops()).find((item) => item.shopKey === input?.shopKey)
+    if (!shop) throw new Error('店铺不存在')
+    return await (await import('./publisher')).sellerCategoryChildren(shop, text(input?.parentId), listingLangOf(input?.lang))
+  },
+
+  async categoryAttributes(input: { shopKey: string; categoryId: string; lang?: string }) {
+    const shop = (await deps.shops()).find((item) => item.shopKey === input?.shopKey)
+    if (!shop) throw new Error('店铺不存在')
+    return await (await import('./publisher')).sellerCategoryAttributes(shop, text(input?.categoryId), listingLangOf(input?.lang))
+  },
+
+  async publish(input: { ids: string[]; shopKeys: string[]; gapMinutes?: [number, number]; mode?: ListingPublishMode }) {
+    const mode: ListingPublishMode = input?.mode === 'live' ? 'live' : 'draft'
+    const shops = await deps.shops()
+    const targets = shops.filter((shop) => (input?.shopKeys || []).includes(shop.shopKey))
+    if (!targets.length) throw new Error('先选一个店铺')
+    if (targets.some((shop) => shop.region !== 'VN')) throw new Error('现在只支持发到越南店铺')
+    const db = await store.read()
+    const drafts = db.drafts.filter((draft) => (input?.ids || []).includes(draft.id))
+    const notReady = drafts.filter((draft) => !listingReady(draft))
+    if (!drafts.length) throw new Error('先选要发布的商品')
+    if (notReady.length) throw new Error(`还有 ${notReady.length} 个商品没检查通过，先补齐必填项`)
+    const gap = Array.isArray(input?.gapMinutes) ? ([Math.max(0, Number(input.gapMinutes[0]) || 0), Math.max(0, Number(input.gapMinutes[1]) || 0)].sort((a, b) => a - b) as [number, number]) : undefined
+    await store.mutate((next) => {
+      if (gap) next.publishGapMinutes = gap
+      for (const draft of next.drafts) {
+        if (!drafts.some((entry) => entry.id === draft.id)) continue
+        for (const shop of targets) {
+          const existing = draft.publishes.find((entry) => entry.shopKey === shop.shopKey)
+          if (existing && (existing.status === 'running' || existing.status === 'queued')) continue
+          // 已经发过：草稿可以再「直接上架」（改同一个草稿再提交）；已经提交审核的不再重复发
+          if (existing?.status === 'done' && (existing.mode === 'live' || mode === 'draft')) continue
+          draft.publishes = draft.publishes.filter((entry) => entry.shopKey !== shop.shopKey)
+          draft.publishes.push({ shopKey: shop.shopKey, shopName: shop.name, status: 'queued', mode, ...(existing?.tiktokProductId ? { tiktokProductId: existing.tiktokProductId } : {}), at: deps.now() })
+        }
+      }
+    })
+    void kickPublish()
+    return await this.list()
+  },
+
+  /** 取消还在排队的发布 */
+  async cancelPublish(input: { id: string; shopKey: string }) {
+    await patchDraft(input.id, (draft) => {
+      draft.publishes = draft.publishes.filter((entry) => !(entry.shopKey === input.shopKey && entry.status === 'queued'))
+    })
+    return await this.get(input.id)
+  },
+
+  /** 启动时：做到一半的重新排队 */
+  async resume() {
+    await store.mutate((db) => {
+      for (const draft of db.drafts) {
+        for (const stage of LISTING_STAGES) if (draft.stages[stage].status === 'running') draft.stages[stage] = { status: 'pending', updatedAt: deps.now() }
+        // 发到一半断了：商家后台里可能已经建了，不自动重发，标失败让人去看
+        for (const entry of draft.publishes) if (entry.status === 'running') Object.assign(entry, { status: 'failed', error: '软件关闭时正在发布，请到商家后台确认后再重发' })
+      }
+    })
+    void kick()
+    void kickPublish()
+  },
+
+  /** 测试用 */
+  async idle() {
+    while (looping || publishing) await (looping || publishing)
+  },
+  resetCache() {
+    store.resetCache()
+  },
+}

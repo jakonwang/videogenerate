@@ -278,10 +278,16 @@ export type SourcingSource = {
 
 export type SourcingRunStatus = 'reading' | 'filtering' | 'scoring' | 'done' | 'failed' | 'cancelled' | 'interrupted'
 
+/** 这次挑款是从哪儿发起的：竞店分析定好方向后带过来的，会记下是哪次分析、哪个方向 */
+export type SourcingOrigin = { kind: 'shopBattle'; runId: string; directionId: string; label: string }
+
 export type SourcingRun = {
   id: string
   name: string
   profileId: string
+  origin?: SourcingOrigin
+  /** 已经放进选品方案的款数 */
+  schemeCount?: number
   /** 开始时的画像快照：之后改画像不影响这次结果 */
   profile: SourcingProfile
   source: SourcingSource

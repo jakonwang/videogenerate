@@ -264,7 +264,7 @@ onBeforeUnmount(() => {
     <div class="sp-bar">
       <button class="prd-btn prd-btn--ghost prd-btn--sm" @click="emit('back')"><ArrowLeft :size="14" />挑款记录</button>
       <div>
-        <b style="font-size: 16px">{{ run.name }}</b>
+        <b style="font-size: 16px">{{ run.name }}<span v-if="run.origin" class="sp-from" :title="run.origin.label">竞店拆解</span></b>
         <div class="sp-muted">{{ run.source.label }} · {{ run.total }} 款 · {{ new Date(run.createdAt).toLocaleString() }}{{ run.aiCalls ? ` · AI 调用 ${run.aiCalls} 次` : '' }}<template v-if="dataCostText"> · <span class="sp-datacost" data-testid="sp-run-datacost">{{ dataCostText }}</span></template>{{ run.model ? ` · ${run.model}` : '' }}</div>
       </div>
       <div class="sp-bar__r">

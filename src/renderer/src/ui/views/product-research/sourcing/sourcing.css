@@ -298,6 +298,15 @@ html body #app .pr-tabs .pr-tab .pr-tab__new { display: inline-grid; place-items
 .sp-trend__pick { display: flex; align-items: center; gap: 10px; margin-right: auto; font-size: 12.5px; color: var(--theme-text-muted); }
 .sp-trend__pick b { color: var(--theme-text); }
 
+/* 从竞店分析带过来的来源条 */
+.sp-origin { display: flex; align-items: center; gap: 12px; padding: 11px 16px; border: 1px solid color-mix(in srgb, var(--theme-tone-amber) 30%, transparent); border-radius: 12px; background: linear-gradient(90deg, color-mix(in srgb, var(--theme-tone-amber) 11%, var(--theme-panel)) 0%, var(--theme-panel) 70%); font-size: 13px; }
+.sp-origin__tag { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border: 1px solid color-mix(in srgb, var(--theme-tone-amber) 40%, transparent); border-radius: 999px; color: var(--theme-tone-amber); font-size: 12px; font-weight: 700; }
+.sp-origin__tag i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.sp-origin__text { min-width: 0; overflow: hidden; color: var(--theme-text); font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
+.sp-origin__hint { flex: 1; min-width: 0; overflow: hidden; color: var(--theme-text-muted); font-size: 12px; white-space: nowrap; text-overflow: ellipsis; }
+.sp-origin .prd-btn { flex: none; align-items: center; }
+.sp-from { display: inline-flex; align-items: center; margin-left: 6px; padding: 0 7px; border-radius: 999px; color: var(--theme-tone-amber); background: color-mix(in srgb, var(--theme-tone-amber) 12%, transparent); font-size: 11px; font-weight: 700; vertical-align: 1px; }
+
 /* 接口货源：多家店铺 / 多个关键词，一行一个 */
 .sp-multi { display: flex; flex-direction: column; gap: 6px; }
 .sp-multi .sp-textarea { min-height: 64px; line-height: 1.55; font-family: inherit; }

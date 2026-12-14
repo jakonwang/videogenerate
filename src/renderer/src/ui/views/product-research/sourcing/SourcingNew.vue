@@ -1,17 +1,19 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { takeSourcingIntent } from './sourcingIntent'
-import { Check, ChevronDown, Coins, FileSpreadsheet, Flame, Image as ImageIcon, ImagePlus, Inbox, Search, Link2, Loader2, Plus, Save, SlidersHorizontal, Sparkles, Store, Trash2, X, AlertCircle } from 'lucide-vue-next'
+import { battleIntent } from '../battle/battleIntent'
+import { ArrowLeft, Check, ChevronDown, Coins, FileSpreadsheet, Flame, Image as ImageIcon, ImagePlus, Inbox, Search, Link2, Loader2, Plus, Save, SlidersHorizontal, Sparkles, Store, Trash2, X, AlertCircle } from 'lucide-vue-next'
 import {
   emptySourcingTags,
   isApiSource,
-  SOURCING_SOURCE_KINDS,
   isShopSource,
   splitSourceEntries,
   API_SOURCE_PAGE,
   MAX_SOURCE_ENTRIES,
+  SOURCING_SOURCE_KINDS,
   SOURCING_TAG_GROUPS,
   type SourcingFieldMap,
+  type SourcingOrigin,
   type SourcingProfile,
   type SourcingSource,
   type SourcingSourceKind,
@@ -33,10 +35,10 @@ const SOURCE_STYLE: Record<SourcingSourceKind, { color: string; mark: string }> 
   excel: { color: '#1d6f42', mark: 'X' },
   '1688shop': { color: '#ff6a00', mark: '16' },
   '1688search': { color: '#ff6a00', mark: '搜' },
-  taobao: { color: '#ff5000', mark: '淘' },
-  aliexpress: { color: '#e62e04', mark: 'Ali' },
   douyinshop: { color: '#fe2c55', mark: '抖' },
   taobaoshop: { color: '#ff5000', mark: '店' },
+  taobao: { color: '#ff5000', mark: '淘' },
+  aliexpress: { color: '#e62e04', mark: 'Ali' },
 }
 const FIELD_LABELS: Array<{ key: keyof SourcingFieldMap; label: string }> = [
   { key: 'image', label: '图片' },
@@ -66,6 +68,12 @@ const newTag = reactive<Record<SourcingTagGroupKey, string>>({ elements: '', col
 const adding = ref<SourcingTagGroupKey | ''>('')
 
 const kind = ref<SourcingSourceKind>('feishu')
+/** 从竞店分析带过来的：只要还用着那份画像，挑款记录就记下来源 */
+const origin = ref<{ value: SourcingOrigin; profileId: string } | null>(null)
+const activeOrigin = computed(() => (origin.value && origin.value.profileId === profileId.value ? origin.value.value : undefined))
+function backToBattle() {
+  if (origin.value) battleIntent.value = { runId: origin.value.value.runId, at: Date.now() }
+}
 const sourceInput = ref('')
 const previewing = ref(false)
 const preview = ref<SourcingSourcePreview | null>(null)
@@ -90,6 +98,12 @@ const SOURCE_PLACEHOLDER: Record<string, string> = {
   taobao: '一行一个关键词，如：\n珍珠耳环 法式\n蝴蝶结 发夹',
   aliexpress: '一行一个英文关键词，如：\npearl earrings\nbutterfly ring',
 }
+/** 填了几项（每家店 / 每个关键词都要单独读） */
+const entryCount = computed(() => (isApi.value ? splitSourceEntries(kind.value, sourceInput.value, kind.value === '1688search' ? searchMode.value : undefined).length : 0))
+const rawLineCount = computed(() => sourceInput.value.split(/\r?\n/).filter((line) => line.trim()).length)
+const platformName = computed(() => API_SOURCE_PAGE[kind.value]?.name || '')
+/** 每页大约多少钱（元），只用来在读取前提示；实际以云端价格表为准 */
+const PAGE_YUAN: Partial<Record<SourcingSourceKind, string>> = { '1688shop': '0.10', '1688search': '0.10', douyinshop: '0.20', taobaoshop: '0.20', taobao: '0.20', aliexpress: '0.20' }
 const starting = ref(false)
 const feishuOpen = ref(false)
 
@@ -98,12 +112,6 @@ const hasTags = computed(() => SOURCING_TAG_GROUPS.some((group) => draft.tags[gr
 const fileSrc = (path: string) => `vg://file?path=${encodeURIComponent(path)}`
 const errorText = (error: unknown) => (error instanceof Error ? error.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '') : String(error))
 const profileReady = computed(() => Boolean(draft.sampleImages.length || draft.description.trim()) && draft.tags.elements.some((tag) => tag.on))
-/** 填了几项（每家店 / 每个关键词都要单独读） */
-const entryCount = computed(() => (isApi.value ? splitSourceEntries(kind.value, sourceInput.value, kind.value === '1688search' ? searchMode.value : undefined).length : 0))
-const rawLineCount = computed(() => sourceInput.value.split(/\r?\n/).filter((line) => line.trim()).length)
-const platformName = computed(() => API_SOURCE_PAGE[kind.value]?.name || '')
-/** 每页大约多少钱（元），只用来在读取前提示；实际以云端价格表为准 */
-const PAGE_YUAN: Partial<Record<SourcingSourceKind, string>> = { '1688shop': '0.10', '1688search': '0.10', douyinshop: '0.20', taobaoshop: '0.20', taobao: '0.20', aliexpress: '0.20' }
 const steps = computed<SourcingStep[]>(() => {
   const step1: SourcingStep = profileReady.value
     ? { title: '爆款画像', state: 'done', detail: `${draft.sampleImages.length} 张样图 · ${tagCount.value} 个特征` }
@@ -310,7 +318,11 @@ async function start() {
   starting.value = true
   try {
     const profile = await saveProfile(true)
-    const run = await api.start({ profileId: profile.id, source: { kind: kind.value, input: sourceInput.value, label: preview.value.label, fields: { ...fields.value }, options: sourceOptions.value ? { ...sourceOptions.value } : undefined } })
+    const run = await api.start({
+      profileId: profile.id,
+      source: { kind: kind.value, input: sourceInput.value, label: preview.value.label, fields: { ...fields.value }, options: sourceOptions.value ? { ...sourceOptions.value } : undefined },
+      origin: activeOrigin.value ? { ...activeOrigin.value } : undefined,
+    })
     emit('started', run.id)
   } catch (error) {
     emit('notify', errorText(error), 'error')
@@ -324,15 +336,19 @@ function onFeishuSaved() {
   if (sourceInput.value.trim()) void readSource()
 }
 
-onMounted(() => {
-  void loadProfiles()
-  // 从竞品雷达「找货源」过来：选好 1688 关键词搜索并填上词，用户点「读取」才花钱
+onMounted(async () => {
+  // 从竞品雷达「找货源」或竞店分析「按这个方向挑货源」过来：选好货源类型并填上词，用户点「读取」才花钱
   const intent = takeSourcingIntent()
   if (intent) {
-    kind.value = '1688search'
+    kind.value = intent.kind || '1688search'
     searchMode.value = 'keyword'
     // 换来源会清空输入框（上面的 watch），等它跑完再填
-    void nextTick(() => { sourceInput.value = intent.keyword })
+    if (intent.keyword) void nextTick(() => { sourceInput.value = intent.keyword })
+  }
+  await loadProfiles()
+  if (intent?.profileId && profiles.value.some((item) => item.id === intent.profileId)) {
+    profileId.value = intent.profileId
+    if (intent.origin) origin.value = { value: intent.origin, profileId: intent.profileId }
   }
 })
 </script>
@@ -340,6 +356,13 @@ onMounted(() => {
 <template>
   <div class="sp">
     <SourcingStepper :steps="steps" />
+
+    <div v-if="activeOrigin" class="sp-origin" data-testid="sp-origin">
+      <span class="sp-origin__tag"><i />来自竞店拆解</span>
+      <span class="sp-origin__text">{{ activeOrigin.label }}</span>
+      <small class="sp-origin__hint">画像、参考图、进价上限已经带过来了{{ kind === '1688search' ? '，搜索词也填好了，点「读取」就能开始' : '' }}</small>
+      <button class="prd-btn prd-btn--ghost prd-btn--sm" data-testid="sp-origin-back" @click="backToBattle"><ArrowLeft :size="13" />回到竞店拆解</button>
+    </div>
 
     <div class="sp-grid">
       <!-- ① 爆款画像 -->
@@ -546,6 +569,13 @@ onMounted(() => {
               <div><small>厂家</small><b>{{ preview.factories }}</b></div>
               <div><small>有图</small><b>{{ preview.withImage }}</b></div>
             </div>
+            <ul v-if="preview.api?.entries" class="sp-entries" data-testid="sp-entries">
+              <li v-for="(entry, i) in preview.api.entries" :key="i" :class="{ 'is-bad': !entry.ok }">
+                <Check v-if="entry.ok" :size="13" /><AlertCircle v-else :size="13" />
+                <b :title="entry.input">{{ entry.ok ? entry.label : entry.input }}</b>
+                <span>{{ entry.ok ? `${entry.remoteTotal ?? (entry.hasMore ? `${entry.count}+` : entry.count)} 款` : entry.error }}</span>
+              </li>
+            </ul>
             <div v-if="preview.api" class="sp-limit">
               <span>{{ (preview.api.entries?.filter((e) => e.ok).length || 1) > 1 ? (isShopSource(kind) ? '每家店读多少款' : '每个词读多少款') : '读多少款' }}</span>
               <div class="sp-seg sp-seg--sm">
@@ -569,13 +599,6 @@ onMounted(() => {
               <div><span>AI 评分（每次 8 款）</span><span>{{ estimate ? `约 ${estimate.aiCalls} 次` : '—' }}</span></div>
               <div v-if="estimate?.data"><span>读取剩下的{{ platformName }}数据（{{ estimate.data.calls }} 页）</span><span>{{ costText(estimate.data.fen, estimate.data.points) }}</span></div>
               <div class="sp-cost__total"><span>预计 AI 调用</span><span>{{ estimate ? `最多 ${estimate.aiCalls} 次` : '—' }}</span></div>
-            <ul v-if="preview.api?.entries" class="sp-entries" data-testid="sp-entries">
-              <li v-for="(entry, i) in preview.api.entries" :key="i" :class="{ 'is-bad': !entry.ok }">
-                <Check v-if="entry.ok" :size="13" /><AlertCircle v-else :size="13" />
-                <b :title="entry.input">{{ entry.ok ? entry.label : entry.input }}</b>
-                <span>{{ entry.ok ? `${entry.remoteTotal ?? (entry.hasMore ? `${entry.count}+` : entry.count)} 款` : entry.error }}</span>
-              </li>
-            </ul>
               <div v-if="estimate?.data" class="sp-cost__total sp-cost__total--data" data-testid="sp-estimate-data"><span>预计数据费用</span><span>{{ costText(estimate.data.fen + (preview?.api?.spent.fen || 0), estimate.data.points + (preview?.api?.spent.points || 0)) }}</span></div>
             </div>
           </template>

@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router'
 import {
   Archive, ArrowDownUp, BarChart3, CalendarDays, CheckCircle2, ChevronRight, Copy, Eye, FolderOpen, List, Loader2,
   MoreHorizontal, Package, Pencil, Play, Plus, RefreshCw, Search, ShoppingBag, ShoppingCart, Smartphone, Star,
-  Trash2, TrendingUp, X, Radar, Sparkles,
+  Trash2, TrendingUp, X, Radar, Sparkles, Swords,
 } from 'lucide-vue-next'
 import type {
   ProductResearchScheme,
@@ -16,6 +16,7 @@ import PrPager from './product-research/PrPager.vue'
 import { vFloatMenu } from './product-research/floatMenu'
 import CompetitorRadarPanel from '../components/ai/CompetitorRadarPanel.vue'
 import SourcingPanel from './product-research/sourcing/SourcingPanel.vue'
+import ShopBattlePanel from './product-research/battle/ShopBattlePanel.vue'
 import PrToast from './product-research/PrToast.vue'
 import PrConfirmDialog from './product-research/PrConfirmDialog.vue'
 import PrPairingDialog from './product-research/PrPairingDialog.vue'
@@ -28,9 +29,10 @@ import type { YieldBy, YieldRow } from '../../../../shared/styleBoard'
 import { PRODUCT_RESEARCH_SOURCES, type ProductResearchSource } from '../../../../shared/productResearch'
 import './product-research/product-research.css'
 import './product-research/sourcing/sourcing.css'
-import { sourcingIntent } from './product-research/sourcing/sourcingIntent'
+import { sourcingIntent, type SourcingIntent } from './product-research/sourcing/sourcingIntent'
+import { battleIntent } from './product-research/battle/battleIntent'
 
-type Tab = 'schemes' | 'sourcing' | 'tasks' | 'analytics' | 'radar'
+type Tab = 'schemes' | 'sourcing' | 'tasks' | 'analytics' | 'radar' | 'battle'
 type SortKey = 'name' | 'updatedAt'
 
 const router = useRouter()
@@ -42,8 +44,18 @@ function findSource(keyword: string) {
   sourcingIntent.value = { keyword, at: Date.now() }
   tab.value = 'sourcing'
 }
+/** 竞店分析「按这个方向挑货源」：带着存好的画像过去 */
+function useDirection(intent: SourcingIntent) {
+  if (!hasSourcing) return
+  sourcingIntent.value = intent
+  tab.value = 'sourcing'
+}
+/** 挑货源页「回到竞店分析」 */
+watch(battleIntent, (intent) => { if (intent) tab.value = 'battle' })
 /** 网页版暂时没有挑货源的服务端，入口只在桌面端显示 */
 const hasSourcing = Boolean(window.api.sourcingPick)
+/** 竞店分析要读电脑上登录的 FastMoss 页面，只在桌面端显示 */
+const hasBattle = Boolean(window.api.shopBattle)
 const schemes = ref<ProductResearchScheme[]>([])
 const loading = ref(true)
 const loadError = ref('')
@@ -142,6 +154,20 @@ function withinTime(ts: number) {
   if (filters.time === '30d') start.setDate(start.getDate() - 29)
   return ts >= start.getTime()
 }
+
+/** 方案列表顶上的汇总数字 */
+const schemeSummary = computed(() => {
+  const results = schemes.value.reduce((sum, item) => sum + (item.resultCount || 0), 0)
+  const candidates = schemes.value.reduce((sum, item) => sum + (item.candidateCount || 0), 0)
+  return {
+    active: schemes.value.filter((item) => item.status === 'active').length,
+    results,
+    candidates,
+    rate: results ? `${Math.round((candidates / results) * 1000) / 10}%` : '',
+    hits: schemes.value.filter((item) => item.sopStage >= SOP_STEPS.length).length,
+  }
+})
+const funnelRate = (scheme: ProductResearchScheme) => `${Math.round(((scheme.candidateCount || 0) / Math.max(1, scheme.resultCount)) * 1000) / 10}%`
 
 const filteredSchemes = computed(() => {
   const q = filters.q.trim().toLowerCase()
@@ -415,7 +441,7 @@ onBeforeUnmount(() => {
       <span class="vg-page-head__icon"><ShoppingCart :size="20" /></span>
       <div class="vg-page-head__text">
         <h1>{{ $t('ai.pages.productResearch') }}</h1>
-        <p>管理选品方案，按标准 SOP 完成从需求收集、采集、筛选到输出的全流程选品。</p>
+        <p>看对手 → 找货 → 定品：从竞店里找方向，按爆款挑货源，最后出选品方案。</p>
       </div>
       <div class="vg-page-head__actions">
         <button class="pr-phone-chip" :class="{ 'is-online': onlineDevices > 0 }" title="连接采集手机" @click="pairingOpen = true">
@@ -425,34 +451,52 @@ onBeforeUnmount(() => {
       </div>
     </header>
 
-    <!-- Tabs -->
-    <nav class="pr-tabs" role="tablist">
-      <button class="pr-tab" :class="{ 'is-active': tab === 'schemes' }" role="tab" @click="tab = 'schemes'"><List :size="17" />方案列表</button>
-      <button v-if="hasSourcing" class="pr-tab" :class="{ 'is-active': tab === 'sourcing' }" role="tab" data-testid="pr-tab-sourcing" @click="tab = 'sourcing'"><Sparkles :size="16" />按爆款挑货源<span class="pr-tab__new">新</span></button>
-      <button class="pr-tab" :class="{ 'is-active': tab === 'tasks' }" role="tab" @click="tab = 'tasks'">
-        <Play :size="16" />任务执行<span v-if="taskCounts.active" class="prd-seg__count pr-tab__badge">{{ taskCounts.active }}</span>
-      </button>
-      <button class="pr-tab" :class="{ 'is-active': tab === 'analytics' }" role="tab" @click="tab = 'analytics'"><BarChart3 :size="17" />数据分析</button>
-      <button class="pr-tab" :class="{ 'is-active': tab === 'radar' }" role="tab" data-testid="pr-tab-radar" @click="tab = 'radar'"><Radar :size="17" />竞品雷达</button>
+    <!-- 菜单：按选品流程分三组（看对手 → 找货 → 定品） -->
+    <nav class="pr-flow" role="tablist" aria-label="选品中心">
+      <div class="pr-flow__grp">
+        <span class="pr-flow__lb"><b>01</b>看对手</span>
+        <button v-if="hasBattle" class="pr-flow__tab" :class="{ 'is-active': tab === 'battle' }" role="tab" :aria-selected="tab === 'battle'" data-testid="pr-tab-battle" @click="tab = 'battle'"><Swords :size="16" />竞店拆解<span class="pr-flow__new">新</span></button>
+        <button class="pr-flow__tab" :class="{ 'is-active': tab === 'radar' }" role="tab" :aria-selected="tab === 'radar'" data-testid="pr-tab-radar" @click="tab = 'radar'"><Radar :size="16" />对手监控</button>
+      </div>
+      <ChevronRight class="pr-flow__arrow" :size="15" />
+      <div class="pr-flow__grp">
+        <span class="pr-flow__lb"><b>02</b>找货</span>
+        <button v-if="hasSourcing" class="pr-flow__tab" :class="{ 'is-active': tab === 'sourcing' }" role="tab" :aria-selected="tab === 'sourcing'" data-testid="pr-tab-sourcing" @click="tab = 'sourcing'"><Sparkles :size="16" />爆款找货<span class="pr-flow__new">新</span></button>
+        <button class="pr-flow__tab" :class="{ 'is-active': tab === 'tasks' }" role="tab" :aria-selected="tab === 'tasks'" data-testid="pr-tab-tasks" @click="tab = 'tasks'">
+          <Play :size="16" />采集任务<span v-if="taskCounts.active" class="pr-flow__run" :title="`${taskCounts.active} 个任务在跑`">{{ taskCounts.active }}</span>
+        </button>
+      </div>
+      <ChevronRight class="pr-flow__arrow" :size="15" />
+      <div class="pr-flow__grp">
+        <span class="pr-flow__lb"><b>03</b>定品</span>
+        <button class="pr-flow__tab" :class="{ 'is-active': tab === 'schemes' }" role="tab" :aria-selected="tab === 'schemes'" data-testid="pr-tab-schemes" @click="tab = 'schemes'"><List :size="16" />选品方案<span v-if="schemes.length" class="pr-flow__count">{{ schemes.length }}</span></button>
+        <button class="pr-flow__tab" :class="{ 'is-active': tab === 'analytics' }" role="tab" :aria-selected="tab === 'analytics'" data-testid="pr-tab-analytics" @click="tab = 'analytics'"><BarChart3 :size="16" />选品复盘</button>
+      </div>
     </nav>
 
     <!-- ===== 方案列表 ===== -->
     <template v-if="tab === 'schemes'">
+      <div v-if="schemes.length" class="pr-sum" data-testid="pr-summary">
+        <div class="pr-sum__item"><span class="pr-sum__ico is-green"><List :size="17" /></span><div><small>进行中的方案</small><b>{{ schemeSummary.active }}<em>个 · 共 {{ schemes.length }} 个</em></b></div></div>
+        <div class="pr-sum__item"><span class="pr-sum__ico is-blue"><Package :size="17" /></span><div><small>已采集商品</small><b>{{ formatNumber(schemeSummary.results) }}<em>款</em></b></div></div>
+        <div class="pr-sum__item"><span class="pr-sum__ico is-amber"><Star :size="17" /></span><div><small>候选商品</small><b>{{ formatNumber(schemeSummary.candidates) }}<em>款{{ schemeSummary.rate ? ` · ${schemeSummary.rate}` : '' }}</em></b></div></div>
+        <div class="pr-sum__item"><span class="pr-sum__ico is-violet"><CheckCircle2 :size="17" /></span><div><small>已出爆款</small><b>{{ schemeSummary.hits }}<em>个方案</em></b></div></div>
+      </div>
       <div class="pr-toolbar">
         <div class="prd-search pr-toolbar__search">
           <Search :size="15" />
           <input v-model="filters.q" class="prd-input" placeholder="搜索方案名称、客户需求或搜索词…" />
         </div>
-        <select v-model="filters.status" class="prd-select">
-          <option value="all">全部状态</option>
-          <option v-for="option in SCHEME_STATUS_OPTIONS" :key="option.value" :value="option.value">{{ option.label }}</option>
-        </select>
+        <div class="pr-statusseg" role="group" aria-label="方案状态">
+          <button :class="{ 'is-on': filters.status === 'all' }" @click="filters.status = 'all'">全部</button>
+          <button v-for="option in SCHEME_STATUS_OPTIONS" :key="option.value" :class="{ 'is-on': filters.status === option.value }" @click="filters.status = option.value">{{ option.label }}</button>
+        </div>
         <select v-model="filters.market" class="prd-select">
           <option value="all">全部市场</option>
           <option v-for="option in MARKET_OPTIONS" :key="option.value" :value="option.value">{{ option.flag }} {{ option.label }}</option>
         </select>
         <select v-model="filters.stage" class="prd-select">
-          <option value="all">全部SOP阶段</option>
+          <option value="all">全部阶段</option>
           <option v-for="(step, index) in SOP_STEPS" :key="step.name" :value="String(index + 1)">{{ index + 1 }} {{ step.name }}</option>
         </select>
         <label class="pr-time">
@@ -464,7 +508,7 @@ onBeforeUnmount(() => {
             <option value="30d">近 30 天</option>
           </select>
         </label>
-        <button class="prd-btn prd-btn--primary pr-toolbar__create" @click="openCreate"><Plus :size="16" />新建选品方案</button>
+        <button class="prd-btn prd-btn--primary pr-toolbar__create" @click="openCreate"><Plus :size="16" />新建方案</button>
       </div>
 
       <div v-if="selected.length" class="pr-batchbar">
@@ -486,16 +530,13 @@ onBeforeUnmount(() => {
               <thead>
                 <tr>
                   <th class="chk"><input type="checkbox" :checked="pageAllSelected" aria-label="全选本页" @change="togglePageSelection" /></th>
-                  <th><span class="prd-th-sort" :class="{ 'is-active': sort.key === 'name' }" @click="toggleSort('name')">方案名称<ArrowDownUp :size="12" /></span></th>
-                  <th>客户需求摘要</th>
+                  <th><span class="prd-th-sort" :class="{ 'is-active': sort.key === 'name' }" @click="toggleSort('name')">方案<ArrowDownUp :size="12" /></span></th>
                   <th>目标市场</th>
-                  <th class="center">搜索词数量</th>
-                  <th class="center">已采集商品</th>
-                  <th class="center">候选商品</th>
-                  <th>当前 SOP 阶段</th>
-                  <th><span class="prd-th-sort" :class="{ 'is-active': sort.key === 'updatedAt' }" @click="toggleSort('updatedAt')">最近更新时间<ArrowDownUp :size="12" /></span></th>
-                  <th>方案状态</th>
-                  <th>操作</th>
+                  <th>采集 → 候选</th>
+                  <th>当前阶段</th>
+                  <th>状态</th>
+                  <th><span class="prd-th-sort" :class="{ 'is-active': sort.key === 'updatedAt' }" @click="toggleSort('updatedAt')">最近更新<ArrowDownUp :size="12" /></span></th>
+                  <th class="pr-ops-th">操作</th>
                 </tr>
               </thead>
               <tbody>
@@ -508,30 +549,34 @@ onBeforeUnmount(() => {
                         <Star :size="14" :fill="scheme.starred ? 'currentColor' : 'none'" />
                       </button>
                     </div>
+                    <small class="pr-need" :title="scheme.need">{{ scheme.need || '没写需求' }} · {{ scheme.keywordCount }} 个搜索词</small>
                   </td>
-                  <td><span class="pr-need" :title="scheme.need">{{ scheme.need || '-' }}</span></td>
-                  <td class="nowrap">{{ marketOf(scheme.market).flag }} {{ marketOf(scheme.market).label }}</td>
-                  <td class="center"><span class="prd-num-blue">{{ scheme.keywordCount }}</span></td>
-                  <td class="center">{{ formatNumber(scheme.resultCount) }}</td>
-                  <td class="center">{{ formatNumber(scheme.candidateCount) }}</td>
-                  <td><span class="prd-stage"><b>{{ scheme.sopStage }}</b>{{ stageLabel(scheme.sopStage) }}</span></td>
+                  <td class="nowrap"><span class="pr-market"><em>{{ scheme.market }}</em>{{ marketOf(scheme.market).label }}</span></td>
+                  <td class="nowrap">
+                    <span class="pr-conv"><b>{{ formatNumber(scheme.resultCount) }}</b><i>→</i><b>{{ formatNumber(scheme.candidateCount) }}</b><span v-if="scheme.resultCount" class="pr-conv__rate">{{ funnelRate(scheme) }}</span></span>
+                  </td>
+                  <td>
+                    <div class="pr-stagebar" :title="stageLabel(scheme.sopStage)">
+                      <span class="pr-stagebar__bar"><i v-for="(step, index) in SOP_STEPS" :key="step.name" :class="{ 'is-done': index < scheme.sopStage }" /></span>
+                      <small><em>{{ scheme.sopStage }}/{{ SOP_STEPS.length }}</em>{{ stageLabel(scheme.sopStage) }}</small>
+                    </div>
+                  </td>
+                  <td><span class="pr-state" :class="`is-${scheme.status}`">{{ schemeStatusLabel(scheme.status) }}</span></td>
                   <td class="nowrap muted">{{ formatDate(scheme.updatedAt) }}</td>
-                  <td><span class="prd-pill prd-pill--dot" :class="statusTone(scheme.status) && `prd-pill--${statusTone(scheme.status)}`">{{ schemeStatusLabel(scheme.status) }}</span></td>
                   <td>
                     <div class="pr-actions">
-                      <button class="prd-btn prd-btn--xs" :class="scheme.status === 'completed' ? 'prd-btn--outline' : 'prd-btn--soft'" @click="openScheme(scheme.id)">
+                      <button class="prd-btn prd-btn--xs pr-actions__main" :class="scheme.status === 'completed' ? 'prd-btn--outline' : 'prd-btn--soft'" @click="openScheme(scheme.id)">
                         <Eye v-if="scheme.status === 'completed'" :size="12" /><Play v-else :size="12" />
-                        {{ scheme.status === 'completed' ? '查看方案' : '继续方案' }}
+                        {{ scheme.status === 'completed' ? '查看' : '继续' }}
                       </button>
-                      <button class="prd-icon-btn" title="查看" @click="openScheme(scheme.id)"><Eye :size="15" /></button>
                       <button class="prd-icon-btn" title="复制方案" @click="copyScheme(scheme)"><Copy :size="15" /></button>
-                      <button class="prd-icon-btn" title="归档" :disabled="scheme.status === 'completed'" @click="setStatus([scheme.id], 'completed')"><Archive :size="15" /></button>
                       <div class="prd-menu-wrap" @click.stop>
                         <button class="prd-icon-btn" title="更多" @click="menuFor = menuFor === scheme.id ? '' : scheme.id"><MoreHorizontal :size="15" /></button>
                         <div v-if="menuFor === scheme.id" v-float-menu class="prd-menu">
                           <button @click="openEdit(scheme)"><Pencil :size="13" />编辑方案</button>
                           <button @click="toggleStar(scheme); menuFor = ''"><Star :size="13" />{{ scheme.starred ? '取消星标' : '星标置顶' }}</button>
                           <button v-if="scheme.status === 'completed'" @click="setStatus([scheme.id], 'active')"><FolderOpen :size="13" />取消归档</button>
+                          <button v-else @click="setStatus([scheme.id], 'completed'); menuFor = ''"><Archive :size="13" />归档</button>
                           <button class="danger" @click="askDelete([scheme.id])"><Trash2 :size="13" />删除方案</button>
                         </div>
                       </div>
@@ -619,6 +664,7 @@ onBeforeUnmount(() => {
     <!-- ===== 竞品雷达 ===== -->
     <CompetitorRadarPanel v-else-if="tab === 'radar'" @find-source="findSource" />
     <SourcingPanel v-else-if="tab === 'sourcing'" @notify="notify" />
+    <ShopBattlePanel v-else-if="tab === 'battle'" @notify="notify" @find-source="findSource" @use-direction="useDirection" />
 
     <!-- ===== 数据分析 ===== -->
     <template v-else>

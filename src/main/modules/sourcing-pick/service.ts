@@ -23,6 +23,7 @@ import {
   type SourcingFieldMap,
   type SourcingItem,
   type SourcingProfile,
+  type SourcingOrigin,
   type SourcingRun,
   type SourcingRunDetail,
   type SourcingSettings,
@@ -37,11 +38,11 @@ import {
   addDataCost,
   emptyDataCost,
   isApiSource,
-  API_SOURCE_PAGE,
   isShopSource,
   splitSourceEntries,
-  downloadableImageUrl,
+  API_SOURCE_PAGE,
   type SourcingSourceEntry,
+  downloadableImageUrl,
 } from '../../../shared/sourcingPick'
 import { justoneAccountUsage, justoneLocalUsage, justonePrices, justoneReady } from '../justone/client'
 import {
@@ -52,12 +53,12 @@ import {
   fetch1688SearchPage,
   fetch1688ShopInfo,
   fetch1688ShopPage,
-  normalize1688ShopUrl,
   fetchDouyinShopPage,
   fetchTaobaoShopPage,
-  searchTrend,
+  normalize1688ShopUrl,
   resolveDouyinShop,
   resolveTaobaoShop,
+  searchTrend,
   fetchMarketSourcePage,
   type PageResult,
 } from './platforms'
@@ -504,8 +505,8 @@ class SourcingPickService {
 
   private async previewApi(source: ApiSourceInput): Promise<SourcingSourcePreview> {
     if (!justoneReady()) throw new Error(`读取${API_SOURCE_PAGE[source.kind]?.name || ''}数据要先登录 Klipmill 账号（按次扣点，相同内容 24 小时内重复读取免费）`)
-    const meter = new CostMeter()
     const list = this.apiEntries(source)
+    const meter = new CostMeter()
     const results: SourcingSourceEntry[] = []
     const firstRows: PageResult['rows'][] = []
     /** 同一家店填了两次（比如一次粘商品链接、一次填店铺 ID）：平台总数只算一次 */
@@ -558,8 +559,8 @@ class SourcingPickService {
     }
   }
 
-  private async readApiRows(source: SourcingSource, meter: CostMeter): Promise<{ label: string; rows: RawRow[] }> {
   /** 读接口货源：每一项（每家店 / 每个关键词）各读前 limit 款，合在一起去重 */
+  private async readApiRows(source: SourcingSource, meter: CostMeter): Promise<{ label: string; rows: RawRow[] }> {
     const limit = Math.max(1, Math.min(2000, Math.floor(source.options?.limit || DEFAULT_API_LIMIT)))
     const list = this.apiEntries(source)
     const rows: RawRow[] = []
@@ -628,7 +629,7 @@ class SourcingPickService {
     return { run: this.run(runId), items: await this.loadItems(runId) }
   }
 
-  async start(input: { profileId: string; source: SourcingSource }): Promise<SourcingRun> {
+  async start(input: { profileId: string; source: SourcingSource; origin?: SourcingOrigin }): Promise<SourcingRun> {
     await this.ensureLoaded()
     const profile = this.profiles.find((item) => item.id === input.profileId)
     if (!profile) throw new Error('请先保存爆款画像')
@@ -638,6 +639,7 @@ class SourcingPickService {
       id: randomUUID(),
       name: `${profile.name} × ${input.source.label || '货源'}`,
       profileId: profile.id,
+      origin: input.origin?.kind === 'shopBattle' && input.origin.runId ? { kind: 'shopBattle', runId: String(input.origin.runId), directionId: String(input.origin.directionId || ''), label: String(input.origin.label || '').slice(0, 120) } : undefined,
       profile: JSON.parse(JSON.stringify(profile)),
       source: input.source,
       status: 'reading',
@@ -989,6 +991,8 @@ class SourcingPickService {
         sellingPoint: item.reason,
       })),
     })
+    run.schemeCount = picked.length
+    await this.saveRuns()
     return { schemeId, count: picked.length }
   }
 

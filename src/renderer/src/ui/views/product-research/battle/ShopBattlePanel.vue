@@ -1,0 +1,490 @@
+<script setup lang="ts">
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { ArrowLeft, FileText, Loader2, Plug, Plus, RefreshCw, Search, Store, Swords, Trash2, X } from 'lucide-vue-next'
+import {
+  formatBig, isRunActive, parseShopInput, runProgress, SHOP_BATTLE_MAX_SHOPS, SHOP_BATTLE_REGIONS,
+  type BattleRun, type BattleShop, type BattleShopCandidate, type FastmossStatus,
+} from '../../../../../../shared/shopBattle'
+import SourcingStepper, { type SourcingStep } from '../sourcing/SourcingStepper.vue'
+import PrConfirmDialog from '../PrConfirmDialog.vue'
+import ShopBattleReport from './ShopBattleReport.vue'
+import ShopBattleCompare from './ShopBattleCompare.vue'
+import ShopBattleDirection, { type DirectionGo } from './ShopBattleDirection.vue'
+import { takeBattleIntent } from './battleIntent'
+import type { SourcingIntent } from '../sourcing/sourcingIntent'
+import '../sourcing/sourcing.css'
+import './shop-battle.css'
+
+const emit = defineEmits<{ notify: [text: string, tone: 'info' | 'success' | 'error']; findSource: [keyword: string]; useDirection: [intent: SourcingIntent] }>()
+const api = window.api.shopBattle
+
+type Picked = { sellerId: string; name: string; avatar?: string }
+
+const mode = ref<'home' | 'run' | 'report'>('home')
+const fastmoss = ref<FastmossStatus>({ loggedIn: false, checkedAt: 0 })
+const checking = ref(false)
+/** FastMoss 登录窗口开着，等用户登录 */
+const loggingIn = ref(false)
+const region = ref('VN')
+const text = ref('')
+const searching = ref(false)
+const candidates = ref<BattleShopCandidate[]>([])
+const picked = ref<Picked[]>([])
+const starting = ref(false)
+const runs = ref<BattleRun[]>([])
+const run = ref<BattleRun | null>(null)
+const reportShop = ref<BattleShop | null>(null)
+const removing = ref<BattleRun | null>(null)
+const busy = ref(false)
+let timer: ReturnType<typeof setInterval> | undefined
+
+const message = (error: unknown) => (error instanceof Error ? error.message : String(error)).replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
+const regionLabel = (value: string) => SHOP_BATTLE_REGIONS.find((item) => item.value === value)?.label || value
+
+const RUN_STATUS: Record<BattleRun['status'], { label: string; tone: string }> = {
+  running: { label: '拆解中', tone: 'blue' },
+  comparing: { label: '对比中', tone: 'blue' },
+  done: { label: '已完成', tone: 'green' },
+  failed: { label: '失败', tone: 'red' },
+  cancelled: { label: '已取消', tone: 'amber' },
+  interrupted: { label: '未跑完', tone: 'amber' },
+  'need-login': { label: '等你登录', tone: 'amber' },
+  'need-verify': { label: '等你验证', tone: 'amber' },
+}
+
+async function refreshLogin(force = false) {
+  checking.value = true
+  try {
+    const current = await api.status()
+    fastmoss.value = force || !current.checkedAt ? await api.checkLogin() : current
+  } catch (error) {
+    emit('notify', message(error), 'error')
+  } finally {
+    checking.value = false
+  }
+}
+
+async function login() {
+  emit('notify', '在弹出的窗口里登录 FastMoss，登录成功后窗口会自动关闭', 'info')
+  checking.value = true
+  loggingIn.value = true
+  try {
+    fastmoss.value = await api.openLogin()
+    emit('notify', fastmoss.value.loggedIn ? 'FastMoss 已登录' : 'FastMoss 还没登录', fastmoss.value.loggedIn ? 'success' : 'error')
+  } catch (error) {
+    emit('notify', message(error), 'error')
+  } finally {
+    checking.value = false
+    loggingIn.value = false
+  }
+}
+
+function addPicked(item: Picked) {
+  if (picked.value.some((shop) => shop.sellerId === item.sellerId)) return
+  if (picked.value.length >= SHOP_BATTLE_MAX_SHOPS) {
+    emit('notify', `一次最多分析 ${SHOP_BATTLE_MAX_SHOPS} 家店`, 'error')
+    return
+  }
+  picked.value.push(item)
+}
+
+async function findShops() {
+  const lines = text.value.split(/\r?\n/).map((line) => line.trim()).filter(Boolean)
+  if (!lines.length) return
+  candidates.value = []
+  const names: string[] = []
+  for (const line of lines) {
+    const parsed = parseShopInput(line)
+    if (parsed.sellerId) addPicked({ sellerId: parsed.sellerId, name: `店铺 ${parsed.sellerId.slice(-6)}` })
+    else if (parsed.shareUrl) {
+      // TikTok 分享短链接：让主进程跟一次跳转，查出是哪家店
+      searching.value = true
+      try {
+        const [shop] = await api.searchShops({ text: parsed.shareUrl, region: region.value })
+        if (shop) addPicked({ sellerId: shop.sellerId, name: shop.name || `店铺 ${shop.sellerId.slice(-6)}` })
+      } catch (error) {
+        emit('notify', message(error), 'error')
+      } finally {
+        searching.value = false
+      }
+    } else if (parsed.words) names.push(parsed.words)
+    else emit('notify', `认不出这一行：${line.slice(0, 40)}。请贴 TikTok 或 FastMoss 的店铺链接，或直接写店名`, 'error')
+  }
+  text.value = names.join('\n')
+  if (!names.length) return
+  if (!fastmoss.value.loggedIn) {
+    emit('notify', '按店名查找要先登录 FastMoss', 'error')
+    return
+  }
+  searching.value = true
+  try {
+    const found = await api.searchShops({ text: names[0], region: region.value })
+    candidates.value = found
+    if (!found.length) emit('notify', `FastMoss 里没搜到「${names[0]}」，换个写法或直接贴店铺链接`, 'error')
+  } catch (error) {
+    emit('notify', message(error), 'error')
+  } finally {
+    searching.value = false
+  }
+}
+
+function choose(item: BattleShopCandidate) {
+  addPicked({ sellerId: item.sellerId, name: item.name, avatar: item.avatar })
+  candidates.value = []
+  text.value = text.value.split(/\r?\n/).slice(1).join('\n')
+  if (text.value.trim()) void findShops()
+}
+
+async function loadRuns() {
+  runs.value = await api.listRuns()
+}
+
+function stopPolling() {
+  if (timer) clearInterval(timer)
+  timer = undefined
+}
+
+async function poll() {
+  if (!run.value) return
+  try {
+    run.value = await api.getRun(run.value.id)
+    if (!isRunActive(run.value)) stopPolling()
+  } catch {
+    stopPolling()
+  }
+}
+
+function openRun(item: BattleRun) {
+  if (run.value?.id !== item.id) void loadSourcingCount(item.id)
+  run.value = item
+  mode.value = 'run'
+  stopPolling()
+  if (isRunActive(item)) timer = setInterval(() => void poll(), 1500)
+}
+
+/** 从这次分析带去挑货源的次数（第 5 步用） */
+const sourcingCount = ref(0)
+async function loadSourcingCount(runId: string) {
+  sourcingCount.value = 0
+  if (!window.api.sourcingPick) return
+  try {
+    sourcingCount.value = (await window.api.sourcingPick.listRuns()).filter((item) => item.origin?.runId === runId).length
+  } catch {
+    sourcingCount.value = 0
+  }
+}
+
+/** 选好方向：带着画像去挑货源 */
+function goSourcing(payload: DirectionGo) {
+  if (!run.value) return
+  emit('useDirection', {
+    keyword: payload.draft.source === '1688search' ? payload.draft.keyword : '',
+    at: Date.now(),
+    kind: payload.draft.source,
+    profileId: payload.profileId,
+    origin: { kind: 'shopBattle', runId: run.value.id, directionId: payload.direction.id, label: `${run.value.title} · 方向 ${payload.direction.id} ${payload.direction.title}` },
+  })
+}
+
+function scrollToDirection() {
+  void nextTick(() => document.getElementById('sb-direction')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+}
+
+async function start() {
+  if (!picked.value.length) return
+  if (!fastmoss.value.loggedIn) {
+    emit('notify', '请先登录 FastMoss', 'error')
+    return
+  }
+  starting.value = true
+  try {
+    const created = await api.start({ region: region.value, shops: picked.value.map((shop) => ({ ...shop })) })
+    picked.value = []
+    candidates.value = []
+    text.value = ''
+    openRun(created)
+  } catch (error) {
+    emit('notify', message(error), 'error')
+  } finally {
+    starting.value = false
+  }
+}
+
+async function act(task: () => Promise<BattleRun | boolean>) {
+  if (!run.value) return
+  busy.value = true
+  try {
+    const result = await task()
+    openRun(typeof result === 'boolean' ? await api.getRun(run.value.id) : result)
+  } catch (error) {
+    emit('notify', message(error), 'error')
+  } finally {
+    busy.value = false
+  }
+}
+
+const resume = () => act(() => api.resume(run.value!.id))
+const cancel = () => act(() => api.cancel(run.value!.id))
+const retryShop = (shop: BattleShop) => act(() => api.retryShop(run.value!.id, shop.sellerId))
+
+/** 登录失效或要求验证：打开 FastMoss 窗口，用户处理完关掉后自动接着跑 */
+async function fixAccess() {
+  if (!run.value) return
+  const needVerify = run.value.status === 'need-verify'
+  const waiting = run.value.shops.find((shop) => shop.status !== 'done')
+  emit('notify', needVerify ? '在弹出的窗口里完成验证，然后关掉那个窗口' : '在弹出的窗口里登录 FastMoss，然后关掉那个窗口', 'info')
+  busy.value = true
+  try {
+    fastmoss.value = needVerify && waiting ? await api.openShopPage(waiting.sellerId) : await api.openLogin()
+  } catch (error) {
+    emit('notify', message(error), 'error')
+  } finally {
+    busy.value = false
+  }
+  if (fastmoss.value.loggedIn) await resume()
+}
+
+async function back() {
+  stopPolling()
+  run.value = null
+  reportShop.value = null
+  mode.value = 'home'
+  await loadRuns()
+}
+
+function openReport(shop: BattleShop) {
+  reportShop.value = shop
+  mode.value = 'report'
+}
+
+async function confirmRemove() {
+  if (!removing.value) return
+  busy.value = true
+  try {
+    await api.removeRun(removing.value.id)
+    removing.value = null
+    await loadRuns()
+  } finally {
+    busy.value = false
+  }
+}
+
+const steps = computed<SourcingStep[]>(() => {
+  const current = run.value
+  if (!current) return []
+  const { done, total } = runProgress(current)
+  const active = isRunActive(current)
+  const stuck = !active && current.status !== 'done'
+  const captureDone = done === total || current.status === 'comparing' || (current.status === 'done' && done > 0)
+  return [
+    { title: '加店铺', detail: `${total} 家 · ${regionLabel(current.region)}`, state: 'done' },
+    {
+      title: '自动拆解',
+      detail: `${done} / ${total} 家已完成`,
+      state: captureDone ? 'done' : stuck ? 'error' : 'running',
+      progress: total ? Math.round((done / total) * 100) : 0,
+    },
+    {
+      title: '对比',
+      detail: current.compare ? '已出对比结论' : total < 2 ? '至少两家店才对比' : current.status === 'comparing' ? 'AI 正在对比' : '拆解完自动开始',
+      state: current.compare ? 'done' : current.status === 'comparing' ? 'running' : 'todo',
+    },
+    {
+      title: '定方向',
+      detail: current.direction?.chosen ? `已选方向 ${current.direction.chosen.directionId}` : current.direction ? '选一个打法' : current.directionError ? '没整理出来，可以再试' : active && current.stageText.includes('方向') ? 'AI 正在整理方向' : '报告写完自动整理',
+      state: current.direction?.chosen ? 'done' : current.direction ? 'active' : current.directionError ? 'error' : active && current.stageText.includes('方向') ? 'running' : 'todo',
+    },
+    {
+      title: '挑货源',
+      detail: sourcingCount.value ? `已挑货源 ${sourcingCount.value} 次` : '带着方向去 1688 / 表格',
+      state: sourcingCount.value ? 'done' : current.direction?.chosen ? 'active' : 'todo',
+    },
+  ]
+})
+
+const doneShops = computed(() => (run.value?.shops || []).filter((shop) => shop.status === 'done' && shop.report))
+/** 两家都写完时对比页顶部是 VS 头，店铺表就不再单独列 */
+const showVs = computed(() => doneShops.value.length === 2 && run.value?.shops.length === 2)
+
+/** 取数分三段：店铺各板块、历史走势、逐个爆款；之后 AI 写报告 */
+function shopProgress(shop: BattleShop) {
+  if (shop.status === 'done') return 100
+  if (shop.status === 'writing') return shop.stageText.includes('总结') ? 92 : 78
+  if (shop.status !== 'capturing') return 0
+  const product = shop.stageText.match(/第 (\d+) \/ (\d+) 个爆款/)
+  if (product) return 35 + Math.round((Number(product[1]) / Number(product[2])) * 35)
+  return shop.stageText.includes('走势') ? 25 : shop.stageText.includes('打开') ? 4 : 12
+}
+
+onMounted(async () => {
+  void refreshLogin()
+  await loadRuns()
+  // 从挑货源页「回到竞店分析」过来
+  const intent = takeBattleIntent()
+  const target = intent && runs.value.find((item) => item.id === intent.runId)
+  if (target) {
+    openRun(target)
+    scrollToDirection()
+  }
+})
+onBeforeUnmount(stopPolling)
+</script>
+
+<template>
+  <div class="sp sb" data-testid="sb-panel">
+    <!-- ===== 首页：加店铺 + 历史 ===== -->
+    <template v-if="mode === 'home'">
+      <div class="sp-bar">
+        <div>
+          <b style="font-size: 15px">竞店拆解</b>
+          <div class="sp-muted">给几家竞争店铺，软件自动读它们在 FastMoss 上的数据，逐家拆解，再对比出各自的打法和空位</div>
+        </div>
+        <div class="sp-bar__r">
+          <button class="sb-chip" :class="{ 'is-on': fastmoss.loggedIn }" :disabled="checking" data-testid="sb-login" @click="fastmoss.loggedIn ? refreshLogin(true) : login()">
+            <Loader2 v-if="checking" :size="14" class="prd-spin" /><Plug v-else :size="14" />
+            {{ loggingIn ? '等你在弹出的窗口里登录' : checking ? '正在检查' : fastmoss.loggedIn ? 'FastMoss 已登录' : '登录 FastMoss' }}
+          </button>
+        </div>
+      </div>
+
+      <section class="sp-card">
+        <header class="sp-card__head"><span class="sp-card__icon"><Store :size="15" /></span><h3>要分析的店铺</h3><span class="sp-muted">最多 {{ SHOP_BATTLE_MAX_SHOPS }} 家</span></header>
+        <div class="sp-card__body">
+          <div class="sb-add">
+            <textarea v-model="text" class="prd-textarea sb-add__input" rows="2" placeholder="贴 TikTok 店铺分享链接或 FastMoss 店铺链接，也可以直接写店名，一行一个" data-testid="sb-input" @keydown.ctrl.enter="findShops" />
+            <select v-model="region" class="prd-select sb-add__region">
+              <option v-for="item in SHOP_BATTLE_REGIONS" :key="item.value" :value="item.value">{{ item.label }}</option>
+            </select>
+            <button class="prd-btn" :disabled="searching || !text.trim()" data-testid="sb-find" @click="findShops">
+              <Loader2 v-if="searching" :size="14" class="prd-spin" /><Search v-else :size="14" />{{ searching ? '查找中' : '查找并添加' }}
+            </button>
+          </div>
+
+          <div v-if="candidates.length" class="sb-cands">
+            <div class="sp-muted">FastMoss 搜到这些店，点一家添加：</div>
+            <button v-for="item in candidates" :key="item.sellerId" class="sb-cand" data-testid="sb-cand" @click="choose(item)">
+              <img v-if="item.avatar" :src="item.avatar" alt="" referrerpolicy="no-referrer" /><span v-else class="sb-cand__ph"><Store :size="15" /></span>
+              <span class="sb-cand__name"><b>{{ item.name }}</b><small>{{ item.category || '未分类' }} · 评分 {{ item.rating || '—' }}</small></span>
+              <span class="sb-cand__num"><b>{{ formatBig(item.soldCount) }}</b><small>累计销量</small></span>
+              <span class="sb-cand__num"><b>{{ formatBig(item.saleAmount, item.currency) }}</b><small>累计销售额</small></span>
+              <Plus :size="15" />
+            </button>
+          </div>
+
+          <div v-if="picked.length" class="sb-picked">
+            <span v-for="shop in picked" :key="shop.sellerId" class="sb-picked__item">
+              <Store :size="13" />{{ shop.name }}
+              <button title="移除" @click="picked = picked.filter((item) => item.sellerId !== shop.sellerId)"><X :size="12" /></button>
+            </span>
+          </div>
+        </div>
+        <footer class="sp-card__foot">
+          <span class="sp-muted">每家店大约要 6–8 分钟：会读开店以来的全部走势，并逐个打开爆款的商品页。数据来自你自己的 FastMoss 账号，能看到多少取决于你的会员权限。</span>
+          <button class="prd-btn prd-btn--primary" style="margin-left: auto" :disabled="starting || !picked.length" data-testid="sb-start" @click="start">
+            <Loader2 v-if="starting" :size="14" class="prd-spin" /><Swords v-else :size="14" />开始分析{{ picked.length ? `（${picked.length} 家）` : '' }}
+          </button>
+        </footer>
+      </section>
+
+      <section class="sp-card">
+        <header class="sp-card__head"><span class="sp-card__icon"><FileText :size="15" /></span><h3>分析记录</h3><span class="sp-muted">{{ runs.length }} 次</span></header>
+        <div v-if="!runs.length" class="sp-muted" style="padding: 36px; text-align: center">还没有分析过。在上面添加店铺后点「开始分析」</div>
+        <div v-else class="sp-runs">
+          <div v-for="item in runs" :key="item.id" class="sp-run sb-run" data-testid="sb-run" @click="openRun(item)">
+            <div class="sp-run__thumbs"><Swords :size="16" /></div>
+            <div style="min-width: 0"><b>{{ item.title }}</b><small>{{ regionLabel(item.region) }} · {{ item.stageText }}</small></div>
+            <div><span class="prd-pill" :class="`prd-pill--${RUN_STATUS[item.status].tone}`">{{ RUN_STATUS[item.status].label }}</span></div>
+            <div><b>{{ runProgress(item).done }}<small> / {{ item.shops.length }} 家</small></b><small>已拆解</small></div>
+            <small>{{ new Date(item.createdAt).toLocaleString() }}</small>
+            <button class="prd-icon-btn prd-icon-btn--danger" title="删除" @click.stop="removing = item"><Trash2 :size="14" /></button>
+          </div>
+        </div>
+      </section>
+    </template>
+
+    <!-- ===== 一次分析：进度 + 对比 ===== -->
+    <template v-else-if="mode === 'run' && run">
+      <div class="sp-bar">
+        <button class="prd-btn prd-btn--ghost prd-btn--sm" @click="back"><ArrowLeft :size="14" />分析记录</button>
+        <div style="min-width: 0"><b style="font-size: 15px">{{ run.title }}</b><div class="sp-muted">{{ run.stageText }}</div></div>
+        <div class="sp-bar__r">
+          <button v-if="run.status === 'need-login' || run.status === 'need-verify'" class="prd-btn prd-btn--primary" :disabled="busy" data-testid="sb-fix" @click="fixAccess">
+            {{ run.status === 'need-verify' ? '去完成验证' : '去登录 FastMoss' }}
+          </button>
+          <button v-else-if="isRunActive(run)" class="prd-btn" :disabled="busy" data-testid="sb-cancel" @click="cancel">取消</button>
+          <!-- 有的店没分析成功时，整次分析算「完成」了也要能接着跑：读到的数据和写好的章节都留着，只补没做完的 -->
+          <button v-else-if="run.status !== 'done' || run.shops.some((shop) => shop.status !== 'done')" class="prd-btn prd-btn--primary" :disabled="busy" data-testid="sb-resume" @click="resume"><RefreshCw :size="14" />继续</button>
+        </div>
+      </div>
+
+      <SourcingStepper :steps="steps" />
+
+      <div v-if="!showVs" class="sbr">
+        <div class="sbr-card">
+          <div class="sbr-card__head"><h3>店铺</h3><small class="sp-muted">{{ run.shops.length }} 家 · {{ regionLabel(run.region) }}</small></div>
+          <table class="sbr-table sbc-shoptable" data-testid="sb-shops">
+            <thead><tr><th>店铺</th><th class="num">累计销量</th><th class="num">累计销售额</th><th>状态</th><th style="width: 170px" /></tr></thead>
+            <tbody>
+              <tr v-for="shop in run.shops" :key="shop.sellerId">
+                <td>
+                  <div class="sbc-shoprow">
+                    <img v-if="shop.dashboard?.avatar || shop.avatar" :src="shop.dashboard?.avatar || shop.avatar" alt="" referrerpolicy="no-referrer" />
+                    <i v-else class="sbc-shop__ph"><Store :size="16" /></i>
+                    <span><b>{{ shop.name }}</b><small v-if="shop.facts">{{ shop.facts.category }} · 在售 {{ shop.facts.productCount }} 款 · ★ {{ shop.facts.rating || '—' }}</small></span>
+                  </div>
+                </td>
+                <td class="num"><b>{{ shop.facts ? formatBig(shop.facts.soldCount) : '—' }}</b></td>
+                <td class="num"><b>{{ shop.facts ? formatBig(shop.facts.saleAmount, shop.facts.currency) : '—' }}</b></td>
+                <td class="sbc-state">
+                  <span v-if="shop.status === 'done'" class="prd-pill prd-pill--green">已完成</span>
+                  <template v-else>
+                    <span :class="{ 'sb-err': shop.status === 'failed' }">{{ shop.error || shop.stageText }}</span>
+                    <div v-if="shop.status !== 'failed'" class="sb-bar"><i :style="{ width: `${shopProgress(shop)}%` }" /></div>
+                  </template>
+                  <div v-if="shop.missing.length" class="sb-miss">没读到：{{ shop.missing.join('、') }}</div>
+                </td>
+                <td class="sbc-ops">
+                  <button v-if="shop.report" class="prd-btn prd-btn--primary prd-btn--sm" data-testid="sb-open-report" @click="openReport(shop)"><FileText :size="13" />看报告</button>
+                  <button v-if="!isRunActive(run) && (shop.status === 'failed' || shop.report)" class="prd-btn prd-btn--ghost prd-btn--sm" :disabled="busy" @click="retryShop(shop)">重跑</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <ShopBattleCompare
+        v-if="doneShops.length >= 2"
+        :shops="doneShops"
+        :compare="run.compare"
+        :can-retry="!isRunActive(run)"
+        :busy="busy"
+        @open="openReport"
+        @retry="retryShop"
+        @find-source="(keyword) => emit('findSource', keyword)"
+      />
+
+      <ShopBattleDirection
+        v-if="doneShops.length && !isRunActive(run)"
+        :key="run.id"
+        :run="run"
+        @notify="(text, tone) => emit('notify', text, tone)"
+        @updated="(next) => (run = next)"
+        @go="goSourcing"
+      />
+    </template>
+
+    <!-- ===== 单店报告 ===== -->
+    <ShopBattleReport v-else-if="mode === 'report' && reportShop?.report" :shop="reportShop" :region-label="regionLabel(reportShop.region)" @back="mode = 'run'" />
+
+    <PrConfirmDialog
+      :open="!!removing"
+      title="删除分析记录"
+      :message="`「${removing?.title || ''}」的报告和读到的数据会一起删掉。`"
+      confirm-text="删除"
+      :busy="busy"
+      @close="removing = null"
+      @confirm="confirmRemove"
+    />
+  </div>
+</template>

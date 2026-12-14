@@ -55,8 +55,10 @@ import { registerMixPoolIpc, registerMixStudioIpc } from './ipc/registerMixPoolI
 import { registerProductReplacementIpc } from './ipc/registerProductReplacementIpc'
 import { registerSceneSwapIpc } from './ipc/registerSceneSwapIpc'
 import { registerProductLaunchIpc } from './ipc/registerProductLaunchIpc'
+import { registerListingDraftsIpc } from './ipc/registerListingDraftsIpc'
 import { registerProductResearchIpc } from './ipc/registerProductResearchIpc'
 import { registerSourcingPickIpc } from './ipc/registerSourcingPickIpc'
+import { registerShopBattleIpc } from './ipc/registerShopBattleIpc'
 import { registerCloudSyncIpc } from './ipc/registerCloudSyncIpc'
 import { startCloudSync, stopCloudSync } from './modules/cloud-sync/service'
 import { recordAllIpcHandlers, recordIpcHandlers, registerRelayHandler, startRelayWorker, stopRelayWorker } from './modules/cloud-sync/relayWorker'
@@ -862,8 +864,10 @@ function wireIpc() {
   registerProductReplacementIpc(ipcMain)
   registerSceneSwapIpc(ipcMain)
   registerProductLaunchIpc(ipcMain)
+  registerListingDraftsIpc(ipcMain)
   registerProductResearchIpc(ipcMain)
   registerSourcingPickIpc(ipcMain)
+  registerShopBattleIpc(ipcMain)
   registerCloudSyncIpc(ipcMain)
   void productReplacementService.recoverOnStartup()
 }

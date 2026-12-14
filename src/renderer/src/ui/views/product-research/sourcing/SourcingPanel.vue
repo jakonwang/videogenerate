@@ -67,7 +67,7 @@ onMounted(() => void loadRuns())
     <template v-if="mode === 'list'">
       <div class="sp-bar">
         <div>
-          <b style="font-size: 15px">按爆款挑货源</b>
+          <b style="font-size: 15px">爆款找货</b>
           <div class="sp-muted">给几张卖得好的图，AI 去货源里找像它、又便宜的款，打分后录入系统</div>
         </div>
         <div class="sp-bar__r"><button class="prd-btn prd-btn--primary" data-testid="sp-new" @click="mode = 'new'"><Plus :size="15" />新建挑款</button></div>
@@ -78,7 +78,7 @@ onMounted(() => void loadRuns())
         <div v-else class="sp-runs">
           <div v-for="run in runs" :key="run.id" class="sp-run" data-testid="sp-run" @click="open(run.id)">
             <div class="sp-run__thumbs"><img v-if="run.profile.sampleImages[0]" :src="`vg://file?path=${encodeURIComponent(run.profile.sampleImages[0])}`" alt="" /><Sparkles v-else :size="16" /></div>
-            <div style="min-width: 0"><b>{{ run.name }}</b><small>{{ run.source.label }}</small></div>
+            <div style="min-width: 0"><b>{{ run.name }}<span v-if="run.origin" class="sp-from" :title="run.origin.label">竞店拆解</span></b><small>{{ run.source.label }}</small></div>
             <div><span class="prd-pill" :class="`prd-pill--${STATUS[run.status].tone}`">{{ STATUS[run.status].label }}</span></div>
             <div><b>{{ run.picked }}<small> / {{ run.total }} 款</small></b><small>入选 / 扫描</small></div>
             <div><b>{{ run.dataCost?.fen ? yuan(run.dataCost.fen) : '—' }}</b><small>数据费用</small></div>
