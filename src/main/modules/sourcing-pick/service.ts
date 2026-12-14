@@ -38,7 +38,10 @@ import {
   emptyDataCost,
   isApiSource,
   API_SOURCE_PAGE,
+  isShopSource,
+  splitSourceEntries,
   downloadableImageUrl,
+  type SourcingSourceEntry,
 } from '../../../shared/sourcingPick'
 import { justoneAccountUsage, justoneLocalUsage, justonePrices, justoneReady } from '../justone/client'
 import {
@@ -50,7 +53,11 @@ import {
   fetch1688ShopInfo,
   fetch1688ShopPage,
   normalize1688ShopUrl,
+  fetchDouyinShopPage,
+  fetchTaobaoShopPage,
   searchTrend,
+  resolveDouyinShop,
+  resolveTaobaoShop,
   fetchMarketSourcePage,
   type PageResult,
 } from './platforms'
@@ -124,7 +131,10 @@ const imageDir = (runId: string) => join(root(), 'images', runId)
 const sampleDir = (profileId: string) => join(root(), 'samples', profileId)
 
 /** 1688 这类接口货源：预览读过的页留着，开始挑款时不再花钱读 */
-type ApiCache = { at: number; label: string; pages: Map<number, PageResult>; remoteTotal?: number; imgUrl?: string; previewCost?: SourcingDataCost }
+type ApiCache = { at: number; label: string; pages: Map<number, PageResult>; remoteTotal?: number; imgUrl?: string; previewCost?: SourcingDataCost; shopId?: string; named?: boolean }
+type ApiSourceInput = { kind: SourcingSourceKind; input: string; options?: SourcingSource['options'] }
+/** 多项货源一起预览时，同时读几项 */
+const ENTRY_CONCURRENCY = 3
 const API_COLUMNS: SourcingSourceColumn[] = [
   { name: '图片', type: 'image' },
   { name: '名称', type: 'text' },
@@ -135,7 +145,7 @@ const API_COLUMNS: SourcingSourceColumn[] = [
 ]
 const API_FIELDS: SourcingFieldMap = { title: '名称', price: '单价', factory: '厂家', image: '图片', link: '链接', quantity: '', purchase: '' }
 const DEFAULT_API_LIMIT = 100
-const apiKey = (source: { kind: SourcingSourceKind; input: string; options?: SourcingSource['options'] }) =>
+const apiKey = (source: ApiSourceInput) =>
   `${source.kind}|${source.options?.mode === 'image' ? 'image' : 'keyword'}|${source.input.trim()}`
 
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error))
@@ -374,7 +384,7 @@ class SourcingPickService {
 
   async previewSource(input: { kind: SourcingSourceKind; input: string; options?: SourcingSource['options'] }): Promise<SourcingSourcePreview> {
     const value = input.input.trim()
-    if (!value) throw new Error(input.kind === 'excel' ? '请选择 Excel 文件' : input.kind === '1688shop' ? '请粘贴 1688 店铺链接' : input.kind === '1688search' || input.kind === 'taobao' || input.kind === 'aliexpress' ? (input.options?.mode === 'image' ? '请选择一张商品图' : '请输入关键词') : '请粘贴链接')
+    if (!value) throw new Error(input.kind === 'excel' ? '请选择 Excel 文件' : isShopSource(input.kind) ? `请粘贴${API_SOURCE_PAGE[input.kind]?.name || ''}店铺链接` : input.kind === '1688search' || input.kind === 'taobao' || input.kind === 'aliexpress' ? (input.options?.mode === 'image' ? '请选择一张商品图' : '请输入关键词') : '请粘贴链接')
     if (isApiSource(input.kind)) return this.previewApi({ kind: input.kind, input: value, options: input.options })
     if (input.kind === 'feishu') {
       const { table, fields, records, columns } = await this.readFeishu(value)
@@ -416,8 +426,21 @@ class SourcingPickService {
     return { fen: price?.fen ?? 10, points: price?.points ?? 0 }
   }
 
-  /** 拿到（或建好）这个货源的分页读取器 */
-  private async apiSource(source: { kind: SourcingSourceKind; input: string; options?: SourcingSource['options'] }, meter: CostMeter) {
+  /** 接口货源拆成多项：一行一家店 / 一个关键词 */
+  private apiEntries(source: ApiSourceInput): ApiSourceInput[] {
+    const list = splitSourceEntries(source.kind, source.input, source.options?.mode)
+    if (!list.length) throw new Error(isShopSource(source.kind) ? '请粘贴店铺链接' : '请输入关键词')
+    return list.map((input) => ({ kind: source.kind, input, options: source.options }))
+  }
+
+  /** 多项合在一起的名字：只显示前两项 */
+  private combinedLabel(labels: string[]) {
+    if (labels.length <= 1) return labels[0] || '货源'
+    return `${labels.slice(0, 2).join(' + ')}${labels.length > 2 ? ` 等 ${labels.length} 项` : ''}`
+  }
+
+  /** 拿到（或建好）某一项货源的分页读取器 */
+  private async apiSource(source: ApiSourceInput, meter: CostMeter) {
     const key = apiKey(source)
     let cache = this.apiCache.get(key)
     if (cache && Date.now() - cache.at > SOURCE_CACHE_MS) cache = undefined
@@ -425,7 +448,14 @@ class SourcingPickService {
     if (!cache) {
       if (source.kind === '1688shop') {
         const info = await fetch1688ShopInfo(normalize1688ShopUrl(value), meter)
-        cache = { at: Date.now(), label: `1688 店铺 · ${info.name}`, pages: new Map() }
+        cache = { at: Date.now(), label: `1688 店铺 · ${info.name}`, pages: new Map(), named: true }
+      } else if (source.kind === 'douyinshop') {
+        const shop = await resolveDouyinShop(value, meter)
+        cache = { at: Date.now(), label: `抖音店铺 · ${shop.name || shop.id}`, pages: new Map(), shopId: shop.id, named: Boolean(shop.name) }
+      } else if (source.kind === 'taobaoshop') {
+        const shop = await resolveTaobaoShop(value, meter)
+        // 详情里不一定有店名（实测 v7 没给），先用「卖家 ID」顶上，读到商品时有店名再换
+        cache = { at: Date.now(), label: `淘宝店铺 · ${shop.name || `卖家 ${shop.id.split('|')[0]}`}`, pages: new Map(), shopId: shop.id, named: Boolean(shop.name) }
       } else if (source.kind === 'taobao' || source.kind === 'aliexpress') {
         cache = { at: Date.now(), label: `${API_SOURCE_PAGE[source.kind]!.name}搜索「${value}」`, pages: new Map() }
       } else if (source.options?.mode === 'image') {
@@ -441,14 +471,26 @@ class SourcingPickService {
     const fetchPage = async (page: number) => {
       const hit = current.pages.get(page)
       if (hit) return hit
-      const result =
-        source.kind === 'taobao' || source.kind === 'aliexpress'
-          ? await fetchMarketSourcePage(source.kind, value, page, meter)
-          : source.kind === '1688shop'
-          ? await fetch1688ShopPage(normalize1688ShopUrl(value), shopName, page, meter)
-          : current.imgUrl
-            ? await fetch1688ImagePage(current.imgUrl, page, undefined, meter)
-            : await fetch1688SearchPage(value, page, undefined, meter)
+      let result: PageResult
+      if (source.kind === 'douyinshop' || source.kind === 'taobaoshop') {
+        const shopPage = source.kind === 'douyinshop' ? await fetchDouyinShopPage(current.shopId!, page, meter) : await fetchTaobaoShopPage(current.shopId!, page, meter)
+        // 链接里只有 ID 时，用读到的商品里带的店铺名补上
+        if (!current.named && shopPage.shopName) {
+          current.label = `${source.kind === 'douyinshop' ? '抖音' : '淘宝'}店铺 · ${shopPage.shopName}`
+          current.named = true
+        }
+        const name = current.named || source.kind === 'taobaoshop' ? current.label.replace(/^\S+店铺 · /, '') : ''
+        result = { ...shopPage, rows: shopPage.rows.map((row) => ({ ...row, factory: row.factory || name })) }
+      } else {
+        result =
+          source.kind === 'taobao' || source.kind === 'aliexpress'
+            ? await fetchMarketSourcePage(source.kind, value, page, meter)
+            : source.kind === '1688shop'
+              ? await fetch1688ShopPage(normalize1688ShopUrl(value), shopName, page, meter)
+              : current.imgUrl
+                ? await fetch1688ImagePage(current.imgUrl, page, undefined, meter)
+                : await fetch1688SearchPage(value, page, undefined, meter)
+      }
       current.pages.set(page, result)
       if (result.total !== undefined) current.remoteTotal = result.total
       return result
@@ -456,41 +498,103 @@ class SourcingPickService {
     return { cache: current, fetchPage }
   }
 
-  private async previewApi(source: { kind: SourcingSourceKind; input: string; options?: SourcingSource['options'] }): Promise<SourcingSourcePreview> {
+  private emptyEntryText(kind: SourcingSourceKind) {
+    return isShopSource(kind) ? '这个店铺没有读到商品，确认链接是不是这家店的' : '没有搜到商品，换个关键词试试'
+  }
+
+  private async previewApi(source: ApiSourceInput): Promise<SourcingSourcePreview> {
     if (!justoneReady()) throw new Error(`读取${API_SOURCE_PAGE[source.kind]?.name || ''}数据要先登录 Klipmill 账号（按次扣点，相同内容 24 小时内重复读取免费）`)
     const meter = new CostMeter()
-    const { cache, fetchPage } = await this.apiSource(source, meter)
-    const first = await fetchPage(1)
-    if (!first.rows.length) throw new Error(source.kind === '1688shop' ? '这个店铺没有读到商品，确认链接是店铺首页' : '没有搜到商品，换个关键词试试')
-    // 预览花的钱记在这里，开始挑款时算进这次挑款的数据费用
-    cache.previewCost = addDataCost(cache.previewCost || emptyDataCost(), meter.value)
+    const list = this.apiEntries(source)
+    const results: SourcingSourceEntry[] = []
+    const firstRows: PageResult['rows'][] = []
+    /** 同一家店填了两次（比如一次粘商品链接、一次填店铺 ID）：平台总数只算一次 */
+    const sameShop: string[] = []
+    await runPool(list, ENTRY_CONCURRENCY, async (entry, index) => {
+      const entryMeter = new CostMeter()
+      try {
+        const { cache, fetchPage } = await this.apiSource(entry, entryMeter)
+        const first = await fetchPage(1)
+        // 预览花的钱记在这一项上，开始挑款时算进这次挑款的数据费用
+        cache.previewCost = addDataCost(cache.previewCost || emptyDataCost(), entryMeter.value)
+        firstRows[index] = first.rows
+        sameShop[index] = cache.shopId || cache.label
+        results[index] = { input: entry.input, label: cache.label, ok: first.rows.length > 0, error: first.rows.length ? undefined : this.emptyEntryText(entry.kind), count: first.rows.length, remoteTotal: cache.remoteTotal, hasMore: first.hasNext }
+      } catch (error) {
+        results[index] = { input: entry.input, label: entry.input, ok: false, error: errorText(error), count: 0, hasMore: false }
+      } finally {
+        meter.addTotal(entryMeter.value)
+      }
+    })
+    const ok = results.filter((item) => item.ok)
+    if (!ok.length) {
+      const first = results[0]?.error || this.emptyEntryText(source.kind)
+      throw new Error(list.length > 1 ? `${list.length} 项都没读到。第 1 项：${first}` : first)
+    }
+    const rows: RawRow[] = []
+    const seen = new Set<string>()
+    for (const page of firstRows) for (const row of page || []) if (!seen.has(row.rowKey)) { seen.add(row.rowKey); rows.push(row) }
     const price = await this.pagePrice(source.kind, source.options?.mode)
-    const read: SourceRead = { label: cache.label, columns: API_COLUMNS, rows: first.rows, purchaseOptions: [] }
+    const counted = new Set<string>()
+    const remoteTotal = ok.every((item) => item.remoteTotal !== undefined)
+      ? results.reduce((sum, item, i) => {
+          if (!item.ok || counted.has(sameShop[i])) return sum
+          counted.add(sameShop[i])
+          return sum + (item.remoteTotal || 0)
+        }, 0)
+      : undefined
+    const read: SourceRead = { label: this.combinedLabel(ok.map((item) => item.label)), columns: API_COLUMNS, rows, purchaseOptions: [] }
     return {
       ...this.preview(source.kind, read, { ...API_FIELDS }),
-      api: { remoteTotal: cache.remoteTotal, hasMore: first.hasNext, pageSize: API_SOURCE_PAGE[source.kind]?.size || PAGE_SIZE_1688, pageFen: price.fen, pagePoints: price.points, spent: meter.value },
+      api: {
+        remoteTotal,
+        hasMore: ok.some((item) => item.hasMore),
+        pageSize: API_SOURCE_PAGE[source.kind]?.size || PAGE_SIZE_1688,
+        pageFen: price.fen,
+        pagePoints: price.points,
+        spent: meter.value,
+        entries: list.length > 1 || results.some((item) => !item.ok) ? results : undefined,
+      },
     }
   }
 
   private async readApiRows(source: SourcingSource, meter: CostMeter): Promise<{ label: string; rows: RawRow[] }> {
+  /** 读接口货源：每一项（每家店 / 每个关键词）各读前 limit 款，合在一起去重 */
     const limit = Math.max(1, Math.min(2000, Math.floor(source.options?.limit || DEFAULT_API_LIMIT)))
-    const { cache, fetchPage } = await this.apiSource(source, meter)
-    if (cache.previewCost) {
-      meter.addTotal(cache.previewCost)
-      cache.previewCost = undefined
-    }
+    const list = this.apiEntries(source)
     const rows: RawRow[] = []
     const seen = new Set<string>()
-    for (let page = 1; rows.length < limit; page += 1) {
-      const result = await fetchPage(page)
-      for (const row of result.rows) {
-        if (seen.has(row.rowKey)) continue
-        seen.add(row.rowKey)
-        rows.push(row)
+    const labels: string[] = []
+    const errors: string[] = []
+    for (const entry of list) {
+      try {
+        const { cache, fetchPage } = await this.apiSource(entry, meter)
+        if (cache.previewCost) {
+          meter.addTotal(cache.previewCost)
+          cache.previewCost = undefined
+        }
+        let taken = 0
+        for (let page = 1; taken < limit; page += 1) {
+          const result = await fetchPage(page)
+          for (const row of result.rows) {
+            if (taken >= limit) break
+            if (seen.has(row.rowKey)) continue
+            seen.add(row.rowKey)
+            rows.push(row)
+            taken += 1
+          }
+          if (!result.hasNext) break
+        }
+        if (taken) labels.push(cache.label)
+      } catch (error) {
+        // 只填了一项就直接报错；多项时跳过读不到的那家，其余照常挑
+        if (list.length === 1) throw error
+        errors.push(`${entry.input.slice(0, 40)}：${errorText(error)}`)
+        console.warn('[sourcing] skip source entry', entry.input, errorText(error))
       }
-      if (!result.hasNext) break
     }
-    return { label: cache.label, rows: rows.slice(0, limit) }
+    if (!rows.length && errors.length) throw new Error(`都没读到商品。${errors[0]}`)
+    return { label: source.label || this.combinedLabel(labels), rows }
   }
 
   /** 按用户确认过的列映射读货源（预览时读过的直接用缓存） */
@@ -891,20 +995,30 @@ class SourcingPickService {
   /** 开始前预估：按当前画像的硬条件免费预筛后大约要评多少款、调几次 AI（同图合并后还会更少） */
   async estimate(input: { source: SourcingSource; maxPrice?: number; excludeFactories: string[] }): Promise<{ total: number; afterFilter: number; aiCalls: number; data?: { calls: number; fen: number; points: number } }> {
     if (isApiSource(input.source.kind)) {
-      // 不为估算多花钱：只用预览读过的第 1 页推算
-      const cache = this.apiCache.get(apiKey(input.source))
-      const first = cache?.pages.get(1)
-      if (!cache || !first) throw new Error('请先点「读取」')
+      // 不为估算多花钱：只用预览读过的第 1 页推算；每一项（每家店 / 每个关键词）各读前 limit 款
       const limit = Math.max(1, Math.floor(input.source.options?.limit || DEFAULT_API_LIMIT))
-      const total = first.hasNext ? Math.min(limit, cache.remoteTotal || limit) : Math.min(limit, first.rows.length)
-      const pass = first.rows.filter((row) => {
-        const price = parsePrice(row.priceText)
-        if (input.maxPrice && price !== undefined && price > input.maxPrice) return false
-        return !factoryExcluded(row.factory, input.excludeFactories) && Boolean(row.imageUrl)
-      }).length
-      const afterFilter = Math.round((total * pass) / Math.max(1, first.rows.length))
-      const pagesNeeded = Math.ceil(total / (API_SOURCE_PAGE[input.source.kind]?.size || PAGE_SIZE_1688))
-      const calls = Math.max(0, pagesNeeded - [...cache.pages.keys()].filter((page) => page <= pagesNeeded).length)
+      const size = API_SOURCE_PAGE[input.source.kind]?.size || PAGE_SIZE_1688
+      let total = 0
+      let afterFilter = 0
+      let calls = 0
+      let readAny = false
+      for (const entry of this.apiEntries(input.source)) {
+        const cache = this.apiCache.get(apiKey(entry))
+        const first = cache?.pages.get(1)
+        if (!cache || !first || !first.rows.length) continue
+        readAny = true
+        const entryTotal = first.hasNext ? Math.min(limit, cache.remoteTotal || limit) : Math.min(limit, first.rows.length)
+        const pass = first.rows.filter((row) => {
+          const price = parsePrice(row.priceText)
+          if (input.maxPrice && price !== undefined && price > input.maxPrice) return false
+          return !factoryExcluded(row.factory, input.excludeFactories) && Boolean(row.imageUrl)
+        }).length
+        total += entryTotal
+        afterFilter += Math.round((entryTotal * pass) / Math.max(1, first.rows.length))
+        const pagesNeeded = Math.ceil(entryTotal / Math.max(size, first.rows.length))
+        calls += Math.max(0, pagesNeeded - [...cache.pages.keys()].filter((page) => page <= pagesNeeded).length)
+      }
+      if (!readAny) throw new Error('请先点「读取」')
       const price = await this.pagePrice(input.source.kind, input.source.options?.mode)
       return { total, afterFilter, aiCalls: estimateAiCalls(afterFilter), data: { calls, fen: calls * price.fen, points: calls * price.points } }
     }

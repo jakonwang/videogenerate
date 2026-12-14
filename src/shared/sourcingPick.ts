@@ -35,13 +35,15 @@ export type SourcingProfile = {
   updatedAt: number
 }
 
-export type SourcingSourceKind = 'feishu' | 'excel' | '1688shop' | '1688search' | 'taobao' | 'aliexpress'
+export type SourcingSourceKind = 'feishu' | 'excel' | '1688shop' | '1688search' | 'douyinshop' | 'taobaoshop' | 'taobao' | 'aliexpress'
 
 export const SOURCING_SOURCE_KINDS: Array<{ kind: SourcingSourceKind; label: string; hint: string; ready: boolean }> = [
   { kind: 'feishu', label: '飞书表格', hint: '多维表格链接', ready: true },
   { kind: 'excel', label: 'Excel', hint: '带图表格', ready: true },
-  { kind: '1688shop', label: '1688 店铺', hint: '店铺链接，按销量读', ready: true },
+  { kind: '1688shop', label: '1688 店铺', hint: '店铺链接，可填多家', ready: true },
   { kind: '1688search', label: '1688 搜索', hint: '关键词 / 以图搜同款', ready: true },
+  { kind: 'douyinshop', label: '抖音店铺', hint: '店铺链接，可填多家', ready: true },
+  { kind: 'taobaoshop', label: '淘宝店铺', hint: '店铺 / 商品链接，可填多家', ready: true },
   { kind: 'taobao', label: '淘宝搜索', hint: '关键词，按销量读', ready: true },
   { kind: 'aliexpress', label: 'AliExpress', hint: '关键词，按销量读（美元价）', ready: true },
 ]
@@ -50,11 +52,101 @@ export const SOURCING_SOURCE_KINDS: Array<{ kind: SourcingSourceKind; label: str
 export const API_SOURCE_PAGE: Partial<Record<SourcingSourceKind, { size: number; path: string; name: string }>> = {
   '1688shop': { size: 20, path: '/api/1688/get-shop-item-list-by-url/v1', name: '1688' },
   '1688search': { size: 20, path: '/api/1688/search-item-list/v2', name: '1688' },
+  // 实测（2026-12-14）：抖音店铺一页 10 款，淘宝店铺 v3 一页 40 款
+  douyinshop: { size: 10, path: '/api/douyin-ec/get-shop-item-list/v1', name: '抖音' },
+  taobaoshop: { size: 40, path: '/api/taobao/get-shop-item-list/v3', name: '淘宝' },
   taobao: { size: 20, path: '/api/taobao/search-item-list/v1', name: '淘宝' },
   aliexpress: { size: 20, path: '/api/aliexpress/search-products/v1', name: 'AliExpress' },
 }
 
-/** 货源表格里哪一列是什么；空字符串表示没有这一列 */
+/** 一次最多填几家店铺 / 几个关键词（每一项都要单独调接口） */
+export const MAX_SOURCE_ENTRIES = 10
+
+/** 店铺类货源：一行一个链接 */
+export const isShopSource = (kind: SourcingSourceKind) => kind === '1688shop' || kind === 'douyinshop' || kind === 'taobaoshop'
+
+/**
+ * 接口货源的输入拆成多项：一行一个店铺链接 / 关键词。
+ * 以图搜时输入是一张图片路径，不拆。空行、重复的去掉，最多 MAX_SOURCE_ENTRIES 项。
+ */
+export function splitSourceEntries(kind: SourcingSourceKind, input: string, mode?: 'keyword' | 'image'): string[] {
+  const value = String(input ?? '').trim()
+  if (!value) return []
+  if (mode === 'image' || kind === 'feishu' || kind === 'excel') return [value]
+  let lines = value.split(/\r?\n/).map((line) => line.trim()).filter(Boolean)
+  if (isShopSource(kind)) {
+    // 店铺分享常是好几行文字：有链接时只留带链接（或纯数字 ID）的行；一个链接都没有（比如抖音口令）就整段当一项
+    const withLink = lines.filter((line) => /https?:\/\//i.test(line) || /^\d{5,}$/.test(line))
+    lines = withLink.length ? withLink : [lines.join(' ')]
+  }
+  const out: string[] = []
+  for (const item of lines) if (!out.includes(item)) out.push(item)
+  return out.slice(0, MAX_SOURCE_ENTRIES)
+}
+
+/** 从一段分享文字里取出第一个链接（抖音 / 淘宝分享出来常带一大段文字） */
+export function firstUrl(text: string): string {
+  const match = /https?:\/\/[^\s"'<>，。、；！）)】]+/i.exec(String(text ?? ''))
+  return match ? match[0] : ''
+}
+
+const queryParam = (url: string, names: string[]) => {
+  for (const name of names) {
+    const match = new RegExp(`[?&#]${name}=(\\d+)`, 'i').exec(url)
+    if (match) return match[1]
+  }
+  return ''
+}
+
+/**
+ * 抖音店铺链接：
+ * - https://haohuo.jinritemai.com/views/shop/index?id=XXXX（或 shop_id= / shopId=）→ 直接拿店铺 ID
+ * - https://v.douyin.com/xxxx/ 短链接 → 要先跟一次跳转
+ * - 商品链接 …/product/item2?id=XXXX → 要查商品详情才知道是哪家店
+ */
+export type DouyinShopRef = { shopId?: string; shortUrl?: string; productId?: string }
+export function parseDouyinShopInput(input: string): DouyinShopRef {
+  const raw = String(input ?? '').trim()
+  if (/^\d{5,}$/.test(raw)) return { shopId: raw }
+  const url = firstUrl(raw)
+  if (!url) return {}
+  const shopId = queryParam(url, ['shop_id', 'shopId', 'shopid'])
+  if (shopId) return { shopId }
+  if (/\/shop\//i.test(url)) {
+    const id = queryParam(url, ['id'])
+    if (id) return { shopId: id }
+  }
+  const productId = queryParam(url, ['product_id', 'productId', 'goods_id']) || (/item|product|goods/i.test(url) ? queryParam(url, ['id']) : '')
+  if (productId) return { productId }
+  if (/^https?:\/\/(v\.douyin\.com|[a-z0-9.-]*\.?douyin\.com|[a-z0-9.-]*jinritemai\.com|[a-z0-9.-]*\.iesdouyin\.com)\//i.test(url)) return { shortUrl: url }
+  return {}
+}
+
+/**
+ * 淘宝 / 天猫店铺：接口要卖家 ID（userId / sellerId，同一个值）。
+ * - 链接里带 user_number_id= / userId= / sellerId= / seller_id= 的直接用
+ * - 商品链接 item.taobao.com / detail.tmall.com …?id=XXXX → 查商品详情拿卖家 ID
+ * - 手机分享的 m.tb.cn / e.tb.cn 短链接 → 先打开看跳到哪
+ * - shopXXXX.taobao.com、xxx.tmall.com 这种店铺首页链接里没有卖家 ID，只能让用户换个商品链接
+ */
+export type TaobaoShopRef = { sellerId?: string; shopId?: string; itemId?: string; shortUrl?: string; shopOnly?: boolean }
+export function parseTaobaoShopInput(input: string): TaobaoShopRef {
+  const raw = String(input ?? '').trim()
+  const url = firstUrl(raw)
+  if (!url) return {}
+  const sellerId = queryParam(url, ['user_number_id', 'userId', 'user_id', 'sellerId', 'seller_id', 'sellerid'])
+  const shopId = queryParam(url, ['shop_id', 'shopId', 'shopid']) || (/\/\/shop(\d{5,})\.(?:m\.)?taobao\.com/i.exec(url)?.[1] ?? '')
+  if (sellerId) return shopId ? { sellerId, shopId } : { sellerId }
+  if (/(item\.taobao\.com|detail\.tmall\.com|detail\.m\.tmall\.com|item\.m\.taobao\.com|h5\.m\.taobao\.com\/awp)/i.test(url)) {
+    const itemId = queryParam(url, ['id', 'itemId', 'item_id'])
+    if (itemId) return { itemId }
+  }
+  if (/^https?:\/\/[a-z]\.tb\.cn\//i.test(url)) return { shortUrl: url }
+  if (/\.(taobao|tmall)\.com/i.test(url)) return { shopOnly: true }
+  return {}
+}
+
+
 export type SourcingFieldMap = {
   title: string
   price: string
@@ -79,8 +171,19 @@ export type SourcingSourcePreview = {
   /** 回写用：「是否购买」列的选项 */
   purchaseOptions: string[]
   /** 1688 这类接口货源：平台上一共多少款、还有没有下一页、读预览花了多少 */
-  api?: { remoteTotal?: number; hasMore: boolean; pageSize: number; pageFen: number; pagePoints: number; spent: SourcingDataCost }
+  api?: {
+    remoteTotal?: number
+    hasMore: boolean
+    pageSize: number
+    pageFen: number
+    pagePoints: number
+    spent: SourcingDataCost
+    /** 填了多家店 / 多个关键词时：每一项读到了什么、哪一项没读到 */
+    entries?: SourcingSourceEntry[]
+  }
 }
+
+export type SourcingSourceEntry = { input: string; label: string; ok: boolean; error?: string; count: number; remoteTotal?: number; hasMore: boolean }
 
 /** 电商数据接口花费：fen = 成本（分），points = 扣的点数，cached = 命中缓存（免费）的次数 */
 export type SourcingDataCost = { fen: number; points: number; calls: number; cached: number }
@@ -165,11 +268,11 @@ export type SourcingTrendItem = {
 
 export type SourcingSource = {
   kind: SourcingSourceKind
-  /** 飞书链接 / Excel 路径 / 1688 店铺或关键词 */
+  /** 飞书链接 / Excel 路径 / 店铺链接或关键词（接口货源一行一项，可多项） */
   input: string
   label: string
   fields: SourcingFieldMap
-  /** 1688：读多少款；搜索用关键词还是以图搜（以图搜时 input 是图片路径） */
+  /** 接口货源：每家店 / 每个关键词读多少款；搜索用关键词还是以图搜（以图搜时 input 是图片路径） */
   options?: { limit?: number; mode?: 'keyword' | 'image' }
 }
 

@@ -297,3 +297,17 @@ html body #app .pr-tabs .pr-tab .pr-tab__new { display: inline-grid; place-items
 .sp-trend__info small { font-size: 11px; color: var(--theme-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sp-trend__pick { display: flex; align-items: center; gap: 10px; margin-right: auto; font-size: 12.5px; color: var(--theme-text-muted); }
 .sp-trend__pick b { color: var(--theme-text); }
+
+/* 接口货源：多家店铺 / 多个关键词，一行一个 */
+.sp-multi { display: flex; flex-direction: column; gap: 6px; }
+.sp-multi .sp-textarea { min-height: 64px; line-height: 1.55; font-family: inherit; }
+.sp-multi__bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--theme-text-muted); }
+.sp-multi__bar .is-warn { color: var(--prd-amber, #f5a524); }
+.sp-entries { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 160px; overflow: auto; }
+.sp-entries li { display: flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--theme-border); background: var(--theme-input); font-size: 12px; color: var(--theme-text-secondary); }
+.sp-entries li svg { flex: none; color: var(--theme-control-selected-text, var(--theme-accent)); }
+.sp-entries li b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--theme-text); }
+.sp-entries li span { flex: none; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sp-entries li.is-bad svg, .sp-entries li.is-bad span { color: var(--theme-danger-text, var(--prd-red)); }
+.sp-entries li.is-bad { flex-wrap: wrap; }
+.sp-entries li.is-bad span { flex: 1 1 100%; max-width: none; white-space: normal; line-height: 1.5; padding-left: 19px; }

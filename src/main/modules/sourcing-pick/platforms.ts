@@ -2,7 +2,15 @@ import sharp from 'sharp'
 import { readFile } from 'node:fs/promises'
 import { justoneCall } from '../justone/client'
 import type { JustoneCost } from '../../../shared/justone'
-import { downloadableImageUrl, parseSalesText, trendPlatformInfo, type SourcingTrendItem, type SourcingTrendPlatform } from '../../../shared/sourcingPick'
+import {
+  downloadableImageUrl,
+  parseDouyinShopInput,
+  parseSalesText,
+  parseTaobaoShopInput,
+  trendPlatformInfo,
+  type SourcingTrendItem,
+  type SourcingTrendPlatform,
+} from '../../../shared/sourcingPick'
 
 /**
  * 1688 货源、抖音电商 / TikTok Shop 爆款参考：把 JustOneAPI 的返回整理成统一的行。
@@ -102,6 +110,225 @@ export async function fetch1688SearchPage(keyword: string, page: number, maxPric
   const data = res.data || {}
   const rows = (Array.isArray(data.items) ? data.items : []).filter((item: any) => !item?.is_ad).map((item: any) => from1688Item(item, '')).filter(Boolean) as PlatformRow[]
   return { rows, hasNext: Boolean(data.has_next_page) && rows.length > 0, total: int(data.total_count) }
+}
+
+// ===== 抖音店铺 / 淘宝店铺 =====
+
+const BROWSER_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'
+
+/**
+ * 打开分享短链接（v.douyin.com / m.tb.cn），看它最后跳到哪。
+ * 抖音是 302 跳转；淘宝短链接返回一个网页，真实地址写在页面脚本里，所以把页面里出现的地址也一起带回去。
+ * 只是打开公开的分享链接，不带任何账号信息，也不花钱。
+ */
+export async function expandShareLink(url: string): Promise<{ finalUrl: string; body: string }> {
+  let current = url
+  for (let hop = 0; hop < 5; hop += 1) {
+    const res = await fetch(current, { redirect: 'manual', headers: { 'User-Agent': BROWSER_UA }, signal: AbortSignal.timeout(15_000) })
+    const location = res.headers.get('location')
+    if (res.status >= 300 && res.status < 400 && location) {
+      current = new URL(location, current).toString()
+      continue
+    }
+    const body = res.ok ? (await res.text()).slice(0, 200_000) : ''
+    return { finalUrl: current, body }
+  }
+  return { finalUrl: current, body: '' }
+}
+
+/** 在接口返回里深找某个字段（抖音商品详情的结构文档没写全） */
+function findDeep(value: any, keys: string[], depth = 0): string {
+  if (!value || typeof value !== 'object' || depth > 8) return ''
+  for (const key of keys) {
+    const hit = value[key]
+    if ((typeof hit === 'string' || typeof hit === 'number') && String(hit).trim()) return String(hit).trim()
+  }
+  for (const child of Object.values(value)) {
+    const found = findDeep(child, keys, depth + 1)
+    if (found) return found
+  }
+  return ''
+}
+
+export type ShopRef = { id: string; name: string }
+
+const DOUYIN_HELP = '没认出抖音店铺：请在抖音打开这家店的任意一个商品，点「分享」→「复制链接」，把整段粘贴过来'
+
+/** 抖音店铺链接 → 店铺 ID（短链接先跟跳转，商品链接查一次商品详情） */
+export async function resolveDouyinShop(input: string, meter: CostMeter): Promise<ShopRef> {
+  let ref = parseDouyinShopInput(input)
+  if (ref.shortUrl) {
+    const { finalUrl, body } = await expandShareLink(ref.shortUrl).catch(() => ({ finalUrl: '', body: '' }))
+    ref = parseDouyinShopInput(finalUrl)
+    if (!ref.shopId && !ref.productId) {
+      const inner = /shop_id(?:%22|")?(?:%3A|:)(?:%22|")?(\d{5,})/i.exec(body)
+      if (inner) ref = { shopId: inner[1] }
+    }
+  }
+  if (ref.productId) {
+    const res = await justoneCall({ path: '/api/douyin-ec/get-item-detail/v2', params: { itemId: ref.productId }, feature: 'sourcing' })
+    meter.add(res.cost)
+    const shopId = findDeep(res.data, ['shop_id', 'shopId'])
+    if (!shopId) throw new Error('这个商品没查到是哪家店，换成店铺分享链接试试')
+    return { id: shopId, name: findDeep(res.data, ['shop_name', 'shopName']) }
+  }
+  if (!ref.shopId) {
+    // 抖音 App 里「分享」有时只给一段口令（¥¥xxxx¥¥ 长按复制…），里面没有链接，接口也解不开
+    if (!/https?:\/\//i.test(input) && /[¥￥]{1,2}[A-Za-z0-9]{6,}[¥￥]{1,2}|长按.{0,3}制|打开.{0,6}搜索/.test(input)) {
+      throw new Error('这是抖音口令（店铺页分享出来的就是口令），里面没有链接，读不了。请在抖音打开这家店的任意一个商品 →「分享」→「复制链接」，把带 https:// 的那段粘过来')
+    }
+    throw new Error(DOUYIN_HELP)
+  }
+  return { id: ref.shopId, name: '' }
+}
+
+export async function fetchDouyinShopPage(shopId: string, page: number, meter: CostMeter): Promise<PageResult & { shopName?: string }> {
+  // 实测（2026-12-14）同一家店偶尔连着两次采集失败、过会儿又好了（失败不收费），所以失败了再试一次
+  const call = () => justoneCall({ path: '/api/douyin-ec/get-shop-item-list/v1', params: { shopId, page: String(page) }, feature: 'sourcing' })
+  const res = await tryVersions([call, call])
+  meter.add(res.cost)
+  const data = res.data && typeof res.data === 'object' ? res.data : {}
+  if (typeof res.data === 'string' && res.data.trim()) throw new Error(`抖音返回：${res.data.trim().slice(0, 60)}`)
+  const list = Array.isArray(data.products) ? data.products : []
+  if (page === 1 && list[0]) console.info('[sourcing] douyin shop raw fields', JSON.stringify({ price: list[0].price, month_sales: list[0].month_sales, cover: list[0].cover, keys: Object.keys(list[0]), dataKeys: Object.keys(data) }).slice(0, 900))
+  const rows = list
+    .map((item: any): PlatformRow | null => {
+      const id = str(item?.product_id)
+      if (!id) return null
+      const price = Number(item?.price)
+      return {
+        rowKey: `douyin:${id}`,
+        title: str(item.title),
+        // 实测（2026-12-14）是元：芭比手链返回 129，商品页也是 ¥129
+        priceText: Number.isFinite(price) && price > 0 ? String(price) : '',
+        factory: '',
+        url: `https://haohuo.jinritemai.com/views/product/item2?id=${id}`,
+        imageUrl: https(str(item.cover)),
+        sales: int(item.month_sales),
+      }
+    })
+    .filter(Boolean) as PlatformRow[]
+  const totalPages = int(data.total_pages)
+  const hasNext = rows.length > 0 && (totalPages !== undefined ? page < totalPages : true)
+  return { rows, hasNext, total: int(data.total), shopName: findDeep(data, ['shop_name', 'shopName']) || undefined }
+}
+
+const TAOBAO_HELP = '这个链接里没有卖家 ID：请粘贴这家店里任意一个商品链接（item.taobao.com 或 detail.tmall.com），会自动找到店铺'
+
+/** 淘宝图片地址里带卖家 ID：…/i3/2254925727/O1CN…（2026-12-14 实测搜索结果的图片都是这样） */
+export function taobaoSellerFromImage(url: unknown): string {
+  const match = /\/i\d\/(\d{6,})\/(?:O1CN|TB)/i.exec(String(url ?? ''))
+  return match ? match[1] : ''
+}
+
+const isUpstreamFailure = (error: unknown) => /采集失败|稍后重试|不支持该参数|参数错误|301|302/.test(error instanceof Error ? error.message : String(error))
+
+/** 按顺序换着试几个版本：前一个采集失败（不收费）就换下一个；最后一个的错误往外抛 */
+async function tryVersions<T>(attempts: Array<() => Promise<T>>): Promise<T> {
+  let last: unknown
+  for (const attempt of attempts) {
+    try {
+      return await attempt()
+    } catch (error) {
+      last = error
+      if (!isUpstreamFailure(error)) throw error
+    }
+  }
+  throw last
+}
+
+/** 淘宝店铺的内部 ID：卖家 ID|店铺 ID（店铺 ID 可能没有） */
+const taobaoShopKey = (sellerId: string, shopId?: string) => `${sellerId}|${shopId || ''}`
+
+/** 商品详情 → 卖家 ID + 店铺 ID + 店名。v7 最稳但只给店铺 ID，卖家 ID 从图片地址里取 */
+async function taobaoSellerOfItem(itemId: string, meter: CostMeter): Promise<{ sellerId: string; shopId: string; name: string }> {
+  const read = (path: string) => async () => {
+    const res = await justoneCall({ path, params: { itemId }, feature: 'sourcing' })
+    meter.add(res.cost)
+    const data = res.data || {}
+    // 实测（2026-12-14）v7 给 shopId、shopName、images，没有卖家 ID；卖家 ID 从图片地址里取
+    const list = (value: unknown) => (Array.isArray(value) ? value : [])
+    const images = [data.mainImg, ...list(data.images), ...list(data.imageList), ...list(data?.item?.images)]
+    const sellerId = str(data?.seller?.userId) || str(data?.seller?.sellerId) || findDeep(data, ['userId', 'sellerId']) || images.map(taobaoSellerFromImage).find(Boolean) || ''
+    const shopId = str(data?.seller?.shopId) || str(data.shopId) || findDeep(data, ['shopId'])
+    const name = str(data?.seller?.shopName) || str(data.shopName)
+    if (!sellerId) throw new Error('采集失败：没拿到卖家 ID')
+    return { sellerId, shopId, name }
+  }
+  return tryVersions(['/api/taobao/get-item-detail/v7', '/api/taobao/get-item-detail/v6', '/api/taobao/get-item-detail/v1'].map(read)).catch((error) => {
+    throw new Error(`这个商品没查到是哪家店（${error instanceof Error ? error.message : String(error)}），过会儿再试或换一个商品链接`)
+  })
+}
+
+/** 淘宝 / 天猫店铺 → 卖家 ID（+ 店铺 ID）。商品链接查一次商品详情；短链接先打开看跳到哪 */
+export async function resolveTaobaoShop(input: string, meter: CostMeter): Promise<ShopRef> {
+  let ref = parseTaobaoShopInput(input)
+  if (ref.shortUrl) {
+    const { finalUrl, body } = await expandShareLink(ref.shortUrl).catch(() => ({ finalUrl: '', body: '' }))
+    ref = parseTaobaoShopInput(finalUrl)
+    if (!ref.sellerId && !ref.itemId) {
+      // 淘宝短链接页面：var url = 'https://item.taobao.com/item.htm?id=…'
+      const inner = /https?:\/\/[^'"\s]*(?:item\.taobao\.com|detail\.tmall\.com|[a-z]+\.(?:taobao|tmall)\.com)[^'"\s]*/i.exec(body)
+      if (inner) ref = parseTaobaoShopInput(inner[0].replace(/\\\//g, '/').replace(/&amp;/g, '&'))
+    }
+  }
+  if (ref.sellerId) return { id: taobaoShopKey(ref.sellerId, ref.shopId), name: '' }
+  if (ref.itemId) {
+    const seller = await taobaoSellerOfItem(ref.itemId, meter)
+    return { id: taobaoShopKey(seller.sellerId, seller.shopId), name: seller.name }
+  }
+  throw new Error(TAOBAO_HELP)
+}
+
+type TaobaoShopPage = PageResult & { shopName?: string }
+
+function taobaoShopRow(id: string, title: string, price: string, image: string, sold: unknown, shop: string): PlatformRow {
+  return {
+    rowKey: `taobao:${id}`,
+    title,
+    priceText: price,
+    factory: shop,
+    url: `https://item.taobao.com/item.htm?id=${id}`,
+    imageUrl: downloadableImageUrl(image),
+    sales: parseSalesText(sold),
+  }
+}
+
+/** 店铺商品按销量读：有店铺 ID 先用 v3（最稳），再试 v5；只有卖家 ID 时用 v1 */
+export async function fetchTaobaoShopPage(key: string, page: number, meter: CostMeter): Promise<TaobaoShopPage> {
+  const [sellerId, shopId] = key.split('|')
+  const v3 = async (): Promise<TaobaoShopPage> => {
+    const res = await justoneCall({ path: '/api/taobao/get-shop-item-list/v3', params: { userId: sellerId, shopId, sort: 'sales', page }, feature: 'sourcing' })
+    meter.add(res.cost)
+    const data = res.data || {}
+    const list = Array.isArray(data.items) ? data.items : []
+    if (page === 1 && list[0]) console.info('[sourcing] taobao shop v3 raw fields', JSON.stringify({ first: list[0], dataKeys: Object.keys(data), count: list.length }).slice(0, 1500))
+    const rows = list.map((item: any) => (str(item?.itemId) ? taobaoShopRow(str(item.itemId), str(item.title), str(item.price), str(item.picUrl) || str(item.imgUrl), item.totalSold, '') : null)).filter(Boolean) as PlatformRow[]
+    return { rows, hasNext: rows.length > 0 && String(data.hasNextPage) === 'true' }
+  }
+  const v5 = async (): Promise<TaobaoShopPage> => {
+    const res = await justoneCall({ path: '/api/taobao/get-shop-item-list/v5', params: { sellerId, shopId, sort: 'sales', page }, feature: 'sourcing' })
+    meter.add(res.cost)
+    const data = res.data || {}
+    const list = Array.isArray(data.data) ? data.data : []
+    if (page === 1 && list[0]) console.info('[sourcing] taobao shop v5 raw fields', JSON.stringify({ first: list[0], dataKeys: Object.keys(data) }).slice(0, 1500))
+    const shopName = str(list[0]?.shopInfo?.title)
+    const rows = list.map((item: any) => (str(item?.item_id) ? taobaoShopRow(str(item.item_id), str(item.title), str(item?.priceShow?.price) || str(item.price), str(item.pic_path), item.realSales, shopName) : null)).filter(Boolean) as PlatformRow[]
+    return { rows, hasNext: rows.length > 0 && data.hasNext === true, total: int(data.totalCnt), shopName: shopName || undefined }
+  }
+  const v1 = async (): Promise<TaobaoShopPage> => {
+    const res = await justoneCall({ path: '/api/taobao/get-shop-item-list/v1', params: { userId: sellerId, sort: '_sale', page }, feature: 'sourcing' })
+    meter.add(res.cost)
+    const data = res.data || {}
+    const list = Array.isArray(data.resultList) ? data.resultList : []
+    if (page === 1 && list[0]) console.info('[sourcing] taobao shop v1 raw fields', JSON.stringify({ first: list[0], dataKeys: Object.keys(data) }).slice(0, 1500))
+    const rows = list
+      .map((item: any) => (str(item?.itemId) ? taobaoShopRow(str(item.itemId), str(item.itemName) || str(item.shortTitle), str(item.promotionPrice) || str(item.price), str(item.pic) || str(item.whiteImage), item.quantityFuzzyString, str(item.shopTitle)) : null))
+      .filter(Boolean) as PlatformRow[]
+    const total = int(data.totalCount)
+    return { rows, hasNext: rows.length > 0 && (total !== undefined ? page * rows.length < total : rows.length >= 10), total, shopName: str(list[0]?.shopTitle) || undefined }
+  }
+  return tryVersions(shopId ? [v3, v5, v1] : [v1])
 }
 
 /** 以图搜：图片先压成 ≤100KB 的 JPEG，转成 1688 能用的图片地址（结果缓存 7 天） */

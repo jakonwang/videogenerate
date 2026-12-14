@@ -86,6 +86,31 @@ async function startMock() {
             },
           })) } })
         }
+        if (p === '/api/douyin-ec/get-shop-item-list/v1') {
+          const shopId = url.searchParams.get('shopId')
+          const pageNo = Number(url.searchParams.get('page') || 1)
+          const count = pageNo === 1 ? 20 : 10
+          return json({ code: 0, data: { shop_id: shopId, page: pageNo, total: 30, total_pages: 2, products: Array.from({ length: count }, (_, i) => {
+            const n = (pageNo - 1) * 20 + i
+            return { product_id: `dy${shopId}-${n}`, title: `抖店戒指 ${shopId}-${n}`, price: 19.9 + n, cover: `${base}/img/${n % 11}.jpg`, month_sales: 5000 - n * 10 }
+          }) } })
+        }
+        if (p === '/api/taobao/get-item-detail/v7') {
+          // 线上 v7 不稳：第一次模拟采集失败（不收费），要自动换 v6
+          return json({ code: 301, message: 'collect failed', data: null })
+        }
+        if (p === '/api/taobao/get-item-detail/v6') {
+          assert.equal(url.searchParams.get('itemId'), '712345678901')
+          return json({ code: 0, data: { item: { itemId: '712345678901', title: '某款', images: ['https://img.alicdn.com/imgextra/i3/555555/O1CN01abc.jpg'] }, seller: { shopId: '66', shopName: '某某淘宝店', sellerId: '' } } })
+        }
+        if (p === '/api/taobao/get-shop-item-list/v3') {
+          assert.equal(url.searchParams.get('userId'), '555555', '卖家 ID 从图片地址里取')
+          assert.equal(url.searchParams.get('shopId'), '66')
+          assert.equal(url.searchParams.get('sort'), 'sales')
+          return json({ code: 0, data: { hasNextPage: 'false', items: Array.from({ length: 12 }, (_, i) => ({
+            itemId: String(8800 + i), title: `淘店耳环 ${i}`, price: (12 + i).toFixed(2), picUrl: null, imgUrl: `//g.search1.alicdn.com/img/bao/uploaded/i4/${i}.jpg`, totalSold: '1000+',
+          })) } })
+        }
         if (p === '/api/1688/search-item-list/v2') {
           const pageNo = Number(url.searchParams.get('page') || 1)
           assert.equal(url.searchParams.get('pageSize'), '20', '1688 每页最多 20')
@@ -337,6 +362,29 @@ async function main() {
     assert.equal(tb.label, '淘宝搜索「戒指」')
     assert.equal(tb.total, 10)
     assert.ok(tb.api && tb.api.hasMore && tb.api.pageSize === 20)
+
+    // ===== 多店铺：抖音店铺一次填两家 + 一行认不出的，认不出的单独标红，其余照常 =====
+    await page.getByText('挑款记录', { exact: true }).first().click()
+    await page.locator('[data-testid="sp-new"]').click()
+    await page.locator('.sp-src', { hasText: '抖音店铺' }).click()
+    await page.locator('[data-testid="sp-shop-input"]').fill('https://haohuo.jinritemai.com/views/shop/index?id=111\n9 【小店】 https://haohuo.jinritemai.com/views/shop/index?id=222 复制打开\nhttps://example.com/not-a-shop')
+    await page.locator('[data-testid="sp-read"]').click()
+    await page.locator('[data-testid="sp-entries"]').waitFor()
+    assert.equal(await page.locator('[data-testid="sp-entries"] li').count(), 3)
+    assert.equal(await page.locator('[data-testid="sp-entries"] li.is-bad').count(), 1)
+    await page.locator('[data-testid="sp-limit-40"]').click()
+    await page.locator('[data-testid="sp-estimate"]', { hasText: '剩' }).waitFor()
+    await page.screenshot({ path: join(shots, '08-douyin-multi-shop.png'), fullPage: true })
+    const dyEstimate = await page.evaluate(() => window.api.sourcingPick.estimate({ source: { kind: 'douyinshop', input: 'https://haohuo.jinritemai.com/views/shop/index?id=111\n9 【小店】 https://haohuo.jinritemai.com/views/shop/index?id=222 复制打开\nhttps://example.com/not-a-shop', label: '', fields: { title: '名称', price: '单价', factory: '厂家', image: '图片', link: '链接', quantity: '', purchase: '' }, options: { limit: 40 } }, excludeFactories: [] }))
+    assert.equal(dyEstimate.total, 60, '两家店各 30 款，认不出的那行不算')
+    assert.equal(dyEstimate.data.calls, 2, '每家再读 1 页')
+
+    // ===== 淘宝店铺：粘商品链接 → 查一次详情找到卖家 → 按销量读店铺 =====
+    const tbShop = await page.evaluate(() => window.api.sourcingPick.previewSource({ kind: 'taobaoshop', input: '【淘宝】https://item.taobao.com/item.htm?spm=a&id=712345678901 某款', options: { limit: 40 } }))
+    assert.equal(tbShop.label, '淘宝店铺 · 某某淘宝店')
+    assert.equal(tbShop.total, 12)
+    assert.equal(mock.calls.justone['/api/taobao/get-item-detail/v6'], 1)
+    assert.equal(tbShop.api.spent.calls, 2, 'v7 失败不收费，只算 v6 详情 + v3 列表')
     assert.deepEqual(errors, [])
     console.log('sourcing-pick e2e ok', shots)
   } catch (error) {

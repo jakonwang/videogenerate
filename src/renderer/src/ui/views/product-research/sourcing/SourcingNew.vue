@@ -6,6 +6,10 @@ import {
   emptySourcingTags,
   isApiSource,
   SOURCING_SOURCE_KINDS,
+  isShopSource,
+  splitSourceEntries,
+  API_SOURCE_PAGE,
+  MAX_SOURCE_ENTRIES,
   SOURCING_TAG_GROUPS,
   type SourcingFieldMap,
   type SourcingProfile,
@@ -31,6 +35,8 @@ const SOURCE_STYLE: Record<SourcingSourceKind, { color: string; mark: string }> 
   '1688search': { color: '#ff6a00', mark: '搜' },
   taobao: { color: '#ff5000', mark: '淘' },
   aliexpress: { color: '#e62e04', mark: 'Ali' },
+  douyinshop: { color: '#fe2c55', mark: '抖' },
+  taobaoshop: { color: '#ff5000', mark: '店' },
 }
 const FIELD_LABELS: Array<{ key: keyof SourcingFieldMap; label: string }> = [
   { key: 'image', label: '图片' },
@@ -77,10 +83,12 @@ const yuan = (fen: number) => `¥${(fen / 100).toFixed(2)}`
 const costText = (fen: number, points: number) => (fen > 0 ? `${yuan(fen)}${points ? ` · ${points} 点` : ''}` : '免费')
 const SOURCE_PLACEHOLDER: Record<string, string> = {
   feishu: 'https://xxx.feishu.cn/base/…?table=…&view=…',
-  '1688shop': 'https://xxx.1688.com（店铺首页链接）',
-  '1688search': '关键词，如：锆石 蝴蝶 戒指 开口',
-  taobao: '关键词，如：珍珠耳环 法式',
-  aliexpress: '英文关键词，如：pearl earrings',
+  '1688shop': '一行一个店铺首页链接，如：\nhttps://aaa.1688.com\nhttps://bbb.1688.com',
+  douyinshop: '在抖音打开这家店的任意一个商品 →「分享」→「复制链接」，整段粘进来，一家店一行\n会自动找到店铺 ID；知道店铺 ID 也可以直接填数字（店铺页分享出来的是口令，读不了）',
+  taobaoshop: '一行一个链接：粘贴这家店里任意一个商品链接最稳，如：\nhttps://item.taobao.com/item.htm?id=…\nhttps://detail.tmall.com/item.htm?id=…',
+  '1688search': '一行一个关键词，如：\n锆石 蝴蝶 戒指 开口\n珍珠 耳钉',
+  taobao: '一行一个关键词，如：\n珍珠耳环 法式\n蝴蝶结 发夹',
+  aliexpress: '一行一个英文关键词，如：\npearl earrings\nbutterfly ring',
 }
 const starting = ref(false)
 const feishuOpen = ref(false)
@@ -90,6 +98,12 @@ const hasTags = computed(() => SOURCING_TAG_GROUPS.some((group) => draft.tags[gr
 const fileSrc = (path: string) => `vg://file?path=${encodeURIComponent(path)}`
 const errorText = (error: unknown) => (error instanceof Error ? error.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '') : String(error))
 const profileReady = computed(() => Boolean(draft.sampleImages.length || draft.description.trim()) && draft.tags.elements.some((tag) => tag.on))
+/** 填了几项（每家店 / 每个关键词都要单独读） */
+const entryCount = computed(() => (isApi.value ? splitSourceEntries(kind.value, sourceInput.value, kind.value === '1688search' ? searchMode.value : undefined).length : 0))
+const rawLineCount = computed(() => sourceInput.value.split(/\r?\n/).filter((line) => line.trim()).length)
+const platformName = computed(() => API_SOURCE_PAGE[kind.value]?.name || '')
+/** 每页大约多少钱（元），只用来在读取前提示；实际以云端价格表为准 */
+const PAGE_YUAN: Partial<Record<SourcingSourceKind, string>> = { '1688shop': '0.10', '1688search': '0.10', douyinshop: '0.20', taobaoshop: '0.20', taobao: '0.20', aliexpress: '0.20' }
 const steps = computed<SourcingStep[]>(() => {
   const step1: SourcingStep = profileReady.value
     ? { title: '爆款画像', state: 'done', detail: `${draft.sampleImages.length} 张样图 · ${tagCount.value} 个特征` }
@@ -102,7 +116,7 @@ const steps = computed<SourcingStep[]>(() => {
       ? { title: '货源', state: 'running', detail: '正在读取货源…' }
       : sourceError.value
         ? { title: '货源', state: 'error', detail: sourceError.value }
-        : { title: '货源', state: profileReady.value ? 'active' : 'todo', detail: '飞书表格 / Excel / 1688' }
+        : { title: '货源', state: profileReady.value ? 'active' : 'todo', detail: '飞书表格 / Excel / 1688 / 抖音 / 淘宝' }
   const step3: SourcingStep = {
     title: '挑款结果',
     state: canStart.value ? 'active' : 'todo',
@@ -465,11 +479,14 @@ onMounted(() => {
               <button class="prd-btn prd-btn--outline" :disabled="previewing || !sourceInput.trim()" @click="readSource"><Loader2 v-if="previewing" :size="14" class="prd-spin" /><Link2 v-else :size="14" />读取</button>
             </div>
           </div>
-          <div v-else-if="kind === '1688shop'">
-            <div class="sp-label"><b>1688 店铺链接</b>按销量从高到低读</div>
-            <div class="sp-inline">
-              <input v-model="sourceInput" class="prd-input" :placeholder="SOURCE_PLACEHOLDER['1688shop']" data-testid="sp-1688-input" @keydown.enter="readSource" />
-              <button class="prd-btn prd-btn--outline" :disabled="previewing || !sourceInput.trim()" data-testid="sp-read" @click="readSource"><Loader2 v-if="previewing" :size="14" class="prd-spin" /><Link2 v-else :size="14" />读取</button>
+          <div v-else-if="isShopSource(kind)">
+            <div class="sp-label"><b>{{ platformName }}店铺链接</b>{{ kind === 'douyinshop' ? '带月销量' : '按销量从高到低读' }}，可以一次填多家，一行一个</div>
+            <div class="sp-multi">
+              <textarea v-model="sourceInput" class="sp-textarea" rows="3" :placeholder="SOURCE_PLACEHOLDER[kind]" :data-testid="kind === '1688shop' ? 'sp-1688-input' : 'sp-shop-input'" @keydown.ctrl.enter="readSource" />
+              <div class="sp-multi__bar">
+                <span :class="{ 'is-warn': rawLineCount > MAX_SOURCE_ENTRIES }">{{ rawLineCount > MAX_SOURCE_ENTRIES ? `最多 ${MAX_SOURCE_ENTRIES} 家，多出的不读` : entryCount > 1 ? `${entryCount} 行，读到的店铺合在一起挑` : 'Ctrl + 回车 读取' }}</span>
+                <button class="prd-btn prd-btn--outline" :disabled="previewing || !sourceInput.trim()" data-testid="sp-read" @click="readSource"><Loader2 v-if="previewing" :size="14" class="prd-spin" /><Link2 v-else :size="14" />读取</button>
+              </div>
             </div>
           </div>
           <div v-else-if="kind === '1688search'">
@@ -477,9 +494,12 @@ onMounted(() => {
               <button :class="{ 'is-on': searchMode === 'keyword' }" @click="searchMode = 'keyword'"><Search :size="13" />关键词</button>
               <button :class="{ 'is-on': searchMode === 'image' }" data-testid="sp-mode-image" @click="searchMode = 'image'"><ImageIcon :size="13" />以图搜同款</button>
             </div>
-            <div v-if="searchMode === 'keyword'" class="sp-inline">
-              <input v-model="sourceInput" class="prd-input" :placeholder="SOURCE_PLACEHOLDER['1688search']" data-testid="sp-1688-input" @keydown.enter="readSource" />
-              <button class="prd-btn prd-btn--outline" :disabled="previewing || !sourceInput.trim()" data-testid="sp-read" @click="readSource"><Loader2 v-if="previewing" :size="14" class="prd-spin" /><Search v-else :size="14" />搜索</button>
+            <div v-if="searchMode === 'keyword'" class="sp-multi">
+              <textarea v-model="sourceInput" class="sp-textarea" rows="2" :placeholder="SOURCE_PLACEHOLDER['1688search']" data-testid="sp-1688-input" @keydown.ctrl.enter="readSource" />
+              <div class="sp-multi__bar">
+                <span :class="{ 'is-warn': rawLineCount > MAX_SOURCE_ENTRIES }">{{ rawLineCount > MAX_SOURCE_ENTRIES ? `最多 ${MAX_SOURCE_ENTRIES} 个，多出的不搜` : entryCount > 1 ? `${entryCount} 个关键词，会合在一起挑` : '一行一个关键词 · Ctrl + 回车 搜索' }}</span>
+                <button class="prd-btn prd-btn--outline" :disabled="previewing || !sourceInput.trim()" data-testid="sp-read" @click="readSource"><Loader2 v-if="previewing" :size="14" class="prd-spin" /><Search v-else :size="14" />搜索</button>
+              </div>
             </div>
             <div v-else class="sp-inline">
               <div v-if="sourceInput" class="sp-imgpick"><img :src="fileSrc(sourceInput)" alt="" /><span>{{ sourceInput.split(/[\\/]/).pop() }}</span></div>
@@ -487,10 +507,13 @@ onMounted(() => {
             </div>
           </div>
           <div v-else-if="kind === 'taobao' || kind === 'aliexpress'">
-            <div class="sp-label"><b>{{ kind === 'taobao' ? '淘宝' : 'AliExpress' }}关键词</b>按销量从高到低读{{ kind === 'aliexpress' ? '，价格是美元' : '' }}</div>
-            <div class="sp-inline">
-              <input v-model="sourceInput" class="prd-input" :placeholder="SOURCE_PLACEHOLDER[kind]" data-testid="sp-market-input" @keydown.enter="readSource" />
-              <button class="prd-btn prd-btn--outline" :disabled="previewing || !sourceInput.trim()" data-testid="sp-read" @click="readSource"><Loader2 v-if="previewing" :size="14" class="prd-spin" /><Search v-else :size="14" />搜索</button>
+            <div class="sp-label"><b>{{ kind === 'taobao' ? '淘宝' : 'AliExpress' }}关键词</b>按销量从高到低读{{ kind === 'aliexpress' ? '，价格是美元' : '' }}，可以一次填多个，一行一个</div>
+            <div class="sp-multi">
+              <textarea v-model="sourceInput" class="sp-textarea" rows="2" :placeholder="SOURCE_PLACEHOLDER[kind]" data-testid="sp-market-input" @keydown.ctrl.enter="readSource" />
+              <div class="sp-multi__bar">
+                <span :class="{ 'is-warn': rawLineCount > MAX_SOURCE_ENTRIES }">{{ rawLineCount > MAX_SOURCE_ENTRIES ? `最多 ${MAX_SOURCE_ENTRIES} 个，多出的不搜` : entryCount > 1 ? `${entryCount} 个关键词，会合在一起挑` : 'Ctrl + 回车 搜索' }}</span>
+                <button class="prd-btn prd-btn--outline" :disabled="previewing || !sourceInput.trim()" data-testid="sp-read" @click="readSource"><Loader2 v-if="previewing" :size="14" class="prd-spin" /><Search v-else :size="14" />搜索</button>
+              </div>
             </div>
           </div>
           <div v-else-if="kind === 'excel'">
@@ -505,8 +528,9 @@ onMounted(() => {
             <Inbox v-if="!isApi" :size="22" /><Coins v-else :size="22" />
             <span v-if="kind === 'feishu'">在飞书里打开要挑的那张表，复制地址粘贴到上面，点「读取」。会自动认出图片、名称、单价、厂家这些列。</span>
             <span v-else-if="kind === 'excel'">选一个 Excel 文件，第一行是表头。会自动认出图片、名称、单价、厂家这些列。</span>
-            <span v-else-if="kind === 'taobao' || kind === 'aliexpress'">读取{{ kind === 'taobao' ? '淘宝' : ' AliExpress ' }}数据按页收费（每页约 {{ PAGE_HINT }} 款约 ¥0.20），先读第 1 页给你看，开始挑款时再读剩下的。这里是零售价，进货价一般更低；相同内容 24 小时内重复读取免费。</span>
-            <span v-else>读取 1688 数据按页收费（每页 {{ PAGE_HINT }} 款约 ¥0.10），先读第 1 页给你看，开始挑款时再读剩下的。相同内容 24 小时内重复读取免费。</span>
+            <span v-else-if="kind === 'douyinshop' || kind === 'taobaoshop'">读取{{ platformName }}数据按页收费（每页约 {{ API_SOURCE_PAGE[kind]?.size }} 款约 ¥{{ PAGE_YUAN[kind] }}），每家店先读第 1 页给你看，开始挑款时再读剩下的。粘商品链接时会多查一次商品详情来找到店铺。这里是零售价，进货价一般更低；相同内容 24 小时内重复读取免费。</span>
+            <span v-else-if="kind === 'taobao' || kind === 'aliexpress'">读取{{ kind === 'taobao' ? '淘宝' : ' AliExpress ' }}数据按页收费（每页约 {{ PAGE_HINT }} 款约 ¥0.20），每个关键词先读第 1 页给你看，开始挑款时再读剩下的。这里是零售价，进货价一般更低；相同内容 24 小时内重复读取免费。</span>
+            <span v-else>读取 1688 数据按页收费（每页 {{ PAGE_HINT }} 款约 ¥0.10），每一项先读第 1 页给你看，开始挑款时再读剩下的。相同内容 24 小时内重复读取免费。</span>
           </div>
           <div v-if="sourceError" class="sp-err"><AlertCircle :size="14" style="flex: none; margin-top: 2px" /><span>{{ sourceError }}</span></div>
 
@@ -523,7 +547,7 @@ onMounted(() => {
               <div><small>有图</small><b>{{ preview.withImage }}</b></div>
             </div>
             <div v-if="preview.api" class="sp-limit">
-              <span>读多少款</span>
+              <span>{{ (preview.api.entries?.filter((e) => e.ok).length || 1) > 1 ? (isShopSource(kind) ? '每家店读多少款' : '每个词读多少款') : '读多少款' }}</span>
               <div class="sp-seg sp-seg--sm">
                 <button v-for="n in API_LIMITS" :key="n" :class="{ 'is-on': apiLimit === n }" :data-testid="`sp-limit-${n}`" @click="apiLimit = n">{{ n }}</button>
               </div>
@@ -543,8 +567,15 @@ onMounted(() => {
               <div><span>单价、厂家预筛（免费）</span><span>{{ estimate ? `剩 ${estimate.afterFilter} 款` : '计算中…' }}</span></div>
               <div><span>同图合并（免费）</span><span>开始后自动合并</span></div>
               <div><span>AI 评分（每次 8 款）</span><span>{{ estimate ? `约 ${estimate.aiCalls} 次` : '—' }}</span></div>
-              <div v-if="estimate?.data"><span>读取剩下的 1688 数据（{{ estimate.data.calls }} 页）</span><span>{{ costText(estimate.data.fen, estimate.data.points) }}</span></div>
+              <div v-if="estimate?.data"><span>读取剩下的{{ platformName }}数据（{{ estimate.data.calls }} 页）</span><span>{{ costText(estimate.data.fen, estimate.data.points) }}</span></div>
               <div class="sp-cost__total"><span>预计 AI 调用</span><span>{{ estimate ? `最多 ${estimate.aiCalls} 次` : '—' }}</span></div>
+            <ul v-if="preview.api?.entries" class="sp-entries" data-testid="sp-entries">
+              <li v-for="(entry, i) in preview.api.entries" :key="i" :class="{ 'is-bad': !entry.ok }">
+                <Check v-if="entry.ok" :size="13" /><AlertCircle v-else :size="13" />
+                <b :title="entry.input">{{ entry.ok ? entry.label : entry.input }}</b>
+                <span>{{ entry.ok ? `${entry.remoteTotal ?? (entry.hasMore ? `${entry.count}+` : entry.count)} 款` : entry.error }}</span>
+              </li>
+            </ul>
               <div v-if="estimate?.data" class="sp-cost__total sp-cost__total--data" data-testid="sp-estimate-data"><span>预计数据费用</span><span>{{ costText(estimate.data.fen + (preview?.api?.spent.fen || 0), estimate.data.points + (preview?.api?.spent.points || 0)) }}</span></div>
             </div>
           </template>
@@ -557,7 +588,7 @@ onMounted(() => {
         </footer>
       </section>
     </div>
-    <div class="sp-note"><span>评分 = 爆款元素 40 + 精致度 25 + 价格优势 20 + 不重复 15 · 单价、厂家、同图合并都在 AI 评分前免费完成 · 1688 / 抖音 / TikTok 数据按次计费，24 小时内重复读取免费</span></div>
+    <div class="sp-note"><span>评分 = 爆款元素 40 + 精致度 25 + 价格优势 20 + 不重复 15 · 单价、厂家、同图合并都在 AI 评分前免费完成 · 1688 / 抖音 / 淘宝 / TikTok 数据按次计费，24 小时内重复读取免费</span></div>
 
     <SourcingFeishuDialog :open="feishuOpen" @close="feishuOpen = false" @saved="onFeishuSaved" />
     <SourcingTrendDialog :open="trendOpen" :room="MAX_SAMPLES - draft.sampleImages.length" @close="trendOpen = false" @added="addTrendSamples" @spent="emit('spent')" @notify="(text, tone) => emit('notify', text, tone)" />
