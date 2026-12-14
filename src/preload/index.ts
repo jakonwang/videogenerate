@@ -82,6 +82,7 @@ const api = {
     getRun: (runId: string) => ipcRenderer.invoke('sourcingPick:getRun', runId) as Promise<SourcingRunDetail>,
     start: (input: { profileId: string; source: SourcingSource; origin?: SourcingOrigin }) => ipcRenderer.invoke('sourcingPick:start', input) as Promise<SourcingRun>,
     resume: (runId: string) => ipcRenderer.invoke('sourcingPick:resume', runId) as Promise<SourcingRun>,
+    refill: (runId: string, limit?: number) => ipcRenderer.invoke('sourcingPick:refill', runId, limit) as Promise<SourcingRun>,
     cancel: (runId: string) => ipcRenderer.invoke('sourcingPick:cancel', runId) as Promise<boolean>,
     removeRun: (runId: string) => ipcRenderer.invoke('sourcingPick:removeRun', runId) as Promise<boolean>,
     setPicked: (runId: string, ids: string[], picked: boolean) => ipcRenderer.invoke('sourcingPick:setPicked', runId, ids, picked) as Promise<SourcingRunDetail>,

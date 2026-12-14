@@ -2,10 +2,12 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import {
-  AlertCircle, ArrowLeft, Check, Coins, Download, Factory, Filter, Layers, Link2, Loader2, Package, Play, RotateCcw, ScanLine, Square, Star, Trophy, Upload,
+  AlertCircle, ArrowLeft, Check, Coins, DatabaseZap, Download, Factory, Filter, Layers, Link2, Loader2, Package, Play, RotateCcw, ScanLine, Square, Star, Trophy, Upload,
 } from 'lucide-vue-next'
 import {
+  API_SOURCE_PAGE,
   SOURCING_REJECT_LABEL,
+  isApiSource,
   SOURCING_SCORE_MAX,
   sortByScore,
   type SourcingItem,
@@ -35,6 +37,9 @@ const hoverId = ref('')
 const lightbox = ref('')
 const writeOpen = ref(false)
 const writeForm = reactive({ purchaseValue: '是', clearOthers: false })
+const REFILL_LIMITS = [100, 300, 500, 1000, 2000]
+const refillOpen = ref(false)
+const refillLimit = ref(300)
 
 let timer: ReturnType<typeof setInterval> | null = null
 const running = computed(() => ['reading', 'filtering', 'scoring'].includes(detail.value?.run.status || ''))
@@ -206,6 +211,18 @@ async function resume() {
   await act('resume', () => api.resume(props.runId))
   await load()
 }
+function openRefill() {
+  const was = run.value?.source.options?.limit || 100
+  refillLimit.value = REFILL_LIMITS.find((n) => n >= was) || 2000
+  refillOpen.value = true
+}
+async function refill() {
+  const result = await act('refill', () => api.refill(props.runId, refillLimit.value))
+  if (!result) return
+  refillOpen.value = false
+  emit('notify', '开始补读货源，读到的新货会接着评分', 'info')
+  await load()
+}
 async function cancel() {
   await act('cancel', () => api.cancel(props.runId))
   await load()
@@ -269,6 +286,7 @@ onBeforeUnmount(() => {
       </div>
       <div class="sp-bar__r">
         <button class="prd-btn prd-btn--outline" :disabled="!!busy || !scoredItems.length" data-testid="sp-export" @click="exportExcel"><Loader2 v-if="busy === 'export'" :size="14" class="prd-spin" /><Download v-else :size="14" />导出带图 Excel</button>
+        <button v-if="isApiSource(run.source.kind)" class="prd-btn prd-btn--outline" :disabled="!!busy || running" data-testid="sp-refill" @click="openRefill"><DatabaseZap :size="14" />补读货源</button>
         <button v-if="run.source.kind === 'feishu'" class="prd-btn prd-btn--outline" :disabled="!!busy || !pickedItems.length" @click="writeOpen = true"><Upload :size="14" />回写飞书</button>
         <button class="prd-btn prd-btn--primary" :disabled="!!busy || !pickedItems.length" @click="addToResearch"><Package :size="14" />入选款加入选品</button>
       </div>
@@ -288,7 +306,7 @@ onBeforeUnmount(() => {
 
     <div v-if="run.readGaps && !running" class="sp-progress" data-testid="sp-read-gaps">
       <AlertCircle :size="16" />
-      <span>货源没读全：<template v-if="run.readGaps.pages">有 {{ run.readGaps.pages }} 页（约 {{ run.readGaps.items }} 款）平台一直采集失败</template><template v-if="run.readGaps.pages && run.readGaps.entries.length">；</template><template v-if="run.readGaps.entries.length">{{ run.readGaps.entries.length }} 项没读到（{{ run.readGaps.entries.join('；') }}）</template>。读不到的不收费，过一会儿再新建一次挑款可以补上</span>
+      <span>货源没读全：<template v-if="run.readGaps.pages">有 {{ run.readGaps.pages }} 页（约 {{ run.readGaps.items }} 款）平台一直采集失败</template><template v-if="run.readGaps.pages && run.readGaps.entries.length">；</template><template v-if="run.readGaps.entries.length">{{ run.readGaps.entries.length }} 项没读到（{{ run.readGaps.entries.join('；') }}）</template>。读不到的不收费，过一会儿点右上角「补读货源」可以补上</span>
     </div>
 
     <div class="sp-kpis">
@@ -433,6 +451,33 @@ onBeforeUnmount(() => {
 
     <Teleport to="body">
       <div v-if="lightbox" class="sp-lightbox" @click="lightbox = ''"><img :src="fileSrc(lightbox)" alt="" /></div>
+      <div v-if="refillOpen && run" class="vg-scope prd-backdrop" data-testid="sp-refill-dialog" @click.self="busy !== 'refill' && (refillOpen = false)">
+        <div class="prd-dialog" role="dialog" aria-modal="true">
+          <div class="prd-dialog__head">
+            <div class="prd-dialog__title">
+              <span class="prd-dialog__title-icon"><DatabaseZap :size="19" /></span>
+              <div><h2>补读货源</h2><p>把「{{ run.source.label }}」再读一遍，只加这次还没有的款，接着下图、合并和 AI 评分；已经评过的款和入选不变。</p></div>
+            </div>
+          </div>
+          <div class="prd-dialog__body" style="display: flex; flex-direction: column; gap: 12px; padding: 16px 24px">
+            <div class="sp-limit">
+              <span>{{ run.source.input.includes('\n') ? '每一项读多少款' : '读多少款' }}</span>
+              <div class="sp-seg sp-seg--sm">
+                <button v-for="n in REFILL_LIMITS" :key="n" :class="{ 'is-on': refillLimit === n }" :data-testid="`sp-refill-limit-${n}`" @click="refillLimit = n">{{ n }}</button>
+              </div>
+            </div>
+            <p class="sp-muted" style="margin: 0; font-size: 12.5px; line-height: 1.6">
+              平台一时采集失败的页会自动多试几次。24 小时内读过的页免费；更早的页要重新收数据费（{{ API_SOURCE_PAGE[run.source.kind]?.name || '' }} 每页约 {{ API_SOURCE_PAGE[run.source.kind]?.size || 20 }} 款），新读到的款评分照常扣点。
+            </p>
+          </div>
+          <div class="prd-dialog__foot">
+            <div class="prd-dialog__foot-actions">
+              <button class="prd-btn prd-btn--outline" :disabled="busy === 'refill'" @click="refillOpen = false">取消</button>
+              <button class="prd-btn prd-btn--primary" :disabled="busy === 'refill'" data-testid="sp-refill-go" @click="refill">{{ busy === 'refill' ? '开始中…' : '开始补读' }}</button>
+            </div>
+          </div>
+        </div>
+      </div>
       <div v-if="writeOpen" class="vg-scope prd-backdrop" @click.self="busy !== 'write' && (writeOpen = false)">
         <div class="prd-dialog" role="dialog" aria-modal="true">
           <div class="prd-dialog__head">

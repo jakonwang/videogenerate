@@ -385,6 +385,29 @@ async function main() {
     assert.equal(tbShop.total, 12)
     assert.equal(mock.calls.justone['/api/taobao/get-item-detail/v6'], 1)
     assert.equal(tbShop.api.spent.calls, 2, 'v7 失败不收费，只算 v6 详情 + v3 列表')
+
+    // ===== 补读货源：1688 那次读了 100 款，补读改成 300 → 只加没有的款，读过的页不再请求，已评分的不动 =====
+    const scoredBefore = detail1688.items.filter((item) => item.scores).map((item) => item.id)
+    await page.getByRole('button', { name: '← 挑款记录' }).click()
+    await page.locator('[data-testid="sp-run"]', { hasText: '1688 搜索「戒指」' }).first().click()
+    await page.locator('[data-testid="sp-refill"]').click()
+    await page.locator('[data-testid="sp-refill-limit-300"]').click()
+    await page.screenshot({ path: join(shots, '09-refill-dialog.png') })
+    await page.locator('[data-testid="sp-refill-go"]').click()
+    await page.locator('[data-testid="sp-refill-dialog"]').waitFor({ state: 'detached' })
+    for (let i = 0; i < 360; i += 1) {
+      const status = await page.evaluate(async (id) => (await window.api.sourcingPick.listRuns()).find((item) => item.id === id)?.status, run1688.id)
+      if (!['reading', 'filtering', 'scoring'].includes(status)) break
+      await page.waitForTimeout(500)
+    }
+    const refilled = await page.evaluate((id) => window.api.sourcingPick.getRun(id), run1688.id)
+    assert.equal(refilled.run.status, 'done', refilled.run.error)
+    assert.equal(refilled.run.total, 160, '共 8 页 160 款，原来有 100 款')
+    assert.match(refilled.run.stageText, /补读到 60 款新货/)
+    assert.equal(mock.calls.justone['/api/1688/search-item-list/v2'], 8, '只多读第 6–8 页')
+    assert.equal(new Set(refilled.items.map((item) => item.rowKey)).size, 160, '没有重复的款')
+    for (const id of scoredBefore) assert.ok(refilled.items.find((item) => item.id === id)?.scores, '原来评过的款还在')
+    assert.equal(refilled.run.source.options.limit, 300)
     assert.deepEqual(errors, [])
     console.log('sourcing-pick e2e ok', shots)
   } catch (error) {

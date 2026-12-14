@@ -17,6 +17,7 @@ export function registerSourcingPickIpc(ipcMain: IpcMain) {
   ipcMain.handle('sourcingPick:getRun', (_event, runId: string) => sourcingPickService.getRun(runId))
   ipcMain.handle('sourcingPick:start', (_event, input) => sourcingPickService.start(input))
   ipcMain.handle('sourcingPick:resume', (_event, runId: string) => sourcingPickService.resume(runId))
+  ipcMain.handle('sourcingPick:refill', (_event, runId: string, limit?: number) => sourcingPickService.refill(runId, limit))
   ipcMain.handle('sourcingPick:cancel', (_event, runId: string) => sourcingPickService.cancel(runId))
   ipcMain.handle('sourcingPick:removeRun', (_event, runId: string) => sourcingPickService.removeRun(runId))
   ipcMain.handle('sourcingPick:setPicked', (_event, runId: string, ids: string[], picked: boolean) => sourcingPickService.setPicked(runId, ids, picked))

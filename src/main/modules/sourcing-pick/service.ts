@@ -711,6 +711,24 @@ class SourcingPickService {
     return run
   }
 
+  /**
+   * 补读货源：按现在的重试规则把接口货源再读一遍（可以换一个读取数量），只把这次挑款里还没有的款加进来，
+   * 接着下图、合并、AI 评分；已经评过的款不动。24 小时内读过的页免费。
+   */
+  async refill(runId: string, limit?: number) {
+    await this.ensureLoaded()
+    const run = this.run(runId)
+    if (this.active.has(runId)) return run
+    if (!isApiSource(run.source.kind)) throw new Error('只有 1688、淘宝、抖音等接口货源可以补读')
+    if (limit) run.source = { ...run.source, options: { ...run.source.options, limit: Math.max(1, Math.min(2000, Math.floor(limit))) } }
+    run.status = 'reading'
+    run.stageText = '正在补读货源'
+    run.error = undefined
+    await this.saveRuns()
+    void this.execute(runId, true)
+    return run
+  }
+
   async cancel(runId: string) {
     await this.ensureLoaded()
     const flag = this.active.get(runId)
@@ -729,19 +747,23 @@ class SourcingPickService {
     return true
   }
 
-  private async execute(runId: string) {
+  private async execute(runId: string, refill = false) {
     const run = this.run(runId)
     const flag = { cancel: false }
     this.active.set(runId, flag)
     const stopped = () => flag.cancel
+    // 补读时读货源失败：原来的结果还在，不把整次挑款标成失败
+    let refillReading = false
     try {
       let items = await this.loadItems(runId)
       const profile = run.profile
 
-      // 1. 读货源
-      if (!items.length) {
+      // 1. 读货源（补读时只加这次挑款里还没有的款）
+      let added = 0
+      if (refill && items.length) refillReading = true
+      if (!items.length || refill) {
         run.status = 'reading'
-        run.stageText = '正在读取货源'
+        run.stageText = refill ? '正在补读货源' : '正在读取货源'
         const meter = new CostMeter()
         let read: { label: string; rows: RawRow[]; gaps?: SourcingReadGaps }
         try {
@@ -749,10 +771,12 @@ class SourcingPickService {
         } finally {
           run.dataCost = addDataCost(run.dataCost || emptyDataCost(), meter.value)
         }
-        const { label, rows } = read
+        const { label } = read
+        const known = new Set(items.map((item) => item.rowKey))
+        const rows = read.rows.filter((row) => !known.has(row.rowKey))
         run.source.label ||= label
         run.readGaps = read.gaps
-        items = rows.map((row) => ({
+        const fresh: SourcingItem[] = rows.map((row) => ({
           id: randomUUID(),
           rowKey: row.rowKey,
           title: row.title,
@@ -773,12 +797,15 @@ class SourcingPickService {
         await mkdir(imageDir(runId), { recursive: true })
         await runPool(rows, IMAGE_CONCURRENCY, async (row, i) => {
           if (!row.imageData) return
-          const path = join(imageDir(runId), `${items[i].id}.jpg`)
+          const path = join(imageDir(runId), `${fresh[i].id}.jpg`)
           try {
-            items[i].hash = (await saveThumbnail(row.imageData, path)).hash
-            items[i].imagePath = path
+            fresh[i].hash = (await saveThumbnail(row.imageData, path)).hash
+            fresh[i].imagePath = path
           } catch { /* 坏图当作没图 */ }
         })
+        added = fresh.length
+        items = items.concat(fresh)
+        refillReading = false
         this.items.set(runId, items)
         run.total = items.length
         await this.saveItems(runId)
@@ -865,7 +892,7 @@ class SourcingPickService {
       run.picked = items.filter((item) => item.picked).length
       run.status = 'done'
       run.finishedAt = Date.now()
-      run.stageText = failed ? `完成，${failed} 款评分失败，可点「继续」重试` : '完成'
+      run.stageText = failed ? `完成，${failed} 款评分失败，可点「继续」重试` : refill ? (added ? `完成，补读到 ${added} 款新货` : '完成，补读没有新货') : '完成'
       run.error = failed ? lastError : undefined
       if (failed && failed === run.toScore) {
         run.status = 'failed'
@@ -876,6 +903,10 @@ class SourcingPickService {
       if (message === 'CANCELLED') {
         run.status = 'cancelled'
         run.stageText = '已停止，可点「继续」接着挑'
+      } else if (refillReading) {
+        run.status = 'done'
+        run.stageText = '补读没成功，原来的结果还在'
+        run.error = message
       } else {
         run.status = 'failed'
         run.stageText = '出错了'
