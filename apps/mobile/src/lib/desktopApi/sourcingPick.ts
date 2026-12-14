@@ -98,6 +98,7 @@ export const sourcingPickWeb = {
   getRun: pass('getRun'),
   start: (async (input) => engine('start', [{ ...input, source: await sourceToCloud(input?.source) }])) as SourcingPick['start'],
   resume: pass('resume'),
+  refill: pass('refill'),
   cancel: pass('cancel'),
   removeRun: pass('removeRun'),
   setPicked: pass('setPicked'),
