@@ -659,6 +659,26 @@ async function main() {
     orders = Object.fromEntries((await phone.sync.pull(0, ['creative-requests'])).changes.map((c) => [c.id, c.data as any]))
     assert.equal(orders.cr2.state, 'skipped')
 
+    // ---- 同步中途被关掉，对照表没存下：再同步不能把商品 / 模特重复建一份，也不能往云端多传
+    const liveCloud = async (collection: string) => (await phone.sync.pull(0, [collection])).changes.filter((c) => !c.deleted).map((c) => c.id).sort()
+    const productIds = (await productsRepo.list()).map((p) => p.id).sort()
+    const modelIds = (await cloneRepo.listModelIdentityLibrary()).map((m) => m.id).sort()
+    const cloudProducts = await liveCloud('products')
+    const cloudModels = await liveCloud('models')
+    assert.ok(productIds.includes('prod_from_phone'), 'a product pulled from the cloud keeps the cloud id')
+    rmSync(join(process.env.VIDEOGENERATE_DATA_DIR!, 'db', 'cloud-sync.json'), { force: true })
+    result = await sync.runCloudSync()
+    assert.equal(result.lastError, '', result.lastError)
+    assert.deepEqual((await productsRepo.list()).map((p) => p.id).sort(), productIds)
+    assert.deepEqual((await cloneRepo.listModelIdentityLibrary()).map((m) => m.id).sort(), modelIds)
+    assert.deepEqual(await liveCloud('products'), cloudProducts)
+    assert.deepEqual(await liveCloud('models'), cloudModels)
+    // 认回来之后照常同步：手机再改名，电脑跟着变
+    await phone.sync.push([{ collection: 'products', id: 'prod_from_phone', updatedAt: Date.now() + 40000, deleted: false, data: { name: '手机改过的耳环', type: 'earring', remark: '', images: [], createdAt: Date.now() } }])
+    await sync.runCloudSync()
+    assert.equal((await productsRepo.list()).find((p) => p.id === 'prod_from_phone')?.name, '手机改过的耳环')
+    assert.equal((await productsRepo.list()).length, productIds.length)
+
 
     console.log('cloud desktop sync smoke: ok')
   } finally {

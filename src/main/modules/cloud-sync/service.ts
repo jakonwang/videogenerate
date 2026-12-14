@@ -239,7 +239,7 @@ async function productToSync(session: Session, state: SyncStateFile, product: Pr
   }
 }
 
-async function applyProduct(session: Session, state: SyncStateFile, data: SyncProduct, localId: string | undefined): Promise<Product> {
+async function applyProduct(session: Session, state: SyncStateFile, cloudId: string, data: SyncProduct, localId: string | undefined): Promise<Product> {
   const existing = localId ? (await productsRepo.list()).find((p) => p.id === localId) : undefined
   // Reuse local images whose content already matches; download the rest.
   const images: ProductImageAsset[] = []
@@ -276,7 +276,7 @@ async function applyProduct(session: Session, state: SyncStateFile, data: SyncPr
     tiktokProductIds: data.tiktokProductIds ?? [],
     images,
     coverImagePath,
-  })
+  }, { createId: cloudId })
 }
 
 /* ------------------------------------------------------------------ 模特 */
@@ -727,6 +727,11 @@ async function importCloudAssets(session: Session, state: SyncStateFile, changes
 
 const PRODUCTION_INBOX = new Set<string>([PRODUCTION_COLLECTIONS.orders, PRODUCTION_COLLECTIONS.poolImports, PRODUCTION_COLLECTIONS.poolEdits, RESEARCH_COLLECTIONS.requests])
 
+async function hasLocalRecord(collection: Collection, id: string): Promise<boolean> {
+  if (collection === 'products') return (await productsRepo.list()).some((p) => p.id === id)
+  return Boolean(await cloneRepo.getModelIdentity(id))
+}
+
 async function pull(session: Session, state: SyncStateFile, creativeInbox: SyncChange[] = [], productionInbox: SyncChange[] = [], only?: string[]): Promise<number> {
   let pulled = 0
   for (;;) {
@@ -763,11 +768,13 @@ async function pull(session: Session, state: SyncStateFile, creativeInbox: SyncC
       const links = state.links[collection]
       const link = links[change.id]
       if (link && change.updatedAt <= link.cloudUpdatedAt) continue // our own push or already applied
+      // 对照表丢了（上次同步中途被关掉）：本机已有同 id 的记录就是它，别再新建一份
+      const localId = link?.localId ?? (await hasLocalRecord(collection, change.id) ? change.id : undefined)
       try {
         if (change.deleted) {
-          if (link) {
-            if (collection === 'products') await productsRepo.remove(link.localId)
-            else await cloneRepo.deleteModelIdentity(link.localId)
+          if (localId) {
+            if (collection === 'products') await productsRepo.remove(localId)
+            else await cloneRepo.deleteModelIdentity(localId)
             delete links[change.id]
             pulled += 1
           }
@@ -776,9 +783,11 @@ async function pull(session: Session, state: SyncStateFile, creativeInbox: SyncC
         const own = collection === 'products' ? OWN_PRODUCT_FIELDS : OWN_MODEL_FIELDS
         const saved =
           collection === 'products'
-            ? await applyProduct(session, state, change.data as SyncProduct, link?.localId)
-            : await applyModel(session, state, change.id, change.data as SyncModel, link?.localId)
+            ? await applyProduct(session, state, change.id, change.data as SyncProduct, localId)
+            : await applyModel(session, state, change.id, change.data as SyncModel, localId)
         links[change.id] = { localId: saved.id, cloudUpdatedAt: change.updatedAt, localUpdatedAt: Number(saved.updatedAt), extra: extraFields(change.data as Record<string, unknown>, own) }
+        // 每拉下一条就记下对照表：同步中途被关掉，下次也不会把它当新记录再传上去
+        await writeJsonFile(statePath(), state)
         pulled += 1
       } catch (error) {
         console.warn('[cloud-sync] 应用云端改动失败', change.collection, change.id, (error as Error).message)

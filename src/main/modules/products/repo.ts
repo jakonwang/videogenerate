@@ -300,7 +300,8 @@ export const productsRepo = {
     return db.products
   },
 
-  async upsert(payload: Partial<Product> & { name: string; type: ProductType }): Promise<Product> {
+  /** options.createId：新建时用这个 id（云同步拉下来的商品沿用云端 id，丢了对照表也能认回来） */
+  async upsert(payload: Partial<Product> & { name: string; type: ProductType }, options: { createId?: string } = {}): Promise<Product> {
     const db = await readJsonFile<DbShape>(filePath(), { products: [] })
     const ts = now()
     if (payload.id) {
@@ -387,7 +388,7 @@ export const productsRepo = {
       }
     }
 
-    const createdId = randomUUID()
+    const createdId = options.createId && /^[A-Za-z0-9_-]{1,80}$/.test(options.createId) ? options.createId : randomUUID()
     const preparedImages = await materializeProductImages(createdId, payload.images ?? [])
     const createdImages = preparedImages.images
     const createdCoverImagePath = await materializeReferencedPath(
