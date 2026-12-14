@@ -114,10 +114,13 @@ async function startMock() {
         if (p === '/api/1688/search-item-list/v2') {
           const pageNo = Number(url.searchParams.get('page') || 1)
           assert.equal(url.searchParams.get('pageSize'), '20', '1688 每页最多 20')
-          return json({ code: 0, data: { page: pageNo, total_count: 150, has_next_page: pageNo < 8, items: Array.from({ length: 20 }, (_, i) => {
+          // calls.slow：模拟店里货很多、每页要读一会儿，用来测补读中途能停
+          const reply = () => json({ code: 0, data: { page: pageNo, total_count: calls.slow ? 5000 : 150, has_next_page: calls.slow || pageNo < 8, items: Array.from({ length: 20 }, (_, i) => {
             const n = (pageNo - 1) * 20 + i
             return { item_id: 7000 + n, title: `戒指 ${n}`, price: (2 + (n % 30) / 10).toFixed(2), img: `${base}/img/${n % 11}.jpg`, product_url: `https://detail.1688.com/offer/${7000 + n}.html`, sale_info: { sale_quantity_int: 1000 - n }, shop_info: { company_name: `义乌饰品厂 ${n % 4}` } }
           }) } })
+          if (calls.slow) return void setTimeout(reply, 300)
+          return reply()
         }
         return json({ code: 300, message: 'not mocked', data: null })
       }
@@ -408,6 +411,28 @@ async function main() {
     assert.equal(new Set(refilled.items.map((item) => item.rowKey)).size, 160, '没有重复的款')
     for (const id of scoredBefore) assert.ok(refilled.items.find((item) => item.id === id)?.scores, '原来评过的款还在')
     assert.equal(refilled.run.source.options.limit, 300)
+
+    // ===== 读货源时能看到读了多少款，点停止马上停（以前要等所有页读完才停） =====
+    mock.calls.slow = true
+    const slowRun = await page.evaluate((profileId) => window.api.sourcingPick.start({ profileId, source: { kind: '1688search', input: '耳环', label: '', fields: { title: '名称', price: '单价', factory: '厂家', image: '图片', link: '链接', quantity: '', purchase: '' }, options: { limit: 2000 } } }), refilled.run.profileId)
+    let readingText = ''
+    for (let i = 0; i < 60 && !/已读 [1-9]\d* 款/.test(readingText); i += 1) {
+      await page.waitForTimeout(250)
+      readingText = (await page.evaluate((id) => window.api.sourcingPick.getRun(id), slowRun.id)).run.stageText
+    }
+    assert.match(readingText, /正在读取货源 · 已读 \d+ 款/, '读货源时显示读了多少款')
+    await page.evaluate((id) => window.api.sourcingPick.cancel(id), slowRun.id)
+    let stoppedRun
+    for (let i = 0; i < 20; i += 1) {
+      await page.waitForTimeout(250)
+      stoppedRun = (await page.evaluate((id) => window.api.sourcingPick.getRun(id), slowRun.id)).run
+      if (stoppedRun.status !== 'reading') break
+    }
+    assert.equal(stoppedRun.status, 'cancelled', '点停止 5 秒内要停下')
+    const pagesAtStop = mock.calls.justone['/api/1688/search-item-list/v2']
+    await page.waitForTimeout(1000)
+    assert.equal(mock.calls.justone['/api/1688/search-item-list/v2'], pagesAtStop, '停下后不再请求')
+    mock.calls.slow = false
     assert.deepEqual(errors, [])
     console.log('sourcing-pick e2e ok', shots)
   } catch (error) {

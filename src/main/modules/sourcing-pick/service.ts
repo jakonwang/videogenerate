@@ -149,6 +149,7 @@ const API_COLUMNS: SourcingSourceColumn[] = [
 ]
 const API_FIELDS: SourcingFieldMap = { title: '名称', price: '单价', factory: '厂家', image: '图片', link: '链接', quantity: '', purchase: '' }
 const DEFAULT_API_LIMIT = 100
+type ReadWatch = { stopped?: () => boolean; onProgress?: (state: { rows: RawRow[]; entry: number; entries: number }) => void }
 /** 一次挑款所有店铺 / 关键词合计最多读多少款（再多下图和 AI 评分都太久） */
 const TOTAL_API_LIMIT = 5000
 /** 连着几页都读不到，就认为这家店暂时读不了 */
@@ -568,7 +569,7 @@ class SourcingPickService {
   }
 
   /** 读接口货源：每一项（每家店 / 每个关键词）各读前 limit 款，合在一起去重 */
-  private async readApiRows(source: SourcingSource, meter: CostMeter): Promise<{ label: string; rows: RawRow[]; gaps?: SourcingReadGaps }> {
+  private async readApiRows(source: SourcingSource, meter: CostMeter, watch: ReadWatch = {}): Promise<{ label: string; rows: RawRow[]; gaps?: SourcingReadGaps }> {
     const limit = Math.max(1, Math.min(2000, Math.floor(source.options?.limit || DEFAULT_API_LIMIT)))
     const list = this.apiEntries(source)
     const rows: RawRow[] = []
@@ -577,7 +578,13 @@ class SourcingPickService {
     const errors: string[] = []
     let missedPages = 0
     const pageSize = API_SOURCE_PAGE[source.kind]?.size || PAGE_SIZE_1688
+    // 每读一页就检查一次「停止」，并把读到多少款报给界面（不然要等所有店读完才看得到变化）
+    const checkStop = () => {
+      if (watch.stopped?.()) throw new Error('CANCELLED')
+    }
+    let entryIndex = 0
     for (const entry of list) {
+      entryIndex += 1
       if (rows.length >= TOTAL_API_LIMIT) break
       try {
         const { cache, fetchPage } = await this.apiSource(entry, meter)
@@ -595,6 +602,7 @@ class SourcingPickService {
             rows.push(row)
             taken += 1
           }
+          watch.onProgress?.({ rows, entry: entryIndex, entries: list.length })
         }
         // 每页已经重试过几次；还读不到就先跳过接着读后面的，最后再补读一遍，不让一页失败拖垮整家店
         const failed: number[] = []
@@ -602,6 +610,7 @@ class SourcingPickService {
         for (let page = 1; room(); page += 1) {
           const lastPage = cache.remoteTotal ? Math.ceil(cache.remoteTotal / pageSize) : 0
           if (lastPage && page > lastPage) break
+          checkStop()
           let result: PageResult
           try {
             result = await fetchPage(page)
@@ -617,6 +626,7 @@ class SourcingPickService {
         }
         for (const page of failed) {
           if (!room()) break
+          checkStop()
           try {
             take(await fetchPage(page))
           } catch (error) {
@@ -627,6 +637,7 @@ class SourcingPickService {
         if (!taken && failed.length) throw new Error('平台采集失败，请稍后重试')
         if (taken) labels.push(cache.label)
       } catch (error) {
+        if (errorText(error) === 'CANCELLED') throw error
         // 只填了一项就直接报错；多项时跳过读不到的那家，其余照常挑
         if (list.length === 1) throw error
         errors.push(`${entry.input.slice(0, 40)}：${errorText(error)}`)
@@ -639,8 +650,8 @@ class SourcingPickService {
   }
 
   /** 按用户确认过的列映射读货源（预览时读过的直接用缓存） */
-  private async readSourceRows(source: SourcingSource, meter = new CostMeter()): Promise<{ label: string; rows: RawRow[]; gaps?: SourcingReadGaps }> {
-    if (isApiSource(source.kind)) return this.readApiRows(source, meter)
+  private async readSourceRows(source: SourcingSource, meter = new CostMeter(), watch: ReadWatch = {}): Promise<{ label: string; rows: RawRow[]; gaps?: SourcingReadGaps }> {
+    if (isApiSource(source.kind)) return this.readApiRows(source, meter, watch)
     const key = `${source.kind}|${source.input.trim()}`
     const cached = this.sourceCache.get(key)
     const fresh = cached && Date.now() - cached.at < SOURCE_CACHE_MS ? cached : undefined
@@ -765,9 +776,19 @@ class SourcingPickService {
         run.status = 'reading'
         run.stageText = refill ? '正在补读货源' : '正在读取货源'
         const meter = new CostMeter()
+        const stageBase = run.stageText
+        const knownKeys = new Set(items.map((item) => item.rowKey))
         let read: { label: string; rows: RawRow[]; gaps?: SourcingReadGaps }
         try {
-          read = await this.readSourceRows(run.source, meter)
+          read = await this.readSourceRows(run.source, meter, {
+            stopped,
+            onProgress: ({ rows, entry, entries }) => {
+              const fresh = refill ? rows.filter((row) => !knownKeys.has(row.rowKey)).length : rows.length
+              const where = entries > 1 ? `第 ${entry}/${entries} 项 · ` : ''
+              const cost = meter.value.fen ? ` · 数据费 ¥${(meter.value.fen / 100).toFixed(2)}` : ''
+              run.stageText = refill ? `${stageBase} · ${where}已读 ${rows.length} 款，新货 ${fresh} 款${cost}` : `${stageBase} · ${where}已读 ${rows.length} 款${cost}`
+            },
+          })
         } finally {
           run.dataCost = addDataCost(run.dataCost || emptyDataCost(), meter.value)
         }
@@ -900,7 +921,11 @@ class SourcingPickService {
       }
     } catch (error) {
       const message = errorText(error)
-      if (message === 'CANCELLED') {
+      if (message === 'CANCELLED' && refillReading) {
+        // 补读读到一半停下：原来的结果不动；读过的页 24 小时内再读免费
+        run.status = 'done'
+        run.stageText = '已停止补读，原来的结果还在'
+      } else if (message === 'CANCELLED') {
         run.status = 'cancelled'
         run.stageText = '已停止，可点「继续」接着挑'
       } else if (refillReading) {
