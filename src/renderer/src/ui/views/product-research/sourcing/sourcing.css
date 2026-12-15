@@ -322,13 +322,13 @@ html body #app .pr-tabs .pr-tab .pr-tab__new { display: inline-grid; place-items
 .sp-entries li.is-bad { flex-wrap: wrap; }
 .sp-entries li.is-bad span { flex: 1 1 100%; max-width: none; white-space: normal; line-height: 1.5; padding-left: 19px; }
 
-/* ===== 飞瓜搜索：登录状态 ===== */
-.sp-feigua { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--theme-border); background: var(--theme-panel); font-size: 12.5px; color: var(--theme-text-secondary); }
+/* ===== 飞瓜 / 蝉妈妈搜索：登录状态 ===== */
+.sp-feigua { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--theme-border); background: var(--theme-panel); font-size: 12.5px; color: var(--theme-text-secondary); }
 .sp-feigua > svg { flex: none; }
 .sp-feigua.is-ok > svg { color: var(--theme-control-selected-text, var(--theme-accent)); }
 .sp-feigua.is-bad > svg { color: var(--prd-amber, #f5a524); }
-.sp-feigua > span { flex: 1; min-width: 0; line-height: 1.5; }
-.sp-feigua__btns { display: flex; align-items: center; gap: 6px; flex: none; }
+.sp-feigua > span { flex: 1 1 220px; min-width: 0; line-height: 1.5; }
+.sp-feigua__btns { margin-left: auto; display: flex; align-items: center; gap: 6px; flex: none; }
 .sp-feigua-load { display: flex; align-items: flex-start; gap: 6px; margin-top: -4px; font-size: 12px; line-height: 1.5; color: var(--theme-text-muted); }
 .sp-feigua-load > svg { flex: none; margin-top: 2px; }
 .sp-feigua-load.is-warn { color: var(--prd-amber, #f5a524); }

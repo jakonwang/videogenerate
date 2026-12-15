@@ -39,6 +39,7 @@ import {
   addDataCost,
   emptyDataCost,
   isApiSource,
+  isPageSource,
   isShopSource,
   splitSourceEntries,
   API_SOURCE_PAGE,
@@ -393,7 +394,7 @@ class SourcingPickService {
 
   async previewSource(input: { kind: SourcingSourceKind; input: string; options?: SourcingSource['options'] }): Promise<SourcingSourcePreview> {
     const value = input.input.trim()
-    if (!value) throw new Error(input.kind === 'excel' ? '请选择 Excel 文件' : isShopSource(input.kind) ? `请粘贴${API_SOURCE_PAGE[input.kind]?.name || ''}店铺链接` : input.kind === '1688search' || input.kind === 'taobao' || input.kind === 'aliexpress' || input.kind === 'feigua' ? (input.options?.mode === 'image' ? '请选择一张商品图' : '请输入关键词') : '请粘贴链接')
+    if (!value) throw new Error(input.kind === 'excel' ? '请选择 Excel 文件' : isShopSource(input.kind) ? `请粘贴${API_SOURCE_PAGE[input.kind]?.name || ''}店铺链接` : input.kind === '1688search' || input.kind === 'taobao' || input.kind === 'aliexpress' || isPageSource(input.kind) ? (input.options?.mode === 'image' ? '请选择一张商品图' : '请输入关键词') : '请粘贴链接')
     if (isApiSource(input.kind)) return this.previewApi({ kind: input.kind, input: value, options: input.options })
     if (input.kind === 'feishu') {
       const { table, fields, records, columns } = await this.readFeishu(value)
@@ -429,8 +430,8 @@ class SourcingPickService {
   // ===== 1688 等接口货源 =====
 
   private async pagePrice(kind: SourcingSourceKind, mode?: string) {
-    // 飞瓜读的是用户自己的飞瓜页面，不扣点
-    if (kind === 'feigua') return { fen: 0, points: 0 }
+    // 飞瓜、蝉妈妈读的是用户自己登录的页面，不扣点
+    if (isPageSource(kind)) return { fen: 0, points: 0 }
     const path = kind === '1688search' && mode === 'image' ? '/api/1688/search-item-by-image/v1' : API_SOURCE_PAGE[kind]?.path || '/api/1688/search-item-list/v2'
     const prices = await justonePrices()
     const price = prices.prices.find((item) => item.path === path)
@@ -467,7 +468,7 @@ class SourcingPickService {
         const shop = await withRetry(() => resolveTaobaoShop(value, meter))
         // 详情里不一定有店名（实测 v7 没给），先用「卖家 ID」顶上，读到商品时有店名再换
         cache = { at: Date.now(), label: `淘宝店铺 · ${shop.name || `卖家 ${shop.id.split('|')[0]}`}`, pages: new Map(), shopId: shop.id, named: Boolean(shop.name) }
-      } else if (source.kind === 'taobao' || source.kind === 'aliexpress' || source.kind === 'feigua') {
+      } else if (source.kind === 'taobao' || source.kind === 'aliexpress' || isPageSource(source.kind)) {
         cache = { at: Date.now(), label: `${API_SOURCE_PAGE[source.kind]!.name}搜索「${value}」`, pages: new Map() }
       } else if (source.options?.mode === 'image') {
         if (!existsSync(value)) throw new Error('找不到这张图片，请重新选择')
@@ -487,6 +488,9 @@ class SourcingPickService {
         // 只在电脑端加载（用到 Electron 窗口）；服务器引擎上会提示到电脑端读取
         const { fetchFeiguaPage } = await import('./feigua')
         result = await fetchFeiguaPage(value, page, stopped)
+      } else if (source.kind === 'chanmama') {
+        const { fetchChanmamaPage } = await import('./chanmama')
+        result = await fetchChanmamaPage(value, page, stopped)
       } else if (source.kind === 'douyinshop' || source.kind === 'taobaoshop') {
         const shopPage = await withRetry(() => (source.kind === 'douyinshop' ? fetchDouyinShopPage(current.shopId!, page, meter) : fetchTaobaoShopPage(current.shopId!, page, meter)))
         // 链接里只有 ID 时，用读到的商品里带的店铺名补上
@@ -519,15 +523,15 @@ class SourcingPickService {
   }
 
   private async previewApi(source: ApiSourceInput): Promise<SourcingSourcePreview> {
-    if (source.kind !== 'feigua' && !justoneReady()) throw new Error(`读取${API_SOURCE_PAGE[source.kind]?.name || ''}数据要先登录 Klipmill 账号（按次扣点，相同内容 24 小时内重复读取免费）`)
+    if (!isPageSource(source.kind) && !justoneReady()) throw new Error(`读取${API_SOURCE_PAGE[source.kind]?.name || ''}数据要先登录 Klipmill 账号（按次扣点，相同内容 24 小时内重复读取免费）`)
     const list = this.apiEntries(source)
     const meter = new CostMeter()
     const results: SourcingSourceEntry[] = []
     const firstRows: PageResult['rows'][] = []
     /** 同一家店填了两次（比如一次粘商品链接、一次填店铺 ID）：平台总数只算一次 */
     const sameShop: string[] = []
-    // 飞瓜只有一个页面窗口，关键词一个一个读
-    await runPool(list, source.kind === 'feigua' ? 1 : ENTRY_CONCURRENCY, async (entry, index) => {
+    // 飞瓜、蝉妈妈只有一个页面窗口，关键词一个一个读
+    await runPool(list, isPageSource(source.kind) ? 1 : ENTRY_CONCURRENCY, async (entry, index) => {
       const entryMeter = new CostMeter()
       try {
         const { cache, fetchPage } = await this.apiSource(entry, entryMeter)
@@ -770,6 +774,29 @@ class SourcingPickService {
   async openFeiguaLogin() {
     const { openFeiguaLogin } = await import('./feigua')
     return openFeiguaLogin()
+  }
+
+  // ===== 蝉妈妈登录（只在电脑端） =====
+
+  async chanmamaStatus() {
+    const { chanmamaStatus, checkChanmamaLogin } = await import('./chanmama')
+    const status = chanmamaStatus()
+    return status.checkedAt ? status : checkChanmamaLogin()
+  }
+
+  async checkChanmama() {
+    const { checkChanmamaLogin } = await import('./chanmama')
+    return checkChanmamaLogin()
+  }
+
+  async openChanmamaLogin() {
+    const { openChanmamaLogin } = await import('./chanmama')
+    return openChanmamaLogin()
+  }
+
+  async importChanmamaCookies(text: string) {
+    const { importChanmamaCookies } = await import('./chanmama')
+    return importChanmamaCookies(text)
   }
 
   async cancel(runId: string) {

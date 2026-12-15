@@ -1,5 +1,6 @@
 import { BrowserWindow, type WebContents } from 'electron'
-import type { FeiguaStatus } from '../../../shared/sourcingPick'
+import { evaluate, load, sleep, USER_AGENT } from './pageWindow'
+import type { PageLoginStatus } from '../../../shared/sourcingPick'
 import type { PageResult, PlatformRow } from './platforms'
 
 /**
@@ -23,13 +24,11 @@ const MIRROR = (process.env.KLIPMILL_FEIGUA_MIRROR || 'http://sdy.73le.com').rep
 const CHANNELS = (process.env.KLIPMILL_FEIGUA_CHANNELS || '179,198,175').split(',').map((id) => id.trim()).filter(Boolean)
 export const FEIGUA_PAGE_SIZE = 50
 const SORT_BY_SALES = '100'
-const USER_AGENT = `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${(process.versions.chrome || '132.0.0.0').split('.')[0]}.0.0.0 Safari/537.36`
 /** 读完一段时间没再用就关掉隐藏窗口 */
 const IDLE_CLOSE_MS = 90_000
 
 export class FeiguaLoginError extends Error {}
 
-const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 /** 翻页之间随机停一会儿，别把共享号的次数一下用光 */
 const politePause = () => sleep(2000 + Math.random() * 2000)
 const debug = (...args: unknown[]) => { if (process.env.KLIPMILL_FEIGUA_DEBUG) console.log('[feigua]', ...args) }
@@ -112,27 +111,13 @@ type PageState = {
 }
 type PageRow = { id: string; title: string; price: string; priceRange: string; shop: string; image: string; sales: unknown; salesText: string; pv: string; onlineAt: string }
 
-/**
- * 在页面里执行一段脚本，最多等 5 秒。
- * 不用 webContents.executeJavaScript：页面还在加载时它会一直等到加载完，入口站、镜像站都有一直不结束的请求，会卡死。
- */
-async function evaluate<T>(contents: WebContents, code: string, timeoutMs = 5000): Promise<T | undefined> {
-  if (contents.isDestroyed()) return undefined
-  try {
-    const frame = contents.mainFrame
-    return (await Promise.race([frame.executeJavaScript(code, true), sleep(timeoutMs).then(() => { throw new Error('页面脚本超时') })])) as T
-  } catch (error) {
-    debug('page error', String(error).slice(0, 160))
-    return undefined
-  }
-}
 const run = <T>(contents: WebContents, code: string) => evaluate<T>(contents, `${PAGE_HELPERS} && ${code}`)
 const pageState = (contents: WebContents) => run<PageState>(contents, 'window.__kmFeigua.state()')
 
 /** 次数用完、没权限这类提示：直接停，不再重试 */
 const LIMIT_WORDS = /次数|上限|权限|升级|会员|登录|过期|到期|频繁/
 
-let lastStatus: FeiguaStatus = { loggedIn: false, checkedAt: 0 }
+let lastStatus: PageLoginStatus = { loggedIn: false, checkedAt: 0 }
 export const feiguaStatus = () => lastStatus
 
 /** 一个关键词一个隐藏窗口，读完一段时间没用就关 */
@@ -151,13 +136,6 @@ function closeSession() {
 function touch(current: Session) {
   if (current.idle) clearTimeout(current.idle)
   current.idle = setTimeout(() => { if (session === current) closeSession() }, IDLE_CLOSE_MS)
-}
-
-async function load(window: BrowserWindow, url: string) {
-  // 页面有长连接时 loadURL 迟迟不结束：等到页面结构出来（dom-ready）就往下走，最多 20 秒
-  const contents = window.webContents
-  const domReady = new Promise<void>((resolve) => contents.once('dom-ready', () => resolve()))
-  await Promise.race([window.loadURL(url).catch(() => undefined), domReady, sleep(20_000)])
 }
 
 async function waitState(contents: WebContents, check: (state: PageState) => boolean, timeoutMs: number, stop?: () => boolean): Promise<PageState | undefined> {
@@ -296,7 +274,7 @@ function toRow(row: PageRow): PlatformRow | null {
 let visible: BrowserWindow | null = null
 
 /** 隐藏打开入口站首页看有没有登录（不搜索，不占次数） */
-export async function checkFeiguaLogin(): Promise<FeiguaStatus> {
+export async function checkFeiguaLogin(): Promise<PageLoginStatus> {
   if (!process.versions.electron) return { loggedIn: false, checkedAt: Date.now(), error: '飞瓜搜索要在电脑端用' }
   const window = createWindow(false)
   try {
@@ -329,7 +307,7 @@ export async function checkFeiguaLogin(): Promise<FeiguaStatus> {
 }
 
 /** 打开入口站让用户自己登录（手机号、密码、安全验证都由用户来）；窗口关掉后返回最新状态 */
-export async function openFeiguaLogin(): Promise<FeiguaStatus> {
+export async function openFeiguaLogin(): Promise<PageLoginStatus> {
   if (!process.versions.electron) throw new Error('飞瓜搜索要在电脑端用')
   closeSession()
   if (visible && !visible.isDestroyed()) {

@@ -83,6 +83,7 @@ async function addToResearch(runId: string) {
 const pass = <K extends keyof SourcingPick>(method: K) => ((...args: unknown[]) => engine(method, args)) as SourcingPick[K]
 
 const WEB_FEIGUA = { loggedIn: false, checkedAt: 0, error: '飞瓜搜索要用你电脑上登录的飞瓜，请在电脑端读取' }
+const WEB_CHANMAMA = { loggedIn: false, checkedAt: 0, error: '蝉妈妈搜索要用你电脑上登录的蝉妈妈，请在电脑端读取' }
 
 export const sourcingPickWeb = {
   getSettings: pass('getSettings'),
@@ -106,6 +107,10 @@ export const sourcingPickWeb = {
   feiguaStatus: (async () => WEB_FEIGUA) as SourcingPick['feiguaStatus'],
   checkFeigua: (async () => WEB_FEIGUA) as SourcingPick['checkFeigua'],
   openFeiguaLogin: (async () => { throw new Error(WEB_FEIGUA.error) }) as SourcingPick['openFeiguaLogin'],
+  chanmamaStatus: (async () => WEB_CHANMAMA) as SourcingPick['chanmamaStatus'],
+  checkChanmama: (async () => WEB_CHANMAMA) as SourcingPick['checkChanmama'],
+  openChanmamaLogin: (async () => { throw new Error(WEB_CHANMAMA.error) }) as SourcingPick['openChanmamaLogin'],
+  importChanmamaCookies: (async () => { throw new Error(WEB_CHANMAMA.error) }) as SourcingPick['importChanmamaCookies'],
   removeRun: pass('removeRun'),
   setPicked: pass('setPicked'),
   pickTop: pass('pickTop'),

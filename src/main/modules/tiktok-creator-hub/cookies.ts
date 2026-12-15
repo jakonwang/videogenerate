@@ -18,9 +18,9 @@ export type ParsedCookies = { cookies: ElectronCookieDetails[]; skipped: number;
 const ALLOWED_DOMAINS = ['tiktok.com', 'tiktokshop.com', 'tiktokglobalshop.com', 'tiktok-shops.com']
 const SESSION_COOKIE = /^(sessionid|sessionid_ss|sid_tt|sid_guard|uid_tt|sid_ucp_v1|ssid_ucp_v1|SHOP_ID|sso_uid_tt)$/i
 
-function isAllowedDomain(domain: string) {
+function isAllowedDomain(domain: string, domains: string[]) {
   const host = domain.replace(/^\./, '').toLowerCase()
-  return ALLOWED_DOMAINS.some((allowed) => host === allowed || host.endsWith(`.${allowed}`))
+  return domains.some((allowed) => host === allowed || host.endsWith(`.${allowed}`))
 }
 
 function mapSameSite(value: unknown): ElectronCookieDetails['sameSite'] {
@@ -31,7 +31,7 @@ function mapSameSite(value: unknown): ElectronCookieDetails['sameSite'] {
   return 'unspecified'
 }
 
-export function parseCookieEditorJson(input: string, now = Date.now()): ParsedCookies {
+export function parseCookieEditorJson(input: string, now = Date.now(), domains = ALLOWED_DOMAINS): ParsedCookies {
   let raw: unknown
   try {
     raw = JSON.parse(String(input || '').trim())
@@ -48,7 +48,7 @@ export function parseCookieEditorJson(input: string, now = Date.now()): ParsedCo
   for (const item of list as any[]) {
     const name = String(item?.name || '')
     const domain = String(item?.domain || '')
-    if (!name || !domain || !isAllowedDomain(domain)) { skipped += 1; continue }
+    if (!name || !domain || !isAllowedDomain(domain, domains)) { skipped += 1; continue }
     const expirationDate = Number(item.expirationDate || item.expires || 0) || undefined
     if (expirationDate && expirationDate * 1000 < now) { skipped += 1; continue }
     const host = domain.replace(/^\./, '')
