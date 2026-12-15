@@ -436,6 +436,21 @@ export function hammingDistance(a: string, b: string) {
   return distance
 }
 
+const bitCount = (value: number) => {
+  let x = value - ((value >>> 1) & 0x55555555)
+  x = (x & 0x33333333) + ((x >>> 2) & 0x33333333)
+  return Math.imul((x + (x >>> 4)) & 0x0f0f0f0f, 0x01010101) >>> 24
+}
+
+/**
+ * 大批量两两比图用：先把指纹拆成两个整数，比一次只要几次位运算。
+ * 两千款要比上百万次，逐字符比会把软件卡住两三秒。
+ */
+type PackedHash = { high: number; low: number } | null
+const packHash = (hash?: string): PackedHash =>
+  hash && /^[0-9a-f]{16}$/i.test(hash) ? { high: parseInt(hash.slice(0, 8), 16) | 0, low: parseInt(hash.slice(8), 16) | 0 } : null
+const packedDistance = (a: { high: number; low: number }, b: { high: number; low: number }) => bitCount(a.high ^ b.high) + bitCount(a.low ^ b.low)
+
 /** 两张图差几位以内算同一张图（不同厂家/不同价格挂的同款） */
 export const SAME_IMAGE_DISTANCE = 5
 /** 差几位以内算「很像」，评分时扣不重复分 */
@@ -448,12 +463,13 @@ export const SIMILAR_IMAGE_DISTANCE = 12
 export function groupDuplicates(items: SourcingItem[]): number {
   const live = items.filter((item) => !item.rejected && item.hash)
   live.sort((a, b) => (a.price ?? Infinity) - (b.price ?? Infinity))
-  const leads: SourcingItem[] = []
+  const leads: Array<{ item: SourcingItem; hash: PackedHash }> = []
   let groups = 0
   for (const item of live) {
-    const lead = leads.find((other) => hammingDistance(other.hash!, item.hash!) <= SAME_IMAGE_DISTANCE)
+    const hash = packHash(item.hash)
+    const lead = leads.find((other) => (hash && other.hash ? packedDistance(other.hash, hash) : hammingDistance(other.item.hash!, item.hash!)) <= SAME_IMAGE_DISTANCE)?.item
     if (!lead) {
-      leads.push(item)
+      leads.push({ item, hash })
       item.groupId = undefined
       item.groupSize = 1
       continue
@@ -511,13 +527,21 @@ export function finalizeScores(items: SourcingItem[], maxPrice?: number) {
   for (const item of scored) item.scores!.price = priceScore(item.price, min, max)
   const base = (item: SourcingItem) => item.scores!.element + item.scores!.finesse + item.scores!.price
   scored.sort((a, b) => base(b) - base(a))
-  const signature = (item: SourcingItem) => `${item.category}|${[...item.tags].sort().join(',')}`
+  // 没有标签的不按标签比
+  const signatures = scored.map((item) => (item.tags.length ? `${item.category}|${[...item.tags].sort().join(',')}` : ''))
+  const hashes = scored.map((item) => packHash(item.hash))
+  /** 有这么多款很像时不重复分已经扣到 0，不用再往下比 */
+  const enough = Math.ceil(SOURCING_SCORE_MAX.unique / 6)
   scored.forEach((item, index) => {
     let similar = 0
-    for (let j = 0; j < index; j += 1) {
+    const hash = hashes[index]
+    for (let j = 0; j < index && similar < enough; j += 1) {
       const other = scored[j]
-      const near = item.hash && other.hash ? hammingDistance(item.hash, other.hash) <= SIMILAR_IMAGE_DISTANCE : false
-      if (near || (item.tags.length > 0 && signature(item) === signature(other))) similar += 1
+      const otherHash = hashes[j]
+      const near = hash && otherHash
+        ? packedDistance(hash, otherHash) <= SIMILAR_IMAGE_DISTANCE
+        : Boolean(item.hash && other.hash) && hammingDistance(item.hash!, other.hash!) <= SIMILAR_IMAGE_DISTANCE
+      if (near || (signatures[index] !== '' && signatures[index] === signatures[j])) similar += 1
     }
     item.scores!.unique = Math.max(0, SOURCING_SCORE_MAX.unique - 6 * similar)
     item.score = base(item) + item.scores!.unique

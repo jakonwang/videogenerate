@@ -89,12 +89,12 @@ const estimate = ref<{ total: number; afterFilter: number; aiCalls: number; data
 const searchMode = ref<'keyword' | 'image'>('keyword')
 const apiLimit = ref(100)
 const API_LIMITS = [100, 300, 500, 1000, 2000]
-/** 飞瓜一页约 12 秒、蝉妈妈约 6 秒，账号有次数限制：选多了提醒一下要多久、多少次 */
+/** 飞瓜一页约 12 秒、蝉妈妈约 10 秒，账号有次数限制：选多了提醒一下要多久、多少次 */
 const pageLoad = computed(() => {
   if (!isPageSource(kind.value)) return null
   const words = Math.max(1, preview.value?.api?.entries?.filter((e) => e.ok).length || entryCount.value || 1)
   const pages = words * Math.ceil(apiLimit.value / 50)
-  const minutes = Math.max(1, Math.round((pages * (kind.value === 'feigua' ? 12 : 6)) / 60))
+  const minutes = Math.max(1, Math.round((pages * (kind.value === 'feigua' ? 12 : 10)) / 60))
   return { pages, minutes, heavy: apiLimit.value > 500 }
 })
 const trendOpen = ref(false)
@@ -641,6 +641,7 @@ onMounted(async () => {
             <span v-else-if="kind === 'taobao' || kind === 'aliexpress'">读取{{ kind === 'taobao' ? '淘宝' : ' AliExpress ' }}数据按页收费（每页约 {{ PAGE_HINT }} 款约 ¥0.20），每个关键词先读第 1 页给你看，开始挑款时再读剩下的。这里是零售价，进货价一般更低；相同内容 24 小时内重复读取免费。</span>
             <span v-else>读取 1688 数据按页收费（每页 {{ PAGE_HINT }} 款约 ¥0.10），每一项先读第 1 页给你看，开始挑款时再读剩下的。相同内容 24 小时内重复读取免费。</span>
           </div>
+          <div v-if="previewing && isPageSource(kind)" class="sp-feigua-load" data-testid="sp-page-wait"><span>正在打开{{ platformName }}搜索，一般要 20 秒左右；网络慢时会自动重试，可能要等一两分钟</span></div>
           <div v-if="sourceError" class="sp-err"><AlertCircle :size="14" style="flex: none; margin-top: 2px" /><span>{{ sourceError }}</span></div>
 
           <template v-if="preview && fields">

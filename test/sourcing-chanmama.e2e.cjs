@@ -15,10 +15,13 @@ const info = ${JSON.stringify(user)};
 const state = { user: { ajaxInit: false, info: null }, verify: { isNeedVerify: false, isNeedWechatVerify: false } };
 const kw = new URLSearchParams(location.search).get('keyword') || '';
 const v = { $options: { name: 'product-search' }, $store: { state }, isLoading: false, isNoListAuth: false, dataList: [], formData: {}, page: 1, dayType: 1, pageInfoShow: { totalCount: 0 },
+  handleCurrentChange(p) { this.page = p; this.getData() },
   async getData() {
-    this.isLoading = true; this.formData = { keyword: kw, page: this.page, day_type: this.dayType, sort: 'duration_volume' };
-    await new Promise((r) => setTimeout(r, 300));
-    fetch('/hit?page=' + this.page + '&day=' + this.dayType);
+    // 和真站一样：先查类目，再带着当时的条件搜；搜索失败时列表留着旧数据
+    this.isLoading = true;
+    await new Promise((r) => setTimeout(r, 600));
+    this.formData = { keyword: kw, page: this.page, day_type: this.dayType, sort: 'duration_volume' };
+    try { await fetch('/v6/product/search?page=' + this.page + '&day=' + this.dayType).then((r) => r.text()) } catch { this.isLoading = false; return }
     const left = Math.max(0, Math.min(50, 120 - (this.page - 1) * 50));
     this.dataList = Array.from({ length: left }, (_, i) => { const n = (this.page - 1) * 50 + i; return { title: kw + ' ' + this.dayType + ' ' + n, shop_name: '店' + (n % 3), image: location.origin + '/img/' + n + '.jpg', dy_url: 'https://haohuo.jinritemai.com/x?id=' + (3800000000 + n) + '&origin_type=604', trade_price_text: '**', duration_volume_text: '250~500' } });
     this.pageInfoShow = { totalCount: 120 }; this.isLoading = false;
@@ -27,7 +30,7 @@ const v = { $options: { name: 'product-search' }, $store: { state }, isLoading: 
 document.querySelector('#list').__vue__ = { $options: {}, $parent: v, $store: v.$store };
 const radios = document.querySelectorAll('.el-radio-button');
 radios[0].onclick = () => { v.dayType = 1; v.page = 1; v.getData() }; radios[1].onclick = () => { v.dayType = 30; v.page = 1; v.getData() };
-document.querySelector('.el-pagination').__vue__ = { internalCurrentPage: 1, $emit(_, p) { v.page = p; v.getData() } };
+document.querySelector('.el-pagination').__vue__ = { internalCurrentPage: 1, $emit(_, p) { v.handleCurrentChange(p) } };
 setTimeout(() => { state.user.ajaxInit = true; setTimeout(() => { state.user.info = info; if (info) v.getData() }, 800) }, 400);
 </script>`
 
@@ -41,7 +44,13 @@ async function main() {
   let valid = 'good'
   const server = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://x')
-    if (url.pathname === '/hit') { hits.push(`${url.searchParams.get('day')}:${url.searchParams.get('page')}`); return res.end() }
+    if (url.pathname === '/v6/product/search') {
+      const key = `${url.searchParams.get('day')}:${url.searchParams.get('page')}`
+      hits.push(key)
+      // 第 1 页、第 2 页的第一次都断网：要自动重搜，不能把旧数据当成新的一页
+      if (hits.filter((h) => h === key).length === 1 && /:[12]$/.test(key)) return req.socket.destroy()
+      return res.end('{}')
+    }
     if (!url.pathname.startsWith('/promotionRank')) { res.statusCode = 404; return res.end() }
     const ok = new RegExp(`LOGIN=${valid}`).test(req.headers.cookie || '')
     res.setHeader('content-type', 'text/html; charset=utf-8')
@@ -117,7 +126,9 @@ async function main() {
       await page.waitForTimeout(500)
     }
     assert.equal(detail.items.length, 120, detail.run.error)
-    assert.deepEqual(hits.filter((h) => h.startsWith('30:')), ['30:1', '30:2', '30:3'])
+    assert.deepEqual(hits.filter((h) => h.startsWith('30:')), ['30:1', '30:1', '30:2', '30:2', '30:3'])
+    assert.equal(hits.filter((h) => !h.startsWith('30:')).length, 0, '不白搜「昨天」')
+    assert.equal(new Set(detail.items.map((item) => item.rowKey)).size, 120)
     const first = detail.items.find((item) => item.rowKey === 'douyin:3800000000')
     assert.equal(first.sales, 499)
     assert.equal(first.title, '手链 30 0')

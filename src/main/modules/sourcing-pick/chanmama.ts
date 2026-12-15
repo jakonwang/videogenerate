@@ -15,6 +15,7 @@ import type { PageResult, PlatformRow } from './platforms'
  * - 默认「昨天」，要点成「30天」；默认就按销量从高到低；每页固定 50 款，翻一页 2–3 秒
  * - 列表先出来，day30_volume_trend（逐日销量）晚半秒才补齐；30 天合计就是准确销量，页面文字只给区间
  * - 价格在列表里是打码的（trade_price_text 为 **），所以没有价格
+ * - 网络慢时（实测一个接口 2–20 秒）搜索会失败：页面 20 秒就放弃，列表留着上一页的旧数据，所以要看搜索请求的真实结果，失败就重搜
  * - 登录信息在 $store.state.user.info（id、group_name、vip_overdue_time），正式站靠 Cookie 认登录
  */
 const PARTITION = 'persist:chanmama'
@@ -28,6 +29,11 @@ const LIMIT_WORDS = /次数|上限|权限|升级|登录|过期|到期|频繁|验
 
 /** 页面刚打开时账号信息可能还没到：连续这么久都没看到账号，才算没登录 */
 const LOGGED_OUT_MS = 4000
+/** 页面自己搜一次最多约 40 秒（查类目 20 秒 + 搜索 20 秒）才放弃 */
+const SEARCH_WAIT_MS = 75_000
+const OPEN_WAIT_MS = 90_000
+const SEARCH_TRIES = 3
+const NETWORK_TEXT = '蝉妈妈网络太慢，试了几次都没读到，请稍后重试'
 
 const politePause = () => sleep(2000 + Math.random() * 2000)
 const debug = (...args: unknown[]) => { if (process.env.KLIPMILL_CHANMAMA_DEBUG) console.log('[chanmama]', ...args) }
@@ -71,6 +77,9 @@ const PAGE_HELPERS = `(() => {
   const store = () => { for (const el of document.querySelectorAll('*')) if (el.__vue__ && el.__vue__.$store) return el.__vue__.$store.state; return null };
   const pager = () => { const el = document.querySelector('.el-pagination'); return el && el.__vue__ };
   const messages = () => [...document.querySelectorAll('.el-message, .el-message-box__message')].filter((el) => el.offsetParent !== null || getComputedStyle(el).position === 'fixed').map((el) => el.textContent.trim()).filter(Boolean).join(' | ');
+  // 某个接口最近一次请求的 HTTP 状态：0 是网络失败或超时，没请求过是 -1
+  if (performance.setResourceTimingBufferSize) performance.setResourceTimingBufferSize(20000);
+  const lastStatus = (path) => { const list = performance.getEntriesByType('resource').filter((r) => r.name.split('?')[0].endsWith(path)); const last = list[list.length - 1]; return last && typeof last.responseStatus === 'number' ? last.responseStatus : -1 };
   window.__kmChanmama = {
     state() {
       const v = find('product-search'); const s = store(); const info = s && s.user && s.user.info; const form = v && v.formData || {}; const list = v && v.dataList || [];
@@ -86,6 +95,8 @@ const PAGE_HELPERS = `(() => {
         total: v && v.pageInfoShow ? Number(v.pageInfoShow.totalCount) || 0 : 0,
         count: list.length,
         trends: list.filter((r) => r.day30_volume_trend).length,
+        searchStatus: lastStatus('/product/search'),
+        userStatus: lastStatus('/user/info'),
         message: messages(),
       };
     },
@@ -97,9 +108,11 @@ const PAGE_HELPERS = `(() => {
         salesText: String(r.duration_volume_text || ''), trend: Array.isArray(r.day30_volume_trend) ? r.day30_volume_trend.map((d) => Number(d.volume) || 0) : [],
       }));
     },
+    // 第一次搜索还没发出去时直接选好 30 天，省掉先搜一遍「昨天」
+    early30() { const v = find('product-search'); if (!v || v.dayType === 30 || (v.formData && v.formData.keyword)) return false; v.dayType = 30; return true },
     days30() { const el = [...document.querySelectorAll('.el-radio-button')].find((x) => x.textContent.trim() === '30天'); if (el) el.click(); return Boolean(el) },
     sortBySales() { const v = find('product-search'); if (!v || !v.sortChange) return false; v.sortChange('duration_volume'); return true },
-    goto(page) { const p = pager(); if (!p) return false; p.internalCurrentPage = page; p.$emit('current-change', page); return true },
+    goto(page) { const v = find('product-search'); if (!v || !v.handleCurrentChange) return false; const p = pager(); if (p) p.internalCurrentPage = page; v.handleCurrentChange(page); return true },
   };
   return true;
 })()`
@@ -119,6 +132,8 @@ type PageState = {
   total: number
   count: number
   trends: number
+  searchStatus: number
+  userStatus: number
   message: string
 }
 
@@ -159,6 +174,8 @@ async function waitState(contents: WebContents, check: (state: PageState) => boo
     if (!state?.known || state.user) outSince = 0
     else if (!outSince) outSince = Date.now()
     if (outSince && Date.now() - outSince >= LOGGED_OUT_MS) {
+      // 查登录的请求没成功，不等于没登录
+      if (state?.userStatus === 0) throw new Error(NETWORK_TEXT)
       lastStatus = { loggedIn: false, checkedAt: Date.now(), error: LOGIN_TEXT }
       throw new Error(LOGIN_TEXT)
     }
@@ -168,8 +185,7 @@ async function waitState(contents: WebContents, check: (state: PageState) => boo
     await sleep(300)
   }
   debug('timeout', JSON.stringify(state))
-  if (state && !state.user) throw new Error(LOGIN_TEXT)
-  throw new Error('蝉妈妈页面加载超时，请稍后重试')
+  throw new Error(NETWORK_TEXT)
 }
 
 async function readPage(keyword: string, page: number, stop?: () => boolean): Promise<PageResult> {
@@ -183,32 +199,52 @@ async function readPage(keyword: string, page: number, stop?: () => boolean): Pr
   const settled = (want: Partial<Pick<PageState, 'page' | 'day' | 'sort'>>) => (state: PageState) =>
     state.ready && Boolean(state.user) && !state.loading && state.keyword === keyword
     && (want.page === undefined || state.page === want.page) && (want.day === undefined || state.day === want.day) && (want.sort === undefined || state.sort === want.sort)
+  /** 等这次搜索搜完；网络失败就让页面再搜一次（失败时列表里还是旧数据，不能读） */
+  const searched = async (want: Parameters<typeof settled>[0], waitMs = SEARCH_WAIT_MS) => {
+    for (let attempt = 1; ; attempt += 1) {
+      const state = await waitState(contents, settled(want), waitMs, stop)
+      if (state.searchStatus !== 0) return state
+      debug('search failed', attempt, JSON.stringify(want))
+      if (attempt >= SEARCH_TRIES) throw new Error(NETWORK_TEXT)
+      await politePause()
+      await run(contents, `window.__kmChanmama.goto(${want.page || 1})`)
+    }
+  }
   try {
     if (active.keyword !== keyword) {
       active.keyword = ''
-      await load(active.window, searchUrl(keyword))
-      let state = await waitState(contents, settled({}), 40_000, stop)
+      for (let attempt = 1; ; attempt += 1) {
+        await load(active.window, searchUrl(keyword))
+        try {
+          await waitState(contents, (state) => state.ready && Boolean(state.user), OPEN_WAIT_MS, stop)
+          break
+        } catch (error) {
+          if (attempt >= 2 || !(error instanceof Error) || error.message !== NETWORK_TEXT) throw error
+        }
+      }
+      await run(contents, 'window.__kmChanmama.early30()')
+      let state = await waitState(contents, settled({}), SEARCH_WAIT_MS, stop)
       debug('opened', JSON.stringify(state))
       lastStatus = toStatus(state)
       if (state.day !== 30) {
         await run(contents, 'window.__kmChanmama.days30()')
-        state = await waitState(contents, settled({ day: 30 }), 25_000, stop)
       }
+      state = await searched({ day: 30 })
       if (state.sort !== 'duration_volume') {
         await run(contents, 'window.__kmChanmama.sortBySales()')
-        await waitState(contents, settled({ day: 30, sort: 'duration_volume' }), 25_000, stop)
+        await searched({ day: 30, sort: 'duration_volume' })
       }
       active.keyword = keyword
     }
-    let state = await waitState(contents, settled({ day: 30 }), 25_000, stop)
+    let state = await waitState(contents, settled({ day: 30 }), SEARCH_WAIT_MS, stop)
     if (state.page !== page) {
       await politePause()
       if (stop?.()) throw new Error('CANCELLED')
       if (!(await run<boolean>(contents, `window.__kmChanmama.goto(${Math.floor(page)})`))) return { rows: [], hasNext: false, total: state.total || undefined }
-      state = await waitState(contents, settled({ page, day: 30 }), 25_000, stop)
+      state = await searched({ page, day: 30 })
     }
-    // 逐日销量晚一点才到：最多等 6 秒，等不到的用页面上的销量区间下限
-    for (let i = 0; i < 20 && state.trends < state.count; i += 1) {
+    // 逐日销量晚一点才到：最多等 15 秒，等不到的用页面上的销量区间下限
+    for (let i = 0; i < 50 && state.trends < state.count; i += 1) {
       await sleep(300)
       state = (await pageState(contents)) || state
     }
@@ -248,7 +284,7 @@ export async function checkChanmamaLogin(): Promise<PageLoginStatus> {
   const window = createWindow(false)
   try {
     await load(window, searchUrl())
-    const deadline = Date.now() + 20_000
+    const deadline = Date.now() + OPEN_WAIT_MS
     let state: PageState | undefined
     let outSince = 0
     while (Date.now() < deadline) {
@@ -260,7 +296,9 @@ export async function checkChanmamaLogin(): Promise<PageLoginStatus> {
       await sleep(400)
     }
     debug('check login', JSON.stringify(state))
-    lastStatus = state?.known ? toStatus(state) : { loggedIn: false, checkedAt: Date.now(), error: state?.ready ? '蝉妈妈还没登录' : '打不开蝉妈妈，请检查网络' }
+    lastStatus = state?.known && (state.user || state.userStatus !== 0)
+      ? toStatus(state)
+      : { loggedIn: false, checkedAt: Date.now(), error: '蝉妈妈网络太慢，没能确认登录，请点刷新再试一次' }
     if (state?.verify) lastStatus = { ...lastStatus, loggedIn: false, error: VERIFY_TEXT }
   } catch (error) {
     lastStatus = { loggedIn: false, checkedAt: Date.now(), error: error instanceof Error ? error.message : String(error) }
