@@ -62,7 +62,7 @@ const viewImages = (images: string[], index: number, title: string) => { if (ima
 const swapPool = computed(() => {
   const used = new Set((draft.value?.images || []).map((image) => image.original))
   const sku = (draft.value?.skuProps || []).flatMap((prop) => prop.values.map((value) => value.image || '')).filter(Boolean)
-  return Array.from(new Set([...(draft.value?.sourceImages || []), ...sku])).filter((path) => !used.has(path))
+  return Array.from(new Set([...(draft.value?.brandImages || []).filter((path) => !descImages.value.includes(path)), ...(draft.value?.sourceImages || []), ...sku])).filter((path) => !used.has(path))
 })
 const SECTIONS = [
   { key: 'title', icon: Type },
@@ -197,7 +197,7 @@ function removeImage(index: number) {
 }
 function addImage(path: string) {
   if (!local.value || local.value.images.length >= LISTING_MAX_IMAGES) return
-  local.value.images.push({ path, original: path, origin: local.value.sourceImages.includes(path) ? '1688' : 'sku' } as ListingImage)
+  local.value.images.push({ path, original: path, origin: local.value.brandImages?.includes(path) ? 'template' : local.value.sourceImages.includes(path) ? '1688' : 'sku' } as ListingImage)
   touch()
 }
 // 不分规格（没设过时只有一个 SKU 就是不分规格）
@@ -218,6 +218,7 @@ const descPool = computed(() => {
   const source = value.sourceImages.filter((path) => !main.includes(path) && !value.images.some((image) => image.original === path))
   return [
     { group: k('descGroupMain'), paths: main },
+    { group: k('descGroupBrand'), paths: (value.brandImages || []).filter((path) => !main.includes(path)) },
     { group: k('descGroupSource'), paths: source },
     { group: k('descGroupDetail'), paths: value.detailImages },
   ].filter((entry) => entry.paths.length)

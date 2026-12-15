@@ -2,12 +2,13 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { ChevronRight, History, Package, PenLine, Plus, Send, Zap } from 'lucide-vue-next'
+import { ChevronRight, History, LayoutTemplate, Package, PenLine, Plus, Send, Zap } from 'lucide-vue-next'
 import LaunchNew from './product-launch/LaunchNew.vue'
 import LaunchProgress from './product-launch/LaunchProgress.vue'
 import ListingNew from './product-launch/ListingNew.vue'
 import ListingEditor from './product-launch/ListingEditor.vue'
 import ListingPublish from './product-launch/ListingPublish.vue'
+import BrandTemplates from './product-launch/BrandTemplates.vue'
 import { thumbnailUrl } from '@/lib/localMedia'
 import { jobCounts, type LaunchJob, type LaunchJobStatus } from '../../../../shared/productLaunch'
 
@@ -15,6 +16,7 @@ import { jobCounts, type LaunchJob, type LaunchJobStatus } from '../../../../sha
  * 一键上新：
  * - 新建（默认）：粘贴 1688 链接 → 采集 → AI 优化 → 上架编辑 → 发到 TikTok 店铺（?pane=edit&draft= / ?pane=publish&ids=）
  * - 白底图 / 商品库：原来的出图 + 各国文案 + 视频流程（?pane=classic，?job= 看进度，?pane=jobs 看记录）
+ * - 品牌模板：选商品 + 选场景模板 → 批量出整套主图和详情图 → 放进上架草稿（?pane=brand，&view=done 看做好的图）
  * 网页版没有 listingDrafts（发布要用电脑上登录的店铺）：只留原来的流程
  */
 const { t } = useI18n()
@@ -25,11 +27,11 @@ const router = useRouter()
 
 const hasListing = typeof window !== 'undefined' && Boolean((window as any).api?.listingDrafts)
 const jobId = computed(() => String(route.query.job || ''))
-const PANES = ['new', 'classic', 'edit', 'publish', 'jobs'] as const
+const PANES = ['new', 'classic', 'brand', 'edit', 'publish', 'jobs'] as const
 const pane = computed(() => {
   const value = String(route.query.pane || '')
   const known = (PANES as readonly string[]).includes(value) ? value : 'new'
-  if (!hasListing && (known === 'new' || known === 'edit' || known === 'publish')) return 'classic'
+  if (!hasListing && (known === 'new' || known === 'brand' || known === 'edit' || known === 'publish')) return 'classic'
   return known
 })
 const draftId = computed(() => String(route.query.draft || ''))
@@ -64,6 +66,7 @@ watch(() => route.query, loadJobs)
       <nav class="gs-tabs" :aria-label="k('title')">
         <button type="button" class="gs-tab" :class="{ 'is-active': pane === 'new' || pane === 'classic' }" @click="go(hasListing ? {} : { pane: 'classic' })"><Plus :size="15" />{{ k('paneNew') }}</button>
         <template v-if="hasListing">
+          <button type="button" class="gs-tab" :class="{ 'is-active': pane === 'brand' }" data-testid="launch-brand" @click="go({ pane: 'brand' })"><LayoutTemplate :size="15" />{{ l('paneBrand') }}</button>
           <button type="button" class="gs-tab" :class="{ 'is-active': pane === 'edit' }" @click="go({ pane: 'edit' })"><PenLine :size="15" />{{ l('paneEdit') }}<span v-if="draftCount" class="vg-count">{{ draftCount }}</span></button>
           <button type="button" class="gs-tab" :class="{ 'is-active': pane === 'publish' }" @click="go({ pane: 'publish' })"><Send :size="15" />{{ l('panePublish') }}</button>
         </template>
@@ -75,6 +78,7 @@ watch(() => route.query, loadJobs)
         <button v-if="hasListing" type="button" class="vg-btn vg-btn--ghost vg-btn--sm launch__back" @click="go({})">{{ l('back1688') }}</button>
         <LaunchNew @created="go({ job: $event })" />
       </template>
+      <BrandTemplates v-else-if="pane === 'brand'" :view="route.query.view === 'done' ? 'done' : 'new'" @view="go($event === 'done' ? { pane: 'brand', view: 'done' } : { pane: 'brand' })" @editor="go({ pane: 'edit', draft: $event })" />
       <ListingEditor v-else-if="pane === 'edit'" :draft-id="draftId" @select="go({ pane: 'edit', draft: $event })" @publish="go({ pane: 'publish', ids: $event.join(',') })" />
       <ListingPublish v-else-if="pane === 'publish'" :draft-ids="publishIds" @edit="go({ pane: 'edit', draft: $event })" />
 

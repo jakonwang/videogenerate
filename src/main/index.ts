@@ -56,6 +56,7 @@ import { registerProductReplacementIpc } from './ipc/registerProductReplacementI
 import { registerSceneSwapIpc } from './ipc/registerSceneSwapIpc'
 import { registerProductLaunchIpc } from './ipc/registerProductLaunchIpc'
 import { registerListingDraftsIpc } from './ipc/registerListingDraftsIpc'
+import { registerBrandTemplatesIpc } from './ipc/registerBrandTemplatesIpc'
 import { registerProductResearchIpc } from './ipc/registerProductResearchIpc'
 import { registerSourcingPickIpc } from './ipc/registerSourcingPickIpc'
 import { registerShopBattleIpc } from './ipc/registerShopBattleIpc'
@@ -865,6 +866,7 @@ function wireIpc() {
   registerSceneSwapIpc(ipcMain)
   registerProductLaunchIpc(ipcMain)
   registerListingDraftsIpc(ipcMain)
+  registerBrandTemplatesIpc(ipcMain)
   registerProductResearchIpc(ipcMain)
   registerSourcingPickIpc(ipcMain)
   registerShopBattleIpc(ipcMain)

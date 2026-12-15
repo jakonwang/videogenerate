@@ -37,7 +37,7 @@ export type ListingImage = {
   path: string
   /** 没加水印前的图 */
   original: string
-  origin: '1688' | 'sku' | 'upload'
+  origin: '1688' | 'sku' | 'upload' | 'template'
 }
 
 export type ListingSkuValue = { id: string; name: string; nameVi: string; image?: string }
@@ -108,6 +108,8 @@ export type ListingDraft = {
   /** 1688 下载下来的全部主图（可以换进主图里） */
   sourceImages: string[]
   detailImages: string[]
+  /** 品牌模板出的图（主图、备用首图、详情长图） */
+  brandImages?: string[]
   skuProps: ListingSkuProp[]
   skus: ListingSku[]
   /** 不分规格：只上一个 SKU（用第一个勾选的规格的价格、库存、编码）；没设过时只有一个 SKU 就当不分规格 */

@@ -5,7 +5,7 @@
  */
 import { randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
-import { mkdir, readFile, stat, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, readFile, stat, writeFile } from 'node:fs/promises'
 import { extname, join } from 'node:path'
 import { getAppPaths } from '../../lib/paths'
 import { createJsonStore } from '../content-hub/stores'
@@ -301,12 +301,15 @@ async function runImages(draft: ListingDraft) {
     return
   }
   const outputDir = join(draftDir(draft.id), 'watermarked')
-  const sources = draft.images.map((image) => image.original)
+  // 品牌模板出的图已经带品牌字，不再盖水印
+  const sources = draft.images.filter((image) => image.origin !== 'template').map((image) => image.original)
+  if (!sources.length) return
   const result = await deps.watermark({ templateId, sourcePaths: sources, outputDir })
   if (!result.success.length) throw new Error(`加品牌水印失败：${result.failed[0]?.reason || '没有出图'}`)
   // processBatch 按顺序输出、跳过失败的：按文件名对回原图
   const stem = (path: string) => (path.split(/[\\/]/).pop() || '').replace(/\.[^.]+$/, '')
   draft.images = draft.images.map((image) => {
+    if (image.origin === 'template') return image
     const done = result.success.find((path) => stem(path).startsWith(`${stem(image.original)}-watermarked`))
     return { ...image, path: done || image.original }
   })
@@ -522,13 +525,13 @@ export const listingDraftsService = {
       if (patch.code !== undefined) draft.code = text(patch.code).slice(0, 40) || undefined
       if (patch.brand !== undefined) draft.brand = text(patch.brand).slice(0, 80) || undefined
       if (Array.isArray(patch.images)) {
-        const known = new Set([...draft.sourceImages, ...draft.images.map((image) => image.original), ...draft.images.map((image) => image.path), ...draft.skuProps.flatMap((prop) => prop.values.map((value) => value.image || ''))])
+        const known = new Set([...draft.sourceImages, ...(draft.brandImages || []), ...draft.images.map((image) => image.original), ...draft.images.map((image) => image.path), ...draft.skuProps.flatMap((prop) => prop.values.map((value) => value.image || ''))])
         draft.images = patch.images.filter((image) => image && known.has(image.original) && (known.has(image.path) || image.path === image.original)).slice(0, LISTING_MAX_IMAGES)
       }
       if (typeof patch.singleSku === 'boolean') draft.singleSku = patch.singleSku
       if (Array.isArray(patch.descriptionImages)) {
         // 只认这个草稿自己的图
-        const own = new Set([...draft.images.map((image) => image.path), ...draft.images.map((image) => image.original), ...draft.sourceImages, ...draft.detailImages])
+        const own = new Set([...draft.images.map((image) => image.path), ...draft.images.map((image) => image.original), ...draft.sourceImages, ...draft.detailImages, ...(draft.brandImages || [])])
         draft.descriptionImages = Array.from(new Set(patch.descriptionImages.filter((path) => typeof path === 'string' && own.has(path)))).slice(0, LISTING_MAX_DESCRIPTION_IMAGES)
       }
       if (Array.isArray(patch.skus)) {
@@ -560,6 +563,27 @@ export const listingDraftsService = {
     })
     if (!found) throw new Error('草稿不存在')
     return await this.get(input.id)
+  },
+
+  /** 放进品牌模板出的整套图：主图和详情图换成它；原来的 1688 图还在下面，可以换回来 */
+  async applyBrandImages(input: { id: string; main: string[]; description: string[]; spare: string[] }) {
+    const draft = (await store.read()).drafts.find((entry) => entry.id === input.id)
+    if (!draft) throw new Error('上架草稿已经删掉了')
+    if (LISTING_STAGES.some((stage) => ['pending', 'running'].includes(draft.stages[stage].status))) throw new Error('这个草稿还在采集或优化，等它做完再放图')
+    const dir = join(draftDir(draft.id), 'brand')
+    await mkdir(dir, { recursive: true })
+    const copyIn = (paths: string[]) => Promise.all(paths.map(async (path) => {
+      const target = join(dir, `${randomUUID()}${extname(path)}`)
+      await copyFile(path, target)
+      return target
+    }))
+    const [main, description, spare] = await Promise.all([copyIn(input.main.slice(0, LISTING_MAX_IMAGES)), copyIn(input.description.slice(0, LISTING_MAX_DESCRIPTION_IMAGES)), copyIn(input.spare)])
+    await patchDraft(draft.id, (entry) => {
+      entry.brandImages = [...main, ...spare, ...description]
+      entry.images = main.map((path) => ({ path, original: path, origin: 'template' as const }))
+      entry.descriptionImages = description
+    })
+    return await this.get(draft.id)
   },
 
   /** 按新的定价公式重算所有 SKU 售价 */

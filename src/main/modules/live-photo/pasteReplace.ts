@@ -440,7 +440,7 @@ export async function generateWithGrs(input: {
   const headers = { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }
   const urls = await Promise.all(input.imagePaths.map((file) => toPublicUrlViaQiniu(input.credentials, file, input.uploadKeyPrefix)))
   const created = await withUsageCharge({ capability: 'image', platform: 'grsai', model }, async () => {
-    const body: Record<string, unknown> = { model, prompt: input.prompt, images: urls, aspectRatio: input.aspectRatio, replyType: 'async' }
+    const body: Record<string, unknown> = { model, prompt: input.prompt, ...(urls.length ? { images: urls } : {}), aspectRatio: input.aspectRatio, replyType: 'async' }
     if (/banana/i.test(model)) body.imageSize = '2K'
     const res = await fetch(`${host}/v1/api/generate`, { method: 'POST', headers, body: JSON.stringify(body) })
     const json: any = await res.json().catch(() => ({}))

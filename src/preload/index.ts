@@ -1,4 +1,5 @@
 import type { MuseAccount, MuseCreateInput, MuseJob, MusePromptKind, MusePromptVersion, MuseQueue, MuseSettings } from '../main/modules/muse-creative-studio/types'
+import type { BrandCopy, BrandCreateInput, BrandItemView, BrandKit, BrandKitInput, BrandTemplate, BrandTemplatesState } from '../shared/brandTemplates'
 import type { ListingAttribute, ListingCategoryOption, ListingDraftView, ListingOptions, ListingShopOption, ListingStage } from '../shared/listingDraft'
 import type { ListingDraftPatch } from '../main/modules/listing-drafts/service'
 import type { LaunchCreateInput, LaunchJob, LaunchJobStatus, LaunchStage, LaunchVideoEngine } from '../shared/productLaunch'
@@ -1014,6 +1015,22 @@ const api = {
     categoryAttributes: (input: { shopKey: string; categoryId: string; lang?: string }) => ipcRenderer.invoke('listingDrafts:categoryAttributes', input) as Promise<ListingAttribute[]>,
     publish: (input: { ids: string[]; shopKeys: string[]; gapMinutes?: [number, number]; mode?: 'draft' | 'live' }) => ipcRenderer.invoke('listingDrafts:publish', input) as Promise<ListingDraftView[]>,
     cancelPublish: (input: { id: string; shopKey: string }) => ipcRenderer.invoke('listingDrafts:cancelPublish', input) as Promise<ListingDraftView | null>,
+  },
+  /** 一键上新 · 品牌模板：批量给商品套整套主图和详情图 */
+  brandTemplates: {
+    state: () => ipcRenderer.invoke('brandTemplates:state') as Promise<BrandTemplatesState>,
+    saveKit: (input: BrandKitInput) => ipcRenderer.invoke('brandTemplates:saveKit', input) as Promise<BrandKit>,
+    createTemplate: (input: { name: string; description?: string; referencePath?: string }) => ipcRenderer.invoke('brandTemplates:createTemplate', input) as Promise<BrandTemplate>,
+    removeTemplate: (id: string) => ipcRenderer.invoke('brandTemplates:removeTemplate', id) as Promise<{ ok: true }>,
+    create: (input: BrandCreateInput) => ipcRenderer.invoke('brandTemplates:create', input) as Promise<BrandItemView[]>,
+    retry: (input: { id: string; key?: string }) => ipcRenderer.invoke('brandTemplates:retry', input) as Promise<BrandItemView>,
+    addCover: (input: { id: string; templateId: string }) => ipcRenderer.invoke('brandTemplates:addCover', input) as Promise<BrandItemView>,
+    setCover: (input: { id: string; key: string }) => ipcRenderer.invoke('brandTemplates:setCover', input) as Promise<BrandItemView>,
+    updateCopy: (input: { id: string; copy: BrandCopy }) => ipcRenderer.invoke('brandTemplates:updateCopy', input) as Promise<BrandItemView>,
+    recompose: (ids: string[]) => ipcRenderer.invoke('brandTemplates:recompose', ids) as Promise<{ ok: true }>,
+    applyToDraft: (ids: string[]) => ipcRenderer.invoke('brandTemplates:applyToDraft', ids) as Promise<{ count: number }>,
+    export: (ids: string[]) => ipcRenderer.invoke('brandTemplates:export', ids) as Promise<{ count: number }>,
+    remove: (ids: string[]) => ipcRenderer.invoke('brandTemplates:remove', ids) as Promise<{ ok: true }>,
   },
   /** AI 修图 · 批量换景 */
   sceneSwap: {

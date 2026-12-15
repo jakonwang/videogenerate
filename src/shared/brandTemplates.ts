@@ -1,0 +1,331 @@
+/**
+ * 一键上新 · 品牌模板：先填一次品牌资料（Logo、礼盒、保修），再选场景模板，批量给商品出整套主图和详情长图。
+ * 商品由 AI 按参考图放进真实光影的场景，品牌名、款名、参数由程序排版（字不会写错，改字不扣点）。
+ * 这里放类型、内置模板、提示词和纯函数；跑流程在 src/main/modules/brand-templates。图上的字只做越南语。
+ */
+import { parseLooseJson } from './looseJson'
+
+export const BRAND_MAX_ITEMS = 20
+export const BRAND_MAX_REFS = 3
+/** 一个商品最多几张首图（第一张进主图，其余留着换） */
+export const BRAND_MAX_COVERS = 3
+export const BRAND_MAX_SPECS = 8
+
+export const BRAND_SHOTS = ['cover', 'wear', 'hold', 'macro'] as const
+export type BrandShot = (typeof BRAND_SHOTS)[number]
+export const BRAND_CATEGORIES = ['necklace', 'bracelet', 'earring', 'ring', 'other'] as const
+export type BrandCategory = (typeof BRAND_CATEGORIES)[number]
+
+export type BrandTemplate = {
+  id: string
+  /** 自己做的模板才有名字；内置模板的名字在语言文件里 */
+  name?: string
+  builtin: boolean
+  scene: string
+  /** 佩戴 / 手持图的背景和光线 */
+  mood: string
+  /** 自己做的模板：场景底图，出图时一起给 AI 参考 */
+  scenePath?: string
+  createdAt: number
+}
+
+const builtin = (id: string, scene: string, mood: string): BrandTemplate => ({ id, builtin: true, scene, mood, createdAt: 0 })
+export const BUILTIN_BRAND_TEMPLATES: BrandTemplate[] = [
+  builtin(
+    'burgundy',
+    'saturated jewel-tone luxury. The product rests on rich deep plum-burgundy silk satin with a few large sculptural folds framing it and a smooth flat area under it. Crisp directional light, strong color contrast between the dark silk and the bright product, sparkling clear stones, real contact shadows.',
+    'deep plum-burgundy plain backdrop falling into shadow, crisp warm directional light',
+  ),
+  builtin(
+    'velvet',
+    'luxury boutique at evening. The product rests on deep mocha-taupe matte velvet with very soft broad folds, background falling into rich dark brown shadow. A single narrow warm spotlight from upper left makes the metal and stones glow with crisp controlled highlights; low-key, elegant, not black.',
+    'dark mocha-brown plain backdrop, low-key warm spotlight from upper left',
+  ),
+  builtin(
+    'stone',
+    'fine-jewelry campaign still life. The product rests on a smooth warm ivory limestone slab with a low rounded step, matte plaster wall behind in pale warm greige. One low side sunlight beam makes long soft real shadows and a gentle diagonal light patch; precise contact shadows under every part.',
+    'pale warm greige plaster backdrop, low morning sunlight with soft diagonal shadows',
+  ),
+  builtin(
+    'crystal',
+    'airy high-key luxury. The product rests on a frosted translucent glass plate over a pearl-white surface, with very faint lilac, blush and aqua light refractions like sunlight through a crystal, soft clean reflection of the product in the glass, lots of white space.',
+    'pearl-white airy backdrop with very faint lilac and aqua light, bright soft window light',
+  ),
+  builtin(
+    'sage',
+    'quiet botanical luxury. The product rests on a deep sage-green matte ceramic tray with a softly rounded edge on a slightly darker green linen surface, soft leaf shadows falling across the background only, warm directional light, strong but calm contrast between the green and the bright product, real contact shadows.',
+    'deep muted sage-green plain backdrop, warm directional light with faint leaf shadows',
+  ),
+]
+
+export type BrandKit = {
+  brandName: string
+  /** 首图上的品牌字图片（白底或透明底）；没有就用字体排品牌名 */
+  wordmarkPath?: string
+  /** 完整 Logo，放在参数卡和保养页 */
+  logoPath?: string
+  giftBoxPath?: string
+  /** 品牌主色，用在详情标题上 */
+  accent: string
+  /** 用户填的保修换货规则（可以写中文） */
+  policy: string
+  /** 图上用的越南语 */
+  policyVi: string
+  updatedAt: number
+}
+export const DEFAULT_BRAND_ACCENT = '#97745f'
+export const emptyBrandKit = (): BrandKit => ({ brandName: '', accent: DEFAULT_BRAND_ACCENT, policy: '', policyVi: '', updatedAt: 0 })
+
+export type BrandSpec = { label: string; value: string }
+/** 图上的字，全是越南语，可以手改 */
+export type BrandCopy = {
+  name: string
+  moodTitle: string
+  moodText: string
+  craftTitle: string
+  craftText: string
+  specs: BrandSpec[]
+}
+
+export type BrandBox = { x: number; y: number; w: number; h: number }
+export type BrandShotState = {
+  status: 'pending' | 'running' | 'done' | 'failed'
+  shot: BrandShot
+  templateId: string
+  /** AI 出的底图（没有字） */
+  path?: string
+  error?: string
+  /** 和参考图比对：warn = 商品可能变样，要人看 */
+  check?: 'ok' | 'warn'
+  note?: string
+  /** 商品主体在底图里的位置（0–1），排版时据此放大 */
+  box?: BrandBox
+}
+
+export type BrandOutput = { key: string; kind: 'main' | 'detail'; path: string }
+export type BrandItemStatus = 'queued' | 'running' | 'done' | 'partial' | 'failed'
+
+export type BrandItem = {
+  id: string
+  draftId?: string
+  productId?: string
+  name: string
+  /** 用户给的图，最多 6 张 */
+  sourceImages: string[]
+  /** AI 从里面挑出来、真正拿去出图的 */
+  refs: string[]
+  /** 已知的材质、尺寸等，原文（多半是中文） */
+  facts: string
+  giftBox: boolean
+  category: BrandCategory
+  /** 商品的英文描述，给出图用 */
+  subject: string
+  copy?: BrandCopy
+  copyError?: string
+  shots: Record<string, BrandShotState>
+  outputs: BrandOutput[]
+  composeError?: string
+  /** 放进草稿的时间 */
+  appliedAt?: number
+  createdAt: number
+  updatedAt: number
+}
+
+export type BrandKitInput = Partial<Pick<BrandKit, 'brandName' | 'accent' | 'policy' | 'policyVi'>> & { wordmarkPath?: string | null; logoPath?: string | null; giftBoxPath?: string | null }
+export type BrandItemView = BrandItem & { status: BrandItemStatus }
+export type BrandTemplatesState = { kit: BrandKit; templates: BrandTemplate[]; items: BrandItemView[] }
+
+export type BrandCreateInput = {
+  items: Array<{ draftId?: string; productId?: string; name?: string; imagePaths?: string[]; facts?: string }>
+  templateIds: string[]
+  shots: BrandShot[]
+  giftBox?: boolean
+}
+
+/** 首图每个模板一张，其余镜头只用第一个模板 */
+export const brandShotKey = (shot: BrandShot, templateId: string) => (shot === 'cover' ? `cover:${templateId}` : shot)
+
+export function buildBrandShots(templateIds: string[], shots: readonly BrandShot[]): Record<string, BrandShotState> {
+  const covers = Array.from(new Set(templateIds)).slice(0, BRAND_MAX_COVERS)
+  const out: Record<string, BrandShotState> = {}
+  for (const id of covers) out[brandShotKey('cover', id)] = { status: 'pending', shot: 'cover', templateId: id }
+  for (const shot of BRAND_SHOTS) if (shot !== 'cover' && shots.includes(shot) && covers[0]) out[shot] = { status: 'pending', shot, templateId: covers[0] }
+  return out
+}
+
+export const brandImagesPerProduct = (templateCount: number, shots: readonly BrandShot[]) =>
+  templateCount ? Math.min(BRAND_MAX_COVERS, templateCount) + new Set(shots.filter((shot) => shot !== 'cover')).size : 0
+
+export function brandItemStatus(item: BrandItem): BrandItemStatus {
+  const states = Object.values(item.shots)
+  if (item.copyError) return 'failed'
+  if (states.some((state) => state.status === 'running')) return 'running'
+  if (states.some((state) => state.status === 'pending')) return item.copy || states.some((state) => state.status !== 'pending') ? 'running' : 'queued'
+  if (!states.some((state) => state.status === 'done')) return 'failed'
+  if (!item.outputs.length) return item.composeError ? 'failed' : 'running'
+  return states.some((state) => state.status === 'failed') || item.composeError ? 'partial' : 'done'
+}
+
+/* ------------------------------------------------------------------ 提示词 */
+
+const KEEP =
+  'Copy the product EXACTLY from the reference image(s): same number and order of parts, same motif shapes, same petal, leaf and stone counts, same metal color, same chain or band type. Do not redesign, simplify, add or remove anything; if a part is not visible in the reference, keep it out of view instead of inventing it. Show only this one product. Ignore any text, logo, watermark, packaging or background in the reference. No text, no letters, no logo, no watermark in the output.'
+
+const COVER: Record<BrandCategory, string> = {
+  necklace: 'the two sides of the chain open in a wide V and leave the frame near the upper left and upper right corners, so the top centre stays empty, the pendant is the hero just below the centre and spans about 45% of the image width',
+  bracelet: 'the decorated section lies in front in sharp focus just below the centre, the chain or band curves away behind it in a relaxed natural loop going softly out of focus, the whole piece is inside the frame with clear margin on both sides',
+  earring: 'the pair sits side by side just below the centre, fronts facing the camera at a slight angle, together spanning about 55% of the image width',
+  ring: 'the ring stands upright at a slight three-quarter angle just below the centre, its top ornament facing the camera in sharp focus, spanning about 45% of the image width',
+  other: 'the product is the single hero just below the centre, at its most recognizable angle, spanning about 60% of the image width, fully inside the frame',
+}
+const WEAR: Record<BrandCategory, string> = {
+  necklace: 'worn at the collarbone of a young Vietnamese adult woman, only neck, collarbone and shoulders visible, face cropped out, modest ivory satin neckline at the bottom edge; pendant at realistic size but shot very close, slightly below centre',
+  bracelet: 'worn on the slim wrist of a young Vietnamese adult woman, relaxed hand with short natural nude nails, ivory silk sleeve; the decorated section faces the camera in the centre',
+  earring: 'worn in the ear of a young Vietnamese adult woman, close side view showing only the ear, jawline and neck, hair tucked back; exactly one earring visible, at realistic size, in the centre',
+  ring: 'worn on the ring finger of a young Vietnamese adult woman, relaxed elegant hand with short natural nude nails, the ornament faces the camera in the centre',
+  other: 'worn or used the way it is meant to be used by a young Vietnamese adult woman, face cropped out, modest ivory clothing, the product in the centre and shot close',
+}
+const HOLD: Record<BrandCategory, string> = {
+  necklace: 'held up gently by an adult woman\'s fingers, the chain draped over them and the pendant hanging free in front of the palm',
+  bracelet: 'resting in the open palm of an adult woman\'s hand, the decorated section facing the camera',
+  earring: 'the pair resting in the open palm of an adult woman\'s hand, fronts facing the camera',
+  ring: 'held between the thumb and index finger of an adult woman, the ornament facing the camera',
+  other: 'held naturally in an adult woman\'s hands, shown at its true size',
+}
+
+export function buildBrandImagePrompt(input: { shot: BrandShot; template: BrandTemplate; category: BrandCategory; subject: string; refCount: number; giftBox?: boolean }) {
+  const { shot, template, category } = input
+  const gift = Boolean(input.giftBox && shot === 'cover')
+  // 图片顺序：商品参考图 → 场景底图 → 礼盒
+  const refs = [`Reference image${input.refCount > 1 ? `s 1-${input.refCount} show` : ' 1 shows'} the product.`]
+  let next = input.refCount + 1
+  if (template.scenePath) refs.push(`Image ${next++} shows the scene to reuse: keep its surface, backdrop, colors and light, but nothing else from it.`)
+  if (gift) refs.push(`Image ${next} shows the brand gift box.`)
+  const place =
+    shot === 'cover'
+      ? `Composition: ${COVER[category]}. Scene: ${template.scene}`
+      : shot === 'macro'
+        ? `Composition: an extreme macro of the main ornament filling about 75% of the frame, seen at a slight angle, razor-sharp on the ornament and softly blurred behind, fine material texture visible. Scene: ${template.scene}`
+        : `The product is ${shot === 'wear' ? WEAR[category] : HOLD[category]}. Setting: ${template.mood}. Natural skin texture, correct hand and body anatomy.`
+  return [
+    'Photorealistic premium product advertising photograph, square, 100mm macro lens, shallow depth of field, true-to-life metal and materials.',
+    refs.join(' '),
+    `Subject: ${input.subject || 'the product in the reference image'}.`,
+    KEEP,
+    place,
+    gift
+      ? 'The brand gift box from its reference stands small and slightly out of focus in the bottom right corner behind the product, about 24% of the image width, same box shape, color and printing; it must not touch or cover the product.'
+      : shot === 'macro' ? '' : 'The bottom right corner is calm and empty.',
+    shot === 'macro' ? '' : 'The top quarter of the image is calm, empty and evenly toned for a brand name.',
+  ].filter(Boolean).join('\n')
+}
+
+export function buildBrandScenePrompt(description: string, hasReference: boolean) {
+  return [
+    'Photorealistic empty set for premium product photography, square, seen slightly from above, ready to place one small product on.',
+    `Scene described by the art director (any language): ${description || 'follow the reference image'}`,
+    hasReference ? 'Use the reference image only for its surface, backdrop, colors and light. Remove any product, person, text and logo that is in it.' : '',
+    'One clear surface with a smooth calm area in the centre, calm evenly toned top quarter, real directional light and shadows, refined and expensive looking, no clutter.',
+    'No product, no jewelry, no people, no text, no logo, no watermark.',
+  ].filter(Boolean).join('\n')
+}
+
+export function buildBrandAnalyzePrompt(input: { name: string; facts: string; imageCount: number; brandName: string }) {
+  return [
+    `You prepare one product for a premium TikTok Shop Vietnam listing. ${input.imageCount} photo(s) of the SAME product are attached, numbered from 1.`,
+    `Product name from the seller: ${input.name || '(none)'}`,
+    `Known facts from the seller or supplier (may be Chinese):\n${input.facts || '(none)'}`,
+    input.brandName ? `Brand: ${input.brandName}` : '',
+    'Reply with one JSON object only:',
+    '{"refs":[numbers of the 1-2 photos that show the product itself largest, sharpest and most complete, best first],',
+    `"category":"${BRAND_CATEGORIES.join('|')}",`,
+    '"subject":"English, under 60 words: exactly what the product looks like - every motif, petal/leaf/stone count, order of parts, metal color, chain or band type. Only what is visible.",',
+    '"name":"short Vietnamese product name, 2-5 words, no brand",',
+    '"moodTitle":"Vietnamese, 2-5 words, an emotional line","moodText":"Vietnamese, 1-2 short sentences, under 130 characters, about how it looks and when to wear it",',
+    '"craftTitle":"Vietnamese, 3-6 words","craftText":"Vietnamese, one sentence under 90 characters about a visible detail",',
+    `"specs":[{"label":"Vietnamese label","value":"Vietnamese value"}]}`,
+    `Rules for specs: at most ${BRAND_MAX_SPECS}, translate ONLY facts given above that a buyer cares about (material, size, weight, stone, closure, color). Never guess. Skip supplier data such as origin, stock, customs, wholesale or sample info. If no facts are given, return only style and color you can see.`,
+    'Never write Vàng or Bạc alone for a color; write Ánh vàng or Ánh bạc unless the facts say real gold or silver. Do not promise anything (warranty, waterproof, no fading, hypoallergenic) that is not in the facts.',
+  ].filter(Boolean).join('\n')
+}
+
+export function buildBrandCheckPrompt(keys: string[]) {
+  return [
+    'Image 1 is the real product. The following images are new photos that must show the SAME product:',
+    ...keys.map((key, index) => `Image ${index + 2}: "${key}"`),
+    'For each new photo compare motif shapes, petal/leaf/stone counts, order of parts, metal color and proportions with image 1. Ignore background, light, camera angle and parts hidden from view. Also flag broken hands, extra products, or any visible text.',
+    'Reply with one JSON object only, keyed by the quoted names:',
+    '{"<name>":{"same":true|false,"note":"if false: the problem in Simplified Chinese, under 25 characters, else empty","box":[ymin,xmin,ymax,xmax]}}',
+    'box is the tight bounding box, 0-1000, of the decorative main part of the product (for a necklace only the pendant, not the plain chain; for other products the whole product).',
+  ].join('\n')
+}
+
+const policyLines = (value: string) => value.split(/\n+/).map((item) => item.trim()).filter(Boolean).slice(0, 6)
+
+/** 每条前面带 [1] [2]：模型有时会把换行吃掉，靠编号拆回来 */
+export const buildPolicyPrompt = (policy: string) =>
+  `Translate this shop warranty / exchange policy into natural, polite, concise Vietnamese for customers. Keep every number and condition, add nothing. Keep the [1] [2] markers, one rule per line, plain text without bullets.\n\n${policyLines(policy).map((item, index) => `[${index + 1}] ${item}`).join('\n')}`
+
+export const parsePolicy = (reply: string) => policyLines(reply.replace(/\s*\[\d+\]\s*/g, '\n')).join('\n')
+
+/* ------------------------------------------------------------------ 解析 */
+
+const line = (value: unknown, max: number) => String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, max)
+
+export function normalizeBrandCopy(input: Partial<BrandCopy> | undefined): BrandCopy {
+  return {
+    name: line(input?.name, 40),
+    moodTitle: line(input?.moodTitle, 40),
+    moodText: line(input?.moodText, 180),
+    craftTitle: line(input?.craftTitle, 50),
+    craftText: line(input?.craftText, 130),
+    specs: (Array.isArray(input?.specs) ? input.specs : [])
+      .map((spec) => ({ label: line(spec?.label, 28), value: line(spec?.value, 60) }))
+      .filter((spec) => spec.label && spec.value)
+      .slice(0, BRAND_MAX_SPECS),
+  }
+}
+
+export function parseBrandAnalysis(raw: string, imageCount: number) {
+  const json = parseLooseJson(raw) as Record<string, any> | null
+  if (!json || typeof json !== 'object') throw new Error('AI 没看懂这个商品，请重试')
+  const copy = normalizeBrandCopy(json as Partial<BrandCopy>)
+  if (!copy.name) throw new Error('AI 没写出款名，请重试')
+  const refs = Array.from(new Set((Array.isArray(json.refs) ? json.refs : []).map((n: unknown) => Math.round(Number(n)) - 1))).filter((n) => n >= 0 && n < imageCount).slice(0, 2)
+  return {
+    refs: refs.length ? refs : [0],
+    category: (BRAND_CATEGORIES as readonly string[]).includes(json.category) ? (json.category as BrandCategory) : ('other' as const),
+    subject: line(json.subject, 600),
+    copy,
+  }
+}
+
+export function parseBrandCheck(raw: string, keys: string[]) {
+  const json = (parseLooseJson(raw) || {}) as Record<string, any>
+  const out: Record<string, { check: 'ok' | 'warn'; note: string; box?: BrandBox }> = {}
+  for (const key of keys) {
+    const entry = json[key]
+    if (!entry || typeof entry.same !== 'boolean') continue
+    const box = Array.isArray(entry.box) ? entry.box.map((n: unknown) => Number(n) / 1000) : []
+    const [y0, x0, y1, x1] = box
+    const valid = box.length === 4 && box.every((n: number) => n >= 0 && n <= 1) && x1 - x0 > 0.05 && y1 - y0 > 0.05
+    out[key] = { check: entry.same ? 'ok' : 'warn', note: entry.same ? '' : line(entry.note, 60), ...(valid ? { box: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } } : {}) }
+  }
+  return out
+}
+
+/* ------------------------------------------------------------------ 取景 */
+
+/**
+ * 手机列表里图很小，商品要占得够大：按商品位置裁一刀，让主体占到画面宽的 62%（最多放大 1.4 倍），
+ * 同时给顶部品牌字留出 26% 的高度、四边留 5%。返回底图里的正方形（0–1）。
+ */
+export function brandCrop(box: BrandBox | undefined, options: { target?: number; maxZoom?: number; top?: number } = {}) {
+  if (!box) return { x: 0, y: 0, size: 1 }
+  const { target = 0.62, maxZoom = 1.4, top = 0.26 } = options
+  const margin = 0.05
+  const size = Math.min(1, Math.max(1 / maxZoom, box.w / target, box.w / (1 - margin * 2), box.h / (1 - top - margin)))
+  const clamp = (value: number) => Math.max(0, Math.min(1 - size, value))
+  const centreY = top + (1 - top - margin) / 2
+  return { x: clamp(box.x + box.w / 2 - size / 2), y: clamp(box.y + box.h / 2 - centreY * size), size }
+}

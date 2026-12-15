@@ -1,0 +1,189 @@
+import assert from 'node:assert/strict'
+import { existsSync } from 'node:fs'
+import { mkdir, mkdtemp, readdir, rm } from 'node:fs/promises'
+import os from 'node:os'
+import path from 'node:path'
+import sharp from 'sharp'
+import { configureAppPathRuntime } from '../src/main/lib/paths'
+import { BUILTIN_BRAND_TEMPLATES, brandCrop, brandImagesPerProduct, buildBrandImagePrompt, buildBrandShots, normalizeBrandCopy, parseBrandAnalysis, parseBrandCheck, parsePolicy } from '../src/shared/brandTemplates'
+
+const ANALYSIS = {
+  refs: [2, 9], category: 'necklace', subject: 'gold necklace with one white flower', name: 'Dây chuyền nhành hoa',
+  moodTitle: 'Dịu dàng là em', moodText: 'Hoa trắng bên xương quai xanh, hợp với áo cổ rộng và váy ren.', craftTitle: 'Từng cánh hoa tinh tế', craftText: 'Bốn viên đá nhỏ bắt sáng nhẹ nhàng.',
+  specs: [{ label: 'Chất liệu', value: 'Đồng mạ vàng' }, { label: '', value: 'x' }],
+}
+
+async function main() {
+  // ---- 纯函数
+  const shots = buildBrandShots(['a', 'b', 'a'], ['cover', 'wear', 'macro'])
+  assert.deepEqual(Object.keys(shots), ['cover:a', 'cover:b', 'wear', 'macro'])
+  assert.equal(shots.wear.templateId, 'a', 'other shots use the main template')
+  assert.equal(brandImagesPerProduct(2, ['cover', 'wear', 'macro']), 4)
+  assert.equal(brandImagesPerProduct(0, ['cover']), 0)
+
+  const template = BUILTIN_BRAND_TEMPLATES[0]
+  const cover = buildBrandImagePrompt({ shot: 'cover', template, category: 'necklace', subject: 's', refCount: 2 })
+  assert.ok(cover.includes('bottom right corner is calm') && !cover.includes('gift box shown') && !cover.includes('brand gift box'), 'no gift box unless asked')
+  const gift = buildBrandImagePrompt({ shot: 'cover', template: { ...template, scenePath: 'x.png' }, category: 'necklace', subject: 's', refCount: 2, giftBox: true })
+  assert.ok(gift.includes('Image 3 shows the scene') && gift.includes('Image 4 shows the brand gift box'), 'reference order matches the uploaded images')
+  assert.ok(!buildBrandImagePrompt({ shot: 'wear', template, category: 'ring', subject: 's', refCount: 1, giftBox: true }).includes('gift box'), 'gift box only on the cover')
+
+  const parsed = parseBrandAnalysis('```json\n' + JSON.stringify(ANALYSIS) + '\n```', 3)
+  assert.deepEqual(parsed.refs, [1], 'photo numbers out of range are ignored')
+  assert.equal(parsed.copy.specs.length, 1, 'empty specs dropped')
+  assert.throws(() => parseBrandAnalysis('{"category":"ring"}', 1))
+  assert.equal(parsePolicy('[1] Đổi mới trong 7 ngày [2] Quay video mở hộp'), 'Đổi mới trong 7 ngày\nQuay video mở hộp', 'rules stay on separate lines')
+  assert.equal(normalizeBrandCopy({ name: '  a \n b ' }).name, 'a b')
+  const checks = parseBrandCheck('{"wear":{"same":false,"note":"少一颗石头","box":[500,200,700,600]},"hold":{"same":true,"box":[1,2]},"x":{}}', ['wear', 'hold', 'macro'])
+  assert.equal(checks.wear.check, 'warn')
+  assert.deepEqual([checks.wear.box!.x, checks.wear.box!.y], [0.2, 0.5])
+  assert.ok(checks.hold.check === 'ok' && !checks.hold.box && !checks.macro)
+
+  // 取景：商品放大但不裁掉、不压到顶部品牌字
+  for (const box of [{ x: 0.35, y: 0.55, w: 0.27, h: 0.27 }, { x: 0.05, y: 0.3, w: 0.9, h: 0.45 }, { x: 0.6, y: 0.1, w: 0.3, h: 0.8 }]) {
+    const crop = brandCrop(box)
+    assert.ok(crop.size <= 1 && crop.size >= 1 / 1.4 - 1e-9)
+    assert.ok(crop.x >= 0 && crop.y >= 0 && crop.x + crop.size <= 1 + 1e-9 && crop.y + crop.size <= 1 + 1e-9, 'crop stays inside')
+    assert.ok(box.x >= crop.x - 1e-9 && box.x + box.w <= crop.x + crop.size + 1e-9, 'product is not cut')
+  }
+  assert.equal(brandCrop(undefined).size, 1)
+
+  // ---- 整条流程
+  const root = await mkdtemp(path.join(os.tmpdir(), 'videogenerate-brand-'))
+  configureAppPathRuntime({ dataDir: root, userDataDir: root })
+  try {
+    const { brandTemplatesService: service, setBrandTemplatesTestDependencies } = await import('../src/main/modules/brand-templates/service')
+    const { listingDraftsService } = await import('../src/main/modules/listing-drafts/service')
+    const photo = path.join(root, 'photo.png')
+    await sharp({ create: { width: 600, height: 600, channels: 3, background: '#eee' } }).png().toFile(photo)
+    const word = path.join(root, 'word.png')
+    await sharp({ create: { width: 400, height: 100, channels: 3, background: '#fff' } }).composite([{ input: await sharp({ create: { width: 200, height: 30, channels: 3, background: '#a38271' } }).png().toBuffer(), left: 100, top: 35 }]).png().toFile(word)
+
+    const prompts: Array<{ prompt: string; images: string[] }> = []
+    let failWear = true
+    const applied: any[] = []
+    setBrandTemplatesTestDependencies({
+      credentials: async () => ({}),
+      brandName: async () => 'Từ bộ nhớ',
+      chat: async ({ prompt }) => {
+        if (/warranty \/ exchange policy/.test(prompt)) return { content: 'Đổi mới trong 7 ngày' }
+        if (/Image 1 is the real product/.test(prompt)) return { content: JSON.stringify({ 'cover:burgundy': { same: true, box: [500, 300, 800, 600] }, macro: { same: false, note: '花瓣少一片' } }) }
+        return { content: JSON.stringify(ANALYSIS) }
+      },
+      image: async ({ prompt, imagePaths, outputPath }) => {
+        prompts.push({ prompt, images: imagePaths })
+        if (/worn at the collarbone/.test(prompt) && failWear) throw new Error('出图平台忙')
+        await mkdir(path.dirname(outputPath), { recursive: true })
+        await sharp({ create: { width: 1024, height: 1024, channels: 3, background: /burgundy/.test(prompt) ? '#4a1528' : '#f2ede6' } }).png().toFile(outputPath)
+      },
+      draft: async (id) => (id === 'd1' ? { id, source: { title: '花枝项链', props: [{ name: '材质', value: '铜' }] }, images: [], sourceImages: [photo, photo] } : null),
+      applyToDraft: async (input) => { applied.push(input) },
+    })
+
+    assert.equal((await service.state()).kit.brandName, 'Từ bộ nhớ', 'brand name is prefilled from brand memory')
+    await assert.rejects(service.create({ items: [{ imagePaths: [photo] }], templateIds: ['burgundy'], shots: ['cover'] }), /品牌资料/)
+    await assert.rejects(service.saveKit({ brandName: ' ' }), /品牌名/)
+    const kit = await service.saveKit({ brandName: 'LUMÉE', wordmarkPath: word, policy: '7 天内换新' })
+    assert.equal(kit.policyVi, 'Đổi mới trong 7 ngày')
+    assert.ok(kit.wordmarkPath !== word && existsSync(kit.wordmarkPath!), 'brand images are copied')
+    await assert.rejects(service.saveKit({ policyVi: '中文' }), /越南语/)
+    assert.equal((await service.saveKit({ accent: '#112233' })).wordmarkPath, kit.wordmarkPath, 'untouched images stay')
+
+    await assert.rejects(service.create({ items: [{ imagePaths: [photo] }], templateIds: ['nope'], shots: ['cover'] }), /模板/)
+    await service.create({ items: [{ draftId: 'd1' }, { imagePaths: [photo], name: '上传的' }], templateIds: ['burgundy', 'stone'], shots: ['cover', 'wear', 'hold', 'macro'], giftBox: true })
+    await service.idle()
+    let items = (await service.state()).items
+    assert.equal(items.length, 2)
+    const one = items.find((item) => item.draftId === 'd1')!
+    assert.equal(one.giftBox, false, 'gift box needs a photo')
+    assert.equal(one.status, 'partial')
+    assert.equal(one.shots.wear.error, '出图平台忙')
+    assert.equal(one.shots.macro.check, 'warn')
+    assert.ok(one.facts.includes('材质：铜'))
+    assert.deepEqual(one.outputs.map((output) => output.key), ['cover:burgundy', 'cover:stone', 'hold', 'macro', 'd-spec', 'd-mood', 'd-craft', 'd-care'])
+    for (const output of one.outputs) {
+      const meta = await sharp(output.path).metadata()
+      assert.deepEqual([meta.width, meta.height], output.kind === 'main' ? [1200, 1200] : [1000, 1666])
+    }
+    // 品牌字真的画上去了：深底上出现了浅色像素
+    const stats = await sharp(await sharp(one.outputs[0].path).extract({ left: 350, top: 70, width: 500, height: 200 }).png().toBuffer()).stats()
+    assert.ok(stats.channels[1].max > 200, 'wordmark is drawn on the cover')
+
+    // 只重做失败的那张
+    failWear = false
+    const before = prompts.length
+    await service.retry({ id: one.id })
+    await service.idle()
+    assert.equal(prompts.length, before + 1, 'only the failed shot is redone')
+    items = (await service.state()).items
+    const fixed = items.find((item) => item.id === one.id)!
+    assert.equal(fixed.status, 'done')
+
+    // 改字只排版；换首图
+    const calls = prompts.length
+    const edited = await service.updateCopy({ id: one.id, copy: { ...fixed.copy!, name: 'Tên mới' } })
+    assert.equal(edited.copy!.name, 'Tên mới')
+    assert.notEqual(edited.outputs[0].path, fixed.outputs[0].path)
+    assert.ok(!existsSync(fixed.outputs[0].path), 'old layout removed')
+    const swapped = await service.setCover({ id: one.id, key: 'cover:stone' })
+    assert.equal(swapped.outputs[0].key, 'cover:stone')
+    assert.equal(prompts.length, calls, 'text edits never call the image model')
+
+    // 放进草稿：备用首图单独给，不占主图
+    await service.applyToDraft(items.map((item) => item.id))
+    assert.equal(applied.length, 1, 'only products with a draft')
+    assert.deepEqual([applied[0].main.length, applied[0].spare.length, applied[0].description.length], [4, 1, 4])
+    assert.ok(applied[0].main[0].includes('cover-stone'))
+
+    // 导出不覆盖
+    const out = path.join(root, 'out')
+    await mkdir(out)
+    await service.exportTo([one.id], out)
+    await service.exportTo([one.id], out)
+    assert.deepEqual((await readdir(out)).sort(), ['花枝项链', '花枝项链 2'])
+
+    // 自己做的模板：场景图一起给 AI
+    const mine = await service.createTemplate({ name: '春节', description: '红丝绸' })
+    await service.addCover({ id: items.find((item) => item.id !== one.id)!.id, templateId: mine.id })
+    await service.idle()
+    assert.ok(prompts.at(-1)!.images.includes(mine.scenePath!), 'scene image is sent with the product')
+    await service.removeTemplate(mine.id)
+    await service.remove([one.id])
+    assert.equal((await service.state()).items.length, 1)
+    assert.ok(!existsSync(path.dirname(path.dirname(swapped.outputs[0].path))), 'files removed with the product')
+
+    // 草稿那一头：主图、详情图换成模板图，水印步骤不动它，原图还能换回来
+    const { setListingDraftsTestDependencies } = await import('../src/main/modules/listing-drafts/service')
+    const watermarked: string[][] = []
+    setListingDraftsTestDependencies({
+      justone: async () => ({ data: { title: '项链', main_imgs: ['//a/a.jpg'], skus: [] } }),
+      download: async () => ({ buffer: await sharp(photo).png().toBuffer(), ext: '.png' }),
+      upsertProduct: async () => ({ id: 'p1' }),
+      watermark: async ({ sourcePaths }) => { watermarked.push(sourcePaths); return { success: [], failed: [] } },
+    })
+    const { drafts } = await listingDraftsService.create({ links: '7128843306521', options: { copy: false } })
+    await listingDraftsService.idle()
+    const source = (await listingDraftsService.get(drafts[0].id))!.sourceImages[0]
+    const withBrand = (await listingDraftsService.applyBrandImages({ id: drafts[0].id, main: [photo, word], description: [photo], spare: [word] }))!
+    assert.ok(withBrand.images.every((image) => image.origin === 'template' && existsSync(image.path) && image.path !== photo))
+    assert.equal(withBrand.descriptionImages!.length, 1)
+    assert.equal(withBrand.brandImages!.length, 4)
+    const spare = withBrand.brandImages![2]
+    const edited2 = (await listingDraftsService.update({ id: drafts[0].id, patch: { images: [{ path: spare, original: spare, origin: 'template' }, { path: source, original: source, origin: '1688' }, { path: 'C:/other.png', original: 'C:/other.png', origin: 'upload' }] } }))!
+    assert.deepEqual(edited2.images.map((image) => image.path), [spare, source], 'spare cover and original photo can be swapped in')
+    await listingDraftsService.applyBrandImages({ id: drafts[0].id, main: [photo], description: [], spare: [] })
+    await listingDraftsService.retry({ id: drafts[0].id, stage: 'images', watermarkTemplateId: 'w1' })
+    await listingDraftsService.idle()
+    const marked = (await listingDraftsService.get(drafts[0].id))!
+    assert.equal(marked.stages.images.status, 'done')
+    assert.equal(watermarked.length, 0, 'template images are never watermarked')
+  } finally {
+    await rm(root, { recursive: true, force: true }).catch(() => undefined)
+  }
+  console.log('brand-templates smoke passed')
+}
+
+void main().catch((error) => {
+  console.error(error)
+  process.exit(1)
+})
