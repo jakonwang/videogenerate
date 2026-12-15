@@ -279,7 +279,7 @@
     "feishuReady": "Gửi tới nhóm Feishu trong Cài đặt → Kiểm tra & tự động hóa.",
     "feishuMissing": "Chưa cấu hình bot nhóm Feishu.",
     "feishuSetup": "Mở cài đặt",
-    "how": "Sau {hour}:00 mỗi ngày, ứng dụng đồng bộ tất cả cửa hàng, phân tích hôm qua rồi gửi. Klipmill cần đang chạy.",
+    "how": "Sau {hour}:00 mỗi ngày, ứng dụng đồng bộ tất cả cửa hàng, phân tích hôm qua rồi gửi. KLIPMILL cần đang chạy.",
     "sendNow": "Tạo và gửi ngay",
     "sent": "Đã gửi tới {where}",
     "sentDesktop": "máy tính",

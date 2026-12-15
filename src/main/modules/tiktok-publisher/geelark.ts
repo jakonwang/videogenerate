@@ -105,7 +105,7 @@ export function buildGeelarkPublishRequest(task: CreatokPublishTask, videoUrl: s
   const target = parseGeelarkAccountUid(task.connectionUid)
   if (!target) throw new Error('不是 GeeLark 云手机账号')
   const scheduleAt = Math.floor((task.scheduleAt ? Math.max(Date.parse(task.scheduleAt), now) : now) / 1000)
-  const name = `Klipmill ${GEELARK_PLATFORMS[target.platform].short}`.slice(0, 128)
+  const name = `KLIPMILL ${GEELARK_PLATFORMS[target.platform].short}`.slice(0, 128)
   if (target.platform === 'tiktok') {
     return {
       path: '/open/v1/task/add',

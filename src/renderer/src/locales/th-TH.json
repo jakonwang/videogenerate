@@ -46,7 +46,7 @@
   },
   "auth": {
     "title": "เปิดใช้งานไลเซนส์",
-    "subtitle": "ใส่คีย์ไลเซนส์เพื่อใช้ Klipmill ต่อ",
+    "subtitle": "ใส่คีย์ไลเซนส์เพื่อใช้ KLIPMILL ต่อ",
     "machineId": "รหัสเครื่อง",
     "licenseKey": "คีย์ไลเซนส์",
     "licensePlaceholder": "ใส่คีย์ไลเซนส์",

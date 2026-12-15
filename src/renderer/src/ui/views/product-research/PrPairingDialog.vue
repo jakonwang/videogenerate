@@ -101,7 +101,7 @@ onBeforeUnmount(stopWatch)
             <span class="prd-dialog__title-icon"><Smartphone :size="20" /></span>
             <div>
               <h2>连接采集手机</h2>
-              <p>手机和电脑连同一个 WiFi，打开 Klipmill 手机 App，进入「选品 → 连接电脑」扫描下方二维码。只需配对一次，以后打开 App 会自动连上。</p>
+              <p>手机和电脑连同一个 WiFi，打开 KLIPMILL 手机 App，进入「选品 → 连接电脑」扫描下方二维码。只需配对一次，以后打开 App 会自动连上。</p>
             </div>
           </div>
           <button class="prd-icon-btn" aria-label="关闭" @click="emit('close')"><X :size="16" /></button>
@@ -144,7 +144,7 @@ onBeforeUnmount(stopWatch)
               <span :class="expired ? 'prd-num-red' : 'prd-num-green'">{{ pairing ? (expired ? '已过期' : remainingText) : '-' }}</span>
             </div>
             <ol class="pair-steps">
-              <li>手机打开 Klipmill App，进入「选品 → 连接电脑」，按提示开启无障碍服务。</li>
+              <li>手机打开 KLIPMILL App，进入「选品 → 连接电脑」，按提示开启无障碍服务。</li>
               <li>点击「扫描电脑二维码」扫描左侧二维码；无法扫码时点「手动输入配对码」填写服务地址和配对码。</li>
               <li>配对成功后此窗口会自动关闭。之后电脑换了 IP，手机也会自动重新找到电脑，不用再扫码。</li>
             </ol>

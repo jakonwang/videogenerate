@@ -45,7 +45,7 @@ public final class ConnectionService extends Service {
     private android.app.Notification buildNotification(String text) {
         return new NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_notify_sync)
-            .setContentTitle("Klipmill 选品连接")
+            .setContentTitle("KLIPMILL 选品连接")
             .setContentText(text)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
@@ -199,7 +199,7 @@ public final class ConnectionService extends Service {
                     connect();
                 } else {
                     broadcastState("desktop_not_found");
-                    updateNotification("没找到电脑：请确认电脑上的 Klipmill 已打开，并和手机连同一个 WiFi");
+                    updateNotification("没找到电脑：请确认电脑上的 KLIPMILL 已打开，并和手机连同一个 WiFi");
                     reconnectLater();
                 }
             });

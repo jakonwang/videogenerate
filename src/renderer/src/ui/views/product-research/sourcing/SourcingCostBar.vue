@@ -43,6 +43,6 @@ onBeforeUnmount(() => {
       <span v-if="(usage.account || usage.local).month.cached" class="sp-costbar__item sp-costbar__item--save"><Zap :size="13" />缓存免费 {{ (usage.account || usage.local).month.cached }} 次</span>
       <span class="sp-costbar__hint">{{ usage.loggedIn ? '账号合计（含其他设备）' : '本机统计' }} · {{ note }}</span>
     </template>
-    <span v-else class="sp-costbar__hint">登录 Klipmill 账号后可读取 1688、抖音电商、TikTok Shop 数据（按次扣点）；飞书表格和 Excel 不花钱</span>
+    <span v-else class="sp-costbar__hint">登录 KLIPMILL 账号后可读取 1688、抖音电商、TikTok Shop 数据（按次扣点）；飞书表格和 Excel 不花钱</span>
   </div>
 </template>

@@ -109,8 +109,8 @@ function buildReviewCard(review: { summary: string; wins: string[]; problems: st
     msg_type: 'interactive',
     card: {
       config: { wide_screen_mode: true },
-      header: { template: 'blue', title: { tag: 'plain_text', content: 'Klipmill AI 店长 · 每周复盘' } },
-      elements: [{ tag: 'div', text: { tag: 'lark_md', content } }, { tag: 'note', elements: [{ tag: 'plain_text', content: `${review.week} 这周 · 打开 Klipmill → AI 店长查看` }] }],
+      header: { template: 'blue', title: { tag: 'plain_text', content: 'KLIPMILL AI 店长 · 每周复盘' } },
+      elements: [{ tag: 'div', text: { tag: 'lark_md', content } }, { tag: 'note', elements: [{ tag: 'plain_text', content: `${review.week} 这周 · 打开 KLIPMILL → AI 店长查看` }] }],
     },
   }
 }
@@ -142,7 +142,7 @@ async function runScheduledAutomations() {
       if (!latest || latest.periodKey !== briefs.dayKey(now)) {
         const brief = await briefs.generateDaily({ summarize: settings.aiSummary })
         const problems = brief.items.filter((item) => item.level !== 'ok').length
-        if (problems) notify('Klipmill 每日简报', brief.headline)
+        if (problems) notify('KLIPMILL 每日简报', brief.headline)
         await pushBrief(settings, brief)
         await emitChange('brief')
       }
@@ -151,7 +151,7 @@ async function runScheduledAutomations() {
       const latest = await briefs.latest('weekly')
       if (!latest || latest.periodKey !== briefs.weekKey(now)) {
         const brief = await briefs.generateWeekly({ summarize: settings.aiSummary })
-        notify('Klipmill 每周复盘', brief.headline)
+        notify('KLIPMILL 每周复盘', brief.headline)
         await pushBrief(settings, brief)
         await emitChange('brief')
       }
@@ -479,7 +479,7 @@ export const contentHubService = {
     const current = await readSettings()
     const target = normalizeFeishuSettings({ ...current.feishu, ...(input || {}) })
     if (!target.webhookUrl) throw new Error('请先填写有效的飞书 Webhook 地址')
-    await sendFeishuMessage(target, { msg_type: 'text', content: { text: 'Klipmill：飞书推送已连通，之后的每日简报和每周复盘会发到这个群。' } })
+    await sendFeishuMessage(target, { msg_type: 'text', content: { text: 'KLIPMILL：飞书推送已连通，之后的每日简报和每周复盘会发到这个群。' } })
     return { ok: true }
   },
   async pushLatestBrief(kind: 'daily' | 'weekly') {

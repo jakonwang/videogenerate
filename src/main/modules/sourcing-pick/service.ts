@@ -523,7 +523,7 @@ class SourcingPickService {
   }
 
   private async previewApi(source: ApiSourceInput): Promise<SourcingSourcePreview> {
-    if (!isPageSource(source.kind) && !justoneReady()) throw new Error(`读取${API_SOURCE_PAGE[source.kind]?.name || ''}数据要先登录 Klipmill 账号（按次扣点，相同内容 24 小时内重复读取免费）`)
+    if (!isPageSource(source.kind) && !justoneReady()) throw new Error(`读取${API_SOURCE_PAGE[source.kind]?.name || ''}数据要先登录 KLIPMILL 账号（按次扣点，相同内容 24 小时内重复读取免费）`)
     const list = this.apiEntries(source)
     const meter = new CostMeter()
     const results: SourcingSourceEntry[] = []

@@ -1,6 +1,6 @@
 {
   "name": "videogenerate",
-  "productName": "Klipmill",
+  "productName": "KLIPMILL",
   "description": "批量短视频生成工作台（Electron + Vue3）",
   "author": "VideoGenerate",
   "private": true,

@@ -15,6 +15,13 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import vm from 'node:vm'
 
+// Mac 的登录加密钥匙按软件名存在钥匙串里（「Klipmill Safe Storage」），区分大小写。
+// 软件名改成 KLIPMILL 后启动时仍用旧名取钥匙，否则老用户会掉登录、密钥解不开；窗口出来前再换回大写。
+if (process.platform === 'darwin') {
+  app.setName('Klipmill')
+  app.once('ready', () => app.setName('KLIPMILL'))
+}
+
 type CompiledScript = { file: string; cacheFile: string; script: vm.Script; fromCache: boolean }
 
 const outDir = __dirname

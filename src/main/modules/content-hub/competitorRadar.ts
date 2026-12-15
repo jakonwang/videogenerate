@@ -85,7 +85,7 @@ export function setRadarTestDependencies(next: Partial<Deps>) { deps = { ...deps
 
 async function fetchCompetitor(competitor: RadarCompetitor) {
   if (radarPlatformOf(competitor.handle) !== 'tiktok') return readAccountViaJustone(deps.justone, competitor)
-  // 没填 TikHub 密钥：登录了 Klipmill 就走数据网关（和网页版一样，按次扣点）
+  // 没填 TikHub 密钥：登录了 KLIPMILL 就走数据网关（和网页版一样，按次扣点）
   const credentials = deps.fetch === defaultFetcher ? await cloneRepo.getCredentials() : null
   if (credentials && !String(credentials.tikhubApiKey || '').trim() && justoneReady()) return readAccountViaJustone(deps.justone, competitor)
   let profile: ReturnType<typeof parseTikhubProfile> = {}

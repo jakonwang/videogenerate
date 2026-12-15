@@ -85,7 +85,7 @@ final class DesktopFinder {
             if (!response.isSuccessful() || response.body() == null) return false;
             JSONObject body = new JSONObject(response.body().string());
             if (!"klipmill-research".equals(body.optString("app"))) return false;
-            // 旧版配对没记 serverId：任何 Klipmill 电脑都先接受，连上后令牌会再校验一次
+            // 旧版配对没记 serverId：任何 KLIPMILL 电脑都先接受，连上后令牌会再校验一次
             return serverId.isEmpty() || serverId.equals(body.optString("serverId"));
         } catch (Exception error) {
             return false;

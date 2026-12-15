@@ -279,7 +279,7 @@
     "feishuReady": "설정 → 상태 점검 및 자동화에서 지정한 Feishu 그룹으로 전송됩니다.",
     "feishuMissing": "아직 Feishu 그룹 봇이 설정되지 않았습니다.",
     "feishuSetup": "설정 열기",
-    "how": "매일 {hour}:00 이후 모든 상점을 동기화하고 어제 데이터를 분석해 보냅니다. Klipmill이 실행 중이어야 합니다.",
+    "how": "매일 {hour}:00 이후 모든 상점을 동기화하고 어제 데이터를 분석해 보냅니다. KLIPMILL이 실행 중이어야 합니다.",
     "sendNow": "지금 생성하여 보내기",
     "sent": "{where}(으)로 전송됨",
     "sentDesktop": "데스크톱",

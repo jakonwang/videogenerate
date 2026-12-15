@@ -279,7 +279,7 @@
     "feishuReady": "設定 → ヘルス＆自動化 で設定したFeishuグループに送信されます。",
     "feishuMissing": "Feishuグループボットがまだ設定されていません。",
     "feishuSetup": "設定を開く",
-    "how": "毎日{hour}:00以降、全ショップを同期して昨日を分析し、送信します。Klipmillを起動しておく必要があります。",
+    "how": "毎日{hour}:00以降、全ショップを同期して昨日を分析し、送信します。KLIPMILLを起動しておく必要があります。",
     "sendNow": "今すぐ生成して送信",
     "sent": "{where} に送信しました",
     "sentDesktop": "デスクトップ通知",

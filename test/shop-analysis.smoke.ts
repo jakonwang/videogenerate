@@ -67,7 +67,7 @@ function testAnalyze() {
   const report = { id: 'r', date: TODAY, createdAt: 1, delivered: {}, shops: [{ shopKey: 's', name: 'ARUA VN', region: 'VN', analysis }] }
   const card = buildReportCard(report, 'zh-CN', '₫')
   const content = JSON.stringify(card)
-  assert.match(content, /Klipmill 店铺早报/)
+  assert.match(content, /KLIPMILL 店铺早报/)
   assert.match(content, /ARUA VN\*\* · 昨天 GMV 600,000₫（比上周同日 -40%）/)
   assert.doesNotMatch(content, /短视频 GMV/, "a channel moving with the whole shop is not repeated")
   assert.match(content, /→ 流量少了/)

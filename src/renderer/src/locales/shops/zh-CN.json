@@ -279,7 +279,7 @@
     "feishuReady": "会发到「设置 → 体检与自动化」里配置的飞书群。",
     "feishuMissing": "还没配置飞书群机器人。",
     "feishuSetup": "去设置",
-    "how": "每天 {hour}:00 后，软件会先同步全部店铺，再分析昨天的数据并发送。电脑需要开着 Klipmill。",
+    "how": "每天 {hour}:00 后，软件会先同步全部店铺，再分析昨天的数据并发送。电脑需要开着 KLIPMILL。",
     "sendNow": "立即生成并发送",
     "sent": "已发送到 {where}",
     "sentDesktop": "桌面通知",

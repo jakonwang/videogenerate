@@ -279,7 +279,7 @@
     "feishuReady": "Goes to the Feishu group set in Settings → Health & automation.",
     "feishuMissing": "No Feishu group bot set up yet.",
     "feishuSetup": "Open settings",
-    "how": "After {hour}:00 each day the app syncs every shop, analyses yesterday and sends it. Klipmill must be running.",
+    "how": "After {hour}:00 each day the app syncs every shop, analyses yesterday and sends it. KLIPMILL must be running.",
     "sendNow": "Generate and send now",
     "sent": "Sent to {where}",
     "sentDesktop": "desktop",

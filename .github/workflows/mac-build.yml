@@ -1,4 +1,4 @@
-# 在 GitHub 的 Mac 云电脑上打包 Klipmill 桌面端（Mac 版没法在 Windows 上打：原生模块和 .dmg 都要在 macOS 上生成）。
+# 在 GitHub 的 Mac 云电脑上打包 KLIPMILL 桌面端（Mac 版没法在 Windows 上打：原生模块和 .dmg 都要在 macOS 上生成）。
 # 手动触发：GitHub → Actions → mac-build → Run workflow；或在本机 gh workflow run mac-build.yml。
 # 产物（.dmg / .zip / latest-mac.yml）作为 artifact 保存 14 天，再上传到服务器的 /updates/ 目录。
 # 暂未签名（没有苹果开发者账号）：用 ad-hoc 签名，用户第一次打开要在「系统设置 → 隐私与安全性」点「仍要打开」；

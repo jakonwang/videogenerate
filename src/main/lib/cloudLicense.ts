@@ -163,7 +163,7 @@ setJustoneProvider({
         const dev = !app.isPackaged && /127\.0\.0\.1|localhost/.test(base)
         throw new Error(dev
           ? `开发版连的是本机云端（${base}），它没启动。用 VG_CLOUD_API_BASE=https://www.klipmill.com 启动开发版，或用安装版`
-          : `连不上 Klipmill 云端（${base}），检查网络后重试`)
+          : `连不上 KLIPMILL 云端（${base}），检查网络后重试`)
       }
       throw error
     }

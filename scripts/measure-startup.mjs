@@ -1,6 +1,6 @@
 /**
- * 测桌面端启动性能：node scripts/measure-startup.mjs [Klipmill.exe 路径] [次数]
- * 默认测 release/win-unpacked/Klipmill.exe 跑 3 次，取中位数。
+ * 测桌面端启动性能：node scripts/measure-startup.mjs [KLIPMILL.exe 路径] [次数]
+ * 默认测 release/win-unpacked/KLIPMILL.exe 跑 3 次，取中位数。
  *
  * 记录：窗口出现、页面加载、首次绘制、后台初始化完成的耗时（从启动进程开始算），
  * 启动 15 秒后所有进程的内存、页面 JS 堆、主进程事件循环最大卡顿。
@@ -9,7 +9,7 @@ import { spawn, execFileSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 
-const exe = resolve(process.argv[2] || 'release/win-unpacked/Klipmill.exe')
+const exe = resolve(process.argv[2] || 'release/win-unpacked/KLIPMILL.exe')
 const runs = Number(process.argv[3] || 3)
 const PORT = 9339
 const SETTLE_MS = 15_000

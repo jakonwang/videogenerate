@@ -46,7 +46,7 @@
   },
   "auth": {
     "title": "ライセンス認証",
-    "subtitle": "Klipmill を引き続き使うにはライセンスキーを入力してください",
+    "subtitle": "KLIPMILL を引き続き使うにはライセンスキーを入力してください",
     "machineId": "マシン ID",
     "licenseKey": "ライセンスキー",
     "licensePlaceholder": "ライセンスキーを入力",

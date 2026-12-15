@@ -89,10 +89,10 @@ export function buildAlertCard(alerts: Array<Pick<AiManagerAlert, 'level' | 'tit
     msg_type: 'interactive',
     card: {
       config: { wide_screen_mode: true },
-      header: { template: critical ? 'red' : 'orange', title: { tag: 'plain_text', content: `Klipmill AI 店长 · ${alerts.length} 件事要注意` } },
+      header: { template: critical ? 'red' : 'orange', title: { tag: 'plain_text', content: `KLIPMILL AI 店长 · ${alerts.length} 件事要注意` } },
       elements: [
         { tag: 'div', text: { tag: 'lark_md', content: lines.join('\n') } },
-        { tag: 'note', elements: [{ tag: 'plain_text', content: '打开 Klipmill → AI 店长处理' }] },
+        { tag: 'note', elements: [{ tag: 'plain_text', content: '打开 KLIPMILL → AI 店长处理' }] },
       ],
     },
   }

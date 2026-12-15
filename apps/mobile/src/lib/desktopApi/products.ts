@@ -51,7 +51,7 @@ const desktop = <T>(method: string, args: unknown[]) =>
   cloud.relay.call<T>('contentHub', method, args).catch((error) => {
     if ((error as { code?: string })?.code === 'DESKTOP_OFFLINE' && Date.now() - offlineNoticeAt > 60_000) {
       offlineNoticeAt = Date.now()
-      toast('商品的投放和内容表现要电脑在线才能查看：打开电脑上的 Klipmill（登录同一账号）后刷新')
+      toast('商品的投放和内容表现要电脑在线才能查看：打开电脑上的 KLIPMILL（登录同一账号）后刷新')
     }
     throw error
   })

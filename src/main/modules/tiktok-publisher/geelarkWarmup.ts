@@ -79,7 +79,7 @@ export const geelarkWarmup = {
     for (const plan of plans) {
       try {
         const data = await deps.request<{ taskIds?: string[] }>('/open/v1/task/add', {
-          planName: 'Klipmill 养号',
+          planName: 'KLIPMILL 养号',
           taskType: 2,
           list: [{ scheduleAt: Math.floor(plan.scheduleAt / 1000), envId: plan.phoneId, action: plan.action, ...(plan.keywords ? { keywords: plan.keywords } : {}), duration: plan.minutes }],
         })

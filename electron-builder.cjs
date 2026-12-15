@@ -9,7 +9,7 @@ const { desktopRuntimeModulePatterns } = require('./scripts/desktop-runtime-modu
 
 module.exports = {
   appId: 'com.videogenerate.app',
-  productName: 'Klipmill',
+  productName: 'KLIPMILL',
   npmRebuild: false,
   directories: {
     output: 'release',

@@ -279,7 +279,7 @@
     "feishuReady": "Dikirim ke grup Feishu yang diatur di Pengaturan → Kesehatan & otomasi.",
     "feishuMissing": "Bot grup Feishu belum diatur.",
     "feishuSetup": "Buka pengaturan",
-    "how": "Setelah pukul {hour}:00 setiap hari, aplikasi menyinkron semua toko, menganalisis data kemarin, lalu mengirimnya. Klipmill harus berjalan.",
+    "how": "Setelah pukul {hour}:00 setiap hari, aplikasi menyinkron semua toko, menganalisis data kemarin, lalu mengirimnya. KLIPMILL harus berjalan.",
     "sendNow": "Buat dan kirim sekarang",
     "sent": "Terkirim ke {where}",
     "sentDesktop": "desktop",

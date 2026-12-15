@@ -15,7 +15,7 @@ import {
 /**
  * 电商数据接口（JustOneAPI）的统一入口。
  *
- * - 登录了 Klipmill 账号：走云端（令牌在服务器、云端记账、共享缓存、按次扣点）。
+ * - 登录了 KLIPMILL 账号：走云端（令牌在服务器、云端记账、共享缓存、按次扣点）。
  * - 没登录但设置了环境变量 KLIPMILL_JUSTONE_TOKEN：本机直接调（开发 / 测试用，不扣点）。
  * - 不管走哪条，本机都记一份账（dataDir/justone/ledger.json），界面上显示「今天 / 本月花了多少」。
  */
@@ -79,7 +79,7 @@ export async function justoneCall<T = any>(input: JustoneCallInput): Promise<Jus
   let result: JustoneCallResult
   if (provider?.available()) result = await provider.call(input)
   else if (localToken()) result = await callLocal(input)
-  else throw new Error('读取电商平台数据要先登录 Klipmill 账号（按次扣点，相同内容 24 小时内重复读取免费）')
+  else throw new Error('读取电商平台数据要先登录 KLIPMILL 账号（按次扣点，相同内容 24 小时内重复读取免费）')
   await record({ at: Date.now(), path: input.path, fen: result.cost.fen, points: result.cost.points, cached: result.cost.cached, feature: String(input.feature || '') })
   return result as JustoneCallResult<T>
 }

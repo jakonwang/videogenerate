@@ -46,7 +46,7 @@
   },
   "auth": {
     "title": "Aktivasi Lisensi",
-    "subtitle": "Masukkan kunci lisensi untuk terus menggunakan Klipmill",
+    "subtitle": "Masukkan kunci lisensi untuk terus menggunakan KLIPMILL",
     "machineId": "ID Perangkat",
     "licenseKey": "Kunci Lisensi",
     "licensePlaceholder": "Masukkan kunci lisensi",

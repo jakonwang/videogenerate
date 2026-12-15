@@ -186,7 +186,7 @@ function managerCall(relay: Record<string, (...args: unknown[]) => unknown>, met
   }
 }
 
-const OFFLINE_ONLY_DESKTOP = '电脑不在线：问店长、复盘要等电脑上的 Klipmill 开着才能用'
+const OFFLINE_ONLY_DESKTOP = '电脑不在线：问店长、复盘要等电脑上的 KLIPMILL 开着才能用'
 
 export function installContentHubApi() {
   const w = window as unknown as { api?: Record<string, unknown> }
@@ -209,7 +209,7 @@ export function installContentHubApi() {
     // 电脑不在线时：看电脑最后上报的摘要；同意、不要、改设置等排队，电脑上线后执行（见 @shared/cloud/aiManagerSync）
     aiManagerState: managerCall(relay, 'aiManagerState', async () => {
       const state = await managerOfflineState()
-      if (!state) throw Object.assign(new Error('电脑端不在线，云端也还没有 AI 店长的数据：请打开电脑上的 Klipmill'), { code: 'DESKTOP_OFFLINE' })
+      if (!state) throw Object.assign(new Error('电脑端不在线，云端也还没有 AI 店长的数据：请打开电脑上的 KLIPMILL'), { code: 'DESKTOP_OFFLINE' })
       return state
     }),
     aiManagerRun: managerCall(relay, 'aiManagerRun', async () => {
@@ -245,7 +245,7 @@ export function installContentHubApi() {
     dataUsage: () => radarWeb.dataUsage(),
     // 复刻要把原视频下载到电脑上再交给电脑端的 AI 制片人，网页上做不了
     radarDownload: async () => {
-      throw new Error('一键复刻要在电脑端操作：打开电脑上的 Klipmill → 选品 → 竞品雷达。网页上可以先点「打开」看原视频')
+      throw new Error('一键复刻要在电脑端操作：打开电脑上的 KLIPMILL → 选品 → 竞品雷达。网页上可以先点「打开」看原视频')
     },
     async listReviews(filter: { decision?: Decision | 'all'; line?: ReportLine; productId?: string } = {}) {
       const snap = await snapshot(true)

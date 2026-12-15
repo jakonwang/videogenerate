@@ -283,7 +283,7 @@
 
   /* ===== Dialog =====
    * Editor-style panel: flat surface, 64px title bar (icon · title | description),
-   * 76px footer with large actions. Approved design: "Klipmill 弹窗专业化设计". */
+   * 76px footer with large actions. Approved design: "KLIPMILL 弹窗专业化设计". */
   .vg-backdrop { position: fixed; inset: 0; z-index: 2000; display: flex; align-items: center; justify-content: center; padding: 20px; background: var(--theme-overlay); }
   .vg-dialog { width: 100%; max-width: 560px; max-height: 92vh; display: flex; flex-direction: column; background: var(--theme-panel); border: 1px solid var(--theme-border); border-radius: 14px; box-shadow: var(--theme-shadow-dialog); overflow: hidden; color: var(--theme-text); }
   .vg-dialog--wide { max-width: 820px; }

@@ -155,6 +155,6 @@ export function alarmDue(input: { now: number; digest: Pick<AiManagerDigest, 'al
 export function alarmMessage(input: { day: string; dailyHour: number; desktopSeenAt: number; tzOffsetMinutes: number }) {
   const seen = input.desktopSeenAt ? localClock(input.desktopSeenAt, input.tzOffsetMinutes) : null
   const seenText = seen ? `电脑最后在线是 ${seen.day.slice(5)} ${String(seen.hour).padStart(2, '0')} 点前后。` : ''
-  return `Klipmill AI 店长：今天（${input.day}）到了 ${input.dailyHour}:00 还没看店，电脑好像没开。${seenText}打开电脑上的 Klipmill，店长会马上补看一遍；在网页或手机上批准的事也会在那时执行。`
+  return `KLIPMILL AI 店长：今天（${input.day}）到了 ${input.dailyHour}:00 还没看店，电脑好像没开。${seenText}打开电脑上的 KLIPMILL，店长会马上补看一遍；在网页或手机上批准的事也会在那时执行。`
 }
 

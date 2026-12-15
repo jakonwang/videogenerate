@@ -279,7 +279,7 @@
     "feishuReady": "Dihantar ke kumpulan Feishu yang ditetapkan dalam Tetapan → Kesihatan & automasi.",
     "feishuMissing": "Bot kumpulan Feishu belum disediakan.",
     "feishuSetup": "Buka tetapan",
-    "how": "Selepas {hour}:00 setiap hari, aplikasi menyegerak setiap kedai, menganalisis data semalam dan menghantarnya. Klipmill mesti berjalan.",
+    "how": "Selepas {hour}:00 setiap hari, aplikasi menyegerak setiap kedai, menganalisis data semalam dan menghantarnya. KLIPMILL mesti berjalan.",
     "sendNow": "Jana dan hantar sekarang",
     "sent": "Dihantar ke {where}",
     "sentDesktop": "desktop",

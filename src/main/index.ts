@@ -899,8 +899,8 @@ app.whenReady().then(async () => {
   markStartupStage('window-created')
   try {
     crashReporter.start({
-        productName: 'Klipmill',
-      companyName: 'Klipmill',
+        productName: 'KLIPMILL',
+      companyName: 'KLIPMILL',
       submitURL: '',
       uploadToServer: false,
       compress: false,
@@ -971,7 +971,7 @@ app.whenReady().then(async () => {
         })
         if (!mainWindow || mainWindow.isDestroyed()) {
           dialog.showErrorBox(
-            'Klipmill Startup Failed',
+            'KLIPMILL Startup Failed',
             String(error?.message ?? error ?? 'Unknown startup error'),
           )
         }

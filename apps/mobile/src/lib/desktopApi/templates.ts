@@ -29,7 +29,7 @@ async function desktopThenServer<T>(ns: 'luts' | 'stickers' | 'fonts', method: s
 }
 
 const onDesktop = (what: string) => async (): Promise<never> => {
-  throw new Error(`${what}要在电脑端操作：打开电脑上的 Klipmill →「模板库」`)
+  throw new Error(`${what}要在电脑端操作：打开电脑上的 KLIPMILL →「模板库」`)
 }
 
 type Api = DesktopApi

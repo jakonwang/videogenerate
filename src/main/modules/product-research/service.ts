@@ -52,6 +52,7 @@ const PRODUCT_RESEARCH_PORT = Number(process.env.KLIPMILL_RESEARCH_PORT) || 4168
 /** 手机 App 采集结果统一归入的方案 */
 const MOBILE_SCHEME_ID = 'mobile-collect'
 
+// 沿用旧名：用户电脑上已放行的规则按这个名字查，改了会让人重新点一次管理员确认
 const FIREWALL_RULE_NAME = 'Klipmill Product Research'
 const VIRTUAL_ADAPTER = /(virtual|vmware|vethernet|virtualbox|tailscale|zerotier|wireguard|tap|tun|clash|meta|vpn|loopback|docker|wsl|hyper-v|bluetooth)/i
 /** 手机回传的「已有任务在跑」：断线重连后电脑重发了手机上正在跑的同一个任务，不算失败 */
@@ -574,7 +575,7 @@ class ProductResearchService {
     let scheme = this.state.schemes.find((item) => item.id === MOBILE_SCHEME_ID)
     if (!scheme) {
       const ts = Date.now()
-      scheme = { id: MOBILE_SCHEME_ID, name: '手机采集', need: '在 Klipmill 手机 App 上直接采集的抖音商品', market: '抖音', status: 'active', sopStage: 2, keywordCount: 0, resultCount: 0, candidateCount: 0, createdAt: ts, updatedAt: ts }
+      scheme = { id: MOBILE_SCHEME_ID, name: '手机采集', need: '在 KLIPMILL 手机 App 上直接采集的抖音商品', market: '抖音', status: 'active', sopStage: 2, keywordCount: 0, resultCount: 0, candidateCount: 0, createdAt: ts, updatedAt: ts }
       this.state.schemes.push(scheme)
     }
     const schemeState = (this.state.schemeStates[MOBILE_SCHEME_ID] ??= { keywords: [], candidateIds: [], productEdits: [], liveTestRecords: [] })

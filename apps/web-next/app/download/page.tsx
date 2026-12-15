@@ -50,7 +50,7 @@ export default function DownloadPage() {
   return (
     <SiteShell>
       <section className="mx-auto grid w-full max-w-[960px] gap-10 px-4 py-16 sm:px-6 lg:py-20">
-        <SectionHeading center eyebrow="下载" title="下载 Klipmill 客户端" desc="AI 视频生产需要本地合成与浏览器自动化，所以核心功能在 Windows 客户端里运行。" />
+        <SectionHeading center eyebrow="下载" title="下载 KLIPMILL 客户端" desc="AI 视频生产需要本地合成与浏览器自动化，所以核心功能在 Windows 客户端里运行。" />
 
         <div className="grid gap-6 rounded-2xl border border-[var(--border-base)] bg-[var(--bg-panel)] p-8 text-center">
           <span className="mx-auto inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--primary-soft)] text-[var(--primary)]">
@@ -116,7 +116,7 @@ export default function DownloadPage() {
               <p className="text-xs text-[var(--text-muted)]">不知道是哪种芯片：点屏幕左上角苹果图标 →「关于本机」，看「芯片」一栏</p>
               <div className="mx-auto max-w-xl rounded-xl bg-[var(--bg-panel-soft)] p-4 text-left text-sm leading-relaxed text-[var(--text-secondary)]">
                 <p className="font-medium text-[var(--text-main)]">第一次打开提示「无法验证开发者」？</p>
-                <p className="mt-1">打开 .dmg，把 Klipmill 拖进「应用程序」。第一次打开如被拦下，到「系统设置 → 隐私与安全性」，在下方点「仍要打开」即可，之后不会再提示。新版本需要在这里重新下载安装。</p>
+                <p className="mt-1">打开 .dmg，把 KLIPMILL 拖进「应用程序」。第一次打开如被拦下，到「系统设置 → 隐私与安全性」，在下方点「仍要打开」即可，之后不会再提示。新版本需要在这里重新下载安装。</p>
               </div>
             </div>
           ) : (

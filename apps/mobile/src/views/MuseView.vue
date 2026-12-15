@@ -153,7 +153,7 @@ onBeforeUnmount(() => clearInterval(timer))
 </script>
 
 <template>
-  <PageHeader title="Muse创意室" back="/creative" description="用参考图出短视频。由你的电脑执行（需开着 Klipmill 并已登录同一账号）。">
+  <PageHeader title="Muse创意室" back="/creative" description="用参考图出短视频。由你的电脑执行（需开着 KLIPMILL 并已登录同一账号）。">
     <template #actions>
       <button type="button" class="vg-btn" :disabled="loading" @click="refresh"><RefreshCw :size="14" :class="{ 'vg-spin': loading }" /> 刷新</button>
       <template v-if="queue">
