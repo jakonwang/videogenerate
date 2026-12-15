@@ -264,6 +264,35 @@ export function downloadableImageUrl(url: unknown): string {
   value = value.replace(/^http:\/\//i, 'https://')
   return value.replace(/^https:\/\/g\.search\d*\.alicdn\.com\/img\/bao\/uploaded\//i, 'https://img.alicdn.com/bao/uploaded/')
 }
+/** 1688 / 淘宝小图地址（….310x310.jpg、….jpg_220x220q90.jpg）→ 原图地址；别的平台原样返回 */
+export function fullSizeImageUrl(url: string): string {
+  if (!/^https:\/\/[^/]*\.alicdn\.com\//i.test(url)) return url
+  return url
+    .replace(/(\.(?:jpe?g|png|webp))_[^/?]*$/i, '$1')
+    .replace(/\.\d+x\d+(\.(?:jpe?g|png|webp))$/i, '$1')
+}
+
+/** 蝉妈妈图片地址里带着抖音原图（?source=…）；蝉妈妈图片服务器经常连不上，抖音的又快又清楚 */
+function chanmamaSourceUrls(url: string): string[] {
+  if (!/^https:\/\/[^/]*\.chanmama\.com\//i.test(url)) return []
+  let source = ''
+  try { source = new URL(url).searchParams.get('source') || '' } catch { return [] }
+  const match = /^https:\/\/(p\d+)-(item|aio)\.ecombdimg\.com\//i.exec(source)
+  if (!match) return []
+  // 同一张图几台服务器都有，一台不响应就换一台
+  const other = match[1] === 'p3' ? 'p9' : 'p3'
+  return [source, source.replace(match[0], `https://${other}-${match[2]}.ecombdimg.com/`)]
+}
+
+/** 下载一张商品图要依次试的地址；full = 大图优先，平时用平台给的地址优先 */
+export function imageDownloadUrls(url: string, full = false): string[] {
+  const first = downloadableImageUrl(url)
+  const source = chanmamaSourceUrls(first)
+  const list = full ? [...source, fullSizeImageUrl(first), first] : [first, ...source]
+  if (first.startsWith('https://img.alicdn.com/')) list.push(first.replace('https://img.alicdn.com/', 'https://gw.alicdn.com/'))
+  return [...new Set(list)]
+}
+
 export type SourcingTrendItem = {
   id: string
   platform: SourcingTrendPlatform

@@ -44,7 +44,6 @@ import {
   splitSourceEntries,
   API_SOURCE_PAGE,
   type SourcingSourceEntry,
-  downloadableImageUrl,
 } from '../../../shared/sourcingPick'
 import { justoneAccountUsage, justoneLocalUsage, justonePrices, justoneReady } from '../justone/client'
 import {
@@ -82,27 +81,9 @@ import {
   type FeishuRecord,
   type FeishuTable,
 } from './feishu'
-import { excelThumb, runPool, saveThumbnail } from './images'
+import { downloadImage, excelImage, runPool, saveThumbnail } from './images'
 
 /** 从货源读出来的一行 */
-/** 下载商品图：地址先整理成能下载的（淘宝的 g.search*.alicdn.com 要换域名），打不开再试备用域名 */
-async function downloadImage(url: string): Promise<Buffer> {
-  const first = downloadableImageUrl(url)
-  const candidates = [first]
-  if (first.startsWith('https://img.alicdn.com/')) candidates.push(first.replace('https://img.alicdn.com/', 'https://gw.alicdn.com/'))
-  let lastError: unknown
-  for (const candidate of candidates) {
-    try {
-      const res = await fetch(candidate, { signal: AbortSignal.timeout(30_000) })
-      if (!res.ok) throw new Error(`HTTP ${res.status}`)
-      return Buffer.from(await res.arrayBuffer())
-    } catch (error) {
-      lastError = error
-    }
-  }
-  throw lastError
-}
-
 type RawRow = {
   rowKey: string
   title: string
@@ -121,6 +102,10 @@ type SourceRead = { label: string; columns: SourcingSourceColumn[]; rows: RawRow
 type StoredSettings = { feishuAppId?: string; feishuAppSecret?: string }
 
 const IMAGE_CONCURRENCY = 6
+/** 导出时重新取高清原图：款数太多就用本机存的图，免得等太久、文件太大 */
+const EXPORT_HD_LIMIT = 500
+const EXPORT_HD_CONCURRENCY = 12
+const EXPORT_HD_MS = 60_000
 const SCORE_CONCURRENCY = 3
 /** 货源预览读过的数据留 10 分钟，点「开始挑款」时不用再读一遍 */
 const SOURCE_CACHE_MS = 10 * 60_000
@@ -1039,6 +1024,30 @@ class SourcingPickService {
     return this.mutate(runId, (items) => markTop(items, k))
   }
 
+  /** 导出用的图：本机只存了 400px（给 AI 评分用），所以重新取原图；取不到就用本机那张 */
+  private async exportImages(run: SourcingRun, list: SourcingItem[]) {
+    const images = new Map<string, Buffer>()
+    const deadline = Date.now() + EXPORT_HD_MS
+    if (list.length <= EXPORT_HD_LIMIT) {
+      const credentials = run.source.kind === 'feishu' ? await this.feishuCredentials().catch(() => null) : null
+      await runPool(list.filter((item) => item.imageUrl), EXPORT_HD_CONCURRENCY, async (item) => {
+        try {
+          const load = run.source.kind === 'feishu'
+            ? credentials && downloadFeishuFile(credentials, item.imageUrl!)
+            : downloadImage(item.imageUrl!, { full: true, timeoutMs: 8_000 })
+          const image = load && await excelImage(await load)
+          if (image) images.set(item.id, image)
+        } catch { /* 用本机存的图 */ }
+      }, () => Date.now() > deadline)
+    }
+    for (const item of list) {
+      if (images.has(item.id) || !item.imagePath) continue
+      const image = await excelImage(item.imagePath)
+      if (image) images.set(item.id, image)
+    }
+    return images
+  }
+
   /** 导出带图 Excel 到临时文件，返回路径（界面再弹「另存为」） */
   async exportExcel(runId: string): Promise<{ path: string; fileName: string; count: number }> {
     const { run, items } = await this.getRun(runId)
@@ -1046,6 +1055,7 @@ class SourcingPickService {
     const list = sortByScore(picked.length ? picked : items.filter((item) => !item.rejected && item.score !== undefined))
     if (!list.length) throw new Error('还没有评分结果可以导出')
     const qty = run.profile.quantity
+    const images = await this.exportImages(run, list)
     const rows = []
     for (const [index, item] of list.entries()) {
       rows.push({
@@ -1064,16 +1074,16 @@ class SourcingPickService {
           item.reason,
           item.url || '',
         ],
-        image: item.imagePath ? await excelThumb(item.imagePath) : undefined,
+        image: images.get(item.id),
       })
     }
     const buffer = writeImageSheets([{
       name: picked.length ? '入选款' : '评分结果',
       header: ['序号', '图片', '最爆', '分类', '名称', '厂家', '单价', '数量', '小计', '评分', '命中标签', '理由', '链接'],
-      widths: [6, 16, 7, 10, 36, 22, 8, 6, 8, 6, 20, 30, 40],
+      widths: [6, 24, 7, 10, 36, 22, 8, 6, 8, 6, 20, 30, 40],
       rows,
       imageCol: 1,
-      imagePx: 110,
+      imagePx: 160,
     }])
     const dir = join(root(), 'exports')
     await mkdir(dir, { recursive: true })

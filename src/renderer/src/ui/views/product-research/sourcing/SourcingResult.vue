@@ -285,7 +285,7 @@ onBeforeUnmount(() => {
         <div class="sp-muted">{{ run.source.label }} · {{ run.total }} 款 · {{ new Date(run.createdAt).toLocaleString() }}{{ run.aiCalls ? ` · AI 调用 ${run.aiCalls} 次` : '' }}<template v-if="dataCostText"> · <span class="sp-datacost" data-testid="sp-run-datacost">{{ dataCostText }}</span></template>{{ run.model ? ` · ${run.model}` : '' }}</div>
       </div>
       <div class="sp-bar__r">
-        <button class="prd-btn prd-btn--outline" :disabled="!!busy || !scoredItems.length" data-testid="sp-export" @click="exportExcel"><Loader2 v-if="busy === 'export'" :size="14" class="prd-spin" /><Download v-else :size="14" />导出带图 Excel</button>
+        <button class="prd-btn prd-btn--outline" :disabled="!!busy || !scoredItems.length" data-testid="sp-export" @click="exportExcel"><Loader2 v-if="busy === 'export'" :size="14" class="prd-spin" /><Download v-else :size="14" />{{ busy === 'export' ? '正在取高清图，约 1 分钟' : '导出带图 Excel' }}</button>
         <button v-if="isApiSource(run.source.kind)" class="prd-btn prd-btn--outline" :disabled="!!busy || running" data-testid="sp-refill" @click="openRefill"><DatabaseZap :size="14" />补读货源</button>
         <button v-if="run.source.kind === 'feishu'" class="prd-btn prd-btn--outline" :disabled="!!busy || !pickedItems.length" @click="writeOpen = true"><Upload :size="14" />回写飞书</button>
         <button class="prd-btn prd-btn--primary" :disabled="!!busy || !pickedItems.length" @click="addToResearch"><Package :size="14" />入选款加入选品</button>

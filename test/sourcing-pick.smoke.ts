@@ -4,12 +4,14 @@ import os from 'node:os'
 import path from 'node:path'
 import sharp from 'sharp'
 import { readImageTables, writeImageSheets } from '../src/main/modules/product-codes/sheet'
-import { imageHash } from '../src/main/modules/sourcing-pick/images'
+import { excelImage, imageHash } from '../src/main/modules/sourcing-pick/images'
 import {
   detectFieldMap,
   differenceHash,
   factoryExcluded,
   finalizeScores,
+  fullSizeImageUrl,
+  imageDownloadUrls,
   parseSalesText,
   groupDuplicates,
   hammingDistance,
@@ -121,6 +123,18 @@ async function main() {
   // Excel：写带图表格再读回来
   const dir = await mkdtemp(path.join(os.tmpdir(), 'sourcing-'))
   try {
+    // 导出图：大图缩到 800，小图不放大，长图补白不裁
+    assert.equal(fullSizeImageUrl('https://cbu01.alicdn.com/img/ibank/a_!!1-0-cib.310x310.jpg'), 'https://cbu01.alicdn.com/img/ibank/a_!!1-0-cib.jpg')
+    assert.equal(fullSizeImageUrl('https://img.alicdn.com/x/a.jpg_220x220q90.jpg'), 'https://img.alicdn.com/x/a.jpg')
+    assert.equal(fullSizeImageUrl('https://p9.ecombdimg.com/a.310x310.jpg'), 'https://p9.ecombdimg.com/a.310x310.jpg')
+    const cmm = 'https://cdn-images.chanmama.com/a.jpeg?source=' + encodeURIComponent('https://p3-aio.ecombdimg.com/img/x~tplv-dy-shrink:750:750.jpg')
+    assert.deepEqual(imageDownloadUrls(cmm, true), ['https://p3-aio.ecombdimg.com/img/x~tplv-dy-shrink:750:750.jpg', 'https://p9-aio.ecombdimg.com/img/x~tplv-dy-shrink:750:750.jpg', cmm])
+    assert.equal(imageDownloadUrls(cmm)[0], cmm)
+    for (const [w, h, side] of [[1600, 1200, 800], [300, 200, 300]]) {
+      const image = await excelImage(await sharp({ create: { width: w, height: h, channels: 3, background: '#c00' } }).png().toBuffer())
+      const meta = await sharp(image!).metadata()
+      assert.deepEqual([meta.width, meta.height], [side, side])
+    }
     const xlsx = writeImageSheets([{
       name: '铜',
       header: ['商品名称', '图片', '单价', '厂家', '链接'],
