@@ -5,7 +5,8 @@
  */
 import { randomUUID } from 'node:crypto'
 import { constants, existsSync } from 'node:fs'
-import { copyFile, mkdir, rm } from 'node:fs/promises'
+import { copyFile, mkdir, mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
 import { extname, join } from 'node:path'
 import sharp from 'sharp'
 import { getAppPaths } from '../../lib/paths'
@@ -25,6 +26,8 @@ import {
   buildBrandShots,
   buildPolicyPrompt,
   emptyBrandKit,
+  mergeLiveDescription,
+  mergeLiveImages,
   normalizeBrandCopy,
   parseBrandAnalysis,
   parseBrandCheck,
@@ -34,18 +37,28 @@ import {
   type BrandItem,
   type BrandKit,
   type BrandKitInput,
+  type BrandLiveRef,
+  type BrandLiveSwap,
+  type BrandSellerImage,
   type BrandOutput,
   type BrandTemplate,
 } from '../../../shared/brandTemplates'
+import type { LiveProduct, LiveSellerApi, LiveShop } from './liveProducts'
 import { renderBrandCare, renderBrandCraft, renderBrandMain, renderBrandMood, renderBrandSpec } from './render'
 
-type Db = { schemaVersion: 1; kit: BrandKit; templates: BrandTemplate[]; items: BrandItem[] }
+type Db = { schemaVersion: 1; kit: BrandKit; templates: BrandTemplate[]; items: BrandItem[]; /** 点了删除的模板：id → 时间，云同步用 */ deleted?: Record<string, number> }
 const store = createJsonStore<Db>('brand-templates.json', () => ({ schemaVersion: 1, kit: emptyBrandKit(), templates: [], items: [] }), (db) => ({
   schemaVersion: 1,
   kit: { ...emptyBrandKit(), ...(db?.kit || {}) },
   templates: Array.isArray(db?.templates) ? db.templates : [],
   items: Array.isArray(db?.items) ? db.items : [],
+  deleted: db?.deleted || {},
 }))
+
+/** 换图前的样子，换回原图用；和做好的图分开存，删掉图也能换回去 */
+export type LiveBackup = { shopKey: string; productId: string; name: string; images: BrandSellerImage[]; description: string; submitted: string[]; at: number; restoredAt?: number; updatedAt?: number; raw?: unknown }
+const backups = createJsonStore<{ schemaVersion: 1; products: Record<string, LiveBackup> }>('brand-live-backups.json', () => ({ schemaVersion: 1, products: {} }), (db) => ({ schemaVersion: 1, products: db?.products || {} }))
+const liveKey = (ref: { shopKey: string; productId: string }) => `${ref.shopKey}:${ref.productId}`
 
 const text = (value: unknown) => String(value ?? '').trim()
 const messageOf = (error: unknown, fallback: string) => text((error as Error)?.message || error) || fallback
@@ -65,6 +78,9 @@ type Deps = {
   applyToDraft: (input: { id: string; main: string[]; description: string[]; spare: string[] }) => Promise<unknown>
   product: (id: string) => Promise<{ name: string; images: string[]; facts: string } | null>
   brandName: () => Promise<string>
+  shops: () => Promise<Array<LiveShop & { loggedIn: boolean }>>
+  seller: LiveSellerApi
+  sleep: (ms: number) => Promise<void>
 }
 const defaultDeps: Deps = {
   now: () => Date.now(),
@@ -81,6 +97,14 @@ const defaultDeps: Deps = {
     return { name: product.name, images: Array.from(new Set(images)), facts: text(product.remark).replace(/1688：\S+/g, '').trim() }
   },
   brandName: async () => text((await (await import('../content-hub/stores')).brandMemoryStore.read()).brand.brandName),
+  shops: async () => await (await import('../listing-drafts/service')).listingDraftsService.shops(),
+  // 用到才加载：里面要开商家后台窗口
+  seller: {
+    list: async (shop) => (await import('./liveProducts')).liveSeller.list(shop),
+    session: async (shop, work) => (await import('./liveProducts')).liveSeller.session(shop, work),
+    download: async (url, target) => (await import('./liveProducts')).liveSeller.download(url, target),
+  },
+  sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
 }
 let deps: Deps = defaultDeps
 export function setBrandTemplatesTestDependencies(next: Partial<Deps>) {
@@ -200,7 +224,8 @@ async function composeNow(itemId: string) {
     for (const [key, state] of done) {
       // 礼盒在角落里，放大会把它裁掉
       const zoom = state.shot === 'cover' ? !(item.giftBox && kit.giftBoxPath) : state.shot === 'wear'
-      outputs.push({ key, kind: 'main', path: await renderBrandMain({ basePath: state.path!, output: file(key), kit, name: copy.name, box: state.box, zoom, narrow: item.category === 'necklace' }) })
+      // 项链细节图：链子和链上的小坠子总会穿过顶部，放字会压到商品，所以不放
+      outputs.push({ key, kind: 'main', path: await renderBrandMain({ basePath: state.path!, output: file(key), kit, name: copy.name, box: state.box, zoom, narrow: item.category === 'necklace', plain: item.category === 'necklace' && state.shot === 'macro' }) })
     }
     const cover = of('cover') || done[0][1]
     const mood = of('wear') || cover
@@ -290,6 +315,132 @@ function kick() {
   }
 }
 
+/* ------------------------------------------------------------------ 在售商品换图 */
+
+async function liveShop(shopKey: string) {
+  const shop = (await deps.shops()).find((entry) => entry.shopKey === shopKey)
+  if (!shop) throw new Error('店铺已经删掉了')
+  if (shop.region !== 'VN') throw new Error('图上的字是越南语，现在只支持越南店铺')
+  return shop
+}
+
+/** 价格、规格、标题：提交前后各看一次，变了就停 */
+const untouched = (product: LiveProduct) => JSON.stringify([product.name, product.skus])
+const sellable = (product: LiveProduct) => product.status === 4 && product.audit === 3
+
+const liveMessage = (error: unknown) => {
+  const message = messageOf(error, '没换成')
+  return /^SELLER_/.test(message) ? '商家后台没有响应，稍后再试' : message
+}
+
+let liveWorker: Promise<void> | null = null
+
+async function swapOne(item: BrandItem & { live: BrandLiveRef }, keepOld: boolean, seller: Parameters<Parameters<LiveSellerApi['session']>[1]>[0]) {
+  const key = liveKey(item.live)
+  const current = await seller.read(item.live.productId)
+  // 6 = 后台有一份改了没提交的草稿
+  if (current.audit === 6) throw Object.assign(new Error('这个商品在商家后台有一份没提交完的修改，先到后台草稿里提交或删掉，再来换图'), { own: true })
+  if (!sellable(current)) throw new Error('这个商品正在审核或者没在售，等它恢复在售再换')
+  const missing = await seller.missing(current)
+  if (missing.length) throw Object.assign(new Error(`这个商品缺少必填资料：${missing.join('、')}。先到商家后台补好，再来换图（店铺没有改动）`), { own: true })
+  // 上次换上去的还在：备份继续用最早的原图；店里的图被人改过：按现在的重新备份
+  const known = (await backups.read()).products[key]
+  const stillOurs = Boolean(known && !known.restoredAt && known.submitted.length && known.submitted[0] === current.images[0]?.uri)
+  const origin: LiveBackup = stillOurs ? structuredClone(known!) : { shopKey: item.live.shopKey, productId: item.live.productId, name: current.name, images: current.images, description: current.description, submitted: [], at: deps.now(), raw: current.raw }
+  if (!origin.images.length) throw new Error('没读到商品原来的主图，没有备份就不换')
+
+  const covers = item.outputs.filter((output) => output.key.startsWith('cover:')).slice(1)
+  const upload = async (outputs: BrandOutput[]) => {
+    const out: BrandSellerImage[] = []
+    for (const output of outputs) out.push(await seller.upload(output.path))
+    return out
+  }
+  const main = await upload(item.outputs.filter((output) => output.kind === 'main' && !covers.includes(output)))
+  const detail = await upload(item.outputs.filter((output) => output.kind === 'detail'))
+  if (!main.length) throw new Error('还没有做好的主图')
+  const images = mergeLiveImages(main, origin.images, keepOld)
+  const description = detail.length ? mergeLiveDescription(origin.description, detail, keepOld) : undefined
+
+  // 先存备份，再提交
+  await backups.mutate((db) => {
+    db.products[key] = { ...origin, submitted: images.map((image) => image.uri), restoredAt: undefined, updatedAt: deps.now() }
+  })
+  await seller.save({ productId: item.live.productId, images, description })
+  const after = await seller.read(item.live.productId).catch(() => null)
+  if (after && untouched(after) !== untouched(current)) throw Object.assign(new Error('图已提交，但店铺里的标题、价格或规格和提交前不一样了，请马上到商家后台看一眼'), { stop: true })
+}
+
+async function runLive() {
+  for (;;) {
+    const queued = (await store.read()).items.filter((item) => item.live && item.liveSwap?.status === 'queued').sort((a, b) => a.liveSwap!.at - b.liveSwap!.at)
+    if (!queued.length) return
+    const shopKey = queued[0].live!.shopKey
+    const ids = queued.filter((item) => item.live!.shopKey === shopKey).map((item) => item.id)
+    const mark = (id: string, patch: Partial<BrandLiveSwap>) => patchItem(id, (item) => {
+      if (item.liveSwap) item.liveSwap = { ...item.liveSwap, error: undefined, ...patch, at: deps.now() }
+    })
+    let stopped = ''
+    try {
+      await deps.seller.session(await liveShop(shopKey), async (seller) => {
+        let misses = 0
+        for (const [index, id] of ids.entries()) {
+          const item = await readItem(id)
+          if (!item?.live || item.liveSwap?.status !== 'queued') continue
+          // 一个一个来，中间隔一会儿，别像机器一样连着提交
+          if (index) await deps.sleep(8_000 + Math.random() * 8_000)
+          await mark(id, { status: 'running' })
+          try {
+            await swapOne(item as BrandItem & { live: BrandLiveRef }, item.liveSwap.keepOld, seller)
+            await mark(id, { status: 'review' })
+            misses = 0
+          } catch (error) {
+            // 登录过期：整家店都停，由外面统一写原因
+            if (/SELLER_LOGIN_REQUIRED/.test(messageOf(error, ''))) throw error
+            const message = liveMessage(error)
+            await mark(id, { status: 'failed', error: message })
+            // 商品自己的问题，不算连续失败，后面的照常换
+            if (!(error as { own?: boolean })?.own) misses += 1
+            if ((error as { stop?: boolean })?.stop) stopped = '前一个商品提交后有异常，先停下来了，这个没动'
+            else if (misses >= 2) stopped = '连续两个没换成，先停下来了，这个没动'
+            if (stopped) return
+          }
+        }
+      })
+    } catch (error) {
+      stopped = liveMessage(error)
+    }
+    // 这家店剩下的：说明原因，没有提交过
+    for (const id of ids) {
+      const swap = (await readItem(id))?.liveSwap
+      if (swap?.status === 'queued' || swap?.status === 'running') await mark(id, { status: 'failed', error: stopped || '没换成，点「换到店铺」再试' })
+    }
+  }
+}
+
+function kickLive() {
+  liveWorker ??= runLive().catch((error) => console.error('[brand-templates] live swap failed', error)).finally(() => { liveWorker = null })
+}
+const swapping = (item: BrandItem) => item.liveSwap?.status === 'queued' || item.liveSwap?.status === 'running'
+
+/** 把在售商品的原图下载下来做参考，参数一起带上 */
+async function loadLiveSources(refs: Array<{ shopKey: string; productId: string }>, directory: string) {
+  const out = new Map<string, { live: BrandLiveRef; name: string; facts: string; images: string[] }>()
+  for (const shopKey of new Set(refs.map((ref) => ref.shopKey))) {
+    const shop = await liveShop(shopKey)
+    await deps.seller.session(shop, async (seller) => {
+      for (const { productId } of refs.filter((ref) => ref.shopKey === shopKey)) {
+        const product = await seller.read(productId)
+        const images = await Promise.all(product.images.slice(0, 6).map(async (image, index) => {
+          const target = join(directory, `${productId}-${index + 1}.jpg`)
+          return image.url && (await deps.seller.download(image.url, target).then(() => true, () => false)) ? target : ''
+        }))
+        out.set(liveKey({ shopKey, productId }), { live: { shopKey, shopName: shop.name, region: shop.region, productId }, name: product.name, facts: product.facts, images })
+      }
+    })
+  }
+  return out
+}
+
 /* ------------------------------------------------------------------ 对外 */
 
 const withStatus = (item: BrandItem) => ({ ...item, status: brandItemStatus(item) })
@@ -370,6 +521,7 @@ export const brandTemplatesService = {
       const found = db.templates.find((entry) => entry.id === id)
       if (found && db.items.some((item) => Object.values(item.shots).some((state) => state.templateId === id && (state.status === 'pending' || state.status === 'running')))) throw new Error('还有商品正在用这个模板出图，等做完再删')
       db.templates = db.templates.filter((entry) => entry.id !== id)
+      if (found) db.deleted = { ...db.deleted, [id]: deps.now() }
       return found
     })
     if (removed?.scenePath) await rm(removed.scenePath, { force: true })
@@ -389,28 +541,36 @@ export const brandTemplatesService = {
     const shots = BRAND_SHOTS.filter((shot) => (input.shots || []).includes(shot))
     const at = deps.now()
     const items: BrandItem[] = []
-    for (const [index, entry] of wanted.entries()) {
-      const draft = entry.draftId ? await deps.draft(entry.draftId) : null
-      if (entry.draftId && !draft) throw new Error('有个上架草稿已经删掉了，请重新选')
-      const product = entry.productId ? await deps.product(entry.productId) : null
-      if (entry.productId && !product) throw new Error('有个商品已经从商品库删掉了，请重新选')
-      const name = text(entry.name) || draft?.source.title || product?.name || ''
-      const fromDraft = draft ? [...draft.sourceImages, ...draft.images.filter((image) => image.origin !== 'template').map((image) => image.original)] : []
-      const images = Array.from(new Set([...(entry.imagePaths || []), ...fromDraft, ...(product?.images || [])])).filter(isImage).slice(0, 6)
-      if (!images.length) throw new Error(`「${name || `第 ${index + 1} 个商品`}」没有能用的图片`)
-      const id = randomUUID()
-      // 拷一份：原图被删、草稿重新采集都不影响重做
-      await mkdir(join(itemDir(id), 'source'), { recursive: true })
-      const copies = await Promise.all(images.map(async (path, n) => {
-        const target = join(itemDir(id), 'source', `${n + 1}${extname(path).toLowerCase()}`)
-        await copyFile(path, target)
-        return target
-      }))
-      const facts = [text(entry.facts), ...(draft ? draft.source.props.slice(0, 30).map((prop) => `${prop.name}：${prop.value}`) : []), product?.facts || ''].filter(Boolean).join('\n').slice(0, 3000)
-      items.push({
-        id, draftId: draft?.id, productId: entry.productId || draft?.productId, name: name.slice(0, 120), sourceImages: copies, refs: [], facts, giftBox, category: 'other', subject: '',
-        shots: buildBrandShots(templateIds, shots), outputs: [], createdAt: at + index, updatedAt: at + index,
-      })
+    const refs = wanted.flatMap((entry) => (entry.live ? [entry.live] : []))
+    const temp = refs.length ? await mkdtemp(join(tmpdir(), 'klipmill-live-')) : ''
+    try {
+      const lives = refs.length ? await loadLiveSources(refs, temp) : new Map<string, never>()
+      for (const [index, entry] of wanted.entries()) {
+        const live = entry.live ? lives.get(liveKey(entry.live)) : undefined
+        const draft = entry.draftId ? await deps.draft(entry.draftId) : null
+        if (entry.draftId && !draft) throw new Error('有个上架草稿已经删掉了，请重新选')
+        const product = entry.productId ? await deps.product(entry.productId) : null
+        if (entry.productId && !product) throw new Error('有个商品已经从款式库删掉了，请重新选')
+        const name = text(entry.name) || draft?.source.title || product?.name || live?.name || ''
+        const fromDraft = draft ? [...draft.sourceImages, ...draft.images.filter((image) => image.origin !== 'template').map((image) => image.original)] : []
+        const images = Array.from(new Set([...(entry.imagePaths || []), ...fromDraft, ...(product?.images || []), ...(live?.images || [])])).filter(isImage).slice(0, 6)
+        if (!images.length) throw new Error(`「${name || `第 ${index + 1} 个商品`}」没有能用的图片`)
+        const id = randomUUID()
+        // 拷一份：原图被删、草稿重新采集都不影响重做
+        await mkdir(join(itemDir(id), 'source'), { recursive: true })
+        const copies = await Promise.all(images.map(async (path, n) => {
+          const target = join(itemDir(id), 'source', `${n + 1}${extname(path).toLowerCase()}`)
+          await copyFile(path, target)
+          return target
+        }))
+        const facts = [text(entry.facts), ...(draft ? draft.source.props.slice(0, 30).map((prop) => `${prop.name}：${prop.value}`) : []), product?.facts || '', live?.facts || ''].filter(Boolean).join('\n').slice(0, 3000)
+        items.push({
+          id, draftId: draft?.id, productId: entry.productId || draft?.productId, live: live?.live, name: name.slice(0, 120), sourceImages: copies, refs: [], facts, giftBox, category: 'other', subject: '',
+          shots: buildBrandShots(templateIds, shots), outputs: [], createdAt: at + index, updatedAt: at + index,
+        })
+      }
+    } finally {
+      if (temp) await rm(temp, { recursive: true, force: true }).catch(() => undefined)
     }
     await store.mutate((next) => {
       next.items.unshift(...items)
@@ -501,6 +661,73 @@ export const brandTemplatesService = {
     return { count }
   },
 
+  /** 店铺里正在卖的商品；换过图的标出来 */
+  async liveProducts(shopKey: string) {
+    const shop = await liveShop(shopKey)
+    const result = await deps.seller.list(shop)
+    const saved = (await backups.read()).products
+    return { total: result.total, rows: result.rows.map((row) => ({ ...row, swapped: Boolean(saved[liveKey({ shopKey, productId: row.productId })] && !saved[liveKey({ shopKey, productId: row.productId })].restoredAt) })) }
+  },
+  async liveShops() {
+    return (await deps.shops()).filter((shop) => shop.region === 'VN')
+  },
+
+  /** 换到店铺：排队一个一个提交，只改主图和详情 */
+  async swapLive(input: { ids: string[]; keepOld?: boolean }) {
+    const seen = new Set<string>()
+    const ids: string[] = []
+    for (const id of input?.ids || []) {
+      const item = await readItem(id)
+      if (!item?.live || !item.outputs.length || active.has(id) || swapping(item) || seen.has(liveKey(item.live))) continue
+      seen.add(liveKey(item.live))
+      ids.push(id)
+    }
+    if (!ids.length) throw new Error('选中的商品里没有能换到店铺的在售商品')
+    for (const [index, id] of ids.entries()) await patchItem(id, (item) => {
+      item.liveSwap = { status: 'queued', keepOld: input.keepOld !== false, at: deps.now() + index }
+    })
+    kickLive()
+    return { count: ids.length }
+  },
+
+  /** 换回原图：主图和详情都用换图前备份的 */
+  async restoreLive(input: { shopKey: string; productId: string }) {
+    const key = liveKey(input)
+    const backup = (await backups.read()).products[key]
+    if (!backup) throw new Error('这个商品没有备份，没换过图')
+    if ((await store.read()).items.some((item) => item.live && liveKey(item.live) === key && swapping(item))) throw new Error('这个商品正在换图，等它换完再恢复')
+    await deps.seller.session(await liveShop(input.shopKey), async (seller) => {
+      await seller.save({ productId: backup.productId, images: backup.images, description: backup.description })
+    })
+    await backups.mutate((db) => {
+      if (db.products[key]) db.products[key].restoredAt = db.products[key].updatedAt = deps.now()
+    })
+    await store.mutate((db) => {
+      for (const item of db.items) if (item.live && item.liveSwap && liveKey(item.live) === key) item.liveSwap = { ...item.liveSwap, status: 'restored', error: undefined, at: deps.now() }
+    })
+    return { ok: true as const }
+  },
+
+  /** 看审核结果：店铺里在售的第一张已经是新图，才算换好 */
+  async checkLive() {
+    const waiting = (await store.read()).items.filter((item) => item.live && item.liveSwap?.status === 'review')
+    const saved = (await backups.read()).products
+    let done = 0
+    for (const shopKey of new Set(waiting.map((item) => item.live!.shopKey))) {
+      await deps.seller.session(await liveShop(shopKey), async (seller) => {
+        for (const item of waiting.filter((entry) => entry.live!.shopKey === shopKey)) {
+          const product = await seller.read(item.live!.productId)
+          const passed = sellable(product) && saved[liveKey(item.live!)]?.submitted[0] === product.images[0]?.uri
+          if (passed) done += 1
+          await patchItem(item.id, (entry) => {
+            if (entry.liveSwap?.status === 'review') entry.liveSwap = { ...entry.liveSwap, status: passed ? 'done' : 'review', checkedAt: deps.now() }
+          })
+        }
+      })
+    }
+    return { done, waiting: waiting.length - done }
+  },
+
   /** 每个商品一个文件夹，重名自动加序号，不覆盖已有文件 */
   async exportTo(ids: string[], directory: string) {
     let count = 0
@@ -525,6 +752,7 @@ export const brandTemplatesService = {
   async remove(ids: string[]) {
     const gone = new Set((ids || []).filter((id) => /^[0-9a-f-]{36}$/i.test(id)))
     await store.mutate((db) => {
+      if (db.items.some((item) => gone.has(item.id) && swapping(item))) throw new Error('有商品正在换到店铺，等它换完再删')
       db.items = db.items.filter((item) => !gone.has(item.id))
     })
     await Promise.all([...gone].map((id) => rm(itemDir(id), { recursive: true, force: true }).catch(() => undefined)))
@@ -535,6 +763,8 @@ export const brandTemplatesService = {
   async resume() {
     await store.mutate((db) => {
       for (const item of db.items) {
+        if (item.liveSwap?.status === 'queued') item.liveSwap = { ...item.liveSwap, status: 'failed', error: '软件关掉了，这个还没换，点「换到店铺」再试' }
+        if (item.liveSwap?.status === 'running') item.liveSwap = { ...item.liveSwap, status: 'failed', error: '软件关闭时正在提交，先到商家后台看一眼有没有换上' }
         for (const [key, state] of Object.entries(item.shots)) if (state.status === 'running') item.shots[key] = { ...state, status: 'failed', error: '软件关闭时正在出图，点重试再出一次' }
       }
     })
@@ -544,8 +774,40 @@ export const brandTemplatesService = {
   /** 测试用 */
   async idle() {
     while (workers.size) await Promise.all(workers)
+    while (liveWorker) await liveWorker
+  },
+  /* 云同步（cloud-sync/storeBridge.ts） */
+  async syncExport() {
+    const db = await store.read()
+    return structuredClone({ kit: db.kit, templates: db.templates, deleted: db.deleted || {}, backups: Object.values((await backups.read()).products) })
+  },
+  async syncApplyKit(kit: BrandKit) {
+    const next: BrandKit = { ...emptyBrandKit(), ...kit }
+    for (const key of ['wordmarkPath', 'logoPath', 'giftBoxPath'] as const) next[key] = await copyAsset(kit[key] || null, key.replace('Path', ''))
+    await store.mutate((db) => {
+      db.kit = next
+    })
+  },
+  async syncApplyTemplate(template: BrandTemplate) {
+    // 场景图放进自己的文件夹：删模板时会删图，不能删到同步的公共文件
+    const scenePath = template.scenePath ? join(root(), 'scenes', `${template.id}${extname(template.scenePath).toLowerCase()}`) : undefined
+    if (scenePath) {
+      await mkdir(join(root(), 'scenes'), { recursive: true })
+      await copyFile(template.scenePath!, scenePath)
+    }
+    await store.mutate((db) => {
+      db.templates = [{ ...template, builtin: false, scenePath }, ...db.templates.filter((entry) => entry.id !== template.id)].sort((a, b) => b.createdAt - a.createdAt)
+      if (db.deleted) delete db.deleted[template.id]
+    })
+  },
+  async syncApplyBackup(backup: LiveBackup) {
+    await backups.mutate((db) => {
+      const key = liveKey(backup)
+      db.products[key] = { ...backup, raw: db.products[key]?.raw }
+    })
   },
   resetCache() {
     store.resetCache()
+    backups.resetCache()
   },
 }

@@ -152,19 +152,29 @@ async function save(base: sharp.Sharp, layers: Layer[], output: string) {
   return output
 }
 
-/** 主图：底图 + 品牌字 + 一行款名。字用深色还是浅色看顶部实际亮度 */
-export async function renderBrandMain(input: { basePath: string; output: string; kit: BrandKit; name: string; box?: BrandBox; zoom: boolean; narrow?: boolean }) {
+/** 品牌字放哪：默认放顶部；商品伸到顶部就放底部；上下都没空就不放，不能压住商品 */
+export function brandTextPlace(box: BrandBox | undefined, zoom: boolean): 'top' | 'bottom' | 'none' {
+  if (!box) return 'top'
+  const area = zoom ? brandCrop(box) : { x: 0, y: 0, size: 1 }
+  if ((box.y - area.y) / area.size >= 0.205) return 'top'
+  return (box.y + box.h - area.y) / area.size <= 0.855 ? 'bottom' : 'none'
+}
+
+/** 主图：底图 + 品牌字 + 一行款名。字用深色还是浅色看放字那一块的实际亮度 */
+export async function renderBrandMain(input: { basePath: string; output: string; kit: BrandKit; name: string; box?: BrandBox; zoom: boolean; narrow?: boolean; plain?: boolean }) {
   const base = await cropped(input.basePath, MAIN, MAIN, input.zoom ? input.box : undefined)
-  const { channels } = await sharp(await sharp(base).extract({ left: 250, top: 50, width: 700, height: 210 }).png().toBuffer()).stats()
+  const place = brandTextPlace(input.box, input.zoom)
+  if (input.plain || place === 'none') return await save(sharp(base), [], input.output)
+  const { channels } = await sharp(await sharp(base).extract({ left: 250, top: place === 'top' ? 50 : MAIN - 210, width: 700, height: 210 }).png().toBuffer()).stats()
   const luma = channels[0].mean * 0.299 + channels[1].mean * 0.587 + channels[2].mean * 0.114
   const light = luma < 165
   const color = light ? '#fdf3e7' : INK
   // 项链的两条链子从上方穿过：字收窄，放在链子中间
-  const mark = input.narrow ? await brandMark(input.kit, color, MAIN, 56, 370) : await brandMark(input.kit, color, MAIN, 74, 500)
+  const mark = place === 'bottom' ? await brandMark(input.kit, color, MAIN, 1028, 420) : input.narrow ? await brandMark(input.kit, color, MAIN, 56, 370) : await brandMark(input.kit, color, MAIN, 74, 500)
   const scrim = light
     ? `<stop offset="0" stop-color="#1b0f0b" stop-opacity="${luma > 90 ? 0.78 : 0.5}"/><stop offset=".6" stop-color="#1b0f0b" stop-opacity="${luma > 90 ? 0.46 : 0.22}"/><stop offset="1" stop-color="#1b0f0b" stop-opacity="0"/>`
     : '<stop offset="0" stop-color="#fffaf4" stop-opacity=".66"/><stop offset="1" stop-color="#fffaf4" stop-opacity="0"/>'
-  const body = `<defs><linearGradient id="s" x2="0" y2="1">${scrim}</linearGradient></defs><rect width="${MAIN}" height="390" fill="url(#s)"/>${mark.svg}${await text(input.name, { x: MAIN / 2, y: mark.bottom + (input.narrow ? 46 : 52), size: input.narrow ? 33 : 37, fill: color, align: 'center', tracking: 0.03, maxWidth: input.narrow ? 330 : 760 })}`
+  const body = `<defs><linearGradient id="s" x2="0" y2="1">${scrim}</linearGradient></defs><rect width="${MAIN}" height="${place === 'top' ? 390 : 260}" fill="url(#s)"${place === 'top' ? '' : ` transform="matrix(1 0 0 -1 0 ${MAIN})"`}/>${mark.svg}${await text(input.name, { x: MAIN / 2, y: mark.bottom + (input.narrow || place === 'bottom' ? 46 : 52), size: input.narrow ? 33 : 37, fill: color, align: 'center', tracking: 0.03, maxWidth: input.narrow ? 330 : 760 })}`
   return await save(sharp(base), [{ input: svg(MAIN, MAIN, body), left: 0, top: 0 }, ...mark.layers], input.output)
 }
 

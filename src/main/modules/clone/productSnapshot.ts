@@ -589,7 +589,7 @@ export const productCanonicalSourceRefreshJobs = new Set<string>()
 
 export async function refreshProductCanonicalSourceFromLibrary(input: { productId: string; force?: boolean }) {
   const product = await getProductById(input.productId)
-  if (!product) throw new Error('商品库商品不存在')
+  if (!product) throw new Error('款式库商品不存在')
   const productRefs = collectCloneProductImageRefs(product)
   if (!productRefs.length) throw new Error('当前商品没有可用于生成标准源的图片')
   const productKey = String(product.id || input.productId).trim()
@@ -740,7 +740,7 @@ export async function refreshProductCanonicalSourceFromLibrary(input: { productI
 
 export async function refreshProductAnalysisFromLibrary(input: { productId: string }) {
   const product = await getProductById(input.productId)
-  if (!product) throw new Error('商品库商品不存在')
+  if (!product) throw new Error('款式库商品不存在')
   const productRefs = collectCloneProductImageRefs(product)
   const canonicalPath = String(product.canonicalSourcePath || '').trim()
   const analysisBoardPath = String((product as any).analysisBoardPath || '').trim()
@@ -1079,9 +1079,9 @@ async function sanitizeAndPersistProjectProductRefs(project: CloneProject, origi
 
 export async function bindProjectProductFromLibrary(project: CloneProject, productId: string) {
   const targetProductId = String(productId || '').trim()
-  if (!targetProductId) throw new Error('请选择商品库商品')
+  if (!targetProductId) throw new Error('请选择款式库商品')
   const product = await getProductById(targetProductId)
-  if (!product) throw new Error('商品库商品不存在')
+  if (!product) throw new Error('款式库商品不存在')
   const originalRefs = collectCloneProductImageRefs(product)
   if (!originalRefs.length) throw new Error('当前商品没有可用于 /clone 的商品图片')
 

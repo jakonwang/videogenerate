@@ -1,34 +1,38 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Check, Gift, ImagePlus, Images, LayoutTemplate, LoaderCircle, Package, PenLine, Plus, Send, Sparkles, Trash2, Upload, X } from 'lucide-vue-next'
+import { Check, Gift, ImagePlus, Images, LayoutTemplate, LoaderCircle, Package, PenLine, Plus, RefreshCw, Send, Sparkles, Store, Trash2, Upload, X } from 'lucide-vue-next'
 import ProductSelectDialog from '@/ui/components/ProductSelectDialog.vue'
 import { thumbnailUrl } from '@/lib/localMedia'
 import BrandItemCard from './BrandItemCard.vue'
+import BrandLiveDialog from './BrandLiveDialog.vue'
+import BrandLivePicker from './BrandLivePicker.vue'
 import BrandKitDialog from './BrandKitDialog.vue'
 import BrandSceneDialog from './BrandSceneDialog.vue'
 import ListingImageViewer from './ListingImageViewer.vue'
 import { brandDemo } from './brandDemos'
-import { BRAND_MAX_COVERS, BRAND_MAX_ITEMS, BRAND_SHOTS, brandImagesPerProduct, type BrandShot, type BrandTemplate, type BrandTemplatesState } from '../../../../../shared/brandTemplates'
+import { BRAND_MAX_COVERS, BRAND_MAX_ITEMS, BRAND_SHOTS, brandImagesPerProduct, type BrandLiveRow, type BrandShot, type BrandTemplate, type BrandTemplatesState } from '../../../../../shared/brandTemplates'
 import type { ListingDraftView } from '../../../../../shared/listingDraft'
 
-/** 一键上新 · 品牌模板：选商品 → 选模板 → 批量出整套主图和详情图 → 检查后放进上架草稿 */
-const props = defineProps<{ view: 'new' | 'done' }>()
-const emit = defineEmits<{ view: [view: 'new' | 'done']; editor: [draftId: string] }>()
+/** 商品管理 · 品牌模板：选商品 → 选模板 → 批量出整套主图和详情图 → 检查后放进上架草稿 */
+const props = defineProps<{ view: 'new' | 'done'; /** 从「店铺商品」带过来要换图的商品 */ liveIds?: string[] }>()
+const emit = defineEmits<{ used: []; view: [view: 'new' | 'done']; editor: [draftId: string] }>()
 const { t } = useI18n()
 const k = (key: string, params: Record<string, unknown> = {}) => t(`listing.brand.${key}`, params)
 
-type Pick = { key: string; draftId?: string; productId?: string; path: string; name: string; facts: string }
+type Pick = { key: string; draftId?: string; productId?: string; live?: { shopKey: string; productId: string }; path: string; name: string; facts: string }
 type Product = { id: string; name: string; coverImagePath?: string; images?: Array<{ filePath: string; isCover?: boolean }> }
 
 const state = ref<BrandTemplatesState | null>(null)
 const drafts = ref<ListingDraftView[]>([])
 const products = ref<Product[]>([])
 const picks = ref<Pick[]>([])
-const source = ref<'draft' | 'upload' | 'library'>('draft')
+const source = ref<'draft' | 'live' | 'upload' | 'library'>('draft')
 const pickerOpen = ref(false)
 const kitOpen = ref(false)
 const sceneOpen = ref(false)
+const liveOpen = ref(false)
+const livePicker = ref<InstanceType<typeof BrandLivePicker> | null>(null)
 const templateIds = ref<string[]>(['burgundy'])
 const shots = ref<BrandShot[]>([...BRAND_SHOTS])
 const giftBox = ref(false)
@@ -44,6 +48,9 @@ const kitReady = computed(() => Boolean(kit.value?.updatedAt && kit.value.brandN
 const templates = computed(() => state.value?.templates || [])
 const items = computed(() => state.value?.items || [])
 const working = computed(() => items.value.filter((item) => item.status === 'queued' || item.status === 'running').length)
+const isSwapping = (item: BrandTemplatesState['items'][number]) => item.liveSwap?.status === 'queued' || item.liveSwap?.status === 'running'
+const swapping = computed(() => items.value.filter(isSwapping).length)
+const reviewing = computed(() => items.value.filter((item) => item.liveSwap?.status === 'review').length)
 const ready = computed(() => items.value.filter((item) => item.outputs.length && item.status !== 'queued' && item.status !== 'running'))
 const chosen = computed(() => ready.value.filter((item) => selected.value.includes(item.id)))
 const usableDrafts = computed(() => drafts.value.filter((draft) => draft.status !== 'running' && draft.sourceImages.length))
@@ -116,6 +123,31 @@ function pickProducts(ids: string[]) {
   add(ids.filter((id) => !have.has(id)).flatMap((id) => products.value.filter((product) => product.id === id)).map((product) => ({ productId: product.id, path: coverOf(product), name: product.name, facts: '' })))
 }
 
+function toggleLive({ shopKey, row }: { shopKey: string; row: BrandLiveRow }) {
+  error.value = ''
+  const at = picks.value.findIndex((pick) => pick.live?.productId === row.productId)
+  if (at >= 0) picks.value.splice(at, 1)
+  else add([{ live: { shopKey, productId: row.productId }, path: row.thumb, name: row.name.slice(0, 60), facts: '' }])
+}
+/** 店铺商品页带过来的：缺必填资料、有没提交完的修改的换不了，说明白留在原处 */
+async function takeLive(ids: string[]) {
+  emit('used')
+  source.value = 'live'
+  const rows = await window.api.storeProducts.get(ids).catch(() => [])
+  const shops = new Set((await window.api.brandTemplates.liveShops().catch(() => [])).map((shop) => shop.shopKey))
+  const usable = rows.filter((row) => shops.has(row.shopKey) && row.status === 'live' && !row.missing?.length && !row.revision)
+  add(usable.map((row) => ({ live: { shopKey: row.shopKey, productId: row.productId }, path: row.image?.thumb || row.images[0]?.thumb || '', name: row.title.slice(0, 60), facts: '' })))
+  if (usable.length < ids.length) error.value = k('live.leftOut', { count: ids.length - usable.length })
+}
+function restoreLive(target: { shopKey: string; productId: string }, name: string) {
+  if (!window.confirm(k('live.restoreConfirm', { name }))) return
+  void act('restore', async () => {
+    await window.api.brandTemplates.restoreLive({ shopKey: target.shopKey, productId: target.productId })
+    notice.value = k('live.restored')
+    void livePicker.value?.reload()
+  })
+}
+
 /* ---- 模板 ---- */
 function toggleTemplate(id: string) {
   error.value = ''
@@ -140,7 +172,7 @@ function onSceneCreated(id: string) {
 const start = () =>
   act('start', async () => {
     const made = await window.api.brandTemplates.create(plain({
-      items: picks.value.map((pick) => ({ draftId: pick.draftId, productId: pick.productId, imagePaths: pick.draftId || pick.productId ? undefined : [pick.path], name: pick.name, facts: pick.facts })),
+      items: picks.value.map((pick) => ({ draftId: pick.draftId, productId: pick.productId, live: pick.live, imagePaths: pick.draftId || pick.productId || pick.live ? undefined : [pick.path], name: pick.name, facts: pick.facts })),
       templateIds: templateIds.value,
       shots: shots.value,
       giftBox: giftBox.value && Boolean(kit.value?.giftBoxPath),
@@ -175,13 +207,27 @@ const removeOnes = (ids: string[]) => {
   if (!window.confirm(k('removeConfirm', { count: ids.length }))) return
   void act('remove', () => window.api.brandTemplates.remove(ids))
 }
+const livesChosen = computed(() => chosen.value.filter((item) => item.live && !isSwapping(item)))
+const tried = computed(() => items.value.some((item) => item.liveSwap && ['review', 'done', 'restored'].includes(item.liveSwap.status)))
+const swapLive = (input: { ids: string[]; keepOld: boolean }) => {
+  liveOpen.value = false
+  void act('swap', async () => {
+    const { count } = await window.api.brandTemplates.swapLive(input)
+    notice.value = k('live.started', { count })
+  })
+}
+const checkLive = () =>
+  act('check', async () => {
+    const { done, waiting } = await window.api.brandTemplates.checkLive()
+    notice.value = k('live.checked', { done, waiting })
+  })
 const draftsChosen = computed(() => chosen.value.filter((item) => item.draftId))
 
 let timer: ReturnType<typeof setTimeout> | undefined
 function poll() {
   clearTimeout(timer)
   timer = setTimeout(async () => {
-    if (working.value && !busy.value) await load().catch(() => undefined)
+    if ((working.value || swapping.value) && !busy.value) await load().catch(() => undefined)
     poll()
   }, 4000)
 }
@@ -196,6 +242,7 @@ onMounted(async () => {
   drafts.value = rows
   products.value = Array.isArray(library) ? library : []
   if (!usableDrafts.value.length) source.value = 'upload'
+  if (props.liveIds?.length) await takeLive([...props.liveIds])
   giftBox.value = Boolean(kit.value?.giftBoxPath)
   if (pricing?.ok) points.value = pricing.models.find((model) => model.capability === 'image' && model.enabled && /nano-banana-2\.1/.test(model.model))?.points ?? pricing.defaults.points.image
   poll()
@@ -229,6 +276,7 @@ watch(() => props.view, () => { void load().catch(() => undefined) })
           <div class="brt__step"><span class="brt__no">1</span><h2>{{ k('step1') }}</h2><p>{{ k('step1Hint', { max: BRAND_MAX_ITEMS }) }}</p></div>
           <nav class="gs-tabs" :aria-label="k('step1')">
             <button type="button" class="gs-tab" :class="{ 'is-active': source === 'draft' }" @click="source = 'draft'"><Send :size="15" />{{ k('fromDraft') }}</button>
+            <button type="button" class="gs-tab" :class="{ 'is-active': source === 'live' }" data-testid="brand-source-live" @click="source = 'live'"><Store :size="15" />{{ k('fromLive') }}</button>
             <button type="button" class="gs-tab" :class="{ 'is-active': source === 'upload' }" @click="source = 'upload'"><Upload :size="15" />{{ k('fromUpload') }}</button>
             <button type="button" class="gs-tab" :class="{ 'is-active': source === 'library' }" @click="source = 'library'"><Package :size="15" />{{ k('fromLibrary') }}</button>
           </nav>
@@ -238,6 +286,7 @@ watch(() => props.view, () => { void load().catch(() => undefined) })
             </button>
             <p v-if="!usableDrafts.length" class="brt__empty">{{ k('noDrafts') }}</p>
           </div>
+          <BrandLivePicker v-else-if="source === 'live'" ref="livePicker" :picked="picks.flatMap((pick) => (pick.live ? [pick.live.productId] : []))" :busy="Boolean(busy)" @toggle="toggleLive" @restore="restoreLive({ shopKey: $event.shopKey, productId: $event.row.productId }, $event.row.name)" />
           <div v-else class="brt__drop" @dragover.prevent @drop.prevent="onDrop">
             <ImagePlus :size="22" /><span>{{ k(source === 'upload' ? 'dropHint' : 'libraryHint') }}</span>
             <button v-if="source === 'upload'" type="button" class="vg-btn vg-btn--sm" @click="pickImages"><Plus :size="14" />{{ k('pickImages') }}</button>
@@ -245,9 +294,9 @@ watch(() => props.view, () => { void load().catch(() => undefined) })
           </div>
           <ul v-if="picks.length" class="brt__picks">
             <li v-for="pick in picks" :key="pick.key">
-              <img v-if="pick.path" :src="thumbnailUrl(pick.path, 96)" alt="" />
+              <img v-if="pick.path" :src="pick.live ? pick.path : thumbnailUrl(pick.path, 96)" alt="" />
               <input v-model="pick.name" class="vg-input vg-input--sm brt__pick-name" :placeholder="k('name')" :aria-label="k('name')" maxlength="60" />
-              <input v-model="pick.facts" class="vg-input vg-input--sm brt__pick-facts" :placeholder="k(pick.draftId ? 'factsDraft' : 'factsPlaceholder')" :aria-label="k('facts')" maxlength="300" />
+              <input v-model="pick.facts" class="vg-input vg-input--sm brt__pick-facts" :placeholder="k(pick.live ? 'live.facts' : pick.draftId ? 'factsDraft' : 'factsPlaceholder')" :aria-label="k('facts')" maxlength="300" />
               <button type="button" class="vg-icon-btn vg-icon-btn--sm" :aria-label="k('remove')" @click="picks = picks.filter((item) => item.key !== pick.key)"><X :size="14" /></button>
             </li>
           </ul>
@@ -297,10 +346,13 @@ watch(() => props.view, () => { void load().catch(() => undefined) })
         <button type="button" class="vg-btn vg-btn--sm" :disabled="!ready.length" @click="toggleAll"><Check :size="14" />{{ allChosen ? k('unselectAll') : k('selectAll') }}</button>
         <span>{{ k('selected', { count: chosen.length }) }}</span>
         <span v-if="working" class="vg-pill vg-pill--blue"><LoaderCircle :size="12" class="vg-spin" />{{ k('working', { count: working }) }}</span>
+        <span v-if="swapping" class="vg-pill vg-pill--blue"><LoaderCircle :size="12" class="vg-spin" />{{ k('live.swapping', { count: swapping }) }}</span>
         <span class="brt__bar-actions">
           <button type="button" class="vg-btn vg-btn--sm" :disabled="!chosen.length || Boolean(busy)" @click="removeOnes(chosen.map((item) => item.id))"><Trash2 :size="14" />{{ k('delete') }}</button>
           <button type="button" class="vg-btn vg-btn--sm" :disabled="!chosen.length || Boolean(busy)" @click="exportOnes(chosen.map((item) => item.id))"><Images :size="14" />{{ k('export') }}</button>
-          <button type="button" class="vg-btn vg-btn--primary vg-btn--sm" :disabled="!draftsChosen.length || Boolean(busy)" :title="draftsChosen.length ? '' : k('applyNone')" data-testid="brand-apply" @click="applyOnes(draftsChosen.map((item) => item.id))"><LoaderCircle v-if="busy === 'apply'" :size="14" class="vg-spin" /><Send v-else :size="14" />{{ k('apply', { count: draftsChosen.length }) }}</button>
+          <button v-if="reviewing" type="button" class="vg-btn vg-btn--sm" :disabled="Boolean(busy) || Boolean(swapping)" data-testid="brand-live-check" @click="checkLive"><LoaderCircle v-if="busy === 'check'" :size="14" class="vg-spin" /><RefreshCw v-else :size="14" />{{ k('live.check', { count: reviewing }) }}</button>
+          <button v-if="livesChosen.length" type="button" class="vg-btn vg-btn--primary vg-btn--sm" :disabled="Boolean(busy)" data-testid="brand-live-open" @click="liveOpen = true"><Store :size="14" />{{ k('live.swap', { count: livesChosen.length }) }}</button>
+          <button v-if="draftsChosen.length || !livesChosen.length" type="button" class="vg-btn vg-btn--primary vg-btn--sm" :disabled="!draftsChosen.length || Boolean(busy)" :title="draftsChosen.length ? '' : k('applyNone')" data-testid="brand-apply" @click="applyOnes(draftsChosen.map((item) => item.id))"><LoaderCircle v-if="busy === 'apply'" :size="14" class="vg-spin" /><Send v-else :size="14" />{{ k('apply', { count: draftsChosen.length }) }}</button>
         </span>
       </div>
       <BrandItemCard
@@ -315,6 +367,7 @@ watch(() => props.view, () => { void load().catch(() => undefined) })
         @view="viewer = $event"
         @act="act('item', $event)"
         @remove="removeOnes([item.id])"
+        @restore="item.live && restoreLive(item.live, item.name)"
         @editor="emit('editor', item.draftId || '')"
       />
       <div v-if="!items.length" class="vg-empty">
@@ -326,6 +379,7 @@ watch(() => props.view, () => { void load().catch(() => undefined) })
 
     <ProductSelectDialog :open="pickerOpen" :products="products" multiple :selected-ids="picks.filter((pick) => pick.productId).map((pick) => pick.productId!)" @close="pickerOpen = false" @select="pickProducts([$event])" @select-many="pickProducts" />
     <BrandKitDialog v-if="kitOpen && kit" :kit="kit" @close="kitOpen = false" @saved="onKitSaved" />
+    <BrandLiveDialog v-if="liveOpen && livesChosen.length" :items="livesChosen" :tried="tried" @close="liveOpen = false" @confirm="swapLive" />
     <BrandSceneDialog v-if="sceneOpen" :points="points" @close="sceneOpen = false" @created="onSceneCreated" />
     <ListingImageViewer v-if="viewer" :images="viewer.images" :index="viewer.index" :title="viewer.title" @update:index="viewer!.index = $event" @close="viewer = null" />
   </div>

@@ -223,6 +223,11 @@ export const productCodesService = {
     return buildCodeDetail({ ...(await statsInput()), code })
   },
 
+  /** 商品库和选品里登记过的款号（不读店铺） */
+  async knownCodes(): Promise<Set<string>> {
+    return new Set([...(await libraryCodes()), ...(await safeResearchCodes())])
+  },
+
   /** 店铺商品和已知款号，给直播数据归款用 */
   async matchContext() {
     const { store, library, research } = await load()

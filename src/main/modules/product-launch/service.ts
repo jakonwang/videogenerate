@@ -120,7 +120,7 @@ async function runProduct(item: LaunchItem) {
     const product = (await deps.products.list()).find((entry) => entry.id === item.productId)
     if (!product) throw new Error('商品已经被删了')
     const image = productImage(product)
-    if (!image) throw new Error('这个商品还没有图片，先到商品管理里加一张')
+    if (!image) throw new Error('这个商品还没有图片，先到款式库里加一张')
     item.productName = product.name
     item.category = text(product.type) || item.category
     item.sourceImagePath = image
@@ -445,7 +445,7 @@ export const productLaunchService = {
         items.push({ ...base, source: 'upload', productName: name.slice(0, 60), category: text(raw.category) || 'general', sourceImagePath: path })
       }
     }
-    if (!items.length) throw new Error('先放一张商品白底图，或从商品库选商品')
+    if (!items.length) throw new Error('先放一张商品白底图，或从款式库选商品')
     const job: LaunchJob = {
       id: randomUUID(),
       title: items.length === 1 ? items[0].productName : `${items[0].productName} 等 ${items.length} 个商品`,

@@ -132,7 +132,7 @@ export type RealProductFrameSkipReason =
 
 const SKIP_MESSAGES: Record<RealProductFrameSkipReason, string> = {
   disabled: '项目关闭了「贴真实商品」，用 AI 合成分镜图',
-  no_product: '项目没有绑定商品库里的商品，不能贴真实商品，用 AI 合成分镜图',
+  no_product: '项目没有绑定款式库里的商品，不能贴真实商品，用 AI 合成分镜图',
   no_reference_frame: '这一镜没有原视频截图，不能贴真实商品，用 AI 合成分镜图',
   no_product_in_shot: '这一镜画面里没有商品（录屏 / 纯场景），不贴商品，用 AI 合成分镜图',
   paste_unavailable: '贴真实商品需要登录账号并配置 GRS.AI，当前不可用，用 AI 合成分镜图',

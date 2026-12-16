@@ -42,19 +42,32 @@ async function main() {
       macro: { status: 'failed', shot: 'macro', templateId: 'burgundy', error: '出图平台忙，请重试' },
     },
     outputs: [], createdAt: at, updatedAt: at,
-  }] }))
+  }, ...['L1', 'L2'].map((productId, n) => ({
+    id: `seed-${productId}`, live: { shopKey: 's1', shopName: 'Lumée VN', region: 'VN', productId }, name: `Vòng cổ ${productId}`, sourceImages: [photo, worn], refs: [photo], facts: '', giftBox: false, category: 'necklace', subject: 'necklace',
+    copy: { name: `Vòng cổ ${productId}`, moodTitle: '', moodText: '', craftTitle: '', craftText: '', specs: [] },
+    shots: { 'cover:stone': shot('cover', 'stone', light), wear: shot('wear', 'stone', worn) },
+    outputs: [], createdAt: at - 1 - n, updatedAt: at,
+  }))] }))
 
   const errors = []
   let app
   try {
     app = await electron.launch({ args: ['.'], cwd: join(__dirname, '..'), env: { ...process.env, VIDEOGENERATE_USER_DATA_DIR: root, VIDEOGENERATE_DATA_DIR: dataDir } })
     const page = await app.firstWindow()
+    // 店铺那一头换成假的，不连商家后台
+    await app.evaluate(({ ipcMain }) => {
+      const fake = (name, work) => { ipcMain.removeHandler(name); ipcMain.handle(name, work) }
+      fake('brandTemplates:liveShops', () => [{ shopKey: 's1', name: 'Lumée VN', region: 'VN', loggedIn: true }])
+      fake('brandTemplates:liveProducts', () => ({ total: 70, rows: Array.from({ length: 70 }, (_, n) => ({ productId: `p${n}`, name: n ? `Bông tai vòng ${n}` : 'Dây chuyền nhành hoa', thumb: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><circle cx="4.5" cy="4.5" r="2.5" fill="none" stroke="goldenrod"/></svg>', sku: `A-${n}`, swapped: n === 1, block: n === 2 ? 'info' : n === 3 ? 'draft' : undefined })) }))
+      fake('brandTemplates:swapLive', (_event, input) => { globalThis.__swap = input; return { count: input.ids.length } })
+      fake('brandTemplates:restoreLive', (_event, input) => { globalThis.__restore = input; return { ok: true } })
+    })
     page.on('pageerror', (error) => errors.push(String(error)))
     page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()) })
     page.on('dialog', (dialog) => void dialog.accept())
     await page.setViewportSize({ width: 1480, height: 1000 }).catch(() => undefined)
     await page.waitForLoadState('domcontentloaded')
-    await page.evaluate(() => { window.location.hash = '#/launch' })
+    await page.evaluate(() => { window.location.hash = '#/launch?pane=new' })
     await page.locator('[data-testid="launch-brand"]').click({ timeout: 30000 })
     const pane = page.locator('[data-testid="brand-templates"]')
     await pane.waitFor()
@@ -81,6 +94,23 @@ async function main() {
     assert.equal(missing, 0, 'every built-in template has a preview image')
     await page.screenshot({ path: join(shots, 'brand-new.png'), fullPage: true })
 
+    // 选在售商品：不带声调也能搜到
+    await page.locator('[data-testid="brand-source-live"]').click()
+    const live = page.locator('[data-testid="brand-live"]')
+    await live.locator('.blp__item').first().waitFor()
+    assert.equal(await live.locator('.blp__item').count(), 60)
+    assert.equal(await live.locator('.blp__pick:disabled').count(), 2, 'products TikTok would reject cannot be picked')
+    await live.locator('input').fill('day chuyen')
+    assert.equal(await live.locator('.blp__item').count(), 1)
+    await live.locator('.blp__pick').click()
+    assert.equal(await page.locator('.brt__picks li').count(), 2)
+    await live.locator('input').fill('')
+    await live.locator('.blp__restore').click()
+    await page.locator('.vg-notice--success').waitFor()
+    assert.deepEqual(await app.evaluate(() => globalThis.__restore), { shopKey: 's1', productId: 'p1' })
+    assert.ok(!/listing\./.test(await pane.innerText()), 'no untranslated keys in live products')
+    await page.screenshot({ path: join(shots, 'brand-live.png'), fullPage: true })
+
     // 自己做模板的弹窗
     await page.locator('.brt__template--new').click()
     await page.locator('[data-testid="brand-scene"] .vg-chip').first().click()
@@ -90,9 +120,9 @@ async function main() {
 
     // 做好的图：改字重新排版，放进草稿
     await page.locator('[data-testid="brand-view-done"]').click()
-    const card = page.locator('[data-testid="brand-item"]')
+    const card = page.locator('[data-testid="brand-item"]').first()
     await card.waitFor()
-    await page.locator('[data-testid="brand-edit-copy"]').click()
+    await card.locator('[data-testid="brand-edit-copy"]').click()
     await card.locator('form input').first().fill('Dây chuyền hoa mới')
     await card.locator('form button[type="submit"]').click()
     await page.waitForFunction(() => document.querySelectorAll('.bic__img--long').length >= 3 && /Dây chuyền hoa mới/.test(document.querySelector('.bic__name b')?.textContent || ''), null, { timeout: 30000 })
@@ -101,6 +131,22 @@ async function main() {
     assert.ok(!/listing\./.test(result), 'no untranslated keys in results')
     await page.waitForTimeout(800)
     await page.screenshot({ path: join(shots, 'brand-done.png'), fullPage: true })
+
+    // 换到店铺：第一次建议先换 1 个
+    const cards = page.locator('[data-testid="brand-item"]')
+    await cards.nth(1).locator('input[type="checkbox"]').check()
+    await cards.nth(2).locator('input[type="checkbox"]').check()
+    await page.locator('[data-testid="brand-live-open"]').click()
+    const dialog = page.locator('[data-testid="brand-live-dialog"]')
+    const confirm = await dialog.innerText()
+    for (const label of ['换到店铺：2 个商品', '现在的图', '新图：主图 2 张 + 详情 2 张', '保留原来的图', '先换第 1 个试试', '全部换 2 个']) assert.ok(confirm.includes(label), `dialog shows ${label}`)
+    await page.waitForTimeout(600)
+    await page.screenshot({ path: join(shots, 'brand-live-dialog.png') })
+    await page.locator('[data-testid="brand-live-first"]').click()
+    await page.locator('.vg-notice--success').waitFor()
+    assert.deepEqual(await app.evaluate(() => globalThis.__swap), { ids: ['seed-L1'], keepOld: true })
+    await cards.nth(1).locator('input[type="checkbox"]').uncheck()
+    await cards.nth(2).locator('input[type="checkbox"]').uncheck()
 
     await card.locator('input[type="checkbox"]').check()
     await page.locator('[data-testid="brand-apply"]').click()

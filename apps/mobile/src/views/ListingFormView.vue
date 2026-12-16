@@ -120,7 +120,7 @@ async function remove() {
           <section class="pd-card">
             <h2 class="vg-section-title"><ImageIcon :size="16" /> 商品图片 <small>第一张或带星号的图作为主图</small></h2>
             <ImageGrid v-model:images="form.images" v-model:cover="cover" />
-            <div><button type="button" class="vg-btn vg-btn--sm" @click="picking = true"><Boxes :size="14" /> 从商品库选择</button></div>
+            <div><button type="button" class="vg-btn vg-btn--sm" @click="picking = true"><Boxes :size="14" /> 从款式库选择</button></div>
           </section>
           <section class="pd-card">
             <h2 class="vg-section-title"><FileText :size="16" /> 商品信息</h2>
@@ -163,7 +163,7 @@ async function remove() {
     <section class="m-section">
       <div class="m-section__head">
         <h2 class="m-section__title">商品图片</h2>
-        <button type="button" class="m-section__link" @click="picking = true"><Boxes :size="14" /> 从商品库选择</button>
+        <button type="button" class="m-section__link" @click="picking = true"><Boxes :size="14" /> 从款式库选择</button>
       </div>
       <ImageGrid v-model:images="form.images" v-model:cover="cover" />
     </section>

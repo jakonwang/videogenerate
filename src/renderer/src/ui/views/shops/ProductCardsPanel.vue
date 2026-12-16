@@ -14,6 +14,7 @@ import { useSyncWatcher } from './useSyncWatcher'
  */
 const props = defineProps<{ shops: Array<{ shopKey: string; name: string; region: string }> }>()
 const emit = defineEmits<{ sync: [] }>()
+const hasStore = Boolean(window.api.storeProducts)
 const { t, locale } = useI18n()
 const api = window.api.sellerInventory
 
@@ -391,6 +392,7 @@ const rangeText = computed(() => (data.value ? `${data.value.start.slice(5).repl
                           <div v-if="item.suggestQty"><dt>{{ t('shops.pc.fact.suggest') }}</dt><dd>{{ fmtNumber(item.suggestQty, locale) }}</dd></div>
                           <div v-if="item.firstSeen"><dt>{{ t('shops.pc.fact.firstSeen') }}</dt><dd>{{ item.firstSeen }}</dd></div>
                         </dl>
+                        <RouterLink v-if="hasStore" class="vg-btn vg-btn--sm" :to="{ path: '/launch', query: { q: item.productId } }" @click.stop>{{ t('listing.goods.openHere') }}</RouterLink>
                         <button type="button" class="vg-btn vg-btn--sm" @click.stop="api.openSellerCenter(item.shopKey, '/compass/single-product-card')"><ExternalLink :size="13" />{{ t('shops.pc.openSeller') }}</button>
                       </div>
                       <div class="pc-detail__chart">

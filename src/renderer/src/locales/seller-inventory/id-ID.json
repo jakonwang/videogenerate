@@ -17,7 +17,8 @@
     "productCard": "Membaca data kartu produk {detail}",
     "shopDaily": "Membaca metrik harian toko {detail}",
     "health": "Memeriksa kesehatan toko",
-    "finance": "Membaca penyelesaian dana {detail}"
+    "finance": "Membaca penyelesaian dana {detail}",
+    "productImages": "Membaca gambar produk {detail}"
   },
   "noShop": "Belum ada toko. Klik \"Tambah toko\" lalu tempel cookie login yang diekspor dari Seller Center.",
   "loginExpired": "{shop}: login Seller Center sudah kedaluwarsa. Klik \"Tempel cookie untuk login\", atau \"Login ke Seller Center\" untuk login langsung.",

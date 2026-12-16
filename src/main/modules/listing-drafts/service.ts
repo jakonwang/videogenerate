@@ -22,6 +22,7 @@ import {
   listingSkuCode,
   listingStatus,
   nextListingStage,
+  listingSettled,
   normalize1688Detail,
   normalizeListingOptions,
   parse1688Links,
@@ -41,11 +42,12 @@ import {
   type ListingStage,
 } from '../../../shared/listingDraft'
 
-type Db = { schemaVersion: 1; drafts: ListingDraft[]; options?: Partial<ListingOptions>; publishGapMinutes?: [number, number] }
+type Db = { schemaVersion: 1; drafts: ListingDraft[]; /** 点了删除的：草稿 id → 时间，云同步用 */ deleted?: Record<string, number>; options?: Partial<ListingOptions>; publishGapMinutes?: [number, number] }
 const store = createJsonStore<Db>('listing-drafts.json', () => ({ schemaVersion: 1, drafts: [] }), (db) => ({
   schemaVersion: 1,
   drafts: Array.isArray(db?.drafts) ? db.drafts : [],
   options: db?.options,
+  deleted: db?.deleted || {},
   publishGapMinutes: Array.isArray(db?.publishGapMinutes) ? db.publishGapMinutes : undefined,
 }))
 
@@ -616,6 +618,7 @@ export const listingDraftsService = {
 
   async remove(id: string) {
     await store.mutate((db) => {
+      if (db.drafts.some((draft) => draft.id === id)) db.deleted = { ...db.deleted, [id]: deps.now() }
       db.drafts = db.drafts.filter((draft) => draft.id !== id)
     })
     return { ok: true }
@@ -705,6 +708,31 @@ export const listingDraftsService = {
       draft.publishes = draft.publishes.filter((entry) => !(entry.shopKey === input.shopKey && entry.status === 'queued'))
     })
     return await this.get(input.id)
+  },
+
+  /* 云同步（cloud-sync/storeBridge.ts） */
+  async syncExport() {
+    const db = await store.read()
+    return structuredClone({ drafts: db.drafts, deleted: db.deleted || {} })
+  },
+  /** 别的电脑的草稿写进来，时间照旧；本机这份正在做或正在发时不动，返回 false */
+  async syncApply(draft: ListingDraft) {
+    return await store.mutate((db) => {
+      const index = db.drafts.findIndex((entry) => entry.id === draft.id)
+      if (index >= 0 && !listingSettled(db.drafts[index])) return false
+      if (index >= 0) db.drafts[index] = draft
+      else db.drafts = [...db.drafts, draft].sort((a, b) => b.createdAt - a.createdAt)
+      if (db.deleted) delete db.deleted[draft.id]
+      return true
+    })
+  },
+  /** 同步来的发布记录：这台电脑后来加了那个店，就换成本机的店铺编号，再发时改的还是原来那个商品 */
+  async syncShops(toLocal: (cloud: string) => string | undefined) {
+    const waiting = (draft: ListingDraft) => draft.publishes.some((entry) => entry.shopKey.startsWith('@') && toLocal(entry.shopKey))
+    if (!(await store.read()).drafts.some(waiting)) return
+    await store.mutate((db) => {
+      for (const draft of db.drafts.filter(waiting)) for (const entry of draft.publishes) entry.shopKey = toLocal(entry.shopKey) || entry.shopKey
+    })
   },
 
   /** 启动时：做到一半的重新排队 */

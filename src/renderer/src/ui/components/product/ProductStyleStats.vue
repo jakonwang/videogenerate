@@ -9,6 +9,8 @@ import { formatMoney } from '../../views/product-research/productResearchUtils'
 /** 这个款卖得怎么样：各店销量、漏斗、库存、毛利。数据按款号自动汇总。 */
 const props = defineProps<{ code: string }>()
 const { t } = useI18n()
+/** 店铺商品在电脑上；网页版没有 */
+const hasStore = Boolean(window.api.storeProducts)
 const data = ref<CodeStatsDetail | null>(null)
 const state = ref<'loading' | 'ready' | 'empty' | 'error'>('loading')
 
@@ -53,6 +55,7 @@ const low = computed(() => data.value && (data.value.risk === 'out' || data.valu
   <article class="vg-card pss" data-testid="product-style-stats">
     <div class="vg-card__head">
       <span class="vg-card__title"><BarChart3 :size="16" /> {{ t('productLibrary.style.title', { code }) }}</span>
+      <RouterLink v-if="hasStore" class="pss-link" :to="{ path: '/launch', query: { view: 'style', q: code } }" data-testid="style-store-link">{{ t('listing.goods.openHere') }}</RouterLink>
       <span v-if="data?.rank30" class="pss-rank">{{ t('productLibrary.style.rank', { rank: data.rank30, share: pct(data.share30) }) }}</span>
     </div>
     <p v-if="state !== 'ready'" class="pss-empty">{{ t(`productLibrary.style.${state}`) }}</p>
@@ -93,6 +96,9 @@ const low = computed(() => data.value && (data.value.risk === 'out' || data.valu
 <style scoped>
 .pss { margin-bottom: 14px; }
 .pss-rank { font-size: 12px; color: var(--vg-accent); }
+.pss-link { margin-left: auto; color: var(--theme-text-secondary); font-size: 12.5px; }
+.pss-link:hover { color: var(--vg-accent); }
+.pss-link + .pss-rank { margin-left: 14px; }
 .pss-empty { margin: 4px 0; font-size: 12px; color: var(--theme-text-muted); }
 .pss-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
 .pss-kpis > div { padding: 10px 12px; border: 1px solid var(--theme-border); border-radius: 8px; background: var(--theme-panel-soft); min-width: 0; }

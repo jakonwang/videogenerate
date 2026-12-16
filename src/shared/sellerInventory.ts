@@ -8,6 +8,8 @@
  * - product list -> platform stock and the SKU id -> seller SKU code map
  */
 
+import type { ShopPlatformId } from './shopPlatform'
+
 export type SiOrderStatus = number
 
 /** TikTok Shop line status codes seen in the seller order list. */
@@ -145,6 +147,7 @@ export type SiShopState = {
 
 export type SiShop = {
   shopKey: string
+  platform: ShopPlatformId
   name: string
   region: string
   loginState: string
@@ -152,7 +155,7 @@ export type SiShop = {
   state: SiShopState
 }
 
-export type SiSyncStage = 'account' | 'products' | 'orders' | 'compass' | 'productCard' | 'shopDaily' | 'health' | 'finance'
+export type SiSyncStage = 'account' | 'products' | 'orders' | 'compass' | 'productCard' | 'shopDaily' | 'health' | 'finance' | 'productImages'
 
 /**
  * Data Compass shop metric ids (us_overview_stats). Checked against the page and against each

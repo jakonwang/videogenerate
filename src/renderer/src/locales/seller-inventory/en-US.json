@@ -17,7 +17,8 @@
     "productCard": "Reading product card data {detail}",
     "shopDaily": "Reading daily shop metrics {detail}",
     "health": "Checking shop health",
-    "finance": "Reading settlements {detail}"
+    "finance": "Reading settlements {detail}",
+    "productImages": "Reading product images {detail}"
   },
   "noShop": "No shops yet. Click \"Add shop\" and paste the login cookies exported from Seller Center.",
   "loginExpired": "{shop}: the Seller Center login has expired. Click \"Paste cookies to log in\", or \"Log in to Seller Center\" to log in directly.",

@@ -31,7 +31,7 @@ export function useCloneProjectWorkspaceMaterials<TProject extends CloneProjectL
 
     if (options.loading) options.loading.value = true
     options.errorText.value = ''
-    options.setStageLog?.('正在绑定商品库商品并同步产品标准源缓存。')
+    options.setStageLog?.('正在绑定款式库商品并同步产品标准源缓存。')
     try {
       const resolved = await options.getWorkspaceClient?.(projectId)
       const res = await resolved?.client.bindProduct(projectId, { productId: nextProductId })
@@ -46,7 +46,7 @@ export function useCloneProjectWorkspaceMaterials<TProject extends CloneProjectL
         })}`,
         'success',
       )
-      options.setStageLog?.(`商品库商品已绑定，当前通道：${resolved?.channel || 'unknown'}`, 'success')
+      options.setStageLog?.(`款式库商品已绑定，当前通道：${resolved?.channel || 'unknown'}`, 'success')
     } catch (error: any) {
       options.pushRuntimeLog?.(
         `[clone-debug] bind-library-product:failed ${JSON.stringify({
@@ -56,9 +56,9 @@ export function useCloneProjectWorkspaceMaterials<TProject extends CloneProjectL
         })}`,
         'error',
       )
-      options.markError?.(error?.message ?? error, '商品库商品绑定失败。')
+      options.markError?.(error?.message ?? error, '款式库商品绑定失败。')
       await projectActions.refreshProjectAfterFailure()
-      options.setStageLog?.('商品库商品绑定失败，请检查商品素材后重试。', 'error')
+      options.setStageLog?.('款式库商品绑定失败，请检查商品素材后重试。', 'error')
       throw error
     } finally {
       if (options.loading) options.loading.value = false

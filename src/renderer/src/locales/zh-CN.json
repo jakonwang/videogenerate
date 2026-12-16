@@ -2905,7 +2905,7 @@
     "systemProduct": "系统商品",
     "chooseProduct": "选择商品",
     "changeProduct": "更换商品",
-    "selectFromProducts": "点击打开商品库",
+    "selectFromProducts": "点击打开款式库",
     "selectedProduct": "已选择商品",
     "referenceImagesShort": "张参考图",
     "uploadProduct": "上传商品图",
@@ -3601,12 +3601,12 @@
       "hotTypes": "爆款类型",
       "reserved": "空号（没图没类型，不导入）",
       "skipped": "编号看不懂，跳过",
-      "tip": "已有商品只补图片和更新爆款类型，不会改名字、换掉已有的图。导入前会自动备份商品库。",
+      "tip": "已有商品只补图片和更新爆款类型，不会改名字、换掉已有的图。导入前会自动备份款式库。",
       "apply": "开始导入",
       "importing": "导入中…",
       "result": "新建 {created} 个，更新 {updated} 个，失败 {failed} 个",
       "exported": "已导出 {count} 个款号",
-      "nothing": "商品库还没有填款号的商品"
+      "nothing": "款式库还没有填款号的商品"
     },
     "hot": {
       "label": "爆款类型",
@@ -3674,7 +3674,7 @@
         "conflicts": "标题末尾的款号和商家 SKU 写的不一样，请到商家后台改正。目前按标题归款。",
         "duplicates": "同一个款号用在了多个商品上，点进去改掉多余的。",
         "unmatched": "标题和商家 SKU 都没有款号，这些商品的数据不会归到任何款。直播间通用链接可以忽略。",
-        "notListed": "商品库有款号，两家店都没有找到。"
+        "notListed": "款式库有款号，两家店都没有找到。"
       },
       "repeat": "重复，需人工确认",
       "inTitle": "标题",
@@ -3684,7 +3684,7 @@
       "empty": "没有需要处理的",
       "optional": "款号（选填）"
     },
-    "title": "商品库",
+    "title": "款式库",
     "desc": "集中管理商品图片、分析画板与基础资料，保持生成链路素材一致。",
     "namePlaceholder": "输入商品名称",
     "productType": "商品类型",
@@ -3766,7 +3766,7 @@
       "button": "同步店铺款",
       "title": "同步店铺款",
       "loading": "正在读取店铺商品…",
-      "summary": "店里有款号、商品库还没有的款 {count} 个",
+      "summary": "店里有款号、款式库还没有的款 {count} 个",
       "filters": {
         "hot": "有爆款建议",
         "sold": "近 30 天有销量",
@@ -3950,7 +3950,7 @@
       "retagAll": "全部重新识别",
       "process": "切镜并识别（{count}）",
       "processing": "处理中…",
-      "hint": "“同步商品素材”会拉取商品库里的视频和复刻模块为该商品生成的成片。实拍镜头在混剪中优先使用，转化通常比纯 AI 画面更好。",
+      "hint": "“同步商品素材”会拉取款式库里的视频和复刻模块为该商品生成的成片。实拍镜头在混剪中优先使用，转化通常比纯 AI 画面更好。",
       "progress": {
         "split": "正在切分镜头 {done}/{total}",
         "tag": "AI 正在识别镜头 {done}/{total}"
@@ -4037,7 +4037,7 @@
         "failed": "失败"
       },
       "toast": {
-        "noneLinked": "这个商品在「商品库素材」「tk创意室」「图生视频」「AI 复刻」里都还没有视频。请点「导入实拍视频」上传拍摄素材，或先用这些模块为它生成视频后再同步。",
+        "noneLinked": "这个商品在「款式库素材」「tk创意室」「图生视频」「AI 复刻」里都还没有视频。请点「导入实拍视频」上传拍摄素材，或先用这些模块为它生成视频后再同步。",
         "synced": "新增 {count} 个源视频，开始切镜识别。",
         "nothingNew": "没有新的商品素材。",
         "imported": "已导入 {count} 个视频，开始切镜识别。"
@@ -4046,7 +4046,7 @@
     "tabs": {
       "ariaLabel": "生产模块导航",
       "products": {
-        "label": "商品库",
+        "label": "款式库",
         "desc": "先选商品，再进入详情管理图片与产品标准源。"
       },
       "templates": {
@@ -4102,10 +4102,10 @@
       },
       "scope": {
         "title": "模块边界",
-        "desc": "生产模块管理任务与模板，商品维护统一进入商品库。",
+        "desc": "生产模块管理任务与模板，商品维护统一进入款式库。",
         "productionTitle": "生产",
         "productionDesc": "首页、新建任务、任务列表、任务详情和模板配置。",
-        "productsTitle": "商品库",
+        "productsTitle": "款式库",
         "productsDesc": "商品资料、商品图片、封面和产品标准源缓存。"
       },
       "refreshing": "正在刷新生产摘要..."
@@ -4876,7 +4876,7 @@
           "description": "管理模特身份和参考素材"
         },
         "products": {
-          "label": "商品库",
+          "label": "款式库",
           "description": "管理商品和商品参考素材"
         },
         "clone-projects": {
@@ -4964,7 +4964,7 @@
         "production": "查看生产状态",
         "research": "使用浏览器调研",
         "delegate": "分派复杂任务",
-        "products": "打开商品库",
+        "products": "打开款式库",
         "clone": "打开复刻项目",
         "productionCenter": "打开生产中心",
         "settings": "打开设置"

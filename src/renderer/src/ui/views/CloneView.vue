@@ -373,7 +373,7 @@ const selectedStoryboardErrorAdvice = computed(() => {
   if (!errorText) return ''
   if (errorText.includes('请先生成并确认新模特身份包')) return tr('autoUi.k_7d6ec4c16873')
   if (errorText.includes('请先生成身份定妆图')) return tr('autoUi.k_2595f165df6d')
-  if (errorText.includes('请先选择商品库商品')) return tr('autoUi.k_d04f83a22556')
+  if (errorText.includes('请先选择款式库商品')) return tr('autoUi.k_d04f83a22556')
   if (errorText.includes('请先完成参考视频分析')) return tr('autoUi.k_b52ccf3a734a')
   if (errorText.includes('产品标准源生成失败')) return tr('autoUi.k_e2dd92ea09a9')
   if (errorText.includes('未配置') || errorText.includes('api key') || errorText.includes('provider')) {
@@ -386,7 +386,7 @@ const selectedStoryboardErrorTitle = computed(() => {
   if (!errorText) return ''
   if (errorText.includes('请先生成并确认新模特身份包')) return tr('autoUi.k_018019407fe3')
   if (errorText.includes('请先生成身份定妆图')) return tr('autoUi.k_fd3602ad3c58')
-  if (errorText.includes('请先选择商品库商品')) return tr('autoUi.k_dcc251d28547')
+  if (errorText.includes('请先选择款式库商品')) return tr('autoUi.k_dcc251d28547')
   if (errorText.includes('请先完成参考视频分析')) return tr('autoUi.k_b45cb3fa2725')
   if (errorText.includes('产品标准源生成失败')) return tr('autoUi.k_d9217cf4da0a')
   if (errorText.includes('未配置') || errorText.includes('api key') || errorText.includes('provider')) return tr('autoUi.k_1e5403fc012d')
@@ -404,7 +404,7 @@ const selectedShotVideoErrorAdvice = computed(() => {
   if (!errorText) return ''
   if (errorText.includes('请先生成并确认新模特身份包')) return tr('autoUi.k_81d2f34a4e28')
   if (errorText.includes('请先生成身份定妆图')) return tr('autoUi.k_3451d3693625')
-  if (errorText.includes('请先选择商品库商品')) return tr('autoUi.k_d04f83a22556')
+  if (errorText.includes('请先选择款式库商品')) return tr('autoUi.k_d04f83a22556')
   if (errorText.includes('请先完成参考视频分析')) return tr('autoUi.k_a82292641219')
   if (errorText.includes('产品标准源生成失败')) return tr('autoUi.k_e2dd92ea09a9')
   if (errorText.includes('未配置') || errorText.includes('api key') || errorText.includes('provider')) {
@@ -417,7 +417,7 @@ const selectedShotVideoErrorTitle = computed(() => {
   if (!errorText) return ''
   if (errorText.includes('请先生成并确认新模特身份包')) return tr('autoUi.k_018019407fe3')
   if (errorText.includes('请先生成身份定妆图')) return tr('autoUi.k_fd3602ad3c58')
-  if (errorText.includes('请先选择商品库商品')) return tr('autoUi.k_dcc251d28547')
+  if (errorText.includes('请先选择款式库商品')) return tr('autoUi.k_dcc251d28547')
   if (errorText.includes('请先完成参考视频分析')) return tr('autoUi.k_b45cb3fa2725')
   if (errorText.includes('产品标准源生成失败')) return tr('autoUi.k_d9217cf4da0a')
   if (errorText.includes('未配置') || errorText.includes('api key') || errorText.includes('provider')) return tr('autoUi.k_1e5403fc012d')

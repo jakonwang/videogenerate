@@ -184,7 +184,7 @@ export function dailyBriefItems(input: { pendingReviews: number; items: ReportIt
     items.push({ kind: 'publish_ready', level: 'warning', title: `${publishDrafts.length} 条发布草稿待确认`, detail: '补充账号与商品后即可发布。', route: input.publishRoute ?? '/publish', count: publishDrafts.length })
   }
   if (!items.some((item) => item.level !== 'ok')) {
-    items.push({ kind: 'suggestion', level: 'ok', title: '一切正常', detail: '可以给 AI 制片人一个新目标，比如为一个商品做一套内容。', aiPrompt: '看看商品库里哪些商品最近没有新内容，帮我挑一个做一套内容。' })
+    items.push({ kind: 'suggestion', level: 'ok', title: '一切正常', detail: '可以给 AI 制片人一个新目标，比如为一个商品做一套内容。', aiPrompt: '看看款式库里哪些商品最近没有新内容，帮我挑一个做一套内容。' })
   }
   return items
 }

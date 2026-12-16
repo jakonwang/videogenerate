@@ -43,7 +43,7 @@
     "publish": "发布中心",
     "insights": "数据复盘",
     "shops": "店铺管理",
-    "products": "商品管理",
+    "products": "款式库",
     "models": "模特库",
     "assets": "素材管理",
     "templates": "模板库",
@@ -74,7 +74,7 @@
       "overview": "总览"
     },
     "library": "素材管理",
-    "launch": "一键上新"
+    "launch": "商品管理"
   },
   "line": {
     "muse": "Muse创意室",
@@ -219,10 +219,10 @@
     },
     "winners": {
       "title": "爆品转商品",
-      "desc": "把选品方案里测款结论为「爆品」的商品一键建入商品库",
-      "output": "产出：商品库新增爆品",
-      "prompt": "把选品方案里的爆品加入商品库",
-      "summary": "读取选品方案爆品 → 建入商品库"
+      "desc": "把选品方案里测款结论为「爆品」的商品一键建入款式库",
+      "output": "产出：款式库新增爆品",
+      "prompt": "把选品方案里的爆品加入款式库",
+      "summary": "读取选品方案爆品 → 建入款式库"
     },
     "link": {
       "title": "贴链接建商品",
@@ -255,7 +255,7 @@
     "products": "商品（可多选）",
     "productsHint": "每个商品都会单独复刻一条",
     "selectProduct": "选择商品",
-    "noProducts": "商品库是空的，先创建商品",
+    "noProducts": "款式库是空的，先创建商品",
     "referenceVideos": "参考视频",
     "referenceVideosHint": "每条参考视频复刻一个项目，建议 1–3 条",
     "variantCount": "脚本变体数",
@@ -284,7 +284,7 @@
     "autopilotSource": "商品从哪里来",
     "sourceScheme": "选品方案里的爆品",
     "sourceLink": "贴一个商品链接",
-    "sourceProducts": "商品库里已有的商品",
+    "sourceProducts": "款式库里已有的商品",
     "referenceMode": "参考爆款视频",
     "referenceAuto": "AI 自动挑选（已下载的爆款 / 素材库参考文件夹）",
     "referenceLinks": "我来贴爆款链接",
@@ -1304,11 +1304,11 @@
     "step1": "选商品",
     "step1Hint": "一次可以放多个商品，批量上新",
     "fromUpload": "上传白底图",
-    "fromLibrary": "从商品库选",
+    "fromLibrary": "从款式库选",
     "dropHint": "把商品白底图拖到这里，或点右边按钮选图（png / jpg / webp）",
     "pickImages": "选图片",
     "pickTitle": "选择商品白底图",
-    "libraryHint": "选品里确定的商品、以前建过的商品都在商品库里",
+    "libraryHint": "选品里确定的商品、以前建过的商品都在款式库里",
     "pickProducts": "选商品",
     "name": "商品名",
     "price": "售价（选填）",
@@ -1316,7 +1316,7 @@
     "sellingPoints": "卖点（选填）",
     "sellingPointsPlaceholder": "不填就让 AI 看图自己写",
     "tagUpload": "白底图",
-    "tagLibrary": "商品库",
+    "tagLibrary": "款式库",
     "remove": "删除",
     "category": "商品分类",
     "categoryHint": "上传的图会按这个分类建档、出图",

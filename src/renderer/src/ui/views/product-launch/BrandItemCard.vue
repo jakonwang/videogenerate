@@ -1,17 +1,19 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { AlertTriangle, Check, LoaderCircle, PenLine, Plus, RefreshCw, Star, Trash2, X } from 'lucide-vue-next'
+import { AlertTriangle, Check, LoaderCircle, PenLine, Plus, RefreshCw, Star, Store, Trash2, Undo2, X } from 'lucide-vue-next'
 import { thumbnailUrl } from '@/lib/localMedia'
 import { BRAND_MAX_COVERS, BRAND_MAX_SPECS, type BrandCopy, type BrandItemView, type BrandTemplate } from '../../../../../shared/brandTemplates'
 
 /** 品牌模板 · 一个商品的整套图：看图、重出单张、换首图、改图上的字 */
 const props = defineProps<{ item: BrandItemView; templates: BrandTemplate[]; selected: boolean; busy: boolean; templateName: (template: BrandTemplate | undefined) => string }>()
-const emit = defineEmits<{ toggle: []; view: [viewer: { images: string[]; index: number; title: string }]; act: [work: () => Promise<unknown>]; remove: []; editor: [] }>()
+const emit = defineEmits<{ toggle: []; view: [viewer: { images: string[]; index: number; title: string }]; act: [work: () => Promise<unknown>]; remove: []; restore: []; editor: [] }>()
 const { t } = useI18n()
 const k = (key: string, params: Record<string, unknown> = {}) => t(`listing.brand.${key}`, params)
 
 const STATUS_PILL: Record<string, string> = { queued: '', running: 'vg-pill--blue', done: 'vg-pill--green', partial: 'vg-pill--amber', failed: 'vg-pill--red' }
+const SWAP_PILL: Record<string, string> = { queued: '', running: 'vg-pill--blue', review: 'vg-pill--amber', done: 'vg-pill--green', failed: 'vg-pill--red', restored: '' }
+const swapping = computed(() => props.item.liveSwap?.status === 'queued' || props.item.liveSwap?.status === 'running')
 const working = computed(() => props.item.status === 'queued' || props.item.status === 'running')
 const shots = computed(() => Object.entries(props.item.shots).map(([key, state]) => ({ key, ...state, output: props.item.outputs.find((output) => output.key === key)?.path || '' })))
 const details = computed(() => props.item.outputs.filter((output) => output.kind === 'detail'))
@@ -62,15 +64,20 @@ function addCover(event: Event) {
       <span class="vg-pill vg-pill--dot" :class="STATUS_PILL[item.status]"><LoaderCircle v-if="item.status === 'running'" :size="11" class="vg-spin" />{{ k(`status.${item.status}`, { done: finished, total: shots.length }) }}</span>
       <span v-if="warnings" class="vg-pill vg-pill--amber"><AlertTriangle :size="11" />{{ k('warnCount', { count: warnings }) }}</span>
       <span v-if="item.appliedAt" class="vg-pill vg-pill--accent"><Check :size="11" />{{ k('inDraft') }}</span>
+      <span v-if="item.live" class="vg-pill" :class="SWAP_PILL[item.liveSwap?.status || '']" data-testid="brand-live-status"><LoaderCircle v-if="swapping" :size="11" class="vg-spin" /><Store v-else :size="11" />{{ item.liveSwap ? k(`live.status.${item.liveSwap.status}`) : item.live.shopName }}</span>
       <span class="bic__actions">
         <select v-if="otherTemplates.length && !working && item.copy" class="vg-select vg-select--sm" :disabled="busy" :aria-label="k('addCover')" @change="addCover"><option value="">{{ k('addCover') }}</option><option v-for="template in otherTemplates" :key="template.id" :value="template.id">{{ templateName(template) }}</option></select>
         <button v-if="item.copy" type="button" class="vg-btn vg-btn--sm" :disabled="busy || working" data-testid="brand-edit-copy" @click="editing ? (editing = false) : edit()"><PenLine :size="13" />{{ k('editCopy') }}</button>
+        <button v-if="item.liveSwap && ['review', 'done'].includes(item.liveSwap.status)" type="button" class="vg-btn vg-btn--sm" :disabled="busy" data-testid="brand-live-restore" @click="emit('restore')"><Undo2 :size="13" />{{ k('live.restore') }}</button>
         <button v-if="item.appliedAt" type="button" class="vg-btn vg-btn--sm" @click="emit('editor')">{{ k('openDraft') }}</button>
         <button type="button" class="vg-icon-btn vg-icon-btn--sm" :aria-label="k('delete')" :disabled="busy" @click="emit('remove')"><Trash2 :size="14" /></button>
       </span>
     </header>
 
     <div v-if="item.copyError || item.composeError" class="vg-notice vg-notice--danger"><span>{{ item.copyError || item.composeError }}</span><button type="button" class="vg-btn vg-btn--sm" :disabled="busy" @click="redo()"><RefreshCw :size="13" />{{ k('retry') }}</button></div>
+
+    <div v-if="item.liveSwap?.error" class="vg-notice vg-notice--danger"><span>{{ item.liveSwap.error }}</span></div>
+    <div v-else-if="item.liveSwap?.status === 'review' && item.liveSwap.checkedAt" class="vg-notice"><span>{{ k('live.stillWaiting') }}</span></div>
 
     <form v-if="editing && copy" class="bic__form" @submit.prevent="save">
       <p>{{ k('editHint') }}</p>

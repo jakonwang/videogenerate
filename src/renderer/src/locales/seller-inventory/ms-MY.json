@@ -17,7 +17,8 @@
     "productCard": "Membaca data kad produk {detail}",
     "shopDaily": "Membaca metrik harian kedai {detail}",
     "health": "Menyemak kesihatan kedai",
-    "finance": "Membaca penyelesaian {detail}"
+    "finance": "Membaca penyelesaian {detail}",
+    "productImages": "Membaca imej produk {detail}"
   },
   "noShop": "Belum ada kedai. Klik \"Tambah kedai\" dan tampal cookie log masuk yang dieksport daripada Seller Center.",
   "loginExpired": "{shop}: log masuk Seller Center telah tamat tempoh. Klik \"Tampal cookie untuk log masuk\", atau \"Log masuk ke Seller Center\" untuk log masuk terus.",

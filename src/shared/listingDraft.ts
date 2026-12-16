@@ -449,6 +449,11 @@ export function nextListingStage(draft: Pick<ListingDraft, 'stages'>): ListingSt
   return null
 }
 
+/** 没有在做、在发的：可以同步到别的电脑，不会两台一起发 */
+export function listingSettled(draft: Pick<ListingDraft, 'stages' | 'publishes'>): boolean {
+  return !nextListingStage(draft) && !draft.publishes.some((entry) => entry.status === 'queued' || entry.status === 'running')
+}
+
 /* ------------------------------------------------------------------ 页面用 */
 
 export type ListingDraftView = ListingDraft & { status: ListingDraftStatus; checks: ListingCheck[] }

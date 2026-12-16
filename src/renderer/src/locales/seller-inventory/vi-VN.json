@@ -17,7 +17,8 @@
     "productCard": "Đang đọc dữ liệu thẻ sản phẩm {detail}",
     "shopDaily": "Đọc số liệu cửa hàng theo ngày {detail}",
     "health": "Kiểm tra sức khỏe cửa hàng",
-    "finance": "Đọc quyết toán {detail}"
+    "finance": "Đọc quyết toán {detail}",
+    "productImages": "Đọc ảnh sản phẩm {detail}"
   },
   "noShop": "Chưa có cửa hàng. Bấm \"Thêm cửa hàng\" và dán cookie đăng nhập xuất từ Seller Center.",
   "loginExpired": "{shop}: đăng nhập Seller Center đã hết hạn. Bấm \"Dán cookie để đăng nhập\" hoặc \"Đăng nhập Seller Center\" để đăng nhập trực tiếp.",

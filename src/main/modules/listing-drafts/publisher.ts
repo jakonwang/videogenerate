@@ -29,8 +29,9 @@ const text = (value: unknown) => String(value ?? '').trim()
 
 type Shop = Pick<ListingShop, 'shopKey' | 'region'>
 
-async function withSession<T>(shop: Shop, work: (session: SellerSession) => Promise<T>) {
-  const session = new SellerSession({ shopKey: shop.shopKey, region: shop.region }, PUBLISH_PATHS)
+/** paths：别的功能（在售商品换图）用同一套登录和传图时，声明自己要用的接口 */
+export async function withSession<T>(shop: Shop, work: (session: SellerSession) => Promise<T>, paths: readonly string[] = PUBLISH_PATHS) {
+  const session = new SellerSession({ shopKey: shop.shopKey, region: shop.region }, paths)
   try {
     await session.open(CREATE_PAGE)
     return await work(session)
@@ -42,7 +43,7 @@ async function withSession<T>(shop: Shop, work: (session: SellerSession) => Prom
   }
 }
 
-function okOrThrow(json: any, what: string) {
+export function okOrThrow(json: any, what: string) {
   if (json?.code !== 0) throw new Error(`${what}失败：${text(json?.message) || `code ${json?.code}`}`)
   return json
 }
@@ -253,7 +254,7 @@ async function prepareImage(path: string) {
   return { base64: data.toString('base64'), width: info.width, height: info.height }
 }
 
-async function uploadImage(session: SellerSession, path: string, sellerId: string): Promise<SellerImage> {
+export async function uploadImage(session: SellerSession, path: string, sellerId: string): Promise<SellerImage> {
   const prepared = await prepareImage(path)
   const result = (await session.contents.executeJavaScript(`(${SELLER_UPLOAD_SCRIPT})(${JSON.stringify({ base64: prepared.base64, sellerId })})`, true)) as { uri?: string }
   if (!result?.uri) throw new Error('图片传到商家后台失败')

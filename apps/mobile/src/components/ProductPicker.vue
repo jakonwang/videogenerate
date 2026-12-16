@@ -28,7 +28,7 @@ const filtered = computed(() => {
     <div class="sheet-backdrop" @click.self="emit('close')">
       <section class="sheet" role="dialog" aria-modal="true" aria-label="选择商品">
         <header class="sheet__head">
-          <h2>从商品库选择</h2>
+          <h2>从款式库选择</h2>
           <button type="button" class="m-icon-btn" aria-label="关闭" @click="emit('close')"><X :size="20" /></button>
         </header>
         <label class="m-search">

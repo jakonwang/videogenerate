@@ -9,7 +9,7 @@ const { join } = require('node:path')
 const { _electron: electron } = require('playwright')
 
 const ROUTES = [
-  '/home', '/inbox', '/product-research', '/clone', '/plugins/tiktok-creative-studio', '/plugins/live-photo-generator',
+  '/home', '/launch', '/launch?pane=analysis', '/launch?pane=new', '/launch?pane=brand', '/launch?pane=publish', '/shops', '/inbox', '/product-research', '/clone', '/plugins/tiktok-creative-studio', '/plugins/live-photo-generator',
   '/production', '/production/create', '/production/tasks', '/publish', '/insights', '/products', '/models', '/asset-library',
   '/templates', '/live-slicer', '/plugins', '/plugins?tab=installed', '/plugins/product-replacement', '/plugins/product-watermark',
   '/plugins/product-image-materials', '/plugins/video-parser-download', '/plugins/video-batch-subtitle', '/plugins/video-batch-watermark',

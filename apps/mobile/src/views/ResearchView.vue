@@ -96,7 +96,7 @@ async function addPicked(item: ResearchItem) {
   adding.value = item.id
   try {
     await addResearchToLibrary(item)
-    toast('已加入商品库')
+    toast('已加入款式库')
   } catch (error) {
     toast(errorMessage(error))
   } finally {
@@ -156,7 +156,7 @@ onBeforeUnmount(() => document.removeEventListener('visibilitychange', onVisible
 
 <template>
   <template v-if="inWebShell">
-    <PageHeader title="选品" :icon="ScanSearch" description="手机 App 按销量采集的抖音商品会同步到这里；挑中的一键加入商品库，再去复刻或做素材。" />
+    <PageHeader title="选品" :icon="ScanSearch" description="手机 App 按销量采集的抖音商品会同步到这里；挑中的一键加入款式库，再去复刻或做素材。" />
     <main class="vg-page rs" data-testid="web-research">
       <div class="vg-notice vg-notice--accent"><Smartphone :size="14" /> 采集需要在手机上操作抖音：打开 KLIPMILL 手机版 → 选品，输入关键词按销量采集，完成后结果自动出现在这里。</div>
       <div v-if="tasks.length" class="rs-body">
@@ -188,8 +188,8 @@ onBeforeUnmount(() => document.removeEventListener('visibilitychange', onVisible
                   <td class="rs-price">{{ item.priceText || '-' }}</td>
                   <td class="rs-sales">{{ formatSales(item.salesValue, item.salesText) }}</td>
                   <td class="rs-actions">
-                    <button v-if="item.productId" type="button" class="vg-btn vg-btn--xs" @click="addPicked(item)"><Check :size="13" /> 已在商品库</button>
-                    <button v-else type="button" class="vg-btn vg-btn--xs vg-btn--primary" :disabled="adding === item.id" data-testid="research-add" @click="addPicked(item)"><Plus :size="13" /> 加入商品库</button>
+                    <button v-if="item.productId" type="button" class="vg-btn vg-btn--xs" @click="addPicked(item)"><Check :size="13" /> 已在款式库</button>
+                    <button v-else type="button" class="vg-btn vg-btn--xs vg-btn--primary" :disabled="adding === item.id" data-testid="research-add" @click="addPicked(item)"><Plus :size="13" /> 加入款式库</button>
                   </td>
                 </tr>
               </tbody>

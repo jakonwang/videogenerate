@@ -17,7 +17,8 @@
     "productCard": "商品カードのデータを読み込み中 {detail}",
     "shopDaily": "ショップの日次データを読み込み中 {detail}",
     "health": "ショップの健全性を確認中",
-    "finance": "決済データを読み込み中 {detail}"
+    "finance": "決済データを読み込み中 {detail}",
+    "productImages": "商品画像を読み込み中 {detail}"
   },
   "noShop": "ショップがまだありません。「ショップを追加」をクリックし、Seller Centerからエクスポートしたログイン用Cookieを貼り付けてください。",
   "loginExpired": "{shop}：Seller Centerのログインが期限切れです。「Cookieを貼り付けてログイン」をクリックするか、「Seller Centerにログイン」から直接ログインしてください。",

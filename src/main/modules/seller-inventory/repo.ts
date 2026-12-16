@@ -57,12 +57,27 @@ CREATE INDEX IF NOT EXISTS idx_si_product_cards_date ON si_product_cards(shop_ke
 CREATE TABLE IF NOT EXISTS si_product_card_fetch (id TEXT PRIMARY KEY, shop_key TEXT NOT NULL, date TEXT NOT NULL, fetched_at INTEGER NOT NULL, rows INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS si_reports (id TEXT PRIMARY KEY, date TEXT NOT NULL, created_at INTEGER NOT NULL, payload TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS idx_si_reports_date ON si_reports(date, created_at);
+CREATE TABLE IF NOT EXISTS si_products (
+  id TEXT PRIMARY KEY, platform TEXT NOT NULL, shop_key TEXT NOT NULL, product_id TEXT NOT NULL, status TEXT NOT NULL,
+  price REAL, stock INTEGER NOT NULL, info INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL DEFAULT 0, changed_at INTEGER NOT NULL DEFAULT 0,
+  image_uri TEXT NOT NULL DEFAULT '', images_at INTEGER NOT NULL DEFAULT 0,
+  code TEXT NOT NULL DEFAULT '', codes TEXT NOT NULL DEFAULT '', via TEXT NOT NULL DEFAULT '', conflict TEXT NOT NULL DEFAULT '',
+  views INTEGER, sold INTEGER, search TEXT NOT NULL DEFAULT '', title TEXT NOT NULL DEFAULT '', thumb TEXT NOT NULL DEFAULT '', payload TEXT NOT NULL
+);
+-- 筛选、搜索、排序用到的列都在索引里：两万个商品也不用去翻大字段
+CREATE INDEX IF NOT EXISTS idx_si_products_scan ON si_products(shop_key, status, info, stock, views, sold, code, price, changed_at, created_at, platform, id, search);
+CREATE TABLE IF NOT EXISTS si_product_codes (product_key TEXT NOT NULL, code TEXT NOT NULL, price REAL, stock INTEGER NOT NULL, PRIMARY KEY (product_key, code));
+CREATE INDEX IF NOT EXISTS idx_si_product_codes_code ON si_product_codes(code);
+CREATE TABLE IF NOT EXISTS si_image_hash (uri TEXT PRIMARY KEY, hash TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS si_identity (key TEXT PRIMARY KEY, decision TEXT NOT NULL, updated_at INTEGER NOT NULL);
 `
 
 let database: Database | null = null
 let databasePath = ''
 /** Bumped on every write; computed views are cached until it changes. */
 let dataVersion = 0
+/** 手工绑定的款号改了：店铺商品要重新认款号 */
+let mappingVersion = 0
 
 /** Counts writes: any statement run through `run` changes the data. */
 function tracked(handle: Database): Database {
@@ -112,7 +127,10 @@ function parse<T>(row: unknown): T {
   return JSON.parse(String((row as { payload: string }).payload)) as T
 }
 
-function transaction(run: () => void) {
+/** 店铺商品（store-products/repo.ts）和这里共用一个库 */
+export const sellerInventoryDatabase = () => db()
+
+export function transaction(run: () => void) {
   const handle = db()
   handle.exec('BEGIN')
   try {
@@ -127,6 +145,10 @@ function transaction(run: () => void) {
 export const sellerInventoryRepo = {
   version() {
     return dataVersion
+  },
+
+  mappingVersion() {
+    return mappingVersion
   },
 
   /** Closes the handle; tests point the data dir somewhere else between runs. */
@@ -358,19 +380,28 @@ export const sellerInventoryRepo = {
 
   // ===== Mappings =====
   listMappings() {
-    const rows = db().prepare('SELECT sku_key, code FROM si_mappings').all() as Array<{ sku_key: string; code: string }>
+    const rows = db().prepare('SELECT sku_key, code FROM si_mappings WHERE code <> \'\'').all() as Array<{ sku_key: string; code: string }>
     return new Map(rows.map((row) => [row.sku_key, row.code]))
   },
 
+  /** 同步用：带修改时间；code 为空 = 取消了绑定 */
+  mappingRows() {
+    const rows = db().prepare('SELECT sku_key, code, updated_at FROM si_mappings').all() as Array<{ sku_key: string; code: string; updated_at: number }>
+    return rows.map((row) => ({ skuKey: row.sku_key, code: row.code, updatedAt: Number(row.updated_at) }))
+  },
+
   setMappings(entries: Array<{ skuKey: string; code: string }>) {
+    mappingVersion += 1
     const upsert = db().prepare('INSERT OR REPLACE INTO si_mappings (sku_key, code, updated_at) VALUES (?, ?, ?)')
-    const remove = db().prepare('DELETE FROM si_mappings WHERE sku_key = ?')
-    transaction(() => {
-      for (const entry of entries) {
-        if (entry.code) upsert.run(entry.skuKey, entry.code, Date.now())
-        else remove.run(entry.skuKey)
-      }
-    })
+    // 取消绑定也留一条空的，别的电脑才知道是取消了
+    transaction(() => { for (const entry of entries) upsert.run(entry.skuKey, entry.code || '', Date.now()) })
+  },
+
+  /** 云同步写进来的：时间照旧 */
+  applyMappings(entries: Array<{ skuKey: string; code: string; updatedAt: number }>) {
+    mappingVersion += 1
+    const upsert = db().prepare('INSERT OR REPLACE INTO si_mappings (sku_key, code, updated_at) VALUES (?, ?, ?)')
+    transaction(() => { for (const entry of entries) upsert.run(entry.skuKey, entry.code, entry.updatedAt) })
   },
 
   // ===== SKU settings =====

@@ -510,7 +510,7 @@ onBeforeUnmount(() => clearInterval(timer))
             <div class="ts-form__row" data-testid="muse-details">
               <span class="ts-form__label">{{ m('商品细节图') }}</span>
               <div class="ts-form__control">
-                <div class="ts-seg" role="group" :aria-label="m('商品细节图')"><button type="button" :class="{ 'is-on': !form.useProductImages }" :aria-pressed="!form.useProductImages" @click="form.useProductImages = false">{{ m('不用商品库图片') }}</button><button type="button" :class="{ 'is-on': form.useProductImages }" :aria-pressed="form.useProductImages" data-testid="muse-use-product-images" @click="form.useProductImages = true">{{ m('用商品库图片') }}</button></div>
+                <div class="ts-seg" role="group" :aria-label="m('商品细节图')"><button type="button" :class="{ 'is-on': !form.useProductImages }" :aria-pressed="!form.useProductImages" @click="form.useProductImages = false">{{ m('不用款式库图片') }}</button><button type="button" :class="{ 'is-on': form.useProductImages }" :aria-pressed="form.useProductImages" data-testid="muse-use-product-images" @click="form.useProductImages = true">{{ m('用款式库图片') }}</button></div>
                 <div v-if="!styleReference" class="ts-refs mu-details">
                   <figure v-for="path in form.detailImagePaths" :key="path" class="ts-ref" :title="path">
                     <img :src="previewSrc(path, 160)" :alt="m('商品细节图')" loading="lazy" />
@@ -519,7 +519,7 @@ onBeforeUnmount(() => clearInterval(timer))
                   <button v-if="form.detailImagePaths.length < MAX_DETAILS" type="button" class="ts-ref ts-ref--add" data-testid="muse-pick-details" @click="pickDetails"><span><Plus :size="18" /></span><small>{{ m('上传细节图') }}</small></button>
                 </div>
                 <small v-if="form.useProductImages && !styleReference && !form.productId" class="ts-form__hint">{{ m('请先在上面选择商品') }}</small>
-                <small v-else class="ts-form__hint">{{ styleReference ? m('可选。每个商品的视频各带自己的商品库图片，最多 4 张') : m('可选。仍是每张参考图生成 1 条；这批每条都会带上这些图（最多 4 张），请只放同一个商品') }}</small>
+                <small v-else class="ts-form__hint">{{ styleReference ? m('可选。每个商品的视频各带自己的款式库图片，最多 4 张') : m('可选。仍是每张参考图生成 1 条；这批每条都会带上这些图（最多 4 张），请只放同一个商品') }}</small>
               </div>
             </div>
             <div v-if="swaps" class="ts-form__row">

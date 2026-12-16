@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { Clapperboard, LoaderCircle, Megaphone, X } from 'lucide-vue-next'
+import { Clapperboard, LoaderCircle, Megaphone, Package, X } from 'lucide-vue-next'
 import type { StyleAction, StyleBaseline, StyleRow } from '../../../../../shared/styleBoard'
 import ProductStyleStats from '../../components/product/ProductStyleStats.vue'
 import { formatMoney } from '../product-research/productResearchUtils'
@@ -14,6 +14,7 @@ const emit = defineEmits<{ close: []; changed: [] }>()
 const { t, locale } = useI18n()
 const router = useRouter()
 const busy = ref(false)
+const hasStore = Boolean(window.api.storeProducts)
 const error = ref('')
 
 const money = (value: number | undefined) => (value === undefined ? '—' : formatMoney(value, props.currency))
@@ -87,6 +88,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           </ul>
           <div class="sbd__btns">
             <button type="button" class="vg-btn vg-btn--primary" :disabled="busy" data-testid="style-produce" @click="openProduct"><LoaderCircle v-if="busy" :size="14" class="vg-spin" /><Clapperboard v-else :size="14" />{{ row.productId ? t('shops.sb.produce') : t('shops.sb.archiveAndProduce') }}</button>
+            <button v-if="hasStore" type="button" class="vg-btn" data-testid="style-store" @click="router.push({ path: '/launch', query: { q: row.code } })"><Package :size="14" />{{ t('listing.goods.openHere') }}</button>
             <button type="button" class="vg-btn" @click="router.push('/plugins/tiktok-gmv-max-optimizer')"><Megaphone :size="14" />GMV Max</button>
           </div>
           <p v-if="error" class="sbd__error">{{ error }}</p>

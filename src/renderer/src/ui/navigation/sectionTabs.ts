@@ -74,13 +74,13 @@ export const SECTION_GROUPS: SectionGroup[] = [
     ],
   },
   {
-    // 商品管理：只剩商品（「上架」入口已去掉；上架助手的生成能力一键上新 / AI 店长还在用，页面地址保留）
+    // 款式库：自己的款（款号、原图、素材、成本）；店铺里在卖的商品在「商品管理」（/launch）。（「上架」入口已去掉；上架助手的生成能力一键上新 / AI 店长还在用，页面地址保留）
     key: 'products',
     labelKey: 'ai.nav.products',
-    zh: '商品管理',
+    zh: '款式库',
     icon: FolderOpen,
     tabs: [
-      { key: 'products', to: '/products', labelKey: 'ai.nav.tabs.products', zh: '商品', icon: FolderOpen, match: under('/products') },
+      { key: 'products', to: '/products', labelKey: 'ai.nav.tabs.products', zh: '款式', icon: FolderOpen, match: under('/products') },
     ],
   },
   {

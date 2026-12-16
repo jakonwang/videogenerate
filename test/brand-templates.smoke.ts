@@ -5,7 +5,14 @@ import os from 'node:os'
 import path from 'node:path'
 import sharp from 'sharp'
 import { configureAppPathRuntime } from '../src/main/lib/paths'
-import { BUILTIN_BRAND_TEMPLATES, brandCrop, brandImagesPerProduct, buildBrandImagePrompt, buildBrandShots, normalizeBrandCopy, parseBrandAnalysis, parseBrandCheck, parsePolicy } from '../src/shared/brandTemplates'
+import { brandTextPlace } from '../src/main/modules/brand-templates/render'
+import { BUILTIN_BRAND_TEMPLATES, brandCrop, brandImagesPerProduct, buildBrandImagePrompt, buildBrandShots, mergeLiveDescription, mergeLiveImages, normalizeBrandCopy, parseBrandAnalysis, parseBrandCheck, parsePolicy } from '../src/shared/brandTemplates'
+
+// 品牌字不能压住商品：伸到顶部放底部，上下都满就不放
+assert.equal(brandTextPlace(undefined, true), 'top')
+assert.equal(brandTextPlace({ x: 0.25, y: 0.31, w: 0.5, h: 0.48 }, false), 'top')
+assert.equal(brandTextPlace({ x: 0.157, y: 0.114, w: 0.698, h: 0.73 }, true), 'bottom')
+assert.equal(brandTextPlace({ x: 0.291, y: 0.126, w: 0.475, h: 0.753 }, false), 'none')
 
 const ANALYSIS = {
   refs: [2, 9], category: 'necklace', subject: 'gold necklace with one white flower', name: 'Dây chuyền nhành hoa',
@@ -47,6 +54,17 @@ async function main() {
     assert.ok(box.x >= crop.x - 1e-9 && box.x + box.w <= crop.x + crop.size + 1e-9, 'product is not cut')
   }
   assert.equal(brandCrop(undefined).size, 1)
+
+  // 在售商品：新图在前、原图在后、去重、最多 9 张；详情文字不动
+  const pic = (uri: string) => ({ uri, width: 1, height: 2, url: `https://x/${uri}` })
+  const many = Array.from({ length: 9 }, (_, n) => pic(`o${n}`))
+  assert.deepEqual(mergeLiveImages([pic('n1'), pic('o0')], many, true).map((image) => image.uri), ['n1', 'o0', 'o1', 'o2', 'o3', 'o4', 'o5', 'o6', 'o7'])
+  assert.deepEqual(mergeLiveImages([pic('n1')], many, false).map((image) => image.uri), ['n1'])
+  const html = '<p>Chất liệu: bạc</p><p><img src="old1" width="1" height="1"></p><img src="old2">'
+  assert.equal(mergeLiveDescription(html, [pic('n1')], false), '<p>Chất liệu: bạc</p><img src="https://x/n1" width="1" height="2">')
+  assert.ok(mergeLiveDescription(html, [pic('n1')], true).endsWith('height="2"><img src="old1" width="1" height="1"><img src="old2">'))
+  assert.ok(mergeLiveDescription('', [pic('n1')], true).length < 100)
+  assert.throws(() => mergeLiveDescription(`<p>${'a'.repeat(9_990)}</p>`, [pic('n1')], true), /太长/)
 
   // ---- 整条流程
   const root = await mkdtemp(path.join(os.tmpdir(), 'videogenerate-brand-'))
@@ -151,6 +169,119 @@ async function main() {
     await service.remove([one.id])
     assert.equal((await service.state()).items.length, 1)
     assert.ok(!existsSync(path.dirname(path.dirname(swapped.outputs[0].path))), 'files removed with the product')
+
+    // ---- 在售商品：读 → 出图 → 备份 → 提交 → 审核 → 恢复
+    type Shelf = { name: string; images: ReturnType<typeof pic>[]; description: string; price: string; status: number; audit: number }
+    const shelf: Record<string, Shelf> = {}
+    for (const id of ['L1', 'L2', 'L3', 'L4']) shelf[id] = { name: `Vòng cổ ${id}`, images: [pic(`${id}-a`), pic(`${id}-b`)], description: `<p>Chữ ${id}</p><img src="${id}-old">`, price: '99800', status: 4, audit: 3 }
+    const saves: any[] = []
+    const backupAtSave: boolean[] = []
+    let uploads = 0
+    let reject = new Set<string>()
+    let touchPrice = false
+    let loginGone = false
+    const lacking = new Set<string>()
+    setBrandTemplatesTestDependencies({
+      credentials: async () => ({}),
+      chat: async ({ prompt }) => ({ content: /Image 1 is the real product/.test(prompt) ? '{}' : JSON.stringify(ANALYSIS) }),
+      image: async ({ outputPath }) => {
+        await mkdir(path.dirname(outputPath), { recursive: true })
+        await sharp({ create: { width: 1024, height: 1024, channels: 3, background: '#f2ede6' } }).png().toFile(outputPath)
+      },
+      shops: async () => [{ shopKey: 's1', name: 'Lumée VN', region: 'VN', loggedIn: true }, { shopKey: 's2', name: 'TH', region: 'TH', loggedIn: true }],
+      sleep: async () => undefined,
+      seller: {
+        list: async () => ({ total: 4, rows: Object.entries(shelf).map(([productId, item]) => ({ productId, name: item.name, thumb: '', sku: '' })) }),
+        download: async (_url, target) => { await sharp(photo).jpeg().toFile(target) },
+        session: async (_shop, work) => {
+          if (loginGone) throw new Error('这个店铺的商家后台登录过期了，先到「店铺管理」重新登录')
+          return await work({
+            read: async (id) => ({ ...structuredClone(shelf[id]), facts: 'Chất liệu: Bạc', skus: [[id, 'sku', shelf[id].price]], raw: { id } }),
+            missing: async (product) => lacking.has((product.raw as any).id) ? ['原产国'] : [],
+            upload: async () => pic(`new-${(uploads += 1)}`),
+            save: async (input) => {
+              if (reject.has(input.productId)) throw new Error('店铺没收下：违规')
+              backupAtSave.push(existsSync(path.join(root, 'db', 'brand-live-backups.json')))
+              saves.push(input)
+              shelf[input.productId].images = input.images as any
+              if (input.description !== undefined) shelf[input.productId].description = input.description
+              if (touchPrice) shelf[input.productId].price = '1'
+            },
+          })
+        },
+      },
+    })
+    assert.deepEqual((await service.liveShops()).map((shop) => shop.shopKey), ['s1'], 'only Vietnam shops')
+    await assert.rejects(service.create({ items: [{ live: { shopKey: 's2', productId: 'L1' } }], templateIds: ['stone'], shots: ['cover'] }), /越南店铺/)
+    const made = await service.create({ items: ['L1', 'L2', 'L3', 'L4'].map((productId) => ({ live: { shopKey: 's1', productId } })), templateIds: ['stone', 'sage'], shots: ['cover', 'wear'] })
+    await service.idle()
+    const byLive = async (id: string) => (await service.state()).items.find((item) => item.live?.productId === id)!
+    assert.equal((await byLive('L1')).name, 'Vòng cổ L1')
+    assert.equal((await byLive('L1')).sourceImages.length, 2)
+    assert.ok((await byLive('L1')).facts.includes('Bạc'))
+    const idOf = (id: string) => made.find((item) => item.live!.productId === id)!.id
+
+    // 缺必填资料：不传图、不提交，也不留下草稿
+    lacking.add('L1')
+    await service.swapLive({ ids: [idOf('L1')] })
+    await service.idle()
+    assert.match((await byLive('L1')).liveSwap!.error!, /缺少必填资料：原产国/)
+    assert.equal(uploads + saves.length, 0)
+    lacking.clear()
+    await service.swapLive({ ids: [idOf('L1')] })
+    await assert.rejects(service.remove([idOf('L1')]), /正在换到店铺/)
+    await service.idle()
+    assert.equal((await byLive('L1')).liveSwap!.status, 'review')
+    assert.deepEqual(Object.keys(saves[0]).sort(), ['description', 'images', 'productId'], 'nothing but images and details is sent')
+    assert.ok(backupAtSave[0], 'backup is written before submitting')
+    assert.deepEqual(saves[0].images.map((image: any) => image.uri).slice(-2), ['L1-a', 'L1-b'], 'originals follow the new images')
+    assert.equal(saves[0].images.length, 4, 'spare cover is not sent')
+    assert.ok(saves[0].description.startsWith('<p>Chữ L1</p><img') && saves[0].description.endsWith('<img src="L1-old">'))
+    assert.ok((await service.liveProducts('s1')).rows.find((row) => row.productId === 'L1')!.swapped)
+
+    // 审核结果：店里是新图才算好
+    shelf.L1.audit = 1
+    assert.deepEqual(await service.checkLive(), { done: 0, waiting: 1 })
+    shelf.L1.audit = 3
+    assert.deepEqual(await service.checkLive(), { done: 1, waiting: 0 })
+
+    // 再换一次：备份还是最早的原图
+    await service.swapLive({ ids: [idOf('L1')], keepOld: false })
+    await service.idle()
+    assert.equal(saves[1].images.length, 2)
+    await service.restoreLive({ shopKey: 's1', productId: 'L1' })
+    assert.deepEqual(shelf.L1.images.map((image) => image.uri), ['L1-a', 'L1-b'])
+    assert.equal(shelf.L1.description, '<p>Chữ L1</p><img src="L1-old">')
+    assert.equal((await byLive('L1')).liveSwap!.status, 'restored')
+    await assert.rejects(service.restoreLive({ shopKey: 's1', productId: 'L2' }), /没有备份/)
+
+    // 审核中的不碰；连续两个没成就停
+    shelf.L2.audit = 1
+    reject = new Set(['L3'])
+    const sent = saves.length
+    await service.swapLive({ ids: ['L2', 'L3', 'L4'].map(idOf) })
+    await service.idle()
+    assert.ok(/正在审核/.test((await byLive('L2')).liveSwap!.error!))
+    assert.ok(/违规/.test((await byLive('L3')).liveSwap!.error!))
+    assert.ok(/连续两个/.test((await byLive('L4')).liveSwap!.error!))
+    assert.equal(saves.length, sent)
+
+    // 提交后价格变了：马上停
+    reject = new Set()
+    touchPrice = true
+    await service.swapLive({ ids: ['L3', 'L4'].map(idOf) })
+    await service.idle()
+    assert.ok(/价格/.test((await byLive('L3')).liveSwap!.error!))
+    assert.ok(/没动/.test((await byLive('L4')).liveSwap!.error!))
+    loginGone = true
+    await service.swapLive({ ids: [idOf('L4')] })
+    await service.idle()
+    assert.ok(/登录过期/.test((await byLive('L4')).liveSwap!.error!))
+    // 提交出了岔子的也能恢复
+    loginGone = false
+    touchPrice = false
+    await service.restoreLive({ shopKey: 's1', productId: 'L3' })
+    assert.deepEqual(shelf.L3.images.map((image) => image.uri), ['L3-a', 'L3-b'])
 
     // 草稿那一头：主图、详情图换成模板图，水印步骤不动它，原图还能换回来
     const { setListingDraftsTestDependencies } = await import('../src/main/modules/listing-drafts/service')

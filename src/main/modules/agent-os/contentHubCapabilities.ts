@@ -600,7 +600,7 @@ const promoteWinnerBinding: AgentCapabilityBinding = {
     return completed({
       artifactIds,
       logs: [`Promoted ${created} winning products to the product library`],
-      warnings: created ? [] : ['爆品已全部在商品库中，直接沿用已有商品。'],
+      warnings: created ? [] : ['爆品已全部在款式库中，直接沿用已有商品。'],
     })
   },
 }

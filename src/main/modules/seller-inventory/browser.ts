@@ -13,6 +13,7 @@ const ALLOWED_PATHS = [
   '/api/v1/seller/workbench/get_all_sellers',
   '/api/v1/product/local/products/list',
   '/api/v1/product/local/product/skus/list',
+  '/api/v1/product/local/product/get',
   '/api/fulfillment/order/list',
   '/api/v2/insights/seller/ttp/product/sku/list',
   '/api/v2/insights/seller/unified/query/us_overview_stats',
@@ -84,7 +85,7 @@ export class SellerSession {
    * Calls a seller API with the page's own `fetch`, which carries the session cookies and the
    * page's request signing.
    */
-  async api(input: { method: 'GET' | 'POST'; path: string; query?: Record<string, string>; body?: unknown; headers?: Record<string, string>; timeoutMs?: number }) {
+  async api(input: { method: 'GET' | 'POST' | 'PUT'; path: string; query?: Record<string, string>; body?: unknown; headers?: Record<string, string>; timeoutMs?: number }) {
     if (!ALLOWED_PATHS.includes(input.path) && !this.extraPaths.includes(input.path)) throw new Error('SELLER_API_PATH_NOT_ALLOWED')
     const query = new URLSearchParams({ locale: 'vi-VN', language: 'vi-VN', aid: '4068', app_name: 'i18n_ecom_shop', device_platform: 'web', ...(input.query || {}) })
     const request = {
@@ -117,11 +118,11 @@ export class SellerSession {
     const result = await Promise.race([this.contents.executeJavaScript(script, true) as Promise<{ status: number; text: string; url: string }>, hardLimit])
     if (timer) clearTimeout(timer)
     if (isLoginUrl(result.url) || result.status === 401 || result.status === 403) throw new Error('SELLER_LOGIN_REQUIRED')
-    if (result.status !== 200) throw new Error(`SELLER_API_HTTP_${result.status}`)
+    if (result.status !== 200) throw Object.assign(new Error(`SELLER_API_HTTP_${result.status}`), { detail: result.text.slice(0, 400) })
     try {
       return JSON.parse(result.text) as unknown
     } catch {
-      throw new Error('SELLER_API_BAD_JSON')
+      throw Object.assign(new Error('SELLER_API_BAD_JSON'), { detail: result.text.slice(0, 400) })
     }
   }
 

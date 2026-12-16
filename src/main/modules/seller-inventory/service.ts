@@ -25,8 +25,11 @@ import {
   type SiSyncProgress,
   type SiSyncStage,
 } from '../../../shared/sellerInventory'
+import { platformOf, storeProductId } from '../../../shared/shopPlatform'
+import { shopPlatform } from '../shop-platforms'
+import { storeProductsRepo } from '../store-products/repo'
 import { openSellerCenter, SellerSession } from './browser'
-import { parseCompassPage, parseOrderPage, parseProductCardPage, productCardBody, parseProductPage, parseProductSkus, parseSellerId, parseSettlementPage, parseShopHealth, parseShopStatsMulti, shopStatsBodyMulti, toPlatformSku } from './parser'
+import { parseCompassPage, parseOrderPage, parseProductCardPage, productCardBody, parseSellerId, parseSettlementPage, parseShopHealth, parseShopStatsMulti, shopStatsBodyMulti } from './parser'
 import { buildProfitDays, learnFeeRate, profitTotals, type GmvStoreOption, type ShopAdLink, type ShopProfit } from '../../../shared/shopProfit'
 import { gmvAds } from './gmvAds'
 import { analyzeShop, type MorningReport, type ReportSettings, type ShopAnalysis } from '../../../shared/shopAnalysis'
@@ -37,7 +40,6 @@ import { shopMoneyPlan } from '../money/rates'
 import { addTotals, classifyProduct, emptyTotals, PC_NEW_DAYS, PC_VERDICTS, ratesOf, type PcDay, type PcOverview, type PcProduct, type PcRestock, type PcTotals } from '../../../shared/productCards'
 
 const DEFAULT_TZ = 'Asia/Ho_Chi_Minh'
-const PRODUCT_PAGE_SIZE = 50
 const ORDER_PAGE_SIZE = 100
 const COMPASS_PAGE_SIZE = 100
 const MAX_ORDER_PAGES = 800
@@ -91,7 +93,7 @@ async function pool<T, R>(items: T[], limit: number, task: (item: T, index: numb
   return results
 }
 
-type ShopRecord = { id: string; name: string; region: string; loginState: string; timezone?: string; shopId?: string }
+type ShopRecord = { id: string; platform?: string; name: string; region: string; loginState: string; timezone?: string; shopId?: string }
 
 type Dependencies = {
   now: () => number
@@ -194,7 +196,7 @@ function requireShop(shopKey: string) {
 }
 
 function toShop(shop: ShopRecord): SiShop {
-  return { shopKey: shop.id, name: shop.name, region: shop.region, loginState: shop.loginState, timezone: tzOf(shop), state: repo.getShopState(shop.id) }
+  return { shopKey: shop.id, name: shop.name, region: shop.region, loginState: shop.loginState, timezone: tzOf(shop), state: repo.getShopState(shop.id), platform: platformOf(shop) }
 }
 
 function sellerQuery(state: SiShopState, shop: ShopRecord) {
@@ -229,47 +231,37 @@ async function syncAccount(session: Pick<SellerSession, 'open' | 'api'>, shop: S
 }
 
 async function syncProducts(session: Pick<SellerSession, 'api'>, shop: ShopRecord, state: SiShopState, report: (detail: string) => void) {
+  const platform = platformOf(shop)
   const now = deps.now()
-  const rows = new Map<string, ReturnType<typeof toPlatformSku> & object>()
-  const fetchPage = async (page: number) => parseProductPage(await session.api({
-    method: 'GET',
-    path: '/api/v1/product/local/products/list',
-    query: { ...sellerQuery(state, shop), profile: '1', tab_id: '1', page_number: String(page), page_size: String(PRODUCT_PAGE_SIZE), sku_number: '1', product_sort_fields: '3', product_sort_types: '0' },
-  }))
-  const first = await fetchPage(1)
-  const pageCount = Math.min(400, Math.max(1, Math.ceil(first.total / PRODUCT_PAGE_SIZE)))
-  const rest = await pool(Array.from({ length: pageCount - 1 }, (_, index) => index + 2), CONCURRENCY, async (page) => {
-    const parsed = await fetchPage(page)
-    report(`${Math.min(first.total, page * PRODUCT_PAGE_SIZE)}/${first.total}`)
-    return parsed
-  })
-  const products = [first, ...rest].flatMap((page) => page.products)
-  report(`${products.length}/${first.total}`)
-  // Products with more SKUs than the list shows are expanded, a few at a time.
-  // Products with several variants are read one by one; show that progress too, so it never looks stuck.
-  const variantTotal = products.filter(({ skus, totalSkuCount }) => totalSkuCount > skus.length).length
-  let variantDone = 0
-  const expanded = await pool(products, CONCURRENCY, async ({ product, skus, totalSkuCount }) => {
-    if (totalSkuCount <= skus.length) return skus
-    const full = parseProductSkus(await session.api({
-      method: 'GET',
-      path: '/api/v1/product/local/product/skus/list',
-      query: { ...sellerQuery(state, shop), product_id: String(product.product_id), tab_id: '1', is_online_version: 'true', need_dt_warehouse: 'false', sku_fetch_condition: '2' },
-    }))
-    variantDone += 1
-    report(`${products.length}/${first.total} · ${variantDone}/${variantTotal}`)
-    return full
-  })
-  products.forEach(({ product }, index) => {
-    for (const sku of expanded[index]) {
-      const row = toPlatformSku(shop.id, product, sku, now)
-      if (row) rows.set(row.id, row)
+  const context = { shop: { shopKey: shop.id, region: shop.region, timezone: tzOf(shop), sellerId: state.sellerId }, session, now, report }
+  const { products, skus, partial } = await shopPlatform(platform).readProducts(context)
+  repo.upsertPlatformSkus(skus)
+  repo.prunePlatformSkus(shop.id, new Set(skus.map((sku) => sku.id)))
+  storeProductsRepo.replaceShop({ platform, shopKey: shop.id, products, now, keepDrafts: partial })
+  state.productCount = products.filter((product) => product.status !== 'draft').length
+  state.skuCount = skus.length
+}
+
+/** 列表接口只给第 1 张主图：其余的在同步最后慢慢补，一次补一部分，先补看的人多的 */
+async function syncProductImages(session: Pick<SellerSession, 'api'>, shop: ShopRecord, state: SiShopState, automatic: boolean, report: (detail: string) => void) {
+  const platform = platformOf(shop)
+  const wanted = storeProductsRepo.missingImages(shop.id, automatic ? 100 : 400)
+  const context = { shop: { shopKey: shop.id, region: shop.region, timezone: tzOf(shop), sellerId: state.sellerId }, session, now: deps.now() }
+  let done = 0
+  let failed = 0
+  await pool(wanted, CONCURRENCY, async (productId) => {
+    // 连着失败说明接口有问题，别一直敲
+    if (failed >= 8) return
+    try {
+      storeProductsRepo.saveImages(storeProductId(platform, shop.id, productId), await shopPlatform(platform).readImages(context, productId), deps.now())
+      failed = 0
+    } catch (error) {
+      if (String((error as Error)?.message || error).includes('SELLER_LOGIN_REQUIRED')) throw error
+      failed += 1
     }
+    done += 1
+    report(`${done}/${wanted.length}`)
   })
-  repo.upsertPlatformSkus([...rows.values()])
-  repo.prunePlatformSkus(shop.id, new Set(rows.keys()))
-  state.productCount = products.length
-  state.skuCount = rows.size
 }
 
 async function syncOrders(session: Pick<SellerSession, 'api'>, shop: ShopRecord, state: SiShopState, settings: SiSettings, report: (detail: string) => void) {
@@ -1048,7 +1040,7 @@ export const sellerInventoryService = {
     return results
   },
 
-  async syncShop(shopKey: string, stages: SiSyncStage[] = ['account', 'products', 'orders', 'compass', 'productCard', 'health', 'finance', 'shopDaily'], automatic = false): Promise<SiSyncProgress> {
+  async syncShop(shopKey: string, stages: SiSyncStage[] = ['account', 'products', 'orders', 'compass', 'productCard', 'health', 'finance', 'shopDaily', 'productImages'], automatic = false): Promise<SiSyncProgress> {
     const shop = requireShop(shopKey)
     if (progress.get(shopKey)?.status === 'running') throw new Error('SELLER_INVENTORY_SYNC_RUNNING')
     const job: SiSyncProgress = { shopKey, status: 'running', startedAt: deps.now(), automatic }
@@ -1088,6 +1080,7 @@ export const sellerInventoryService = {
       await step('productCard', '/compass/single-product-card', () => syncProductCards(session, shop, state, settings, report('productCard')))
       // Settlements are the slowest and only feed profit, so they come last.
       await step('finance', null, () => syncFinance(session, shop, state, report('finance')))
+      await step('productImages', null, () => syncProductImages(session, shop, state, automatic, report('productImages')))
       state.stageErrors = Object.keys(stageErrors).length ? stageErrors : undefined
       state.lastSyncAt = deps.now()
       state.lastSyncError = undefined

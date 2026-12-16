@@ -218,9 +218,9 @@ export function candidatesFromResearch(input: {
         title: `上新「${item.title.slice(0, 40)}」`,
         reason: `选品方案「${item.schemeName || '未命名'}」里你标成了候选${item.priceText ? `，售价 ${item.priceText}` : ''}${item.salesText ? `，销量 ${item.salesText}` : ''}。会生成主图、上架文案和投放视频，上到 ${markets.join('、')}。`,
         priority: 2.8,
-        guard: '一键上新只做商品资料和视频草稿，不会自动上架到店铺',
+        guard: '上新只做商品资料和视频草稿，不会自动上架到店铺',
         undoable: false,
-        route: '/launch',
+        route: '/launch?pane=jobs',
         payload: { type: 'launch' as const, resultId: item.resultId, imagePath: item.imagePath, name: item.title, price: item.priceText, markets },
         evidence: {
           metrics: [item.priceText ? { label: '售价', value: item.priceText } : null, item.salesText ? { label: '销量', value: item.salesText } : null, { label: '市场', value: markets.join('、') }].filter(Boolean) as AiManagerEvidence['metrics'],

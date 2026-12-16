@@ -60,7 +60,7 @@ async function onFile(event: Event) {
       </div>
     </div>
     <div class="source__actions">
-      <button type="button" class="m-btn" @click="picking = true"><Boxes :size="18" /> 从商品库选</button>
+      <button type="button" class="m-btn" @click="picking = true"><Boxes :size="18" /> 从款式库选</button>
       <button type="button" class="m-btn" :disabled="uploading" @click="input?.click()">
         <LoaderCircle v-if="uploading" :size="18" class="m-spin" /><ImagePlus v-else :size="18" /> {{ isWeb ? '上传图片' : '拍照 / 相册' }}
       </button>

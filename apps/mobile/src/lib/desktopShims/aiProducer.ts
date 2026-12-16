@@ -10,7 +10,7 @@ const RECIPES: Record<string, string> = {
   'product-content-pack': '一个商品，一套内容：选商品和参考视频，自动复刻成片，并把分镜做成图生视频 / 创意短视频',
   'scene-images': '场景图批量出片：把好看的场景图换成我的商品，批量出短视频 / 图生视频',
   'follow-viral': '跟拍一条爆款：贴爆款链接，自动解析下载，为每个商品复刻一条',
-  'research-winners': '爆品转商品：把选品方案里测款结论为「爆品」的商品建入商品库',
+  'research-winners': '爆品转商品：把选品方案里测款结论为「爆品」的商品建入款式库',
   'import-link': '贴链接建商品：贴一个商品页链接，自动读取标题和主图创建商品',
   'publish-approved': '通过的内容排期发布：把审核通过的视频生成发布草稿',
 }

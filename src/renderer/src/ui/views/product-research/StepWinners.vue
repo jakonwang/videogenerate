@@ -81,7 +81,7 @@ async function addToLibrary(resultIds: string[]) {
     const result = resultMap.value.get(id)
     return result && !inLibrary(result)
   })
-  if (!pending.length) { ws.notify('所选商品已全部在商品库中'); return }
+  if (!pending.length) { ws.notify('所选商品已全部在款式库中'); return }
   adding.value = pending
   let created = 0
   for (const id of pending) {
@@ -109,11 +109,11 @@ async function addToLibrary(resultIds: string[]) {
       if (edit?.code) libraryCodes.value.add(edit.code)
       created += 1
     } catch (error) {
-      ws.notify(`「${result.title.slice(0, 20)}」加入商品库失败：${codeError(error)}`, 'error')
+      ws.notify(`「${result.title.slice(0, 20)}」加入款式库失败：${codeError(error)}`, 'error')
     }
   }
   adding.value = []
-  if (created) ws.notify(`已将 ${created} 个商品加入商品库`, 'success')
+  if (created) ws.notify(`已将 ${created} 个商品加入款式库`, 'success')
 }
 
 async function completeScheme() {
@@ -143,7 +143,7 @@ onMounted(loadLibrary)
         <p>根据直播测试结论，分层输出爆款商品结果。</p>
         <div class="prd-section-head__right">
           <button class="prd-btn prd-btn--outline" :disabled="completing" @click="completeScheme"><Loader2 v-if="completing" :size="14" class="prd-spin" /><Save v-else :size="14" />保存商品方案</button>
-          <button class="prd-btn prd-btn--outline" :disabled="!tiers.excellent.length || adding.length > 0" @click="addToLibrary(tiers.excellent.map((item) => item.record.resultId))"><PackagePlus :size="14" />爆款加入商品库</button>
+          <button class="prd-btn prd-btn--outline" :disabled="!tiers.excellent.length || adding.length > 0" @click="addToLibrary(tiers.excellent.map((item) => item.record.resultId))"><PackagePlus :size="14" />爆款加入款式库</button>
           <button class="prd-btn prd-btn--outline" @click="exportAll"><Download :size="14" />导出结果</button>
         </div>
       </div>
@@ -181,9 +181,9 @@ onMounted(loadLibrary)
               <td><span class="sw-advice">{{ adviceFor(record.conclusion as Conclusion, ratio(record.orders, record.clicks)) }}</span></td>
               <td class="center nowrap">
                 <template v-if="record.conclusion === 'excellent' || record.conclusion === 'potential'">
-                  <span v-if="inLibrary(result)" class="prd-pill prd-pill--green"><Check :size="11" />已在商品库</span>
+                  <span v-if="inLibrary(result)" class="prd-pill prd-pill--green"><Check :size="11" />已在款式库</span>
                   <button v-else class="prd-btn prd-btn--xs prd-btn--soft" :disabled="adding.includes(record.resultId) || !result" @click="addToLibrary([record.resultId])">
-                    <Loader2 v-if="adding.includes(record.resultId)" :size="11" class="prd-spin" /><PackagePlus v-else :size="11" />加入商品库
+                    <Loader2 v-if="adding.includes(record.resultId)" :size="11" class="prd-spin" /><PackagePlus v-else :size="11" />加入款式库
                   </button>
                 </template>
                 <button v-else class="prd-btn prd-btn--xs prd-btn--outline" @click="ws.goStep(4)"><Pencil :size="11" />调整结论</button>

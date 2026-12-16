@@ -48,6 +48,7 @@ import { defaultTemplateStore, fromSyncTemplate, toSyncTemplate, type TemplateLi
 import { mergeProductDesktopFields, productDesktopFields, productDesktopFilePaths, type ProductFileKey } from './productBridge'
 import { brandDirection, defaultBrandStore, toSyncBrand, type BrandLink, type BrandStore } from './brandBridge'
 import { fromSyncProfile, profileAction, toSyncProfile, type SyncSourcingProfile } from './sourcingBridge'
+import { emptyStoreSync, syncStore, type StoreSyncState } from './storeBridge'
 import { defaultCreativeService, reportFingerprint, requestState, shotState, type CreativeService } from './creativeBridge'
 import { defaultCloneStore, syncCloneWorkspaces, type CloneIdMaps, type CloneStore } from './cloneBridge'
 import type { Product, ProductImageAsset } from '../products/types'
@@ -101,6 +102,8 @@ type SyncStateFile = {
   creativeQueue?: SyncChange[]
   /** 爆款画像：画像 id → 两边对齐时的版本 */
   sourcingProfiles?: Record<string, BrandLink>
+  /** 商品管理：品牌模板、上架草稿、款号 */
+  store?: StoreSyncState
   /** 品牌记忆上次两边对齐时的版本 */
   brand?: BrandLink
   /** 商品记忆：云端商品 id → 两边对齐时的版本 */
@@ -895,6 +898,19 @@ async function syncSourcingProfiles(session: Session, state: SyncStateFile): Pro
   return pulled
 }
 
+/** 商品管理的数据（品牌模板、上架草稿、款号和同款判断），见 ./storeBridge.ts */
+async function syncStoreData(session: Session, state: SyncStateFile): Promise<number> {
+  const products = state.links.products
+  return await syncStore({
+    client: { pull: (since, collections) => session.client.sync.pull(since, collections), push: (changes) => session.client.sync.push(changes) },
+    canWrite: session.canWrite,
+    upload: (path) => uploadLocalImage(session, state, path),
+    download: (ref) => downloadImage(session, state, ref),
+    productToCloud: (id) => Object.entries(products).find(([, link]) => link.localId === id)?.[0],
+    productFromCloud: (id) => products[id]?.localId,
+  }, (state.store ??= emptyStoreSync()))
+}
+
 /**
  * 竞品雷达：账号列表 + 爆款整份一条记录，谁后改谁为准。
  * 电脑开着时网页的操作都转给电脑做，所以两边同时改的情况很少；电脑关着时网页直接改云端这条。
@@ -1628,6 +1644,10 @@ async function runOnce(): Promise<CloudSyncStatus> {
     })
     status.pulled += await syncRadar(session).catch((error) => {
       console.warn('[cloud-sync] 竞品雷达同步失败', (error as Error).message)
+      return 0
+    })
+    status.pulled += await syncStoreData(session, state).catch((error) => {
+      console.warn('[cloud-sync] 商品管理数据同步失败', (error as Error).message)
       return 0
     })
     // After products / models, so projects can find them by their local ids.

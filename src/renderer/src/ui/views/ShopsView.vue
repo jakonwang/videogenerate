@@ -13,6 +13,8 @@ import StyleBoardPanel from './shops/StyleBoardPanel.vue'
 import { findingText } from '../../../../shared/shopReportText'
 import ShopReportDialog from './shops/ShopReportDialog.vue'
 import { change, fmtChange, fmtMoney, fmtMoneyIn, fmtNumber, fmtPercent } from './shops/shopFormat'
+import ShopGoodsLine from './product-manage/ShopGoodsLine.vue'
+import type { StoreShop } from '../../../../shared/storeProducts'
 import { useSyncWatcher } from './shops/useSyncWatcher'
 import { freshnessText, friendlyStageError, friendlySyncError } from '../../../../shared/sellerSyncText'
 
@@ -29,8 +31,19 @@ type ShopsTab = 'business' | 'products' | 'live' | 'accounts'
 function tabOf(value: unknown): ShopsTab {
   return value === 'accounts' || value === 'products' || (value === 'live' && hasLive) ? value : 'business'
 }
+/** 电脑上商品分析已经搬到「商品管理」；网页版没有店铺商品，还留在这里 */
+const productsMoved = Boolean(window.api.storeProducts)
 const tab = ref<ShopsTab>(tabOf(route.query.tab))
+watch(() => [route.path, route.query.tab], ([path, value]) => {
+  if (productsMoved && path === '/shops' && value === 'products') void router.replace('/launch?pane=analysis')
+}, { immediate: true })
 const overview = ref<ShopsOverview | null>(null)
+/** 每个店的商品数，点了去「商品管理」 */
+const goods = ref(new Map<string, StoreShop>())
+async function loadGoods() {
+  if (!window.api.storeProducts) return
+  goods.value = new Map((await window.api.storeProducts.shops().catch(() => [])).map((shop) => [shop.shopKey, shop]))
+}
 const loading = ref(false)
 const errorText = ref('')
 const notice = ref<{ tone: 'accent' | 'warning' | 'danger'; text: string } | null>(null)
@@ -134,6 +147,7 @@ async function load() {
   loading.value = true
   try {
     overview.value = await api.getShopsOverview()
+    void loadGoods()
     errorText.value = ''
     void markLoaded()
   } catch (error) {
@@ -178,7 +192,7 @@ onBeforeUnmount(() => clearInterval(clock))
 
     <nav class="vg-tabs shops-view__tabs">
       <button type="button" class="vg-tabs__btn" :class="{ 'is-active': tab === 'business' }" data-testid="shops-tab-business" @click="tab = 'business'">{{ t('shops.tabBusiness') }}</button>
-      <button type="button" class="vg-tabs__btn" :class="{ 'is-active': tab === 'products' }" data-testid="shops-tab-products" @click="tab = 'products'">{{ t('shops.tabProducts') }}</button>
+      <button v-if="!productsMoved" type="button" class="vg-tabs__btn" :class="{ 'is-active': tab === 'products' }" data-testid="shops-tab-products" @click="tab = 'products'">{{ t('shops.tabProducts') }}</button>
       <button v-if="hasLive" type="button" class="vg-tabs__btn" :class="{ 'is-active': tab === 'live' }" data-testid="shops-tab-live" @click="tab = 'live'">{{ t('shops.live.tab') }}</button>
       <button type="button" class="vg-tabs__btn" :class="{ 'is-active': tab === 'accounts' }" data-testid="shops-tab-accounts" @click="tab = 'accounts'">{{ t('shops.tabAccounts') }}</button>
     </nav>
@@ -279,6 +293,7 @@ onBeforeUnmount(() => clearInterval(clock))
               </div>
             </dl>
 
+            <ShopGoodsLine :shop="goods.get(card.shop.shopKey)" />
             <footer class="shop-biz__foot">
               <span v-for="(item, index) in notes(card).slice(0, 3)" :key="index" class="shop-biz__issue" :class="`is-${item.tone}`" :title="item.title || item.text">
                 <i></i><span class="vg-ellipsis">{{ item.text }}</span>

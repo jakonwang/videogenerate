@@ -102,6 +102,42 @@ export type BrandShotState = {
   box?: BrandBox
 }
 
+/** 店铺里正在卖的商品 */
+export type BrandLiveRef = { shopKey: string; shopName: string; region: string; productId: string }
+export type BrandLiveRow = { productId: string; name: string; thumb: string; sku: string; swapped?: boolean; /** 换不了：info = 缺必填资料，draft = 有没提交完的修改 */ block?: 'info' | 'draft' }
+/** review = 已提交，等 TikTok 审核；done = 店铺里已经是新图；restored = 已提交换回原图 */
+export type BrandLiveSwap = { status: 'queued' | 'running' | 'review' | 'done' | 'failed' | 'restored'; keepOld: boolean; at: number; error?: string; checkedAt?: number }
+
+export type BrandSellerImage = { uri: string; width: number; height: number; url?: string }
+export const BRAND_LIVE_MAX_MAIN = 9
+export const BRAND_LIVE_MAX_DETAIL = 30
+export const BRAND_LIVE_MAX_HTML = 10_000
+
+/** 新图在前，原来的接在后面（TikTok 主图最多 9 张） */
+export function mergeLiveImages(next: BrandSellerImage[], old: BrandSellerImage[], keepOld: boolean): BrandSellerImage[] {
+  const seen = new Set<string>()
+  return [...next, ...(keepOld ? old : [])].filter((image) => image.uri && !seen.has(image.uri) && seen.add(image.uri)).slice(0, BRAND_LIVE_MAX_MAIN)
+}
+
+/** 详情：原来的文字一个不动留在最上面，接着新图，最后是原来的图（可选） */
+export function mergeLiveDescription(html: string, next: BrandSellerImage[], keepOld: boolean): string {
+  const oldImages = html.match(/<img\b[^>]*>/gi) || []
+  let words = html.replace(/<img\b[^>]*>/gi, '')
+  for (let before = ''; before !== words; ) {
+    before = words
+    words = words.replace(/<(p|div|span|strong|b|em|figure|li|ul|ol)\b[^>]*>(?:\s|&nbsp;|<br\s*\/?>)*<\/\1>/gi, '')
+  }
+  let out = words.trim() + next.map((image) => `<img src="${image.url}" width="${image.width}" height="${image.height}">`).join('')
+  if (next.length > BRAND_LIVE_MAX_DETAIL || out.length > BRAND_LIVE_MAX_HTML) throw new Error('原来的详情文字太长，加上新图超过 TikTok 的限制，请到商家后台删短一点')
+  let count = next.length
+  for (const image of keepOld ? oldImages : []) {
+    if (count >= BRAND_LIVE_MAX_DETAIL || out.length + image.length > BRAND_LIVE_MAX_HTML) break
+    out += image
+    count += 1
+  }
+  return out
+}
+
 export type BrandOutput = { key: string; kind: 'main' | 'detail'; path: string }
 export type BrandItemStatus = 'queued' | 'running' | 'done' | 'partial' | 'failed'
 
@@ -109,6 +145,8 @@ export type BrandItem = {
   id: string
   draftId?: string
   productId?: string
+  live?: BrandLiveRef
+  liveSwap?: BrandLiveSwap
   name: string
   /** 用户给的图，最多 6 张 */
   sourceImages: string[]
@@ -136,7 +174,7 @@ export type BrandItemView = BrandItem & { status: BrandItemStatus }
 export type BrandTemplatesState = { kit: BrandKit; templates: BrandTemplate[]; items: BrandItemView[] }
 
 export type BrandCreateInput = {
-  items: Array<{ draftId?: string; productId?: string; name?: string; imagePaths?: string[]; facts?: string }>
+  items: Array<{ draftId?: string; productId?: string; live?: { shopKey: string; productId: string }; name?: string; imagePaths?: string[]; facts?: string }>
   templateIds: string[]
   shots: BrandShot[]
   giftBox?: boolean

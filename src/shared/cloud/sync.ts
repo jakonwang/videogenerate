@@ -78,6 +78,12 @@ export const SYNC_COLLECTIONS = {
   competitorRadar: 'competitor-radar',
   /** 按爆款挑货源的爆款画像（每个画像一条，样图是云端文件；挑款记录不同步，见 cloud-sync/sourcingBridge.ts） */
   sourcingProfiles: 'sourcing-profiles',
+  /** 商品管理（见 cloud-sync/storeBridge.ts）：品牌资料、自建模板、换图前的备份 */
+  brandTemplates: 'brand-templates',
+  /** 上架草稿 */
+  listingDrafts: 'listing-drafts',
+  /** 手工认的款号、「是不是同款」的判断 */
+  storeIdentity: 'store-identity',
 } as const
 
 export type SyncChange<T = unknown> = {

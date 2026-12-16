@@ -94,7 +94,7 @@ export function useCloneProjectWorkspaceStoryboard<TProject extends CloneProject
       return
     }
     if (!input.effectiveProductRefs.length) {
-      options.markError?.('请先选择商品库商品。', '请先选择商品库商品。')
+      options.markError?.('请先选择款式库商品。', '请先选择款式库商品。')
       return
     }
     if (!input.hasBoundModel) {
@@ -145,7 +145,7 @@ export function useCloneProjectWorkspaceStoryboard<TProject extends CloneProject
       return
     }
     if (!effectiveProductRefs.length) {
-      options.markError?.('请先选择商品库商品。', '请先选择商品库商品。')
+      options.markError?.('请先选择款式库商品。', '请先选择款式库商品。')
       return
     }
     if (options.loading) options.loading.value = true
@@ -213,7 +213,7 @@ export function useCloneProjectWorkspaceStoryboard<TProject extends CloneProject
     const shotIds = Array.from(new Set((input.shotIds ?? []).map((item) => String(item || '').trim()).filter(Boolean)))
     if (!shotIds.length) return
     if (!input.effectiveProductRefs.length) {
-      options.markError?.('请先选择商品库商品。', '请先选择商品库商品。')
+      options.markError?.('请先选择款式库商品。', '请先选择款式库商品。')
       return
     }
     if (options.loading) options.loading.value = true
@@ -291,7 +291,7 @@ export function useCloneProjectWorkspaceStoryboard<TProject extends CloneProject
       return
     }
     if (!input.effectiveProductRefs.length) {
-      options.markError?.('请先选择商品库商品。', '请先选择商品库商品。')
+      options.markError?.('请先选择款式库商品。', '请先选择款式库商品。')
       return
     }
     if (options.loading) options.loading.value = true

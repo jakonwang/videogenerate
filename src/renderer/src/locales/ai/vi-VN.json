@@ -43,7 +43,7 @@
     "publish": "Trung tâm đăng",
     "insights": "Tổng quan",
     "shops": "Cửa hàng",
-    "products": "Sản phẩm",
+    "products": "Kho mẫu",
     "models": "Người mẫu",
     "assets": "Thư viện tư liệu",
     "templates": "Mẫu",
@@ -74,7 +74,7 @@
       "overview": "Tổng quan"
     },
     "library": "Tư liệu",
-    "launch": "Lên hàng"
+    "launch": "Quản lý sản phẩm"
   },
   "line": {
     "muse": "Muse Creative",

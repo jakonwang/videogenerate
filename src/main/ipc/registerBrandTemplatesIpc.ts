@@ -13,6 +13,11 @@ export function registerBrandTemplatesIpc(ipcMain: IpcMain) {
   ipcMain.handle('brandTemplates:updateCopy', async (_e, input) => await brandTemplatesService.updateCopy(input))
   ipcMain.handle('brandTemplates:recompose', async (_e, ids: string[]) => await brandTemplatesService.recompose(ids))
   ipcMain.handle('brandTemplates:applyToDraft', async (_e, ids: string[]) => await brandTemplatesService.applyToDraft(ids))
+  ipcMain.handle('brandTemplates:liveShops', async () => await brandTemplatesService.liveShops())
+  ipcMain.handle('brandTemplates:liveProducts', async (_e, shopKey: string) => await brandTemplatesService.liveProducts(shopKey))
+  ipcMain.handle('brandTemplates:swapLive', async (_e, input) => await brandTemplatesService.swapLive(input))
+  ipcMain.handle('brandTemplates:restoreLive', async (_e, input) => await brandTemplatesService.restoreLive(input))
+  ipcMain.handle('brandTemplates:checkLive', async () => await brandTemplatesService.checkLive())
   ipcMain.handle('brandTemplates:remove', async (_e, ids: string[]) => await brandTemplatesService.remove(ids))
   ipcMain.handle('brandTemplates:export', async (event, ids: string[]) => {
     const window = BrowserWindow.fromWebContents(event.sender)

@@ -57,7 +57,7 @@ async function main() {
     page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()) })
     await page.setViewportSize({ width: 1480, height: 1000 }).catch(() => undefined)
     await page.waitForLoadState('domcontentloaded')
-    await page.evaluate(() => { window.location.hash = '#/launch' })
+    await page.evaluate(() => { window.location.hash = '#/launch?pane=new' })
 
     // 新建：粘贴链接后识别出商品
     await page.waitForSelector('[data-testid="listing-new"]', { timeout: 30000 })

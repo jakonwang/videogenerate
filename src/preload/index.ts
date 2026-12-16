@@ -1,5 +1,6 @@
 import type { MuseAccount, MuseCreateInput, MuseJob, MusePromptKind, MusePromptVersion, MuseQueue, MuseSettings } from '../main/modules/muse-creative-studio/types'
-import type { BrandCopy, BrandCreateInput, BrandItemView, BrandKit, BrandKitInput, BrandTemplate, BrandTemplatesState } from '../shared/brandTemplates'
+import type { BrandCopy, BrandCreateInput, BrandItemView, BrandLiveRow, BrandKit, BrandKitInput, BrandTemplate, BrandTemplatesState } from '../shared/brandTemplates'
+import type { IdentityQueue, StoreCounts, StorePage, StoreProductRow, StoreQuery, StoreShop, StyleListRow } from '../shared/storeProducts'
 import type { ListingAttribute, ListingCategoryOption, ListingDraftView, ListingOptions, ListingShopOption, ListingStage } from '../shared/listingDraft'
 import type { ListingDraftPatch } from '../main/modules/listing-drafts/service'
 import type { LaunchCreateInput, LaunchJob, LaunchJobStatus, LaunchStage, LaunchVideoEngine } from '../shared/productLaunch'
@@ -1016,6 +1017,22 @@ const api = {
     publish: (input: { ids: string[]; shopKeys: string[]; gapMinutes?: [number, number]; mode?: 'draft' | 'live' }) => ipcRenderer.invoke('listingDrafts:publish', input) as Promise<ListingDraftView[]>,
     cancelPublish: (input: { id: string; shopKey: string }) => ipcRenderer.invoke('listingDrafts:cancelPublish', input) as Promise<ListingDraftView | null>,
   },
+  /** 商品管理 · 店铺商品：所有店的商品一处查（只读店铺），认同款只改本机的款号绑定 */
+  storeProducts: {
+    shops: () => ipcRenderer.invoke('storeProducts:shops') as Promise<StoreShop[]>,
+    list: (query: StoreQuery) => ipcRenderer.invoke('storeProducts:list', query) as Promise<StorePage<StoreProductRow>>,
+    counts: (query: StoreQuery) => ipcRenderer.invoke('storeProducts:counts', query) as Promise<StoreCounts>,
+    styles: (query: StoreQuery) => ipcRenderer.invoke('storeProducts:styles', query) as Promise<StorePage<StyleListRow>>,
+    ids: (query: StoreQuery) => ipcRenderer.invoke('storeProducts:ids', query) as Promise<string[]>,
+    get: (ids: string[]) => ipcRenderer.invoke('storeProducts:get', ids) as Promise<StoreProductRow[]>,
+    byProductIds: (productIds: string[]) => ipcRenderer.invoke('storeProducts:byProductIds', productIds) as Promise<StoreProductRow[]>,
+    style: (code: string) => ipcRenderer.invoke('storeProducts:style', code) as Promise<Array<StoreProductRow & { price?: number; styleStock: number }>>,
+    loadImages: (id: string) => ipcRenderer.invoke('storeProducts:loadImages', id) as Promise<StoreProductRow>,
+    openEditor: (id: string) => ipcRenderer.invoke('storeProducts:openEditor', id) as Promise<unknown>,
+    setCode: (input: { ids: string[]; code: string }) => ipcRenderer.invoke('storeProducts:setCode', input) as Promise<StoreProductRow[]>,
+    identity: () => ipcRenderer.invoke('storeProducts:identity') as Promise<IdentityQueue>,
+    dismiss: (input: { id?: string; code?: string; key?: string; undo?: boolean }) => ipcRenderer.invoke('storeProducts:dismiss', input) as Promise<{ ok: true }>,
+  },
   /** 一键上新 · 品牌模板：批量给商品套整套主图和详情图 */
   brandTemplates: {
     state: () => ipcRenderer.invoke('brandTemplates:state') as Promise<BrandTemplatesState>,
@@ -1029,6 +1046,11 @@ const api = {
     updateCopy: (input: { id: string; copy: BrandCopy }) => ipcRenderer.invoke('brandTemplates:updateCopy', input) as Promise<BrandItemView>,
     recompose: (ids: string[]) => ipcRenderer.invoke('brandTemplates:recompose', ids) as Promise<{ ok: true }>,
     applyToDraft: (ids: string[]) => ipcRenderer.invoke('brandTemplates:applyToDraft', ids) as Promise<{ count: number }>,
+    liveShops: () => ipcRenderer.invoke('brandTemplates:liveShops') as Promise<Array<{ shopKey: string; name: string; region: string; loggedIn: boolean }>>,
+    liveProducts: (shopKey: string) => ipcRenderer.invoke('brandTemplates:liveProducts', shopKey) as Promise<{ total: number; rows: BrandLiveRow[] }>,
+    swapLive: (input: { ids: string[]; keepOld?: boolean }) => ipcRenderer.invoke('brandTemplates:swapLive', input) as Promise<{ count: number }>,
+    restoreLive: (input: { shopKey: string; productId: string }) => ipcRenderer.invoke('brandTemplates:restoreLive', input) as Promise<{ ok: true }>,
+    checkLive: () => ipcRenderer.invoke('brandTemplates:checkLive') as Promise<{ done: number; waiting: number }>,
     export: (ids: string[]) => ipcRenderer.invoke('brandTemplates:export', ids) as Promise<{ count: number }>,
     remove: (ids: string[]) => ipcRenderer.invoke('brandTemplates:remove', ids) as Promise<{ ok: true }>,
   },

@@ -199,7 +199,7 @@ const tools = computed(() => [
   { key: 'video', to: '/clone', icon: Clapperboard, tone: 'teal', label: t('ai.home.toolVideo') },
   { key: 'mix', to: '/production', icon: Scissors, tone: 'orange', label: t('ai.nav.production') },
   { key: 'scene', to: '/plugins/product-image-materials', icon: ImageIcon, tone: 'blue', label: t('ai.nav.frameScene') },
-  { key: 'launch', to: '/launch', icon: UploadCloud, tone: 'green', label: t('ai.nav.launch') },
+  { key: 'launch', to: '/launch?pane=new', icon: UploadCloud, tone: 'green', label: t('ai.launch.paneNew') },
   { key: 'research', to: '/product-research', icon: Database, tone: 'violet', label: t('nav.productResearch') },
   { key: 'assets', to: '/asset-library', icon: Layers, tone: 'indigo', label: t('ai.nav.assets') },
   { key: 'publish', to: '/publish', icon: Send, tone: 'sky', label: t('ai.nav.publish') },
