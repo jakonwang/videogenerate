@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import type { BusinessCreative, BusinessCreators, BusinessInsights, BusinessShops, SyncBusinessDigest } from '../../../shared/cloud/selling'
 
 /**
- * 经营摘要：把电脑端的数据复盘、达人中心、tk创意室整理成一份小摘要给手机看。
+ * 经营摘要：把电脑端的经营数据、达人中心、tk创意室整理成一份小摘要给手机看。
  * 每个模块各自取数，没开通 / 出错的模块直接跳过，不影响其它模块。
  * 数据源以接口注入，测试时不用加载这些大模块。
  */

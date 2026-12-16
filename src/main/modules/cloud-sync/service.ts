@@ -90,7 +90,7 @@ type SyncStateFile = {
   /** 上次发布的 AI 店长摘要指纹和时间 */
   aiManagerFingerprint?: string
   aiManagerDigestAt?: number
-  /** 上次发布的经营摘要（数据复盘 / 达人 / 库存 / 创意室）指纹 */
+  /** 上次发布的经营摘要（经营数据 / 达人 / 库存 / 创意室）指纹 */
   businessFingerprint?: string
   /** 已导入电脑素材库的手机作品（generations 记录 id） */
   importedGenerations?: Record<string, true>

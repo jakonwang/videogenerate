@@ -234,7 +234,22 @@ async function syncProducts(session: Pick<SellerSession, 'api'>, shop: ShopRecor
   const platform = platformOf(shop)
   const now = deps.now()
   const context = { shop: { shopKey: shop.id, region: shop.region, timezone: tzOf(shop), sellerId: state.sellerId }, session, now, report }
-  const { products, skus, partial } = await shopPlatform(platform).readProducts(context)
+  const { products, skus, partial, incomplete } = await shopPlatform(platform).readProducts(context)
+  if (incomplete.length) {
+    // 规格没读全的：上次读到的接着用，不当成删掉了
+    const short = new Set(incomplete)
+    const have = new Set(skus.map((sku) => sku.id))
+    const kept = repo.listPlatformSkus([shop.id]).filter((sku) => short.has(sku.productId) && !have.has(sku.id))
+    skus.push(...kept)
+    for (const product of products) {
+      const extra = short.has(product.productId) ? kept.filter((sku) => sku.productId === product.productId) : []
+      if (!extra.length) continue
+      product.skus.push(...extra.map((sku) => ({ skuId: sku.skuId, code: sku.sellerSku, name: sku.skuName, price: sku.price, stock: Math.max(0, sku.stockAvailable) })))
+      product.stock = product.skus.reduce((sum, sku) => sum + sku.stock, 0)
+      const prices = product.skus.map((sku) => sku.price).filter((price): price is number => price !== undefined)
+      if (prices.length) { product.priceMin = Math.min(...prices); product.priceMax = Math.max(...prices) }
+    }
+  }
   repo.upsertPlatformSkus(skus)
   repo.prunePlatformSkus(shop.id, new Set(skus.map((sku) => sku.id)))
   storeProductsRepo.replaceShop({ platform, shopKey: shop.id, products, now, keepDrafts: partial })

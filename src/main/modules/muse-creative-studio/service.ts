@@ -160,7 +160,7 @@ export function createMuseService({ accounts, checkExit, checkSession, login, ge
     const manual = unique(input.detailImagePaths)
     const library = async (id: string) => {
       if (!input.useProductImages) return []
-      if (!id) throw new Error('用款式库图片需要先选择商品')
+      if (!id) throw new Error('用「我的款式」里的图片需要先选择商品')
       const paths = await productImages(id)
       if (!(await usableImages(paths, 1)).length) throw new Error(`商品「${(await named(id)).productName}」没有可用的图片`)
       return paths

@@ -382,8 +382,8 @@ export async function startAutoClone(input: AutoCloneOptions): Promise<{ project
   const productId = text(input.productId)
   if (!productId) throw new Error('没有指定要复刻的商品')
   const images = await deps.productImages(productId)
-  if (images === null) throw new Error('款式库里找不到这个商品，可能已经删了')
-  if (!images.length) throw new Error('这个商品还没有商品图，先到款式库上传几张再复刻')
+  if (images === null) throw new Error('我的款式里找不到这个商品，可能已经删了')
+  if (!images.length) throw new Error('这个商品还没有商品图，先到我的款式上传几张再复刻')
 
   let projectId = text(input.cloneProjectId)
   const referenceVideoPath = text(input.referenceVideoPath)

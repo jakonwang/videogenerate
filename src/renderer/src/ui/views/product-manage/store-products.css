@@ -46,6 +46,8 @@
 .gd__todo b { color: var(--theme-text); font-weight: 600; }
 .gd .gd__filters .gd__todo.is-on { border-color: transparent; background: var(--theme-control-selected); color: var(--theme-control-selected-text); }
 .gd__todo.is-on b { color: inherit; }
+.gd .gd__filters .gd__go { background: var(--theme-accent); color: var(--theme-on-accent, #04211b); font-weight: 600; }
+.gd .gd__filters .gd__go:hover { filter: brightness(1.08); }
 
 .gd__line { display: grid; grid-template-columns: 20px 300px minmax(130px, 1fr) 148px 112px 70px 84px 84px; column-gap: 16px; align-items: center; padding: 0 18px; }
 .gd__sline { display: grid; column-gap: 16px; align-items: center; min-width: min-content; padding: 0 18px; }

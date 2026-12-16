@@ -7,7 +7,7 @@ import { fileBlob } from './files'
 import { downloadBlob, fileNameFor, isWeb } from './platform'
 
 /**
- * 发布中心：手机上直接发——视频交给 TikTok / 抖音 App 的发布页，或保存到相册。
+ * 视频发布：手机上直接发——视频交给 TikTok / 抖音 App 的发布页，或保存到相册。
  * 网页版：下载视频、复制描述，并在新标签页打开 TikTok / 抖音的网页上传页。
  * 不走 TikTok 接口，不需要授权；发布记录同步到云端。
  */

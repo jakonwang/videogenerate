@@ -124,7 +124,7 @@ function review(ok: boolean) {
     <PageHeader title="作品库" description="所有生成的图片和视频：预览、通过、下载、去发布或加到商品。">
       <template #actions>
         <button type="button" class="vg-btn" @click="router.push('/review')"><Inbox :size="14" /> 审核收件箱</button>
-        <button type="button" class="vg-btn vg-btn--primary" @click="router.push('/publish')"><Send :size="14" /> 发布中心</button>
+        <button type="button" class="vg-btn vg-btn--primary" @click="router.push('/publish')"><Send :size="14" /> 视频发布</button>
       </template>
     </PageHeader>
     <main class="vg-page wk" data-testid="web-works">

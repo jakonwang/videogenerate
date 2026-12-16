@@ -39,7 +39,7 @@ const GROUPS = [
       { name: '达人管理', desc: '多店铺寄样管理与达人履约跟进', icon: PackageSearch, tone: 'violet', to: '/creators' },
       { name: 'GMV MAX 优化器', desc: '分析投放数据，给出预算与 ROI 调整建议', icon: Rocket, tone: 'green', to: '/gmv' },
       { name: '销售与库存', desc: '多店铺按统一 SKU 看每日销量、库存预警和爆款', icon: Boxes, tone: 'green', to: '/sales' },
-      { name: '数据复盘', desc: '生产线产出、通过率和发布复盘', icon: BarChart3, tone: 'blue', to: '/business?tab=insights' },
+      { name: '经营数据', desc: '生产线产出、通过率和发布复盘', icon: BarChart3, tone: 'blue', to: '/business?tab=insights' },
     ],
   },
 ]

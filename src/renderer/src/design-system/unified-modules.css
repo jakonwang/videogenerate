@@ -1,4 +1,4 @@
-/* 统一规范（续）：GMV Max、复刻项目内页、选品详情、发布中心，以及所有列表的表头和标签。接在 unified.css 后面加载。 */
+/* 统一规范（续）：GMV Max、复刻项目内页、选品详情、视频发布，以及所有列表的表头和标签。接在 unified.css 后面加载。 */
 
 /* ===== GMV Max：同一套标题、标签、卡片、按钮；图表的数据色不动 ===== */
 html[data-app-theme] body #app .gmv-workspace.gv-skin { --d-radius: 12px; background: transparent !important; }
@@ -31,7 +31,7 @@ html[data-app-theme] body #app .gmv-workspace.gv-skin :is(.gmv-table, .gmv-dtabl
 html[data-app-theme] body #app :is(.vg-table th, .prd-table th, .pub-row--head, .inventory-page thead th, .product-table__head) { background: linear-gradient(90deg, color-mix(in srgb, var(--theme-accent) 9%, var(--theme-panel)), color-mix(in srgb, var(--theme-accent) 5%, var(--theme-panel))); color: var(--theme-text-secondary); font-size: 12px; font-weight: 500; }
 html[data-app-theme] body #app :is(.vg-table-wrap, .prd-table-wrap) { border-radius: 10px; }
 
-/* ===== 标签：组件库和发布中心 ===== */
+/* ===== 标签：组件库和视频发布 ===== */
 html[data-app-theme] body #app :is(.vg-tabs, .pub-tabs) { gap: 26px; }
 html[data-app-theme] body #app :is(.vg-tabs__btn, .pub-tab) { height: 42px; padding: 0; font-size: 13.5px; font-weight: 500; }
 html[data-app-theme] body #app :is(.vg-tabs__btn, .pub-tab).is-active { font-weight: 600; }

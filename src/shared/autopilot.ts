@@ -12,7 +12,7 @@ export type AutopilotSettings = {
   maxTasksPerDay: number
   /** suggest：只建议、等批准；auto：在额度内直接执行 */
   mode: AutopilotMode
-  /** 把审核通过的成片送进发布中心（只建草稿，不会自动提交） */
+  /** 把审核通过的成片送进「视频发布」（只建草稿，不会自动提交） */
   includePublish: boolean
 }
 
@@ -37,7 +37,7 @@ export function normalizeAutopilotSettings(input: Partial<AutopilotSettings> = {
  * replenish：主力素材在衰退 → 照它补一批变体
  * scale_winner：有素材明显跑赢 → 照它多做几条
  * more_content：在投素材太少 → 照花费最高的素材补
- * publish_approved：审核通过还没发的成片 → 送进发布中心
+ * publish_approved：审核通过还没发的成片 → 送进「视频发布」
  */
 export type AutopilotKind = 'stop_loss' | 'replenish' | 'scale_winner' | 'more_content' | 'publish_approved'
 export const AUTOPILOT_PRIORITY: AutopilotKind[] = ['stop_loss', 'replenish', 'scale_winner', 'more_content', 'publish_approved']

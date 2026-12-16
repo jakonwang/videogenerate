@@ -39,7 +39,7 @@ onMounted(startPolling)
 async function decide(item: GenerationItem, ok: boolean) {
   if (ok) {
     await approve(item)
-    toast(item.kind === 'image' && item.productId ? '已通过，图片已加进款式库' : '已通过')
+    toast(item.kind === 'image' && item.productId ? '已通过，图片已加进我的款式' : '已通过')
   } else {
     await reject(item)
     toast('已标记不通过')
@@ -84,7 +84,7 @@ function open(item: GenerationItem) {
 
 <template>
   <template v-if="inWebShell">
-    <PageHeader title="审核收件箱" description="AI 产出的图片和视频都在这里。逐条选择：通过 / 不通过，通过的商品图自动加进款式库。">
+    <PageHeader title="审核收件箱" description="AI 产出的图片和视频都在这里。逐条选择：通过 / 不通过，通过的商品图自动加进我的款式。">
       <template #actions>
         <select v-model="lineFilter" class="vg-select vg-select--sm" title="生产线">
           <option value="all">全部生产线</option>

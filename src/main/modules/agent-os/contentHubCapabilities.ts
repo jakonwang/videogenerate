@@ -600,7 +600,7 @@ const promoteWinnerBinding: AgentCapabilityBinding = {
     return completed({
       artifactIds,
       logs: [`Promoted ${created} winning products to the product library`],
-      warnings: created ? [] : ['爆品已全部在款式库中，直接沿用已有商品。'],
+      warnings: created ? [] : ['爆品已全部在我的款式中，直接沿用已有商品。'],
     })
   },
 }
@@ -667,7 +667,7 @@ const publishDraftBinding: AgentCapabilityBinding = {
     return completed({
       artifactIds,
       logs: [`Created ${sources.length} publish drafts`],
-      warnings: ['发布草稿已生成：请在「发布中心」补充账号与 TikTok Shop 商品后确认发布。'],
+      warnings: ['发布草稿已生成：请在「视频发布」补充账号与 TikTok Shop 商品后确认发布。'],
     })
   },
 }

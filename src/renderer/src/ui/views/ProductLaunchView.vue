@@ -2,13 +2,14 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { ChartColumn, ChevronRight, History, LayoutTemplate, Package, PenLine, Plus, Send, Store } from 'lucide-vue-next'
+import { ChartColumn, ChevronRight, ClipboardList, History, LayoutTemplate, Package, PenLine, Plus, Send, Store } from 'lucide-vue-next'
 import LaunchNew from './product-launch/LaunchNew.vue'
 import LaunchProgress from './product-launch/LaunchProgress.vue'
 import ListingNew from './product-launch/ListingNew.vue'
 import ListingEditor from './product-launch/ListingEditor.vue'
 import ListingPublish from './product-launch/ListingPublish.vue'
 import BrandTemplates from './product-launch/BrandTemplates.vue'
+import EditRecords from './product-manage/EditRecords.vue'
 import StoreProducts from './product-manage/StoreProducts.vue'
 import ProductAnalysis from './product-manage/ProductAnalysis.vue'
 import { thumbnailUrl } from '@/lib/localMedia'
@@ -17,6 +18,7 @@ import { jobCounts, type LaunchJob, type LaunchJobStatus } from '../../../../sha
 /**
  * 商品管理（地址还是 /launch，旧入口都能用）：
  * - 店铺商品（电脑上默认）：所有店的商品一处查、认同款、带去换图（?pane=store）
+ * - 操作记录：换图、补资料的进度和恢复，换图前后对比（?pane=records）
  * - 商品分析：按款号 / 按商品链接（?pane=analysis，原来在「店铺管理」里）
  * - 新建上新：粘贴 1688 链接 → 采集 → AI 优化 → 上架编辑 → 发到 TikTok 店铺（?pane=new / ?pane=edit&draft= / ?pane=publish&ids=）
  * - 白底图 / 商品库：原来的出图 + 各国文案 + 视频流程（?pane=classic，?job= 看进度，?pane=jobs 看记录）
@@ -32,11 +34,11 @@ const router = useRouter()
 const hasListing = typeof window !== 'undefined' && Boolean((window as any).api?.listingDrafts)
 const jobId = computed(() => String(route.query.job || ''))
 const hasStore = typeof window !== 'undefined' && Boolean((window as any).api?.storeProducts)
-const PANES = ['store', 'analysis', 'new', 'classic', 'brand', 'edit', 'publish', 'jobs'] as const
+const PANES = ['store', 'analysis', 'new', 'classic', 'brand', 'edit', 'publish', 'records', 'jobs'] as const
 const pane = computed(() => {
   const value = String(route.query.pane || '')
   const known = (PANES as readonly string[]).includes(value) ? value : hasStore ? 'store' : 'new'
-  if (!hasStore && (known === 'store' || known === 'analysis')) return 'classic'
+  if (!hasStore && (known === 'store' || known === 'analysis' || known === 'records')) return 'classic'
   if (!hasListing && (known === 'new' || known === 'brand' || known === 'edit' || known === 'publish')) return 'classic'
   return known
 })
@@ -87,10 +89,12 @@ watch(() => route.query, loadJobs)
           <button type="button" class="gs-tab" :class="{ 'is-active': pane === 'edit' }" @click="go({ pane: 'edit' })"><PenLine :size="15" />{{ l('paneEdit') }}<span v-if="draftCount" class="vg-count">{{ draftCount }}</span></button>
           <button type="button" class="gs-tab" :class="{ 'is-active': pane === 'publish' }" @click="go({ pane: 'publish' })"><Send :size="15" />{{ l('panePublish') }}</button>
         </template>
+        <button v-if="hasStore" type="button" class="gs-tab" :class="{ 'is-active': pane === 'records' }" data-testid="launch-records" @click="go({ pane: 'records' })"><ClipboardList :size="15" />{{ l('goods.rec.title') }}</button>
         <button type="button" class="gs-tab" :class="{ 'is-active': pane === 'jobs' }" @click="go({ pane: 'jobs' })"><History :size="15" />{{ k('paneJobs') }}<span v-if="jobs.length" class="vg-count">{{ jobs.length }}</span></button>
       </nav>
 
-      <StoreProducts v-if="pane === 'store'" @swap="swap" />
+      <StoreProducts v-if="pane === 'store'" @swap="swap" @records="go({ pane: 'records' })" />
+      <EditRecords v-else-if="pane === 'records'" />
       <ProductAnalysis v-else-if="pane === 'analysis'" />
       <ListingNew v-else-if="pane === 'new'" @created="go({ pane: 'edit', draft: $event[0] || '' })" @classic="go({ pane: 'classic' })" />
       <template v-else-if="pane === 'classic'">

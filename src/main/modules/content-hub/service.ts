@@ -486,7 +486,7 @@ export const contentHubService = {
     const settings = await readSettings()
     if (!settings.feishu.webhookUrl) throw new Error('请先填写有效的飞书 Webhook 地址')
     const brief = kind === 'weekly' ? await briefs.latest('weekly') : await briefs.generateDaily({ summarize: settings.aiSummary })
-    if (!brief) throw new Error('还没有每周复盘，可先在数据复盘页生成')
+    if (!brief) throw new Error('还没有每周复盘，可先在经营数据页生成')
     await sendFeishuMessage(settings.feishu, buildBriefCard(brief))
     return { ok: true }
   },

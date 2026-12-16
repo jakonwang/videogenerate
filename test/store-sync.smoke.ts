@@ -17,6 +17,7 @@ import { brandTemplatesService } from '../src/main/modules/brand-templates/servi
 import { listingDraftsService } from '../src/main/modules/listing-drafts/service'
 import { sellerInventoryRepo } from '../src/main/modules/seller-inventory/repo'
 import { setSellerInventoryDependenciesForTest } from '../src/main/modules/seller-inventory/service'
+import { storeEditsRepo } from '../src/main/modules/store-edits/repo'
 import { storeProductsRepo } from '../src/main/modules/store-products/repo'
 
 const root = mkdtempSync(join(tmpdir(), 'vg-store-sync-'))
@@ -110,12 +111,16 @@ async function main() {
     sellerInventoryRepo.setMappings([{ skuKey: 'key-a:s1', code: 'A-1' }, { skuKey: 'key-a:s2', code: 'B-2' }])
     storeProductsRepo.saveDecisions([{ key: 'not:tiktok:99:A-1', decision: 'not', updatedAt: t0 }])
 
+    const edit = (id: string, status: string) => ({ id, batchId: `b-${id}`, platform: 'tiktok', shopKey: 'key-a', productId: '99', title: 'x', thumb: '', status, overwrite: false, values: { origin: 'o', company: 'c', address: 'a' }, createdAt: t0, updatedAt: t0 }) as any
+    storeEditsRepo.save([edit('e1', 'done'), edit('e2', 'queued')])
+
     await sync(a)
     assert.ok(pushed >= 6, String(pushed))
     await sync(a)
     assert.equal(pushed, 0, '没变化不重复上传')
     const cloud = (await client.sync.pull(0)).changes
     assert.ok(!cloud.some((item) => item.id === 'd2'), '正在排队发布的草稿不上传，免得两台电脑一起发')
+    assert.deepEqual(cloud.filter((item) => item.collection === 'store-edits').map((item) => item.id), ['b-e1'], '还在改的一批不上传')
     assert.ok(!JSON.stringify(cloud).includes('key-a'), '云端不存本机店铺编号')
     assert.ok(!JSON.stringify(cloud).includes('raw'), '原始资料不上传')
 
@@ -145,6 +150,7 @@ async function main() {
     addShop(b, 'key-b', '7495')
     await sync(b)
     assert.deepEqual(codes(), { 'key-b:s1': 'A-1', 'key-b:s2': 'B-2' })
+    assert.deepEqual(storeEditsRepo.batch('b-e1').map((row) => [row.shopKey, row.status]), [['key-b', 'done']])
     brand = await brandTemplatesService.syncExport()
     assert.deepEqual([brand.backups[0].shopKey, brand.backups[0].images[0].uri], ['key-b', 'old'])
     drafts = (await listingDraftsService.syncExport()).drafts

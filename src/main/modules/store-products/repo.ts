@@ -56,12 +56,15 @@ const FILTER_SQL: Record<StoreFilter, string> = {
   off: "status = 'off'",
   draft: "status = 'draft'",
   other: "status = 'other'",
+  unknown: "status = 'unknown'",
   nosale: `(status = 'live' AND views >= ${NOSALE_VIEWS} AND sold = 0)`,
   info: "(info & 1 AND status = 'live')",
   stock: "(status = 'live' AND stock <= 0)",
   nocode: "(code = '' AND status != 'draft')",
 }
 const SORT_SQL: Record<StoreSort, string> = { views: 'COALESCE(views, -1)', sold: 'COALESCE(sold, -1)', price: 'COALESCE(price, 0)', stock: 'stock', changed: 'changed_at', created: 'created_at' }
+
+const infoFlags = (product: Pick<StoreProductInput, 'missing' | 'revision'>) => (product.missing?.length ? 1 : 0) | (product.revision === 'review' ? 2 : 0)
 
 const like = (word: string) => `%${word.replace(/[\\%_]/g, '\\$&')}%`
 
@@ -98,7 +101,7 @@ export const storeProductsRepo = {
         const images = keep ? last.images : product.image ? [product.image] : last?.images || []
         const imagesAt = keep ? last.imagesAt || 0 : 0
         const value: StoreProduct = { ...product, id, platform: input.platform, shopKey: input.shopKey, images, imagesAt: imagesAt || undefined, updatedAt: input.now }
-        const info = (product.missing?.length ? 1 : 0) | (product.revision === 'review' ? 2 : 0)
+        const info = infoFlags(product)
         insert.run(id, input.platform, input.shopKey, product.productId, product.status, product.priceMin ?? null, product.stock, info, product.createdAt || 0, product.changedAt || 0, product.imageUri || '', imagesAt, product.title, product.image?.thumb || '', JSON.stringify(value))
       }
       for (const [id, old] of before) {
@@ -122,6 +125,15 @@ export const storeProductsRepo = {
     if (!raw) return
     const value = JSON.parse(raw.payload) as StoreProduct
     db().prepare('UPDATE si_products SET images_at = ?, payload = ? WHERE id = ?').run(at, JSON.stringify({ ...value, images: images.length ? images : value.images, imagesAt: at }), id)
+  },
+
+  /** 刚改过的商品：不等下次更新，先把这一行改对 */
+  patch(id: string, change: Pick<Partial<StoreProduct>, 'missing' | 'revision'>) {
+    const raw = db().prepare('SELECT payload FROM si_products WHERE id = ?').get(id) as { payload: string } | undefined
+    if (!raw) return
+    const value = { ...(JSON.parse(raw.payload) as StoreProduct), ...change }
+    db().prepare('UPDATE si_products SET info = ?, payload = ? WHERE id = ?').run(infoFlags(value), JSON.stringify(value), id)
+    memo.clear()
   },
 
   query(query: StoreQuery, shops: string[]) {

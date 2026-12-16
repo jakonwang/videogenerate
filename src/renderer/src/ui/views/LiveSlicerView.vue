@@ -57,7 +57,7 @@ const route = useRoute()
 const router = useRouter()
 const sendingToPublish = ref(false)
 
-/** 导出好的高光片段 → 发布中心草稿（标题用片段名），跳过去并打开「分发到多个号」 */
+/** 导出好的高光片段 → 视频发布草稿（标题用片段名），跳过去并打开「分发到多个号」 */
 async function sendClipsToPublish() {
   const ok = exportResults.value.filter((r) => r.ok && r.outputPath)
   if (!ok.length || sendingToPublish.value) return

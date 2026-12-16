@@ -30,7 +30,7 @@ const DANGEROUS_INTENTS: Record<string, string> = {
   'Intent.ProductionTaskManage': '可能取消或删除任务',
   'Intent.ProductionQueueControl': '会暂停或取消整个生产队列',
   'Intent.ListingManage': '可能删除上架记录',
-  'Intent.PublishDraft': '生成发布草稿（实际发布仍需你在发布中心确认）',
+  'Intent.PublishDraft': '生成发布草稿（实际发布仍需你在「视频发布」确认）',
 }
 
 function quantityFor(step: StepLike) {

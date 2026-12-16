@@ -136,7 +136,7 @@ async function main() {
     assert.equal(await page.locator('.pub-row.is-selected').count(), clips.length, 'the new drafts are selected')
     // No publishing account connected in this test → a hint instead of the distribute dialog.
     await page.locator('[data-testid="matrix-notice"]').waitFor()
-    assert.match(await page.locator('[data-testid="matrix-notice"]').innerText(), new RegExp(`已把 ${clips.length} 个片段放进发布中心`))
+    assert.match(await page.locator('[data-testid="matrix-notice"]').innerText(), new RegExp(`已把 ${clips.length} 个片段放进「视频发布」`))
     await page.screenshot({ path: join(dirname(shots.exported), 'live-slicer-to-publish.png') })
 
     console.log('screenshots:', shots)

@@ -10,7 +10,7 @@ import { relativeTime } from '@/lib/library'
 import { getRecord, syncState } from '@/lib/sync'
 
 /**
- * 经营数据（手机版，只读）：店铺、数据复盘、达人中心、tk创意室。
+ * 经营数据（手机版，只读）：店铺、经营数据、达人中心、tk创意室。
  * 数据来自电脑端（持有店铺 / 后台登录），每次同步时更新。
  */
 type Tab = 'shops' | 'insights' | 'creators' | 'creative'
@@ -23,14 +23,14 @@ const TABS: Array<{ key: Tab; label: string }> = [
   { key: 'creative', label: '创意室' },
 ]
 const tab = ref<Tab>(TABS.some((t) => t.key === route.query.tab) ? (route.query.tab as Tab) : 'shops')
-// Sidebar entries (数据复盘 / 达人 / tk创意室) switch tabs on the same page: follow the URL.
+// Sidebar entries (经营数据 / 达人 / tk创意室) switch tabs on the same page: follow the URL.
 watch(() => route.query.tab, (value) => {
   if (TABS.some((t) => t.key === value)) tab.value = value as Tab
 })
 const inWebShell = useInWebShell()
 const WEB_TITLE: Record<Tab, [string, string]> = {
   shops: ['店铺', '每个店铺的今日经营、近 7 天利润和要处理的事（电脑端同步）。'],
-  insights: ['数据复盘', '看看每条生产线产出了多少、通过了多少、发出去多少，再决定下一步。'],
+  insights: ['经营数据', '看看每条生产线产出了多少、通过了多少、发出去多少，再决定下一步。'],
   creators: ['达人管理', '多店铺寄样、达人履约与带货数据（电脑端同步）。'],
   creative: ['tk创意室', '创意视频任务进度（电脑端生成，结果同步到这里）。'],
 }
@@ -114,7 +114,7 @@ const hasSection = computed(() => Boolean(digest.value?.[tab.value]))
       <p class="m-muted small note">今天和昨天是实时数据；利润按平台费率、成本价和广告费估算。详细数据和设置在电脑端或网页的「店铺」。</p>
     </template>
 
-    <!-- 数据复盘 -->
+    <!-- 经营数据 -->
     <template v-else-if="tab === 'insights' && digest?.insights">
       <section class="kpis">
         <div class="kpi"><small>发布（近 {{ digest.insights.rangeDays }} 天）</small><strong>{{ digest.insights.publish.published }}</strong></div>

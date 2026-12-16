@@ -95,7 +95,7 @@ async function main() {
     await assert.rejects(other.relay.call('tiktokGmvMax', 'getAlerts', []), (error: any) => error instanceof CloudClientError)
 
     worker.stopRelayWorker()
-    // 发布中心: files the web picked from the cloud reach the computer's handler as downloaded local paths
+    // 视频发布: files the web picked from the cloud reach the computer's handler as downloaded local paths
     const downloads: string[] = []
     worker.setCloudFileDownloaderForTest(async (fileId, name) => {
       downloads.push(fileId)

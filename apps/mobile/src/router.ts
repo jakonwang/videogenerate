@@ -69,7 +69,7 @@ export const router = createRouter({
   history: createWebHashHistory(),
   routes: [
     { path: '/login', component: () => import('./views/LoginView.vue'), meta: { public: true, tabs: false } },
-    // Web: 工作台 / 审核收件箱 / 数据复盘 / 账号与会员 are the desktop pages themselves; the App keeps its own.
+    // Web: 工作台 / 审核收件箱 / 经营数据 / 账号与会员 are the desktop pages themselves; the App keeps its own.
     // 手机浏览器用手机首页（电脑页面没有侧边栏，找不到功能入口）
     isWeb
       ? { path: '/', ...byScreen(desktopPage(() => import('@desktop-views/HomeView.vue')), () => import('./views/HomeView.vue')) }

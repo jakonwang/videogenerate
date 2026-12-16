@@ -615,7 +615,7 @@ export function resolveLivePhotoCutoutSourcePath(item: LivePhotoItem, product: L
     .map((value) => String(value || '').trim())
     .filter(Boolean)
   const found = candidates.find((value) => existsSync(value))
-  if (!found) throw new Error('找不到商品图，没法抠图。请先在款式库给这个商品上传一张单只、白底的商品图')
+  if (!found) throw new Error('找不到商品图，没法抠图。请先在我的款式给这个商品上传一张单只、白底的商品图')
   return found
 }
 

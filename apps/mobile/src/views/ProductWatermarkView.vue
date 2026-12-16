@@ -184,7 +184,7 @@ async function start() {
             <button type="button" class="vg-btn vg-btn--primary" :disabled="!templateId || !templateName.trim() || !!currentSavedId" data-testid="wm-template-save" @click="saveCurrentTemplate"><Save :size="14" /> 保存模板</button>
           </div>
         </WebStep>
-        <WebStep :index="2" title="商品图片" subtitle="从款式库勾选，或上传图片" :meta="`已选择 ${sources.length} / ${MAX_IMAGES}`">
+        <WebStep :index="2" title="商品图片" subtitle="从我的款式勾选，或上传图片" :meta="`已选择 ${sources.length} / ${MAX_IMAGES}`">
           <div class="pw-drop" :class="{ 'is-drag': dragging }" @dragover.prevent="dragging = true" @dragleave="dragging = false" @drop.prevent="onDropImages">
             <ImagePlus :size="20" class="pw-drop__icon" />
             <strong>拖放商品图片到这里</strong>
@@ -194,7 +194,7 @@ async function start() {
                 <LoaderCircle v-if="busy === 'upload'" :size="14" class="vg-spin" /><Layers v-else :size="14" /> 批量选择图片
               </button>
               <button type="button" class="vg-btn vg-btn--sm" @click="pickingLibrary = true"><FolderOpen :size="14" /> 从素材库选择</button>
-              <button type="button" class="vg-btn vg-btn--sm" @click="picking = true"><Boxes :size="14" /> {{ product ? product.name : '从款式库选择' }}</button>
+              <button type="button" class="vg-btn vg-btn--sm" @click="picking = true"><Boxes :size="14" /> {{ product ? product.name : '从我的款式选择' }}</button>
             </div>
           </div>
           <input ref="imageInput" type="file" accept="image/*" multiple hidden @change="onImages" />
@@ -271,7 +271,7 @@ async function start() {
     <section class="m-section">
       <div class="m-section__head"><h2 class="m-section__title">2. 要加水印的图</h2><span class="m-muted small">已选 {{ sources.length }} 张</span></div>
       <div class="pick">
-        <button type="button" class="m-btn" @click="picking = true"><Boxes :size="16" /> {{ product ? product.name : '从款式库选' }}</button>
+        <button type="button" class="m-btn" @click="picking = true"><Boxes :size="16" /> {{ product ? product.name : '从我的款式选' }}</button>
         <button type="button" class="m-btn" :disabled="busy === 'upload'" @click="imageInput?.click()">
           <LoaderCircle v-if="busy === 'upload'" :size="16" class="m-spin" /><ImagePlus v-else :size="16" /> 从相册选
         </button>

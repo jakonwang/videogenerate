@@ -447,7 +447,7 @@
     "sync": "Update",
     "syncing": "Updating",
     "synced": "Shop products updated",
-    "firstSync": "These are SKUs from an earlier sync. Click Update to load images, listing status and details",
+    "firstSync": "{count} products have no listing status yet, so the numbers below are incomplete. Click Update to read them again.",
     "todo": "To do",
     "filter": {
       "all": "All",
@@ -459,6 +459,7 @@
       "nosale": "Viewed, no sales",
       "info": "Missing info",
       "stock": "Out of stock",
+      "unknown": "Status not read",
       "nocode": "No style code"
     },
     "filterHint": {
@@ -539,7 +540,7 @@
       "company": "responsible company",
       "address": "company address"
     },
-    "missingNote": "Missing: {names}. Add it in seller center first, or the platform rejects image changes",
+    "missingNote": "Missing: {names}. Until it is filled in, the platform rejects image changes",
     "skus": "{count} variants",
     "oneSku": "Default",
     "sameStyle": "Other listings of this style",
@@ -554,6 +555,109 @@
     "reset": "Show all products",
     "shopGoods": "{count} products",
     "openHere": "See shop products",
+    "fill": {
+      "title": "Fill in required details",
+      "entry": "Fill in {count} products",
+      "hint": "Fill it in once for every product that lacks it. Titles, prices, stock and images stay as they are",
+      "panel": "{count} lack origin or responsible company. Fill it in once for all",
+      "panelMany": "Fill in origin and responsible company where they are missing",
+      "loading": "Loading what this shop used before",
+      "again": "Try again",
+      "used": "Used in this shop before",
+      "usedCount": "{count} products",
+      "origin": "Country of origin",
+      "pickOrigin": "Choose a country",
+      "company": "Responsible company",
+      "companyHint": "Use Vietnamese or English",
+      "address": "Company address",
+      "addressHint": "Use Vietnamese or English",
+      "overwrite": "Replace what is already filled in",
+      "overwriteOff": "Off: only empty fields are filled",
+      "overwriteOn": "On: every selected product gets these values",
+      "ready": "{count} products to fill in",
+      "none": "Nothing to fill in here",
+      "allMissing": "All three are empty",
+      "someMissing": "Empty: {names}",
+      "replace": "Already filled in, will be replaced",
+      "skip": {
+        "notLive": "{count} not live, skipped",
+        "review": "{count} in review, fill in later",
+        "draft": "{count} have unsubmitted edits in seller center, skipped",
+        "complete": "{count} already complete",
+        "unknown": "{count} unknown, click Update first",
+        "platform": "{count} on platforms not supported yet",
+        "busy": "{count} already in progress",
+        "tooMany": "{count} more, do them after this batch"
+      },
+      "confirm": "I confirm these details are true",
+      "time": "About {count} min for all, in the background",
+      "all": "Fill in all ({count})",
+      "one": "Fill in",
+      "first": "Try one first"
+    },
+    "rec": {
+      "title": "Changes",
+      "hint": "Everything this app changed. Image results are compared after 14 days",
+      "check": "Check review",
+      "checking": "Checking",
+      "checked": "{done} approved, {waiting} still in review",
+      "kind": {
+        "info": "Details filled in · {count} products",
+        "images": "Images changed · {count} products",
+        "restore": "Details restored · {count} products"
+      },
+      "status": {
+        "queued": "Waiting",
+        "running": "In progress",
+        "review": "In review",
+        "done": "Live",
+        "failed": "Failed",
+        "stopped": "Stopped",
+        "restored": "Restored"
+      },
+      "working": "Working {done}/{total}",
+      "stuck": "{count} not changed",
+      "reviewSome": "{count} in review",
+      "filled": "filled in ",
+      "stop": "Stop",
+      "retry": "Retry",
+      "continue": "Continue",
+      "restoreInfo": "Restore",
+      "restoreImages": "Restore images",
+      "thisBatch": "this batch",
+      "restoreInfoAsk": "Put back the previous details for \"{name}\"? The platform reviews the change.",
+      "restoreImagesAsk": "Put back the original images for \"{name}\"? The platform reviews the change.",
+      "restored": "{count} products submitted for restore, live after review",
+      "before": "Before",
+      "after": "After",
+      "more": "See all {count} products",
+      "less": "Hide",
+      "showMore": "Show more ({count} left)",
+      "day": "Results: day {day} of {total}",
+      "waitHint": "Not enough data yet. Views, clicks and sales are compared after 14 days",
+      "verdict": {
+        "up": "Click rate clearly up after the change",
+        "down": "Click rate clearly down. Consider restoring the old images",
+        "same": "Click rate about the same"
+      },
+      "effect": {
+        "low": "Not enough data to judge yet",
+        "nodata": "No product data to compare"
+      },
+      "effectHint": {
+        "low": "Needs 300+ viewers both before and after",
+        "nodata": "Needs 7+ days of data before and after. Update the shop, then look again"
+      },
+      "shopRate": "Whole shop over the same days: {before} → {after}",
+      "metric": {
+        "viewers": "Viewers a day",
+        "ctr": "Click rate",
+        "pay": "Click to order",
+        "orders": "Orders a day"
+      },
+      "emptyTitle": "No changes yet",
+      "empty": "Progress and results appear here after you change images or fill in details"
+    },
     "identity": {
       "entry": "Confirm styles",
       "title": "Confirm styles",

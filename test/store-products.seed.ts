@@ -2,6 +2,10 @@
  * 给「商品管理」界面测试造数据：4 个店、COUNT 个商品（默认两万），图片是本地画的小图，不联网。
  * Uses VIDEOGENERATE_DATA_DIR from the environment.
  */
+import { writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { getAppPaths } from '../src/main/lib/paths'
+import { storeEditsRepo } from '../src/main/modules/store-edits/repo'
 import { creatorHubRepo } from '../src/main/modules/tiktok-creator-hub/repo'
 import { sellerInventoryRepo } from '../src/main/modules/seller-inventory/repo'
 import { storeProductsRepo } from '../src/main/modules/store-products/repo'
@@ -44,3 +48,21 @@ for (const [shopAt, [id, name, region]] of shops.entries()) {
   sellerInventoryRepo.replaceProductCardDay(id, shiftDate(zonedDate(now, TZ), -2), products.filter((_, n) => n % 3 === 0).map((item, n) => ({ shopKey: id, productId: item.productId, date: '', name: item.title, views: 9, viewers: Math.max(0, 30_000 - n * 11 - shopAt), clicks: 5, clickUsers: 5, cartAdds: 1, cartUsers: 1, buyers: n % 4, skuOrders: n % 4, gmv: 0 })), now)
   sellerInventoryRepo.saveShopState({ ...sellerInventoryRepo.getShopState(id), lastSyncAt: now - 600_000 })
 }
+
+/* ---- 操作记录：两批补资料、两批换图（一批满 14 天，一批刚换） ---- */
+const day = 86_400_000
+const pid = (n: number) => `1${String(n).padStart(12, '0')}`
+const INFO = { origin: 'Trung Quốc', company: 'YIWU', address: 'Nghĩa Ô' }
+const edit = (batchId: string, n: number, at: number, extra: Record<string, unknown>) => ({ id: `${batchId}-${n}`, batchId, platform: 'tiktok', shopKey: 's1', productId: pid(n), title: `Bông tai bạc 925 đính đá mẫu ${n}`, thumb: picture(n).thumb, overwrite: false, values: INFO, createdAt: at, updatedAt: at, status: 'done', before: {}, ...extra }) as any
+storeEditsRepo.save([
+  ...Array.from({ length: 60 }, (_, n) => edit('e1', n + 100, now - 3 * 3600_000, n === 7 ? { status: 'failed', error: '这个商品在商家后台有一份没提交的修改，先到后台草稿里提交或删掉，再来补' } : n > 50 ? { status: 'stopped', error: '这个店铺的商家后台登录过期了，先到「店铺管理」重新登录，再点「重试」' } : {})),
+  edit('e2', 4, now - 2 * day, { overwrite: true, before: { ...INFO, company: 'YIWU OLD' } }),
+])
+for (let at = -31; at <= -3; at += 1) {
+  const date = shiftDate(zonedDate(now, TZ), at)
+  const card = (n: number, viewers: number, clickUsers: number, buyers: number) => ({ shopKey: 's1', productId: pid(n), date, name: '', views: viewers, viewers, clicks: clickUsers, clickUsers, cartAdds: 0, cartUsers: 0, buyers, skuOrders: buyers, gmv: 0 })
+  const later = at > -17
+  sellerInventoryRepo.replaceProductCardDay('s1', date, [card(0, 640, later ? 31 : 19, later ? 2 : 1), card(1, 380, later ? 9 : 12, 0), card(2, 9, 1, 0), card(6, 22_000, 700, 30)], now)
+}
+const swap = (n: number, at: number, batch: string, status: string) => [`s1:${pid(n)}`, { shopKey: 's1', productId: pid(n), name: `Dây chuyền nhành hoa thanh lịch mẫu ${n}`, images: [{ uri: `old${n}`, width: 1, height: 1, url: picture(n).url }], description: '', submitted: [`new${n}`], at, updatedAt: at, swap: { status, at, batch, submittedAt: at } }]
+writeFileSync(join(getAppPaths().dbDir, 'brand-live-backups.json'), JSON.stringify({ schemaVersion: 1, products: Object.fromEntries([...[0, 1, 2].map((n) => swap(n, now - 17 * day, 'w1', 'done')), swap(6, now - 5 * day, 'w2', 'review')]) }))

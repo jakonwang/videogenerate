@@ -91,7 +91,7 @@ export const ADMIN_DATA_GROUPS: Array<{ key: string; title: string; collections:
     key: 'library',
     title: '商品与素材',
     collections: [
-      { collection: 'products', label: '款式库' },
+      { collection: 'products', label: '我的款式' },
       { collection: 'product-memory', label: '商品记忆' },
       { collection: 'models', label: '模特库' },
       { collection: 'assets', label: '素材库' },
@@ -100,6 +100,7 @@ export const ADMIN_DATA_GROUPS: Array<{ key: string; title: string; collections:
       { collection: 'brand-templates', label: '品牌模板' },
       { collection: 'listing-drafts', label: '上架草稿' },
       { collection: 'store-identity', label: '款号和同款' },
+      { collection: 'store-edits', label: '商品操作记录' },
     ],
   },
   {

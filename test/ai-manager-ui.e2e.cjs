@@ -42,7 +42,7 @@ function seed(now) {
     proposals: [
       { ...base, id: 'p1', key: 'gmv:down1', tool: 'ads_stop_loss', area: 'ads', title: '降低日预算「冰丝防晒袖套 · 越南」', reason: '近 3 天平均 ROI 1.1，目标 ROI 2，保本 ROI 1.6，预算用了 92%，出单 14。', change: { label: '日预算', from: '80', to: '68' }, guard: 'GMV MAX 改之前、改之后都会核对 TikTok 的实际状态', waitReason: 'suggest_mode', undoable: true, route: '/plugins/tiktok-gmv-max-optimizer', payload: { type: 'gmv', recommendationId: 'down1', reversible: true } },
       { ...base, id: 'p2', key: 'autopilot:stop_loss:p9', tool: 'reminder', area: 'ads', title: '「凉感枕套」投放在亏钱', reason: '近 14 天 ROI 0.9，低于保本 ROI 1.7。', waitReason: 'reminder', undoable: false, route: '/plugins/tiktok-gmv-max-optimizer', payload: { type: 'reminder' } },
-      { ...base, id: 'p3', key: 'autopilot:publish_approved:all', tool: 'publish_drafts', area: 'publish', title: '把 5 条审核通过的成片送进发布中心', reason: '这些成片已经审核通过但还没发布。会在发布中心建好草稿（不会自动提交）。', guard: '只建发布草稿，不会自动提交', waitReason: 'suggest_mode', undoable: false, payload: { type: 'reminder' } },
+      { ...base, id: 'p3', key: 'autopilot:publish_approved:all', tool: 'publish_drafts', area: 'publish', title: '把 5 条审核通过的成片送进「视频发布」', reason: '这些成片已经审核通过但还没发布。会在「视频发布」建好草稿（不会自动提交）。', guard: '只建发布草稿，不会自动提交', waitReason: 'suggest_mode', undoable: false, payload: { type: 'reminder' } },
       { ...base, id: 'p4', key: 'autopilot:more_content:7100000000000000003', tool: 'variants', area: 'content', title: '给「凉感枕套」补几条投放素材', reason: '近 3 天在投素材只有 1 条，少于 3 条，素材不够轮换。照花费最高的「开箱」做变体。', guard: '亏钱的商品不补；同一条素材 3 天内不重复', waitReason: 'over_limit', undoable: false, payload: { type: 'reminder' } },
     ],
     actions: [

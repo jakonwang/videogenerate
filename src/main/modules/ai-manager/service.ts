@@ -746,7 +746,7 @@ async function execute(input: { key?: string; tool: AiManagerToolKey; title: str
     } else if (input.payload.type === 'publish') {
       const { count } = await deps.distribute(input.payload.taskIds, input.payload.accounts)
       action.status = 'done'
-      action.result = `已错峰排好 ${count} 条发布，去发布中心看排期`
+      action.result = `已错峰排好 ${count} 条发布，去「视频发布」看排期`
       action.route = '/publish'
     } else if (input.payload.type === 'clone') {
       // 无人值守复刻：开跑就返回，跑完由 sync() 收尾（成片进内容库）
@@ -1103,7 +1103,7 @@ export const aiManager = {
             item.result = error || '执行失败，打开 AI 制片人查看'
             tripBreaker(state, item.tool, deps.now())
           }
-          else item.result = item.tool === 'publish_drafts' ? '发布草稿已建好，去发布中心确认' : '已出片，去审核收件箱看'
+          else item.result = item.tool === 'publish_drafts' ? '发布草稿已建好，去「视频发布」确认' : '已出片，去审核收件箱看'
         })
       } catch {
         /* 执行记录被删了：保持原样 */

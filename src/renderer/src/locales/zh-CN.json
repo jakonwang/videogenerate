@@ -972,7 +972,7 @@
       "empty": "当日操盘任务尚未生成。"
     },
     "taskKinds": {
-      "data_review": "09:00 数据复盘",
+      "data_review": "09:00 经营数据",
       "creative_review": "10:00 素材检查",
       "winner_variations": "11:00 Winner 变体",
       "ad_adjustment": "14:00 受保护调整",
@@ -2905,7 +2905,7 @@
     "systemProduct": "系统商品",
     "chooseProduct": "选择商品",
     "changeProduct": "更换商品",
-    "selectFromProducts": "点击打开款式库",
+    "selectFromProducts": "点击打开我的款式",
     "selectedProduct": "已选择商品",
     "referenceImagesShort": "张参考图",
     "uploadProduct": "上传商品图",
@@ -3601,12 +3601,12 @@
       "hotTypes": "爆款类型",
       "reserved": "空号（没图没类型，不导入）",
       "skipped": "编号看不懂，跳过",
-      "tip": "已有商品只补图片和更新爆款类型，不会改名字、换掉已有的图。导入前会自动备份款式库。",
+      "tip": "已有商品只补图片和更新爆款类型，不会改名字、换掉已有的图。导入前会自动备份我的款式。",
       "apply": "开始导入",
       "importing": "导入中…",
       "result": "新建 {created} 个，更新 {updated} 个，失败 {failed} 个",
       "exported": "已导出 {count} 个款号",
-      "nothing": "款式库还没有填款号的商品"
+      "nothing": "我的款式还没有填款号的商品"
     },
     "hot": {
       "label": "爆款类型",
@@ -3674,7 +3674,7 @@
         "conflicts": "标题末尾的款号和商家 SKU 写的不一样，请到商家后台改正。目前按标题归款。",
         "duplicates": "同一个款号用在了多个商品上，点进去改掉多余的。",
         "unmatched": "标题和商家 SKU 都没有款号，这些商品的数据不会归到任何款。直播间通用链接可以忽略。",
-        "notListed": "款式库有款号，两家店都没有找到。"
+        "notListed": "我的款式有款号，两家店都没有找到。"
       },
       "repeat": "重复，需人工确认",
       "inTitle": "标题",
@@ -3684,7 +3684,7 @@
       "empty": "没有需要处理的",
       "optional": "款号（选填）"
     },
-    "title": "款式库",
+    "title": "我的款式",
     "desc": "集中管理商品图片、分析画板与基础资料，保持生成链路素材一致。",
     "namePlaceholder": "输入商品名称",
     "productType": "商品类型",
@@ -3766,7 +3766,7 @@
       "button": "同步店铺款",
       "title": "同步店铺款",
       "loading": "正在读取店铺商品…",
-      "summary": "店里有款号、款式库还没有的款 {count} 个",
+      "summary": "店里有款号、我的款式还没有的款 {count} 个",
       "filters": {
         "hot": "有爆款建议",
         "sold": "近 30 天有销量",
@@ -3810,7 +3810,7 @@
       "back": "返回混剪工作台",
       "allProducts": "全部商品",
       "refresh": "同步 GMV Max 数据",
-      "how": "流程：渲染 → 发到发布中心（自动带上关联标记）→ 在 TikTok 投放 → 回到这里同步。系统按发布标题和视频时长自动关联，也可以手动关联。新数据一条只会让分数小幅移动，避免偶然爆款带偏。",
+      "how": "流程：渲染 → 发到视频发布（自动带上关联标记）→ 在 TikTok 投放 → 回到这里同步。系统按发布标题和视频时长自动关联，也可以手动关联。新数据一条只会让分数小幅移动，避免偶然爆款带偏。",
       "totals": {
         "rendered": "已渲染",
         "published": "已送发布",
@@ -3835,7 +3835,7 @@
       "noData": "待数据",
       "emptyBoard": "还没有投放数据。发布并投放后点「同步 GMV Max 数据」。",
       "videos": "混剪视频（{count}）",
-      "publishAll": "未发布的全部送发布中心（{count}）",
+      "publishAll": "未发布的全部送视频发布（{count}）",
       "status": {
         "rendered": "未发布",
         "published": "已送发布",
@@ -3843,7 +3843,7 @@
         "linkedManual": "手动关联"
       },
       "remake": "复刻爆款",
-      "publish": "送发布中心",
+      "publish": "送视频发布",
       "link": "手动关联素材",
       "unlink": "取消关联（不再自动关联）",
       "remove": "删除记录",
@@ -3854,7 +3854,7 @@
       "noCreatives": "没有可关联的素材。请先在 GMV Max 插件里同步数据。",
       "noGmvMax": "GMV Max 还没有可用的素材数据（需要先在 GMV Max 插件授权店铺并建立计划）",
       "refreshed": "读取 {creatives} 条素材，新关联 {linked} 条，更新 {updated} 条数据",
-      "published": "已创建 {count} 个发布草稿，去「发布中心」选择账号和商品后发布",
+      "published": "已创建 {count} 个发布草稿，去「视频发布」选择账号和商品后发布",
       "empty": "还没有混剪视频记录。在混剪工作台渲染完成的视频会出现在这里。"
     },
     "mix": {
@@ -3950,7 +3950,7 @@
       "retagAll": "全部重新识别",
       "process": "切镜并识别（{count}）",
       "processing": "处理中…",
-      "hint": "“同步商品素材”会拉取款式库里的视频和复刻模块为该商品生成的成片。实拍镜头在混剪中优先使用，转化通常比纯 AI 画面更好。",
+      "hint": "“同步商品素材”会拉取我的款式里的视频和复刻模块为该商品生成的成片。实拍镜头在混剪中优先使用，转化通常比纯 AI 画面更好。",
       "progress": {
         "split": "正在切分镜头 {done}/{total}",
         "tag": "AI 正在识别镜头 {done}/{total}"
@@ -4037,7 +4037,7 @@
         "failed": "失败"
       },
       "toast": {
-        "noneLinked": "这个商品在「款式库素材」「tk创意室」「图生视频」「AI 复刻」里都还没有视频。请点「导入实拍视频」上传拍摄素材，或先用这些模块为它生成视频后再同步。",
+        "noneLinked": "这个商品在「我的款式素材」「tk创意室」「图生视频」「AI 复刻」里都还没有视频。请点「导入实拍视频」上传拍摄素材，或先用这些模块为它生成视频后再同步。",
         "synced": "新增 {count} 个源视频，开始切镜识别。",
         "nothingNew": "没有新的商品素材。",
         "imported": "已导入 {count} 个视频，开始切镜识别。"
@@ -4046,7 +4046,7 @@
     "tabs": {
       "ariaLabel": "生产模块导航",
       "products": {
-        "label": "款式库",
+        "label": "我的款式",
         "desc": "先选商品，再进入详情管理图片与产品标准源。"
       },
       "templates": {
@@ -4102,10 +4102,10 @@
       },
       "scope": {
         "title": "模块边界",
-        "desc": "生产模块管理任务与模板，商品维护统一进入款式库。",
+        "desc": "生产模块管理任务与模板，商品维护统一进入我的款式。",
         "productionTitle": "生产",
         "productionDesc": "首页、新建任务、任务列表、任务详情和模板配置。",
-        "productsTitle": "款式库",
+        "productsTitle": "我的款式",
         "productsDesc": "商品资料、商品图片、封面和产品标准源缓存。"
       },
       "refreshing": "正在刷新生产摘要..."
@@ -4338,7 +4338,7 @@
       "progress": "正在导出第 {n} / {total} 个",
       "resultLine": "导出完成：成功 {ok} 个，失败 {failed} 个",
       "openDir": "打开输出目录",
-      "sendToPublish": "送进发布中心（{n} 个）",
+      "sendToPublish": "送进「视频发布」（{n} 个）",
       "sendToPublishHint": "变成发布草稿，标题用片段名，可直接分发到多个号"
     },
     "toast": {
@@ -4876,7 +4876,7 @@
           "description": "管理模特身份和参考素材"
         },
         "products": {
-          "label": "款式库",
+          "label": "我的款式",
           "description": "管理商品和商品参考素材"
         },
         "clone-projects": {
@@ -4932,7 +4932,7 @@
           "description": "管理发布账户和发布入口"
         },
         "publish-center": {
-          "label": "发布中心",
+          "label": "视频发布",
           "description": "准备并提交已审批的发布任务"
         },
         "settings": {
@@ -4964,7 +4964,7 @@
         "production": "查看生产状态",
         "research": "使用浏览器调研",
         "delegate": "分派复杂任务",
-        "products": "打开款式库",
+        "products": "打开我的款式",
         "clone": "打开复刻项目",
         "productionCenter": "打开生产中心",
         "settings": "打开设置"

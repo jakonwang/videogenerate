@@ -68,11 +68,11 @@ export function numberOf(value: unknown) {
   return Number.isFinite(num) ? num : 0
 }
 
-/* ------------------------------------------------------------------ 经营摘要（数据复盘 / 达人 / 库存 / 创意室） */
+/* ------------------------------------------------------------------ 经营摘要（经营数据 / 达人 / 库存 / 创意室） */
 
 export const BUSINESS_DIGEST_ID = 'current'
 
-/** 数据复盘：内容生产线近 N 天的产出、通过、发布 */
+/** 经营数据：内容生产线近 N 天的产出、通过、发布 */
 export type BusinessInsights = {
   rangeDays: number
   lines: Array<{ line: string; produced: number; approved: number; redo: number; published: number; approvalRate: number }>

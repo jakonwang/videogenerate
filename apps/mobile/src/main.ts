@@ -61,7 +61,7 @@ async function boot() {
       // 拖入爆款图：先给临时路径，保存画像 / 提取标签时再上传
       api.getPathForFile ??= getPathForFile
     }
-    // 工作台 / 审核收件箱 / 数据复盘 / 账号与会员：电脑端页面原样复用，数据来自网页同步
+    // 工作台 / 审核收件箱 / 经营数据 / 账号与会员：电脑端页面原样复用，数据来自网页同步
     installContentHubApi()
     // 电脑端复刻页面用 pinia 的 store
     app.use(createPinia())

@@ -56,7 +56,7 @@ export type StoreProductRow = StoreProduct & {
   sold: number | null
 }
 
-export const STORE_FILTERS = ['all', 'live', 'review', 'off', 'draft', 'other', 'nosale', 'info', 'stock', 'nocode'] as const
+export const STORE_FILTERS = ['all', 'live', 'review', 'off', 'draft', 'other', 'unknown', 'nosale', 'info', 'stock', 'nocode'] as const
 export type StoreFilter = (typeof STORE_FILTERS)[number]
 export const STORE_SORTS = ['views', 'sold', 'price', 'stock', 'changed', 'created'] as const
 export type StoreSort = (typeof STORE_SORTS)[number]
@@ -65,7 +65,7 @@ export type StoreQuery = { platform?: ShopPlatformId | ''; shopKey?: string; q?:
 export type StorePage<T> = { rows: T[]; total: number }
 export type StoreCounts = Record<StoreFilter, number>
 
-export type StoreShop = { shopKey: string; platform: ShopPlatformId; name: string; region: string; loginState: string; products: number; lastSyncAt?: number; counts: StoreCounts }
+export type StoreShop = { shopKey: string; platform: ShopPlatformId; name: string; region: string; loginState: string; products: number; lastSyncAt?: number; /** 上次读商品没成功的原因 */ problem?: string; counts: StoreCounts }
 
 /** 款式在一个店里的情况（同一个店可能有几条链接） */
 export type StyleCell = { shopKey: string; price?: number; priceMax?: number; stock: number; status: StoreProductStatus; ids: string[] }

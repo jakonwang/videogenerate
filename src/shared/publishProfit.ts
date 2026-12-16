@@ -1,4 +1,4 @@
-/** 发布中心利润报表（主进程算，界面显示）。金额是广告账户币种。 */
+/** 视频发布利润报表（主进程算，界面显示）。金额是广告账户币种。 */
 export type TaskProfit = { creativeId: string; creativeName: string; spend: number; revenue: number; orders: number; roi: number; profit?: number }
 
 export type AccountProfit = {

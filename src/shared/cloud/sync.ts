@@ -84,6 +84,8 @@ export const SYNC_COLLECTIONS = {
   listingDrafts: 'listing-drafts',
   /** 手工认的款号、「是不是同款」的判断 */
   storeIdentity: 'store-identity',
+  /** 批量改商品的操作记录 */
+  storeEdits: 'store-edits',
 } as const
 
 export type SyncChange<T = unknown> = {

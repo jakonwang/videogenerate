@@ -1,16 +1,16 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Check, ExternalLink, ImagePlus, LoaderCircle, X } from 'lucide-vue-next'
+import { Check, ClipboardCheck, ExternalLink, ImagePlus, LoaderCircle, X } from 'lucide-vue-next'
 import { BRAND_MAX_ITEMS } from '../../../../../shared/brandTemplates'
 import { isValidProductCode, normalizeProductCode } from '../../../../../shared/productCode'
 import { SHOP_PLATFORMS } from '../../../../../shared/shopPlatform'
 import type { StoreProductRow } from '../../../../../shared/storeProducts'
 import { countText, hideBroken, messageOf, picturesOf } from './goods'
 
-/** 选中商品后右边的操作面板：换图、认作同一款、去商家后台 */
+/** 选中商品后右边的操作面板：换图、补资料、认作同一款、去商家后台 */
 const props = defineProps<{ ids: string[] }>()
-const emit = defineEmits<{ close: []; more: [ids: string[]]; swap: [ids: string[]]; changed: []; said: [message: string]; open: [id: string]; editor: [id: string] }>()
+const emit = defineEmits<{ close: []; more: [ids: string[]]; swap: [ids: string[]]; fill: []; changed: []; said: [message: string]; open: [id: string]; editor: [id: string] }>()
 const { t, locale } = useI18n()
 const k = (key: string, params: Record<string, unknown> = {}) => t(`listing.goods.${key}`, params)
 
@@ -44,6 +44,8 @@ const swapHint = computed(() => {
   if (swappable.value.length > BRAND_MAX_ITEMS) return k('swapTooMany', { count: BRAND_MAX_ITEMS })
   return swappable.value.length < props.ids.length ? k('swapSome', { count: swappable.value.length }) : k('swapHint')
 })
+/** 一次读不了几万个：选得多时按读到的这些判断，准确数字在弹窗里 */
+const lacking = computed(() => products.value.filter((item) => item.status === 'live' && item.missing?.length && SHOP_PLATFORMS[item.platform]?.capabilities.fillInfo).length)
 const currentCodes = computed(() => [...new Set(products.value.flatMap((item) => item.codes))])
 const hasMixed = computed(() => products.value.some((item) => item.codes.length > 1))
 const manual = computed(() => products.value.some((item) => item.codeVia === 'manual'))
@@ -75,6 +77,11 @@ async function save(value: string) {
       <section>
         <button type="button" class="vg-btn vg-btn--primary sp__main" :disabled="!swappable.length || swappable.length > BRAND_MAX_ITEMS" data-testid="goods-swap" @click="emit('swap', swappable)"><ImagePlus :size="15" />{{ k('swapTitle') }}</button>
         <p>{{ swapHint }}</p>
+      </section>
+
+      <section v-if="lacking">
+        <button type="button" class="vg-btn sp__main" data-testid="goods-fill" @click="emit('fill')"><ClipboardCheck :size="15" />{{ k('fill.title') }}</button>
+        <p>{{ ids.length > MAX_CODE ? k('fill.panelMany') : k('fill.panel', { count: countText(lacking, locale) }) }}</p>
       </section>
 
       <section>

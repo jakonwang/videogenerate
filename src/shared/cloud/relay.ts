@@ -39,11 +39,11 @@ export const RELAY_MODULES = {
   },
   /** tk创意室「同款参考视频」：在电脑上分析参考视频（网页上传的视频由电脑先下载） */
   styleReference: { channel: 'plugin:styleReference:', only: ['analyze', 'list'] },
-  /** 发布中心（CreatOK）：电脑上的发布凭证和店铺连接；网页选的云端视频由电脑先下载再建草稿（见 CLOUD_FILE_PREFIX） */
+  /** 视频发布（CreatOK）：电脑上的发布凭证和店铺连接；网页选的云端视频由电脑先下载再建草稿（见 CLOUD_FILE_PREFIX） */
   tiktokPublisher: { channel: 'plugin:tiktokPublisher:' },
   /** 设置 → 体检与自动化（系统体检、每日简报 / 每周复盘定时、飞书推送）；每日自动驾驶：网页 / 手机上也能看今日计划、批准或跳过（执行仍在电脑上） */
   contentHub: { channel: 'contentHub:', only: ['getAutomationSettings', 'saveAutomationSettings', 'testFeishuPush', 'healthCheck', 'autopilotToday', 'autopilotGenerate', 'autopilotApprove', 'autopilotSkip', 'autopilotSaveSettings', 'aiManagerState', 'aiManagerRun', 'aiManagerApprove', 'aiManagerApproveAll', 'aiManagerSkip', 'aiManagerUndo', 'aiManagerSaveSettings', 'aiManagerAcknowledgeAlert', 'aiManagerDismissTip', 'aiManagerResumeTool', 'aiManagerReview', 'aiManagerAsk', 'aiManagerClearChat', 'radarState', 'radarAdd', 'radarRemove', 'radarDismiss', 'radarRefresh', 'productOverview', 'saveProductMemory', 'downloadCreativeVideo', 'creativeGenes', 'analyzeCreativeGenes', 'linkContentPerformance', 'unlinkContentPerformance', 'linkProductChannels'] },
-  /** 发布中心「关联商品」：电脑端商品库（只读） */
+  /** 视频发布「关联商品」：电脑端商品库（只读） */
   products: { channel: 'products:', only: ['list'] },
   /** 设置 → 模型与 AI：电脑端的模型密钥（托管字段只返回掩码） */
   clone: { channel: 'clone:', blocked: ['debugLog'] },
@@ -69,7 +69,7 @@ export type RelayNamespace = keyof typeof RELAY_MODULES
 
 /**
  * 网页传给电脑的「云端文件」：`cloudfile:<fileId>/<文件名>`。电脑执行前先把文件下载到本地，
- * 再把参数里的这个字符串换成本地路径（发布中心从网页选视频建草稿就靠它）。
+ * 再把参数里的这个字符串换成本地路径（视频发布从网页选视频建草稿就靠它）。
  */
 export const CLOUD_FILE_PREFIX = 'cloudfile:'
 export function cloudFileRef(fileId: string, name: string) {

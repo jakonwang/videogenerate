@@ -10,7 +10,7 @@ import { countText, hideBroken, messageOf, picturesOf, priceText } from './goods
 
 /** 一个商品：大图看细节，右边是规格、同款在别的店的情况。←→ 换图，↑↓ 换商品，Esc 返回 */
 const props = defineProps<{ id: string; position: { index: number; total: number } | null; shops: StoreShop[] }>()
-const emit = defineEmits<{ close: []; step: [by: number]; swap: [ids: string[]]; changed: []; open: [id: string] }>()
+const emit = defineEmits<{ close: []; step: [by: number]; swap: [ids: string[]]; fill: [ids: string[]]; changed: []; open: [id: string] }>()
 const { t, locale } = useI18n()
 const k = (key: string, params: Record<string, unknown> = {}) => t(`listing.goods.${key}`, params)
 
@@ -172,7 +172,7 @@ onBeforeUnmount(() => {
           <div><dt>{{ k('col.viewsHint') }}</dt><dd>{{ countText(product.views, locale) }}</dd></div>
           <div><dt>{{ k('col.soldHint') }}</dt><dd>{{ countText(product.sold, locale) }}</dd></div>
         </dl>
-        <p v-if="missingText" class="sd__missing">{{ k('missingNote', { names: missingText }) }}</p>
+        <p v-if="missingText" class="sd__missing">{{ k('missingNote', { names: missingText }) }} <button v-if="product.status === 'live' && platform?.capabilities.fillInfo" type="button" class="sd__link" data-testid="detail-fill" @click="emit('fill', [product.id])">{{ k('fill.title') }}</button></p>
 
         <section v-if="product.skus.length">
           <h3>{{ k('skus', { count: product.skus.length }) }}</h3>

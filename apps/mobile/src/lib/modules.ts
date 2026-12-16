@@ -18,7 +18,7 @@ export type MobileModule = {
 
 export const MODULES: MobileModule[] = [
   { key: 'research', name: '选品', description: '在手机上直接搜索抖音商品，按销量采集', icon: ScanSearch, group: 'research', phase: 1, route: '/research' },
-  { key: 'products', name: '款式库', description: '商品图片和资料，与电脑端同步', icon: Boxes, group: 'library', phase: 1, route: isWeb ? '/products' : '/library?tab=products' },
+  { key: 'products', name: '我的款式', description: '商品图片和资料，与电脑端同步', icon: Boxes, group: 'library', phase: 1, route: isWeb ? '/products' : '/library?tab=products' },
   { key: 'assets', name: '素材库', description: '自己上传的视频、图片、音乐，按文件夹整理，做视频时直接选', icon: FolderOpen, group: 'library', phase: 2, route: '/assets' },
   { key: 'works', name: '作品库', description: '所有生成的图片和视频，存相册、分享、加到商品', icon: LayoutGrid, group: 'library', phase: 2, route: '/works' },
   { key: 'tasks', name: '任务中心', description: '正在跑和失败的任务汇总', icon: ListChecks, group: 'library', phase: 2, route: '/tasks' },
@@ -42,8 +42,8 @@ export const MODULES: MobileModule[] = [
   { key: 'live-slicer', name: '直播切片', description: '直播录像按时长切成短视频', icon: Scissors, group: 'create', phase: 3, route: '/tools/slice' },
   { key: 'download', name: '链接下载', description: '粘贴分享链接，下载无水印视频', icon: Download, group: 'create', phase: 3, route: '/tools/download' },
 
-  { key: 'publish', name: '发布中心', description: '打开 TikTok / 抖音发布页，或保存视频', icon: Send, group: 'sell', phase: 4, route: '/publish' },
-  { key: 'insights', name: '数据复盘', description: '生产线产出、通过率和发布复盘', icon: BarChart3, group: 'sell', phase: 4, route: isWeb ? '/insights' : '/business?tab=insights' },
+  { key: 'publish', name: '视频发布', description: '打开 TikTok / 抖音发布页，或保存视频', icon: Send, group: 'sell', phase: 4, route: '/publish' },
+  { key: 'insights', name: '经营数据', description: '生产线产出、通过率和发布复盘', icon: BarChart3, group: 'sell', phase: 4, route: isWeb ? '/insights' : '/business?tab=insights' },
   { key: 'gmv-max', name: 'GMV Max', description: '投放诊断、调价审批、素材与利润（电脑端执行）', icon: Rocket, group: 'sell', phase: 4, route: '/gmv' },
   { key: 'creative-studio', name: 'tk创意室', description: '场景图换上商品出短视频，电脑用 TikTok 创意账号代跑', icon: Megaphone, group: 'sell', phase: 4, route: '/creative' },
   { key: 'creator-hub', name: '达人中心', description: '达人带货、样品履约待办', icon: PackageSearch, group: 'sell', phase: 4, route: '/creators' },

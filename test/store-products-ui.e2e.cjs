@@ -1,5 +1,5 @@
 /**
- * 商品管理 · 店铺商品：两万个商品下，列表 / 大图 / 按款式、搜索、筛选、选择、详情、认同款、带去换图。
+ * 商品管理 · 店铺商品：两万个商品下，列表 / 大图 / 按款式、搜索、筛选、选择、详情、认同款、带去换图、补资料、操作记录。
  * 临时数据目录，店铺全是假的，不连商家后台。
  * Usage: VG_LICENSE_MODE=off npx electron-vite build && node test/store-products-ui.e2e.cjs [screenshotDir]
  */
@@ -32,10 +32,17 @@ async function main() {
       const fake = (name, work) => { ipcMain.removeHandler(name); ipcMain.handle(name, work) }
       fake('storeProducts:openEditor', (_event, id) => { globalThis.__editor = id })
       fake('storeProducts:loadImages', () => { throw new Error('SELLER_LOGIN_REQUIRED') })
+      fake('storeProducts:preloadImages', (_event, ids) => { (globalThis.__preload ||= []).push(ids); return [] })
+      fake('storeEdits:infoChoices', () => ({ origins: [{ name: 'Trung Quốc', label: '中国' }, { name: 'Việt Nam', label: '越南' }], used: [{ values: { origin: 'Trung Quốc', company: 'YIWU', address: 'YIWU' }, count: 121 }, { values: { origin: 'Trung Quốc', company: 'YIWU', address: 'Nghĩa Ô' }, count: 17 }] }))
+      fake('storeEdits:fillInfo', (_event, input) => { globalThis.__fill = input; return { batchId: 'x', count: input.ids.length } })
+      fake('storeEdits:retry', (_event, id) => { globalThis.__retry = id; return { count: 1 } })
+      fake('storeEdits:restore', (_event, input) => { globalThis.__restore = input; return { done: 1, failed: [] } })
       fake('brandTemplates:liveShops', () => [{ shopKey: 's1', name: 'LUMÉE JEWELRY', region: 'VN', loggedIn: true }])
       fake('brandTemplates:liveProducts', () => ({ total: 0, rows: [] }))
     })
     page.setDefaultTimeout(30_000)
+    // 换上去的图在平台的图片服务器上：测试里不联网，给一张本地画的
+    await page.route(/ibyteimg\.com/, (route) => route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="200" height="200" fill="#4a1528"/><circle cx="100" cy="110" r="42" fill="none" stroke="#e9d9b0" stroke-width="7"/></svg>' }))
     page.on('pageerror', (error) => errors.push(String(error)))
     page.on('console', (message) => { if (message.type() === 'error' || /intlify/i.test(message.text())) errors.push(message.text()) })
     await page.setViewportSize({ width: 1480, height: 940 }).catch(() => undefined)
@@ -48,6 +55,8 @@ async function main() {
       console.log(`${name}: ${ms} ms`)
       assert.ok(ms < limit, `${name} 用了 ${ms} ms，超过 ${limit} ms`)
     }
+
+    assert.deepEqual((await page.locator('.app-shell aside a, .app-shell aside button, .app-shell nav a, .app-shell nav button').allInnerTexts()).map((text) => text.trim().split('\n')[0]).filter((text) => ['店铺管理', '商品管理', '经营数据', '数据选品', '我的款式', '素材管理', '拆图换景', '智能出片', '批量混剪', '视频发布'].includes(text)).slice(0, 10), ['店铺管理', '商品管理', '经营数据', '数据选品', '我的款式', '素材管理', '拆图换景', '智能出片', '批量混剪', '视频发布'])
 
     // 侧边栏的「商品管理」就是店铺商品
     await page.evaluate(() => { window.location.hash = '#/launch' })
@@ -221,6 +230,62 @@ async function main() {
     await page.locator('[data-testid="brand-templates"] .brt__picks li').waitFor()
     await page.screenshot({ path: join(shots, '11-brand.png') })
 
+    // 缺资料：一键带上全部缺的 → 默认填店里最常用的 → 确认后才能提交
+    await page.evaluate(() => { location.hash = '#/launch?shop=s1&filter=info' })
+    await id('goods-fill-all').waitFor()
+    await page.waitForTimeout(300)
+    await page.screenshot({ path: join(shots, '16-info.png') })
+    await timed('打开补资料', 2000, async () => {
+      await id('goods-fill-all').click()
+      await id('fill-list').locator('li').first().waitFor()
+    })
+    await page.waitForFunction(() => document.querySelector('[data-testid="fill-company"]').value === 'YIWU')
+    assert.equal(await id('fill-origin').inputValue(), 'Trung Quốc')
+    assert.equal(await id('fill-all').isDisabled(), true, '没确认不能提交')
+    await page.waitForTimeout(300)
+    await page.screenshot({ path: join(shots, '17-fill.png') })
+    await id('fill-confirm').click()
+    await id('fill-address').fill('Nghĩa Ô, Chiết Giang')
+    assert.equal(await id('fill-all').isDisabled(), true, '内容改了要重新确认')
+    await id('fill-confirm').click()
+    await id('fill-all').click()
+    await id('rec-batch').first().waitFor()
+    const filled = await app.evaluate(() => globalThis.__fill)
+    assert.deepEqual([filled.ids.length > 100, filled.values.address, filled.overwrite], [true, 'Nghĩa Ô, Chiết Giang', false])
+
+    // 操作记录：进度、没改成的原因、前后对比
+    assert.equal(await id('rec-batch').count(), 4)
+    const records = await page.locator('[data-testid="edit-records"]').innerText()
+    for (const word of [/10 个没改成/, /登录过期/, /换图后点击率明显提高|换图前后点击率差不多/, /第 4 天，共 14 天/, /同一时间，全店点击率/]) assert.match(records, word)
+    await page.waitForTimeout(400)
+    await page.screenshot({ path: join(shots, '18-records.png') })
+    const swapped = id('rec-batch').filter({ hasText: '换图片 · 3' })
+    await swapped.locator('[data-testid="rec-more"]').click()
+    assert.equal(await swapped.locator('[data-testid="rec-row"]').count(), 3)
+    await page.screenshot({ path: join(shots, '19-records-open.png'), fullPage: true })
+    const broken = id('rec-batch').filter({ hasText: '补资料 · 60' })
+    await broken.locator('[data-testid="rec-more"]').click()
+    assert.equal(await broken.locator('[data-testid="rec-row"]').count(), 40)
+    await broken.locator('[data-testid="rec-retry"]').click()
+    await page.waitForTimeout(200)
+    assert.equal(await app.evaluate(() => globalThis.__retry), 'e1')
+    page.once('dialog', (dialog) => dialog.accept())
+    await id('rec-batch').filter({ hasText: 'YIWU' }).filter({ hasText: '补资料 · 1 ' }).locator('[data-testid="rec-restore"]').click()
+    await page.getByText(/已提交恢复 1 个商品/).waitFor()
+    assert.deepEqual(await app.evaluate(() => globalThis.__restore), { batchId: 'e2' })
+
+    // 从选中的商品补
+    await page.evaluate(() => { location.hash = '#/launch?shop=s1&filter=info' })
+    await id('goods-row').first().waitFor()
+    await id('goods-row').nth(0).locator('.gd__tick').click()
+    await id('goods-fill').click()
+    await id('fill-overwrite').click()
+    await page.waitForTimeout(300)
+    await page.screenshot({ path: join(shots, '20-fill-one.png') })
+    await page.keyboard.press('Escape')
+    await id('fill-info').waitFor({ state: 'detached' })
+    await id('goods-unpick').click()
+
     // 商品分析搬过来了，老地址自动跳
     await page.evaluate(() => { location.hash = '#/shops?tab=products' })
     await id('product-analysis').waitFor()
@@ -240,10 +305,29 @@ async function main() {
 
     // 窄窗口
     await page.evaluate(() => { location.hash = '#/launch' })
+    // 有的店还没读到上下架状态：单独数出来，说清是哪个店
+    await app.evaluate(({ ipcMain }) => {
+      const counts = { all: 987, live: 3, review: 0, off: 0, draft: 1, other: 0, unknown: 983, nosale: 0, info: 0, stock: 0, nocode: 0 }
+      ipcMain.removeHandler('storeProducts:counts'); ipcMain.handle('storeProducts:counts', () => counts)
+      ipcMain.removeHandler('storeProducts:shops'); ipcMain.handle('storeProducts:shops', () => [{ shopKey: 's1', platform: 'tiktok', name: 'LUMÉE JEWELRY', region: 'VN', loginState: 'valid', products: 495, problem: 'product skus: code=10000', counts: { ...counts, unknown: 495 } }])
+    })
+    await page.evaluate(() => { location.hash = '#/' })
+    await page.waitForTimeout(300)
+    await page.evaluate(() => { location.hash = '#/launch' })
+    await id('goods-first-sync').waitFor()
+    assert.match(await id('goods-first-sync').innerText(), /983[\s\S]*LUMÉE JEWELRY/)
+    assert.match(await id('goods-filter-unknown').innerText(), /没读到状态\s*983/)
+    await page.waitForTimeout(500)
+    await page.screenshot({ path: join(shots, '22-unread.png') })
+
     await page.setViewportSize({ width: 1100, height: 760 })
     await id('goods-row').first().waitFor()
     await page.waitForTimeout(400)
     await page.screenshot({ path: join(shots, '14-narrow.png') })
+    await page.evaluate(() => { location.hash = '#/launch?pane=records' })
+    await id('rec-batch').first().waitFor()
+    await page.waitForTimeout(400)
+    await page.screenshot({ path: join(shots, '21-records-narrow.png') })
     assert.deepEqual(errors.filter((text) => !/SELLER_LOGIN_REQUIRED|net::|Failed to load resource/.test(text)), [])
     console.log(`store products ui ok (${COUNT} products), screenshots: ${shots}`)
   } catch (error) {

@@ -51,7 +51,7 @@ function create() {
   <main class="m-page">
     <div class="seg" role="tablist">
       <button type="button" role="tab" :aria-selected="tab === 'products'" :class="{ 'is-active': tab === 'products' }" @click="tab = 'products'">
-        款式库 <small>{{ products.length }}</small>
+        我的款式 <small>{{ products.length }}</small>
       </button>
       <button type="button" role="tab" :aria-selected="tab === 'models'" :class="{ 'is-active': tab === 'models' }" @click="tab = 'models'">
         模特库 <small>{{ models.length }}</small>
@@ -91,7 +91,7 @@ function create() {
       </div>
       <div v-else class="m-empty">
         <span class="m-empty__icon"><Boxes v-if="tab === 'products'" :size="28" /><Users v-else :size="28" /></span>
-        <span class="m-empty__title">{{ keyword || typeFilter !== 'all' ? '没有符合条件的结果' : tab === 'products' ? '款式库是空的' : '模特库是空的' }}</span>
+        <span class="m-empty__title">{{ keyword || typeFilter !== 'all' ? '没有符合条件的结果' : tab === 'products' ? '我的款式是空的' : '模特库是空的' }}</span>
         <span class="m-empty__text">{{ keyword ? '换个关键词试试' : (isWeb ? '点右下角的 + 上传图片添加' : '点右下角的 + 拍照或从相册添加') }}</span>
       </div>
     </template>

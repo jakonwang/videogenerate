@@ -112,10 +112,19 @@ async function refreshAiManagerPending() {
   }
 }
 
-// 侧边栏按业务链路排：找商品（选品 → 款式库）→ 做内容（素材 → 修图 → 出片 → 混剪）→ 卖出去（商品 → 发布 → 店铺 → 复盘）。
+// 侧边栏按用得多不多排：店铺经营（店铺 → 商品 → 数据）→ 选品找款（选品 → 款式）→ 制作视频（素材 → 换景 → 出片 → 混剪 → 发布）。
 // 中文名统一四个字。复刻 / tk创意室 / 图生视频合成「智能出片」，模特库并进素材管理、
 // 模板库并进批量混剪，在页面上方用标签切换（navigation/sectionTabs.ts，地址都不变）。
 const allSections = computed(() => [
+  {
+    title: t("ai.nav.groupSell"),
+    items: [
+      { to: sectionTarget("shops"), icon: Building2, label: t("ai.nav.shops"), active: sectionActive("shops", route.path) },
+      // 商品管理：所有店的商品、商品分析、品牌模板、上架（地址还是 /launch，旧入口都能用）
+      { to: "/launch", icon: Package, label: t("ai.nav.launch"), active: route.path.startsWith("/launch") },
+      { to: sectionTarget("insights"), icon: BarChart3, label: t("ai.nav.insights"), active: sectionActive("insights", route.path) },
+    ],
+  },
   {
     title: t("ai.nav.groupProduct"),
     items: [
@@ -131,16 +140,7 @@ const allSections = computed(() => [
       { to: "/plugins/product-image-materials", icon: WandSparkles, label: t("ai.nav.frameScene"), active: route.path.startsWith("/plugins/product-image-materials") },
       { to: sectionTarget("aiVideo"), icon: Clapperboard, label: t("ai.nav.aiVideo"), active: sectionActive("aiVideo", route.path) },
       { to: "/production", icon: Scissors, label: t("ai.nav.production"), active: sectionActive("production", route.path) },
-    ],
-  },
-  {
-    title: t("ai.nav.groupSell"),
-    items: [
-      // 商品管理：所有店的商品、商品分析、品牌模板、上架（地址还是 /launch，旧入口都能用）
-      { to: "/launch", icon: Package, label: t("ai.nav.launch"), active: route.path.startsWith("/launch") },
       { to: "/publish", icon: Send, label: t("ai.nav.publish"), active: route.path.startsWith("/publish") },
-      { to: sectionTarget("shops"), icon: Building2, label: t("ai.nav.shops"), active: sectionActive("shops", route.path) },
-      { to: sectionTarget("insights"), icon: BarChart3, label: t("ai.nav.insights"), active: sectionActive("insights", route.path) },
     ],
   },
   {

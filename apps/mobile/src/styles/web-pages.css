@@ -173,7 +173,7 @@
 .ls-thumb img { width: 100%; height: 100%; object-fit: cover; }
 .ls-title { max-width: 460px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 
-/* ---------------------------------------------------------------- 发布中心 */
+/* ---------------------------------------------------------------- 视频发布 */
 .pb { width: min(1480px, 100%); margin: 0 auto; gap: 12px; }
 .pb-body { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 14px; align-items: start; }
 .pb-main { min-width: 0; border: 1px solid var(--theme-border); border-radius: 12px; background: var(--theme-panel); }

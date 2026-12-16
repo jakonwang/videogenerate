@@ -64,7 +64,7 @@ async function main() {
     await page.waitForSelector('[data-testid="product-launch"]')
     // 默认是粘贴 1688 链接；原来的白底图 / 商品库流程从这里进
     await page.waitForSelector('[data-testid="listing-new"]')
-    await page.getByRole('button', { name: '上传白底图 / 从款式库选' }).click()
+    await page.getByRole('button', { name: '上传白底图 / 从我的款式选' }).click()
     await page.waitForSelector('text=要 AI 做什么')
     const form = await page.locator('[data-testid="product-launch"]').innerText()
     for (const label of ['商品管理', '选商品', '要 AI 做什么', '卖到哪些国家', '做好以后怎么发', '这次会做出', '开始上新', '越南', '泰国', '先存草稿']) {

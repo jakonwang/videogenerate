@@ -17,15 +17,15 @@ const ROWS = `
 尾帧换图完成，等待确认|Closing frame swap finished, waiting for your approval|Đã thay ảnh khung cuối, chờ duyệt
 商品细节图|Product detail pictures|Ảnh chi tiết sản phẩm
 选择商品细节图|Choose product detail pictures|Chọn ảnh chi tiết sản phẩm
-不用款式库图片|No library pictures|Không dùng ảnh thư viện
-用款式库图片|Use library pictures|Dùng ảnh thư viện sản phẩm
+不用「我的款式」里的图片|No library pictures|Không dùng ảnh thư viện
+用「我的款式」里的图片|Use library pictures|Dùng ảnh thư viện sản phẩm
 上传细节图|Upload|Tải ảnh lên
 请先在上面选择商品|Choose a product above first|Hãy chọn sản phẩm ở trên trước
 可选。仍是每张参考图生成 1 条；这批每条都会带上这些图（最多 4 张），请只放同一个商品|Optional. Still 1 video per reference picture; every video of this batch also gets these pictures (up to 4), so use one product only|Tùy chọn. Vẫn mỗi ảnh mẫu tạo 1 video; mọi video trong lô đều kèm các ảnh này (tối đa 4), chỉ dùng ảnh của cùng một sản phẩm
-可选。每个商品的视频各带自己的款式库图片，最多 4 张|Optional. Each product's video gets its own library pictures, up to 4|Tùy chọn. Video của mỗi sản phẩm kèm ảnh thư viện riêng, tối đa 4 ảnh
+可选。每个商品的视频各带自己的商品图片，最多 4 张|Optional. Each product's video gets its own library pictures, up to 4|Tùy chọn. Video của mỗi sản phẩm kèm ảnh thư viện riêng, tối đa 4 ảnh
 用于归类成片和提供细节图|Used to file the videos and provide detail pictures|Dùng để phân loại video và lấy ảnh chi tiết
 细节图 {0} 张|{0} detail pictures|{0} ảnh chi tiết
-用款式库图片需要先选择商品|Choose a product to use its library pictures|Cần chọn sản phẩm để dùng ảnh thư viện
+用「我的款式」里的图片需要先选择商品|Choose a product to use its library pictures|Cần chọn sản phẩm để dùng ảnh thư viện
 商品「{0}」没有可用的图片|Product "{0}" has no usable picture|Sản phẩm "{0}" không có ảnh dùng được
 有商品细节图不存在或不支持，只支持 40 MB 以内的 JPG、PNG、WebP|A detail picture is missing or unsupported; use JPG, PNG or WebP up to 40 MB|Có ảnh chi tiết không tồn tại hoặc không hỗ trợ; chỉ nhận JPG, PNG, WebP tối đa 40 MB
 每条视频的图片合计不能超过 100 MB|Pictures of one video may not exceed 100 MB in total|Tổng ảnh của mỗi video không quá 100 MB
@@ -379,7 +379,7 @@ Muse 窗口被关闭|The Muse window was closed|Cửa sổ Muse đã bị đóng
 Muse 页面操作失败|An action on the Muse page failed|Thao tác trên trang Muse lỗi
 下载的文件不是有效视频|The downloaded file is not a valid video|Tệp tải về không phải video hợp lệ
 没能自动找到要替换的商品位置，请手动框选区域|The product was not found automatically; mark the region yourself|Không tự tìm được sản phẩm, hãy khoanh vùng
-这个商品还没有可用的参考图，请先在款式库生成或指定|The product has no usable reference picture; make or choose one in the product library|Sản phẩm chưa có ảnh tham chiếu, hãy tạo hoặc chọn trong kho sản phẩm
+这个商品还没有可用的参考图，请先在我的款式生成或指定|The product has no usable reference picture; make or choose one in the product library|Sản phẩm chưa có ảnh tham chiếu, hãy tạo hoặc chọn trong kho sản phẩm
 商品不存在|The product does not exist|Sản phẩm không tồn tại
 提交换图|Swap submitted|Đã gửi thay ảnh
 换图一直没有结果|The swap never finished|Thay ảnh mãi không có kết quả

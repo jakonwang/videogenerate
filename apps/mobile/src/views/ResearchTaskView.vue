@@ -19,7 +19,7 @@ watch(() => syncState.version, async () => { task.value = (await getRecord<SyncR
 /** 一键把采集到的商品存进商品库（带上主图），之后可用于复刻、生成素材 */
 async function addToLibrary(item: ResearchItem) {
   const { productId, created } = await addResearchToLibrary(item)
-  if (created) toast('已加入款式库')
+  if (created) toast('已加入我的款式')
   else router.push(`/library/products/${productId}`)
 }
 </script>
@@ -46,7 +46,7 @@ async function addToLibrary(item: ResearchItem) {
             <span>销量 <b class="sales">{{ formatSales(item.salesValue, item.salesText) }}</b></span>
           </span>
         </span>
-        <button type="button" class="add" :class="{ 'is-added': item.productId }" :aria-label="item.productId ? '查看商品' : '加入款式库'" @click="addToLibrary(item)">
+        <button type="button" class="add" :class="{ 'is-added': item.productId }" :aria-label="item.productId ? '查看商品' : '加入我的款式'" @click="addToLibrary(item)">
           <Check v-if="item.productId" :size="16" :stroke-width="2.6" /><Plus v-else :size="18" :stroke-width="2.4" />
         </button>
       </div>

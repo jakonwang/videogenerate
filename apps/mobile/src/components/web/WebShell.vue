@@ -50,28 +50,28 @@ const navItems = computed(() => [
   { to: '/', label: '工作总览', icon: House, active: isActive('/') },
 ])
 
-// Same structure as the desktop sidebar, in business order: 找商品 / 做内容 / 卖出去, every label four characters.
+// Same structure as the desktop sidebar, in business order: 店铺经营 / 选品找款 / 制作视频, every label four characters.
 // 复刻 / tk创意室 / 图生视频 are one entry (智能出片), 模特库 sits under 素材管理 and 模板库 under 批量混剪 —
 // the pages switch with tabs on top (SectionTabs).
 const SECTIONS: Array<{ title: string; keys: string[] }> = [
-  { title: '找商品', keys: ['research', 'products-section'] },
-  { title: '做内容', keys: ['assets', 'frame-scene', 'ai-video', 'production', 'works'] },
-  { title: '卖出去', keys: ['launch', 'publish', 'shops-section', 'insights-section'] },
+  { title: '店铺经营', keys: ['shops-section', 'launch', 'insights-section'] },
+  { title: '选品找款', keys: ['research', 'products-section'] },
+  { title: '制作视频', keys: ['assets', 'frame-scene', 'ai-video', 'production', 'works', 'publish'] },
 ]
 /** Sidebar-only labels (the phone grid keeps the module names in lib/modules.ts). */
 const NAV_LABELS: Record<string, string> = {
   research: '数据选品',
-  products: '款式库',
+  products: '我的款式',
   works: '作品管理',
   shops: '店铺管理',
-  insights: '数据复盘',
+  insights: '经营数据',
 }
 /** 合并入口：侧边栏一项，进入后在页面上方切换 */
 const MERGED: Record<string, { name: string; icon: Component; group: 'aiVideo' | 'library' | 'production' | 'products' | 'shops' | 'insights' }> = {
-  // 达人、销售与库存 → 店铺管理；GMV MAX → 数据复盘（顶栏标签切换，和电脑端一样）
-  'products-section': { name: '款式库', icon: FolderOpen, group: 'products' },
+  // 达人、销售与库存 → 店铺管理；GMV MAX → 经营数据（顶栏标签切换，和电脑端一样）
+  'products-section': { name: '我的款式', icon: FolderOpen, group: 'products' },
   'shops-section': { name: '店铺管理', icon: Building2, group: 'shops' },
-  'insights-section': { name: '数据复盘', icon: BarChart3, group: 'insights' },
+  'insights-section': { name: '经营数据', icon: BarChart3, group: 'insights' },
   'ai-video': { name: '智能出片', icon: Clapperboard, group: 'aiVideo' },
   assets: { name: '素材管理', icon: FolderOpen, group: 'library' },
   production: { name: '批量混剪', icon: Scissors, group: 'production' },

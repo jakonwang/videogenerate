@@ -27,7 +27,7 @@ import { watch } from 'vue'
 import { radarWeb } from './radarWeb'
 
 /**
- * 网页版的 window.api.contentHub：电脑端的工作台、审核收件箱、数据复盘页面原样复用，
+ * 网页版的 window.api.contentHub：电脑端的工作台、审核收件箱、经营数据页面原样复用，
  * 数据来自网页同步的生成结果、复刻项目和发布记录；复盘和简报用和电脑端同一套计算（src/shared/contentReports.ts）。
  */
 

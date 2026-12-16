@@ -96,7 +96,7 @@ async function applyPublishHandoff() {
   void router.replace({ path: route.path });
   if (wantsDistribute && publisherRowSelection.value.length) {
     if (publisherConnections.value.length) openMatrixDistribute();
-    else matrixNotice.value = `已把 ${publisherRowSelection.value.length} 个片段放进发布中心。连接 CreatOK 或 GeeLark 后，就能「分发到多个号」。`;
+    else matrixNotice.value = `已把 ${publisherRowSelection.value.length} 个片段放进「视频发布」。连接 CreatOK 或 GeeLark 后，就能「分发到多个号」。`;
   }
 }
 const { t: tr } = useI18n();
@@ -2515,7 +2515,7 @@ async function confirmPublisherPicker() {
         music: toPlainPublisherMusic(publisherSelectedMusic.value),
       };
       // Muse drafts keep a link to their video, so they are marked as published later.
-      // 每条都带上来源商品，发布中心才知道是哪个款；Muse 还记着来源视频，发布后能标记已发
+      // 每条都带上来源商品，视频发布才知道是哪个款；Muse 还记着来源视频，发布后能标记已发
       const created: any[] = (await Promise.all(picked.map((item) => window.api.tiktokPublisher.createDraftsFromPaths({
         paths: [item.filePath],
         defaults: { ...defaults, localProductId: item.productId || undefined, ...(item.sourceRef ? { sourceRef: item.sourceRef } : {}) },

@@ -50,7 +50,7 @@ async function onFile(event: Event) {
       <span class="wis__img"><CloudImage :file-id="model.fileId" /></span>
       <div class="wis__info">
         <strong>{{ model.product?.name || '上传的图片' }}</strong>
-        <small>{{ model.product ? `款式库 · ${model.product.images.length} 张图` : '本地上传' }}</small>
+        <small>{{ model.product ? `我的款式 · ${model.product.images.length} 张图` : '本地上传' }}</small>
         <div v-if="model.product && model.product.images.length > 1" class="wis__thumbs">
           <button v-for="image in model.product.images" :key="image.fileId" type="button" :class="{ 'is-active': image.fileId === model.fileId }" @click="model = { ...model!, fileId: image.fileId }">
             <CloudImage :file-id="image.fileId" />
@@ -68,7 +68,7 @@ async function onFile(event: Event) {
       <small>{{ hint || '支持 JPG、PNG、WEBP，建议商品主体清晰、构图完整' }}</small>
     </button>
     <div v-if="!model" class="wis__row">
-      <button type="button" class="vg-btn vg-btn--sm" @click="picking = true"><Boxes :size="14" /> 从款式库选择</button>
+      <button type="button" class="vg-btn vg-btn--sm" @click="picking = true"><Boxes :size="14" /> 从我的款式选择</button>
     </div>
     <input ref="input" type="file" accept="image/*" hidden @change="onFile" />
     <ProductPicker v-if="picking" @close="picking = false" @pick="pickProduct" />

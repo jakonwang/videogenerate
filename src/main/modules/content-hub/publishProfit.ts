@@ -4,7 +4,7 @@ import { profitOf, readProductMargins, type ProductMargin } from './productMargi
 import type { AccountProfit, PublishProfitReport, TaskProfit } from '../../../shared/publishProfit'
 
 /**
- * 发布中心的利润：每条已发布的任务对上 GMV MAX 里的素材（TikTok 把发布时的标题当素材名），
+ * 视频发布的利润：每条已发布的任务对上 GMV MAX 里的素材（TikTok 把发布时的标题当素材名），
  * 再按账号加总。矩阵发布每个号的文案不同，所以能一条对一条。
  * 只看近 30 天；对不上的任务不算进利润，界面单独显示「未匹配」条数。
  */

@@ -64,8 +64,8 @@ export function useCloneProjectWorkspaceScript<TProject extends CloneProjectLike
       return
     }
     if (!resolvedProductRefs.length) {
-      options.markError?.('请先选择款式库商品。', '请先选择款式库商品。')
-      options.setStageLog?.('缺少款式库商品，无法生成脚本。', 'error')
+      options.markError?.('请先选择「我的款式」里的商品。', '请先选择「我的款式」里的商品。')
+      options.setStageLog?.('缺少「我的款式」里的商品，无法生成脚本。', 'error')
       return
     }
     if (options.loading) options.loading.value = true

@@ -97,7 +97,7 @@ async function start() {
           <button v-if="!product" type="button" class="wis-drop-like" @click="picking = true">
             <span class="wis-drop-like__icon"><Boxes :size="20" /></span>
             <strong>选择商品</strong>
-            <small>从款式库选择要换上的商品</small>
+            <small>从我的款式选择要换上的商品</small>
           </button>
           <template v-else>
             <div class="pr-product">
@@ -154,7 +154,7 @@ async function start() {
 
     <section class="m-section">
       <div class="m-section__head"><h2 class="m-section__title">1. 我的商品</h2><span v-if="product" class="m-muted small">选 1–3 张参考图</span></div>
-      <button v-if="!product" type="button" class="m-btn m-btn--block" @click="picking = true"><Boxes :size="18" /> 从款式库选择</button>
+      <button v-if="!product" type="button" class="m-btn m-btn--block" @click="picking = true"><Boxes :size="18" /> 从我的款式选择</button>
       <template v-else>
         <div class="m-card product">
           <strong>{{ product.name }}</strong>

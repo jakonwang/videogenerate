@@ -69,6 +69,9 @@ CREATE INDEX IF NOT EXISTS idx_si_products_scan ON si_products(shop_key, status,
 CREATE TABLE IF NOT EXISTS si_product_codes (product_key TEXT NOT NULL, code TEXT NOT NULL, price REAL, stock INTEGER NOT NULL, PRIMARY KEY (product_key, code));
 CREATE INDEX IF NOT EXISTS idx_si_product_codes_code ON si_product_codes(code);
 CREATE TABLE IF NOT EXISTS si_image_hash (uri TEXT PRIMARY KEY, hash TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS si_edits (id TEXT PRIMARY KEY, batch_id TEXT NOT NULL, status TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, payload TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_si_edits_batch ON si_edits(batch_id);
+CREATE INDEX IF NOT EXISTS idx_si_edits_status ON si_edits(status, created_at);
 CREATE TABLE IF NOT EXISTS si_identity (key TEXT PRIMARY KEY, decision TEXT NOT NULL, updated_at INTEGER NOT NULL);
 `
 

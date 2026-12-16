@@ -81,7 +81,7 @@ async function submit() {
         <button v-if="!product" type="button" class="wis-drop-like" @click="picking = true">
           <span class="wis-drop-like__icon"><Boxes :size="20" /></span>
           <strong>选择商品</strong>
-          <small>从款式库选择</small>
+          <small>从我的款式选择</small>
         </button>
         <div v-else class="pr-product">
           <strong>{{ product.name }}</strong>

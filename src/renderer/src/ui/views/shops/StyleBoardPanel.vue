@@ -9,7 +9,7 @@ import StyleBoardDrawer from './StyleBoardDrawer.vue'
 
 /**
  * 商品分析 → 按款号：店铺、商品卡、直播、广告合在一起，先告诉你每个款该做什么。
- * 版式跟「数据复盘」一个色调：彩色指标卡 → 成交额排行 / 表现分布 / 经营建议 → 明细表。
+ * 版式跟「经营数据」一个色调：彩色指标卡 → 成交额排行 / 表现分布 / 经营建议 → 明细表。
  * 只展示现有数据算得准的内容（30 天合计、近 7 天对比前 7 天），不做按天走势。
  */
 const { t, locale } = useI18n()
@@ -282,7 +282,7 @@ const advice = computed(() => {
 </template>
 
 <style scoped>
-/* 色调跟「数据复盘」一致（InsightsView 的 dash-kpi） */
+/* 色调跟「经营数据」一致（InsightsView 的 dash-kpi） */
 .sb { --sb-teal: #14b8a6; --sb-violet: #8b5cf6; --sb-blue: #3b82f6; --sb-orange: #f97316; --sb-line: color-mix(in srgb, var(--vg-accent) 16%, var(--theme-border)); display: flex; flex-direction: column; gap: 14px; }
 .sb-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
 .sb-kpi { --tone: #14b8a6; position: relative; display: flex; align-items: center; gap: 14px; min-width: 0; min-height: 100px; padding: 14px 16px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--tone) 55%, transparent); border-radius: 14px; background: radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--tone) calc(55% * var(--tile-scale, 1)), transparent), transparent 60%), linear-gradient(135deg, color-mix(in srgb, var(--tone) calc(42% * var(--tile-scale, 1)), var(--theme-panel)), color-mix(in srgb, var(--tone) calc(14% * var(--tile-scale, 1)), var(--theme-panel))); box-shadow: 0 10px 30px color-mix(in srgb, var(--tone) 22%, transparent), inset 0 1px 0 color-mix(in srgb, #fff 18%, transparent); color: var(--theme-text); font: inherit; text-align: left; transition: transform .18s, border-color .18s, box-shadow .18s; }

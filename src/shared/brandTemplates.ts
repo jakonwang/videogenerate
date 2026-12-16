@@ -106,7 +106,9 @@ export type BrandShotState = {
 export type BrandLiveRef = { shopKey: string; shopName: string; region: string; productId: string }
 export type BrandLiveRow = { productId: string; name: string; thumb: string; sku: string; swapped?: boolean; /** 换不了：info = 缺必填资料，draft = 有没提交完的修改 */ block?: 'info' | 'draft' }
 /** review = 已提交，等 TikTok 审核；done = 店铺里已经是新图；restored = 已提交换回原图 */
-export type BrandLiveSwap = { status: 'queued' | 'running' | 'review' | 'done' | 'failed' | 'restored'; keepOld: boolean; at: number; error?: string; checkedAt?: number }
+export type BrandLiveSwap = { status: 'queued' | 'running' | 'review' | 'done' | 'failed' | 'restored'; keepOld: boolean; at: number; error?: string; checkedAt?: number; /** 同一次点「换到店铺」的算一批 */ batch?: string; submittedAt?: number }
+/** 操作记录里的一次换图 */
+export type BrandSwapRecord = { batch: string; shopKey: string; productId: string; name: string; beforeImage?: string; afterImage?: string; status: BrandLiveSwap['status']; at: number; submittedAt?: number; restoredAt?: number; error?: string; canRestore: boolean }
 
 export type BrandSellerImage = { uri: string; width: number; height: number; url?: string }
 export const BRAND_LIVE_MAX_MAIN = 9

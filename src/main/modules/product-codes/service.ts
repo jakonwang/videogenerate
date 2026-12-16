@@ -277,7 +277,7 @@ export const productCodesService = {
     return (await load()).match.links.get(key) || []
   },
 
-  /** 店铺商品 ID → 款号和商品图：发布中心选了商品后告诉用户是哪个款 */
+  /** 店铺商品 ID → 款号和商品图：视频发布选了商品后告诉用户是哪个款 */
   async ofProducts(ids: string[]): Promise<Record<string, { codes: string[]; image?: string; title: string }>> {
     const wanted = new Set((Array.isArray(ids) ? ids : []).map(String).filter(Boolean))
     const result: Record<string, { codes: string[]; image?: string; title: string }> = {}

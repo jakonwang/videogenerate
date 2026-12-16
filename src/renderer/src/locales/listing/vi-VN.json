@@ -447,7 +447,7 @@
     "sync": "Cập nhật",
     "syncing": "Đang cập nhật",
     "synced": "Đã cập nhật sản phẩm",
-    "firstSync": "Đây là dữ liệu SKU đã đồng bộ trước đó. Bấm Cập nhật để tải ảnh, trạng thái và thông tin sản phẩm",
+    "firstSync": "{count} sản phẩm chưa đọc được trạng thái nên số liệu chưa đủ. Bấm Cập nhật để đọc lại.",
     "todo": "Cần xử lý",
     "filter": {
       "all": "Tất cả",
@@ -459,6 +459,7 @@
       "nosale": "Có xem, chưa bán",
       "info": "Thiếu thông tin",
       "stock": "Hết hàng",
+      "unknown": "Chưa đọc trạng thái",
       "nocode": "Chưa có mã mẫu"
     },
     "filterHint": {
@@ -539,7 +540,7 @@
       "company": "tên đơn vị chịu trách nhiệm",
       "address": "địa chỉ đơn vị chịu trách nhiệm"
     },
-    "missingNote": "Thiếu: {names}. Hãy bổ sung ở trang người bán trước khi đổi ảnh",
+    "missingNote": "Thiếu: {names}. Nếu chưa bổ sung, sàn sẽ từ chối khi đổi ảnh",
     "skus": "{count} phân loại",
     "oneSku": "Mặc định",
     "sameStyle": "Liên kết khác cùng mẫu",
@@ -554,6 +555,109 @@
     "reset": "Xem tất cả",
     "shopGoods": "{count} sản phẩm",
     "openHere": "Xem sản phẩm gian hàng",
+    "fill": {
+      "title": "Bổ sung thông tin bắt buộc",
+      "entry": "Bổ sung {count} sản phẩm",
+      "hint": "Điền một lần cho mọi sản phẩm còn thiếu. Không đổi tiêu đề, giá, tồn kho và ảnh",
+      "panel": "{count} sản phẩm thiếu xuất xứ hoặc đơn vị chịu trách nhiệm. Điền một lần cho tất cả",
+      "panelMany": "Bổ sung xuất xứ và đơn vị chịu trách nhiệm cho sản phẩm còn thiếu",
+      "loading": "Đang tải thông tin gian hàng đã dùng",
+      "again": "Thử lại",
+      "used": "Gian hàng này đã dùng",
+      "usedCount": "{count} sản phẩm",
+      "origin": "Xuất xứ",
+      "pickOrigin": "Chọn quốc gia",
+      "company": "Tên đơn vị chịu trách nhiệm",
+      "companyHint": "Dùng tiếng Việt hoặc tiếng Anh",
+      "address": "Địa chỉ đơn vị chịu trách nhiệm",
+      "addressHint": "Dùng tiếng Việt hoặc tiếng Anh",
+      "overwrite": "Thay cả phần đã điền",
+      "overwriteOff": "Tắt: chỉ điền phần còn trống",
+      "overwriteOn": "Bật: mọi sản phẩm đã chọn đều dùng nội dung này",
+      "ready": "{count} sản phẩm cần bổ sung",
+      "none": "Không có sản phẩm nào cần bổ sung",
+      "allMissing": "Thiếu cả ba mục",
+      "someMissing": "Thiếu: {names}",
+      "replace": "Đã điền, sẽ được thay",
+      "skip": {
+        "notLive": "Bỏ qua {count} sản phẩm không bán",
+        "review": "{count} đang duyệt, bổ sung sau",
+        "draft": "Bỏ qua {count} sản phẩm có bản sửa chưa gửi",
+        "complete": "{count} sản phẩm đã đủ thông tin",
+        "unknown": "{count} chưa rõ, hãy bấm Cập nhật trước",
+        "platform": "{count} thuộc nền tảng chưa hỗ trợ",
+        "busy": "{count} đang được bổ sung",
+        "tooMany": "Còn {count}, làm sau đợt này"
+      },
+      "confirm": "Tôi xác nhận thông tin này là đúng",
+      "time": "Khoảng {count} phút cho tất cả, chạy nền",
+      "all": "Bổ sung tất cả ({count})",
+      "one": "Bổ sung",
+      "first": "Thử 1 sản phẩm"
+    },
+    "rec": {
+      "title": "Lịch sử sửa",
+      "hint": "Mọi thay đổi từ phần mềm. Hiệu quả đổi ảnh được so sánh sau 14 ngày",
+      "check": "Xem kết quả duyệt",
+      "checking": "Đang kiểm tra",
+      "checked": "{done} đã duyệt, {waiting} đang duyệt",
+      "kind": {
+        "info": "Bổ sung thông tin · {count} sản phẩm",
+        "images": "Đổi ảnh · {count} sản phẩm",
+        "restore": "Khôi phục thông tin · {count} sản phẩm"
+      },
+      "status": {
+        "queued": "Đang chờ",
+        "running": "Đang sửa",
+        "review": "Đang duyệt",
+        "done": "Đã áp dụng",
+        "failed": "Không thành công",
+        "stopped": "Đã dừng",
+        "restored": "Đã khôi phục"
+      },
+      "working": "Đang sửa {done}/{total}",
+      "stuck": "{count} chưa sửa được",
+      "reviewSome": "{count} đang duyệt",
+      "filled": "nội dung ",
+      "stop": "Dừng",
+      "retry": "Thử lại",
+      "continue": "Tiếp tục",
+      "restoreInfo": "Khôi phục",
+      "restoreImages": "Khôi phục ảnh",
+      "thisBatch": "đợt này",
+      "restoreInfoAsk": "Khôi phục thông tin cũ cho \"{name}\"? Sàn sẽ duyệt lại.",
+      "restoreImagesAsk": "Khôi phục ảnh gốc cho \"{name}\"? Sàn sẽ duyệt lại.",
+      "restored": "Đã gửi khôi phục {count} sản phẩm, có hiệu lực sau khi duyệt",
+      "before": "Trước",
+      "after": "Sau",
+      "more": "Xem cả {count} sản phẩm",
+      "less": "Thu gọn",
+      "showMore": "Xem thêm (còn {count})",
+      "day": "Hiệu quả: ngày {day}/{total}",
+      "waitHint": "Chưa đủ dữ liệu. Sau 14 ngày sẽ so sánh lượt xem, lượt bấm và đơn hàng",
+      "verdict": {
+        "up": "Tỷ lệ bấm tăng rõ sau khi đổi ảnh",
+        "down": "Tỷ lệ bấm giảm rõ, nên cân nhắc khôi phục ảnh cũ",
+        "same": "Tỷ lệ bấm gần như không đổi"
+      },
+      "effect": {
+        "low": "Chưa đủ dữ liệu để kết luận",
+        "nodata": "Không có dữ liệu để so sánh"
+      },
+      "effectHint": {
+        "low": "Cần trên 300 người xem cả trước và sau",
+        "nodata": "Cần dữ liệu trên 7 ngày trước và sau. Hãy cập nhật gian hàng rồi xem lại"
+      },
+      "shopRate": "Toàn gian hàng cùng thời gian: {before} → {after}",
+      "metric": {
+        "viewers": "Người xem mỗi ngày",
+        "ctr": "Tỷ lệ bấm",
+        "pay": "Bấm rồi mua",
+        "orders": "Đơn mỗi ngày"
+      },
+      "emptyTitle": "Chưa có thay đổi nào",
+      "empty": "Tiến độ và kết quả sẽ hiện ở đây sau khi đổi ảnh hoặc bổ sung thông tin"
+    },
     "identity": {
       "entry": "Xác nhận cùng mẫu",
       "title": "Xác nhận cùng mẫu",

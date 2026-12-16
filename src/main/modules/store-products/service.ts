@@ -24,6 +24,7 @@ import {
 import { shopPlatform } from '../shop-platforms'
 import { sellerInventoryRepo } from '../seller-inventory/repo'
 import { storeProductsRepo as repo, type IndexPatch } from './repo'
+import { createSellerPages } from './sellerPages'
 
 type Deps = {
   now: () => number
@@ -42,17 +43,12 @@ const defaultDeps: Deps = {
     if (!response.ok) throw new Error(`HTTP_${response.status}`)
     return Buffer.from(await response.arrayBuffer())
   },
-  session: async (shop, work) => {
-    const { SellerSession } = await import('../seller-inventory/browser')
-    const session = new SellerSession({ shopKey: shop.shopKey, region: shop.region })
-    try {
-      await session.open('/product/manage')
-      return await work(session)
-    } finally {
-      session.close()
-    }
-  },
+  session: async (shop, work) => await pages.use(shop, work),
 }
+const pages = createSellerPages(async (shop) => {
+  const { SellerSession } = await import('../seller-inventory/browser')
+  return new SellerSession({ shopKey: shop.shopKey, region: shop.region })
+})
 let deps: Deps = defaultDeps
 export function setStoreProductsTestDependencies(next: Partial<Deps>) {
   deps = { ...defaultDeps, ...next }
@@ -386,12 +382,31 @@ function nextCode(used: string[]) {
 const productIdOf = (id: string) => id.slice(id.lastIndexOf(':') + 1)
 const notKey = (id: string, code: string) => `not:${id.slice(0, id.indexOf(':'))}:${productIdOf(id)}:${code}`
 
+/** 正在读的图片：详情和提前读撞上同一个商品时只读一次 */
+const reading = new Map<string, Promise<void>>()
+function readImages(shop: SiShop, product: StoreProductRow): Promise<void> {
+  let work = reading.get(product.id)
+  if (!work) {
+    work = deps.session(shop, async (session) => {
+      const images = await shopPlatform(product.platform).readImages({ shop: { shopKey: shop.shopKey, region: shop.region, timezone: shop.timezone, sellerId: shop.state.sellerId }, session: session as never, now: deps.now() }, product.productId)
+      repo.saveImages(product.id, images, deps.now())
+    }).finally(() => reading.delete(product.id))
+    reading.set(product.id, work)
+  }
+  return work
+}
+/** 提前读失败的店歇一会儿：登录过期、断网时不反复开网页 */
+const resting = new Map<string, number>()
+const REST_MS = 5 * 60_000
+const PRELOAD_MAX = 24
+const PRELOAD_AT_ONCE = 4
+
 export const storeProductsService = {
   async shops(): Promise<StoreShop[]> {
     const shops = await ready()
     return shops.map((shop) => {
       const counts = repo.counts({}, [shop.shopKey])
-      return { shopKey: shop.shopKey, platform: platformOf(shop), name: shop.name, region: shop.region, loginState: shop.loginState, products: counts.all, lastSyncAt: shop.state.lastSyncAt, counts }
+      return { shopKey: shop.shopKey, platform: platformOf(shop), name: shop.name, region: shop.region, loginState: shop.loginState, products: counts.all, lastSyncAt: shop.state.lastSyncAt, problem: shop.state.stageErrors?.products || shop.state.lastSyncError || undefined, counts }
     })
   },
 
@@ -440,9 +455,31 @@ export const storeProductsService = {
     const [product] = repo.get([id])
     const shop = product && shops.find((item) => item.shopKey === product.shopKey)
     if (!product || !shop) throw new Error('STORE_PRODUCT_NOT_FOUND')
-    const images = await deps.session(shop, async (session) => await shopPlatform(product.platform).readImages({ shop: { shopKey: shop.shopKey, region: shop.region, timezone: shop.timezone, sellerId: shop.state.sellerId }, session: session as never, now: deps.now() }, product.productId))
-    repo.saveImages(id, images, deps.now())
+    await readImages(shop, product)
+    resting.delete(shop.shopKey)
     return repo.get([id]).map(named(shops))[0]
+  },
+
+  /** 看得见的、下一个要看的商品：提前把全部图片读好。读不到就算了，打开详情时会再读 */
+  async preloadImages(ids: string[]): Promise<StoreProductRow[]> {
+    const shops = await ready()
+    const wanted = repo.get((Array.isArray(ids) ? ids : []).map(String).slice(0, PRELOAD_MAX)).filter((item) => !item.imagesAt && item.status !== 'draft')
+    const done: string[] = []
+    let next = 0
+    await Promise.all(Array.from({ length: Math.min(PRELOAD_AT_ONCE, wanted.length) }, async () => {
+      while (next < wanted.length) {
+        const product = wanted[next++]
+        const shop = shops.find((item) => item.shopKey === product.shopKey)
+        if (!shop || shop.loginState === 'expired' || deps.now() < (resting.get(shop.shopKey) || 0)) continue
+        try {
+          await readImages(shop, product)
+          done.push(product.id)
+        } catch (error) {
+          if (String((error as Error)?.message) !== 'STORE_PRODUCT_NOT_FOUND') resting.set(shop.shopKey, deps.now() + REST_MS)
+        }
+      }
+    }))
+    return repo.get(done).map(named(shops))
   },
 
   async openEditor(id: string) {

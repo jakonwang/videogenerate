@@ -88,6 +88,7 @@ async function testServiceSync() {
   const calls: string[] = []
   const loginMarks: string[] = []
   let failSettlements = false
+  let skusBusy = false
   let stuckOnce = true
   let recovered = 0
   let now = NOW
@@ -116,6 +117,7 @@ async function testServiceSync() {
           { product_id: 'p2', product_name: 'Necklace B-7', total_sku_count: 2, skus: [{ id: 's2', seller_sku: '', quantities: [{ available_quantity: 3 }] }] },
         ] } }
         if (input.path.endsWith('product/skus/list') && stuckOnce) { stuckOnce = false; throw new Error('SELLER_API_HTTP_-1') }
+        if (input.path.endsWith('product/skus/list') && skusBusy) return { code: 10000 }
         if (input.path.endsWith('product/skus/list')) return { code: 0, data: { 0: { id: 's2', seller_sku: '', quantities: [{ available_quantity: 3 }] }, 1: { id: 's3', seller_sku: 'B-7-L', quantities: [{ available_quantity: 1 }] } } }
         if (input.path.endsWith('fulfillment/order/list')) {
           const body = input.body as { offset: number; pagination_type: number }
@@ -261,6 +263,12 @@ async function testServiceSync() {
 
   // A failing step (settlements) is recorded; the rest of the sync still counts as done.
   failSettlements = true
+  skusBusy = true
+  const before = sellerInventoryRepo.listPlatformSkus(['shopA']).length
+  const busy = await sellerInventoryService.syncShop('shopA', ['account', 'products'])
+  assert.equal(busy.stageErrors, undefined, 'one product whose variants cannot be read does not fail the shop')
+  assert.equal(sellerInventoryRepo.listPlatformSkus(['shopA']).length, before, 'its variants from the last sync are kept')
+  skusBusy = false
   const partial = await sellerInventoryService.syncShop('shopA')
   assert.equal(partial.status, 'done')
   assert.match(String(partial.stageErrors?.finance), /HTTP_500/)

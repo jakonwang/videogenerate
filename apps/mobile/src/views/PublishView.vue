@@ -63,7 +63,7 @@ async function act(kind: 'tiktok' | 'douyin' | 'any' | 'gallery') {
 
 <template>
   <template v-if="inWebShell">
-    <PageHeader title="发布中心" description="选一条视频，下载后在 TikTok / 抖音的网页上传页发布，描述会自动复制。不需要授权账号。">
+    <PageHeader title="视频发布" description="选一条视频，下载后在 TikTok / 抖音的网页上传页发布，描述会自动复制。不需要授权账号。">
       <template #actions>
         <button type="button" class="vg-btn" @click="router.push('/works')">作品库</button>
       </template>
@@ -139,7 +139,7 @@ async function act(kind: 'tiktok' | 'douyin' | 'any' | 'gallery') {
     </main>
   </template>
   <template v-else>
-  <PageHeader title="发布中心" back="/create" />
+  <PageHeader title="视频发布" back="/create" />
   <main class="m-page m-page--no-tabs">
     <p class="intro">{{ isWeb ? '选一条视频，下载后在 TikTok / 抖音的网页上传页发布。不需要授权账号。' : '选一条视频，直接打开 TikTok / 抖音的发布页，或保存到相册。不需要授权账号。' }}</p>
     <div class="seg">

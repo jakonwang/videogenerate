@@ -2,11 +2,12 @@
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowDown, ArrowUp, Check, ChevronDown, ExternalLink, GitCompareArrows, ImagePlus, LayoutGrid, List, LoaderCircle, Plus, RefreshCcw, Rows3, Search, Store, X } from 'lucide-vue-next'
+import { ArrowDown, ArrowUp, Check, ChevronDown, ClipboardCheck, ExternalLink, GitCompareArrows, ImagePlus, LayoutGrid, List, LoaderCircle, Plus, RefreshCcw, Rows3, Search, Store, X } from 'lucide-vue-next'
 import { SHOP_PLATFORMS } from '../../../../../shared/shopPlatform'
 import { STORE_FILTERS, STORE_SORTS, type StoreCounts, type StoreFilter, type StoreProductRow, type StoreQuery, type StoreShop, type StoreSort, type StyleCell, type StyleListRow } from '../../../../../shared/storeProducts'
-import { freshnessText, friendlySyncError } from '../../../../../shared/sellerSyncText'
+import { freshnessText, friendlyStageError, friendlySyncError } from '../../../../../shared/sellerSyncText'
 import { useSyncWatcher } from '../shops/useSyncWatcher'
+import FillInfoDialog from './FillInfoDialog.vue'
 import PlatformMark from './PlatformMark.vue'
 import SelectionPanel from './SelectionPanel.vue'
 import StoreDetail from './StoreDetail.vue'
@@ -16,10 +17,10 @@ import { useVirtualPages } from './useVirtualPages'
 
 /**
  * 商品管理 · 店铺商品：所有店、所有平台的商品一处查。列表 / 大图 / 按款式三种看法。
- * 这里只读店铺；换图去「品牌模板」，认同款只改本机的款号。
+ * 换图去「品牌模板」，补资料确认后在后台提交，认同款只改本机的款号。
  * 筛选写在地址里（?shop= &filter= &q= &view= &item= &todo=identity），别的页面可以直接跳过来。
  */
-const emit = defineEmits<{ swap: [ids: string[]] }>()
+const emit = defineEmits<{ swap: [ids: string[]]; records: [] }>()
 const { t, locale } = useI18n()
 const k = (key: string, params: Record<string, unknown> = {}) => t(`listing.goods.${key}`, params)
 const route = useRoute()
@@ -106,7 +107,9 @@ const { syncing, running, started, markLoaded } = useSyncWatcher({
   onFinished: (jobs) => {
     const failed = jobs.filter((job) => job.status === 'failed')
     if (failed.length) error.value = failed.map((job) => `${shops.value.find((shop) => shop.shopKey === job.shopKey)?.name || ''}：${friendlySyncError(job.error, locale.value)}`).join('\n')
-    else if (jobs.some((job) => !job.automatic)) say(k('synced'))
+    const broken = jobs.filter((job) => !job.automatic && job.status === 'done' && job.stageErrors?.products)
+    if (!failed.length && broken.length) error.value = broken.map((job) => `${shops.value.find((shop) => shop.shopKey === job.shopKey)?.name || ''}：${friendlyStageError('products', job.stageErrors!.products, locale.value)}`).join('\n')
+    else if (!failed.length && jobs.some((job) => !job.automatic)) say(k('synced'))
     void loadPending()
   },
 })
@@ -132,12 +135,13 @@ function say(message: string) {
 }
 
 /* ---- 筛选、排序、看法 ---- */
-const STATUS_TABS = ['all', 'live', 'review', 'off', 'draft', 'other'] as const
+const STATUS_TABS = ['all', 'live', 'review', 'off', 'draft', 'other', 'unknown'] as const
 const TODO_TABS = ['nosale', 'info', 'stock'] as const
 const statusTabs = computed(() => STATUS_TABS.filter((key) => key === 'all' || counts.value?.[key] || filter.value === key))
 const todoTabs = computed(() => [...TODO_TABS, 'nocode' as const].filter((key) => (key === 'nocode' ? filter.value === key : counts.value?.[key] || filter.value === key)))
-/** 升级后还没同步过：只有规格信息，没有上下架状态 */
-const needsSync = computed(() => !syncing.value && Boolean(counts.value?.all) && !keyword.value && !STATUS_TABS.slice(1).some((key) => counts.value![key]))
+/** 有商品还没读到上下架状态：数字不全，要说清楚是哪个店、为什么 */
+const unread = computed(() => (syncing.value || keyword.value ? 0 : counts.value?.unknown || 0))
+const unreadWhy = computed(() => shops.value.filter((shop) => shop.counts.unknown && shop.problem && (!shopKey.value || shop.shopKey === shopKey.value)).map((shop) => `${shop.name}：${/LOGIN/.test(shop.problem!) ? friendlySyncError(shop.problem, locale.value) : friendlyStageError('products', shop.problem, locale.value, true)}`).join('；'))
 const shopName = computed(() => shops.value.find((shop) => shop.shopKey === shopKey.value)?.name || k('allShops'))
 const platforms = computed(() => [...new Set(shops.value.map((shop) => shop.platform))])
 
@@ -226,12 +230,57 @@ async function toggleAll() {
 }
 const pickMore = (ids: string[]) => { picked.value = new Set([...picked.value, ...ids]) }
 
+/* ---- 补资料 ---- */
+const filling = ref<string[]>([])
+async function fillAll() {
+  try { filling.value = await api.ids(fullQuery()) } catch (cause) { error.value = messageOf(cause) }
+}
+function fillStarted() {
+  filling.value = []
+  clearSelection()
+  emit('records')
+}
+
+/* ---- 图片提前读好：看得见的商品，和详情里的前后几个 ---- */
+let preloadTimer: ReturnType<typeof setTimeout> | undefined
+let preloading = false
+const tried = new Set<string>()
+const wantImages = computed(() => {
+  if (openedIndex.value >= 0) return [1, 2, 3, -1].map((by) => list.items.value.get(openedIndex.value + by))
+  return view.value === 'list' ? list.visible.value.map((row) => row.item) : []
+})
+async function preload() {
+  if (preloading) return
+  const ids = wantImages.value.filter((row): row is StoreProductRow => Boolean(row && !isStyle(row) && !row.imagesAt && row.status !== 'draft' && !tried.has(row.id))).map((row) => row.id).slice(0, 12)
+  if (!ids.length) return
+  preloading = true
+  for (const id of ids) tried.add(id)
+  try {
+    const rows = new Map((await api.preloadImages(ids)).map((row) => [row.id, row]))
+    if (rows.size) {
+      const next = new Map(list.items.value)
+      for (const [index, row] of next) if (!isStyle(row) && rows.has(row.id)) next.set(index, rows.get(row.id)!)
+      list.items.value = next
+    }
+  } catch { /* 打开详情时会再读 */ } finally {
+    preloading = false
+    preloadSoon()
+  }
+}
+function preloadSoon() {
+  clearTimeout(preloadTimer)
+  // 停下来才读，快速滚过去的不读
+  preloadTimer = setTimeout(() => void preload(), 400)
+}
+
 /* ---- 详情、确认同款 ---- */
 const open = (id: string) => void router.push({ query: { ...route.query, item: id } })
 const openedIndex = computed(() => {
   if (opened.value) for (const [index, row] of list.items.value) if (!isStyle(row) && row.id === opened.value) return index
   return -1
 })
+watch(wantImages, preloadSoon)
+onBeforeUnmount(() => clearTimeout(preloadTimer))
 const position = computed(() => (openedIndex.value >= 0 ? { index: openedIndex.value, total: total.value } : null))
 async function step(by: number) {
   const index = openedIndex.value + by
@@ -343,7 +392,7 @@ onBeforeUnmount(() => {
 <template>
   <div class="gd" data-testid="store-products">
     <StoreIdentity v-if="confirming && !opened" @close="closeIdentity" @open="open" />
-    <StoreDetail v-if="opened" :id="opened" :position="position" :shops="shops" @close="closeDetail" @step="step" @swap="emit('swap', $event)" @changed="codesChanged" @open="open" />
+    <StoreDetail v-if="opened" :id="opened" :position="position" :shops="shops" @close="closeDetail" @step="step" @swap="emit('swap', $event)" @fill="filling = $event" @changed="codesChanged" @open="open" />
 
     <div v-show="!opened && !confirming" class="gd__main">
       <div class="gd__tools">
@@ -373,7 +422,7 @@ onBeforeUnmount(() => {
       </div>
 
       <div v-if="error" class="vg-notice vg-notice--danger" role="alert"><span>{{ error }}</span><button type="button" class="vg-btn vg-btn--xs vg-btn--ghost" @click="error = ''">{{ t('shops.dismiss') }}</button></div>
-      <div v-else-if="needsSync" class="vg-notice vg-notice--accent" data-testid="goods-first-sync"><span>{{ k('firstSync') }}</span></div>
+      <div v-else-if="unread" class="vg-notice vg-notice--accent" data-testid="goods-first-sync"><span>{{ k('firstSync', { count: countText(unread, locale) }) }}<template v-if="unreadWhy"> {{ unreadWhy }}</template></span></div>
 
       <div class="gd__body">
         <section class="gd__sheet">
@@ -385,7 +434,8 @@ onBeforeUnmount(() => {
             <small v-if="syncing" class="gd__progress"><LoaderCircle :size="13" class="vg-spin" /><span>{{ syncText }}</span></small>
             <small v-else-if="todoTabs.length || pendingCount" class="gd__label">{{ k('todo') }}</small>
             <button v-for="key in todoTabs" :key="key" type="button" class="gd__todo" :class="{ 'is-on': filter === key }" :title="k(`filterHint.${key}`)" :aria-pressed="filter === key" :data-testid="`goods-filter-${key}`" @click="toggleFilter(key)">{{ k(`filter.${key}`) }}<b>{{ countText(counts?.[key] ?? 0, locale) }}</b><X v-if="filter === key" :size="13" /></button>
-            <button v-if="pendingCount" type="button" class="gd__todo" :title="k('identity.hint')" data-testid="goods-identity" @click="openIdentity"><GitCompareArrows :size="14" />{{ k('identity.entry') }}<b>{{ countText(pendingCount, locale) }}</b></button>
+            <button v-if="filter === 'info' && total && !picked.size" type="button" class="gd__go" data-testid="goods-fill-all" @click="fillAll"><ClipboardCheck :size="14" />{{ k('fill.entry', { count: countText(counts?.info ?? 0, locale) }) }}</button>
+            <button v-else-if="pendingCount" type="button" class="gd__todo" :title="k('identity.hint')" data-testid="goods-identity" @click="openIdentity"><GitCompareArrows :size="14" />{{ k('identity.entry') }}<b>{{ countText(pendingCount, locale) }}</b></button>
           </div>
 
           <div v-if="view === 'list'" class="gd__head gd__line">
@@ -468,9 +518,10 @@ onBeforeUnmount(() => {
             <div v-else-if="!error" class="gd__skeleton" aria-hidden="true"><span v-for="n in 8" :key="n" /></div>
           </div>
         </section>
-        <SelectionPanel v-if="picked.size" :ids="pickedIds" @close="clearSelection" @more="pickMore" @swap="emit('swap', $event)" @changed="codesChanged" @said="say" @open="open" @editor="openEditor" />
+        <SelectionPanel v-if="picked.size" :ids="pickedIds" @close="clearSelection" @more="pickMore" @swap="emit('swap', $event)" @fill="filling = pickedIds" @changed="codesChanged" @said="say" @open="open" @editor="openEditor" />
       </div>
     </div>
+    <FillInfoDialog v-if="filling.length" :ids="filling" @close="filling = []" @started="fillStarted" />
     <Transition name="gd-toast"><div v-if="notice" class="gd__toast" role="status">{{ notice }}</div></Transition>
   </div>
 </template>

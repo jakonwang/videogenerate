@@ -66,7 +66,7 @@ async function call<T>(config: GeelarkConfig, path: string, body: unknown): Prom
 
 async function requireConfig() {
   const config = await readConfig()
-  if (!isConfigured(config)) throw new Error('还没有连接 GeeLark，先在发布中心右上角填好 GeeLark 密钥')
+  if (!isConfigured(config)) throw new Error('还没有连接 GeeLark，先在「视频发布」右上角填好 GeeLark 密钥')
   return config
 }
 

@@ -4,11 +4,12 @@ import { extname, isAbsolute } from 'node:path'
 import { SYNC_COLLECTIONS, SYNC_MAX_PUSH, type SyncChange, type SyncFileRef, type SyncPullResponse, type SyncPushResponse } from '../../../shared/cloud/sync'
 import type { BrandKit, BrandTemplate } from '../../../shared/brandTemplates'
 import { listingSettled, type ListingDraft } from '../../../shared/listingDraft'
+import type { InfoEdit } from '../../../shared/storeEdits'
 import type { LiveBackup } from '../brand-templates/service'
 import type { BrandLink } from './brandBridge'
 
 /**
- * 商品管理的数据换电脑不丢：品牌资料、自建模板、换图前的备份、上架草稿、手工认的款号和「是不是同款」的判断。
+ * 商品管理的数据换电脑不丢：品牌资料、自建模板、换图前的备份、上架草稿、补资料的操作记录、手工认的款号和「是不是同款」的判断。
  *  - 店铺在每台电脑上的编号不一样，云端按「平台 + 平台的店铺编号」存；这台电脑还没加那个店时先留着，加了再写进去
  *  - 只有明确点了删除才会删云端；本机数据意外变空时重新从云端取回
  *  - 店铺登录不在这里，也不上传
@@ -32,7 +33,7 @@ export type StoreSyncIo = {
   productFromCloud: (id: string) => string | undefined
 }
 
-const COLLECTIONS = [SYNC_COLLECTIONS.brandTemplates, SYNC_COLLECTIONS.listingDrafts, SYNC_COLLECTIONS.storeIdentity]
+const COLLECTIONS = [SYNC_COLLECTIONS.brandTemplates, SYNC_COLLECTIONS.listingDrafts, SYNC_COLLECTIONS.storeIdentity, SYNC_COLLECTIONS.storeEdits]
 const IMAGE_EXT = new Set(['.png', '.jpg', '.jpeg', '.webp'])
 const BUCKETS = 16
 const safe = (value: string) => value.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 120)
@@ -140,6 +141,13 @@ async function localDocs(io: StoreSyncIo, shops: ShopIds) {
       data: () => packFiles({ ...draft, productId: draft.productId && io.productToCloud(draft.productId), publishes: draft.publishes.map((entry) => ({ ...entry, shopKey: shops.toCloud(entry.shopKey) })) }, io.upload),
     })
   }
+  // 操作记录：一批一条；还在改的等改完再传，免得两台电脑一起改
+  const { storeEditsService } = await import('../store-edits/service')
+  for (const batch of storeEditsService.syncExport()) {
+    const rows = batch.busy ? [] : batch.rows().map((row) => ({ ...row, shopKey: shops.toCloud(row.shopKey) }))
+    if (rows.some((row) => !row.shopKey.startsWith('@'))) continue
+    docs.push({ collection: SYNC_COLLECTIONS.storeEdits, id: safe(batch.id), updatedAt: batch.updatedAt, busy: batch.busy, data: async () => ({ updatedAt: batch.updatedAt, rows }) })
+  }
   const deleted = new Map<string, number>([
     ...Object.entries(brand.deleted).map(([id, at]) => [`${B}/${safe(`template_${id}`)}`, at] as const),
     ...Object.entries(listing.deleted).map(([id, at]) => [`${SYNC_COLLECTIONS.listingDrafts}/${safe(id)}`, at] as const),
@@ -154,6 +162,12 @@ async function applyDoc(change: SyncChange, io: StoreSyncIo, shops: ShopIds): Pr
   if (change.collection === SYNC_COLLECTIONS.listingDrafts) {
     const data = (await unpackFiles(change.data, io.download)) as ListingDraft
     return (await listingDraftsService.syncApply({ ...data, productId: data.productId && io.productFromCloud(data.productId), publishes: (data.publishes || []).map((entry) => ({ ...entry, shopKey: shops.toLocal(entry.shopKey) || entry.shopKey })) })) ? 'ok' : 'later'
+  }
+  if (change.collection === SYNC_COLLECTIONS.storeEdits) {
+    const rows = ((change.data as { rows?: InfoEdit[] })?.rows || []).map((row) => ({ ...row, shopKey: shops.toLocal(row.shopKey) || '' }))
+    if (rows.some((row) => !row.shopKey)) return 'later'
+    ;(await import('../store-edits/service')).storeEditsService.syncApply(rows)
+    return 'ok'
   }
   if (change.id === 'kit') await brandTemplatesService.syncApplyKit((await unpackFiles(change.data, io.download)) as BrandKit)
   else if (change.id.startsWith('template_')) await brandTemplatesService.syncApplyTemplate((await unpackFiles(change.data, io.download)) as BrandTemplate)

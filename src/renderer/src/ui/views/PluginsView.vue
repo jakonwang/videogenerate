@@ -36,7 +36,7 @@ const TOOLS: Tool[] = [
   { id: 'product-watermark', route: '/plugins/product-watermark', icon: Tag, group: 'image' },
   { id: 'video-batch-subtitle', route: '/plugins/video-batch-subtitle', icon: Captions, group: 'video' },
   { id: 'video-batch-watermark', route: '/plugins/video-batch-watermark', icon: Stamp, group: 'video' },
-  // 上架 → 商品管理、达人 / 销售与库存 → 店铺管理、GMV MAX → 数据复盘（顶栏标签）；
+  // 上架 → 商品管理、达人 / 销售与库存 → 店铺管理、GMV MAX → 经营数据（顶栏标签）；
   // 商品替换并进智能修图「换商品」；店小秘不再用。这里只放偶尔用的小工具（地址都还在）
 ]
 

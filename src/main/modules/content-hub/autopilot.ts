@@ -170,7 +170,7 @@ export async function generateProposals(now = deps.now(), history: AutopilotDay[
   }
   if (settings.includePublish) {
     const count = await approvedUnpublishedCount()
-    if (count > 0) out.push({ kind: 'publish_approved', title: `把 ${count} 条审核通过的成片送进发布中心`, reason: '这些成片已经审核通过但还没发布。会在发布中心建好草稿（不会自动提交），你可以再分发到多个号。', action: { type: 'plan', source: 'approved' } })
+    if (count > 0) out.push({ kind: 'publish_approved', title: `把 ${count} 条审核通过的成片送进「视频发布」`, reason: '这些成片已经审核通过但还没发布。会在「视频发布」建好草稿（不会自动提交），你可以再分发到多个号。', action: { type: 'plan', source: 'approved' } })
   }
   const day = autopilotDayKey(now)
   return out
@@ -182,7 +182,7 @@ export async function generateProposals(now = deps.now(), history: AutopilotDay[
 async function planFor(proposal: AutopilotProposal): Promise<{ content: string; context: Record<string, unknown>; intents: AgentIntentType[]; summary: string; attachments?: Array<{ id: string; name: string; path: string; mediaType: 'video' }> }> {
   if (proposal.action.type !== 'plan') throw new Error('这条是提醒，不需要执行')
   if (proposal.action.source === 'approved') {
-    return { content: '把审核通过、还没发布的成片放进发布中心，建好发布草稿。', context: { useApproved: true, intervalHours: 4 }, intents: ['Intent.PublishDraft'], summary: proposal.title }
+    return { content: '把审核通过、还没发布的成片放进「视频发布」，建好发布草稿。', context: { useApproved: true, intervalHours: 4 }, intents: ['Intent.PublishDraft'], summary: proposal.title }
   }
   const productId = proposal.productId
   if (proposal.action.source === 'project' && proposal.action.projectId) {

@@ -143,7 +143,7 @@ async function submit() {
         <LoaderCircle v-if="busy" :size="18" class="m-spin" />
         {{ busy ? '登录中…' : '登录' }}
       </button>
-      <p class="login__hint">{{ isWeb ? '使用软件的同一个账号登录，款式库、模特库、作品会自动同步' : '使用电脑端同一个账号登录，款式库、模特库会自动同步' }}</p>
+      <p class="login__hint">{{ isWeb ? '使用软件的同一个账号登录，我的款式、模特库、作品会自动同步' : '使用电脑端同一个账号登录，我的款式、模特库会自动同步' }}</p>
     </form>
 
     <div class="login__server">

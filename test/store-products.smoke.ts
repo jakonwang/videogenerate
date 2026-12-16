@@ -7,6 +7,7 @@ import { configureAppPathRuntime } from '../src/main/lib/paths'
 import { tiktokAdapter, tiktokStatus } from '../src/main/modules/shop-platforms/tiktok'
 import { sellerInventoryRepo } from '../src/main/modules/seller-inventory/repo'
 import { storeProductsRepo as repo } from '../src/main/modules/store-products/repo'
+import { createSellerPages } from '../src/main/modules/store-products/sellerPages'
 import { imageHash, setStoreProductsTestDependencies, storeProductsService as service } from '../src/main/modules/store-products/service'
 import { hashDistance, hashToWords, titleKey, type StoreProductInput } from '../src/shared/storeProducts'
 
@@ -34,9 +35,11 @@ async function testAdapter() {
 
   const calls: any[] = []
   let draftsFail = false
+  let skuFails = 0
   const session = {
     api: async (input: any) => {
       calls.push(input)
+      if (input.path.endsWith('/skus/list') && skuFails-- > 0) return { code: 10000, message: 'busy' }
       if (input.path.endsWith('/skus/list')) return { code: 0, data: { 0: raw('2', '').skus[0], 1: { ...raw('2', '').skus[0], id: 's2b', base_price: { currency: 'VND', sale_price: '120000' } } } }
       if (input.path.endsWith('/product/get')) return { code: 0, data: { product: { product_id: '1', images: [{ url_list: ['https://img/a'] }, { url_list: ['https://img/b'], thumb_url_list: ['https://img/b-t'] }] } } }
       if (input.query.tab_id === '7') {
@@ -55,9 +58,33 @@ async function testAdapter() {
   assert.deepEqual(products[2].missing, ['origin', 'company', 'address'].sort((a, b) => products[2].missing!.indexOf(a) - products[2].missing!.indexOf(b)))
   assert.deepEqual(skus.map((sku) => sku.id), ['a:s1', 'a:s2', 'a:s2b', 'a:s3'], '草稿不算进库存和销量用的规格')
   assert.ok(calls.every((call) => call.method === 'GET'), '只读')
+  skuFails = 1
+  assert.deepEqual((await tiktokAdapter.readProducts(context)).incomplete, [], '平台偶尔出错：再读一次就好')
+  skuFails = 2
+  const short = await tiktokAdapter.readProducts(context)
+  assert.deepEqual([short.products.length, short.products[1].status, short.products[1].skus.length, short.incomplete], [4, 'live', 1, ['2']], '一个商品的规格没读到，其他商品和上下架状态照常')
+  skuFails = 0
   draftsFail = true
   assert.equal((await tiktokAdapter.readProducts(context)).partial, true, '草稿读不到不影响其他商品')
   assert.deepEqual(await tiktokAdapter.readImages(context, '1'), [{ thumb: 'https://img/a', url: 'https://img/a' }, { thumb: 'https://img/b-t', url: 'https://img/b' }])
+}
+
+async function testSellerPages() {
+  let opened = 0
+  let closed = 0
+  let fail = ''
+  const pages = createSellerPages(async () => ({ open: async () => { opened += 1 }, api: async () => { if (fail) { const message = fail; fail = ''; throw new Error(message) } return 'ok' }, close: () => { closed += 1 } }), 30)
+  const read = () => pages.use(shop('a', 'A'), (page) => page.api({}))
+  await Promise.all([read(), read(), read()])
+  assert.deepEqual([opened, closed], [1, 0], '同一个店只开一个网页')
+  fail = 'SELLER_API_HTTP_-1'
+  assert.equal(await read(), 'ok', '网页卡住：换一个新的再读')
+  assert.deepEqual([opened, closed], [2, 1])
+  fail = 'SELLER_LOGIN_REQUIRED'
+  await assert.rejects(read(), /LOGIN/)
+  await read()
+  await new Promise((resolve) => setTimeout(resolve, 80))
+  assert.deepEqual([pages.size(), opened, closed], [0, 3, 3], '没人用了就关掉')
 }
 
 const item = (productId: string, title: string, extra: Partial<StoreProductInput> = {}): StoreProductInput => ({
@@ -151,9 +178,29 @@ async function testService() {
   repo.replaceShop({ platform: 'tiktok', shopKey: 'a', now, products: [item('n1', 'Dây chuyền mới A-152', { imageUri: 'changed' })] })
   assert.deepEqual((await service.list({ shopKey: 'a' })).rows.map((row) => [row.productId, row.images.length]), [['n1', 1]], '主图换了要重新补图')
   assert.deepEqual(repo.missingImages('a', 10), ['n1'])
+
+  // 还没读到状态的单独数出来，加起来等于全部
+  repo.replaceShop({ platform: 'tiktok', shopKey: 'a', now, products: [item('n1', 'A'), item('u1', 'B', { status: 'unknown' }), item('u2', 'C', { status: 'unknown' })] })
+  const after = await service.counts({ shopKey: 'a' })
+  assert.deepEqual([after.all, after.live, after.unknown], [3, 1, 2])
+
+  // 提前读图：只读还没读过的；读不到就歇一会儿，不反复开网页
+  const asked: string[] = []
+  let down = false
+  setStoreProductsTestDependencies({ now: () => now, shops: async () => shops, knownCodes: async () => [], session: async (_shop, work) => await work({ api: async (input) => { asked.push(input.query.product_id); if (down) throw new Error('SELLER_LOGIN_REQUIRED'); return { code: 0, data: { product: { product_id: input.query.product_id, images: [{ url_list: ['https://img/1'] }, { url_list: ['https://img/2'] }] } } } } }) })
+  const ids = ['n1', 'u1', 'u2'].map((id) => `tiktok:a:${id}`)
+  assert.deepEqual((await service.preloadImages(ids.slice(0, 2))).map((row) => [row.productId, row.images.length]), [['n1', 2], ['u1', 2]])
+  assert.deepEqual(await service.preloadImages(ids.slice(0, 2)), [])
+  assert.equal(asked.length, 2)
+  down = true
+  assert.deepEqual(await service.preloadImages(ids), [])
+  assert.deepEqual(await service.preloadImages(ids), [])
+  assert.equal(asked.length, 3, '登录过期：歇着，不再试')
+  down = false
+  assert.equal((await service.loadImages(ids[2])).images.length, 2, '自己点开的照样读')
   sellerInventoryRepo.close()
   await rm(dir, { recursive: true, force: true }).catch(() => undefined)
 }
 
-testAdapter().then(testService).then(() => console.log('store-products smoke: ok'))
+testAdapter().then(testSellerPages).then(testService).then(() => console.log('store-products smoke: ok'))
   .catch((error) => { console.error(error); process.exitCode = 1 })

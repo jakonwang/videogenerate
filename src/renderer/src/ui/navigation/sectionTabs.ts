@@ -74,10 +74,10 @@ export const SECTION_GROUPS: SectionGroup[] = [
     ],
   },
   {
-    // 款式库：自己的款（款号、原图、素材、成本）；店铺里在卖的商品在「商品管理」（/launch）。（「上架」入口已去掉；上架助手的生成能力一键上新 / AI 店长还在用，页面地址保留）
+    // 我的款式：自己的款（款号、原图、素材、成本）；店铺里在卖的商品在「商品管理」（/launch）。（「上架」入口已去掉；上架助手的生成能力一键上新 / AI 店长还在用，页面地址保留）
     key: 'products',
     labelKey: 'ai.nav.products',
-    zh: '款式库',
+    zh: '我的款式',
     icon: FolderOpen,
     tabs: [
       { key: 'products', to: '/products', labelKey: 'ai.nav.tabs.products', zh: '款式', icon: FolderOpen, match: under('/products') },
@@ -96,10 +96,10 @@ export const SECTION_GROUPS: SectionGroup[] = [
     ],
   },
   {
-    // 数据复盘：总览 / GMV MAX
+    // 经营数据：总览 / GMV MAX
     key: 'insights',
     labelKey: 'ai.nav.insights',
-    zh: '数据复盘',
+    zh: '经营数据',
     icon: BarChart3,
     tabs: [
       { key: 'insights', to: '/insights', labelKey: 'ai.nav.tabs.overview', zh: '总览', icon: LayoutDashboard, match: under('/insights') },

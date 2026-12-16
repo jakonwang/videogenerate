@@ -156,7 +156,7 @@ async function loadVersions() {
 watch(promptKind, () => { if (desktopRelayOnline.value) void loadVersions() })
 onMounted(() => void loadDesktop())
 
-const RULES = ['每张参考图生成一条视频，商品换成所选商品。', '优先使用积分最多、状态正常的创意账号，失败自动换号重试。', '图片替换和质量校验沿用图生视频，TikTok 任务数据完全独立。', '完成的视频进作品库和审核收件箱，可在发布中心发布。']
+const RULES = ['每张参考图生成一条视频，商品换成所选商品。', '优先使用积分最多、状态正常的创意账号，失败自动换号重试。', '图片替换和质量校验沿用图生视频，TikTok 任务数据完全独立。', '完成的视频进作品库和审核收件箱，可在「视频发布」发布。']
 
 /* ---------------------------------------------------------------- 库 / 导出 */
 const filter = ref<'all' | 'pending' | 'running' | 'completed' | 'failed'>('all')

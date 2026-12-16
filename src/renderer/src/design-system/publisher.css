@@ -198,7 +198,7 @@ button.pub-video__poster:focus-visible .pub-video__play { opacity: 1; }
   .pub-main { min-height: 520px; }
 }
 
-/* 发布中心：视频预览里的款号和店铺商品 */
+/* 视频发布：视频预览里的款号和店铺商品 */
 .pub-preview__code { color: var(--theme-accent); font-variant-numeric: tabular-nums; letter-spacing: .02em; }
 .pub-preview__links { display: flex; flex-direction: column; gap: 8px; min-height: 0; flex: 1; }
 .pub-preview__links .video-dialog__info-title { display: flex; align-items: center; gap: 6px; }

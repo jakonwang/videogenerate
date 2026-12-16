@@ -39,10 +39,13 @@ import {
   type BrandKitInput,
   type BrandLiveRef,
   type BrandLiveSwap,
+  type BrandSwapRecord,
   type BrandSellerImage,
   type BrandOutput,
   type BrandTemplate,
 } from '../../../shared/brandTemplates'
+import { sellerImageUrl } from '../listing-drafts/sellerDraftBody'
+import { withShopLock } from '../shop-platforms/shopLock'
 import type { LiveProduct, LiveSellerApi, LiveShop } from './liveProducts'
 import { renderBrandCare, renderBrandCraft, renderBrandMain, renderBrandMood, renderBrandSpec } from './render'
 
@@ -56,7 +59,7 @@ const store = createJsonStore<Db>('brand-templates.json', () => ({ schemaVersion
 }))
 
 /** 换图前的样子，换回原图用；和做好的图分开存，删掉图也能换回去 */
-export type LiveBackup = { shopKey: string; productId: string; name: string; images: BrandSellerImage[]; description: string; submitted: string[]; at: number; restoredAt?: number; updatedAt?: number; raw?: unknown }
+export type LiveBackup = { shopKey: string; productId: string; name: string; images: BrandSellerImage[]; description: string; submitted: string[]; at: number; restoredAt?: number; updatedAt?: number; raw?: unknown; /** 最近一次换图到哪一步了，跟着备份一起同步到别的电脑 */ swap?: Pick<BrandLiveSwap, 'status' | 'at' | 'batch' | 'submittedAt'> }
 const backups = createJsonStore<{ schemaVersion: 1; products: Record<string, LiveBackup> }>('brand-live-backups.json', () => ({ schemaVersion: 1, products: {} }), (db) => ({ schemaVersion: 1, products: db?.products || {} }))
 const liveKey = (ref: { shopKey: string; productId: string }) => `${ref.shopKey}:${ref.productId}`
 
@@ -363,11 +366,21 @@ async function swapOne(item: BrandItem & { live: BrandLiveRef }, keepOld: boolea
 
   // 先存备份，再提交
   await backups.mutate((db) => {
-    db.products[key] = { ...origin, submitted: images.map((image) => image.uri), restoredAt: undefined, updatedAt: deps.now() }
+    db.products[key] = { ...origin, submitted: images.map((image) => image.uri), restoredAt: undefined, updatedAt: deps.now(), swap: { status: 'running', at: deps.now(), batch: item.liveSwap?.batch } }
   })
   await seller.save({ productId: item.live.productId, images, description })
   const after = await seller.read(item.live.productId).catch(() => null)
   if (after && untouched(after) !== untouched(current)) throw Object.assign(new Error('图已提交，但店铺里的标题、价格或规格和提交前不一样了，请马上到商家后台看一眼'), { stop: true })
+}
+
+/** 备份里也记一份进度；备份是别的批次留下的就不动 */
+async function noteSwap(live: BrandLiveRef, swap: BrandLiveSwap) {
+  await backups.mutate((db) => {
+    const backup = db.products[liveKey(live)]
+    if (!backup?.swap || backup.swap.batch !== swap.batch) return
+    backup.swap = { status: swap.status, at: swap.at, batch: swap.batch, submittedAt: swap.submittedAt }
+    backup.updatedAt = deps.now()
+  })
 }
 
 async function runLive() {
@@ -376,9 +389,12 @@ async function runLive() {
     if (!queued.length) return
     const shopKey = queued[0].live!.shopKey
     const ids = queued.filter((item) => item.live!.shopKey === shopKey).map((item) => item.id)
-    const mark = (id: string, patch: Partial<BrandLiveSwap>) => patchItem(id, (item) => {
-      if (item.liveSwap) item.liveSwap = { ...item.liveSwap, error: undefined, ...patch, at: deps.now() }
-    })
+    const mark = async (id: string, patch: Partial<BrandLiveSwap>) => {
+      const item = await patchItem(id, (entry) => {
+        if (entry.liveSwap) entry.liveSwap = { ...entry.liveSwap, error: undefined, ...patch, at: deps.now() }
+      })
+      if (item?.live && item.liveSwap) await noteSwap(item.live, item.liveSwap)
+    }
     let stopped = ''
     try {
       await deps.seller.session(await liveShop(shopKey), async (seller) => {
@@ -390,8 +406,8 @@ async function runLive() {
           if (index) await deps.sleep(8_000 + Math.random() * 8_000)
           await mark(id, { status: 'running' })
           try {
-            await swapOne(item as BrandItem & { live: BrandLiveRef }, item.liveSwap.keepOld, seller)
-            await mark(id, { status: 'review' })
+            await withShopLock(shopKey, () => swapOne(item as BrandItem & { live: BrandLiveRef }, item.liveSwap!.keepOld, seller))
+            await mark(id, { status: 'review', submittedAt: deps.now() })
             misses = 0
           } catch (error) {
             // 登录过期：整家店都停，由外面统一写原因
@@ -550,7 +566,7 @@ export const brandTemplatesService = {
         const draft = entry.draftId ? await deps.draft(entry.draftId) : null
         if (entry.draftId && !draft) throw new Error('有个上架草稿已经删掉了，请重新选')
         const product = entry.productId ? await deps.product(entry.productId) : null
-        if (entry.productId && !product) throw new Error('有个商品已经从款式库删掉了，请重新选')
+        if (entry.productId && !product) throw new Error('有个商品已经从我的款式删掉了，请重新选')
         const name = text(entry.name) || draft?.source.title || product?.name || live?.name || ''
         const fromDraft = draft ? [...draft.sourceImages, ...draft.images.filter((image) => image.origin !== 'template').map((image) => image.original)] : []
         const images = Array.from(new Set([...(entry.imagePaths || []), ...fromDraft, ...(product?.images || []), ...(live?.images || [])])).filter(isImage).slice(0, 6)
@@ -683,8 +699,9 @@ export const brandTemplatesService = {
       ids.push(id)
     }
     if (!ids.length) throw new Error('选中的商品里没有能换到店铺的在售商品')
+    const batch = randomUUID()
     for (const [index, id] of ids.entries()) await patchItem(id, (item) => {
-      item.liveSwap = { status: 'queued', keepOld: input.keepOld !== false, at: deps.now() + index }
+      item.liveSwap = { status: 'queued', keepOld: input.keepOld !== false, at: deps.now() + index, batch }
     })
     kickLive()
     return { count: ids.length }
@@ -697,15 +714,48 @@ export const brandTemplatesService = {
     if (!backup) throw new Error('这个商品没有备份，没换过图')
     if ((await store.read()).items.some((item) => item.live && liveKey(item.live) === key && swapping(item))) throw new Error('这个商品正在换图，等它换完再恢复')
     await deps.seller.session(await liveShop(input.shopKey), async (seller) => {
-      await seller.save({ productId: backup.productId, images: backup.images, description: backup.description })
+      await withShopLock(input.shopKey, () => seller.save({ productId: backup.productId, images: backup.images, description: backup.description }))
     })
     await backups.mutate((db) => {
-      if (db.products[key]) db.products[key].restoredAt = db.products[key].updatedAt = deps.now()
+      const saved = db.products[key]
+      if (!saved) return
+      saved.restoredAt = saved.updatedAt = deps.now()
+      if (saved.swap) saved.swap.status = 'restored'
     })
     await store.mutate((db) => {
       for (const item of db.items) if (item.live && item.liveSwap && liveKey(item.live) === key) item.liveSwap = { ...item.liveSwap, status: 'restored', error: undefined, at: deps.now() }
     })
     return { ok: true as const }
+  },
+
+  /** 操作记录：换过图的每个商品。别的电脑换的只有备份，也要列出来 */
+  async swapRecords(): Promise<BrandSwapRecord[]> {
+    const saved = (await backups.read()).products
+    const items = (await store.read()).items.filter((item) => item.live && item.liveSwap).sort((a, b) => b.liveSwap!.at - a.liveSwap!.at)
+    const picture = (image?: BrandSellerImage) => (image?.url || (image?.uri ? sellerImageUrl(image.uri) : undefined))
+    const out: BrandSwapRecord[] = []
+    for (const [key, backup] of Object.entries(saved)) {
+      const own = items.find((item) => liveKey(item.live!) === key && (backup.swap ? item.liveSwap!.batch === backup.swap.batch : item.liveSwap!.status !== 'failed'))
+      const swap = own?.liveSwap || backup.swap
+      const at = swap?.submittedAt || swap?.at || backup.at
+      out.push({
+        batch: swap?.batch || '', shopKey: backup.shopKey, productId: backup.productId, name: backup.name, at,
+        beforeImage: picture(backup.images[0]), afterImage: backup.submitted[0] ? sellerImageUrl(backup.submitted[0]) : undefined,
+        status: backup.restoredAt ? 'restored' : swap?.status || 'review',
+        submittedAt: swap?.submittedAt || (swap?.status === 'review' || swap?.status === 'done' || !swap ? at : undefined),
+        restoredAt: backup.restoredAt, error: own?.liveSwap?.error,
+        canRestore: !backup.restoredAt && swap?.status !== 'queued' && swap?.status !== 'running',
+      })
+    }
+    // 还没走到备份那一步的：排队中、提交前就发现换不了
+    const listed = new Set(out.map((row) => `${row.shopKey}:${row.productId}:${row.batch}`))
+    for (const item of items) {
+      const live = item.live!
+      const swap = item.liveSwap!
+      if (swap.status === 'restored' || listed.has(`${liveKey(live)}:${swap.batch || ''}`)) continue
+      out.push({ batch: swap.batch || '', shopKey: live.shopKey, productId: live.productId, name: item.name, at: swap.at, status: swap.status, error: swap.error, canRestore: false })
+    }
+    return out
   },
 
   /** 看审核结果：店铺里在售的第一张已经是新图，才算换好 */
@@ -722,6 +772,7 @@ export const brandTemplatesService = {
           await patchItem(item.id, (entry) => {
             if (entry.liveSwap?.status === 'review') entry.liveSwap = { ...entry.liveSwap, status: passed ? 'done' : 'review', checkedAt: deps.now() }
           })
+          if (passed) await noteSwap(item.live!, { ...item.liveSwap!, status: 'done' })
         }
       })
     }

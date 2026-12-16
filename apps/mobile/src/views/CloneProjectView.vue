@@ -323,7 +323,7 @@ const framedIds = () => shots.value.filter((shot) => project.value?.shots[shot.i
             <dt>分镜视频</dt><dd>{{ videosDone }}/{{ shots.length }}</dd>
             <dt>商品</dt><dd>{{ project.productName || '未选' }}</dd>
           </dl>
-          <p class="vg-muted cps-tiny">没生成视频的镜头用分镜图做静帧；成片不带声音，可在「批量字幕」里加字幕、在发布中心发布。</p>
+          <p class="vg-muted cps-tiny">没生成视频的镜头用分镜图做静帧；成片不带声音，可在「批量字幕」里加字幕、在「视频发布」发布。</p>
         </section>
       </div>
 

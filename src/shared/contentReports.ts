@@ -1,5 +1,5 @@
 /**
- * 数据复盘和每日 / 每周简报的计算（电脑端内容中心和网页版共用）：
+ * 经营数据和每日 / 每周简报的计算（电脑端内容中心和网页版共用）：
  * 输入是各条生产线的内容、审核记录和重做反馈，输出与电脑端 InsightsReport / Brief 相同的结构。
  */
 
@@ -177,14 +177,14 @@ export function dailyBriefItems(input: { pendingReviews: number; items: ReportIt
   }
   const publishFailed = all.filter((item) => item.line === 'publish' && item.status === 'failed' && item.updatedAt >= since)
   if (publishFailed.length) {
-    items.push({ kind: 'publish_failed', level: 'error', title: `${publishFailed.length} 条发布失败`, detail: publishFailed[0]!.error || '请到发布中心查看原因。', route: input.publishRoute ?? '/publish', count: publishFailed.length })
+    items.push({ kind: 'publish_failed', level: 'error', title: `${publishFailed.length} 条发布失败`, detail: publishFailed[0]!.error || '请到视频发布查看原因。', route: input.publishRoute ?? '/publish', count: publishFailed.length })
   }
   const publishDrafts = all.filter((item) => item.line === 'publish' && item.status === 'draft')
   if (publishDrafts.length) {
     items.push({ kind: 'publish_ready', level: 'warning', title: `${publishDrafts.length} 条发布草稿待确认`, detail: '补充账号与商品后即可发布。', route: input.publishRoute ?? '/publish', count: publishDrafts.length })
   }
   if (!items.some((item) => item.level !== 'ok')) {
-    items.push({ kind: 'suggestion', level: 'ok', title: '一切正常', detail: '可以给 AI 制片人一个新目标，比如为一个商品做一套内容。', aiPrompt: '看看款式库里哪些商品最近没有新内容，帮我挑一个做一套内容。' })
+    items.push({ kind: 'suggestion', level: 'ok', title: '一切正常', detail: '可以给 AI 制片人一个新目标，比如为一个商品做一套内容。', aiPrompt: '看看我的款式里哪些商品最近没有新内容，帮我挑一个做一套内容。' })
   }
   return items
 }

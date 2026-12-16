@@ -30,7 +30,7 @@ function listStills(state?: Record<string, unknown>) {
 export function friendlyImageError(error: unknown) {
   const text = error instanceof Error ? error.message : String(error || '换图失败')
   if (/replacement_region_required|locate_failed/.test(text)) return '没能自动找到要替换的商品位置，请手动框选区域'
-  if (/structured product reference|authoritative/i.test(text)) return '这个商品还没有可用的参考图，请先在款式库生成或指定'
+  if (/structured product reference|authoritative/i.test(text)) return '这个商品还没有可用的参考图，请先在我的款式生成或指定'
   if (/Selected product does not exist/i.test(text)) return '商品不存在'
   return text.replace(/^\[[\w-]+\]\s*/, '').slice(0, 300)
 }

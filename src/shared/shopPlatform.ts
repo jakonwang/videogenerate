@@ -7,6 +7,8 @@ export type ShopPlatformId = 'tiktok' | 'shopee' | 'lazada'
 export type ShopPlatformCapabilities = {
   /** 换主图、详情图 */
   editImages: boolean
+  /** 补原产国、负责单位等必填资料 */
+  fillInfo: boolean
   /** 打开这个商品在商家后台的编辑页 */
   openEditor: boolean
   maxImages: number
@@ -17,7 +19,7 @@ export type ShopPlatformInfo = { id: ShopPlatformId; name: string; /** 店铺旁
 
 /** 已经接好的平台 */
 export const SHOP_PLATFORMS: Partial<Record<ShopPlatformId, ShopPlatformInfo>> = {
-  tiktok: { id: 'tiktok', name: 'TikTok Shop', short: 'TT', capabilities: { editImages: true, openEditor: true, maxImages: 9, maxTitle: 255 } },
+  tiktok: { id: 'tiktok', name: 'TikTok Shop', short: 'TT', capabilities: { editImages: true, fillInfo: true, openEditor: true, maxImages: 9, maxTitle: 255 } },
 }
 
 /** 以前的店铺没有「平台」，都是 TikTok */

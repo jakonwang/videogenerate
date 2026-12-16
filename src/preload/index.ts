@@ -1,5 +1,6 @@
 import type { MuseAccount, MuseCreateInput, MuseJob, MusePromptKind, MusePromptVersion, MuseQueue, MuseSettings } from '../main/modules/muse-creative-studio/types'
 import type { BrandCopy, BrandCreateInput, BrandItemView, BrandLiveRow, BrandKit, BrandKitInput, BrandTemplate, BrandTemplatesState } from '../shared/brandTemplates'
+import type { EditBatch, InfoChoices, InfoPlan, InfoValues } from '../shared/storeEdits'
 import type { IdentityQueue, StoreCounts, StorePage, StoreProductRow, StoreQuery, StoreShop, StyleListRow } from '../shared/storeProducts'
 import type { ListingAttribute, ListingCategoryOption, ListingDraftView, ListingOptions, ListingShopOption, ListingStage } from '../shared/listingDraft'
 import type { ListingDraftPatch } from '../main/modules/listing-drafts/service'
@@ -1028,10 +1029,22 @@ const api = {
     byProductIds: (productIds: string[]) => ipcRenderer.invoke('storeProducts:byProductIds', productIds) as Promise<StoreProductRow[]>,
     style: (code: string) => ipcRenderer.invoke('storeProducts:style', code) as Promise<Array<StoreProductRow & { price?: number; styleStock: number }>>,
     loadImages: (id: string) => ipcRenderer.invoke('storeProducts:loadImages', id) as Promise<StoreProductRow>,
+    preloadImages: (ids: string[]) => ipcRenderer.invoke('storeProducts:preloadImages', ids) as Promise<StoreProductRow[]>,
     openEditor: (id: string) => ipcRenderer.invoke('storeProducts:openEditor', id) as Promise<unknown>,
     setCode: (input: { ids: string[]; code: string }) => ipcRenderer.invoke('storeProducts:setCode', input) as Promise<StoreProductRow[]>,
     identity: () => ipcRenderer.invoke('storeProducts:identity') as Promise<IdentityQueue>,
     dismiss: (input: { id?: string; code?: string; key?: string; undo?: boolean }) => ipcRenderer.invoke('storeProducts:dismiss', input) as Promise<{ ok: true }>,
+  },
+  /** 商品管理 · 批量补资料、操作记录和恢复 */
+  storeEdits: {
+    planInfo: (input: { ids: string[]; overwrite?: boolean }) => ipcRenderer.invoke('storeEdits:planInfo', input) as Promise<InfoPlan>,
+    infoChoices: (input: { id: string; lang?: string }) => ipcRenderer.invoke('storeEdits:infoChoices', input) as Promise<InfoChoices>,
+    fillInfo: (input: { ids: string[]; values: InfoValues; overwrite?: boolean }) => ipcRenderer.invoke('storeEdits:fillInfo', input) as Promise<{ batchId: string; count: number }>,
+    records: () => ipcRenderer.invoke('storeEdits:records') as Promise<{ batches: EditBatch[]; running: boolean }>,
+    stop: (batchId: string) => ipcRenderer.invoke('storeEdits:stop', batchId) as Promise<{ count: number }>,
+    retry: (batchId: string) => ipcRenderer.invoke('storeEdits:retry', batchId) as Promise<{ count: number }>,
+    restore: (input: { batchId: string; productId?: string }) => ipcRenderer.invoke('storeEdits:restore', input) as Promise<{ done: number; failed: Array<{ title: string; error: string }> }>,
+    check: () => ipcRenderer.invoke('storeEdits:check') as Promise<{ done: number; waiting: number; errors: string[] }>,
   },
   /** 一键上新 · 品牌模板：批量给商品套整套主图和详情图 */
   brandTemplates: {

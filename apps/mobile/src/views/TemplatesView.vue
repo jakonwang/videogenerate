@@ -171,7 +171,7 @@ function useForMix() {
   </PageHeader>
   <main class="vg-page tpl" data-testid="web-templates">
     <nav class="tpl-nav">
-      <button type="button" class="tpl-nav__card" @click="router.push('/library?tab=products')"><span class="tpl-nav__icon"><Package :size="16" /></span><span><strong>款式库</strong><small>管理商品与图片</small></span></button>
+      <button type="button" class="tpl-nav__card" @click="router.push('/library?tab=products')"><span class="tpl-nav__icon"><Package :size="16" /></span><span><strong>我的款式</strong><small>管理商品与图片</small></span></button>
       <button type="button" class="tpl-nav__card is-active"><span class="tpl-nav__icon"><LayoutTemplate :size="16" /></span><span><strong>模板中心</strong><small>分镜结构与成片参数</small></span></button>
       <button type="button" class="tpl-nav__card" @click="router.push('/tasks')"><span class="tpl-nav__icon"><ListChecks :size="16" /></span><span><strong>任务中心</strong><small>查看混剪与生成进度</small></span></button>
     </nav>
