@@ -595,18 +595,165 @@
       "one": "补上",
       "first": "先补 1 个看看"
     },
-    "rec": {
-      "title": "操作记录",
-      "hint": "软件改过的商品都在这里，换图满 14 天后自动对比效果",
-      "check": "看审核结果",
-      "checking": "正在查看",
-      "checked": "{done} 个已通过，{waiting} 个还在审核",
-      "kind": {
-        "info": "补资料 · {count} 个商品",
-        "images": "换图片 · {count} 个商品",
-        "restore": "恢复资料 · {count} 个商品"
+    "change": {
+      "edit": "改",
+      "title": {
+        "price": "改价格",
+        "stock": "改库存",
+        "live": "上架",
+        "off": "下架"
       },
+      "hint": {
+        "price": "马上生效，不用审核。标题、图片和库存都不动",
+        "stock": "马上生效，不用审核。价格和图片都不动",
+        "live": "买家重新能看到、能下单。平台要先审核，一般几分钟",
+        "off": "买家看不到、不能下单。以后再上架要先过平台审核，一般几分钟"
+      },
+      "way": {
+        "price": {
+          "less": "降价",
+          "more": "涨价",
+          "set": "统一改成"
+        },
+        "stock": {
+          "set": "统一改成",
+          "more": "增加",
+          "less": "减少"
+        }
+      },
+      "fill": {
+        "by": "填多少",
+        "price": "新价格",
+        "stock": "每个规格的库存"
+      },
+      "pieces": "件",
+      "round": "价格尾数",
+      "rounds": {
+        "none": "不处理",
+        "whole": "取整到千，比如 90.000",
+        "nine": "尾数 900，比如 89.900",
+        "wholeOther": "取整，比如 9",
+        "nineOther": "尾数 .9，比如 8.9"
+      },
+      "mixed": "选中的商品币种不一样，只能按比例改",
+      "tip": {
+        "price": "想给某个规格单独定价，点商品右边的箭头展开填写",
+        "stock": "每个规格都按这个数改。想单独填，点商品右边的箭头展开"
+      },
+      "ready": "{count} 个商品",
+      "none": {
+        "price": "选中的商品里没有能改价格的",
+        "stock": "选中的商品里没有能改库存的",
+        "live": "选中的商品里没有已下架的",
+        "off": "选中的商品里没有在售的"
+      },
+      "skus": "{count} 个规格",
+      "each": "单独改每个规格",
+      "keep": "不改",
+      "promo": "活动价 {price}",
+      "problem": {
+        "promo": "正在做活动，活动价 {price}，新价格要比它高",
+        "zero": "降完小于 0，换个数",
+        "invalid": "有规格填的数不对"
+      },
+      "big": "{count} 个商品降了 {percent}% 以上，看看有没有填错",
+      "blocked": "{count} 个商品标红了，这次不改它们",
+      "skip": {
+        "notLive": "{count} 个没在售，跳过",
+        "notOff": "{count} 个是草稿或审核中，跳过",
+        "live": "{count} 个本来就在售",
+        "review": "{count} 个正在审核，审完再改",
+        "draft": "{count} 个在商家后台有没提交的修改，跳过",
+        "unknown": "{count} 个还不知道状态，先点「更新」",
+        "platform": "{count} 个所在的平台还不能改",
+        "busy": "{count} 个正在改",
+        "noPrice": "{count} 个规格还没读全，多点几次「更新」会慢慢补上",
+        "tooMany": "还有 {count} 个，等这一批改完再改"
+      },
+      "confirm": {
+        "price": "我看过新价格了",
+        "stock": "我看过新库存了",
+        "live": "确定让这些商品重新上架",
+        "off": "确定把这些商品下架"
+      },
+      "time": "全部做完大约 {count} 分钟，在后台做",
+      "all": {
+        "price": "全部改（{count}）",
+        "stock": "全部改（{count}）",
+        "live": "全部上架（{count}）",
+        "off": "全部下架（{count}）"
+      },
+      "first": "先做 1 个看看"
+    },
+    "copy": {
+      "title": "复制到别的店",
+      "hint": "照着原来的商品再建一个，图片会重新上传。原来的商品不动",
+      "target": "复制到哪个店",
+      "pickTarget": "选择店铺",
+      "pickFirst": "先选要复制到哪个店",
+      "noTarget": "没有能复制到的店",
+      "noTargetHint": "只能复制到同一个平台、同一个国家的别的店",
+      "login": "{name}（要重新登录）",
+      "stock": "新店里每个规格的库存",
+      "stockHint": "填多少件",
+      "price": "价格",
+      "way": {
+        "same": "和原来一样",
+        "more": "涨价",
+        "less": "降价"
+      },
+      "percent": "百分之几",
+      "after": "建好之后",
+      "mode": {
+        "draft": "放在草稿箱",
+        "live": "直接提交审核"
+      },
+      "modeHint": {
+        "draft": "到商家后台看过，再自己提交",
+        "live": "审核通过就开始卖"
+      },
+      "ready": "要复制的 {count} 个商品",
+      "none": "选中的商品里没有能复制的",
+      "existing": "{shop} 已有同款",
+      "again": "还是要复制",
+      "tip": "已有同款的默认不复制，要再上一个就打勾。视频、尺码表和品牌不会带过去",
+      "skip": {
+        "noShop": "{count} 个本来就在这个店，或者不是同一个国家",
+        "draft": "{count} 个是草稿，或有修改还没完成",
+        "info": "{count} 个缺必填资料，只能放草稿箱",
+        "unknown": "{count} 个还不知道状态，先点「更新」",
+        "busy": "{count} 个正在复制",
+        "copied": "{count} 个以前复制过",
+        "tooMany": "还有 {count} 个，等这一批做完再复制"
+      },
+      "confirm": {
+        "draft": "我看过价格和库存了",
+        "live": "我看过价格和库存，直接提交审核"
+      },
+      "all": "全部复制（{count}）",
+      "one": "复制",
+      "first": "先复制 1 个看看"
+    },
+    "rec": {
+      "hint": "软件改过的商品都在这里，大部分可以一键改回去",
+      "empty": "换图、补资料、改价格库存之后，进度和结果会显示在这里",
+      "kind": {
+        "price": "改价格 · {count} 个商品",
+        "stock": "改库存 · {count} 个商品",
+        "live": "上架 · {count} 个商品",
+        "off": "下架 · {count} 个商品",
+        "copy": "复制到别的店 · {count} 个商品",
+        "info": "补资料 · {count} 个商品",
+        "images": "换图片 · {count} 个商品"
+      },
+      "undo": {
+        "info": "恢复资料 · {count} 个商品",
+        "price": "恢复价格 · {count} 个商品",
+        "stock": "恢复库存 · {count} 个商品"
+      },
+      "copied": "{from} 复制到 {to}",
       "status": {
+        "drafted": "已放草稿箱",
         "queued": "排队中",
         "running": "正在改",
         "review": "审核中",
@@ -615,6 +762,27 @@
         "stopped": "已停下",
         "restored": "已恢复"
       },
+      "restore": {
+        "info": "恢复原来的",
+        "images": "换回原图",
+        "price": "恢复原价",
+        "stock": "恢复库存",
+        "live": "重新下架",
+        "off": "重新上架"
+      },
+      "restoreAsk": {
+        "info": "把「{name}」的资料改回原来填的？改完要过平台审核。",
+        "images": "把「{name}」换回原来的图片？改完要过平台审核。",
+        "price": "把「{name}」改回原来的价格？马上生效。",
+        "stock": "把「{name}」的库存改回去？当时加的会减掉，当时减的会加回来，期间卖出的不受影响。",
+        "live": "把「{name}」重新下架？",
+        "off": "把「{name}」重新上架？"
+      },
+      "restoring": "开始恢复 {count} 个商品",
+      "title": "操作记录",
+      "check": "看审核结果",
+      "checking": "正在查看",
+      "checked": "{done} 个已通过，{waiting} 个还在审核",
       "working": "正在改 {done}/{total}",
       "stuck": "{count} 个没改成",
       "reviewSome": "{count} 个审核中",
@@ -622,11 +790,7 @@
       "stop": "停下",
       "retry": "重试",
       "continue": "继续",
-      "restoreInfo": "恢复原来的",
-      "restoreImages": "换回原图",
       "thisBatch": "这一批商品",
-      "restoreInfoAsk": "把「{name}」的资料改回原来填的？改完要过平台审核。",
-      "restoreImagesAsk": "把「{name}」换回原来的图片？改完要过平台审核。",
       "restored": "已提交恢复 {count} 个商品，审核通过后生效",
       "before": "换之前",
       "after": "换之后",
@@ -655,8 +819,7 @@
         "pay": "点击后下单",
         "orders": "每天订单"
       },
-      "emptyTitle": "还没有操作记录",
-      "empty": "换图、补资料之后，进度和结果会显示在这里"
+      "emptyTitle": "还没有操作记录"
     },
     "identity": {
       "entry": "确认同款",

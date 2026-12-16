@@ -595,18 +595,165 @@
       "one": "Bổ sung",
       "first": "Thử 1 sản phẩm"
     },
-    "rec": {
-      "title": "Lịch sử sửa",
-      "hint": "Mọi thay đổi từ phần mềm. Hiệu quả đổi ảnh được so sánh sau 14 ngày",
-      "check": "Xem kết quả duyệt",
-      "checking": "Đang kiểm tra",
-      "checked": "{done} đã duyệt, {waiting} đang duyệt",
-      "kind": {
-        "info": "Bổ sung thông tin · {count} sản phẩm",
-        "images": "Đổi ảnh · {count} sản phẩm",
-        "restore": "Khôi phục thông tin · {count} sản phẩm"
+    "change": {
+      "edit": "Sửa",
+      "title": {
+        "price": "Sửa giá",
+        "stock": "Sửa tồn kho",
+        "live": "Đăng bán lại",
+        "off": "Ngừng bán"
       },
+      "hint": {
+        "price": "Có hiệu lực ngay, không cần duyệt. Tiêu đề, ảnh và tồn kho giữ nguyên",
+        "stock": "Có hiệu lực ngay, không cần duyệt. Giá và ảnh giữ nguyên",
+        "live": "Người mua lại thấy và đặt được hàng. Sàn sẽ duyệt trước, thường vài phút",
+        "off": "Người mua không thấy và không đặt được. Muốn đăng bán lại phải chờ sàn duyệt, thường vài phút"
+      },
+      "way": {
+        "price": {
+          "less": "Giảm",
+          "more": "Tăng",
+          "set": "Đặt thành"
+        },
+        "stock": {
+          "set": "Đặt thành",
+          "more": "Thêm",
+          "less": "Bớt"
+        }
+      },
+      "fill": {
+        "by": "Nhập mức",
+        "price": "Giá mới",
+        "stock": "Tồn kho mỗi phân loại"
+      },
+      "pieces": "cái",
+      "round": "Số cuối của giá",
+      "rounds": {
+        "none": "Giữ nguyên",
+        "whole": "Tròn nghìn, ví dụ 90.000",
+        "nine": "Đuôi 900, ví dụ 89.900",
+        "wholeOther": "Số tròn, ví dụ 9",
+        "nineOther": "Đuôi .9, ví dụ 8.9"
+      },
+      "mixed": "Các sản phẩm dùng loại tiền khác nhau, chỉ sửa được theo phần trăm",
+      "tip": {
+        "price": "Muốn đặt giá riêng cho một phân loại, bấm mũi tên bên phải sản phẩm",
+        "stock": "Áp dụng cho mọi phân loại. Bấm mũi tên bên phải sản phẩm để nhập riêng"
+      },
+      "ready": "{count} sản phẩm",
+      "none": {
+        "price": "Không có sản phẩm nào sửa được giá",
+        "stock": "Không có sản phẩm nào sửa được tồn kho",
+        "live": "Không có sản phẩm nào đang ngừng bán",
+        "off": "Không có sản phẩm nào đang bán"
+      },
+      "skus": "{count} phân loại",
+      "each": "Sửa từng phân loại",
+      "keep": "Không đổi",
+      "promo": "Giá khuyến mãi {price}",
+      "problem": {
+        "promo": "Đang khuyến mãi {price}. Giá mới phải cao hơn",
+        "zero": "Giá sẽ nhỏ hơn 0, hãy chọn số khác",
+        "invalid": "Có phân loại nhập sai số"
+      },
+      "big": "{count} sản phẩm giảm hơn {percent}%. Hãy kiểm tra lại",
+      "blocked": "{count} sản phẩm đánh dấu đỏ sẽ không được sửa",
+      "skip": {
+        "notLive": "Bỏ qua {count} sản phẩm không bán",
+        "notOff": "Bỏ qua {count} bản nháp hoặc đang duyệt",
+        "live": "{count} đang bán sẵn",
+        "review": "{count} đang duyệt, sửa sau",
+        "draft": "Bỏ qua {count} sản phẩm có bản sửa chưa gửi",
+        "unknown": "{count} chưa rõ trạng thái, hãy bấm Cập nhật trước",
+        "platform": "{count} thuộc nền tảng chưa hỗ trợ",
+        "busy": "{count} đang được sửa",
+        "noPrice": "{count} chưa đọc đủ phân loại, mỗi lần Cập nhật sẽ bổ sung thêm",
+        "tooMany": "Còn {count}, làm sau đợt này"
+      },
+      "confirm": {
+        "price": "Tôi đã xem giá mới",
+        "stock": "Tôi đã xem tồn kho mới",
+        "live": "Đồng ý đăng bán lại các sản phẩm này",
+        "off": "Đồng ý ngừng bán các sản phẩm này"
+      },
+      "time": "Khoảng {count} phút cho tất cả, chạy nền",
+      "all": {
+        "price": "Sửa tất cả ({count})",
+        "stock": "Sửa tất cả ({count})",
+        "live": "Đăng bán tất cả ({count})",
+        "off": "Ngừng bán tất cả ({count})"
+      },
+      "first": "Thử 1 sản phẩm"
+    },
+    "copy": {
+      "title": "Sao chép sang gian hàng khác",
+      "hint": "Tạo lại sản phẩm y như cũ và tải ảnh lên lại. Sản phẩm gốc giữ nguyên",
+      "target": "Sao chép đến",
+      "pickTarget": "Chọn gian hàng",
+      "pickFirst": "Hãy chọn gian hàng trước",
+      "noTarget": "Không có gian hàng phù hợp",
+      "noTargetHint": "Chỉ sao chép được sang gian hàng khác cùng sàn và cùng quốc gia",
+      "login": "{name} (cần đăng nhập lại)",
+      "stock": "Tồn kho mỗi phân loại ở gian hàng mới",
+      "stockHint": "Nhập số lượng",
+      "price": "Giá",
+      "way": {
+        "same": "Như cũ",
+        "more": "Tăng",
+        "less": "Giảm"
+      },
+      "percent": "Phần trăm",
+      "after": "Sau khi tạo",
+      "mode": {
+        "draft": "Để trong bản nháp",
+        "live": "Gửi duyệt ngay"
+      },
+      "modeHint": {
+        "draft": "Xem trong trung tâm người bán rồi tự gửi",
+        "live": "Được duyệt là bán ngay"
+      },
+      "ready": "{count} sản phẩm sẽ sao chép",
+      "none": "Không có sản phẩm nào sao chép được",
+      "existing": "{shop} đã có mẫu này",
+      "again": "Vẫn sao chép",
+      "tip": "Mẫu đã có sẽ không sao chép, đánh dấu nếu vẫn muốn thêm. Video, bảng kích cỡ và thương hiệu không được sao chép",
+      "skip": {
+        "noShop": "{count} đã ở gian hàng này hoặc khác quốc gia",
+        "draft": "{count} là bản nháp hoặc có bản sửa chưa xong",
+        "info": "{count} thiếu thông tin bắt buộc, chỉ để được bản nháp",
+        "unknown": "{count} chưa rõ trạng thái, hãy bấm Cập nhật trước",
+        "busy": "{count} đang được sao chép",
+        "copied": "{count} đã sao chép trước đó",
+        "tooMany": "Còn {count}, làm sau đợt này"
+      },
+      "confirm": {
+        "draft": "Tôi đã xem giá và tồn kho",
+        "live": "Tôi đã xem giá và tồn kho, gửi duyệt ngay"
+      },
+      "all": "Sao chép tất cả ({count})",
+      "one": "Sao chép",
+      "first": "Thử 1 sản phẩm"
+    },
+    "rec": {
+      "hint": "Mọi thay đổi từ phần mềm. Phần lớn có thể khôi phục bằng một lần bấm",
+      "empty": "Tiến độ và kết quả sẽ hiện ở đây sau khi sửa ảnh, thông tin, giá hoặc tồn kho",
+      "kind": {
+        "price": "Sửa giá · {count} sản phẩm",
+        "stock": "Sửa tồn kho · {count} sản phẩm",
+        "live": "Đăng bán · {count} sản phẩm",
+        "off": "Ngừng bán · {count} sản phẩm",
+        "copy": "Sao chép sang gian hàng khác · {count} sản phẩm",
+        "info": "Bổ sung thông tin · {count} sản phẩm",
+        "images": "Đổi ảnh · {count} sản phẩm"
+      },
+      "undo": {
+        "info": "Khôi phục thông tin · {count} sản phẩm",
+        "price": "Khôi phục giá · {count} sản phẩm",
+        "stock": "Khôi phục tồn kho · {count} sản phẩm"
+      },
+      "copied": "{from} sang {to}",
       "status": {
+        "drafted": "Đã lưu nháp",
         "queued": "Đang chờ",
         "running": "Đang sửa",
         "review": "Đang duyệt",
@@ -615,6 +762,27 @@
         "stopped": "Đã dừng",
         "restored": "Đã khôi phục"
       },
+      "restore": {
+        "info": "Khôi phục",
+        "images": "Khôi phục ảnh",
+        "price": "Khôi phục giá",
+        "stock": "Khôi phục tồn kho",
+        "live": "Ngừng bán lại",
+        "off": "Đăng bán lại"
+      },
+      "restoreAsk": {
+        "info": "Khôi phục thông tin cũ cho \"{name}\"? Sàn sẽ duyệt lại.",
+        "images": "Khôi phục ảnh gốc cho \"{name}\"? Sàn sẽ duyệt lại.",
+        "price": "Khôi phục giá cũ cho \"{name}\"? Có hiệu lực ngay.",
+        "stock": "Hoàn tác tồn kho cho \"{name}\"? Số đã thêm sẽ bị trừ và ngược lại, hàng đã bán không bị ảnh hưởng.",
+        "live": "Ngừng bán lại \"{name}\"?",
+        "off": "Đăng bán lại \"{name}\"?"
+      },
+      "restoring": "Đang khôi phục {count} sản phẩm",
+      "title": "Lịch sử sửa",
+      "check": "Xem kết quả duyệt",
+      "checking": "Đang kiểm tra",
+      "checked": "{done} đã duyệt, {waiting} đang duyệt",
       "working": "Đang sửa {done}/{total}",
       "stuck": "{count} chưa sửa được",
       "reviewSome": "{count} đang duyệt",
@@ -622,11 +790,7 @@
       "stop": "Dừng",
       "retry": "Thử lại",
       "continue": "Tiếp tục",
-      "restoreInfo": "Khôi phục",
-      "restoreImages": "Khôi phục ảnh",
       "thisBatch": "đợt này",
-      "restoreInfoAsk": "Khôi phục thông tin cũ cho \"{name}\"? Sàn sẽ duyệt lại.",
-      "restoreImagesAsk": "Khôi phục ảnh gốc cho \"{name}\"? Sàn sẽ duyệt lại.",
       "restored": "Đã gửi khôi phục {count} sản phẩm, có hiệu lực sau khi duyệt",
       "before": "Trước",
       "after": "Sau",
@@ -655,8 +819,7 @@
         "pay": "Bấm rồi mua",
         "orders": "Đơn mỗi ngày"
       },
-      "emptyTitle": "Chưa có thay đổi nào",
-      "empty": "Tiến độ và kết quả sẽ hiện ở đây sau khi đổi ảnh hoặc bổ sung thông tin"
+      "emptyTitle": "Chưa có thay đổi nào"
     },
     "identity": {
       "entry": "Xác nhận cùng mẫu",

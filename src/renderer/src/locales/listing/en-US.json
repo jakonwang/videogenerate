@@ -595,18 +595,165 @@
       "one": "Fill in",
       "first": "Try one first"
     },
-    "rec": {
-      "title": "Changes",
-      "hint": "Everything this app changed. Image results are compared after 14 days",
-      "check": "Check review",
-      "checking": "Checking",
-      "checked": "{done} approved, {waiting} still in review",
-      "kind": {
-        "info": "Details filled in · {count} products",
-        "images": "Images changed · {count} products",
-        "restore": "Details restored · {count} products"
+    "change": {
+      "edit": "Edit",
+      "title": {
+        "price": "Change price",
+        "stock": "Change stock",
+        "live": "Activate",
+        "off": "Deactivate"
       },
+      "hint": {
+        "price": "Takes effect right away, no review. Titles, images and stock stay as they are",
+        "stock": "Takes effect right away, no review. Prices and images stay as they are",
+        "live": "Buyers can see and order again. The platform reviews first, usually a few minutes",
+        "off": "Buyers can no longer see or order. Activating again needs a platform review, usually a few minutes"
+      },
+      "way": {
+        "price": {
+          "less": "Lower",
+          "more": "Raise",
+          "set": "Set to"
+        },
+        "stock": {
+          "set": "Set to",
+          "more": "Add",
+          "less": "Reduce"
+        }
+      },
+      "fill": {
+        "by": "How much",
+        "price": "New price",
+        "stock": "Stock per variant"
+      },
+      "pieces": "pcs",
+      "round": "Price ending",
+      "rounds": {
+        "none": "As calculated",
+        "whole": "Whole thousands, like 90.000",
+        "nine": "Ends in 900, like 89.900",
+        "wholeOther": "Whole numbers, like 9",
+        "nineOther": "Ends in .9, like 8.9"
+      },
+      "mixed": "These products use different currencies, so only percentages work",
+      "tip": {
+        "price": "To price one variant on its own, open the arrow next to the product",
+        "stock": "Applies to every variant. Open the arrow next to a product to set one on its own"
+      },
+      "ready": "{count} products",
+      "none": {
+        "price": "No selected product can be repriced",
+        "stock": "No selected product can have its stock changed",
+        "live": "None of the selected products is deactivated",
+        "off": "None of the selected products is live"
+      },
+      "skus": "{count} variants",
+      "each": "Set each variant",
+      "keep": "No change",
+      "promo": "Promo {price}",
+      "problem": {
+        "promo": "On promotion at {price}. The new price must be higher",
+        "zero": "This would go below zero",
+        "invalid": "A variant has an invalid number"
+      },
+      "big": "{count} products drop by more than {percent}%. Check the numbers",
+      "blocked": "{count} products marked red are left out",
+      "skip": {
+        "notLive": "{count} not live, skipped",
+        "notOff": "{count} are drafts or in review, skipped",
+        "live": "{count} already live",
+        "review": "{count} in review, change them later",
+        "draft": "{count} have unsubmitted edits in seller center, skipped",
+        "unknown": "{count} with unknown status, click Update first",
+        "platform": "{count} on platforms not supported yet",
+        "busy": "{count} already in progress",
+        "noPrice": "{count} with variants not fully read yet, each Update fills in more",
+        "tooMany": "{count} more, do them after this batch"
+      },
+      "confirm": {
+        "price": "I have checked the new prices",
+        "stock": "I have checked the new stock",
+        "live": "Put these products back on sale",
+        "off": "Take these products off sale"
+      },
+      "time": "About {count} min for all, in the background",
+      "all": {
+        "price": "Change all ({count})",
+        "stock": "Change all ({count})",
+        "live": "Activate all ({count})",
+        "off": "Deactivate all ({count})"
+      },
+      "first": "Try one first"
+    },
+    "copy": {
+      "title": "Copy to another shop",
+      "hint": "Creates the same product again and uploads its images. The original stays as it is",
+      "target": "Copy to",
+      "pickTarget": "Choose a shop",
+      "pickFirst": "Choose a shop first",
+      "noTarget": "No shop to copy to",
+      "noTargetHint": "Only other shops on the same platform and in the same country",
+      "login": "{name} (sign in again)",
+      "stock": "Stock per variant in the new shop",
+      "stockHint": "How many",
+      "price": "Price",
+      "way": {
+        "same": "Same",
+        "more": "Raise",
+        "less": "Lower"
+      },
+      "percent": "Percent",
+      "after": "Then",
+      "mode": {
+        "draft": "Keep as draft",
+        "live": "Submit for review"
+      },
+      "modeHint": {
+        "draft": "Check it in seller center and submit it yourself",
+        "live": "Goes on sale once approved"
+      },
+      "ready": "{count} products to copy",
+      "none": "None of the selected products can be copied",
+      "existing": "Already in {shop}",
+      "again": "Copy anyway",
+      "tip": "Styles the shop already has are left out; tick one to add it anyway. Videos, size charts and brands are not carried over",
+      "skip": {
+        "noShop": "{count} are already in this shop or from another country",
+        "draft": "{count} are drafts or have unfinished edits",
+        "info": "{count} lack required details and can only be kept as drafts",
+        "unknown": "{count} with unknown status, click Update first",
+        "busy": "{count} already being copied",
+        "copied": "{count} copied before",
+        "tooMany": "{count} more, copy them after this batch"
+      },
+      "confirm": {
+        "draft": "I have checked prices and stock",
+        "live": "I have checked prices and stock. Submit for review"
+      },
+      "all": "Copy all ({count})",
+      "one": "Copy",
+      "first": "Try one first"
+    },
+    "rec": {
+      "hint": "Everything this app changed. Most changes can be undone in one click",
+      "empty": "Progress and results appear here after you change images, details, prices or stock",
+      "kind": {
+        "price": "Price changed · {count} products",
+        "stock": "Stock changed · {count} products",
+        "live": "Activated · {count} products",
+        "off": "Deactivated · {count} products",
+        "copy": "Copied to another shop · {count} products",
+        "info": "Details filled in · {count} products",
+        "images": "Images changed · {count} products"
+      },
+      "undo": {
+        "info": "Details restored · {count} products",
+        "price": "Prices restored · {count} products",
+        "stock": "Stock restored · {count} products"
+      },
+      "copied": "{from} to {to}",
       "status": {
+        "drafted": "Saved as draft",
         "queued": "Waiting",
         "running": "In progress",
         "review": "In review",
@@ -615,6 +762,27 @@
         "stopped": "Stopped",
         "restored": "Restored"
       },
+      "restore": {
+        "info": "Restore",
+        "images": "Restore images",
+        "price": "Restore prices",
+        "stock": "Restore stock",
+        "live": "Deactivate again",
+        "off": "Activate again"
+      },
+      "restoreAsk": {
+        "info": "Put back the previous details for \"{name}\"? The platform reviews the change.",
+        "images": "Put back the original images for \"{name}\"? The platform reviews the change.",
+        "price": "Put back the previous prices for \"{name}\"? This takes effect right away.",
+        "stock": "Undo the stock change for \"{name}\"? What was added is taken off and the other way round. Sales in between are kept.",
+        "live": "Deactivate \"{name}\" again?",
+        "off": "Activate \"{name}\" again?"
+      },
+      "restoring": "Restoring {count} products",
+      "title": "Changes",
+      "check": "Check review",
+      "checking": "Checking",
+      "checked": "{done} approved, {waiting} still in review",
       "working": "Working {done}/{total}",
       "stuck": "{count} not changed",
       "reviewSome": "{count} in review",
@@ -622,11 +790,7 @@
       "stop": "Stop",
       "retry": "Retry",
       "continue": "Continue",
-      "restoreInfo": "Restore",
-      "restoreImages": "Restore images",
       "thisBatch": "this batch",
-      "restoreInfoAsk": "Put back the previous details for \"{name}\"? The platform reviews the change.",
-      "restoreImagesAsk": "Put back the original images for \"{name}\"? The platform reviews the change.",
       "restored": "{count} products submitted for restore, live after review",
       "before": "Before",
       "after": "After",
@@ -655,8 +819,7 @@
         "pay": "Click to order",
         "orders": "Orders a day"
       },
-      "emptyTitle": "No changes yet",
-      "empty": "Progress and results appear here after you change images or fill in details"
+      "emptyTitle": "No changes yet"
     },
     "identity": {
       "entry": "Confirm styles",

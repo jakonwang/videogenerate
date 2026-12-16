@@ -9,6 +9,11 @@ export type ShopPlatformCapabilities = {
   editImages: boolean
   /** 补原产国、负责单位等必填资料 */
   fillInfo: boolean
+  /** 改价格、改库存、上架下架 */
+  editSkus: boolean
+  shelf: boolean
+  /** 复制到同一个国家的别的店 */
+  copy: boolean
   /** 打开这个商品在商家后台的编辑页 */
   openEditor: boolean
   maxImages: number
@@ -19,7 +24,7 @@ export type ShopPlatformInfo = { id: ShopPlatformId; name: string; /** 店铺旁
 
 /** 已经接好的平台 */
 export const SHOP_PLATFORMS: Partial<Record<ShopPlatformId, ShopPlatformInfo>> = {
-  tiktok: { id: 'tiktok', name: 'TikTok Shop', short: 'TT', capabilities: { editImages: true, fillInfo: true, openEditor: true, maxImages: 9, maxTitle: 255 } },
+  tiktok: { id: 'tiktok', name: 'TikTok Shop', short: 'TT', capabilities: { editImages: true, fillInfo: true, editSkus: true, shelf: true, copy: true, openEditor: true, maxImages: 9, maxTitle: 255 } },
 }
 
 /** 以前的店铺没有「平台」，都是 TikTok */

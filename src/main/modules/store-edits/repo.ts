@@ -1,16 +1,16 @@
-import type { EffectTotals, EditStatus, InfoEdit } from '../../../shared/storeEdits'
+import type { CopyEdit, EditKind, EffectTotals, EditStatus, StoreEdit } from '../../../shared/storeEdits'
 import { sellerInventoryDatabase as db, transaction } from '../seller-inventory/repo'
 
-const list = (rows: unknown[]) => (rows as Array<{ payload: string }>).map((row) => JSON.parse(row.payload) as InfoEdit)
+const list = (rows: unknown[]) => (rows as Array<{ payload: string }>).map((row) => JSON.parse(row.payload) as StoreEdit)
 const marks = (values: readonly unknown[]) => values.map(() => '?').join(',') || "''"
 
-/** 补资料的每个商品一行：改之前是什么、要改成什么、到哪一步了 */
+/** 每个要改的商品一行：改之前是什么、要改成什么、到哪一步了 */
 export const storeEditsRepo = {
-  save(rows: InfoEdit[]) {
+  save(rows: StoreEdit[]) {
     const insert = db().prepare('INSERT INTO si_edits (id, batch_id, status, created_at, updated_at, payload) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET status = excluded.status, updated_at = excluded.updated_at, payload = excluded.payload')
     transaction(() => { for (const row of rows) insert.run(row.id, row.batchId, row.status, row.createdAt, row.updatedAt, JSON.stringify(row)) })
   },
-  get: (id: string) => list(db().prepare('SELECT payload FROM si_edits WHERE id = ?').all(id))[0] as InfoEdit | undefined,
+  get: (id: string) => list(db().prepare('SELECT payload FROM si_edits WHERE id = ?').all(id))[0] as StoreEdit | undefined,
   batch: (batchId: string) => list(db().prepare('SELECT payload FROM si_edits WHERE batch_id = ? ORDER BY rowid').all(batchId)),
   byStatus: (statuses: EditStatus[]) => list(db().prepare(`SELECT payload FROM si_edits WHERE status IN (${marks(statuses)}) ORDER BY created_at, rowid`).all(...statuses)),
   /** 最近的几批，新的在前 */
@@ -19,7 +19,10 @@ export const storeEditsRepo = {
     return ids.map((id) => this.batch(id))
   },
   batchTimes: () => new Map((db().prepare("SELECT batch_id, MAX(updated_at) AS at, SUM(status IN ('queued', 'running')) AS busy FROM si_edits GROUP BY batch_id").all() as Array<{ batch_id: string; at: number; busy: number }>).map((row) => [row.batch_id, { at: Number(row.at), busy: Number(row.busy) > 0 }])),
-  everDone: () => Boolean(db().prepare("SELECT 1 FROM si_edits WHERE status IN ('done', 'review') LIMIT 1").get()),
+  /** 这种修改以前做成过没有 */
+  everDone: (kind: EditKind) => Boolean(db().prepare("SELECT 1 FROM si_edits WHERE status IN ('done', 'review') AND COALESCE(json_extract(payload, '$.kind'), 'info') = ? LIMIT 1").get(kind)),
+  /** 复制到这个店的，还没做完或做成了的 */
+  copiesTo: (shopKey: string) => list(db().prepare("SELECT payload FROM si_edits WHERE status IN ('queued', 'running', 'review', 'done') AND json_extract(payload, '$.kind') = 'copy' AND json_extract(payload, '$.shopKey') = ?").all(shopKey)) as CopyEdit[],
 
   /** 一段日期里的商品卡数据；productId 不给 = 全店 */
   totals(shopKey: string, from: string, to: string, productId?: string): EffectTotals {

@@ -4,7 +4,7 @@ import { extname, isAbsolute } from 'node:path'
 import { SYNC_COLLECTIONS, SYNC_MAX_PUSH, type SyncChange, type SyncFileRef, type SyncPullResponse, type SyncPushResponse } from '../../../shared/cloud/sync'
 import type { BrandKit, BrandTemplate } from '../../../shared/brandTemplates'
 import { listingSettled, type ListingDraft } from '../../../shared/listingDraft'
-import type { InfoEdit } from '../../../shared/storeEdits'
+import { editKindOf, type StoreEdit } from '../../../shared/storeEdits'
 import type { LiveBackup } from '../brand-templates/service'
 import type { BrandLink } from './brandBridge'
 
@@ -144,9 +144,11 @@ async function localDocs(io: StoreSyncIo, shops: ShopIds) {
   // 操作记录：一批一条；还在改的等改完再传，免得两台电脑一起改
   const { storeEditsService } = await import('../store-edits/service')
   for (const batch of storeEditsService.syncExport()) {
-    const rows = batch.busy ? [] : batch.rows().map((row) => ({ ...row, shopKey: shops.toCloud(row.shopKey) }))
-    if (rows.some((row) => !row.shopKey.startsWith('@'))) continue
-    docs.push({ collection: SYNC_COLLECTIONS.storeEdits, id: safe(batch.id), updatedAt: batch.updatedAt, busy: batch.busy, data: async () => ({ updatedAt: batch.updatedAt, rows }) })
+    const rows = batch.busy ? [] : batch.rows().map((row) => ({ ...row, shopKey: shops.toCloud(row.shopKey), ...(row.kind === 'copy' ? { source: { ...row.source, shopKey: shops.toCloud(row.source.shopKey) } } : {}) }) as StoreEdit)
+    if (rows.some((row) => !row.shopKey.startsWith('@') || (row.kind === 'copy' && !row.source.shopKey.startsWith('@')))) continue
+    // 改价格、库存、上下架、复制放在 changes 里：5.0.247 只认识补资料，读到别的会出错
+    const isInfo = !rows[0] || editKindOf(rows[0]) === 'info'
+    docs.push({ collection: SYNC_COLLECTIONS.storeEdits, id: safe(batch.id), updatedAt: batch.updatedAt, busy: batch.busy, data: async () => ({ updatedAt: batch.updatedAt, ...(isInfo ? { rows } : { rows: [], changes: rows }) }) })
   }
   const deleted = new Map<string, number>([
     ...Object.entries(brand.deleted).map(([id, at]) => [`${B}/${safe(`template_${id}`)}`, at] as const),
@@ -164,8 +166,9 @@ async function applyDoc(change: SyncChange, io: StoreSyncIo, shops: ShopIds): Pr
     return (await listingDraftsService.syncApply({ ...data, productId: data.productId && io.productFromCloud(data.productId), publishes: (data.publishes || []).map((entry) => ({ ...entry, shopKey: shops.toLocal(entry.shopKey) || entry.shopKey })) })) ? 'ok' : 'later'
   }
   if (change.collection === SYNC_COLLECTIONS.storeEdits) {
-    const rows = ((change.data as { rows?: InfoEdit[] })?.rows || []).map((row) => ({ ...row, shopKey: shops.toLocal(row.shopKey) || '' }))
-    if (rows.some((row) => !row.shopKey)) return 'later'
+    const data = change.data as { rows?: StoreEdit[]; changes?: StoreEdit[] } | null
+    const rows = [...(data?.rows || []), ...(data?.changes || [])].map((row) => ({ ...row, shopKey: shops.toLocal(row.shopKey) || '', ...(row.kind === 'copy' ? { source: { ...row.source, shopKey: shops.toLocal(row.source.shopKey) || '' } } : {}) }) as StoreEdit)
+    if (rows.some((row) => !row.shopKey || (row.kind === 'copy' && !row.source.shopKey))) return 'later'
     ;(await import('../store-edits/service')).storeEditsService.syncApply(rows)
     return 'ok'
   }

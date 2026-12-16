@@ -29,6 +29,7 @@ import { platformOf, storeProductId } from '../../../shared/shopPlatform'
 import { shopPlatform } from '../shop-platforms'
 import { storeProductsRepo } from '../store-products/repo'
 import { openSellerCenter, SellerSession } from './browser'
+import { NEEDS_VERIFY, sellerPace } from './sellerPace'
 import { parseCompassPage, parseOrderPage, parseProductCardPage, productCardBody, parseSellerId, parseSettlementPage, parseShopHealth, parseShopStatsMulti, shopStatsBodyMulti } from './parser'
 import { buildProfitDays, learnFeeRate, profitTotals, type GmvStoreOption, type ShopAdLink, type ShopProfit } from '../../../shared/shopProfit'
 import { gmvAds } from './gmvAds'
@@ -233,7 +234,7 @@ async function syncAccount(session: Pick<SellerSession, 'open' | 'api'>, shop: S
 async function syncProducts(session: Pick<SellerSession, 'api'>, shop: ShopRecord, state: SiShopState, report: (detail: string) => void) {
   const platform = platformOf(shop)
   const now = deps.now()
-  const context = { shop: { shopKey: shop.id, region: shop.region, timezone: tzOf(shop), sellerId: state.sellerId }, session, now, report }
+  const context = { shop: { shopKey: shop.id, region: shop.region, timezone: tzOf(shop), sellerId: state.sellerId }, session, now, report, known: storeProductsRepo.skuReads(shop.id) }
   const { products, skus, partial, incomplete } = await shopPlatform(platform).readProducts(context)
   if (incomplete.length) {
     // 规格没读全的：上次读到的接着用，不当成删掉了
@@ -242,6 +243,7 @@ async function syncProducts(session: Pick<SellerSession, 'api'>, shop: ShopRecor
     const kept = repo.listPlatformSkus([shop.id]).filter((sku) => short.has(sku.productId) && !have.has(sku.id))
     skus.push(...kept)
     for (const product of products) {
+      if (short.has(product.productId)) product.skusAt = context.known.get(product.productId)?.at
       const extra = short.has(product.productId) ? kept.filter((sku) => sku.productId === product.productId) : []
       if (!extra.length) continue
       product.skus.push(...extra.map((sku) => ({ skuId: sku.skuId, code: sku.sellerSku, name: sku.skuName, price: sku.price, stock: Math.max(0, sku.stockAvailable) })))
@@ -260,19 +262,20 @@ async function syncProducts(session: Pick<SellerSession, 'api'>, shop: ShopRecor
 /** 列表接口只给第 1 张主图：其余的在同步最后慢慢补，一次补一部分，先补看的人多的 */
 async function syncProductImages(session: Pick<SellerSession, 'api'>, shop: ShopRecord, state: SiShopState, automatic: boolean, report: (detail: string) => void) {
   const platform = platformOf(shop)
-  const wanted = storeProductsRepo.missingImages(shop.id, automatic ? 100 : 400)
+  const wanted = storeProductsRepo.missingImages(shop.id, automatic ? 8 : 20)
   const context = { shop: { shopKey: shop.id, region: shop.region, timezone: tzOf(shop), sellerId: state.sellerId }, session, now: deps.now() }
   let done = 0
   let failed = 0
-  await pool(wanted, CONCURRENCY, async (productId) => {
+  // 一个一个来：详情页、改商品也要读，别让它们排在几百张图后面
+  await pool(wanted, 1, async (productId) => {
     // 连着失败说明接口有问题，别一直敲
     if (failed >= 8) return
     try {
       storeProductsRepo.saveImages(storeProductId(platform, shop.id, productId), await shopPlatform(platform).readImages(context, productId), deps.now())
       failed = 0
     } catch (error) {
-      if (String((error as Error)?.message || error).includes('SELLER_LOGIN_REQUIRED')) throw error
-      failed += 1
+      if (/SELLER_LOGIN_REQUIRED/.test(String((error as Error)?.message || error))) throw error
+      failed += String((error as Error)?.message).includes(NEEDS_VERIFY) ? 8 : 1
     }
     done += 1
     report(`${done}/${wanted.length}`)
@@ -1118,6 +1121,7 @@ export const sellerInventoryService = {
 
   async openSellerCenter(shopKey: string, path?: string) {
     const shop = requireShop(shopKey)
+    sellerPace.clear(shopKey)
     // Only seller-center paths of this site; never a full URL from elsewhere.
     const safePath = typeof path === 'string' && /^\/[A-Za-z0-9/_?&=%.,-]*$/.test(path) ? path : '/homepage'
     return await openSellerCenter({ shopKey, region: shop.region }, safePath)

@@ -1,5 +1,6 @@
 import { BrowserWindow, type WebContents } from 'electron'
 import { partitionFor } from '../tiktok-creator-hub/browser'
+import { NEEDS_VERIFY, sellerPace } from './sellerPace'
 
 /**
  * Seller center access for one shop. The shop's login lives in the same session partition as the
@@ -23,6 +24,9 @@ const ALLOWED_PATHS = [
   '/api/v1/seller/growth_center/violation/overview/get',
   '/api/v1/pay/statement/order/list',
 ]
+
+/** 页面上正显示着滑块验证 */
+const VERIFY_SHOWN = `[...document.querySelectorAll('#captcha_container, .captcha_verify_container')].some((box) => box.offsetWidth > 0)`
 
 export type SellerTarget = { shopKey: string; region: string }
 
@@ -87,6 +91,7 @@ export class SellerSession {
    */
   async api(input: { method: 'GET' | 'POST' | 'PUT'; path: string; query?: Record<string, string>; body?: unknown; headers?: Record<string, string>; timeoutMs?: number }) {
     if (!ALLOWED_PATHS.includes(input.path) && !this.extraPaths.includes(input.path)) throw new Error('SELLER_API_PATH_NOT_ALLOWED')
+    await sellerPace.wait(this.target.shopKey, input.path)
     const query = new URLSearchParams({ locale: 'vi-VN', language: 'vi-VN', aid: '4068', app_name: 'i18n_ecom_shop', device_platform: 'web', ...(input.query || {}) })
     const request = {
       method: input.method,
@@ -99,15 +104,20 @@ export class SellerSession {
       const req = ${JSON.stringify(request)};
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), req.timeoutMs);
+      let watch;
       try {
         const init = { method: req.method, credentials: 'include', headers: req.headers, signal: controller.signal };
         if (req.body) init.body = req.body;
-        const response = await window.fetch(req.url, init);
+        // 要求拖滑块时，网页会一直等人拖，请求不会有结果
+        const verify = new Promise((resolve) => { const from = Date.now(); watch = setInterval(() => { if (Date.now() - from > 3000 && ${VERIFY_SHOWN}) resolve(null); }, 500); });
+        const response = await Promise.race([window.fetch(req.url, init), verify]);
+        if (!response) return { status: -2, text: '', url: location.href };
         return { status: response.status, text: await response.text(), url: location.href };
       } catch (error) {
         return { status: 0, text: String(error && error.message || error), url: location.href };
       } finally {
         clearTimeout(timer);
+        clearInterval(watch);
       }
     })()`
     // The page's own request wrapper can stop answering; never wait longer than the request timeout.
@@ -117,6 +127,13 @@ export class SellerSession {
     })
     const result = await Promise.race([this.contents.executeJavaScript(script, true) as Promise<{ status: number; text: string; url: string }>, hardLimit])
     if (timer) clearTimeout(timer)
+    if (result.status === -2) {
+      console.warn('[seller-inventory] 平台要求滑块验证，先歇一会儿', this.target.shopKey, input.path)
+      sellerPace.rest(this.target.shopKey)
+      // 重新打开网页，丢掉那个还在等的请求：不能等验证过了又自己发出去
+      await this.recover()
+      throw new Error(NEEDS_VERIFY)
+    }
     if (isLoginUrl(result.url) || result.status === 401 || result.status === 403) throw new Error('SELLER_LOGIN_REQUIRED')
     if (result.status !== 200) throw Object.assign(new Error(`SELLER_API_HTTP_${result.status}`), { detail: result.text.slice(0, 400) })
     try {

@@ -112,7 +112,7 @@ async function main() {
     storeProductsRepo.saveDecisions([{ key: 'not:tiktok:99:A-1', decision: 'not', updatedAt: t0 }])
 
     const edit = (id: string, status: string) => ({ id, batchId: `b-${id}`, platform: 'tiktok', shopKey: 'key-a', productId: '99', title: 'x', thumb: '', status, overwrite: false, values: { origin: 'o', company: 'c', address: 'a' }, createdAt: t0, updatedAt: t0 }) as any
-    storeEditsRepo.save([edit('e1', 'done'), edit('e2', 'queued')])
+    storeEditsRepo.save([edit('e1', 'done'), edit('e2', 'queued'), { ...edit('e3', 'done'), values: undefined, kind: 'price', skus: [{ skuId: 's1', name: '', from: 2, to: 1 }] }, { ...edit('e4', 'done'), values: undefined, kind: 'copy', source: { shopKey: 'key-a', productId: '98' }, codes: [], mode: 'draft', stock: 1 }])
 
     await sync(a)
     assert.ok(pushed >= 6, String(pushed))
@@ -120,7 +120,8 @@ async function main() {
     assert.equal(pushed, 0, '没变化不重复上传')
     const cloud = (await client.sync.pull(0)).changes
     assert.ok(!cloud.some((item) => item.id === 'd2'), '正在排队发布的草稿不上传，免得两台电脑一起发')
-    assert.deepEqual(cloud.filter((item) => item.collection === 'store-edits').map((item) => item.id), ['b-e1'], '还在改的一批不上传')
+    assert.deepEqual(cloud.filter((item) => item.collection === 'store-edits').map((item) => item.id), ['b-e1', 'b-e3', 'b-e4'], '还在改的一批不上传')
+    assert.deepEqual(cloud.filter((item) => item.collection === 'store-edits').map((item) => ((item.data as any).rows.length)), [1, 0, 0], '旧版只认识补资料，别的另放')
     assert.ok(!JSON.stringify(cloud).includes('key-a'), '云端不存本机店铺编号')
     assert.ok(!JSON.stringify(cloud).includes('raw'), '原始资料不上传')
 
@@ -151,6 +152,8 @@ async function main() {
     await sync(b)
     assert.deepEqual(codes(), { 'key-b:s1': 'A-1', 'key-b:s2': 'B-2' })
     assert.deepEqual(storeEditsRepo.batch('b-e1').map((row) => [row.shopKey, row.status]), [['key-b', 'done']])
+    assert.deepEqual(storeEditsRepo.batch('b-e3').map((row: any) => [row.shopKey, row.skus[0].to]), [['key-b', 1]])
+    assert.deepEqual(storeEditsRepo.batch('b-e4').map((row: any) => row.source.shopKey), ['key-b'])
     brand = await brandTemplatesService.syncExport()
     assert.deepEqual([brand.backups[0].shopKey, brand.backups[0].images[0].uri], ['key-b', 'old'])
     drafts = (await listingDraftsService.syncExport()).drafts

@@ -291,25 +291,33 @@ export const publishToSellerCenter: ListingPublisher = async ({ draft, shop, pro
     const targetId = productId || text(data.pre_build_product_id)
     if (!targetId) throw new Error('商家后台没有分配商品 ID，稍后重试')
     const body = buildSellerDraftBody({ draft, images, descriptionImages, warehouseId: text(warehouse.warehouse_id), productId: targetId, newId: makeIdFactory() })
-    const saved = (await session.api({ method: 'POST', path: '/api/v1/product/local/draft/save', query: { locale: 'en', language: 'en', ...query }, body, timeoutMs: 60_000 })) as any
-    if (saved?.code !== 0) throw new Error(`商家后台没存上：${text(saved?.message) || `code ${saved?.code}`}`)
-    const failed = (Array.isArray(saved?.data?.sale_platform_statuses) ? saved.data.sale_platform_statuses : []).find((item: any) => item?.code !== 0)
-    if (failed) throw new Error(`商家后台没存上：${text(failed.message)}`)
-    const tiktokProductId = text(saved?.data?.product_id)
-    if (!tiktokProductId) throw new Error('商家后台没有返回商品 ID')
-    // 先记下商品 id：后面提交失败了，再发也是改这个草稿，不会多建一个
-    await onSaved?.(tiktokProductId)
-    if (mode !== 'live') return { tiktokProductId }
-
-    // 直接上架：草稿已经存好（失败了也还在草稿箱），先预检，再提交审核
-    await onStep('submit')
-    const live = { ...applySellerIdMaps(body, saved?.data), product_id: tiktokProductId, pre_build_product_id: tiktokProductId }
-    const check = (await session.api({ method: 'POST', path: '/api/v1/product/local/product/precheck', query: { locale: 'zh-CN', language: 'zh-CN', ...query }, body: live, timeoutMs: 60_000 })) as any
-    if (check?.code !== 0) throw new Error(`草稿已存好，但提交前检查没过：${text(check?.message) || `code ${check?.code}`}（可以在商家后台打开草稿改好再提交）`)
-    const created = (await session.api({ method: 'POST', path: '/api/v1/product/local/product/create', query: { locale: 'zh-CN', language: 'zh-CN', ...query }, body: live, timeoutMs: 60_000 })) as any
-    if (created?.code !== 0) throw new Error(`草稿已存好，但提交审核失败：${text(created?.message) || `code ${created?.code}`}（可以在商家后台打开草稿手动提交）`)
-    const failedLive = (Array.isArray(created?.data?.sale_platform_statuses) ? created.data.sale_platform_statuses : []).find((item: any) => item?.code !== 0)
-    if (failedLive) throw new Error(`草稿已存好，但提交审核失败：${text(failedLive.message)}`)
-    return { tiktokProductId: text(created?.data?.product_id) || tiktokProductId }
+    return await submitSellerBody(session, { body, query, mode, onSubmit: () => onStep('submit'), onSaved })
   })
+}
+
+/** 存草稿；mode 是 live 时接着预检、提交审核。一键上新和「复制到别的店」共用 */
+export async function submitSellerBody(
+  session: Pick<SellerSession, 'api'>,
+  { body, query, mode, onSubmit, onSaved }: { body: Record<string, any>; query: Record<string, string>; mode: 'draft' | 'live'; onSubmit?: () => unknown; onSaved?: (productId: string) => unknown },
+) {
+  const saved = (await session.api({ method: 'POST', path: '/api/v1/product/local/draft/save', query: { locale: 'en', language: 'en', ...query }, body, timeoutMs: 60_000 })) as any
+  if (saved?.code !== 0) throw new Error(`商家后台没存上：${text(saved?.message) || `code ${saved?.code}`}`)
+  const failed = (Array.isArray(saved?.data?.sale_platform_statuses) ? saved.data.sale_platform_statuses : []).find((item: any) => item?.code !== 0)
+  if (failed) throw new Error(`商家后台没存上：${text(failed.message)}`)
+  const tiktokProductId = text(saved?.data?.product_id)
+  if (!tiktokProductId) throw new Error('商家后台没有返回商品 ID')
+  // 先记下商品 id：后面提交失败了，再发也是改这个草稿，不会多建一个
+  await onSaved?.(tiktokProductId)
+  if (mode !== 'live') return { tiktokProductId }
+
+  // 直接上架：草稿已经存好（失败了也还在草稿箱），先预检，再提交审核
+  await onSubmit?.()
+  const live = { ...applySellerIdMaps(body as { sale_properties?: any[]; skus?: any[] }, saved?.data), product_id: tiktokProductId, pre_build_product_id: tiktokProductId }
+  const check = (await session.api({ method: 'POST', path: '/api/v1/product/local/product/precheck', query: { locale: 'zh-CN', language: 'zh-CN', ...query }, body: live, timeoutMs: 60_000 })) as any
+  if (check?.code !== 0) throw new Error(`草稿已存好，但提交前检查没过：${text(check?.message) || `code ${check?.code}`}（可以在商家后台打开草稿改好再提交）`)
+  const created = (await session.api({ method: 'POST', path: '/api/v1/product/local/product/create', query: { locale: 'zh-CN', language: 'zh-CN', ...query }, body: live, timeoutMs: 60_000 })) as any
+  if (created?.code !== 0) throw new Error(`草稿已存好，但提交审核失败：${text(created?.message) || `code ${created?.code}`}（可以在商家后台打开草稿手动提交）`)
+  const failedLive = (Array.isArray(created?.data?.sale_platform_statuses) ? created.data.sale_platform_statuses : []).find((item: any) => item?.code !== 0)
+  if (failedLive) throw new Error(`草稿已存好，但提交审核失败：${text(failedLive.message)}`)
+  return { tiktokProductId: text(created?.data?.product_id) || tiktokProductId }
 }

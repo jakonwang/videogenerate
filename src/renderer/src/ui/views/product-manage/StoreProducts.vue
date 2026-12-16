@@ -7,6 +7,9 @@ import { SHOP_PLATFORMS } from '../../../../../shared/shopPlatform'
 import { STORE_FILTERS, STORE_SORTS, type StoreCounts, type StoreFilter, type StoreProductRow, type StoreQuery, type StoreShop, type StoreSort, type StyleCell, type StyleListRow } from '../../../../../shared/storeProducts'
 import { freshnessText, friendlyStageError, friendlySyncError } from '../../../../../shared/sellerSyncText'
 import { useSyncWatcher } from '../shops/useSyncWatcher'
+import type { ChangeKind } from '../../../../../shared/storeEdits'
+import ChangeDialog from './ChangeDialog.vue'
+import CopyDialog from './CopyDialog.vue'
 import FillInfoDialog from './FillInfoDialog.vue'
 import PlatformMark from './PlatformMark.vue'
 import SelectionPanel from './SelectionPanel.vue'
@@ -235,8 +238,13 @@ const filling = ref<string[]>([])
 async function fillAll() {
   try { filling.value = await api.ids(fullQuery()) } catch (cause) { error.value = messageOf(cause) }
 }
-function fillStarted() {
+/* ---- 改价格、改库存、上下架、复制到别的店 ---- */
+const changing = ref<{ kind: ChangeKind; ids: string[] } | null>(null)
+const copying = ref<string[]>([])
+function editsStarted() {
   filling.value = []
+  changing.value = null
+  copying.value = []
   clearSelection()
   emit('records')
 }
@@ -392,7 +400,7 @@ onBeforeUnmount(() => {
 <template>
   <div class="gd" data-testid="store-products">
     <StoreIdentity v-if="confirming && !opened" @close="closeIdentity" @open="open" />
-    <StoreDetail v-if="opened" :id="opened" :position="position" :shops="shops" @close="closeDetail" @step="step" @swap="emit('swap', $event)" @fill="filling = $event" @changed="codesChanged" @open="open" />
+    <StoreDetail v-if="opened" :id="opened" :position="position" :shops="shops" @close="closeDetail" @step="step" @swap="emit('swap', $event)" @fill="filling = $event" @change="(kind, ids) => (changing = { kind, ids })" @copy="copying = $event" @changed="codesChanged" @open="open" />
 
     <div v-show="!opened && !confirming" class="gd__main">
       <div class="gd__tools">
@@ -518,10 +526,12 @@ onBeforeUnmount(() => {
             <div v-else-if="!error" class="gd__skeleton" aria-hidden="true"><span v-for="n in 8" :key="n" /></div>
           </div>
         </section>
-        <SelectionPanel v-if="picked.size" :ids="pickedIds" @close="clearSelection" @more="pickMore" @swap="emit('swap', $event)" @fill="filling = pickedIds" @changed="codesChanged" @said="say" @open="open" @editor="openEditor" />
+        <SelectionPanel v-if="picked.size" :ids="pickedIds" :can-copy="shops.length > 1" @change="changing = { kind: $event, ids: pickedIds }" @copy="copying = pickedIds" @close="clearSelection" @more="pickMore" @swap="emit('swap', $event)" @fill="filling = pickedIds" @changed="codesChanged" @said="say" @open="open" @editor="openEditor" />
       </div>
     </div>
-    <FillInfoDialog v-if="filling.length" :ids="filling" @close="filling = []" @started="fillStarted" />
+    <FillInfoDialog v-if="filling.length" :ids="filling" @close="filling = []" @started="editsStarted" />
+    <ChangeDialog v-if="changing" :ids="changing.ids" :kind="changing.kind" @close="changing = null" @started="editsStarted" />
+    <CopyDialog v-if="copying.length" :ids="copying" @close="copying = []" @started="editsStarted" />
     <Transition name="gd-toast"><div v-if="notice" class="gd__toast" role="status">{{ notice }}</div></Transition>
   </div>
 </template>

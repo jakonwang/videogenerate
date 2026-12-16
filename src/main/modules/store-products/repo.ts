@@ -114,6 +114,11 @@ export const storeProductsRepo = {
     memo.clear()
   },
 
+  /** 每个商品的规格上次读全是什么时候 */
+  skuReads(shopKey: string) {
+    return new Map((db().prepare("SELECT product_id, json_extract(payload, '$.skusAt') AS at, changed_at FROM si_products WHERE shop_key = ?").all(shopKey) as Array<{ product_id: string; at: number | null; changed_at: number }>).filter((item) => item.at).map((item) => [item.product_id, { at: Number(item.at), changedAt: Number(item.changed_at) || 0 }]))
+  },
+
   /** 还只有第 1 张图的商品：看的人多的先补；七天前补过、商品又改过的重新补 */
   missingImages(shopKey: string, limit: number): string[] {
     const stale = Date.now() - 7 * 86_400_000
@@ -128,11 +133,45 @@ export const storeProductsRepo = {
   },
 
   /** 刚改过的商品：不等下次更新，先把这一行改对 */
-  patch(id: string, change: Pick<Partial<StoreProduct>, 'missing' | 'revision'>) {
+  patch(id: string, change: Pick<Partial<StoreProduct>, 'missing' | 'revision' | 'status'>) {
     const raw = db().prepare('SELECT payload FROM si_products WHERE id = ?').get(id) as { payload: string } | undefined
     if (!raw) return
     const value = { ...(JSON.parse(raw.payload) as StoreProduct), ...change }
-    db().prepare('UPDATE si_products SET info = ?, payload = ? WHERE id = ?').run(infoFlags(value), JSON.stringify(value), id)
+    db().prepare('UPDATE si_products SET info = ?, status = ?, payload = ? WHERE id = ?').run(infoFlags(value), value.status, JSON.stringify(value), id)
+    memo.clear()
+  },
+
+  /** 改完价格、库存后刚读回来的数：商品和规格两张表一起改对 */
+  patchSkus(id: string, fresh: Array<{ skuId: string; price?: number; stock: number; promo?: number }>) {
+    const raw = db().prepare('SELECT payload FROM si_products WHERE id = ?').get(id) as { payload: string } | undefined
+    if (!raw) return
+    const value = JSON.parse(raw.payload) as StoreProduct
+    const now = new Map(fresh.map((sku) => [sku.skuId, sku]))
+    value.skus = value.skus.map((sku) => {
+      const next = now.get(sku.skuId)
+      return next ? { ...sku, price: next.price ?? sku.price, stock: Math.max(0, next.stock), promo: next.promo } : sku
+    })
+    const prices = value.skus.map((sku) => sku.price).filter((price): price is number => price !== undefined)
+    if (prices.length) {
+      value.priceMin = Math.min(...prices)
+      value.priceMax = Math.max(...prices)
+    }
+    value.stock = value.skus.reduce((sum, sku) => sum + sku.stock, 0)
+    const read = db().prepare('SELECT payload FROM si_platform_skus WHERE id = ?')
+    const write = db().prepare('UPDATE si_platform_skus SET payload = ? WHERE id = ?')
+    transaction(() => {
+      db().prepare('UPDATE si_products SET price = ?, stock = ?, payload = ? WHERE id = ?').run(value.priceMin ?? null, value.stock, JSON.stringify(value), id)
+      for (const sku of fresh) {
+        const key = `${value.shopKey}:${sku.skuId}`
+        const old = read.get(key) as { payload: string } | undefined
+        if (!old) continue
+        const item = JSON.parse(old.payload)
+        // 已下单没发的那几件不变
+        const held = Math.max(0, (Number(item.stockTotal) || 0) - (Number(item.stockAvailable) || 0))
+        write.run(JSON.stringify({ ...item, price: sku.price ?? item.price, stockAvailable: sku.stock, stockTotal: sku.stock + held }), key)
+      }
+    })
+    version += 1
     memo.clear()
   },
 
@@ -186,6 +225,15 @@ export const storeProductsRepo = {
     for (const code of codes) {
       result.set(code, (statement.all(code) as Array<Raw & { c_price: number | null; c_stock: number }>).map((raw) => ({ product: row(raw), price: raw.c_price ?? undefined, stock: Number(raw.c_stock) || 0 })).filter((item) => own.has(item.product.shopKey)))
     }
+    return result
+  },
+
+  /** 这个店里标题一模一样的：没有款号时也认得出是同一个 */
+  byTitles(titles: string[], shopKey: string) {
+    const wanted = new Set(titles)
+    const result = new Map<string, StoreProductRow[]>()
+    const ids = (db().prepare("SELECT id, json_extract(payload, '$.title') AS title FROM si_products WHERE shop_key = ?").all(shopKey) as Array<{ id: string; title: string }>).filter((item) => item.title && wanted.has(item.title)).map((item) => item.id)
+    for (const product of this.get(ids)) result.set(product.title, [...(result.get(product.title) || []), product])
     return result
   },
 

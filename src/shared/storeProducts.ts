@@ -8,7 +8,7 @@ import type { ShopPlatformId } from './shopPlatform'
 export type StoreProductStatus = 'live' | 'review' | 'off' | 'draft' | 'other' | 'unknown'
 export const STORE_PRODUCT_STATUSES: StoreProductStatus[] = ['live', 'review', 'off', 'draft', 'other']
 
-export type StoreSku = { skuId: string; code: string; name: string; price?: number; stock: number }
+export type StoreSku = { skuId: string; code: string; name: string; price?: number; stock: number; /** 正在做活动：买家现在付的价格 */ promo?: number }
 
 /** thumb 给列表用（小图），url 是原图 */
 export type StoreImage = { thumb: string; url: string }
@@ -30,6 +30,10 @@ export type StoreProductInput = {
   priceMax?: number
   stock: number
   skus: StoreSku[]
+  /** 店里一共有几个规格；skus 比它少就是还没读全 */
+  skuCount?: number
+  /** 规格上次读全的时间：只有一个规格的不用单独读，没有这个 */
+  skusAt?: number
   category?: string
   createdAt?: number
   changedAt?: number

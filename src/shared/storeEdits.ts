@@ -20,8 +20,12 @@ export const INFO_MAX_LENGTH = 300
 export type EditStatus = 'queued' | 'running' | 'review' | 'done' | 'failed' | 'stopped' | 'restored'
 export const EDIT_STATUSES: EditStatus[] = ['queued', 'running', 'review', 'done', 'failed', 'stopped', 'restored']
 
-/** 补资料的一个商品；存在本机数据库里 */
-export type InfoEdit = {
+/** info 补资料；price 改价格；stock 改库存；shelf 上下架；copy 复制到别的店 */
+export type EditKind = 'info' | 'price' | 'stock' | 'shelf' | 'copy'
+export const EDIT_KINDS: EditKind[] = ['info', 'price', 'stock', 'shelf', 'copy']
+
+/** 每种修改都有的；一个商品一行，存在本机数据库里 */
+type EditBase = {
   id: string
   batchId: string
   platform: ShopPlatformId
@@ -30,20 +34,82 @@ export type InfoEdit = {
   title: string
   thumb: string
   status: EditStatus
+  error?: string
+  /** 这一批是把哪一批改回去 */
+  restores?: string
+  submittedAt?: number
+  createdAt: number
+  updatedAt: number
+}
+/** 以前存的补资料没有 kind */
+export type InfoEdit = EditBase & {
+  kind?: 'info'
   /** 已经有的也改成新填的 */
   overwrite: boolean
   values: InfoValues
   /** 改之前店里是什么；没有的就是没填 */
   before?: InfoPartial
-  error?: string
-  /** 这一批是把哪一批改回去 */
-  restores?: string
-  submittedAt?: number
   /** 提交前商品内容的指纹（不含这三项），审核通过后再比一次 */
   guard?: string
-  createdAt: number
-  updatedAt: number
 }
+/** from 是预览时（库存是提交前最后一次读到）的数，to 是改成多少 */
+export type SkuChange = { skuId: string; name: string; from: number; to: number; /** 库存加减：按店里当时的数加减，不管预览时是多少 */ by?: number }
+export type SkuEdit = EditBase & { kind: 'price' | 'stock'; currency?: string; skus: SkuChange[] }
+export type ShelfEdit = EditBase & { kind: 'shelf'; to: 'live' | 'off' }
+/** shopKey 是复制到哪个店，productId 是新建出来的商品（建好之前是空的） */
+export type CopyEdit = EditBase & { kind: 'copy'; source: { shopKey: string; productId: string }; codes: string[]; mode: CopyMode; stock: number; rule?: PriceRule }
+export type CopyMode = 'draft' | 'live'
+export type StoreEdit = InfoEdit | SkuEdit | ShelfEdit | CopyEdit
+export const editKindOf = (row: { kind?: EditKind }): EditKind => row.kind || 'info'
+export const isInfoEdit = (row: StoreEdit): row is InfoEdit => editKindOf(row) === 'info'
+export const isSkuEdit = (row: StoreEdit): row is SkuEdit => row.kind === 'price' || row.kind === 'stock'
+
+/* ---- 改价格 ---- */
+
+/** round：none 不取整；whole 取整（越南盾到千）；nine 尾数 9（越南盾 99.900 这种） */
+export type PriceRound = 'none' | 'whole' | 'nine'
+export type PriceRule = { mode: 'set' | 'percent' | 'amount'; value: number; round: PriceRound }
+const ZERO_DECIMALS = new Set(['VND', 'IDR', 'JPY', 'KRW'])
+/** 一次降这么多，多半是填错了，要单独提醒 */
+export const BIG_DROP = 0.3
+
+/** 按规则算新价格；算不出来（没价格、小于等于 0）返回 undefined */
+export function applyPriceRule(price: number | undefined, rule: PriceRule, currency = 'VND'): number | undefined {
+  if (!Number.isFinite(rule.value) || (rule.mode !== 'set' && !price)) return undefined
+  const whole = ZERO_DECIMALS.has(currency)
+  let value = rule.mode === 'set' ? rule.value : rule.mode === 'percent' ? price! * (1 + rule.value / 100) : price! + rule.value
+  const unit = whole ? 1000 : 1
+  // 直接填的价格照填的来，不再取整
+  if (rule.mode !== 'set' && rule.round !== 'none') {
+    const rounded = Math.round(value / unit) * unit
+    value = rule.round === 'nine' ? rounded - unit / 10 : rounded
+  }
+  return cleanPrice(value, currency)
+}
+export function cleanPrice(value: number | undefined, currency = 'VND') {
+  if (value === undefined || !Number.isFinite(value)) return undefined
+  const clean = ZERO_DECIMALS.has(currency) ? Math.round(value) : Math.round(value * 100) / 100
+  return clean > 0 ? clean : undefined
+}
+
+export const STOCK_LIMIT = 999_999
+export type StockRule = { mode: 'set' | 'add'; value: number }
+export const applyStockRule = (stock: number, rule: StockRule) => Math.min(STOCK_LIMIT, Math.max(0, Math.round(rule.mode === 'set' ? rule.value : stock + rule.value)))
+
+export type ChangeKind = 'price' | 'stock' | 'live' | 'off'
+export type ChangeSkip = 'notLive' | 'notOff' | 'live' | 'review' | 'draft' | 'unknown' | 'platform' | 'busy' | 'noPrice' | 'tooMany'
+export type ChangeSku = { skuId: string; name: string; price?: number; stock: number; /** 正在做活动：买家现在付的价格 */ promo?: number }
+export type ChangePlanRow = { id: string; title: string; code: string; thumb: string; shopKey: string; shopName: string; currency: string; skus: ChangeSku[] }
+export type ChangePlan = { ready: ChangePlanRow[]; skipped: Partial<Record<ChangeSkip, number>>; tried: boolean }
+export type SkuChangeInput = { kind: 'price' | 'stock'; items: Array<{ id: string; skus: Array<{ skuId: string; from: number; to: number; by?: number }> }> }
+
+/* ---- 复制到别的店 ---- */
+
+export type CopySkip = 'noShop' | 'draft' | 'info' | 'unknown' | 'busy' | 'copied' | 'tooMany'
+export type CopyPlanRow = { id: string; title: string; code: string; thumb: string; shopKey: string; shopName: string; currency: string; skus: ChangeSku[]; /** 目标店里已经有的同款 */ existing: Array<{ id: string; title: string; thumb: string }> }
+export type CopyPlan = { ready: CopyPlanRow[]; skipped: Partial<Record<CopySkip, number>>; tried: boolean }
+export type CopyTarget = { shopKey: string; name: string; loggedIn: boolean }
+export type CopyInput = { ids: string[]; shopKey: string; mode: CopyMode; stock: number; rule?: PriceRule }
 
 export type InfoSkip = 'notLive' | 'review' | 'draft' | 'complete' | 'unknown' | 'platform' | 'busy' | 'tooMany'
 export type InfoPlanRow = { id: string; title: string; thumb: string; shopKey: string; shopName: string; missing: InfoKey[] }
@@ -83,11 +149,18 @@ export type EditRecordRow = {
   afterImage?: string
   before?: InfoPartial
   values?: InfoValues
+  /** 改价格、改库存：每个规格改前改后 */
+  skus?: SkuChange[]
+  currency?: string
   effect?: ImageEffect
 }
 export type EditBatch = {
   id: string
-  kind: 'info' | 'images'
+  kind: EditKind | 'images'
+  /** 上下架：改成哪一种；复制：存草稿还是直接提交；原来的店 */
+  shelf?: 'live' | 'off'
+  mode?: CopyMode
+  fromShops?: string[]
   at: number
   shopNames: string[]
   rows: EditRecordRow[]

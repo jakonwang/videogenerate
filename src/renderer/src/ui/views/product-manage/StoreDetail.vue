@@ -1,16 +1,17 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ArrowLeft, Check, ChevronDown, ChevronUp, Copy, ExternalLink, ImagePlus, LoaderCircle } from 'lucide-vue-next'
+import { ArrowLeft, Check, ChevronDown, ChevronUp, Copy, CopyPlus, ExternalLink, ImagePlus, LoaderCircle } from 'lucide-vue-next'
 import { isValidProductCode, normalizeProductCode } from '../../../../../shared/productCode'
 import { SHOP_PLATFORMS } from '../../../../../shared/shopPlatform'
+import type { ChangeKind } from '../../../../../shared/storeEdits'
 import type { StoreProductRow, StoreShop } from '../../../../../shared/storeProducts'
 import PlatformMark from './PlatformMark.vue'
 import { countText, hideBroken, messageOf, picturesOf, priceText } from './goods'
 
 /** 一个商品：大图看细节，右边是规格、同款在别的店的情况。←→ 换图，↑↓ 换商品，Esc 返回 */
 const props = defineProps<{ id: string; position: { index: number; total: number } | null; shops: StoreShop[] }>()
-const emit = defineEmits<{ close: []; step: [by: number]; swap: [ids: string[]]; fill: [ids: string[]]; changed: []; open: [id: string] }>()
+const emit = defineEmits<{ close: []; step: [by: number]; swap: [ids: string[]]; fill: [ids: string[]]; change: [kind: ChangeKind, ids: string[]]; copy: [ids: string[]]; changed: []; open: [id: string] }>()
 const { t, locale } = useI18n()
 const k = (key: string, params: Record<string, unknown> = {}) => t(`listing.goods.${key}`, params)
 
@@ -67,6 +68,9 @@ watch(() => props.id, load, { immediate: true })
 const pictures = computed(() => (product.value ? picturesOf(product.value) : []))
 const platform = computed(() => (product.value ? SHOP_PLATFORMS[product.value.platform] : undefined))
 const sellerCodes = computed(() => new Set(product.value?.skus.map((sku) => sku.code).filter(Boolean)))
+/** 在售的能下架，下架的能上架；别的状态不给按钮 */
+const shelfTo = computed<ChangeKind | ''>(() => (!platform.value?.capabilities.shelf ? '' : product.value?.status === 'live' ? 'off' : product.value?.status === 'off' ? 'live' : ''))
+const canEditSkus = computed(() => Boolean(platform.value?.capabilities.editSkus && product.value?.status === 'live' && !product.value.revision))
 const missingText = computed(() => (product.value?.missing || []).map((key) => k(`missing.${key}`)).join('、'))
 const day = (value: number | undefined) => (value ? new Date(value).toLocaleDateString(locale.value) : '')
 
@@ -134,6 +138,7 @@ onBeforeUnmount(() => {
       <i />
       <template v-if="product">
         <button type="button" class="vg-btn" @click="openEditor"><ExternalLink :size="14" />{{ k('openSeller') }}</button>
+        <button v-if="platform?.capabilities.copy && shops.length > 1 && product.status !== 'draft'" type="button" class="vg-btn" data-testid="detail-copy" @click="emit('copy', [product.id])"><CopyPlus :size="14" />{{ k('copy.title') }}</button>
         <button v-if="platform?.capabilities.editImages" type="button" class="vg-btn vg-btn--primary" :disabled="product.status !== 'live'" :title="product.status === 'live' ? '' : k('swapNone')" @click="emit('swap', [product.id])"><ImagePlus :size="14" />{{ k('swap') }}</button>
       </template>
     </header>
@@ -164,11 +169,11 @@ onBeforeUnmount(() => {
           </template>
         </div>
         <p class="sd__title">{{ product.title }}</p>
-        <p class="sd__meta"><PlatformMark :platform="product.platform" />{{ product.shopName }}<span>{{ k(`status.${product.status}`) }}</span><span v-if="product.revision">{{ k(`revision.${product.revision}`) }}</span></p>
+        <p class="sd__meta"><PlatformMark :platform="product.platform" />{{ product.shopName }}<span>{{ k(`status.${product.status}`) }}</span><span v-if="product.revision">{{ k(`revision.${product.revision}`) }}</span><button v-if="shelfTo" type="button" class="sd__link" data-testid="detail-shelf" @click="emit('change', shelfTo, [product.id])">{{ k(`change.title.${shelfTo}`) }}</button></p>
 
         <dl class="sd__facts">
-          <div><dt>{{ k('col.price') }}</dt><dd>{{ priceText(product.priceMin, product.currency) }}<small v-if="product.priceMax && product.priceMax > (product.priceMin || 0)">{{ k('upTo', { price: priceText(product.priceMax, product.currency) }) }}</small></dd></div>
-          <div><dt>{{ k('col.stock') }}</dt><dd>{{ countText(product.stock, locale) }}</dd></div>
+          <div><dt>{{ k('col.price') }}<button v-if="canEditSkus" type="button" class="sd__link" data-testid="detail-price" @click="emit('change', 'price', [product.id])">{{ k('change.edit') }}</button></dt><dd>{{ priceText(product.priceMin, product.currency) }}<small v-if="product.priceMax && product.priceMax > (product.priceMin || 0)">{{ k('upTo', { price: priceText(product.priceMax, product.currency) }) }}</small></dd></div>
+          <div><dt>{{ k('col.stock') }}<button v-if="canEditSkus" type="button" class="sd__link" data-testid="detail-stock" @click="emit('change', 'stock', [product.id])">{{ k('change.edit') }}</button></dt><dd>{{ countText(product.stock, locale) }}</dd></div>
           <div><dt>{{ k('col.viewsHint') }}</dt><dd>{{ countText(product.views, locale) }}</dd></div>
           <div><dt>{{ k('col.soldHint') }}</dt><dd>{{ countText(product.sold, locale) }}</dd></div>
         </dl>
@@ -177,7 +182,7 @@ onBeforeUnmount(() => {
         <section v-if="product.skus.length">
           <h3>{{ k('skus', { count: product.skus.length }) }}</h3>
           <div class="sd__table">
-            <div v-for="sku in product.skus" :key="sku.skuId"><span>{{ sku.name || k('oneSku') }}<small v-if="sku.code && sellerCodes.size > 1">{{ sku.code }}</small></span><b>{{ priceText(sku.price, product.currency) }}</b><em :class="{ 'is-zero': !sku.stock }">{{ countText(sku.stock, locale) }}</em></div>
+            <div v-for="sku in product.skus" :key="sku.skuId"><span>{{ sku.name || k('oneSku') }}<small v-if="sku.code && sellerCodes.size > 1">{{ sku.code }}</small><small v-if="sku.promo !== undefined">{{ k('change.promo', { price: priceText(sku.promo, product.currency) }) }}</small></span><b>{{ priceText(sku.price, product.currency) }}</b><em :class="{ 'is-zero': !sku.stock }">{{ countText(sku.stock, locale) }}</em></div>
           </div>
         </section>
 
@@ -232,6 +237,7 @@ onBeforeUnmount(() => {
 .sd__meta > span:not(.pfm) { padding-left: 9px; border-left: 1px solid var(--theme-border-control); color: var(--theme-text-muted); }
 .sd__facts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 18px; padding: 15px 16px; border-radius: 12px; background: var(--theme-panel); }
 .sd__facts dt { color: var(--theme-text-muted); font-size: 12px; }
+.sd .sd__facts .sd__link { margin-left: 8px; color: var(--theme-control-selected-text); font-size: 12px; }
 .sd__facts dd { margin: 2px 0 0; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .sd__facts small { margin-left: 7px; color: var(--theme-text-muted); font-size: 12px; font-weight: 400; }
 .sd__missing { color: var(--theme-text-secondary); font-size: 13px; line-height: 1.6; }

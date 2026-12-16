@@ -399,7 +399,7 @@ function readImages(shop: SiShop, product: StoreProductRow): Promise<void> {
 const resting = new Map<string, number>()
 const REST_MS = 5 * 60_000
 const PRELOAD_MAX = 24
-const PRELOAD_AT_ONCE = 4
+const PRELOAD_AT_ONCE = 2
 
 export const storeProductsService = {
   async shops(): Promise<StoreShop[]> {

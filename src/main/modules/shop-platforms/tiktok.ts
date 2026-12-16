@@ -4,19 +4,32 @@ import type { StoreImage, StoreProductInput, StoreProductStatus } from '../../..
 import type { SiPlatformSku } from '../../../shared/sellerInventory'
 import { assertOk, parseProductPage, parseProductSkus, toPlatformSku } from '../seller-inventory/parser'
 import { assertLiveSaved } from '../brand-templates/liveProducts'
-import { listingLang, okOrThrow, parseCategoryAttributes } from '../listing-drafts/publisher'
-import type { PlatformContext, PlatformDetail, ShopPlatformAdapter } from './types'
+import { listingLang, okOrThrow, parseCategoryAttributes, submitSellerBody } from '../listing-drafts/publisher'
+import { makeIdFactory, type SellerImage } from '../listing-drafts/sellerDraftBody'
+import { assertCopyable, buildCopyBody, copyImageKey, copyImageUrls, copyLeft } from './tiktokCopy'
+import type { PlatformContext, PlatformDetail, PlatformSku, ShopPlatformAdapter } from './types'
 
 const LIST = '/api/v1/product/local/products/list'
 const SKUS = '/api/v1/product/local/product/skus/list'
 const GET = '/api/v1/product/local/product/get'
 const EDIT = '/api/v1/product/optimize/multi_edit'
 const SCHEMA = '/api/v1/product/comp/get_schema'
+const SKU_SAVE = '/api/v1/product/sku/price/stocks/update'
+const SHELF_ON = '/api/v1/product/products/activate'
+const SHELF_OFF = '/api/v1/product/products/deactivate'
+const PRELOAD = '/api/v1/product/product_creation/preload'
+const COPY = ['/api/v1/product/local/draft/save', '/api/v1/product/local/product/precheck', '/api/v1/product/local/product/create']
+/** 平台说这个商品不能改价格、库存时用的编号 */
+const BLOCKED = { price: 10, stock: 11 }
+/** 商家后台网页版自己报的来源 */
+const FROM_DESKTOP = 4
 /** 商家后台「商品优化」页面的来源编号 */
 const OPTIMISER_PAGE = 5
 const PAGE_SIZE = 50
 const MAX_PAGES = 400
 const CONCURRENCY = 4
+/** 规格多的商品每次最多单独读这么多个：读快了、读多了 TikTok 会要求拖滑块 */
+const SKU_READS = 12
 /** 商家后台商品列表的标签：1 全部（不含草稿）、7 草稿 */
 const TAB_ALL = '1'
 const TAB_DRAFT = '7'
@@ -46,14 +59,20 @@ export function tiktokImage(value: any): StoreImage | undefined {
   return /^https?:\/\//i.test(thumb) ? { thumb, url: url || thumb } : undefined
 }
 
+/** 活动价；没有活动时平台给空的或者和原价一样 */
+const promoOf = (sku: any) => {
+  const promo = amount(sku?.base_price?.promotion_price)
+  return promo && promo !== amount(sku?.base_price?.sale_price) ? promo : undefined
+}
+
 export function tiktokProduct(product: any, skus: any[], region: string): StoreProductInput | null {
   const productId = text(product?.product_id)
   if (!productId) return null
   const status = tiktokStatus(product)
   const rows = skus
-    .map((sku) => toPlatformSku('', product, sku, 0))
-    .filter((sku): sku is SiPlatformSku => Boolean(sku))
-    .map((sku) => ({ skuId: sku.skuId, code: sku.sellerSku, name: sku.skuName, price: sku.price, stock: Math.max(0, sku.stockAvailable) }))
+    .map((raw) => ({ sku: toPlatformSku('', product, raw, 0), promo: promoOf(raw) }))
+    .filter((item): item is { sku: SiPlatformSku; promo: number | undefined } => Boolean(item.sku))
+    .map(({ sku, promo }) => ({ skuId: sku.skuId, code: sku.sellerSku, name: sku.skuName, price: sku.price, stock: Math.max(0, sku.stockAvailable), ...(promo ? { promo } : {}) }))
   const prices = rows.map((sku) => sku.price).filter((price): price is number => price !== undefined)
   const filled = new Set(list(product.product_properties).filter((prop) => list(prop?.values).length).map((prop) => text(prop?.id)))
   const audit = Number(product.audit_status) || 0
@@ -101,6 +120,24 @@ async function twice<T>(work: () => Promise<T>): Promise<T> {
   }
 }
 
+/**
+ * 一个商品的全部规格。商品详情每次都给全，先用它。两个接口读快了都会要求拖滑块，见 sellerPace.ts。
+ * 有修改没生效的商品，详情里是改过的内容，只能走后一个。
+ */
+async function readSkus(context: PlatformContext, product: any): Promise<any[]> {
+  const productId = String(product.product_id)
+  if (Number(product.audit_status) === 3) {
+    const skus = list((await twice(() => readRaw(context, productId, 15_000))).skus)
+    if (skus.length) return skus
+  }
+  return await twice(async () => parseProductSkus(await context.session.api({
+    method: 'GET',
+    path: SKUS,
+    query: { ...queryOf(context), product_id: productId, tab_id: TAB_ALL, is_online_version: 'true', need_dt_warehouse: 'false', sku_fetch_condition: '2' },
+    timeoutMs: 10_000,
+  })))
+}
+
 /** 一个标签下的全部商品 */
 async function readTab(context: PlatformContext, tab: string) {
   const page = (number: number) => twice(async () => parseProductPage(await context.session.api({
@@ -132,19 +169,26 @@ export function tiktokInfo(product: any): InfoPartial {
 export function tiktokDetail(product: any): PlatformDetail {
   const status = Number(product?.product_status) || 0
   const audit = Number(product?.audit_status) || 0
+  // 图片地址每次读都不一样，只比编号
+  const content = (withPrice: boolean) => JSON.stringify([
+    text(product?.product_name),
+    list(product?.skus).map((sku) => [text(sku?.id), text(sku?.seller_sku), ...(withPrice ? [text(sku?.base_price?.sale_price)] : [])]).sort((a, b) => a[0].localeCompare(b[0])),
+    list(product?.images).map((image) => text(image?.uri)),
+    text(product?.description).replace(/\ssrc="[^"]*"/g, ''),
+    list(product?.product_properties).filter((prop) => !VN_REQUIRED[text(prop?.id)] && !RETIRED.has(text(prop?.id)) && namesOf(prop).length).map((prop) => [text(prop.id), ...namesOf(prop).sort()]).sort((a, b) => a[0].localeCompare(b[0])),
+  ])
   return {
     productId: text(product?.product_id),
     title: text(product?.product_name),
+    status: tiktokStatus(product),
+    skus: list(product?.skus).flatMap((raw): PlatformSku[] => {
+      const sku = toPlatformSku('', product, raw, 0)
+      return sku ? [{ skuId: sku.skuId, name: sku.skuName, price: sku.price, promo: promoOf(raw), stock: sku.stockAvailable, stores: list(raw.quantities).map((item) => ({ id: text(item?.warehouse_id), stock: Number(item?.available_quantity) || 0 })) }] : []
+    }),
     state: audit === 6 ? 'draft' : audit === 1 ? 'review' : status === 4 && audit === 3 ? 'ready' : 'closed',
     info: tiktokInfo(product),
-    // 图片地址每次读都不一样，只比编号
-    guard: JSON.stringify([
-      text(product?.product_name),
-      list(product?.skus).map((sku) => [text(sku?.id), text(sku?.seller_sku), text(sku?.base_price?.sale_price)]).sort((a, b) => a[0].localeCompare(b[0])),
-      list(product?.images).map((image) => text(image?.uri)),
-      text(product?.description).replace(/\ssrc="[^"]*"/g, ''),
-      list(product?.product_properties).filter((prop) => !VN_REQUIRED[text(prop?.id)] && !RETIRED.has(text(prop?.id)) && namesOf(prop).length).map((prop) => [text(prop.id), ...namesOf(prop).sort()]).sort((a, b) => a[0].localeCompare(b[0])),
-    ]),
+    guard: content(true),
+    core: content(false),
     raw: product,
   }
 }
@@ -162,53 +206,58 @@ async function attributesOf(context: PlatformContext, categoryId: string, lang =
 }
 const categoryOf = (product: any) => text(list(product?.categories).at(-1)?.id)
 
-async function readRaw(context: PlatformContext, productId: string) {
-  const data = assertOk(await context.session.api({ method: 'GET', path: GET, query: { product_id: productId } }), 'product')
+async function readRaw(context: PlatformContext, productId: string, timeoutMs?: number) {
+  const data = assertOk(await context.session.api({ method: 'GET', path: GET, query: { product_id: productId }, timeoutMs }), 'product')
   if (text(data.product?.product_id) !== productId) throw Object.assign(new Error('店铺里找不到这个商品了'), { own: true })
   return data.product
 }
 
+const own = (message: string) => Object.assign(new Error(message), { own: true })
+const sellerOf = ({ shop }: PlatformContext) => {
+  if (!shop.sellerId) throw own('还不知道这个店铺的编号，先在「店铺商品」点一次「更新」')
+  return { oec_seller_id: shop.sellerId, seller_id: shop.sellerId }
+}
+
 export const tiktokAdapter: ShopPlatformAdapter = {
   id: 'tiktok',
-  editPaths: [LIST, GET, SCHEMA, EDIT],
+  editPaths: [LIST, GET, SCHEMA, EDIT, SKU_SAVE, SHELF_ON, SHELF_OFF, PRELOAD, ...COPY],
 
   async readProducts(context) {
     const { total, products } = await readTab(context, TAB_ALL)
     context.report?.(`${products.length}/${total}`)
-    // 列表只带第 1 个规格：规格多的逐个读全，也报进度，免得看着像卡住
-    const variants = products.filter(({ skus, totalSkuCount }) => totalSkuCount > skus.length).length
-    let done = 0
-    // 几百个里有几个没读到很正常：这几个先用列表带的，别的照常。连着没读到说明平台忙，剩下的不再敲
-    const incomplete: string[] = []
+    // 列表只带第 1 个规格，规格多的要一个个读。每次只读最该读的一批：没读过的、改过的、最久没读的；其余接着用上次的
+    const many = products.map((item, index) => ({ ...item, index, id: String(item.product.product_id) })).filter(({ skus, totalSkuCount }) => totalSkuCount > skus.length)
+    const age = ({ id, product }: (typeof many)[number]) => {
+      const last = context.known?.get(id)
+      return !last ? 0 : (Number(product.edit_time?.update_time) || 0) * 1000 > last.changedAt ? 1 : last.at
+    }
+    const wanted = many.map((item) => ({ item, age: age(item) })).sort((a, b) => a.age - b.age).slice(0, SKU_READS)
+    const expanded = products.map(({ skus }) => skus)
+    const full = new Set<string>()
+    // 几个没读到很正常。连着没读到说明平台忙；要拖滑块就马上停
     let misses = 0
-    const expanded = await pool(products, async ({ product, skus, totalSkuCount }) => {
-      if (totalSkuCount <= skus.length) return skus
-      let full: typeof skus | undefined
-      if (misses < 6) {
-        try {
-          full = await twice(async () => parseProductSkus(await context.session.api({
-            method: 'GET',
-            path: SKUS,
-            query: { ...queryOf(context), product_id: String(product.product_id), tab_id: TAB_ALL, is_online_version: 'true', need_dt_warehouse: 'false', sku_fetch_condition: '2' },
-            timeoutMs: 10_000,
-          })))
-          misses = 0
-        } catch (error) {
-          if (/SELLER_LOGIN_REQUIRED/.test(text((error as Error)?.message))) throw error
-          console.warn('[shop-platforms] 规格没读全', String(product.product_id), text((error as Error)?.message))
-          misses += 1
-        }
+    let done = 0
+    for (const { item } of wanted) {
+      if (misses >= 3) break
+      try {
+        expanded[item.index] = await readSkus(context, item.product)
+        full.add(item.id)
+        misses = 0
+      } catch (error) {
+        const message = text((error as Error)?.message)
+        if (/SELLER_LOGIN_REQUIRED/.test(message)) throw error
+        console.warn('[shop-platforms] 规格没读全', item.id, message)
+        misses += /NEEDS_VERIFY/.test(message) ? 3 : 1
       }
-      if (!full) incomplete.push(String(product.product_id))
       done += 1
-      context.report?.(`${products.length}/${total} · ${done}/${variants}`)
-      return full || skus
-    })
+      context.report?.(`${products.length}/${total} · ${done}/${wanted.length}`)
+    }
+    const incomplete = many.filter(({ id }) => !full.has(id)).map(({ id }) => id)
     const rows = new Map<string, StoreProductInput>()
     const skus = new Map<string, SiPlatformSku>()
-    products.forEach(({ product }, index) => {
+    products.forEach(({ product, totalSkuCount }, index) => {
       const row = tiktokProduct(product, expanded[index], context.shop.region)
-      if (row) rows.set(row.productId, row)
+      if (row) rows.set(row.productId, { ...row, skuCount: totalSkuCount, ...(full.has(row.productId) ? { skusAt: context.now } : {}) })
       for (const sku of expanded[index]) {
         const item = toPlatformSku(context.shop.shopKey, product, sku, context.now)
         if (item) skus.set(item.id, item)
@@ -240,6 +289,14 @@ export const tiktokAdapter: ShopPlatformAdapter = {
 
   async readDetail(context, productId) {
     return tiktokDetail(await readRaw(context, productId))
+  },
+
+  async readBrief(context, productId, statusOnly) {
+    const { products } = parseProductPage(await context.session.api({ method: 'GET', path: LIST, query: { ...queryOf(context), profile: '1', tab_id: TAB_ALL, page_number: '1', page_size: String(PAGE_SIZE), sku_number: '1', product_sort_fields: '3', product_sort_types: '0', search_content: productId } }))
+    const found = products.find(({ product }) => text(product.product_id) === productId)
+    // 列表只带第 1 个规格；规格多的、没查到的还是读整份
+    if (!found || (!statusOnly && found.totalSkuCount > list(found.product.skus).length)) return await this.readDetail(context, productId)
+    return { ...tiktokDetail(found.product), brief: true }
   },
 
   async infoChoices(context, productId, lang) {
@@ -297,6 +354,67 @@ export const tiktokAdapter: ShopPlatformAdapter = {
       timeoutMs: 60_000,
     })
     assertLiveSaved(json, detail.productId)
+  },
+
+  async saveSkus(context, detail, kind, changes) {
+    const query = sellerOf(context)
+    const blocked = list((detail.raw as any)?.not_support_actions).find((item) => Number(item?.action_type) === BLOCKED[kind])
+    if (blocked) throw own(`平台现在不让改这个商品的${kind === 'price' ? '价格' : '库存'}${text(blocked.reasons?.[0]?.name) ? `：${text(blocked.reasons[0].name)}` : ''}`)
+    const skus = new Map(detail.skus.map((sku) => [sku.skuId, sku]))
+    const rows = changes.map(({ skuId, value }) => {
+      if (kind === 'price') return { sku_id: skuId, sale_price: String(value) }
+      const stores = skus.get(skuId)?.stores || []
+      if (stores.length !== 1) throw own('这个商品放在几个仓库里，到商家后台分仓库改')
+      return { sku_id: skuId, warehouse_id: stores[0].id, quantity_variation: value }
+    })
+    const json = await context.session.api({ method: 'POST', path: SKU_SAVE, query: { ...query, locale: 'zh-CN', language: 'zh-CN' }, body: { product_id: detail.productId, price_stocks_edit_data: rows, tab_id: Number(TAB_ALL), product_source: FROM_DESKTOP }, timeoutMs: 60_000 }) as any
+    okOrThrow(json, kind === 'price' ? '改价格' : '改库存')
+    const failed = list(json.stock_edit_failed_skus ?? json.data?.stock_edit_failed_skus)
+    if (failed.length) throw new Error(`有 ${failed.length} 个规格的库存没改成，到商家后台看一眼`)
+  },
+
+  async setShelf(context, productId, to) {
+    const json = await context.session.api({ method: 'POST', path: to === 'live' ? SHELF_ON : SHELF_OFF, query: { ...sellerOf(context), locale: 'zh-CN', language: 'zh-CN' }, body: { product_ids: [productId], ...(to === 'live' ? { tab_id: Number(TAB_ALL) } : {}) }, timeoutMs: 60_000 }) as any
+    const data = json?.data || {}
+    const reason = list(data.failed_reasons).filter((item) => !text(item?.product_id) || text(item.product_id) === productId).flatMap((item) => list(item?.reason)).map((item) => text(item?.name)).filter(Boolean)
+    const what = to === 'live' ? '上架' : '下架'
+    if (reason.length || list(data.failed_product_ids).map(text).includes(productId)) throw own(`平台不让${what}${reason.length ? `：${reason.join('；')}` : '，到商家后台看原因'}`)
+    okOrThrow(json, what)
+  },
+
+  async createCopy(context, source, { mode, stock, code, rule, productId, onSaved }) {
+    const product = source.raw as any
+    assertCopyable(product)
+    const preload = okOrThrow(await context.session.api({ method: 'GET', path: PRELOAD, query: { need_unauthorized_category: 'true', need_deactive_categories: 'true', require_image: 'true', page_type: '1', listing_page_for_schema_v2: 'PUBLISH_PAGE', platform_for_schema_v2: 'SELLER_PC', product_type_for_schema_v2: 'ProductType_Normal' } }), '读取店铺信息') as any
+    const data = preload.data || {}
+    const sellerId = text(data.seller_id) || context.shop.sellerId || ''
+    const warehouses = [...list(data.available_warehouse), ...list(data.warehouses)].filter((item) => item?.warehouse_id && item.available !== false)
+    const warehouse = warehouses.find((item) => item.is_default) || warehouses[0]
+    if (!warehouse) throw own('目标店铺还没有发货仓库，先到商家后台设置发货地址')
+    // 上次没等到结果的：编号还在就接着用，不会多建一个
+    const known = productId && (await readRaw(context, productId).then(() => productId, (error) => {
+      // 没读到不等于没建：登录过期、网络不通时先停下，免得多建一个
+      if (/SELLER_/.test(text(error?.message))) throw error
+      return ''
+    }))
+    const targetId = known || text(data.pre_build_product_id)
+    if (!targetId) throw new Error('商家后台没有分配商品 ID，稍后重试')
+    if (!context.transfer) throw new Error('没有传图的方法')
+
+    const urls = copyImageUrls(product)
+    const images = new Map<string, SellerImage>()
+    let next = 0
+    await Promise.all(Array.from({ length: Math.min(3, urls.length) }, async () => {
+      while (next < urls.length) {
+        const url = urls[next++]
+        images.set(copyImageKey(url), await context.transfer!(url, sellerId))
+      }
+    }))
+    const body = buildCopyBody({ product, images, warehouseId: text(warehouse.warehouse_id), productId: targetId, stock, code, rule, newId: makeIdFactory(), retired: RETIRED })
+    onSaved(targetId)
+    const query: Record<string, string> = sellerId ? { oec_seller_id: sellerId, seller_id: sellerId } : {}
+    const { tiktokProductId } = await submitSellerBody(context.session, { body, query, mode, onSaved })
+    return { productId: tiktokProductId, left: copyLeft(product) }
   },
 
   editorPath: (productId) => `/product/edit/${encodeURIComponent(productId)}`,

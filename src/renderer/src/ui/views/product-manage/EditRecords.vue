@@ -5,9 +5,9 @@ import { useRouter } from 'vue-router'
 import { ArrowRight, ChevronDown, History, LoaderCircle, RefreshCcw, RotateCcw, Square, Undo2 } from 'lucide-vue-next'
 import { INFO_KEYS, type EditBatch, type EditRecordRow, type EditStatus } from '../../../../../shared/storeEdits'
 import ImageEffect from './ImageEffect.vue'
-import { countText, hideBroken, messageOf } from './goods'
+import { countText, hideBroken, messageOf, priceText } from './goods'
 
-/** 商品管理 · 操作记录：换图和补资料的每一批，进度、结果、恢复，换图后的前后对比 */
+/** 商品管理 · 操作记录：换图、补资料、改价格库存、上下架、复制的每一批，进度、结果、恢复，换图后的前后对比 */
 const { t, locale } = useI18n()
 const router = useRouter()
 const k = (key: string, params: Record<string, unknown> = {}) => t(`listing.goods.rec.${key}`, params)
@@ -57,12 +57,11 @@ const check = () => act('check', async () => {
 const stop = (batch: EditBatch) => act(`stop:${batch.id}`, async () => void (await api.stop(batch.id)))
 const retry = (batch: EditBatch) => act(`retry:${batch.id}`, async () => void (await api.retry(batch.id)))
 function restore(batch: EditBatch, row?: EditRecordRow) {
-  const ask = batch.kind === 'info' ? 'restoreInfoAsk' : 'restoreImagesAsk'
-  if (!window.confirm(k(ask, { name: row ? row.title : k('thisBatch') }))) return
+  if (!window.confirm(k(`restoreAsk.${nameOf(batch)}`, { name: row ? row.title : k('thisBatch') }))) return
   void act(`restore:${batch.id}:${row?.productId || ''}`, async () => {
     const result = await api.restore({ batchId: batch.id, ...(row ? { productId: row.productId } : {}) })
     if (result.failed.length) error.value = result.failed.map((item) => `${item.title}：${item.error}`).join('；')
-    return result.done ? k('restored', { count: result.done }) : ''
+    return result.done ? k(needsReview(batch) ? 'restored' : 'restoring', { count: result.done }) : ''
   })
 }
 
@@ -71,7 +70,19 @@ const working = (batch: EditBatch) => batch.counts.queued + batch.counts.running
 const finished = (batch: EditBatch) => batch.rows.length - batch.counts.queued - batch.counts.running
 const stuck = (batch: EditBatch) => batch.counts.failed + batch.counts.stopped
 const fan = (batch: EditBatch) => batch.rows.filter((row) => row.thumb).slice(0, 3)
-const titleOf = (batch: EditBatch) => k(batch.restores ? 'kind.restore' : `kind.${batch.kind}`, { count: countText(batch.rows.length, locale.value) })
+/** 上下架分开说 */
+const nameOf = (batch: EditBatch) => (batch.kind === 'shelf' ? batch.shelf || 'off' : batch.kind)
+const needsReview = (batch: EditBatch) => batch.kind === 'info' || batch.kind === 'images'
+const titleOf = (batch: EditBatch) => k(batch.restores && batch.kind !== 'shelf' ? `undo.${nameOf(batch)}` : `kind.${nameOf(batch)}`, { count: countText(batch.rows.length, locale.value) })
+const whereOf = (batch: EditBatch) => (batch.kind === 'copy' ? k('copied', { from: batch.fromShops?.join('、') || '', to: batch.shopNames.join('、') }) : batch.shopNames.join('、'))
+/** 改价格、库存：一个商品改前改后；几个规格一样的只写一次 */
+function changeOf(row: EditRecordRow, batch: EditBatch) {
+  if (!row.skus?.length) return ''
+  const show = (value: number) => (batch.kind === 'price' ? priceText(value, row.currency) : countText(value, locale.value))
+  const range = (values: number[]) => { const low = Math.min(...values), high = Math.max(...values); return low === high ? show(low) : `${show(low)} – ${show(high)}` }
+  return `${range(row.skus.map((sku) => sku.from))} → ${range(row.skus.map((sku) => sku.to))}`
+}
+const doneText = (batch: EditBatch) => k(batch.kind === 'copy' && batch.mode === 'draft' ? 'status.drafted' : 'status.done')
 const timeOf = (at: number) => new Date(at).toLocaleString(locale.value, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })
 const PILL: Record<EditStatus, string> = { queued: '', running: 'vg-pill--accent', review: 'vg-pill--amber', done: 'vg-pill--green', failed: 'vg-pill--red', stopped: 'vg-pill--amber', restored: '' }
 function summary(batch: EditBatch): { text: string; tone: string } {
@@ -81,7 +92,7 @@ function summary(batch: EditBatch): { text: string; tone: string } {
   if (stuck(batch)) return { text: k('stuck', { count: stuck(batch) }), tone: counts.failed ? PILL.failed : PILL.stopped }
   if (counts.review) return { text: counts.review === total ? k('status.review') : k('reviewSome', { count: counts.review }), tone: PILL.review }
   if (counts.restored === total) return { text: k('status.restored'), tone: '' }
-  return { text: k('status.done'), tone: PILL.done }
+  return { text: doneText(batch), tone: PILL.done }
 }
 /** 没改成的排前面，先看到要处理的 */
 const ORDER: EditStatus[] = ['failed', 'stopped', 'running', 'review', 'queued', 'done', 'restored']
@@ -111,11 +122,11 @@ const openGoods = (row: EditRecordRow) => void router.push({ query: { item: row.
     <article v-for="batch in batches" :key="batch.id" class="rec__item" data-testid="rec-batch">
       <header>
         <span v-if="!pairOf(batch)" class="rec__fan"><img v-for="row in fan(batch)" :key="row.id" :src="row.thumb" alt="" loading="lazy" @error="hideBroken" /><i v-if="!fan(batch).length"><History :size="18" /></i></span>
-        <span class="rec__name"><b>{{ titleOf(batch) }}</b><small>{{ timeOf(batch.at) }}<template v-if="batch.shopNames.length">，{{ batch.shopNames.join('、') }}</template><template v-if="valuesText(batch)">，{{ k('filled') }}{{ valuesText(batch) }}</template></small></span>
+        <span class="rec__name"><b>{{ titleOf(batch) }}</b><small>{{ timeOf(batch.at) }}<template v-if="batch.shopNames.length">，{{ whereOf(batch) }}</template><template v-if="batch.rows.length === 1 && batch.rows[0].skus">，{{ changeOf(batch.rows[0], batch) }}</template><template v-if="valuesText(batch)">，{{ k('filled') }}{{ valuesText(batch) }}</template></small></span>
         <span class="vg-pill" :class="summary(batch).tone" data-testid="rec-status">{{ summary(batch).text }}</span>
-        <button v-if="working(batch) && batch.kind === 'info'" type="button" class="vg-btn vg-btn--sm" :disabled="Boolean(busy) || !batch.counts.queued" data-testid="rec-stop" @click="stop(batch)"><Square :size="12" />{{ k('stop') }}</button>
-        <button v-else-if="stuck(batch) && batch.kind === 'info'" type="button" class="vg-btn vg-btn--sm" :disabled="Boolean(busy)" data-testid="rec-retry" @click="retry(batch)"><RotateCcw :size="13" />{{ batch.counts.failed ? k('retry') : k('continue') }}</button>
-        <button v-if="batch.canRestore && !working(batch)" type="button" class="vg-btn vg-btn--sm" :disabled="Boolean(busy)" data-testid="rec-restore" @click="restore(batch)"><LoaderCircle v-if="busy === `restore:${batch.id}:`" :size="13" class="vg-spin" /><Undo2 v-else :size="13" />{{ k(batch.kind === 'info' ? 'restoreInfo' : 'restoreImages') }}</button>
+        <button v-if="working(batch) && batch.kind !== 'images'" type="button" class="vg-btn vg-btn--sm" :disabled="Boolean(busy) || !batch.counts.queued" data-testid="rec-stop" @click="stop(batch)"><Square :size="12" />{{ k('stop') }}</button>
+        <button v-else-if="stuck(batch) && batch.kind !== 'images'" type="button" class="vg-btn vg-btn--sm" :disabled="Boolean(busy)" data-testid="rec-retry" @click="retry(batch)"><RotateCcw :size="13" />{{ batch.counts.failed ? k('retry') : k('continue') }}</button>
+        <button v-if="batch.canRestore && !working(batch)" type="button" class="vg-btn vg-btn--sm" :disabled="Boolean(busy)" data-testid="rec-restore" @click="restore(batch)"><LoaderCircle v-if="busy === `restore:${batch.id}:`" :size="13" class="vg-spin" /><Undo2 v-else :size="13" />{{ k(`restore.${nameOf(batch)}`) }}</button>
       </header>
 
       <span v-if="working(batch)" class="rec__progress"><i :style="{ width: `${(finished(batch) / batch.rows.length) * 100}%` }" /></span>
@@ -132,9 +143,10 @@ const openGoods = (row: EditRecordRow) => void router.push({ query: { item: row.
           <span v-if="row.beforeImage && row.afterImage" class="rec__pair is-small"><img :src="row.beforeImage" :alt="k('before')" loading="lazy" @error="hideBroken" /><ArrowRight :size="13" /><img :src="row.afterImage" :alt="k('after')" loading="lazy" @error="hideBroken" /></span>
           <img v-else-if="row.thumb" class="rec__thumb" :src="row.thumb" alt="" loading="lazy" @error="hideBroken" />
           <button type="button" class="rec__title" :title="row.title" @click="openGoods(row)"><b>{{ row.title }}</b><small v-if="row.error && allReasons(batch).length > 1">{{ row.error }}</small></button>
+          <span v-if="row.skus" class="rec__change">{{ changeOf(row, batch) }}</span>
           <ImageEffect v-if="row.effect && row.effect.state !== 'waiting' && row.status !== 'restored'" :effect="row.effect" compact />
-          <span class="vg-pill" :class="PILL[row.status]">{{ k(`status.${row.status}`) }}</span>
-          <button v-if="batch.kind === 'images' && (row.status === 'done' || row.status === 'review')" type="button" class="vg-icon-btn" :disabled="Boolean(busy)" :title="k('restoreImages')" :aria-label="k('restoreImages')" @click="restore(batch, row)"><Undo2 :size="15" /></button>
+          <span class="vg-pill" :class="PILL[row.status]">{{ row.status === 'done' ? doneText(batch) : k(`status.${row.status}`) }}</span>
+          <button v-if="batch.kind === 'images' && (row.status === 'done' || row.status === 'review')" type="button" class="vg-icon-btn" :disabled="Boolean(busy)" :title="k('restore.images')" :aria-label="k('restore.images')" @click="restore(batch, row)"><Undo2 :size="15" /></button>
         </li>
         <li v-if="batch.rows.length > (limits[batch.id] || STEP)" class="rec__next"><button type="button" class="vg-btn vg-btn--sm" @click="limits = { ...limits, [batch.id]: (limits[batch.id] || STEP) + 100 }">{{ k('showMore', { count: batch.rows.length - (limits[batch.id] || STEP) }) }}</button></li>
       </ul>
@@ -180,6 +192,7 @@ const openGoods = (row: EditRecordRow) => void router.push({ query: { item: row.
 .rec__title { display: flex; flex: 1; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 120px; padding: 0; border: 0; background: none; color: var(--theme-text); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
 .rec__title b, .rec__title small { max-width: 100%; overflow: hidden; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
 .rec__title:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.rec__change { flex: none; color: var(--theme-text-secondary); font-size: 13px; font-variant-numeric: tabular-nums; }
 .rec .rec__next { justify-content: center; }
 .rec__loading { display: grid; place-items: center; height: 160px; margin: 0; color: var(--theme-text-muted); }
 @container records (max-width: 760px) { .rec__item header { flex-wrap: wrap; } .rec__main { flex-direction: column; align-items: flex-start; } .rec li { flex-wrap: wrap; } }

@@ -1,21 +1,23 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Check, ClipboardCheck, ExternalLink, ImagePlus, LoaderCircle, X } from 'lucide-vue-next'
+import { Check, CircleArrowDown, CircleArrowUp, ClipboardCheck, CopyPlus, ExternalLink, ImagePlus, LoaderCircle, Package, Tag, X } from 'lucide-vue-next'
 import { BRAND_MAX_ITEMS } from '../../../../../shared/brandTemplates'
 import { isValidProductCode, normalizeProductCode } from '../../../../../shared/productCode'
 import { SHOP_PLATFORMS } from '../../../../../shared/shopPlatform'
+import type { ChangeKind } from '../../../../../shared/storeEdits'
 import type { StoreProductRow } from '../../../../../shared/storeProducts'
 import { countText, hideBroken, messageOf, picturesOf } from './goods'
 
-/** 选中商品后右边的操作面板：换图、补资料、认作同一款、去商家后台 */
-const props = defineProps<{ ids: string[] }>()
-const emit = defineEmits<{ close: []; more: [ids: string[]]; swap: [ids: string[]]; fill: []; changed: []; said: [message: string]; open: [id: string]; editor: [id: string] }>()
+/** 选中商品后右边的操作面板：换图、补资料、改价格库存、上下架、复制、认作同一款、去商家后台 */
+const props = defineProps<{ ids: string[]; /** 有两个以上的店才能复制 */ canCopy: boolean }>()
+const emit = defineEmits<{ close: []; more: [ids: string[]]; swap: [ids: string[]]; fill: []; change: [kind: ChangeKind]; copy: []; changed: []; said: [message: string]; open: [id: string]; editor: [id: string] }>()
 const { t, locale } = useI18n()
 const k = (key: string, params: Record<string, unknown> = {}) => t(`listing.goods.${key}`, params)
 
 /** 一次最多给这么多商品设款号（主进程同样的上限） */
 const MAX_CODE = 500
+const CHANGES = [{ kind: 'price', icon: Tag }, { kind: 'stock', icon: Package }, { kind: 'live', icon: CircleArrowUp }, { kind: 'off', icon: CircleArrowDown }] as const
 const products = ref<StoreProductRow[]>([])
 const siblings = ref<string[]>([])
 const code = ref('')
@@ -85,6 +87,11 @@ async function save(value: string) {
       </section>
 
       <section>
+        <div class="sp__grid"><button v-for="item in CHANGES" :key="item.kind" type="button" class="vg-btn" :data-testid="`goods-${item.kind}`" @click="emit('change', item.kind)"><component :is="item.icon" :size="14" />{{ k(`change.title.${item.kind}`) }}</button></div>
+        <button v-if="canCopy" type="button" class="vg-btn sp__main" data-testid="goods-copy" @click="emit('copy')"><CopyPlus :size="15" />{{ k('copy.title') }}</button>
+      </section>
+
+      <section>
         <h4>{{ k('codeTitle') }}</h4>
         <form class="sp__code" @submit.prevent="save(normalized)">
           <input v-model="code" class="vg-input" type="text" :placeholder="currentCodes.length > 1 ? k('codeMany', { count: currentCodes.length }) : k('codePlaceholder')" :aria-label="k('codeTitle')" data-testid="goods-code" />
@@ -120,6 +127,8 @@ async function save(value: string) {
 .sp p { margin: 0; color: var(--theme-text-muted); font-size: 12.5px; line-height: 1.6; }
 .sp .sp__error { color: var(--theme-danger-text); }
 .sp__main { width: 100%; height: 38px; justify-content: center; }
+.sp__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sp__grid .vg-btn { height: 36px; justify-content: center; padding: 0 8px; }
 .sp__code { display: flex; gap: 8px; }
 .sp__code .vg-input { flex: 1; }
 .sp .sp__link { align-self: flex-start; padding: 0; color: var(--theme-text-secondary); font-size: 12.5px; text-decoration: underline; text-underline-offset: 3px; }

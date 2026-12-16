@@ -27,6 +27,7 @@ const TEXT: Record<Lang, Record<string, string>> = {
   zh: {
     login: '商家后台登录已失效。到「店铺 → 账号」粘贴新的 Cookie，或点「登录商家后台」重新登录，然后再同步。',
     account: '没找到这个登录对应的店铺。请确认导入的是这个店铺自己的商家后台登录。',
+    verify: 'TikTok 要求拖一下滑块验证。打开这个店的商家后台拖完，过几分钟再更新。',
     network: '网络不稳定，没连上 TikTok 后台。软件会自动再试，也可以稍后手动同步。',
     busy: 'TikTok 后台说访问太频繁了，过一会儿会自动再试。',
     server: 'TikTok 后台暂时出错了，过一会儿会自动再试。',
@@ -45,6 +46,7 @@ const TEXT: Record<Lang, Record<string, string>> = {
   en: {
     login: 'The Seller Center login has expired. Paste new cookies under Shops → Accounts, or log in to Seller Center, then sync again.',
     account: "No shop matches this login. Make sure the cookies come from this shop's own Seller Center.",
+    verify: "TikTok wants a slider check. Open this shop's Seller Center, complete it, then update again in a few minutes.",
     network: 'The network is unstable and TikTok could not be reached. The app will retry; you can also sync later.',
     busy: 'TikTok says there were too many requests. The app will retry shortly.',
     server: 'TikTok Seller Center had a temporary error. The app will retry shortly.',
@@ -63,6 +65,7 @@ const TEXT: Record<Lang, Record<string, string>> = {
   vi: {
     login: 'Đăng nhập Seller Center đã hết hạn. Dán cookie mới ở Cửa hàng → Tài khoản hoặc đăng nhập lại, rồi đồng bộ.',
     account: 'Không tìm thấy cửa hàng cho đăng nhập này. Hãy dùng cookie từ Seller Center của chính cửa hàng này.',
+    verify: 'TikTok yêu cầu kéo thanh trượt xác minh. Mở Seller Center của cửa hàng này, kéo xong rồi cập nhật lại sau vài phút.',
     network: 'Mạng không ổn định, chưa kết nối được TikTok. Ứng dụng sẽ tự thử lại.',
     busy: 'TikTok báo truy cập quá nhiều, ứng dụng sẽ tự thử lại sau.',
     server: 'Seller Center tạm thời gặp lỗi, ứng dụng sẽ tự thử lại sau.',
@@ -88,6 +91,7 @@ function fill(template: string, params: Record<string, string | number>) {
 export function syncErrorKind(raw: unknown) {
   const text = String((raw as Error)?.message ?? raw ?? '')
   if (/LOGIN/.test(text)) return 'login'
+  if (/NEEDS_VERIFY/.test(text)) return 'verify'
   if (/SELLER_ACCOUNT_NOT_FOUND/.test(text)) return 'account'
   if (/SELLER_API_HTTP_(0|-1)\b|timeout|timed out|net::|network|Failed to fetch|aborted/i.test(text)) return 'network'
   if (/HTTP_429/.test(text)) return 'busy'
@@ -108,7 +112,7 @@ export function friendlySyncError(raw: unknown, locale: string) {
 export function friendlyStageError(stage: SiSyncStage, raw: unknown, locale: string, short = false) {
   const l = lang(locale)
   const kind = syncErrorKind(raw)
-  const reason = { network: { zh: '网络不稳定', en: 'unstable network', vi: 'mạng không ổn định' }, busy: { zh: '后台繁忙', en: 'TikTok busy', vi: 'TikTok bận' }, server: { zh: '后台出错', en: 'TikTok error', vi: 'lỗi TikTok' } }[kind as 'network']?.[l]
+  const reason = { network: { zh: '网络不稳定', en: 'unstable network', vi: 'mạng không ổn định' }, busy: { zh: '后台繁忙', en: 'TikTok busy', vi: 'TikTok bận' }, server: { zh: '后台出错', en: 'TikTok error', vi: 'lỗi TikTok' }, verify: { zh: '要先拖滑块验证', en: 'slider check needed', vi: 'cần kéo thanh trượt xác minh' } }[kind as 'network']?.[l]
     ?? { zh: '后台暂时没返回', en: 'TikTok did not answer', vi: 'TikTok chưa trả lời' }[l]
   if (short) return fill(TEXT[l].partialShort, { stage: STAGE[l][stage] })
   return fill(TEXT[l].partial, { stage: STAGE[l][stage], reason, impact: IMPACT[l][stage] || '' })

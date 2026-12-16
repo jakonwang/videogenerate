@@ -40,8 +40,8 @@ for (const [shopAt, [id, name, region]] of shops.entries()) {
     const status: StoreProductStatus = n % 10 === 9 ? 'off' : n % 400 === 7 ? 'draft' : 'live'
     const price = 39000 + (n % 40) * 3000 + shopAt * 2000
     const stock = n % 25 === 3 ? 0 : (n * 37) % 300
-    const skus = (n === 12 ? [0] : [0, 1]).map((at) => ({ skuId: `${id}-${n}-${at}`, code: n === 12 ? 'B-99' : n === 18 ? 'A-1' : code, name: at ? 'Vàng' : 'Bạc', price: region === 'TH' ? price / 700 : price + at * 4000, stock: Math.floor(stock / 2) + (at ? stock % 2 : 0) }))
-    return { productId: `${shopAt + 1}${String(n).padStart(12, '0')}`, title, status, missing: n % 9 === 4 ? ['origin'] : [], image: picture(n === 18 ? 0 : n), imageUri: `u${n === 18 ? 0 : n}`, currency: region === 'TH' ? 'THB' : 'VND', priceMin: skus[0].price, priceMax: skus[skus.length - 1].price, stock, skus, createdAt: now - n * 3600_000, changedAt: now - n * 60_000 }
+    const skus = (n === 12 ? [0] : [0, 1]).map((at) => ({ skuId: `${id}-${n}-${at}`, code: n === 12 ? 'B-99' : n === 18 ? 'A-1' : code, name: at ? 'Vàng' : 'Bạc', price: region === 'TH' ? price / 700 : price + at * 4000, stock: Math.floor(stock / 2) + (at ? stock % 2 : 0), ...(n % 4 === 2 && region !== 'TH' ? { promo: price - 5000 } : {}) }))
+    return { productId: `${shopAt + 1}${String(n).padStart(12, '0')}`, title, status, missing: n % 9 === 4 ? ['origin'] : [], image: picture(n === 18 ? 0 : n), imageUri: `u${n === 18 ? 0 : n}`, currency: region === 'TH' ? 'THB' : 'VND', priceMin: skus[0].price, priceMax: skus[skus.length - 1].price, stock, skus, skuCount: skus.length, createdAt: now - n * 3600_000, changedAt: now - n * 60_000 }
   })
   storeProductsRepo.replaceShop({ platform: 'tiktok', shopKey: id, products, now })
   for (const item of products.slice(0, 200)) storeProductsRepo.saveImages(`tiktok:${id}:${item.productId}`, [item.image!, ...[1, 2, 3, 4, 5, 6].map((part) => picture(Number(item.productId.slice(-6)), part))], now)
@@ -49,13 +49,16 @@ for (const [shopAt, [id, name, region]] of shops.entries()) {
   sellerInventoryRepo.saveShopState({ ...sellerInventoryRepo.getShopState(id), lastSyncAt: now - 600_000 })
 }
 
-/* ---- 操作记录：两批补资料、两批换图（一批满 14 天，一批刚换） ---- */
+/* ---- 操作记录：补资料、换图（一批满 14 天，一批刚换）、改价格、下架、复制各有 ---- */
 const day = 86_400_000
 const pid = (n: number) => `1${String(n).padStart(12, '0')}`
 const INFO = { origin: 'Trung Quốc', company: 'YIWU', address: 'Nghĩa Ô' }
 const edit = (batchId: string, n: number, at: number, extra: Record<string, unknown>) => ({ id: `${batchId}-${n}`, batchId, platform: 'tiktok', shopKey: 's1', productId: pid(n), title: `Bông tai bạc 925 đính đá mẫu ${n}`, thumb: picture(n).thumb, overwrite: false, values: INFO, createdAt: at, updatedAt: at, status: 'done', before: {}, ...extra }) as any
 storeEditsRepo.save([
   ...Array.from({ length: 60 }, (_, n) => edit('e1', n + 100, now - 3 * 3600_000, n === 7 ? { status: 'failed', error: '这个商品在商家后台有一份没提交的修改，先到后台草稿里提交或删掉，再来补' } : n > 50 ? { status: 'stopped', error: '这个店铺的商家后台登录过期了，先到「店铺管理」重新登录，再点「重试」' } : {})),
+  ...[20, 21, 22].map((n) => edit('e3', n, now - 60 * 60_000, { kind: 'price', currency: 'VND', values: undefined, before: undefined, skus: [{ skuId: 'x', name: 'Bạc', from: 99000, to: 89000 }, { skuId: 'y', name: 'Vàng', from: 103000, to: 93000 }] })),
+  edit('e4', 24, now - 50 * 60_000, { kind: 'shelf', to: 'off', values: undefined, before: undefined }),
+  ...[26, 27].map((n) => edit('e5', n, now - 40 * 60_000, { kind: 'copy', shopKey: 's2', values: undefined, before: undefined, source: { shopKey: 's1', productId: pid(n) }, codes: [], mode: 'draft', stock: 10, error: '没有带过去：视频，需要的话到商家后台补' })),
   edit('e2', 4, now - 2 * day, { overwrite: true, before: { ...INFO, company: 'YIWU OLD' } }),
 ])
 for (let at = -31; at <= -3; at += 1) {

@@ -39,8 +39,11 @@ async function testAdapter() {
   const session = {
     api: async (input: any) => {
       calls.push(input)
-      if (input.path.endsWith('/skus/list') && skuFails-- > 0) return { code: 10000, message: 'busy' }
-      if (input.path.endsWith('/skus/list')) return { code: 0, data: { 0: raw('2', '').skus[0], 1: { ...raw('2', '').skus[0], id: 's2b', base_price: { currency: 'VND', sale_price: '120000' } } } }
+      const full = [raw('2', '').skus[0], { ...raw('2', '').skus[0], id: 's2b', base_price: { currency: 'VND', sale_price: '120000', promotion_price: '80000' } }]
+      const wantsSkus = input.path.endsWith('/skus/list') || (input.path.endsWith('/product/get') && input.query.product_id === '2')
+      if (wantsSkus && skuFails-- > 0) return { code: 10000, message: 'busy' }
+      if (input.path.endsWith('/skus/list')) return { code: 0, data: { ...full } }
+      if (wantsSkus) return { code: 0, data: { product: { product_id: '2', skus: full } } }
       if (input.path.endsWith('/product/get')) return { code: 0, data: { product: { product_id: '1', images: [{ url_list: ['https://img/a'] }, { url_list: ['https://img/b'], thumb_url_list: ['https://img/b-t'] }] } } }
       if (input.query.tab_id === '7') {
         if (draftsFail) throw new Error('SELLER_API_HTTP_500')
@@ -55,6 +58,8 @@ async function testAdapter() {
   assert.deepEqual(products.map((item) => [item.productId, item.status]), [['1', 'live'], ['2', 'live'], ['3', 'off'], ['9', 'draft']])
   assert.equal(products[0].revision, 'draft', '同时出现在草稿里的在售商品：有一份没提交的修改')
   assert.deepEqual([products[1].priceMin, products[1].priceMax, products[1].stock, products[1].skus.length], [99800, 120000, 10, 2])
+  assert.deepEqual(products[1].skus.map((sku) => sku.promo), [undefined, 80000], '正在做活动的带上活动价')
+  assert.ok(!calls.some((call) => call.path.endsWith('/skus/list')), '规格走商品详情：另一个接口常常不回应')
   assert.deepEqual(products[2].missing, ['origin', 'company', 'address'].sort((a, b) => products[2].missing!.indexOf(a) - products[2].missing!.indexOf(b)))
   assert.deepEqual(skus.map((sku) => sku.id), ['a:s1', 'a:s2', 'a:s2b', 'a:s3'], '草稿不算进库存和销量用的规格')
   assert.ok(calls.every((call) => call.method === 'GET'), '只读')
@@ -64,6 +69,15 @@ async function testAdapter() {
   const short = await tiktokAdapter.readProducts(context)
   assert.deepEqual([short.products.length, short.products[1].status, short.products[1].skus.length, short.incomplete], [4, 'live', 1, ['2']], '一个商品的规格没读到，其他商品和上下架状态照常')
   skuFails = 0
+  // 规格多的每次只读一批：最久没读的先读，没轮到的接着用上次的
+  const many = Array.from({ length: 40 }, (_, at) => raw(`m${at}`, 'Nhẫn', { total_sku_count: 2 }))
+  const readOf: string[] = []
+  const limited = await tiktokAdapter.readProducts({ ...context, known: new Map(many.slice(1).map((item, at) => [item.product_id, { at: 100 + at, changedAt: at === 38 ? 0 : 1778656266_000 }])), session: { api: async (input: any) => {
+    if (input.path.endsWith('/product/get')) { readOf.push(input.query.product_id); return { code: 0, data: { product: { product_id: input.query.product_id, skus: [raw('x', '').skus[0], { ...raw('y', '').skus[0] }] } } } }
+    return { code: 0, data: { total_product_count: input.query.tab_id === '7' ? 0 : 40, products: input.query.tab_id === '7' ? [] : many } }
+  } } as any })
+  assert.deepEqual([readOf.length, readOf.slice(0, 3), limited.incomplete.length], [12, ['m0', 'm39', 'm1'], 28], '没读过的、改过的排最前')
+  assert.deepEqual([limited.products[0].skusAt, limited.products[0].skuCount], [NOW, 2])
   draftsFail = true
   assert.equal((await tiktokAdapter.readProducts(context)).partial, true, '草稿读不到不影响其他商品')
   assert.deepEqual(await tiktokAdapter.readImages(context, '1'), [{ thumb: 'https://img/a', url: 'https://img/a' }, { thumb: 'https://img/b-t', url: 'https://img/b' }])
