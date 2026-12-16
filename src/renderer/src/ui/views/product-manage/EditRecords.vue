@@ -7,7 +7,7 @@ import { INFO_KEYS, type EditBatch, type EditRecordRow, type EditStatus } from '
 import ImageEffect from './ImageEffect.vue'
 import { countText, hideBroken, messageOf, priceText } from './goods'
 
-/** 商品管理 · 操作记录：换图、补资料、改价格库存、上下架、复制的每一批，进度、结果、恢复，换图后的前后对比 */
+/** 商品管理 · 操作记录：换图、补资料、改标题详情、改价格库存、上下架、复制的每一批，进度、结果、恢复，换图后的前后对比 */
 const { t, locale } = useI18n()
 const router = useRouter()
 const k = (key: string, params: Record<string, unknown> = {}) => t(`listing.goods.rec.${key}`, params)
@@ -72,7 +72,7 @@ const stuck = (batch: EditBatch) => batch.counts.failed + batch.counts.stopped
 const fan = (batch: EditBatch) => batch.rows.filter((row) => row.thumb).slice(0, 3)
 /** 上下架分开说 */
 const nameOf = (batch: EditBatch) => (batch.kind === 'shelf' ? batch.shelf || 'off' : batch.kind)
-const needsReview = (batch: EditBatch) => batch.kind === 'info' || batch.kind === 'images'
+const needsReview = (batch: EditBatch) => batch.kind === 'info' || batch.kind === 'images' || batch.kind === 'title' || batch.kind === 'detail'
 const titleOf = (batch: EditBatch) => k(batch.restores && batch.kind !== 'shelf' ? `undo.${nameOf(batch)}` : `kind.${nameOf(batch)}`, { count: countText(batch.rows.length, locale.value) })
 const whereOf = (batch: EditBatch) => (batch.kind === 'copy' ? k('copied', { from: batch.fromShops?.join('、') || '', to: batch.shopNames.join('、') }) : batch.shopNames.join('、'))
 /** 改价格、库存：一个商品改前改后；几个规格一样的只写一次 */
@@ -82,6 +82,7 @@ function changeOf(row: EditRecordRow, batch: EditBatch) {
   const range = (values: number[]) => { const low = Math.min(...values), high = Math.max(...values); return low === high ? show(low) : `${show(low)} – ${show(high)}` }
   return `${range(row.skus.map((sku) => sku.from))} → ${range(row.skus.map((sku) => sku.to))}`
 }
+const oneLine = (text: string) => text.replace(/\n+/g, ' ').slice(0, 300)
 const doneText = (batch: EditBatch) => k(batch.kind === 'copy' && batch.mode === 'draft' ? 'status.drafted' : 'status.done')
 const timeOf = (at: number) => new Date(at).toLocaleString(locale.value, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })
 const PILL: Record<EditStatus, string> = { queued: '', running: 'vg-pill--accent', review: 'vg-pill--amber', done: 'vg-pill--green', failed: 'vg-pill--red', stopped: 'vg-pill--amber', restored: '' }
@@ -132,6 +133,10 @@ const openGoods = (row: EditRecordRow) => void router.push({ query: { item: row.
       <span v-if="working(batch)" class="rec__progress"><i :style="{ width: `${(finished(batch) / batch.rows.length) * 100}%` }" /></span>
       <p v-for="reason in allReasons(batch).slice(0, 2)" :key="reason" class="rec__reason">{{ reason }}</p>
 
+      <p v-if="batch.rows.length === 1 && batch.rows[0].titles" class="rec__titles"><s>{{ batch.rows[0].titles.from }}</s><b>{{ batch.rows[0].titles.to }}</b></p>
+
+      <p v-if="batch.rows.length === 1 && batch.rows[0].texts" class="rec__titles"><s>{{ oneLine(batch.rows[0].texts.from) || k('noText') }}</s><b>{{ oneLine(batch.rows[0].texts.to) || k('noText') }}</b></p>
+
       <div v-if="pairOf(batch)" class="rec__main">
         <span class="rec__pair"><img :src="pairOf(batch)!.beforeImage" :alt="k('before')" loading="lazy" @error="hideBroken" /><ArrowRight :size="16" /><img :src="pairOf(batch)!.afterImage" :alt="k('after')" loading="lazy" @error="hideBroken" /></span>
         <ImageEffect v-if="batch.effect" :effect="batch.effect" />
@@ -142,7 +147,7 @@ const openGoods = (row: EditRecordRow) => void router.push({ query: { item: row.
         <li v-for="row in sorted(batch)" :key="row.id" data-testid="rec-row">
           <span v-if="row.beforeImage && row.afterImage" class="rec__pair is-small"><img :src="row.beforeImage" :alt="k('before')" loading="lazy" @error="hideBroken" /><ArrowRight :size="13" /><img :src="row.afterImage" :alt="k('after')" loading="lazy" @error="hideBroken" /></span>
           <img v-else-if="row.thumb" class="rec__thumb" :src="row.thumb" alt="" loading="lazy" @error="hideBroken" />
-          <button type="button" class="rec__title" :title="row.title" @click="openGoods(row)"><b>{{ row.title }}</b><small v-if="row.error && allReasons(batch).length > 1">{{ row.error }}</small></button>
+          <button type="button" class="rec__title" :title="row.title" @click="openGoods(row)"><small v-if="row.titles">{{ row.titles.from }}</small><b>{{ row.titles?.to || row.title }}</b><small v-if="row.texts">{{ oneLine(row.texts.to) || k('noText') }}</small><small v-if="row.error && allReasons(batch).length > 1">{{ row.error }}</small></button>
           <span v-if="row.skus" class="rec__change">{{ changeOf(row, batch) }}</span>
           <ImageEffect v-if="row.effect && row.effect.state !== 'waiting' && row.status !== 'restored'" :effect="row.effect" compact />
           <span class="vg-pill" :class="PILL[row.status]">{{ row.status === 'done' ? doneText(batch) : k(`status.${row.status}`) }}</span>
@@ -183,6 +188,9 @@ const openGoods = (row: EditRecordRow) => void router.push({ query: { item: row.
 .rec__pair img { width: 92px; height: 92px; border-radius: 10px; background: var(--theme-panel-soft); object-fit: cover; }
 .rec__pair.is-small { gap: 6px; }
 .rec__pair.is-small img, .rec__thumb { flex: none; width: 40px; height: 40px; border-radius: 7px; background: var(--theme-panel-soft); object-fit: cover; }
+.rec__titles { display: flex; flex-direction: column; gap: 3px; margin: 0; font-size: 13px; line-height: 1.5; }
+.rec__titles s { color: var(--theme-text-muted); text-decoration: none; }
+.rec__titles b { font-weight: 400; }
 .rec__more { display: flex; align-items: center; align-self: flex-start; gap: 6px; padding: 0; border: 0; background: none; color: var(--theme-text-secondary); font: inherit; font-size: 12.5px; cursor: pointer; }
 .rec__more:hover { color: var(--theme-text); }
 .rec__more svg { transition: transform .15s; }

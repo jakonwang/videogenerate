@@ -7,7 +7,7 @@ import { symbolOfCurrency } from '../shops/shopFormat'
 import { countText, hideBroken, messageOf, priceText } from './goods'
 
 /** 批量改价格、改库存、上架、下架：左边定规则，右边看每个商品改前改后，看过再提交 */
-const props = defineProps<{ ids: string[]; kind: ChangeKind }>()
+const props = defineProps<{ ids: string[]; kind: Exclude<ChangeKind, 'title' | 'detail'> }>()
 const emit = defineEmits<{ close: []; started: [count: number] }>()
 const { t, locale } = useI18n()
 const k = (key: string, params: Record<string, unknown> = {}) => t(`listing.goods.change.${key}`, params)

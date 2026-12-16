@@ -59,6 +59,8 @@ storeEditsRepo.save([
   ...[20, 21, 22].map((n) => edit('e3', n, now - 60 * 60_000, { kind: 'price', currency: 'VND', values: undefined, before: undefined, skus: [{ skuId: 'x', name: 'Bạc', from: 99000, to: 89000 }, { skuId: 'y', name: 'Vàng', from: 103000, to: 93000 }] })),
   edit('e4', 24, now - 50 * 60_000, { kind: 'shelf', to: 'off', values: undefined, before: undefined }),
   ...[26, 27].map((n) => edit('e5', n, now - 40 * 60_000, { kind: 'copy', shopKey: 's2', values: undefined, before: undefined, source: { shopKey: 's1', productId: pid(n) }, codes: [], mode: 'draft', stock: 10, error: '没有带过去：视频，需要的话到商家后台补' })),
+  ...[30, 31].map((n) => edit('e6', n, now - 30 * 60_000, { kind: 'title', status: 'review', values: undefined, before: undefined, from: '#49 Bông Tai Tòn Ten Nơ Đính Đá Lấp Lánh A-286', to: 'Bông Tai Tòn Ten Nơ Đính Đá Lấp Lánh Phong Cách Hàn Quốc A-286' })),
+  edit('e7', 32, now - 20 * 60_000, { kind: 'detail', values: undefined, before: undefined, from: '<img src="a">', to: '<p>Bông tai nơ nhẹ nhàng</p><ul><li>Hợp đi làm, đi chơi</li></ul><img src="a">' }),
   edit('e2', 4, now - 2 * day, { overwrite: true, before: { ...INFO, company: 'YIWU OLD' } }),
 ])
 for (let at = -31; at <= -3; at += 1) {

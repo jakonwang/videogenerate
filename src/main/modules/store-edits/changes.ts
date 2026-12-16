@@ -1,9 +1,10 @@
 /**
- * 改价格、改库存、上下架、复制到别的店：每种修改怎么做一个商品。
+ * 改标题、改详情、改价格、改库存、上下架、复制到别的店：每种修改怎么做一个商品。
  * 排队、限速、重试、停下在 service.ts；怎么提交在平台插头里。
  * 共同的规矩：先读店里现在的样子，和要改的对得上才提交；提交后再读一次核对。
  */
-import type { CopyEdit, ShelfEdit, SkuEdit, StoreEdit } from '../../../shared/storeEdits'
+import { readDetailText, refreshDetailImages, sameDetail } from '../../../shared/storeDetails'
+import type { CopyEdit, DetailEdit, ShelfEdit, SkuEdit, StoreEdit, TitleEdit } from '../../../shared/storeEdits'
 import type { PlatformContext, PlatformDetail, ShopPlatformAdapter } from '../shop-platforms/types'
 import { storeProductsRepo } from '../store-products/repo'
 
@@ -115,6 +116,89 @@ export async function changeSkus(row: SkuEdit, run: ChangeRun) {
     throw failure
   }
   throw new Error(`平台说${isPrice ? '价格' : '库存'}改好了，但读回来还是原来的，到商家后台看一眼`)
+}
+
+export async function changeTitle(row: TitleEdit, run: ChangeRun) {
+  const { adapter, context, update } = run
+  // 标题、状态列表里都有，不用读容易触发滑块的整份商品；审核期间列表里还是原来的标题
+  const read = () => adapter.readBrief(context, row.productId, true)
+  const detail = await read()
+  const settle = () => {
+    storeProductsRepo.patch(run.productKey, { title: row.to, revision: undefined })
+    update(row, { status: 'done' })
+  }
+  if (detail.state === 'ready' && detail.title === row.to) return settle()
+  // 上次提交后软件关了：它正在审核的就是我们那一份
+  if (detail.state === 'review' && row.submittedAt) return void update(row, { status: 'review' })
+  if (detail.state !== 'ready') throw own(BUSY[detail.state]!)
+  if (detail.title !== row.from) throw own('店里的标题和预览时不一样了，没有改。先在「店铺商品」点一次「更新」，再重新改')
+
+  const current = update(row, { submittedAt: run.now() })
+  let failure: Error | undefined
+  try {
+    failure = await submit(() => adapter.saveTitle(context, detail, row.to))
+  } catch (error) {
+    update(current, { submittedAt: undefined })
+    throw error
+  }
+  const after = await readUntil(run, read, (now) => now.state !== 'ready' || now.title === row.to)
+  if (after?.state === 'draft') throw own('平台把这次修改存成了草稿，没有提交审核。到商家后台的草稿里看看缺什么')
+  if (after?.state === 'ready' && after.title === row.to) return settle()
+  if (failure && after?.state !== 'review') {
+    if (after) update(current, { submittedAt: undefined })
+    throw failure
+  }
+  // 平台已经说收下了：审核状态常常晚一会儿才显示，之后「看审核结果」再核对
+  storeProductsRepo.patch(run.productKey, { revision: 'review' })
+  update(current, { status: 'review' })
+}
+
+/** 店里的详情是不是这一份：比文字和图片张数，图片地址每次读都不一样 */
+export function hasDetail(html: string, wanted: string) {
+  const now = readDetailText(html)
+  const want = readDetailText(wanted)
+  return Boolean(now && want && now.images.length === want.images.length && sameDetail(now.text, want.text))
+}
+export async function changeDetail(row: DetailEdit, run: ChangeRun) {
+  const { adapter, context, update } = run
+  const detail = await adapter.readDetail(context, row.productId)
+  if (detail.state === 'ready' && hasDetail(detail.description, row.to)) return void update(row, { status: 'done' })
+  // 上次提交后软件关了：它正在审核的就是我们那一份
+  if (detail.state === 'review' && row.submittedAt) return void update(row, { status: 'review' })
+  if (detail.state !== 'ready') throw own(BUSY[detail.state]!)
+  const images = readDetailText(detail.description)?.images
+  const html = images && hasDetail(detail.description, row.from) ? refreshDetailImages(row.to, images) : null
+  if (html === null) throw own('店里的详情和预览时不一样了，没有改。重新打开「改详情」再改一次')
+
+  const current = update(row, { submittedAt: run.now() })
+  let failure: Error | undefined
+  try {
+    failure = await submit(() => adapter.saveDescription(context, detail, html))
+  } catch (error) {
+    update(current, { submittedAt: undefined })
+    throw error
+  }
+  await run.sleep(1_500)
+  const brief = await adapter.readBrief(context, row.productId, true).catch((error) => {
+    if (stopsShop(error)) throw error
+    return undefined
+  })
+  if (brief?.state === 'draft') throw own('平台把这次修改存成了草稿，没有提交审核。到商家后台的草稿里看看缺什么')
+  if (brief?.state !== 'review') {
+    // 列表里没有详情，要读整份才知道换上没有
+    const after = await adapter.readDetail(context, row.productId).catch((error) => {
+      if (stopsShop(error)) throw error
+      return undefined
+    })
+    if (after && after.rest !== detail.rest) throw Object.assign(new Error('详情已提交，但这个商品的标题、价格、规格、图片或其他资料和提交前不一样了，请马上到商家后台看一眼'), { stop: true })
+    if (after?.state === 'ready' && hasDetail(after.description, row.to)) return void update(current, { status: 'done' })
+    if (failure && after?.state !== 'review') {
+      if (after) update(current, { submittedAt: undefined })
+      throw failure
+    }
+  }
+  storeProductsRepo.patch(run.productKey, { revision: 'review' })
+  update(current, { status: 'review' })
 }
 
 export async function changeShelf(row: ShelfEdit, run: ChangeRun) {

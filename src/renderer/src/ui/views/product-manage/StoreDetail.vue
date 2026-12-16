@@ -71,6 +71,7 @@ const sellerCodes = computed(() => new Set(product.value?.skus.map((sku) => sku.
 /** 在售的能下架，下架的能上架；别的状态不给按钮 */
 const shelfTo = computed<ChangeKind | ''>(() => (!platform.value?.capabilities.shelf ? '' : product.value?.status === 'live' ? 'off' : product.value?.status === 'off' ? 'live' : ''))
 const canEditSkus = computed(() => Boolean(platform.value?.capabilities.editSkus && product.value?.status === 'live' && !product.value.revision))
+const canEditTitle = computed(() => Boolean(platform.value?.capabilities.editTitle && product.value?.status === 'live' && !product.value.revision))
 const missingText = computed(() => (product.value?.missing || []).map((key) => k(`missing.${key}`)).join('、'))
 const day = (value: number | undefined) => (value ? new Date(value).toLocaleDateString(locale.value) : '')
 
@@ -168,7 +169,7 @@ onBeforeUnmount(() => {
             <button v-if="product.codeVia === 'manual'" type="button" class="sd__link" :disabled="saving" @click="saveCode('')">{{ k('codeReset') }}</button>
           </template>
         </div>
-        <p class="sd__title">{{ product.title }}</p>
+        <div class="sd__title">{{ product.title }}<span v-if="canEditTitle"><button type="button" class="sd__link" data-testid="detail-title" @click="emit('change', 'title', [product.id])">{{ k('change.title.title') }}</button><button type="button" class="sd__link" data-testid="detail-text" @click="emit('change', 'detail', [product.id])">{{ k('change.title.detail') }}</button></span></div>
         <p class="sd__meta"><PlatformMark :platform="product.platform" />{{ product.shopName }}<span>{{ k(`status.${product.status}`) }}</span><span v-if="product.revision">{{ k(`revision.${product.revision}`) }}</span><button v-if="shelfTo" type="button" class="sd__link" data-testid="detail-shelf" @click="emit('change', shelfTo, [product.id])">{{ k(`change.title.${shelfTo}`) }}</button></p>
 
         <dl class="sd__facts">
@@ -233,6 +234,8 @@ onBeforeUnmount(() => {
 .sd .sd__link { display: inline-flex; align-items: center; gap: 5px; padding: 0; color: var(--theme-text-secondary); font-size: 12.5px; }
 .sd .sd__link:hover { color: var(--theme-control-selected-text); }
 .sd__title { color: var(--theme-text-secondary); font-size: 14px; line-height: 1.6; }
+.sd__title span { display: flex; gap: 16px; margin-top: 4px; }
+.sd .sd__title .sd__link { color: var(--theme-control-selected-text); }
 .sd__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--theme-text-secondary); font-size: 13px; }
 .sd__meta > span:not(.pfm) { padding-left: 9px; border-left: 1px solid var(--theme-border-control); color: var(--theme-text-muted); }
 .sd__facts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 18px; padding: 15px 16px; border-radius: 12px; background: var(--theme-panel); }

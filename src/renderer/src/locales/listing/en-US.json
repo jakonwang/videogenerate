@@ -598,10 +598,25 @@
     "change": {
       "edit": "Edit",
       "title": {
+        "title": "Change title",
+        "detail": "Change description",
         "price": "Change price",
         "stock": "Change stock",
         "live": "Activate",
         "off": "Deactivate"
+      },
+      "skip": {
+        "info": "{count} lack required details, fill those in first",
+        "notLive": "{count} not live, skipped",
+        "notOff": "{count} are drafts or in review, skipped",
+        "live": "{count} already live",
+        "review": "{count} in review, change them later",
+        "draft": "{count} have unsubmitted edits in seller center, skipped",
+        "unknown": "{count} with unknown status, click Update first",
+        "platform": "{count} on platforms not supported yet",
+        "busy": "{count} already in progress",
+        "noPrice": "{count} with variants not fully read yet, each Update fills in more",
+        "tooMany": "{count} more, do them after this batch"
       },
       "hint": {
         "price": "Takes effect right away, no review. Titles, images and stock stay as they are",
@@ -658,18 +673,6 @@
       },
       "big": "{count} products drop by more than {percent}%. Check the numbers",
       "blocked": "{count} products marked red are left out",
-      "skip": {
-        "notLive": "{count} not live, skipped",
-        "notOff": "{count} are drafts or in review, skipped",
-        "live": "{count} already live",
-        "review": "{count} in review, change them later",
-        "draft": "{count} have unsubmitted edits in seller center, skipped",
-        "unknown": "{count} with unknown status, click Update first",
-        "platform": "{count} on platforms not supported yet",
-        "busy": "{count} already in progress",
-        "noPrice": "{count} with variants not fully read yet, each Update fills in more",
-        "tooMany": "{count} more, do them after this batch"
-      },
       "confirm": {
         "price": "I have checked the new prices",
         "stock": "I have checked the new stock",
@@ -684,6 +687,159 @@
         "off": "Deactivate all ({count})"
       },
       "first": "Try one first"
+    },
+    "retitle": {
+      "hint": "The platform reviews new titles; buyers see the old one until then. Prices, stock and images stay as they are",
+      "way": {
+        "edit": "Edit text",
+        "ai": "AI rewrite"
+      },
+      "find": "Find",
+      "findHint": "Looked up in every title",
+      "replace": "Replace with",
+      "replaceHint": "Leave empty to delete",
+      "prefix": "Add at start",
+      "suffix": "Add before code",
+      "strip": "Remove leading numbers",
+      "stripHint": "Such as #49 or &40. Keep them if your live streams use them",
+      "want": "Anything to highlight (optional)",
+      "wantHint": "For example: good as a gift, Korean style",
+      "write": "Write {count} titles",
+      "rewrite": "Write all again ({count})",
+      "writing": "Writing {done}/{total}, click to stop",
+      "aiTip": "Uses only what the old title says and leaves out materials. Leading numbers and style codes are kept",
+      "none": "No selected product can be renamed",
+      "same": "Not changed yet",
+      "newTitle": "New title",
+      "reset": "Back to the old title",
+      "problem": {
+        "short": "Too short, at least 25 characters",
+        "long": "Too long, 255 characters at most",
+        "chinese": "Titles cannot contain Chinese"
+      },
+      "lost": "Style code {code} is gone",
+      "lostNote": "{count} titles lost the style code at the end, so matching styles may fail",
+      "confirm": "I have checked the new titles"
+    },
+    "rec": {
+      "kind": {
+        "title": "Titles changed · {count} products",
+        "detail": "Descriptions changed · {count} products",
+        "price": "Price changed · {count} products",
+        "stock": "Stock changed · {count} products",
+        "live": "Activated · {count} products",
+        "off": "Deactivated · {count} products",
+        "copy": "Copied to another shop · {count} products",
+        "info": "Details filled in · {count} products",
+        "images": "Images changed · {count} products"
+      },
+      "undo": {
+        "title": "Titles restored · {count} products",
+        "detail": "Descriptions restored · {count} products",
+        "info": "Details restored · {count} products",
+        "price": "Prices restored · {count} products",
+        "stock": "Stock restored · {count} products"
+      },
+      "restore": {
+        "title": "Restore titles",
+        "detail": "Restore descriptions",
+        "info": "Restore",
+        "images": "Restore images",
+        "price": "Restore prices",
+        "stock": "Restore stock",
+        "live": "Deactivate again",
+        "off": "Activate again"
+      },
+      "restoreAsk": {
+        "title": "Put back the previous title for \"{name}\"? The platform reviews the change.",
+        "detail": "Put back the previous description for \"{name}\"? The platform reviews the change.",
+        "info": "Put back the previous details for \"{name}\"? The platform reviews the change.",
+        "images": "Put back the original images for \"{name}\"? The platform reviews the change.",
+        "price": "Put back the previous prices for \"{name}\"? This takes effect right away.",
+        "stock": "Undo the stock change for \"{name}\"? What was added is taken off and the other way round. Sales in between are kept.",
+        "live": "Deactivate \"{name}\" again?",
+        "off": "Activate \"{name}\" again?"
+      },
+      "noText": "No text",
+      "hint": "Everything this app changed. Most changes can be undone in one click",
+      "empty": "Progress and results appear here after you change images, details, prices or stock",
+      "copied": "{from} to {to}",
+      "status": {
+        "drafted": "Saved as draft",
+        "queued": "Waiting",
+        "running": "In progress",
+        "review": "In review",
+        "done": "Live",
+        "failed": "Failed",
+        "stopped": "Stopped",
+        "restored": "Restored"
+      },
+      "restoring": "Restoring {count} products",
+      "title": "Changes",
+      "check": "Check review",
+      "checking": "Checking",
+      "checked": "{done} approved, {waiting} still in review",
+      "working": "Working {done}/{total}",
+      "stuck": "{count} not changed",
+      "reviewSome": "{count} in review",
+      "filled": "filled in ",
+      "stop": "Stop",
+      "retry": "Retry",
+      "continue": "Continue",
+      "thisBatch": "this batch",
+      "restored": "{count} products submitted for restore, live after review",
+      "before": "Before",
+      "after": "After",
+      "more": "See all {count} products",
+      "less": "Hide",
+      "showMore": "Show more ({count} left)",
+      "day": "Results: day {day} of {total}",
+      "waitHint": "Not enough data yet. Views, clicks and sales are compared after 14 days",
+      "verdict": {
+        "up": "Click rate clearly up after the change",
+        "down": "Click rate clearly down. Consider restoring the old images",
+        "same": "Click rate about the same"
+      },
+      "effect": {
+        "low": "Not enough data to judge yet",
+        "nodata": "No product data to compare"
+      },
+      "effectHint": {
+        "low": "Needs 300+ viewers both before and after",
+        "nodata": "Needs 7+ days of data before and after. Update the shop, then look again"
+      },
+      "shopRate": "Whole shop over the same days: {before} → {after}",
+      "metric": {
+        "viewers": "Viewers a day",
+        "ctr": "Click rate",
+        "pay": "Click to order",
+        "orders": "Orders a day"
+      },
+      "emptyTitle": "No changes yet"
+    },
+    "detail": {
+      "hint": "Only the description text changes. Images, titles, prices and stock stay as they are. The platform reviews the change",
+      "way": {
+        "edit": "Edit text",
+        "ai": "AI writes"
+      },
+      "top": "Add at start",
+      "bottom": "Add after the text",
+      "bottomHint": "For example care instructions, one per line",
+      "write": "Write {count} descriptions",
+      "rewrite": "Write all again ({count})",
+      "aiTip": "Written from the product title, attributes and variants. Nothing is made up",
+      "none": "No selected product can have its description changed",
+      "reading": "Reading descriptions {done}/{total}",
+      "waiting": "Waiting",
+      "noText": "Images only for now. Text written here goes above them",
+      "images": "{count} images stay in place",
+      "noImages": "No images",
+      "old": "Show old text",
+      "reset": "Back to the old description",
+      "empty": "Without images, the text cannot be empty",
+      "unread": "{count} could not be read and are left out",
+      "confirm": "I have checked the new descriptions"
     },
     "copy": {
       "title": "Copy to another shop",
@@ -733,93 +889,6 @@
       "all": "Copy all ({count})",
       "one": "Copy",
       "first": "Try one first"
-    },
-    "rec": {
-      "hint": "Everything this app changed. Most changes can be undone in one click",
-      "empty": "Progress and results appear here after you change images, details, prices or stock",
-      "kind": {
-        "price": "Price changed · {count} products",
-        "stock": "Stock changed · {count} products",
-        "live": "Activated · {count} products",
-        "off": "Deactivated · {count} products",
-        "copy": "Copied to another shop · {count} products",
-        "info": "Details filled in · {count} products",
-        "images": "Images changed · {count} products"
-      },
-      "undo": {
-        "info": "Details restored · {count} products",
-        "price": "Prices restored · {count} products",
-        "stock": "Stock restored · {count} products"
-      },
-      "copied": "{from} to {to}",
-      "status": {
-        "drafted": "Saved as draft",
-        "queued": "Waiting",
-        "running": "In progress",
-        "review": "In review",
-        "done": "Live",
-        "failed": "Failed",
-        "stopped": "Stopped",
-        "restored": "Restored"
-      },
-      "restore": {
-        "info": "Restore",
-        "images": "Restore images",
-        "price": "Restore prices",
-        "stock": "Restore stock",
-        "live": "Deactivate again",
-        "off": "Activate again"
-      },
-      "restoreAsk": {
-        "info": "Put back the previous details for \"{name}\"? The platform reviews the change.",
-        "images": "Put back the original images for \"{name}\"? The platform reviews the change.",
-        "price": "Put back the previous prices for \"{name}\"? This takes effect right away.",
-        "stock": "Undo the stock change for \"{name}\"? What was added is taken off and the other way round. Sales in between are kept.",
-        "live": "Deactivate \"{name}\" again?",
-        "off": "Activate \"{name}\" again?"
-      },
-      "restoring": "Restoring {count} products",
-      "title": "Changes",
-      "check": "Check review",
-      "checking": "Checking",
-      "checked": "{done} approved, {waiting} still in review",
-      "working": "Working {done}/{total}",
-      "stuck": "{count} not changed",
-      "reviewSome": "{count} in review",
-      "filled": "filled in ",
-      "stop": "Stop",
-      "retry": "Retry",
-      "continue": "Continue",
-      "thisBatch": "this batch",
-      "restored": "{count} products submitted for restore, live after review",
-      "before": "Before",
-      "after": "After",
-      "more": "See all {count} products",
-      "less": "Hide",
-      "showMore": "Show more ({count} left)",
-      "day": "Results: day {day} of {total}",
-      "waitHint": "Not enough data yet. Views, clicks and sales are compared after 14 days",
-      "verdict": {
-        "up": "Click rate clearly up after the change",
-        "down": "Click rate clearly down. Consider restoring the old images",
-        "same": "Click rate about the same"
-      },
-      "effect": {
-        "low": "Not enough data to judge yet",
-        "nodata": "No product data to compare"
-      },
-      "effectHint": {
-        "low": "Needs 300+ viewers both before and after",
-        "nodata": "Needs 7+ days of data before and after. Update the shop, then look again"
-      },
-      "shopRate": "Whole shop over the same days: {before} → {after}",
-      "metric": {
-        "viewers": "Viewers a day",
-        "ctr": "Click rate",
-        "pay": "Click to order",
-        "orders": "Orders a day"
-      },
-      "emptyTitle": "No changes yet"
     },
     "identity": {
       "entry": "Confirm styles",

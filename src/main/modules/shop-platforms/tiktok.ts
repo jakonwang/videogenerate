@@ -170,11 +170,11 @@ export function tiktokDetail(product: any): PlatformDetail {
   const status = Number(product?.product_status) || 0
   const audit = Number(product?.audit_status) || 0
   // 图片地址每次读都不一样，只比编号
-  const content = (withPrice: boolean) => JSON.stringify([
+  const content = (withPrice: boolean, withDescription = true) => JSON.stringify([
     text(product?.product_name),
     list(product?.skus).map((sku) => [text(sku?.id), text(sku?.seller_sku), ...(withPrice ? [text(sku?.base_price?.sale_price)] : [])]).sort((a, b) => a[0].localeCompare(b[0])),
     list(product?.images).map((image) => text(image?.uri)),
-    text(product?.description).replace(/\ssrc="[^"]*"/g, ''),
+    withDescription ? text(product?.description).replace(/\ssrc="[^"]*"/g, '') : '',
     list(product?.product_properties).filter((prop) => !VN_REQUIRED[text(prop?.id)] && !RETIRED.has(text(prop?.id)) && namesOf(prop).length).map((prop) => [text(prop.id), ...namesOf(prop).sort()]).sort((a, b) => a[0].localeCompare(b[0])),
   ])
   return {
@@ -189,6 +189,9 @@ export function tiktokDetail(product: any): PlatformDetail {
     info: tiktokInfo(product),
     guard: content(true),
     core: content(false),
+    rest: content(true, false),
+    description: text(product?.description),
+    facts: list(product?.product_properties).filter((prop) => !VN_REQUIRED[text(prop?.id)] && namesOf(prop).length).map((prop) => `${text(prop?.name)}: ${namesOf(prop).join(', ')}`),
     raw: product,
   }
 }
@@ -351,6 +354,29 @@ export const tiktokAdapter: ShopPlatformAdapter = {
       query: { oec_seller_id: sellerId, seller_id: sellerId },
       // 后台页面提交的是整份资料：少带哪个，哪个就可能被清掉
       body: { products_optimized: [{ product_id: detail.productId, product_properties: [...kept, ...filled] }], source_page: OPTIMISER_PAGE },
+      timeoutMs: 60_000,
+    })
+    assertLiveSaved(json, detail.productId)
+  },
+
+  async saveTitle(context, detail, title) {
+    const json = await context.session.api({
+      method: 'PUT',
+      path: EDIT,
+      query: sellerOf(context),
+      // 和后台「商品优化」里改标题提交的一样：只带标题，没带的内容平台保持原样
+      body: { products_optimized: [{ product_id: detail.productId, product_name: title, original_product_name: detail.title }], source_page: OPTIMISER_PAGE },
+      timeoutMs: 60_000,
+    })
+    assertLiveSaved(json, detail.productId)
+  },
+
+  async saveDescription(context, detail, html) {
+    const json = await context.session.api({
+      method: 'PUT',
+      path: EDIT,
+      query: sellerOf(context),
+      body: { products_optimized: [{ product_id: detail.productId, description: html }], source_page: OPTIMISER_PAGE },
       timeoutMs: 60_000,
     })
     assertLiveSaved(json, detail.productId)

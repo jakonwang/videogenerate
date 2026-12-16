@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Check, CircleArrowDown, CircleArrowUp, ClipboardCheck, CopyPlus, ExternalLink, ImagePlus, LoaderCircle, Package, Tag, X } from 'lucide-vue-next'
+import { Check, CircleArrowDown, CircleArrowUp, ClipboardCheck, CopyPlus, ExternalLink, FileText, ImagePlus, LoaderCircle, Package, Tag, Type, X } from 'lucide-vue-next'
 import { BRAND_MAX_ITEMS } from '../../../../../shared/brandTemplates'
 import { isValidProductCode, normalizeProductCode } from '../../../../../shared/productCode'
 import { SHOP_PLATFORMS } from '../../../../../shared/shopPlatform'
@@ -9,7 +9,7 @@ import type { ChangeKind } from '../../../../../shared/storeEdits'
 import type { StoreProductRow } from '../../../../../shared/storeProducts'
 import { countText, hideBroken, messageOf, picturesOf } from './goods'
 
-/** 选中商品后右边的操作面板：换图、补资料、改价格库存、上下架、复制、认作同一款、去商家后台 */
+/** 选中商品后右边的操作面板：换图、补资料、改标题详情、改价格库存、上下架、复制、认作同一款、去商家后台 */
 const props = defineProps<{ ids: string[]; /** 有两个以上的店才能复制 */ canCopy: boolean }>()
 const emit = defineEmits<{ close: []; more: [ids: string[]]; swap: [ids: string[]]; fill: []; change: [kind: ChangeKind]; copy: []; changed: []; said: [message: string]; open: [id: string]; editor: [id: string] }>()
 const { t, locale } = useI18n()
@@ -17,7 +17,7 @@ const k = (key: string, params: Record<string, unknown> = {}) => t(`listing.good
 
 /** 一次最多给这么多商品设款号（主进程同样的上限） */
 const MAX_CODE = 500
-const CHANGES = [{ kind: 'price', icon: Tag }, { kind: 'stock', icon: Package }, { kind: 'live', icon: CircleArrowUp }, { kind: 'off', icon: CircleArrowDown }] as const
+const CHANGES = [{ kind: 'title', icon: Type }, { kind: 'detail', icon: FileText }, { kind: 'price', icon: Tag }, { kind: 'stock', icon: Package }, { kind: 'live', icon: CircleArrowUp }, { kind: 'off', icon: CircleArrowDown }] as const
 const products = ref<StoreProductRow[]>([])
 const siblings = ref<string[]>([])
 const code = ref('')

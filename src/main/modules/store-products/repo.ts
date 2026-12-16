@@ -133,11 +133,13 @@ export const storeProductsRepo = {
   },
 
   /** 刚改过的商品：不等下次更新，先把这一行改对 */
-  patch(id: string, change: Pick<Partial<StoreProduct>, 'missing' | 'revision' | 'status'>) {
+  patch(id: string, change: Pick<Partial<StoreProduct>, 'missing' | 'revision' | 'status' | 'title'>) {
     const raw = db().prepare('SELECT payload FROM si_products WHERE id = ?').get(id) as { payload: string } | undefined
     if (!raw) return
     const value = { ...(JSON.parse(raw.payload) as StoreProduct), ...change }
-    db().prepare('UPDATE si_products SET info = ?, status = ?, payload = ? WHERE id = ?').run(infoFlags(value), value.status, JSON.stringify(value), id)
+    db().prepare('UPDATE si_products SET info = ?, status = ?, title = ?, payload = ? WHERE id = ?').run(infoFlags(value), value.status, value.title, JSON.stringify(value), id)
+    // 标题变了，款号和搜索要重新算
+    if (change.title !== undefined) version += 1
     memo.clear()
   },
 

@@ -1,5 +1,5 @@
 /**
- * 批量改店铺商品（主进程）：补资料、改价格库存、上下架、复制的后台队列，操作记录，换图前后对比。
+ * 批量改店铺商品（主进程）：补资料、改标题详情、改价格库存、上下架、复制的后台队列，操作记录，换图前后对比。
  *  - 同一个店一个一个来，中间隔几秒；不同的店同时改
  *  - 每个商品：先读 → 检查能不能改 → 记下原来的 → 提交 → 再读一次核对，没打算改的变了就停
  *  - 软件中途关掉，重开接着做：动手前都先看店里现在是什么，已经改好的不会重复提交
@@ -48,12 +48,23 @@ import {
   type SkuChangeInput,
   type SkuEdit,
   type StoreEdit,
+  type DetailChangeInput,
+  type DetailEdit,
+  type DetailIdea,
+  type DetailRow,
+  type TitleChangeInput,
+  type TitleEdit,
+  type TitleIdea,
+  type TitleRewriteInput,
 } from '../../../shared/storeEdits'
+import { buildTitleRewritePrompt, cleanTitle, joinTitle, parseTitleRewrite, splitTitle, TITLE_AI_BATCH, titleProblem } from '../../../shared/storeTitles'
+import { buildDetailPrompt, DETAIL_AI_BATCH, DETAIL_MAX, DETAIL_MAX_HTML, parseDetailRewrite, readDetailText, sameDetail, writeDetailText, type DetailFacts } from '../../../shared/storeDetails'
+import { findBannedWords } from '../../../shared/productLaunch'
 import type { StoreProductRow } from '../../../shared/storeProducts'
 import { shopPlatform, type PlatformContext } from '../shop-platforms'
 import { withShopLock } from '../shop-platforms/shopLock'
 import { storeProductsRepo } from '../store-products/repo'
-import { changeShelf, changeSkus, copyProduct, isLogin, noAnswer, stopsShop, type ChangeRun } from './changes'
+import { changeDetail, changeShelf, changeSkus, changeTitle, copyProduct, hasDetail, isLogin, noAnswer, stopsShop, type ChangeRun } from './changes'
 import { storeEditsRepo as repo } from './repo'
 
 type Deps = {
@@ -63,6 +74,8 @@ type Deps = {
   session: <T>(shop: SiShop, paths: readonly string[], work: (session: PlatformContext['session']) => Promise<T>) => Promise<T>
   /** 下载一张图，传到 session 这个店 */
   transfer: (session: PlatformContext['session'], url: string, sellerId: string) => Promise<{ uri: string; width: number; height: number }>
+  chat: (input: { system: string; prompt: string }) => Promise<string>
+  brandWords: () => Promise<{ name?: string; avoid?: string[] }>
   swaps: () => Promise<BrandSwapRecord[]>
   restoreSwap: (input: { shopKey: string; productId: string }) => Promise<unknown>
   checkSwaps: () => Promise<{ done: number; waiting: number }>
@@ -90,6 +103,16 @@ const defaultDeps: Deps = {
   shops: async () => (await import('../seller-inventory/service')).sellerInventoryService.listShops(),
   session: async (shop, paths, work) => (await import('../listing-drafts/publisher')).withSession(shop, work, paths),
   transfer: transferImage,
+  chat: async (input) => {
+    const credentials = await (await import('../clone/repo')).cloneRepo.getCredentials()
+    const result = await (await import('../clone/unifiedChat')).generateChatCompletion({ credentials, ...input, timeoutMs: 120_000 })
+    return text((result as { content?: unknown })?.content)
+  },
+  brandWords: async () => {
+    const { brandMemoryStore } = await import('../content-hub/stores')
+    const { brand: own } = await brandMemoryStore.read()
+    return { name: text(own.brandName) || undefined, avoid: (own.bannedWords || []).map(text).filter(Boolean) }
+  },
   swaps: async () => (await brand()).swapRecords(),
   restoreSwap: async (input) => (await brand()).restoreLive(input),
   checkSwaps: async () => (await brand()).checkLive(),
@@ -180,7 +203,7 @@ async function fillOne(row: InfoEdit, context: PlatformContext) {
 }
 
 /** 补资料和复制要过审核，慢一点；改价格、库存、上下架平台马上生效 */
-const PAUSE: Record<EditKind, number> = { info: 4_000, copy: 4_000, price: 1_500, stock: 1_500, shelf: 2_000 }
+const PAUSE: Record<EditKind, number> = { info: 4_000, title: 4_000, detail: 4_000, copy: 4_000, price: 1_500, stock: 1_500, shelf: 2_000 }
 
 async function changeOne(row: StoreEdit, context: PlatformContext) {
   if (isInfoEdit(row)) return await fillOne(row, context)
@@ -203,6 +226,8 @@ async function changeOne(row: StoreEdit, context: PlatformContext) {
       })
     },
   }
+  if (row.kind === 'title') return await changeTitle(row, run)
+  if (row.kind === 'detail') return await changeDetail(row, run)
   if (row.kind === 'shelf') return await changeShelf(row, run)
   if (row.kind === 'copy') return await copyProduct(row, run)
   if (isSkuEdit(row)) return await changeSkus(row, run)
@@ -301,6 +326,8 @@ function effectReader(shops: Map<string, SiShop>) {
 /* ------------------------------------------------------------------ 对外 */
 
 const choices = new Map<string, { at: number; value: Promise<InfoChoices> }>()
+/** 刚读过的商品资料，AI 写详情用；关掉软件就没了 */
+const facts = new Map<string, DetailFacts>()
 const CHOICES_MS = 30 * 60_000
 const RECENT = 60
 
@@ -361,25 +388,28 @@ export const storeEditsService = {
   async planChange(input: { ids: string[]; kind: ChangeKind }): Promise<ChangePlan> {
     const kind = input?.kind
     const shelf = kind === 'live' || kind === 'off'
-    const names = new Map((await deps.shops()).map((shop) => [shop.shopKey, shop.name]))
+    const words = kind === 'title' || kind === 'detail'
+    const shops = new Map((await deps.shops()).map((shop) => [shop.shopKey, shop]))
     const busy = busyProducts()
     const plan: ChangePlan = { ready: [], skipped: {}, tried: repo.everDone(shelf ? 'shelf' : kind) }
     const reasonToSkip = (product: StoreProductRow): ChangeSkip | undefined => {
       const can = SHOP_PLATFORMS[product.platform]?.capabilities
-      if (!names.has(product.shopKey) || !(shelf ? can?.shelf : can?.editSkus)) return 'platform'
+      if (!shops.has(product.shopKey) || !(shelf ? can?.shelf : words ? can?.editTitle : can?.editSkus)) return 'platform'
       if (busy.has(product.id)) return 'busy'
       if (product.status === 'unknown') return 'unknown'
       if (kind === 'live') return product.status === 'live' ? 'live' : product.status === 'off' ? undefined : 'notOff'
       if (product.status !== 'live') return 'notLive'
       if (kind === 'off') return undefined
       if (product.revision) return product.revision
+      // 缺必填资料的，平台只会存成草稿，不会提交审核
+      if (words) return product.missing?.length ? 'info' : undefined
       if (!product.skus.length || product.skuCount === undefined || product.skus.length < product.skuCount || (kind === 'price' && product.skus.some((sku) => !sku.price))) return 'noPrice'
       return undefined
     }
     await eachProduct(input?.ids, (product) => {
-      const reason = reasonToSkip(product) || (plan.ready.length >= EDIT_MAX ? 'tooMany' : undefined)
+      const reason = reasonToSkip(product) || (plan.ready.length >= (kind === 'detail' ? DETAIL_MAX : EDIT_MAX) ? 'tooMany' : undefined)
       if (reason) plan.skipped[reason] = (plan.skipped[reason] || 0) + 1
-      else plan.ready.push(planRow(product, names.get(product.shopKey)!))
+      else plan.ready.push({ ...planRow(product, shops.get(product.shopKey)!.name), region: shops.get(product.shopKey)!.region })
     })
     return plan
   },
@@ -406,6 +436,130 @@ export const storeEditsService = {
     repo.save(rows)
     kick()
     return { batchId, count: rows.length }
+  },
+
+  /** 按预览里确认过的标题改 */
+  async changeTitles(input: TitleChangeInput) {
+    const wanted = new Map((input?.items || []).map((item) => [String(item.id), item]))
+    const plan = await this.planChange({ ids: [...wanted.keys()], kind: 'title' })
+    const batchId = randomUUID()
+    const now = deps.now()
+    const rows = plan.ready.flatMap((row): TitleEdit[] => {
+      const item = wanted.get(row.id)!
+      const to = cleanTitle(item.to)
+      if (to === String(item.from)) return []
+      if (titleProblem(to, row.region || '')) throw new Error(`标题要 25 到 255 个字符，不能有中文：${to.slice(0, 60)}`)
+      return [{ ...newRow(row, batchId, now), kind: 'title', from: String(item.from), to }]
+    })
+    if (!rows.length) throw new Error('没有要改的')
+    repo.save(rows)
+    kick()
+    return { batchId, count: rows.length }
+  },
+
+  /** AI 重写一小批标题：开头编号和末尾款号不给 AI 看，写完原样接回去。只给建议，不改店铺 */
+  async rewriteTitles(input: TitleRewriteInput): Promise<TitleIdea[]> {
+    const regions = new Map((await deps.shops()).map((shop) => [shop.shopKey, shop.region]))
+    const products = storeProductsRepo.get((input?.ids || []).map(String).slice(0, TITLE_AI_BATCH))
+    const brandWords = await deps.brandWords().catch(() => ({}))
+    const ideas: TitleIdea[] = []
+    for (const region of new Set(products.map((product) => regions.get(product.shopKey) || ''))) {
+      const rows = products.filter((product) => (regions.get(product.shopKey) || '') === region).map((product) => ({ product, ...splitTitle(product.title) }))
+      const write = async (avoid?: string[]) => parseTitleRewrite(await deps.chat({
+        system: 'You write e-commerce product titles for TikTok Shop. Reply with JSON only.',
+        prompt: buildTitleRewritePrompt({ titles: rows.map((row) => row.body), region, want: text(input.want).slice(0, 200), brand: brandWords, avoid }),
+      }), rows.length)
+      let found = await write()
+      // 有违禁词就带着这些词重写一次
+      const banned = region === 'VN' ? findBannedWords(found.map((item) => item?.title || '').join('\n'), 'VN') : []
+      if (banned.length) found = await write(banned).catch(() => found)
+      rows.forEach(({ product, number, code }, index) => {
+        const item = found[index]
+        if (item) ideas.push({ id: product.id, title: joinTitle(number, item.title, code), zh: item.zh })
+      })
+    }
+    if (products.length && !ideas.length) throw new Error('AI 没写出标题，请重试')
+    return ideas
+  },
+
+  /* ---- 改详情 ---- */
+
+  /** 读几个商品现在的详情。读到的资料留着给 AI 写时用 */
+  async readDetails(ids: string[]): Promise<DetailRow[]> {
+    const products = storeProductsRepo.get((Array.isArray(ids) ? ids : []).map(String).slice(0, DETAIL_MAX))
+    const shops = await deps.shops()
+    const found = new Map<string, DetailRow>()
+    for (const shopKey of new Set(products.map((product) => product.shopKey))) {
+      const mine = products.filter((product) => product.shopKey === shopKey)
+      const shop = shops.find((item) => item.shopKey === shopKey)
+      const fail = (error: string) => { for (const { id } of mine) if (!found.has(id)) found.set(id, { id, html: '', text: '', images: 0, error }) }
+      if (!shop) { fail('店铺已经删掉了'); continue }
+      const adapter = shopPlatform(mine[0].platform)
+      try {
+        await deps.session(shop, adapter.editPaths, async (session) => {
+          for (const product of mine) {
+            try {
+              const detail = await adapter.readDetail(contextOf(shop, session), product.productId)
+              const parsed = readDetailText(detail.description)
+              facts.delete(product.id)
+              facts.set(product.id, { title: detail.title, text: parsed?.text || '', props: detail.facts, options: detail.skus.map((sku) => sku.name).filter(Boolean) })
+              if (facts.size > 200) facts.delete(facts.keys().next().value!)
+              found.set(product.id, parsed
+                ? { id: product.id, html: detail.description, text: parsed.text, images: parsed.images.length }
+                : { id: product.id, html: '', text: '', images: 0, error: '这个详情的排版比较复杂，软件改不了，请到商家后台改' })
+            } catch (error) {
+              if (stopsShop(error)) throw error
+              found.set(product.id, { id: product.id, html: '', text: '', images: 0, error: reasonOf(error) })
+            }
+          }
+        })
+      } catch (error) { fail(reasonOf(error)) }
+    }
+    return products.map((product) => found.get(product.id)!)
+  },
+
+  async changeDetails(input: DetailChangeInput) {
+    const wanted = new Map((input?.items || []).map((item) => [String(item.id), item]))
+    const plan = await this.planChange({ ids: [...wanted.keys()], kind: 'detail' })
+    const batchId = randomUUID()
+    const now = deps.now()
+    const rows = plan.ready.flatMap((row): DetailEdit[] => {
+      const item = wanted.get(row.id)!
+      const from = String(item.from ?? '')
+      const old = readDetailText(from)
+      if (!old) throw new Error('这个详情的排版比较复杂，软件改不了，请到商家后台改')
+      if (sameDetail(old.text, item.text)) return []
+      const to = writeDetailText(from, item.text)
+      const made = readDetailText(to)
+      if (!to || !made || made.images.length !== old.images.length) throw new Error(`详情不能是空的：${row.title.slice(0, 60)}`)
+      if (to.length > DETAIL_MAX_HTML) throw new Error(`详情太长了，删短一点：${row.title.slice(0, 60)}`)
+      return [{ ...newRow(row, batchId, now), kind: 'detail', from, to }]
+    })
+    if (!rows.length) throw new Error('没有要改的')
+    repo.save(rows)
+    kick()
+    return { batchId, count: rows.length }
+  },
+
+  /** AI 写一小批详情文字，只用商品自己的标题、资料和规格。只给建议，不改店铺 */
+  async rewriteDetails(input: TitleRewriteInput): Promise<DetailIdea[]> {
+    const regions = new Map((await deps.shops()).map((shop) => [shop.shopKey, shop.region]))
+    const products = storeProductsRepo.get((input?.ids || []).map(String).slice(0, DETAIL_AI_BATCH)).filter((product) => facts.has(product.id))
+    const own = await deps.brandWords().catch(() => ({ avoid: [] as string[] }))
+    const ideas: DetailIdea[] = []
+    for (const region of new Set(products.map((product) => regions.get(product.shopKey) || ''))) {
+      const rows = products.filter((product) => (regions.get(product.shopKey) || '') === region)
+      const write = async (avoid: string[] = []) => parseDetailRewrite(await deps.chat({
+        system: 'You write e-commerce product descriptions for TikTok Shop. Reply with JSON only.',
+        prompt: buildDetailPrompt({ products: rows.map((product) => facts.get(product.id)!), region, want: text(input.want).slice(0, 200), avoid: [...avoid, ...(own.avoid || [])] }),
+      }), rows.length)
+      let found = await write()
+      const banned = region === 'VN' ? findBannedWords(found.map((item) => item?.text || '').join('\n'), 'VN') : []
+      if (banned.length) found = await write(banned).catch(() => found)
+      rows.forEach((product, index) => { if (found[index]) ideas.push({ id: product.id, ...found[index]! }) })
+    }
+    if (!ideas.length) throw new Error('AI 没写出详情，请重试')
+    return ideas
   },
 
   async setShelf(input: { ids: string[]; to: 'live' | 'off' }) {
@@ -520,6 +674,8 @@ export const storeEditsService = {
           return {
             id: storeProductId(row.platform, from.shopKey, from.productId), productId: from.productId, shopKey: row.shopKey, shopName: nameOf(row.shopKey), title: row.title, thumb: row.thumb, status: row.status, at: row.updatedAt, error: row.error,
             ...(isInfoEdit(row) ? { before: row.before, values: row.values } : {}),
+            ...(row.kind === 'title' ? { titles: { from: row.from, to: row.to } } : {}),
+            ...(row.kind === 'detail' ? { texts: { from: readDetailText(row.from)?.text || '', to: readDetailText(row.to)?.text || '' } } : {}),
             ...(isSkuEdit(row) ? { skus: row.skus, currency: row.currency } : {}),
           }
         }),
@@ -591,7 +747,9 @@ export const storeEditsService = {
       try {
         await deps.session(shop, adapter.editPaths, async (session) => {
           for (const row of mine) {
-            const detail = row.kind === 'shelf' || row.kind === 'copy' ? await adapter.readBrief(contextOf(shop, session), row.productId, true) : await adapter.readDetail(contextOf(shop, session), row.productId)
+            let detail = isInfoEdit(row) ? await adapter.readDetail(contextOf(shop, session), row.productId) : await adapter.readBrief(contextOf(shop, session), row.productId, true)
+            // 列表里没有详情：审核过了再读整份核对
+            if (row.kind === 'detail' && detail.state === 'ready') detail = await adapter.readDetail(contextOf(shop, session), row.productId)
             if (row.kind === 'shelf' || row.kind === 'copy') {
               if (detail.state === 'ready') {
                 if (row.kind === 'shelf') storeProductsRepo.patch(rowId(row), { status: 'live' })
@@ -599,6 +757,18 @@ export const storeEditsService = {
                 done += 1
               } else if (detail.status === 'review' || deps.now() - (row.submittedAt || row.updatedAt) < 3600_000) waiting += 1
               else update(row, { status: 'failed', error: row.kind === 'copy' ? '平台没有通过这个商品，到商家后台看原因' : '平台没有让这个商品上架，到商家后台看原因' })
+              continue
+            }
+            if (row.kind === 'title' || row.kind === 'detail') {
+              if (detail.state === 'ready' && (row.kind === 'title' ? detail.title === row.to : hasDetail(detail.description, row.to))) {
+                storeProductsRepo.patch(rowId(row), { ...(row.kind === 'title' ? { title: row.to } : {}), revision: undefined })
+                update(row, { status: 'done' })
+                done += 1
+              } else if (detail.state === 'review' || deps.now() - (row.submittedAt || row.updatedAt) < 3600_000) waiting += 1
+              else {
+                storeProductsRepo.patch(rowId(row), { revision: detail.state === 'draft' ? 'draft' : undefined })
+                update(row, { status: 'failed', error: `平台没有采用新${row.kind === 'title' ? '标题' : '详情'}，到商家后台看原因` })
+              }
               continue
             }
             if (!isInfoEdit(row)) continue
@@ -669,10 +839,12 @@ const newRow = (row: ChangePlanRow, batchId: string, now: number) => ({
 
 const infoRestorable = (row: InfoEdit) => row.overwrite && Boolean(row.before) && !missingInfo(row.before!).length && !sameInfo(row.before!, row.values)
 /** 复制出来的是新商品，没有「原来的」可以恢复 */
-const restorable = (row: StoreEdit) => (row.status === 'done' || row.status === 'review') && row.kind !== 'copy' && (!isInfoEdit(row) || infoRestorable(row))
+const restorable = (row: StoreEdit) => (row.status === 'done' || row.status === 'review') && row.kind !== 'copy' && !((row.kind === 'title' || row.kind === 'detail') && row.status === 'review') && (!isInfoEdit(row) || infoRestorable(row))
 /** 改回去要做的修改 */
 function undo(row: StoreEdit): StoreEdit {
   if (isInfoEdit(row)) return { ...row, overwrite: true, values: row.before as InfoValues, before: undefined }
+  if (row.kind === 'title') return { ...row, title: row.to, from: row.to, to: row.from }
+  if (row.kind === 'detail') return { ...row, from: row.to, to: row.from }
   if (row.kind === 'price') return { ...row, skus: row.skus.map((sku) => ({ ...sku, from: sku.to, to: sku.from })) }
   // 库存按当时加减了多少倒回去：期间卖出的不会又加回来
   if (row.kind === 'stock') return { ...row, skus: row.skus.map((sku) => ({ ...sku, from: sku.to, to: sku.from, by: sku.from - sku.to })) }

@@ -10,6 +10,8 @@ import { useSyncWatcher } from '../shops/useSyncWatcher'
 import type { ChangeKind } from '../../../../../shared/storeEdits'
 import ChangeDialog from './ChangeDialog.vue'
 import CopyDialog from './CopyDialog.vue'
+import DetailDialog from './DetailDialog.vue'
+import TitleDialog from './TitleDialog.vue'
 import FillInfoDialog from './FillInfoDialog.vue'
 import PlatformMark from './PlatformMark.vue'
 import SelectionPanel from './SelectionPanel.vue'
@@ -238,7 +240,7 @@ const filling = ref<string[]>([])
 async function fillAll() {
   try { filling.value = await api.ids(fullQuery()) } catch (cause) { error.value = messageOf(cause) }
 }
-/* ---- 改价格、改库存、上下架、复制到别的店 ---- */
+/* ---- 改标题、改详情、改价格、改库存、上下架、复制到别的店 ---- */
 const changing = ref<{ kind: ChangeKind; ids: string[] } | null>(null)
 const copying = ref<string[]>([])
 function editsStarted() {
@@ -530,7 +532,9 @@ onBeforeUnmount(() => {
       </div>
     </div>
     <FillInfoDialog v-if="filling.length" :ids="filling" @close="filling = []" @started="editsStarted" />
-    <ChangeDialog v-if="changing" :ids="changing.ids" :kind="changing.kind" @close="changing = null" @started="editsStarted" />
+    <TitleDialog v-if="changing?.kind === 'title'" :ids="changing.ids" @close="changing = null" @started="editsStarted" />
+    <DetailDialog v-else-if="changing?.kind === 'detail'" :ids="changing.ids" @close="changing = null" @started="editsStarted" />
+    <ChangeDialog v-else-if="changing" :ids="changing.ids" :kind="changing.kind" @close="changing = null" @started="editsStarted" />
     <CopyDialog v-if="copying.length" :ids="copying" @close="copying = []" @started="editsStarted" />
     <Transition name="gd-toast"><div v-if="notice" class="gd__toast" role="status">{{ notice }}</div></Transition>
   </div>

@@ -33,6 +33,12 @@ export type PlatformDetail = {
   core: string
   status: StoreProductStatus
   skus: PlatformSku[]
+  /** 详情的整段 HTML；从列表读的没有 */
+  description: string
+  /** 除了详情以外的内容指纹 */
+  rest: string
+  /** 写详情用得上的资料 */
+  facts: string[]
   raw: unknown
   /** 从列表读的，内容不全；只能和同样从列表读的比 */
   brief?: boolean
@@ -61,6 +67,10 @@ export type ShopPlatformAdapter = {
   infoChoices(context: PlatformContext, productId: string, lang: string): Promise<InfoChoices>
   /** 提交补好的资料；原来的其他资料原样带上 */
   fillInfo(context: PlatformContext, detail: PlatformDetail, values: InfoPartial): Promise<void>
+  /** 只提交新标题，别的内容不带 */
+  saveTitle(context: PlatformContext, detail: PlatformDetail, title: string): Promise<void>
+  /** 只提交新详情（整段 HTML，图片要带齐），别的内容不带 */
+  saveDescription(context: PlatformContext, detail: PlatformDetail, html: string): Promise<void>
   /** 改价格：给新价格；改库存：给加减多少（平台按加减算，期间卖出的不会被盖掉） */
   saveSkus(context: PlatformContext, detail: PlatformDetail, kind: 'price' | 'stock', changes: Array<{ skuId: string; value: number }>): Promise<void>
   setShelf(context: PlatformContext, productId: string, to: 'live' | 'off'): Promise<void>

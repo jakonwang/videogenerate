@@ -1,0 +1,21 @@
+/* 改标题、改详情两个窗口共用：左边规则，右边一个商品一块文字 */
+.td .cd__cols { grid-template-columns: minmax(0, 290px) minmax(0, 1fr); }
+.td .cd__goods > ul { height: 400px; }
+.td .cd__goods > ul > li { contain-intrinsic-size: auto 118px; }
+.td__pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.td__strip { align-items: flex-start; }
+.td__want { height: auto; padding: 9px 11px; line-height: 1.5; resize: none; }
+.td__item { display: flex; gap: 12px; padding-top: 12px !important; padding-bottom: 10px !important; }
+.td__item > img { flex: none; width: 52px; height: 52px; border-radius: 8px; background: var(--theme-panel-soft); object-fit: cover; }
+.td__item > div { display: flex; flex: 1; flex-direction: column; gap: 5px; min-width: 0; }
+.td__old { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.td__item textarea { width: 100%; height: auto; padding: 7px 10px; font-size: 13px; line-height: 1.5; resize: none; }
+.td__item textarea.is-changed { border-color: var(--theme-accent); }
+.td__item textarea.is-bad { border-color: var(--theme-danger-text); }
+.td__foot { display: flex; justify-content: space-between; gap: 12px; }
+.td__foot em { flex: none; font-style: normal; font-variant-numeric: tabular-nums; }
+.td__foot .is-bad { color: var(--theme-danger-text); }
+.td__foot .is-warn { color: #e0a83a; }
+.td__item .cd__open { align-self: center; }
+.td__item .cd__open.is-off { visibility: hidden; }
+@media (max-width: 860px) { .td .cd__cols { grid-template-columns: 1fr; } .td .cd__goods > ul { height: 300px; } }

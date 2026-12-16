@@ -1,6 +1,6 @@
 import type { MuseAccount, MuseCreateInput, MuseJob, MusePromptKind, MusePromptVersion, MuseQueue, MuseSettings } from '../main/modules/muse-creative-studio/types'
 import type { BrandCopy, BrandCreateInput, BrandItemView, BrandLiveRow, BrandKit, BrandKitInput, BrandTemplate, BrandTemplatesState } from '../shared/brandTemplates'
-import type { ChangeKind, ChangePlan, CopyInput, CopyMode, CopyPlan, CopyTarget, EditBatch, InfoChoices, InfoPlan, InfoValues, SkuChangeInput } from '../shared/storeEdits'
+import type { ChangeKind, ChangePlan, CopyInput, CopyMode, CopyPlan, CopyTarget, EditBatch, InfoChoices, InfoPlan, InfoValues, SkuChangeInput, DetailChangeInput, DetailIdea, DetailRow, TitleChangeInput, TitleIdea, TitleRewriteInput } from '../shared/storeEdits'
 import type { IdentityQueue, StoreCounts, StorePage, StoreProductRow, StoreQuery, StoreShop, StyleListRow } from '../shared/storeProducts'
 import type { ListingAttribute, ListingCategoryOption, ListingDraftView, ListingOptions, ListingShopOption, ListingStage } from '../shared/listingDraft'
 import type { ListingDraftPatch } from '../main/modules/listing-drafts/service'
@@ -1042,6 +1042,11 @@ const api = {
     fillInfo: (input: { ids: string[]; values: InfoValues; overwrite?: boolean }) => ipcRenderer.invoke('storeEdits:fillInfo', input) as Promise<{ batchId: string; count: number }>,
     planChange: (input: { ids: string[]; kind: ChangeKind }) => ipcRenderer.invoke('storeEdits:planChange', input) as Promise<ChangePlan>,
     changeSkus: (input: SkuChangeInput) => ipcRenderer.invoke('storeEdits:changeSkus', input) as Promise<{ batchId: string; count: number }>,
+    changeTitles: (input: TitleChangeInput) => ipcRenderer.invoke('storeEdits:changeTitles', input) as Promise<{ batchId: string; count: number }>,
+    rewriteTitles: (input: TitleRewriteInput) => ipcRenderer.invoke('storeEdits:rewriteTitles', input) as Promise<TitleIdea[]>,
+    readDetails: (ids: string[]) => ipcRenderer.invoke('storeEdits:readDetails', ids) as Promise<DetailRow[]>,
+    changeDetails: (input: DetailChangeInput) => ipcRenderer.invoke('storeEdits:changeDetails', input) as Promise<{ batchId: string; count: number }>,
+    rewriteDetails: (input: TitleRewriteInput) => ipcRenderer.invoke('storeEdits:rewriteDetails', input) as Promise<DetailIdea[]>,
     setShelf: (input: { ids: string[]; to: 'live' | 'off' }) => ipcRenderer.invoke('storeEdits:setShelf', input) as Promise<{ batchId: string; count: number }>,
     copyTargets: (input: { ids: string[] }) => ipcRenderer.invoke('storeEdits:copyTargets', input) as Promise<CopyTarget[]>,
     planCopy: (input: { ids: string[]; shopKey: string; mode?: CopyMode }) => ipcRenderer.invoke('storeEdits:planCopy', input) as Promise<CopyPlan>,

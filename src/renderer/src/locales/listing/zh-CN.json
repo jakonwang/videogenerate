@@ -598,10 +598,25 @@
     "change": {
       "edit": "改",
       "title": {
+        "title": "改标题",
+        "detail": "改详情",
         "price": "改价格",
         "stock": "改库存",
         "live": "上架",
         "off": "下架"
+      },
+      "skip": {
+        "info": "{count} 个缺必填资料，平台不让改，先补资料",
+        "notLive": "{count} 个没在售，跳过",
+        "notOff": "{count} 个是草稿或审核中，跳过",
+        "live": "{count} 个本来就在售",
+        "review": "{count} 个正在审核，审完再改",
+        "draft": "{count} 个在商家后台有没提交的修改，跳过",
+        "unknown": "{count} 个还不知道状态，先点「更新」",
+        "platform": "{count} 个所在的平台还不能改",
+        "busy": "{count} 个正在改",
+        "noPrice": "{count} 个规格还没读全，多点几次「更新」会慢慢补上",
+        "tooMany": "还有 {count} 个，等这一批改完再改"
       },
       "hint": {
         "price": "马上生效，不用审核。标题、图片和库存都不动",
@@ -658,18 +673,6 @@
       },
       "big": "{count} 个商品降了 {percent}% 以上，看看有没有填错",
       "blocked": "{count} 个商品标红了，这次不改它们",
-      "skip": {
-        "notLive": "{count} 个没在售，跳过",
-        "notOff": "{count} 个是草稿或审核中，跳过",
-        "live": "{count} 个本来就在售",
-        "review": "{count} 个正在审核，审完再改",
-        "draft": "{count} 个在商家后台有没提交的修改，跳过",
-        "unknown": "{count} 个还不知道状态，先点「更新」",
-        "platform": "{count} 个所在的平台还不能改",
-        "busy": "{count} 个正在改",
-        "noPrice": "{count} 个规格还没读全，多点几次「更新」会慢慢补上",
-        "tooMany": "还有 {count} 个，等这一批改完再改"
-      },
       "confirm": {
         "price": "我看过新价格了",
         "stock": "我看过新库存了",
@@ -684,6 +687,159 @@
         "off": "全部下架（{count}）"
       },
       "first": "先做 1 个看看"
+    },
+    "retitle": {
+      "hint": "改完要过平台审核，审核前买家看到的还是原来的标题。价格、库存和图片都不动",
+      "way": {
+        "edit": "删改文字",
+        "ai": "AI 重写"
+      },
+      "find": "把这些字",
+      "findHint": "每个标题里都会找，比如 bạc 925",
+      "replace": "换成",
+      "replaceHint": "不填就是删掉",
+      "prefix": "最前面加",
+      "suffix": "款号前面加",
+      "strip": "去掉开头的编号",
+      "stripHint": "比如 #49、&40。直播还在用的别去掉",
+      "want": "想突出什么（可不填）",
+      "wantHint": "比如：适合送礼、韩系风格",
+      "write": "AI 写 {count} 个标题",
+      "rewrite": "全部重写一遍（{count}）",
+      "writing": "正在写 {done}/{total}，点一下停",
+      "aiTip": "只用原标题里有的内容写，不写材质。开头的编号和末尾的款号保留",
+      "none": "选中的商品里没有能改标题的",
+      "same": "还没改",
+      "newTitle": "新标题",
+      "reset": "用回原来的标题",
+      "problem": {
+        "short": "太短了，至少 25 个字符",
+        "long": "太长了，最多 255 个字符",
+        "chinese": "标题里不能有中文"
+      },
+      "lost": "末尾的款号 {code} 没有了",
+      "lostNote": "{count} 个标题去掉了末尾的款号，软件可能认不出同款",
+      "confirm": "我看过新标题了"
+    },
+    "rec": {
+      "kind": {
+        "title": "改标题 · {count} 个商品",
+        "detail": "改详情 · {count} 个商品",
+        "price": "改价格 · {count} 个商品",
+        "stock": "改库存 · {count} 个商品",
+        "live": "上架 · {count} 个商品",
+        "off": "下架 · {count} 个商品",
+        "copy": "复制到别的店 · {count} 个商品",
+        "info": "补资料 · {count} 个商品",
+        "images": "换图片 · {count} 个商品"
+      },
+      "undo": {
+        "title": "恢复标题 · {count} 个商品",
+        "detail": "恢复详情 · {count} 个商品",
+        "info": "恢复资料 · {count} 个商品",
+        "price": "恢复价格 · {count} 个商品",
+        "stock": "恢复库存 · {count} 个商品"
+      },
+      "restore": {
+        "title": "恢复原标题",
+        "detail": "恢复原详情",
+        "info": "恢复原来的",
+        "images": "换回原图",
+        "price": "恢复原价",
+        "stock": "恢复库存",
+        "live": "重新下架",
+        "off": "重新上架"
+      },
+      "restoreAsk": {
+        "title": "把「{name}」改回原来的标题？改完要过平台审核。",
+        "detail": "把「{name}」改回原来的详情？改完要过平台审核。",
+        "info": "把「{name}」的资料改回原来填的？改完要过平台审核。",
+        "images": "把「{name}」换回原来的图片？改完要过平台审核。",
+        "price": "把「{name}」改回原来的价格？马上生效。",
+        "stock": "把「{name}」的库存改回去？当时加的会减掉，当时减的会加回来，期间卖出的不受影响。",
+        "live": "把「{name}」重新下架？",
+        "off": "把「{name}」重新上架？"
+      },
+      "noText": "没有文字",
+      "hint": "软件改过的商品都在这里，大部分可以一键改回去",
+      "empty": "换图、补资料、改标题详情、改价格库存之后，进度和结果会显示在这里",
+      "copied": "{from} 复制到 {to}",
+      "status": {
+        "drafted": "已放草稿箱",
+        "queued": "排队中",
+        "running": "正在改",
+        "review": "审核中",
+        "done": "已生效",
+        "failed": "没改成",
+        "stopped": "已停下",
+        "restored": "已恢复"
+      },
+      "restoring": "开始恢复 {count} 个商品",
+      "title": "操作记录",
+      "check": "看审核结果",
+      "checking": "正在查看",
+      "checked": "{done} 个已通过，{waiting} 个还在审核",
+      "working": "正在改 {done}/{total}",
+      "stuck": "{count} 个没改成",
+      "reviewSome": "{count} 个审核中",
+      "filled": "填的是 ",
+      "stop": "停下",
+      "retry": "重试",
+      "continue": "继续",
+      "thisBatch": "这一批商品",
+      "restored": "已提交恢复 {count} 个商品，审核通过后生效",
+      "before": "换之前",
+      "after": "换之后",
+      "more": "看全部 {count} 个商品",
+      "less": "收起",
+      "showMore": "再显示一些（还有 {count} 个）",
+      "day": "换图效果：第 {day} 天，共 {total} 天",
+      "waitHint": "数据还不够，满 14 天后对比换图前后的浏览、点击和销量",
+      "verdict": {
+        "up": "换图后点击率明显提高",
+        "down": "换图后点击率明显下降，可以考虑换回原图",
+        "same": "换图前后点击率差不多"
+      },
+      "effect": {
+        "low": "数据不够，先别下结论",
+        "nodata": "没有读到商品数据，没法对比"
+      },
+      "effectHint": {
+        "low": "换图前后都要有 300 人以上看过才可靠",
+        "nodata": "换图前后都要有 7 天以上的数据，更新店铺后再看"
+      },
+      "shopRate": "同一时间，全店点击率 {before} → {after}",
+      "metric": {
+        "viewers": "每天看过的人",
+        "ctr": "点击率",
+        "pay": "点击后下单",
+        "orders": "每天订单"
+      },
+      "emptyTitle": "还没有操作记录"
+    },
+    "detail": {
+      "hint": "只改详情里的文字，图片、标题、价格和库存都不动。改完要过平台审核",
+      "way": {
+        "edit": "删改文字",
+        "ai": "AI 来写"
+      },
+      "top": "最前面加",
+      "bottom": "文字最后加",
+      "bottomHint": "比如保养说明，一行一条",
+      "write": "AI 写 {count} 个详情",
+      "rewrite": "全部重写一遍（{count}）",
+      "aiTip": "按商品自己的标题、资料和规格来写，没有的内容不编",
+      "none": "选中的商品里没有能改详情的",
+      "reading": "正在从店里读详情 {done}/{total}",
+      "waiting": "等着读",
+      "noText": "现在只有图片，没有文字。写在这里，会放在图片上面",
+      "images": "{count} 张图片，位置不变",
+      "noImages": "没有图片",
+      "old": "看原来的",
+      "reset": "用回原来的详情",
+      "empty": "没有图片的商品，文字不能删光",
+      "unread": "{count} 个没读到，这次不改它们",
+      "confirm": "我看过新详情了"
     },
     "copy": {
       "title": "复制到别的店",
@@ -733,93 +889,6 @@
       "all": "全部复制（{count}）",
       "one": "复制",
       "first": "先复制 1 个看看"
-    },
-    "rec": {
-      "hint": "软件改过的商品都在这里，大部分可以一键改回去",
-      "empty": "换图、补资料、改价格库存之后，进度和结果会显示在这里",
-      "kind": {
-        "price": "改价格 · {count} 个商品",
-        "stock": "改库存 · {count} 个商品",
-        "live": "上架 · {count} 个商品",
-        "off": "下架 · {count} 个商品",
-        "copy": "复制到别的店 · {count} 个商品",
-        "info": "补资料 · {count} 个商品",
-        "images": "换图片 · {count} 个商品"
-      },
-      "undo": {
-        "info": "恢复资料 · {count} 个商品",
-        "price": "恢复价格 · {count} 个商品",
-        "stock": "恢复库存 · {count} 个商品"
-      },
-      "copied": "{from} 复制到 {to}",
-      "status": {
-        "drafted": "已放草稿箱",
-        "queued": "排队中",
-        "running": "正在改",
-        "review": "审核中",
-        "done": "已生效",
-        "failed": "没改成",
-        "stopped": "已停下",
-        "restored": "已恢复"
-      },
-      "restore": {
-        "info": "恢复原来的",
-        "images": "换回原图",
-        "price": "恢复原价",
-        "stock": "恢复库存",
-        "live": "重新下架",
-        "off": "重新上架"
-      },
-      "restoreAsk": {
-        "info": "把「{name}」的资料改回原来填的？改完要过平台审核。",
-        "images": "把「{name}」换回原来的图片？改完要过平台审核。",
-        "price": "把「{name}」改回原来的价格？马上生效。",
-        "stock": "把「{name}」的库存改回去？当时加的会减掉，当时减的会加回来，期间卖出的不受影响。",
-        "live": "把「{name}」重新下架？",
-        "off": "把「{name}」重新上架？"
-      },
-      "restoring": "开始恢复 {count} 个商品",
-      "title": "操作记录",
-      "check": "看审核结果",
-      "checking": "正在查看",
-      "checked": "{done} 个已通过，{waiting} 个还在审核",
-      "working": "正在改 {done}/{total}",
-      "stuck": "{count} 个没改成",
-      "reviewSome": "{count} 个审核中",
-      "filled": "填的是 ",
-      "stop": "停下",
-      "retry": "重试",
-      "continue": "继续",
-      "thisBatch": "这一批商品",
-      "restored": "已提交恢复 {count} 个商品，审核通过后生效",
-      "before": "换之前",
-      "after": "换之后",
-      "more": "看全部 {count} 个商品",
-      "less": "收起",
-      "showMore": "再显示一些（还有 {count} 个）",
-      "day": "换图效果：第 {day} 天，共 {total} 天",
-      "waitHint": "数据还不够，满 14 天后对比换图前后的浏览、点击和销量",
-      "verdict": {
-        "up": "换图后点击率明显提高",
-        "down": "换图后点击率明显下降，可以考虑换回原图",
-        "same": "换图前后点击率差不多"
-      },
-      "effect": {
-        "low": "数据不够，先别下结论",
-        "nodata": "没有读到商品数据，没法对比"
-      },
-      "effectHint": {
-        "low": "换图前后都要有 300 人以上看过才可靠",
-        "nodata": "换图前后都要有 7 天以上的数据，更新店铺后再看"
-      },
-      "shopRate": "同一时间，全店点击率 {before} → {after}",
-      "metric": {
-        "viewers": "每天看过的人",
-        "ctr": "点击率",
-        "pay": "点击后下单",
-        "orders": "每天订单"
-      },
-      "emptyTitle": "还没有操作记录"
     },
     "identity": {
       "entry": "确认同款",

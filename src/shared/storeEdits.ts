@@ -20,9 +20,9 @@ export const INFO_MAX_LENGTH = 300
 export type EditStatus = 'queued' | 'running' | 'review' | 'done' | 'failed' | 'stopped' | 'restored'
 export const EDIT_STATUSES: EditStatus[] = ['queued', 'running', 'review', 'done', 'failed', 'stopped', 'restored']
 
-/** info 补资料；price 改价格；stock 改库存；shelf 上下架；copy 复制到别的店 */
-export type EditKind = 'info' | 'price' | 'stock' | 'shelf' | 'copy'
-export const EDIT_KINDS: EditKind[] = ['info', 'price', 'stock', 'shelf', 'copy']
+/** info 补资料；title 改标题；detail 改详情文字；price 改价格；stock 改库存；shelf 上下架；copy 复制到别的店 */
+export type EditKind = 'info' | 'title' | 'detail' | 'price' | 'stock' | 'shelf' | 'copy'
+export const EDIT_KINDS: EditKind[] = ['info', 'title', 'detail', 'price', 'stock', 'shelf', 'copy']
 
 /** 每种修改都有的；一个商品一行，存在本机数据库里 */
 type EditBase = {
@@ -55,11 +55,15 @@ export type InfoEdit = EditBase & {
 /** from 是预览时（库存是提交前最后一次读到）的数，to 是改成多少 */
 export type SkuChange = { skuId: string; name: string; from: number; to: number; /** 库存加减：按店里当时的数加减，不管预览时是多少 */ by?: number }
 export type SkuEdit = EditBase & { kind: 'price' | 'stock'; currency?: string; skus: SkuChange[] }
+/** from 是预览时的标题：提交前店里的和它不一样就不改 */
+export type TitleEdit = EditBase & { kind: 'title'; from: string; to: string }
+/** from、to 是整段 HTML，图片都在里面 */
+export type DetailEdit = EditBase & { kind: 'detail'; from: string; to: string }
 export type ShelfEdit = EditBase & { kind: 'shelf'; to: 'live' | 'off' }
 /** shopKey 是复制到哪个店，productId 是新建出来的商品（建好之前是空的） */
 export type CopyEdit = EditBase & { kind: 'copy'; source: { shopKey: string; productId: string }; codes: string[]; mode: CopyMode; stock: number; rule?: PriceRule }
 export type CopyMode = 'draft' | 'live'
-export type StoreEdit = InfoEdit | SkuEdit | ShelfEdit | CopyEdit
+export type StoreEdit = InfoEdit | TitleEdit | DetailEdit | SkuEdit | ShelfEdit | CopyEdit
 export const editKindOf = (row: { kind?: EditKind }): EditKind => row.kind || 'info'
 export const isInfoEdit = (row: StoreEdit): row is InfoEdit => editKindOf(row) === 'info'
 export const isSkuEdit = (row: StoreEdit): row is SkuEdit => row.kind === 'price' || row.kind === 'stock'
@@ -96,12 +100,22 @@ export const STOCK_LIMIT = 999_999
 export type StockRule = { mode: 'set' | 'add'; value: number }
 export const applyStockRule = (stock: number, rule: StockRule) => Math.min(STOCK_LIMIT, Math.max(0, Math.round(rule.mode === 'set' ? rule.value : stock + rule.value)))
 
-export type ChangeKind = 'price' | 'stock' | 'live' | 'off'
-export type ChangeSkip = 'notLive' | 'notOff' | 'live' | 'review' | 'draft' | 'unknown' | 'platform' | 'busy' | 'noPrice' | 'tooMany'
+export type ChangeKind = 'title' | 'detail' | 'price' | 'stock' | 'live' | 'off'
+export type ChangeSkip = 'notLive' | 'notOff' | 'live' | 'review' | 'draft' | 'unknown' | 'platform' | 'busy' | 'noPrice' | 'info' | 'tooMany'
 export type ChangeSku = { skuId: string; name: string; price?: number; stock: number; /** 正在做活动：买家现在付的价格 */ promo?: number }
-export type ChangePlanRow = { id: string; title: string; code: string; thumb: string; shopKey: string; shopName: string; currency: string; skus: ChangeSku[] }
+export type ChangePlanRow = { id: string; title: string; code: string; thumb: string; shopKey: string; shopName: string; region?: string; currency: string; skus: ChangeSku[] }
 export type ChangePlan = { ready: ChangePlanRow[]; skipped: Partial<Record<ChangeSkip, number>>; tried: boolean }
 export type SkuChangeInput = { kind: 'price' | 'stock'; items: Array<{ id: string; skus: Array<{ skuId: string; from: number; to: number; by?: number }> }> }
+
+export type TitleChangeInput = { items: Array<{ id: string; from: string; to: string }> }
+/** want：用户另外想要的，比如「突出送礼」 */
+export type TitleRewriteInput = { ids: string[]; want?: string }
+export type TitleIdea = { id: string; title: string; zh: string }
+
+/** 店里现在的详情。html 为空串也算读到；error：没读到或软件改不了 */
+export type DetailRow = { id: string; html: string; text: string; images: number; error?: string }
+export type DetailChangeInput = { items: Array<{ id: string; from: string; text: string }> }
+export type DetailIdea = { id: string; text: string; zh: string }
 
 /* ---- 复制到别的店 ---- */
 
@@ -149,6 +163,10 @@ export type EditRecordRow = {
   afterImage?: string
   before?: InfoPartial
   values?: InfoValues
+  /** 改标题：改前改后 */
+  titles?: { from: string; to: string }
+  /** 改详情：改前改后的文字 */
+  texts?: { from: string; to: string }
   /** 改价格、改库存：每个规格改前改后 */
   skus?: SkuChange[]
   currency?: string

@@ -147,8 +147,9 @@ async function localDocs(io: StoreSyncIo, shops: ShopIds) {
     const rows = batch.busy ? [] : batch.rows().map((row) => ({ ...row, shopKey: shops.toCloud(row.shopKey), ...(row.kind === 'copy' ? { source: { ...row.source, shopKey: shops.toCloud(row.source.shopKey) } } : {}) }) as StoreEdit)
     if (rows.some((row) => !row.shopKey.startsWith('@') || (row.kind === 'copy' && !row.source.shopKey.startsWith('@')))) continue
     // 改价格、库存、上下架、复制放在 changes 里：5.0.247 只认识补资料，读到别的会出错
-    const isInfo = !rows[0] || editKindOf(rows[0]) === 'info'
-    docs.push({ collection: SYNC_COLLECTIONS.storeEdits, id: safe(batch.id), updatedAt: batch.updatedAt, busy: batch.busy, data: async () => ({ updatedAt: batch.updatedAt, ...(isInfo ? { rows } : { rows: [], changes: rows }) }) })
+    // 改标题、改详情放在 texts 里：5.0.248 只认识前面几种
+    const kind = rows[0] ? editKindOf(rows[0]) : 'info'
+    docs.push({ collection: SYNC_COLLECTIONS.storeEdits, id: safe(batch.id), updatedAt: batch.updatedAt, busy: batch.busy, data: async () => ({ updatedAt: batch.updatedAt, ...(kind === 'info' ? { rows } : kind === 'title' || kind === 'detail' ? { rows: [], texts: rows } : { rows: [], changes: rows }) }) })
   }
   const deleted = new Map<string, number>([
     ...Object.entries(brand.deleted).map(([id, at]) => [`${B}/${safe(`template_${id}`)}`, at] as const),
@@ -166,8 +167,8 @@ async function applyDoc(change: SyncChange, io: StoreSyncIo, shops: ShopIds): Pr
     return (await listingDraftsService.syncApply({ ...data, productId: data.productId && io.productFromCloud(data.productId), publishes: (data.publishes || []).map((entry) => ({ ...entry, shopKey: shops.toLocal(entry.shopKey) || entry.shopKey })) })) ? 'ok' : 'later'
   }
   if (change.collection === SYNC_COLLECTIONS.storeEdits) {
-    const data = change.data as { rows?: StoreEdit[]; changes?: StoreEdit[] } | null
-    const rows = [...(data?.rows || []), ...(data?.changes || [])].map((row) => ({ ...row, shopKey: shops.toLocal(row.shopKey) || '', ...(row.kind === 'copy' ? { source: { ...row.source, shopKey: shops.toLocal(row.source.shopKey) || '' } } : {}) }) as StoreEdit)
+    const data = change.data as { rows?: StoreEdit[]; changes?: StoreEdit[]; texts?: StoreEdit[] } | null
+    const rows = [...(data?.rows || []), ...(data?.changes || []), ...(data?.texts || [])].map((row) => ({ ...row, shopKey: shops.toLocal(row.shopKey) || '', ...(row.kind === 'copy' ? { source: { ...row.source, shopKey: shops.toLocal(row.source.shopKey) || '' } } : {}) }) as StoreEdit)
     if (rows.some((row) => !row.shopKey || (row.kind === 'copy' && !row.source.shopKey))) return 'later'
     ;(await import('../store-edits/service')).storeEditsService.syncApply(rows)
     return 'ok'
