@@ -1,4 +1,4 @@
-import type { CopyMode, InfoChoices, InfoPartial, PriceRule } from '../../../shared/storeEdits'
+import type { CopyMode, InfoChoices, InfoPartial, PriceRule, RemovedRow } from '../../../shared/storeEdits'
 import type { ShopPlatformId } from '../../../shared/shopPlatform'
 import type { StoreImage, StoreProductInput, StoreProductStatus } from '../../../shared/storeProducts'
 import type { SiPlatformSku } from '../../../shared/sellerInventory'
@@ -44,6 +44,9 @@ export type PlatformDetail = {
   brief?: boolean
 }
 
+/** product：列表里读到的那一行，恢复后先放回本机 */
+export type PlatformPlace = { place: StoreProductStatus | 'gone'; product?: StoreProductInput }
+
 /**
  * 平台插头：一个平台怎么读商品、怎么改商品。页面、批量流程、认同款不直接碰平台接口，都从这里走。
  * 现在有读、补资料、改价格库存、上下架、同平台同国家复制。
@@ -74,6 +77,12 @@ export type ShopPlatformAdapter = {
   /** 改价格：给新价格；改库存：给加减多少（平台按加减算，期间卖出的不会被盖掉） */
   saveSkus(context: PlatformContext, detail: PlatformDetail, kind: 'price' | 'stock', changes: Array<{ skuId: string; value: number }>): Promise<void>
   setShelf(context: PlatformContext, productId: string, to: 'live' | 'off'): Promise<void>
+  /** 这个商品现在在哪：平时的列表里（给状态）、「已删除」里（gone），找不到返回 undefined */
+  readPlace(context: PlatformContext, productId: string): Promise<PlatformPlace | undefined>
+  /** gone 删除；back 从「已删除」里恢复 */
+  setRemoved(context: PlatformContext, productId: string, to: 'gone' | 'back'): Promise<void>
+  /** 店里已经删除的商品，刚删的在前 */
+  readRemoved(context: PlatformContext): Promise<RemovedRow[]>
   /** 在这个店照着 source 新建一个商品。productId：上次已经建了一半的，接着用它，不会多建 */
   createCopy(context: PlatformContext, source: PlatformDetail, input: { mode: CopyMode; stock: number; code: string; rule?: PriceRule; productId?: string; onSaved: (productId: string) => void }): Promise<{ productId: string; /** 没能带过去的内容 */ left: string[] }>
   /** 商家后台里这个商品的编辑页 */

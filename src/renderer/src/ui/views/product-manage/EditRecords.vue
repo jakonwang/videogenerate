@@ -7,7 +7,7 @@ import { INFO_KEYS, type EditBatch, type EditRecordRow, type EditStatus } from '
 import ImageEffect from './ImageEffect.vue'
 import { countText, hideBroken, messageOf, priceText } from './goods'
 
-/** 商品管理 · 操作记录：换图、补资料、改标题详情、改价格库存、上下架、复制的每一批，进度、结果、恢复，换图后的前后对比 */
+/** 商品管理 · 记录 · 商品修改：换图、补资料、改标题详情、改价格库存、上下架、复制、删除恢复的每一批，进度、结果、恢复，换图后的前后对比 */
 const { t, locale } = useI18n()
 const router = useRouter()
 const k = (key: string, params: Record<string, unknown> = {}) => t(`listing.goods.rec.${key}`, params)
@@ -70,10 +70,10 @@ const working = (batch: EditBatch) => batch.counts.queued + batch.counts.running
 const finished = (batch: EditBatch) => batch.rows.length - batch.counts.queued - batch.counts.running
 const stuck = (batch: EditBatch) => batch.counts.failed + batch.counts.stopped
 const fan = (batch: EditBatch) => batch.rows.filter((row) => row.thumb).slice(0, 3)
-/** 上下架分开说 */
-const nameOf = (batch: EditBatch) => (batch.kind === 'shelf' ? batch.shelf || 'off' : batch.kind)
+/** 上架和下架、删除和恢复分开说 */
+const nameOf = (batch: EditBatch) => (batch.kind === 'shelf' ? batch.shelf || 'off' : batch.kind === 'remove' ? batch.place || 'gone' : batch.kind)
 const needsReview = (batch: EditBatch) => batch.kind === 'info' || batch.kind === 'images' || batch.kind === 'title' || batch.kind === 'detail'
-const titleOf = (batch: EditBatch) => k(batch.restores && batch.kind !== 'shelf' ? `undo.${nameOf(batch)}` : `kind.${nameOf(batch)}`, { count: countText(batch.rows.length, locale.value) })
+const titleOf = (batch: EditBatch) => k(batch.restores && batch.kind !== 'shelf' && batch.kind !== 'remove' ? `undo.${nameOf(batch)}` : `kind.${nameOf(batch)}`, { count: countText(batch.rows.length, locale.value) })
 const whereOf = (batch: EditBatch) => (batch.kind === 'copy' ? k('copied', { from: batch.fromShops?.join('、') || '', to: batch.shopNames.join('、') }) : batch.shopNames.join('、'))
 /** 改价格、库存：一个商品改前改后；几个规格一样的只写一次 */
 function changeOf(row: EditRecordRow, batch: EditBatch) {

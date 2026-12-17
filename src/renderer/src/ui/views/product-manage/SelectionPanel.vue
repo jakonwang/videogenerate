@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Check, CircleArrowDown, CircleArrowUp, ClipboardCheck, CopyPlus, ExternalLink, FileText, ImagePlus, LoaderCircle, Package, Tag, Type, X } from 'lucide-vue-next'
+import { Check, CircleArrowDown, CircleArrowUp, ClipboardCheck, CopyPlus, ExternalLink, FileText, ImagePlus, LoaderCircle, Package, Tag, Trash2, Type, X } from 'lucide-vue-next'
 import { BRAND_MAX_ITEMS } from '../../../../../shared/brandTemplates'
 import { isValidProductCode, normalizeProductCode } from '../../../../../shared/productCode'
 import { SHOP_PLATFORMS } from '../../../../../shared/shopPlatform'
@@ -9,7 +9,7 @@ import type { ChangeKind } from '../../../../../shared/storeEdits'
 import type { StoreProductRow } from '../../../../../shared/storeProducts'
 import { countText, hideBroken, messageOf, picturesOf } from './goods'
 
-/** 选中商品后右边的操作面板：换图、补资料、改标题详情、改价格库存、上下架、复制、认作同一款、去商家后台 */
+/** 选中商品后右边的操作面板：换图、补资料、改标题详情、改价格库存、上下架、复制、认作同一款、去商家后台、删除 */
 const props = defineProps<{ ids: string[]; /** 有两个以上的店才能复制 */ canCopy: boolean }>()
 const emit = defineEmits<{ close: []; more: [ids: string[]]; swap: [ids: string[]]; fill: []; change: [kind: ChangeKind]; copy: []; changed: []; said: [message: string]; open: [id: string]; editor: [id: string] }>()
 const { t, locale } = useI18n()
@@ -102,8 +102,9 @@ async function save(value: string) {
         <button v-if="manual && ids.length <= MAX_CODE" type="button" class="sp__link" :disabled="busy" @click="save('')">{{ k('codeReset') }}</button>
       </section>
 
-      <section v-if="ids.length === 1">
-        <button type="button" class="vg-btn sp__main" @click="emit('editor', ids[0])"><ExternalLink :size="14" />{{ k('openSeller') }}</button>
+      <section>
+        <button v-if="ids.length === 1" type="button" class="vg-btn sp__main" @click="emit('editor', ids[0])"><ExternalLink :size="14" />{{ k('openSeller') }}</button>
+        <button type="button" class="sp__link sp__remove" data-testid="goods-remove" @click="emit('change', 'remove')"><Trash2 :size="13" />{{ k('change.title.remove') }}</button>
       </section>
     </div>
   </aside>
@@ -133,6 +134,8 @@ async function save(value: string) {
 .sp__code .vg-input { flex: 1; }
 .sp .sp__link { align-self: flex-start; padding: 0; color: var(--theme-text-secondary); font-size: 12.5px; text-decoration: underline; text-underline-offset: 3px; }
 .sp .sp__link:hover { color: var(--theme-text); }
+.sp .sp__remove { display: flex; align-items: center; gap: 6px; color: var(--theme-text-muted); text-decoration: none; }
+.sp .sp__remove:hover { color: var(--theme-danger-text); }
 @media (max-width: 1240px) { .sp { position: absolute; top: 0; right: 0; bottom: 0; z-index: 10; box-shadow: var(--theme-shadow-dialog); } }
 @media (prefers-reduced-motion: reduce) { .sp { animation: none; } .sp__fan button { transition: none; } }
 </style>

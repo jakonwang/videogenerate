@@ -1,11 +1,11 @@
 /**
- * 改标题、改详情、改价格、改库存、上下架、复制到别的店：每种修改怎么做一个商品。
+ * 改标题、改详情、改价格、改库存、上下架、复制到别的店、删除和恢复：每种修改怎么做一个商品。
  * 排队、限速、重试、停下在 service.ts；怎么提交在平台插头里。
  * 共同的规矩：先读店里现在的样子，和要改的对得上才提交；提交后再读一次核对。
  */
 import { readDetailText, refreshDetailImages, sameDetail } from '../../../shared/storeDetails'
-import type { CopyEdit, DetailEdit, ShelfEdit, SkuEdit, StoreEdit, TitleEdit } from '../../../shared/storeEdits'
-import type { PlatformContext, PlatformDetail, ShopPlatformAdapter } from '../shop-platforms/types'
+import type { CopyEdit, DetailEdit, RemoveEdit, ShelfEdit, SkuEdit, StoreEdit, TitleEdit } from '../../../shared/storeEdits'
+import type { PlatformContext, PlatformDetail, PlatformPlace, ShopPlatformAdapter } from '../shop-platforms/types'
 import { storeProductsRepo } from '../store-products/repo'
 
 const text = (value: unknown) => String(value ?? '').trim()
@@ -223,6 +223,38 @@ export async function changeShelf(row: ShelfEdit, run: ChangeRun) {
   if (after?.status === 'review') return settle('review', after)
   if (failure) throw failure
   throw new Error(`平台说${what}了，但读回来状态没变，到商家后台看一眼`)
+}
+
+export async function removeProduct(row: RemoveEdit, run: ChangeRun) {
+  const { adapter, context, update } = run
+  const gone = row.to === 'gone'
+  const what = gone ? '删除' : '恢复'
+  const reached = (found?: PlatformPlace) => Boolean(found && (found.place === 'gone') === gone)
+  const settle = (found?: PlatformPlace) => {
+    if (gone) storeProductsRepo.drop(run.productKey)
+    else if (found?.product) storeProductsRepo.add(row.platform, row.shopKey, found.product, run.now())
+    update(row, { status: 'done' })
+  }
+  const now = await adapter.readPlace(context, row.productId)
+  if (!now) throw own(gone ? '店铺里找不到这个商品了' : '「已删除」里找不到这个商品了，平台可能已经彻底清掉')
+  if (reached(now)) return settle(now)
+  if (gone && now.place !== 'live' && now.place !== 'off') throw own('这个商品在审核或有别的情况，没有删。等审核完再删，或者到商家后台处理')
+
+  const current = update(row, { submittedAt: run.now() })
+  const failure = await submit(() => adapter.setRemoved(context, row.productId, row.to)).catch((error) => {
+    update(current, { submittedAt: undefined })
+    throw error
+  })
+  // 真实试过：删除、恢复后平台要 8～10 秒才显示出来
+  for (let at = 0; at < 12; at += 1) {
+    await run.sleep(2_000)
+    const after = await adapter.readPlace(context, row.productId).catch((error) => {
+      if (stopsShop(error)) throw error
+      return undefined
+    })
+    if (reached(after)) return settle(after)
+  }
+  throw failure || new Error(`平台说${what}了，但读回来状态没变，到商家后台看一眼`)
 }
 
 export async function copyProduct(row: CopyEdit, run: ChangeRun) {

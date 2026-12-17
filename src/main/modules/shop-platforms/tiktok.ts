@@ -1,5 +1,5 @@
 /** TikTok Shop 插头：读商品、补资料都走「店铺管理」里登录好的商家后台会话。 */
-import { INFO_KEYS, type InfoKey, type InfoPartial, type InfoValues } from '../../../shared/storeEdits'
+import { INFO_KEYS, type InfoKey, type InfoPartial, type InfoValues, type RemovedRow } from '../../../shared/storeEdits'
 import type { StoreImage, StoreProductInput, StoreProductStatus } from '../../../shared/storeProducts'
 import type { SiPlatformSku } from '../../../shared/sellerInventory'
 import { assertOk, parseProductPage, parseProductSkus, toPlatformSku } from '../seller-inventory/parser'
@@ -17,6 +17,8 @@ const SCHEMA = '/api/v1/product/comp/get_schema'
 const SKU_SAVE = '/api/v1/product/sku/price/stocks/update'
 const SHELF_ON = '/api/v1/product/products/activate'
 const SHELF_OFF = '/api/v1/product/products/deactivate'
+const REMOVE = '/api/v1/product/products/delete'
+const RECOVER = '/api/v1/product/products/recover'
 const PRELOAD = '/api/v1/product/product_creation/preload'
 const COPY = ['/api/v1/product/local/draft/save', '/api/v1/product/local/product/precheck', '/api/v1/product/local/product/create']
 /** 平台说这个商品不能改价格、库存时用的编号 */
@@ -30,9 +32,12 @@ const MAX_PAGES = 400
 const CONCURRENCY = 4
 /** 规格多的商品每次最多单独读这么多个：读快了、读多了 TikTok 会要求拖滑块 */
 const SKU_READS = 12
-/** 商家后台商品列表的标签：1 全部（不含草稿）、7 草稿 */
+/** 商家后台商品列表的标签：1 全部（不含草稿和已删除）、7 草稿、10 已删除 */
 const TAB_ALL = '1'
 const TAB_DRAFT = '7'
+const TAB_REMOVED = '10'
+/** 已删除商品的状态编号 */
+const REMOVED = 5
 
 /** 越南店必填、老商品常常没有的资料：缺了商品改不了 */
 /** 平台停用的旧「产地区域」：现在的类目资料里没有它，审核后平台会自己去掉（2026-12-16 真实遇到） */
@@ -138,6 +143,12 @@ async function readSkus(context: PlatformContext, product: any): Promise<any[]> 
   })))
 }
 
+/** 在一个标签里按编号找一个商品 */
+async function findIn(context: PlatformContext, tab: string, productId: string) {
+  const { products } = parseProductPage(await context.session.api({ method: 'GET', path: LIST, query: { ...queryOf(context), profile: '1', tab_id: tab, page_number: '1', page_size: String(PAGE_SIZE), sku_number: '1', product_sort_fields: '3', product_sort_types: '0', search_content: productId } }))
+  return products.find(({ product }) => text(product.product_id) === productId)
+}
+
 /** 一个标签下的全部商品 */
 async function readTab(context: PlatformContext, tab: string) {
   const page = (number: number) => twice(async () => parseProductPage(await context.session.api({
@@ -223,7 +234,7 @@ const sellerOf = ({ shop }: PlatformContext) => {
 
 export const tiktokAdapter: ShopPlatformAdapter = {
   id: 'tiktok',
-  editPaths: [LIST, GET, SCHEMA, EDIT, SKU_SAVE, SHELF_ON, SHELF_OFF, PRELOAD, ...COPY],
+  editPaths: [LIST, GET, SCHEMA, EDIT, SKU_SAVE, SHELF_ON, SHELF_OFF, REMOVE, RECOVER, PRELOAD, ...COPY],
 
   async readProducts(context) {
     const { total, products } = await readTab(context, TAB_ALL)
@@ -295,8 +306,7 @@ export const tiktokAdapter: ShopPlatformAdapter = {
   },
 
   async readBrief(context, productId, statusOnly) {
-    const { products } = parseProductPage(await context.session.api({ method: 'GET', path: LIST, query: { ...queryOf(context), profile: '1', tab_id: TAB_ALL, page_number: '1', page_size: String(PAGE_SIZE), sku_number: '1', product_sort_fields: '3', product_sort_types: '0', search_content: productId } }))
-    const found = products.find(({ product }) => text(product.product_id) === productId)
+    const found = await findIn(context, TAB_ALL, productId)
     // 列表只带第 1 个规格；规格多的、没查到的还是读整份
     if (!found || (!statusOnly && found.totalSkuCount > list(found.product.skus).length)) return await this.readDetail(context, productId)
     return { ...tiktokDetail(found.product), brief: true }
@@ -406,6 +416,30 @@ export const tiktokAdapter: ShopPlatformAdapter = {
     const what = to === 'live' ? '上架' : '下架'
     if (reason.length || list(data.failed_product_ids).map(text).includes(productId)) throw own(`平台不让${what}${reason.length ? `：${reason.join('；')}` : '，到商家后台看原因'}`)
     okOrThrow(json, what)
+  },
+
+  async readPlace(context, productId) {
+    const found = await findIn(context, TAB_ALL, productId)
+    if (!found) return (await findIn(context, TAB_REMOVED, productId)) ? { place: 'gone' } : undefined
+    // 刚删掉的几秒里还留在平时的列表中，状态已经是 5
+    if (Number(found.product.product_status) === REMOVED) return { place: 'gone' }
+    const product = tiktokProduct(found.product, found.skus, context.shop.region)
+    return { place: tiktokStatus(found.product), ...(product ? { product: { ...product, skuCount: found.totalSkuCount } } : {}) }
+  },
+
+  async setRemoved(context, productId, to) {
+    const what = to === 'gone' ? '删除' : '恢复'
+    const json = await context.session.api({ method: 'POST', path: to === 'gone' ? REMOVE : RECOVER, query: { ...sellerOf(context), locale: 'zh-CN', language: 'zh-CN' }, body: { product_ids: [productId], ...(to === 'gone' ? { is_delete_draft: false } : {}) }, timeoutMs: 60_000 }) as any
+    if (list(json?.data?.failed_product_ids).map(text).includes(productId)) throw own(`平台不让${what}这个商品，到商家后台看原因`)
+    okOrThrow(json, what)
+  },
+
+  async readRemoved(context) {
+    const { products } = await readTab(context, TAB_REMOVED)
+    return products.flatMap(({ product, skus }): RemovedRow[] => {
+      const row = tiktokProduct(product, skus, context.shop.region)
+      return row ? [{ productId: row.productId, title: row.title, thumb: row.image?.thumb || '', price: row.priceMin, currency: row.currency, at: (Number(product.edit_time?.delete_time) || 0) * 1000 || undefined }] : []
+    }).sort((a, b) => (b.at || 0) - (a.at || 0))
   },
 
   async createCopy(context, source, { mode, stock, code, rule, productId, onSaved }) {

@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { AlertTriangle, ArrowRight, Check, ChevronDown, CircleArrowDown, CircleArrowUp, Package, Tag, X } from 'lucide-vue-next'
+import { AlertTriangle, ArrowRight, Check, ChevronDown, CircleArrowDown, CircleArrowUp, Package, Tag, Trash2, X } from 'lucide-vue-next'
 import { applyPriceRule, applyStockRule, BIG_DROP, cleanPrice, STOCK_LIMIT, type ChangeKind, type ChangePlan, type ChangePlanRow, type ChangeSkip, type ChangeSku, type PriceRound } from '../../../../../shared/storeEdits'
 import { symbolOfCurrency } from '../shops/shopFormat'
 import { countText, hideBroken, messageOf, priceText } from './goods'
 
-/** 批量改价格、改库存、上架、下架：左边定规则，右边看每个商品改前改后，看过再提交 */
+/** 批量改价格、改库存、上架、下架、删除：左边定规则，右边看每个商品改前改后，看过再提交。删除要多点一次 */
 const props = defineProps<{ ids: string[]; kind: Exclude<ChangeKind, 'title' | 'detail'> }>()
 const emit = defineEmits<{ close: []; started: [count: number] }>()
 const { t, locale } = useI18n()
@@ -17,7 +17,7 @@ type Way = 'less' | 'more' | 'set'
 const isPrice = props.kind === 'price'
 const isSku = isPrice || props.kind === 'stock'
 const WAYS: Way[] = isPrice ? ['less', 'more', 'set'] : ['set', 'more', 'less']
-const icon = { price: Tag, stock: Package, live: CircleArrowUp, off: CircleArrowDown }[props.kind]
+const icon = { price: Tag, stock: Package, live: CircleArrowUp, off: CircleArrowDown, remove: Trash2 }[props.kind]
 
 const dialog = ref<HTMLElement | null>(null)
 const plan = ref<ChangePlan | null>(null)
@@ -29,6 +29,9 @@ const round = ref<PriceRound>('none')
 const own = ref<Record<string, string>>({})
 const opened = ref(new Set<string>())
 const confirmed = ref(false)
+/** 删除：第一次点只是准备，再点一次才真的删 */
+const armed = ref(0)
+const isRemove = props.kind === 'remove'
 const busy = ref(false)
 const error = ref('')
 let opener: HTMLElement | null = null
@@ -135,13 +138,16 @@ function toggle(id: string) {
 }
 async function go(count: number) {
   if (busy.value || !confirmed.value || !usable.value.length) return
+  if (isRemove && armed.value !== count) { armed.value = count; return }
   busy.value = true
   error.value = ''
   const picked = usable.value.slice(0, count)
   try {
     const result = props.kind === 'price' || props.kind === 'stock'
       ? await window.api.storeEdits.changeSkus({ kind: props.kind, items: picked.map((item) => ({ id: item.row.id, skus: item.changed.map((sku) => ({ skuId: sku.skuId, from: sku.from, to: sku.to!, ...(sku.by === undefined ? {} : { by: sku.by }) })) })) })
-      : await window.api.storeEdits.setShelf({ ids: picked.map((item) => item.row.id), to: props.kind })
+      : props.kind === 'remove'
+        ? await window.api.storeEdits.remove({ ids: picked.map((item) => item.row.id) })
+        : await window.api.storeEdits.setShelf({ ids: picked.map((item) => item.row.id), to: props.kind })
     emit('started', result.count)
   } catch (cause) { error.value = messageOf(cause) } finally { busy.value = false }
 }
@@ -183,6 +189,7 @@ async function go(count: number) {
                   <img v-if="item.row.thumb" :src="item.row.thumb" alt="" loading="lazy" @error="hideBroken" />
                   <span class="cd__name"><b :title="item.row.title">{{ item.row.title }}</b>
                     <small v-if="item.problem" class="is-bad">{{ k(`problem.${item.problem.problem}`, { price: priceText(item.problem.promo, item.row.currency) }) }}</small>
+                    <small v-else-if="isRemove && item.row.sold" class="is-bad">{{ k('selling', { count: countText(item.row.sold, locale) }) }}</small>
                     <small v-else>{{ [item.row.code, shopCount > 1 ? item.row.shopName : '', isSku && item.row.skus.length > 1 ? k('skus', { count: item.row.skus.length }) : ''].filter(Boolean).join(' · ') }}</small>
                   </span>
                   <span v-if="isSku" class="cd__change"><s>{{ before(item) }}</s><template v-if="item.changed.length && !item.problem"><ArrowRight :size="13" /><b :class="{ 'is-big': item.big }">{{ after(item) }}</b></template></span>
@@ -205,11 +212,11 @@ async function go(count: number) {
       </div>
 
       <footer class="vg-dialog__foot">
-        <button type="button" class="cd__confirm" role="checkbox" :aria-checked="confirmed" :disabled="!usable.length" data-testid="change-confirm" @click="confirmed = !confirmed"><i :class="{ 'is-on': confirmed }"><Check :size="13" /></i><span><b>{{ k(`confirm.${kind}`) }}</b><small>{{ k('time', { count: minutes }) }}</small></span></button>
+        <button type="button" class="cd__confirm" role="checkbox" :aria-checked="confirmed" :disabled="!usable.length" data-testid="change-confirm" @click="confirmed = !confirmed; armed = 0"><i :class="{ 'is-on': confirmed }"><Check :size="13" /></i><span><b>{{ k(`confirm.${kind}`) }}</b><small>{{ k('time', { count: minutes }) }}</small></span></button>
         <div class="vg-dialog__foot-actions">
           <button type="button" class="vg-btn" @click="emit('close')">{{ t('listing.goods.cancel') }}</button>
-          <button type="button" class="vg-btn" :class="{ 'vg-btn--primary': !tryFirst }" :disabled="!confirmed || !usable.length || busy" data-testid="change-all" @click="go(usable.length)">{{ usable.length > 1 ? k(`all.${kind}`, { count: countText(usable.length, locale) }) : k(`title.${kind}`) }}</button>
-          <button v-if="tryFirst" type="button" class="vg-btn vg-btn--primary" :disabled="!confirmed || busy" data-testid="change-first" @click="go(1)">{{ k('first') }}</button>
+          <button type="button" class="vg-btn" :class="isRemove ? 'vg-btn--danger' : { 'vg-btn--primary': !tryFirst }" :disabled="!confirmed || !usable.length || busy" data-testid="change-all" @click="go(usable.length)">{{ isRemove && armed === usable.length ? k('again', { count: countText(armed, locale) }) : usable.length > 1 ? k(`all.${kind}`, { count: countText(usable.length, locale) }) : k(`title.${kind}`) }}</button>
+          <button v-if="tryFirst" type="button" class="vg-btn" :class="isRemove ? 'vg-btn--danger' : 'vg-btn--primary'" :disabled="!confirmed || busy" data-testid="change-first" @click="go(1)">{{ isRemove && armed === 1 ? k('again', { count: 1 }) : k('first') }}</button>
         </div>
       </footer>
     </section>

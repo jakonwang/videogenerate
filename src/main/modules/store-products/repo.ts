@@ -143,6 +143,27 @@ export const storeProductsRepo = {
     memo.clear()
   },
 
+  /** 店里删掉了：本机也不再列出来 */
+  drop(id: string) {
+    transaction(() => {
+      db().prepare('DELETE FROM si_products WHERE id = ?').run(id)
+      db().prepare('DELETE FROM si_product_codes WHERE product_key = ?').run(id)
+    })
+    version += 1
+    memo.clear()
+  },
+
+  /** 恢复回来的一个商品：先放进来，其余图片和规格下次更新再补全 */
+  add(platform: ShopPlatformId, shopKey: string, product: StoreProductInput, now: number) {
+    const id = storeProductId(platform, shopKey, product.productId)
+    if (db().prepare('SELECT 1 FROM si_products WHERE id = ?').get(id)) return this.patch(id, { status: product.status })
+    const value: StoreProduct = { ...product, id, platform, shopKey, images: product.image ? [product.image] : [], updatedAt: now }
+    db().prepare('INSERT INTO si_products (id, platform, shop_key, product_id, status, price, stock, info, created_at, changed_at, image_uri, images_at, title, thumb, payload) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)')
+      .run(id, platform, shopKey, product.productId, product.status, product.priceMin ?? null, product.stock, infoFlags(product), product.createdAt || 0, product.changedAt || 0, product.imageUri || '', product.title, product.image?.thumb || '', JSON.stringify(value))
+    version += 1
+    memo.clear()
+  },
+
   /** 改完价格、库存后刚读回来的数：商品和规格两张表一起改对 */
   patchSkus(id: string, fresh: Array<{ skuId: string; price?: number; stock: number; promo?: number }>) {
     const raw = db().prepare('SELECT payload FROM si_products WHERE id = ?').get(id) as { payload: string } | undefined

@@ -1,5 +1,5 @@
 /**
- * 批量改店铺商品（主进程）：补资料、改标题详情、改价格库存、上下架、复制的后台队列，操作记录，换图前后对比。
+ * 批量改店铺商品（主进程）：补资料、改标题详情、改价格库存、上下架、复制、删除恢复、Excel 批量改的后台队列，操作记录，换图前后对比。
  *  - 同一个店一个一个来，中间隔几秒；不同的店同时改
  *  - 每个商品：先读 → 检查能不能改 → 记下原来的 → 提交 → 再读一次核对，没打算改的变了就停
  *  - 软件中途关掉，重开接着做：动手前都先看店里现在是什么，已经改好的不会重复提交
@@ -22,6 +22,7 @@ import {
   judgeEffect,
   mergeEffects,
   missingInfo,
+  REMOVE_MAX,
   sameInfo,
   STOCK_LIMIT,
   type ChangeKind,
@@ -44,6 +45,8 @@ import {
   type InfoPlan,
   type InfoSkip,
   type InfoValues,
+  type RemovedRow,
+  type RemoveEdit,
   type ShelfEdit,
   type SkuChangeInput,
   type SkuEdit,
@@ -60,12 +63,14 @@ import {
 import { buildTitleRewritePrompt, cleanTitle, joinTitle, parseTitleRewrite, splitTitle, TITLE_AI_BATCH, titleProblem } from '../../../shared/storeTitles'
 import { buildDetailPrompt, DETAIL_AI_BATCH, DETAIL_MAX, DETAIL_MAX_HTML, parseDetailRewrite, readDetailText, sameDetail, writeDetailText, type DetailFacts } from '../../../shared/storeDetails'
 import { findBannedWords } from '../../../shared/productLaunch'
+import { compareSheet, SHEET_MAX, type SheetApply, type SheetKind, type SheetLang, type SheetPlan } from '../../../shared/storeSheet'
 import type { StoreProductRow } from '../../../shared/storeProducts'
 import { shopPlatform, type PlatformContext } from '../shop-platforms'
 import { withShopLock } from '../shop-platforms/shopLock'
 import { storeProductsRepo } from '../store-products/repo'
-import { changeDetail, changeShelf, changeSkus, changeTitle, copyProduct, hasDetail, isLogin, noAnswer, stopsShop, type ChangeRun } from './changes'
+import { changeDetail, changeShelf, changeSkus, changeTitle, copyProduct, hasDetail, isLogin, noAnswer, removeProduct, stopsShop, type ChangeRun } from './changes'
 import { storeEditsRepo as repo } from './repo'
+import { readStoreSheet, writeStoreSheet } from './sheet'
 
 type Deps = {
   now: () => number
@@ -203,7 +208,7 @@ async function fillOne(row: InfoEdit, context: PlatformContext) {
 }
 
 /** 补资料和复制要过审核，慢一点；改价格、库存、上下架平台马上生效 */
-const PAUSE: Record<EditKind, number> = { info: 4_000, title: 4_000, detail: 4_000, copy: 4_000, price: 1_500, stock: 1_500, shelf: 2_000 }
+const PAUSE: Record<EditKind, number> = { info: 4_000, title: 4_000, detail: 4_000, copy: 4_000, price: 1_500, stock: 1_500, shelf: 2_000, remove: 2_000 }
 
 async function changeOne(row: StoreEdit, context: PlatformContext) {
   if (isInfoEdit(row)) return await fillOne(row, context)
@@ -230,6 +235,7 @@ async function changeOne(row: StoreEdit, context: PlatformContext) {
   if (row.kind === 'detail') return await changeDetail(row, run)
   if (row.kind === 'shelf') return await changeShelf(row, run)
   if (row.kind === 'copy') return await copyProduct(row, run)
+  if (row.kind === 'remove') return await removeProduct(row, run)
   if (isSkuEdit(row)) return await changeSkus(row, run)
 }
 
@@ -394,9 +400,11 @@ export const storeEditsService = {
     const plan: ChangePlan = { ready: [], skipped: {}, tried: repo.everDone(shelf ? 'shelf' : kind) }
     const reasonToSkip = (product: StoreProductRow): ChangeSkip | undefined => {
       const can = SHOP_PLATFORMS[product.platform]?.capabilities
-      if (!shops.has(product.shopKey) || !(shelf ? can?.shelf : words ? can?.editTitle : can?.editSkus)) return 'platform'
+      if (!shops.has(product.shopKey) || !(kind === 'remove' ? can?.remove : shelf ? can?.shelf : words ? can?.editTitle : can?.editSkus)) return 'platform'
       if (busy.has(product.id)) return 'busy'
       if (product.status === 'unknown') return 'unknown'
+      // 草稿删了能不能找回来没核实过，不在这里删；有修改没完成的先处理完
+      if (kind === 'remove') return product.status === 'draft' ? 'isDraft' : product.status === 'live' || product.status === 'off' ? product.revision : 'review'
       if (kind === 'live') return product.status === 'live' ? 'live' : product.status === 'off' ? undefined : 'notOff'
       if (product.status !== 'live') return 'notLive'
       if (kind === 'off') return undefined
@@ -407,7 +415,7 @@ export const storeEditsService = {
       return undefined
     }
     await eachProduct(input?.ids, (product) => {
-      const reason = reasonToSkip(product) || (plan.ready.length >= (kind === 'detail' ? DETAIL_MAX : EDIT_MAX) ? 'tooMany' : undefined)
+      const reason = reasonToSkip(product) || (plan.ready.length >= (kind === 'detail' ? DETAIL_MAX : kind === 'remove' ? REMOVE_MAX : EDIT_MAX) ? 'tooMany' : undefined)
       if (reason) plan.skipped[reason] = (plan.skipped[reason] || 0) + 1
       else plan.ready.push({ ...planRow(product, shops.get(product.shopKey)!.name), region: shops.get(product.shopKey)!.region })
     })
@@ -416,13 +424,16 @@ export const storeEditsService = {
 
   /** 按预览里确认过的数改：每个规格从多少改成多少都写明，动手前会再和店里核对 */
   async changeSkus(input: SkuChangeInput) {
+    return start(await this.skuRows(input))
+  },
+  async skuRows(input: SkuChangeInput): Promise<SkuEdit[]> {
     const kind = input?.kind
     if (kind !== 'price' && kind !== 'stock') throw new Error('没有说要改什么')
     const wanted = new Map((input.items || []).map((item) => [String(item.id), item.skus || []]))
     const plan = await this.planChange({ ids: [...wanted.keys()], kind })
     const now = deps.now()
     const batchId = randomUUID()
-    const rows = plan.ready.flatMap((row): SkuEdit[] => {
+    return plan.ready.flatMap((row): SkuEdit[] => {
       const names = new Map(row.skus.map((sku) => [sku.skuId, sku.name]))
       const skus = wanted.get(row.id)!.filter((sku) => names.has(sku.skuId)).map((sku) => {
         const value = { skuId: sku.skuId, name: names.get(sku.skuId)!, from: Number(sku.from), to: Number(sku.to), ...(sku.by === undefined ? {} : { by: Number(sku.by) }) }
@@ -432,29 +443,24 @@ export const storeEditsService = {
       }).filter((sku) => (sku.by === undefined ? sku.to !== sku.from : sku.by !== 0))
       return skus.length ? [{ ...newRow(row, batchId, now), kind, currency: row.currency, skus }] : []
     })
-    if (!rows.length) throw new Error('没有要改的')
-    repo.save(rows)
-    kick()
-    return { batchId, count: rows.length }
   },
 
   /** 按预览里确认过的标题改 */
   async changeTitles(input: TitleChangeInput) {
+    return start(await this.titleRows(input))
+  },
+  async titleRows(input: TitleChangeInput): Promise<TitleEdit[]> {
     const wanted = new Map((input?.items || []).map((item) => [String(item.id), item]))
     const plan = await this.planChange({ ids: [...wanted.keys()], kind: 'title' })
     const batchId = randomUUID()
     const now = deps.now()
-    const rows = plan.ready.flatMap((row): TitleEdit[] => {
+    return plan.ready.flatMap((row): TitleEdit[] => {
       const item = wanted.get(row.id)!
       const to = cleanTitle(item.to)
       if (to === String(item.from)) return []
       if (titleProblem(to, row.region || '')) throw new Error(`标题要 25 到 255 个字符，不能有中文：${to.slice(0, 60)}`)
       return [{ ...newRow(row, batchId, now), kind: 'title', from: String(item.from), to }]
     })
-    if (!rows.length) throw new Error('没有要改的')
-    repo.save(rows)
-    kick()
-    return { batchId, count: rows.length }
   },
 
   /** AI 重写一小批标题：开头编号和末尾款号不给 AI 看，写完原样接回去。只给建议，不改店铺 */
@@ -574,6 +580,79 @@ export const storeEditsService = {
     return { batchId, count: plan.ready.length }
   },
 
+  /* ---- 删除、恢复 ---- */
+
+  async remove(input: { ids: string[] }) {
+    const plan = await this.planChange({ ids: input?.ids, kind: 'remove' })
+    if (!plan.ready.length) throw new Error('选中的商品里没有能删除的')
+    const batchId = randomUUID()
+    const now = deps.now()
+    return start(plan.ready.map((row): RemoveEdit => ({ ...newRow(row, batchId, now), kind: 'remove', to: 'gone' })))
+  },
+
+  /** 一个店里已经删除的商品，直接问平台：在商家后台删的也在里面 */
+  async removed(input: { shopKey: string }): Promise<RemovedRow[]> {
+    const shop = (await deps.shops()).find((item) => item.shopKey === input?.shopKey)
+    if (!shop) throw new Error('先选一个店铺')
+    const adapter = shopPlatform(platformOf(shop))
+    const rows = await deps.session(shop, adapter.editPaths, (session) => adapter.readRemoved(contextOf(shop, session))).catch((error) => { throw new Error(reasonOf(error)) })
+    const busy = busyProducts()
+    return rows.map((row) => (busy.has(storeProductId(adapter.id, shop.shopKey, row.productId)) ? { ...row, busy: true } : row))
+  },
+
+  async bringBack(input: { shopKey: string; items: Array<Pick<RemovedRow, 'productId' | 'title' | 'thumb'>> }) {
+    const shop = (await deps.shops()).find((item) => item.shopKey === input?.shopKey)
+    if (!shop) throw new Error('先选一个店铺')
+    const platform = platformOf(shop)
+    const busy = busyProducts()
+    const batchId = randomUUID()
+    const now = deps.now()
+    const items = new Map((input.items || []).map((item) => [text(item.productId), item]))
+    return start([...items].filter(([productId]) => productId && !busy.has(storeProductId(platform, shop.shopKey, productId))).slice(0, REMOVE_MAX)
+      .map(([productId, item]): RemoveEdit => ({ id: randomUUID(), batchId, platform, shopKey: shop.shopKey, productId, title: text(item.title), thumb: text(item.thumb), status: 'queued', createdAt: now, updatedAt: now, kind: 'remove', to: 'back' })))
+  },
+
+  /* ---- Excel 批量改 ---- */
+
+  /** 导出成表格：一个规格一行 */
+  async sheet(input: { ids: string[]; lang?: SheetLang }) {
+    const ids = [...new Set((input?.ids || []).map(String))]
+    if (ids.length > SHEET_MAX) throw new Error(`一次最多导出 ${SHEET_MAX} 个商品，先筛选一下再导出`)
+    const products: StoreProductRow[] = []
+    await eachProduct(ids, (product) => { if (product.skus.length && product.status !== 'draft') products.push(product) })
+    if (!products.length) throw new Error('没有能导出的商品')
+    return { data: writeStoreSheet(products, input.lang === 'en' || input.lang === 'vi' ? input.lang : 'zh'), count: products.length }
+  },
+
+  /** 看导进来的表格改了哪些；只看本机，不改店铺 */
+  async planSheet(input: { file: string; data: Buffer }): Promise<SheetPlan> {
+    const { lines, origins } = readStoreSheet(input.data)
+    const shops = new Map((await deps.shops()).map((shop) => [shop.shopKey, { name: shop.name, region: shop.region }]))
+    const products = new Map<string, StoreProductRow>()
+    await eachProduct(origins.map((origin) => origin.id), (product) => products.set(product.id, product))
+    const { items, problems } = compareSheet(lines, origins, products, shops)
+    const skipped: SheetPlan['skipped'] = []
+    let tried = true
+    const allow = async (kind: SheetKind) => {
+      const ids = items.filter((item) => (kind === 'title' ? item.newTitle : item[kind].length)).map((item) => item.id)
+      const plan = await this.planChange({ ids, kind })
+      if (ids.length && !plan.tried) tried = false
+      for (const [reason, count] of Object.entries(plan.skipped)) skipped.push({ kind, reason: reason as ChangeSkip, count: count! })
+      return new Set(plan.ready.map((row) => row.id))
+    }
+    const [price, stock, title] = [await allow('price'), await allow('stock'), await allow('title')]
+    const usable = items.map((item) => ({ ...item, newTitle: title.has(item.id) ? item.newTitle : undefined, price: price.has(item.id) ? item.price : [], stock: stock.has(item.id) ? item.stock : [] }))
+    return { file: input.file, tried, problems, skipped, items: usable.filter((item) => item.newTitle || item.price.length || item.stock.length) }
+  },
+
+  /** 按预览里看过的改：价格、库存马上生效，先做；标题要审核，审核期间别的改不了，放最后 */
+  async applySheet(input: SheetApply) {
+    const items = input?.items || []
+    const skus = (kind: 'price' | 'stock') => this.skuRows({ kind, items: items.filter((item) => item[kind]?.length).map((item) => ({ id: item.id, skus: item[kind].map(({ skuId, from, to }) => ({ skuId, from, to })) })) })
+    const rows = [...await skus('price'), ...await skus('stock'), ...await this.titleRows({ items: items.filter((item) => item.newTitle).map((item) => ({ id: item.id, from: item.title, to: item.newTitle! })) })]
+    return { ...start(rows), count: new Set(rows.map(rowId)).size }
+  },
+
   /* ---- 复制到别的店 ---- */
 
   /** 能复制到哪些店：同一个平台、同一个国家的别的店 */
@@ -665,6 +744,7 @@ export const storeEditsService = {
         at: rows[0].createdAt,
         restores: Boolean(rows[0].restores),
         ...(rows[0].kind === 'shelf' ? { shelf: rows[0].to } : {}),
+        ...(rows[0].kind === 'remove' ? { place: rows[0].to } : {}),
         ...(rows[0].kind === 'copy' ? { mode: rows[0].mode, fromShops: [...new Set(rows.map((row) => nameOf((row as CopyEdit).source.shopKey)).filter(Boolean))] } : {}),
         // 平台不许把必填资料清空：原来就有、被改掉的才能改回去
         canRestore: rows.some(restorable),
@@ -814,6 +894,14 @@ export const storeEditsService = {
   },
 }
 
+/** 排进队列，马上开始做 */
+function start(rows: StoreEdit[]) {
+  if (!rows.length) throw new Error('没有要改的')
+  repo.save(rows)
+  kick()
+  return { batchId: rows[0].batchId, count: rows.length }
+}
+
 /** 复制出来的是新商品，不在本机表里，不算「正在改」 */
 const busyProducts = () => new Set(repo.byStatus(['queued', 'running']).filter((row) => row.kind !== 'copy').map(rowId))
 
@@ -830,7 +918,7 @@ const sameMarket = (a: SiShop, b: SiShop) => a.region === b.region && platformOf
 
 const planRow = (product: StoreProductRow, shopName: string): ChangePlanRow => ({
   id: product.id, title: product.title, code: product.codes[0] || '', thumb: product.image?.thumb || '', shopKey: product.shopKey, shopName, currency: product.currency || 'VND',
-  skus: product.skus.map((sku) => ({ skuId: sku.skuId, name: sku.name, price: sku.price, stock: sku.stock, promo: sku.promo })),
+  skus: product.skus.map((sku) => ({ skuId: sku.skuId, name: sku.name, price: sku.price, stock: sku.stock, promo: sku.promo })), sold: product.sold,
 })
 const newRow = (row: ChangePlanRow, batchId: string, now: number) => ({
   id: randomUUID(), batchId, platform: row.id.slice(0, row.id.indexOf(':')) as StoreEdit['platform'], shopKey: row.shopKey, productId: row.id.slice(row.id.lastIndexOf(':') + 1),
@@ -838,8 +926,8 @@ const newRow = (row: ChangePlanRow, batchId: string, now: number) => ({
 })
 
 const infoRestorable = (row: InfoEdit) => row.overwrite && Boolean(row.before) && !missingInfo(row.before!).length && !sameInfo(row.before!, row.values)
-/** 复制出来的是新商品，没有「原来的」可以恢复 */
-const restorable = (row: StoreEdit) => (row.status === 'done' || row.status === 'review') && row.kind !== 'copy' && !((row.kind === 'title' || row.kind === 'detail') && row.status === 'review') && (!isInfoEdit(row) || infoRestorable(row))
+/** 复制出来的是新商品，没有「原来的」可以恢复；恢复回来的不给一键再删 */
+const restorable = (row: StoreEdit) => (row.status === 'done' || row.status === 'review') && row.kind !== 'copy' && !(row.kind === 'remove' && row.to === 'back') && !((row.kind === 'title' || row.kind === 'detail') && row.status === 'review') && (!isInfoEdit(row) || infoRestorable(row))
 /** 改回去要做的修改 */
 function undo(row: StoreEdit): StoreEdit {
   if (isInfoEdit(row)) return { ...row, overwrite: true, values: row.before as InfoValues, before: undefined }
@@ -848,6 +936,7 @@ function undo(row: StoreEdit): StoreEdit {
   if (row.kind === 'price') return { ...row, skus: row.skus.map((sku) => ({ ...sku, from: sku.to, to: sku.from })) }
   // 库存按当时加减了多少倒回去：期间卖出的不会又加回来
   if (row.kind === 'stock') return { ...row, skus: row.skus.map((sku) => ({ ...sku, from: sku.to, to: sku.from, by: sku.from - sku.to })) }
+  if (row.kind === 'remove') return { ...row, to: 'back' as const }
   if (row.kind === 'shelf') return { ...row, to: row.to === 'live' ? ('off' as const) : ('live' as const) }
   return row
 }

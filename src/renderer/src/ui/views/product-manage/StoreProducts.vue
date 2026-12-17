@@ -2,19 +2,22 @@
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowDown, ArrowUp, Check, ChevronDown, ClipboardCheck, ExternalLink, GitCompareArrows, ImagePlus, LayoutGrid, List, LoaderCircle, Plus, RefreshCcw, Rows3, Search, Store, X } from 'lucide-vue-next'
+import { ArrowDown, ArrowUp, Check, ChevronDown, ClipboardCheck, Ellipsis, ExternalLink, FileDown, FileUp, GitCompareArrows, ImagePlus, LayoutGrid, List, LoaderCircle, Plus, RefreshCcw, Rows3, Search, Store, Trash2, X } from 'lucide-vue-next'
 import { SHOP_PLATFORMS } from '../../../../../shared/shopPlatform'
 import { STORE_FILTERS, STORE_SORTS, type StoreCounts, type StoreFilter, type StoreProductRow, type StoreQuery, type StoreShop, type StoreSort, type StyleCell, type StyleListRow } from '../../../../../shared/storeProducts'
 import { freshnessText, friendlyStageError, friendlySyncError } from '../../../../../shared/sellerSyncText'
 import { useSyncWatcher } from '../shops/useSyncWatcher'
 import type { ChangeKind } from '../../../../../shared/storeEdits'
+import type { SheetLang, SheetPlan } from '../../../../../shared/storeSheet'
 import ChangeDialog from './ChangeDialog.vue'
 import CopyDialog from './CopyDialog.vue'
 import DetailDialog from './DetailDialog.vue'
 import TitleDialog from './TitleDialog.vue'
 import FillInfoDialog from './FillInfoDialog.vue'
 import PlatformMark from './PlatformMark.vue'
+import RemovedDialog from './RemovedDialog.vue'
 import SelectionPanel from './SelectionPanel.vue'
+import SheetDialog from './SheetDialog.vue'
 import StoreDetail from './StoreDetail.vue'
 import StoreIdentity from './StoreIdentity.vue'
 import { backdrop, countText, currencyOfRegion, GOODS_VIEWS, messageOf, picturesOf, priceText, shortCount, type GoodsView } from './goods'
@@ -243,7 +246,33 @@ async function fillAll() {
 /* ---- 改标题、改详情、改价格、改库存、上下架、复制到别的店 ---- */
 const changing = ref<{ kind: ChangeKind; ids: string[] } | null>(null)
 const copying = ref<string[]>([])
+/* ---- 更多：Excel 批量改、已删除的商品 ---- */
+const moreMenu = ref(false)
+const sheet = ref<SheetPlan | null>(null)
+const removedOpen = ref(false)
+const sheeting = ref(false)
+/** 选了商品就导出选中的，没选就导出现在列出来的 */
+const exportCount = computed(() => picked.value.size || total.value)
+async function useSheet(work: () => Promise<void>) {
+  moreMenu.value = false
+  if (sheeting.value) return
+  sheeting.value = true
+  error.value = ''
+  try { await work() } catch (cause) { error.value = messageOf(cause) } finally { sheeting.value = false }
+}
+const exportSheet = () => useSheet(async () => {
+  const ids = picked.value.size ? pickedIds.value : await api.ids(fullQuery())
+  const result = await window.api.storeEdits.exportSheet({ ids, lang: locale.value.slice(0, 2) as SheetLang })
+  if (result) say(k('sheet.exported', { count: countText(result.count, locale.value) }))
+})
+const importSheet = () => useSheet(async () => { sheet.value = await window.api.storeEdits.importSheet() })
+function openRemoved() {
+  moreMenu.value = false
+  removedOpen.value = true
+}
 function editsStarted() {
+  sheet.value = null
+  removedOpen.value = false
   filling.value = []
   changing.value = null
   copying.value = []
@@ -361,7 +390,7 @@ function onKey(event: KeyboardEvent) {
   }
   if (ctrl || event.altKey) return
   if (event.key === '/') { event.preventDefault(); searchBox.value?.focus(); return }
-  if (event.key === 'Escape') { if (shopMenu.value) shopMenu.value = false; else clearSelection(); return }
+  if (event.key === 'Escape') { if (shopMenu.value || moreMenu.value) shopMenu.value = moreMenu.value = false; else clearSelection(); return }
   const move = { ArrowDown: perRow.value, ArrowUp: -perRow.value, ArrowRight: view.value === 'grid' ? 1 : 0, ArrowLeft: view.value === 'grid' ? -1 : 0 }[event.key]
   if (move) {
     if (!total.value) return
@@ -377,7 +406,9 @@ function onKey(event: KeyboardEvent) {
   if (event.key === 'Enter') { const [id] = idsOf(row); if (id) open(id) }
 }
 function onPointer(event: PointerEvent) {
-  if (shopMenu.value && !(event.target as HTMLElement).closest('.gd__pick')) shopMenu.value = false
+  const menu = (event.target as HTMLElement).closest('.gd__pick')
+  if (shopMenu.value && (!menu || menu.classList.contains('is-more'))) shopMenu.value = false
+  if (moreMenu.value && !menu?.classList.contains('is-more')) moreMenu.value = false
 }
 const clock = setInterval(() => { now.value = Date.now() }, 30_000)
 onMounted(async () => {
@@ -429,6 +460,15 @@ onBeforeUnmount(() => {
           <button type="button" :class="{ 'is-on': view === 'style' }" :aria-pressed="view === 'style'" data-testid="goods-view-style" @click="view = 'style'"><Rows3 :size="15" />{{ k('view.style') }}</button>
         </div>
         <button type="button" class="vg-btn gd__sync" :disabled="syncing || !shops.length" :title="freshness" data-testid="goods-sync" @click="syncNow"><RefreshCcw :size="14" :class="{ 'vg-spin': syncing }" />{{ syncing ? k('syncing') : k('sync') }}</button>
+        <div v-if="shops.length" class="gd__pick is-more">
+          <button type="button" aria-haspopup="menu" :aria-expanded="moreMenu" :title="k('more')" :aria-label="k('more')" data-testid="goods-more" @click="moreMenu = !moreMenu"><LoaderCircle v-if="sheeting" :size="16" class="vg-spin" /><Ellipsis v-else :size="16" /></button>
+          <div v-if="moreMenu" class="gd__menu" role="menu">
+            <h6>{{ k('sheet.menu') }}</h6>
+            <button type="button" role="menuitem" :disabled="!exportCount || sheeting" data-testid="goods-export" @click="exportSheet"><FileDown :size="15" /><span>{{ k(picked.size ? 'sheet.exportPicked' : 'sheet.exportAll', { count: countText(exportCount, locale) }) }}</span></button>
+            <button type="button" role="menuitem" :disabled="sheeting" data-testid="goods-import" @click="importSheet"><FileUp :size="15" /><span>{{ k('sheet.import') }}</span></button>
+            <button type="button" role="menuitem" class="gd__manage" data-testid="goods-removed" @click="openRemoved"><Trash2 :size="15" /><span>{{ k('removed.title') }}</span></button>
+          </div>
+        </div>
       </div>
 
       <div v-if="error" class="vg-notice vg-notice--danger" role="alert"><span>{{ error }}</span><button type="button" class="vg-btn vg-btn--xs vg-btn--ghost" @click="error = ''">{{ t('shops.dismiss') }}</button></div>
@@ -535,6 +575,8 @@ onBeforeUnmount(() => {
     <TitleDialog v-if="changing?.kind === 'title'" :ids="changing.ids" @close="changing = null" @started="editsStarted" />
     <DetailDialog v-else-if="changing?.kind === 'detail'" :ids="changing.ids" @close="changing = null" @started="editsStarted" />
     <ChangeDialog v-else-if="changing" :ids="changing.ids" :kind="changing.kind" @close="changing = null" @started="editsStarted" />
+    <SheetDialog v-if="sheet" :plan="sheet" @close="sheet = null" @started="editsStarted" />
+    <RemovedDialog v-if="removedOpen" :shops="shops" :shop-key="shopKey" @close="removedOpen = false" @started="editsStarted" />
     <CopyDialog v-if="copying.length" :ids="copying" @close="copying = []" @started="editsStarted" />
     <Transition name="gd-toast"><div v-if="notice" class="gd__toast" role="status">{{ notice }}</div></Transition>
   </div>

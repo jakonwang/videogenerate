@@ -20,9 +20,9 @@ export const INFO_MAX_LENGTH = 300
 export type EditStatus = 'queued' | 'running' | 'review' | 'done' | 'failed' | 'stopped' | 'restored'
 export const EDIT_STATUSES: EditStatus[] = ['queued', 'running', 'review', 'done', 'failed', 'stopped', 'restored']
 
-/** info 补资料；title 改标题；detail 改详情文字；price 改价格；stock 改库存；shelf 上下架；copy 复制到别的店 */
-export type EditKind = 'info' | 'title' | 'detail' | 'price' | 'stock' | 'shelf' | 'copy'
-export const EDIT_KINDS: EditKind[] = ['info', 'title', 'detail', 'price', 'stock', 'shelf', 'copy']
+/** info 补资料；title 改标题；detail 改详情文字；price 改价格；stock 改库存；shelf 上下架；copy 复制到别的店；remove 删除、恢复商品 */
+export type EditKind = 'info' | 'title' | 'detail' | 'price' | 'stock' | 'shelf' | 'copy' | 'remove'
+export const EDIT_KINDS: EditKind[] = ['info', 'title', 'detail', 'price', 'stock', 'shelf', 'copy', 'remove']
 
 /** 每种修改都有的；一个商品一行，存在本机数据库里 */
 type EditBase = {
@@ -60,10 +60,12 @@ export type TitleEdit = EditBase & { kind: 'title'; from: string; to: string }
 /** from、to 是整段 HTML，图片都在里面 */
 export type DetailEdit = EditBase & { kind: 'detail'; from: string; to: string }
 export type ShelfEdit = EditBase & { kind: 'shelf'; to: 'live' | 'off' }
+/** gone 删除；back 从「已删除」里恢复 */
+export type RemoveEdit = EditBase & { kind: 'remove'; to: 'gone' | 'back' }
 /** shopKey 是复制到哪个店，productId 是新建出来的商品（建好之前是空的） */
 export type CopyEdit = EditBase & { kind: 'copy'; source: { shopKey: string; productId: string }; codes: string[]; mode: CopyMode; stock: number; rule?: PriceRule }
 export type CopyMode = 'draft' | 'live'
-export type StoreEdit = InfoEdit | TitleEdit | DetailEdit | SkuEdit | ShelfEdit | CopyEdit
+export type StoreEdit = InfoEdit | TitleEdit | DetailEdit | SkuEdit | ShelfEdit | CopyEdit | RemoveEdit
 export const editKindOf = (row: { kind?: EditKind }): EditKind => row.kind || 'info'
 export const isInfoEdit = (row: StoreEdit): row is InfoEdit => editKindOf(row) === 'info'
 export const isSkuEdit = (row: StoreEdit): row is SkuEdit => row.kind === 'price' || row.kind === 'stock'
@@ -100,12 +102,17 @@ export const STOCK_LIMIT = 999_999
 export type StockRule = { mode: 'set' | 'add'; value: number }
 export const applyStockRule = (stock: number, rule: StockRule) => Math.min(STOCK_LIMIT, Math.max(0, Math.round(rule.mode === 'set' ? rule.value : stock + rule.value)))
 
-export type ChangeKind = 'title' | 'detail' | 'price' | 'stock' | 'live' | 'off'
-export type ChangeSkip = 'notLive' | 'notOff' | 'live' | 'review' | 'draft' | 'unknown' | 'platform' | 'busy' | 'noPrice' | 'info' | 'tooMany'
+export type ChangeKind = 'title' | 'detail' | 'price' | 'stock' | 'live' | 'off' | 'remove'
+/** 删除不容易反悔，一次少删一些 */
+export const REMOVE_MAX = 100
+export type ChangeSkip = 'isDraft' | 'notLive' | 'notOff' | 'live' | 'review' | 'draft' | 'unknown' | 'platform' | 'busy' | 'noPrice' | 'info' | 'tooMany'
 export type ChangeSku = { skuId: string; name: string; price?: number; stock: number; /** 正在做活动：买家现在付的价格 */ promo?: number }
-export type ChangePlanRow = { id: string; title: string; code: string; thumb: string; shopKey: string; shopName: string; region?: string; currency: string; skus: ChangeSku[] }
+export type ChangePlanRow = { id: string; title: string; code: string; thumb: string; shopKey: string; shopName: string; region?: string; currency: string; skus: ChangeSku[]; /** 近 28 天订单 */ sold?: number | null }
 export type ChangePlan = { ready: ChangePlanRow[]; skipped: Partial<Record<ChangeSkip, number>>; tried: boolean }
 export type SkuChangeInput = { kind: 'price' | 'stock'; items: Array<{ id: string; skus: Array<{ skuId: string; from: number; to: number; by?: number }> }> }
+
+/** 店里已经删除的商品 */
+export type RemovedRow = { productId: string; title: string; thumb: string; price?: number; currency?: string; /** 什么时候删的 */ at?: number; /** 正在恢复 */ busy?: boolean }
 
 export type TitleChangeInput = { items: Array<{ id: string; from: string; to: string }> }
 /** want：用户另外想要的，比如「突出送礼」 */
@@ -178,6 +185,8 @@ export type EditBatch = {
   /** 上下架：改成哪一种；复制：存草稿还是直接提交；原来的店 */
   shelf?: 'live' | 'off'
   mode?: CopyMode
+  /** 删除还是恢复 */
+  place?: 'gone' | 'back'
   fromShops?: string[]
   at: number
   shopNames: string[]
