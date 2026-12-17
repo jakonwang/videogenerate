@@ -66,6 +66,7 @@ import { findBannedWords } from '../../../shared/productLaunch'
 import { compareSheet, SHEET_MAX, type SheetApply, type SheetKind, type SheetLang, type SheetPlan } from '../../../shared/storeSheet'
 import type { StoreProductRow } from '../../../shared/storeProducts'
 import { shopPlatform, type PlatformContext } from '../shop-platforms'
+import type { PlatformDetail } from '../shop-platforms/types'
 import { withShopLock } from '../shop-platforms/shopLock'
 import { storeProductsRepo } from '../store-products/repo'
 import { changeDetail, changeShelf, changeSkus, changeTitle, copyProduct, hasDetail, isLogin, noAnswer, removeProduct, stopsShop, type ChangeRun } from './changes'
@@ -813,73 +814,16 @@ export const storeEditsService = {
   },
 
   /** 看审核结果 */
-  async check() {
-    let done = 0
-    let waiting = 0
-    const errors: string[] = []
-    const rows = repo.byStatus(['review'])
-    const shops = await deps.shops()
-    for (const shopKey of new Set(rows.map((row) => row.shopKey))) {
-      const shop = shops.find((item) => item.shopKey === shopKey)
-      if (!shop) continue
-      const mine = rows.filter((row) => row.shopKey === shopKey)
-      const adapter = shopPlatform(mine[0].platform)
-      try {
-        await deps.session(shop, adapter.editPaths, async (session) => {
-          for (const row of mine) {
-            let detail = isInfoEdit(row) ? await adapter.readDetail(contextOf(shop, session), row.productId) : await adapter.readBrief(contextOf(shop, session), row.productId, true)
-            // 列表里没有详情：审核过了再读整份核对
-            if (row.kind === 'detail' && detail.state === 'ready') detail = await adapter.readDetail(contextOf(shop, session), row.productId)
-            if (row.kind === 'shelf' || row.kind === 'copy') {
-              if (detail.state === 'ready') {
-                if (row.kind === 'shelf') storeProductsRepo.patch(rowId(row), { status: 'live' })
-                update(row, { status: 'done', error: row.error })
-                done += 1
-              } else if (detail.status === 'review' || deps.now() - (row.submittedAt || row.updatedAt) < 3600_000) waiting += 1
-              else update(row, { status: 'failed', error: row.kind === 'copy' ? '平台没有通过这个商品，到商家后台看原因' : '平台没有让这个商品上架，到商家后台看原因' })
-              continue
-            }
-            if (row.kind === 'title' || row.kind === 'detail') {
-              if (detail.state === 'ready' && (row.kind === 'title' ? detail.title === row.to : hasDetail(detail.description, row.to))) {
-                storeProductsRepo.patch(rowId(row), { ...(row.kind === 'title' ? { title: row.to } : {}), revision: undefined })
-                update(row, { status: 'done' })
-                done += 1
-              } else if (detail.state === 'review' || deps.now() - (row.submittedAt || row.updatedAt) < 3600_000) waiting += 1
-              else {
-                storeProductsRepo.patch(rowId(row), { revision: detail.state === 'draft' ? 'draft' : undefined })
-                update(row, { status: 'failed', error: `平台没有采用新${row.kind === 'title' ? '标题' : '详情'}，到商家后台看原因` })
-              }
-              continue
-            }
-            if (!isInfoEdit(row)) continue
-            const target = row.overwrite ? row.values : { ...row.values, ...row.before }
-            if (detail.state === 'ready' && sameInfo(detail.info, target)) {
-              // 审核通过后才换上新内容：这时再和提交前比一次，变了就说出来，没提交的先不提交
-              const changed = Boolean(row.guard && row.guard !== printOf(detail.guard))
-              settle(row, detail.info, changed ? '资料补上了，但有商品的标题、价格、规格、图片或其他资料和提交前不一样。如果不是你自己改的，到商家后台看一眼' : undefined)
-              if (changed) for (const next of repo.byStatus(['queued'])) if (next.shopKey === shopKey) update(next, { status: 'stopped', error: '前面有商品审核后和提交前不一样，先停下来了，这个没动' })
-              done += 1
-            }
-            // 刚提交的可能还没显示出来，过一小时还没有才算没通过
-            else if (detail.state === 'review' || deps.now() - (row.submittedAt || row.updatedAt) < 3600_000) waiting += 1
-            else {
-              storeProductsRepo.patch(rowId(row), { revision: detail.state === 'draft' ? 'draft' : undefined })
-              update(row, { status: 'failed', error: detail.state === 'closed' ? '这个商品现在没在售，到商家后台看原因' : '平台没有采用这次修改，到商家后台看原因' })
-            }
-          }
-        })
-      } catch (error) {
-        waiting += mine.length
-        errors.push(`${shop.name}：${reasonOf(error)}`)
-      }
-    }
-    const swaps = await deps.checkSwaps().catch((error) => { errors.push(reasonOf(error)); return { done: 0, waiting: 0 } })
-    return { done: done + swaps.done, waiting: waiting + swaps.waiting, errors: [...new Set(errors)] }
+  /** 看审核结果。自动检查和手动点同时来时，共用同一次 */
+  check() {
+    checking ||= runCheck().finally(() => { checking = null })
+    return checking
   },
 
   /** 软件重新打开：没做完的接着做 */
   resume() {
     kick()
+    scheduleAutoCheck()
   },
   async idle() {
     while (busyShops.size) await Promise.all(busyShops.values())
@@ -892,6 +836,104 @@ export const storeEditsService = {
   syncApply(rows: StoreEdit[]) {
     if (Array.isArray(rows) && rows.length) repo.save(rows.filter((row) => row?.id && row.batchId && (row.productId || row.kind === 'copy') && !['queued', 'running'].includes(row.status)))
   },
+}
+
+let checking: Promise<{ done: number; waiting: number; errors: string[]; verify: Array<{ shopKey: string; name: string }> }> | null = null
+/** 每次每个店最多单独读这么多个商品详情：读多了 TikTok 会要求拖滑块，剩下的下次接着查 */
+const DETAIL_READS_PER_CHECK = 30
+async function runCheck() {
+  let done = 0
+  let waiting = 0
+  const errors: string[] = []
+  /** 要拖滑块的店：界面上给按钮，让用户打开商家后台自己拖（软件不替人过验证） */
+  const verify: Array<{ shopKey: string; name: string }> = []
+  const rows = repo.byStatus(['review'])
+  const shops = await deps.shops()
+  for (const shopKey of new Set(rows.map((row) => row.shopKey))) {
+    const shop = shops.find((item) => item.shopKey === shopKey)
+    if (!shop) continue
+    const mine = rows.filter((row) => row.shopKey === shopKey)
+    const adapter = shopPlatform(mine[0].platform)
+    let checked = 0
+    try {
+      await deps.session(shop, adapter.editPaths, async (session) => {
+        const context = contextOf(shop, session)
+        // 先一次读完商品列表看审核状态，只有审核过了、要核对内容的才单独读详情（以前一个个读，几百个会触发滑块，一直查不完）
+        const briefs = adapter.readBriefs ? await adapter.readBriefs(context).catch(() => null) : null
+        let reads = 0
+        const full = async (productId: string) => {
+          if (reads >= DETAIL_READS_PER_CHECK) return null
+          reads += 1
+          return await adapter.readDetail(context, productId)
+        }
+        for (const row of mine) {
+          const brief = briefs?.get(row.productId)
+          let detail: PlatformDetail | null
+          if (brief && brief.state !== 'ready') detail = brief
+          else if (row.kind === 'title' || row.kind === 'shelf' || row.kind === 'copy') detail = brief || (reads < DETAIL_READS_PER_CHECK ? (reads += 1, await adapter.readBrief(context, row.productId, true)) : null)
+          else detail = await full(row.productId)
+          checked += 1
+          // 这次读不过来的：算还在审核，下次接着查
+          if (!detail) { waiting += 1; continue }
+          if (row.kind === 'shelf' || row.kind === 'copy') {
+            if (detail.state === 'ready') {
+              if (row.kind === 'shelf') storeProductsRepo.patch(rowId(row), { status: 'live' })
+              update(row, { status: 'done', error: row.error })
+              done += 1
+            } else if (detail.status === 'review' || deps.now() - (row.submittedAt || row.updatedAt) < 3600_000) waiting += 1
+            else update(row, { status: 'failed', error: row.kind === 'copy' ? '平台没有通过这个商品，到商家后台看原因' : '平台没有让这个商品上架，到商家后台看原因' })
+            continue
+          }
+          if (row.kind === 'title' || row.kind === 'detail') {
+            if (detail.state === 'ready' && (row.kind === 'title' ? detail.title === row.to : hasDetail(detail.description, row.to))) {
+              storeProductsRepo.patch(rowId(row), { ...(row.kind === 'title' ? { title: row.to } : {}), revision: undefined })
+              update(row, { status: 'done' })
+              done += 1
+            } else if (detail.state === 'review' || deps.now() - (row.submittedAt || row.updatedAt) < 3600_000) waiting += 1
+            else {
+              storeProductsRepo.patch(rowId(row), { revision: detail.state === 'draft' ? 'draft' : undefined })
+              update(row, { status: 'failed', error: `平台没有采用新${row.kind === 'title' ? '标题' : '详情'}，到商家后台看原因` })
+            }
+            continue
+          }
+          if (!isInfoEdit(row)) continue
+          const target = row.overwrite ? row.values : { ...row.values, ...row.before }
+          if (detail.state === 'ready' && sameInfo(detail.info, target)) {
+            // 审核通过后才换上新内容：这时再和提交前比一次，变了就说出来，没提交的先不提交
+            const changed = Boolean(row.guard && row.guard !== printOf(detail.guard))
+            settle(row, detail.info, changed ? '资料补上了，但有商品的标题、价格、规格、图片或其他资料和提交前不一样。如果不是你自己改的，到商家后台看一眼' : undefined)
+            if (changed) for (const next of repo.byStatus(['queued'])) if (next.shopKey === shopKey) update(next, { status: 'stopped', error: '前面有商品审核后和提交前不一样，先停下来了，这个没动' })
+            done += 1
+          }
+          // 刚提交的可能还没显示出来，过一小时还没有才算没通过
+          else if (detail.state === 'review' || deps.now() - (row.submittedAt || row.updatedAt) < 3600_000) waiting += 1
+          else {
+            storeProductsRepo.patch(rowId(row), { revision: detail.state === 'draft' ? 'draft' : undefined })
+            update(row, { status: 'failed', error: detail.state === 'closed' ? '这个商品现在没在售，到商家后台看原因' : '平台没有采用这次修改，到商家后台看原因' })
+          }
+        }
+      })
+    } catch (error) {
+      // 中途读不下去（比如要拖滑块）：已经查过的结果保留，没查到的算还在审核
+      waiting += mine.length - checked
+      if (/NEEDS_VERIFY/.test(String((error as Error)?.message))) verify.push({ shopKey, name: shop.name })
+      else errors.push(`${shop.name}：${reasonOf(error)}`)
+    }
+  }
+  const swaps = await deps.checkSwaps().catch((error) => { errors.push(reasonOf(error)); return { done: 0, waiting: 0 } })
+  return { done: done + swaps.done, waiting: waiting + swaps.waiting, errors: [...new Set(errors)], verify }
+}
+
+/** 软件开着就自动查审核结果：打开 3 分钟后查一次，之后每 30 分钟一次，没有审核中的就不查 */
+let autoTimer: ReturnType<typeof setTimeout> | null = null
+function scheduleAutoCheck(delay = 3 * 60_000) {
+  if (autoTimer || process.env.VG_E2E === '1') return
+  autoTimer = setTimeout(async () => {
+    autoTimer = null
+    try { if (repo.byStatus(['review']).length) await storeEditsService.check() } catch (error) { console.warn('[store-edits] auto check failed', error) }
+    scheduleAutoCheck(30 * 60_000)
+  }, delay)
+  autoTimer.unref?.()
 }
 
 /** 排进队列，马上开始做 */

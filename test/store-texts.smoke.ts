@@ -106,7 +106,7 @@ async function main() {
   assert.deepEqual(puts, [{ product_name: fresh }], '只带标题')
   assert.deepEqual([product('1').title, product('1').revision], [title('1'), 'review'], '没过审，买家看到的还是原来的')
   assert.equal((await service.records()).batches[0].canRestore, false, '审核中不能恢复')
-  assert.deepEqual(await service.check(), { done: 0, waiting: 1, errors: [] })
+  assert.deepEqual(await service.check(), { done: 0, waiting: 1, errors: [], verify: [] })
   approve('1')
   assert.equal((await service.check()).done, 1)
   const version = storeProductsRepo.version()

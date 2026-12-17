@@ -312,6 +312,11 @@ export const tiktokAdapter: ShopPlatformAdapter = {
     return { ...tiktokDetail(found.product), brief: true }
   },
 
+  async readBriefs(context) {
+    const { products } = await readTab(context, TAB_ALL)
+    return new Map(products.map(({ product }) => [text(product.product_id), { ...tiktokDetail(product), brief: true }]))
+  },
+
   async infoChoices(context, productId, lang) {
     const categoryId = categoryOf(await readRaw(context, productId))
     const origin = (await attributesOf(context, categoryId, listingLang(lang))).find((item) => VN_REQUIRED[item.id] === 'origin')

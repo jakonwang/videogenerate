@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { ArrowRight, ChevronDown, History, LoaderCircle, RefreshCcw, RotateCcw, Square, Undo2 } from 'lucide-vue-next'
+import { ArrowRight, ChevronDown, ExternalLink, History, LoaderCircle, RefreshCcw, RotateCcw, ShieldAlert, Square, Undo2 } from 'lucide-vue-next'
 import { INFO_KEYS, type EditBatch, type EditRecordRow, type EditStatus } from '../../../../../shared/storeEdits'
 import ImageEffect from './ImageEffect.vue'
 import { countText, hideBroken, messageOf, priceText } from './goods'
@@ -49,8 +49,14 @@ async function act(name: string, work: () => Promise<string | void>) {
     await load()
   }
 }
+/** 查审核结果时碰到滑块的店：用户打开商家后台自己拖，拖完再查 */
+const verifyShops = ref<Array<{ shopKey: string; name: string }>>([])
+async function openVerify(shopKey: string) {
+  try { await window.api.sellerInventory.openSellerCenter(shopKey) } catch (cause) { error.value = messageOf(cause) }
+}
 const check = () => act('check', async () => {
-  const { done, waiting, errors } = await api.check()
+  const { done, waiting, errors, verify } = await api.check()
+  verifyShops.value = verify || []
   if (errors.length) error.value = errors.join('；')
   return k('checked', { done, waiting })
 })
@@ -119,6 +125,12 @@ const openGoods = (row: EditRecordRow) => void router.push({ query: { item: row.
     </div>
     <div v-if="error" class="vg-notice vg-notice--danger" role="alert"><span>{{ error }}</span></div>
     <div v-if="notice" class="vg-notice vg-notice--accent" role="status"><span>{{ notice }}</span></div>
+    <div v-for="shop in verifyShops" :key="shop.shopKey" class="vg-notice vg-notice--warning rec__verify" role="alert" data-testid="rec-verify">
+      <ShieldAlert :size="16" />
+      <span>{{ k('verify', { shop: shop.name }) }}</span>
+      <button type="button" class="vg-btn vg-btn--sm vg-btn--primary" @click="openVerify(shop.shopKey)"><ExternalLink :size="13" />{{ k('verifyOpen') }}</button>
+      <button type="button" class="vg-btn vg-btn--sm" :disabled="Boolean(busy)" @click="check">{{ k('verifyDone') }}</button>
+    </div>
 
     <article v-for="batch in batches" :key="batch.id" class="rec__item" data-testid="rec-batch">
       <header>
@@ -168,6 +180,8 @@ const openGoods = (row: EditRecordRow) => void router.push({ query: { item: row.
 </template>
 
 <style scoped>
+.rec__verify { align-items: center; }
+.rec__verify > span { flex: 1; min-width: 200px; }
 .rec { container: records / inline-size; display: flex; flex-direction: column; gap: 12px; }
 .rec__bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 32px; }
 .rec small { color: var(--theme-text-muted); font-size: 12.5px; }

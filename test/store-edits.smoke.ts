@@ -95,7 +95,12 @@ async function main() {
   assert.deepEqual(sent.body.products_optimized[0].product_properties.map((item: any) => [item.id, item.values[0].id, item.values[0].name, item.values[0].is_custom]), [['100500', '5', 'Bạc', undefined], ['100149', '1000850', 'Trung Quốc', undefined], ['101489', '2', 'YIWU', true], ['101490', '3', 'Nghĩa Ô', true]])
   assert.deepEqual(statuses(batch.batchId), ['review'])
   assert.equal(storeProductsRepo.get([id('1')])[0].revision, 'review')
-  assert.equal((await service.check()).waiting, 1)
+  {
+    const reads = () => calls.filter((call) => call.path.endsWith('/product/get')).length
+    const before = reads()
+    assert.equal((await service.check()).waiting, 1)
+    assert.equal(reads(), before, '还在审核的：看一遍商品列表就知道，不逐个读详情（读多了要拖滑块）')
+  }
   approve('1')
   assert.equal((await service.check()).done, 1)
   assert.deepEqual(statuses(batch.batchId), ['done'])

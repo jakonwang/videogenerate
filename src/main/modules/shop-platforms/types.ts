@@ -66,6 +66,8 @@ export type ShopPlatformAdapter = {
    * 刚改过的库存可能慢几秒，所以改库存不用它。statusOnly：规格不全也行
    */
   readBrief(context: PlatformContext, productId: string, statusOnly?: boolean): Promise<PlatformDetail>
+  /** 店里全部商品的简要状态（标题、审核状态），一次读完列表，不逐个读详情；查审核结果先用它 */
+  readBriefs?(context: PlatformContext): Promise<Map<string, PlatformDetail>>
   /** 补资料可以选什么、店里以前填的是什么 */
   infoChoices(context: PlatformContext, productId: string, lang: string): Promise<InfoChoices>
   /** 提交补好的资料；原来的其他资料原样带上 */

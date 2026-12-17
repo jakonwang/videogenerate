@@ -1065,7 +1065,7 @@ const api = {
     stop: (batchId: string) => ipcRenderer.invoke('storeEdits:stop', batchId) as Promise<{ count: number }>,
     retry: (batchId: string) => ipcRenderer.invoke('storeEdits:retry', batchId) as Promise<{ count: number }>,
     restore: (input: { batchId: string; productId?: string }) => ipcRenderer.invoke('storeEdits:restore', input) as Promise<{ done: number; failed: Array<{ title: string; error: string }> }>,
-    check: () => ipcRenderer.invoke('storeEdits:check') as Promise<{ done: number; waiting: number; errors: string[] }>,
+    check: () => ipcRenderer.invoke('storeEdits:check') as Promise<{ done: number; waiting: number; errors: string[]; verify: Array<{ shopKey: string; name: string }> }>,
   },
   /** 一键上新 · 品牌模板：批量给商品套整套主图和详情图 */
   brandTemplates: {
