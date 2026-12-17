@@ -173,7 +173,7 @@ onMounted(loadSourcingRuns)
 </script>
 
 <template>
-  <div id="sb-direction" class="sbr sbd" data-testid="sb-direction">
+  <div id="sb-direction" class="sbr sbd-root" data-testid="sb-direction">
     <div class="sbd-sec">
       <div>
         <h2>定方向：你从哪儿切进去</h2>
