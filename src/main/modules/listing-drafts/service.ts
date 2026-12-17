@@ -397,7 +397,7 @@ async function setPublish(draftId: string, shopKey: string, patch: Partial<Listi
 async function runPublish(draft: ListingDraft, shopKey: string) {
   const shop = (await deps.shops()).find((item) => item.shopKey === shopKey)
   if (!shop) return await setPublish(draft.id, shopKey, { status: 'failed', error: '店铺已经删掉了' })
-  if (!listingReady(draft)) return await setPublish(draft.id, shopKey, { status: 'failed', error: '还有必填项没填好，先在上架编辑里补齐' })
+  if (!listingReady(draft)) return await setPublish(draft.id, shopKey, { status: 'failed', error: '还有必填项没填好，先到「上新」第 2 步「编辑资料」里补齐' })
   await setPublish(draft.id, shopKey, { status: 'running', step: 'images', error: undefined })
   try {
     const entry = draft.publishes.find((item) => item.shopKey === shopKey)

@@ -38,13 +38,16 @@ const summary = computed(() => launchSummary({ itemCount: drafts.value.length, m
 const imagePoints = ref<number[]>([])
 const videoPoints = ref<number[]>([])
 const balance = ref<{ balance: number; unlimited: boolean } | null>(null)
+/** 内部版打开了「ChatGPT 订阅优先」：图片和文案多半不扣点，别提示余额不够 */
+declare const __VG_LICENSE_MODE__: string
+const ownFirst = ref(false)
 const estimate = computed(() => launchCostEstimate({ products: drafts.value.length, options: options.value, imagePoints: imagePoints.value, videoPoints: videoPoints.value }))
 const estimateText = computed(() => {
   const { min, max } = estimate.value
   if (min === null || max === null) return ''
   return min === max ? k('pointsAbout', { points: min }) : k('pointsRange', { min, max })
 })
-const short = computed(() => Boolean(balance.value && !balance.value.unlimited && estimate.value.min !== null && balance.value.balance < estimate.value.min))
+const short = computed(() => Boolean(!(ownFirst.value && !estimate.value.videoCalls) && balance.value && !balance.value.unlimited && estimate.value.min !== null && balance.value.balance < estimate.value.min))
 const categories = computed(() => productCategoryOptions(products.value.map((product) => product.type)))
 const canStart = computed(() => drafts.value.length > 0 && !busy.value && (doImages.value || doCopy.value || doVideos.value) && (!doCopy.value || markets.value.length > 0))
 const blockedReason = computed(() => {
@@ -148,6 +151,10 @@ onMounted(async () => {
     videoPoints.value = videos.length ? videos : [pricing.defaults.points.video]
   }
   if (credits?.ok) balance.value = { balance: credits.balance, unlimited: credits.unlimited }
+  if (__VG_LICENSE_MODE__ === 'off') {
+    const own = await window.api.ownAi?.status().catch(() => null)
+    ownFirst.value = Boolean(own?.chatgpt.enabled && own.chatgpt.state.usable)
+  }
 })
 </script>
 
@@ -261,6 +268,7 @@ onMounted(async () => {
           <span>{{ k('estimate') }}</span>
           <b>{{ estimateText }}</b>
           <small v-if="balance">{{ balance.unlimited ? k('balanceUnlimited') : k('balance', { points: balance.balance }) }}<template v-if="short"> · {{ k('balanceShort') }}</template></small>
+          <small v-if="ownFirst" data-testid="launch-own-first">{{ k('ownFirst') }}</small>
         </div>
         <p class="ln__cost"><FileText :size="14" />{{ estimateText && drafts.length ? k(estimate.videoCalls ? 'costDetailLivePhoto' : 'costDetail', { calls: estimate.imageCalls, videos: estimate.videoCalls }) : k('costHint') }}</p>
         <button type="button" class="vg-btn vg-btn--primary vg-btn--lg vg-btn--block" :disabled="!canStart" @click="start"><LoaderCircle v-if="busy" :size="16" class="vg-spin" /><Zap v-else :size="16" />{{ k('start') }}</button>

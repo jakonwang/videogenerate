@@ -1,6 +1,7 @@
 {
   "subtitle": "Dán link sản phẩm 1688 → AI tối ưu tiêu đề, ảnh chính, phân loại, mô tả → kiểm tra rồi đăng lên TikTok Shop",
-  "paneEdit": "Chỉnh sửa sản phẩm",
+  "stepAdd": "Thêm sản phẩm",
+  "paneEdit": "Sửa thông tin",
   "panePublish": "Đăng lên cửa hàng",
   "back1688": "← Quay lại dán link 1688",
   "close": "Đóng",
@@ -38,7 +39,7 @@
   "start": "Thu thập và tối ưu",
   "startHint": "Chạy xong sẽ dừng ở \"Chờ kiểm tra\", chỉ đăng khi bạn xác nhận",
   "queueTitle": "Lô sản phẩm này",
-  "noDrafts": "Chưa có sản phẩm, hãy dán link 1688 ở \"Tạo mới\" trước",
+  "noDrafts": "Chưa có sản phẩm, hãy dán link 1688 ở bước 1 \"Thêm sản phẩm\" trước",
   "status": {
     "running": "AI đang tối ưu",
     "failed": "Có bước thất bại",
@@ -205,7 +206,7 @@
   "zhRetry": "Dịch lại",
   "zhManual": "Tiêu đề đã sửa: bấm Dịch",
   "zhTranslate": "Dịch",
-  "paneBrand": "Mẫu thương hiệu",
+  "paneBrand": "Tạo ảnh hàng loạt",
   "descGroupBrand": "Ảnh mẫu thương hiệu",
   "brand": {
     "kitTitle": "Bộ nhận diện thương hiệu",
@@ -227,7 +228,7 @@
     "fromDraft": "Bản nháp đăng bán",
     "fromUpload": "Tải ảnh lên",
     "fromLibrary": "Kho sản phẩm",
-    "noDrafts": "Chưa có bản nháp. Dán liên kết 1688 ở mục Tạo mới hoặc tải ảnh lên.",
+    "noDrafts": "Chưa có bản nháp. Dán liên kết 1688 ở mục Lên hàng hoặc tải ảnh lên.",
     "dropHint": "Kéo thả hoặc chọn ảnh, mỗi ảnh là một sản phẩm. Nên dùng ảnh đầy đủ, rõ nét, không có hình mờ",
     "libraryHint": "Chọn từ kho, dùng toàn bộ ảnh của sản phẩm để tham chiếu",
     "pickImages": "Chọn ảnh",
@@ -603,7 +604,8 @@
         "price": "Sửa giá",
         "stock": "Sửa tồn kho",
         "live": "Đăng bán lại",
-        "off": "Ngừng bán"
+        "off": "Ngừng bán",
+        "remove": "Xóa"
       },
       "skip": {
         "info": "{count} thiếu thông tin bắt buộc, hãy bổ sung trước",
@@ -616,13 +618,15 @@
         "platform": "{count} thuộc nền tảng chưa hỗ trợ",
         "busy": "{count} đang được sửa",
         "noPrice": "{count} chưa đọc đủ phân loại, mỗi lần Cập nhật sẽ bổ sung thêm",
-        "tooMany": "Còn {count}, làm sau đợt này"
+        "tooMany": "Còn {count}, làm sau đợt này",
+        "isDraft": "{count} là bản nháp, hãy xóa trong trang người bán"
       },
       "hint": {
         "price": "Có hiệu lực ngay, không cần duyệt. Tiêu đề, ảnh và tồn kho giữ nguyên",
         "stock": "Có hiệu lực ngay, không cần duyệt. Giá và ảnh giữ nguyên",
         "live": "Người mua lại thấy và đặt được hàng. Sàn sẽ duyệt trước, thường vài phút",
-        "off": "Người mua không thấy và không đặt được. Muốn đăng bán lại phải chờ sàn duyệt, thường vài phút"
+        "off": "Người mua không thấy và không đặt được. Muốn đăng bán lại phải chờ sàn duyệt, thường vài phút",
+        "remove": "Người mua không thấy nữa. Tạm ngừng bán thì dùng Ngừng bán. Xóa nhầm có thể khôi phục"
       },
       "way": {
         "price": {
@@ -660,7 +664,8 @@
         "price": "Không có sản phẩm nào sửa được giá",
         "stock": "Không có sản phẩm nào sửa được tồn kho",
         "live": "Không có sản phẩm nào đang ngừng bán",
-        "off": "Không có sản phẩm nào đang bán"
+        "off": "Không có sản phẩm nào đang bán",
+        "remove": "Không có sản phẩm nào xóa được"
       },
       "skus": "{count} phân loại",
       "each": "Sửa từng phân loại",
@@ -677,16 +682,20 @@
         "price": "Tôi đã xem giá mới",
         "stock": "Tôi đã xem tồn kho mới",
         "live": "Đồng ý đăng bán lại các sản phẩm này",
-        "off": "Đồng ý ngừng bán các sản phẩm này"
+        "off": "Đồng ý ngừng bán các sản phẩm này",
+        "remove": "Xóa các sản phẩm này"
       },
       "time": "Khoảng {count} phút cho tất cả, chạy nền",
       "all": {
         "price": "Sửa tất cả ({count})",
         "stock": "Sửa tất cả ({count})",
         "live": "Đăng bán tất cả ({count})",
-        "off": "Ngừng bán tất cả ({count})"
+        "off": "Ngừng bán tất cả ({count})",
+        "remove": "Xóa {count}"
       },
-      "first": "Thử 1 sản phẩm"
+      "first": "Thử 1 sản phẩm",
+      "again": "Bấm lần nữa để xóa {count}",
+      "selling": "{count} đơn trong 28 ngày qua"
     },
     "retitle": {
       "hint": "Sàn sẽ duyệt tiêu đề mới, trước đó người mua vẫn thấy tiêu đề cũ. Giá, tồn kho và ảnh giữ nguyên",
@@ -731,7 +740,9 @@
         "off": "Ngừng bán · {count} sản phẩm",
         "copy": "Sao chép sang gian hàng khác · {count} sản phẩm",
         "info": "Bổ sung thông tin · {count} sản phẩm",
-        "images": "Đổi ảnh · {count} sản phẩm"
+        "images": "Đổi ảnh · {count} sản phẩm",
+        "gone": "Đã xóa · {count} sản phẩm",
+        "back": "Khôi phục đã xóa · {count} sản phẩm"
       },
       "undo": {
         "title": "Khôi phục tiêu đề · {count} sản phẩm",
@@ -748,7 +759,8 @@
         "price": "Khôi phục giá",
         "stock": "Khôi phục tồn kho",
         "live": "Ngừng bán lại",
-        "off": "Đăng bán lại"
+        "off": "Đăng bán lại",
+        "gone": "Khôi phục"
       },
       "restoreAsk": {
         "title": "Khôi phục tiêu đề cũ cho \"{name}\"? Sàn sẽ duyệt lại.",
@@ -758,7 +770,8 @@
         "price": "Khôi phục giá cũ cho \"{name}\"? Có hiệu lực ngay.",
         "stock": "Hoàn tác tồn kho cho \"{name}\"? Số đã thêm sẽ bị trừ và ngược lại, hàng đã bán không bị ảnh hưởng.",
         "live": "Ngừng bán lại \"{name}\"?",
-        "off": "Đăng bán lại \"{name}\"?"
+        "off": "Đăng bán lại \"{name}\"?",
+        "gone": "Khôi phục \"{name}\"? Sau khi khôi phục, sản phẩm ở trạng thái ngừng bán, hãy bấm Đăng bán lại để bán."
       },
       "noText": "Không có chữ",
       "hint": "Mọi thay đổi từ phần mềm. Phần lớn có thể khôi phục bằng một lần bấm",
@@ -775,7 +788,7 @@
         "restored": "Đã khôi phục"
       },
       "restoring": "Đang khôi phục {count} sản phẩm",
-      "title": "Lịch sử sửa",
+      "title": "Sửa sản phẩm",
       "check": "Xem kết quả duyệt",
       "checking": "Đang kiểm tra",
       "checked": "{done} đã duyệt, {waiting} đang duyệt",
@@ -889,6 +902,56 @@
       "all": "Sao chép tất cả ({count})",
       "one": "Sao chép",
       "first": "Thử 1 sản phẩm"
+    },
+    "more": "Thêm",
+    "sheet": {
+      "menu": "Sửa tiêu đề, giá, tồn kho bằng Excel",
+      "exportPicked": "Xuất {count} đã chọn",
+      "exportAll": "Xuất {count} đang hiển thị",
+      "exported": "Đã xuất {count} sản phẩm. Sửa, lưu rồi nhập lại tại đây",
+      "import": "Nhập Excel đã sửa",
+      "title": "Nhập Excel đã sửa",
+      "found": "Đã sửa {count} sản phẩm: {what}",
+      "count": {
+        "title": "{count} tiêu đề",
+        "price": "{count} giá",
+        "stock": "{count} tồn kho"
+      },
+      "same": "Không có gì thay đổi so với lúc xuất. Nhớ lưu tệp trước",
+      "nothing": "Không có gì sửa được, xem lý do bên dưới",
+      "titleName": "Tiêu đề",
+      "price": "Giá",
+      "stock": "Tồn kho",
+      "more": "Còn {count}",
+      "problems": "{count} lỗi sẽ không được sửa. Sửa trong tệp rồi nhập lại",
+      "line": "Dòng {line}",
+      "problem": {
+        "row": "Không nhận ra sản phẩm, mã có thể đã bị sửa",
+        "gone": "Sản phẩm hoặc phân loại này không còn trong gian hàng",
+        "twice": "Một sản phẩm có hai tiêu đề khác nhau",
+        "title": "Tiêu đề cần 25 đến 255 ký tự, không có tiếng Trung",
+        "price": "Giá \"{value}\" không hợp lệ, phải lớn hơn 0",
+        "small": "Giá \"{value}\" quá nhỏ. Hãy ghi 99000, không ghi 99.000",
+        "promo": "Giá \"{value}\" không cao hơn giá khuyến mãi đang chạy",
+        "stock": "Tồn kho \"{value}\" không hợp lệ, hãy nhập số nguyên từ 0"
+      },
+      "confirm": "Tôi đã xem thay đổi",
+      "confirmTitle": "Tôi đã xem thay đổi. Tiêu đề mới sẽ được duyệt",
+      "all": "Sửa {count} sản phẩm",
+      "close": "Đóng"
+    },
+    "removed": {
+      "search": "Tìm tiêu đề hoặc mã sản phẩm",
+      "title": "Sản phẩm đã xóa",
+      "hint": "Gồm cả sản phẩm đã xóa trong trang người bán. Chọn để khôi phục",
+      "pickShop": "Chọn gian hàng",
+      "reload": "Tải lại",
+      "at": "Xóa ngày {day}",
+      "working": "Đang khôi phục",
+      "none": "Gian hàng này không có sản phẩm đã xóa",
+      "note": "Sản phẩm khôi phục ở trạng thái ngừng bán, hãy bấm Đăng bán lại để bán",
+      "go": "Khôi phục {count}",
+      "goNone": "Khôi phục"
     },
     "identity": {
       "entry": "Xác nhận cùng mẫu",

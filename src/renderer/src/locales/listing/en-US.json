@@ -1,6 +1,7 @@
 {
   "subtitle": "Paste 1688 product links → AI optimizes title, images, variants, description → review and publish to your TikTok Shop",
-  "paneEdit": "Edit listing",
+  "stepAdd": "Add products",
+  "paneEdit": "Edit details",
   "panePublish": "Publish to shop",
   "back1688": "← Back to paste 1688 links",
   "close": "Close",
@@ -38,7 +39,7 @@
   "start": "Collect and optimize",
   "startHint": "Runs stop at \"To review\" — nothing is published until you confirm",
   "queueTitle": "This batch",
-  "noDrafts": "No products yet — paste 1688 links in \"New listing\" first",
+  "noDrafts": "No products yet — paste 1688 links in step 1, \"Add products\", first",
   "status": {
     "running": "AI optimizing",
     "failed": "A step failed",
@@ -205,7 +206,7 @@
   "zhRetry": "Try again",
   "zhManual": "Click Translate for an edited title",
   "zhTranslate": "Translate",
-  "paneBrand": "Brand templates",
+  "paneBrand": "Batch images",
   "descGroupBrand": "Brand template images",
   "brand": {
     "kitTitle": "Brand kit",
@@ -227,7 +228,7 @@
     "fromDraft": "Listing drafts",
     "fromUpload": "Upload photos",
     "fromLibrary": "Product library",
-    "noDrafts": "No drafts yet. Paste 1688 links under New, or upload product photos.",
+    "noDrafts": "No drafts yet. Paste 1688 links under New listings, or upload product photos.",
     "dropHint": "Drop or choose photos, one photo per product. Complete, sharp, watermark-free photos work best",
     "libraryHint": "Pick from your library; all of its photos are used as reference",
     "pickImages": "Choose photos",
@@ -603,7 +604,8 @@
         "price": "Change price",
         "stock": "Change stock",
         "live": "Activate",
-        "off": "Deactivate"
+        "off": "Deactivate",
+        "remove": "Delete"
       },
       "skip": {
         "info": "{count} lack required details, fill those in first",
@@ -616,13 +618,15 @@
         "platform": "{count} on platforms not supported yet",
         "busy": "{count} already in progress",
         "noPrice": "{count} with variants not fully read yet, each Update fills in more",
-        "tooMany": "{count} more, do them after this batch"
+        "tooMany": "{count} more, do them after this batch",
+        "isDraft": "{count} are drafts, delete those in seller center"
       },
       "hint": {
         "price": "Takes effect right away, no review. Titles, images and stock stay as they are",
         "stock": "Takes effect right away, no review. Prices and images stay as they are",
         "live": "Buyers can see and order again. The platform reviews first, usually a few minutes",
-        "off": "Buyers can no longer see or order. Activating again needs a platform review, usually a few minutes"
+        "off": "Buyers can no longer see or order. Activating again needs a platform review, usually a few minutes",
+        "remove": "Buyers can no longer see them. To pause sales, use Deactivate. Deleted products can be recovered"
       },
       "way": {
         "price": {
@@ -660,7 +664,8 @@
         "price": "No selected product can be repriced",
         "stock": "No selected product can have its stock changed",
         "live": "None of the selected products is deactivated",
-        "off": "None of the selected products is live"
+        "off": "None of the selected products is live",
+        "remove": "None of the selected products can be deleted"
       },
       "skus": "{count} variants",
       "each": "Set each variant",
@@ -677,16 +682,20 @@
         "price": "I have checked the new prices",
         "stock": "I have checked the new stock",
         "live": "Put these products back on sale",
-        "off": "Take these products off sale"
+        "off": "Take these products off sale",
+        "remove": "Delete these products"
       },
       "time": "About {count} min for all, in the background",
       "all": {
         "price": "Change all ({count})",
         "stock": "Change all ({count})",
         "live": "Activate all ({count})",
-        "off": "Deactivate all ({count})"
+        "off": "Deactivate all ({count})",
+        "remove": "Delete {count}"
       },
-      "first": "Try one first"
+      "first": "Try one first",
+      "again": "Click again to delete {count}",
+      "selling": "{count} orders in the last 28 days"
     },
     "retitle": {
       "hint": "The platform reviews new titles; buyers see the old one until then. Prices, stock and images stay as they are",
@@ -731,7 +740,9 @@
         "off": "Deactivated · {count} products",
         "copy": "Copied to another shop · {count} products",
         "info": "Details filled in · {count} products",
-        "images": "Images changed · {count} products"
+        "images": "Images changed · {count} products",
+        "gone": "Deleted · {count} products",
+        "back": "Recovered · {count} products"
       },
       "undo": {
         "title": "Titles restored · {count} products",
@@ -748,7 +759,8 @@
         "price": "Restore prices",
         "stock": "Restore stock",
         "live": "Deactivate again",
-        "off": "Activate again"
+        "off": "Activate again",
+        "gone": "Recover"
       },
       "restoreAsk": {
         "title": "Put back the previous title for \"{name}\"? The platform reviews the change.",
@@ -758,7 +770,8 @@
         "price": "Put back the previous prices for \"{name}\"? This takes effect right away.",
         "stock": "Undo the stock change for \"{name}\"? What was added is taken off and the other way round. Sales in between are kept.",
         "live": "Deactivate \"{name}\" again?",
-        "off": "Activate \"{name}\" again?"
+        "off": "Activate \"{name}\" again?",
+        "gone": "Recover \"{name}\"? It comes back deactivated. Activate it to sell again."
       },
       "noText": "No text",
       "hint": "Everything this app changed. Most changes can be undone in one click",
@@ -775,7 +788,7 @@
         "restored": "Restored"
       },
       "restoring": "Restoring {count} products",
-      "title": "Changes",
+      "title": "Product changes",
       "check": "Check review",
       "checking": "Checking",
       "checked": "{done} approved, {waiting} still in review",
@@ -889,6 +902,56 @@
       "all": "Copy all ({count})",
       "one": "Copy",
       "first": "Try one first"
+    },
+    "more": "More",
+    "sheet": {
+      "menu": "Edit titles, prices and stock in Excel",
+      "exportPicked": "Export {count} selected",
+      "exportAll": "Export all {count} listed",
+      "exported": "Exported {count} products. Edit, save, then import it here",
+      "import": "Import edited Excel",
+      "title": "Import edited Excel",
+      "found": "{count} products changed: {what}",
+      "count": {
+        "title": "{count} titles",
+        "price": "{count} prices",
+        "stock": "{count} stock"
+      },
+      "same": "Nothing has changed since the export. Remember to save the file first",
+      "nothing": "Nothing can be changed. See why below",
+      "titleName": "Title",
+      "price": "Price",
+      "stock": "Stock",
+      "more": "{count} more",
+      "problems": "{count} problems were left out. Fix them in the sheet and import again",
+      "line": "Row {line}",
+      "problem": {
+        "row": "Unknown product. Its ID may have been changed",
+        "gone": "This product or variant is no longer in the shop",
+        "twice": "Two different titles for the same product",
+        "title": "Titles need 25 to 255 characters and no Chinese",
+        "price": "Price \"{value}\" is not valid, it must be above 0",
+        "small": "Price \"{value}\" is too low. Write 99000, not 99.000",
+        "promo": "Price \"{value}\" is not above the running promotion",
+        "stock": "Stock \"{value}\" is not valid, use a whole number from 0"
+      },
+      "confirm": "I have checked the changes",
+      "confirmTitle": "I have checked the changes. New titles go through review",
+      "all": "Change {count} products",
+      "close": "Close"
+    },
+    "removed": {
+      "search": "Search title or product ID",
+      "title": "Deleted products",
+      "hint": "Includes products deleted in seller center. Tick to recover",
+      "pickShop": "Pick a shop",
+      "reload": "Reload",
+      "at": "Deleted {day}",
+      "working": "Recovering",
+      "none": "No deleted products in this shop",
+      "note": "Recovered products come back deactivated. Activate them to sell again",
+      "go": "Recover {count}",
+      "goNone": "Recover"
     },
     "identity": {
       "entry": "Confirm styles",

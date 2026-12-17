@@ -51,7 +51,7 @@ async function main() {
   const errors = []
   let app
   try {
-    app = await electron.launch({ args: ['.'], cwd: join(__dirname, '..'), env: { ...process.env, VIDEOGENERATE_USER_DATA_DIR: root, VIDEOGENERATE_DATA_DIR: dataDir } })
+    app = await electron.launch({ args: [process.env.VG_E2E_MAIN || '.'], cwd: join(__dirname, '..'), env: { ...process.env, VIDEOGENERATE_USER_DATA_DIR: root, VIDEOGENERATE_DATA_DIR: dataDir } })
     const page = await app.firstWindow()
     page.on('pageerror', (error) => errors.push(String(error)))
     page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()) })
@@ -65,13 +65,13 @@ async function main() {
     assert.ok(await start.isDisabled(), 'start disabled without links')
     await page.locator('[data-testid="listing-links"]').fill('https://detail.1688.com/offer/7128843306521.html\nhttps://detail.1688.com/offer/6894410273385.html\nhttps://example.com/x')
     const form = await page.locator('[data-testid="product-launch"]').innerText()
-    for (const label of ['粘贴 1688 商品链接', '已识别 2 个商品', '1 个像链接但不是 1688 商品', '优化方案', 'AI 写越南语标题和详情', '加品牌水印', '自动定价和库存', '开始采集并优化', '上架编辑', '发布到店铺']) assert.ok(form.includes(label), `new page shows ${label}`)
+    for (const label of ['粘贴 1688 商品链接', '已识别 2 个商品', '1 个像链接但不是 1688 商品', '优化方案', 'AI 写越南语标题和详情', '加品牌水印', '自动定价和库存', '开始采集并优化', '添加商品', '编辑资料', '发布到店铺']) assert.ok(form.includes(label), `new page shows ${label}`)
     assert.ok(!/listing\.|ai\.launch\./.test(form), 'no untranslated keys on the new page')
     assert.ok(!(await start.isDisabled()), 'start enabled with links')
     await page.screenshot({ path: join(shots, 'listing-new.png'), fullPage: true })
 
     // 上架编辑
-    await page.getByRole('button', { name: /上架编辑/ }).click()
+    await page.locator('[data-testid="launch-flow"]').click()
     await page.waitForSelector('[data-testid="listing-editor"]')
     let editor = await page.locator('[data-testid="listing-editor"]').innerText()
     for (const label of ['这批商品', '待检查 · 差 1 项', '韩版小方包女2024新款百搭斜挎包', 'Túi đeo chéo nữ mini', '买家看到的样子', '发布前检查', '还没选类目']) assert.ok(editor.includes(label), `editor shows ${label}`)
@@ -142,6 +142,24 @@ async function main() {
     assert.equal(await page.locator('[data-testid="listing-mode-live"]').getAttribute('aria-checked'), 'true')
     assert.match(await page.locator('[data-testid="listing-publish-start"]').innerText(), /直接上架/)
     await page.screenshot({ path: join(shots, 'listing-publish.png'), fullPage: true })
+
+    // 上新是三步；发布结果在「记录 → 上新」里也能看到，发过的不再算没发布
+    assert.equal(await page.locator('[data-testid="launch-step-publish"]').getAttribute('aria-current'), 'step')
+    assert.match(await page.locator('[data-testid="launch-flow"]').innerText(), /上新\s*1/)
+    const drafts = await page.evaluate(() => window.api.listingDrafts.list())
+    drafts[0].status = 'published'
+    drafts[0].publishes = [{ shopKey: 's1', shopName: 'LUMÉE JEWELRY', status: 'done', mode: 'live', tiktokProductId: '1', at: Date.now() }, { shopKey: 's2', shopName: 'ARUAGEMSVN', status: 'failed', error: '登录过期', at: Date.now() - 1000 }]
+    await app.evaluate(({ ipcMain }, value) => { ipcMain.removeHandler('listingDrafts:list'); ipcMain.handle('listingDrafts:list', () => value) }, drafts)
+    await page.locator('[data-testid="launch-records"]').click()
+    await page.locator('[data-testid="records-launch"]').click()
+    await page.locator('[data-testid="launch-history-publish"]').nth(1).waitFor()
+    const history = await page.locator('[data-testid="product-launch"]').innerText()
+    for (const label of ['商品修改', 'LUMÉE JEWELRY', '已提交审核', 'ARUAGEMSVN', '登录过期', '发布失败']) assert.ok(history.includes(label), `history shows ${label}`)
+    await page.screenshot({ path: join(shots, 'listing-history.png'), fullPage: true })
+    // 没有要发布的了，点「上新」从添加商品开始
+    await page.locator('[data-testid="launch-flow"]').click()
+    await page.waitForSelector('[data-testid="listing-new"]')
+    assert.doesNotMatch(await page.locator('[data-testid="launch-flow"]').innerText(), /\d/)
 
     assert.deepEqual(errors.filter((line) => !/favicon|DevTools|Autofill|cloud|ERR_CONNECTION|net::/i.test(line)), [], 'no page errors')
     console.log(`listing-drafts UI ok, screenshots in ${shots}`)

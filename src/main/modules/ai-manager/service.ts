@@ -738,7 +738,7 @@ async function execute(input: { key?: string; tool: AiManagerToolKey; title: str
     } else if (input.payload.type === 'launch') {
       const { jobId } = await deps.launch(input.payload)
       action.status = 'done'
-      action.result = '已开始上新：生成主图、上架文案和投放视频，去「商品管理 → 上新记录」看进度'
+      action.result = '已开始上新：生成主图、上架文案和投放视频，去「商品管理 → 记录 → 上新」看进度'
       action.route = '/launch?pane=jobs'
       const resultId = input.payload.resultId
       await store.mutate((db) => { db.launched[resultId] = deps.now() })

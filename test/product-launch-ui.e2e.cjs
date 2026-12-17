@@ -47,7 +47,7 @@ async function main() {
   let app
   try {
     app = await electron.launch({
-      args: ['.'],
+      args: [process.env.VG_E2E_MAIN || '.'],
       cwd: join(__dirname, '..'),
       env: { ...process.env, VIDEOGENERATE_USER_DATA_DIR: root, VIDEOGENERATE_DATA_DIR: dataDir },
     })
@@ -93,7 +93,7 @@ async function main() {
 
     // History tab lists it.
     await page.getByRole('button', { name: '返回' }).click()
-    await page.waitForSelector('text=上新记录')
+    await page.waitForSelector('[data-testid="launch-history"] >> text=帆布托特包')
     assert.ok((await page.locator('[data-testid="product-launch"]').innerText()).includes('帆布托特包'))
     await page.screenshot({ path: join(shots, 'launch-history.png'), fullPage: true })
 
