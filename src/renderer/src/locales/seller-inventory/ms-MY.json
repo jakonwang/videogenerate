@@ -7,6 +7,10 @@
   "sync": "Segerak data",
   "syncing": "Menyegerak…",
   "syncAgain": "Segerak semula",
+  "partialSummary": "{n} kedai ada sebahagian data belum dikemas kini; untung mungkin tidak tepat. Data lain sudah dikemas kini.",
+  "show": "Lihat",
+  "hide": "Tutup",
+  "clickView": "Klik untuk lihat",
   "lastSync": "Segerak terakhir: {time}",
   "neverSynced": "Belum pernah disegerak",
   "stage": {
@@ -45,6 +49,16 @@
     "settings": "Tetapan"
   },
   "todo": {
+    "gOut": "Habis, masih dijual",
+    "gUrgent": "Hampir habis",
+    "gReorder": "Perlu tambah stok",
+    "gHot": "Laris / naik",
+    "all": "Semua",
+    "outShort": "{units} terjual dalam 7 hari",
+    "urgentShort": "Baki {days} hari · tambah {qty}",
+    "reorderShort": "Tambah {qty}",
+    "hotShort": "{units} dalam 7 hari · {growth}",
+    "sorted": "Ikut jualan 7 hari",
     "title": "Perlu dibuat hari ini",
     "empty": "Tiada yang perlu diberi perhatian sekarang.",
     "out": "{code} habis dijual; {units} terjual dalam 7 hari lepas",

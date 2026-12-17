@@ -24,7 +24,7 @@ async function main() {
   const errors = []
   let app
   try {
-    app = await electron.launch({ args: ['.'], cwd: repo, env })
+    app = await electron.launch({ args: [process.env.VG_E2E_MAIN || '.'], cwd: repo, env })
     const page = await app.firstWindow()
     page.setDefaultTimeout(30_000)
     page.on('pageerror', (error) => errors.push(String(error)))

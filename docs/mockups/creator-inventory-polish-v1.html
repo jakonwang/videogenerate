@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>选达人 / 销售与库存 美化效果图 v1</title>
+<style>
+/* 色值同现有 dark-teal 主题 */
+:root{
+  --root:#030c0f;--shell:#061316;--panel:#0b191e;--soft:#12252b;--input:#08151a;
+  --border:#1b3137;--ctrl:#2e484f;--div:#162a30;
+  --text:#f5faf9;--sec:#ccd8d8;--mut:#90a5a8;
+  --acc:#12cfa1;--acc-txt:#5eecc8;--accs:#0c3b34;--blue:#60a5fa;--amber:#fbbf24;--red:#f87171;--violet:#a78bfa;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--root);color:var(--text);font:14px/1.55 "PingFang SC","Microsoft YaHei UI","Microsoft YaHei",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.num{font-variant-numeric:tabular-nums}.mut{color:var(--mut)}
+.cap{width:1440px;margin:28px auto 10px;color:var(--mut);font-size:13px;line-height:1.7}
+.cap b{color:var(--text);font-size:16px;margin-right:10px}
+.cap ol{margin:6px 0 0;padding-left:20px}
+.screen{width:1440px;margin:0 auto 40px;background:radial-gradient(900px 500px at 70% -10%,rgba(18,207,161,.07),transparent 60%),var(--shell);border:1px solid var(--border);border-radius:14px;overflow:hidden}
+main{padding:22px 28px 28px;display:flex;flex-direction:column;gap:14px}
+.head{display:flex;align-items:center;gap:14px}
+.head i{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;background:var(--accs);border:1px solid #1d5a4e;color:var(--acc);font-style:normal;font-size:20px}
+.head h1{margin:0;font-size:22px}.head p{margin:0;color:var(--mut);font-size:13px}
+.head .r{margin-left:auto;display:flex;gap:8px;align-items:center}
+.tabs{display:flex;gap:26px;border-bottom:1px solid var(--div);margin-top:2px}
+.tabs span{padding:10px 0;color:var(--mut);font-size:14.5px;display:inline-flex;gap:7px;align-items:center;position:relative}
+.tabs span.on{color:var(--text);font-weight:700}
+.tabs span.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--acc);border-radius:2px}
+.tabs em,.cnt{font-style:normal;font-size:11px;padding:0 6px;border-radius:5px;background:var(--soft);color:var(--sec);line-height:18px;font-weight:600}
+.tabs span.on em{background:var(--accs);color:var(--acc-txt)}
+.card{background:linear-gradient(180deg,rgba(18,37,43,.5),var(--panel));border:1px solid var(--border);border-radius:14px}
+.card__h{display:flex;align-items:center;gap:10px;padding:14px 18px 0}
+.card__h b{font-size:15px}
+.card__h .r{margin-left:auto;font-size:12px;color:var(--mut);display:flex;gap:10px;align-items:center}
+.card__b{padding:14px 18px 16px;display:flex;flex-direction:column;gap:12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:0 14px;border-radius:9px;border:1px solid var(--ctrl);background:var(--soft);color:var(--sec);font-size:13px;font-weight:600;white-space:nowrap}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#02261d}
+.btn.pri.off{background:#0f3b33;border-color:#145247;color:#5f9c8e}
+.btn.sm{height:28px;padding:0 10px;font-size:12px;border-radius:7px}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--acc-txt)}
+.in{height:36px;border-radius:9px;border:1px solid var(--border);background:var(--input);color:var(--mut);display:flex;align-items:center;gap:8px;padding:0 12px;font-size:13px}
+.sel{justify-content:space-between}
+.sel::after{content:"⌄";color:var(--mut)}
+.row{display:flex;gap:10px;align-items:center}
+.lbl{font-size:12px;color:var(--mut);white-space:nowrap}
+.grp{display:flex;align-items:center;gap:8px}
+.chips{display:inline-flex;padding:3px;gap:2px;border-radius:9px;background:var(--input);border:1px solid var(--border)}
+.chips span{height:26px;padding:0 10px;border-radius:7px;display:inline-flex;align-items:center;gap:5px;color:var(--sec);font-size:12.5px;white-space:nowrap}
+.chips span.on{background:var(--accs);color:var(--acc-txt);font-weight:700}
+.chips span em{font-style:normal;font-size:11px;color:var(--mut)}
+.tog{height:30px;padding:0 11px;border-radius:8px;border:1px solid var(--border);background:var(--input);color:var(--sec);font-size:12.5px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.tog::before{content:"";width:13px;height:13px;border-radius:4px;border:1.5px solid var(--ctrl)}
+.tog.on{border-color:#1d5a4e;background:var(--accs);color:var(--acc-txt)}
+.tog.on::before{background:var(--acc);border-color:var(--acc);box-shadow:inset 0 0 0 2px var(--accs)}
+.hint{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--amber)}
+.dot{width:7px;height:7px;border-radius:50%;display:inline-block;flex:none}
+.sep{width:1px;height:22px;background:var(--div)}
+/* 统计条 */
+.sumbar{display:flex;align-items:stretch;border-bottom:1px solid var(--div)}
+.sumbar div{flex:1;padding:12px 18px;display:flex;flex-direction:column;gap:2px;border-right:1px solid var(--div)}
+.sumbar div:last-child{border-right:0}
+.sumbar small{color:var(--mut);font-size:12px;display:flex;align-items:center;gap:6px}
+.sumbar b{font-size:20px;font-weight:800}
+.sumbar div.click{cursor:pointer}
+.sumbar div.click:hover{background:rgba(18,207,161,.04)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{height:40px;text-align:left;font-weight:600;color:var(--mut);font-size:12px;padding:0 12px;border-bottom:1px solid var(--div);white-space:nowrap}
+td{height:60px;padding:0 12px;border-bottom:1px solid var(--div);color:var(--sec);white-space:nowrap}
+th.n,td.n{text-align:right}
+tr:hover td{background:rgba(18,207,161,.035)}
+.who{display:flex;align-items:center;gap:10px}
+.av{width:36px;height:36px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:800;color:#fff;font-size:14px;background-size:cover;background-position:center}
+.who b{color:var(--text);font-size:13.5px;display:block;line-height:1.3}
+.who small{color:var(--mut);font-size:12px}
+.tier{display:inline-flex;align-items:center;gap:6px}
+.tier i{font-style:normal;width:22px;height:22px;border-radius:6px;display:grid;place-items:center;font-size:12px;font-weight:800}
+.tA{background:rgba(18,207,161,.16);color:var(--acc-txt)}.tB{background:rgba(96,165,250,.16);color:var(--blue)}.tC{background:rgba(251,191,36,.14);color:var(--amber)}
+.bar{width:46px;height:4px;border-radius:3px;background:var(--soft);overflow:hidden}.bar u{display:block;height:100%;background:var(--acc)}
+.tag{display:inline-block;font-size:11.5px;padding:1px 7px;border-radius:6px;background:var(--soft);color:var(--sec);margin-right:4px}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:2px 9px;border-radius:999px;font-weight:600}
+.pg{background:rgba(18,207,161,.13);color:var(--acc-txt)}.pa{background:rgba(251,191,36,.13);color:var(--amber)}.pr{background:rgba(248,113,113,.13);color:var(--red)}.pb{background:rgba(96,165,250,.13);color:var(--blue)}.pv{background:rgba(167,139,250,.14);color:var(--violet)}
+.info{width:15px;height:15px;border-radius:50%;border:1px solid var(--ctrl);display:inline-grid;place-items:center;font-size:10px;color:var(--mut);font-style:normal}
+/* 库存 */
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+.kpi{padding:14px 16px;border-radius:14px;border:1px solid var(--border);background:var(--panel);display:flex;flex-direction:column;gap:2px}
+.kpi small{color:var(--mut);font-size:12px;display:flex;align-items:center;gap:7px}
+.kpi b{font-size:22px;font-weight:800}
+.kpi span{font-size:12px;color:var(--mut)}
+.kpi .up{color:var(--acc-txt)}
+.kpi.warn{border-color:#4a3a14;background:linear-gradient(180deg,rgba(251,191,36,.07),var(--panel))}
+.kpi.bad{border-color:#4d2222;background:linear-gradient(180deg,rgba(248,113,113,.07),var(--panel))}
+.kpi.hot{border-color:#1d5a4e;background:linear-gradient(180deg,rgba(18,207,161,.07),var(--panel))}
+.ico{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;font-size:12px;font-style:normal}
+.notice{display:flex;align-items:center;gap:10px;padding:9px 14px;border-radius:10px;border:1px solid #4a3a14;background:rgba(251,191,36,.06);font-size:13px;color:var(--sec)}
+.notice b{color:var(--amber)}
+.notice .r{margin-left:auto}
+.todo{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.tcol{border:1px solid var(--div);border-radius:12px;background:rgba(3,12,15,.35);display:flex;flex-direction:column}
+.tcol h4{margin:0;padding:10px 12px;font-size:13px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--div)}
+.tcol h4 .r{margin-left:auto;font-weight:500;color:var(--mut);font-size:12px}
+.titem{display:flex;align-items:center;gap:9px;padding:8px 12px;border-bottom:1px solid rgba(22,42,48,.6)}
+.titem:last-child{border-bottom:0}
+.thumb{width:34px;height:34px;border-radius:8px;flex:none;background:linear-gradient(135deg,#e8c7b8,#b88a78)}
+.titem div{min-width:0;flex:1}
+.titem b{display:block;font-size:13px;color:var(--text);line-height:1.3}
+.titem small{display:block;font-size:12px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.more{padding:7px 12px;font-size:12px;color:var(--acc-txt)}
+.ftab{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--div)}
+.prod{display:flex;align-items:center;gap:10px}
+.prod div b{display:block;color:var(--text);font-size:13.5px;line-height:1.3}
+.prod div small{color:var(--mut);font-size:12px;display:block;max-width:300px;overflow:hidden;text-overflow:ellipsis}
+.days{display:inline-flex;align-items:center;gap:8px;justify-content:flex-end}
+.days .bar{width:54px}
+.g{color:var(--acc-txt)}.r{color:var(--red)}
+</style>
+</head>
+<body>
+
+<div class="cap"><b>① 达人管理 · 选达人</b>改了什么：
+<ol>
+<li>搜索区从 4 行压成 2 行：第一行关键词 + 类目 + 数量 + 搜索按钮，第二行三组筛选条件；小标题改成灰色小字，不再抢眼</li>
+<li>「请先选店铺」那条大黄条，改成搜索按钮旁的一行小提示；底部重复的说明文字去掉</li>
+<li>四个大统计卡改成表格顶上的一条统计栏，点数字直接筛选，省出一大块高度</li>
+<li>筛选一行放下：开关改成勾选小按钮；那段很长的评分规则收进「等级/评分」旁的 ⓘ 里，鼠标移上去才看</li>
+<li>表格：等级改成彩色字母 + 分数小进度条，合作情况用彩色小标签，头像打不开显示首字母</li>
+</ol></div>
+<div class="screen"><main>
+  <div class="head"><i>👥</i><div><h1>达人管理</h1><p>多店铺达人管理：总览、履约率、寄样、视频、达人与佣金。数据从 TikTok Shop 联盟后台只读同步。</p></div>
+    <div class="r"><div class="in sel" style="width:200px;color:var(--sec)">全部店铺（3）</div><span class="btn">⟳ 刷新</span></div></div>
+  <div class="tabs"><span>总览</span><span class="on">选达人 <em>100</em></span><span>履约率</span><span>寄样管理 <em>2848</em></span><span>视频分析</span><span>达人库</span><span>联盟订单</span><span>样品成本</span><span>店铺 <em>3</em></span></div>
+
+  <section class="card">
+    <div class="card__h"><b>从达人广场找达人</b><span class="r">只读搜索，不会给达人发任何消息</span></div>
+    <div class="card__b">
+      <div class="row">
+        <div class="in" style="flex:1">🔍 达人名、商品、话题或关键词，例如 bông tai</div>
+        <div class="in sel" style="width:200px">添加类目…</div>
+        <div class="in sel" style="width:120px;color:var(--sec)">约 60 位</div>
+        <span class="tog">只看 Star Creator</span>
+        <span class="sep"></span>
+        <span class="hint">ⓘ 先在右上角选一个店铺</span>
+        <span class="btn pri off">🔍 搜索并加入达人池</span>
+      </div>
+      <div class="row" style="gap:22px">
+        <div class="grp"><span class="lbl">粉丝数</span><div class="in" style="width:96px;height:32px">最少</div><span class="mut">–</span><div class="in" style="width:96px;height:32px">最多</div></div>
+        <div class="grp"><span class="lbl">带货 GMV (₫)</span><div class="chips"><span>0-50K</span><span>50K-100K</span><span class="on">100K-500K</span><span>500K-1M</span><span>1M+</span></div></div>
+        <div class="grp"><span class="lbl">带货件数</span><div class="chips"><span>0-10</span><span>10-100</span><span>100-1,000</span><span>1,000+</span></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" style="overflow:hidden">
+    <div class="sumbar">
+      <div class="click"><small><span class="dot" style="background:var(--acc)"></span>达人池</small><b class="num">100</b></div>
+      <div class="click"><small><span class="dot" style="background:var(--blue)"></span>未邀约未合作</small><b class="num">38</b></div>
+      <div class="click"><small><span class="dot" style="background:var(--violet)"></span>A 级达人</small><b class="num">5</b></div>
+      <div class="click"><small><span class="dot" style="background:var(--amber)"></span>已收藏</small><b class="num">0</b></div>
+    </div>
+    <div class="row" style="padding:12px 16px;border-bottom:1px solid var(--div);flex-wrap:nowrap">
+      <div class="in" style="width:250px;height:32px">🔍 搜名字、类目、标签</div>
+      <div class="chips"><span class="on">全部等级</span><span>A <em>5</em></span><span>B <em>62</em></span><span>C <em>33</em></span><span>D <em>0</em></span></div>
+      <div class="in sel" style="width:130px;height:32px;color:var(--sec)">全部类目</div>
+      <div class="in sel" style="width:130px;height:32px;color:var(--sec)">全部联系状态</div>
+      <span class="sep"></span>
+      <span class="tog on">隐藏 90 天内邀约过</span><span class="tog on">隐藏拉黑</span><span class="tog">只看收藏</span><span class="tog">只看合作过</span>
+    </div>
+    <table>
+      <thead><tr><th style="width:36px"><span class="tog" style="height:auto;padding:0;border:0;background:none"></span></th><th>达人</th><th>店铺</th><th>等级 / 评分 <i class="info">i</i></th><th>类目</th><th class="n">粉丝 / 画像</th><th class="n">GMV ↓</th><th class="n">带货件数</th><th class="n">平均播放</th><th class="n">互动率</th><th>合作情况</th></tr></thead>
+      <tbody>
+        <tr><td><span class="tog" style="padding:0;border:0;background:none"></span></td><td><div class="who"><span class="av" style="background:linear-gradient(135deg,#f9a8d4,#a78bfa)">U</span><div><b>Uyên Ni shop 1</b><small>@uyen_noi · Lv7</small></div></div></td><td>LUMÉE JEWELRY</td><td><span class="tier"><i class="tB">B</i><span class="num">73</span><span class="bar"><u style="width:73%"></u></span></span></td><td><span class="tag">Fashion Accessories</span><span class="tag">+1</span></td><td class="n"><b class="num" style="color:var(--text)">131.2K</b><br><small class="mut">女 48% · 25-34</small></td><td class="n num" style="color:var(--text);font-weight:700">1.665.936.110₫</td><td class="n num">9,069</td><td class="n num">11.2K</td><td class="n num">1.42%</td><td><span class="pill pg">● 合作过 3 次</span></td></tr>
+        <tr><td><span class="tog" style="padding:0;border:0;background:none"></span></td><td><div class="who"><span class="av" style="background:linear-gradient(135deg,#5eead4,#3b82f6)">T</span><div><b>Thảo Vy Review</b><small>@thaovy.rv · Lv6</small></div></div></td><td>ARUAGEMSVN</td><td><span class="tier"><i class="tA">A</i><span class="num">81</span><span class="bar"><u style="width:81%"></u></span></span></td><td><span class="tag">Beauty &amp; Personal Care</span></td><td class="n"><b class="num" style="color:var(--text)">86.4K</b><br><small class="mut">女 71% · 18-24</small></td><td class="n num" style="color:var(--text);font-weight:700">982.410.000₫</td><td class="n num">6,215</td><td class="n num">24.8K</td><td class="n num">3.10%</td><td><span class="pill pa">● 已邀约未回</span></td></tr>
+        <tr><td><span class="tog" style="padding:0;border:0;background:none"></span></td><td><div class="who"><span class="av" style="background:linear-gradient(135deg,#fcd34d,#f97316)">M</span><div><b>Mai Anh Official</b><small>@maianh.off · Lv5</small></div></div></td><td>LUMÉE JEWELRY</td><td><span class="tier"><i class="tC">C</i><span class="num">48</span><span class="bar"><u style="width:48%;background:var(--amber)"></u></span></span></td><td><span class="tag">Fashion Accessories</span></td><td class="n"><b class="num" style="color:var(--text)">42.0K</b><br><small class="mut">女 63% · 25-34</small></td><td class="n num" style="color:var(--text);font-weight:700">210.880.500₫</td><td class="n num">1,320</td><td class="n num">5.6K</td><td class="n num">2.04%</td><td><span class="mut" style="font-size:12px">未合作</span></td></tr>
+      </tbody>
+    </table>
+  </section>
+</main></div>
+
+<div class="cap"><b>② 销售与库存</b>改了什么：
+<ol>
+<li>每个店铺一条的黄色提醒合并成一条：「2 个店铺结算数据没更新，利润可能不准」，点「查看」再展开明细</li>
+<li>六个数字卡：需要补货 / 已售罄 / 爆款带浅色底，一眼分出轻重；点卡片照旧跳到对应筛选</li>
+<li>「今天要处理」从一大片红点文字，改成按类型分 4 栏（已售罄、快卖完、建议补货、爆款），每条带商品小图、款号、近 7 天卖了几件，右边就是「入库」按钮；长串 SKU 数字不再直接露出来</li>
+<li>表格：可卖天数加小进度条（越少越红），状态标签颜色区分正常 / 快断货 / 库存积压</li>
+</ol></div>
+<div class="screen"><main>
+  <div class="head"><i>📦</i><div><h1>销售与库存</h1><p>按统一 SKU 合并所有店铺的销量、金额和库存，自动提醒补货、找出爆款。数据从 TikTok Shop 商家后台只读同步。</p></div></div>
+  <div class="row">
+    <div class="in sel" style="width:160px;height:32px;color:var(--sec)">全部店铺</div>
+    <div class="chips"><span>7 天</span><span>14 天</span><span class="on">30 天</span><span>90 天</span></div>
+    <span style="margin-left:auto" class="mut">上次同步：12/17 13:39</span><span class="btn pri">⟳ 同步数据</span>
+  </div>
+  <div class="notice"><span style="color:var(--amber)">⚠</span><span><b>2 个店铺</b>结算数据没更新（后台暂时没返回），利润可能不准；其它数据已更新。</span><span class="r btn sm ghost">查看 ⌄</span></div>
+
+  <div class="kpis">
+    <div class="kpi"><small><i class="ico pg">₫</i>今日销售额</small><b class="num">18,256,620₫</b><span>昨日 35,820,421₫</span></div>
+    <div class="kpi"><small><i class="ico pb">🛒</i>今日销量</small><b class="num">406</b><span>400 单 · 昨日 806</span></div>
+    <div class="kpi"><small><i class="ico pv">↗</i>近 7 天销售额</small><b class="num">314,811,376₫</b><span>比前 7 天 <span class="up">+9%</span></span></div>
+    <div class="kpi warn"><small><i class="ico pa">＋</i>需要补货</small><b class="num">26</b><span>个 SKU · 点击查看</span></div>
+    <div class="kpi bad"><small><i class="ico pr">✕</i>已售罄</small><b class="num">37</b><span>个 SKU · 点击查看</span></div>
+    <div class="kpi hot"><small><i class="ico pg">🔥</i>爆款</small><b class="num">6</b><span>个 SKU · 点击查看</span></div>
+  </div>
+
+  <div class="tabs"><span class="on">总览</span><span>每日销量</span><span>库存</span><span>SKU 对应 <em>1166</em></span><span>设置</span></div>
+
+  <section class="card">
+    <div class="card__h"><b>今天要处理</b><span class="r">按近 7 天销量排序</span></div>
+    <div class="card__b">
+      <div class="todo">
+        <div class="tcol"><h4><span class="dot" style="background:var(--red)"></span>已售罄还在卖<span class="cnt" style="background:rgba(248,113,113,.14);color:var(--red)">37</span><span class="r">全部 ›</span></h4>
+          <div class="titem"><span class="thumb"></span><div><b>A-152</b><small>近 7 天卖了 56 件</small></div><span class="btn sm">入库</span></div>
+          <div class="titem"><span class="thumb" style="background:linear-gradient(135deg,#d9c3b0,#8f7362)"></span><div><b>A-286</b><small>近 7 天卖了 8 件</small></div><span class="btn sm">入库</span></div>
+          <div class="titem"><span class="thumb" style="background:linear-gradient(135deg,#ece0d6,#a89282)"></span><div><b>未对应 SKU …1784</b><small>近 7 天卖了 8 件 · 去对应</small></div><span class="btn sm">入库</span></div>
+        </div>
+        <div class="tcol"><h4><span class="dot" style="background:var(--red)"></span>快卖完<span class="cnt" style="background:rgba(248,113,113,.14);color:var(--red)">9</span><span class="r">全部 ›</span></h4>
+          <div class="titem"><span class="thumb"></span><div><b>A-36</b><small>还能卖 3 天 · 建议补 120 件</small></div><span class="btn sm">入库</span></div>
+          <div class="titem"><span class="thumb" style="background:linear-gradient(135deg,#d9c3b0,#8f7362)"></span><div><b>A-91</b><small>还能卖 4 天 · 建议补 80 件</small></div><span class="btn sm">入库</span></div>
+          <div class="titem"><span class="thumb" style="background:linear-gradient(135deg,#ece0d6,#a89282)"></span><div><b>A-203</b><small>还能卖 5 天 · 建议补 60 件</small></div><span class="btn sm">入库</span></div>
+        </div>
+        <div class="tcol"><h4><span class="dot" style="background:var(--amber)"></span>建议补货<span class="cnt" style="background:rgba(251,191,36,.14);color:var(--amber)">17</span><span class="r">全部 ›</span></h4>
+          <div class="titem"><span class="thumb"></span><div><b>A-67</b><small>建议补 300 件</small></div><span class="btn sm">入库</span></div>
+          <div class="titem"><span class="thumb" style="background:linear-gradient(135deg,#d9c3b0,#8f7362)"></span><div><b>A-118</b><small>建议补 150 件</small></div><span class="btn sm">入库</span></div>
+          <div class="titem"><span class="thumb" style="background:linear-gradient(135deg,#ece0d6,#a89282)"></span><div><b>A-240</b><small>建议补 90 件</small></div><span class="btn sm">入库</span></div>
+        </div>
+        <div class="tcol"><h4><span class="dot" style="background:var(--acc)"></span>爆款 / 上升<span class="cnt" style="background:var(--accs);color:var(--acc-txt)">6</span><span class="r">全部 ›</span></h4>
+          <div class="titem"><span class="thumb"></span><div><b>A-152</b><small>近 7 天 2,083 件 · <span class="g">+36%</span></small></div></div>
+          <div class="titem"><span class="thumb" style="background:linear-gradient(135deg,#d9c3b0,#8f7362)"></span><div><b>A-12</b><small>近 7 天 812 件 · <span class="g">+22%</span></small></div></div>
+          <div class="titem"><span class="thumb" style="background:linear-gradient(135deg,#ece0d6,#a89282)"></span><div><b>A-77</b><small>近 7 天 540 件 · <span class="g">+18%</span></small></div></div>
+        </div>
+      </div>
+      <div class="row" style="font-size:12.5px;color:var(--mut)"><span class="dot" style="background:var(--blue)"></span>还有 1166 个店铺 SKU 没对应到统一款号，销量和库存可能算不全<span class="btn sm ghost">去对应 ›</span></div>
+    </div>
+  </section>
+
+  <section class="card" style="overflow:hidden">
+    <div class="ftab">
+      <div class="chips"><span class="on">全部 <em>1431</em></span><span>需补货 <em>63</em></span><span>爆款 / 上升 <em>17</em></span><span>滞销 <em>1317</em></span><span>未对应 <em>1166</em></span></div>
+      <div class="in" style="width:240px;height:32px;margin-left:auto">🔍 搜索 SKU 或商品名</div>
+    </div>
+    <table>
+      <thead><tr><th>SKU</th><th class="n">今日</th><th class="n">昨日</th><th class="n">近 7 天</th><th class="n">增长</th><th class="n">7 天金额</th><th class="n">库存</th><th class="n">可卖天数</th><th>状态</th><th class="n">建议补货</th><th></th></tr></thead>
+      <tbody>
+        <tr><td><div class="prod"><span class="thumb" style="width:40px;height:40px"></span><div><b>A-152 <span class="pill pg" style="font-size:11px;padding:0 7px">上升</span></b><small>#13 Bông tai hoa đồng mạ bạc 925 cho nữ thiết kế…</small></div></div></td><td class="n num">86</td><td class="n num">292</td><td class="n num" style="color:var(--text);font-weight:700">2,083</td><td class="n num g">↗ +36%</td><td class="n num">80,891,525₫</td><td class="n num">5,545</td><td class="n"><span class="days"><span class="num">21</span><span class="bar"><u style="width:70%"></u></span></span></td><td><span class="pill pg">正常</span></td><td class="n mut">—</td><td><span class="btn sm">入库</span></td></tr>
+        <tr><td><div class="prod"><span class="thumb" style="width:40px;height:40px;background:linear-gradient(135deg,#d9c3b0,#8f7362)"></span><div><b>A-36 <span class="pill pb" style="font-size:11px;padding:0 7px">稳定</span></b><small>#40 Bông tai ngôi sao đính đá zircon full – Phon…</small></div></div></td><td class="n num">47</td><td class="n num">123</td><td class="n num" style="color:var(--text);font-weight:700">979</td><td class="n num r">↘ -15%</td><td class="n num">39,028,419₫</td><td class="n num">3,859</td><td class="n"><span class="days"><span class="num">25</span><span class="bar"><u style="width:80%"></u></span></span></td><td><span class="pill pg">正常</span></td><td class="n mut">—</td><td><span class="btn sm">入库</span></td></tr>
+        <tr><td><div class="prod"><span class="thumb" style="width:40px;height:40px;background:linear-gradient(135deg,#ece0d6,#a89282)"></span><div><b>A-91 <span class="pill pb" style="font-size:11px;padding:0 7px">稳定</span></b><small>#22 Bông tai nơ ngọc trai nhỏ xinh</small></div></div></td><td class="n num">31</td><td class="n num">40</td><td class="n num" style="color:var(--text);font-weight:700">402</td><td class="n num g">↗ +4%</td><td class="n num">15,220,000₫</td><td class="n num">220</td><td class="n"><span class="days"><span class="num r">4</span><span class="bar"><u style="width:14%;background:var(--red)"></u></span></span></td><td><span class="pill pr">快断货</span></td><td class="n num" style="color:var(--amber);font-weight:700">80</td><td><span class="btn sm">入库</span></td></tr>
+        <tr><td><div class="prod"><span class="thumb" style="width:40px;height:40px"></span><div><b>A-67 <span class="pill pb" style="font-size:11px;padding:0 7px">稳定</span></b><small>#31 Khuyên tai bạc trái tim đính đá</small></div></div></td><td class="n num">91</td><td class="n num">94</td><td class="n num" style="color:var(--text);font-weight:700">765</td><td class="n num r">↘ -10%</td><td class="n num">30,689,938₫</td><td class="n num">13,466</td><td class="n"><span class="days"><span class="num">99+</span><span class="bar"><u style="width:100%;background:var(--violet)"></u></span></span></td><td><span class="pill pv">库存积压</span></td><td class="n mut">—</td><td><span class="btn sm">入库</span></td></tr>
+      </tbody>
+    </table>
+  </section>
+</main></div>
+</body>
+</html>

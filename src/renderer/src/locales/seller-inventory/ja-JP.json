@@ -7,6 +7,10 @@
   "sync": "データを同期",
   "syncing": "同期中…",
   "syncAgain": "再同期",
+  "partialSummary": "{n} 店舗で一部データが未更新です（バックエンド未返却）。利益が不正確な可能性があります。その他は更新済みです。",
+  "show": "表示",
+  "hide": "閉じる",
+  "clickView": "クリックで表示",
   "lastSync": "前回の同期：{time}",
   "neverSynced": "未同期",
   "stage": {
@@ -45,6 +49,16 @@
     "settings": "設定"
   },
   "todo": {
+    "gOut": "売り切れ・販売中",
+    "gUrgent": "在庫わずか",
+    "gReorder": "補充推奨",
+    "gHot": "人気 / 上昇",
+    "all": "すべて",
+    "outShort": "7日で {units} 個販売",
+    "urgentShort": "残り {days} 日 · {qty} 個補充",
+    "reorderShort": "{qty} 個補充",
+    "hotShort": "7日 {units} 個 · {growth}",
+    "sorted": "7日販売数順",
     "title": "今日のやること",
     "empty": "現在対応が必要な項目はありません。",
     "out": "{code}は売り切れです。直近7日で{units}個売れました",

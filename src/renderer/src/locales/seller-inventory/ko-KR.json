@@ -7,6 +7,10 @@
   "sync": "데이터 동기화",
   "syncing": "동기화 중…",
   "syncAgain": "다시 동기화",
+  "partialSummary": "{n}개 매장의 일부 데이터가 업데이트되지 않았습니다. 이익이 정확하지 않을 수 있습니다. 나머지는 업데이트되었습니다.",
+  "show": "보기",
+  "hide": "접기",
+  "clickView": "클릭하여 보기",
   "lastSync": "마지막 동기화: {time}",
   "neverSynced": "동기화한 적 없음",
   "stage": {
@@ -45,6 +49,16 @@
     "settings": "설정"
   },
   "todo": {
+    "gOut": "품절, 판매 중",
+    "gUrgent": "곧 품절",
+    "gReorder": "재입고 권장",
+    "gHot": "인기 / 상승",
+    "all": "전체",
+    "outShort": "7일간 {units}개 판매",
+    "urgentShort": "{days}일 남음 · {qty}개 재입고",
+    "reorderShort": "{qty}개 재입고",
+    "hotShort": "7일 {units}개 · {growth}",
+    "sorted": "7일 판매량순",
     "title": "오늘 할 일",
     "empty": "지금 처리할 항목이 없습니다.",
     "out": "{code} 품절, 최근 7일간 {units}개 판매",

@@ -7,6 +7,10 @@
   "sync": "Sinkronkan data",
   "syncing": "Menyinkronkan…",
   "syncAgain": "Sinkronkan lagi",
+  "partialSummary": "{n} toko punya sebagian data yang belum diperbarui; laba mungkin tidak akurat. Data lain sudah diperbarui.",
+  "show": "Lihat",
+  "hide": "Tutup",
+  "clickView": "Klik untuk lihat",
   "lastSync": "Sinkronisasi terakhir: {time}",
   "neverSynced": "Belum pernah disinkronkan",
   "stage": {
@@ -45,6 +49,16 @@
     "settings": "Pengaturan"
   },
   "todo": {
+    "gOut": "Habis, masih terjual",
+    "gUrgent": "Hampir habis",
+    "gReorder": "Perlu restok",
+    "gHot": "Laris / naik",
+    "all": "Semua",
+    "outShort": "Terjual {units} dalam 7 hari",
+    "urgentShort": "Sisa {days} hari · restok {qty}",
+    "reorderShort": "Restok {qty}",
+    "hotShort": "{units} dalam 7 hari · {growth}",
+    "sorted": "Urut penjualan 7 hari",
     "title": "Tugas hari ini",
     "empty": "Tidak ada yang perlu ditangani saat ini.",
     "out": "{code} habis; terjual {units} dalam 7 hari terakhir",

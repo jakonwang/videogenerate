@@ -7,6 +7,10 @@
   "sync": "同步数据",
   "syncing": "同步中…",
   "syncAgain": "重新同步",
+  "partialSummary": "{n} 个店铺有部分数据没更新（后台暂时没返回），利润可能不准；其它数据已更新。",
+  "show": "查看",
+  "hide": "收起",
+  "clickView": "点击查看",
   "lastSync": "上次同步：{time}",
   "neverSynced": "还没同步过",
   "stage": {
@@ -45,6 +49,16 @@
     "settings": "设置"
   },
   "todo": {
+    "gOut": "已售罄还在卖",
+    "gUrgent": "快卖完",
+    "gReorder": "建议补货",
+    "gHot": "爆款 / 上升",
+    "all": "全部",
+    "outShort": "近 7 天卖了 {units} 件",
+    "urgentShort": "还能卖 {days} 天 · 建议补 {qty} 件",
+    "reorderShort": "建议补 {qty} 件",
+    "hotShort": "近 7 天 {units} 件 · {growth}",
+    "sorted": "按近 7 天销量排序",
     "title": "今天要处理",
     "empty": "没有需要马上处理的事。",
     "out": "{code} 已售罄，近 7 天卖了 {units} 件",

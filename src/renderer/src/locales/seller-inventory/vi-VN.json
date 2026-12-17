@@ -7,6 +7,10 @@
   "sync": "Đồng bộ dữ liệu",
   "syncing": "Đang đồng bộ…",
   "syncAgain": "Đồng bộ lại",
+  "partialSummary": "{n} cửa hàng có một phần dữ liệu chưa cập nhật; lợi nhuận có thể chưa chính xác. Dữ liệu khác đã cập nhật.",
+  "show": "Xem",
+  "hide": "Thu gọn",
+  "clickView": "Bấm để xem",
   "lastSync": "Lần đồng bộ cuối: {time}",
   "neverSynced": "Chưa đồng bộ",
   "stage": {
@@ -45,6 +49,16 @@
     "settings": "Cài đặt"
   },
   "todo": {
+    "gOut": "Hết hàng vẫn đang bán",
+    "gUrgent": "Sắp hết",
+    "gReorder": "Nên nhập thêm",
+    "gHot": "Bán chạy / tăng",
+    "all": "Tất cả",
+    "outShort": "Bán {units} trong 7 ngày",
+    "urgentShort": "Còn {days} ngày · nhập {qty}",
+    "reorderShort": "Nhập {qty}",
+    "hotShort": "{units} trong 7 ngày · {growth}",
+    "sorted": "Theo doanh số 7 ngày",
     "title": "Việc cần làm hôm nay",
     "empty": "Hiện không có việc gì cần xử lý ngay.",
     "out": "{code} đã hết hàng, 7 ngày bán {units} cái",

@@ -23,6 +23,8 @@ import {
   TrendingUp,
   Wallet,
   X,
+  ChevronDown,
+  ChevronRight,
 } from 'lucide-vue-next'
 import type {
   SiCodeSummary,
@@ -123,25 +125,34 @@ const filterCounts = computed(() => ({
   unmapped: items.value.filter((item) => !item.mapped).length,
 }))
 
-type Todo = { key: string; tone: 'red' | 'amber' | 'accent' | 'blue'; text: string; item?: SiCodeSummary; action?: () => void; actionLabel?: string }
-const todos = computed<Todo[]>(() => {
-  const list: Todo[] = []
-  for (const item of items.value) {
-    if (item.risk === 'out' && item.units7 > 0) list.push({ key: `out-${item.key}`, tone: 'red', item, text: t('sellerInv.todo.out', { code: item.key, units: fmt(item.units7) }) })
-  }
-  for (const item of items.value) {
-    if (item.risk === 'urgent') list.push({ key: `urgent-${item.key}`, tone: 'red', item, text: t('sellerInv.todo.urgent', { code: item.key, days: fmtDays(item.daysLeft), qty: fmt(item.suggestQty) }) })
-  }
-  for (const item of items.value) {
-    if (item.risk === 'reorder') list.push({ key: `reorder-${item.key}`, tone: 'amber', item, text: t('sellerInv.todo.reorder', { code: item.key, qty: fmt(item.suggestQty) }) })
-  }
-  for (const item of items.value.filter((entry) => entry.tag === 'hot').slice(0, 5)) {
-    list.push({ key: `hot-${item.key}`, tone: 'accent', item, text: t('sellerInv.todo.hot', { code: item.key, units: fmt(item.units7), growth: fmtGrowth(item.growth7) }) })
-  }
-  const unmapped = kpi.value?.unmappedCount || 0
-  if (unmapped) list.push({ key: 'unmapped', tone: 'blue', text: t('sellerInv.todo.unmapped', { n: unmapped }), action: () => { tab.value = 'mapping' }, actionLabel: t('sellerInv.todo.fixMapping') })
-  return list.slice(0, 12)
-})
+type TodoGroup = { key: 'out' | 'urgent' | 'reorder' | 'hot'; tone: 'red' | 'amber' | 'accent'; filter: Filter; items: SiCodeSummary[] }
+const byUnits = (a: SiCodeSummary, b: SiCodeSummary) => b.units7 - a.units7
+/** 「今天要处理」按类型分栏，每栏按近 7 天销量排，只露前 3 条 */
+const todoGroups = computed<TodoGroup[]>(() => ([
+  { key: 'out', tone: 'red', filter: 'attention', items: items.value.filter((item) => item.risk === 'out' && item.units7 > 0).sort(byUnits) },
+  { key: 'urgent', tone: 'red', filter: 'attention', items: items.value.filter((item) => item.risk === 'urgent').sort(byUnits) },
+  { key: 'reorder', tone: 'amber', filter: 'attention', items: items.value.filter((item) => item.risk === 'reorder').sort(byUnits) },
+  { key: 'hot', tone: 'accent', filter: 'hot', items: items.value.filter((item) => item.tag === 'hot' || item.tag === 'rising').sort(byUnits) },
+] as TodoGroup[]).filter((group) => group.items.length))
+const todoUnmapped = computed(() => kpi.value?.unmappedCount || 0)
+function todoLine(group: TodoGroup, item: SiCodeSummary) {
+  if (group.key === 'out') return t('sellerInv.todo.outShort', { units: fmt(item.units7) })
+  if (group.key === 'urgent') return t('sellerInv.todo.urgentShort', { days: fmtDays(item.daysLeft), qty: fmt(item.suggestQty) })
+  if (group.key === 'reorder') return t('sellerInv.todo.reorderShort', { qty: fmt(item.suggestQty) })
+  return t('sellerInv.todo.hotShort', { units: fmt(item.units7), growth: fmtGrowth(item.growth7) })
+}
+const tableCard = ref<HTMLElement | null>(null)
+function showGroup(group: TodoGroup) {
+  filter.value = group.filter
+  tableCard.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+const partialOpen = ref(false)
+/** 可卖天数小条：按 30 天算满格 */
+function daysBar(item: SiCodeSummary) {
+  const days = item.daysLeft
+  if (days == null || !Number.isFinite(days)) return null
+  return Math.max(4, Math.min(100, (days / 30) * 100))
+}
 
 const filteredMappings = computed(() => (onlyUnmapped.value ? mappings.value.filter((row) => !row.sellerSku && !row.mappedCode) : mappings.value))
 const suggestionCount = computed(() => mappings.value.filter((row) => !row.sellerSku && !row.mappedCode && row.suggestion).length)
@@ -441,8 +452,10 @@ watch(onlyUnmapped, () => { mappingLimit.value = PAGE_ROWS })
       </template>
       <button type="button" class="vg-btn vg-btn--sm" :disabled="syncing" @click="sync(shop.shopKey)">{{ t('sellerInv.syncAgain') }}</button>
     </div>
-    <div v-for="shop in syncing ? [] : partialShops" :key="`partial-${shop.shopKey}`" class="vg-notice vg-notice--warning si-notice si-pre">
-      <AlertTriangle :size="16" /><span>{{ Object.entries(shop.state.stageErrors || {}).map(([stage, error]) => `${shop.name}：${friendlyStageError(stage as SiSyncStage, error, locale)}`).join('\n') }}</span>
+    <div v-if="!syncing && partialShops.length" class="vg-notice vg-notice--warning si-notice si-pre" data-testid="si-partial">
+      <AlertTriangle :size="16" />
+      <span>{{ partialOpen ? partialShops.map((shop) => Object.entries(shop.state.stageErrors || {}).map(([stage, error]) => `${shop.name}：${friendlyStageError(stage as SiSyncStage, error, locale)}`).join('\n')).join('\n') : t('sellerInv.partialSummary', { n: partialShops.length }) }}</span>
+      <button type="button" class="vg-link si-notice__toggle" @click="partialOpen = !partialOpen">{{ partialOpen ? t('sellerInv.hide') : t('sellerInv.show') }}<ChevronDown :size="13" :class="{ 'si-flip': partialOpen }" /></button>
     </div>
     <div v-if="errorText" class="vg-notice vg-notice--danger si-notice si-pre"><AlertTriangle :size="16" /><span>{{ errorText }}</span></div>
     <div v-if="notice" class="vg-notice vg-notice--accent si-notice"><span>{{ notice }}</span></div>
@@ -460,17 +473,17 @@ watch(onlyUnmapped, () => { mappingLimit.value = PAGE_ROWS })
         <span class="vg-stat__icon vg-stat__icon--violet"><TrendingUp :size="17" /></span>
         <span class="vg-stat__body"><span class="vg-stat__label">{{ t('sellerInv.kpi.amount7') }}</span><span class="vg-stat__value">{{ fmtMoney(kpi.amount7) }}</span><small class="vg-muted">{{ t('sellerInv.kpi.vsPrev7', { value: kpi.amountPrev7 ? fmtGrowth((kpi.amount7 - kpi.amountPrev7) / kpi.amountPrev7) : '—' }) }}</small></span>
       </div>
-      <button type="button" class="vg-stat si-stat-btn" @click="tab = 'overview'; filter = 'attention'">
+      <button type="button" class="vg-stat si-stat-btn si-stat--warn" @click="tab = 'overview'; filter = 'attention'">
         <span class="vg-stat__icon vg-stat__icon--amber"><PackagePlus :size="17" /></span>
-        <span class="vg-stat__body"><span class="vg-stat__label">{{ t('sellerInv.kpi.reorder') }}</span><span class="vg-stat__value">{{ fmt(kpi.reorderCount) }}</span><small class="vg-muted">{{ t('sellerInv.kpi.skuUnit') }}</small></span>
+        <span class="vg-stat__body"><span class="vg-stat__label">{{ t('sellerInv.kpi.reorder') }}</span><span class="vg-stat__value">{{ fmt(kpi.reorderCount) }}</span><small class="vg-muted">{{ t('sellerInv.kpi.skuUnit') }} · {{ t('sellerInv.clickView') }}</small></span>
       </button>
-      <button type="button" class="vg-stat si-stat-btn" @click="tab = 'overview'; filter = 'attention'">
+      <button type="button" class="vg-stat si-stat-btn si-stat--bad" @click="tab = 'overview'; filter = 'attention'">
         <span class="vg-stat__icon vg-stat__icon--red"><PackageX :size="17" /></span>
-        <span class="vg-stat__body"><span class="vg-stat__label">{{ t('sellerInv.kpi.out') }}</span><span class="vg-stat__value">{{ fmt(kpi.outCount) }}</span><small class="vg-muted">{{ t('sellerInv.kpi.skuUnit') }}</small></span>
+        <span class="vg-stat__body"><span class="vg-stat__label">{{ t('sellerInv.kpi.out') }}</span><span class="vg-stat__value">{{ fmt(kpi.outCount) }}</span><small class="vg-muted">{{ t('sellerInv.kpi.skuUnit') }} · {{ t('sellerInv.clickView') }}</small></span>
       </button>
-      <button type="button" class="vg-stat si-stat-btn" @click="tab = 'overview'; filter = 'hot'">
+      <button type="button" class="vg-stat si-stat-btn si-stat--hot" @click="tab = 'overview'; filter = 'hot'">
         <span class="vg-stat__icon vg-stat__icon--red"><Flame :size="17" /></span>
-        <span class="vg-stat__body"><span class="vg-stat__label">{{ t('sellerInv.kpi.hot') }}</span><span class="vg-stat__value">{{ fmt(kpi.hotCount) }}</span><small class="vg-muted">{{ t('sellerInv.kpi.skuUnit') }}</small></span>
+        <span class="vg-stat__body"><span class="vg-stat__label">{{ t('sellerInv.kpi.hot') }}</span><span class="vg-stat__value">{{ fmt(kpi.hotCount) }}</span><small class="vg-muted">{{ t('sellerInv.kpi.skuUnit') }} · {{ t('sellerInv.clickView') }}</small></span>
       </button>
     </section>
 
@@ -483,20 +496,38 @@ watch(onlyUnmapped, () => { mappingLimit.value = PAGE_ROWS })
     <!-- Overview -->
     <template v-if="tab === 'overview'">
       <section class="vg-card si-todo" data-testid="si-todo">
-        <h2 class="vg-section-title">{{ t('sellerInv.todo.title') }}</h2>
-        <p v-if="!todos.length" class="vg-muted">{{ t('sellerInv.todo.empty') }}</p>
-        <ul v-else class="si-todo__list">
-          <li v-for="todo in todos" :key="todo.key" class="si-todo__item">
-            <span class="si-dot" :class="`si-dot--${todo.tone}`"></span>
-            <button v-if="todo.item" type="button" class="vg-link si-todo__text" @click="openDetail(todo.item)">{{ todo.text }}</button>
-            <span v-else class="si-todo__text">{{ todo.text }}</span>
-            <button v-if="todo.item && todo.item.mapped && todo.tone !== 'accent'" type="button" class="vg-btn vg-btn--xs vg-btn--soft" @click="startMove(todo.item.key)">{{ t('sellerInv.table.inbound') }}</button>
-            <button v-if="todo.action" type="button" class="vg-btn vg-btn--xs vg-btn--soft" @click="todo.action">{{ todo.actionLabel }}</button>
-          </li>
-        </ul>
+        <div class="si-todo__head">
+          <h2 class="vg-section-title">{{ t('sellerInv.todo.title') }}</h2>
+          <span class="vg-muted">{{ t('sellerInv.todo.sorted') }}</span>
+        </div>
+        <p v-if="!todoGroups.length && !todoUnmapped" class="vg-muted">{{ t('sellerInv.todo.empty') }}</p>
+        <div v-if="todoGroups.length" class="si-todo__grid">
+          <div v-for="group in todoGroups" :key="group.key" class="si-todo__col">
+            <div class="si-todo__col-head">
+              <span class="si-dot" :class="`si-dot--${group.tone}`"></span>
+              <strong>{{ t(`sellerInv.todo.g${group.key[0].toUpperCase()}${group.key.slice(1)}`) }}</strong>
+              <span class="si-todo__count" :class="`is-${group.tone}`">{{ group.items.length }}</span>
+              <button type="button" class="vg-link vg-link--muted si-todo__all" @click="showGroup(group)">{{ t('sellerInv.todo.all') }}<ChevronRight :size="12" /></button>
+            </div>
+            <div v-for="item in group.items.slice(0, 3)" :key="item.key" class="si-todo__item" @click="openDetail(item)">
+              <span class="vg-thumb vg-thumb--sm si-thumb"><img v-if="item.image" :src="item.image" alt="" loading="lazy" /><ImageIcon v-else :size="14" /></span>
+              <span class="si-todo__text">
+                <strong class="vg-ellipsis" :title="item.name">{{ item.mapped ? item.key : item.name }}</strong>
+                <small class="vg-ellipsis">{{ todoLine(group, item) }}</small>
+              </span>
+              <button v-if="item.mapped && group.key !== 'hot'" type="button" class="vg-btn vg-btn--xs vg-btn--soft" @click.stop="startMove(item.key)">{{ t('sellerInv.table.inbound') }}</button>
+              <button v-else-if="!item.mapped" type="button" class="vg-btn vg-btn--xs vg-btn--soft" @click.stop="tab = 'mapping'">{{ t('sellerInv.todo.fixMapping') }}</button>
+            </div>
+          </div>
+        </div>
+        <div v-if="todoUnmapped" class="si-todo__foot">
+          <span class="si-dot si-dot--blue"></span>
+          <span>{{ t('sellerInv.todo.unmapped', { n: todoUnmapped }) }}</span>
+          <button type="button" class="vg-link" @click="tab = 'mapping'">{{ t('sellerInv.todo.fixMapping') }}<ChevronRight :size="12" /></button>
+        </div>
       </section>
 
-      <section class="vg-card vg-card--flush si-table-card">
+      <section ref="tableCard" class="vg-card vg-card--flush si-table-card">
         <div class="vg-toolbar si-filter">
           <div class="vg-seg vg-seg--sm">
             <button v-for="name in (['all', 'attention', 'hot', 'slow', 'unmapped'] as Filter[])" :key="name" type="button" class="vg-seg__btn" :class="{ 'is-active': filter === name }" @click="filter = name">
@@ -552,7 +583,7 @@ watch(onlyUnmapped, () => { mappingLimit.value = PAGE_ROWS })
                   <span :class="{ 'si-neg': (item.stock ?? 1) <= 0 }">{{ fmt(item.stock) }}</span>
                   <small v-if="item.stockSource === 'platform'" class="vg-muted si-src">P</small>
                 </td>
-                <td class="num">{{ fmtDays(item.daysLeft) }}</td>
+                <td class="num"><span class="si-days"><span :class="{ 'si-neg': item.risk === 'out' || item.risk === 'urgent' }">{{ fmtDays(item.daysLeft) }}</span><span v-if="daysBar(item) != null" class="si-days__bar"><u :class="`is-${item.risk}`" :style="{ width: `${daysBar(item)}%` }" /></span></span></td>
                 <td><span v-if="item.risk !== 'unknown'" class="vg-pill" :class="riskTone(item.risk)">{{ t(`sellerInv.risk.${item.risk}`) }}</span><span v-else class="vg-muted">—</span></td>
                 <td class="num"><strong v-if="item.suggestQty">{{ fmt(item.suggestQty) }}</strong><span v-else class="vg-muted">—</span></td>
                 <td @click.stop>
@@ -802,10 +833,35 @@ watch(onlyUnmapped, () => { mappingLimit.value = PAGE_ROWS })
 .si-stat-btn { text-align: left; cursor: pointer; font: inherit; color: inherit; }
 .si-stat-btn:hover { border-color: var(--vg-accent); }
 .si-stats small { font-size: 11px; margin-top: 2px; }
-.si-todo { display: flex; flex-direction: column; gap: 8px; }
-.si-todo__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
-.si-todo__item { display: flex; align-items: center; gap: 8px; font-size: 13px; min-width: 0; }
-.si-todo__text { flex: 1; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.si-todo { display: flex; flex-direction: column; gap: 12px; }
+.si-todo__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px; }
+.si-todo__head .vg-section-title { margin: 0; }
+.si-todo__grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.si-todo__col { display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--theme-divider); border-radius: 12px; overflow: hidden; }
+.si-todo__col-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--theme-divider); font-size: 13px; }
+.si-todo__count { font-size: 11px; font-weight: 700; line-height: 18px; padding: 0 6px; border-radius: 5px; background: var(--vg-accent-soft); color: var(--vg-accent); }
+.si-todo__count.is-red { background: color-mix(in srgb, var(--vg-red) 14%, transparent); color: var(--vg-red); }
+.si-todo__count.is-amber { background: color-mix(in srgb, var(--vg-amber) 14%, transparent); color: var(--vg-amber); }
+.si-todo__all { margin-left: auto; display: inline-flex; align-items: center; gap: 2px; font-size: 12px; }
+.si-todo__item { display: flex; align-items: center; gap: 9px; padding: 8px 12px; min-width: 0; cursor: pointer; border-bottom: 1px solid var(--theme-divider); }
+.si-todo__item:last-child { border-bottom: 0; }
+.si-todo__item:hover { background: var(--vg-accent-soft); }
+.si-todo__text { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.35; }
+.si-todo__text strong { font-size: 13px; color: var(--theme-text); }
+.si-todo__text small { font-size: 12px; color: var(--theme-text-muted); }
+.si-todo__foot { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--theme-text-muted); }
+.si-todo__foot .vg-link { display: inline-flex; align-items: center; gap: 2px; }
+.si-notice__toggle { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+.si-flip { transform: rotate(180deg); }
+html[data-app-theme] body #app .vg-stat.si-stat--warn { border-color: color-mix(in srgb, var(--vg-amber) 35%, var(--theme-border)); background: linear-gradient(180deg, color-mix(in srgb, var(--vg-amber) 7%, transparent), transparent), var(--theme-panel); }
+html[data-app-theme] body #app .vg-stat.si-stat--bad { border-color: color-mix(in srgb, var(--vg-red) 35%, var(--theme-border)); background: linear-gradient(180deg, color-mix(in srgb, var(--vg-red) 7%, transparent), transparent), var(--theme-panel); }
+html[data-app-theme] body #app .vg-stat.si-stat--hot { border-color: var(--vg-accent-line); background: linear-gradient(180deg, var(--vg-accent-soft), transparent), var(--theme-panel); }
+.si-days { display: inline-flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.si-days__bar { width: 48px; height: 4px; border-radius: 3px; background: var(--theme-panel-soft); overflow: hidden; }
+.si-days__bar u { display: block; height: 100%; background: var(--vg-accent); }
+.si-days__bar u.is-out, .si-days__bar u.is-urgent { background: var(--vg-red); }
+.si-days__bar u.is-reorder { background: var(--vg-amber); }
+.si-days__bar u.is-overstock { background: var(--vg-violet); }
 .si-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: var(--vg-blue); }
 .si-dot--red { background: var(--vg-red); }
 .si-dot--amber { background: var(--vg-amber); }

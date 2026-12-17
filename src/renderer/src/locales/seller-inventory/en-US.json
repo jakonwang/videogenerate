@@ -7,6 +7,10 @@
   "sync": "Sync data",
   "syncing": "Syncing…",
   "syncAgain": "Sync again",
+  "partialSummary": "{n} shop(s) have some data not updated (the backend did not return it yet); profit may be off. Everything else is up to date.",
+  "show": "Show",
+  "hide": "Hide",
+  "clickView": "Click to view",
   "lastSync": "Last sync: {time}",
   "neverSynced": "Never synced",
   "stage": {
@@ -45,6 +49,16 @@
     "settings": "Settings"
   },
   "todo": {
+    "gOut": "Sold out, still selling",
+    "gUrgent": "Running out",
+    "gReorder": "Reorder",
+    "gHot": "Hot / rising",
+    "all": "All",
+    "outShort": "{units} sold in 7 days",
+    "urgentShort": "{days} days left · reorder {qty}",
+    "reorderShort": "Reorder {qty}",
+    "hotShort": "{units} in 7 days · {growth}",
+    "sorted": "Sorted by 7-day sales",
     "title": "To do today",
     "empty": "Nothing needs attention right now.",
     "out": "{code} is sold out; {units} sold in the last 7 days",
