@@ -103,7 +103,14 @@ export type BrandShotState = {
   note?: string
   /** 商品主体在底图里的位置（0–1），排版时据此放大 */
   box?: BrandBox
+  /** 贴的真实商品（首图、细节图），不是 AI 画的 */
+  real?: boolean
+  /** 佩戴 / 手持图比对没过自动重画了几次 */
+  tries?: number
 }
+
+/** 佩戴 / 手持图比对没过，最多自动重画几次 */
+export const BRAND_AUTO_RETRY = 2
 
 /** 店铺里正在卖的商品 */
 export type BrandLiveRef = { shopKey: string; shopName: string; region: string; productId: string }
@@ -157,6 +164,10 @@ export type BrandItem = {
   sourceImages: string[]
   /** AI 从里面挑出来、真正拿去出图的 */
   refs: string[]
+  /** 商品单独摆着（没戴、没拿在手里）的那张，贴真实商品时从它抠图；'' = 没有这种图 */
+  flatRef?: string
+  /** 商品在那张图里的位置（0–1）：先裁掉相框、多余背景再抠 */
+  flatBox?: BrandBox
   /** 已知的材质、尺寸等，原文（多半是中文） */
   facts: string
   giftBox: boolean
@@ -266,6 +277,25 @@ export function buildBrandImagePrompt(input: { shot: BrandShot; template: BrandT
   ].filter(Boolean).join('\n')
 }
 
+/** 挑一张能抠出整件商品的图 */
+export const buildBrandFlatPickPrompt = (count: number) =>
+  [
+    `These ${count} images (numbered 1-${count}) are photos of the same jewelry product.`,
+    'Pick the one best for cutting the product out: the whole product is visible, lying or hanging alone, NOT worn on a body and NOT held by a hand or fingers, nothing covering it, as large and sharp as possible. Ignore text, logo frames and borders around the photo.',
+    'Also give "box": the tight bounding box of the whole product (chain, clasp and every dangle included) in that image, as [ymin, xmin, ymax, xmax] in 0-1000, NOT including any photo frame, border, banner or logo.',
+    'Reply with JSON only: {"best": <number 1-' + count + ', or 0 if no image qualifies>, "box": [ymin, xmin, ymax, xmax]}',
+  ].join('\n')
+
+export function parseBrandFlatPick(raw: string, count: number): { index: number; box?: BrandBox } {
+  const json = (parseLooseJson(raw) || {}) as { best?: unknown; box?: unknown }
+  const value = Math.round(Number(json.best))
+  const index = value >= 1 && value <= count ? value - 1 : -1
+  const numbers = Array.isArray(json.box) ? json.box.map((n) => Number(n) / 1000) : []
+  const [y0, x0, y1, x1] = numbers
+  const valid = numbers.length === 4 && numbers.every((n) => n >= 0 && n <= 1) && x1 - x0 > 0.05 && y1 - y0 > 0.05
+  return { index, ...(index >= 0 && valid ? { box: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } } : {}) }
+}
+
 export function buildBrandScenePrompt(description: string, hasReference: boolean) {
   return [
     'Photorealistic empty set for premium product photography, square, seen slightly from above, ready to place one small product on.',
@@ -297,12 +327,15 @@ export function buildBrandAnalyzePrompt(input: { name: string; facts: string; im
   ].filter(Boolean).join('\n')
 }
 
-export function buildBrandCheckPrompt(keys: string[], size?: { category: BrandCategory; sizeMm?: number; subject?: string }) {
+/** refCount：前几张是同一件真实商品的不同角度。只给第 1 张会误报：别的角度才看得到的吊坠、副链会被当成「多出来的」 */
+export function buildBrandCheckPrompt(keys: string[], size?: { category: BrandCategory; sizeMm?: number; subject?: string }, refCount = 1) {
   const rule = size ? productSizeRule({ kind: size.category, place: 'any', mm: size.sizeMm, text: size.subject }).split(' The product photos are macro')[0] : ''
+  const refs = Math.max(1, Math.round(refCount))
   return [
-    'Image 1 is the real product. The following images are new photos that must show the SAME product:',
-    ...keys.map((key, index) => `Image ${index + 2}: "${key}"`),
-    'For each new photo compare motif shapes, petal/leaf/stone counts, order of parts, metal color and proportions with image 1. Ignore background, light, camera angle and parts hidden from view. Also flag broken hands, a ring whose band does not go straight across and around the finger, extra products, or any visible text.',
+    refs === 1 ? 'Image 1 is the real product.' : `Images 1-${refs} are photos of the same real product from different angles; together they show every part of it.`,
+    'The following images are new photos that must show the SAME product:',
+    ...keys.map((key, index) => `Image ${index + refs + 1}: "${key}"`),
+    `For each new photo compare motif shapes, petal/leaf/stone counts, order of parts, chains, dangles, metal color and proportions with ${refs === 1 ? 'image 1' : 'the real product photos'}. A part counts as correct if it appears in ANY of the real product photos. Ignore background, light, camera angle and parts hidden from view. Also flag broken hands, a broken or unclosed chain, a ring whose band does not go straight across and around the finger, extra products, or any visible text.`,
     rule ? `Where an ear, neck, wrist or hand is visible, also check the size. ${rule} Set "same" to false with the note "商品画得太大" only if it is drawn more than 1.6 times that size.` : '',
     'Reply with one JSON object only, keyed by the quoted names:',
     '{"<name>":{"same":true|false,"note":"if false: the problem in Simplified Chinese, under 25 characters, else empty","box":[ymin,xmin,ymax,xmax]}}',

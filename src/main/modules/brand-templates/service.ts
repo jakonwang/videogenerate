@@ -13,6 +13,7 @@ import sharp from 'sharp'
 import { getAppPaths } from '../../lib/paths'
 import { createJsonStore } from '../content-hub/stores'
 import {
+  BRAND_AUTO_RETRY,
   BRAND_MAX_COVERS,
   BRAND_MAX_ITEMS,
   BRAND_MAX_REFS,
@@ -22,6 +23,7 @@ import {
   brandShotKey,
   buildBrandAnalyzePrompt,
   buildBrandCheckPrompt,
+  buildBrandFlatPickPrompt,
   buildBrandImagePrompt,
   buildBrandScenePrompt,
   buildBrandShots,
@@ -32,6 +34,7 @@ import {
   normalizeBrandCopy,
   parseBrandAnalysis,
   parseBrandCheck,
+  parseBrandFlatPick,
   parsePolicy,
   type BrandCopy,
   type BrandCreateInput,
@@ -48,6 +51,7 @@ import {
 import { sellerImageUrl } from '../listing-drafts/sellerDraftBody'
 import { withShopLock } from '../shop-platforms/shopLock'
 import type { LiveProduct, LiveSellerApi, LiveShop } from './liveProducts'
+import { REAL_FUSE_PROMPT, composeRealProduct, cropForCutout, cutoutLooksClean, dropFrameBits, pasteRealBack, placementBox } from './realProduct'
 import { renderBrandCare, renderBrandCraft, renderBrandMain, renderBrandMood, renderBrandSpec } from './render'
 
 type Db = { schemaVersion: 1; kit: BrandKit; templates: BrandTemplate[]; items: BrandItem[]; /** 点了删除的模板：id → 时间，云同步用 */ deleted?: Record<string, number> }
@@ -77,7 +81,11 @@ type Deps = {
   now: () => number
   credentials: () => Promise<any>
   chat: (input: { credentials: any; system?: string; prompt: string; images?: ChatImage[]; timeoutMs?: number }) => Promise<unknown>
-  image: (input: { credentials: any; prompt: string; imagePaths: string[]; aspectRatio: string; outputPath: string; uploadKeyPrefix: string }) => Promise<unknown>
+  /** platformOnly：融合真实商品只走平台（Nano Banana 不挪商品位置），不用自己的 ChatGPT */
+  image: (input: { credentials: any; prompt: string; imagePaths: string[]; aspectRatio: string; outputPath: string; uploadKeyPrefix: string; platformOnly?: boolean }) => Promise<unknown>
+  /** 贴真实商品要能抠图（登录后服务器代办）+ 有出图平台 */
+  canPaste: (credentials: any) => Promise<boolean>
+  cutout: (path: string, keepPair: boolean) => Promise<{ path: string }>
   /** 量耳环大小，偏大就改小 */
   size: (input: { credentials: any; imagePath: string; productImagePath: string; targetMm?: number }) => Promise<{ tooBig: boolean }>
   draft: (id: string) => Promise<DraftLike | null>
@@ -94,6 +102,8 @@ const defaultDeps: Deps = {
   chat: async (input) => (await import('../clone/unifiedChat')).generateChatCompletion(input),
   image: async (input) => (await import('../live-photo/pasteReplace')).generateWithGrs(input),
   size: async (input) => (await import('../clone/earringSizeFix')).keepEarringSize(input),
+  canPaste: async (credentials) => (await import('../live-photo/pasteReplace')).canUsePasteReplace(credentials),
+  cutout: async (path, keepPair) => (await import('../live-photo/pasteReplace')).ensureProductCutout(path, { keepPair }),
   draft: async (id) => (await import('../listing-drafts/service')).listingDraftsService.get(id),
   applyToDraft: async (input) => (await import('../listing-drafts/service')).listingDraftsService.applyBrandImages(input),
   product: async (id) => {
@@ -182,6 +192,19 @@ async function shoot(itemId: string, key: string) {
     const scenePath = template.scenePath && existsSync(template.scenePath) ? template.scenePath : undefined
     const giftBox = item.giftBox && state.shot === 'cover' && db.kit.giftBoxPath && existsSync(db.kit.giftBoxPath) ? db.kit.giftBoxPath : ''
     const output = join(itemDir(item.id), 'base', `${key.replace(/[^\w-]+/g, '-')}-${randomUUID().slice(0, 8)}.png`)
+    // 首图、细节图贴真实商品（AI 整个重画会把链子画断、钻数画错）；贴不了再让 AI 画
+    if ((state.shot === 'cover' && !giftBox) || state.shot === 'macro') {
+      const real = await shootReal(item, state.shot, template, output).catch((error) => {
+        console.warn('[brand-templates] real product paste failed, drawing instead', messageOf(error, ''))
+        return null
+      })
+      if (real) {
+        await patchItem(item.id, (entry) => {
+          if (entry.shots[key]) entry.shots[key] = { shot: state.shot, templateId: state.templateId, status: 'done', path: output, box: real.box, real: true, ...(state.tries ? { tries: state.tries } : {}) }
+        })
+        return
+      }
+    }
     const result = (await deps.image({
       credentials: await deps.credentials(),
       prompt: buildBrandImagePrompt({ shot: state.shot, template: { ...template, scenePath }, category: item.category, subject: item.subject, sizeMm: item.sizeMm, refCount: refs.length, giftBox: Boolean(giftBox) }),
@@ -195,7 +218,7 @@ async function shoot(itemId: string, key: string) {
       await deps.size({ credentials: await deps.credentials(), imagePath: output, productImagePath: refs[0], targetMm: realSizeMm({ kind: 'earring', mm: item.sizeMm, text: item.subject }) })
     }
     await patchItem(item.id, (entry) => {
-      if (entry.shots[key]) entry.shots[key] = { shot: state.shot, templateId: state.templateId, status: 'done', path: output, ...(result?.own ? { ownModel: result.model } : {}) }
+      if (entry.shots[key]) entry.shots[key] = { shot: state.shot, templateId: state.templateId, status: 'done', path: output, ...(result?.own ? { ownModel: result.model } : {}), ...(state.tries ? { tries: state.tries } : {}) }
     })
   } catch (error) {
     await patchItem(item.id, (entry) => {
@@ -204,13 +227,95 @@ async function shoot(itemId: string, key: string) {
   }
 }
 
+/* 贴真实商品 */
+
+const flatPicking = new Map<string, Promise<string>>()
+/** 挑一张商品单独摆着的图来抠（挑一次记下来） */
+async function flatRef(item: BrandItem) {
+  if (item.flatRef !== undefined) return item.flatRef && existsSync(item.flatRef) ? item.flatRef : ''
+  const running = flatPicking.get(item.id)
+  if (running) return await running
+  const task = (async () => {
+    const images = item.sourceImages.filter((path) => existsSync(path)).slice(0, 6)
+    if (!images.length) return ''
+    const result = await deps.chat({
+      credentials: await deps.credentials(),
+      system: 'You are a jewelry photo editor. Reply with JSON only.',
+      prompt: buildBrandFlatPickPrompt(images.length),
+      images: await Promise.all(images.map(chatImage)),
+      timeoutMs: 90_000,
+    })
+    const { index, box } = parseBrandFlatPick(contentOf(result), images.length)
+    const picked = index >= 0 ? images[index] : ''
+    await patchItem(item.id, (entry) => {
+      entry.flatRef = picked
+      entry.flatBox = box
+    })
+    return picked
+  })().finally(() => flatPicking.delete(item.id))
+  flatPicking.set(item.id, task)
+  return await task
+}
+
+const sceneMaking = new Map<string, Promise<string>>()
+/** 空场景：自己做的模板有底图；内置模板第一次用时出一张存起来，以后都用它 */
+async function sceneFor(template: BrandTemplate) {
+  if (template.scenePath && existsSync(template.scenePath)) return template.scenePath
+  const path = join(root(), 'scenes', `builtin-${template.id}.png`)
+  if (existsSync(path)) return path
+  const running = sceneMaking.get(path)
+  if (running) return await running
+  const task = (async () => {
+    const description = `${template.scene.replace(/The product rests on/gi, 'A surface of')} Leave the smooth centre area completely empty.`
+    await deps.image({ credentials: await deps.credentials(), prompt: buildBrandScenePrompt(description, false), imagePaths: [], aspectRatio: '1:1', outputPath: path, uploadKeyPrefix: 'grsai-input/brand-templates' })
+    return path
+  })().finally(() => sceneMaking.delete(path))
+  sceneMaking.set(path, task)
+  return await task
+}
+
+/** 抠真商品 → 摆进场景加阴影 → 平台融合光影 → 商品贴回真实像素。返回 null = 用不了，改让 AI 画 */
+async function shootReal(item: BrandItem, shot: 'cover' | 'macro', template: BrandTemplate, output: string) {
+  const credentials = await deps.credentials()
+  if (!(await deps.canPaste(credentials))) return null
+  const flat = await flatRef(item)
+  if (!flat) return null
+  // 商品图常套着店铺相框：抠图会把整个相框当成商品，先按 AI 框的位置裁掉
+  const fresh = await readItem(item.id)
+  const source = fresh?.flatBox ? await cropForCutout(flat, fresh.flatBox, join(itemDir(item.id), 'base', 'flat-crop.png')) : flat
+  const cut = await dropFrameBits((await deps.cutout(source, item.category === 'earring')).path, join(itemDir(item.id), 'base', `flat-cut-${randomUUID().slice(0, 8)}.png`))
+  // 抠出来是一整块（链子本该镂空）= 把背景、相框也抠进来了，别贴
+  if (!(await cutoutLooksClean(cut.path, item.category))) {
+    console.warn('[brand-templates] cutout kept the background, drawing instead')
+    await rm(cut.path, { force: true }).catch(() => undefined)
+    return null
+  }
+  const scenePath = await sceneFor(template)
+  const composed = output.replace(/\.png$/i, '-paste.png')
+  const fused = output.replace(/\.png$/i, '-fuse.png')
+  const placed = await composeRealProduct({ scenePath, cutoutPath: cut.path, shot, outputPath: composed })
+  let pasted = false
+  try {
+    const others = item.refs.filter((path) => path !== flat && existsSync(path)).slice(0, 2)
+    await deps.image({ credentials, prompt: REAL_FUSE_PROMPT, imagePaths: [composed, flat, ...others], aspectRatio: '1:1', outputPath: fused, uploadKeyPrefix: 'grsai-input/brand-templates', platformOnly: true })
+    pasted = (await pasteRealBack({ fusedPath: fused, composedPath: composed, productLayer: placed.productLayer, canvasAlpha: placed.canvasAlpha, size: placed.size, outputPath: output })).pasted
+  } catch (error) {
+    // 融合失败不要紧：用程序贴好、加了阴影的那张
+    console.warn('[brand-templates] fuse failed, keeping the plain paste', messageOf(error, ''))
+  }
+  if (!pasted) await copyFile(composed, output)
+  await Promise.all([composed, fused, cut.path].map((path) => rm(path, { force: true }).catch(() => undefined)))
+  return { box: placementBox(placed.place, placed.size) }
+}
+
 /** 比对新出的图和参考图；看图失败不影响出图，只是不给结论 */
 async function check(item: BrandItem) {
   const keys = Object.entries(item.shots).filter(([, state]) => state.status === 'done' && state.path && !state.check).map(([key]) => key)
-  if (!keys.length || !item.refs[0]) return
+  const refs = item.refs.filter((path) => existsSync(path)).slice(0, BRAND_MAX_REFS)
+  if (!keys.length || !refs.length) return
   try {
-    const images = await Promise.all([item.refs[0], ...keys.map((key) => item.shots[key].path!)].map(chatImage))
-    const result = await deps.chat({ credentials: await deps.credentials(), system: 'You are a strict product photo inspector. Reply with JSON only.', prompt: buildBrandCheckPrompt(keys, item), images, timeoutMs: 120_000 })
+    const images = await Promise.all([...refs, ...keys.map((key) => item.shots[key].path!)].map(chatImage))
+    const result = await deps.chat({ credentials: await deps.credentials(), system: 'You are a strict product photo inspector. Reply with JSON only.', prompt: buildBrandCheckPrompt(keys, item, refs.length), images, timeoutMs: 120_000 })
     const verdicts = parseBrandCheck(contentOf(result), keys)
     await patchItem(item.id, (entry) => {
       for (const [key, verdict] of Object.entries(verdicts)) if (entry.shots[key]?.path === item.shots[key].path) Object.assign(entry.shots[key], verdict)
@@ -294,6 +399,27 @@ async function runItem(id: string) {
   item = await readItem(id)
   if (!item) return
   await check(item)
+  // 佩戴 / 手持只能 AI 画：比对没过就自动重画，最多 BRAND_AUTO_RETRY 次；重画失败留着上一张
+  for (let round = 0; round < BRAND_AUTO_RETRY; round += 1) {
+    item = await readItem(id)
+    if (!item) return
+    const redo = Object.entries(item.shots).filter(([, state]) => (state.shot === 'wear' || state.shot === 'hold') && state.status === 'done' && state.check === 'warn' && (state.tries || 0) < BRAND_AUTO_RETRY)
+    if (!redo.length) break
+    await Promise.all(redo.map(async ([key, before]) => {
+      await patchItem(id, (entry) => {
+        if (entry.shots[key]?.path === before.path) entry.shots[key] = { shot: before.shot, templateId: before.templateId, status: 'pending', tries: (before.tries || 0) + 1 }
+      })
+      await shoot(id, key)
+      await patchItem(id, (entry) => {
+        const now = entry.shots[key]
+        if (now?.status === 'failed') entry.shots[key] = { ...before, tries: now.tries }
+        else if (now?.path && before.path && now.path !== before.path) void rm(before.path, { force: true }).catch(() => undefined)
+      })
+    }))
+    item = await readItem(id)
+    if (!item) return
+    await check(item)
+  }
   await compose(id)
 }
 
