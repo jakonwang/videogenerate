@@ -129,5 +129,10 @@
     "negative": "ネガティブプロンプト",
     "recentLogs": "最近のログ",
     "noLogs": "ログはまだありません"
+  },
+  "list": {
+    "task": "タスク",
+    "progress": "進捗",
+    "time": "時間"
   }
 }

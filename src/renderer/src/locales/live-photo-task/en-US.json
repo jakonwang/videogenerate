@@ -129,5 +129,10 @@
     "negative": "Negative prompt",
     "recentLogs": "Recent log",
     "noLogs": "No log yet"
+  },
+  "list": {
+    "task": "Task",
+    "progress": "Progress",
+    "time": "Time"
   }
 }

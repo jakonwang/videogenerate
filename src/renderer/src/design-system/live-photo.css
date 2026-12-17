@@ -157,8 +157,11 @@ html[data-app-theme='dark-teal'] .lp-head::before { content: ''; position: absol
 .lp-empty { padding: 72px 16px; }
 
 .lp-items { padding: 16px 20px; }
-.lp-items--grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(268px, 1fr)); gap: 14px; }
-.lp-items--list { display: flex; flex-direction: column; gap: 10px; }
+.lp-items--grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+/* 列表视图照 tk创意室：一张表，表头 + 一行一个任务；列宽和 LivePhotoTaskCard 的列表样式共用这个变量 */
+.lp-items--list { --lp-list-cols: 36px 56px minmax(0, 1fr) minmax(140px, 200px) minmax(150px, 210px) 250px; display: flex; flex-direction: column; gap: 0; padding: 0 0 4px; }
+.lp-list-head { display: grid; grid-template-columns: var(--lp-list-cols); column-gap: 14px; align-items: center; height: 42px; padding: 0 20px; border-bottom: 1px solid var(--theme-divider); color: var(--theme-text-muted); font-size: 12px; font-weight: 600; }
+.lp-list-head > :first-child { grid-column: 2 / 4; }
 
 .lp-item { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border: 1px solid var(--theme-border); border-radius: 12px; background: var(--theme-panel); transition: border-color .15s, box-shadow .15s; }
 .lp-item:hover { border-color: var(--theme-border-control); }

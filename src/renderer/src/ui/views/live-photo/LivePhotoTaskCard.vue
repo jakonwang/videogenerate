@@ -210,7 +210,7 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
 .lpc:hover { border-color: var(--theme-border-control); }
 .lpc.is-on { border-color: var(--vg-accent); box-shadow: 0 0 0 3px var(--vg-accent-soft); }
 .lpc__media { position: relative; border-radius: 11px 11px 0 0; overflow: hidden; }
-.lpc__thumb { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 4 / 3; padding: 0; border: 0; background: var(--theme-panel-soft); color: var(--theme-text-muted); cursor: pointer; }
+.lpc__thumb { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 4 / 5; padding: 0; border: 0; background: var(--theme-panel-soft); color: var(--theme-text-muted); cursor: pointer; }
 .lpc__thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .lpc__play { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: rgba(0, 0, 0, .55); color: #fff; backdrop-filter: blur(4px); transition: background .15s; }
 .lpc__thumb:hover .lpc__play { background: var(--vg-accent); color: var(--theme-on-accent); }
@@ -255,8 +255,23 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
 .lpc__menu { min-width: 170px; }
 .lpc__menu-sep { height: 1px; margin: 4px 2px; background: var(--theme-divider); }
 
-.lpc.is-list { flex-direction: row; align-items: stretch; }
-.lpc.is-list .lpc__media { width: 148px; flex-shrink: 0; border-radius: 11px 0 0 11px; }
-.lpc.is-list .lpc__thumb { height: 100%; aspect-ratio: auto; min-height: 96px; }
-.lpc.is-list .lpc__foot { border-top: 0; border-left: 1px solid var(--theme-divider); align-self: stretch; }
+/* 列表视图：像 tk创意室的表格，一行一个任务。外层 media / body 拆开（display: contents），各部分按列摆 */
+.lpc.is-list { display: grid; grid-template-columns: var(--lp-list-cols); grid-template-areas: "check thumb head steps time foot" "check thumb sub paste time foot"; column-gap: 14px; row-gap: 4px; align-items: center; padding: 12px 20px; border: 0; border-bottom: 1px solid var(--theme-divider); border-radius: 0; background: transparent; }
+.lpc.is-list:hover { background: color-mix(in srgb, var(--theme-text) 3%, transparent); }
+.lpc.is-list.is-on { box-shadow: none; background: var(--vg-accent-soft); }
+.lpc.is-list .lpc__media, .lpc.is-list .lpc__body { display: contents; }
+.lpc.is-list .lpc__check { position: static; grid-area: check; justify-self: start; background: transparent; }
+.lpc.is-list .lpc__thumb { grid-area: thumb; width: 56px; height: 70px; aspect-ratio: auto; border-radius: 8px; overflow: hidden; }
+.lpc.is-list .lpc__play { width: 26px; height: 26px; }
+.lpc.is-list .lpc__play svg { width: 12px; height: 12px; }
+.lpc.is-list .lpc__badge { display: none; }
+.lpc.is-list .lpc__head { grid-area: head; justify-content: flex-start; align-self: end; }
+.lpc.is-list .lpc__head h3 { font-size: 15px; }
+.lpc.is-list .lpc__state { padding: 2px 8px; border-radius: 6px; background: color-mix(in srgb, currentColor 14%, transparent); }
+.lpc.is-list .lpc__sub { grid-area: sub; align-self: start; }
+.lpc.is-list .lpc__steps { grid-area: steps; margin: 0; align-self: end; }
+.lpc.is-list .lpc__paste { grid-area: paste; align-self: start; }
+.lpc.is-list .lpc__line { grid-area: time; }
+.lpc.is-list .lpc__foot { grid-area: foot; justify-content: flex-end; padding: 0; border: 0; }
+.lpc.is-list .lpc__spacer { display: none; }
 </style>

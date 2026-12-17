@@ -129,5 +129,10 @@
     "negative": "反向提示词",
     "recentLogs": "最近日志",
     "noLogs": "暂无日志"
+  },
+  "list": {
+    "task": "任务",
+    "progress": "进度",
+    "time": "时间"
   }
 }

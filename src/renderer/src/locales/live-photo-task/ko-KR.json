@@ -129,5 +129,10 @@
     "negative": "네거티브 프롬프트",
     "recentLogs": "최근 로그",
     "noLogs": "아직 로그가 없습니다"
+  },
+  "list": {
+    "task": "작업",
+    "progress": "진행",
+    "time": "시간"
   }
 }

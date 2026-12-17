@@ -2079,6 +2079,9 @@ watch(
         </div>
 
         <div v-else class="lp-items" :class="libraryViewMode === 'list' ? 'lp-items--list' : 'lp-items--grid'">
+          <div v-if="libraryViewMode === 'list'" class="lp-list-head" aria-hidden="true">
+            <span>{{ t('lpTask.list.task') }}</span><span>{{ t('lpTask.list.progress') }}</span><span>{{ t('lpTask.list.time') }}</span>
+          </div>
           <LivePhotoTaskCard
             v-for="item in pagedLibraryItems"
             :key="item.id"

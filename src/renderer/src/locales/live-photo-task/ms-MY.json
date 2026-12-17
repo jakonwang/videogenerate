@@ -129,5 +129,10 @@
     "negative": "Prompt negatif",
     "recentLogs": "Log terkini",
     "noLogs": "Belum ada log"
+  },
+  "list": {
+    "task": "Tugas",
+    "progress": "Kemajuan",
+    "time": "Masa"
   }
 }

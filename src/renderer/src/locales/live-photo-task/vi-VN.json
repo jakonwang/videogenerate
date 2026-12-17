@@ -129,5 +129,10 @@
     "negative": "Prompt loại trừ",
     "recentLogs": "Nhật ký gần đây",
     "noLogs": "Chưa có nhật ký"
+  },
+  "list": {
+    "task": "Tác vụ",
+    "progress": "Tiến độ",
+    "time": "Thời gian"
   }
 }
