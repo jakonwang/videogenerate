@@ -1,3 +1,4 @@
+import { fetchChat } from './ownChatFetch'
 import { randomUUID } from 'node:crypto'
 import { cleanAiText, extractModelMessageContent, parseModelJsonPayload } from './aiResponse'
 import { buildSilentCommercialGlobalRule } from './prompt'
@@ -77,7 +78,7 @@ export async function generateShotVariantsWithAi(input: GenerateVariantsInput): 
   if (!key) throw new Error('未配置 GRS.AI API Key，无法生成分镜变体')
   const host = cleanHost(input.credentials.grsaiHost)
   const model = cleanText(input.credentials.grsaiAnalysisModel, 'gemini-3.1-pro')
-  const res = await fetch(`${host}/v1/chat/completions`, {
+  const res = await fetchChat(`${host}/v1/chat/completions`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
     body: JSON.stringify({

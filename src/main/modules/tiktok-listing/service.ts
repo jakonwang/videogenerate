@@ -1,9 +1,11 @@
+import { fetchChat } from '../clone/ownChatFetch'
 import { randomUUID } from 'node:crypto'
 import { mkdir } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import { cleanAiText, extractModelMessageContent } from '../clone/aiResponse'
 import { resolveApifoxHubCredentials, resolveApifoxHubProfile } from '../clone/apifoxProfile'
 import { generateGptShotFrameImage } from '../clone/gptImage'
+import { earringTargetMm, keepEarringSize } from '../clone/earringSizeFix'
 import { buildProductAnalysisBoard } from '../clone/productAnalysisBoard'
 import { cloneRepo } from '../clone/repo'
 import { toPublicUrlViaQiniu } from '../clone/qiniu'
@@ -208,7 +210,7 @@ async function generateChatCompletionBySettings(input: {
   if (route.provider === 'apifox_hub') return await generateChatCompletion(input)
 
   const key = String(input.credentials.grsaiApiKey || '').trim()
-  const res = await fetch(`${route.baseUrl}/v1/chat/completions`, {
+  const res = await fetchChat(`${route.baseUrl}/v1/chat/completions`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -241,12 +243,14 @@ function buildImagePrompt(input: {
   index: number
   sku?: string
   anchorMode?: 'source_only' | 'source_plus_hero'
+  sizeMm?: number
 }) {
   return buildTiktokListingImagePrompt({
     category: input.category,
     index: input.index,
     sku: input.sku,
     anchorMode: input.anchorMode,
+    sizeMm: input.sizeMm,
     detailText: `${categoryLabel(input.category)} ecommerce listing image`,
   })
 }
@@ -326,6 +330,7 @@ async function generateListingImages(input: {
   await mkdir(outDir, { recursive: true })
   const images: TiktokListingImage[] = []
   let heroImagePath = ''
+  const sizeMm = await earringTargetMm({ credentials: input.credentials, productImagePath: input.sourceImagePath, category: input.category })
   const extraReferenceImagePaths = Array.from(
     new Set(
       (Array.isArray(input.referenceImagePaths) ? input.referenceImagePaths : [])
@@ -345,6 +350,7 @@ async function generateListingImages(input: {
         index,
         sku: input.sku,
         anchorMode: index === 0 || !heroImagePath ? 'source_only' : 'source_plus_hero',
+        sizeMm,
       }),
       negativePrompt: '',
       imagePaths,
@@ -354,6 +360,8 @@ async function generateListingImages(input: {
       outputSize: TIKTOK_LISTING_IMAGE_SIZE,
     })
     if (index === 0) heroImagePath = outputPath
+    // 第一张是纯商品图，没有手和耳朵可比
+    else await keepEarringSize({ credentials: input.credentials, imagePath: outputPath, productImagePath: input.sourceImagePath, targetMm: sizeMm })
     images.push({
       id: randomUUID(),
       filePath: outputPath,

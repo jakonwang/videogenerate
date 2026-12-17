@@ -1,3 +1,4 @@
+import { tryOwnChat } from '../clone/ownAiRoute'
 import { mkdir, readFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { createHash } from 'node:crypto'
@@ -103,6 +104,20 @@ function listLiveChatModels(target: VisionTarget): Promise<string[]> {
 }
 
 export async function callVision(target: VisionTarget, system: string, parts: VisionPart[], timeoutMs = 120_000): Promise<string> {
+  // 内部版打开了「用自己的账号」：先用它，没成照常走下面选的平台
+  const own = await tryOwnChat({
+    system,
+    prompt: parts.flatMap((part, index) => ('text' in part && !(index > 0 && parts[index + 1] && 'imagePath' in parts[index + 1]) ? [part.text] : [])).join('\n\n'),
+    images: await Promise.all(
+      parts.flatMap((part, index) => {
+        if (!('imagePath' in part)) return []
+        const before = parts[index - 1]
+        return [readFile(part.imagePath).then((data) => ({ ...(index > 1 && before && 'text' in before ? { label: before.text } : {}), mimeType: mimeOf(part.imagePath), base64: data.toString('base64') }))]
+      }),
+    ),
+    timeoutMs,
+  })
+  if (own) return own.content
   const key = targetKey(target)
   const sticky = workingModel.get(key)
   const tried: string[] = []

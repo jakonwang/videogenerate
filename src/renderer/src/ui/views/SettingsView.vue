@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useCloudAuthStore } from '@/stores/cloudAuth'
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import {
@@ -26,6 +26,7 @@ import {
   Brain,
   AlarmClock,
   Sparkles,
+  UserRoundCheck,
 } from 'lucide-vue-next'
 import { useAppSettingsStore, type AppTheme } from '@/stores/appSettings'
 import StorageManagementPanel from '../components/StorageManagementPanel.vue'
@@ -47,6 +48,7 @@ type SettingsSection =
   | 'brand'
   | 'automation'
   | 'ai-service'
+  | 'own-ai'
 
 const settingsSection = ref<SettingsSection>('appearance')
 const settingsNavPanel = ref<HTMLElement | null>(null)
@@ -57,7 +59,7 @@ const appSettings = useAppSettingsStore()
 
 watch(() => route.query.section, (value) => {
   const section = String(Array.isArray(value) ? value[0] : value || '') as SettingsSection
-  if (['appearance', 'platforms', 'capabilities', 'storage-management', 'qiniu', 'brand', 'automation', 'ai-service'].includes(section)) settingsSection.value = section
+  if (['appearance', 'platforms', 'capabilities', 'storage-management', 'qiniu', 'brand', 'automation', 'ai-service', 'own-ai'].includes(section)) settingsSection.value = section
 }, { immediate: true })
 
 function revealActiveSettingsSection() {
@@ -134,11 +136,17 @@ void cloudAuth.ensureLoaded()
  */
 const managedAi = computed(() => Boolean(cloudAuth.status?.managedSettings))
 const MANAGED_HIDDEN: readonly string[] = ['platforms', 'capabilities', 'qiniu']
+declare const __VG_LICENSE_MODE__: string
+/** 「自己的 AI 账号」只有内部版有：客户版、网页版打包时连组件一起去掉，整栏不出现 */
+const OwnAiSettings = __VG_LICENSE_MODE__ === 'off' ? defineAsyncComponent(() => import('../components/settings/OwnAiSettings.vue')) : null
+const ownAiAvailable = ref(false)
+const OWN_AI_ITEM = { key: 'own-ai', labelKey: 'cloud.ownAi.navTitle', descKey: 'cloud.ownAi.navDesc', icon: UserRoundCheck } as const
 const sectionGroups = computed(() =>
   allSectionGroups.map((group) => {
-    if (!managedAi.value) return group
+    const extra = group.key === 'ai' && ownAiAvailable.value ? [OWN_AI_ITEM] : []
+    if (!managedAi.value) return { ...group, items: [...group.items, ...extra] }
     if (group.key === 'ai') {
-      return { ...group, items: [{ key: 'ai-service', labelKey: 'cloud.settings.aiServiceLabel', descKey: 'cloud.settings.aiServiceDesc', icon: Sparkles }] }
+      return { ...group, items: [{ key: 'ai-service', labelKey: 'cloud.settings.aiServiceLabel', descKey: 'cloud.settings.aiServiceDesc', icon: Sparkles } as const, ...extra] }
     }
     return { ...group, items: group.items.filter((item) => !MANAGED_HIDDEN.includes(item.key)) }
   }),
@@ -202,7 +210,18 @@ function saveAccessKey() {
     : t('settings.access.cleared')
 }
 
+async function checkOwnAi() {
+  try {
+    if (!OwnAiSettings) throw new Error('not in this edition')
+    await window.api.ownAi.status()
+    ownAiAvailable.value = true
+  } catch {
+    if (settingsSection.value === 'own-ai') settingsSection.value = 'appearance'
+  }
+}
+
 onMounted(() => {
+  void checkOwnAi()
   void refreshModelSettings()
   window.addEventListener('resize', revealActiveSettingsSection)
   revealActiveSettingsSection()
@@ -309,6 +328,8 @@ onBeforeUnmount(() => {
 
         <!-- 托管模式：AI 服务说明 -->
         <ManagedAiServicePanel v-else-if="settingsSection === 'ai-service'" @open-billing="router.push({ name: 'billing' })" />
+
+        <component :is="OwnAiSettings" v-else-if="settingsSection === 'own-ai' && ownAiAvailable" />
 
         <!-- Platforms -->
         <ModelSettingsSection v-else-if="settingsSection === 'platforms' || settingsSection === 'capabilities'" :ms="modelSettings" :section="settingsSection" />

@@ -15,6 +15,7 @@ import { createTiktokZoomedLastFrame } from '../tiktok-creative-studio/imageAspe
 import { randomUUID } from 'node:crypto'
 import { downloadUrlToFile, isTransientDownloadFailure, withTimeout } from './artifactPaths'
 import { queryGrsTask, createGrsImageTask } from '../clone/grsai'
+import { saveOwnImage } from '../clone/ownImageFile'
 import { syncRemoteTaskResult } from '../clone/unifiedVideo'
 import { productsRepo } from '../products/repo'
 import { canUsePasteReplace, renderPlacementGuide, integratePlacedProduct, shouldReposeSmallProduct, checkReferenceSuitability, MIN_PRODUCT_SIZE_PX, eraseRegionProduct, pickProductViewByAngle, resolveCutoutPair, ensureProductCutout, readImageSize, defaultProductPlacement, normalizeProductPlacement, PASTE_STILL_CANDIDATES, splitAnalysisBoard, pasteUsableBoardViews } from './pasteReplace'
@@ -429,6 +430,12 @@ export async function submitReferenceReplacementStillTask(input: {
   })
   const imagePaths = payload.imagePaths
   const providers = livePhotoImageProviderChain(credentials)
+  // 内部版打开了「用自己的账号」：先用它出图，没成再走下面选中的平台
+  if ((providers[0] === 'grsai' || providers[0] === 'apifox_hub') && imagePaths.length >= 2) {
+    const stillPath = join(stillDir, `reference_replace_${Date.now()}_${randomUUID()}.png`)
+    const own = await saveOwnImage({ prompt, negativePrompt, imagePaths, aspectRatio: inferAspectRatioFromOutputSizeSafe(renderConfig.outputSize), outputPath: stillPath })
+    if (own) return { mode: 'direct' as const, stillPath, provider: providers[0], model: own.model, productReferenceImagePaths: payload.productReferenceImagePaths }
+  }
   const adapters: LivePhotoImageProviderAdapter[] = providers.map((provider) => ({
     provider,
     submit: async () => {

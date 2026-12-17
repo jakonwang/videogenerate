@@ -4,6 +4,7 @@
  * 这里放类型、内置模板、提示词和纯函数；跑流程在 src/main/modules/brand-templates。图上的字只做越南语。
  */
 import { parseLooseJson } from './looseJson'
+import { cautiousSizeMm, productSizeRule } from './productSize'
 
 export const BRAND_MAX_ITEMS = 20
 export const BRAND_MAX_REFS = 3
@@ -94,6 +95,8 @@ export type BrandShotState = {
   templateId: string
   /** AI 出的底图（没有字） */
   path?: string
+  /** 用自己的账号出的（ChatGPT）；平台出的不写 */
+  ownModel?: string
   error?: string
   /** 和参考图比对：warn = 商品可能变样，要人看 */
   check?: 'ok' | 'warn'
@@ -160,6 +163,8 @@ export type BrandItem = {
   category: BrandCategory
   /** 商品的英文描述，给出图用 */
   subject: string
+  /** 单件真实大小（毫米）：资料里写了就用，没写由 AI 估 */
+  sizeMm?: number
   copy?: BrandCopy
   copyError?: string
   shots: Record<string, BrandShotState>
@@ -219,10 +224,10 @@ const COVER: Record<BrandCategory, string> = {
   other: 'the product is the single hero just below the centre, at its most recognizable angle, spanning about 60% of the image width, fully inside the frame',
 }
 const WEAR: Record<BrandCategory, string> = {
-  necklace: 'worn at the collarbone of a young Vietnamese adult woman, only neck, collarbone and shoulders visible, face cropped out, modest ivory satin neckline at the bottom edge; pendant at realistic size but shot very close, slightly below centre',
+  necklace: 'worn at the collarbone of a young Vietnamese adult woman, only neck, collarbone and shoulders visible, face cropped out, modest ivory satin neckline at the bottom edge; pendant slightly below centre, camera very close on the collarbone; the neck continues naturally to the top edge of the frame and is never cut off, faded or blurred away',
   bracelet: 'worn on the slim wrist of a young Vietnamese adult woman, relaxed hand with short natural nude nails, ivory silk sleeve; the decorated section faces the camera in the centre',
-  earring: 'worn in the ear of a young Vietnamese adult woman, close side view showing only the ear, jawline and neck, hair tucked back; exactly one earring visible, at realistic size, in the centre',
-  ring: 'worn on the ring finger of a young Vietnamese adult woman, relaxed elegant hand with short natural nude nails, the ornament faces the camera in the centre',
+  earring: 'worn in the ear of a young Vietnamese adult woman, close side view showing only the ear, jawline and neck, hair tucked back; exactly one earring visible, the earlobe in the centre, the whole ear inside the frame',
+  ring: 'worn on the ring finger of a young Vietnamese adult woman, seen from above the back of a relaxed elegant hand, fingers gently together and pointing to the upper right, short natural nude nails, camera close on the middle segments of the fingers, the ornament faces the camera in the centre',
   other: 'worn or used the way it is meant to be used by a young Vietnamese adult woman, face cropped out, modest ivory clothing, the product in the centre and shot close',
 }
 const HOLD: Record<BrandCategory, string> = {
@@ -233,7 +238,7 @@ const HOLD: Record<BrandCategory, string> = {
   other: 'held naturally in an adult woman\'s hands, shown at its true size',
 }
 
-export function buildBrandImagePrompt(input: { shot: BrandShot; template: BrandTemplate; category: BrandCategory; subject: string; refCount: number; giftBox?: boolean }) {
+export function buildBrandImagePrompt(input: { shot: BrandShot; template: BrandTemplate; category: BrandCategory; subject: string; sizeMm?: number; refCount: number; giftBox?: boolean }) {
   const { shot, template, category } = input
   const gift = Boolean(input.giftBox && shot === 'cover')
   // 图片顺序：商品参考图 → 场景底图 → 礼盒
@@ -253,6 +258,7 @@ export function buildBrandImagePrompt(input: { shot: BrandShot; template: BrandT
     `Subject: ${input.subject || 'the product in the reference image'}.`,
     KEEP,
     place,
+    productSizeRule({ kind: category, place: shot === 'wear' ? 'worn' : shot === 'hold' ? 'hand' : 'alone', mm: input.sizeMm, text: input.subject }),
     gift
       ? 'The brand gift box from its reference stands small and slightly out of focus in the bottom right corner behind the product, about 24% of the image width, same box shape, color and printing; it must not touch or cover the product.'
       : shot === 'macro' ? '' : 'The bottom right corner is calm and empty.',
@@ -280,24 +286,28 @@ export function buildBrandAnalyzePrompt(input: { name: string; facts: string; im
     '{"refs":[numbers of the 1-2 photos that show the product itself largest, sharpest and most complete, best first],',
     `"category":"${BRAND_CATEGORIES.join('|')}",`,
     '"subject":"English, under 60 words: exactly what the product looks like - every motif, petal/leaf/stone count, order of parts, metal color, chain or band type. Only what is visible.",',
+    '"sizeMm":{"value":number,"stated":true|false},',
     '"name":"short Vietnamese product name, 2-5 words, no brand",',
     '"moodTitle":"Vietnamese, 2-5 words, an emotional line","moodText":"Vietnamese, 1-2 short sentences, under 130 characters, about how it looks and when to wear it",',
     '"craftTitle":"Vietnamese, 3-6 words","craftText":"Vietnamese, one sentence under 90 characters about a visible detail",',
     `"specs":[{"label":"Vietnamese label","value":"Vietnamese value"}]}`,
     `Rules for specs: at most ${BRAND_MAX_SPECS}, translate ONLY facts given above that a buyer cares about (material, size, weight, stone, closure, color). Never guess. Skip supplier data such as origin, stock, customs, wholesale or sample info. If no facts are given, return only style and color you can see.`,
+    'sizeMm: real size in millimeters of one piece. Earring: one earring from top to bottom as worn; necklace: the pendant only, not the chain; bracelet: its largest motif; ring: the ornament on top; other: the longest side. Use the number in the facts if there is one (stated true; ignore packaging size and chain length). Otherwise estimate (stated false) from parts with known size such as posts, clasps, hands or ears in the photos, and prefer the smaller plausible value because macro photos make jewelry look big: studs are usually 5-10, huggie hoops 10-14, small drops 14-22, only long drops and tassels 30-50, pendants 10-22, ring ornaments 5-12.',
     'Never write Vàng or Bạc alone for a color; write Ánh vàng or Ánh bạc unless the facts say real gold or silver. Do not promise anything (warranty, waterproof, no fading, hypoallergenic) that is not in the facts.',
   ].filter(Boolean).join('\n')
 }
 
-export function buildBrandCheckPrompt(keys: string[]) {
+export function buildBrandCheckPrompt(keys: string[], size?: { category: BrandCategory; sizeMm?: number; subject?: string }) {
+  const rule = size ? productSizeRule({ kind: size.category, place: 'any', mm: size.sizeMm, text: size.subject }).split(' The product photos are macro')[0] : ''
   return [
     'Image 1 is the real product. The following images are new photos that must show the SAME product:',
     ...keys.map((key, index) => `Image ${index + 2}: "${key}"`),
-    'For each new photo compare motif shapes, petal/leaf/stone counts, order of parts, metal color and proportions with image 1. Ignore background, light, camera angle and parts hidden from view. Also flag broken hands, extra products, or any visible text.',
+    'For each new photo compare motif shapes, petal/leaf/stone counts, order of parts, metal color and proportions with image 1. Ignore background, light, camera angle and parts hidden from view. Also flag broken hands, a ring whose band does not go straight across and around the finger, extra products, or any visible text.',
+    rule ? `Where an ear, neck, wrist or hand is visible, also check the size. ${rule} Set "same" to false with the note "商品画得太大" only if it is drawn more than 1.6 times that size.` : '',
     'Reply with one JSON object only, keyed by the quoted names:',
     '{"<name>":{"same":true|false,"note":"if false: the problem in Simplified Chinese, under 25 characters, else empty","box":[ymin,xmin,ymax,xmax]}}',
     'box is the tight bounding box, 0-1000, of the decorative main part of the product (for a necklace only the pendant, not the plain chain; for other products the whole product).',
-  ].join('\n')
+  ].filter(Boolean).join('\n')
 }
 
 const policyLines = (value: string) => value.split(/\n+/).map((item) => item.trim()).filter(Boolean).slice(0, 6)
@@ -336,6 +346,7 @@ export function parseBrandAnalysis(raw: string, imageCount: number) {
     refs: refs.length ? refs : [0],
     category: (BRAND_CATEGORIES as readonly string[]).includes(json.category) ? (json.category as BrandCategory) : ('other' as const),
     subject: line(json.subject, 600),
+    sizeMm: cautiousSizeMm((BRAND_CATEGORIES as readonly string[]).includes(json.category) ? json.category : 'other', json.sizeMm?.value ?? json.sizeMm, json.sizeMm?.stated === true, line(json.subject, 600)),
     copy,
   }
 }

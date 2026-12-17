@@ -1,3 +1,4 @@
+import { fetchChat } from './ownChatFetch'
 import type { CloneProject, ShotSpec, StoryboardSubjectType, ModelIdentityPack, ConsistencyMode, ModelIdentityLibraryItem, ModelCredentials } from './types'
 import type { StoryboardReferenceMode, StoryboardFrameReferenceRoles } from './gptImage'
 import { type StoryboardReferenceDecision, inferStoryboardReferenceDecision } from './storyboardReference'
@@ -42,7 +43,7 @@ export async function generateVisionBooleanClassification(input: {
         },
       ],
     }
-    const res = await fetch(`${host}/v1/chat/completions`, {
+    const res = await fetchChat(`${host}/v1/chat/completions`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -58,7 +59,7 @@ export async function generateVisionBooleanClassification(input: {
     throw new Error('Vision classifier requires configured chat credentials')
   }
   if (cfg.chatEndpointStyle === 'openai_chat') {
-    const res = await fetch(`${String(cfg.baseUrl || '').trim().replace(/\/+$/, '')}/v1/chat/completions`, {
+    const res = await fetchChat(`${String(cfg.baseUrl || '').trim().replace(/\/+$/, '')}/v1/chat/completions`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${String(cfg.apiKey || '').trim()}`,

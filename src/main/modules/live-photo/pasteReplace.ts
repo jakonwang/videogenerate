@@ -8,6 +8,7 @@
  *
  * 实测（2026-11-27）：只靠提示词限定大小，模型会把商品画大还会改款；先贴好再融合，大小、位置、款式都能保住。
  */
+import { fetchChat } from '../clone/ownChatFetch'
 import { transferSceneTone } from './colorTransfer'
 import { harmonizePlacedProduct, type HarmonizeReport } from './productHarmonize'
 import { createHash } from 'node:crypto'
@@ -18,6 +19,7 @@ import { getAppPaths } from '../../lib/paths'
 import type { ModelCredentials } from '../clone/types'
 import { toPublicUrlViaQiniu } from '../clone/qiniu'
 import { withUsageCharge } from '../clone/usageMeter'
+import { saveOwnImage } from '../clone/ownImageFile'
 import type { LivePhotoProductPlacement, LivePhotoProductViewCheck, LivePhotoProductViewKind, LivePhotoReplacementRegion } from './types'
 import { compositeLivePhotoReplacementCrop, nearestImageAspectRatio, prepareLivePhotoReplacementCrop } from './replacementRegion'
 import { extractJsonObjectText, extractModelMessageContent } from '../clone/aiResponse'
@@ -424,7 +426,7 @@ export function resolvePasteReplaceImageModel(credentials: ModelCredentials) {
   return String(credentials.livePhotoReplaceImageModel || '').trim() || DEFAULT_PASTE_REPLACE_IMAGE_MODEL
 }
 
-/** 提交一张图到 GRS 并等结果（最多 6 分钟），下载到 outputPath */
+/** 先用自己的账号出图（内部版打开了才有）；没成就提交到 GRS 并等结果（最多 6 分钟），存到 outputPath */
 export async function generateWithGrs(input: {
   credentials: ModelCredentials
   prompt: string
@@ -432,7 +434,11 @@ export async function generateWithGrs(input: {
   aspectRatio: string
   outputPath: string
   uploadKeyPrefix: string
-}) {
+  /** 自己账号出的图不合用，这次直接走平台 */
+  platformOnly?: boolean
+}): Promise<{ model: string; own?: boolean }> {
+  const own = input.platformOnly ? null : await saveOwnImage(input)
+  if (own) return { model: own.model, own: true }
   const key = String(input.credentials.grsaiApiKey || '').trim()
   if (!key) throw new Error('GRS.AI 没有配置，不能做贴图替换')
   const model = resolvePasteReplaceImageModel(input.credentials)
@@ -482,7 +488,7 @@ export async function eraseRegionProduct(input: {
   const cropPath = input.outputPath.replace(/\.png$/i, '-crop.png')
   const aiPath = input.outputPath.replace(/\.png$/i, '-ai.png')
   const crop = await prepareLivePhotoReplacementCrop({ scenePath: input.scenePath, outputPath: cropPath, region: input.region, coverTarget: true })
-  const { model } = await generateWithGrs({
+  const request = {
     credentials: input.credentials,
     prompt: [
       'Edit this photo: completely remove the product (jewelry, accessory, or item) near the center of the photo.',
@@ -493,9 +499,27 @@ export async function eraseRegionProduct(input: {
     aspectRatio: nearestImageAspectRatio(crop.geometry.context.width, crop.geometry.context.height),
     outputPath: aiPath,
     uploadKeyPrefix: 'grsai-input/live-photo/erase',
-  })
+  }
+  let { model, own } = await generateWithGrs(request)
+  if (own) {
+    const drift = await measureSceneDrift({ before: cropPath, after: await readFile(aiPath), productMask: await centerMask() })
+    if (drift > MAX_OWN_ERASE_DRIFT) {
+      console.warn('[own-ai] 擦除时画面变动太大，改走平台', drift.toFixed(1))
+      model = (await generateWithGrs({ ...request, platformOnly: true })).model
+    }
+  }
   await compositeLivePhotoReplacementCrop({ scenePath: input.scenePath, generatedCropPath: aiPath, outputPath: input.outputPath, geometry: crop.geometry })
   return { path: input.outputPath, model }
+}
+
+/** 自己账号擦除：商品以外平均差超过这么多就不用（实测正常在 5 左右，平台 2.5~4） */
+const MAX_OWN_ERASE_DRIFT = 10
+
+/** 擦除时商品在正中间：中间一块不参与比较 */
+async function centerMask() {
+  await ensureSharp()
+  const block = await sharp({ create: { width: 110, height: 110, channels: 3, background: '#ffffff' } }).png().toBuffer()
+  return (await sharp({ create: { width: 256, height: 256, channels: 3, background: '#000000' } }).composite([{ input: block, left: 73, top: 73 }]).png().toBuffer()) as Buffer
 }
 
 /** 按商品类型说清楚「怎么戴 / 怎么拿」，AI 才会把贴上去的平面图改成真的戴着 */
@@ -662,7 +686,10 @@ export async function integratePlacedProduct(input: {
   // AI 偶尔会回一张完全不同的图（换了人、换了背景），贴回去是一块方补丁：这种重画一次，还不行就不给用户看
   const results = await Promise.all(Array.from({ length: count }, async (_, index) => {
     let lastError = ''
-    for (let attempt = 1; attempt <= 2; attempt += 1) {
+    // 自己账号那张不合用不占平台的两次机会
+    let attempts = 2
+    let platformOnly = false
+    for (let attempt = 1; attempt <= attempts; attempt += 1) {
       const suffix = attempt === 1 ? `${index + 1}` : `${index + 1}-r${attempt}`
       const aiPath = join(input.outputDir, `integrate-${stamp}-${suffix}-ai.png`)
       const outPath = join(input.outputDir, `integrate-${stamp}-${suffix}.png`)
@@ -674,7 +701,12 @@ export async function integratePlacedProduct(input: {
           aspectRatio: '1:1',
           outputPath: aiPath,
           uploadKeyPrefix: 'grsai-input/live-photo/integrate',
+          platformOnly,
         })
+        if (generated.own) {
+          platformOnly = true
+          attempts = 3
+        }
         model = generated.model
         // AI 常把整块调亮 / 调暖：先按商品以外的地方把颜色校回原图，贴回去才不会一块深一块浅
         const aiRaw = await sharp(aiPath).resize(side, side, { fit: 'fill' }).removeAlpha().png().toBuffer()
@@ -856,7 +888,7 @@ export async function checkReferenceSuitability(input: {
       'Then choose how it faces the camera: camera (its front face is toward the camera, straight or somewhat turned), sideways (seen from the side or edge: you mainly see its band or side profile), lying (lying flat on a surface, seen from above at an angle), back (its back or rear side faces the camera).',
       'Return JSON only: {"width_to_height":0.0,"facing":"camera|sideways|lying|back"}',
     ].join('\n')
-    const res = await fetch(`${grsHost(input.credentials)}/v1/chat/completions`, {
+    const res = await fetchChat(`${grsHost(input.credentials)}/v1/chat/completions`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -865,7 +897,7 @@ export async function checkReferenceSuitability(input: {
         temperature: 0,
         messages: [{ role: 'user', content: [{ type: 'text', text }, { type: 'image_url', image_url: { url: `data:image/jpeg;base64,${crop.toString('base64')}` } }] }],
       }),
-      signal: AbortSignal.timeout(90_000),
+      timeoutMs: 90_000,
     })
     const body = await res.text()
     if (!res.ok) {
@@ -1066,11 +1098,11 @@ export async function pickProductViewByAngle(input: {
     // 对话模型看多张图比较慢，偶尔超时：最多试两次
     for (let attempt = 1; attempt <= 2; attempt += 1) {
       try {
-        const res = await fetch(`${host}/v1/chat/completions`, {
+        const res = await fetchChat(`${host}/v1/chat/completions`, {
           method: 'POST',
           headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
           body: JSON.stringify({ model, stream: false, temperature: 0, messages: [{ role: 'user', content }] }),
-          signal: AbortSignal.timeout(120_000),
+          timeoutMs: 120_000,
         })
         const text = await res.text()
         if (!res.ok) continue

@@ -9,8 +9,10 @@ import { cloneRepo } from '../clone/repo'
 import { resolveApifoxHubCredentials } from '../clone/apifoxProfile'
 import { hasStrictImageEditProviderCredential } from '../clone/gptImage'
 import { generateGptShotFrameImage } from '../clone/gptImage'
+import { earringTargetMm, keepEarringSize } from '../clone/earringSizeFix'
 import { assetLibraryService } from '../asset-library/service'
 import { PRODUCT_REPLACEMENT_PROMPT } from '../../../shared/productReplacementPrompt'
+import { productSizeRule, sizeKindOf } from '../../../shared/productSize'
 import type { ProductReplacementBatch, ProductReplacementItem, ProductReplacementPromptVersion } from './types'
 
 const DEFAULT_PROMPT = PRODUCT_REPLACEMENT_PROMPT
@@ -63,6 +65,20 @@ function summarize(batch: ProductReplacementBatch): ProductReplacementBatch {
   return batch
 }
 
+/** 绑了商品库商品才知道品类和大小；没绑就只按提示词来 */
+async function sizeInfoFor(productId?: string) {
+  if (!productId) return null
+  const product = (await productsRepo.list().catch(() => [])).find((item) => item.id === productId)
+  const analysis = product?.productAnalysis
+  return product ? { category: product.type, text: [analysis?.sizeScale, analysis?.summary].filter(Boolean).join('. ') } : null
+}
+
+function sizeRuleOf(info: Awaited<ReturnType<typeof sizeInfoFor>>, mm?: number) {
+  if (!info) return ''
+  const rule = productSizeRule({ kind: sizeKindOf(info.category), place: 'any', text: info.text, mm })
+  return rule ? `\n${rule} Use this size even if the original product in Image 1 was larger or smaller.` : ''
+}
+
 async function processQueue() {
   if (workerRunning) return
   workerRunning = true
@@ -83,15 +99,19 @@ async function processQueue() {
       try {
         const credentials = await cloneRepo.getCredentials()
         assetLibraryService.setQiniuCredentials(credentials)
+        const size = await sizeInfoFor(batch.productId)
+        const productImagePath = batch.productImagePaths[0]
+        const targetMm = size && productImagePath ? await earringTargetMm({ credentials, productImagePath, ...size }) : undefined
         outputPath = await generateGptShotFrameImage({
           credentials,
-          prompt: batch.prompt,
+          prompt: batch.prompt + sizeRuleOf(size, targetMm),
           negativePrompt: '',
           imagePaths: [item.sourcePath, ...batch.productImagePaths],
           outDir: join(root(), batch.id, 'outputs'),
           filePrefix: `${item.id}_v${item.variantIndex}`,
           normalizeOutput: 'preserve',
         })
+        await keepEarringSize({ credentials, imagePath: outputPath, productImagePath, targetMm })
         const imported = await assetLibraryService.importFile(outputPath, 'desktop', `${basename(item.sourceName, extname(item.sourceName))}_replacement_${item.variantIndex}${extname(outputPath) || '.png'}`)
         assetId = imported.id
         await assetLibraryService.updateUsageStatus(imported.id, 'product-replacement', 'used')

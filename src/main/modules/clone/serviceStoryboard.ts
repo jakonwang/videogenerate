@@ -23,7 +23,9 @@ import {
 import { existsSync } from 'node:fs'
 import { ensureProjectProductAnalysis } from './requestPreview'
 import { promptConsistencyService } from './prompt-consistency/service'
-import { buildGptFramePrompt, generateGptShotFrameImage } from './gptImage'
+import { buildGptFramePrompt, generateGptShotFrameImage, sizeTextOf } from './gptImage'
+import { earringTargetMm, keepEarringSize } from './earringSizeFix'
+import { sizeKindOf } from '../../../shared/productSize'
 import { computePromptHash, computeImagePromptHash, getCachedFrameResult, setCachedFrameResult, setCachedPromptResult } from './cache'
 import { buildCloneNegativePrompt } from './prompt'
 import { randomUUID } from 'node:crypto'
@@ -369,6 +371,9 @@ export const cloneStoryboardMethods = {
         negativePrompt: storyboardImageNegativePrompt,
         imagePaths: startRefs,
       })
+      if (!mockImage && productRefPath && sizeKindOf(productType) === 'earring') {
+        await keepEarringSize({ credentials: creds, imagePath: path, productImagePath: productRefPath, targetMm: await earringTargetMm({ credentials: creds, productImagePath: productRefPath, category: productType, text: sizeTextOf(productIdentityText) }) })
+      }
       return { path, cached: false }
     }
     try {

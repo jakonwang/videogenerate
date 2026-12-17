@@ -10,6 +10,7 @@ import { productsRepo } from '../products/repo'
 import { cloneRepo } from '../clone/repo'
 import { toPublicUrlViaQiniu } from '../clone/qiniu'
 import { generateGptShotFrameImage } from '../clone/gptImage'
+import { earringTargetMm, keepEarringSize } from '../clone/earringSizeFix'
 import { getAppPaths } from '../../lib/paths'
 import { getFfmpegExecutable } from '../../lib/binariesPath'
 import { readJsonFile, writeJsonFile } from '../../lib/storeJson'
@@ -54,6 +55,13 @@ type ProductImageMaterialsServiceDeps = {
   toPublicUrlViaQiniu: typeof toPublicUrlViaQiniu
   detectVideoSegments: typeof detectVideoSegments
   generateVariantImage: typeof generateGptShotFrameImage
+  keepSize: typeof keepVariantSize
+}
+
+/** 耳环换景后常被画大，量一下，偏大就改小 */
+async function keepVariantSize(input: { credentials: Parameters<typeof keepEarringSize>[0]['credentials']; imagePath: string; sourcePath: string; category: string }) {
+  const targetMm = await earringTargetMm({ credentials: input.credentials, productImagePath: input.sourcePath, category: input.category })
+  await keepEarringSize({ credentials: input.credentials, imagePath: input.imagePath, productImagePath: input.sourcePath, targetMm })
 }
 
 let deps: ProductImageMaterialsServiceDeps = {
@@ -63,6 +71,7 @@ let deps: ProductImageMaterialsServiceDeps = {
   toPublicUrlViaQiniu,
   detectVideoSegments,
   generateVariantImage: generateGptShotFrameImage,
+  keepSize: keepVariantSize,
 }
 
 function now() {
@@ -602,6 +611,7 @@ export const productImageMaterialsService = {
           })
           const outputPathText = String(outputPath || '').trim()
           if (!outputPathText) throw new Error('Background variant generation did not return an output path')
+          await deps.keepSize({ credentials, imagePath: outputPathText, sourcePath, category: source.category })
           const qiniuUrl = await deps.toPublicUrlViaQiniu(credentials, outputPathText, 'product-image-materials/background-variants')
           const item: ProductImageMaterialItem = {
             id: randomUUID(),
@@ -686,6 +696,7 @@ export const productImageMaterialsService = {
         })
         const outputPathText = String(outputPath || '').trim()
         if (!outputPathText) throw new Error('Image generation did not return an output path')
+        await deps.keepSize({ credentials, imagePath: outputPathText, sourcePath: sourceImagePath, category })
         const qiniuUrl = await deps.toPublicUrlViaQiniu(credentials, outputPathText, 'product-image-materials/image-to-image')
         const item: ProductImageMaterialItem = {
           id: randomUUID(),
@@ -905,6 +916,7 @@ export const productImageMaterialsService = {
       toPublicUrlViaQiniu,
       detectVideoSegments,
       generateVariantImage: generateGptShotFrameImage,
+      keepSize: keepVariantSize,
     }
   },
 }

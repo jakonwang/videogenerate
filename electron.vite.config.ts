@@ -57,6 +57,8 @@ export default defineConfig(({ command }) => {
     },
   },
   renderer: {
+    // 界面里只给内部版的部分（自己的 AI 账号）也按它剔除
+    define: { __VG_LICENSE_MODE__: JSON.stringify(licenseMode) },
     resolve: {
       alias: {
         '@': resolve(__dirname, 'src/renderer/src'),

@@ -1,3 +1,4 @@
+import { fetchChat } from './ownChatFetch'
 import { readFile } from 'node:fs/promises'
 import { extname } from 'node:path'
 import { cleanAiText, extractJsonObjectText, extractModelMessageContent, parseModelJsonPayload } from './aiResponse'
@@ -419,6 +420,7 @@ export async function analyzeProductStructureWithGrs(input: {
         'Use concise production-ready English that can be injected directly into image-generation prompts.',
         'Return JSON only with this shape:',
         '{"category":"","summary":"","coreSubject":"","connectionStructure":"","materialDetails":"","wearingPosition":"","surfaceDetails":"","colorDetails":"","geometryDetails":"","sizeScale":"","matchingRules":[],"rawDescription":""}',
+        'sizeScale must state the real overall size in millimeters (earring: one earring top to bottom; necklace: the pendant, not the chain; bracelet: the largest motif; ring: the ornament), for example "about 12 mm tall". Macro photos make jewelry look big, so when unsure choose the smaller plausible value.',
         `Known product category hint: ${cleanText(input.productCategory, 'general')}`,
       ].join('\n'),
     },
@@ -439,7 +441,7 @@ export async function analyzeProductStructureWithGrs(input: {
   })
   let text = ''
   for (let attempt = 0; attempt < 3; attempt += 1) {
-    const res = await fetch(`${host}/v1/chat/completions`, {
+    const res = await fetchChat(`${host}/v1/chat/completions`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -807,7 +809,7 @@ export async function analyzeReferenceScriptWithGrs(input: AnalyzeInput): Promis
     }
   }
 
-  const res = await fetch(`${host}/v1/chat/completions`, {
+  const res = await fetchChat(`${host}/v1/chat/completions`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',

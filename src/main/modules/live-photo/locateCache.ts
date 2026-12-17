@@ -1,3 +1,4 @@
+import { fetchChat } from '../clone/ownChatFetch'
 import type { LivePhotoItem, LivePhotoProductSnapshot, LivePhotoReplacementRegion, LivePhotoSceneInteraction, LivePhotoTaskLog } from './types'
 import { normalizeLivePhotoReplacementRegion, normalizeAutoLocatedLivePhotoReplacementRegion, prepareLivePhotoPlacementReviewCrops } from './replacementRegion'
 import { normalizeLivePhotoSceneInteraction } from './sceneInteraction'
@@ -166,7 +167,7 @@ export async function locateLivePhotoReplacementRegion(input: {
   let response: Response
   let text = ''
   try {
-    response = await fetch(`${host}/v1/chat/completions`, {
+    response = await fetchChat(`${host}/v1/chat/completions`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
       body: JSON.stringify({
@@ -178,7 +179,7 @@ export async function locateLivePhotoReplacementRegion(input: {
           { role: 'user', content },
         ],
       }),
-      signal: AbortSignal.timeout(LIVE_PHOTO_LOCATE_TIMEOUT_MS),
+      timeoutMs: LIVE_PHOTO_LOCATE_TIMEOUT_MS,
     })
     text = await response.text()
   } catch (error) {
@@ -439,7 +440,7 @@ export async function reviewLivePhotoReplacementPlacement(input: {
       { type: 'image_url', image_url: { url: await imageDataUrl(productRefPath) } },
       { type: 'image_url', image_url: { url: await imageDataUrl(stillCrop) } },
     ]
-    const res = await fetch(`${host}/v1/chat/completions`, {
+    const res = await fetchChat(`${host}/v1/chat/completions`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
       body: JSON.stringify({
@@ -451,7 +452,7 @@ export async function reviewLivePhotoReplacementPlacement(input: {
           { role: 'user', content },
         ],
       }),
-      signal: AbortSignal.timeout(LIVE_PHOTO_LOCATE_TIMEOUT_MS),
+      timeoutMs: LIVE_PHOTO_LOCATE_TIMEOUT_MS,
     })
     const text = await res.text()
     if (!res.ok) return skipped(`http_${res.status}`)
@@ -679,7 +680,7 @@ export async function reviewReferenceReplacementStillVisual(input: {
   })
   let text = ''
   for (let attempt = 0; attempt < 3; attempt += 1) {
-    const res = await fetch(`${host}/v1/chat/completions`, {
+    const res = await fetchChat(`${host}/v1/chat/completions`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

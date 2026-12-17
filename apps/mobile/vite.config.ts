@@ -56,6 +56,8 @@ function desktopPageThemes(): Plugin {
 // `--mode web` builds the browser version served at https://<domain>/app/ next to the cloud API.
 // The default build is the Android App (Capacitor loads it from the app bundle root).
 export default defineConfig(({ mode }) => ({
+  // 复用的电脑端页面里，只给内部版的部分在网页 / 手机上不带
+  define: { __VG_LICENSE_MODE__: JSON.stringify('enforced') },
   base: mode === 'web' ? '/app/' : '/',
   plugins: [vue(), desktopPageThemes()],
   resolve: {

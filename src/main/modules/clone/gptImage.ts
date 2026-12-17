@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { buildModelLibraryPrompt } from '../../../shared/modelLibraryPrompt'
+import { productSizeRule, sizeKindOf } from '../../../shared/productSize'
 import { existsSync } from 'node:fs'
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { basename, extname, join } from 'node:path'
@@ -9,6 +10,7 @@ import { toPublicUrlViaQiniu } from './qiniu'
 import { downloadAtlasToBuffer, getAtlasJson, pickAtlasOutputUrl, postAtlasJson, uploadAtlasMedia } from './atlasRetry'
 import { resolveApifoxHubCredentials } from './apifoxProfile'
 import { generateImage as generateApifoxImage } from './unifiedImage'
+import { tryOwnImage } from './ownAiRoute'
 import type {
   CloneProductType,
   ImageProviderName,
@@ -510,6 +512,19 @@ async function postGrsImage(input: GenerateImageInput) {
     filePrefix: input.filePrefix,
     normalizeOutput: input.normalizeOutput,
   })
+}
+
+/** 内部版打开了「用自己的账号」：先用它出图；返回 null 就照常走平台 */
+async function generateOwnImage(input: GenerateImageInput) {
+  const refs = (input.imagePaths ?? []).map((item) => String(item || '').trim()).filter(Boolean).slice(0, 8)
+  // 参考图必须都在本机；少一张就会画错商品，所以有一张不在就走平台
+  if (refs.some((ref) => !existsSync(ref))) return null
+  const own = await tryOwnImage({ prompt: input.prompt, negativePrompt: input.negativePrompt, imagePaths: refs, aspectRatio: inferAspectRatioFromOutputSize(input.outputSize) })
+  if (!own) return null
+  await mkdir(input.outDir, { recursive: true })
+  const rawPath = join(input.outDir, `${input.filePrefix}_raw_${Date.now()}_${randomUUID()}.png`)
+  await writeFile(rawPath, own.data)
+  return { path: await finalizeImageOutput({ rawPath, outDir: input.outDir, filePrefix: input.filePrefix, normalizeOutput: input.normalizeOutput }), model: own.model }
 }
 
 async function generateProviderImage(input: GenerateImageInput) {
@@ -1671,6 +1686,8 @@ export function buildGptFramePrompt(input: {
     buildStoryboardFrameReferenceRoleText(referenceMode, input.referenceRoles),
     buildStoryboardShotContentText(input.shot),
     buildStoryboardProductFactsText(input.productDescription, input.productPoints),
+    // 单独一段：商品要点只留前 420 字，大小写在最后会被截掉
+    productSizeRule({ kind: sizeKindOf(input.productType), place: 'any', text: sizeTextOf(input.productDescription) }),
   ]
     .filter(Boolean)
     .join('\n\n')
@@ -1728,6 +1745,8 @@ export function buildStoryboardShotContentText(shot: ShotSpec) {
   return ['This shot (a still frame, nobody is talking):', ...lines].join('\n')
 }
 
+export const sizeTextOf = (description?: string) => String(description || '').match(/Size\/scale:\s*([^\n]+)/i)?.[1] || String(description || '')
+
 /** 商品要点（精简后）：来自绑定商品的分析，告诉模型哪些结构不能改 */
 export function buildStoryboardProductFactsText(productDescription?: string, productPoints?: string) {
   const facts = compactFramePromptText(String(productDescription || '').replace(/\n+/g, ' '), 420)
@@ -1749,6 +1768,35 @@ export async function generateModelIdentityPackImages(input: {
   onImageGenerated?: (filePath: string, index: number) => Promise<void> | void
 }) {
   const profile = mergeModelIdentityProfile(input.productType, input.modelProfileOptions)
+  const prompt =
+    input.promptMode === 'model_library'
+      ? buildModelLibraryPrompt({
+          productType: input.productType,
+          productPoints: input.productPoints,
+          profile,
+          hasModelReference: Boolean((input.modelReferenceImagePaths ?? []).length),
+        })
+      : buildIdentityPackPrompt({
+          productType: input.productType,
+          productPoints: input.productPoints,
+          profile,
+          hasModelReference: Boolean((input.modelReferenceImagePaths ?? []).length),
+        })
+  const request: GenerateImageInput = {
+    credentials: input.credentials,
+    prompt,
+    imagePaths:
+      input.promptMode === 'model_library'
+        ? [...(input.modelReferenceImagePaths ?? [])]
+        : [...input.productReferenceImagePaths, ...(input.modelReferenceImagePaths ?? [])],
+    outDir: input.outDir,
+    filePrefix: 'model_identity_grid',
+  }
+  const own = await generateOwnImage(request)
+  if (own) {
+    await input.onImageGenerated?.(own.path, 0)
+    return { profile, imagePaths: [own.path], model: own.model }
+  }
   if (
     canUseMockGeneration(input.credentials) &&
     !String(resolveApifoxHubCredentials(input.credentials, 'image')?.apiKey ?? '').trim() &&
@@ -1767,30 +1815,7 @@ export async function generateModelIdentityPackImages(input: {
     await input.onImageGenerated?.(path, 0)
     return { profile, imagePaths, model: 'mock-image' }
   }
-  const prompt =
-    input.promptMode === 'model_library'
-      ? buildModelLibraryPrompt({
-          productType: input.productType,
-          productPoints: input.productPoints,
-          profile,
-          hasModelReference: Boolean((input.modelReferenceImagePaths ?? []).length),
-        })
-      : buildIdentityPackPrompt({
-          productType: input.productType,
-          productPoints: input.productPoints,
-          profile,
-          hasModelReference: Boolean((input.modelReferenceImagePaths ?? []).length),
-        })
-  const path = await generateProviderImage({
-    credentials: input.credentials,
-    prompt,
-    imagePaths:
-      input.promptMode === 'model_library'
-        ? [...(input.modelReferenceImagePaths ?? [])]
-        : [...input.productReferenceImagePaths, ...(input.modelReferenceImagePaths ?? [])],
-    outDir: input.outDir,
-    filePrefix: 'model_identity_grid',
-  })
+  const path = await generateProviderImage(request)
   const imagePaths = [path]
   await input.onImageGenerated?.(path, 0)
   const provider = imageProvider(input.credentials)
@@ -1810,6 +1835,8 @@ export async function generateGptShotFrameImage(input: {
   normalizeOutput?: 'vertical_9_16' | 'preserve'
   outputSize?: string
 }) {
+  const own = await generateOwnImage(input)
+  if (own) return own.path
   if (
     canUseMockGeneration(input.credentials) &&
     !String(resolveApifoxHubCredentials(input.credentials, 'image')?.apiKey ?? '').trim() &&
@@ -1835,6 +1862,11 @@ export async function generateScopedGptShotFrameImage(input: {
   outputSize?: string
   providerScope?: GenerateImageProviderScope
 }) {
+  const refs = input.imagePaths.filter(Boolean)
+  // 实况图替换只用前两张（场景 + 商品），缺图照旧由后面报错
+  const own =
+    input.providerScope !== 'live_photo_replace' ? await generateOwnImage(input) : refs.length >= 2 ? await generateOwnImage({ ...input, imagePaths: refs.slice(0, 2) }) : null
+  if (own) return own.path
   if (
     canUseMockGeneration(input.credentials) &&
     !String(resolveApifoxHubCredentials(input.credentials, 'image')?.apiKey ?? '').trim() &&

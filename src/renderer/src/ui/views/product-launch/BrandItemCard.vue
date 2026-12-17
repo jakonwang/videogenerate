@@ -96,6 +96,7 @@ function addCover(event: Event) {
         <span v-else class="bic__pic bic__pic--wait"><AlertTriangle v-if="shot.status === 'failed'" :size="18" /><LoaderCircle v-else :size="18" :class="{ 'vg-spin': shot.status === 'running' || working }" /><small>{{ shot.status === 'failed' ? shot.error : k(`shotStatus.${shot.status}`) }}</small></span>
         <figcaption>
           <span><Star v-if="shot.key === firstCover" :size="11" />{{ labelOf(shot) }}</span>
+          <small v-if="shot.ownModel" class="bic__own" data-testid="brand-own-model">{{ shot.ownModel }}</small>
           <template v-if="!working">
             <button v-if="shot.shot === 'cover' && shot.key !== firstCover && shot.status === 'done'" type="button" :title="k('setCover')" :aria-label="k('setCover')" :disabled="busy" @click="setCover(shot.key)"><Star :size="12" /></button>
             <button type="button" :title="k('redo')" :aria-label="k('redo')" :disabled="busy" @click="redo(shot.key)"><RefreshCw :size="12" /></button>
@@ -135,6 +136,7 @@ function addCover(event: Event) {
 .bic__img figcaption span { display: flex; flex: 1; align-items: center; gap: 4px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bic__img figcaption button { display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 6px; background: var(--theme-control); color: var(--theme-text-secondary); cursor: pointer; }
 .bic__img figcaption button:disabled { opacity: .4; cursor: default; }
+.bic__own { flex: none; padding: 1px 6px; border-radius: 6px; background: var(--theme-control); font-size: 11px; color: var(--theme-text-muted); }
 .bic__warn { margin: 0; font-size: 11.5px; line-height: 1.4; color: var(--theme-warning-text); }
 .bic__split { flex: 0 0 1px; margin: 0 4px; background: var(--theme-divider); }
 .bic__form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 14px; border-radius: 10px; background: var(--theme-panel-soft); }

@@ -576,6 +576,8 @@ function createWindow(initialUrl = '') {
   }
 }
 
+declare const __VG_LICENSE_MODE__: string
+
 function wireIpc() {
   setupCloneDebugConsoleBridge()
 
@@ -875,6 +877,12 @@ function wireIpc() {
   registerSourcingPickIpc(ipcMain)
   registerShopBattleIpc(ipcMain)
   registerCloudSyncIpc(ipcMain)
+  // 「用自己的 AI 账号」只给内部版：直接比较编译期常量，打客户版时整段（含它的代码块）会被去掉
+  if (__VG_LICENSE_MODE__ === 'off') {
+    void import('./ipc/registerOwnAiIpc')
+      .then(({ registerOwnAiIpc }) => registerOwnAiIpc(ipcMain))
+      .catch((error) => console.error('[own-ai] 启动失败', error))
+  }
   void productReplacementService.recoverOnStartup()
 }
 

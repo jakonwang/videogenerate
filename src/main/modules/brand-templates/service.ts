@@ -8,6 +8,7 @@ import { constants, existsSync } from 'node:fs'
 import { copyFile, mkdir, mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { extname, join } from 'node:path'
+import { realSizeMm } from '../../../shared/productSize'
 import sharp from 'sharp'
 import { getAppPaths } from '../../lib/paths'
 import { createJsonStore } from '../content-hub/stores'
@@ -77,6 +78,8 @@ type Deps = {
   credentials: () => Promise<any>
   chat: (input: { credentials: any; system?: string; prompt: string; images?: ChatImage[]; timeoutMs?: number }) => Promise<unknown>
   image: (input: { credentials: any; prompt: string; imagePaths: string[]; aspectRatio: string; outputPath: string; uploadKeyPrefix: string }) => Promise<unknown>
+  /** 量耳环大小，偏大就改小 */
+  size: (input: { credentials: any; imagePath: string; productImagePath: string; targetMm?: number }) => Promise<{ tooBig: boolean }>
   draft: (id: string) => Promise<DraftLike | null>
   applyToDraft: (input: { id: string; main: string[]; description: string[]; spare: string[] }) => Promise<unknown>
   product: (id: string) => Promise<{ name: string; images: string[]; facts: string } | null>
@@ -90,6 +93,7 @@ const defaultDeps: Deps = {
   credentials: async () => (await import('../clone/repo')).cloneRepo.getCredentials(),
   chat: async (input) => (await import('../clone/unifiedChat')).generateChatCompletion(input),
   image: async (input) => (await import('../live-photo/pasteReplace')).generateWithGrs(input),
+  size: async (input) => (await import('../clone/earringSizeFix')).keepEarringSize(input),
   draft: async (id) => (await import('../listing-drafts/service')).listingDraftsService.get(id),
   applyToDraft: async (input) => (await import('../listing-drafts/service')).listingDraftsService.applyBrandImages(input),
   product: async (id) => {
@@ -158,6 +162,7 @@ async function analyze(item: BrandItem, kit: BrandKit) {
     entry.copy = parsed.copy
     entry.category = parsed.category
     entry.subject = parsed.subject
+    entry.sizeMm = parsed.sizeMm
     entry.refs = parsed.refs.map((index) => item.sourceImages[index])
   })
 }
@@ -177,16 +182,20 @@ async function shoot(itemId: string, key: string) {
     const scenePath = template.scenePath && existsSync(template.scenePath) ? template.scenePath : undefined
     const giftBox = item.giftBox && state.shot === 'cover' && db.kit.giftBoxPath && existsSync(db.kit.giftBoxPath) ? db.kit.giftBoxPath : ''
     const output = join(itemDir(item.id), 'base', `${key.replace(/[^\w-]+/g, '-')}-${randomUUID().slice(0, 8)}.png`)
-    await deps.image({
+    const result = (await deps.image({
       credentials: await deps.credentials(),
-      prompt: buildBrandImagePrompt({ shot: state.shot, template: { ...template, scenePath }, category: item.category, subject: item.subject, refCount: refs.length, giftBox: Boolean(giftBox) }),
+      prompt: buildBrandImagePrompt({ shot: state.shot, template: { ...template, scenePath }, category: item.category, subject: item.subject, sizeMm: item.sizeMm, refCount: refs.length, giftBox: Boolean(giftBox) }),
       imagePaths: [...refs, ...(scenePath ? [scenePath] : []), ...(giftBox ? [giftBox] : [])],
       aspectRatio: '1:1',
       outputPath: output,
       uploadKeyPrefix: 'grsai-input/brand-templates',
-    })
+    })) as { model?: string; own?: boolean } | undefined
+    // 看得到耳朵或手才量得出大小
+    if (item.category === 'earring' && (state.shot === 'wear' || state.shot === 'hold')) {
+      await deps.size({ credentials: await deps.credentials(), imagePath: output, productImagePath: refs[0], targetMm: realSizeMm({ kind: 'earring', mm: item.sizeMm, text: item.subject }) })
+    }
     await patchItem(item.id, (entry) => {
-      if (entry.shots[key]) entry.shots[key] = { shot: state.shot, templateId: state.templateId, status: 'done', path: output }
+      if (entry.shots[key]) entry.shots[key] = { shot: state.shot, templateId: state.templateId, status: 'done', path: output, ...(result?.own ? { ownModel: result.model } : {}) }
     })
   } catch (error) {
     await patchItem(item.id, (entry) => {
@@ -201,7 +210,7 @@ async function check(item: BrandItem) {
   if (!keys.length || !item.refs[0]) return
   try {
     const images = await Promise.all([item.refs[0], ...keys.map((key) => item.shots[key].path!)].map(chatImage))
-    const result = await deps.chat({ credentials: await deps.credentials(), system: 'You are a strict product photo inspector. Reply with JSON only.', prompt: buildBrandCheckPrompt(keys), images, timeoutMs: 120_000 })
+    const result = await deps.chat({ credentials: await deps.credentials(), system: 'You are a strict product photo inspector. Reply with JSON only.', prompt: buildBrandCheckPrompt(keys, item), images, timeoutMs: 120_000 })
     const verdicts = parseBrandCheck(contentOf(result), keys)
     await patchItem(item.id, (entry) => {
       for (const [key, verdict] of Object.entries(verdicts)) if (entry.shots[key]?.path === item.shots[key].path) Object.assign(entry.shots[key], verdict)

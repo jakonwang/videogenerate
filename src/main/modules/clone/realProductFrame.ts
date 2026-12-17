@@ -17,6 +17,7 @@
  * 状态存在 shots/<shotId>/real-product/state.json：中断后续跑接着用（擦好的图、抠图、出好的图都不重做），
  * 「参考帧里没商品」这类结论也记下来，重试时不再重复花钱定位。
  */
+import { fetchChat } from './ownChatFetch'
 import { existsSync } from 'node:fs'
 import { copyFile, mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises'
 import { extname, join } from 'node:path'
@@ -634,7 +635,7 @@ export async function reviewStoryboardFrameWithVision(input: {
     { type: 'image_url', image_url: { url: await imageDataUrl(input.framePath) } },
   ]
   try {
-    const res = await fetch(`${host}/v1/chat/completions`, {
+    const res = await fetchChat(`${host}/v1/chat/completions`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
       body: JSON.stringify({
@@ -646,7 +647,7 @@ export async function reviewStoryboardFrameWithVision(input: {
           { role: 'user', content },
         ],
       }),
-      signal: AbortSignal.timeout(2 * 60 * 1000),
+      timeoutMs: 2 * 60 * 1000,
     })
     const text = await res.text()
     if (!res.ok) return skipped(`看图接口 HTTP ${res.status}`)

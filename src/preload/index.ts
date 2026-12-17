@@ -1,10 +1,12 @@
 import type { MuseAccount, MuseCreateInput, MuseJob, MusePromptKind, MusePromptVersion, MuseQueue, MuseSettings } from '../main/modules/muse-creative-studio/types'
 import type { BrandCopy, BrandCreateInput, BrandItemView, BrandLiveRow, BrandKit, BrandKitInput, BrandTemplate, BrandTemplatesState } from '../shared/brandTemplates'
-import type { ChangeKind, ChangePlan, CopyInput, CopyMode, CopyPlan, CopyTarget, EditBatch, InfoChoices, InfoPlan, InfoValues, SkuChangeInput, DetailChangeInput, DetailIdea, DetailRow, TitleChangeInput, TitleIdea, TitleRewriteInput } from '../shared/storeEdits'
+import type { ChangeKind, ChangePlan, CopyInput, CopyMode, CopyPlan, CopyTarget, EditBatch, InfoChoices, InfoPlan, InfoValues, RemovedRow, SkuChangeInput, DetailChangeInput, DetailIdea, DetailRow, TitleChangeInput, TitleIdea, TitleRewriteInput } from '../shared/storeEdits'
+import type { SheetApply, SheetLang, SheetPlan } from '../shared/storeSheet'
 import type { IdentityQueue, StoreCounts, StorePage, StoreProductRow, StoreQuery, StoreShop, StyleListRow } from '../shared/storeProducts'
 import type { ListingAttribute, ListingCategoryOption, ListingDraftView, ListingOptions, ListingShopOption, ListingStage } from '../shared/listingDraft'
 import type { ListingDraftPatch } from '../main/modules/listing-drafts/service'
 import type { LaunchCreateInput, LaunchJob, LaunchJobStatus, LaunchStage, LaunchVideoEngine } from '../shared/productLaunch'
+import type { OwnAiClaudePatch, OwnAiStatus } from '../shared/ownAi'
 import type { SceneSwapBatch, SceneSwapCreateInput, SceneSwapInfo, SceneSwapScene, SwapModel } from '../shared/sceneSwap'
 import type { MatrixAccountSettings } from '../shared/publishMatrix'
 import type { PublishProfitReport } from '../shared/publishProfit'
@@ -94,6 +96,7 @@ const api = {
     checkChanmama: () => ipcRenderer.invoke('sourcingPick:checkChanmama') as Promise<PageLoginStatus>,
     openChanmamaLogin: () => ipcRenderer.invoke('sourcingPick:openChanmamaLogin') as Promise<PageLoginStatus>,
     importChanmamaCookies: (text: string) => ipcRenderer.invoke('sourcingPick:importChanmamaCookies', text) as Promise<PageLoginStatus>,
+    renameRun: (runId: string, name: string) => ipcRenderer.invoke('sourcingPick:renameRun', runId, name) as Promise<SourcingRun>,
     removeRun: (runId: string) => ipcRenderer.invoke('sourcingPick:removeRun', runId) as Promise<boolean>,
     setPicked: (runId: string, ids: string[], picked: boolean) => ipcRenderer.invoke('sourcingPick:setPicked', runId, ids, picked) as Promise<SourcingRunDetail>,
     pickTop: (runId: string, n: number) => ipcRenderer.invoke('sourcingPick:pickTop', runId, n) as Promise<SourcingRunDetail>,
@@ -1051,6 +1054,13 @@ const api = {
     copyTargets: (input: { ids: string[] }) => ipcRenderer.invoke('storeEdits:copyTargets', input) as Promise<CopyTarget[]>,
     planCopy: (input: { ids: string[]; shopKey: string; mode?: CopyMode }) => ipcRenderer.invoke('storeEdits:planCopy', input) as Promise<CopyPlan>,
     copy: (input: CopyInput) => ipcRenderer.invoke('storeEdits:copy', input) as Promise<{ batchId: string; count: number }>,
+    remove: (input: { ids: string[] }) => ipcRenderer.invoke('storeEdits:remove', input) as Promise<{ batchId: string; count: number }>,
+    removed: (input: { shopKey: string }) => ipcRenderer.invoke('storeEdits:removed', input) as Promise<RemovedRow[]>,
+    bringBack: (input: { shopKey: string; items: Array<Pick<RemovedRow, 'productId' | 'title' | 'thumb'>> }) => ipcRenderer.invoke('storeEdits:bringBack', input) as Promise<{ batchId: string; count: number }>,
+    /** 没选文件就关掉时返回 null */
+    exportSheet: (input: { ids: string[]; lang: SheetLang }) => ipcRenderer.invoke('storeEdits:exportSheet', input) as Promise<{ count: number; path: string } | null>,
+    importSheet: () => ipcRenderer.invoke('storeEdits:importSheet') as Promise<SheetPlan | null>,
+    applySheet: (input: SheetApply) => ipcRenderer.invoke('storeEdits:applySheet', input) as Promise<{ batchId: string; count: number }>,
     records: () => ipcRenderer.invoke('storeEdits:records') as Promise<{ batches: EditBatch[]; running: boolean }>,
     stop: (batchId: string) => ipcRenderer.invoke('storeEdits:stop', batchId) as Promise<{ count: number }>,
     retry: (batchId: string) => ipcRenderer.invoke('storeEdits:retry', batchId) as Promise<{ count: number }>,
@@ -1077,6 +1087,13 @@ const api = {
     checkLive: () => ipcRenderer.invoke('brandTemplates:checkLive') as Promise<{ done: number; waiting: number }>,
     export: (ids: string[]) => ipcRenderer.invoke('brandTemplates:export', ids) as Promise<{ count: number }>,
     remove: (ids: string[]) => ipcRenderer.invoke('brandTemplates:remove', ids) as Promise<{ ok: true }>,
+  },
+  /** 用自己的 AI 账号优先生成：只有内部版注册了这些接口，客户版调用会报错（界面据此隐藏） */
+  ownAi: {
+    status: (refresh?: boolean) => ipcRenderer.invoke('ownAi:status', refresh) as Promise<OwnAiStatus>,
+    setChatgpt: (enabled: boolean) => ipcRenderer.invoke('ownAi:setChatgpt', enabled) as Promise<OwnAiStatus>,
+    logoutChatgpt: () => ipcRenderer.invoke('ownAi:logoutChatgpt') as Promise<OwnAiStatus>,
+    setClaude: (patch: OwnAiClaudePatch) => ipcRenderer.invoke('ownAi:setClaude', patch) as Promise<OwnAiStatus>,
   },
   /** AI 修图 · 批量换景 */
   sceneSwap: {
@@ -1624,7 +1641,7 @@ const api = {
     radarAdd: (input: { handle: string; note?: string; platform?: import('../shared/competitorRadar').RadarPlatform; nickname?: string }) => ipcRenderer.invoke('contentHub:radarAdd', input) as Promise<RadarState>,
     radarRemove: (handle: string) => ipcRenderer.invoke('contentHub:radarRemove', handle) as Promise<RadarState>,
     radarDismiss: (videoId: string) => ipcRenderer.invoke('contentHub:radarDismiss', videoId) as Promise<RadarState>,
-    radarRefresh: () => ipcRenderer.invoke('contentHub:radarRefresh') as Promise<RadarState>,
+    radarRefresh: (handle?: string) => ipcRenderer.invoke('contentHub:radarRefresh', handle) as Promise<RadarState>,
     radarDownload: (videoId: string) => ipcRenderer.invoke('contentHub:radarDownload', videoId) as Promise<{ localVideoPath: string; title: string }>,
     /** 竞品雷达三期：按关键词搜 TikTok / 抖音 / 小红书的爆款视频（走云端数据网关，按次扣点） */
     radarSearch: (input: { platform: import('../shared/contentRadar').ContentSearchPlatform; keyword: string; region?: string; range?: import('../shared/contentRadar').ContentRange; next?: Record<string, string> }) =>

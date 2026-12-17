@@ -1,3 +1,4 @@
+import { fetchChat } from './ownChatFetch'
 import { cleanAiText, extractModelMessageContent, parseModelJsonPayload } from './aiResponse'
 import type { ModelCredentials, ShotSpec, ShotVariant, ShotVariantScore } from './types'
 
@@ -58,7 +59,7 @@ export async function scoreShotVariantsWithAi(input: ScoreInput): Promise<ShotVa
   if (!key) throw new Error('未配置 GRS.AI API Key，无法进行变体评分')
   const host = cleanHost(input.credentials.grsaiHost)
   const model = cleanText(input.credentials.grsaiAnalysisModel, 'gemini-3.1-pro')
-  const res = await fetch(`${host}/v1/chat/completions`, {
+  const res = await fetchChat(`${host}/v1/chat/completions`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
     body: JSON.stringify({

@@ -1,3 +1,4 @@
+import { fetchChat } from './ownChatFetch'
 import { mkdir, readFile } from 'node:fs/promises'
 import { basename, extname, join } from 'node:path'
 import { getAppPaths } from '../../lib/paths'
@@ -84,7 +85,7 @@ async function auditSanitizedImagePureProduct(imagePath: string) {
     },
   ]
 
-  const res = await fetch(`${host}/v1/chat/completions`, {
+  const res = await fetchChat(`${host}/v1/chat/completions`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -159,7 +160,7 @@ export async function auditDirectProductWhiteBackgroundImage(imagePath: string) 
     },
   ]
 
-  const res = await fetch(`${host}/v1/chat/completions`, {
+  const res = await fetchChat(`${host}/v1/chat/completions`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',

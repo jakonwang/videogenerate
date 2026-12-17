@@ -2,6 +2,7 @@
  * TikTok 上架助手的提示词（桌面端、云端 AI 网关、手机 App 共用同一份）。
  */
 import { productCategoryPromptName, type ProductCategory } from './productCategories'
+import { productSizeRule, sizeKindOf } from './productSize'
 
 /** 常用分类，或用户自己填的分类；没有专门模板的用通用模板 */
 export type TiktokListingCategory = ProductCategory
@@ -382,6 +383,7 @@ export function buildTiktokListingImagePrompt(input: {
   sku?: string
   detailText?: string
   anchorMode?: 'source_only' | 'source_plus_hero'
+  sizeMm?: number
 }) {
   const preset = promptPresets[input.category] ?? generalImagePreset(input.category)
   const globalRules = GLOBAL_PROMPT_RULES.join(' ')
@@ -422,6 +424,7 @@ export function buildTiktokListingImagePrompt(input: {
     globalRules,
     anchorRules,
     noHumanRules,
+    productOnlyHero ? '' : productSizeRule({ kind: sizeKindOf(preset.category), place: 'any', mm: input.sizeMm }),
     `Subject: ${subject}.`,
     `Wear area: ${wearArea}.`,
     `Detail focus: ${detailFocus}.`,

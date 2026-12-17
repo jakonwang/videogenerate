@@ -38,7 +38,7 @@ async function main() {
     shots: {
       'cover:burgundy': shot('cover', 'burgundy', dark),
       'cover:stone': shot('cover', 'stone', light),
-      wear: shot('wear', 'burgundy', worn, { check: 'warn', note: '少了一颗小石头' }),
+      wear: shot('wear', 'burgundy', worn, { ownModel: 'ChatGPT', check: 'warn', note: '少了一颗小石头' }),
       macro: { status: 'failed', shot: 'macro', templateId: 'burgundy', error: '出图平台忙，请重试' },
     },
     outputs: [], createdAt: at, updatedAt: at,
@@ -52,7 +52,7 @@ async function main() {
   const errors = []
   let app
   try {
-    app = await electron.launch({ args: ['.'], cwd: join(__dirname, '..'), env: { ...process.env, VIDEOGENERATE_USER_DATA_DIR: root, VIDEOGENERATE_DATA_DIR: dataDir } })
+    app = await electron.launch({ args: [process.env.VG_E2E_MAIN || '.'], cwd: join(__dirname, '..'), env: { ...process.env, VIDEOGENERATE_USER_DATA_DIR: root, VIDEOGENERATE_DATA_DIR: dataDir } })
     const page = await app.firstWindow()
     // 店铺那一头换成假的，不连商家后台
     await app.evaluate(({ ipcMain }) => {

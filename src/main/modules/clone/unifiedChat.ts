@@ -1,5 +1,6 @@
 import { cleanAiText, extractModelMessageContent } from './aiResponse'
 import { resolveApifoxHubCredentials } from './apifoxProfile'
+import { tryOwnChat } from './ownAiRoute'
 import type { ModelCredentials } from './types'
 
 const HUB_LABEL = '对话平台'
@@ -203,6 +204,11 @@ export async function generateChatCompletion(input: {
   timeoutMs?: number
 }) {
   const images = (input.images ?? []).filter((item) => item && item.base64 && item.mimeType)
+  // 内部版打开了「用自己的账号」：先用它；没额度或失败返回 null，照常走平台
+  const own = await tryOwnChat({ system: input.system, prompt: input.prompt, images, timeoutMs: input.timeoutMs })
+  if (own) {
+    return { provider: 'own_ai' as const, model: own.model, endpointStyle: own.source as string, baseUrl: '', content: cleanAiText(own.content), raw: own.content, imageCount: images.length }
+  }
   // 后台「脚本分析 / 对话」选了 GRS.AI：走 GRS 和后台设的模型（例如 gpt-5.6-sol）。
   // 以前这里只认 AI 平台（hub），AI 制片人等功能会无视后台设置去调 gemini-3.1-pro。
   if (input.credentials.chatProviderPrimary === 'grsai' && String(input.credentials.grsaiApiKey || '').trim()) {

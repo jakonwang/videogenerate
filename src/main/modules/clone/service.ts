@@ -1,3 +1,4 @@
+import { fetchChat } from './ownChatFetch'
 import { spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { copyFile, mkdir, readdir, readFile, rm, stat } from 'node:fs/promises'
@@ -969,7 +970,7 @@ export async function generateWholeScriptVariantsWithAi(input: {
     }))
   }
 
-  const res = await fetch(`${host}/v1/chat/completions`, {
+  const res = await fetchChat(`${host}/v1/chat/completions`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
