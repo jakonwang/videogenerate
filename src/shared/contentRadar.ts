@@ -2,7 +2,7 @@
  * 竞品雷达三期：内容平台（TikTok / 抖音 / 小红书）的视频搜索、账号作品、热门话题。
  * 数据走 JustOneAPI 云端网关；这里只放把接口返回转成统一格式的纯函数（2026-12-10 按真实返回写）。
  */
-import type { RadarPlatform, RadarVideo } from './competitorRadar'
+import { pickAwemeCover, type RadarPlatform, type RadarVideo } from './competitorRadar'
 
 export type ContentSearchPlatform = RadarPlatform
 export type ContentRange = '7' | '30'
@@ -48,7 +48,7 @@ export function parseAweme(aweme: any, platform: 'tiktok' | 'douyin'): RadarVide
   const author = aweme?.author || {}
   const handle = platform === 'tiktok' ? str(author.unique_id).toLowerCase() : `dy:${str(author.sec_uid)}`
   if (platform === 'tiktok' ? !handle : handle === 'dy:') return null
-  const cover = str(aweme?.video?.cover?.url_list?.[0] || aweme?.video?.origin_cover?.url_list?.[0])
+  const cover = pickAwemeCover(aweme?.video)
   return {
     id,
     handle,

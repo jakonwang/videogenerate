@@ -110,13 +110,29 @@ const num = (value: unknown) => {
   return Number.isFinite(n) && n > 0 ? n : 0
 }
 
+/**
+ * 抖音 / TikTok 视频封面：每种封面都给一串地址，第一个常是 .heic（桌面内核显示不了，就成了破图），
+ * 后面才有 jpeg / webp。几种封面的地址都看一遍，挑能显示的；实在只有 heic 才用它
+ */
+export function pickAwemeCover(video: any): string {
+  const urls: string[] = []
+  for (const key of ['cover', 'origin_cover', 'dynamic_cover']) {
+    const entry = video?.[key]
+    if (typeof entry === 'string') urls.push(entry)
+    else if (Array.isArray(entry?.url_list)) urls.push(...entry.url_list.filter((url: unknown) => typeof url === 'string'))
+  }
+  const clean = urls.map((url) => url.trim()).filter(Boolean)
+  const heic = (url: string) => /\.heic(?:\?|$)/i.test(url)
+  return clean.find((url) => /\.(?:jpe?g|png)(?:\?|$)/i.test(url)) || clean.find((url) => !heic(url) && !/\.(?:mp4|gif)(?:\?|$)/i.test(url)) || clean[0] || ''
+}
+
 /** TikHub「用户作品」返回 → 视频列表（字段名在不同版本里略有差别，都兼容） */
 export function parseTikhubPosts(payload: any, handle: string): RadarVideo[] {
   const data = payload?.data ?? payload
   const list: any[] = data?.aweme_list || data?.awemeList || data?.itemList || data?.items || []
   return list.map((item) => {
     const stats = item?.statistics || item?.stats || {}
-    const cover = item?.video?.cover?.url_list?.[0] || item?.video?.origin_cover?.url_list?.[0] || item?.video?.cover || ''
+    const cover = pickAwemeCover(item?.video)
     return {
       id: String(item?.aweme_id || item?.id || '').trim(),
       handle: String(item?.author?.unique_id || item?.author?.uniqueId || handle).toLowerCase(),
