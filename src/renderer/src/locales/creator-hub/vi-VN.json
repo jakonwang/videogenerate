@@ -185,6 +185,7 @@
     "searchTitle": "Tim tren cho nha sang tao",
     "readonly": "Chi doc. Khong gui gi cho nha sang tao.",
     "pickShop": "Hay chon mot cua hang o goc tren ben phai; tim kiem dung dang nhap cua cua hang do. Danh sach ben duoi van hien tat ca cua hang.",
+    "pickShopShort": "Chon cua hang o goc tren ben phai truoc",
     "keyword": "Tu khoa",
     "keywordPlaceholder": "Ten, san pham, hashtag hoac tu khoa",
     "category": "Danh muc",

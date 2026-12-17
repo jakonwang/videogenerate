@@ -185,6 +185,7 @@
     "searchTitle": "Cari di pasaran pencipta",
     "readonly": "Carian baca sahaja. Tiada apa-apa dihantar kepada pencipta.",
     "pickShop": "Pilih kedai di bahagian atas kanan dahulu; carian menggunakan log masuk backend kedai itu. Kumpulan di bawah masih menunjukkan semua kedai.",
+    "pickShopShort": "Pilih kedai di kanan atas dahulu",
     "keyword": "Kata kunci",
     "keywordPlaceholder": "Nama pencipta, produk, hashtag atau kata kunci",
     "category": "Kategori",

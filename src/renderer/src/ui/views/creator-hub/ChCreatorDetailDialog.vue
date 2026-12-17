@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { brokenAvatars } from './brokenAvatars'
 import { Contact, ExternalLink, MessageCircle, Package, RefreshCw, Star, UserSearch, X } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import type { CreatorHubContactStatus, CreatorHubCreatorDetail, CreatorHubShop } from '../../../../../shared/creatorHub'
@@ -93,7 +94,7 @@ const zaloReady = computed(() => Boolean(normalizeVnPhone(contactForm.value.zalo
       <div class="vg-dialog vg-dialog--xl ch-detail" role="dialog" aria-modal="true" data-testid="creator-hub-detail-dialog">
         <div class="vg-dialog__head">
           <div class="vg-dialog__title">
-            <img v-if="target.avatar" class="vg-avatar ch-detail__avatar" :src="target.avatar" alt="" referrerpolicy="no-referrer" />
+            <img v-if="target.avatar && !brokenAvatars.has(target.avatar)" class="vg-avatar ch-detail__avatar" :src="target.avatar" alt="" referrerpolicy="no-referrer" @error="brokenAvatars.add(target.avatar)" />
             <span v-else class="vg-avatar ch-detail__avatar">{{ (target.nickname || target.handle || '?').slice(0, 1) }}</span>
             <div>
               <h2>{{ target.nickname || target.handle }}</h2>

@@ -185,6 +185,7 @@
     "searchTitle": "Cari di marketplace kreator",
     "readonly": "Pencarian hanya baca. Tidak ada yang dikirim ke kreator.",
     "pickShop": "Pilih toko di kanan atas terlebih dahulu; pencarian memakai login backend toko tersebut. Pool di bawah tetap menampilkan semua toko.",
+    "pickShopShort": "Pilih toko di kanan atas dulu",
     "keyword": "Kata kunci",
     "keywordPlaceholder": "Nama kreator, produk, hashtag, atau kata kunci",
     "category": "Kategori",

@@ -185,6 +185,7 @@
     "searchTitle": "从达人广场找达人",
     "readonly": "只读搜索，不会给达人发任何消息",
     "pickShop": "请先在右上角选择一个店铺，搜索会使用该店铺的后台登录。下方达人池仍可查看全部店铺。",
+    "pickShopShort": "先在右上角选一个店铺",
     "keyword": "关键词",
     "keywordPlaceholder": "达人名、商品、话题或关键词，例如 bông tai",
     "category": "类目",

@@ -47,22 +47,62 @@
 .ch-page .ch-range-card { margin-top: 0; }
 /* Discover (creator search + pool) */
 .ch-page .ch-small-inline { font-size: 12px; }
-.ch-page .ch-discover-form { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.ch-page .ch-discover-category { min-width: 200px; }
-.ch-page .ch-range { flex-wrap: nowrap; }
-.ch-page .ch-range .vg-input { width: 100%; }
+.ch-page .ch-discover-category { width: 200px; flex: none; }
+.ch-page .ch-disc-form { display: flex; flex-direction: column; gap: 12px; }
+.ch-page .ch-disc-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ch-page .ch-disc-keyword { flex: 1 1 280px; }
+.ch-page .ch-disc-pages { width: 120px; flex: none; }
+.ch-page .ch-disc-sep { width: 1px; height: 22px; background: var(--theme-divider); flex: none; }
+.ch-page .ch-disc-hint { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--vg-amber); white-space: nowrap; cursor: help; }
+.ch-page .ch-disc-cats { gap: 6px; }
+.ch-page .ch-disc-filters { gap: 12px 24px; }
+.ch-page .ch-disc-group { display: inline-flex; align-items: center; gap: 8px; }
+.ch-page .ch-disc-label { font-size: 12px; color: var(--theme-text-muted); white-space: nowrap; }
+.ch-page .ch-disc-num { width: 96px; }
+/* Toggle chip (replaces switches where a row has several on/off filters) */
+.ch-page .ch-tog { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--theme-border); background: var(--theme-panel-soft); color: var(--theme-text-secondary); font: inherit; font-size: 12.5px; white-space: nowrap; cursor: pointer; }
+.ch-page .ch-tog::before { content: ""; width: 12px; height: 12px; border-radius: 4px; border: 1.5px solid var(--theme-border-control); flex: none; box-sizing: border-box; }
+.ch-page .ch-tog:hover { border-color: var(--theme-border-control); color: var(--theme-text); }
+.ch-page .ch-tog.is-on { border-color: var(--vg-accent-line); background: var(--vg-accent-soft); color: var(--vg-accent); }
+.ch-page .ch-tog.is-on::before { border-color: var(--vg-accent); background: var(--vg-accent); box-shadow: inset 0 0 0 2px var(--vg-accent-soft); }
+/* Pool card: summary bar + one-line toolbar + table */
+.ch-page .ch-pool-card { overflow: hidden; }
+.ch-page .ch-sumbar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-bottom: 1px solid var(--theme-divider); }
+.ch-page .ch-sum { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; padding: 12px 18px; border: 0; border-right: 1px solid var(--theme-divider); background: transparent; color: var(--theme-text); font: inherit; text-align: left; cursor: pointer; }
+.ch-page .ch-sum:last-child { border-right: 0; }
+.ch-page .ch-sum:hover { background: var(--vg-accent-soft); }
+.ch-page .ch-sum b { font-size: 20px; font-weight: 800; line-height: 1.25; }
+.ch-page .ch-sum__label { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--theme-text-muted); }
+.ch-page .ch-sum__dot { width: 7px; height: 7px; border-radius: 50%; background: var(--vg-accent); }
+.ch-page .ch-sum__dot.is-blue { background: var(--vg-blue); }
+.ch-page .ch-sum__dot.is-violet { background: var(--vg-violet); }
+.ch-page .ch-sum__dot.is-amber { background: var(--vg-amber); }
+.ch-page .ch-pool-toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 16px; border-bottom: 1px solid var(--theme-divider); }
+.ch-page .ch-pool-toolbar .ch-search { width: 220px; }
+.ch-page .ch-pool-toolbar .vg-select { width: 128px; min-width: 0; flex: none; }
+.ch-page :is(.ch-disc-form, .ch-pool-toolbar) .vg-seg { padding: 3px; gap: 2px; border: 1px solid var(--theme-border); border-radius: 9px; background: var(--theme-input, var(--theme-panel-soft)); }
+.ch-page :is(.ch-disc-form, .ch-pool-toolbar) .vg-seg__btn { border-radius: 7px; }
+.ch-page :is(.ch-disc-form, .ch-pool-toolbar) .vg-seg__btn.is-active { background: var(--vg-accent-soft); color: var(--vg-accent); }
+.ch-page .ch-pool-bulk { margin: 10px 16px 0; }
+.ch-page .ch-info { display: inline-flex; margin-left: 4px; color: var(--theme-text-muted); vertical-align: -2px; cursor: help; }
+.ch-page .ch-tier { display: inline-flex; align-items: center; gap: 7px; }
+.ch-page .ch-tier__badge { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; font-style: normal; font-size: 12px; font-weight: 800; background: color-mix(in srgb, var(--vg-red) 16%, transparent); color: var(--vg-red); }
+.ch-page .ch-tier__badge.is-A { background: var(--vg-accent-soft); color: var(--vg-accent); }
+.ch-page .ch-tier__badge.is-B { background: color-mix(in srgb, var(--vg-blue) 16%, transparent); color: var(--vg-blue); }
+.ch-page .ch-tier__badge.is-C { background: color-mix(in srgb, var(--vg-amber) 15%, transparent); color: var(--vg-amber); }
+.ch-page .ch-tier__bar { width: 44px; height: 4px; border-radius: 3px; background: var(--theme-panel-soft); overflow: hidden; }
+.ch-page .ch-tier__bar u { display: block; height: 100%; background: var(--vg-red); }
+.ch-page .ch-tier__bar u.is-A { background: var(--vg-accent); }
+.ch-page .ch-tier__bar u.is-B { background: var(--vg-blue); }
+.ch-page .ch-tier__bar u.is-C { background: var(--vg-amber); }
 .ch-page .ch-bulk { align-items: center; justify-content: space-between; flex-wrap: wrap; }
 .ch-page .ch-person-btn { border: 0; background: transparent; padding: 0; color: inherit; cursor: pointer; text-align: left; font: inherit; }
 .ch-page .ch-person-btn:hover .vg-list__title { color: var(--vg-accent); }
 .ch-page .ch-star, .ch-detail .ch-star { color: var(--vg-amber); margin-left: 4px; vertical-align: -1px; }
 .ch-page .ch-sub { font-size: 11px; }
 .ch-page .ch-flags { gap: 4px; max-width: 220px; }
-@media (max-width: 1100px) {
-  .ch-page .ch-discover-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
 @media (max-width: 720px) {
-  .ch-page .ch-discover-form { grid-template-columns: minmax(0, 1fr); }
-  .ch-page .ch-discover-form .span-2 { grid-column: auto; }
+  .ch-page .ch-sumbar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 /* Creator detail dialog (teleported, so not under .ch-page) */

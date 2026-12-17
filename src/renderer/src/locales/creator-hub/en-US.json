@@ -185,6 +185,7 @@
     "searchTitle": "Search the creator marketplace",
     "readonly": "Read-only search. Nothing is sent to creators.",
     "pickShop": "Pick a shop in the top right first; the search uses that shop's backend login. The pool below still shows all shops.",
+    "pickShopShort": "Pick a shop in the top right first",
     "keyword": "Keyword",
     "keywordPlaceholder": "Creator name, product, hashtag or keyword",
     "category": "Category",

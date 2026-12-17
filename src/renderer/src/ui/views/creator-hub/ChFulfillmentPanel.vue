@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
+import { brokenAvatars } from './brokenAvatars'
 import { AlertTriangle, ArrowDownUp, CheckCircle2, Clock3, Info, Package, Percent, Save, Search, Users, Wallet } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import type { CreatorHubCreatorStat, CreatorHubFulfillmentReport, CreatorHubSettings, CreatorHubShop } from '../../../../../shared/creatorHub'
@@ -107,7 +108,7 @@ function saveSettings() {
               <tr v-for="item in paged" :key="`${item.shopId}:${item.creatorId || item.creatorHandle}`">
                 <td>
                   <div class="ch-person">
-                    <img v-if="item.creatorAvatar" class="vg-avatar" :src="item.creatorAvatar" alt="" referrerpolicy="no-referrer" />
+                    <img v-if="item.creatorAvatar && !brokenAvatars.has(item.creatorAvatar)" class="vg-avatar" :src="item.creatorAvatar" alt="" referrerpolicy="no-referrer" @error="brokenAvatars.add(item.creatorAvatar)" />
                     <span v-else class="vg-avatar">{{ (item.creatorNickname || item.creatorHandle || '?').slice(0, 1) }}</span>
                     <div class="vg-list__main">
                       <span class="vg-list__title">{{ item.creatorNickname || item.creatorHandle }}</span>

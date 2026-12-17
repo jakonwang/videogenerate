@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
+import { brokenAvatars } from './brokenAvatars'
 import { ArrowDownUp, Ban, Eye, Pencil, Search, Users } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import type { CreatorHubCrmRow, CreatorHubShop, CreatorHubTier } from '../../../../../shared/creatorHub'
@@ -109,7 +110,7 @@ defineExpose({ allTags })
               <tr v-for="row in paged" :key="row.key" :class="{ 'ch-row-muted': row.blocked }">
                 <td>
                   <div class="ch-person">
-                    <img v-if="row.creatorAvatar" class="vg-avatar" :src="row.creatorAvatar" alt="" referrerpolicy="no-referrer" />
+                    <img v-if="row.creatorAvatar && !brokenAvatars.has(row.creatorAvatar)" class="vg-avatar" :src="row.creatorAvatar" alt="" referrerpolicy="no-referrer" @error="brokenAvatars.add(row.creatorAvatar)" />
                     <span v-else class="vg-avatar">{{ (row.creatorNickname || row.creatorHandle || '?').slice(0, 1) }}</span>
                     <div class="vg-list__main">
                       <span class="vg-list__title">{{ row.creatorNickname || row.creatorHandle }}<Ban v-if="row.blocked" :size="12" class="ch-ban" /></span>

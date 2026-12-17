@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
+import { brokenAvatars } from './brokenAvatars'
 import { ExternalLink, Package, Pencil, Search } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import type { CreatorHubProductCost, CreatorHubSample, CreatorHubSettings, CreatorHubShop } from '../../../../../shared/creatorHub'
@@ -119,7 +120,7 @@ function commitEdit(sample: CreatorHubSample) {
               <tr v-for="{ sample, state, deadline, cost } in paged" :key="sample.id">
                 <td>
                   <div class="ch-person">
-                    <img v-if="sample.creatorAvatar" class="vg-avatar" :src="sample.creatorAvatar" alt="" referrerpolicy="no-referrer" />
+                    <img v-if="sample.creatorAvatar && !brokenAvatars.has(sample.creatorAvatar)" class="vg-avatar" :src="sample.creatorAvatar" alt="" referrerpolicy="no-referrer" @error="brokenAvatars.add(sample.creatorAvatar)" />
                     <span v-else class="vg-avatar">{{ (sample.creatorNickname || sample.creatorHandle || '?').slice(0, 1) }}</span>
                     <div class="vg-list__main">
                       <span class="vg-list__title" :title="sample.creatorNickname">{{ sample.creatorNickname || sample.creatorHandle }}</span>

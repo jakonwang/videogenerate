@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
-import { ArrowDownUp, Ban, Contact, Copy, Eye, Info, MessageCircle, RefreshCw, Search, Sparkles, Star, Trash2, UserSearch } from 'lucide-vue-next'
+import { brokenAvatars } from './brokenAvatars'
+import { ArrowDownUp, Ban, Contact, Copy, Eye, Info, MessageCircle, RefreshCw, Search, Star, Trash2, UserSearch } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
-import type { CreatorHubDiscoverQuery, CreatorHubPoolRow, CreatorHubShop, CreatorHubTier } from '../../../../../shared/creatorHub'
+import type { CreatorHubDiscoverQuery, CreatorHubPoolRow, CreatorHubShop } from '../../../../../shared/creatorHub'
 import { CREATOR_HUB_GMV_GROUPS, CREATOR_HUB_MARKET_CATEGORIES, CREATOR_HUB_UNITS_GROUPS } from '../../../../../shared/creatorHub'
 import { zaloNumber } from '../../../../../shared/creatorHubContacts'
 import ChPager from './ChPager.vue'
@@ -156,8 +157,12 @@ function removeSelected() {
   emit('remove', [...selected.value])
   selected.value = new Set()
 }
-function tierTone(tier: CreatorHubTier) {
-  return tier === 'A' ? 'vg-pill--green' : tier === 'B' ? 'vg-pill--blue' : tier === 'C' ? 'vg-pill--amber' : 'vg-pill--red'
+function resetPoolFilters() {
+  Object.assign(filters, { q: '', tier: 'all', category: 'all', hideInvited: false, hideBlocked: false, starredOnly: false, collaboratedOnly: false, contact: 'all' })
+}
+/** 「未邀约未合作」：隐藏邀约过 / 拉黑，其余条件放开 */
+function showFresh() {
+  Object.assign(filters, { q: '', tier: 'all', category: 'all', hideInvited: true, hideBlocked: true, starredOnly: false, collaboratedOnly: false, contact: 'all' })
 }
 function gmvText(row: CreatorHubPoolRow) {
   return row.gmv != null ? formatMoney(row.gmv, shopMoney(props.shops, row.shopId)) : row.gmvRange || '-'
@@ -174,95 +179,87 @@ function scoreTitle(row: CreatorHubPoolRow) {
         <span class="vg-card__title"><UserSearch :size="16" />{{ t('creatorHub.discover.searchTitle') }}<small v-if="selectedShop">{{ selectedShop.name }}</small></span>
         <span class="vg-muted ch-small-inline">{{ t('creatorHub.discover.readonly') }}</span>
       </div>
-      <div v-if="!selectedShop" class="vg-notice vg-notice--warning"><Info :size="16" /><span>{{ t('creatorHub.discover.pickShop') }}</span></div>
-      <div class="vg-form-grid ch-discover-form">
-        <div class="vg-field span-2">
-          <label for="ch-discover-keyword">{{ t('creatorHub.discover.keyword') }}</label>
-          <input id="ch-discover-keyword" v-model="form.keyword" class="vg-input" :placeholder="t('creatorHub.discover.keywordPlaceholder')" @keydown.enter="selectedShop && !searching && submit()" />
+      <div class="ch-disc-form">
+        <div class="ch-disc-row">
+          <label class="vg-search ch-disc-keyword">
+            <Search :size="15" />
+            <input id="ch-discover-keyword" v-model="form.keyword" class="vg-input" :aria-label="t('creatorHub.discover.keyword')" :placeholder="t('creatorHub.discover.keywordPlaceholder')" @keydown.enter="selectedShop && !searching && submit()" />
+          </label>
+          <select id="ch-discover-category" v-model="categoryPick" class="vg-select ch-discover-category" :aria-label="t('creatorHub.discover.category')" @change="addCategory">
+            <option value="">{{ t('creatorHub.discover.categoryAdd') }}</option>
+            <option v-for="item in CREATOR_HUB_MARKET_CATEGORIES" :key="item.id" :value="item.id" :disabled="form.categoryIds.includes(item.id)">{{ item.name }}</option>
+          </select>
+          <select id="ch-discover-pages" v-model.number="form.pages" class="vg-select ch-disc-pages" :aria-label="t('creatorHub.discover.pages')">
+            <option v-for="n in [1, 3, 5, 10]" :key="n" :value="n">{{ t('creatorHub.discover.pagesOption', { count: n * 20 }) }}</option>
+          </select>
+          <button type="button" class="ch-tog" :class="{ 'is-on': form.starOnly }" :aria-pressed="form.starOnly" @click="form.starOnly = !form.starOnly">{{ t('creatorHub.discover.starOnly') }}</button>
+          <span class="ch-disc-sep" />
+          <span v-if="!selectedShop" class="ch-disc-hint" :title="t('creatorHub.discover.pickShop')"><Info :size="14" />{{ t('creatorHub.discover.pickShopShort') }}</span>
+          <button class="vg-btn vg-btn--primary" :disabled="!selectedShop || searching" :title="t('creatorHub.discover.searchHint')" data-testid="creator-hub-discover-search" @click="submit">
+            <RefreshCw v-if="searching" :size="14" class="vg-spin" /><Search v-else :size="14" />{{ searching ? t('creatorHub.discover.searching') : t('creatorHub.discover.search') }}
+          </button>
         </div>
-        <div class="vg-field span-2">
-          <label for="ch-discover-category">{{ t('creatorHub.discover.category') }}</label>
-          <div class="vg-row">
-            <select id="ch-discover-category" v-model="categoryPick" class="vg-select ch-discover-category" @change="addCategory">
-              <option value="">{{ t('creatorHub.discover.categoryAdd') }}</option>
-              <option v-for="item in CREATOR_HUB_MARKET_CATEGORIES" :key="item.id" :value="item.id" :disabled="form.categoryIds.includes(item.id)">{{ item.name }}</option>
-            </select>
-            <button v-for="id in form.categoryIds" :key="id" type="button" class="vg-chip ch-chip-btn" :title="t('creatorHub.discover.remove')" @click="form.categoryIds = form.categoryIds.filter((item) => item !== id)">{{ categoryName(id) }} ×</button>
+        <div v-if="form.categoryIds.length" class="ch-disc-row ch-disc-cats">
+          <button v-for="id in form.categoryIds" :key="id" type="button" class="vg-chip ch-chip-btn" :title="t('creatorHub.discover.remove')" @click="form.categoryIds = form.categoryIds.filter((item) => item !== id)">{{ categoryName(id) }} ×</button>
+        </div>
+        <div class="ch-disc-row ch-disc-filters">
+          <div class="ch-disc-group">
+            <span class="ch-disc-label">{{ t('creatorHub.discover.followers') }}</span>
+            <input v-model="form.followersMin" class="vg-input ch-disc-num" type="number" min="0" :placeholder="t('creatorHub.discover.min')" :aria-label="t('creatorHub.discover.min')" />
+            <span class="vg-muted">–</span>
+            <input v-model="form.followersMax" class="vg-input ch-disc-num" type="number" min="0" :placeholder="t('creatorHub.discover.max')" :aria-label="t('creatorHub.discover.max')" />
+          </div>
+          <div class="ch-disc-group">
+            <span class="ch-disc-label">{{ t('creatorHub.discover.gmv') }}</span>
+            <div class="vg-seg vg-seg--sm">
+              <button v-for="item in CREATOR_HUB_GMV_GROUPS" :key="item.id" type="button" class="vg-seg__btn" :class="{ 'is-active': form.gmvGroups.includes(item.id) }" @click="toggleIn(form.gmvGroups, item.id)">{{ item.label }}</button>
+            </div>
+          </div>
+          <div class="ch-disc-group">
+            <span class="ch-disc-label">{{ t('creatorHub.discover.units') }}</span>
+            <div class="vg-seg vg-seg--sm">
+              <button v-for="item in CREATOR_HUB_UNITS_GROUPS" :key="item.id" type="button" class="vg-seg__btn" :class="{ 'is-active': form.unitsGroups.includes(item.id) }" @click="toggleIn(form.unitsGroups, item.id)">{{ item.label }}</button>
+            </div>
           </div>
         </div>
-        <div class="vg-field">
-          <span class="vg-field__label">{{ t('creatorHub.discover.followers') }}</span>
-          <div class="vg-row ch-range">
-            <input v-model="form.followersMin" class="vg-input" type="number" min="0" :placeholder="t('creatorHub.discover.min')" :aria-label="t('creatorHub.discover.min')" />
-            <span class="vg-muted">-</span>
-            <input v-model="form.followersMax" class="vg-input" type="number" min="0" :placeholder="t('creatorHub.discover.max')" :aria-label="t('creatorHub.discover.max')" />
-          </div>
-        </div>
-        <div class="vg-field">
-          <span class="vg-field__label">{{ t('creatorHub.discover.gmv') }}</span>
-          <div class="vg-seg vg-seg--sm">
-            <button v-for="item in CREATOR_HUB_GMV_GROUPS" :key="item.id" type="button" class="vg-seg__btn" :class="{ 'is-active': form.gmvGroups.includes(item.id) }" @click="toggleIn(form.gmvGroups, item.id)">{{ item.label }}</button>
-          </div>
-        </div>
-        <div class="vg-field">
-          <span class="vg-field__label">{{ t('creatorHub.discover.units') }}</span>
-          <div class="vg-seg vg-seg--sm">
-            <button v-for="item in CREATOR_HUB_UNITS_GROUPS" :key="item.id" type="button" class="vg-seg__btn" :class="{ 'is-active': form.unitsGroups.includes(item.id) }" @click="toggleIn(form.unitsGroups, item.id)">{{ item.label }}</button>
-          </div>
-        </div>
-        <div class="vg-field">
-          <label for="ch-discover-pages">{{ t('creatorHub.discover.pages') }}</label>
-          <div class="vg-row">
-            <select id="ch-discover-pages" v-model.number="form.pages" class="vg-select">
-              <option v-for="n in [1, 3, 5, 10]" :key="n" :value="n">{{ t('creatorHub.discover.pagesOption', { count: n * 20 }) }}</option>
-            </select>
-            <label class="vg-switch" :class="{ 'is-on': form.starOnly }" @click.prevent="form.starOnly = !form.starOnly"><span class="vg-switch__track" />{{ t('creatorHub.discover.starOnly') }}</label>
-          </div>
-        </div>
-      </div>
-      <div class="vg-card__foot">
-        <span class="vg-muted ch-small-inline">{{ t('creatorHub.discover.searchHint') }}</span>
-        <button class="vg-btn vg-btn--primary" :disabled="!selectedShop || searching" data-testid="creator-hub-discover-search" @click="submit">
-          <RefreshCw v-if="searching" :size="14" class="vg-spin" /><Search v-else :size="14" />{{ searching ? t('creatorHub.discover.searching') : t('creatorHub.discover.search') }}
-        </button>
       </div>
     </section>
 
-    <div class="vg-stats">
-      <div class="vg-stat"><span class="vg-stat__icon"><UserSearch :size="17" /></span><div class="vg-stat__body"><span class="vg-stat__label">{{ t('creatorHub.discover.statTotal') }}</span><span class="vg-stat__value">{{ formatCount(stats.total) }}</span></div></div>
-      <div class="vg-stat"><span class="vg-stat__icon vg-stat__icon--blue"><Sparkles :size="17" /></span><div class="vg-stat__body"><span class="vg-stat__label">{{ t('creatorHub.discover.statFresh') }}</span><span class="vg-stat__value">{{ formatCount(stats.fresh) }}</span></div></div>
-      <div class="vg-stat"><span class="vg-stat__icon vg-stat__icon--violet"><ArrowDownUp :size="17" /></span><div class="vg-stat__body"><span class="vg-stat__label">{{ t('creatorHub.discover.statTierA') }}</span><span class="vg-stat__value">{{ formatCount(stats.tierA) }}</span></div></div>
-      <div class="vg-stat"><span class="vg-stat__icon vg-stat__icon--amber"><Star :size="17" /></span><div class="vg-stat__body"><span class="vg-stat__label">{{ t('creatorHub.discover.statStarred') }}</span><span class="vg-stat__value">{{ formatCount(stats.starred) }}</span></div></div>
-    </div>
-
-    <div class="vg-toolbar">
-      <div class="vg-search ch-search">
-        <Search :size="15" />
-        <input v-model="filters.q" class="vg-input" :placeholder="t('creatorHub.discover.filterSearch')" />
+    <section class="vg-card vg-card--flush ch-pool-card">
+      <div class="ch-sumbar">
+        <button type="button" class="ch-sum" @click="resetPoolFilters"><span class="ch-sum__label"><i class="ch-sum__dot" />{{ t('creatorHub.discover.statTotal') }}</span><b class="vg-num">{{ formatCount(stats.total) }}</b></button>
+        <button type="button" class="ch-sum" @click="showFresh"><span class="ch-sum__label"><i class="ch-sum__dot is-blue" />{{ t('creatorHub.discover.statFresh') }}</span><b class="vg-num">{{ formatCount(stats.fresh) }}</b></button>
+        <button type="button" class="ch-sum" @click="filters.tier = 'A'"><span class="ch-sum__label"><i class="ch-sum__dot is-violet" />{{ t('creatorHub.discover.statTierA') }}</span><b class="vg-num">{{ formatCount(stats.tierA) }}</b></button>
+        <button type="button" class="ch-sum" @click="filters.starredOnly = true"><span class="ch-sum__label"><i class="ch-sum__dot is-amber" />{{ t('creatorHub.discover.statStarred') }}</span><b class="vg-num">{{ formatCount(stats.starred) }}</b></button>
       </div>
-      <div class="vg-seg vg-seg--sm" role="group" :aria-label="t('creatorHub.crm.tier')">
-        <button class="vg-seg__btn" :class="{ 'is-active': filters.tier === 'all' }" @click="filters.tier = 'all'">{{ t('creatorHub.crm.allTiers') }}</button>
-        <button v-for="tier in ['A', 'B', 'C', 'D']" :key="tier" class="vg-seg__btn" :class="{ 'is-active': filters.tier === tier }" @click="filters.tier = tier">{{ tier }}<span class="vg-count">{{ tierCounts[tier] || 0 }}</span></button>
+      <div class="ch-pool-toolbar">
+        <label class="vg-search ch-search">
+          <Search :size="15" />
+          <input v-model="filters.q" class="vg-input" :placeholder="t('creatorHub.discover.filterSearch')" />
+        </label>
+        <div class="vg-seg vg-seg--sm" role="group" :aria-label="t('creatorHub.crm.tier')">
+          <button class="vg-seg__btn" :class="{ 'is-active': filters.tier === 'all' }" @click="filters.tier = 'all'">{{ t('creatorHub.crm.allTiers') }}</button>
+          <button v-for="tier in ['A', 'B', 'C', 'D']" :key="tier" class="vg-seg__btn" :class="{ 'is-active': filters.tier === tier }" @click="filters.tier = tier">{{ tier }}<span class="vg-count">{{ tierCounts[tier] || 0 }}</span></button>
+        </div>
+        <select v-if="poolCategories.length" v-model="filters.category" class="vg-select" :aria-label="t('creatorHub.discover.category')">
+          <option value="all">{{ t('creatorHub.discover.allCategories') }}</option>
+          <option v-for="name in poolCategories" :key="name" :value="name">{{ name }}</option>
+        </select>
+        <select v-model="filters.contact" class="vg-select" :aria-label="t('creatorHub.contact.filter')" data-testid="creator-hub-contact-filter">
+          <option value="all">{{ t('creatorHub.contact.filterAll') }}</option>
+          <option value="zalo">{{ t('creatorHub.contact.filterZalo') }}</option>
+          <option value="backend">{{ t('creatorHub.contact.filterBackend') }}</option>
+          <option value="unchecked">{{ t('creatorHub.contact.filterUnchecked') }}</option>
+          <option value="contacted">{{ t('creatorHub.contact.filterContacted') }}</option>
+        </select>
+        <span class="ch-disc-sep" />
+        <button type="button" class="ch-tog" :class="{ 'is-on': filters.hideInvited }" :aria-pressed="filters.hideInvited" @click="filters.hideInvited = !filters.hideInvited">{{ t('creatorHub.discover.hideInvited') }}</button>
+        <button type="button" class="ch-tog" :class="{ 'is-on': filters.hideBlocked }" :aria-pressed="filters.hideBlocked" @click="filters.hideBlocked = !filters.hideBlocked">{{ t('creatorHub.discover.hideBlocked') }}</button>
+        <button type="button" class="ch-tog" :class="{ 'is-on': filters.starredOnly }" :aria-pressed="filters.starredOnly" @click="filters.starredOnly = !filters.starredOnly">{{ t('creatorHub.discover.starredOnly') }}</button>
+        <button type="button" class="ch-tog" :class="{ 'is-on': filters.collaboratedOnly }" :aria-pressed="filters.collaboratedOnly" @click="filters.collaboratedOnly = !filters.collaboratedOnly">{{ t('creatorHub.discover.collaboratedOnly') }}</button>
       </div>
-      <select v-if="poolCategories.length" v-model="filters.category" class="vg-select" :aria-label="t('creatorHub.discover.category')">
-        <option value="all">{{ t('creatorHub.discover.allCategories') }}</option>
-        <option v-for="name in poolCategories" :key="name" :value="name">{{ name }}</option>
-      </select>
-      <label class="vg-switch" :class="{ 'is-on': filters.hideInvited }" @click.prevent="filters.hideInvited = !filters.hideInvited"><span class="vg-switch__track" />{{ t('creatorHub.discover.hideInvited') }}</label>
-      <label class="vg-switch" :class="{ 'is-on': filters.hideBlocked }" @click.prevent="filters.hideBlocked = !filters.hideBlocked"><span class="vg-switch__track" />{{ t('creatorHub.discover.hideBlocked') }}</label>
-      <label class="vg-switch" :class="{ 'is-on': filters.starredOnly }" @click.prevent="filters.starredOnly = !filters.starredOnly"><span class="vg-switch__track" />{{ t('creatorHub.discover.starredOnly') }}</label>
-      <label class="vg-switch" :class="{ 'is-on': filters.collaboratedOnly }" @click.prevent="filters.collaboratedOnly = !filters.collaboratedOnly"><span class="vg-switch__track" />{{ t('creatorHub.discover.collaboratedOnly') }}</label>
-      <select v-model="filters.contact" class="vg-select" :aria-label="t('creatorHub.contact.filter')" data-testid="creator-hub-contact-filter">
-        <option value="all">{{ t('creatorHub.contact.filterAll') }}</option>
-        <option value="zalo">{{ t('creatorHub.contact.filterZalo') }}</option>
-        <option value="backend">{{ t('creatorHub.contact.filterBackend') }}</option>
-        <option value="unchecked">{{ t('creatorHub.contact.filterUnchecked') }}</option>
-        <option value="contacted">{{ t('creatorHub.contact.filterContacted') }}</option>
-      </select>
-    </div>
-    <div class="vg-notice"><Info :size="16" /><span>{{ t('creatorHub.discover.scoreRule') }}</span></div>
 
-    <div v-if="selected.size" class="vg-notice vg-notice--accent ch-bulk">
+    <div v-if="selected.size" class="vg-notice vg-notice--accent ch-bulk ch-pool-bulk">
       <span>{{ t('creatorHub.discover.selected', { count: selected.size }) }}</span>
       <div class="vg-row">
         <button class="vg-btn vg-btn--sm vg-btn--primary" :disabled="fetchingContacts" :title="t('creatorHub.contact.fetchHint')" data-testid="creator-hub-fetch-contacts" @click="fetchSelected">
@@ -276,7 +273,6 @@ function scoreTitle(row: CreatorHubPoolRow) {
       </div>
     </div>
 
-    <section class="vg-card vg-card--flush">
       <div v-if="!rows.length" class="vg-empty">
         <span class="vg-empty__icon"><UserSearch :size="26" /></span>
         <h3>{{ t('creatorHub.discover.emptyTitle') }}</h3>
@@ -290,7 +286,7 @@ function scoreTitle(row: CreatorHubPoolRow) {
                 <th class="chk"><input type="checkbox" :checked="allOnPageSelected" :aria-label="t('creatorHub.discover.selectPage')" @change="togglePage" /></th>
                 <th>{{ t('creatorHub.samples.colCreator') }}</th>
                 <th v-if="showShop">{{ t('creatorHub.samples.colShop') }}</th>
-                <th><span class="ch-sort" :class="{ 'is-active': sort.key === 'score' }" :title="t('creatorHub.discover.scoreRule')" @click="toggleSort('score')">{{ t('creatorHub.crm.colScore') }}<ArrowDownUp :size="12" /></span></th>
+                <th><span class="ch-sort" :class="{ 'is-active': sort.key === 'score' }" :title="t('creatorHub.discover.scoreRule')" @click="toggleSort('score')">{{ t('creatorHub.crm.colScore') }}<ArrowDownUp :size="12" /></span><span class="ch-info" :title="t('creatorHub.discover.scoreRule')"><Info :size="12" /></span></th>
                 <th>{{ t('creatorHub.discover.colCategory') }}</th>
                 <th class="num"><span class="ch-sort" :class="{ 'is-active': sort.key === 'followers' }" @click="toggleSort('followers')">{{ t('creatorHub.discover.colFollowers') }}<ArrowDownUp :size="12" /></span></th>
                 <th class="num"><span class="ch-sort" :class="{ 'is-active': sort.key === 'gmv' }" @click="toggleSort('gmv')">GMV<ArrowDownUp :size="12" /></span></th>
@@ -308,7 +304,7 @@ function scoreTitle(row: CreatorHubPoolRow) {
                 <td class="chk"><input type="checkbox" :checked="selected.has(row.id)" :aria-label="row.handle" @change="toggleRow(row.id)" /></td>
                 <td>
                   <button class="ch-person ch-person-btn" type="button" @click="emit('detail', row)">
-                    <img v-if="row.avatar" class="vg-avatar" :src="row.avatar" alt="" referrerpolicy="no-referrer" />
+                    <img v-if="row.avatar && !brokenAvatars.has(row.avatar)" class="vg-avatar" :src="row.avatar" alt="" referrerpolicy="no-referrer" @error="brokenAvatars.add(row.avatar)" />
                     <span v-else class="vg-avatar">{{ (row.nickname || row.handle || '?').slice(0, 1) }}</span>
                     <span class="vg-list__main">
                       <span class="vg-list__title">{{ row.nickname || row.handle }}<Star v-if="row.starred" :size="12" class="ch-star" /><Ban v-if="row.blocked || row.blockedByShop" :size="12" class="ch-ban" /></span>
@@ -317,7 +313,7 @@ function scoreTitle(row: CreatorHubPoolRow) {
                   </button>
                 </td>
                 <td v-if="showShop" class="vg-muted">{{ shopNames.get(row.shopId) || '-' }}</td>
-                <td class="ch-nowrap" :title="scoreTitle(row)"><span class="vg-pill" :class="tierTone(row.tier)">{{ row.tier }}</span> <span class="vg-num vg-muted">{{ row.score }}</span></td>
+                <td class="ch-nowrap" :title="scoreTitle(row)"><span class="ch-tier"><i class="ch-tier__badge" :class="`is-${row.tier}`">{{ row.tier }}</i><span class="vg-num">{{ row.score }}</span><span class="ch-tier__bar"><u :class="`is-${row.tier}`" :style="{ width: `${Math.max(0, Math.min(100, row.score))}%` }" /></span></span></td>
                 <td><div class="vg-row ch-tags"><span v-for="name in row.categories.slice(0, 2)" :key="name" class="vg-chip">{{ name }}</span><span v-if="row.categories.length > 2" class="vg-muted">+{{ row.categories.length - 2 }}</span></div></td>
                 <td class="num ch-nowrap">
                   <div>{{ formatCount(row.followers) }}</div>

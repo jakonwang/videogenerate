@@ -109,7 +109,7 @@ async function main() {
   await mkdir(path.join(dataDir, 'db'), { recursive: true })
   seed(path.join(dataDir, 'db', 'tiktok-creator-hub.sqlite'))
 
-  const electronApp = await electron.launch({ args: ['.'], cwd: root, env: { ...process.env, VIDEOGENERATE_USER_DATA_DIR: userData, VIDEOGENERATE_DATA_DIR: dataDir } })
+  const electronApp = await electron.launch({ args: [process.env.VG_E2E_MAIN || '.'], cwd: root, env: { ...process.env, VIDEOGENERATE_USER_DATA_DIR: userData, VIDEOGENERATE_DATA_DIR: dataDir } })
   const page = await electronApp.firstWindow()
   page.setDefaultTimeout(30_000)
   const pageErrors = []
@@ -163,7 +163,7 @@ async function main() {
     await discover.waitFor({ state: 'visible' })
     assert.equal(await discover.locator('tbody tr').count(), 2, 'invited creator hidden by default')
     assert.equal(await discover.locator('[data-testid="creator-hub-discover-search"]').isDisabled(), true, 'search needs a single shop')
-    await discover.locator('label.vg-switch', { hasText: /90/ }).click()
+    await discover.locator('button.ch-tog', { hasText: /90/ }).click()
     assert.equal(await discover.locator('tbody tr').count(), 3)
     assert.match(await discover.locator('tbody tr').first().innerText(), /Alice/, 'highest score first')
     assert.match(await discover.locator('tbody tr', { hasText: 'Alice' }).innerText(), /3/, 'our sample count shown')
