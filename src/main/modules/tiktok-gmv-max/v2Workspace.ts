@@ -168,7 +168,8 @@ export function buildV2Workspace(input: {
   for (const campaign of campaigns) {
     const binding = bindingById.get(campaign.bindingId)
     const today = zonedToday(binding?.timezone, now)
-    const metrics = gmvMaxRepo.listMetrics(campaign.id)
+    // 只看今天以前的 30 天；多取几天，扣掉今天（或时差多出来的明天）也还够
+    const metrics = gmvMaxRepo.listRecentMetrics(campaign.id, 40)
       .filter((metric) => metric.statDate < today)
       .sort((a, b) => a.statDate.localeCompare(b.statDate))
       .slice(-30)
@@ -181,7 +182,7 @@ export function buildV2Workspace(input: {
       targetRoi: rawMetric(metric, 'roas_bid'),
       budgetUtilization: num(metric.budgetUtilization),
     }))
-    const todaySample = gmvMaxRepo.listRealtimeSamples(campaign.id)
+    const todaySample = gmvMaxRepo.listRealtimeSamplesSplit(campaign.id, 'from', today)
       .filter((sample) => (sample.localDate || sample.statDate) === today)
       .sort((a, b) => (b.sampledAt || b.syncedAt) - (a.sampledAt || a.syncedAt))[0]
     const latestStatus = new Map<string, { date: string; status?: string }>()

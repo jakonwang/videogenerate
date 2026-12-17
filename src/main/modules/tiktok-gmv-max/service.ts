@@ -1083,7 +1083,7 @@ async function recalculateSopInternal(_createDrafts: boolean) {
         existingTasks.set(decisionTaskId, decisionTask)
       }
     }
-    for (const task of [...existingTasks.values()].filter((item) => item.sopInstanceId === instance.id && !isGmvMaxSopTaskApplicable(item, evaluatedWithSnapshot))) {
+    for (const task of [...existingTasks.values()].filter((item) => item.sopInstanceId === instance.id && item.status !== 'superseded' && !isGmvMaxSopTaskApplicable(item, evaluatedWithSnapshot))) {
       const superseded = { ...task, status: 'superseded' as const, evidence: 'Superseded because the task no longer applies to the detected SOP track or phase.', completedAt: Date.now(), updatedAt: Date.now() }
       gmvMaxRepo.saveSopTask(superseded)
       existingTasks.set(task.id, superseded)
@@ -1249,8 +1249,19 @@ export const gmvMaxService = {
     const workspace = await sopWorkspace()
     const latestRuns = new Map<string, GmvMaxCoachRun>()
     for (const run of workspace.coachRuns) if (run.sopInstanceId && !latestRuns.has(run.sopInstanceId)) latestRuns.set(run.sopInstanceId, run)
+    // 页面每个计划只列最近 8 次自动运行（列表本来就是新的在前）
+    const runCounts = new Map<string, number>()
+    const automationRuns = workspace.automationRuns.filter((run) => {
+      const count = (runCounts.get(run.sopInstanceId) || 0) + 1
+      runCounts.set(run.sopInstanceId, count)
+      return count <= 8
+    })
+    const latestAssessments = new Map(workspace.instances.flatMap((item) => (item.matureAssessment ? [[item.id, item.matureAssessment] as const] : [])))
     return {
       ...workspace,
+      // 页面不显示历史评估，几千条传过去只会卡住窗口
+      matureAssessments: [...latestAssessments.values()],
+      automationRuns,
       coachItems: workspace.instances.map((instance) => ({
         instanceId: instance.id,
         profile: workspace.productProfiles.find((item) => item.campaignId === instance.campaignId && item.productId === instance.productId),
@@ -2911,7 +2922,7 @@ export const gmvMaxService = {
     const ids = campaigns.map((item) => item.id)
     const range = completedReportRange('UTC', 3)
     // Only the alert window and these campaigns: loading every creative metric ever stored took seconds.
-    const profitData = profitDataSnapshot(range, ids)
+    const profitData = profitDataSnapshot(range, ids, { creativeMetrics: aggregatedCreativeMetricsForProfit(range, ids) })
     const pacing = new Map(pacingDiagnostics(campaigns).map((item) => [item.campaignId, item]))
     const totals = new Map<string, { cost: number; revenue: number }>()
     for (const metric of gmvMaxRepo.listMetricsRange(range.startDate, range.endDate, ids)) {

@@ -8,6 +8,7 @@ import {
 } from 'lucide-vue-next'
 import { useAiProducerStore } from '@/stores/aiProducer'
 import { cleanSignalText, compactChange, formatKpi as formatKpiValue, kpiDeltaTone } from '@/lib/overviewFormat'
+import { usePageLoader } from '@/lib/pageCache'
 import { thumbnailUrl } from '@/lib/localMedia'
 import TrendChart from '../components/home/TrendChart.vue'
 import UiSkeleton from '../components/UiSkeleton.vue'
@@ -37,7 +38,7 @@ const data = ref<Insights | null>(null)
 const overview = ref<OverviewReport | null>(null)
 const history = ref<Brief[]>([])
 const covers = ref<Record<string, string>>({})
-const loading = ref(false)
+const { loading, run } = usePageLoader()
 // Skeletons until the first answer; later reloads (range change, refresh) keep the old numbers on screen.
 const ready = ref(false)
 const generating = ref(false)
@@ -49,19 +50,20 @@ const PRESETS = [1, 7, 30] as const
 const CUSTOM = [14, 90] as const
 
 async function load() {
-  loading.value = true
+  const days = range.value
   try {
-    const [insights, briefs, report] = await Promise.all([
-      window.api.contentHub.insights(range.value),
+    await run(`insights:${days}`, () => Promise.all([
+      window.api.contentHub.insights(days),
       window.api.contentHub.listBriefs(30),
       // A failing source must not blank the page: the content details below still render.
-      window.api.contentHub.overview(range.value).catch(() => null),
-    ])
-    data.value = insights as Insights
-    history.value = briefs as Brief[]
-    overview.value = report as OverviewReport | null
+      window.api.contentHub.overview(days).catch(() => null),
+    ]), ([insights, briefs, report]) => {
+      data.value = insights as Insights
+      history.value = briefs as Brief[]
+      overview.value = report as OverviewReport | null
+      ready.value = true
+    })
   } finally {
-    loading.value = false
     ready.value = true
   }
 }

@@ -5,7 +5,19 @@
 
 /** 统一写法：全角转半角、转大写、连续空格合并。A-15 和 A-015 是两个款号，不互相转换。 */
 export function normalizeProductCode(value: unknown): string {
-  return String(value ?? '')
+  // 同一批标题每次汇总都要过一遍（上万次），算过的直接用
+  const text = String(value ?? '')
+  const known = normalized.get(text)
+  if (known !== undefined) return known
+  const code = normalizeText(text)
+  if (normalized.size >= 20_000) normalized.clear()
+  normalized.set(text, code)
+  return code
+}
+const normalized = new Map<string, string>()
+
+function normalizeText(text: string): string {
+  return text
     .normalize('NFKC')
     .replace(/[​-‍﻿]/g, '')
     .replace(/[‐-―−]/g, '-')

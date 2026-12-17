@@ -151,7 +151,7 @@ async function readProductsInput(items: ReportItem[], rangeDays: number, now: nu
     .filter((product) => (product.tiktokProductIds || []).length > 0)
     .slice(0, MAX_PRODUCTS)
   const rows: OverviewProductInput[] = []
-  const reads = createSpineReads()
+  const reads = createSpineReads({ bulk: true })
   for (const product of products) {
     const spine = await safely(() => productSpine.build(product.id, now, reads), null)
     if (!spine) continue

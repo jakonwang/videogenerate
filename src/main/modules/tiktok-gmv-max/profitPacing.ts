@@ -1,4 +1,4 @@
-import type { GmvMaxCampaign, GmvMaxPolicy, GmvMaxDailyMetric, GmvMaxProfitGuard, GmvMaxPacingDiagnostic, GmvMaxAccountBinding, GmvMaxLearningSnapshot } from './types'
+import type { GmvMaxCreativeMetric, GmvMaxRealtimeWindowSummary, GmvMaxCampaign, GmvMaxPolicy, GmvMaxDailyMetric, GmvMaxProfitGuard, GmvMaxPacingDiagnostic, GmvMaxAccountBinding, GmvMaxLearningSnapshot } from './types'
 import { text, zonedDateParts, realtimeHistoricalSummaries } from './responseParsing'
 import { gmvMaxRepo } from './sqlite'
 import { policyFor, profitDataSnapshot } from './bindingSync'
@@ -17,18 +17,19 @@ export function productIdsForCampaign(campaign: GmvMaxCampaign) {
 }
 
 export function aggregatedCreativeMetricsForProfit(range: { startDate: string; endDate: string }, campaignIds: string[]) {
-  return gmvMaxRepo.listCreativeMetricAggregatesRange(range.startDate, range.endDate, { campaignIds }).map((item) => ({
-    ...item.sample,
-    cost: String(item.cost),
-    grossRevenue: String(item.revenue),
-    orders: String(item.orders),
-    roi: String(item.cost > 0 ? item.revenue / item.cost : 0),
-    cpa: String(item.orders > 0 ? item.cost / item.orders : 0),
-    ctr: String(item.ctr),
-    conversionRate: String(item.conversionRate),
-    play2sRate: String(item.play2sRate),
-    playDepth: String(item.playDepth),
-  }))
+  // 算毛利只看每个商品花了多少、卖了多少，所以按商品汇总就够了；逐条素材读原始数据要好几秒
+  return gmvMaxRepo.listCreativeProfitTotals(range.startDate, range.endDate, campaignIds).map((item): GmvMaxCreativeMetric => ({
+    id: `${item.campaignId}:${item.itemGroupId}`,
+    campaignId: item.campaignId,
+    storeId: item.storeId,
+    creativeId: '',
+    creativeName: '',
+    itemGroupId: item.itemGroupId || undefined,
+    statDate: item.statDate,
+    cost: Number(item.cost || 0).toFixed(4),
+    grossRevenue: Number(item.revenue || 0).toFixed(4),
+    orders: Number(item.orders || 0).toFixed(4),
+  } as GmvMaxCreativeMetric))
 }
 
 export function profitGuardFor(campaign: GmvMaxCampaign, policy = policyFor(campaign.id), data = profitDataSnapshot()) {
@@ -117,26 +118,47 @@ export function profitGuardForSopProduct(
  */
 export const pacingCache = new Map<string, { key: string; value: GmvMaxPacingDiagnostic }>()
 
+/** 多少天以前的采样算「旧的」：旧采样按六小时窗口的小结不会再变，算一次就记着 */
+const SAMPLE_HISTORY_DAYS = 3
+const sampleHistoryCache = new Map<string, { key: string; summaries: GmvMaxRealtimeWindowSummary[] }>()
+
+function sampleCutoff(now: number) {
+  return new Date(now - SAMPLE_HISTORY_DAYS * 24 * 60 * 60_000).toISOString().slice(0, 10)
+}
+
+function olderSampleSummaries(campaignId: string, cutoff: string, version: string | undefined) {
+  if (!version) return []
+  const key = `${cutoff}:${version}`
+  const cached = sampleHistoryCache.get(campaignId)
+  if (cached?.key === key) return cached.summaries
+  const summaries = realtimeHistoricalSummaries(campaignId, '', gmvMaxRepo.listRealtimeSamplesSplit(campaignId, 'before', cutoff))
+  sampleHistoryCache.set(campaignId, { key, summaries })
+  return summaries
+}
+
 export function pacingDiagnostics(campaigns: GmvMaxCampaign[], now = Date.now()) {
   const bindings = new Map(gmvMaxRepo.listBindings().map((item) => [item.id, item]))
   const versions = gmvMaxRepo.realtimeSampleVersions()
   const minute = Math.floor(now / 60_000)
+  let older: Map<string, string> | undefined
   return campaigns.map((campaign): GmvMaxPacingDiagnostic => {
     const cacheKey = `${minute}:${versions.get(campaign.id) || 'none'}:${campaign.budget}:${campaign.operationStatus}:${campaign.bindingId}`
     const cached = pacingCache.get(campaign.id)
     if (cached && cached.key === cacheKey) return cached.value
-    const value = computePacingDiagnostic(campaign, bindings, now)
+    older ||= gmvMaxRepo.realtimeSampleVersionsBefore(sampleCutoff(now))
+    const value = computePacingDiagnostic(campaign, bindings, now, older.get(campaign.id))
     pacingCache.set(campaign.id, { key: cacheKey, value })
     return value
   })
 }
 
-export function computePacingDiagnostic(campaign: GmvMaxCampaign, bindings: Map<string, GmvMaxAccountBinding>, now: number): GmvMaxPacingDiagnostic {
+export function computePacingDiagnostic(campaign: GmvMaxCampaign, bindings: Map<string, GmvMaxAccountBinding>, now: number, olderVersion?: string): GmvMaxPacingDiagnostic {
   const binding = bindings.get(campaign.bindingId)
   const timezone = binding?.timezone || 'UTC'
   const local = zonedDateParts(timezone, now)
   // One read per campaign, shared by pacing, the window signal and its history (each filters what it needs).
-  const samples = gmvMaxRepo.listRealtimeSamples(campaign.id)
+  const cutoff = sampleCutoff(now)
+  const samples = gmvMaxRepo.listRealtimeSamplesSplit(campaign.id, 'from', cutoff)
   const pacing = evaluateGmvMaxPacingDiagnostic({
     campaign,
     samples,
@@ -155,14 +177,14 @@ export function computePacingDiagnostic(campaign: GmvMaxCampaign, bindings: Map<
     windowStartAt: now - (((local.hour % 6) * 60 + local.minute) * 60_000),
     now,
     samples,
-    historicalSummaries: [...gmvMaxRepo.listRealtimeWindowSummaries(campaign.id), ...realtimeHistoricalSummaries(campaign.id, local.date, samples)],
+    historicalSummaries: [...gmvMaxRepo.listRealtimeWindowSummaries(campaign.id), ...olderSampleSummaries(campaign.id, cutoff, olderVersion), ...realtimeHistoricalSummaries(campaign.id, local.date, samples)],
   })
   return { ...pacing, realtimeSignal: signal }
 }
 
 export function latestLearningSnapshots(campaignIds?: string[]) {
   const latest = new Map<string, GmvMaxLearningSnapshot>()
-  const items = campaignIds?.length ? gmvMaxRepo.listLearningSnapshotsForCampaigns(campaignIds) : gmvMaxRepo.listLearningSnapshots()
+  const items = campaignIds?.length ? gmvMaxRepo.listLearningSnapshotsForCampaigns(campaignIds) : gmvMaxRepo.listLatestLearningSnapshots()
   for (const item of items) {
     if (!latest.has(item.campaignId)) latest.set(item.campaignId, item)
   }

@@ -2,6 +2,7 @@ import { Preferences } from '@capacitor/preferences'
 import { reactive } from 'vue'
 import { createCloudClient, CloudClientError } from '@shared/cloud/client'
 import type { CloudEntitlement, CloudUser } from '@shared/cloud/types'
+import { clearPageCache } from '@desktop-src/lib/pageCache'
 import { isWeb } from './platform'
 
 /**
@@ -125,6 +126,8 @@ export async function signOut(callServer = true) {
       /* 已离线也允许退出 */
     }
   }
+  // 页面记着的上次内容一起清掉，别让下一个账号看到
+  clearPageCache()
   session.token = ''
   session.user = null
   session.entitlement = null

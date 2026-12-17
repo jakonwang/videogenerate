@@ -180,6 +180,8 @@ export function analyzeGmvMaxProductIntelligence(input: {
   listEntries: GmvMaxListEntry[]
   currency?: string
   now?: number
+  /** metrics 已经按天汇总过时，每个商品的素材数由这里给 */
+  creativeCounts?: Map<string, number>
 }): GmvMaxProductInsight[] {
   if (input.campaign.campaignType !== 'PRODUCT') return []
   const grouped = new Map<string, GmvMaxCreativeMetric[]>()
@@ -236,7 +238,7 @@ export function analyzeGmvMaxProductIntelligence(input: {
     })
     const spendShare = ratio(spend, totalSpend)
     const revenueShare = ratio(revenue, totalRevenue)
-    const creativeCount = new Set(metrics.map((item) => item.creativeId)).size
+    const creativeCount = input.creativeCounts?.get(`${input.campaign.id}:${productId}`) ?? new Set(metrics.map((item) => item.creativeId)).size
     const daysObserved = new Set(metrics.map((item) => item.statDate)).size
     const listEntry = input.listEntries.find((item) => item.entityType === 'product'
       && item.entityId === productId

@@ -48,6 +48,16 @@ parentPort?.on('message', async (message: Request | AuthResponse) => {
 
   try {
     const { gmvMaxService } = await import('../modules/tiktok-gmv-max/service')
+    if (message.method === 'prepareIndexes') {
+      // 打开投放库时就会补上缺的索引（见 sqlite.ts）
+      const { gmvMaxRepo, gmvNeedsCoverIndex } = await import('../modules/tiktok-gmv-max/sqlite')
+      parentPort?.postMessage({ id: message.id, result: !gmvNeedsCoverIndex() })
+      // 顺手把看板第一次打开最费时的历史样本先算好
+      const { pacingDiagnostics } = await import('../modules/tiktok-gmv-max/profitPacing')
+      try { pacingDiagnostics(gmvMaxRepo.listCampaigns()) } catch { /* 真正打开看板时会再算并报错 */ }
+      try { gmvMaxRepo.pruneStaleRecords() } catch { /* 正好有别的写入就下次启动再清 */ }
+      return
+    }
     const service = gmvMaxService as unknown as Record<string, (...args: any[]) => any>
     const method = service[message.method]
     if (typeof method !== 'function') throw new Error(`Unsupported GMV MAX worker method: ${message.method}`)
@@ -58,7 +68,11 @@ parentPort?.on('message', async (message: Request | AuthResponse) => {
       parentPort?.postMessage({ id: message.id, result })
       return
     }
-    parentPort?.postMessage({ id: message.id, result: await method.apply(service, args) })
+    const { cachedGmvRead, isCachedGmvRead } = await import('../modules/tiktok-gmv-max/readCache')
+    const result = isCachedGmvRead(message.method)
+      ? await cachedGmvRead(message.method, args, () => method.apply(service, args))
+      : await method.apply(service, args)
+    parentPort?.postMessage({ id: message.id, result })
   } catch (error) {
     parentPort?.postMessage({ id: message.id, error: error instanceof Error ? error.message : String(error) })
   }

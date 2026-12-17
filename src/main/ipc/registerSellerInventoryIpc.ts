@@ -6,7 +6,7 @@ export function registerSellerInventoryIpc(ipcMain: IpcMain) {
   sellerInventoryService.startScheduler()
   ipcMain.handle('plugin:sellerInventory:listShops', async () => sellerInventoryService.listShops())
   ipcMain.handle('plugin:sellerInventory:getDashboard', async (_event, payload) => sellerInventoryService.getDashboard(payload))
-  ipcMain.handle('plugin:sellerInventory:getShopsOverview', async () => sellerInventoryService.getShopsOverview())
+  ipcMain.handle('plugin:sellerInventory:getShopsOverview', async () => await sellerInventoryService.loadShopsOverview())
   ipcMain.handle('plugin:sellerInventory:getShopReport', async (_event, payload) => sellerInventoryService.getShopReport(payload))
   ipcMain.handle('plugin:sellerInventory:getProductCards', async (_event, payload) => sellerInventoryService.getProductCards(payload))
   ipcMain.handle('plugin:sellerInventory:generateReport', async () => await sellerInventoryService.generateReport())

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { usePageLoader } from '@/lib/pageCache'
 import { AlertCircle, CheckCircle2, Clapperboard, Info, LayoutDashboard, Package, Percent, Receipt, RefreshCw, Store, UserCog, UserSearch, Users, Wallet } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import type {
@@ -124,22 +125,26 @@ async function loadShops() {
   if (currentShop.value !== ALL && !shops.value.some((item) => item.id === currentShop.value)) currentShop.value = ALL
 }
 /** Sample-based data is small and shared by several tabs; the heavier lists load with their tab. */
+const dataLoader = usePageLoader()
+const tabLoaders = { overview: usePageLoader(), discover: usePageLoader(), videos: usePageLoader(), creators: usePageLoader(), orders: usePageLoader() }
 async function loadData() {
   const shopId = shopFilter.value
-  const [sampleRows, costRows, fulfillment] = await Promise.all([api.listSamples(shopId), api.listCosts(shopId), api.getFulfillment(shopId)])
-  samples.value = sampleRows
-  costs.value = costRows
-  report.value = fulfillment
-  settings.value = fulfillment.settings
-  await loadTab(tab.value)
+  const base = dataLoader.run(`creator:base:${shopId || ''}`, () => Promise.all([api.listSamples(shopId), api.listCosts(shopId), api.getFulfillment(shopId)]), ([sampleRows, costRows, fulfillment]) => {
+    samples.value = sampleRows
+    costs.value = costRows
+    report.value = fulfillment
+    settings.value = fulfillment.settings
+  })
+  await Promise.all([base, loadTab(tab.value)])
 }
 async function loadTab(value: Tab) {
   const shopId = shopFilter.value
-  if (value === 'overview') overview.value = await api.getOverview(shopId)
-  else if (value === 'discover') poolRows.value = await api.listPool(shopId)
-  else if (value === 'videos') videos.value = await api.listVideos(shopId)
-  else if (value === 'creators') crmRows.value = await api.listCrm(shopId)
-  else if (value === 'orders') orders.value = await api.listOrders(shopId)
+  const key = `creator:${value}:${shopId || ''}`
+  if (value === 'overview') await tabLoaders.overview.run(key, () => api.getOverview(shopId), (result) => { overview.value = result })
+  else if (value === 'discover') await tabLoaders.discover.run(key, () => api.listPool(shopId), (rows) => { poolRows.value = rows })
+  else if (value === 'videos') await tabLoaders.videos.run(key, () => api.listVideos(shopId), (rows) => { videos.value = rows })
+  else if (value === 'creators') await tabLoaders.creators.run(key, () => api.listCrm(shopId), (rows) => { crmRows.value = rows })
+  else if (value === 'orders') await tabLoaders.orders.run(key, () => api.listOrders(shopId), (rows) => { orders.value = rows })
 }
 async function refreshAll() {
   try {

@@ -699,7 +699,7 @@ export function dashboardDateRange(input?: { startDate?: string; endDate?: strin
   return startDate <= endDate ? { startDate, endDate } : { startDate: endDate, endDate: startDate }
 }
 
-export function analyzeProductIntelligence(campaigns: GmvMaxCampaign[], now = Date.now(), profitData = profitDataSnapshot()) {
+export function analyzeProductIntelligence(campaigns: GmvMaxCampaign[], now = Date.now(), profitData = profitDataSnapshot(), creativeCounts?: Map<string, number>) {
   return campaigns.flatMap((campaign) => analyzeGmvMaxProductIntelligence({
     campaign,
     policy: policyFor(campaign.id),
@@ -709,7 +709,33 @@ export function analyzeProductIntelligence(campaigns: GmvMaxCampaign[], now = Da
     listEntries: profitData.listEntries,
     currency: profitData.bindingsById.get(campaign.bindingId)?.currency,
     now,
+    creativeCounts,
   }))
+}
+
+/** 商品分析页：只要每个商品每天的合计，不用把每条素材的原始数据都读出来 */
+function productAnalysisData(range: { startDate: string; endDate: string }, campaignIds: string[]) {
+  const { days, creativeCounts } = gmvMaxRepo.listCreativeProductDaily(range.startDate, range.endDate, campaignIds)
+  const creativeMetrics = days.map((row): GmvMaxCreativeMetric => ({
+    id: `${row.campaignId}:${row.itemGroupId}:${row.statDate}`,
+    campaignId: row.campaignId,
+    storeId: row.storeId,
+    creativeId: '',
+    creativeName: '',
+    itemGroupId: row.itemGroupId || undefined,
+    statDate: row.statDate,
+    cost: Number(row.cost || 0).toFixed(4),
+    grossRevenue: Number(row.revenue || 0).toFixed(4),
+    orders: Number(row.orders || 0).toFixed(4),
+  } as GmvMaxCreativeMetric))
+  const data = profitDataSnapshot(range, campaignIds, { creativeMetrics })
+  const named = new Set(data.productCosts.filter((item) => item.productName).map((item) => item.productId))
+  const names = gmvMaxRepo.creativeProductNames(range.startDate, range.endDate, days.map((row) => row.itemGroupId).filter((id) => id && !named.has(id)))
+  if (names.size) for (const metric of creativeMetrics) {
+    const name = names.get(`${metric.campaignId}:${metric.itemGroupId}`)
+    if (name) metric.raw = { product_name: name }
+  }
+  return { data, creativeCounts }
 }
 
 export function productPage(input?: {
@@ -738,9 +764,9 @@ export function productPage(input?: {
     return true
   })
   const campaignMap = new Map(campaigns.map((item) => [item.id, item]))
-  const profitData = profitDataSnapshot(range, campaigns.map((item) => item.id))
+  const { data: profitData, creativeCounts } = productAnalysisData(range, campaigns.map((item) => item.id))
   const query = String(input?.search || '').trim().toLowerCase()
-  const rows = mergeGmvMaxProductInsights(analyzeProductIntelligence(campaigns, Date.now(), profitData), campaigns).filter((item) => {
+  const rows = mergeGmvMaxProductInsights(analyzeProductIntelligence(campaigns, Date.now(), profitData, creativeCounts), campaigns).filter((item) => {
     const campaign = campaignMap.get(item.campaignId)
     const seriesNames = (item.promotionSeries || []).map((series) => series.campaignName).join(' ')
     const haystack = `${item.productName || ''} ${item.productId} ${item.categoryName || ''} ${item.catalogStatus || ''} ${item.gmvMaxAdsStatus || ''} ${campaign?.name || ''} ${seriesNames} ${item.campaignId} ${item.storeId}`.toLowerCase()

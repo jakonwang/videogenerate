@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { isMainThread } from 'node:worker_threads'
 import { getAppPaths } from '../../lib/paths'
 import { normalizeGmvMaxReportRate } from './reportContract'
 import { adMoney } from './adCurrency'
@@ -272,6 +273,43 @@ function migrateRealtimeWindowSummaryTables(db: Database) {
   }
 }
 
+/**
+ * 素材日报有几十万行，每行 payload 有好几 KB。页面上的汇总只用到下面这些列，全放进一个索引里，
+ * 查询就不用再去翻 payload（投放首页、数据分析、AI 店长从几秒降到零点几秒）。
+ * 表达式必须和查询里的写法一字不差，索引才用得上。
+ */
+const CREATIVE_NAME_SQL = "json_extract(payload, '$.creativeName')"
+const CREATIVE_STATUS_SQL = "json_extract(payload, '$.status')"
+const CREATIVE_ITEM_SQL = "json_extract(payload, '$.itemId')"
+const CREATIVE_IMPRESSIONS_SQL = "json_extract(payload, '$.productImpressions')"
+const CREATIVE_CLICKS_SQL = "json_extract(payload, '$.productClicks')"
+const CREATIVE_COVER_INDEX = 'idx_gmv_creative_metrics_cover2'
+/** 超过这么多行，第一次建索引要好几秒：不能在主线程建，等投放的后台线程来建 */
+const COVER_INDEX_INLINE_ROWS = 20_000
+
+function hasCreativeCoverIndex(db: Database) {
+  return Boolean(db.prepare("SELECT 1 AS ok FROM sqlite_master WHERE type = 'index' AND name = ?").get(CREATIVE_COVER_INDEX))
+}
+
+function ensureCreativeCoverIndex(db: Database) {
+  if (hasCreativeCoverIndex(db)) return
+  if (isMainThread) {
+    const last = db.prepare('SELECT MAX(rowid) AS n FROM gmv_creative_metrics').get() as { n: number | null } | undefined
+    if (Number(last?.n || 0) > COVER_INDEX_INLINE_ROWS) return
+  }
+  db.exec(`CREATE INDEX IF NOT EXISTS ${CREATIVE_COVER_INDEX} ON gmv_creative_metrics(
+    stat_day, campaign_id, creative_id, item_group_id, store_id, source, stat_date, synced_at, cost, gross_revenue, orders, ctr,
+    ${CREATIVE_NAME_SQL}, ${CREATIVE_STATUS_SQL}, ${CREATIVE_ITEM_SQL},
+    conversion_rate, play_2s_rate, play_depth, ${CREATIVE_IMPRESSIONS_SQL}, ${CREATIVE_CLICKS_SQL})`)
+  // 上一版字段少，有了新的就不用留着
+  db.exec('DROP INDEX IF EXISTS idx_gmv_creative_metrics_cover')
+}
+
+/** 还缺上面那个索引（数据多、又是在主线程打开的库）：启动后交给后台线程建 */
+export function gmvNeedsCoverIndex() {
+  return !hasCreativeCoverIndex(getDatabase())
+}
+
 function getDatabase() {
   if (database) return database
   const dbDir = getAppPaths().dbDir
@@ -293,6 +331,7 @@ function getDatabase() {
   migrateRealtimeWindowSummaryTables(database)
   // Lets the creatives page check "any spend before this day" per video without scanning all metrics.
   database.exec('CREATE INDEX IF NOT EXISTS idx_gmv_creative_metrics_creative_day ON gmv_creative_metrics(creative_id, stat_day);')
+  ensureCreativeCoverIndex(database)
   return database
 }
 
@@ -306,8 +345,34 @@ export function gmvDataVersion() {
   return dataVersion
 }
 
+/** 投放库有没有变过：别的线程写的看 data_version，自己写的看 total_changes */
+export function gmvDataStamp() {
+  const db = getDatabase()
+  const other = db.prepare('PRAGMA data_version').get() as { data_version: number }
+  const own = db.prepare('SELECT total_changes() AS n').get() as { n: number }
+  return `${other.data_version}:${own.n}`
+}
+
 /** 素材日报单独计数：同步进度等别的写入不让下面的缓存失效 */
 let creativeMetricsVersion = 0
+/** 素材日报有没有变：自己写的看计数，别的线程写的看 data_version */
+function creativeStamp() {
+  const db = getDatabase()
+  const other = db.prepare('PRAGMA data_version').get() as { data_version: number }
+  const last = db.prepare('SELECT MAX(rowid) AS n FROM gmv_creative_metrics').get() as { n: number | null }
+  return `${creativeMetricsVersion}:${other.data_version}:${last.n || 0}`
+}
+
+/** 每个素材（计划 + 素材 + 商品）从头到现在的合计，SOP 工作台用 */
+export type GmvCreativeScopeTotal = {
+  campaignId: string; creativeId: string; itemGroupId: string; samples: number; days: number; firstDay: string; lastDay: string
+  cost: number; revenue: number; orders: number; ctr: number; conversionRate: number; play2sRate: number; playDepth: number
+  impressions: number; clicks: number; syncedAt: number; latestRow: number
+}
+let scopeTotals: { stamp: string; rows: GmvCreativeScopeTotal[] } | null = null
+/** 成本页的商品花费：翻页、换筛选时区间没变，不用重算 */
+let productSpends: { key: string; json: string } | null = null
+
 const CREATIVE_LITE_TTL_MS = 60_000
 const CREATIVE_LITE_PAGE = 20_000
 let creativeLiteCache: { version: number; at: number; promise: Promise<GmvMaxCreativeMetric[]> } | null = null
@@ -341,6 +406,8 @@ function upsert(table: string, columns: string[], values: unknown[], payload: un
   getDatabase().prepare(`INSERT OR REPLACE INTO ${table} (${names.join(', ')}) VALUES (${placeholders})`).run(...values, JSON.stringify(payload))
 }
 
+const backtestSummaries = new Map<string, GmvMaxBacktestResult>()
+
 export const gmvMaxRepo = {
   listConnections: () => list<GmvMaxConnection>('gmv_connections'),
   saveConnection(item: GmvMaxConnection) { upsert('gmv_connections', ['id', 'updated_at'], [item.id, item.updatedAt], item); return item },
@@ -366,6 +433,10 @@ export const gmvMaxRepo = {
   listMetrics(campaignId?: string) {
     if (!campaignId) return list<GmvMaxDailyMetric>('gmv_metrics', 'stat_date DESC')
     return getDatabase().prepare('SELECT payload FROM gmv_metrics WHERE campaign_id = ? ORDER BY stat_date ASC').all(campaignId).map((row: any) => JSON.parse(String(row.payload)) as GmvMaxDailyMetric)
+  },
+  /** 某个计划最近 limit 天的日报，从新到旧 */
+  listRecentMetrics(campaignId: string, limit: number) {
+    return getDatabase().prepare('SELECT payload FROM gmv_metrics WHERE campaign_id = ? ORDER BY stat_date DESC LIMIT ?').all(campaignId, limit).map((row: any) => JSON.parse(String(row.payload)) as GmvMaxDailyMetric)
   },
   /** 素材日报加总（同一素材同一天只取最后一次同步的那行），计划日报缺数据时用它估投放总额 */
   creativeTotalsRange(startDate: string, endDate: string) {
@@ -506,10 +577,15 @@ export const gmvMaxRepo = {
     const isoDay = (value: unknown, fallback: string) => (/^\d{4}-\d{2}-\d{2}$/.test(String(value || '')) ? String(value) : fallback)
     const endDay = isoDay(input?.endDate, new Date().toISOString().slice(0, 10))
     const startDay = isoDay(input?.startDate, new Date(Date.parse(`${endDay}T00:00:00Z`) - 29 * 86_400_000).toISOString().slice(0, 10))
-    const spendCte = `WITH sp AS MATERIALIZED (SELECT item_group_id AS pid, store_id AS sid, campaign_id AS cid, SUM(cost) AS spend FROM (
-      SELECT item_group_id, store_id, campaign_id, cost, MAX(synced_at) FROM gmv_creative_metrics WHERE stat_day >= ? AND stat_day <= ? AND item_group_id != ''
-      GROUP BY campaign_id, creative_id, item_group_id, stat_day) GROUP BY item_group_id, store_id, campaign_id) `
-    const spendParameters = [startDay, endDay]
+    const spendKey = `${startDay}:${endDay}:${creativeStamp()}`
+    if (productSpends?.key !== spendKey) {
+      const rows = getDatabase().prepare(`SELECT item_group_id AS pid, store_id AS sid, campaign_id AS cid, SUM(cost) AS spend FROM (
+        SELECT item_group_id, store_id, campaign_id, cost, MAX(synced_at) FROM gmv_creative_metrics WHERE stat_day >= ? AND stat_day <= ? AND item_group_id != ''
+        GROUP BY campaign_id, creative_id, item_group_id, stat_day) GROUP BY item_group_id, store_id, campaign_id`).all(startDay, endDay) as Array<{ pid: string; sid: string; cid: string; spend: number }>
+      productSpends = { key: spendKey, json: JSON.stringify(rows.map((row) => [row.pid, row.sid, row.cid, row.spend])) }
+    }
+    const spendCte = "WITH sp AS MATERIALIZED (SELECT json_extract(value, '$[0]') AS pid, json_extract(value, '$[1]') AS sid, json_extract(value, '$[2]') AS cid, json_extract(value, '$[3]') AS spend FROM json_each(?)) "
+    const spendParameters = [productSpends.json]
     const spendExpression = "(SELECT COALESCE(SUM(sp.spend), 0) FROM sp WHERE sp.pid = pc.product_id AND (sp.sid = pc.store_id OR sp.sid = '') AND (COALESCE(json_extract(pc.payload, '$.campaignId'), '') = '' OR sp.cid = json_extract(pc.payload, '$.campaignId')))"
     const sortExpressions: Record<string, string> = {
       spend: spendExpression,
@@ -574,6 +650,34 @@ export const gmvMaxRepo = {
    * 素材日报有几十万行，一次性读完要 10 秒、1 GB 以上内存，而且卡住整个软件（5.0.208 同步投放数据时卡死、崩溃）。
    * 这里分页读，每页之间让出主线程；同一份数据 60 秒内复用（同步后重算 SOP、刷新工作台各要一次）。
    */
+  listCreativeScopeTotals(): GmvCreativeScopeTotal[] {
+    const stamp = creativeStamp()
+    if (scopeTotals?.stamp === stamp) return scopeTotals.rows
+    const db = getDatabase()
+    // 字段全在覆盖索引里，不读每行的原始数据；分组字段前的 + 是不让它改走按素材排的旧索引
+    const rows = db.prepare(`SELECT campaign_id AS campaignId, creative_id AS creativeId, item_group_id AS itemGroupId,
+        COUNT(*) AS samples, COUNT(DISTINCT stat_day) AS days, MIN(stat_day) AS firstDay, MAX(stat_day) AS lastDay,
+        SUM(cost) AS cost, SUM(gross_revenue) AS revenue, SUM(orders) AS orders, AVG(ctr) AS ctr, AVG(conversion_rate) AS conversionRate,
+        AVG(play_2s_rate) AS play2sRate, AVG(play_depth) AS playDepth,
+        SUM(CAST(COALESCE(${CREATIVE_IMPRESSIONS_SQL}, 0) AS REAL)) AS impressions, SUM(CAST(COALESCE(${CREATIVE_CLICKS_SQL}, 0) AS REAL)) AS clicks,
+        MAX(synced_at) AS syncedAt, 0 AS latestRow
+      FROM gmv_creative_metrics WHERE stat_day >= '' GROUP BY +campaign_id, +creative_id, +item_group_id`).all() as GmvCreativeScopeTotal[]
+    const byKey = new Map(rows.map((row) => [`${row.campaignId}:${row.creativeId}:${row.itemGroupId}`, row]))
+    // 只有一个 MAX 时，SQLite 保证 rowid 取的就是最新那一行
+    const latest = db.prepare(`SELECT campaign_id AS c, creative_id AS v, item_group_id AS p, rowid AS r, MAX(stat_date || printf('%020d', synced_at)) AS newest
+      FROM gmv_creative_metrics WHERE stat_day >= '' GROUP BY +campaign_id, +creative_id, +item_group_id`).all() as Array<{ c: string; v: string; p: string; r: number }>
+    for (const row of latest) { const total = byKey.get(`${row.c}:${row.v}:${row.p}`); if (total) total.latestRow = Number(row.r) }
+    scopeTotals = { stamp, rows }
+    return rows
+  },
+  creativeMetricsByRow(rowIds: number[]) {
+    const result = new Map<number, GmvMaxCreativeMetric>()
+    for (let index = 0; index < rowIds.length; index += 500) {
+      const chunk = rowIds.slice(index, index + 500)
+      for (const row of getDatabase().prepare(`SELECT rowid AS r, payload FROM gmv_creative_metrics WHERE rowid IN (${chunk.map(() => '?').join(', ')})`).all(...chunk) as Array<{ r: number; payload: string }>) result.set(Number(row.r), JSON.parse(String(row.payload)))
+    }
+    return result
+  },
   listCreativeMetricsLite(): Promise<GmvMaxCreativeMetric[]> {
     const version = creativeMetricsVersion
     const now = Date.now()
@@ -626,27 +730,30 @@ export const gmvMaxRepo = {
       .map((row: any) => JSON.parse(String(row.payload)) as GmvMaxCreativeMetric)
   },
   /** Daily creative rows for a set of TikTok Shop product ids (item_group_id), across every campaign. */
-  listCreativeDailyForProducts(productIds: string[], startDate: string, endDate: string) {
-    const ids = [...new Set(productIds.map((id) => String(id || '').trim()).filter(Boolean))]
-    if (!ids.length) return []
+  listCreativeDailyForProducts(productIds: string[] | 'all', startDate: string, endDate: string) {
+    const ids = productIds === 'all' ? [] : [...new Set(productIds.map((id) => String(id || '').trim()).filter(Boolean))]
+    if (productIds !== 'all' && !ids.length) return []
+    const scope = productIds === 'all' ? "item_group_id <> ''" : `item_group_id IN (${ids.map(() => '?').join(', ')})`
     const f = adMoney().storeFactorSql()
     return getDatabase().prepare(`SELECT campaign_id AS campaignId, creative_id AS creativeId, item_group_id AS productId, stat_day AS statDay,
         MAX(cost * ${f.expr}) AS cost, MAX(gross_revenue * ${f.expr}) AS grossRevenue, MAX(orders) AS orders,
-        MAX(COALESCE(json_extract(payload, '$.creativeName'), '')) AS creativeName
+        MAX(COALESCE(${CREATIVE_NAME_SQL}, '')) AS creativeName
       FROM gmv_creative_metrics
-      WHERE stat_day >= ? AND stat_day <= ? AND item_group_id IN (${ids.map(() => '?').join(', ')})
+      WHERE stat_day >= ? AND stat_day <= ? AND ${scope}
       GROUP BY campaign_id, creative_id, item_group_id, stat_day`)
       .all(...f.params, ...f.params, startDate, endDate, ...ids) as Array<{ campaignId: string; creativeId: string; productId: string; statDay: string; cost: number; grossRevenue: number; orders: number; creativeName: string }>
   },
   /** 币种传空不筛。每个商品的花费、成交和有花费的视频素材数（不算商品图卡）；同一素材同一天按最大值，和上面一致 */
   listProductAdTotals(startDate: string, endDate: string, currency: string) {
     const f = adMoney().storeFactorSql()
+    // 不筛币种时别带上这个条件：它要读每行的 payload，索引就用不上了
+    const currencyClause = currency ? "AND COALESCE(json_extract(payload, '$.raw.metrics.currency'), ?) = ?" : ''
     return getDatabase().prepare(`SELECT productId, SUM(cost) AS spend, SUM(revenue) AS revenue, SUM(orders) AS orders, COUNT(DISTINCT CASE WHEN cost > 0 AND creativeId GLOB '[0-9]*' THEN creativeId END) AS creatives FROM (
         SELECT campaign_id, creative_id AS creativeId, item_group_id AS productId, stat_day, MAX(cost * ${f.expr}) AS cost, MAX(gross_revenue * ${f.expr}) AS revenue, MAX(orders) AS orders
         FROM gmv_creative_metrics
-        WHERE stat_day >= ? AND stat_day <= ? AND item_group_id <> '' AND (? = '' OR COALESCE(json_extract(payload, '$.raw.metrics.currency'), ?) = ?)
+        WHERE stat_day >= ? AND stat_day <= ? AND item_group_id <> '' ${currencyClause}
         GROUP BY campaign_id, creative_id, item_group_id, stat_day) GROUP BY productId`)
-      .all(...f.params, ...f.params, startDate, endDate, currency, currency, currency) as Array<{ productId: string; spend: number; revenue: number; orders: number; creatives: number }>
+      .all(...f.params, ...f.params, startDate, endDate, ...(currency ? [currency, currency] : [])) as Array<{ productId: string; spend: number; revenue: number; orders: number; creatives: number }>
   },
   /** AI 店长看板：每个商品每天的花费、成交、出单（同一素材同一天按最大值，和上面一致） */
   productDailyRange(startDate: string, endDate: string) {
@@ -664,9 +771,10 @@ export const gmvMaxRepo = {
     const f = adMoney().storeFactorSql()
     return (getDatabase().prepare(`SELECT creative_id AS creativeId, item_group_id AS productId, stat_day AS statDay, MAX(cost * ${f.expr}) AS cost, MAX(gross_revenue * ${f.expr}) AS revenue,
         MAX(COALESCE(ctr, 0)) AS ctr,
-        MAX(COALESCE(json_extract(payload, '$.creativeName'), '')) AS creativeName
+        MAX(COALESCE(${CREATIVE_NAME_SQL}, '')) AS creativeName
       FROM gmv_creative_metrics WHERE stat_day >= ? AND stat_day <= ? AND creative_id GLOB '[0-9]*'
-      GROUP BY campaign_id, creative_id, item_group_id, stat_day`)
+      GROUP BY campaign_id, creative_id, item_group_id, stat_day
+      ORDER BY campaign_id, creative_id, item_group_id, stat_day`)
       .all(...f.params, ...f.params, startDate, endDate) as Array<{ creativeId: string; productId: string; statDay: string; cost: number; revenue: number; ctr: number; creativeName: string }>)
       .map((row) => ({ creativeId: String(row.creativeId), productId: String(row.productId || ''), statDay: String(row.statDay), cost: Number(row.cost) || 0, revenue: Number(row.revenue) || 0, ctr: Number(row.ctr) || 0, creativeName: String(row.creativeName || '') }))
   },
@@ -683,8 +791,53 @@ export const gmvMaxRepo = {
   listCreativeStatusesRange(startDate: string, endDate: string, campaignIds: string[]) {
     const ids = [...new Set(campaignIds.filter(Boolean))]
     if (!ids.length) return []
-    return getDatabase().prepare(`SELECT campaign_id AS campaignId, COALESCE(json_extract(payload, '$.itemId'), creative_id) AS itemKey, stat_date AS statDate, json_extract(payload, '$.status') AS status FROM gmv_creative_metrics WHERE stat_day >= ? AND stat_day <= ? AND campaign_id IN (${ids.map(() => '?').join(', ')})`)
+    return getDatabase().prepare(`SELECT campaign_id AS campaignId, COALESCE(${CREATIVE_ITEM_SQL}, creative_id) AS itemKey, stat_date AS statDate, ${CREATIVE_STATUS_SQL} AS status FROM gmv_creative_metrics WHERE stat_day >= ? AND stat_day <= ? AND +campaign_id IN (${ids.map(() => '?').join(', ')})`)
       .all(startDate, endDate, ...ids) as Array<{ campaignId: string; itemKey: string; statDate: string; status: string | null }>
+  },
+  /** 算毛利用的素材汇总：每个计划、每个商品一行，只有花费、成交、出单（不读 payload） */
+  listCreativeProfitTotals(startDate: string, endDate: string, campaignIds: string[]) {
+    const ids = [...new Set(campaignIds.filter(Boolean))]
+    // `+campaign_id`：别让数据库按计划去走旧索引（那样每行都要读 payload），按日期走覆盖索引
+    const scope = ids.length ? ` AND +campaign_id IN (${ids.map(() => '?').join(', ')})` : ''
+    const rows = getDatabase().prepare(`SELECT campaign_id AS campaignId, item_group_id AS itemGroupId, MAX(store_id) AS storeId, MAX(stat_date) AS statDate,
+        SUM(cost) AS cost, SUM(gross_revenue) AS revenue, SUM(orders) AS orders
+      FROM gmv_creative_metrics WHERE stat_day >= ? AND stat_day <= ?${scope}
+      GROUP BY campaign_id, item_group_id`)
+      .all(startDate, endDate, ...ids) as Array<{ campaignId: string; itemGroupId: string; storeId: string; statDate: string; cost: number; revenue: number; orders: number }>
+    return rows.map((row) => ({ campaignId: String(row.campaignId), itemGroupId: String(row.itemGroupId || ''), storeId: String(row.storeId || ''), statDate: String(row.statDate), cost: Number(row.cost) || 0, revenue: Number(row.revenue) || 0, orders: Number(row.orders) || 0 }))
+  },
+  /** 商品分析用：每个计划、每个商品、每天一行，外加这段时间有多少条素材（不读 payload） */
+  listCreativeProductDaily(startDate: string, endDate: string, campaignIds: string[]) {
+    const ids = [...new Set(campaignIds.filter(Boolean))]
+    if (!ids.length) return { days: [], creativeCounts: new Map<string, number>() }
+    const where = `stat_day >= ? AND stat_day <= ? AND +campaign_id IN (${ids.map(() => '?').join(', ')})`
+    const days = getDatabase().prepare(`SELECT campaign_id AS campaignId, item_group_id AS itemGroupId, stat_date AS statDate, MAX(store_id) AS storeId,
+        SUM(cost) AS cost, SUM(gross_revenue) AS revenue, SUM(orders) AS orders
+      FROM gmv_creative_metrics WHERE ${where}
+      GROUP BY campaign_id, item_group_id, stat_date ORDER BY stat_date DESC`)
+      .all(startDate, endDate, ...ids) as Array<{ campaignId: string; itemGroupId: string; statDate: string; storeId: string; cost: number; revenue: number; orders: number }>
+    const counts = getDatabase().prepare(`SELECT campaign_id AS campaignId, item_group_id AS itemGroupId, COUNT(DISTINCT creative_id) AS n
+      FROM gmv_creative_metrics WHERE ${where} GROUP BY campaign_id, item_group_id`)
+      .all(startDate, endDate, ...ids) as Array<{ campaignId: string; itemGroupId: string; n: number }>
+    return { days, creativeCounts: new Map(counts.map((row) => [`${row.campaignId}:${row.itemGroupId}`, Number(row.n) || 0])) }
+  },
+  /** 成本表里没有名字的商品，从素材日报的原始返回里找名字（最新一天的优先） */
+  creativeProductNames(startDate: string, endDate: string, productIds: string[]) {
+    const names = new Map<string, string>()
+    const ids = [...new Set(productIds.filter(Boolean))]
+    for (let index = 0; index < ids.length; index += 500) {
+      const chunk = ids.slice(index, index + 500)
+      const rows = getDatabase().prepare(`SELECT campaign_id AS campaignId, item_group_id AS itemGroupId,
+          COALESCE(NULLIF(json_extract(payload, '$.raw.product_name'), ''), NULLIF(json_extract(payload, '$.raw.product_title'), ''), NULLIF(json_extract(payload, '$.raw.item_group_name'), ''), NULLIF(json_extract(payload, '$.raw.item_name'), '')) AS name
+        FROM gmv_creative_metrics WHERE stat_day >= ? AND stat_day <= ? AND item_group_id IN (${chunk.map(() => '?').join(', ')}) ORDER BY stat_date DESC`)
+        .all(startDate, endDate, ...chunk) as Array<{ campaignId: string; itemGroupId: string; name: string | null }>
+      for (const row of rows) {
+        const key = `${row.campaignId}:${row.itemGroupId}`
+        const name = String(row.name ?? '').trim()
+        if (name && !names.has(key)) names.set(key, name)
+      }
+    }
+    return names
   },
   listCreativeMetricAggregatesRange(startDate: string, endDate: string, input?: { campaignIds?: string[]; storeId?: string; source?: string }) {
     const conditions = ['stat_day >= ?', 'stat_day <= ?']
@@ -770,7 +923,7 @@ export const gmvMaxRepo = {
     const metricParameters: Array<string | number> = []
     const search = String(input?.search || '').trim().toLowerCase()
     if (search) {
-      filters.push(`(LOWER(sample_payload) LIKE ? OR LOWER(campaign_name) LIKE ? OR LOWER(asset_name) LIKE ?)`)
+      filters.push(`(LOWER((SELECT m.payload FROM gmv_creative_metrics m WHERE m.rowid = enriched.metric_row)) LIKE ? OR LOWER(campaign_name) LIKE ? OR LOWER(asset_name) LIKE ?)`)
       filterParameters.push(`%${search}%`, `%${search}%`, `%${search}%`)
     }
     // A comma-separated list lets one simple status tab cover several intelligence states (e.g. "winner,stable").
@@ -807,16 +960,16 @@ export const gmvMaxRepo = {
       const scopedParameters: Array<string | number> = [...metricParameters]
       if (search) {
         scopedFilters.unshift(`(aggregated.creative_id LIKE ? OR aggregated.item_group_id LIKE ?
-          OR EXISTS (SELECT 1 FROM gmv_campaigns c WHERE c.id = aggregated.campaign_id
-            AND LOWER(COALESCE(json_extract(c.payload, '$.name'), '')) LIKE ?)
-          OR EXISTS (SELECT 1 FROM gmv_product_costs pc WHERE pc.store_id = aggregated.store_id AND pc.product_id = aggregated.item_group_id
-            AND LOWER(COALESCE(json_extract(pc.payload, '$.productName'), '')) LIKE ?)
-          OR EXISTS (SELECT 1 FROM gmv_creative_assets ca WHERE ca.store_id = aggregated.store_id
-            AND json_extract(ca.payload, '$.creativeId') = aggregated.creative_id
-            AND COALESCE(json_extract(ca.payload, '$.campaignId'), '') IN ('', aggregated.campaign_id)
-            AND LOWER(COALESCE(json_extract(ca.payload, '$.name'), '')) LIKE ?))`)
+          OR aggregated.campaign_id IN (SELECT c.id FROM gmv_campaigns c WHERE LOWER(COALESCE(json_extract(c.payload, '$.name'), '')) LIKE ?)
+          OR (aggregated.store_id, aggregated.item_group_id) IN (SELECT pc.store_id, pc.product_id FROM gmv_product_costs pc
+            WHERE LOWER(COALESCE(json_extract(pc.payload, '$.productName'), '')) LIKE ?)
+          OR (aggregated.store_id, aggregated.creative_id) IN (SELECT ca.store_id, json_extract(ca.payload, '$.creativeId') FROM gmv_creative_assets ca
+            WHERE COALESCE(json_extract(ca.payload, '$.campaignId'), '') = '' AND LOWER(COALESCE(json_extract(ca.payload, '$.name'), '')) LIKE ?)
+          OR (aggregated.store_id, aggregated.creative_id, aggregated.campaign_id) IN (SELECT ca.store_id, json_extract(ca.payload, '$.creativeId'), json_extract(ca.payload, '$.campaignId') FROM gmv_creative_assets ca
+            WHERE LOWER(COALESCE(json_extract(ca.payload, '$.name'), '')) LIKE ?))`)
+        // 名字对得上的计划、商品、素材先各查一次再比对；逐个素材去翻这几张表要好几分钟
         // The creative (video) name lives in gmv_creative_assets; the enriched path searches it as asset_name.
-        scopedParameters.unshift(`%${search}%`, `%${search}%`, `%${search}%`, `%${search}%`, `%${search}%`)
+        scopedParameters.unshift(`%${search}%`, `%${search}%`, `%${search}%`, `%${search}%`, `%${search}%`, `%${search}%`)
       }
       const segmentedSql = `
         WITH aggregated AS (
@@ -843,7 +996,7 @@ export const gmvMaxRepo = {
           ${scopedFilters.length ? `WHERE ${scopedFilters.join(' AND ')}` : ''}
         ), totals AS (
           SELECT CASE WHEN SUM(cost) > 0 THEN SUM(revenue) / SUM(cost) ELSE 0 END AS scope_roi FROM scoped
-        ), segmented AS (
+        ), segmented AS MATERIALIZED (
           SELECT scoped.*, totals.scope_roi,
             CASE
               WHEN scoped.first_day >= ? AND NOT EXISTS (
@@ -859,17 +1012,21 @@ export const gmvMaxRepo = {
         )
       `
       const segmentedParameters = [...baseParameters, ...scopedParameters, newSince]
-      const rows = getDatabase().prepare(`${segmentedSql}
+      const combined = getDatabase().prepare(`${segmentedSql}
+        SELECT seg.segments_json, page.* FROM (
+          SELECT json_group_array(json_object('segment', segment, 'total', total, 'cost', cost, 'revenue', revenue, 'orders', orders, 'scope_roi', scope_roi)) AS segments_json FROM (
+            SELECT segment, COUNT(*) AS total, SUM(cost) AS cost, SUM(revenue) AS revenue, SUM(orders) AS orders, MAX(scope_roi) AS scope_roi FROM segmented GROUP BY segment)
+        ) seg LEFT JOIN (
         SELECT *, COUNT(*) OVER() AS total_count, SUM(cost) OVER() AS total_cost,
           SUM(revenue) OVER() AS total_revenue, SUM(orders) OVER() AS total_orders
         FROM segmented ${segment ? 'WHERE segment = ?' : ''}
         ORDER BY ${sortExpression} ${sortDirection}, creative_id ASC
         LIMIT ? OFFSET ?
+        ) page ON 1 ORDER BY ${sortExpression} ${sortDirection}, creative_id ASC
       `).all(...segmentedParameters, ...(segment ? [segment] : []), pageSize, (page - 1) * pageSize) as any[]
-      const segmentRows = getDatabase().prepare(`${segmentedSql}
-        SELECT segment, COUNT(*) AS total, SUM(cost) AS cost, SUM(revenue) AS revenue, SUM(orders) AS orders, MAX(scope_roi) AS scope_roi
-        FROM segmented GROUP BY segment
-      `).all(...segmentedParameters) as Array<{ segment: string; total: number; cost: number; revenue: number; orders: number; scope_roi: number }>
+      // 各分段的合计跟这一页一起算，不用把整段统计跑两遍
+      const rows = combined.filter((row) => row.creative_id !== null)
+      const segmentRows = JSON.parse(String(combined[0]?.segments_json || '[]')) as Array<{ segment: string; total: number; cost: number; revenue: number; orders: number; scope_roi: number }>
       const segments = Object.fromEntries(GMV_MAX_CREATIVE_SEGMENTS.map((key) => [key, 0])) as Record<GmvMaxCreativeSegment, number>
       const overall = { count: 0, cost: 0, revenue: 0, orders: 0, roi: 0 }
       for (const entry of segmentRows) {
@@ -912,19 +1069,22 @@ export const gmvMaxRepo = {
       }
     }
 
+    // 中间只带行号和名字，原始数据等分好页再按行取；几张对照表先整理成一行一条，才能按键直接找到
     const commonSql = `
       WITH ranked AS (
-        SELECT cm.payload, cm.campaign_id, cm.creative_id, cm.item_group_id, cm.stat_date, cm.stat_day, cm.synced_at,
+        SELECT cm.rowid AS metric_row, cm.store_id, ${CREATIVE_NAME_SQL} AS creative_name, cm.campaign_id, cm.creative_id, cm.item_group_id, cm.stat_date, cm.stat_day, cm.synced_at,
           cm.cost, cm.gross_revenue, cm.orders, cm.ctr, cm.conversion_rate, cm.play_2s_rate, cm.play_depth,
           ROW_NUMBER() OVER (
-            PARTITION BY cm.campaign_id, cm.creative_id, cm.item_group_id
+            PARTITION BY +cm.campaign_id, +cm.creative_id, +cm.item_group_id
             ORDER BY cm.stat_date DESC, cm.synced_at DESC
           ) AS row_rank
-        FROM gmv_creative_metrics cm
+        FROM gmv_creative_metrics cm ${hasCreativeCoverIndex(getDatabase()) ? `INDEXED BY ${CREATIVE_COVER_INDEX}` : ''}
         WHERE ${baseConditions.join(' AND ')}
-      ), aggregated AS (
-        SELECT
-          MAX(CASE WHEN row_rank = 1 THEN payload END) AS sample_payload,
+      ), aggregated AS MATERIALIZED (
+        SELECT campaign_id, creative_id, item_group_id,
+          MAX(CASE WHEN row_rank = 1 THEN metric_row END) AS metric_row,
+          MAX(CASE WHEN row_rank = 1 THEN store_id END) AS store_id,
+          MAX(CASE WHEN row_rank = 1 THEN creative_name END) AS creative_name,
           SUM(cost) AS cost,
           SUM(gross_revenue) AS revenue,
           SUM(orders) AS orders,
@@ -936,65 +1096,63 @@ export const gmvMaxRepo = {
           COUNT(DISTINCT stat_day) AS days
         FROM ranked
         GROUP BY campaign_id, creative_id, item_group_id
-      ), latest_insights AS (
-        SELECT payload, campaign_id,
+      ), latest_insights AS MATERIALIZED (
+        SELECT * FROM (SELECT campaign_id, CAST(json_extract(payload, '$.creativeId') AS TEXT) AS creative_id, CAST(COALESCE(json_extract(payload, '$.itemGroupId'), '') AS TEXT) AS item_group_id,
+          json_extract(payload, '$.state') AS state, json_extract(payload, '$.score') AS score, json_extract(payload, '$.roiTrendPercent') AS roi_trend,
           ROW_NUMBER() OVER (
             PARTITION BY campaign_id, json_extract(payload, '$.creativeId'), COALESCE(json_extract(payload, '$.itemGroupId'), '')
             ORDER BY analyzed_at DESC
           ) AS row_rank
-        FROM gmv_creative_insights
-      ), latest_learning AS (
-        SELECT payload, campaign_id, ROW_NUMBER() OVER (PARTITION BY campaign_id ORDER BY analyzed_at DESC) AS row_rank
-        FROM gmv_learning_snapshots
-      ), latest_assets AS (
-        SELECT payload, store_id,
+        FROM gmv_creative_insights) WHERE row_rank = 1
+      ), latest_learning AS MATERIALIZED (
+        SELECT * FROM (SELECT campaign_id, json_extract(payload, '$.profitFloor') AS profit_floor, ROW_NUMBER() OVER (PARTITION BY campaign_id ORDER BY analyzed_at DESC) AS row_rank
+        FROM gmv_learning_snapshots) WHERE row_rank = 1
+      ), latest_assets AS MATERIALIZED (
+        SELECT * FROM (SELECT store_id, CAST(json_extract(payload, '$.creativeId') AS TEXT) AS creative_id, CAST(COALESCE(json_extract(payload, '$.campaignId'), '') AS TEXT) AS campaign_id,
+          json_extract(payload, '$.name') AS name,
           ROW_NUMBER() OVER (
             PARTITION BY store_id, json_extract(payload, '$.creativeId'), COALESCE(json_extract(payload, '$.campaignId'), '')
             ORDER BY synced_at DESC
           ) AS row_rank
-        FROM gmv_creative_assets
+        FROM gmv_creative_assets) WHERE row_rank = 1
       ), enriched AS (
         SELECT aggregated.*,
           CASE WHEN aggregated.cost > 0 THEN aggregated.revenue / aggregated.cost ELSE 0 END AS roi,
           CASE WHEN aggregated.orders > 0 THEN aggregated.cost / aggregated.orders ELSE 0 END AS cpa,
-          COALESCE(json_extract(li.payload, '$.state'), 'testing') AS intelligence_state,
-          CAST(COALESCE(json_extract(li.payload, '$.score'), '0') AS REAL) AS intelligence_score,
-          CAST(COALESCE(json_extract(li.payload, '$.roiTrendPercent'), '0') AS REAL) AS intelligence_roi_trend,
-          COALESCE(json_extract(c.payload, '$.name'), json_extract(aggregated.sample_payload, '$.campaignId')) AS campaign_name,
+          COALESCE(li.state, 'testing') AS intelligence_state,
+          CAST(COALESCE(li.score, '0') AS REAL) AS intelligence_score,
+          CAST(COALESCE(li.roi_trend, '0') AS REAL) AS intelligence_roi_trend,
+          COALESCE(json_extract(c.payload, '$.name'), aggregated.campaign_id) AS campaign_name,
           COALESCE(
-            NULLIF(json_extract(aggregated.sample_payload, '$.creativeName'), ''),
-            NULLIF(json_extract(campaign_asset.payload, '$.name'), ''),
-            NULLIF(json_extract(default_asset.payload, '$.name'), ''),
-            json_extract(aggregated.sample_payload, '$.creativeId')
+            NULLIF(aggregated.creative_name, ''),
+            NULLIF(campaign_asset.name, ''),
+            NULLIF(default_asset.name, ''),
+            aggregated.creative_id
           ) AS asset_name,
           CASE
-            WHEN aggregated.orders >= 3 AND (CASE WHEN aggregated.cost > 0 THEN aggregated.revenue / aggregated.cost ELSE 0 END) >= CAST(COALESCE(json_extract(ll.payload, '$.profitFloor'), json_extract(p.payload, '$.minRoi'), '0') AS REAL) THEN 'winner'
+            WHEN aggregated.orders >= 3 AND (CASE WHEN aggregated.cost > 0 THEN aggregated.revenue / aggregated.cost ELSE 0 END) >= CAST(COALESCE(ll.profit_floor, json_extract(p.payload, '$.minRoi'), '0') AS REAL) THEN 'winner'
             WHEN aggregated.orders = 0 AND CAST(COALESCE(json_extract(p.payload, '$.creativeTestBudget'), '0') AS REAL) > 0 AND aggregated.cost >= CAST(COALESCE(json_extract(p.payload, '$.creativeTestBudget'), '0') AS REAL) THEN 'waste'
             WHEN aggregated.orders < 3 AND (CAST(COALESCE(json_extract(p.payload, '$.creativeTestBudget'), '0') AS REAL) <= 0 OR aggregated.cost < CAST(COALESCE(json_extract(p.payload, '$.creativeTestBudget'), '0') AS REAL)) THEN 'testing'
             ELSE 'watch'
           END AS derived_label
         FROM aggregated
-        LEFT JOIN gmv_campaigns c ON c.id = json_extract(aggregated.sample_payload, '$.campaignId')
-        LEFT JOIN gmv_policies p ON p.campaign_id = json_extract(aggregated.sample_payload, '$.campaignId')
-        LEFT JOIN latest_learning ll ON ll.campaign_id = json_extract(aggregated.sample_payload, '$.campaignId') AND ll.row_rank = 1
-        LEFT JOIN latest_assets campaign_asset ON campaign_asset.store_id = json_extract(aggregated.sample_payload, '$.storeId')
-          AND json_extract(campaign_asset.payload, '$.creativeId') = json_extract(aggregated.sample_payload, '$.creativeId')
-          AND json_extract(campaign_asset.payload, '$.campaignId') = json_extract(aggregated.sample_payload, '$.campaignId')
-          AND campaign_asset.row_rank = 1
-        LEFT JOIN latest_assets default_asset ON default_asset.store_id = json_extract(aggregated.sample_payload, '$.storeId')
-          AND json_extract(default_asset.payload, '$.creativeId') = json_extract(aggregated.sample_payload, '$.creativeId')
-          AND COALESCE(json_extract(default_asset.payload, '$.campaignId'), '') = ''
-          AND default_asset.row_rank = 1
-        LEFT JOIN latest_insights li ON li.campaign_id = json_extract(aggregated.sample_payload, '$.campaignId')
-          AND json_extract(li.payload, '$.creativeId') = json_extract(aggregated.sample_payload, '$.creativeId')
-          AND COALESCE(json_extract(li.payload, '$.itemGroupId'), '') = COALESCE(json_extract(aggregated.sample_payload, '$.itemGroupId'), '')
-          AND li.row_rank = 1
+        LEFT JOIN gmv_campaigns c ON c.id = aggregated.campaign_id
+        LEFT JOIN gmv_policies p ON p.campaign_id = aggregated.campaign_id
+        LEFT JOIN latest_learning ll ON ll.campaign_id = aggregated.campaign_id
+        LEFT JOIN latest_assets campaign_asset ON campaign_asset.store_id = aggregated.store_id
+          AND campaign_asset.creative_id = aggregated.creative_id AND campaign_asset.campaign_id = aggregated.campaign_id
+        LEFT JOIN latest_assets default_asset ON default_asset.store_id = aggregated.store_id
+          AND default_asset.creative_id = aggregated.creative_id AND default_asset.campaign_id = ''
+        LEFT JOIN latest_insights li ON li.campaign_id = aggregated.campaign_id
+          AND li.creative_id = aggregated.creative_id AND li.item_group_id = aggregated.item_group_id
       ), filtered AS (
         SELECT * FROM enriched${filters.length ? ` WHERE ${filters.join(' AND ')}` : ''}
       )
     `
     const parameters = [...baseParameters, ...filterParameters]
-    const rows = getDatabase().prepare(`${commonSql} SELECT sample_payload, cost, revenue, orders, ctr, conversion_rate, play_2s_rate, play_depth, samples, days, COUNT(*) OVER() AS total_count, SUM(cost) OVER() AS total_cost, SUM(revenue) OVER() AS total_revenue, SUM(orders) OVER() AS total_orders FROM filtered ORDER BY ${sortExpression} ${sortDirection}, asset_name ASC LIMIT ? OFFSET ?`)
+    const rows = getDatabase().prepare(`${commonSql} SELECT page.*, (SELECT m.payload FROM gmv_creative_metrics m WHERE m.rowid = page.metric_row) AS sample_payload FROM (
+      SELECT *, COUNT(*) OVER() AS total_count, SUM(cost) OVER() AS total_cost, SUM(revenue) OVER() AS total_revenue, SUM(orders) OVER() AS total_orders
+      FROM filtered ORDER BY ${sortExpression} ${sortDirection}, asset_name ASC LIMIT ? OFFSET ?) page ORDER BY ${sortExpression} ${sortDirection}, asset_name ASC`)
       .all(...parameters, pageSize, (page - 1) * pageSize) as any[]
     const summary = rows[0] || { total_count: 0, total_cost: 0, total_revenue: 0, total_orders: 0 }
     return {
@@ -1052,6 +1210,16 @@ export const gmvMaxRepo = {
   realtimeSampleVersions() {
     const rows = getDatabase().prepare('SELECT campaign_id, COUNT(*) AS total, MAX(synced_at) AS latest FROM gmv_realtime_samples GROUP BY campaign_id').all() as Array<{ campaign_id: string; total: number; latest: number }>
     return new Map(rows.map((row) => [String(row.campaign_id), `${row.total}:${row.latest}`]))
+  },
+  /** 某天以前的采样有没有变（旧采样的小结按它复用） */
+  realtimeSampleVersionsBefore(day: string) {
+    const rows = getDatabase().prepare('SELECT campaign_id, COUNT(*) AS total, MAX(synced_at) AS latest FROM gmv_realtime_samples WHERE stat_date < ? GROUP BY campaign_id').all(day) as Array<{ campaign_id: string; total: number; latest: number }>
+    return new Map(rows.map((row) => [String(row.campaign_id), `${row.total}:${row.latest}`]))
+  },
+  /** 某个计划从某天起（或某天以前）的采样；实时采样攒了几万条，别每次都整份读 */
+  listRealtimeSamplesSplit(campaignId: string, side: 'from' | 'before', day: string) {
+    return getDatabase().prepare(`SELECT payload FROM gmv_realtime_samples WHERE campaign_id = ? AND stat_date ${side === 'from' ? '>=' : '<'} ? ORDER BY synced_at ASC`)
+      .all(campaignId, day).map((row: any) => JSON.parse(String(row.payload)) as GmvMaxRealtimeSample)
   },
   listRealtimeSamples(campaignId?: string) {
     if (!campaignId) return list<GmvMaxRealtimeSample>('gmv_realtime_samples', 'synced_at DESC')
@@ -1120,6 +1288,16 @@ export const gmvMaxRepo = {
   listActionLocks: () => list<GmvMaxActionLock>('gmv_action_locks'),
   saveActionLock(item: GmvMaxActionLock) { upsert('gmv_action_locks', ['campaign_id', 'action_type', 'expires_at', 'updated_at'], [item.campaignId, item.actionType, item.expiresAt, item.updatedAt], item); return item },
   removeActionLock(campaignId: string, actionType: string) { getDatabase().prepare('DELETE FROM gmv_action_locks WHERE campaign_id = ? AND action_type = ?').run(campaignId, actionType) },
+  /** 启动时清掉不会再看的旧记录：规则页只显示最近 5 次回测；30 天前已作废、也没被引用的 SOP 任务 */
+  pruneStaleRecords(now = Date.now()) {
+    const db = getDatabase()
+    const before = new Date(now - 30 * 86_400_000).toISOString().slice(0, 10)
+    const backtests = db.prepare('DELETE FROM gmv_backtest_results WHERE id NOT IN (SELECT id FROM gmv_backtest_results ORDER BY created_at DESC LIMIT 5)').run() as { changes: number | bigint }
+    const tasks = db.prepare(`DELETE FROM gmv_sop_tasks WHERE status = 'superseded' AND local_date < ?
+      AND id NOT IN (SELECT json_extract(payload, '$.taskId') FROM gmv_sop_automation_runs WHERE json_extract(payload, '$.taskId') IS NOT NULL)
+      AND id NOT IN (SELECT json_extract(payload, '$.taskId') FROM gmv_sop_interventions WHERE json_extract(payload, '$.taskId') IS NOT NULL)`).run(before) as { changes: number | bigint }
+    return { backtests: Number(backtests.changes), tasks: Number(tasks.changes) }
+  },
   listBacktests: () => list<GmvMaxBacktestResult>('gmv_backtest_results', 'created_at DESC'),
   listRecentBacktests(limit = 20) {
     return getDatabase().prepare('SELECT payload FROM gmv_backtest_results ORDER BY created_at DESC LIMIT ?')
@@ -1127,7 +1305,8 @@ export const gmvMaxRepo = {
       .map((row: any) => JSON.parse(String(row.payload)) as GmvMaxBacktestResult)
   },
   listRecentBacktestSummaries(limit = 5) {
-    const rows = getDatabase().prepare(`
+    const recent = getDatabase().prepare('SELECT id, created_at FROM gmv_backtest_results ORDER BY created_at DESC LIMIT ?').all(Math.max(1, Math.trunc(limit))) as Array<{ id: string; created_at: number }>
+    const statement = getDatabase().prepare(`
       SELECT id, created_at,
         json_extract(payload, '$.campaignId') AS campaign_id,
         json_extract(payload, '$.startDate') AS start_date,
@@ -1145,9 +1324,9 @@ export const gmvMaxRepo = {
         json_extract(payload, '$.productCostBlockedDays') AS product_cost_blocked_days,
         json_extract(payload, '$.productEvidenceMissingDays') AS product_evidence_missing_days,
         json_extract(payload, '$.projectedProfitDelta') AS projected_profit_delta
-      FROM gmv_backtest_results ORDER BY created_at DESC LIMIT ?
-    `).all(Math.max(1, Math.trunc(limit))) as any[]
-    return rows.map((row) => ({
+      FROM gmv_backtest_results WHERE id = ?
+    `)
+    const summarize = (row: any) => ({
       id: String(row.id),
       campaignId: row.campaign_id ? String(row.campaign_id) : undefined,
       startDate: String(row.start_date || ''),
@@ -1167,7 +1346,16 @@ export const gmvMaxRepo = {
       projectedProfitDelta: String(row.projected_profit_delta || '0'),
       details: {},
       createdAt: Number(row.created_at) || 0,
-    })) satisfies GmvMaxBacktestResult[]
+    }) satisfies GmvMaxBacktestResult
+    // 一条回测结果有 1 MB 多，存下来就不再变：算过的小结记着
+    const summaries = recent.map(({ id, created_at }) => {
+      const key = `${id}:${created_at}`
+      const summary = backtestSummaries.get(key) || summarize(statement.get(id))
+      return [key, summary] as const
+    })
+    backtestSummaries.clear()
+    for (const [key, summary] of summaries) backtestSummaries.set(key, summary)
+    return summaries.map(([, summary]) => ({ ...summary }))
   },
   saveBacktest(item: GmvMaxBacktestResult) { upsert('gmv_backtest_results', ['id', 'created_at'], [item.id, item.createdAt], item); return item },
   listNotificationConfigs: () => list<GmvMaxNotificationConfig>('gmv_notification_configs'),
@@ -1199,6 +1387,13 @@ export const gmvMaxRepo = {
   listLearningSnapshots(campaignId?: string) {
     if (!campaignId) return list<GmvMaxLearningSnapshot>('gmv_learning_snapshots', 'analyzed_at DESC')
     return getDatabase().prepare('SELECT payload FROM gmv_learning_snapshots WHERE campaign_id = ? ORDER BY analyzed_at DESC').all(campaignId).map((row: any) => JSON.parse(String(row.payload)) as GmvMaxLearningSnapshot)
+  },
+  /** 每个计划最新一次的学习期快照（历史快照有一万多条，不全读） */
+  listLatestLearningSnapshots() {
+    return getDatabase().prepare(`SELECT payload FROM gmv_learning_snapshots WHERE rowid IN (
+        SELECT (SELECT rowid FROM gmv_learning_snapshots latest WHERE latest.campaign_id = campaigns.campaign_id ORDER BY analyzed_at DESC LIMIT 1)
+        FROM (SELECT DISTINCT campaign_id FROM gmv_learning_snapshots) campaigns)
+      ORDER BY analyzed_at DESC`).all().map((row: any) => JSON.parse(String(row.payload)) as GmvMaxLearningSnapshot)
   },
   listLearningSnapshotsForCampaigns(campaignIds: string[]) {
     const uniqueIds = [...new Set(campaignIds.filter(Boolean))]
@@ -1239,6 +1434,8 @@ export const gmvMaxRepo = {
   listSopAutomationRuns: () => list<GmvMaxSopAutomationRun>('gmv_sop_automation_runs'),
   saveSopAutomationRun(item: GmvMaxSopAutomationRun) { upsert('gmv_sop_automation_runs', ['id', 'campaign_id', 'sop_instance_id', 'local_date', 'status', 'updated_at'], [item.id, item.campaignId, item.sopInstanceId, item.localDate, item.status, item.updatedAt], item); return item },
   listSopTasks: () => list<GmvMaxSopTask>('gmv_sop_tasks'),
+  /** 已作废的占八成，谁也不看，别读出来 */
+  listActiveSopTasks: () => (getDatabase().prepare("SELECT payload FROM gmv_sop_tasks WHERE status <> 'superseded' ORDER BY updated_at DESC").all() as Array<{ payload: string }>).map((row) => JSON.parse(String(row.payload)) as GmvMaxSopTask),
   saveSopTask(item: GmvMaxSopTask) { upsert('gmv_sop_tasks', ['id', 'sop_instance_id', 'local_date', 'status', 'updated_at'], [item.id, item.sopInstanceId, item.localDate, item.status, item.updatedAt], item); return item },
   getSopTask(id: string) { const row = getDatabase().prepare('SELECT payload FROM gmv_sop_tasks WHERE id = ?').get(id) as any; return row ? JSON.parse(String(row.payload)) as GmvMaxSopTask : null },
   listSupplementalMetrics: () => list<GmvMaxSupplementalMetric>('gmv_supplemental_metrics'),

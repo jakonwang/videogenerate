@@ -1,4 +1,4 @@
-import { gmvMaxRepo } from '../tiktok-gmv-max/sqlite'
+import { gmvDataStamp, gmvMaxRepo } from '../tiktok-gmv-max/sqlite'
 import { calculateGmvMaxConfiguredProductProfitGuard } from '../tiktok-gmv-max/profit'
 import type { GmvMaxProductCost, GmvMaxStoreCost } from '../tiktok-gmv-max/types'
 
@@ -46,13 +46,24 @@ export function computeProductMargins(input: { productIds: string[]; productCost
   return out
 }
 
-export function readProductMargins(productIds: string[]): Map<string, ProductMargin> {
-  if (!productIds.length) return new Map()
-  return computeProductMargins({
-    productIds,
+type MarginSources = { productCosts: GmvMaxProductCost[]; storeCosts: GmvMaxStoreCost[] }
+let sourcesCache: { stamp: string; value: MarginSources } | null = null
+
+export function readMarginSources(): MarginSources {
+  // 投放库没变就用上次读的（首页、店长、同步都会来读）
+  const stamp = safely(() => gmvDataStamp(), '')
+  if (stamp && sourcesCache?.stamp === stamp) return sourcesCache.value
+  const value = {
     productCosts: safely(() => gmvMaxRepo.listProductCosts(), [] as GmvMaxProductCost[]),
     storeCosts: safely(() => gmvMaxRepo.listStoreCosts(), [] as GmvMaxStoreCost[]),
-  })
+  }
+  sourcesCache = stamp ? { stamp, value } : null
+  return value
+}
+
+export function readProductMargins(productIds: string[]): Map<string, ProductMargin> {
+  if (!productIds.length) return new Map()
+  return computeProductMargins({ productIds, ...readMarginSources() })
 }
 
 export function profitOf(input: { revenue: number; spend: number; marginRate: number }) {

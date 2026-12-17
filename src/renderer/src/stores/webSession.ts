@@ -9,6 +9,7 @@ import {
   type WebUser,
   webApiClient,
 } from '@/lib/webApiClient'
+import { clearPageCache } from '@/lib/pageCache'
 
 type WebSessionState = {
   token: string
@@ -56,6 +57,7 @@ export const useWebSessionStore = defineStore('webSession', {
     },
 
     clearSession() {
+      clearPageCache()
       this.token = ''
       this.user = null
       this.subscription = null

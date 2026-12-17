@@ -19,6 +19,7 @@ import {
   TrendingDown,
   XOctagon,
 } from 'lucide-vue-next'
+import { usePageLoader } from '@/lib/pageCache'
 import GmvV2Lesson from './GmvV2Lesson.vue'
 import GmvV2LineChart from './GmvV2LineChart.vue'
 import GmvV2Sparkline from './GmvV2Sparkline.vue'
@@ -46,7 +47,7 @@ const filter = ref<DiagnosisCode | ''>(props.initialCode || '')
 const keyword = ref('')
 const expanded = ref<string | null>(null)
 const lesson = ref<string | null>(null)
-const busy = ref(false)
+const { loading: busy, run } = usePageLoader()
 const error = ref('')
 const sortKey = ref<SortKey>('status')
 const sortDesc = ref(false)
@@ -119,14 +120,14 @@ function roiTone(item: V2Diagnosis) {
 }
 
 async function load() {
-  busy.value = true
   error.value = ''
+  const storeId = props.storeId
   try {
-    workspace.value = (await window.api.tiktokGmvMax.getV2Workspace({ storeId: props.storeId })) as V2Workspace
+    await run(`gmv:v2:${storeId}`, () => window.api.tiktokGmvMax.getV2Workspace({ storeId }) as Promise<V2Workspace>, (value) => {
+      workspace.value = value
+    })
   } catch (cause) {
     error.value = friendlyError(cause)
-  } finally {
-    busy.value = false
   }
 }
 

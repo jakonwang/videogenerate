@@ -101,6 +101,7 @@ import {
   TrendingDown,
 } from "lucide-vue-next";
 import { TabId, readUiMode, SIMPLE_TABS, SyncProgressState, createLatestRequestCoordinator, Dashboard, Policy, StoreCost, ProductCost, RuleGroup, ListEntry, SopWorkspace, CommandCenter, ProductInsight, SopVideoGrade, SopVideoSort, SopIssueResolution, EvidenceAttachment, SopTrack, DrawerState, CampaignWorkspace, readCompare, CampaignDataPage, CreativePage, ListEntryPage, ProductPage, ProductCostPage, ActionPage, OutcomePage, AuditPage, AUTH_EXPIRED_PATTERN, metricNumber, CoachDecision, DecisionSnapshot, SopInstance, isDecisionCampaignEnabled, decisionLifecycle, CockpitTodayPlanItem, DECISION_PAGE_SIZE, SopCreativeVideo, SopPhase, formatRoi, Campaign, LearningSnapshot, LifecycleStage, DailyMetric, CreativeInsight, CreativePerformance, CostFields, moneyCostFields, rateCostFields, ProductVariant, optionalMetricNumber, Recommendation, RECOMMENDATION_REASON_KEYS, formatEvidenceDate, decimalInput, inputText, Backtest, PortfolioPlan, StoreProfitSummary, SopAutomationRun, SopTask, sopExternalTaskCode, sopAutomationTaskCategory, SopIntervention, SOP_SELECTION_STORAGE_KEY, CommandCenterAction, creativeVideoSource, MatureBaseline, syncProgressCeiling, SyncActionId, plainRuleGroupPayload, FILTER_STORAGE_KEY, CreativeMetric, auditViews, calibrationStateClass, campaignIdentityCode, campaignRoiTone, clearProductImage, compactCampaignName, creativeVideoAvailable, exportSupplementalTemplate, flowDateLabel, hideBrokenSopImage, hideBrokenSopVideoCover, pacingStates, pacingTone, percentInputValue, productStateClass, setPercentField, shortSopIdentifier, sopVideoPlayable, statusClass, DATE_RANGE_TABS, campaignWorkspaceTabs, openSellerCenter, evidencePreview, sopPickerOperationTone, sopPickerStatusTone } from './TiktokGmvMaxOptimizerView.helpers'
+import { recallPage, rememberPage } from "@/lib/pageCache";
 import GmvCreativeVideoPreview from "../components/gmv-max/overlays/GmvCreativeVideoPreview.vue";
 import GmvProductImagePreview from "../components/gmv-max/overlays/GmvProductImagePreview.vue";
 import GmvSyncStatus from "../components/gmv-max/overlays/GmvSyncStatus.vue";
@@ -162,6 +163,13 @@ const outcomePageRequest = createLatestRequestCoordinator();
 const auditPageRequest = createLatestRequestCoordinator();
 // Keep empty result pages from being treated as not loaded on every tab switch.
 const loadedData = new Set<string>();
+/** 换了筛选或重新进来时，先把上次看到的这一页摆上，后台再取最新的 */
+function showLastPage<T>(name: string, input: unknown, apply: (value: T) => void) {
+  const key = `gmv:${name}:${JSON.stringify(input)}`;
+  const last = recallPage<T>(key);
+  if (last !== undefined) apply(last);
+  return key;
+}
 const notice = ref("");
 const errorText = ref("");
 const dashboard = shallowRef<Dashboard>({
@@ -3168,6 +3176,13 @@ async function loadDashboard() {
     endDate: endDate.value,
     includeCreativeMetrics: false,
   };
+  const cacheKey = `gmv:dashboard:${JSON.stringify(input)}`;
+  const last = recallPage<Dashboard>(cacheKey);
+  if (last && last !== dashboard.value) {
+    dashboard.value = last;
+    dashboardReady.value = true;
+    syncPolicyDrafts();
+  }
   const result = await dashboardRequest.run(JSON.stringify(input), () =>
     window.api.tiktokGmvMax.getDashboard(input) as Promise<Dashboard>,
   );
@@ -3180,6 +3195,7 @@ async function loadDashboard() {
     return;
   }
   dashboard.value = result.value;
+  rememberPage(cacheKey, result.value);
   syncPolicyDrafts();
 }
 
@@ -3205,6 +3221,8 @@ async function prefetchTabData() {
 async function loadSopWorkspace() {
   if (sopLoading.value || sopRefreshing.value) return;
   const requestId = ++sopWorkspaceRequestId;
+  const last = recallPage<[SopWorkspace, CommandCenter]>("gmv:sop");
+  if (last && !sopWorkspace.value.instances.length) [sopWorkspace.value, commandCenter.value] = last;
   const initialLoad = !sopWorkspace.value.instances.length;
   if (initialLoad) sopLoading.value = true;
   else sopRefreshing.value = true;
@@ -3228,6 +3246,7 @@ async function loadSopWorkspace() {
     if (requestId !== sopWorkspaceRequestId) return;
     sopWorkspace.value = workspace;
     commandCenter.value = commandCenterWorkspace;
+    rememberPage("gmv:sop", [workspace, commandCenterWorkspace]);
     loadedData.add("sop");
     const latestSyncJob = sopWorkspace.value.latestSyncJob;
     const latestSyncJobAge = latestSyncJob?.updatedAt
@@ -3298,6 +3317,7 @@ async function loadCampaignPage(page = campaignPage.value) {
     sortBy: campaignSortBy.value,
     sortDirection: campaignSortDirection.value,
   };
+  const cacheKey = showLastPage<CampaignDataPage>("campaigns", input, (value) => { campaignDataPage.value = value; });
   const result = await campaignPageRequest.run(JSON.stringify(input), () =>
     window.api.tiktokGmvMax.getCampaignPage(input) as Promise<CampaignDataPage>,
   );
@@ -3308,6 +3328,7 @@ async function loadCampaignPage(page = campaignPage.value) {
     return;
   }
   campaignDataPage.value = result.value;
+  rememberPage(cacheKey, result.value);
   campaignPage.value = result.value.page;
   loadedData.add("campaigns");
 }
@@ -3334,6 +3355,7 @@ async function loadCreativePage(page = creativePage.value.page) {
     sortBy: creativeSortBy.value,
     sortDirection: creativeSortDirection.value,
   };
+  const cacheKey = showLastPage<CreativePage>("creativePage", input, (value) => { creativePage.value = value; });
   const result = await creativePageRequest.run(JSON.stringify(input), () =>
     window.api.tiktokGmvMax.getCreativePage(input) as Promise<CreativePage>,
   );
@@ -3344,6 +3366,7 @@ async function loadCreativePage(page = creativePage.value.page) {
     return;
   }
   creativePage.value = result.value;
+  rememberPage(cacheKey, result.value);
   loadedData.add("creatives:page");
 }
 
@@ -3358,6 +3381,7 @@ async function loadListEntryPage(page = listEntryPage.value.page) {
     entityType: "creative" as const,
     search: listEntrySearch.value,
   };
+  const cacheKey = showLastPage<ListEntryPage>("listEntryPage", input, (value) => { listEntryPage.value = value; });
   const result = await listEntryPageRequest.run(JSON.stringify(input), () =>
     window.api.tiktokGmvMax.getListEntryPage(input) as Promise<ListEntryPage>,
   );
@@ -3368,6 +3392,7 @@ async function loadListEntryPage(page = listEntryPage.value.page) {
     return;
   }
   listEntryPage.value = result.value;
+  rememberPage(cacheKey, result.value);
   loadedData.add("creatives:list");
 }
 
@@ -3391,6 +3416,7 @@ async function loadProductPage(page = productPage.value.page) {
     sortBy: productSortBy.value,
     sortDirection: productSortDirection.value,
   };
+  const cacheKey = showLastPage<ProductPage>("productPage", input, (value) => { productPage.value = value; });
   const result = await productPageRequest.run(JSON.stringify(input), () =>
     window.api.tiktokGmvMax.getProductPage(input) as Promise<ProductPage>,
   );
@@ -3401,6 +3427,7 @@ async function loadProductPage(page = productPage.value.page) {
     return;
   }
   productPage.value = result.value;
+  rememberPage(cacheKey, result.value);
   loadedData.add("growth:products");
 }
 
@@ -3419,6 +3446,7 @@ async function loadProductCostPage(page = productCostPage.value.page) {
     startDate: startDate.value,
     endDate: endDate.value,
   };
+  const cacheKey = showLastPage<ProductCostPage>("productCostPage", input, (value) => { productCostPage.value = value; });
   const result = await productCostPageRequest.run(
     JSON.stringify(input),
     () =>
@@ -3433,6 +3461,7 @@ async function loadProductCostPage(page = productCostPage.value.page) {
     return;
   }
   productCostPage.value = result.value;
+  rememberPage(cacheKey, result.value);
   loadedData.add("profit");
 }
 
@@ -3453,6 +3482,7 @@ async function loadActionPage(page = actionPage.value.page) {
     sortBy: actionSortBy.value,
     sortDirection: actionSortDirection.value,
   };
+  const cacheKey = showLastPage<ActionPage>("actionPage", input, (value) => { actionPage.value = value; });
   const result = await actionPageRequest.run(JSON.stringify(input), () =>
     window.api.tiktokGmvMax.getActionPage(input) as Promise<ActionPage>,
   );
@@ -3463,6 +3493,7 @@ async function loadActionPage(page = actionPage.value.page) {
     return;
   }
   actionPage.value = result.value;
+  rememberPage(cacheKey, result.value);
   loadedData.add("actions");
 }
 
@@ -3477,6 +3508,7 @@ async function loadOutcomePage(page = outcomePage.value.page) {
     storeId: selectedStore.value,
     sortDirection: "desc" as const,
   };
+  const cacheKey = showLastPage<OutcomePage>("outcomePage", input, (value) => { outcomePage.value = value; });
   const result = await outcomePageRequest.run(JSON.stringify(input), () =>
     window.api.tiktokGmvMax.getOutcomePage(input) as Promise<OutcomePage>,
   );
@@ -3487,6 +3519,7 @@ async function loadOutcomePage(page = outcomePage.value.page) {
     return;
   }
   outcomePage.value = result.value;
+  rememberPage(cacheKey, result.value);
   loadedData.add("growth:outcomes");
 }
 
@@ -3505,6 +3538,7 @@ async function loadAuditPage(page = auditPage.value.page) {
     search: searchText.value,
     sortDirection: auditSortDirection.value,
   };
+  const cacheKey = showLastPage<AuditPage>("auditPage", input, (value) => { auditPage.value = value; });
   const result = await auditPageRequest.run(JSON.stringify(input), () =>
     window.api.tiktokGmvMax.getAuditPage(input) as Promise<AuditPage>,
   );
@@ -3515,6 +3549,7 @@ async function loadAuditPage(page = auditPage.value.page) {
     return;
   }
   auditPage.value = result.value;
+  rememberPage(cacheKey, result.value);
   loadedData.add("audit");
 }
 

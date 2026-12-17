@@ -1007,7 +1007,7 @@ html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-store-select select {
 }
 html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-store-select select option { background: var(--d-surface); color: var(--text-primary); }
 /* the table dims while a filter reloads it, so a click visibly does something */
-html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-dcard.is-loading .gmv-dscroll { opacity: .45; pointer-events: none; transition: opacity .15s; }
+html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-dcard.is-loading .gmv-dscroll { opacity: .45; pointer-events: none; transition: opacity .15s .3s; }
 
 /* ---------- creatives page, simple layout: to-do cards, 4 KPIs, status tabs, 7-column list, collapsed advanced tools ---------- */
 html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-cx { display: grid; gap: 16px; }
@@ -1216,7 +1216,7 @@ html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-cx-link .gmv-icon { w
 html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-cx-link.is-warning { color: var(--status-warning) !important; }
 html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-cx-summary { margin: -2px 0 0; color: var(--text-muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
 
-html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-table-wrap.is-loading .gmv-cx-table { opacity: .45; transition: opacity .15s; }
+html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-table-wrap.is-loading .gmv-cx-table { opacity: .45; transition: opacity .15s .3s; }
 html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-cx-table { min-width: 760px; }
 html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-cx-video__title { overflow: hidden; color: var(--text-primary); font-size: 13.5px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
 html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-cx-video__text small { display: block !important; overflow: hidden; text-overflow: ellipsis; }

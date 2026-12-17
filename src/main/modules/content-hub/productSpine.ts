@@ -4,7 +4,7 @@ import { gmvMaxRepo } from '../tiktok-gmv-max/sqlite'
 import { adMoney } from '../tiktok-gmv-max/adCurrency'
 import { creatorHubRepo } from '../tiktok-creator-hub/repo'
 import type { PublishTaskLike } from './performance'
-import { blendedMargin, profitOf, readProductMargins, type ProductMargin } from './productMargin'
+import { blendedMargin, computeProductMargins, profitOf, readMarginSources, type ProductMargin } from './productMargin'
 
 /**
  * Product spine: joins a library product to its TikTok Shop product ids so ads (GMV Max)
@@ -150,6 +150,8 @@ export type SpineReads = {
   channelProducts: () => Promise<ChannelProduct[]>
   /** 商品毛利率（GMV MAX 成本）；测试里可以换掉 */
   margins: (productIds: string[]) => Map<string, ProductMargin>
+  /** 这些店铺商品在一段时间里的素材日报；`bulk` 时整段只查一次，后面按商品取 */
+  adRows: (productIds: string[], from: string, to: string) => ReturnType<typeof gmvMaxRepo.listCreativeDailyForProducts>
   /** 款号 → 店铺商品 ID */
   codeLinks: () => Promise<Map<string, string[]>>
 }
@@ -166,13 +168,37 @@ function once<T>(read: () => T): () => T {
   }
 }
 
-export function createSpineReads(): SpineReads {
+type AdRow = ReturnType<typeof gmvMaxRepo.listCreativeDailyForProducts>[number]
+
+/** 一次要算很多商品（首页概览）时，逐个商品查素材日报每次都要扫一遍：整段查一次再按商品分 */
+function bulkAdRows() {
+  let range = ''
+  let byProduct = new Map<string, AdRow[]>()
+  return (productIds: string[], from: string, to: string) => {
+    if (range !== `${from}|${to}`) {
+      byProduct = new Map()
+      for (const row of gmvMaxRepo.listCreativeDailyForProducts('all', from, to)) {
+        const key = text(row.productId)
+        const bucket = byProduct.get(key)
+        if (bucket) bucket.push(row)
+        else byProduct.set(key, [row])
+      }
+      range = `${from}|${to}`
+    }
+    return [...new Set(productIds)].flatMap((id) => byProduct.get(id) || [])
+  }
+}
+
+/** `bulk`：一口气算很多商品时用，投放数据和成本表各只读一次 */
+export function createSpineReads(options: { bulk?: boolean } = {}): SpineReads {
+  const costs = once(() => readMarginSources())
   const reads: SpineReads = {
     publishTasks: once(() => listPublishTasks()),
     samples: once(() => safely(() => creatorHubRepo.listSamples(), [])),
     videos: once(() => safely(() => creatorHubRepo.listVideos(), [])),
     channelProducts: once(() => listChannelProducts(reads)),
-    margins: (productIds) => readProductMargins(productIds),
+    margins: (productIds) => (productIds.length ? computeProductMargins({ productIds, ...costs() }) : new Map()),
+    adRows: options.bulk ? bulkAdRows() : (productIds, from, to) => gmvMaxRepo.listCreativeDailyForProducts(productIds, from, to),
     codeLinks: once(async () => {
       try {
         return await (await import('../product-codes/service')).productCodesService.storeProductIds()
@@ -427,7 +453,7 @@ export const productSpine = {
     const channelProducts = await reads.channelProducts()
     const idSet = new Set(tiktokProductIds)
     const adRows = tiktokProductIds.length
-      ? safely(() => gmvMaxRepo.listCreativeDailyForProducts(tiktokProductIds, dayKey(SPINE_ADS_WINDOW_DAYS - 1, now), dayKey(0, now)), [])
+      ? safely(() => reads.adRows(tiktokProductIds, dayKey(SPINE_ADS_WINDOW_DAYS - 1, now), dayKey(0, now)), [])
       : []
     const margins = tiktokProductIds.length ? reads.margins(tiktokProductIds) : new Map<string, ProductMargin>()
     const margin = blendedMargin(adRows.map((row) => ({ productId: text(row.productId), revenue: Number(row.grossRevenue) || 0 })), margins)

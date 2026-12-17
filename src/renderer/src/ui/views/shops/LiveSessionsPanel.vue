@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { AlertTriangle, ArrowDown, ArrowDownRight, ArrowUp, ArrowUpRight, ChartLine, ChevronRight, CircleDollarSign, Clock, Eye, FileImage, Filter, Link2Off, LoaderCircle, Radio, RefreshCcw, ShoppingBag, Timer, Tv } from 'lucide-vue-next'
 import type { LiveOverview, LiveRoomView, LiveSyncState } from '../../../../../shared/liveAccounts'
 import { dateRange, zonedDate } from '../../../../../shared/sellerInventory'
 import { freshnessText } from '../../../../../shared/sellerSyncText'
 import { formatMoney } from '../product-research/productResearchUtils'
+import { usePageLoader } from '@/lib/pageCache'
 import { fmtMoney, fmtNumber, fmtPercent } from './shopFormat'
 import { liveErrorText } from './liveText'
 import { daysOf, looseOf, per, slotsOf, stylesOf, sumRooms, type LiveDay, type LiveStyle } from './liveAnalysis'
@@ -20,10 +21,10 @@ const DAY = 86_400_000
 const TIME_ZONE = 'Asia/Ho_Chi_Minh'
 const PAGE = 12
 
-const data = ref<LiveOverview | null>(null)
+const data = shallowRef<LiveOverview | null>(null)
 const progress = ref<LiveSyncState[]>([])
 const error = ref('')
-const loading = ref(false)
+const { loading, run } = usePageLoader()
 const days = ref(30)
 const account = ref('')
 const tab = ref<'rooms' | 'codes' | 'unassigned'>('rooms')
@@ -41,16 +42,14 @@ const syncText = computed(() => {
 })
 
 async function load() {
-  loading.value = true
   try {
     now.value = Date.now()
     // 多取一段用来和上一段比较
-    data.value = await window.api.liveAccounts.overview({ since: now.value - (days.value * 2 + 1) * DAY })
+    const since = now.value - (days.value * 2 + 1) * DAY
+    if (!await run(`shops:live:${days.value}`, () => window.api.liveAccounts.overview({ since }), (value) => { data.value = value })) return
     error.value = ''
   } catch (reason) {
     error.value = liveErrorText(reason, t)
-  } finally {
-    loading.value = false
   }
 }
 async function poll() {

@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { AlertTriangle, ArrowDown, ArrowUp, BarChart3, ChartColumn, ChevronRight, Clapperboard, Crown, FileImage, Flame, Lightbulb, LoaderCircle, PackageSearch, PieChart, Radio, RefreshCcw, Search, ShoppingBag, ShoppingCart, Store, Tag, TrendingDown, Truck } from 'lucide-vue-next'
 import { STYLE_ACTIONS, type StyleAction, type StyleActionKind, type StyleBoard, type StyleRow } from '../../../../../shared/styleBoard'
 import { formatMoney } from '../product-research/productResearchUtils'
+import { usePageLoader } from '@/lib/pageCache'
 import { fmtNumber, fmtPercent } from './shopFormat'
 import StyleBoardDrawer from './StyleBoardDrawer.vue'
 
@@ -14,8 +15,8 @@ import StyleBoardDrawer from './StyleBoardDrawer.vue'
  */
 const { t, locale } = useI18n()
 const PAGE = 30
-const data = ref<StyleBoard | null>(null)
-const loading = ref(false)
+const data = shallowRef<StyleBoard | null>(null)
+const { loading, run } = usePageLoader()
 const error = ref('')
 /** 按动作筛（经营建议、下一步）；'all' = 有事要做，'' = 不按动作筛 */
 const filter = ref<StyleActionKind | 'all' | ''>('')
@@ -38,15 +39,12 @@ const ICONS = { restock: Truck, cutAds: TrendingDown, makeVideo: Clapperboard, l
 const TONES: Record<StyleActionKind, string> = { restock: 'red', cutAds: 'red', makeVideo: 'green', livePush: 'green', fixPrice: 'amber', fixDetail: 'amber', gap: 'blue' }
 
 async function load() {
-  loading.value = true
   try {
-    data.value = await window.api.productCodes.board()
+    if (!await run('shops:styleBoard', () => window.api.productCodes.board(), (value) => { data.value = value })) return
     error.value = ''
-    if (opened.value) opened.value = data.value.items.find((item) => item.code === opened.value?.code) || null
+    if (opened.value) opened.value = data.value?.items.find((item) => item.code === opened.value?.code) || null
   } catch (reason) {
     error.value = reason instanceof Error ? reason.message : String(reason)
-  } finally {
-    loading.value = false
   }
 }
 onMounted(load)

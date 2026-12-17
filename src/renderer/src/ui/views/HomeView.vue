@@ -36,6 +36,7 @@ import heroImage from '@/assets/home-hero.webp'
 import { thumbnailUrl } from '@/lib/localMedia'
 import { useAiProducerStore } from '@/stores/aiProducer'
 import TrendChart from '../components/home/TrendChart.vue'
+import { recallPage, rememberPage, usePageLoader } from '@/lib/pageCache'
 import UiSkeleton from '../components/UiSkeleton.vue'
 import { formatKpi, kpiDeltaText, kpiDeltaTone } from '@/lib/overviewFormat'
 import type { AdsTotals, OverviewKpi, OverviewReport, OverviewSignal, OverviewTrend } from '../../../../shared/overviewReport'
@@ -51,7 +52,9 @@ const ai = useAiProducerStore()
 const brief = ref<Brief | null>(null)
 const projects = ref<Project[]>([])
 const overview = ref<OverviewReport | null>(null)
-const loading = ref(false)
+const briefLoader = usePageLoader()
+const projectLoader = usePageLoader()
+const overviewLoader = usePageLoader()
 // Each part shows a skeleton until its first answer arrives; later refreshes keep the old numbers on screen.
 const overviewReady = ref(false)
 const briefReady = ref(false)
@@ -158,18 +161,23 @@ function formatTrend(value: number) {
   return new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 }).format(value)
 }
 
-watch(trendRange, async (range) => {
-  if (range !== 30 || trend30.value) return
+watch(trendRange, (range) => {
+  if (range === 30 && !trend30.value) void loadTrend30()
+})
+async function loadTrend30() {
+  const last = recallPage<OverviewReport | null>('content:overview:30')
+  if (!trend30.value && last?.trend) trend30.value = last.trend
   trendLoading.value = true
   try {
     const report = (await window.api.contentHub.overview(30)) as OverviewReport | null
+    rememberPage('content:overview:30', report)
     trend30.value = report?.trend ?? null
   } catch {
-    trend30.value = null
+    // 读不到就先留着上次的走势
   } finally {
     trendLoading.value = false
   }
-})
+}
 
 // ── Funnel and risk radar ────────────────────────────────────────────────────
 const FUNNEL_ICONS = { produced: Eye, approved: CheckCircle, published: SendHorizontal, orders: ShoppingCart } as const
@@ -231,31 +239,35 @@ const projectRows = computed(() => {
 })
 
 async function load() {
-  loading.value = true
   // The three requests are independent: each panel fills in as soon as its own data is back,
   // instead of the quick ones waiting for the (slow) overview.
-  const briefTask = window.api.contentHub.latestBriefs()
-    .then((briefs) => { brief.value = (briefs as { daily: Brief | null }).daily })
+  // 上次看过的内容先显示出来，新的到了再换上。
+  const briefTask = briefLoader.run('home:briefs', () => window.api.contentHub.latestBriefs(), (briefs) => {
+    brief.value = (briefs as { daily: Brief | null }).daily
+    briefReady.value = true
+  })
     .catch(() => undefined)
     .finally(() => { briefReady.value = true })
-  const projectTask = window.api.contentHub.recentProjects(60)
-    .then((recent) => { projects.value = recent as Project[] })
+  const projectTask = projectLoader.run('home:projects', () => window.api.contentHub.recentProjects(60), (recent) => {
+    projects.value = recent as Project[]
+    projectsReady.value = true
+  })
     .catch(() => undefined)
     .finally(() => { projectsReady.value = true })
-  const overviewTask = window.api.contentHub.overview(7)
-    .then(async (report) => {
-      overview.value = report as OverviewReport | null
-      trend30.value = null
-      if (trendRange.value === 30) {
-        const longer = (await window.api.contentHub.overview(30).catch(() => null)) as OverviewReport | null
-        trend30.value = longer?.trend ?? null
-      }
+  const overviewTask = overviewLoader.run('content:overview:7', () => window.api.contentHub.overview(7), (report) => {
+    overview.value = report as OverviewReport | null
+    overviewReady.value = true
+  })
+    .then(async (fresh) => {
+      if (!fresh) return
+      // 30 天走势只在切过去时才读；正开着就换成新的，没开着就等下次切过去再读
+      if (trendRange.value === 30) await loadTrend30()
+      else trend30.value = null
     })
     .catch(() => undefined)
     .finally(() => { overviewReady.value = true })
   // Home must render even if the hub is unavailable.
   await Promise.allSettled([briefTask, projectTask, overviewTask])
-  loading.value = false
 }
 
 function briefAction(item: BriefItem) {

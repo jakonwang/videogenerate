@@ -36,7 +36,7 @@ import { gmvAds } from './gmvAds'
 import { analyzeShop, type MorningReport, type ReportSettings, type ShopAnalysis } from '../../../shared/shopAnalysis'
 import { actionText, buildReportCard, findingText, reportNotification } from '../../../shared/shopReportText'
 import type { BusinessShops } from '../../../shared/cloud/selling'
-import { sellerInventoryRepo as repo } from './repo'
+import { sellerInventoryRepo as repo, tableVersion } from './repo'
 import { shopMoneyPlan } from '../money/rates'
 import { addTotals, classifyProduct, emptyTotals, PC_NEW_DAYS, PC_VERDICTS, ratesOf, type PcDay, type PcOverview, type PcProduct, type PcRestock, type PcTotals } from '../../../shared/productCards'
 
@@ -166,19 +166,26 @@ const progress = new Map<string, SiSyncProgress>()
  */
 /** 数据没变时最多 5 分钟重算一次（云同步每分钟都会读经营看板） */
 const VIEW_CACHE_MS = 5 * 60_000
-const viewCache = new Map<string, unknown>()
+/** 看板用到的表。商品管理写的表（商品、图片指纹、修改记录）不在里面：它们一直在写，别让看板跟着重算 */
+const VIEW_TABLES = ['si_platform_skus', 'si_order_lines', 'si_compass', 'si_compass_fetch', 'si_shop_state', 'si_mappings', 'si_sku_settings', 'si_moves', 'si_settings', 'si_shop_daily', 'si_settlements', 'si_ad_links', 'si_shop_health', 'si_product_cards', 'si_product_card_fetch']
+const viewCache = new Map<string, { version: string; value: unknown }>()
 let viewCacheKey = ''
-function cached<T>(key: string, compute: () => T): T {
-  const current = `${repo.version()}|${zonedDate(deps.now(), DEFAULT_TZ)}|${Math.floor(deps.now() / VIEW_CACHE_MS)}`
+/** `tables`：这个结果只看哪几张表，别的表写了不用重算 */
+function cached<T>(key: string, compute: () => T, tables = VIEW_TABLES): T {
+  const shops = deps.listShops().map((shop) => `${shop.id},${shop.name},${shop.region},${shop.loginState},${shop.timezone}`).join(';')
+  const current = `${repo.epoch()}|${zonedDate(deps.now(), DEFAULT_TZ)}|${Math.floor(deps.now() / VIEW_CACHE_MS)}|${shops}`
   if (current !== viewCacheKey) {
     viewCache.clear()
     viewCacheKey = current
   }
-  if (viewCache.has(key)) return viewCache.get(key) as T
+  const version = tableVersion(...tables)
+  const hit = viewCache.get(key)
+  if (hit?.version === version) return hit.value as T
   const value = compute()
-  viewCache.set(key, value)
+  viewCache.set(key, { version, value })
   return value
 }
+const breathe = () => new Promise<void>((resolve) => setImmediate(resolve))
 let schedulerTimer: ReturnType<typeof setInterval> | null = null
 let reportRunning = false
 
@@ -452,7 +459,7 @@ async function syncFinance(session: Pick<SellerSession, 'api'>, shop: ShopRecord
 
 /** Units sold per unified code per date for one shop, from the same daily rows as 销售与库存. */
 function unitsByCodeForShop(shop: ShopRecord, today: string) {
-  return cached(`units|${shop.id}|${today}`, () => computeUnitsByCode(shop, today))
+  return cached(`units|${shop.id}|${today}`, () => computeUnitsByCode(shop, today), ['si_order_lines', 'si_compass', 'si_settings', 'si_mappings', 'si_platform_skus', 'si_shop_state'])
 }
 
 function computeUnitsByCode(shop: ShopRecord, today: string) {
@@ -499,7 +506,7 @@ async function syncHealth(session: Pick<SellerSession, 'api'>, shop: ShopRecord,
 function dailyRows(shops: ShopRecord[], today: string, settings: SiSettings): SiDailyRow[] {
   const money = shopMoneyPlan(shops)
   return shops.flatMap((shop) => {
-    const rows = cached(`daily|${shop.id}|${today}|${settings.historyDays}`, () => shopDailyRows(shop, today, settings))
+    const rows = cached(`daily|${shop.id}|${today}|${settings.historyDays}|${repo.getShopState(shop.id).ordersFrom || ''}`, () => shopDailyRows(shop, today, settings), ['si_order_lines', 'si_compass'])
     const factor = money.shopFactor(shop.id)
     return factor === 1 ? rows : rows.map((row) => ({ ...row, amount: row.amount * factor }))
   })
@@ -777,6 +784,21 @@ export const sellerInventoryService = {
     })
   },
 
+  /**
+   * 给页面用：一家店一家店地算，中间让出主线程，同步期间反复刷新也不会让整个软件顿一下。
+   * 算好的每一块都进缓存，最后拼总览时不用再算。
+   */
+  async loadShopsOverview(): Promise<ShopsOverview> {
+    for (const shop of deps.listShops()) {
+      await breathe()
+      this.getDashboard({ shopKey: shop.id, days: 30 })
+      await breathe()
+      this.profitSignal(shop.id)
+    }
+    await breathe()
+    return this.getShopsOverview()
+  },
+
   /** One shop's daily metrics over `days`, the same span before it, and its best SKUs. */
   getShopReport(input: { shopKey: string; days?: number }): ShopReport {
     return cached(`report|${input?.shopKey}|${input?.days || 30}`, () => {
@@ -865,7 +887,9 @@ export const sellerInventoryService = {
         .map((item) => ({ code: item.key, name: item.name, units: item.units30, amount: item.amount30 }))
       const pending = settlements.filter((item) => item.status === 'pending')
       const settledSince = shiftDate(today, -6)
-      const settled = settlements.filter((item) => item.status === 'settled' && item.settledAt && zonedDate(item.settledAt, tzOf(record)) >= settledSince)
+      // 几万条结算一条条换算日期很慢：换成「那天零点」的时间直接比
+      const settledFrom = dayStartMs(settledSince, tzOf(record))
+      const settled = settlements.filter((item) => item.status === 'settled' && item.settledAt && item.settledAt >= settledFrom)
       const suggested = suggestStore(record, stores)
       return {
         shopKey: record.id,
@@ -1013,12 +1037,9 @@ export const sellerInventoryService = {
   /** Computes the 店铺 and 销售与库存 views after a sync, so opening them is instant. */
   warmViews() {
     setTimeout(() => {
-      try {
-        this.getShopsOverview()
-        this.getDashboard({ days: 30 })
-      } catch (error) {
-        console.warn('[seller-inventory] warming views failed', error)
-      }
+      void this.loadShopsOverview()
+        .then(() => { this.getDashboard({ days: 30 }) })
+        .catch((error) => console.warn('[seller-inventory] warming views failed', error))
     }, 200)
   },
 

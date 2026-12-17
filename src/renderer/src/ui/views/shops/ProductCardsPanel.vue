@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ArrowDown, ArrowDownRight, ArrowUp, ArrowUpRight, ChartLine, ChevronDown, ChevronRight, CircleDollarSign, Copy, ExternalLink, Eye, Filter, Image as ImageIcon, LoaderCircle, MousePointerClick, PackageSearch, PieChart, Search, ShoppingCart } from 'lucide-vue-next'
 import { PC_VERDICTS, type PcOverview, type PcProduct, type PcRates, type PcTotals, type PcVerdict } from '../../../../../shared/productCards'
 import { friendlySyncError, freshnessText } from '../../../../../shared/sellerSyncText'
+import { usePageLoader } from '@/lib/pageCache'
 import ShopTrendChart from './ShopTrendChart.vue'
 import { change, fmtChange, fmtMoney, fmtMoneyIn, fmtNumber, fmtPercent } from './shopFormat'
 import { useSyncWatcher } from './useSyncWatcher'
@@ -20,8 +21,8 @@ const api = window.api.sellerInventory
 
 const days = ref(7)
 const shopKey = ref('')
-const data = ref<PcOverview | null>(null)
-const loading = ref(false)
+const data = shallowRef<PcOverview | null>(null)
+const { loading, run } = usePageLoader()
 const errorText = ref('')
 const verdictFilter = ref<PcVerdict | 'restock' | 'new' | ''>('')
 const query = ref('')
@@ -51,15 +52,13 @@ const multiShop = computed(() => !shopKey.value && props.shops.length > 1)
 const { syncing, markLoaded } = useSyncWatcher({ refresh: () => load() })
 
 async function load() {
-  loading.value = true
+  const query = { days: days.value, shopKey: shopKey.value || undefined }
   try {
-    data.value = await api.getProductCards({ days: days.value, shopKey: shopKey.value || undefined })
+    if (!await run(`shops:cards:${query.shopKey || ''}:${query.days}`, () => api.getProductCards(query), (value) => { data.value = value })) return
     errorText.value = ''
     void markLoaded()
   } catch (error) {
     errorText.value = friendlySyncError(error, locale.value)
-  } finally {
-    loading.value = false
   }
 }
 

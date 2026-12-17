@@ -1,4 +1,5 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { recallPage, rememberPage } from '@/lib/pageCache'
 import type { AiManagerSettings, AiManagerState, AiManagerStats } from '../../../../../shared/aiManager'
 
 /**
@@ -6,7 +7,8 @@ import type { AiManagerSettings, AiManagerState, AiManagerStats } from '../../..
  * 首页卡片和店长页共用。
  */
 export function useAiManager() {
-  const state = ref<AiManagerState | null>(null)
+  // 上次的内容先摆上，后台再取新的
+  const state = ref<AiManagerState | null>(recallPage<AiManagerState>('ai-manager') ?? null)
   const loading = ref(false)
   const busy = ref('')
   const error = ref('')
@@ -21,6 +23,7 @@ export function useAiManager() {
     loading.value = true
     try {
       state.value = await window.api.contentHub.aiManagerState()
+      rememberPage('ai-manager', state.value)
       error.value = ''
     } catch (cause) {
       error.value = clean(cause)

@@ -1,4 +1,4 @@
-import { gmvMaxRepo } from './sqlite'
+import { gmvDataStamp, gmvMaxRepo } from './sqlite'
 import { buildGmvMaxSopIssueResolutions } from './resolutions'
 import { policyFor } from './bindingSync'
 import type { GmvMaxSopReminder, GmvMaxCoachRun, GmvMaxSopInstance, GmvMaxSopCreativeVideo, GmvMaxCreativeMetric, GmvMaxSyncAction } from './types'
@@ -41,72 +41,55 @@ export function sopCreativeUrl(raw: Record<string, unknown>, keys: string[]) {
   return /^https?:\/\//i.test(value) ? value : undefined
 }
 
-/**
- * metrics：不带原始返回的素材日报（gmvMaxRepo.listCreativeMetricsLite）。封面、视频地址这些只看每个素材最新的那一行，
- * 那几行的原始返回另外按 id 取，不用为了它把几十万行的原始数据都读进内存。
- */
+/** 每个素材的合计走覆盖索引；封面、视频地址只看最新的那一行，按行取，不用把几十万行原始数据读进内存。 */
 export function buildSopCreativeVideos(
   instances: Array<GmvMaxSopInstance & { targetRoi: string; profitFloor: string }>,
-  metrics: GmvMaxCreativeMetric[],
 ): GmvMaxSopCreativeVideo[] {
   const insights = latestCreativeInsights([...new Set(instances.map((item) => item.campaignId))])
   const assets = gmvMaxRepo.listCreativeAssets()
   const now = Date.now()
   const scopeKey = (campaignId: string, creativeId: string, productId?: string) => `${campaignId}:${creativeId}:${productId || 'unscoped'}`
-  const metricsByScope = new Map<string, GmvMaxCreativeMetric[]>()
-  const latestByScope = new Map<string, GmvMaxCreativeMetric>()
-  for (const metric of metrics) {
-    const key = scopeKey(metric.campaignId, metric.creativeId, metric.itemGroupId)
-    { const bucket = metricsByScope.get(key); if (bucket) bucket.push(metric); else metricsByScope.set(key, [metric]) }
-    const latest = latestByScope.get(key)
-    if (!latest || metric.statDate.localeCompare(latest.statDate) > 0 || (metric.statDate === latest.statDate && metric.syncedAt > latest.syncedAt)) latestByScope.set(key, metric)
-  }
+  const totals = new Map(gmvMaxRepo.listCreativeScopeTotals().map((item) => [scopeKey(item.campaignId, item.creativeId, item.itemGroupId), item]))
   const insightsByCampaign = new Map<string, typeof insights>()
   for (const insight of insights) { const bucket = insightsByCampaign.get(insight.campaignId); if (bucket) bucket.push(insight); else insightsByCampaign.set(insight.campaignId, [insight]) }
   const usedInsight = (instance: (typeof instances)[number], insight: (typeof insights)[number]) => insight.source !== 'product_card'
     && !insight.creativeId.startsWith('product-card:')
     && insight.campaignId === instance.campaignId
     && (!instance.productId || insight.itemGroupId === instance.productId)
-  const latestIds = new Set<string>()
+  const latestRows = new Set<number>()
   for (const instance of instances) {
     for (const insight of insightsByCampaign.get(instance.campaignId) || []) {
       if (!usedInsight(instance, insight)) continue
-      const latest = latestByScope.get(scopeKey(instance.campaignId, insight.creativeId, insight.itemGroupId))
-      if (latest) latestIds.add(latest.id)
+      const total = totals.get(scopeKey(instance.campaignId, insight.creativeId, insight.itemGroupId))
+      if (total?.latestRow) latestRows.add(total.latestRow)
     }
   }
-  const latestRaws = gmvMaxRepo.creativeMetricRaws([...latestIds])
+  const latestMetrics = gmvMaxRepo.creativeMetricsByRow([...latestRows])
   const campaignAssets = new Map<string, (typeof assets)[number]>()
   const storeAssets = new Map<string, (typeof assets)[number]>()
   for (const asset of assets) {
     if (asset.campaignId) campaignAssets.set(`${asset.storeId}:${asset.campaignId}:${asset.creativeId}`, asset)
     else storeAssets.set(`${asset.storeId}:${asset.creativeId}`, asset)
   }
-  const average = (items: GmvMaxCreativeMetric[], field: keyof GmvMaxCreativeMetric) => {
-    const values = items.map((item) => Number(item[field])).filter(Number.isFinite)
-    return values.length ? String(values.reduce((sum, value) => sum + value, 0) / values.length) : undefined
-  }
 
   return instances.flatMap((instance) => (insightsByCampaign.get(instance.campaignId) || [])
     .filter((insight) => usedInsight(instance, insight))
     .map((insight) => {
       const scope = scopeKey(instance.campaignId, insight.creativeId, insight.itemGroupId)
-      const scopedMetrics = metricsByScope.get(scope) || []
-      const latestLite = latestByScope.get(scope)
-      const latestMetric = latestLite ? { ...latestLite, raw: latestRaws.get(latestLite.id) || latestLite.raw || {} } : undefined
+      const total = totals.get(scope)
+      const latestMetric = total ? latestMetrics.get(total.latestRow) : undefined
       const asset = campaignAssets.get(`${instance.storeId}:${instance.campaignId}:${insight.creativeId}`)
         || storeAssets.get(`${instance.storeId}:${insight.creativeId}`)
       const raw = { ...(asset?.raw || {}), ...(latestMetric?.raw || {}) }
-      const spend = scopedMetrics.reduce((sum, item) => sum + (Number(item.cost) || 0), 0)
-      const gmv = scopedMetrics.reduce((sum, item) => sum + (Number(item.grossRevenue) || 0), 0)
-      const orders = scopedMetrics.reduce((sum, item) => sum + (Number(item.orders) || 0), 0)
+      const spend = total?.cost || 0
+      const gmv = total?.revenue || 0
+      const orders = total?.orders || 0
       const roi = spend > 0 ? gmv / spend : undefined
-      const ctr = average(scopedMetrics, 'ctr')
-      const cvr = average(scopedMetrics, 'conversionRate')
-      const play2sRate = average(scopedMetrics, 'play2sRate')
-      const playDepth = average(scopedMetrics, 'playDepth')
-      const dates = [...new Set(scopedMetrics.map((item) => item.statDate.slice(0, 10)).filter(Boolean))].sort()
-      const reportEnd = dates.at(-1)
+      const ctr = total ? String(total.ctr) : undefined
+      const cvr = total ? String(total.conversionRate) : undefined
+      const play2sRate = total ? String(total.play2sRate) : undefined
+      const playDepth = total ? String(total.playDepth) : undefined
+      const reportEnd = total?.lastDay || undefined
       const freshnessAge = reportEnd ? Math.floor((now - Date.parse(`${reportEnd}T23:59:59.999Z`)) / 86_400_000) : Number.POSITIVE_INFINITY
       const freshness = !reportEnd ? 'missing' as const : freshnessAge > 2 ? 'stale' as const : 'fresh' as const
       const targetRoi = Math.max(Number(instance.targetRoi) || 0, Number(instance.profitFloor) || 0)
@@ -116,8 +99,8 @@ export function buildSopCreativeVideos(
         grossRevenue: String(gmv),
         orders: String(orders),
         roi: roi === undefined ? '0' : String(roi),
-        productImpressions: String(scopedMetrics.reduce((sum, item) => sum + (Number(item.productImpressions) || 0), 0)),
-        productClicks: String(scopedMetrics.reduce((sum, item) => sum + (Number(item.productClicks) || 0), 0)),
+        productImpressions: String(total?.impressions || 0),
+        productClicks: String(total?.clicks || 0),
       } : undefined
       const grade = classifyGmvMaxCreativeGrade({ insight, metric: aggregateMetric, targetRoi })
       const deliveryStatus = latestMetric?.status || asset?.status || nestedSopCreativeValue(raw, ['creative_delivery_status', 'operation_status', 'status']) || undefined
@@ -127,7 +110,7 @@ export function buildSopCreativeVideos(
       const coverUrl = sopCreativeUrl(raw, ['video_cover_url', 'cover_url', 'thumbnail_url', 'poster_url', 'image_url'])
       const duration = Number(nestedSopCreativeValue(raw, ['duration']))
       const analysisCodes: string[] = []
-      if (!scopedMetrics.length) analysisCodes.push('data_missing')
+      if (!total) analysisCodes.push('data_missing')
       if (!coverUrl && !videoUrl && !asset) analysisCodes.push('media_unavailable')
       if (freshness === 'stale') analysisCodes.push('data_stale')
       if (grade === 'S' && roi !== undefined && roi >= targetRoi) analysisCodes.push('profitable_winner')
@@ -159,18 +142,18 @@ export function buildSopCreativeVideos(
         embedUrl: !videoUrl && /^\d{10,24}$/.test(videoId) ? `https://www.tiktok.com/player/v1/${encodeURIComponent(videoId)}?controls=1` : undefined,
         externalUrl,
         durationSeconds: Number.isFinite(duration) && duration > 0 ? duration : undefined,
-        reportingStartDate: dates[0],
+        reportingStartDate: total?.firstDay || undefined,
         reportingEndDate: reportEnd,
         freshness,
-        syncedAt: Math.max(asset?.syncedAt || 0, ...scopedMetrics.map((item) => item.syncedAt || 0)) || undefined,
+        syncedAt: Math.max(asset?.syncedAt || 0, total?.syncedAt || 0) || undefined,
         performance: {
-          available: scopedMetrics.length > 0,
-          samples: scopedMetrics.length,
-          days: dates.length,
-          spend: scopedMetrics.length ? String(spend) : undefined,
-          gmv: scopedMetrics.length ? String(gmv) : undefined,
+          available: Boolean(total),
+          samples: total?.samples || 0,
+          days: total?.days || 0,
+          spend: total ? String(spend) : undefined,
+          gmv: total ? String(gmv) : undefined,
           roi: roi === undefined ? undefined : String(roi),
-          orders: scopedMetrics.length ? String(orders) : undefined,
+          orders: total ? String(orders) : undefined,
           ctr,
           cvr,
           cpa: orders > 0 ? String(spend / orders) : undefined,
@@ -197,7 +180,17 @@ export function buildSopCreativeVideos(
     }))
 }
 
+/** 工作台和指挥中心一起打开时共用一份；库一变或过了 30 秒就重算 */
+let workspaceCache: { stamp: string; at: number; value: Awaited<ReturnType<typeof computeSopWorkspace>> } | null = null
 export async function sopWorkspace() {
+  if (workspaceCache && workspaceCache.stamp === gmvDataStamp() && Date.now() - workspaceCache.at < 30_000) return workspaceCache.value
+  const at = Date.now()
+  const value = await computeSopWorkspace()
+  workspaceCache = { stamp: gmvDataStamp(), at, value }
+  return value
+}
+
+async function computeSopWorkspace() {
   recoverInterruptedSyncJobs()
   const storedInstances = gmvMaxRepo.listSopInstances()
   const campaigns = new Map(gmvMaxRepo.listCampaigns().map((item) => [item.id, item]))
@@ -210,7 +203,9 @@ export async function sopWorkspace() {
   const decisionSnapshots = gmvMaxRepo.listDecisionSnapshots()
   const experiments = gmvMaxRepo.listExperiments()
   const interventions = gmvMaxRepo.listSopInterventions()
-  const tasks = gmvMaxRepo.listSopTasks()
+  const tasks = gmvMaxRepo.listActiveSopTasks()
+  const tasksByInstance = new Map<string, typeof tasks>()
+  for (const task of tasks) { const bucket = tasksByInstance.get(task.sopInstanceId); if (bucket) bucket.push(task); else tasksByInstance.set(task.sopInstanceId, [task]) }
   const recommendations = gmvMaxRepo.listRecommendations()
   const latestSyncJob = gmvMaxRepo.listSyncJobs().sort((a, b) => b.updatedAt - a.updatedAt)[0]
   const latestAssessmentByInstance = new Map<string, (typeof matureAssessments)[number]>()
@@ -231,7 +226,7 @@ export async function sopWorkspace() {
     }
     const matureAssessment = latestAssessmentByInstance.get(instance.id)
     const activeIntervention = activeInterventionByInstance.get(instance.id)
-    const instanceTasks = tasks.filter((item) => item.sopInstanceId === instance.id)
+    const instanceTasks = tasksByInstance.get(instance.id) || []
     const instanceInterventions = interventions.filter((item) => item.sopInstanceId === instance.id)
     const instanceRecommendations = recommendations.filter((item) => item.campaignId === instance.campaignId)
     const instanceSupplemental = supplemental.filter((item) => item.campaignId === instance.campaignId && (!instance.productId || !item.productId || item.productId === instance.productId))
@@ -271,7 +266,7 @@ export async function sopWorkspace() {
       issueResolutions,
     }
   })
-  const creativeVideos = buildSopCreativeVideos(instances, await gmvMaxRepo.listCreativeMetricsLite())
+  const creativeVideos = buildSopCreativeVideos(instances)
   const activeBindingIds = new Set(gmvMaxRepo.listBindings().filter((item) => item.active).map((item) => item.id))
   const eligibleCampaigns = [...campaigns.values()].filter((item) => activeBindingIds.has(item.bindingId))
   const managedCampaignIds = new Set(instances.map((item) => item.campaignId))

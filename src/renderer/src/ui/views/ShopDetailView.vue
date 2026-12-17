@@ -5,6 +5,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { AlertTriangle, ArrowDownRight, ArrowUpRight, CheckCircle2, ChevronLeft, ExternalLink, ImageIcon, LoaderCircle, RefreshCcw } from 'lucide-vue-next'
 import { dateRange, shiftDate, type ShopMetricKey, type ShopReport, type SiShopDay, type SiSyncStage } from '../../../../shared/sellerInventory'
 import { freshnessText, friendlyStageError, friendlySyncError } from '../../../../shared/sellerSyncText'
+import { usePageLoader } from '@/lib/pageCache'
 import { useSyncWatcher } from './shops/useSyncWatcher'
 import ShopTrendChart from './shops/ShopTrendChart.vue'
 import ShopFindings from './shops/ShopFindings.vue'
@@ -21,7 +22,7 @@ const shopKey = computed(() => String(route.params.shopKey || ''))
 const days = ref(30)
 const metric = ref<ShopMetricKey>('gmv')
 const report = ref<ShopReport | null>(null)
-const loading = ref(false)
+const { loading, run } = usePageLoader()
 const errorText = ref('')
 const doneText = ref('')
 const now = ref(Date.now())
@@ -126,15 +127,15 @@ const tableRows = computed(() => [...allDates.value].reverse().map((date) => ({ 
 
 async function load() {
   if (!shopKey.value) return
-  loading.value = true
+  const query = { shopKey: shopKey.value, days: days.value }
+  // 换天数时先留着旧的；换店铺时不能把上一家店的数字挂在这家店名下
+  if (report.value && report.value.shop.shopKey !== query.shopKey) report.value = null
   try {
-    report.value = await api.getShopReport({ shopKey: shopKey.value, days: days.value })
+    if (!await run(`shops:report:${query.shopKey}:${query.days}`, () => api.getShopReport(query), (value) => { report.value = value })) return
     errorText.value = ''
     void markLoaded()
   } catch (error) {
     errorText.value = friendlySyncError(error, locale.value)
-  } finally {
-    loading.value = false
   }
 }
 

@@ -121,6 +121,23 @@ function creativeSource(shopContentType: string, authorizationType: string): Gmv
   return 'owned'
 }
 
+/** 这些值已经在素材日报的正式字段里，raw 里不再重复存（以前每行七成都是它们） */
+const CREATIVE_RAW_DUPLICATES = new Set([
+  'campaign_id', 'item_group_id', 'stat_time_day', 'cost', 'gross_revenue', 'roi', 'orders', 'cost_per_order',
+  'product_click_rate', 'ad_click_rate', 'ad_conversion_rate', 'product_impressions', 'product_clicks',
+  'ad_video_view_rate_2s', 'ad_video_view_rate_6s', 'ad_video_view_rate_p25', 'ad_video_view_rate_p50', 'ad_video_view_rate_p75', 'ad_video_view_rate_p100',
+  'creative_delivery_status', 'currency', 'dimensions', 'dimension', 'metrics', 'metric',
+])
+
+/** raw 只留正式字段里没有的内容；币种固定放在 metrics.currency，查询按这个位置读 */
+export function slimGmvMaxCreativeRaw(raw: Record<string, any>): Record<string, unknown> {
+  const slim: Record<string, unknown> = {}
+  for (const [key, value] of Object.entries(raw)) if (!CREATIVE_RAW_DUPLICATES.has(key)) slim[key] = value
+  const currency = raw.metrics?.currency || raw.metric?.currency || raw.currency
+  if (currency) slim.metrics = { currency }
+  return slim
+}
+
 export function parseGmvMaxCreativeReportRow(
   row: Record<string, any>,
   storeId: string,
@@ -163,7 +180,7 @@ export function parseGmvMaxCreativeReportRow(
     play75Rate: normalizeGmvMaxReportRate(metrics.ad_video_view_rate_p75),
     play100Rate: normalizeGmvMaxReportRate(metrics.ad_video_view_rate_p100),
     status: valueText(metrics.creative_delivery_status || row.creative_delivery_status) || undefined,
-    raw: { ...row, ...dimensions, ...metrics },
+    raw: slimGmvMaxCreativeRaw({ ...row, ...dimensions, ...metrics }),
     syncedAt,
   }
 }

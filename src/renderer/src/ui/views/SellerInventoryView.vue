@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { symbolOfCurrency } from './shops/shopFormat'
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import {
@@ -36,6 +36,7 @@ import type {
 } from '../../../../shared/sellerInventory'
 import type { SiSyncStage } from '../../../../shared/sellerInventory'
 import { friendlyStageError, friendlySyncError } from '../../../../shared/sellerSyncText'
+import { usePageLoader } from '@/lib/pageCache'
 import { useSyncWatcher } from './shops/useSyncWatcher'
 import type { CreatorHubShop } from '../../../../shared/creatorHub'
 import ChCookieDialog from './creator-hub/ChCookieDialog.vue'
@@ -53,9 +54,12 @@ const shopKey = ref('')
 const filter = ref<Filter>('all')
 const keyword = ref('')
 const dailyMetric = ref<'units' | 'amount'>('units')
-const loading = ref(false)
-const dashboard = ref<SiDashboard | null>(null)
-const mappings = ref<SiMappingRow[]>([])
+const { loading, run } = usePageLoader()
+const mappingLoader = usePageLoader()
+const moveLoader = usePageLoader()
+// 只整块替换、不改里面的字段，用浅监听，几百行表格打开快一些
+const dashboard = shallowRef<SiDashboard | null>(null)
+const mappings = shallowRef<SiMappingRow[]>([])
 const mappingDrafts = reactive<Record<string, string>>({})
 const onlyUnmapped = ref(true)
 const moves = ref<SiStockMove[]>([])
@@ -212,28 +216,26 @@ function stageText(job: SiSyncProgress | undefined) {
 }
 
 async function loadDashboard() {
-  loading.value = true
   errorText.value = ''
+  const query = { days: days.value, shopKey: shopKey.value || undefined }
   try {
-    const [next, shopList] = await Promise.all([
-      api.getDashboard({ days: days.value, shopKey: shopKey.value || undefined }),
-      api.listShops(),
-    ])
-    dashboard.value = next
-    allShops.value = shopList
-    Object.assign(settingsForm, next.settings)
-    void markLoaded()
+    const fresh = await run(`inventory:dashboard:${query.shopKey || ''}:${query.days}`, () => Promise.all([api.getDashboard(query), api.listShops()]), ([next, shopList]) => {
+      dashboard.value = next
+      allShops.value = shopList
+      Object.assign(settingsForm, next.settings)
+    })
+    if (fresh) void markLoaded()
   } catch (error) {
     errorText.value = errorMessage(error)
-  } finally {
-    loading.value = false
   }
 }
 
 async function loadMappings() {
   try {
-    mappings.value = await api.listMappings()
-    for (const row of mappings.value) mappingDrafts[row.skuKey] = row.mappedCode || ''
+    await mappingLoader.run('inventory:mappings', () => api.listMappings(), (rows) => {
+      mappings.value = rows
+      for (const row of rows) mappingDrafts[row.skuKey] = row.mappedCode || ''
+    })
   } catch (error) {
     errorText.value = errorMessage(error)
   }
@@ -241,7 +243,7 @@ async function loadMappings() {
 
 async function loadMoves() {
   try {
-    moves.value = await api.listMoves()
+    await moveLoader.run('inventory:moves', () => api.listMoves(), (rows) => { moves.value = rows })
   } catch (error) {
     errorText.value = errorMessage(error)
   }

@@ -33,6 +33,7 @@ import {
   Wallet,
 } from 'lucide-vue-next'
 import { useAiProducerStore } from '@/stores/aiProducer'
+import { usePageLoader } from '@/lib/pageCache'
 import GmvV2Lesson from './GmvV2Lesson.vue'
 import UiSkeleton from '../../UiSkeleton.vue'
 import GmvV2LineChart from './GmvV2LineChart.vue'
@@ -70,8 +71,10 @@ const { t, money, roi, percent, headline, reason, actionText, timingText, change
 const stepsFor = (item: V2Diagnosis) => stepsForCurrency(item, currency.value)
 const ai = useAiProducerStore()
 const workspace = ref<V2Workspace>(emptyWorkspace())
-const busy = ref(false)
+const { loading: busy, run } = usePageLoader()
 const error = ref('')
+/** 屏幕上是哪个店铺的数据；切了店、新的还没到时才变暗，平时后台刷新不闪 */
+const shownStore = ref('')
 const lesson = ref<string | null>(null)
 const marginDraft = ref<Record<string, string>>({})
 const savingMargin = ref(false)
@@ -240,17 +243,20 @@ function deltaTone(tile: Tile) {
 }
 
 async function load() {
-  busy.value = true
   error.value = ''
+  const storeId = props.storeId
   try {
-    workspace.value = (await window.api.tiktokGmvMax.getV2Workspace({ storeId: props.storeId })) as V2Workspace
-    for (const store of workspace.value.stores) {
-      if (marginDraft.value[store.storeId] === undefined) marginDraft.value[store.storeId] = store.marginPercent !== null ? String(store.marginPercent) : ''
-    }
+    await run(`gmv:v2:${storeId}`, () => window.api.tiktokGmvMax.getV2Workspace({ storeId }) as Promise<V2Workspace>, (value) => {
+      workspace.value = value
+      shownStore.value = storeId
+      loaded.value = true
+      for (const store of value.stores) {
+        if (marginDraft.value[store.storeId] === undefined) marginDraft.value[store.storeId] = store.marginPercent !== null ? String(store.marginPercent) : ''
+      }
+    })
   } catch (cause) {
     error.value = friendlyError(cause)
   } finally {
-    busy.value = false
     loaded.value = true
   }
 }
@@ -311,7 +317,7 @@ onMounted(load)
 </script>
 
 <template>
-  <div class="vg-scope gv-viz dash" :class="{ 'is-refreshing': busy && hasData }" data-testid="gmv-v2-today">
+  <div class="vg-scope gv-viz dash" :class="{ 'is-refreshing': hasData && shownStore !== storeId }" data-testid="gmv-v2-today">
     <div v-if="error" class="vg-notice vg-notice--danger" data-testid="gmv-v2-error">{{ error }}</div>
     <div v-if="flash" class="vg-notice vg-notice--accent">{{ flash }}</div>
 

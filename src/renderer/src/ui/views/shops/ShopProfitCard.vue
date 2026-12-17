@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { Calculator, ChevronDown, CircleAlert, LoaderCircle } from 'lucide-vue-next'
 import type { ShopProfit } from '../../../../../shared/shopProfit'
+import { usePageLoader } from '@/lib/pageCache'
 import { change, fmtChange, fmtMoney, fmtNumber, fmtPercent } from './shopFormat'
 
 /** 利润: estimated payout after platform fees, minus product cost and ad spend, per day. */
@@ -13,7 +14,7 @@ const router = useRouter()
 const api = window.api.sellerInventory
 
 const profit = ref<ShopProfit | null>(null)
-const loading = ref(false)
+const { loading, run } = usePageLoader()
 const errorText = ref('')
 const storeDraft = ref('')
 const rateDraft = ref<number | null>(1)
@@ -38,17 +39,20 @@ function money(value: number | undefined, compact = true) {
   return fmtMoney(value, locale.value, props.region, compact)
 }
 
+let shownShop = ''
 async function load() {
-  loading.value = true
+  const query = { shopKey: props.shopKey, days: props.days }
+  if (shownShop !== query.shopKey) profit.value = null
+  shownShop = query.shopKey
   try {
-    profit.value = await api.getShopProfit({ shopKey: props.shopKey, days: props.days })
-    storeDraft.value = profit.value.adLink?.storeId || ''
-    rateDraft.value = profit.value.adLink?.rate ?? 1
-    errorText.value = ''
+    const fresh = await run(`shops:profit:${query.shopKey}:${query.days}`, () => api.getShopProfit(query), (value) => {
+      profit.value = value
+      storeDraft.value = value.adLink?.storeId || ''
+      rateDraft.value = value.adLink?.rate ?? 1
+    })
+    if (fresh) errorText.value = ''
   } catch (error) {
     errorText.value = error instanceof Error ? error.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '') : String(error)
-  } finally {
-    loading.value = false
   }
 }
 

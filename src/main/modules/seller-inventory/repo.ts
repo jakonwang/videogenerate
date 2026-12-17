@@ -82,6 +82,28 @@ let dataVersion = 0
 /** 手工绑定的款号改了：店铺商品要重新认款号 */
 let mappingVersion = 0
 
+/**
+ * 每张表各记一个版本。订单、结算、规格读一次要解析几万行，按表记着：
+ * 同步时只有真的写过的那张表才重新读，别的（商品图指纹、商品修改记录……）写了不影响它们。
+ */
+const tableVersions = new Map<string, number>()
+const WRITE_TABLE = /(?:INTO|UPDATE(?:\s+OR\s+\w+)?|DELETE\s+FROM)\s+(\w+)/i
+export function tableVersion(...tables: string[]) {
+  return tables.map((table) => tableVersions.get(table) || 0).join(':')
+}
+const rowCache = new Map<string, { version: string; value: unknown }>()
+/** 同一份数据会被好几个汇总读：表没变就给同一份，调用方不能改它 */
+function cachedRows<T>(key: string, tables: string[], read: () => T, scope = ''): T {
+  const version = `${scope}|${tableVersion(...tables)}`
+  const hit = rowCache.get(key)
+  if (hit?.version === version) return hit.value as T
+  const value = read()
+  rowCache.delete(key)
+  rowCache.set(key, { version, value })
+  if (rowCache.size > 40) rowCache.delete(rowCache.keys().next().value as string)
+  return value
+}
+
 /** Counts writes: any statement run through `run` changes the data. */
 function tracked(handle: Database): Database {
   // Prepared once per SQL text; preparing on every call showed up in profiles.
@@ -96,8 +118,13 @@ function tracked(handle: Database): Database {
         statements.set(sql, statement)
       }
       const prepared = statement
+      const table = WRITE_TABLE.exec(sql)?.[1] || ''
       return {
-        run: (...params: unknown[]) => { dataVersion += 1; return prepared.run(...params) },
+        run: (...params: unknown[]) => {
+          dataVersion += 1
+          if (table) tableVersions.set(table, (tableVersions.get(table) || 0) + 1)
+          return prepared.run(...params)
+        },
         get: (...params: unknown[]) => prepared.get(...params),
         all: (...params: unknown[]) => prepared.all(...params),
       }
@@ -145,7 +172,14 @@ export function transaction(run: () => void) {
   }
 }
 
+/** 换了数据库（测试、切换数据目录）：按表记的版本不能接着用 */
+let epoch = 0
+
 export const sellerInventoryRepo = {
+  epoch() {
+    return epoch
+  },
+
   version() {
     return dataVersion
   },
@@ -159,6 +193,8 @@ export const sellerInventoryRepo = {
     database?.close?.()
     database = null
     databasePath = ''
+    rowCache.clear()
+    epoch += 1
   },
 
   // ===== Platform SKUs =====
@@ -189,8 +225,8 @@ export const sellerInventoryRepo = {
   },
 
   listPlatformSkus(shopKeys?: string[]): SiPlatformSku[] {
-    const rows = db().prepare('SELECT payload FROM si_platform_skus').all().map((row) => parse<SiPlatformSku>(row))
-    return shopKeys ? rows.filter((row) => shopKeys.includes(row.shopKey)) : rows
+    const rows = cachedRows('platformSkus', ['si_platform_skus'], () => db().prepare('SELECT payload FROM si_platform_skus').all().map((row) => parse<SiPlatformSku>(row)))
+    return shopKeys ? rows.filter((row) => shopKeys.includes(row.shopKey)) : [...rows]
   },
 
   // ===== Orders =====
@@ -319,10 +355,12 @@ export const sellerInventoryRepo = {
   },
 
   listSettlements(shopKey: string, fromPlacedDate?: string): SiSettlement[] {
-    const rows = fromPlacedDate
-      ? db().prepare('SELECT payload FROM si_settlements WHERE shop_key = ? AND placed_date >= ?').all(shopKey, fromPlacedDate)
-      : db().prepare('SELECT payload FROM si_settlements WHERE shop_key = ?').all(shopKey)
-    return rows.map((row) => parse<SiSettlement>(row))
+    return cachedRows(`settlements|${shopKey}|${fromPlacedDate ? 'recent' : 'all'}`, ['si_settlements'], () => {
+      const rows = fromPlacedDate
+        ? db().prepare('SELECT payload FROM si_settlements WHERE shop_key = ? AND placed_date >= ?').all(shopKey, fromPlacedDate)
+        : db().prepare('SELECT payload FROM si_settlements WHERE shop_key = ?').all(shopKey)
+      return rows.map((row) => parse<SiSettlement>(row))
+    }, fromPlacedDate)
   },
 
   // ===== Ad account links (one GMV Max store per shop) =====

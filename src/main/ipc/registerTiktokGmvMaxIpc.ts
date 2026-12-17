@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { existsSync } from 'node:fs'
 import { copyFile, mkdir, readFile, stat } from 'node:fs/promises'
 import { basename, extname, join } from 'node:path'
 import { dialog, type IpcMain } from 'electron'
@@ -8,7 +9,20 @@ import { gmvMaxWorkerClient } from '../modules/tiktok-gmv-max/workerClient'
 import { startGmvMaxAlertMonitor } from '../modules/tiktok-gmv-max/alertMonitor'
 import type { GmvMaxDecisionRuleConfig, GmvMaxListEntry, GmvMaxNotificationConfig, GmvMaxPolicyPreset, GmvMaxProductCost, GmvMaxRuleGroup, GmvMaxStoreCost, GmvMaxSupplementalMetric } from '../modules/tiktok-gmv-max/types'
 
+/** 老库第一次用新版：后台补上页面汇总用的索引（几十万行要几秒，不能在主线程做） */
+async function prepareGmvIndexes() {
+  try {
+    if (!existsSync(join(getAppPaths().dbDir, 'tiktok-gmv-max.sqlite'))) return
+    const { gmvMaxRepo, gmvNeedsCoverIndex } = await import('../modules/tiktok-gmv-max/sqlite')
+    // 没用过投放的不用开后台线程
+    if (gmvNeedsCoverIndex() || gmvMaxRepo.listCampaigns().length) await gmvMaxWorkerClient.call('prepareIndexes')
+  } catch (error) {
+    console.warn('[gmv-max] preparing indexes failed', error instanceof Error ? error.message : error)
+  }
+}
+
 export function registerTiktokGmvMaxIpc(ipcMain: IpcMain) {
+  setTimeout(() => { void prepareGmvIndexes() }, 5_000).unref?.()
   ipcMain.handle('plugin:tiktokGmvMax:getDashboard', async (_event, payload?: { startDate?: string; endDate?: string; includeCreativeMetrics?: boolean }) => {
     // Desktop alerts start once GMV MAX has been opened, so users who never use it do not pay for the worker.
     startGmvMaxAlertMonitor()

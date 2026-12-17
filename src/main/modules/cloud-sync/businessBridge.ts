@@ -104,10 +104,17 @@ export function isEmptyBusinessDigest(digest: SyncBusinessDigest) {
   return !digest.insights && !digest.creators && !digest.creative && !digest.shops
 }
 
+/** 同步每分钟跑一次，达人数据要整份重算（约 0.1 秒、在主线程）：最多 5 分钟算一次 */
+const CREATORS_REFRESH_MS = 5 * 60_000
+let creatorsCache: { at: number; value: any } | null = null
+
 /** 默认数据源：按需加载电脑端各模块（只在需要时才加载） */
 export const DEFAULT_BUSINESS_SOURCES: BusinessSources = {
   insights: async () => (await import('../content-hub/service')).contentHubService.insights(7),
-  creators: async () => (await import('../tiktok-creator-hub/service')).creatorHubService.getOverview() as any,
+  creators: async () => {
+    if (!creatorsCache || Date.now() - creatorsCache.at > CREATORS_REFRESH_MS) creatorsCache = { at: Date.now(), value: (await import('../tiktok-creator-hub/service')).creatorHubService.getOverview() }
+    return creatorsCache.value
+  },
   creative: async () => (await import('../tiktok-creative-studio/service')).tiktokCreativeStudioService.listSummary() as any,
   shops: async () => (await import('../seller-inventory/service')).sellerInventoryService.businessDigest(),
 }

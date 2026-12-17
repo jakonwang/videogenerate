@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { AlertTriangle, ArrowDownRight, ArrowUpRight, Bell, Building2, CheckCircle2, ChevronRight, LoaderCircle, RefreshCcw } from 'lucide-vue-next'
+import { usePageLoader } from '@/lib/pageCache'
 import UiSkeleton from '@/ui/components/UiSkeleton.vue'
 import type { ShopCard, ShopsOverview, SiSyncProgress, SiSyncStage } from '../../../../shared/sellerInventory'
 import ShopAccountsPanel from './shops/ShopAccountsPanel.vue'
@@ -44,7 +45,7 @@ async function loadGoods() {
   if (!window.api.storeProducts) return
   goods.value = new Map((await window.api.storeProducts.shops().catch(() => [])).map((shop) => [shop.shopKey, shop]))
 }
-const loading = ref(false)
+const { loading, run } = usePageLoader()
 const errorText = ref('')
 const notice = ref<{ tone: 'accent' | 'warning' | 'danger'; text: string } | null>(null)
 const reportOpen = ref(false)
@@ -144,16 +145,13 @@ function alertTone(alert: ShopCard['alerts'][number]) {
 }
 
 async function load() {
-  loading.value = true
   try {
-    overview.value = await api.getShopsOverview()
+    if (!await run('shops:overview', () => api.getShopsOverview(), (value) => { overview.value = value })) return
     void loadGoods()
     errorText.value = ''
     void markLoaded()
   } catch (error) {
     errorText.value = friendlySyncError(error, locale.value)
-  } finally {
-    loading.value = false
   }
 }
 
