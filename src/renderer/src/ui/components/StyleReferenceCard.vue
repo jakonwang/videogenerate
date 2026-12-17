@@ -158,7 +158,7 @@ async function pickVideo() {
 .sr-bare { display: grid; gap: 10px; }
 .sr-bare .sr-drop { display: flex; gap: 14px; align-items: center; width: 100%; padding: 18px; border: 1px solid var(--theme-border); border-radius: 10px; background: var(--theme-panel-soft); color: var(--theme-text); text-align: left; cursor: pointer; }
 .sr-bare .sr-drop:hover { border-color: var(--theme-border-control); }
-.sr-bare .sr-drop .ts-dropzone__icon { display: inline-flex; color: var(--theme-text-muted); }
+.sr-bare .sr-drop .ts-dropzone__icon { display: grid; place-items: center; color: var(--theme-text-muted); }
 .sr-bare .sr-drop .ts-dropzone__copy { display: flex; flex-direction: column; gap: 3px; }
 .sr-bare .sr-drop strong { font-size: 13px; font-weight: 600; }
 .sr-bare .sr-drop small { color: var(--theme-text-muted); font-size: 12px; }
