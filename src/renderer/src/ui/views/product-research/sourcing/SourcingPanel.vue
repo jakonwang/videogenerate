@@ -1,43 +1,54 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
-import { Plus, Sparkles, Trash2 } from 'lucide-vue-next'
-import type { SourcingRun } from '../../../../../../shared/sourcingPick'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
+import { runStage, type SourcingRun } from '../../../../../../shared/sourcingPick'
 import SourcingNew from './SourcingNew.vue'
 import SourcingResult from './SourcingResult.vue'
+import SourcingRuns from './SourcingRuns.vue'
 import SourcingCostBar from './SourcingCostBar.vue'
 import PrConfirmDialog from '../PrConfirmDialog.vue'
+import PrPromptDialog from '../PrPromptDialog.vue'
 import './sourcing.css'
 import { sourcingIntent } from './sourcingIntent'
 
 const emit = defineEmits<{ notify: [text: string, tone: 'info' | 'success' | 'error'] }>()
 
+const api = window.api.sourcingPick
+const router = useRouter()
 const mode = ref<'list' | 'new' | 'run'>('list')
 const runId = ref('')
+const pickedOnly = ref(false)
 const runs = ref<SourcingRun[]>([])
 const loaded = ref(false)
-const removing = ref<SourcingRun | null>(null)
+const removing = ref<SourcingRun[]>([])
 const removeBusy = ref(false)
+const renaming = ref<SourcingRun | null>(null)
+const busyId = ref('')
 const costTick = ref(0)
-const yuan = (fen: number) => `¥${(fen / 100).toFixed(2)}`
-
-const STATUS: Record<SourcingRun['status'], { label: string; tone: string }> = {
-  reading: { label: '读取货源', tone: 'blue' },
-  filtering: { label: '预筛中', tone: 'blue' },
-  scoring: { label: 'AI 评分中', tone: 'blue' },
-  done: { label: '已完成', tone: 'green' },
-  failed: { label: '失败', tone: 'red' },
-  cancelled: { label: '已停止', tone: 'amber' },
-  interrupted: { label: '未跑完', tone: 'amber' },
-}
+const errorText = (error: unknown) => (error instanceof Error ? error.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '') : String(error))
 
 async function loadRuns() {
-  runs.value = await window.api.sourcingPick.listRuns()
+  runs.value = await api.listRuns()
   if ((!loaded.value && !runs.value.length) || sourcingIntent.value) mode.value = 'new'
   loaded.value = true
 }
 
-function open(id: string) {
+// 有正在挑的就隔几秒刷新一次进度
+const anyRunning = computed(() => mode.value === 'list' && runs.value.some((run) => runStage(run) === 'running'))
+let timer: ReturnType<typeof setInterval> | null = null
+function stopTimer() {
+  if (timer) clearInterval(timer)
+  timer = null
+}
+watch(anyRunning, (value) => {
+  stopTimer()
+  if (value) timer = setInterval(() => void loadRuns().catch(() => undefined), 3000)
+})
+onBeforeUnmount(stopTimer)
+
+function open(id: string, onlyPicked = false) {
   runId.value = id
+  pickedOnly.value = onlyPicked
   mode.value = 'run'
 }
 
@@ -46,66 +57,112 @@ async function back() {
   await loadRuns()
 }
 
-async function confirmRemove() {
-  if (!removing.value) return
-  removeBusy.value = true
+async function act(run: SourcingRun, task: () => Promise<void>) {
+  if (busyId.value) return
+  busyId.value = run.id
   try {
-    await window.api.sourcingPick.removeRun(removing.value.id)
-    removing.value = null
-    await loadRuns()
+    await task()
+  } catch (error) {
+    emit('notify', errorText(error), 'error')
   } finally {
-    removeBusy.value = false
+    busyId.value = ''
   }
 }
+
+const resume = (run: SourcingRun) => act(run, async () => {
+  await api.resume(run.id)
+  open(run.id)
+})
+
+const exportRun = (run: SourcingRun) => act(run, async () => {
+  emit('notify', '正在导出，取高清图约 1 分钟', 'info')
+  const file = await api.exportExcel(run.id)
+  const saved = await window.api.saveFileAs({ sourcePath: file.path, defaultFileName: file.fileName, title: '导出带图 Excel' })
+  if (saved?.ok) emit('notify', `已导出 ${file.count} 款`, 'success')
+})
+
+const addToScheme = (run: SourcingRun) => act(run, async () => {
+  const result = await api.addToResearch(run.id)
+  emit('notify', `已建选品方案，${result.count} 款进入「确定商品」`, 'success')
+  void router.push({ name: 'product-research-detail', params: { schemeId: result.schemeId } })
+})
+
+/** 照这次再挑一次：带上同一份画像和货源，用户改完再点「读取」，这一步不花钱 */
+const again = (run: SourcingRun) => act(run, async () => {
+  const profiles = await api.listProfiles()
+  if (!profiles.some((item) => item.id === run.profileId)) emit('notify', '原来的画像已经删了，请先选一份画像', 'info')
+  const isFile = run.source.kind === 'excel' || run.source.options?.mode === 'image'
+  sourcingIntent.value = { keyword: isFile ? '' : run.source.input, at: Date.now(), kind: run.source.kind, profileId: run.profileId, limit: run.source.options?.limit, origin: run.origin }
+  mode.value = 'new'
+})
+
+async function rename(name: string) {
+  const run = renaming.value
+  renaming.value = null
+  if (!run || name === run.name) return
+  await act(run, async () => {
+    await api.renameRun(run.id, name)
+    await loadRuns()
+  })
+}
+
+async function confirmRemove() {
+  if (!removing.value.length) return
+  removeBusy.value = true
+  try {
+    for (const run of removing.value) await api.removeRun(run.id)
+  } catch (error) {
+    emit('notify', errorText(error), 'error')
+  } finally {
+    removing.value = []
+    removeBusy.value = false
+    await loadRuns()
+  }
+}
+const removeMessage = computed(() => (removing.value.length > 1
+  ? `这 ${removing.value.length} 次挑款的评分结果和下载的图片会一起删掉，不能恢复；画像不受影响。`
+  : `「${removing.value[0]?.name || ''}」的评分结果和下载的图片会一起删掉，不能恢复；画像不受影响。`))
 
 onMounted(() => void loadRuns())
 </script>
 
 <template>
   <div class="sp" data-testid="sp-panel">
-    <SourcingCostBar :tick="costTick" />
-    <template v-if="mode === 'list'">
-      <div class="sp-bar">
-        <div>
-          <b style="font-size: 15px">爆款找货</b>
-          <div class="sp-muted">给几张卖得好的图，AI 去货源里找像它、又便宜的款，打分后录入系统</div>
-        </div>
-        <div class="sp-bar__r"><button class="prd-btn prd-btn--primary" data-testid="sp-new" @click="mode = 'new'"><Plus :size="15" />新建挑款</button></div>
-      </div>
-      <section class="sp-card">
-        <header class="sp-card__head"><span class="sp-card__icon"><Sparkles :size="15" /></span><h3>挑款记录</h3><span class="sp-muted">{{ runs.length }} 次</span></header>
-        <div v-if="!runs.length" class="sp-muted" style="padding: 40px; text-align: center">还没有挑过款，点右上角「新建挑款」</div>
-        <div v-else class="sp-runs">
-          <div v-for="run in runs" :key="run.id" class="sp-run" data-testid="sp-run" @click="open(run.id)">
-            <div class="sp-run__thumbs"><img v-if="run.profile.sampleImages[0]" :src="`vg://file?path=${encodeURIComponent(run.profile.sampleImages[0])}`" alt="" /><Sparkles v-else :size="16" /></div>
-            <div style="min-width: 0"><b>{{ run.name }}<span v-if="run.origin" class="sp-from" :title="run.origin.label">竞店拆解</span></b><small>{{ run.source.label }}</small></div>
-            <div><span class="prd-pill" :class="`prd-pill--${STATUS[run.status].tone}`">{{ STATUS[run.status].label }}</span></div>
-            <div><b>{{ run.picked }}<small> / {{ run.total }} 款</small></b><small>入选 / 扫描</small></div>
-            <div><b>{{ run.dataCost?.fen ? yuan(run.dataCost.fen) : '—' }}</b><small>数据费用</small></div>
-            <small>{{ new Date(run.createdAt).toLocaleString() }}</small>
-            <button class="prd-icon-btn prd-icon-btn--danger" title="删除" @click.stop="removing = run"><Trash2 :size="14" /></button>
-          </div>
-        </div>
-      </section>
-    </template>
+    <SourcingRuns
+      v-if="mode === 'list'"
+      :runs="runs"
+      :busy-id="busyId"
+      @create="mode = 'new'"
+      @open="(run, onlyPicked) => open(run.id, onlyPicked)"
+      @resume="resume"
+      @again="again"
+      @rename="renaming = $event"
+      @export="exportRun"
+      @scheme="addToScheme"
+      @remove="removing = $event"
+    >
+      <template #cost><SourcingCostBar :tick="costTick" /></template>
+    </SourcingRuns>
 
     <template v-else-if="mode === 'new'">
       <div class="sp-bar">
         <button v-if="runs.length" class="prd-btn prd-btn--ghost prd-btn--sm" @click="back">← 挑款记录</button>
         <div><b style="font-size: 15px">新建挑款</b><div class="sp-muted">告诉系统什么样的款好卖 + 给一个货源，一屏填完就能开始</div></div>
+        <div class="sp-bar__r"><SourcingCostBar :tick="costTick" /></div>
       </div>
       <SourcingNew @started="open" @spent="costTick++" @notify="(text, tone) => emit('notify', text, tone)" />
     </template>
 
-    <SourcingResult v-else :key="runId" :run-id="runId" @spent="costTick++" @back="back" @notify="(text, tone) => emit('notify', text, tone)" />
+    <SourcingResult v-else :key="runId" :run-id="runId" :picked-only="pickedOnly" @spent="costTick++" @back="back" @notify="(text, tone) => emit('notify', text, tone)" />
 
+    <PrPromptDialog :open="!!renaming" title="改名" label="名称" :initial-value="renaming?.name || ''" confirm-text="保存" @close="renaming = null" @confirm="rename" />
     <PrConfirmDialog
-      :open="!!removing"
-      title="删除挑款记录"
-      :message="`「${removing?.name || ''}」的评分结果和下载的图片会一起删掉，画像不受影响。`"
+      :open="!!removing.length"
+      :title="removing.length > 1 ? `删除 ${removing.length} 次挑款记录` : '删除挑款记录'"
+      :message="removeMessage"
       confirm-text="删除"
       :busy="removeBusy"
-      @close="removing = null"
+      @close="removing = []"
       @confirm="confirmRemove"
     />
   </div>

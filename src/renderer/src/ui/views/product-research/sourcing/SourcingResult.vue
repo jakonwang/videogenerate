@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import {
-  AlertCircle, ArrowLeft, Check, Coins, DatabaseZap, Download, Factory, Filter, Layers, Link2, Loader2, Package, Play, RotateCcw, ScanLine, Square, Star, Trophy, Upload,
+  AlertCircle, ArrowLeft, Check, DatabaseZap, Download, Factory, Filter, Link2, Loader2, Package, Play, RotateCcw, Square, Star, Trophy, Upload,
 } from 'lucide-vue-next'
 import {
   API_SOURCE_PAGE,
@@ -14,16 +14,16 @@ import {
   type SourcingRunDetail,
 } from '../../../../../../shared/sourcingPick'
 import PrPager from '../PrPager.vue'
-import SourcingStepper, { type SourcingStep } from './SourcingStepper.vue'
+import { SOURCE_STYLE, runTitle } from './sourceStyle'
 
-const props = defineProps<{ runId: string }>()
+const props = defineProps<{ runId: string; pickedOnly?: boolean }>()
 const emit = defineEmits<{ back: []; notify: [text: string, tone: 'info' | 'success' | 'error']; spent: [] }>()
 
 const api = window.api.sourcingPick
 const router = useRouter()
 const detail = ref<SourcingRunDetail | null>(null)
 const busy = ref('')
-const view = ref<'all' | 'picked' | 'unpicked' | 'rejected'>('all')
+const view = ref<'all' | 'picked' | 'unpicked' | 'rejected'>(props.pickedOnly ? 'picked' : 'all')
 const sortKey = ref<'score' | 'priceAsc' | 'priceDesc' | 'sales'>('score')
 const categories = ref<string[]>([])
 const factories = ref<string[]>([])
@@ -84,7 +84,6 @@ const pickedCost = computed(() => pickedItems.value.reduce((sum, item) => sum + 
 const avgPicked = computed(() => (pickedItems.value.length ? Math.round(pickedItems.value.reduce((sum, item) => sum + (item.score || 0), 0) / pickedItems.value.length) : 0))
 /** 没下到商品图而被淘汰的款：结束后也给个入口再下一次（图片地址失效、网络抖动都会这样） */
 const noImageCount = computed(() => items.value.filter((item) => item.rejected === 'noimage').length)
-const hardRejected = computed(() => items.value.filter((item) => item.rejected && item.rejected !== 'duplicate').length)
 
 const categoryCounts = computed(() => {
   const counts = new Map<string, number>()
@@ -239,33 +238,18 @@ const progress = computed(() => {
   return r.toScore ? Math.round(15 + 85 * (r.scored / r.toScore)) : 100
 })
 
-const STAGES = ['reading', 'filtering', 'scoring', 'done'] as const
-const steps = computed<SourcingStep[]>(() => {
+/** 标题下面一行：这次从多少款里挑的、花了多少 */
+const facts = computed(() => {
   const r = run.value
   if (!r) return []
-  const stopped = r.status === 'failed' || r.status === 'cancelled' || r.status === 'interrupted'
-  // 停下来时算停在哪一步：有评分进度就是评分，读到了商品就是预筛，否则是读取
-  const at = r.status === 'done' ? 3 : stopped ? (r.scored > 0 || r.toScore > 0 ? 2 : r.total > 0 ? 1 : 0) : STAGES.indexOf(r.status as (typeof STAGES)[number])
-  const state = (index: number): SourcingStep['state'] => {
-    if (index < at || (r.status === 'done' && index === 3)) return 'done'
-    if (index > at) return 'todo'
-    if (stopped) return 'error'
-    return 'running'
-  }
-  const stopText = r.status === 'failed' ? '出错了' : r.status === 'cancelled' ? '已停止' : '软件关闭时中断'
-  const rejected = r.rejected
   return [
-    { title: '读取货源', state: state(0), detail: at > 0 ? `${r.source.label} · ${r.total} 款${r.dataCost?.fen ? ` · ${yuan(r.dataCost.fen)}` : ''}` : state(0) === 'error' ? stopText : '正在读取表格和图片…' },
-    { title: '免费预筛', state: state(1), detail: at > 1 ? `淘汰 ${rejected} 款 · 同款合并 ${r.groups} 组` : at === 1 ? (stopped ? stopText : '按单价、厂家、同图筛选…') : '单价、厂家、同图合并' },
-    {
-      title: 'AI 评分',
-      state: state(2),
-      detail: at > 2 ? `已评 ${r.scored} 款 · AI 调用 ${r.aiCalls} 次` : at === 2 ? (stopped ? `${stopText} · 已评 ${r.scored}/${r.toScore}` : `已评 ${r.scored} / ${r.toScore} 款`) : '按爆款画像逐款打分',
-      progress: r.toScore ? Math.round((r.scored / r.toScore) * 100) : 0,
-    },
-    { title: '挑选导出', state: r.status === 'done' ? (pickedItems.value.length ? 'done' : 'active') : 'todo', detail: r.status === 'done' ? (pickedItems.value.length ? `已入选 ${pickedItems.value.length} 款` : '取前 N 款，再导出或回写') : '评分完成后挑选' },
-  ]
+    new Date(r.createdAt).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }),
+    r.total ? `扫描 ${r.total} 款` : '',
+    r.groups ? `同款合并 ${r.groups} 组` : '',
+    r.scored ? `评分 ${r.scored} 款` : '',
+  ].filter(Boolean)
 })
+const techNote = computed(() => [run.value?.aiCalls ? `AI 调用 ${run.value.aiCalls} 次` : '', run.value?.model || '', dataCostText.value].filter(Boolean).join(' · '))
 
 onMounted(async () => {
   await load()
@@ -278,11 +262,15 @@ onBeforeUnmount(() => {
 
 <template>
   <div v-if="run" class="sp" data-testid="sp-result">
-    <div class="sp-bar">
-      <button class="prd-btn prd-btn--ghost prd-btn--sm" @click="emit('back')"><ArrowLeft :size="14" />挑款记录</button>
-      <div>
-        <b style="font-size: 16px">{{ run.name }}<span v-if="run.origin" class="sp-from" :title="run.origin.label">竞店拆解</span></b>
-        <div class="sp-muted">{{ run.source.label }} · {{ run.total }} 款 · {{ new Date(run.createdAt).toLocaleString() }}{{ run.aiCalls ? ` · AI 调用 ${run.aiCalls} 次` : '' }}<template v-if="dataCostText"> · <span class="sp-datacost" data-testid="sp-run-datacost">{{ dataCostText }}</span></template>{{ run.model ? ` · ${run.model}` : '' }}</div>
+    <div class="sp-head">
+      <button class="prd-btn prd-btn--outline prd-btn--sm" @click="emit('back')"><ArrowLeft :size="14" />挑款记录</button>
+      <div class="sp-head__text">
+        <b><span :title="run.name">{{ runTitle(run) }}</span><span v-if="run.origin" class="sp-from" :title="run.origin.label">竞店拆解</span></b>
+        <div class="sp-head__facts">
+          <i :style="{ background: SOURCE_STYLE[run.source.kind]?.color }">{{ SOURCE_STYLE[run.source.kind]?.mark }}</i>
+          <span class="sp-head__source" :title="run.source.label">{{ run.source.label }}</span>
+          <span :title="techNote">{{ facts.join(' · ') }}<template v-if="run.dataCost?.calls"> · <span data-testid="sp-run-datacost">数据费 {{ yuan(run.dataCost.fen) }}</span></template></span>
+        </div>
       </div>
       <div class="sp-bar__r">
         <button class="prd-btn prd-btn--outline" :disabled="!!busy || !scoredItems.length" data-testid="sp-export" @click="exportExcel"><Loader2 v-if="busy === 'export'" :size="14" class="prd-spin" /><Download v-else :size="14" />{{ busy === 'export' ? '正在取高清图，约 1 分钟' : '导出带图 Excel' }}</button>
@@ -291,8 +279,6 @@ onBeforeUnmount(() => {
         <button class="prd-btn prd-btn--primary" :disabled="!!busy || !pickedItems.length" @click="addToResearch"><Package :size="14" />入选款加入选品</button>
       </div>
     </div>
-
-    <SourcingStepper :steps="steps" />
 
     <div v-if="running || run.status !== 'done' || run.error || noImageCount" class="sp-progress" :class="{ 'is-error': run.status === 'failed' }" data-testid="sp-progress">
       <Loader2 v-if="running" :size="16" class="prd-spin" /><AlertCircle v-else :size="16" />
@@ -307,32 +293,6 @@ onBeforeUnmount(() => {
     <div v-if="run.readGaps && !running" class="sp-progress" data-testid="sp-read-gaps">
       <AlertCircle :size="16" />
       <span>货源没读全：<template v-if="run.readGaps.pages">有 {{ run.readGaps.pages }} 页（约 {{ run.readGaps.items }} 款）平台一直采集失败</template><template v-if="run.readGaps.pages && run.readGaps.entries.length">；</template><template v-if="run.readGaps.entries.length">{{ run.readGaps.entries.length }} 项没读全（{{ run.readGaps.entries.join('；') }}）</template>。读不到的不收费，过一会儿点右上角「补读货源」可以补上</span>
-    </div>
-
-    <div class="sp-kpis">
-      <div class="sp-kpi" style="--sp-c: var(--prd-blue)">
-        <span class="sp-kpi__icon"><ScanLine :size="18" /></span>
-        <div style="flex: 1; min-width: 0">
-          <small>扫描商品</small><b>{{ run.total }}</b>
-          <div class="sp-funnel">
-            <i :style="{ width: `${run.total ? (hardRejected / run.total) * 100 : 0}%`, background: 'var(--theme-text-muted)' }" />
-            <i :style="{ width: `${run.total ? (run.toScore / run.total) * 100 : 0}%`, background: 'var(--prd-blue)' }" />
-          </div>
-          <p>预筛淘汰 {{ hardRejected }} · AI 评分 {{ run.scored }}/{{ run.toScore }}</p>
-        </div>
-      </div>
-      <div class="sp-kpi" style="--sp-c: var(--prd-violet)">
-        <span class="sp-kpi__icon"><Layers :size="18" /></span>
-        <div><small>同款合并</small><b>{{ run.groups }}<em>组</em></b><p>同图不同价，默认留最便宜</p></div>
-      </div>
-      <div class="sp-kpi" style="--sp-c: var(--prd-green)">
-        <span class="sp-kpi__icon"><Star :size="18" /></span>
-        <div><small>已入选</small><b>{{ pickedItems.length }}<em>款</em></b><p>{{ pickedItems.length ? `平均 ${avgPicked} 分 · 共 ${pickedItems.length * run.profile.quantity} 个` : '勾选卡片或「取前 N 款」' }}</p></div>
-      </div>
-      <div class="sp-kpi" style="--sp-c: var(--prd-amber)">
-        <span class="sp-kpi__icon"><Coins :size="18" /></span>
-        <div><small>预计采购</small><b>¥{{ money(pickedCost) }}</b><p>{{ pickedItems.length ? `每款 ${run.profile.quantity} 个 · 均价 ¥${money(pickedCost / pickedItems.length / run.profile.quantity)}` : '—' }}</p></div>
-      </div>
     </div>
 
     <div class="sp-result">
@@ -389,7 +349,7 @@ onBeforeUnmount(() => {
           </div>
         </div>
         <div v-if="pickedItems.length" class="sp-selbar">
-          <Check :size="14" style="color: var(--theme-accent)" />已入选 <b>{{ pickedItems.length }}</b> 款 · 每款 {{ run.profile.quantity }} 个 · 合计 <b>¥{{ money(pickedCost) }}</b>
+          <Check :size="14" style="color: var(--theme-accent)" />已入选 <b>{{ pickedItems.length }}</b> 款 <span class="sp-muted">平均 {{ avgPicked }} 分 · 每款 {{ run.profile.quantity }} 个 · 均价 ¥{{ money(pickedCost / pickedItems.length / run.profile.quantity) }}</span> 预计采购 <b>¥{{ money(pickedCost) }}</b>
           <button class="prd-btn prd-btn--ghost prd-btn--sm" style="margin-left: auto" :disabled="!!busy" @click="clearPicked">清空入选</button>
         </div>
 

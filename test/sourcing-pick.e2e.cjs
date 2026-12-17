@@ -181,7 +181,7 @@ async function main() {
   let app
   try {
     app = await electron.launch({
-      args: ['.'],
+      args: [process.env.VG_E2E_MAIN || '.'],
       cwd: repo,
       env: { ...process.env, VIDEOGENERATE_USER_DATA_DIR: root, VIDEOGENERATE_DATA_DIR: dataDir, KLIPMILL_FEISHU_API: `http://127.0.0.1:${mock.port}/open-apis`, KLIPMILL_JUSTONE_TOKEN: 'jo-test', KLIPMILL_JUSTONE_API: `http://127.0.0.1:${mock.port}` },
     })
@@ -305,7 +305,38 @@ async function main() {
     await page.evaluate(() => { window.location.hash = '#/product-research' })
     await page.locator('[data-testid="pr-tab-sourcing"]').click()
     await page.locator('[data-testid="sp-run"]').first().waitFor()
+    const row = page.locator('[data-testid="sp-run"]').first()
+    assert.match(await row.innerText(), /已选 5 款，已进选品方案/)
+    assert.equal(await row.locator('.spr-thumbs img').count(), 4)
     await page.screenshot({ path: join(shots, '04-runs.png') })
+    // 费用收成一个小按钮，点开看明细
+    await page.locator('[data-testid="sp-costbar"]').click()
+    await page.locator('[data-testid="sp-cost-today"]').waitFor()
+    await page.screenshot({ path: join(shots, '04-cost.png') })
+    await page.locator('.sp-fee__mask').click()
+    // 「看已选」直接到入选的款
+    await page.locator('[data-testid="sp-run-picked"]').click()
+    await page.locator('[data-testid="sp-item"]').nth(4).waitFor()
+    assert.equal(await page.locator('[data-testid="sp-item"]').count(), 5)
+    await page.getByRole('button', { name: '挑款记录', exact: true }).click()
+    // 照这次再挑一次：画像和货源都带过来，不自动读
+    const more = async (name) => {
+      await page.locator('[data-testid="sp-run-more"]').first().click()
+      await page.locator(`[data-testid="${name}"]`).click()
+    }
+    await more('sp-run-again')
+    await page.waitForFunction(() => /AppRing/.test(document.querySelector('[data-testid="sp-feishu-url"]')?.value || ''))
+    assert.equal(await page.getByPlaceholder('画像名称，如：越南戒指爆款').inputValue(), '越南戒指爆款')
+    await page.getByRole('button', { name: '← 挑款记录' }).click()
+    // 改名、搜索
+    await more('sp-run-rename')
+    await page.locator('.prd-dialog input').fill('秋季小戒指')
+    await page.locator('.prd-dialog').getByRole('button', { name: '保存' }).click()
+    await page.locator('[data-testid="sp-run"]', { hasText: '秋季小戒指' }).waitFor()
+    await page.locator('[data-testid="sp-run-search"]').fill('没有这个')
+    await page.getByText('没有符合条件的记录').waitFor()
+    await page.getByRole('button', { name: '看全部' }).click()
+    assert.equal(await page.locator('[data-testid="sp-run"]').count(), 1)
     assert.ok(existsSync(file.path))
 
     // 10. 爆款参考：从抖音电商按销量挑样图（按次计费，显示花费）
@@ -356,7 +387,6 @@ async function main() {
     const detail1688 = await page.evaluate((id) => window.api.sourcingPick.getRun(id), run1688.id)
     assert.ok(detail1688.items.every((item) => item.sales !== undefined && item.url && item.factory.startsWith('义乌饰品厂')))
     await page.locator('[data-testid="sp-run-datacost"]', { hasText: '¥0.50' }).waitFor()
-    await page.locator('[data-testid="sp-costbar"]', { hasText: '¥0.95' }).waitFor({ timeout: 5000 })
     await page.locator('.sp-sales').first().waitFor()
     await page.screenshot({ path: join(shots, '07-1688-result.png'), fullPage: true })
     const usage = await page.evaluate(() => window.api.sourcingPick.dataUsage())
@@ -449,6 +479,22 @@ async function main() {
     assert.equal(cut.total, 40, '前 2 页 40 款留下')
     assert.match(cut.readGaps?.entries?.[0] || '', /读到 40 款后停了，点数不足/)
     mock.calls.cutAt = 0
+
+    // ===== 记录列表：没跑完的单独一类；批量删除 =====
+    await page.evaluate(() => { window.location.hash = '#/' })
+    await page.evaluate(() => { window.location.hash = '#/product-research' })
+    await page.locator('[data-testid="pr-tab-sourcing"]').click()
+    await page.locator('[data-testid="sp-stage-stopped"]').click()
+    const stoppedRow = page.locator('[data-testid="sp-run"]').first()
+    await stoppedRow.locator('[data-testid="sp-run-resume"]').waitFor()
+    await page.locator('[data-testid="sp-run-select"]').click()
+    await page.getByText('全选', { exact: true }).click()
+    const gone = await page.locator('[data-testid="sp-run"]').count()
+    const total = (await page.evaluate(() => window.api.sourcingPick.listRuns())).length
+    await page.locator('[data-testid="sp-run-remove-many"]').click()
+    await page.locator('.prd-dialog').getByRole('button', { name: '删除', exact: true }).click()
+    await page.locator('.prd-dialog').waitFor({ state: 'detached' })
+    assert.equal((await page.evaluate(() => window.api.sourcingPick.listRuns())).length, total - gone)
     assert.deepEqual(errors, [])
     console.log('sourcing-pick e2e ok', shots)
   } catch (error) {

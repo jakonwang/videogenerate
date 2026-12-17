@@ -200,12 +200,12 @@ export const competitorRadar = {
     return this.state()
   },
 
-  /** 拉一遍所有竞品，返回这次新发现的爆款 */
-  async refresh() {
+  /** 拉一遍所有竞品，返回这次新发现的爆款；给了 handle 就只重读这一个（失败后重试） */
+  async refresh(handle?: string) {
     refreshing ||= (async () => {
       try {
         const now = deps.now()
-        const competitors = (await store.read()).competitors
+        const competitors = (await store.read()).competitors.filter((item) => !handle || item.handle === handle)
         const fresh: RadarBreakout[] = []
         for (const competitor of competitors) {
           try {
@@ -233,7 +233,7 @@ export const competitorRadar = {
           }
         }
         await mutate((db) => {
-          db.lastRunAt = now
+          if (!handle) db.lastRunAt = now
           const cutoff = now - KEEP_VIDEO_DAYS * 86_400_000
           for (const [id, video] of Object.entries(db.videos)) if (video.createdAt < cutoff) delete db.videos[id]
         })

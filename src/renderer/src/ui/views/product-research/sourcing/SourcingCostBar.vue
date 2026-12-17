@@ -1,12 +1,15 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { Coins, Database, Zap } from 'lucide-vue-next'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { ChevronDown, Database } from 'lucide-vue-next'
+import { vFloatMenu } from '../floatMenu'
 
-/** 页面顶部的电商数据费用：今天 / 本月花了多少、扣了多少点、缓存省了几次 */
-const props = withDefaults(defineProps<{ tick: number; title?: string; note?: string }>(), { title: '电商数据费用', note: '1688 每页 20 款约 ¥0.10，抖音搜索每页约 ¥0.25，24 小时内重复读取免费' })
+/** 电商数据费用：平时只是一个小按钮（本月花了多少），点开看今天、次数、扣点、缓存和单价 */
+const props = withDefaults(defineProps<{ tick: number; title?: string; note?: string }>(), { title: '数据费', note: '1688 每页 20 款约 ¥0.10，抖音搜索每页约 ¥0.25，24 小时内重复读取免费' })
 
 type Usage = Awaited<ReturnType<typeof window.api.sourcingPick.dataUsage>>
 const usage = ref<Usage | null>(null)
+const open = ref(false)
+const sum = computed(() => usage.value && (usage.value.account || usage.value.local))
 let timer: ReturnType<typeof setInterval> | null = null
 
 const yuan = (fen: number) => `¥${(fen / 100).toFixed(2)}`
@@ -33,16 +36,24 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div v-if="usage" class="sp-costbar" data-testid="sp-costbar">
-    <span class="sp-costbar__icon"><Database :size="15" /></span>
-    <span class="sp-costbar__title">{{ title }}</span>
-    <template v-if="usage.ready">
-      <span class="sp-costbar__item">今天 <b data-testid="sp-cost-today">{{ yuan((usage.account || usage.local).today.fen) }}</b><small>{{ (usage.account || usage.local).today.calls }} 次</small></span>
-      <span class="sp-costbar__item">本月 <b>{{ yuan((usage.account || usage.local).month.fen) }}</b><small>{{ (usage.account || usage.local).month.calls }} 次</small></span>
-      <span v-if="(usage.account || usage.local).month.points" class="sp-costbar__item"><Coins :size="13" />扣 <b>{{ (usage.account || usage.local).month.points }}</b> 点</span>
-      <span v-if="(usage.account || usage.local).month.cached" class="sp-costbar__item sp-costbar__item--save"><Zap :size="13" />缓存免费 {{ (usage.account || usage.local).month.cached }} 次</span>
-      <span class="sp-costbar__hint">{{ usage.loggedIn ? '账号合计（含其他设备）' : '本机统计' }} · {{ note }}</span>
+  <div v-if="usage && sum" class="sp-fee">
+    <button type="button" class="sp-fee__btn" :aria-expanded="open" data-testid="sp-costbar" @click="open = !open">
+      <Database :size="13" />{{ title }}<template v-if="usage.ready">&nbsp;本月 <b>{{ yuan(sum.month.fen) }}</b></template><ChevronDown :size="13" />
+    </button>
+    <template v-if="open">
+      <div class="sp-fee__mask" @click="open = false" />
+      <div v-float-menu class="sp-fee__pop" data-testid="sp-cost-pop">
+        <template v-if="usage.ready">
+          <dl>
+            <div><dt>今天</dt><dd><b data-testid="sp-cost-today">{{ yuan(sum.today.fen) }}</b><small>{{ sum.today.calls }} 次</small></dd></div>
+            <div><dt>本月</dt><dd><b>{{ yuan(sum.month.fen) }}</b><small>{{ sum.month.calls }} 次</small></dd></div>
+            <div v-if="sum.month.points"><dt>本月扣点</dt><dd><b>{{ sum.month.points }}</b><small>点</small></dd></div>
+            <div v-if="sum.month.cached"><dt>缓存免费</dt><dd><b>{{ sum.month.cached }}</b><small>次</small></dd></div>
+          </dl>
+          <p>{{ usage.loggedIn ? '账号合计（含其他设备）' : '只统计这台电脑' }}。{{ note }}。</p>
+        </template>
+        <p v-else>登录 KLIPMILL 账号后可读取 1688、抖音电商、TikTok Shop 数据（按次扣点）；飞书表格和 Excel 不花钱。</p>
+      </div>
     </template>
-    <span v-else class="sp-costbar__hint">登录 KLIPMILL 账号后可读取 1688、抖音电商、TikTok Shop 数据（按次扣点）；飞书表格和 Excel 不花钱</span>
   </div>
 </template>

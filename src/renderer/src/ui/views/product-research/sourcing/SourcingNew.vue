@@ -23,6 +23,7 @@ import {
   type SourcingTags,
   type PageLoginStatus,
 } from '../../../../../../shared/sourcingPick'
+import { SOURCE_STYLE } from './sourceStyle'
 import SourcingCookieDialog from './SourcingCookieDialog.vue'
 import SourcingFeishuDialog from './SourcingFeishuDialog.vue'
 import SourcingStepper, { type SourcingStep } from './SourcingStepper.vue'
@@ -33,18 +34,6 @@ const emit = defineEmits<{ started: [runId: string]; notify: [text: string, tone
 const api = window.api.sourcingPick
 const MAX_SAMPLES = 20
 const PAGE_HINT = 20
-const SOURCE_STYLE: Record<SourcingSourceKind, { color: string; mark: string }> = {
-  feishu: { color: '#3370ff', mark: '飞' },
-  excel: { color: '#1d6f42', mark: 'X' },
-  '1688shop': { color: '#ff6a00', mark: '16' },
-  '1688search': { color: '#ff6a00', mark: '搜' },
-  douyinshop: { color: '#fe2c55', mark: '抖' },
-  feigua: { color: '#16b364', mark: '瓜' },
-  chanmama: { color: '#ff7750', mark: '蝉' },
-  taobaoshop: { color: '#ff5000', mark: '店' },
-  taobao: { color: '#ff5000', mark: '淘' },
-  aliexpress: { color: '#e62e04', mark: 'Ali' },
-}
 const FIELD_LABELS: Array<{ key: keyof SourcingFieldMap; label: string }> = [
   { key: 'image', label: '图片' },
   { key: 'title', label: '名称' },
@@ -405,6 +394,7 @@ onMounted(async () => {
   if (intent) {
     kind.value = intent.kind || '1688search'
     searchMode.value = 'keyword'
+    if (intent.limit) apiLimit.value = intent.limit
     // 换来源会清空输入框（上面的 watch），等它跑完再填
     if (intent.keyword) void nextTick(() => { sourceInput.value = intent.keyword })
   }

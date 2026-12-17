@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
-import { ArrowLeft, FileText, Loader2, Plug, Plus, RefreshCw, Search, Store, Swords, Trash2, X } from 'lucide-vue-next'
+import { ArrowLeft, Ellipsis, Eye, FileText, Loader2, Play, Plus, RefreshCw, Search, Store, Swords, Trash2, X } from 'lucide-vue-next'
 import {
   formatBig, isRunActive, parseShopInput, runProgress, SHOP_BATTLE_MAX_SHOPS, SHOP_BATTLE_REGIONS,
   type BattleRun, type BattleShop, type BattleShopCandidate, type FastmossStatus,
 } from '../../../../../../shared/shopBattle'
 import SourcingStepper, { type SourcingStep } from '../sourcing/SourcingStepper.vue'
 import PrConfirmDialog from '../PrConfirmDialog.vue'
+import PrPageHead from '../PrPageHead.vue'
+import { vFloatMenu } from '../floatMenu'
+import { clockOf, groupByDay } from '../productResearchUtils'
 import ShopBattleReport from './ShopBattleReport.vue'
 import ShopBattleCompare from './ShopBattleCompare.vue'
 import ShopBattleDirection, { type DirectionGo } from './ShopBattleDirection.vue'
@@ -20,7 +23,7 @@ const api = window.api.shopBattle
 
 type Picked = { sellerId: string; name: string; avatar?: string }
 
-const mode = ref<'home' | 'run' | 'report'>('home')
+const mode = ref<'home' | 'new' | 'run' | 'report'>('home')
 const fastmoss = ref<FastmossStatus>({ loggedIn: false, checkedAt: 0 })
 const checking = ref(false)
 /** FastMoss 登录窗口开着，等用户登录 */
@@ -50,6 +53,39 @@ const RUN_STATUS: Record<BattleRun['status'], { label: string; tone: string }> =
   interrupted: { label: '未跑完', tone: 'amber' },
   'need-login': { label: '等你登录', tone: 'amber' },
   'need-verify': { label: '等你验证', tone: 'amber' },
+}
+
+// ===== 拆解记录：状态筛选 + 搜索 =====
+type Stage = 'running' | 'stopped' | 'done'
+const STAGES: Array<{ key: Stage; label: string }> = [
+  { key: 'running', label: '正在拆' },
+  { key: 'stopped', label: '没跑完' },
+  { key: 'done', label: '已完成' },
+]
+const stageOf = (item: BattleRun): Stage => (isRunActive(item) ? 'running' : item.status === 'done' ? 'done' : 'stopped')
+const stage = ref<Stage | 'all'>('all')
+const keyword = ref('')
+const menuId = ref('')
+const stageCount = (key: Stage) => runs.value.filter((item) => stageOf(item) === key).length
+const stages = computed(() => STAGES.filter((item) => stageCount(item.key) || stage.value === item.key))
+const groups = computed(() => {
+  const words = keyword.value.trim().toLowerCase().split(/\s+/).filter(Boolean)
+  return groupByDay(runs.value.filter((item) => {
+    if (stage.value !== 'all' && stageOf(item) !== stage.value) return false
+    const text = `${item.title} ${item.shops.map((shop) => shop.name).join(' ')}`.toLowerCase()
+    return words.every((word) => text.includes(word))
+  }))
+})
+const avatars = (item: BattleRun) => item.shops.map((shop) => shop.dashboard?.avatar || shop.avatar || '').filter(Boolean).slice(0, 4)
+const brokenImages = ref<string[]>([])
+/** 列表上的「继续」：打开这次拆解并接着跑；要登录 / 验证的先打开，让用户看到该点哪里 */
+async function continueRun(item: BattleRun) {
+  openRun(item)
+  if (item.status !== 'need-login' && item.status !== 'need-verify') await resume()
+}
+function resetFilters() {
+  stage.value = 'all'
+  keyword.value = ''
 }
 
 async function refreshLogin(force = false) {
@@ -82,7 +118,7 @@ async function login() {
 function addPicked(item: Picked) {
   if (picked.value.some((shop) => shop.sellerId === item.sellerId)) return
   if (picked.value.length >= SHOP_BATTLE_MAX_SHOPS) {
-    emit('notify', `一次最多分析 ${SHOP_BATTLE_MAX_SHOPS} 家店`, 'error')
+    emit('notify', `一次最多拆解 ${SHOP_BATTLE_MAX_SHOPS} 家店`, 'error')
     return
   }
   picked.value.push(item)
@@ -319,6 +355,7 @@ function shopProgress(shop: BattleShop) {
 onMounted(async () => {
   void refreshLogin()
   await loadRuns()
+  if (!runs.value.length) mode.value = 'new'
   // 从挑货源页「回到竞店分析」过来
   const intent = takeBattleIntent()
   const target = intent && runs.value.find((item) => item.id === intent.runId)
@@ -332,23 +369,76 @@ onBeforeUnmount(stopPolling)
 
 <template>
   <div class="sp sb" data-testid="sb-panel">
-    <!-- ===== 首页：加店铺 + 历史 ===== -->
-    <template v-if="mode === 'home'">
+    <!-- ===== 拆解记录 ===== -->
+    <section v-if="mode === 'home'" class="sp-card">
+      <PrPageHead :icon="Swords" title="竞店拆解" desc="看一家店靠什么卖得好" tone="blue">
+        <button class="pr-statebtn" :disabled="checking" data-testid="sb-login" @click="fastmoss.loggedIn ? refreshLogin(true) : login()">
+          <Loader2 v-if="checking" :size="13" class="prd-spin" /><span v-else class="pr-dot" :class="{ 'is-on': fastmoss.loggedIn }" />
+          {{ loggingIn ? '等你在弹出的窗口里登录' : checking ? '正在检查' : fastmoss.loggedIn ? 'FastMoss 已登录' : '登录 FastMoss' }}
+        </button>
+        <button class="prd-btn prd-btn--primary" data-testid="sb-new" @click="mode = 'new'"><Plus :size="15" />新建拆解</button>
+      </PrPageHead>
+      <div v-if="!runs.length" class="spr-empty">还没有拆解过，点右上角「新建拆解」</div>
+      <template v-else>
+        <div class="spr-tools">
+          <button class="sp-chip" :class="{ 'is-on': stage === 'all' }" @click="stage = 'all'">全部 {{ runs.length }}</button>
+          <button v-for="item in stages" :key="item.key" class="sp-chip" :class="{ 'is-on': stage === item.key }" @click="stage = item.key">{{ item.label }} {{ stageCount(item.key) }}</button>
+          <div class="sp-bar__r">
+            <label class="prd-search"><Search :size="14" /><input v-model="keyword" class="prd-input prd-input--sm spr-search" placeholder="搜店铺名" aria-label="搜索拆解记录" data-testid="sb-run-search" /></label>
+          </div>
+        </div>
+        <div v-if="!groups.length" class="spr-empty">没有符合条件的记录 <button class="prd-btn prd-btn--soft prd-btn--sm" @click="resetFilters">看全部</button></div>
+        <div v-for="group in groups" :key="group.day" class="spr-group">
+          <h4>{{ group.day }}</h4>
+          <div v-for="item in group.items" :key="item.id" class="spr-run" data-testid="sb-run" @click="openRun(item)">
+            <div class="spr-thumbs">
+              <img v-for="src in avatars(item).filter((url) => !brokenImages.includes(url))" :key="src" :src="src" alt="" loading="lazy" referrerpolicy="no-referrer" @error="brokenImages.push(src)" />
+              <span v-if="avatars(item).every((url) => brokenImages.includes(url))" class="spr-thumbs__none"><Store :size="18" /></span>
+            </div>
+            <div class="spr-name">
+              <b><button :title="item.title" @click.stop="openRun(item)">{{ item.title }}</button></b>
+              <small><span>{{ regionLabel(item.region) }} · {{ item.shops.length }} 家店</span></small>
+            </div>
+            <div class="spr-result">
+              <b :class="`is-${RUN_STATUS[item.status].tone}`"><Loader2 v-if="isRunActive(item)" :size="13" class="prd-spin" /><span>{{ RUN_STATUS[item.status].label }}</span></b>
+              <small :title="item.stageText">拆完 {{ runProgress(item).done }} / {{ item.shops.length }} 家{{ item.status === 'done' || !item.stageText ? '' : ` · ${item.stageText}` }}</small>
+              <div v-if="isRunActive(item)" class="spr-progress"><i :style="{ width: `${(runProgress(item).done / item.shops.length) * 100}%` }" /></div>
+            </div>
+            <div class="spr-when"><span>{{ clockOf(item.createdAt) }}</span><small v-if="item.direction?.chosen">已定方向</small></div>
+            <div class="spr-acts" @click.stop>
+              <button v-if="stageOf(item) === 'stopped'" class="prd-btn prd-btn--soft prd-btn--sm" data-testid="sb-run-continue" @click="continueRun(item)"><Play :size="13" />继续拆</button>
+              <button v-else class="prd-btn prd-btn--outline prd-btn--sm" @click="openRun(item)"><Eye :size="13" />{{ stageOf(item) === 'done' ? '看结果' : '看进度' }}</button>
+              <div class="prd-menu-wrap">
+                <button class="prd-icon-btn" title="更多" aria-label="更多" @click="menuId = menuId === item.id ? '' : item.id"><Ellipsis :size="16" /></button>
+                <template v-if="menuId === item.id">
+                  <div class="spr-mask" @click="menuId = ''" />
+                  <div v-float-menu class="prd-menu"><button class="danger" @click="menuId = ''; removing = item"><Trash2 :size="14" />删除</button></div>
+                </template>
+              </div>
+            </div>
+          </div>
+        </div>
+      </template>
+    </section>
+
+    <!-- ===== 新建拆解：加店铺 ===== -->
+    <template v-else-if="mode === 'new'">
       <div class="sp-bar">
+        <button v-if="runs.length" class="prd-btn prd-btn--ghost prd-btn--sm" @click="back"><ArrowLeft :size="14" />拆解记录</button>
         <div>
-          <b style="font-size: 15px">竞店拆解</b>
+          <b style="font-size: 15px">新建拆解</b>
           <div class="sp-muted">给几家竞争店铺，软件自动读它们在 FastMoss 上的数据，逐家拆解，再对比出各自的打法和空位</div>
         </div>
         <div class="sp-bar__r">
-          <button class="sb-chip" :class="{ 'is-on': fastmoss.loggedIn }" :disabled="checking" data-testid="sb-login" @click="fastmoss.loggedIn ? refreshLogin(true) : login()">
-            <Loader2 v-if="checking" :size="14" class="prd-spin" /><Plug v-else :size="14" />
+          <button class="pr-statebtn" :disabled="checking" data-testid="sb-login" @click="fastmoss.loggedIn ? refreshLogin(true) : login()">
+            <Loader2 v-if="checking" :size="13" class="prd-spin" /><span v-else class="pr-dot" :class="{ 'is-on': fastmoss.loggedIn }" />
             {{ loggingIn ? '等你在弹出的窗口里登录' : checking ? '正在检查' : fastmoss.loggedIn ? 'FastMoss 已登录' : '登录 FastMoss' }}
           </button>
         </div>
       </div>
 
       <section class="sp-card">
-        <header class="sp-card__head"><span class="sp-card__icon"><Store :size="15" /></span><h3>要分析的店铺</h3><span class="sp-muted">最多 {{ SHOP_BATTLE_MAX_SHOPS }} 家</span></header>
+        <header class="sp-card__head"><span class="sp-card__icon"><Store :size="15" /></span><h3>要拆解的店铺</h3><span class="sp-muted">最多 {{ SHOP_BATTLE_MAX_SHOPS }} 家</span></header>
         <div class="sp-card__body">
           <div class="sb-add">
             <textarea v-model="text" class="prd-textarea sb-add__input" rows="2" placeholder="贴 TikTok 店铺分享链接或 FastMoss 店铺链接，也可以直接写店名，一行一个" data-testid="sb-input" @keydown.ctrl.enter="findShops" />
@@ -381,31 +471,16 @@ onBeforeUnmount(stopPolling)
         <footer class="sp-card__foot">
           <span class="sp-muted">每家店大约要 6–8 分钟：会读开店以来的全部走势，并逐个打开爆款的商品页。数据来自你自己的 FastMoss 账号，能看到多少取决于你的会员权限。</span>
           <button class="prd-btn prd-btn--primary" style="margin-left: auto" :disabled="starting || !picked.length" data-testid="sb-start" @click="start">
-            <Loader2 v-if="starting" :size="14" class="prd-spin" /><Swords v-else :size="14" />开始分析{{ picked.length ? `（${picked.length} 家）` : '' }}
+            <Loader2 v-if="starting" :size="14" class="prd-spin" /><Swords v-else :size="14" />开始拆解{{ picked.length ? `（${picked.length} 家）` : '' }}
           </button>
         </footer>
-      </section>
-
-      <section class="sp-card">
-        <header class="sp-card__head"><span class="sp-card__icon"><FileText :size="15" /></span><h3>分析记录</h3><span class="sp-muted">{{ runs.length }} 次</span></header>
-        <div v-if="!runs.length" class="sp-muted" style="padding: 36px; text-align: center">还没有分析过。在上面添加店铺后点「开始分析」</div>
-        <div v-else class="sp-runs">
-          <div v-for="item in runs" :key="item.id" class="sp-run sb-run" data-testid="sb-run" @click="openRun(item)">
-            <div class="sp-run__thumbs"><Swords :size="16" /></div>
-            <div style="min-width: 0"><b>{{ item.title }}</b><small>{{ regionLabel(item.region) }} · {{ item.stageText }}</small></div>
-            <div><span class="prd-pill" :class="`prd-pill--${RUN_STATUS[item.status].tone}`">{{ RUN_STATUS[item.status].label }}</span></div>
-            <div><b>{{ runProgress(item).done }}<small> / {{ item.shops.length }} 家</small></b><small>已拆解</small></div>
-            <small>{{ new Date(item.createdAt).toLocaleString() }}</small>
-            <button class="prd-icon-btn prd-icon-btn--danger" title="删除" @click.stop="removing = item"><Trash2 :size="14" /></button>
-          </div>
-        </div>
       </section>
     </template>
 
     <!-- ===== 一次分析：进度 + 对比 ===== -->
     <template v-else-if="mode === 'run' && run">
       <div class="sp-bar">
-        <button class="prd-btn prd-btn--ghost prd-btn--sm" @click="back"><ArrowLeft :size="14" />分析记录</button>
+        <button class="prd-btn prd-btn--ghost prd-btn--sm" @click="back"><ArrowLeft :size="14" />拆解记录</button>
         <div style="min-width: 0"><b style="font-size: 15px">{{ run.title }}</b><div class="sp-muted">{{ run.stageText }}</div></div>
         <div class="sp-bar__r">
           <button v-if="run.status === 'need-login' || run.status === 'need-verify'" class="prd-btn prd-btn--primary" :disabled="busy" data-testid="sb-fix" @click="fixAccess">
@@ -439,7 +514,7 @@ onBeforeUnmount(stopPolling)
                   <span v-if="shop.status === 'done'" class="prd-pill prd-pill--green">已完成</span>
                   <template v-else>
                     <span :class="{ 'sb-err': shop.status === 'failed' }">{{ shop.error || shop.stageText }}</span>
-                    <div v-if="shop.status !== 'failed'" class="sb-bar"><i :style="{ width: `${shopProgress(shop)}%` }" /></div>
+                    <div v-if="shop.status !== 'failed'" class="sb-shopbar"><i :style="{ width: `${shopProgress(shop)}%` }" /></div>
                   </template>
                   <div v-if="shop.missing.length" class="sb-miss">没读到：{{ shop.missing.join('、') }}</div>
                 </td>
@@ -479,7 +554,7 @@ onBeforeUnmount(stopPolling)
 
     <PrConfirmDialog
       :open="!!removing"
-      title="删除分析记录"
+      title="删除拆解记录"
       :message="`「${removing?.title || ''}」的报告和读到的数据会一起删掉。`"
       confirm-text="删除"
       :busy="busy"

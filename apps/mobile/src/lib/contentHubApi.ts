@@ -238,7 +238,7 @@ export function installContentHubApi() {
     radarAdd: managerCall(relay, 'radarAdd', (input) => radarWeb.add(input as never)),
     radarRemove: managerCall(relay, 'radarRemove', (handle) => radarWeb.remove(String(handle || ''))),
     radarDismiss: managerCall(relay, 'radarDismiss', (id) => radarWeb.dismiss(String(id || ''))),
-    radarRefresh: managerCall(relay, 'radarRefresh', () => radarWeb.refresh()),
+    radarRefresh: managerCall(relay, 'radarRefresh', (handle) => radarWeb.refresh(handle ? String(handle) : undefined)),
     // 搜爆款视频、看趋势：不用电脑，直接走云端数据网关
     radarSearch: (input: unknown) => radarWeb.search(input as never),
     radarTopics: (input: unknown) => radarWeb.topics(input as never),

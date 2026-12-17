@@ -1,15 +1,14 @@
 /* 竞品雷达三期：三块视图（盯账号 / 搜爆款视频 / 看趋势）共用的样式，效果图 docs/mockups/content-radar-v1.html */
-.cr-views { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-.cr-views p { margin: 0; font-size: 12.5px; color: var(--theme-text-muted); }
 .cr-seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: 10px; background: var(--theme-input); border: 1px solid var(--theme-border); }
 .cr-seg button { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 14px; border: 0; border-radius: 8px; background: transparent; color: var(--theme-text-muted); font: inherit; font-size: 13px; cursor: pointer; }
 .cr-seg button:hover { color: var(--theme-text); }
 .cr-seg button.is-on { background: var(--theme-panel); color: var(--theme-text); font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25); }
-.cr-seg button em { font-style: normal; font-size: 10.5px; padding: 0 5px; border-radius: 5px; background: var(--vg-accent-soft); color: var(--vg-accent); line-height: 16px; }
+.cr-new { margin-left: 5px; padding: 0 5px; border-radius: 5px; background: var(--vg-accent-soft); color: var(--vg-accent); font-size: 10.5px; font-style: normal; }
 .cr-seg--sm button { height: 26px; padding: 0 10px; font-size: 12.5px; }
 
 /* 平台小标 */
 .cr-pf { display: inline-grid; place-items: center; width: 17px; height: 17px; border-radius: 5px; font-size: 10px; font-weight: 800; font-style: normal; color: #fff; flex: none; line-height: 1; }
+.cr-pf--lg { width: 34px; height: 34px; border-radius: 9px; font-size: 15px; }
 .cr-pf--tiktok { background: #111; border: 1px solid #555; }
 .cr-pf--douyin { background: #1f2937; color: #5eead4; }
 .cr-pf--xiaohongshu { background: #ff2442; }

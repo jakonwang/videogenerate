@@ -88,19 +88,19 @@ export const radarWeb = {
   },
 
   /** 在服务器上把每个账号读一遍（每个账号约 ¥0.10，TikTok 账号第一次多查一次资料） */
-  async refresh() {
+  async refresh(handle?: string) {
     refreshing ||= (async () => {
       try {
         const state = await readState(true)
         const now = Date.now()
-        for (const competitor of state.competitors) {
+        for (const competitor of state.competitors.filter((item) => !handle || item.handle === handle)) {
           try {
             applyAccountRead(state, competitor.handle, await readAccountViaJustone(justone, competitor), now)
           } catch (error) {
             markAccountFailed(state, competitor.handle, error, now)
           }
         }
-        state.lastRunAt = now
+        if (!handle) state.lastRunAt = now
         pruneBreakouts(state, now)
         return await writeState(state)
       } finally {

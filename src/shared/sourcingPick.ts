@@ -332,6 +332,9 @@ export type SourcingRun = {
   origin?: SourcingOrigin
   /** 已经放进选品方案的款数 */
   schemeCount?: number
+  /** 记录列表用：这次挑到的代表图（先入选款，再按评分）和最高分 */
+  topImages?: string[]
+  topScore?: number
   /** 开始时的画像快照：之后改画像不影响这次结果 */
   profile: SourcingProfile
   source: SourcingSource
@@ -400,6 +403,21 @@ export type SourcingItem = {
   /** 读取时货源里「是否购买」「数量」的值，回写时判断要不要取消 */
   purchaseValue?: string
   quantityValue?: string
+}
+
+/** 记录列表上的几张代表图和最高分 */
+export function runDigest(items: SourcingItem[], count = 4): { topImages: string[]; topScore?: number } {
+  const ranked = sortByScore(items.filter((item) => !item.rejected && item.score !== undefined))
+  const order = [...ranked.filter((item) => item.picked), ...ranked.filter((item) => !item.picked)]
+  return { topImages: order.filter((item) => item.imagePath).slice(0, count).map((item) => item.imagePath!), topScore: ranked[0]?.score }
+}
+
+/** 一次挑款现在该做什么：记录列表按它分组、给按钮 */
+export type SourcingRunStage = 'running' | 'stopped' | 'todo' | 'picked'
+export function runStage(run: Pick<SourcingRun, 'status' | 'picked'>): SourcingRunStage {
+  if (run.status === 'reading' || run.status === 'filtering' || run.status === 'scoring') return 'running'
+  if (run.status !== 'done') return 'stopped'
+  return run.picked ? 'picked' : 'todo'
 }
 
 export type SourcingRunDetail = { run: SourcingRun; items: SourcingItem[] }

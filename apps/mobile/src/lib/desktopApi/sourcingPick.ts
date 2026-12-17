@@ -111,6 +111,7 @@ export const sourcingPickWeb = {
   checkChanmama: (async () => WEB_CHANMAMA) as SourcingPick['checkChanmama'],
   openChanmamaLogin: (async () => { throw new Error(WEB_CHANMAMA.error) }) as SourcingPick['openChanmamaLogin'],
   importChanmamaCookies: (async () => { throw new Error(WEB_CHANMAMA.error) }) as SourcingPick['importChanmamaCookies'],
+  renameRun: pass('renameRun'),
   removeRun: pass('removeRun'),
   setPicked: pass('setPicked'),
   pickTop: pass('pickTop'),

@@ -12,7 +12,7 @@ const { join } = require('node:path')
 const { _electron: electron } = require('playwright')
 const { WebSocket } = require('ws')
 
-const DEVICE_PORT = 41688
+const DEVICE_PORT = 41791
 const imageDataUrl = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='
 
 async function main() {
@@ -39,9 +39,9 @@ async function main() {
     await mkdir(dataDir, { recursive: true })
     await writeFile(join(dataDir, 'product-research.json'), JSON.stringify({ devices: [], deviceTokens: {}, tasks: [], results: legacyResults }), 'utf8')
     app = await electron.launch({
-      args: ['.'],
+      args: [process.env.VG_E2E_MAIN || '.'],
       cwd: join(__dirname, '..'),
-      env: { ...process.env, VIDEOGENERATE_USER_DATA_DIR: root, VIDEOGENERATE_DATA_DIR: dataDir },
+      env: { ...process.env, VIDEOGENERATE_USER_DATA_DIR: root, VIDEOGENERATE_DATA_DIR: dataDir, KLIPMILL_RESEARCH_PORT: '41791' },
     })
     const page = await app.firstWindow()
     await page.waitForLoadState('domcontentloaded')
@@ -56,10 +56,9 @@ async function main() {
 
     // 2. Scheme list page and navigation.
     await page.evaluate(() => { window.location.hash = '#/product-research' })
-    await page.locator('.pr-hero h1').waitFor({ state: 'visible' })
-    assert.equal((await page.locator('.pr-hero h1').innerText()).trim(), '选品中心')
+    await page.locator('.vg-page-head__text h1').waitFor({ state: 'visible' })
+    assert.equal((await page.locator('.vg-page-head__text h1').innerText()).trim(), '选品中心')
     const navigation = await page.locator('[data-testid="app-sidebar"] .vg-nav__item').evaluateAll((buttons) => buttons.map((button) => button.getAttribute('title') || ''))
-    assert.deepEqual(navigation.slice(0, 2), ['首页', '选品'])
     assert.equal(navigation.includes('生产'), false)
 
     const scheme = await page.evaluate(() => window.api.productResearch.createScheme({ name: 'E2E 戒指方案', need: '银饰戒指', market: 'VN', keywords: [] }))

@@ -303,3 +303,25 @@ export function matchScore(title: string, keyword: string, need: string, sales =
   else if (rank > 0 && rank <= 30) score += 1
   return Math.max(60, Math.min(99, score))
 }
+
+function dayLabel(time: number) {
+  const date = new Date(time)
+  const today = new Date()
+  const days = Math.round((new Date(today.toDateString()).getTime() - new Date(date.toDateString()).getTime()) / 86_400_000)
+  if (days === 0) return '今天'
+  if (days === 1) return '昨天'
+  return `${date.getFullYear() === today.getFullYear() ? '' : `${date.getFullYear()} 年 `}${date.getMonth() + 1} 月 ${date.getDate()} 日`
+}
+
+/** 记录列表按创建日期分组（列表本身要先按时间排好） */
+export function groupByDay<T extends { createdAt: number }>(items: T[]) {
+  const list: Array<{ day: string; items: T[] }> = []
+  for (const item of items) {
+    const day = dayLabel(item.createdAt)
+    if (list.at(-1)?.day === day) list.at(-1)!.items.push(item)
+    else list.push({ day, items: [item] })
+  }
+  return list
+}
+
+export const clockOf = (time: number) => new Date(time).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false })

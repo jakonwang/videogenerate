@@ -269,24 +269,7 @@
 }
 
 /* ===== 方案列表 ===== */
-.pr-sum { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
-.pr-sum__item { display: flex; align-items: center; gap: 14px; min-width: 0; padding: 14px 18px; border: 1px solid var(--theme-border); border-radius: 14px; background: var(--theme-panel); }
-.pr-sum__item > div { min-width: 0; }
-.pr-sum__item small { display: block; color: var(--theme-text-muted); font-size: 12px; }
-.pr-sum__item b { display: block; color: var(--theme-text); font-family: Bahnschrift, 'DIN Alternate', 'Segoe UI', sans-serif; font-size: 24px; font-weight: 700; line-height: 1.25; white-space: nowrap; }
-.pr-sum__item b em { margin-left: 5px; color: var(--theme-text-muted); font-family: inherit; font-size: 12px; font-style: normal; font-weight: 500; }
-.pr-sum__ico { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 11px; }
-.pr-sum__ico.is-green { color: var(--theme-accent); background: color-mix(in srgb, var(--theme-accent) 13%, transparent); }
-.pr-sum__ico.is-blue { color: var(--theme-tone-blue); background: color-mix(in srgb, var(--theme-tone-blue) 13%, transparent); }
-.pr-sum__ico.is-amber { color: var(--theme-tone-amber); background: color-mix(in srgb, var(--theme-tone-amber) 13%, transparent); }
-.pr-sum__ico.is-violet { color: var(--theme-tone-violet); background: color-mix(in srgb, var(--theme-tone-violet) 13%, transparent); }
-@media (max-width: 1100px) { .pr-sum { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
-.pr-statusseg { display: inline-flex; flex: none; gap: 3px; height: 40px; padding: 3px; border: 1px solid var(--theme-border-control, var(--theme-border)); border-radius: 10px; background: var(--theme-input); }
-.pr-statusseg button { display: inline-flex; align-items: center; height: 100%; padding: 0 12px; border: 0; border-radius: 7px; background: transparent; color: var(--theme-text-secondary); font: inherit; font-size: 12.5px; white-space: nowrap; cursor: pointer; }
-.pr-statusseg button:hover { color: var(--theme-text); }
-.pr-statusseg button.is-on { color: var(--theme-accent); background: color-mix(in srgb, var(--theme-accent) 14%, transparent); font-weight: 700; }
-.pr-toolbar__create { align-items: center; box-shadow: 0 10px 24px -14px var(--theme-accent); }
 
 .pr-table-card { overflow: hidden; border-radius: 14px; }
 .pr-table th { height: 42px; color: var(--theme-text-muted); font-size: 12px; font-weight: 600; white-space: nowrap; background: color-mix(in srgb, var(--theme-text) 2%, transparent); }

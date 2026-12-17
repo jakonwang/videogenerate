@@ -115,7 +115,7 @@ async function main() {
   const errors = []
   let app
   try {
-    app = await electron.launch({ args: ['.'], cwd: repo, env: { ...process.env, VIDEOGENERATE_USER_DATA_DIR: root, VIDEOGENERATE_DATA_DIR: dataDir } })
+    app = await electron.launch({ args: [process.env.VG_E2E_MAIN || '.'], cwd: repo, env: { ...process.env, VIDEOGENERATE_USER_DATA_DIR: root, VIDEOGENERATE_DATA_DIR: dataDir } })
     const page = await app.firstWindow()
     page.setDefaultTimeout(30_000)
     page.on('pageerror', (error) => errors.push(String(error)))
@@ -132,10 +132,14 @@ async function main() {
       await window.api.clone.setModelCredentials({ chatProviderPrimary: 'grsai', grsaiApiKey: 'test-key', grsaiHost: `http://127.0.0.1:${port}`, grsaiAnalysisModel: 'mock-chat' })
     }, { port: mock.port })
 
-    // 1. 选品中心 → 竞店分析：首页有添加店铺和分析记录
+    // 1. 选品中心 → 竞店拆解：首页是拆解记录
     await page.evaluate(() => { window.location.hash = '#/product-research' })
     await page.locator('[data-testid="pr-tab-battle"]').click()
     await page.locator('[data-testid="sb-panel"]').waitFor()
+    // 先看到拆解记录，点「新建拆解」才填店铺
+    await page.locator('[data-testid="sb-run"]').waitFor()
+    await page.screenshot({ path: join(shots, '0-records.png') })
+    await page.locator('[data-testid="sb-new"]').click()
     await page.locator('[data-testid="sb-login"]').filter({ hasText: '登录 FastMoss' }).waitFor()
     assert.equal(await page.locator('[data-testid="sb-start"]').isDisabled(), true, '没加店铺时不能开始')
     await page.screenshot({ path: join(shots, '1-home.png') })
@@ -147,6 +151,7 @@ async function main() {
     assert.equal(await page.locator('[data-testid="sb-start"]').isDisabled(), false)
 
     // 3. 上次没跑完的记录：软件重启后标成「未跑完」，点继续接着跑
+    await page.getByRole('button', { name: '拆解记录', exact: true }).click()
     const row = page.locator('[data-testid="sb-run"]')
     await row.filter({ hasText: '未跑完' }).waitFor()
     await row.click()

@@ -34,6 +34,28 @@ export function parseRadarAccount(platform: RadarPlatform, input: string): strin
   return uid ? `xhs:${uid.toLowerCase()}` : ''
 }
 
+/** 账号主页 */
+export function radarProfileUrl(handle: string) {
+  const platform = radarPlatformOf(handle)
+  const id = encodeURIComponent(handle.replace(/^(dy|xhs):/, ''))
+  if (platform === 'douyin') return `https://www.douyin.com/user/${id}`
+  if (platform === 'xiaohongshu') return `https://www.xiaohongshu.com/user/profile/${id}`
+  return `https://www.tiktok.com/@${id}`
+}
+
+/** 读取失败的原因翻成人话；已经是中文的原样给 */
+export function radarErrorText(error: string) {
+  const text = String(error || '')
+  if (/fetch failed|ENOTFOUND|ECONN|ETIMEDOUT|EAI_AGAIN|socket hang up|network error|timed? ?out|aborted/i.test(text)) return '网络没连上，没读到数据。检查网络或代理后点「重试」'
+  if (/[\u4e00-\u9fa5]/.test(text)) return text
+  if (/\b(401|403)\b|unauthori|forbidden|invalid.{0,12}(key|token)/i.test(text)) return '数据接口的密钥不对或过期了，到「设置」里检查后再试'
+  if (/\b402\b|insufficient|balance|quota/i.test(text)) return '数据接口余额不够了，充值后再试'
+  if (/\b429\b|rate limit|too many/i.test(text)) return '读得太频繁了，过几分钟再试'
+  if (/\b404\b|not found/i.test(text)) return '没找到这个账号，可能改名或注销了'
+  if (/\b5\d\d\b/.test(text)) return '数据接口暂时出错了，过一会儿再试'
+  return `没读到数据：${text || '原因不明'}`
+}
+
 /** 账号显示名：抖音/小红书用昵称，TikTok 用 @handle */
 export function radarAuthorName(item: { handle: string; nickname?: string; author?: string }) {
   const platform = radarPlatformOf(item.handle)

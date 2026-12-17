@@ -26,6 +26,7 @@ export function registerSourcingPickIpc(ipcMain: IpcMain) {
   ipcMain.handle('sourcingPick:openChanmamaLogin', () => sourcingPickService.openChanmamaLogin())
   ipcMain.handle('sourcingPick:importChanmamaCookies', (_event, text: string) => sourcingPickService.importChanmamaCookies(text))
   ipcMain.handle('sourcingPick:cancel', (_event, runId: string) => sourcingPickService.cancel(runId))
+  ipcMain.handle('sourcingPick:renameRun', (_event, runId: string, name: string) => sourcingPickService.renameRun(runId, name))
   ipcMain.handle('sourcingPick:removeRun', (_event, runId: string) => sourcingPickService.removeRun(runId))
   ipcMain.handle('sourcingPick:setPicked', (_event, runId: string, ids: string[], picked: boolean) => sourcingPickService.setPicked(runId, ids, picked))
   ipcMain.handle('sourcingPick:pickTop', (_event, runId: string, n: number) => sourcingPickService.pickTop(runId, n))

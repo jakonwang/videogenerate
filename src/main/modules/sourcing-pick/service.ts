@@ -18,6 +18,7 @@ import {
   onTags,
   parsePrice,
   pickTop,
+  runDigest,
   SOURCING_SCORE_BATCH,
   sortByScore,
   type SourcingFieldMap,
@@ -675,6 +676,15 @@ class SourcingPickService {
 
   async listRuns(): Promise<SourcingRun[]> {
     await this.ensureLoaded()
+    // 以前的记录没存代表图：第一次打开列表时补一次
+    let filled = false
+    for (const run of [...this.runs]) {
+      if (run.topImages || !run.total || this.active.has(run.id)) continue
+      const items = this.items.get(run.id) ?? await readJsonFile<SourcingItem[]>(itemsFile(run.id), [])
+      Object.assign(run, runDigest(items))
+      filled = true
+    }
+    if (filled) await this.saveRuns()
     return [...this.runs].sort((a, b) => b.createdAt - a.createdAt)
   }
 
@@ -782,6 +792,16 @@ class SourcingPickService {
   async importChanmamaCookies(text: string) {
     const { importChanmamaCookies } = await import('./chanmama')
     return importChanmamaCookies(text)
+  }
+
+  async renameRun(runId: string, name: string): Promise<SourcingRun> {
+    await this.ensureLoaded()
+    const run = this.run(runId)
+    const next = String(name || '').trim().slice(0, 80)
+    if (!next) throw new Error('名称不能为空')
+    run.name = next
+    await this.saveRuns()
+    return run
   }
 
   async cancel(runId: string) {
@@ -983,6 +1003,7 @@ class SourcingPickService {
       }
     } finally {
       this.active.delete(runId)
+      Object.assign(run, runDigest(this.items.get(runId) || []))
       await this.saveItems(runId).catch(() => undefined)
       await this.saveRuns().catch(() => undefined)
     }
@@ -996,6 +1017,7 @@ class SourcingPickService {
     const items = await this.loadItems(runId)
     change(items)
     run.picked = items.filter((item) => item.picked).length
+    Object.assign(run, runDigest(items))
     await this.saveItems(runId)
     await this.saveRuns()
     return { run, items }
