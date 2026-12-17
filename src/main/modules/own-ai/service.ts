@@ -9,6 +9,8 @@ import { codexExePath, codexSupported, ensureCodex } from './codexComponent'
 import { createOwnAiRouter } from './router'
 
 type Command = { file: string; args: string[] }
+declare const __VG_LICENSE_MODE__: string | undefined
+
 type Settings = { chatgpt: { enabled: boolean }; claude: { enabled: boolean; model: string; dailyLimit: number } }
 type Usage = { day: string; chatgpt: OwnAiCounts; claude: OwnAiCounts }
 
@@ -51,7 +53,9 @@ export function createOwnAiService(options: {
     workDir,
     version: options.version,
   })
-  const claude = new ClaudeClient({ workDir, find: options.claudeCommand })
+  // Claude 套餐（调本机 claude -p）只给内部版：Anthropic 不允许第三方软件让客户用套餐登录代发请求。
+  // 客户版这里是编译期常量 false，ClaudeClient 整个不会打进安装包
+  const claude = typeof __VG_LICENSE_MODE__ === 'undefined' || __VG_LICENSE_MODE__ === 'off' ? new ClaudeClient({ workDir, find: options.claudeCommand }) : null
 
   const counts = () => {
     if (usage.day !== today()) usage = emptyUsage()
@@ -72,8 +76,8 @@ export function createOwnAiService(options: {
 
   const router = createOwnAiRouter({
     sources: [
-      {
-        id: 'claude',
+      ...(claude ? [{
+        id: 'claude' as const,
         enabled: () => settings.claude.enabled,
         concurrency: { chat: 2 },
         check: async () => {
@@ -82,8 +86,8 @@ export function createOwnAiService(options: {
           claudeAccount ??= await claude.account()
           if (!claudeAccount.loggedIn) throw new OwnAiError('auth', claudeAccount.installed ? 'Claude Code 还没有用套餐登录' : '没有找到 Claude Code')
         },
-        chat: (input) => claude.chat(input, settings.claude.model),
-      },
+        chat: (input: Parameters<typeof claude.chat>[0]) => claude.chat(input, settings.claude.model),
+      }] : []),
       {
         id: 'chatgpt',
         enabled: () => settings.chatgpt.enabled,
@@ -179,7 +183,7 @@ export function createOwnAiService(options: {
       if (refresh) {
         router.reset('chatgpt')
         router.reset('claude')
-        const [, next] = await Promise.all([phase === 'idle' ? refreshChatgpt() : undefined, claude.account()])
+        const [, next] = await Promise.all([phase === 'idle' ? refreshChatgpt() : undefined, claude ? claude.account() : null])
         claudeAccount = next
       }
       const used = counts()
@@ -199,7 +203,8 @@ export function createOwnAiService(options: {
           error: chatgptError,
         },
         claude: {
-          enabled: settings.claude.enabled,
+          available: Boolean(claude),
+          enabled: Boolean(claude) && settings.claude.enabled,
           installed: Boolean(claudeAccount?.installed),
           loggedIn: Boolean(claudeAccount?.loggedIn),
           plan: claudeAccount?.plan ?? '',
@@ -245,7 +250,7 @@ export function createOwnAiService(options: {
       if (OWN_CLAUDE_MODELS.some((item) => item.id === patch.model)) next.model = String(patch.model)
       if (patch.dailyLimit !== undefined) next.dailyLimit = Math.min(10_000, Math.max(1, Math.round(Number(patch.dailyLimit)) || OWN_CLAUDE_DEFAULT_LIMIT))
       if (patch.enabled !== undefined) {
-        if (patch.enabled) claudeAccount = await claude.account()
+        if (patch.enabled) claudeAccount = claude ? await claude.account() : null
         // 没登录就打不开，界面会提示怎么登录
         next.enabled = Boolean(patch.enabled && claudeAccount?.loggedIn)
       }

@@ -35,6 +35,8 @@ export type OwnAiStatus = {
     error: string
   }
   claude: {
+    /** 这个版本有没有 Claude 套餐这一项（只在内部版） */
+    available: boolean
     enabled: boolean
     installed: boolean
     loggedIn: boolean

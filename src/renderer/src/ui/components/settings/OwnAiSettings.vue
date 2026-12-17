@@ -141,7 +141,7 @@ onBeforeUnmount(() => {
         </template>
       </section>
 
-      <section class="vg-card" data-testid="own-ai-claude">
+      <section v-if="status.claude.available" class="vg-card" data-testid="own-ai-claude">
         <div class="own__head">
           <button type="button" class="vg-switch own__switch" role="switch" :aria-checked="status.claude.enabled" :aria-label="t('cloud.ownAi.claudeTitle')" :class="{ 'is-on': status.claude.enabled }" :disabled="busy" @click="toggleClaude"><span class="vg-switch__track"></span></button>
           <div class="own__copy">

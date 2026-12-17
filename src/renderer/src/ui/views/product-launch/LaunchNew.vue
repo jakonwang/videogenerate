@@ -39,7 +39,6 @@ const imagePoints = ref<number[]>([])
 const videoPoints = ref<number[]>([])
 const balance = ref<{ balance: number; unlimited: boolean } | null>(null)
 /** 内部版打开了「ChatGPT 订阅优先」：图片和文案多半不扣点，别提示余额不够 */
-declare const __VG_LICENSE_MODE__: string
 const ownFirst = ref(false)
 const estimate = computed(() => launchCostEstimate({ products: drafts.value.length, options: options.value, imagePoints: imagePoints.value, videoPoints: videoPoints.value }))
 const estimateText = computed(() => {
@@ -151,10 +150,8 @@ onMounted(async () => {
     videoPoints.value = videos.length ? videos : [pricing.defaults.points.video]
   }
   if (credits?.ok) balance.value = { balance: credits.balance, unlimited: credits.unlimited }
-  if (__VG_LICENSE_MODE__ === 'off') {
-    const own = await window.api.ownAi?.status().catch(() => null)
-    ownFirst.value = Boolean(own?.chatgpt.enabled && own.chatgpt.state.usable)
-  }
+  const own = await window.api.ownAi?.status().catch(() => null)
+  ownFirst.value = Boolean(own?.chatgpt.enabled && own.chatgpt.state.usable)
 })
 </script>
 

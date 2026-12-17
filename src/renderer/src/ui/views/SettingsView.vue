@@ -136,9 +136,8 @@ void cloudAuth.ensureLoaded()
  */
 const managedAi = computed(() => Boolean(cloudAuth.status?.managedSettings))
 const MANAGED_HIDDEN: readonly string[] = ['platforms', 'capabilities', 'qiniu']
-declare const __VG_LICENSE_MODE__: string
 /** 「自己的 AI 账号」只有内部版有：客户版、网页版打包时连组件一起去掉，整栏不出现 */
-const OwnAiSettings = __VG_LICENSE_MODE__ === 'off' ? defineAsyncComponent(() => import('../components/settings/OwnAiSettings.vue')) : null
+const OwnAiSettings = defineAsyncComponent(() => import('../components/settings/OwnAiSettings.vue'))
 const ownAiAvailable = ref(false)
 const OWN_AI_ITEM = { key: 'own-ai', labelKey: 'cloud.ownAi.navTitle', descKey: 'cloud.ownAi.navDesc', icon: UserRoundCheck } as const
 const sectionGroups = computed(() =>
