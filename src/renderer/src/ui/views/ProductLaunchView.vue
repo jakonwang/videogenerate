@@ -2,10 +2,11 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { ChartColumn, ChevronRight, History, LayoutTemplate, Package, PackagePlus, Plus, Store } from 'lucide-vue-next'
+import { CalendarClock, ChartColumn, ChevronRight, History, LayoutTemplate, Package, PackagePlus, Plus, Store } from 'lucide-vue-next'
 import LaunchNew from './product-launch/LaunchNew.vue'
 import LaunchRecords from './product-launch/LaunchRecords.vue'
 import LaunchProgress from './product-launch/LaunchProgress.vue'
+import LaunchPlan from './product-launch/LaunchPlan.vue'
 import ListingNew from './product-launch/ListingNew.vue'
 import ListingEditor from './product-launch/ListingEditor.vue'
 import ListingPublish from './product-launch/ListingPublish.vue'
@@ -22,6 +23,7 @@ import type { ListingDraftView } from '../../../../shared/listingDraft'
  * - 上新，三步：① 添加商品（粘贴 1688 链接，?pane=new）→ ② 编辑资料（?pane=edit&draft=）→ ③ 发布到店铺（?pane=publish&ids=）
  *   第 ① 步也能改用白底图 / 商品库：出图 + 各国文案 + 视频（?pane=classic，?job= 看进度），那条路没有后面两步
  * - 批量做图：选商品 + 选场景模板 → 批量出整套主图和详情图 → 放进上架草稿，或换到在售商品（?pane=brand，&view=done 看做好的图）
+ * - 发布计划：一键上新自动发的视频和商品排队情况（?pane=plan，只有电脑端）
  * - 记录：商品修改（?pane=records）和上新（?pane=jobs）
  * 网页版没有 listingDrafts（发布要用电脑上登录的店铺）：只留原来的流程
  */
@@ -34,12 +36,12 @@ const router = useRouter()
 const hasListing = typeof window !== 'undefined' && Boolean((window as any).api?.listingDrafts)
 const jobId = computed(() => String(route.query.job || ''))
 const hasStore = typeof window !== 'undefined' && Boolean((window as any).api?.storeProducts)
-const PANES = ['store', 'analysis', 'new', 'classic', 'brand', 'edit', 'publish', 'records', 'jobs'] as const
+const PANES = ['store', 'analysis', 'new', 'classic', 'brand', 'plan', 'edit', 'publish', 'records', 'jobs'] as const
 const pane = computed(() => {
   const value = String(route.query.pane || '')
   const known = (PANES as readonly string[]).includes(value) ? value : hasStore ? 'store' : 'new'
   if (!hasStore && (known === 'store' || known === 'analysis' || known === 'records')) return 'classic'
-  if (!hasListing && (known === 'new' || known === 'brand' || known === 'edit' || known === 'publish')) return 'classic'
+  if (!hasListing && (known === 'new' || known === 'brand' || known === 'plan' || known === 'edit' || known === 'publish')) return 'classic'
   return known
 })
 const draftId = computed(() => String(route.query.draft || ''))
@@ -84,7 +86,7 @@ watch(() => route.query, loadDrafts)
 
 <template>
   <div class="vg-page vg-scope launch" :class="{ 'is-fixed': !jobId && pane === 'store' }" data-testid="product-launch">
-    <LaunchProgress v-if="jobId" :key="jobId" :job-id="jobId" @back="go({ pane: 'jobs' })" @again="go({ pane: 'classic' })" />
+    <LaunchProgress v-if="jobId" :key="jobId" :job-id="jobId" @back="go({ pane: 'jobs' })" @again="go({ pane: 'classic' })" @listing="go({ pane: 'edit', draft: $event })" @plan="go({ pane: 'plan' })" />
 
     <template v-else>
       <header class="vg-page-head">
@@ -103,6 +105,7 @@ watch(() => route.query, loadDrafts)
         </template>
         <button type="button" class="gs-tab" :class="{ 'is-active': section === 'launch' }" data-testid="launch-flow" @click="openLaunch"><PackagePlus :size="15" />{{ k('paneLaunch') }}<span v-if="unpublished.length" class="vg-count">{{ unpublished.length }}</span></button>
         <button v-if="hasListing" type="button" class="gs-tab" :class="{ 'is-active': section === 'brand' }" data-testid="launch-brand" @click="go({ pane: 'brand' })"><LayoutTemplate :size="15" />{{ l('paneBrand') }}</button>
+        <button v-if="hasListing" type="button" class="gs-tab" :class="{ 'is-active': section === 'plan' }" data-testid="launch-plan-tab" @click="go({ pane: 'plan' })"><CalendarClock :size="15" />{{ k('panePlan') }}</button>
         <button type="button" class="gs-tab" :class="{ 'is-active': section === 'records' }" data-testid="launch-records" @click="go({ pane: hasStore ? 'records' : 'jobs' })"><History :size="15" />{{ k('paneJobs') }}</button>
       </nav>
 
@@ -126,6 +129,7 @@ watch(() => route.query, loadDrafts)
         <LaunchNew @created="go({ job: $event })" />
       </template>
       <BrandTemplates v-else-if="pane === 'brand'" :live-ids="swapIds" @used="swapIds = []" :view="route.query.view === 'done' ? 'done' : 'new'" @view="go($event === 'done' ? { pane: 'brand', view: 'done' } : { pane: 'brand' })" @editor="go({ pane: 'edit', draft: $event })" />
+      <LaunchPlan v-else-if="pane === 'plan'" @listing="go({ pane: 'edit', draft: $event })" @job="go({ job: $event })" />
       <ListingEditor v-else-if="pane === 'edit'" :draft-id="draftId" @select="go({ pane: 'edit', draft: $event })" @publish="go({ pane: 'publish', ids: $event.join(',') })" />
       <ListingPublish v-else-if="pane === 'publish'" :draft-ids="publishIds" @edit="go({ pane: 'edit', draft: $event })" />
 

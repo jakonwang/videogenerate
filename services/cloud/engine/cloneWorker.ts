@@ -280,7 +280,7 @@ async function registerProductLaunchHandlers() {
     import('../../../src/main/modules/product-launch/service'),
     import('../../../src/main/ipc/registerProductLaunchIpc'),
   ])
-  configureProductLaunch({ videoEngines: ['livePhoto'], syncInbox: () => runSync() })
+  configureProductLaunch({ videoEngines: ['livePhoto'], syncInbox: () => runSync(), publish: false })
   registerProductLaunchIpc({ handle: (channel: string, handler: Handler) => void handlers.set(channel, handler) } as never)
 }
 

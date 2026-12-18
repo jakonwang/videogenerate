@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Check, Clapperboard, FileText, Globe, ImagePlus, Images, LoaderCircle, Minus, Package, Plus, Search, Upload, X, Zap } from 'lucide-vue-next'
+import { BellRing, Check, Clapperboard, Clock3, FileText, GalleryVertical, Globe, ImagePlus, Images, LoaderCircle, Minus, MousePointerClick, Package, PauseCircle, Plus, Search, Send, ShieldCheck, Timer, TriangleAlert, Upload, X, Zap } from 'lucide-vue-next'
 import ProductSelectDialog from '@/ui/components/ProductSelectDialog.vue'
 import { thumbnailUrl } from '@/lib/localMedia'
 import { productCategoryLabel, productCategoryOptions } from '../../../../../shared/productCategories'
-import { LAUNCH_LISTING_IMAGES, LAUNCH_VIDEO_ENGINES, LAUNCH_MARKETS, LAUNCH_MAX_ITEMS, LAUNCH_MAX_TITLES, LAUNCH_MAX_VIDEOS, launchCostEstimate, launchSummary, normalizeLaunchOptions, type LaunchMarket, type LaunchVideoEngine } from '../../../../../shared/productLaunch'
+import { LAUNCH_LISTING_IMAGES, LAUNCH_PUBLISH_MODES, LAUNCH_VIDEO_ENGINES, LAUNCH_MARKETS, LAUNCH_MAX_ITEMS, LAUNCH_MAX_TITLES, LAUNCH_MAX_VIDEOS, launchCostEstimate, launchSummary, normalizeLaunchOptions, type LaunchMarket, type LaunchPublishMode, type LaunchTargets, type LaunchVideoEngine } from '../../../../../shared/productLaunch'
+import { MATRIX_ACCOUNT_DEFAULTS } from '../../../../../shared/publishMatrix'
+import type { ListingShopOption } from '../../../../../shared/listingDraft'
 
 type Draft = { key: string; source: 'upload' | 'library'; productId?: string; path: string; name: string; price: string; sellingPoints: string }
 type Product = { id: string; name: string; type?: string; coverImagePath?: string; images?: Array<{ filePath: string; isCover?: boolean }> }
@@ -23,16 +25,42 @@ const markets = ref<LaunchMarket[]>(['VN'])
 const doImages = ref(true)
 const doCopy = ref(true)
 const doVideos = ref(true)
+const doDetail = ref(true)
+const pickRefs = ref(false)
+const publishMode = ref<LaunchPublishMode>('afterReview')
+/** 每个国家发到哪：店铺（上架商品）+ 账号（发视频）；上次选的会带出来 */
+const targets = ref<LaunchTargets>({})
+const shops = ref<ListingShopOption[]>([])
+const accounts = ref<Array<{ uid: string; name: string }>>([])
+const accountsError = ref('')
+/** 这台机器能不能自动发（网页版不能） */
+const publishSupported = ref(true)
+const autoAck = ref(false)
+const riskOpen = ref(false)
+const daily = ref(MATRIX_ACCOUNT_DEFAULTS.dailyLimit)
 const titleCount = ref(2)
 const videoCount = ref(3)
 const videoEngine = ref<LaunchVideoEngine>('creative')
 /** 这里能用的出视频方式（网页版在服务器上跑，没有 tk创意室） */
 const engines = ref<LaunchVideoEngine[]>([...LAUNCH_VIDEO_ENGINES])
 const busy = ref(false)
+/** 怎么跑的：打开了才有的步骤也列出来 */
+const howSteps = computed(() => ['product', 'images', ...(pickRefs.value && doImages.value ? ['pick'] : []), ...(doDetail.value && doCopy.value ? ['detail'] : []), 'copy', 'videos', 'review', ...(mode.value !== 'draft' || Object.keys(chosenTargets.value).length ? ['publish'] : [])])
 const error = ref('')
 const dragging = ref(false)
 
-const options = computed(() => normalizeLaunchOptions({ images: doImages.value, copy: doCopy.value, videos: doVideos.value, titleCount: titleCount.value, videoCount: videoCount.value, videoEngine: videoEngine.value }))
+const options = computed(() => normalizeLaunchOptions({ images: doImages.value, copy: doCopy.value, videos: doVideos.value, titleCount: titleCount.value, videoCount: videoCount.value, videoEngine: videoEngine.value, detail: doDetail.value, pickRefs: pickRefs.value }))
+const mode = computed<LaunchPublishMode>(() => (publishSupported.value ? publishMode.value : 'draft'))
+const targetOf = (market: LaunchMarket) => targets.value[market] || { accounts: [] }
+/** 只把选了的国家带上 */
+const chosenTargets = computed<LaunchTargets>(() => Object.fromEntries(markets.value.map((market) => [market, { ...targetOf(market), accounts: mode.value === 'draft' ? [] : targetOf(market).accounts }]).filter(([, target]) => (target as any).shopKey || (target as any).accounts.length)))
+const usedAccounts = computed(() => new Set(Object.values(chosenTargets.value).flatMap((target) => target?.accounts.map((account) => account.uid) || [])))
+/** 自动发大概几天发完：每条视频在每个国家发一次，几个号轮流 */
+const days = computed(() => {
+  if (mode.value === 'draft' || !doVideos.value || !usedAccounts.value.size) return 0
+  const posts = drafts.value.length * videoCount.value * Object.values(chosenTargets.value).filter((target) => target?.accounts.length).length
+  return posts ? Math.max(1, Math.ceil(posts / (usedAccounts.value.size * daily.value))) : 0
+})
 const summary = computed(() => launchSummary({ itemCount: drafts.value.length, markets: markets.value.length, options: options.value }))
 /** 出图模型的单价（云端价目表）；没登录拿不到就只写「按实际扣点」 */
 const imagePoints = ref<number[]>([])
@@ -48,11 +76,13 @@ const estimateText = computed(() => {
 })
 const short = computed(() => Boolean(!(ownFirst.value && !estimate.value.videoCalls) && balance.value && !balance.value.unlimited && estimate.value.min !== null && balance.value.balance < estimate.value.min))
 const categories = computed(() => productCategoryOptions(products.value.map((product) => product.type)))
-const canStart = computed(() => drafts.value.length > 0 && !busy.value && (doImages.value || doCopy.value || doVideos.value) && (!doCopy.value || markets.value.length > 0))
+const canStart = computed(() => drafts.value.length > 0 && !busy.value && (doImages.value || doCopy.value || doVideos.value) && (!doCopy.value || markets.value.length > 0) && (mode.value === 'draft' || Object.keys(chosenTargets.value).length > 0) && (mode.value !== 'auto' || autoAck.value))
 const blockedReason = computed(() => {
   if (!drafts.value.length) return k('needProduct')
   if (!doImages.value && !doCopy.value && !doVideos.value) return k('needOutput')
   if (doCopy.value && !markets.value.length) return k('needMarket')
+  if (mode.value !== 'draft' && !Object.keys(chosenTargets.value).length) return k('needTargets')
+  if (mode.value === 'auto' && !autoAck.value) return k('needAutoAck')
   return ''
 })
 
@@ -104,6 +134,40 @@ function toggleMarket(code: LaunchMarket) {
 
 const step = (value: number, delta: number, max: number) => Math.min(max, Math.max(1, value + delta))
 
+function setShop(market: LaunchMarket, shopKey: string) {
+  const shop = shops.value.find((item) => item.shopKey === shopKey)
+  targets.value = { ...targets.value, [market]: { ...targetOf(market), shopKey: shop?.shopKey, shopName: shop?.name } }
+}
+
+function toggleAccount(market: LaunchMarket, account: { uid: string; name: string }) {
+  const list = targetOf(market).accounts
+  const next = list.some((item) => item.uid === account.uid) ? list.filter((item) => item.uid !== account.uid) : [...list, { uid: account.uid, name: account.name }]
+  targets.value = { ...targets.value, [market]: { ...targetOf(market), accounts: next } }
+}
+
+function chooseMode(next: LaunchPublishMode) {
+  if (next === 'auto' && !autoAck.value) {
+    riskOpen.value = true
+    return
+  }
+  publishMode.value = next
+}
+
+async function acceptRisk() {
+  try {
+    await window.api.productLaunch.savePublishSettings({ autoAck: true })
+    autoAck.value = true
+    publishMode.value = 'auto'
+  } catch (cause) {
+    error.value = messageOf(cause)
+  } finally {
+    riskOpen.value = false
+  }
+}
+
+/** 店铺只能选越南店（别的国家平台接口还没接） */
+const shopsFor = (market: LaunchMarket) => shops.value.filter((shop) => shop.region === market)
+
 async function start() {
   if (!canStart.value) return
   busy.value = true
@@ -112,6 +176,8 @@ async function start() {
     const job = await window.api.productLaunch.create({
       markets: [...markets.value],
       options: { ...options.value },
+      publishMode: mode.value,
+      targets: JSON.parse(JSON.stringify(chosenTargets.value)),
       items: drafts.value.map((draft) => ({
         source: draft.source,
         productId: draft.productId,
@@ -152,7 +218,30 @@ onMounted(async () => {
   if (credits?.ok) balance.value = { balance: credits.balance, unlimited: credits.unlimited }
   const own = await window.api.ownAi?.status().catch(() => null)
   ownFirst.value = Boolean(own?.chatgpt.enabled && own.chatgpt.state.usable)
+  await loadTargets()
 })
+
+/** 发到哪：上次选的、能上架的店、能发视频的号 */
+async function loadTargets() {
+  const settings = await window.api.productLaunch.publishSettings?.().catch(() => null)
+  if (!settings) return
+  publishSupported.value = settings.supported
+  autoAck.value = Boolean(settings.autoAck)
+  targets.value = settings.targets || {}
+  if (!settings.supported) return
+  const [shopRows, connections, matrix] = await Promise.all([
+    window.api.listingDrafts.shops().catch(() => []),
+    window.api.tiktokPublisher.connections().catch((cause: unknown) => {
+      // 还没接 CreatOK 不算出错，就是还没有发布账号
+      accountsError.value = /not configured/i.test(messageOf(cause)) ? '' : messageOf(cause)
+      return []
+    }),
+    window.api.tiktokPublisher.matrixAccounts().catch(() => []),
+  ])
+  shops.value = Array.isArray(shopRows) ? shopRows : []
+  accounts.value = (Array.isArray(connections) ? connections : []).map((item: any) => ({ uid: String(item.uid), name: String(item.name || item.uid) })).filter((item) => item.uid)
+  if (matrix.length) daily.value = Math.min(...matrix.map((item) => item.dailyLimit))
+}
 </script>
 
 <template>
@@ -209,6 +298,11 @@ onMounted(async () => {
             <span class="ln__tile-desc">{{ k('outImagesDesc') }}</span>
             <div class="ln__tile-foot"><span>{{ k('perProduct') }}</span><b>{{ k('imagesFixed', { count: LAUNCH_LISTING_IMAGES }) }}</b></div>
           </div>
+          <div class="ln__tile" :class="{ 'is-on': doDetail && doCopy, 'is-off': !doCopy }">
+            <button type="button" class="ln__tile-head" :aria-pressed="doDetail && doCopy" :disabled="!doCopy" @click="doDetail = !doDetail"><span class="ln__icon"><GalleryVertical :size="18" /></span><b>{{ k('outDetail') }}<i class="ln__new">{{ k('newTag') }}</i></b><span class="ln__check" :class="{ 'is-on': doDetail && doCopy }"><Check v-if="doDetail && doCopy" :size="11" /></span></button>
+            <span class="ln__tile-desc">{{ doCopy ? k('outDetailDesc') : k('detailNeedsCopy') }}</span>
+            <div class="ln__tile-foot"><span>{{ k('perMarketOne') }}</span><b>{{ k('noExtraPoints') }}</b></div>
+          </div>
           <div class="ln__tile" :class="{ 'is-on': doCopy }">
             <button type="button" class="ln__tile-head" :aria-pressed="doCopy" @click="doCopy = !doCopy"><span class="ln__icon"><Globe :size="18" /></span><b>{{ k('outCopy') }}</b><span class="ln__check" :class="{ 'is-on': doCopy }"><Check v-if="doCopy" :size="11" /></span></button>
             <span class="ln__tile-desc">{{ k('outCopyDesc') }}</span>
@@ -223,6 +317,7 @@ onMounted(async () => {
               <button v-for="engine in LAUNCH_VIDEO_ENGINES" :key="engine" type="button" role="radio" class="vg-seg__btn" :class="{ 'is-active': videoEngine === engine }" :aria-checked="videoEngine === engine" :disabled="!doVideos || !engines.includes(engine)" :title="engines.includes(engine) ? undefined : k('engineUnavailable')" @click="videoEngine = engine">{{ k(`engine.${engine}`) }}</button>
             </div>
             <small v-if="engines.length < LAUNCH_VIDEO_ENGINES.length" class="ln__engine-note">{{ k('engineUnavailable') }}</small>
+            <div class="ln__pick" :class="{ 'is-off': !doImages }"><MousePointerClick :size="14" /><span>{{ k('pickFirst') }}<i class="ln__new">{{ k('newTag') }}</i></span><button type="button" class="vg-switch" role="switch" :aria-checked="pickRefs" :aria-label="k('pickFirst')" :class="{ 'is-on': pickRefs }" :disabled="!doImages" data-testid="launch-pick-first" @click="pickRefs = !pickRefs"><span class="vg-switch__track"></span></button></div>
             <div class="ln__tile-foot"><span>{{ k('perProduct') }}</span>
               <span class="ln__stepper"><button type="button" :aria-label="k('less')" :disabled="!doVideos || videoCount <= 1" @click="videoCount = step(videoCount, -1, LAUNCH_MAX_VIDEOS)"><Minus :size="13" /></button><b>{{ k('videosCount', { count: videoCount }) }}</b><button type="button" :aria-label="k('more')" :disabled="!doVideos || videoCount >= LAUNCH_MAX_VIDEOS" @click="videoCount = step(videoCount, 1, LAUNCH_MAX_VIDEOS)"><Plus :size="13" /></button></span>
             </div>
@@ -245,10 +340,37 @@ onMounted(async () => {
       <!-- 4 怎么发 -->
       <section class="vg-card ln__card">
         <div class="ln__step"><span class="ln__no">4</span><h2>{{ k('step4') }}</h2><p>{{ k('step4Hint') }}</p></div>
-        <div class="ln__modes">
-          <div class="ln__mode is-on"><span class="ln__mode-head"><span class="ln__radio" /><b>{{ k('modeDraft') }}</b><span class="vg-pill vg-pill--accent">{{ k('recommended') }}</span></span><span>{{ k('modeDraftDesc') }}</span></div>
-          <div class="ln__mode is-off" :aria-disabled="true"><span class="ln__mode-head"><span class="ln__radio" /><b>{{ k('modeAfterReview') }}</b><span class="vg-pill">{{ k('comingSoon') }}</span></span><span>{{ k('modeAfterReviewDesc') }}</span></div>
-          <div class="ln__mode is-off" :aria-disabled="true"><span class="ln__mode-head"><span class="ln__radio" /><b>{{ k('modeAuto') }}</b><span class="vg-pill">{{ k('comingSoon') }}</span></span><span>{{ k('modeAutoDesc') }}</span></div>
+        <div class="ln__modes" role="radiogroup" :aria-label="k('step4')">
+          <button v-for="item in LAUNCH_PUBLISH_MODES" :key="item" type="button" role="radio" class="ln__mode" :class="{ 'is-on': mode === item, 'is-off': item !== 'draft' && !publishSupported }" :aria-checked="mode === item" :disabled="item !== 'draft' && !publishSupported" :data-testid="`launch-mode-${item}`" @click="chooseMode(item)">
+            <span class="ln__mode-head"><span class="ln__radio" /><b>{{ k(`mode.${item}`) }}</b><span v-if="item === 'afterReview'" class="vg-pill vg-pill--accent">{{ k('recommended') }}</span><span v-else-if="item === 'auto' && !autoAck" class="vg-pill vg-pill--amber">{{ k('riskTag') }}</span></span>
+            <span>{{ k(`modeDesc.${item}`) }}</span>
+          </button>
+        </div>
+        <p v-if="!publishSupported" class="ln__note"><TriangleAlert :size="14" />{{ k('publishUnsupported') }}</p>
+
+        <div v-if="publishSupported && markets.length" class="ln__where" data-testid="launch-where">
+          <div class="ln__where-head"><Send :size="15" /><b>{{ k('whereTitle') }}</b><small>{{ k(mode === 'draft' ? 'whereHintDraft' : 'whereHint') }}</small></div>
+          <div class="ln__where-row ln__where-row--head"><span>{{ k('colMarket') }}</span><span>{{ k('colShop') }}</span><span v-if="mode !== 'draft'">{{ k('colAccounts') }}</span></div>
+          <div v-for="market in markets" :key="market" class="ln__where-row">
+            <span class="ln__where-market"><span class="ln__cc">{{ market }}</span><b>{{ k(`market.${market}`) }}</b></span>
+            <span>
+              <select v-if="shopsFor(market).length" class="vg-select vg-select--sm" :value="targetOf(market).shopKey || ''" :aria-label="k('colShop')" @change="setShop(market, ($event.target as HTMLSelectElement).value)">
+                <option value="">{{ k('noShop') }}</option>
+                <option v-for="shop in shopsFor(market)" :key="shop.shopKey" :value="shop.shopKey">{{ shop.name }}{{ shop.loggedIn ? '' : ` · ${k('shopLoggedOut')}` }}</option>
+              </select>
+              <small v-else class="ln__muted">{{ market === 'VN' ? k('noVnShop') : k('shopOnlyVN', { market: k(`market.${market}`) }) }}</small>
+            </span>
+            <span v-if="mode !== 'draft'" class="ln__accounts">
+              <button v-for="account in accounts" :key="account.uid" type="button" class="ln__acct" :class="{ 'is-on': targetOf(market).accounts.some((item) => item.uid === account.uid) }" :aria-pressed="targetOf(market).accounts.some((item) => item.uid === account.uid)" @click="toggleAccount(market, account)"><i />{{ account.name }}</button>
+              <small v-if="!accounts.length" class="ln__muted">{{ accountsError ? k('accountsFailed', { reason: accountsError }) : k('noAccounts') }}</small>
+            </span>
+          </div>
+          <div v-if="mode !== 'draft'" class="ln__rules">
+            <div><b><Timer :size="13" />{{ k('ruleDaily', { count: daily }) }}</b><small>{{ k('ruleDailySub') }}</small></div>
+            <div><b><Clock3 :size="13" />{{ k('ruleGap', { hours: MATRIX_ACCOUNT_DEFAULTS.minGapMinutes / 60 }) }}</b><small>{{ k('ruleGapSub') }}</small></div>
+            <div><b><ShieldCheck :size="13" />{{ k('ruleHours', { start: MATRIX_ACCOUNT_DEFAULTS.activeStartHour, end: MATRIX_ACCOUNT_DEFAULTS.activeEndHour }) }}</b><small>{{ k('ruleHoursSub') }}</small></div>
+            <div><b><PauseCircle :size="13" />{{ k('ruleStop') }}</b><small>{{ k('ruleStopSub') }}</small></div>
+          </div>
         </div>
       </section>
     </div>
@@ -259,8 +381,11 @@ onMounted(async () => {
         <div class="ln__row"><span>{{ k('sumProducts') }}</span><b>{{ summary.products }}</b></div>
         <div class="ln__row"><span>{{ k('sumImages') }}</span><b>{{ summary.images }}</b></div>
         <div class="ln__row"><span>{{ k('sumDetails') }}</span><b>{{ summary.details }}</b></div>
+        <div class="ln__row"><span>{{ k('sumLongImages') }}</span><b class="ln__hl">{{ summary.longImages }}</b></div>
         <div class="ln__row"><span>{{ k('sumTitles') }}</span><b>{{ summary.titles }}</b></div>
         <div class="ln__row"><span>{{ k('sumVideos') }}</span><b>{{ summary.videos }}</b></div>
+        <div v-if="days" class="ln__row"><span>{{ k('sumDays') }}</span><b class="ln__hl">{{ k('daysCount', { count: days }) }}</b></div>
+        <small v-if="days" class="ln__days"><BellRing :size="12" />{{ k('daysHint', { accounts: usedAccounts.size, limit: daily, videos: summary.videos, days }) }}</small>
         <div v-if="estimateText && drafts.length" class="ln__estimate" :class="{ 'is-short': short }" data-testid="launch-estimate">
           <span>{{ k('estimate') }}</span>
           <b>{{ estimateText }}</b>
@@ -274,10 +399,24 @@ onMounted(async () => {
       <section class="vg-card ln__card">
         <h2>{{ k('howTitle') }}</h2>
         <ol class="ln__how">
-          <li v-for="n in 5" :key="n"><span class="ln__no ln__no--sm">{{ n }}</span>{{ k(`how${n}`) }}</li>
+          <template v-for="(key, index) in howSteps" :key="key"><li :class="{ 'is-new': ['pick', 'detail', 'publish'].includes(key) }"><span class="ln__no ln__no--sm">{{ index + 1 }}</span>{{ k(`howStep.${key}`) }}</li></template>
         </ol>
       </section>
     </aside>
+
+    <div v-if="riskOpen" class="vg-scope vg-backdrop" @click.self="riskOpen = false" @keydown.esc="riskOpen = false">
+      <section class="vg-dialog" role="dialog" aria-modal="true" aria-labelledby="launch-risk-title">
+        <header class="vg-dialog__head">
+          <div class="vg-dialog__title"><span class="vg-dialog__title-icon"><TriangleAlert :size="24" /></span><div><h2 id="launch-risk-title">{{ k('riskTitle') }}</h2><p>{{ k('riskSub') }}</p></div></div>
+          <button type="button" class="vg-icon-btn" :aria-label="k('close')" @click="riskOpen = false"><X :size="20" /></button>
+        </header>
+        <div class="vg-dialog__body ln__risk"><ul><li v-for="n in 3" :key="n">{{ k(`risk${n}`) }}</li></ul></div>
+        <footer class="vg-dialog__foot"><div class="vg-dialog__foot-actions">
+          <button type="button" class="vg-btn" @click="riskOpen = false">{{ k('cancel') }}</button>
+          <button type="button" class="vg-btn vg-btn--primary" data-testid="launch-risk-ok" @click="acceptRisk">{{ k('riskOk') }}</button>
+        </div></footer>
+      </section>
+    </div>
 
     <ProductSelectDialog :open="pickerOpen" :products="products" multiple :selected-ids="drafts.filter((draft) => draft.productId).map((draft) => draft.productId!)" @close="pickerOpen = false" @select="pickProducts([$event])" @select-many="pickProducts" />
   </div>
@@ -342,7 +481,40 @@ onMounted(async () => {
 .ln__mode > span:last-child { padding-left: 24px; }
 .ln__mode-head { display: flex; align-items: center; gap: 8px; color: var(--theme-text); font-size: 14px; }
 .ln__mode.is-on { border-color: var(--theme-accent); background: color-mix(in srgb, var(--theme-accent) 8%, var(--theme-panel)); box-shadow: inset 0 0 0 1px var(--theme-accent); }
-.ln__mode.is-off { opacity: .55; }
+.ln__mode.is-off { opacity: .55; cursor: default; }
+button.ln__mode { font: inherit; text-align: left; cursor: pointer; }
+.ln__tile.is-off { opacity: .55; }
+.ln__tile-head:disabled { cursor: default; }
+.ln__new { margin-left: 6px; padding: 1px 6px; border-radius: 999px; background: var(--theme-accent-soft); color: var(--theme-control-selected-text); font-size: 10.5px; font-style: normal; font-weight: 700; vertical-align: 1px; }
+.ln__pick { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid color-mix(in srgb, var(--theme-accent) 30%, transparent); border-radius: 9px; background: color-mix(in srgb, var(--theme-accent) 6%, var(--theme-panel)); font-size: 12.5px; color: var(--theme-text); cursor: pointer; }
+.ln__pick > svg { color: var(--theme-accent); flex-shrink: 0; }
+.ln__pick > span { flex: 1; }
+.ln__pick.is-off { opacity: .5; cursor: default; }
+.ln__note { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 12.5px; color: var(--theme-warning-text); }
+.ln__where { display: flex; flex-direction: column; border: 1px solid var(--theme-border); border-radius: 12px; overflow: hidden; }
+.ln__where-head { display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: var(--theme-panel-soft); font-size: 13.5px; color: var(--theme-text); }
+.ln__where-head > svg { color: var(--theme-accent); }
+.ln__where-head small { margin-left: auto; font-size: 12px; color: var(--theme-text-muted); }
+.ln__where-row { display: grid; grid-template-columns: 120px minmax(160px, 1fr) minmax(220px, 1.4fr); gap: 12px; align-items: center; padding: 10px 14px; border-top: 1px solid var(--theme-divider); font-size: 13px; }
+.ln__where-row--head { padding: 8px 14px; font-size: 12px; color: var(--theme-text-muted); }
+.ln__where-market { display: flex; align-items: center; gap: 8px; }
+.ln__where-row .ln__cc { background: var(--theme-accent-soft); color: var(--theme-control-selected-text); }
+.ln__accounts { display: flex; flex-wrap: wrap; gap: 6px; }
+.ln__acct { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 1px solid var(--theme-border-control); border-radius: 999px; background: var(--theme-control); color: var(--theme-text-secondary); font: inherit; font-size: 12.5px; cursor: pointer; }
+.ln__acct i { width: 12px; height: 12px; border-radius: 50%; background: var(--theme-border-control); }
+.ln__acct.is-on { border-color: color-mix(in srgb, var(--theme-accent) 60%, transparent); background: color-mix(in srgb, var(--theme-accent) 12%, var(--theme-panel)); color: var(--theme-text); }
+.ln__acct.is-on i { background: var(--theme-accent); }
+.ln__muted { font-size: 12px; color: var(--theme-text-muted); }
+.ln__rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; padding: 10px 14px 14px; border-top: 1px solid var(--theme-divider); }
+.ln__rules > div { display: flex; flex-direction: column; gap: 3px; padding: 9px 11px; border: 1px solid var(--theme-border); border-radius: 9px; background: var(--theme-panel); }
+.ln__rules b { display: flex; align-items: center; gap: 5px; font-size: 12.5px; color: var(--theme-text); }
+.ln__rules b svg { color: var(--theme-accent); }
+.ln__rules small { font-size: 11.5px; color: var(--theme-text-muted); }
+.ln__hl { color: var(--theme-control-selected-text) !important; }
+.ln__days { display: flex; gap: 6px; align-items: flex-start; padding-top: 8px; font-size: 11.5px; line-height: 1.5; color: var(--theme-text-muted); }
+.ln__days svg { flex-shrink: 0; margin-top: 2px; }
+.ln__how li.is-new { color: var(--theme-control-selected-text); }
+.ln__risk ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--theme-text-secondary); }
 .ln__radio { width: 16px; height: 16px; flex-shrink: 0; box-sizing: border-box; border: 1.5px solid var(--theme-border-control); border-radius: 50%; }
 .ln__mode.is-on .ln__radio { border: 5px solid var(--theme-accent); }
 
@@ -361,5 +533,5 @@ onMounted(async () => {
 .ln__how { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; font-size: 12.5px; color: var(--theme-text-secondary); }
 .ln__how li { display: flex; align-items: center; gap: 8px; }
 
-@media (max-width: 900px) { .ln__side { position: static; max-width: none; } }
+@media (max-width: 900px) { .ln__side { position: static; max-width: none; } .ln__where-row { grid-template-columns: 1fr; } }
 </style>

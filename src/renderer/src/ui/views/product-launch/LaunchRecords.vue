@@ -25,7 +25,7 @@ const rows = computed<Row[]>(() => [
   ...drafts.value.flatMap((draft) => draft.publishes.map((entry): Row => ({ kind: 'publish', id: `${draft.id}:${entry.shopKey}`, at: entry.at, draft, entry }))),
 ].sort((a, b) => b.at - a.at))
 
-const JOB_PILL: Record<LaunchJobStatus, string> = { running: 'vg-pill--accent', paused: 'vg-pill--amber', review: 'vg-pill--amber', done: 'vg-pill--green', failed: 'vg-pill--red' }
+const JOB_PILL: Record<LaunchJobStatus, string> = { running: 'vg-pill--accent', waiting: 'vg-pill--amber', paused: 'vg-pill--amber', review: 'vg-pill--amber', done: 'vg-pill--green', failed: 'vg-pill--red' }
 const PUBLISH_PILL: Record<ListingPublish['status'], string> = { queued: '', running: 'vg-pill--accent', done: 'vg-pill--green', failed: 'vg-pill--red' }
 const publishText = (entry: ListingPublish) => l(entry.status === 'done' && entry.mode === 'live' ? 'pub.submitted' : `pub.${entry.status}`)
 const cover = (draft: ListingDraftView) => draft.images[0]?.path || draft.sourceImages[0] || ''

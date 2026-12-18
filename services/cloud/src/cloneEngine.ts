@@ -198,6 +198,9 @@ export type CloneEngine = ReturnType<typeof createCloneEngine>
 /** 复刻的这些操作留在电脑端（模型密钥、运行参数是电脑自己的设置），其余都由服务器执行 */
 const DESKTOP_CLONE_METHODS = new Set(['getModelCredentials', 'setModelCredentials', 'getRuntimeOptions', 'setRuntimeOptions', 'getGrsAiCredits', 'debugLog'])
 
+/** 一键上新的这些操作是电脑上的自动发：发布计划、全部暂停、恢复账号 */
+const DESKTOP_LAUNCH_METHODS = new Set(['publishPlan', 'setPublishPaused', 'resumeAccount', 'publishNow'])
+
 /** 网页的一次调用由服务器复刻引擎执行（true）还是转给电脑（false） */
 export function routesToCloneEngine(engine: CloneEngine, userId: string, body: { ns?: unknown; method?: unknown; args?: unknown; target?: unknown }) {
   const ns = String(body?.ns || '')
@@ -206,7 +209,8 @@ export function routesToCloneEngine(engine: CloneEngine, userId: string, body: {
   // 图生视频、批量字幕（电脑端本地 Web API）：网页和电脑端同一个页面，在服务器引擎上执行
   if (ns === 'livePhoto' || ns === 'webApi') return true
   // 一键上新：出图、写文案、图生视频都在服务器引擎上跑，电脑关着也能用
-  if (ns === 'productLaunch') return true
+  // 发布计划（自动发的视频和商品）在电脑上排队：手机上看计划、暂停、恢复账号要转给电脑
+  if (ns === 'productLaunch') return !DESKTOP_LAUNCH_METHODS.has(method)
   // 按爆款挑货源：读货源、AI 评分都在服务器引擎上跑；爆款画像经云端和电脑互通
   if (ns === 'sourcingPick') return true
   // 模板库：模板在引擎里编辑并经云端和电脑互通；素材下拉列表网页先问电脑，电脑不在线再指定服务器

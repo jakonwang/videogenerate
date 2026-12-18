@@ -1,6 +1,6 @@
 import { isWeb } from './platform'
 import type { Component } from 'vue'
-import { BarChart3, Boxes, Building2, Captions, Clapperboard, Copy, Download, Droplets, Film, FolderOpen, ImagePlus, Images, Inbox, LayoutGrid, LayoutTemplate, ListChecks, Megaphone, PackageSearch, Replace, Rocket, ScanSearch, Scissors, Send, Shirt, Sparkles, Stamp, Users, Wand2 } from 'lucide-vue-next'
+import { BarChart3, Boxes, Building2, Captions, Clapperboard, Copy, Download, Droplets, Film, FolderOpen, ImagePlus, Images, Inbox, LayoutGrid, LayoutTemplate, ListChecks, Megaphone, PackageSearch, Replace, Rocket, ScanSearch, Scissors, Send, Shirt, Sparkles, Stamp, Users, Wand2, Zap } from 'lucide-vue-next'
 
 /**
  * 手机端模块清单（与桌面端一一对应）。phase 表示计划在第几阶段上线；
@@ -24,6 +24,7 @@ export const MODULES: MobileModule[] = [
   { key: 'tasks', name: '任务中心', description: '正在跑和失败的任务汇总', icon: ListChecks, group: 'library', phase: 2, route: '/tasks' },
   { key: 'models', name: '模特库', description: '模特形象资料，与电脑端同步', icon: Users, group: 'library', phase: 1, route: isWeb ? '/models' : '/library?tab=models' },
 
+  ...(isWeb ? [] : [{ key: 'launch', name: '一键上新', description: '放白底图，自动出商品图、详情长图、各国标题和视频', icon: Zap, group: 'create' as const, phase: 2 as const, route: '/launch' }]),
   { key: 'clone', name: '复刻', description: '对标视频拆解，AI 生成同款', icon: Copy, group: 'create', phase: 2, route: '/clone' },
   { key: 'producer', name: 'AI 制片人', description: '一句话安排整条生产线', icon: Wand2, group: 'create', phase: 2, route: '/producer' },
   { key: 'product-images', name: '商品图素材', description: 'AI 生成商品主图、上身图、特写', icon: ImagePlus, group: 'create', phase: 2, route: '/product-images' },

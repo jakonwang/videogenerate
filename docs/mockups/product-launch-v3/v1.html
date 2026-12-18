@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>一键上新 · 剩下的部分（详情长图 / 自己挑图 / 自动发布 / 手机端）效果图 v1</title>
+<link rel="stylesheet" href="../creator-outreach/base.css">
+<script src="icons.js"></script>
+<style>
+i.ic{display:inline-flex;width:16px;height:16px;flex:none;font-style:normal}
+i.ic svg{width:100%;height:100%}
+i.ic.s{width:13px;height:13px}i.ic.l{width:20px;height:20px}i.ic.xl{width:24px;height:24px}
+.new{font-size:10.5px;font-weight:800;color:#02261d;background:var(--acc);border-radius:5px;padding:0 5px;line-height:16px;font-style:normal;margin-left:6px}
+/* 页头（照现在的商品管理页） */
+.ph{display:flex;align-items:center;gap:16px}
+.ph__icon{width:54px;height:54px;border-radius:14px;display:grid;place-items:center;background:var(--accs);border:1px solid #1d5a4e;color:var(--acc)}
+.ph h1{margin:0;font-size:26px;font-weight:800}
+.ph p{margin:3px 0 0;color:var(--sec);font-size:14.5px}
+.ph .r{margin-left:auto}
+.btn{height:36px;padding:0 14px;border-radius:10px;border:1px solid var(--ctrl);background:var(--soft);color:var(--text);display:inline-flex;align-items:center;gap:7px;font-size:13.5px;font-weight:600;white-space:nowrap}
+.btn.p{background:linear-gradient(135deg,#19dcae,#0ea888);border-color:transparent;color:#fff}
+.btn.big{height:48px;border-radius:12px;font-size:16px;justify-content:center;width:100%}
+.btn.sm{height:30px;padding:0 11px;font-size:12.5px;border-radius:8px}
+.btn.gh{background:transparent;border-color:transparent;color:var(--mut)}
+.btn.warn{border-color:rgba(251,191,36,.5);color:var(--amber);background:rgba(251,191,36,.08)}
+.tabs2{display:flex;gap:30px;border-bottom:1px solid var(--div)}
+.tabs2 span{position:relative;height:44px;display:inline-flex;align-items:center;gap:7px;color:var(--sec);font-size:15px}
+.tabs2 span.on{color:var(--text);font-weight:700}
+.tabs2 span.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--acc);border-radius:2px;box-shadow:0 0 10px var(--acc)}
+.lay{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:18px;align-items:start}
+.card{background:linear-gradient(180deg,rgba(18,37,43,.5),var(--panel));border:1px solid var(--border);border-radius:16px;padding:18px 20px}
+.card + .card{margin-top:14px}
+.st{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.st .n{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--accs);color:var(--acc-txt);font-weight:800;font-size:13px}
+.st h3{margin:0;font-size:17px}
+.st small{margin-left:auto;color:var(--mut);font-size:12.5px}
+.ops{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.op{border:1px solid rgba(18,207,161,.45);background:rgba(18,207,161,.05);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px;min-height:188px;position:relative}
+.op__h{display:flex;align-items:center;gap:10px}
+.op__i{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:var(--soft);border:1px solid var(--border);color:var(--acc-txt)}
+.op__h b{font-size:15px}
+.ck{margin-left:auto;width:19px;height:19px;border-radius:5px;background:var(--acc);display:grid;place-items:center;color:#02261d}
+.ck.off{background:transparent;border:1.5px solid var(--ctrl)}
+.op p{margin:0;font-size:12.5px;color:var(--sec);line-height:1.6}
+.op .foot{margin-top:auto;display:flex;align-items:center;justify-content:space-between;font-size:12.5px;color:var(--mut)}
+.op .foot b{color:var(--text)}
+.op.hl{border-color:var(--acc);box-shadow:0 0 0 3px rgba(18,207,161,.12)}
+.seg{display:inline-flex;padding:3px;border-radius:10px;background:var(--input);border:1px solid var(--border)}
+.seg span{height:28px;padding:0 11px;display:grid;place-items:center;border-radius:8px;font-size:13px;color:var(--sec)}
+.seg span.on{background:var(--soft);color:var(--text);font-weight:700;box-shadow:inset 0 0 0 1px var(--ctrl)}
+.tgl{width:34px;height:20px;border-radius:10px;background:var(--acc);position:relative;flex:none}
+.tgl::after{content:"";position:absolute;right:3px;top:3px;width:14px;height:14px;border-radius:50%;background:#fff}
+.tgl.off{background:var(--ctrl)}.tgl.off::after{right:auto;left:3px}
+.row{display:flex;align-items:center;gap:10px}
+.mini{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:var(--input);border:1px solid var(--border);font-size:12.5px;color:var(--sec)}
+.mini b{color:var(--text)}
+.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.mode{border:1px solid var(--border);border-radius:14px;padding:14px 16px;background:var(--input)}
+.mode.on{border-color:var(--acc);background:rgba(18,207,161,.07);box-shadow:0 0 0 3px rgba(18,207,161,.1)}
+.mode b{display:flex;align-items:center;gap:8px;font-size:15px}
+.mode b::before{content:"";width:14px;height:14px;border-radius:50%;border:2px solid var(--ctrl)}
+.mode.on b::before{border:4px solid var(--acc);background:#02261d}
+.mode p{margin:6px 0 0 22px;font-size:12.5px;color:var(--mut)}
+.pill{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:999px;font-size:11.5px;font-weight:700;background:var(--accs);color:var(--acc-txt);border:1px solid #1d5a4e}
+.pill.a{background:rgba(251,191,36,.12);color:var(--amber);border-color:#4a3a14}
+.pill.b{background:rgba(96,165,250,.12);color:var(--blue);border-color:#1e3a5f}
+.pill.r{background:rgba(248,113,113,.12);color:var(--red);border-color:#5a2424}
+.pill.g{background:var(--soft);color:var(--sec);border-color:var(--ctrl)}
+.map{margin-top:14px;border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.map__hd{display:flex;align-items:center;gap:10px;padding:11px 16px;background:rgba(18,207,161,.06);border-bottom:1px solid var(--div);font-weight:700;font-size:14px}
+.map__hd small{margin-left:auto;font-weight:400;color:var(--mut);font-size:12.5px}
+.mr{display:grid;grid-template-columns:120px minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:center;padding:11px 16px;border-bottom:1px solid var(--div)}
+.mr:last-child{border-bottom:0}
+.cc{display:flex;align-items:center;gap:9px}
+.cc i{font-style:normal;width:34px;height:28px;border-radius:7px;background:var(--soft);display:grid;place-items:center;font-weight:800;font-size:12px;color:var(--acc-txt)}
+.xsel{min-height:34px;border:1px solid var(--ctrl);border-radius:9px;background:var(--input);display:flex;align-items:center;gap:6px;padding:4px 8px;flex-wrap:wrap}
+.xsel .t{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 8px;border-radius:7px;background:var(--soft);font-size:12.5px}
+.xsel .t .av{width:16px;height:16px;border-radius:50%;background:linear-gradient(135deg,#fb7185,#a78bfa)}
+.xsel .t.s .av{border-radius:4px;background:linear-gradient(135deg,#19dcae,#0b8f72)}
+.xsel .ph2{color:var(--mut);font-size:12.5px}
+.xsel .dd{margin-left:auto;color:var(--mut)}
+.mut2{color:var(--mut);font-size:12.5px}
+.guard{margin-top:12px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.guard div{padding:10px 12px;border-radius:11px;background:var(--input);border:1px solid var(--border);font-size:12.5px;color:var(--mut)}
+.guard div b{display:flex;align-items:center;gap:6px;color:var(--text);font-size:13.5px;margin-bottom:2px}
+.guard div b i.ic{color:var(--acc)}
+.side .card h3{margin:0 0 10px;font-size:17px}
+.kv{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--div);font-size:14px;color:var(--sec)}
+.kv b{color:var(--text);font-size:16px}
+.kv.n b{color:var(--acc-txt)}
+.note{display:flex;gap:8px;font-size:12.5px;color:var(--mut);margin-top:10px;line-height:1.6}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px}
+.steps li{display:flex;align-items:center;gap:10px;font-size:14px}
+.steps li i{font-style:normal;width:20px;height:20px;border-radius:50%;background:var(--accs);color:var(--acc-txt);display:grid;place-items:center;font-size:11.5px;font-weight:800}
+.steps li.nw{color:var(--acc-txt)}
+/* 进度页 */
+.job{display:flex;align-items:center;gap:14px;padding:14px 18px;border-bottom:1px solid var(--div)}
+.job b{font-size:16px}
+.stg{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.stg span{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px;border-radius:999px;font-size:12.5px;border:1px solid var(--border);color:var(--mut)}
+.stg span.d{color:var(--acc-txt);border-color:#1d5a4e;background:rgba(18,207,161,.08)}
+.stg span.w{color:var(--amber);border-color:#4a3a14;background:rgba(251,191,36,.1);font-weight:700}
+.stg span.r{color:var(--blue);border-color:#1e3a5f;background:rgba(96,165,250,.08)}
+.it{display:grid;grid-template-columns:76px minmax(0,1fr);gap:16px;padding:16px 18px;border-bottom:1px solid var(--div)}
+.thumb{width:76px;height:76px;border-radius:12px;background:center/cover;border:1px solid var(--border)}
+.pick{display:grid;grid-template-columns:repeat(6,108px);gap:10px;margin-top:10px}
+.pk{position:relative;width:108px;height:108px;border-radius:12px;background:center/cover;border:2px solid transparent;box-shadow:inset 0 0 0 1px var(--border)}
+.pk.on{border-color:var(--acc)}
+.pk .no{position:absolute;top:6px;left:6px;width:22px;height:22px;border-radius:50%;background:var(--acc);color:#02261d;font-weight:800;font-size:12px;display:grid;place-items:center}
+.pk .tg{position:absolute;left:6px;right:6px;bottom:6px;display:flex;gap:4px}
+.pk .tg em{font-style:normal;font-size:10.5px;font-weight:700;padding:0 5px;line-height:17px;border-radius:5px;background:rgba(3,12,15,.8);color:var(--acc-txt)}
+.pk .tg em.l{color:var(--violet)}
+.pk.off{opacity:.45}
+.pk .src{position:absolute;top:6px;right:6px;font-size:10.5px;font-weight:700;padding:0 5px;line-height:17px;border-radius:5px;background:rgba(3,12,15,.8);color:var(--sec)}
+.legend{display:flex;gap:16px;font-size:12.5px;color:var(--mut);margin-top:10px;align-items:center}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.dot{width:9px;height:9px;border-radius:50%}
+.long{display:grid;grid-template-columns:330px minmax(0,1fr);gap:18px}
+.lp{width:330px;border-radius:12px;overflow:hidden;border:1px solid var(--border);background:#fbf6f1;color:#3a2a20}
+.lp .p1{height:230px;background:url(img/p12.jpg) center/cover;position:relative}
+.lp .p1 div{position:absolute;left:0;right:0;bottom:0;padding:14px 16px;background:linear-gradient(transparent,rgba(30,15,8,.82));color:#fff}
+.lp .p1 b{font-size:19px;display:block}
+.lp .p1 span{font-size:12px;opacity:.9}
+.lp .p2{padding:14px 16px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.lp .p2 div{background:#fff;border-radius:9px;padding:8px 9px;font-size:11.5px;line-height:1.45;border:1px solid #eadfd5}
+.lp .p2 b{display:block;font-size:12.5px;color:#a2552c}
+.lp .p3{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:0 16px 12px}
+.lp .p3 div{height:110px;border-radius:9px;background:center/cover}
+.lp .p3 div small{display:block;margin-top:112px}
+.lp .p4{margin:4px 16px 12px;border-radius:9px;background:#fff;border:1px solid #eadfd5;font-size:11.5px}
+.lp .p4 div{display:flex;justify-content:space-between;padding:6px 10px;border-bottom:1px solid #f1e8df}
+.lp .p4 div:last-child{border-bottom:0}
+.lp .p4 b{color:#7a5a46;font-weight:600}
+.lp .p5{padding:10px 16px 14px;font-size:11px;color:#8a7262;text-align:center;border-top:1px dashed #e2d4c8}
+.lang{display:flex;gap:6px;margin-bottom:10px}
+.lang span{height:28px;padding:0 11px;border-radius:8px;display:grid;place-items:center;font-size:12.5px;border:1px solid var(--border);color:var(--mut)}
+.lang span.on{border-color:#1d5a4e;background:var(--accs);color:var(--acc-txt);font-weight:700}
+.blk{display:flex;flex-direction:column;gap:10px}
+.blk .mini{align-items:flex-start}
+.blk .mini i.ic{color:var(--acc);margin-top:2px}
+/* 发布计划 */
+.sch{border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.sch__hd{display:grid;grid-template-columns:200px repeat(7,minmax(0,1fr));background:var(--input);border-bottom:1px solid var(--div);font-size:12.5px;color:var(--mut)}
+.sch__hd div{padding:9px 10px;border-left:1px solid var(--div)}
+.sch__hd div:first-child{border-left:0}
+.sr{display:grid;grid-template-columns:200px repeat(7,minmax(0,1fr));border-bottom:1px solid var(--div);min-height:64px}
+.sr:last-child{border-bottom:0}
+.sr > div{border-left:1px solid var(--div);padding:7px;display:flex;flex-direction:column;gap:5px}
+.sr > div:first-child{border-left:0;flex-direction:row;align-items:center;gap:10px;padding:10px 12px}
+.acc .av{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#fb7185,#a78bfa);flex:none}
+.acc b{font-size:13.5px;display:block}
+.acc small{font-size:11.5px;color:var(--mut)}
+.ev2{display:flex;align-items:center;gap:6px;height:24px;padding:0 7px;border-radius:7px;font-size:11.5px;background:rgba(18,207,161,.1);border:1px solid #1d5a4e;color:var(--acc-txt)}
+.ev2.done{background:var(--soft);border-color:var(--border);color:var(--mut)}
+.ev2.p{background:rgba(96,165,250,.1);border-color:#1e3a5f;color:var(--blue)}
+.ev2 .th{width:16px;height:16px;border-radius:4px;background:center/cover}
+.sr.paused{background:repeating-linear-gradient(135deg,transparent 0 10px,rgba(251,191,36,.04) 10px 20px)}
+.sumrow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.sum{padding:14px 16px;border-radius:14px;border:1px solid var(--border);background:var(--panel)}
+.sum small{color:var(--mut);font-size:12.5px}
+.sum b{display:block;font-size:24px;margin-top:2px}
+.sum span{font-size:12px;color:var(--mut)}
+.lst{border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.li{display:grid;grid-template-columns:44px minmax(0,1fr) 150px 130px;gap:12px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--div);font-size:13px}
+.li:last-child{border-bottom:0}
+.li .th{width:44px;height:44px;border-radius:9px;background:center/cover}
+.li b{display:block;font-size:13.5px}
+.li small{color:var(--mut);font-size:12px}
+/* 手机 */
+.phones{display:flex;gap:34px;justify-content:center;padding:26px 0 10px}
+.phone{width:330px;height:690px;border-radius:40px;border:8px solid #1b2a2f;background:var(--shell);overflow:hidden;display:flex;flex-direction:column;box-shadow:0 30px 60px -30px rgba(0,0,0,.7)}
+.xsb{height:30px;display:flex;justify-content:space-between;align-items:center;padding:0 22px;font-size:12px;color:var(--sec)}
+.xpt{display:flex;align-items:center;gap:10px;padding:6px 16px 10px}
+.xpt b{font-size:18px}
+.xpb{flex:1;overflow:hidden;padding:0 14px;display:flex;flex-direction:column;gap:10px}
+.xpc{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:12px}
+.xpc h4{margin:0 0 8px;font-size:14px;color:var(--text);display:flex;align-items:center;gap:6px}
+.xpc h4 small{margin-left:auto;color:var(--mut);font-weight:400;font-size:11.5px}
+.xups{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.xup{aspect-ratio:1;border-radius:11px;background:center/cover;border:1px solid var(--border);position:relative}
+.xup.add{display:grid;place-items:center;border:1.5px dashed var(--ctrl);color:var(--acc-txt);font-size:11.5px;text-align:center;background:var(--input)}
+.xchips{display:flex;flex-wrap:wrap;gap:6px}
+.xchips span{height:28px;padding:0 11px;border-radius:999px;border:1px solid var(--ctrl);font-size:12.5px;display:inline-flex;align-items:center;color:var(--mut)}
+.xchips span.on{border-color:#1d5a4e;background:var(--accs);color:var(--acc-txt);font-weight:700}
+.xtabbar{height:58px;border-top:1px solid var(--div);display:grid;grid-template-columns:repeat(4,1fr);font-size:10.5px;color:var(--mut)}
+.xtabbar span{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.xtabbar span.on{color:var(--acc-txt)}
+.xpr{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--div)}
+.xpr:last-child{border-bottom:0}
+.xpr .th{width:46px;height:46px;border-radius:10px;background:center/cover;flex:none}
+.xpr b{font-size:13px;display:block}
+.xpr small{font-size:11.5px;color:var(--mut)}
+.xbar{height:5px;border-radius:3px;background:var(--soft);overflow:hidden;margin-top:5px}
+.xbar i{display:block;height:100%;background:var(--acc)}
+.xvg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.xvg div{aspect-ratio:9/16;border-radius:9px;background:center/cover;position:relative}
+.xvg div::after{content:"";position:absolute;inset:0;margin:auto;width:24px;height:24px;border-radius:50%;background:rgba(0,0,0,.5)}
+.xcp{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:var(--input);border:1px solid var(--border);font-size:12px}
+.xcp i.c{font-style:normal;width:28px;height:22px;border-radius:6px;background:var(--soft);display:grid;place-items:center;font-weight:800;font-size:10.5px;color:var(--acc-txt);flex:none}
+.xcp span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--sec)}
+</style>
+</head>
+<body>
+
+<!-- ① 新建上新 -->
+<div class="cap"><b>① 新建上新：多「详情长图」、能先挑图、能自动发</b>
+<ol>
+<li>「要 AI 做什么」多一张<b>详情长图</b>卡：每个国家一张长图（卖点、细节、尺寸材质、使用场景、保养），<b>图用上一步做好的商品图，文字由程序排版</b>，不会乱码，也不另外花出图的点数</li>
+<li>带货视频卡多一个开关<b>「出完商品图先让我挑」</b>：打开后出完图会停下来等你挑，没打开就和现在一样全自动</li>
+<li>「做好以后怎么发」三种都能选了。选了自动发，下面出现<b>「发到哪里」</b>：每个国家对应哪个店铺（上架商品）、哪些 TikTok 账号（发视频），选一次以后都记住</li>
+<li>底下一行是软件守的规矩：每个号每天最多几条、两条之间隔多久、只在白天发、连错两次自动停这个号</li>
+</ol></div>
+<div class="screen"><main>
+  <div class="ph"><div class="ph__icon"><i class="ic xl" data-i="box"></i></div><div><h1>商品管理</h1><p>放一张白底图，AI 自动出商品图、详情长图、各国标题详情、带货视频，按你选的方式存草稿或自动发</p></div><div class="r"><span class="btn p"><i class="ic" data-i="plus"></i>新建上新</span></div></div>
+  <div class="tabs2"><span><i class="ic" data-i="store"></i>店铺商品</span><span><i class="ic" data-i="trending-up"></i>商品分析</span><span class="on"><i class="ic" data-i="box"></i>上新</span><span><i class="ic" data-i="layout-grid"></i>批量做图</span><span><i class="ic" data-i="calendar-clock"></i>发布计划<i class="new">新</i></span><span><i class="ic" data-i="clock"></i>记录</span></div>
+  <div class="lay">
+    <div>
+      <div class="card">
+        <div class="st"><span class="n">1</span><h3>选商品</h3><small>已选 3 个商品</small></div>
+        <div class="row" style="gap:12px">
+          <div class="thumb" style="background-image:url(img/p12.jpg)"></div><div class="thumb" style="background-image:url(img/p17.jpg)"></div><div class="thumb" style="background-image:url(img/p14.jpg)"></div>
+          <div class="thumb" style="display:grid;place-items:center;border-style:dashed;color:var(--acc-txt)"><i class="ic l" data-i="plus"></i></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="st"><span class="n">2</span><h3>要 AI 做什么</h3><small>默认全选，不需要的点掉</small></div>
+        <div class="ops">
+          <div class="op"><div class="op__h"><span class="op__i"><i class="ic l" data-i="image"></i></span><b>商品图</b><span class="ck"><i class="ic s" data-i="check"></i></span></div><p>主图、多角度和场景图，用上架助手出图</p><div class="foot"><span>每个商品</span><b>5 张</b></div></div>
+          <div class="op hl"><div class="op__h"><span class="op__i"><i class="ic l" data-i="gallery-vertical"></i></span><b>详情长图<i class="new">新</i></b><span class="ck"><i class="ic s" data-i="check"></i></span></div><p>每个国家一张长图：卖点、细节、尺寸材质、场景、保养。用上一步的商品图，文字程序排版</p><div class="foot"><span>每国 1 张</span><b>不另扣点</b></div></div>
+          <div class="op"><div class="op__h"><span class="op__i"><i class="ic l" data-i="globe"></i></span><b>标题和详情</b><span class="ck"><i class="ic s" data-i="check"></i></span></div><p>AI 看图写，每个国家用当地语言写一份</p><div class="foot"><span>每国备选</span><b>2 个</b></div></div>
+          <div class="op"><div class="op__h"><span class="op__i"><i class="ic l" data-i="clapperboard"></i></span><b>带货视频</b><span class="ck"><i class="ic s" data-i="check"></i></span></div><p>用商品图当参考，每条换一种开头拍法</p>
+            <div class="row" style="justify-content:space-between;padding:7px 9px;border-radius:9px;background:rgba(18,207,161,.08);border:1px solid #1d5a4e;font-size:12.5px"><span><i class="ic s" data-i="mouse-pointer-click" style="color:var(--acc);vertical-align:-2px"></i> 出完商品图先让我挑<i class="new">新</i></span><span class="tgl"></span></div>
+            <div class="foot"><span class="seg"><span class="on">tk创意室</span><span>图生视频</span></span><b>3 条</b></div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="st"><span class="n">3</span><h3>卖到哪些国家</h3><small>VN 越南 · TH 泰国（已选 2 个）</small></div>
+      </div>
+      <div class="card">
+        <div class="st"><span class="n">4</span><h3>做好以后怎么发</h3><small>随时能在「发布计划」里暂停</small></div>
+        <div class="modes">
+          <div class="mode"><b>先存草稿</b><p>视频进审核收件箱，商品存成店铺草稿，你自己去发</p></div>
+          <div class="mode on"><b>审核后自动发 <span class="pill">推荐</span></b><p>你在审核收件箱点「通过」，软件按时间表分批发到各国账号；商品提交平台审核</p></div>
+          <div class="mode"><b>全自动 <span class="pill a">要先确认风险</span></b><p>不用审核，做好直接发；只有违禁词检查通过的才发</p></div>
+        </div>
+        <div class="map">
+          <div class="map__hd"><i class="ic" data-i="send" style="color:var(--acc)"></i>发到哪里<small>选一次以后都记住，可以在「发布计划 · 设置」里改</small></div>
+          <div class="mr" style="font-size:12.5px;color:var(--mut);padding:7px 16px;background:var(--input)"><span>国家</span><span>上架到店铺（商品）</span><span>发视频的 TikTok 账号</span></div>
+          <div class="mr"><div class="cc"><i>VN</i><b>越南</b></div><div class="xsel"><span class="t s"><span class="av"></span>LUMÉE JEWELRY</span><span class="dd"><i class="ic s" data-i="chevron-down"></i></span></div><div class="xsel"><span class="t"><span class="av"></span>@lumee.jewelry</span><span class="t"><span class="av"></span>@lumee.daily</span><span class="t"><span class="av"></span>@mai.style.vn</span><span class="dd"><i class="ic s" data-i="chevron-down"></i></span></div></div>
+          <div class="mr"><div class="cc"><i>TH</i><b>泰国</b></div><div class="xsel"><span class="ph2">泰国店暂时只能存草稿（平台接口还没接）</span><span class="dd"><i class="ic s" data-i="chevron-down"></i></span></div><div class="xsel"><span class="t"><span class="av"></span>@lumee.th</span><span class="dd"><i class="ic s" data-i="chevron-down"></i></span></div></div>
+        </div>
+        <div class="guard">
+          <div><b><i class="ic s" data-i="timer"></i>每号每天最多 3 条</b>和视频发布的账号设置共用</div>
+          <div><b><i class="ic s" data-i="clock"></i>间隔 2 小时以上</b>再随机错开几分钟</div>
+          <div><b><i class="ic s" data-i="shield-check"></i>只在 8:00–22:00 发</b>按账号所在国家的时间</div>
+          <div><b><i class="ic s" data-i="pause"></i>连错 2 次停这个号</b>养号期的新号不发</div>
+        </div>
+      </div>
+    </div>
+    <div class="side">
+      <div class="card">
+        <h3>这次会做出</h3>
+        <div class="kv"><span>商品</span><b>3</b></div>
+        <div class="kv"><span>商品图</span><b>15</b></div>
+        <div class="kv n"><span>详情长图</span><b>6</b></div>
+        <div class="kv"><span>各国标题</span><b>12</b></div>
+        <div class="kv"><span>视频</span><b>9</b></div>
+        <div class="kv n"><span>预计发完</span><b>3 天</b></div>
+        <div class="note"><i class="ic s" data-i="info"></i>3 个号每天各 3 条，9 条视频审核通过后约 3 天发完；按实际生成的图片和视频扣点</div>
+        <div style="margin-top:14px"><span class="btn p big"><i class="ic" data-i="zap"></i>开始上新</span></div>
+      </div>
+      <div class="card">
+        <h3>怎么跑的</h3>
+        <ul class="steps"><li><i>1</i>建商品档案</li><li><i>2</i>出商品图</li><li class="nw"><i>3</i>你挑图（打开了才停）</li><li class="nw"><i>4</i>排各国详情长图</li><li><i>5</i>写各国标题和详情</li><li><i>6</i>用挑好的图做视频</li><li><i>7</i>进审核收件箱</li><li class="nw"><i>8</i>通过后按时间表发</li></ul>
+      </div>
+    </div>
+  </div>
+</main></div>
+
+<!-- ② 进度：挑图 + 详情长图 -->
+<div class="cap"><b>② 进度页：停下来等你挑图；详情长图做好了能直接看</b>
+<ol>
+<li>出完商品图，这个商品停在<b>「等你挑图」</b>：点图选哪几张拿去做视频（按点的顺序编号，第几条视频用第几张），右下角能标「放进长图」</li>
+<li>除了 5 张商品图，还能挑<b>原来的白底图</b>和商品库里的图；挑完点「确定，继续」才往下走，24 小时不挑就按默认的继续</li>
+<li>下面是做好的<b>详情长图</b>，按国家切换。文字是 AI 按这个国家的语言写的，排版和字由程序做；哪块不对可以改字重排，或者整张换一套样式</li>
+</ol></div>
+<div class="screen"><main>
+  <div class="card" style="padding:0;overflow:hidden">
+    <div class="job"><b>上新 12-18 · 3 个商品</b><span class="pill a">1 个等你挑图</span><span class="pill b">2 个在做视频</span><span style="margin-left:auto" class="btn sm"><i class="ic s" data-i="pause"></i>暂停</span></div>
+    <div class="it">
+      <div class="thumb" style="background-image:url(img/p12.jpg)"></div>
+      <div>
+        <div class="row" style="justify-content:space-between"><div><b style="font-size:15px">红色四叶草手链</b> <span class="mut2">· VN · TH</span></div>
+          <div class="stg"><span class="d"><i class="ic s" data-i="check"></i>建档案</span><span class="d"><i class="ic s" data-i="check"></i>商品图 5/5</span><span class="w"><i class="ic s" data-i="mouse-pointer-click"></i>等你挑图</span><span>详情长图</span><span>标题详情</span><span>视频</span></div></div>
+        <div class="pick">
+          <div class="pk on" style="background-image:url(img/p12.jpg)"><span class="no">1</span><span class="tg"><em class="l">长图</em></span></div>
+          <div class="pk on" style="background-image:url(img/p5.jpg)"><span class="no">2</span><span class="tg"><em class="l">长图</em></span></div>
+          <div class="pk off" style="background-image:url(img/p16.jpg)"></div>
+          <div class="pk on" style="background-image:url(img/p7.jpg)"><span class="no">3</span></div>
+          <div class="pk off" style="background-image:url(img/p17.jpg)"><span class="tg"><em class="l">长图</em></span></div>
+          <div class="pk off" style="background-image:url(img/p14.jpg)"><span class="src">白底原图</span></div>
+        </div>
+        <div class="legend"><span><span class="dot" style="background:var(--acc)"></span>编号 = 拿去做第几条视频（要 3 条，已挑 3 张）</span><span><span class="dot" style="background:var(--violet)"></span>长图 = 放进详情长图</span><span style="margin-left:auto;gap:8px"><span class="btn sm gh">从商品库再加图</span><span class="btn sm">全用默认</span><span class="btn sm p"><i class="ic s" data-i="check"></i>确定，继续</span></span></div>
+        <div class="mut2" style="margin-top:6px">23 小时后没挑，就按默认（前 3 张做视频）继续</div>
+      </div>
+    </div>
+    <div class="it" style="border-bottom:0">
+      <div class="thumb" style="background-image:url(img/p17.jpg)"></div>
+      <div>
+        <div class="row" style="justify-content:space-between"><div><b style="font-size:15px">粉色花朵手链</b> <span class="mut2">· VN · TH</span></div>
+          <div class="stg"><span class="d"><i class="ic s" data-i="check"></i>建档案</span><span class="d"><i class="ic s" data-i="check"></i>商品图 5/5</span><span class="d"><i class="ic s" data-i="check"></i>已挑 3 张</span><span class="d"><i class="ic s" data-i="check"></i>详情长图 2/2</span><span class="d"><i class="ic s" data-i="check"></i>标题详情</span><span class="r"><i class="ic s" data-i="refresh-cw"></i>视频 1/3</span></div></div>
+        <div class="long" style="margin-top:12px">
+          <div class="lp">
+            <div class="p1"><div><b>Lắc tay cỏ bốn lá đỏ</b><span>Mạ vàng 18K · Không gỉ · Hộp quà tặng</span></div></div>
+            <div class="p2"><div><b>Không đen, không dị ứng</b>Thép titan mạ vàng 18K</div><div><b>Dây điều chỉnh</b>Vừa cổ tay 15–20 cm</div><div><b>Quà tặng sẵn hộp</b>Kèm túi và thiệp</div><div><b>Phối đồ dễ dàng</b>Đi làm, dạo phố, hẹn hò</div></div>
+            <div class="p3"><div style="background-image:url(img/p12.jpg)"></div><div style="background-image:url(img/p5.jpg)"></div></div>
+            <div class="p4"><div><b>Chất liệu</b><span>Thép titan 316L, mạ vàng</span></div><div><b>Kích thước</b><span>Cỏ 1.0 cm · Dây 15–20 cm</span></div><div><b>Trọng lượng</b><span>6 g</span></div></div>
+            <div class="p5">Bảo quản: tránh nước hoa, lau khô sau khi dùng</div>
+          </div>
+          <div class="blk">
+            <div class="lang"><span class="on">VN 越南语</span><span>TH 泰语</span></div>
+            <div class="mini"><i class="ic" data-i="sparkles"></i><div><b>首屏</b>：标题 + 3 个卖点，用第 1 张挑的图</div></div>
+            <div class="mini"><i class="ic" data-i="list-checks"></i><div><b>四个卖点</b>：AI 看图写，每条不超过 14 个字，过违禁词检查</div></div>
+            <div class="mini"><i class="ic" data-i="images"></i><div><b>细节图</b>：标了「长图」的那几张</div></div>
+            <div class="mini"><i class="ic" data-i="ruler"></i><div><b>尺寸材质</b>：从商品档案读；首饰按真实毫米写，读不到的项不写，不让 AI 编</div></div>
+            <div class="row" style="gap:8px;margin-top:4px"><span class="btn sm"><i class="ic s" data-i="file-text"></i>改字重排</span><span class="btn sm"><i class="ic s" data-i="wand-sparkles"></i>换一套样式</span><span class="btn sm"><i class="ic s" data-i="download"></i>下载</span><span class="mut2">750 × 2400，上架时自动切成几张放进详情</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main></div>
+
+<!-- ③ 发布计划 -->
+<div class="cap"><b>③ 新标签「发布计划」：自动发到哪、什么时候发、守什么规矩，一眼看清</b>
+<ol>
+<li>上面四个数：排着队的、今天发了的、停了的号、等平台审核的商品；右上角<b>「全部暂停」</b>一键停下所有自动发布</li>
+<li>中间是<b>未来 7 天的日程</b>：每个账号一行，每个格子是那天要发的视频（绿色排队、灰色发了、蓝色等商品审核通过）。满了的号自动排到第二天</li>
+<li>出错的号整行变成「已暂停」，写清原因（比如连续 2 次发布失败、账号被限流），点「恢复」才继续</li>
+<li>下面是商品这条线：提交平台审核 → 审核通过以后才发挂这个商品的视频；没通过的写原因，视频先不发</li>
+</ol></div>
+<div class="screen"><main>
+  <div class="row"><div><h2 style="margin:0;font-size:20px">发布计划</h2><div class="mut2">一键上新「审核后自动发」「全自动」的视频和商品都在这里排队</div></div><div style="margin-left:auto;display:flex;gap:8px"><span class="btn"><i class="ic" data-i="settings"></i>国家对应账号和规矩</span><span class="btn warn"><i class="ic" data-i="pause"></i>全部暂停</span></div></div>
+  <div class="sumrow">
+    <div class="sum"><small>排队中的视频</small><b>14</b><span>最晚 12-22 发完</span></div>
+    <div class="sum"><small>今天发了</small><b>5 <span style="font-size:14px;color:var(--mut)">/ 9</span></b><span>还剩 4 条按时间表发</span></div>
+    <div class="sum"><small>停了的账号</small><b style="color:var(--amber)">1</b><span>@mai.style.vn 连错 2 次</span></div>
+    <div class="sum"><small>等平台审核的商品</small><b style="color:var(--blue)">2</b><span>通过后才发挂它的视频</span></div>
+  </div>
+  <div class="sch">
+    <div class="sch__hd"><div>账号</div><div>今天 12-18</div><div>周六 12-19</div><div>周日 12-20</div><div>周一 12-21</div><div>周二 12-22</div><div>周三 12-23</div><div>周四 12-24</div></div>
+    <div class="sr"><div class="acc"><span class="av"></span><div><b>@lumee.jewelry</b><small>VN · 每天 3 条</small></div></div>
+      <div><span class="ev2 done"><span class="th" style="background-image:url(img/p12.jpg)"></span>10:20 已发</span><span class="ev2 done"><span class="th" style="background-image:url(img/p17.jpg)"></span>13:05 已发</span><span class="ev2"><span class="th" style="background-image:url(img/p14.jpg)"></span>19:40</span></div>
+      <div><span class="ev2"><span class="th" style="background-image:url(img/p5.jpg)"></span>09:15</span><span class="ev2"><span class="th" style="background-image:url(img/p7.jpg)"></span>14:30</span><span class="ev2"><span class="th" style="background-image:url(img/p16.jpg)"></span>20:10</span></div>
+      <div><span class="ev2"><span class="th" style="background-image:url(img/p12.jpg)"></span>11:00</span></div><div></div><div></div><div></div><div></div></div>
+    <div class="sr"><div class="acc"><span class="av" style="background:linear-gradient(135deg,#60a5fa,#19dcae)"></span><div><b>@lumee.daily</b><small>VN · 每天 3 条</small></div></div>
+      <div><span class="ev2 done"><span class="th" style="background-image:url(img/p5.jpg)"></span>11:45 已发</span><span class="ev2"><span class="th" style="background-image:url(img/p12.jpg)"></span>16:20</span></div>
+      <div><span class="ev2"><span class="th" style="background-image:url(img/p17.jpg)"></span>10:05</span><span class="ev2 p"><span class="th" style="background-image:url(img/p14.jpg)"></span>等商品审核</span></div>
+      <div><span class="ev2"><span class="th" style="background-image:url(img/p7.jpg)"></span>12:40</span></div><div></div><div></div><div></div><div></div></div>
+    <div class="sr paused"><div class="acc"><span class="av" style="background:linear-gradient(135deg,#fbbf24,#fb7185)"></span><div><b>@mai.style.vn</b><small style="color:var(--amber)">已暂停 · 连错 2 次</small></div></div>
+      <div style="grid-column:span 7;flex-direction:row;align-items:center;gap:10px;padding:0 14px;font-size:12.5px;color:var(--amber)"><i class="ic" data-i="triangle-alert"></i>12-18 14:02、14:31 两次发布失败：TikTok 返回「账号暂时不能发带商品链接的视频」。这个号的 3 条视频先不发，<span class="btn sm" style="margin-left:4px">改给别的号</span><span class="btn sm p">恢复</span></div></div>
+    <div class="sr"><div class="acc"><span class="av" style="background:linear-gradient(135deg,#a78bfa,#60a5fa)"></span><div><b>@lumee.th</b><small>TH · 养号到 12-20</small></div></div>
+      <div><span class="mut2" style="padding:4px">养号期不发</span></div><div></div><div></div>
+      <div><span class="ev2"><span class="th" style="background-image:url(img/p12.jpg)"></span>10:30</span><span class="ev2"><span class="th" style="background-image:url(img/p17.jpg)"></span>15:10</span></div><div><span class="ev2"><span class="th" style="background-image:url(img/p14.jpg)"></span>11:20</span></div><div></div><div></div></div>
+  </div>
+  <div class="lst">
+    <div class="li" style="background:var(--input);font-size:12.5px;color:var(--mut);padding:8px 14px"><span></span><span>商品（上架到店铺）</span><span>状态</span><span></span></div>
+    <div class="li"><span class="th" style="background-image:url(img/p12.jpg)"></span><div><b>Lắc tay cỏ bốn lá đỏ · LUMÉE JEWELRY</b><small>12-18 10:02 提交 · 5 张主图 + 3 张详情长图切片</small></div><span><span class="pill">审核通过 · 在售</span></span><span class="btn sm gh">去店铺看</span></div>
+    <div class="li"><span class="th" style="background-image:url(img/p14.jpg)"></span><div><b>Bông tai hoa trắng · LUMÉE JEWELRY</b><small>12-18 10:09 提交 · 挂它的 2 条视频在等</small></div><span><span class="pill b">平台审核中</span></span><span class="btn sm gh">每 30 分钟查一次</span></div>
+    <div class="li"><span class="th" style="background-image:url(img/p17.jpg)"></span><div><b>Lắc tay hoa hồng · LUMÉE JEWELRY</b><small>平台说：主图有水印。软件已把这个商品的视频先停下</small></div><span><span class="pill r">没通过</span></span><span class="btn sm">改图重新提交</span></div>
+  </div>
+</main></div>
+
+<!-- ④ 手机端 -->
+<div class="cap"><b>④ 手机 App：拍照就能上新，挑图、审核、看发布进度都能在手机上做</b>
+<ol>
+<li>「生意」页多一个「一键上新」：<b>拍照或从相册选</b>白底图 → 选国家、要不要视频 → 开始。在服务器上做（图生视频），电脑关着也能跑，三端同步</li>
+<li>进度里「等你挑图」的商品，手机上点图就能挑；做好的视频能直接<b>保存到相册</b>，各国标题一键复制</li>
+<li>自动发布的视频照样进手机的审核收件箱，<b>点「通过」就进发布计划</b>；发布计划能看今天发了几条、哪个号停了、一键全部暂停</li>
+</ol></div>
+<div class="screen" style="background:var(--root)"><div class="phones">
+  <div class="phone"><div class="xsb"><span>9:41</span><span>5G ▮▮▮</span></div>
+    <div class="xpt"><i class="ic l" data-i="chevron-down" style="transform:rotate(90deg)"></i><b>一键上新</b></div>
+    <div class="xpb">
+      <div class="xpc"><h4><i class="ic s" data-i="camera" style="color:var(--acc)"></i>商品图<small>3 / 20</small></h4>
+        <div class="xups"><div class="xup" style="background-image:url(img/p12.jpg)"></div><div class="xup" style="background-image:url(img/p17.jpg)"></div><div class="xup" style="background-image:url(img/p14.jpg)"></div><div class="xup add"><div><i class="ic l" data-i="camera"></i><br>拍照</div></div><div class="xup add"><div><i class="ic l" data-i="images"></i><br>相册</div></div><div class="xup add"><div><i class="ic l" data-i="box"></i><br>我的款式</div></div></div></div>
+      <div class="xpc"><h4>卖到哪些国家</h4><div class="xchips"><span class="on">越南</span><span class="on">泰国</span><span>印尼</span><span>马来</span><span>菲律宾</span><span>美国</span></div></div>
+      <div class="xpc"><h4>要做什么</h4><div class="xchips"><span class="on">商品图</span><span class="on">详情长图</span><span class="on">标题详情</span><span class="on">视频 3 条</span></div>
+        <div class="row" style="justify-content:space-between;margin-top:10px;font-size:12.5px"><span>出完图先让我挑</span><span class="tgl"></span></div></div>
+      <div class="xpc"><h4>做好以后</h4><div class="xchips"><span>先存草稿</span><span class="on">审核后自动发</span><span>全自动</span></div></div>
+      <div class="mut2" style="text-align:center">预计扣 186 点 · 在服务器上做，电脑关着也行</div>
+      <span class="btn p big"><i class="ic" data-i="zap"></i>开始上新</span>
+    </div>
+    <div class="xtabbar"><span><i class="ic l" data-i="house"></i>首页</span><span class="on"><i class="ic l" data-i="store"></i>生意</span><span><i class="ic l" data-i="inbox"></i>审核</span><span><i class="ic l" data-i="user-round"></i>我的</span></div></div>
+  <div class="phone"><div class="xsb"><span>9:41</span><span>5G ▮▮▮</span></div>
+    <div class="xpt"><i class="ic l" data-i="chevron-down" style="transform:rotate(90deg)"></i><b>上新进度</b></div>
+    <div class="xpb">
+      <div class="xpc"><h4><i class="ic s" data-i="mouse-pointer-click" style="color:var(--amber)"></i>红色四叶草手链 · 等你挑图</h4>
+        <div class="xups"><div class="xup pk on" style="width:auto;height:auto;background-image:url(img/p12.jpg)"><span class="no">1</span></div><div class="xup pk on" style="width:auto;height:auto;background-image:url(img/p5.jpg)"><span class="no">2</span></div><div class="xup pk off" style="width:auto;height:auto;background-image:url(img/p16.jpg)"></div><div class="xup pk on" style="width:auto;height:auto;background-image:url(img/p7.jpg)"><span class="no">3</span></div><div class="xup pk off" style="width:auto;height:auto;background-image:url(img/p17.jpg)"></div><div class="xup pk off" style="width:auto;height:auto;background-image:url(img/p14.jpg)"></div></div>
+        <div class="row" style="margin-top:10px;gap:8px"><span class="btn sm" style="flex:1;justify-content:center">全用默认</span><span class="btn sm p" style="flex:1;justify-content:center">确定，继续</span></div></div>
+      <div class="xpc"><h4>粉色花朵手链<small>做视频 1/3</small></h4><div class="xbar"><i style="width:72%"></i></div>
+        <div class="xvg" style="margin-top:10px"><div style="background-image:url(img/p17.jpg)"></div><div style="background:var(--soft)"></div><div style="background:var(--soft)"></div></div>
+        <div class="xcp" style="margin-top:8px"><i class="c">VN</i><span>Lắc tay hoa hồng mạ vàng 18K không gỉ</span><i class="ic s" data-i="copy"></i></div>
+        <div class="xcp" style="margin-top:6px"><i class="c">TH</i><span>สร้อยข้อมือดอกไม้ชุบทอง 18K</span><i class="ic s" data-i="copy"></i></div>
+        <div class="row" style="margin-top:8px;gap:8px"><span class="btn sm" style="flex:1;justify-content:center"><i class="ic s" data-i="download"></i>存到相册</span><span class="btn sm" style="flex:1;justify-content:center"><i class="ic s" data-i="gallery-vertical"></i>看长图</span></div></div>
+    </div>
+    <div class="xtabbar"><span><i class="ic l" data-i="house"></i>首页</span><span class="on"><i class="ic l" data-i="store"></i>生意</span><span><i class="ic l" data-i="inbox"></i>审核</span><span><i class="ic l" data-i="user-round"></i>我的</span></div></div>
+  <div class="phone"><div class="xsb"><span>9:41</span><span>5G ▮▮▮</span></div>
+    <div class="xpt"><i class="ic l" data-i="chevron-down" style="transform:rotate(90deg)"></i><b>发布计划</b><span class="btn sm warn" style="margin-left:auto"><i class="ic s" data-i="pause"></i>全部暂停</span></div>
+    <div class="xpb">
+      <div class="row" style="gap:8px"><div class="xpc" style="flex:1;padding:10px"><small class="mut2">今天发了</small><b style="display:block;font-size:20px">5 / 9</b></div><div class="xpc" style="flex:1;padding:10px"><small class="mut2">排队中</small><b style="display:block;font-size:20px">14</b></div></div>
+      <div class="xpc" style="border-color:#4a3a14;background:rgba(251,191,36,.06)"><h4 style="color:var(--amber)"><i class="ic s" data-i="triangle-alert"></i>@mai.style.vn 已暂停</h4><div class="mut2">两次发布失败：账号暂时不能发带商品链接的视频</div><div class="row" style="margin-top:8px;gap:8px"><span class="btn sm" style="flex:1;justify-content:center">改给别的号</span><span class="btn sm p" style="flex:1;justify-content:center">恢复</span></div></div>
+      <div class="xpc"><h4>接下来要发</h4>
+        <div class="xpr"><span class="th" style="background-image:url(img/p14.jpg)"></span><div style="flex:1"><b>@lumee.jewelry · 19:40</b><small>白花耳钉 · 开头：上手试戴</small></div><span class="pill">排队</span></div>
+        <div class="xpr"><span class="th" style="background-image:url(img/p12.jpg)"></span><div style="flex:1"><b>@lumee.daily · 16:20</b><small>四叶草手链 · 开头：细节特写</small></div><span class="pill">排队</span></div>
+        <div class="xpr"><span class="th" style="background-image:url(img/p17.jpg)"></span><div style="flex:1"><b>@lumee.daily · 明天</b><small>等商品审核通过</small></div><span class="pill b">等审核</span></div>
+      </div>
+    </div>
+    <div class="xtabbar"><span><i class="ic l" data-i="house"></i>首页</span><span class="on"><i class="ic l" data-i="store"></i>生意</span><span><i class="ic l" data-i="inbox"></i>审核</span><span><i class="ic l" data-i="user-round"></i>我的</span></div></div>
+</div></div>
+
+</body>
+</html>

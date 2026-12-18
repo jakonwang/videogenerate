@@ -1,7 +1,7 @@
 /**
- * 一键上新（主进程）：按商品一段一段跑 —— 建档 → 商品图（上架助手）→ 各国标题详情 → 视频（tk创意室）→ 审核收件箱。
- * 同一时间只跑一段，跑完一段存一次盘；重启软件后接着跑。视频段只建任务，靠轮询等它出片。
- * 第一期只存草稿：视频进审核收件箱，不会自动发布。
+ * 一键上新（主进程）：按商品一段一段跑 —— 建档 → 商品图（上架助手）→ 等你挑图（打开了才停）→ 各国标题详情
+ * → 各国详情长图（程序排版）→ 视频（tk创意室 / 图生视频）→ 审核收件箱 → 发布（上架商品、按时间表发视频，见 publish.ts）。
+ * 同一时间只跑一段，跑完一段存一次盘；重启软件后接着跑。视频段只建任务，靠轮询等它出片；发布段也靠轮询往前推。
  */
 import { randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
@@ -17,7 +17,17 @@ import { livePhotoService } from '../live-photo/service'
 import { createJsonStore } from '../content-hub/stores'
 import {
   LAUNCH_MAX_ITEMS,
+  LAUNCH_PICK_WAIT_MS,
   LAUNCH_STAGES,
+  defaultLaunchPick,
+  hasLaunchTargets,
+  isLaunchPublishMode,
+  launchPickPool,
+  longImagePictures,
+  normalizeLaunchJob,
+  normalizeLaunchTargets,
+  parseLaunchDetail,
+  type LaunchDetailCopy,
   buildLaunchCopyPrompt,
   copyBannedWords,
   freshStages,
@@ -39,11 +49,13 @@ import {
   type LaunchMarket,
   type LaunchStage,
 } from '../../../shared/productLaunch'
+import { renderLongImage, type LongStyle } from './longImage'
+import { advanceLaunchPublish, launchNeedsPublish, launchPublishPlan, planLaunchPublish, readPublishSettings, resumeLaunchAccount, savePublishSettings, type LaunchPublishSettings } from './publish'
 
 type LaunchDb = { schemaVersion: 1; jobs: LaunchJob[] }
 const store = createJsonStore<LaunchDb>('product-launch.json', () => ({ schemaVersion: 1, jobs: [] }), (db) => ({
   schemaVersion: 1,
-  jobs: Array.isArray(db?.jobs) ? db.jobs : [],
+  jobs: Array.isArray(db?.jobs) ? db.jobs.map(normalizeLaunchJob) : [],
 }))
 
 const POLL_MS = 15_000
@@ -88,9 +100,12 @@ export function setProductLaunchTestDependencies(next: Partial<Deps>) {
 
 /** 这台机器能用的出视频方式：电脑端两种都行；服务器引擎没有 TikTok 创意账号，只能图生视频 */
 let videoEngines: LaunchVideoEngine[] = [...LAUNCH_VIDEO_ENGINES]
+/** 自动发（上架商品、发视频）要用电脑上的店铺登录和发布账号：服务器引擎上不能用 */
+let publishSupported = true
 /** 服务器引擎用：只开放图生视频；成片进作品库 / 审核收件箱的方式换成引擎自己的同步 */
-export function configureProductLaunch(input: { videoEngines?: LaunchVideoEngine[]; syncInbox?: () => Promise<unknown> }) {
+export function configureProductLaunch(input: { videoEngines?: LaunchVideoEngine[]; syncInbox?: () => Promise<unknown>; publish?: boolean }) {
   if (input.videoEngines?.length) videoEngines = [...input.videoEngines]
+  if (input.publish === false) publishSupported = false
   if (input.syncInbox) {
     defaultDeps.syncInbox = input.syncInbox
     deps = { ...deps, syncInbox: input.syncInbox }
@@ -178,7 +193,7 @@ async function runCopy(job: LaunchJob, item: LaunchItem, update: (done: number) 
       const result = await deps.chat({
         credentials,
         system: 'You write e-commerce listings. Reply with JSON only.',
-        prompt: buildLaunchCopyPrompt({ market, productName: item.productName, category: item.category, price: item.price, sellingPoints: item.sellingPoints, titleCount: job.options.titleCount, avoid }),
+        prompt: buildLaunchCopyPrompt({ market, productName: item.productName, category: item.category, price: item.price, sellingPoints: await sellerNotes(item), titleCount: job.options.titleCount, avoid, detail: job.options.detail }),
         images,
         timeoutMs: 120_000,
       })
@@ -192,6 +207,52 @@ async function runCopy(job: LaunchJob, item: LaunchItem, update: (done: number) 
       if (rewritten) copy = rewritten
     }
     item.copy[market] = { ...copy, flags: copyBannedWords(copy, market) }
+    done += 1
+    await update(done)
+  }
+}
+
+/** 卖家写的资料：上新时填的卖点 + 商品档案备注（长图的尺寸材质只从这里抄） */
+async function sellerNotes(item: LaunchItem) {
+  const remark = item.productId ? text((await deps.products.list()).find((entry) => entry.id === item.productId)?.remark) : ''
+  const parts = [text(item.sellingPoints), remark.replace(/^卖点：/, '')].filter(Boolean)
+  return Array.from(new Set(parts)).join('；') || undefined
+}
+
+/** 长图上的字没写出来（旧任务、AI 漏了）：单独补一次 */
+async function detailCopy(job: LaunchJob, item: LaunchItem, market: LaunchMarket): Promise<LaunchDetailCopy> {
+  const known = item.copy[market]?.detail
+  if (known) return known
+  const images = (await Promise.all([item.sourceImagePath, item.images[0]].filter(Boolean).map(imageInput))).filter((image): image is NonNullable<typeof image> => Boolean(image))
+  const result = await deps.chat({
+    credentials: await deps.credentials(),
+    system: 'You write e-commerce listings. Reply with JSON only.',
+    prompt: buildLaunchCopyPrompt({ market, productName: item.productName, category: item.category, price: item.price, sellingPoints: await sellerNotes(item), titleCount: 1, detail: true }),
+    images,
+    timeoutMs: 120_000,
+  })
+  const raw = text((result as { content?: unknown }).content).replace(/^```(?:json)?|```$/g, '')
+  const match = raw.match(/\{[\s\S]*\}/)
+  const detail = parseLaunchDetail(match ? (JSON.parse(match[0]) as { detail?: unknown }).detail : null)
+  if (!detail) throw new Error('长图上的字没写出来，点重试再来一次')
+  if (item.copy[market]) item.copy[market]!.detail = detail
+  return detail
+}
+
+const longDir = (itemId: string) => join(getAppPaths().dataDir, 'product-launch', itemId, 'long')
+
+/** 各国详情长图：图用商品图（挑过就用挑的），字程序排版 */
+async function runDetail(job: LaunchJob, item: LaunchItem, update: (done: number) => Promise<void>, style?: LongStyle) {
+  const pictures = longImagePictures(item)
+  if (!pictures.hero) throw new Error('没有能放进长图的商品图')
+  item.longImages ??= {}
+  let done = 0
+  for (const market of job.markets) {
+    if (!item.copy[market]) continue
+    const copy = await detailCopy(job, item, market)
+    const output = join(longDir(item.id), `${market}-${deps.now()}.jpg`)
+    const result = await renderLongImage({ market, copy, hero: pictures.hero, details: pictures.details, output, style })
+    item.longImages[market] = { path: result.path, slices: result.slices }
     done += 1
     await update(done)
   }
@@ -314,9 +375,30 @@ async function runStage(job: LaunchJob, item: LaunchItem, stage: LaunchStage) {
   try {
     if (stage === 'product') await runProduct(work)
     if (stage === 'images') await runImages(job, work)
+    if (stage === 'pick') {
+      // 已经挑过（或等太久了）就接着往下走；没挑就停下来等
+      if (!work.pickedVideo?.length) {
+        if (item.stages.pick.status === 'waiting' || (work.pickUntil && deps.now() >= work.pickUntil)) Object.assign(work, applyPick(job, work))
+        else {
+          await setStage(job.id, item.id, stage, { status: 'waiting' }, { pickUntil: deps.now() + LAUNCH_PICK_WAIT_MS })
+          scheduleWait()
+          return
+        }
+      }
+    }
     if (stage === 'copy') {
       await setStage(job.id, item.id, stage, { done: 0, total: job.markets.length })
       await runCopy(job, work, async (done) => setStage(job.id, item.id, stage, { done }, { copy: work.copy }))
+    }
+    if (stage === 'detail') {
+      await setStage(job.id, item.id, stage, { done: 0, total: job.markets.length })
+      await runDetail(job, work, async (done) => setStage(job.id, item.id, stage, { done }, { longImages: work.longImages, copy: work.copy }))
+    }
+    if (stage === 'publish') {
+      work.publish = planLaunchPublish(job, work)
+      await setStage(job.id, item.id, stage, { done: 0, total: work.publish.listings.length + work.publish.posts.length }, { publish: work.publish })
+      schedulePublish(1_000)
+      return
     }
     if (stage === 'videos') {
       await startVideos(job, work)
@@ -334,18 +416,91 @@ async function runStage(job: LaunchJob, item: LaunchItem, stage: LaunchStage) {
   }
 }
 
+/** 按挑的（或默认的）图定下来：做视频的、放进长图的 */
+function applyPick(job: LaunchJob, item: LaunchItem, pick?: { video?: string[]; long?: string[] }) {
+  const pool = new Set(launchPickPool(item))
+  const fallback = defaultLaunchPick(item, job.options.videoCount)
+  const video = (pick?.video || []).filter((path) => pool.has(path))
+  const long = (pick?.long || []).filter((path) => pool.has(path))
+  return { pickedVideo: video.length ? video : fallback.video, pickedLong: pick?.long ? long : fallback.long, pickUntil: undefined }
+}
+
 let looping: Promise<void> | null = null
 
 async function pickWork() {
   const db = await store.read()
+  const now = deps.now()
   for (const job of [...db.jobs].sort((a, b) => a.createdAt - b.createdAt)) {
     if (job.paused) continue
     for (const item of job.items) {
       const stage = nextStage(item)
-      if (stage && item.stages[stage].status === 'pending') return { job: structuredClone(job), item: structuredClone(item), stage }
+      if (!stage) continue
+      const state = item.stages[stage]
+      // 等挑图等过了 24 小时：按默认继续
+      const expired = stage === 'pick' && state.status === 'waiting' && (!item.pickUntil || now >= item.pickUntil)
+      if (state.status === 'pending' || expired) return { job: structuredClone(job), item: structuredClone(item), stage }
     }
   }
   return null
+}
+
+let waitTimer: ReturnType<typeof setTimeout> | null = null
+/** 有在等挑图的：每分钟看一眼有没有等过期的 */
+function scheduleWait() {
+  if (waitTimer) return
+  waitTimer = setTimeout(async () => {
+    waitTimer = null
+    const db = await store.read()
+    const waiting = db.jobs.some((job) => job.items.some((item) => item.stages.pick?.status === 'waiting'))
+    void kick()
+    if (waiting) scheduleWait()
+  }, 60_000)
+  waitTimer.unref?.()
+}
+
+let publishTimer: ReturnType<typeof setTimeout> | null = null
+let publishing: Promise<void> | null = null
+function schedulePublish(delay = 60_000) {
+  if (!publishSupported) return
+  if (publishTimer) clearTimeout(publishTimer)
+  publishTimer = setTimeout(() => {
+    publishTimer = null
+    void runPublishRound()
+  }, delay)
+  publishTimer.unref?.()
+}
+
+/** 发布这一步还在跑的商品，每分钟往前推一步 */
+async function runPublishRound() {
+  if (publishing) return await publishing
+  publishing = (async () => {
+    let waiting = false
+    try {
+      const db = await store.read()
+      for (const job of db.jobs) {
+        if (job.paused) {
+          if (job.items.some((item) => item.stages.publish?.status === 'running')) waiting = true
+          continue
+        }
+        for (const item of job.items) {
+          if (item.stages.publish?.status !== 'running') continue
+          const work = structuredClone(item)
+          const finished = await advanceLaunchPublish(structuredClone(job), work)
+          const publish = work.publish!
+          const settled = publish.listings.filter((entry) => ['draft', 'live', 'rejected', 'failed'].includes(entry.status)).length + publish.posts.filter((entry) => ['published', 'skipped', 'failed'].includes(entry.status)).length
+          await setStage(job.id, item.id, 'publish', finished ? { status: 'done', done: settled } : { done: settled, total: publish.listings.length + publish.posts.length }, { publish })
+          if (!finished) waiting = true
+        }
+      }
+    } catch (error) {
+      console.error('[product-launch] publish round failed', error)
+      waiting = true
+    } finally {
+      publishing = null
+    }
+    if (waiting) schedulePublish()
+  })()
+  return await publishing
 }
 
 function kick() {
@@ -409,7 +564,11 @@ export const productLaunchService = {
   /** 还有没做完的步骤（服务器引擎据此决定能不能退出） */
   async busy() {
     const db = await store.read()
-    return db.jobs.some((job) => !job.paused && job.items.some((item) => LAUNCH_STAGES.some((stage) => ['pending', 'running'].includes(item.stages[stage].status))))
+    // 停在等挑图的不算（等人可能等一天）；发布这一步只在电脑端跑
+    return db.jobs.some((job) => !job.paused && job.items.some((item) => {
+      const stage = nextStage(item)
+      return Boolean(stage && ['pending', 'running'].includes(item.stages[stage].status))
+    }))
   },
 
   async list() {
@@ -428,12 +587,21 @@ export const productLaunchService = {
     if (options.copy && !markets.length) throw new Error('至少选一个国家')
     if (!options.images && !options.copy && !options.videos) throw new Error('至少选一样要 AI 做的')
     if (options.videos && !videoEngines.includes(options.videoEngine)) throw new Error('网页版不能用 tk创意室 出视频（要用电脑上的 TikTok 创意账号），请改选图生视频，或到电脑端上新')
+    const publishMode = isLaunchPublishMode(input?.publishMode) ? input.publishMode : 'draft'
+    const targets = normalizeLaunchTargets(input?.targets, markets)
+    if (!publishSupported && (publishMode !== 'draft' || hasLaunchTargets(targets))) throw new Error('自动发要用电脑上登录的店铺和发布账号，网页版只能先存草稿，请到电脑端设置自动发')
+    for (const market of markets) if (targets[market]?.shopKey && market !== 'VN') throw new Error('现在只能自动上架到越南店铺，其他国家的店铺先不选')
+    if (publishMode !== 'draft') {
+      if (!options.videos && !Object.values(targets).some((target) => target?.shopKey)) throw new Error('自动发至少要做视频或选一个上架店铺')
+      if (!Object.values(targets).some((target) => target?.shopKey || target?.accounts.length)) throw new Error('选了自动发，先在「发到哪里」给国家选店铺或 TikTok 账号')
+      if (publishMode === 'auto' && !(await readPublishSettings()).autoAck) throw new Error('全自动要先确认风险')
+    }
     const rawItems = Array.isArray(input?.items) ? input.items.slice(0, LAUNCH_MAX_ITEMS) : []
     const products = await deps.products.list()
     const at = deps.now()
     const items: LaunchItem[] = []
     for (const raw of rawItems) {
-      const base = { id: randomUUID(), price: text(raw.price) || undefined, sellingPoints: text(raw.sellingPoints) || undefined, stages: freshStages(options, at), images: [], copy: {}, videos: [] }
+      const base = { id: randomUUID(), price: text(raw.price) || undefined, sellingPoints: text(raw.sellingPoints) || undefined, stages: freshStages(options, at, launchNeedsPublish({ publishMode, targets, markets })), images: [], copy: {}, videos: [] }
       if (raw.source === 'library') {
         const product = products.find((entry) => entry.id === raw.productId)
         if (!product) continue
@@ -451,7 +619,8 @@ export const productLaunchService = {
       title: items.length === 1 ? items[0].productName : `${items[0].productName} 等 ${items.length} 个商品`,
       markets,
       options,
-      publishMode: 'draft',
+      publishMode,
+      ...(Object.keys(targets).length ? { targets } : {}),
       items,
       createdAt: at,
       updatedAt: at,
@@ -459,13 +628,103 @@ export const productLaunchService = {
     await store.mutate((db) => {
       db.jobs.unshift(job)
     })
+    // 这次选的发到哪记下来，下次新建带出来
+    if (Object.keys(targets).length) {
+      const saved = await readPublishSettings()
+      await savePublishSettings({ targets: { ...saved.targets, ...targets } })
+    }
     void kick()
     return { ...job, status: jobStatus(job) }
+  },
+
+  /** 挑图：video 按顺序是第几条视频用哪张；long 是放进详情长图的。都不给 = 用默认 */
+  async pick(input: { jobId: string; itemId: string; video?: string[]; long?: string[] }) {
+    let ok = false
+    await patchItem(input.jobId, input.itemId, (item, job) => {
+      if (item.stages.pick?.status !== 'waiting') return
+      Object.assign(item, applyPick(job, item, input.video || input.long ? { video: input.video, long: input.long } : undefined))
+      item.stages.pick = { status: 'done', updatedAt: deps.now() }
+      ok = true
+    })
+    if (!ok) throw new Error('这个商品现在不在等挑图')
+    void kick()
+    return await this.get(input.jobId)
+  },
+
+  /** 改了长图上的字、或换一套样式，重新排这个国家的长图 */
+  async rerenderLong(input: { jobId: string; itemId: string; market: LaunchMarket; detail?: LaunchDetailCopy; style?: LongStyle }) {
+    const job = (await store.read()).jobs.find((entry) => entry.id === input.jobId)
+    const item = job?.items.find((entry) => entry.id === input.itemId)
+    if (!job || !item) throw new Error('上新记录不在了')
+    if (!item.copy[input.market]) throw new Error('这个国家还没有标题详情')
+    const work = structuredClone(item)
+    if (input.detail) {
+      const detail = parseLaunchDetail(input.detail)
+      if (!detail) throw new Error('标题和至少两个卖点要写上')
+      work.copy[input.market] = { ...work.copy[input.market]!, detail }
+    }
+    const style: LongStyle = input.style === 'ink' ? 'ink' : 'paper'
+    const pictures = longImagePictures(work)
+    const output = join(longDir(item.id), `${input.market}-${deps.now()}.jpg`)
+    const result = await renderLongImage({ market: input.market, copy: await detailCopy(job, work, input.market), hero: pictures.hero, details: pictures.details, output, style })
+    await patchItem(input.jobId, input.itemId, (entry) => {
+      entry.copy[input.market] = work.copy[input.market]
+      entry.longImages = { ...(entry.longImages || {}), [input.market]: { path: result.path, slices: result.slices } }
+    })
+    return await this.get(input.jobId)
+  },
+
+  /* ---------- 自动发 ---------- */
+
+  async publishSettings() {
+    return { ...(await readPublishSettings()), supported: publishSupported }
+  },
+
+  async savePublishSettings(patch: Partial<LaunchPublishSettings>) {
+    if (patch.targets) {
+      const markets = Object.keys(patch.targets).filter(isLaunchMarket)
+      patch = { ...patch, targets: normalizeLaunchTargets(patch.targets, markets) }
+    }
+    const saved = await savePublishSettings(patch)
+    if (patch.paused === false) schedulePublish(1_000)
+    return { ...saved, supported: publishSupported }
+  },
+
+  /** 发布计划页：账号未来 7 天的排期、每条视频和商品到哪一步了 */
+  async publishPlan() {
+    return await launchPublishPlan((await store.read()).jobs)
+  },
+
+  /** 全部暂停 / 恢复 */
+  async setPublishPaused(input: { paused: boolean }) {
+    return await this.savePublishSettings({ paused: Boolean(input?.paused) })
+  },
+
+  /** 恢复被停掉的号（连错两次自动停的，或者手动停的） */
+  async resumeAccount(input: { uid: string }) {
+    const uid = text(input?.uid)
+    if (!uid) throw new Error('不认识的账号')
+    await resumeLaunchAccount(uid)
+    schedulePublish(1_000)
+    return await this.publishPlan()
+  },
+
+  /** 立刻推一步（测试 / 用户点「刷新」） */
+  async publishNow() {
+    await runPublishRound()
+    return await this.publishPlan()
   },
 
   async retry(input: { jobId: string; itemId: string; stage: LaunchStage }) {
     if (!LAUNCH_STAGES.includes(input.stage)) throw new Error('不认识的步骤')
     await patchItem(input.jobId, input.itemId, (item) => {
+      const from = LAUNCH_STAGES.indexOf(input.stage)
+      if (from <= LAUNCH_STAGES.indexOf('pick')) {
+        item.pickedVideo = undefined
+        item.pickedLong = undefined
+        item.pickUntil = undefined
+      }
+      if (from <= LAUNCH_STAGES.indexOf('detail')) item.longImages = undefined
       if (input.stage === 'copy') item.copy = {}
       if (input.stage === 'videos') {
         item.creativeTaskId = undefined
@@ -508,18 +767,24 @@ export const productLaunchService = {
   /** 启动时：做到一半的步骤（视频除外）重新排队，视频接着等 */
   async resume() {
     let videos = false
+    let publish = false
+    let waiting = false
     await store.mutate((db) => {
       for (const job of db.jobs) {
         for (const item of job.items) {
           for (const stage of LAUNCH_STAGES) {
+            if (stage === 'pick' && item.stages[stage].status === 'waiting') waiting = true
             if (item.stages[stage].status !== 'running') continue
             if (stage === 'videos' && hasVideoTask(item)) videos = true
+            else if (stage === 'publish' && item.publish) publish = true
             else item.stages[stage] = { status: 'pending', updatedAt: deps.now() }
           }
         }
       }
     })
     if (videos) schedulePoll(5_000)
+    if (publish) schedulePublish(30_000)
+    if (waiting) scheduleWait()
     void kick()
   },
 
@@ -529,6 +794,9 @@ export const productLaunchService = {
   },
   async pollNow() {
     await pollVideos()
+  },
+  async publishRound() {
+    await runPublishRound()
   },
   resetCache() {
     store.resetCache()

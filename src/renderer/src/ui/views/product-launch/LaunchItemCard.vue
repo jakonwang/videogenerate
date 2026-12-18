@@ -1,12 +1,27 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { AlertTriangle, Check, ChevronDown, ChevronUp, Copy, LoaderCircle, Package, RotateCw, ShieldCheck, SkipForward, X } from 'lucide-vue-next'
+import { AlertTriangle, Check, ChevronDown, ChevronUp, Copy, Hourglass, LoaderCircle, MousePointerClick, Package, RotateCw, ShieldCheck, SkipForward, X } from 'lucide-vue-next'
+import LaunchPickPanel from './LaunchPickPanel.vue'
+import LaunchLongPanel from './LaunchLongPanel.vue'
+import LaunchPublishPanel from './LaunchPublishPanel.vue'
 import { localMediaUrl, thumbnailUrl } from '@/lib/localMedia'
-import { LAUNCH_STAGES, itemStatus, type LaunchItem, type LaunchMarket, type LaunchStage } from '../../../../../shared/productLaunch'
+import { LAUNCH_STAGES, itemStatus, type LaunchDetailCopy, type LaunchItem, type LaunchMarket, type LaunchStage } from '../../../../../shared/productLaunch'
 
-const props = defineProps<{ item: LaunchItem; markets: LaunchMarket[]; busy: boolean }>()
-const emit = defineEmits<{ retry: [stage: LaunchStage]; skip: [stage: LaunchStage]; inbox: [] }>()
+const props = defineProps<{ item: LaunchItem; markets: LaunchMarket[]; busy: boolean; videoCount: number; withLong: boolean }>()
+const emit = defineEmits<{
+  retry: [stage: LaunchStage]
+  skip: [stage: LaunchStage]
+  inbox: []
+  pick: [pick: { video?: string[]; long?: string[] }]
+  rerender: [input: { market: LaunchMarket; detail?: LaunchDetailCopy; style?: 'paper' | 'ink' }]
+  listing: [draftId: string]
+  plan: []
+}>()
+/** 这一段不在流水线上显示（没打开的步骤） */
+const stages = computed(() => LAUNCH_STAGES.filter((stage) => !(['pick', 'detail', 'publish'].includes(stage) && props.item.stages[stage].status === 'skipped')))
+const waitingPick = computed(() => props.item.stages.pick?.status === 'waiting')
+const hasLong = computed(() => Object.keys(props.item.longImages || {}).length > 0)
 const { t } = useI18n()
 const k = (key: string, params: Record<string, unknown> = {}) => t(`ai.launch.${key}`, params)
 
@@ -18,15 +33,21 @@ const failed = computed(() => LAUNCH_STAGES.find((stage) => props.item.stages[st
 const running = computed(() => LAUNCH_STAGES.find((stage) => props.item.stages[stage].status === 'running'))
 const copy = computed(() => props.item.copy[market.value])
 const videos = computed(() => props.item.videos.filter((video) => video.status === 'done' && video.path))
-const hasResults = computed(() => props.item.images.length > 0 || Object.keys(props.item.copy).length > 0 || props.item.videos.length > 0)
+const hasResults = computed(() => props.item.images.length > 0 || Object.keys(props.item.copy).length > 0 || props.item.videos.length > 0 || hasLong.value || Boolean(props.item.publish))
 const progress = computed(() => {
   const stage = running.value ? props.item.stages[running.value] : null
   return stage?.total ? Math.round(((stage.done ?? 0) / stage.total) * 100) : 0
 })
 
+/** 审核这一步做完 = 视频进了审核收件箱；自动发的，等发布里没有要你审的了才算审完 */
+const reviewWaiting = computed(() => props.item.stages.review.status === 'done' && (!props.item.publish || props.item.publish.posts.some((post) => post.status === 'approval')))
+
 function stageLabel(stage: LaunchStage) {
   const state = props.item.stages[stage]
-  if (stage === 'review' && state.status === 'done') return k('stageReviewWaiting')
+  if (stage === 'review' && reviewWaiting.value) return k('stageReviewWaiting')
+  if (stage === 'pick' && state.status === 'waiting') return k('stagePickWaiting')
+  if (stage === 'pick' && state.status === 'done' && props.item.pickedVideo?.length) return k('stagePicked', { count: props.item.pickedVideo.length })
+  if (stage === 'detail' && state.status === 'done') return `${k('stage.detail')} ${Object.keys(props.item.longImages || {}).length}`
   if (state.status === 'running' && state.total) return `${k(`stage.${stage}`)} ${state.done ?? 0}/${state.total}`
   if (state.status === 'done' && stage === 'images') return `${k('stage.images')} ${props.item.images.length}`
   if (state.status === 'done' && stage === 'videos') return `${k('stage.videos')} ${videos.value.length}`
@@ -49,11 +70,12 @@ async function copyText(value: string, key: string) {
         <span class="li__tags"><span class="vg-chip">{{ item.source === 'upload' ? k('tagUpload') : k('tagLibrary') }}</span><span v-for="code in markets" :key="code" class="vg-chip">{{ code }}</span></span>
       </div>
       <div class="li__pipe">
-        <template v-for="(stage, index) in LAUNCH_STAGES" :key="stage">
-          <span v-if="index" class="li__line" :class="{ 'is-ok': ['done', 'skipped'].includes(item.stages[LAUNCH_STAGES[index - 1]].status) }" />
-          <span class="li__stage" :class="[`is-${item.stages[stage].status}`, { 'is-wait': stage === 'review' && item.stages.review.status === 'done' }]">
+        <template v-for="(stage, index) in stages" :key="stage">
+          <span v-if="index" class="li__line" :class="{ 'is-ok': ['done', 'skipped'].includes(item.stages[stages[index - 1]].status) }" />
+          <span class="li__stage" :class="[`is-${item.stages[stage].status}`, { 'is-wait': (stage === 'review' && reviewWaiting) || item.stages[stage].status === 'waiting' }]">
             <LoaderCircle v-if="item.stages[stage].status === 'running'" :size="12" class="vg-spin" />
-            <Check v-else-if="item.stages[stage].status === 'done' && stage !== 'review'" :size="12" />
+            <MousePointerClick v-else-if="item.stages[stage].status === 'waiting'" :size="12" />
+            <Check v-else-if="item.stages[stage].status === 'done' && !(stage === 'review' && reviewWaiting)" :size="12" />
             <X v-else-if="item.stages[stage].status === 'failed'" :size="12" />
             <SkipForward v-else-if="item.stages[stage].status === 'skipped'" :size="12" />
             {{ stageLabel(stage) }}
@@ -62,6 +84,8 @@ async function copyText(value: string, key: string) {
       </div>
       <button v-if="hasResults" type="button" class="vg-icon-btn" :aria-label="open ? k('collapse') : k('expand')" :aria-expanded="open" @click="open = !open"><ChevronUp v-if="open" :size="16" /><ChevronDown v-else :size="16" /></button>
     </div>
+
+    <LaunchPickPanel v-if="waitingPick" :item="item" :video-count="videoCount" :with-long="withLong" :busy="busy" @pick="emit('pick', $event)" />
 
     <div v-if="running && progress" class="li__progress"><div class="vg-progress"><span class="vg-progress__bar"><span class="vg-progress__fill" :style="{ width: `${progress}%` }" /></span></div><span>{{ running === 'videos' ? k('videosWaiting') : k('working') }}</span></div>
 
@@ -112,6 +136,10 @@ async function copyText(value: string, key: string) {
       </div>
     </div>
 
+    <LaunchLongPanel v-if="open && hasLong" :item="item" :markets="markets" :busy="busy" @rerender="emit('rerender', $event)" />
+    <LaunchPublishPanel v-if="open && item.publish && (item.publish.listings.length || item.publish.posts.length)" :publish="item.publish" @listing="emit('listing', $event)" @plan="emit('plan')" />
+    <div v-if="item.stages.publish?.status === 'running' && !open" class="li__progress"><Hourglass :size="13" />{{ k('publishRunning') }}</div>
+
     <div v-if="status === 'review'" class="li__next">
       <span>{{ k('reviewReady') }}</span>
       <button type="button" class="vg-btn vg-btn--primary vg-btn--sm" @click="emit('inbox')"><Check :size="14" />{{ k('goReview') }}</button>
@@ -121,6 +149,7 @@ async function copyText(value: string, key: string) {
 
 <style scoped>
 .li { display: flex; flex-direction: column; gap: 12px; padding: 16px 18px; }
+.li.is-waiting { border-color: color-mix(in srgb, var(--theme-warning-text) 40%, transparent); }
 .li.is-review { border-color: color-mix(in srgb, var(--theme-warning-text) 35%, transparent); }
 .li.is-failed { border-color: color-mix(in srgb, var(--theme-danger-text) 30%, transparent); }
 .li__head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }

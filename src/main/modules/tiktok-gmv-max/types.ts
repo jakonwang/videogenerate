@@ -737,6 +737,8 @@ export type GmvMaxConnection = {
   lastError?: string
   missingTools: string[]
   capabilities?: Record<GmvMaxCapability, boolean>
+  /** 上次读授权时 TikTok 给了哪些广告账户、各读到几个店（读失败记原因），用来说清楚为什么有店没在同步 */
+  advertiserScan?: { at: number; items: Array<{ advertiserId: string; advertiserName: string; stores: number; error?: string }> }
   createdAt: number
   updatedAt: number
 }

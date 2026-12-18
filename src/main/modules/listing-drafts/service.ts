@@ -517,6 +517,75 @@ export const listingDraftsService = {
     return { drafts: drafts.map(withStatus), skipped: [...parsed.bad, ...unresolved] }
   },
 
+  /**
+   * 一键上新：用做好的标题、详情、商品图、详情长图直接建一个草稿（不采集 1688）。
+   * 图先复制进草稿自己的目录；只有一个 SKU。类目、属性由调用方再补。
+   */
+  async createFromLaunch(input: {
+    jobId: string
+    itemId: string
+    market: string
+    title: string
+    titleOptions: string[]
+    description: string
+    images: string[]
+    descriptionImages: string[]
+    productId?: string
+    code?: string
+    price: number
+    stock: number
+    sellerSku: string
+    logistics: ListingLogistics
+  }) {
+    const at = deps.now()
+    const id = randomUUID()
+    const dir = join(draftDir(id), 'launch')
+    await mkdir(dir, { recursive: true })
+    const copyIn = async (paths: string[], limit: number) => {
+      const out: string[] = []
+      for (const path of paths.filter((entry) => entry && existsSync(entry)).slice(0, limit)) {
+        const target = join(dir, `${randomUUID()}${extname(path) || '.jpg'}`)
+        await copyFile(path, target)
+        out.push(target)
+      }
+      return out
+    }
+    const images = await copyIn(input.images, LISTING_MAX_IMAGES)
+    const description = await copyIn(input.descriptionImages, LISTING_MAX_DESCRIPTION_IMAGES)
+    if (!images.length) throw new Error('没有能上架的商品图')
+    const options = normalizeListingOptions((await store.read()).options)
+    const draft: ListingDraft = {
+      id,
+      market: 'VN',
+      source: { kind: 'launch', launch: { jobId: input.jobId, itemId: input.itemId, market: input.market }, url: '', offerId: '', title: input.title, props: [] },
+      options,
+      stages: { collect: { status: 'done', updatedAt: at }, copy: { status: 'done', updatedAt: at }, images: { status: 'done', updatedAt: at } },
+      ...(input.productId ? { productId: input.productId } : {}),
+      ...(input.code ? { code: input.code } : {}),
+      title: text(input.title).replace(/\s+/g, ' ').slice(0, 255),
+      titleOptions: input.titleOptions.map(text).filter(Boolean).slice(0, 5),
+      description: String(input.description || '').slice(0, 5000),
+      flags: [],
+      images: images.map((path) => ({ path, original: path, origin: 'upload' as const })),
+      sourceImages: images,
+      detailImages: description,
+      descriptionImages: description,
+      skuProps: [],
+      skus: [{ id: randomUUID(), valueIds: [], costCny: 0, price: Math.max(0, Math.round(input.price)), stock: Math.max(0, Math.round(input.stock)), sellerSku: text(input.sellerSku).slice(0, 50), enabled: true }],
+      singleSku: true,
+      logistics: input.logistics,
+      attributes: [],
+      publishes: [],
+      createdAt: at,
+      updatedAt: at,
+    }
+    draft.flags = listingBannedWords(draft)
+    await store.mutate((db) => {
+      db.drafts.unshift(draft)
+    })
+    return withStatus(draft)
+  },
+
   async update(input: { id: string; patch: ListingDraftPatch }) {
     const patch = input?.patch || {}
     let found = false

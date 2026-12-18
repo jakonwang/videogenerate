@@ -6,7 +6,8 @@ import type { SheetApply, SheetLang, SheetPlan } from '../shared/storeSheet'
 import type { IdentityQueue, StoreCounts, StorePage, StoreProductRow, StoreQuery, StoreShop, StyleListRow } from '../shared/storeProducts'
 import type { ListingAttribute, ListingCategoryOption, ListingDraftView, ListingOptions, ListingShopOption, ListingStage } from '../shared/listingDraft'
 import type { ListingDraftPatch } from '../main/modules/listing-drafts/service'
-import type { LaunchCreateInput, LaunchJob, LaunchJobStatus, LaunchStage, LaunchVideoEngine } from '../shared/productLaunch'
+import type { LaunchCreateInput, LaunchDetailCopy, LaunchJob, LaunchJobStatus, LaunchMarket, LaunchStage, LaunchVideoEngine } from '../shared/productLaunch'
+import type { LaunchPublishPlan, LaunchPublishSettingsView } from '../shared/productLaunchPublish'
 import type { OwnAiClaudePatch, OwnAiStatus } from '../shared/ownAi'
 import type { SceneSwapBatch, SceneSwapCreateInput, SceneSwapInfo, SceneSwapScene, SwapModel } from '../shared/sceneSwap'
 import type { MatrixAccountSettings } from '../shared/publishMatrix'
@@ -1003,6 +1004,14 @@ const api = {
     skip: (input: { jobId: string; itemId: string; stage: LaunchStage }) => ipcRenderer.invoke('productLaunch:skip', input) as Promise<(LaunchJob & { status: LaunchJobStatus }) | null>,
     setPaused: (input: { jobId: string; paused: boolean }) => ipcRenderer.invoke('productLaunch:setPaused', input) as Promise<(LaunchJob & { status: LaunchJobStatus }) | null>,
     remove: (id: string) => ipcRenderer.invoke('productLaunch:remove', id) as Promise<{ ok: true }>,
+    pick: (input: { jobId: string; itemId: string; video?: string[]; long?: string[] }) => ipcRenderer.invoke('productLaunch:pick', input) as Promise<(LaunchJob & { status: LaunchJobStatus }) | null>,
+    rerenderLong: (input: { jobId: string; itemId: string; market: LaunchMarket; detail?: LaunchDetailCopy; style?: 'paper' | 'ink' }) => ipcRenderer.invoke('productLaunch:rerenderLong', input) as Promise<(LaunchJob & { status: LaunchJobStatus }) | null>,
+    publishSettings: () => ipcRenderer.invoke('productLaunch:publishSettings') as Promise<LaunchPublishSettingsView>,
+    savePublishSettings: (patch: Partial<LaunchPublishSettingsView>) => ipcRenderer.invoke('productLaunch:savePublishSettings', patch) as Promise<LaunchPublishSettingsView>,
+    publishPlan: () => ipcRenderer.invoke('productLaunch:publishPlan') as Promise<LaunchPublishPlan>,
+    setPublishPaused: (input: { paused: boolean }) => ipcRenderer.invoke('productLaunch:setPublishPaused', input) as Promise<LaunchPublishSettingsView>,
+    resumeAccount: (input: { uid: string }) => ipcRenderer.invoke('productLaunch:resumeAccount', input) as Promise<LaunchPublishPlan>,
+    publishNow: () => ipcRenderer.invoke('productLaunch:publishNow') as Promise<LaunchPublishPlan>,
   },
   /** 一键上新 · 1688 链接上架：采集 → AI 优化 → 检查 → 发到 TikTok 店铺 */
   listingDrafts: {

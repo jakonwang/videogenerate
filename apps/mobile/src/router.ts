@@ -120,7 +120,10 @@ export const router = createRouter({
       ? { path: '/image-to-video', ...desktopPage(() => import('@desktop-views/LivePhotoGeneratorView.vue'), () => import('./lib/desktopApi/livePhoto')), meta: { tabs: false } }
       : { path: '/image-to-video', component: () => import('./views/ImageToVideoView.vue'), meta: { tabs: false } },
     // Web: 一键上新 is the desktop page itself, run on the server engine (only 图生视频 for videos there).
-    ...(isWeb ? [{ path: '/launch', ...desktopPage(() => import('@desktop-views/ProductLaunchView.vue'), () => import('./lib/desktopApi/productLaunch')), meta: { tabs: false } }] : []),
+    // 手机 App：自己的一键上新页面（新建、进度和挑图在服务器上跑；发布计划经电脑代办看电脑上的排队）
+    isWeb
+      ? { path: '/launch', ...desktopPage(() => import('@desktop-views/ProductLaunchView.vue'), () => import('./lib/desktopApi/productLaunch')), meta: { tabs: false } }
+      : { path: '/launch', component: () => import('./views/LaunchView.vue'), meta: { tabs: false } },
     isWeb ? { path: '/review', ...desktopPage(() => import('@desktop-views/ReviewInboxView.vue')), meta: { tabs: false } } : { path: '/review', component: () => import('./views/ReviewView.vue'), meta: { tabs: false } },
     { path: '/insights', ...desktopPage(() => import('@desktop-views/InsightsView.vue')), meta: { tabs: false }, beforeEnter: () => (isWeb ? true : '/business?tab=insights') },
     // 复刻（网页和手机 App 一样）：电脑端同一个复刻页面，在服务器复刻引擎上跑；以前旧版做的项目在 /clone/cloud，打开时自动用旧页面。

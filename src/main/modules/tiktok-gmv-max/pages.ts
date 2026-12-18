@@ -5,6 +5,7 @@ import { latestLearningSnapshots, pacingDiagnostics, aggregatedCreativeMetricsFo
 import { text, isoDate } from './responseParsing'
 import { resolveGmvMaxCreativeAsset } from './creativeAssets'
 import { defaultGmvMaxPolicy, gmvMaxDecimal } from './optimizer'
+import { readAdCoverage } from './coverage'
 import type { GmvMaxAuditRecord, GmvMaxRecommendation, GmvMaxProfitGuard, GmvMaxCampaign, GmvMaxLearningSnapshot } from './types'
 import { analyzeGmvMaxCreativeIntelligence, buildGmvMaxPortfolioPlans } from './intelligence'
 
@@ -286,14 +287,18 @@ export function campaignDataPage(input?: {
     return direction * (left.metrics[key] - right.metrics[key]) || left.id.localeCompare(right.id)
   })
   const items = rows.slice((page - 1) * pageSize, page * pageSize)
+  // 没在同步的店不算进合计（不然本期少了它们，看起来像下滑）；列表里照常显示
+  const missing = new Set(readAdCoverage().missing.map((item) => item.advertiserId))
+  const counted = rows.filter((item) => !missing.has(String(item.advertiserId)))
   return {
     items,
+    excludedStores: [...new Set(rows.filter((item) => missing.has(String(item.advertiserId))).map((item) => item.binding?.storeName || item.advertiserId))],
     total: rows.length,
     page,
     pageSize,
     startDate: range.startDate,
     endDate: range.endDate,
-    summary: rows.reduce((result, item) => {
+    summary: counted.reduce((result, item) => {
       result.cost += item.metrics.cost
       result.revenue += item.metrics.revenue
       result.orders += item.metrics.orders
@@ -301,7 +306,7 @@ export function campaignDataPage(input?: {
     }, { cost: 0, revenue: 0, orders: 0 }),
     previousStartDate: previousRange.startDate,
     previousEndDate: previousRange.endDate,
-    previousSummary: rows.reduce((result, item) => {
+    previousSummary: counted.reduce((result, item) => {
       result.cost += item.previousMetrics?.cost || 0
       result.revenue += item.previousMetrics?.revenue || 0
       result.orders += item.previousMetrics?.orders || 0

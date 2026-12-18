@@ -3,6 +3,7 @@ import { gmvMaxMcpClient } from './mcpClient'
 import { findArray, text, findEntityArray, unwrap, hash, repeatedPage, numberText, zonedDateParts, completedReportRange, productImageUrl, productCategoryName, productInventory, productSkuCount, sessionSnapshotsFromRows } from './responseParsing'
 import { resolveGmvMaxAccountMetadataRequest, mergeGmvMaxAccountMetadata, resolveGmvMaxAccountMetadata } from './accountMetadata'
 import { gmvMaxRepo } from './sqlite'
+import { invalidateAdCoverage } from './coverage'
 import { createGmvMaxExchangeRateLoader } from './exchangeRate'
 import { hasNextGmvMaxPage, buildGmvMaxProductReportRequest, parseGmvMaxProductReportIds, buildGmvMaxCreativeReportRequest, parseGmvMaxCreativeReportRow, buildGmvMaxCreativeMetricId } from './reportContract'
 import { defaultGmvMaxPolicy, gmvMaxDecimal, resolveGmvMaxShadowStartedAt } from './optimizer'
@@ -28,9 +29,12 @@ export async function syncBindings(connection: GmvMaxConnection) {
   const advertisers = findArray(advertiserResult.data, ['list', 'advertisers', 'advertiser_list'])
   const saved: GmvMaxAccountBinding[] = []
   const storeErrors: Error[] = []
+  const scan: NonNullable<GmvMaxConnection['advertiserScan']>['items'] = []
   for (const advertiser of advertisers) {
     const advertiserId = text(advertiser.advertiser_id || advertiser.advertiserId || advertiser.id)
     if (!advertiserId) continue
+    const scanned = { advertiserId, advertiserName: text(advertiser.advertiser_name || advertiser.name, advertiserId), stores: 0, error: undefined as string | undefined }
+    scan.push(scanned)
     const metadataRequest = resolveGmvMaxAccountMetadataRequest(runtime.toolSchemas, advertiserId)
     let advertiserMetadataSource = advertiser
     if (metadataRequest) {
@@ -51,6 +55,7 @@ export async function syncBindings(connection: GmvMaxConnection) {
       advertiser_id: advertiserId,
     }).catch((error) => {
       storeErrors.push(error instanceof Error ? error : new Error(String(error)))
+      scanned.error = (error instanceof Error ? error.message : String(error)).slice(0, 200)
       return null
     })
     if (!storeResult) continue
@@ -88,8 +93,13 @@ export async function syncBindings(connection: GmvMaxConnection) {
         gmvMaxRepo.saveBinding(binding)
         saved.push(binding)
       }
+      scanned.stores += 1
     }
   }
+  // 记下这次授权读到了什么（只存账户 ID、名字、店数和错误原因）
+  const current = gmvMaxRepo.listConnections().find((item) => item.id === connection.id)
+  if (current) gmvMaxRepo.saveConnection({ ...current, advertiserScan: { at: Date.now(), items: scan }, updatedAt: Date.now() })
+  invalidateAdCoverage()
   if (!saved.length && storeErrors.length) throw storeErrors[0]
   const loadExchangeRate = createGmvMaxExchangeRateLoader()
   const synchronizedStores = saved.filter((binding, index, items) => items.findIndex((item) => item.advertiserId === binding.advertiserId && item.storeId === binding.storeId) === index)

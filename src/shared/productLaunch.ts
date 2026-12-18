@@ -1,7 +1,7 @@
 /**
  * 一键上新：一张白底图（或商品库里的商品）→ 商品图 → 各国标题和详情 → 带货视频 → 审核收件箱。
  * 这里放三端共用的类型、国家表、提示词和纯函数；跑流程在 src/main/modules/product-launch。
- * 第一期做好以后只存草稿（进审核收件箱），不会自动发布。
+ * 做好以后按 publishMode 发：先存草稿 / 审核后自动发 / 全自动（发布在电脑端跑，见 product-launch/publish.ts）。
  */
 
 export const LAUNCH_MARKETS = [
@@ -16,9 +16,14 @@ export type LaunchMarket = (typeof LAUNCH_MARKETS)[number]['code']
 export const isLaunchMarket = (value: unknown): value is LaunchMarket => LAUNCH_MARKETS.some((item) => item.code === value)
 export const launchMarketOf = (code: LaunchMarket) => LAUNCH_MARKETS.find((item) => item.code === code)!
 
-export const LAUNCH_STAGES = ['product', 'images', 'copy', 'videos', 'review'] as const
+/**
+ * pick：出完商品图停下来等用户挑（打开「先让我挑」才有）；detail：排各国详情长图；
+ * publish：上架商品、把视频排进发布计划（选了自动发或给国家配了店铺才有）
+ */
+export const LAUNCH_STAGES = ['product', 'images', 'pick', 'copy', 'detail', 'videos', 'review', 'publish'] as const
 export type LaunchStage = (typeof LAUNCH_STAGES)[number]
-export type LaunchStageStatus = 'pending' | 'running' | 'done' | 'failed' | 'skipped'
+/** waiting：在等用户（挑图） */
+export type LaunchStageStatus = 'pending' | 'running' | 'waiting' | 'done' | 'failed' | 'skipped'
 export type LaunchStageState = { status: LaunchStageStatus; error?: string; done?: number; total?: number; updatedAt: number }
 
 /** 上架助手一次固定出 5 张图，视频就从这几张里挑参考图，所以最多 5 条 */
@@ -26,6 +31,11 @@ export const LAUNCH_MAX_VIDEOS = 5
 export const LAUNCH_MAX_TITLES = 3
 export const LAUNCH_MAX_ITEMS = 20
 export const LAUNCH_LISTING_IMAGES = 5
+/** 挑图：多久不挑就按默认继续 */
+export const LAUNCH_PICK_WAIT_MS = 24 * 3_600_000
+/** 详情长图宽度；上架时按这个高度切片放进详情 */
+export const LAUNCH_LONG_WIDTH = 750
+export const LAUNCH_LONG_SLICE = 1000
 
 /** 出视频用哪个：tk创意室（电脑上的 TikTok 创意账号）或 图生视频（AI 出视频，扣点） */
 export const LAUNCH_VIDEO_ENGINES = ['creative', 'livePhoto'] as const
@@ -40,10 +50,68 @@ export type LaunchOptions = {
   videoEngine: LaunchVideoEngine
   /** 每个国家几个备选标题 */
   titleCount: number
+  /** 每个国家排一张详情长图（要先写标题详情） */
+  detail: boolean
+  /** 出完商品图先停下来让用户挑哪几张做视频、放进长图 */
+  pickRefs: boolean
+}
+
+/** 详情长图上的字（AI 按这个国家的语言写，程序排版） */
+export type LaunchDetailCopy = {
+  headline: string
+  subline: string
+  points: Array<{ title: string; text: string }>
+  /** 只从卖家写的资料里抄，没有就空 */
+  specs: Array<{ label: string; value: string }>
+  care: string
 }
 
 /** 违禁词检查后还剩的词；空数组 = 通过 */
-export type LaunchCopy = { titles: string[]; description: string; flags?: string[] }
+export type LaunchCopy = { titles: string[]; description: string; flags?: string[]; detail?: LaunchDetailCopy }
+
+/** 做好以后怎么发 */
+export const LAUNCH_PUBLISH_MODES = ['draft', 'afterReview', 'auto'] as const
+export type LaunchPublishMode = (typeof LAUNCH_PUBLISH_MODES)[number]
+export const isLaunchPublishMode = (value: unknown): value is LaunchPublishMode => LAUNCH_PUBLISH_MODES.includes(value as LaunchPublishMode)
+
+/** 每个国家：商品上架到哪个店，视频发到哪些 TikTok 账号 */
+export type LaunchTarget = { shopKey?: string; shopName?: string; accounts: Array<{ uid: string; name: string }> }
+export type LaunchTargets = Partial<Record<LaunchMarket, LaunchTarget>>
+
+/** 一个商品在某个店的上架情况 */
+export type LaunchListingState = {
+  market: LaunchMarket
+  shopKey: string
+  shopName: string
+  draftId?: string
+  /** missing：资料不全，要人去补；draft：存成了店铺草稿；review：平台审核中；live：在售；rejected：没通过 */
+  status: 'creating' | 'missing' | 'queued' | 'draft' | 'review' | 'live' | 'rejected' | 'failed'
+  tiktokProductId?: string
+  error?: string
+  at: number
+}
+
+/** 一条视频发到一个账号 */
+export type LaunchPost = {
+  key: string
+  shotId: string
+  /** 审核收件箱里的编号（livephoto:<id> / creative:<task>:<shot>） */
+  ref: string
+  market: LaunchMarket
+  uid: string
+  accountName: string
+  /**
+   * approval：等你在审核收件箱点通过；product：等商品审核通过；ready：可以排了；
+   * scheduled：交给发布了（有 taskId、scheduleAt）；published：发出去了；skipped：没通过审核 / 被删；failed：出错
+   */
+  status: 'approval' | 'product' | 'ready' | 'scheduled' | 'published' | 'skipped' | 'failed'
+  taskId?: string
+  scheduleAt?: string
+  error?: string
+  at: number
+}
+
+export type LaunchItemPublish = { listings: LaunchListingState[]; posts: LaunchPost[] }
 
 export type LaunchItem = {
   id: string
@@ -59,19 +127,29 @@ export type LaunchItem = {
   images: string[]
   copy: Partial<Record<LaunchMarket, LaunchCopy>>
   creativeTaskId?: string
+  /** 挑图：拿去做视频的图（按顺序，第几条视频用第几张）、放进详情长图的图；没挑就按默认 */
+  pickedVideo?: string[]
+  pickedLong?: string[]
+  /** 等挑图等到什么时候，过了按默认继续 */
+  pickUntil?: number
+  /** 各国详情长图：整张和切好的几张 */
+  longImages?: Partial<Record<LaunchMarket, { path: string; slices: string[] }>>
+  publish?: LaunchItemPublish
   /** 图生视频：每条视频一个条目 id（和 videos[].shotId 一致） */
   livePhotoIds?: string[]
   videos: Array<{ shotId: string; style?: LaunchVideoStyle | LaunchMotionStyle; path?: string; status: 'running' | 'done' | 'failed'; error?: string }>
 }
 
-export type LaunchJobStatus = 'running' | 'review' | 'done' | 'failed' | 'paused'
+export type LaunchJobStatus = 'running' | 'waiting' | 'review' | 'done' | 'failed' | 'paused'
 
 export type LaunchJob = {
   id: string
   title: string
   markets: LaunchMarket[]
   options: LaunchOptions
-  publishMode: 'draft'
+  publishMode: LaunchPublishMode
+  /** 建任务时的国家对应店铺 / 账号（后来改设置不影响已经建好的） */
+  targets?: LaunchTargets
   paused?: boolean
   items: LaunchItem[]
   createdAt: number
@@ -81,6 +159,8 @@ export type LaunchJob = {
 export type LaunchCreateInput = {
   markets: LaunchMarket[]
   options: Partial<LaunchOptions>
+  publishMode?: LaunchPublishMode
+  targets?: LaunchTargets
   items: Array<{
     source: 'upload' | 'library'
     productId?: string
@@ -105,8 +185,32 @@ export function normalizeLaunchOptions(input: Partial<LaunchOptions> | undefined
     videoCount: clampInt(input?.videoCount, 1, LAUNCH_MAX_VIDEOS, 3),
     videoEngine: input?.videoEngine === 'livePhoto' ? 'livePhoto' : 'creative',
     titleCount: clampInt(input?.titleCount, 1, LAUNCH_MAX_TITLES, 2),
+    // 长图上的字和标题详情一起写，不写标题详情就没有长图
+    detail: input?.detail !== false && input?.copy !== false,
+    pickRefs: input?.pickRefs === true && input?.images !== false,
   }
 }
+
+/** 只留选了的国家、有效的账号；店铺只有越南能自动上架 */
+export function normalizeLaunchTargets(input: LaunchTargets | undefined, markets: LaunchMarket[]): LaunchTargets {
+  const out: LaunchTargets = {}
+  for (const market of markets) {
+    const raw = input?.[market]
+    if (!raw) continue
+    const seen = new Set<string>()
+    const accounts = (Array.isArray(raw.accounts) ? raw.accounts : [])
+      .map((account) => ({ uid: String(account?.uid || '').trim(), name: String(account?.name || '').trim() }))
+      .filter((account) => account.uid && !seen.has(account.uid) && seen.add(account.uid))
+      .slice(0, 20)
+    const shopKey = String(raw.shopKey || '').trim()
+    if (!accounts.length && !shopKey) continue
+    out[market] = { accounts, ...(shopKey ? { shopKey, shopName: String(raw.shopName || '').trim() || shopKey } : {}) }
+  }
+  return out
+}
+
+/** 有要发的地方（国家配了店铺或账号） */
+export const hasLaunchTargets = (targets: LaunchTargets | undefined) => Object.values(targets || {}).some((target) => target && (target.shopKey || target.accounts.length))
 
 /** 这次会做出多少东西（新建页右侧的「这次会做出」） */
 export function launchSummary(input: { itemCount: number; markets: number; options: LaunchOptions }) {
@@ -117,18 +221,34 @@ export function launchSummary(input: { itemCount: number; markets: number; optio
     details: options.copy ? itemCount * markets : 0,
     titles: options.copy ? itemCount * markets * options.titleCount : 0,
     videos: options.videos ? itemCount * options.videoCount : 0,
+    longImages: options.detail ? itemCount * markets : 0,
   }
 }
 
-export function freshStages(options: LaunchOptions, at: number): Record<LaunchStage, LaunchStageState> {
+export function freshStages(options: LaunchOptions, at: number, publish = false): Record<LaunchStage, LaunchStageState> {
   const off = (enabled: boolean): LaunchStageState => ({ status: enabled ? 'pending' : 'skipped', updatedAt: at })
   return {
     product: off(true),
     images: off(options.images),
+    pick: off(options.pickRefs && options.images),
     copy: off(options.copy),
+    detail: off(options.detail && options.copy),
     videos: off(options.videos),
     review: off(options.videos),
+    publish: off(publish),
   }
+}
+
+/** 旧版存下来的任务没有新加的步骤：补成跳过，选项补默认 */
+export function normalizeLaunchJob(job: LaunchJob): LaunchJob {
+  const at = job.updatedAt || Date.now()
+  const options = { ...job.options, detail: job.options?.detail === true, pickRefs: job.options?.pickRefs === true }
+  const items = (job.items || []).map((item) => {
+    const stages = { ...item.stages } as Record<LaunchStage, LaunchStageState>
+    for (const stage of LAUNCH_STAGES) if (!stages[stage]) stages[stage] = { status: 'skipped', updatedAt: at }
+    return { ...item, stages }
+  })
+  return { ...job, options, publishMode: isLaunchPublishMode(job.publishMode) ? job.publishMode : 'draft', items }
 }
 
 /** 下一步该跑哪一段；前面有失败就停（等用户重跑或跳过） */
@@ -136,14 +256,15 @@ export function nextStage(item: LaunchItem): LaunchStage | null {
   for (const stage of LAUNCH_STAGES) {
     const status = item.stages[stage].status
     if (status === 'failed') return null
-    if (status === 'pending' || status === 'running') return stage
+    if (status === 'pending' || status === 'running' || status === 'waiting') return stage
   }
   return null
 }
 
-export function itemStatus(item: LaunchItem): 'running' | 'review' | 'done' | 'failed' {
+export function itemStatus(item: LaunchItem): 'running' | 'waiting' | 'review' | 'done' | 'failed' {
   const states = LAUNCH_STAGES.map((stage) => item.stages[stage])
   if (states.some((state) => state.status === 'failed')) return 'failed'
+  if (states.some((state) => state.status === 'waiting')) return 'waiting'
   if (states.some((state) => state.status === 'pending' || state.status === 'running')) return 'running'
   return item.stages.review.status === 'done' ? 'review' : 'done'
 }
@@ -151,13 +272,14 @@ export function itemStatus(item: LaunchItem): 'running' | 'review' | 'done' | 'f
 export function jobStatus(job: LaunchJob): LaunchJobStatus {
   const statuses = job.items.map(itemStatus)
   if (statuses.includes('running')) return job.paused ? 'paused' : 'running'
+  if (statuses.includes('waiting')) return 'waiting'
   if (statuses.includes('failed')) return 'failed'
   if (statuses.includes('review')) return 'review'
   return 'done'
 }
 
 export function jobCounts(job: LaunchJob) {
-  const counts = { running: 0, review: 0, done: 0, failed: 0 }
+  const counts = { running: 0, waiting: 0, review: 0, done: 0, failed: 0 }
   for (const item of job.items) counts[itemStatus(item)] += 1
   return counts
 }
@@ -179,12 +301,31 @@ export function skipStage(item: LaunchItem, stage: LaunchStage, at: number) {
   return true
 }
 
+/** 挑图的候选：商品图 + 原来的白底图（去重） */
+export function launchPickPool(item: Pick<LaunchItem, 'images' | 'sourceImagePath'>) {
+  return Array.from(new Set([...item.images, item.sourceImagePath].filter(Boolean)))
+}
+
+/** 默认挑法：前几张做视频，前两张放进长图 */
+export function defaultLaunchPick(item: Pick<LaunchItem, 'images' | 'sourceImagePath'>, videoCount: number) {
+  const pool = launchPickPool(item)
+  return { video: pool.slice(0, Math.max(1, videoCount)), long: pool.slice(0, 2) }
+}
+
+/** 长图里的细节图：挑过就用挑的，没挑用商品图第 2、3 张（第 1 张在首屏） */
+export function longImagePictures(item: Pick<LaunchItem, 'images' | 'sourceImagePath' | 'pickedLong' | 'pickedVideo'>) {
+  const pool = launchPickPool(item)
+  const hero = item.pickedVideo?.[0] || pool[0] || ''
+  const details = (item.pickedLong?.length ? item.pickedLong : pool.slice(1, 3)).filter((path) => path && path !== hero).slice(0, 4)
+  return { hero, details: details.length ? details : pool.filter((path) => path !== hero).slice(0, 2) }
+}
+
 /**
  * 视频参考图：一条视频一张。上架图按顺序取，不够就从头再轮一遍；没有上架图就每条都用原图。
  * 会有重复的路径，交给 tk创意室 前要复制成不同文件（它按路径去重）。
  */
-export function videoReferenceImages(item: Pick<LaunchItem, 'images' | 'sourceImagePath'>, count: number) {
-  const pool = Array.from(new Set(item.images.filter(Boolean)))
+export function videoReferenceImages(item: Pick<LaunchItem, 'images' | 'sourceImagePath' | 'pickedVideo'>, count: number) {
+  const pool = Array.from(new Set((item.pickedVideo?.length ? item.pickedVideo : item.images).filter(Boolean)))
   if (!pool.length && item.sourceImagePath) pool.push(item.sourceImagePath)
   if (!pool.length) return []
   return Array.from({ length: Math.max(1, count) }, (_, index) => pool[index % pool.length])
@@ -235,8 +376,9 @@ export function findBannedWords(text: string, market: LaunchMarket) {
   return Array.from(new Set([...BANNED_COMMON, ...BANNED_BY_MARKET[market]].filter((term) => containsTerm(haystack, term.toLowerCase()))))
 }
 
-export function copyBannedWords(copy: Pick<LaunchCopy, 'titles' | 'description'>, market: LaunchMarket) {
-  return findBannedWords([...copy.titles, copy.description].join('\n'), market)
+export function copyBannedWords(copy: Pick<LaunchCopy, 'titles' | 'description' | 'detail'>, market: LaunchMarket) {
+  const detail = copy.detail ? [copy.detail.headline, copy.detail.subline, ...copy.detail.points.flatMap((point) => [point.title, point.text]), copy.detail.care] : []
+  return findBannedWords([...copy.titles, copy.description, ...detail].join('\n'), market)
 }
 
 /**
@@ -265,6 +407,8 @@ export function buildLaunchCopyPrompt(input: {
   titleCount: number
   /** 上一版命中的违禁词，重写时让 AI 避开 */
   avoid?: string[]
+  /** 顺便写详情长图上的字 */
+  detail?: boolean
 }) {
   const market = launchMarketOf(input.market)
   return [
@@ -278,7 +422,17 @@ export function buildLaunchCopyPrompt(input: {
     `Write ${input.titleCount} different product titles, each under 180 characters, keyword-rich, natural for local shoppers, no emoji, no brand names, no prohibited claims (best, No.1, cure, 100%).`,
     input.avoid?.length ? `Your previous draft used words that TikTok Shop does not allow. Do not use any of these words or their translations: ${input.avoid.join(', ')}.` : '',
     'Then write a product description: 4 to 6 short bullet lines starting with "• " covering look, material that is visible, size or fit, and usage scenes.',
-    'Reply with JSON only, no code fence: {"titles": ["..."], "description": "• ...\\n• ..."}',
+    input.detail ? [
+      'Also write the text for a long product detail image, in the same language:',
+      '- "headline": product name for shoppers, under 40 characters.',
+      '- "subline": 2 or 3 short selling points joined with " · ", under 60 characters.',
+      '- "points": exactly 4 items {"title": under 24 characters, "text": under 60 characters}, each about something visible or stated by the seller.',
+      '- "specs": up to 5 items {"label", "value"} copied ONLY from the seller notes (material, size, weight...). If the seller gave none, use an empty array. Never guess numbers.',
+      '- "care": one care or usage tip, under 80 characters.',
+    ].join('\n') : '',
+    input.detail
+      ? 'Reply with JSON only, no code fence: {"titles": ["..."], "description": "• ...\\n• ...", "detail": {"headline": "...", "subline": "...", "points": [{"title": "...", "text": "..."}], "specs": [{"label": "...", "value": "..."}], "care": "..."}}'
+      : 'Reply with JSON only, no code fence: {"titles": ["..."], "description": "• ...\\n• ..."}',
   ].filter(Boolean).join('\n')
 }
 
@@ -288,7 +442,7 @@ export function parseLaunchCopy(raw: string, titleCount: number): LaunchCopy {
   const start = text.indexOf('{')
   const end = text.lastIndexOf('}')
   if (start < 0 || end <= start) throw new Error('AI 没有按格式返回标题')
-  let data: { titles?: unknown; description?: unknown }
+  let data: { titles?: unknown; description?: unknown; detail?: unknown }
   try {
     data = JSON.parse(text.slice(start, end + 1))
   } catch {
@@ -300,5 +454,25 @@ export function parseLaunchCopy(raw: string, titleCount: number): LaunchCopy {
     .slice(0, titleCount)
   if (!titles.length) throw new Error('AI 没有写出标题')
   const description = String(data.description ?? '').replace(/\r/g, '').trim()
-  return { titles, description }
+  const detail = parseLaunchDetail(data.detail)
+  return detail ? { titles, description, detail } : { titles, description }
+}
+
+const clip = (value: unknown, max: number) => String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, max)
+
+/** 长图上的字：缺标题或卖点就当没有（重写一次或不出长图） */
+export function parseLaunchDetail(raw: unknown): LaunchDetailCopy | undefined {
+  if (!raw || typeof raw !== 'object') return undefined
+  const data = raw as Record<string, unknown>
+  const points = (Array.isArray(data.points) ? data.points : [])
+    .map((point) => ({ title: clip((point as any)?.title, 40), text: clip((point as any)?.text, 90) }))
+    .filter((point) => point.title)
+    .slice(0, 4)
+  const specs = (Array.isArray(data.specs) ? data.specs : [])
+    .map((spec) => ({ label: clip((spec as any)?.label, 30), value: clip((spec as any)?.value, 60) }))
+    .filter((spec) => spec.label && spec.value)
+    .slice(0, 5)
+  const headline = clip(data.headline, 60)
+  if (!headline || points.length < 2) return undefined
+  return { headline, subline: clip(data.subline, 90), points, specs, care: clip(data.care, 120) }
 }

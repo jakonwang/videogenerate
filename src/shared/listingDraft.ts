@@ -77,8 +77,11 @@ export type ListingPublish = {
   at: number
 }
 
+/** kind 'launch'：一键上新做好的商品自动建的草稿（没有 1688 链接，url / offerId 为空） */
 export type ListingSource = {
-  kind: '1688'
+  kind: '1688' | 'launch'
+  /** 一键上新：哪个任务的哪个商品 */
+  launch?: { jobId: string; itemId: string; market: string }
   url: string
   offerId: string
   title: string

@@ -422,7 +422,7 @@ onUnmounted(() => {
           <div v-show="section === 'title'" class="led__sec">
             <div class="led__sec-head"><h4>{{ k('section.title') }}</h4><span v-if="!draft.flags.length && draft.title" class="vg-pill vg-pill--green">{{ k('bannedOk') }}</span><span v-else-if="draft.flags.length" class="vg-pill vg-pill--amber">{{ k('bannedHit', { words: draft.flags.join('、') }) }}</span>
               <button type="button" class="vg-btn vg-btn--sm led__ai" :disabled="running" @click="retry('copy')"><Sparkles :size="13" />{{ k('regenerateCopy') }}</button></div>
-            <p class="led__src"><span class="vg-pill">{{ k('sourceTitle') }}</span>{{ draft.source.title || '—' }}<a :href="draft.source.url" target="_blank" rel="noreferrer"><ExternalLink :size="12" /></a></p>
+            <p class="led__src"><span class="vg-pill">{{ k('sourceTitle') }}</span>{{ draft.source.title || '—' }}<a v-if="draft.source.url" :href="draft.source.url" target="_blank" rel="noreferrer"><ExternalLink :size="12" /></a></p>
             <button v-for="(title, index) in draft.titleOptions" :key="index" type="button" class="led__title-opt" :class="{ 'is-on': title === draft.title }" @click="pickTitle(title)">
               <span class="led__radio" /><span>{{ title }}<em class="led__zh" data-testid="listing-title-zh">{{ zhOf(title) || (zhBusy.includes(title.trim()) ? k('zhLoading') : '') }}</em><small>{{ k('titleLength', { length: title.length }) }}</small></span>
             </button>
