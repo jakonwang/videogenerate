@@ -384,7 +384,7 @@ onBeforeUnmount(() => clearInterval(clock))
 .funnel-step__label strong, .channel__head strong { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .channel__head .vg-muted { font-size: 12px; font-variant-numeric: tabular-nums; min-width: 44px; text-align: right; }
 .funnel-step__bar, .channel__bar { height: 6px; border-radius: 3px; background: var(--theme-panel-soft); overflow: hidden; }
-.funnel-step__bar span, .channel__bar span { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, color-mix(in srgb, var(--vg-accent) 65%, transparent), var(--vg-accent)); }
+.funnel-step__bar span, .channel__bar span { display: block; height: 100%; border-radius: 3px; background: var(--km-brand); }
 .funnel-step small, .channel small { font-size: 11.5px; color: var(--theme-text-muted); }
 
 .shop-detail__calendar { display: flex; flex-direction: column; gap: 12px; }
@@ -422,7 +422,7 @@ onBeforeUnmount(() => clearInterval(clock))
 .sku-risk--out, .sku-risk--urgent { color: var(--theme-text); font-weight: 600; }
 .sku-risk--reorder i { background: var(--vg-amber); }
 .sku-risk--healthy i { background: var(--vg-green, #16a34a); }
-.sku-risk--overstock i { background: #8b5cf6; }
+.sku-risk--overstock i { background: var(--km-chart-3); }
 @media (max-width: 960px) {
   .shop-detail__two { grid-template-columns: 1fr; }
   .shop-detail__today-grid { grid-template-columns: repeat(2, 1fr); row-gap: 14px; }

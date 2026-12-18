@@ -19,6 +19,7 @@ import {
   Layers,
   Link2,
   ListPlus,
+  MoreHorizontal,
   RefreshCcw,
   RotateCcw,
   ShieldCheck,
@@ -136,6 +137,8 @@ const selectedBackgroundMaterialIds = ref<string[]>([])
 const loading = ref(false)
 const submitting = ref(false)
 const actionBusyId = ref('')
+/** 图片卡右上角「更多」菜单当前打开的是哪张 */
+const moreMenuId = ref('')
 const errorText = ref('')
 const notice = ref('')
 const previewOpen = ref(false)
@@ -200,6 +203,7 @@ const copy = computed(() => {
       preview: 'Xem',
       openUrl: 'Mo lien ket',
       showFile: 'Hien tep',
+      more: 'Them',
       bindProduct: 'Lien ket san pham',
       unbound: 'Chua lien ket',
       deleteMaterial: 'Xoa',
@@ -269,6 +273,7 @@ const copy = computed(() => {
       preview: '查看',
       openUrl: '打开链接',
       showFile: '显示文件',
+      more: '更多',
       bindProduct: '绑定商品',
       unbound: '未绑定',
       deleteMaterial: '删除',
@@ -337,6 +342,7 @@ const copy = computed(() => {
     preview: 'View',
     openUrl: 'Open URL',
     showFile: 'Show File',
+    more: 'More',
     bindProduct: 'Bind Product',
     unbound: 'Unbound',
     deleteMaterial: 'Delete',
@@ -1572,16 +1578,20 @@ onUnmounted(() => {
             :src="item.qiniuUrl"
             :title="shortMaterialId(item.id)"
             :selected="selectedMaterialIds.includes(item.id)"
-            :flag="item.usageStatus === 'used' ? copy.used : undefined"
-            flag-tone="warn"
             @toggle="toggleMaterialSelection(item.id)"
             @preview="openMaterialPreview(item)"
           >
             <template #tools>
-              <button class="pm-tool" type="button" :title="copy.preview" @click.stop="openMaterialPreview(item)"><Eye :size="13" /></button>
-              <button class="pm-tool" type="button" :title="copy.openUrl" @click.stop="openPublicUrl(item.qiniuUrl)"><Link2 :size="13" /></button>
-              <button class="pm-tool" type="button" :title="copy.showFile" @click.stop="showInFolder(item.localImagePath)"><FolderOpen :size="13" /></button>
-              <button class="pm-tool pm-tool--danger" type="button" :title="copy.deleteMaterial" :disabled="actionBusyId === item.id" @click.stop="deleteMaterial(item.id)"><Trash2 :size="13" /></button>
+              <!-- 悬停操作：预览 / 打开文件 / 更多（链接、删除收进更多） -->
+              <button class="pm-tool" type="button" :title="copy.preview" :aria-label="copy.preview" @click.stop="openMaterialPreview(item)"><Eye :size="14" /></button>
+              <button class="pm-tool" type="button" :title="copy.showFile" :aria-label="copy.showFile" @click.stop="showInFolder(item.localImagePath)"><FolderOpen :size="14" /></button>
+              <span class="vg-menu-wrap">
+                <button class="pm-tool" type="button" :title="copy.more" :aria-label="copy.more" :aria-expanded="moreMenuId === item.id" @click.stop="moreMenuId = moreMenuId === item.id ? '' : item.id"><MoreHorizontal :size="14" /></button>
+                <div v-if="moreMenuId === item.id" class="vg-menu" @click.stop @mouseleave="moreMenuId = ''">
+                  <button type="button" @click="moreMenuId = ''; openPublicUrl(item.qiniuUrl)"><Link2 :size="14" />{{ copy.openUrl }}</button>
+                  <button type="button" class="danger" :disabled="actionBusyId === item.id" @click="moreMenuId = ''; deleteMaterial(item.id)"><Trash2 :size="14" />{{ copy.deleteMaterial }}</button>
+                </div>
+              </span>
             </template>
             <template #aside><span class="vg-chip">{{ categoryLabel(item.category) }}</span></template>
             <div class="pm-tile__meta">{{ backgroundMaterialTitle(item) }}</div>
@@ -1594,10 +1604,11 @@ onUnmounted(() => {
                 :title="item.usageStatus === 'used' ? copy.unused : copy.used"
                 @click="setUsageStatus(item.id, item.usageStatus === 'used' ? 'unused' : 'used')"
               >
-                <i />{{ item.usageStatus === 'used' ? copy.used : copy.unused }}
+                <Check v-if="item.usageStatus === 'used'" :size="13" :stroke-width="2.4" /><i v-else />{{ item.usageStatus === 'used' ? copy.used : copy.unused }}
               </button>
               <select
                 class="vg-select vg-select--sm pm-tile__bind"
+                :class="{ 'is-bound': !!item.boundProductId }"
                 :title="copy.bindProduct"
                 :value="item.boundProductId || ''"
                 @change="bindProduct(item.id, String(($event.target as HTMLSelectElement).value || ''))"

@@ -35,7 +35,7 @@ export default defineComponent({
 <section class="gmv-section gmv-profit-task-page gpf" data-testid="gmv-profit-page">
   <!-- 页头 -->
   <header class="gpf-head">
-    <span class="gpf-head__icon"><CircleDollarSign /></span>
+    <span class="gpf-head__icon"><CircleDollarSign :size="24" :stroke-width="1.8" /></span>
     <div class="gpf-head__copy">
       <h2>{{ t("gmvProfit.title") }}</h2>
       <p>{{ t("gmvProfit.subtitle") }}</p>
@@ -249,11 +249,11 @@ export default defineComponent({
 /* 色值全部来自 design-system/themes.css 的主题变量；彩色只做点缀 */
 .gpf {
   --gpf-acc: var(--theme-accent);
-  --gpf-green: #1fdcab;
-  --gpf-blue: #60a5fa;
-  --gpf-amber: #fbbf24;
-  --gpf-red: #f87171;
-  --gpf-violet: #a78bfa;
+  --gpf-green: var(--km-chart-1);
+  --gpf-blue: var(--km-chart-2);
+  --gpf-amber: var(--km-chart-4);
+  --gpf-red: var(--km-danger);
+  --gpf-violet: var(--km-chart-3);
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -264,7 +264,7 @@ export default defineComponent({
 
 /* 页头 */
 .gpf-head { display: flex; align-items: center; gap: 14px; }
-.gpf-head__icon { width: 46px; height: 46px; border-radius: 13px; display: grid; place-items: center; color: #fff; background: linear-gradient(145deg, #19dcae, #0b8f72); box-shadow: 0 8px 24px -8px color-mix(in srgb, var(--gpf-acc) 45%, transparent); }
+.gpf-head__icon { width: 24px; height: 24px; display: grid; place-items: center; color: var(--km-brand); background: none; }
 .gpf-head__icon svg { width: 22px; height: 22px; }
 .gpf-head__copy h2 { margin: 0; font-size: 21px; font-weight: 800; color: var(--theme-text); }
 .gpf-head__copy p { margin: 2px 0 0; font-size: 13px; color: var(--theme-text-muted); }
@@ -275,8 +275,8 @@ export default defineComponent({
 .gpf-btn:hover:not(:disabled) { background: var(--theme-control-hover); }
 .gpf-btn:disabled, .gpf-btn.is-disabled { opacity: 0.5; cursor: default; }
 .gpf-btn--ghost { background: transparent; }
-.gpf-btn--primary { border-color: transparent; color: #fff; background: linear-gradient(135deg, #19dcae, #0ea888); box-shadow: 0 6px 20px -8px color-mix(in srgb, var(--gpf-acc) 45%, transparent); }
-.gpf-btn--primary:hover:not(:disabled) { background: linear-gradient(135deg, #1fe6b6, #10b592); }
+.gpf-btn--primary { border-color: transparent; color: var(--km-ink); background: var(--km-brand); box-shadow: none; }
+.gpf-btn--primary:hover:not(:disabled) { background: var(--km-brand-hover); }
 .gpf-btn--sm { height: 28px; padding: 0 10px; font-size: 12.5px; border-radius: 8px; }
 .gpf-btn--sm svg { width: 14px; height: 14px; }
 .gpf-btn .gmv-file { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
@@ -286,25 +286,24 @@ export default defineComponent({
 
 /* 统计卡 */
 .gpf-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
-.gpf-kpi { position: relative; display: flex; align-items: flex-start; gap: 14px; padding: 16px 18px; border-radius: 16px; border: 1px solid var(--theme-border); background: linear-gradient(180deg, color-mix(in srgb, var(--theme-panel-soft) 55%, transparent), var(--theme-panel)); overflow: hidden; }
-.gpf-kpi::before { content: ""; position: absolute; inset: 0 0 auto; height: 2px; background: var(--c); opacity: 0.85; }
-.gpf-kpi__icon { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; flex: none; color: var(--c); background: color-mix(in srgb, var(--c) 15%, transparent); border: 1px solid color-mix(in srgb, var(--c) 35%, transparent); }
+.gpf-kpi { position: relative; display: flex; align-items: flex-start; gap: 14px; padding: 16px 20px; border-radius: var(--km-radius-lg); border: 1px solid var(--km-border); background: var(--km-panel); overflow: hidden; }
+.gpf-kpi__icon { width: 24px; height: 24px; display: grid; place-items: center; flex: none; color: var(--c); background: none; border: 0; }
 .gpf-kpi__icon svg { width: 20px; height: 20px; }
 .gpf-kpi__body { flex: 1; min-width: 0; }
-.gpf-kpi__body small { display: block; font-size: 12.5px; color: var(--theme-text-muted); }
-.gpf-kpi__body strong { display: block; margin-top: 2px; font-size: 25px; font-weight: 800; line-height: 1.25; color: var(--theme-text); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.gpf-kpi__body strong.is-negative { color: var(--gpf-red); }
-.gpf-kpi__body strong em { margin-left: 5px; font-style: normal; font-size: 13px; font-weight: 600; color: var(--theme-text-muted); }
-.gpf-kpi__body p { margin: 4px 0 0; font-size: 12px; color: var(--theme-text-muted); }
+.gpf-kpi__body small { display: block; font-size: 14px; font-weight: 500; color: var(--km-muted); }
+.gpf-kpi__body strong { display: block; margin-top: 4px; font-size: 28px; font-weight: var(--km-weight-metric); line-height: 1.2; color: var(--km-text); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gpf-kpi__body strong.is-negative { color: var(--km-danger); }
+.gpf-kpi__body strong em { margin-left: 6px; font-style: normal; font-size: 13px; font-weight: 500; color: var(--km-muted); }
+.gpf-kpi__body p { margin: 6px 0 0; font-size: 13px; color: var(--km-muted); }
 .gpf-kpi__body .gpf-bar { margin-top: 9px; }
 .gpf-kpi > .gpf-btn { align-self: center; }
 
 /* 进度条 */
 .gpf-bar { display: block; height: 6px; border-radius: 3px; background: var(--theme-input); overflow: hidden; }
-.gpf-bar i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--c, var(--gpf-acc)), color-mix(in srgb, var(--c, var(--gpf-acc)) 60%, #fff)); }
+.gpf-bar i { display: block; height: 100%; border-radius: 3px; background: var(--c, var(--km-chart-1)); }
 
 /* 卡片 */
-.gpf-card { border-radius: 16px; border: 1px solid var(--theme-border); background: linear-gradient(180deg, color-mix(in srgb, var(--theme-panel-soft) 55%, transparent), var(--theme-panel)); overflow: hidden; }
+.gpf-card { border-radius: var(--km-radius-lg); border: 1px solid var(--km-border); background: var(--km-panel); overflow: hidden; }
 .gpf-card__head { display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--theme-divider); }
 .gpf-card__head h3 { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 15.5px; font-weight: 700; color: var(--theme-text); }
 .gpf-card__head h3 svg { color: var(--gpf-acc); }
@@ -317,7 +316,7 @@ export default defineComponent({
 /* 表格：表头色带 + 对齐的列 */
 .gpf-table-wrap { overflow-x: auto; }
 .gpf-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-.gpf-table th { padding: 9px 14px; text-align: left; font-size: 12px; font-weight: 700; color: var(--theme-text-secondary); white-space: nowrap; background: linear-gradient(90deg, color-mix(in srgb, var(--gpf-acc) 12%, transparent), color-mix(in srgb, var(--gpf-acc) 3%, transparent)); border-bottom: 1px solid var(--theme-divider); }
+.gpf-table th { height: var(--km-head); padding: 0 14px; text-align: left; font-size: 13px; font-weight: 500; color: var(--km-muted); white-space: nowrap; background: var(--km-raised); border-bottom: 1px solid var(--km-line); }
 .gpf-table td { padding: 12px 14px; font-size: 13.5px; color: var(--theme-text); white-space: nowrap; border-bottom: 1px solid var(--theme-divider); }
 .gpf-table tbody tr:last-child td { border-bottom: 0; }
 .gpf-table tbody tr:hover { background: color-mix(in srgb, var(--gpf-acc) 4%, transparent); }

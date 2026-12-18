@@ -13,7 +13,7 @@ const { t } = useI18n()
 const router = useRouter()
 
 const icon = computed(() => ({ variants: Film, publish_drafts: Send, ads_stop_loss: TrendingDown, ads_scale_up: TrendingUp, launch_product: ShoppingBag, publish_submit: Upload, clone_video: Film, reminder: Bell }[props.item.tool]))
-const TAG: Record<string, string> = { ads: 'aim-tag--amber', content: 'aim-tag--green', publish: 'aim-tag--violet', launch: 'aim-tag--blue' }
+const TAG: Record<string, string> = { ads: 'aim-tag--gray', content: 'aim-tag--gray', publish: 'aim-tag--gray', launch: 'aim-tag--gray' }
 const tagClass = computed(() => (props.item.tool === 'reminder' ? 'aim-tag--blue' : TAG[props.item.area]))
 const tagText = computed(() => (props.item.tool === 'reminder' ? t('aiManager.chip.reminder') : t(`aiManager.area.${props.item.area}`)))
 const urgentWait = computed(() => props.item.waitReason.startsWith('over') || props.item.waitReason === 'paused_after_errors')
@@ -73,10 +73,10 @@ const confidence = computed(() => props.item.evidence?.confidence || 0)
 
 <style scoped>
 .aim-prop { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 14px; padding: 14px; border: 1px solid var(--theme-border); border-radius: 14px; background: color-mix(in srgb, var(--theme-root, #030c0f) 40%, var(--theme-panel)); }
-.aim-prop.is-reminder { border-color: color-mix(in srgb, var(--vg-amber, #f59e0b) 55%, transparent); background: linear-gradient(135deg, color-mix(in srgb, var(--vg-amber, #f59e0b) 8%, var(--theme-panel)), var(--theme-panel) 55%); box-shadow: 0 0 22px -12px color-mix(in srgb, var(--vg-amber, #f59e0b) 60%, transparent); }
+.aim-prop.is-reminder { border-color: var(--theme-border); }
 .aim-prop.is-compact { grid-template-columns: minmax(0, 1fr); padding: 10px 12px; }
 .aim-prop.is-skipped, .aim-prop.is-acknowledged, .aim-prop.is-done, .aim-prop.is-expired { opacity: .6; }
-.aim-prop__pic { display: grid; place-items: center; width: 64px; height: 64px; overflow: hidden; border: 1px solid var(--theme-border); border-radius: 11px; background: linear-gradient(145deg, color-mix(in srgb, var(--vg-accent) 18%, var(--theme-panel)), var(--theme-panel-soft)); color: var(--vg-accent); }
+.aim-prop__pic { display: grid; place-items: center; width: 64px; height: 64px; overflow: hidden; border: 1px solid var(--theme-border); border-radius: 11px; background: var(--km-panel); color: var(--vg-accent); }
 .aim-prop__pic img { width: 100%; height: 100%; object-fit: cover; }
 .aim-prop__body { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .aim-prop h5 { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0; font-size: 14.5px; font-weight: 700; line-height: 1.45; color: var(--theme-text); }

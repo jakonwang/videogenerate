@@ -212,7 +212,7 @@ onMounted(loadLibrary)
 .sw-main { display: flex; flex-direction: column; gap: 14px; }
 .sw-tiers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .sw-tier { --tone: var(--theme-accent); display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--theme-border); background: var(--theme-panel-soft); color: var(--theme-text); cursor: pointer; text-align: left; font-family: inherit; transition: all .15s; }
-.sw-tier--amber { --tone: #fbbf24; } .sw-tier--blue { --tone: #60a5fa; } .sw-tier--red { --tone: #f87171; }
+.sw-tier--amber { --tone: var(--km-chart-4); } .sw-tier--blue { --tone: var(--km-chart-2); } .sw-tier--red { --tone: var(--km-danger); }
 .sw-tier:hover { border-color: color-mix(in srgb, var(--tone) 50%, transparent); }
 .sw-tier.is-active { border-color: var(--tone); background: color-mix(in srgb, var(--tone) 14%, var(--theme-panel)); }
 .sw-tier__icon { width: 36px; height: 36px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; font-size: 18px; background: color-mix(in srgb, var(--tone) 18%, transparent); color: var(--tone); flex-shrink: 0; }

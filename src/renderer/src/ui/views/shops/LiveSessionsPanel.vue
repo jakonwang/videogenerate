@@ -256,13 +256,11 @@ const vs = (room: LiveRoomView) => (average.value ? room.gmv / average.value - 1
         <!-- 指标卡：点了换下面的走势 -->
         <section class="dk-kpis">
           <button v-for="item in cards" :key="item.key" type="button" class="dk-kpi" :class="[`dk-kpi--${item.tone}`, { 'is-active': item.chart === metric }]" :data-testid="`live-kpi-${item.key}`" @click="metric = item.chart!">
-            <span class="dk-kpi__icon"><component :is="item.icon" :size="24" /></span>
-            <span class="dk-kpi__copy">
-              <span class="dk-kpi__label">{{ t(`shops.live.metric.${item.key}`) }}</span>
+                        <span class="dk-kpi__copy">
+              <span class="dk-kpi__label"><component :is="item.icon" :size="20" class="dk-kpi__icon" />{{ t(`shops.live.metric.${item.key}`) }}</span>
               <span class="dk-kpi__value">{{ item.text }}</span>
               <span class="dk-kpi__foot"><b v-if="item.diffText" :class="item.trend === 'up' ? 'is-up' : item.trend === 'down' ? 'is-down' : ''"><ArrowUpRight v-if="item.trend === 'up'" :size="13" /><ArrowDownRight v-else-if="item.trend === 'down'" :size="13" />{{ item.diffText }}</b>{{ comparable ? t('shops.live.dash.vsPrev', { n: days }) : '' }}</span>
             </span>
-            <svg class="dk-kpi__wave" viewBox="0 0 120 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 52 C 22 46, 30 30, 50 34 S 78 44, 92 22 S 112 10, 120 6 V60 H0 Z" fill="currentColor" /></svg>
           </button>
         </section>
 

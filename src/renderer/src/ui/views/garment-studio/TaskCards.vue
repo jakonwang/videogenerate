@@ -23,7 +23,7 @@ const ICONS = { tryon: [Shirt, UserRoundCheck], model: [UserRound, UserRoundChec
 .tasks { display: grid; flex-shrink: 0; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .task { display: flex; gap: 14px; align-items: center; min-width: 0; padding: 12px 14px; border: 1px solid var(--gs-line); border-radius: 12px; background: linear-gradient(135deg, var(--gs-well), var(--gs-panel)); color: var(--theme-text); text-align: left; cursor: pointer; transition: border-color .15s; }
 .task:hover { border-color: var(--theme-text-muted); }
-.task.is-on { border-color: var(--vg-accent); background: linear-gradient(135deg, color-mix(in srgb, var(--vg-accent) 18%, var(--gs-panel)), var(--gs-panel)); }
+.task.is-on { border-color: var(--vg-accent); background: var(--km-selected); }
 .task__icons { display: flex; flex-shrink: 0; gap: 4px; align-items: center; color: var(--theme-text-muted); }
 .task__icons i { display: grid; place-items: center; width: 38px; height: 46px; border-radius: 8px; background: var(--gs-hover); color: var(--theme-text-secondary); }
 .task__icons i.is-after { background: color-mix(in srgb, var(--vg-accent) 20%, transparent); color: var(--vg-accent); }

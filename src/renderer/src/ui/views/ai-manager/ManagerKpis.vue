@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { BarChart3, CheckCheck, Layers, TrendingUp } from 'lucide-vue-next'
+import { BarChart3, Clock, Layers, TrendingUp } from 'lucide-vue-next'
 import { adDataNote, currencyTag, formatMoney, recentLabel, sparkPoints, type useAiManager } from './useAiManager'
 
 /** 总览顶上四张彩色数据卡：GMV（绿）、利润（紫）、生成任务（蓝）、等批准（金） */
@@ -43,9 +43,8 @@ const hours = computed(() => Math.round(((insights.value?.savedMinutes || 0) / 6
 <template>
   <section class="aim-kpis" data-testid="ai-manager-kpis">
     <div class="aim-kpi aim-kpi--green">
-      <span class="aim-kpi__ic"><TrendingUp :size="24" /></span>
       <div class="aim-kpi__body">
-        <span class="aim-kpi__lb">{{ t('aiManager.stats.gmv') }}{{ currencyTag(stats.currency) }}</span>
+        <span class="aim-kpi__lb"><TrendingUp :size="20" class="aim-kpi__ic" />{{ t('aiManager.stats.gmv') }}{{ currencyTag(stats.currency) }}</span>
         <span class="aim-kpi__v vg-num">{{ formatMoney(stats.adGmv) }}<small v-if="settings.goals.monthlyGmv">/ {{ formatMoney(settings.goals.monthlyGmv) }}</small></span>
         <span v-if="settings.goals.monthlyGmv" class="aim-bar"><i :style="{ width: `${gmvPct}%` }"></i><u :style="{ left: `${elapsed}%` }"></u></span>
         <span class="aim-kpi__sub" :class="{ 'is-warn': dataNote?.warn }" data-testid="ai-manager-data-note">
@@ -56,17 +55,11 @@ const hours = computed(() => Math.round(((insights.value?.savedMinutes || 0) / 6
         </span>
       </div>
       <span v-if="trendChange !== null" class="aim-kpi__chg" :class="trendChange >= 0 ? 'is-up' : 'is-down'">{{ trendChange >= 0 ? '↑ +' : '↓ ' }}{{ trendChange }}%<small>{{ t('aiManager.kpi.vs3d') }}</small></span>
-      <svg v-if="trend.length > 1" class="aim-kpi__deco" viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true">
-        <defs><linearGradient id="aim-kpi-g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".32" /><stop offset="1" stop-color="currentColor" stop-opacity="0" /></linearGradient></defs>
-        <polygon :points="`0,60 ${sparkPoints(trend, 200, 56)} 200,60`" fill="url(#aim-kpi-g)" />
-        <polyline :points="sparkPoints(trend, 200, 56)" fill="none" stroke="currentColor" stroke-width="2" />
-      </svg>
     </div>
 
     <div class="aim-kpi aim-kpi--violet" data-testid="ai-manager-profit">
-      <span class="aim-kpi__ic"><BarChart3 :size="24" /></span>
       <div v-if="stats.profit" class="aim-kpi__body">
-        <span class="aim-kpi__lb">{{ t(stats.profit.window === 'month' ? 'aiManager.stats.profit' : 'aiManager.stats.profitRecent') }}{{ currencyTag(stats.currency) }}</span>
+        <span class="aim-kpi__lb"><BarChart3 :size="20" class="aim-kpi__ic" />{{ t(stats.profit.window === 'month' ? 'aiManager.stats.profit' : 'aiManager.stats.profitRecent') }}{{ currencyTag(stats.currency) }}</span>
         <span class="aim-kpi__v vg-num" :class="{ 'is-down': stats.profit.value < 0 }">{{ formatMoney(stats.profit.value) }}<small v-if="settings.goals.monthlyProfit">/ {{ formatMoney(settings.goals.monthlyProfit) }}</small></span>
         <span v-if="settings.goals.monthlyProfit" class="aim-bar"><i :style="{ width: `${profitPct}%` }"></i><u :style="{ left: `${elapsed}%` }"></u></span>
         <span class="aim-kpi__sub">
@@ -77,60 +70,56 @@ const hours = computed(() => Math.round(((insights.value?.savedMinutes || 0) / 6
         </span>
       </div>
       <div v-else class="aim-kpi__body">
-        <span class="aim-kpi__lb">{{ t('aiManager.stats.roi') }}</span>
+        <span class="aim-kpi__lb"><BarChart3 :size="20" class="aim-kpi__ic" />{{ t('aiManager.stats.roi') }}</span>
         <span class="aim-kpi__v vg-num">{{ roi ? roi.toFixed(2) : '—' }}</span>
         <span class="aim-kpi__sub">{{ t('aiManager.kpi.noCost') }}</span>
       </div>
-      <svg class="aim-kpi__deco aim-kpi__deco--bars" viewBox="0 0 130 80" aria-hidden="true"><g fill="currentColor"><rect x="10" y="50" width="14" height="30" rx="3" opacity=".3" /><rect x="32" y="38" width="14" height="42" rx="3" opacity=".4" /><rect x="54" y="44" width="14" height="36" rx="3" opacity=".35" /><rect x="76" y="24" width="14" height="56" rx="3" opacity=".5" /><rect x="98" y="10" width="14" height="70" rx="3" opacity=".65" /></g></svg>
     </div>
 
     <div class="aim-kpi aim-kpi--blue">
-      <span class="aim-kpi__ic"><Layers :size="24" /></span>
       <div class="aim-kpi__body">
-        <span class="aim-kpi__lb">{{ t('aiManager.stats.tasks') }}</span>
+        <span class="aim-kpi__lb"><Layers :size="20" class="aim-kpi__ic" />{{ t('aiManager.stats.tasks') }}</span>
         <span class="aim-kpi__v vg-num">{{ stats.tasksThisMonth }}<small>/ {{ settings.goals.monthlyTaskCap }}</small></span>
         <span class="aim-bar"><i :style="{ width: `${taskPct}%` }"></i></span>
         <span class="aim-kpi__sub">{{ t('aiManager.kpi.done', { count: insights?.doneThisMonth ?? 0 }) }}<template v-if="hours"> · {{ t('aiManager.kpi.saved', { hours }) }}</template></span>
       </div>
-      <svg class="aim-kpi__deco aim-kpi__deco--layers" viewBox="0 0 120 80" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2"><path d="M60 20 100 38 60 56 20 38z" /><path d="M20 50 60 68 100 50" /></g></svg>
     </div>
 
     <div class="aim-kpi aim-kpi--gold">
-      <span class="aim-kpi__ic"><CheckCheck :size="24" /></span>
       <div class="aim-kpi__body">
-        <span class="aim-kpi__lb">{{ t('aiManager.stats.pending') }}</span>
+        <span class="aim-kpi__lb"><Clock :size="20" class="aim-kpi__ic" />{{ t('aiManager.stats.pending') }}</span>
         <span class="aim-kpi__v vg-num">{{ pendingOnly.length }}<small>{{ t('aiManager.card.items') }}</small></span>
-        <span class="aim-kpi__sub">{{ t('aiManager.stats.expire') }}</span>
+        <span class="aim-kpi__sub is-warn"><Clock :size="14" />{{ t('aiManager.stats.expire') }}</span>
       </div>
-      <svg class="aim-kpi__deco aim-kpi__deco--hills" viewBox="0 0 140 80" preserveAspectRatio="none" aria-hidden="true"><g fill="currentColor"><path d="M0 80 L30 50 L55 62 L85 30 L110 44 L140 18 L140 80Z" opacity=".22" /><path d="M40 80 L70 58 L95 66 L140 40 L140 80Z" opacity=".32" /></g></svg>
     </div>
   </section>
 </template>
 
 <style scoped>
-.aim-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
-.aim-kpi { --tone: var(--vg-accent); position: relative; overflow: hidden; display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 14px; align-items: start; min-height: 118px; padding: 18px 18px 16px; border: 1px solid color-mix(in srgb, var(--tone) 40%, transparent); border-radius: 16px; background: linear-gradient(135deg, color-mix(in srgb, var(--tone) 26%, var(--theme-panel)), color-mix(in srgb, var(--tone) 6%, var(--theme-panel)) 60%); }
-.aim-kpi--green { --tone: var(--vg-accent); box-shadow: 0 0 30px -12px color-mix(in srgb, var(--vg-accent) 50%, transparent); border-color: color-mix(in srgb, var(--vg-accent) 55%, transparent); }
-.aim-kpi--violet { --tone: #8b5cf6; }
-.aim-kpi--blue { --tone: #3b82f6; }
-.aim-kpi--gold { --tone: #eab308; }
-.aim-kpi__ic { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; color: #fff; background: linear-gradient(145deg, color-mix(in srgb, var(--tone) 90%, #fff), color-mix(in srgb, var(--tone) 75%, #000)); box-shadow: 0 6px 18px -6px color-mix(in srgb, var(--tone) 70%, transparent); }
-.aim-kpi__body { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 5px; min-width: 0; }
-.aim-kpi__lb { font-size: 13px; color: var(--theme-text-secondary); }
-.aim-kpi__v { display: flex; align-items: baseline; gap: 6px; font-size: 24px; font-weight: 800; line-height: 1.15; color: var(--theme-text); white-space: nowrap; }
-.aim-kpi__v small { font-size: 12.5px; font-weight: 500; color: var(--theme-text-secondary); }
-.aim-kpi .aim-bar { max-width: 240px; margin: 3px 0 2px; }
-.aim-kpi--violet .aim-bar > i { background: #a78bfa; }
-.aim-kpi--blue .aim-bar > i { background: #38bdf8; }
-.aim-kpi__sub { font-size: 12px; line-height: 1.5; color: var(--theme-text-secondary); }
-.aim-kpi__sub.is-warn { color: var(--vg-amber, #f59e0b); }
-.aim-kpi__sub .vg-link { margin-left: 4px; font-size: 12px; }
-.aim-kpi__chg { position: absolute; z-index: 1; top: 16px; right: 16px; text-align: right; font-size: 13px; font-weight: 700; }
-.aim-kpi__chg small { display: block; font-size: 11.5px; font-weight: 400; color: var(--theme-text-secondary); }
-.aim-kpi__deco { position: absolute; right: 0; bottom: 0; width: 58%; height: 44px; color: color-mix(in srgb, var(--tone) 80%, #fff); pointer-events: none; opacity: .4; }
-.aim-kpi__deco--bars { width: 120px; height: 74px; color: #a78bfa; opacity: .5; }
-.aim-kpi__deco--layers { width: 110px; height: 74px; color: #60a5fa; opacity: .35; }
-.aim-kpi__deco--hills { width: 140px; height: 74px; color: #fbbf24; opacity: .55; }
+/* 统计卡：全系统统一规范（变量见 design-system/theme-flat.css 的 --stat-*） */
+.aim-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.aim-kpi { --tone: var(--stat-c-green); position: relative; display: flex; flex-direction: column; min-width: 0; padding: 18px 20px; border: 1px solid var(--stat-border); border-radius: 14px; background: var(--stat-bg); box-shadow: var(--stat-shadow); }
+.aim-kpi--green { --tone: var(--stat-c-green); }
+.aim-kpi--violet { --tone: var(--stat-c-violet); }
+.aim-kpi--blue { --tone: var(--stat-c-blue); }
+.aim-kpi--gold { --tone: var(--stat-c-amber); }
+.aim-kpi__ic { flex: none; color: var(--tone); }
+.aim-kpi__body { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.aim-kpi__lb { display: flex; align-items: center; gap: 10px; padding-right: 64px; font-size: 14px; font-weight: 500; color: var(--stat-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.aim-kpi__v { display: flex; align-items: baseline; gap: 6px; font-size: clamp(24px, 2vw, 32px); font-weight: 650; line-height: 1.2; color: var(--stat-text); white-space: nowrap; }
+.aim-kpi__v.is-down { color: var(--stat-down); }
+.aim-kpi__v small { font-size: 16px; font-weight: 500; color: var(--stat-muted); }
+.aim-kpi .aim-bar { max-width: 220px; height: 6px; margin: 2px 0; background: var(--stat-track); }
+.aim-kpi .aim-bar > i { background: var(--tone); }
+.aim-kpi__sub { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; font-size: 13px; line-height: 1.5; color: var(--stat-muted); }
+.aim-kpi__sub.is-warn { color: var(--stat-warn); }
+.aim-kpi__sub .vg-link { margin-left: 4px; font-size: 13px; }
+.aim-kpi__chg { position: absolute; top: 18px; right: 20px; text-align: right; font-size: 13px; font-weight: 650; }
+.aim-kpi__chg.is-up { color: var(--stat-up); }
+.aim-kpi__chg.is-down { color: var(--stat-down); }
+.aim-kpi__sub .is-up { color: var(--stat-up); }
+.aim-kpi__sub .is-down { color: var(--stat-down); }
+.aim-kpi__chg small { display: block; font-size: 12px; font-weight: 400; color: var(--stat-muted); }
 @media (max-width: 1200px) { .aim-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .aim-kpis { grid-template-columns: minmax(0, 1fr); } }
 </style>

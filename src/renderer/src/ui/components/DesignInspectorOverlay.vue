@@ -348,7 +348,7 @@ onUnmounted(() => {
 }
 
 .design-inspector__tooltip span {
-  color: #94a3b8;
+  color: var(--km-chart-5);
   font-size: 10px;
 }
 
@@ -384,7 +384,7 @@ onUnmounted(() => {
 }
 
 .design-inspector__panel-head span {
-  color: #8b5cf6;
+  color: var(--km-chart-3);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -408,7 +408,7 @@ onUnmounted(() => {
   border-radius: 12px;
   border: 1px solid rgba(148, 163, 184, 0.14);
   background: rgba(13, 23, 41, 0.56);
-  color: #cbd5e1;
+  color: var(--km-chart-5);
 }
 
 .design-inspector__copy {
@@ -451,7 +451,7 @@ onUnmounted(() => {
 
 .design-inspector__meta-row label,
 .design-inspector__section h4 {
-  color: #94a3b8;
+  color: var(--km-chart-5);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -476,7 +476,7 @@ onUnmounted(() => {
 .design-inspector__section p,
 .design-inspector__list li,
 .design-inspector__note-box span {
-  color: #cbd5e1;
+  color: var(--km-chart-5);
   font-size: 12px;
   line-height: 1.6;
 }

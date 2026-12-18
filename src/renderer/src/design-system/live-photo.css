@@ -17,9 +17,8 @@ html[data-app-theme] body #app :is(.app-shell, .web-shell) .live-photo-page.lp {
 /* ---------- head + tabs ---------- */
 .lp-top { display: flex; flex-direction: column; gap: 10px; }
 .lp-head { position: relative; isolation: isolate; display: flex; align-items: center; gap: 13px; }
-html[data-app-theme='dark-teal'] .lp-head::before { content: ''; position: absolute; z-index: -1; right: 196px; bottom: -8px; width: min(380px, 38%); height: 70px; background: url(../assets/hero-frames.svg) right bottom / auto 100% no-repeat; pointer-events: none; }
 @media (max-width: 1100px) { html[data-app-theme='dark-teal'] .lp-head::before { display: none; } }
-.lp-head__icon { display: grid; place-items: center; width: 44px; height: 44px; flex-shrink: 0; border: 1px solid color-mix(in srgb, var(--vg-accent) 30%, transparent); border-radius: 12px; background: linear-gradient(145deg, color-mix(in srgb, var(--vg-accent) 46%, var(--theme-panel)), color-mix(in srgb, var(--vg-accent) 10%, var(--theme-panel))); color: color-mix(in srgb, var(--vg-accent) 80%, #fff); }
+.lp-head__icon { display: grid; place-items: center; width: 44px; height: 44px; flex-shrink: 0; border: 1px solid color-mix(in srgb, var(--vg-accent) 30%, transparent); border-radius: 12px; background: var(--km-panel); color: color-mix(in srgb, var(--vg-accent) 80%, #fff); }
 .lp-head__icon svg { width: 20px; height: 20px; stroke-width: 1.7; }
 .lp-head__text { flex: 1; min-width: 0; }
 .lp-head__text h1 { font-size: 19px; font-weight: 700; letter-spacing: -.01em; line-height: 1.25; }

@@ -684,7 +684,16 @@
       "previous": "Kỳ trước {value}",
       "compare": "Kỳ này / kỳ trước",
       "funnel": "Phễu nội dung",
-      "radar": "Radar rủi ro"
+      "radar": "Radar rủi ro",
+      "levelError": "Rủi ro cao",
+      "levelWarning": "Rủi ro vừa",
+      "levelInfo": "Gợi ý",
+      "colStep": "Bước",
+      "colCount": "Số lượng",
+      "colShare": "Trên số đã làm",
+      "orders": "Đơn liên quan",
+      "ordersUnit": "đơn",
+      "ordersNote": "Đơn hàng tính cho cả cửa hàng, không so trực tiếp với số video."
     },
     "platformTitle": " — nền tảng sản xuất video thương mại",
     "platformSub": "Chọn hàng · Ra video · Trộn · Đăng · Quảng cáo · trọn gói",

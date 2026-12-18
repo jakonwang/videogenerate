@@ -132,10 +132,11 @@ function systemChanges(campaignId: string, since: number, audits = gmvMaxRepo.li
 }
 
 export type V2SeriesPoint = { date: string; cost: number; grossRevenue: number; roi: number | null; targetRoi: number | null }
-export type V2CampaignDiagnosis = CampaignDiagnosis & { series: V2SeriesPoint[] }
+/** storeId / product：概览页「今天要处理」显示店铺名和系列主推商品的图 */
+export type V2CampaignDiagnosis = CampaignDiagnosis & { series: V2SeriesPoint[]; storeId?: string; product?: { name: string; imageUrl: string } }
 
-function withSeries(series: V2SeriesPoint[], diagnosis: CampaignDiagnosis): V2CampaignDiagnosis {
-  return { ...diagnosis, series }
+function withSeries(series: V2SeriesPoint[], diagnosis: CampaignDiagnosis, extra: Pick<V2CampaignDiagnosis, 'storeId' | 'product'> = {}): V2CampaignDiagnosis {
+  return { ...diagnosis, series, ...extra }
 }
 
 export function buildV2Workspace(input: {
@@ -162,6 +163,19 @@ export function buildV2Workspace(input: {
     const bucket = creativeStatuses.get(row.campaignId)
     if (bucket) bucket.push(row)
     else creativeStatuses.set(row.campaignId, [row])
+  }
+
+  // 每个系列花钱最多的商品（近 8 天素材日报），拿它的图当系列缩略图
+  const topProduct = new Map<string, { productId: string; cost: number }>()
+  for (const row of gmvMaxRepo.listCreativeProfitTotals(startDate, endDate, campaigns.map((campaign) => campaign.id))) {
+    if (!row.itemGroupId) continue
+    const current = topProduct.get(row.campaignId)
+    if (!current || row.cost > current.cost) topProduct.set(row.campaignId, { productId: row.itemGroupId, cost: row.cost })
+  }
+  const productImages = new Map(gmvMaxRepo.productImagesByIds([...topProduct.values()].map((item) => item.productId)).map((item) => [item.productId, item]))
+  const productFor = (campaignId: string) => {
+    const image = productImages.get(topProduct.get(campaignId)?.productId || '')
+    return image && (image.imageUrl || image.productName) ? { name: image.productName, imageUrl: image.imageUrl } : undefined
   }
 
   const diagnoses: V2CampaignDiagnosis[] = []
@@ -219,7 +233,7 @@ export function buildV2Workspace(input: {
       productMargin: input.productMarginFor(campaign),
       currency: binding?.currency,
       now,
-    }, { ...settings.thresholds, defaultMargin: margin })))
+    }, { ...settings.thresholds, defaultMargin: margin }), { storeId: campaign.storeId, product: productFor(campaign.id) }))
   }
 
   const stores = [...new Map(bindings.map((binding) => [binding.storeId, {

@@ -97,7 +97,13 @@ const primary = computed<Array<{ action: LivePhotoCardAction; label: string; ico
   }
   if (props.item.awaitingStillPick && props.caps.canPickStill) return [{ action: 'pickStill', label: '挑图', icon: Images, strong: true }]
   if (props.item.awaitingPlacement && props.caps.canPlacement) return [{ action: 'placement', label: '调整摆放', icon: Move, strong: true }]
-  if (progress.state === 'done' && props.caps.hasVideo) return [{ action: 'play', label: t('lpTask.action.play'), icon: Play, strong: true }]
+  // 已完成：画面中间保留一个播放入口，底部只放「详情 / 打开文件 / 更多」，不再放实心按钮
+  if (progress.state === 'done' && props.caps.hasVideo) {
+    return [
+      { action: 'details', label: t('lpTask.action.details'), icon: FileImage },
+      { action: 'reveal', label: t('lpTask.action.reveal'), icon: FolderOpen },
+    ]
+  }
   if (progress.next === 'region' && props.caps.canRegion) return [{ action: 'region', label: t('lpTask.action.region'), icon: ScanLine, strong: true }]
   if (progress.state === 'paused') return [{ action: 'resume', label: t('lpTask.action.resume'), icon: Play, strong: true }]
   if (progress.state === 'failed') return [{ action: 'retry', label: t('lpTask.action.retry'), icon: RefreshCcw, strong: true }]
@@ -111,7 +117,7 @@ const menu = computed(() =>
     { action: 'play' as const, label: t('lpTask.action.play'), icon: Play, show: props.caps.hasVideo && !primary.value.some((x) => x.action === 'play'), testid: `live-photo-preview-${props.item.id}` },
     { action: 'subtitle' as const, label: t('lpTask.action.subtitle'), icon: Captions, show: props.caps.hasVideo },
     { action: 'revertSubtitle' as const, label: t('lpTask.action.revertSubtitle'), icon: Undo2, show: props.caps.hasAppliedSubtitle, disabled: props.caps.subtitleBusy },
-    { action: 'reveal' as const, label: t('lpTask.action.reveal'), icon: FolderOpen, show: props.caps.hasVideo, testid: `live-photo-reveal-${props.item.id}` },
+    { action: 'reveal' as const, label: t('lpTask.action.reveal'), icon: FolderOpen, show: props.caps.hasVideo && !primary.value.some((x) => x.action === 'reveal'), testid: `live-photo-reveal-${props.item.id}` },
     { action: 'metadata' as const, label: t('lpTask.action.metadata'), icon: FileJson, show: props.caps.hasMetadata, testid: `live-photo-metadata-${props.item.id}` },
     { action: 'pickStill' as const, label: '换一张图重做', icon: Images, show: Boolean(props.caps.canPickStill) && !primary.value.some((x) => x.action === 'pickStill'), testid: `live-photo-pick-still-${props.item.id}` },
     { action: 'placement' as const, label: '调整摆放', icon: Move, show: Boolean(props.caps.canPlacement) && !primary.value.some((x) => x.action === 'placement'), testid: `live-photo-placement-${props.item.id}` },
@@ -161,7 +167,8 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
         <span class="lpc__state"><i />{{ stateText }}</span>
       </div>
       <p class="lpc__sub" :title="sub">{{ sub }}</p>
-      <ol class="lpc__steps" :aria-label="p.steps.map((s) => t(`lpTask.step.${s.key}`)).join(' → ')">
+      <!-- 进度条只在进行中显示，完成后移除（规范 11） -->
+      <ol v-if="p.state !== 'done'" class="lpc__steps" :aria-label="p.steps.map((s) => t(`lpTask.step.${s.key}`)).join(' → ')">
         <li v-for="step in p.steps" :key="step.key" :class="`is-${step.state}`" :title="t(`lpTask.step.${step.key}`)" />
       </ol>
       <ol v-if="pasteSteps" class="lpc__paste" aria-label="贴真实商品进度">
@@ -178,9 +185,9 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
         v-for="btn in primary"
         :key="btn.action"
         class="vg-btn vg-btn--xs"
-        :class="btn.strong ? 'vg-btn--primary' : ''"
+        :class="btn.strong ? 'vg-btn--primary' : 'vg-btn--ghost'"
         type="button"
-        :data-testid="btn.action === 'retry' || btn.action === 'retryImage' ? `live-photo-retry-${item.id}` : btn.action === 'play' ? `live-photo-preview-${item.id}` : undefined"
+        :data-testid="btn.action === 'retry' || btn.action === 'retryImage' ? `live-photo-retry-${item.id}` : btn.action === 'play' ? `live-photo-preview-${item.id}` : btn.action === 'details' ? `live-photo-details-${item.id}` : btn.action === 'reveal' ? `live-photo-reveal-${item.id}` : undefined"
         :disabled="(btn.action === 'retry' || btn.action === 'retryImage') && processing"
         @click.stop="run(btn.action)"
       >
@@ -193,7 +200,7 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
           <MoreHorizontal :size="15" />
         </button>
         <div v-if="menuOpen" class="vg-menu vg-menu--up lpc__menu" role="menu">
-          <button v-if="primary.length >= 2" type="button" role="menuitem" @click="run('details')"><FileImage :size="14" />{{ t('lpTask.action.details') }}</button>
+          <button v-if="primary.length >= 2 && !primary.some((x) => x.action === 'details')" type="button" role="menuitem" @click="run('details')"><FileImage :size="14" />{{ t('lpTask.action.details') }}</button>
           <button v-for="entry in menu" :key="entry.action" type="button" role="menuitem" :data-testid="entry.testid" :disabled="entry.disabled" @click="run(entry.action)">
             <component :is="entry.icon" :size="14" />{{ entry.label }}
           </button>
@@ -206,36 +213,36 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
 </template>
 
 <style scoped>
-.lpc { position: relative; display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--theme-border); border-radius: 12px; background: var(--theme-panel); transition: border-color .15s, box-shadow .15s; }
-.lpc:hover { border-color: var(--theme-border-control); }
-.lpc.is-on { border-color: var(--vg-accent); box-shadow: 0 0 0 3px var(--vg-accent-soft); }
+.lpc { position: relative; display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--km-border); border-radius: var(--km-radius-lg); background: var(--km-panel); transition: border-color var(--km-fast) var(--km-ease); }
+.lpc:hover { border-color: var(--km-control); }
+.lpc.is-on { border-color: var(--km-brand); box-shadow: inset 0 0 0 1px var(--km-brand); }
 .lpc__media { position: relative; border-radius: 11px 11px 0 0; overflow: hidden; }
 .lpc__thumb { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 4 / 5; padding: 0; border: 0; background: var(--theme-panel-soft); color: var(--theme-text-muted); cursor: pointer; }
 .lpc__thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.lpc__play { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: rgba(0, 0, 0, .55); color: #fff; backdrop-filter: blur(4px); transition: background .15s; }
-.lpc__thumb:hover .lpc__play { background: var(--vg-accent); color: var(--theme-on-accent); }
+.lpc__play { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: rgb(6 15 18 / .72); color: var(--km-text); transition: background var(--km-fast) var(--km-ease); }
+.lpc__thumb:hover .lpc__play { background: var(--km-brand); color: var(--km-ink); }
 .lpc__check { position: absolute; top: 8px; left: 8px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; background: rgba(0, 0, 0, .45); cursor: pointer; }
 .lpc__badge { position: absolute; top: 8px; right: 8px; padding: 2px 7px; border-radius: 6px; background: rgba(0, 0, 0, .55); color: #fff; font-size: 10.5px; }
 
 .lpc__body { display: flex; flex-direction: column; gap: 6px; padding: 11px 13px 10px; min-width: 0; flex: 1; }
 .lpc__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
-.lpc__head h3 { min-width: 0; margin: 0; font-size: 14px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.lpc__state { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; font-size: 11.5px; font-weight: 600; color: var(--theme-text-muted); white-space: nowrap; }
+.lpc__head h3 { min-width: 0; margin: 0; font-size: 14px; font-weight: 600; color: var(--km-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lpc__state { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; font-size: 12px; font-weight: 500; color: var(--km-muted); white-space: nowrap; }
 .lpc__state i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-.is-ok .lpc__state { color: var(--vg-green, #16a34a); }
-.is-err .lpc__state { color: var(--vg-red); }
-.is-warn .lpc__state { color: var(--vg-amber); }
-.is-run .lpc__state { color: var(--vg-blue); }
+.is-ok .lpc__state { color: var(--km-success); }
+.is-err .lpc__state { color: var(--km-danger); }
+.is-warn .lpc__state { color: var(--km-warning); }
+.is-run .lpc__state { color: var(--km-info); }
 .is-run .lpc__state i { animation: lpc-pulse 1.6s ease-in-out infinite; }
 @keyframes lpc-pulse { 50% { opacity: .35; } }
-.lpc__sub { margin: 0; font-size: 11.5px; color: var(--theme-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lpc__sub { margin: 0; font-size: 12px; color: var(--km-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .lpc__steps { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px; margin: 4px 0 0; padding: 0; list-style: none; }
-.lpc__steps li { height: 4px; border-radius: 2px; background: var(--theme-divider); }
-.lpc__steps li.is-done { background: var(--vg-accent); }
-.lpc__steps li.is-active { background: linear-gradient(90deg, var(--vg-blue) 0 50%, color-mix(in srgb, var(--vg-blue) 30%, transparent) 50%); background-size: 200% 100%; animation: lpc-flow 1.8s linear infinite; }
-.lpc__steps li.is-failed { background: var(--vg-red); }
-.is-warn .lpc__steps li.is-failed { background: var(--vg-amber); }
+.lpc__steps li { height: 4px; border-radius: 2px; background: var(--km-line); }
+.lpc__steps li.is-done { background: var(--km-info); }
+.lpc__steps li.is-active { background: var(--km-selected); background-size: 200% 100%; animation: lpc-flow 1.8s linear infinite; }
+.lpc__steps li.is-failed { background: var(--km-danger); }
+.is-warn .lpc__steps li.is-failed { background: var(--km-warning); }
 @keyframes lpc-flow { from { background-position: 100% 0; } to { background-position: 0 0; } }
 
 .lpc__paste { display: flex; flex-wrap: wrap; gap: 2px 8px; margin: 0; padding: 0; list-style: none; font-size: 11px; color: var(--theme-text-muted); }
@@ -244,16 +251,17 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
 .lpc__paste li.is-done::before { background: var(--vg-accent); }
 .lpc__paste li.is-active { color: var(--theme-text); font-weight: 600; }
 .lpc__paste li.is-active::before { background: var(--vg-blue); }
-.lpc__line { display: flex; align-items: center; gap: 5px; min-width: 0; margin: 0; font-size: 11.5px; color: var(--theme-text-secondary); font-variant-numeric: tabular-nums; }
-.lpc__line svg { flex-shrink: 0; color: var(--theme-text-muted); }
+/* 时间、阶段说明：灰色辅助文字 */
+.lpc__line { display: flex; align-items: center; gap: 5px; min-width: 0; margin: 0; font-size: 12px; color: var(--km-muted); font-variant-numeric: tabular-nums; }
+.lpc__line svg { flex-shrink: 0; color: var(--km-muted); }
 .lpc__line span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.lpc__line.is-err, .lpc__line.is-err svg { color: var(--vg-red); }
-.lpc__line.is-warn, .lpc__line.is-warn svg { color: var(--vg-amber); }
+.lpc__line.is-err, .lpc__line.is-err svg { color: var(--km-danger); }
+.lpc__line.is-warn, .lpc__line.is-warn svg { color: var(--km-warning); }
 
-.lpc__foot { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-top: 1px solid var(--theme-divider); }
+.lpc__foot { display: flex; align-items: center; gap: 4px; padding: 8px 10px; border-top: 1px solid var(--km-line); }
 .lpc__spacer { flex: 1; }
 .lpc__menu { min-width: 170px; }
-.lpc__menu-sep { height: 1px; margin: 4px 2px; background: var(--theme-divider); }
+.lpc__menu-sep { height: 1px; margin: 4px 2px; background: var(--km-line); }
 
 /* 列表视图：像 tk创意室的表格，一行一个任务。外层 media / body 拆开（display: contents），各部分按列摆 */
 .lpc.is-list { display: grid; grid-template-columns: var(--lp-list-cols); grid-template-areas: "check thumb head steps time foot" "check thumb sub paste time foot"; column-gap: 14px; row-gap: 4px; align-items: center; padding: 12px 20px; border: 0; border-bottom: 1px solid var(--theme-divider); border-radius: 0; background: transparent; }

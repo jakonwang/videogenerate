@@ -227,7 +227,7 @@ function close() {
 .mpd__thumb { position: relative; display: block; aspect-ratio: 3 / 4; box-sizing: border-box; border: 2px solid transparent; border-radius: 10px; overflow: hidden; background: var(--theme-panel-soft); transition: border-color .15s, box-shadow .15s; }
 .mpd__thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .mpd__card:hover .mpd__thumb { border-color: var(--theme-border-control); }
-.mpd__card.is-on .mpd__thumb { border-color: var(--theme-accent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--theme-accent) 35%, transparent), 0 0 18px color-mix(in srgb, var(--theme-accent) 30%, transparent); }
+.mpd__card.is-on .mpd__thumb { border-color: var(--theme-accent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--theme-accent) 35%, transparent); }
 .mpd__check { position: absolute; top: 8px; right: 8px; width: 22px; height: 22px; box-sizing: border-box; border-radius: 5px; display: inline-flex; align-items: center; justify-content: center; background: rgba(2, 8, 10, 0.3); border: 1.5px solid rgba(255, 255, 255, 0.9); color: var(--theme-on-accent-strong, var(--theme-on-accent)); }
 .mpd__card.is-on .mpd__check { background: var(--theme-accent); border-color: var(--theme-accent); }
 .mpd__res { position: absolute; right: 8px; bottom: 8px; padding: 2px 7px; border-radius: 6px; background: rgba(2, 8, 10, 0.66); color: #f5faf9; font-size: 12px; font-variant-numeric: tabular-nums; }

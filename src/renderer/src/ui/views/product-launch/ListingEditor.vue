@@ -739,7 +739,7 @@ onUnmounted(() => {
 .led__col-busy { align-self: center; margin: 0 16px; }
 .led__attrs { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
 .led__attrs label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--theme-text-muted); }
-.led__attrs label i { margin-left: 2px; color: #f87171; font-style: normal; }
+.led__attrs label i { margin-left: 2px; color: var(--km-danger); font-style: normal; }
 .led__attrs label.is-miss .vg-input, .led__attrs label.is-miss .vg-select { border-color: #a16207; }
 .led__side { display: flex; flex-direction: column; gap: 14px; }
 .led__card { display: flex; flex-direction: column; gap: 8px; padding: 0 0 12px; overflow: hidden; }
@@ -755,7 +755,7 @@ onUnmounted(() => {
 .led__phone-body small { color: #888; }
 .led__check { display: flex; align-items: center; gap: 8px; padding: 6px 0; border: 0; border-bottom: 1px dashed var(--theme-divider); background: none; color: var(--theme-text-secondary); font: inherit; font-size: 12.5px; text-align: left; cursor: pointer; }
 .led__check svg { color: var(--theme-accent); flex-shrink: 0; }
-.led__check.is-bad svg { color: #fbbf24; }
+.led__check.is-bad svg { color: var(--km-chart-4); }
 .led__check.is-bad { color: var(--theme-text); }
 .led__pub { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
 .led__pub .vg-pill { margin-left: auto; }

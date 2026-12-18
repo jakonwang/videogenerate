@@ -853,9 +853,7 @@ watch(onlyUnmapped, () => { mappingLimit.value = PAGE_ROWS })
 .si-todo__foot .vg-link { display: inline-flex; align-items: center; gap: 2px; }
 .si-notice__toggle { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
 .si-flip { transform: rotate(180deg); }
-html[data-app-theme] body #app .vg-stat.si-stat--warn { border-color: color-mix(in srgb, var(--vg-amber) 35%, var(--theme-border)); background: linear-gradient(180deg, color-mix(in srgb, var(--vg-amber) 7%, transparent), transparent), var(--theme-panel); }
-html[data-app-theme] body #app .vg-stat.si-stat--bad { border-color: color-mix(in srgb, var(--vg-red) 35%, var(--theme-border)); background: linear-gradient(180deg, color-mix(in srgb, var(--vg-red) 7%, transparent), transparent), var(--theme-panel); }
-html[data-app-theme] body #app .vg-stat.si-stat--hot { border-color: var(--vg-accent-line); background: linear-gradient(180deg, var(--vg-accent-soft), transparent), var(--theme-panel); }
+/* 状态只靠图标颜色表示（规范：一项状态只突出一次），卡片本身保持统一纯色 */
 .si-days { display: inline-flex; align-items: center; justify-content: flex-end; gap: 8px; }
 .si-days__bar { width: 48px; height: 4px; border-radius: 3px; background: var(--theme-panel-soft); overflow: hidden; }
 .si-days__bar u { display: block; height: 100%; background: var(--vg-accent); }

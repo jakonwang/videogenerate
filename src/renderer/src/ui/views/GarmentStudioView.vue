@@ -455,7 +455,7 @@ watch(pane, (name) => { if (LIBRARY_PANES[name]) void router.replace(LIBRARY_PAN
   --gs-well: var(--theme-panel-soft);
   --gs-hover: var(--theme-control-hover);
   --gs-line: var(--theme-border);
-  display: flex; flex-direction: column; height: 100%; gap: 14px; min-height: 0; padding: 16px 20px 20px; overflow: auto; background: radial-gradient(1100px 380px at 40% -140px, color-mix(in srgb, var(--theme-accent) 8%, transparent), transparent 72%), var(--gs-bg); font-size: 13px;
+  display: flex; flex-direction: column; height: 100%; gap: 14px; min-height: 0; padding: 16px 20px 20px; overflow: auto; background: transparent; font-size: 13px;
 }
 .garment.is-batch { gap: 0; padding: 0; }
 .garment :deep(.vg-btn--primary:disabled) { border-color: transparent; background: var(--gs-hover); color: var(--theme-text-muted); opacity: 1; }
@@ -481,7 +481,7 @@ watch(pane, (name) => { if (LIBRARY_PANES[name]) void router.replace(LIBRARY_PAN
 .stage.is-drop { border-color: var(--vg-accent); }
 .stage__empty { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; margin-top: 18px; padding: 36px 16px; border: 1px dashed color-mix(in srgb, var(--theme-accent) 30%, var(--theme-border)); border-radius: 12px; color: var(--theme-text-muted); text-align: center; transition: background .15s; }
 .stage.is-drop .stage__empty { border-color: var(--vg-accent); background: color-mix(in srgb, var(--theme-accent) 7%, transparent); }
-.stage__art { display: grid; place-items: center; width: 84px; height: 84px; border-radius: 22px; background: radial-gradient(circle, color-mix(in srgb, var(--theme-accent) 22%, transparent), transparent 72%); color: var(--theme-accent); }
+.stage__art { display: grid; place-items: center; width: 84px; height: 84px; border-radius: 22px; background: transparent; color: var(--theme-accent); }
 .stage__empty h2 { margin: 16px 0 6px; color: var(--theme-text); font-size: 17px; font-weight: 600; letter-spacing: -.01em; }
 .stage__empty p { max-width: 420px; font-size: 13.5px; line-height: 1.7; }
 .stage__pick { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 26px; }

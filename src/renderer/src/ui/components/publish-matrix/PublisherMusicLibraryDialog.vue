@@ -578,7 +578,7 @@ watch(tab, (t) => { if (t === "search" && sortKey.value === "recent") sortKey.va
 .mlib__head { display: flex; align-items: center; gap: 18px; padding: 18px 20px 14px; background: radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--vg-accent) 12%, transparent), transparent 55%); border-bottom: 1px solid var(--theme-divider); }
 .mlib__head h2 { margin: 0 0 3px; font-size: 18px; font-weight: 800; }
 .mlib__head p { font-size: 12px; color: var(--theme-text-muted); }
-.mlib__logo { background: linear-gradient(145deg, color-mix(in srgb, var(--vg-accent) 40%, var(--theme-panel)), color-mix(in srgb, var(--vg-accent) 10%, var(--theme-panel))); }
+.mlib__logo { background: var(--km-panel); }
 .mlib__stats { display: flex; gap: 6px; margin-left: auto; }
 .mlib__stats > div { display: flex; flex-direction: column; align-items: center; min-width: 68px; padding: 6px 10px; border: 1px solid var(--theme-border); border-radius: var(--vg-radius-sm); background: var(--theme-panel-soft); }
 .mlib__stats b { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--theme-text); }
@@ -645,7 +645,7 @@ kbd { display: inline-flex; align-items: center; height: 18px; padding: 0 5px; b
 @keyframes mlib-eq { 0%, 100% { height: 4px; } 50% { height: 14px; } }
 
 .mlib__track { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.mlib__cover { position: relative; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; width: 46px; height: 46px; padding: 0; overflow: hidden; border: 1px solid var(--theme-border); border-radius: 9px; background: linear-gradient(145deg, color-mix(in srgb, var(--vg-accent) 30%, var(--theme-panel-soft)), var(--theme-panel-soft)); color: var(--vg-accent); cursor: pointer; }
+.mlib__cover { position: relative; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; width: 46px; height: 46px; padding: 0; overflow: hidden; border: 1px solid var(--theme-border); border-radius: 9px; background: var(--km-raised); color: var(--vg-accent); cursor: pointer; }
 .mlib__cover img { width: 100%; height: 100%; object-fit: cover; }
 .mlib__cover-play { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, .5); color: #fff; opacity: 0; transition: opacity .15s; }
 .mlib__row:hover .mlib__cover-play, .mlib__row.is-current .mlib__cover-play { opacity: 1; }

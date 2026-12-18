@@ -684,7 +684,16 @@
       "previous": "Previous {value}",
       "compare": "This / previous",
       "funnel": "Content funnel",
-      "radar": "Risk radar"
+      "radar": "Risk radar",
+      "levelError": "High risk",
+      "levelWarning": "Medium",
+      "levelInfo": "Notice",
+      "colStep": "Stage",
+      "colCount": "Count",
+      "colShare": "Of produced",
+      "orders": "Linked orders",
+      "ordersUnit": "",
+      "ordersNote": "Orders count the whole shop, so they cannot be compared with the number of creatives."
     },
     "platformTitle": "-powered video commerce studio",
     "platformSub": "Sourcing · Videos · Remix · Publish · Ads · all in one place",

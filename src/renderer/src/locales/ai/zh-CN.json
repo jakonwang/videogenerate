@@ -684,7 +684,16 @@
       "previous": "上期 {value}",
       "compare": "本期 / 上期",
       "funnel": "内容转化漏斗",
-      "radar": "风险雷达"
+      "radar": "风险雷达",
+      "levelError": "高风险",
+      "levelWarning": "中风险",
+      "levelInfo": "提示",
+      "colStep": "环节",
+      "colCount": "数量",
+      "colShare": "占产出比",
+      "orders": "关联订单",
+      "ordersUnit": "单",
+      "ordersNote": "订单按整个店铺统计，不能直接和素材数量相比。"
     },
     "platformTitle": "驱动的视频电商生产平台",
     "platformSub": "选品 · 出片 · 混剪 · 发布 · 投流 · 一站式提效",
@@ -705,7 +714,7 @@
     "quickGenerate": "一键生成视频",
     "newTask": "新建创作任务",
     "quickTools": "快捷工具",
-    "funnelTitle": "漏斗转化",
+    "funnelTitle": "内容转化",
     "previousShort": "环比：{value}",
     "trend": {
       "title": "业绩趋势",

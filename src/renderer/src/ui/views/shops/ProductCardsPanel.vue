@@ -114,7 +114,7 @@ const funnel = computed(() => {
 const funnelMax = computed(() => Math.max(1, ...funnel.value.map((step) => step.value)))
 
 const VERDICT_TONE: Record<PcVerdict, string> = { winner: 'green', potential: 'blue', leaky: 'amber', weak: 'red', steady: 'gray', testing: 'violet' }
-const VERDICT_COLOR: Record<PcVerdict, string> = { winner: '#14b8a6', potential: '#3b82f6', leaky: '#f59e0b', weak: '#f87171', steady: '#64748b', testing: '#8b5cf6' }
+const VERDICT_COLOR: Record<PcVerdict, string> = { winner: 'var(--km-chart-1)', potential: 'var(--km-chart-2)', leaky: 'var(--km-chart-4)', weak: 'var(--km-danger)', steady: 'var(--km-chart-5)', testing: 'var(--km-chart-3)' }
 const donut = computed(() => {
   const total = data.value?.products.length || 0
   if (!data.value || !total) return 'var(--theme-panel-soft)'
@@ -254,13 +254,11 @@ const rangeText = computed(() => (data.value ? `${data.value.start.slice(5).repl
       <!-- 指标卡：点了换下面的走势 -->
       <section class="dk-kpis">
         <button v-for="card in CARDS" :key="card.key" type="button" class="dk-kpi" :class="[`dk-kpi--${card.tone}`, { 'is-active': metric === card.key }]" :data-testid="`pc-kpi-${card.key}`" @click="metric = card.key">
-          <span class="dk-kpi__icon"><component :is="card.icon" :size="24" /></span>
-          <span class="dk-kpi__copy">
-            <span class="dk-kpi__label">{{ t(`shops.pc.metric.${card.key}`) }}</span>
+                    <span class="dk-kpi__copy">
+            <span class="dk-kpi__label"><component :is="card.icon" :size="20" class="dk-kpi__icon" />{{ t(`shops.pc.metric.${card.key}`) }}</span>
             <span class="dk-kpi__value">{{ fmtKpi(card.key, kpiValue(card.key, data.totals, data.rates)) }}</span>
             <span class="dk-kpi__foot"><b v-if="kpiDelta(card.key)" :class="kpiDelta(card.key)?.dir === 'up' ? 'is-up' : kpiDelta(card.key)?.dir === 'down' ? 'is-down' : ''"><ArrowUpRight v-if="kpiDelta(card.key)?.dir === 'up'" :size="13" /><ArrowDownRight v-else-if="kpiDelta(card.key)?.dir === 'down'" :size="13" />{{ kpiDelta(card.key)?.text }}</b>{{ t('shops.pc.dash.vsPrev', { n: data.days }) }}</span>
           </span>
-          <svg class="dk-kpi__wave" viewBox="0 0 120 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 52 C 22 46, 30 30, 50 34 S 78 44, 92 22 S 112 10, 120 6 V60 H0 Z" fill="currentColor" /></svg>
         </button>
       </section>
 
@@ -444,11 +442,11 @@ const rangeText = computed(() => (data.value ? `${data.value.start.slice(5).repl
 
 /* tones */
 .tone-green { --tone: var(--vg-green, #16a34a); }
-.tone-blue { --tone: #3b82f6; }
+.tone-blue { --tone: var(--km-chart-2); }
 .tone-amber { --tone: var(--vg-amber, #d97706); }
 .tone-red { --tone: var(--vg-red, #dc2626); }
 .tone-gray { --tone: var(--theme-text-muted); }
-.tone-violet { --tone: #8b5cf6; }
+.tone-violet { --tone: var(--km-chart-3); }
 
 .pc-verdicts { display: flex; flex-direction: column; gap: 14px; }
 .pc-callouts { display: flex; gap: 8px; }
@@ -491,7 +489,7 @@ td .pc-chg { display: block; font-size: 10.5px; }
 .pc-funnel__label span { flex: 1; color: var(--theme-text-secondary); }
 .pc-funnel__label strong { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .pc-funnel__bar { height: 8px; border-radius: 4px; background: var(--theme-panel-soft); overflow: hidden; }
-.pc-funnel__bar span { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, color-mix(in srgb, var(--vg-accent) 60%, transparent), var(--vg-accent)); }
+.pc-funnel__bar span { display: block; height: 100%; border-radius: 4px; background: var(--km-chart-1); }
 .pc-funnel__step small { font-size: 11.5px; color: var(--theme-text-muted); }
 .pc-funnel__total { margin: 8px 0 0; font-size: 12px; color: var(--theme-text-secondary); }
 
@@ -517,7 +515,7 @@ td .pc-chg { display: block; font-size: 10.5px; }
 .pc-id:hover { color: var(--vg-accent); }
 .pc-copied { color: var(--vg-green, #16a34a); }
 .pc-code { padding: 0 5px; border-radius: 4px; background: var(--theme-panel-soft); border: 1px solid var(--theme-divider); font-weight: 600; color: var(--theme-text-secondary); line-height: 16px; }
-.pc-new { padding: 0 5px; border-radius: 4px; background: color-mix(in srgb, #8b5cf6 16%, transparent); color: #8b5cf6; font-weight: 700; font-size: 10px; line-height: 16px; }
+.pc-new { padding: 0 5px; border-radius: 4px; background: color-mix(in srgb, var(--km-chart-3) 16%, transparent); color: var(--km-chart-3); font-weight: 700; font-size: 10px; line-height: 16px; }
 .pc-tag { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600; white-space: nowrap; color: var(--tone); background: color-mix(in srgb, var(--tone) 13%, transparent); }
 .is-good { color: var(--vg-green, #16a34a); font-weight: 600; }
 .is-bad { color: var(--vg-red); }

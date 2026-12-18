@@ -119,12 +119,12 @@ const openManager = (tab?: string) => router.push({ path: '/ai-manager', query: 
 </template>
 
 <style scoped>
-.aim-card { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(0, 1.6fr) minmax(210px, 0.95fr); border: 1px solid color-mix(in srgb, var(--vg-accent) 35%, var(--theme-border)); border-radius: 14px; background: linear-gradient(120deg, color-mix(in srgb, var(--vg-accent) 9%, var(--theme-panel)), var(--theme-panel) 45%); }
+.aim-card { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(0, 1.6fr) minmax(210px, 0.95fr); border: 1px solid color-mix(in srgb, var(--vg-accent) 35%, var(--theme-border)); border-radius: 14px; background: var(--km-panel); }
 .aim-card > div { min-width: 0; padding: 16px 18px; }
 .aim-card > div + div { border-left: 1px solid var(--theme-divider); }
 .aim-card__id { display: flex; flex-direction: column; gap: 12px; }
 .aim-card__row { display: flex; align-items: center; gap: 12px; }
-.aim-card__logo { position: relative; display: grid; place-items: center; width: 46px; height: 46px; flex-shrink: 0; border: 1px solid color-mix(in srgb, var(--vg-accent) 35%, transparent); border-radius: 13px; background: linear-gradient(145deg, color-mix(in srgb, var(--vg-accent) 50%, var(--theme-panel)), color-mix(in srgb, var(--vg-accent) 12%, var(--theme-panel))); color: #d9fff4; }
+.aim-card__logo { position: relative; display: grid; place-items: center; width: 46px; height: 46px; flex-shrink: 0; border: 1px solid color-mix(in srgb, var(--vg-accent) 35%, transparent); border-radius: 13px; background: var(--km-panel); color: #d9fff4; }
 .aim-card__logo.is-on::after { content: ''; position: absolute; right: -3px; bottom: -3px; width: 12px; height: 12px; border: 2px solid var(--theme-panel); border-radius: 50%; background: var(--vg-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--vg-accent) 25%, transparent); }
 .aim-card__name { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .aim-card__name strong { font-size: 16px; color: var(--theme-text); }

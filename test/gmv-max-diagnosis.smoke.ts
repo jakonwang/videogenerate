@@ -51,7 +51,10 @@ assert.equal(healthy.lines.actualRoi7d, 4)
 assert.equal(healthy.window.profit, 7 * 400 * 0.4 - 700)
 
 // Paused campaign
-assert.equal(diagnoseCampaign(input({ operationStatus: 'DISABLE' }), settings).code, 'blocked')
+// 暂停的系列单独归类，不算被卡住，也不进今日待办
+const pausedDiag = diagnoseCampaign(input({ operationStatus: 'DISABLE' }), settings)
+assert.equal(pausedDiag.code, 'paused')
+assert.equal(pausedDiag.action.kind, 'none')
 
 // No spend at all for days with budget → blocked
 const noSpend = diagnoseCampaign(input({ days: days(5, { cost: 0, grossRevenue: 0, orders: 0, budgetUtilization: 0 }) }), settings)

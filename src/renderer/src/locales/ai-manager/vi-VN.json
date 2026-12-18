@@ -487,7 +487,7 @@
     }
   },
   "products": {
-    "title": "Chiến lược sản phẩm",
+    "title": "Chiến lược quảng cáo sản phẩm",
     "meta": "7 ngày gần · theo chi phí",
     "all": "Tất cả {count}",
     "empty": "Chưa có dữ liệu quảng cáo sản phẩm. Sau khi đồng bộ GMV MAX, sản phẩm sẽ được chia thành 4 nhóm.",
@@ -501,19 +501,19 @@
       "stop": "Cắt lỗ"
     },
     "quadHint": {
-      "scale": "Có lãi và có số lượng: tăng ngân sách",
-      "keep": "Có lãi nhưng ít: tăng từ từ",
-      "fix": "Tốn nhiều không lãi: đổi video",
-      "stop": "Không lãi, không số lượng: dừng"
+      "scale": "Lãi ổn định, nên tăng ngân sách",
+      "keep": "Lãi ổn định, nên tăng nhẹ",
+      "fix": "Hiệu quả thấp, nên đổi nội dung",
+      "stop": "Lỗ liên tục, nên tạm dừng"
     },
     "col": {
       "product": "Sản phẩm",
-      "type": "Nhóm",
+      "type": "Chiến lược",
       "spend": "Chi 7 ngày",
       "revenue": "Doanh thu 7 ngày",
       "orders": "Đơn",
       "trend": "Xu hướng",
-      "plan": "Kế hoạch"
+      "plan": "Gợi ý AI"
     },
     "none": "Nhóm này chưa có sản phẩm"
   },
@@ -523,8 +523,8 @@
     "all": "Tất cả {count}",
     "empty": "Chưa có dữ liệu video đang chạy.",
     "hot": "Đang hot",
-    "fatigue": "Yếu đi",
-    "hasBackup": "Đã có thay thế",
+    "fatigue": "Đang giảm",
+    "hasBackup": "Đã xếp thay thế",
     "replaced": "{count} đã có thay thế",
     "days": "Chạy {days} ngày · chi {spend}",
     "step": {
@@ -533,6 +533,15 @@
       "toPublish": "Chờ đăng",
       "live": "Đang chạy",
       "fatigued": "Cần thay"
+    },
+    "severe": "Giảm mạnh",
+    "daysOnly": "Chạy {days} ngày",
+    "spendOnly": "Chi {spend}",
+    "sortBy": "Sắp xếp",
+    "sort": {
+      "spend": "Chi phí",
+      "drop": "Mức giảm",
+      "days": "Số ngày chạy"
     }
   },
   "outcomes": {

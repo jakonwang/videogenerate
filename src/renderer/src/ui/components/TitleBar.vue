@@ -81,7 +81,7 @@ async function close() {
   height: 44px;
   flex-shrink: 0;
   padding-left: 16px;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--theme-accent) 6%, var(--theme-sidebar)), var(--theme-sidebar) 60%);
+  background: var(--theme-sidebar);
   border-bottom: 1px solid var(--theme-border);
   color: var(--theme-text);
   -webkit-app-region: drag;

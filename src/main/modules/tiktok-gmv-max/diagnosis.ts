@@ -14,6 +14,7 @@
 
 export type DiagnosisCode =
   | 'collecting'
+  | 'paused'
   | 'learning'
   | 'blocked'
   | 'losing'
@@ -277,8 +278,9 @@ export function diagnoseCampaign(input: DiagnosisInput, settings: DiagnosisSetti
   const enabled = !/disable|delete|pause|off/i.test(input.operationStatus || '')
 
   // 1. Blocked
+  // 暂停是自己关的，不算被卡住；单独归一类，不进今日待办
   if (!enabled) {
-    return make({ code: 'blocked', severity: 'critical', reasonKey: 'paused', action: { kind: 'fix_blocker', timing: 'now' }, lessonId: 'blockers' })
+    return make({ code: 'paused', severity: 'info', reasonKey: 'paused', action: { kind: 'none', timing: 'none' }, lessonId: 'blockers' })
   }
   if (!input.days.length || (cost === 0 && !input.today?.cost)) {
     if (input.days.length >= settings.learningDays && input.budget > 0) {
@@ -373,7 +375,7 @@ export function countCreativeStatuses(statuses: Array<string | undefined>): Crea
 }
 
 /** Blockers and losses always come first; the remaining actions are ranked purely by money impact. */
-const CHECKLIST_ORDER: Record<DiagnosisCode, number> = { blocked: 0, losing: 1, scale: 2, underspend: 2, creatives: 2, learning: 9, collecting: 9, healthy: 9 }
+const CHECKLIST_ORDER: Record<DiagnosisCode, number> = { paused: 9, blocked: 0, losing: 1, scale: 2, underspend: 2, creatives: 2, learning: 9, collecting: 9, healthy: 9 }
 
 /** The daily to-do list: actionable diagnoses only, blockers first, then by money impact. */
 export function buildDailyChecklist(diagnoses: CampaignDiagnosis[], limit = 5) {
@@ -384,7 +386,7 @@ export function buildDailyChecklist(diagnoses: CampaignDiagnosis[], limit = 5) {
 }
 
 export function summarizeAccount(diagnoses: CampaignDiagnosis[]) {
-  const counts: Record<DiagnosisCode, number> = { collecting: 0, learning: 0, blocked: 0, losing: 0, underspend: 0, scale: 0, creatives: 0, healthy: 0 }
+  const counts: Record<DiagnosisCode, number> = { paused: 0, collecting: 0, learning: 0, blocked: 0, losing: 0, underspend: 0, scale: 0, creatives: 0, healthy: 0 }
   let profit = 0
   let profitKnown = false
   let cost = 0

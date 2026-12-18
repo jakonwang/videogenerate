@@ -59,6 +59,6 @@ const props = defineProps<{
   min-height: 0;
   overflow-x: hidden;
   overflow-y: auto;
-  background: radial-gradient(1100px 380px at 60% -140px, color-mix(in srgb, var(--theme-accent) 8%, transparent), transparent 72%);
+  background: transparent;
 }
 </style>

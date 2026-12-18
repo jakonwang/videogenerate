@@ -22,7 +22,7 @@ const error = ref('')
 const filter = ref<StyleActionKind | 'all' | ''>('')
 type Tier = 'hot' | 'moving' | 'potential' | 'slow'
 const TIERS: Tier[] = ['hot', 'moving', 'potential', 'slow']
-const TIER_COLORS: Record<Tier, string> = { hot: '#14b8a6', moving: '#3b82f6', potential: '#8b5cf6', slow: '#64748b' }
+const TIER_COLORS: Record<Tier, string> = { hot: 'var(--km-chart-1)', moving: 'var(--km-chart-2)', potential: 'var(--km-chart-3)', slow: 'var(--km-chart-5)' }
 const tier = ref<Tier | ''>('')
 /** 爆款：商品库已标；动销：近 7 天有成交；潜力：近 30 天有成交；其余算滞销 */
 const tierOf = (item: StyleRow): Tier => (item.hotType ? 'hot' : item.units7 > 0 ? 'moving' : item.units30 > 0 ? 'potential' : 'slow')
@@ -187,7 +187,7 @@ const advice = computed(() => {
     <template v-else-if="data">
       <section class="sb-kpis">
         <button v-for="kpi in kpis" :key="kpi.key" type="button" class="sb-kpi" :class="`sb-kpi--${kpi.tone}`" :data-testid="`style-kpi-${kpi.key}`" @click="kpi.pick()">
-          <span class="sb-kpi__icon"><component :is="kpi.icon" :size="24" /></span>
+          <span class="sb-kpi__icon"><component :is="kpi.icon" :size="20" :stroke-width="1.8" /></span>
           <span class="sb-kpi__copy">
             <span class="sb-kpi__label">{{ t(`shops.sb.dash.kpi.${kpi.key}`) }}</span>
             <span class="sb-kpi__value">{{ kpi.value }}<small v-if="kpi.extra">{{ kpi.extra }}</small></span>
@@ -281,23 +281,24 @@ const advice = computed(() => {
 
 <style scoped>
 /* 色调跟「经营数据」一致（InsightsView 的 dash-kpi） */
-.sb { --sb-teal: #14b8a6; --sb-violet: #8b5cf6; --sb-blue: #3b82f6; --sb-orange: #f97316; --sb-line: color-mix(in srgb, var(--vg-accent) 16%, var(--theme-border)); display: flex; flex-direction: column; gap: 14px; }
-.sb-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
-.sb-kpi { --tone: #14b8a6; position: relative; display: flex; align-items: center; gap: 14px; min-width: 0; min-height: 100px; padding: 14px 16px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--tone) 55%, transparent); border-radius: 14px; background: radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--tone) calc(55% * var(--tile-scale, 1)), transparent), transparent 60%), linear-gradient(135deg, color-mix(in srgb, var(--tone) calc(42% * var(--tile-scale, 1)), var(--theme-panel)), color-mix(in srgb, var(--tone) calc(14% * var(--tile-scale, 1)), var(--theme-panel))); box-shadow: 0 10px 30px color-mix(in srgb, var(--tone) 22%, transparent), inset 0 1px 0 color-mix(in srgb, #fff 18%, transparent); color: var(--theme-text); font: inherit; text-align: left; transition: transform .18s, border-color .18s, box-shadow .18s; }
-.sb-kpi:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--tone) 70%, transparent); }
+.sb { --sb-teal: var(--km-chart-1); --sb-violet: var(--km-chart-3); --sb-blue: var(--km-chart-2); --sb-orange: var(--km-chart-4); --sb-line: var(--km-border); display: flex; flex-direction: column; gap: 16px; }
+.sb-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+/* 指标卡：统一纯色卡 + 彩色线条图标（规范 07） */
+.sb-kpi { --tone: var(--km-chart-1); position: relative; display: flex; align-items: center; gap: 14px; min-width: 0; min-height: 100px; padding: 18px 20px; overflow: hidden; border: 1px solid var(--km-border); border-radius: var(--km-radius-lg); background: var(--km-panel); transition: border-color var(--km-fast) var(--km-ease); }
+.sb-kpi:hover { border-color: var(--km-control); }
 .sb-kpi { cursor: pointer; }
-.sb-kpi--violet { --tone: #8b5cf6; }
-.sb-kpi--blue { --tone: #3b82f6; }
-.sb-kpi--orange { --tone: #f97316; }
-.sb-kpi__icon { position: relative; z-index: 1; display: inline-flex; align-items: center; justify-content: center; width: 46px; height: 46px; flex-shrink: 0; border-radius: 12px; background: color-mix(in srgb, var(--tone) var(--tile-icon-tone, 0%), rgb(255 255 255 / .16)); border: 1px solid color-mix(in srgb, #fff 22%, transparent); color: #fff; box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 25%, transparent); }
+.sb-kpi--violet { --tone: var(--km-chart-3); }
+.sb-kpi--blue { --tone: var(--km-chart-2); }
+.sb-kpi--orange { --tone: var(--km-chart-4); }
+.sb-kpi__icon { position: relative; z-index: 1; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; flex-shrink: 0; background: none; border: 0; color: var(--tone); box-shadow: none; }
 .sb-kpi__copy { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.sb-kpi__label { font-size: 13px; color: color-mix(in srgb, var(--tile-ink) 82%, transparent); white-space: nowrap; }
-.sb-kpi__value { font-size: 26px; font-weight: 800; line-height: 1.15; letter-spacing: -.01em; color: var(--tile-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.sb-kpi__value small { margin-left: 8px; font-size: 14px; font-weight: 600; color: color-mix(in srgb, var(--tile-ink) 80%, transparent); }
-.sb-kpi__foot { display: flex; align-items: center; gap: 8px; min-height: 18px; font-size: 12.5px; color: color-mix(in srgb, var(--tile-ink) 78%, transparent); white-space: nowrap; }
-.sb-kpi__foot b { display: inline-flex; align-items: center; gap: 2px; font-weight: 700; font-variant-numeric: tabular-nums; color: color-mix(in srgb, var(--tile-ink) 85%, transparent); }
-.sb-kpi__foot b.is-up { color: var(--tile-up, #6ee7b7); }
-.sb-kpi__foot b.is-down { color: var(--tile-down, #fca5a5); }
+.sb-kpi__label { font-size: 14px; font-weight: 500; color: var(--km-muted); white-space: nowrap; }
+.sb-kpi__value { font-size: clamp(24px, 2vw, 30px); font-weight: var(--km-weight-metric); line-height: 1.2; color: var(--km-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sb-kpi__value small { margin-left: 8px; font-size: 13px; font-weight: 500; color: var(--km-muted); }
+.sb-kpi__foot { display: flex; align-items: center; gap: 8px; min-height: 18px; font-size: 13px; color: var(--km-muted); white-space: nowrap; }
+.sb-kpi__foot b { display: inline-flex; align-items: center; gap: 2px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--km-body); }
+.sb-kpi__foot b.is-up { color: var(--km-success); }
+.sb-kpi__foot b.is-down { color: var(--km-danger); }
 .sb-kpi__wave { position: absolute; right: 0; bottom: 0; width: 46%; height: 78%; opacity: .22; color: var(--tile-ink); pointer-events: none; }
 
 .sb-mid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, .9fr); gap: 14px; }
@@ -310,7 +311,7 @@ const advice = computed(() => {
 .sb-bar { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 .sb-bar__value { font-size: 11px; color: var(--theme-text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .sb-bar__track { flex: none; display: flex; align-items: flex-end; width: 100%; max-width: 34px; height: 180px; border-bottom: 1px solid var(--sb-line); }
-.sb-bar__track i { display: block; width: 100%; border-radius: 5px 5px 0 0; background: linear-gradient(180deg, #2dd4bf, color-mix(in srgb, var(--sb-teal) 55%, transparent)); transition: filter .15s; }
+.sb-bar__track i { display: block; width: 100%; border-radius: 4px 4px 0 0; background: var(--km-chart-1); transition: opacity var(--km-fast) var(--km-ease); }
 .sb-bar:hover .sb-bar__track i { filter: brightness(1.2); }
 .sb-bar__label { max-width: 100%; overflow: hidden; font-size: 11.5px; text-overflow: ellipsis; white-space: nowrap; }
 .sb-dist { flex: 1; display: flex; align-items: center; gap: 20px; }
@@ -329,7 +330,7 @@ const advice = computed(() => {
 .tone-red { --tone: var(--vg-red, #f87171); }
 .tone-green { --tone: var(--vg-accent); }
 .tone-amber { --tone: var(--vg-amber, #d97706); }
-.tone-blue { --tone: #60a5fa; }
+.tone-blue { --tone: var(--km-chart-2); }
 .sb-advice { display: flex; flex-direction: column; gap: 8px; }
 .sb-advice__row { display: flex; align-items: center; gap: 11px; padding: 10px 12px; border: 1px solid transparent; border-radius: 10px; background: var(--theme-panel-soft); color: inherit; font: inherit; text-align: left; cursor: pointer; transition: border-color .15s; }
 .sb-advice__row:hover, .sb-advice__row.is-active { border-color: var(--tone); }
@@ -344,7 +345,7 @@ const advice = computed(() => {
 .sb-chips { display: flex; flex-wrap: wrap; gap: 2px; padding: 3px; border: 1px solid var(--theme-border); border-radius: 12px; background: color-mix(in srgb, var(--theme-panel) 70%, transparent); }
 .sb-chip { height: 30px; padding: 0 16px; border: 0; border-radius: 9px; background: none; color: var(--theme-text-secondary, var(--theme-text-muted)); font: inherit; font-size: 13px; font-weight: 500; white-space: nowrap; cursor: pointer; }
 .sb-chip:hover { color: var(--theme-text); }
-.sb-chip.is-active { background: var(--vg-accent); color: var(--theme-on-accent-bright); font-weight: 700; box-shadow: 0 2px 12px color-mix(in srgb, var(--vg-accent) 45%, transparent); }
+.sb-chip.is-active { background: var(--km-selected); color: var(--km-brand); font-weight: 600; box-shadow: none; }
 
 .sb-list { display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
 /* 和「按商品链接」的表一样：表格在限高的框里滚，表头固定在上面 */
@@ -368,10 +369,10 @@ const advice = computed(() => {
 .sb-prod small { font-size: 11.5px; color: var(--theme-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sb-tags { white-space: nowrap; }
 .sb-pill { display: inline-block; margin-right: 6px; padding: 0 10px; border-radius: 999px; font-size: 11.5px; font-weight: 600; line-height: 22px; color: var(--pill); background: color-mix(in srgb, var(--pill) 18%, transparent); }
-.sb-pill--hot { --pill: #f87171; }
-.sb-pill--moving { --pill: #60a5fa; }
-.sb-pill--potential { --pill: #a78bfa; }
-.sb-pill--slow { --pill: #94a3b8; }
+.sb-pill--hot { --pill: var(--km-danger); }
+.sb-pill--moving { --pill: var(--km-chart-2); }
+.sb-pill--potential { --pill: var(--km-chart-3); }
+.sb-pill--slow { --pill: var(--km-chart-5); }
 .sb-pill--soft { --pill: var(--theme-text-muted); font-weight: 500; }
 .sb-next { white-space: nowrap; }
 .sb-next small { font-size: 12px; color: var(--theme-text-muted); }

@@ -148,11 +148,11 @@ onUnmounted(() => clearInterval(timer))
 .lpl__row--head > span { padding: 9px 10px; }
 .lpl__row > * + * { border-left: 1px solid var(--theme-divider); }
 .lpl__acct { display: flex; align-items: center; gap: 10px; padding: 10px; }
-.lpl__acct > i { width: 26px; height: 26px; flex-shrink: 0; border-radius: 50%; background: linear-gradient(135deg, var(--theme-accent), #8b7cf6); }
+.lpl__acct > i { width: 26px; height: 26px; flex-shrink: 0; border-radius: 50%; background: var(--km-brand); }
 .lpl__acct > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .lpl__acct b { overflow: hidden; font-size: 13px; color: var(--theme-text); text-overflow: ellipsis; white-space: nowrap; }
 .lpl__acct small { font-size: 11.5px; color: var(--theme-text-muted); }
-.lpl__row.is-paused { background: repeating-linear-gradient(135deg, transparent 0 10px, color-mix(in srgb, var(--theme-warning-text) 5%, transparent) 10px 20px); }
+.lpl__row.is-paused { background: transparent; }
 .lpl__stopped { grid-column: 2 / -1; display: flex; align-items: center; gap: 10px; padding: 10px 14px; font-size: 12.5px; color: var(--theme-warning-text); }
 .lpl__stopped button { margin-left: auto; }
 .lpl__cell { display: flex; flex-direction: column; gap: 4px; padding: 6px; }

@@ -1,6 +1,6 @@
 import { useI18n } from 'vue-i18n'
 
-export type DiagnosisCode = 'collecting' | 'learning' | 'blocked' | 'losing' | 'underspend' | 'scale' | 'creatives' | 'healthy'
+export type DiagnosisCode = 'collecting' | 'paused' | 'learning' | 'blocked' | 'losing' | 'underspend' | 'scale' | 'creatives' | 'healthy'
 
 export type CreativeCounts = {
   total: number
@@ -17,6 +17,9 @@ export type CreativeCounts = {
 
 export type V2Diagnosis = {
   campaignId: string
+  /** 系列所在店铺；product = 系列花钱最多的商品（名字和图） */
+  storeId?: string
+  product?: { name: string; imageUrl: string }
   campaignName: string
   campaignType: 'PRODUCT' | 'LIVE'
   code: DiagnosisCode
@@ -56,7 +59,7 @@ export type V2Workspace = {
   recentChanges: Array<{ id: string; campaignId: string; kind: string; at: number; from?: number; to?: number; note?: string }>
 }
 
-export const CODE_ORDER: DiagnosisCode[] = ['blocked', 'losing', 'underspend', 'scale', 'creatives', 'learning', 'healthy', 'collecting']
+export const CODE_ORDER: DiagnosisCode[] = ['blocked', 'losing', 'underspend', 'scale', 'creatives', 'learning', 'healthy', 'collecting', 'paused']
 
 export const CODE_TONE: Record<DiagnosisCode, string> = {
   blocked: 'gray',
@@ -67,6 +70,7 @@ export const CODE_TONE: Record<DiagnosisCode, string> = {
   learning: 'blue',
   healthy: 'accent',
   collecting: 'gray',
+  paused: 'gray',
 }
 
 export const LESSON_IDS = [
@@ -92,6 +96,7 @@ export const CODE_STATUS: Record<DiagnosisCode, 'critical' | 'serious' | 'warnin
   healthy: 'good',
   learning: 'neutral',
   collecting: 'neutral',
+  paused: 'neutral',
 }
 
 export type AccountSeries = {
@@ -168,7 +173,7 @@ export function emptyWorkspace(): V2Workspace {
     stores: [],
     setupNeeded: [],
     settings: { storeMargins: {}, thresholds: {}, updatedAt: 0 },
-    summary: { counts: { collecting: 0, learning: 0, blocked: 0, losing: 0, underspend: 0, scale: 0, creatives: 0, healthy: 0 }, cost7d: 0, grossRevenue7d: 0, roi7d: null, profit7d: null, yesterdayProtectionCredit: 0 },
+    summary: { counts: { paused: 0, collecting: 0, learning: 0, blocked: 0, losing: 0, underspend: 0, scale: 0, creatives: 0, healthy: 0 }, cost7d: 0, grossRevenue7d: 0, roi7d: null, profit7d: null, yesterdayProtectionCredit: 0 },
     checklist: [],
     diagnoses: [],
     observing: [],

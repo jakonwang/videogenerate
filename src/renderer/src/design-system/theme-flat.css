@@ -1,6 +1,6 @@
 /*
  * 浅色几套（青绿 / 蓝 / 紫 / 橙）和黑白共用的"白卡片 + 一种主色"样式。
- * 深色（dark-teal）不受影响，仍是发光渐变彩卡。
+ * 统计卡在所有主题（含深色）都统一成纯色细边卡，见「统计卡」一节。
  * appSettings.applyTheme 设置：
  *   data-app-theme="light-teal" + data-app-accent="teal|blue|violet|orange"（浅色几套共用页面样式，只换主色）
  *   data-app-flat（浅色和黑白都有）
@@ -36,7 +36,7 @@ html[data-app-theme='light-teal'][data-app-accent='blue'] {
   --theme-control-selected-text: #2457cc;
 }
 html[data-app-theme='light-teal'][data-app-accent='violet'] {
-  --theme-accent: #7c3aed;
+  --theme-accent: var(--km-chart-3);
   --theme-accent-hover: #6527cf;
   --theme-accent-soft: #f1eafe;
   --theme-control-selected: #f1eafe;
@@ -53,13 +53,6 @@ html[data-app-theme='light-teal'][data-app-accent='orange'] {
 }
 
 /* ---------- 平整样式 ---------- */
-html[data-app-flat] {
-  --tile-scale: 0;
-  --tile-icon-tone: 14%;
-  --tile-ink: var(--theme-text);
-  --flat-card-border: color-mix(in srgb, var(--theme-border) 85%, #c9d3e6);
-  --flat-card-shadow: 0 4px 18px rgba(31, 52, 99, 0.05);
-}
 html[data-app-flat] .home {
   --home-hero-accent: var(--theme-accent);
   --home-cta: var(--theme-accent);
@@ -71,42 +64,29 @@ html[data-app-flat] .home {
   --home-pink: var(--theme-accent);
 }
 
-/* 卡片：纯白、淡边、柔阴影、圆角 16 */
-html[data-app-flat] .home-kpi,
-html[data-app-flat] .home-panel,
-html[data-app-flat] .aim .aim-card,
-html[data-app-flat] .aim-kpi,
-html[data-app-flat] .aim-quad,
-html[data-app-flat] #app .dk-kpi {
-  border: 1px solid var(--flat-card-border) !important;
-  border-radius: 16px !important;
-  background: var(--theme-panel) !important;
-  box-shadow: var(--flat-card-shadow) !important;
+/* 统计卡（--stat-*）和语义色（--sem-*）的数值已移到 km-tokens.css，统一指向 --km-* 设计变量。 */
+html[data-app-theme] {
+  --tile-scale: 0;
+  --tile-icon-tone: 0%;
+  --tile-ink: var(--theme-text);
 }
 
-/* 图标块：浅底 + 同色图标；第一个用主色，其余用紫 / 青 / 橙淡色区分 */
-html[data-app-flat] .home-kpi__icon,
-html[data-app-flat] .aim-kpi__ic,
-html[data-app-flat] .vg-page-head__icon {
-  border: 0 !important;
-  background: var(--theme-accent-soft) !important;
+.vg-tag { display: inline-flex; align-items: center; justify-content: center; flex: none; height: 22px; padding: 0 8px; border: 0; border-radius: 6px; background: var(--sem-gray-bg); color: var(--sem-gray); font-size: 12px; font-weight: 500; line-height: 1; white-space: nowrap; }
+.vg-tag--red { background: var(--sem-red-bg); color: var(--sem-red); }
+.vg-tag--amber { background: var(--sem-amber-bg); color: var(--sem-amber); }
+.vg-tag--blue { background: var(--sem-blue-bg); color: var(--sem-blue); }
+.vg-tag--green { background: var(--sem-green-bg); color: var(--sem-green); }
+.vg-tag--violet { background: var(--sem-violet-bg); color: var(--sem-violet); }
+.vg-tag--orange { background: var(--sem-orange-bg); color: var(--sem-orange); }
+.vg-tag--slate { background: var(--sem-slate-bg); color: var(--sem-slate); }
+
+/* 浅色和黑白：其他面板也统一成白卡片 */
+html[data-app-flat] .home-panel {
+  border: 1px solid var(--km-border) !important;
+  border-radius: var(--km-radius-lg) !important;
+  background: var(--km-panel) !important;
   box-shadow: none !important;
-  color: var(--theme-accent) !important;
 }
-html[data-app-flat] .home-kpi:nth-child(2) .home-kpi__icon,
-html[data-app-flat] .aim-kpi:nth-child(2) .aim-kpi__ic { background: #f3ecfe !important; color: #7c3aed !important; }
-html[data-app-flat] .home-kpi:nth-child(3) .home-kpi__icon,
-html[data-app-flat] .aim-kpi:nth-child(3) .aim-kpi__ic { background: #e6f7fa !important; color: #0891b2 !important; }
-html[data-app-flat] .home-kpi:nth-child(4) .home-kpi__icon,
-html[data-app-flat] .aim-kpi:nth-child(4) .aim-kpi__ic { background: #fff3e6 !important; color: #ea7a12 !important; }
-html[data-app-theme='mono'][data-app-flat] .home-kpi .home-kpi__icon,
-html[data-app-theme='mono'][data-app-flat] .aim-kpi .aim-kpi__ic { background: #f0f0f1 !important; color: #171717 !important; }
-html[data-app-flat] .home-kpi__icon svg,
-html[data-app-flat] .aim-kpi__ic svg { color: inherit !important; stroke: currentColor; }
-html[data-app-flat] .home-kpi__spark-line { stroke: var(--theme-accent); filter: none; }
-html[data-app-flat] .home-kpi__spark-area { fill: color-mix(in srgb, var(--theme-accent) 12%, transparent); }
-html[data-app-flat] .home-kpi__warn { color: #c2410c; }
-html[data-app-flat] .aim-kpi svg:not(.lucide) { opacity: .35; }
 
 /* 首页横幅：主色淡底 + 深色字 */
 html[data-app-flat] .home-hero {
@@ -135,7 +115,5 @@ html[data-app-flat] .home-funnel__step:nth-child(2) .home-funnel__shape { backgr
 html[data-app-flat] .home-funnel__step:nth-child(3) .home-funnel__shape { background: color-mix(in srgb, var(--theme-accent) 80%, #fff) !important; }
 
 /* 主按钮：实心主色，不要渐变 */
-html[data-app-flat] .vg-btn--primary,
-html[data-app-flat] .vg-btn--primary:hover:not(:disabled) { background: var(--theme-accent) !important; }
 html[data-app-flat] .aim-tag--red { background: #fdecec; color: #c2413b; }
 html[data-app-theme='mono'][data-app-flat] .home-hero__primary { color: #fff; }

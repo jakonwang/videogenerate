@@ -14,9 +14,10 @@ const router = useRouter()
 
 const isReminder = computed(() => props.item.tool === 'reminder')
 const icon = computed(() => ({ variants: Film, publish_drafts: Send, ads_stop_loss: TrendingDown, ads_scale_up: TrendingUp, launch_product: ShoppingBag, publish_submit: Upload, clone_video: Film, reminder: Bell, creator_samples: PackageCheck, creator_invite: UserRoundPlus, creator_groups: Layers, creator_nudge: Video, creator_reply: MessageSquareReply, creator_spark: KeyRound }[props.item.tool]))
-const TAG: Record<string, string> = { ads: 'aim-tag--amber', content: 'aim-tag--green', publish: 'aim-tag--violet', launch: 'aim-tag--blue', creators: 'aim-tag--blue' }
+/** 分类只是说明，用灰色；要你补东西的提醒用黄色，失败用红色（只有要动手的才用强烈颜色） */
+const TAG: Record<string, string> = { ads: 'aim-tag--gray', content: 'aim-tag--gray', publish: 'aim-tag--gray', launch: 'aim-tag--gray', creators: 'aim-tag--gray' }
 const isCreator = computed(() => props.item.area === 'creators')
-const tagClass = computed(() => (isReminder.value ? 'aim-tag--amber' : TAG[props.item.area]))
+const tagClass = computed(() => (props.item.status === 'failed' ? 'aim-tag--red' : isReminder.value ? 'aim-tag--amber' : TAG[props.item.area]))
 /** 达人的小标签写具体做什么（审样品、发邀约…），不写「达人」 */
 const tagText = computed(() => (isReminder.value ? t('aiManager.chip.reminder') : isCreator.value ? t(`aiManager.tool.${props.item.tool}.short`) : t(`aiManager.area.${props.item.area}`)))
 
@@ -60,7 +61,7 @@ const metrics = computed(() => (props.item.evidence?.metrics || []).slice(0, 2))
     </span>
 
     <div class="aim-row__what">
-      <b :title="fullTitle"><span class="aim-row__title">{{ title }}</span><span class="aim-tag" :class="tagClass">{{ tagText }}</span><span v-if="urgentWait" class="vg-pill vg-pill--amber">{{ t(`aiManager.wait.${item.waitReason}`) }}</span></b>
+      <b :title="fullTitle"><span class="aim-tag" :class="tagClass">{{ tagText }}</span><span class="aim-row__title">{{ title }}</span><span v-if="urgentWait" class="vg-pill vg-pill--amber">{{ t(`aiManager.wait.${item.waitReason}`) }}</span></b>
       <p :title="reason">{{ reason }}</p>
       <p v-if="item.status === 'failed'" class="aim-row__error"><AlertTriangle :size="12" /> {{ item.error }}</p>
     </div>
@@ -149,21 +150,21 @@ const metrics = computed(() => (props.item.evidence?.metrics || []).slice(0, 2))
 .aim-row__chat textarea { width: 100%; min-height: 54px; resize: vertical; font-size: 12.5px; }
 .aim-row { display: grid; grid-template-columns: 52px minmax(0, 1fr) 220px 176px; gap: 16px; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--theme-divider); transition: background .15s; }
 .aim-row:hover { background: color-mix(in srgb, var(--vg-accent) 4%, transparent); }
-.aim-row__pic { display: grid; place-items: center; width: 52px; height: 52px; overflow: hidden; border: 1px solid var(--theme-border); border-radius: 10px; background: linear-gradient(145deg, color-mix(in srgb, var(--vg-accent) 14%, var(--theme-panel)), var(--theme-panel-soft)); color: var(--vg-accent); }
-.aim-row.is-reminder .aim-row__pic { border-color: color-mix(in srgb, var(--vg-amber, #f59e0b) 30%, transparent); background: color-mix(in srgb, var(--vg-amber, #f59e0b) 8%, var(--theme-panel)); color: var(--vg-amber, #f59e0b); }
+.aim-row__pic { display: grid; place-items: center; width: 52px; height: 52px; overflow: hidden; border: 1px solid var(--theme-border); border-radius: 10px; background: var(--km-panel); color: var(--vg-accent); }
+
 .aim-row__pic img { width: 100%; height: 100%; object-fit: cover; }
 .aim-row__what { min-width: 0; }
 .aim-row__what b { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 14px; font-weight: 700; color: var(--theme-text); }
 .aim-row__title { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.aim-row__what .aim-tag { flex: none; height: 18px; font-size: 11px; }
+.aim-row__what .aim-tag { flex: none; }
 .aim-row__what .vg-pill { flex: none; }
 .aim-row__what p { margin: 3px 0 0; overflow: hidden; font-size: 12.5px; color: var(--theme-text-muted); white-space: nowrap; text-overflow: ellipsis; }
 .aim-row__what .aim-row__error { display: flex; align-items: center; gap: 4px; color: var(--vg-red); }
 .aim-row__ev { display: flex; flex-direction: column; gap: 3px; min-width: 0; font-size: 12.5px; color: var(--theme-text-muted); }
 .aim-row__ev span { display: flex; justify-content: space-between; gap: 10px; white-space: nowrap; }
 .aim-row__ev b { display: inline-flex; align-items: center; gap: 3px; overflow: hidden; color: var(--theme-text); font-weight: 600; text-overflow: ellipsis; }
-.aim-row__ev b.is-bad { color: var(--vg-red); }
-.aim-row__ev b.is-good { color: var(--vg-green, var(--vg-accent)); }
+.aim-row__ev b.is-bad { color: var(--sem-red); }
+.aim-row__ev b.is-good { color: var(--sem-green); }
 .aim-row__ev s { color: var(--theme-text-muted); font-weight: 400; }
 .aim-row__act { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
 .aim-row__btns { display: flex; gap: 6px; }

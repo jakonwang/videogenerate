@@ -1,7 +1,7 @@
 /* 达人邀约 / 私信：底部操作栏、两个弹窗、「邀约与消息」页。颜色只用 --theme-* / --vg-* 变量（跟主题走）。 */
 
 /* ===== 达人广场：底部操作栏 ===== */
-.ch-page .co-bar { position: sticky; bottom: 0; z-index: 3; display: flex; align-items: center; gap: 14px; padding: 12px 18px; border-top: 1px solid var(--vg-accent-line); background: linear-gradient(180deg, color-mix(in srgb, var(--vg-accent) 9%, var(--theme-panel)), color-mix(in srgb, var(--vg-accent) 5%, var(--theme-panel))); border-radius: 0 0 14px 14px; }
+.ch-page .co-bar { position: sticky; bottom: 0; z-index: 3; display: flex; align-items: center; gap: 14px; padding: 12px 18px; border-top: 1px solid var(--vg-accent-line); background: var(--km-panel); border-radius: 0 0 14px 14px; }
 .ch-page .co-bar__stack { display: flex; }
 .ch-page .co-bar__stack .vg-avatar { width: 28px; height: 28px; font-size: 12px; border: 2px solid var(--theme-panel); margin-left: -8px; }
 .ch-page .co-bar__stack .vg-avatar:first-child { margin-left: 0; }
@@ -104,7 +104,7 @@
 .ch-page .co-sub button { height: 30px; padding: 0 14px; border-radius: 8px; border: 0; background: transparent; display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 13px; color: var(--theme-text-secondary); cursor: pointer; }
 .ch-page .co-sub button.is-on { background: var(--vg-accent-soft); color: var(--vg-accent); font-weight: 700; }
 .ch-page .co-sub em { font-style: normal; background: var(--vg-red); color: #fff; border-radius: 999px; font-size: 11px; padding: 0 6px; line-height: 17px; }
-.ch-page .co-verify { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--vg-amber) 40%, transparent); background: linear-gradient(90deg, color-mix(in srgb, var(--vg-amber) 10%, transparent), color-mix(in srgb, var(--vg-amber) 3%, transparent)); font-size: 13px; color: var(--theme-text-secondary); }
+.ch-page .co-verify { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--vg-amber) 40%, transparent); background: transparent; font-size: 13px; color: var(--theme-text-secondary); }
 .ch-page .co-verify > svg { color: var(--vg-amber); flex: none; }
 .ch-page .co-verify b { color: var(--vg-amber); display: block; }
 .ch-page .co-verify__actions { margin-left: auto; display: flex; gap: 8px; flex: none; }
@@ -220,7 +220,7 @@ button.co-sect__head { cursor: pointer; }
 .ch-page .cg-q b { font-size: 21px; font-weight: 800; color: var(--theme-text); }
 .ch-page .cg-q b span { font-size: 13px; color: var(--theme-text-muted); font-weight: 500; }
 .ch-page .cg-q p { margin: 0; font-size: 12px; color: var(--theme-text-muted); }
-.ch-page .cg-q.is-warn { border-color: color-mix(in srgb, var(--vg-amber) 35%, var(--theme-border)); background: linear-gradient(180deg, color-mix(in srgb, var(--vg-amber) 6%, transparent), var(--theme-panel)); }
+.ch-page .cg-q.is-warn { border-color: color-mix(in srgb, var(--vg-amber) 35%, var(--theme-border)); background: var(--km-panel); }
 .ch-page .cg-meter { height: 6px; border-radius: 4px; background: var(--theme-panel-soft); overflow: hidden; }
 .ch-page .cg-meter u { display: block; height: 100%; background: var(--vg-accent); }
 .ch-page .cg-meter.is-warn u { background: var(--vg-amber); }
@@ -244,7 +244,7 @@ button.co-sect__head { cursor: pointer; }
 .ch-page .cg-acc.is-good b span { color: var(--vg-accent); }
 .ch-page .cg-acc.is-bad small { color: var(--vg-red); font-size: 11.5px; }
 .ch-page .cg-pager { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 10px 16px; font-size: 12.5px; color: var(--theme-text-secondary); }
-.ch-page .cg-actbar { position: sticky; bottom: 0; z-index: 2; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 18px; border-top: 1px solid color-mix(in srgb, var(--vg-accent) 35%, transparent); background: linear-gradient(180deg, color-mix(in srgb, var(--vg-accent) 10%, var(--theme-panel)), var(--theme-panel)); border-radius: 0 0 14px 14px; }
+.ch-page .cg-actbar { position: sticky; bottom: 0; z-index: 2; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 18px; border-top: 1px solid color-mix(in srgb, var(--vg-accent) 35%, transparent); background: var(--km-panel); border-radius: 0 0 14px 14px; }
 .ch-page .cg-actbar b { font-size: 14px; color: var(--theme-text); }
 .ch-page .cg-actbar .vg-muted { font-size: 12.5px; }
 .ch-page .cg-actbar__r { margin-left: auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }

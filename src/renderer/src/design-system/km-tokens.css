@@ -1,0 +1,264 @@
+/*
+ * KLIPMILL Design System 1.0 —— 全局设计变量（唯一来源）
+ *
+ * 规范原文：docs/design-system/KLIPMILL.pdf、klipmill.css、klipmill.json（同目录有一份 klipmill.json 供程序读取）。
+ * 规则：
+ *  - 页面和组件的颜色、尺寸、字号、动效一律引用 --km-*，业务代码不写十六进制颜色；
+ *  - 深色（dark-teal，默认主题）就是规范本身；浅色和黑白主题用同一套变量名，数值换成浅色版本，
+ *    这样同一份组件样式在所有主题下都能用；
+ *  - 旧变量（--theme-*、--stat-*、--sem-*）保留为别名，都指向 --km-*，老页面不用改写法也会跟着统一；
+ *  - 不在根节点改字号（原版 .km-dark 会设 14px，会把按 rem 算的界面整体缩小）。
+ */
+
+/* ===== 尺寸、字号、动效、层级：所有主题相同 ===== */
+:root {
+  --km-radius-sm: 6px;   /* 标签 */
+  --km-radius-md: 8px;   /* 按钮、输入框 */
+  --km-radius-lg: 12px;  /* 卡片 */
+  --km-radius-xl: 16px;  /* 弹窗 */
+  --km-radius-pill: 999px;
+  --km-topbar: 56px;
+  --km-sidebar: 248px;
+  --km-rail: 72px;
+  --km-gutter: 24px;
+  --km-gap: 16px;
+  --km-control-sm: 32px;
+  --km-control-md: 36px;
+  --km-control-lg: 40px;
+  --km-row: 64px;
+  --km-row-compact: 52px;
+  --km-head: 44px;
+  --km-icon: 18px;
+  --km-fast: 120ms;
+  --km-normal: 180ms;
+  --km-slow: 240ms;
+  --km-ease: cubic-bezier(.2, 0, 0, 1);
+  --km-z-sticky: 10;
+  --km-z-dropdown: 30;
+  --km-z-overlay: 50;
+  --km-z-modal: 60;
+  --km-z-toast: 80;
+  --km-z-tip: 90;
+  --km-space-0: 0px;
+  --km-space-2: 2px;
+  --km-space-4: 4px;
+  --km-space-6: 6px;
+  --km-space-8: 8px;
+  --km-space-12: 12px;
+  --km-space-16: 16px;
+  --km-space-20: 20px;
+  --km-space-24: 24px;
+  --km-space-32: 32px;
+  --km-space-40: 40px;
+  --km-space-48: 48px;
+  --km-space-64: 64px;
+  --km-size-caption: 12px;
+  --km-line-caption: 18px;
+  --km-weight-caption: 400;
+  --km-size-label: 13px;
+  --km-line-label: 20px;
+  --km-weight-label: 500;
+  --km-size-body: 14px;
+  --km-line-body: 22px;
+  --km-weight-body: 400;
+  --km-size-sub: 16px;
+  --km-line-sub: 24px;
+  --km-weight-sub: 600;
+  --km-size-title: 18px;
+  --km-line-title: 26px;
+  --km-weight-title: 600;
+  --km-size-page: 24px;
+  --km-line-page: 32px;
+  --km-weight-page: 700;
+  --km-size-metric: 30px;
+  --km-line-metric: 38px;
+  --km-weight-metric: 600;
+  /* 软件自带的 Open Sans（拉丁、数字、越南语全声调）+ 思源黑体，后面是规范原版的字体 */
+  --km-font: "KM Latin", "KM SC", Inter, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+}
+
+/* ===== 深色：规范原值 ===== */
+:root,
+html[data-app-theme='dark-teal'],
+.km-dark {
+  --km-canvas: #060F12;
+  --km-nav: #081619;
+  --km-panel: #0D1C20;
+  --km-raised: #112327;
+  --km-hover: #162D30;
+  --km-selected: #103831;
+  --km-border: #294046;
+  --km-line: #203338;
+  --km-control: #637F85;
+  --km-text: #F3F6F7;
+  --km-knob: var(--km-text); /* 开关关闭时的圆钮 */
+  --km-body: #D2DCDF;
+  --km-muted: #A4B8BE;
+  --km-disabled: #73868D;
+  --km-brand: #20D6AE;
+  --km-brand-hover: #4DE4BF;
+  --km-brand-active: #18B996;
+  --km-ink: #04201B;
+  --km-focus: #7AF1D8;
+  --km-success: #52E3B3;
+  --km-success-bg: #10332D;
+  --km-info: #89BFFF;
+  --km-info-bg: #172A3D;
+  --km-warning: #F5C46B;
+  --km-warning-bg: #30291C;
+  --km-danger: #FF9292;
+  --km-danger-bg: #352123;
+  --km-ai: #C3A7FF;
+  --km-ai-bg: #29243D;
+  --km-neutral: #B2C2CA;
+  --km-neutral-bg: #1C292F;
+  /* 规范外补充的两种素材状态色（效果下降、待发布），饱和度与上面一致 */
+  --km-orange: #FFAA75;
+  --km-orange-bg: #33251B;
+  --km-slate: #A3B9D4;
+  --km-slate-bg: #1A2734;
+  --km-chart-1: #35CFA9;
+  --km-chart-2: #83B6FF;
+  --km-chart-3: #AE9AF8;
+  --km-chart-4: #F1C26A;
+  --km-chart-5: #94A9B4;
+  --km-shadow: 0 12px 32px rgb(0 0 0 / .32);
+  --km-overlay: rgb(0 7 9 / .65);
+  --km-scrollbar: rgb(164 184 190 / .22);
+  --km-scrollbar-hover: rgb(164 184 190 / .38);
+}
+
+/* ===== 浅色、黑白：同名变量的浅色版本；主色跟随「主色切换」（--theme-accent） ===== */
+html[data-app-theme='light-teal'],
+html[data-app-theme='mono'] {
+  --km-canvas: var(--theme-root);
+  --km-nav: var(--theme-sidebar);
+  --km-panel: var(--theme-panel);
+  --km-knob: var(--theme-panel);
+  --km-raised: var(--theme-panel-soft);
+  --km-hover: var(--theme-control-hover);
+  --km-selected: var(--theme-control-selected);
+  --km-border: var(--theme-border);
+  --km-line: var(--theme-divider);
+  --km-control: var(--theme-border-control);
+  --km-text: var(--theme-text);
+  --km-body: color-mix(in srgb, var(--theme-text) 82%, var(--theme-panel));
+  --km-muted: var(--theme-text-muted);
+  --km-disabled: color-mix(in srgb, var(--theme-text-muted) 60%, var(--theme-panel));
+  --km-brand: var(--theme-accent);
+  --km-brand-hover: var(--theme-accent-hover, color-mix(in srgb, var(--theme-accent) 85%, #000));
+  --km-brand-active: color-mix(in srgb, var(--theme-accent) 75%, #000);
+  --km-ink: #FFFFFF;
+  --km-focus: var(--theme-accent);
+  --km-success: #0F8F68;
+  --km-success-bg: #E4F6EF;
+  --km-info: #2563EB;
+  --km-info-bg: #E9F1FE;
+  --km-warning: #A86A0C;
+  --km-warning-bg: #FDF3E1;
+  --km-danger: #D93F3F;
+  --km-danger-bg: #FDECEC;
+  --km-ai: #6D4EE0;
+  --km-ai-bg: #EFEAFE;
+  --km-neutral: #64748B;
+  --km-neutral-bg: #EEF1F5;
+  --km-orange: #C2560E;
+  --km-orange-bg: #FFF0E4;
+  --km-slate: #4F6683;
+  --km-slate-bg: #EDF1F7;
+  --km-chart-1: #12A37A;
+  --km-chart-2: #3B82F6;
+  --km-chart-3: #7C5CFF;
+  --km-chart-4: #D59A1B;
+  --km-chart-5: #7A8C96;
+  --km-shadow: 0 12px 32px rgb(16 24 40 / .12);
+  --km-overlay: rgb(16 24 40 / .36);
+  --km-scrollbar: rgb(24 27 32 / .16);
+  --km-scrollbar-hover: rgb(24 27 32 / .3);
+}
+html[data-app-theme='mono'] {
+  --km-success: #21664D;
+  --km-info: #3B5B8C;
+  --km-warning: #7B6330;
+  --km-danger: #9A453D;
+  --km-ai: #6D5A8C;
+  --km-neutral: #737780;
+}
+
+/* ===== 深色主题：旧变量改为指向 --km-*（老页面因此直接用上规范色） ===== */
+:root,
+html[data-app-theme='dark-teal'] {
+  --theme-root: var(--km-canvas);
+  --theme-shell: var(--km-canvas);
+  --theme-sidebar: var(--km-nav);
+  --theme-panel: var(--km-panel);
+  --theme-panel-soft: var(--km-raised);
+  --theme-input: var(--km-canvas);
+  --theme-border: var(--km-border);
+  --theme-border-control: var(--km-control);
+  --theme-divider: var(--km-line);
+  --theme-text: var(--km-text);
+  --theme-text-secondary: var(--km-body);
+  --theme-text-muted: var(--km-muted);
+  --theme-accent: var(--km-brand);
+  --theme-accent-hover: var(--km-brand-hover);
+  --theme-accent-soft: var(--km-selected);
+  --theme-control: var(--km-panel);
+  --theme-control-hover: var(--km-hover);
+  --theme-control-selected: var(--km-selected);
+  --theme-control-selected-text: var(--km-brand);
+  --theme-on-accent: var(--km-ink);
+  --theme-on-accent-strong: var(--km-ink);
+  --theme-on-accent-bright: var(--km-ink);
+  --theme-danger: var(--km-danger);
+  --theme-danger-soft: var(--km-danger-bg);
+  --theme-danger-text: var(--km-danger);
+  --theme-success-soft: var(--km-success-bg);
+  --theme-success-text: var(--km-success);
+  --theme-warning-soft: var(--km-warning-bg);
+  --theme-warning-text: var(--km-warning);
+  --theme-overlay: var(--km-overlay);
+  --theme-shadow-dialog: var(--km-shadow);
+  --theme-shadow-float: var(--km-shadow);
+  --theme-tone-green: var(--km-success);
+  --theme-tone-blue: var(--km-info);
+  --theme-tone-amber: var(--km-warning);
+  --theme-tone-red: var(--km-danger);
+  --theme-tone-violet: var(--km-ai);
+  --theme-tone-gray: var(--km-neutral);
+  --color-primary-hover: var(--km-brand-hover);
+  --color-focus: var(--km-focus);
+}
+
+/* ===== 所有主题：统计卡、语义色旧变量也指向 --km-* ===== */
+html[data-app-theme] {
+  --stat-bg: var(--km-panel);
+  --stat-border: var(--km-border);
+  --stat-border-hover: color-mix(in srgb, var(--km-brand) 40%, var(--km-border));
+  --stat-shadow: none;
+  --stat-text: var(--km-text);
+  --stat-muted: var(--km-muted);
+  --stat-up: var(--km-success);
+  --stat-down: var(--km-danger);
+  --stat-warn: var(--km-warning);
+  --stat-track: color-mix(in srgb, var(--km-text) 10%, transparent);
+  --stat-c-green: var(--km-chart-1);
+  --stat-c-violet: var(--km-chart-3);
+  --stat-c-blue: var(--km-chart-2);
+  --stat-c-amber: var(--km-chart-4);
+  --stat-selected: var(--km-brand);
+  --sem-red: var(--km-danger);       --sem-red-bg: var(--km-danger-bg);
+  --sem-amber: var(--km-warning);    --sem-amber-bg: var(--km-warning-bg);
+  --sem-blue: var(--km-info);        --sem-blue-bg: var(--km-info-bg);
+  --sem-green: var(--km-success);    --sem-green-bg: var(--km-success-bg);
+  --sem-violet: var(--km-ai);        --sem-violet-bg: var(--km-ai-bg);
+  --sem-gray: var(--km-neutral);     --sem-gray-bg: var(--km-neutral-bg);
+  --sem-orange: var(--km-orange);    --sem-orange-bg: var(--km-orange-bg);
+  --sem-slate: var(--km-slate);      --sem-slate-bg: var(--km-slate-bg);
+}
+html[data-app-theme='mono'] {
+  --stat-c-green: var(--km-text);
+  --stat-c-violet: var(--km-text);
+  --stat-c-blue: var(--km-text);
+  --stat-c-amber: var(--km-text);
+}

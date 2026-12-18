@@ -1,7 +1,7 @@
 .clone-page {
   min-height: 100%;
   padding: 4px 12px 72px;
-  background: linear-gradient(180deg, var(--theme-panel) 0%, var(--theme-panel) 100%);
+  background: var(--km-panel);
   color: var(--theme-text);
 }
 
@@ -249,9 +249,7 @@
 }
 
 .panel-reference {
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--theme-panel) 98%, transparent), color-mix(in srgb, var(--theme-panel) 98%, transparent)),
-    radial-gradient(circle at top left, color-mix(in srgb, var(--theme-tone-blue) 12%, transparent), transparent 28%);
+  background: var(--km-panel);
 }
 
 .analyze-workbench {
@@ -373,9 +371,7 @@
   padding: 12px;
   border-radius: 18px;
   border: 1px solid color-mix(in srgb, var(--theme-tone-blue) 14%, transparent);
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--theme-panel) 92%, transparent), color-mix(in srgb, var(--theme-panel) 94%, transparent)),
-    color-mix(in srgb, var(--theme-text) 2%, transparent);
+  background: var(--km-panel);
 }
 
 .analyze-results-card__head,
@@ -1094,9 +1090,7 @@
 .media-card {
   border-radius: 18px;
   border: 1px solid color-mix(in srgb, var(--theme-tone-blue) 18%, transparent);
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--theme-panel-soft) 96%, transparent), color-mix(in srgb, var(--theme-panel) 96%, transparent)),
-    color-mix(in srgb, var(--theme-panel) 94%, transparent);
+  background: var(--km-panel);
 }
 
 .large-card {
@@ -1175,12 +1169,12 @@
 
 .clone-run-mode-banner.is-auto {
   border-color: color-mix(in srgb, var(--theme-accent) 34%, transparent);
-  background: linear-gradient(135deg, color-mix(in srgb, var(--theme-accent) 18%, transparent), color-mix(in srgb, var(--theme-panel) 88%, transparent));
+  background: var(--km-panel);
 }
 
 .clone-run-mode-banner.is-manual {
   border-color: var(--theme-border);
-  background: linear-gradient(135deg, color-mix(in srgb, var(--theme-control-hover) 20%, transparent), color-mix(in srgb, var(--theme-panel) 90%, transparent));
+  background: var(--km-panel);
 }
 
 .clone-run-mode-banner__main,
@@ -1225,12 +1219,12 @@
 
 .clone-gate-summary.is-pass {
   border-color: color-mix(in srgb, var(--theme-accent) 32%, transparent);
-  background: linear-gradient(135deg, color-mix(in srgb, var(--theme-accent) 22%, transparent), color-mix(in srgb, var(--theme-panel) 90%, transparent));
+  background: var(--km-panel);
 }
 
 .clone-gate-summary.is-blocked {
   border-color: color-mix(in srgb, var(--theme-tone-red) 30%, transparent);
-  background: linear-gradient(135deg, color-mix(in srgb, var(--theme-tone-red) 24%, transparent), color-mix(in srgb, var(--theme-panel) 92%, transparent));
+  background: var(--km-panel);
 }
 
 .primary-button.is-warning {
@@ -1304,7 +1298,7 @@
   border-radius: 16px;
   border: 1px solid var(--theme-border);
   background: color-mix(in srgb, var(--theme-text) 4%, transparent);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.03);
+  box-shadow: none;
 }
 
 .variant-asset-card__media img,
@@ -1410,7 +1404,7 @@
 }
 
 .variant-summary-card--highlight {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--theme-tone-blue) 18%, transparent), color-mix(in srgb, var(--theme-panel) 94%, transparent));
+  background: var(--km-panel);
   border-color: color-mix(in srgb, var(--theme-tone-blue) 22%, transparent);
 }
 
@@ -1427,7 +1421,7 @@
   align-items: center;
   padding: 14px;
   border: 1px solid color-mix(in srgb, var(--theme-tone-blue) 18%, transparent);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--theme-tone-blue) 98%, transparent), color-mix(in srgb, var(--theme-panel) 96%, transparent));
+  background: var(--km-panel);
 }
 
 .variant-hero-card__score {
@@ -1436,7 +1430,7 @@
   width: 76px;
   height: 76px;
   border-radius: 20px;
-  background: linear-gradient(135deg, color-mix(in srgb, var(--theme-tone-blue) 96%, transparent), color-mix(in srgb, var(--theme-tone-blue) 82%, transparent));
+  background: var(--km-chart-2);
   color: var(--theme-text);
   font-size: 22px;
   font-weight: 800;
@@ -1489,7 +1483,7 @@
   border-radius: 18px;
   display: grid;
   place-items: center;
-  background: linear-gradient(135deg, color-mix(in srgb, var(--theme-tone-blue) 94%, transparent), color-mix(in srgb, var(--theme-tone-blue) 84%, transparent));
+  background: var(--km-chart-2);
   color: var(--theme-text);
   font-weight: 800;
   font-size: 20px;
@@ -1831,12 +1825,8 @@
   padding: 10px 12px 12px;
   border-radius: 18px;
   border: 1px solid var(--theme-border);
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--theme-panel) 96%, transparent), color-mix(in srgb, var(--theme-panel) 98%, transparent)),
-    color-mix(in srgb, var(--theme-text) 2%, transparent);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.03),
-    0 16px 42px rgba(0, 0, 0, 0.18);
+  background: var(--km-panel);
+  box-shadow: 0 16px 42px rgba(0, 0, 0, 0.18);
 }
 
 .storyboard-design-table__head,
@@ -1865,7 +1855,7 @@
   padding: 8px 10px;
   border-radius: 14px;
   border: 1px solid var(--theme-border);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--theme-panel) 90%, transparent), color-mix(in srgb, var(--theme-panel) 96%, transparent));
+  background: var(--km-panel);
   cursor: pointer;
   transition:
     border-color 0.18s ease,
@@ -1883,17 +1873,13 @@
 
 .storyboard-design-row.is-active {
   border-color: color-mix(in srgb, var(--theme-tone-blue) 52%, transparent);
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--theme-panel) 98%, transparent), color-mix(in srgb, var(--theme-panel) 98%, transparent)),
-    radial-gradient(circle at top left, color-mix(in srgb, var(--theme-tone-blue) 14%, transparent), transparent 40%);
+  background: var(--km-selected);
   box-shadow: inset 0 0 0 1px rgba(109, 93, 255, 0.16);
 }
 
 .storyboard-design-row.is-working {
   border-color: color-mix(in srgb, var(--theme-tone-blue) 34%, transparent);
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--theme-panel-soft) 98%, transparent), color-mix(in srgb, var(--theme-panel) 98%, transparent)),
-    radial-gradient(circle at top left, color-mix(in srgb, var(--theme-tone-blue) 12%, transparent), transparent 42%);
+  background: var(--km-panel);
 }
 
 .storyboard-design-cell {
@@ -1951,9 +1937,7 @@
 .storyboard-design-thumb {
   overflow: hidden;
   border: 1px solid var(--theme-border);
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--theme-panel) 95%, transparent), color-mix(in srgb, var(--theme-panel) 95%, transparent)),
-    color-mix(in srgb, var(--theme-text) 3%, transparent);
+  background: var(--km-panel);
 }
 
 .storyboard-design-thumb img {
@@ -2074,12 +2058,8 @@
   padding: 12px;
   border-radius: 18px;
   border: 1px solid var(--theme-border);
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--theme-panel) 96%, transparent), color-mix(in srgb, var(--theme-panel) 98%, transparent)),
-    color-mix(in srgb, var(--theme-text) 2%, transparent);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.03),
-    0 16px 42px rgba(0, 0, 0, 0.16);
+  background: var(--km-panel);
+  box-shadow: 0 16px 42px rgba(0, 0, 0, 0.16);
 }
 
 .storyboard-preview-card--script {
@@ -2120,9 +2100,7 @@
   overflow: hidden;
   border-radius: 16px;
   border: 1px solid var(--theme-border);
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--theme-panel) 96%, transparent), color-mix(in srgb, var(--theme-panel) 98%, transparent)),
-    color-mix(in srgb, var(--theme-text) 3%, transparent);
+  background: var(--km-panel);
 }
 
 .storyboard-preview-media img {
@@ -2399,9 +2377,7 @@
   padding: 18px;
   border-radius: 22px;
   border: 1px solid var(--theme-border);
-  background:
-    radial-gradient(circle at top left, color-mix(in srgb, var(--theme-tone-blue) 20%, transparent), transparent 34%),
-    linear-gradient(180deg, color-mix(in srgb, var(--theme-panel) 98%, transparent), color-mix(in srgb, var(--theme-panel) 98%, transparent));
+  background: var(--km-panel);
   box-shadow: 0 28px 80px rgba(0, 0, 0, 0.45);
 }
 
@@ -2776,12 +2752,8 @@
   padding: 6px;
   border-radius: 0;
   border: 1px solid var(--theme-border);
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--theme-panel) 96%, transparent), color-mix(in srgb, var(--theme-panel) 98%, transparent)),
-    color-mix(in srgb, var(--theme-text) 2%, transparent);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.03),
-    0 16px 42px rgba(0, 0, 0, 0.18);
+  background: var(--km-panel);
+  box-shadow: 0 16px 42px rgba(0, 0, 0, 0.18);
 }
 
 .video-stage-main {
@@ -2806,7 +2778,7 @@
   gap: 12px;
   padding: 12px 14px;
   border: 1px solid var(--theme-border);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--theme-panel) 92%, transparent), color-mix(in srgb, var(--theme-panel) 96%, transparent));
+  background: var(--km-panel);
 }
 
 .compose-fallback-copy {
@@ -2843,10 +2815,8 @@
   min-height: 0;
   border-radius: 0;
   border: 1px solid var(--theme-border);
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--theme-panel-soft) 98%, transparent), color-mix(in srgb, var(--theme-panel) 96%, transparent)),
-    color-mix(in srgb, var(--theme-text) 2%, transparent);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.02);
+  background: var(--km-panel);
+  box-shadow: none;
 }
 
 .shot-overview-panel {
@@ -2856,9 +2826,7 @@
   padding: 12px 14px;
   align-items: center;
   border-color: var(--theme-border);
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--theme-panel-soft) 98%, transparent), color-mix(in srgb, var(--theme-panel) 96%, transparent)),
-    color-mix(in srgb, var(--theme-text) 2%, transparent);
+  background: var(--km-panel);
 }
 
 .shot-overview-progress {
@@ -2894,7 +2862,7 @@
   border-radius: 999px;
   background: color-mix(in srgb, var(--theme-text) 5%, transparent);
   overflow: hidden;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.03);
+  box-shadow: none;
 }
 
 .shot-progress-fill {
@@ -2959,9 +2927,7 @@
   min-height: 100%;
   border-color: var(--theme-border);
   padding-top: 4px;
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--theme-panel-soft) 98%, transparent), color-mix(in srgb, var(--theme-panel) 98%, transparent)),
-    color-mix(in srgb, var(--theme-text) 2%, transparent);
+  background: var(--km-panel);
 }
 
 .shot-reference-scroll {
@@ -2999,8 +2965,8 @@
 .shot-table-tab--active {
   color: var(--theme-text);
   border-color: color-mix(in srgb, var(--theme-tone-blue) 36%, transparent);
-  background: linear-gradient(135deg, color-mix(in srgb, var(--theme-tone-blue) 42%, transparent), color-mix(in srgb, var(--theme-tone-blue) 18%, transparent));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  background: var(--km-selected);
+  box-shadow: none;
 }
 
 .shot-table-actions {
@@ -3105,10 +3071,8 @@
 }
 
 .shot-reference-row.active {
-  background: linear-gradient(90deg, color-mix(in srgb, var(--theme-tone-blue) 34%, transparent), color-mix(in srgb, var(--theme-tone-blue) 16%, transparent));
-  box-shadow:
-    inset 3px 0 0 rgba(74, 230, 158, 0.9),
-    inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  background: var(--km-selected);
+  box-shadow: inset 3px 0 0 rgba(74, 230, 158, 0.9);
 }
 
 .shot-reference-row.failed {
@@ -3153,7 +3117,7 @@
   border-radius: 0;
   border: 1px solid var(--theme-border);
   background: linear-gradient(180deg, color-mix(in srgb, var(--theme-text) 6%, transparent), color-mix(in srgb, var(--theme-text) 3%, transparent));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  box-shadow: none;
 }
 
 .shot-reference-cell--index small,
@@ -3262,9 +3226,7 @@
   padding: 14px;
   border-radius: 16px;
   border: 1px solid var(--theme-border);
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--theme-panel-soft) 98%, transparent), color-mix(in srgb, var(--theme-panel) 96%, transparent)),
-    color-mix(in srgb, var(--theme-text) 2%, transparent);
+  background: var(--km-panel);
 }
 
 .shot-preview-card__head {
@@ -3390,7 +3352,7 @@
   overflow: hidden;
   border-radius: 10px;
   border: 1px solid var(--theme-border);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--theme-panel) 95%, transparent), color-mix(in srgb, var(--theme-panel) 95%, transparent));
+  background: var(--km-panel);
 }
 
 .shot-thumb img {
@@ -3487,8 +3449,8 @@
   padding: 20px;
   border-radius: 22px;
   border: 1px solid var(--theme-border);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--theme-panel) 96%, transparent), color-mix(in srgb, var(--theme-panel) 99%, transparent));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  background: var(--km-panel);
+  box-shadow: none;
 }
 
 .compose-stage-card {
@@ -3830,7 +3792,7 @@
   padding: 14px 16px;
   border-radius: 18px;
   border: 1px solid color-mix(in srgb, var(--theme-tone-amber) 26%, transparent);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--theme-tone-amber) 42%, transparent), color-mix(in srgb, var(--theme-panel) 54%, transparent));
+  background: var(--km-panel);
   box-shadow: inset 0 1px 0 rgba(255, 220, 140, 0.08);
 }
 
@@ -4024,10 +3986,10 @@
   padding: 22px;
   border-radius: 24px;
   border: 1px solid var(--theme-border);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--theme-panel) 96%, transparent), color-mix(in srgb, var(--theme-panel) 99%, transparent));
+  background: var(--km-panel);
   min-width: 0;
   overflow: hidden;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  box-shadow: none;
 }
 
 .compose-canvas-panel {
@@ -4091,7 +4053,7 @@
   overflow: hidden;
   border-radius: 22px;
   border: 1px solid var(--theme-border);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--theme-panel) 98%, transparent), var(--theme-panel));
+  background: var(--km-panel);
 }
 
 .compose-canvas-shell video {
@@ -4270,7 +4232,7 @@
   overflow: hidden;
   border-radius: 18px;
   border: 1px solid var(--theme-border);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--theme-panel) 96%, transparent), color-mix(in srgb, var(--theme-panel) 98%, transparent));
+  background: var(--km-panel);
 }
 
 .compose-shot-preview__frame video,
@@ -4520,7 +4482,7 @@
 
 .compose-chip.is-active {
   border-color: color-mix(in srgb, var(--theme-tone-blue) 52%, transparent);
-  background: linear-gradient(135deg, color-mix(in srgb, var(--theme-tone-blue) 90%, transparent), color-mix(in srgb, var(--theme-tone-violet) 90%, transparent));
+  background: var(--km-selected);
   color: var(--theme-text);
 }
 
@@ -4560,7 +4522,7 @@
   padding: 18px;
   border-radius: 22px;
   border: 1px solid var(--theme-border);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--theme-panel) 92%, transparent), color-mix(in srgb, var(--theme-panel) 98%, transparent));
+  background: var(--km-panel);
 }
 
 .compose-tip-card__icon {
@@ -4587,7 +4549,7 @@
 
 .console-sidebar {
   padding: 14px;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--theme-panel) 98%, transparent), color-mix(in srgb, var(--theme-panel) 98%, transparent));
+  background: var(--km-panel);
 }
 
 .console-sidebar .panel-head {
@@ -4619,20 +4581,16 @@
   overflow: hidden;
   border-radius: 0;
   border: 1px solid var(--theme-border);
-  background:
-    radial-gradient(circle at top, color-mix(in srgb, var(--theme-tone-blue) 16%, transparent), transparent 34%),
-    linear-gradient(180deg, color-mix(in srgb, var(--theme-panel) 96%, transparent), color-mix(in srgb, var(--theme-panel) 98%, transparent));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  background: var(--km-panel);
+  box-shadow: none;
 }
 
 .video-stage-preview :deep(.console-sidebar) {
   padding: 9px;
   border-radius: 0;
   border: 1px solid var(--theme-border);
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--theme-panel-soft) 98%, transparent), color-mix(in srgb, var(--theme-panel) 98%, transparent)),
-    color-mix(in srgb, var(--theme-text) 2%, transparent);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  background: var(--km-panel);
+  box-shadow: none;
 }
 
 .sidebar-preview-shell video {
@@ -4824,7 +4782,7 @@
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--theme-text) 4%, transparent), color-mix(in srgb, var(--theme-text) 2%, transparent)),
     color-mix(in srgb, var(--theme-text) 2%, transparent);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  box-shadow: none;
 }
 
 .identity-grid-asset-pair {
@@ -4925,8 +4883,7 @@
   max-height: min(38vh, 440px);
   overflow: auto;
   border-top: 1px solid var(--theme-border);
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--theme-panel) 96%, transparent), color-mix(in srgb, var(--theme-panel) 98%, transparent));
+  background: var(--km-panel);
 }
 
 .prompt-preview-code-shell--identity-grid-top {
@@ -4979,9 +4936,7 @@
   padding: 10px;
   border-radius: 16px;
   border: 1px solid color-mix(in srgb, var(--theme-tone-blue) 10%, transparent);
-  background:
-    radial-gradient(circle at top left, color-mix(in srgb, var(--theme-tone-blue) 6%, transparent), transparent 42%),
-    color-mix(in srgb, var(--theme-panel) 82%, transparent);
+  background: transparent;
   box-shadow: 0 8px 18px rgba(0, 0, 0, 0.14);
 }
 
@@ -4997,9 +4952,7 @@
   padding: 12px;
   border: 0;
   border-radius: 16px;
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--theme-text) 2%, transparent), color-mix(in srgb, var(--theme-text) 1%, transparent)),
-    color-mix(in srgb, var(--theme-input) 84%, transparent);
+  background: var(--theme-input);
   cursor: pointer;
   overflow: hidden;
   transition: transform 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
@@ -5046,8 +4999,7 @@
   min-height: 420px;
   border: 0;
   border-top: 1px solid var(--theme-border);
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--theme-panel) 96%, transparent), color-mix(in srgb, var(--theme-panel) 98%, transparent));
+  background: var(--km-panel);
   font-family: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
   font-size: 12.5px;
 }
@@ -5325,8 +5277,8 @@
 
 .primary-button {
   cursor: pointer;
-  background: linear-gradient(135deg, var(--theme-tone-blue), var(--theme-tone-blue));
-  color: var(--theme-text);
+  background: var(--km-brand);
+  color: var(--km-ink);
   font-weight: 800;
   box-shadow: 0 10px 24px rgba(96, 95, 255, 0.24);
 }
@@ -5363,7 +5315,7 @@
   padding: 18px;
   border-radius: 24px;
   border: 1px solid var(--theme-border);
-  background: linear-gradient(180deg, var(--theme-panel-soft), var(--theme-panel));
+  background: var(--km-panel);
   box-shadow: 0 30px 90px rgba(0, 0, 0, 0.42);
 }
 

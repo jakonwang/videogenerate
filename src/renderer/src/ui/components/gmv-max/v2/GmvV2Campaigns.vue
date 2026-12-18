@@ -9,6 +9,7 @@ import {
   ChevronDown,
   ChevronRight,
   CircleDot,
+  CirclePause,
   Clock3,
   ExternalLink,
   Hourglass,
@@ -39,6 +40,7 @@ const STATUS_ICON: Record<DiagnosisCode, any> = {
   healthy: CheckCircle2,
   learning: Hourglass,
   collecting: CircleDot,
+  paused: CirclePause,
 }
 
 type SortKey = 'status' | 'cost' | 'gmv' | 'roi' | 'utilization' | 'orders' | 'profit'

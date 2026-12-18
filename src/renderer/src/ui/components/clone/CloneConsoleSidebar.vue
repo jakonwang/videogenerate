@@ -35,7 +35,7 @@ withDefaults(
 
 .console-sidebar {
   padding: 14px;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--theme-panel) 98%, transparent), color-mix(in srgb, var(--theme-panel) 98%, transparent));
+  background: var(--km-panel);
 }
 
 .panel-head {

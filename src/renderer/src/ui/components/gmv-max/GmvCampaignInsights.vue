@@ -153,17 +153,17 @@ const actionTone = (category: string) => (category === "high_risk" ? "is-danger"
 
 .gci__legend { display: flex; justify-content: center; gap: 18px; font-size: 12px; color: var(--text-muted); }
 .gci__legend span { display: inline-flex; align-items: center; gap: 6px; }
-.gci__legend i.is-bar { width: 10px; height: 10px; border-radius: 2px; background: #14b8a6; }
-.gci__legend i.is-line { width: 16px; height: 2px; border-radius: 2px; background: #60a5fa; }
+.gci__legend i.is-bar { width: 10px; height: 10px; border-radius: 2px; background: var(--km-chart-1); }
+.gci__legend i.is-line { width: 16px; height: 2px; border-radius: 2px; background: var(--km-chart-2); }
 .gci__chart { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 10px; row-gap: 6px; flex: 1; }
 .gci__axis { display: flex; flex-direction: column; justify-content: space-between; font-size: 11px; color: var(--text-muted); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .gci__axis.is-right { text-align: left; }
 .gci__plot { position: relative; display: flex; align-items: flex-end; min-height: 150px; border-bottom: 1px solid color-mix(in srgb, var(--text-primary) 12%, transparent); background: linear-gradient(color-mix(in srgb, var(--text-primary) 7%, transparent) 1px, transparent 1px) 0 0 / 100% 50%; }
 .gci__col { flex: 1; height: 100%; display: flex; align-items: flex-end; justify-content: center; }
-.gci__col span { width: min(34px, 46%); border-radius: 4px 4px 0 0; background: linear-gradient(180deg, #2dd4bf, #0d9488); transition: height .25s; }
+.gci__col span { width: min(34px, 46%); border-radius: 4px 4px 0 0; background: var(--km-chart-1); transition: height .25s; }
 .gci__plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.gci__plot polyline { fill: none; stroke: #60a5fa; stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
-.gci__dot { position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; border: 2px solid #60a5fa; background: var(--d-surface, var(--theme-panel)); }
+.gci__plot polyline { fill: none; stroke: var(--km-chart-2); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.gci__dot { position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; border: 2px solid var(--km-chart-2); background: var(--d-surface, var(--theme-panel)); }
 .gci__dates { display: flex; font-size: 11px; color: var(--text-muted); }
 .gci__dates span { flex: 1; text-align: center; white-space: nowrap; }
 

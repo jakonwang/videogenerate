@@ -398,8 +398,8 @@ onBeforeUnmount(() => {
 .theme-option.is-active { border-color: var(--vg-accent); box-shadow: 0 0 0 3px var(--vg-accent-soft); }
 .theme-option__preview { position: relative; display: block; width: 100%; height: 92px; background: #090e18; border-bottom: 1px solid var(--theme-border); }
 .theme-option__preview i { position: absolute; display: block; }
-.theme-option__line { left: 10px; top: 12px; width: 48%; height: 8px; border-radius: 99px; background: #14b8a6; }
-.theme-option__dot { left: 10px; bottom: 10px; width: 14px; height: 14px; border-radius: 999px; background: #14b8a6; }
+.theme-option__line { left: 10px; top: 12px; width: 48%; height: 8px; border-radius: 99px; background: var(--km-chart-1); }
+.theme-option__dot { left: 10px; bottom: 10px; width: 14px; height: 14px; border-radius: 999px; background: var(--km-chart-1); }
 .theme-option__field { left: 30px; right: 10px; bottom: 10px; height: 22px; border-radius: 8px; background: #151827; }
 .theme-option--mono .theme-option__preview { background: #ffffff; }
 .theme-option--mono .theme-option__line { background: #171717; }
@@ -414,7 +414,7 @@ onBeforeUnmount(() => {
 .theme-option--light-orange .theme-option__preview { background: #f3f5fa; }
 .theme-option--light-blue .theme-option__line, .theme-option--light-blue .theme-option__dot { background: #2f6bed; }
 .theme-option--light-blue .theme-option__field { background: #eaf1fe; }
-.theme-option--light-violet .theme-option__line, .theme-option--light-violet .theme-option__dot { background: #7c3aed; }
+.theme-option--light-violet .theme-option__line, .theme-option--light-violet .theme-option__dot { background: var(--km-chart-3); }
 .theme-option--light-violet .theme-option__field { background: #f1eafe; }
 .theme-option--light-orange .theme-option__line, .theme-option--light-orange .theme-option__dot { background: #e8710a; }
 .theme-option--light-orange .theme-option__field { background: #fff1e3; }

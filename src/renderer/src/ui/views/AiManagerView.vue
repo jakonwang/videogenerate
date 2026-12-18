@@ -157,7 +157,7 @@ const dateTime = (at?: number) => (at ? new Date(at).toLocaleString([], { month:
 .aim__tab { position: relative; display: inline-flex; align-items: center; gap: 7px; height: 42px; padding: 0; border: 0; background: none; color: var(--theme-text-muted); font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; }
 .aim__tab:hover { color: var(--theme-text); }
 .aim__tab.is-active { color: var(--theme-text); font-weight: 700; }
-.aim__tab.is-active::after { content: ''; position: absolute; inset: auto 0 -1px; height: 2px; border-radius: 2px; background: var(--vg-accent); box-shadow: 0 0 10px var(--vg-accent); }
+.aim__tab.is-active::after { content: ''; position: absolute; inset: auto 0 -1px; height: 2px; border-radius: 2px; background: var(--vg-accent); box-shadow: none; }
 .aim__overview { display: flex; flex-direction: column; gap: 16px; }
 .aim__row { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 16px; align-items: stretch; }
 .aim__mini { display: flex; flex-direction: column; gap: 10px; }

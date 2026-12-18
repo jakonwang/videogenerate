@@ -351,8 +351,8 @@ const compareBest = computed(() => {
 .sa-layout { display: grid; grid-template-columns: minmax(0, 1fr) 230px; gap: 12px; align-items: start; }
 .sa-content { min-width: 0; }
 .sa-rank { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; }
-.sa-crown--1 { color: #f59e0b; } .sa-crown--2 { color: #cbd5e1; } .sa-crown--3 { color: #d97706; }
-.sa-chip-hot { color: #fbbf24; border-color: color-mix(in srgb, #fbbf24 40%, transparent); gap: 3px; }
+.sa-crown--1 { color: var(--km-chart-4); } .sa-crown--2 { color: var(--km-chart-5); } .sa-crown--3 { color: var(--km-chart-4); }
+.sa-chip-hot { color: var(--km-chart-4); border-color: color-mix(in srgb, var(--km-chart-4) 40%, transparent); gap: 3px; }
 .sa-added { min-width: 88px; }
 .sa-side { display: flex; flex-direction: column; gap: 10px; position: sticky; top: 0; }
 .sa-side__card { padding: 12px; }

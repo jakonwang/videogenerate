@@ -158,9 +158,9 @@ function save() {
 .lt-conclusions { display: flex; gap: 8px; flex-wrap: wrap; }
 .lt-conclusion { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--theme-border); background: transparent; color: var(--theme-text-secondary); cursor: pointer; font-size: 12px; font-family: inherit; }
 .lt-conclusion.is-active { border-color: var(--theme-accent); color: var(--theme-text); background: color-mix(in srgb, var(--theme-accent) 14%, transparent); }
-.lt-conclusion--eliminate.is-active { border-color: #f87171; background: color-mix(in srgb, #f87171 14%, transparent); }
-.lt-conclusion--observe.is-active { border-color: #60a5fa; background: color-mix(in srgb, #60a5fa 14%, transparent); }
-.lt-conclusion--potential.is-active { border-color: #fbbf24; background: color-mix(in srgb, #fbbf24 14%, transparent); }
+.lt-conclusion--eliminate.is-active { border-color: var(--km-danger); background: color-mix(in srgb, var(--km-danger) 14%, transparent); }
+.lt-conclusion--observe.is-active { border-color: var(--km-chart-2); background: color-mix(in srgb, var(--km-chart-2) 14%, transparent); }
+.lt-conclusion--potential.is-active { border-color: var(--km-chart-4); background: color-mix(in srgb, var(--km-chart-4) 14%, transparent); }
 .lt-suggest { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; margin-top: 4px; }
-.lt-errors { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #f87171; }
+.lt-errors { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--km-danger); }
 </style>

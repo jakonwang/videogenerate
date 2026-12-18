@@ -180,15 +180,15 @@ onMounted(() => {
 .toolbox__chip:hover { border-color: color-mix(in srgb, var(--tone) 45%, transparent); color: var(--theme-text); }
 
 .toolbox__panels { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; }
-.toolbox__panel { position: relative; display: flex; flex-direction: column; grid-column: span 2; min-width: 0; overflow: hidden; border: 1px solid var(--theme-border); border-radius: 16px; background: radial-gradient(420px 190px at 100% 0, color-mix(in srgb, var(--tone) 13%, transparent), transparent 72%), var(--theme-panel); }
-.toolbox__panel::before { content: ''; position: absolute; inset: 0 0 auto; height: 1px; background: linear-gradient(90deg, transparent 10%, color-mix(in srgb, var(--tone) 60%, transparent) 78%, transparent); }
+.toolbox__panel { position: relative; display: flex; flex-direction: column; grid-column: span 2; min-width: 0; overflow: hidden; border: 1px solid var(--theme-border); border-radius: 16px; background: transparent; }
+.toolbox__panel::before { content: ''; position: absolute; inset: 0 0 auto; height: 1px; background: var(--tone); }
 .toolbox__panel--operations, .toolbox__panel:only-child { grid-column: 1 / -1; }
 
 .toolbox__panel-head { position: relative; display: flex; align-items: center; gap: 13px; min-height: 96px; padding: 16px 20px; }
 .toolbox__art { position: absolute; top: 0; right: 6px; width: 200px; height: 96px; color: var(--tone); opacity: .5; pointer-events: none; -webkit-mask-image: linear-gradient(90deg, transparent 12%, #000 72%); mask-image: linear-gradient(90deg, transparent 12%, #000 72%); transition: opacity .25s; }
 .toolbox__art-fill { fill: color-mix(in srgb, var(--tone) 12%, var(--theme-panel)); }
 .toolbox__panel:hover .toolbox__art { opacity: .85; }
-.toolbox__panel-icon { position: relative; display: grid; place-items: center; width: 42px; height: 42px; flex-shrink: 0; border: 1px solid color-mix(in srgb, var(--tone) 38%, transparent); border-radius: 12px; background: linear-gradient(160deg, color-mix(in srgb, var(--tone) 30%, var(--theme-panel)), color-mix(in srgb, var(--tone) 8%, var(--theme-panel))); box-shadow: inset 0 1px 0 rgb(255 255 255 / .1), 0 6px 18px -8px color-mix(in srgb, var(--tone) 60%, transparent); color: var(--tone); }
+.toolbox__panel-icon { position: relative; display: grid; place-items: center; width: 42px; height: 42px; flex-shrink: 0; border: 1px solid color-mix(in srgb, var(--tone) 38%, transparent); border-radius: 12px; background: var(--km-panel); box-shadow: inset 0 1px 0 rgb(255 255 255 / .1); color: var(--tone); }
 .toolbox__panel-text { position: relative; min-width: 0; }
 .toolbox__panel-text h2 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: .01em; color: var(--theme-text); }
 .toolbox__panel-text p { margin: 3px 0 0; font-size: 12px; color: var(--theme-text-muted); }

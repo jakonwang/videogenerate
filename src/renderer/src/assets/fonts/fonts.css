@@ -1,0 +1,22 @@
+/*
+ * 软件自带字体（都是 SIL Open Font License，可随软件分发）：
+ * - KM Latin = Open Sans 可变字重：英文、数字、越南文等拉丁字母；数字宽而饱满
+ * - KM SC    = 思源黑体 Noto Sans SC 可变字重：中文（100～900 任意粗细）
+ * 字体栈见 styles.css 的 --app-font-sans；拉丁字母先走 KM Latin，其余落到 KM SC。
+ */
+@font-face {
+  font-family: 'KM Latin';
+  src: url('./OpenSans-VF.woff2') format('woff2-variations'), url('./OpenSans-VF.woff2') format('woff2');
+  font-weight: 300 800;
+  font-stretch: 75% 100%;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-024F, U+0259, U+0300-036F, U+1E00-1EFF, U+2000-206F, U+20A0-20CF, U+2100-218F, U+2190-21FF;
+}
+@font-face {
+  font-family: 'KM SC';
+  src: url('./NotoSansSC-VF.woff2') format('woff2-variations'), url('./NotoSansSC-VF.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}

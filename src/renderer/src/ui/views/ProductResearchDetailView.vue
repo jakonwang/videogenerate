@@ -137,7 +137,7 @@ onMounted(async () => {
 .prd-detail__sep { color: var(--theme-divider); }
 .prd-detail__actions { display: inline-flex; align-items: center; gap: 8px; }
 .prd-detail__saved { font-size: 11px; color: var(--theme-text-muted); }
-.prd-detail__saved.is-dirty { color: #fbbf24; }
+.prd-detail__saved.is-dirty { color: var(--km-chart-4); }
 .nowrap { white-space: nowrap; }
 
 .prd-stepper { display: flex; align-items: center; gap: 4px; }

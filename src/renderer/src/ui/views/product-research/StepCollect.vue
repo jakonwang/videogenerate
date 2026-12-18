@@ -553,7 +553,7 @@ const market = computed(() => marketOf(scheme.value?.market))
 .sc-settings__go { display: flex; flex-direction: column; align-items: stretch; gap: 8px; min-width: 200px; }
 .sc-start { height: 46px; font-size: 16px; }
 .sc-settings__hint { display: inline-flex; align-items: flex-start; gap: 5px; font-size: 11px; color: var(--theme-text-muted); line-height: 1.4; max-width: 220px; }
-.sc-settings__hint.is-warn { color: #fbbf24; }
+.sc-settings__hint.is-warn { color: var(--km-chart-4); }
 .sc-err { display: inline-block; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
 .sc-search { width: 200px; }
 .sc-filter { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 10px 12px; margin-bottom: 10px; border-radius: 8px; background: var(--theme-panel-soft); border: 1px solid var(--theme-border); font-size: 12px; color: var(--theme-text-secondary); }

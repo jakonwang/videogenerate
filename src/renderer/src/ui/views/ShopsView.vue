@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { AlertTriangle, ArrowDownRight, ArrowUpRight, Bell, Building2, CheckCircle2, ChevronRight, LoaderCircle, RefreshCcw } from 'lucide-vue-next'
+import { AlertTriangle, ArrowDownRight, ArrowUpRight, Bell, Building2, CheckCircle2, ChevronRight, ClipboardList, Coins, LoaderCircle, RefreshCcw, TrendingUp, User } from 'lucide-vue-next'
 import { usePageLoader } from '@/lib/pageCache'
 import UiSkeleton from '@/ui/components/UiSkeleton.vue'
 import type { ShopCard, ShopsOverview, SiSyncProgress, SiSyncStage } from '../../../../shared/sellerInventory'
@@ -225,20 +225,20 @@ onBeforeUnmount(() => clearInterval(clock))
       <template v-else-if="overview">
         <section class="shops-sum" data-testid="shops-totals">
           <div class="shops-sum__item shops-sum__item--lead">
-            <span class="shops-sum__label">{{ t('shops.total.todayGmv') }}</span>
+            <span class="shops-sum__label"><Coins :size="20" class="shops-sum__icon" />{{ t('shops.total.todayGmv') }}</span>
             <strong class="shops-sum__value">{{ totalMoney(overview.total.todayGmv, false) }}</strong>
             <small>{{ t('shops.vsYesterday', { value: totalMoney(overview.total.yesterdayGmv) }) }}</small>
           </div>
           <div class="shops-sum__item">
-            <span class="shops-sum__label">{{ t('shops.total.todayOrders') }}</span>
+            <span class="shops-sum__label"><ClipboardList :size="20" class="shops-sum__icon" />{{ t('shops.total.todayOrders') }}</span>
             <strong class="shops-sum__value">{{ fmtNumber(overview.total.todayOrders, locale) }}</strong>
           </div>
           <div class="shops-sum__item">
-            <span class="shops-sum__label">{{ t('shops.total.todayVisitors') }}</span>
+            <span class="shops-sum__label"><User :size="20" class="shops-sum__icon" />{{ t('shops.total.todayVisitors') }}</span>
             <strong class="shops-sum__value">{{ fmtNumber(overview.total.todayVisitors, locale) }}</strong>
           </div>
           <div class="shops-sum__item">
-            <span class="shops-sum__label">{{ t('shops.total.gmv7') }}</span>
+            <span class="shops-sum__label"><TrendingUp :size="20" class="shops-sum__icon" />{{ t('shops.total.gmv7') }}</span>
             <strong class="shops-sum__value">{{ totalMoney(overview.total.gmv7, false) }}</strong>
             <small v-if="change(overview.total.gmv7, overview.total.gmvPrev7) !== undefined" class="shops-chg" :class="trend(overview.total.gmv7, overview.total.gmvPrev7)">
               <ArrowUpRight v-if="trend(overview.total.gmv7, overview.total.gmvPrev7) === 'up'" :size="12" /><ArrowDownRight v-else-if="trend(overview.total.gmv7, overview.total.gmvPrev7) === 'down'" :size="12" />{{ fmtChange(change(overview.total.gmv7, overview.total.gmvPrev7)) }} <span>{{ t('shops.vsPrevPeriod') }}</span>
@@ -322,37 +322,20 @@ onBeforeUnmount(() => clearInterval(clock))
 .shops-view__note { font-size: 11.5px; line-height: 1.6; margin: 0; color: var(--theme-text-muted); }
 .shops-view__notice > span { flex: 1; white-space: pre-line; }
 
-.shops-sum { display: grid; grid-template-columns: 1.3fr repeat(3, 1fr); gap: 14px; }
-/* Colored tiles, same as the KPI strip on the home page. */
-.shops-sum__item {
-  --tone: #14b8a6;
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 4px;
-  min-width: 0;
-  padding: 16px 20px;
-  overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--tone) 55%, transparent);
-  border-radius: 14px;
-  background:
-    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--tone) calc(55% * var(--tile-scale, 1)), transparent), transparent 60%),
-    linear-gradient(135deg, color-mix(in srgb, var(--tone) calc(42% * var(--tile-scale, 1)), var(--theme-panel)), color-mix(in srgb, var(--tone) calc(14% * var(--tile-scale, 1)), var(--theme-panel)));
-  box-shadow: 0 10px 30px color-mix(in srgb, var(--tone) 20%, transparent), inset 0 1px 0 color-mix(in srgb, #fff 18%, transparent);
-  color: var(--tile-ink);
-}
-.shops-sum__item:nth-child(1) { --tone: #8b5cf6; }
-.shops-sum__item:nth-child(2) { --tone: #14b8a6; }
-.shops-sum__item:nth-child(3) { --tone: #3b82f6; }
-.shops-sum__item:nth-child(4) { --tone: #f97316; }
-.shops-sum__label { font-size: 12.5px; color: color-mix(in srgb, var(--tile-ink) 80%, transparent); }
-.shops-sum__value { font-size: 24px; font-weight: 800; line-height: 1.2; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.shops-sum__item--lead .shops-sum__value { font-size: 28px; }
-.shops-sum__item small { font-size: 12px; color: color-mix(in srgb, var(--tile-ink) 72%, transparent); }
-.shops-sum .shops-chg.up { color: var(--tile-up, #6ee7b7) !important; }
-.shops-sum .shops-chg.down { color: var(--tile-down, #fca5a5) !important; }
-.shops-sum .shops-chg > span { color: color-mix(in srgb, var(--tile-ink) 65%, transparent); }
+/* 统计卡：全系统统一规范（变量见 design-system/theme-flat.css 的 --stat-*） */
+.shops-sum { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.shops-sum__item { --tone: var(--stat-c-green); display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 18px 20px; border: 1px solid var(--stat-border); border-radius: 14px; background: var(--stat-bg); box-shadow: var(--stat-shadow); color: var(--stat-text); }
+.shops-sum__item:nth-child(1) { --tone: var(--stat-c-green); }
+.shops-sum__item:nth-child(2) { --tone: var(--stat-c-violet); }
+.shops-sum__item:nth-child(3) { --tone: var(--stat-c-violet); }
+.shops-sum__item:nth-child(4) { --tone: var(--stat-c-green); }
+.shops-sum__icon { flex: none; color: var(--tone); }
+.shops-sum__label { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 500; color: var(--stat-muted); white-space: nowrap; }
+.shops-sum__value { font-size: clamp(24px, 2vw, 32px); font-weight: 650; line-height: 1.2; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.shops-sum__item small { display: inline-flex; align-items: center; gap: 3px; font-size: 13px; color: var(--stat-muted); }
+.shops-sum .shops-chg.up { color: var(--stat-up) !important; font-weight: 650; }
+.shops-sum .shops-chg.down { color: var(--stat-down) !important; font-weight: 650; }
+.shops-sum .shops-chg > span { margin-left: 4px; font-weight: 400; color: var(--stat-muted); }
 
 .shops-chg { display: inline-flex; align-items: center; gap: 2px; font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .shops-chg > span { font-weight: 400; color: var(--theme-text-muted); margin-left: 2px; }
@@ -365,7 +348,7 @@ onBeforeUnmount(() => clearInterval(clock))
 .shop-biz:hover { border-color: color-mix(in srgb, var(--vg-accent) 45%, var(--theme-border)); box-shadow: 0 6px 24px rgba(0, 0, 0, .18); }
 .shop-biz:hover .shop-biz__chevron { color: var(--vg-accent); transform: translateX(2px); }
 .shop-biz__head { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.shop-biz__avatar { width: 36px; height: 36px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 14px; font-weight: 800; background: linear-gradient(145deg, color-mix(in srgb, var(--vg-accent) 55%, var(--theme-panel)), color-mix(in srgb, var(--vg-accent) 16%, var(--theme-panel))); border: 1px solid color-mix(in srgb, var(--vg-accent) 45%, transparent); color: #fff; }
+.shop-biz__avatar { width: 36px; height: 36px; border-radius: var(--km-radius-md); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 14px; font-weight: 600; background: var(--km-selected); color: var(--km-brand); }
 .shop-biz__name { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .shop-biz__name strong { font-size: 15px; font-weight: 800; letter-spacing: .01em; }
 .shop-biz__chevron { color: var(--theme-text-muted); transition: transform .15s, color .15s; flex-shrink: 0; }
@@ -379,7 +362,7 @@ onBeforeUnmount(() => clearInterval(clock))
 .shop-biz__gmv { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1.15; white-space: nowrap; }
 .shop-biz__vs { font-size: 11.5px; color: var(--theme-text-muted); }
 .shop-biz__spark { width: 100%; height: 44px; overflow: visible; }
-.shop-biz__spark-line { fill: none; stroke: var(--vg-accent); stroke-width: 2; filter: drop-shadow(0 0 4px color-mix(in srgb, var(--vg-accent) 60%, transparent)); stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.shop-biz__spark-line { fill: none; stroke: color-mix(in srgb, var(--km-chart-1) 70%, var(--km-muted)); stroke-width: 1.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .shop-biz__facts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 0; padding: 12px 0; border-top: 1px solid var(--theme-divider); }
 .shop-biz__facts > div { min-width: 0; padding: 0 10px; border-left: 1px solid var(--theme-divider); }
 .shop-biz__facts > div:first-child { padding-left: 0; border-left: 0; }

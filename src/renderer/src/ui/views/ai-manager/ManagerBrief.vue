@@ -87,16 +87,6 @@ const dateTime = (at?: number) => (at ? new Date(at).toLocaleString([], { month:
         </li>
       </ol>
       <p v-else class="vg-muted aim-brief__note">{{ settings.enabled ? t('aiManager.timeline.none', { hour: settings.hour }) : t('aiManager.timeline.off') }}</p>
-      <svg class="aim-brief__art" viewBox="0 0 200 150" aria-hidden="true">
-        <defs>
-          <linearGradient id="aim-arrow" x1="0" x2="1" y1="1" y2="0"><stop offset="0" stop-color="currentColor" stop-opacity="0" /><stop offset=".55" stop-color="currentColor" stop-opacity=".55" /><stop offset="1" stop-color="currentColor" stop-opacity=".95" /></linearGradient>
-          <filter id="aim-glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="4" /></filter>
-        </defs>
-        <g opacity=".22" fill="currentColor"><rect x="70" y="92" width="14" height="40" rx="2" /><rect x="92" y="78" width="14" height="54" rx="2" /><rect x="114" y="86" width="14" height="46" rx="2" /><rect x="136" y="62" width="14" height="70" rx="2" /></g>
-        <path d="M8 128 C60 126 90 110 118 86 S160 46 180 24" fill="none" stroke="url(#aim-arrow)" stroke-width="9" stroke-linecap="round" filter="url(#aim-glow)" />
-        <path d="M8 128 C60 126 90 110 118 86 S160 46 180 24" fill="none" stroke="url(#aim-arrow)" stroke-width="5" stroke-linecap="round" />
-        <path d="M160 18 L188 14 L184 42 Z" fill="currentColor" opacity=".9" />
-      </svg>
     </div>
   </div>
 </template>
@@ -118,7 +108,7 @@ const dateTime = (at?: number) => (at ? new Date(at).toLocaleString([], { month:
 .aim-ring { position: relative; width: 104px; height: 104px; }
 .aim-ring svg { width: 104px; height: 104px; transform: rotate(-90deg); }
 .aim-ring__track { stroke: color-mix(in srgb, var(--theme-text) 8%, transparent); }
-.aim-ring__fill { stroke: var(--vg-accent); filter: drop-shadow(0 0 6px color-mix(in srgb, var(--vg-accent) 70%, transparent)); transition: stroke-dashoffset .6s ease; }
+.aim-ring__fill { stroke: var(--vg-accent);  transition: stroke-dashoffset .6s ease; }
 .aim-ring > div { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
 .aim-ring b { font-size: 30px; font-weight: 800; line-height: 1; color: var(--theme-text); }
 .aim-ring small { margin-top: 4px; font-size: 11.5px; color: var(--theme-text-muted); }
@@ -140,14 +130,12 @@ const dateTime = (at?: number) => (at ? new Date(at).toLocaleString([], { month:
 .aim-brief__rail { position: relative; }
 .aim-brief__rail::before { content: ''; position: absolute; left: 8px; top: 0; bottom: -10px; width: 1px; background: var(--theme-divider); }
 .aim-brief__timeline li:last-child .aim-brief__rail::before { display: none; }
-.aim-brief__rail i { position: absolute; top: 7px; left: 4px; width: 9px; height: 9px; border-radius: 50%; background: var(--vg-accent); box-shadow: 0 0 8px var(--vg-accent); }
+.aim-brief__rail i { position: absolute; top: 7px; left: 4px; width: 9px; height: 9px; border-radius: 50%; background: var(--km-brand); }
 .aim-brief__timeline li.is-failed .aim-brief__rail i { background: var(--vg-red); box-shadow: none; }
 .aim-brief__timeline li.is-running .aim-brief__rail i, .aim-brief__timeline li.is-alert .aim-brief__rail i { background: var(--vg-amber, #f59e0b); box-shadow: none; }
 .aim-brief__timeline li.is-check .aim-brief__rail i { background: var(--theme-border-control); box-shadow: none; }
-.aim-brief__art { position: absolute; right: 14px; bottom: 10px; width: 170px; height: 128px; color: var(--vg-accent); pointer-events: none; }
 @media (max-width: 760px) {
   .aim-brief__top.has-health { grid-template-columns: minmax(0, 1fr); }
   .aim-brief__timeline { max-width: none; }
-  .aim-brief__art { display: none; }
 }
 </style>

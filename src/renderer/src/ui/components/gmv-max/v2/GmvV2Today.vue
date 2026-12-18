@@ -9,6 +9,7 @@ import {
   ChevronDown,
   ChevronRight,
   CircleDot,
+  CirclePause,
   Clock3,
   ExternalLink,
   GraduationCap,
@@ -37,7 +38,6 @@ import { usePageLoader } from '@/lib/pageCache'
 import GmvV2Lesson from './GmvV2Lesson.vue'
 import UiSkeleton from '../../UiSkeleton.vue'
 import GmvV2LineChart from './GmvV2LineChart.vue'
-import GmvV2Sparkline from './GmvV2Sparkline.vue'
 import './gmv-v2-viz.css'
 import {
   CODE_ORDER,
@@ -92,6 +92,7 @@ const STATUS_ICON: Record<DiagnosisCode, any> = {
   healthy: CheckCircle2,
   learning: Hourglass,
   collecting: CircleDot,
+  paused: CirclePause,
 }
 
 /** 选「全部店铺」时没有统一币种，用第一个店的市场货币 */
@@ -460,18 +461,16 @@ onMounted(load)
       <section v-if="!simple" class="dash-tiles" :aria-label="t('gmvV2.dash.kpiAria')">
         <article v-for="tile in tiles" :key="tile.key" class="dash-tile" :class="[`dash-tile--${tile.key}`, { 'dash-tile--hero': tile.key === 'profit' }]" :data-testid="`gmv-v2-tile-${tile.key}`">
           <div class="dash-tile__top">
-            <span class="dash-tile__icon"><component :is="TILE_ICON[tile.key] || Layers" :size="22" /></span>
             <div class="dash-tile__copy">
-              <span class="dash-tile__label">{{ tile.label }}</span>
+              <span class="dash-tile__label"><component :is="TILE_ICON[tile.key] || Layers" :size="20" class="dash-tile__icon" />{{ tile.label }}</span>
               <span class="dash-tile__value" :style="{ '--chars': textUnits(tile.value) }" :title="tile.value" :class="{ 'is-negative': tile.key === 'profit' && (workspace.summary.profit7d ?? 0) < 0 }">{{ tile.value }}</span>
               <span v-if="tile.sub" class="dash-tile__sub">{{ tile.sub }}</span>
               <span v-if="tile.delta !== null" class="dash-delta" :class="`gvt-${deltaTone(tile)}`">
-                <b>{{ Math.abs(tile.delta) < 0.005 ? '–' : tile.delta > 0 ? '▲ +' : '▼ -' }}{{ Math.abs(tile.delta) < 0.005 ? '' : percent(Math.abs(tile.delta)) }}</b>
+                <b>{{ Math.abs(tile.delta) < 0.005 ? '–' : tile.delta > 0 ? '↑ ' : '↓ ' }}{{ Math.abs(tile.delta) < 0.005 ? '' : percent(Math.abs(tile.delta)) }}</b>
                 <small>{{ t('gmvV2.dash.vsPrev') }}</small>
               </span>
             </div>
           </div>
-          <GmvV2Sparkline v-if="tile.series.length > 1 && (tile.key === 'profit' || tile.key === 'roi')" class="dash-tile__spark" :values="tile.series" :reference="tile.reference" :label="t('gmvV2.dash.sparkAria', { name: tile.label })" fluid area :height="34" />
           <small v-if="tile.note" class="dash-tile__note">{{ tile.note }}</small>
         </article>
       </section>
@@ -688,34 +687,27 @@ onMounted(load)
 .dash-setup__how { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; }
 
 /* KPI tiles */
-.dash-tiles { display: grid; grid-template-columns: minmax(0, 1.5fr) repeat(4, minmax(0, 1fr)); gap: 14px; }
-.dash-tile--hero .dash-tile__value { font-size: min(32px, calc(100cqi / (var(--chars, 8) * 0.66))); }
-.dash-tile--hero .dash-tile__icon { width: 58px; height: 58px; }
+.dash-tiles { display: grid; grid-template-columns: minmax(0, 1.3fr) repeat(4, minmax(0, 1fr)); gap: 16px; }
+/* 统计卡：全系统统一规范（变量见 design-system/theme-flat.css 的 --stat-*） */
 @container (max-width: 800px) { .dash-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @container (max-width: 600px) { .dash-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-/* 指标卡：深色玻璃卡 + 淡彩光边，左边彩色图标块，底部同色走势（青绿 / 紫 / 蓝 / 金 / 青） */
-.dash-tile { --tone: #14b8a6; --series-1: color-mix(in srgb, var(--tone) 78%, #fff); position: relative; display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 14px 16px 10px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--tone) 55%, transparent); border-radius: 14px; background: radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--tone) calc(55% * var(--tile-scale, 1)), transparent), transparent 60%), linear-gradient(135deg, color-mix(in srgb, var(--tone) calc(42% * var(--tile-scale, 1)), var(--theme-panel)), color-mix(in srgb, var(--tone) calc(14% * var(--tile-scale, 1)), var(--theme-panel))); box-shadow: 0 10px 30px color-mix(in srgb, var(--tone) 22%, transparent), inset 0 1px 0 color-mix(in srgb, #fff 18%, transparent); }
-.dash-tile--gmv { --tone: #8b5cf6; }
-.dash-tile--spend { --tone: #3b82f6; }
-.dash-tile--roi { --tone: #f97316; }
-.dash-tile--credit { --tone: #14b8a6; }
-.dash-tile__top { display: flex; align-items: flex-start; gap: 14px; min-width: 0; }
-.dash-tile__icon { display: inline-flex; align-items: center; justify-content: center; width: 46px; height: 46px; flex-shrink: 0; border-radius: 12px; background: color-mix(in srgb, var(--tone) var(--tile-icon-tone, 0%), rgb(255 255 255 / .16)); border: 1px solid color-mix(in srgb, #fff 22%, transparent); color: #fff; box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 25%, transparent); }
-.dash-tile__copy { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; container-type: inline-size; }
-.dash-tile__label { font-size: 13px; line-height: 1.3; color: color-mix(in srgb, var(--tile-ink) 82%, transparent); }
+.dash-tile { --tone: var(--stat-c-green); display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 18px 20px; border: 1px solid var(--stat-border); border-radius: 14px; background: var(--stat-bg); box-shadow: var(--stat-shadow); }
+.dash-tile--gmv { --tone: var(--stat-c-violet); }
+.dash-tile--spend { --tone: var(--stat-c-blue); }
+.dash-tile--roi { --tone: var(--stat-c-amber); }
+.dash-tile--credit { --tone: var(--stat-c-green); }
+.dash-tile__top { display: flex; min-width: 0; }
+.dash-tile__icon { flex: none; color: var(--tone); }
+.dash-tile__copy { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; container-type: inline-size; }
+.dash-tile__label { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 500; line-height: 1.3; color: var(--stat-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* 数字按卡片宽度缩小字号，保证整个数字都显示（一个数字约 0.6em 宽） */
-.dash-tile__value { font-size: min(24px, calc(100cqi / (var(--chars, 8) * 0.66))); font-weight: 800; letter-spacing: -.01em; line-height: 1.15; color: var(--tile-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.dash-tile__value.is-negative { color: var(--tile-ink); }
-.dash-tile__sub { font-size: 12px; color: color-mix(in srgb, var(--tile-ink) 72%, transparent); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.dash-tile__spark { margin: 0 -4px; }
-/* 走势线跟卡片同色（图表组件自带的系列色是蓝的） */
-.dash-tile :deep(.spark__path) { stroke: color-mix(in srgb, #fff 85%, var(--tone)); stroke-width: 2; }
-.dash-tile :deep(.spark__area) { fill: #fff; opacity: .14; }
-.dash-tile :deep(.spark__dot) { fill: color-mix(in srgb, var(--tone) 80%, #fff); }
-.dash-tile .dash-delta b { font-weight: 700; color: color-mix(in srgb, var(--tile-ink) 85%, transparent); }
-.dash-tile .dash-delta small, .dash-tile .dash-tile__note { color: color-mix(in srgb, var(--tile-ink) 72%, transparent); }
-.dash-tile .dash-delta.gvt-good b { color: var(--tile-up, #6ee7b7); }
-.dash-tile .dash-delta.gvt-critical b { color: var(--tile-down, #fca5a5); }
+.dash-tile__value { font-size: min(32px, calc(100cqi / (var(--chars, 8) * 0.64))); font-weight: 650; letter-spacing: -.01em; line-height: 1.2; color: var(--stat-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dash-tile__value.is-negative { color: var(--stat-down); }
+.dash-tile__sub { font-size: 13px; color: var(--stat-muted); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dash-tile .dash-delta b { font-weight: 650; color: var(--stat-muted); }
+.dash-tile .dash-delta small, .dash-tile .dash-tile__note { font-size: 13px; color: var(--stat-muted); }
+.dash-tile .dash-delta.gvt-good b { color: var(--stat-up); }
+.dash-tile .dash-delta.gvt-critical b { color: var(--stat-down); }
 .dash-tile__foot { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
 .dash-tile__note { font-size: 11.5px; color: var(--text-muted); }
 .dash-delta { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; color: var(--text-secondary); white-space: nowrap; }
@@ -742,7 +734,7 @@ onMounted(load)
 .dash-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .dash-chip { height: 26px; padding: 0 12px; border: 1px solid var(--theme-border); border-radius: 8px; background: none; color: var(--text-secondary); font: inherit; font-size: 12px; white-space: nowrap; cursor: pointer; }
 .dash-chip:hover { color: var(--text-primary); }
-.dash-chip.is-active { border-color: transparent; background: var(--vg-accent); color: var(--theme-on-accent-bright); font-weight: 700; }
+.dash-chip.is-active { border-color: color-mix(in srgb, var(--km-brand) 45%, transparent); background: var(--km-selected); color: var(--km-brand); font-weight: 600; }
 .dash-ring-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }
 .dash-ring { position: relative; flex: none; width: 132px; aspect-ratio: 1; border-radius: 50%; }
 .dash-ring > div { position: absolute; inset: 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 50%; background: var(--theme-panel); }
@@ -753,16 +745,16 @@ onMounted(load)
 .dash-ring-wrap .dash-statusrow i { width: 9px; height: 9px; border-radius: 50%; }
 .dash-ring-wrap .dash-statusrow small { text-align: right; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .dash-health { display: flex; align-items: center; gap: 16px; }
-.dash-gauge { --tone: #34d399; position: relative; flex: none; width: 96px; aspect-ratio: 1; border-radius: 50%; background: conic-gradient(var(--tone) calc(var(--share) * 100%), color-mix(in srgb, var(--text-primary) 8%, transparent) 0); }
-.dash-gauge.is-warning { --tone: #fbbf24; }
-.dash-gauge.is-critical { --tone: #f87171; }
+.dash-gauge { --tone: var(--km-chart-1); position: relative; flex: none; width: 96px; aspect-ratio: 1; border-radius: 50%; background: conic-gradient(var(--tone) calc(var(--share) * 100%), color-mix(in srgb, var(--text-primary) 8%, transparent) 0); }
+.dash-gauge.is-warning { --tone: var(--km-chart-4); }
+.dash-gauge.is-critical { --tone: var(--km-danger); }
 .dash-gauge > div { position: absolute; inset: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 50%; background: var(--theme-panel); }
 .dash-gauge b { font-size: 22px; font-weight: 800; line-height: 1.1; color: var(--tone); font-variant-numeric: tabular-nums; }
 .dash-gauge small { font-size: 11.5px; color: var(--tone); }
 .dash-checks { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; font-size: 12.5px; color: var(--text-primary); }
 .dash-checks li { display: flex; align-items: flex-start; gap: 7px; line-height: 1.4; }
-.dash-checks svg { flex: none; margin-top: 1px; color: #34d399; }
-.dash-checks .is-bad svg { color: #fbbf24; }
+.dash-checks svg { flex: none; margin-top: 1px; color: var(--km-chart-1); }
+.dash-checks .is-bad svg { color: var(--km-chart-4); }
 .dash-card { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .dash-card__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .dash-card__head h3 { margin: 0; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; color: var(--text-primary); }
@@ -849,11 +841,11 @@ onMounted(load)
 .sim-start__store { font-weight: 600; font-size: 13px; min-width: 100px; }
 .sim-start__preview { font-size: 12px; color: var(--text-muted); }
 .sim-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.sim-kpi { display: flex; flex-direction: column; gap: 6px; padding: 16px 18px; border: 1px solid var(--theme-border); border-radius: var(--vg-radius); background: var(--surface-1); min-width: 0; }
-.sim-kpi__label { font-size: 13.5px; font-weight: 600; color: var(--text-secondary); }
-.sim-kpi strong { font-size: 28px; font-weight: 700; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.sim-kpi { display: flex; flex-direction: column; gap: 6px; padding: 18px 20px; border: 1px solid var(--stat-border); border-radius: 14px; background: var(--stat-bg); box-shadow: var(--stat-shadow); min-width: 0; }
+.sim-kpi__label { font-size: 14px; font-weight: 500; color: var(--stat-muted); }
+.sim-kpi strong { font-size: 32px; font-weight: 650; line-height: 1.2; color: var(--stat-text); font-variant-numeric: tabular-nums; }
 .sim-kpi strong.is-negative::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 8px; border-radius: 50%; background: var(--status-critical); vertical-align: middle; }
-.sim-kpi small { font-size: 12.5px; line-height: 1.5; color: var(--text-muted); }
+.sim-kpi small { font-size: 13px; line-height: 1.5; color: var(--stat-muted); }
 .sim-kpi .dash-delta { align-self: flex-start; }
 .sim-tasks { display: flex; flex-direction: column; gap: 12px; }
 .sim-tasks__head h3 { margin: 0; font-size: 16px; color: var(--text-primary); }

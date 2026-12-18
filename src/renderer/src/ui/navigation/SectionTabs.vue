@@ -57,7 +57,7 @@ watch(() => route.path, (path) => rememberSectionTab(path), { immediate: true })
 }
 .section-tabs__item:hover { color: var(--theme-text); }
 .section-tabs__item.is-active { color: var(--theme-text); font-weight: 600; }
-.section-tabs__item.is-active::after { content: ''; position: absolute; inset: auto 0 -1px; height: 2px; border-radius: 2px; background: var(--theme-accent); box-shadow: 0 0 12px color-mix(in srgb, var(--theme-accent) 60%, transparent); }
+.section-tabs__item.is-active::after { content: ''; position: absolute; inset: auto 0 -1px; height: 2px; border-radius: 2px; background: var(--theme-accent); box-shadow: none; }
 .section-tabs__item:focus-visible { outline: 2px solid var(--vg-accent-line); outline-offset: -4px; border-radius: 4px; }
 @media (max-width: 1180px) { .section-tabs { gap: 18px; } .section-tabs__item { font-size: 13px; } }
 </style>

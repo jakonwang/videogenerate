@@ -1080,7 +1080,7 @@ onBeforeUnmount(() => {
 }
 
 .hero-primary-button {
-  background: linear-gradient(135deg, var(--theme-tone-violet), var(--theme-tone-blue));
+  background: var(--km-brand);
   color: var(--theme-text);
   box-shadow: 0 18px 38px rgba(100, 92, 255, 0.24);
 }
@@ -1168,7 +1168,7 @@ onBeforeUnmount(() => {
   grid-template-rows: auto minmax(0, 1fr) auto;
   border: 1px solid var(--theme-border);
   border-radius: 24px;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--theme-panel) 98%, transparent), color-mix(in srgb, var(--theme-panel) 98%, transparent));
+  background: var(--km-panel);
   box-shadow: 0 28px 70px rgba(3, 8, 18, 0.42);
   overflow: hidden;
 }
@@ -1237,10 +1237,10 @@ onBeforeUnmount(() => {
   display: grid;
   place-items: center;
   border-radius: 16px;
-  background: linear-gradient(135deg, color-mix(in srgb, var(--theme-tone-red) 22%, transparent), color-mix(in srgb, var(--theme-tone-amber) 18%, transparent));
+  background: transparent;
   color: var(--theme-tone-red);
   border: 1px solid color-mix(in srgb, var(--theme-tone-red) 22%, transparent);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  box-shadow: none;
 }
 
 .delete-dialog__content {
@@ -1271,8 +1271,8 @@ onBeforeUnmount(() => {
 .editor-card {
   border: 1px solid var(--theme-border);
   border-radius: 22px;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--theme-panel) 98%, transparent), color-mix(in srgb, var(--theme-panel) 98%, transparent));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  background: var(--km-panel);
+  box-shadow: none;
 }
 
 .list-stage {

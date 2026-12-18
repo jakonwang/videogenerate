@@ -1384,9 +1384,8 @@ onUnmounted(() => {
 
 /* ---------- head ---------- */
 .asset-head { position: relative; isolation: isolate; display: flex; align-items: center; gap: 13px; flex-shrink: 0; }
-html[data-app-theme='dark-teal'] .asset-head::before { content: ''; position: absolute; z-index: -1; right: 130px; bottom: -8px; width: min(380px, 38%); height: 70px; background: url(../../assets/hero-frames.svg) right bottom / auto 100% no-repeat; pointer-events: none; }
 @media (max-width: 1100px) { html[data-app-theme='dark-teal'] .asset-head::before { display: none; } }
-.asset-head__icon { display: grid; place-items: center; width: 44px; height: 44px; flex-shrink: 0; border: 1px solid color-mix(in srgb, var(--vg-accent) 30%, transparent); border-radius: 12px; background: linear-gradient(145deg, color-mix(in srgb, var(--vg-accent) 46%, var(--theme-panel)), color-mix(in srgb, var(--vg-accent) 10%, var(--theme-panel))); color: color-mix(in srgb, var(--vg-accent) 80%, #fff); }
+.asset-head__icon { display: grid; place-items: center; width: 44px; height: 44px; flex-shrink: 0; border: 1px solid color-mix(in srgb, var(--vg-accent) 30%, transparent); border-radius: 12px; background: var(--km-panel); color: color-mix(in srgb, var(--vg-accent) 80%, #fff); }
 .asset-head__icon svg { width: 20px; height: 20px; stroke-width: 1.7; }
 .asset-head__text { flex: 1; min-width: 0; }
 .asset-head__text h1 { font-size: 19px; font-weight: 700; letter-spacing: -.01em; line-height: 1.25; }
@@ -1494,7 +1493,7 @@ html[data-app-theme='dark-teal'] .asset-head::before { content: ''; position: ab
 .asset-tile.selected .asset-thumb { box-shadow: 0 0 0 2px var(--vg-accent); }
 .asset-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .25s ease; }
 .asset-grid--contain .asset-thumb img { object-fit: contain; }
-.asset-grid--contain .asset-thumb { background: repeating-conic-gradient(color-mix(in srgb, var(--theme-text) 5%, transparent) 0 25%, transparent 0 50%) 0 0 / 14px 14px, var(--theme-panel-soft); }
+.asset-grid--contain .asset-thumb { background: var(--km-raised); }
 .asset-thumb__placeholder { display: grid; place-items: center; width: 100%; height: 100%; color: var(--theme-text-muted); animation: asset-pulse 1.4s ease-in-out infinite; }
 @keyframes asset-pulse { 50% { opacity: .45; } }
 .asset-thumb__play { position: absolute; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: rgba(0, 0, 0, .55); color: #fff; backdrop-filter: blur(4px); pointer-events: none; }

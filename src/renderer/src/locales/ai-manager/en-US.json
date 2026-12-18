@@ -487,7 +487,7 @@
     }
   },
   "products": {
-    "title": "Product playbook",
+    "title": "Product ad strategy",
     "meta": "Last 7 days · by spend",
     "all": "All {count}",
     "empty": "No product ad data yet. After a GMV MAX sync, products are sorted into Scale, Keep, Fix and Stop.",
@@ -501,19 +501,19 @@
       "stop": "Stop"
     },
     "quadHint": {
-      "scale": "Profitable with volume: add budget",
-      "keep": "Profitable but small: grow slowly",
-      "fix": "Big spend, no profit: new creatives",
-      "stop": "No profit, no volume: pause"
+      "scale": "Profitable — scale up spend",
+      "keep": "Profitable — add budget gradually",
+      "fix": "Low efficiency — swap creatives",
+      "stop": "Losing money — pause ads"
     },
     "col": {
       "product": "Product",
-      "type": "Type",
+      "type": "Strategy",
       "spend": "7d spend",
       "revenue": "7d revenue",
       "orders": "Orders",
       "trend": "Trend",
-      "plan": "Plan"
+      "plan": "AI suggestion"
     },
     "none": "No products in this group"
   },
@@ -523,7 +523,7 @@
     "all": "All {count}",
     "empty": "No live creative data yet.",
     "hot": "Hot",
-    "fatigue": "Fading",
+    "fatigue": "Declining",
     "hasBackup": "Backup queued",
     "replaced": "{count} backups queued",
     "days": "{days} days live · spend {spend}",
@@ -533,6 +533,15 @@
       "toPublish": "To post",
       "live": "Live",
       "fatigued": "Fading"
+    },
+    "severe": "Severe decline",
+    "daysOnly": "{days} days live",
+    "spendOnly": "Spend {spend}",
+    "sortBy": "Sort",
+    "sort": {
+      "spend": "Spend",
+      "drop": "Drop",
+      "days": "Days live"
     }
   },
   "outcomes": {

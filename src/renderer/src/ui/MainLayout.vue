@@ -344,20 +344,20 @@ onBeforeUnmount(() => {
 }
 
 /* ===== Sidebar footer ===== */
-.shell-foot__btn { display: flex; align-items: center; gap: 10px; width: 100%; height: 34px; padding: 0 8px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: color-mix(in srgb, var(--theme-text) 92%, transparent); font-size: 13.5px; text-align: left; cursor: pointer; transition: background .14s; }
-.shell-foot__btn:hover { background: color-mix(in srgb, var(--theme-text) 5%, transparent); }
-.shell-foot__btn.is-active { border-color: color-mix(in srgb, var(--theme-accent) 20%, transparent); background: linear-gradient(90deg, color-mix(in srgb, var(--theme-accent) 24%, transparent), color-mix(in srgb, var(--theme-accent) 7%, transparent)); color: var(--theme-text); font-weight: 600; }
-.shell-foot__tile { display: grid; place-items: center; width: 24px; height: 24px; flex-shrink: 0; border: 1px solid color-mix(in srgb, var(--theme-text) 5%, transparent); border-radius: 7px; background: color-mix(in srgb, var(--theme-text) 7%, transparent); color: color-mix(in srgb, var(--theme-text) 88%, transparent); }
-.shell-foot__tile .shell-foot__icon { width: 14px; height: 14px; stroke-width: 1.9; }
-.shell-foot__btn.is-active .shell-foot__tile { border-color: transparent; background: linear-gradient(145deg, color-mix(in srgb, var(--theme-accent) 94%, #fff), color-mix(in srgb, var(--theme-accent) 78%, #003d31)); color: #fff; box-shadow: 0 0 12px color-mix(in srgb, var(--theme-accent) 40%, transparent); }
+.shell-foot__btn { display: flex; align-items: center; gap: 10px; width: 100%; height: 42px; padding: 0 10px; border: 0; border-radius: var(--km-radius-md); background: transparent; color: var(--km-body); font-size: 14px; text-align: left; cursor: pointer; transition: background var(--km-fast) var(--km-ease); }
+.shell-foot__btn:hover { background: var(--km-hover); color: var(--km-text); }
+.shell-foot__btn.is-active { background: var(--km-selected); color: var(--km-text); font-weight: 600; }
+.shell-foot__tile { display: grid; place-items: center; width: 20px; height: 20px; flex-shrink: 0; color: var(--km-muted); }
+.shell-foot__tile .shell-foot__icon { width: 20px; height: 20px; stroke-width: 1.7; }
+.shell-foot__btn.is-active .shell-foot__tile { color: var(--km-brand); }
 .shell-foot__icon { width: 15px; height: 15px; flex-shrink: 0; stroke-width: 1.8; }
-.shell-foot__user { display: flex; align-items: center; gap: 8px; min-width: 0; margin-top: 6px; padding: 6px 6px 6px 8px; border: 1px solid var(--theme-border); border-radius: 10px; background: linear-gradient(160deg, color-mix(in srgb, var(--theme-text) 8%, transparent), color-mix(in srgb, var(--theme-text) 3%, transparent)); cursor: pointer; }
-.shell-foot__user:hover { border-color: var(--theme-border-control); }
-.shell-foot__avatar { width: 26px; height: 26px; flex-shrink: 0; border-radius: 8px; background: linear-gradient(145deg, var(--theme-accent), color-mix(in srgb, var(--theme-accent) 70%, #003d31)); color: #fff; font-size: 12px; font-weight: 700; }
+.shell-foot__user { display: flex; align-items: center; gap: 8px; min-width: 0; margin-top: 6px; padding: 6px 6px 6px 8px; border: 1px solid var(--km-border); border-radius: var(--km-radius-md); background: var(--km-panel); cursor: pointer; }
+.shell-foot__user:hover { border-color: var(--km-control); }
+.shell-foot__avatar { width: 26px; height: 26px; flex-shrink: 0; border-radius: var(--km-radius-md); background: var(--km-brand); color: var(--km-ink); font-size: 12px; font-weight: 700; }
 /* Language picker rendered as a nav row with an icon tile */
-.app-shell :deep(.vg-nav__footer .locale-select) { height: 34px; }
-.app-shell :deep(.vg-nav__footer .locale-select::before) { content: ''; position: absolute; left: 9px; width: 24px; height: 24px; border: 1px solid color-mix(in srgb, var(--theme-text) 5%, transparent); border-radius: 7px; background: color-mix(in srgb, var(--theme-text) 7%, transparent); color: color-mix(in srgb, var(--theme-text) 88%, transparent); box-sizing: border-box; pointer-events: none; }
-.app-shell :deep(.vg-nav__footer .locale-select__icon) { left: 14px; z-index: 1; width: 14px; height: 14px; color: color-mix(in srgb, var(--theme-text) 88%, transparent); stroke-width: 2; }
+.app-shell :deep(.vg-nav__footer .locale-select) { height: 42px; }
+.app-shell :deep(.vg-nav__footer .locale-select::before) { content: none; }
+.app-shell :deep(.vg-nav__footer .locale-select__icon) { left: 12px; z-index: 1; width: 20px; height: 20px; color: var(--km-muted); stroke-width: 1.7; }
 .app-shell :deep(.vg-nav__footer .locale-select__control) { height: 34px; padding-left: 43px; border-color: transparent; border-radius: 9px; background-color: transparent; box-shadow: none; color: color-mix(in srgb, var(--theme-text) 92%, transparent); font-size: 13.5px; font-weight: 400; cursor: pointer; }
 .app-shell :deep(.vg-nav__footer .locale-select__control:hover) { background-color: color-mix(in srgb, var(--theme-text) 5%, transparent); }
 .shell-foot__user-copy {
@@ -437,9 +437,7 @@ onBeforeUnmount(() => {
       rgba(109, 93, 255, 0.1),
       transparent 34%
     );
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.03),
-    0 14px 28px rgba(0, 0, 0, 0.22);
+  box-shadow: 0 14px 28px rgba(0, 0, 0, 0.22);
 }
 
 .app-topbar-clone__nav {
@@ -511,7 +509,7 @@ onBeforeUnmount(() => {
   font-size: 11px;
   font-weight: 700;
   flex: 0 0 auto;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  box-shadow: none;
 }
 
 .app-topbar-clone__label {
@@ -541,9 +539,7 @@ onBeforeUnmount(() => {
     rgba(111, 88, 255, 0.96),
     rgba(89, 182, 255, 0.88)
   );
-  box-shadow:
-    0 0 0 3px rgba(111, 88, 255, 0.08),
-    0 0 18px rgba(111, 88, 255, 0.26);
+  box-shadow: 0 0 0 3px rgba(111, 88, 255, 0.08), 0 0 18px rgba(111, 88, 255, 0.26);
 }
 
 .app-topbar-clone__step.is-done .app-topbar-clone__label {

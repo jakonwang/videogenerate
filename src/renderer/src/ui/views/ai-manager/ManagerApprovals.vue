@@ -177,8 +177,8 @@ const decided = computed(() => (state.value?.recentDecided || []).slice(0, 6))
 .aim-ap__sort { margin-left: auto; font-size: 12.5px; color: var(--theme-text-muted); }
 
 /* 分组色带 */
-.aim-ap__band { --c: var(--vg-accent); display: flex; align-items: center; gap: 8px; padding: 8px 18px; border-bottom: 1px solid var(--theme-divider); background: linear-gradient(90deg, color-mix(in srgb, var(--c) 12%, transparent), transparent 70%); font-size: 12.5px; font-weight: 700; color: var(--theme-text-secondary); }
-.aim-ap__band.is-amber { --c: var(--vg-amber, #f59e0b); }
+.aim-ap__band { --c: var(--theme-text-secondary); display: flex; align-items: center; gap: 8px; padding: 8px 18px; border-bottom: 1px solid var(--theme-divider); background: none; font-size: 12.5px; font-weight: 700; color: var(--theme-text-secondary); }
+.aim-ap__band.is-amber { --c: var(--sem-amber); }
 .aim-ap__band i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
 .aim-ap__band small { margin-left: auto; font-weight: 400; color: var(--theme-text-muted); }
 
@@ -209,7 +209,7 @@ const decided = computed(() => (state.value?.recentDecided || []).slice(0, 6))
 .aim-ap__big { display: flex; align-items: baseline; gap: 8px; margin-top: 2px; font-size: 30px; font-weight: 800; line-height: 1.15; color: var(--theme-text); }
 .aim-ap__big small { font-size: 13.5px; font-weight: 500; color: var(--theme-text-muted); }
 .aim-ap__bar { height: 6px; margin-top: 12px; overflow: hidden; border-radius: 3px; background: var(--theme-panel-soft); }
-.aim-ap__bar i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--vg-amber, #f59e0b), #d97706); }
+.aim-ap__bar i { display: block; height: 100%; border-radius: 3px; background: var(--sem-amber); }
 .aim-ap__expire { display: block; margin-top: 6px; font-size: 12px; color: var(--theme-text-muted); }
 .aim-ap__kv { display: grid; grid-template-columns: 1fr auto; gap: 10px 12px; margin: 14px 0 16px; font-size: 13px; }
 .aim-ap__kv dt { color: var(--theme-text-muted); }

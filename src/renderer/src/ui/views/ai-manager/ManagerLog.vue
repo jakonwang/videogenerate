@@ -171,7 +171,7 @@ function openRun(item: AiManagerAction) {
 .aim-log__chip.is-active { border-color: color-mix(in srgb, var(--vg-accent) 55%, transparent); background: var(--vg-accent-soft); color: var(--theme-control-selected-text, var(--vg-accent)); font-weight: 600; }
 .aim-log__hint { margin-left: auto; font-size: 12.5px; color: var(--theme-text-muted); }
 
-.aim-log__band { display: flex; align-items: center; gap: 8px; padding: 8px 18px; border-bottom: 1px solid var(--theme-divider); background: linear-gradient(90deg, color-mix(in srgb, var(--vg-accent) 12%, transparent), transparent 70%); font-size: 12.5px; font-weight: 700; color: var(--theme-text-secondary); }
+.aim-log__band { display: flex; align-items: center; gap: 8px; padding: 8px 18px; border-bottom: 1px solid var(--theme-divider); background: transparent; font-size: 12.5px; font-weight: 700; color: var(--theme-text-secondary); }
 .aim-log__band i { width: 8px; height: 8px; border-radius: 50%; background: var(--vg-accent); }
 
 /* 一行一件：时间 | 图标 | 做了什么 | 谁定的 | 结果 | 操作 */

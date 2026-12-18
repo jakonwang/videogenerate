@@ -342,7 +342,7 @@ const promptConfig = computed(() => {
 .scf-hints { display: flex; flex-direction: column; gap: 10px; font-size: 12px; color: var(--theme-text-secondary); }
 .scf-hints > div { display: flex; align-items: center; gap: 10px; }
 .scf-hints .prd-match { min-width: 86px; white-space: nowrap; flex-shrink: 0; }
-.scf-warn { font-size: 12px; color: #fbbf24; }
+.scf-warn { font-size: 12px; color: var(--km-chart-4); }
 .muted { color: var(--theme-text-muted); }
 @media (max-width: 1360px) { .scf-layout { grid-template-columns: 1fr; } .scf-side { position: static; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>

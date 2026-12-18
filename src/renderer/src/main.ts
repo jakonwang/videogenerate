@@ -4,6 +4,7 @@ import App from './ui/App.vue'
 import { i18n, setupI18n } from './i18n'
 import { router } from './router'
 import { indexedDbPageDisk, restorePageCache } from './lib/pageCache'
+import './assets/fonts/fonts.css'
 import './styles.css'
 import './design-system/themes.css'
 import './design-system/theme-components.css'
@@ -21,6 +22,9 @@ import './design-system/dashboard.css'
 import './design-system/dash-kit.css'
 import './design-system/dialog-bridge.css'
 import './design-system/theme-flat.css'
+// KLIPMILL 设计规范 1.0：全局变量和公共组件，最后引入，作为唯一来源
+import './design-system/km-tokens.css'
+import './design-system/km-components.css'
 
 window.addEventListener('error', (event) => {
   console.error('[renderer-error]', {

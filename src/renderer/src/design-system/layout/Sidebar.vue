@@ -62,28 +62,29 @@ function navigate(to: string) {
 </template>
 
 <style scoped>
-.vg-nav { position: relative; display: flex; flex-direction: column; min-height: 0; height: 100%; padding: 10px 10px 10px; overflow: hidden; border-right: 1px solid var(--theme-border); background: linear-gradient(180deg, color-mix(in srgb, var(--theme-accent) 4%, var(--theme-sidebar)), var(--theme-sidebar) 60%); }
-.vg-nav__list { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 1px; overflow-y: auto; scrollbar-width: none; }
-.vg-nav__list::-webkit-scrollbar { display: none; }
-.vg-nav__item { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; height: 34px; flex-shrink: 0; padding: 0 8px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: color-mix(in srgb, var(--theme-text) 92%, transparent); font-size: 13.5px; font-weight: 400; text-align: left; cursor: pointer; transition: background .14s, color .14s; -webkit-app-region: no-drag; }
-.vg-nav__item:hover { background: color-mix(in srgb, var(--theme-text) 5%, transparent); }
-.vg-nav__item:focus-visible { outline: 2px solid var(--vg-accent-line); outline-offset: -2px; }
-.vg-nav__tile { display: grid; place-items: center; width: 24px; height: 24px; flex-shrink: 0; border: 1px solid color-mix(in srgb, var(--theme-text) 5%, transparent); border-radius: 7px; background: color-mix(in srgb, var(--theme-text) 7%, transparent); color: color-mix(in srgb, var(--theme-text) 88%, transparent); }
-.vg-nav__icon { width: 14px; height: 14px; stroke-width: 1.9; }
-.vg-nav__item.is-active { border-color: color-mix(in srgb, var(--theme-accent) 20%, transparent); background: linear-gradient(90deg, color-mix(in srgb, var(--theme-accent) 24%, transparent), color-mix(in srgb, var(--theme-accent) 7%, transparent)); color: var(--theme-text); font-weight: 600; }
-.vg-nav__item.is-active .vg-nav__tile { border-color: transparent; background: linear-gradient(145deg, color-mix(in srgb, var(--theme-accent) 94%, #fff), color-mix(in srgb, var(--theme-accent) 78%, #003d31)); color: #fff; box-shadow: 0 0 12px color-mix(in srgb, var(--theme-accent) 40%, transparent); }
+/* KLIPMILL 规范 05：行高 42、图标 20、未选中无图标底框；当前项深绿底 + 加粗字；分组字 12、组前 20 */
+.vg-nav { position: relative; display: flex; flex-direction: column; min-height: 0; height: 100%; padding: 10px; overflow: hidden; border-right: 1px solid var(--km-line); background: var(--km-nav); }
+.vg-nav__list { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 2px; overflow-y: auto; }
+.vg-nav__item { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; height: 42px; flex-shrink: 0; padding: 0 10px; border: 0; border-radius: var(--km-radius-md); background: transparent; color: var(--km-body); font-size: 14px; font-weight: 400; text-align: left; cursor: pointer; transition: background var(--km-fast) var(--km-ease), color var(--km-fast) var(--km-ease); -webkit-app-region: no-drag; }
+.vg-nav__item:hover { background: var(--km-hover); color: var(--km-text); }
+.vg-nav__item:focus-visible { outline: 2px solid var(--km-focus); outline-offset: -2px; }
+.vg-nav__tile { display: grid; place-items: center; width: 20px; height: 20px; flex-shrink: 0; color: var(--km-muted); }
+.vg-nav__icon { width: 20px; height: 20px; stroke-width: 1.7; }
+.vg-nav__item:hover .vg-nav__tile { color: var(--km-text); }
+.vg-nav__item.is-active { background: var(--km-selected); color: var(--km-text); font-weight: 600; }
+.vg-nav__item.is-active .vg-nav__tile { color: var(--km-brand); }
 .vg-nav__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.vg-nav__badge { margin-left: auto; min-width: 18px; padding: 0 5px; flex-shrink: 0; border-radius: 999px; background: var(--theme-tone-red, #f87171); color: #fff; font-size: 10.5px; line-height: 17px; text-align: center; }
-.vg-nav__section { display: flex; flex-direction: column; gap: 1px; margin-top: 6px; }
-.vg-nav__section-title { display: flex; align-items: center; gap: 8px; padding: 0 0 3px 8px; color: var(--theme-text-muted); font-size: 11.5px; line-height: 16px; white-space: nowrap; }
-.vg-nav__section-title::after { content: ''; flex: 1; height: 1px; background: var(--theme-divider); }
-.vg-nav__section.is-untitled { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--theme-divider); }
-.vg-nav__footer { display: flex; flex-direction: column; gap: 1px; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--theme-divider); }
+/* 计数：待批准类用琥珀色（规范 02：左侧和页内的待审批数字一致） */
+.vg-nav__badge { margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; flex-shrink: 0; border-radius: var(--km-radius-pill); background: var(--km-warning-bg); color: var(--km-warning); font-size: 12px; font-weight: 600; line-height: 20px; text-align: center; font-variant-numeric: tabular-nums; }
+.vg-nav__section { display: flex; flex-direction: column; gap: 2px; margin-top: 20px; }
+.vg-nav__section-title { display: flex; align-items: center; gap: 8px; padding: 0 0 4px 10px; color: var(--km-muted); font-size: 12px; line-height: 18px; white-space: nowrap; }
+.vg-nav__section.is-untitled { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--km-line); }
+.vg-nav__footer { display: flex; flex-direction: column; gap: 2px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--km-line); }
 /* Collapsed: icon rail */
 .vg-nav.is-collapsed { padding-inline: 8px; }
 .vg-nav.is-collapsed .vg-nav__item { justify-content: center; padding: 0; }
 .vg-nav.is-collapsed .vg-nav__label, .vg-nav.is-collapsed .vg-nav__section-title { display: none; }
-.vg-nav.is-collapsed .vg-nav__badge { position: absolute; top: 0; right: 2px; min-width: 14px; padding: 0 3px; font-size: 9px; line-height: 14px; }
+.vg-nav.is-collapsed .vg-nav__badge { position: absolute; top: 2px; right: 2px; min-width: 16px; height: 16px; padding: 0 4px; font-size: 10px; line-height: 16px; }
 .vg-nav.is-collapsed .vg-nav__section { margin-top: 9px; padding-top: 9px; border-top: 1px solid var(--theme-divider); }
 /* Narrow windows always use the icon rail. */
 @media (max-width: 1180px) {
@@ -91,7 +92,7 @@ function navigate(to: string) {
   .vg-nav__item { justify-content: center; padding: 0; }
   .vg-nav__label, .vg-nav__section-title { display: none; }
   /* 带数字的那项（如 AI 店长）：数字挂在图标右上角，不然会把图标挤歪、数字被裁掉 */
-  .vg-nav__badge { position: absolute; top: 0; right: 2px; min-width: 14px; padding: 0 3px; font-size: 9px; line-height: 14px; }
+  .vg-nav__badge { position: absolute; top: 2px; right: 2px; min-width: 16px; height: 16px; padding: 0 4px; font-size: 10px; line-height: 16px; }
   .vg-nav__section, .vg-nav__section.is-untitled { margin-top: 9px; padding-top: 9px; border-top: 1px solid var(--theme-divider); }
 }
 </style>
