@@ -1,7 +1,8 @@
 import { geelarkWarmup } from '../tiktok-publisher/geelarkWarmup'
 import { competitorRadar } from './competitorRadar'
 import { radarAuthorName, radarMetricLabel } from '../../../shared/competitorRadar'
-import { aiManager } from '../ai-manager/service'
+import { aiManager, invalidateCreatorReport } from '../ai-manager/service'
+import { creatorReportText, creatorSyncTick } from '../ai-manager/creators'
 import { buildAlertCard } from '../ai-manager/watch'
 import { join } from 'node:path'
 import { Notification } from 'electron'
@@ -133,7 +134,28 @@ async function emitChange(kind: string) {
   for (const listener of listeners) listener({ kind, counts })
 }
 
+/** 达人数据每天自动同步：一次只同步一个店，同步要几分钟，不挡别的定时任务 */
+let creatorSyncing = false
+async function runCreatorSync() {
+  if (creatorSyncing) return
+  creatorSyncing = true
+  try {
+    const managerSettings = await aiManager.settings()
+    const result = await creatorSyncTick(managerSettings)
+    if (result) {
+      if (!result.ok) console.warn('[content-hub] creator auto sync failed', result)
+      invalidateCreatorReport()
+      await emitChange('aiManager')
+    }
+  } catch (error) {
+    console.warn('[content-hub] creator auto sync failed', error)
+  } finally {
+    creatorSyncing = false
+  }
+}
+
 async function runScheduledAutomations() {
+  void runCreatorSync()
   const settings = await readSettings()
   const now = new Date()
   try {
@@ -168,6 +190,11 @@ async function runScheduledAutomations() {
         notify('AI 店长', done
           ? `今天已经做了 ${done} 件事${pending ? `，还有 ${pending} 件等你批准` : ''}`
           : `今日计划已出：${pending} 件事等你批准，打开 AI 店长查看`)
+      }
+      // 达人日报推飞书（默认关）
+      const managerState = await aiManager.state()
+      if (managerState.settings.creators.feishuDaily && managerState.creators?.shops.length && settings.feishu.enabled && settings.feishu.webhookUrl) {
+        await sendFeishuMessage(settings.feishu, { msg_type: 'text', content: { text: `KLIPMILL 店长 · 达人日报\n\n${creatorReportText(managerState.creators)}` } }).catch((error) => console.warn('[content-hub] feishu creator report failed', error))
       }
       await emitChange('aiManager')
     }
@@ -391,10 +418,16 @@ export const contentHubService = {
     void aiManager.run('manual').catch((error) => console.warn('[ai-manager] run failed', error)).finally(() => void emitChange('aiManager'))
     return await aiManager.state()
   },
-  async aiManagerApprove(id: string) {
-    const result = await aiManager.approve(id)
+  async aiManagerApprove(id: string, options?: import('../../../shared/aiManager').AiManagerApproveOptions) {
+    const result = await aiManager.approve(id, options)
     await emitChange('aiManager')
     return result
+  },
+  /** 手机 / 网页上审样品、回消息（电脑在线时直接做） */
+  async aiManagerCreatorDecision(decision: import('../../../shared/cloud/aiManagerSync').AiManagerDecision) {
+    await aiManager.applyDecision(decision)
+    await emitChange('aiManager')
+    return true
   },
   async aiManagerApproveAll() {
     const result = await aiManager.approveAll()

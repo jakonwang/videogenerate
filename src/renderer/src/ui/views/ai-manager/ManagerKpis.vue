@@ -29,7 +29,8 @@ const trend = computed(() => {
 })
 const trendChange = computed(() => {
   const list = trend.value
-  if (list.length < 7) return null
+  // 有店没在同步 / 数据停了：前几天有它们、后几天没有，比出来是假的下滑，不显示
+  if (list.length < 7 || stats.value.adIssue) return null
   const head = list.slice(0, 3).reduce((a, b) => a + b, 0)
   const tail = list.slice(-3).reduce((a, b) => a + b, 0)
   return head > 0 ? Math.round(((tail - head) / head) * 100) : null

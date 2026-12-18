@@ -6,6 +6,7 @@
  * it has; any source left null simply drops out of the report instead of showing zeros.
  * Thresholds are fixed rules so the same data always produces the same warnings.
  */
+import { adCoverageText, type AdCoverage } from './adCoverage'
 import { computeInsights, type BriefItem, type InsightsReport, type ReportFeedback, type ReportItem, type ReportReview } from './contentReports'
 
 export type OverviewArea = 'ads' | 'content' | 'creators' | 'inventory' | 'product' | 'system'
@@ -37,6 +38,8 @@ export type OverviewKpi = {
   /** false when the source is not connected yet; the UI shows a "connect" hint instead of 0. */
   available: boolean
   route: string
+  /** 数字不完整时的提示（比如有店没在同步、没算进来） */
+  warn?: string
 }
 
 export type OverviewFunnelStep = { key: 'produced' | 'approved' | 'published' | 'orders'; value: number; rate: number | null; route: string }
@@ -69,6 +72,8 @@ export type OverviewAdsInput = {
   otherCurrencies?: string[]
   /** Day by day totals for the trend chart; previous[i] is the same weekday position one range earlier. */
   trend?: OverviewTrend
+  /** 没在同步的店：它们的数字不算进来（不然会显示成假的下滑） */
+  coverage?: AdCoverage
 }
 /** hasCurrent / hasPrevious: false when no ad data has been synced for that day yet (the totals are then 0, not real zeros). */
 export type OverviewTrendDay = { date: string; current: AdsTotals; previous: AdsTotals; hasCurrent?: boolean; hasPrevious?: boolean }
@@ -231,6 +236,20 @@ export function computeOverview(input: OverviewInput): OverviewReport {
   const adsRoiBefore = ads ? roiOf(ads.previous) : null
   if (ads) {
     const cur = ads.currency
+    // 有店没在同步：先说这件事（数字里已经不算这些店）
+    if (ads.coverage && (ads.coverage.missing.length || ads.coverage.syncStale || ads.coverage.authExpired)) {
+      const missing = ads.coverage.missing
+      // 放在最前面：后面的涨跌都要先看这一条
+      signals.unshift({
+        id: 'ads.coverage',
+        kind: 'problem',
+        level: 'error',
+        area: 'ads',
+        title: missing.length ? `${missing.length} 个店的投放数据没在同步` : ads.coverage.authExpired ? 'TikTok 投放授权已过期' : '投放数据好久没同步了',
+        detail: `${adCoverageText(ads.coverage, now)}。${missing.length ? '这些店的数字暂时不算进来，免得看成下滑。' : ''}`,
+        route: OVERVIEW_ROUTES.ads,
+      })
+    }
     const gmvChange = percentChange(ads.current.revenue, ads.previous.revenue)
     if (gmvChange !== null && gmvChange <= -OVERVIEW_THRESHOLDS.gmvChange) {
       push({ id: 'ads.gmv.down', kind: 'problem', level: 'error', area: 'ads', title: `投放 GMV 下滑 ${gmvChange}%`, detail: `本期 ${money(ads.current.revenue, cur)}，上一期 ${money(ads.previous.revenue, cur)}。`, route: OVERVIEW_ROUTES.ads, aiPrompt: '投放 GMV 比上一期明显下滑，帮我找出是哪些计划和素材拖累的，并给出调整建议' })
@@ -347,6 +366,9 @@ export function computeOverview(input: OverviewInput): OverviewReport {
     { key: 'approvalRate', area: 'content', format: 'percent', value: nowContent.approvalRate, previous: beforeContent.approvalRate, change: nowContent.approvalRate !== null && beforeContent.approvalRate !== null ? nowContent.approvalRate - beforeContent.approvalRate : null, goodWhenUp: true, available: true, route: OVERVIEW_ROUTES.review },
     { key: 'published', area: 'content', format: 'number', value: nowContent.published, previous: beforeContent.published, change: percentChange(nowContent.published, beforeContent.published), goodWhenUp: true, available: true, route: OVERVIEW_ROUTES.publish },
   ]
+  // 有店没在同步：投放的数字都不含这些店，卡片上写清楚
+  const missingStores = ads?.coverage?.missing.length || 0
+  if (missingStores) for (const kpi of kpis) if (kpi.area === 'ads') kpi.warn = `不含 ${missingStores} 个店`
 
   const totalOrders = (ads?.current.orders ?? 0) + creatorsOrders
   const rate = (value: number, base: number) => (base > 0 ? Math.round((value / base) * 100) : null)

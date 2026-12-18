@@ -213,7 +213,7 @@ export type CreatorHubImportProgress = {
 
 // ===== 名单（达人库） =====
 
-export type CreatorHubList = { id: string; name: string; createdAt: number; updatedAt: number }
+export type CreatorHubList = { id: string; name: string; createdAt: number; updatedAt: number; /** 按条件建的名单（第五期）：有条件就按条件自动算人 */ filter?: import('./creatorLedger').LedgerFilter }
 export type CreatorHubListSummary = CreatorHubList & { count: number }
 
 // ===== 我的达人 =====

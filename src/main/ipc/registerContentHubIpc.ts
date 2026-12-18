@@ -6,6 +6,14 @@ import { contentHubService } from '../modules/content-hub/service'
 
 const EVENT_CHANNEL = 'contentHub:changed'
 
+/** 同意时的调整：去掉哪些人、回复改成什么（只收认得的字段） */
+function cleanApproveOptions(input: unknown): import('../../shared/aiManager').AiManagerApproveOptions {
+  const src = input && typeof input === 'object' ? input as { exclude?: unknown; texts?: unknown } : {}
+  const exclude = Array.isArray(src.exclude) ? src.exclude.map(String).slice(0, 500) : undefined
+  const texts = src.texts && typeof src.texts === 'object' ? Object.fromEntries(Object.entries(src.texts as Record<string, unknown>).slice(0, 100).map(([key, value]) => [key, String(value || '').slice(0, 2000)])) : undefined
+  return { exclude, texts }
+}
+
 export function registerContentHubIpc(ipcMain: IpcMain, getWindow: () => BrowserWindow | null) {
   ipcMain.handle('contentHub:listContent', async (_event, payload) => await contentHubService.listContent(payload))
   ipcMain.handle('contentHub:recentProjects', async (_event, limit?: number) => await contentHubService.recentProjects(limit))
@@ -30,7 +38,9 @@ export function registerContentHubIpc(ipcMain: IpcMain, getWindow: () => Browser
   ipcMain.handle('contentHub:autopilotSaveSettings', async (_event, settings) => await autopilot.saveSettings(settings || {}))
   ipcMain.handle('contentHub:aiManagerState', async () => await contentHubService.aiManagerState())
   ipcMain.handle('contentHub:aiManagerRun', async () => await contentHubService.aiManagerRun())
-  ipcMain.handle('contentHub:aiManagerApprove', async (_event, id: string) => await contentHubService.aiManagerApprove(String(id || '')))
+  ipcMain.handle('contentHub:aiManagerApprove', async (_event, id: string, options?: unknown) => await contentHubService.aiManagerApprove(String(id || ''), cleanApproveOptions(options)))
+  ipcMain.handle('contentHub:aiManagerCreatorSample', async (_event, input: { shopId?: string; applyId?: string; action?: string }) => await contentHubService.aiManagerCreatorDecision({ kind: 'creatorSample', decidedAt: Date.now(), creator: { shopId: String(input?.shopId || ''), applyId: String(input?.applyId || ''), action: input?.action === 'reject' ? 'reject' : 'approve' } }))
+  ipcMain.handle('contentHub:aiManagerCreatorReply', async (_event, input: { shopId?: string; conversationId?: string; text?: string; zh?: string }) => await contentHubService.aiManagerCreatorDecision({ kind: 'creatorReply', decidedAt: Date.now(), creator: { shopId: String(input?.shopId || ''), conversationId: String(input?.conversationId || ''), text: String(input?.text || '').slice(0, 2000), zh: input?.zh ? String(input.zh).slice(0, 2000) : undefined } }))
   ipcMain.handle('contentHub:aiManagerApproveAll', async () => await contentHubService.aiManagerApproveAll())
   ipcMain.handle('contentHub:aiManagerSkip', async (_event, id: string) => await contentHubService.aiManagerSkip(String(id || '')))
   ipcMain.handle('contentHub:aiManagerUndo', async (_event, id: string) => await contentHubService.aiManagerUndo(String(id || '')))

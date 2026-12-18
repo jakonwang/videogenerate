@@ -29,7 +29,7 @@ import ChActionDialog from './creator-hub/ChActionDialog.vue'
 import ChCookieDialog from './creator-hub/ChCookieDialog.vue'
 import ChCostsPanel from './creator-hub/ChCostsPanel.vue'
 import ChCreatorDetailDialog from './creator-hub/ChCreatorDetailDialog.vue'
-import ChCrmPanel from './creator-hub/ChCrmPanel.vue'
+import ChLedgerPanel from './creator-hub/ChLedgerPanel.vue'
 import ChFindPanel from './creator-hub/ChFindPanel.vue'
 import ChFulfillmentPanel from './creator-hub/ChFulfillmentPanel.vue'
 import ChOrdersPanel from './creator-hub/ChOrdersPanel.vue'
@@ -42,6 +42,8 @@ import ChZaloDialog from './creator-hub/ChZaloDialog.vue'
 import { creatorHubError, loadMoneyRates, type CreatorDetailTarget, type DetailSavePayload } from './creator-hub/creatorHubFormat'
 import './creator-hub/creator-hub.css'
 import './creator-hub/creator-outreach.css'
+import './creator-hub/creator-ledger.css'
+import { sparkMessageFor, type LedgerRow } from '../../../../shared/creatorLedger'
 
 type Tab = 'overview' | 'discover' | 'outreach' | 'fulfillment' | 'samples' | 'videos' | 'creators' | 'orders' | 'costs' | 'shops'
 type SamplePreset = { stage?: string; fulfillment?: string; token: number } | null
@@ -98,7 +100,8 @@ const toast = ref<{ id: number; text: string; tone: 'info' | 'success' | 'error'
 let toastTimer: ReturnType<typeof setTimeout> | null = null
 let pollTimer: ReturnType<typeof setInterval> | null = null
 const marks = ref<Record<string, OutreachMark>>({})
-const outreachDialog = ref<{ kind: OutreachKind; shop: CreatorHubShop; rows: CreatorHubPoolRow[] } | null>(null)
+const outreachDialog = ref<{ kind: OutreachKind; shop: CreatorHubShop; rows: CreatorHubPoolRow[]; preset?: string; spark?: Array<{ videoId: string; creatorId: string }> } | null>(null)
+const sparkTick = ref(0)
 const outreachTick = ref(0)
 let stopOutreachEvents: (() => void) | null = null
 let stopInboxEvents: (() => void) | null = null
@@ -292,7 +295,21 @@ async function saveProfile(payload: { tags: string[]; note: string; blocked: boo
     profileRow.value = null
     notify(t('creatorHub.messages.profileSaved'), 'success')
     crmRows.value = await api.listCrm(shopFilter.value)
+    void ledgerPanel.value?.load()
   } catch (error) { fail(error) } finally { profileBusy.value = false }
+}
+/** 达人库（一本账）里点「编辑」：标签 / 备注 / 拉黑还是用原来的资料弹窗 */
+const ledgerPanel = ref<{ load: () => Promise<void> } | null>(null)
+async function editFromLedger(key: string) {
+  if (!crmRows.value.length) crmRows.value = await api.listCrm(shopFilter.value).catch(() => [])
+  const found = crmRows.value.find((row) => row.key === key)
+  if (found) { profileRow.value = found; return }
+  const [shopId, ...rest] = key.split(':')
+  profileRow.value = { key, shopId, creatorId: rest.join(':'), creatorHandle: rest.join(':'), creatorNickname: '', followers: 0, gmv: 0, commission: 0, orders: 0, videos: 0, lives: 0, samplesShipped: 0, fulfilled: 0, overdue: 0, sampleCost: 0, score: 0, tier: 'C', tags: [], blocked: false }
+}
+function goFromLedger(target: 'groups' | 'samples') {
+  if (target === 'groups') localStorage.setItem('creatorHub.outreachSub', 'groups')
+  tab.value = target === 'groups' ? 'outreach' : 'samples'
 }
 
 async function discover(query: Omit<CreatorHubDiscoverQuery, 'shopId'>) {
@@ -372,9 +389,24 @@ function openOutreach(kind: OutreachKind, rows: CreatorHubPoolRow[]) {
   outreachDialog.value = { kind, shop, rows }
 }
 function onOutreachCreated(task: OutreachTaskRow) {
+  const spark = outreachDialog.value?.spark
+  const shopId = outreachDialog.value?.shop.id
   outreachDialog.value = null
   notify(t('creatorHub.outreach.created', { count: task.counts.queued }), 'success')
+  // 要授权码的私信任务建好了：记下这些视频「已要码」，留在视频页
+  if (spark?.length && shopId) {
+    // 弹窗状态是响应式对象，传给主进程前拆成普通对象（不然 IPC 克隆失败）
+    void api.sparkRequested({ shopId, videos: spark.map((item) => ({ videoId: item.videoId, creatorId: item.creatorId })) }).then(() => { sparkTick.value += 1 }).catch(fail)
+    return
+  }
   tab.value = 'outreach'
+}
+/** 视频分析里「要授权码」：打开私信弹窗，话先填好（自己可以改） */
+function openSpark(rows: CreatorHubPoolRow[], videos: Array<{ videoId: string; creatorId: string }>) {
+  const shop = shops.value.find((item) => item.id === rows[0]?.shopId)
+  if (!shop || !rows.length) return
+  if (!templates.value.length) void loadTemplates()
+  outreachDialog.value = { kind: 'message', shop, rows, preset: sparkMessageFor(shop.region), spark: videos }
 }
 async function loadTemplates() {
   try { templates.value = await api.listTemplates() } catch (error) { fail(error) }
@@ -559,14 +591,19 @@ onBeforeUnmount(() => {
       @go-costs="goFromOverview('costs')"
       @reload="loadData().catch(fail)"
     />
-    <ChVideosPanel v-else-if="tab === 'videos'" :videos="videos" :shops="shops" :show-shop="showShopColumn" />
-    <ChCrmPanel
+    <ChVideosPanel v-else-if="tab === 'videos'" :videos="videos" :shops="shops" :show-shop="showShopColumn" :shop-id="shopFilter" :spark-tick="sparkTick" @spark="openSpark" @notify="notify" />
+    <ChLedgerPanel
       v-else-if="tab === 'creators'"
-      :rows="crmRows"
+      ref="ledgerPanel"
       :shops="shops"
+      :shop-id="shopFilter"
       :show-shop="showShopColumn"
-      @edit="(row) => (profileRow = row)"
-      @detail="(row) => openDetail({ shopId: row.shopId, creatorId: row.creatorId, handle: row.creatorHandle, nickname: row.creatorNickname, avatar: row.creatorAvatar })"
+      @invite="(rows) => openOutreach('invite', rows)"
+      @message="(rows) => openOutreach('message', rows)"
+      @edit="editFromLedger"
+      @profile="(row: LedgerRow) => openDetail({ shopId: row.shopId, creatorId: row.creatorId, handle: row.handle, nickname: row.nickname, avatar: row.avatar })"
+      @notify="notify"
+      @go="goFromLedger"
     />
     <ChOrdersPanel v-else-if="tab === 'orders'" :orders="orders" :shops="shops" :show-shop="showShopColumn" :window-days="settings.orderWindowDays" />
     <template v-else-if="tab === 'costs'">
@@ -626,6 +663,7 @@ onBeforeUnmount(() => {
       :shop="outreachDialog?.shop || null"
       :rows="outreachDialog?.rows || []"
       :templates="templates"
+      :preset="outreachDialog?.preset"
       @close="outreachDialog = null"
       @created="onOutreachCreated"
     />

@@ -5,6 +5,7 @@ import { createSpineReads, productSpine } from './productSpine'
 import { reviewInbox } from './reviewInbox'
 import { brandMemoryStore, reviewStore } from './stores'
 import { gmvMaxRepo } from '../tiktok-gmv-max/sqlite'
+import { readAdCoverage } from '../tiktok-gmv-max/coverage'
 import { adMoney, prepareAdMoney } from '../tiktok-gmv-max/adCurrency'
 import { creatorHubRepo } from '../tiktok-creator-hub/repo'
 import { buildOverview as buildCreatorOverview } from '../../../shared/creatorHubAnalytics'
@@ -71,8 +72,12 @@ export function readAdsInput(rangeDays: number, now: number): OverviewAdsInput |
   const currentStart = localDate(now - (rangeDays - 1) * DAY)
   const previousStart = localDate(now - (rangeDays * 2 - 1) * DAY)
   const end = localDate(now)
-  const metrics = gmvMaxRepo.listMetricsRange(previousStart, end)
-  if (!metrics.length && !gmvMaxRepo.listBindings().length) return null
+  const allMetrics = gmvMaxRepo.listMetricsRange(previousStart, end)
+  if (!allMetrics.length && !gmvMaxRepo.listBindings().length) return null
+  // 没在同步的店不算进来：本期没有它们、上期有，合计会显示成假的下滑
+  const coverage = readAdCoverage(now)
+  const skip = new Set(coverage.missing.map((item) => item.advertiserId))
+  const metrics = skip.size ? allMetrics.filter((row) => !skip.has(String(row.advertiserId))) : allMetrics
 
   // 币种规则：所有店铺同一个币种就用当地币种；混了币种就每个账户先换成人民币再相加
   const money = adMoney()
@@ -81,10 +86,18 @@ export function readAdsInput(rangeDays: number, now: number): OverviewAdsInput |
 
   const current = emptyTotals()
   const previous = emptyTotals()
+  // 本期最后几天还没同步到时，上一期也只比同样那几天（不然少了几天会看成下滑）
+  const currentDays = new Set<string>()
+  for (const row of metrics) { const date = String(row.statDate).slice(0, 10); if (date >= currentStart) currentDays.add(date) }
+  const comparable = new Set<string>()
+  for (let index = 0; index < rangeDays; index += 1) {
+    if (currentDays.has(localDate(now - (rangeDays - 1 - index) * DAY))) comparable.add(localDate(now - (rangeDays * 2 - 1 - index) * DAY))
+  }
   const campaigns = new Map<string, { id: string; name: string; current: AdsTotals; previous: AdsTotals }>()
   for (const row of metrics) {
     const factor = money.advertiserFactor(row.advertiserId)
     const isCurrent = String(row.statDate).slice(0, 10) >= currentStart
+    if (!isCurrent && currentDays.size && !comparable.has(String(row.statDate).slice(0, 10))) continue
     const entry = campaigns.get(row.campaignId) || { id: row.campaignId, name: names.get(row.campaignId) || row.campaignId, current: emptyTotals(), previous: emptyTotals() }
     addTo(isCurrent ? current : previous, row, factor)
     addTo(isCurrent ? entry.current : entry.previous, row, factor)
@@ -114,6 +127,7 @@ export function readAdsInput(rangeDays: number, now: number): OverviewAdsInput |
     pendingActions,
     otherCurrencies: [],
     trend: { currency, days, lastDataDate: [...byDate.keys()].sort().pop() },
+    coverage,
   }
 }
 

@@ -8,6 +8,7 @@ import { CREATOR_HUB_GMV_GROUPS, CREATOR_HUB_MARKET_CATEGORIES, CREATOR_HUB_UNIT
 import { CREATOR_HUB_AGE_GROUPS, CREATOR_HUB_CONTACTED_DAY_OPTIONS, CREATOR_HUB_DEFAULT_EXCLUSIONS, type CreatorHubExclusions, type CreatorHubMarketPage, type CreatorHubMarketQuery, type CreatorHubMarketSort } from '../../../../../shared/creatorHubFind'
 import { zaloNumber } from '../../../../../shared/creatorHubContacts'
 import { OUTREACH_TASK_MAX, type OutreachMark } from '../../../../../shared/creatorOutreach'
+import { pageItems } from '../product-research/productResearchUtils'
 import { brokenAvatars } from './brokenAvatars'
 import { creatorHubError, formatCount, formatMoney, formatMoneyShort, formatPercent, shopMoney } from './creatorHubFormat'
 import ChQuickPickDialog from './ChQuickPickDialog.vue'
@@ -71,6 +72,8 @@ let seq = 0
 
 const rows = computed(() => result.value?.rows || [])
 const knownPages = computed(() => Math.max(1, Math.ceil((result.value?.kept || 0) / (result.value?.pageSize || 40))))
+// 页码只显示首尾和当前页附近几个，中间用「…」（拆开接着读以后会有几十页）
+const pageButtons = computed(() => pageItems(page.value, knownPages.value))
 const selectedRows = computed(() => [...selected.value.values()])
 const allOnPage = computed(() => rows.value.length > 0 && rows.value.every((row) => selected.value.has(row.id)))
 const dirty = computed(() => JSON.stringify(cleanForm(form)) !== JSON.stringify(cleanForm(applied.value)))
@@ -438,7 +441,7 @@ const exportFileName = computed(() => `${t('creatorHub.find.src.market')}_${prop
         <div v-if="result && rows.length" class="cf-pager">
           <span>{{ t('creatorHub.find.perPage', { count: result.pageSize }) }}</span>
           <button class="vg-pg" :disabled="page <= 1 || loading" :aria-label="t('creatorHub.pager.prev')" @click="go(page - 1)"><ChevronLeft :size="14" /></button>
-          <button v-for="n in knownPages" :key="n" class="vg-pg" :class="{ 'is-active': n === page }" :disabled="loading" @click="go(n)">{{ n }}</button>
+          <template v-for="(n, i) in pageButtons" :key="`${n}-${i}`"><button v-if="n === '…'" class="vg-pg is-gap" disabled>…</button><button v-else class="vg-pg" :class="{ 'is-active': n === page }" :disabled="loading" @click="go(n)">{{ n }}</button></template>
           <button v-if="result.hasMore" class="vg-pg is-gap" disabled>…</button>
           <button class="vg-pg" :disabled="loading || (page >= knownPages && !result.hasMore)" :aria-label="t('creatorHub.pager.next')" data-testid="creator-hub-market-next" @click="go(page + 1)"><ChevronRight :size="14" /></button>
           <span class="cf-pager__rt"><Info :size="13" /> {{ t('creatorHub.find.prefetchNote') }}</span>

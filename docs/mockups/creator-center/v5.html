@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>达人中心 第五期「效果与达人库」效果图 v1</title>
+<link rel="stylesheet" href="../creator-outreach/base.css">
+<script src="icons5.js"></script>
+<style>
+i.ic{display:inline-flex;width:16px;height:16px;flex:none;font-style:normal}
+i.ic svg{width:100%;height:100%}
+i.ic.s{width:14px;height:14px}i.ic.l{width:20px;height:20px}
+.screen{position:relative}
+.btn i.ic{width:15px;height:15px}
+.rt{margin-left:auto;display:flex;gap:8px;align-items:center}
+.subtabs{display:flex;gap:6px;padding:3px;border-radius:10px;background:var(--input);border:1px solid var(--border)}
+.subtabs span{height:30px;padding:0 14px;border-radius:8px;display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--sec)}
+.subtabs span.on{background:var(--accs);color:var(--acc-txt);font-weight:700}
+.subtabs em{font-style:normal;background:var(--soft);color:var(--sec);border-radius:999px;font-size:11px;padding:0 6px;line-height:17px}
+.new{font-size:10.5px;font-weight:800;color:#02261d;background:var(--acc);border-radius:5px;padding:0 5px;line-height:16px}
+/* ① 名单 */
+.lw{display:grid;grid-template-columns:270px 1fr;gap:14px}
+.lists{border:1px solid var(--border);border-radius:14px;background:var(--panel);display:flex;flex-direction:column;overflow:hidden}
+.lists h5{margin:0;padding:12px 14px 6px;font-size:12px;color:var(--mut);font-weight:600;display:flex;align-items:center;gap:6px}
+.li{display:flex;align-items:center;gap:9px;padding:9px 14px;font-size:13px;color:var(--sec)}
+.li.on{background:rgba(18,207,161,.08);box-shadow:inset 3px 0 0 var(--acc);color:var(--text);font-weight:700}
+.li .n{margin-left:auto;font-size:12px;color:var(--mut);font-weight:600}
+.li .ch{font-size:11px;color:var(--acc-txt);font-weight:700}
+.li .ch.dn{color:var(--red)}
+.li i.ic{color:var(--mut)}.li.on i.ic{color:var(--acc)}
+.lists .add{margin:10px 14px 14px;justify-content:center}
+.cond{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12.5px;color:var(--mut)}
+.cond span{height:26px;padding:0 9px;border-radius:7px;border:1px solid #1d5a4e;background:var(--accs);color:var(--acc-txt);display:inline-flex;align-items:center;gap:5px;font-weight:600}
+.stage{font-size:11.5px;padding:1px 8px;border-radius:999px;font-weight:700;white-space:nowrap}
+.s1{background:var(--soft);color:var(--sec)}.s2{background:rgba(96,165,250,.13);color:var(--blue)}.s3{background:rgba(167,139,250,.14);color:var(--violet)}.s4{background:rgba(251,191,36,.13);color:var(--amber)}.s5{background:rgba(18,207,161,.13);color:var(--acc-txt)}.s6{background:rgba(18,207,161,.22);color:#9ff5dd}
+.roi{font-weight:800}.roi.hi{color:var(--acc-txt)}.roi.lo{color:var(--red)}
+.up1{color:var(--acc-txt);font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;gap:2px}
+.dn1{color:var(--red);font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;gap:2px}
+.selbar{display:flex;align-items:center;gap:10px;padding:10px 16px;border-top:1px solid var(--div);background:rgba(18,207,161,.05);font-size:13px;color:var(--sec)}
+.ck{width:15px;height:15px;border-radius:4px;border:1.5px solid var(--ctrl);display:inline-block;vertical-align:middle}
+.ck.on{background:var(--acc);border-color:var(--acc);box-shadow:inset 0 0 0 2px var(--accs)}
+/* ② 看板 */
+.kb{display:grid;grid-template-columns:repeat(7,1fr);gap:10px}
+.kc{border:1px solid var(--div);border-radius:12px;background:rgba(3,12,15,.35);display:flex;flex-direction:column;min-height:560px}
+.kc h4{margin:0;padding:10px 12px;font-size:13px;display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--div)}
+.kc h4 em{margin-left:auto;font-style:normal;font-size:12px;color:var(--mut);font-weight:600}
+.kc .rate{padding:6px 12px;font-size:11.5px;color:var(--mut);border-bottom:1px solid var(--div)}
+.kc .rate b{color:var(--text)}
+.kcard{margin:8px 8px 0;padding:9px 10px;border-radius:10px;border:1px solid var(--border);background:var(--panel);display:flex;flex-direction:column;gap:5px}
+.kcard .who b{font-size:12.5px}.kcard .who small{font-size:11px}
+.kcard .av{width:28px;height:28px;font-size:12px}
+.kcard .meta{font-size:11.5px;color:var(--mut);display:flex;justify-content:space-between}
+.kcard.warn{border-color:#4a3a14;background:linear-gradient(180deg,rgba(251,191,36,.07),var(--panel))}
+.kcard.hot{border-color:#1d5a4e}
+.kstuck{margin:8px;padding:8px 10px;border-radius:9px;border:1px dashed #4a3a14;font-size:11.5px;color:var(--amber);display:flex;flex-direction:column;gap:6px}
+.kmore{margin-top:auto;padding:8px 12px;font-size:12px;color:var(--acc-txt);border-top:1px solid var(--div)}
+.flowbar{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--mut)}
+/* ③ 一本账 */
+.mask{position:absolute;inset:0;background:rgba(1,6,8,.66);display:grid;place-items:center;backdrop-filter:blur(2px)}
+.dlg{width:980px;border-radius:14px;border:1px solid var(--border);background:var(--panel);box-shadow:0 30px 80px rgba(0,0,0,.55);overflow:hidden}
+.dlg.nar{width:860px}
+.dlg__h{display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid var(--div);background:var(--shell)}
+.dlg__h b{font-size:15px}.dlg__h .x{margin-left:auto;color:var(--mut)}
+.dlg__b{padding:18px 20px;display:flex;flex-direction:column;gap:14px}
+.dlg__f{display:flex;align-items:center;gap:10px;padding:12px 20px;border-top:1px solid var(--div);background:var(--shell);font-size:12.5px;color:var(--mut)}
+.pl{display:grid;grid-template-columns:repeat(6,1fr);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.pl div{padding:12px 14px;border-right:1px solid var(--div);display:flex;flex-direction:column;gap:3px;background:var(--input)}
+.pl div:last-child{border-right:0}
+.pl small{font-size:12px;color:var(--mut)}.pl b{font-size:19px;font-weight:800}
+.pl .op{font-size:12px;color:var(--mut);margin-left:3px}
+.pl div.res{background:linear-gradient(180deg,rgba(18,207,161,.10),var(--input))}
+.p-img{width:34px;height:34px;border-radius:8px;background-size:cover;background-position:center;flex:none}
+.tl{display:flex;gap:0;align-items:flex-start;font-size:12px;color:var(--sec)}
+.tl div{flex:1;display:flex;flex-direction:column;gap:4px;position:relative;padding-top:16px}
+.tl div::before{content:"";position:absolute;left:0;right:0;top:5px;height:2px;background:#1d5a4e}
+.tl div::after{content:"";position:absolute;left:0;top:1px;width:10px;height:10px;border-radius:50%;background:var(--acc)}
+.tl div.off::after{background:var(--ctrl)}.tl div.off::before{background:var(--div)}
+.tl time{color:var(--mut);font-size:11.5px}
+/* ④ 批次 */
+.fn{display:flex;align-items:center;gap:4px}
+.fn span{display:inline-flex;flex-direction:column;align-items:flex-end;min-width:44px}
+.fn span b{color:var(--text);font-size:13px}.fn span small{font-size:10.5px;color:var(--mut)}
+.fn i.ar{color:var(--ctrl);font-style:normal;font-size:11px}
+.mini{width:120px;height:8px;border-radius:4px;background:var(--soft);overflow:hidden;display:flex}
+.mini u{display:block;height:100%}
+.best{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.bestc{padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:var(--panel);display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--sec)}
+.bestc h5{margin:0;font-size:12px;color:var(--mut);font-weight:600;display:flex;align-items:center;gap:6px}
+.bestc .vs{display:flex;justify-content:space-between;align-items:center}
+.bestc .vs b{color:var(--text)}
+.bestc .hl{color:var(--acc-txt);font-weight:700}
+/* ⑤ 规则 */
+.rule{display:grid;grid-template-columns:28px 1fr 46px;gap:12px;align-items:center;padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:var(--input);font-size:13px;color:var(--sec)}
+.rule .ri{width:28px;height:28px;border-radius:8px;display:grid;place-items:center}
+.rule b{color:var(--text)}
+.nbox{display:inline-flex;align-items:center;justify-content:center;min-width:44px;height:24px;border-radius:6px;border:1px solid var(--border);background:var(--panel);color:var(--text);font-weight:700;padding:0 6px;margin:0 3px}
+.rule small{display:block;color:var(--mut);font-size:11.5px;margin-top:2px}
+.sw{width:34px;height:20px;border-radius:999px;background:var(--acc);position:relative;flex:none;display:inline-block;justify-self:end}
+.sw::after{content:"";position:absolute;right:3px;top:3px;width:14px;height:14px;border-radius:50%;background:#02261d}
+.sw.off{background:var(--ctrl)}.sw.off::after{right:auto;left:3px;background:var(--mut)}
+.prev{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.prev>div{padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:var(--panel);font-size:12.5px;color:var(--sec);display:flex;flex-direction:column;gap:6px}
+.prev h5{margin:0;font-size:12px;display:flex;align-items:center;gap:6px}
+.chipsav{display:flex;flex:none}
+.prev .who>div:last-child{display:block;padding:0;border:0;background:none}
+.chipsav .av{width:26px;height:26px;font-size:11px;border:2px solid var(--panel);margin-right:-6px}
+/* ⑥ 授权码 */
+.code{font-family:Consolas,monospace;font-size:12px;color:var(--acc-txt);background:var(--accs);border:1px solid #1d5a4e;border-radius:6px;padding:2px 7px;display:inline-flex;align-items:center;gap:6px}
+.vthumb{width:40px;height:52px;border-radius:7px;background-size:cover;background-position:center;flex:none}
+</style>
+</head>
+<body>
+
+<!-- ① 智能名单 -->
+<div class="cap"><b>①「达人库」左边多了名单：条件定好，人自动进出</b>
+<ol>
+<li>系统先建好几个常用名单：<b>近 30 天出过单 / 寄样没发视频 / 回复了没合作 / 样品回本（ROI ≥ 3）/ 粉丝多不出单 / 复投名单</b>；你也能按条件自己建</li>
+<li>名单会<b>每天跟着数据自动更新</b>，旁边显示今天进来几个、出去几个；固定名单（手动加人的）也还在</li>
+<li>每个人一行就是<b>一本账</b>：阶段、样品成本、佣金、带来的成交、净赚多少、回本几倍；点名字看详细（见 ③）</li>
+<li>选中的人可以直接<b>发邀约 / 发私信 / 加到别的名单 / 导出</b></li>
+</ol></div>
+<div class="screen"><main>
+  <div class="tabs"><span>总览</span><span>选达人</span><span>邀约与消息</span><span>履约率</span><span>寄样管理</span><span>视频分析</span><span class="on"><i class="ic" data-i="users"></i>达人库 <em>1,284</em></span><span>联盟订单</span><span>样品成本</span></div>
+  <div class="row"><div class="subtabs"><span class="on"><i class="ic s" data-i="list-filter"></i>名单</span><span><i class="ic s" data-i="square-kanban"></i>阶段看板 <i class="new">新</i></span><span><i class="ic s" data-i="crown"></i>升降级规则 <i class="new">新</i></span></div>
+    <div class="rt"><span class="in sel" style="width:210px"><i class="ic s" data-i="store"></i>LUMÉE JEWELRY · VN</span><span class="in" style="width:130px">近 30 天</span></div></div>
+  <div class="lw">
+    <div class="lists">
+      <h5><i class="ic s" data-i="sparkles"></i>自动名单（每天更新）</h5>
+      <div class="li on"><i class="ic s" data-i="trending-up"></i>近 30 天出过单<span class="ch">+6</span><span class="n">87</span></div>
+      <div class="li"><i class="ic s" data-i="crown"></i>复投名单<span class="ch">+2</span><span class="n">34</span></div>
+      <div class="li"><i class="ic s" data-i="coins"></i>样品回本（ROI ≥ 3）<span class="n">41</span></div>
+      <div class="li"><i class="ic s" data-i="video"></i>寄样没发视频<span class="ch dn">+9</span><span class="n">63</span></div>
+      <div class="li"><i class="ic s" data-i="message-circle"></i>回复了没合作<span class="n">22</span></div>
+      <div class="li"><i class="ic s" data-i="users"></i>粉丝多不出单<span class="n">18</span></div>
+      <h5 style="margin-top:6px"><i class="ic s" data-i="folder-heart"></i>我的名单</h5>
+      <div class="li"><i class="ic s" data-i="list-checks"></i>耳环类达人 · 越南<span class="n">312</span></div>
+      <div class="li"><i class="ic s" data-i="list-checks"></i>12 月新品首发<span class="n">120</span></div>
+      <div class="li"><i class="ic s" data-i="list-checks"></i>竞品店的达人<span class="n">56</span></div>
+      <span class="btn sm add"><i class="ic s" data-i="plus"></i>按条件新建名单</span>
+    </div>
+    <div class="card" style="overflow:hidden">
+      <div class="card__h"><b>近 30 天出过单</b><span class="cond"><span>近 30 天成交 &gt; 0</span><span>没拉黑</span></span><div class="rt mut" style="font-size:12px">87 人 · 今天 +6 / −1 · 08:00 自动更新</div></div>
+      <div class="card__b" style="padding:12px 0 0">
+        <div class="sumbar" style="border-top:1px solid var(--div)">
+          <div><small>这些人带来的成交</small><b class="num">₫ 312.4M</b></div>
+          <div><small>样品成本</small><b class="num">₫ 18.6M</b></div>
+          <div><small>付出佣金</small><b class="num">₫ 38.1M</b></div>
+          <div><small>净赚（成交 − 商品成本 − 样品 − 佣金）</small><b class="num g">₫ 96.2M</b></div>
+          <div><small>平均回本</small><b class="num g">5.2 倍</b></div>
+        </div>
+        <table>
+          <tr><th style="width:36px"><span class="ck"></span></th><th>达人</th><th>阶段</th><th class="n">样品</th><th class="n">样品成本</th><th class="n">佣金</th><th class="n">带来成交</th><th class="n">净赚</th><th class="n">回本</th><th>等级</th></tr>
+          <tr><td><span class="ck on"></span></td><td><div class="who"><span class="av" style="background:#b45f7a">C</span><div><b>Chanchanhi</b><small>@hong.kiu.trang29 · 1,177 粉丝</small></div></div></td><td><span class="stage s6">长期合作</span></td><td class="n num">4 个</td><td class="n num">₫ 412K</td><td class="n num">₫ 934K</td><td class="n num">₫ 16.9M</td><td class="n num g">₫ 6.1M</td><td class="n"><span class="roi hi">14.8×</span></td><td><span class="tier"><i class="tA">A</i><span class="up1"><i class="ic s" data-i="arrow-up"></i>升</span></span></td></tr>
+          <tr><td><span class="ck on"></span></td><td><div class="who"><span class="av" style="background:#4b7bd1">H</span><div><b>Hương nè</b><small>@phamtuyethuong94 · 3,648 粉丝</small></div></div></td><td><span class="stage s5">已出单</span></td><td class="n num">2 个</td><td class="n num">₫ 206K</td><td class="n num">₫ 775K</td><td class="n num">₫ 15.2M</td><td class="n num g">₫ 5.6M</td><td class="n"><span class="roi hi">27.1×</span></td><td><span class="tier"><i class="tA">A</i></span></td></tr>
+          <tr><td><span class="ck on"></span></td><td><div class="who"><span class="av" style="background:#2f8f8a">S</span><div><b>StrapStudio VN</b><small>@strapstudio.vn · 2,844 粉丝</small></div></div></td><td><span class="stage s5">已出单</span></td><td class="n num">3 个</td><td class="n num">₫ 318K</td><td class="n num">₫ 255K</td><td class="n num">₫ 4.9M</td><td class="n num g">₫ 1.6M</td><td class="n"><span class="roi hi">5.0×</span></td><td><span class="tier"><i class="tB">B</i></span></td></tr>
+          <tr><td><span class="ck"></span></td><td><div class="who"><span class="av" style="background:#c48a2c">N</span><div><b>Nam Đồ Đạc</b><small>@canhraungot15_ · 25.4K 粉丝</small></div></div></td><td><span class="stage s5">已出单</span></td><td class="n num">1 个</td><td class="n num">₫ 98K</td><td class="n num">₫ 339K</td><td class="n num">₫ 3.9M</td><td class="n num g">₫ 1.4M</td><td class="n"><span class="roi hi">14.3×</span></td><td><span class="tier"><i class="tB">B</i><span class="up1"><i class="ic s" data-i="arrow-up"></i>升</span></span></td></tr>
+          <tr><td><span class="ck"></span></td><td><div class="who"><span class="av" style="background:#9a4fc4">S</span><div><b>Shop đồ xinh 2001</b><small>@bng.bng594 · 2,632 粉丝</small></div></div></td><td><span class="stage s5">已出单</span></td><td class="n num">5 个</td><td class="n num">₫ 540K</td><td class="n num">₫ 197K</td><td class="n num">₫ 3.1M</td><td class="n num g">₫ 0.6M</td><td class="n"><span class="roi">2.1×</span></td><td><span class="tier"><i class="tC">C</i></span></td></tr>
+          <tr><td><span class="ck"></span></td><td><div class="who"><span class="av" style="background:#6a6a6a">M</span><div><b>m58</b><small>@len_m58 · 4,243 粉丝</small></div></div></td><td><span class="stage s5">已出单</span></td><td class="n num">6 个</td><td class="n num">₫ 732K</td><td class="n num">₫ 184K</td><td class="n num">₫ 2.5M</td><td class="n num r">−₫ 0.1M</td><td class="n"><span class="roi lo">0.8×</span></td><td><span class="tier"><i class="tC">C</i><span class="dn1"><i class="ic s" data-i="arrow-down"></i>降</span></span></td></tr>
+        </table>
+        <div class="selbar"><b style="color:var(--text)">已选 3 人</b><span class="mut">·</span><span class="btn sm pri"><i class="ic s" data-i="send"></i>发邀约</span><span class="btn sm"><i class="ic s" data-i="message-circle"></i>发私信</span><span class="btn sm"><i class="ic s" data-i="crown"></i>加进复投名单</span><span class="btn sm"><i class="ic s" data-i="copy"></i>加到别的名单</span><span class="rt mut" style="font-size:12px">净赚按「商品成本」页填的成本算，没填成本的商品只算样品和佣金</span></div>
+      </div>
+    </div>
+  </div>
+</main></div>
+
+<!-- ② 阶段看板 -->
+<div class="cap"><b>② 阶段看板：每个达人自动落在对应的阶段，一眼看出卡在哪一步</b>
+<ol>
+<li>七列：<b>待联系 → 已邀约 → 已接受 → 已寄样 → 已发视频 → 已出单 → 长期合作</b>，按真实数据自动归位（邀约、样品、视频、订单都是同步来的），「长期合作」可以手动标</li>
+<li>每列顶上是<b>到下一步的转化率</b>；卡住太久的人会标黄，列底下直接给出一键处理（比如「42 人到货超 7 天没发视频 → 一键催」）</li>
+<li>只看，不用拖来拖去；点卡片打开这个人的一本账</li>
+</ol></div>
+<div class="screen"><main>
+  <div class="tabs"><span>总览</span><span>选达人</span><span>邀约与消息</span><span>履约率</span><span>寄样管理</span><span>视频分析</span><span class="on"><i class="ic" data-i="users"></i>达人库 <em>1,284</em></span><span>联盟订单</span><span>样品成本</span></div>
+  <div class="row"><div class="subtabs"><span><i class="ic s" data-i="list-filter"></i>名单</span><span class="on"><i class="ic s" data-i="square-kanban"></i>阶段看板</span><span><i class="ic s" data-i="crown"></i>升降级规则</span></div>
+    <div class="rt"><span class="in" style="width:220px"><i class="ic s" data-i="search"></i>搜达人</span><span class="in sel" style="width:170px">名单：全部达人</span><span class="in sel" style="width:210px"><i class="ic s" data-i="store"></i>LUMÉE JEWELRY · VN</span></div></div>
+  <div class="kb">
+    <div class="kc"><h4><span class="dot" style="background:var(--mut)"></span>待联系<em>412</em></h4><div class="rate">选好还没发</div>
+      <div class="kcard"><div class="who"><span class="av" style="background:#5a7a8a">T</span><div><b>tuyetnhi.review</b><small>18.2K 粉丝</small></div></div><div class="meta"><span>名单：耳环类</span></div></div>
+      <div class="kcard"><div class="who"><span class="av" style="background:#8a5a7a">L</span><div><b>linh.decor</b><small>9.4K 粉丝</small></div></div><div class="meta"><span>名单：12 月新品</span></div></div>
+      <div class="kmore">还有 410 人 · 去发邀约</div></div>
+    <div class="kc"><h4><span class="dot" style="background:var(--blue)"></span>已邀约<em>2,180</em></h4><div class="rate">接受率 <b>11%</b></div>
+      <div class="kcard"><div class="who"><span class="av" style="background:#4b7bd1">B</span><div><b>buns_day</b><small>194K 粉丝</small></div></div><div class="meta"><span>邀约 3 天</span><span>跟进 2 次</span></div></div>
+      <div class="kcard"><div class="who"><span class="av" style="background:#7a6a4b">Q</span><div><b>quynh.cute</b><small>6.1K 粉丝</small></div></div><div class="meta"><span>邀约 1 天</span></div></div>
+      <div class="kstuck">1,204 人超过 14 天没接受<span class="btn sm" style="color:var(--amber)">清理邀约组</span></div>
+      <div class="kmore">还有 2,178 人</div></div>
+    <div class="kc"><h4><span class="dot" style="background:var(--violet)"></span>已接受<em>238</em></h4><div class="rate">申请样品 <b>64%</b></div>
+      <div class="kcard"><div class="who"><span class="av" style="background:#2f8f8a">L</span><div><b>lienoi94</b><small>3.2K 粉丝</small></div></div><div class="meta"><span>接受 1 天</span><span>没申请样品</span></div></div>
+      <div class="kcard"><div class="who"><span class="av" style="background:#b45f7a">N</span><div><b>ngdanhdthg</b><small>4.8K 粉丝</small></div></div><div class="meta"><span>样品待审</span></div></div>
+      <div class="kstuck">31 人接受了没申请样品<span class="btn sm" style="color:var(--amber)">私信教他申请</span></div>
+      <div class="kmore">还有 236 人</div></div>
+    <div class="kc"><h4><span class="dot" style="background:var(--amber)"></span>已寄样<em>156</em></h4><div class="rate">发视频 <b>58%</b></div>
+      <div class="kcard warn"><div class="who"><span class="av" style="background:#9a4fc4">M</span><div><b>maiiu.daily</b><small>12K 粉丝</small></div></div><div class="meta"><span style="color:var(--amber)">到货 11 天没发</span><span>已催 1 次</span></div></div>
+      <div class="kcard"><div class="who"><span class="av" style="background:#c48a2c">H</span><div><b>huyen.mix</b><small>7.7K 粉丝</small></div></div><div class="meta"><span>运输中</span></div></div>
+      <div class="kstuck">42 人到货超 7 天没发视频<span class="btn sm" style="color:var(--amber)">一键催视频</span></div>
+      <div class="kmore">还有 154 人</div></div>
+    <div class="kc"><h4><span class="dot" style="background:var(--acc)"></span>已发视频<em>91</em></h4><div class="rate">出单 <b>62%</b></div>
+      <div class="kcard"><div class="who"><span class="av" style="background:#6a6a6a">T</span><div><b>ThaoVan</b><small>1.1K 粉丝</small></div></div><div class="meta"><span>2 个视频</span><span>播放 42K</span></div></div>
+      <div class="kcard"><div class="who"><span class="av" style="background:#5a8a5a">K</span><div><b>kim.accessory</b><small>3.9K 粉丝</small></div></div><div class="meta"><span>1 个视频</span><span>还没出单</span></div></div>
+      <div class="kmore">还有 89 人</div></div>
+    <div class="kc"><h4><span class="dot" style="background:var(--acc)"></span>已出单<em>56</em></h4><div class="rate">转长期 <b>25%</b></div>
+      <div class="kcard hot"><div class="who"><span class="av" style="background:#4b7bd1">H</span><div><b>Hương nè</b><small>3.6K 粉丝</small></div></div><div class="meta"><span>₫ 15.2M</span><span class="g">回本 27×</span></div></div>
+      <div class="kcard"><div class="who"><span class="av" style="background:#c48a2c">N</span><div><b>Nam Đồ Đạc</b><small>25.4K 粉丝</small></div></div><div class="meta"><span>₫ 3.9M</span><span class="g">回本 14×</span></div></div>
+      <div class="kmore">还有 54 人</div></div>
+    <div class="kc"><h4><span class="dot" style="background:#9ff5dd"></span>长期合作<em>14</em></h4><div class="rate">本月成交 <b>₫ 86M</b></div>
+      <div class="kcard hot"><div class="who"><span class="av" style="background:#b45f7a">C</span><div><b>Chanchanhi</b><small>1.2K 粉丝</small></div></div><div class="meta"><span>合作 4 次</span><span class="g">₫ 16.9M</span></div></div>
+      <div class="kcard hot"><div class="who"><span class="av" style="background:#2f8f8a">S</span><div><b>StrapStudio VN</b><small>2.8K 粉丝</small></div></div><div class="meta"><span>合作 3 次</span><span class="g">₫ 4.9M</span></div></div>
+      <div class="kmore">还有 12 人</div></div>
+  </div>
+</main></div>
+
+<!-- ③ 一本账 -->
+<div class="cap"><b>③ 每个达人一本账：从样品到利润算清楚</b>
+<ol>
+<li>顶上一排是<b>账</b>：带来成交 − 商品成本 − 样品成本 − 佣金 = <b>净赚</b>，旁边是回本几倍</li>
+<li>中间按<b>商品</b>分开：哪个品她卖得好、哪个品寄了样没出单（补上第三期没做的「按商品看」）</li>
+<li>底下是她和本店的<b>时间线</b>：哪天邀约、接受、寄样、发视频、出第一单；还有等级为什么升/降</li>
+</ol></div>
+<div class="screen"><main style="min-height:800px;opacity:.35">
+  <div class="tabs"><span>总览</span><span>选达人</span><span>邀约与消息</span><span>履约率</span><span>寄样管理</span><span>视频分析</span><span class="on">达人库</span><span>联盟订单</span><span>样品成本</span></div>
+</main>
+<div class="mask"><div class="dlg">
+  <div class="dlg__h"><span class="av" style="background:#b45f7a;width:40px;height:40px">C</span><div><b>Chanchanhi</b><div class="mut" style="font-size:12px">@hong.kiu.trang29 · 1,177 粉丝 · LUMÉE JEWELRY</div></div><span class="stage s6">长期合作</span><span class="tier"><i class="tA">A</i></span><span class="up1"><i class="ic s" data-i="arrow-up"></i>本周从 B 升到 A</span><span class="x"><i class="ic" data-i="x"></i></span></div>
+  <div class="dlg__b">
+    <div class="pl">
+      <div><small>带来成交</small><b class="num">₫ 16.9M</b></div>
+      <div><small>− 商品成本</small><b class="num">₫ 9.4M</b></div>
+      <div><small>− 样品成本</small><b class="num">₫ 412K</b><span class="op">4 个样品</span></div>
+      <div><small>− 佣金</small><b class="num">₫ 934K</b><span class="op">平均 5.5%</span></div>
+      <div class="res"><small>= 净赚</small><b class="num g">₫ 6.1M</b></div>
+      <div class="res"><small>回本</small><b class="num g">14.8 倍</b><span class="op">样品每 1 块赚 14.8 块</span></div>
+    </div>
+    <table>
+      <tr><th>商品</th><th class="n">样品</th><th class="n">视频</th><th class="n">订单</th><th class="n">成交</th><th class="n">净赚</th><th class="n">回本</th></tr>
+      <tr><td><div class="prod"><span class="p-img" style="background-image:url(../sourcing-center-v2/img/p3.jpg)"></span><div><b>#14 Bông tai zircon phong cách</b><small>佣金 6%</small></div></div></td><td class="n num">1</td><td class="n num">2</td><td class="n num">375</td><td class="n num">₫ 16.4M</td><td class="n num g">₫ 6.0M</td><td class="n"><span class="roi hi">58×</span></td></tr>
+      <tr><td><div class="prod"><span class="p-img" style="background-image:url(../sourcing-center-v2/img/p7.jpg)"></span><div><b>#25 Bông tai vòng lấp lánh</b><small>佣金 5%</small></div></div></td><td class="n num">1</td><td class="n num">1</td><td class="n num">12</td><td class="n num">₫ 0.5M</td><td class="n num g">₫ 0.1M</td><td class="n"><span class="roi">1.2×</span></td></tr>
+      <tr><td><div class="prod"><span class="p-img" style="background-image:url(../sourcing-center-v2/img/p11.jpg)"></span><div><b>#40 Bông tai ngôi sao đính đá</b><small>佣金 8%</small></div></div></td><td class="n num">2</td><td class="n num">0</td><td class="n num">0</td><td class="n num">–</td><td class="n num r">−₫ 0.2M</td><td class="n"><span class="roi lo">0</span><span class="mut" style="font-size:11.5px;margin-left:6px">寄了没发视频</span></td></tr>
+    </table>
+    <div class="tl">
+      <div><b>邀约</b><time>2026-09-02</time><span class="mut">邀约组「9月耳环」</span></div>
+      <div><b>接受 + 申请样品</b><time>09-03</time></div>
+      <div><b>寄样</b><time>09-05</time><span class="mut">₫ 98K</span></div>
+      <div><b>发视频</b><time>09-12</time><span class="mut">到货 4 天就发</span></div>
+      <div><b>第一单</b><time>09-12</time></div>
+      <div><b>标为长期合作</b><time>10-20</time></div>
+      <div class="off"><b>下次</b><time>建议</time><span class="g">新品上线优先邀约 · 佣金可给到 10%</span></div>
+    </div>
+  </div>
+  <div class="dlg__f"><i class="ic s" data-i="info"></i>商品成本按「样品成本」页填的成本价算<div class="rt"><span class="btn"><i class="ic s" data-i="message-circle"></i>发私信</span><span class="btn"><i class="ic s" data-i="send"></i>邀约新品</span><span class="btn pri"><i class="ic s" data-i="crown"></i>已在复投名单</span></div></div>
+</div></div></div>
+
+<!-- ④ 批次效果 -->
+<div class="cap"><b>④「邀约与消息 · 效果」按每次邀约算账：哪种话术、哪个佣金、哪个品最划算</b>
+<ol>
+<li>每次邀约（或每个邀约组）一行：<b>发出 → 接受 → 申请样品 → 发视频 → 出单 → 成交 → 花了多少 → 回本</b>，现在只有前几步，补齐到利润</li>
+<li>上面三张卡自动比较：<b>话术 A 和 B 谁接受率高、佣金 8% 和 12% 谁更划算、哪个品最容易出单</b></li>
+<li>邀约组能<b>合并</b>（把已接受的人集中到一个组，空组删掉，补上第二期没做的）</li>
+</ol></div>
+<div class="screen"><main>
+  <div class="tabs"><span>总览</span><span>选达人</span><span class="on"><i class="ic" data-i="send"></i>邀约与消息</span><span>履约率</span><span>寄样管理</span><span>视频分析</span><span>达人库</span><span>联盟订单</span><span>样品成本</span></div>
+  <div class="row"><div class="subtabs"><span><i class="ic s" data-i="list-checks"></i>任务</span><span><i class="ic s" data-i="layers"></i>邀约组</span><span><i class="ic s" data-i="inbox"></i>消息</span><span class="on"><i class="ic s" data-i="chart-column"></i>效果</span></div>
+    <div class="rt"><span class="chips"><span class="on">按每次邀约</span><span>按邀约组</span><span>按话术</span><span>按商品</span></span><span class="in sel" style="width:130px">近 90 天</span><span class="in sel" style="width:210px"><i class="ic s" data-i="store"></i>LUMÉE JEWELRY · VN</span></div></div>
+  <div class="best">
+    <div class="bestc"><h5><i class="ic s" data-i="message-circle"></i>话术比较（接受率）</h5><div class="vs"><span>话术 A「Shop mình rất thích…」</span><b class="hl">13.8%</b></div><div class="vs"><span>话术 B「Chào bạn, tôi là nhà sản xuất…」</span><b>6.1%</b></div><span class="g">A 比 B 多 1 倍，建议以后都用 A</span></div>
+    <div class="bestc"><h5><i class="ic s" data-i="percent"></i>佣金比较（每 1 块样品赚回）</h5><div class="vs"><span>佣金 8%</span><b class="hl">6.4 倍</b></div><div class="vs"><span>佣金 12%</span><b>5.1 倍</b></div><span class="mut">12% 接受率高 3 个点，但利润更低</span></div>
+    <div class="bestc"><h5><i class="ic s" data-i="trophy"></i>最容易出单的商品</h5><div class="vs"><span>#14 Bông tai zircon</span><b class="hl">寄样 → 出单 71%</b></div><div class="vs"><span>#40 Bông tai ngôi sao</span><b>22%</b></div><span class="mut">#40 寄了 38 个样品只出单 8 人</span></div>
+  </div>
+  <div class="card" style="overflow:hidden"><table>
+    <tr><th>邀约</th><th>话术 / 佣金</th><th class="n">发出 → 接受 → 样品 → 视频 → 出单</th><th class="n">成交</th><th class="n">样品 + 佣金</th><th class="n">净赚</th><th class="n">回本</th><th></th></tr>
+    <tr><td><div class="prod"><span class="p-img" style="background-image:url(../sourcing-center-v2/img/p3.jpg)"></span><div><b>12 月耳环新品 · 第 1 轮</b><small>2026-12-02 · 3 个商品 · 邀约组 6 个</small></div></div></td><td>话术 A · 8%</td><td class="n"><div class="fn" style="justify-content:flex-end"><span><b>300</b><small>发出</small></span><i class="ar">›</i><span><b>41</b><small>14%</small></span><i class="ar">›</i><span><b>28</b><small>68%</small></span><i class="ar">›</i><span><b>15</b><small>54%</small></span><i class="ar">›</i><span><b>9</b><small>60%</small></span></div></td><td class="n num">₫ 42.6M</td><td class="n num">₫ 5.8M</td><td class="n num g">₫ 13.1M</td><td class="n"><span class="roi hi">7.3×</span></td><td><span class="btn sm">看这些人</span></td></tr>
+    <tr><td><div class="prod"><span class="p-img" style="background-image:url(../sourcing-center-v2/img/p11.jpg)"></span><div><b>星星耳环推广</b><small>2026-11-18 · 1 个商品 · 邀约组 4 个</small></div></div></td><td>话术 A · 12%</td><td class="n"><div class="fn" style="justify-content:flex-end"><span><b>200</b><small>发出</small></span><i class="ar">›</i><span><b>34</b><small>17%</small></span><i class="ar">›</i><span><b>38</b><small>—</small></span><i class="ar">›</i><span><b>12</b><small>32%</small></span><i class="ar">›</i><span><b>8</b><small>67%</small></span></div></td><td class="n num">₫ 9.8M</td><td class="n num">₫ 5.1M</td><td class="n num">₫ 0.4M</td><td class="n"><span class="roi">1.1×</span></td><td><span class="btn sm">看这些人</span></td></tr>
+    <tr><td><div class="prod"><span class="p-img" style="background-image:url(../sourcing-center-v2/img/p7.jpg)"></span><div><b>11 月清仓</b><small>2026-11-05 · 5 个商品 · 邀约组 3 个</small></div></div></td><td>话术 B · 10%</td><td class="n"><div class="fn" style="justify-content:flex-end"><span><b>150</b><small>发出</small></span><i class="ar">›</i><span><b>9</b><small>6%</small></span><i class="ar">›</i><span><b>6</b><small>67%</small></span><i class="ar">›</i><span><b>2</b><small>33%</small></span><i class="ar">›</i><span><b>1</b><small>50%</small></span></div></td><td class="n num">₫ 0.6M</td><td class="n num">₫ 0.7M</td><td class="n num r">−₫ 0.3M</td><td class="n"><span class="roi lo">0.6×</span></td><td><span class="btn sm">看这些人</span></td></tr>
+  </table>
+  <div class="selbar"><i class="ic s" data-i="git-merge"></i><span>「邀约组」里有 <b style="color:var(--text)">9 个组</b> 只剩少量已接受的人</span><span class="btn sm pri"><i class="ic s" data-i="git-merge"></i>合并成 2 个组</span><span class="rt mut" style="font-size:12px">把已接受的人集中到同一个组，空出来的组删掉，腾出名额</span></div></div>
+</main></div>
+
+<!-- ⑤ 升降级 + 复投 -->
+<div class="cap"><b>⑤ 升降级规则 + 复投名单：好达人自动升上来，新品先给他们</b>
+<ol>
+<li>规则用大白话写，数字自己改；每天按规则自动调等级，<b>升到 A 的进「复投名单」</b>，屡次拿样不发的降级、提示拉黑（拉黑要你点头）</li>
+<li>右边先给你看<b>按这套规则今天会变动的人</b>，再决定开不开</li>
+<li>新品上线时，在「选达人」里点<b>「邀约复投名单」</b>：只发给这些人，佣金可以单独给高一点</li>
+</ol></div>
+<div class="screen"><main style="min-height:900px;opacity:.35">
+  <div class="tabs"><span>总览</span><span>选达人</span><span>邀约与消息</span><span>履约率</span><span>寄样管理</span><span>视频分析</span><span class="on">达人库</span><span>联盟订单</span><span>样品成本</span></div>
+</main>
+<div class="mask"><div class="dlg nar">
+  <div class="dlg__h"><span class="ri" style="color:var(--acc)"><i class="ic l" data-i="crown"></i></span><b>升降级规则</b><span class="mut" style="font-size:12.5px"><i class="ic s" data-i="store"></i> LUMÉE JEWELRY</span><span class="x"><i class="ic" data-i="x"></i></span></div>
+  <div class="dlg__b">
+    <div class="rule"><span class="ri" style="background:rgba(18,207,161,.13);color:var(--acc-txt)"><i class="ic" data-i="arrow-up"></i></span><div>近 30 天成交 ≥ <span class="nbox">₫ 3M</span> 或 回本 ≥ <span class="nbox">5 倍</span> → <b>升到 A，进复投名单</b><small>今天会升 2 人</small></div><span class="sw"></span></div>
+    <div class="rule"><span class="ri" style="background:rgba(96,165,250,.13);color:var(--blue)"><i class="ic" data-i="arrow-up"></i></span><div>发过视频且出过单 → <b>至少是 B</b><small>今天会升 5 人</small></div><span class="sw"></span></div>
+    <div class="rule"><span class="ri" style="background:rgba(251,191,36,.13);color:var(--amber)"><i class="ic" data-i="arrow-down"></i></span><div>拿样 <span class="nbox">2</span> 次都没发视频 → <b>降到 C，不再自动通过样品</b><small>今天会降 9 人</small></div><span class="sw"></span></div>
+    <div class="rule"><span class="ri" style="background:rgba(248,113,113,.13);color:var(--red)"><i class="ic" data-i="ban"></i></span><div>拿样 <span class="nbox">3</span> 次都没发视频 → <b>提示拉黑</b>（列出来让你确认，不会自动拉黑）<small>今天有 3 人待你确认</small></div><span class="sw"></span></div>
+    <div class="rule"><span class="ri" style="background:var(--soft);color:var(--sec)"><i class="ic" data-i="clock"></i></span><div>A 级达人 <span class="nbox">60</span> 天没合作 → <b>降到 B</b><small>今天会降 1 人</small></div><span class="sw off"></span></div>
+    <div class="prev">
+      <div><h5 class="g"><i class="ic s" data-i="arrow-up"></i>今天升到 A（进复投名单）</h5><div class="who"><div class="chipsav"><span class="av" style="background:#c48a2c">N</span><span class="av" style="background:#b45f7a">C</span></div><div style="margin-left:8px"><b>Nam Đồ Đạc、Chanchanhi</b><small>成交 ₫ 3.9M / 回本 14×；成交 ₫ 16.9M</small></div></div></div>
+      <div><h5 style="color:var(--amber)"><i class="ic s" data-i="arrow-down"></i>今天降到 C</h5><div class="who"><div class="chipsav"><span class="av" style="background:#6a6a6a">M</span><span class="av" style="background:#9a4fc4">M</span><span class="av" style="background:#5a7a8a">+7</span></div><div style="margin-left:16px"><b>m58、maiiu.daily 等 9 人</b><small>都是拿了 2 次样品没发视频</small></div></div></div>
+    </div>
+  </div>
+  <div class="dlg__f"><i class="ic s" data-i="info"></i>每天早上按最新数据调一次；自己手动改过的等级不会被规则改回去<div class="rt"><span class="btn">取消</span><span class="btn pri"><i class="ic s" data-i="crown"></i>保存并开启</span></div></div>
+</div></div></div>
+
+<!-- ⑥ 授权码 -->
+<div class="cap"><b>⑥ 视频分析里收授权码（Spark Code）：好视频一键要码，拿到后给投放用</b>
+<ol>
+<li>按成交/播放挑出值得投的视频，点<b>「要授权码」</b>：用私信发一句中文写好、自动翻译的话，请达人发码（走第二期的私信通道）</li>
+<li>达人回的消息里有码，<b>收件箱自动认出来</b>，填进这一列；也可以手动粘贴</li>
+<li>收到的码可以<b>复制</b>，或送去 GMV MAX 投放（这一步要先录平台接口，真发前会先问你）</li>
+</ol></div>
+<div class="screen"><main>
+  <div class="tabs"><span>总览</span><span>选达人</span><span>邀约与消息</span><span>履约率</span><span>寄样管理</span><span class="on"><i class="ic" data-i="video"></i>视频分析</span><span>达人库</span><span>联盟订单</span><span>样品成本</span></div>
+  <div class="row"><span class="in" style="width:320px"><i class="ic s" data-i="search"></i>搜视频标题、达人、商品</span><span class="chips"><span>全部</span><span class="on">值得投 <em>24</em></span><span>已要码 <em>9</em></span><span>已拿到码 <em>6</em></span></span>
+    <div class="rt"><span class="hint" style="color:var(--mut)"><i class="ic s" data-i="info"></i>值得投 = 近 30 天成交前 10% 或完播率 ≥ 8%</span></div></div>
+  <div class="card" style="overflow:hidden"><table>
+    <tr><th style="width:36px"><span class="ck"></span></th><th>视频</th><th>达人</th><th class="n">成交</th><th class="n">播放</th><th class="n">完播率</th><th>授权码</th><th></th></tr>
+    <tr><td><span class="ck"></span></td><td><div class="prod"><span class="vthumb" style="background-image:url(../sourcing-center-v2/img/p3.jpg)"></span><div><b>#14 Bông tai zircon phong cách</b><small>2026-11-08 · 样品视频</small></div></div></td><td><div class="who"><span class="av" style="background:#b45f7a;width:28px;height:28px;font-size:12px">C</span><div><b>Chanchanhi</b><small>@hong.kiu.trang29</small></div></div></td><td class="n num">₫ 16.9M</td><td class="n num">549K</td><td class="n num">2.1%</td><td><span class="code"><i class="ic s" data-i="key-round"></i>#Spark…a91F2c<i class="ic s" data-i="copy"></i></span><div class="mut" style="font-size:11.5px">12-15 收件箱自动认出 · 30 天有效</div></td><td><span class="btn sm pri"><i class="ic s" data-i="zap"></i>送去投放</span></td></tr>
+    <tr><td><span class="ck on"></span></td><td><div class="prod"><span class="vthumb" style="background-image:url(../sourcing-center-v2/img/p7.jpg)"></span><div><b>#viral #xuhuong1111 #bongtai</b><small>2026-10-30</small></div></div></td><td><div class="who"><span class="av" style="background:#4b7bd1;width:28px;height:28px;font-size:12px">H</span><div><b>Hương nè</b><small>@phamtuyethuong94</small></div></div></td><td class="n num">₫ 15.2M</td><td class="n num">160K</td><td class="n num">2.4%</td><td><span class="pill pa"><i class="ic s" data-i="clock"></i>已要码 · 等回复 2 天</span></td><td><span class="btn sm">再催一次</span></td></tr>
+    <tr><td><span class="ck on"></span></td><td><div class="prod"><span class="vthumb" style="background-image:url(../sourcing-center-v2/img/p11.jpg)"></span><div><b>#bông tai xinh trẻ #bông</b><small>2026-07-22</small></div></div></td><td><div class="who"><span class="av" style="background:#2f8f8a;width:28px;height:28px;font-size:12px">S</span><div><b>StrapStudio VN</b><small>@strapstudio.vn</small></div></div></td><td class="n num">₫ 4.9M</td><td class="n num">80K</td><td class="n num g">8.2%</td><td><span class="mut">还没要</span></td><td><span class="btn sm"><i class="ic s" data-i="key-round"></i>要授权码</span></td></tr>
+    <tr><td><span class="ck on"></span></td><td><div class="prod"><span class="vthumb" style="background-image:url(../sourcing-center-v2/img/p14.jpg)"></span><div><b>7709410967414770945</b><small>2026-11-18 · 样品视频</small></div></div></td><td><div class="who"><span class="av" style="background:#c48a2c;width:28px;height:28px;font-size:12px">N</span><div><b>Nam Đồ Đạc</b><small>@canhraungot15_</small></div></div></td><td class="n num">₫ 4.0M</td><td class="n num">68K</td><td class="n num">5.9%</td><td><span class="mut">还没要</span></td><td><span class="btn sm"><i class="ic s" data-i="key-round"></i>要授权码</span></td></tr>
+  </table>
+  <div class="selbar"><b style="color:var(--text)">已选 3 个视频</b><span class="btn sm pri"><i class="ic s" data-i="key-round"></i>给这 3 位达人要授权码</span><span class="rt mut" style="font-size:12px">私信内容：「你这条视频卖得很好，想用它投广告，麻烦在 TikTok 里生成授权码发给我～」（自动翻成越南语）</span></div></div>
+</main></div>
+
+</body>
+</html>

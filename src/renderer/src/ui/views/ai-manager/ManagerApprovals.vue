@@ -13,7 +13,7 @@ const { t } = useI18n()
 const router = useRouter()
 const { state, busy, approveAll, approve, skip } = props.manager
 
-type Filter = 'all' | 'launch' | 'content' | 'publish' | 'ads' | 'reminder' | 'over'
+type Filter = 'all' | 'launch' | 'content' | 'publish' | 'ads' | 'creators' | 'reminder' | 'over'
 const filter = ref<Filter>('all')
 const open = computed(() => state.value?.pending || [])
 const isReminder = (item: AiManagerProposal) => item.tool === 'reminder'
@@ -23,13 +23,13 @@ const matches = (item: AiManagerProposal, key: Filter) => {
   if (key === 'over') return item.waitReason === 'over_limit' || item.waitReason === 'over_monthly_cap'
   return !isReminder(item) && item.area === key
 }
-const filters = computed(() => (['all', 'ads', 'launch', 'content', 'publish', 'reminder', 'over'] as Filter[])
+const filters = computed(() => (['all', 'ads', 'launch', 'content', 'publish', 'creators', 'reminder', 'over'] as Filter[])
   .map((key) => ({ key, count: open.value.filter((item) => matches(item, key)).length }))
   .filter((item) => item.key === 'all' || item.count))
 const list = computed(() => open.value.filter((item) => matches(item, filter.value)))
 
 /* 分组：投放、上新、出素材、发布，提醒放最后 */
-const AREAS: AiManagerArea[] = ['ads', 'launch', 'content', 'publish']
+const AREAS: AiManagerArea[] = ['ads', 'creators', 'launch', 'content', 'publish']
 const groups = computed(() => AREAS
   .map((area) => ({ area, items: list.value.filter((item) => !isReminder(item) && item.area === area) }))
   .filter((group) => group.items.length))
@@ -91,7 +91,7 @@ const decided = computed(() => (state.value?.recentDecided || []).slice(0, 6))
       <template v-if="list.length">
         <template v-for="group in groups" :key="group.area">
           <div class="aim-ap__band"><i></i>{{ t(`aiManager.area.${group.area}`) }} · {{ t('aiManager.approvals.groupCount', { count: group.items.length }) }}</div>
-          <ApprovalRow v-for="item in group.items" :key="item.id" :item="item" :busy="busy" @approve="approve(item.id)" @skip="skip(item.id)" />
+          <ApprovalRow v-for="item in group.items" :key="item.id" :item="item" :busy="busy" @approve="(options) => approve(item.id, options)" @skip="skip(item.id)" />
         </template>
 
         <template v-if="reminders.length">

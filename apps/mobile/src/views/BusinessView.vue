@@ -6,6 +6,7 @@ import { Clock, Lightbulb, LoaderCircle, Monitor, TrendingDown, TrendingUp } fro
 import { BUSINESS_DIGEST_ID, type SyncBusinessDigest } from '@shared/cloud/selling'
 import { SYNC_COLLECTIONS } from '@shared/cloud/sync'
 import PageHeader from '@/components/PageHeader.vue'
+import CreatorDesk from '@/components/CreatorDesk.vue'
 import { relativeTime } from '@/lib/library'
 import { getRecord, syncState } from '@/lib/sync'
 
@@ -81,6 +82,9 @@ const hasSection = computed(() => Boolean(digest.value?.[tab.value]))
     <div v-if="!inWebShell" class="seg">
       <button v-for="t in TABS" :key="t.key" type="button" :class="{ 'is-active': tab === t.key }" @click="tab = t.key">{{ t.label }}</button>
     </div>
+
+    <!-- 达人：店长的批准卡、审样品、回消息（电脑没开时排队） -->
+    <CreatorDesk v-if="tab === 'creators'" />
 
     <div v-if="loaded && digest" class="meta"><Clock :size="13" /> 电脑端 {{ relativeTime(digest.generatedAt) }}更新</div>
 

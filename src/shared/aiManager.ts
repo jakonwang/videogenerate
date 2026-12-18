@@ -8,8 +8,12 @@
 
 export type AiManagerMode = 'suggest' | 'auto'
 export type AiManagerPermission = 'auto' | 'approve' | 'off'
-export type AiManagerArea = 'content' | 'publish' | 'ads' | 'launch'
+export type AiManagerArea = 'content' | 'publish' | 'ads' | 'launch' | 'creators'
 export type AiManagerToolKey = 'variants' | 'publish_drafts' | 'ads_stop_loss' | 'ads_scale_up' | 'launch_product' | 'publish_submit' | 'clone_video'
+  | AiManagerCreatorTool
+/** 第六期：达人（都会往平台发东西，默认全部等你批准） */
+export type AiManagerCreatorTool = 'creator_samples' | 'creator_invite' | 'creator_groups' | 'creator_nudge' | 'creator_reply' | 'creator_spark'
+export const AI_MANAGER_CREATOR_TOOLS: AiManagerCreatorTool[] = ['creator_samples', 'creator_invite', 'creator_groups', 'creator_nudge', 'creator_reply', 'creator_spark']
 
 export type AiManagerToolMeta = {
   key: AiManagerToolKey
@@ -36,8 +40,15 @@ export const AI_MANAGER_TOOLS: AiManagerToolMeta[] = [
   { key: 'publish_submit', area: 'publish', defaultPermission: 'approve', defaultLimit: 1, maxLimit: 5, generation: false, undoable: 'no' },
   // 复刻爆款：照同品类的爆款视频从头复刻一条（要几十分钟、花点数，默认等你批准，每天最多 2 条）
   { key: 'clone_video', area: 'content', defaultPermission: 'approve', defaultLimit: 2, maxLimit: 5, generation: true, undoable: 'no' },
+  // 六期：达人。上限按「份 / 人 / 条」算（不是次数）；都会在卖家中心里替你操作，默认等你批准
+  { key: 'creator_samples', area: 'creators', defaultPermission: 'approve', defaultLimit: 20, maxLimit: 50, generation: false, undoable: 'no' },
+  { key: 'creator_invite', area: 'creators', defaultPermission: 'approve', defaultLimit: 40, maxLimit: 200, generation: false, undoable: 'no' },
+  { key: 'creator_groups', area: 'creators', defaultPermission: 'approve', defaultLimit: 200, maxLimit: 1000, generation: false, undoable: 'sometimes' },
+  { key: 'creator_nudge', area: 'creators', defaultPermission: 'approve', defaultLimit: 30, maxLimit: 100, generation: false, undoable: 'no' },
+  { key: 'creator_reply', area: 'creators', defaultPermission: 'approve', defaultLimit: 20, maxLimit: 50, generation: false, undoable: 'no' },
+  { key: 'creator_spark', area: 'creators', defaultPermission: 'approve', defaultLimit: 5, maxLimit: 20, generation: false, undoable: 'no' },
 ]
-export const AI_MANAGER_AREAS: AiManagerArea[] = ['launch', 'content', 'publish', 'ads']
+export const AI_MANAGER_AREAS: AiManagerArea[] = ['launch', 'content', 'publish', 'ads', 'creators']
 /** 上新的目标市场（和一键上新一致） */
 export const AI_MANAGER_LAUNCH_MARKETS = ['VN', 'TH', 'ID', 'MY', 'PH', 'US'] as const
 export type AiManagerLaunchMarket = (typeof AI_MANAGER_LAUNCH_MARKETS)[number]
@@ -81,11 +92,14 @@ export type AiManagerSettings = {
   /** 电脑没开时让云端推飞书提醒（要把飞书机器人地址存到云端账号，所以默认关） */
   offlineAlarm: boolean
   areas: Record<AiManagerArea, boolean>
+  /** 六期：达人（同步时间、发邀约用什么、日报推不推飞书） */
+  creators: AiManagerCreatorSettings
   permissions: Record<AiManagerToolKey, AiManagerPermission>
   limits: Record<AiManagerToolKey, number>
   goals: AiManagerGoals
 }
 
+export const AI_MANAGER_CREATOR_DEFAULTS: AiManagerCreatorSettings = { autoSync: true, syncHour: 8, offShops: [], message: '', productCount: 3, commission: 15, freeSample: true, feishuDaily: false }
 export const AI_MANAGER_DEFAULTS: AiManagerSettings = {
   enabled: false,
   mode: 'suggest',
@@ -99,11 +113,53 @@ export const AI_MANAGER_DEFAULTS: AiManagerSettings = {
   alertFeishu: true,
   offlineAlarm: false,
   // 上新会生成图片、文案、视频（花点数），默认关，你在设置里打开
-  areas: { content: true, publish: true, ads: true, launch: false },
+  areas: { content: true, publish: true, ads: true, launch: false, creators: true },
+  creators: AI_MANAGER_CREATOR_DEFAULTS,
   launchMarkets: ['VN'],
   permissions: Object.fromEntries(AI_MANAGER_TOOLS.map((tool) => [tool.key, tool.defaultPermission])) as Record<AiManagerToolKey, AiManagerPermission>,
   limits: Object.fromEntries(AI_MANAGER_TOOLS.map((tool) => [tool.key, tool.defaultLimit])) as Record<AiManagerToolKey, number>,
   goals: { monthlyGmv: 0, monthlyProfit: 0, minMarginPct: 20, monthlyTaskCap: 60, direction: '' },
+}
+
+/** 达人的设置。挑人模板（选达人页存的筛选条件）在界面上选好后连条件一起存下来，主进程照着去达人广场挑人 */
+export type AiManagerCreatorTemplate = { name: string; query: Record<string, unknown>; rules?: Record<string, unknown> }
+export type AiManagerCreatorSettings = {
+  /** 每天自动同步达人数据（店长开着、达人区域开着时才跑） */
+  autoSync: boolean
+  /** 店铺当地时间几点同步 */
+  syncHour: number
+  /** 不同步、店长不管的店 */
+  offShops: string[]
+  /** 发邀约 / 补满：按哪个筛选模板挑人（没选就不提发邀约） */
+  template?: AiManagerCreatorTemplate
+  /** 邀约话术（空 = 内置邀约 1） */
+  message: string
+  /** 带近 7 天卖得最好的几个商品 */
+  productCount: number
+  /** 佣金 %，免费样品 */
+  commission: number
+  freeSample: boolean
+  /** 达人日报推到飞书群（默认关） */
+  feishuDaily: boolean
+}
+
+function normalizeCreatorSettings(input: any): AiManagerCreatorSettings {
+  const src = input && typeof input === 'object' ? input : {}
+  const base = AI_MANAGER_CREATOR_DEFAULTS
+  const template = src.template && typeof src.template === 'object' && src.template.name && src.template.query && typeof src.template.query === 'object'
+    ? { name: String(src.template.name).slice(0, 40), query: src.template.query as Record<string, unknown>, rules: src.template.rules && typeof src.template.rules === 'object' ? src.template.rules as Record<string, unknown> : undefined }
+    : undefined
+  return {
+    autoSync: src.autoSync !== false,
+    syncHour: int(src.syncHour, base.syncHour, 0, 23),
+    offShops: Array.isArray(src.offShops) ? [...new Set(src.offShops.map(String))].slice(0, 50) as string[] : [],
+    template,
+    message: String(src.message || '').slice(0, 500),
+    productCount: int(src.productCount, base.productCount, 1, 10),
+    commission: Math.min(80, Math.max(1, Math.round(Number(src.commission) || base.commission))),
+    freeSample: src.freeSample !== false,
+    feishuDaily: src.feishuDaily === true,
+  }
 }
 
 const int = (value: unknown, fallback: number, min: number, max: number) => {
@@ -141,6 +197,7 @@ export function normalizeAiManagerSettings(input: any = {}): AiManagerSettings {
       return list.length ? [...new Set(list)] as AiManagerLaunchMarket[] : [...base.launchMarkets]
     })(),
     areas,
+    creators: normalizeCreatorSettings(src.creators),
     permissions,
     limits,
     goals: {
@@ -226,7 +283,17 @@ export type AiManagerProposal = {
   /** 商品图（TikTok 商品在 GMV MAX 成本表里的图） */
   imageUrl?: string
   productName?: string
+  /** 达人：涉及哪些人（审样品带建议，同意时可以去掉某几个） */
+  people?: AiManagerPerson[]
+  /** 达人：回消息（达人说了什么、店长写的回复，同意时可以改字） */
+  chats?: AiManagerChatReply[]
+  shopName?: string
 }
+
+export type AiManagerPerson = { id: string; handle: string; nickname?: string; avatar?: string; sub?: string; note?: string; advice?: 'approve' | 'reject' | 'skip' }
+export type AiManagerChatReply = { id: string; handle: string; avatar?: string; them: string; themZh?: string; reply: string; replyZh?: string; at: number }
+/** 同意时的调整：去掉哪些人、回复改成什么 */
+export type AiManagerApproveOptions = { exclude?: string[]; texts?: Record<string, string> }
 
 export type AiManagerActionStatus = 'running' | 'done' | 'failed' | 'blocked' | 'undone'
 export type AiManagerAction = {
@@ -255,6 +322,8 @@ export type AiManagerAction = {
   expected?: string
   target?: AiManagerTarget
   outcome?: AiManagerOutcome
+  /** 达人：这件事涉及多少人 / 份 / 条（每天上限按这个算） */
+  size?: number
 }
 
 export type AiManagerStats = {
@@ -271,8 +340,8 @@ export type AiManagerStats = {
   currency: string
   /** 最近有数据的 7 天（截止到 dataThrough）：月初或同步断了时给个参考 */
   recent: { gmv: number; cost: number; from: string; to: string } | null
-  /** 数据有问题：TikTok 授权过期 / 数据好几天没更新 */
-  adIssue: { kind: 'auth_expired' | 'stale'; since: string } | null
+  /** 数据有问题：TikTok 授权过期 / 数据好几天没更新 / 有店不在现在的授权里（这些店不算进合计） */
+  adIssue: { kind: 'auth_expired' | 'stale' | 'missing_stores'; since: string; stores?: string[] } | null
   /** 本月贡献利润（按 GMV MAX 里填的成本算；没填成本的商品不算进来） */
   profit: AiManagerProfit | null
   /** 目标拆解：每天要做到多少、现在做到多少 */
@@ -472,7 +541,43 @@ export type AiManagerState = {
   offline?: { since: number; queued: number }
   /** 经营看板（老版本电脑上报的摘要里没有） */
   insights?: AiManagerInsights
+  /** 六期：达人日报（没有接入达人中心的店就没有） */
+  creators?: AiManagerCreatorReport
 }
+
+/* ------------------------------------------------------------------ 六期：达人日报（全是程序算，不花点数） */
+
+export type AiManagerCreatorSeller = { handle: string; nickname?: string; avatar?: string; followers: number; gmv: number; note: 'sample' | 'first' | 'self' }
+export type AiManagerCreatorTodo = { text: string; sub: string; proposalKey?: string; route?: string }
+/** 手机上审样品、回消息用（电脑没开时也能看） */
+export type AiManagerSampleItem = { applyId: string; creatorId: string; handle: string; nickname?: string; avatar?: string; followers: number; level?: 'A' | 'B' | 'C'; productTitle: string; productImage?: string; cost?: number; appliedAt: number; expireAt?: number; shipped: number; videos: number; gmv: number; verdict: 'approve' | 'reject' | 'review'; why: string }
+export type AiManagerInboxItem = { conversationId: string; creatorId: string; handle: string; nickname?: string; avatar?: string; level?: 'A' | 'B' | 'C'; gmv: number; lastText: string; lastZh?: string; lastAt: number }
+export type AiManagerCreatorShop = {
+  shopId: string
+  shopName: string
+  currency: string
+  /** 昨天（店铺当地时间）和前天 */
+  day: string
+  gmv: number
+  prevGmv: number
+  orders: number
+  newSellers: AiManagerCreatorSeller[]
+  monthSellers: number
+  pendingSamples: number
+  needLook: number
+  overdue: number
+  nudgeToday: number
+  replies: number
+  repliesWaiting: number
+  quota?: { used: number; limit: number }
+  sync: { at?: number; state: 'ok' | 'expired' | 'failed' | 'off' | 'never'; error?: string }
+  /** 店长说（程序拼的一段话） */
+  summary: string
+  todo: AiManagerCreatorTodo[]
+  samples: AiManagerSampleItem[]
+  inbox: AiManagerInboxItem[]
+}
+export type AiManagerCreatorReport = { at: number; shops: AiManagerCreatorShop[] }
 
 /** 本地日期 YYYY-MM-DD */
 export function aiManagerDayKey(at: number) {

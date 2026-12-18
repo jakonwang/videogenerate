@@ -107,6 +107,7 @@ export type SampleReason =
   | { code: 'costMissing' }
   | { code: 'dailyMax'; max: number }
   | { code: 'cannotApprove' }
+  | { code: 'levelC' }
 
 export type SampleVerdict = 'approve' | 'reject' | 'review'
 
@@ -117,6 +118,8 @@ export type SampleVerdictContext = {
   noVideo: Map<string, number>
   /** 这个申请的样品成本（没录就是 undefined） */
   cost?: number
+  /** 升降级规则降到 C 的达人：不再自动通过样品 */
+  levelC?: Set<string>
 }
 
 /**
@@ -130,6 +133,7 @@ export function sampleVerdict(sample: Pick<CreatorHubSample, 'creatorId' | 'foll
   const hard: SampleReason[] = []
   const soft: SampleReason[] = []
   if (rules.skipBlocked && ctx.blocked.has(sample.creatorId)) hard.push({ code: 'blocked' })
+  if (ctx.levelC?.has(sample.creatorId)) soft.push({ code: 'levelC' })
   const missed = ctx.noVideo.get(sample.creatorId) || 0
   if (rules.noVideoMax != null && missed >= rules.noVideoMax) hard.push({ code: 'noVideo', value: missed, max: rules.noVideoMax })
   if (rules.followersMin != null && (sample.followers || 0) < rules.followersMin) hard.push({ code: 'followers', value: sample.followers || 0, min: rules.followersMin })

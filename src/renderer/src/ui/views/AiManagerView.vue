@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { WifiOff, Bot, CheckCheck, ChevronRight, Crosshair, LayoutGrid, ListChecks, Loader2, Package, Pause, Play, Settings2, Sparkles, Target, Workflow } from 'lucide-vue-next'
+import { WifiOff, Bot, CheckCheck, ChevronRight, Crosshair, LayoutGrid, ListChecks, Loader2, Package, Pause, Play, Settings2, Sparkles, Target, Users, Workflow } from 'lucide-vue-next'
 import { useAiManager } from './ai-manager/useAiManager'
 import './ai-manager/aim.css'
 import ProposalCard from './ai-manager/ProposalCard.vue'
@@ -18,20 +18,22 @@ import ManagerBrief from './ai-manager/ManagerBrief.vue'
 import ManagerProducts from './ai-manager/ManagerProducts.vue'
 import ManagerCreatives from './ai-manager/ManagerCreatives.vue'
 import ManagerOutcomes from './ai-manager/ManagerOutcomes.vue'
+import ManagerCreators from './ai-manager/ManagerCreators.vue'
 
-/** AI 店长页：总览 / 待批准 / 商品 / 素材 / 决策效果 / 做过的事 / 目标 / 设置 */
+/** AI 店长页：总览 / 待批准 / 商品 / 素材 / 达人 / 决策效果 / 做过的事 / 目标 / 设置 */
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const manager = useAiManager()
 const { state, busy, error, pendingOnly, run, approveAll, save } = manager
 
-type Tab = 'overview' | 'approvals' | 'products' | 'creatives' | 'outcomes' | 'log' | 'goals' | 'settings'
+type Tab = 'overview' | 'approvals' | 'products' | 'creatives' | 'creators' | 'outcomes' | 'log' | 'goals' | 'settings'
 const TABS: Array<{ key: Tab; icon: unknown }> = [
   { key: 'overview', icon: LayoutGrid },
   { key: 'approvals', icon: CheckCheck },
   { key: 'products', icon: Package },
   { key: 'creatives', icon: Workflow },
+  { key: 'creators', icon: Users },
   { key: 'outcomes', icon: Crosshair },
   { key: 'log', icon: ListChecks },
   { key: 'goals', icon: Target },
@@ -116,6 +118,8 @@ const dateTime = (at?: number) => (at ? new Date(at).toLocaleString([], { month:
           </div>
         </div>
 
+        <ManagerCreators v-if="settings.areas.creators && state.creators?.shops.length" :manager="manager" compact @tab="setTab" />
+
         <div class="aim__row">
           <ManagerProducts :manager="manager" compact />
           <ManagerOutcomes :manager="manager" compact />
@@ -132,6 +136,7 @@ const dateTime = (at?: number) => (at ? new Date(at).toLocaleString([], { month:
       <ManagerApprovals v-else-if="tab === 'approvals'" :manager="manager" />
       <ManagerProducts v-else-if="tab === 'products'" :manager="manager" />
       <ManagerCreatives v-else-if="tab === 'creatives'" :manager="manager" />
+      <ManagerCreators v-else-if="tab === 'creators'" :manager="manager" @tab="setTab" />
       <ManagerOutcomes v-else-if="tab === 'outcomes'" :manager="manager" />
       <ManagerLog v-else-if="tab === 'log'" :manager="manager" />
       <ManagerGoals v-else-if="tab === 'goals'" :manager="manager" />

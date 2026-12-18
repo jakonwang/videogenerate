@@ -337,7 +337,8 @@ onBeforeUnmount(() => unsubscribe?.())
           <span class="home-kpi__foot">
             <template v-if="tile.kpi.available">
               <span v-if="deltaText(tile.kpi)" class="home-kpi__delta vg-num" :class="kpiDeltaTone(tile.kpi) && `home-kpi__delta--${kpiDeltaTone(tile.kpi)}`">{{ deltaArrow(tile.kpi) }} {{ deltaText(tile.kpi) }}</span>
-              <span v-if="tile.key === 'gmv' && tile.kpi.previous !== null" class="home-kpi__prev vg-num">{{ t('ai.home.previousShort', { value: compactAmount(tile.kpi.previous) }) }}</span>
+              <span v-if="tile.kpi.warn" class="home-kpi__warn" :title="tile.kpi.warn">⚠ {{ tile.kpi.warn }}</span>
+              <span v-else-if="tile.key === 'gmv' && tile.kpi.previous !== null" class="home-kpi__prev vg-num">{{ t('ai.home.previousShort', { value: compactAmount(tile.kpi.previous) }) }}</span>
             </template>
             <span v-else class="home-kpi__prev">{{ t('ai.home.kpiNotConnected') }} · {{ t('ai.insights.overview.connect') }}</span>
           </span>
@@ -607,6 +608,7 @@ onBeforeUnmount(() => unsubscribe?.())
 .home-kpi__delta--green { color: var(--home-tile-up); }
 .home-kpi__delta--red { color: var(--home-tile-down); }
 .home-kpi__prev { overflow: hidden; text-overflow: ellipsis; color: var(--home-tile-muted); }
+.home-kpi__warn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #ffd27a; font-weight: 600; }
 .home-kpi.is-off .home-kpi__value { opacity: .7; }
 /* Keep the delta line clear of the sparkline in the corner. */
 .home-kpi:has(.home-kpi__spark) .home-kpi__foot { max-width: calc(100% - 64px); }

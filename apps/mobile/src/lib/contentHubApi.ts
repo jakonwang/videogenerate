@@ -216,7 +216,10 @@ export function installContentHubApi() {
       await queueManagerDecision('run', { title: '看一遍全店' })
       return await managerOfflineState()
     }),
-    aiManagerApprove: managerCall(relay, 'aiManagerApprove', (id) => queueManagerDecision('approve', { target: String(id) })),
+    aiManagerApprove: managerCall(relay, 'aiManagerApprove', (id, options) => queueManagerDecision('approve', { target: String(id), options: (options || undefined) as AiManagerDecision['options'] })),
+    // 手机上审样品、回消息：电脑在线直接做，不在线排队（电脑上线后执行）
+    aiManagerCreatorSample: managerCall(relay, 'aiManagerCreatorSample', (input) => { const item = (input || {}) as { shopId: string; applyId: string; action: 'approve' | 'reject' }; return queueManagerDecision('creatorSample', { title: item.action === 'reject' ? '拒绝样品申请' : '通过样品申请', creator: { shopId: item.shopId, applyId: item.applyId, action: item.action } }) }),
+    aiManagerCreatorReply: managerCall(relay, 'aiManagerCreatorReply', (input) => { const item = (input || {}) as { shopId: string; conversationId: string; text: string; zh?: string }; return queueManagerDecision('creatorReply', { title: '回复达人', creator: { shopId: item.shopId, conversationId: item.conversationId, text: item.text, zh: item.zh } }) }),
     aiManagerApproveAll: managerCall(relay, 'aiManagerApproveAll', async () => {
       // 记下点的时候看到的那几条：电脑上线后只批准这些
       const state = await managerOfflineState()

@@ -280,6 +280,13 @@ export type CreatorHubCreatorProfile = {
   note?: string
   blocked: boolean
   updatedAt: number
+  /** 第五期：等级、复投名单（见 creatorLedger.ts LedgerMark） */
+  level?: 'A' | 'B' | 'C'
+  levelPrev?: 'A' | 'B' | 'C'
+  levelAt?: number
+  levelManual?: 'A' | 'B' | 'C'
+  repeat?: boolean
+  repeatAt?: number
 }
 
 export type CreatorHubTier = 'A' | 'B' | 'C' | 'D'

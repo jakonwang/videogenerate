@@ -98,7 +98,9 @@ import {
   type SampleShipPage,
   type SampleShipRow,
 } from '../../../shared/creatorSamples'
-import { classifySample, creatorStats, costKey, sampleCost, sampleDeadline } from '../../../shared/creatorHubFulfillment'
+import { classifySample, creatorStats, costKey, isShipped, sampleCost, sampleDeadline } from '../../../shared/creatorHubFulfillment'
+import { ledgerService } from '../tiktok-creator-hub/ledger'
+import type { LedgerRow } from '../../../shared/creatorLedger'
 
 const MAX_SHOPS = 3
 const MAX_FAILS = 3
@@ -632,10 +634,19 @@ function reviewRows(shopId?: string, override?: SampleRules): SampleReviewRow[] 
   const settings = creatorHubRepo.getSettings()
   const costs = new Map(creatorHubRepo.listCosts(shopId).map((item) => [item.id, item]))
   const blocked = new Map<string, Set<string>>()
-  for (const profile of creatorHubRepo.listProfiles(shopId)) if (profile.blocked) {
-    const set = blocked.get(profile.shopId) || new Set<string>()
-    set.add(profile.creatorId)
-    blocked.set(profile.shopId, set)
+  const levelC = new Map<string, Set<string>>()
+  for (const profile of creatorHubRepo.listProfiles(shopId)) {
+    if (profile.blocked) {
+      const set = blocked.get(profile.shopId) || new Set<string>()
+      set.add(profile.creatorId)
+      blocked.set(profile.shopId, set)
+    }
+    // 升降级规则降到 C 的（手动定的 C 也算）：改成要人看，不自动通过
+    if ((profile.levelManual || profile.level) === 'C' && (profile.levelManual || profile.levelPrev)) {
+      const set = levelC.get(profile.shopId) || new Set<string>()
+      set.add(profile.creatorId)
+      levelC.set(profile.shopId, set)
+    }
   }
   const noVideo = new Map<string, Map<string, number>>()
   for (const stat of creatorStats(samples, [...costs.values()], settings, deps.now())) {
@@ -650,7 +661,7 @@ function reviewRows(shopId?: string, override?: SampleRules): SampleReviewRow[] 
     let rules = rulesByShop.get(sample.shopId)
     if (!rules) { rules = override || sampleRules(sample.shopId); rulesByShop.set(sample.shopId, rules) }
     const cost = sampleCost(sample, costs)
-    const judged = sampleVerdict(sample, rules, { blocked: blocked.get(sample.shopId) || new Set(), noVideo: noVideo.get(sample.shopId) || new Map(), cost })
+    const judged = sampleVerdict(sample, rules, { blocked: blocked.get(sample.shopId) || new Set(), noVideo: noVideo.get(sample.shopId) || new Map(), cost, levelC: levelC.get(sample.shopId) })
     return { sample, verdict: judged.verdict, reasons: judged.reasons, cost, expireAt: sampleExpireAt(sample), queued: busy.get(sample.applyId) }
   }).sort((a, b) => (a.expireAt || 0) - (b.expireAt || 0))
 }
@@ -1126,6 +1137,73 @@ export const creatorOutreachService = {
         }
       }),
     }
+  },
+
+  /** 第五期「效果」：每次邀约算到利润，再比较话术 / 佣金 / 商品 */
+  async effect(shopId?: string): Promise<OutreachFunnel> {
+    const base = creatorOutreachService.funnel(shopId)
+    const tasks = new Map(outreachRepo.listTasks(shopId, 200).map((task) => [task.id, task]))
+    const invites = outreachRepo.doneInvites(shopId)
+    const byTask = new Map<string, string[]>()
+    for (const item of invites) byTask.set(item.taskId, [...(byTask.get(item.taskId) || []), `${item.shopId}:${item.creatorId}`])
+    const ledger = new Map((await ledgerService.rowsFor(shopId)).map((row) => [row.key, row]))
+    const snippet = (text: string) => text.replace(/\s+/g, ' ').trim().slice(0, 40)
+    for (const batch of base.batches) {
+      const task = tasks.get(batch.taskId)
+      const rows = (byTask.get(batch.taskId) || []).map((key) => ledger.get(key)).filter(Boolean) as LedgerRow[]
+      batch.shopId = task?.shopId
+      batch.message = task ? snippet(task.message) : undefined
+      batch.products = task?.products?.map((item) => ({ productId: item.productId, title: item.title, thumb: item.thumb }))
+      batch.groups = task?.groups?.length
+      batch.sampleCost = rows.reduce((sum, row) => sum + row.sampleCost, 0)
+      batch.commissionPaid = rows.reduce((sum, row) => sum + row.commission, 0)
+      batch.net = rows.reduce((sum, row) => sum + row.net, 0)
+      batch.roi = batch.sampleCost > 0 ? batch.net / batch.sampleCost : undefined
+    }
+    // 话术：同一段开头的邀约合在一起比申请样品率
+    const messages = new Map<string, { text: string; invited: number; sampled: number }>()
+    const commissions = new Map<number, { commission: number; invited: number; sampled: number; net: number; cost: number }>()
+    for (const batch of base.batches) {
+      if (batch.message) {
+        const entry = messages.get(batch.message) || { text: batch.message, invited: 0, sampled: 0 }
+        entry.invited += batch.invited
+        entry.sampled += batch.sampled
+        messages.set(batch.message, entry)
+      }
+      if (batch.commission != null) {
+        const entry = commissions.get(batch.commission) || { commission: batch.commission, invited: 0, sampled: 0, net: 0, cost: 0 }
+        entry.invited += batch.invited
+        entry.sampled += batch.sampled
+        entry.net += batch.net || 0
+        entry.cost += batch.sampleCost || 0
+        commissions.set(batch.commission, entry)
+      }
+    }
+    // 商品：被邀约的人里，拿到这个商品样品的有几个、后来卖出了这个商品的有几个
+    const invited = new Set(invites.map((item) => `${item.shopId}:${item.creatorId}`))
+    const shipped = new Map<string, { title: string; who: Set<string> }>()
+    for (const sample of creatorHubRepo.listSamples(shopId)) {
+      const key = `${sample.shopId}:${sample.creatorId}`
+      if (!invited.has(key) || !isShipped(sample)) continue
+      const entry = shipped.get(sample.productId) || { title: sample.productTitle, who: new Set<string>() }
+      entry.who.add(key)
+      shipped.set(sample.productId, entry)
+    }
+    const soldBy = new Map<string, Set<string>>()
+    for (const order of creatorHubRepo.listOrders(shopId)) if (order.productId) {
+      const set = soldBy.get(order.productId) || new Set<string>()
+      set.add(`${order.shopId}:${order.creatorId}`)
+      soldBy.set(order.productId, set)
+    }
+    base.compare = {
+      messages: [...messages.values()].filter((item) => item.invited >= 10).map((item) => ({ ...item, rate: item.sampled / item.invited })).sort((a, b) => b.rate - a.rate).slice(0, 3),
+      commissions: [...commissions.values()].filter((item) => item.invited >= 10).map((item) => ({ commission: item.commission, invited: item.invited, sampled: item.sampled, rate: item.sampled / item.invited, roi: item.cost > 0 ? item.net / item.cost : undefined })).sort((a, b) => a.commission - b.commission).slice(0, 4),
+      products: [...shipped.entries()].filter(([, item]) => item.who.size >= 3).map(([productId, item]) => {
+        const sold = [...item.who].filter((key) => soldBy.get(productId)?.has(key)).length
+        return { productId, title: item.title, shipped: item.who.size, sold, rate: sold / item.who.size }
+      }).sort((a, b) => b.rate - a.rate || b.shipped - a.shipped),
+    }
+    return base
   },
 
   /** 店里在卖的商品（选邀约商品用），按卖得多的排 */

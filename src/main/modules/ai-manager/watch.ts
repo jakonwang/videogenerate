@@ -20,7 +20,7 @@ export type GmvAlertInput = { key: string; kind: 'roi_below_floor' | 'budget_ove
 
 type Found = Omit<AiManagerAlert, 'id' | 'at'>
 
-const TOOL_LABEL: Record<AiManagerToolKey, string> = { variants: '出素材变体', publish_drafts: '建发布草稿', ads_stop_loss: '投放止损', ads_scale_up: '加预算 / 放量', launch_product: '上新', publish_submit: '提交发布', clone_video: '复刻爆款' }
+const TOOL_LABEL: Record<AiManagerToolKey, string> = { variants: '出素材变体', publish_drafts: '建发布草稿', ads_stop_loss: '投放止损', ads_scale_up: '加预算 / 放量', launch_product: '上新', publish_submit: '提交发布', clone_video: '复刻爆款', creator_samples: '审样品', creator_invite: '发邀约', creator_groups: '清理补满邀约组', creator_nudge: '催视频', creator_reply: '回消息', creator_spark: '要授权码' }
 
 export function toolLabel(tool: AiManagerToolKey) {
   return TOOL_LABEL[tool] || tool
@@ -52,6 +52,9 @@ export function findAlerts(input: {
   const issue = input.stats.adIssue
   if (issue?.kind === 'auth_expired') {
     out.push({ key: `data:auth:${issue.since}`, kind: 'auth_expired', level: 'critical', title: 'TikTok 投放授权过期了', detail: `${issue.since} 过期，投放数据停在 ${input.stats.dataThrough || '—'}，店长看不到新数据。去 GMV MAX 重新授权。`, route: ADS_ROUTE })
+  } else if (issue?.kind === 'missing_stores') {
+    const names = (issue.stores || []).slice(0, 4).join('、')
+    out.push({ key: `data:missing:${(issue.stores || []).join(',')}`, kind: 'data_stale', level: 'critical', title: `${issue.stores?.length || 0} 个店的投放数据没在同步`, detail: `${names} 停在 ${issue.since}：它们不在现在的 TikTok 授权里。去 GMV MAX 重新授权，把这些店的广告账户也勾上。合计里暂时不算这些店。`, route: ADS_ROUTE })
   } else if (issue?.kind === 'stale') {
     out.push({ key: `data:stale:${issue.since}:${day}`, kind: 'data_stale', level: 'warning', title: '投放数据好几天没更新', detail: `数据停在 ${issue.since}。去 GMV MAX 同步，或检查授权。`, route: ADS_ROUTE })
   }

@@ -9,7 +9,7 @@
  *
  * 电脑端、网页 / 手机、云端共用这一份。
  */
-import type { AiManagerSettings, AiManagerState } from '../aiManager'
+import type { AiManagerApproveOptions, AiManagerSettings, AiManagerState } from '../aiManager'
 
 export const AI_MANAGER_DIGEST_ID = 'current'
 export const AI_MANAGER_ALARM_ID = 'current'
@@ -38,7 +38,7 @@ export type AiManagerDigest = Omit<AiManagerState, 'running' | 'asking'> & {
 /** 云端闹钟记下的：哪天已经提醒过 */
 export type AiManagerAlarmState = { lastSentDay: string; sentAt: number; error?: string }
 
-export type AiManagerDecisionKind = 'approve' | 'skip' | 'approveAll' | 'acknowledgeAlert' | 'resumeTool' | 'undo' | 'saveSettings' | 'run' | 'dismissTip'
+export type AiManagerDecisionKind = 'approve' | 'skip' | 'approveAll' | 'acknowledgeAlert' | 'resumeTool' | 'undo' | 'saveSettings' | 'run' | 'dismissTip' | 'creatorSample' | 'creatorReply'
 export type AiManagerDecision = {
   kind: AiManagerDecisionKind
   /** 待批准 / 做过的事 / 提醒的 id，或工具名 */
@@ -46,6 +46,10 @@ export type AiManagerDecision = {
   /** 全部同意：你点的时候看到的那几条（电脑上线时新出的提案不会被顺带批准） */
   targets?: string[]
   patch?: Partial<AiManagerSettings>
+  /** 同意时的调整（去掉哪些人、回复改成什么） */
+  options?: AiManagerApproveOptions
+  /** 手机上审样品 / 回消息 */
+  creator?: { shopId: string; applyId?: string; action?: 'approve' | 'reject'; conversationId?: string; text?: string; zh?: string }
   /** 给人看的：排的是哪件事 */
   title?: string
   decidedAt: number
@@ -82,6 +86,10 @@ export function buildAiManagerDigest(state: AiManagerState, extra: { at: number;
     () => (digest.actions.length ? ((digest.actions = []), true) : false),
     () => (digest.pending.length > 20 ? ((digest.pending = digest.pending.slice(0, 20)), true) : false),
     () => (digest.latestReview ? ((digest.latestReview = null), true) : false),
+    // 达人日报里给手机审样品、回消息的列表：先砍一半，再不带
+    () => (digest.creators?.shops.some((shop) => shop.samples.length > 5 || shop.inbox.length > 5)
+      ? ((digest.creators = { ...digest.creators, shops: digest.creators.shops.map((shop) => ({ ...shop, samples: shop.samples.slice(0, Math.ceil(shop.samples.length / 2)), inbox: shop.inbox.slice(0, Math.ceil(shop.inbox.length / 2)) })) }), true)
+      : false),
   ]
   while (utf8Bytes(digest) > MAX_DIGEST_BYTES) {
     if (!shrink.some((step) => step())) break
@@ -109,8 +117,15 @@ export function offlineState(digest: AiManagerDigest, decisions: Array<{ id: str
   const queuedTargets = new Set(queued.filter((item) => item.target).map((item) => `${item.kind}:${item.target}`))
   const approveAllIds = new Set(queued.filter((item) => item.kind === 'approveAll').flatMap((item) => item.targets || []))
   const seenAll = queued.some((item) => item.kind === 'acknowledgeAlert' && item.target === 'all')
+  // 手机上已经排队审过 / 回过的，从列表里拿掉
+  const queuedSamples = new Set(queued.filter((item) => item.kind === 'creatorSample').map((item) => item.creator?.applyId || ''))
+  const queuedReplies = new Set(queued.filter((item) => item.kind === 'creatorReply').map((item) => item.creator?.conversationId || ''))
+  const creators = state.creators && (queuedSamples.size || queuedReplies.size)
+    ? { ...state.creators, shops: state.creators.shops.map((shop) => ({ ...shop, samples: shop.samples.filter((item) => !queuedSamples.has(item.applyId)), inbox: shop.inbox.filter((item) => !queuedReplies.has(item.conversationId)) })) }
+    : state.creators
   return {
     ...state,
+    creators,
     settings,
     pending: state.pending.map((item) => (queuedTargets.has(`approve:${item.id}`) || queuedTargets.has(`skip:${item.id}`) || (approveAllIds.has(item.id) && item.status === 'pending')
       ? { ...item, queued: queuedTargets.has(`skip:${item.id}`) ? 'skip' as const : 'approve' as const }
@@ -130,6 +145,7 @@ function mergeSettings(current: AiManagerSettings, patch: Partial<AiManagerSetti
     permissions: { ...current.permissions, ...(patch.permissions || {}) },
     limits: { ...current.limits, ...(patch.limits || {}) },
     goals: { ...current.goals, ...(patch.goals || {}) },
+    creators: { ...current.creators, ...(patch.creators || {}) },
   }
 }
 

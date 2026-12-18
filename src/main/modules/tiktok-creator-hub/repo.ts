@@ -362,6 +362,16 @@ export const creatorHubRepo = {
     for (const job of rows) this.saveSyncJob({ ...job, status: 'failed', finishedAt: Date.now(), error: 'CREATOR_HUB_SYNC_INTERRUPTED' })
   },
 
+  // ===== 通用键值（第五期：升降级规则、名单快照、授权码） =====
+  getKv<T>(key: string): T | undefined {
+    const row = db().prepare('SELECT value FROM ch_settings WHERE key = ?').get(key) as { value: string } | undefined
+    if (!row) return undefined
+    try { return JSON.parse(row.value) as T } catch { return undefined }
+  },
+  setKv(key: string, value: unknown) {
+    db().prepare('INSERT INTO ch_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(key, JSON.stringify(value))
+  },
+
   // ===== Settings =====
   getSettings(): CreatorHubSettings {
     const row = db().prepare("SELECT value FROM ch_settings WHERE key = 'settings'").get() as { value: string } | undefined

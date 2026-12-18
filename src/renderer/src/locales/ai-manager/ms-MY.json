@@ -21,7 +21,8 @@
     "approvals": "Perlu lulus",
     "log": "Yang telah dibuat",
     "goals": "Sasaran",
-    "settings": "Tetapan"
+    "settings": "Tetapan",
+    "creators": "Creators"
   },
   "card": {
     "off": "Mati",
@@ -55,7 +56,8 @@
     "profit": "Untung sumbangan bulan ini",
     "profitRecent": "Untung sumbangan 7 hari lepas",
     "coverage": "meliputi {pct}% jualan",
-    "missingCost": "{count} produk yang berbelanja belum ada kos"
+    "missingCost": "{count} produk yang berbelanja belum ada kos",
+    "missingStores": "{count} stores ({stores}) stopped syncing at {day} and are left out of totals. Re-authorize in GMV MAX and include them"
   },
   "brief": {
     "title": "Ringkasan hari ini",
@@ -79,13 +81,15 @@
     "ads": "Iklan",
     "reminder": "Peringatan",
     "over": "Melebihi had",
-    "launch": "Penyenaraian"
+    "launch": "Penyenaraian",
+    "creators": "Creators"
   },
   "area": {
     "content": "Hasilkan video",
     "publish": "Terbitan",
     "ads": "Iklan",
-    "launch": "Penyenaraian"
+    "launch": "Penyenaraian",
+    "creators": "Creators"
   },
   "wait": {
     "suggest_mode": "Mod cadang sahaja",
@@ -211,9 +215,10 @@
       "content": "Varian daripada video laris dan video baharu untuk yang merosot; video siap masuk peti semakan dahulu",
       "publish": "Menukar video yang diluluskan kepada draf terbitan; menerbitkan tetap perlukan pengesahan anda",
       "ads": "Cadangan henti rugi dan tambah bajet GMV MAX, lalai perlukan kelulusan anda",
-      "launch": "Produk yang anda tandakan sebagai calon dalam kajian: gambar, teks penyenaraian dan video iklan sekali gus"
+      "launch": "Produk yang anda tandakan sebagai calon dalam kajian: gambar, teks penyenaraian dan video iklan sekali gus",
+      "creators": "Review samples, send invites, clean invite groups, nudge for videos, reply to messages, ask for ad codes. All of these post to the platform, so they wait for your approval by default"
     },
-    "later": "Carian kajian, stok dan pencipta akan datang dalam versi seterusnya.",
+    "later": "Carian kajian dan stok akan datang dalam versi seterusnya.",
     "when": "Bila bekerja",
     "daily": "Semak kedai setiap hari",
     "dailyDesc": "Ketika komputer hidup, pelan harian dibuat pada masa ini",
@@ -284,6 +289,48 @@
       "label": "Klon video tular",
       "desc": "Untuk produk yang kurang bahan iklan, klon video tular daripada kategori yang sama dari awal",
       "guard": "Hanya video tular daripada kategori yang sama; produk dan rujukan yang sama tidak diulang; hasil masuk ke pustaka kandungan dan tidak diterbitkan secara automatik"
+    },
+    "creator_samples": {
+      "label": "Review samples",
+      "short": "Samples",
+      "desc": "Requests your auto-review rules do not cover",
+      "guard": "Never suggests approving blocked or C-level creators",
+      "unit": "requests"
+    },
+    "creator_invite": {
+      "label": "Send invites",
+      "short": "Invite",
+      "desc": "Pick new creators from the marketplace by template",
+      "guard": "Skips contacted and blocked creators; stays within platform quota",
+      "unit": "people"
+    },
+    "creator_groups": {
+      "label": "Clean and fill invite groups",
+      "short": "Invite groups",
+      "desc": "Remove people who did not accept in 14 days, then add more",
+      "guard": "Never removes people who accepted, applied for samples or posted",
+      "unit": "people"
+    },
+    "creator_nudge": {
+      "label": "Nudge for videos",
+      "short": "Nudge",
+      "desc": "Samples arrived over 7 days ago with no video",
+      "guard": "Same person at most once in 3 days, 2 times total",
+      "unit": "people"
+    },
+    "creator_reply": {
+      "label": "Reply to messages",
+      "short": "Reply",
+      "desc": "Manager drafts replies from the chat history",
+      "guard": "No made-up prices, commissions or promises; you can edit first",
+      "unit": "messages"
+    },
+    "creator_spark": {
+      "label": "Ask for ad codes",
+      "short": "Ad codes",
+      "desc": "Videos worth running as ads",
+      "guard": "Skips people messaged in the last 7 days",
+      "unit": "videos"
     }
   },
   "permission": {
@@ -381,5 +428,83 @@
     "noGoal": "Isi sasaran GMV atau untung di kiri, pengurus akan memecahkannya kepada sasaran harian.",
     "missingCost": "Produk yang berbelanja tanpa kos",
     "missingCostHint": "Tanpa kos, untung tidak diketahui dan pengurus tidak akan tambah bajetnya. Isi dalam tetapan kos GMV MAX."
+  },
+  "creators": {
+    "reportTitle": "Creator report",
+    "dayTitle": "{month}/{date} (yesterday)",
+    "shop": "Shop",
+    "kGmv": "Creator GMV",
+    "kNew": "New selling creators",
+    "kSamples": "Pending samples",
+    "kOverdue": "Overdue, no video",
+    "kReplies": "New replies",
+    "vsPrev": "{pct} vs day before",
+    "orders": "{n} orders",
+    "people": "{n}",
+    "monthSellers": "{n} this month",
+    "needLook": "{n} need you",
+    "nudgeToday": "{n} to nudge today",
+    "waiting": "{n} unanswered",
+    "says": "Manager says: ",
+    "goApprove": "Review",
+    "noTodo": "No creator tasks waiting for you today.",
+    "lastSync": "Synced {time}",
+    "neverSynced": "Not synced yet",
+    "quota": "Invite quota {used} / {limit} used",
+    "newTitle": "New selling creators yesterday",
+    "noNew": "No new selling creators yesterday.",
+    "fans": "{n} followers",
+    "openLedger": "Open creator ledger",
+    "note": {
+      "sample": "Sold after a sample",
+      "first": "First sale after invite",
+      "self": "Sold without a sample"
+    },
+    "pendingTitle": "Creator tasks waiting for you",
+    "areaOff": "The manager does not handle creators yet. Turn it on to sync creator data daily and prepare samples, invites and more for your approval.",
+    "goSettings": "Settings",
+    "noData": "No creator data yet. Log in to a shop in Creator Center and sync once.",
+    "goHub": "Creator Center",
+    "syncExpired": "This shop login expired, so auto sync stopped. Log in again and the manager will continue.",
+    "syncFailed": "Last auto sync failed: {error}",
+    "goFix": "Fix",
+    "syncTitle": "Sync creator data daily",
+    "syncHour": "Sync time",
+    "syncHourDesc": "Shop local time; the manager reviews the shop after syncing. Stops and alerts you on login expiry or a slider",
+    "shopOffDesc": "You turned this shop off",
+    "sync": {
+      "ok": "OK",
+      "expired": "Log in again",
+      "failed": "Last sync failed",
+      "off": "Off",
+      "never": "Not synced"
+    },
+    "noShops": "No shops in Creator Center yet.",
+    "inviteTitle": "What invites use",
+    "template": "Filter template for picking",
+    "noTemplate": "None (no auto invites or fills)",
+    "currentFilter": "Current filters on the Find page",
+    "products": "Products",
+    "topProducts": "Top {n} sellers",
+    "commission": "Commission",
+    "freeSample": "Free sample",
+    "message": "Invite message",
+    "messagePlaceholder": "Leave empty to use the built-in message",
+    "templateHint": "Save filter templates on the Find creators page. Picking skips contacted and blocked creators.",
+    "feishuDaily": "Send creator report to Feishu",
+    "feishuDailyDesc": "Sent after the daily plan; set up Feishu in Settings first",
+    "showList": "Show list ({n})",
+    "hideList": "Hide list",
+    "adviceApprove": "Approve",
+    "adviceReject": "Reject",
+    "adviceSkip": "Your call",
+    "remove": "Remove",
+    "addBack": "Add back",
+    "dontSend": "Skip this",
+    "keptCount": "Doing {n}, removed {off}",
+    "zh": "Chinese: ",
+    "managerReply": "Manager draft, editable",
+    "hoursAgo": "{n}h ago",
+    "daysAgo": "{n}d ago"
   }
 }

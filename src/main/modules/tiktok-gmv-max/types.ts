@@ -1383,6 +1383,8 @@ export type GmvMaxAuditRecord = {
 }
 
 export type GmvMaxDashboard = {
+  /** 哪些店的投放数据没在同步（不在现在的授权里 / 同步一直失败） */
+  coverage?: import('../../../shared/adCoverage').AdCoverage
   connection: GmvMaxConnection | null
   connections: GmvMaxConnection[]
   bindings: GmvMaxAccountBinding[]

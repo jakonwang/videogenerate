@@ -1,17 +1,82 @@
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue'
-import { Clapperboard, ExternalLink, Eye, Package, Search, ShoppingBag, TrendingUp, Timer } from 'lucide-vue-next'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { ClipboardPaste, Clapperboard, Clock, Copy, ExternalLink, Eye, Info, KeyRound, Package, Search, ShoppingBag, TrendingUp, Timer, Zap } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
-import type { CreatorHubShop, CreatorHubVideo } from '../../../../../shared/creatorHub'
+import type { CreatorHubPoolRow, CreatorHubShop, CreatorHubVideo } from '../../../../../shared/creatorHub'
+import type { SparkRecord } from '../../../../../shared/creatorLedger'
 import { brokenAvatars } from './brokenAvatars'
 import ChPager from './ChPager.vue'
-import { formatCount, formatDate, formatMoney, formatPercent, shopMoney, sumMoney } from './creatorHubFormat'
+import { creatorHubError, formatCount, formatDate, formatMoney, formatPercent, shopMoney, sumMoney } from './creatorHubFormat'
 
 type VideoRow = CreatorHubVideo & { sampleId?: string }
 type SortKey = 'gmv' | 'orders' | 'views' | 'gpm' | 'finishRate' | 'postedAt' | 'commission'
 
-const props = defineProps<{ videos: VideoRow[]; shops: CreatorHubShop[]; showShop: boolean }>()
+const props = defineProps<{ videos: VideoRow[]; shops: CreatorHubShop[]; showShop: boolean; shopId?: string; sparkTick?: number }>()
+const emit = defineEmits<{ spark: [rows: CreatorHubPoolRow[], videos: Array<{ videoId: string; creatorId: string }>]; notify: [text: string, tone: 'success' | 'error' | 'info'] }>()
 const { t } = useI18n()
+const api = window.api.tiktokCreatorHub
+
+/* ---------------- 授权码（Spark Code）：值得投的视频一键私信达人要码，达人在私信里回了码会自动认出来 */
+type SparkView = 'all' | 'worth' | 'requested' | 'got'
+const sparkView = ref<SparkView>('all')
+const sparks = ref<Map<string, SparkRecord>>(new Map())
+const worth = ref<Set<string>>(new Set())
+const picked = ref<Set<string>>(new Set())
+async function loadSpark() {
+  try {
+    const out = await api.sparkList(props.shopId)
+    sparks.value = new Map(out.records.map((item) => [item.videoId, item]))
+    worth.value = new Set(out.worth)
+  } catch { /* 没有记录 */ }
+}
+onMounted(loadSpark)
+watch(() => [props.shopId, props.sparkTick], loadSpark)
+const sparkCounts = computed(() => ({
+  worth: props.videos.filter((video) => worth.value.has(video.id)).length,
+  requested: props.videos.filter((video) => sparks.value.get(video.id)?.status === 'requested').length,
+  got: props.videos.filter((video) => sparks.value.get(video.id)?.status === 'got').length,
+}))
+const daysSince = (at?: number) => (at ? Math.max(0, Math.floor((Date.now() - at) / 86_400_000)) : 0)
+function togglePick(id: string) {
+  const next = new Set(picked.value)
+  if (next.has(id)) next.delete(id)
+  else next.add(id)
+  picked.value = next
+}
+const pickedVideos = computed(() => props.videos.filter((video) => picked.value.has(video.id)))
+const pickedCreators = computed(() => new Set(pickedVideos.value.map((video) => `${video.shopId}:${video.creatorId}`)).size)
+function requestSpark(list: VideoRow[]) {
+  const usable = list.filter((video) => video.creatorId)
+  if (!usable.length) return
+  if (new Set(usable.map((video) => video.shopId)).size > 1) { emit('notify', t('creatorHub.ledger.oneShop'), 'info'); return }
+  const seen = new Set<string>()
+  const rows = usable.filter((video) => (seen.has(video.creatorId) ? false : (seen.add(video.creatorId), true))).map((video) => ({
+    id: `${video.shopId}:${video.creatorId}`, shopId: video.shopId, creatorId: video.creatorId, handle: video.creatorHandle, nickname: video.creatorNickname, avatar: video.creatorAvatar,
+    followers: video.followers, categories: [], unitsSold: 0, avgViews: 0, topAges: [], risingStar: false, invitedIn90d: false, collaborated: true, blocked: false, starred: false, sources: [], tags: [], firstSeenAt: 0, lastSeenAt: 0, lists: [],
+  }) as unknown as CreatorHubPoolRow)
+  emit('spark', rows, usable.map((video) => ({ videoId: video.id, creatorId: video.creatorId })))
+}
+async function copyCode(record: SparkRecord, go = false) {
+  if (!record.code) return
+  try {
+    await navigator.clipboard.writeText(record.code)
+    emit('notify', go ? t('creatorHub.spark.copiedGo') : t('creatorHub.spark.copied'), 'success')
+  } catch (error) {
+    emit('notify', creatorHubError(error, t), 'error')
+  }
+}
+async function pasteCode(video: VideoRow) {
+  try {
+    const text = await navigator.clipboard.readText()
+    if (!/#[A-Za-z0-9+/=]{20,}/.test(text)) { emit('notify', t('creatorHub.spark.noCodeInClipboard'), 'info'); return }
+    if (!sparks.value.has(video.id)) await api.sparkRequested({ shopId: video.shopId, videos: [{ videoId: video.id, creatorId: video.creatorId }] })
+    await api.sparkSetCode({ videoId: video.id, code: text })
+    emit('notify', t('creatorHub.spark.saved'), 'success')
+    await loadSpark()
+  } catch (error) {
+    emit('notify', creatorHubError(error, t), 'error')
+  }
+}
 
 const filters = reactive({ q: '', onlySample: false, onlySales: false })
 const sortKey = ref<SortKey>('gmv')
@@ -24,6 +89,8 @@ const filtered = computed(() => {
   const list = props.videos.filter((video) => {
     if (filters.onlySample && !video.sampleId) return false
     if (filters.onlySales && video.gmv <= 0) return false
+    if (sparkView.value === 'worth' && !worth.value.has(video.id)) return false
+    if ((sparkView.value === 'requested' || sparkView.value === 'got') && sparks.value.get(video.id)?.status !== sparkView.value) return false
     if (q && !`${video.title} ${video.creatorHandle} ${video.creatorNickname} ${video.itemId} ${video.productTitles.join(' ')}`.toLowerCase().includes(q)) return false
     return true
   })
@@ -31,7 +98,7 @@ const filtered = computed(() => {
   return list.sort((a, b) => value(b) - value(a))
 })
 const paged = computed(() => filtered.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value))
-watch([filters, sortKey], () => { page.value = 1 })
+watch([filters, sortKey, sparkView], () => { page.value = 1 })
 
 const summary = computed(() => {
   const list = filtered.value
@@ -88,8 +155,15 @@ function openVideo(video: VideoRow) {
       </select>
       <label class="vg-switch" :class="{ 'is-on': filters.onlySample }" @click.prevent="filters.onlySample = !filters.onlySample"><span class="vg-switch__track" />{{ t('creatorHub.videos.onlySample') }}</label>
       <label class="vg-switch" :class="{ 'is-on': filters.onlySales }" @click.prevent="filters.onlySales = !filters.onlySales"><span class="vg-switch__track" />{{ t('creatorHub.videos.onlySales') }}</label>
+      <div class="vg-seg vg-seg--sm" role="group" data-testid="creator-hub-spark-filter">
+        <button class="vg-seg__btn" :class="{ 'is-active': sparkView === 'all' }" @click="sparkView = 'all'">{{ t('creatorHub.spark.all') }}</button>
+        <button class="vg-seg__btn" :class="{ 'is-active': sparkView === 'worth' }" :title="t('creatorHub.spark.worthRule')" @click="sparkView = 'worth'">{{ t('creatorHub.spark.worth') }}<span class="vg-count">{{ sparkCounts.worth }}</span></button>
+        <button class="vg-seg__btn" :class="{ 'is-active': sparkView === 'requested' }" @click="sparkView = 'requested'">{{ t('creatorHub.spark.requested') }}<span class="vg-count">{{ sparkCounts.requested }}</span></button>
+        <button class="vg-seg__btn" :class="{ 'is-active': sparkView === 'got' }" @click="sparkView = 'got'">{{ t('creatorHub.spark.got') }}<span class="vg-count">{{ sparkCounts.got }}</span></button>
+      </div>
       <span class="vg-toolbar__spacer" />
-      <span v-if="summary.window" class="vg-muted">{{ t('creatorHub.overview.window', { start: formatDate(summary.window.start), end: formatDate(summary.window.end - 1) }) }}</span>
+      <span v-if="sparkView === 'worth'" class="vg-muted" style="display: inline-flex; align-items: center; gap: 4px"><Info :size="13" />{{ t('creatorHub.spark.worthRule') }}</span>
+      <span v-else-if="summary.window" class="vg-muted">{{ t('creatorHub.overview.window', { start: formatDate(summary.window.start), end: formatDate(summary.window.end - 1) }) }}</span>
     </div>
 
     <section class="vg-card vg-card--flush">
@@ -103,6 +177,7 @@ function openVideo(video: VideoRow) {
           <table class="vg-table vg-table--compact">
             <thead>
               <tr>
+                <th style="width: 34px" />
                 <th>{{ t('creatorHub.videos.colVideo') }}</th>
                 <th>{{ t('creatorHub.samples.colCreator') }}</th>
                 <th v-if="showShop">{{ t('creatorHub.samples.colShop') }}</th>
@@ -113,11 +188,13 @@ function openVideo(video: VideoRow) {
                 <th class="num">{{ t('creatorHub.videos.colCtr') }}</th>
                 <th class="num">GPM</th>
                 <th class="num">{{ t('creatorHub.videos.colCommission') }}</th>
+                <th>{{ t('creatorHub.spark.col') }}</th>
                 <th>{{ t('creatorHub.samples.colActions') }}</th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="video in paged" :key="video.id">
+                <td><input type="checkbox" :checked="picked.has(video.id)" :disabled="!video.creatorId" @change="togglePick(video.id)" /></td>
                 <td>
                   <div class="ch-person ch-video">
                     <img v-if="video.cover && !brokenAvatars.has(video.cover)" class="vg-thumb ch-video__cover" :src="video.cover" alt="" referrerpolicy="no-referrer" @error="brokenAvatars.add(video.cover)" />
@@ -143,13 +220,37 @@ function openVideo(video: VideoRow) {
                 <td class="num">{{ formatPercent(video.ctr) }}</td>
                 <td class="num">{{ formatMoney(video.gpm, shopMoney(shops, video.shopId)) }}</td>
                 <td class="num">{{ formatMoney(video.commission, shopMoney(shops, video.shopId)) }}</td>
-                <td><button class="vg-icon-btn" :title="t('creatorHub.videos.open')" @click="openVideo(video)"><ExternalLink :size="15" /></button></td>
+                <td class="ch-nowrap">
+                  <template v-if="sparks.get(video.id)?.status === 'got'">
+                    <button class="cs-code" :title="sparks.get(video.id)?.code" @click="copyCode(sparks.get(video.id)!)"><KeyRound :size="12" /><span>{{ sparks.get(video.id)?.code }}</span><Copy :size="12" /></button>
+                    <span class="cs-sub">{{ t('creatorHub.spark.gotAt', { date: formatDate(sparks.get(video.id)?.codeAt) }) }}</span>
+                  </template>
+                  <template v-else-if="sparks.get(video.id)?.status === 'requested'">
+                    <span class="cs-wait"><Clock :size="12" />{{ t('creatorHub.spark.waiting', { n: daysSince(sparks.get(video.id)?.requestedAt) }) }}</span>
+                    <span v-if="sparks.get(video.id)?.nudges" class="cs-sub">{{ t('creatorHub.spark.nudged', { n: sparks.get(video.id)?.nudges }) }}</span>
+                  </template>
+                  <span v-else class="vg-muted">{{ t('creatorHub.spark.none') }}</span>
+                </td>
+                <td class="ch-nowrap">
+                  <button v-if="sparks.get(video.id)?.status === 'got'" class="vg-btn vg-btn--sm vg-btn--primary" :title="t('creatorHub.spark.goTip')" @click="copyCode(sparks.get(video.id)!, true)"><Zap :size="13" />{{ t('creatorHub.spark.go') }}</button>
+                  <button v-else-if="sparks.get(video.id)?.status === 'requested'" class="vg-btn vg-btn--sm" :disabled="!video.creatorId" @click="requestSpark([video])">{{ t('creatorHub.spark.nudge') }}</button>
+                  <button v-else class="vg-btn vg-btn--sm" :disabled="!video.creatorId" data-testid="creator-hub-spark-request" @click="requestSpark([video])"><KeyRound :size="13" />{{ t('creatorHub.spark.request') }}</button>
+                  <button v-if="sparks.get(video.id)?.status !== 'got'" class="vg-icon-btn" :title="t('creatorHub.spark.paste')" @click="pasteCode(video)"><ClipboardPaste :size="14" /></button>
+                  <button class="vg-icon-btn" :title="t('creatorHub.videos.open')" @click="openVideo(video)"><ExternalLink :size="15" /></button>
+                </td>
               </tr>
-              <tr v-if="!paged.length"><td :colspan="showShop ? 11 : 10" class="vg-table__empty">{{ t('creatorHub.samples.noMatch') }}</td></tr>
+              <tr v-if="!paged.length"><td :colspan="showShop ? 14 : 13" class="vg-table__empty">{{ t('creatorHub.samples.noMatch') }}</td></tr>
             </tbody>
           </table>
         </div>
         <div class="ch-pager-wrap"><ChPager v-model:page="page" v-model:page-size="pageSize" :total="filtered.length" /></div>
+        <div v-if="picked.size" class="cl-foot">
+          <b>{{ t('creatorHub.spark.pickedVideos', { n: picked.size }) }}</b>
+          <button class="vg-btn vg-btn--sm vg-btn--primary" data-testid="creator-hub-spark-request-picked" @click="requestSpark(pickedVideos)"><KeyRound :size="13" />{{ t('creatorHub.spark.requestPicked', { n: pickedCreators }) }}</button>
+          <button class="vg-btn vg-btn--sm" @click="picked = new Set()">{{ t('creatorHub.actions.cancel') }}</button>
+          <span class="cl-foot__gap" />
+          <span class="vg-muted">{{ t('creatorHub.spark.howItWorks') }}</span>
+        </div>
       </template>
     </section>
   </div>

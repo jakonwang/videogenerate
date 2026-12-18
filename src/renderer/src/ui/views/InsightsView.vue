@@ -338,7 +338,8 @@ onMounted(() => {
             <strong class="dash-kpi__value vg-num" :style="{ '--chars': amount(tile.kpi).length }" :title="formatKpiValue(tile.kpi, locale)">{{ amount(tile.kpi) }}</strong>
             <span class="dash-kpi__foot">
               <span v-if="deltaText(tile.kpi)" class="dash-kpi__delta vg-num" :class="kpiDeltaTone(tile.kpi) && `dash-kpi__delta--${kpiDeltaTone(tile.kpi)}`">{{ deltaArrow(tile.kpi) }} {{ deltaText(tile.kpi) }}</span>
-              <span v-if="tile.hero && tile.kpi.previous !== null" class="dash-kpi__prev vg-num" :title="formatKpiValue({ ...tile.kpi, value: tile.kpi.previous }, locale)">{{ t('ai.insights.dash.previous', { value: amount(tile.kpi, tile.kpi.previous) }) }}</span>
+              <span v-if="tile.kpi.warn" class="dash-kpi__warn" :title="tile.kpi.warn">⚠ {{ tile.kpi.warn }}</span>
+              <span v-else-if="tile.hero && tile.kpi.previous !== null" class="dash-kpi__prev vg-num" :title="formatKpiValue({ ...tile.kpi, value: tile.kpi.previous }, locale)">{{ t('ai.insights.dash.previous', { value: amount(tile.kpi, tile.kpi.previous) }) }}</span>
             </span>
           </template>
           <template v-else>
@@ -622,6 +623,7 @@ onMounted(() => {
 .dash-icon-btn:hover:not(:disabled) { color: var(--vg-accent); border-color: var(--vg-accent); }
 
 /* ── KPI tiles ── */
+.dash-kpi__warn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 600; color: #ffd27a; }
 .dash-kpis { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.2fr) repeat(3, minmax(0, 1fr)); gap: 14px; }
 .dash-kpi {
   --tone: var(--dash-teal);

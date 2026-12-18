@@ -8,7 +8,8 @@
  */
 import type { AutopilotProposal } from '../../../shared/autopilot'
 import { AUTOPILOT_PRIORITY } from '../../../shared/autopilot'
-import type { AiManagerArea, AiManagerChange, AiManagerEvidence, AiManagerLaunchMarket, AiManagerProfit, AiManagerSettings, AiManagerToolKey } from '../../../shared/aiManager'
+import type { AiManagerArea, AiManagerChange, AiManagerChatReply, AiManagerEvidence, AiManagerLaunchMarket, AiManagerPerson, AiManagerProfit, AiManagerSettings, AiManagerToolKey } from '../../../shared/aiManager'
+import type { CreatorPayload } from './creators'
 import type { GmvMaxCampaign, GmvMaxRecommendation } from '../tiktok-gmv-max/types'
 import { BUILTIN_PRODUCT_CATEGORIES, normalizeProductCategory, productCategoryLabel } from '../../../shared/productCategories'
 
@@ -22,6 +23,7 @@ export type CandidatePayload =
   | { type: 'publish'; taskIds: string[]; accounts: Array<{ uid: string; name?: string }> }
   | { type: 'reminder' }
   | { type: 'clone'; productId: string; productName: string; reference: CloneReferencePick }
+  | CreatorPayload
 
 export type ManagerCandidate = {
   /** 本次运行内的短编号（给大模型用） */
@@ -46,6 +48,11 @@ export type ManagerCandidate = {
   /** 动的是哪个商品（TikTok 商品 id 或商品库 id）、哪个投放计划：配商品图、事后核对效果 */
   product?: { kind: 'tiktok' | 'local'; id: string; name?: string }
   campaignId?: string
+  /** 达人：涉及的人、回复，和每天上限比的人数 / 份数 */
+  people?: AiManagerPerson[]
+  chats?: AiManagerChatReply[]
+  shopName?: string
+  size?: number
 }
 
 export type BlockedCandidate = { key: string; tool: AiManagerToolKey; title: string; reason: string; change?: AiManagerChange }

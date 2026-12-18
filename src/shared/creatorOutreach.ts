@@ -506,7 +506,24 @@ export type OutreachFunnel = {
   sold: number
   gmv: number
   currency?: string
-  batches: Array<{ taskId: string; name: string; shopName: string; at: number; commission?: number; invited: number; sampled: number; posted: number; sold: number; gmv: number }>
+  batches: Array<OutreachBatchEffect>
+  /** 第五期：话术 / 佣金 / 商品哪个更划算 */
+  compare?: OutreachCompare
+}
+
+export type OutreachBatchEffect = {
+  taskId: string; name: string; shopId?: string; shopName: string; at: number; commission?: number; invited: number; sampled: number; posted: number; sold: number; gmv: number
+  /** 话术开头（比较用） */
+  message?: string
+  products?: Array<{ productId: string; title: string; thumb?: string }>
+  groups?: number
+  /** 这批人在本店的一本账：样品成本、佣金、净赚（带来成交 − 商品成本 − 样品 − 佣金）、回本 */
+  sampleCost?: number; commissionPaid?: number; net?: number; roi?: number
+}
+export type OutreachCompare = {
+  messages: Array<{ text: string; invited: number; sampled: number; rate: number }>
+  commissions: Array<{ commission: number; invited: number; sampled: number; rate: number; roi?: number }>
+  products: Array<{ productId: string; title: string; shipped: number; sold: number; rate: number }>
 }
 
 export type OutreachChange = { taskIds: string[]; shopIds: string[] }

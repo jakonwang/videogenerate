@@ -1281,6 +1281,17 @@ const api = {
     inboxAutoSettings: (shopId: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:inboxAutoSettings', shopId) as Promise<import('../shared/creatorInbox').InboxAutoSettings & { usedToday: number }>,
     saveInboxAutoSettings: (shopId: string, input: Partial<import('../shared/creatorInbox').InboxAutoSettings>) => ipcRenderer.invoke('plugin:tiktokCreatorHub:saveInboxAutoSettings', shopId, input) as Promise<import('../shared/creatorInbox').InboxAutoSettings & { usedToday: number }>,
     inboxSummary: (shopId?: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:inboxSummary', shopId) as Promise<import('../shared/creatorInbox').InboxSummary[]>,
+    ledgerList: (shopId?: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:ledgerList', shopId) as Promise<import('../main/modules/tiktok-creator-hub/ledger').LedgerPage>,
+    ledgerDetail: (payload: { shopId?: string; key: string }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:ledgerDetail', payload) as Promise<import('../shared/creatorLedger').LedgerDetail | null>,
+    levelRules: (shopId: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:levelRules', shopId) as Promise<import('../shared/creatorLedger').LevelRules>,
+    saveLevelRules: (payload: { shopId: string; rules: Partial<import('../shared/creatorLedger').LevelRules> }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:saveLevelRules', payload) as Promise<import('../shared/creatorLedger').LevelRules>,
+    previewLevelRules: (payload: { shopId?: string; rules: Partial<import('../shared/creatorLedger').LevelRules> }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:previewLevelRules', payload) as Promise<import('../shared/creatorLedger').LevelPreview>,
+    setRepeat: (payload: { keys: string[]; repeat: boolean }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:setRepeat', payload) as Promise<{ changed: number }>,
+    setLevel: (payload: { key: string; level: import('../shared/creatorLedger').LedgerLevel | null }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:setLevel', payload) as Promise<unknown>,
+    saveFilterList: (payload: { id?: string; name: string; filter: import('../shared/creatorLedger').LedgerFilter }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:saveFilterList', payload) as Promise<{ id: string; name: string }>,
+    sparkList: (shopId?: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:sparkList', shopId) as Promise<{ records: import('../shared/creatorLedger').SparkRecord[]; worth: string[] }>,
+    sparkRequested: (payload: { shopId: string; videos: Array<{ videoId: string; creatorId: string }> }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:sparkRequested', payload) as Promise<import('../shared/creatorLedger').SparkRecord[]>,
+    sparkSetCode: (payload: { videoId: string; code: string | null }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:sparkSetCode', payload) as Promise<import('../shared/creatorLedger').SparkRecord>,
     onInboxChanged: (callback: (payload: import('../shared/creatorInbox').InboxChange) => void) => {
       const handler = (_event: unknown, payload: import('../shared/creatorInbox').InboxChange) => callback(payload)
       ipcRenderer.on('plugin:tiktokCreatorHub:inboxChanged', handler)
@@ -1736,7 +1747,9 @@ const api = {
     autopilotSaveSettings: (settings: Partial<import('../shared/autopilot').AutopilotSettings>) => ipcRenderer.invoke('contentHub:autopilotSaveSettings', settings) as Promise<import('../shared/autopilot').AutopilotSettings>,
     aiManagerState: () => ipcRenderer.invoke('contentHub:aiManagerState') as Promise<import('../shared/aiManager').AiManagerState>,
     aiManagerRun: () => ipcRenderer.invoke('contentHub:aiManagerRun') as Promise<import('../shared/aiManager').AiManagerState>,
-    aiManagerApprove: (id: string) => ipcRenderer.invoke('contentHub:aiManagerApprove', id) as Promise<import('../shared/aiManager').AiManagerProposal>,
+    aiManagerApprove: (id: string, options?: import('../shared/aiManager').AiManagerApproveOptions) => ipcRenderer.invoke('contentHub:aiManagerApprove', id, options) as Promise<import('../shared/aiManager').AiManagerProposal>,
+    aiManagerCreatorSample: (input: { shopId: string; applyId: string; action: 'approve' | 'reject' }) => ipcRenderer.invoke('contentHub:aiManagerCreatorSample', input) as Promise<boolean | { queued: true }>,
+    aiManagerCreatorReply: (input: { shopId: string; conversationId: string; text: string; zh?: string }) => ipcRenderer.invoke('contentHub:aiManagerCreatorReply', input) as Promise<boolean | { queued: true }>,
     aiManagerApproveAll: () => ipcRenderer.invoke('contentHub:aiManagerApproveAll') as Promise<{ ok: number; failed: number }>,
     aiManagerSkip: (id: string) => ipcRenderer.invoke('contentHub:aiManagerSkip', id) as Promise<import('../shared/aiManager').AiManagerProposal>,
     aiManagerUndo: (actionId: string) => ipcRenderer.invoke('contentHub:aiManagerUndo', actionId) as Promise<import('../shared/aiManager').AiManagerAction>,

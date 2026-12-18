@@ -8,11 +8,14 @@
  */
 import { randomUUID } from 'node:crypto'
 import {
+  AI_MANAGER_CREATOR_TOOLS,
   AI_MANAGER_TOOLS,
   aiManagerDayKey,
   aiManagerTool,
   normalizeAiManagerSettings,
   type AiManagerAction,
+  type AiManagerApproveOptions,
+  type AiManagerCreatorReport,
   type AiManagerAlert,
   type AiManagerChatMessage,
   type AiManagerCheck,
@@ -56,6 +59,8 @@ import { lineage, performanceLinkStore } from '../content-hub/stores'
 import { verdictFor } from '../content-hub/performance'
 import { productsRepo } from '../products/repo'
 import { getAutoCloneStatus, startAutoClone, type AutoCloneResult } from '../clone/autoClone'
+import { readAdCoverage } from '../tiktok-gmv-max/coverage'
+import { applyCreatorDecision, creatorCandidates, creatorReport, executeCreator } from './creators'
 
 const DAY = 86_400_000
 const PROPOSAL_TTL = 2 * DAY
@@ -85,7 +90,10 @@ const shiftDay = (day: string, days: number) => {
 function campaignTotals(from: string, to: string) {
   const money = adMoney()
   const totals: AdTotals = { gmv: 0, cost: 0 }
+  // 没在同步的店不算（不然本期少了它们，看起来像下滑）
+  const skip = new Set(readAdCoverage().missing.map((item) => item.advertiserId))
   for (const row of gmvMaxRepo.listMetricsRange(from, to)) {
+    if (skip.has(String(row.advertiserId))) continue
     const factor = money.advertiserFactor(row.advertiserId)
     totals.gmv += (Number(row.grossRevenue) || 0) * factor
     totals.cost += (Number(row.cost) || 0) * factor
@@ -132,7 +140,9 @@ function readAdSnapshot(fromDay: string, toDay: string, now: number): AdSnapshot
     .filter((item) => item.state === 'connected' && Number(item.expiresAt) > 0 && Number(item.expiresAt) < now)
     .sort((a, b) => Number(b.expiresAt) - Number(a.expiresAt))[0]
   const anyValid = gmvMaxRepo.listConnections().some((item) => item.state === 'connected' && (!item.expiresAt || Number(item.expiresAt) >= now))
+  const missing = readAdCoverage(now).missing
   if (expired && !anyValid) adIssue = { kind: 'auth_expired', since: aiManagerDayKey(Number(expired.expiresAt)) }
+  else if (missing.length) adIssue = { kind: 'missing_stores', since: missing[0]!.lastDataDate, stores: missing.map((item) => item.storeName) }
   else if (dataThrough && dataThrough < shiftDay(aiManagerDayKey(now), -2)) adIssue = { kind: 'stale', since: dataThrough }
   return { ...totals, adSource: source, dataThrough, currency, recent, adIssue }
 }
@@ -530,7 +540,8 @@ function computeStats(db: Db, now: number): AiManagerStats {
   for (const action of db.actions) {
     if (!countsAsWork(action)) continue
     if (action.at >= start && aiManagerTool(action.tool)?.generation) tasksThisMonth += 1
-    if (action.by === 'auto' && aiManagerDayKey(action.at) === today) autoToday[action.tool] += 1
+    // 达人的上限按人数 / 份数算，其余按次数
+    if (action.by === 'auto' && aiManagerDayKey(action.at) === today) autoToday[action.tool] += (AI_MANAGER_CREATOR_TOOLS as string[]).includes(action.tool) ? Math.max(1, action.size || 0) : 1
   }
   // 利润：本月按商品算；本月没数据就用最近 7 天
   let profit: AiManagerStats['profit'] = null
@@ -720,7 +731,7 @@ async function migrateIfNeeded() {
 
 /* ------------------------------------------------------------------ 执行 */
 
-async function execute(input: { key?: string; tool: AiManagerToolKey; title: string; reason: string; change?: AiManagerProposal['change']; route?: string; payload: CandidatePayload; by: 'auto' | 'approved'; runId?: string; target?: AiManagerTarget; expected?: string }): Promise<AiManagerAction> {
+async function execute(input: { key?: string; tool: AiManagerToolKey; title: string; reason: string; change?: AiManagerProposal['change']; route?: string; payload: CandidatePayload; by: 'auto' | 'approved'; runId?: string; target?: AiManagerTarget; expected?: string; options?: AiManagerApproveOptions; size?: number }): Promise<AiManagerAction> {
   const now = deps.now()
   const action: AiManagerAction = { id: randomUUID(), at: now, runId: input.runId, key: input.key, tool: input.tool, title: input.title, reason: input.reason, change: input.change, by: input.by, status: 'running', route: input.route, target: input.target, expected: input.expected }
   try {
@@ -748,6 +759,21 @@ async function execute(input: { key?: string; tool: AiManagerToolKey; title: str
       action.status = 'done'
       action.result = `已错峰排好 ${count} 条发布，去「视频发布」看排期`
       action.route = '/publish'
+    } else if (input.payload.type === 'creator') {
+      // 达人：交给达人中心建后台任务；发邀约 / 补满要先挑人，在后台做完再把结果写回来
+      const settings = (await store.read()).settings
+      const done = await executeCreator(input.payload, input.options, settings.creators)
+      action.size = done.size || input.size
+      action.route = done.route
+      action.result = done.result
+      action.status = done.background ? 'running' : 'done'
+      if (done.background) {
+        const id = action.id
+        void done.background().then(
+          (result) => store.mutate((db) => { const item = db.actions.find((entry) => entry.id === id); if (item) { item.status = 'done'; item.result = result } }),
+          (error) => store.mutate((db) => { const item = db.actions.find((entry) => entry.id === id); if (item) { item.status = 'failed'; item.result = errorText(error); tripBreaker(db, item.tool, deps.now()) } }),
+        )
+      }
     } else if (input.payload.type === 'clone') {
       // 无人值守复刻：开跑就返回，跑完由 sync() 收尾（成片进内容库）
       const { projectId } = await deps.startClone(input.payload)
@@ -789,6 +815,17 @@ function weekKey(at: number) {
 
 let asking = false
 
+/** 达人日报：算一次要读不少本地数据，1 分钟内复用 */
+let creatorCache: { at: number; value: AiManagerCreatorReport | undefined } | null = null
+async function cachedCreatorReport(db: Db, now: number) {
+  if (creatorCache && now - creatorCache.at < 60_000) return creatorCache.value
+  const pendingKeys = db.proposals.filter((item) => item.status === 'pending' && item.area === 'creators').map((item) => ({ key: item.key, title: item.title, reason: item.reason }))
+  const value = await creatorReport({ settings: db.settings, now, pendingKeys }).catch((error) => { console.warn('[ai-manager] creator report failed', errorText(error)); return undefined })
+  creatorCache = { at: now, value }
+  return value
+}
+export function invalidateCreatorReport() { creatorCache = null }
+
 let running = false
 
 export const aiManager = {
@@ -815,11 +852,13 @@ export const aiManager = {
       insights = undefined
     }
     const runs = [...db.runs].sort((a, b) => b.startedAt - a.startedAt)
+    const creators = await cachedCreatorReport(db, now)
     const skippedTools = new Map(db.proposals.filter((item) => item.tool !== 'reminder').map((item) => [item.key, item.tool as AiManagerToolKey]))
     return {
       settings: db.settings,
       stats,
       insights,
+      creators,
       latestRun: runs[0] || null,
       runsToday: runs.filter((run) => run.day === today),
       pending: db.proposals.filter((item) => item.status === 'pending' || item.status === 'running' || item.status === 'failed').map(stripPayload),
@@ -837,6 +876,12 @@ export const aiManager = {
     }
   },
 
+  /** 只读设置（定时任务用，不算整页状态） */
+  async settings() {
+    await migrateIfNeeded()
+    return (await store.read()).settings
+  },
+
   async saveSettings(patch: Partial<AiManagerSettings>) {
     await migrateIfNeeded()
     return store.mutate((db) => {
@@ -848,7 +893,9 @@ export const aiManager = {
         permissions: { ...current.permissions, ...(patch.permissions || {}) },
         limits: { ...current.limits, ...(patch.limits || {}) },
         goals: { ...current.goals, ...(patch.goals || {}) },
+        creators: { ...current.creators, ...(patch.creators || {}) },
       })
+      creatorCache = null
       return db.settings
     })
   },
@@ -908,6 +955,11 @@ export const aiManager = {
           extra.push(...candidatesFromCloneRefs({ needs, references: await deps.cloneReferences(now).catch(() => []), recentKeys, busyProducts }))
         }
       }
+      // 六期：达人（审样品、催视频、要授权码、清理补满邀约组、发邀约、回消息）
+      if (settings.areas.creators) {
+        const recentKeys = new Set(db.actions.filter((item) => item.key && countsAsWork(item) && item.at >= now - DAY).map((item) => item.key!))
+        extra.push(...await creatorCandidates({ settings, now, recentKeys, useAi: settings.useAi }).catch((error) => { console.warn('[ai-manager] creator candidates failed', errorText(error)); return [] }))
+      }
       const allowed = (tool: AiManagerToolKey | 'reminder', area: keyof AiManagerSettings['areas']) =>
         settings.areas[area] && (tool === 'reminder' || settings.permissions[tool] !== 'off')
       const candidates = finalizeCandidates(
@@ -956,6 +1008,7 @@ export const aiManager = {
           change: candidate.change, guard: candidate.guard, waitReason, undoable: candidate.undoable, route: candidate.route,
           status: 'pending', createdAt: now, expiresAt: now + PROPOSAL_TTL, payload: candidate.payload,
           evidence: candidate.evidence, imageUrl: product?.imageUrl || undefined, productName: product?.name || undefined, target: targetOf(candidate),
+          people: candidate.people, chats: candidate.chats, shopName: candidate.shopName,
         })
       }
       const pauses = activePauses(db, now)
@@ -965,11 +1018,12 @@ export const aiManager = {
         if (settings.mode === 'suggest') { propose(candidate, 'suggest_mode'); continue }
         if (settings.permissions[tool.key] === 'approve' || candidate.forceApprove) { propose(candidate, 'needs_approval'); continue }
         if (pauses[tool.key]) { propose(candidate, 'paused_after_errors'); continue }
-        if (used[tool.key] >= settings.limits[tool.key]) { propose(candidate, 'over_limit'); continue }
+        const size = tool.area === 'creators' ? Math.max(1, candidate.size || 1) : 1
+        if (used[tool.key] + (tool.area === 'creators' ? size : 1) > settings.limits[tool.key] && (tool.area === 'creators' || used[tool.key] >= settings.limits[tool.key])) { propose(candidate, 'over_limit'); continue }
         if (tool.generation && tasks >= settings.goals.monthlyTaskCap) { propose(candidate, 'over_monthly_cap'); continue }
-        const action = await execute({ ...candidate, tool: tool.key, by: 'auto', runId: run.id, target: targetOf(candidate), expected: impactText(candidate.evidence) })
+        const action = await execute({ ...candidate, tool: tool.key, by: 'auto', runId: run.id, target: targetOf(candidate), expected: impactText(candidate.evidence), size: candidate.size })
         if (action.status !== 'failed') {
-          used[tool.key] += 1
+          used[tool.key] += tool.area === 'creators' ? Math.max(1, action.size || size) : 1
           if (tool.generation) tasks += 1
         }
         run.counts.done += 1
@@ -1004,7 +1058,7 @@ export const aiManager = {
     return this.run('daily')
   },
 
-  async approve(id: string) {
+  async approve(id: string, options: AiManagerApproveOptions = {}) {
     const db = await store.read()
     const proposal = db.proposals.find((item) => item.id === id)
     if (!proposal) throw new Error('这条不存在或已过期')
@@ -1024,7 +1078,7 @@ export const aiManager = {
       item.decidedAt = now
       item.error = undefined
     })
-    const action = await execute({ key: proposal.key, tool: proposal.tool, title: proposal.title, reason: proposal.reason, change: proposal.change, route: proposal.route, payload: proposal.payload, by: 'approved', runId: proposal.runId, target: proposal.target, expected: impactText(proposal.evidence) })
+    const action = await execute({ key: proposal.key, tool: proposal.tool, title: proposal.title, reason: proposal.reason, change: proposal.change, route: proposal.route, payload: proposal.payload, by: 'approved', runId: proposal.runId, target: proposal.target, expected: impactText(proposal.evidence), options })
     return store.mutate((state) => {
       const item = state.proposals.find((entry) => entry.id === id)!
       item.actionId = action.id
@@ -1277,7 +1331,7 @@ export const aiManager = {
     const target = String(decision.target || '')
     switch (decision.kind) {
       case 'approve': {
-        const result = await this.approve(target)
+        const result = await this.approve(target, decision.options)
         if (result.status === 'failed') throw new Error(result.error || '执行失败')
         return
       }
@@ -1300,6 +1354,17 @@ export const aiManager = {
       case 'saveSettings': await this.saveSettings(decision.patch || {}); return
       case 'run': if (!running) await this.run('manual'); return
       case 'dismissTip': await this.dismissTip(target as AiManagerToolKey); return
+      // 手机上审样品、回消息（电脑不在线时排的队）
+      case 'creatorSample':
+        if (!decision.creator?.shopId || !decision.creator.applyId) throw new Error('缺少样品信息')
+        await applyCreatorDecision({ kind: 'creatorSample', shopId: decision.creator.shopId, applyId: decision.creator.applyId, action: decision.creator.action === 'reject' ? 'reject' : 'approve' })
+        creatorCache = null
+        return
+      case 'creatorReply':
+        if (!decision.creator?.shopId || !decision.creator.conversationId || !decision.creator.text) throw new Error('缺少回复内容')
+        await applyCreatorDecision({ kind: 'creatorReply', shopId: decision.creator.shopId, conversationId: decision.creator.conversationId, text: decision.creator.text, zh: decision.creator.zh })
+        creatorCache = null
+        return
       default: throw new Error('不认识的操作')
     }
   },

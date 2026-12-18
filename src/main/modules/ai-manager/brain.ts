@@ -35,6 +35,7 @@ export function ruleBrief(candidates: ManagerCandidate[], stats: AiManagerStats,
   ].filter(Boolean)
   const issue = stats.adIssue?.kind === 'auth_expired'
     ? `TikTok 投放授权 ${stats.adIssue.since} 已过期，数据停在 ${stats.dataThrough || '—'}，请先到 GMV MAX 重新授权。`
+    : stats.adIssue?.kind === 'missing_stores' ? `${(stats.adIssue.stores || []).slice(0, 4).join('、')} 的投放数据停在 ${stats.adIssue.since}，不在现在的 TikTok 授权里，合计没算它们；请到 GMV MAX 重新授权时把这些店也勾上。`
     : stats.adIssue?.kind === 'stale' ? `投放数据停在 ${stats.adIssue.since}，好几天没同步了，请到 GMV MAX 看看。` : ''
   const noData = issue || (stats.adSource === 'none'
     ? `本月还没有投放数据${stats.dataThrough ? `（最新到 ${stats.dataThrough}）` : ''}，先去 GMV MAX 同步。`
@@ -67,7 +68,7 @@ export async function planDay(input: {
     'kind 为 clone_video 是「照同品类的爆款视频从头复刻一条」：只在商品素材疲劳或卖得好要补素材、又有对得上的爆款参考时才有；一条要几十分钟、花点数，同一个商品 variants（照自己的素材出变体）能解决的优先 variants，clone_video 一天挑一两条就够。',
     'month.adSource 为 none 表示本月投放数据还没同步到（dataThrough 是最新日期），不要据此说成交为 0，要提醒先同步数据。',
     'month.plan 是目标拆解：status 为 behind 时优先放大爆款、补素材、上新，ahead 时不必加预算；gapPct 是落后的百分比。month.profit 是贡献利润，coverage 低说明很多商品没填成本。',
-    'month.adIssue 不为空时（auth_expired 授权过期 / stale 数据停了），简报第一句必须先说这件事和该怎么做；判断用 month.recent（最近 7 天）。',
+    'month.adIssue 不为空时（auth_expired 授权过期 / stale 数据停了 / missing_stores 有店没同步、合计不含这些店，不要说成下滑），简报第一句必须先说这件事和该怎么做；判断用 month.recent（最近 7 天）。',
     '只返回 JSON：{"summary":"两三句话的今日简报","highlights":[{"tag":"loss|winner|content|publish|info","text":"一句话，带数字"}],"picks":["c1","c3"]}',
     'highlights 最多 3 条；picks 按先后排序，不值得做的可以不选。全部用简体中文，不提系统内部名称。',
   ].join('\n')

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { AlarmClock, AlertTriangle, BarChart3, CalendarClock, Eraser, ExternalLink, Inbox, Layers, ListChecks, ListPlus, MessageSquare, PackageCheck, Pause, Play, RotateCcw, Send, Settings2, ShieldAlert, Square, Trash2, X } from 'lucide-vue-next'
+import { AlarmClock, AlertTriangle, BarChart3, CalendarClock, Eraser, ExternalLink, Inbox, Layers, ListChecks, ListPlus, MessageSquare, MessageSquareText, PackageCheck, Pause, Percent, Play, RotateCcw, Send, Settings2, ShieldAlert, Square, Trash2, Trophy, X } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import type { CreatorHubShop } from '../../../../../shared/creatorHub'
 import type { OutreachFunnel, OutreachItem, OutreachItemStatus, OutreachSettings, OutreachTaskDetail, OutreachTaskRow } from '../../../../../shared/creatorOutreach'
@@ -8,7 +8,7 @@ import { brokenAvatars } from './brokenAvatars'
 import ChOutreachSettings from './ChOutreachSettings.vue'
 import ChGroupsPanel from './ChGroupsPanel.vue'
 import ChInboxPanel from './ChInboxPanel.vue'
-import { creatorHubError, formatCount, formatDate, formatDateTime, formatMoney, formatPercent, shopMoney } from './creatorHubFormat'
+import { creatorHubError, formatCount, formatDate, formatDateTime, formatMoney, formatMoneyShort, formatPercent, shopMoney } from './creatorHubFormat'
 
 type Sub = 'tasks' | 'groups' | 'inbox' | 'effect'
 const props = defineProps<{ shops: CreatorHubShop[]; shopId?: string; showShop: boolean; tick: number; inboxToken?: number }>()
@@ -175,6 +175,7 @@ async function loadEffect() {
 }
 const money = (value: number) => formatMoney(value, shopMoney(props.shops, props.shopId || props.shops[0]?.id))
 const rate = (part: number, whole: number) => (whole ? formatPercent(part / whole, 0) : '–')
+const batchMoney = (batch: { shopId?: string }, value: number) => formatMoneyShort(value, shopMoney(props.shops, batch.shopId || props.shopId || props.shops[0]?.id))
 
 /* ---------------- 刷新 */
 async function load() {
@@ -336,21 +337,60 @@ function onGroupTask(task: OutreachTaskRow) {
           <div class="co-fn"><small>{{ t('creatorHub.outreach.effect.sold') }}</small><b>{{ formatCount(funnel.sold) }}</b><span>{{ rate(funnel.sold, funnel.creators) }}</span><div class="co-fn__bar"><u :style="{ width: `${funnel.creators ? (funnel.sold / funnel.creators) * 100 : 0}%` }" /></div></div>
           <div class="co-fn"><small>{{ t('creatorHub.outreach.effect.gmv') }}</small><b>{{ money(funnel.gmv) }}</b></div>
         </div>
+        <div v-if="funnel.compare && (funnel.compare.messages.length > 1 || funnel.compare.commissions.length > 1 || funnel.compare.products.length)" class="ce-compare" data-testid="creator-hub-effect-compare">
+          <div class="ce-card">
+            <h4><MessageSquareText :size="13" />{{ t('creatorHub.outreach.effect.cmpMessage') }}</h4>
+            <template v-if="funnel.compare.messages.length > 1">
+              <p v-for="(item, i) in funnel.compare.messages" :key="item.text"><span :title="item.text">{{ t('creatorHub.outreach.effect.msgLabel', { n: String.fromCharCode(65 + i) }) }}「{{ item.text }}…」</span><b>{{ formatPercent(item.rate) }}</b></p>
+              <small v-if="funnel.compare.messages[0].rate >= funnel.compare.messages[1].rate * 1.5 && funnel.compare.messages[1].rate > 0" class="is-good">{{ t('creatorHub.outreach.effect.msgAdvice', { times: (funnel.compare.messages[0].rate / funnel.compare.messages[1].rate).toFixed(1) }) }}</small>
+              <small v-else>{{ t('creatorHub.outreach.effect.msgNote') }}</small>
+            </template>
+            <small v-else>{{ t('creatorHub.outreach.effect.needMore') }}</small>
+          </div>
+          <div class="ce-card">
+            <h4><Percent :size="13" />{{ t('creatorHub.outreach.effect.cmpCommission') }}</h4>
+            <template v-if="funnel.compare.commissions.length > 1">
+              <p v-for="item in funnel.compare.commissions" :key="item.commission"><span>{{ t('creatorHub.outreach.effect.commissionLabel', { n: item.commission }) }} · {{ t('creatorHub.outreach.effect.sampledRate', { rate: formatPercent(item.rate, 0) }) }}</span><b>{{ item.roi != null ? t('creatorHub.ledger.times', { n: item.roi.toFixed(1) }) : '–' }}</b></p>
+              <small>{{ t('creatorHub.outreach.effect.commissionNote') }}</small>
+            </template>
+            <small v-else>{{ t('creatorHub.outreach.effect.needMore') }}</small>
+          </div>
+          <div class="ce-card">
+            <h4><Trophy :size="13" />{{ t('creatorHub.outreach.effect.cmpProduct') }}</h4>
+            <template v-if="funnel.compare.products.length">
+              <p v-for="item in funnel.compare.products.slice(0, 2)" :key="item.productId"><span :title="item.title">{{ item.title }}</span><b>{{ t('creatorHub.outreach.effect.shipToSold', { rate: formatPercent(item.rate, 0) }) }}</b></p>
+              <small v-if="funnel.compare.products.length > 1">{{ t('creatorHub.outreach.effect.productWorst', { title: funnel.compare.products[funnel.compare.products.length - 1].title.slice(0, 24), shipped: funnel.compare.products[funnel.compare.products.length - 1].shipped, sold: funnel.compare.products[funnel.compare.products.length - 1].sold }) }}</small>
+            </template>
+            <small v-else>{{ t('creatorHub.outreach.effect.needMore') }}</small>
+          </div>
+        </div>
         <section class="vg-card vg-card--flush">
-          <div class="vg-card__head" style="padding: 12px 16px"><span class="vg-card__title">{{ t('creatorHub.outreach.effect.batches') }}</span><span class="vg-muted" style="font-size: 12px">{{ t('creatorHub.outreach.effect.hint') }}</span></div>
+          <div class="vg-card__head" style="padding: 12px 16px"><span class="vg-card__title">{{ t('creatorHub.outreach.effect.batches') }}</span><span class="vg-muted" style="font-size: 12px">{{ t('creatorHub.outreach.effect.netHint') }}</span></div>
           <div class="ch-table-scroll">
             <table class="vg-table vg-table--compact">
-              <thead><tr><th>{{ t('creatorHub.outreach.effect.colBatch') }}</th><th v-if="showShop">{{ t('creatorHub.outreach.tasks.colShop') }}</th><th class="num">{{ t('creatorHub.outreach.effect.colCommission') }}</th><th class="num">{{ t('creatorHub.outreach.effect.creators') }}</th><th class="num">{{ t('creatorHub.outreach.effect.sampled') }}</th><th class="num">{{ t('creatorHub.outreach.effect.posted') }}</th><th class="num">{{ t('creatorHub.outreach.effect.sold') }}</th><th class="num">{{ t('creatorHub.outreach.effect.gmv') }}</th></tr></thead>
+              <thead><tr><th>{{ t('creatorHub.outreach.effect.colBatch') }}</th><th v-if="showShop">{{ t('creatorHub.outreach.tasks.colShop') }}</th><th>{{ t('creatorHub.outreach.effect.colMessage') }}</th><th class="num">{{ t('creatorHub.outreach.effect.colFlow') }}</th><th class="num">{{ t('creatorHub.outreach.effect.gmv') }}</th><th class="num">{{ t('creatorHub.outreach.effect.colCost') }}</th><th class="num">{{ t('creatorHub.outreach.effect.colNet') }}</th><th class="num">{{ t('creatorHub.outreach.effect.colRoi') }}</th></tr></thead>
               <tbody>
                 <tr v-for="batch in funnel.batches" :key="batch.taskId">
-                  <td><div class="co-task-name"><b>{{ batch.name }}</b><small>{{ formatDate(batch.at) }}</small></div></td>
+                  <td>
+                    <div class="ch-person">
+                      <img v-if="batch.products?.[0]?.thumb" class="vg-avatar" style="border-radius: 6px" :src="batch.products[0].thumb" alt="" referrerpolicy="no-referrer" />
+                      <div class="co-task-name"><b>{{ batch.name }}</b><small>{{ formatDate(batch.at) }}<template v-if="batch.products?.length"> · {{ t('creatorHub.outreach.effect.nProducts', { n: batch.products.length }) }}</template><template v-if="batch.groups"> · {{ t('creatorHub.outreach.effect.nGroups', { n: batch.groups }) }}</template></small></div>
+                    </div>
+                  </td>
                   <td v-if="showShop" class="vg-muted">{{ batch.shopName }}</td>
-                  <td class="num">{{ batch.commission != null ? `${batch.commission}%` : '–' }}</td>
-                  <td class="num">{{ batch.invited }}</td>
-                  <td class="num">{{ batch.sampled }} <span class="vg-muted">{{ rate(batch.sampled, batch.invited) }}</span></td>
-                  <td class="num">{{ batch.posted }} <span class="vg-muted">{{ rate(batch.posted, batch.invited) }}</span></td>
-                  <td class="num">{{ batch.sold }} <span class="vg-muted">{{ rate(batch.sold, batch.invited) }}</span></td>
-                  <td class="num">{{ money(batch.gmv) }}</td>
+                  <td class="vg-muted"><span class="vg-ellipsis" style="max-width: 200px; display: inline-block" :title="batch.message">{{ batch.message || '–' }}</span><template v-if="batch.commission != null"> · {{ batch.commission }}%</template></td>
+                  <td class="num">
+                    <span class="ce-flow">
+                      <span><b>{{ batch.invited }}</b><small>{{ t('creatorHub.outreach.effect.sent') }}</small></span>
+                      <span><b>{{ batch.sampled }}</b><small>{{ rate(batch.sampled, batch.invited) }}</small></span>
+                      <span><b>{{ batch.posted }}</b><small>{{ rate(batch.posted, batch.sampled) }}</small></span>
+                      <span><b>{{ batch.sold }}</b><small>{{ rate(batch.sold, batch.posted) }}</small></span>
+                    </span>
+                  </td>
+                  <td class="num">{{ batchMoney(batch, batch.gmv) }}</td>
+                  <td class="num">{{ batchMoney(batch, (batch.sampleCost || 0) + (batch.commissionPaid || 0)) }}</td>
+                  <td class="num" :style="{ color: (batch.net || 0) >= 0 ? 'var(--vg-accent)' : 'var(--vg-red)' }">{{ batchMoney(batch, batch.net || 0) }}</td>
+                  <td class="num" style="font-weight: 700" :style="{ color: batch.roi == null ? '' : batch.roi >= 3 ? 'var(--vg-accent)' : batch.roi < 1 ? 'var(--vg-red)' : '' }">{{ batch.roi != null ? `${batch.roi.toFixed(1)}×` : '–' }}</td>
                 </tr>
               </tbody>
             </table>

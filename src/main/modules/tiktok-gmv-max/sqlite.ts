@@ -464,6 +464,15 @@ export const gmvMaxRepo = {
     return String(row?.currency || '').trim().toUpperCase()
   },
   /** 计划日报、素材日报各自最新到哪一天（YYYY-MM-DD，没有数据为空） */
+  /** 每个广告账户从 sinceDate 起最后一天有数据的日期，和最后一次写入投放数据的时间 */
+  metricCoverage(sinceDate: string) {
+    const db = getDatabase()
+    const rows = db.prepare("SELECT json_extract(payload, '$.advertiserId') AS advertiser, MAX(substr(stat_date, 1, 10)) AS day FROM gmv_metrics WHERE substr(stat_date, 1, 10) >= ? GROUP BY advertiser").all(sinceDate) as Array<{ advertiser: string | null; day: string | null }>
+    const synced = db.prepare('SELECT MAX(synced_at) AS at FROM gmv_metrics').get() as { at: number | null } | undefined
+    const lastDateByAdvertiser = new Map<string, string>()
+    for (const row of rows) if (row.advertiser && row.day) lastDateByAdvertiser.set(String(row.advertiser), String(row.day))
+    return { lastDateByAdvertiser, lastSyncAt: Number(synced?.at) || undefined }
+  },
   latestMetricDays() {
     const db = getDatabase()
     const campaign = db.prepare('SELECT MAX(substr(stat_date, 1, 10)) AS day FROM gmv_metrics').get() as { day: string | null } | undefined

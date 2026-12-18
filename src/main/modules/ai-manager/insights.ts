@@ -274,6 +274,7 @@ export function outcomeSummary(actions: AiManagerAction[], now: number): AiManag
 /** 每件事人工大概要花的分钟数（只用来给个感觉，不精确） */
 const MINUTES: Record<AiManagerToolKey, number> = {
   variants: 30, clone_video: 60, publish_drafts: 10, publish_submit: 20, ads_stop_loss: 10, ads_scale_up: 10, launch_product: 60,
+  creator_samples: 15, creator_invite: 40, creator_groups: 30, creator_nudge: 20, creator_reply: 15, creator_spark: 10,
 }
 export function savedMinutes(actions: AiManagerAction[], since: number) {
   return actions

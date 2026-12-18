@@ -10,6 +10,7 @@ import {
   watch,
 } from "vue";
 import { useI18n } from "vue-i18n";
+import { adCoverageText } from "../../../../shared/adCoverage";
 import { useRoute, useRouter } from "vue-router";
 import GmvV2Today from "../components/gmv-max/v2/GmvV2Today.vue";
 import GmvV2Campaigns from "../components/gmv-max/v2/GmvV2Campaigns.vue";
@@ -778,6 +779,12 @@ const taskSummary = computed(() => {
 const connected = computed(() =>
   dashboard.value.connections.some((item) => item.state === "connected"),
 );
+/** 有店不在现在的授权里、或同步一直失败：列出店名，提醒重新授权时勾上 */
+const coverageNotice = computed(() => {
+  const coverage = (dashboard.value as { coverage?: import("../../../../shared/adCoverage").AdCoverage }).coverage;
+  if (!coverage || !coverage.missing.length) return "";
+  return adCoverageText({ ...coverage, authExpired: false, syncStale: false });
+});
 const expiredConnections = computed(() =>
   dashboard.value.connections.filter(
     (item) =>
@@ -805,6 +812,10 @@ async function reauthorize() {
     () => window.api.tiktokGmvMax.reconnect({ connectionId: target.id }),
     t("gmvV2.auth.done"),
   );
+}
+/** 有店不在授权里：重新授权一次（现在的授权还有效时只会续期，不会让你选账户，所以走新授权），在 TikTok 页面把这些店的广告账户也勾上 */
+function reauthorizeForStores() {
+  connect();
 }
 const setupProgress = computed(
   () =>
@@ -5563,6 +5574,18 @@ provide(GMV_WORKSPACE_KEY, {
             data-testid="gmv-reauthorize"
             :disabled="!!busyAction"
             @click="reauthorize"
+          >
+            <Link2 class="gmv-icon" />{{ t("gmvV2.auth.reauthorize") }}
+          </button>
+        </div>
+        <div v-if="coverageNotice && !authExpired" class="gmv-alert gmv-alert--danger gmv-auth-banner" data-testid="gmv-coverage">
+          <ShieldAlert class="gmv-icon" />
+          <span>{{ coverageNotice }}。</span>
+          <button
+            type="button"
+            class="gmv-button gmv-button--primary"
+            :disabled="!!busyAction"
+            @click="reauthorizeForStores"
           >
             <Link2 class="gmv-icon" />{{ t("gmvV2.auth.reauthorize") }}
           </button>

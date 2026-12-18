@@ -5,6 +5,7 @@ import type { CreatorHubSyncStage } from '../../shared/creatorHub'
 import { creatorHubService } from '../modules/tiktok-creator-hub/service'
 import { cnyRatesFor } from '../modules/money/rates'
 import { withLocalAvatars } from '../modules/tiktok-creator-hub/avatarCache'
+import { ledgerService } from '../modules/tiktok-creator-hub/ledger'
 
 export function registerTiktokCreatorHubIpc(ipcMain: IpcMain, getWindow: () => BrowserWindow | null = () => null) {
   ipcMain.handle('plugin:tiktokCreatorHub:listShops', () => creatorHubService.listShops())
@@ -84,7 +85,7 @@ export function registerTiktokCreatorHubIpc(ipcMain: IpcMain, getWindow: () => B
   ipcMain.handle('plugin:tiktokCreatorHub:outreachProducts', (_e, payload: { shopId: string; q?: string }) => creatorOutreachService.products(payload))
   ipcMain.handle('plugin:tiktokCreatorHub:outreachRewrite', (_e, payload) => creatorOutreachService.rewrite(payload))
   ipcMain.handle('plugin:tiktokCreatorHub:outreachConversations', async (_e, shopId?: string) => withLocalAvatars(await creatorOutreachService.conversations(shopId)))
-  ipcMain.handle('plugin:tiktokCreatorHub:outreachFunnel', (_e, shopId?: string) => creatorOutreachService.funnel(shopId))
+  ipcMain.handle('plugin:tiktokCreatorHub:outreachFunnel', (_e, shopId?: string) => creatorOutreachService.effect(shopId))
   // 第二期：邀约组
   ipcMain.handle('plugin:tiktokCreatorHub:groupsSummary', (_e, shopId: string) => creatorOutreachService.groupsSummary(shopId))
   ipcMain.handle('plugin:tiktokCreatorHub:groupsList', (_e, query) => creatorOutreachService.groupsList(query))
@@ -116,6 +117,18 @@ export function registerTiktokCreatorHubIpc(ipcMain: IpcMain, getWindow: () => B
   ipcMain.handle('plugin:tiktokCreatorHub:inboxAutoSettings', (_e, shopId: string) => inboxService.autoSettings(shopId))
   ipcMain.handle('plugin:tiktokCreatorHub:saveInboxAutoSettings', (_e, shopId: string, input) => inboxService.saveAutoSettings(shopId, input))
   ipcMain.handle('plugin:tiktokCreatorHub:inboxSummary', (_e, shopId?: string) => inboxService.summary(shopId))
+  // 第五期：一本账、名单、升降级、授权码
+  ipcMain.handle('plugin:tiktokCreatorHub:ledgerList', async (_e, shopId?: string) => { const page = await ledgerService.list(shopId); return { ...page, rows: withLocalAvatars(page.rows) } })
+  ipcMain.handle('plugin:tiktokCreatorHub:ledgerDetail', async (_e, payload) => { const detail = await ledgerService.detail(payload); return detail ? { ...detail, row: withLocalAvatars(detail.row) } : null })
+  ipcMain.handle('plugin:tiktokCreatorHub:levelRules', (_e, shopId: string) => ledgerService.rules(shopId))
+  ipcMain.handle('plugin:tiktokCreatorHub:saveLevelRules', (_e, payload) => ledgerService.saveRules(payload))
+  ipcMain.handle('plugin:tiktokCreatorHub:previewLevelRules', async (_e, payload) => { const out = await ledgerService.previewRules(payload); return { ...out, up: withLocalAvatars(out.up), down: withLocalAvatars(out.down), block: withLocalAvatars(out.block) } })
+  ipcMain.handle('plugin:tiktokCreatorHub:setRepeat', (_e, payload) => ledgerService.setRepeat(payload))
+  ipcMain.handle('plugin:tiktokCreatorHub:setLevel', (_e, payload) => ledgerService.setLevel(payload))
+  ipcMain.handle('plugin:tiktokCreatorHub:saveFilterList', (_e, payload) => ledgerService.saveFilterList(payload))
+  ipcMain.handle('plugin:tiktokCreatorHub:sparkList', (_e, shopId?: string) => ({ records: ledgerService.sparkList(shopId), worth: ledgerService.worth(shopId) }))
+  ipcMain.handle('plugin:tiktokCreatorHub:sparkRequested', (_e, payload) => ledgerService.sparkRequested(payload))
+  ipcMain.handle('plugin:tiktokCreatorHub:sparkSetCode', (_e, payload) => ledgerService.sparkSetCode(payload))
   inboxService.onChanged((payload) => {
     const window = getWindow()
     if (window && !window.isDestroyed()) window.webContents.send('plugin:tiktokCreatorHub:inboxChanged', payload)

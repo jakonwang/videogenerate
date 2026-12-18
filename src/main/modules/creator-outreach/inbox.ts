@@ -30,6 +30,7 @@ import {
 } from '../../../shared/creatorInbox'
 import type { CreatorHubShop } from '../../../shared/creatorHub'
 import { creatorHubRepo } from '../tiktok-creator-hub/repo'
+import { ledgerService } from '../tiktok-creator-hub/ledger'
 import { shopTarget } from '../tiktok-creator-hub/service'
 import type { ShopTarget } from '../tiktok-creator-hub/browser'
 import { inboxPages, type InboxPageHandle, type InboxRawConversation, type InboxRawMessage } from './inboxPage'
@@ -233,6 +234,8 @@ async function refreshShop(shop: CreatorHubShop, options: { auto: boolean }): Pr
   const settings = autoSettings(shop.id)
   if (settings.archiveRejected) for (const row of rows) if (row.category === 'no' && row.categoryBy !== 'user' && row.classifiedAt === row.creatorAt && !old.get(row.conversationId)?.archived && row.creatorAt !== old.get(row.conversationId)?.creatorAt) row.archived = true
   inboxRepo.saveConversations(rows)
+  // 会话列表里最后一条就是授权码的（没打开聊天也能认出来）
+  for (const row of rows) if (!row.lastFromMe && row.lastText) ledgerService.sparkFromMessage(shop.id, row.creatorId, row.lastText, row.lastAt)
   outreachRepo.saveShopValue(syncKey, shop.id, { at: now, unreply: result.unreply } satisfies SyncState)
   if (fresh.length) push({ shopId: shop.id, fresh: fresh.slice(0, 20).map((row) => ({ conversationId: row.conversationId, handle: row.handle, text: row.lastZh || row.lastText, category: row.category })) })
   if (options.auto) await autoReply(shop, settings).catch((error) => console.warn('[inbox] auto reply stopped', (error as Error)?.message))
@@ -364,6 +367,8 @@ export const inboxService = {
     }
     await translateMessages(rows)
     inboxRepo.saveMessages(rows)
+    // 达人发来的授权码（Spark Code）：自动填到在等码的视频上
+    for (const row of rows) if (!row.fromMe) ledgerService.sparkFromMessage(shop.id, conversation.creatorId, row.text, row.at)
     const fresh = { ...conversation, unread: 0, updatedAt: deps.now() }
     inboxRepo.saveConversations([fresh])
     rows.sort((a, b) => a.at - b.at)

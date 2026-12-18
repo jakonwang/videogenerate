@@ -2,21 +2,44 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { AlertTriangle, ArrowRight, Bell, Check, Film, Loader2, RotateCcw, Send, ShoppingBag, TrendingDown, TrendingUp, Upload } from 'lucide-vue-next'
-import type { AiManagerProposal } from '../../../../../shared/aiManager'
+import { AlertTriangle, ArrowRight, Bell, Check, Film, KeyRound, Layers, Loader2, MessageSquareReply, PackageCheck, RotateCcw, Send, ShoppingBag, TrendingDown, TrendingUp, Upload, UserRoundPlus, Video, WandSparkles } from 'lucide-vue-next'
+import type { AiManagerApproveOptions, AiManagerProposal } from '../../../../../shared/aiManager'
 import { imgSrc, proposalRoute, readableIds } from './useAiManager'
 
 /** 待批准页的一行：图 | 做什么 + 为什么 | 依据 | 按钮。列宽固定，所有行对齐 */
 const props = defineProps<{ item: AiManagerProposal; busy: string }>()
-const emit = defineEmits<{ approve: []; skip: [] }>()
+const emit = defineEmits<{ approve: [options?: AiManagerApproveOptions]; skip: [] }>()
 const { t } = useI18n()
 const router = useRouter()
 
 const isReminder = computed(() => props.item.tool === 'reminder')
-const icon = computed(() => ({ variants: Film, publish_drafts: Send, ads_stop_loss: TrendingDown, ads_scale_up: TrendingUp, launch_product: ShoppingBag, publish_submit: Upload, clone_video: Film, reminder: Bell }[props.item.tool]))
-const TAG: Record<string, string> = { ads: 'aim-tag--amber', content: 'aim-tag--green', publish: 'aim-tag--violet', launch: 'aim-tag--blue' }
+const icon = computed(() => ({ variants: Film, publish_drafts: Send, ads_stop_loss: TrendingDown, ads_scale_up: TrendingUp, launch_product: ShoppingBag, publish_submit: Upload, clone_video: Film, reminder: Bell, creator_samples: PackageCheck, creator_invite: UserRoundPlus, creator_groups: Layers, creator_nudge: Video, creator_reply: MessageSquareReply, creator_spark: KeyRound }[props.item.tool]))
+const TAG: Record<string, string> = { ads: 'aim-tag--amber', content: 'aim-tag--green', publish: 'aim-tag--violet', launch: 'aim-tag--blue', creators: 'aim-tag--blue' }
+const isCreator = computed(() => props.item.area === 'creators')
 const tagClass = computed(() => (isReminder.value ? 'aim-tag--amber' : TAG[props.item.area]))
-const tagText = computed(() => (isReminder.value ? t('aiManager.chip.reminder') : t(`aiManager.area.${props.item.area}`)))
+/** 达人的小标签写具体做什么（审样品、发邀约…），不写「达人」 */
+const tagText = computed(() => (isReminder.value ? t('aiManager.chip.reminder') : isCreator.value ? t(`aiManager.tool.${props.item.tool}.short`) : t(`aiManager.area.${props.item.area}`)))
+
+/* 达人：名单（可以去掉某些人）、回复（可以改字） */
+const people = computed(() => props.item.people || [])
+const chats = computed(() => props.item.chats || [])
+const showPeople = ref((props.item.people?.length || 0) > 0 && (props.item.people?.length || 0) <= 4 && !props.item.chats?.length)
+const excluded = ref(new Set<string>())
+const toggle = (id: string) => { const next = new Set(excluded.value); if (next.has(id)) next.delete(id); else next.add(id); excluded.value = next }
+const texts = ref<Record<string, string>>({})
+const textOf = (id: string, fallback: string) => texts.value[id] ?? fallback
+const kept = computed(() => people.value.filter((item) => !excluded.value.has(item.id)).length)
+const approveNow = () => {
+  if (!isCreator.value) return emit('approve')
+  const exclude = [...excluded.value]
+  const edited = Object.fromEntries(Object.entries(texts.value).filter(([id, text]) => text.trim() && text !== chats.value.find((item) => item.id === id)?.reply))
+  emit('approve', exclude.length || Object.keys(edited).length ? { exclude, texts: edited } : undefined)
+}
+const ago = (at: number) => { const h = Math.max(1, Math.round((Date.now() - at) / 3_600_000)); return h < 48 ? t('aiManager.creators.hoursAgo', { n: h }) : t('aiManager.creators.daysAgo', { n: Math.round(h / 24) }) }
+const brokenAv = ref(new Set<string>())
+const avOk = (url?: string) => Boolean(url && !brokenAv.value.has(url))
+const avFail = (url?: string) => { if (url) brokenAv.value = new Set([...brokenAv.value, url]) }
+const initial = (handle: string) => (handle || '?').replace(/^@/, '').slice(0, 1).toUpperCase()
 /** 标题里「照「某条视频」」和原因重复，行里只留要做的事；完整标题放悬停提示 */
 const fullTitle = computed(() => readableIds(props.item.title, t))
 const title = computed(() => fullTitle.value.replace(/^照\s*「[^」]*」\s*/, '') || fullTitle.value)
@@ -59,18 +82,71 @@ const metrics = computed(() => (props.item.evidence?.metrics || []).slice(0, 2))
         </template>
         <template v-else>
           <button type="button" class="vg-btn vg-btn--sm vg-btn--ghost" :disabled="locked" @click="emit('skip')">{{ t('aiManager.prop.skip') }}</button>
-          <button type="button" class="vg-btn vg-btn--sm vg-btn--primary" :disabled="locked" :data-testid="`ai-manager-approve-${item.tool}`" @click="emit('approve')">
+          <button type="button" class="vg-btn vg-btn--sm vg-btn--primary" :disabled="locked" :data-testid="`ai-manager-approve-${item.tool}`" @click="approveNow">
             <Loader2 v-if="isRunning" :size="13" class="vg-spin" /><RotateCcw v-else-if="item.status === 'failed'" :size="13" /><Check v-else :size="13" />
             {{ item.status === 'failed' ? t('aiManager.prop.retry') : t('aiManager.prop.approve') }}
           </button>
         </template>
       </div>
-      <small v-if="!isReminder">{{ item.undoable ? t('aiManager.prop.undoable') : t('aiManager.prop.notUndoable') }}</small>
+      <small v-if="!isReminder && isCreator && item.evidence?.cost">{{ item.evidence.cost }}</small>
+      <small v-else-if="!isReminder">{{ item.undoable ? t('aiManager.prop.undoable') : t('aiManager.prop.notUndoable') }}</small>
+      <button v-if="people.length && !chats.length && item.status === 'pending'" type="button" class="aim-row__list" @click="showPeople = !showPeople">{{ showPeople ? t('aiManager.creators.hideList') : t('aiManager.creators.showList', { n: people.length }) }}</button>
+    </div>
+  </div>
+
+  <!-- 达人名单：建议、理由；点掉的人不做 -->
+  <div v-if="showPeople && people.length && !chats.length" class="aim-row__people vg-num" data-testid="ai-manager-people">
+    <div v-for="person in people" :key="person.id" :class="{ 'is-off': excluded.has(person.id) }">
+      <span class="aim-row__av"><img v-if="avOk(person.avatar)" :src="imgSrc(person.avatar!)" alt="" loading="lazy" referrerpolicy="no-referrer" @error="avFail(person.avatar)" /><template v-else>{{ initial(person.handle) }}</template></span>
+      <span class="aim-row__who"><b>@{{ person.handle }}</b><small v-if="person.sub"> · {{ person.sub }}</small></span>
+      <span class="aim-row__note" :title="person.note">{{ person.note }}</span>
+      <span class="aim-row__adv">
+        <span v-if="person.advice === 'approve'" class="vg-pill vg-pill--green">{{ t('aiManager.creators.adviceApprove') }}</span>
+        <span v-else-if="person.advice === 'reject'" class="vg-pill vg-pill--red">{{ t('aiManager.creators.adviceReject') }}</span>
+        <span v-else-if="person.advice === 'skip'" class="vg-pill">{{ t('aiManager.creators.adviceSkip') }}</span>
+        <button v-if="item.status === 'pending' && person.advice !== 'skip'" type="button" class="vg-btn vg-btn--sm vg-btn--ghost" @click="toggle(person.id)">{{ excluded.has(person.id) ? t('aiManager.creators.addBack') : t('aiManager.creators.remove') }}</button>
+      </span>
+    </div>
+    <p v-if="excluded.size">{{ t('aiManager.creators.keptCount', { n: kept, off: excluded.size }) }}</p>
+  </div>
+
+  <!-- 回消息：达人说的 + 店长写的回复（可以改） -->
+  <div v-for="chat in chats" :key="chat.id" class="aim-row__chat" :class="{ 'is-off': excluded.has(chat.id) }" data-testid="ai-manager-chat">
+    <div>
+      <small><span class="aim-row__av is-sm"><img v-if="avOk(chat.avatar)" :src="imgSrc(chat.avatar!)" alt="" loading="lazy" referrerpolicy="no-referrer" @error="avFail(chat.avatar)" /><template v-else>{{ initial(chat.handle) }}</template></span>@{{ chat.handle }} · {{ ago(chat.at) }}</small>
+      <span>{{ chat.them }}</span>
+      <small v-if="chat.themZh">{{ t('aiManager.creators.zh') }}{{ chat.themZh }}</small>
+    </div>
+    <div class="is-me">
+      <small><WandSparkles :size="12" />{{ t('aiManager.creators.managerReply') }}<button v-if="item.status === 'pending'" type="button" class="aim-row__list" @click="toggle(chat.id)">{{ excluded.has(chat.id) ? t('aiManager.creators.addBack') : t('aiManager.creators.dontSend') }}</button></small>
+      <textarea v-if="item.status === 'pending' && !excluded.has(chat.id)" class="vg-input" rows="2" :value="textOf(chat.id, chat.reply)" @input="texts = { ...texts, [chat.id]: ($event.target as HTMLTextAreaElement).value }"></textarea>
+      <span v-else>{{ chat.reply }}</span>
+      <small v-if="chat.replyZh && textOf(chat.id, chat.reply) === chat.reply">{{ t('aiManager.creators.zh') }}{{ chat.replyZh }}</small>
     </div>
   </div>
 </template>
 
 <style scoped>
+.aim-row__list { padding: 0; border: 0; background: none; font-size: 11.5px; color: var(--vg-accent); cursor: pointer; }
+.aim-row__people { margin: -4px 18px 12px 86px; overflow: hidden; border: 1px solid var(--theme-divider); border-radius: 10px; }
+.aim-row__people > div { display: grid; grid-template-columns: 28px minmax(0, 1fr) minmax(0, 180px) auto; align-items: center; gap: 12px; padding: 7px 12px; border-bottom: 1px solid var(--theme-divider); font-size: 12.5px; color: var(--theme-text-muted); }
+.aim-row__people > div:last-of-type { border-bottom: 0; }
+.aim-row__people > div.is-off { opacity: .45; }
+.aim-row__people p { margin: 0; padding: 6px 12px; border-top: 1px solid var(--theme-divider); font-size: 12px; color: var(--theme-text-muted); }
+.aim-row__av { display: grid; place-items: center; width: 28px; height: 28px; overflow: hidden; border-radius: 50%; background: var(--theme-panel-soft); font-size: 11px; font-weight: 700; color: var(--theme-text); }
+.aim-row__av.is-sm { width: 20px; height: 20px; font-size: 10px; }
+.aim-row__av img { width: 100%; height: 100%; object-fit: cover; }
+.aim-row__who { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.aim-row__who b { color: var(--theme-text); font-weight: 600; }
+.aim-row__note { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.aim-row__adv { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+.aim-row__chat { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: -4px 18px 12px 86px; }
+.aim-row__chat.is-off { opacity: .5; }
+.aim-row__chat > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 9px 12px; border: 1px solid var(--theme-divider); border-radius: 10px; font-size: 12.5px; color: var(--theme-text); word-break: break-word; }
+.aim-row__chat > div.is-me { border-color: color-mix(in srgb, var(--vg-accent) 35%, transparent); background: color-mix(in srgb, var(--vg-accent) 6%, transparent); }
+.aim-row__chat small { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--theme-text-muted); }
+.aim-row__chat small .aim-row__list { margin-left: auto; }
+.aim-row__chat textarea { width: 100%; min-height: 54px; resize: vertical; font-size: 12.5px; }
 .aim-row { display: grid; grid-template-columns: 52px minmax(0, 1fr) 220px 176px; gap: 16px; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--theme-divider); transition: background .15s; }
 .aim-row:hover { background: color-mix(in srgb, var(--vg-accent) 4%, transparent); }
 .aim-row__pic { display: grid; place-items: center; width: 52px; height: 52px; overflow: hidden; border: 1px solid var(--theme-border); border-radius: 10px; background: linear-gradient(145deg, color-mix(in srgb, var(--vg-accent) 14%, var(--theme-panel)), var(--theme-panel-soft)); color: var(--vg-accent); }
@@ -97,5 +173,7 @@ const metrics = computed(() => (props.item.evidence?.metrics || []).slice(0, 2))
   .aim-row { grid-template-columns: 44px minmax(0, 1fr); }
   .aim-row__pic { width: 44px; height: 44px; }
   .aim-row__ev, .aim-row__act { grid-column: 2; align-items: flex-start; }
+  .aim-row__people, .aim-row__chat { margin-left: 18px; }
+  .aim-row__chat { grid-template-columns: 1fr; }
 }
 </style>

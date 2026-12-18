@@ -2,9 +2,10 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { Bell, ChevronDown, Clock3, Film, LayoutGrid, Play, Send, ShieldCheck, ShoppingBag, TrendingUp } from 'lucide-vue-next'
+import { Bell, ChevronDown, Clock3, Film, LayoutGrid, Play, Send, ShieldCheck, ShoppingBag, TrendingUp, Users } from 'lucide-vue-next'
 import { AI_MANAGER_LAUNCH_MARKETS, AI_MANAGER_TOOLS, type AiManagerLaunchMarket, type AiManagerArea, type AiManagerPermission, type AiManagerToolKey } from '../../../../../shared/aiManager'
 import type { useAiManager } from './useAiManager'
+import ManagerCreatorSettings from './ManagerCreatorSettings.vue'
 
 /** 设置：默认只露出按区域的开关和运行时间；每件事的权限和上限收在「高级设置」 */
 const props = defineProps<{ manager: ReturnType<typeof useAiManager> }>()
@@ -20,6 +21,7 @@ const AREAS: Array<{ key: AiManagerArea; icon: unknown }> = [
   { key: 'content', icon: Film },
   { key: 'publish', icon: Send },
   { key: 'ads', icon: TrendingUp },
+  { key: 'creators', icon: Users },
 ]
 const PERMISSIONS: AiManagerPermission[] = ['auto', 'approve', 'off']
 const setArea = (area: AiManagerArea, on: boolean) => save({ areas: { ...settings.value.areas, [area]: on } })
@@ -103,6 +105,8 @@ const setLimit = (tool: AiManagerToolKey, value: string) => save({ limits: { ...
           </div>
         </template>
       </div>
+
+      <ManagerCreatorSettings v-if="settings.areas.creators" :manager="manager" />
     </div>
 
     <details class="vg-card aim-set__adv">
@@ -118,7 +122,7 @@ const setLimit = (tool: AiManagerToolKey, value: string) => save({ limits: { ...
                   <button v-for="mode in PERMISSIONS" :key="mode" type="button" class="vg-seg__btn" :class="{ 'is-active': settings.permissions[tool.key] === mode }" :data-testid="`ai-manager-perm-${tool.key}-${mode}`" @click="setPermission(tool.key, mode)">{{ t(`aiManager.permission.${mode}`) }}</button>
                 </div>
               </td>
-              <td><span class="aim-set__limit"><input class="vg-input vg-input--sm" type="number" min="0" :max="tool.maxLimit" :value="settings.limits[tool.key]" :aria-label="t('aiManager.settings.limit')" @change="setLimit(tool.key, ($event.target as HTMLInputElement).value)" /><small>{{ t('aiManager.settings.perDay') }}</small></span></td>
+              <td><span class="aim-set__limit"><input class="vg-input vg-input--sm" type="number" min="0" :max="tool.maxLimit" :value="settings.limits[tool.key]" :aria-label="t('aiManager.settings.limit')" @change="setLimit(tool.key, ($event.target as HTMLInputElement).value)" /><small>{{ tool.area === 'creators' ? t(`aiManager.tool.${tool.key}.unit`) : t('aiManager.settings.perDay') }}</small></span></td>
               <td class="aim-set__guard">{{ t(`aiManager.tool.${tool.key}.guard`) }}</td>
               <td>{{ t(`aiManager.undoable.${tool.undoable}`) }}</td>
             </tr>

@@ -72,6 +72,7 @@ function reasonText(row: SampleReviewRow, reason: SampleReason) {
     case 'costMissing': return t('creatorHub.samples.reason.costMissing')
     case 'dailyMax': return t('creatorHub.samples.reason.dailyMax', { max: reason.max })
     case 'cannotApprove': return t('creatorHub.samples.reason.cannotApprove')
+    case 'levelC': return t('creatorHub.samples.reason.levelC')
   }
   return ''
 }

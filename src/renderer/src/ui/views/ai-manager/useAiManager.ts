@@ -1,6 +1,6 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { recallPage, rememberPage } from '@/lib/pageCache'
-import type { AiManagerSettings, AiManagerState, AiManagerStats } from '../../../../../shared/aiManager'
+import type { AiManagerApproveOptions, AiManagerSettings, AiManagerState, AiManagerStats } from '../../../../../shared/aiManager'
 
 /**
  * AI 店长的数据：读状态、店长在看或有事在跑时每 6 秒刷新一次，其他页面改了（批准、跑完）也会收到通知刷新。
@@ -50,7 +50,7 @@ export function useAiManager() {
 
   const api = () => window.api.contentHub
   const run = () => act('run', async () => { state.value = await api().aiManagerRun() })
-  const approve = (id: string) => act(id, () => api().aiManagerApprove(id))
+  const approve = (id: string, options?: AiManagerApproveOptions) => act(id, () => api().aiManagerApprove(id, options))
   const approveAll = () => act('all', () => api().aiManagerApproveAll())
   const skip = (id: string) => act(id, () => api().aiManagerSkip(id))
   const undo = (actionId: string) => act(actionId, () => api().aiManagerUndo(actionId))
@@ -96,6 +96,7 @@ export function adDataNote(t: (key: string, values?: Record<string, unknown>) =>
   if (!stats) return null
   const day = shortDay(stats.dataThrough)
   if (stats.adIssue?.kind === 'auth_expired') return { warn: true, text: t('aiManager.stats.authExpired', { date: shortDay(stats.adIssue.since), day: day || '—' }) }
+  if (stats.adIssue?.kind === 'missing_stores') return { warn: true, text: t('aiManager.stats.missingStores', { stores: (stats.adIssue.stores || []).slice(0, 3).join('、'), count: stats.adIssue.stores?.length || 0, day: shortDay(stats.adIssue.since) }) }
   if (stats.adIssue?.kind === 'stale') return { warn: true, text: t('aiManager.stats.stale', { day }) }
   if (stats.adSource === 'none') return { warn: true, text: t('aiManager.stats.noData', { latest: day ? t('aiManager.stats.latest', { day }) : '' }) }
   if (stats.adSource === 'creative') return { warn: false, text: `${t('aiManager.stats.fromCreatives')} · ${t('aiManager.stats.dataThrough', { day })}` }

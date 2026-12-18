@@ -20,6 +20,7 @@ import { buildGmvMaxCreativeBatchUpdateArgs, buildGmvMaxCreativeUpdateArgs, buil
 import { buildGmvMaxSessionToolCall, enrichGmvMaxSessionActionIdentity, isGmvMaxSessionInputRejection, isUnsupportedGmvMaxSessionAction, refreshGmvMaxCreativeBoostSchedule, verifyGmvMaxSessionState } from './sessionContract'
 import { assertGmvMaxPortfolioEvidenceFresh } from './portfolioFreshness'
 import { gmvMaxRepo } from './sqlite'
+import { invalidateAdCoverage, readAdCoverage } from './coverage'
 import { gmvMaxHost } from './hostBridge'
 import { advanceGmvMaxSopInterventionObservation, buildGmvMaxAutomaticSopInstance, buildGmvMaxDailySopTasks, buildGmvMaxMatureAssessment, buildGmvMaxProductDailyMetrics, buildGmvMaxSopAutomationRunId, buildGmvMaxSopInterventionOutcome, buildGmvMaxSopMetricSummary, classifyGmvMaxCreativeGrade, completeEvidenceBackedGmvMaxSopTasks, countGmvMaxObservedDeliveryDays, detectGmvMaxSopTrack, evaluateGmvMaxSopInstance, GMV_MAX_SOP_AUTOMATION_RETRY_MS, GMV_MAX_WINNER_DRAFT_RETRY_MS, planGmvMaxSopAutomation, selectGmvMaxAutomaticSopProductCandidate, shouldCreateGmvMaxSopRollback, shouldRunGmvMaxSopAutomation, supersedeExpiredGmvMaxSopTasks, supersedeGmvMaxSopAutomationTasks } from './sop'
 import { isGmvMaxSopTaskApplicable } from './resolutions'
@@ -1785,6 +1786,7 @@ export const gmvMaxService = {
     const recommendationCounts = gmvMaxRepo.recommendationStatusCounts()
     const pacing = pacingDiagnostics(campaigns)
     return {
+      coverage: readAdCoverage(),
       connection: activeConnection(), connections, bindings: [...profitData.bindingsById.values()], campaigns,
       dailyMetrics,
       recommendations, recommendationSummary: { pending: recommendationCounts.pending || 0, executed: recommendationCounts.executed || 0, failed: recommendationCounts.failed || 0 }, policies: campaigns.map((campaign) => policyFor(campaign.id)), audits: gmvMaxRepo.listRecentAudits(200),
@@ -2128,6 +2130,7 @@ export const gmvMaxService = {
         options?.onProgress?.(completedScopes, bindings.length)
       }
     }
+    invalidateAdCoverage()
     if (!successfulScopes && firstError) throw firstError
     const analyzedAt = Date.now()
     const campaigns = gmvMaxRepo.listCampaigns()

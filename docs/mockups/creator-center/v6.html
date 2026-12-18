@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>达人中心 第六期「AI 店长接管达人 + 三端」效果图 v1</title>
+<link rel="stylesheet" href="../creator-outreach/base.css">
+<script src="icons6.js"></script>
+<style>
+i.ic{display:inline-flex;width:16px;height:16px;flex:none;font-style:normal}
+i.ic svg{width:100%;height:100%}
+i.ic.s{width:14px;height:14px}i.ic.l{width:20px;height:20px}i.ic.xl{width:24px;height:24px}
+.btn i.ic{width:15px;height:15px}
+.new{font-size:10.5px;font-weight:800;color:#02261d;background:var(--acc);border-radius:5px;padding:0 5px;line-height:16px;font-style:normal}
+/* 店长页头（和现有 AI 店长一致） */
+.mh{display:flex;align-items:center;gap:16px}
+.mh__icon{width:54px;height:54px;border-radius:15px;display:grid;place-items:center;background:linear-gradient(145deg,#19dcae,#0b8f72);color:#fff;box-shadow:0 8px 24px -8px rgba(18,207,161,.4)}
+.mh h1{margin:0;font-size:26px;font-weight:800;display:flex;align-items:center;gap:12px}
+.mh p{margin:4px 0 0;color:var(--sec);font-size:14px}
+.run{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:999px;font-size:12.5px;font-weight:600;color:var(--acc-txt);background:rgba(18,207,161,.14);border:1px solid rgba(18,207,161,.4)}
+.run::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--acc);box-shadow:0 0 8px var(--acc)}
+.mh__r{margin-left:auto;display:flex;align-items:center;gap:10px}
+.seg{display:inline-flex;padding:3px;border-radius:10px;background:var(--input);border:1px solid var(--border)}
+.seg span{height:30px;padding:0 13px;display:grid;place-items:center;border-radius:8px;font-size:13.5px;color:var(--sec)}
+.seg span.on{background:var(--soft);color:var(--text);font-weight:700;box-shadow:inset 0 0 0 1px var(--ctrl)}
+.seg.sm span{height:24px;padding:0 9px;font-size:12px}
+.seg.sm span.on.g{background:var(--accs);color:var(--acc-txt);box-shadow:inset 0 0 0 1px #1d5a4e}
+.seg.sm span.on.a{background:rgba(251,191,36,.13);color:var(--amber);box-shadow:inset 0 0 0 1px #4a3a14}
+.mt{display:flex;gap:4px;border-bottom:1px solid var(--div)}
+.mt span{position:relative;height:44px;display:inline-flex;align-items:center;gap:7px;padding:0 14px;color:var(--sec);font-size:14.5px}
+.mt span.on{color:var(--text);font-weight:700}
+.mt span.on::after{content:"";position:absolute;left:12px;right:12px;bottom:-1px;height:2px;border-radius:2px;background:var(--acc);box-shadow:0 0 10px var(--acc)}
+.cntA{min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:rgba(251,191,36,.18);color:var(--amber);font-size:11.5px;font-weight:700;display:inline-grid;place-items:center;font-style:normal}
+.grid{display:grid;grid-template-columns:minmax(0,8fr) minmax(0,4fr);gap:16px;align-items:start}
+.c2{background:linear-gradient(180deg,rgba(18,37,43,.55),var(--panel));border:1px solid var(--border);border-radius:16px;overflow:hidden}
+.c2__hd{display:flex;align-items:center;gap:10px;padding:13px 18px;border-bottom:1px solid var(--div)}
+.c2__hd h3{margin:0;font-size:15px;display:flex;align-items:center;gap:8px}
+.c2__hd h3 i.ic{color:var(--acc)}
+.c2__hd .r{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--mut)}
+.chip{height:28px;padding:0 12px;border-radius:999px;border:1px solid var(--ctrl);color:var(--mut);font-size:12.5px;display:inline-flex;align-items:center;gap:6px}
+.chip.on{border-color:rgba(18,207,161,.55);background:rgba(18,207,161,.12);color:var(--acc-txt);font-weight:600}
+.band{display:flex;align-items:center;gap:8px;padding:8px 18px;font-size:12.5px;font-weight:700;color:var(--sec);background:linear-gradient(90deg,rgba(18,207,161,.12),transparent 70%);border-bottom:1px solid var(--div)}
+.band .dot{width:8px;height:8px;border-radius:50%;background:var(--acc)}
+.band small{font-weight:400;color:var(--mut);margin-left:auto}
+.ar{display:grid;grid-template-columns:52px minmax(0,1fr) 220px 170px;gap:16px;align-items:center;padding:13px 18px;border-bottom:1px solid var(--div)}
+.pic{width:52px;height:52px;border-radius:12px;border:1px solid var(--border);background:#0d1c21 center/cover;display:grid;place-items:center;color:var(--acc)}
+.pic.b{color:var(--blue);background:rgba(96,165,250,.08);border-color:rgba(96,165,250,.3)}
+.pic.v{color:var(--violet);background:rgba(167,139,250,.08);border-color:rgba(167,139,250,.3)}
+.pic.a{color:var(--amber);background:rgba(251,191,36,.08);border-color:rgba(251,191,36,.3)}
+.pic.g{background:rgba(18,207,161,.08);border-color:rgba(18,207,161,.3)}
+.what b{font-size:14px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.what p{margin:2px 0 0;font-size:12.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tg{display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:5px;font-size:11px;font-weight:700;margin-left:6px;vertical-align:2px;background:rgba(18,207,161,.16);color:var(--acc-txt)}
+.ev{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:var(--mut)}
+.ev span{display:flex;justify-content:space-between;gap:10px}
+.ev b{color:var(--text);font-weight:600}
+.act{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.act .bt{display:flex;gap:6px}
+.act small{font-size:11.5px;color:var(--mut)}
+.btn.p{background:linear-gradient(135deg,#19dcae,#0ea888);border-color:transparent;color:#fff}
+.btn.gh{background:transparent;border-color:transparent;color:var(--mut)}
+.btn.ol{background:transparent}
+.sub{margin:0 18px 12px 86px;border:1px solid var(--div);border-radius:10px;overflow:hidden}
+.sub>div{display:grid;grid-template-columns:30px minmax(0,1fr) 150px 130px;align-items:center;gap:12px;padding:7px 12px;font-size:12.5px;border-bottom:1px solid var(--div);color:var(--sec)}
+.sub>div:last-child{border-bottom:0}
+.sub .av{width:28px;height:28px;font-size:11px}
+.sub .m{text-align:right}
+.sub .why{color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bubble{margin:0 18px 12px 86px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bubble>div{border:1px solid var(--div);border-radius:10px;padding:9px 12px;font-size:12.5px;color:var(--sec);display:flex;flex-direction:column;gap:4px}
+.bubble small{color:var(--mut);font-size:11.5px;display:flex;align-items:center;gap:6px}
+.bubble .me{background:rgba(18,207,161,.06);border-color:#1d5a4e}
+.side{display:flex;flex-direction:column;gap:16px}
+.sum{padding:18px}
+.big{font-size:30px;font-weight:800;line-height:1.1}
+.big small{font-size:14px;color:var(--mut);font-weight:500;margin-left:6px}
+.kv{display:grid;grid-template-columns:1fr auto;gap:9px 12px;margin:14px 0 16px;font-size:13px}
+.kv span{color:var(--mut)}.kv b{text-align:right}
+.qbar{height:6px;border-radius:3px;background:var(--soft);overflow:hidden;margin-top:4px}
+.qbar i{display:block;height:100%;background:var(--acc)}
+.rules{padding:6px 18px 14px;font-size:12.5px;color:var(--mut);list-style:none;margin:0}
+.rules li{margin:8px 0;display:flex;gap:8px;align-items:flex-start}
+.rules li i.ic{color:var(--acc);margin-top:2px}
+/* ② 设置 */
+.set{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:16px;align-items:start}
+.perm{width:100%;border-collapse:collapse}
+.perm th{height:38px;padding:0 14px}
+.perm td{height:56px;padding:0 14px}
+.perm td b{color:var(--text);display:block;font-size:13.5px}
+.perm td small{color:var(--mut);font-size:12px}
+.nbox{display:inline-flex;align-items:center;justify-content:center;min-width:44px;height:26px;border-radius:7px;border:1px solid var(--border);background:var(--input);color:var(--text);font-weight:700;padding:0 8px}
+.un{font-size:12px}.un.y{color:var(--acc-txt)}.un.n{color:var(--mut)}
+.sw{width:34px;height:20px;border-radius:999px;background:var(--acc);position:relative;flex:none;display:inline-block}
+.sw::after{content:"";position:absolute;right:3px;top:3px;width:14px;height:14px;border-radius:50%;background:#02261d}
+.sw.off{background:var(--ctrl)}.sw.off::after{right:auto;left:3px;background:var(--mut)}
+.shopr{display:grid;grid-template-columns:34px 1fr auto 40px;gap:12px;align-items:center;padding:11px 18px;border-bottom:1px solid var(--div);font-size:13px}
+.shopr:last-child{border-bottom:0}
+.shopr b{color:var(--text);display:block}
+.shopr small{color:var(--mut);font-size:12px}
+.slogo{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;font-weight:800;color:#fff}
+.field{display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--mut)}
+.field .in{color:var(--text)}
+.auto{display:flex;flex-direction:column;gap:8px;padding:12px 18px 16px}
+.auto div{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--sec)}
+.auto div i.ic{color:var(--acc)}
+.auto small{margin-left:auto;color:var(--mut);font-size:12px}
+/* ③ 日报 */
+.rep{display:grid;grid-template-columns:minmax(0,8fr) minmax(0,4fr);gap:16px;align-items:start}
+.k5{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;padding:16px 18px}
+.k{padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:var(--input);display:flex;flex-direction:column;gap:3px}
+.k small{font-size:12px;color:var(--mut);display:flex;align-items:center;gap:6px}
+.k b{font-size:21px;font-weight:800}
+.k span{font-size:12px;color:var(--mut)}
+.k.hot{border-color:#1d5a4e;background:linear-gradient(180deg,rgba(18,207,161,.08),var(--input))}
+.k.warn{border-color:#4a3a14;background:linear-gradient(180deg,rgba(251,191,36,.07),var(--input))}
+.k.bad{border-color:#4d2222;background:linear-gradient(180deg,rgba(248,113,113,.07),var(--input))}
+.say{margin:0 18px 16px;padding:14px 16px;border-radius:12px;background:rgba(18,207,161,.05);border:1px solid #1d5a4e;font-size:13.5px;color:var(--sec);line-height:1.75}
+.say b{color:var(--text)}
+.todo3{padding:0 18px 16px;display:flex;flex-direction:column;gap:8px}
+.todo3>div{display:grid;grid-template-columns:28px 1fr auto;gap:12px;align-items:center;padding:10px 14px;border:1px solid var(--div);border-radius:11px;font-size:13px;color:var(--sec)}
+.todo3 .nb{width:28px;height:28px;border-radius:8px;background:var(--accs);color:var(--acc-txt);display:grid;place-items:center;font-weight:800}
+.todo3 b{color:var(--text)}
+.todo3 small{display:block;color:var(--mut);font-size:12px}
+.stars{display:flex;flex-direction:column;padding:4px 0}
+.stars>div{display:grid;grid-template-columns:36px 1fr auto;gap:10px;align-items:center;padding:9px 18px;border-bottom:1px solid var(--div);font-size:12.5px}
+.stars>div:last-child{border-bottom:0}
+.stars b{color:var(--text);display:block;font-size:13px}
+.stars small{color:var(--mut)}
+.feishu{margin:0;border-radius:14px;background:#f5f6f7;color:#1f2329;padding:14px 16px;font-size:13px;line-height:1.7;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.feishu h6{margin:0 0 6px;font-size:14px;display:flex;align-items:center;gap:8px}
+.feishu .fl{width:22px;height:22px;border-radius:6px;background:linear-gradient(135deg,#19dcae,#0b8f72);display:grid;place-items:center;color:#fff;font-size:11px;font-weight:800}
+.feishu ul{margin:4px 0 8px;padding-left:18px}
+.feishu .fb{display:inline-block;margin-top:4px;padding:4px 12px;border-radius:6px;background:#3370ff;color:#fff;font-size:12.5px}
+/* ④ 手机 */
+.phones{display:flex;gap:40px;justify-content:center;padding:30px 0 34px}
+.ph{width:360px;height:760px;border-radius:44px;background:#000;padding:11px;box-shadow:0 30px 60px rgba(0,0,0,.5),inset 0 0 0 2px #222}
+.ph__s{width:100%;height:100%;border-radius:34px;overflow:hidden;background:var(--root);display:flex;flex-direction:column;position:relative}
+.sbar{height:36px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;font-size:12.5px;font-weight:700;color:var(--text)}
+.mhd{display:flex;align-items:center;gap:10px;padding:6px 16px 10px}
+.mhd b{font-size:18px}
+.mhd .r{margin-left:auto;color:var(--mut)}
+.mseg{display:flex;gap:16px;padding:0 16px;border-bottom:1px solid var(--div);font-size:13.5px;color:var(--mut)}
+.mseg span{padding:8px 0;position:relative}
+.mseg span.on{color:var(--text);font-weight:700}
+.mseg span.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--acc)}
+.mbody{flex:1;overflow:hidden;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.off{display:flex;align-items:center;gap:8px;padding:8px 11px;border-radius:10px;background:rgba(251,191,36,.08);border:1px solid #4a3a14;font-size:12px;color:var(--amber)}
+.mk{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.mk div{padding:9px 10px;border-radius:11px;border:1px solid var(--border);background:var(--panel);display:flex;flex-direction:column}
+.mk small{font-size:11px;color:var(--mut)}.mk b{font-size:18px;font-weight:800}
+.mk .w{border-color:#4a3a14}.mk .w b{color:var(--amber)}
+.mcard{border:1px solid var(--border);border-radius:14px;background:var(--panel);overflow:hidden}
+.mcard__h{display:flex;align-items:center;gap:8px;padding:10px 12px;font-size:13.5px;font-weight:700;border-bottom:1px solid var(--div)}
+.mcard__h small{margin-left:auto;font-weight:400;color:var(--mut);font-size:12px}
+.mi{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--div);font-size:12.5px}
+.mi:last-child{border-bottom:0}
+.mi .av{width:34px;height:34px;font-size:13px}
+.mi div{flex:1;min-width:0}
+.mi b{display:block;color:var(--text);font-size:13px;line-height:1.3}
+.mi small{display:block;color:var(--mut);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mb{height:28px;padding:0 10px;border-radius:8px;font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:4px;border:1px solid var(--ctrl);background:var(--soft);color:var(--sec)}
+.mb.p{background:var(--acc);border-color:var(--acc);color:#02261d}
+.mb.r{color:var(--red);border-color:#4d2222;background:rgba(248,113,113,.06)}
+.tabbar{height:58px;border-top:1px solid var(--div);display:grid;grid-template-columns:repeat(5,1fr);background:var(--shell)}
+.tabbar span{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:10.5px;color:var(--mut)}
+.tabbar span.on{color:var(--acc-txt)}
+.sample{border:1px solid var(--border);border-radius:14px;background:var(--panel);padding:12px;display:flex;flex-direction:column;gap:10px}
+.sample .top{display:flex;gap:10px;align-items:center}
+.sample .top .av{width:44px;height:44px}
+.sample .top b{font-size:15px;display:block}
+.sample .top small{color:var(--mut);font-size:12px}
+.sgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sgrid div{padding:8px 10px;border-radius:9px;background:var(--input);border:1px solid var(--div);font-size:11.5px;color:var(--mut);display:flex;flex-direction:column}
+.sgrid b{font-size:14px;color:var(--text)}
+.prodr{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--sec)}
+.prodr .pimg{width:40px;height:40px;border-radius:8px;background:center/cover}
+.reason{font-size:12px;color:var(--amber);display:flex;gap:6px;align-items:flex-start;padding:8px 10px;border-radius:9px;background:rgba(251,191,36,.06);border:1px solid #4a3a14}
+.btns2{display:grid;grid-template-columns:1fr 1.4fr;gap:8px}
+.btns2 .mb{height:40px;justify-content:center;font-size:14px}
+.chat{flex:1;display:flex;flex-direction:column;gap:8px;padding:12px 14px;overflow:hidden}
+.msg{max-width:82%;padding:8px 11px;border-radius:14px;font-size:12.5px;line-height:1.5;color:var(--sec);background:var(--panel);border:1px solid var(--border)}
+.msg small{display:block;margin-top:4px;padding-top:4px;border-top:1px dashed var(--div);color:var(--mut);font-size:11.5px}
+.msg.me{align-self:flex-end;background:rgba(18,207,161,.1);border-color:#1d5a4e}
+.sug{border:1px solid #1d5a4e;border-radius:14px;background:rgba(18,207,161,.05);padding:10px 12px;display:flex;flex-direction:column;gap:8px;font-size:12.5px;color:var(--sec)}
+.sug h6{margin:0;font-size:12px;color:var(--acc-txt);display:flex;align-items:center;gap:6px}
+.sug .vi{color:var(--text)}
+.sug .zh{color:var(--mut);font-size:11.5px}
+.inbar{display:flex;gap:8px;align-items:center;padding:10px 14px 12px;border-top:1px solid var(--div)}
+.inbar .in{flex:1;height:36px;border-radius:18px}
+.qd{font-size:11px;color:var(--amber);display:flex;align-items:center;gap:4px}
+.ph__cap{text-align:center;color:var(--mut);font-size:13px;margin-top:12px}
+.ph__cap b{color:var(--text)}
+</style>
+</head>
+<body>
+
+<!-- ① AI 店长 · 待批准 · 达人 -->
+<div class="cap"><b>① AI 店长多了「达人」：每天把达人的事整理成批准卡</b>
+<ol>
+<li>店长每天到点看一遍达人数据，把<b>发邀约 / 补满邀约组 / 审样品 / 催视频 / 回消息 / 要授权码</b>做成一条条批准卡，和投放、出素材的卡放在一起</li>
+<li>每条都写<b>依据</b>（谁、几级、以前履约怎么样、预计能带来多少），同类合并成一条，点开能看到具体是哪些人，不想要的人可以单独去掉</li>
+<li>往平台发东西的动作<b>默认都等你批准</b>；回消息会把店长写好的越南语和中文意思一起给你看</li>
+<li>右边是今天的平台额度和店长守的规矩；48 小时没处理自动作废（和现在的店长一样）</li>
+</ol></div>
+<div class="screen"><main>
+  <div class="mh">
+    <span class="mh__icon"><i class="ic xl" data-i="bot"></i></span>
+    <div><h1>AI 店长 <span class="run">运行中</span></h1><p>每天 9:00 看一遍全店；权限内的自己做，超出的等你批准</p></div>
+    <div class="mh__r"><span class="mut" style="font-size:13.5px">工作方式</span><span class="seg"><span>只建议</span><span class="on">权限内自动做</span></span><span class="btn">暂停</span><span class="btn p">现在看一遍</span></div>
+  </div>
+  <div class="mt"><span>总览</span><span class="on">待批准 <i class="cntA">9</i></span><span>商品</span><span>素材</span><span><i class="ic s" data-i="users"></i>达人 <i class="new">新</i></span><span>决策效果</span><span>做过的事</span><span>目标</span><span>设置</span></div>
+  <div class="grid">
+    <section class="c2">
+      <div class="c2__hd"><span class="chip">全部 9</span><span class="chip">投放 2</span><span class="chip">出素材 1</span><span class="chip on"><i class="ic s" data-i="users"></i>达人 6</span><div class="r">LUMÉE JEWELRY · 按要紧程度排</div></div>
+      <div class="band"><i class="dot"></i>达人 · 6 条 <small>同意后由软件在卖家中心里操作，和你自己点一样</small></div>
+
+      <div class="ar">
+        <span class="pic a"><i class="ic l" data-i="package-check"></i></span>
+        <div class="what"><b>3 个样品申请要你看一眼<span class="tg">审样品</span></b><p>自动审核规则管不了：1 位降到了 C 级、2 位粉丝不到门槛但近期出过单</p></div>
+        <div class="ev num"><span>样品成本 <b>约 186K₫</b></span><span>这 3 人以前履约 <b>2 / 4</b></span><span>待审还剩 <b>2 天</b></span></div>
+        <div class="act"><div class="bt"><span class="btn sm gh">都不通过</span><span class="btn sm p">按建议处理</span></div><small>通过 2 · 拒绝 1</small></div>
+      </div>
+      <div class="sub num">
+        <div><span class="av" style="background:#b45f7a">T</span><span><b style="color:var(--text)">@thao.review</b> <span class="mut">· 12.4K 粉 · B 级</span></span><span class="why">近 30 天带了 2.1M₫</span><span class="m"><span class="pill pg">建议通过</span></span></div>
+        <div><span class="av" style="background:#4b7bd1">M</span><span><b style="color:var(--text)">@meo.decor</b> <span class="mut">· 3.1K 粉 · 新人</span></span><span class="why">同类目视频平均 8K 播放</span><span class="m"><span class="pill pg">建议通过</span></span></div>
+        <div><span class="av" style="background:#8a6d3b">L</span><span><b style="color:var(--text)">@ly.shop99</b> <span class="mut">· 5.6K 粉 · C 级</span></span><span class="why">寄过 2 次都没发视频</span><span class="m"><span class="pill pr">建议拒绝</span></span></div>
+      </div>
+
+      <div class="ar">
+        <span class="pic b"><i class="ic l" data-i="user-round-plus"></i></span>
+        <div class="what"><b>给 40 位新达人发邀约<span class="tg">发邀约</span></b><p>按你的模板「耳环 · 1–5 万粉 · 女性受众」从达人广场挑的，已排除联系过和拉黑的</p></div>
+        <div class="ev num"><span>商品 <b>3 个 · 佣金 15%</b></span><span>同模板上次 <b>接受 22%</b></span><span>用掉邀约额度 <b>1 / 剩 97</b></span></div>
+        <div class="act"><div class="bt"><span class="btn sm gh">不要</span><span class="btn sm ol">看名单</span><span class="btn sm p">同意</span></div><small>发出去不能撤回</small></div>
+      </div>
+
+      <div class="ar">
+        <span class="pic v"><i class="ic l" data-i="video"></i></span>
+        <div class="what"><b>催 12 位达人发视频<span class="tg">催视频</span></b><p>样品到货超过 7 天还没发视频；按「内置催视频 1」的话发私信，各填上她们申请的商品</p></div>
+        <div class="ev num"><span>这批样品成本 <b>742K₫</b></span><span>上次催完 <b>5 天内发了 38%</b></span><span>每人间隔 <b>约 20 秒</b></span></div>
+        <div class="act"><div class="bt"><span class="btn sm gh">不要</span><span class="btn sm ol">看名单</span><span class="btn sm p">同意</span></div><small>12 条私信</small></div>
+      </div>
+
+      <div class="ar">
+        <span class="pic g"><i class="ic l" data-i="reply"></i></span>
+        <div class="what"><b>回复 2 位达人的新消息<span class="tg">回消息</span></b><p>店长按聊天记录写好了回复，你看过再发</p></div>
+        <div class="ev num"><span>@ngoc.uyen <b>问佣金</b></span><span>@hana.trang <b>要地址改样品</b></span><span>最早一条 <b>3 小时前</b></span></div>
+        <div class="act"><div class="bt"><span class="btn sm gh">我自己回</span><span class="btn sm p">都发出去</span></div><small>可以先改字</small></div>
+      </div>
+      <div class="bubble">
+        <div><small><span class="av" style="width:20px;height:20px;font-size:10px;background:#2f8f8a">N</span>@ngoc.uyen · 3 小时前</small>Shop ơi hoa hồng mẫu bông tai sao là bao nhiêu vậy?<small>中文：店家，星星耳环那款佣金是多少？</small></div>
+        <div class="me"><small><i class="ic s" data-i="wand-sparkles"></i>店长写的回复 · 可以改</small>Dạ mẫu bông tai sao đang có hoa hồng 15% ạ, bạn đăng video trong tháng 12 shop tăng lên 18% nhé ❤️<small>中文：星星耳环佣金 15%，12 月内发视频给你加到 18%</small></div>
+      </div>
+
+      <div class="ar">
+        <span class="pic g"><i class="ic l" data-i="key-round"></i></span>
+        <div class="what"><b>向 3 位达人要授权码<span class="tg">要授权码</span></b><p>这 3 条视频近 30 天成交排前 10%，拿到码就能直接投</p></div>
+        <div class="ev num"><span>3 条视频成交 <b>8.6M₫</b></span><span>平均完播率 <b>9.1%</b></span><span>回码率 <b>还没有数据</b></span></div>
+        <div class="act"><div class="bt"><span class="btn sm gh">不要</span><span class="btn sm p">同意</span></div><small>3 条私信</small></div>
+      </div>
+
+      <div class="ar" style="border-bottom:0">
+        <span class="pic b"><i class="ic l" data-i="layers"></i></span>
+        <div class="what"><b>清理 41 个邀约组里 14 天没接受的人，再补满<span class="tg">邀约组</span></b><p>删掉没反应的 206 人（接受过、申请过样品、发过视频的不删），按同一模板补 180 人</p></div>
+        <div class="ev num"><span>涉及邀约组 <b>41 个</b></span><span>不用新邀约额度 <b>往旧组里加</b></span><span>上次补满 <b>接受 18%</b></span></div>
+        <div class="act"><div class="bt"><span class="btn sm gh">不要</span><span class="btn sm p">同意</span></div><small>删掉的人能再加回</small></div>
+      </div>
+    </section>
+    <aside class="side">
+      <section class="c2 sum">
+        <div class="mut" style="font-size:13px">达人这块等你拍板</div>
+        <div class="big num">6 <small>条 · 涉及 76 位达人</small></div>
+        <div class="kv num">
+          <span style="grid-column:1/3;display:flex;flex-direction:column;gap:6px"><span style="display:flex;justify-content:space-between">今天邀约额度（平台）<b style="color:var(--text)">103 / 200</b></span><span class="qbar"><i style="width:52%"></i></span></span>
+          <span>私信新达人</span><b>不限</b>
+          <span>今天会发的私信</span><b>17 条</b>
+          <span>会花的样品成本</span><b>约 186K₫</b>
+        </div>
+        <span class="btn p" style="width:100%">全部同意（6）</span>
+      </section>
+      <section class="c2">
+        <div class="c2__hd"><h3><i class="ic" data-i="shield-check"></i>店长管达人守的规矩</h3></div>
+        <ul class="rules">
+          <li><i class="ic s" data-i="shield-check"></i>拉黑的、C 级的不邀约、不自动通过样品</li>
+          <li><i class="ic s" data-i="shield-check"></i>同一个人 7 天内最多收到 1 条店长发的私信</li>
+          <li><i class="ic s" data-i="shield-check"></i>不超过平台额度，也不超过你给的每天上限</li>
+          <li><i class="ic s" data-i="shield-check"></i>碰到滑块验证就停下，提醒你自己去拖</li>
+          <li><i class="ic s" data-i="shield-check"></i>同一件事连错 3 次，24 小时内改成等你批准</li>
+        </ul>
+      </section>
+      <section class="c2">
+        <div class="c2__hd"><h3><i class="ic" data-i="list-checks"></i>店长自己做了（不对外）</h3><div class="r">今天</div></div>
+        <ul class="rules">
+          <li><i class="ic s" data-i="crown"></i>按升降级规则：2 人升 A，1 人降到 C</li>
+          <li><i class="ic s" data-i="refresh-cw"></i>同步了 3 个店的达人数据（8:00）</li>
+          <li><i class="ic s" data-i="key-round"></i>收件箱里认出 1 个授权码，已填到视频上</li>
+        </ul>
+      </section>
+    </aside>
+  </div>
+</main></div>
+
+<!-- ② 设置 -->
+<div class="cap"><b>② 设置里多了「达人」：几点同步、每件事谁来做、每天最多做多少</b>
+<ol>
+<li><b>每天自动同步</b>：每个店按店铺当地时间到点同步达人数据（邀约、样品、视频、订单、消息），可以单独关掉某个店；登录过期或要滑块就停下，推提醒给你</li>
+<li><b>每件事谁来做</b>：自己做 / 等我批准 / 不做，三选一；往平台发东西的默认「等我批准」，你放心了再改成自己做</li>
+<li><b>每天上限</b>：店长自己做时最多做多少；你批准的不受这个限制，但永远不超过平台额度</li>
+<li>挑人用哪个筛选模板、邀约带哪几个商品、佣金多少，都从你已有的设置里选，不用重新填</li>
+</ol></div>
+<div class="screen"><main>
+  <div class="mh">
+    <span class="mh__icon"><i class="ic xl" data-i="bot"></i></span>
+    <div><h1>AI 店长 <span class="run">运行中</span></h1><p>每天 9:00 看一遍全店；权限内的自己做，超出的等你批准</p></div>
+  </div>
+  <div class="mt"><span>总览</span><span>待批准 <i class="cntA">9</i></span><span>商品</span><span>素材</span><span>达人</span><span>决策效果</span><span>做过的事</span><span>目标</span><span class="on">设置</span></div>
+  <div class="row"><span class="chips"><span>投放</span><span>出素材</span><span>发布</span><span>上新</span><span class="on"><i class="ic s" data-i="users"></i>达人</span><span>提醒</span></span></div>
+  <div class="set">
+    <section class="c2">
+      <div class="c2__hd"><h3><i class="ic" data-i="shield-check"></i>每件事谁来做</h3><div class="r">你批准的不受每天上限限制</div></div>
+      <table class="perm num">
+        <tr><th>做什么</th><th>谁来做</th><th class="n">每天最多</th><th>能撤销吗</th></tr>
+        <tr><td><b>审样品</b><small>自动审核规则管不了的申请</small></td><td><span class="seg sm"><span>自己做</span><span class="on a">等我批准</span><span>不做</span></span></td><td class="n"><span class="nbox">20</span> 份</td><td><span class="un n">不能</span></td></tr>
+        <tr><td><b>发邀约</b><small>按模板从达人广场挑新人</small></td><td><span class="seg sm"><span>自己做</span><span class="on a">等我批准</span><span>不做</span></span></td><td class="n"><span class="nbox">1</span> 批 × <span class="nbox">40</span> 人</td><td><span class="un n">不能</span></td></tr>
+        <tr><td><b>清理、补满邀约组</b><small>删 14 天没接受的，再补人</small></td><td><span class="seg sm"><span>自己做</span><span class="on a">等我批准</span><span>不做</span></span></td><td class="n"><span class="nbox">200</span> 人</td><td><span class="un y">能（加回去）</span></td></tr>
+        <tr><td><b>催视频</b><small>样品到货超 7 天没发视频</small></td><td><span class="seg sm"><span>自己做</span><span class="on a">等我批准</span><span>不做</span></span></td><td class="n"><span class="nbox">30</span> 人</td><td><span class="un n">不能</span></td></tr>
+        <tr><td><b>回消息</b><small>店长写好回复</small></td><td><span class="seg sm"><span>自己做</span><span class="on a">等我批准</span><span>不做</span></span></td><td class="n"><span class="nbox">20</span> 条</td><td><span class="un n">不能</span></td></tr>
+        <tr><td><b>要授权码</b><small>值得投的视频</small></td><td><span class="seg sm"><span>自己做</span><span class="on a">等我批准</span><span>不做</span></span></td><td class="n"><span class="nbox">5</span> 条</td><td><span class="un n">不能</span></td></tr>
+      </table>
+      <div class="c2__hd" style="border-top:1px solid var(--div)"><h3><i class="ic" data-i="sparkles"></i>店长直接做（只改软件里的，不往平台发）</h3></div>
+      <div class="auto">
+        <div><i class="ic s" data-i="crown"></i>按升降级规则改等级、更新复投名单<small><span class="sw"></span></small></div>
+        <div><i class="ic s" data-i="list-checks"></i>更新自动名单、算一本账<small><span class="sw"></span></small></div>
+        <div><i class="ic s" data-i="key-round"></i>收件箱里认出授权码，填到视频上<small><span class="sw"></span></small></div>
+      </div>
+    </section>
+    <div class="side">
+      <section class="c2">
+        <div class="c2__hd"><h3><i class="ic" data-i="refresh-cw"></i>每天自动同步达人数据</h3><div class="r"><span class="sw"></span></div></div>
+        <div style="padding:12px 18px;display:flex;gap:12px;align-items:flex-end;border-bottom:1px solid var(--div)">
+          <div class="field">几点同步（店铺当地时间）<span class="in" style="width:120px"><i class="ic s" data-i="clock"></i>08:00</span></div>
+          <div class="field">消息多久查一次<span class="in sel" style="width:150px">每 10 分钟</span></div>
+          <span class="mut" style="font-size:12px;margin-left:auto">同步完店长再看店</span>
+        </div>
+        <div class="shopr"><span class="slogo" style="background:#b45f7a">L</span><div><b>LUMÉE JEWELRY · VN</b><small>今天 08:00 同步完 · 用了 4 分钟</small></div><span class="pill pg">正常</span><span class="sw"></span></div>
+        <div class="shopr"><span class="slogo" style="background:#4b7bd1">S</span><div><b>Sunny Accessories · VN</b><small>今天 08:01 · 登录过期了，已推提醒</small></div><span class="pill pr">要重新登录</span><span class="sw"></span></div>
+        <div class="shopr"><span class="slogo" style="background:#2f8f8a">B</span><div><b>Bloom Store · TH</b><small>你关掉了这个店</small></div><span class="pill" style="background:var(--soft);color:var(--mut)">不同步</span><span class="sw off"></span></div>
+      </section>
+      <section class="c2">
+        <div class="c2__hd"><h3><i class="ic" data-i="user-round-plus"></i>发邀约用什么</h3></div>
+        <div style="padding:12px 18px 16px;display:grid;grid-template-columns:1fr 1fr;gap:12px">
+          <div class="field">挑人用的筛选模板<span class="in sel">耳环 · 1–5 万粉 · 女性</span></div>
+          <div class="field">邀约话术<span class="in sel">内置邀约 1（越南语）</span></div>
+          <div class="field">带哪些商品<span class="in sel">近 7 天卖得最好的 3 个</span></div>
+          <div class="field">佣金<span class="in"><b style="color:var(--text)">15%</b><span style="margin-left:auto">免费样品 开</span></span></div>
+        </div>
+      </section>
+    </div>
+  </div>
+</main></div>
+
+<!-- ③ 达人日报 -->
+<div class="cap"><b>③ 达人日报：每天写进店长简报，也能推到飞书</b>
+<ol>
+<li>店长「总览」里多一块<b>达人日报</b>：昨天达人带了多少成交、新出单的达人是谁、待审样品、超期没发视频、新回复、额度用了多少</li>
+<li>店长用一段话说清楚<b>昨天发生了什么、为什么</b>，再列出<b>今天该做的 3 件事</b>，点一下直接到对应的批准卡或页面</li>
+<li>飞书推送和现在店长的推送一样，默认关；电脑没开时由服务器按最后一次同步的数据推</li>
+</ol></div>
+<div class="screen"><main>
+  <div class="mh">
+    <span class="mh__icon"><i class="ic xl" data-i="bot"></i></span>
+    <div><h1>AI 店长 <span class="run">运行中</span></h1><p>每天 9:00 看一遍全店；权限内的自己做，超出的等你批准</p></div>
+  </div>
+  <div class="mt"><span class="on">总览</span><span>待批准 <i class="cntA">9</i></span><span>商品</span><span>素材</span><span>达人</span><span>决策效果</span><span>做过的事</span><span>目标</span><span>设置</span></div>
+  <div class="rep">
+    <section class="c2">
+      <div class="c2__hd"><h3><i class="ic" data-i="users"></i>达人日报 · 12 月 18 日（昨天）</h3><div class="r"><span class="in sel" style="height:30px;width:200px">LUMÉE JEWELRY · VN</span></div></div>
+      <div class="k5 num">
+        <div class="k hot"><small><i class="ic s" data-i="trending-up"></i>达人带来的成交</small><b>6.31M₫</b><span class="g">比前天 +18%</span></div>
+        <div class="k"><small><i class="ic s" data-i="trophy"></i>新出单的达人</small><b>3 位</b><span>本月累计 27 位</span></div>
+        <div class="k warn"><small><i class="ic s" data-i="package"></i>待审样品</small><b>17</b><span>3 份要你看</span></div>
+        <div class="k bad"><small><i class="ic s" data-i="video"></i>超期没发视频</small><b>56 人</b><span>今天催 12 人</span></div>
+        <div class="k"><small><i class="ic s" data-i="message-circle"></i>新回复</small><b>9 条</b><span>2 条等你确认</span></div>
+      </div>
+      <div class="say"><b>店长说：</b>昨天达人成交比前天多 18%，主要是 <b>@lylytrangsucshop</b> 的新视频（一天 1.9M₫）。邀约接受率掉到 9%，因为 41 个老邀约组里大多是两周没反应的人，建议清掉再补。另外 <b>@ly.shop99</b> 寄了 2 次样品都没发视频，已经降到 C 级，这次申请建议拒绝。</div>
+      <div class="todo3">
+        <div><span class="nb">1</span><div><b>看 3 份样品申请</b><small>2 份建议通过、1 份建议拒绝，还剩 2 天</small></div><span class="btn sm p">去批准</span></div>
+        <div><span class="nb">2</span><div><b>清理并补满 41 个邀约组</b><small>删 206 个没反应的人，按模板补 180 人</small></div><span class="btn sm">去批准</span></div>
+        <div><span class="nb">3</span><div><b>给 @lylytrangsucshop 的新视频要授权码</b><small>昨天成交 1.9M₫，完播率 11%</small></div><span class="btn sm">去批准</span></div>
+      </div>
+    </section>
+    <div class="side">
+      <section class="c2">
+        <div class="c2__hd"><h3><i class="ic" data-i="trophy"></i>昨天新出单的达人</h3></div>
+        <div class="stars num">
+          <div><span class="av" style="background:#b45f7a">P</span><div><b>Phương Anh Jewelry</b><small>@phuonganh8.9 · 8.2K 粉 · 寄样 9 天后出单</small></div><b class="g">419K₫</b></div>
+          <div><span class="av" style="background:#4b7bd1">T</span><div><b>Thơm</b><small>@thom.cute · 6.2K 粉 · 第一次合作</small></div><b class="g">212K₫</b></div>
+          <div><span class="av" style="background:#2f8f8a">V</span><div><b>Vietbao299</b><small>@vietbao299 · 5 粉 · 没寄样自己带货</small></div><b class="g">39K₫</b></div>
+        </div>
+      </section>
+      <section class="c2" style="padding:16px;background:linear-gradient(180deg,rgba(51,112,255,.08),var(--panel))">
+        <div class="mut" style="font-size:12.5px;margin-bottom:10px;display:flex;align-items:center;gap:6px"><i class="ic s" data-i="bell"></i>推到飞书的样子（默认关）</div>
+        <div class="feishu">
+          <h6><span class="fl">K</span>KLIPMILL 店长 · 达人日报</h6>
+          <b>LUMÉE JEWELRY 昨天达人成交 6.31M₫（+18%）</b>
+          <ul><li>新出单达人 3 位</li><li>待审样品 17 份，3 份要你看</li><li>56 人超期没发视频，今天催 12 人</li><li>9 条新回复，2 条等你确认</li></ul>
+          <span class="fb">打开店长批准</span>
+        </div>
+      </section>
+    </div>
+  </div>
+</main></div>
+
+<!-- ④ 手机 -->
+<div class="cap"><b>④ 手机上处理达人的事：看待办、审样品、回消息</b>
+<ol>
+<li>手机「经营 → 达人」改成<b>待办在最上面</b>：店长的达人批准卡、待审样品、新消息，点一下就能处理</li>
+<li><b>审样品</b>：一个一个看，带这位达人的一本账（以前寄过几次、发了几条、带了多少），左边拒绝、右边通过</li>
+<li><b>回消息</b>：能看整段聊天（越南语下面带中文意思），店长写好的回复可以改了再发</li>
+<li><b>电脑没开时</b>顶上会提示，你点的操作先排队，电脑一开机就去平台执行，执行完手机上会变成「已完成」</li>
+</ol></div>
+<div class="screen" style="background:radial-gradient(900px 500px at 50% 0%,rgba(18,207,161,.08),transparent 60%),var(--shell)">
+  <div class="phones">
+    <div>
+      <div class="ph"><div class="ph__s">
+        <div class="sbar"><span>9:41</span><span>●●● 5G</span></div>
+        <div class="mhd"><b>经营</b><span class="r"><i class="ic" data-i="store"></i></span></div>
+        <div class="mseg"><span>店铺</span><span>数据</span><span class="on">达人</span><span>素材</span></div>
+        <div class="mbody">
+          <div class="off"><i class="ic s" data-i="wifi-off"></i>电脑没开：你的操作会先排队，开机后执行</div>
+          <div class="mk num"><div><small>昨天达人成交</small><b>6.31M</b></div><div class="w"><small>待审样品</small><b>17</b></div><div><small>新消息</small><b>9</b></div></div>
+          <div class="mcard">
+            <div class="mcard__h"><i class="ic s" data-i="bot" style="color:var(--acc)"></i>店长等你批准<small>6 条</small></div>
+            <div class="mi"><span class="pic a" style="width:34px;height:34px;border-radius:9px"><i class="ic s" data-i="package-check"></i></span><div><b>3 个样品申请要你看</b><small>2 份建议通过、1 份建议拒绝</small></div><span class="mb p">看</span></div>
+            <div class="mi"><span class="pic b" style="width:34px;height:34px;border-radius:9px"><i class="ic s" data-i="user-round-plus"></i></span><div><b>给 40 位新达人发邀约</b><small>模板「耳环 · 1–5 万粉」</small></div><span class="mb p">同意</span></div>
+            <div class="mi"><span class="pic v" style="width:34px;height:34px;border-radius:9px"><i class="ic s" data-i="video"></i></span><div><b>催 12 位达人发视频</b><small>样品到货超 7 天</small></div><span class="qd"><i class="ic s" data-i="clock"></i>排队中</span></div>
+          </div>
+          <div class="mcard">
+            <div class="mcard__h"><i class="ic s" data-i="inbox" style="color:var(--acc)"></i>新消息<small>全部 9</small></div>
+            <div class="mi"><span class="av" style="background:#2f8f8a">N</span><div><b>@ngoc.uyen</b><small>店家，星星耳环那款佣金是多少？</small></div><span class="mut" style="font-size:11px">3 小时</span></div>
+            <div class="mi"><span class="av" style="background:#a35d8c">H</span><div><b>@hana.trang</b><small>我想把样品换成金色的可以吗</small></div><span class="mut" style="font-size:11px">5 小时</span></div>
+          </div>
+        </div>
+        <div class="tabbar"><span><i class="ic" data-i="house"></i>首页</span><span><i class="ic" data-i="sparkles"></i>创作</span><span class="on"><i class="ic" data-i="briefcase-business"></i>经营</span><span><i class="ic" data-i="layout-grid"></i>作品</span><span><i class="ic" data-i="user-round"></i>我的</span></div>
+      </div></div>
+      <div class="ph__cap"><b>达人待办</b> · 电脑没开时操作排队</div>
+    </div>
+    <div>
+      <div class="ph"><div class="ph__s">
+        <div class="sbar"><span>9:41</span><span>●●● 5G</span></div>
+        <div class="mhd"><i class="ic" data-i="chevron-left"></i><b>审样品</b><span class="r num" style="font-size:13px">1 / 17</span></div>
+        <div class="mbody">
+          <div class="sample">
+            <div class="top"><span class="av" style="background:#8a6d3b">L</span><div><b>@ly.shop99</b><small>5.6K 粉 · 越南 · <span style="color:var(--amber)">C 级</span></small></div></div>
+            <div class="prodr"><span class="pimg" style="background-image:url(../sourcing-center-v2/img/p11.jpg)"></span><div><b style="color:var(--text);display:block">星星锆石耳环 · 银色</b><span class="mut">申请 2 天前 · 样品成本 62K₫</span></div></div>
+            <div class="sgrid num"><div>以前寄样<b>2 次</b></div><div>发了视频<b style="color:var(--red)">0 条</b></div><div>带来成交<b>0₫</b></div><div>近 30 天发视频<b>4 条</b></div></div>
+            <div class="reason"><i class="ic s" data-i="circle-alert"></i>店长建议拒绝：寄过 2 次样品都没发视频，已降到 C 级</div>
+            <div class="field">拒绝原因<span class="in sel">达人履约记录不好</span></div>
+            <div class="btns2"><span class="mb r"><i class="ic s" data-i="x"></i>拒绝</span><span class="mb p"><i class="ic s" data-i="check"></i>通过</span></div>
+          </div>
+          <div class="mut" style="font-size:11.5px;text-align:center">下一位：@thao.review · 12.4K 粉 · 建议通过</div>
+        </div>
+        <div class="tabbar"><span><i class="ic" data-i="house"></i>首页</span><span><i class="ic" data-i="sparkles"></i>创作</span><span class="on"><i class="ic" data-i="briefcase-business"></i>经营</span><span><i class="ic" data-i="layout-grid"></i>作品</span><span><i class="ic" data-i="user-round"></i>我的</span></div>
+      </div></div>
+      <div class="ph__cap"><b>审样品</b> · 带一本账，一个一个看</div>
+    </div>
+    <div>
+      <div class="ph"><div class="ph__s">
+        <div class="sbar"><span>9:41</span><span>●●● 5G</span></div>
+        <div class="mhd"><i class="ic" data-i="chevron-left"></i><span class="av" style="width:30px;height:30px;font-size:12px;background:#2f8f8a">N</span><div><b style="font-size:15px;display:block">@ngoc.uyen</b><small class="mut" style="font-size:11px">B 级 · 带过 1.2M₫</small></div></div>
+        <div class="chat">
+          <div class="msg me">Chào bạn, shop mời bạn hợp tác mẫu bông tai sao, hoa hồng 15% ạ<small>你好，邀请你合作星星耳环，佣金 15%</small></div>
+          <div class="msg">Dạ em nhận được mẫu rồi, đẹp lắm ạ 😍<small>收到样品了，好漂亮</small></div>
+          <div class="msg">Shop ơi hoa hồng mẫu bông tai sao là bao nhiêu vậy?<small>店家，星星耳环那款佣金是多少？</small></div>
+          <div class="sug">
+            <h6><i class="ic s" data-i="wand-sparkles"></i>店长写的回复 · 点字可以改</h6>
+            <div class="vi">Dạ mẫu bông tai sao đang có hoa hồng 15% ạ, bạn đăng video trong tháng 12 shop tăng lên 18% nhé ❤️</div>
+            <div class="zh">中文：佣金 15%，12 月内发视频给你加到 18%</div>
+            <div style="display:flex;gap:8px"><span class="mb">换个说法</span><span class="mb p" style="margin-left:auto"><i class="ic s" data-i="send-horizontal"></i>发送</span></div>
+          </div>
+        </div>
+        <div class="inbar"><span class="in">自己写（中文会翻成越南语）</span><span class="mb"><i class="ic s" data-i="languages"></i></span></div>
+      </div></div>
+      <div class="ph__cap"><b>回消息</b> · 带中文意思，回复可以改</div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

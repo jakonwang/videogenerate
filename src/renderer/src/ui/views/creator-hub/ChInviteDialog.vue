@@ -12,7 +12,7 @@ import ChOutreachSettings from './ChOutreachSettings.vue'
  * 发邀约（三步：选商品 → 写内容 → 确认）和发私信（一步）共用这个弹窗。
  * 提交后在后台排队慢慢发，弹窗可以直接关。
  */
-const props = defineProps<{ kind: OutreachKind | null; shop: CreatorHubShop | null; rows: CreatorHubPoolRow[]; templates: CreatorHubMessageTemplate[] }>()
+const props = defineProps<{ kind: OutreachKind | null; shop: CreatorHubShop | null; rows: CreatorHubPoolRow[]; templates: CreatorHubMessageTemplate[]; /** 打开时预先填好的话（比如要授权码） */ preset?: string }>()
 const emit = defineEmits<{ close: []; created: [task: OutreachTaskRow] }>()
 const { t } = useI18n()
 const api = window.api.tiktokCreatorHub
@@ -116,7 +116,7 @@ watch(() => props.kind, async (kind) => {
   autoReview.value = false
   name.value = `KLIPMILL ${dateInput(Date.now()).slice(5)}`
   templateId.value = ''
-  message.value = ''
+  message.value = props.preset || ''
   fillDefault()
   products.value = []
   void loadSettings()

@@ -34,6 +34,7 @@ import { creatorHubRepo, type StoredShop } from './repo'
 import { parseSamplePage } from './sampleParser'
 import { shopMoneyPlan } from '../money/rates'
 import { createMarket } from './market'
+import { setLedgerLoaders } from './ledger'
 import { creatorSheetContent, creatorTokensFromFile } from './creatorSheet'
 import { listCompetitorCreators } from './competitor'
 import { parsePlatformQuota, type OutreachPlatformQuota } from '../../../shared/creatorOutreach'
@@ -131,6 +132,19 @@ function decorate(shopId: string, rows: CreatorHubPoolCreator[]) {
   const merged = rows.map((row) => { const saved = library.get(row.id); return saved ? { ...row, starred: saved.starred, sources: saved.sources, lists: saved.lists } : row })
   return buildPool({ pool: merged, crm: ctx.crm, profiles: ctx.profiles, samples: ctx.samples, contacts: ctx.contacts })
 }
+
+/** 一本账要用的：CRM、邀约私信记录、回复过的人（收件箱里达人发过话，或联系记录标了回复） */
+setLedgerLoaders({
+  crm: (shopId) => creatorHubService.listCrm(shopId),
+  marks: (shopId) => outreachMarks(shopId),
+  replied: async (shopId) => {
+    const out = new Set(creatorHubRepo.listContacts(shopId).filter((item) => item.status === 'replied' || item.status === 'agreed').map((item) => item.id))
+    const { inboxRepo } = await import('../creator-outreach/repo')
+    const shops = shopId ? [shopId] : creatorHubRepo.listShops().map((shop) => shop.id)
+    for (const id of shops) for (const conv of inboxRepo.conversations(id)) if (conv.creatorId && (!conv.lastFromMe || conv.unreply)) out.add(`${id}:${conv.creatorId}`)
+    return out
+  },
+})
 
 const market = createMarket({
   shop: (id) => requireShop(id),
@@ -473,6 +487,7 @@ export const creatorHubService = {
     const current = creatorHubRepo.listProfiles(payload.shopId).find((item) => item.id === id)
     const tags = [...new Set((payload.tags ?? current?.tags ?? []).map((tag) => String(tag).trim().slice(0, 24)).filter(Boolean))].slice(0, 12)
     const profile: CreatorHubCreatorProfile = {
+      ...current,
       id,
       shopId: payload.shopId,
       creatorId,

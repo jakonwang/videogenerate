@@ -24,7 +24,8 @@
     "settings": "设置",
     "products": "商品",
     "creatives": "素材",
-    "outcomes": "决策效果"
+    "outcomes": "决策效果",
+    "creators": "达人"
   },
   "card": {
     "off": "已关闭",
@@ -58,7 +59,8 @@
     "profit": "本月贡献利润",
     "profitRecent": "最近 7 天贡献利润",
     "coverage": "算进了 {pct}% 的成交",
-    "missingCost": "{count} 个在花钱的商品没填成本"
+    "missingCost": "{count} 个在花钱的商品没填成本",
+    "missingStores": "{count} 个店（{stores}）的投放数据停在 {day}，合计没算它们：去 GMV MAX 重新授权时把它们也勾上"
   },
   "brief": {
     "title": "今日简报",
@@ -82,13 +84,15 @@
     "ads": "投放",
     "reminder": "提醒",
     "over": "超出上限",
-    "launch": "上新"
+    "launch": "上新",
+    "creators": "达人"
   },
   "area": {
     "content": "出素材",
     "publish": "发布",
     "ads": "投放",
-    "launch": "上新"
+    "launch": "上新",
+    "creators": "达人"
   },
   "wait": {
     "suggest_mode": "只建议模式",
@@ -217,9 +221,10 @@
       "content": "照爆款出变体、补疲劳素材，成片先进审核收件箱",
       "publish": "把审核通过的成片建成发布草稿，真正发出还要你确认",
       "ads": "GMV MAX 的止损、加预算建议，默认都要你批准",
-      "launch": "选品方案里你标成候选的商品，一键生成主图、上架文案和投放视频"
+      "launch": "选品方案里你标成候选的商品，一键生成主图、上架文案和投放视频",
+      "creators": "审样品、发邀约、清理邀约组、催视频、回消息、要授权码；都会往平台发东西，默认全部等你批准"
     },
-    "later": "选品搜索、库存、达人会在后续版本加入。",
+    "later": "选品搜索、库存会在后续版本加入。",
     "when": "什么时候干活",
     "daily": "每天看一遍全店",
     "dailyDesc": "电脑开着时，到点自动出今日计划",
@@ -290,6 +295,48 @@
       "label": "复刻爆款",
       "desc": "素材不够的商品，照同品类的爆款视频从头复刻一条",
       "guard": "只复刻同品类的爆款；同一个商品同一条参考不重复；做完进内容库，不会自动发布"
+    },
+    "creator_samples": {
+      "label": "审样品",
+      "short": "审样品",
+      "desc": "自动审核规则管不了的申请",
+      "guard": "拉黑的、C 级的不会建议通过",
+      "unit": "份"
+    },
+    "creator_invite": {
+      "label": "发邀约",
+      "short": "发邀约",
+      "desc": "按模板从达人广场挑新人",
+      "guard": "按不发给规则排除联系过、拉黑的；不超过平台额度",
+      "unit": "人"
+    },
+    "creator_groups": {
+      "label": "清理、补满邀约组",
+      "short": "邀约组",
+      "desc": "删 14 天没接受的，再补人",
+      "guard": "接受过、申请过样品、发过视频的不删",
+      "unit": "人"
+    },
+    "creator_nudge": {
+      "label": "催视频",
+      "short": "催视频",
+      "desc": "样品到货超 7 天没发视频",
+      "guard": "同一个人 3 天内不重复催，最多 2 次",
+      "unit": "人"
+    },
+    "creator_reply": {
+      "label": "回消息",
+      "short": "回消息",
+      "desc": "店长按聊天记录写好回复",
+      "guard": "不编价格、佣金和承诺；发前可以改",
+      "unit": "条"
+    },
+    "creator_spark": {
+      "label": "要授权码",
+      "short": "要授权码",
+      "desc": "值得投的视频",
+      "guard": "7 天内私信过的人先不打扰",
+      "unit": "条"
     }
   },
   "permission": {
@@ -504,5 +551,83 @@
       "approved": "你批准的"
     }
   },
-  "videoTail": "尾号 {tail} 的视频"
+  "videoTail": "尾号 {tail} 的视频",
+  "creators": {
+    "reportTitle": "达人日报",
+    "dayTitle": "{month} 月 {date} 日（昨天）",
+    "shop": "店铺",
+    "kGmv": "达人带来的成交",
+    "kNew": "新出单的达人",
+    "kSamples": "待审样品",
+    "kOverdue": "超期没发视频",
+    "kReplies": "新回复",
+    "vsPrev": "比前天 {pct}",
+    "orders": "{n} 单",
+    "people": "{n} 位",
+    "monthSellers": "本月累计 {n} 位",
+    "needLook": "{n} 份要你看",
+    "nudgeToday": "今天可以催 {n} 人",
+    "waiting": "{n} 条没回",
+    "says": "店长说：",
+    "goApprove": "去批准",
+    "noTodo": "今天没有达人的事要你批准。",
+    "lastSync": "{time} 同步",
+    "neverSynced": "还没同步过",
+    "quota": "邀约额度 已用 {used} / {limit}",
+    "newTitle": "昨天新出单的达人",
+    "noNew": "昨天没有新出单的达人。",
+    "fans": "{n} 粉",
+    "openLedger": "打开达人一本账",
+    "note": {
+      "sample": "寄样后出单",
+      "first": "邀约后第一次出单",
+      "self": "没寄样自己带货"
+    },
+    "pendingTitle": "达人的事 · 等你批准",
+    "areaOff": "店长还没管达人。打开后每天自动同步达人数据，审样品、发邀约这些事做好方案等你批准。",
+    "goSettings": "去设置",
+    "noData": "还没有达人数据：先在达人中心登录店铺并同步一次。",
+    "goHub": "去达人中心",
+    "syncExpired": "这个店的登录过期了，没能自动同步；重新登录后店长会接着同步。",
+    "syncFailed": "上次自动同步没成功：{error}",
+    "goFix": "去处理",
+    "syncTitle": "每天自动同步达人数据",
+    "syncHour": "几点同步",
+    "syncHourDesc": "店铺当地时间；同步完店长再看店。登录过期或要滑块就停下提醒你",
+    "shopOffDesc": "你关掉了这个店",
+    "sync": {
+      "ok": "正常",
+      "expired": "要重新登录",
+      "failed": "上次没成功",
+      "off": "不同步",
+      "never": "还没同步"
+    },
+    "noShops": "达人中心还没有店铺。",
+    "inviteTitle": "发邀约用什么",
+    "template": "挑人用的筛选模板",
+    "noTemplate": "不选（不自动发邀约、不补满）",
+    "currentFilter": "选达人页当前的筛选条件",
+    "products": "带哪些商品",
+    "topProducts": "卖得最好的 {n} 个",
+    "commission": "佣金",
+    "freeSample": "免费样品",
+    "message": "邀约话术",
+    "messagePlaceholder": "留空用内置邀约话术",
+    "templateHint": "筛选模板在达人中心「选达人」里存；挑人时按「不发给」规则排除联系过和拉黑的人。",
+    "feishuDaily": "达人日报推到飞书",
+    "feishuDailyDesc": "每天店长出计划后推一份；要先在设置里接好飞书",
+    "showList": "看名单（{n}）",
+    "hideList": "收起名单",
+    "adviceApprove": "建议通过",
+    "adviceReject": "建议拒绝",
+    "adviceSkip": "留给你看",
+    "remove": "去掉",
+    "addBack": "加回",
+    "dontSend": "这条不发",
+    "keptCount": "做 {n} 个，去掉了 {off} 个",
+    "zh": "中文：",
+    "managerReply": "店长写的回复 · 可以改",
+    "hoursAgo": "{n} 小时前",
+    "daysAgo": "{n} 天前"
+  }
 }
