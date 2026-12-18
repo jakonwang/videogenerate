@@ -16,6 +16,7 @@ import {
   type CreatorHubShop,
   type CreatorHubSyncJob,
 } from '../../../shared/creatorHub'
+import type { CreatorHubList } from '../../../shared/creatorHubFind'
 
 type Statement = { run(...params: unknown[]): unknown; get(...params: unknown[]): unknown; all(...params: unknown[]): unknown[] }
 type Database = { exec(sql: string): unknown; prepare(sql: string): Statement; close?: () => unknown }
@@ -38,6 +39,7 @@ CREATE INDEX IF NOT EXISTS idx_ch_pool_shop ON ch_pool(shop_id, last_seen_at DES
 CREATE TABLE IF NOT EXISTS ch_contacts (id TEXT PRIMARY KEY, shop_id TEXT NOT NULL, creator_id TEXT NOT NULL, updated_at INTEGER NOT NULL, payload TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS idx_ch_contacts_shop ON ch_contacts(shop_id, creator_id);
 CREATE TABLE IF NOT EXISTS ch_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS ch_lists (id TEXT PRIMARY KEY, updated_at INTEGER NOT NULL, payload TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS ch_schema_migrations (id TEXT PRIMARY KEY, applied_at INTEGER NOT NULL);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_ch_shops_shop_id ON ch_shops(shop_id) WHERE shop_id IS NOT NULL AND shop_id <> '';
 CREATE INDEX IF NOT EXISTS idx_ch_samples_shop_created ON ch_samples(shop_id, created_at DESC);
@@ -128,7 +130,7 @@ export const creatorHubRepo = {
     return rows.map((row) => parse<CreatorHubSample>(row))
   },
   /** Upserts synced rows, keeping local fields (cost override, note, first seen). */
-  upsertSamples(rows: Array<Omit<CreatorHubSample, 'firstSeenAt' | 'costOverride' | 'note'>>) {
+  upsertSamples(rows: Array<Omit<CreatorHubSample, 'firstSeenAt' | 'costOverride' | 'note' | 'stageSince'> & { stageSince?: number }>) {
     const select = db().prepare('SELECT payload FROM ch_samples WHERE id = ?')
     const write = db().prepare(`INSERT INTO ch_samples (id, shop_id, creator_id, product_id, status, created_at, synced_at, payload) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(id) DO UPDATE SET creator_id = excluded.creator_id, product_id = excluded.product_id, status = excluded.status, created_at = excluded.created_at, synced_at = excluded.synced_at, payload = excluded.payload`)
@@ -136,7 +138,9 @@ export const creatorHubRepo = {
       for (const row of rows) {
         const existing = select.get(row.id)
         const previous = existing ? parse<CreatorHubSample>(existing) : undefined
-        const next: CreatorHubSample = { ...row, firstSeenAt: previous?.firstSeenAt || row.syncedAt, costOverride: previous?.costOverride, note: previous?.note }
+        // 状态变了就记下变的时间（估到货时间用）；第一次见到的不知道什么时候进的这个状态
+        const stageSince = row.stageSince ?? (!previous ? undefined : previous.status === row.status ? previous.stageSince : row.syncedAt)
+        const next: CreatorHubSample = { ...row, stageSince, firstSeenAt: previous?.firstSeenAt || row.syncedAt, costOverride: previous?.costOverride, note: previous?.note }
         write.run(next.id, next.shopId, next.creatorId, next.productId, next.status, next.createdAt, next.syncedAt, JSON.stringify(next))
       }
     })
@@ -249,7 +253,7 @@ export const creatorHubRepo = {
         if (previous) updated += 1
         else added += 1
         const sources = [source, ...(previous?.sources || []).filter((item) => item !== source)].slice(0, 8)
-        const next: CreatorHubPoolCreator = { ...row, starred: previous?.starred || false, sources, firstSeenAt: previous?.firstSeenAt || row.firstSeenAt }
+        const next: CreatorHubPoolCreator = { ...row, starred: previous?.starred || false, sources, lists: previous?.lists?.length ? previous.lists : row.lists, firstSeenAt: previous?.firstSeenAt || row.firstSeenAt }
         write.run(next.id, next.shopId, next.creatorId, next.lastSeenAt, JSON.stringify(next))
       }
     })
@@ -269,6 +273,48 @@ export const creatorHubRepo = {
   removePool(ids: string[]) {
     const remove = db().prepare('DELETE FROM ch_pool WHERE id = ?')
     transaction(() => { for (const id of ids) remove.run(id) })
+  },
+
+  // ===== 达人库名单（名单本身全局；谁在名单里记在达人池每一行的 lists 上） =====
+  listLists(): CreatorHubList[] {
+    return db().prepare('SELECT payload FROM ch_lists ORDER BY updated_at DESC').all().map((row) => parse<CreatorHubList>(row))
+  },
+  saveList(list: CreatorHubList) {
+    db().prepare(`INSERT INTO ch_lists (id, updated_at, payload) VALUES (?, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET updated_at = excluded.updated_at, payload = excluded.payload`).run(list.id, list.updatedAt, JSON.stringify(list))
+    return list
+  },
+  removeList(id: string) {
+    db().prepare('DELETE FROM ch_lists WHERE id = ?').run(id)
+    const rows = db().prepare("SELECT id, payload FROM ch_pool WHERE payload LIKE ?").all(`%${id}%`) as Array<{ id: string; payload: string }>
+    const write = db().prepare('UPDATE ch_pool SET payload = ? WHERE id = ?')
+    transaction(() => {
+      for (const row of rows) {
+        const creator = parse<CreatorHubPoolCreator>(row)
+        if (!creator.lists?.includes(id)) continue
+        write.run(JSON.stringify({ ...creator, lists: creator.lists.filter((item) => item !== id) }), row.id)
+      }
+    })
+  },
+  /** 把达人放进 / 移出名单（只动达人池里已有的人） */
+  setListMembers(ids: string[], listId: string, member: boolean) {
+    const select = db().prepare('SELECT payload FROM ch_pool WHERE id = ?')
+    const write = db().prepare('UPDATE ch_pool SET payload = ? WHERE id = ?')
+    let changed = 0
+    transaction(() => {
+      for (const id of ids) {
+        const row = select.get(id)
+        if (!row) continue
+        const creator = parse<CreatorHubPoolCreator>(row)
+        const lists = new Set(creator.lists || [])
+        if (member === lists.has(listId)) continue
+        if (member) lists.add(listId)
+        else lists.delete(listId)
+        write.run(JSON.stringify({ ...creator, lists: [...lists] }), id)
+        changed += 1
+      }
+    })
+    return changed
   },
 
   // ===== Creator contacts (local only) =====

@@ -1,3 +1,4 @@
+import type { OutreachChange, OutreachConversation, OutreachFunnel, OutreachKind, OutreachMark, OutreachPlan, OutreachPlanInput, OutreachProductList, OutreachSettings, OutreachStartInput, OutreachTaskDetail, OutreachTaskRow } from '../shared/creatorOutreach'
 import type { MuseAccount, MuseCreateInput, MuseJob, MusePromptKind, MusePromptVersion, MuseQueue, MuseSettings } from '../main/modules/muse-creative-studio/types'
 import type { BrandCopy, BrandCreateInput, BrandItemView, BrandLiveRow, BrandKit, BrandKitInput, BrandTemplate, BrandTemplatesState } from '../shared/brandTemplates'
 import type { ChangeKind, ChangePlan, CopyInput, CopyMode, CopyPlan, CopyTarget, EditBatch, InfoChoices, InfoPlan, InfoValues, RemovedRow, SkuChangeInput, DetailChangeInput, DetailIdea, DetailRow, TitleChangeInput, TitleIdea, TitleRewriteInput } from '../shared/storeEdits'
@@ -19,6 +20,7 @@ import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { CapabilityStoredProviderKey, ChatPlatformProfile, ImagePlatformProfile, PlatformProfile } from '../shared/platformSettings'
 import { storageCleanupConfirmation, type StorageCategoryId } from '../shared/storageManagement'
 import type { CreatorHubContact, CreatorHubContactChannel, CreatorHubContactInput, CreatorHubFetchContactsResult, CreatorHubMessageTemplate, CreatorHubCreatorDetail,CreatorHubDiscoverQuery, CreatorHubDiscoverResult, CreatorHubPoolRow, CreatorHubCreatorProfile, CreatorHubCrmRow,CreatorHubFulfillmentReport, CreatorHubImportCookiesInput, CreatorHubOrder, CreatorHubOverview, CreatorHubProductCost, CreatorHubSample, CreatorHubSettings, CreatorHubShop, CreatorHubSyncJob, CreatorHubSyncProgress, CreatorHubSyncStage, CreatorHubVideo } from '../shared/creatorHub'
+import type { CreatorHubExclusions, CreatorHubExportInput, CreatorHubImportProgress, CreatorHubList, CreatorHubListSummary, CreatorHubMarketPage, CreatorHubMarketQuery, CreatorHubMyRow, CreatorHubPickProgress, CreatorHubCompetitorShop } from '../shared/creatorHubFind'
 import type { MorningReport, ReportSettings } from '../shared/shopAnalysis'
 import type { ShopProfit } from '../shared/shopProfit'
 import type { CodeImportPreview, CodeStatsDetail, CodeStatsOverview } from '../shared/productCodeStats'
@@ -1199,6 +1201,27 @@ const api = {
     saveSettings: (payload: Partial<CreatorHubSettings>) => ipcRenderer.invoke('plugin:tiktokCreatorHub:saveSettings', payload) as Promise<CreatorHubSettings>,
     getFulfillment: (shopId?: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:getFulfillment', shopId) as Promise<CreatorHubFulfillmentReport>,
     discoverCreators: (payload: CreatorHubDiscoverQuery) => ipcRenderer.invoke('plugin:tiktokCreatorHub:discoverCreators', payload) as Promise<CreatorHubDiscoverResult>,
+    // 第一期「找人」
+    marketBrowse: (payload: { query: CreatorHubMarketQuery; rules?: Partial<CreatorHubExclusions>; page: number }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:marketBrowse', payload) as Promise<CreatorHubMarketPage>,
+    marketPickStart: (payload: { query: CreatorHubMarketQuery; rules?: Partial<CreatorHubExclusions>; count: number }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:marketPickStart', payload) as Promise<CreatorHubPickProgress>,
+    marketPickProgress: (shopId: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:marketPickProgress', shopId) as Promise<CreatorHubPickProgress | null>,
+    marketWarm: (shopId: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:marketWarm', shopId) as Promise<void>,
+    marketPickStop: (shopId: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:marketPickStop', shopId) as Promise<void>,
+    marketPickResult: (shopId: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:marketPickResult', shopId) as Promise<CreatorHubPoolRow[]>,
+    importStart: (payload: { shopId: string; text: string }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:importStart', payload) as Promise<CreatorHubImportProgress>,
+    importProgress: (shopId: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:importProgress', shopId) as Promise<CreatorHubImportProgress | null>,
+    importStop: (shopId: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:importStop', shopId) as Promise<void>,
+    platformQuota: (payload: { shopId: string; fresh?: boolean }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:platformQuota', payload) as Promise<import('../shared/creatorOutreach').OutreachPlatformQuota | null>,
+    competitorCreators: () => ipcRenderer.invoke('plugin:tiktokCreatorHub:competitorCreators') as Promise<CreatorHubCompetitorShop[]>,
+    importFileText: (payload: { name: string; data: Uint8Array }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:importFileText', payload) as Promise<{ text: string }>,
+    saveToLibrary: (payload: { shopId: string; ids: string[]; listId?: string; newListName?: string; source: 'market' | 'import' }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:saveToLibrary', payload) as Promise<{ added: number; updated: number; listId?: string }>,
+    listLists: (shopId?: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:listLists', shopId) as Promise<CreatorHubListSummary[]>,
+    createList: (name: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:createList', name) as Promise<CreatorHubList>,
+    renameList: (payload: { id: string; name: string }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:renameList', payload) as Promise<CreatorHubList>,
+    removeList: (id: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:removeList', id) as Promise<void>,
+    setListMembers: (payload: { ids: string[]; listId: string; member: boolean }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:setListMembers', payload) as Promise<{ changed: number }>,
+    listMyCreators: (shopId?: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:listMyCreators', shopId) as Promise<CreatorHubMyRow[]>,
+    exportCreators: (input: CreatorHubExportInput) => ipcRenderer.invoke('plugin:tiktokCreatorHub:exportCreators', input) as Promise<{ saved: boolean; path?: string; count?: number }>,
     listPool: (shopId?: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:listPool', shopId) as Promise<CreatorHubPoolRow[]>,
     setPoolStar: (payload: { ids: string[]; starred: boolean }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:setPoolStar', payload) as Promise<{ ok: true; count: number }>,
     removePool: (ids: string[]) => ipcRenderer.invoke('plugin:tiktokCreatorHub:removePool', ids) as Promise<{ ok: true; count: number }>,
@@ -1210,6 +1233,48 @@ const api = {
     removeTemplate: (id: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:removeTemplate', id) as Promise<CreatorHubMessageTemplate[]>,
     openCreatorBackend: (payload: { shopId: string; creatorId: string }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:openCreatorBackend', payload) as Promise<{ url: string; loggedIn: boolean }>,
     getCreatorDetail: (payload: { shopId: string; creatorId?: string; handle?: string }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:getCreatorDetail', payload) as Promise<CreatorHubCreatorDetail>,
+    outreachSettings: () => ipcRenderer.invoke('plugin:tiktokCreatorHub:outreachSettings') as Promise<OutreachSettings>,
+    outreachSaveSettings: (payload: Partial<OutreachSettings>) => ipcRenderer.invoke('plugin:tiktokCreatorHub:outreachSaveSettings', payload) as Promise<OutreachSettings>,
+    outreachPlan: (payload: OutreachPlanInput) => ipcRenderer.invoke('plugin:tiktokCreatorHub:outreachPlan', payload) as Promise<OutreachPlan>,
+    outreachCreate: (payload: OutreachStartInput) => ipcRenderer.invoke('plugin:tiktokCreatorHub:outreachCreate', payload) as Promise<OutreachTaskRow>,
+    outreachList: (shopId?: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:outreachList', shopId) as Promise<OutreachTaskRow[]>,
+    outreachDetail: (id: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:outreachDetail', id) as Promise<OutreachTaskDetail>,
+    outreachPause: (id: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:outreachPause', id) as Promise<OutreachTaskRow>,
+    outreachResume: (id: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:outreachResume', id) as Promise<OutreachTaskRow>,
+    outreachStop: (id: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:outreachStop', id) as Promise<OutreachTaskRow>,
+    outreachRetry: (id: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:outreachRetry', id) as Promise<OutreachTaskRow>,
+    outreachRemove: (id: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:outreachRemove', id) as Promise<{ ok: true }>,
+    outreachVerified: (shopId: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:outreachVerified', shopId) as Promise<{ ok: true }>,
+    outreachOpenVerify: (shopId: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:outreachOpenVerify', shopId) as Promise<{ url: string; loggedIn: boolean }>,
+    outreachOpenChat: (payload: { shopId: string; creatorId: string }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:outreachOpenChat', payload) as Promise<{ url: string; loggedIn: boolean }>,
+    outreachMarks: (shopId?: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:outreachMarks', shopId) as Promise<OutreachMark[]>,
+    outreachProducts: (payload: { shopId: string; q?: string }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:outreachProducts', payload) as Promise<OutreachProductList>,
+    outreachRewrite: (payload: { text: string; kind: OutreachKind; count?: number }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:outreachRewrite', payload) as Promise<string[]>,
+    outreachConversations: (shopId?: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:outreachConversations', shopId) as Promise<OutreachConversation[]>,
+    outreachFunnel: (shopId?: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:outreachFunnel', shopId) as Promise<OutreachFunnel>,
+    groupsSummary: (shopId: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:groupsSummary', shopId) as Promise<import('../shared/creatorOutreach').OutreachGroupSummary>,
+    groupsList: (query: import('../shared/creatorOutreach').OutreachGroupQuery) => ipcRenderer.invoke('plugin:tiktokCreatorHub:groupsList', query) as Promise<import('../shared/creatorOutreach').OutreachGroupPage>,
+    groupsSync: (shopId: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:groupsSync', shopId) as Promise<import('../shared/creatorOutreach').OutreachGroupSummary>,
+    groupsPreview: (input: import('../shared/creatorOutreach').OutreachGroupOpInput) => ipcRenderer.invoke('plugin:tiktokCreatorHub:groupsPreview', input) as Promise<import('../shared/creatorOutreach').OutreachGroupPreview>,
+    groupsStart: (input: import('../shared/creatorOutreach').OutreachGroupOpInput & { name?: string }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:groupsStart', input) as Promise<OutreachTaskRow>,
+    fillPlan: (input: import('../shared/creatorOutreach').OutreachFillInput) => ipcRenderer.invoke('plugin:tiktokCreatorHub:fillPlan', input) as Promise<import('../shared/creatorOutreach').OutreachFillPlan>,
+    fillStart: (input: import('../shared/creatorOutreach').OutreachFillInput & { name?: string }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:fillStart', input) as Promise<OutreachTaskRow>,
+    // 样品（第三期）
+    samplesReview: (shopId?: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:samplesReview', shopId) as Promise<import('../shared/creatorSamples').SampleReviewPage>,
+    samplesRules: (shopId: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:samplesRules', shopId) as Promise<import('../shared/creatorSamples').SampleRules>,
+    saveSamplesRules: (shopId: string, input: Partial<import('../shared/creatorSamples').SampleRules>) => ipcRenderer.invoke('plugin:tiktokCreatorHub:saveSamplesRules', shopId, input) as Promise<import('../shared/creatorSamples').SampleRules>,
+    samplesRulesPreview: (shopId: string, input: Partial<import('../shared/creatorSamples').SampleRules>) => ipcRenderer.invoke('plugin:tiktokCreatorHub:samplesRulesPreview', shopId, input) as Promise<{ approve: number; reject: number; keep: number; reasons: Record<string, number> }>,
+    samplesStart: (input: import('../shared/creatorSamples').SampleReviewStartInput) => ipcRenderer.invoke('plugin:tiktokCreatorHub:samplesStart', input) as Promise<OutreachTaskRow>,
+    samplesRefresh: (shopId: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:samplesRefresh', shopId) as Promise<{ pending: number }>,
+    samplesShip: (shopId?: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:samplesShip', shopId) as Promise<import('../shared/creatorSamples').SampleShipPage>,
+    saveSamplesNudge: (shopId: string, input: Partial<import('../shared/creatorSamples').SampleNudge>) => ipcRenderer.invoke('plugin:tiktokCreatorHub:saveSamplesNudge', shopId, input) as Promise<import('../shared/creatorSamples').SampleNudge>,
+    samplesNudge: (input: { shopId: string; applyIds: string[]; message?: string }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:samplesNudge', input) as Promise<OutreachTaskRow[]>,
+    samplesEffect: (shopId?: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:samplesEffect', shopId) as Promise<import('../shared/creatorSamples').SampleEffectPage>,
+    onOutreachChanged: (callback: (payload: OutreachChange) => void) => {
+      const handler = (_event: unknown, payload: OutreachChange) => callback(payload)
+      ipcRenderer.on('plugin:tiktokCreatorHub:outreachChanged', handler)
+      return () => { ipcRenderer.off('plugin:tiktokCreatorHub:outreachChanged', handler) }
+    },
   },
   tiktokGmvMax: {
     getV2Workspace: (payload?: { storeId?: string }) => ipcRenderer.invoke('plugin:tiktokGmvMax:getV2Workspace', payload),

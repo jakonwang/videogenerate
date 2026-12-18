@@ -68,7 +68,10 @@ function act(kind: 'rename' | 'remove' | 'updateCookie', shop: CreatorHubShop) {
               </div>
             </td>
             <td>{{ shop.region }}</td>
-            <td><span class="vg-pill vg-pill--dot" :class="loginTone(shop.loginState)">{{ t(`creatorHub.login.${shop.loginState}`) }}</span></td>
+            <td>
+              <span class="vg-pill vg-pill--dot" :class="loginTone(shop.loginState)">{{ t(`creatorHub.login.${shop.loginState}`) }}</span>
+              <div v-if="shop.backend" class="vg-list__sub" :title="t('creatorHub.shops.backendHint')">{{ t(`creatorHub.shops.backend.${shop.backend}`) }}</div>
+            </td>
             <td class="vg-muted">
               <div>{{ t('creatorHub.shops.importedAt', { time: formatDateTime(shop.cookieImportedAt) }) }}</div>
               <div v-if="shop.cookieExpiresAt">{{ t('creatorHub.shops.expiresAt', { time: formatDateTime(shop.cookieExpiresAt) }) }}</div>

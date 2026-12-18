@@ -1,177 +1,183 @@
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue'
-import { brokenAvatars } from './brokenAvatars'
-import { ExternalLink, Package, Pencil, Search } from 'lucide-vue-next'
+// 寄样管理：顶上一排待办，下面分「审核 / 发货与催视频 / 样品效果 / 全部记录」。
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { AlertTriangle, Bot, Coins, PackageOpen, RefreshCw, Timer, Truck, Video } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import type { CreatorHubProductCost, CreatorHubSample, CreatorHubSettings, CreatorHubShop } from '../../../../../shared/creatorHub'
-import { classifySample, sampleCost, sampleDeadline } from '../../../../../shared/creatorHubFulfillment'
-import ChPager from './ChPager.vue'
-import { SAMPLE_STAGES, formatCount, formatDate, formatMoney, formatPercent, fulfillmentTone, shopMoney, stageTone } from './creatorHubFormat'
+import type { SampleReviewPage } from '../../../../../shared/creatorSamples'
+import ChSampleEffect from './ChSampleEffect.vue'
+import ChSampleRecords from './ChSampleRecords.vue'
+import ChSampleReview from './ChSampleReview.vue'
+import ChSampleRulesDialog from './ChSampleRulesDialog.vue'
+import ChSampleShip from './ChSampleShip.vue'
+import { creatorHubError, formatCount, formatDateTime } from './creatorHubFormat'
 
-const props = defineProps<{ samples: CreatorHubSample[]; costs: CreatorHubProductCost[]; settings: CreatorHubSettings; shops: CreatorHubShop[]; showShop: boolean; preset?: { stage?: string; fulfillment?: string; token: number } | null }>()
-const emit = defineEmits<{ saveCost: [payload: { id: string; costOverride: number | null }]; open: [shopId: string] }>()
+type Sub = 'review' | 'ship' | 'effect' | 'records'
+type Tone = 'success' | 'error' | 'info'
+
+const props = defineProps<{
+  samples: CreatorHubSample[]
+  costs: CreatorHubProductCost[]
+  settings: CreatorHubSettings
+  shops: CreatorHubShop[]
+  showShop: boolean
+  preset?: { stage?: string; fulfillment?: string; token: number } | null
+  /** 顶上选的店；全部店铺时是 undefined */
+  shopId?: string
+  /** 邀约 / 审核任务有变化就 +1 */
+  tick: number
+}>()
+const emit = defineEmits<{ saveCost: [payload: { id: string; costOverride: number | null }]; open: [shopId: string]; notify: [text: string, tone?: Tone]; goTasks: []; goCosts: []; reload: [] }>()
 const { t } = useI18n()
+const api = window.api.tiktokCreatorHub
 
-const filters = reactive({ q: '', stage: 'all', fulfillment: 'all' })
-const page = ref(1)
-const pageSize = ref(20)
-const editing = ref('')
-const editValue = ref('')
-const now = Date.now()
+const SUB_KEY = 'creatorHub.samplesSub'
+const sub = ref<Sub>((['review', 'ship', 'effect', 'records'] as const).find((key) => key === localStorage.getItem(SUB_KEY)) || 'review')
+watch(sub, (value) => localStorage.setItem(SUB_KEY, value))
 
-const costMap = computed(() => new Map(props.costs.map((item) => [item.id, item])))
-const shopNames = computed(() => new Map(props.shops.map((item) => [item.id, item.name])))
+const page = ref<SampleReviewPage | null>(null)
+const loading = ref(false)
+const syncing = ref(false)
+const rulesOpen = ref(false)
+/** 发货页里要先选中的阶段（点待办卡片跳过去） */
+const shipPreset = ref<{ stage: string; token: number } | null>(null)
+const reviewPreset = ref<{ expiring: boolean; token: number } | null>(null)
+const shop = computed(() => props.shops.find((item) => item.id === props.shopId) || null)
+const now = ref(Date.now())
 
-const rows = computed(() => props.samples.map((sample) => ({
-  sample,
-  state: classifySample(sample, props.settings, now),
-  deadline: sampleDeadline(sample, props.settings),
-  cost: sampleCost(sample, costMap.value),
-})))
+let seq = 0
+async function load() {
+  const id = ++seq
+  loading.value = true
+  try {
+    const value = await api.samplesReview(props.shopId)
+    if (id === seq) page.value = value
+  } catch (err) { emit('notify', creatorHubError(err, t), 'error') } finally { if (id === seq) loading.value = false }
+}
+// 任务有进展时会连着来很多次，攒一下再读
+let timer: ReturnType<typeof setTimeout> | null = null
+function later() {
+  if (timer) return
+  timer = setTimeout(() => { timer = null; now.value = Date.now(); void load() }, 800)
+}
+watch(() => props.shopId, () => { page.value = null; void load() }, { immediate: true })
+watch(() => [props.tick, props.samples], later)
+onBeforeUnmount(() => { if (timer) clearTimeout(timer) })
 
-const stageCounts = computed(() => {
-  const counts: Record<string, number> = { all: rows.value.length }
-  for (const row of rows.value) counts[row.sample.stage] = (counts[row.sample.stage] || 0) + 1
-  return counts
-})
-
-const filtered = computed(() => {
-  const q = filters.q.trim().toLowerCase()
-  return rows.value.filter(({ sample, state }) => {
-    if (filters.stage !== 'all' && sample.stage !== filters.stage) return false
-    if (filters.fulfillment !== 'all' && state !== filters.fulfillment) return false
-    if (q && !`${sample.creatorHandle} ${sample.creatorNickname} ${sample.productTitle} ${sample.productId} ${sample.applyId}`.toLowerCase().includes(q)) return false
-    return true
-  })
-})
-const paged = computed(() => filtered.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value))
-watch(filters, () => { page.value = 1 })
 watch(() => props.preset?.token, () => {
   if (!props.preset) return
-  filters.stage = props.preset.stage || 'all'
-  filters.fulfillment = props.preset.fulfillment || 'all'
-  filters.q = ''
+  if (props.preset.stage === 'pending_review') sub.value = 'review'
+  else if (props.preset.fulfillment === 'overdue') { sub.value = 'ship'; shipPreset.value = { stage: 'overdue', token: Date.now() } }
+  else sub.value = 'records'
 }, { immediate: true })
 
-function daysLeft(deadline: number) {
-  return Math.ceil((deadline - now) / 86_400_000)
+const todo = computed(() => page.value?.todo)
+const daysTo = (ts?: number) => (ts ? Math.ceil((ts - now.value) / 86_400_000) : 0)
+const rules = computed(() => page.value?.rules)
+
+function go(target: 'expiring' | 'toShip' | 'awaiting' | 'cost') {
+  if (target === 'expiring') { sub.value = 'review'; reviewPreset.value = { expiring: Boolean(todo.value?.expiring), token: Date.now() } }
+  else if (target === 'toShip') { sub.value = 'ship'; shipPreset.value = { stage: 'toShip', token: Date.now() } }
+  else if (target === 'awaiting') { sub.value = 'ship'; shipPreset.value = { stage: 'awaiting', token: Date.now() } }
+  else emit('goCosts')
 }
 
-function startEdit(sample: CreatorHubSample, current?: number) {
-  editing.value = sample.id
-  editValue.value = sample.costOverride != null ? String(sample.costOverride) : current != null ? String(current) : ''
+/** 马上读一遍平台上的待审（只读） */
+async function sync() {
+  if (!props.shopId || syncing.value) return
+  syncing.value = true
+  try {
+    const result = await api.samplesRefresh(props.shopId)
+    emit('notify', t('creatorHub.samples.review.synced', { n: result.pending }), 'success')
+    emit('reload')
+    await load()
+  } catch (err) { emit('notify', creatorHubError(err, t), 'error') } finally { syncing.value = false }
 }
-function commitEdit(sample: CreatorHubSample) {
-  if (editing.value !== sample.id) return
-  editing.value = ''
-  const text = editValue.value.trim()
-  const value = text === '' ? null : Number(text)
-  if (value != null && (!Number.isFinite(value) || value < 0)) return
-  if (value === (sample.costOverride ?? null)) return
-  emit('saveCost', { id: sample.id, costOverride: value })
+function onRulesSaved(enabled: boolean) {
+  rulesOpen.value = false
+  emit('notify', enabled ? t('creatorHub.samples.rules.savedOn') : t('creatorHub.samples.rules.savedOff'), 'success')
+  void load()
 }
 </script>
 
 <template>
-  <div class="vg-stack" data-testid="creator-hub-samples">
-    <div class="vg-toolbar">
-      <div class="vg-search ch-search">
-        <Search :size="15" />
-        <input v-model="filters.q" class="vg-input" :placeholder="t('creatorHub.samples.search')" />
-      </div>
-      <select v-model="filters.stage" class="vg-select" :aria-label="t('creatorHub.samples.stageFilter')">
-        <option value="all">{{ t('creatorHub.samples.allStages') }} ({{ stageCounts.all || 0 }})</option>
-        <option v-for="stage in SAMPLE_STAGES" :key="stage" :value="stage">{{ t(`creatorHub.stage.${stage}`) }} ({{ stageCounts[stage] || 0 }})</option>
-      </select>
-      <select v-model="filters.fulfillment" class="vg-select" :aria-label="t('creatorHub.samples.fulfillmentFilter')">
-        <option value="all">{{ t('creatorHub.samples.allFulfillment') }}</option>
-        <option value="overdue">{{ t('creatorHub.fulfillmentState.overdue') }}</option>
-        <option value="pending">{{ t('creatorHub.fulfillmentState.pending') }}</option>
-        <option value="fulfilled">{{ t('creatorHub.fulfillmentState.fulfilled') }}</option>
-      </select>
-      <span class="vg-toolbar__spacer" />
-      <span class="vg-muted">{{ t('creatorHub.samples.readonlyHint') }}</span>
+  <div class="vg-stack cs" data-testid="creator-hub-samples">
+    <!-- 待办 -->
+    <div class="cg-quota cs-todo">
+      <button type="button" class="cg-q cs-todo__card" :class="{ 'is-warn': (todo?.expiring || 0) > 0 }" data-testid="creator-hub-samples-todo-review" @click="go('expiring')">
+        <small><Timer :size="13" />{{ t('creatorHub.samples.todo.pending') }}</small>
+        <b class="vg-num">{{ formatCount(todo?.pending || 0) }}<span> {{ t('creatorHub.samples.todo.unit') }}</span></b>
+        <p v-if="todo?.expiring" class="cg-amber">{{ t('creatorHub.samples.todo.expiring', { n: todo.expiring }) }}</p>
+        <p v-else>{{ t('creatorHub.samples.todo.pendingHint') }}</p>
+      </button>
+      <button type="button" class="cg-q cs-todo__card" @click="go('toShip')">
+        <small><Truck :size="13" />{{ t('creatorHub.samples.todo.toShip') }}</small>
+        <b class="vg-num">{{ formatCount(todo?.toShip || 0) }}<span> {{ t('creatorHub.samples.todo.unit') }}</span></b>
+        <p v-if="todo?.toShipFirst">{{ t('creatorHub.samples.todo.toShipFirst', { days: Math.max(0, daysTo(todo.toShipFirst)) }) }}</p>
+        <p v-else>{{ t('creatorHub.samples.todo.toShipHint') }}</p>
+      </button>
+      <button type="button" class="cg-q cs-todo__card" :class="{ 'is-warn': (todo?.awaitingLate || 0) > 0 }" @click="go('awaiting')">
+        <small><Video :size="13" />{{ t('creatorHub.samples.todo.awaiting') }}</small>
+        <b class="vg-num">{{ formatCount(todo?.awaiting || 0) }}<span> {{ t('creatorHub.samples.todo.unit') }}</span></b>
+        <p :class="{ 'cg-amber': todo?.awaitingLate }">{{ todo?.awaitingLate ? t('creatorHub.samples.todo.awaitingLate', { n: todo.awaitingLate }) : t('creatorHub.samples.todo.awaitingHint') }}</p>
+      </button>
+      <button type="button" class="cg-q cs-todo__card" @click="go('cost')">
+        <small><Coins :size="13" />{{ t('creatorHub.samples.todo.cost') }}</small>
+        <b class="vg-num">{{ formatCount(todo?.missingCost || 0) }}<span> {{ t('creatorHub.samples.todo.products') }}</span></b>
+        <p>{{ t('creatorHub.samples.todo.costHint') }}</p>
+      </button>
     </div>
 
-    <section class="vg-card vg-card--flush">
-      <div v-if="!samples.length" class="vg-empty">
-        <span class="vg-empty__icon"><Package :size="26" /></span>
-        <h3>{{ t('creatorHub.samples.emptyTitle') }}</h3>
-        <p>{{ t('creatorHub.samples.emptyDesc') }}</p>
+    <div class="cs-bar">
+      <div class="vg-seg vg-seg--sm">
+        <button v-for="key in (['review', 'ship', 'effect', 'records'] as const)" :key="key" type="button" class="vg-seg__btn" :class="{ 'is-active': sub === key }" :data-testid="`creator-hub-samples-sub-${key}`" @click="sub = key">
+          {{ t(`creatorHub.samples.sub.${key}`) }}
+          <em v-if="key === 'review' && page?.counts.pending" class="cg-n">{{ formatCount(page.counts.pending) }}</em>
+          <em v-else-if="key === 'ship' && todo && todo.toShip + todo.awaiting" class="cg-n">{{ formatCount(todo.toShip + todo.awaiting) }}</em>
+          <em v-else-if="key === 'records'" class="cg-n">{{ formatCount(samples.length) }}</em>
+        </button>
       </div>
-      <template v-else>
-        <div class="ch-table-scroll">
-          <table class="vg-table vg-table--compact">
-            <thead>
-              <tr>
-                <th>{{ t('creatorHub.samples.colCreator') }}</th>
-                <th>{{ t('creatorHub.samples.colProduct') }}</th>
-                <th v-if="showShop">{{ t('creatorHub.samples.colShop') }}</th>
-                <th>{{ t('creatorHub.samples.colStage') }}</th>
-                <th>{{ t('creatorHub.samples.colApplied') }}</th>
-                <th>{{ t('creatorHub.samples.colDeadline') }}</th>
-                <th>{{ t('creatorHub.samples.colFulfillment') }}</th>
-                <th class="num">{{ t('creatorHub.samples.colPlatformRate') }}</th>
-                <th class="num">{{ t('creatorHub.samples.colCost') }}</th>
-                <th>{{ t('creatorHub.samples.colActions') }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="{ sample, state, deadline, cost } in paged" :key="sample.id">
-                <td>
-                  <div class="ch-person">
-                    <img v-if="sample.creatorAvatar && !brokenAvatars.has(sample.creatorAvatar)" class="vg-avatar" :src="sample.creatorAvatar" alt="" referrerpolicy="no-referrer" @error="brokenAvatars.add(sample.creatorAvatar)" />
-                    <span v-else class="vg-avatar">{{ (sample.creatorNickname || sample.creatorHandle || '?').slice(0, 1) }}</span>
-                    <div class="vg-list__main">
-                      <span class="vg-list__title" :title="sample.creatorNickname">{{ sample.creatorNickname || sample.creatorHandle }}</span>
-                      <span class="vg-list__sub">@{{ sample.creatorHandle }} · {{ t('creatorHub.samples.followers', { count: formatCount(sample.followers) }) }}</span>
-                    </div>
-                  </div>
-                </td>
-                <td>
-                  <div class="ch-person">
-                    <img v-if="sample.skuImage" class="vg-thumb vg-thumb--sm" :src="sample.skuImage" alt="" referrerpolicy="no-referrer" />
-                    <div class="vg-list__main ch-product">
-                      <span class="vg-list__title" :title="sample.productTitle">{{ sample.productTitle || sample.productId }}</span>
-                      <span class="vg-list__sub">{{ sample.skuDesc || sample.skuId }}</span>
-                    </div>
-                  </div>
-                </td>
-                <td v-if="showShop" class="vg-muted">{{ shopNames.get(sample.shopId) || '-' }}</td>
-                <td><span class="vg-pill" :class="stageTone(sample.stage) && `vg-pill--${stageTone(sample.stage)}`">{{ t(`creatorHub.stage.${sample.stage}`) }}</span></td>
-                <td class="vg-num ch-nowrap">{{ formatDate(sample.createdAt) }}</td>
-                <td class="vg-num ch-nowrap">
-                  <template v-if="state === 'pending'">{{ t('creatorHub.samples.daysLeft', { days: daysLeft(deadline) }) }}</template>
-                  <template v-else-if="state === 'overdue'"><span class="ch-error-line">{{ t('creatorHub.samples.daysOver', { days: -daysLeft(deadline) }) }}</span></template>
-                  <template v-else>{{ formatDate(deadline) }}</template>
-                </td>
-                <td><span class="vg-pill vg-pill--dot" :class="fulfillmentTone(state) && `vg-pill--${fulfillmentTone(state)}`">{{ t(`creatorHub.fulfillmentState.${state}`) }}</span></td>
-                <td class="num">{{ formatPercent(sample.platformFulfillmentRate) }}</td>
-                <td class="num ch-nowrap">
-                  <input
-                    v-if="editing === sample.id"
-                    v-model="editValue"
-                    class="vg-input vg-input--sm ch-cost-input"
-                    inputmode="decimal"
-                    :placeholder="t('creatorHub.samples.costPlaceholder')"
-                    @keyup.enter="commitEdit(sample)"
-                    @keyup.esc="editing = ''"
-                    @blur="commitEdit(sample)"
-                  />
-                  <button v-else class="ch-cost-btn" :title="t('creatorHub.samples.editCost')" @click="startEdit(sample, cost)">
-                    <span :class="{ 'vg-muted': cost == null }">{{ cost == null ? t('creatorHub.samples.noCost') : formatMoney(cost, shopMoney(shops, sample.shopId)) }}</span>
-                    <small v-if="sample.costOverride != null" class="vg-chip">{{ t('creatorHub.samples.override') }}</small>
-                    <Pencil :size="12" />
-                  </button>
-                </td>
-                <td><button class="vg-icon-btn" :title="t('creatorHub.shops.openBackend')" @click="emit('open', sample.shopId)"><ExternalLink :size="15" /></button></td>
-              </tr>
-              <tr v-if="!paged.length"><td :colspan="showShop ? 10 : 9" class="vg-table__empty">{{ t('creatorHub.samples.noMatch') }}</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <div class="ch-pager-wrap"><ChPager v-model:page="page" v-model:page-size="pageSize" :total="filtered.length" /></div>
+      <span style="flex: 1" />
+      <template v-if="shop">
+        <span v-if="page?.autoCheckedAt" class="vg-muted cg-synced">{{ t('creatorHub.samples.rules.checkedAt', { time: formatDateTime(page.autoCheckedAt) }) }}</span>
+        <button type="button" class="co-chip" :class="{ 'is-on': rules?.enabled }" data-testid="creator-hub-samples-rules" @click="rulesOpen = true">
+          <Bot :size="13" />{{ rules?.enabled ? t('creatorHub.samples.rules.chipOn') : t('creatorHub.samples.rules.chipOff') }}
+        </button>
+        <button class="vg-btn vg-btn--sm vg-btn--outline" :disabled="syncing" data-testid="creator-hub-samples-sync" @click="sync"><RefreshCw :size="13" :class="{ 'vg-spin': syncing }" />{{ t('creatorHub.samples.review.sync') }}</button>
       </template>
-    </section>
+      <span v-else class="vg-muted cs-hint">{{ t('creatorHub.samples.pickShop') }}</span>
+    </div>
+
+    <div v-if="shop && page?.platformAuto && rules?.enabled" class="vg-notice vg-notice--warning"><AlertTriangle :size="16" /><span>{{ t('creatorHub.samples.rules.platformOnWarn') }}</span></div>
+
+    <ChSampleReview
+      v-if="sub === 'review'"
+      :page="page"
+      :loading="loading"
+      :shops="shops"
+      :show-shop="showShop"
+      :preset="reviewPreset"
+      @notify="(text, tone) => emit('notify', text, tone)"
+      @started="emit('goTasks')"
+      @changed="load"
+      @open="(id) => emit('open', id)"
+    />
+    <ChSampleShip
+      v-else-if="sub === 'ship'"
+      :shop-id="shopId"
+      :shops="shops"
+      :show-shop="showShop"
+      :tick="tick"
+      :preset="shipPreset"
+      @notify="(text, tone) => emit('notify', text, tone)"
+      @started="emit('goTasks')"
+      @open="(id) => emit('open', id)"
+    />
+    <ChSampleEffect v-else-if="sub === 'effect'" :shop-id="shopId" :shops="shops" :show-shop="showShop" :tick="tick" @notify="(text, tone) => emit('notify', text, tone)" />
+    <ChSampleRecords v-else :samples="samples" :costs="costs" :settings="settings" :shops="shops" :show-shop="showShop" :preset="preset" @save-cost="(payload) => emit('saveCost', payload)" @open="(id) => emit('open', id)" />
+
+    <p v-if="sub !== 'records' && page && !samples.length" class="vg-muted cs-hint"><PackageOpen :size="13" /> {{ t('creatorHub.samples.syncFirst') }}</p>
+
+    <ChSampleRulesDialog :open="rulesOpen" :shop="shop" :rules="rules || null" :platform-auto="page?.platformAuto" :approved-today="page?.approvedToday || 0" @close="rulesOpen = false" @saved="onRulesSaved" />
   </div>
 </template>

@@ -23,15 +23,21 @@ import type {
 import { CREATOR_HUB_CONTACT_STATUSES, CREATOR_HUB_MARKET_CATEGORIES, CREATOR_HUB_SYNC_STAGES } from '../../../shared/creatorHub'
 import { buildCrm, buildOverview, linkVideosToSamples } from '../../../shared/creatorHubAnalytics'
 import { buildPool } from '../../../shared/creatorHubDiscovery'
-import { DISCOVER_MAX_PAGES, discoverBody, discoverLabel, parseDiscoverPage, parseProfile, profileBody, type DiscoverCursor } from './discoverParser'
+import { DISCOVER_MAX_PAGES, discoverBody, parseCategoryTree, discoverLabel, parseDiscoverPage, parseProfile, profileBody, type DiscoverCursor } from './discoverParser'
 import { applyContactInput, DEFAULT_TEMPLATES, mergeBioContact } from '../../../shared/creatorHubContacts'
 import { analyticsWindow, creatorListBody, orderListBody, parseCreatorPage, parseOrderPage, parseVideoPage, videoListBody } from './analyticsParser'
-import { clearShopSession, closeBackend, openBackend, pageApi, replaceCookies, withAffiliatePage, type ShopTarget } from './browser'
+import { clearShopSession, closeBackend, onBackendFound, openBackend, pageApi, replaceCookies, setKnownBackend, withAffiliatePage, withKeptPage, type ShopTarget } from './browser'
 import { parseCookieEditorJson } from './cookies'
 import { costKey, creatorStats, summarize } from '../../../shared/creatorHubFulfillment'
 import { creatorHubRepo, type StoredShop } from './repo'
 import { parseSamplePage } from './sampleParser'
 import { shopMoneyPlan } from '../money/rates'
+import { createMarket } from './market'
+import { creatorSheetContent, creatorTokensFromFile } from './creatorSheet'
+import { listCompetitorCreators } from './competitor'
+import { parsePlatformQuota, type OutreachPlatformQuota } from '../../../shared/creatorOutreach'
+import { buildMyCreators, type CreatorHubExclusions, type CreatorHubExportInput, type CreatorHubList, type CreatorHubListSummary, type CreatorHubMarketQuery } from '../../../shared/creatorHubFind'
+import type { OutreachMark } from '../../../shared/creatorOutreach'
 
 const PAGE_SIZE = 50
 const MAX_PAGES = 200
@@ -52,9 +58,20 @@ function encrypt(value: string) {
   return safeStorage.encryptString(value).toString('base64')
 }
 
-function target(shop: CreatorHubShop): ShopTarget {
+let backendsLoaded = false
+/** 店铺 → 打开后台用的目标；第一次用时把各店记住的后台灌进去，换后台时写回店铺记录 */
+export function shopTarget(shop: CreatorHubShop): ShopTarget {
+  if (!backendsLoaded) {
+    backendsLoaded = true
+    for (const item of creatorHubRepo.listShops()) setKnownBackend(item.id, item.backend)
+    onBackendFound((id, backend) => {
+      const stored = creatorHubRepo.getShop(id)
+      if (stored && stored.backend !== backend) creatorHubRepo.saveShop({ ...stored, backend, updatedAt: Date.now() })
+    })
+  }
   return { id: shop.id, region: shop.region, shopId: shop.shopId || undefined }
 }
+const target = shopTarget
 
 function requireShop(id: string) {
   const shop = creatorHubRepo.getShop(id)
@@ -89,6 +106,38 @@ async function readAccount(contents: Electron.WebContents) {
 async function markLogin(shop: StoredShop, state: CreatorHubShop['loginState'], extra: Partial<StoredShop> = {}) {
   return creatorHubRepo.saveShop({ ...shop, ...extra, loginState: state, lastVerifiedAt: Date.now(), updatedAt: Date.now() })
 }
+
+/** 本店邀约 / 私信过的人（key = `${shopId}:${creatorId}`）；邀约模块反过来依赖这里，所以用到时再加载 */
+async function outreachMarks(shopId?: string): Promise<Record<string, OutreachMark>> {
+  const { outreachRepo } = await import('../creator-outreach/repo')
+  return Object.fromEntries(outreachRepo.marks(shopId).map((mark) => [`${mark.shopId}:${mark.creatorId}`, mark]))
+}
+
+/** 达人广场每页都要把平台数据和本店记录合起来；本店记录 30 秒内复用，翻页不重复算 */
+/** 平台额度缓存（发邀约 / 私信前读，发送计划同步取用） */
+const quotaCache = new Map<string, OutreachPlatformQuota>()
+export const cachedPlatformQuota = (shopId: string) => quotaCache.get(shopId) || null
+
+const decorateCache = new Map<string, { at: number; crm: ReturnType<typeof creatorHubService.listCrm>; profiles: ReturnType<typeof creatorHubRepo.listProfiles>; samples: ReturnType<typeof creatorHubRepo.listSamples>; contacts: ReturnType<typeof creatorHubRepo.listContacts>; library: Map<string, CreatorHubPoolCreator> }>()
+function decorate(shopId: string, rows: CreatorHubPoolCreator[]) {
+  let ctx = decorateCache.get(shopId)
+  if (!ctx || Date.now() - ctx.at > 30_000) {
+    ctx = { at: Date.now(), crm: creatorHubService.listCrm(shopId), profiles: creatorHubRepo.listProfiles(shopId), samples: creatorHubRepo.listSamples(shopId), contacts: creatorHubRepo.listContacts(shopId), library: new Map(creatorHubRepo.listPool(shopId).map((row) => [row.id, row])) }
+    decorateCache.set(shopId, ctx)
+  }
+  const library = ctx.library
+  // 达人库里存过的人带上本地的收藏 / 名单
+  const merged = rows.map((row) => { const saved = library.get(row.id); return saved ? { ...row, starred: saved.starred, sources: saved.sources, lists: saved.lists } : row })
+  return buildPool({ pool: merged, crm: ctx.crm, profiles: ctx.profiles, samples: ctx.samples, contacts: ctx.contacts })
+}
+
+const market = createMarket({
+  shop: (id) => requireShop(id),
+  target: (shop) => target(shop),
+  decorate,
+  marks: (shopId) => outreachMarks(shopId),
+  onLoginExpired: async (shopId) => { const shop = creatorHubRepo.getShop(shopId); if (shop) await markLogin(shop, 'expired') },
+})
 
 export const creatorHubService = {
   listShops() {
@@ -477,9 +526,13 @@ export const creatorHubService = {
         let cursor: DiscoverCursor | undefined = { page: 0 }
         let fetchedPages = 0
         let hasMore = false
+        // 类目要按「一级 + 二级」成对传：先读一次平台类目树
+        const tree = query.categoryIds?.length
+          ? parseCategoryTree(await pageApi(contents, { method: 'POST', path: '/api/v1/oec/affiliate/creator/marketplace/option', query: params, body: { option_req_params_list: [{ option_type: 2 }] } }).catch(() => null))
+          : undefined
         for (let index = 0; index < pages && cursor; index += 1) {
           if (index > 0) await new Promise((resolve) => setTimeout(resolve, 1200 + Math.round(Math.random() * 800)))
-          const json = await pageApi(contents, { method: 'POST', path: '/api/v1/oec/affiliate/creator/marketplace/find', query: params, body: discoverBody(query, cursor) })
+          const json = await pageApi(contents, { method: 'POST', path: '/api/v1/oec/affiliate/creator/marketplace/find', query: params, body: discoverBody(query, cursor, tree) })
           const parsed = parseDiscoverPage(json, shop.id)
           fetchedPages += 1
           parsed.rows.forEach((row) => seen.set(row.id, row))
@@ -618,6 +671,130 @@ export const creatorHubService = {
     const list = (ids || []).map(String).filter(Boolean)
     creatorHubRepo.removePool(list)
     return { ok: true as const, count: list.length }
+  },
+
+  // ===== 第一期「找人」：达人广场 / 快速选人 / 指定达人 / 名单 / 我的达人 / 导出 =====
+
+  marketBrowse(payload: { query: CreatorHubMarketQuery; rules?: Partial<CreatorHubExclusions>; page: number }) {
+    ensureStartup()
+    return market.browse(payload.query, payload.rules, payload.page)
+  },
+  marketPickStart(payload: { query: CreatorHubMarketQuery; rules?: Partial<CreatorHubExclusions>; count: number }) {
+    ensureStartup()
+    return market.startPick(payload.query, payload.rules, payload.count)
+  },
+  marketPickProgress(shopId: string) { return market.pickProgress(shopId) },
+  marketWarm(shopId: string) { ensureStartup(); void market.warm(requireShop(shopId).id) },
+  marketPickStop(shopId: string) { market.stopPick(shopId) },
+  marketPickResult(shopId: string) { return market.pickResult(shopId) },
+
+  importStart(payload: { shopId: string; text: string }) {
+    ensureStartup()
+    return market.startImport(requireShop(payload.shopId).id, String(payload.text || '').slice(0, 200_000))
+  },
+  importProgress(shopId: string) { return market.importProgress(shopId) },
+  importStop(shopId: string) { market.stopImport(shopId) },
+  /** Excel / CSV 文件内容（界面读好传来的字节）→ 里面的账号 / 链接 / ID 文字 */
+  /** 平台额度（邀约 24 小时还能建几个、私信新达人本周还剩几位）；5 分钟内用缓存 */
+  async platformQuota(shopId: string, fresh = false) {
+    const cached = quotaCache.get(shopId)
+    if (!fresh && cached && Date.now() - cached.at < 5 * 60_000) return cached
+    const shop = requireShop(shopId)
+    const params: Record<string, string> = { shop_region: shop.region }
+    if (shop.shopId) params.oec_seller_id = shop.shopId
+    try {
+      const quota = await withKeptPage(target(shop), async (contents) => parsePlatformQuota(await pageApi(contents, { method: 'POST', path: '/api/v1/oec/affiliate/seller/quota/info', query: params, body: {} })))
+      if (quota) quotaCache.set(shopId, quota)
+      return quota || cached || null
+    } catch (error) {
+      console.log('[creator-hub] quota read failed', { shopId, error: String((error as Error)?.message || error).slice(0, 120) })
+      return cached || null
+    }
+  },
+
+  /** 竞品达人：竞店分析（FastMoss）里给对手带货的达人，按店铺分 */
+  competitorCreators() {
+    return listCompetitorCreators()
+  },
+
+  importFileText(payload: { name: string; data: Uint8Array | number[] }) {
+    const bytes = payload.data instanceof Uint8Array ? payload.data : Uint8Array.from(payload.data || [])
+    return { text: creatorTokensFromFile(String(payload.name || ''), bytes) }
+  },
+
+  /** 把达人广场 / 导入找到的人存进达人库（可选放进某个名单，或新建一个名单） */
+  saveToLibrary(payload: { shopId: string; ids: string[]; listId?: string; newListName?: string; source: 'market' | 'import' }) {
+    const shop = requireShop(payload.shopId)
+    const rows = market.rawRows(shop.id, (payload.ids || []).map(String))
+    if (!rows.length) throw new Error('CREATOR_HUB_LIBRARY_NOTHING')
+    const saved = creatorHubRepo.upsertPool(rows, payload.source === 'import' ? 'Import' : 'Market')
+    let listId = payload.listId
+    const name = String(payload.newListName || '').trim().slice(0, 40)
+    if (!listId && name) listId = creatorHubService.createList(name).id
+    if (listId) creatorHubRepo.setListMembers(rows.map((row) => row.id), listId, true)
+    if (payload.source === 'import') market.clearImport(shop.id)
+    decorateCache.delete(shop.id)
+    return { ...saved, listId }
+  },
+
+  listLists(shopId?: string): CreatorHubListSummary[] {
+    const counts = new Map<string, number>()
+    for (const row of creatorHubRepo.listPool(shopId)) for (const id of row.lists || []) counts.set(id, (counts.get(id) || 0) + 1)
+    return creatorHubRepo.listLists().map((list) => ({ ...list, count: counts.get(list.id) || 0 }))
+  },
+  createList(name: string): CreatorHubList {
+    const trimmed = String(name || '').trim().slice(0, 40)
+    if (!trimmed) throw new Error('CREATOR_HUB_LIST_NAME_REQUIRED')
+    const existing = creatorHubRepo.listLists().find((item) => item.name === trimmed)
+    if (existing) return existing
+    const now = Date.now()
+    return creatorHubRepo.saveList({ id: randomUUID(), name: trimmed, createdAt: now, updatedAt: now })
+  },
+  renameList(payload: { id: string; name: string }) {
+    const list = creatorHubRepo.listLists().find((item) => item.id === payload.id)
+    const trimmed = String(payload.name || '').trim().slice(0, 40)
+    if (!list || !trimmed) throw new Error('CREATOR_HUB_LIST_NAME_REQUIRED')
+    return creatorHubRepo.saveList({ ...list, name: trimmed, updatedAt: Date.now() })
+  },
+  removeList(id: string) { creatorHubRepo.removeList(id) },
+  setListMembers(payload: { ids: string[]; listId: string; member: boolean }) {
+    return { changed: creatorHubRepo.setListMembers((payload.ids || []).map(String), payload.listId, Boolean(payload.member)) }
+  },
+
+  /** 我的达人：和本店有过往来的人（申请过样品、合作过、带过货、被我们邀约 / 私信过） */
+  async listMyCreators(shopId?: string) {
+    const marks = await outreachMarks(shopId)
+    const replied = new Set(creatorHubRepo.listContacts(shopId).filter((item) => item.status === 'replied' || item.status === 'agreed').map((item) => item.id))
+    const rows = buildMyCreators(creatorHubService.listCrm(shopId), marks, replied)
+    // 只被邀约 / 私信过的人：从达人库补上名字和头像；再补上联系方式、类目、受众（「有联系方式」分组和找相似用）
+    const pool = new Map(creatorHubRepo.listPool(shopId).map((row) => [row.id, row]))
+    const contacts = new Map(creatorHubRepo.listContacts(shopId).map((item) => [item.id, item]))
+    return rows.map((row) => {
+      const known = pool.get(row.key)
+      const contact = contacts.get(row.key)
+      const extra = {
+        hasContact: Boolean(contact?.zalo || contact?.phone || contact?.email || contact?.contactInfoAvailable),
+        categories: known?.categories,
+        topGender: known?.topGender,
+      }
+      if (row.creatorHandle || !known) return { ...row, ...extra }
+      return { ...row, ...extra, creatorHandle: known.handle, creatorNickname: known.nickname, creatorAvatar: known.avatar, followers: known.followers }
+    })
+  },
+
+  /** 导出达人（表头和内容由界面按当前语言准备好），弹框让用户选保存位置 */
+  async exportCreators(input: CreatorHubExportInput) {
+    const { dialog, BrowserWindow } = await import('electron')
+    const ext = input.format === 'csv' ? 'csv' : 'xlsx'
+    const safeName = String(input.fileName || 'creators').replace(/[\\/:*?"<>|]+/g, '_').slice(0, 80)
+    const owner = BrowserWindow.getFocusedWindow()
+    const options = { defaultPath: `${safeName}.${ext}`, filters: [{ name: ext === 'csv' ? 'CSV' : 'Excel', extensions: [ext] }] }
+    const picked = owner ? await dialog.showSaveDialog(owner, options) : await dialog.showSaveDialog(options)
+    if (picked.canceled || !picked.filePath) return { saved: false as const }
+    const content = creatorSheetContent({ ...input, format: ext })
+    const { writeFile } = await import('node:fs/promises')
+    await writeFile(picked.filePath, content.data)
+    return { saved: true as const, path: picked.filePath, count: content.count }
   },
 
   /** Everything known about one creator in one shop: pool data, CRM row, samples, videos and orders. */

@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>达人中心 第一期「找人」效果图 v1</title>
+<link rel="stylesheet" href="../creator-outreach/base.css">
+<script src="icons.js"></script>
+<style>
+i.ic{display:inline-flex;width:16px;height:16px;flex:none;font-style:normal}
+i.ic svg{width:100%;height:100%}
+i.ic.s{width:14px;height:14px}i.ic.l{width:20px;height:20px}
+.screen{position:relative}
+.head i.big{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;background:var(--accs);border:1px solid #1d5a4e;color:var(--acc)}
+.head i.big svg{width:22px;height:22px}
+.tabs span i.ic{width:15px;height:15px;opacity:.85}
+.tabs .red{background:var(--red)!important;color:#fff!important}
+.btn i.ic{width:15px;height:15px}
+.chk{width:15px;height:15px;border-radius:4px;border:1.5px solid var(--ctrl);display:inline-block;flex:none;vertical-align:middle}
+.chk.on{background:var(--acc);border-color:var(--acc);box-shadow:inset 0 0 0 2px var(--accs)}
+.chk.half{background:linear-gradient(var(--acc),var(--acc)) center/8px 2px no-repeat;border-color:var(--acc)}
+tr.picked td{background:rgba(18,207,161,.05)}
+/* 来源切换 */
+.src{display:flex;gap:10px}
+.src div{flex:1;display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:12px;border:1px solid var(--border);background:var(--panel)}
+.src div i.ic{width:20px;height:20px;color:var(--mut)}
+.src div b{display:block;font-size:14px}
+.src div small{color:var(--mut);font-size:12px}
+.src div .n{margin-left:auto;font-size:20px;font-weight:800}
+.src div.on{border-color:#1d5a4e;background:linear-gradient(90deg,rgba(18,207,161,.12),rgba(18,207,161,.03));box-shadow:inset 0 0 0 1px #1d5a4e}
+.src div.on i.ic{color:var(--acc)}
+.src div.on .n{color:var(--acc-txt)}
+/* 筛选区 */
+.fbox{padding:12px 18px;display:flex;flex-direction:column;gap:10px;border-bottom:1px solid var(--div)}
+.frow{display:flex;gap:10px;align-items:center;flex-wrap:nowrap}
+.frow .lbl{width:52px}
+.range{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border-radius:8px;border:1px solid var(--border);background:var(--input);font-size:12.5px;color:var(--sec);white-space:nowrap}
+.range em{font-style:normal;color:var(--mut)}
+.ex{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:999px;font-size:12px;border:1px solid #1d5a4e;background:var(--accs);color:var(--acc-txt);white-space:nowrap}
+.ex.off{border-color:var(--border);background:var(--input);color:var(--mut)}
+.ex b{font-weight:700}
+.tpl{white-space:nowrap;display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--border);background:var(--input);font-size:12.5px;color:var(--sec)}
+.tpl b{color:var(--text)}
+.more{color:var(--acc-txt);font-size:12.5px;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.reshead{display:flex;align-items:center;gap:12px;padding:10px 18px;border-bottom:1px solid var(--div);font-size:12.5px;color:var(--mut)}
+.reshead b{color:var(--text);font-size:14px}
+.reshead .rt{margin-left:auto;display:flex;gap:8px;align-items:center}
+.aud{display:flex;flex-direction:column;gap:3px;font-size:12px}
+.aud .bar2{display:flex;width:70px;height:5px;border-radius:3px;overflow:hidden;background:var(--soft)}
+.aud .bar2 u{background:#f472b6}.aud .bar2 s{background:var(--blue);text-decoration:none}
+.ct{display:inline-flex;gap:4px}
+.ct span{font-size:10.5px;padding:1px 5px;border-radius:4px;font-weight:700}
+.cz{background:rgba(96,165,250,.15);color:var(--blue)}.cp{background:rgba(18,207,161,.14);color:var(--acc-txt)}.ce{background:rgba(167,139,250,.15);color:var(--violet)}
+.pager{display:flex;align-items:center;gap:6px;padding:10px 18px;font-size:12.5px;color:var(--mut)}
+.pager span.p{min-width:28px;height:28px;border-radius:7px;display:grid;place-items:center;border:1px solid var(--border);background:var(--input);color:var(--sec)}
+.pager span.p.on{background:var(--accs);border-color:#1d5a4e;color:var(--acc-txt);font-weight:700}
+.pager .rt{margin-left:auto}
+.actbar{display:flex;align-items:center;gap:14px;padding:12px 18px;border-top:1px solid #1d5a4e;background:linear-gradient(180deg,#0c2b27,#0a211f);border-radius:0 0 14px 14px}
+.actbar b{font-size:14px}
+.actbar .r{margin-left:auto;display:flex;gap:8px;align-items:center}
+.actbar .note{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--mut)}
+.stack{display:flex}.stack .av{width:28px;height:28px;font-size:12px;border:2px solid #0b2522;margin-left:-8px}.stack .av:first-child{margin-left:0}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--acc-txt);padding:2px 8px;border-radius:999px;background:rgba(18,207,161,.1)}
+.live::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--acc)}
+/* 弹窗 */
+.mask{position:absolute;inset:0;background:rgba(1,6,8,.66);display:grid;place-items:center;backdrop-filter:blur(2px)}
+.dlg{width:760px;border-radius:14px;border:1px solid var(--border);background:var(--panel);box-shadow:0 30px 80px rgba(0,0,0,.55);overflow:hidden}
+.dlg__h{display:flex;align-items:center;gap:10px;padding:14px 20px;border-bottom:1px solid var(--div);background:var(--shell)}
+.dlg__h b{font-size:15px}.dlg__h .x{margin-left:auto;color:var(--mut)}
+.dlg__h .who-mini{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--mut);padding-left:10px;border-left:1px solid var(--div)}
+.dlg__b{padding:18px 20px;display:flex;flex-direction:column;gap:14px}
+.dlg__f{display:flex;align-items:center;gap:10px;padding:12px 20px;border-top:1px solid var(--div);background:var(--shell);font-size:12.5px;color:var(--mut)}
+.dlg__f .r{margin-left:auto;display:flex;gap:8px}
+.lab{font-size:12.5px;color:var(--mut);display:flex;align-items:center;gap:8px}
+.lab b{color:var(--text);font-size:13.5px}
+.lab .r{margin-left:auto}
+.bignum{display:flex;align-items:center;gap:10px}
+.bignum .in{width:150px;color:var(--text);font-size:20px;font-weight:800;height:46px}
+.qk{display:flex;gap:6px}
+.qk span{height:30px;padding:0 12px;border-radius:8px;border:1px solid var(--border);background:var(--input);font-size:12.5px;color:var(--sec);display:inline-flex;align-items:center}
+.qk span.on{border-color:#1d5a4e;background:var(--accs);color:var(--acc-txt);font-weight:700}
+.rules{border:1px solid var(--div);border-radius:10px;overflow:hidden;font-size:12.5px}
+.rules div{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid var(--div);color:var(--sec)}
+.rules div:last-child{border:0}
+.rules div span{margin-left:auto;color:var(--mut)}
+.pace{display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:10px;background:rgba(96,165,250,.06);border:1px solid #1e3a5a;font-size:12.5px;color:var(--sec)}
+.pace b{color:var(--text)}
+.progress{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:10px;border:1px solid #1d5a4e;background:rgba(18,207,161,.05);font-size:12.5px;color:var(--sec)}
+.progress .pb2{height:8px;border-radius:5px;background:var(--soft);overflow:hidden}
+.progress .pb2 u{display:block;height:100%;width:62%;background:linear-gradient(90deg,var(--acc),#5eecc8)}
+.progress .row{justify-content:space-between}
+.ta{min-height:150px;border-radius:10px;border:1px solid var(--ctrl);background:var(--input);padding:12px 14px;font-size:13px;color:var(--sec);line-height:1.9;font-family:Consolas,"Microsoft YaHei UI",monospace}
+.drop{display:flex;align-items:center;gap:12px;padding:14px;border-radius:10px;border:1px dashed var(--ctrl);background:var(--input);font-size:12.5px;color:var(--mut)}
+.drop i.ic{width:22px;height:22px;color:var(--acc)}
+.drop b{color:var(--text);font-size:13px;display:block}
+.sum{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.sum div{padding:10px 14px;border-radius:10px;border:1px solid var(--border);background:var(--input)}
+.sum small{display:block;font-size:12px;color:var(--mut)}.sum b{font-size:20px}
+.mini td{height:44px;font-size:12.5px}
+/* 我的达人 */
+.seg{display:flex;gap:6px;flex-wrap:nowrap}
+.seg span{height:30px;padding:0 12px;border-radius:8px;border:1px solid var(--border);background:var(--input);font-size:12.5px;color:var(--sec);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.seg span em{font-style:normal;color:var(--mut);font-size:11.5px}
+.seg span.on{border-color:#1d5a4e;background:var(--accs);color:var(--acc-txt);font-weight:700}
+.journey{display:flex;align-items:center;gap:3px}
+.journey i{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;background:var(--soft);color:var(--mut)}
+.journey i svg{width:12px;height:12px}
+.journey i.on{background:rgba(18,207,161,.16);color:var(--acc-txt)}
+.journey s{width:8px;height:2px;background:var(--div);text-decoration:none}
+.journey s.on{background:#1d5a4e}
+.g{color:var(--acc-txt)!important;font-weight:700}
+/* 达人库 */
+.lib{display:grid;grid-template-columns:250px 1fr;gap:14px}
+.lists{border:1px solid var(--border);border-radius:14px;background:var(--panel);display:flex;flex-direction:column;overflow:hidden}
+.lists .h{display:flex;align-items:center;padding:12px 14px;border-bottom:1px solid var(--div);font-size:13px;font-weight:700}
+.lists .h span{margin-left:auto;color:var(--acc-txt);font-weight:600;font-size:12px;display:inline-flex;gap:4px;align-items:center}
+.lists .g2{padding:8px 14px 4px;font-size:11.5px;color:var(--mut)}
+.lists .it{display:flex;align-items:center;gap:9px;padding:8px 14px;font-size:13px;color:var(--sec)}
+.lists .it i.ic{width:15px;height:15px;color:var(--mut)}
+.lists .it em{margin-left:auto;font-style:normal;font-size:11.5px;color:var(--mut)}
+.lists .it.on{background:rgba(18,207,161,.08);box-shadow:inset 3px 0 0 var(--acc);color:var(--text);font-weight:700}
+.lists .it.on i.ic{color:var(--acc)}
+.lists .it .auto{font-size:10.5px;padding:0 5px;border-radius:4px;background:rgba(167,139,250,.14);color:var(--violet);font-weight:600}
+.srcs span{font-size:11px;padding:1px 6px;border-radius:5px;margin-right:3px;font-weight:600}
+.s1{background:rgba(96,165,250,.13);color:var(--blue)}.s2{background:rgba(251,191,36,.13);color:var(--amber)}.s3{background:rgba(167,139,250,.14);color:var(--violet)}.s4{background:rgba(18,207,161,.13);color:var(--acc-txt)}
+.simi{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:12px;border:1px solid #3b2f6b;background:linear-gradient(90deg,rgba(167,139,250,.1),rgba(167,139,250,.02));font-size:13px;color:var(--sec)}
+.simi i.ic.l{color:var(--violet)}
+.simi b{color:var(--text)}
+.simi .r{margin-left:auto;display:flex;gap:8px}
+/* 导出 */
+.fields{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.fields span{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--sec);padding:8px 10px;border-radius:8px;border:1px solid var(--div);background:var(--input)}
+.radio{width:15px;height:15px;border-radius:50%;border:1.5px solid var(--ctrl);display:inline-block;flex:none}
+.radio.on{border:4.5px solid var(--acc)}
+.opt{display:flex;gap:16px;font-size:13px;color:var(--sec);align-items:center}
+.opt span{display:inline-flex;align-items:center;gap:7px}
+</style>
+</head>
+<body>
+
+<!-- ① -->
+<div class="cap"><b>① 选达人 · 达人广场（平台全量，实时翻页）</b>
+<ol>
+<li>顶部三个来源一键切换：<b>达人广场</b>（直接查平台，总数是平台给的，几百万级）｜<b>我的达人</b>（和本店有过往来的）｜<b>达人库</b>（自己存的名单）</li>
+<li>筛选第一行是常用的（类目、粉丝、GMV、销量），「更多筛选」展开后是平均播放、互动率、受众性别年龄、内容类型、有联系方式、新星</li>
+<li>「不发给」一行：绿色的是开着的排除规则，默认全开，不会把额度浪费在已经联系过的人身上；数字是这一页被排除了几个</li>
+<li>常用筛选可以存成模板（右上角下拉），下次一键套用；表格分页实时读，翻到哪页读哪页，不需要先「存池」</li>
+<li>底部操作栏多了「快速选前 N 个」「存进达人库」「导出」</li>
+</ol></div>
+<div class="screen"><main style="padding-bottom:0">
+  <div class="head"><i class="big"><i class="ic" data-i="users"></i></i><div><h1>达人管理</h1><p>多店铺达人管理：总览、找达人、邀约与消息、寄样、视频、达人与佣金。</p></div>
+    <div class="r"><div class="in sel" style="width:220px;color:var(--sec)"><i class="ic s" data-i="store"></i>LUMÉE JEWELRY · VN</div><span class="btn"><i class="ic" data-i="rotate-ccw"></i>刷新</span></div></div>
+  <div class="tabs"><span>总览</span><span class="on"><i class="ic" data-i="user-search"></i>选达人</span><span><i class="ic" data-i="send"></i>邀约与消息</span><span>履约率</span><span>寄样管理 <em>2897</em></span><span>视频分析</span><span>达人库</span><span>联盟订单</span><span>样品成本</span><span>店铺 <em>3</em></span></div>
+  <div class="src">
+    <div class="on"><i class="ic" data-i="globe"></i><span><b>达人广场</b><small>TikTok 平台全部达人，实时查询</small></span><span class="n num">4,960,859</span></div>
+    <div><i class="ic" data-i="user-round-check"></i><span><b>我的达人</b><small>申请过样品、合作过、带过货的</small></span><span class="n num">1,286</span></div>
+    <div><i class="ic" data-i="database"></i><span><b>达人库</b><small>自己存的名单、竞品达人、导入的</small></span><span class="n num">3,412</span></div>
+  </div>
+  <section class="card" style="border-radius:14px 14px 0 0;border-bottom:0">
+    <div class="fbox">
+      <div class="frow"><div class="in" style="width:210px"><i class="ic s" data-i="search"></i>搜名字、账号、关键词</div>
+        <div class="in sel" style="width:190px;color:var(--sec)">时尚配饰 · 首饰</div>
+        <span class="range"><em>粉丝</em>1万 – 50万</span>
+        <div class="chips"><span><em>GMV</em></span><span>不限</span><span class="on">1亿₫+</span><span>5亿₫+</span><span>10亿₫+</span></div>
+        <span class="range"><em>销量</em>≥ 100</span>
+        <span class="more">更多筛选 <i class="ic s" data-i="chevron-down"></i></span>
+        <div class="tpl" style="margin-left:auto"><i class="ic s" data-i="bookmark"></i>模板：<b>越南首饰 · 女粉腰部</b><i class="ic s" data-i="chevron-down"></i></div></div>
+      <div class="frow"><span class="lbl">更多</span>
+        <span class="range"><em>平均播放</em>≥ 5,000</span><span class="range"><em>互动率</em>≥ 3%</span>
+        <div class="chips"><span><em>受众</em></span><span class="on">女性为主</span><span>男性为主</span></div>
+        <div class="chips"><span>18–24</span><span class="on">25–34</span><span>35+</span></div>
+        <div class="chips"><span class="on">视频</span><span>直播</span></div>
+        <span class="tog on">有联系方式</span><span class="tog">新星</span></div>
+      <div class="frow"><span class="lbl">不发给</span>
+        <span class="ex"><i class="ic s" data-i="check"></i>本店 30 天内邀约/私信过 <b>· 6</b></span>
+        <span class="ex"><i class="ic s" data-i="check"></i>已建联/已合作 <b>· 3</b></span>
+        <span class="ex"><i class="ic s" data-i="check"></i>同商品已在邀约中 <b>· 1</b></span>
+        <span class="ex"><i class="ic s" data-i="check"></i>拉黑</span>
+        <span class="ex off">90 天没发过视频</span>
+        <span class="more" style="margin-left:auto"><i class="ic s" data-i="sliders-horizontal"></i>改排除规则</span></div>
+    </div>
+    <div class="reshead"><span class="live">平台实时</span><span>符合条件 <b class="num">48,213</b> 人，这一页排除了 <b class="num" style="color:var(--amber)">10</b> 人</span>
+      <div class="rt"><span>排序</span><div class="chips"><span class="on">GMV</span><span>销量</span><span>粉丝</span><span>平均播放</span><span>互动率</span></div></div></div>
+    <table>
+      <tr><th style="width:44px"><span class="chk half"></span></th><th>达人</th><th>类目</th><th class="n">粉丝</th><th class="n">近 30 天 GMV</th><th class="n">销量</th><th class="n">平均播放</th><th>受众</th><th>联系方式</th><th>和本店</th></tr>
+      <tr class="picked"><td><span class="chk on"></span></td><td><div class="who"><span class="av" style="background:#be185d">N</span><div><b>Ngọc Trâm Review</b><small>@ngoctram.rv · Lv.6</small></div></div></td><td><span class="tag">首饰</span><span class="tag">美妆</span></td><td class="n num">86.4K</td><td class="n num">2.31亿₫</td><td class="n num">1,982</td><td class="n num">24.6K</td><td><div class="aud"><span>女 84% · 25–34</span><span class="bar2"><u style="width:84%"></u><s style="width:16%"></s></span></div></td><td><span class="ct"><span class="cz">Zalo</span><span class="ce">邮箱</span></span></td><td><span class="mut">没联系过</span></td></tr>
+      <tr class="picked"><td><span class="chk on"></span></td><td><div class="who"><span class="av" style="background:#0e7c66">T</span><div><b>Thảo Phụ Kiện</b><small>@thao.phukien · Lv.5</small></div></div></td><td><span class="tag">首饰</span></td><td class="n num">42.1K</td><td class="n num">1.87亿₫</td><td class="n num">2,410</td><td class="n num">11.3K</td><td><div class="aud"><span>女 91% · 18–24</span><span class="bar2"><u style="width:91%"></u><s style="width:9%"></s></span></div></td><td><span class="ct"><span class="cz">Zalo</span><span class="cp">电话</span></span></td><td><span class="mut">没联系过</span></td></tr>
+      <tr><td><span class="chk"></span></td><td><div class="who"><span class="av" style="background:#2563eb">M</span><div><b>Minh Châu Daily</b><small>@minhchau.daily · Lv.6</small></div></div></td><td><span class="tag">首饰</span><span class="tag">女装</span></td><td class="n num">128.7K</td><td class="n num">1.52亿₫</td><td class="n num">1,104</td><td class="n num">31.8K</td><td><div class="aud"><span>女 77% · 25–34</span><span class="bar2"><u style="width:77%"></u><s style="width:23%"></s></span></div></td><td><span class="ct"><span class="ce">邮箱</span></span></td><td><span class="pill pv">竞品在合作</span></td></tr>
+      <tr class="picked"><td><span class="chk on"></span></td><td><div class="who"><span class="av" style="background:#b45309">L</span><div><b>Linh Bông Tai</b><small>@linhbongtai · Lv.4</small></div></div></td><td><span class="tag">首饰</span></td><td class="n num">23.9K</td><td class="n num">1.18亿₫</td><td class="n num">1,560</td><td class="n num">8.7K</td><td><div class="aud"><span>女 88% · 18–24</span><span class="bar2"><u style="width:88%"></u><s style="width:12%"></s></span></div></td><td><span class="ct"><span class="cz">Zalo</span></span></td><td><span class="mut">没联系过</span></td></tr>
+      <tr><td><span class="chk"></span></td><td><div class="who"><span class="av" style="background:#7c3aed">H</span><div><b>Hà My Unbox</b><small>@hamy.unbox · Lv.5</small></div></div></td><td><span class="tag">首饰</span><span class="tag">家居</span></td><td class="n num">61.0K</td><td class="n num">1.06亿₫</td><td class="n num">874</td><td class="n num">15.2K</td><td><div class="aud"><span>女 69% · 25–34</span><span class="bar2"><u style="width:69%"></u><s style="width:31%"></s></span></div></td><td><span class="mut">—</span></td><td><span class="mut">没联系过</span></td></tr>
+    </table>
+    <div class="pager"><span>每页 50 人</span><span class="p">‹</span><span class="p on">1</span><span class="p">2</span><span class="p">3</span><span>…</span><span class="p">965</span><span class="p">›</span><span class="rt">翻页时后台预读下一页，几乎不用等</span></div>
+  </section>
+  <div class="actbar">
+    <div class="stack"><span class="av" style="background:#be185d">N</span><span class="av" style="background:#0e7c66">T</span><span class="av" style="background:#b45309">L</span></div>
+    <b>已选 3 人</b><span class="btn ghost sm"><i class="ic s" data-i="zap"></i>快速选前 N 个</span><span class="btn ghost sm" style="color:var(--mut)">清空</span>
+    <div class="r"><span class="btn"><i class="ic" data-i="download"></i>导出</span><span class="btn"><i class="ic" data-i="folder-plus"></i>存进达人库</span><span class="btn"><i class="ic" data-i="message-circle"></i>发私信</span><span class="btn pri"><i class="ic" data-i="send"></i>发邀约</span></div></div>
+</main></div>
+
+<!-- ② -->
+<div class="cap"><b>② 快速选前 N 个</b>
+<ol>
+<li>想一次邀约 2000 人，不用一页页勾：填数量、选按什么排，软件在后台按当前筛选一页页读平台，边读边排除，够数就停</li>
+<li>弹窗里直接告诉你：要读多少页、大概多久、<b>本周额度还剩多少</b>（超过额度会提醒你只能先发多少）</li>
+<li>读的过程中可以关掉弹窗干别的，读完在操作栏里显示「已选 2000 人」</li>
+</ol></div>
+<div class="screen" style="height:760px"><div class="mask"><div class="dlg">
+  <div class="dlg__h"><i class="ic l" data-i="zap" style="color:var(--acc)"></i><b>快速选前 N 个</b><span class="who-mini"><i class="ic s" data-i="globe"></i>达人广场 · 模板「越南首饰 · 女粉腰部」</span><span class="x"><i class="ic" data-i="x"></i></span></div>
+  <div class="dlg__b">
+    <div class="lab"><b>选多少人</b></div>
+    <div class="bignum"><div class="in num">2000</div><span class="mut">人</span><div class="qk" style="margin-left:12px"><span>100</span><span>500</span><span>1000</span><span class="on">2000</span><span>5000</span></div></div>
+    <div class="lab"><b>按什么挑</b></div>
+    <div class="chips" style="align-self:flex-start"><span class="on">近 30 天 GMV 从高到低</span><span>销量</span><span>平均播放</span><span>互动率</span><span>粉丝</span><span>综合评分</span></div>
+    <div class="rules">
+      <div><i class="ic s" data-i="funnel" style="color:var(--acc)"></i>按当前筛选：首饰 · 粉丝 1万–50万 · GMV 1亿₫+ · 女性为主 · 有联系方式<span>平台共 48,213 人</span></div>
+      <div><i class="ic s" data-i="ban" style="color:var(--amber)"></i>自动不选：本店 30 天内联系过、已建联/已合作、同商品邀约中、拉黑<span>预计排除约 20%</span></div>
+      <div><i class="ic s" data-i="history" style="color:var(--blue)"></i>要读大约 50 页（每页 50 人）<span>约 1 分 40 秒</span></div>
+    </div>
+    <div class="pace"><i class="ic" data-i="shield-alert" style="color:var(--blue)"></i><span>本周新达人额度还剩 <b>1,460</b> 人（每周日重置），今天还能加 <b>194</b> 人。选 2000 人可以，发送时会按额度自动分几天发完。</span></div>
+    <div class="progress"><div class="row"><span><b style="color:var(--text)">正在读第 31 / 50 页</b> · 已选 1,240 人，排除 312 人</span><span class="mut">还要约 40 秒</span></div><div class="pb2"><u></u></div></div>
+  </div>
+  <div class="dlg__f"><i class="ic s" data-i="clock"></i>可以关掉这个窗口继续干别的，读完会提醒你<div class="r"><span class="btn">停止</span><span class="btn pri off">读完后自动选中</span></div></div>
+</div></div></div>
+
+<!-- ③ -->
+<div class="cap"><b>③ 我的达人（和本店有过往来的人）</b>
+<ol>
+<li>把申请过样品、合作过、带过货、回复过、出过单的达人自动汇总成名单，不用自己记</li>
+<li>「往来」一列用 5 个小图标表示走到了哪一步：邀约 → 样品 → 视频 → 出单 → 复投；一眼看出谁卡在哪</li>
+<li>快捷分组：比如「寄了样没发视频」可以直接批量私信催，「出过单的」可以一键邀约新品（复投）</li>
+</ol></div>
+<div class="screen"><main>
+  <div class="tabs"><span>总览</span><span class="on"><i class="ic" data-i="user-search"></i>选达人</span><span><i class="ic" data-i="send"></i>邀约与消息</span><span>履约率</span><span>寄样管理</span><span>视频分析</span><span>达人库</span><span>联盟订单</span><span>样品成本</span><span>店铺</span></div>
+  <div class="src">
+    <div><i class="ic" data-i="globe"></i><span><b>达人广场</b><small>TikTok 平台全部达人，实时查询</small></span><span class="n num">4,960,859</span></div>
+    <div class="on"><i class="ic" data-i="user-round-check"></i><span><b>我的达人</b><small>申请过样品、合作过、带过货的</small></span><span class="n num">1,286</span></div>
+    <div><i class="ic" data-i="database"></i><span><b>达人库</b><small>自己存的名单、竞品达人、导入的</small></span><span class="n num">3,412</span></div>
+  </div>
+  <section class="card">
+    <div class="fbox">
+      <div class="frow"><div class="in" style="width:250px"><i class="ic s" data-i="search"></i>搜达人</div>
+        <div class="seg"><span class="on">全部 <em>1,286</em></span><span>申请过样品 <em>842</em></span><span>寄了样没发视频 <em>137</em></span><span>发过视频 <em>311</em></span><span>出过单 <em>98</em></span><span>回复过消息 <em>57</em></span><span>30 天没联系 <em>624</em></span></div>
+        <span class="more" style="margin-left:auto">更多筛选 <i class="ic s" data-i="chevron-down"></i></span></div>
+    </div>
+    <table>
+      <tr><th style="width:44px"><span class="chk"></span></th><th>达人</th><th>往来</th><th class="n">样品</th><th class="n">视频</th><th class="n">带来 GMV</th><th class="n">样品 ROI</th><th>最后往来</th><th>标签</th></tr>
+      <tr><td><span class="chk"></span></td><td><div class="who"><span class="av" style="background:#b45309">C</span><div><b>CTY Vàng Bạc Gia Bảo</b><small>@congtyvangbacgiabao · 75.5万粉</small></div></div></td>
+        <td><span class="journey"><i class="on" data-i="send"></i><s class="on"></s><i class="on" data-i="package"></i><s class="on"></s><i class="on" data-i="video"></i><s class="on"></s><i class="on" data-i="shopping-bag"></i><s class="on"></s><i class="on" data-i="rotate-ccw"></i></span></td>
+        <td class="n num">4</td><td class="n num">6</td><td class="n num g">4,820万₫</td><td class="n num g">12.4×</td><td>12-15 · 出单</td><td><span class="tag">长期合作</span></td></tr>
+      <tr><td><span class="chk"></span></td><td><div class="who"><span class="av" style="background:#7c3aed">I</span><div><b>It's Búnn</b><small>@buns_day · 19.4万粉</small></div></div></td>
+        <td><span class="journey"><i class="on" data-i="send"></i><s class="on"></s><i class="on" data-i="package"></i><s></s><i data-i="video"></i><s></s><i data-i="shopping-bag"></i><s></s><i data-i="rotate-ccw"></i></span></td>
+        <td class="n num">1</td><td class="n num">0</td><td class="n num">—</td><td class="n num">—</td><td><span class="pill pa">到货 9 天没发视频</span></td><td><span class="tag">首饰</span></td></tr>
+      <tr><td><span class="chk"></span></td><td><div class="who"><span class="av" style="background:#0e7c66">U</span><div><b>Uyên Ni shop 1</b><small>@uyen_noi · 13.1万粉</small></div></div></td>
+        <td><span class="journey"><i class="on" data-i="send"></i><s class="on"></s><i class="on" data-i="package"></i><s class="on"></s><i class="on" data-i="video"></i><s></s><i data-i="shopping-bag"></i><s></s><i data-i="rotate-ccw"></i></span></td>
+        <td class="n num">2</td><td class="n num">3</td><td class="n num">0₫</td><td class="n num" style="color:var(--red)">0×</td><td>12-10 · 发视频</td><td><span class="tag">待观察</span></td></tr>
+      <tr><td><span class="chk"></span></td><td><div class="who"><span class="av" style="background:#2563eb">H</span><div><b>Hêu Tràng Tiền</b><small>@gheuu._ · 48万粉</small></div></div></td>
+        <td><span class="journey"><i class="on" data-i="send"></i><s></s><i data-i="package"></i><s></s><i data-i="video"></i><s></s><i data-i="shopping-bag"></i><s></s><i data-i="rotate-ccw"></i></span></td>
+        <td class="n num">0</td><td class="n num">0</td><td class="n num">—</td><td class="n num">—</td><td>12-16 · 私信</td><td></td></tr>
+      <tr><td><span class="chk"></span></td><td><div class="who"><span class="av" style="background:#be185d">E</span><div><b>EM THƯƠNG ĐN 💍</b><small>@thuong.123shop · 4.3万粉</small></div></div></td>
+        <td><span class="journey"><i class="on" data-i="send"></i><s class="on"></s><i class="on" data-i="package"></i><s class="on"></s><i class="on" data-i="video"></i><s class="on"></s><i class="on" data-i="shopping-bag"></i><s></s><i data-i="rotate-ccw"></i></span></td>
+        <td class="n num">3</td><td class="n num">5</td><td class="n num g">1,960万₫</td><td class="n num g">8.1×</td><td>12-14 · 出单</td><td><span class="tag">高转化</span></td></tr>
+    </table>
+  </section>
+  <div class="simi"><i class="ic l" data-i="wand-sparkles"></i><span><b>寄了样没发视频的 137 人</b>：可以一键批量私信提醒（用私信模板「Nhắc video」），或者标记为不再寄样。</span><div class="r"><span class="btn">不再寄样</span><span class="btn pri"><i class="ic" data-i="message-circle"></i>批量提醒</span></div></div>
+</main></div>
+
+<!-- ④ -->
+<div class="cap"><b>④ 指定达人（粘贴名单 / 导入 Excel）</b>
+<ol>
+<li>从别处拿到的达人名单，直接粘贴：账号（@xxx）、主页链接、达人 ID 都认，一行一个或用逗号隔开</li>
+<li>也可以拖进 Excel / CSV，自动找账号那一列</li>
+<li>识别后先给你看结果：找到几个、重复几个、没找到几个（附原因），再决定存进哪个名单，或者直接邀约</li>
+</ol></div>
+<div class="screen" style="height:820px"><div class="mask"><div class="dlg" style="width:820px">
+  <div class="dlg__h"><i class="ic l" data-i="clipboard-paste" style="color:var(--acc)"></i><b>导入指定达人</b><span class="who-mini"><i class="ic s" data-i="store"></i>LUMÉE JEWELRY · VN</span><span class="x"><i class="ic" data-i="x"></i></span></div>
+  <div class="dlg__b">
+    <div class="lab"><b>粘贴名单</b>账号、主页链接、达人 ID 都可以，一行一个</div>
+    <div class="ta">@ngoctram.rv<br>https://www.tiktok.com/@thao.phukien<br>@minhchau.daily, @linhbongtai, @hamy.unbox<br>7494012993756366668<br>@khong_ton_tai_123<br>@ngoctram.rv</div>
+    <div class="drop"><i class="ic" data-i="upload"></i><div><b>或者把 Excel / CSV 拖到这里</b>自动找「账号 / 链接 / ID」那一列</div></div>
+    <div class="sum"><div><small>识别到</small><b class="num">8</b></div><div><small>找到</small><b class="num g">6</b></div><div><small>重复（已去掉）</small><b class="num">1</b></div><div><small>没找到</small><b class="num" style="color:var(--amber)">1</b></div></div>
+    <table class="mini" style="border:1px solid var(--div);border-radius:10px">
+      <tr><th>达人</th><th class="n">粉丝</th><th class="n">近 30 天 GMV</th><th>状态</th></tr>
+      <tr><td><div class="who"><span class="av" style="background:#be185d;width:28px;height:28px;font-size:12px">N</span><b>@ngoctram.rv</b></div></td><td class="n num">86.4K</td><td class="n num">2.31亿₫</td><td><span class="pill pg">找到</span></td></tr>
+      <tr><td><div class="who"><span class="av" style="background:#7c3aed;width:28px;height:28px;font-size:12px">E</span><b>@thuong.123shop</b></div></td><td class="n num">43.2K</td><td class="n num">6,800万₫</td><td><span class="pill pb">找到 · 已在合作</span></td></tr>
+      <tr><td><div class="who"><span class="av" style="background:#475569;width:28px;height:28px;font-size:12px">?</span><b>@khong_ton_tai_123</b></div></td><td class="n mut">—</td><td class="n mut">—</td><td><span class="pill pa">没找到：账号不存在或不在越南</span></td></tr>
+    </table>
+    <div class="row"><span class="lbl">存进名单</span><div class="in sel" style="width:240px;color:var(--sec)">导入 12-17（新建）</div></div>
+  </div>
+  <div class="dlg__f"><i class="ic s" data-i="circle-alert"></i>导入只是存名单，不会发任何东西<div class="r"><span class="btn">只存进达人库</span><span class="btn pri"><i class="ic" data-i="send"></i>存好并去邀约</span></div></div>
+</div></div></div>
+
+<!-- ⑤ -->
+<div class="cap"><b>⑤ 达人库（名单 + 竞品达人 + 相似达人）</b>
+<ol>
+<li>左边是名单：自己建的、导入的；紫色「自动」的名单会按条件自动更新（比如「近 30 天出过单」）</li>
+<li>「竞品达人」：从竞品雷达 / 竞店分析里，把给竞品带货的达人拉进来（标出他带的是哪家竞品）</li>
+<li>「找相似」：选一个出过单的好达人，按类目、粉丝段、受众、带货价位找同类的人</li>
+<li>「来源」一列能看出每个人是从哪来的：达人广场、导入、竞品、相似</li>
+</ol></div>
+<div class="screen"><main>
+  <div class="tabs"><span>总览</span><span class="on"><i class="ic" data-i="user-search"></i>选达人</span><span><i class="ic" data-i="send"></i>邀约与消息</span><span>履约率</span><span>寄样管理</span><span>视频分析</span><span>达人库</span><span>联盟订单</span><span>样品成本</span><span>店铺</span></div>
+  <div class="src">
+    <div><i class="ic" data-i="globe"></i><span><b>达人广场</b><small>TikTok 平台全部达人，实时查询</small></span><span class="n num">4,960,859</span></div>
+    <div><i class="ic" data-i="user-round-check"></i><span><b>我的达人</b><small>申请过样品、合作过、带过货的</small></span><span class="n num">1,286</span></div>
+    <div class="on"><i class="ic" data-i="database"></i><span><b>达人库</b><small>自己存的名单、竞品达人、导入的</small></span><span class="n num">3,412</span></div>
+  </div>
+  <div class="lib">
+    <div class="lists">
+      <div class="h">名单<span><i class="ic s" data-i="plus"></i>新建</span></div>
+      <div class="it"><i class="ic" data-i="list"></i>全部<em>3,412</em></div>
+      <div class="g2">自己的</div>
+      <div class="it"><i class="ic" data-i="star"></i>收藏<em>46</em></div>
+      <div class="it"><i class="ic" data-i="clipboard-paste"></i>导入 12-17<em>6</em></div>
+      <div class="it"><i class="ic" data-i="bookmark"></i>新品耳环候选<em>220</em></div>
+      <div class="g2">自动更新</div>
+      <div class="it"><i class="ic" data-i="trending-up"></i>近 30 天出过单 <span class="auto">自动</span><em>98</em></div>
+      <div class="it"><i class="ic" data-i="trophy"></i>样品 ROI ≥ 5 <span class="auto">自动</span><em>41</em></div>
+      <div class="g2">找来的</div>
+      <div class="it on"><i class="ic" data-i="radar"></i>竞品达人<em>1,873</em></div>
+      <div class="it"><i class="ic" data-i="users-round"></i>相似：@congtyvangbacgiabao<em>312</em></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div class="simi"><i class="ic l" data-i="radar"></i><span><b>竞品达人</b>：来自竞品雷达里 6 家竞品店（Bạc Ý, PNJ Silver …），近 30 天给他们带过货的达人。每天自动更新。</span><div class="r"><span class="btn"><i class="ic" data-i="settings"></i>选竞品</span><span class="btn"><i class="ic" data-i="users-round"></i>找相似</span></div></div>
+      <section class="card">
+        <div class="reshead"><span>共 <b class="num">1,873</b> 人 · 已排除联系过的 <b class="num">214</b></span><div class="rt"><span class="tog on">只看没联系过</span><span class="btn sm"><i class="ic s" data-i="download"></i>导出</span></div></div>
+        <table>
+          <tr><th style="width:44px"><span class="chk"></span></th><th>达人</th><th>来源</th><th>带的竞品</th><th class="n">粉丝</th><th class="n">竞品处 GMV</th><th class="n">综合评分</th><th>和本店</th></tr>
+          <tr><td><span class="chk"></span></td><td><div class="who"><span class="av" style="background:#0e7c66">B</span><div><b>Bé Na Đeo Gì</b><small>@benadeogi · Lv.5</small></div></div></td><td class="srcs"><span class="s2">竞品</span></td><td><span class="tag">Bạc Ý</span><span class="tag">PNJ Silver</span></td><td class="n num">57.3K</td><td class="n num">9,400万₫</td><td><span class="tier"><i class="tA">A</i>86</span></td><td><span class="mut">没联系过</span></td></tr>
+          <tr><td><span class="chk"></span></td><td><div class="who"><span class="av" style="background:#be185d">Q</span><div><b>Quỳnh Anh Mix Đồ</b><small>@quynhanh.mix · Lv.4</small></div></div></td><td class="srcs"><span class="s2">竞品</span><span class="s3">相似</span></td><td><span class="tag">Bạc Ý</span></td><td class="n num">31.0K</td><td class="n num">5,100万₫</td><td><span class="tier"><i class="tA">A</i>81</span></td><td><span class="mut">没联系过</span></td></tr>
+          <tr><td><span class="chk"></span></td><td><div class="who"><span class="av" style="background:#2563eb">T</span><div><b>Trang Trang Đây</b><small>@trangtrang.day · Lv.6</small></div></div></td><td class="srcs"><span class="s2">竞品</span><span class="s1">广场</span></td><td><span class="tag">PNJ Silver</span></td><td class="n num">142K</td><td class="n num">3,800万₫</td><td><span class="tier"><i class="tB">B</i>72</span></td><td><span class="pill pa">已邀约 12-12 · 未回复</span></td></tr>
+          <tr><td><span class="chk"></span></td><td><div class="who"><span class="av" style="background:#b45309">K</span><div><b>Kim Hậu TT</b><small>@kimhautt · Lv.3</small></div></div></td><td class="srcs"><span class="s2">竞品</span><span class="s4">导入</span></td><td><span class="tag">Lili Jewelry</span></td><td class="n num">12.8K</td><td class="n num">2,200万₫</td><td><span class="tier"><i class="tB">B</i>66</span></td><td><span class="mut">没联系过</span></td></tr>
+        </table>
+      </section>
+    </div>
+  </div>
+</main></div>
+
+<!-- ⑥ -->
+<div class="cap"><b>⑥ 导出</b>
+<ol>
+<li>任何列表（达人广场、我的达人、达人库、名单）都能导出 Excel，导出勾选的人或全部筛选结果</li>
+<li>字段自己勾，默认带上 Zalo / 电话 / 邮箱，方便交给运营在 Zalo 上建联</li>
+<li>导出几万人也在后台做，做好提醒你打开文件</li>
+</ol></div>
+<div class="screen" style="height:640px"><div class="mask"><div class="dlg" style="width:780px">
+  <div class="dlg__h"><i class="ic l" data-i="download" style="color:var(--acc)"></i><b>导出达人</b><span class="who-mini"><i class="ic s" data-i="radar"></i>达人库 · 竞品达人</span><span class="x"><i class="ic" data-i="x"></i></span></div>
+  <div class="dlg__b">
+    <div class="lab"><b>导出哪些人</b></div>
+    <div class="opt"><span><i class="radio"></i>勾选的 3 人</span><span><i class="radio on"></i>全部筛选结果（1,659 人）</span></div>
+    <div class="lab"><b>要哪些信息</b><span class="r"><span class="btn ghost sm">全选</span></span></div>
+    <div class="fields">
+      <span><i class="chk on"></i>名字和账号</span><span><i class="chk on"></i>主页链接</span><span><i class="chk on"></i>粉丝</span><span><i class="chk on"></i>类目</span>
+      <span><i class="chk on"></i>近 30 天 GMV</span><span><i class="chk on"></i>销量</span><span><i class="chk"></i>平均播放</span><span><i class="chk"></i>受众</span>
+      <span><i class="chk on"></i>Zalo</span><span><i class="chk on"></i>电话</span><span><i class="chk on"></i>邮箱</span><span><i class="chk on"></i>和本店的往来</span>
+      <span><i class="chk"></i>来源</span><span><i class="chk"></i>标签和备注</span><span><i class="chk"></i>带的竞品</span><span><i class="chk"></i>综合评分</span>
+    </div>
+    <div class="lab"><b>格式</b></div>
+    <div class="opt"><span><i class="radio on"></i>Excel (.xlsx)</span><span><i class="radio"></i>CSV</span></div>
+  </div>
+  <div class="dlg__f"><i class="ic s" data-i="clock"></i>人多的时候在后台导出，做好会提醒你<div class="r"><span class="btn">取消</span><span class="btn pri"><i class="ic" data-i="download"></i>导出 1,659 人</span></div></div>
+</div></div></div>
+
+</body></html>

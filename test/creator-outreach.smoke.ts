@@ -1,0 +1,607 @@
+/** 达人邀约 / 私信：店铺和后台页都是假的，不连平台，不会真的发。 */
+import assert from 'node:assert/strict'
+import { mkdtemp, rm } from 'node:fs/promises'
+import os from 'node:os'
+import path from 'node:path'
+import { configureAppPathRuntime } from '../src/main/lib/paths'
+import { createBody, createdId, findGroup, roomLeft, searchBody } from '../src/main/modules/creator-outreach/invite'
+import { outreachRepo } from '../src/main/modules/creator-outreach/repo'
+import { creatorOutreachService as service, setOutreachDepsForTest } from '../src/main/modules/creator-outreach/service'
+import type { OutreachPage } from '../src/main/modules/creator-outreach/affiliatePage'
+import { applyProductChange, cleanFollow, cleanOutreachSettings, cleanPlan, cleanWindow, estimateSeconds, fillMessage, followDueAt, groupName, groupTab, groupUpdateBody, isStaleGroup, messageProblem, needsFollow, parseGroupList, parsePlatformQuota, planOutreach, platformCap, shortProductName, skipReason, variantFor, windowState } from '../src/shared/creatorOutreach'
+import { fillRoom, fillTarget } from '../src/main/modules/creator-outreach/invite'
+import type { CreatorHubShop } from '../src/shared/creatorHub'
+import { cleanNudge, cleanSampleRules, nextNudgeAt, parseMoneyText, sampleAdvice, sampleVerdict, DEFAULT_SAMPLE_RULES } from '../src/shared/creatorSamples'
+import { reviewBody } from '../src/main/modules/creator-outreach/samples'
+import { creatorHubRepo } from '../src/main/modules/tiktok-creator-hub/repo'
+
+const DAY = 86_400_000
+let now = new Date(2026, 11, 17, 9).getTime()
+const shop = { id: 'shop-a', name: 'Shop A', region: 'VN', shopId: '77', loginState: 'valid' } as CreatorHubShop
+const creators = (count: number, from = 1) => Array.from({ length: count }, (_, index) => ({ creatorId: String(1000 + from + index), handle: `h${from + index}`, nickname: `N${from + index}` }))
+const settle = async (until: () => boolean, ms = 4000) => {
+  const end = Date.now() + ms
+  while (!until()) {
+    if (Date.now() > end) { console.log(JSON.stringify(service.list().map((t) => [t.kind, t.status, t.note, t.counts]))); throw new Error("timeout") }
+    await new Promise((resolve) => setTimeout(resolve, 10))
+  }
+}
+
+function testHelpers() {
+  assert.equal(fillMessage('Chào {name}, {shop} hoa hồng {commission}', { name: 'Lan', shop: 'S', commission: 15 }), 'Chào Lan, S hoa hồng 15%')
+  assert.equal(fillMessage('Hi {name}! {product}', { handle: 'abc' }), 'Hi abc!', 'name falls back to handle; empty vars are dropped')
+  assert.equal(messageProblem('xem https://a.b', 500), 'link')
+  assert.equal(messageProblem('gọi 0912345678 nhé', 500), 'phone')
+  assert.equal(messageProblem('mail a@b.com', 500), 'email')
+  assert.equal(messageProblem('ok', 500), undefined)
+  assert.equal(messageProblem('', 500), 'empty')
+  assert.equal(groupName('Mời', 0, 1), 'Mời')
+  assert.equal(groupName('Mời', 1, 3), 'Mời ②')
+  assert.equal(variantFor('a', ['b', 'c'], 4), 'b')
+  assert.deepEqual(cleanOutreachSettings({ inviteBatch: 500, dailyInvites: -3 }).inviteBatch, 50)
+  assert.equal(cleanOutreachSettings({ dailyInvites: -3 }).dailyInvites, 1)
+  const settings = cleanOutreachSettings({})
+  assert.ok(estimateSeconds('invite', 100, settings) > estimateSeconds('invite', 10, settings))
+
+  assert.equal(skipReason('invite', { creatorId: '1', handle: '', nickname: '', invitedIn90d: true }, undefined, now), 'invited90d')
+  assert.equal(skipReason('invite', { creatorId: '1', handle: '', nickname: '' }, { shopId: 's', creatorId: '1', invitedAt: now - 100 * DAY, messages: 0 }, now), undefined, 'old invites expire after 90 days')
+  assert.equal(skipReason('message', { creatorId: '1', handle: '', nickname: '' }, { shopId: 's', creatorId: '1', messagedAt: now - 2 * DAY, messages: 5 }, now), 'messageLimit')
+  assert.equal(skipReason('message', { creatorId: '1', handle: '', nickname: '', invitedIn90d: true }, undefined, now), undefined, 'DMs ignore past invites')
+
+  const plan = planOutreach({ kind: 'invite', creators: [...creators(3), creators(1)[0], { creatorId: 'bad', handle: '', nickname: '' }, { ...creators(1, 9)[0], blocked: true }], marks: new Map(), busy: new Set([creators(1, 3)[0].creatorId]), leftToday: 1, settings, now })
+  assert.deepEqual(plan.ready.map((item) => item.creatorId), ['1001'])
+  assert.deepEqual(plan.skipped, { duplicate: 2, dailyLimit: 1, blocked: 1 })
+
+  assert.equal(createBody({ name: 'G', message: 'm', endAt: 1, freeSample: true, autoReview: true, products: [], items: [] }).invitation_group.free_sample_rule.is_free_sample_auto_review, true)
+  assert.equal(createBody({ name: 'G', message: 'm', endAt: 1, freeSample: false, autoReview: true, products: [], items: [] }).invitation_group.free_sample_rule.is_free_sample_auto_review, false)
+  const body = createBody({ name: 'G', message: 'm', endAt: 123, freeSample: true, products: [{ productId: '9', title: '', commission: 15 }], items: [{ creatorId: '55' }] })
+  assert.equal(body.invitation_group.product_list[0].target_commission, 1500, '15% is sent as 1500')
+  assert.equal(body.invitation_group.end_time, '123')
+  assert.equal(body.invitation_group.creator_id_list[0].base_info.creator_oec_id, '55')
+  assert.equal(searchBody('G').search_params.query_items[0].key, 'G')
+  assert.deepEqual(findGroup({ invitation_list: [{ id: 1, name: 'x' }, { id: 7, name: 'G', creator_cnt: 4 }] }, 'G'), { id: '7', count: 4 })
+  assert.equal(roomLeft([{ id: '1', name: 'a', count: 45 }]), 5)
+  assert.equal(roomLeft([]), 0)
+  assert.equal(roomLeft([{ id: '', name: 'a', count: 3 }]), 0)
+  assert.equal(createdId({ invitation_group: { id: 9 } }), '9')
+  assert.equal(createdId({ group: { group_id: '8' } }), '8')
+  assert.equal(createdId({}), '')
+}
+
+type Call = { path: string; body: any }
+async function testEngine() {
+  const calls: Call[] = []
+  const sent: Array<{ creatorId: string; text: string }> = []
+  let groupSize = 0
+  let failNext: string | undefined
+  let dmFail: string | undefined
+  let pageOpens = 0
+  let drops = 0
+  const page: OutreachPage = {
+    async api(path, body: any) {
+      calls.push({ path, body })
+      if (failNext) { const error = failNext; failNext = undefined; throw new Error(error) }
+      if (path.endsWith('/quota/connection/check')) return { code: 0, data: { is_pass: true, quota: 99 } }
+      if (path.endsWith('/invitation_group/create')) { groupSize = body.invitation_group.creator_id_list.length; return { code: 0, data: {} } }
+      if (path.endsWith('/invitation_group/search')) return { code: 0, data: { invitation_list: [{ id: '555', name: body.search_params.query_items[0].key, creator_cnt: groupSize }] } }
+      if (path.endsWith('/invitation_group/creators_add')) { groupSize += body.creator_ids.length; return { code: 0, data: { success_cnt: body.creator_ids.length, conflict_cnt: 0, invited_cnt: 0 } } }
+      throw new Error(`unexpected ${path}`)
+    },
+    async sendMessage(creatorId, text) {
+      if (dmFail) { const error = dmFail; dmFail = undefined; throw new Error(error) }
+      sent.push({ creatorId, text })
+    },
+    close() {},
+  }
+  setOutreachDepsForTest({
+    now: () => now,
+    random: () => 0,
+    shops: () => [shop],
+    page: async () => { pageOpens += 1; return page },
+    release: () => undefined,
+    drop: () => { drops += 1 },
+    markLogin: () => undefined,
+  })
+  // 测试里不等：间隔设到最小，假时钟不走真的计时器
+  service.saveSettings({ inviteBatch: 10, inviteGapSeconds: 5, messageGapSeconds: 8, jitterSeconds: 0, dailyInvites: 30, dailyMessages: 5 })
+  const realSetTimeout = global.setTimeout
+  ;(global as any).setTimeout = ((fn: () => void, ms?: number) => realSetTimeout(fn, Math.min(Number(ms) || 0, 5))) as typeof setTimeout
+
+  try {
+    // 邀约：25 人，今天上限 30；先建组（10 人），再往组里加（10 + 5）
+    const plan = service.plan({ shopId: shop.id, kind: 'invite', creators: [...creators(25), { ...creators(1, 40)[0], collaborated: true }] })
+    assert.equal(plan.ready, 25)
+    assert.equal(plan.skipped.collaborated, 1)
+    assert.equal(plan.groups, 1)
+    assert.throws(() => service.create({ shopId: shop.id, kind: 'invite', creators: creators(2), name: 'x', message: 'hi', products: [] }), /PRODUCT_REQUIRED/)
+    assert.throws(() => service.create({ shopId: shop.id, kind: 'invite', creators: creators(2), name: 'x', message: 'zalo.me/123', products: [{ productId: '9', title: '', commission: 10 }] }), /MESSAGE_LINK/)
+    const task = service.create({ shopId: shop.id, kind: 'invite', creators: [...creators(25), { ...creators(1, 40)[0], collaborated: true }], name: 'Mời 12-17', message: 'Shop {shop} mời bạn, hoa hồng {commission}', products: [{ productId: '9', title: 'Nhẫn', commission: 15 }], endAt: now + 30 * DAY })
+    assert.equal(task.counts.queued + task.counts.running, 25)
+    assert.equal(task.counts.skipped, 1)
+    await settle(() => service.list()[0].status === 'done')
+    const done = service.detail(task.id)
+    assert.equal(done.task.counts.done, 25)
+    assert.deepEqual(done.task.groups, [{ id: '555', name: 'Mời 12-17', count: 25 }])
+    const creates = calls.filter((call) => call.path.endsWith('/create'))
+    assert.equal(creates.length, 1)
+    assert.equal(creates[0].body.invitation_group.message, 'Shop Shop A mời bạn, hoa hồng 15%')
+    assert.equal(calls.filter((call) => call.path.endsWith('/creators_add')).length, 2)
+    assert.equal(outreachRepo.usedToday(shop.id, 'invite', new Date(2026, 11, 17).getTime()), 25)
+    assert.ok(pageOpens >= 3, 'the page is taken per batch (kept warm by the pool)')
+
+    // 同一批人再邀约：都在 90 天内，全部跳过
+    assert.equal(service.plan({ shopId: shop.id, kind: 'invite', creators: creators(3) }).ready, 0)
+    assert.throws(() => service.create({ shopId: shop.id, kind: 'invite', creators: creators(3), name: 'x', message: 'hi', products: [{ productId: '9', title: '', commission: 10 }] }), /NOBODY_LEFT/)
+    // 今天还剩 5 个
+    assert.equal(service.plan({ shopId: shop.id, kind: 'invite', creators: creators(8, 100) }).ready, 5)
+
+    // 滑块：这个店暂停，等用户验证完继续
+    now += DAY
+    failNext = 'OUTREACH_VERIFY'
+    const second = service.create({ shopId: shop.id, kind: 'invite', creators: creators(4, 200), name: 'B', message: 'hi', products: [{ productId: '9', title: '', commission: 10 }], endAt: now + 30 * DAY })
+    await settle(() => service.list().find((item) => item.id === second.id)?.status === 'verify')
+    assert.equal(service.detail(second.id).task.counts.queued, 4, 'items go back to the queue')
+    assert.ok(drops >= 1, 'the page is thrown away')
+    service.verified(shop.id)
+    await settle(() => service.list().find((item) => item.id === second.id)?.status === 'done')
+
+    // 私信：一个个发，带名字；平台说发满了就跳过，不算失败
+    dmFail = 'OUTREACH_DM_LIMIT'
+    const dm = service.create({ shopId: shop.id, kind: 'message', creators: creators(3, 300), name: '', message: 'Chào {name}!', variants: ['Hello {name}'] })
+    await settle(() => service.list().find((item) => item.id === dm.id)?.status === 'done')
+    const dmDetail = service.detail(dm.id)
+    assert.equal(dmDetail.task.counts.skipped, 1)
+    assert.equal(dmDetail.task.counts.done, 2)
+    assert.deepEqual(sent.map((item) => item.text), ['Hello N301', 'Chào N302!'], 'variants rotate and names are filled')
+    assert.equal(outreachRepo.marks(shop.id).find((mark) => mark.creatorId === '1301')?.messages, 1)
+
+    // 连着失败 3 次就暂停；重发失败的会重新排队
+    dmFail = 'OUTREACH_DM_NO_CHAT_BUTTON'
+    const failing = service.create({ shopId: shop.id, kind: 'message', creators: creators(4, 400), name: '', message: 'Chào {name}!' })
+    const originalSend = page.sendMessage
+    page.sendMessage = async () => { throw new Error('OUTREACH_DM_NO_CHAT_BUTTON') }
+    await settle(() => service.list().find((item) => item.id === failing.id)?.status === 'paused')
+    const paused = service.detail(failing.id)
+    assert.equal(paused.task.note, 'failures')
+    assert.equal(paused.task.counts.failed, 3)
+    page.sendMessage = originalSend
+    dmFail = undefined
+    service.retryFailed(failing.id)
+    await settle(() => service.list().find((item) => item.id === failing.id)?.status === 'done')
+    const retried = service.detail(failing.id).task
+    assert.equal(retried.counts.done, 3)
+    assert.equal(retried.counts.skipped, 1, 'over the 5-a-day DM limit')
+
+    // 暂停、停止
+    const stopping = service.create({ shopId: shop.id, kind: 'invite', creators: creators(2, 500), name: 'C', message: 'hi', products: [{ productId: '9', title: '', commission: 10 }], endAt: now + 30 * DAY })
+    service.stop(stopping.id)
+    await settle(() => { const counts = service.detail(stopping.id).task.counts; return counts.running === 0 && counts.queued === 0 })
+    assert.equal(service.detail(stopping.id).task.status, 'stopped')
+    assert.equal(service.detail(stopping.id).task.counts.stopped + service.detail(stopping.id).task.counts.done, 2)
+    service.remove(stopping.id)
+    assert.ok(!service.list().some((item) => item.id === stopping.id))
+
+    // 消息页
+    const conversations = service.conversations(shop.id)
+    assert.ok(conversations.some((item) => item.creatorId === '1301' && item.messages[0].text === 'Hello N301'))
+    assert.ok(conversations.some((item) => item.creatorId === '1001' && item.invitedAt))
+  } finally {
+    ;(global as any).setTimeout = realSetTimeout
+  }
+}
+
+/** 平台额度：12-18 在卖家中心实录的 quota/info 返回 */
+function testQuota() {
+  const live = parsePlatformQuota({ code: 0, data: { quota: { quota_type: 3, max_quota: '-1', used_num: '0', is_unlimited: true, is_quota_exempt: true }, limit_rule: { reached_max_follower_cnt: '-1' }, invitation_rate_limit_info: { can_invite: true, reason: 0, effective_group_cnt_limit: 1000, group_cnt_limit_for24: 200, current_group_cnt_for24: 103 } } }, 1)!
+  assert.deepEqual(live.invite, { canInvite: true, groupsLimit: 200, groupsUsed: 103, groupsLeft: 97 })
+  assert.equal(live.message.unlimited, true)
+  assert.equal(live.message.followerCap, undefined)
+  assert.equal(platformCap('invite', live, 10), 970, '97 invitations x 10 people')
+  assert.equal(platformCap('invite', live, 80), 97 * 50, 'at most 50 people per invitation')
+  assert.equal(platformCap('message', live, 10), Infinity)
+  const tight = parsePlatformQuota({ code: 0, data: { quota: { max_quota: '20', used_num: '18' }, limit_rule: { reached_max_follower_cnt: '50000' }, invitation_rate_limit_info: { can_invite: false } } })!
+  assert.equal(tight.message.left, 2)
+  assert.equal(tight.message.followerCap, 50000)
+  assert.equal(platformCap('message', tight, 10), 2)
+  assert.equal(platformCap('invite', tight, 10), 0, 'platform says no invitations')
+  assert.equal(platformCap('invite', null, 10), Infinity, 'no quota read: only our own limit applies')
+  assert.equal(parsePlatformQuota({ code: 1 }), null)
+}
+
+/* ---------------------------------------------------------- 第二期 */
+
+const invitation = (id: string, creators: Array<[string, boolean]>, extra: Record<string, unknown> = {}) => ({
+  id, name: `G${id}`, message: 'm', group_type: 1, start_time: String(now - 20 * DAY), end_time: String(now + 10 * DAY),
+  contacts_info: [{ field: 42, value: '0369', title: '', country_code: 'VN#84' }],
+  free_sample_rule: { has_free_sample: true, is_free_sample_auto_review: false, sample_setting_type: 0 },
+  product_list: [{ product_id: '9', target_commission: 1000, target_ads_commission: 300, title: 'x' }],
+  creator_id_list: creators.map(([cid, accepted]) => ({ base_info: { creator_id: cid, nick_name: 'n' + cid, user_name: 'u' + cid, creator_oec_id: cid }, product_add_cnt: accepted ? 1 : 0, group_creator_status: 0 })),
+  delivery_requirements: { content_option: 1 },
+  ...extra,
+})
+
+function testPhase2Helpers() {
+  // 搜索接口实录的一行
+  const list = parseGroupList({ code: 0, data: { total: 423, invitation_list: [{ id: '77', name: 'A', start_time: String(now - 20 * DAY), end_time: String(now + 3 * DAY), update_time: '1', creator_cnt: 50, creator_added_cnt: 1, creator_posted_cnt: 0, group_status: 1, free_sample_rule: { has_free_sample: true }, product_list: [{ product_id: '9', target_commission: 1500 }], sample_detail: { apply_total: 2, wait_approve_cnt: 1 } }, { id: '78', name: 'B', end_time: String(now - DAY), group_status: 1, creator_cnt: 3 }] } }, 's', new Set(['77']), now)
+  assert.equal(list.total, 423)
+  assert.equal(list.rows[0].accepted, 1)
+  assert.equal(list.rows[0].ours, true)
+  assert.equal(list.rows[0].products[0].commission, 15)
+  assert.equal(list.rows[0].sampleApply, 2)
+  assert.equal(list.rows[1].status, 'ended', 'past end time counts as ended')
+  assert.equal(groupTab(list.rows[0], now), 'ending', 'ends within 7 days')
+  assert.equal(isStaleGroup({ status: 'ongoing', startAt: now - 20 * DAY, accepted: 0 }, now), true)
+  assert.equal(isStaleGroup({ status: 'ongoing', startAt: now - 20 * DAY, accepted: 1 }, now), false)
+
+  const inv = invitation('5', [['1', true], ['2', false], ['3', false]])
+  const plan = cleanPlan(inv, { strategy: 'cleanEnd', minDays: 7, protect: new Set(['3']), now })
+  assert.deepEqual(plan.keep.map((item) => item.creatorId), ['1', '3'], 'accepted and protected stay')
+  assert.deepEqual(plan.remove.map((item) => item.creatorId), ['2'])
+  assert.equal(plan.end, false)
+  assert.equal(cleanPlan(invitation('6', [['2', false]]), { strategy: 'cleanEnd', minDays: 7, protect: new Set(), now }).end, true)
+  assert.equal(cleanPlan(invitation('6', [['2', false]]), { strategy: 'cleanKeep', minDays: 7, protect: new Set(), now }).end, false)
+  assert.equal(cleanPlan(invitation('7', [['2', false]], { start_time: String(now - DAY) }), { strategy: 'cleanEnd', minDays: 7, protect: new Set(), now }).tooNew, true)
+
+  const body = groupUpdateBody(inv, { creators: plan.keep }).invitation
+  assert.equal(body.id, '5')
+  assert.deepEqual(body.creator_id_list.map((item: any) => item.base_info.creator_oec_id), ['1', '3'])
+  assert.deepEqual(body.product_list, [{ product_id: '9', target_commission: 1000, target_ads_commission: 300 }])
+  assert.equal(body.end_time, inv.end_time)
+  assert.deepEqual(body.contacts_info, [{ field: 42, value: '0369', country_code: 'VN#84' }])
+
+  const products = [{ productId: '9', commission: 10 }, { productId: '8', commission: 12 }]
+  assert.deepEqual(applyProductChange(products, { addProducts: [{ productId: '7', title: '', commission: 15 }], removeProductIds: ['8'], commissions: { '9': 20 } }), [{ productId: '9', commission: 20 }, { productId: '7', commission: 15 }])
+  assert.equal(applyProductChange([{ productId: '9', commission: 10 }], { removeProductIds: ['9'] }), null, 'cannot remove the last product')
+
+  // 定时段：越南 GMT+7，2026-12-17 是周四
+  const win = cleanWindow({ from: '9:00', to: '21:00' })!
+  assert.deepEqual(win, { from: '09:00', to: '21:00', weekdays: undefined })
+  assert.equal(cleanWindow({ from: '09:00', to: '09:00' }), undefined)
+  const utc = (h: number, d = 17) => Date.UTC(2026, 11, d, h)
+  assert.deepEqual(windowState(win, utc(1), 7), { open: false, nextAt: utc(2) }, '08:00 local: wait for 09:00')
+  assert.deepEqual(windowState(win, utc(3), 7), { open: true })
+  assert.deepEqual(windowState(win, utc(15), 7), { open: false, nextAt: utc(2, 18) }, '22:00 local: tomorrow 09:00')
+  const weekdays = { ...win, weekdays: true }
+  assert.deepEqual(windowState(weekdays, utc(3, 19), 7), { open: false, nextAt: utc(2, 21) }, 'Saturday waits for Monday')
+  const night = cleanWindow({ from: '20:00', to: '02:00' })!
+  assert.equal(windowState(night, utc(18), 7).open, true, '01:00 local is inside 20:00-02:00')
+
+  const follow = cleanFollow({ days: [3, 40, 9], messages: ['a', 'b', 'c'] })!
+  assert.deepEqual(follow.days, [3, 14], 'at most 2 rounds, days clamped')
+  assert.throws(() => cleanFollow({ days: [3], messages: ['zalo.me/1'] }), /FOLLOW_LINK/)
+  assert.equal(cleanFollow({ days: [3], messages: [''] }), undefined)
+  assert.equal(followDueAt(0, follow, 1), 17 * DAY)
+  assert.equal(needsFollow({ invitedAt: 100, accepted: false, sampled: false }), true)
+  assert.equal(needsFollow({ invitedAt: 100, accepted: true, sampled: false }), false)
+  assert.equal(needsFollow({ invitedAt: 100, accepted: false, sampled: false, messagedAt: 100 + DAY }), false, 'someone messaged after the invite')
+  assert.equal(needsFollow({ invitedAt: 100, accepted: false, sampled: false, messagedAt: 100 + DAY, lastFollowAt: 100 + DAY }), true, 'that message was our own first follow-up')
+
+  assert.equal(shortProductName('$03 Dây chuyền nữ nơ bướm đính đá ngôi sao lấp lánh, thiết kế độc lạ'), 'Dây chuyền nữ nơ bướm đính đá ngôi sao lấp lánh')
+  assert.equal(shortProductName('#10 Bông tai zircon thiết kế vòng nhỏ sang trọng – kiểu dáng độc lạ'), 'Bông tai zircon thiết kế vòng nhỏ sang trọng')
+  assert.equal(shortProductName('Bông tai ngọc trai mix bạc S925 - Phong cách Hàn nhẹ nhàng'), 'Bông tai ngọc trai mix bạc S925')
+  assert.equal(shortProductName('Khuyên tai kẹp hình cánh diều đính zircon thiết kế tối giản thanh lịch cho nữ đi tiệc'), 'Khuyên tai kẹp hình cánh diều đính zircon thiết kế')
+  assert.equal(shortProductName('Bông tai bạc 925'), 'Bông tai bạc 925')
+  assert.equal(fillMessage('Mời {product}!', { product: '$03 Dây chuyền nơ bướm, thiết kế' }), 'Mời Dây chuyền nơ bướm!')
+  assert.equal(fillTarget([{ id: 'a', name: '', count: 50 }, { id: 'b', name: '', count: 47 }]), 1)
+  assert.equal(fillRoom([{ id: 'a', name: '', count: 50 }, { id: 'b', name: '', count: 47 }]), 3)
+  assert.equal(fillRoom([{ id: 'a', name: '', count: 50 }]), 0)
+}
+
+async function testGroupsEngine() {
+  const calls: Call[] = []
+  const groups = new Map<string, any>([
+    ['901', invitation('901', [['11', true], ['12', false], ['13', false]])],
+    ['902', invitation('902', [['21', false], ['22', false]])],
+    ['903', invitation('903', Array.from({ length: 48 }, (_, i) => [String(3000 + i), false] as [string, boolean]), { start_time: String(now - DAY) })],
+  ])
+  const listRow = (inv: any) => ({ id: inv.id, name: inv.name, start_time: inv.start_time, end_time: inv.end_time, creator_cnt: inv.creator_id_list.length, creator_added_cnt: inv.creator_id_list.filter((c: any) => c.product_add_cnt).length, group_status: 1, product_list: inv.product_list })
+  const page: OutreachPage = {
+    async api(path, body: any) {
+      calls.push({ path, body })
+      if (path.endsWith('/invitation_group/search')) {
+        if (body.invitation_group_status === 4) return { code: 0, data: { total: 5823, invitation_list: [] } }
+        return { code: 0, data: { total: groups.size, invitation_list: [...groups.values()].map(listRow) } }
+      }
+      if (path.endsWith('/invitation_group/detail')) return { code: 0, data: { invitation: JSON.parse(JSON.stringify(groups.get(body.invitation_group_id))) } }
+      if (path.endsWith('/invitation_group/update')) {
+        const current = groups.get(body.invitation.id)
+        const keep = new Set(body.invitation.creator_id_list.map((item: any) => item.base_info.creator_oec_id))
+        current.creator_id_list = current.creator_id_list.filter((item: any) => keep.has(item.base_info.creator_oec_id))
+        current.product_list = body.invitation.product_list
+        current.end_time = body.invitation.end_time
+        return { code: 0, data: {} }
+      }
+      if (path.endsWith('/invitation_group/terminate')) { groups.delete(body.invitation_group_id); return { code: 0, data: {} } }
+      if (path.endsWith('/quota/connection/check')) return { code: 0, data: { is_pass: true } }
+      if (path.endsWith('/invitation_group/creators_add')) {
+        const current = groups.get(body.group_id)
+        for (const id of body.creator_ids) current.creator_id_list.push({ base_info: { creator_oec_id: id }, product_add_cnt: 0 })
+        return { code: 0, data: { success_cnt: body.creator_ids.length } }
+      }
+      throw new Error(`unexpected ${path}`)
+    },
+    async sendMessage() {},
+    close() {},
+  }
+  setOutreachDepsForTest({ now: () => now, random: () => 0, shops: () => [shop], page: async () => page, release: () => undefined, drop: () => undefined, markLogin: () => undefined })
+  const realSetTimeout = global.setTimeout
+  ;(global as any).setTimeout = ((fn: () => void, ms?: number) => realSetTimeout(fn, Math.min(Number(ms) || 0, 5))) as typeof setTimeout
+  try {
+    service.groupsSync(shop.id)
+    await settle(() => !service.groupsSummary(shop.id).syncing)
+    const summary = service.groupsSummary(shop.id)
+    assert.equal(summary.counts.ongoing, 3)
+    assert.equal(summary.counts.ended, 5823)
+    assert.equal(summary.stale, 1, '902: 20 days, nobody accepted')
+    assert.equal(service.groupsList({ shopId: shop.id, tab: 'ongoing', acceptedOnly: true }).total, 1)
+    assert.equal(service.groupsList({ shopId: shop.id, tab: 'ongoing', q: 'g902' }).rows[0].id, '902')
+
+    const preview = service.groupsPreview({ shopId: shop.id, op: 'clean', scope: { tab: 'ongoing' }, options: { strategy: 'cleanEnd', minDays: 7 } })
+    assert.deepEqual({ groups: preview.groups, remove: preview.remove, end: preview.endGroups }, { groups: 3, remove: 4, end: 1 }, '903 is too new')
+
+    const clean = service.groupsStart({ shopId: shop.id, op: 'clean', scope: { tab: 'ongoing' }, options: { strategy: 'cleanEnd', minDays: 7 }, name: 'Clean' })
+    await settle(() => service.detail(clean.id).task.status === 'done')
+    const detail = service.detail(clean.id)
+    assert.equal(detail.task.counts.done, 3)
+    assert.deepEqual(detail.items.find((item) => item.creatorId === '901')?.result, { removed: 2, kept: 1 })
+    assert.deepEqual(detail.items.find((item) => item.creatorId === '902')?.result, { removed: 2, kept: 0, ended: true })
+    assert.deepEqual(detail.items.find((item) => item.creatorId === '903')?.result, { removed: 0, kept: 48 })
+    assert.equal(groups.get('901').creator_id_list.length, 1)
+    assert.ok(!groups.has('902'), 'empty group was ended')
+    assert.equal(service.groupsList({ shopId: shop.id, tab: 'ongoing' }).total, 2, 'local list follows the result')
+    assert.ok(!service.conversations(shop.id).some((item) => item.creatorId === '901'), 'group tasks are not conversations')
+
+    // 改商品：加一个、改佣金
+    const products = service.groupsStart({ shopId: shop.id, op: 'products', scope: { groupIds: ['901'] }, options: { addProducts: [{ productId: '7', title: 'x', commission: 15 }], commissions: { '9': 20 } } })
+    await settle(() => service.detail(products.id).task.status === 'done')
+    assert.deepEqual(groups.get('901').product_list.map((item: any) => [item.product_id, item.target_commission]), [['9', 2000], ['7', 1500]])
+    assert.throws(() => service.groupsStart({ shopId: shop.id, op: 'products', scope: { groupIds: ['901'] }, options: {} }), /NOTHING/)
+
+    // 续期：只把到期时间往后推，不建新组、人和商品不变
+    const endBefore = Number(groups.get('901').end_time)
+    const peopleBefore = groups.get('901').creator_id_list.length
+    const renew = service.groupsStart({ shopId: shop.id, op: 'renew', scope: { groupIds: ['901'] }, options: { days: 30 } })
+    await settle(() => service.detail(renew.id).task.status === 'done')
+    assert.equal(Number(groups.get('901').end_time), Math.max(endBefore, now) + 30 * DAY)
+    assert.equal(groups.get('901').creator_id_list.length, peopleBefore)
+    assert.equal(service.detail(renew.id).items[0].result?.endAt, Math.max(endBefore, now) + 30 * DAY)
+    assert.equal(service.groupsList({ shopId: shop.id, tab: 'ongoing', q: 'g901' }).rows[0].endAt, Math.max(endBefore, now) + 30 * DAY)
+    assert.equal(calls.filter((call) => call.path.endsWith('/invitation_group/create')).length, 0, 'renew never creates a group')
+
+    // 补满：903 还能放 2 个
+    const fillPlan = service.fillPlan({ shopId: shop.id, groupIds: ['903'], creators: creators(5, 700) })
+    assert.equal(fillPlan.room, 2)
+    assert.equal(fillPlan.ready, 2)
+    assert.equal(fillPlan.skipped.groupFull, 3)
+    const fill = service.fillStart({ shopId: shop.id, groupIds: ['903'], creators: creators(5, 700), name: 'Fill' })
+    await settle(() => service.detail(fill.id).task.status === 'done')
+    assert.equal(groups.get('903').creator_id_list.length, 50)
+    assert.equal(calls.filter((call) => call.path.endsWith('/invitation_group/create')).length, 0, 'fill never creates a group')
+    assert.equal(service.groupsList({ shopId: shop.id, tab: 'ongoing', notFull: true }).total, 1, '901 has room, 903 is now full')
+
+    // 定时段：不在时段里就等（换一天，私信额度重新算）
+    now += DAY
+    const later = service.create({ shopId: shop.id, kind: 'message', creators: creators(2, 800), name: 'W', message: 'Chào {name}', window: { from: '23:00', to: '23:30' } })
+    await settle(() => service.detail(later.id).task.note === 'window')
+    assert.ok(service.list().find((item) => item.id === later.id)?.nextAt, 'shows when it starts')
+    service.stop(later.id)
+
+    // 自动跟进：3 个人邀约，1 天后 1 个接受了、1 个已经私信过 → 只跟进 1 个
+    groups.clear()
+    let created = 0
+    const originalApi = page.api
+    page.api = async (path, body: any) => {
+      if (path.endsWith('/invitation_group/create')) {
+        created += 1
+        const inv = invitation('950', body.invitation_group.creator_id_list.map((item: any) => [item.base_info.creator_oec_id, false]))
+        groups.set('950', inv)
+        return { code: 0, data: { invitation_group: { id: '950' } } }
+      }
+      return originalApi(path, body)
+    }
+    const invite = service.create({ shopId: shop.id, kind: 'invite', creators: creators(3, 900), name: 'F', message: 'hi', products: [{ productId: '9', title: '', commission: 10 }], endAt: now + 30 * DAY, follow: { days: [1, 2], messages: ['Nhắc {name}', 'Lần cuối {name}'] } })
+    await settle(() => service.detail(invite.id).task.status === 'done')
+    assert.equal(created, 1)
+    await service.checkFollowsNow()
+    assert.equal(service.detail(invite.id).task.followTasks, undefined, 'nothing due yet')
+    groups.get('950').creator_id_list[0].product_add_cnt = 1
+    outreachRepo.markMessaged(shop.id, '1901', now + 3_600_000)
+    now += 2 * DAY
+    await service.checkFollowsNow()
+    const roundId = service.detail(invite.id).task.followTasks?.[0]
+    assert.ok(roundId)
+    await settle(() => service.detail(roundId!).task.status === 'done')
+    const round = service.detail(roundId!)
+    assert.deepEqual(round.items.map((item) => [item.creatorId, item.status, item.skip]), [['1900', 'skipped', 'accepted'], ['1901', 'skipped', 'talked'], ['1902', 'done', undefined]])
+    assert.equal(round.task.followOf?.round, 0)
+    await service.checkFollowsNow()
+    assert.equal(service.detail(roundId!).items.length, 3, 'no duplicates on the next check')
+    now += 3 * DAY
+    await service.checkFollowsNow()
+    const round2 = service.detail(invite.id).task.followTasks?.[1]
+    assert.ok(round2, 'second round for the one we followed')
+    await settle(() => service.detail(round2!).task.status === 'done')
+    assert.deepEqual(service.detail(round2!).items.map((item) => item.creatorId), ['1902'])
+  } finally {
+    ;(global as any).setTimeout = realSetTimeout
+  }
+}
+
+function testSampleHelpers() {
+  assert.equal(parseMoneyText('16.035.248₫'), 16035248)
+  assert.equal(parseMoneyText('$1,234.56'), 1234.56)
+  assert.equal(parseMoneyText('1.234,5 RM'), 1234.5)
+  assert.equal(parseMoneyText('RM 12.5'), 12.5)
+  assert.equal(parseMoneyText(''), undefined)
+  const rules = cleanSampleRules({ followersMin: 1500, gmvMin: 1_000_000, platformRateMin: 0.7, noVideoMax: 2, costManualAbove: 100 })
+  const ctx = { blocked: new Set<string>(), noVideo: new Map<string, number>(), cost: 50 }
+  const ok = { creatorId: '1', followers: 3000, creatorGmvText: '8.200.000₫', platformFulfillmentRate: 0.98 }
+  assert.equal(sampleVerdict(ok, rules, ctx).verdict, 'approve')
+  assert.deepEqual(sampleVerdict({ ...ok, followers: 900 }, rules, ctx).reasons, [{ code: 'followers', value: 900, min: 1500 }])
+  assert.equal(sampleVerdict({ ...ok, creatorGmvText: '0₫' }, rules, ctx).verdict, 'reject')
+  assert.equal(sampleVerdict(ok, rules, { ...ctx, blocked: new Set(['1']) }).reasons[0].code, 'blocked')
+  assert.equal(sampleVerdict(ok, rules, { ...ctx, noVideo: new Map([['1', 2]]) }).reasons[0].code, 'noVideo')
+  assert.equal(sampleVerdict(ok, rules, { ...ctx, cost: 150 }).verdict, 'review', 'expensive samples need a person')
+  assert.equal(sampleVerdict(ok, rules, { ...ctx, cost: undefined }).verdict, 'review', 'unknown cost with a cost cap needs a person')
+  assert.equal(sampleVerdict({ ...ok, canApprove: false }, rules, ctx).verdict, 'review')
+  assert.equal(sampleVerdict({ ...ok, platformFulfillmentRate: undefined }, rules, ctx).verdict, 'approve', 'no platform rate is not a reason')
+  assert.equal(cleanSampleRules({ platformRateMin: 7 }).platformRateMin, 1)
+  assert.equal(cleanSampleRules({ followersMin: null }).followersMin, null)
+  assert.equal(cleanSampleRules({}).enabled, false)
+  assert.deepEqual(reviewBody(['1', '2'], 'approve'), { group_ids: [], apply_ids: ['1', '2'], type: 1, status_type: 10, is_use_cross_regions: false })
+  assert.equal(reviewBody(['1'], 'reject', 3).reject_reason, 3)
+  assert.equal(reviewBody(['1'], 'reject').reject_reason, 1)
+  const nudge = cleanNudge({ days: [5, 0] })
+  assert.equal(nextNudgeAt(0, nudge), 5 * DAY)
+  assert.equal(nextNudgeAt(0, nudge, { count: 1, lastAt: 6 * DAY }), undefined, 'second nudge off')
+  assert.equal(nextNudgeAt(0, cleanNudge({ days: [5, 4] }), { count: 1, lastAt: 6 * DAY }), 10 * DAY)
+  assert.equal(nextNudgeAt(0, cleanNudge({ days: [5, 4] }), { count: 2, lastAt: 10 * DAY }), undefined)
+  const base = { samplesShipped: 3, fulfilled: 3, overdue: 0, gmv: 1000, sampleCost: 100, blocked: false }
+  assert.equal(sampleAdvice(base), 'again')
+  assert.equal(sampleAdvice({ ...base, gmv: 300 }), 'wait', 'ROI under 5x')
+  assert.equal(sampleAdvice({ ...base, gmv: 0 }), 'stop', 'posted 3 times, sold nothing')
+  assert.equal(sampleAdvice({ ...base, fulfilled: 0, overdue: 2, gmv: 0 }), 'stop')
+  assert.equal(sampleAdvice({ ...base, sampleCost: 0 }), 'again', 'no cost recorded: sold something is enough')
+  assert.equal(DEFAULT_SAMPLE_RULES.onFail, 'keep')
+}
+
+async function testSamplesEngine() {
+  const calls: Call[] = []
+  const sent: Array<{ creatorId: string; text: string }> = []
+  // 平台上的待审申请
+  const pending = new Map<string, any>()
+  const apply = (id: string, creator: string, followers: number, gmv = '9.000.000₫', rate = '95%') => ({ apply_deatil: {
+    apply_info: { apply_id: id, curr_status: 10, product_id: '1738', product_title: '#09 Khuyên tai nơ', sku_id: 's1', create_time: String(now - DAY), expired_in: 5 * DAY, can_be_approved: true },
+    creator_info: { creator_id: creator, name: `c${creator}`, nick_name: `C${creator}`, follower_num: String(followers), gmv, fulfillment_rate: rate },
+  } })
+  for (let i = 1; i <= 7; i += 1) pending.set(`a${i}`, apply(`a${i}`, `90${i}`, 5000))
+  pending.set('a8', apply('a8', '908', 300))
+  const page: OutreachPage = {
+    async api(path, body: any, method) {
+      calls.push({ path, body })
+      if (path.endsWith('/sample/group/list')) {
+        const rows = [...pending.values()]
+        const start = (body.cur_page - 1) * body.page_size
+        return { code: 0, agg_info: rows.slice(start, start + body.page_size), has_more: start + body.page_size < rows.length, total_count: rows.length }
+      }
+      if (path.endsWith('/sample/group/action')) {
+        assert.ok(body.apply_ids.length <= 5, 'at most 5 per call')
+        // 真实平台：通过的先变成 11（已通过、在生成样品单）还留在待审列表里；拒绝的直接没了
+        for (const id of body.apply_ids) {
+          if (body.type === 1) pending.get(id).apply_deatil.apply_info.curr_status = 11
+          else pending.delete(id)
+        }
+        return { code: 0, data: {} }
+      }
+      if (path.endsWith('/sample/seller_setting/get')) { assert.equal(method, 'GET'); return { code: 0, data: { auto_approval: { enabled: false } } } }
+      throw new Error(`unexpected ${path}`)
+    },
+    async sendMessage(creatorId, text) { sent.push({ creatorId, text }) },
+    close() {},
+  }
+  setOutreachDepsForTest({ now: () => now, random: () => 0, shops: () => [shop], page: async () => page, release: () => undefined, drop: () => undefined, markLogin: () => undefined })
+  const realSetTimeout = global.setTimeout
+  ;(global as any).setTimeout = ((fn: () => void, ms?: number) => realSetTimeout(fn, Math.min(Number(ms) || 0, 5))) as typeof setTimeout
+  try {
+    // 手动「同步」读待审
+    assert.equal((await service.samplesRefresh(shop.id)).pending, 8)
+    let review = service.samplesReview(shop.id)
+    assert.equal(review.counts.pending, 8)
+    assert.equal(review.counts.reject, 1, 'a8 has 300 followers (default rule 1500)')
+    assert.equal(review.rows.find((row) => row.sample.applyId === 'a8')?.reasons[0].code, 'followers')
+    assert.equal(review.platformAuto, false)
+
+    // 通过 6 个、拒绝 1 个：分成 5 + 1 + 1 三批
+    const task = service.samplesStart({ shopId: shop.id, items: [...['a1', 'a2', 'a3', 'a4', 'a5', 'a6'].map((applyId) => ({ applyId, action: 'approve' as const })), { applyId: 'a8', action: 'reject' as const, reason: 1 as const }, { applyId: 'nope', action: 'approve' as const }] })
+    assert.equal(service.samplesReview(shop.id).rows.find((row) => row.sample.applyId === 'a1')?.queued, 'approve')
+    assert.throws(() => service.samplesStart({ shopId: shop.id, items: [{ applyId: 'a1', action: 'approve' }] }), /OUTREACH_SAMPLE_NOTHING/, 'already queued')
+    await settle(() => service.detail(task.id).task.status === 'done')
+    const actions = calls.filter((call) => call.path.endsWith('/group/action')).map((call: any) => [call.body.type, call.body.apply_ids.length, call.body.reject_reason])
+    assert.deepEqual(actions, [[1, 5, undefined], [1, 1, undefined], [2, 1, 1]])
+    assert.deepEqual(service.detail(task.id).items.map((item) => item.status), ['done', 'done', 'done', 'done', 'done', 'done', 'done'])
+    assert.equal((await service.samplesRefresh(shop.id)).pending, 1, 'approved rows (status 11) are not pending')
+    const local = new Map(creatorHubRepo.listSamples(shop.id).map((sample) => [sample.applyId, sample]))
+    assert.equal(local.get('a1')?.stage, 'ready_to_ship')
+    assert.equal(local.get('a8')?.stage, 'cancelled')
+    assert.equal(local.get('a7')?.stage, 'pending_review')
+    review = service.samplesReview(shop.id)
+    assert.equal(review.approvedToday, 6)
+    assert.equal(review.todo.toShip, 6)
+
+    // 平台没生效（还在待审里）：算失败
+    const stubborn = page.api
+    page.api = async (path, body: any, method) => path.endsWith('/group/action') ? { code: 0, data: {} } : stubborn(path, body, method)
+    const fail = service.samplesStart({ shopId: shop.id, items: [{ applyId: 'a7', action: 'approve' }] })
+    await settle(() => service.detail(fail.id).items.every((item) => item.status === 'failed'))
+    assert.match(String(service.detail(fail.id).items[0].error), /NOT_APPLIED/)
+    page.api = stubborn
+    service.stop(fail.id)
+
+    // 自动审核：每天最多 7 个，今天已经通过 6 个 → 只再通过 1 个；粉丝不够的留给人看
+    pending.set('a9', apply('a9', '909', 8000))
+    pending.set('a10', apply('a10', '910', 200))
+    service.saveSamplesRules(shop.id, { enabled: true, dailyMax: 7 })
+    const preview = service.samplesRulesPreview(shop.id, { dailyMax: 7 })
+    assert.deepEqual([preview.approve, preview.keep], [1, 0], 'locally only a7 is pending; 6 already approved today, cap 7')
+    await service.checkSamplesNow()
+    const auto = service.list(shop.id).find((row) => row.kind === 'samples' && row.auto === 'review')
+    assert.ok(auto, 'auto review task created')
+    await settle(() => service.detail(auto!.id).task.status === 'done')
+    assert.equal(service.detail(auto!.id).items.length, 1)
+    assert.equal(service.samplesReview(shop.id).approvedToday, 7)
+    assert.ok(pending.has('a10'), 'a10 stays for a person (onFail keep)')
+
+    // 催视频：到货 6 天还没发视频
+    creatorHubRepo.upsertSamples([{ ...local.get('a1')!, applyId: 'z1', id: `${shop.id}:z1`, creatorId: '931', creatorHandle: 'c931', creatorNickname: 'Lan', status: 40, stage: 'awaiting_content', stageSince: now - 6 * DAY, productId: '1739', productTitle: '$03 Dây chuyền nữ nơ bướm, thiết kế', syncedAt: now }])
+    let ship = service.samplesShip(shop.id)
+    assert.equal(ship.counts.awaiting, 1)
+    assert.equal(ship.rows.find((row) => row.sample.applyId === 'z1')?.nextNudgeAt, now - DAY)
+    service.saveSamplesRules(shop.id, { enabled: false })
+    service.saveSamplesNudge(shop.id, { enabled: true, days: [5, 5] })
+    await service.checkSamplesNow()
+    const nudgeTask = service.list(shop.id).find((row) => row.kind === 'message' && row.auto === 'nudge')
+    assert.ok(nudgeTask, 'nudge DM task created')
+    await settle(() => service.detail(nudgeTask!.id).task.status === 'done')
+    assert.equal(sent.length, 1)
+    assert.match(sent[0].text, /^Chào Lan! Mẫu Dây chuyền nữ nơ bướm đã tới/)
+    ship = service.samplesShip(shop.id)
+    const z1 = ship.rows.find((row) => row.sample.applyId === 'z1')!
+    assert.equal(z1.nudges, 1)
+    assert.equal(z1.nextNudgeAt, now + 5 * DAY)
+    await service.checkSamplesNow()
+    assert.equal(service.list(shop.id).filter((row) => row.auto === 'nudge').length, 1, 'not again before the next date')
+
+    // 手动催
+    assert.throws(() => service.samplesNudge({ shopId: shop.id, applyIds: ['z1'], message: 'Hi {name}, {product}?' }), /NOBODY_LEFT/, 'messaged today')
+    now += 2 * DAY
+    const manual = service.samplesNudge({ shopId: shop.id, applyIds: ['z1'], message: 'Hi {name}, {product}?' })
+    await settle(() => service.detail(manual[0].id).task.status === 'done')
+    assert.equal(sent[sent.length - 1].text, 'Hi Lan, Dây chuyền nữ nơ bướm?')
+    assert.equal(service.samplesShip(shop.id).rows.find((row) => row.sample.applyId === 'z1')?.nudges, 2)
+    assert.throws(() => service.samplesNudge({ shopId: shop.id, applyIds: ['nope'] }), /OUTREACH_SAMPLE_NOTHING/)
+    // 样品效果
+    assert.ok(Array.isArray(service.samplesEffect(shop.id).rows))
+  } finally {
+    ;(global as any).setTimeout = realSetTimeout
+  }
+}
+
+async function main() {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'creator-outreach-'))
+  configureAppPathRuntime({ dataDir: dir })
+  try {
+    testHelpers()
+    testQuota()
+    testPhase2Helpers()
+    await testEngine()
+    await testGroupsEngine()
+    testSampleHelpers()
+    await testSamplesEngine()
+    console.log('creator-outreach smoke ok')
+  } finally {
+    service.shutdown()
+    await rm(dir, { recursive: true, force: true }).catch(() => undefined)
+  }
+}
+
+void main().then(() => process.exit(0), (error) => { console.error(error); process.exit(1) })

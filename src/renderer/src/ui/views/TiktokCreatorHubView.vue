@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { usePageLoader } from '@/lib/pageCache'
-import { AlertCircle, CheckCircle2, Clapperboard, Info, LayoutDashboard, Package, Percent, Receipt, RefreshCw, Store, UserCog, UserSearch, Users, Wallet } from 'lucide-vue-next'
+import { AlertCircle, CheckCircle2, Clapperboard, Info, LayoutDashboard, Package, Percent, Receipt, RefreshCw, Send, Store, UserCog, UserSearch, Users, Wallet } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import type {
   CreatorHubContact,
@@ -21,12 +21,15 @@ import type {
   CreatorHubVideo,
 } from '../../../../shared/creatorHub'
 import { CREATOR_HUB_DEFAULT_SETTINGS } from '../../../../shared/creatorHub'
+import type { OutreachKind, OutreachMark, OutreachTaskRow } from '../../../../shared/creatorOutreach'
+import ChInviteDialog from './creator-hub/ChInviteDialog.vue'
+import ChOutreachPanel from './creator-hub/ChOutreachPanel.vue'
 import ChActionDialog from './creator-hub/ChActionDialog.vue'
 import ChCookieDialog from './creator-hub/ChCookieDialog.vue'
 import ChCostsPanel from './creator-hub/ChCostsPanel.vue'
 import ChCreatorDetailDialog from './creator-hub/ChCreatorDetailDialog.vue'
 import ChCrmPanel from './creator-hub/ChCrmPanel.vue'
-import ChDiscoverPanel from './creator-hub/ChDiscoverPanel.vue'
+import ChFindPanel from './creator-hub/ChFindPanel.vue'
 import ChFulfillmentPanel from './creator-hub/ChFulfillmentPanel.vue'
 import ChOrdersPanel from './creator-hub/ChOrdersPanel.vue'
 import ChOverviewPanel from './creator-hub/ChOverviewPanel.vue'
@@ -37,10 +40,11 @@ import ChVideosPanel from './creator-hub/ChVideosPanel.vue'
 import ChZaloDialog from './creator-hub/ChZaloDialog.vue'
 import { creatorHubError, loadMoneyRates, type CreatorDetailTarget, type DetailSavePayload } from './creator-hub/creatorHubFormat'
 import './creator-hub/creator-hub.css'
+import './creator-hub/creator-outreach.css'
 
-type Tab = 'overview' | 'discover' | 'fulfillment' | 'samples' | 'videos' | 'creators' | 'orders' | 'costs' | 'shops'
+type Tab = 'overview' | 'discover' | 'outreach' | 'fulfillment' | 'samples' | 'videos' | 'creators' | 'orders' | 'costs' | 'shops'
 type SamplePreset = { stage?: string; fulfillment?: string; token: number } | null
-const TABS: Tab[] = ['overview', 'discover', 'fulfillment', 'samples', 'videos', 'creators', 'orders', 'costs', 'shops']
+const TABS: Tab[] = ['overview', 'discover', 'outreach', 'fulfillment', 'samples', 'videos', 'creators', 'orders', 'costs', 'shops']
 const ALL = 'all'
 const SHOP_KEY = 'creatorHub.currentShop'
 const TAB_KEY = 'creatorHub.tab'
@@ -92,10 +96,16 @@ const zaloBusy = ref(false)
 const toast = ref<{ id: number; text: string; tone: 'info' | 'success' | 'error' } | null>(null)
 let toastTimer: ReturnType<typeof setTimeout> | null = null
 let pollTimer: ReturnType<typeof setInterval> | null = null
+const marks = ref<Record<string, OutreachMark>>({})
+const outreachDialog = ref<{ kind: OutreachKind; shop: CreatorHubShop; rows: CreatorHubPoolRow[] } | null>(null)
+const outreachTick = ref(0)
+let stopOutreachEvents: (() => void) | null = null
+let marksTimer: ReturnType<typeof setTimeout> | null = null
 
 const tabs = computed(() => [
   { key: 'overview' as Tab, icon: LayoutDashboard, label: t('creatorHub.tabs.overview') },
   { key: 'discover' as Tab, icon: UserSearch, label: t('creatorHub.tabs.discover'), count: poolRows.value.length },
+  { key: 'outreach' as Tab, icon: Send, label: t('creatorHub.outreach.tab') },
   { key: 'fulfillment' as Tab, icon: Percent, label: t('creatorHub.tabs.fulfillment') },
   { key: 'samples' as Tab, icon: Package, label: t('creatorHub.tabs.samples'), count: samples.value.length },
   { key: 'videos' as Tab, icon: Clapperboard, label: t('creatorHub.tabs.videos') },
@@ -141,7 +151,7 @@ async function loadTab(value: Tab) {
   const shopId = shopFilter.value
   const key = `creator:${value}:${shopId || ''}`
   if (value === 'overview') await tabLoaders.overview.run(key, () => api.getOverview(shopId), (result) => { overview.value = result })
-  else if (value === 'discover') await tabLoaders.discover.run(key, () => api.listPool(shopId), (rows) => { poolRows.value = rows })
+  else if (value === 'discover') await Promise.all([tabLoaders.discover.run(key, () => api.listPool(shopId), (rows) => { poolRows.value = rows }), loadMarks()])
   else if (value === 'videos') await tabLoaders.videos.run(key, () => api.listVideos(shopId), (rows) => { videos.value = rows })
   else if (value === 'creators') await tabLoaders.creators.run(key, () => api.listCrm(shopId), (rows) => { crmRows.value = rows })
   else if (value === 'orders') await tabLoaders.orders.run(key, () => api.listOrders(shopId), (rows) => { orders.value = rows })
@@ -282,6 +292,9 @@ async function discover(query: Omit<CreatorHubDiscoverQuery, 'shopId'>) {
     await loadShops().catch(() => undefined)
   } finally { searching.value = false }
 }
+async function reloadPool() {
+  try { poolRows.value = await api.listPool(shopFilter.value) } catch (error) { fail(error) }
+}
 async function starPool(ids: string[], starred: boolean) {
   if (!ids.length) return
   try {
@@ -330,6 +343,22 @@ async function fetchContacts(rows: CreatorHubPoolRow[]) {
     notify(t('creatorHub.messages.contactsFetched', total), total.failed ? 'error' : 'success')
     poolRows.value = await api.listPool(shopFilter.value)
   } catch (error) { fail(error) } finally { fetchingContacts.value = false }
+}
+/** 我们发过邀约 / 私信的达人（达人广场「合作情况」用） */
+async function loadMarks() {
+  const list = await api.outreachMarks(shopFilter.value)
+  marks.value = Object.fromEntries(list.map((mark) => [`${mark.shopId}:${mark.creatorId}`, mark]))
+}
+function openOutreach(kind: OutreachKind, rows: CreatorHubPoolRow[]) {
+  const shop = shops.value.find((item) => item.id === rows[0]?.shopId)
+  if (!shop || !rows.length) return
+  if (!templates.value.length) void loadTemplates()
+  outreachDialog.value = { kind, shop, rows }
+}
+function onOutreachCreated(task: OutreachTaskRow) {
+  outreachDialog.value = null
+  notify(t('creatorHub.outreach.created', { count: task.counts.queued }), 'success')
+  tab.value = 'outreach'
 }
 async function loadTemplates() {
   try { templates.value = await api.listTemplates() } catch (error) { fail(error) }
@@ -403,10 +432,22 @@ function goFromOverview(target: 'samples-review' | 'samples-overdue' | 'costs' |
 }
 
 onMounted(() => {
-  void refreshAll().then(pollProgress)
+  stopOutreachEvents = api.onOutreachChanged(() => {
+    outreachTick.value += 1
+    // 发出去的人在达人广场上标出来；攒一下再读，别一直读
+    if (tab.value === 'discover' && !marksTimer) marksTimer = setTimeout(() => { marksTimer = null; void loadMarks().catch(() => undefined) }, 2000)
+  })
+  void refreshAll().then(() => {
+    // 提前打开选中店铺的隐藏后台页，点进「选达人 · 达人广场」时第一页能快几秒（只读）
+    const shop = selectedShop.value
+    if (shop && shop.loginState === 'valid' && tab.value !== 'discover') void api.marketWarm(shop.id).catch(() => undefined)
+    return pollProgress()
+  })
   pollTimer = setInterval(() => { if (anyRunning.value) void pollProgress().catch(() => undefined) }, 1500)
 })
 onBeforeUnmount(() => {
+  stopOutreachEvents?.()
+  if (marksTimer) clearTimeout(marksTimer)
   if (pollTimer) clearInterval(pollTimer)
   if (toastTimer) clearTimeout(toastTimer)
 })
@@ -449,24 +490,47 @@ onBeforeUnmount(() => {
     </div>
 
     <ChOverviewPanel v-if="tab === 'overview'" :overview="overview" :shops="currentShop === ALL ? shops : shops.filter((item) => item.id === currentShop)" :show-shops="showShopColumn" @go="goFromOverview" />
-    <ChDiscoverPanel
+    <ChFindPanel
       v-else-if="tab === 'discover'"
-      :rows="poolRows"
+      :pool-rows="poolRows"
       :shops="shops"
       :show-shop="showShopColumn"
       :selected-shop="selectedShop"
       :searching="searching"
       :fetching-contacts="fetchingContacts"
-      @search="discover"
+      :marks="marks"
+      :shop-filter="shopFilter"
+      :tick="outreachTick"
+      @invite="(rows) => openOutreach('invite', rows)"
+      @message="(rows) => openOutreach('message', rows)"
       @fetch-contacts="fetchContacts"
       @zalo="(row) => openZalo({ shopId: row.shopId, creatorId: row.creatorId, handle: row.handle, nickname: row.nickname, avatar: row.avatar, followers: row.followers }, row.contact)"
       @star="starPool"
       @remove="removePool"
       @copied="(count) => notify(t('creatorHub.messages.handlesCopied', { count }), 'success')"
-      @detail="(row) => openDetail({ shopId: row.shopId, creatorId: row.creatorId, handle: row.handle, nickname: row.nickname, avatar: row.avatar })"
+      @detail="openDetail"
+      @notify="notify"
+      @reload-pool="reloadPool"
     />
+    <ChOutreachPanel v-else-if="tab === 'outreach'" :shops="shops" :shop-id="shopFilter" :show-shop="showShopColumn" :tick="outreachTick" @notify="notify" @go-discover="tab = 'discover'" />
     <ChFulfillmentPanel v-else-if="tab === 'fulfillment'" :report="report" :shops="shops" :show-shop="showShopColumn" :saving-settings="savingSettings" @save-settings="saveSettings" />
-    <ChSamplesPanel v-else-if="tab === 'samples'" :samples="samples" :costs="costs" :settings="settings" :shops="shops" :show-shop="showShopColumn" :preset="samplePreset" @save-cost="saveSampleCost" @open="openBackend" />
+    <ChSamplesPanel
+      v-else-if="tab === 'samples'"
+      :samples="samples"
+      :costs="costs"
+      :settings="settings"
+      :shops="shops"
+      :show-shop="showShopColumn"
+      :preset="samplePreset"
+      :shop-id="shopFilter"
+      :tick="outreachTick"
+      @save-cost="saveSampleCost"
+      @open="openBackend"
+      @notify="notify"
+      @go-tasks="tab = 'outreach'"
+      @go-costs="goFromOverview('costs')"
+      @reload="loadData().catch(fail)"
+    />
     <ChVideosPanel v-else-if="tab === 'videos'" :videos="videos" :shops="shops" :show-shop="showShopColumn" />
     <ChCrmPanel
       v-else-if="tab === 'creators'"
@@ -528,6 +592,14 @@ onBeforeUnmount(() => {
       @star="(id, starred) => starPool([id], starred)"
       @zalo="zaloFromDetail"
       @open-backend="openCreatorBackend"
+    />
+    <ChInviteDialog
+      :kind="outreachDialog?.kind || null"
+      :shop="outreachDialog?.shop || null"
+      :rows="outreachDialog?.rows || []"
+      :templates="templates"
+      @close="outreachDialog = null"
+      @created="onOutreachCreated"
     />
     <ChZaloDialog
       :target="zaloTarget"

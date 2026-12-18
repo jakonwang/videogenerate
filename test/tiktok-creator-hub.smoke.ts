@@ -8,10 +8,15 @@ import type { CreatorHubCreatorPerf, CreatorHubOrder, CreatorHubProductCost, Cre
 import { analyticsWindow, creatorListBody, orderListBody, parseCreatorPage, parseOrderPage, parseVideoPage, videoListBody } from '../src/main/modules/tiktok-creator-hub/analyticsParser'
 import { buildCrm, buildOverview, creatorScore, linkVideosToSamples, orderSummary, tierOf } from '../src/shared/creatorHubAnalytics'
 import { readdir } from 'node:fs/promises'
-import { discoverBody, parseDiscoverPage, parseProfile, profileBody } from '../src/main/modules/tiktok-creator-hub/discoverParser'
+import { discoverBody, parseCategoryTree, marketBody, parseDiscoverPage, parseProfile, profileBody } from '../src/main/modules/tiktok-creator-hub/discoverParser'
+import { creatorSheetContent, creatorTokensFromFile } from '../src/main/modules/tiktok-creator-hub/creatorSheet'
+import { creatorsFromCaptures } from '../src/main/modules/tiktok-creator-hub/competitor'
+import * as XLSX from 'xlsx'
+import { buildMyCreators, similarQuery, excludeReason, inMySegment, parseCreatorTokens, tokensTextFromTable } from '../src/shared/creatorHubFind'
 import { applyContactInput, extractContacts, mergeBioContact, normalizeVnPhone, renderTemplate, zaloLink, zaloNumber } from '../src/shared/creatorHubContacts'
 import { bucketLowerBound, buildPool, logScale, poolScore } from '../src/shared/creatorHubDiscovery'
 import { CREATOR_HUB_DEFAULT_SETTINGS } from '../src/shared/creatorHub'
+import { backendOf, backendUrl, otherBackend, sellerOrigin } from '../src/main/modules/tiktok-creator-hub/backend'
 
 const DAY = 86_400_000
 const NOW = Date.UTC(2026, 10, 15)
@@ -309,6 +314,10 @@ function testDiscovery() {
     algorithm: 1,
   })
   assert.deepEqual(discoverBody({ shopId: 's1' }).filter_params, {})
+  // 有类目树时一级类目展开成「一级 + 二级」成对（平台只认成对的）
+  const tree = parseCategoryTree({ options: { 2: { option_list: [{ id: '953224', option_children: [{ id: '961800' }, { id: '964488' }] }, { id: 'bad' }] } } })
+  assert.deepEqual(tree, { '953224': ['961800', '964488'] })
+  assert.deepEqual(discoverBody({ shopId: 's1', categoryIds: ['953224', '605248'] }, { page: 0 }, tree).filter_params.category_list, [{ string_list: ['953224', '961800'] }, { string_list: ['953224', '964488'] }, { string_list: ['605248'] }])
 
   const wrap = (value: unknown) => ({ value, is_authorized: true, status: 0 })
   const page = parseDiscoverPage({
@@ -412,6 +421,103 @@ async function run() {
   testAnalyticsParsers()
   testAnalytics()
   await testLocales()
+  // 联盟中心 / 卖家中心两个后台
+  {
+    const shop = { id: 's1', region: 'vn', shopId: '7495886406403393880' }
+    assert.equal(sellerOrigin('VN'), 'https://seller-vn.tiktok.com')
+    assert.equal(sellerOrigin('GB'), 'https://seller-uk.tiktok.com')
+    assert.equal(otherBackend('affiliate'), 'seller')
+    assert.equal(backendUrl(shop, 'affiliate/creator/detail?cid=123', 'seller'), 'https://seller-vn.tiktok.com/affiliate/creator/detail?cid=123&shop_region=VN&shop_id=7495886406403393880')
+    assert.equal(backendUrl(shop, '/affiliate/creator', 'affiliate'), 'https://affiliate.tiktok.com/affiliate/creator?shop_region=VN&shop_id=7495886406403393880')
+    assert.equal(backendOf('https://affiliate.tiktok.com/affiliate/creator?x=1'), 'affiliate')
+    assert.equal(backendOf('https://seller-vn.tiktok.com/affiliate/platform/homepage'), 'seller')
+    assert.equal(backendOf('https://seller-vn.tiktok.com/homepage'), null)
+    assert.equal(backendOf('https://seller-vn.tiktok.com/account/login?redirect=/affiliate'), null)
+    assert.equal(backendOf('https://affiliate.tiktok.com/errorpage'), null)
+    assert.equal(backendOf('https://evil.com/affiliate/creator'), null)
+    assert.equal(backendOf(''), null)
+  }
+  // ===== 第一期「找人」 =====
+  {
+    const body = marketBody({ shopId: 's', keyword: ' nhẫn ', sort: 'units', gender: 'female', ageGroups: [2, 9, 2], avgViewsMin: 5000, engagementMin: 3, contentType: 'video', gmvGroups: [2] }, { page: 2, searchKey: 'k', nextItemCursor: 'c' } as never) as Record<string, any>
+    assert.equal(body.algorithm, 20, 'units sort = algorithm 20')
+    assert.deepEqual(body.filter_params.follower_age_groups, [2])
+    assert.deepEqual(body.filter_params.gender_filter, { gender: 3, percentage: 5000 })
+    assert.deepEqual(body.filter_params.video_avg_views, { left_bound: 5000, right_bound: -1 })
+    assert.deepEqual(body.filter_params.video_avg_engagement, { left_bound: 300, right_bound: -1 })
+    assert.equal(body.filter_params.content_label, 1)
+    assert.equal(marketBody({ shopId: 's' }).algorithm, 18, 'default sort is GMV')
+    assert.equal(marketBody({ shopId: 's', sort: 'relevance' }).algorithm, 1)
+    assert.equal((marketBody({ shopId: 's' }) as Record<string, any>).filter_params.gender_filter, undefined)
+
+    const base = { invitedIn90d: false, collaborated: false, ourSamples: 0, blocked: false, blockedByShop: false }
+    const rules = { contactedDays: 30, platformInvited: true, connected: true, blocked: true }
+    assert.equal(excludeReason(base, undefined, rules, NOW), null)
+    assert.equal(excludeReason({ ...base, invitedIn90d: true }, undefined, rules, NOW), 'platformInvited')
+    assert.equal(excludeReason({ ...base, invitedIn90d: true }, undefined, { ...rules, platformInvited: false }, NOW), null)
+    assert.equal(excludeReason(base, { shopId: 's', creatorId: 'c', messagedAt: NOW - 10 * DAY, messages: 1 }, rules, NOW), 'contacted')
+    assert.equal(excludeReason(base, { shopId: 's', creatorId: 'c', messagedAt: NOW - 10 * DAY, messages: 1 }, { ...rules, contactedDays: 7 }, NOW), null)
+    assert.equal(excludeReason({ ...base, ourSamples: 2 }, undefined, rules, NOW), 'connected')
+    assert.equal(excludeReason({ ...base, blockedByShop: true, ourSamples: 2 }, undefined, rules, NOW), 'blocked')
+    assert.equal(excludeReason({ ...base, collaborated: true }, undefined, { ...rules, connected: false }, NOW), null)
+
+    const parsed = parseCreatorTokens('@NgocTram.rv\nhttps://www.tiktok.com/@thao.phukien?lang=vi\n@minhchau.daily, @linhbongtai，@ngoctram.rv\n7494012993756366668\n???\n12345')
+    assert.deepEqual(parsed.tokens.map((item) => `${item.kind}:${item.value}`), ['handle:ngoctram.rv', 'handle:thao.phukien', 'handle:minhchau.daily', 'handle:linhbongtai', 'id:7494012993756366668'])
+    assert.equal(parsed.duplicates, 1)
+    assert.deepEqual(parsed.invalid, ['???', '12345'])
+
+    assert.equal(tokensTextFromTable([['Tên', 'Link'], ['A', 'https://www.tiktok.com/@aa.bb'], ['B', '@cc_dd']]), 'https://www.tiktok.com/@aa.bb\n@cc_dd')
+    assert.equal(tokensTextFromTable([['name', 'username'], ['A', 'aa.bb'], ['B', 'cc']]), 'aa.bb\ncc')
+    assert.equal(tokensTextFromTable([['x'], ['y']]), '')
+
+    // 导出写出来的 xlsx / csv 能读回来，数字和越南文不乱；导出的文件再拿来导入能认出账号
+    const exportInput = { fileName: 'x', header: ['名字和账号', '主页链接', '粉丝'], rows: [['Ngọc Trâm (@ngoctram.rv)', 'https://www.tiktok.com/@ngoctram.rv', 86400], ['Thảo (@thao.phukien)', 'https://www.tiktok.com/@thao.phukien', 42100]] }
+    const xlsx = creatorSheetContent({ ...exportInput, format: 'xlsx' })
+    assert.equal(xlsx.count, 2)
+    const back = XLSX.utils.sheet_to_json<unknown[]>(XLSX.read(xlsx.data, { type: 'buffer' }).Sheets.Creators, { header: 1 })
+    assert.deepEqual(back[1], exportInput.rows[0])
+    const csv = creatorSheetContent({ ...exportInput, format: 'csv' })
+    assert.equal(csv.data.subarray(0, 3).toString('hex'), 'efbbbf', 'CSV starts with a BOM')
+    assert.ok(csv.data.toString('utf8').includes('Ngọc Trâm'))
+    for (const [name, data] of [['a.xlsx', xlsx.data], ['a.csv', csv.data]] as const) {
+      const text = creatorTokensFromFile(name, new Uint8Array(data))
+      assert.deepEqual(parseCreatorTokens(text).tokens.map((item) => item.value), ['ngoctram.rv', 'thao.phukien'], name)
+    }
+    assert.throws(() => creatorTokensFromFile('a.xlsx', new Uint8Array()), /IMPORT_FILE_BAD/)
+    assert.throws(() => creatorTokensFromFile('a.csv', new TextEncoder().encode('a,b\n1,2')), /IMPORT_FILE_NO_COLUMN/)
+    // 找相似：同类目（按名字对上平台类目 ID）、粉丝一半到两倍、受众六成以上同一性别才加性别
+    const like = similarQuery({ followers: 86_400, categories: ['Jewelry Accessories & Derivatives', '不认识的类目'], topGender: { key: 'Female', share: 0.82 } })
+    assert.deepEqual(like.categoryIds, ['953224'])
+    assert.equal(like.followersMin, 43_200)
+    assert.equal(like.followersMax, 172_800)
+    assert.equal(like.gender, 'female')
+    assert.equal(similarQuery({ followers: 5000, topGender: { key: 'Female', share: 0.51 } }).gender, undefined)
+    assert.deepEqual(similarQuery({}), {})
+    // 竞品达人：店铺达人榜 + 爆款带货达人合并去重，按销量排；没账号的跳过
+    const rivals = creatorsFromCaptures([
+      { name: 'author', data: { list: [{ unique_id: 'Decoco.Accessories', nickname: 'De Coco', follower_count: 335741, sold_count: 7905 }, { unique_id: '', nickname: 'x' }] } },
+      { name: 'product.author', data: { list: [{ unique_id: 'decoco.accessories', sold_count: 11112 }, { unique_id: 'pth.0735', nickname: 'P', follower_count: 766, sold_count: 20 }] } },
+      { name: 'goods', data: { list: [{ unique_id: 'not.a.creator' }] } },
+    ])
+    assert.deepEqual(rivals.map((item) => [item.handle, item.sold]), [['decoco.accessories', 11112], ['pth.0735', 20]])
+    const crmRow = (key: string, extra: Record<string, unknown>) => ({ key, shopId: 's', creatorId: key.split(':')[1], creatorHandle: key, creatorNickname: key, followers: 1, gmv: 0, commission: 0, orders: 0, videos: 0, lives: 0, samplesShipped: 0, fulfilled: 0, overdue: 0, sampleCost: 0, score: 50, tier: 'B' as const, tags: [], blocked: false, ...extra })
+    const my = buildMyCreators([
+      crmRow('s:a', { samplesShipped: 1, lastAppliedAt: NOW - 3 * DAY }),
+      crmRow('s:b', { samplesShipped: 2, videos: 3, orders: 4, gmv: 100, lastAppliedAt: NOW - 40 * DAY }),
+    ], { 's:c': { shopId: 's', creatorId: 'c', invitedAt: NOW - DAY, messages: 0 } }, new Set(['s:b']), NOW)
+    assert.deepEqual(my.map((row) => row.key), ['s:c', 's:a', 's:b'], 'most recent contact first')
+    const byKey = Object.fromEntries(my.map((row) => [row.key, row]))
+    assert.equal(byKey['s:a'].waitingVideo, true)
+    assert.deepEqual(byKey['s:b'].journey, { invited: true, sample: true, video: true, order: true, repeat: true })
+    assert.deepEqual(byKey['s:c'].journey, { invited: true, sample: false, video: false, order: false, repeat: false })
+    assert.equal(byKey['s:c'].lastKind, 'invite')
+    assert.equal(inMySegment(byKey['s:a'], 'noVideo', NOW), true)
+    assert.equal(inMySegment(byKey['s:b'], 'replied', NOW), true)
+    assert.equal(inMySegment(byKey['s:b'], 'quiet', NOW), true)
+    assert.equal(inMySegment({ ...byKey['s:b'], hasContact: true }, 'contact', NOW), true)
+    assert.equal(inMySegment(byKey['s:b'], 'contact', NOW), false)
+    assert.equal(inMySegment(byKey['s:a'], 'quiet', NOW), false)
+  }
   console.log('tiktok-creator-hub smoke: ok')
 }
 

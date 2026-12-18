@@ -1,37 +1,54 @@
 import { BrowserWindow, session, type WebContents } from 'electron'
 import type { ElectronCookieDetails } from './cookies'
+import { backendOf, backendUrl, isAffiliatePage, otherBackend, type Backend, type ShopTarget } from './backend'
+export { backendOf, isAffiliatePage, otherBackend, sellerOrigin, type Backend, type ShopTarget } from './backend'
 
 export const CREATOR_HUB_PARTITION_PREFIX = 'persist:tiktok-creator-hub-'
-const AFFILIATE_ORIGIN = 'https://affiliate.tiktok.com'
 // Plain Chrome UA that matches the embedded Chromium version, so it agrees with the Sec-CH-UA client hints.
-const USER_AGENT = `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${(process.versions.chrome || '132.0.0.0').split('.')[0]}.0.0.0 Safari/537.36`
+export const USER_AGENT = `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${(process.versions.chrome || '132.0.0.0').split('.')[0]}.0.0.0 Safari/537.36`
 const COOKIE_DOMAINS = ['tiktok.com', 'tiktokshop.com', 'tiktokglobalshop.com', 'tiktok-shops.com']
-
-export type ShopTarget = { id: string; region: string; shopId?: string }
 
 export function partitionFor(id: string) {
   return `${CREATOR_HUB_PARTITION_PREFIX}${id.replace(/[^a-zA-Z0-9._-]/g, '_')}`
 }
 
-export function affiliateUrl(target: ShopTarget, path = 'affiliate/platform/homepage') {
-  // The path may carry its own query (e.g. `affiliate/creator/detail?cid=...`).
-  const [pathname, query = ''] = path.replace(/^\/+/, '').split('?')
-  const params = new URLSearchParams(query)
-  params.set('shop_region', (target.region || 'VN').toUpperCase())
-  if (target.shopId) params.set('shop_id', target.shopId)
-  return `${AFFILIATE_ORIGIN}/${pathname}?${params.toString()}`
+/** 每个店用过能用的后台，下次先试它 */
+const workingBackend = new Map<string, Backend>()
+
+export function backendFor(target: ShopTarget): Backend {
+  // KM_CREATOR_HUB_BACKEND=seller：排查用，强制先走卖家中心
+  if (process.env.KM_CREATOR_HUB_BACKEND === 'seller') return 'seller'
+  return workingBackend.get(target.id) || 'affiliate'
 }
 
-function isAffiliatePage(url: string) {
-  try {
-    const parsed = new URL(url)
-    return parsed.host === 'affiliate.tiktok.com' && !/login|errorpage/i.test(parsed.pathname)
-  } catch {
-    return false
+let backendListener: ((id: string, backend: Backend) => void) | undefined
+
+/** 店铺保存过的后台（启动时由店铺记录灌进来） */
+export function setKnownBackend(id: string, backend: Backend | undefined) {
+  if (backend && !workingBackend.has(id)) workingBackend.set(id, backend)
+}
+
+/** 换后台时通知（店铺页要显示当前走的是哪边） */
+export function onBackendFound(listener: (id: string, backend: Backend) => void) {
+  backendListener = listener
+}
+
+export function rememberBackend(target: ShopTarget, url: string) {
+  const backend = backendOf(url)
+  if (backend && workingBackend.get(target.id) !== backend) {
+    workingBackend.set(target.id, backend)
+    console.log('[creator-hub] backend', { shop: target.id, backend })
+    try { backendListener?.(target.id, backend) } catch { /* 记录失败不影响当前操作 */ }
   }
+  return backend
+}
+
+export function affiliateUrl(target: ShopTarget, path = 'affiliate/platform/homepage', backend = backendFor(target)) {
+  return backendUrl(target, path, backend)
 }
 
 export async function replaceCookies(id: string, cookies: ElectronCookieDetails[]) {
+  closeKept(id)
   const ses = session.fromPartition(partitionFor(id))
   const existing = await ses.cookies.get({})
   for (const cookie of existing) {
@@ -54,6 +71,7 @@ export async function replaceCookies(id: string, cookies: ElectronCookieDetails[
 }
 
 export async function clearShopSession(id: string) {
+  closeKept(id)
   await session.fromPartition(partitionFor(id)).clearStorageData().catch(() => undefined)
 }
 
@@ -68,17 +86,107 @@ export async function withAffiliatePage<T>(target: ShopTarget, path: string, tas
   window.webContents.setUserAgent(USER_AGENT)
   window.webContents.setAudioMuted(true)
   try {
-    await window.loadURL(affiliateUrl(target, path)).catch(() => undefined)
-    // Let the page's own request SDK initialise before issuing API calls.
-    await new Promise((resolve) => setTimeout(resolve, 1500))
-    const finalUrl = window.webContents.getURL()
-    const landed = (() => { try { const url = new URL(finalUrl); return `${url.host}${url.pathname}` } catch { return finalUrl || 'blank' } })()
-    console.log('[creator-hub] page loaded', { requested: path, landed })
-    if (!isAffiliatePage(finalUrl)) throw new Error(`CREATOR_HUB_LOGIN_EXPIRED:redirect ${landed}`)
-    return await task(window.webContents)
+    // 先试上次能用的后台，不行再试另一个（联盟中心关了或这个店还没迁过去）
+    let landed = ''
+    const first = backendFor(target)
+    for (const backend of [first, otherBackend(first)]) {
+      await window.loadURL(affiliateUrl(target, path, backend)).catch(() => undefined)
+      // Let the page's own request SDK initialise before issuing API calls.
+      await new Promise((resolve) => setTimeout(resolve, 1500))
+      const finalUrl = window.webContents.getURL()
+      landed = (() => { try { const url = new URL(finalUrl); return `${url.host}${url.pathname}` } catch { return finalUrl || 'blank' } })()
+      console.log('[creator-hub] page loaded', { requested: path, backend, landed })
+      if (rememberBackend(target, finalUrl)) return await task(window.webContents)
+    }
+    throw new Error(`CREATOR_HUB_LOGIN_EXPIRED:redirect ${landed}`)
   } finally {
     if (!window.isDestroyed()) window.destroy()
   }
+}
+
+/**
+ * 常驻的隐藏后台页（每个店一个）：达人广场翻页、快速选人、导入时一直用它，不用每次重开（开一次要好几秒）。
+ * 同一个店的任务排队一个个跑；3 分钟没用就关掉。
+ */
+type KeptPage = { window: BrowserWindow; idle?: ReturnType<typeof setTimeout> }
+const keptPages = new Map<string, KeptPage>()
+const keptQueues = new Map<string, Promise<unknown>>()
+const KEPT_IDLE_MS = 3 * 60_000
+
+function closeKept(id: string) {
+  const kept = keptPages.get(id)
+  keptPages.delete(id)
+  if (kept?.idle) clearTimeout(kept.idle)
+  if (kept && !kept.window.isDestroyed()) kept.window.destroy()
+}
+
+async function openKept(target: ShopTarget): Promise<BrowserWindow> {
+  const window = new BrowserWindow({
+    show: false,
+    width: 1280,
+    height: 860,
+    webPreferences: { partition: partitionFor(target.id), contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false },
+  })
+  window.webContents.setUserAgent(USER_AGENT)
+  window.webContents.setAudioMuted(true)
+  window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+  let landed = ''
+  const first = backendFor(target)
+  for (const backend of [first, otherBackend(first)]) {
+    // 只要页面骨架好了就能发接口请求，不用等卖家中心整页加载完（整页要 10 秒以上）
+    const startedAt = Date.now()
+    const ready = new Promise<void>((resolve) => {
+      // did-navigate：主页面的跳转（含服务器重定向）已经落地，地址是最终地址，页面里已经能跑脚本
+      const failed = (_event: unknown, code: number, _description: string, _url: string, isMainFrame: boolean) => { if (isMainFrame && code !== -3) done() }
+      const done = () => { clearTimeout(timer); window.webContents.off('did-navigate', done); window.webContents.off('did-fail-load', failed); resolve() }
+      const timer = setTimeout(done, 20_000)
+      window.webContents.on('did-navigate', done)
+      window.webContents.on('did-fail-load', failed)
+    })
+    void window.loadURL(affiliateUrl(target, 'affiliate/creator', backend)).catch(() => undefined)
+    await ready
+    await new Promise((resolve) => setTimeout(resolve, 1200))
+    if (window.isDestroyed()) throw new Error('CREATOR_HUB_PAGE_CLOSED')
+    console.log('[creator-hub] kept page opened', { backend, ms: Date.now() - startedAt, url: window.webContents.getURL().split('?')[0] })
+    const finalUrl = window.webContents.getURL()
+    landed = (() => { try { const url = new URL(finalUrl); return `${url.host}${url.pathname}` } catch { return finalUrl || 'blank' } })()
+    if (rememberBackend(target, finalUrl)) return window
+  }
+  window.destroy()
+  throw new Error(`CREATOR_HUB_LOGIN_EXPIRED:redirect ${landed}`)
+}
+
+async function runKept<T>(target: ShopTarget, task: (contents: WebContents) => Promise<T>): Promise<T> {
+  let kept = keptPages.get(target.id)
+  if (kept?.idle) clearTimeout(kept.idle)
+  if (!kept || kept.window.isDestroyed()) {
+    const window = await openKept(target)
+    kept = { window }
+    keptPages.set(target.id, kept)
+    window.on('closed', () => { if (keptPages.get(target.id)?.window === window) keptPages.delete(target.id) })
+  }
+  try {
+    return await task(kept.window.webContents)
+  } catch (error) {
+    // 登录失效 / 页面坏了：关掉，下次重新开
+    if (/LOGIN_EXPIRED|PAGE_CLOSED|BAD_JSON/.test(String((error as Error)?.message))) closeKept(target.id)
+    throw error
+  } finally {
+    const still = keptPages.get(target.id)
+    if (still) still.idle = setTimeout(() => closeKept(target.id), KEPT_IDLE_MS)
+  }
+}
+
+export function withKeptPage<T>(target: ShopTarget, task: (contents: WebContents) => Promise<T>): Promise<T> {
+  const previous = keptQueues.get(target.id) || Promise.resolve()
+  const run = previous.catch(() => undefined).then(() => runKept(target, task))
+  keptQueues.set(target.id, run)
+  void run.catch(() => undefined).finally(() => { if (keptQueues.get(target.id) === run) keptQueues.delete(target.id) })
+  return run
+}
+
+export function closeKeptPages() {
+  for (const id of [...keptPages.keys()]) closeKept(id)
 }
 
 /**
@@ -100,7 +208,11 @@ export async function pageApi(contents: WebContents, input: { method: 'GET' | 'P
     xhr.ontimeout = () => resolve({ status: -1, text: '' });
     xhr.send(req.body);
   })`
-  const result = await contents.executeJavaScript(script, true) as { status: number; text: string }
+  // 用 mainFrame：webContents.executeJavaScript 会等整页加载完才执行，卖家中心要多等 10 秒
+  const result = await Promise.race([
+    contents.mainFrame.executeJavaScript(script, true) as Promise<{ status: number; text: string }>,
+    new Promise<{ status: number; text: string }>((resolve) => setTimeout(() => resolve({ status: -1, text: '' }), 40_000)),
+  ])
   if (result.status === 401 || result.status === 403) throw new Error(`CREATOR_HUB_LOGIN_EXPIRED:http ${result.status}`)
   if (result.status !== 200) throw new Error(`CREATOR_HUB_API_HTTP_${result.status}`)
   try {
@@ -122,9 +234,13 @@ export async function openBackend(target: ShopTarget, path?: string) {
     visibleWindows.set(target.id, window)
   }
   await window.loadURL(affiliateUrl(target, path)).catch(() => undefined)
+  if (!rememberBackend(target, window.webContents.getURL())) {
+    await window.loadURL(affiliateUrl(target, path, otherBackend(backendFor(target)))).catch(() => undefined)
+    rememberBackend(target, window.webContents.getURL())
+  }
   window.show()
   window.focus()
-  return { url: window.webContents.getURL(), loggedIn: isAffiliatePage(window.webContents.getURL()) }
+  return { url: window.webContents.getURL(), loggedIn: isAffiliatePage(window.webContents.getURL()), backend: backendOf(window.webContents.getURL()) }
 }
 
 export function closeBackend(id: string) {

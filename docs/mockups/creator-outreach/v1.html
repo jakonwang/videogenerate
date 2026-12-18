@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>达人邀约 + 私信 效果图 v1</title>
+<link rel="stylesheet" href="base.css">
+<style>
+.screen{position:relative}
+.actbar{position:sticky;bottom:0;display:flex;align-items:center;gap:12px;padding:12px 18px;border-top:1px solid #1d5a4e;background:linear-gradient(180deg,#0b2a27,#0a201f);border-radius:0 0 14px 14px}
+.actbar b{font-size:14px}.actbar .r{margin-left:auto;display:flex;gap:8px;align-items:center}
+.chk{width:15px;height:15px;border-radius:4px;border:1.5px solid var(--ctrl);display:inline-block}
+.chk.on{background:var(--acc);border-color:var(--acc);box-shadow:inset 0 0 0 2px var(--accs)}
+tr.picked td{background:rgba(18,207,161,.05)}
+.skipnote{font-size:12px;color:var(--mut)}
+/* 弹窗 */
+.mask{position:absolute;inset:0;background:rgba(1,6,8,.62);display:grid;place-items:center}
+.dlg{width:860px;border-radius:14px;border:1px solid var(--border);background:var(--panel);box-shadow:0 30px 80px rgba(0,0,0,.55);overflow:hidden}
+.dlg__h{display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid var(--div);background:var(--shell)}
+.dlg__h b{font-size:15px}.dlg__h .x{margin-left:auto;color:var(--mut)}
+.steps{display:flex;gap:0;padding:12px 20px;border-bottom:1px solid var(--div);font-size:13px}
+.steps span{display:flex;align-items:center;gap:8px;color:var(--mut);flex:1}
+.steps span i{font-style:normal;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--ctrl);font-size:12px}
+.steps span.done{color:var(--sec)}.steps span.done i{background:var(--accs);border-color:#1d5a4e;color:var(--acc-txt)}
+.steps span.on{color:var(--text);font-weight:700}.steps span.on i{background:var(--acc);border-color:var(--acc);color:#02261d}
+.dlg__b{padding:18px 20px;display:flex;flex-direction:column;gap:14px}
+.dlg__f{display:flex;align-items:center;gap:10px;padding:12px 20px;border-top:1px solid var(--div);background:var(--shell)}
+.dlg__f .r{margin-left:auto;display:flex;gap:8px}
+.field{display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:start}
+.field>label{font-size:12.5px;color:var(--mut);padding-top:8px}
+.ta{min-height:96px;border-radius:9px;border:1px solid var(--border);background:var(--input);padding:10px 12px;font-size:13px;color:var(--sec);line-height:1.7}
+.var{display:inline-block;padding:0 6px;border-radius:5px;background:var(--accs);color:var(--acc-txt);font-size:12px}
+.plist{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pc{display:flex;gap:9px;align-items:center;padding:8px;border-radius:10px;border:1px solid var(--border);background:var(--input)}
+.pc.on{border-color:#1d5a4e;background:var(--accs)}
+.pc .thumb{width:38px;height:38px}
+.pc b{font-size:12.5px;color:var(--text);display:block;line-height:1.3}.pc small{font-size:11.5px;color:var(--mut)}
+.sum{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.sum div{padding:12px 14px;border-radius:10px;border:1px solid var(--border);background:var(--input)}
+.sum small{display:block;font-size:12px;color:var(--mut)}.sum b{font-size:20px}
+.skips{border:1px solid var(--div);border-radius:10px;font-size:12.5px}
+.skips div{display:flex;padding:8px 12px;border-bottom:1px solid var(--div);color:var(--sec)}.skips div:last-child{border:0}
+.skips div span{margin-left:auto;color:var(--mut)}
+.pace{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:rgba(96,165,250,.06);border:1px solid #1e3a5a;font-size:12.5px;color:var(--sec)}
+/* 任务与消息 */
+.subtabs{display:flex;gap:8px}
+.subtabs span{height:32px;padding:0 14px;border-radius:9px;display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--sec);border:1px solid var(--border);background:var(--input)}
+.subtabs span.on{background:var(--accs);border-color:#1d5a4e;color:var(--acc-txt);font-weight:700}
+.subtabs em{font-style:normal;background:var(--red);color:#fff;border-radius:999px;font-size:11px;padding:0 6px;line-height:17px}
+.prog{width:180px;height:6px;border-radius:4px;background:var(--soft);overflow:hidden;display:inline-block;vertical-align:middle}
+.prog u{display:block;height:100%;background:var(--acc)}
+.prog.warn u{background:var(--amber)}
+.kind{font-size:11.5px;padding:1px 7px;border-radius:6px;font-weight:700}
+.kI{background:rgba(18,207,161,.13);color:var(--acc-txt)}.kM{background:rgba(96,165,250,.13);color:var(--blue)}
+.inbox{display:grid;grid-template-columns:330px 1fr 280px;height:560px}
+.conv{border-right:1px solid var(--div);overflow:hidden}
+.conv .it{display:flex;gap:10px;padding:11px 14px;border-bottom:1px solid rgba(22,42,48,.6);align-items:center}
+.conv .it.on{background:rgba(18,207,161,.07);box-shadow:inset 3px 0 0 var(--acc)}
+.conv .it div{flex:1;min-width:0}.conv .it b{font-size:13px;color:var(--text);display:flex;gap:6px;align-items:center}
+.conv .it b span{margin-left:auto;font-weight:400;color:var(--mut);font-size:11.5px}
+.conv .it small{display:block;font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.conv .it .u{min-width:18px;height:18px;border-radius:999px;background:var(--red);color:#fff;font-size:11px;display:grid;place-items:center;padding:0 5px}
+.chat{display:flex;flex-direction:column;border-right:1px solid var(--div)}
+.chat__h{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--div)}
+.msgs{flex:1;padding:16px;display:flex;flex-direction:column;gap:12px;overflow:hidden}
+.m{max-width:72%;padding:9px 12px;border-radius:12px;font-size:13px;line-height:1.6;color:var(--sec);background:var(--soft)}
+.m.me{align-self:flex-end;background:#0e3a33;color:#d9fbf2;border-bottom-right-radius:4px}
+.m.them{border-bottom-left-radius:4px}
+.m small{display:block;font-size:11px;color:var(--mut);margin-top:3px}
+.m.card{background:rgba(18,207,161,.06);border:1px solid #1d5a4e}
+.sys{align-self:center;font-size:11.5px;color:var(--mut)}
+.composer{border-top:1px solid var(--div);padding:10px 14px;display:flex;flex-direction:column;gap:8px}
+.composer .row .in{flex:1;height:40px}
+.side{padding:14px 16px;display:flex;flex-direction:column;gap:12px;font-size:12.5px}
+.side h5{margin:0;font-size:12px;color:var(--mut);font-weight:600}
+.kv{display:flex;justify-content:space-between;color:var(--sec)}.kv span{color:var(--mut)}
+.steps2{display:flex;flex-direction:column;gap:6px}
+.steps2 div{display:flex;gap:8px;align-items:center;color:var(--sec)}
+.steps2 i{width:8px;height:8px;border-radius:50%;background:var(--ctrl)}.steps2 .y i{background:var(--acc)}
+</style>
+</head>
+<body>
+
+<!-- ① 选达人：勾选后底部操作栏 -->
+<div class="cap"><b>① 选达人 · 勾选后</b>
+<ol>
+<li>达人池表格前面加勾选框；勾选后表格底部出现一条操作栏：<b>发邀约</b>、<b>发私信</b>，旁边直接写清会自动跳过几个人</li>
+<li>"合作情况"一列补上我们自己发过的记录：已邀约（日期）/ 已接受 / 已回复 / 已私信</li>
+<li>支持"全选当前筛选结果"（可以一次选几百人），选择只记 ID，不卡</li>
+</ol></div>
+<div class="screen"><main style="padding-bottom:0">
+  <div class="head"><i>👥</i><div><h1>达人管理</h1><p>多店铺达人管理：总览、履约率、寄样、视频、达人与佣金。</p></div>
+    <div class="r"><div class="in sel" style="width:200px;color:var(--sec)">LUMÉE JEWELRY · VN</div><span class="btn">⟳ 刷新</span></div></div>
+  <div class="tabs"><span>总览</span><span class="on">选达人 <em>100</em></span><span>邀约与消息 <em style="background:var(--red);color:#fff">3</em></span><span>履约率</span><span>寄样管理 <em>2897</em></span><span>视频分析</span><span>达人库</span><span>联盟订单</span><span>样品成本</span><span>店铺 <em>3</em></span></div>
+  <section class="card" style="border-radius:14px 14px 0 0;border-bottom:0">
+    <div class="sumbar"><div><small><i class="dot" style="background:var(--acc)"></i>达人池</small><b class="num">100</b></div><div><small><i class="dot" style="background:var(--blue)"></i>未邀约未合作</small><b class="num">38</b></div><div><small><i class="dot" style="background:var(--violet)"></i>A 级达人</small><b class="num">5</b></div><div><small><i class="dot" style="background:var(--amber)"></i>邀约待回复</small><b class="num">21</b></div></div>
+    <div class="ftab"><div class="in" style="width:260px">🔍 在达人池里搜索</div>
+      <div class="chips"><span class="on">全部等级</span><span>A <em>5</em></span><span>B <em>62</em></span><span>C <em>33</em></span></div>
+      <span class="tog on">隐藏 90 天内邀约过</span><span class="tog on">隐藏拉黑</span><span class="tog">只看收藏</span></div>
+    <table>
+      <tr><th style="width:44px"><span class="chk on" style="opacity:.6"></span></th><th>达人</th><th>等级 / 评分</th><th>类目</th><th class="n">粉丝</th><th class="n">GMV</th><th class="n">平均播放</th><th>合作情况</th></tr>
+      <tr class="picked"><td><span class="chk on"></span></td><td><div class="who"><span class="av" style="background:#0e7c66">U</span><div><b>Uyên Ni shop 1</b><small>@uyen_noi · Lv.7</small></div></div></td><td><span class="tier"><i class="tB">B</i>73 <span class="bar"><u style="width:73%"></u></span></span></td><td><span class="tag">Fashion Accessories</span></td><td class="n num">131.2K</td><td class="n num">1.67B₫</td><td class="n num">11.2K</td><td><span class="mut">—</span></td></tr>
+      <tr class="picked"><td><span class="chk on"></span></td><td><div class="who"><span class="av" style="background:#2563eb">H</span><div><b>Hêu Tràng Tiền</b><small>@gheuu._ · Lv.6</small></div></div></td><td><span class="tier"><i class="tB">B</i>69 <span class="bar"><u style="width:69%"></u></span></span></td><td><span class="tag">Menswear</span></td><td class="n num">479.9K</td><td class="n num">1M₫+</td><td class="n num">241.8K</td><td><span class="mut">—</span></td></tr>
+      <tr><td><span class="chk"></span></td><td><div class="who"><span class="av" style="background:#7c3aed">I</span><div><b>It' s Bún</b><small>@buns_day · Lv.7</small></div></div></td><td><span class="tier"><i class="tB">B</i>68 <span class="bar"><u style="width:68%"></u></span></span></td><td><span class="tag">Fashion Accessories</span></td><td class="n num">189.6K</td><td class="n num">1M₫+</td><td class="n num">37.6K</td><td><span class="pill pa">已邀约 12-15</span></td></tr>
+      <tr class="picked"><td><span class="chk on"></span></td><td><div class="who"><span class="av" style="background:#b45309">C</span><div><b>CTY Vàng Bạc Gia Bảo</b><small>@congtyvangbacgiabao · Lv.7</small></div></div></td><td><span class="tier"><i class="tB">B</i>65 <span class="bar"><u style="width:65%"></u></span></span></td><td><span class="tag">Jewelry</span></td><td class="n num">755.4K</td><td class="n num">1M₫+</td><td class="n num">42.9K</td><td><span class="pill pg">已接受</span> <span class="pill pb">已回复</span></td></tr>
+    </table>
+  </section>
+  <div class="actbar"><span class="chk on"></span><b>已选 3 人</b><span class="btn ghost sm">全选筛选结果（38）</span><span class="btn ghost sm">清空</span>
+    <span class="skipnote">其中 1 人已合作，发邀约时会自动跳过</span>
+    <div class="r"><span class="btn">加入达人库</span><span class="btn">✉ 发私信</span><span class="btn pri">✦ 发邀约</span></div></div>
+</main></div>
+
+<!-- ② 发邀约弹窗：第 3 步确认 -->
+<div class="cap"><b>② 发邀约 · 三步弹窗</b>
+<ol>
+<li>第 1 步选商品和佣金：默认带上次选的商品和佣金；第 2 步写内容：默认填上次的话术，可插入变量；第 3 步确认（下图）</li>
+<li>确认页把"会发几个、跳过几个、为什么跳过、大概要多久"一次说清，点开始后任务去后台跑，弹窗关掉也照常发</li>
+<li>发送节奏只显示一行，高级设置收在"调整"里</li>
+</ol></div>
+<div class="screen" style="height:720px"><main style="filter:blur(1px);opacity:.5">
+  <div class="head"><i>👥</i><div><h1>达人管理</h1><p>多店铺达人管理</p></div></div>
+  <div class="tabs"><span>总览</span><span class="on">选达人</span><span>邀约与消息</span></div>
+</main>
+<div class="mask"><div class="dlg">
+  <div class="dlg__h"><b>发邀约</b><span class="mut" style="font-size:12.5px">LUMÉE JEWELRY · VN</span><span class="x">✕</span></div>
+  <div class="steps"><span class="done"><i>✓</i>选商品和佣金</span><span class="done"><i>✓</i>写邀约内容</span><span class="on"><i>3</i>确认并开始</span></div>
+  <div class="dlg__b">
+    <div class="sum"><div><small>选中达人</small><b class="num">38</b></div><div><small>将发送</small><b class="num g">34</b></div><div><small>自动跳过</small><b class="num" style="color:var(--amber)">4</b></div><div><small>预计用时</small><b class="num">约 6 分钟</b></div></div>
+    <div class="field"><label>跳过原因</label><div class="skips"><div>90 天内已邀约过<span>2 人</span></div><div>已经在合作<span>1 人</span></div><div>被店铺拉黑 / 在你的黑名单<span>1 人</span></div></div></div>
+    <div class="field"><label>邀约内容</label><div class="ta" style="min-height:70px">Chào <span class="var">{达人名}</span>! LUMÉE JEWELRY rất thích nội dung của bạn. Mời bạn hợp tác <span class="var">{商品名}</span>, hoa hồng <span class="var">{佣金}</span>, miễn phí mẫu…</div></div>
+    <div class="field"><label>商品</label><div class="plist"><div class="pc on"><span class="thumb"></span><div><b>Bông tai ngọc trai mini</b><small>佣金 15% · ₫129K</small></div></div><div class="pc on"><span class="thumb" style="background:linear-gradient(135deg,#d9d2c3,#9a8f78)"></span><div><b>Khuyên tai bạc S925</b><small>佣金 15% · ₫159K</small></div></div><div class="pc"><span class="mut" style="font-size:12px">+ 再加商品</span></div></div></div>
+    <div class="pace">⏱ 每批 10 人，每批间隔 30 秒左右；今天这个店还能邀约 <b>166</b> 人。碰到平台验证会自动暂停等你处理。<span class="btn ghost sm" style="margin-left:auto">调整</span></div>
+  </div>
+  <div class="dlg__f"><span class="mut" style="font-size:12.5px">邀约名称：LUMÉE 12-17 耳环（达人看不到）</span><div class="r"><span class="btn">上一步</span><span class="btn pri">开始邀约 34 人</span></div></div>
+</div></div></div>
+
+<!-- ③ 邀约与消息：任务 -->
+<div class="cap"><b>③ 新标签「邀约与消息」· 任务</b>
+<ol>
+<li>所有邀约、私信任务在这里，进度实时走；可暂停/继续/停止；失败的可以一键"重发失败的"</li>
+<li>碰到平台滑块：这个店铺的任务整体暂停，行上出现「去验证」，你拖完点继续</li>
+<li>右边「效果」看每个邀约的 已邀约 → 已接受 → 已申样 → 已出单</li>
+</ol></div>
+<div class="screen"><main>
+  <div class="head"><i>👥</i><div><h1>达人管理</h1><p>多店铺达人管理</p></div><div class="r"><div class="in sel" style="width:200px;color:var(--sec)">全部店铺（3）</div></div></div>
+  <div class="tabs"><span>总览</span><span>选达人 <em>100</em></span><span class="on">邀约与消息 <em style="background:var(--red);color:#fff">3</em></span><span>履约率</span><span>寄样管理</span><span>视频分析</span><span>达人库</span></div>
+  <div class="row"><div class="subtabs"><span class="on">任务</span><span>消息 <em>3</em></span><span>效果</span></div><div class="r" style="margin-left:auto;display:flex;gap:8px"><span class="btn">话术模板</span><span class="btn">发送设置</span></div></div>
+  <div class="notice"><b>⚠ LUMÉE JEWELRY · VN 需要验证</b>平台弹出了滑块，这个店的 2 个任务已暂停，其它店铺不受影响。<span class="r"><span class="btn pri sm">去验证</span></span></div>
+  <section class="card">
+    <table>
+      <tr><th>任务</th><th>店铺</th><th>进度</th><th class="n">成功</th><th class="n">跳过</th><th class="n">失败</th><th>状态</th><th></th></tr>
+      <tr><td><div class="who"><span class="kind kI">邀约</span><div><b>LUMÉE 12-17 耳环</b><small>12-17 14:02 · 34 人 · 2 个商品 15%</small></div></div></td><td>LUMÉE · VN</td><td><span class="prog warn"><u style="width:62%"></u></span> <span class="num mut">21/34</span></td><td class="n num g">20</td><td class="n num">4</td><td class="n num r">1</td><td><span class="pill pa">等你验证</span></td><td><span class="btn sm">详情</span></td></tr>
+      <tr><td><div class="who"><span class="kind kM">私信</span><div><b>已接受未申样 · 跟进</b><small>12-17 13:40 · 12 人</small></div></div></td><td>LUMÉE · VN</td><td><span class="prog warn"><u style="width:33%"></u></span> <span class="num mut">4/12</span></td><td class="n num g">4</td><td class="n num">0</td><td class="n num">0</td><td><span class="pill pa">等你验证</span></td><td><span class="btn sm">详情</span></td></tr>
+      <tr><td><div class="who"><span class="kind kI">邀约</span><div><b>MY 项链新品</b><small>12-17 11:20 · 120 人</small></div></div></td><td>Glow · MY</td><td><span class="prog"><u style="width:48%"></u></span> <span class="num mut">58/120</span></td><td class="n num g">55</td><td class="n num">3</td><td class="n num">0</td><td><span class="pill pg">发送中 · 下一批 18 秒</span></td><td><span class="btn sm">暂停</span></td></tr>
+      <tr><td><div class="who"><span class="kind kI">邀约</span><div><b>LUMÉE 12-15 手链</b><small>12-15 · 80 人</small></div></div></td><td>LUMÉE · VN</td><td><span class="prog"><u style="width:100%"></u></span> <span class="num mut">80/80</span></td><td class="n num g">74</td><td class="n num">3</td><td class="n num r">3</td><td><span class="pill pb">已完成 · 接受 19</span></td><td><span class="btn sm">重发失败的</span></td></tr>
+    </table>
+  </section>
+</main></div>
+
+<!-- ④ 邀约与消息：消息 -->
+<div class="cap"><b>④ 新标签「邀约与消息」· 消息</b>
+<ol>
+<li>达人回复集中在这里：左边会话（可按店铺、未读筛选），中间聊天，右边这个达人的合作进度</li>
+<li>回复框上方有常用话术，一点就填；可以发商品卡片、发邀约</li>
+<li>只在打开这页时每 60 秒查一次新消息，不打开 TikTok 自己的聊天页，所以不卡</li>
+</ol></div>
+<div class="screen"><main>
+  <div class="tabs"><span>总览</span><span>选达人 <em>100</em></span><span class="on">邀约与消息 <em style="background:var(--red);color:#fff">3</em></span><span>履约率</span><span>寄样管理</span></div>
+  <div class="row"><div class="subtabs"><span>任务</span><span class="on">消息 <em>3</em></span><span>效果</span></div></div>
+  <section class="card inbox">
+    <div class="conv">
+      <div class="ftab" style="padding:10px 12px"><div class="in" style="flex:1;height:32px">🔍 搜索达人</div><span class="tog on" style="height:32px">只看未读</span></div>
+      <div class="it on"><span class="av" style="background:#b45309">C</span><div><b>CTY Vàng Bạc Gia Bảo <span>14:21</span></b><small>Dạ em nhận mẫu rồi ạ, tuần sau em lên video</small></div><i class="u">2</i></div>
+      <div class="it"><span class="av" style="background:#0e7c66">U</span><div><b>Uyên Ni shop 1 <span>13:05</span></b><small>Hoa hồng có thể 20% không shop?</small></div><i class="u">1</i></div>
+      <div class="it"><span class="av" style="background:#2563eb">H</span><div><b>Hêu Tràng Tiền <span>昨天</span></b><small>你：Chào bạn! Mời bạn hợp tác…</small></div></div>
+      <div class="it"><span class="av" style="background:#7c3aed">I</span><div><b>It' s Bún <span>12-15</span></b><small>Ok shop</small></div></div>
+    </div>
+    <div class="chat">
+      <div class="chat__h"><span class="av" style="background:#b45309;width:30px;height:30px">C</span><b>CTY Vàng Bạc Gia Bảo</b><span class="mut" style="font-size:12px">@congtyvangbacgiabao · LUMÉE · VN</span><span class="btn sm" style="margin-left:auto">在后台打开</span></div>
+      <div class="msgs">
+        <div class="sys">12-15 · 你发出了邀约「LUMÉE 12-15 手链」</div>
+        <div class="m me card">邀约：Vòng tay bạc S925 · 佣金 15%<small>12-15 10:02 · 已接受</small></div>
+        <div class="m them">Shop gửi mẫu giúp em nha<small>12-15 18:40</small></div>
+        <div class="m me">Dạ shop gửi rồi ạ, mã vận đơn SPX…<small>12-16 09:12</small></div>
+        <div class="m them">Dạ em nhận mẫu rồi ạ, tuần sau em lên video<small>14:21</small></div>
+      </div>
+      <div class="composer"><div class="row" style="gap:6px"><span class="tag">催发视频</span><span class="tag">感谢收样</span><span class="tag">问地址</span><span class="tag">+ 话术</span></div>
+        <div class="row"><div class="in">输入回复…</div><span class="btn">🛍 商品</span><span class="btn pri">发送</span></div></div>
+    </div>
+    <div class="side">
+      <h5>合作进度</h5>
+      <div class="steps2"><div class="y"><i></i>已邀约 12-15</div><div class="y"><i></i>已接受 12-15</div><div class="y"><i></i>已寄样 12-16</div><div><i></i>待发视频（已签收 1 天）</div><div><i></i>出单</div></div>
+      <h5>达人数据</h5>
+      <div class="kv"><span>粉丝</span>755.4K</div><div class="kv"><span>等级</span>B · 65</div><div class="kv"><span>平均播放</span>42.9K</div><div class="kv"><span>互动率</span>2.16%</div>
+      <span class="btn sm">打开达人详情</span>
+    </div>
+  </section>
+</main></div>
+</body></html>

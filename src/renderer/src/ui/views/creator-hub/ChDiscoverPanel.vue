@@ -1,18 +1,19 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
 import { brokenAvatars } from './brokenAvatars'
-import { ArrowDownUp, Ban, Contact, Copy, Eye, Info, MessageCircle, RefreshCw, Search, Star, Trash2, UserSearch } from 'lucide-vue-next'
+import { AlertTriangle, ArrowDownUp, Ban, Contact, Copy, Download, Eye, FolderMinus, FolderPlus, Info, MessageCircle, MessageSquare, RefreshCw, Search, Send, Star, Trash2, UserSearch } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import type { CreatorHubDiscoverQuery, CreatorHubPoolRow, CreatorHubShop } from '../../../../../shared/creatorHub'
 import { CREATOR_HUB_GMV_GROUPS, CREATOR_HUB_MARKET_CATEGORIES, CREATOR_HUB_UNITS_GROUPS } from '../../../../../shared/creatorHub'
 import { zaloNumber } from '../../../../../shared/creatorHubContacts'
+import { OUTREACH_TASK_MAX, type OutreachMark } from '../../../../../shared/creatorOutreach'
 import ChPager from './ChPager.vue'
 import { formatCount, formatDate, formatMoney, formatPercent, rateTone, shopMoney } from './creatorHubFormat'
 
 type SortKey = 'score' | 'gmv' | 'followers' | 'avgViews' | 'engagementRate' | 'unitsSold' | 'lastSeenAt'
 type SearchForm = Omit<CreatorHubDiscoverQuery, 'shopId'>
 
-const props = defineProps<{ rows: CreatorHubPoolRow[]; shops: CreatorHubShop[]; showShop: boolean; selectedShop: CreatorHubShop | null; searching: boolean; fetchingContacts: boolean }>()
+const props = defineProps<{ rows: CreatorHubPoolRow[]; shops: CreatorHubShop[]; showShop: boolean; selectedShop: CreatorHubShop | null; searching: boolean; fetchingContacts: boolean; marks?: Record<string, OutreachMark>; hideSearch?: boolean; listId?: string }>()
 const emit = defineEmits<{
   search: [query: SearchForm]
   fetchContacts: [rows: CreatorHubPoolRow[]]
@@ -21,6 +22,11 @@ const emit = defineEmits<{
   remove: [ids: string[]]
   detail: [row: CreatorHubPoolRow]
   copied: [count: number]
+  invite: [rows: CreatorHubPoolRow[]]
+  message: [rows: CreatorHubPoolRow[]]
+  export: [selected: CreatorHubPoolRow[], all: CreatorHubPoolRow[]]
+  toList: [ids: string[]]
+  unlist: [ids: string[]]
 }>()
 const { t } = useI18n()
 const FORM_KEY = 'creatorHub.discoverForm'
@@ -157,12 +163,36 @@ function removeSelected() {
   emit('remove', [...selected.value])
   selected.value = new Set()
 }
+/** 发邀约 / 私信只能在一个店里发 */
+const selectedShops = computed(() => new Set(selectedRows.value.map((row) => row.shopId)))
+const oneShop = computed(() => selectedShops.value.size === 1)
+const willSkip = computed(() => selectedRows.value.filter((row) => row.invitedIn90d || row.collaborated || row.blocked || row.blockedByShop || Boolean(props.marks?.[row.id]?.invitedAt && Date.now() - props.marks[row.id].invitedAt! < 90 * 86_400_000)).length)
+function selectAllFiltered() {
+  selected.value = new Set(filtered.value.slice(0, OUTREACH_TASK_MAX).map((row) => row.id))
+}
+function outreach(kind: 'invite' | 'message') {
+  if (!oneShop.value) return
+  const rows = selectedRows.value.slice(0, OUTREACH_TASK_MAX)
+  if (kind === 'invite') emit('invite', rows)
+  else emit('message', rows)
+}
+function markDate(ts?: number) {
+  if (!ts) return ''
+  const date = new Date(ts)
+  return `${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+}
 function resetPoolFilters() {
   Object.assign(filters, { q: '', tier: 'all', category: 'all', hideInvited: false, hideBlocked: false, starredOnly: false, collaboratedOnly: false, contact: 'all' })
 }
 /** 「未邀约未合作」：隐藏邀约过 / 拉黑，其余条件放开 */
 function showFresh() {
   Object.assign(filters, { q: '', tier: 'all', category: 'all', hideInvited: true, hideBlocked: true, starredOnly: false, collaboratedOnly: false, contact: 'all' })
+}
+/** 来源：达人广场 / 导入 / 关键词搜索（旧版存池） */
+function sourceKinds(row: CreatorHubPoolRow) {
+  const kinds = new Set<string>()
+  for (const src of row.sources) kinds.add(src === 'Import' ? 'import' : src === 'Market' ? 'market' : 'search')
+  return [...kinds]
 }
 function gmvText(row: CreatorHubPoolRow) {
   return row.gmv != null ? formatMoney(row.gmv, shopMoney(props.shops, row.shopId)) : row.gmvRange || '-'
@@ -174,7 +204,7 @@ function scoreTitle(row: CreatorHubPoolRow) {
 
 <template>
   <div class="vg-stack" data-testid="creator-hub-discover">
-    <section class="vg-card">
+    <section v-if="!hideSearch" class="vg-card">
       <div class="vg-card__head">
         <span class="vg-card__title"><UserSearch :size="16" />{{ t('creatorHub.discover.searchTitle') }}<small v-if="selectedShop">{{ selectedShop.name }}</small></span>
         <span class="vg-muted ch-small-inline">{{ t('creatorHub.discover.readonly') }}</span>
@@ -259,20 +289,6 @@ function scoreTitle(row: CreatorHubPoolRow) {
         <button type="button" class="ch-tog" :class="{ 'is-on': filters.collaboratedOnly }" :aria-pressed="filters.collaboratedOnly" @click="filters.collaboratedOnly = !filters.collaboratedOnly">{{ t('creatorHub.discover.collaboratedOnly') }}</button>
       </div>
 
-    <div v-if="selected.size" class="vg-notice vg-notice--accent ch-bulk ch-pool-bulk">
-      <span>{{ t('creatorHub.discover.selected', { count: selected.size }) }}</span>
-      <div class="vg-row">
-        <button class="vg-btn vg-btn--sm vg-btn--primary" :disabled="fetchingContacts" :title="t('creatorHub.contact.fetchHint')" data-testid="creator-hub-fetch-contacts" @click="fetchSelected">
-          <RefreshCw v-if="fetchingContacts" :size="13" class="vg-spin" /><Contact v-else :size="13" />{{ fetchingContacts ? t('creatorHub.contact.fetching') : t('creatorHub.contact.fetch', { count: Math.min(50, selected.size) }) }}
-        </button>
-        <button class="vg-btn vg-btn--sm vg-btn--soft" @click="starSelected(true)"><Star :size="13" />{{ t('creatorHub.discover.star') }}</button>
-        <button class="vg-btn vg-btn--sm vg-btn--outline" @click="starSelected(false)">{{ t('creatorHub.discover.unstar') }}</button>
-        <button class="vg-btn vg-btn--sm vg-btn--outline" :title="t('creatorHub.discover.copyHint')" @click="copyHandles"><Copy :size="13" />{{ t('creatorHub.discover.copy') }}</button>
-        <button class="vg-btn vg-btn--sm vg-btn--danger" @click="removeSelected"><Trash2 :size="13" />{{ t('creatorHub.discover.remove') }}</button>
-        <button class="vg-link vg-link--muted" @click="selected = new Set()">{{ t('creatorHub.actions.cancel') }}</button>
-      </div>
-    </div>
-
       <div v-if="!rows.length" class="vg-empty">
         <span class="vg-empty__icon"><UserSearch :size="26" /></span>
         <h3>{{ t('creatorHub.discover.emptyTitle') }}</h3>
@@ -295,6 +311,7 @@ function scoreTitle(row: CreatorHubPoolRow) {
                 <th class="num"><span class="ch-sort" :class="{ 'is-active': sort.key === 'engagementRate' }" @click="toggleSort('engagementRate')">{{ t('creatorHub.discover.colEngagement') }}<ArrowDownUp :size="12" /></span></th>
                 <th>{{ t('creatorHub.discover.colHistory') }}</th>
                 <th>{{ t('creatorHub.contact.col') }}</th>
+                <th v-if="hideSearch">{{ t('creatorHub.find.lib.colSource') }}</th>
                 <th><span class="ch-sort" :class="{ 'is-active': sort.key === 'lastSeenAt' }" @click="toggleSort('lastSeenAt')">{{ t('creatorHub.discover.colSeen') }}<ArrowDownUp :size="12" /></span></th>
                 <th>{{ t('creatorHub.samples.colActions') }}</th>
               </tr>
@@ -328,7 +345,9 @@ function scoreTitle(row: CreatorHubPoolRow) {
                     <span v-if="row.ourSamples" class="vg-pill" :class="row.ourFulfillmentRate != null ? `vg-pill--${rateTone(row.ourFulfillmentRate)}` : 'vg-pill--blue'">{{ t('creatorHub.discover.ourSamples', { count: row.ourSamples }) }}<template v-if="row.ourFulfillmentRate != null"> · {{ formatPercent(row.ourFulfillmentRate, 0) }}</template></span>
                     <span v-if="row.ourGmv > 0" class="vg-pill vg-pill--green">{{ t('creatorHub.discover.sold') }}</span>
                     <span v-if="row.collaborated && !row.ourSamples" class="vg-pill vg-pill--blue">{{ t('creatorHub.discover.collaborated') }}</span>
-                    <span v-if="row.invitedIn90d" class="vg-pill vg-pill--amber">{{ t('creatorHub.discover.invited') }}</span>
+                    <span v-if="marks?.[row.id]?.invitedAt" class="vg-pill vg-pill--accent co-mark">{{ t('creatorHub.outreach.marks.invited', { date: markDate(marks[row.id].invitedAt) }) }}</span>
+                    <span v-else-if="row.invitedIn90d" class="vg-pill vg-pill--amber">{{ t('creatorHub.discover.invited') }}</span>
+                    <span v-if="marks?.[row.id]?.messagedAt" class="vg-pill vg-pill--blue co-mark">{{ (marks[row.id].messages || 0) > 1 ? t('creatorHub.outreach.marks.messagedTimes', { date: markDate(marks[row.id].messagedAt), count: marks[row.id].messages }) : t('creatorHub.outreach.marks.messaged', { date: markDate(marks[row.id].messagedAt) }) }}</span>
                     <span v-if="row.risingStar" class="vg-pill vg-pill--violet">Star</span>
                   </div>
                 </td>
@@ -342,18 +361,43 @@ function scoreTitle(row: CreatorHubPoolRow) {
                     <span v-if="row.contact && row.contact.status !== 'none'" class="vg-pill" :class="statusTone(row.contact.status)">{{ t(`creatorHub.contact.status.${row.contact.status}`) }}</span>
                   </div>
                 </td>
+                <td v-if="hideSearch" class="cf-srcs ch-nowrap"><span v-for="src in sourceKinds(row)" :key="src" :class="`is-${src}`">{{ t(`creatorHub.find.lib.source.${src}`) }}</span></td>
                 <td class="vg-muted ch-nowrap">{{ formatDate(row.lastSeenAt) }}</td>
                 <td class="ch-nowrap">
                   <button class="vg-icon-btn" :class="{ 'is-active': row.starred }" :title="row.starred ? t('creatorHub.discover.unstar') : t('creatorHub.discover.star')" @click="emit('star', [row.id], !row.starred)"><Star :size="14" /></button>
                   <button class="vg-icon-btn" :title="t('creatorHub.discover.detail')" data-testid="creator-hub-discover-detail" @click="emit('detail', row)"><Eye :size="14" /></button>
                 </td>
               </tr>
-              <tr v-if="!paged.length"><td :colspan="showShop ? 14 : 13" class="vg-table__empty">{{ t('creatorHub.samples.noMatch') }}</td></tr>
+              <tr v-if="!paged.length"><td :colspan="(showShop ? 14 : 13) + (hideSearch ? 1 : 0)" class="vg-table__empty">{{ t('creatorHub.samples.noMatch') }}</td></tr>
             </tbody>
           </table>
         </div>
         <div class="ch-pager-wrap"><ChPager v-model:page="page" v-model:page-size="pageSize" :total="filtered.length" /></div>
       </template>
+      <div v-if="selected.size" class="co-bar" data-testid="creator-outreach-bar">
+        <span class="co-bar__stack">
+          <template v-for="row in selectedRows.slice(0, 4)" :key="row.id">
+            <img v-if="row.avatar && !brokenAvatars.has(row.avatar)" class="vg-avatar" :src="row.avatar" alt="" referrerpolicy="no-referrer" />
+            <span v-else class="vg-avatar">{{ (row.nickname || row.handle || '?').slice(0, 1) }}</span>
+          </template>
+        </span>
+        <span class="co-bar__count">{{ t('creatorHub.outreach.bar.selected', { count: selected.size }) }}</span>
+        <button v-if="filtered.length > selected.size" class="vg-link" @click="selectAllFiltered">{{ t('creatorHub.outreach.bar.selectAll', { count: Math.min(filtered.length, OUTREACH_TASK_MAX) }) }}</button>
+        <button class="vg-link vg-link--muted" @click="selected = new Set()">{{ t('creatorHub.outreach.bar.clear') }}</button>
+        <span v-if="!oneShop" class="co-bar__note"><Info :size="14" /><span>{{ t('creatorHub.outreach.bar.oneShop') }}</span></span>
+        <span v-else-if="willSkip" class="co-bar__note" :title="t('creatorHub.outreach.bar.skipNote', { count: willSkip })"><AlertTriangle :size="14" /><span>{{ t('creatorHub.outreach.bar.skipNote', { count: willSkip }) }}</span></span>
+        <div class="co-bar__actions">
+          <button class="vg-icon-btn" :disabled="fetchingContacts" :title="t('creatorHub.contact.fetchHint')" data-testid="creator-hub-fetch-contacts" @click="fetchSelected"><RefreshCw v-if="fetchingContacts" :size="14" class="vg-spin" /><Contact v-else :size="14" /></button>
+          <button class="vg-icon-btn" :title="t('creatorHub.discover.copyHint')" @click="copyHandles"><Copy :size="14" /></button>
+          <button class="vg-icon-btn vg-icon-btn--danger" :title="t('creatorHub.discover.remove')" @click="removeSelected"><Trash2 :size="14" /></button>
+          <button class="vg-btn vg-btn--sm vg-btn--outline" @click="starSelected(true)"><Star :size="13" />{{ t('creatorHub.outreach.bar.star') }}</button>
+          <button v-if="hideSearch" class="vg-btn vg-btn--sm vg-btn--outline" data-testid="creator-hub-lib-export" @click="emit('export', selectedRows, filtered)"><Download :size="13" />{{ t('creatorHub.find.export.open') }}</button>
+          <button v-if="hideSearch && listId" class="vg-icon-btn" :title="t('creatorHub.find.lists.removeFrom')" @click="emit('unlist', [...selected]); selected = new Set()"><FolderMinus :size="14" /></button>
+          <button v-if="hideSearch" class="vg-btn vg-btn--sm vg-btn--outline" @click="emit('toList', [...selected])"><FolderPlus :size="13" />{{ t('creatorHub.find.lists.addTo') }}</button>
+          <button class="vg-btn vg-btn--sm vg-btn--soft" :disabled="!oneShop" :title="oneShop ? '' : t('creatorHub.outreach.bar.oneShop')" data-testid="creator-outreach-message-btn" @click="outreach('message')"><MessageSquare :size="13" />{{ t('creatorHub.outreach.bar.message') }}</button>
+          <button class="vg-btn vg-btn--sm vg-btn--primary" :disabled="!oneShop" :title="oneShop ? '' : t('creatorHub.outreach.bar.oneShop')" data-testid="creator-outreach-invite-btn" @click="outreach('invite')"><Send :size="13" />{{ t('creatorHub.outreach.bar.invite') }}</button>
+        </div>
+      </div>
     </section>
   </div>
 </template>

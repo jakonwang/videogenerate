@@ -1,0 +1,280 @@
+/**
+ * 邀约 / 私信任务的本地记录：一个任务一行，一个达人一行（重启后接着发）。
+ * 单独一个库，不跟达人数据抢写锁。
+ */
+import { existsSync, mkdirSync } from 'node:fs'
+import { join } from 'node:path'
+import { getAppPaths } from '../../lib/paths'
+import {
+  OUTREACH_DEFAULT_SETTINGS,
+  cleanOutreachSettings,
+  emptyCounts,
+  type OutreachCounts,
+  type OutreachItem,
+  type OutreachItemStatus,
+  type OutreachKind,
+  type OutreachMark,
+  type OutreachPlatformGroup,
+  type OutreachProduct,
+  type OutreachSettings,
+  type OutreachTask,
+} from '../../../shared/creatorOutreach'
+import type { SampleAction, SampleNudgeMark } from '../../../shared/creatorSamples'
+
+type Statement = { run(...params: unknown[]): unknown; get(...params: unknown[]): unknown; all(...params: unknown[]): unknown[] }
+type Database = { exec(sql: string): unknown; prepare(sql: string): Statement; close?: () => unknown }
+type DatabaseCtor = new (path: string) => Database
+
+const schema = `
+CREATE TABLE IF NOT EXISTS co_tasks (id TEXT PRIMARY KEY, shop_id TEXT NOT NULL, kind TEXT NOT NULL, status TEXT NOT NULL, created_at INTEGER NOT NULL, payload TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_co_tasks_status ON co_tasks(status, created_at);
+CREATE TABLE IF NOT EXISTS co_items (id TEXT PRIMARY KEY, task_id TEXT NOT NULL, shop_id TEXT NOT NULL, creator_id TEXT NOT NULL, seq INTEGER NOT NULL, status TEXT NOT NULL, payload TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_co_items_task ON co_items(task_id, seq);
+CREATE INDEX IF NOT EXISTS idx_co_items_task_status ON co_items(task_id, status);
+CREATE INDEX IF NOT EXISTS idx_co_items_shop_creator ON co_items(shop_id, creator_id);
+CREATE TABLE IF NOT EXISTS co_marks (shop_id TEXT NOT NULL, creator_id TEXT NOT NULL, invited_at INTEGER, messaged_at INTEGER, messages INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (shop_id, creator_id));
+CREATE TABLE IF NOT EXISTS co_daily (shop_id TEXT NOT NULL, kind TEXT NOT NULL, day INTEGER NOT NULL, count INTEGER NOT NULL, PRIMARY KEY (shop_id, kind, day));
+CREATE TABLE IF NOT EXISTS co_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS co_groups (shop_id TEXT NOT NULL, id TEXT NOT NULL, status TEXT NOT NULL, start_at INTEGER NOT NULL, end_at INTEGER NOT NULL, payload TEXT NOT NULL, PRIMARY KEY (shop_id, id));
+CREATE INDEX IF NOT EXISTS idx_co_groups_shop ON co_groups(shop_id, status, start_at);
+CREATE TABLE IF NOT EXISTS co_nudges (shop_id TEXT NOT NULL, apply_id TEXT NOT NULL, count INTEGER NOT NULL, last_at INTEGER NOT NULL, PRIMARY KEY (shop_id, apply_id));
+`
+
+let database: Database | null = null
+let dbPath = ''
+
+/** 测试用：换个库文件 */
+export function setOutreachDbPathForTest(path: string) {
+  database?.close?.()
+  database = null
+  dbPath = path
+}
+
+function db() {
+  if (database) return database
+  let path = dbPath
+  if (!path) {
+    const dir = getAppPaths().dbDir
+    if (!existsSync(dir)) mkdirSync(dir, { recursive: true })
+    path = join(dir, 'creator-outreach.sqlite')
+  }
+  let DatabaseSync: DatabaseCtor
+  try {
+    DatabaseSync = (require('node:sqlite') as { DatabaseSync: DatabaseCtor }).DatabaseSync
+  } catch {
+    DatabaseSync = require('better-sqlite3') as DatabaseCtor
+  }
+  database = new DatabaseSync(path)
+  database.exec('PRAGMA journal_mode = WAL;')
+  database.exec('PRAGMA synchronous = NORMAL;')
+  database.exec(schema)
+  return database
+}
+
+function transaction(work: () => void) {
+  const handle = db()
+  handle.exec('BEGIN')
+  try {
+    work()
+    handle.exec('COMMIT')
+  } catch (error) {
+    handle.exec('ROLLBACK')
+    throw error
+  }
+}
+
+const parse = <T>(raw: unknown): T => JSON.parse(String((raw as { payload: string }).payload)) as T
+
+export const outreachRepo = {
+  saveTask(task: OutreachTask) {
+    db().prepare('INSERT INTO co_tasks (id, shop_id, kind, status, created_at, payload) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET status = excluded.status, payload = excluded.payload')
+      .run(task.id, task.shopId, task.kind, task.status, task.createdAt, JSON.stringify(task))
+    return task
+  },
+  getTask(id: string): OutreachTask | undefined {
+    const raw = db().prepare('SELECT payload FROM co_tasks WHERE id = ?').get(id)
+    return raw ? parse<OutreachTask>(raw) : undefined
+  },
+  listTasks(shopId?: string, limit = 200): OutreachTask[] {
+    const rows = shopId
+      ? db().prepare('SELECT payload FROM co_tasks WHERE shop_id = ? ORDER BY created_at DESC LIMIT ?').all(shopId, limit)
+      : db().prepare('SELECT payload FROM co_tasks ORDER BY created_at DESC LIMIT ?').all(limit)
+    return rows.map((raw) => parse<OutreachTask>(raw))
+  },
+  /** 还要接着发的任务，先建的先发 */
+  activeTasks(): OutreachTask[] {
+    return db().prepare("SELECT payload FROM co_tasks WHERE status IN ('running', 'verify') ORDER BY created_at").all().map((raw) => parse<OutreachTask>(raw))
+  },
+  removeTask(id: string) {
+    transaction(() => {
+      db().prepare('DELETE FROM co_items WHERE task_id = ?').run(id)
+      db().prepare('DELETE FROM co_tasks WHERE id = ?').run(id)
+    })
+  },
+
+  addItems(items: OutreachItem[]) {
+    if (!items.length) return
+    const insert = db().prepare('INSERT INTO co_items (id, task_id, shop_id, creator_id, seq, status, payload) VALUES (?, ?, ?, ?, ?, ?, ?)')
+    // 往已有任务里追加（自动跟进）时，排在原来的后面
+    const last = db().prepare('SELECT MAX(seq) AS n FROM co_items WHERE task_id = ?').get(items[0].taskId) as { n: number | null } | undefined
+    const base = last?.n == null ? 0 : Number(last.n) + 1
+    transaction(() => { items.forEach((item, index) => insert.run(item.id, item.taskId, item.shopId, item.creatorId, base + index, item.status, JSON.stringify(item))) })
+  },
+  saveItems(items: OutreachItem[]) {
+    const update = db().prepare('UPDATE co_items SET status = ?, payload = ? WHERE id = ?')
+    transaction(() => { for (const item of items) update.run(item.status, JSON.stringify(item), item.id) })
+  },
+  items(taskId: string): OutreachItem[] {
+    return db().prepare('SELECT payload FROM co_items WHERE task_id = ? ORDER BY seq').all(taskId).map((raw) => parse<OutreachItem>(raw))
+  },
+  nextItems(taskId: string, limit: number): OutreachItem[] {
+    return db().prepare("SELECT payload FROM co_items WHERE task_id = ? AND status = 'queued' ORDER BY seq LIMIT ?").all(taskId, limit).map((raw) => parse<OutreachItem>(raw))
+  },
+  itemsWith(taskId: string, statuses: OutreachItemStatus[]): OutreachItem[] {
+    return db().prepare(`SELECT payload FROM co_items WHERE task_id = ? AND status IN (${statuses.map(() => '?').join(',')}) ORDER BY seq`).all(taskId, ...statuses).map((raw) => parse<OutreachItem>(raw))
+  },
+  counts(taskIds: string[]): Map<string, OutreachCounts> {
+    const out = new Map<string, OutreachCounts>()
+    if (!taskIds.length) return out
+    const rows = db().prepare(`SELECT task_id, status, COUNT(*) AS n FROM co_items WHERE task_id IN (${taskIds.map(() => '?').join(',')}) GROUP BY task_id, status`).all(...taskIds) as Array<{ task_id: string; status: OutreachItemStatus; n: number }>
+    for (const row of rows) {
+      const counts = out.get(row.task_id) || emptyCounts()
+      counts[row.status] = Number(row.n) || 0
+      out.set(row.task_id, counts)
+    }
+    return out
+  },
+  /** 这个店里正在排队 / 在发的达人（同一个人不要同时排两次） */
+  busyCreators(shopId: string, kind: OutreachKind): Set<string> {
+    const rows = db().prepare("SELECT i.creator_id AS id FROM co_items i JOIN co_tasks t ON t.id = i.task_id WHERE i.shop_id = ? AND t.kind = ? AND t.status IN ('running', 'verify', 'paused') AND i.status IN ('queued', 'running')").all(shopId, kind) as Array<{ id: string }>
+    return new Set(rows.map((row) => row.id))
+  },
+  queuedCount(shopId: string, kind: OutreachKind): number {
+    const row = db().prepare("SELECT COUNT(*) AS n FROM co_items i JOIN co_tasks t ON t.id = i.task_id WHERE i.shop_id = ? AND t.kind = ? AND t.status IN ('running', 'verify', 'paused') AND i.status IN ('queued', 'running')").get(shopId, kind) as { n: number }
+    return Number(row?.n) || 0
+  },
+  /** 上次关软件时正发着的达人，放回队列 */
+  requeueRunning() {
+    const rows = db().prepare("SELECT payload FROM co_items WHERE status = 'running'").all().map((raw) => parse<OutreachItem>(raw))
+    if (rows.length) outreachRepo.saveItems(rows.map((item) => ({ ...item, status: 'queued' as const })))
+    return rows.length
+  },
+  /** 所有店（或一个店）里，每个任务的达人：效果页用 */
+  doneInvites(shopId?: string): Array<OutreachItem & { kind: OutreachKind }> {
+    const rows = shopId
+      ? db().prepare("SELECT i.payload FROM co_items i JOIN co_tasks t ON t.id = i.task_id WHERE t.kind = 'invite' AND i.status = 'done' AND i.shop_id = ?").all(shopId)
+      : db().prepare("SELECT i.payload FROM co_items i JOIN co_tasks t ON t.id = i.task_id WHERE t.kind = 'invite' AND i.status = 'done'").all()
+    return rows.map((raw) => ({ ...parse<OutreachItem>(raw), kind: 'invite' as const }))
+  },
+
+  marks(shopId?: string): OutreachMark[] {
+    const rows = (shopId
+      ? db().prepare('SELECT shop_id, creator_id, invited_at, messaged_at, messages FROM co_marks WHERE shop_id = ?').all(shopId)
+      : db().prepare('SELECT shop_id, creator_id, invited_at, messaged_at, messages FROM co_marks').all()) as Array<{ shop_id: string; creator_id: string; invited_at: number | null; messaged_at: number | null; messages: number }>
+    return rows.map((row) => ({ shopId: row.shop_id, creatorId: row.creator_id, invitedAt: row.invited_at ?? undefined, messagedAt: row.messaged_at ?? undefined, messages: Number(row.messages) || 0 }))
+  },
+  markInvited(shopId: string, creatorIds: string[], at: number) {
+    const statement = db().prepare('INSERT INTO co_marks (shop_id, creator_id, invited_at, messages) VALUES (?, ?, ?, 0) ON CONFLICT(shop_id, creator_id) DO UPDATE SET invited_at = excluded.invited_at')
+    transaction(() => { for (const id of creatorIds) statement.run(shopId, id, at) })
+  },
+  markMessaged(shopId: string, creatorId: string, at: number) {
+    db().prepare('INSERT INTO co_marks (shop_id, creator_id, messaged_at, messages) VALUES (?, ?, ?, 1) ON CONFLICT(shop_id, creator_id) DO UPDATE SET messaged_at = excluded.messaged_at, messages = co_marks.messages + 1').run(shopId, creatorId, at)
+  },
+  /** 达人回复了：平台的 5 条限制重新算 */
+  markReplied(shopId: string, creatorId: string) {
+    db().prepare('UPDATE co_marks SET messages = 0 WHERE shop_id = ? AND creator_id = ?').run(shopId, creatorId)
+  },
+
+  usedToday(shopId: string, kind: OutreachKind | 'sampleApprove', day: number): number {
+    const row = db().prepare('SELECT count FROM co_daily WHERE shop_id = ? AND kind = ? AND day = ?').get(shopId, kind, day) as { count: number } | undefined
+    return Number(row?.count) || 0
+  },
+  addUsed(shopId: string, kind: OutreachKind | 'sampleApprove', day: number, count: number) {
+    db().prepare('INSERT INTO co_daily (shop_id, kind, day, count) VALUES (?, ?, ?, ?) ON CONFLICT(shop_id, kind, day) DO UPDATE SET count = co_daily.count + excluded.count').run(shopId, kind, day, count)
+  },
+
+  getSettings(): OutreachSettings {
+    const raw = db().prepare("SELECT value FROM co_settings WHERE key = 'settings'").get() as { value: string } | undefined
+    try { return cleanOutreachSettings(raw ? JSON.parse(raw.value) : {}) } catch { return { ...OUTREACH_DEFAULT_SETTINGS } }
+  },
+  saveSettings(settings: OutreachSettings) {
+    db().prepare("INSERT INTO co_settings (key, value) VALUES ('settings', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(JSON.stringify(settings))
+    return settings
+  },
+  /** 平台邀约组：一次同步把这个店的整份换掉（进行中的全部 + 最近结束的） */
+  replaceGroups(shopId: string, rows: OutreachPlatformGroup[], meta: { ongoingTotal: number; endedTotal: number; at: number }) {
+    const insert = db().prepare('INSERT INTO co_groups (shop_id, id, status, start_at, end_at, payload) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(shop_id, id) DO UPDATE SET status = excluded.status, start_at = excluded.start_at, end_at = excluded.end_at, payload = excluded.payload')
+    transaction(() => {
+      db().prepare('DELETE FROM co_groups WHERE shop_id = ?').run(shopId)
+      for (const row of rows) insert.run(shopId, row.id, row.status, row.startAt, row.endAt, JSON.stringify(row))
+      db().prepare('INSERT INTO co_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(`groups:${shopId}`, JSON.stringify(meta))
+    })
+  },
+  groups(shopId: string): OutreachPlatformGroup[] {
+    return db().prepare('SELECT payload FROM co_groups WHERE shop_id = ? ORDER BY start_at DESC').all(shopId).map((raw) => parse<OutreachPlatformGroup>(raw))
+  },
+  group(shopId: string, id: string): OutreachPlatformGroup | undefined {
+    const raw = db().prepare('SELECT payload FROM co_groups WHERE shop_id = ? AND id = ?').get(shopId, id)
+    return raw ? parse<OutreachPlatformGroup>(raw) : undefined
+  },
+  saveGroup(row: OutreachPlatformGroup) {
+    db().prepare('INSERT INTO co_groups (shop_id, id, status, start_at, end_at, payload) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(shop_id, id) DO UPDATE SET status = excluded.status, payload = excluded.payload').run(row.shopId, row.id, row.status, row.startAt, row.endAt, JSON.stringify(row))
+  },
+  groupMeta(shopId: string): { ongoingTotal: number; endedTotal: number; at: number } | undefined {
+    const raw = db().prepare('SELECT value FROM co_settings WHERE key = ?').get(`groups:${shopId}`) as { value: string } | undefined
+    try { return raw ? JSON.parse(raw.value) : undefined } catch { return undefined }
+  },
+  /** 软件建过的组号（任务里记着的） */
+  ourGroupIds(shopId: string): Set<string> {
+    const ids = new Set<string>()
+    for (const raw of db().prepare("SELECT payload FROM co_tasks WHERE shop_id = ? AND kind = 'invite'").all(shopId)) {
+      for (const group of parse<OutreachTask>(raw).groups || []) if (group.id) ids.add(group.id)
+    }
+    return ids
+  },
+  /** 某个邀约任务里每个达人进了哪个组（跟进时按组读是否接受） */
+  doneItems(taskId: string): OutreachItem[] {
+    return outreachRepo.itemsWith(taskId, ['done'])
+  },
+
+  /** 上次邀约用的商品和佣金，下次默认带上 */
+  lastProducts(shopId: string): OutreachProduct[] {
+    const raw = db().prepare('SELECT value FROM co_settings WHERE key = ?').get(`products:${shopId}`) as { value: string } | undefined
+    try { return raw ? JSON.parse(raw.value) : [] } catch { return [] }
+  },
+  saveLastProducts(shopId: string, products: OutreachProduct[]) {
+    db().prepare('INSERT INTO co_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(`products:${shopId}`, JSON.stringify(products))
+  },
+
+  /* ---------------- 样品（第三期） */
+  /** 每个店自己的一份设置（审核规则、催视频…） */
+  shopValue<T>(key: string, shopId: string): T | undefined {
+    const raw = db().prepare('SELECT value FROM co_settings WHERE key = ?').get(`${key}:${shopId}`) as { value: string } | undefined
+    try { return raw ? JSON.parse(raw.value) : undefined } catch { return undefined }
+  },
+  saveShopValue(key: string, shopId: string, value: unknown) {
+    db().prepare('INSERT INTO co_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(`${key}:${shopId}`, JSON.stringify(value))
+  },
+  /** 正在排队 / 处理的样品申请：applyId → 通过还是拒绝 */
+  busyApplies(shopId?: string): Map<string, SampleAction> {
+    const rows = (shopId
+      ? db().prepare("SELECT i.payload FROM co_items i JOIN co_tasks t ON t.id = i.task_id WHERE t.kind = 'samples' AND i.shop_id = ? AND t.status IN ('running', 'verify', 'paused') AND i.status IN ('queued', 'running')").all(shopId)
+      : db().prepare("SELECT i.payload FROM co_items i JOIN co_tasks t ON t.id = i.task_id WHERE t.kind = 'samples' AND t.status IN ('running', 'verify', 'paused') AND i.status IN ('queued', 'running')").all())
+    const map = new Map<string, SampleAction>()
+    for (const raw of rows) {
+      const item = parse<OutreachItem>(raw)
+      if (item.applyId && item.sampleAction) map.set(item.applyId, item.sampleAction)
+    }
+    return map
+  },
+  nudges(shopId?: string): SampleNudgeMark[] {
+    const rows = (shopId
+      ? db().prepare('SELECT shop_id, apply_id, count, last_at FROM co_nudges WHERE shop_id = ?').all(shopId)
+      : db().prepare('SELECT shop_id, apply_id, count, last_at FROM co_nudges').all()) as Array<{ shop_id: string; apply_id: string; count: number; last_at: number }>
+    return rows.map((row) => ({ shopId: row.shop_id, applyId: row.apply_id, count: Number(row.count) || 0, lastAt: Number(row.last_at) || 0 }))
+  },
+  markNudged(shopId: string, applyIds: string[], at: number) {
+    const write = db().prepare('INSERT INTO co_nudges (shop_id, apply_id, count, last_at) VALUES (?, ?, 1, ?) ON CONFLICT(shop_id, apply_id) DO UPDATE SET count = co_nudges.count + 1, last_at = excluded.last_at')
+    transaction(() => { for (const id of applyIds) write.run(shopId, id, at) })
+  },
+}

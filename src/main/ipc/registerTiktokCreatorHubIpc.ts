@@ -1,10 +1,11 @@
-import type { IpcMain } from 'electron'
+import type { BrowserWindow, IpcMain } from 'electron'
+import { creatorOutreachService } from '../modules/creator-outreach/service'
 import type { CreatorHubSyncStage } from '../../shared/creatorHub'
 import { creatorHubService } from '../modules/tiktok-creator-hub/service'
 import { cnyRatesFor } from '../modules/money/rates'
 import { withLocalAvatars } from '../modules/tiktok-creator-hub/avatarCache'
 
-export function registerTiktokCreatorHubIpc(ipcMain: IpcMain) {
+export function registerTiktokCreatorHubIpc(ipcMain: IpcMain, getWindow: () => BrowserWindow | null = () => null) {
   ipcMain.handle('plugin:tiktokCreatorHub:listShops', () => creatorHubService.listShops())
   ipcMain.handle('plugin:tiktokCreatorHub:importCookies', (_e, payload) => creatorHubService.importCookies(payload))
   ipcMain.handle('plugin:tiktokCreatorHub:verifyShop', (_e, id: string) => creatorHubService.verifyShop(id))
@@ -30,6 +31,27 @@ export function registerTiktokCreatorHubIpc(ipcMain: IpcMain) {
   ipcMain.handle('plugin:tiktokCreatorHub:saveSettings', (_e, payload) => creatorHubService.saveSettings(payload))
   ipcMain.handle('plugin:tiktokCreatorHub:getFulfillment', async (_e, shopId?: string) => withLocalAvatars(await creatorHubService.getFulfillment(shopId)))
   ipcMain.handle('plugin:tiktokCreatorHub:discoverCreators', async (_e, payload) => withLocalAvatars(await creatorHubService.discoverCreators(payload)))
+  // 第一期「找人」
+  ipcMain.handle('plugin:tiktokCreatorHub:marketBrowse', async (_e, payload) => withLocalAvatars(await creatorHubService.marketBrowse(payload)))
+  ipcMain.handle('plugin:tiktokCreatorHub:marketPickStart', (_e, payload) => creatorHubService.marketPickStart(payload))
+  ipcMain.handle('plugin:tiktokCreatorHub:marketPickProgress', (_e, shopId: string) => creatorHubService.marketPickProgress(shopId))
+  ipcMain.handle('plugin:tiktokCreatorHub:marketWarm', (_e, shopId: string) => creatorHubService.marketWarm(shopId))
+  ipcMain.handle('plugin:tiktokCreatorHub:marketPickStop', (_e, shopId: string) => creatorHubService.marketPickStop(shopId))
+  ipcMain.handle('plugin:tiktokCreatorHub:marketPickResult', (_e, shopId: string) => withLocalAvatars(creatorHubService.marketPickResult(shopId)))
+  ipcMain.handle('plugin:tiktokCreatorHub:importStart', (_e, payload: { shopId: string; text: string }) => creatorHubService.importStart(payload))
+  ipcMain.handle('plugin:tiktokCreatorHub:importProgress', (_e, shopId: string) => withLocalAvatars(creatorHubService.importProgress(shopId)))
+  ipcMain.handle('plugin:tiktokCreatorHub:importStop', (_e, shopId: string) => creatorHubService.importStop(shopId))
+  ipcMain.handle('plugin:tiktokCreatorHub:platformQuota', (_e, payload: { shopId: string; fresh?: boolean }) => creatorHubService.platformQuota(payload.shopId, payload.fresh))
+  ipcMain.handle('plugin:tiktokCreatorHub:competitorCreators', () => creatorHubService.competitorCreators())
+  ipcMain.handle('plugin:tiktokCreatorHub:importFileText', (_e, payload: { name: string; data: Uint8Array }) => creatorHubService.importFileText(payload))
+  ipcMain.handle('plugin:tiktokCreatorHub:saveToLibrary', (_e, payload) => creatorHubService.saveToLibrary(payload))
+  ipcMain.handle('plugin:tiktokCreatorHub:listLists', (_e, shopId?: string) => creatorHubService.listLists(shopId))
+  ipcMain.handle('plugin:tiktokCreatorHub:createList', (_e, name: string) => creatorHubService.createList(name))
+  ipcMain.handle('plugin:tiktokCreatorHub:renameList', (_e, payload: { id: string; name: string }) => creatorHubService.renameList(payload))
+  ipcMain.handle('plugin:tiktokCreatorHub:removeList', (_e, id: string) => creatorHubService.removeList(id))
+  ipcMain.handle('plugin:tiktokCreatorHub:setListMembers', (_e, payload: { ids: string[]; listId: string; member: boolean }) => creatorHubService.setListMembers(payload))
+  ipcMain.handle('plugin:tiktokCreatorHub:listMyCreators', async (_e, shopId?: string) => withLocalAvatars(await creatorHubService.listMyCreators(shopId)))
+  ipcMain.handle('plugin:tiktokCreatorHub:exportCreators', (_e, input) => creatorHubService.exportCreators(input))
   ipcMain.handle('plugin:tiktokCreatorHub:listPool', async (_e, shopId?: string) => withLocalAvatars(await creatorHubService.listPool(shopId)))
   ipcMain.handle('plugin:tiktokCreatorHub:setPoolStar', (_e, payload: { ids: string[]; starred: boolean }) => creatorHubService.setPoolStar(payload))
   ipcMain.handle('plugin:tiktokCreatorHub:removePool', (_e, ids: string[]) => creatorHubService.removePool(ids))
@@ -41,4 +63,52 @@ export function registerTiktokCreatorHubIpc(ipcMain: IpcMain) {
   ipcMain.handle('plugin:tiktokCreatorHub:removeTemplate', (_e, id: string) => creatorHubService.removeTemplate(id))
   ipcMain.handle('plugin:tiktokCreatorHub:openCreatorBackend', (_e, payload: { shopId: string; creatorId: string }) => creatorHubService.openCreatorBackend(payload))
   ipcMain.handle('plugin:tiktokCreatorHub:getCreatorDetail', async (_e, payload: { shopId: string; creatorId?: string; handle?: string }) => withLocalAvatars(await creatorHubService.getCreatorDetail(payload)))
+
+  // ===== 邀约 / 私信 =====
+  ipcMain.handle('plugin:tiktokCreatorHub:outreachSettings', () => creatorOutreachService.getSettings())
+  ipcMain.handle('plugin:tiktokCreatorHub:outreachSaveSettings', (_e, payload) => creatorOutreachService.saveSettings(payload))
+  ipcMain.handle('plugin:tiktokCreatorHub:outreachPlan', (_e, payload) => creatorOutreachService.plan(payload))
+  ipcMain.handle('plugin:tiktokCreatorHub:outreachCreate', (_e, payload) => creatorOutreachService.create(payload))
+  ipcMain.handle('plugin:tiktokCreatorHub:outreachList', (_e, shopId?: string) => creatorOutreachService.list(shopId))
+  ipcMain.handle('plugin:tiktokCreatorHub:outreachDetail', async (_e, id: string) => withLocalAvatars(await creatorOutreachService.detail(id)))
+  ipcMain.handle('plugin:tiktokCreatorHub:outreachPause', (_e, id: string) => creatorOutreachService.pause(id))
+  ipcMain.handle('plugin:tiktokCreatorHub:outreachResume', (_e, id: string) => creatorOutreachService.resume(id))
+  ipcMain.handle('plugin:tiktokCreatorHub:outreachStop', (_e, id: string) => creatorOutreachService.stop(id))
+  ipcMain.handle('plugin:tiktokCreatorHub:outreachRetry', (_e, id: string) => creatorOutreachService.retryFailed(id))
+  ipcMain.handle('plugin:tiktokCreatorHub:outreachRemove', (_e, id: string) => creatorOutreachService.remove(id))
+  ipcMain.handle('plugin:tiktokCreatorHub:outreachVerified', (_e, shopId: string) => creatorOutreachService.verified(shopId))
+  ipcMain.handle('plugin:tiktokCreatorHub:outreachOpenVerify', (_e, shopId: string) => creatorOutreachService.openVerify(shopId))
+  ipcMain.handle('plugin:tiktokCreatorHub:outreachOpenChat', (_e, payload: { shopId: string; creatorId: string }) => creatorOutreachService.openChat(payload))
+  ipcMain.handle('plugin:tiktokCreatorHub:outreachMarks', (_e, shopId?: string) => creatorOutreachService.marks(shopId))
+  ipcMain.handle('plugin:tiktokCreatorHub:outreachProducts', (_e, payload: { shopId: string; q?: string }) => creatorOutreachService.products(payload))
+  ipcMain.handle('plugin:tiktokCreatorHub:outreachRewrite', (_e, payload) => creatorOutreachService.rewrite(payload))
+  ipcMain.handle('plugin:tiktokCreatorHub:outreachConversations', async (_e, shopId?: string) => withLocalAvatars(await creatorOutreachService.conversations(shopId)))
+  ipcMain.handle('plugin:tiktokCreatorHub:outreachFunnel', (_e, shopId?: string) => creatorOutreachService.funnel(shopId))
+  // 第二期：邀约组
+  ipcMain.handle('plugin:tiktokCreatorHub:groupsSummary', (_e, shopId: string) => creatorOutreachService.groupsSummary(shopId))
+  ipcMain.handle('plugin:tiktokCreatorHub:groupsList', (_e, query) => creatorOutreachService.groupsList(query))
+  ipcMain.handle('plugin:tiktokCreatorHub:groupsSync', (_e, shopId: string) => creatorOutreachService.groupsSync(shopId))
+  ipcMain.handle('plugin:tiktokCreatorHub:groupsPreview', (_e, input) => creatorOutreachService.groupsPreview(input))
+  ipcMain.handle('plugin:tiktokCreatorHub:groupsStart', (_e, input) => creatorOutreachService.groupsStart(input))
+  ipcMain.handle('plugin:tiktokCreatorHub:fillPlan', (_e, input) => creatorOutreachService.fillPlan(input))
+  ipcMain.handle('plugin:tiktokCreatorHub:fillStart', (_e, input) => creatorOutreachService.fillStart(input))
+  // 样品（第三期）
+  ipcMain.handle('plugin:tiktokCreatorHub:samplesReview', (_e, shopId?: string) => withLocalAvatars(creatorOutreachService.samplesReview(shopId)))
+  ipcMain.handle('plugin:tiktokCreatorHub:samplesRules', (_e, shopId: string) => creatorOutreachService.samplesRules(shopId))
+  ipcMain.handle('plugin:tiktokCreatorHub:saveSamplesRules', (_e, shopId: string, input) => creatorOutreachService.saveSamplesRules(shopId, input))
+  ipcMain.handle('plugin:tiktokCreatorHub:samplesRulesPreview', (_e, shopId: string, input) => creatorOutreachService.samplesRulesPreview(shopId, input))
+  ipcMain.handle('plugin:tiktokCreatorHub:samplesStart', (_e, input) => creatorOutreachService.samplesStart(input))
+  ipcMain.handle('plugin:tiktokCreatorHub:samplesRefresh', (_e, shopId: string) => creatorOutreachService.samplesRefresh(shopId))
+  ipcMain.handle('plugin:tiktokCreatorHub:samplesShip', (_e, shopId?: string) => withLocalAvatars(creatorOutreachService.samplesShip(shopId)))
+  ipcMain.handle('plugin:tiktokCreatorHub:saveSamplesNudge', (_e, shopId: string, input) => creatorOutreachService.saveSamplesNudge(shopId, input))
+  ipcMain.handle('plugin:tiktokCreatorHub:samplesNudge', (_e, input) => creatorOutreachService.samplesNudge(input))
+  ipcMain.handle('plugin:tiktokCreatorHub:samplesEffect', (_e, shopId?: string) => withLocalAvatars(creatorOutreachService.samplesEffect(shopId)))
+  creatorOutreachService.subscribe((payload) => {
+    const window = getWindow()
+    if (window && !window.isDestroyed()) window.webContents.send('plugin:tiktokCreatorHub:outreachChanged', payload)
+  })
+  // 上次没发完的，等软件开稳了再接着发
+  setTimeout(() => {
+    try { creatorOutreachService.start() } catch (error) { console.error('[outreach] resume failed', error) }
+  }, 20_000).unref?.()
 }

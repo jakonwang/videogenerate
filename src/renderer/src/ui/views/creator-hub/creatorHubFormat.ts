@@ -46,6 +46,14 @@ export function formatCount(value: number) {
 const MONEY_SYMBOL: Record<string, string> = { VND: '₫', THB: '฿', MYR: 'RM', PHP: '₱', IDR: 'Rp', SGD: 'S$', USD: '$', GBP: '£', CNY: '¥' }
 const REGION_CODE: Record<string, string> = { VN: 'VND', TH: 'THB', MY: 'MYR', PH: 'PHP', ID: 'IDR', SG: 'SGD', US: 'USD', GB: 'GBP' }
 
+/** 大金额缩写（46.3B₫ / 1.2M฿），表格里省地方 */
+export function formatMoneyShort(value: number, currency = 'VND') {
+  const symbol = MONEY_SYMBOL[currency] || currency
+  const abs = Math.abs(value)
+  const text = abs >= 1e9 ? `${(value / 1e9).toFixed(abs >= 1e11 ? 0 : 1)}B` : abs >= 1e6 ? `${(value / 1e6).toFixed(1)}M` : abs >= 1e4 ? `${(value / 1e3).toFixed(1)}K` : Math.round(value).toLocaleString('en-US')
+  return `${text}${symbol}`
+}
+
 /** 店铺地区 → 币种代码 */
 export function regionMoney(region?: string) {
   return REGION_CODE[String(region || '').toUpperCase()] || ''
@@ -72,6 +80,7 @@ export function formatDateTime(ts?: number) {
 }
 
 const KNOWN_ERRORS = [
+  'MARKET_BUSY', 'MARKET_VERIFY', 'PICK_RUNNING', 'IMPORT_RUNNING', 'IMPORT_EMPTY', 'IMPORT_FILE_BAD', 'IMPORT_FILE_NO_COLUMN', 'LIBRARY_NOTHING', 'LIST_NAME_REQUIRED',
   'COOKIE_JSON_INVALID', 'COOKIE_EMPTY', 'COOKIE_NO_SESSION', 'COOKIE_SET_FAILED', 'COOKIE_SHOP_MISMATCH', 'LOGIN_EXPIRED',
   'SECURE_STORAGE_UNAVAILABLE', 'SHOP_NOT_FOUND', 'SYNC_RUNNING', 'SYNC_INTERRUPTED', 'SYNC_FAILED', 'COST_INVALID', 'PRODUCT_REQUIRED', 'SHOP_NAME_REQUIRED', 'CREATOR_REQUIRED', 'DISCOVER_RUNNING', 'PHONE_INVALID', 'EMAIL_INVALID', 'TEMPLATE_REQUIRED',
 ]
@@ -80,6 +89,16 @@ const KNOWN_ERRORS = [
 export function creatorHubError(error: unknown, t: Translate) {
   const raw = error instanceof Error ? error.message : String(error || '')
   const message = raw.replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
+  const outreach = message.match(/(OUTREACH_[A-Z_]+?)(?::(.*))?$/)
+  if (outreach && !message.includes('CREATOR_HUB_')) {
+    // 邀约组操作的已知结果：OUTREACH_API:LAST_PRODUCT:…
+    const api = outreach[1] === 'OUTREACH_API' ? outreach[2]?.match(/^(LAST_PRODUCT|NOT_REMOVED|NOT_APPLIED|NOT_CREATED|CONFLICT|FILL_FULL|NO_GROUP)\b/) : null
+    if (api) return t(`creatorHub.outreach.errors.API_${api[1]}`)
+    const key = `creatorHub.outreach.errors.${outreach[1]}`
+    const text = t(key)
+    if (text !== key) return text
+    return t('creatorHub.errors.API', { detail: `${outreach[1]}${outreach[2] ? `: ${outreach[2]}` : ''}` })
+  }
   const match = message.match(/CREATOR_HUB_([A-Z_]+?)(?::(.*))?$/)
   if (!match) return message
   const [, code, detail] = match
@@ -116,4 +135,12 @@ export function sumMoney<T>(rows: T[], pick: (row: T) => number, shopIdOf: (row:
   const plan = planDisplayCurrency(rows.map((row) => shopMoney(shops, shopIdOf(row))), (code) => liveRates.value[code])
   const value = rows.reduce((total, row) => total + (pick(row) || 0) * plan.factor(shopMoney(shops, shopIdOf(row))), 0)
   return { value, currency: plan.currency || shopMoney(shops, rows.length ? shopIdOf(rows[0]!) : shops[0]?.id) }
+}
+
+/** 「约 5 分钟」这种给人看的时长 */
+export function formatDuration(seconds: number, t: Translate) {
+  const value = Math.max(0, Math.round(seconds))
+  if (value < 90) return t('creatorHub.outreach.duration.seconds', { n: value })
+  if (value < 3600) return t('creatorHub.outreach.duration.minutes', { n: Math.round(value / 60) })
+  return t('creatorHub.outreach.duration.hours', { h: Math.floor(value / 3600), m: Math.round((value % 3600) / 60) })
 }

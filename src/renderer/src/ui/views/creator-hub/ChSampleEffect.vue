@@ -1,0 +1,183 @@
+<script setup lang="ts">
+// 样品效果：每个达人一笔账（寄了几个、成本、发了几个视频、带来多少 GMV、样品 ROI），最后给建议。
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { BarChart3, ListPlus, Package, Search, Trash2, TrendingUp, Video } from 'lucide-vue-next'
+import { useI18n } from 'vue-i18n'
+import type { CreatorHubShop } from '../../../../../shared/creatorHub'
+import type { SampleAdvice, SampleEffectPage } from '../../../../../shared/creatorSamples'
+import { brokenAvatars } from './brokenAvatars'
+import ChPager from './ChPager.vue'
+import ChSaveListDialog from './ChSaveListDialog.vue'
+import { creatorHubError, formatCount, formatMoney, formatMoneyShort, formatPercent, shopMoney, sumMoney } from './creatorHubFormat'
+
+type Tone = 'success' | 'error' | 'info'
+const props = defineProps<{ shopId?: string; shops: CreatorHubShop[]; showShop: boolean; tick: number }>()
+const emit = defineEmits<{ notify: [text: string, tone?: Tone] }>()
+const { t } = useI18n()
+const api = window.api.tiktokCreatorHub
+
+const page = ref<SampleEffectPage | null>(null)
+const advice = ref<'all' | SampleAdvice>('all')
+const query = ref('')
+const pageNo = ref(1)
+const pageSize = ref(20)
+const picked = ref(new Set<string>())
+const listOpen = ref(false)
+
+let seq = 0
+async function load() {
+  const id = ++seq
+  try {
+    const value = await api.samplesEffect(props.shopId)
+    if (id === seq) page.value = value
+  } catch (err) { emit('notify', creatorHubError(err, t), 'error') }
+}
+let timer: ReturnType<typeof setTimeout> | null = null
+watch(() => props.shopId, () => { page.value = null; picked.value = new Set(); void load() }, { immediate: true })
+watch(() => props.tick, () => { if (!timer) timer = setTimeout(() => { timer = null; void load() }, 1500) })
+onBeforeUnmount(() => { if (timer) clearTimeout(timer) })
+watch([advice, query], () => { pageNo.value = 1 })
+
+const key = (row: { shopId: string; creatorId: string }) => `${row.shopId}:${row.creatorId}`
+const rows = computed(() => page.value?.rows || [])
+const filtered = computed(() => {
+  const q = query.value.trim().toLowerCase()
+  return rows.value.filter((row) => (advice.value === 'all' || row.advice === advice.value) && (!q || `${row.handle} ${row.nickname}`.toLowerCase().includes(q)))
+})
+const paged = computed(() => filtered.value.slice((pageNo.value - 1) * pageSize.value, pageNo.value * pageSize.value))
+const money = (shopId: string, value: number) => formatMoney(value, shopMoney(props.shops, shopId))
+const total = (pick: (row: SampleEffectPage['rows'][number]) => number) => {
+  const sum = sumMoney(rows.value, pick, (row) => row.shopId, props.shops)
+  return formatMoneyShort(sum.value, sum.currency)
+}
+const summary = computed(() => page.value?.summary)
+const adviceTone: Record<SampleAdvice, string> = { again: 'vg-pill--green', stop: 'vg-pill--red', wait: '' }
+function adviceNote(row: SampleEffectPage['rows'][number]) {
+  if (row.advice === 'stop' && row.fulfilled === 0) return t('creatorHub.samples.effect.noteNoVideo', { n: row.shipped })
+  if (row.advice === 'stop') return t('creatorHub.samples.effect.noteNoSale')
+  if (row.advice === 'wait' && row.fulfilled > 0 && row.gmv <= 0) return t('creatorHub.samples.effect.noteNoSaleYet')
+  return ''
+}
+
+const allPicked = computed(() => paged.value.length > 0 && paged.value.every((row) => picked.value.has(key(row))))
+function toggle(id: string) {
+  const next = new Set(picked.value)
+  if (next.has(id)) next.delete(id)
+  else next.add(id)
+  picked.value = next
+}
+function toggleAll() {
+  const next = new Set(picked.value)
+  for (const row of paged.value) { if (allPicked.value) next.delete(key(row)); else next.add(key(row)) }
+  picked.value = next
+}
+function pickAgain() {
+  picked.value = new Set(rows.value.filter((row) => row.advice === 'again').map(key))
+  listOpen.value = true
+}
+async function addToList(payload: { listId?: string; newListName?: string }) {
+  const ids = [...picked.value]
+  if (!ids.length) return
+  try {
+    let listId = payload.listId
+    if (!listId && payload.newListName) listId = (await api.createList(payload.newListName)).id
+    if (listId) {
+      const result = await api.setListMembers({ ids, listId, member: true })
+      emit('notify', t('creatorHub.find.lists.added', { count: result.changed }), 'success')
+    }
+    listOpen.value = false
+    picked.value = new Set()
+  } catch (err) { emit('notify', creatorHubError(err, t), 'error') }
+}
+</script>
+
+<template>
+  <div class="vg-stack" data-testid="creator-hub-sample-effect">
+    <div class="cg-quota">
+      <div class="cg-q">
+        <small><Package :size="13" />{{ t('creatorHub.samples.effect.shipped') }}</small>
+        <b class="vg-num">{{ formatCount(summary?.shipped || 0) }}<span> {{ t('creatorHub.samples.effect.creators', { n: formatCount(summary?.creators || 0) }) }}</span></b>
+        <p>{{ summary?.cost ? t('creatorHub.samples.effect.cost', { cost: total((row) => row.cost) }) : t('creatorHub.samples.effect.noCostYet') }}</p>
+      </div>
+      <div class="cg-q">
+        <small><Video :size="13" />{{ t('creatorHub.samples.effect.fulfilled') }}</small>
+        <b class="vg-num">{{ formatPercent(summary?.fulfilledRate, 0) }}<span>{{ t('creatorHub.samples.effect.videosN', { n: formatCount(summary?.fulfilled || 0) }) }}</span></b>
+        <div class="cg-meter"><u :style="{ width: `${Math.round((summary?.fulfilledRate || 0) * 100)}%` }" /></div>
+      </div>
+      <div class="cg-q">
+        <small><TrendingUp :size="13" />{{ t('creatorHub.samples.effect.gmv') }}</small>
+        <b class="vg-num">{{ total((row) => row.gmv) }}</b>
+        <p>{{ summary?.roi != null ? t('creatorHub.samples.effect.roi', { n: summary.roi.toFixed(1) }) : t('creatorHub.samples.effect.roiNone') }}</p>
+      </div>
+      <div class="cg-q" :class="{ 'is-warn': (summary?.wasted || 0) > 0 }">
+        <small><Trash2 :size="13" />{{ t('creatorHub.samples.effect.wasted') }}</small>
+        <b class="vg-num">{{ formatCount(summary?.wasted || 0) }}<span> {{ t('creatorHub.samples.effect.people') }}</span></b>
+        <p>{{ summary?.wastedCost ? t('creatorHub.samples.effect.wastedHint', { cost: total((row) => (row.advice === 'stop' || (row.fulfilled === 0 && row.overdue > 0) ? row.cost : 0)) }) : t('creatorHub.samples.effect.wastedHintNoCost') }}</p>
+      </div>
+    </div>
+
+    <section class="vg-card vg-card--flush cg-card">
+      <div class="cg-fbar">
+        <div class="vg-seg vg-seg--sm">
+          <button v-for="item in (['all', 'again', 'stop', 'wait'] as const)" :key="item" type="button" class="vg-seg__btn" :class="{ 'is-active': advice === item }" @click="advice = item">
+            {{ t(`creatorHub.samples.effect.tab.${item}`) }}<em class="cg-n">{{ formatCount(page?.counts[item] || 0) }}</em>
+          </button>
+        </div>
+        <label class="vg-search" style="margin-left: auto; width: 220px"><Search :size="15" /><input v-model="query" class="vg-input" :placeholder="t('creatorHub.samples.effect.search')" /></label>
+        <button class="vg-btn vg-btn--sm vg-btn--soft" :disabled="!page?.counts.again" @click="pickAgain"><ListPlus :size="13" />{{ t('creatorHub.samples.effect.saveAgain', { n: page?.counts.again || 0 }) }}</button>
+      </div>
+      <div v-if="!filtered.length" class="vg-empty">
+        <span class="vg-empty__icon"><BarChart3 :size="26" /></span>
+        <h3>{{ page ? t('creatorHub.samples.effect.empty') : t('creatorHub.samples.review.loading') }}</h3>
+      </div>
+      <template v-else>
+        <div class="ch-table-scroll">
+          <table class="vg-table vg-table--compact cs-table">
+            <thead>
+              <tr>
+                <th class="cs-check"><input type="checkbox" :checked="allPicked" :aria-label="t('creatorHub.samples.review.pickAll')" @change="toggleAll" /></th>
+                <th>{{ t('creatorHub.samples.colCreator') }}</th>
+                <th v-if="showShop">{{ t('creatorHub.samples.colShop') }}</th>
+                <th class="num">{{ t('creatorHub.samples.effect.colShipped') }}</th>
+                <th class="num">{{ t('creatorHub.samples.colCost') }}</th>
+                <th class="num">{{ t('creatorHub.samples.effect.colVideos') }}</th>
+                <th class="num">{{ t('creatorHub.samples.effect.colGmv') }}</th>
+                <th class="num">{{ t('creatorHub.samples.effect.colRoi') }}</th>
+                <th>{{ t('creatorHub.samples.effect.colAdvice') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="row in paged" :key="key(row)" :class="{ 'is-picked': picked.has(key(row)) }">
+                <td class="cs-check"><input type="checkbox" :checked="picked.has(key(row))" @change="toggle(key(row))" /></td>
+                <td>
+                  <div class="ch-person">
+                    <img v-if="row.avatar && !brokenAvatars.has(row.avatar)" class="vg-avatar" :src="row.avatar" alt="" referrerpolicy="no-referrer" @error="brokenAvatars.add(row.avatar)" />
+                    <span v-else class="vg-avatar">{{ (row.nickname || row.handle || '?').slice(0, 1) }}</span>
+                    <div class="vg-list__main"><span class="vg-list__title">{{ row.nickname || row.handle }}</span><span class="vg-list__sub">@{{ row.handle }} · {{ t('creatorHub.samples.followers', { count: formatCount(row.followers || 0) }) }}</span></div>
+                  </div>
+                </td>
+                <td v-if="showShop" class="vg-muted">{{ shops.find((item) => item.id === row.shopId)?.name || '-' }}</td>
+                <td class="num vg-num">{{ row.shipped }}</td>
+                <td class="num vg-num">{{ row.cost ? money(row.shopId, row.cost) : t('creatorHub.samples.noCost') }}</td>
+                <td class="num vg-num">{{ row.fulfilled }}/{{ row.shipped }}</td>
+                <td class="num vg-num">{{ money(row.shopId, row.gmv) }}</td>
+                <td class="num vg-num">{{ row.roi != null ? t('creatorHub.samples.effect.times', { n: row.roi >= 10 ? Math.round(row.roi) : row.roi.toFixed(1) }) : '–' }}</td>
+                <td class="ch-nowrap"><span class="vg-pill" :class="adviceTone[row.advice]">{{ t(`creatorHub.samples.effect.advice.${row.advice}`) }}</span><small v-if="adviceNote(row)" class="vg-muted"> · {{ adviceNote(row) }}</small></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="ch-pager-wrap"><ChPager v-model:page="pageNo" v-model:page-size="pageSize" :total="filtered.length" /></div>
+        <div v-if="picked.size && !listOpen" class="cg-actbar">
+          <b>{{ t('creatorHub.samples.review.picked', { n: picked.size }) }}</b>
+          <div class="cg-actbar__r">
+            <button class="vg-btn vg-btn--sm vg-btn--ghost" @click="picked = new Set()">{{ t('creatorHub.samples.review.clearPick') }}</button>
+            <button class="vg-btn vg-btn--sm vg-btn--primary" @click="listOpen = true"><ListPlus :size="13" />{{ t('creatorHub.samples.effect.toList') }}</button>
+          </div>
+        </div>
+      </template>
+      <p class="vg-muted cs-foot-note">{{ t('creatorHub.samples.effect.ruleNote') }}</p>
+    </section>
+    <ChSaveListDialog :open="listOpen" :count="picked.size" @close="listOpen = false" @save="addToList" />
+  </div>
+</template>

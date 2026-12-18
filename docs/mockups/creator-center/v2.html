@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>达人中心 第二期「额度与邀约管理」效果图 v1</title>
+<link rel="stylesheet" href="../creator-outreach/base.css">
+<script src="icons2.js"></script>
+<style>
+i.ic{display:inline-flex;width:16px;height:16px;flex:none;font-style:normal}
+i.ic svg{width:100%;height:100%}
+i.ic.s{width:14px;height:14px}i.ic.l{width:20px;height:20px}
+.screen{position:relative}
+.subtabs{display:flex;gap:6px;padding:3px;border-radius:10px;background:var(--input);border:1px solid var(--border)}
+.subtabs span{height:30px;padding:0 14px;border-radius:8px;display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--sec)}
+.subtabs span.on{background:var(--accs);color:var(--acc-txt);font-weight:700}
+.subtabs em{font-style:normal;background:var(--soft);color:var(--sec);border-radius:999px;font-size:11px;padding:0 6px;line-height:17px}
+.subtabs em.red{background:var(--red);color:#fff}
+.chk{width:15px;height:15px;border-radius:4px;border:1.5px solid var(--ctrl);display:inline-block;flex:none;vertical-align:middle}
+.chk.on{background:var(--acc);border-color:var(--acc);box-shadow:inset 0 0 0 2px var(--accs)}
+.chk.half{background:linear-gradient(var(--acc),var(--acc)) center/8px 2px no-repeat;border-color:var(--acc)}
+tr.picked td{background:rgba(18,207,161,.05)}
+.btn i.ic{width:15px;height:15px}
+.p-img{width:40px;height:40px;border-radius:9px;background-size:cover;background-position:center;flex:none;border:1px solid var(--border)}
+.p-stack{display:flex}.p-stack .p-img{width:30px;height:30px;border-radius:7px;margin-left:-8px;border:2px solid var(--panel)}.p-stack .p-img:first-child{margin-left:0}
+/* 额度条 */
+.quota{display:grid;grid-template-columns:1.25fr 1fr 1fr .9fr;gap:12px}
+.q{padding:12px 16px;border-radius:12px;border:1px solid var(--border);background:var(--panel);display:flex;flex-direction:column;gap:6px}
+.q small{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--mut)}
+.q small .rr{margin-left:auto}
+.q b{font-size:21px;font-weight:800}.q b span{font-size:13px;color:var(--mut);font-weight:500}
+.q .meter{height:6px;border-radius:4px;background:var(--soft);overflow:hidden}.q .meter u{display:block;height:100%;background:var(--acc)}
+.q .meter.warn u{background:var(--amber)}
+.q p{margin:0;font-size:12px;color:var(--mut)}
+.q.warn{border-color:#4a3a14;background:linear-gradient(180deg,rgba(251,191,36,.06),var(--panel))}
+/* 列表 */
+.fbar{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--div)}
+.fill{display:inline-flex;align-items:center;gap:8px}
+.fill .bar{width:64px}
+.acc{display:flex;flex-direction:column;gap:2px;font-size:12px}
+.acc b{color:var(--text);font-size:13.5px}
+.gname b{display:block;color:var(--text);font-size:13.5px;line-height:1.3;max-width:280px;overflow:hidden;text-overflow:ellipsis}
+.gname small{color:var(--mut);font-size:12px}
+.src{font-size:10.5px;padding:0 6px;border-radius:4px;font-weight:700;background:rgba(18,207,161,.13);color:var(--acc-txt);margin-left:6px;vertical-align:1px}
+.src.o{background:var(--soft);color:var(--mut)}
+.actbar{display:flex;align-items:center;gap:12px;padding:12px 18px;border-top:1px solid #1d5a4e;background:linear-gradient(180deg,#0c2b27,#0a211f);border-radius:0 0 14px 14px}
+.actbar b{font-size:14px}
+.actbar .r{margin-left:auto;display:flex;gap:8px;align-items:center}
+.actbar .note{font-size:12.5px;color:var(--mut)}
+.btn.danger{color:var(--red);border-color:#4d2222;background:rgba(248,113,113,.06)}
+/* 弹窗 */
+.mask{position:absolute;inset:0;background:rgba(1,6,8,.66);display:grid;place-items:center;backdrop-filter:blur(2px)}
+.dlg{width:820px;border-radius:14px;border:1px solid var(--border);background:var(--panel);box-shadow:0 30px 80px rgba(0,0,0,.55);overflow:hidden}
+.dlg__h{display:flex;align-items:center;gap:10px;padding:14px 20px;border-bottom:1px solid var(--div);background:var(--shell)}
+.dlg__h b{font-size:15px}.dlg__h .x{margin-left:auto;color:var(--mut)}
+.dlg__h .who-mini{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--mut);padding-left:10px;border-left:1px solid var(--div)}
+.dlg__b{padding:18px 20px;display:flex;flex-direction:column;gap:14px}
+.dlg__f{display:flex;align-items:center;gap:10px;padding:12px 20px;border-top:1px solid var(--div);background:var(--shell);font-size:12.5px;color:var(--mut)}
+.dlg__f .r{margin-left:auto;display:flex;gap:8px}
+.lab{font-size:12.5px;color:var(--mut);display:flex;align-items:center;gap:8px}
+.lab b{color:var(--text);font-size:13.5px}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:10px;border:1px solid var(--border);background:var(--input)}
+.opt.on{border-color:#1d5a4e;background:rgba(18,207,161,.06)}
+.opt .rd{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--ctrl);flex:none;margin-top:2px}
+.opt.on .rd{border:5px solid var(--acc)}
+.opt b{display:block;color:var(--text);font-size:13.5px}
+.opt small{color:var(--mut);font-size:12px;line-height:1.6}
+.opt .tagr{margin-left:auto;font-size:11.5px;padding:1px 8px;border-radius:6px;background:var(--accs);color:var(--acc-txt);font-weight:700;white-space:nowrap}
+.sum{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.sum div{padding:11px 14px;border-radius:10px;border:1px solid var(--border);background:var(--input)}
+.sum small{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mut)}.sum b{font-size:21px}
+.keep{border:1px solid var(--div);border-radius:10px;font-size:12.5px;overflow:hidden}
+.keep div{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--div);color:var(--sec)}.keep div:last-child{border:0}
+.keep div span{margin-left:auto;color:var(--mut)}
+.pace{display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:10px;background:rgba(96,165,250,.06);border:1px solid #1e3a5a;font-size:12.5px;color:var(--sec)}
+.pace b{color:var(--text)}
+.warnbox{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:10px;border:1px solid #4a3a14;background:rgba(251,191,36,.06);font-size:12.5px;color:var(--sec)}
+.warnbox b{color:var(--amber)}
+.field{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--sec)}
+.nbox{display:inline-flex;align-items:center;justify-content:center;min-width:46px;height:30px;border-radius:8px;border:1px solid var(--border);background:var(--input);color:var(--text);font-weight:700;padding:0 8px}
+.steps{display:flex;padding:12px 20px;border-bottom:1px solid var(--div);font-size:13px;gap:10px}
+.steps span{display:flex;align-items:center;gap:8px;color:var(--mut);flex:1}
+.steps span::after{content:"";flex:1;height:1px;background:var(--div);margin-left:6px}
+.steps span:last-child::after{display:none}
+.steps span em{font-style:normal;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--ctrl);font-size:12px}
+.steps span.done{color:var(--sec)}.steps span.done em{background:var(--accs);border-color:#1d5a4e;color:var(--acc-txt)}
+.steps span.on{color:var(--text);font-weight:700}.steps span.on em{background:var(--acc);border-color:var(--acc);color:#02261d}
+.sect{border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.sect__h{display:flex;align-items:center;gap:10px;padding:11px 14px;background:var(--input);font-size:13px}
+.sect__h b{color:var(--text)}
+.sect__h .sw{margin-left:auto;width:34px;height:20px;border-radius:999px;background:var(--acc);position:relative}
+.sect__h .sw::after{content:"";position:absolute;right:3px;top:3px;width:14px;height:14px;border-radius:50%;background:#02261d}
+.sect__h .sw.off{background:var(--ctrl)}.sect__h .sw.off::after{right:auto;left:3px;background:var(--mut)}
+.sect__b{padding:12px 14px;display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--div)}
+.seq{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--sec)}
+.seq .st{padding:6px 10px;border-radius:8px;border:1px solid var(--border);background:var(--panel);display:inline-flex;gap:6px;align-items:center}
+.seq .st b{color:var(--text)}
+.seq .ar{color:var(--mut)}
+.chips2{display:flex;gap:6px}
+.chips2 span{height:28px;padding:0 11px;border-radius:8px;border:1px solid var(--border);background:var(--input);font-size:12.5px;color:var(--sec);display:inline-flex;align-items:center;gap:5px}
+.chips2 span.on{border-color:#1d5a4e;background:var(--accs);color:var(--acc-txt);font-weight:700}
+.prog{width:150px;height:6px;border-radius:4px;background:var(--soft);overflow:hidden;display:inline-block;vertical-align:middle}
+.prog u{display:block;height:100%;background:var(--acc)}
+.kind{font-size:11.5px;padding:2px 8px;border-radius:6px;font-weight:700;display:inline-flex;align-items:center;gap:4px}
+.kI{background:rgba(18,207,161,.13);color:var(--acc-txt)}.kM{background:rgba(96,165,250,.13);color:var(--blue)}.kF{background:rgba(167,139,250,.14);color:var(--violet)}
+.ptab td{height:56px}
+.cm{display:inline-flex;align-items:center;height:30px;border-radius:8px;border:1px solid var(--border);background:var(--input);padding:0 10px;gap:4px;color:var(--text);font-weight:700;width:80px;justify-content:space-between}
+.cm span{color:var(--mut);font-weight:400}
+</style>
+</head>
+<body>
+
+<!-- ① 邀约组 -->
+<div class="cap"><b>①「邀约与消息」· 新子页「邀约组」</b>
+<ol>
+<li>最上面一排是<b>平台额度</b>（每次打开自动读，5 分钟内用上次的）：近 24 小时还能建几个邀约组、进行中的组占了多少、私信新达人本周还剩多少、下次什么时候刷新</li>
+<li>列表直接从平台同步，<b>后台里手动建的组也在</b>（标「后台」），软件建的标「软件」；按 进行中 / 7 天内到期 / 已结束 分开</li>
+<li>每组看得见：几个商品、人数（满 50）、<b>已接受（加了商品）</b>、已发视频、样品申请、到期时间；接受率低的标红</li>
+<li>勾选后底部出现操作栏：<b>清理没接受的人 / 补满 / 改商品 / 续期 / 结束</b>；一个都不勾时，「清理」默认作用于所有进行中的组</li>
+</ol></div>
+<div class="screen"><main>
+  <div class="tabs"><span>总览</span><span>选达人</span><span class="on"><i class="ic" data-i="send"></i>邀约与消息</span><span>履约率</span><span>寄样管理</span><span>视频分析</span><span>达人库</span></div>
+  <div class="row"><div class="subtabs"><span><i class="ic s" data-i="list-checks"></i>任务</span><span class="on"><i class="ic s" data-i="layers"></i>邀约组 <em>423</em></span><span><i class="ic s" data-i="inbox"></i>消息</span><span><i class="ic s" data-i="chart-column"></i>效果</span></div>
+    <div style="margin-left:auto;display:flex;gap:8px;align-items:center"><span class="in sel" style="width:210px"><i class="ic s" data-i="store"></i>LUMÉE JEWELRY · VN</span><span class="btn"><i class="ic" data-i="refresh-cw"></i>同步平台</span><span class="btn pri"><i class="ic" data-i="eraser"></i>一键清理</span></div></div>
+
+  <div class="quota">
+    <div class="q"><small><i class="ic s" data-i="gauge"></i>近 24 小时新建邀约组<span class="rr">每个组最多 50 人</span></small><b class="num">97 <span>/ 200 组还能建</span></b><div class="meter"><u style="width:51.5%"></u></div><p>约还能邀约 <b style="font-size:12px;color:var(--text)">4,850</b> 人 · 最早一组 13:40 后陆续释放</p></div>
+    <div class="q warn"><small><i class="ic s" data-i="layers"></i>进行中的邀约组<span class="rr" style="color:var(--amber)">占用偏多</span></small><b class="num">423 <span>/ 1000</span></b><div class="meter warn"><u style="width:42.3%"></u></div><p>其中 <b style="font-size:12px;color:var(--amber)">186</b> 组超过 14 天没人接受，建议清理</p></div>
+    <div class="q"><small><i class="ic s" data-i="message-circle"></i>私信新达人（本周）</small><b>不限</b><div class="meter"><u style="width:0"></u></div><p>粉丝上限：无 · 达人回复前最多 5 条</p></div>
+    <div class="q"><small><i class="ic s" data-i="calendar-clock"></i>额度刷新</small><b class="num" style="font-size:17px">周日 12:00</b><p>越南时间 · 本周已邀约 1,236 人，接受 58 人（4.7%）</p></div>
+  </div>
+
+  <section class="card" style="overflow:hidden">
+    <div class="fbar">
+      <div class="chips"><span class="on">进行中 <em>423</em></span><span>7 天内到期 <em>12</em></span><span>已结束 <em>2,108</em></span></div>
+      <div class="chips"><span class="on">全部来源</span><span>软件建的</span><span>后台建的</span></div>
+      <span class="tog">只看有人接受的</span><span class="tog">只看没满 50 人的</span>
+      <span class="in" style="margin-left:auto;width:240px"><i class="ic s" data-i="search"></i>搜组名 / 商品 / 达人</span>
+    </div>
+    <table>
+      <tr><th style="width:36px"><span class="chk half"></span></th><th>邀约组</th><th>商品</th><th>人数</th><th>已接受</th><th class="n">已发视频</th><th class="n">样品申请</th><th>到期</th><th></th></tr>
+      <tr class="picked"><td><span class="chk on"></span></td><td><div class="gname"><b>LUMÉE 12-17 手链耳环 ①<span class="src">软件</span></b><small>12-17 14:02 建 · 佣金 15% · 免费样品</small></div></td><td><div class="p-stack"><span class="p-img" style="background-image:url(../sourcing-center-v2/img/p3.jpg)"></span><span class="p-img" style="background-image:url(../sourcing-center-v2/img/p5.jpg)"></span></div></td><td><span class="fill"><span class="bar"><u style="width:100%"></u></span><span class="num">50/50</span></span></td><td><div class="acc"><b class="num">6 <span class="mut" style="font-weight:400;font-size:12px">12%</span></b></div></td><td class="n num">2</td><td class="n num">3</td><td class="num">01-16 <span class="mut">· 29 天</span></td><td><i class="ic s" data-i="chevron-right" style="color:var(--mut)"></i></td></tr>
+      <tr class="picked"><td><span class="chk on"></span></td><td><div class="gname"><b>定向邀约2026-12-03_41_sh<span class="src o">后台</span></b><small>12-03 建 · 佣金 10%</small></div></td><td><div class="p-stack"><span class="p-img" style="background-image:url(../sourcing-center-v2/img/p7.jpg)"></span></div></td><td><span class="fill"><span class="bar"><u style="width:100%"></u></span><span class="num">50/50</span></span></td><td><div class="acc"><b class="num r">0 <span style="font-weight:400;font-size:12px">0%</span></b><small class="mut">15 天没人接受</small></div></td><td class="n num">0</td><td class="n num">0</td><td class="num">03-03</td><td><i class="ic s" data-i="chevron-right" style="color:var(--mut)"></i></td></tr>
+      <tr class="picked"><td><span class="chk on"></span></td><td><div class="gname"><b>定向邀约2026-12-02_37_sh<span class="src o">后台</span></b><small>12-02 建 · 佣金 10%</small></div></td><td><div class="p-stack"><span class="p-img" style="background-image:url(../sourcing-center-v2/img/p7.jpg)"></span></div></td><td><span class="fill"><span class="bar"><u style="width:100%"></u></span><span class="num">50/50</span></span></td><td><div class="acc"><b class="num r">1 <span style="font-weight:400;font-size:12px">2%</span></b><small class="mut">16 天前</small></div></td><td class="n num">0</td><td class="n num">1</td><td class="num">03-02</td><td><i class="ic s" data-i="chevron-right" style="color:var(--mut)"></i></td></tr>
+      <tr><td><span class="chk"></span></td><td><div class="gname"><b>KLIPMILL 卖家中心 12-17<span class="src">软件</span></b><small>12-17 建 · 佣金 15% · 免费样品</small></div></td><td><div class="p-stack"><span class="p-img" style="background-image:url(../sourcing-center-v2/img/p3.jpg)"></span></div></td><td><span class="fill"><span class="bar"><u style="width:2%"></u></span><span class="num">1/50</span></span><span class="pill pb" style="margin-left:6px">可补 49</span></td><td><div class="acc"><b class="num">0</b></div></td><td class="n num">0</td><td class="n num">0</td><td class="num">01-16</td><td><i class="ic s" data-i="chevron-right" style="color:var(--mut)"></i></td></tr>
+      <tr><td><span class="chk"></span></td><td><div class="gname"><b>MY 项链新品 ②<span class="src">软件</span></b><small>12-10 建 · 佣金 12%</small></div></td><td><div class="p-stack"><span class="p-img" style="background-image:url(../sourcing-center-v2/img/p9.jpg)"></span><span class="p-img" style="background-image:url(../sourcing-center-v2/img/p10.jpg)"></span><span class="p-img" style="background-image:url(../sourcing-center-v2/img/p11.jpg)"></span></div></td><td><span class="fill"><span class="bar"><u style="width:100%"></u></span><span class="num">50/50</span></span></td><td><div class="acc"><b class="num g">11 <span style="font-weight:400;font-size:12px">22%</span></b></div></td><td class="n num g">7</td><td class="n num">5</td><td class="num" style="color:var(--amber)">12-22 · 4 天</td><td><i class="ic s" data-i="chevron-right" style="color:var(--mut)"></i></td></tr>
+    </table>
+    <div class="actbar"><span class="chk on"></span><b>已选 3 组</b><span class="note">150 人 · 已接受 7 人 · 没接受 143 人</span>
+      <div class="r"><span class="btn sm"><i class="ic s" data-i="list-plus"></i>补满</span><span class="btn sm"><i class="ic s" data-i="package"></i>改商品</span><span class="btn sm"><i class="ic s" data-i="repeat"></i>续期</span><span class="btn sm danger"><i class="ic s" data-i="circle-x"></i>结束</span><span class="btn sm pri"><i class="ic s" data-i="eraser"></i>清理没接受的 143 人</span></div></div>
+  </section>
+</main></div>
+
+<!-- ② 清理 -->
+<div class="cap"><b>② 一键清理</b>
+<ol>
+<li>三种做法，默认第一种：<b>删掉没接受的人，删空的组直接结束</b>（空出进行中名额，下次还能再邀这些人）</li>
+<li>范围：勾选的组 / 全部进行中 / 7 天内到期；外加一个保护条件「邀约发出不到 N 天的人不动」（默认 7 天，刚发出去的给达人留时间）</li>
+<li><b>已接受、有样品申请、已发视频的人永远不删</b>，单独列出来让你放心</li>
+<li>开始前先给个预览数字；跑起来是后台任务，和发邀约一样能暂停，碰到滑块停下来等你自己拖</li>
+</ol></div>
+<div class="screen" style="height:720px"><div class="mask"><div class="dlg">
+  <div class="dlg__h"><i class="ic l" data-i="eraser" style="color:var(--acc)"></i><b>清理邀约组</b><span class="who-mini"><i class="ic s" data-i="store"></i>LUMÉE JEWELRY · VN</span><span class="x"><i class="ic" data-i="x"></i></span></div>
+  <div class="dlg__b">
+    <div class="opts">
+      <div class="opt on"><span class="rd"></span><div><b>删掉没接受的人，删空的组直接结束</b><small>只留下已接受的达人；一个都没接受的组整组结束，空出进行中名额</small></div><span class="tagr">推荐</span></div>
+      <div class="opt"><span class="rd"></span><div><b>只删没接受的人，组都留着</b><small>组还在，以后可以「补满」往里加新人</small></div></div>
+      <div class="opt"><span class="rd"></span><div><b>整组结束</b><small>没接受的人就收不到这个邀约了；已接受达人的推广怎么处理以平台为准（第一次真试时确认）</small></div></div>
+    </div>
+    <div class="row" style="gap:18px">
+      <div class="field">范围<div class="chips"><span class="on">勾选的 3 组</span><span>全部进行中 423 组</span><span>7 天内到期 12 组</span></div></div>
+      <div class="field" style="margin-left:auto">邀约发出不到<span class="nbox">7</span>天的人不动</div>
+    </div>
+    <div class="sum"><div><small><i class="ic s" data-i="user-round-x"></i>将删除</small><b class="num r">143</b></div><div><small><i class="ic s" data-i="circle-x"></i>将结束空组</small><b class="num" style="color:var(--amber)">2</b></div><div><small><i class="ic s" data-i="user-round-check"></i>保留</small><b class="num g">7</b></div><div><small><i class="ic s" data-i="timer"></i>预计用时</small><b class="num">约 1 分钟</b></div></div>
+    <div class="keep"><div><i class="ic s" data-i="user-round-check"></i>已接受（加了商品）<span>6 人</span></div><div><i class="ic s" data-i="package"></i>有样品申请<span>1 人</span></div><div><i class="ic s" data-i="video"></i>已发视频<span>0 人</span></div></div>
+    <div class="pace"><i class="ic" data-i="info" style="color:var(--blue)"></i>删掉的人 <b>90 天内</b>还会算「邀约过」，选达人时默认会跳过；想再邀他们可以在排除规则里改。</div>
+  </div>
+  <div class="dlg__f">每组改完会再读一次核对结果，失败的组单独列出可重试<div class="r"><span class="btn">取消</span><span class="btn pri"><i class="ic" data-i="eraser"></i>开始清理</span></div></div>
+</div></div></div>
+
+<!-- ③ 补满 -->
+<div class="cap"><b>③ 补满</b>
+<ol>
+<li>把没满 50 人的组补满：人从哪来可选——<b>达人广场按当前筛选快速选 / 达人库某个名单 / 我的达人</b></li>
+<li>自动排除已邀约、已合作、拉黑，以及<b>同一个商品已经在别的组里邀过的人</b>（平台会报冲突）</li>
+<li>补人也占「近 24 小时」额度，人数不够或额度不够时直接说清能补多少</li>
+</ol></div>
+<div class="screen" style="height:640px"><div class="mask"><div class="dlg" style="width:760px">
+  <div class="dlg__h"><i class="ic l" data-i="list-plus" style="color:var(--acc)"></i><b>补满邀约组</b><span class="who-mini"><i class="ic s" data-i="store"></i>LUMÉE JEWELRY · VN · 4 个组没满</span><span class="x"><i class="ic" data-i="x"></i></span></div>
+  <div class="dlg__b">
+    <div class="keep"><div><i class="ic s" data-i="layers"></i>KLIPMILL 卖家中心 12-17<span>1/50 · 补 49</span></div><div><i class="ic s" data-i="layers"></i>定向邀约2026-12-17_100_sh<span>43/50 · 补 7</span></div><div><i class="ic s" data-i="layers"></i>KLIPMILL 试发 12-17<span>3/50 · 补 47</span></div><div><i class="ic s" data-i="layers"></i>LUMÉE 12-15 手链 ③<span>31/50 · 补 19</span></div></div>
+    <div class="lab"><b>人从哪来</b></div>
+    <div class="opts">
+      <div class="opt on"><span class="rd"></span><div><b>达人广场 · 用筛选模板「越南首饰 1–10 万粉」</b><small>按模板实时搜，自动跳过已邀约 / 已合作 / 拉黑 / 同商品冲突</small></div><span class="in sel" style="margin-left:auto;width:200px;height:30px">越南首饰 1–10 万粉</span></div>
+      <div class="opt"><span class="rd"></span><div><b>达人库名单</b><small>例如「竞品·De Coco」「相似·lanhjewelry」</small></div></div>
+      <div class="opt"><span class="rd"></span><div><b>我的达人 · 合作过/申请过样品但没在这些组里的</b><small>老朋友接受率最高</small></div></div>
+    </div>
+    <div class="pace"><i class="ic" data-i="gauge" style="color:var(--blue)"></i>共要补 <b>122</b> 人；往已有组里加人，不用新建组。每批 10 人、批间约 30 秒，平台额度不够时自动停下顺延。</div>
+  </div>
+  <div class="dlg__f">每个组的商品、佣金、邀约内容不变<div class="r"><span class="btn">取消</span><span class="btn pri"><i class="ic" data-i="list-plus"></i>开始补满 122 人</span></div></div>
+</div></div></div>
+
+<!-- ④ 改商品 -->
+<div class="cap"><b>④ 批量改商品 / 佣金 / 续期</b>
+<ol>
+<li>勾选几个组一起改：<b>加商品、删商品、改佣金</b>三个页签；改佣金对已接受达人怎么生效以平台为准（第一次真试时确认后写进提示）</li>
+<li>删商品时，如果某个组只剩这一个商品就不让删，提示改成「结束」</li>
+<li>「续期」：快到期的组按原来的商品、内容、没接受的人建一个新组，老组到期自然结束</li>
+</ol></div>
+<div class="screen" style="height:620px"><div class="mask"><div class="dlg" style="width:780px">
+  <div class="dlg__h"><i class="ic l" data-i="package" style="color:var(--acc)"></i><b>改商品 · 已选 3 组</b><span class="x"><i class="ic" data-i="x"></i></span></div>
+  <div class="dlg__b">
+    <div class="chips2"><span class="on"><i class="ic s" data-i="package-plus"></i>加商品</span><span><i class="ic s" data-i="package-minus"></i>删商品</span><span><i class="ic s" data-i="percent"></i>改佣金</span></div>
+    <table class="ptab">
+      <tr><th style="width:36px"></th><th>商品</th><th class="n">价格</th><th class="n">库存</th><th>定向佣金</th></tr>
+      <tr><td><span class="chk on"></span></td><td><div class="prod"><span class="p-img" style="background-image:url(../sourcing-center-v2/img/p12.jpg)"></span><div><b>#12 Bông tai ngọc trai mini</b><small>3 个组里都没有</small></div></div></td><td class="n num">39.900₫</td><td class="n num">214</td><td><span class="cm">15<span>%</span></span></td></tr>
+      <tr><td><span class="chk on"></span></td><td><div class="prod"><span class="p-img" style="background-image:url(../sourcing-center-v2/img/p13.jpg)"></span><div><b>#15 Vòng tay bạc đính đá</b><small>已在 1 个组里，那个组跳过</small></div></div></td><td class="n num">59.000₫</td><td class="n num">88</td><td><span class="cm">15<span>%</span></span></td></tr>
+      <tr><td><span class="chk"></span></td><td><div class="prod"><span class="p-img" style="background-image:url(../sourcing-center-v2/img/p14.jpg)"></span><div><b>#21 Dây chuyền cỏ bốn lá</b><small>库存 0，不建议加</small></div></div></td><td class="n num">49.000₫</td><td class="n num r">0</td><td><span class="cm" style="opacity:.5">15<span>%</span></span></td></tr>
+    </table>
+    <div class="warnbox"><i class="ic" data-i="circle-alert" style="color:var(--amber)"></i>每个组最多 <b>100</b> 个商品；已接受的达人会自动看到新加的商品。</div>
+  </div>
+  <div class="dlg__f">改完每组再读一次核对<div class="r"><span class="btn">取消</span><span class="btn pri"><i class="ic" data-i="package-plus"></i>给 3 个组加 2 个商品</span></div></div>
+</div></div></div>
+
+<!-- ⑤ 发邀约：跟进 + 定时 -->
+<div class="cap"><b>⑤ 发邀约 · 确认步骤新增「自动跟进」和「什么时候发」</b>
+<ol>
+<li><b>自动跟进</b>（默认关）：邀约发出 N 天还没接受，自动私信提醒一次，最多 2 次；<b>达人接受了、回复了、或你手动发过私信，就不再跟进</b></li>
+<li>跟进话术用私信模板，可以 AI 改写；跟进私信也受每天私信上限和平台额度管</li>
+<li><b>什么时候发</b>：现在 / 每天定时段（例如越南时间 9:00–21:00，可选只在工作日）；不在时段内就排队，到点自动开始</li>
+<li>额度不够时自动顺延：今天发不完的明天接着发，这里直接写清「今天 97 组，剩下的明天」</li>
+</ol></div>
+<div class="screen" style="height:820px"><div class="mask"><div class="dlg" style="width:900px">
+  <div class="dlg__h"><i class="ic l" data-i="send" style="color:var(--acc)"></i><b>发邀约</b><span class="who-mini"><i class="ic s" data-i="store"></i>LUMÉE JEWELRY · VN</span><span class="x"><i class="ic" data-i="x"></i></span></div>
+  <div class="steps"><span class="done"><em><i class="ic s" data-i="check"></i></em>选商品和佣金</span><span class="done"><em><i class="ic s" data-i="check"></i></em>写邀约内容</span><span class="on"><em>3</em>确认并开始</span></div>
+  <div class="dlg__b">
+    <div class="sum"><div><small><i class="ic s" data-i="users"></i>选中达人</small><b class="num">1,000</b></div><div><small><i class="ic s" data-i="send"></i>将邀约</small><b class="num g">962</b></div><div><small><i class="ic s" data-i="ban"></i>自动跳过</small><b class="num" style="color:var(--amber)">38</b></div><div><small><i class="ic s" data-i="layers"></i>邀约组</small><b class="num">20 组</b></div></div>
+    <div class="sect">
+      <div class="sect__h"><i class="ic" data-i="alarm-clock" style="color:var(--violet)"></i><b>自动跟进</b><span class="mut" style="font-size:12px">没接受的人自动私信提醒，接受或回复了就停</span><span class="sw"></span></div>
+      <div class="sect__b">
+        <div class="seq"><span class="st"><i class="ic s" data-i="send"></i><b>发邀约</b></span><span class="ar">—</span><span class="st"><span class="nbox" style="min-width:34px;height:24px">3</span>天后没接受</span><span class="ar"><i class="ic s" data-i="arrow-right"></i></span><span class="st"><i class="ic s" data-i="message-circle"></i><b>私信「邀约后跟进」</b></span><span class="ar">—</span><span class="st"><span class="nbox" style="min-width:34px;height:24px">4</span>天后还没接受</span><span class="ar"><i class="ic s" data-i="arrow-right"></i></span><span class="st"><i class="ic s" data-i="message-circle"></i><b>私信「最后提醒」</b></span></div>
+        <div class="row" style="font-size:12.5px;color:var(--mut);gap:14px"><span class="tog on">AI 改写 5 种说法</span><span class="tog on">附商品卡</span><span>跟进最多 2 次 · 预计最多私信 900 条，分摊到 3–7 天后</span></div>
+      </div>
+    </div>
+    <div class="sect">
+      <div class="sect__h"><i class="ic" data-i="calendar-clock" style="color:var(--blue)"></i><b>什么时候发</b><span class="mut" style="font-size:12px">时间按店铺所在地（越南 GMT+7）</span></div>
+      <div class="sect__b">
+        <div class="row" style="gap:14px"><div class="chips2"><span>现在开始</span><span class="on"><i class="ic s" data-i="clock"></i>每天定时段</span></div><span class="field">每天 <span class="nbox">09:00</span> – <span class="nbox">21:00</span></span><span class="tog">只在周一到周五</span></div>
+      </div>
+    </div>
+    <div class="pace"><i class="ic" data-i="gauge" style="color:var(--blue)"></i>平台额度：近 24 小时还能建 <b>97</b> 组。这次要建 20 组，<b>今天就能发完</b>，约 1 小时 10 分钟（每批 10 人、批间约 30 秒）。<span class="btn ghost sm" style="margin-left:auto">调整</span></div>
+  </div>
+  <div class="dlg__f">2 个商品 · 佣金 15% · 有效期 30 天<div class="r"><span class="btn">上一步</span><span class="btn pri"><i class="ic" data-i="calendar-clock"></i>排进 09:00 开始 · 962 人</span></div></div>
+</div></div></div>
+
+<!-- ⑥ 任务页 -->
+<div class="cap"><b>⑥「任务」页：定时的、跟进的、清理的都在一个列表里</b>
+<ol>
+<li>新多三种任务：<b>跟进</b>（紫色，显示「下一轮 12-20 10:00 · 等待 214 人」）、<b>清理</b>、<b>补满</b>；定时的任务显示「排队 · 明天 09:00 开始」</li>
+<li>跟进任务里能看到每个人走到哪一步：已接受（停止）/ 已回复（停止）/ 第 1 次已发 / 等第 2 次</li>
+<li>跟进可以单独暂停，不影响邀约本身</li>
+</ol></div>
+<div class="screen"><main>
+  <div class="tabs"><span>总览</span><span>选达人</span><span class="on"><i class="ic" data-i="send"></i>邀约与消息</span><span>履约率</span><span>寄样管理</span><span>视频分析</span><span>达人库</span></div>
+  <div class="row"><div class="subtabs"><span class="on"><i class="ic s" data-i="list-checks"></i>任务</span><span><i class="ic s" data-i="layers"></i>邀约组 <em>423</em></span><span><i class="ic s" data-i="inbox"></i>消息</span><span><i class="ic s" data-i="chart-column"></i>效果</span></div><div style="margin-left:auto;display:flex;gap:8px"><span class="btn"><i class="ic" data-i="settings"></i>发送设置</span><span class="btn pri"><i class="ic" data-i="send"></i>发邀约</span></div></div>
+  <section class="card" style="overflow:hidden">
+    <table>
+      <tr><th>任务</th><th>进度</th><th class="n">成功</th><th class="n">失败</th><th>状态</th><th>下一步</th></tr>
+      <tr><td><div class="who"><span class="kind kI"><i class="ic s" data-i="send"></i>邀约</span><div><b>LUMÉE 12-18 耳环 1000 人</b><small>LUMÉE · VN · 962 人 · 20 组</small></div></div></td><td><span class="prog"><u style="width:0"></u></span> <span class="num mut">0/962</span></td><td class="n num">0</td><td class="n num">0</td><td><span class="pill pb"><i class="ic s" data-i="calendar-clock"></i>排队</span></td><td class="mut">明天 09:00 开始</td></tr>
+      <tr><td><div class="who"><span class="kind kF"><i class="ic s" data-i="alarm-clock"></i>跟进</span><div><b>LUMÉE 12-17 手链耳环 · 自动跟进</b><small>跟着上面那次邀约 · 131 人</small></div></div></td><td><span class="prog"><u style="width:38%;background:var(--violet)"></u></span> <span class="num mut">50/131</span></td><td class="n num g">44</td><td class="n num">0</td><td><span class="pill pv">等待中</span></td><td class="mut">12-20 10:00 第 1 次 · 等 81 人</td></tr>
+      <tr><td><div class="who"><span class="kind kI"><i class="ic s" data-i="eraser"></i>清理</span><div><b>清理没接受的人 · 186 组</b><small>LUMÉE · VN · 12-18 10:20</small></div></div></td><td><span class="prog"><u style="width:100%"></u></span> <span class="num mut">186/186</span></td><td class="n num g">184</td><td class="n num r">2</td><td><span class="pill pg">已完成</span></td><td class="mut">删 8,904 人 · 结束 163 组</td></tr>
+      <tr><td><div class="who"><span class="kind kI"><i class="ic s" data-i="list-plus"></i>补满</span><div><b>补满 4 个组</b><small>LUMÉE · VN · 达人广场模板</small></div></div></td><td><span class="prog"><u style="width:61%"></u></span> <span class="num mut">74/122</span></td><td class="n num g">70</td><td class="n num">0</td><td><span class="pill pg">发送中</span></td><td class="mut">18 秒后下一批</td></tr>
+      <tr><td><div class="who"><span class="kind kM"><i class="ic s" data-i="message-circle"></i>私信</span><div><b>新品通知</b><small>LUMÉE · VN · 18 人</small></div></div></td><td><span class="prog"><u style="width:100%"></u></span> <span class="num mut">18/18</span></td><td class="n num g">18</td><td class="n num">0</td><td><span class="pill pg">已完成</span></td><td class="mut">3 人回复</td></tr>
+    </table>
+  </section>
+</main></div>
+
+</body>
+</html>

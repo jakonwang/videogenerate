@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>达人中心 第三期「样品闭环」效果图 v1</title>
+<link rel="stylesheet" href="../creator-outreach/base.css">
+<script src="icons3.js"></script>
+<style>
+i.ic{display:inline-flex;width:16px;height:16px;flex:none;font-style:normal}
+i.ic svg{width:100%;height:100%}
+i.ic.s{width:14px;height:14px}i.ic.l{width:20px;height:20px}
+.screen{position:relative}
+.chk{width:15px;height:15px;border-radius:4px;border:1.5px solid var(--ctrl);display:inline-block;flex:none;vertical-align:middle}
+.chk.on{background:var(--acc);border-color:var(--acc);box-shadow:inset 0 0 0 2px var(--accs)}
+.chk.half{background:linear-gradient(var(--acc),var(--acc)) center/8px 2px no-repeat;border-color:var(--acc)}
+tr.picked td{background:rgba(18,207,161,.05)}
+.btn i.ic{width:15px;height:15px}
+.p-img{width:38px;height:38px;border-radius:8px;background-size:cover;background-position:center;flex:none;border:1px solid var(--border)}
+.prod div b{max-width:250px;overflow:hidden;text-overflow:ellipsis}
+/* 待办条 */
+.todo4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.td{padding:12px 16px;border-radius:12px;border:1px solid var(--border);background:var(--panel);display:flex;flex-direction:column;gap:4px}
+.td small{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--mut)}
+.td small .rr{margin-left:auto}
+.td b{font-size:22px;font-weight:800}.td b span{font-size:13px;color:var(--mut);font-weight:500}
+.td p{margin:0;font-size:12px;color:var(--mut)}
+.td.warn{border-color:#4a3a14;background:linear-gradient(180deg,rgba(251,191,36,.06),var(--panel))}
+.td.bad{border-color:#4d2222;background:linear-gradient(180deg,rgba(248,113,113,.06),var(--panel))}
+.td.on{border-color:#1d5a4e;box-shadow:0 0 0 1px #1d5a4e inset}
+.fbar{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--div)}
+.sug{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600}
+.sug small{display:block;font-weight:400;color:var(--mut);font-size:11.5px}
+.left{font-size:12px}
+.acts{display:flex;gap:6px;justify-content:flex-end}
+.ok{color:var(--acc-txt);border-color:#1d5a4e;background:var(--accs)}
+.no{color:var(--red);border-color:#4d2222;background:rgba(248,113,113,.06)}
+.actbar{display:flex;align-items:center;gap:12px;padding:12px 18px;border-top:1px solid #1d5a4e;background:linear-gradient(180deg,#0c2b27,#0a211f);border-radius:0 0 14px 14px}
+.actbar b{font-size:14px}
+.actbar .r{margin-left:auto;display:flex;gap:8px;align-items:center}
+.actbar .note{font-size:12.5px;color:var(--mut)}
+.autobtn{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 12px;border-radius:9px;border:1px solid #1d5a4e;background:var(--accs);color:var(--acc-txt);font-size:13px;font-weight:600}
+.autobtn .dot{background:var(--acc)}
+/* 弹窗 */
+.mask{position:absolute;inset:0;background:rgba(1,6,8,.66);display:grid;place-items:center;backdrop-filter:blur(2px)}
+.dlg{width:820px;border-radius:14px;border:1px solid var(--border);background:var(--panel);box-shadow:0 30px 80px rgba(0,0,0,.55);overflow:hidden}
+.dlg__h{display:flex;align-items:center;gap:10px;padding:14px 20px;border-bottom:1px solid var(--div);background:var(--shell)}
+.dlg__h b{font-size:15px}.dlg__h .x{margin-left:auto;color:var(--mut)}
+.dlg__h .who-mini{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--mut);padding-left:10px;border-left:1px solid var(--div)}
+.dlg__b{padding:18px 20px;display:flex;flex-direction:column;gap:14px}
+.dlg__f{display:flex;align-items:center;gap:10px;padding:12px 20px;border-top:1px solid var(--div);background:var(--shell);font-size:12.5px;color:var(--mut)}
+.dlg__f .r{margin-left:auto;display:flex;gap:8px}
+.sum{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.sum div{padding:11px 14px;border-radius:10px;border:1px solid var(--border);background:var(--input)}
+.sum small{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mut)}.sum b{font-size:21px}
+.keep{border:1px solid var(--div);border-radius:10px;font-size:12.5px;overflow:hidden}
+.keep div{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--div);color:var(--sec)}.keep div:last-child{border:0}
+.keep div span{margin-left:auto;color:var(--mut)}
+.pace{display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:10px;background:rgba(96,165,250,.06);border:1px solid #1e3a5a;font-size:12.5px;color:var(--sec)}
+.pace b{color:var(--text)}
+.warnbox{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:10px;border:1px solid #4a3a14;background:rgba(251,191,36,.06);font-size:12.5px;color:var(--sec)}
+.warnbox b{color:var(--amber)}
+.field{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--sec)}
+.nbox{display:inline-flex;align-items:center;justify-content:center;min-width:52px;height:30px;border-radius:8px;border:1px solid var(--border);background:var(--input);color:var(--text);font-weight:700;padding:0 8px}
+.sect{border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.sect__h{display:flex;align-items:center;gap:10px;padding:11px 14px;background:var(--input);font-size:13px}
+.sect__h b{color:var(--text)}
+.sect__h .sw{margin-left:auto;width:34px;height:20px;border-radius:999px;background:var(--acc);position:relative;flex:none}
+.sect__h .sw::after{content:"";position:absolute;right:3px;top:3px;width:14px;height:14px;border-radius:50%;background:#02261d}
+.sect__h .sw.off{background:var(--ctrl)}.sect__h .sw.off::after{right:auto;left:3px;background:var(--mut)}
+.sect__b{padding:12px 14px;display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--div)}
+.rules{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px}
+.rule{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--sec);min-height:32px}
+.rule .chk{margin-right:2px}
+.rule .unit{color:var(--mut)}
+.chips2{display:flex;gap:6px;flex-wrap:wrap}
+.chips2 span{height:28px;padding:0 11px;border-radius:8px;border:1px solid var(--border);background:var(--input);font-size:12.5px;color:var(--sec);display:inline-flex;align-items:center;gap:5px}
+.chips2 span.on{border-color:#1d5a4e;background:var(--accs);color:var(--acc-txt);font-weight:700}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{display:flex;gap:12px;align-items:flex-start;padding:11px 14px;border-radius:10px;border:1px solid var(--border);background:var(--input)}
+.opt.on{border-color:#1d5a4e;background:rgba(18,207,161,.06)}
+.opt .rd{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--ctrl);flex:none;margin-top:2px}
+.opt.on .rd{border:5px solid var(--acc)}
+.opt b{display:block;color:var(--text);font-size:13.5px}
+.opt small{color:var(--mut);font-size:12px;line-height:1.6}
+.opt .tagr{margin-left:auto;font-size:11.5px;padding:1px 8px;border-radius:6px;background:var(--accs);color:var(--acc-txt);font-weight:700;white-space:nowrap}
+.seq{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--sec);flex-wrap:wrap}
+.seq .st{padding:6px 10px;border-radius:8px;border:1px solid var(--border);background:var(--panel);display:inline-flex;gap:6px;align-items:center}
+.seq .st b{color:var(--text)}
+.txt{flex-basis:100%;padding:9px 12px;border-radius:9px;border:1px solid var(--border);background:var(--input);font-size:12.5px;color:var(--sec);line-height:1.6}
+.roi{font-weight:800}
+.mini{display:inline-flex;align-items:center;gap:6px}
+.mini .bar{width:60px}
+.adv{font-size:12px;padding:2px 8px;border-radius:6px;font-weight:700;display:inline-flex;align-items:center;gap:4px}
+.adv.go{background:rgba(18,207,161,.13);color:var(--acc-txt)}.adv.stop{background:rgba(248,113,113,.13);color:var(--red)}.adv.wait{background:var(--soft);color:var(--sec)}
+.subtabs{display:flex;gap:6px;padding:3px;border-radius:10px;background:var(--input);border:1px solid var(--border)}
+.subtabs span{height:30px;padding:0 14px;border-radius:8px;display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--sec)}
+.subtabs span.on{background:var(--accs);color:var(--acc-txt);font-weight:700}
+.subtabs em{font-style:normal;background:var(--soft);color:var(--sec);border-radius:999px;font-size:11px;padding:0 6px;line-height:17px}
+.subtabs em.red{background:var(--red);color:#fff}
+</style>
+</head>
+<body>
+
+<!-- ① 寄样管理：审核 -->
+<div class="cap"><b>①「寄样管理」· 能在软件里审核了</b>
+<ol>
+<li>最上面一排是<b>待办</b>：待审（标出几天内会被平台自动取消）、待发货（通过后 7 天内要发）、到货没发视频、样品成本没录；点一下直接筛出来</li>
+<li>页面顶上分成 <b>审核 / 发货与催视频 / 样品效果</b> 三块；原来的「只读展示」提示去掉，右上角是<b>自动审核</b>开关</li>
+<li>每个待审申请多一列<b>建议</b>：按你的自动审核规则算出「建议通过 / 建议拒绝（原因）/ 要你看」，不开自动审核也照样给建议</li>
+<li>每行直接有<b>通过 / 拒绝</b>；勾选多个后底部出操作栏，一次批量处理（平台每次最多 5 个，软件自动分批）</li>
+</ol></div>
+<div class="screen"><main>
+  <div class="tabs"><span>总览</span><span>选达人</span><span>邀约与消息</span><span>履约率</span><span class="on"><i class="ic" data-i="package"></i>寄样管理 <em>2705</em></span><span>视频分析</span><span>达人库</span><span>联盟订单</span><span>样品成本</span></div>
+  <div class="row"><div class="subtabs"><span class="on"><i class="ic s" data-i="list-checks"></i>审核 <em class="red">12</em></span><span><i class="ic s" data-i="truck"></i>发货与催视频 <em>9</em></span><span><i class="ic s" data-i="coins"></i>样品效果</span></div>
+    <div style="margin-left:auto;display:flex;gap:8px;align-items:center"><span class="in sel" style="width:210px"><i class="ic s" data-i="store"></i>LUMÉE JEWELRY · VN</span><span class="autobtn"><span class="dot"></span>自动审核：开 · 每 30 分钟<i class="ic s" data-i="settings"></i></span><span class="btn"><i class="ic" data-i="refresh-cw"></i>同步</span></div></div>
+
+  <div class="todo4">
+    <div class="td warn on"><small><i class="ic s" data-i="clock"></i>待审<span class="rr" style="color:var(--amber)">3 个 2 天内自动取消</span></small><b class="num">12 <span>个申请</span></b><p>平台规定：7 天不审自动取消</p></div>
+    <div class="td"><small><i class="ic s" data-i="truck"></i>待发货<span class="rr">通过后 7 天内要发</span></small><b class="num">4</b><p>最早的 12-14 通过，还剩 3 天</p></div>
+    <div class="td bad"><small><i class="ic s" data-i="video"></i>到货没发视频<span class="rr" style="color:var(--red)">超过 7 天 3 个</span></small><b class="num">9</b><p>可以一键私信催 →</p></div>
+    <div class="td"><small><i class="ic s" data-i="wallet"></i>样品成本没录</small><b class="num">31 <span>个商品</span></b><p>已按商品库进价自动带出 26 个</p></div>
+  </div>
+
+  <section class="card" style="overflow:hidden">
+    <div class="fbar">
+      <div class="chips"><span class="on">待审 <em>12</em></span><span>建议通过 <em>7</em></span><span>建议拒绝 <em>2</em></span><span>要你看 <em>3</em></span></div>
+      <span class="tog">只看快过期的</span>
+      <span class="in" style="margin-left:auto;width:240px"><i class="ic s" data-i="search"></i>搜达人、商品或申请 ID</span>
+    </div>
+    <table>
+      <tr><th style="width:36px"><span class="chk half"></span></th><th>达人</th><th>商品</th><th>申请</th><th class="n">粉丝</th><th class="n">近 30 天带货</th><th class="n">履约率</th><th>建议</th><th class="n">样品成本</th><th class="n">操作</th></tr>
+      <tr class="picked"><td><span class="chk on"></span></td><td><div class="who"><span class="av" style="background:#b45f7a">R</span><div><b>Rì Viu Có Gu</b><small>@totuongvan29</small></div></div></td><td><div class="prod"><span class="p-img" style="background-image:url(../sourcing-center-v2/img/p3.jpg)"></span><div><b>#09 Khuyên tai nơ rỗng ballet</b><small>Mặc định · 佣金 10%</small></div></div></td><td><span class="num">12-18</span><div class="left mut">还剩 6 天</div></td><td class="n num">3,436</td><td class="n num">₫8.2M</td><td class="n num">98%</td><td><span class="sug g"><i class="ic s" data-i="circle-check"></i>建议通过</span></td><td class="n num">₫32,000</td><td><div class="acts"><span class="btn sm ok">通过</span><span class="btn sm no">拒绝</span></div></td></tr>
+      <tr class="picked"><td><span class="chk on"></span></td><td><div class="who"><span class="av" style="background:#4b7bd1">C</span><div><b>Chúc Anh Đài</b><small>@chucanhdai94</small></div></div></td><td><div class="prod"><span class="p-img" style="background-image:url(../sourcing-center-v2/img/p3.jpg)"></span><div><b>#09 Khuyên tai nơ rỗng ballet</b><small>Mặc định · 佣金 10%</small></div></div></td><td><span class="num">12-17</span><div class="left mut">还剩 5 天</div></td><td class="n num">19.0K</td><td class="n num">₫366M</td><td class="n num">98%</td><td><span class="sug g"><i class="ic s" data-i="circle-check"></i>建议通过</span></td><td class="n num">₫32,000</td><td><div class="acts"><span class="btn sm ok">通过</span><span class="btn sm no">拒绝</span></div></td></tr>
+      <tr><td><span class="chk"></span></td><td><div class="who"><span class="av" style="background:#c48a2c">U</span><div><b>Unbox Cùng Me 🐟</b><small>@bethichmohop</small></div></div></td><td><div class="prod"><span class="p-img" style="background-image:url(../sourcing-center-v2/img/p3.jpg)"></span><div><b>#09 Khuyên tai nơ rỗng ballet</b><small>Mặc định · 佣金 10%</small></div></div></td><td><span class="num">12-17</span><div class="left mut">还剩 5 天</div></td><td class="n num">23.4K</td><td class="n num">₫0</td><td class="n num" style="color:var(--amber)">74%</td><td><span class="sug" style="color:var(--amber)"><i class="ic s" data-i="eye"></i><span>要你看<small>近 30 天没带货</small></span></span></td><td class="n num">₫32,000</td><td><div class="acts"><span class="btn sm ok">通过</span><span class="btn sm no">拒绝</span></div></td></tr>
+      <tr><td><span class="chk"></span></td><td><div class="who"><span class="av" style="background:#6a8f3c">0</span><div><b>0379.896.648</b><small>@o37.989.6648</small></div></div></td><td><div class="prod"><span class="p-img" style="background-image:url(../sourcing-center-v2/img/p5.jpg)"></span><div><b>Bông Tai Cỏ Bốn Lá 316L Titanium</b><small>Trắng 0.5cm · 佣金 12%</small></div></div></td><td><span class="num">12-15</span><div class="left" style="color:var(--amber)">还剩 2 天</div></td><td class="n num">1,862</td><td class="n num">₫0</td><td class="n num r">0%</td><td><span class="sug r"><i class="ic s" data-i="circle-x"></i><span>建议拒绝<small>履约率 0%（领过 3 次样没发）</small></span></span></td><td class="n num">₫45,000</td><td><div class="acts"><span class="btn sm ok">通过</span><span class="btn sm no">拒绝</span></div></td></tr>
+      <tr class="picked"><td><span class="chk on"></span></td><td><div class="who"><span class="av" style="background:#9a4fc4">G</span><div><b>Giày xinh của Sữa 🌸</b><small>@banhkhonganca</small></div></div></td><td><div class="prod"><span class="p-img" style="background-image:url(../sourcing-center-v2/img/p7.jpg)"></span><div><b>#05 Bông tai nơ đính đá kèm tua</b><small>Mặc định · 佣金 10%</small></div></div></td><td><span class="num">12-14</span><div class="left" style="color:var(--amber)">还剩 1 天</div></td><td class="n num">24.3K</td><td class="n num">₫52M</td><td class="n num">90%</td><td><span class="sug g"><i class="ic s" data-i="circle-check"></i>建议通过</span></td><td class="n num">₫28,000</td><td><div class="acts"><span class="btn sm ok">通过</span><span class="btn sm no">拒绝</span></div></td></tr>
+      <tr><td><span class="chk"></span></td><td><div class="who"><span class="av" style="background:#2f8f8a">T</span><div><b>THÍCH SHOPPING</b><small>@thich_shopping_</small></div></div></td><td><div class="prod"><span class="p-img" style="background-image:url(../sourcing-center-v2/img/p9.jpg)"></span><div><b>#49 Bông Tai Khoen Nữ Nơ Đính</b><small>Mặc định · 佣金 10%</small></div></div></td><td><span class="num">12-12</span><div class="left r">明天自动取消</div></td><td class="n num">1,066</td><td class="n num">₫0</td><td class="n num">98%</td><td><span class="sug r"><i class="ic s" data-i="circle-x"></i><span>建议拒绝<small>粉丝不到 1,500</small></span></span></td><td class="n num">₫30,000</td><td><div class="acts"><span class="btn sm ok">通过</span><span class="btn sm no">拒绝</span></div></td></tr>
+    </table>
+    <div class="actbar"><span class="chk on"></span><b>已选 3 个</b><span class="note">都建议通过 · 样品成本约 ₫92,000</span>
+      <div class="r"><span class="btn sm no"><i class="ic s" data-i="circle-x"></i>拒绝</span><span class="btn sm pri"><i class="ic s" data-i="circle-check"></i>通过 3 个</span></div></div>
+  </section>
+</main></div>
+
+<!-- ② 批量审核确认 -->
+<div class="cap"><b>② 批量审核确认</b>
+<ol>
+<li>一次可以既通过又拒绝：例如「按建议处理全部待审」，上面写清通过几个、拒绝几个、要你看的不动</li>
+<li>拒绝要选原因（用平台自己的原因列表），默认用规则里写的原因</li>
+<li>通过后提醒：<b>7 天内要发货</b>；样品成本合计、今天还能通过几个（规则里的「每天最多通过」）</li>
+<li>每个处理完会再读一遍核对，失败的列出来可以重试；碰到滑块停下来让你自己拖</li>
+</ol></div>
+<div class="screen" style="height:690px"><div class="mask"><div class="dlg" style="width:780px">
+  <div class="dlg__h"><i class="ic l" data-i="list-checks" style="color:var(--acc)"></i><b>按建议处理待审申请</b><span class="who-mini"><i class="ic s" data-i="store"></i>LUMÉE JEWELRY · VN</span><span class="x"><i class="ic" data-i="x"></i></span></div>
+  <div class="dlg__b">
+    <div class="sum"><div><small><i class="ic s" data-i="circle-check"></i>通过</small><b class="num g">7</b></div><div><small><i class="ic s" data-i="circle-x"></i>拒绝</small><b class="num r">2</b></div><div><small><i class="ic s" data-i="eye"></i>要你看，不动</small><b class="num" style="color:var(--amber)">3</b></div><div><small><i class="ic s" data-i="wallet"></i>样品成本</small><b class="num">₫226K</b></div></div>
+    <div class="keep">
+      <div><i class="ic s" data-i="circle-x" style="color:var(--red)"></i>@o37.989.6648 · 履约率 0%<span class="in sel" style="height:28px;width:230px;margin-left:auto">原因：达人履约记录不佳</span></div>
+      <div><i class="ic s" data-i="circle-x" style="color:var(--red)"></i>@thich_shopping_ · 粉丝不到 1,500<span class="in sel" style="height:28px;width:230px;margin-left:auto">原因：粉丝数不符合要求</span></div>
+    </div>
+    <div class="pace"><i class="ic" data-i="truck" style="color:var(--blue)"></i>通过的 7 个要在 <b>7 天内</b>到后台发货（软件会在「发货与催视频」里倒计时提醒）。今天规则里还能通过 <b>13 个</b>。</div>
+  </div>
+  <div class="dlg__f">平台每次最多处理 5 个，会自动分 2 批<div class="r"><span class="btn">取消</span><span class="btn pri"><i class="ic" data-i="check"></i>通过 7 个、拒绝 2 个</span></div></div>
+</div></div></div>
+
+<!-- ③ 自动审核规则 -->
+<div class="cap"><b>③ 自动审核规则</b>
+<ol>
+<li>条件都勾选着才生效：粉丝、近 30 天带货、平台履约率、<b>在我们店的履约（领过样没发视频的）</b>、拉黑、类目、每天最多通过几个、<b>贵的商品一律人工</b></li>
+<li>符合的怎么办：<b>自动通过</b>，或只标「建议通过」等你点；不符合的：<b>留给你看</b>（默认）或自动拒绝</li>
+<li>改规则时下面实时显示「按这套规则，现在 12 个待审会怎样」</li>
+<li>软件开着才会自动审，每 30 分钟查一次；平台后台自己也有「Automations」，<b>两边只开一个</b>（检测到后台开着会提醒）</li>
+</ol></div>
+<div class="screen" style="height:840px"><div class="mask"><div class="dlg" style="width:860px">
+  <div class="dlg__h"><i class="ic l" data-i="bot" style="color:var(--acc)"></i><b>自动审核规则</b><span class="who-mini"><i class="ic s" data-i="store"></i>LUMÉE JEWELRY · VN</span><span class="x"><i class="ic" data-i="x"></i></span></div>
+  <div class="dlg__b">
+    <div class="sect"><div class="sect__h"><i class="ic" data-i="funnel" style="color:var(--acc)"></i><b>什么样的达人算符合</b><span class="mut">勾上的条件都要满足</span></div>
+      <div class="sect__b"><div class="rules">
+        <div class="rule"><span class="chk on"></span>粉丝至少<span class="nbox">1,500</span></div>
+        <div class="rule"><span class="chk on"></span>近 30 天带货至少<span class="nbox">₫1M</span></div>
+        <div class="rule"><span class="chk on"></span>平台履约率至少<span class="nbox">70%</span></div>
+        <div class="rule"><span class="chk on"></span>在我们店领样后<span class="nbox">2</span><span class="unit">次没发视频就不再给</span></div>
+        <div class="rule"><span class="chk on"></span>拉黑的达人不给</div>
+        <div class="rule"><span class="chk"></span>只要这些类目<span class="in sel" style="height:30px;width:170px">首饰、配饰</span></div>
+        <div class="rule"><span class="chk on"></span>每天最多通过<span class="nbox">20</span><span class="unit">个</span></div>
+        <div class="rule"><span class="chk on"></span>样品成本超过<span class="nbox">₫150K</span><span class="unit">一律人工</span></div>
+      </div></div></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <div class="opts"><div class="lab mut" style="font-size:12.5px">符合的</div>
+        <div class="opt on"><span class="rd"></span><div><b>自动通过</b><small>审完在任务里留记录</small></div></div>
+        <div class="opt"><span class="rd"></span><div><b>只标「建议通过」，我来点</b></div></div></div>
+      <div class="opts"><div class="lab mut" style="font-size:12.5px">不符合的</div>
+        <div class="opt on"><span class="rd"></span><div><b>留给我看</b><small>标出哪条不符合</small></div><span class="tagr">推荐</span></div>
+        <div class="opt"><span class="rd"></span><div><b>自动拒绝</b><small>原因按不符合的那条自动选</small></div></div></div>
+    </div>
+    <div class="pace"><i class="ic" data-i="gauge" style="color:var(--blue)"></i>按这套规则，现在 12 个待审：<b class="g">自动通过 7</b>，<b style="color:var(--amber)">留给你 5</b>（粉丝不够 2、没带货 1、履约差 1、成本超 1）。</div>
+    <div class="warnbox"><i class="ic" data-i="info" style="color:var(--amber)"></i>软件开着才会自动审（每 30 分钟一次）。平台后台的「Automations」<b>现在是关的</b>，保持关着，两边别同时开。</div>
+  </div>
+  <div class="dlg__f">随时可以关掉，关掉后只给建议<div class="r"><span class="btn">取消</span><span class="btn pri"><i class="ic" data-i="check"></i>保存并打开</span></div></div>
+</div></div></div>
+
+<!-- ④ 发货与催视频 -->
+<div class="cap"><b>④「发货与催视频」</b>
+<ol>
+<li>把通过后的样品按阶段放一起：<b>待发货（倒计时 7 天）→ 运输中 → 到货待出视频（到货第几天）→ 已发视频</b></li>
+<li>到货没发视频的可以<b>一键私信催</b>（用私信引擎，节奏、额度、滑块处理和邀约一样）；也能打开<b>自动催</b>：到货第 5 天催一次、第 10 天再催一次，发了视频就不催</li>
+<li>超过平台履约期还没发的，标红「逾期」，可以一键拉黑或加进「别再寄」名单</li>
+</ol></div>
+<div class="screen"><main>
+  <div class="tabs"><span>总览</span><span>选达人</span><span>邀约与消息</span><span>履约率</span><span class="on"><i class="ic" data-i="package"></i>寄样管理 <em>2705</em></span><span>视频分析</span><span>达人库</span><span>联盟订单</span><span>样品成本</span></div>
+  <div class="row"><div class="subtabs"><span><i class="ic s" data-i="list-checks"></i>审核 <em class="red">12</em></span><span class="on"><i class="ic s" data-i="truck"></i>发货与催视频 <em>9</em></span><span><i class="ic s" data-i="coins"></i>样品效果</span></div>
+    <div style="margin-left:auto;display:flex;gap:8px;align-items:center"><span class="autobtn"><span class="dot"></span>自动催视频：开 · 到货第 5、10 天<i class="ic s" data-i="settings"></i></span></div></div>
+  <section class="card" style="overflow:hidden">
+    <div class="fbar">
+      <div class="chips"><span>待发货 <em>4</em></span><span>运输中 <em>6</em></span><span class="on">到货待出视频 <em>9</em></span><span>已发视频 <em>569</em></span><span>逾期 <em>3</em></span></div>
+      <span class="in" style="margin-left:auto;width:240px"><i class="ic s" data-i="search"></i>搜达人、商品</span>
+    </div>
+    <table>
+      <tr><th style="width:36px"><span class="chk half"></span></th><th>达人</th><th>商品</th><th>到货</th><th>履约期限</th><th>催过</th><th>下一步</th><th class="n">操作</th></tr>
+      <tr class="picked"><td><span class="chk on"></span></td><td><div class="who"><span class="av" style="background:#c0587c">L</span><div><b>m58</b><small>@len_m58 · 4,243 粉丝</small></div></div></td><td><div class="prod"><span class="p-img" style="background-image:url(../sourcing-center-v2/img/p3.jpg)"></span><div><b>#09 Khuyên tai nơ rỗng ballet</b><small>Mặc định</small></div></div></td><td class="num">12-09 · 第 9 天</td><td><span class="pill pa">还剩 21 天</span></td><td class="num">1 次 · 12-14</td><td class="mut">12-19 自动催第 2 次</td><td><div class="acts"><span class="btn sm"><i class="ic s" data-i="message-circle"></i>催一下</span></div></td></tr>
+      <tr class="picked"><td><span class="chk on"></span></td><td><div class="who"><span class="av" style="background:#4b7bd1">M</span><div><b>𝓜𝓮𝓸 𝓻𝓮𝓿𝓲𝓮𝔀</b><small>@tiemdoxinh70 · 1,121 粉丝</small></div></div></td><td><div class="prod"><span class="p-img" style="background-image:url(../sourcing-center-v2/img/p11.jpg)"></span><div><b>(99k) Móc Khóa Dây Treo Điện Thoại</b><small>Mặc định</small></div></div></td><td class="num">12-12 · 第 6 天</td><td><span class="pill pa">还剩 24 天</span></td><td class="num">1 次 · 12-17</td><td class="mut">12-22 自动催第 2 次</td><td><div class="acts"><span class="btn sm"><i class="ic s" data-i="message-circle"></i>催一下</span></div></td></tr>
+      <tr><td><span class="chk"></span></td><td><div class="who"><span class="av" style="background:#2f8f8a">T</span><div><b>thuyhanh0983</b><small>@thuyhanh0983 · 2,028 粉丝</small></div></div></td><td><div class="prod"><span class="p-img" style="background-image:url(../sourcing-center-v2/img/p10.jpg)"></span><div><b>(199k) Dây Treo Điện Thoại LUMÉE</b><small>Mặc định</small></div></div></td><td class="num">12-15 · 第 3 天</td><td><span class="pill pg">还剩 27 天</span></td><td class="mut">—</td><td class="mut">12-20 自动催</td><td><div class="acts"><span class="btn sm"><i class="ic s" data-i="message-circle"></i>催一下</span></div></td></tr>
+      <tr><td><span class="chk"></span></td><td><div class="who"><span class="av" style="background:#8a5a2b">C</span><div><b>Chiếc khăn gió ấm 🧣</b><small>@tnhd2_2805 · 957 粉丝</small></div></div></td><td><div class="prod"><span class="p-img" style="background-image:url(../sourcing-center-v2/img/p12.jpg)"></span><div><b>#14 Bông tai zircon phong cách</b><small>Mặc định</small></div></div></td><td class="num r">11-10 · 第 38 天</td><td><span class="pill pr">逾期 8 天</span></td><td class="num">2 次</td><td class="mut">不再催</td><td><div class="acts"><span class="btn sm no"><i class="ic s" data-i="ban"></i>别再寄</span></div></td></tr>
+    </table>
+    <div class="actbar"><span class="chk on"></span><b>已选 2 个</b><span class="note">都到货 5 天以上没发视频</span>
+      <div class="r"><span class="btn sm pri"><i class="ic s" data-i="message-circle"></i>私信催 2 人</span></div></div>
+  </section>
+  <div class="sect" style="max-width:860px"><div class="sect__h"><i class="ic" data-i="alarm-clock" style="color:var(--violet)"></i><b>自动催视频</b><span class="mut">到货后没发视频，过几天自动私信提醒，最多 2 次</span><span class="sw"></span></div>
+    <div class="sect__b"><div class="seq"><span class="st"><i class="ic s" data-i="truck"></i>到货后</span><span class="nbox">5</span>天还没发视频 → <i class="ic s" data-i="message-circle"></i>私信
+      <div class="txt">Chào {name}! Mẫu {product} đã tới tay bạn chưa ạ? Bạn lên video giúp shop khi tiện nhé, cần thêm thông tin sản phẩm cứ nhắn shop!</div>
+      <span class="st">第 1 次催后</span><span class="nbox">5</span>天还没发 → <i class="ic s" data-i="message-circle"></i>再私信 1 次</div></div></div>
+</main></div>
+
+<!-- ⑤ 样品效果 -->
+<div class="cap"><b>⑤「样品效果」· 每个达人一笔账</b>
+<ol>
+<li>按达人（也能切到按商品）算：<b>寄了几个样、样品成本、发了几个视频、带来的联盟 GMV、样品 ROI</b>（GMV ÷ 样品成本）</li>
+<li>最后一列给建议：<b>值得再寄</b>（ROI 高、发得快）/ <b>别再寄</b>（领了不发、或发了没卖）/ 再看看</li>
+<li>样品成本先用「样品成本」页录的；没录的自动用商品库进价 + 默认运费，标「估」</li>
+<li>「值得再寄」可以一键放进名单，下次邀约直接选</li>
+</ol></div>
+<div class="screen"><main>
+  <div class="tabs"><span>总览</span><span>选达人</span><span>邀约与消息</span><span>履约率</span><span class="on"><i class="ic" data-i="package"></i>寄样管理 <em>2705</em></span><span>视频分析</span><span>达人库</span><span>联盟订单</span><span>样品成本</span></div>
+  <div class="row"><div class="subtabs"><span><i class="ic s" data-i="list-checks"></i>审核 <em class="red">12</em></span><span><i class="ic s" data-i="truck"></i>发货与催视频 <em>9</em></span><span class="on"><i class="ic s" data-i="coins"></i>样品效果</span></div>
+    <div style="margin-left:auto;display:flex;gap:8px;align-items:center"><div class="chips"><span class="on">按达人</span><span>按商品</span></div><div class="chips"><span>近 30 天</span><span class="on">近 90 天</span><span>全部</span></div></div></div>
+  <div class="todo4">
+    <div class="td"><small><i class="ic s" data-i="package"></i>寄出样品</small><b class="num">186 <span>个 · 142 位达人</span></b><p>样品成本 ₫5.9M（12 个是估的）</p></div>
+    <div class="td"><small><i class="ic s" data-i="video"></i>发了视频</small><b class="num">71% <span>132 个</span></b><p>平均到货后 6.2 天发</p></div>
+    <div class="td on"><small><i class="ic s" data-i="trending-up"></i>样品带来的 GMV</small><b class="num">₫96.4M</b><p>样品 ROI <b class="g" style="font-size:12px">16.3 倍</b></p></div>
+    <div class="td bad"><small><i class="ic s" data-i="trending-down"></i>白送的</small><b class="num">41 <span>位达人</span></b><p>领了没发、或发了 0 单 · 成本 ₫1.3M</p></div>
+  </div>
+  <section class="card" style="overflow:hidden">
+    <div class="fbar"><div class="chips"><span class="on">全部 <em>142</em></span><span>值得再寄 <em>28</em></span><span>别再寄 <em>41</em></span><span>再看看 <em>73</em></span></div>
+      <span class="in" style="margin-left:auto;width:240px"><i class="ic s" data-i="search"></i>搜达人</span></div>
+    <table>
+      <tr><th>达人</th><th class="n">寄样</th><th class="n">样品成本</th><th class="n">发视频</th><th class="n">带来 GMV</th><th class="n">样品 ROI</th><th>建议</th><th class="n">操作</th></tr>
+      <tr><td><div class="who"><span class="av" style="background:#4b7bd1">C</span><div><b>Chúc Anh Đài</b><small>@chucanhdai94 · 19.0K 粉丝</small></div></div></td><td class="n num">4</td><td class="n num">₫128K</td><td class="n num">4/4</td><td class="n num">₫18.6M</td><td class="n num roi g">145 倍</td><td><span class="adv go"><i class="ic s" data-i="star"></i>值得再寄</span></td><td><div class="acts"><span class="btn sm"><i class="ic s" data-i="send"></i>邀约新品</span></div></td></tr>
+      <tr><td><div class="who"><span class="av" style="background:#9a4fc4">G</span><div><b>Giày xinh của Sữa 🌸</b><small>@banhkhonganca · 24.3K 粉丝</small></div></div></td><td class="n num">3</td><td class="n num">₫84K <span class="tag">估</span></td><td class="n num">3/3</td><td class="n num">₫7.9M</td><td class="n num roi g">94 倍</td><td><span class="adv go"><i class="ic s" data-i="star"></i>值得再寄</span></td><td><div class="acts"><span class="btn sm"><i class="ic s" data-i="send"></i>邀约新品</span></div></td></tr>
+      <tr><td><div class="who"><span class="av" style="background:#c48a2c">U</span><div><b>Unbox Cùng Me 🐟</b><small>@bethichmohop · 23.4K 粉丝</small></div></div></td><td class="n num">2</td><td class="n num">₫64K</td><td class="n num">2/2</td><td class="n num">₫0</td><td class="n num roi" style="color:var(--amber)">0</td><td><span class="adv wait">再看看 · 发了没卖</span></td><td><div class="acts"><span class="btn sm"><i class="ic s" data-i="external-link"></i>看视频</span></div></td></tr>
+      <tr><td><div class="who"><span class="av" style="background:#8a5a2b">C</span><div><b>Chiếc khăn gió ấm 🧣</b><small>@tnhd2_2805 · 957 粉丝</small></div></div></td><td class="n num">3</td><td class="n num">₫96K</td><td class="n num r">0/3</td><td class="n num">₫0</td><td class="n num roi r">0</td><td><span class="adv stop"><i class="ic s" data-i="ban"></i>别再寄 · 领了 3 次没发</span></td><td><div class="acts"><span class="btn sm no"><i class="ic s" data-i="ban"></i>拉黑</span></div></td></tr>
+    </table>
+    <div class="actbar"><i class="ic" data-i="star" style="color:var(--acc)"></i><b>值得再寄 28 位</b><span class="note">发视频率 96% · ROI 中位数 38 倍</span>
+      <div class="r"><span class="btn sm"><i class="ic s" data-i="users"></i>放进名单「样品好达人」</span><span class="btn sm pri"><i class="ic s" data-i="send"></i>给他们发新品邀约</span></div></div>
+  </section>
+</main></div>
+
+</body>
+</html>

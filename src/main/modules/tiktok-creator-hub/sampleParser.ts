@@ -4,7 +4,8 @@ import type { CreatorHubSample, CreatorHubSampleStage } from '../../../shared/cr
 
 export function stageOf(status: number): CreatorHubSampleStage {
   if (status === 10) return 'pending_review'
-  if (status === 20) return 'ready_to_ship'
+  // 11：已通过，平台正在生成样品单（12-18 真实通过后看到，过一会变 20）
+  if (status === 11 || status === 20) return 'ready_to_ship'
   if (status === 30) return 'shipped'
   if (status === 40) return 'awaiting_content'
   if (status === 100) return 'completed'
@@ -32,7 +33,7 @@ function timestamp(value: unknown) {
   return parsed < 1e12 ? parsed * 1000 : parsed
 }
 
-export type SamplePage = { rows: Omit<CreatorHubSample, 'firstSeenAt' | 'costOverride' | 'note'>[]; hasMore: boolean; total?: number }
+export type SamplePage = { rows: Omit<CreatorHubSample, 'firstSeenAt' | 'costOverride' | 'note' | 'stageSince'>[]; hasMore: boolean; total?: number }
 
 export function parseSamplePage(payload: any, shopId: string, syncedAt = Date.now()): SamplePage {
   if (!payload || Number(payload.code) !== 0) throw new Error(`CREATOR_HUB_SAMPLE_API_ERROR:${payload?.code ?? 'empty'}:${String(payload?.message || '').slice(0, 120)}`)
@@ -73,6 +74,9 @@ export function parseSamplePage(payload: any, shopId: string, syncedAt = Date.no
       createdAt: timestamp(apply.create_time) || syncedAt,
       fulfillmentExpireAt: timestamp(apply.fulfillment_expire_time),
       platformOverdue: Boolean(apply.overdue),
+      reviewExpireAt: status === 10 && Number(apply.expired_in) > 0 ? syncedAt + Number(apply.expired_in) : undefined,
+      canApprove: apply.can_be_approved == null ? undefined : Boolean(apply.can_be_approved),
+      skuPrice: apply.sku_price?.price_value != null && apply.sku_price.price_value !== '' ? num(apply.sku_price.price_value) : undefined,
       syncedAt,
     })
   }

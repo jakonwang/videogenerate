@@ -49,6 +49,7 @@ import { registerLiveAccountsIpc } from './ipc/registerLiveAccountsIpc'
 import { registerSellerInventoryIpc } from './ipc/registerSellerInventoryIpc'
 import { registerTiktokCreatorHubIpc } from './ipc/registerTiktokCreatorHubIpc'
 import { closeCreatorHubDb } from './modules/tiktok-creator-hub/repo'
+import { creatorOutreachService } from './modules/creator-outreach/service'
 import { registerProductWatermarkIpc } from './ipc/registerProductWatermarkIpc'
 import { registerAssetLibraryIpc } from './ipc/registerAssetLibraryIpc'
 import { registerMixPoolIpc, registerMixStudioIpc } from './ipc/registerMixPoolIpc'
@@ -269,6 +270,17 @@ if (process.platform === 'win32') {
   // the renderer can start consistently.
   app.commandLine.appendSwitch('no-sandbox')
 }
+// 后台网页（TikTok 卖家中心等）会尝试打开 bytedance:// 之类的外部协议，Windows 会弹「需要使用新应用以打开此链接」。
+// 软件自己的外部链接走 shell:openExternal，不受影响；网页自己想拉起外部应用一律不允许，其它权限保持默认允许。
+app.on('session-created', (ses) => {
+  ses.setPermissionRequestHandler((contents, permission, callback, details) => {
+    if (permission !== 'openExternal') return callback(true)
+    let from = ''
+    try { from = new URL(contents.getURL()).host } catch { /* 空页面 */ }
+    console.log('[app] blocked external app link', { from, scheme: String((details as { externalURL?: string }).externalURL || '').split(':')[0] })
+    callback(false)
+  })
+})
 const hasSingleInstanceLock = app.requestSingleInstanceLock()
 if (!hasSingleInstanceLock) app.quit()
 const { cacheDir: electronCacheDir } = getAppPaths()
@@ -862,7 +874,7 @@ function wireIpc() {
   registerTiktokGmvMaxIpc(recordIpcHandlers(ipcMain))
   registerSellerInventoryIpc(recordIpcHandlers(ipcMain))
   registerLiveAccountsIpc(ipcMain)
-  registerTiktokCreatorHubIpc(recordIpcHandlers(ipcMain))
+  registerTiktokCreatorHubIpc(recordIpcHandlers(ipcMain), () => mainWindow)
   registerProductWatermarkIpc(ipcMain)
   registerAssetLibraryIpc(ipcMain)
   registerProductReplacementIpc(ipcMain)
@@ -1026,6 +1038,7 @@ app.on('before-quit', (event) => {
   gmvMaxScheduler.stop()
   void backgroundRecordStore.close()
   void gmvMaxWorkerClient.close()
+  creatorOutreachService.shutdown()
   closeCreatorHubDb()
   void gmvMaxMcpClient.closeAll().finally(() => closeGmvMaxSqlite())
 })

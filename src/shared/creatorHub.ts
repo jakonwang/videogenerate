@@ -11,6 +11,8 @@ export type CreatorHubShop = {
   sellerName?: string
   timezone?: string
   loginState: CreatorHubLoginState
+  /** 上次能用的后台：联盟中心 affiliate.tiktok.com 或卖家中心 seller-xx.tiktok.com/affiliate */
+  backend?: 'affiliate' | 'seller'
   cookieImportedAt?: number
   cookieExpiresAt?: number
   lastVerifiedAt?: number
@@ -60,6 +62,14 @@ export type CreatorHubSample = {
   createdAt: number
   fulfillmentExpireAt?: number
   platformOverdue: boolean
+  /** 待审：平台什么时候自动取消（同步时间 + expired_in） */
+  reviewExpireAt?: number
+  /** 平台说这个申请能不能通过（没货、下架时是 false） */
+  canApprove?: boolean
+  /** SKU 售价（店铺币种） */
+  skuPrice?: number
+  /** 第一次看到它在当前状态的时间（估到货时间用） */
+  stageSince?: number
   /** Per-sample cost override (shop currency). */
   costOverride?: number
   note?: string
@@ -435,6 +445,8 @@ export type CreatorHubPoolCreator = {
   /** Local fields. */
   starred: boolean
   sources: string[]
+  /** 在达人库哪些名单里（名单 id） */
+  lists?: string[]
   firstSeenAt: number
   lastSeenAt: number
 }
