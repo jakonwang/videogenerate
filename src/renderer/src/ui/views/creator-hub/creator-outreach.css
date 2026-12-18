@@ -139,7 +139,10 @@
 .ch-page .co-drawer__foot { padding: 10px 16px; border-top: 1px solid var(--theme-divider); display: flex; gap: 8px; flex-wrap: wrap; }
 
 /* 消息：三栏 */
-.ch-page .co-inbox { display: grid; grid-template-columns: 320px minmax(0, 1fr) 280px; height: min(640px, calc(100vh - 220px)); min-height: 420px; }
+.ch-page .co-inbox { display: grid; grid-template-columns: 320px minmax(0, 1fr) 280px; grid-template-rows: minmax(0, 1fr); height: min(640px, calc(100vh - 220px)); min-height: 420px; }
+/* 三栏都不能被内容撑高，否则超出部分被裁掉、滑不动，回复框也看不到 */
+.ch-page .co-inbox > * { min-height: 0; }
+.ch-page .co-msgs { min-height: 0; }
 .ch-page .co-conv { border-right: 1px solid var(--theme-divider); display: flex; flex-direction: column; overflow: hidden; }
 .ch-page .co-conv__bar { padding: 10px 12px; border-bottom: 1px solid var(--theme-divider); }
 .ch-page .co-conv__bar .vg-search { width: 100%; }
