@@ -1,3 +1,4 @@
+import { prefetchCovers } from './avatarCache'
 import { safeStorage } from 'electron'
 import { randomUUID } from 'node:crypto'
 import type {
@@ -303,6 +304,7 @@ export const creatorHubService = {
           await pause()
         }
         creatorHubRepo.replaceVideos(id, rows)
+        prefetchCovers(rows.map((row) => row.cover))
         return rows.length
       },
       orders: async (contents) => {

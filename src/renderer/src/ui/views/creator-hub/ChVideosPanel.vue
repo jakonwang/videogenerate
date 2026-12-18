@@ -3,6 +3,7 @@ import { computed, reactive, ref, watch } from 'vue'
 import { Clapperboard, ExternalLink, Eye, Package, Search, ShoppingBag, TrendingUp, Timer } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import type { CreatorHubShop, CreatorHubVideo } from '../../../../../shared/creatorHub'
+import { brokenAvatars } from './brokenAvatars'
 import ChPager from './ChPager.vue'
 import { formatCount, formatDate, formatMoney, formatPercent, shopMoney, sumMoney } from './creatorHubFormat'
 
@@ -119,7 +120,7 @@ function openVideo(video: VideoRow) {
               <tr v-for="video in paged" :key="video.id">
                 <td>
                   <div class="ch-person ch-video">
-                    <img v-if="video.cover" class="vg-thumb ch-video__cover" :src="video.cover" alt="" referrerpolicy="no-referrer" />
+                    <img v-if="video.cover && !brokenAvatars.has(video.cover)" class="vg-thumb ch-video__cover" :src="video.cover" alt="" referrerpolicy="no-referrer" @error="brokenAvatars.add(video.cover)" />
                     <span v-else class="vg-thumb ch-video__cover"><Clapperboard :size="16" /></span>
                     <div class="vg-list__main">
                       <span class="vg-list__title" :title="video.title">{{ video.title || video.itemId }}</span>

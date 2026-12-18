@@ -5,13 +5,16 @@ import { join } from 'node:path'
 import { getAppPaths } from '../../lib/paths'
 
 /**
- * 达人头像本机缓存。
- * TikTok 给的头像地址带签名和过期时间（x-expires），大约一个月后就打不开了，列表里全变成破图。
+ * 达人头像 / 视频封面本机缓存。
+ * TikTok 给的地址带签名和过期时间（x-expires）：头像大约一个月、视频封面大约 1 天后就打不开了，列表里全变成破图。
  * 所以地址还有效时在后台下载一份存到本机，之后界面显示本机这份。
  * 只在返回给桌面界面时替换（withLocalAvatars），数据库和同步到云端的数据里仍是原地址，网页 / 手机不受影响。
  */
 const MAX_PARALLEL = 4
-const queue: Array<{ url: string; file: string }> = []
+type Kind = 'avatar' | 'cover'
+/** 存的尺寸：头像列表里只显示 30 多像素；封面是 3:4 的小缩略图 */
+const SIZE: Record<Kind, { width: number; height: number }> = { avatar: { width: 96, height: 96 }, cover: { width: 120, height: 160 } }
+const queue: Array<{ url: string; file: string; kind: Kind }> = []
 const queued = new Set<string>()
 let running = 0
 let known: Set<string> | null = null
@@ -26,9 +29,9 @@ function cachedNames() {
 }
 
 /** 同一张头像每次签名不同，只按图片本身（去掉 p16 / p19 这类节点前缀的主机 + 路径）认 */
-function fileNameOf(url: URL) {
+function fileNameOf(url: URL, kind: Kind = 'avatar') {
   const host = url.hostname.replace(/^p\d+-/, '')
-  return `${createHash('sha1').update(host + url.pathname).digest('hex').slice(0, 24)}.webp`
+  return `${kind === 'cover' ? 'c-' : ''}${createHash('sha1').update(host + url.pathname).digest('hex').slice(0, 24)}.webp`
 }
 
 function expired(url: URL) {
@@ -47,9 +50,9 @@ async function pump() {
         if (!response.ok || !type.startsWith('image/')) return
         const raw = Buffer.from(await response.arrayBuffer())
         if (raw.length < 100) return
-        // 原图有的是 1080×1080，列表里只显示 30 多像素：缩成 96 的小图再存，一张几 KB
+        // 原图有的是 1080×1080，列表里只显示很小：缩成小图再存，一张几 KB
         const { default: sharp } = await import('sharp')
-        const bytes = await sharp(raw).resize(96, 96, { fit: 'cover' }).webp({ quality: 80 }).toBuffer()
+        const bytes = await sharp(raw).resize(SIZE[job.kind].width, SIZE[job.kind].height, { fit: 'cover' }).webp({ quality: 80 }).toBuffer()
         await mkdir(dir(), { recursive: true })
         const temp = `${job.file}.part`
         await writeFile(temp, bytes)
@@ -67,30 +70,36 @@ async function pump() {
 }
 
 /** 有本机缓存就返回本机地址；没有且原地址还有效，就排队下载，这次先用原地址 */
-export function localAvatar(value: string): string {
+export function localAvatar(value: string, kind: Kind = 'avatar'): string {
   if (!/^https?:\/\//i.test(value)) return value
   let url: URL
   try { url = new URL(value) } catch { return value }
-  const name = fileNameOf(url)
+  const name = fileNameOf(url, kind)
   const file = join(dir(), name)
   if (cachedNames().has(name) && existsSync(file)) return `vg://file?path=${encodeURIComponent(file)}`
   if (!expired(url) && !queued.has(value)) {
     queued.add(value)
-    queue.push({ url: value, file })
+    queue.push({ url: value, file, kind })
     void pump()
   }
   return value
 }
 
 const AVATAR_KEY = /avatar/i
+const COVER_KEY = /^cover$/
 
-/** 把返回给界面的数据里所有 avatar / creatorAvatar 字段换成本机缓存（原对象不改） */
+/** 视频同步完就把封面排队下载（封面地址约 1 天就过期，等用户打开列表时可能已经打不开了） */
+export function prefetchCovers(covers: Array<string | undefined>) {
+  for (const cover of covers) if (cover) localAvatar(cover, 'cover')
+}
+
+/** 把返回给界面的数据里所有 avatar / creatorAvatar / cover 字段换成本机缓存（原对象不改） */
 export function withLocalAvatars<T>(value: T): T {
   if (Array.isArray(value)) return value.map((item) => withLocalAvatars(item)) as T
   if (!value || typeof value !== 'object') return value
   const out: Record<string, unknown> = {}
   for (const [key, item] of Object.entries(value as Record<string, unknown>)) {
-    out[key] = typeof item === 'string' && AVATAR_KEY.test(key) ? localAvatar(item) : item && typeof item === 'object' ? withLocalAvatars(item) : item
+    out[key] = typeof item === 'string' && AVATAR_KEY.test(key) ? localAvatar(item) : typeof item === 'string' && COVER_KEY.test(key) ? localAvatar(item, 'cover') : item && typeof item === 'object' ? withLocalAvatars(item) : item
   }
   return out as T
 }
