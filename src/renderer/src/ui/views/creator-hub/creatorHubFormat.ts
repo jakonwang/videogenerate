@@ -89,6 +89,12 @@ const KNOWN_ERRORS = [
 export function creatorHubError(error: unknown, t: Translate) {
   const raw = error instanceof Error ? error.message : String(error || '')
   const message = raw.replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
+  const inbox = message.match(/\b(INBOX_[A-Z_]+)\b/)
+  if (inbox && !message.includes('CREATOR_HUB_')) {
+    const key = `creatorHub.inbox.errors.${inbox[1]}`
+    const text = t(key)
+    return text !== key ? text : message
+  }
   const outreach = message.match(/(OUTREACH_[A-Z_]+?)(?::(.*))?$/)
   if (outreach && !message.includes('CREATOR_HUB_')) {
     // 邀约组操作的已知结果：OUTREACH_API:LAST_PRODUCT:…

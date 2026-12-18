@@ -20,6 +20,7 @@ import {
   type OutreachTask,
 } from '../../../shared/creatorOutreach'
 import type { SampleAction, SampleNudgeMark } from '../../../shared/creatorSamples'
+import type { InboxConversation, InboxMessage } from '../../../shared/creatorInbox'
 
 type Statement = { run(...params: unknown[]): unknown; get(...params: unknown[]): unknown; all(...params: unknown[]): unknown[] }
 type Database = { exec(sql: string): unknown; prepare(sql: string): Statement; close?: () => unknown }
@@ -38,6 +39,10 @@ CREATE TABLE IF NOT EXISTS co_settings (key TEXT PRIMARY KEY, value TEXT NOT NUL
 CREATE TABLE IF NOT EXISTS co_groups (shop_id TEXT NOT NULL, id TEXT NOT NULL, status TEXT NOT NULL, start_at INTEGER NOT NULL, end_at INTEGER NOT NULL, payload TEXT NOT NULL, PRIMARY KEY (shop_id, id));
 CREATE INDEX IF NOT EXISTS idx_co_groups_shop ON co_groups(shop_id, status, start_at);
 CREATE TABLE IF NOT EXISTS co_nudges (shop_id TEXT NOT NULL, apply_id TEXT NOT NULL, count INTEGER NOT NULL, last_at INTEGER NOT NULL, PRIMARY KEY (shop_id, apply_id));
+CREATE TABLE IF NOT EXISTS co_inbox_convs (shop_id TEXT NOT NULL, conversation_id TEXT NOT NULL, last_at INTEGER NOT NULL, payload TEXT NOT NULL, PRIMARY KEY (shop_id, conversation_id));
+CREATE INDEX IF NOT EXISTS idx_co_inbox_convs_last ON co_inbox_convs(shop_id, last_at);
+CREATE TABLE IF NOT EXISTS co_inbox_msgs (shop_id TEXT NOT NULL, conversation_id TEXT NOT NULL, message_id TEXT NOT NULL, at INTEGER NOT NULL, payload TEXT NOT NULL, PRIMARY KEY (shop_id, conversation_id, message_id));
+CREATE INDEX IF NOT EXISTS idx_co_inbox_msgs_conv ON co_inbox_msgs(shop_id, conversation_id, at);
 `
 
 let database: Database | null = null
@@ -185,11 +190,11 @@ export const outreachRepo = {
     db().prepare('UPDATE co_marks SET messages = 0 WHERE shop_id = ? AND creator_id = ?').run(shopId, creatorId)
   },
 
-  usedToday(shopId: string, kind: OutreachKind | 'sampleApprove', day: number): number {
+  usedToday(shopId: string, kind: OutreachKind | 'sampleApprove' | 'inboxAuto', day: number): number {
     const row = db().prepare('SELECT count FROM co_daily WHERE shop_id = ? AND kind = ? AND day = ?').get(shopId, kind, day) as { count: number } | undefined
     return Number(row?.count) || 0
   },
-  addUsed(shopId: string, kind: OutreachKind | 'sampleApprove', day: number, count: number) {
+  addUsed(shopId: string, kind: OutreachKind | 'sampleApprove' | 'inboxAuto', day: number, count: number) {
     db().prepare('INSERT INTO co_daily (shop_id, kind, day, count) VALUES (?, ?, ?, ?) ON CONFLICT(shop_id, kind, day) DO UPDATE SET count = co_daily.count + excluded.count').run(shopId, kind, day, count)
   },
 
@@ -276,5 +281,27 @@ export const outreachRepo = {
   markNudged(shopId: string, applyIds: string[], at: number) {
     const write = db().prepare('INSERT INTO co_nudges (shop_id, apply_id, count, last_at) VALUES (?, ?, 1, ?) ON CONFLICT(shop_id, apply_id) DO UPDATE SET count = co_nudges.count + 1, last_at = excluded.last_at')
     transaction(() => { for (const id of applyIds) write.run(shopId, id, at) })
+  },
+}
+
+/** 收件箱：会话（每个店最近的会话）和读过的聊天记录 */
+export const inboxRepo = {
+  conversations(shopId: string, limit = 2000): InboxConversation[] {
+    return db().prepare('SELECT payload FROM co_inbox_convs WHERE shop_id = ? ORDER BY last_at DESC LIMIT ?').all(shopId, limit).map((row) => parse<InboxConversation>(row))
+  },
+  conversation(shopId: string, conversationId: string): InboxConversation | undefined {
+    const raw = db().prepare('SELECT payload FROM co_inbox_convs WHERE shop_id = ? AND conversation_id = ?').get(shopId, conversationId)
+    return raw ? parse<InboxConversation>(raw) : undefined
+  },
+  saveConversations(rows: InboxConversation[]) {
+    const write = db().prepare('INSERT INTO co_inbox_convs (shop_id, conversation_id, last_at, payload) VALUES (?, ?, ?, ?) ON CONFLICT(shop_id, conversation_id) DO UPDATE SET last_at = excluded.last_at, payload = excluded.payload')
+    transaction(() => { for (const row of rows) write.run(row.shopId, row.conversationId, row.lastAt, JSON.stringify(row)) })
+  },
+  messages(shopId: string, conversationId: string): InboxMessage[] {
+    return db().prepare('SELECT payload FROM co_inbox_msgs WHERE shop_id = ? AND conversation_id = ? ORDER BY at ASC').all(shopId, conversationId).map((row) => parse<InboxMessage>(row))
+  },
+  saveMessages(rows: InboxMessage[]) {
+    const write = db().prepare('INSERT INTO co_inbox_msgs (shop_id, conversation_id, message_id, at, payload) VALUES (?, ?, ?, ?, ?) ON CONFLICT(shop_id, conversation_id, message_id) DO UPDATE SET at = excluded.at, payload = excluded.payload')
+    transaction(() => { for (const row of rows) write.run(row.shopId, row.conversationId, row.messageId, row.at, JSON.stringify(row)) })
   },
 }

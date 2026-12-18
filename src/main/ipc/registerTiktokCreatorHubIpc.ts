@@ -1,5 +1,6 @@
 import type { BrowserWindow, IpcMain } from 'electron'
 import { creatorOutreachService } from '../modules/creator-outreach/service'
+import { inboxService } from '../modules/creator-outreach/inbox'
 import type { CreatorHubSyncStage } from '../../shared/creatorHub'
 import { creatorHubService } from '../modules/tiktok-creator-hub/service'
 import { cnyRatesFor } from '../modules/money/rates'
@@ -103,6 +104,22 @@ export function registerTiktokCreatorHubIpc(ipcMain: IpcMain, getWindow: () => B
   ipcMain.handle('plugin:tiktokCreatorHub:saveSamplesNudge', (_e, shopId: string, input) => creatorOutreachService.saveSamplesNudge(shopId, input))
   ipcMain.handle('plugin:tiktokCreatorHub:samplesNudge', (_e, input) => creatorOutreachService.samplesNudge(input))
   ipcMain.handle('plugin:tiktokCreatorHub:samplesEffect', (_e, shopId?: string) => withLocalAvatars(creatorOutreachService.samplesEffect(shopId)))
+  // 收件箱（第四期）
+  ipcMain.handle('plugin:tiktokCreatorHub:inboxList', (_e, query) => withLocalAvatars(inboxService.list(query)))
+  ipcMain.handle('plugin:tiktokCreatorHub:inboxRefresh', async (_e, shopId: string) => withLocalAvatars(await inboxService.refresh(shopId)))
+  ipcMain.handle('plugin:tiktokCreatorHub:inboxThread', async (_e, payload) => withLocalAvatars(await inboxService.thread(payload)))
+  ipcMain.handle('plugin:tiktokCreatorHub:inboxSuggest', (_e, payload) => inboxService.suggest(payload))
+  ipcMain.handle('plugin:tiktokCreatorHub:inboxTranslate', (_e, payload) => inboxService.translate(payload))
+  ipcMain.handle('plugin:tiktokCreatorHub:inboxSend', async (_e, payload) => withLocalAvatars(await inboxService.send(payload)))
+  ipcMain.handle('plugin:tiktokCreatorHub:inboxSetCategory', (_e, payload) => withLocalAvatars(inboxService.setCategory(payload)))
+  ipcMain.handle('plugin:tiktokCreatorHub:inboxArchive', (_e, payload) => withLocalAvatars(inboxService.archive(payload)))
+  ipcMain.handle('plugin:tiktokCreatorHub:inboxAutoSettings', (_e, shopId: string) => inboxService.autoSettings(shopId))
+  ipcMain.handle('plugin:tiktokCreatorHub:saveInboxAutoSettings', (_e, shopId: string, input) => inboxService.saveAutoSettings(shopId, input))
+  ipcMain.handle('plugin:tiktokCreatorHub:inboxSummary', (_e, shopId?: string) => inboxService.summary(shopId))
+  inboxService.onChanged((payload) => {
+    const window = getWindow()
+    if (window && !window.isDestroyed()) window.webContents.send('plugin:tiktokCreatorHub:inboxChanged', payload)
+  })
   creatorOutreachService.subscribe((payload) => {
     const window = getWindow()
     if (window && !window.isDestroyed()) window.webContents.send('plugin:tiktokCreatorHub:outreachChanged', payload)
@@ -110,5 +127,6 @@ export function registerTiktokCreatorHubIpc(ipcMain: IpcMain, getWindow: () => B
   // 上次没发完的，等软件开稳了再接着发
   setTimeout(() => {
     try { creatorOutreachService.start() } catch (error) { console.error('[outreach] resume failed', error) }
+    try { inboxService.start() } catch (error) { console.error('[inbox] start failed', error) }
   }, 20_000).unref?.()
 }

@@ -4,14 +4,18 @@
  * - 每个查询条件一个「会话」：记住平台给的翻页游标和已经读到的人，往回翻不用重读
  * - 平台每次最多给 20 个、只能一页页往后翻；界面一页 40 人 = 两次请求；给完这页后台再预读下一页
  * - 「不发给」规则在这里按本店记录过滤掉，界面拿到的每一页都是能发的人
+ * - 平台每次搜索最多给 1300 多人：读到底了就自动拆成按类目 / 粉丝段的几次搜索接着读（同一个人只算一次）
  * - 快速选前 N 个 / 导入指定达人是后台任务，界面每秒来问一次进度
  * 全程只读：不会给达人发任何东西。
  */
-import { CREATOR_HUB_MARKET_CATEGORIES, type CreatorHubPoolCreator, type CreatorHubPoolRow, type CreatorHubShop } from '../../../shared/creatorHub'
+import { type CreatorHubPoolCreator, type CreatorHubPoolRow, type CreatorHubShop } from '../../../shared/creatorHub'
 import {
   CREATOR_HUB_DEFAULT_EXCLUSIONS,
   MARKET_PAGE_SIZE,
   MARKET_PICK_MAX,
+  MARKET_SPLIT_AT,
+  MARKET_SPLIT_MAX,
+  marketChildQueries,
   excludeReason,
   parseCreatorTokens,
   type CreatorHubExcludeReason,
@@ -49,7 +53,25 @@ type Session = {
   usedAt: number
 }
 
+/** 一个筛选条件的整串搜索：先搜原条件，被截断了再拆开搜，读到的人合在一起（去重） */
+type Chain = {
+  key: string
+  shopId: string
+  sessions: Session[]
+  /** 还没开始搜的拆分条件 */
+  queue: CreatorHubMarketQuery[]
+  /** 每次搜索已经合进来多少行；哪些搜索已经拆过 */
+  absorbed: Map<string, number>
+  expanded: Set<string>
+  ids: Set<string>
+  rows: CreatorHubPoolRow[]
+  usedAt: number
+}
+
 const SESSION_TTL_MS = 20 * 60_000
+/** 翻一页最多读平台几次（被排除和重复的人太多时不至于一直读下去） */
+const PAGE_READS = 12
+const PAGE_READS_EMPTY = 40
 /** 两次请求之间至少隔这么久（再加 0–0.3 秒随机），平台自己的页面翻页也是这个节奏 */
 const REQUEST_GAP_MS = 500
 
@@ -68,6 +90,7 @@ const VERIFY_SHOWN = `[...document.querySelectorAll('#captcha_container, .captch
 
 export function createMarket(deps: MarketDeps) {
   const sessions = new Map<string, Session>()
+  const chains = new Map<string, Chain>()
   const picks = new Map<string, CreatorHubPickProgress & { rows: CreatorHubPoolRow[]; stop: boolean }>()
   const imports = new Map<string, CreatorHubImportProgress & { stop: boolean }>()
   let lastRequestAt = 0
@@ -83,6 +106,62 @@ export function createMarket(deps: MarketDeps) {
     }
     found.usedAt = now
     return found
+  }
+
+  function chainOf(query: CreatorHubMarketQuery) {
+    const now = Date.now()
+    for (const [key, item] of chains) if (now - item.usedAt > SESSION_TTL_MS) chains.delete(key)
+    const key = sessionKey(query)
+    let found = chains.get(key)
+    if (!found) {
+      found = { key, shopId: query.shopId, sessions: [session(query)], queue: [], absorbed: new Map(), expanded: new Set(), ids: new Set(), rows: [], usedAt: now }
+      chains.set(key, found)
+    }
+    found.usedAt = now
+    for (const item of found.sessions) item.usedAt = now
+    absorb(found)
+    return found
+  }
+
+  /** 把每次搜索新读到的人合进来；读到底又被截断的搜索，拆开排到后面 */
+  function absorb(chain: Chain) {
+    for (const item of chain.sessions) {
+      const from = chain.absorbed.get(item.key) || 0
+      for (const row of item.rows.slice(from)) {
+        if (chain.ids.has(row.id)) continue
+        chain.ids.add(row.id)
+        chain.rows.push(row)
+      }
+      chain.absorbed.set(item.key, item.rows.length)
+      if (item.done && item.raw.length >= MARKET_SPLIT_AT && !chain.expanded.has(item.key)) {
+        chain.expanded.add(item.key)
+        const known = new Set([...chain.sessions.map((one) => one.key), ...chain.queue.map(sessionKey)])
+        for (const child of marketChildQueries(item.query)) {
+          const childKey = sessionKey(child)
+          if (known.has(childKey) || chain.sessions.length + chain.queue.length >= MARKET_SPLIT_MAX) continue
+          known.add(childKey)
+          chain.queue.push(child)
+        }
+      }
+    }
+  }
+
+  function chainDone(chain: Chain) {
+    return !chain.queue.length && chain.sessions.every((item) => item.done)
+  }
+
+  /** 接着读一页：当前这次搜索读完了就换下一个拆分条件 */
+  async function readChain(chain: Chain) {
+    let current = chain.sessions.find((item) => !item.done)
+    while (!current && chain.queue.length) {
+      const next = session(chain.queue.shift()!)
+      chain.sessions.push(next)
+      absorb(chain)
+      if (!next.done) current = next
+    }
+    if (!current) return
+    await readMore(current)
+    absorb(chain)
   }
 
   /** 一分钟内读平台的时间点：快速选人这种连读，超过 30 次/分钟就放慢（12-18 实测一分钟读近 100 次会弹滑块） */
@@ -181,91 +260,74 @@ export function createMarket(deps: MarketDeps) {
     async browse(query: CreatorHubMarketQuery, rulesInput: Partial<CreatorHubExclusions> | undefined, page: number): Promise<CreatorHubMarketPage> {
       const shop = deps.shop(query.shopId)
       const rules = cleanRules(rulesInput)
-      const item = session({ ...query, shopId: shop.id })
+      const chain = chainOf({ ...query, shopId: shop.id })
       const marks = await deps.marks(shop.id)
       const want = Math.max(1, Math.round(page)) * MARKET_PAGE_SIZE
       const startedAt = Date.now()
-      let view = split(item.rows, marks, rules)
+      let view = split(chain.rows, marks, rules)
       let reads = 0
-      // 一页最多读 8 次平台（被排除的人太多时不至于一直读下去）
-      for (; view.kept.length < want && !item.done && reads < 8; reads += 1) {
-        await readMore(item)
-        view = split(item.rows, marks, rules)
+      // 读够 12 次这页还不到半页（拆开后很多人重复或被排除）就再多读一些，别给一页空的
+      const start0 = (Math.max(1, Math.round(page)) - 1) * MARKET_PAGE_SIZE
+      for (; view.kept.length < want && !chainDone(chain) && (reads < PAGE_READS || (view.kept.length < start0 + MARKET_PAGE_SIZE / 2 && reads < PAGE_READS_EMPTY)); reads += 1) {
+        await readChain(chain)
+        view = split(chain.rows, marks, rules)
       }
-      console.log('[creator-hub] market page', { page, reads, ms: Date.now() - startedAt, loaded: item.raw.length, kept: view.kept.length })
+      console.log('[creator-hub] market page', { page, reads, ms: Date.now() - startedAt, loaded: chain.rows.length, kept: view.kept.length, searches: chain.sessions.length })
       const start = (Math.max(1, Math.round(page)) - 1) * MARKET_PAGE_SIZE
       const result: CreatorHubMarketPage = {
         rows: view.kept.slice(start, start + MARKET_PAGE_SIZE),
         page: Math.max(1, Math.round(page)),
         pageSize: MARKET_PAGE_SIZE,
-        loaded: item.raw.length,
-        excluded: item.raw.length - view.kept.length,
+        loaded: chain.rows.length,
+        excluded: chain.rows.length - view.kept.length,
         excludedByReason: view.byReason,
         kept: view.kept.length,
-        hasMore: !item.done,
+        hasMore: !chainDone(chain),
+        splits: chain.sessions.length - 1,
       }
       // 后台预读下一页，翻页几乎不用等
-      if (!item.done && view.kept.length < want + MARKET_PAGE_SIZE && !prefetching.has(item.key)) {
-        prefetching.add(item.key)
+      if (!chainDone(chain) && view.kept.length < want + MARKET_PAGE_SIZE && !prefetching.has(chain.key)) {
+        prefetching.add(chain.key)
         void (async () => {
           try {
-            for (let reads = 0; reads < 8 && !item.done && split(item.rows, marks, rules).kept.length < want + MARKET_PAGE_SIZE; reads += 1) await readMore(item)
-          } catch { /* 预读失败不打扰用户，真翻页时会再读 */ } finally { prefetching.delete(item.key) }
+            for (let reads = 0; reads < PAGE_READS && !chainDone(chain) && split(chain.rows, marks, rules).kept.length < want + MARKET_PAGE_SIZE; reads += 1) await readChain(chain)
+          } catch { /* 预读失败不打扰用户，真翻页时会再读 */ } finally { prefetching.delete(chain.key) }
         })()
       }
       return result
     },
 
-    /** 快速选前 N 个：按当前条件在后台一页页读，边读边排除，够数就停 */
+    /** 快速选前 N 个：按当前条件在后台一页页读，边读边排除，够数就停（一次搜索给不全就拆开接着读） */
     startPick(query: CreatorHubMarketQuery, rulesInput: Partial<CreatorHubExclusions> | undefined, count: number): CreatorHubPickProgress {
       const shop = deps.shop(query.shopId)
       const running = picks.get(shop.id)
       if (running?.status === 'running') throw new Error('CREATOR_HUB_PICK_RUNNING')
       const target = Math.max(1, Math.min(MARKET_PICK_MAX, Math.round(Number(count) || 0)))
       const rules = cleanRules(rulesInput)
-      const main = session({ ...query, shopId: shop.id })
-      // 不限类目时平台一次最多给 1300 人左右；读完了还不够，就按类目一个个接着读（同一个人只算一次）
-      const extra = query.categoryIds?.length ? [] : CREATOR_HUB_MARKET_CATEGORIES.map((category) => ({ ...query, shopId: shop.id, categoryIds: [category.id] }))
-      const batches: Session[] = [main]
-      const job = { shopId: shop.id, status: 'running' as const, target, picked: 0, excluded: 0, pages: main.pages, hasMore: !main.done, batch: 1, batches: 1 + extra.length, startedAt: Date.now(), rows: [] as CreatorHubPoolRow[], stop: false }
+      const chain = chainOf({ ...query, shopId: shop.id })
+      const count0 = () => ({ pages: chain.sessions.reduce((sum, item) => sum + item.pages, 0), batch: chain.sessions.length, batches: chain.sessions.length + chain.queue.length, hasMore: !chainDone(chain) })
+      const job = { shopId: shop.id, status: 'running' as const, target, picked: 0, excluded: 0, ...count0(), startedAt: Date.now(), rows: [] as CreatorHubPoolRow[], stop: false }
       picks.set(shop.id, job)
-      const combined = () => {
-        const seen = new Set<string>()
-        const rows: CreatorHubPoolRow[] = []
-        for (const item of batches) for (const row of item.rows) if (!seen.has(row.id)) { seen.add(row.id); rows.push(row) }
-        return rows
-      }
       void (async () => {
         const state = picks.get(shop.id)!
         const marks = await deps.marks(shop.id).catch(() => ({} as Record<string, OutreachMark>))
-        let all = combined()
-        let view = split(all, marks, rules)
+        let view = split(chain.rows, marks, rules)
         let busyRounds = 0
-        const report = () => Object.assign(state, { picked: Math.min(target, view.kept.length), excluded: all.length - view.kept.length, pages: batches.reduce((sum, item) => sum + item.pages, 0), batch: batches.length, hasMore: !batches[batches.length - 1].done || batches.length < 1 + extra.length })
+        const report = () => Object.assign(state, { picked: Math.min(target, view.kept.length), excluded: chain.rows.length - view.kept.length, ...count0() })
         try {
-          while (view.kept.length < target && !state.stop) {
-            let current = batches[batches.length - 1]
-            if (current.done) {
-              const next = extra[batches.length - 1]
-              if (!next) break
-              current = session(next)
-              batches.push(current)
+          while (view.kept.length < target && !state.stop && !chainDone(chain)) {
+            try {
+              await readChain(chain)
+              busyRounds = 0
+            } catch (error) {
+              // 限流：歇 30 秒再接着读，最多歇 3 次
+              if (String((error as Error)?.message) !== 'CREATOR_HUB_MARKET_BUSY' || busyRounds >= 3) throw error
+              busyRounds += 1
+              Object.assign(state, { waiting: true })
+              for (let waited = 0; waited < 30 && !state.stop; waited += 1) await new Promise((resolve) => setTimeout(resolve, 1000))
+              Object.assign(state, { waiting: false })
             }
-            if (!current.done) {
-              try {
-                await readMore(current)
-                busyRounds = 0
-              } catch (error) {
-                // 限流：歇 30 秒再接着读，最多歇 3 次
-                if (String((error as Error)?.message) !== 'CREATOR_HUB_MARKET_BUSY' || busyRounds >= 3) throw error
-                busyRounds += 1
-                Object.assign(state, { waiting: true })
-                for (let waited = 0; waited < 30 && !state.stop; waited += 1) await new Promise((resolve) => setTimeout(resolve, 1000))
-                Object.assign(state, { waiting: false })
-              }
-            }
-            all = combined()
-            view = split(all, marks, rules)
+            view = split(chain.rows, marks, rules)
             report()
           }
           state.rows = view.kept.slice(0, target)

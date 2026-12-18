@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>达人中心 第四期「收件箱」效果图 v1</title>
+<link rel="stylesheet" href="../creator-outreach/base.css">
+<script src="icons4.js"></script>
+<style>
+i.ic{display:inline-flex;width:16px;height:16px;flex:none;font-style:normal}
+i.ic svg{width:100%;height:100%}
+i.ic.s{width:14px;height:14px}i.ic.l{width:20px;height:20px}
+.screen{position:relative}
+.btn i.ic{width:15px;height:15px}
+.subtabs{display:flex;gap:6px;padding:3px;border-radius:10px;background:var(--input);border:1px solid var(--border)}
+.subtabs span{height:30px;padding:0 14px;border-radius:8px;display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--sec)}
+.subtabs span.on{background:var(--accs);color:var(--acc-txt);font-weight:700}
+.subtabs em{font-style:normal;background:var(--soft);color:var(--sec);border-radius:999px;font-size:11px;padding:0 6px;line-height:17px}
+.subtabs em.red{background:var(--red);color:#fff}
+.autobtn{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 12px;border-radius:9px;border:1px solid var(--border);background:var(--input);color:var(--sec);font-size:13px;font-weight:600}
+.autobtn .dot{background:var(--mut)}
+.autobtn.on{border-color:#1d5a4e;background:var(--accs);color:var(--acc-txt)}.autobtn.on .dot{background:var(--acc)}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--mut)}
+.live .dot{background:var(--acc);box-shadow:0 0 0 3px rgba(18,207,161,.18)}
+/* 三栏收件箱 */
+.ibx{display:grid;grid-template-columns:350px 1fr 300px;height:770px;border:1px solid var(--border);border-radius:14px;overflow:hidden;background:var(--panel)}
+.ibx>div{min-height:0;display:flex;flex-direction:column}
+.l{border-right:1px solid var(--div)}
+.lh{padding:12px;display:flex;flex-direction:column;gap:10px;border-bottom:1px solid var(--div)}
+.cats{display:flex;flex-wrap:wrap;gap:6px}
+.cats span{height:26px;padding:0 9px;border-radius:7px;border:1px solid var(--border);display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--sec);background:var(--input)}
+.cats span.on{background:var(--accs);border-color:#1d5a4e;color:var(--acc-txt);font-weight:700}
+.cats em{font-style:normal;font-size:11px;color:var(--mut)}
+.cats span.on em{color:var(--acc-txt)}
+.cv{display:flex;gap:10px;padding:11px 12px;border-bottom:1px solid var(--div);position:relative}
+.cv.on{background:rgba(18,207,161,.07);box-shadow:inset 3px 0 0 var(--acc)}
+.cv .av{width:36px;height:36px;font-size:14px;flex:none}
+.cv .bd{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px}
+.cv .t1{display:flex;align-items:center;gap:6px;font-size:13px}
+.cv .t1 b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:140px}
+.cv .t1 time{margin-left:auto;font-size:11.5px;color:var(--mut);flex:none}
+.cv .msg{font-size:12.5px;color:var(--sec);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cv .msg.me{color:var(--mut)}
+.cv .t3{display:flex;align-items:center;gap:6px}
+.unr{position:absolute;left:38px;top:9px;min-width:16px;height:16px;border-radius:999px;background:var(--red);color:#fff;font-size:10.5px;font-weight:700;display:grid;place-items:center;padding:0 4px;border:2px solid var(--panel)}
+.k{font-size:11px;padding:1px 7px;border-radius:6px;font-weight:700;display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
+.k.sample{background:rgba(18,207,161,.13);color:var(--acc-txt)}
+.k.money{background:rgba(251,191,36,.13);color:var(--amber)}
+.k.yes{background:rgba(96,165,250,.13);color:var(--blue)}
+.k.no{background:var(--soft);color:var(--mut)}
+.k.spam{background:rgba(248,113,113,.13);color:var(--red)}
+.k.other{background:var(--soft);color:var(--sec)}
+.k.auto{background:transparent;border:1px solid #1d5a4e;color:var(--acc-txt);font-weight:600}
+.wait{font-size:11.5px;color:var(--amber)}
+/* 中栏对话 */
+.ch{padding:12px 16px;border-bottom:1px solid var(--div);display:flex;align-items:center;gap:10px}
+.ch .av{width:34px;height:34px}
+.ch b{font-size:14px}.ch small{display:block;color:var(--mut);font-size:12px}
+.ch .r{margin-left:auto;display:flex;gap:8px;align-items:center}
+.thread{flex:1;overflow:hidden;justify-content:flex-end;padding:16px 18px;display:flex;flex-direction:column;gap:12px;background:linear-gradient(180deg,var(--panel),#0a1a1c)}
+.day{align-self:center;font-size:11.5px;color:var(--mut);padding:2px 10px;border-radius:999px;background:var(--soft)}
+.bub{max-width:72%;display:flex;flex-direction:column;gap:3px}
+.bub .tx{padding:9px 12px;border-radius:12px;font-size:13px;line-height:1.55;border:1px solid var(--border);background:var(--input);color:var(--text)}
+.bub .tr{font-size:12px;color:var(--mut);padding:0 4px;display:flex;gap:5px;align-items:flex-start}
+.bub .tr i.ic{width:12px;height:12px;margin-top:2px}
+.bub .mt{font-size:11px;color:var(--mut);padding:0 4px}
+.bub.me{align-self:flex-end;align-items:flex-end}
+.bub.me .tx{background:#0f3a33;border-color:#1d5a4e}
+.card2{padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:var(--input);display:flex;gap:10px;align-items:center;font-size:12.5px}
+.card2 .p-img{width:40px;height:40px;border-radius:8px;background-size:cover;background-position:center;flex:none}
+.card2 small{display:block;color:var(--mut)}
+.aibar{margin:0 16px;padding:10px 12px;border-radius:12px;border:1px solid #1d5a4e;background:linear-gradient(180deg,rgba(18,207,161,.08),rgba(18,207,161,.03));display:flex;flex-direction:column;gap:8px}
+.aibar .h{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--acc-txt);font-weight:700}
+.aibar .h .r{margin-left:auto;display:flex;gap:6px}
+.aibar .zh{font-size:13px;color:var(--text);line-height:1.55}
+.aibar .vi{font-size:12px;color:var(--mut);line-height:1.5}
+.cmp{margin:12px 16px 14px;border:1px solid var(--border);border-radius:12px;background:var(--input);display:flex;flex-direction:column}
+.cmp .ed{padding:10px 12px;font-size:13px;color:var(--mut);min-height:46px;line-height:1.55}
+.cmp .ed.has{color:var(--text)}
+.cmp .pv{margin:0 12px;padding:8px 10px;border-radius:8px;background:var(--panel);border:1px dashed var(--border);font-size:12.5px;color:var(--sec);display:flex;gap:6px}
+.cmp .ft{display:flex;align-items:center;gap:8px;padding:8px 10px;border-top:1px solid var(--div);margin-top:8px}
+.cmp .ft .r{margin-left:auto;display:flex;gap:8px;align-items:center}
+.qk{height:26px;padding:0 9px;border-radius:7px;border:1px solid var(--border);font-size:12px;color:var(--sec);display:inline-flex;align-items:center;gap:5px}
+.lang{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--sec);height:26px;padding:0 9px;border-radius:7px;background:var(--panel);border:1px solid var(--border)}
+/* 右栏 */
+.rp{border-left:1px solid var(--div);overflow:hidden}
+.rp .sec{padding:14px;border-bottom:1px solid var(--div);display:flex;flex-direction:column;gap:9px}
+.rp h4{margin:0;font-size:12px;color:var(--mut);font-weight:600;display:flex;align-items:center;gap:6px}
+.me1{display:flex;gap:10px;align-items:center}
+.me1 .av{width:44px;height:44px;font-size:17px}
+.me1 b{font-size:14px}.me1 small{display:block;color:var(--mut);font-size:12px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stats div{padding:8px 10px;border-radius:9px;background:var(--input);border:1px solid var(--border)}
+.stats small{display:block;font-size:11.5px;color:var(--mut)}.stats b{font-size:14px}
+.todo1{padding:10px 12px;border-radius:10px;border:1px solid #4a3a14;background:rgba(251,191,36,.06);display:flex;flex-direction:column;gap:8px;font-size:12.5px;color:var(--sec)}
+.todo1 b{color:var(--text)}
+.todo1 .acts{display:flex;gap:6px}
+.ok{color:var(--acc-txt);border-color:#1d5a4e;background:var(--accs)}
+.no{color:var(--red);border-color:#4d2222;background:rgba(248,113,113,.06)}
+.hist{display:flex;flex-direction:column;gap:7px;font-size:12px;color:var(--sec)}
+.hist div{display:flex;gap:7px;align-items:flex-start}
+.hist time{color:var(--mut);flex:none;width:40px}
+.why{font-size:12px;color:var(--mut);line-height:1.5}
+/* 弹窗 */
+.mask{position:absolute;inset:0;background:rgba(1,6,8,.66);display:grid;place-items:center;backdrop-filter:blur(2px)}
+.dlg{width:860px;border-radius:14px;border:1px solid var(--border);background:var(--panel);box-shadow:0 30px 80px rgba(0,0,0,.55);overflow:hidden}
+.dlg__h{display:flex;align-items:center;gap:10px;padding:14px 20px;border-bottom:1px solid var(--div);background:var(--shell)}
+.dlg__h b{font-size:15px}.dlg__h .x{margin-left:auto;color:var(--mut)}
+.dlg__b{padding:18px 20px;display:flex;flex-direction:column;gap:12px}
+.dlg__f{display:flex;align-items:center;gap:10px;padding:12px 20px;border-top:1px solid var(--div);background:var(--shell);font-size:12.5px;color:var(--mut)}
+.dlg__f .r{margin-left:auto;display:flex;gap:8px}
+.sw{width:34px;height:20px;border-radius:999px;background:var(--acc);position:relative;flex:none;display:inline-block}
+.sw::after{content:"";position:absolute;right:3px;top:3px;width:14px;height:14px;border-radius:50%;background:#02261d}
+.sw.off{background:var(--ctrl)}.sw.off::after{right:auto;left:3px;background:var(--mut)}
+.arow{display:grid;grid-template-columns:150px 1fr 60px;gap:14px;align-items:start;padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:var(--input)}
+.arow.off{opacity:.62}
+.arow .nm{display:flex;flex-direction:column;gap:5px;font-size:13px}
+.arow .nm small{color:var(--mut);font-size:11.5px;line-height:1.45}
+.arow .tpl{font-size:12.5px;color:var(--sec);line-height:1.6;padding:8px 10px;border-radius:8px;background:var(--panel);border:1px solid var(--div)}
+.arow .tpl b{color:var(--acc-txt);font-weight:600}
+.arow .tpl .vi{display:block;color:var(--mut);font-size:11.5px;margin-top:4px}
+.arow .sw{justify-self:end;margin-top:2px}
+.guard{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.guard div{padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:var(--input);font-size:12.5px;color:var(--sec);display:flex;flex-direction:column;gap:4px}
+.guard b{color:var(--text)}
+.nbox{display:inline-flex;align-items:center;justify-content:center;min-width:40px;height:24px;border-radius:6px;border:1px solid var(--border);background:var(--panel);color:var(--text);font-weight:700;padding:0 6px;margin:0 3px}
+.toast{position:absolute;right:26px;bottom:22px;width:330px;padding:12px 14px;border-radius:12px;border:1px solid #1d5a4e;background:#0b2724;box-shadow:0 16px 40px rgba(0,0,0,.45);display:flex;gap:10px;font-size:12.5px;color:var(--sec)}
+.toast b{color:var(--text)}
+</style>
+</head>
+<body>
+
+<!-- ① 收件箱 -->
+<div class="cap"><b>①「邀约与消息 · 消息」变成真正的收件箱</b>
+<ol>
+<li>左边是<b>所有达人的会话</b>（不只是我们发出去的）：谁回了、几条没读、多久没回，一眼看到；这页开着时<b>每分钟自动拉一次新消息</b>，右上角显示「1 分钟内刚更新」</li>
+<li>每条回复 AI 自动分好类：<b>想要样品 / 问佣金 / 愿意合作 / 拒绝 / 拉去站外（加微信、Zalo 的）/ 其他</b>，左上角按类筛</li>
+<li>中间是对话，达人说的越南语<b>下面自动带中文翻译</b>；AI 根据分类先写好一条回复，点「用这条」放进输入框，改完再发</li>
+<li>右边是这个达人的资料和<b>跟她有关的待办</b>：比如她有 1 个样品申请没审，直接在这里通过/拒绝（接第三期）</li>
+</ol></div>
+<div class="screen"><main>
+  <div class="tabs"><span>总览</span><span>选达人</span><span class="on"><i class="ic" data-i="send"></i>邀约与消息 <em class="red">20</em></span><span>履约率</span><span>寄样管理</span><span>视频分析</span><span>达人库</span><span>联盟订单</span><span>样品成本</span></div>
+  <div class="row"><div class="subtabs"><span><i class="ic s" data-i="users"></i>邀约组</span><span class="on"><i class="ic s" data-i="inbox"></i>消息 <em class="red">20</em></span><span><i class="ic s" data-i="list-checks"></i>任务</span></div>
+    <div style="margin-left:auto;display:flex;gap:10px;align-items:center"><span class="live"><span class="dot"></span>1 分钟内刚更新</span><span class="in sel" style="width:210px"><i class="ic s" data-i="store"></i>LUMÉE JEWELRY · VN</span><span class="autobtn"><span class="dot"></span>自动回复：关<i class="ic s" data-i="settings"></i></span></div></div>
+
+  <div class="ibx">
+    <div class="l">
+      <div class="lh">
+        <span class="in"><i class="ic s" data-i="search"></i>搜达人或消息内容</span>
+        <div class="chips"><span class="on">全部</span><span>没读 <em>20</em></span><span>等我回 <em>110</em></span><span>已归档</span></div>
+        <div class="cats"><span class="on">全部类别</span><span>想要样品 <em>14</em></span><span>问佣金 <em>6</em></span><span>愿意合作 <em>9</em></span><span>拒绝 <em>3</em></span><span>拉去站外 <em>2</em></span><span>其他 <em>11</em></span></div>
+      </div>
+      <div class="cv on"><span class="av" style="background:#b45f7a">N</span><span class="unr">3</span><div class="bd"><div class="t1"><b>ngdanhdthg</b><time>07:57</time></div><div class="msg">Dạ e yc mẫu sp bên mình r ạ. Mong shop đồng ý…</div><div class="t3"><span class="k sample"><i class="ic s" data-i="package"></i>想要样品</span><span class="wait">等你回 6 小时</span></div></div></div>
+      <div class="cv"><span class="av" style="background:#6a6a6a">Z</span><span class="unr">1</span><div class="bd"><div class="t1"><b>zgwkkn</b><time>13:52</time></div><div class="msg">看了一下你们店铺，感觉有几个品还挺适合达人做的…加个微信</div><div class="t3"><span class="k spam"><i class="ic s" data-i="shield-alert"></i>拉去站外</span><span class="wait" style="color:var(--mut)">AI 建议不回</span></div></div></div>
+      <div class="cv"><span class="av" style="background:#4b7bd1">L</span><div class="bd"><div class="t1"><b>lienoi94</b><time>昨天</time></div><div class="msg">Ok ạ</div><div class="t3"><span class="k yes"><i class="ic s" data-i="thumbs-up"></i>愿意合作</span><span class="wait">等你回 1 天</span></div></div></div>
+      <div class="cv"><span class="av" style="background:#c48a2c">T</span><span class="unr">2</span><div class="bd"><div class="t1"><b>tuyetnhi.review</b><time>昨天</time></div><div class="msg">Hoa hồng bao nhiêu % vậy shop?</div><div class="t3"><span class="k money"><i class="ic s" data-i="percent"></i>问佣金</span><span class="wait">等你回 1 天</span></div></div></div>
+      <div class="cv"><span class="av" style="background:#2f8f8a">B</span><div class="bd"><div class="t1"><b>buns_day</b><time>11:54</time></div><div class="msg me">我：Chào It’s Búnn, shop nhắn lần cuối về lời mời…</div><div class="t3"><span class="k no">我发的 · 没回</span><span class="k auto"><i class="ic s" data-i="repeat"></i>跟进第 3 次</span></div></div></div>
+      <div class="cv"><span class="av" style="background:#9a4fc4">M</span><div class="bd"><div class="t1"><b>maiiu.daily</b><time>12-16</time></div><div class="msg">Dạ hiện tại e đang kín lịch rồi ạ, hẹn shop dịp khác</div><div class="t3"><span class="k no"><i class="ic s" data-i="thumbs-down"></i>拒绝</span><span class="wait" style="color:var(--mut)">已自动归档</span></div></div></div>
+    </div>
+
+    <div>
+      <div class="ch"><span class="av" style="background:#b45f7a">N</span><div><b>Ngọc Danh</b><small>@ngdanhdthg · 4,812 粉丝 · 用越南语聊</small></div>
+        <div class="r"><span class="k sample"><i class="ic s" data-i="package"></i>想要样品</span><span class="btn sm"><i class="ic s" data-i="external-link"></i>在后台打开</span></div></div>
+      <div class="thread">
+        <span class="day">12-16</span>
+        <div class="bub me"><div class="card2"><span class="p-img" style="background-image:url(../sourcing-center-v2/img/p3.jpg)"></span><div><b>邀约：#09 Khuyên tai nơ rỗng ballet</b><small>佣金 12% · 免费样品 · 邀约组「12月耳环新品」</small></div></div><span class="mt">我 · 邀约卡片 · 10:20</span></div>
+        <div class="bub me"><div class="tx">Chào bạn 🥰 Shop mình rất thích phong cách video của bạn! Shop có mẫu miễn phí và hoa hồng hấp dẫn…</div><span class="mt">我 · 自动私信 · 10:21</span></div>
+        <span class="day">今天</span>
+        <div class="bub"><div class="tx">Dạ e yc mẫu sp bên mình r ạ.Mong shop đồng ý phê duyệt e ạ, e cảm ơn shop ạ</div><div class="tr"><i class="ic" data-i="languages"></i>我已经申请了样品，希望店家通过，谢谢</div><span class="mt">07:57</span></div>
+      </div>
+      <div class="aibar">
+        <div class="h"><i class="ic s" data-i="wand-sparkles"></i>AI 建议回复（她要样品 + 她的申请还没审）<div class="r"><span class="btn sm">换一条</span><span class="btn sm pri">用这条</span></div></div>
+        <div class="zh">收到啦！样品已经帮你通过了，这两天就发出，到货后 7 天内发视频哦，有问题随时找我～</div>
+        <div class="vi">Dạ shop nhận được rồi ạ! Mẫu đã được duyệt, 1-2 ngày tới shop gửi đi nha. Nhận hàng xong bạn đăng video trong 7 ngày giúp shop nhé, có gì cứ nhắn shop ạ~</div>
+      </div>
+      <div class="cmp">
+        <div class="ed">用中文写就行，发出去前自动翻成越南语…</div>
+        <div class="ft"><span class="qk"><i class="ic s" data-i="star"></i>常用回复</span><span class="qk"><i class="ic s" data-i="package"></i>发商品卡</span><span class="qk"><i class="ic s" data-i="send"></i>发邀约</span>
+          <div class="r"><span class="lang"><i class="ic s" data-i="languages"></i>中文 → 越南语</span><span class="btn pri"><i class="ic s" data-i="send-horizontal"></i>发送</span></div></div>
+      </div>
+    </div>
+
+    <div class="rp">
+      <div class="sec">
+        <div class="me1"><span class="av" style="background:#b45f7a">N</span><div><b>Ngọc Danh</b><small>@ngdanhdthg · 美妆饰品</small></div></div>
+        <div class="stats"><div><small>粉丝</small><b>4,812</b></div><div><small>近 30 天带货</small><b>₫12.6M</b></div><div><small>履约率</small><b>92%</b></div><div><small>跟我们合作</small><b>第 1 次</b></div></div>
+      </div>
+      <div class="sec">
+        <h4><i class="ic s" data-i="bell"></i>跟她有关的待办</h4>
+        <div class="todo1"><span><b>1 个样品申请没审</b> · #09 Khuyên tai nơ rỗng ballet</span><span style="font-size:12px;color:var(--mut)">12-18 申请 · 还剩 7 天 · 规则建议：通过</span><div class="acts"><span class="btn sm ok"><i class="ic s" data-i="check"></i>通过</span><span class="btn sm no">拒绝</span></div></div>
+      </div>
+      <div class="sec">
+        <h4><i class="ic s" data-i="clock"></i>来往记录</h4>
+        <div class="hist"><div><time>12-16</time><span>加进邀约组「12月耳环新品」，发邀约 + 私信</span></div><div><time>12-18</time><span>申请样品 #09（第三期「审核」里也能看到）</span></div><div><time>07:57</time><span>回复：想要样品</span></div></div>
+      </div>
+      <div class="sec" style="border:0"><h4><i class="ic s" data-i="tag"></i>AI 为什么分成「想要样品」</h4><div class="why">消息里说「已经申请了样品，希望通过」，而且她确实有一个待审的样品申请。分错了可以点标签改。</div></div>
+    </div>
+  </div>
+</main></div>
+
+<!-- ② 自动回复 -->
+<div class="cap"><b>② 自动回复（默认关）</b>
+<ol>
+<li>按分类分别开关，每类一条回复模板，<b>用中文写，发的时候自动翻成达人的语言</b>；模板里的 {达人名}、{佣金}、{商品} 自动替换</li>
+<li>「拒绝」「拉去站外」「其他」<b>永远不自动回</b>，只分类、归档或提醒你</li>
+<li>防打扰：同一个达人同一类<b>只自动回 1 次</b>；每天最多回多少条；只在设定的时间段里回；她继续追问就交给你</li>
+<li>自动回复发出去的消息在任务里有记录，对话里标「自动回复」</li>
+</ol></div>
+<div class="screen"><main>
+  <div class="tabs"><span>总览</span><span>选达人</span><span class="on"><i class="ic" data-i="send"></i>邀约与消息 <em class="red">20</em></span><span>履约率</span><span>寄样管理</span><span>视频分析</span><span>达人库</span><span>联盟订单</span><span>样品成本</span></div>
+  <div style="height:770px"></div>
+  <div class="mask"><div class="dlg">
+    <div class="dlg__h"><i class="ic" data-i="bot" style="color:var(--acc)"></i><b>自动回复 · LUMÉE JEWELRY</b><span class="sw" style="margin-left:14px"></span><span style="font-size:12.5px;color:var(--acc-txt)">已开</span><i class="ic x" data-i="x"></i></div>
+    <div class="dlg__b">
+      <div class="arow"><div class="nm"><span class="k sample" style="align-self:flex-start"><i class="ic s" data-i="package"></i>想要样品</span><small>她有待审申请且符合审核规则时，先帮她通过，再回这条</small></div>
+        <div class="tpl">你好 <b>{达人名}</b>！样品已经帮你通过了，这两天就发出，到货后 7 天内发视频哦～<span class="vi">还没申请的会改用：「在邀约里点 Request sample 申请就行，我马上审」</span></div><span class="sw"></span></div>
+      <div class="arow"><div class="nm"><span class="k money" style="align-self:flex-start"><i class="ic s" data-i="percent"></i>问佣金</span><small>按她所在邀约组的佣金自动填</small></div>
+        <div class="tpl">这款佣金是 <b>{佣金}</b>，出单多的话还可以再谈～ 商品：<b>{商品}</b></div><span class="sw"></span></div>
+      <div class="arow off"><div class="nm"><span class="k yes" style="align-self:flex-start"><i class="ic s" data-i="thumbs-up"></i>愿意合作</span><small>没有接邀约的，顺手再发一次邀约卡片</small></div>
+        <div class="tpl">太好了！我把邀约再发你一次，点接受就可以申请免费样品啦～</div><span class="sw off"></span></div>
+      <div class="arow off" style="grid-template-columns:150px 1fr"><div class="nm"><span class="k no" style="align-self:flex-start">拒绝 · 拉去站外 · 其他</span></div>
+        <div class="tpl" style="background:transparent;border:0;padding:4px 0">不自动回复。「拒绝」自动归档、不再跟进；「拉去站外」标红提醒；「其他」留给你回。</div></div>
+      <div class="guard">
+        <div><span><i class="ic s" data-i="shield-check"></i> 同一个达人同一类</span><b>只自动回 1 次</b></div>
+        <div><span>每天最多自动回</span><b><span class="nbox">50</span>条</b></div>
+        <div><span>只在这个时间段回</span><b><span class="nbox">09:00</span>–<span class="nbox">22:00</span></b></div>
+      </div>
+    </div>
+    <div class="dlg__f"><i class="ic s" data-i="info"></i>只在软件开着时自动回；AI 分类每条消息用很少的点数<div class="r"><span class="btn">取消</span><span class="btn pri">保存</span></div></div>
+  </div></div>
+</main></div>
+
+<!-- ③ 新回复提醒 + 总览待办 -->
+<div class="cap"><b>③ 不在消息页时也知道有人回了</b>
+<ol>
+<li>软件开着就在后台每 5 分钟看一次未读数；有新回复右上角弹提醒，点一下跳到这条对话（开着消息页时是每分钟）</li>
+<li>「总览」里多一张<b>待回复</b>卡：按类别数好，「想要样品」的直接跳到对应申请</li>
+<li>邀约组里的达人回复了，邀约组列表里那一行也标「回复了 3」</li>
+</ol></div>
+<div class="screen"><main>
+  <div class="tabs"><span class="on"><i class="ic" data-i="gauge"></i>总览</span><span>选达人</span><span>邀约与消息 <em class="red">20</em></span><span>履约率</span><span>寄样管理</span><span>视频分析</span><span>达人库</span><span>联盟订单</span><span>样品成本</span></div>
+  <div style="display:grid;grid-template-columns:1.3fr 1fr;gap:14px">
+    <section class="card"><div class="card__h" style="display:flex;align-items:center;gap:8px;padding:14px 16px;border-bottom:1px solid var(--div)"><i class="ic" data-i="inbox" style="color:var(--acc)"></i><b>待回复 20 位达人</b><span class="live" style="margin-left:auto"><span class="dot"></span>5 分钟内更新</span></div>
+      <div style="padding:6px 0">
+        <div class="cv"><span class="k sample" style="width:82px;justify-content:center">想要样品</span><div class="bd"><div class="t1"><b>14 位</b><time>其中 9 个申请规则建议通过</time></div></div><span class="btn sm">去处理</span></div>
+        <div class="cv"><span class="k money" style="width:82px;justify-content:center">问佣金</span><div class="bd"><div class="t1"><b>6 位</b><time>最久等了 2 天</time></div></div><span class="btn sm">去处理</span></div>
+        <div class="cv"><span class="k yes" style="width:82px;justify-content:center">愿意合作</span><div class="bd"><div class="t1"><b>9 位</b><time>4 位还没接邀约</time></div></div><span class="btn sm">去处理</span></div>
+        <div class="cv" style="border:0"><span class="k spam" style="width:82px;justify-content:center">拉去站外</span><div class="bd"><div class="t1"><b>2 位</b><time>可能是中介，建议别回</time></div></div><span class="btn sm">看看</span></div>
+      </div></section>
+    <section class="card"><div class="card__h" style="display:flex;align-items:center;gap:8px;padding:14px 16px;border-bottom:1px solid var(--div)"><i class="ic" data-i="users" style="color:var(--acc)"></i><b>邀约组</b></div>
+      <table><tr><th>邀约组</th><th class="n">接受</th><th class="n">回复</th></tr>
+      <tr><td>12月耳环新品</td><td class="n num">31</td><td class="n"><span class="k sample">回复了 3</span></td></tr>
+      <tr><td>项链秋冬款</td><td class="n num">18</td><td class="n"><span class="k other">回复了 1</span></td></tr>
+      <tr><td>老达人复投</td><td class="n num">9</td><td class="n mut">—</td></tr></table></section>
+  </div>
+  <div style="height:120px"></div>
+  <div class="toast"><i class="ic l" data-i="mail" style="color:var(--acc)"></i><div><b>tuyetnhi.review 回复了</b><div>「佣金多少？」· 问佣金</div><div style="margin-top:6px;display:flex;gap:6px"><span class="btn sm pri">去回复</span><span class="btn sm">稍后</span></div></div></div>
+</main></div>
+
+</body>
+</html>

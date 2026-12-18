@@ -14,6 +14,9 @@ import type { CreatorHubShop } from '../src/shared/creatorHub'
 import { cleanNudge, cleanSampleRules, nextNudgeAt, parseMoneyText, sampleAdvice, sampleVerdict, DEFAULT_SAMPLE_RULES } from '../src/shared/creatorSamples'
 import { reviewBody } from '../src/main/modules/creator-outreach/samples'
 import { creatorHubRepo } from '../src/main/modules/tiktok-creator-hub/repo'
+import { INBOX_AUTO_DEFAULT, cleanAutoSettings, fillReply, inboxView, pickAutoReplies, ruleCategory, type InboxConversation } from '../src/shared/creatorInbox'
+import { inboxService, langOf, setInboxDepsForTest } from '../src/main/modules/creator-outreach/inbox'
+import { inboxRepo } from '../src/main/modules/creator-outreach/repo'
 
 const DAY = 86_400_000
 let now = new Date(2026, 11, 17, 9).getTime()
@@ -586,6 +589,108 @@ async function testSamplesEngine() {
   }
 }
 
+function testInboxHelpers() {
+  assert.equal(ruleCategory('Cho mình xin sample nhé'), 'sample')
+  assert.equal(ruleCategory('hoa hồng bao nhiêu %?'), 'commission')
+  assert.equal(ruleCategory('add zalo 0987654321 nhé'), 'offsite')
+  assert.equal(ruleCategory('xin chào'), undefined)
+  assert.equal(fillReply('Hi {name}, {commission}% for {product}', { name: 'An', commission: 15, product: 'Ring' }), 'Hi An, 15% for Ring')
+  assert.equal(langOf({ locale: 'vi' }), 'vi')
+  assert.equal(langOf({ locale: '' }, { region: 'TH' }), 'th')
+  const off = cleanAutoSettings({ enabled: true, dailyMax: 99999, rules: { sample: { on: true, text: 'x'.repeat(5000) } } as never }, INBOX_AUTO_DEFAULT)
+  assert.equal(off.dailyMax, 500)
+  assert.ok(off.rules.sample.text.length <= 1000)
+  assert.equal(off.rules.commission.on, INBOX_AUTO_DEFAULT.rules.commission.on)
+  const base: InboxConversation = { shopId: 's', conversationId: '1', creatorId: 'c1', handle: 'a', lastText: 'sample?', lastAt: 10, lastFromMe: false, unread: 1, unreply: true, category: 'sample', categoryBy: 'ai', classifiedAt: 10, creatorAt: 10, updatedAt: 10 }
+  const settings = { ...INBOX_AUTO_DEFAULT, enabled: true }
+  const rows: InboxConversation[] = [
+    base,
+    { ...base, conversationId: '2', categoryBy: 'rule' }, // 关键词分的不自动发
+    { ...base, conversationId: '3', autoReplied: ['sample'] }, // 回过了
+    { ...base, conversationId: '4', category: 'no' }, // 拒绝不回
+    { ...base, conversationId: '5', lastFromMe: true }, // 我最后说的
+    { ...base, conversationId: '6', classifiedAt: 5 }, // 分类是旧消息的
+    { ...base, conversationId: '7', category: 'yes' }, // 愿意合作默认关
+    { ...base, conversationId: '8', category: 'commission' },
+  ]
+  assert.deepEqual(pickAutoReplies(rows, settings, 0).map((item) => item.conversation.conversationId), ['1', '8'])
+  assert.deepEqual(pickAutoReplies(rows, settings, settings.dailyMax - 1).length, 1)
+  assert.equal(pickAutoReplies(rows, { ...settings, enabled: false }, 0).length, 0)
+  const view = inboxView([...rows, { ...base, conversationId: '9', archived: true }], { shopId: 's', filter: 'unreply', category: 'sample' })
+  assert.equal(view.counts.archived, 1)
+  assert.ok(view.rows.every((row) => row.category === 'sample' && !row.archived))
+}
+
+async function testInboxEngine() {
+  const inboxShop = { id: 'shop-in', name: 'Inbox Shop', region: 'VN', shopId: '99', loginState: 'valid', backend: 'seller' } as CreatorHubShop
+  let raw = [
+    { conversationId: '101', creatorId: 'c101', handle: 'alpha', locale: 'vi', unread: 1, unreply: true, last: { id: 'm1', text: 'Cho em xin mẫu với ạ', at: 1000, fromMe: false, card: false } },
+    { conversationId: '102', creatorId: 'c102', handle: 'beta', locale: 'vi', unread: 0, unreply: false, last: { id: 'm2', text: 'Hello', at: 900, fromMe: true, card: false } },
+  ]
+  const sent: Array<{ id: string; handle: string; text: string }> = []
+  const pushed: unknown[] = []
+  const off = inboxService.onChanged((payload) => pushed.push(payload))
+  setInboxDepsForTest({
+    now: () => 5000,
+    shops: () => [inboxShop],
+    wait: async () => undefined,
+    markLogin: () => undefined,
+    use: async (_target, work) => work({
+      list: async () => ({ rows: raw, unreply: 7 }),
+      thread: async (id: string) => [{ id: 'm0', text: 'Plan card', at: 800, fromMe: true, card: true }, { id: 'm1', text: 'Cho em xin mẫu với ạ', at: 1000, fromMe: false, card: false }].filter(() => id === '101'),
+      reply: async (id: string, handle: string, text: string) => { sent.push({ id, handle, text }) },
+      close: () => undefined,
+    } as never),
+    ai: async (system: string, prompt: string) => {
+      if (system.includes('sort replies')) return JSON.stringify(prompt.split('\n').map((_line, i) => ({ i, category: 'sample', zh: '能给我样品吗', reason: '要样品' })))
+      if (system.includes('numbered chat message')) return JSON.stringify(['能给我样品吗'])
+      if (system.includes('Reply with JSON only')) return '{"zh":"好的，马上审核","text":"Vâng, mình duyệt ngay"}'
+      return `VI:${prompt}`
+    },
+  })
+  // 第一次读：分好类，自动回复默认关，什么都不发
+  let page = await inboxService.refresh(inboxShop.id)
+  assert.equal(page.rows.length, 2)
+  assert.equal(page.platformUnreply, 7)
+  const alpha = page.rows.find((row) => row.handle === 'alpha')!
+  assert.equal(alpha.category, 'sample')
+  assert.equal(alpha.categoryBy, 'ai')
+  assert.equal(alpha.lastZh, '能给我样品吗')
+  assert.equal(sent.length, 0)
+  assert.equal(pushed.length, 0) // 第一次读不弹「新回复」
+  // 打开会话：存下聊天记录并翻译
+  const thread = await inboxService.thread({ shopId: inboxShop.id, conversationId: '101' })
+  assert.equal(thread.messages.length, 2)
+  assert.equal(thread.messages[1].zh, '能给我样品吗')
+  assert.equal(thread.conversation.unread, 0)
+  // 用户改分类、建议回复
+  assert.equal(inboxService.setCategory({ shopId: inboxShop.id, conversationId: '102', category: 'other' }).categoryBy, 'user')
+  const suggestion = await inboxService.suggest({ shopId: inboxShop.id, conversationId: '101' })
+  assert.equal(suggestion.lang, 'vi')
+  assert.ok(suggestion.text.includes('duyệt'))
+  // 打开自动回复：达人发了新消息 → 回 1 次，再读不重复回
+  inboxService.saveAutoSettings(inboxShop.id, { enabled: true, window: null as never })
+  raw = [{ ...raw[0], unread: 2, last: { id: 'm3', text: 'Gửi mẫu cho em nhé', at: 2000, fromMe: false, card: false } }, raw[1]]
+  page = await inboxService.refresh(inboxShop.id)
+  assert.equal(pushed.length, 1)
+  assert.equal(sent.length, 1)
+  assert.equal(sent[0].handle, 'alpha')
+  assert.ok(sent[0].text.startsWith('VI:'))
+  const after = inboxRepo.conversation(inboxShop.id, '101')!
+  assert.deepEqual(after.autoReplied, ['sample'])
+  assert.equal(after.lastFromMe, true)
+  assert.equal(inboxService.autoSettings(inboxShop.id).usedToday, 1)
+  raw = [{ ...raw[0], last: { id: 'm4', text: 'Mẫu đâu rồi ạ', at: 3000, fromMe: false, card: false } }, raw[1]]
+  await inboxService.refresh(inboxShop.id)
+  assert.equal(sent.length, 1) // 同一个达人同一类只回 1 次
+  // 手动回复
+  await inboxService.send({ shopId: inboxShop.id, conversationId: '102', text: 'Cảm ơn bạn', zh: '谢谢' })
+  assert.equal(sent.length, 2)
+  const summary = inboxService.summary(inboxShop.id)
+  assert.equal(summary[0].unreply, 1)
+  off()
+}
+
 async function main() {
   const dir = await mkdtemp(path.join(os.tmpdir(), 'creator-outreach-'))
   configureAppPathRuntime({ dataDir: dir })
@@ -597,6 +702,8 @@ async function main() {
     await testGroupsEngine()
     testSampleHelpers()
     await testSamplesEngine()
+    testInboxHelpers()
+    await testInboxEngine()
     console.log('creator-outreach smoke ok')
   } finally {
     service.shutdown()

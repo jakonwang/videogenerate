@@ -1,0 +1,232 @@
+/**
+ * 收件箱（第四期）：达人回复的分类、自动回复规则、挑出该自动回复的会话。纯函数，有单测。
+ *
+ * 平台情况（12-18 在卖家中心「Cooperation Chat」页实查）：
+ * - 聊天页 affiliate.tiktok.com/seller/im：左边会话列表组件的 dataSource 就是会话数据
+ *   （conversationId、达人 ID/账号/头像/语言、最后一条消息、未读数、是否没回），往下滚每次多 20 个；读它不会改已读
+ * - 点开一个会话，右边每个 .chatd-message 往上几层的组件 props.message 就是消息（messageId/content/createTime/isFromMe）；
+ *   点开 = 平台上标已读（和用户自己点开一样）
+ * - 回复只能让页面自己发（聊天连接每一帧都有签名）：点开会话 → 输入框 "Send a message" → 发送
+ */
+import { cleanWindow, type OutreachWindow } from './creatorOutreach'
+
+export const INBOX_CATEGORIES = ['sample', 'commission', 'yes', 'no', 'offsite', 'other'] as const
+export type InboxCategory = (typeof INBOX_CATEGORIES)[number]
+/** 可以开自动回复的类别（拒绝 / 拉去站外 / 其他 永远不自动回） */
+export const INBOX_AUTO_CATEGORIES = ['sample', 'commission', 'yes'] as const
+export type InboxAutoCategory = (typeof INBOX_AUTO_CATEGORIES)[number]
+
+export type InboxConversation = {
+  shopId: string
+  conversationId: string
+  creatorId: string
+  handle: string
+  nickname?: string
+  avatar?: string
+  /** 达人用的语言（平台给的 vi / en / th…） */
+  locale?: string
+  lastText: string
+  lastAt: number
+  lastFromMe: boolean
+  unread: number
+  /** 平台标的「没回」（达人最后一条我们还没回） */
+  unreply: boolean
+  /** 最后一条达人消息的分类（我们自己发的不分） */
+  category?: InboxCategory
+  categoryBy?: 'ai' | 'rule' | 'user'
+  categoryReason?: string
+  /** 达人最后一条消息的中文翻译 */
+  lastZh?: string
+  /** 分类针对的那条消息（换了新消息要重新分） */
+  classifiedAt?: number
+  archived?: boolean
+  /** 自动回复过哪些类别（同一类只回 1 次） */
+  autoReplied?: InboxCategory[]
+  autoRepliedAt?: number
+  /** 达人最后一条消息的时间（算「等你回」多久） */
+  creatorAt?: number
+  updatedAt: number
+}
+
+export type InboxMessage = {
+  shopId: string
+  conversationId: string
+  messageId: string
+  fromMe: boolean
+  /** 文字；卡片之类的非文字消息是页面上显示的那几个字，比如 [Plan card] */
+  text: string
+  kind: 'text' | 'card'
+  at: number
+  /** 达人消息的中文翻译 */
+  zh?: string
+  /** 我们这边由软件发的：手动回复 / 自动回复 */
+  by?: 'app' | 'auto'
+}
+
+export type InboxFilter = 'all' | 'unread' | 'unreply' | 'archived'
+export type InboxQuery = { shopId: string; filter?: InboxFilter; category?: InboxCategory | 'all'; q?: string; limit?: number }
+
+export type InboxPage = {
+  rows: InboxConversation[]
+  counts: Record<InboxFilter, number>
+  categories: Record<InboxCategory, number>
+  /** 上次从平台读会话列表的时间 */
+  syncedAt?: number
+  /** 平台标的没回总数（列表只读了最近的一部分会话） */
+  platformUnreply?: number
+}
+
+export type InboxThread = {
+  conversation: InboxConversation
+  messages: InboxMessage[]
+  /** 这次是从平台读的（false = 只有本地存的） */
+  fresh: boolean
+}
+
+export type InboxSuggestion = { category: InboxCategory; zh: string; text: string; lang: string }
+
+export type InboxAutoRule = { on: boolean; text: string }
+export type InboxAutoSettings = {
+  enabled: boolean
+  rules: Record<InboxAutoCategory, InboxAutoRule>
+  dailyMax: number
+  window?: OutreachWindow
+  /** 「拒绝」的会话自动归档 */
+  archiveRejected: boolean
+  /** 不在消息页时，软件开着也每 5 分钟看一次有没有新回复 */
+  watch: boolean
+}
+
+export const INBOX_AUTO_DEFAULT: InboxAutoSettings = {
+  enabled: false,
+  rules: {
+    sample: { on: true, text: '你好 {name}！收到你的样品申请啦，我这边马上审核，通过后 1–2 天发出，到货后 7 天内发视频哦～' },
+    commission: { on: true, text: '你好 {name}！这款的佣金是 {commission}，出单多的话还可以再谈～ 商品：{product}' },
+    yes: { on: false, text: '太好了 {name}！在邀约里点「接受」就能申请免费样品啦，我这边马上审核～' },
+  },
+  dailyMax: 50,
+  window: { from: '09:00', to: '22:00' },
+  archiveRejected: true,
+  watch: true,
+}
+
+export const INBOX_TEXT_MAX = 1000
+export const INBOX_AUTO_DAILY_MAX = 500
+
+export type InboxSummary = {
+  shopId: string
+  unread: number
+  unreply: number
+  categories: Record<InboxCategory, number>
+  /** 等最久的那个等了多久（毫秒） */
+  oldestWaitMs?: number
+  syncedAt?: number
+}
+
+export type InboxChange = { shopId: string; fresh: Array<{ conversationId: string; handle: string; text: string; category?: InboxCategory }> }
+
+export function cleanAutoSettings(input: Partial<InboxAutoSettings> | undefined | null, base: InboxAutoSettings = INBOX_AUTO_DEFAULT): InboxAutoSettings {
+  const value = input || {}
+  const rules = {} as Record<InboxAutoCategory, InboxAutoRule>
+  for (const key of INBOX_AUTO_CATEGORIES) {
+    const rule = value.rules?.[key]
+    const text = String(rule?.text ?? base.rules[key].text).trim().slice(0, INBOX_TEXT_MAX)
+    rules[key] = { on: Boolean(rule?.on ?? base.rules[key].on) && Boolean(text), text: text || base.rules[key].text }
+  }
+  const daily = Math.round(Number(value.dailyMax ?? base.dailyMax))
+  return {
+    enabled: Boolean(value.enabled ?? base.enabled),
+    rules,
+    dailyMax: Number.isFinite(daily) ? Math.max(1, Math.min(INBOX_AUTO_DAILY_MAX, daily)) : base.dailyMax,
+    window: value.window === null ? undefined : cleanWindow(value.window ?? base.window),
+    archiveRejected: Boolean(value.archiveRejected ?? base.archiveRejected),
+    watch: Boolean(value.watch ?? base.watch),
+  }
+}
+
+/* ---------------- 先按关键词分（AI 不可用时也有个分类；AI 结果覆盖它） */
+
+const RULES: Array<{ category: InboxCategory; test: RegExp }> = [
+  // 拉去站外：Zalo / 微信 / WhatsApp / Telegram / Line / Facebook，或者留电话号码
+  { category: 'offsite', test: /(zalo|微信|wechat|vx[:：]?|weixin|whats\s?app|telegram|\btg\b|\bline id\b|messenger|\bfb\b|facebook|sđt|số điện thoại|加个?微|加我|扫码|(?:\+?84|0)\d{8,10}\b)/i },
+  { category: 'sample', test: /(mẫu|sample|样品|gửi (mẫu|hàng)|xin mẫu|yc mẫu|yêu cầu mẫu|request sample|free sample|ตัวอย่าง|sampel)/i },
+  { category: 'commission', test: /(hoa hồng|commission|佣金|bao nhiêu %|%\s*(hoa hồng|hh)|\bhh\b|ค่าคอม|komisi)/i },
+  { category: 'no', test: /(không (nhận|hợp tác|quan tâm)|kín lịch|bận|từ chối|xin lỗi.*không|no thanks|not interested|sorry.*(can't|cannot)|不需要|不感兴趣|没时间|ไม่สนใจ)/i },
+  { category: 'yes', test: /^(ok|oke|okie|okay|dạ|vâng|được|đc|yes|sure|có|ừ|nhận|đồng ý|好的|可以|ได้)\b|(đồng ý hợp tác|em nhận|mình nhận|i'?m interested|interested|quan tâm)/i },
+]
+
+export function ruleCategory(text: string): InboxCategory | undefined {
+  const value = String(text || '').trim()
+  if (!value) return undefined
+  for (const rule of RULES) if (rule.test.test(value)) return rule.category
+  return undefined
+}
+
+export function isCategory(value: unknown): value is InboxCategory {
+  return typeof value === 'string' && (INBOX_CATEGORIES as readonly string[]).includes(value)
+}
+
+/** 模板里的 {name} {commission} {product} {shop} 换掉；没有的值去掉占位，别把花括号发出去 */
+export function fillReply(template: string, values: { name?: string; commission?: number; product?: string; shop?: string }) {
+  return String(template || '')
+    .replace(/\{name\}/g, values.name || '')
+    .replace(/\{commission\}%?/g, values.commission != null ? `${Math.round(values.commission * 10) / 10}%` : '')
+    .replace(/\{product\}/g, values.product || '')
+    .replace(/\{shop\}/g, values.shop || '')
+    .replace(/[ \t]{2,}/g, ' ')
+    .replace(/\s+([，,！!。.])/g, '$1')
+    .trim()
+}
+
+/**
+ * 这一轮该自动回复哪些会话：
+ * 开了总开关、这一类开了、最后一条是达人发的且还没回、没归档、这一类没自动回过、今天还有额度。
+ */
+export function pickAutoReplies(rows: InboxConversation[], settings: InboxAutoSettings, usedToday: number) {
+  if (!settings.enabled) return []
+  const left = Math.max(0, settings.dailyMax - usedToday)
+  const out: Array<{ conversation: InboxConversation; category: InboxAutoCategory }> = []
+  for (const row of rows) {
+    if (out.length >= left) break
+    const category = row.category
+    if (!category || !(INBOX_AUTO_CATEGORIES as readonly string[]).includes(category)) continue
+    const rule = settings.rules[category as InboxAutoCategory]
+    if (!rule?.on || !rule.text.trim()) continue
+    if (row.archived || row.lastFromMe || !row.unreply) continue
+    // 只认 AI 或用户定的分类（关键词分的可能不准，不拿来自动发）
+    if ((row.categoryBy !== 'ai' && row.categoryBy !== 'user') || row.classifiedAt !== row.creatorAt) continue
+    if (row.autoReplied?.includes(category)) continue
+    out.push({ conversation: row, category: category as InboxAutoCategory })
+  }
+  return out
+}
+
+export function emptyCategoryCounts(): Record<InboxCategory, number> {
+  return { sample: 0, commission: 0, yes: 0, no: 0, offsite: 0, other: 0 }
+}
+
+/** 收件箱列表筛选 + 计数（本地存的会话） */
+export function inboxView(rows: InboxConversation[], query: InboxQuery): InboxPage {
+  const counts: Record<InboxFilter, number> = { all: 0, unread: 0, unreply: 0, archived: 0 }
+  const categories = emptyCategoryCounts()
+  const filter = query.filter || 'all'
+  const category = query.category && query.category !== 'all' ? query.category : undefined
+  const q = String(query.q || '').trim().toLowerCase()
+  const out: InboxConversation[] = []
+  for (const row of rows) {
+    if (row.archived) counts.archived += 1
+    else {
+      counts.all += 1
+      if (row.unread > 0) counts.unread += 1
+      if (row.unreply && !row.lastFromMe) counts.unreply += 1
+    }
+    const inFilter = filter === 'archived' ? Boolean(row.archived) : !row.archived && (filter === 'all' || (filter === 'unread' && row.unread > 0) || (filter === 'unreply' && row.unreply && !row.lastFromMe))
+    if (!inFilter) continue
+    if (row.category && !row.lastFromMe) categories[row.category] += 1
+    if (category && (row.category !== category || row.lastFromMe)) continue
+    if (q && !`${row.handle} ${row.nickname || ''} ${row.lastText} ${row.lastZh || ''}`.toLowerCase().includes(q)) continue
+    out.push(row)
+  }
+  out.sort((a, b) => b.lastAt - a.lastAt)
+  return { rows: out.slice(0, Math.max(1, Math.min(1000, query.limit || 300))), counts, categories }
+}

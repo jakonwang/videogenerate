@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { AlertTriangle, ArrowDownRight, ArrowUpRight, Clapperboard, ClipboardCheck, Clock3, Coins, LayoutDashboard, Package, ShoppingBag, TrendingUp, Users, Wallet } from 'lucide-vue-next'
+import { AlertTriangle, ArrowDownRight, ArrowUpRight, Clapperboard, ClipboardCheck, Clock3, Coins, LayoutDashboard, MessageSquareReply, Package, ShoppingBag, TrendingUp, Users, Wallet } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import type { CreatorHubOverview, CreatorHubShop, CreatorHubShopOverview } from '../../../../../shared/creatorHub'
+import { INBOX_CATEGORIES, type InboxSummary } from '../../../../../shared/creatorInbox'
 import { formatCount, formatDate, formatDateTime, formatMoney, formatPercent, rateTone, regionMoney } from './creatorHubFormat'
 
-const props = defineProps<{ overview: CreatorHubOverview | null; shops: CreatorHubShop[]; showShops: boolean }>()
-const emit = defineEmits<{ go: [target: 'samples-review' | 'samples-overdue' | 'costs' | 'shops' | 'fulfillment'] }>()
+const props = defineProps<{ overview: CreatorHubOverview | null; shops: CreatorHubShop[]; showShops: boolean; inbox?: InboxSummary[] }>()
+const emit = defineEmits<{ go: [target: 'samples-review' | 'samples-overdue' | 'costs' | 'shops' | 'fulfillment' | 'inbox'] }>()
 const { t } = useI18n()
 
 const totals = computed(() => props.overview?.totals)
@@ -16,6 +17,19 @@ const shopNames = computed(() => new Map(props.shops.map((item) => [item.id, ite
 const expiredShops = computed(() => props.shops.filter((item) => item.loginState === 'expired'))
 const neverSynced = computed(() => props.shops.filter((item) => !item.lastSyncAt))
 const hasAnalytics = computed(() => Boolean(totals.value?.window))
+// 待回复（收件箱）：按类别数没回的，只算打开过消息页的店
+const inboxTodo = computed(() => {
+  const list = (props.inbox || []).filter((item) => props.shops.some((shop) => shop.id === item.shopId))
+  if (!list.length) return null
+  const total = list.reduce((sum, item) => sum + item.unreply, 0)
+  const parts = INBOX_CATEGORIES.map((key) => ({ key, n: list.reduce((sum, item) => sum + (item.categories[key] || 0), 0) })).filter((item) => item.n > 0)
+  const wait = Math.max(0, ...list.map((item) => item.oldestWaitMs || 0))
+  return { total, sub: parts.map((item) => `${t(`creatorHub.inbox.cat.${item.key}`)} ${item.n}`).join(' · '), wait }
+})
+function waitText(ms: number) {
+  const hours = Math.floor(ms / 3_600_000)
+  return hours < 1 ? t('creatorHub.inbox.waitMin') : hours < 24 ? t('creatorHub.inbox.waitHours', { n: hours }) : t('creatorHub.inbox.waitDays', { n: Math.floor(hours / 24) })
+}
 
 function change(current?: number, previous?: number) {
   if (current == null || previous == null || previous === 0) return undefined
@@ -84,6 +98,11 @@ function shopRow(item: CreatorHubShopOverview) {
         <section class="vg-card">
           <div class="vg-card__head"><span class="vg-card__title"><ClipboardCheck :size="16" />{{ t('creatorHub.overview.todoTitle') }}</span></div>
           <div class="vg-list">
+            <button v-if="inboxTodo" class="vg-list__item vg-list__item--button" data-testid="creator-hub-overview-inbox" @click="emit('go', 'inbox')">
+              <span class="vg-stat__icon"><MessageSquareReply :size="15" /></span>
+              <div class="vg-list__main"><span class="vg-list__title">{{ t('creatorHub.inbox.card.title') }}<template v-if="inboxTodo.total && inboxTodo.wait"> · {{ waitText(inboxTodo.wait) }}</template></span><span class="vg-list__sub">{{ inboxTodo.total ? inboxTodo.sub : t('creatorHub.inbox.card.empty') }}</span></div>
+              <span class="vg-count">{{ inboxTodo.total }}</span>
+            </button>
             <button class="vg-list__item vg-list__item--button" @click="emit('go', 'samples-review')">
               <span class="vg-stat__icon vg-stat__icon--amber"><Package :size="15" /></span>
               <div class="vg-list__main"><span class="vg-list__title">{{ t('creatorHub.overview.todoReview') }}</span><span class="vg-list__sub">{{ t('creatorHub.overview.todoReviewHint') }}</span></div>

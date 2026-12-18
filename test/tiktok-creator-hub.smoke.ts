@@ -12,7 +12,7 @@ import { discoverBody, parseCategoryTree, marketBody, parseDiscoverPage, parsePr
 import { creatorSheetContent, creatorTokensFromFile } from '../src/main/modules/tiktok-creator-hub/creatorSheet'
 import { creatorsFromCaptures } from '../src/main/modules/tiktok-creator-hub/competitor'
 import * as XLSX from 'xlsx'
-import { buildMyCreators, similarQuery, excludeReason, inMySegment, parseCreatorTokens, tokensTextFromTable } from '../src/shared/creatorHubFind'
+import { buildMyCreators, marketChildQueries, similarQuery, excludeReason, inMySegment, parseCreatorTokens, tokensTextFromTable } from '../src/shared/creatorHubFind'
 import { applyContactInput, extractContacts, mergeBioContact, normalizeVnPhone, renderTemplate, zaloLink, zaloNumber } from '../src/shared/creatorHubContacts'
 import { bucketLowerBound, buildPool, logScale, poolScore } from '../src/shared/creatorHubDiscovery'
 import { CREATOR_HUB_DEFAULT_SETTINGS } from '../src/shared/creatorHub'
@@ -517,6 +517,26 @@ async function run() {
     assert.equal(inMySegment({ ...byKey['s:b'], hasContact: true }, 'contact', NOW), true)
     assert.equal(inMySegment(byKey['s:b'], 'contact', NOW), false)
     assert.equal(inMySegment(byKey['s:a'], 'quiet', NOW), false)
+  }
+  // 平台一次搜索给不全：先按类目拆，单个类目再按粉丝段拆，一段还不够再对半分
+  {
+    const top = marketChildQueries({ shopId: 's' })
+    assert.ok(top.length > 20 && top.every((item) => item.categoryIds?.length === 1))
+    const two = marketChildQueries({ shopId: 's', categoryIds: ['1', '2'] })
+    assert.deepEqual(two.map((item) => item.categoryIds), [['1'], ['2']])
+    const bands = marketChildQueries({ shopId: 's', categoryIds: ['1'] })
+    assert.equal(bands[0].followersMin, undefined)
+    assert.equal(bands[0].followersMax, 1000)
+    assert.equal(bands[bands.length - 1].followersMin, 1_000_000)
+    assert.equal(bands[bands.length - 1].followersMax, undefined)
+    const within = marketChildQueries({ shopId: 's', categoryIds: ['1'], followersMin: 5000, followersMax: 50000 })
+    assert.deepEqual(within.map((item) => [item.followersMin, item.followersMax]), [[5000, 10000], [10000, 30000], [30000, 50000]])
+    const halves = marketChildQueries({ shopId: 's', categoryIds: ['1'], followersMin: 10000, followersMax: 30000 })
+    assert.equal(halves.length, 2)
+    assert.ok(halves[0].followersMax! > 10000 && halves[0].followersMax! < 30000 && halves[1].followersMin === halves[0].followersMax)
+    assert.deepEqual(marketChildQueries({ shopId: 's', categoryIds: ['1'], followersMin: 1000, followersMax: 1100 }), [])
+    const huge = marketChildQueries({ shopId: 's', categoryIds: ['1'], followersMin: 1_000_000 })
+    assert.deepEqual(huge.map((item) => [item.followersMin, item.followersMax]), [[1_000_000, 3_000_000], [3_000_000, undefined]])
   }
   console.log('tiktok-creator-hub smoke: ok')
 }

@@ -1,16 +1,17 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { AlarmClock, AlertTriangle, BarChart3, CalendarClock, Eraser, ExternalLink, Inbox, Layers, ListChecks, ListPlus, MessageSquare, PackageCheck, Pause, Play, RotateCcw, Search, Send, Settings2, ShieldAlert, Square, Trash2, X } from 'lucide-vue-next'
+import { AlarmClock, AlertTriangle, BarChart3, CalendarClock, Eraser, ExternalLink, Inbox, Layers, ListChecks, ListPlus, MessageSquare, PackageCheck, Pause, Play, RotateCcw, Send, Settings2, ShieldAlert, Square, Trash2, X } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
-import type { CreatorHubCreatorDetail, CreatorHubShop } from '../../../../../shared/creatorHub'
-import type { OutreachConversation, OutreachFunnel, OutreachItem, OutreachItemStatus, OutreachSettings, OutreachTaskDetail, OutreachTaskRow } from '../../../../../shared/creatorOutreach'
+import type { CreatorHubShop } from '../../../../../shared/creatorHub'
+import type { OutreachFunnel, OutreachItem, OutreachItemStatus, OutreachSettings, OutreachTaskDetail, OutreachTaskRow } from '../../../../../shared/creatorOutreach'
 import { brokenAvatars } from './brokenAvatars'
 import ChOutreachSettings from './ChOutreachSettings.vue'
 import ChGroupsPanel from './ChGroupsPanel.vue'
+import ChInboxPanel from './ChInboxPanel.vue'
 import { creatorHubError, formatCount, formatDate, formatDateTime, formatMoney, formatPercent, shopMoney } from './creatorHubFormat'
 
 type Sub = 'tasks' | 'groups' | 'inbox' | 'effect'
-const props = defineProps<{ shops: CreatorHubShop[]; shopId?: string; showShop: boolean; tick: number }>()
+const props = defineProps<{ shops: CreatorHubShop[]; shopId?: string; showShop: boolean; tick: number; inboxToken?: number }>()
 const emit = defineEmits<{ notify: [text: string, tone: 'info' | 'success' | 'error']; goDiscover: [] }>()
 const { t } = useI18n()
 const api = window.api.tiktokCreatorHub
@@ -18,6 +19,8 @@ const SUB_KEY = 'creatorHub.outreachSub'
 
 const sub = ref<Sub>((['tasks', 'groups', 'inbox', 'effect'] as Sub[]).includes(localStorage.getItem(SUB_KEY) as Sub) ? (localStorage.getItem(SUB_KEY) as Sub) : 'tasks')
 watch(sub, (value) => { try { localStorage.setItem(SUB_KEY, value) } catch { /* storage unavailable */ } })
+// 别处点「去回复」：切到消息
+watch(() => props.inboxToken, (value) => { if (value) sub.value = 'inbox' }, { immediate: true })
 
 /* ---------------- 任务 */
 const tasks = ref<OutreachTaskRow[]>([])
@@ -165,54 +168,6 @@ function itemNote(item: OutreachItem) {
   return ''
 }
 
-/* ---------------- 消息 */
-const conversations = ref<OutreachConversation[]>([])
-const convQuery = ref('')
-const convTab = ref<'all' | 'invited' | 'messaged'>('all')
-const convKey = ref('')
-const convDetail = ref<CreatorHubCreatorDetail | null>(null)
-const convCounts = computed(() => ({ all: conversations.value.length, invited: conversations.value.filter((item) => item.invitedAt).length, messaged: conversations.value.filter((item) => item.messages.length).length }))
-const convList = computed(() => {
-  const q = convQuery.value.trim().toLowerCase()
-  return conversations.value.filter((item) => {
-    if (convTab.value === 'invited' && !item.invitedAt) return false
-    if (convTab.value === 'messaged' && !item.messages.length) return false
-    return !q || `${item.handle} ${item.nickname}`.toLowerCase().includes(q)
-  }).slice(0, 300)
-})
-const current = computed(() => conversations.value.find((item) => `${item.shopId}:${item.creatorId}` === convKey.value) || null)
-async function loadInbox() {
-  conversations.value = await api.outreachConversations(props.shopId)
-  if (!current.value && conversations.value[0]) pickConversation(conversations.value[0])
-}
-function pickConversation(item: OutreachConversation) {
-  convKey.value = `${item.shopId}:${item.creatorId}`
-  convDetail.value = null
-  void api.getCreatorDetail({ shopId: item.shopId, creatorId: item.creatorId, handle: item.handle }).then((value) => {
-    if (convKey.value === `${item.shopId}:${item.creatorId}`) convDetail.value = value
-  }).catch(() => undefined)
-}
-async function openChat(item: OutreachConversation) {
-  try {
-    const result = await api.outreachOpenChat({ shopId: item.shopId, creatorId: item.creatorId })
-    if (!result.loggedIn) emit('notify', t('creatorHub.messages.loginExpired', { name: item.shopName }), 'error')
-  } catch (error) { emit('notify', creatorHubError(error, t), 'error') }
-}
-const timeline = computed(() => {
-  const item = current.value
-  const value = convDetail.value
-  if (!item) return []
-  const list: Array<{ yes: boolean; text: string; at?: number }> = []
-  if (item.invitedAt) list.push({ yes: true, text: t('creatorHub.outreach.inbox.tl.invited'), at: item.invitedAt })
-  if (item.messages.length) list.push({ yes: true, text: t('creatorHub.outreach.inbox.tl.messaged', { count: item.messages.length }), at: item.messages[item.messages.length - 1].at })
-  const sample = value?.samples?.slice().sort((a, b) => b.createdAt - a.createdAt)[0]
-  list.push({ yes: Boolean(sample), text: t('creatorHub.outreach.inbox.tl.sample'), at: sample?.createdAt })
-  const video = value?.videos?.slice().sort((a, b) => b.postedAt - a.postedAt)[0]
-  list.push({ yes: Boolean(video), text: t('creatorHub.outreach.inbox.tl.video'), at: video?.postedAt })
-  list.push({ yes: Boolean(value?.orders.count), text: t('creatorHub.outreach.inbox.tl.order', { count: value?.orders.count || 0 }), at: value?.orders.lastAt })
-  return list
-})
-
 /* ---------------- 效果 */
 const funnel = ref<OutreachFunnel | null>(null)
 async function loadEffect() {
@@ -225,7 +180,6 @@ const rate = (part: number, whole: number) => (whole ? formatPercent(part / whol
 async function load() {
   try {
     if (sub.value === 'tasks') await loadTasks()
-    else if (sub.value === 'inbox') await loadInbox()
     else if (sub.value === 'effect') await loadEffect()
   } catch (error) { emit('notify', creatorHubError(error, t), 'error') }
 }
@@ -364,60 +318,8 @@ function onGroupTask(task: OutreachTaskRow) {
     <!-- 邀约组 -->
     <ChGroupsPanel v-else-if="sub === 'groups'" :shops="shops" :shop-id="shopId" :tick="tick" @notify="(text, tone) => emit('notify', text, tone)" @started="onGroupTask" />
 
-    <!-- 消息 -->
-    <section v-else-if="sub === 'inbox'" class="vg-card vg-card--flush">
-      <div v-if="!conversations.length" class="vg-empty">
-        <span class="vg-empty__icon"><Inbox :size="26" /></span>
-        <h3>{{ t('creatorHub.outreach.inbox.empty') }}</h3>
-      </div>
-      <div v-else class="co-inbox">
-        <div class="co-conv">
-          <div class="co-conv__bar"><label class="vg-search"><Search :size="15" /><input v-model="convQuery" class="vg-input" :placeholder="t('creatorHub.outreach.inbox.search')" /></label></div>
-          <div class="co-conv__seg">
-            <button v-for="key in (['all', 'invited', 'messaged'] as const)" :key="key" type="button" :class="{ 'is-on': convTab === key }" @click="convTab = key">{{ t(`creatorHub.outreach.inbox.tabs.${key}`) }}<em>{{ convCounts[key] }}</em></button>
-          </div>
-          <div class="co-conv__list">
-            <button v-for="item in convList" :key="`${item.shopId}:${item.creatorId}`" type="button" class="co-conv__item" :class="{ 'is-on': convKey === `${item.shopId}:${item.creatorId}` }" @click="pickConversation(item)">
-              <img v-if="item.avatar && !brokenAvatars.has(item.avatar)" class="vg-avatar" :src="item.avatar" alt="" referrerpolicy="no-referrer" @error="brokenAvatars.add(item.avatar)" />
-              <span v-else class="vg-avatar">{{ (item.nickname || item.handle || '?').slice(0, 1) }}</span>
-              <span class="vg-list__main">
-                <span class="vg-list__title"><span class="vg-ellipsis" style="margin: 0; color: inherit; font-size: inherit; font-weight: 600">{{ item.nickname || item.handle }}</span><span>{{ formatDate(item.lastAt) }}</span></span>
-                <span class="vg-list__sub">{{ item.messages.length ? item.messages[item.messages.length - 1].text : t('creatorHub.outreach.inbox.invitedAt', { time: formatDate(item.invitedAt) }) }}</span>
-              </span>
-            </button>
-          </div>
-        </div>
-        <div class="co-chat">
-          <template v-if="current">
-            <div class="co-chat__head">
-              <img v-if="current.avatar && !brokenAvatars.has(current.avatar)" class="vg-avatar" :src="current.avatar" alt="" referrerpolicy="no-referrer" />
-              <span v-else class="vg-avatar">{{ (current.nickname || current.handle || '?').slice(0, 1) }}</span>
-              <span class="vg-list__main"><span class="vg-list__title">{{ current.nickname || current.handle }}</span><span class="vg-list__sub">@{{ current.handle }}<template v-if="showShop"> · {{ current.shopName }}</template></span></span>
-              <button class="vg-btn vg-btn--sm vg-btn--soft" data-testid="creator-outreach-open-chat" @click="openChat(current)"><ExternalLink :size="13" />{{ t('creatorHub.outreach.inbox.openChat') }}</button>
-            </div>
-            <div class="co-msgs">
-              <span v-if="current.invitedAt" class="co-sys"><Send :size="12" />{{ t('creatorHub.outreach.inbox.invitedAt', { time: formatDateTime(current.invitedAt) }) }}</span>
-              <div v-for="(message, index) in current.messages" :key="index" class="co-msg">{{ message.text }}<small>{{ formatDateTime(message.at) }}</small></div>
-            </div>
-            <div class="co-chat__foot co-tip"><MessageSquare :size="13" />{{ t('creatorHub.outreach.inbox.openChatHint') }}</div>
-          </template>
-          <div v-else class="vg-empty"><p>{{ t('creatorHub.outreach.inbox.pick') }}</p></div>
-        </div>
-        <div class="co-side">
-          <template v-if="current">
-            <h5>{{ t('creatorHub.outreach.inbox.timeline') }}</h5>
-            <div class="co-tl">
-              <div v-for="(step, index) in timeline" :key="index" :class="{ 'is-yes': step.yes }"><i /><span>{{ step.text }}<small v-if="step.at">{{ formatDate(step.at) }}</small></span></div>
-            </div>
-            <div v-if="convDetail?.pool" class="vg-stack" style="gap: 6px">
-              <div class="co-kv"><span>{{ t('creatorHub.outreach.inbox.followers') }}</span>{{ formatCount(convDetail.pool.followers) }}</div>
-              <div class="co-kv"><span>GMV</span>{{ convDetail.pool.gmvRange || '–' }}</div>
-              <div class="co-kv"><span>{{ t('creatorHub.outreach.inbox.shop') }}</span>{{ current.shopName }}</div>
-            </div>
-          </template>
-        </div>
-      </div>
-    </section>
+    <!-- 消息：收件箱（第四期） -->
+    <ChInboxPanel v-else-if="sub === 'inbox'" :shops="shops" :shop-id="shopId" :tick="tick" @notify="(text, tone) => emit('notify', text, tone)" />
 
     <!-- 效果 -->
     <template v-else>

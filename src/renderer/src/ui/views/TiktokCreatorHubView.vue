@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { usePageLoader } from '@/lib/pageCache'
-import { AlertCircle, CheckCircle2, Clapperboard, Info, LayoutDashboard, Package, Percent, Receipt, RefreshCw, Send, Store, UserCog, UserSearch, Users, Wallet } from 'lucide-vue-next'
+import { AlertCircle, CheckCircle2, Clapperboard, Info, LayoutDashboard, MessageSquareReply, Package, Percent, Receipt, RefreshCw, Send, Store, UserCog, UserSearch, Users, Wallet, X } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import type {
   CreatorHubContact,
@@ -22,6 +22,7 @@ import type {
 } from '../../../../shared/creatorHub'
 import { CREATOR_HUB_DEFAULT_SETTINGS } from '../../../../shared/creatorHub'
 import type { OutreachKind, OutreachMark, OutreachTaskRow } from '../../../../shared/creatorOutreach'
+import type { InboxSummary } from '../../../../shared/creatorInbox'
 import ChInviteDialog from './creator-hub/ChInviteDialog.vue'
 import ChOutreachPanel from './creator-hub/ChOutreachPanel.vue'
 import ChActionDialog from './creator-hub/ChActionDialog.vue'
@@ -100,6 +101,21 @@ const marks = ref<Record<string, OutreachMark>>({})
 const outreachDialog = ref<{ kind: OutreachKind; shop: CreatorHubShop; rows: CreatorHubPoolRow[] } | null>(null)
 const outreachTick = ref(0)
 let stopOutreachEvents: (() => void) | null = null
+let stopInboxEvents: (() => void) | null = null
+/* 收件箱：总览的「待回复」、新回复提醒 */
+const inboxSummary = ref<InboxSummary[]>([])
+const inboxToken = ref(0)
+const replyNotice = ref<{ id: number; shopId: string; handles: string[]; count: number } | null>(null)
+let replyTimer: ReturnType<typeof setTimeout> | null = null
+async function loadInboxSummary() {
+  try { inboxSummary.value = await api.inboxSummary() } catch { /* 没开过消息页就没有 */ }
+}
+function goInbox(shopId?: string) {
+  if (shopId && currentShop.value !== ALL && currentShop.value !== shopId) currentShop.value = shopId
+  inboxToken.value = Date.now()
+  tab.value = 'outreach'
+  replyNotice.value = null
+}
 let marksTimer: ReturnType<typeof setTimeout> | null = null
 
 const tabs = computed(() => [
@@ -424,7 +440,8 @@ async function saveDetailProfile(payload: DetailSavePayload) {
   } catch (error) { fail(error) } finally { detailBusy.value = false }
 }
 
-function goFromOverview(target: 'samples-review' | 'samples-overdue' | 'costs' | 'shops' | 'fulfillment') {
+function goFromOverview(target: 'samples-review' | 'samples-overdue' | 'costs' | 'shops' | 'fulfillment' | 'inbox') {
+  if (target === 'inbox') { goInbox(); return }
   if (target === 'samples-review') { samplePreset.value = { stage: 'pending_review', fulfillment: 'all', token: Date.now() }; tab.value = 'samples' }
   else if (target === 'samples-overdue') { samplePreset.value = { stage: 'all', fulfillment: 'overdue', token: Date.now() }; tab.value = 'samples' }
   else if (target === 'costs' && !selectedShop.value && shops.value.length === 1) { currentShop.value = shops.value[0].id; tab.value = 'costs' }
@@ -437,6 +454,15 @@ onMounted(() => {
     // 发出去的人在达人广场上标出来；攒一下再读，别一直读
     if (tab.value === 'discover' && !marksTimer) marksTimer = setTimeout(() => { marksTimer = null; void loadMarks().catch(() => undefined) }, 2000)
   })
+  stopInboxEvents = api.onInboxChanged((payload) => {
+    void loadInboxSummary()
+    // 正在看这个店的消息就不用弹了（列表自己会刷新）
+    if (!payload.fresh.length || (tab.value === 'outreach' && localStorage.getItem('creatorHub.outreachSub') === 'inbox')) return
+    replyNotice.value = { id: Date.now(), shopId: payload.shopId, handles: payload.fresh.slice(0, 3).map((item) => item.handle), count: payload.fresh.length }
+    if (replyTimer) clearTimeout(replyTimer)
+    replyTimer = setTimeout(() => { replyNotice.value = null }, 12_000)
+  })
+  void loadInboxSummary()
   void refreshAll().then(() => {
     // 提前打开选中店铺的隐藏后台页，点进「选达人 · 达人广场」时第一页能快几秒（只读）
     const shop = selectedShop.value
@@ -447,6 +473,8 @@ onMounted(() => {
 })
 onBeforeUnmount(() => {
   stopOutreachEvents?.()
+  stopInboxEvents?.()
+  if (replyTimer) clearTimeout(replyTimer)
   if (marksTimer) clearTimeout(marksTimer)
   if (pollTimer) clearInterval(pollTimer)
   if (toastTimer) clearTimeout(toastTimer)
@@ -489,7 +517,7 @@ onBeforeUnmount(() => {
       <button class="vg-link" @click="tab = 'shops'">{{ t('creatorHub.shops.add') }}</button>
     </div>
 
-    <ChOverviewPanel v-if="tab === 'overview'" :overview="overview" :shops="currentShop === ALL ? shops : shops.filter((item) => item.id === currentShop)" :show-shops="showShopColumn" @go="goFromOverview" />
+    <ChOverviewPanel v-if="tab === 'overview'" :inbox="inboxSummary" :overview="overview" :shops="currentShop === ALL ? shops : shops.filter((item) => item.id === currentShop)" :show-shops="showShopColumn" @go="goFromOverview" />
     <ChFindPanel
       v-else-if="tab === 'discover'"
       :pool-rows="poolRows"
@@ -512,7 +540,7 @@ onBeforeUnmount(() => {
       @notify="notify"
       @reload-pool="reloadPool"
     />
-    <ChOutreachPanel v-else-if="tab === 'outreach'" :shops="shops" :shop-id="shopFilter" :show-shop="showShopColumn" :tick="outreachTick" @notify="notify" @go-discover="tab = 'discover'" />
+    <ChOutreachPanel v-else-if="tab === 'outreach'" :shops="shops" :shop-id="shopFilter" :show-shop="showShopColumn" :tick="outreachTick" :inbox-token="inboxToken" @notify="notify" @go-discover="tab = 'discover'" />
     <ChFulfillmentPanel v-else-if="tab === 'fulfillment'" :report="report" :shops="shops" :show-shop="showShopColumn" :saving-settings="savingSettings" @save-settings="saveSettings" />
     <ChSamplesPanel
       v-else-if="tab === 'samples'"
@@ -621,6 +649,14 @@ onBeforeUnmount(() => {
           <AlertCircle v-else-if="toast.tone === 'error'" :size="16" />
           <Info v-else :size="16" />
           <span>{{ toast.text }}</span>
+        </div>
+      </Transition>
+      <Transition name="vg-toast">
+        <div v-if="replyNotice" :key="replyNotice.id" class="vg-scope vg-toast ch-reply-toast" role="status" data-testid="creator-hub-reply-toast">
+          <MessageSquareReply :size="16" />
+          <span><b>{{ t('creatorHub.inbox.toast.title', { n: replyNotice.count }) }}</b><small>{{ replyNotice.handles.join('、') }}<template v-if="replyNotice.count > replyNotice.handles.length"> {{ t('creatorHub.inbox.toast.more', { n: replyNotice.count - replyNotice.handles.length }) }}</template></small></span>
+          <button class="vg-btn vg-btn--sm vg-btn--primary" @click="goInbox(replyNotice.shopId)">{{ t('creatorHub.inbox.toast.open') }}</button>
+          <button class="vg-icon-btn" :aria-label="t('creatorHub.actions.close')" @click="replyNotice = null"><X :size="14" /></button>
         </div>
       </Transition>
     </Teleport>

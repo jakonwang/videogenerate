@@ -36,10 +36,10 @@ export type OutreachPage = {
   close: () => void
 }
 
-const VERIFY_SHOWN = `[...document.querySelectorAll('#captcha_container, .captcha_verify_container, .secsdk-captcha-drag-icon')].some((box) => box.offsetWidth > 0)`
+export const VERIFY_SHOWN = `[...document.querySelectorAll('#captcha_container, .captcha_verify_container, .secsdk-captcha-drag-icon')].some((box) => box.offsetWidth > 0)`
 
 /** 页面里跑一段脚本，最多等 30 秒（executeJavaScript 偶尔会一直不回来） */
-async function run<T>(contents: WebContents, script: string, timeoutMs = SCRIPT_TIMEOUT_MS): Promise<T> {
+export async function run<T>(contents: WebContents, script: string, timeoutMs = SCRIPT_TIMEOUT_MS): Promise<T> {
   if (contents.isDestroyed()) throw new Error('OUTREACH_PAGE_CLOSED')
   let timer: ReturnType<typeof setTimeout> | undefined
   try {
@@ -208,7 +208,7 @@ async function create(target: ShopTarget): Promise<OutreachPage> {
   }
 }
 
-const PAGE_HELPERS = `
+export const PAGE_HELPERS = `
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const visible = (el) => Boolean(el) && el.offsetWidth > 0 && el.offsetHeight > 0;
   const verify = () => ${VERIFY_SHOWN};
@@ -305,7 +305,7 @@ const OPEN_EDITOR = `async (waitMs, handle) => {
 }`
 
 /** 页面里：把输入框清空（草稿是页面异步放回去的，清完再等一下确认还是空的） */
-const CLEAR_EDITOR = `(async () => {
+export const CLEAR_EDITOR = `(async () => {
   ${PAGE_HELPERS}
   const editor = document.querySelector('[data-km-outreach="1"]');
   if (!editor) return { ok: false, reason: 'NO_EDITOR' };
@@ -330,7 +330,7 @@ const CLEAR_EDITOR = `(async () => {
 })()`
 
 /** 页面里：确认输入框里正好是这段话（没有就直接改值；多了别的字就不发），找到「发送」按钮，返回位置 */
-const FIND_SEND = `async (text) => {
+export const FIND_SEND = `async (text) => {
   ${PAGE_HELPERS}
   const editor = document.querySelector('[data-km-outreach="1"]');
   if (!editor) return { ok: false, reason: 'NO_EDITOR' };
@@ -369,7 +369,7 @@ const FIND_SEND = `async (text) => {
 }`
 
 /** 页面里：点了发送后，等输入框清空、聊天里出现这句 */
-const CONFIRM_SENT = `async (text) => {
+export const CONFIRM_SENT = `async (text) => {
   ${PAGE_HELPERS}
   const editor = document.querySelector('[data-km-outreach="1"]');
   if (!editor) return { ok: false, reason: 'NOT_CONFIRMED' };

@@ -1270,6 +1270,22 @@ const api = {
     saveSamplesNudge: (shopId: string, input: Partial<import('../shared/creatorSamples').SampleNudge>) => ipcRenderer.invoke('plugin:tiktokCreatorHub:saveSamplesNudge', shopId, input) as Promise<import('../shared/creatorSamples').SampleNudge>,
     samplesNudge: (input: { shopId: string; applyIds: string[]; message?: string }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:samplesNudge', input) as Promise<OutreachTaskRow[]>,
     samplesEffect: (shopId?: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:samplesEffect', shopId) as Promise<import('../shared/creatorSamples').SampleEffectPage>,
+    inboxList: (query: import('../shared/creatorInbox').InboxQuery) => ipcRenderer.invoke('plugin:tiktokCreatorHub:inboxList', query) as Promise<import('../shared/creatorInbox').InboxPage>,
+    inboxRefresh: (shopId: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:inboxRefresh', shopId) as Promise<import('../shared/creatorInbox').InboxPage>,
+    inboxThread: (payload: { shopId: string; conversationId: string; local?: boolean }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:inboxThread', payload) as Promise<import('../shared/creatorInbox').InboxThread>,
+    inboxSuggest: (payload: { shopId: string; conversationId: string }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:inboxSuggest', payload) as Promise<import('../shared/creatorInbox').InboxSuggestion>,
+    inboxTranslate: (payload: { shopId: string; conversationId: string; text: string }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:inboxTranslate', payload) as Promise<{ lang: string; text: string }>,
+    inboxSend: (payload: { shopId: string; conversationId: string; text: string; zh?: string }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:inboxSend', payload) as Promise<import('../shared/creatorInbox').InboxThread>,
+    inboxSetCategory: (payload: { shopId: string; conversationId: string; category: import('../shared/creatorInbox').InboxCategory }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:inboxSetCategory', payload) as Promise<import('../shared/creatorInbox').InboxConversation>,
+    inboxArchive: (payload: { shopId: string; conversationId: string; archived: boolean }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:inboxArchive', payload) as Promise<import('../shared/creatorInbox').InboxConversation>,
+    inboxAutoSettings: (shopId: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:inboxAutoSettings', shopId) as Promise<import('../shared/creatorInbox').InboxAutoSettings & { usedToday: number }>,
+    saveInboxAutoSettings: (shopId: string, input: Partial<import('../shared/creatorInbox').InboxAutoSettings>) => ipcRenderer.invoke('plugin:tiktokCreatorHub:saveInboxAutoSettings', shopId, input) as Promise<import('../shared/creatorInbox').InboxAutoSettings & { usedToday: number }>,
+    inboxSummary: (shopId?: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:inboxSummary', shopId) as Promise<import('../shared/creatorInbox').InboxSummary[]>,
+    onInboxChanged: (callback: (payload: import('../shared/creatorInbox').InboxChange) => void) => {
+      const handler = (_event: unknown, payload: import('../shared/creatorInbox').InboxChange) => callback(payload)
+      ipcRenderer.on('plugin:tiktokCreatorHub:inboxChanged', handler)
+      return () => { ipcRenderer.off('plugin:tiktokCreatorHub:inboxChanged', handler) }
+    },
     onOutreachChanged: (callback: (payload: OutreachChange) => void) => {
       const handler = (_event: unknown, payload: OutreachChange) => callback(payload)
       ipcRenderer.on('plugin:tiktokCreatorHub:outreachChanged', handler)

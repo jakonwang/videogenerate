@@ -352,6 +352,7 @@ const exportFileName = computed(() => `${t('creatorHub.find.src.market')}_${prop
             {{ t('creatorHub.find.loaded', { loaded: formatCount(result.loaded) }) }}<template v-if="result.hasMore">{{ t('creatorHub.find.hasMore') }}</template>，
             {{ t('creatorHub.find.keptPre') }}<b class="vg-num">{{ formatCount(result.kept) }}</b>{{ t('creatorHub.find.keptPost') }}<template v-if="result.excluded">，{{ t('creatorHub.find.excludedPre') }}<b class="vg-num cf-warn">{{ formatCount(result.excluded) }}</b>{{ t('creatorHub.find.excludedPost') }}</template>
           </span>
+          <span v-if="result?.splits" class="vg-muted cf-split" data-testid="creator-hub-market-split"><Info :size="13" />{{ t('creatorHub.find.splitNote', { n: result.splits + 1 }) }}</span>
           <span v-else-if="loading">{{ t('creatorHub.find.loading') }}</span>
           <div class="cf-reshead__rt">
             <span>{{ t('creatorHub.find.sortBy') }}</span>

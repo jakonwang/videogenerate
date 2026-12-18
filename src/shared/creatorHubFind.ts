@@ -71,6 +71,37 @@ export function excludeReason(row: Pick<CreatorHubPoolRow, 'invitedIn90d' | 'col
 export const MARKET_PAGE_SIZE = 40
 export const MARKET_PICK_MAX = 5000
 
+/**
+ * 平台每次搜索最多给 1300 多人（12-18 实测：不加筛选翻到 1343 人就说没有更多了）。
+ * 一次搜索读到这么多还到底了，就说明是被截断了：拆成几次更窄的搜索接着读（同一个人只算一次）。
+ */
+export const MARKET_SPLIT_AT = 1000
+/** 一个查询最多拆成这么多次搜索（够翻几十万人，再多没意义） */
+export const MARKET_SPLIT_MAX = 400
+const FOLLOWER_EDGES = [1_000, 3_000, 10_000, 30_000, 100_000, 300_000, 1_000_000]
+
+/**
+ * 被截断的搜索拆成更窄的几次：先按类目（没选类目 = 每个类目各搜一次，选了多个 = 一个个搜），
+ * 已经是单个类目就按粉丝数分段，分段还被截断就再对半分。拆不动了返回空。
+ */
+export function marketChildQueries(query: CreatorHubMarketQuery): CreatorHubMarketQuery[] {
+  const categories = (query.categoryIds || []).filter(Boolean)
+  if (categories.length !== 1) return (categories.length ? categories : CREATOR_HUB_MARKET_CATEGORIES.map((item) => item.id)).map((id) => ({ ...query, categoryIds: [id] }))
+  const min = Math.max(0, Math.round(Number(query.followersMin) || 0))
+  const rawMax = Math.round(Number(query.followersMax) || 0)
+  const max = rawMax > min ? rawMax : Infinity
+  let edges = [min, ...FOLLOWER_EDGES.filter((edge) => edge > min && edge < max), max]
+  if (edges.length === 2) {
+    if (max === Infinity) edges = min > 0 ? [min, min * 3, Infinity] : []
+    else if (max - min >= 200) edges = [min, Math.round(Math.sqrt(Math.max(1, min) * max)), max]
+    else edges = []
+    if (edges.length === 3 && !(edges[1] > edges[0] && edges[1] < edges[2])) edges = []
+  }
+  const out: CreatorHubMarketQuery[] = []
+  for (let i = 0; i + 1 < edges.length; i += 1) out.push({ ...query, followersMin: edges[i] || undefined, followersMax: edges[i + 1] === Infinity ? undefined : edges[i + 1] })
+  return out
+}
+
 export type CreatorHubMarketPage = {
   rows: CreatorHubPoolRow[]
   page: number
@@ -84,6 +115,8 @@ export type CreatorHubMarketPage = {
   kept: number
   /** 平台还有没有更多 */
   hasMore: boolean
+  /** 平台一次搜索给不全，已经自动拆成几次搜索接着读（0 = 没拆） */
+  splits?: number
 }
 
 // ===== 快速选前 N 个 / 导入：后台任务进度 =====
@@ -97,7 +130,7 @@ export type CreatorHubPickProgress = {
   excluded: number
   pages: number
   hasMore: boolean
-  /** 不限类目时读完一批再按类目接着读：现在是第几批 / 一共几批 */
+  /** 一次搜索给不全时拆开接着读：现在是第几次搜索 / 目前一共要搜几次 */
   batch?: number
   batches?: number
   /** 平台说太频繁，正在歇一会儿 */

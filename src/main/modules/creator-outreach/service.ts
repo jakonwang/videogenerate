@@ -1452,5 +1452,6 @@ export const creatorOutreachService = {
     if (followTimer) clearInterval(followTimer)
     if (sampleTimer) clearInterval(sampleTimer)
     outreachPages.closeAll()
+    void import('./inbox').then((mod) => mod.inboxService.stop()).catch(() => undefined)
   },
 }
