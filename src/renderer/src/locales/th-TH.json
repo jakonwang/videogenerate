@@ -282,6 +282,9 @@
       "themes": {
         "darkTeal": "เขียวอมฟ้าเข้ม",
         "lightTeal": "เขียวอมฟ้าอ่อน",
+        "lightBlue": "ฟ้าสว่าง",
+        "lightViolet": "ม่วงสว่าง",
+        "lightOrange": "ส้มสว่าง",
         "softMint": "มินต์อ่อน",
         "warmPaper": "กระดาษอุ่น",
         "clearSky": "ฟ้าใส",

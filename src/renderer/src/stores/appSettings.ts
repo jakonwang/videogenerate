@@ -4,7 +4,15 @@ import { APP_LOCALES, APP_LOCALE_LABELS } from '../../../shared/locale'
 import { APP_SETTINGS_STORAGE_KEY, getInitialAppLocale, persistAppLocale } from '@/lib/appLocaleStorage'
 import { i18n, loadLocaleWithFallbacks } from '@/i18n'
 
-export type AppTheme = 'dark-teal' | 'light-teal' | 'mono'
+export type AppTheme = 'dark-teal' | 'light-teal' | 'light-blue' | 'light-violet' | 'light-orange' | 'mono'
+
+const LIGHT_ACCENTS: Partial<Record<AppTheme, string>> = {
+  'light-teal': 'teal',
+  'light-blue': 'blue',
+  'light-violet': 'violet',
+  'light-orange': 'orange',
+}
+const THEMES = new Set<string>(['dark-teal', 'light-teal', 'light-blue', 'light-violet', 'light-orange', 'mono'])
 
 const THEME_STORAGE_KEY = 'videogenerate.ui.theme'
 const ACCESS_KEY_STORAGE_KEY = 'videogenerate.access.key'
@@ -18,7 +26,7 @@ function getInitialTheme(): AppTheme {
     storedTheme = ''
   }
   const value = String(storedTheme || localStorage.getItem(THEME_STORAGE_KEY) || '').trim()
-  if (value === 'mono' || value === 'light-teal') return value
+  if (THEMES.has(value)) return value as AppTheme
   return 'dark-teal'
 }
 
@@ -39,7 +47,15 @@ export const useAppSettingsStore = defineStore('appSettings', {
   },
   actions: {
     applyTheme() {
-      document.documentElement.dataset.appTheme = this.theme
+      // 浅色几套共用 light-teal 的页面样式，只换主色（data-app-accent）；
+      // 浅色和黑白都走"白卡片 + 一种主色"的平整样式（data-app-flat，见 theme-flat.css）。
+      const root = document.documentElement.dataset
+      const accent = LIGHT_ACCENTS[this.theme]
+      root.appTheme = accent ? 'light-teal' : this.theme
+      if (accent) root.appAccent = accent
+      else delete root.appAccent
+      if (this.theme === 'dark-teal') delete root.appFlat
+      else root.appFlat = ''
     },
     setTheme(theme: AppTheme) {
       this.theme = theme

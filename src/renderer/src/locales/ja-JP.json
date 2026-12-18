@@ -282,6 +282,9 @@
       "themes": {
         "darkTeal": "ダークティール",
         "lightTeal": "ライトティール",
+        "lightBlue": "ライトブルー",
+        "lightViolet": "ライトバイオレット",
+        "lightOrange": "ライトオレンジ",
         "softMint": "ソフトミント",
         "warmPaper": "ウォームペーパー",
         "clearSky": "クリアスカイ",

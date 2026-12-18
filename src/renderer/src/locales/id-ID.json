@@ -282,6 +282,9 @@
       "themes": {
         "darkTeal": "Teal Gelap",
         "lightTeal": "Teal Terang",
+        "lightBlue": "Biru Terang",
+        "lightViolet": "Ungu Terang",
+        "lightOrange": "Oranye Terang",
         "softMint": "Mint Lembut",
         "warmPaper": "Kertas Hangat",
         "clearSky": "Langit Cerah",

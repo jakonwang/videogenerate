@@ -282,6 +282,9 @@
       "themes": {
         "darkTeal": "다크 틸",
         "lightTeal": "라이트 틸",
+        "lightBlue": "라이트 블루",
+        "lightViolet": "라이트 바이올렛",
+        "lightOrange": "라이트 오렌지",
         "softMint": "소프트 민트",
         "warmPaper": "따뜻한 종이",
         "clearSky": "맑은 하늘",

@@ -78,6 +78,9 @@ const accessKeyMessage = ref('')
 const themeOptions: Array<{ value: AppTheme; labelKey: string }> = [
   { value: 'dark-teal', labelKey: 'settings.appearance.themes.darkTeal' },
   { value: 'light-teal', labelKey: 'settings.appearance.themes.lightTeal' },
+  { value: 'light-blue', labelKey: 'settings.appearance.themes.lightBlue' },
+  { value: 'light-violet', labelKey: 'settings.appearance.themes.lightViolet' },
+  { value: 'light-orange', labelKey: 'settings.appearance.themes.lightOrange' },
   { value: 'mono', labelKey: 'settings.appearance.themes.mono' },
 ]
 const modelSettings = useModelSettings({ t, message: settingsMessage })
@@ -406,6 +409,15 @@ onBeforeUnmount(() => {
 .theme-option--light-teal .theme-option__line { background: #066b4d; }
 .theme-option--light-teal .theme-option__dot { background: #087f5b; }
 .theme-option--light-teal .theme-option__field { background: #e8f5ef; }
+.theme-option--light-blue .theme-option__preview,
+.theme-option--light-violet .theme-option__preview,
+.theme-option--light-orange .theme-option__preview { background: #f3f5fa; }
+.theme-option--light-blue .theme-option__line, .theme-option--light-blue .theme-option__dot { background: #2f6bed; }
+.theme-option--light-blue .theme-option__field { background: #eaf1fe; }
+.theme-option--light-violet .theme-option__line, .theme-option--light-violet .theme-option__dot { background: #7c3aed; }
+.theme-option--light-violet .theme-option__field { background: #f1eafe; }
+.theme-option--light-orange .theme-option__line, .theme-option--light-orange .theme-option__dot { background: #e8710a; }
+.theme-option--light-orange .theme-option__field { background: #fff1e3; }
 .theme-option__label { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 6px; padding: 10px 12px; font-size: 13px; font-weight: 600; }
 .theme-option__label svg { color: var(--vg-accent); }
 

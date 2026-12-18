@@ -20,6 +20,7 @@ import './design-system/unified-modules.css'
 import './design-system/dashboard.css'
 import './design-system/dash-kit.css'
 import './design-system/dialog-bridge.css'
+import './design-system/theme-flat.css'
 
 window.addEventListener('error', (event) => {
   console.error('[renderer-error]', {

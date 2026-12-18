@@ -2827,6 +2827,9 @@
       "themes": {
         "darkTeal": "Dark Teal",
         "lightTeal": "Light Teal",
+        "lightBlue": "Light Blue",
+        "lightViolet": "Light Violet",
+        "lightOrange": "Light Orange",
         "softMint": "Soft Mint",
         "warmPaper": "Warm Paper",
         "clearSky": "Clear Sky",
