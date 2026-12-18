@@ -5627,13 +5627,13 @@
   color: var(--theme-text);
 }
 .publisher-delete-modal__actions button.danger {
-  border-color: var(--theme-danger);
-  background: var(--theme-danger);
-  color: var(--theme-on-danger);
+  border-color: transparent;
+  background: var(--km-danger-bg);
+  color: var(--km-danger);
 }
 .publisher-delete-modal__actions button.danger:hover {
-  background: color-mix(in srgb, var(--theme-danger) 86%, #000);
-  color: var(--theme-on-danger);
+  background: color-mix(in srgb, var(--km-danger) 22%, var(--km-danger-bg));
+  color: var(--km-danger);
 }
 .publisher-status-modal {
   position: fixed;
@@ -5819,13 +5819,13 @@
 }
 /* 全局按钮主题规则带 !important，删除按钮要盖过它才显示红色 */
 html[data-app-theme] body #app .publisher-delete-modal__actions button.danger {
-  border-color: var(--theme-danger) !important;
-  background: var(--theme-danger) !important;
-  color: var(--theme-on-danger) !important;
-  -webkit-text-fill-color: var(--theme-on-danger) !important;
+  border-color: transparent !important;
+  background: var(--km-danger-bg) !important;
+  color: var(--km-danger) !important;
+  -webkit-text-fill-color: var(--km-danger) !important;
 }
 html[data-app-theme] body #app .publisher-delete-modal__actions button.danger:hover {
-  background: color-mix(in srgb, var(--theme-danger) 86%, #000) !important;
+  background: color-mix(in srgb, var(--km-danger) 22%, var(--km-danger-bg)) !important;
 }
 
 /* 发布相关弹窗：统一 .vg-dialog 外壳 */
@@ -5836,8 +5836,8 @@ html[data-app-theme] body #app .publisher-delete-modal__actions button.danger:ho
 .pub-dialog__icon--danger { color: var(--theme-tone-red); }
 .pub-dialog__danger-link { border-color: transparent; background: transparent; color: var(--theme-tone-red); }
 .pub-dialog__danger-link:hover:not(:disabled) { background: color-mix(in srgb, var(--theme-tone-red) 12%, transparent); color: var(--theme-tone-red); }
-.vg-dialog__foot-actions .pub-dialog__danger { border-color: transparent; background: color-mix(in srgb, var(--theme-danger) 85%, #000); color: var(--theme-on-danger, #fff); font-weight: 700; }
-.vg-dialog__foot-actions .pub-dialog__danger:hover:not(:disabled) { background: color-mix(in srgb, var(--theme-danger) 85%, #000); color: var(--theme-on-danger, #fff); filter: brightness(1.1); }
+.vg-dialog__foot-actions .pub-dialog__danger { border-color: transparent; background: var(--km-danger-bg); color: var(--km-danger); font-weight: 600; }
+.vg-dialog__foot-actions .pub-dialog__danger:hover:not(:disabled) { background: color-mix(in srgb, var(--km-danger) 22%, var(--km-danger-bg)); color: var(--km-danger); }
 .pub-confirm-dialog .vg-dialog__foot-actions .vg-btn, .pub-delete-dialog .vg-dialog__foot-actions .vg-btn { gap: 6px; }
 
 /* 选择发布账号 / 关联商品 / 背景音乐：统一 .vg-dialog，紧凑列表行 */

@@ -2093,6 +2093,6 @@ html[data-app-theme] body #app .app-shell :is(.field-shell, .select-shell, .page
 .listing-delete-dialog__target { display: grid; gap: 4px; padding: 12px 14px; border: 1px solid var(--theme-border); border-radius: 10px; background: var(--theme-panel-soft); }
 .listing-delete-dialog__target strong { font-size: 14px; color: var(--theme-text); }
 .listing-delete-dialog__target span { font-size: 13px; color: var(--theme-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.vg-dialog__foot-actions .listing-delete-dialog__confirm { gap: 6px; border-color: transparent; background: color-mix(in srgb, var(--theme-danger) 85%, #000); color: var(--theme-on-danger, #fff); font-weight: 700; }
-.vg-dialog__foot-actions .listing-delete-dialog__confirm:hover:not(:disabled) { background: color-mix(in srgb, var(--theme-danger) 85%, #000); color: var(--theme-on-danger, #fff); filter: brightness(1.1); }
+.vg-dialog__foot-actions .listing-delete-dialog__confirm { gap: 6px; border-color: transparent; background: var(--km-danger-bg); color: var(--km-danger); font-weight: 600; }
+.vg-dialog__foot-actions .listing-delete-dialog__confirm:hover:not(:disabled) { background: color-mix(in srgb, var(--km-danger) 22%, var(--km-danger-bg)); color: var(--km-danger); }
 </style>

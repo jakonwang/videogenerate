@@ -752,6 +752,6 @@ button:disabled {
 .storage-dialog__icon { color: var(--theme-tone-amber, #f59e0b); }
 .storage-dialog__icon.risk-safe { color: var(--theme-accent); }
 .storage-dialog__icon:is(.risk-destructive, .risk-protected) { color: var(--theme-tone-red); }
-.vg-dialog__foot-actions .storage-dialog__danger { gap: 6px; border-color: transparent; background: color-mix(in srgb, var(--theme-danger) 85%, #000); color: var(--theme-on-danger, #fff); font-weight: 700; }
-.vg-dialog__foot-actions .storage-dialog__danger:hover:not(:disabled) { background: color-mix(in srgb, var(--theme-danger) 85%, #000); color: var(--theme-on-danger, #fff); filter: brightness(1.1); }
+.vg-dialog__foot-actions .storage-dialog__danger { gap: 6px; border-color: transparent; background: var(--km-danger-bg); color: var(--km-danger); font-weight: 600; }
+.vg-dialog__foot-actions .storage-dialog__danger:hover:not(:disabled) { background: color-mix(in srgb, var(--km-danger) 22%, var(--km-danger-bg)); color: var(--km-danger); }
 </style>

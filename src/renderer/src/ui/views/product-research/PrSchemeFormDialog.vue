@@ -168,9 +168,10 @@ function submit(asDraft: boolean) {
 </template>
 
 <style scoped>
-.sf-section { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; border: 1px solid var(--theme-border); border-radius: 10px; background: color-mix(in srgb, var(--theme-panel-soft) 45%, transparent); }
-.sf-section__title { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; }
-.sf-section__title svg { color: var(--theme-accent); }
+.sf-section { display: flex; flex-direction: column; gap: 12px; }
+.sf-section + .sf-section { padding-top: 18px; border-top: 1px solid var(--km-line); }
+.sf-section__title { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; line-height: 22px; font-weight: 600; }
+.sf-section__title svg { color: var(--km-muted); }
 .sf-grid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 14px; }
 .sf-counter-input { position: relative; }
 .sf-counter-input .prd-input { width: 100%; padding-right: 60px; }

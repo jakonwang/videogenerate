@@ -63,9 +63,11 @@ function navigate(to: string) {
 
 <style scoped>
 /* KLIPMILL 规范 05：行高 42、图标 20、未选中无图标底框；当前项深绿底 + 加粗字；分组字 12、组前 20 */
-.vg-nav { position: relative; display: flex; flex-direction: column; min-height: 0; height: 100%; padding: 10px; overflow: hidden; border-right: 1px solid var(--km-line); background: var(--km-nav); }
-.vg-nav__list { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 2px; overflow-y: auto; }
-.vg-nav__item { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; height: 42px; flex-shrink: 0; padding: 0 10px; border: 0; border-radius: var(--km-radius-md); background: transparent; color: var(--km-body); font-size: 14px; font-weight: 400; text-align: left; cursor: pointer; transition: background var(--km-fast) var(--km-ease), color var(--km-fast) var(--km-ease); -webkit-app-region: no-drag; }
+/* 行高跟窗口高度走：大屏 42，矮窗口（或系统缩放 125%）自动收到 30，菜单一屏放下不出滚动条 */
+.vg-nav { --nav-row: clamp(30px, 4.2vh, 42px); --nav-gap: clamp(6px, 1.4vh, 20px); position: relative; display: flex; flex-direction: column; min-height: 0; height: 100%; padding: clamp(6px, 1vh, 10px) 10px; overflow: hidden; border-right: 1px solid var(--km-line); background: var(--km-nav); }
+.vg-nav__list { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 2px; overflow-y: auto; scrollbar-width: none; }
+.vg-nav__list::-webkit-scrollbar { display: none; }
+.vg-nav__item { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; height: var(--nav-row); flex-shrink: 0; padding: 0 10px; border: 0; border-radius: var(--km-radius-md); background: transparent; color: var(--km-body); font-size: 14px; font-weight: 400; text-align: left; cursor: pointer; transition: background var(--km-fast) var(--km-ease), color var(--km-fast) var(--km-ease); -webkit-app-region: no-drag; }
 .vg-nav__item:hover { background: var(--km-hover); color: var(--km-text); }
 .vg-nav__item:focus-visible { outline: 2px solid var(--km-focus); outline-offset: -2px; }
 .vg-nav__tile { display: grid; place-items: center; width: 20px; height: 20px; flex-shrink: 0; color: var(--km-muted); }
@@ -76,10 +78,10 @@ function navigate(to: string) {
 .vg-nav__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* 计数：待批准类用琥珀色（规范 02：左侧和页内的待审批数字一致） */
 .vg-nav__badge { margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; flex-shrink: 0; border-radius: var(--km-radius-pill); background: var(--km-warning-bg); color: var(--km-warning); font-size: 12px; font-weight: 600; line-height: 20px; text-align: center; font-variant-numeric: tabular-nums; }
-.vg-nav__section { display: flex; flex-direction: column; gap: 2px; margin-top: 20px; }
-.vg-nav__section-title { display: flex; align-items: center; gap: 8px; padding: 0 0 4px 10px; color: var(--km-muted); font-size: 12px; line-height: 18px; white-space: nowrap; }
-.vg-nav__section.is-untitled { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--km-line); }
-.vg-nav__footer { display: flex; flex-direction: column; gap: 2px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--km-line); }
+.vg-nav__section { display: flex; flex-direction: column; gap: 2px; margin-top: var(--nav-gap); }
+.vg-nav__section-title { display: flex; align-items: center; gap: 8px; padding: 0 0 2px 10px; color: var(--km-muted); font-size: 12px; line-height: 18px; white-space: nowrap; }
+.vg-nav__section.is-untitled { margin-top: calc(var(--nav-gap) * .6); padding-top: calc(var(--nav-gap) * .6); border-top: 1px solid var(--km-line); }
+.vg-nav__footer { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--km-line); }
 /* Collapsed: icon rail */
 .vg-nav.is-collapsed { padding-inline: 8px; }
 .vg-nav.is-collapsed .vg-nav__item { justify-content: center; padding: 0; }

@@ -67,5 +67,5 @@ const labels = {
 .batch-delete-dialog__summary strong{font-size:22px;font-weight:700;color:var(--theme-text)}
 .batch-delete-dialog__summary small{font-size:15px;font-weight:500;color:var(--theme-text-secondary)}
 .batch-delete-dialog__note{margin:0;padding:12px 14px;border:1px solid color-mix(in srgb,var(--theme-danger) 30%,var(--theme-border));border-radius:10px;background:var(--theme-danger-soft);color:var(--theme-danger-text);font-size:13px;line-height:1.6}
-.vg-dialog__foot-actions .batch-delete-dialog__confirm,.vg-dialog__foot-actions .batch-delete-dialog__confirm:hover:not(:disabled){background:color-mix(in srgb,var(--theme-danger) 85%,#000);border-color:transparent;color:var(--theme-on-danger);font-weight:700}
+.vg-dialog__foot-actions .batch-delete-dialog__confirm,.vg-dialog__foot-actions .batch-delete-dialog__confirm:hover:not(:disabled){background: color-mix(in srgb, var(--km-danger) 22%, var(--km-danger-bg));border-color:transparent;color: var(--km-danger);font-weight:600}
 </style>

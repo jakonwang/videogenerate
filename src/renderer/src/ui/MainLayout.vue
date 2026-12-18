@@ -344,14 +344,14 @@ onBeforeUnmount(() => {
 }
 
 /* ===== Sidebar footer ===== */
-.shell-foot__btn { display: flex; align-items: center; gap: 10px; width: 100%; height: 42px; padding: 0 10px; border: 0; border-radius: var(--km-radius-md); background: transparent; color: var(--km-body); font-size: 14px; text-align: left; cursor: pointer; transition: background var(--km-fast) var(--km-ease); }
+.shell-foot__btn { display: flex; align-items: center; gap: 10px; width: 100%; height: var(--nav-row, 42px); padding: 0 10px; border: 0; border-radius: var(--km-radius-md); background: transparent; color: var(--km-body); font-size: 14px; text-align: left; cursor: pointer; transition: background var(--km-fast) var(--km-ease); }
 .shell-foot__btn:hover { background: var(--km-hover); color: var(--km-text); }
 .shell-foot__btn.is-active { background: var(--km-selected); color: var(--km-text); font-weight: 600; }
 .shell-foot__tile { display: grid; place-items: center; width: 20px; height: 20px; flex-shrink: 0; color: var(--km-muted); }
 .shell-foot__tile .shell-foot__icon { width: 20px; height: 20px; stroke-width: 1.7; }
 .shell-foot__btn.is-active .shell-foot__tile { color: var(--km-brand); }
 .shell-foot__icon { width: 15px; height: 15px; flex-shrink: 0; stroke-width: 1.8; }
-.shell-foot__user { display: flex; align-items: center; gap: 8px; min-width: 0; margin-top: 6px; padding: 6px 6px 6px 8px; border: 1px solid var(--km-border); border-radius: var(--km-radius-md); background: var(--km-panel); cursor: pointer; }
+.shell-foot__user { display: flex; align-items: center; gap: 8px; min-width: 0; margin-top: 4px; padding: 4px 6px 4px 8px; border: 1px solid var(--km-border); border-radius: var(--km-radius-md); background: var(--km-panel); cursor: pointer; }
 .shell-foot__user:hover { border-color: var(--km-control); }
 .shell-foot__avatar { width: 26px; height: 26px; flex-shrink: 0; border-radius: var(--km-radius-md); background: var(--km-brand); color: var(--km-ink); font-size: 12px; font-weight: 700; }
 /* Language picker rendered as a nav row with an icon tile */

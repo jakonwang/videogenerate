@@ -147,5 +147,5 @@ const verb = computed(() => (props.operation === 'REMOVE' ? 'exclude' : 'restore
 .gcp__secondary, .gcp__primary { height: 42px; padding: 0 22px; border-radius: 9px; font-size: 15px; font-weight: 600; }
 .gcp__primary { color: var(--theme-on-accent-strong, var(--theme-on-accent)); font-weight: 700; }
 .gcp__primary:hover:not(:disabled) { filter: brightness(1.08); }
-.gcp__primary.is-danger { background: color-mix(in srgb, var(--theme-danger) 85%, #000); color: var(--theme-on-danger, #fff); }
+.gcp__primary.is-danger { background: var(--km-danger-bg); color: var(--km-danger); }
 </style>
