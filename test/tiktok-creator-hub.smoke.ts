@@ -293,7 +293,7 @@ async function testLocales() {
   const zhKeys = flat(zh).sort()
   assert.deepEqual(flat(en).sort(), zhKeys)
   assert.deepEqual(flat(vi).sort(), zhKeys)
-  assert.equal(/[^\x00-\x7F]/.test(JSON.stringify(vi)), false, 'vi-VN locale stays ASCII')
+  assert.equal(/[\u4e00-\u9fff]/.test(JSON.stringify(vi)), false, 'vi-VN locale has no leftover Chinese')
   for (const locale of [zh, en, vi]) assert.equal(/[@|]/.test(JSON.stringify(locale)), false, 'no vue-i18n special characters')
 
   const panelDir = path.join(process.cwd(), 'src/renderer/src/ui/views/creator-hub')

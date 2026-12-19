@@ -3,7 +3,7 @@
  * 每个调用实时转交给用户的电脑执行（TikTok 登录在电脑上），见 src/shared/cloud/relay.ts。
  */
 import { ref } from 'vue'
-import { RELAY_NAMESPACES, cloudFileRef, relayAllows, type RelayNamespace } from '@shared/cloud/relay'
+import { RELAY_NAMESPACES, RELAY_ON_DEMAND, cloudFileRef, relayAllows, type RelayNamespace } from '@shared/cloud/relay'
 import { cloud, errorMessage } from './session'
 import { toast } from './toast'
 import { openDesktopFile } from './desktopShims/localMedia'
@@ -18,6 +18,8 @@ export function useServerTargetFor(ns: RelayNamespace, on: boolean) {
   // Counted: the next page may mount before the previous one unmounts.
   serverTargetCount.set(ns, Math.max(0, (serverTargetCount.get(ns) ?? 0) + (on ? 1 : -1)))
 }
+
+export const SELLER_CENTER_NOTE = '店铺后台带着电脑上的登录，要在电脑上的 KLIPMILL 里打开（登录、拖滑块验证也在那里做）'
 
 /** 电脑端是否在线（能接实时调用）；页面上方的提示条用 */
 export const desktopRelayOnline = ref<boolean | null>(null)
@@ -59,6 +61,10 @@ const LOCAL: Partial<Record<RelayNamespace, Record<string, (...args: any[]) => u
       ]),
     ),
   },
+  sellerInventory: {
+    // 页面上「打开商家后台」「去验证」按钮不接错误：直接提示
+    openSellerCenter: async () => toast(SELLER_CENTER_NOTE),
+  },
   tiktokCreatorHub: {
     openBackend: async () => {
       throw new Error('店铺后台带着电脑上的登录，只能在电脑端打开')
@@ -69,7 +75,7 @@ const LOCAL: Partial<Record<RelayNamespace, Record<string, (...args: any[]) => u
   },
 }
 
-type Methods = Record<string, (...args: unknown[]) => unknown>
+export type Methods = Record<string, (...args: unknown[]) => unknown>
 
 /**
  * Progress reads the desktop pages poll every ~1 s (GMV 同步进度 900 ms, 达人中心 1.5 s). On the web each one
@@ -94,7 +100,7 @@ function sharePoll(key: string, run: () => Promise<unknown>) {
  * `products.list / upsert`). Methods the relay does not allow use it, and so does an allowed call while the
  * computer is offline — otherwise installing the relay would silently replace those stand-ins.
  */
-function proxyFor(ns: RelayNamespace, webOwn?: Methods) {
+export function proxyFor(ns: RelayNamespace, webOwn?: Methods) {
   return new Proxy({} as Record<string, (...args: unknown[]) => Promise<unknown>>, {
     get(_target, method) {
       if (typeof method !== 'string' || method === 'then') return undefined
@@ -154,7 +160,7 @@ export function installDesktopRelayApi() {
   const w = window as unknown as { api?: Record<string, unknown> }
   // clone / mixStudio only expose a few methods (see RELAY_MODULES); other web code never uses them.
   const before = w.api ?? {}
-  w.api = { ...before, ...Object.fromEntries(RELAY_NAMESPACES.map((ns) => [ns, proxyFor(ns, before[ns] as Methods | undefined)])) }
+  w.api = { ...before, ...Object.fromEntries(RELAY_NAMESPACES.filter((ns) => !RELAY_ON_DEMAND.includes(ns)).map((ns) => [ns, proxyFor(ns, before[ns] as Methods | undefined)])) }
   w.api.pickFiles ??= pickFilesViaCloud
   // 电脑端页面的「打开文件 / 在文件夹中显示」：把电脑上的文件经云端在新标签页打开；导出到电脑文件夹要在电脑端做
   // Merged: lib/researchApi installs shell.openExternal first.

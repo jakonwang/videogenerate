@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { CloudError, badRequest } from './security'
-import { RELAY_NAMESPACES, relayAllows, type RelayCall, type RelayResult } from '../../../src/shared/cloud/relay'
+import { RELAY_NAMESPACES, RELAY_SLOW, relayAllows, type RelayCall, type RelayResult } from '../../../src/shared/cloud/relay'
 
 /**
  * 电脑代办（实时）：网页调用电脑端的功能（GMV Max、达人中心——需要电脑上的 TikTok 登录），
@@ -11,6 +11,7 @@ import { RELAY_NAMESPACES, relayAllows, type RelayCall, type RelayResult } from 
  */
 
 const CALL_TIMEOUT_MS = 120_000
+const SLOW_CALL_TIMEOUT_MS = 5 * 60_000
 const POLL_WAIT_MS = 25_000
 const DESKTOP_FRESH_MS = 40_000
 const MAX_QUEUE = 50
@@ -53,7 +54,7 @@ export function createRelay() {
         entry.pending.delete(relayCall.id)
         entry.queue = entry.queue.filter((item) => item.id !== relayCall.id)
         resolve({ id: relayCall.id, ok: false, error: '电脑端没有及时响应，请稍后刷新再试' })
-      }, CALL_TIMEOUT_MS)
+      }, RELAY_SLOW.includes(ns) ? SLOW_CALL_TIMEOUT_MS : CALL_TIMEOUT_MS)
       entry.pending.set(relayCall.id, { call: relayCall, resolve, timer })
       entry.queue.push(relayCall)
       if (entry.waiter) {

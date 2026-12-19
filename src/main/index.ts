@@ -66,6 +66,7 @@ import { registerShopBattleIpc } from './ipc/registerShopBattleIpc'
 import { registerCloudSyncIpc } from './ipc/registerCloudSyncIpc'
 import { startCloudSync, stopCloudSync } from './modules/cloud-sync/service'
 import { recordAllIpcHandlers, recordIpcHandlers, registerRelayHandler, startRelayWorker, stopRelayWorker } from './modules/cloud-sync/relayWorker'
+import { registerProductManageRelay } from './ipc/registerProductManageRelay'
 import { defaultRelayMediaDeps, publishLocalMedia, type RelayMediaDeps } from './modules/cloud-sync/relayMedia'
 
 let relayMediaDeps: Promise<RelayMediaDeps> | null = null
@@ -595,6 +596,7 @@ function wireIpc() {
   // 电脑代办：记下所有 IPC 处理函数（网页能调用哪些由 RELAY_MODULES 决定）
   recordAllIpcHandlers(ipcMain)
   registerRelayHandler('relayMedia:publish', async (_event, input) => publishLocalMedia(await getRelayMediaDeps(), input as { path?: string; width?: number }))
+  registerProductManageRelay()
   ipcMain.handle('app:getPaths', async () => getAppPaths())
   ipcMain.handle('app:getWebApiInfo', async () => ({
     port: getWebApiServerPort(),

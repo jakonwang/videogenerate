@@ -915,24 +915,41 @@ export const brandTemplatesService = {
   },
 
   /** 每个商品一个文件夹，重名自动加序号，不覆盖已有文件 */
-  async exportTo(ids: string[], directory: string) {
-    let count = 0
+  /** 做好的图：放进哪个文件夹、叫什么名字（电脑上复制过去，网页上打包下载） */
+  async exportFiles(ids: string[]) {
+    const files: Array<{ folder: string; name: string; path: string }> = []
+    const used = new Set<string>()
     for (const id of ids || []) {
       const item = await readItem(id)
       if (!item?.outputs.length) continue
       const base = (item.name || item.copy?.name || 'product').replace(/[\\/:*?"<>|\s]+/g, ' ').trim().slice(0, 40).replace(/[. ]+$/, '') || 'product'
-      let target = join(directory, base)
-      for (let n = 2; existsSync(target); n += 1) target = join(directory, `${base} ${n}`)
-      await mkdir(target, { recursive: true })
+      let folder = base
+      for (let n = 2; used.has(folder.toLowerCase()); n += 1) folder = `${base} ${n}`
+      used.add(folder.toLowerCase())
       const index = { main: 0, detail: 0 }
       for (const output of item.outputs) {
         index[output.kind] += 1
-        await copyFile(output.path, join(target, `${output.kind === 'main' ? '主图' : '详情'}-${String(index[output.kind]).padStart(2, '0')}.jpg`), constants.COPYFILE_EXCL)
-        count += 1
+        files.push({ folder, name: `${output.kind === 'main' ? '主图' : '详情'}-${String(index[output.kind]).padStart(2, '0')}.jpg`, path: output.path })
       }
     }
-    if (!count) throw new Error('选中的商品还没有做好的图')
-    return count
+    if (!files.length) throw new Error('选中的商品还没有做好的图')
+    return files
+  },
+
+  async exportTo(ids: string[], directory: string) {
+    const files = await this.exportFiles(ids)
+    const targets = new Map<string, string>()
+    for (const file of files) {
+      let target = targets.get(file.folder)
+      if (!target) {
+        target = join(directory, file.folder)
+        for (let n = 2; existsSync(target); n += 1) target = join(directory, `${file.folder} ${n}`)
+        await mkdir(target, { recursive: true })
+        targets.set(file.folder, target)
+      }
+      await copyFile(file.path, join(target, file.name), constants.COPYFILE_EXCL)
+    }
+    return files.length
   },
 
   async remove(ids: string[]) {

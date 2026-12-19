@@ -44,7 +44,7 @@ export const RELAY_MODULES = {
   /** 设置 → 体检与自动化（系统体检、每日简报 / 每周复盘定时、飞书推送）；每日自动驾驶：网页 / 手机上也能看今日计划、批准或跳过（执行仍在电脑上） */
   contentHub: { channel: 'contentHub:', only: ['getAutomationSettings', 'saveAutomationSettings', 'testFeishuPush', 'healthCheck', 'autopilotToday', 'autopilotGenerate', 'autopilotApprove', 'autopilotSkip', 'autopilotSaveSettings', 'aiManagerState', 'aiManagerRun', 'aiManagerApprove', 'aiManagerCreatorSample', 'aiManagerCreatorReply', 'aiManagerApproveAll', 'aiManagerSkip', 'aiManagerUndo', 'aiManagerSaveSettings', 'aiManagerAcknowledgeAlert', 'aiManagerDismissTip', 'aiManagerResumeTool', 'aiManagerReview', 'aiManagerAsk', 'aiManagerClearChat', 'radarState', 'radarAdd', 'radarRemove', 'radarDismiss', 'radarRefresh', 'productOverview', 'saveProductMemory', 'downloadCreativeVideo', 'creativeGenes', 'analyzeCreativeGenes', 'linkContentPerformance', 'unlinkContentPerformance', 'linkProductChannels'] },
   /** 视频发布「关联商品」：电脑端商品库（只读） */
-  products: { channel: 'products:', only: ['list'] },
+  products: { channel: 'products:', only: ['list', 'cloudIdOf'] },
   /** 设置 → 模型与 AI：电脑端的模型密钥（托管字段只返回掩码） */
   clone: { channel: 'clone:', blocked: ['debugLog'] },
   /** 图生视频：网页上由服务器引擎执行（cloneEngine.ts 总是转给引擎，不会到电脑） */
@@ -63,6 +63,17 @@ export const RELAY_MODULES = {
   luts: { channel: 'luts:', only: ['list'] },
   stickers: { channel: 'stickers:', only: ['list', 'listUser'] },
   fonts: { channel: 'fonts:', only: ['list'] },
+  /**
+   * 商品管理（网页上电脑在线时是电脑端同一个页面）：店铺商品、改商品、批量做图、上架草稿、款号都在电脑上执行。
+   * 会在电脑上弹选择框 / 开店铺后台窗口的不开放；导入导出换成 *File 方法（文件经云端传，见 src/main/ipc/registerProductManageRelay.ts）。
+   */
+  storeProducts: { channel: 'storeProducts:', blocked: ['openEditor'] },
+  storeEdits: { channel: 'storeEdits:', blocked: ['exportSheet', 'importSheet'] },
+  brandTemplates: { channel: 'brandTemplates:', blocked: ['export'] },
+  listingDrafts: { channel: 'listingDrafts:' },
+  productCodes: { channel: 'productCodes:', blocked: ['importPreview', 'export', 'exportSheet'] },
+  /** 上架草稿选水印模板（只读；商品图水印页面网页上用自己的接口） */
+  productWatermark: { channel: 'productWatermark:', only: ['listTemplates'] },
 } as const satisfies Record<string, { channel: string; blocked?: readonly string[]; only?: readonly string[] }>
 
 export type RelayNamespace = keyof typeof RELAY_MODULES
@@ -80,6 +91,10 @@ export function parseCloudFileRef(value: string): { fileId: string; name: string
   const [fileId, ...rest] = value.slice(CLOUD_FILE_PREFIX.length).split('/')
   return fileId ? { fileId, name: rest.join('/') || `${fileId}.mp4` } : null
 }
+/** 只在用到它们的网页页面里接上（lib/desktopApi/productManage）：别的页面靠「有没有这个接口」决定显示什么 */
+export const RELAY_ON_DEMAND: readonly string[] = ['storeProducts', 'storeEdits', 'brandTemplates', 'listingDrafts', 'productCodes', 'productWatermark']
+/** 要逐个读写店铺的操作可能很久：云端多等一会儿 */
+export const RELAY_SLOW: readonly string[] = ['storeProducts', 'storeEdits', 'brandTemplates', 'listingDrafts']
 export const RELAY_NAMESPACES = Object.keys(RELAY_MODULES) as RelayNamespace[]
 
 /** Whether the web may run this method on the computer. */

@@ -49,6 +49,22 @@ async function main() {
     for (const method of ['listAccounts', 'createAccount', 'updateAccount', 'importCookies', 'login', 'testAccount', 'queryQuota', 'exportJobs', 'anythingNew']) assert.equal(relayAllows('museCreative', method), false, method)
     for (const method of ['listAccountSummaries', 'listJobs', 'createJobs', 'approveImages', 'redoImage', 'getStillCandidates', 'pickStill', 'regenerateStills']) assert.equal(relayAllows('museCreative', method), true, method)
 
+    // 商品管理: windows / file dialogs never open on the computer from the web; files go through the cloud instead.
+    for (const [ns, method] of [['storeProducts', 'openEditor'], ['storeEdits', 'exportSheet'], ['storeEdits', 'importSheet'], ['brandTemplates', 'export'], ['productCodes', 'importPreview'], ['productCodes', 'export'], ['productWatermark', 'apply'], ['products', 'remove']]) assert.equal(relayAllows(ns!, method!), false, `${ns}.${method}`)
+    for (const [ns, method] of [['storeProducts', 'list'], ['storeEdits', 'exportSheetFile'], ['storeEdits', 'changeSkus'], ['brandTemplates', 'exportFiles'], ['listingDrafts', 'publish'], ['productCodes', 'board'], ['productWatermark', 'listTemplates'], ['products', 'cloudIdOf']]) assert.equal(relayAllows(ns!, method!), true, `${ns}.${method}`)
+
+    // The computer only reads files the web just uploaded, never another path named by the web.
+    const { registerProductManageRelay, uploadedFile } = await import('../src/main/ipc/registerProductManageRelay')
+    const uploaded = join(root, 'desktop', 'web-files', 'f1', 'a.xlsx')
+    assert.equal(uploadedFile(uploaded).toLowerCase(), uploaded.toLowerCase())
+    for (const path of ['', 'C:/Windows/win.ini', join(root, 'desktop', 'web-files', '..', 'db', 'x.xlsx'), join(root, 'desktop', 'web-files-2', 'a.xlsx')]) assert.throws(() => uploadedFile(path), /重新选择文件/)
+    registerProductManageRelay()
+    const noFile = await worker.runRelayCall({ id: 's1', ns: 'storeEdits', method: 'importSheetFile', args: ['C:/secret.xlsx'] })
+    assert.equal(noFile.ok, false)
+    assert.match(String(noFile.error), /重新选择文件/)
+    const noImages = await worker.runRelayCall({ id: 's2', ns: 'brandTemplates', method: 'exportFiles', args: [[]] })
+    assert.match(String(noImages.error), /还没有做好的图/)
+
     // the computer's handlers: same functions the desktop page calls over IPC
     const seen: unknown[] = []
     worker.registerRelayHandlerForTest('plugin:tiktokGmvMax:getAlerts', async (_event, ...args) => {

@@ -59,6 +59,7 @@ async function openProduct() {
   try {
     const result = props.row.productId ? { productId: props.row.productId } : await window.api.productCodes.archive(props.row.code)
     await router.push(`/products/${result.productId}`)
+    busy.value = false
   } catch (reason) {
     const message = reason instanceof Error ? reason.message : String(reason)
     error.value = message.includes('PRODUCT_CODE_NOT_LISTED') ? t('shops.sb.notListed') : t('shops.sb.archiveFailed', { message })

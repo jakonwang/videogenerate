@@ -158,8 +158,8 @@ export function createCloudClient(options: CloudClientOptions) {
     request,
     /** 电脑代办：网页调电脑端功能；电脑端长轮询取请求、回传结果 */
     relay: {
-      /** target 'server'：由服务器复刻引擎执行（复刻页面里的商品列表等）；复刻调用本身总是在服务器上 */
-      call: <T = unknown>(ns: string, method: string, args: unknown[], target?: 'server') =>
+      /** target 'server'：由服务器复刻引擎执行（复刻页面里的商品列表等）；复刻调用本身总是在服务器上；'desktop'：上新任务在电脑上的那些 */
+      call: <T = unknown>(ns: string, method: string, args: unknown[], target?: 'server' | 'desktop') =>
         request<{ result: T }>('POST', '/api/v1/relay/call', { ns, method, args, target }, 11 * 60_000).then((r) => r.result),
       status: () => request<{ online: boolean }>('GET', '/api/v1/relay/status'),
       next: (waitMs = 25_000) => request<{ calls: import('./relay').RelayCall[] }>('GET', `/api/v1/relay/next${qs({ wait: waitMs })}`, undefined, waitMs + 15_000),

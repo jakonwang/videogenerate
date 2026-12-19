@@ -66,6 +66,12 @@ async function webProductLink(to: { params: Record<string, unknown> }) {
   return `/products/${encodeURIComponent(local || id)}`
 }
 
+/** 「我的款式」：商品在服务器引擎里；电脑在线时加上款号（同步款号、导入导出、卖得怎么样），款号数据在电脑上 */
+const productsWithCodes = async () => {
+  const [{ default: parts }, manage] = await Promise.all([import('./lib/desktopApi/products'), import('./lib/desktopApi/productManage')])
+  return { default: (await manage.productManageSupport(4_000)) === 'ok' ? { ...parts, productCodes: manage.productCodesPart() } : parts }
+}
+
 export const router = createRouter({
   history: createWebHashHistory(),
   routes: [
@@ -88,8 +94,14 @@ export const router = createRouter({
     // Web: the desktop 商品库 / 商品详情 pages; products live in the server engine (lib/desktopApi/products).
     ...(desktopPages
       ? [
-          { path: '/products', name: 'products', ...desktopPage(() => import('@desktop-views/ProductLibraryView.vue'), () => import('./lib/desktopApi/products')), meta: { tabs: false } },
-          { path: '/products/:productId', name: 'product-detail', ...desktopPage(() => import('@desktop-views/ProductDetailView.vue'), () => import('./lib/desktopApi/products')), meta: { tabs: false } },
+          { path: '/products', name: 'products', ...desktopPage(() => import('@desktop-views/ProductLibraryView.vue'), productsWithCodes), meta: { tabs: false } },
+          {
+            path: '/products/:productId',
+            name: 'product-detail',
+            ...desktopPage(() => import('@desktop-views/ProductDetailView.vue'), productsWithCodes),
+            meta: { tabs: false },
+            beforeEnter: async (to: { params: Record<string, unknown> }) => (String(to.params.productId).startsWith('pc:') ? (await import('./lib/desktopApi/productManage')).webProductPage(String(to.params.productId)) : true),
+          },
         ]
       : []),
     desktopPages
@@ -120,10 +132,10 @@ export const router = createRouter({
     desktopPages
       ? { path: '/image-to-video', ...desktopPage(() => import('@desktop-views/LivePhotoGeneratorView.vue'), () => import('./lib/desktopApi/livePhoto')), meta: { tabs: false } }
       : { path: '/image-to-video', component: () => import('./views/ImageToVideoView.vue'), meta: { tabs: false } },
-    // Web: 一键上新 is the desktop page itself, run on the server engine (only 图生视频 for videos there).
+    // Web: 商品管理就是电脑端页面：电脑在线时完整功能（经电脑代办），不在线时只有服务器上能跑的上新
     // 手机 App：自己的一键上新页面（新建、进度和挑图在服务器上跑；发布计划经电脑代办看电脑上的排队）
     desktopPages
-      ? { path: '/launch', ...desktopPage(() => import('@desktop-views/ProductLaunchView.vue'), () => import('./lib/desktopApi/productLaunch')), meta: { tabs: false } }
+      ? { path: '/launch', name: 'product-launch', component: () => import('./views/web/WebProductLaunch.vue').then((m) => m.default as Component), meta: { tabs: false } }
       : { path: '/launch', component: () => import('./views/LaunchView.vue'), meta: { tabs: false } },
     desktopPages ? { path: '/review', ...desktopPage(() => import('@desktop-views/ReviewInboxView.vue')), meta: { tabs: false } } : { path: '/review', component: () => import('./views/ReviewView.vue'), meta: { tabs: false } },
     { path: '/insights', ...desktopPage(() => import('@desktop-views/InsightsView.vue')), meta: { tabs: false }, beforeEnter: () => (desktopPages ? true : '/business?tab=insights') },
