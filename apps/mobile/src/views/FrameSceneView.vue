@@ -19,6 +19,7 @@ import { uploadSceneImage } from '@/lib/sceneSwap'
 import { cloud, errorMessage } from '@/lib/session'
 import { requestSync } from '@/lib/sync'
 import { toast } from '@/lib/toast'
+import { askConfirm } from '@desktop-src/lib/askUser'
 
 type Tab = 'frames' | 'swap' | 'library'
 type Photo = { key: number; name: string; url: string; fileId?: string; failed?: boolean }
@@ -75,7 +76,7 @@ function setKind(next: 'frames' | 'derived') {
   selected.value = []
 }
 async function removeChosen() {
-  if (!window.confirm(`删除选中的 ${chosen.value.length} 张？`)) return
+  if (!(await askConfirm(`删除选中的 ${chosen.value.length} 张？`, { danger: true, ok: '删除' }))) return
   await guard(async () => {
     await removeMaterials(chosen.value)
     selected.value = []
@@ -329,7 +330,7 @@ onBeforeUnmount(() => {
 .cell.is-failed { border-color: var(--m-red); }
 .scene { display: flex; flex-direction: column; gap: 4px; padding: 0; border: 0; background: none; color: var(--theme-text); text-align: left; }
 .tag { position: absolute; inset: auto 0 0; padding: 4px; background: rgba(0, 0, 0, .62); color: #fff; font-size: 11px; text-align: center; }
-.check { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--theme-accent); color: var(--theme-on-accent, #fff); font-size: 13px; }
+.check { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--theme-accent); color: var(--km-ink); font-size: 13px; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip { min-width: 52px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--theme-border-control); border-radius: 12px; background: var(--theme-panel); color: var(--theme-text); }
@@ -339,6 +340,6 @@ onBeforeUnmount(() => {
 .cover { display: block; width: 44px; height: 44px; overflow: hidden; border-radius: 8px; background: var(--theme-panel-soft); }
 .cover :deep(img) { width: 100%; height: 100%; object-fit: cover; }
 .empty { padding: 32px 0; text-align: center; }
-.bar { position: fixed; inset: auto 12px calc(12px + env(safe-area-inset-bottom)) 12px; display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid var(--theme-border); border-radius: 14px; background: var(--theme-panel); box-shadow: 0 8px 24px rgba(0, 0, 0, .25); }
+.bar { position: fixed; inset: auto 12px calc(12px + env(safe-area-inset-bottom)) 12px; display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid var(--theme-border); border-radius: 14px; background: var(--theme-panel); box-shadow: var(--km-shadow); }
 .bar .small { flex: 1; }
 </style>

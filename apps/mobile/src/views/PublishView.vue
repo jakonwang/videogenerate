@@ -221,7 +221,7 @@ async function act(kind: 'tiktok' | 'douyin' | 'any' | 'gallery') {
 .tile { position: relative; aspect-ratio: 9 / 16; overflow: hidden; padding: 0; border: 1px solid var(--theme-border); border-radius: 12px; background: #000; }
 .tile__label { position: absolute; left: 6px; right: 6px; bottom: 6px; overflow: hidden; padding: 2px 6px; border-radius: 6px; background: rgba(0, 0, 0, .6); color: #fff; font-size: 10px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
 .tile__done, .tile__ok { position: absolute; top: 6px; right: 6px; padding: 1px 6px; border-radius: 999px; font-size: 10px; font-weight: 800; }
-.tile__done { background: var(--m-accent); color: #04201c; }
+.tile__done { background: var(--m-accent); color: var(--km-ink); }
 .tile__ok { background: rgba(0, 0, 0, .6); color: var(--m-green); }
 .sheet-backdrop { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; background: var(--theme-overlay); }
 .sheet { width: 100%; max-height: 92vh; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 12px var(--m-gutter) calc(16px + var(--m-safe-bottom)); border-radius: 22px 22px 0 0; background: var(--theme-panel); }

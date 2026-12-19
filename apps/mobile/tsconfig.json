@@ -17,6 +17,7 @@
       "vue-router": ["./node_modules/vue-router"],
       "lucide-vue-next": ["./node_modules/lucide-vue-next"],
       "qrcode": ["./node_modules/@types/qrcode"],
+      "@desktop-src/lib/askUser": ["../../src/renderer/src/lib/askUser.ts"],
       "@shared/*": ["../../src/shared/*"]
     }
   },

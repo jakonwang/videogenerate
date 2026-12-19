@@ -42,6 +42,7 @@ import { downloadBlob, fileNameFor } from '@/lib/platform'
 import { cloud, errorMessage } from '@/lib/session'
 import { requestSync } from '@/lib/sync'
 import { toast } from '@/lib/toast'
+import { askConfirm, askText } from '@desktop-src/lib/askUser'
 
 type Scope = { kind: 'all' } | { kind: 'recent' } | { kind: 'folder'; name: string }
 
@@ -196,8 +197,8 @@ async function onFiles(event: Event) {
   void loadUsage()
 }
 
-function newFolder() {
-  const name = window.prompt('新文件夹名称')?.trim().slice(0, 40)
+async function newFolder() {
+  const name = (await askText('新文件夹名称'))?.trim().slice(0, 40)
   if (!name) return
   if (!folderList.value.includes(name)) extraFolders.value = [...extraFolders.value, name]
   scope.value = { kind: 'folder', name }
@@ -213,14 +214,14 @@ async function moveTo(items: AssetItem[], folder: string) {
 }
 
 async function moveToNew(items: AssetItem[]) {
-  const name = window.prompt('新文件夹名称')?.trim().slice(0, 40)
+  const name = (await askText('新文件夹名称'))?.trim().slice(0, 40)
   if (!name) return
   if (!folderList.value.includes(name)) extraFolders.value = [...extraFolders.value, name]
   await moveTo(items, name)
 }
 
 async function rename(item: AssetItem) {
-  const name = window.prompt('素材名称', item.name)?.trim()
+  const name = (await askText('素材名称', item.name))?.trim()
   if (!name || name === item.name) return
   await updateAsset(item, { name })
   if (preview.value?.id === item.id) preview.value = { ...item, name }
@@ -257,7 +258,7 @@ async function restore(item: AssetItem) {
 async function purge(items: AssetItem[]) {
   if (!items.length) return
   const label = items.length === 1 ? `「${items[0].name}」` : `回收站中的 ${items.length} 项`
-  if (!window.confirm(`彻底删除${label}？删除后无法恢复（已经用到它们的项目和成片不受影响）。`)) return
+  if (!(await askConfirm(`彻底删除${label}？删除后无法恢复（已经用到它们的项目和成片不受影响）。`, { danger: true, ok: '彻底删除' }))) return
   for (const item of items) await removeAsset(item)
   toast(`已彻底删除${label}`)
   void loadUsage()
@@ -714,7 +715,7 @@ const KIND_ICON = { video: Film, image: ImageIcon, audio: Music }
 .asset-thumb__badge { position: absolute; right: 6px; bottom: 6px; height: 18px; padding: 0 6px; border-radius: 5px; background: rgba(0, 0, 0, .58); color: #fff; font-size: 10px; font-weight: 600; line-height: 18px; pointer-events: none; }
 .asset-select-mark { position: absolute; z-index: 2; top: 7px; left: 7px; display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 1.5px solid rgba(255, 255, 255, .9); border-radius: 6px; background: rgba(0, 0, 0, .28); color: transparent; font-size: 13px; font-weight: 800; cursor: pointer; opacity: 0; transition: opacity .12s, background .12s; }
 .asset-tile:hover .asset-select-mark, .asset-tile.selected .asset-select-mark { opacity: 1; }
-.asset-tile.selected .asset-select-mark { border-color: var(--vg-accent); background: var(--vg-accent); color: var(--theme-on-accent, #fff); }
+.asset-tile.selected .asset-select-mark { border-color: var(--vg-accent); background: var(--vg-accent); color: var(--km-ink); }
 .asset-tile-actions { position: absolute; z-index: 2; top: 7px; right: 7px; display: flex; gap: 4px; opacity: 0; transform: translateY(-3px); transition: opacity .12s, transform .12s; }
 .asset-tile:hover .asset-tile-actions { opacity: 1; transform: none; }
 .asset-tile-actions button { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 7px; background: rgba(0, 0, 0, .55); color: #fff; cursor: pointer; backdrop-filter: blur(4px); }
@@ -744,7 +745,7 @@ const KIND_ICON = { video: Film, image: ImageIcon, audio: Music }
 
 .asset-selection-bar { position: absolute; z-index: 20; left: 50%; bottom: 46px; transform: translateX(-50%); display: flex; align-items: center; gap: 2px; max-width: calc(100% - 28px); padding: 5px 6px 5px 14px; border: 1px solid var(--theme-border-control); border-radius: 12px; background: var(--theme-panel); box-shadow: var(--theme-shadow-dialog); white-space: nowrap; }
 .asset-selection-bar__count { display: inline-flex; align-items: center; gap: 6px; margin-right: 8px; font-size: 12px; color: var(--theme-text-muted); }
-.asset-selection-bar__count b { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: var(--vg-accent); color: var(--theme-on-accent, #fff); font-size: 12px; }
+.asset-selection-bar__count b { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: var(--vg-accent); color: var(--km-ink); font-size: 12px; }
 .asset-move-menu { max-height: 280px; overflow-y: auto; }
 .asset-danger { color: var(--vg-red); }
 

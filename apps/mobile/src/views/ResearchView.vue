@@ -25,6 +25,7 @@ import {
 import { errorMessage } from '@/lib/session'
 import { listRecords, syncState } from '@/lib/sync'
 import { toast } from '@/lib/toast'
+import { askConfirm } from '@desktop-src/lib/askUser'
 
 const router = useRouter()
 const inWebShell = useInWebShell()
@@ -139,7 +140,7 @@ async function submitManual() {
 }
 
 async function disconnect() {
-  if (!window.confirm('解除与电脑的配对？之后需要重新扫码才能接收电脑下发的任务。')) return
+  if (!(await askConfirm('解除与电脑的配对？之后需要重新扫码才能接收电脑下发的任务。', { danger: true, ok: '解除' }))) return
   await unpair()
 }
 
@@ -222,6 +223,7 @@ onBeforeUnmount(() => document.removeEventListener('visibilitychange', onVisible
     <div v-if="!researchAvailable" class="m-card m-empty">
       <span class="m-empty__title">请在手机 App 中使用</span>
       <span class="m-empty__text">选品采集需要操作手机上的抖音，浏览器里无法使用</span>
+      <router-link class="m-btn m-btn--sm" to="/product-research">查看选品方案</router-link>
     </div>
 
     <!-- ============================================================ 手机采集 -->
@@ -391,7 +393,7 @@ onBeforeUnmount(() => document.removeEventListener('visibilitychange', onVisible
 .seg button { position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; height: 38px; border: 0; border-radius: 10px; background: none; color: var(--theme-text-muted); font-size: 14px; font-weight: 700; }
 .seg button.is-active { background: var(--theme-control-hover); color: var(--theme-text); }
 .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--m-green); }
-.task { margin-top: 16px; padding: 14px 16px; border-color: color-mix(in srgb, var(--m-blue) 30%, var(--theme-border)); background: linear-gradient(140deg, color-mix(in srgb, var(--m-blue) 10%, var(--theme-panel)), var(--theme-panel) 70%); }
+.task { margin-top: 16px; padding: 14px 16px; border-color: color-mix(in srgb, var(--m-blue) 30%, var(--theme-border)); background: var(--theme-panel); }
 .task__head { display: flex; align-items: center; gap: 12px; }
 .task__icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: color-mix(in srgb, var(--m-blue) 16%, transparent); color: var(--m-blue); }
 .task__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
@@ -399,14 +401,14 @@ onBeforeUnmount(() => document.removeEventListener('visibilitychange', onVisible
 .task__main span { color: var(--theme-text-muted); font-size: 13px; }
 .task__main .err { color: var(--m-red); }
 .bar { height: 6px; margin-top: 12px; border-radius: 999px; background: var(--theme-control-hover); overflow: hidden; }
-.bar span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--m-accent), var(--m-accent-2)); transition: width .3s; }
+.bar span { display: block; height: 100%; border-radius: inherit; background: var(--km-brand); transition: width .3s; }
 .icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--theme-control); color: var(--theme-text-secondary); }
 .icon.is-done { background: var(--m-accent-soft); color: var(--m-accent-2); }
 .counts { display: flex; align-items: center; gap: 8px; margin: 14px 0 16px; font-size: 13px; }
 .counts span { margin-right: 4px; }
 .hint { margin: 12px 2px 0; color: var(--theme-text-muted); font-size: 12px; line-height: 1.6; }
 .small { font-size: 12px; }
-.conn { margin-top: 16px; padding: 20px 18px; background: linear-gradient(140deg, color-mix(in srgb, var(--m-accent) 14%, var(--theme-panel)), var(--theme-panel) 65%); }
+.conn { margin-top: 16px; padding: 20px 18px; background: var(--theme-panel); }
 .conn__top { display: flex; align-items: center; justify-content: space-between; }
 .conn__icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; background: var(--m-accent-soft); color: var(--m-accent-2); }
 .conn h2 { margin: 16px 0 6px; font-size: 20px; }

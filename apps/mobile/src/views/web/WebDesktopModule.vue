@@ -77,7 +77,7 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .dm { min-height: 100%; }
-.dm-bar { padding: 16px 24px 0; }
+.dm-bar { padding: 16px var(--km-gutter) 0; }
 .dm-offline { display: flex; align-items: center; gap: 10px; }
 .dm-offline span { flex: 1; line-height: 1.6; }
 .dm-wait { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 60vh; color: var(--theme-text-muted); }

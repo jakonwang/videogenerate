@@ -64,7 +64,7 @@ const coverId = () => cover.value || images.value[0]?.fileId
 .cell { position: relative; overflow: hidden; border-radius: 12px; border: 1px solid var(--theme-border); background: var(--theme-panel-soft); }
 .cell__remove { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 24px; height: 24px; border: 0; border-radius: 50%; background: rgba(0, 0, 0, .6); color: #fff; }
 .cell__cover { position: absolute; left: 6px; bottom: 6px; display: inline-flex; align-items: center; gap: 3px; height: 22px; padding: 0 7px; border: 0; border-radius: 999px; background: rgba(0, 0, 0, .55); color: rgba(255, 255, 255, .85); font-size: 10px; font-weight: 700; }
-.cell__cover.is-cover { background: var(--m-accent); color: #04201c; }
+.cell__cover.is-cover { background: var(--m-accent); color: var(--km-ink); }
 .cell--loading { display: grid; place-items: center; color: var(--m-accent-2); }
 .cell--add { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border: 1.5px dashed var(--theme-border-control); background: transparent; color: var(--theme-text-muted); font-size: 11px; font-weight: 600; }
 .cell--add:active { background: var(--theme-control); }

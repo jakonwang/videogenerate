@@ -14,6 +14,7 @@ import { fileBlob } from '@/lib/files'
 import { downloadBlob } from '@/lib/platform'
 import { errorMessage } from '@/lib/session'
 import { toast } from '@/lib/toast'
+import { askConfirm, askText } from '@desktop-src/lib/askUser'
 
 const router = useRouter()
 const projects = useCloneProjects()
@@ -84,7 +85,7 @@ watch([stat, group, query, pageSize], () => { page.value = 1 })
 
 /* ---------------------------------------------------------------- 分组 */
 async function createGroup() {
-  const name = window.prompt('新分组名称')?.trim()
+  const name = (await askText('新分组名称'))?.trim()
   if (!name) return
   await saveCloneGroups([...groupNames.value, name])
   group.value = name
@@ -116,7 +117,7 @@ async function exportFinals(list = exportable.value) {
   }
 }
 async function remove(ids: string[]) {
-  if (!ids.length || !window.confirm(`删除 ${ids.length} 个复刻任务？删除后不能恢复。`)) return
+  if (!ids.length || !(await askConfirm(`删除 ${ids.length} 个复刻任务？删除后不能恢复。`, { danger: true, ok: '删除' }))) return
   for (const id of ids) await removeProject(id)
   selected.value = selected.value.filter((id) => !ids.includes(id))
   toast('已删除')
@@ -124,7 +125,7 @@ async function remove(ids: string[]) {
 const menuFor = ref('')
 async function rename(p: CloneProjectItem) {
   menuFor.value = ''
-  const name = window.prompt('任务名称', p.name)?.trim()
+  const name = (await askText('任务名称', p.name))?.trim()
   if (name && name !== p.name) await updateProjectMeta(p.id, { name })
 }
 const moveMenu = ref(false)

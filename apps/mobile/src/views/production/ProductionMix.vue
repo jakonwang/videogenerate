@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { isWeb } from '@/lib/platform'
+import { desktopPages } from '@/lib/layout'
 /**
  * AI 混剪工作台（网页版，对应电脑端 ProductionMixStudioView）。
  * 方案在网页上用和电脑端同一套逻辑生成；成片交给电脑（完整：配音、字幕、包装模板）或云端（简版）。
@@ -159,7 +159,7 @@ async function render(runner: 'desktop' | 'cloud') {
 </script>
 
 <template>
-  <PageHeader title="AI 混剪工作台" :back="isWeb ? undefined : '/production'" description="按爆款公式从素材池挑选真实镜头，配上钩子标题和口播字幕，每条视频的开头、镜头和文案都不同。">
+  <PageHeader title="AI 混剪工作台" :back="desktopPages ? undefined : '/production'" description="按爆款公式从素材池挑选真实镜头，配上钩子标题和口播字幕，每条视频的开头、镜头和文案都不同。">
     <template #actions>
       <button class="vg-btn" type="button" @click="router.push({ path: '/production/mix/insights', query: { productId: form.productId } })"><BarChart3 :size="15" /> 混剪数据洞察</button>
       <button class="vg-btn" type="button" @click="router.push({ path: '/production/pool', query: { productId: form.productId } })"><Layers :size="15" /> 混剪素材池</button>
@@ -373,7 +373,7 @@ async function render(runner: 'desktop' | 'cloud') {
 .mix-shot__img :deep(img) { width: 100%; height: 100%; object-fit: cover; }
 .mix-shot figcaption { display: flex; flex-direction: column; font-size: 10px; line-height: 1.3; color: var(--theme-text-muted); margin-top: 3px; }
 .mix-shot figcaption span:first-child { color: var(--theme-text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mix-shot__ai { position: absolute; top: 4px; left: 4px; padding: 0 4px; border-radius: 4px; font-size: 9px; font-weight: 700; background: var(--theme-solid-blue); color: #fff; }
+.mix-shot__ai { position: absolute; top: 4px; left: 4px; padding: 0 4px; border-radius: 4px; font-size: 9px; font-weight: 700; background: rgba(0, 0, 0, .62); color: #fff; }
 .mix-draft__warn { margin: 0; font-size: 12px; color: var(--vg-amber); }
 @media (max-width: 1100px) {
   .mix__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

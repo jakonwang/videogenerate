@@ -223,7 +223,7 @@ const empty = computed(() => !chat.value?.messages.length)
 .suggest { display: flex; flex-direction: column; gap: 8px; width: 100%; margin-top: 14px; }
 .suggest button { padding: 12px 14px; border: 1px solid var(--theme-border); border-radius: 12px; background: var(--theme-panel); color: var(--theme-text-secondary); font-size: 13px; text-align: left; }
 .bubble { max-width: 86%; padding: 10px 14px; border-radius: 16px; font-size: 14px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; }
-.bubble--me { align-self: flex-end; border-bottom-right-radius: 4px; background: linear-gradient(135deg, var(--m-accent), var(--m-accent-2)); color: #04201c; }
+.bubble--me { align-self: flex-end; border-bottom-right-radius: 4px; background: var(--km-brand); color: var(--km-ink); }
 .bubble--ai { align-self: flex-start; border-bottom-left-radius: 4px; background: var(--theme-panel); border: 1px solid var(--theme-border); }
 .thinking { display: inline-flex; align-items: center; gap: 8px; color: var(--theme-text-muted); }
 .plan { align-self: stretch; padding: 14px; border-color: var(--m-accent-line); }
@@ -232,7 +232,7 @@ const empty = computed(() => !chat.value?.messages.length)
 .plan__steps { display: flex; flex-direction: column; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
 .plan__steps li { display: flex; align-items: center; gap: 10px; font-size: 13px; }
 .plan__icon { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--theme-control); color: var(--theme-text-muted); }
-.is-done .plan__icon { background: var(--m-accent); color: #04201c; }
+.is-done .plan__icon { background: var(--m-accent); color: var(--km-ink); }
 .is-running .plan__icon { color: var(--m-blue); }
 .is-failed .plan__icon { color: var(--m-red); background: color-mix(in srgb, var(--m-red) 12%, transparent); }
 .is-skipped { opacity: .5; }
@@ -243,7 +243,7 @@ const empty = computed(() => !chat.value?.messages.length)
 .composer { position: fixed; inset: auto 0 0; z-index: 20; display: flex; align-items: flex-end; gap: 6px; padding: 10px 10px calc(10px + var(--m-safe-bottom)); background: color-mix(in srgb, var(--theme-root) 92%, transparent); backdrop-filter: blur(14px); border-top: 1px solid var(--theme-border); }
 .composer textarea { flex: 1; min-height: 44px; max-height: 120px; padding: 11px 14px; border: 1px solid var(--theme-border-control); border-radius: 14px; background: var(--theme-input); color: var(--theme-text); font-size: 15px; resize: none; outline: none; }
 .composer textarea:focus { border-color: var(--m-accent); }
-.send { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 14px; background: linear-gradient(135deg, var(--m-accent), var(--m-accent-2)); color: #04201c; }
+.send { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 14px; background: var(--km-brand); color: var(--km-ink); }
 .send:disabled { opacity: .4; }
 .sheet-backdrop { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; background: var(--theme-overlay); }
 .sheet { width: 100%; max-height: 78vh; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 8px var(--m-gutter) calc(16px + var(--m-safe-bottom)); border-radius: 22px 22px 0 0; background: var(--theme-panel); }

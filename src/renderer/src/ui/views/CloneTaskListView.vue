@@ -1925,4 +1925,15 @@ onBeforeUnmount(() => {
   .ctl-assets, .ctl-updated, .ctl-table__head > span:nth-child(5), .ctl-table__head > span:nth-child(6) { display: none; }
   .ctl-search { width: 180px; }
 }
+/* 手机（网页版和手机 App 用的是同一个页面）：工具栏分两行，任务行改成上下排 */
+@media (max-width: 767px) {
+  .ctl-toolbar { flex-wrap: wrap; gap: 8px; padding: 0 12px 10px; }
+  .ctl-tabs { flex: 1 0 100%; min-height: 44px; overflow-x: auto; }
+  .ctl-toolbar__tools { flex: 1 0 100%; }
+  .ctl-search { flex: 1; width: auto; min-width: 0; }
+  .ctl-table__head { display: none; }
+  .ctl-row.ctl-grid-cols { grid-template-columns: 28px minmax(0, 1fr) auto; height: auto; row-gap: 8px; padding-block: 12px; }
+  .ctl-row > :nth-child(1), .ctl-row > :nth-child(2), .ctl-row > :last-child { grid-row: 1; }
+  .ctl-row > :nth-child(3), .ctl-row > :nth-child(4) { grid-column: 2 / -1; }
+}
 </style>

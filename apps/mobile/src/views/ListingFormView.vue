@@ -20,6 +20,7 @@ import { useInWebShell } from '@/lib/layout'
 import WebStep from '@/components/web/WebStep.vue'
 import WebResults from '@/components/web/WebResults.vue'
 import { FileText, Image as ImageIcon } from 'lucide-vue-next'
+import { askConfirm } from '@desktop-src/lib/askUser'
 const inWebShell = useInWebShell()
 
 const route = useRoute()
@@ -100,7 +101,7 @@ async function copy(text: string, label: string) {
 }
 
 async function remove() {
-  if (!window.confirm('删除这条上架文案？')) return
+  if (!(await askConfirm('删除这条上架文案？', { danger: true, ok: '删除' }))) return
   await deleteRecord(SYNC_COLLECTIONS.listings, id)
   router.back()
 }

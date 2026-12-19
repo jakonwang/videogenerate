@@ -12,6 +12,7 @@ import { relativeTime } from '@/lib/library'
 import { muse, MUSE_STATUS, museFileId, publishMuseFile, type MuseAccountSummary, type MuseJob, type MuseQueue } from '@/lib/muse'
 import { errorMessage } from '@/lib/session'
 import { toast } from '@/lib/toast'
+import { askConfirm } from '@desktop-src/lib/askUser'
 
 const MAX_IMAGES = 10
 const accounts = ref<MuseAccountSummary[]>([])
@@ -98,10 +99,10 @@ async function onFiles(event: Event) {
 
 const pausedNote = () => (queue.value?.paused ? '队列已暂停，加入后要点「继续」才开始。' : '')
 
-function create() {
+async function create() {
   const total = images.value.length
   const cost = productId.value ? `会先换图 ${total} 次（产生图片模型费用），你确认后才发给 Muse。` : `会发送 ${total} 次并消耗 Muse 额度。`
-  if (!window.confirm(`加入 ${total} 条任务？${cost}${pausedNote()}`)) return
+  if (!(await askConfirm(`加入 ${total} 条任务？${cost}${pausedNote()}`))) return
   void act(async () => {
     try {
       await muse.create({
@@ -122,17 +123,17 @@ function create() {
   }, '已加入，由电脑执行')
 }
 
-function approve(job: MuseJob) {
-  if (window.confirm(`通过后会发给 Muse 生成 1 条视频，消耗 Muse 额度。${queue.value?.paused ? '队列已暂停，要点「继续」才开始。' : ''}`)) void act(() => muse.approve([job.id]), '已通过')
+async function approve(job: MuseJob) {
+  if ((await askConfirm(`通过后会发给 Muse 生成 1 条视频，消耗 Muse 额度。${queue.value?.paused ? '队列已暂停，要点「继续」才开始。' : ''}`))) void act(() => muse.approve([job.id]), '已通过')
 }
-function redo(job: MuseJob) {
-  if (window.confirm('重新换图会产生图片模型费用，确定？')) void act(() => muse.redo(job.id))
+async function redo(job: MuseJob) {
+  if ((await askConfirm('重新换图会产生图片模型费用，确定？'))) void act(() => muse.redo(job.id))
 }
-function retry(job: MuseJob) {
-  if (window.confirm(job.image && !job.preparedImagePath ? '会重新换图，产生图片模型费用。确定？' : '会重新发送 1 次，消耗 Muse 额度。确定？')) void act(() => muse.retry(job.id))
+async function retry(job: MuseJob) {
+  if ((await askConfirm(job.image && !job.preparedImagePath ? '会重新换图，产生图片模型费用。确定？' : '会重新发送 1 次，消耗 Muse 额度。确定？'))) void act(() => muse.retry(job.id))
 }
-function resume() {
-  if (window.confirm(`会处理等待中的 ${waiting.value} 条，消耗 Muse 额度；需要换图的会先产生图片费用。`)) void act(() => muse.setPaused(false))
+async function resume() {
+  if ((await askConfirm(`会处理等待中的 ${waiting.value} 条，消耗 Muse 额度；需要换图的会先产生图片费用。`))) void act(() => muse.setPaused(false))
 }
 async function play(job: MuseJob) {
   playing.value = job.id

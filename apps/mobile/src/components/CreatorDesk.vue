@@ -193,27 +193,27 @@ const TOOL_ICON: Record<string, string> = { creator_samples: '样', creator_invi
 
 <style scoped>
 .cd { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
-.cd__off { display: flex; align-items: center; gap: 6px; padding: 9px 12px; border-radius: 12px; background: color-mix(in srgb, var(--m-amber, #f59e0b) 12%, transparent); color: var(--m-amber, #f59e0b); font-size: 12.5px; }
+.cd__off { display: flex; align-items: center; gap: 6px; padding: 9px 12px; border-radius: 12px; background: color-mix(in srgb, var(--m-amber) 12%, transparent); color: var(--m-amber); font-size: 12.5px; }
 .cd__shops { display: flex; gap: 6px; overflow-x: auto; }
 .cd__shops button { flex: none; height: 30px; padding: 0 12px; border: 1px solid var(--theme-border); border-radius: 15px; background: var(--theme-panel); color: var(--theme-text-muted); font-size: 12.5px; }
-.cd__shops button.is-active { border-color: var(--m-accent, #12cfa1); color: var(--theme-text); }
+.cd__shops button.is-active { border-color: var(--m-accent); color: var(--theme-text); }
 .cd__k3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .cd__k3 > div { display: flex; flex-direction: column; gap: 4px; padding: 12px; border: 1px solid var(--theme-border); border-radius: 12px; background: var(--theme-panel); }
 .cd__k3 small { font-size: 11.5px; color: var(--theme-text-muted); }
 .cd__k3 b { font-size: 20px; font-variant-numeric: tabular-nums; }
-.cd__k3 .warn b { color: var(--m-amber, #f59e0b); }
+.cd__k3 .warn b { color: var(--m-amber); }
 .cd__card { padding: 4px 0; }
 .cd__hd { display: flex; align-items: center; gap: 6px; padding: 10px 14px 6px; font-size: 13.5px; font-weight: 700; }
-.cd__hd svg { color: var(--m-accent, #12cfa1); }
+.cd__hd svg { color: var(--m-accent); }
 .cd__hd small { margin-left: auto; font-size: 12px; font-weight: 400; color: var(--theme-text-muted); }
 .cd__item { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 10px; align-items: center; width: 100%; padding: 10px 14px; border: 0; border-top: 1px solid var(--theme-border); background: none; color: inherit; text-align: left; }
 .cd__item b { display: block; overflow: hidden; font-size: 13.5px; white-space: nowrap; text-overflow: ellipsis; }
 .cd__item small { display: -webkit-box; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: 12px; color: var(--theme-text-muted); }
-.cd__pic { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: color-mix(in srgb, var(--m-accent, #12cfa1) 15%, transparent); color: var(--m-accent, #12cfa1); font-size: 13px; font-weight: 800; }
+.cd__pic { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: color-mix(in srgb, var(--m-accent) 15%, transparent); color: var(--m-accent); font-size: 13px; font-weight: 800; }
 .cd__btns { display: flex; gap: 6px; }
-.cd__queued { display: inline-flex; align-items: center; gap: 3px; font-size: 11.5px; color: var(--m-amber, #f59e0b); }
+.cd__queued { display: inline-flex; align-items: center; gap: 3px; font-size: 11.5px; color: var(--m-amber); }
 .cd__row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 14px 12px; border: 0; background: none; color: var(--theme-text-muted); font-size: 12.5px; text-align: left; }
-.cd__row b { flex: none; margin-left: auto; color: var(--m-accent, #12cfa1); }
+.cd__row b { flex: none; margin-left: auto; color: var(--m-accent); }
 .cd__av { display: grid; place-items: center; width: 34px; height: 34px; overflow: hidden; border-radius: 50%; background: var(--theme-control-hover); font-size: 13px; font-weight: 700; }
 .cd__av.is-lg { width: 46px; height: 46px; }
 .cd__av img { width: 100%; height: 100%; object-fit: cover; }
@@ -228,7 +228,7 @@ const TOOL_ICON: Record<string, string> = { creator_samples: '样', creator_invi
 .cd__top b { display: block; font-size: 15px; }
 .cd__top small { font-size: 12.5px; color: var(--theme-text-muted); }
 .cd__top em { font-style: normal; }
-.cd__top em.bad { color: var(--m-amber, #f59e0b); }
+.cd__top em.bad { color: var(--m-amber); }
 .cd__prod { display: flex; gap: 10px; align-items: center; padding: 10px; border: 1px solid var(--theme-border); border-radius: 12px; }
 .cd__prod img { width: 52px; height: 52px; border-radius: 8px; object-fit: cover; }
 .cd__prod b { display: block; font-size: 13px; }
@@ -236,10 +236,10 @@ const TOOL_ICON: Record<string, string> = { creator_samples: '样', creator_invi
 .cd__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .cd__grid > div { display: flex; flex-direction: column; gap: 3px; padding: 10px; border: 1px solid var(--theme-border); border-radius: 10px; font-size: 12px; color: var(--theme-text-muted); }
 .cd__grid b { font-size: 16px; color: var(--theme-text); font-variant-numeric: tabular-nums; }
-.cd__grid b.bad, .cd__why.reject { color: var(--m-red, #ef4444); }
+.cd__grid b.bad, .cd__why.reject { color: var(--m-red); }
 .cd__why { display: flex; gap: 6px; padding: 10px 12px; border-radius: 10px; background: var(--theme-panel); font-size: 12.5px; line-height: 1.5; }
 .cd__why svg { flex: none; margin-top: 2px; }
-.cd__why.approve { color: var(--m-accent, #12cfa1); }
+.cd__why.approve { color: var(--m-accent); }
 .cd__two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .cd__two .m-btn, .cd__send { height: 44px; }
 .cd__next { margin: 0; text-align: center; font-size: 11.5px; color: var(--theme-text-muted); }

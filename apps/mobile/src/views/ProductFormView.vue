@@ -25,6 +25,7 @@ import { errorMessage } from '@/lib/session'
 import { watch } from 'vue'
 import { useCloneProjects } from '@/lib/clone'
 import { usePublishRecords } from '@/lib/publish'
+import { askConfirm, askText } from '@desktop-src/lib/askUser'
 const detailTab = ref<'space' | 'info'>('space')
 const productContent = useGenerations((item) => item.productId === String(route.params.id) && item.status !== 'failed')
 const productClones = computed(() => useCloneProjectsList.value.filter((p) => p.productId === String(route.params.id)))
@@ -102,7 +103,7 @@ async function saveMemory() {
 
 /* 绑定店铺商品（TikTok 商品 ID） */
 async function bindShop() {
-  const value = window.prompt('TikTok 店铺商品 ID（多个用逗号或空格分隔）', (form.tiktokProductIds ?? []).join(', '))
+  const value = (await askText('TikTok 店铺商品 ID（多个用逗号或空格分隔）', (form.tiktokProductIds ?? []).join(', '), { allowEmpty: true }))
   if (value === null) return
   form.tiktokProductIds = value.split(/[\s,，]+/).map((v) => v.trim()).filter(Boolean)
   tiktokIds.value = form.tiktokProductIds.join('\n')
@@ -179,7 +180,7 @@ async function save() {
 }
 
 async function remove() {
-  if (!window.confirm(`删除商品「${form.name}」？电脑端也会同步删除。`)) return
+  if (!(await askConfirm(`删除商品「${form.name}」？电脑端也会同步删除。`, { danger: true, ok: '删除' }))) return
   await deleteRecord(SYNC_COLLECTIONS.products, id)
   toast('已删除')
   router.back()

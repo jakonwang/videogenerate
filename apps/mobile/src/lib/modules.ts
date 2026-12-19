@@ -1,4 +1,4 @@
-import { isWeb } from './platform'
+import { desktopPages } from './layout'
 import type { Component } from 'vue'
 import { BarChart3, Boxes, Building2, Captions, Clapperboard, Copy, Download, Droplets, Film, FolderOpen, ImagePlus, Images, Inbox, LayoutGrid, LayoutTemplate, ListChecks, Megaphone, PackageSearch, Replace, Rocket, ScanSearch, Scissors, Send, Shirt, Sparkles, Stamp, Users, Wand2, Zap } from 'lucide-vue-next'
 
@@ -18,18 +18,18 @@ export type MobileModule = {
 
 export const MODULES: MobileModule[] = [
   { key: 'research', name: '选品', description: '在手机上直接搜索抖音商品，按销量采集', icon: ScanSearch, group: 'research', phase: 1, route: '/research' },
-  { key: 'products', name: '我的款式', description: '商品图片和资料，与电脑端同步', icon: Boxes, group: 'library', phase: 1, route: isWeb ? '/products' : '/library?tab=products' },
+  { key: 'products', name: '我的款式', description: '商品图片和资料，与电脑端同步', icon: Boxes, group: 'library', phase: 1, route: desktopPages ? '/products' : '/library?tab=products' },
   { key: 'assets', name: '素材库', description: '自己上传的视频、图片、音乐，按文件夹整理，做视频时直接选', icon: FolderOpen, group: 'library', phase: 2, route: '/assets' },
   { key: 'works', name: '作品库', description: '所有生成的图片和视频，存相册、分享、加到商品', icon: LayoutGrid, group: 'library', phase: 2, route: '/works' },
   { key: 'tasks', name: '任务中心', description: '正在跑和失败的任务汇总', icon: ListChecks, group: 'library', phase: 2, route: '/tasks' },
-  { key: 'models', name: '模特库', description: '模特形象资料，与电脑端同步', icon: Users, group: 'library', phase: 1, route: isWeb ? '/models' : '/library?tab=models' },
+  { key: 'models', name: '模特库', description: '模特形象资料，与电脑端同步', icon: Users, group: 'library', phase: 1, route: desktopPages ? '/models' : '/library?tab=models' },
 
-  ...(isWeb ? [] : [{ key: 'launch', name: '一键上新', description: '放白底图，自动出商品图、详情长图、各国标题和视频', icon: Zap, group: 'create' as const, phase: 2 as const, route: '/launch' }]),
+  ...(desktopPages ? [] : [{ key: 'launch', name: '一键上新', description: '放白底图，自动出商品图、详情长图、各国标题和视频', icon: Zap, group: 'create' as const, phase: 2 as const, route: '/launch' }]),
   { key: 'clone', name: '复刻', description: '对标视频拆解，AI 生成同款', icon: Copy, group: 'create', phase: 2, route: '/clone' },
   { key: 'producer', name: 'AI 制片人', description: '一句话安排整条生产线', icon: Wand2, group: 'create', phase: 2, route: '/producer' },
   { key: 'product-images', name: '商品图素材', description: 'AI 生成商品主图、上身图、特写', icon: ImagePlus, group: 'create', phase: 2, route: '/product-images' },
-  ...(isWeb ? [] : [{ key: 'frame-scene', name: '拆图换景', description: '视频拆成图片，给商品图换场景（人物和商品不动）', icon: Images, group: 'create' as const, phase: 2 as const, route: '/frame-scene' }]),
-  { key: 'garment-studio', name: '智能修图', description: '生成模特图、换模特、换场景、换商品', icon: Shirt, group: 'create', phase: 2, route: isWeb ? '/garment-studio' : '/scene-swap' },
+  ...(desktopPages ? [] : [{ key: 'frame-scene', name: '拆图换景', description: '视频拆成图片，给商品图换场景（人物和商品不动）', icon: Images, group: 'create' as const, phase: 2 as const, route: '/frame-scene' }]),
+  { key: 'garment-studio', name: '智能修图', description: '生成模特图、换模特、换场景、换商品', icon: Shirt, group: 'create', phase: 2, route: desktopPages ? '/garment-studio' : '/scene-swap' },
   { key: 'product-replace', name: '商品替换', description: '把场景图里的商品换成我的商品', icon: Replace, group: 'create', phase: 2, route: '/product-replace' },
   { key: 'product-watermark', name: '商品图水印', description: '透明 PNG 模板批量盖到商品图上', icon: Stamp, group: 'create', phase: 2, route: '/product-watermark' },
   { key: 'live-photo', name: '图生视频', description: '商品图生成视频', icon: Sparkles, group: 'create', phase: 2, route: '/image-to-video' },
@@ -44,12 +44,12 @@ export const MODULES: MobileModule[] = [
   { key: 'download', name: '链接下载', description: '粘贴分享链接，下载无水印视频', icon: Download, group: 'create', phase: 3, route: '/tools/download' },
 
   { key: 'publish', name: '视频发布', description: '打开 TikTok / 抖音发布页，或保存视频', icon: Send, group: 'sell', phase: 4, route: '/publish' },
-  { key: 'insights', name: '经营数据', description: '生产线产出、通过率和发布复盘', icon: BarChart3, group: 'sell', phase: 4, route: isWeb ? '/insights' : '/business?tab=insights' },
+  { key: 'insights', name: '经营数据', description: '生产线产出、通过率和发布复盘', icon: BarChart3, group: 'sell', phase: 4, route: desktopPages ? '/insights' : '/business?tab=insights' },
   { key: 'gmv-max', name: 'GMV Max', description: '投放诊断、调价审批、素材与利润（电脑端执行）', icon: Rocket, group: 'sell', phase: 4, route: '/gmv' },
   { key: 'creative-studio', name: 'tk创意室', description: '场景图换上商品出短视频，电脑用 TikTok 创意账号代跑', icon: Megaphone, group: 'sell', phase: 4, route: '/creative' },
   { key: 'creator-hub', name: '达人中心', description: '达人带货、样品履约待办', icon: PackageSearch, group: 'sell', phase: 4, route: '/creators' },
-  { key: 'shops', name: '店铺', description: '每个店铺每天的经营、利润和要处理的事', icon: Building2, group: 'sell', phase: 4, route: isWeb ? '/shops' : '/business?tab=shops' },
-  { key: 'sales', name: '销售与库存', description: '统一 SKU 的销量、库存预警和爆款', icon: Boxes, group: 'sell', phase: 4, route: isWeb ? '/sales' : '/business?tab=shops' },
+  { key: 'shops', name: '店铺', description: '每个店铺每天的经营、利润和要处理的事', icon: Building2, group: 'sell', phase: 4, route: desktopPages ? '/shops' : '/business?tab=shops' },
+  { key: 'sales', name: '销售与库存', description: '统一 SKU 的销量、库存预警和爆款', icon: Boxes, group: 'sell', phase: 4, route: desktopPages ? '/sales' : '/business?tab=shops' },
 ]
 
 export const PHASE_LABEL: Record<MobileModule['phase'], string> = {

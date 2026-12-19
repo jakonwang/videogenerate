@@ -17,6 +17,7 @@ const TEXT: Record<string, { confirm: string; input: string; ok: string; cancel:
 const text = computed(() => TEXT[String(i18n.global.locale.value)] ?? TEXT['zh-CN']!)
 const dialog = computed(() => askState.dialogs[0] ?? null)
 const value = ref('')
+const blocked = computed(() => dialog.value?.kind === 'text' && !dialog.value.allowEmpty && !value.value.trim())
 const root = ref<HTMLElement | null>(null)
 const TOAST_ICONS = { info: Info, success: CheckCircle2, warning: AlertTriangle, error: CircleAlert }
 let before: HTMLElement | null = null
@@ -32,7 +33,7 @@ watch(dialog, async (next, previous) => {
 }, { immediate: true })
 
 function submit() {
-  if (!dialog.value || (dialog.value.kind === 'text' && !value.value.trim())) return
+  if (!dialog.value || blocked.value) return
   dialog.value.resolve(value.value)
 }
 const cancel = () => dialog.value?.resolve(null)
@@ -67,7 +68,7 @@ function onKeydown(event: KeyboardEvent) {
       <footer class="vg-dialog__foot">
         <div class="vg-dialog__foot-actions">
           <button type="button" class="vg-btn" :data-autofocus="dialog.danger ? '' : undefined" @click="cancel">{{ text.cancel }}</button>
-          <button type="submit" class="vg-btn" :class="dialog.danger ? 'vg-btn--danger' : 'vg-btn--primary'" :data-autofocus="dialog.danger || dialog.kind === 'text' ? undefined : ''" :disabled="dialog.kind === 'text' && !value.trim()">{{ dialog.ok || text.ok }}</button>
+          <button type="submit" class="vg-btn" :class="dialog.danger ? 'vg-btn--danger' : 'vg-btn--primary'" :data-autofocus="dialog.danger || dialog.kind === 'text' ? undefined : ''" :disabled="blocked">{{ dialog.ok || text.ok }}</button>
         </div>
       </footer>
     </form>

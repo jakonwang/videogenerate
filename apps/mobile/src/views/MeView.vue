@@ -20,6 +20,7 @@ import { Sparkles } from 'lucide-vue-next'
 import WebAutomationSettings from '@/components/web/WebAutomationSettings.vue'
 import BrandMemoryForm from '@/components/BrandMemoryForm.vue'
 import { APP_THEMES, applyTheme, currentTheme, type AppTheme } from '@/lib/theme'
+import { askConfirm } from '@desktop-src/lib/askUser'
 const settingsSection = ref<'appearance' | 'platforms' | 'capabilities' | 'ai' | 'brand' | 'automation' | 'account' | 'storage' | 'qiniu' | 'about'>('appearance')
 const theme = ref<AppTheme>(currentTheme())
 function setTheme(value: AppTheme) {
@@ -94,7 +95,7 @@ async function clearCache() {
 }
 
 async function logout() {
-  if (!window.confirm('退出登录？本机数据会保留，下次登录同一账号可继续使用。')) return
+  if (!(await askConfirm('退出登录？本机数据会保留，下次登录同一账号可继续使用。', { ok: '退出登录' }))) return
   await signOut()
   router.replace('/login')
 }
@@ -225,6 +226,16 @@ async function logout() {
     </section>
 
     <section class="m-section">
+      <div class="m-section__head"><h2 class="m-section__title">皮肤</h2></div>
+      <div class="st-themes st-themes--phone">
+        <button v-for="item in APP_THEMES" :key="item.key" type="button" class="st-theme" :class="[`st-theme--${item.key}`, { 'is-active': theme === item.key }]" :aria-pressed="theme === item.key" @click="setTheme(item.key)">
+          <span class="st-theme__preview"><i /><i /><b /></span>
+          <span class="st-theme__label">{{ item.label }} <Check v-if="theme === item.key" :size="14" /></span>
+        </button>
+      </div>
+    </section>
+
+    <section class="m-section">
       <div class="m-card m-list">
         <div class="m-row">
           <Server :size="20" class="m-muted" />
@@ -261,11 +272,11 @@ async function logout() {
 
 <style scoped>
 .profile { display: flex; align-items: center; gap: 14px; padding: 18px; }
-.profile__avatar { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; background: linear-gradient(135deg, var(--m-accent), var(--m-accent-2)); color: #04201c; font-size: 22px; font-weight: 800; }
+.profile__avatar { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; background: var(--km-brand); color: var(--km-ink); font-size: 22px; font-weight: 800; }
 .profile__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .profile__main strong { font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .profile__main span { color: var(--theme-text-muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bar { display: block; height: 4px; margin-top: 8px; border-radius: 999px; background: var(--theme-control-hover); overflow: hidden; }
-.bar span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--m-accent), var(--m-accent-2)); }
+.bar span { display: block; height: 100%; border-radius: inherit; background: var(--km-brand); }
 .version { margin: 20px 0 0; color: var(--theme-text-muted); font-size: 12px; text-align: center; }
 </style>

@@ -4,6 +4,7 @@ import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { AlertTriangle, BarChart3, Clapperboard, Film, FolderKanban, LayoutTemplate, ListChecks, Loader, Monitor, PlayCircle, PlusCircle, Shuffle, Sparkles } from 'lucide-vue-next'
 import PageHeader from '@/components/PageHeader.vue'
+import { desktopPages } from '@/lib/layout'
 import { relativeTime } from '@/lib/library'
 import { useDesktopOnline, useOrders } from '@/lib/production'
 import { useTemplates } from '@/lib/templates'
@@ -28,7 +29,7 @@ const entries = computed(() => [
 </script>
 
 <template>
-  <PageHeader title="批量混剪" :icon="Clapperboard" description="用商品素材和模板批量剪辑出视频，统一管理任务与模板。">
+  <PageHeader title="批量混剪" :back="desktopPages ? undefined : '/create'" :icon="Clapperboard" description="用商品素材和模板批量剪辑出视频，统一管理任务与模板。">
     <template #actions>
       <button class="vg-btn" type="button" @click="router.push('/production/mix/insights')"><BarChart3 :size="15" /> 混剪数据洞察</button>
       <button class="vg-btn" type="button" @click="router.push('/tools/mix')"><Shuffle :size="15" /> 旧版模板随机混剪</button>

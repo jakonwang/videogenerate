@@ -1,3 +1,6 @@
+import { Capacitor } from '@capacitor/core'
+import { StatusBar, Style } from '@capacitor/status-bar'
+
 /** App themes shared with the desktop (themes.css: html[data-app-theme=…]). Stored per browser. */
 export type AppTheme = 'dark-teal' | 'light-teal' | 'light-blue' | 'light-violet' | 'light-orange' | 'mono'
 export const APP_THEMES: Array<{ key: AppTheme; label: string }> = [
@@ -30,6 +33,8 @@ export function applyTheme(theme: AppTheme = currentTheme()) {
   else delete root.appAccent
   if (theme === 'dark-teal') delete root.appFlat
   else root.appFlat = ''
+  // 手机状态栏的时间、电量：深色主题用浅色字，浅色主题用深色字
+  if (Capacitor.isNativePlatform()) void StatusBar.setStyle({ style: theme === 'dark-teal' ? Style.Dark : Style.Light }).catch(() => undefined)
   try {
     localStorage.setItem(KEY, theme)
   } catch {

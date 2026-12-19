@@ -175,7 +175,7 @@ async function submit() {
 .login { position: relative; display: flex; flex-direction: column; justify-content: center; min-height: 100vh; padding: calc(var(--m-safe-top) + 32px) 24px calc(var(--m-safe-bottom) + 32px); overflow: hidden; }
 .login__glow { position: absolute; top: -160px; left: 50%; width: 520px; height: 420px; transform: translateX(-50%); background: radial-gradient(closest-side, color-mix(in srgb, var(--m-accent) 26%, transparent), transparent); pointer-events: none; }
 .login__brand { position: relative; display: flex; flex-direction: column; align-items: center; margin-bottom: 28px; text-align: center; }
-.login__logo { width: 72px; height: 72px; padding: 14px; border-radius: 22px; background: var(--theme-panel); border: 1px solid var(--theme-border); box-shadow: 0 16px 40px rgba(0, 0, 0, .35); }
+.login__logo { width: 72px; height: 72px; padding: 14px; border-radius: 22px; background: var(--theme-panel); border: 1px solid var(--theme-border); }
 .login__brand h1 { margin: 18px 0 4px; font-size: 28px; font-weight: 800; letter-spacing: .01em; }
 .login__brand p { margin: 0; color: var(--theme-text-muted); font-size: 14px; }
 .login__card { position: relative; padding: 22px 18px 18px; }

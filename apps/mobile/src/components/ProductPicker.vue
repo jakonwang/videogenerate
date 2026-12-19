@@ -64,7 +64,7 @@ const filtered = computed(() => {
 .thumb { flex: none; width: 48px; height: 48px; border-radius: 10px; overflow: hidden; }
 .empty { padding: 24px; text-align: center; font-size: 13px; }
 .sheet__foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 10px; border-top: 1px solid var(--theme-border); font-size: 13px; }
-.pick-mark { flex: none; display: grid; place-items: center; width: 22px; height: 22px; margin-left: auto; border: 1.5px solid var(--theme-border); border-radius: 6px; color: var(--theme-on-accent, #fff); }
+.pick-mark { flex: none; display: grid; place-items: center; width: 22px; height: 22px; margin-left: auto; border: 1.5px solid var(--theme-border); border-radius: 6px; color: var(--km-ink); }
 .is-picked .pick-mark { border-color: var(--vg-accent, var(--theme-accent)); background: var(--vg-accent, var(--theme-accent)); }
 @keyframes fade { from { opacity: 0; } }
 @keyframes up { from { transform: translateY(40px); opacity: .6; } }

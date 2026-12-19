@@ -19,6 +19,7 @@ import { downloadBlob } from '@/lib/platform'
 import { useInWebShell } from '@/lib/layout'
 import WebStep from '@/components/web/WebStep.vue'
 import WebResults from '@/components/web/WebResults.vue'
+import { askConfirm } from '@desktop-src/lib/askUser'
 const inWebShell = useInWebShell()
 
 /** 商品图水印：选一个透明 PNG 模板，批量盖到商品图上（手机本地处理，不消耗 AI 额度） */
@@ -60,7 +61,7 @@ async function saveCurrentTemplate() {
 }
 async function deleteSavedTemplate() {
   const row = savedTemplates.value.find((t) => t.id === currentSavedId.value)
-  if (!row || !window.confirm(`删除模板「${row.name}」？`)) return
+  if (!row || !(await askConfirm(`删除模板「${row.name}」？`, { danger: true, ok: '删除' }))) return
   await removeWatermarkTemplate(row.id)
 }
 function toggleLibrary(fileId: string) {
@@ -332,7 +333,7 @@ async function start() {
 .cell.is-active { border-color: var(--m-accent); opacity: 1; }
 .cell :deep(img) { width: 100%; height: 100%; object-fit: cover; }
 .cell__check, .cell__remove { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 999px; }
-.cell__check { background: var(--m-accent); color: #04201c; }
+.cell__check { background: var(--m-accent); color: var(--km-ink); }
 .cell__remove { background: rgba(0, 0, 0, 0.6); color: #fff; }
 .inbox { position: relative; }
 .dot { position: absolute; top: 2px; right: 0; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px; background: var(--m-red); color: #fff; font-size: 10px; font-weight: 800; line-height: 16px; }

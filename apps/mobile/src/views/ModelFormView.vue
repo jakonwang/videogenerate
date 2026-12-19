@@ -14,6 +14,7 @@ import { useInWebShell } from '@/lib/layout'
 import WebStep from '@/components/web/WebStep.vue'
 import WebResults from '@/components/web/WebResults.vue'
 import { FileText, UserRound } from 'lucide-vue-next'
+import { askConfirm } from '@desktop-src/lib/askUser'
 const inWebShell = useInWebShell()
 
 const route = useRoute()
@@ -96,7 +97,7 @@ async function save() {
 }
 
 async function remove() {
-  if (!window.confirm(`删除模特「${form.name}」？电脑端也会同步删除。`)) return
+  if (!(await askConfirm(`删除模特「${form.name}」？电脑端也会同步删除。`, { danger: true, ok: '删除' }))) return
   await deleteRecord(SYNC_COLLECTIONS.models, id)
   toast('已删除')
   router.back()

@@ -11,10 +11,11 @@ body.is-web-shell { overflow: hidden; font-size: 13px; }
 
 /* ------------------------------------------------------------ page frame */
 body.is-web-shell .web-head,
-body.is-web-shell .m-page { width: 100%; max-width: 1240px; margin: 0 auto; }
-body.is-web-shell .web-head { padding: 20px 24px 14px; }
+body.is-web-shell .m-page { width: 100%; max-width: none; margin: 0; }
+/* 电脑端规范：页头和内容左右对齐到 --km-gutter（离线页的页头外面多一层 .dm，要写够优先级） */
+html[data-app-theme] body.is-web-shell #app .web-head.web-head { padding: 16px var(--km-gutter) 14px; }
 body.is-web-shell .web-head__back { margin-right: -4px; }
-body.is-web-shell .m-page { min-height: 0; padding: 0 24px 40px; }
+body.is-web-shell .m-page { min-height: 0; padding: 0 var(--km-gutter) 40px; }
 body.is-web-shell .m-page--no-tabs { padding-bottom: 40px; }
 body.is-web-shell .m-header { display: none; }
 
@@ -22,8 +23,8 @@ body.is-web-shell .m-footer-bar {
   position: sticky;
   bottom: 0;
   justify-content: flex-end;
-  margin: 16px -24px -40px;
-  padding: 12px 24px;
+  margin: 16px calc(var(--km-gutter) * -1) -40px;
+  padding: 12px var(--km-gutter);
   background: color-mix(in srgb, var(--theme-shell) 92%, transparent);
   border-top: 1px solid var(--theme-border);
 }
@@ -112,7 +113,7 @@ body.is-web-shell .m-page .sources > * { flex: 0 1 300px; }
 /* The phone "+" button becomes the page's primary action at the top right, like desktop page heads. */
 body.is-web-shell .m-fab {
   top: 66px; bottom: auto !important;
-  right: max(24px, calc((100vw - 224px - 1240px) / 2 + 24px));
+  right: max(24px, var(--km-gutter));
   width: auto; height: 34px; padding: 0 14px; gap: 6px;
   border-radius: 8px; box-shadow: none; font-size: 13px; font-weight: 700;
 }

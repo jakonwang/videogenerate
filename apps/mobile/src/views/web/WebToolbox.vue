@@ -4,7 +4,7 @@ import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ArrowRight, BarChart3, Boxes, Captions, Download, Droplets, Film, PackageSearch, Replace, Rocket, Scissors, Search, Shirt, Stamp, Wrench } from 'lucide-vue-next'
 import PageHeader from '@/components/PageHeader.vue'
-import { isWeb } from '@/lib/platform'
+import { desktopPages } from '@/lib/layout'
 
 const router = useRouter()
 const query = ref('')
@@ -21,7 +21,7 @@ const GROUPS = [
     title: '图片加工',
     tools: [
       { name: '智能修图', desc: '生成模特图、换模特、换商品', icon: Shirt, tone: 'blue', to: '/garment-studio' },
-      ...(isWeb ? [] : [{ name: '商品替换', desc: '把场景图里的商品批量换成你的商品', icon: Replace, tone: 'green', to: '/product-replace' }]),
+      ...(desktopPages ? [] : [{ name: '商品替换', desc: '把场景图里的商品批量换成你的商品', icon: Replace, tone: 'green', to: '/product-replace' }]),
       { name: '商品品牌水印', desc: '商品图裁成正方形并加上品牌水印', icon: Stamp, tone: 'violet', to: '/product-watermark' },
     ],
   },
@@ -46,14 +46,14 @@ const GROUPS = [
 
 const groups = computed(() => {
   const word = query.value.trim().toLowerCase()
-  const base = isWeb ? GROUPS.filter((group) => group.title !== '店铺运营') : GROUPS
+  const base = desktopPages ? GROUPS.filter((group) => group.title !== '店铺运营') : GROUPS
   if (!word) return base
   return base.map((group) => ({ ...group, tools: group.tools.filter((tool) => `${tool.name}${tool.desc}`.toLowerCase().includes(word)) })).filter((group) => group.tools.length)
 })
 </script>
 
 <template>
-  <PageHeader title="工具箱" :description="isWeb ? '找视频、修图、加字幕加水印的小工具，点开即用。' : '素材获取、图片加工、视频后期和店铺运营工具，点开即用。'" :icon="Wrench">
+  <PageHeader title="工具箱" :back="desktopPages ? undefined : '/create'" :description="desktopPages ? '找视频、修图、加字幕加水印的小工具，点开即用。' : '素材获取、图片加工、视频后期和店铺运营工具，点开即用。'" :icon="Wrench">
     <template #actions>
       <label class="vg-search tb-search">
         <Search :size="14" />
@@ -82,7 +82,7 @@ const groups = computed(() => {
 
 <style scoped>
 .tb { display: flex; flex-direction: column; gap: 22px; }
-.tb-search { width: 280px; }
+.tb-search { width: min(280px, 46vw); }
 .tb-group__title { margin: 0 0 12px; font-size: 14px; font-weight: 700; }
 .tb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 12px; }
 .tb-card { --tone: var(--vg-accent); display: flex; align-items: flex-start; gap: 14px; min-width: 0; min-height: 90px; padding: 16px; border: 1px solid var(--theme-border); border-radius: 12px; background: var(--theme-panel); color: var(--theme-text); text-align: left; cursor: pointer; transition: border-color .15s, box-shadow .15s; }

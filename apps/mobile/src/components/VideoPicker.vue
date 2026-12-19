@@ -108,5 +108,5 @@ function toggleMine(fileId: string) {
 .mine__item :deep(img) { width: 100%; height: 100%; object-fit: cover; }
 .mine__group { margin: 4px 2px 0; color: var(--theme-text-secondary); font-size: 13px; }
 .mine__label { position: absolute; left: 4px; right: 4px; bottom: 4px; overflow: hidden; padding: 1px 5px; border-radius: 6px; background: rgba(0, 0, 0, .6); color: #fff; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
-.mine__check { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--m-accent); color: #04201c; }
+.mine__check { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--m-accent); color: var(--km-ink); }
 </style>

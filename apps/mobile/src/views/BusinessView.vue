@@ -224,12 +224,12 @@ const hasSection = computed(() => Boolean(digest.value?.[tab.value]))
 .shop { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
 .shop__head { display: flex; align-items: center; gap: 8px; }
 .shop__head strong { font-size: 16px; flex: 1; }
-.shop__tag { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--vg-red, #ef4444) 15%, transparent); }
+.shop__tag { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--km-danger) 15%, transparent); }
 .shop__findings { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .shop__findings li { display: flex; flex-direction: column; gap: 2px; padding-left: 10px; border-left: 3px solid var(--theme-border); font-size: 13px; line-height: 1.5; }
-.shop__findings li.lvl-bad { border-left-color: var(--vg-red, #ef4444); }
-.shop__findings li.lvl-warn { border-left-color: var(--vg-amber, #f59e0b); }
-.shop__findings li.lvl-good { border-left-color: var(--vg-green, #16a34a); }
+.shop__findings li.lvl-bad { border-left-color: var(--km-danger); }
+.shop__findings li.lvl-warn { border-left-color: var(--km-warning); }
+.shop__findings li.lvl-good { border-left-color: var(--km-success); }
 .shop__findings small { font-size: 12px; }
 .note { margin: 10px 2px 0; line-height: 1.6; }
 .seg { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-bottom: 10px; padding: 4px; border-radius: 14px; background: var(--theme-panel); border: 1px solid var(--theme-border); }
@@ -261,6 +261,6 @@ const hasSection = computed(() => Boolean(digest.value?.[tab.value]))
 .funnel__row { display: grid; grid-template-columns: 64px 1fr 36px; align-items: center; gap: 8px; font-size: 12px; }
 .funnel__row b { text-align: right; font-variant-numeric: tabular-nums; }
 .funnel__bar { height: 8px; border-radius: 999px; background: var(--theme-control-hover); overflow: hidden; }
-.funnel__bar span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--m-accent), var(--m-accent-2)); }
+.funnel__bar span { display: block; height: 100%; border-radius: inherit; background: var(--km-brand); }
 .err { display: block; margin-top: 2px; color: var(--theme-danger-text); font-size: 11px; white-space: normal; }
 </style>

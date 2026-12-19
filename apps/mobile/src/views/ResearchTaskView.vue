@@ -68,5 +68,5 @@ async function addToLibrary(item: ResearchItem) {
 .price { color: var(--m-red); font-size: 15px; }
 .sales { color: var(--m-green); }
 .add { flex: none; display: grid; place-items: center; align-self: center; width: 36px; height: 36px; border: 1px solid var(--m-accent-line); border-radius: 12px; background: var(--m-accent-soft); color: var(--m-accent-2); }
-.add.is-added { border-color: transparent; background: var(--m-accent); color: #04201c; }
+.add.is-added { border-color: transparent; background: var(--m-accent); color: var(--km-ink); }
 </style>

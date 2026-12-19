@@ -9,6 +9,7 @@ import { saveToGallery, shareTo } from '@/lib/publish'
 import { uploadSceneImage } from '@/lib/sceneSwap'
 import { cloud, errorMessage } from '@/lib/session'
 import { toast } from '@/lib/toast'
+import { askConfirm } from '@desktop-src/lib/askUser'
 
 /** AI 修图（手机）：选功能和照片 → 选模特、场景 → 试图 → 跑整批。云端在跑，退出 App 也会继续 */
 type Photo = { key: number; name: string; group: string; view: ProductView; url: string; file: File; fileId?: string; failed?: boolean }
@@ -198,8 +199,8 @@ const actItem = (action: 'redo' | 'accept' | 'reject') =>
     put(await cloud.sceneSwap.item(batch.value!.id, openId.value, action, reasons.value))
     close()
   })
-function removeBatch() {
-  if (!window.confirm('删除这一批？已经存进素材库的图不受影响。')) return
+async function removeBatch() {
+  if (!(await askConfirm('删除这一批？已经存进素材库的图不受影响。', { danger: true, ok: '删除' }))) return
   void guard(async () => {
     const id = batch.value!.id
     await cloud.sceneSwap.remove(id)

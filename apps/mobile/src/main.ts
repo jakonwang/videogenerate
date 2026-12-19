@@ -1,5 +1,5 @@
 import { createApp } from 'vue'
-import { StatusBar, Style } from '@capacitor/status-bar'
+import { StatusBar } from '@capacitor/status-bar'
 import { Capacitor } from '@capacitor/core'
 import './styles/fonts.css'
 import '@design/themes.css'
@@ -19,6 +19,7 @@ import '@design/theme-flat.css'
 // KLIPMILL 设计规范 1.0：和电脑端 main.ts 同样的顺序，最后引入，作为颜色 / 尺寸的唯一来源。电脑端新增全局样式时这里也要加
 import '@design/km-tokens.css'
 import '@design/km-components.css'
+import './styles/phone.css'
 import App from './App.vue'
 import { router } from './router'
 import { installChunkReload } from './lib/chunkReload'
@@ -48,7 +49,6 @@ async function boot() {
   applyTheme()
   if (Capacitor.isNativePlatform()) {
     await StatusBar.setOverlaysWebView({ overlay: true }).catch(() => undefined)
-    await StatusBar.setStyle({ style: Style.Dark }).catch(() => undefined)
   }
   await initSession()
   installFileDrop()

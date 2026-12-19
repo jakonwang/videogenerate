@@ -218,7 +218,7 @@ async function start() {
 .ref { position: relative; flex: none; width: 72px; height: 72px; overflow: hidden; padding: 0; border: 2px solid transparent; border-radius: 12px; background: var(--theme-control-hover); opacity: 0.55; }
 .ref.is-active { border-color: var(--m-accent); opacity: 1; }
 .ref :deep(img) { width: 100%; height: 100%; object-fit: cover; }
-.ref__check { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 999px; background: var(--m-accent); color: #04201c; }
+.ref__check { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 999px; background: var(--m-accent); color: var(--km-ink); }
 .scenes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .scene { position: relative; aspect-ratio: 3 / 4; overflow: hidden; border: 1px solid var(--theme-border); border-radius: 12px; background: var(--theme-control-hover); }
 .scene :deep(img) { width: 100%; height: 100%; object-fit: cover; }

@@ -7,6 +7,7 @@ import PageHeader from '@/components/PageHeader.vue'
 import { relativeTime } from '@/lib/library'
 import { getRecord, listRecords, requestSync, saveRecord, syncState } from '@/lib/sync'
 import { toast } from '@/lib/toast'
+import { askConfirm } from '@desktop-src/lib/askUser'
 
 /**
  * GMV Max（手机版）：看电脑端同步过来的投放摘要，批准 / 拒绝 AI 建议。
@@ -39,7 +40,7 @@ function stateOf(id: string) {
 }
 
 async function decide(id: string, decision: 'approve' | 'reject') {
-  if (decision === 'approve' && !window.confirm('批准后，电脑端下次同步（约 1 分钟内）会自动执行这个调整。确定？')) return
+  if (decision === 'approve' && !(await askConfirm('批准后，电脑端下次同步（约 1 分钟内）会自动执行这个调整。确定？'))) return
   busy.value = id
   try {
     const recommendation = digest.value?.pending.find((item) => item.id === id)

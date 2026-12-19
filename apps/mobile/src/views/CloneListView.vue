@@ -169,7 +169,7 @@ function statusOf(project: CloneProjectItem) {
 </template>
 
 <style scoped>
-.intro { display: flex; align-items: center; gap: 14px; padding: 16px; background: linear-gradient(140deg, color-mix(in srgb, var(--m-accent) 14%, var(--theme-panel)), var(--theme-panel) 70%); }
+.intro { display: flex; align-items: center; gap: 14px; padding: 16px; background: var(--theme-panel); }
 .intro__icon { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; background: var(--m-accent-soft); color: var(--m-accent-2); }
 .intro strong { font-size: 16px; }
 .intro p { margin: 4px 0 0; color: var(--theme-text-muted); font-size: 13px; line-height: 1.5; }

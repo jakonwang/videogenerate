@@ -14,6 +14,11 @@ const wide = typeof window !== 'undefined' ? window.matchMedia(WIDE_QUERY) : nul
 const phone = typeof window !== 'undefined' ? window.matchMedia(PHONE_QUERY) : null
 const compute = () => (isWeb ? !phone?.matches : Boolean(wide?.matches))
 export const isWideScreen = ref(compute())
+/**
+ * 打开时决定用哪一套页面：电脑上的网页 = 电脑端页面；手机浏览器和手机 App = 手机页面。
+ * 路由表和模块入口都看它（不跟着横竖屏变，避免用到一半换页面）。
+ */
+export const desktopPages = isWeb && isWideScreen.value
 wide?.addEventListener('change', () => { isWideScreen.value = compute() })
 phone?.addEventListener('change', () => { isWideScreen.value = compute() })
 

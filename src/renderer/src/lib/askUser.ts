@@ -13,6 +13,8 @@ export interface AskOptions {
   ok?: string
   /** 删除、停止等不可恢复或有影响的操作：按钮用危险色，默认焦点在「取消」 */
   danger?: boolean
+  /** 输入框允许留空提交（例如留空 = 未分类） */
+  allowEmpty?: boolean
 }
 export interface AskDialog extends AskOptions {
   id: number

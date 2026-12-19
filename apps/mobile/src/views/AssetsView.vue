@@ -12,6 +12,7 @@ import { downloadBlob, fileNameFor, isWeb } from '@/lib/platform'
 import { cloud, errorMessage } from '@/lib/session'
 import { relativeTime } from '@/lib/library'
 import { toast } from '@/lib/toast'
+import { askConfirm, askText } from '@desktop-src/lib/askUser'
 
 /** 素材库：自己上传、可以反复用的视频 / 图片 / 音频，按文件夹整理。 */
 
@@ -76,8 +77,8 @@ async function onFiles(event: Event) {
   void loadUsage()
 }
 
-function newFolder() {
-  const name = window.prompt('新文件夹名称')?.trim().slice(0, 40)
+async function newFolder() {
+  const name = (await askText('新文件夹名称'))?.trim().slice(0, 40)
   if (!name) return
   if (!folderList.value.includes(name)) extraFolders.value = [...extraFolders.value, name]
   folder.value = name
@@ -94,10 +95,10 @@ async function run(name: string, task: () => Promise<void>) {
   }
 }
 
-function rename() {
+async function rename() {
   const item = selected.value
   if (!item) return
-  const name = window.prompt('素材名称', item.name)?.trim()
+  const name = (await askText('素材名称', item.name))?.trim()
   if (!name || name === item.name) return
   void run('rename', async () => {
     await updateAsset(item, { name })
@@ -105,11 +106,11 @@ function rename() {
   })
 }
 
-function move() {
+async function move() {
   const item = selected.value
   if (!item) return
   const hint = folderList.value.length ? `已有：${folderList.value.join('、')}（留空 = 未分类）` : '留空 = 未分类'
-  const target = window.prompt(`移到哪个文件夹？\n${hint}`, item.folder || '')
+  const target = (await askText(`移到哪个文件夹？\n${hint}`, item.folder || '', { allowEmpty: true }))
   if (target === null) return
   void run('move', async () => {
     await updateAsset(item, { folder: target })
@@ -126,9 +127,9 @@ function download() {
   })
 }
 
-function remove() {
+async function remove() {
   const item = selected.value
-  if (!item || !window.confirm(`从素材库删除「${item.name}」？已经用到它的项目和成片不受影响。`)) return
+  if (!item || !(await askConfirm(`从素材库删除「${item.name}」？已经用到它的项目和成片不受影响。`, { danger: true, ok: '删除' }))) return
   void run('remove', async () => {
     await removeAsset(item)
     selected.value = null

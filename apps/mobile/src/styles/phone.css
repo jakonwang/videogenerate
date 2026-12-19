@@ -1,0 +1,29 @@
+/* 手机屏（手机 App 和手机浏览器，没有电脑端外壳）：宽屏网页也在用的 vg-* 页面在小屏上的版式。 */
+
+/* 电脑端外壳里这些变量由 .vg-scope 提供，手机页面外面没有它 */
+body:not(.is-web-shell) {
+  --vg-accent: var(--theme-accent);
+  --vg-accent-soft: color-mix(in srgb, var(--theme-accent) 14%, transparent);
+  --vg-accent-line: color-mix(in srgb, var(--theme-accent) 38%, transparent);
+  --vg-green: var(--km-success);
+  --vg-blue: var(--km-info);
+  --vg-amber: var(--km-warning);
+  --vg-red: var(--km-danger);
+  --vg-violet: var(--km-ai);
+  --vg-radius: var(--km-radius-lg);
+  --vg-radius-sm: var(--km-radius-md);
+  --vg-radius-lg: var(--km-radius-lg);
+}
+
+/* 顶栏是固定的：内容要让开它 */
+html[data-app-theme] body:not(.is-web-shell) #app .m-header ~ .vg-page { padding: calc(var(--m-header-h) + var(--m-safe-top) + 12px) var(--m-gutter) calc(var(--m-safe-bottom) + 32px); }
+
+/* 操作多的页面：按钮放到标题栏下面一行，放不下就左右滑（PageHeader.vue） */
+.m-actions-row { display: flex; gap: 8px; overflow-x: auto; padding: calc(var(--m-header-h) + var(--m-safe-top) + 12px) var(--m-gutter) 0; scrollbar-width: none; }
+.m-actions-row::-webkit-scrollbar { display: none; }
+.m-actions-row > * { flex: none; }
+html[data-app-theme] body:not(.is-web-shell) #app .m-actions-row ~ :is(.m-page, .vg-page) { padding-top: 12px; }
+
+@media (max-width: 767px) {
+  html[data-app-theme] body:not(.is-web-shell) #app .prod-home__entries { grid-template-columns: minmax(0, 1fr); }
+}

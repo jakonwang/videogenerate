@@ -9,11 +9,13 @@ import { ArrowDown, ArrowRight, ArrowUp, Film, LayoutTemplate, ListChecks, Loade
 import type { SyncTemplate, SyncTemplateSegment } from '@shared/cloud/sync'
 import { DEFAULT_SEGMENT_KEYS, segmentSpan } from '@shared/cloud/templates'
 import PageHeader from '@/components/PageHeader.vue'
+import { desktopPages } from '@/lib/layout'
 import { useAssets } from '@/lib/assets'
 import { relativeTime } from '@/lib/library'
 import { errorMessage } from '@/lib/session'
 import { createTemplate, removeTemplate, saveTemplate, textToTitles, titlesToText, useTemplates } from '@/lib/templates'
 import { toast } from '@/lib/toast'
+import { askConfirm } from '@desktop-src/lib/askUser'
 
 const route = useRoute()
 const router = useRouter()
@@ -151,7 +153,7 @@ async function save() {
 }
 
 async function remove(id: string, name: string) {
-  if (!window.confirm(`删除模板「${name}」？电脑端的同一个模板也会删除。`)) return
+  if (!(await askConfirm(`删除模板「${name}」？电脑端的同一个模板也会删除。`, { danger: true, ok: '删除' }))) return
   await removeTemplate(id)
   if (selectedId.value === id) selectedId.value = null
   toast('已删除')
@@ -164,7 +166,7 @@ function useForMix() {
 </script>
 
 <template>
-  <PageHeader title="模板库" :icon="LayoutTemplate" description="混剪的时长、镜头节奏、画面标题和背景音乐存成模板，批量混剪时一键套用；和电脑端模板库同步。">
+  <PageHeader title="模板库" :back="desktopPages ? undefined : '/create'" :icon="LayoutTemplate" description="混剪的时长、镜头节奏、画面标题和背景音乐存成模板，批量混剪时一键套用；和电脑端模板库同步。">
     <template #actions>
       <button type="button" class="vg-btn" :disabled="!selected" @click="useForMix"><Film :size="14" /> 用这个模板混剪</button>
     </template>

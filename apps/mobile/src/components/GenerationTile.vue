@@ -39,7 +39,7 @@ const done = computed(() => props.item.status === 'succeeded' && props.item.outp
 .tile__overlay.is-failed { color: var(--theme-danger-text); background: color-mix(in srgb, var(--theme-danger-soft) 70%, transparent); }
 .tile__label { position: absolute; left: 6px; bottom: 6px; padding: 2px 7px; border-radius: 999px; background: rgba(0, 0, 0, .6); color: #fff; font-size: 10px; font-weight: 700; }
 .tile__play { position: absolute; top: 6px; left: 6px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: rgba(0, 0, 0, .55); color: #fff; }
-.tile__review { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; color: #04201c; }
+.tile__review { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; color: var(--km-ink); }
 .tile__review.is-ok { background: var(--m-accent); }
 .tile__review.is-no { background: var(--m-red); color: #fff; }
 </style>

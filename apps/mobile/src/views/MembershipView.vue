@@ -342,7 +342,7 @@ onBeforeUnmount(stop)
 
 <style scoped>
 .hero { display: flex; align-items: center; gap: 14px; padding: 18px; border-radius: 18px; background: var(--theme-control-hover); color: var(--theme-text-muted); }
-.hero.is-active { background: linear-gradient(135deg, var(--m-accent), var(--m-accent-2)); color: #04201c; }
+.hero.is-active { background: var(--km-brand); color: var(--km-ink); }
 .hero div { display: flex; flex-direction: column; gap: 2px; }
 .hero strong { font-size: 18px; color: inherit; }
 .hero span { font-size: 13px; opacity: 0.85; }

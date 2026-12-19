@@ -203,7 +203,7 @@ watch(tab, (next) => {
           <button type="button" class="m-chip" :class="{ 'is-active': doVideos }" @click="doVideos = !doVideos">视频 {{ videoCount }} 条</button>
         </div>
         <div v-if="doVideos" class="lv__line"><span>每个商品几条视频</span><span class="lv__step"><button type="button" :disabled="videoCount <= 1" @click="videoCount -= 1">−</button><b>{{ videoCount }}</b><button type="button" :disabled="videoCount >= LAUNCH_MAX_VIDEOS" @click="videoCount += 1">+</button></span></div>
-        <label class="lv__line"><span><MousePointerClick :size="14" /> 出完图先让我挑</span><input v-model="pickFirst" type="checkbox" class="lv__switch" :disabled="!doImages" /></label>
+        <div class="lv__line"><span><MousePointerClick :size="14" /> 出完图先让我挑</span><button type="button" role="switch" class="vg-switch" :class="{ 'is-on': pickFirst }" :aria-checked="pickFirst" aria-label="出完图先让我挑" :disabled="!doImages" @click="pickFirst = !pickFirst"><span class="vg-switch__track" /></button></div>
       </section>
       <section class="m-section">
         <div class="m-section__head"><h2 class="m-section__title">做好以后</h2></div>
@@ -287,38 +287,39 @@ watch(tab, (next) => {
 .small { font-size: 12px; }
 .lv { display: flex; flex-direction: column; gap: 12px; }
 .lv__tabs { display: flex; gap: 8px; }
-.lv__dot { display: inline-block; width: 7px; height: 7px; margin-left: 5px; border-radius: 50%; background: #f5a524; vertical-align: 2px; }
-.lv__pause { color: #f5a524; }
+.lv__dot { display: inline-block; width: 7px; height: 7px; margin-left: 5px; border-radius: 50%; background: var(--km-warning); vertical-align: 2px; }
+.lv__pause { color: var(--km-warning); }
 .lv__grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
-.lv__pic { position: relative; display: block; aspect-ratio: 1; padding: 0; overflow: hidden; border: 2px solid transparent; border-radius: 10px; background: rgba(255, 255, 255, .06); }
+.lv__pic { position: relative; display: block; aspect-ratio: 1; padding: 0; overflow: hidden; border: 2px solid transparent; border-radius: 10px; background: var(--km-border); }
 .lv__pic img, .lv__pic :deep(img) { width: 100%; height: 100%; object-fit: cover; }
 .lv__grid--pick .lv__pic:not(.is-on) img { opacity: .5; }
-.lv__pic.is-on { border-color: var(--m-accent, #2fd3b0); }
-.lv__no { position: absolute; top: 6px; left: 6px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--m-accent, #2fd3b0); color: #04201a; font-size: 12px; font-weight: 700; }
+.lv__pic.is-on { border-color: var(--m-accent); }
+.lv__no { position: absolute; top: 6px; left: 6px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--m-accent); color: var(--km-ink); font-size: 12px; font-weight: 700; }
 .lv__x { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: rgba(0, 0, 0, .55); color: #fff; }
 .lv__line { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; font-size: 13.5px; }
 .lv__line > span { display: inline-flex; align-items: center; gap: 6px; }
 .lv__step { display: inline-flex; align-items: center; gap: 10px; }
-.lv__step button { width: 30px; height: 30px; border: 1px solid rgba(255, 255, 255, .15); border-radius: 8px; background: transparent; color: inherit; font-size: 16px; }
-.lv__switch { width: 42px; height: 24px; accent-color: var(--m-accent, #2fd3b0); }
+.lv__step button { width: 30px; height: 30px; border: 1px solid var(--theme-border-control); border-radius: 8px; background: transparent; color: inherit; font-size: 16px; }
+.vg-switch { flex: none; padding: 6px 0; border: 0; background: none; }
+.vg-switch:disabled { opacity: .5; }
 .lv__mode { display: flex; flex-direction: column; gap: 4px; }
 .lv__start { margin: 12px 0 8px; }
 .lv__item { display: flex; flex-direction: column; gap: 10px; }
 .lv__item-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .lv__actions { display: flex; gap: 8px; }
 .lv__actions .m-btn { flex: 1; justify-content: center; }
-.lv__bar { position: relative; height: 22px; overflow: hidden; border-radius: 6px; background: rgba(255, 255, 255, .06); }
-.lv__bar span { position: absolute; inset: 0 auto 0 0; background: color-mix(in srgb, var(--m-accent, #2fd3b0) 40%, transparent); }
+.lv__bar { position: relative; height: 22px; overflow: hidden; border-radius: 6px; background: var(--km-border); }
+.lv__bar span { position: absolute; inset: 0 auto 0 0; background: color-mix(in srgb, var(--m-accent) 40%, transparent); }
 .lv__bar small { position: relative; display: block; padding: 3px 8px; font-size: 12px; }
 .lv__longs { display: flex; flex-wrap: wrap; gap: 8px; }
 .lv__copy { display: flex; align-items: center; gap: 8px; overflow: hidden; font-size: 13px; white-space: nowrap; text-overflow: ellipsis; }
 .lv__kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .lv__kpis small { display: block; font-size: 12px; opacity: .7; }
 .lv__kpis b { font-size: 22px; }
-.lv__paused { display: flex; flex-direction: column; gap: 8px; border-color: rgba(245, 165, 36, .45); }
-.lv__paused b { display: flex; align-items: center; gap: 6px; color: #f5a524; }
-.lv__post { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid rgba(255, 255, 255, .06); }
-.lv__thumb { width: 42px; height: 42px; flex-shrink: 0; overflow: hidden; border-radius: 8px; background: rgba(255, 255, 255, .06); }
+.lv__paused { display: flex; flex-direction: column; gap: 8px; border-color: color-mix(in srgb, var(--km-warning) 45%, transparent); }
+.lv__paused b { display: flex; align-items: center; gap: 6px; color: var(--km-warning); }
+.lv__post { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--km-border); }
+.lv__thumb { width: 42px; height: 42px; flex-shrink: 0; overflow: hidden; border-radius: 8px; background: var(--km-border); }
 .lv__thumb img { width: 100%; height: 100%; object-fit: cover; }
 .lv__post-text { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
 .lv__post-text b { font-size: 13.5px; }
