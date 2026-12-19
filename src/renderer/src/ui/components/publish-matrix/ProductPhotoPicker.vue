@@ -1,0 +1,226 @@
+<script setup lang="ts">
+/** 选商品带图：左边选款，右边是这个款的全部图片，默认只看没发过的；可以让软件直接挑一组。 */
+import { computed, ref, watch } from "vue";
+import { Camera, Check, Images, Info, LoaderCircle, Search, Sparkles, X } from "lucide-vue-next";
+import { ut } from "@/lib/uiText";
+import { previewSrc } from "../../views/TiktokCreativeStudioView.helpers";
+import { autoPickPhotos, type PhotoCheck, type PhotoProductRow, type PhotoSource, type ProductPhoto } from "../../../../../shared/photoPicks";
+import { photoCheckText } from "./photoCheckText";
+import PhotoShotsDialog from "./PhotoShotsDialog.vue";
+
+const props = defineProps<{ open: boolean; existing: string[]; room: number; taskId?: string }>();
+const emit = defineEmits<{ (e: "close"): void; (e: "pick", product: PhotoProductRow, paths: string[]): void }>();
+
+const rows = ref<PhotoProductRow[]>([]);
+const query = ref("");
+const current = ref<PhotoProductRow | null>(null);
+const photos = ref<ProductPhoto[]>([]);
+const checks = ref(new Map<string, PhotoCheck>());
+const picked = ref<string[]>([]);
+const onlyNew = ref(true);
+const loadingRows = ref(false);
+const loadingPhotos = ref(false);
+const checking = ref(false);
+const error = ref("");
+const shotsOpen = ref(false);
+let requestId = 0;
+
+const message = (e: unknown) => String((e as Error)?.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, "");
+const SOURCE_TEXT: Record<PhotoSource, string> = { product: "k_photo_src_product", shot: "k_photo_src_shot", scene: "k_photo_src_scene", template: "k_photo_src_template", live: "k_photo_src_live", frame: "k_photo_src_frame" };
+
+watch(() => props.open, async (open) => {
+  requestId++;
+  if (!open) return;
+  shotsOpen.value = false;
+  error.value = "";
+  picked.value = [];
+  loadingRows.value = true;
+  try {
+    rows.value = await window.api.tiktokPublisher.photoProducts();
+    const again = rows.value.find((row) => row.id === current.value?.id);
+    if (again) void choose(again);
+    else { current.value = null; photos.value = []; }
+  } catch (e) {
+    error.value = message(e);
+  } finally {
+    loadingRows.value = false;
+  }
+});
+
+const shownRows = computed(() => {
+  const words = query.value.trim().toLowerCase();
+  return (words ? rows.value.filter((row) => `${row.name} ${row.code || ""}`.toLowerCase().includes(words)) : rows.value).slice(0, 200);
+});
+
+/** keep = 出完图回来，已经勾的还留着 */
+async function choose(row: PhotoProductRow, keep: string[] = []) {
+  const id = ++requestId;
+  current.value = row;
+  picked.value = [];
+  photos.value = [];
+  checks.value = new Map();
+  error.value = "";
+  checking.value = false;
+  loadingPhotos.value = true;
+  try {
+    const list = await window.api.tiktokPublisher.productPhotos(row.id);
+    if (id !== requestId) return;
+    photos.value = list.filter((photo) => !props.existing.includes(photo.path));
+    picked.value = keep.filter((path) => photos.value.some((photo) => photo.path === path));
+    loadingPhotos.value = false;
+    checking.value = true;
+    // 已经在图文里的也带上：和它们一样的图要提示
+    const paths = [...props.existing, ...photos.value.map((photo) => photo.path)];
+    const result = await window.api.tiktokPublisher.checkPhotos({ paths, taskId: props.taskId });
+    if (id === requestId) checks.value = new Map(result.map((item, index) => [paths[index], item]));
+  } catch (e) {
+    if (id === requestId) error.value = message(e);
+  } finally {
+    if (id === requestId) loadingPhotos.value = checking.value = false;
+  }
+}
+
+const isRepeat = (photo: ProductPhoto) => {
+  const check = checks.value.get(photo.path);
+  return Boolean(check && (check.used || check.inDraft || check.sameAs !== undefined));
+};
+const newPhotos = computed(() => photos.value.filter((photo) => !isRepeat(photo)));
+const shownPhotos = computed(() => (onlyNew.value ? photos.value.filter((photo) => !isRepeat(photo) || picked.value.includes(photo.path)) : photos.value));
+/** 这里的「和第几张一样」对不上用户看到的顺序，只说重复 */
+const noteOf = (photo: ProductPhoto) => {
+  const check = checks.value.get(photo.path);
+  return check?.sameAs !== undefined && !check.used && !check.inDraft ? ut("k_photo_same") : photoCheckText(check) || (photo.unchecked ? ut("k_photo_shot_unchecked") : "");
+};
+
+function closeShots() {
+  shotsOpen.value = false;
+  if (current.value) void choose(current.value, picked.value);
+}
+function toggle(path: string) {
+  if (picked.value.includes(path)) picked.value = picked.value.filter((item) => item !== path);
+  else if (picked.value.length < props.room) picked.value = [...picked.value, path];
+}
+const suggestion = computed(() => autoPickPhotos(photos.value, checks.value, Math.min(6, props.room)));
+</script>
+
+<template>
+  <div v-if="open" class="vg-scope vg-backdrop">
+    <section class="vg-dialog vg-dialog--xl" role="dialog" aria-modal="true" aria-labelledby="ppp-title" data-testid="product-photo-picker" @keydown.esc.stop="emit('close')">
+      <header class="vg-dialog__head">
+        <div class="vg-dialog__title">
+          <span class="vg-dialog__title-icon"><Images :size="20" /></span>
+          <div>
+            <h2 id="ppp-title">{{ ut('k_photo_by_product') }}</h2>
+            <p>{{ ut('k_photo_by_product_sub') }}</p>
+          </div>
+        </div>
+        <button type="button" class="vg-icon-btn" :aria-label="ut('k_6c14bd7f6f9e')" @click="emit('close')"><X :size="18" /></button>
+      </header>
+
+      <div class="vg-dialog__body ppp__body">
+        <aside class="ppp__side">
+          <label class="vg-search ppp__search"><Search :size="15" /><input v-model="query" class="vg-input" :placeholder="ut('k_photo_search_style')" /></label>
+          <ul class="ppp__rows">
+            <li v-if="loadingRows" class="ppp__state"><LoaderCircle :size="16" class="vg-spin" /></li>
+            <li v-else-if="!shownRows.length" class="ppp__state">{{ rows.length ? ut('k_photo_no_products') : ut('k_photo_no_styles') }}</li>
+            <li v-for="row in loadingRows ? [] : shownRows" :key="row.id">
+              <button type="button" class="ppp__row" :class="{ 'is-on': current?.id === row.id }" data-testid="product-photo-row" @click="choose(row)">
+                <img v-if="row.coverPath" :src="previewSrc(row.coverPath, 96)" alt="" loading="lazy" />
+                <span class="ppp__row-text"><b>{{ row.name }}</b><small>{{ row.code ? `${row.code} · ` : '' }}{{ ut('k_photo_n', [row.count]) }}</small></span>
+              </button>
+            </li>
+          </ul>
+        </aside>
+
+        <div class="ppp__main">
+          <template v-if="current">
+            <div class="ppp__bar">
+              <div class="vg-seg vg-seg--sm">
+                <button type="button" class="vg-seg__btn" :class="{ 'is-active': onlyNew }" @click="onlyNew = true">{{ ut('k_photo_only_new') }}<span class="vg-count">{{ newPhotos.length }}</span></button>
+                <button type="button" class="vg-seg__btn" :class="{ 'is-active': !onlyNew }" data-testid="product-photo-all" @click="onlyNew = false">{{ ut('k_photo_all') }}<span class="vg-count">{{ photos.length }}</span></button>
+              </div>
+              <span v-if="checking" class="ppp__checking"><LoaderCircle :size="14" class="vg-spin" />{{ ut('k_photo_checking') }}</span>
+              <span class="vg-toolbar__spacer" />
+              <button type="button" class="vg-btn vg-btn--sm" data-testid="product-photo-shots" @click="shotsOpen = true"><Camera :size="14" />{{ ut('k_photo_shot_open') }}</button>
+              <button type="button" class="vg-btn vg-btn--sm" :disabled="checking || !suggestion.length" data-testid="product-photo-auto" @click="picked = suggestion"><Sparkles :size="14" />{{ ut('k_photo_auto', [suggestion.length || 6]) }}</button>
+            </div>
+            <p v-if="error" class="vg-field__error">{{ error }}</p>
+            <div v-if="loadingPhotos" class="ppp__state"><LoaderCircle :size="18" class="vg-spin" /></div>
+            <div v-else-if="!shownPhotos.length" class="vg-empty ppp__empty">
+              <span class="vg-empty__icon"><Images :size="24" /></span>
+              <h3>{{ photos.length ? ut('k_photo_all_used') : ut('k_photo_none') }}</h3>
+              <p>{{ ut('k_photo_make_more') }}</p>
+            </div>
+            <div v-else class="ppp__grid">
+              <button
+                v-for="photo in shownPhotos"
+                :key="photo.path"
+                type="button"
+                class="ppp__photo"
+                :class="{ 'is-on': picked.includes(photo.path) }"
+                :aria-pressed="picked.includes(photo.path)"
+                data-testid="product-photo-item"
+                @click="toggle(photo.path)"
+              >
+                <span class="ppp__frame">
+                  <img :src="previewSrc(photo.path, 320)" alt="" loading="lazy" />
+                  <span v-if="picked.includes(photo.path)" class="ppp__no">{{ picked.indexOf(photo.path) + 1 }}</span>
+                </span>
+                <span class="ppp__src">{{ ut(SOURCE_TEXT[photo.source]) }}</span>
+                <span v-if="noteOf(photo)" class="ppp__note" :title="noteOf(photo)">{{ noteOf(photo) }}</span>
+              </button>
+            </div>
+          </template>
+          <div v-else class="vg-empty ppp__empty">
+            <span class="vg-empty__icon"><Images :size="24" /></span>
+            <h3>{{ ut('k_photo_choose_style') }}</h3>
+            <p v-if="error" class="vg-field__error">{{ error }}</p>
+          </div>
+        </div>
+      </div>
+
+      <footer class="vg-dialog__foot">
+        <span class="ppp__hint"><Info :size="14" />{{ ut('k_photo_frame_hint') }}</span>
+        <div class="vg-dialog__foot-actions">
+          <button type="button" class="vg-btn" @click="emit('close')">{{ ut('k_4d0b4688c787') }}</button>
+          <button type="button" class="vg-btn vg-btn--primary" :disabled="!picked.length || !current" data-testid="product-photo-confirm" @click="current && emit('pick', current, picked)"><Check :size="15" />{{ ut('k_photo_add_n', [picked.length]) }}</button>
+        </div>
+      </footer>
+    </section>
+    <PhotoShotsDialog :open="shotsOpen" :product="current" @close="closeShots" />
+  </div>
+</template>
+
+<style scoped>
+.ppp__body { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: var(--km-space-24); height: min(620px, calc(100vh - 220px)); overflow: hidden; }
+.ppp__side, .ppp__main { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: var(--km-space-12); }
+.ppp__search { display: flex; flex: none; }
+.ppp__rows { flex: 1; min-height: 0; overflow-y: auto; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--km-space-4); }
+.ppp__state { padding: var(--km-space-24); display: flex; justify-content: center; text-align: center; font-size: 13px; color: var(--km-muted); }
+.ppp__row { width: 100%; display: flex; align-items: center; gap: var(--km-space-12); padding: var(--km-space-8); border: 0; border-radius: var(--km-radius-md); background: transparent; color: var(--km-text); text-align: left; cursor: pointer; }
+.ppp__row:hover { background: var(--km-hover); }
+.ppp__row.is-on { background: var(--km-selected); }
+.ppp__row img { flex: none; width: 40px; height: 40px; border-radius: var(--km-radius-sm); object-fit: cover; background: var(--km-raised); }
+.ppp__row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ppp__row-text b { font-size: 13px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ppp__row-text small { font-size: 12px; color: var(--km-muted); font-variant-numeric: tabular-nums; }
+.ppp__bar { flex: none; display: flex; align-items: center; gap: var(--km-space-12); }
+.ppp__checking { display: inline-flex; align-items: center; gap: var(--km-space-6); font-size: 13px; color: var(--km-muted); }
+.ppp__grid { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); align-content: start; gap: var(--km-space-12); }
+.ppp__photo { display: flex; flex-direction: column; align-items: stretch; gap: var(--km-space-4); min-width: 0; padding: 0; border: 0; background: transparent; text-align: left; cursor: pointer; }
+.ppp__frame { position: relative; display: block; aspect-ratio: 3 / 4; overflow: hidden; border: 1px solid var(--km-border); border-radius: var(--km-radius-md); background: var(--km-canvas); }
+.ppp__photo:hover .ppp__frame { border-color: var(--km-control); }
+.ppp__photo.is-on .ppp__frame { border-color: var(--km-brand); }
+.ppp__frame img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.ppp__no { position: absolute; right: 6px; top: 6px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: var(--km-radius-sm); background: var(--km-brand); color: var(--km-ink); font-size: 12px; font-weight: 600; line-height: 22px; text-align: center; font-variant-numeric: tabular-nums; }
+.ppp__src, .ppp__note { font-size: 12px; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ppp__src { color: var(--km-muted); }
+.ppp__note { color: var(--km-warning); }
+.ppp__empty { flex: 1; }
+.ppp__hint { display: inline-flex; align-items: center; gap: var(--km-space-6); font-size: 13px; color: var(--km-muted); }
+@media (max-width: 900px) {
+  .ppp__body { grid-template-columns: minmax(0, 1fr); height: auto; overflow-y: auto; }
+  .ppp__rows { max-height: 220px; }
+  .ppp__grid { overflow: visible; }
+}
+</style>

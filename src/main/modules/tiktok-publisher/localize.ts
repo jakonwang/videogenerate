@@ -290,6 +290,7 @@ export const publishLocalizeService = {
     for (const id of [...new Set(input.taskIds || [])]) {
       const task = await creatokPublisherRepo.get(String(id))
       if (!task) continue
+      if (task.kind === 'photo') throw new Error('图文没有语音，不能出外语版，请只选视频')
       if (task.variant && task.variant.status !== 'ready') throw new Error('有视频的变体还在生成，等生成完再出其他语言版')
       if (task.localize && task.localize.status !== 'ready') throw new Error('有视频的外语版还在生成，等生成完再操作')
       sources.push(task)

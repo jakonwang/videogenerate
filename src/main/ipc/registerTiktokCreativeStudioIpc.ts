@@ -2,6 +2,8 @@ import { geelarkWarmup } from '../modules/tiktok-publisher/geelarkWarmup'
 import type { BrowserWindow, IpcMain } from 'electron'
 import { tiktokCreativeStudioService } from '../modules/tiktok-creative-studio/service'
 import { creatokPublisherService } from '../modules/tiktok-publisher/service'
+import { photoPicksService } from '../modules/tiktok-publisher/photoPicks'
+import { photoShotsService } from '../modules/tiktok-publisher/photoShots'
 import { publishMatrixService } from '../modules/tiktok-publisher/matrix'
 import { publishLocalizeService } from '../modules/tiktok-publisher/localize'
 import { geelarkPublisher } from '../modules/tiktok-publisher/geelark'
@@ -65,6 +67,15 @@ export function registerTiktokCreativeStudioIpc(ipcMain: IpcMain, getWindow: () 
   ipcMain.handle('plugin:tiktokPublisher:updateTask', async (_e, id: string, patch) => await creatokPublisherService.updateTask(id, patch))
   ipcMain.handle('plugin:tiktokPublisher:createDrafts', async (_e, payload) => await creatokPublisherService.createDrafts(payload))
   ipcMain.handle('plugin:tiktokPublisher:createDraftsFromPaths', async (_e, payload) => await creatokPublisherService.createDraftsFromPaths(payload))
+  ipcMain.handle('plugin:tiktokPublisher:photoProducts', async () => await photoPicksService.products())
+  ipcMain.handle('plugin:tiktokPublisher:productPhotos', async (_e, productId: string) => await photoPicksService.photos(String(productId || '')))
+  ipcMain.handle('plugin:tiktokPublisher:checkPhotos', async (_e, payload: { paths: string[]; taskId?: string }) => await photoPicksService.check(payload))
+  ipcMain.handle('plugin:tiktokPublisher:photoShots', async (_e, productId: string) => await photoShotsService.state(String(productId || '')))
+  ipcMain.handle('plugin:tiktokPublisher:startPhotoShots', async (_e, payload) => await photoShotsService.start(payload))
+  ipcMain.handle('plugin:tiktokPublisher:retryPhotoShot', async (_e, id: string) => await photoShotsService.retry(String(id || '')))
+  ipcMain.handle('plugin:tiktokPublisher:removePhotoShot', async (_e, id: string) => await photoShotsService.remove(String(id || '')))
+  ipcMain.handle('plugin:tiktokPublisher:savePhotoShotStyle', async (_e, style) => await photoShotsService.saveStyle(style || {}))
+  ipcMain.handle('plugin:tiktokPublisher:savePhotoPost', async (_e, payload) => await creatokPublisherService.savePhotoPost(payload))
   ipcMain.handle('plugin:tiktokPublisher:precheck', async (_e, ids: string[]) => await creatokPublisherService.precheck(ids))
   ipcMain.handle('plugin:tiktokPublisher:submit', async (_e, ids: string[]) => await creatokPublisherService.submit(ids))
   ipcMain.handle('plugin:tiktokPublisher:refresh', async () => await creatokPublisherService.refresh())

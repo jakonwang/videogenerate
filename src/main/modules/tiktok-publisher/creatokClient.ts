@@ -108,6 +108,7 @@ export function createCreatokClient(apiKey: string, runner: Runner = runCreatokC
     ]),
     music: (query: string, connection?: string) => call(['publish', 'music', query.startsWith('https://www.tiktok.com/music/') || query.startsWith('https://tiktok.com/music/') ? 'resolve' : 'search', ...(connection ? ['--connection', connection] : []), query.startsWith('https://www.tiktok.com/music/') || query.startsWith('https://tiktok.com/music/') ? '--url' : '--query', query, '--operation-id', operation()]),
     asset: (file: string) => call(['assets', 'create', '--type', 'video', '--file', file]),
+    imageAsset: (file: string) => call(['assets', 'create', '--type', 'image', '--file', file]),
     prepareVideo: (connection: string, assetJson: string, operationId: string) => call(['publish', 'video', 'prepare', '--connection', connection, '--json', assetJson, '--operation-id', operationId]),
     precheck: (payload: string, operationId: string) => call(['publish', 'job', 'submit', '--json', payload, '--operation-id', operationId]),
     submit: (payload: string, operationId: string) => call(['publish', 'job', 'submit', '--json', payload, '--operation-id', operationId]),

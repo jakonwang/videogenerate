@@ -14,6 +14,7 @@ import { creatokPublisherRepo } from './repo'
 import { newOperationKeys } from './creatokClient'
 import { captionVariants, renderVideoVariant } from './variants'
 import type { CreatokPublishTask } from './types'
+import { isPhotoPost } from '../../../shared/photoPost'
 import {
   expandMatrixItems,
   normalizeMatrixAccount,
@@ -171,7 +172,7 @@ export const publishMatrixService = {
     const existing = (await creatokPublisherRepo.list())
       .filter((t) => !sourceIds.has(t.id) && t.connectionUid && uids.includes(t.connectionUid) && t.scheduleAt && !['failed', 'cancelled'].includes(t.state))
       .map((t) => ({ uid: t.connectionUid!, at: Date.parse(t.scheduleAt!) }))
-    const items = expandMatrixItems(sources.map((t) => t.id), uids)
+    const items = expandMatrixItems(sources.map((t) => t.id), uids, sources.filter(isPhotoPost).map((t) => t.id))
     const plan = planMatrixSchedule({
       items,
       accounts: uids.map((uid) => settings[uid] || normalizeMatrixAccount(uid)),
@@ -201,7 +202,7 @@ export const publishMatrixService = {
         }
         const original = source.variant?.originalVideoPath || source.sourceVideoPath
         if (index === 0) {
-          saved.push({ ...source, ...base, state: 'draft', error: undefined, precheck: undefined, variant: { status: 'ready', index: 0, originalVideoPath: original, video: false, caption: false } })
+          saved.push({ ...source, ...base, state: 'draft', error: undefined, precheck: undefined, variant: isPhotoPost(source) ? undefined : { status: 'ready', index: 0, originalVideoPath: original, video: false, caption: false } })
           return
         }
         const wantVariant = videoOn || captionOn

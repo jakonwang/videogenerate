@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ut } from '@/lib/uiText'
 import { computed, ref, watch } from "vue";
-import { AlertTriangle, Check, LoaderCircle, Network, Settings, X } from "lucide-vue-next";
+import { AlertTriangle, Check, Info, LoaderCircle, Network, Settings, X } from "lucide-vue-next";
 import {
   expandMatrixItems,
   normalizeMatrixAccount,
@@ -71,6 +71,7 @@ function toggleAll() {
   picked.value = picked.value.length === props.connections.length ? [] : props.connections.map((c) => c.uid);
 }
 
+const photoIds = computed(() => props.tasks.filter((t) => props.taskIds.includes(t.id) && t.kind === "photo").map((t) => t.id));
 const preview = computed(() => {
   if (!picked.value.length || !props.taskIds.length) return null;
   const requested = Date.parse(startAt.value);
@@ -80,7 +81,7 @@ const preview = computed(() => {
     .filter((t) => !sourceSet.has(t.id) && t.connectionUid && picked.value.includes(t.connectionUid) && t.scheduleAt && !["failed", "cancelled"].includes(t.state))
     .map((t) => ({ uid: t.connectionUid, at: Date.parse(t.scheduleAt) }));
   const plan = planMatrixSchedule({
-    items: expandMatrixItems(props.taskIds, picked.value),
+    items: expandMatrixItems(props.taskIds, picked.value, photoIds.value),
     accounts: picked.value.map(accountOf),
     existing,
     startAt: start,
@@ -206,6 +207,7 @@ const reasonText = (reason?: string) => (reason === "paused" ? ut('k_2d605541818
           <small class="vg-muted">{{ ut('k_6e8dc4340905') }}</small>
         </section>
 
+        <p v-if="photoIds.length" class="vg-notice pmd__warn"><Info :size="14" />{{ ut('k_photo_once') }}</p>
         <p v-if="productWarning" class="vg-notice pmd__warn"><AlertTriangle :size="14" />{{ ut('k_923f09ca8cf8') }}</p>
         <p v-if="error" class="vg-notice vg-notice--danger">{{ error }}</p>
       </div>

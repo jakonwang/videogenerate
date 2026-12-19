@@ -335,7 +335,7 @@ const defaultDeps: Deps = {
     return { jobId: String(job?.id || '') }
   },
   publishDrafts: async () => (await creatokPublisherRepo.list())
-    .filter((task) => task.state === 'draft' && !task.scheduleAt && (!task.variant || task.variant.status === 'ready'))
+    .filter((task) => task.state === 'draft' && task.kind !== 'photo' && !task.scheduleAt && (!task.variant || task.variant.status === 'ready'))
     .map((task) => ({ id: task.id, title: (task as { title?: string }).title })),
   matrixAccounts: async (today) => (await publishMatrixService.accounts())
     .filter((account) => account.dailyLimit > 0 && (!account.warmupUntil || account.warmupUntil < today))

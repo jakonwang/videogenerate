@@ -1,3 +1,5 @@
+import type { PhotoMode, PhotoProduct } from '../../../shared/photoPost'
+
 export type CreatokPublishState = 'draft' | 'prechecking' | 'ready' | 'uploading' | 'queued' | 'scheduled' | 'publishing' | 'published' | 'failed' | 'cancelled' | 'result_unknown'
 
 export type CreatokMusic = { id: string; title: string; author?: string; url?: string; duration?: number | string; cover_url?: string; play_url?: string }
@@ -36,7 +38,14 @@ export type CreatokPublishTask = {
   id: string
   sourceTaskId?: string
   sourceShotId?: string
+  /** 图文任务没有视频，是空字符串 */
   sourceVideoPath: string
+  /** 不填 = 视频 */
+  kind?: 'video' | 'photo'
+  /** 图文：按顺序的图片，第一张是封面 */
+  photoPaths?: string[]
+  photoMode?: PhotoMode
+  photoProducts?: Array<PhotoProduct | null>
   posterPath?: string
   connectionUid?: string
   connectionName?: string

@@ -2,6 +2,8 @@
  * GeeLark 云手机发布通道：凭证、云手机列表（当成发布账号）、上传视频 + 创建发布任务、查询任务状态。
  * 鉴权：有 Access Token 用 Bearer；否则 appId + traceId + ts + nonce + API Key 做 SHA256 签名。
  */
+import { isPhotoPost, photoProductLinks } from '../../../shared/photoPost'
+import { assertPhotoReady, withPreparedPhotos } from './photo'
 import { createHash, randomUUID } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { extname, join } from 'node:path'
@@ -88,11 +90,11 @@ async function listPhones(config: GeelarkConfig): Promise<GeelarkPhone[]> {
   return out
 }
 
-async function uploadVideo(config: GeelarkConfig, filePath: string) {
+async function uploadFile(config: GeelarkConfig, filePath: string) {
   const fileType = extname(filePath).replace(/^\./, '').toLowerCase() || 'mp4'
   const { uploadUrl, resourceUrl } = await call<{ uploadUrl: string; resourceUrl: string }>(config, '/open/v1/upload/getUrl', { fileType })
   const response = await fetch(uploadUrl, { method: 'PUT', body: await readFile(filePath) })
-  if (!response.ok) throw new Error(`GeeLark：视频上传失败（${response.status}）`)
+  if (!response.ok) throw new Error(`GeeLark：文件上传失败（${response.status}）`)
   return resourceUrl
 }
 
@@ -132,6 +134,31 @@ export function buildGeelarkPublishRequest(task: CreatokPublishTask, videoUrl: s
     return { path: '/open/v1/rpa/task/instagramPubReels', body: { name, scheduleAt, id: target.phoneId, description: caption(task).slice(0, 2200), video: [videoUrl], aiTag: Boolean(task.aiGenerated), needShareLink: true } }
   }
   return { path: '/open/v1/rpa/task/faceBookPubReels', body: { name, scheduleAt, id: target.phoneId, description: caption(task).slice(0, 500), video: videoUrl } }
+}
+
+/** 图文：taskType 3，只能挂一个商品；图集标题最多 90 字，放不下就并进描述 */
+export function buildGeelarkPhotoRequest(task: CreatokPublishTask, imageUrls: string[], now = Date.now()): { path: string; body: Record<string, unknown> } {
+  const target = parseGeelarkAccountUid(task.connectionUid)
+  if (target?.platform !== 'tiktok') throw new Error('图文只能发到 TikTok 账号')
+  const title = String(task.videoTitle || '').trim()
+  const product = task.photoProducts?.find(Boolean)
+  const link = product ? photoProductLinks({ photoProducts: [product] })[0] : undefined
+  return {
+    path: '/open/v1/task/add',
+    body: {
+      planName: `KLIPMILL ${GEELARK_PLATFORMS.tiktok.short}`,
+      taskType: 3,
+      list: [{
+        scheduleAt: Math.floor((task.scheduleAt ? Math.max(Date.parse(task.scheduleAt), now) : now) / 1000),
+        envId: target.phoneId,
+        images: imageUrls,
+        ...(title && title.length <= 90 ? { videoTitle: title, videoDesc: String(task.description || '').trim().slice(0, 4000) } : { videoDesc: caption(task).slice(0, 4000) }),
+        ...(link ? { productId: link.product_id, ...(link.link_title ? { productTitle: link.link_title } : {}) } : {}),
+        markAI: Boolean(task.aiGenerated),
+        needShareLink: true,
+      }],
+    },
+  }
 }
 
 /** 其他 GeeLark 接口（养号等）共用：带鉴权调一次，未连接时报错 */
@@ -191,6 +218,7 @@ export const geelarkPublisher = {
   },
 
   validate(task: CreatokPublishTask) {
+    if (isPhotoPost(task)) return assertPhotoReady(task)
     const target = parseGeelarkAccountUid(task.connectionUid)
     if (!target) throw new Error('TikTok account is not selected')
     if (target.platform === 'youtube' && !String(task.videoTitle || task.description || '').trim()) throw new Error('Video title is required')
@@ -200,12 +228,13 @@ export const geelarkPublisher = {
   async submit(task: CreatokPublishTask): Promise<Partial<CreatokPublishTask>> {
     const config = await requireConfig()
     this.validate(task)
-    const videoUrl = await uploadVideo(config, task.sourceVideoPath)
-    const request = buildGeelarkPublishRequest(task, videoUrl)
+    const photo = isPhotoPost(task)
+    const urls = photo ? await withPreparedPhotos(task, (path) => uploadFile(config, path)) : [await uploadFile(config, task.sourceVideoPath)]
+    const request = photo ? buildGeelarkPhotoRequest(task, urls) : buildGeelarkPublishRequest(task, urls[0])
     const data = await call<{ taskIds?: string[]; taskId?: string }>(config, request.path, request.body)
     const remoteJobId = String(data?.taskId || data?.taskIds?.[0] || '').trim()
     if (!remoteJobId) throw new Error('GeeLark 没有返回任务 ID')
-    return { remoteJobId, assetId: videoUrl, state: 'scheduled', error: undefined }
+    return { remoteJobId, assetId: urls[0], state: 'scheduled', error: undefined }
   },
 
   /** 批量查任务状态，返回 taskId → 新状态 */

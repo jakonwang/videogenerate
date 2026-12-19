@@ -153,10 +153,18 @@ export function planMatrixSchedule(input: {
 }
 
 /** 把一批源视频摊到多个号上：每个视频发到每个选中的号（第 0 个号用原版，其余用变体）。 */
-export function expandMatrixItems(sourceIds: string[], uids: string[]) {
+export function expandMatrixItems(sourceIds: string[], uids: string[], onceIds: string[] = []) {
   const items: Array<MatrixScheduleItem & { sourceId: string; variantIndex: number }> = []
+  let turn = 0
   // 按视频轮流排，让同一个视频在各号的发布时间也错开
   for (const sourceId of sourceIds) {
+    // 图文不能几个号发同一组图（TikTok 会判重复）：每条只发一个号，几个号轮流分
+    if (onceIds.includes(sourceId)) {
+      if (!uids.length) continue
+      const uid = uids[turn++ % uids.length]
+      items.push({ key: `${sourceId}:${uid}`, uid, sourceId, variantIndex: 0 })
+      continue
+    }
     uids.forEach((uid, index) => items.push({ key: `${sourceId}:${uid}`, uid, sourceId, variantIndex: index }))
   }
   return items
@@ -168,6 +176,8 @@ export function friendlyPublishError(message?: string): string {
   const rules: Array<[RegExp, string]> = [
     [/外语版/, '这条的外语版没生成成功，选中它点「重新生成外语版」。如果是识别不到语音或 AI 没配置，先检查设置里的 AI 对话平台。'],
     [/variant|变体/i, '这条的变体视频没生成成功，可以点「重新生成变体」或关掉变体直接发原片。'],
+    [/图文|一图一商品|张图|^还没关联商品|^还没写标题|^没选发布账号/, text],
+    [/permission|not eligible/i, `这个号没有这项发布权限，或者权限被限制了。图文挂车平台只开放给部分账号，可以换个号或改发视频。（${text}）`],
     [/api key is not configured/i, '还没连接 CreatOK，先点右上角「去连接」填好密钥。'],
     [/account is not selected|connection/i, '没选发布账号，或者账号授权失效了。先给这条选账号；还不行就到 CreatOK 重新授权这个号。'],
     [/product is not selected|product title is required/i, '还没关联商品。选中这条，在右边「关联商品」里选一个。'],

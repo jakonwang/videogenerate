@@ -37,6 +37,12 @@ export function parseEarringMm(raw: string, aspect = 1) {
   return undefined
 }
 
+/** 这次量是照着整只耳朵比的：比照着手指准（手离镜头常常更近或更远） */
+export const measuredByEar = (raw: string) => {
+  const json = (parseLooseJson(raw) || {}) as Record<string, unknown>
+  return Array.isArray(json.ear) && json.ear.length === 2
+}
+
 export function earringShrinkPrompt(drawnMm: number, targetMm: number) {
   // 模型总是缩得不够（实测要 34% 给 42%），多要一点
   const percent = Math.max(20, Math.round((targetMm / drawnMm) * 88))

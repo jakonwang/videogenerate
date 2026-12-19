@@ -17,7 +17,9 @@ import PublishMatrixAccountsDialog from "../components/publish-matrix/PublishMat
 import PublisherMusicLibraryDialog from "../components/publish-matrix/PublisherMusicLibraryDialog.vue";
 import PublishMatrixDistributeDialog from "../components/publish-matrix/PublishMatrixDistributeDialog.vue";
 import PublishLocalizeDialog from "../components/publish-matrix/PublishLocalizeDialog.vue";
+import PhotoPostDialog from "../components/publish-matrix/PhotoPostDialog.vue";
 import GeelarkConnectDialog from "../components/publish-matrix/GeelarkConnectDialog.vue";
+import { isPhotoPost, photoPostProblem } from "../../../../shared/photoPost";
 import { isGeelarkAccount } from "../../../../shared/geelark";
 import { LOCALIZE_LANGUAGES } from "../../../../shared/localize";
 import { friendlyPublishError } from "../../../../shared/publishMatrix";
@@ -202,6 +204,31 @@ const publisherBrokenMusicCovers = ref(new Set<string>());
 const publisherMusicRandomizing = ref(false);
 const publisherEditId = ref("");
 const publisherVideoPreview = ref<any | null>(null);
+// 图文带货：新建 / 修改用同一个窗口
+const photoPostOpen = ref(false);
+const photoPostTask = ref<any | null>(null);
+const publisherKindFilter = ref<"all" | "video" | "photo">("all");
+function openPhotoPost(item: any | null = null) {
+  photoPostTask.value = item;
+  photoPostOpen.value = true;
+}
+async function onPhotoPostSaved(task: any) {
+  photoPostOpen.value = false;
+  resetPublisherFilters();
+  publisherTasks.value = await window.api.tiktokPublisher.listTasks();
+  publisherRowSelection.value = [String(task.id)];
+}
+function publisherItemName(item: any) {
+  return isPhotoPost(item) ? ut('k_photo_count', [item.photoPaths?.length || 0]) : fileName(item?.sourceVideoPath);
+}
+function publisherProductCount(item: any) {
+  return isPhotoPost(item) ? (item.photoProducts || []).filter(Boolean).length : 0;
+}
+function openPublisherRowProduct(item: any) {
+  if (isPhotoPost(item)) return openPhotoPost(item);
+  publisherEditId.value = item.id;
+  openPublisherSelector("product");
+}
 const publisherPreviewLinks = ref<ProductCodeLink[]>([]);
 const publisherPreviewLinksLoading = ref(false);
 const publisherPreviewLinkBusy = ref("");
@@ -904,6 +931,7 @@ const publisherSelectedTasks = computed(() => {
 });
 const filteredPublisherTasks = computed(() =>
   publisherTasks.value.filter((item) => {
+    if (publisherKindFilter.value !== "all" && isPhotoPost(item) !== (publisherKindFilter.value === "photo")) return false;
     if (
       publisherOverviewFilter.value === "pending" &&
       item.state === "published"
@@ -997,6 +1025,7 @@ const publisherOverviewTabs = computed(() => [
 const publisherFiltersActive = computed(() =>
   Boolean(
     publisherSearch.value.trim() ||
+      publisherKindFilter.value !== "all" ||
       publisherAppliedFilters.status !== "all" ||
       publisherAppliedFilters.account !== "all" ||
       publisherAppliedFilters.product !== "all" ||
@@ -2106,6 +2135,7 @@ function applyPublisherFilters() {
   publisherPage.value = 1;
 }
 function resetPublisherFilters() {
+  publisherKindFilter.value = "all";
   publisherSearch.value = "";
   publisherFilterStatus.value = "all";
   publisherFilterAccount.value = "all";
@@ -2156,6 +2186,7 @@ function toggleAllPublisherRows() {
 }
 async function focusPublisherRow(item: any) {
   if (item?.state === "published") return;
+  if (isPhotoPost(item)) return openPhotoPost(item);
   publisherRowSelection.value = [item.id];
   publisherEditorFields.title = true;
   publisherEditorFields.description = Boolean(item.description);
@@ -3083,6 +3114,12 @@ async function submitPublisher(confirmed = false) {
   );
   const missing = new Set<string>();
   for (const item of selectedTasks) {
+    if (["queued", "scheduled", "publishing"].includes(item.state)) continue;
+    if (isPhotoPost(item)) {
+      const problem = photoPostProblem(item);
+      if (problem) missing.add(problem);
+      continue;
+    }
     if (!item.sourceVideoPath) missing.add("视频素材");
     if (!item.connectionUid) missing.add("发布账号");
     if (!item.productId && !isGeelarkAccount(item.connectionUid)) missing.add("TikTok Shop 商品");
@@ -3352,6 +3389,9 @@ onBeforeUnmount(() => {
           <button class="vg-btn" type="button" @click="pickPublisherVideos">
             <FolderOpen :size="15" />{{ ut('k_f94d4eba3cbe') }}
           </button>
+          <button class="vg-btn" type="button" data-testid="photo-post-open" @click="openPhotoPost()">
+            <Images :size="15" />{{ ut('k_photo_new') }}
+          </button>
           <button class="vg-btn vg-btn--primary" type="button" @click="uploadPublisherVideos">
             <FileUp :size="15" />{{ ut('k_159fa1cf0b11') }}
           </button>
@@ -3388,6 +3428,11 @@ onBeforeUnmount(() => {
 
           <div class="pub-filters">
             <Filter :size="14" class="pub-filters__icon" />
+            <select v-model="publisherKindFilter" class="vg-select vg-select--sm" data-testid="publish-kind-filter" @change="publisherPage = 1">
+              <option value="all">{{ ut('k_photo_kind_all') }}</option>
+              <option value="video">{{ ut('k_photo_kind_video') }}</option>
+              <option value="photo">{{ ut('k_photo_kind_photo') }}</option>
+            </select>
             <select v-model="publisherFilterAccount" class="vg-select vg-select--sm" @change="applyPublisherFilters">
               <option value="all">{{ ut('k_9c6d5589eddf') }}</option>
               <option v-for="account in publisherConnections" :key="account.uid" :value="account.uid">{{ account.name || account.uid }}</option>
@@ -3465,7 +3510,7 @@ onBeforeUnmount(() => {
                     type="checkbox"
                     :disabled="item.state === 'published'"
                     :checked="publisherRowSelection.includes(item.id)"
-                    :aria-label="ut('k_43b9aefb7e84', [fileName(item.sourceVideoPath)])"
+                    :aria-label="ut('k_43b9aefb7e84', [publisherItemName(item)])"
                     @change="togglePublisherRow(item.id)"
                   />
                 </span>
@@ -3473,16 +3518,16 @@ onBeforeUnmount(() => {
                   <button
                     type="button"
                     class="pub-video__poster"
-                    :disabled="!item.sourceVideoPath"
-                    :title="ut('k_f14ca938f0d1', [fileName(item.sourceVideoPath)])"
-                    :aria-label="ut('k_f14ca938f0d1', [fileName(item.sourceVideoPath)])"
-                    @click="publisherVideoPreview = item"
+                    :disabled="!item.sourceVideoPath && !isPhotoPost(item)"
+                    :title="ut('k_f14ca938f0d1', [publisherItemName(item)])"
+                    :aria-label="ut('k_f14ca938f0d1', [publisherItemName(item)])"
+                    @click="isPhotoPost(item) ? openPhotoPost(item) : (publisherVideoPreview = item)"
                   >
                     <img v-if="publisherPosterSrc(item)" :src="publisherPosterSrc(item)" alt="" loading="lazy" />
-                    <span class="pub-video__play"><Play :size="14" /></span>
+                    <span class="pub-video__play"><Images v-if="isPhotoPost(item)" :size="14" /><Play v-else :size="14" /></span>
                   </button>
                   <span class="pub-video__meta">
-                    <strong :title="item.sourceVideoPath">{{ fileName(item.sourceVideoPath) }}</strong>
+                    <strong :title="item.sourceVideoPath || publisherItemName(item)">{{ publisherItemName(item) }}</strong>
                     <span v-if="publisherTaskCode(item)" class="pub-video__code" :title="ut('k_8d0a9bd5ca57', [publisherTaskCode(item)])">{{ ut('k_8d0a9bd5ca57', [publisherTaskCode(item)]) }}</span>
                     <small><UserRound :size="11" />{{ publisherAccountName(item) }}</small>
                   </span>
@@ -3498,7 +3543,7 @@ onBeforeUnmount(() => {
                     class="pub-link pub-link--product"
                     :disabled="item.state === 'published'"
                     :title="publisherRowProductTip(item)"
-                    @click="publisherEditId = item.id; openPublisherSelector('product')"
+                    @click="openPublisherRowProduct(item)"
                   >
                     <img v-if="publisherRowProduct(item)!.image" class="pub-link__thumb" :src="publisherRowProduct(item)!.image" alt="" loading="lazy" />
                     <Package v-else :size="13" />
@@ -3507,9 +3552,10 @@ onBeforeUnmount(() => {
                       <span class="pub-link__title">{{ publisherRowProduct(item)!.title }}</span>
                     </span>
                   </button>
-                  <button v-else type="button" class="pub-link is-empty" :disabled="item.state === 'published'" @click="publisherEditId = item.id; openPublisherSelector('product')">
+                  <button v-else type="button" class="pub-link is-empty" :disabled="item.state === 'published'" @click="openPublisherRowProduct(item)">
                     <Package :size="13" /><span>{{ ut('k_f4d8d03ce5b4') }}</span>
                   </button>
+                  <small v-if="publisherProductCount(item) > 1" class="pub-links__music"><Package :size="11" />{{ ut('k_photo_products_total', [publisherProductCount(item)]) }}</small>
                   <small v-if="item.music?.title" class="pub-links__music"><Music2 :size="11" />{{ item.music.title }}</small>
                 </div>
                 <span class="pub-time" :class="{ 'is-now': !item.scheduleAt }">{{ formatPublisherSchedule(item.scheduleAt) }}</span>
@@ -6196,7 +6242,7 @@ onBeforeUnmount(() => {
           <div class="publisher-delete-modal__file">
             <img v-if="publisherPosterSrc(publisherDeleteTarget)" :src="publisherPosterSrc(publisherDeleteTarget)" alt="" />
             <span v-else></span>
-            <small :title="publisherDeleteTarget.sourceVideoPath">{{ fileName(publisherDeleteTarget.sourceVideoPath) }}</small>
+            <small :title="publisherDeleteTarget.sourceVideoPath">{{ publisherItemName(publisherDeleteTarget) }}</small>
           </div>
         </div>
         <footer class="vg-dialog__foot">
@@ -6209,6 +6255,14 @@ onBeforeUnmount(() => {
         </footer>
       </section>
     </div>
+    <PhotoPostDialog
+      :open="photoPostOpen"
+      :task="photoPostTask"
+      :connections="publisherConnections"
+      :default-connection="publisherConnection"
+      @close="photoPostOpen = false"
+      @saved="onPhotoPostSaved"
+    />
     <GeelarkConnectDialog :open="geelarkOpen" @close="geelarkOpen = false" @changed="onGeelarkChanged" />
     <PublishLocalizeDialog
       :open="localizeOpen"
@@ -6246,7 +6300,7 @@ onBeforeUnmount(() => {
             </span>
             <div>
               <h2 id="publisher-status-title">{{ publisherStateLabel(publisherStatusDetail.state) }}</h2>
-              <p>{{ fileName(publisherStatusDetail.sourceVideoPath) }}</p>
+              <p>{{ publisherItemName(publisherStatusDetail) }}</p>
             </div>
           </div>
           <button class="vg-icon-btn" type="button" :aria-label="ut('k_974f4b9d207e')" :title="ut('k_6c14bd7f6f9e')" @click="closePublisherStatusDetail"><X :size="20" /></button>
