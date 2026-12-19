@@ -1,0 +1,10 @@
+/* 英文和数字用软件自带的 Open Sans（和电脑端一致）；中文字体文件 7.8 MB，网页 / 手机不带，用系统中文字体。 */
+@font-face {
+  font-family: 'KM Latin';
+  src: url('../../../../src/renderer/src/assets/fonts/OpenSans-VF.woff2') format('woff2');
+  font-weight: 300 800;
+  font-stretch: 75% 100%;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-024F, U+0259, U+0300-036F, U+1E00-1EFF, U+2000-206F, U+20A0-20CF, U+2100-218F, U+2190-21FF;
+}

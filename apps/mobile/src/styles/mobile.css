@@ -9,14 +9,14 @@
   --m-safe-top: env(safe-area-inset-top, 0px);
   --m-safe-bottom: env(safe-area-inset-bottom, 0px);
   --m-accent: var(--theme-accent);
-  --m-accent-2: #2dd4bf;
+  --m-accent-2: var(--km-brand);
   --m-accent-soft: color-mix(in srgb, var(--theme-accent) 14%, transparent);
   --m-accent-line: color-mix(in srgb, var(--theme-accent) 40%, transparent);
-  --m-green: #34d399;
-  --m-amber: #fbbf24;
-  --m-red: #f87171;
-  --m-blue: #60a5fa;
-  font-family: 'PingFang SC', 'HarmonyOS Sans SC', 'MiSans', 'Noto Sans SC', system-ui, sans-serif;
+  --m-green: var(--km-success);
+  --m-amber: var(--km-warning);
+  --m-red: var(--km-danger);
+  --m-blue: var(--km-info);
+  font-family: 'KM Latin', 'PingFang SC', 'HarmonyOS Sans SC', 'MiSans', 'Noto Sans SC', system-ui, sans-serif;
   -webkit-tap-highlight-color: transparent;
 }
 

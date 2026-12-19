@@ -68,6 +68,9 @@
 .st-theme__preview b { position: absolute; left: 12px; bottom: 12px; width: 10px; height: 10px; border-radius: 50%; }
 .st-theme--dark-teal .st-theme__preview { background: #11131e; } .st-theme--dark-teal i, .st-theme--dark-teal b { background: #14b8a6; }
 .st-theme--light-teal .st-theme__preview { background: #f4f7f6; } .st-theme--light-teal i, .st-theme--light-teal b { background: #0f9f8f; }
+.st-theme--light-blue .st-theme__preview { background: #f3f5fa; } .st-theme--light-blue i, .st-theme--light-blue b { background: #2f6bed; }
+.st-theme--light-violet .st-theme__preview { background: #f3f5fa; } .st-theme--light-violet i, .st-theme--light-violet b { background: #7c3aed; }
+.st-theme--light-orange .st-theme__preview { background: #f3f5fa; } .st-theme--light-orange i, .st-theme--light-orange b { background: #e8710a; }
 .st-theme--mono .st-theme__preview { background: #ffffff; } .st-theme--mono i, .st-theme--mono b { background: #111; }
 .st-theme__label { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; border-top: 1px solid var(--theme-border); font-size: 12.5px; font-weight: 600; }
 .st-theme__label svg { color: var(--vg-accent); }

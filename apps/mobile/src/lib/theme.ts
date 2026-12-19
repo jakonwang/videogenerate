@@ -1,16 +1,21 @@
 /** App themes shared with the desktop (themes.css: html[data-app-theme=…]). Stored per browser. */
-export type AppTheme = 'dark-teal' | 'light-teal' | 'mono'
+export type AppTheme = 'dark-teal' | 'light-teal' | 'light-blue' | 'light-violet' | 'light-orange' | 'mono'
 export const APP_THEMES: Array<{ key: AppTheme; label: string }> = [
   { key: 'dark-teal', label: '暗色青绿' },
   { key: 'light-teal', label: '绿白工作台' },
+  { key: 'light-blue', label: '简约蓝' },
+  { key: 'light-violet', label: '典雅紫' },
+  { key: 'light-orange', label: '活力橙' },
   { key: 'mono', label: '黑白简洁' },
 ]
+/** 浅色几套共用 light-teal 的页面样式，只换主色（和电脑端 stores/appSettings.ts 的 applyTheme 一致） */
+const LIGHT_ACCENTS: Partial<Record<AppTheme, string>> = { 'light-teal': 'teal', 'light-blue': 'blue', 'light-violet': 'violet', 'light-orange': 'orange' }
 const KEY = 'tiktokcut:app-theme'
 
 export function currentTheme(): AppTheme {
   try {
     const value = localStorage.getItem(KEY)
-    if (value === 'light-teal' || value === 'mono' || value === 'dark-teal') return value
+    if (APP_THEMES.some((item) => item.key === value)) return value as AppTheme
   } catch {
     // storage unavailable
   }
@@ -18,7 +23,13 @@ export function currentTheme(): AppTheme {
 }
 
 export function applyTheme(theme: AppTheme = currentTheme()) {
-  document.documentElement.dataset.appTheme = theme
+  const root = document.documentElement.dataset
+  const accent = LIGHT_ACCENTS[theme]
+  root.appTheme = accent ? 'light-teal' : theme
+  if (accent) root.appAccent = accent
+  else delete root.appAccent
+  if (theme === 'dark-teal') delete root.appFlat
+  else root.appFlat = ''
   try {
     localStorage.setItem(KEY, theme)
   } catch {
