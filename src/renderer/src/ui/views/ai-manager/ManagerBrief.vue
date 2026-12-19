@@ -120,7 +120,7 @@ const dateTime = (at?: number) => (at ? new Date(at).toLocaleString([], { month:
 .aim-brief__bar i.is-low { background: var(--vg-amber, #f59e0b); }
 .aim-brief__delta { font-size: 12px; color: var(--theme-text-muted); }
 .aim-brief__subhead { position: relative; z-index: 1; display: flex; align-items: center; gap: 8px; margin: 18px 0 8px; font-size: 16px; font-weight: 800; color: var(--theme-text); }
-.aim-brief__subhead svg { color: var(--vg-accent); }
+.aim-brief__subhead svg { color: var(--km-brand-text); }
 .aim-brief__subhead span { margin-left: auto; font-size: 12px; font-weight: 400; color: var(--theme-text-muted); }
 .aim-brief__timeline { position: relative; z-index: 1; display: flex; flex-direction: column; margin: 0; padding: 0 0 0 0; list-style: none; max-width: calc(100% - 150px); }
 .aim-brief__timeline li { display: grid; grid-template-columns: 48px 18px minmax(0, 1fr); gap: 10px; padding: 5px 0; font-size: 13px; color: var(--theme-text-secondary); }

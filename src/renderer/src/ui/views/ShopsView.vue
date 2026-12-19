@@ -346,15 +346,15 @@ onBeforeUnmount(() => clearInterval(clock))
 .shop-biz { display: flex; flex-direction: column; align-items: stretch; width: 100%; gap: 16px; padding: 18px 18px 0; text-align: left; font: inherit; color: inherit; cursor: pointer; overflow: hidden; transition: border-color .15s, box-shadow .15s, transform .15s; }
 .shop-biz > * { align-self: stretch; }
 .shop-biz:hover { border-color: color-mix(in srgb, var(--vg-accent) 45%, var(--theme-border)); box-shadow: 0 6px 24px rgba(0, 0, 0, .18); }
-.shop-biz:hover .shop-biz__chevron { color: var(--vg-accent); transform: translateX(2px); }
+.shop-biz:hover .shop-biz__chevron { color: var(--km-brand-text); transform: translateX(2px); }
 .shop-biz__head { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.shop-biz__avatar { width: 36px; height: 36px; border-radius: var(--km-radius-md); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 14px; font-weight: 600; background: var(--km-selected); color: var(--km-brand); }
+.shop-biz__avatar { width: 36px; height: 36px; border-radius: var(--km-radius-md); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 14px; font-weight: 600; background: var(--km-selected); color: var(--km-brand-text); }
 .shop-biz__name { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .shop-biz__name strong { font-size: 16px; font-weight: 800; letter-spacing: .01em; }
 .shop-biz__chevron { color: var(--theme-text-muted); transition: transform .15s, color .15s; flex-shrink: 0; }
 .shop-biz__fresh { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--theme-text-muted); }
 .shop-biz__fresh.is-stale { color: var(--vg-amber); }
-.shop-biz__fresh.is-syncing { color: var(--vg-accent); }
+.shop-biz__fresh.is-syncing { color: var(--km-brand-text); }
 .shop-biz__region { padding: 0 5px; border-radius: 4px; border: 1px solid var(--theme-border); font-size: 12px; font-weight: 600; line-height: 15px; color: var(--theme-text-secondary); }
 .shop-biz__main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(120px, 42%); align-items: end; gap: 12px; }
 .shop-biz__headline { display: flex; flex-direction: column; gap: 2px; min-width: 0; }

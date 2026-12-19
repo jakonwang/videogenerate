@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { askConfirm } from '@/lib/askUser'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Check, Gift, ImagePlus, Images, LayoutTemplate, LoaderCircle, Package, PenLine, Plus, RefreshCw, Send, Sparkles, Store, Trash2, Upload, X } from 'lucide-vue-next'
@@ -139,8 +140,8 @@ async function takeLive(ids: string[]) {
   add(usable.map((row) => ({ live: { shopKey: row.shopKey, productId: row.productId }, path: row.image?.thumb || row.images[0]?.thumb || '', name: row.title.slice(0, 60), facts: '' })))
   if (usable.length < ids.length) error.value = k('live.leftOut', { count: ids.length - usable.length })
 }
-function restoreLive(target: { shopKey: string; productId: string }, name: string) {
-  if (!window.confirm(k('live.restoreConfirm', { name }))) return
+async function restoreLive(target: { shopKey: string; productId: string }, name: string) {
+  if (!(await askConfirm(k('live.restoreConfirm', { name })))) return
   void act('restore', async () => {
     await window.api.brandTemplates.restoreLive({ shopKey: target.shopKey, productId: target.productId })
     notice.value = k('live.restored')
@@ -160,7 +161,7 @@ function toggleShot(shot: BrandShot) {
   shots.value = shots.value.includes(shot) ? shots.value.filter((item) => item !== shot) : [...shots.value, shot]
 }
 async function removeTemplate(template: BrandTemplate) {
-  if (!window.confirm(k('removeTemplateConfirm', { name: template.name || '' }))) return
+  if (!(await askConfirm(k('removeTemplateConfirm', { name: template.name || '' }), { danger: true }))) return
   await act('template', () => window.api.brandTemplates.removeTemplate(template.id))
 }
 function onSceneCreated(id: string) {
@@ -203,8 +204,8 @@ const exportOnes = (ids: string[]) =>
     const { count } = await window.api.brandTemplates.export(ids)
     if (count) notice.value = k('exported', { count })
   })
-const removeOnes = (ids: string[]) => {
-  if (!window.confirm(k('removeConfirm', { count: ids.length }))) return
+const removeOnes = async (ids: string[]) => {
+  if (!(await askConfirm(k('removeConfirm', { count: ids.length }), { danger: true }))) return
   void act('remove', () => window.api.brandTemplates.remove(ids))
 }
 const livesChosen = computed(() => chosen.value.filter((item) => item.live && !isSwapping(item)))
@@ -411,7 +412,7 @@ watch(() => props.view, () => { void load().catch(() => undefined) })
 .brt__draft.is-on em { display: grid; }
 .brt__empty { grid-column: 1 / -1; margin: 0; padding: 14px; font-size: 13px; color: var(--theme-text-muted); }
 .brt__drop { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 1.5px dashed var(--theme-border-control); border-radius: 8px; background: var(--theme-input); color: var(--theme-text-muted); font-size: 13px; }
-.brt__drop > svg { flex-shrink: 0; color: var(--theme-accent); }
+.brt__drop > svg { flex-shrink: 0; color: var(--km-brand-text); }
 .brt__drop > span { flex: 1; min-width: 0; }
 .brt__picks { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .brt__picks li { display: flex; align-items: center; gap: 10px; padding: 6px 10px 6px 6px; border: 1px solid var(--theme-border); border-radius: 8px; background: var(--theme-panel-soft); }

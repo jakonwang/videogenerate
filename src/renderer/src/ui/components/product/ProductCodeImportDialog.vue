@@ -72,7 +72,7 @@ function close() {
 .pid-list { display: grid; grid-template-columns: 1fr auto; gap: 9px 16px; margin: 0; font-size: 13px; }
 .pid-list dt { color: var(--theme-text-muted); }
 .pid-list dd { margin: 0; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
-.is-accent { color: var(--vg-accent); }
+.is-accent { color: var(--km-brand-text); }
 .pid-tip, .pid-message { margin: 14px 0 0; font-size: 12px; line-height: 1.6; color: var(--theme-text-muted); }
-.pid-message { color: var(--vg-accent); }
+.pid-message { color: var(--km-brand-text); }
 </style>

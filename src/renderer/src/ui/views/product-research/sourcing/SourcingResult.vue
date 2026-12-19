@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ut } from '@/lib/uiText'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import {
@@ -48,7 +49,7 @@ const items = computed(() => detail.value?.items || [])
 const fileSrc = (path?: string) => (path ? `vg://file?path=${encodeURIComponent(path)}` : '')
 const errorText = (error: unknown) => (error instanceof Error ? error.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '') : String(error))
 const yuan = (fen: number) => `¥${(fen / 100).toFixed(2)}`
-const salesText = (n: number) => (n >= 10000 ? `${(n / 10000).toFixed(1)}万` : String(n))
+const salesText = (n: number) => (n >= 10000 ? ut('k_605a26fe2e82', [(n / 10000).toFixed(1)]) : String(n))
 const hasSales = computed(() => items.value.some((item) => item.sales !== undefined))
 watch(() => detail.value?.run.status, (status, previous) => {
   if (previous === 'reading' && status !== 'reading') emit('spent')
@@ -176,11 +177,11 @@ async function doPickTop() {
   if (next) {
     detail.value = next
     view.value = 'picked'
-    emit('notify', `已按评分取前 ${next.run.picked} 款`, 'success')
+    emit('notify', ut('k_f32420a56a15', [next.run.picked]), 'success')
   }
 }
 async function doMarkTop() {
-  if (!pickedItems.value.length) return emit('notify', '先勾选或「取前 N 款」入选', 'info')
+  if (!pickedItems.value.length) return emit('notify', ut('k_993c7f9bb321'), 'info')
   const next = await act('mark', () => api.markTop(props.runId, topK.value))
   if (next) detail.value = next
 }
@@ -191,8 +192,8 @@ async function clearPicked() {
 async function exportExcel() {
   const file = await act('export', () => api.exportExcel(props.runId))
   if (!file) return
-  const saved = await window.api.saveFileAs({ sourcePath: file.path, defaultFileName: file.fileName, title: '导出带图 Excel' })
-  if (saved?.ok) emit('notify', `已导出 ${file.count} 款`, 'success')
+  const saved = await window.api.saveFileAs({ sourcePath: file.path, defaultFileName: file.fileName, title: ut('k_8fbdc64d73c1') })
+  if (saved?.ok) emit('notify', ut('k_421dc3184cf8', [file.count]), 'success')
 }
 async function writeBack() {
   const result = await act('write', () => api.writeBack({ runId: props.runId, purchaseValue: writeForm.purchaseValue, clearOthers: writeForm.clearOthers }))
@@ -203,7 +204,7 @@ async function writeBack() {
 async function addToResearch() {
   const result = await act('research', () => api.addToResearch(props.runId))
   if (!result) return
-  emit('notify', `已建选品方案，${result.count} 款进入「确定商品」`, 'success')
+  emit('notify', ut('k_44f702ccb9c0', [result.count]), 'success')
   void router.push({ name: 'product-research-detail', params: { schemeId: result.schemeId } })
 }
 async function resume() {
@@ -219,7 +220,7 @@ async function refill() {
   const result = await act('refill', () => api.refill(props.runId, refillLimit.value))
   if (!result) return
   refillOpen.value = false
-  emit('notify', '开始补读货源，读到的新货会接着评分', 'info')
+  emit('notify', ut('k_437efdf12498'), 'info')
   await load()
 }
 async function cancel() {
@@ -263,63 +264,63 @@ onBeforeUnmount(() => {
 <template>
   <div v-if="run" class="sp" data-testid="sp-result">
     <div class="sp-head">
-      <button class="prd-btn prd-btn--outline prd-btn--sm" @click="emit('back')"><ArrowLeft :size="14" />挑款记录</button>
+      <button class="prd-btn prd-btn--outline prd-btn--sm" @click="emit('back')"><ArrowLeft :size="14" />{{ ut('k_32b7399451b8') }}</button>
       <div class="sp-head__text">
-        <b><span :title="run.name">{{ runTitle(run) }}</span><span v-if="run.origin" class="sp-from" :title="run.origin.label">竞店拆解</span></b>
+        <b><span :title="run.name">{{ runTitle(run) }}</span><span v-if="run.origin" class="sp-from" :title="run.origin.label">{{ ut('k_a3ea9fde49b2') }}</span></b>
         <div class="sp-head__facts">
           <i :style="{ background: SOURCE_STYLE[run.source.kind]?.color }">{{ SOURCE_STYLE[run.source.kind]?.mark }}</i>
           <span class="sp-head__source" :title="run.source.label">{{ run.source.label }}</span>
-          <span :title="techNote">{{ facts.join(' · ') }}<template v-if="run.dataCost?.calls"> · <span data-testid="sp-run-datacost">数据费 {{ yuan(run.dataCost.fen) }}</span></template></span>
+          <span :title="techNote">{{ facts.join(' · ') }}<template v-if="run.dataCost?.calls"> · <span data-testid="sp-run-datacost">{{ ut('k_c255ac799512', [yuan(run.dataCost.fen)]) }}</span></template></span>
         </div>
       </div>
       <div class="sp-bar__r">
-        <button class="prd-btn prd-btn--outline" :disabled="!!busy || !scoredItems.length" data-testid="sp-export" @click="exportExcel"><Loader2 v-if="busy === 'export'" :size="14" class="prd-spin" /><Download v-else :size="14" />{{ busy === 'export' ? '正在取高清图，约 1 分钟' : '导出带图 Excel' }}</button>
-        <button v-if="isApiSource(run.source.kind)" class="prd-btn prd-btn--outline" :disabled="!!busy || running" data-testid="sp-refill" @click="openRefill"><DatabaseZap :size="14" />补读货源</button>
-        <button v-if="run.source.kind === 'feishu'" class="prd-btn prd-btn--outline" :disabled="!!busy || !pickedItems.length" @click="writeOpen = true"><Upload :size="14" />回写飞书</button>
-        <button class="prd-btn prd-btn--primary" :disabled="!!busy || !pickedItems.length" @click="addToResearch"><Package :size="14" />入选款加入选品</button>
+        <button class="prd-btn prd-btn--outline" :disabled="!!busy || !scoredItems.length" data-testid="sp-export" @click="exportExcel"><Loader2 v-if="busy === 'export'" :size="14" class="prd-spin" /><Download v-else :size="14" />{{ busy === 'export' ? ut('k_5ae0c42ee198') : ut('k_8fbdc64d73c1') }}</button>
+        <button v-if="isApiSource(run.source.kind)" class="prd-btn prd-btn--outline" :disabled="!!busy || running" data-testid="sp-refill" @click="openRefill"><DatabaseZap :size="14" />{{ ut('k_ed3c245906c4') }}</button>
+        <button v-if="run.source.kind === 'feishu'" class="prd-btn prd-btn--outline" :disabled="!!busy || !pickedItems.length" @click="writeOpen = true"><Upload :size="14" />{{ ut('k_82728947d1e0') }}</button>
+        <button class="prd-btn prd-btn--primary" :disabled="!!busy || !pickedItems.length" @click="addToResearch"><Package :size="14" />{{ ut('k_996e68d8b319') }}</button>
       </div>
     </div>
 
     <div v-if="running || run.status !== 'done' || run.error || noImageCount" class="sp-progress" :class="{ 'is-error': run.status === 'failed' }" data-testid="sp-progress">
       <Loader2 v-if="running" :size="16" class="prd-spin" /><AlertCircle v-else :size="16" />
-      <span v-if="!running && run.status === 'done' && !run.error && noImageCount" data-testid="sp-noimage-note">有 {{ noImageCount }} 款没下到商品图，没参加评分。重新下载不再收数据费，下到图的款会接着做 AI 评分</span>
+      <span v-if="!running && run.status === 'done' && !run.error && noImageCount" data-testid="sp-noimage-note">{{ ut('k_7ab88884ecd8', [noImageCount]) }}</span>
       <span v-else>{{ run.stageText }}<template v-if="run.error">：{{ run.error }}</template></span>
       <div v-if="running" class="sp-progress__bar"><i :style="{ width: `${progress}%` }" /></div>
       <span v-else style="flex: 1" />
-      <button v-if="running" class="prd-btn prd-btn--outline prd-btn--sm" @click="cancel"><Square :size="12" />停止</button>
-      <button v-else class="prd-btn prd-btn--soft prd-btn--sm" :disabled="!!busy" @click="resume"><Play :size="12" />{{ run.status === 'done' && !run.error && noImageCount ? '重新下载图片' : '继续' }}</button>
+      <button v-if="running" class="prd-btn prd-btn--outline prd-btn--sm" @click="cancel"><Square :size="12" />{{ ut('k_a17f70a8d3d6') }}</button>
+      <button v-else class="prd-btn prd-btn--soft prd-btn--sm" :disabled="!!busy" @click="resume"><Play :size="12" />{{ run.status === 'done' && !run.error && noImageCount ? ut('k_9d2c5b65315c') : ut('k_1fc1afc5c55e') }}</button>
     </div>
 
     <div v-if="run.readGaps && !running" class="sp-progress" data-testid="sp-read-gaps">
       <AlertCircle :size="16" />
-      <span>货源没读全：<template v-if="run.readGaps.pages">有 {{ run.readGaps.pages }} 页（约 {{ run.readGaps.items }} 款）平台一直采集失败</template><template v-if="run.readGaps.pages && run.readGaps.entries.length">；</template><template v-if="run.readGaps.entries.length">{{ run.readGaps.entries.length }} 项没读全（{{ run.readGaps.entries.join('；') }}）</template>。读不到的不收费，过一会儿点右上角「补读货源」可以补上</span>
+      <span>{{ ut('k_92003d6dcb9b') }}<template v-if="run.readGaps.pages">{{ ut('k_ca8c5d778245', [run.readGaps.pages, run.readGaps.items]) }}</template><template v-if="run.readGaps.pages && run.readGaps.entries.length">；</template><template v-if="run.readGaps.entries.length">{{ ut('k_1d2b8af7f2a1', [run.readGaps.entries.length, run.readGaps.entries.join('；')]) }}</template>{{ ut('k_92610297e2d6') }}</span>
     </div>
 
     <div class="sp-result">
       <aside class="sp-card">
         <header class="sp-card__head">
-          <span class="sp-card__icon"><Filter :size="15" /></span><h3>筛选</h3>
-          <div class="sp-card__head-r"><button class="prd-btn prd-btn--ghost prd-btn--sm" @click="resetFilters"><RotateCcw :size="12" />重置</button></div>
+          <span class="sp-card__icon"><Filter :size="15" /></span><h3>{{ ut('k_dcce9a144a40') }}</h3>
+          <div class="sp-card__head-r"><button class="prd-btn prd-btn--ghost prd-btn--sm" @click="resetFilters"><RotateCcw :size="12" />{{ ut('k_3d81345303ab') }}</button></div>
         </header>
         <div class="sp-card__body sp-filter">
           <div class="sp-filter__grp">
-            <div class="sp-label"><b>分类</b>AI 自动归类</div>
-            <button class="sp-fl" :class="{ 'is-on': !categories.length }" @click="categories = []"><span>全部</span><em>{{ scoredItems.length }}</em></button>
+            <div class="sp-label"><b>{{ ut('k_435c5259e4df') }}</b>{{ ut('k_f238cb86defb') }}</div>
+            <button class="sp-fl" :class="{ 'is-on': !categories.length }" @click="categories = []"><span>{{ ut('k_778fc8f99453') }}</span><em>{{ scoredItems.length }}</em></button>
             <button v-for="[name, count] in categoryCounts" :key="name" class="sp-fl" :class="{ 'is-on': categories.includes(name) }" @click="toggle(categories, name)"><span>{{ name }}</span><em>{{ count }}</em></button>
           </div>
           <div class="sp-filter__grp">
-            <div class="sp-label"><b>评分</b>{{ minScore ? `≥ ${minScore}` : '不限' }}</div>
+            <div class="sp-label"><b>{{ ut('k_2f58566ce0e3') }}</b>{{ minScore ? `≥ ${minScore}` : ut('k_09c4fc252cfb') }}</div>
             <div class="sp-hist">
-              <button v-for="bin in histogram" :key="bin.from" :class="{ 'is-on': minScore && bin.from >= minScore }" :style="{ height: `${bin.height}%` }" :title="`${bin.from}–${bin.from + 9} 分：${bin.count} 款，点击只看 ≥ ${bin.from}`" @click="minScore = minScore === bin.from ? 0 : bin.from" />
+              <button v-for="bin in histogram" :key="bin.from" :class="{ 'is-on': minScore && bin.from >= minScore }" :style="{ height: `${bin.height}%` }" :title="ut('k_57f8a3b44ba8', [bin.from, bin.from + 9, bin.count, bin.from])" @click="minScore = minScore === bin.from ? 0 : bin.from" />
             </div>
             <div class="sp-muted" style="display: flex; justify-content: space-between"><span>0</span><span>100</span></div>
           </div>
           <div class="sp-filter__grp">
-            <div class="sp-label"><b>单价</b>元</div>
-            <div class="sp-range"><input v-model="price.min" class="prd-input" placeholder="最低" /><span class="sp-muted">–</span><input v-model="price.max" class="prd-input" placeholder="最高" /></div>
+            <div class="sp-label"><b>{{ ut('k_0b370511a765') }}</b>{{ ut('k_622f3c5acb0e') }}</div>
+            <div class="sp-range"><input v-model="price.min" class="prd-input" :placeholder="ut('k_99b3aef430ec')" /><span class="sp-muted">–</span><input v-model="price.max" class="prd-input" :placeholder="ut('k_2cd489b0a572')" /></div>
           </div>
           <div v-if="factoryCounts.length" class="sp-filter__grp">
-            <div class="sp-label"><b>厂家</b></div>
+            <div class="sp-label"><b>{{ ut('k_e1987177db97') }}</b></div>
             <button v-for="[name, count] in factoryCounts" :key="name" class="sp-fl" :class="{ 'is-on': factories.includes(name) }" :title="name" @click="toggle(factories, name)"><span>{{ name }}</span><em>{{ count }}</em></button>
           </div>
         </div>
@@ -327,34 +328,34 @@ onBeforeUnmount(() => {
 
       <section class="sp-card sp-wallcard">
         <div class="sp-wallbar">
-          <button class="sp-chip" :class="{ 'is-on': view === 'all' }" @click="view = 'all'">全部 {{ counts.all }}</button>
-          <button class="sp-chip" :class="{ 'is-on': view === 'picked' }" @click="view = 'picked'">已入选 {{ counts.picked }}</button>
-          <button class="sp-chip" :class="{ 'is-on': view === 'unpicked' }" @click="view = 'unpicked'">未选 {{ counts.unpicked }}</button>
-          <button class="sp-chip" :class="{ 'is-on': view === 'rejected' }" @click="view = 'rejected'">淘汰 {{ counts.rejected }}</button>
+          <button class="sp-chip" :class="{ 'is-on': view === 'all' }" @click="view = 'all'">{{ ut('k_fc009286438c', [counts.all]) }}</button>
+          <button class="sp-chip" :class="{ 'is-on': view === 'picked' }" @click="view = 'picked'">{{ ut('k_f51417767441', [counts.picked]) }}</button>
+          <button class="sp-chip" :class="{ 'is-on': view === 'unpicked' }" @click="view = 'unpicked'">{{ ut('k_fbbdbf2b1e2a', [counts.unpicked]) }}</button>
+          <button class="sp-chip" :class="{ 'is-on': view === 'rejected' }" @click="view = 'rejected'">{{ ut('k_ee7dfa61da27', [counts.rejected]) }}</button>
           <div class="sp-bar__r">
             <select v-model="sortKey" class="prd-select prd-select--sm">
-              <option value="score">评分从高到低</option>
-              <option value="priceAsc">单价从低到高</option>
-              <option value="priceDesc">单价从高到低</option>
-              <option v-if="hasSales" value="sales">平台销量从高到低</option>
+              <option value="score">{{ ut('k_0bbc5a539b63') }}</option>
+              <option value="priceAsc">{{ ut('k_8b04c1dbbe6c') }}</option>
+              <option value="priceDesc">{{ ut('k_b3332fbd6f34') }}</option>
+              <option v-if="hasSales" value="sales">{{ ut('k_2412fe656fca') }}</option>
             </select>
             <span class="prd-btn prd-btn--sm" style="padding-right: 4px">
-              <button class="sp-toggle" style="color: inherit" :disabled="!!busy || !scoredItems.length" data-testid="sp-pick-top" @click="doPickTop"><Star :size="13" />按评分取前</button>
-              <input v-model.number="topN" class="prd-input sp-num" type="number" min="1" />款
+              <button class="sp-toggle" style="color: inherit" :disabled="!!busy || !scoredItems.length" data-testid="sp-pick-top" @click="doPickTop"><Star :size="13" />{{ ut('k_26eea475ab2f') }}</button>
+              <input v-model.number="topN" class="prd-input sp-num" type="number" min="1" />{{ ut('k_c97aed09bc45') }}
             </span>
             <span class="prd-btn prd-btn--sm" style="padding-right: 4px">
-              <button class="sp-toggle" style="color: inherit" :disabled="!!busy" @click="doMarkTop"><Trophy :size="13" />标出最爆 TOP</button>
+              <button class="sp-toggle" style="color: inherit" :disabled="!!busy" @click="doMarkTop"><Trophy :size="13" />{{ ut('k_379e02b226e8') }}</button>
               <input v-model.number="topK" class="prd-input sp-num" type="number" min="1" />
             </span>
           </div>
         </div>
         <div v-if="pickedItems.length" class="sp-selbar">
-          <Check :size="14" style="color: var(--theme-accent)" />已入选 <b>{{ pickedItems.length }}</b> 款 <span class="sp-muted">平均 {{ avgPicked }} 分 · 每款 {{ run.profile.quantity }} 个 · 均价 ¥{{ money(pickedCost / pickedItems.length / run.profile.quantity) }}</span> 预计采购 <b>¥{{ money(pickedCost) }}</b>
-          <button class="prd-btn prd-btn--ghost prd-btn--sm" style="margin-left: auto" :disabled="!!busy" @click="clearPicked">清空入选</button>
+          <Check :size="14" style="color: var(--km-brand-text)" />{{ ut('k_4ec9db924cfb') }} <b>{{ pickedItems.length }}</b> {{ ut('k_c97aed09bc45') }} <span class="sp-muted">{{ ut('k_9598d9a22739', [avgPicked, run.profile.quantity, money(pickedCost / pickedItems.length / run.profile.quantity)]) }}</span> {{ ut('k_364ae6b4a0b1') }} <b>¥{{ money(pickedCost) }}</b>
+          <button class="prd-btn prd-btn--ghost prd-btn--sm" style="margin-left: auto" :disabled="!!busy" @click="clearPicked">{{ ut('k_4002c329b97f') }}</button>
         </div>
 
         <div v-if="!paged.length" class="prd-empty" style="padding: 48px 16px; text-align: center; color: var(--theme-text-muted)">
-          {{ running ? '正在挑款，评好的款会陆续出现在这里…' : '没有符合筛选条件的款' }}
+          {{ running ? ut('k_4fd0fa94be88') : ut('k_8ab407ffc1f1') }}
         </div>
         <div v-else class="sp-wall">
           <div
@@ -370,41 +371,41 @@ onBeforeUnmount(() => {
               <span v-if="item.score !== undefined" class="sp-score" :class="scoreClass(item)">{{ item.score }}</span>
               <span v-else-if="item.rejected" class="sp-score s3">—</span>
               <span v-if="item.rank" class="sp-rank"><Trophy :size="11" />TOP{{ item.rank }}</span>
-              <span v-if="(item.groupSize || 0) > 1" class="sp-group"><Layers :size="11" />同款 {{ item.groupSize }} 家</span>
-              <button v-if="!item.rejected && item.score !== undefined" class="sp-check" :title="item.picked ? '取消入选' : '入选'" @click.stop="togglePick(item)"><Check v-if="item.picked" :size="15" :stroke-width="3" /></button>
+              <span v-if="(item.groupSize || 0) > 1" class="sp-group"><Layers :size="11" />{{ ut('k_06bbf2203900', [item.groupSize]) }}</span>
+              <button v-if="!item.rejected && item.score !== undefined" class="sp-check" :title="item.picked ? ut('k_b12d53ec43f4') : ut('k_603521645684')" @click.stop="togglePick(item)"><Check v-if="item.picked" :size="15" :stroke-width="3" /></button>
             </div>
             <div class="sp-item__body">
               <div class="sp-price" :class="{ 'is-bad': item.rejected === 'price' }">
                 <b><small>¥</small>{{ item.price ?? (item.priceText || '—') }}</b>
-                <em v-if="item.sales !== undefined" class="sp-sales" title="平台销量">销 {{ salesText(item.sales) }}</em>
+                <em v-if="item.sales !== undefined" class="sp-sales" :title="ut('k_f8da3a23b199')">{{ ut('k_00b095966c18', [salesText(item.sales)]) }}</em>
                 <span>{{ item.rejected ? SOURCING_REJECT_LABEL[item.rejected] : item.category }}</span>
               </div>
               <div class="sp-itags"><i v-for="tag in item.tags.slice(0, 3)" :key="tag">{{ tag }}</i></div>
               <div class="sp-reason" :title="item.title">{{ item.reason || item.title || '—' }}</div>
               <div class="sp-foot">
-                <Factory :size="12" style="flex: none" /><span :title="item.factory">{{ item.factory || '未知厂家' }}</span>
-                <button v-if="item.url" @click="openLink(item.url)"><Link2 :size="12" />链接</button>
+                <Factory :size="12" style="flex: none" /><span :title="item.factory">{{ item.factory || ut('k_684b3fe0df29') }}</span>
+                <button v-if="item.url" @click="openLink(item.url)"><Link2 :size="12" />{{ ut('k_71502205499b') }}</button>
               </div>
             </div>
 
             <div v-if="hoverId === item.id && item.scores" class="sp-pop" :class="{ 'is-left': popLeft(index) }">
-              <h4>评分明细 <b>{{ item.score }}</b></h4>
-              <div class="sp-bar-row" style="--sp-c: var(--theme-accent)"><span>爆款元素</span><i><i :style="{ width: `${(item.scores.element / SOURCING_SCORE_MAX.element) * 100}%` }" /></i><span>{{ item.scores.element }}/{{ SOURCING_SCORE_MAX.element }}</span></div>
-              <div class="sp-bar-row" style="--sp-c: var(--prd-blue)"><span>精致度</span><i><i :style="{ width: `${(item.scores.finesse / SOURCING_SCORE_MAX.finesse) * 100}%` }" /></i><span>{{ item.scores.finesse }}/{{ SOURCING_SCORE_MAX.finesse }}</span></div>
-              <div class="sp-bar-row" style="--sp-c: var(--prd-amber)"><span>价格优势</span><i><i :style="{ width: `${(item.scores.price / SOURCING_SCORE_MAX.price) * 100}%` }" /></i><span>{{ item.scores.price }}/{{ SOURCING_SCORE_MAX.price }}</span></div>
-              <div class="sp-bar-row" style="--sp-c: var(--prd-violet)"><span>不重复</span><i><i :style="{ width: `${(item.scores.unique / SOURCING_SCORE_MAX.unique) * 100}%` }" /></i><span>{{ item.scores.unique }}/{{ SOURCING_SCORE_MAX.unique }}</span></div>
-              <div v-if="item.scores.heat !== undefined" class="sp-bar-row" style="--sp-c: var(--prd-red)" data-testid="sp-heat"><span>市场热度</span><i><i :style="{ width: `${(item.scores.heat / SOURCING_SCORE_MAX.heat) * 100}%` }" /></i><span>{{ item.scores.heat }}/{{ SOURCING_SCORE_MAX.heat }}</span></div>
-              <p v-if="item.scores.heat !== undefined" class="sp-muted" style="margin-top: 2px">热度按 1688 销量在本次候选里的排名算；加上热度后总分按 110 折回 100</p>
+              <h4>{{ ut('k_0a32eb23c6a9') }} <b>{{ item.score }}</b></h4>
+              <div class="sp-bar-row" style="--sp-c: var(--theme-accent)"><span>{{ ut('k_451954efcc08') }}</span><i><i :style="{ width: `${(item.scores.element / SOURCING_SCORE_MAX.element) * 100}%` }" /></i><span>{{ item.scores.element }}/{{ SOURCING_SCORE_MAX.element }}</span></div>
+              <div class="sp-bar-row" style="--sp-c: var(--prd-blue)"><span>{{ ut('k_e1cfd1de8bde') }}</span><i><i :style="{ width: `${(item.scores.finesse / SOURCING_SCORE_MAX.finesse) * 100}%` }" /></i><span>{{ item.scores.finesse }}/{{ SOURCING_SCORE_MAX.finesse }}</span></div>
+              <div class="sp-bar-row" style="--sp-c: var(--prd-amber)"><span>{{ ut('k_c67be819aee1') }}</span><i><i :style="{ width: `${(item.scores.price / SOURCING_SCORE_MAX.price) * 100}%` }" /></i><span>{{ item.scores.price }}/{{ SOURCING_SCORE_MAX.price }}</span></div>
+              <div class="sp-bar-row" style="--sp-c: var(--prd-violet)"><span>{{ ut('k_d081b5aa6a66') }}</span><i><i :style="{ width: `${(item.scores.unique / SOURCING_SCORE_MAX.unique) * 100}%` }" /></i><span>{{ item.scores.unique }}/{{ SOURCING_SCORE_MAX.unique }}</span></div>
+              <div v-if="item.scores.heat !== undefined" class="sp-bar-row" style="--sp-c: var(--prd-red)" data-testid="sp-heat"><span>{{ ut('k_5b082a562bec') }}</span><i><i :style="{ width: `${(item.scores.heat / SOURCING_SCORE_MAX.heat) * 100}%` }" /></i><span>{{ item.scores.heat }}/{{ SOURCING_SCORE_MAX.heat }}</span></div>
+              <p v-if="item.scores.heat !== undefined" class="sp-muted" style="margin-top: 2px">{{ ut('k_40f7aec7ee73') }}</p>
               <p>{{ item.reason || '—' }}<br /><span class="sp-muted">{{ item.title }}</span></p>
               <div v-if="groupOthers(item).length" class="sp-pop__others">
-                <span>同款其他货源</span>
-                <div v-for="other in groupOthers(item).slice(0, 5)" :key="other.id"><span>{{ other.factory || '未知厂家' }}</span><b>¥{{ other.price ?? other.priceText }}</b></div>
+                <span>{{ ut('k_cbffb6ac8cf4') }}</span>
+                <div v-for="other in groupOthers(item).slice(0, 5)" :key="other.id"><span>{{ other.factory || ut('k_684b3fe0df29') }}</span><b>¥{{ other.price ?? other.priceText }}</b></div>
               </div>
             </div>
           </div>
         </div>
         <div v-if="filtered.length > pageSize" style="padding: 0 14px 14px">
-          <PrPager v-model:page="page" v-model:page-size="pageSize" :total="filtered.length" :page-sizes="[50, 100, 200]" unit="款" />
+          <PrPager v-model:page="page" v-model:page-size="pageSize" :total="filtered.length" :page-sizes="[50, 100, 200]" :unit="ut('k_c97aed09bc45')" />
         </div>
       </section>
     </div>
@@ -416,24 +417,24 @@ onBeforeUnmount(() => {
           <div class="prd-dialog__head">
             <div class="prd-dialog__title">
               <span class="prd-dialog__title-icon"><DatabaseZap :size="19" /></span>
-              <div><h2>补读货源</h2><p>把「{{ run.source.label }}」再读一遍，只加这次还没有的款，接着下图、合并和 AI 评分；已经评过的款和入选不变。</p></div>
+              <div><h2>{{ ut('k_ed3c245906c4') }}</h2><p>{{ ut('k_2e33fe2a4658', [run.source.label]) }}</p></div>
             </div>
           </div>
           <div class="prd-dialog__body" style="display: flex; flex-direction: column; gap: 12px; padding: 16px 24px">
             <div class="sp-limit">
-              <span>{{ run.source.input.includes('\n') ? '每一项读多少款' : '读多少款' }}</span>
+              <span>{{ run.source.input.includes('\n') ? ut('k_a686c094a11b') : ut('k_c0772c76bbf2') }}</span>
               <div class="sp-seg sp-seg--sm">
                 <button v-for="n in REFILL_LIMITS" :key="n" :class="{ 'is-on': refillLimit === n }" :data-testid="`sp-refill-limit-${n}`" @click="refillLimit = n">{{ n }}</button>
               </div>
             </div>
             <p class="sp-muted" style="margin: 0; font-size: 13px; line-height: 1.6">
-              平台一时采集失败的页会自动多试几次。24 小时内读过的页免费；更早的页要重新收数据费（{{ API_SOURCE_PAGE[run.source.kind]?.name || '' }} 每页约 {{ API_SOURCE_PAGE[run.source.kind]?.size || 20 }} 款），新读到的款评分照常扣点。
+              {{ ut('k_94627cbcc46d', [API_SOURCE_PAGE[run.source.kind]?.name || '', API_SOURCE_PAGE[run.source.kind]?.size || 20]) }}
             </p>
           </div>
           <div class="prd-dialog__foot">
             <div class="prd-dialog__foot-actions">
-              <button class="prd-btn prd-btn--outline" :disabled="busy === 'refill'" @click="refillOpen = false">取消</button>
-              <button class="prd-btn prd-btn--primary" :disabled="busy === 'refill'" data-testid="sp-refill-go" @click="refill">{{ busy === 'refill' ? '开始中…' : '开始补读' }}</button>
+              <button class="prd-btn prd-btn--outline" :disabled="busy === 'refill'" @click="refillOpen = false">{{ ut('k_4d0b4688c787') }}</button>
+              <button class="prd-btn prd-btn--primary" :disabled="busy === 'refill'" data-testid="sp-refill-go" @click="refill">{{ busy === 'refill' ? ut('k_cea333ca08c4') : ut('k_09606de0dacb') }}</button>
             </div>
           </div>
         </div>
@@ -443,20 +444,20 @@ onBeforeUnmount(() => {
           <div class="prd-dialog__head">
             <div class="prd-dialog__title">
               <span class="prd-dialog__title-icon"><Upload :size="19" /></span>
-              <div><h2>回写飞书</h2><p>{{ pickedItems.length }} 款入选款：「{{ run.source.fields.quantity || '数量' }}」填 {{ run.profile.quantity }}，「{{ run.source.fields.purchase || '是否购买' }}」填下面的值。</p></div>
+              <div><h2>{{ ut('k_82728947d1e0') }}</h2><p>{{ ut('k_0845a21db5e7', [pickedItems.length, run.source.fields.quantity || ut('k_b9ae89319036'), run.profile.quantity, run.source.fields.purchase || ut('k_b228592bbe12')]) }}</p></div>
             </div>
           </div>
           <div class="prd-dialog__body" style="display: flex; flex-direction: column; gap: 12px; padding: 16px 24px">
-            <label class="prd-field"><span>「{{ run.source.fields.purchase || '是否购买' }}」填</span><input v-model="writeForm.purchaseValue" class="prd-input" /></label>
+            <label class="prd-field"><span>{{ ut('k_b0ff0e73dccc', [run.source.fields.purchase || ut('k_b228592bbe12')]) }}</span><input v-model="writeForm.purchaseValue" class="prd-input" /></label>
             <label style="display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.5">
               <input v-model="writeForm.clearOthers" type="checkbox" style="margin-top: 3px" />
-              <span>同时把这个视图里<b>其他</b>已填「{{ writeForm.purchaseValue }}」的记录取消（清空数量和是否购买），表里只留这 {{ pickedItems.length }} 款</span>
+              <span>{{ ut('k_5edf894ad926') }}<b>{{ ut('k_1a26edf94a81') }}</b>{{ ut('k_20c8c63801ea', [writeForm.purchaseValue, pickedItems.length]) }}</span>
             </label>
           </div>
           <div class="prd-dialog__foot">
             <div class="prd-dialog__foot-actions">
-              <button class="prd-btn prd-btn--outline" :disabled="busy === 'write'" @click="writeOpen = false">取消</button>
-              <button class="prd-btn prd-btn--primary" :disabled="busy === 'write' || !writeForm.purchaseValue.trim()" @click="writeBack">{{ busy === 'write' ? '回写中…' : '回写' }}</button>
+              <button class="prd-btn prd-btn--outline" :disabled="busy === 'write'" @click="writeOpen = false">{{ ut('k_4d0b4688c787') }}</button>
+              <button class="prd-btn prd-btn--primary" :disabled="busy === 'write' || !writeForm.purchaseValue.trim()" @click="writeBack">{{ busy === 'write' ? ut('k_8185f33c5e78') : ut('k_344e79cf1d88') }}</button>
             </div>
           </div>
         </div>

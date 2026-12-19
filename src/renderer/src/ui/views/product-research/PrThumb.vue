@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ut } from '@/lib/uiText'
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { ImageOff, X, ZoomIn, ZoomOut } from 'lucide-vue-next'
 import type { ProductResearchResult } from '../../../../../shared/productResearch'
@@ -47,7 +48,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, true))
     :alt="result?.title || ''"
     class="prd-thumb"
     :class="[sizeClass, { 'prd-thumb--clickable': preview }]"
-    :title="preview ? '点击查看大图' : undefined"
+    :title="preview ? ut('k_d730178fef53') : undefined"
     loading="lazy"
     @error="failed = true"
     @click.stop="show"
@@ -55,11 +56,11 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, true))
   <span v-else class="prd-thumb" :class="sizeClass"><ImageOff :size="size === 'sm' ? 13 : 16" /></span>
 
   <Teleport to="body">
-    <div v-if="open" class="pr-preview" role="dialog" aria-modal="true" :aria-label="result?.title || '商品图片'" @click.self="close">
+    <div v-if="open" class="pr-preview" role="dialog" aria-modal="true" :aria-label="result?.title || ut('k_188d1e2d5f79')" @click.self="close">
       <header class="pr-preview__bar">
-        <strong class="pr-preview__title" :title="result?.title">{{ result?.title || '商品图片' }}</strong>
-        <button type="button" :title="zoomed ? '适应窗口' : '原始大小'" @click="zoomed = !zoomed"><ZoomOut v-if="zoomed" :size="17" /><ZoomIn v-else :size="17" /></button>
-        <button type="button" title="关闭 (Esc)" @click="close"><X :size="19" /></button>
+        <strong class="pr-preview__title" :title="result?.title">{{ result?.title || ut('k_188d1e2d5f79') }}</strong>
+        <button type="button" :title="zoomed ? ut('k_1516b72423f6') : ut('k_0de92f009fd4')" @click="zoomed = !zoomed"><ZoomOut v-if="zoomed" :size="17" /><ZoomIn v-else :size="17" /></button>
+        <button type="button" :title="ut('k_4417ebbc634c')" @click="close"><X :size="19" /></button>
       </header>
       <div class="pr-preview__stage" :class="{ 'is-zoomed': zoomed }" @click.self="close">
         <img :src="src" :alt="result?.title || ''" draggable="false" @click="zoomed = !zoomed" />

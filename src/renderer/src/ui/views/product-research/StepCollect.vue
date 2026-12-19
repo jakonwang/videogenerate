@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ut } from '@/lib/uiText'
 import { computed, nextTick, reactive, ref, watch } from 'vue'
 import {
   AlertCircle, ArrowRight, Battery, CheckCircle2, ChevronDown, CircleDot, Clock3, Copy, Download, ExternalLink, Filter, Info,
@@ -58,7 +59,7 @@ function submitAdd() {
   const added = ws.addKeywords(values)
   selectedKw.value.push(...keywords.value.filter((item) => !before.has(item.id)).map((item) => item.id))
   newKw.value = ''
-  if (added < values.length) ws.notify(`已添加 ${added} 个，${values.length - added} 个重复已忽略`)
+  if (added < values.length) ws.notify(ut('k_1118322f798b', [added, values.length - added]))
 }
 
 async function importKw() {
@@ -71,7 +72,7 @@ async function importKw() {
     selectedKw.value.push(...keywords.value.filter((item) => !before.has(item.id)).map((item) => item.id))
     ws.notify(`从 ${file.name} 导入 ${added} 个搜索词${values.length > added ? `（${values.length - added} 个重复已忽略）` : ''}`, added ? 'success' : 'info')
   } catch (error) {
-    ws.notify(`导入失败：${error instanceof Error ? error.message : String(error)}`, 'error')
+    ws.notify(ut('k_3b64654fde97', [error instanceof Error ? error.message : String(error)]), 'error')
   }
 }
 
@@ -107,10 +108,10 @@ const collectTargets = computed(() => {
 })
 
 const collectBlocker = computed(() => {
-  if (!keywords.value.length) return '请先添加搜索词'
-  if (!selectedKw.value.length) return '请勾选要采集的搜索词'
-  if (!devices.value.length) return '还没有连接过采集手机'
-  if (!collectTargets.value.length) return settings.mode === 'supplement' ? '所选搜索词无需补采' : '所选搜索词已采集或采集中'
+  if (!keywords.value.length) return ut('k_e836ce2abb76')
+  if (!selectedKw.value.length) return ut('k_5936950aa238')
+  if (!devices.value.length) return ut('k_847c7b6cc5be')
+  if (!collectTargets.value.length) return settings.mode === 'supplement' ? ut('k_22887ce52f94') : ut('k_784a0786c6d1')
   return ''
 })
 
@@ -210,7 +211,7 @@ function togglePageResults() {
 function addSelectedToCandidates() {
   batchMenu.value = false
   const added = ws.addCandidates(selectedResults.value)
-  ws.notify(`已加入候选 ${added} 个商品`, 'success')
+  ws.notify(ut('k_c9a59e944255', [added]), 'success')
 }
 
 async function deleteSelectedResults() {
@@ -223,7 +224,7 @@ async function deleteSelectedResults() {
 function exportResults(onlySelected = false) {
   batchMenu.value = false
   const list = onlySelected ? results.value.filter((item) => selectedResults.value.includes(item.id)) : filteredResults.value
-  if (!list.length) { ws.notify('没有可导出的商品'); return }
+  if (!list.length) { ws.notify(ut('k_5632b26f097e')); return }
   downloadCsv(`${safeFileName(scheme.value?.name || '选品')}_采集结果`, ['序号', '平台', '商品名称', '搜索词', '店铺', '价格', '价格数值', '币种', '销量', '销量数值', '评分', '排名', '商品链接', '采集时间'],
     list.map((item, index) => [index + 1, sourceLabel(researchSourceOf(item)), item.title, item.keyword, item.shopName, item.priceText, priceOf(item) ?? '', researchCurrencyOf(item), item.salesText, item.salesValue ?? '', ratingOf(item) ?? '', item.rank, item.productUrl || '', formatDate(item.capturedAt)]))
 }
@@ -244,55 +245,55 @@ const market = computed(() => marketOf(scheme.value?.market))
     <div class="sc-row sc-row--top">
       <!-- 方案摘要 -->
       <section class="prd-card">
-        <div class="prd-card__head"><div class="prd-card__title"><Layers :size="17" />方案摘要</div></div>
+        <div class="prd-card__head"><div class="prd-card__title"><Layers :size="17" />{{ ut('k_d29c7b9b3e69') }}</div></div>
         <dl class="sc-summary">
-          <dt>方案名称</dt><dd>{{ scheme?.name }}<button class="prd-icon-btn sc-inline-btn" title="复制方案名称" @click="copyText(scheme?.name || '')"><Copy :size="12" /></button></dd>
-          <dt>客户需求</dt><dd class="sc-summary__need" :title="scheme?.need">{{ scheme?.need || '-' }}</dd>
-          <dt>目标市场</dt><dd>{{ market.flag }} {{ market.label }}（TikTok Shop）</dd>
-          <dt>创建时间</dt><dd>{{ formatDate(scheme?.createdAt) }}</dd>
-          <dt>方案状态</dt><dd><span class="prd-pill prd-pill--green">{{ schemeStatusLabel(scheme?.status) }}</span></dd>
+          <dt>{{ ut('k_5fd61b9aa9cf') }}</dt><dd>{{ scheme?.name }}<button class="prd-icon-btn sc-inline-btn" :title="ut('k_2c8403e351e0')" @click="copyText(scheme?.name || '')"><Copy :size="12" /></button></dd>
+          <dt>{{ ut('k_f43bee7e5a26') }}</dt><dd class="sc-summary__need" :title="scheme?.need">{{ scheme?.need || '-' }}</dd>
+          <dt>{{ ut('k_2dd7a9d2dafe') }}</dt><dd>{{ market.flag }} {{ market.label }}（TikTok Shop）</dd>
+          <dt>{{ ut('k_84e3802f60a7') }}</dt><dd>{{ formatDate(scheme?.createdAt) }}</dd>
+          <dt>{{ ut('k_dec2ecb7c69b') }}</dt><dd><span class="prd-pill prd-pill--green">{{ schemeStatusLabel(scheme?.status) }}</span></dd>
         </dl>
         <div class="sc-summary__stats">
-          <span>搜索词 <b>{{ keywords.length }}</b></span>
-          <span>已采集 <b>{{ formatNumber(results.length) }}</b></span>
-          <span>候选 <b>{{ ws.candidateIds.value.length }}</b></span>
+          <span>{{ ut('k_8e7107da9faa') }} <b>{{ keywords.length }}</b></span>
+          <span>{{ ut('k_2e7801908294') }} <b>{{ formatNumber(results.length) }}</b></span>
+          <span>{{ ut('k_0461e4db1948') }} <b>{{ ws.candidateIds.value.length }}</b></span>
         </div>
       </section>
 
       <!-- 手机连接状态 -->
       <section class="prd-card">
-        <div class="prd-card__head"><div class="prd-card__title"><Smartphone :size="17" />手机连接状态</div></div>
+        <div class="prd-card__head"><div class="prd-card__title"><Smartphone :size="17" />{{ ut('k_78b19ede7f10') }}</div></div>
         <div class="sc-phone">
           <div class="sc-phone__status" :class="{ 'is-on': serverRunning }">
             <CheckCircle2 v-if="serverRunning" :size="26" /><AlertCircle v-else :size="26" />
-            <div><b>{{ serverRunning ? '运行中' : '未运行' }}</b><small>在线设备：{{ connectedDevices.length }} 台</small></div>
+            <div><b>{{ serverRunning ? ut('k_594249700590') : ut('k_b2ba9634d9cf') }}</b><small>{{ ut('k_291b7746ae8a', [connectedDevices.length]) }}</small></div>
           </div>
           <div class="sc-phone__endpoint">
-            <small>服务地址</small>
-            <div class="sc-copy-field"><span>{{ endpoint || '服务启动中…' }}</span><button class="prd-icon-btn" title="复制服务地址" :disabled="!endpoint" @click="copyText(endpoint, '服务地址已复制')"><Copy :size="13" /></button></div>
+            <small>{{ ut('k_86e118291ed4') }}</small>
+            <div class="sc-copy-field"><span>{{ endpoint || ut('k_bc0aa3466008') }}</span><button class="prd-icon-btn" :title="ut('k_3211e688d3b2')" :disabled="!endpoint" @click="copyText(endpoint, ut('k_966381bdd660'))"><Copy :size="13" /></button></div>
           </div>
           <div class="sc-phone__actions">
-            <button class="prd-btn prd-btn--primary" @click="pairingOpen = true"><Smartphone :size="15" />连接手机</button>
-            <button class="prd-btn prd-btn--outline" @click="ws.refreshSnapshot(false)"><RefreshCw :size="14" />刷新状态</button>
+            <button class="prd-btn prd-btn--primary" @click="pairingOpen = true"><Smartphone :size="15" />{{ ut('k_047db3a3efdf') }}</button>
+            <button class="prd-btn prd-btn--outline" @click="ws.refreshSnapshot(false)"><RefreshCw :size="14" />{{ ut('k_7cc7f07a2c03') }}</button>
           </div>
         </div>
         <div class="prd-table-wrap sc-devices">
           <table class="prd-table prd-table--compact">
-            <thead><tr><th>设备名称</th><th>设备型号</th><th>连接状态</th><th>电量</th><th>最近在线</th><th class="center">操作</th></tr></thead>
+            <thead><tr><th>{{ ut('k_4433eb13beca') }}</th><th>{{ ut('k_733db658ad47') }}</th><th>{{ ut('k_b639d60c4140') }}</th><th>{{ ut('k_8a03e2fccc01') }}</th><th>{{ ut('k_714e30582a27') }}</th><th class="center">{{ ut('k_f3ea6d345e2a') }}</th></tr></thead>
             <tbody>
-              <tr v-if="!devices.length"><td colspan="6" class="prd-empty-cell">暂无已配对设备，点击「连接手机」扫码配对</td></tr>
+              <tr v-if="!devices.length"><td colspan="6" class="prd-empty-cell">{{ ut('k_f7582ead5526') }}</td></tr>
               <tr v-for="device in devices" :key="device.id">
                 <td><span class="sc-device"><Smartphone :size="15" />{{ device.name }}</span></td>
                 <td class="muted">{{ device.model || device.id.slice(0, 12) }}</td>
-                <td><span class="prd-pill" :class="device.connected ? 'prd-pill--green' : ''">{{ device.connected ? '在线' : '离线' }}</span></td>
+                <td><span class="prd-pill" :class="device.connected ? 'prd-pill--green' : ''">{{ device.connected ? ut('k_0373ff923114') : ut('k_211357d22f4d') }}</span></td>
                 <td><span v-if="device.batteryLevel !== undefined" class="sc-battery"><Battery :size="15" />{{ device.batteryLevel }}%</span><span v-else class="muted">-</span></td>
                 <td class="muted nowrap">{{ formatDate(device.lastSeenAt) }}</td>
                 <td class="center">
                   <div class="prd-menu-wrap">
-                    <button class="prd-icon-btn" title="更多" @click="deviceMenu = deviceMenu === device.id ? '' : device.id"><ChevronDown :size="14" /></button>
+                    <button class="prd-icon-btn" :title="ut('k_9b0c6c7858bf')" @click="deviceMenu = deviceMenu === device.id ? '' : device.id"><ChevronDown :size="14" /></button>
                     <div v-if="deviceMenu === device.id" v-float-menu class="prd-menu" @click="deviceMenu = ''">
-                      <button @click="copyText(device.id, '设备 ID 已复制')"><Copy :size="13" />复制设备 ID</button>
-                      <button @click="pairingOpen = true"><RefreshCw :size="13" />重新配对</button>
+                      <button @click="copyText(device.id, ut('k_def2461a9c00'))"><Copy :size="13" />{{ ut('k_5b3ca227ad9e') }}</button>
+                      <button @click="pairingOpen = true"><RefreshCw :size="13" />{{ ut('k_3a266bbb4f30') }}</button>
                     </div>
                   </div>
                 </td>
@@ -307,23 +308,23 @@ const market = computed(() => marketOf(scheme.value?.market))
       <!-- 搜索词列表 -->
       <section class="prd-card">
         <div class="prd-card__head">
-          <div class="prd-card__title"><Search :size="17" />搜索词列表<small>（共 {{ keywords.length }} 个）</small></div>
+          <div class="prd-card__title"><Search :size="17" />{{ ut('k_00c3dbe7feb6') }}<small>{{ ut('k_1853a60a81af', [keywords.length]) }}</small></div>
           <div class="prd-card__actions">
-            <button class="prd-btn prd-btn--sm" @click="openAdd"><Plus :size="13" />新增</button>
-            <button class="prd-btn prd-btn--sm" @click="importKw"><Upload :size="13" />导入（TXT/CSV/Excel）</button>
-            <button class="prd-btn prd-btn--sm prd-btn--danger" :disabled="!selectedKw.length" @click="confirmDeleteKw = true"><Trash2 :size="13" />删除</button>
+            <button class="prd-btn prd-btn--sm" @click="openAdd"><Plus :size="13" />{{ ut('k_2cd9e6ce817d') }}</button>
+            <button class="prd-btn prd-btn--sm" @click="importKw"><Upload :size="13" />{{ ut('k_c79759d0fe74') }}</button>
+            <button class="prd-btn prd-btn--sm prd-btn--danger" :disabled="!selectedKw.length" @click="confirmDeleteKw = true"><Trash2 :size="13" />{{ ut('k_3755f56f2f83') }}</button>
           </div>
         </div>
         <div v-if="addingKw" class="sc-kw-add">
-          <input ref="addInput" v-model="newKw" class="prd-input prd-input--sm" placeholder="输入搜索词，多个用逗号分隔，回车添加" @keyup.enter="submitAdd" @keyup.esc="addingKw = false" />
-          <button class="prd-btn prd-btn--sm prd-btn--primary" :disabled="!newKw.trim()" @click="submitAdd">添加</button>
-          <button class="prd-btn prd-btn--sm prd-btn--ghost" @click="addingKw = false; newKw = ''">取消</button>
+          <input ref="addInput" v-model="newKw" class="prd-input prd-input--sm" :placeholder="ut('k_c4691fb54cb4')" @keyup.enter="submitAdd" @keyup.esc="addingKw = false" />
+          <button class="prd-btn prd-btn--sm prd-btn--primary" :disabled="!newKw.trim()" @click="submitAdd">{{ ut('k_94191ce210d3') }}</button>
+          <button class="prd-btn prd-btn--sm prd-btn--ghost" @click="addingKw = false; newKw = ''">{{ ut('k_4d0b4688c787') }}</button>
         </div>
         <div class="prd-table-wrap sc-kw-table">
           <table class="prd-table prd-table--compact">
-            <thead><tr><th class="chk"><input type="checkbox" :checked="kwAllSelected" aria-label="全选搜索词" @change="toggleAllKw" /></th><th>#</th><th>搜索词</th><th class="num">已采集</th><th>状态</th><th class="center">操作</th></tr></thead>
+            <thead><tr><th class="chk"><input type="checkbox" :checked="kwAllSelected" :aria-label="ut('k_ffd7160d3728')" @change="toggleAllKw" /></th><th>#</th><th>{{ ut('k_8e7107da9faa') }}</th><th class="num">{{ ut('k_2e7801908294') }}</th><th>{{ ut('k_62e951a692ff') }}</th><th class="center">{{ ut('k_f3ea6d345e2a') }}</th></tr></thead>
             <tbody>
-              <tr v-if="!keywords.length"><td colspan="6" class="prd-empty-cell">暂无搜索词，点击「新增」或「导入」添加</td></tr>
+              <tr v-if="!keywords.length"><td colspan="6" class="prd-empty-cell">{{ ut('k_a6723942763f') }}</td></tr>
               <tr v-for="(kw, index) in keywords" :key="kw.id" :class="{ 'is-selected': selectedKw.includes(kw.id) }">
                 <td class="chk"><input v-model="selectedKw" type="checkbox" :value="kw.id" /></td>
                 <td class="muted">{{ index + 1 }}</td>
@@ -339,46 +340,46 @@ const market = computed(() => marketOf(scheme.value?.market))
                   </span>
                 </td>
                 <td class="center nowrap">
-                  <button class="prd-icon-btn" title="编辑" :disabled="kw.status === 'running'" @click="startEditKw(kw.id, kw.value)"><Pencil :size="13" /></button>
-                  <button class="prd-icon-btn prd-icon-btn--danger" title="删除" :disabled="kw.status === 'running'" @click="ws.removeKeywords([kw.id])"><Trash2 :size="13" /></button>
+                  <button class="prd-icon-btn" :title="ut('k_a7f814c0a40d')" :disabled="kw.status === 'running'" @click="startEditKw(kw.id, kw.value)"><Pencil :size="13" /></button>
+                  <button class="prd-icon-btn prd-icon-btn--danger" :title="ut('k_3755f56f2f83')" :disabled="kw.status === 'running'" @click="ws.removeKeywords([kw.id])"><Trash2 :size="13" /></button>
                 </td>
               </tr>
             </tbody>
           </table>
         </div>
         <div class="sc-kw-foot">
-          <label><input type="checkbox" :checked="kwAllSelected" @change="toggleAllKw" /> 全选（{{ selectedKw.length }}/{{ keywords.length }}）</label>
-          <button class="prd-link prd-link--muted" :disabled="!selectedKw.length" @click="selectedKw = []">清空已选</button>
+          <label><input type="checkbox" :checked="kwAllSelected" @change="toggleAllKw" /> {{ ut('k_ba58757fed22', [selectedKw.length, keywords.length]) }}</label>
+          <button class="prd-link prd-link--muted" :disabled="!selectedKw.length" @click="selectedKw = []">{{ ut('k_fbef9e1d0f6f') }}</button>
         </div>
       </section>
 
       <!-- 采集设置 -->
       <section class="prd-card sc-settings">
-        <div class="prd-card__head"><div class="prd-card__title"><Settings2 :size="17" />采集设置</div></div>
+        <div class="prd-card__head"><div class="prd-card__title"><Settings2 :size="17" />{{ ut('k_c67aa9f06d5c') }}</div></div>
         <div class="sc-settings__grid">
           <div class="sc-settings__fields">
-            <div class="sc-field"><span>采集平台</span><PrSource :item="{ source: 'douyin' }" /></div>
-            <label class="sc-field"><span>排序方式</span>
-              <select v-model="settings.sort" class="prd-select"><option value="sales">销量排序</option><option value="comprehensive">综合排序</option></select>
+            <div class="sc-field"><span>{{ ut('k_bbfab5bdfbe1') }}</span><PrSource :item="{ source: 'douyin' }" /></div>
+            <label class="sc-field"><span>{{ ut('k_3bf3689a6916') }}</span>
+              <select v-model="settings.sort" class="prd-select"><option value="sales">{{ ut('k_e1876364c267') }}</option><option value="comprehensive">{{ ut('k_208ae4efb33e') }}</option></select>
             </label>
-            <label class="sc-field"><span>每个搜索词目标采集数量</span>
+            <label class="sc-field"><span>{{ ut('k_78ceff8d8118') }}</span>
               <input v-model.number="settings.targetCount" type="number" min="1" max="1000" class="prd-input sc-num" />
             </label>
             <div class="sc-switches">
               <label class="prd-switch" :class="{ 'prd-switch--on': settings.mode === 'batch' }" @click.prevent="settings.mode = 'batch'">
-                <span class="prd-switch__track" />批量采集<small>（依次采集选中的搜索词）</small>
+                <span class="prd-switch__track" />{{ ut('k_df3d17499d7c') }}<small>{{ ut('k_1a29d95aede1') }}</small>
               </label>
               <label class="prd-switch" :class="{ 'prd-switch--on': settings.mode === 'supplement' }" @click.prevent="settings.mode = settings.mode === 'supplement' ? 'batch' : 'supplement'">
-                <span class="prd-switch__track" />单个补采<small>（仅针对已采集且数量不足的搜索词）</small>
+                <span class="prd-switch__track" />{{ ut('k_7e81d1a702a0') }}<small>{{ ut('k_763463056b0d') }}</small>
               </label>
             </div>
           </div>
           <div class="sc-settings__go">
             <button class="prd-btn prd-btn--primary prd-btn--lg sc-start" :disabled="starting" @click="startCollect">
-              <Loader2 v-if="starting" :size="18" class="prd-spin" /><Play v-else :size="18" fill="currentColor" />开始采集
+              <Loader2 v-if="starting" :size="18" class="prd-spin" /><Play v-else :size="18" fill="currentColor" />{{ ut('k_dc6daec103bc') }}
             </button>
             <span class="sc-settings__hint" :class="{ 'is-warn': collectBlocker }">
-              <Info :size="12" />{{ collectBlocker || `将采集 ${collectTargets.length} 个搜索词，每词 ${settings.targetCount} 个商品` }}
+              <Info :size="12" />{{ collectBlocker || ut('k_accfc65ffb8f', [collectTargets.length, settings.targetCount]) }}
             </span>
           </div>
         </div>
@@ -387,12 +388,12 @@ const market = computed(() => marketOf(scheme.value?.market))
 
     <!-- 采集任务记录 -->
     <section class="prd-card">
-      <div class="prd-card__head"><div class="prd-card__title"><ListChecks :size="17" />采集任务记录<small>（当前方案）</small></div></div>
+      <div class="prd-card__head"><div class="prd-card__title"><ListChecks :size="17" />{{ ut('k_91bbc22130d5') }}<small>{{ ut('k_ec917b5ed079') }}</small></div></div>
       <div class="prd-table-wrap">
         <table class="prd-table prd-table--compact">
-          <thead><tr><th>#</th><th>搜索词</th><th>状态</th><th>进度</th><th class="num">目标数量</th><th class="num">已采集</th><th>开始时间</th><th>耗时</th><th>失败原因</th><th class="center">操作</th></tr></thead>
+          <thead><tr><th>#</th><th>{{ ut('k_8e7107da9faa') }}</th><th>{{ ut('k_62e951a692ff') }}</th><th>{{ ut('k_acf014bff8d8') }}</th><th class="num">{{ ut('k_41162519d223') }}</th><th class="num">{{ ut('k_2e7801908294') }}</th><th>{{ ut('k_e8868af6eb6c') }}</th><th>{{ ut('k_a9704e1997b9') }}</th><th>{{ ut('k_918468e7557e') }}</th><th class="center">{{ ut('k_f3ea6d345e2a') }}</th></tr></thead>
           <tbody>
-            <tr v-if="!tasks.length"><td colspan="10" class="prd-empty-cell">暂无采集任务，勾选搜索词后点击「开始采集」</td></tr>
+            <tr v-if="!tasks.length"><td colspan="10" class="prd-empty-cell">{{ ut('k_039ef03bb991') }}</td></tr>
             <tr v-for="(task, index) in pagedTasks" :key="task.id">
               <td class="muted">{{ (taskPage - 1) * taskPageSize + index + 1 }}</td>
               <td><b>{{ task.keyword }}</b></td>
@@ -409,50 +410,50 @@ const market = computed(() => marketOf(scheme.value?.market))
               <td class="nowrap">{{ task.startedAt ? formatDuration((task.completedAt || Date.now()) - task.startedAt) : '-' }}</td>
               <td><span v-if="task.error" class="prd-num-red sc-err" :title="task.error">{{ translateError(task.error) }}</span><span v-else class="muted">-</span></td>
               <td class="center nowrap">
-                <button v-if="task.collectedCount > 0" class="prd-btn prd-btn--xs" @click="resultFilter.keyword = task.keyword; filterOpen = true">查看结果</button>
-                <button v-if="task.status === 'queued' || task.status === 'running'" class="prd-btn prd-btn--xs prd-btn--danger" @click="ws.cancelTask(task.id)">取消</button>
-                <button v-if="task.status === 'failed' || task.status === 'cancelled'" class="prd-btn prd-btn--xs" @click="ws.retryTask(task)"><RefreshCw :size="11" />重试</button>
-                <button v-if="task.status !== 'queued' && task.status !== 'running'" class="prd-icon-btn prd-icon-btn--danger" title="删除任务（含采集结果）" @click="ws.removeTask(task.id)"><Trash2 :size="13" /></button>
+                <button v-if="task.collectedCount > 0" class="prd-btn prd-btn--xs" @click="resultFilter.keyword = task.keyword; filterOpen = true">{{ ut('k_0ef38438801b') }}</button>
+                <button v-if="task.status === 'queued' || task.status === 'running'" class="prd-btn prd-btn--xs prd-btn--danger" @click="ws.cancelTask(task.id)">{{ ut('k_4d0b4688c787') }}</button>
+                <button v-if="task.status === 'failed' || task.status === 'cancelled'" class="prd-btn prd-btn--xs" @click="ws.retryTask(task)"><RefreshCw :size="11" />{{ ut('k_e2d53a6d3a6a') }}</button>
+                <button v-if="task.status !== 'queued' && task.status !== 'running'" class="prd-icon-btn prd-icon-btn--danger" :title="ut('k_a00849372603')" @click="ws.removeTask(task.id)"><Trash2 :size="13" /></button>
               </td>
             </tr>
           </tbody>
         </table>
       </div>
-      <PrPager v-if="tasks.length > taskPageSize" v-model:page="taskPage" v-model:page-size="taskPageSize" :total="tasks.length" unit="个任务" :page-sizes="[10, 20, 50]" />
+      <PrPager v-if="tasks.length > taskPageSize" v-model:page="taskPage" v-model:page-size="taskPageSize" :total="tasks.length" :unit="ut('k_c5680a85b137')" :page-sizes="[10, 20, 50]" />
     </section>
 
     <!-- 采集商品结果 -->
     <section class="prd-card">
       <div class="prd-card__head">
-        <div class="prd-card__title"><Package :size="17" />采集商品结果<small>（共 {{ formatNumber(filteredResults.length) }} 条）</small></div>
+        <div class="prd-card__title"><Package :size="17" />{{ ut('k_00c92625241e') }}<small>{{ ut('k_e266d268fd97', [formatNumber(filteredResults.length)]) }}</small></div>
         <div class="prd-card__actions">
-          <div class="prd-search"><Search :size="14" /><input v-model="resultQuery" class="prd-input prd-input--sm sc-search" placeholder="搜索商品名称或ID" /></div>
-          <button class="prd-btn prd-btn--sm" :class="{ 'prd-btn--soft': filterOpen || activeFilterCount }" @click="filterOpen = !filterOpen"><Filter :size="13" />筛选<template v-if="activeFilterCount">（{{ activeFilterCount }}）</template></button>
-          <button class="prd-btn prd-btn--sm" @click="exportResults()"><Download :size="13" />导出</button>
+          <div class="prd-search"><Search :size="14" /><input v-model="resultQuery" class="prd-input prd-input--sm sc-search" :placeholder="ut('k_fc25a0987382')" /></div>
+          <button class="prd-btn prd-btn--sm" :class="{ 'prd-btn--soft': filterOpen || activeFilterCount }" @click="filterOpen = !filterOpen"><Filter :size="13" />{{ ut('k_dcce9a144a40') }}<template v-if="activeFilterCount">（{{ activeFilterCount }}）</template></button>
+          <button class="prd-btn prd-btn--sm" @click="exportResults()"><Download :size="13" />{{ ut('k_188896795f1d') }}</button>
         </div>
       </div>
       <div v-if="filterOpen" class="sc-filter">
-        <label>来源搜索词
-          <select v-model="resultFilter.keyword" class="prd-select prd-select--sm"><option value="">全部</option><option v-for="kw in keywords" :key="kw.id" :value="kw.value">{{ kw.value }}</option></select>
+        <label>{{ ut('k_b361e34df983') }}
+          <select v-model="resultFilter.keyword" class="prd-select prd-select--sm"><option value="">{{ ut('k_778fc8f99453') }}</option><option v-for="kw in keywords" :key="kw.id" :value="kw.value">{{ kw.value }}</option></select>
         </label>
-        <label v-if="resultSources.length > 1">来源平台
-          <select v-model="resultFilter.source" class="prd-select prd-select--sm"><option value="">全部</option><option v-for="value in resultSources" :key="value" :value="value">{{ sourceLabel(value) }}</option></select>
+        <label v-if="resultSources.length > 1">{{ ut('k_9efd200e70ef') }}
+          <select v-model="resultFilter.source" class="prd-select prd-select--sm"><option value="">{{ ut('k_778fc8f99453') }}</option><option v-for="value in resultSources" :key="value" :value="value">{{ sourceLabel(value) }}</option></select>
         </label>
-        <label :title="priceMixed ? '不同平台币种不同，请先选择来源平台' : ''">采集价（{{ priceMixed ? '请先选平台' : currencyName(priceCurrency) }}）
-          <input v-model="resultFilter.min" :disabled="priceMixed" type="number" class="prd-input prd-input--sm sc-price" placeholder="最低" />—<input v-model="resultFilter.max" :disabled="priceMixed" type="number" class="prd-input prd-input--sm sc-price" placeholder="最高" />
+        <label :title="priceMixed ? ut('k_aaa963539cd6') : ''">{{ ut('k_7943ea4ebb32', [priceMixed ? ut('k_4b98ed6536a6') : currencyName(priceCurrency)]) }}
+          <input v-model="resultFilter.min" :disabled="priceMixed" type="number" class="prd-input prd-input--sm sc-price" :placeholder="ut('k_99b3aef430ec')" />—<input v-model="resultFilter.max" :disabled="priceMixed" type="number" class="prd-input prd-input--sm sc-price" :placeholder="ut('k_2cd489b0a572')" />
         </label>
-        <button class="prd-link" @click="Object.assign(resultFilter, { keyword: '', source: '', min: '', max: '' })">清除筛选</button>
+        <button class="prd-link" @click="Object.assign(resultFilter, { keyword: '', source: '', min: '', max: '' })">{{ ut('k_4bbc4e5fd9db') }}</button>
       </div>
       <div class="prd-table-wrap">
         <table class="prd-table">
           <thead>
             <tr>
-              <th class="chk"><input type="checkbox" :checked="pageAllSelected" aria-label="全选本页" @change="togglePageResults" /></th>
-              <th>#</th><th>商品信息</th><th>平台</th><th class="num">采集价</th><th class="num">销量</th><th v-if="hasRating">评价</th><th class="center">商品链接</th><th>采集时间</th>
+              <th class="chk"><input type="checkbox" :checked="pageAllSelected" :aria-label="ut('k_b82f2ebbd900')" @change="togglePageResults" /></th>
+              <th>#</th><th>{{ ut('k_751c5853892e') }}</th><th>{{ ut('k_e4b9d694867e') }}</th><th class="num">{{ ut('k_99620280e64f') }}</th><th class="num">{{ ut('k_31ce1fba3891') }}</th><th v-if="hasRating">{{ ut('k_26355cc6bc14') }}</th><th class="center">{{ ut('k_0bf014430dbe') }}</th><th>{{ ut('k_f9fb10d4a84e') }}</th>
             </tr>
           </thead>
           <tbody>
-            <tr v-if="!pagedResults.length"><td colspan="9" class="prd-empty-cell">{{ results.length ? '没有符合条件的商品' : '暂无采集数据，请设置搜索词并开始采集' }}</td></tr>
+            <tr v-if="!pagedResults.length"><td colspan="9" class="prd-empty-cell">{{ results.length ? ut('k_673af31825ea') : ut('k_46105fd8dcac') }}</td></tr>
             <tr v-for="(item, index) in pagedResults" :key="item.id" :class="{ 'is-selected': selectedResults.includes(item.id) }">
               <td class="chk"><input v-model="selectedResults" type="checkbox" :value="item.id" /></td>
               <td class="muted">{{ (resultPage - 1) * resultPageSize + index + 1 }}</td>
@@ -470,8 +471,8 @@ const market = computed(() => marketOf(scheme.value?.market))
               <td class="num prd-num-green">{{ item.salesValue !== undefined ? formatNumber(item.salesValue) : item.salesText || '-' }}</td>
               <td v-if="hasRating" class="nowrap"><template v-if="ratingOf(item) !== undefined"><span class="prd-star">★</span> {{ ratingOf(item)!.toFixed(1) }}</template><span v-else class="muted">-</span></td>
               <td class="center">
-                <button v-if="item.productUrl" class="prd-icon-btn" title="打开商品链接" @click="openLink(item.productUrl)"><ExternalLink :size="14" /></button>
-                <button v-else class="prd-icon-btn" title="复制商品名称" @click="copyText(item.title, '商品名称已复制')"><Copy :size="14" /></button>
+                <button v-if="item.productUrl" class="prd-icon-btn" :title="ut('k_0b4ce434575e')" @click="openLink(item.productUrl)"><ExternalLink :size="14" /></button>
+                <button v-else class="prd-icon-btn" :title="ut('k_c024f94f682b')" @click="copyText(item.title, ut('k_42316ef8ca05'))"><Copy :size="14" /></button>
               </td>
               <td class="nowrap muted">{{ formatDate(item.capturedAt) }}</td>
             </tr>
@@ -480,13 +481,13 @@ const market = computed(() => marketOf(scheme.value?.market))
       </div>
       <PrPager v-model:page="resultPage" v-model:page-size="resultPageSize" :total="filteredResults.length">
         <template #left>
-          <span>已选择 <b class="prd-num-green">{{ selectedResults.length }}</b> 个商品</span>
+          <span>{{ ut('k_743aaf951e5d') }} <b class="prd-num-green">{{ selectedResults.length }}</b> {{ ut('k_a1304560c23f') }}</span>
           <div class="prd-menu-wrap">
-            <button class="prd-btn prd-btn--sm" :disabled="!selectedResults.length" @click="batchMenu = !batchMenu">批量操作<ChevronDown :size="13" /></button>
+            <button class="prd-btn prd-btn--sm" :disabled="!selectedResults.length" @click="batchMenu = !batchMenu">{{ ut('k_eae7c2c8a99d') }}<ChevronDown :size="13" /></button>
             <div v-if="batchMenu" v-float-menu class="prd-menu prd-menu--up prd-menu--left">
-              <button @click="addSelectedToCandidates"><Plus :size="13" />加入候选</button>
-              <button @click="exportResults(true)"><Download :size="13" />导出选中</button>
-              <button class="danger" @click="batchMenu = false; confirmDeleteResults = true"><Trash2 :size="13" />删除选中</button>
+              <button @click="addSelectedToCandidates"><Plus :size="13" />{{ ut('k_631d17a9add4') }}</button>
+              <button @click="exportResults(true)"><Download :size="13" />{{ ut('k_4c95a69342fe') }}</button>
+              <button class="danger" @click="batchMenu = false; confirmDeleteResults = true"><Trash2 :size="13" />{{ ut('k_42b7a0e01134') }}</button>
             </div>
           </div>
         </template>
@@ -496,20 +497,20 @@ const market = computed(() => marketOf(scheme.value?.market))
     <!-- Footer -->
     <footer class="prd-footer">
       <div class="prd-footer__left">
-        <div v-if="activeTasks.length" class="prd-status-box prd-status-box--running"><Loader2 :size="18" class="prd-spin" /><div><b>采集中…（{{ tasks.length - activeTasks.length }}/{{ tasks.length }}）</b><small>完成后自动刷新结果</small></div></div>
-        <div v-else-if="!results.length" class="prd-status-box"><AlertCircle :size="18" /><div><b>暂无采集数据</b><small>请先设置搜索词并开始采集</small></div></div>
-        <div v-else class="prd-status-box prd-status-box--running"><CheckCircle2 :size="18" /><div><b>已采集 {{ formatNumber(results.length) }} 个商品</b><small>可进入下一步分析商品</small></div></div>
-        <div v-if="lastError" class="prd-status-box prd-status-box--error"><XCircle :size="18" /><div><b>采集失败：{{ lastError }}</b><small>请检查手机网络与服务地址</small></div></div>
+        <div v-if="activeTasks.length" class="prd-status-box prd-status-box--running"><Loader2 :size="18" class="prd-spin" /><div><b>{{ ut('k_8c9bdbb6610d', [tasks.length - activeTasks.length, tasks.length]) }}</b><small>{{ ut('k_317ef82ab5ba') }}</small></div></div>
+        <div v-else-if="!results.length" class="prd-status-box"><AlertCircle :size="18" /><div><b>{{ ut('k_35eeffe47a8b') }}</b><small>{{ ut('k_fd4e00751ab0') }}</small></div></div>
+        <div v-else class="prd-status-box prd-status-box--running"><CheckCircle2 :size="18" /><div><b>{{ ut('k_63fba38118df', [formatNumber(results.length)]) }}</b><small>{{ ut('k_13cc7b7882f0') }}</small></div></div>
+        <div v-if="lastError" class="prd-status-box prd-status-box--error"><XCircle :size="18" /><div><b>{{ ut('k_c9cc62345d10', [lastError]) }}</b><small>{{ ut('k_9f4d38290ad1') }}</small></div></div>
       </div>
       <div class="prd-footer__right">
-        <span v-if="!canNext" class="prd-footer__hint">未满足条件：请先完成商品采集<br />（至少采集 1 个商品）</span>
-        <button class="prd-btn prd-btn--primary prd-btn--lg" :disabled="!canNext" @click="ws.goStep(2)">下一步：分析商品<ArrowRight :size="17" /></button>
+        <span v-if="!canNext" class="prd-footer__hint">{{ ut('k_a3e1a5944d74') }}<br />{{ ut('k_a2f8d6956cb2') }}</span>
+        <button class="prd-btn prd-btn--primary prd-btn--lg" :disabled="!canNext" @click="ws.goStep(2)">{{ ut('k_2e5078eb2533') }}<ArrowRight :size="17" /></button>
       </div>
     </footer>
 
     <PrPairingDialog :open="pairingOpen" @close="pairingOpen = false" @paired="(name) => { ws.notify(`${name} 已连接`, 'success'); ws.refreshSnapshot() }" />
-    <PrConfirmDialog :open="confirmDeleteKw" title="删除搜索词" :message="`确定删除选中的 ${selectedKw.length} 个搜索词吗？已采集的商品会保留。`" confirm-text="删除" @close="confirmDeleteKw = false" @confirm="deleteSelectedKw" />
-    <PrConfirmDialog :open="confirmDeleteResults" title="删除采集商品" :message="`确定删除选中的 ${selectedResults.length} 个商品吗？对应的候选与编辑信息也会一并移除。`" confirm-text="删除" @close="confirmDeleteResults = false" @confirm="deleteSelectedResults" />
+    <PrConfirmDialog :open="confirmDeleteKw" :title="ut('k_d90041c1c7c2')" :message="ut('k_b5d1845a242e', [selectedKw.length])" :confirm-text="ut('k_3755f56f2f83')" @close="confirmDeleteKw = false" @confirm="deleteSelectedKw" />
+    <PrConfirmDialog :open="confirmDeleteResults" :title="ut('k_ddfb3ee9a497')" :message="ut('k_54c4d0d68745', [selectedResults.length])" :confirm-text="ut('k_3755f56f2f83')" @close="confirmDeleteResults = false" @confirm="deleteSelectedResults" />
   </div>
 </template>
 
@@ -525,10 +526,10 @@ const market = computed(() => marketOf(scheme.value?.market))
 .sc-summary__need { display: block !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sc-inline-btn { width: 22px; height: 22px; }
 .sc-summary__stats { display: flex; gap: 18px; margin-top: 10px; font-size: 12px; color: var(--theme-text-muted); }
-.sc-summary__stats b { color: var(--theme-accent); font-size: 14px; margin-left: 3px; }
+.sc-summary__stats b { color: var(--km-brand-text); font-size: 14px; margin-left: 3px; }
 .sc-phone { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: center; margin-bottom: 10px; }
 .sc-phone__status { display: flex; align-items: center; gap: 10px; padding: 8px 16px; border-radius: 8px; background: var(--theme-panel-soft); border: 1px solid var(--theme-border); color: #9ca3af; }
-.sc-phone__status.is-on { color: var(--theme-accent); border-color: color-mix(in srgb, var(--theme-accent) 35%, transparent); }
+.sc-phone__status.is-on { color: var(--km-brand-text); border-color: color-mix(in srgb, var(--theme-accent) 35%, transparent); }
 .sc-phone__status b { display: block; color: var(--theme-text); font-size: 16px; }
 .sc-phone__status small { color: var(--theme-text-muted); font-size: 12px; }
 .sc-phone__endpoint { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
@@ -538,7 +539,7 @@ const market = computed(() => marketOf(scheme.value?.market))
 .sc-phone__actions { display: inline-flex; gap: 8px; }
 .sc-devices { max-height: 186px; }
 .sc-device { display: inline-flex; align-items: center; gap: 7px; }
-.sc-device svg, .sc-battery svg { color: var(--theme-accent); }
+.sc-device svg, .sc-battery svg { color: var(--km-brand-text); }
 .sc-battery { display: inline-flex; align-items: center; gap: 5px; }
 .sc-kw-add { display: flex; gap: 8px; margin-bottom: 8px; }
 .sc-kw-add .prd-input { flex: 1; }
@@ -553,7 +554,7 @@ const market = computed(() => marketOf(scheme.value?.market))
 .sc-settings__go { display: flex; flex-direction: column; align-items: stretch; gap: 8px; min-width: 200px; }
 .sc-start { height: 46px; font-size: 16px; }
 .sc-settings__hint { display: inline-flex; align-items: flex-start; gap: 5px; font-size: 12px; color: var(--theme-text-muted); line-height: 1.4; max-width: 220px; }
-.sc-settings__hint.is-warn { color: var(--km-chart-4); }
+.sc-settings__hint.is-warn { color: var(--km-warning); }
 .sc-err { display: inline-block; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
 .sc-search { width: 200px; }
 .sc-filter { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 10px 12px; margin-bottom: 10px; border-radius: 8px; background: var(--theme-panel-soft); border: 1px solid var(--theme-border); font-size: 12px; color: var(--theme-text-secondary); }

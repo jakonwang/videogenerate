@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ut } from '@/lib/uiText'
 import { computed, ref, watch } from 'vue'
 import { Check, Package, Search, X } from 'lucide-vue-next'
 
@@ -102,7 +103,7 @@ function selectProduct(id: string) {
             <p>{{ labels.description }}</p>
           </div>
         </div>
-        <button type="button" class="vg-icon-btn" aria-label="关闭" @click="emit('close')"><X :size="20" /></button>
+        <button type="button" class="vg-icon-btn" :aria-label="ut('k_6c14bd7f6f9e')" @click="emit('close')"><X :size="20" /></button>
       </header>
       <div class="vg-dialog__body product-dialog__body">
       <div class="product-dialog__toolbar">
@@ -137,12 +138,12 @@ function selectProduct(id: string) {
       <div v-else class="product-dialog__empty"><Package class="h-7 w-7" /><span>{{ labels.empty }}</span></div>
       </div>
       <footer class="vg-dialog__foot">
-        <span v-if="multiple">已选 {{ picked.length }} 个商品，每个商品生成一条视频</span>
-        <span v-else>点击商品即可选择</span>
+        <span v-if="multiple">{{ ut('k_5c10da0fc5cb', [picked.length]) }}</span>
+        <span v-else>{{ ut('k_246eaee7e96c') }}</span>
         <div class="vg-dialog__foot-actions">
-          <button v-if="multiple && picked.length" type="button" class="vg-btn" @click="picked = []">清空</button>
-          <button type="button" class="vg-btn" @click="emit('close')">取消</button>
-          <button v-if="multiple" type="button" class="vg-btn vg-btn--primary" :disabled="!picked.length" @click="confirmMany">确定 ({{ picked.length }})</button>
+          <button v-if="multiple && picked.length" type="button" class="vg-btn" @click="picked = []">{{ ut('k_84fcd70d4280') }}</button>
+          <button type="button" class="vg-btn" @click="emit('close')">{{ ut('k_4d0b4688c787') }}</button>
+          <button v-if="multiple" type="button" class="vg-btn vg-btn--primary" :disabled="!picked.length" @click="confirmMany">{{ ut('k_9d7ac14ff81b', [picked.length]) }}</button>
         </div>
       </footer>
     </section>

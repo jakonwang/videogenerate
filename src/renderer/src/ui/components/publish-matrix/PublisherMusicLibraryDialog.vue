@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ut } from '@/lib/uiText'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import {
   ArrowDownUp, Check, CheckSquare, Clock3, Copy, ExternalLink, Heart, Keyboard, Library, Link2,
@@ -112,10 +113,10 @@ function setFavorites(list: Music[]) { emit("update:favorites", list); }
 function toggleFavorite(item: Music) {
   if (isFavorite(item)) {
     setFavorites(props.favorites.filter((f) => idOf(f) !== idOf(item)));
-    flash(`已取消收藏「${item.title || "音乐"}」`);
+    flash(ut('k_e06fc8be5246', [item.title || ut('k_afb3c40c3929')]));
   } else {
     setFavorites([...props.favorites, { ...item, favoritedAt: Date.now() }]);
-    flash(`已收藏「${item.title || "音乐"}」`);
+    flash(ut('k_58a71a831d47', [item.title || ut('k_afb3c40c3929')]));
   }
 }
 function togglePick(item: Music) {
@@ -131,20 +132,20 @@ function removePicked() {
   if (!n) return;
   setFavorites(props.favorites.filter((f) => !picked.value.has(idOf(f))));
   picked.value = new Set();
-  flash(`已移除 ${n} 首收藏`);
+  flash(ut('k_9b6fa69f5361', [n]));
 }
 function favoriteAllResults() {
   const add = results.value.filter((item) => !isFavorite(item)).map((item) => ({ ...item, favoritedAt: Date.now() }));
   if (!add.length) return;
   setFavorites([...props.favorites, ...add]);
-  flash(`已收藏 ${add.length} 首`);
+  flash(ut('k_debfba445cff', [add.length]));
 }
 
 // ---------- 搜索 ----------
 async function search(text?: string) {
   const q = (text ?? query.value).trim();
   query.value = q;
-  if (!props.connection) { error.value = "请先选择发布账号，音乐需按账号所在地区搜索"; return; }
+  if (!props.connection) { error.value = ut('k_de4dc0dc4a5b'); return; }
   if (!q) { searchInput.value?.focus(); return; }
   searching.value = true;
   error.value = "";
@@ -208,7 +209,7 @@ async function play(item: Music) {
     const fresh = await refreshItem(item).catch(() => null);
     if (playing.value !== item) return;
     loadingId.value = "";
-    if (!fresh) { error.value = props.connection || props.connections.length ? "试听地址已过期，刷新失败，请重新搜索这首音乐" : "试听地址已过期，请先选择发布账号再试听"; return; }
+    if (!fresh) { error.value = props.connection || props.connections.length ? ut('k_25325edd7a5b') : ut('k_1d447e5b75da'); return; }
     url = playUrl(fresh);
   }
   void startAudio(item, url, false);
@@ -229,14 +230,14 @@ async function startAudio(item: Music, url: string, retried: boolean) {
   el.addEventListener("error", () => {
     if (audio !== el) return;
     stop();
-    if (retried) { error.value = "试听地址不可用或格式不受支持"; return; }
+    if (retried) { error.value = ut('k_e0bbdd143906'); return; }
     // 地址可能刚过期：换一次新地址再试
     loadingId.value = id;
     void refreshItem(item).catch(() => null).then((fresh) => {
       if (playing.value !== item) return;
       loadingId.value = "";
       if (fresh) void startAudio(item, playUrl(fresh), true);
-      else error.value = "试听地址已过期，刷新失败，请重新搜索这首音乐";
+      else error.value = ut('k_25325edd7a5b');
     });
   });
   try {
@@ -244,7 +245,7 @@ async function startAudio(item: Music, url: string, retried: boolean) {
     error.value = "";
   } catch (e: any) {
     // 加载失败交给上面的 error 事件（会换新地址重试）
-    if (audio === el && !el.error && e?.name !== "NotSupportedError") { error.value = e?.message || "试听失败"; stop(); }
+    if (audio === el && !el.error && e?.name !== "NotSupportedError") { error.value = e?.message || ut('k_2f63444ed8bf'); stop(); }
   } finally {
     if (audio === el && loadingId.value === id) loadingId.value = "";
   }
@@ -276,7 +277,7 @@ function flash(text: string) {
   toastTimer = setTimeout(() => (toast.value = ""), 1800);
 }
 async function copyTitle(item: Music) {
-  try { await navigator.clipboard.writeText(`${item.title || ""}${item.author ? ` - ${item.author}` : ""}`); flash("已复制音乐名"); } catch { flash("复制失败"); }
+  try { await navigator.clipboard.writeText(`${item.title || ""}${item.author ? ` - ${item.author}` : ""}`); flash(ut('k_69c8be84347c')); } catch { flash(ut('k_f2c6b5167b9a')); }
 }
 /** TikTok 音乐页链接：/music/<名称>-<ID>，名称部分不能为空，否则 TikTok 和 Creatok 都认不出 */
 function musicPageUrl(item: Music) {
@@ -293,12 +294,12 @@ function openInTiktok(item: Music) {
   if (api) void api(url); else window.open(url, "_blank", "noopener");
 }
 function apply(item: Music) {
-  if (!props.targetCount) { error.value = "发布列表里还没有待发布视频"; return; }
+  if (!props.targetCount) { error.value = ut('k_24a5f006f30e'); return; }
   emit("apply", item);
-  flash(`已把「${item.title || "音乐"}」应用到 ${props.targetCount} 个视频`);
+  flash(ut('k_2e45d41f7280', [item.title || ut('k_afb3c40c3929'), props.targetCount]));
 }
 function random() {
-  if (!props.favorites.length) { error.value = "请先收藏至少一首音乐"; return; }
+  if (!props.favorites.length) { error.value = ut('k_37775e6ed1bf'); return; }
   emit("random");
 }
 
@@ -343,10 +344,10 @@ watch(tab, (t) => { if (t === "search") manage.value = false; });
 onBeforeUnmount(() => { window.removeEventListener("keydown", onKey); stop(); clearTimeout(toastTimer); });
 
 const SORTS: Array<{ key: SortKey; label: string }> = [
-  { key: "recent", label: "最近收藏" }, { key: "title", label: "名称 A-Z" }, { key: "short", label: "时长 短→长" }, { key: "long", label: "时长 长→短" },
+  { key: "recent", get label() { return ut('k_80e24a5c21ec') } }, { key: "title", get label() { return ut('k_605f15470e04') } }, { key: "short", get label() { return ut('k_af3534e07e50') } }, { key: "long", get label() { return ut('k_93714ffd1148') } },
 ];
 const DURS: Array<{ key: DurKey; label: string }> = [
-  { key: "all", label: "全部" }, { key: "short", label: "≤15秒" }, { key: "mid", label: "15–60秒" }, { key: "long", label: ">60秒" },
+  { key: "all", get label() { return ut('k_778fc8f99453') } }, { key: "short", get label() { return ut('k_bbc0c686b29c') } }, { key: "mid", get label() { return ut('k_36500a353680') } }, { key: "long", get label() { return ut('k_e4e87bee1961') } },
 ];
 const sortLabel = computed(() => SORTS.find((s) => s.key === sortKey.value)?.label || "");
 function cycleSort() {
@@ -365,37 +366,37 @@ watch(tab, (t) => { if (t === "search" && sortKey.value === "recent") sortKey.va
         <div class="vg-dialog__title">
           <span class="vg-dialog__title-icon mlib__logo"><Library :size="20" /></span>
           <div>
-            <h2 id="mlib-title">音乐库</h2>
-            <p>搜索、试听、收藏 TikTok 音乐，一键配给发布列表里的视频</p>
+            <h2 id="mlib-title">{{ ut('k_7f0ce475d821') }}</h2>
+            <p>{{ ut('k_efcd65209695') }}</p>
           </div>
         </div>
         <div class="mlib__stats">
-          <div><b>{{ favorites.length }}</b><span>收藏</span></div>
-          <div><b>{{ clock(totalFavoriteSeconds) }}</b><span>总时长</span></div>
-          <div><b>{{ targetCount }}</b><span>待配视频</span></div>
+          <div><b>{{ favorites.length }}</b><span>{{ ut('k_d07cee786ae5') }}</span></div>
+          <div><b>{{ clock(totalFavoriteSeconds) }}</b><span>{{ ut('k_f4893f3121e4') }}</span></div>
+          <div><b>{{ targetCount }}</b><span>{{ ut('k_9600299ab8c9') }}</span></div>
         </div>
         <div class="mlib__head-actions">
-          <button type="button" class="vg-icon-btn" :class="{ 'is-on': showKeys }" title="快捷键" @click="showKeys = !showKeys"><Keyboard :size="17" /></button>
-          <button type="button" class="vg-icon-btn" aria-label="关闭" title="关闭 (Esc)" @click="close"><X :size="18" /></button>
+          <button type="button" class="vg-icon-btn" :class="{ 'is-on': showKeys }" :title="ut('k_31e331076595')" @click="showKeys = !showKeys"><Keyboard :size="17" /></button>
+          <button type="button" class="vg-icon-btn" :aria-label="ut('k_6c14bd7f6f9e')" :title="ut('k_4417ebbc634c')" @click="close"><X :size="18" /></button>
         </div>
       </header>
 
       <div v-if="showKeys" class="mlib__keys">
-        <span><kbd>/</kbd><kbd>Ctrl K</kbd>搜索</span>
-        <span><kbd>↑</kbd><kbd>↓</kbd>选择</span>
-        <span><kbd>空格</kbd>播放/暂停</span>
-        <span><kbd>←</kbd><kbd>→</kbd>上/下一首</span>
-        <span><kbd>F</kbd>收藏</span>
-        <span><kbd>A</kbd>应用到视频</span>
-        <span><kbd>Esc</kbd>关闭</span>
+        <span><kbd>/</kbd><kbd>Ctrl K</kbd>{{ ut('k_f04090805c6e') }}</span>
+        <span><kbd>↑</kbd><kbd>↓</kbd>{{ ut('k_70b208202ce5') }}</span>
+        <span><kbd>{{ ut('k_816bea701de2') }}</kbd>{{ ut('k_d3cc62c36dd8') }}</span>
+        <span><kbd>←</kbd><kbd>→</kbd>{{ ut('k_60b3ac606a44') }}</span>
+        <span><kbd>F</kbd>{{ ut('k_d07cee786ae5') }}</span>
+        <span><kbd>A</kbd>{{ ut('k_b6c90c850012') }}</span>
+        <span><kbd>Esc</kbd>{{ ut('k_6c14bd7f6f9e') }}</span>
       </div>
 
       <!-- 搜索栏 -->
       <div class="mlib__search">
         <label class="mlib__account">
-          <span>发布账号</span>
+          <span>{{ ut('k_f6afab4f2d29') }}</span>
           <select class="vg-select" :value="connection" @change="emit('update:connection', ($event.target as HTMLSelectElement).value)">
-            <option value="">选择账号</option>
+            <option value="">{{ ut('k_452a46e510c3') }}</option>
             <option v-for="item in connections" :key="item.uid" :value="item.uid">{{ item.name || item.uid }}</option>
           </select>
         </label>
@@ -405,31 +406,31 @@ watch(tab, (t) => { if (t === "search" && sortKey.value === "recent") sortKey.va
           <input
             ref="searchInput"
             v-model="query"
-            placeholder="搜索音乐名称、作者，或粘贴 TikTok 音乐链接"
+            :placeholder="ut('k_2c0f6f1cf080')"
             @keydown.enter="search()"
           />
-          <span v-if="isLink" class="vg-pill vg-pill--accent">识别链接</span>
-          <button v-if="query" type="button" class="mlib__clear" title="清空" @click="query = ''; searchInput?.focus()"><X :size="14" /></button>
+          <span v-if="isLink" class="vg-pill vg-pill--accent">{{ ut('k_6c7071b9256e') }}</span>
+          <button v-if="query" type="button" class="mlib__clear" :title="ut('k_84fcd70d4280')" @click="query = ''; searchInput?.focus()"><X :size="14" /></button>
           <kbd v-else class="mlib__hint">/</kbd>
         </div>
         <button type="button" class="vg-btn vg-btn--primary mlib__go" :disabled="searching" @click="search()">
-          <LoaderCircle v-if="searching" :size="15" class="vg-spin" /><Search v-else :size="15" />搜索
+          <LoaderCircle v-if="searching" :size="15" class="vg-spin" /><Search v-else :size="15" />{{ ut('k_f04090805c6e') }}
         </button>
       </div>
       <div v-if="history.length" class="mlib__history">
         <Clock3 :size="13" />
         <button v-for="h in history" :key="h" type="button" class="mlib__chip" @click="search(h)">{{ h }}</button>
-        <button type="button" class="mlib__chip-clear" @click="clearHistory">清除</button>
+        <button type="button" class="mlib__chip-clear" @click="clearHistory">{{ ut('k_7b15e5e8e7bd') }}</button>
       </div>
 
       <!-- 标签 + 工具 -->
       <div class="mlib__bar">
         <div class="vg-tabs mlib__tabs">
           <button type="button" class="vg-tabs__btn" :class="{ 'is-active': tab === 'favorites' }" @click="tab = 'favorites'">
-            <Heart :size="14" />我的收藏<span class="vg-count">{{ favorites.length }}</span>
+            <Heart :size="14" />{{ ut('k_93a41f509d6e') }}<span class="vg-count">{{ favorites.length }}</span>
           </button>
           <button type="button" class="vg-tabs__btn" :class="{ 'is-active': tab === 'search' }" @click="tab = 'search'">
-            <Search :size="14" />搜索结果<span class="vg-count">{{ results.length }}</span>
+            <Search :size="14" />{{ ut('k_2f17ec14763f') }}<span class="vg-count">{{ results.length }}</span>
           </button>
         </div>
         <div class="mlib__tools">
@@ -440,22 +441,22 @@ watch(tab, (t) => { if (t === "search" && sortKey.value === "recent") sortKey.va
           </div>
           <div class="mlib__filter">
             <Search :size="13" />
-            <input v-model="filter" placeholder="在列表中筛选" />
+            <input v-model="filter" :placeholder="ut('k_165b1c475577')" />
           </div>
-          <button type="button" class="vg-btn vg-btn--sm" title="切换排序" @click="cycleSort"><ArrowDownUp :size="14" />{{ sortLabel }}</button>
+          <button type="button" class="vg-btn vg-btn--sm" :title="ut('k_20a71ecb1369')" @click="cycleSort"><ArrowDownUp :size="14" />{{ sortLabel }}</button>
           <button v-if="tab === 'favorites' && favorites.length" type="button" class="vg-btn vg-btn--sm" :class="{ 'is-on': manage }" @click="manage = !manage; picked = new Set()">
-            <CheckSquare :size="14" />{{ manage ? "完成" : "管理" }}
+            <CheckSquare :size="14" />{{ manage ? ut('k_33246f6a5e5b') : ut('k_4989b5cf9483') }}
           </button>
-          <button v-if="tab === 'search' && results.length" type="button" class="vg-btn vg-btn--sm" @click="favoriteAllResults"><Heart :size="14" />全部收藏</button>
+          <button v-if="tab === 'search' && results.length" type="button" class="vg-btn vg-btn--sm" @click="favoriteAllResults"><Heart :size="14" />{{ ut('k_a69928ae0c57') }}</button>
         </div>
       </div>
 
       <div v-if="manage" class="mlib__batch">
         <button type="button" class="mlib__pick-all" @click="togglePickAll">
-          <CheckSquare v-if="allPicked" :size="15" /><Square v-else :size="15" />全选
+          <CheckSquare v-if="allPicked" :size="15" /><Square v-else :size="15" />{{ ut('k_3e44b2a93338') }}
         </button>
-        <span>已选 {{ picked.size }} 首</span>
-        <button type="button" class="vg-btn vg-btn--sm mlib__danger" :disabled="!picked.size" @click="removePicked"><Trash2 :size="14" />移除收藏</button>
+        <span>{{ ut('k_0fad25479e7b', [picked.size]) }}</span>
+        <button type="button" class="vg-btn vg-btn--sm mlib__danger" :disabled="!picked.size" @click="removePicked"><Trash2 :size="14" />{{ ut('k_ec5c56746af3') }}</button>
       </div>
 
       <div v-if="error" class="mlib__error"><span>{{ error }}</span><button type="button" @click="error = ''"><X :size="13" /></button></div>
@@ -467,7 +468,7 @@ watch(tab, (t) => { if (t === "search" && sortKey.value === "recent") sortKey.va
         </div>
         <template v-else-if="visible.length">
           <div class="mlib__row mlib__row--head">
-            <span>#</span><span>音乐</span><span>时长</span><span class="mlib__right">操作</span>
+            <span>#</span><span>{{ ut('k_afb3c40c3929') }}</span><span>{{ ut('k_29d0552d2e4c') }}</span><span class="mlib__right">{{ ut('k_f3ea6d345e2a') }}</span>
           </div>
           <div
             v-for="(item, index) in visible"
@@ -484,7 +485,7 @@ watch(tab, (t) => { if (t === "search" && sortKey.value === "recent") sortKey.va
               <template v-else>{{ index + 1 }}</template>
             </span>
             <span class="mlib__track">
-              <button type="button" class="mlib__cover" :title="isRowPlaying(item) ? '暂停' : '试听'" @click.stop="play(item)">
+              <button type="button" class="mlib__cover" :title="isRowPlaying(item) ? ut('k_130448bce675') : ut('k_854b122ebcc8')" @click.stop="play(item)">
                 <img v-if="hasCover(item)" :src="item.cover_url" alt="" @error="onCoverError(item)" />
                 <Music2 v-else :size="18" />
                 <span class="mlib__cover-play">
@@ -495,18 +496,18 @@ watch(tab, (t) => { if (t === "search" && sortKey.value === "recent") sortKey.va
               </button>
               <span class="mlib__meta">
                 <strong :title="item.title">{{ item.title }}</strong>
-                <small>{{ item.author || "未知作者" }}</small>
+                <small>{{ item.author || ut('k_9c5bde2a9e6b') }}</small>
               </span>
             </span>
             <span class="mlib__dur">{{ clock(seconds(item)) }}</span>
             <span class="mlib__actions" @click.stop>
-              <button type="button" class="mlib__act" title="复制音乐名" @click="copyTitle(item)"><Copy :size="15" /></button>
-              <button type="button" class="mlib__act" title="在 TikTok 打开" @click="openInTiktok(item)"><ExternalLink :size="15" /></button>
-              <button type="button" class="mlib__act mlib__fav" :class="{ 'is-on': isFavorite(item) }" :title="isFavorite(item) ? '取消收藏 (F)' : '收藏 (F)'" @click="toggleFavorite(item)">
+              <button type="button" class="mlib__act" :title="ut('k_96cf63573699')" @click="copyTitle(item)"><Copy :size="15" /></button>
+              <button type="button" class="mlib__act" :title="ut('k_9448cbec808d')" @click="openInTiktok(item)"><ExternalLink :size="15" /></button>
+              <button type="button" class="mlib__act mlib__fav" :class="{ 'is-on': isFavorite(item) }" :title="isFavorite(item) ? ut('k_404794f31583') : ut('k_c93ae21dd70b')" @click="toggleFavorite(item)">
                 <Heart :size="15" />
               </button>
-              <button type="button" class="vg-btn vg-btn--sm mlib__apply" :disabled="!targetCount" :title="`应用到 ${targetCount} 个视频 (A)`" @click="apply(item)">
-                <Wand2 :size="14" />应用
+              <button type="button" class="vg-btn vg-btn--sm mlib__apply" :disabled="!targetCount" :title="ut('k_91cb39452382', [targetCount])" @click="apply(item)">
+                <Wand2 :size="14" />{{ ut('k_4562024ddec7') }}
               </button>
             </span>
           </div>
@@ -514,17 +515,17 @@ watch(tab, (t) => { if (t === "search" && sortKey.value === "recent") sortKey.va
         <div v-else class="vg-empty">
           <span class="vg-empty__icon"><Heart v-if="tab === 'favorites' && !favorites.length" :size="24" /><Music2 v-else :size="24" /></span>
           <template v-if="tab === 'favorites' && !favorites.length">
-            <h3>还没有收藏音乐</h3>
-            <p>搜索后点心形收藏，收藏的音乐可以一键随机分配给发布列表里的视频。</p>
-            <button type="button" class="vg-btn vg-btn--primary vg-btn--sm" @click="tab = 'search'; searchInput?.focus()"><Search :size="14" />去搜索</button>
+            <h3>{{ ut('k_c2b22eefe529') }}</h3>
+            <p>{{ ut('k_34cd458e0709') }}</p>
+            <button type="button" class="vg-btn vg-btn--primary vg-btn--sm" @click="tab = 'search'; searchInput?.focus()"><Search :size="14" />{{ ut('k_038cd4fcab5a') }}</button>
           </template>
           <template v-else-if="tab === 'search' && !searched">
-            <h3>搜索 TikTok 音乐</h3>
-            <p>输入音乐名称、作者，或直接粘贴 TikTok 音乐链接。搜索结果按所选账号的地区返回。</p>
+            <h3>{{ ut('k_8f1f95f756ad') }}</h3>
+            <p>{{ ut('k_3208ef6fd333') }}</p>
           </template>
           <template v-else>
-            <h3>没有匹配的音乐</h3>
-            <p>{{ tab === "search" ? `「${searched}」没有搜到结果，换个关键词试试` : "调整时长或筛选条件试试" }}</p>
+            <h3>{{ ut('k_8643bddf281a') }}</h3>
+            <p>{{ tab === "search" ? ut('k_ac8dc1c9ddcf', [searched]) : ut('k_8522dd1ae226') }}</p>
           </template>
         </div>
       </div>
@@ -537,17 +538,17 @@ watch(tab, (t) => { if (t === "search" && sortKey.value === "recent") sortKey.va
             <Music2 v-else :size="16" />
           </span>
           <span class="mlib__player-meta">
-            <strong>{{ playing?.title || "未在播放" }}</strong>
-            <small>{{ playing ? playing.author || "未知作者" : "双击或点封面试听" }}</small>
+            <strong>{{ playing?.title || ut('k_6084dff53853') }}</strong>
+            <small>{{ playing ? playing.author || ut('k_9c5bde2a9e6b') : ut('k_45e27ed8e680') }}</small>
           </span>
           <div class="mlib__player-ctrl">
-            <button type="button" class="mlib__act" title="上一首 (←)" :disabled="!visible.length" @click="step(-1)"><SkipBack :size="15" /></button>
-            <button type="button" class="mlib__play" :disabled="!playing" :title="isPlaying ? '暂停 (空格)' : '播放 (空格)'" @click="playing && play(playing)">
+            <button type="button" class="mlib__act" :title="ut('k_142452937202')" :disabled="!visible.length" @click="step(-1)"><SkipBack :size="15" /></button>
+            <button type="button" class="mlib__play" :disabled="!playing" :title="isPlaying ? ut('k_25a0b05365df') : ut('k_a40a5a2147c8')" @click="playing && play(playing)">
               <LoaderCircle v-if="playing && loadingId === String(playing.id)" :size="16" class="vg-spin" />
               <Pause v-else-if="isPlaying" :size="16" /><Play v-else :size="16" />
             </button>
-            <button type="button" class="mlib__act" title="下一首 (→)" :disabled="!visible.length" @click="step(1)"><SkipForward :size="15" /></button>
-            <button type="button" class="mlib__act" :class="{ 'is-on': loop }" title="单曲循环" @click="loop = !loop"><Repeat :size="15" /></button>
+            <button type="button" class="mlib__act" :title="ut('k_94ac09b63362')" :disabled="!visible.length" @click="step(1)"><SkipForward :size="15" /></button>
+            <button type="button" class="mlib__act" :class="{ 'is-on': loop }" :title="ut('k_db1e1c1d17be')" @click="loop = !loop"><Repeat :size="15" /></button>
           </div>
           <div class="mlib__progress">
             <span>{{ clock(current) }}</span>
@@ -555,15 +556,15 @@ watch(tab, (t) => { if (t === "search" && sortKey.value === "recent") sortKey.va
             <span>{{ clock(total) }}</span>
           </div>
           <div class="mlib__volume">
-            <button type="button" class="mlib__act" :title="muted ? '取消静音' : '静音'" @click="muted = !muted"><VolumeX v-if="muted || !volume" :size="15" /><Volume2 v-else :size="15" /></button>
+            <button type="button" class="mlib__act" :title="muted ? ut('k_59bc75cad0d0') : ut('k_afdbd1ddecd8')" @click="muted = !muted"><VolumeX v-if="muted || !volume" :size="15" /><Volume2 v-else :size="15" /></button>
             <input v-model.number="volume" type="range" min="0" max="1" step="0.05" :style="{ '--v': `${volume * 100}%` }" />
           </div>
         </div>
         <div class="mlib__foot-actions">
-          <span class="mlib__foot-hint">{{ targetCount ? `「应用」和「随机分配」会写入 ${targetCount} 个待发布视频` : "发布列表里还没有待发布视频" }}</span>
-          <button type="button" class="vg-btn" @click="close">完成</button>
+          <span class="mlib__foot-hint">{{ targetCount ? ut('k_1ec9cd94f76b', [targetCount]) : ut('k_24a5f006f30e') }}</span>
+          <button type="button" class="vg-btn" @click="close">{{ ut('k_33246f6a5e5b') }}</button>
           <button type="button" class="vg-btn vg-btn--primary" :disabled="randomizing || !favorites.length || !targetCount" @click="random">
-            <LoaderCircle v-if="randomizing" :size="15" class="vg-spin" /><Shuffle v-else :size="15" />随机分配收藏音乐
+            <LoaderCircle v-if="randomizing" :size="15" class="vg-spin" /><Shuffle v-else :size="15" />{{ ut('k_da3c3e2dea48') }}
           </button>
         </div>
       </footer>
@@ -584,7 +585,7 @@ watch(tab, (t) => { if (t === "search" && sortKey.value === "recent") sortKey.va
 .mlib__stats b { font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--theme-text); }
 .mlib__stats span { font-size: 12px; color: var(--theme-text-muted); }
 .mlib__head-actions { display: flex; gap: 4px; }
-.vg-icon-btn.is-on { color: var(--vg-accent); background: var(--vg-accent-soft); }
+.vg-icon-btn.is-on { color: var(--km-brand-text); background: var(--vg-accent-soft); }
 
 .mlib__keys { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 9px 20px; font-size: 12px; color: var(--theme-text-muted); background: var(--theme-panel-soft); border-bottom: 1px solid var(--theme-divider); }
 .mlib__keys span { display: inline-flex; align-items: center; gap: 4px; }
@@ -596,7 +597,7 @@ kbd { display: inline-flex; align-items: center; height: 18px; padding: 0 5px; b
 .mlib__account .vg-select { height: 40px; }
 .mlib__query { flex: 1; display: flex; align-items: center; gap: 8px; height: 40px; margin-top: 19px; padding: 0 10px 0 12px; background: var(--theme-input); border: 1px solid var(--theme-border); border-radius: var(--vg-radius); color: var(--theme-text-muted); transition: border-color .15s, box-shadow .15s; }
 .mlib__query:focus-within { border-color: var(--vg-accent); box-shadow: 0 0 0 3px var(--vg-accent-soft); }
-.mlib__query.is-link { color: var(--vg-accent); }
+.mlib__query.is-link { color: var(--km-brand-text); }
 .mlib__query input { flex: 1; min-width: 0; height: 100%; border: 0; outline: none; background: transparent; color: var(--theme-text); font-size: 14px; }
 .mlib__query input::placeholder { color: var(--theme-text-muted); }
 .mlib__clear { display: inline-flex; padding: 4px; border: 0; border-radius: 50%; background: var(--theme-panel-soft); color: var(--theme-text-muted); cursor: pointer; }
@@ -605,7 +606,7 @@ kbd { display: inline-flex; align-items: center; height: 18px; padding: 0 5px; b
 
 .mlib__history { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 0 20px 8px; color: var(--theme-text-muted); }
 .mlib__chip { height: 24px; max-width: 180px; padding: 0 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: 1px solid var(--theme-border); border-radius: 999px; background: var(--theme-panel-soft); color: var(--theme-text-secondary); font-size: 12px; cursor: pointer; }
-.mlib__chip:hover { border-color: var(--vg-accent-line); color: var(--vg-accent); }
+.mlib__chip:hover { border-color: var(--vg-accent-line); color: var(--km-brand-text); }
 .mlib__chip-clear { border: 0; background: none; color: var(--theme-text-muted); font-size: 12px; cursor: pointer; }
 .mlib__chip-clear:hover { color: var(--vg-red); }
 
@@ -614,7 +615,7 @@ kbd { display: inline-flex; align-items: center; height: 18px; padding: 0 5px; b
 .mlib__tabs .vg-count { margin-left: 2px; }
 .mlib__tools { display: flex; align-items: center; gap: 8px; padding-bottom: 7px; flex-wrap: wrap; justify-content: flex-end; }
 .mlib__tools .vg-seg__btn small { font-size: 12px; opacity: .65; font-variant-numeric: tabular-nums; }
-.mlib__tools .vg-btn.is-on { color: var(--vg-accent); border-color: var(--vg-accent-line); background: var(--vg-accent-soft); }
+.mlib__tools .vg-btn.is-on { color: var(--km-brand-text); border-color: var(--vg-accent-line); background: var(--vg-accent-soft); }
 .mlib__filter { display: flex; align-items: center; gap: 6px; height: 28px; width: 150px; padding: 0 9px; border: 1px solid var(--theme-border); border-radius: var(--vg-radius-sm); background: var(--theme-input); color: var(--theme-text-muted); }
 .mlib__filter:focus-within { border-color: var(--vg-accent); }
 .mlib__filter input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; color: var(--theme-text); font-size: 12px; }
@@ -637,7 +638,7 @@ kbd { display: inline-flex; align-items: center; height: 18px; padding: 0 5px; b
 .mlib__row--head > span:first-child { text-align: center; }
 .mlib__right { text-align: right; padding-right: 4px; }
 .mlib__idx { display: flex; justify-content: center; color: var(--theme-text-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
-.mlib__tick { color: var(--vg-accent); }
+.mlib__tick { color: var(--km-brand-text); }
 .mlib__eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 14px; }
 .mlib__eq i { width: 3px; border-radius: 1px; background: var(--vg-accent); animation: mlib-eq .9s ease-in-out infinite; }
 .mlib__eq i:nth-child(2) { animation-delay: -.3s; }
@@ -645,13 +646,13 @@ kbd { display: inline-flex; align-items: center; height: 18px; padding: 0 5px; b
 @keyframes mlib-eq { 0%, 100% { height: 4px; } 50% { height: 14px; } }
 
 .mlib__track { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.mlib__cover { position: relative; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; width: 46px; height: 46px; padding: 0; overflow: hidden; border: 1px solid var(--theme-border); border-radius: 8px; background: var(--km-raised); color: var(--vg-accent); cursor: pointer; }
+.mlib__cover { position: relative; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; width: 46px; height: 46px; padding: 0; overflow: hidden; border: 1px solid var(--theme-border); border-radius: 8px; background: var(--km-raised); color: var(--km-brand-text); cursor: pointer; }
 .mlib__cover img { width: 100%; height: 100%; object-fit: cover; }
 .mlib__cover-play { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, .5); color: #fff; opacity: 0; transition: opacity .15s; }
 .mlib__row:hover .mlib__cover-play, .mlib__row.is-current .mlib__cover-play { opacity: 1; }
 .mlib__meta { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .mlib__meta strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 650; color: var(--theme-text); }
-.mlib__row.is-current .mlib__meta strong { color: var(--vg-accent); }
+.mlib__row.is-current .mlib__meta strong { color: var(--km-brand-text); }
 .mlib__meta small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--theme-text-muted); }
 .mlib__dur { font-size: 13px; color: var(--theme-text-secondary); font-variant-numeric: tabular-nums; }
 
@@ -659,10 +660,10 @@ kbd { display: inline-flex; align-items: center; height: 18px; padding: 0 5px; b
 .mlib__act { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--theme-text-muted); cursor: pointer; transition: all .15s; }
 .mlib__act:hover:not(:disabled) { color: var(--theme-text); background: var(--theme-control); border-color: var(--theme-border); }
 .mlib__act:disabled { opacity: .35; cursor: not-allowed; }
-.mlib__act.is-on { color: var(--vg-accent); }
+.mlib__act.is-on { color: var(--km-brand-text); }
 .mlib__actions .mlib__act:not(.mlib__fav) { opacity: 0; }
 .mlib__row:hover .mlib__actions .mlib__act, .mlib__row.is-focus .mlib__actions .mlib__act { opacity: 1; }
-.mlib__fav.is-on { color: var(--vg-accent); background: var(--vg-accent-soft); }
+.mlib__fav.is-on { color: var(--km-brand-text); background: var(--vg-accent-soft); }
 .mlib__fav.is-on svg { fill: currentColor; }
 .mlib__apply { margin-left: 4px; }
 
@@ -673,7 +674,7 @@ kbd { display: inline-flex; align-items: center; height: 18px; padding: 0 5px; b
 .mlib__foot { border-top: 1px solid var(--theme-divider); background: var(--theme-panel-soft); }
 .mlib__player { display: grid; grid-template-columns: 40px minmax(120px, 200px) auto minmax(160px, 1fr) 130px; align-items: center; gap: 14px; padding: 10px 20px; border-bottom: 1px solid var(--theme-divider); }
 .mlib__player.is-idle { opacity: .7; }
-.mlib__player-cover { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; overflow: hidden; border-radius: 8px; background: var(--vg-accent-soft); color: var(--vg-accent); }
+.mlib__player-cover { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; overflow: hidden; border-radius: 8px; background: var(--vg-accent-soft); color: var(--km-brand-text); }
 .mlib__player-cover img { width: 100%; height: 100%; object-fit: cover; }
 .mlib__player-meta { display: flex; flex-direction: column; min-width: 0; }
 .mlib__player-meta strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
@@ -693,7 +694,7 @@ kbd { display: inline-flex; align-items: center; height: 18px; padding: 0 5px; b
 .mlib__foot-hint { margin-right: auto; font-size: 12px; color: var(--theme-text-muted); }
 
 .mlib__toast { position: absolute; left: 50%; bottom: 128px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border: 1px solid var(--vg-accent-line); border-radius: 999px; background: var(--theme-panel); box-shadow: var(--theme-shadow-float); color: var(--theme-text); font-size: 13px; pointer-events: none; }
-.mlib__toast svg { color: var(--vg-accent); }
+.mlib__toast svg { color: var(--km-brand-text); }
 .mlib-toast-enter-active, .mlib-toast-leave-active { transition: opacity .2s, transform .2s; }
 .mlib-toast-enter-from, .mlib-toast-leave-to { opacity: 0; transform: translate(-50%, 6px); }
 

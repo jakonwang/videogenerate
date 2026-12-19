@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { askConfirm, askText, notify } from '@/lib/askUser'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, toRaw, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -387,7 +388,7 @@ async function importFontsFromDialog() {
       .map((x) => String(x.message ?? '').trim())
       .filter((x) => x.length > 0 && /woff2|\u5efa\u8bae\u6539\u7528 ttf\/otf\/ttc/i.test(x))
     if (warns.length) {
-      window.alert(warns.join('\n'))
+      notify(warns.join('\n'))
     }
   } catch {
     // ignore
@@ -807,13 +808,13 @@ async function createTemplate() {
     creatingOpen.value = false
     await refresh()
   } catch (e: any) {
-    window.alert(e?.message ?? String(e))
+    notify(e?.message ?? String(e), 'error')
   }
 }
 
 async function removeTemplate(id: string) {
   const target = list.value.find((x) => x.id === id)
-  const ok = window.confirm(tr('autoUi.k_675f8d89e5ab', { p0: target?.name ?? id }))
+  const ok = await askConfirm(tr('autoUi.k_675f8d89e5ab', { p0: target?.name ?? id }), { danger: true })
   if (!ok) return
   await window.api.templates.remove(id)
   await refresh()
@@ -867,7 +868,7 @@ async function analyzeVideosAndCreateTemplate() {
     } as any)
     await refresh()
   } catch (e: any) {
-    window.alert(`${tr('tpl.styleAnalyzeFailed')}: ${e?.message ?? String(e)}`)
+    notify(`${tr('tpl.styleAnalyzeFailed')}: ${e?.message ?? String(e)}`, 'error')
   } finally {
     styleAnalyzing.value = false
   }
@@ -922,15 +923,15 @@ function ensureStructure(t: Template) {
   return ['hook']
 }
 
-function addSegment(t: Template) {
+async function addSegment(t: Template) {
   const draft = String(templateNewSegName.value ?? '').trim()
-  const raw = draft || window.prompt(tr('tpl.newSegPrompt'), tr('tpl.newSegDefault'))
+  const raw = draft || (await askText(tr('tpl.newSegPrompt'), tr('tpl.newSegDefault')))
   if (!raw) return
   const key = cleanSegKey(raw)
   if (!key) return
   const next = ensureStructure(t)
   if (next.includes(key)) {
-    window.alert(tr('tpl.segDup'))
+    notify(tr('tpl.segDup'))
     return
   }
   updateTemplate(t, { structure: [...next, key] })
@@ -940,7 +941,7 @@ function addSegment(t: Template) {
 function removeSegment(t: Template, seg: SegmentKey) {
   const next = ensureStructure(t).filter((s) => s !== seg)
   if (next.length < 2) {
-    window.alert(tr('tpl.minTwoSeg'))
+    notify(tr('tpl.minTwoSeg'))
     return
   }
   const nextDur = { ...(t.segmentDurationSec ?? {}) }
@@ -1324,7 +1325,7 @@ async function saveImport() {
     importStage.value = 'pick'
     importDraft.value = null
   } catch (e: any) {
-    window.alert(e?.message ?? String(e))
+    notify(e?.message ?? String(e), 'error')
   } finally {
     importSaving.value = false
   }
@@ -2212,7 +2213,7 @@ onBeforeUnmount(() => window.clearInterval(importTimer))
             <div class="tpl-muted">{{ tr('tplx.folderDesc') }}</div>
           </div>
           <input v-model="styleAnalyzeDir" class="vg-input tpl-folder__input" :placeholder="tr('autoUi.k_8bfe156bb4b6')" />
-          <button type="button" class="vg-btn vg-btn--sm" @click="pickAnalyzeFolder"><FolderOpen :size="14" /></button>
+          <button :title="tr('uiHint.folder')" :aria-label="tr('uiHint.folder')" type="button" class="vg-btn vg-btn--sm" @click="pickAnalyzeFolder"><FolderOpen :size="14" /></button>
           <button type="button" class="vg-btn vg-btn--sm" :disabled="styleAnalyzing" @click="runFolderAnalyze">
             <Loader2 v-if="styleAnalyzing" :size="14" class="animate-spin" /> {{ tr('tplx.folderRun') }}
           </button>
@@ -2432,7 +2433,7 @@ onBeforeUnmount(() => window.clearInterval(importTimer))
 
 /* Source badges */
 .tpl-src { flex-shrink: 0; padding: 1px 7px; border-radius: 999px; font-size: 12px; font-weight: 600; line-height: 16px; border: 1px solid transparent; }
-.tpl-src--ai { color: var(--vg-accent); background: var(--vg-accent-soft); border-color: var(--vg-accent-line); }
+.tpl-src--ai { color: var(--km-brand-text); background: var(--vg-accent-soft); border-color: var(--vg-accent-line); }
 .tpl-src--clone { color: var(--vg-violet); background: color-mix(in srgb, var(--vg-violet) 12%, transparent); }
 .tpl-src--manual { color: var(--theme-text-muted); background: var(--theme-panel); border-color: var(--theme-border); }
 
@@ -2446,7 +2447,7 @@ onBeforeUnmount(() => window.clearInterval(importTimer))
 .tone-offer { --seg: color-mix(in srgb, var(--vg-red) 55%, var(--vg-amber)); }
 .tone-cta { --seg: color-mix(in srgb, var(--vg-blue) 50%, var(--vg-violet)); }
 .tone-other { --seg: var(--theme-text-muted); }
-.tpl-tag { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 6px; font-size: 12px; font-weight: 600; color: var(--seg); background: color-mix(in srgb, var(--seg) 13%, transparent); border: 1px solid color-mix(in srgb, var(--seg) 30%, transparent); white-space: nowrap; }
+.tpl-tag { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 6px; font-size: 12px; font-weight: 600; color: color-mix(in srgb, var(--seg) 65%, var(--theme-text)); background: color-mix(in srgb, var(--seg) 13%, transparent); border: 1px solid color-mix(in srgb, var(--seg) 30%, transparent); white-space: nowrap; }
 button.tpl-tag { cursor: pointer; }
 button.tpl-tag.is-active { background: var(--seg); color: var(--theme-panel); }
 .tpl-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--seg); flex-shrink: 0; }
@@ -2455,11 +2456,11 @@ button.tpl-tag.is-active { background: var(--seg); color: var(--theme-panel); }
 .tpl-hero { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 56px 24px; text-align: center; }
 .tpl-hero h2 { font-size: 20px; font-weight: 700; color: var(--theme-text); }
 .tpl-hero p { max-width: 520px; font-size: 13px; line-height: 1.7; color: var(--theme-text-secondary); }
-.tpl-hero__icon { display: inline-flex; align-items: center; justify-content: center; width: 60px; height: 60px; border-radius: 16px; background: var(--vg-accent-soft); color: var(--vg-accent); }
+.tpl-hero__icon { display: inline-flex; align-items: center; justify-content: center; width: 60px; height: 60px; border-radius: 16px; background: var(--vg-accent-soft); color: var(--km-brand-text); }
 .tpl-hero__icon--sm { width: 38px; height: 38px; border-radius: 8px; flex-shrink: 0; }
 .tpl-hero__steps { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 20px; margin: 6px 0 8px; font-size: 13px; color: var(--theme-text-secondary); }
 .tpl-hero__steps li { display: inline-flex; align-items: center; gap: 8px; }
-.tpl-hero__steps b { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: var(--theme-panel-soft); border: 1px solid var(--theme-border); font-size: 12px; color: var(--vg-accent); }
+.tpl-hero__steps b { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: var(--theme-panel-soft); border: 1px solid var(--theme-border); font-size: 12px; color: var(--km-brand-text); }
 
 /* Template head */
 .tpl-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; }
@@ -2489,13 +2490,13 @@ button.tpl-tag.is-active { background: var(--seg); color: var(--theme-panel); }
 .tpl-block__idx { display: inline-flex; align-items: center; gap: 2px; font-size: 12px; color: var(--theme-text-muted); cursor: grab; }
 .tpl-block__name { font-size: 14px; font-weight: 700; color: var(--theme-text); white-space: nowrap; }
 .tpl-block__key { font-family: ui-monospace, monospace; font-size: 12px; color: var(--theme-text-muted); }
-.tpl-block__dur { margin-top: auto; font-size: 12px; font-weight: 600; color: var(--seg); }
+.tpl-block__dur { margin-top: auto; font-size: 12px; font-weight: 600; color: color-mix(in srgb, var(--seg) 65%, var(--theme-text)); }
 .tpl-block__fx { font-size: 12px; color: var(--theme-text-muted); white-space: nowrap; }
 .tpl-ruler { display: flex; justify-content: space-between; margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--theme-border); font-size: 12px; color: var(--theme-text-muted); }
 
 /* Reference breakdown */
 .tpl-insight { margin-bottom: 14px; padding: 12px 14px; border-radius: var(--vg-radius-sm); border: 1px solid var(--vg-accent-line); background: var(--vg-accent-soft); font-size: 13px; line-height: 1.6; color: var(--theme-text-secondary); }
-.tpl-insight__title { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; font-weight: 700; color: var(--vg-accent); }
+.tpl-insight__title { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; font-weight: 700; color: var(--km-brand-text); }
 .tpl-insight dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin-top: 6px; }
 .tpl-insight dt { color: var(--theme-text-muted); white-space: nowrap; }
 .tpl-insight dd { color: var(--theme-text); }
@@ -2527,18 +2528,18 @@ button.tpl-tag.is-active { background: var(--seg); color: var(--theme-panel); }
 .tpl-import__head { display: flex; align-items: flex-start; gap: 12px; }
 .tpl-import__body { display: flex; flex-direction: column; gap: 14px; min-height: 0; overflow-y: auto; }
 .tpl-import__opts { display: flex; flex-direction: column; gap: 10px; }
-.tpl-drop { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 36px 16px; border: 1.5px dashed var(--vg-accent-line); border-radius: var(--vg-radius); background: var(--vg-accent-soft); color: var(--vg-accent); cursor: pointer; transition: border-color .15s, transform .15s; }
+.tpl-drop { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 36px 16px; border: 1.5px dashed var(--vg-accent-line); border-radius: var(--vg-radius); background: var(--vg-accent-soft); color: var(--km-brand-text); cursor: pointer; transition: border-color .15s, transform .15s; }
 .tpl-drop:hover { border-color: var(--vg-accent); }
 .tpl-drop strong { font-size: 16px; color: var(--theme-text); }
 .tpl-drop span { font-size: 12px; color: var(--theme-text-muted); }
 .tpl-folder { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px; }
 .tpl-folder__input { width: 200px; height: 32px; }
-.tpl-analyzing { display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: var(--vg-radius-sm); background: var(--vg-accent-soft); color: var(--vg-accent); }
+.tpl-analyzing { display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: var(--vg-radius-sm); background: var(--vg-accent-soft); color: var(--km-brand-text); }
 .tpl-analyzing strong { color: var(--theme-text); font-size: 14px; }
 .tpl-stages { display: flex; flex-direction: column; gap: 10px; padding: 0 4px; font-size: 13px; color: var(--theme-text-muted); }
 .tpl-stages li { display: flex; align-items: center; gap: 10px; }
 .tpl-stages li.is-active { color: var(--theme-text); font-weight: 600; }
-.tpl-stages li.is-active svg { color: var(--vg-accent); }
+.tpl-stages li.is-active svg { color: var(--km-brand-text); }
 .tpl-stages li.is-done { color: var(--theme-text-secondary); }
 .tpl-stages li.is-done svg { color: var(--vg-green); }
 .tpl-stages__dot { width: 15px; height: 15px; border-radius: 50%; border: 1.5px solid var(--theme-border-control); }
@@ -2565,7 +2566,7 @@ button.tpl-tag.is-active { background: var(--seg); color: var(--theme-panel); }
 .text-slate-300, .text-slate-400 { color: var(--theme-text-secondary); }
 .text-slate-500, .text-white\/45, .text-white\/50 { color: var(--theme-text-muted); }
 .text-white\/25 { color: var(--theme-border-control); }
-.text-violet-200, .text-violet-300 { color: var(--vg-accent); }
+.text-violet-200, .text-violet-300 { color: var(--km-brand-text); }
 .text-red-300 { color: var(--vg-red); }
 .bg-black\/20 { background-color: var(--theme-input); }
 .bg-white\/10 { background-color: var(--theme-divider); }

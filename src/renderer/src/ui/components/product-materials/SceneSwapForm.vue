@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** 拆图换景 · 换场景的设置卡片：随机场景 / 指定场景；效果可选「AI 重画」（整张按提示词重画）或「只换背景」（人物和商品是原图像素） */
+import { ut } from '@/lib/uiText'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -32,13 +33,13 @@ watch([mode, size], () => { try { localStorage.setItem('vg.sceneSwap.form', JSON
 
 const c = computed(() => {
   if (locale.value === 'zh-CN') return {
-    step: '换场景', hint: '换好的图放进「图片库 · 换景图」',
+    step: '换场景', hint: ut('k_98fb273f0d00'),
     effect: '效果', redraw: 'AI 重画', keep: '只换背景',
     redrawDesc: '整张按提示词重新生成，光线和场景更自然；商品照原图画，细节可能有很小的出入', keepDesc: '人物和商品是原图像素，一点不变；光线和边缘可能不如重画自然',
     ratio: '比例', original: '跟原图',
     method: '换法', random: '随机场景', pick: '指定场景',
     randomDesc: 'AI 按描述生成新背景，每张都不一样', pickDesc: '从场景库里选，最多 {n} 个，每个场景出一张',
-    count: '每张出几张', text: '场景描述（可不填）', textHolder: '比如：大理石梳妆台，清晨阳光。不填就由系统挑',
+    count: '每张出几张', text: ut('k_0e1427844e5d'), textHolder: '比如：大理石梳妆台，清晨阳光。不填就由系统挑',
     start: '开始换场景', uploading: '正在上传原图', total: '共 {n} 张',
     trial: '先免费试 {n} 张，满意再做完', cost: '每张 {p} 点', tooMany: '一批最多 {n} 张，请少选几张', noScene: '请选择场景',
     tooManyScenes: '最多选 {n} 个场景', login: '去登录',

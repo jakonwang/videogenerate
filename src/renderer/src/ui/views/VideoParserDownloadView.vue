@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { ut } from '@/lib/uiText'
+import { askConfirm } from '@/lib/askUser'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import {
@@ -150,10 +152,10 @@ const detectedPlatforms = computed(() => {
 async function pasteFromClipboard() {
   try {
     const text = (await navigator.clipboard.readText()).trim()
-    if (!text) return say('warning', '剪贴板里没有内容')
+    if (!text) return say('warning', ut('k_cd20e226e0a7'))
     shareInput.value = shareInput.value.trim() ? `${shareInput.value.trim()}\n${text}` : text
   } catch {
-    say('warning', '读不到剪贴板，请在输入框里按 Ctrl+V 粘贴')
+    say('warning', ut('k_9b27a8e8c39a'))
   }
 }
 
@@ -167,7 +169,7 @@ async function submitLinks() {
     })
     shareInput.value = ''
     const failed = result.errors?.length ?? 0
-    say(failed ? 'warning' : 'accent', failed ? `已开始下载 ${result.items.length} 条，${failed} 条没能提交：${result.errors[0]?.message ?? ''}` : `已开始下载 ${result.items.length} 条，下载好会出现在下方`)
+    say(failed ? 'warning' : 'accent', failed ? ut('k_5c069fa4f15e', [result.items.length, failed, result.errors[0]?.message ?? '']) : ut('k_aae75e62b8a2', [result.items.length]))
     statusFilter.value = 'all'
     await loadAll()
   } catch (error) {
@@ -226,7 +228,7 @@ const clearSelection = () => (selected.value = new Set())
 function platformOf(item: ParserVideoItem): ParsePlatform {
   return item.platform || detectPlatform(item.shareUrl)?.platform || 'tiktok'
 }
-const titleOf = (item: ParserVideoItem) => item.title?.trim() || (item.status === 'processing' ? '正在解析…' : '未命名视频')
+const titleOf = (item: ParserVideoItem) => item.title?.trim() || (item.status === 'processing' ? ut('k_a0f28b2e0043') : ut('k_3b31f717c836'))
 const hasVideo = (item: ParserVideoItem) => item.status === 'completed' && Boolean(String(item.localVideoPath || '').trim())
 /** 网页版的视频在云端：「打开文件」就是下载到这台电脑 */
 const isCloudFile = (item: ParserVideoItem) => String(item.localVideoPath || '').startsWith('cloudfile:')
@@ -286,11 +288,11 @@ async function loadAll() {
 
 async function retry(list: ParserVideoItem[]) {
   const failed = list.filter((item) => item.status === 'failed')
-  if (!failed.length) return say('warning', '选中的视频里没有下载失败的')
+  if (!failed.length) return say('warning', ut('k_7ec06039b445'))
   busy.value = true
   try {
     for (const item of failed) await window.api.videoParserDownload.retryItem({ userId: DESKTOP_USER_ID, id: item.id })
-    say('accent', `已重新下载 ${failed.length} 条`)
+    say('accent', ut('k_50529ea86081', [failed.length]))
     await loadAll()
   } catch (error) {
     say('danger', messageOf(error))
@@ -301,11 +303,11 @@ async function retry(list: ParserVideoItem[]) {
 
 async function remove(list: ParserVideoItem[]) {
   if (!list.length) return
-  if (!window.confirm(list.length === 1 ? '确定删除这条视频吗？下载的文件也会一起删除。' : `确定删除选中的 ${list.length} 条视频吗？下载的文件也会一起删除。`)) return
+  if (!(await askConfirm(list.length === 1 ? ut('k_2ca1e0602d70') : ut('k_3f85f0517573', [list.length]), { danger: true }))) return
   busy.value = true
   try {
     for (const item of list) await window.api.videoParserDownload.deleteItem({ userId: DESKTOP_USER_ID, id: item.id })
-    say('accent', `已删除 ${list.length} 条`)
+    say('accent', ut('k_a8f8115de60d', [list.length]))
     clearSelection()
     await loadAll()
   } catch (error) {
@@ -320,19 +322,19 @@ async function copyLinks(list: ParserVideoItem[]) {
   if (!text) return
   try {
     await navigator.clipboard.writeText(text)
-    say('accent', list.length === 1 ? '已复制链接' : `已复制 ${list.length} 条链接`)
+    say('accent', list.length === 1 ? ut('k_c66304f38c64') : ut('k_cf1e7424ee5e', [list.length]))
   } catch {
-    say('danger', '复制失败，请稍后再试')
+    say('danger', ut('k_45fc071a1d21'))
   }
 }
 
 async function saveToLibrary(list: ParserVideoItem[]) {
   const paths = list.filter(hasVideo).map((item) => item.localVideoPath!)
-  if (!paths.length) return say('warning', '选中的视频还没有下载好')
+  if (!paths.length) return say('warning', ut('k_53d32d34ecc9'))
   busy.value = true
   try {
     await window.api.assetLibrary.importPaths({ paths, folderId: null })
-    say('accent', `已存入素材库 ${paths.length} 条`)
+    say('accent', ut('k_c04ecc1851ad', [paths.length]))
   } catch (error) {
     say('danger', messageOf(error))
   } finally {
@@ -347,7 +349,7 @@ async function openFile(item: ParserVideoItem) {
 
 async function downloadSelected(list: ParserVideoItem[]) {
   const ready = list.filter(hasVideo)
-  if (!ready.length) return say('warning', '选中的视频还没有下载好')
+  if (!ready.length) return say('warning', ut('k_53d32d34ecc9'))
   for (const item of ready) await openFile(item)
 }
 
@@ -381,35 +383,35 @@ onUnmounted(() => {
     <header class="vg-page-head">
       <span class="vg-page-head__icon"><Download :size="20" /></span>
       <div class="vg-page-head__text">
-        <h1>视频解析下载</h1>
-        <p>粘贴分享链接，自动识别平台，下载无水印视频，可直接拿去拆帧做图、存进素材库。</p>
+        <h1>{{ ut('k_19710478d31a') }}</h1>
+        <p>{{ ut('k_0178938f94bb') }}</p>
       </div>
       <div class="vg-page-head__actions">
         <button class="vg-btn vg-btn--sm" type="button" :disabled="loading" @click="loadAll">
-          <RefreshCcw :size="14" :class="{ 'vg-spin': loading }" />刷新
+          <RefreshCcw :size="14" :class="{ 'vg-spin': loading }" />{{ ut('k_38108eaa1d32') }}
         </button>
       </div>
     </header>
 
     <div v-if="notice" class="vg-notice" :class="`vg-notice--${notice.tone}`">
       <span>{{ notice.text }}</span>
-      <button class="vg-icon-btn vg-icon-btn--sm" type="button" aria-label="关闭" @click="notice = null"><X :size="13" /></button>
+      <button class="vg-icon-btn vg-icon-btn--sm" type="button" :aria-label="ut('k_6c14bd7f6f9e')" @click="notice = null"><X :size="13" /></button>
     </div>
 
     <section v-if="!hasTikHubKey" class="vg-card vpd-key">
       <span class="vpd-key__icon"><KeyRound :size="22" /></span>
       <div class="vpd-key__text">
-        <h2>{{ managedAi ? '视频解析服务暂未开通' : '还没有填写 TikHub 密钥' }}</h2>
-        <p>{{ managedAi ? '平台开通视频解析服务后这里会自动可用，如需使用请联系客服。' : '在设置里填写 TikHub API Key 之后，就能解析下载各平台的视频。' }}</p>
+        <h2>{{ managedAi ? ut('k_e72477196f56') : ut('k_06f1c178ad3b') }}</h2>
+        <p>{{ managedAi ? ut('k_b00258c95846') : ut('k_a4a432f7b4ba') }}</p>
       </div>
-      <button v-if="!managedAi" class="vg-btn vg-btn--primary" type="button" @click="router.push('/settings')"><Settings2 :size="15" />打开设置</button>
+      <button v-if="!managedAi" class="vg-btn vg-btn--primary" type="button" @click="router.push('/settings')"><Settings2 :size="15" />{{ ut('k_857329ea0167') }}</button>
     </section>
 
     <template v-else>
       <!-- 粘贴框：一直在顶部 -->
       <section class="vg-card vpd-paste">
         <div class="vpd-paste__head">
-          <span class="vpd-paste__title"><Link2 :size="16" />粘贴分享链接</span>
+          <span class="vpd-paste__title"><Link2 :size="16" />{{ ut('k_27e8ec7af122') }}</span>
           <div class="vpd-platforms">
             <span
               v-for="id in PARSE_PLATFORM_IDS"
@@ -426,25 +428,25 @@ onUnmounted(() => {
           class="vg-textarea vpd-paste__input"
           rows="4"
           spellcheck="false"
-          placeholder="一行一条：可以直接粘贴 App 里「分享 → 复制链接」得到的整段文字，会自动找出里面的链接&#10;支持抖音、TikTok、小红书、快手、B 站、YouTube、Instagram、Threads"
+          :placeholder="ut('k_70d2b60c19d5')"
           @keydown.ctrl.enter.prevent="submitLinks"
           @keydown.meta.enter.prevent="submitLinks"
         ></textarea>
         <div class="vpd-paste__foot">
           <div class="vpd-paste__summary">
             <template v-if="parsedLines.length">
-              <span class="vg-pill vg-pill--green vg-pill--dot">可下载 {{ readyLines.length }}</span>
-              <span v-if="duplicateCount" class="vg-pill vg-pill--amber">重复或已下载 {{ duplicateCount }}</span>
-              <span v-if="unknownCount" class="vg-pill vg-pill--red">无法识别 {{ unknownCount }}</span>
+              <span class="vg-pill vg-pill--green vg-pill--dot">{{ ut('k_c42498ff688f', [readyLines.length]) }}</span>
+              <span v-if="duplicateCount" class="vg-pill vg-pill--amber">{{ ut('k_39e783a39398', [duplicateCount]) }}</span>
+              <span v-if="unknownCount" class="vg-pill vg-pill--red">{{ ut('k_e5d6d6e6c151', [unknownCount]) }}</span>
             </template>
-            <span v-else class="vg-muted">粘贴后自动识别，Ctrl + Enter 开始下载</span>
+            <span v-else class="vg-muted">{{ ut('k_18b79c592f31') }}</span>
           </div>
           <div class="vg-row">
-            <button v-if="shareInput" class="vg-btn vg-btn--ghost vg-btn--sm" type="button" @click="shareInput = ''">清空</button>
-            <button class="vg-btn vg-btn--sm" type="button" @click="pasteFromClipboard"><ClipboardPaste :size="14" />从剪贴板粘贴</button>
+            <button v-if="shareInput" class="vg-btn vg-btn--ghost vg-btn--sm" type="button" @click="shareInput = ''">{{ ut('k_84fcd70d4280') }}</button>
+            <button class="vg-btn vg-btn--sm" type="button" @click="pasteFromClipboard"><ClipboardPaste :size="14" />{{ ut('k_3ee2dfda6102') }}</button>
             <button class="vg-btn vg-btn--primary" type="button" :disabled="!readyLines.length || submitting" @click="submitLinks">
               <Loader2 v-if="submitting" :size="15" class="vg-spin" /><Download v-else :size="15" />
-              {{ readyLines.length ? `开始下载 ${readyLines.length} 条` : '开始下载' }}
+              {{ readyLines.length ? ut('k_62c5ac763792', [readyLines.length]) : ut('k_92f35590d597') }}
             </button>
           </div>
         </div>
@@ -455,7 +457,7 @@ onUnmounted(() => {
         <div class="vpd-toolbar">
           <div class="vg-seg vg-seg--sm" role="tablist">
             <button
-              v-for="tab in ([['all', '全部'], ['processing', '下载中'], ['completed', '已完成'], ['failed', '失败']] as const)"
+              v-for="tab in ([['all', ut('k_778fc8f99453')], ['processing', ut('k_327d59b5bd11')], ['completed', ut('k_e99b48a29bdf')], ['failed', ut('k_3e3c8068bb0e')]] as const)"
               :key="tab[0]"
               type="button"
               class="vg-seg__btn"
@@ -468,47 +470,47 @@ onUnmounted(() => {
           <div class="vg-toolbar__spacer"></div>
           <label class="vg-search vpd-search">
             <Search :size="15" />
-            <input v-model="query" class="vg-input vg-input--sm" placeholder="搜索标题、作者、链接" />
+            <input v-model="query" class="vg-input vg-input--sm" :placeholder="ut('k_2107b7306f15')" />
           </label>
-          <select v-model="platformFilter" class="vg-select vg-select--sm vpd-platform-select" aria-label="平台">
-            <option value="all">全部平台</option>
+          <select v-model="platformFilter" class="vg-select vg-select--sm vpd-platform-select" :aria-label="ut('k_e4b9d694867e')">
+            <option value="all">{{ ut('k_52e2ac824851') }}</option>
             <option v-for="id in platformsInLibrary" :key="id" :value="id">{{ parsePlatformLabel(id) }}</option>
           </select>
           <button class="vg-btn vg-btn--sm" type="button" @click="sortNewest = !sortNewest">
-            <ArrowDownWideNarrow v-if="sortNewest" :size="14" /><ArrowUpNarrowWide v-else :size="14" />{{ sortNewest ? '最新' : '最早' }}
+            <ArrowDownWideNarrow v-if="sortNewest" :size="14" /><ArrowUpNarrowWide v-else :size="14" />{{ sortNewest ? ut('k_7e805a1230c0') : ut('k_d3844a02b413') }}
           </button>
-          <div class="vg-seg vg-seg--sm" role="group" aria-label="显示方式">
-            <button type="button" class="vg-seg__btn" :class="{ 'is-active': viewMode === 'grid' }" title="卡片" @click="viewMode = 'grid'"><LayoutGrid :size="14" /></button>
-            <button type="button" class="vg-seg__btn" :class="{ 'is-active': viewMode === 'list' }" title="列表" @click="viewMode = 'list'"><List :size="14" /></button>
+          <div class="vg-seg vg-seg--sm" role="group" :aria-label="ut('k_75589922ea22')">
+            <button type="button" class="vg-seg__btn" :class="{ 'is-active': viewMode === 'grid' }" :title="ut('k_46b64b21f010')" @click="viewMode = 'grid'"><LayoutGrid :size="14" /></button>
+            <button type="button" class="vg-seg__btn" :class="{ 'is-active': viewMode === 'list' }" :title="ut('k_d46f82fdf073')" @click="viewMode = 'list'"><List :size="14" /></button>
           </div>
         </div>
 
         <div v-if="filtered.length" class="vpd-selectbar" :class="{ 'is-active': selected.size }">
           <label class="vpd-check">
             <input type="checkbox" :checked="allVisibleSelected" @change="toggleSelectAll" />
-            <span>{{ selected.size ? `已选 ${selected.size} 条` : totalPages > 1 ? `全选本页（共 ${filtered.length} 条）` : `共 ${filtered.length} 条` }}</span>
+            <span>{{ selected.size ? ut('k_898bc9581d84', [selected.size]) : totalPages > 1 ? ut('k_442a316a859e', [filtered.length]) : ut('k_bcb8b7c57e0b', [filtered.length]) }}</span>
           </label>
           <template v-if="selected.size">
             <button class="vg-btn vg-btn--xs" type="button" :disabled="busy" @click="downloadSelected(selectedItems)">
-              <component :is="onWeb ? Download : FolderOpen" :size="13" />{{ onWeb ? '下载到电脑' : '打开文件位置' }}
+              <component :is="onWeb ? Download : FolderOpen" :size="13" />{{ onWeb ? ut('k_a37b3f7cdce9') : ut('k_5ebf32972986') }}
             </button>
-            <button class="vg-btn vg-btn--xs" type="button" :disabled="busy" @click="saveToLibrary(selectedItems)"><FolderInput :size="13" />存入素材库</button>
-            <button class="vg-btn vg-btn--xs" type="button" @click="copyLinks(selectedItems)"><Copy :size="13" />复制链接</button>
-            <button v-if="selectedItems.some((item) => item.status === 'failed')" class="vg-btn vg-btn--xs" type="button" :disabled="busy" @click="retry(selectedItems)"><RefreshCcw :size="13" />重试失败</button>
-            <button class="vg-btn vg-btn--xs vg-btn--danger" type="button" :disabled="busy" @click="remove(selectedItems)"><Trash2 :size="13" />删除</button>
-            <button class="vg-btn vg-btn--xs vg-btn--ghost" type="button" @click="clearSelection">取消</button>
+            <button class="vg-btn vg-btn--xs" type="button" :disabled="busy" @click="saveToLibrary(selectedItems)"><FolderInput :size="13" />{{ ut('k_943dc73f820a') }}</button>
+            <button class="vg-btn vg-btn--xs" type="button" @click="copyLinks(selectedItems)"><Copy :size="13" />{{ ut('k_abb22bd95c4a') }}</button>
+            <button v-if="selectedItems.some((item) => item.status === 'failed')" class="vg-btn vg-btn--xs" type="button" :disabled="busy" @click="retry(selectedItems)"><RefreshCcw :size="13" />{{ ut('k_8af761b2b4bf') }}</button>
+            <button class="vg-btn vg-btn--xs vg-btn--danger" type="button" :disabled="busy" @click="remove(selectedItems)"><Trash2 :size="13" />{{ ut('k_3755f56f2f83') }}</button>
+            <button class="vg-btn vg-btn--xs vg-btn--ghost" type="button" @click="clearSelection">{{ ut('k_4d0b4688c787') }}</button>
           </template>
           <template v-else>
             <div class="vg-toolbar__spacer"></div>
-            <button v-if="counts.failed" class="vg-btn vg-btn--xs" type="button" :disabled="busy" @click="retry(items)"><RefreshCcw :size="13" />全部重试（{{ counts.failed }}）</button>
-            <button v-if="counts.completed" class="vg-btn vg-btn--xs vg-btn--soft" type="button" @click="goMakeImages"><Images :size="13" />去拆图换景</button>
+            <button v-if="counts.failed" class="vg-btn vg-btn--xs" type="button" :disabled="busy" @click="retry(items)"><RefreshCcw :size="13" />{{ ut('k_450c04d8ec58', [counts.failed]) }}</button>
+            <button v-if="counts.completed" class="vg-btn vg-btn--xs vg-btn--soft" type="button" @click="goMakeImages"><Images :size="13" />{{ ut('k_4d7895905b63') }}</button>
           </template>
         </div>
 
         <div v-if="!filtered.length" class="vg-empty vpd-empty">
           <span class="vg-empty__icon"><Video :size="22" /></span>
-          <p v-if="items.length">没有符合条件的视频</p>
-          <p v-else>还没有下载过视频。把分享链接粘贴到上面，点「开始下载」就行</p>
+          <p v-if="items.length">{{ ut('k_e62a0784b198') }}</p>
+          <p v-else>{{ ut('k_c5dc266971b2') }}</p>
         </div>
 
         <!-- 卡片 -->
@@ -526,14 +528,14 @@ onUnmounted(() => {
                 <input type="checkbox" :checked="selected.has(item.id)" @change="toggleSelect(item.id)" />
               </label>
               <span class="vpd-badge" :class="`vpd-platform--${platformOf(item)}`">{{ parsePlatformLabel(platformOf(item)) }}</span>
-              <span v-if="item.usedStatus === 'used'" class="vpd-card__used">已使用</span>
+              <span v-if="item.usedStatus === 'used'" class="vpd-card__used">{{ ut('k_004f7ff59bfb') }}</span>
               <div v-if="item.status === 'processing'" class="vpd-card__state">
-                <Loader2 :size="22" class="vg-spin" /><span>下载中…</span>
+                <Loader2 :size="22" class="vg-spin" /><span>{{ ut('k_65188d08a262') }}</span>
               </div>
               <div v-else-if="item.status === 'failed'" class="vpd-card__state is-failed" @click.stop>
                 <AlertTriangle :size="20" />
-                <span class="vpd-card__error" :title="item.error">{{ item.error || '下载失败' }}</span>
-                <button class="vg-btn vg-btn--xs vg-btn--primary" type="button" :disabled="busy" @click="retry([item])"><RefreshCcw :size="12" />重试</button>
+                <span class="vpd-card__error" :title="item.error">{{ item.error || ut('k_e0dab22b1a28') }}</span>
+                <button class="vg-btn vg-btn--xs vg-btn--primary" type="button" :disabled="busy" @click="retry([item])"><RefreshCcw :size="12" />{{ ut('k_e2d53a6d3a6a') }}</button>
               </div>
               <span v-else class="vpd-card__play"><Play :size="20" /></span>
             </div>
@@ -545,12 +547,12 @@ onUnmounted(() => {
               </div>
             </div>
             <div class="vpd-card__actions">
-              <button class="vg-icon-btn vg-icon-btn--sm" type="button" :disabled="!hasVideo(item)" :title="isCloudFile(item) ? '下载到电脑' : '打开文件位置'" @click="openFile(item)">
+              <button class="vg-icon-btn vg-icon-btn--sm" type="button" :disabled="!hasVideo(item)" :title="isCloudFile(item) ? ut('k_a37b3f7cdce9') : ut('k_5ebf32972986')" @click="openFile(item)">
                 <component :is="isCloudFile(item) ? Download : FolderOpen" :size="14" />
               </button>
-              <button class="vg-icon-btn vg-icon-btn--sm" type="button" :disabled="!hasVideo(item)" title="存入素材库" @click="saveToLibrary([item])"><FolderInput :size="14" /></button>
-              <button class="vg-icon-btn vg-icon-btn--sm" type="button" title="复制链接" @click="copyLinks([item])"><Copy :size="14" /></button>
-              <button class="vg-icon-btn vg-icon-btn--sm vg-icon-btn--danger" type="button" title="删除" @click="remove([item])"><Trash2 :size="14" /></button>
+              <button class="vg-icon-btn vg-icon-btn--sm" type="button" :disabled="!hasVideo(item)" :title="ut('k_943dc73f820a')" @click="saveToLibrary([item])"><FolderInput :size="14" /></button>
+              <button class="vg-icon-btn vg-icon-btn--sm" type="button" :title="ut('k_abb22bd95c4a')" @click="copyLinks([item])"><Copy :size="14" /></button>
+              <button class="vg-icon-btn vg-icon-btn--sm vg-icon-btn--danger" type="button" :title="ut('k_3755f56f2f83')" @click="remove([item])"><Trash2 :size="14" /></button>
             </div>
           </article>
         </div>
@@ -561,10 +563,10 @@ onUnmounted(() => {
             <thead>
               <tr>
                 <th class="vpd-col-check"></th>
-                <th>视频</th>
-                <th>平台</th>
-                <th>状态</th>
-                <th>时间</th>
+                <th>{{ ut('k_fa4e33b69853') }}</th>
+                <th>{{ ut('k_e4b9d694867e') }}</th>
+                <th>{{ ut('k_62e951a692ff') }}</th>
+                <th>{{ ut('k_89b4aa6364ce') }}</th>
                 <th class="vpd-col-actions"></th>
               </tr>
             </thead>
@@ -585,21 +587,21 @@ onUnmounted(() => {
                 </td>
                 <td><span class="vpd-badge is-inline" :class="`vpd-platform--${platformOf(item)}`">{{ parsePlatformLabel(platformOf(item)) }}</span></td>
                 <td>
-                  <span v-if="item.status === 'processing'" class="vg-pill vg-pill--blue"><Loader2 :size="12" class="vg-spin" />下载中</span>
-                  <span v-else-if="item.status === 'failed'" class="vg-pill vg-pill--red" :title="item.error">失败</span>
-                  <span v-else-if="item.usedStatus === 'used'" class="vg-pill vg-pill--amber">已使用</span>
-                  <span v-else class="vg-pill vg-pill--green"><CheckCircle2 :size="12" />已完成</span>
+                  <span v-if="item.status === 'processing'" class="vg-pill vg-pill--blue"><Loader2 :size="12" class="vg-spin" />{{ ut('k_327d59b5bd11') }}</span>
+                  <span v-else-if="item.status === 'failed'" class="vg-pill vg-pill--red" :title="item.error">{{ ut('k_3e3c8068bb0e') }}</span>
+                  <span v-else-if="item.usedStatus === 'used'" class="vg-pill vg-pill--amber">{{ ut('k_004f7ff59bfb') }}</span>
+                  <span v-else class="vg-pill vg-pill--green"><CheckCircle2 :size="12" />{{ ut('k_e99b48a29bdf') }}</span>
                 </td>
                 <td class="vg-muted">{{ formatTime(item.updatedAt) }}</td>
                 <td class="vpd-col-actions">
                   <div class="vg-row">
-                    <button v-if="item.status === 'failed'" class="vg-icon-btn vg-icon-btn--sm" type="button" title="重试" @click="retry([item])"><RefreshCcw :size="14" /></button>
-                    <button class="vg-icon-btn vg-icon-btn--sm" type="button" :disabled="!hasVideo(item)" title="预览" @click="openPreview(item)"><Play :size="14" /></button>
-                    <button class="vg-icon-btn vg-icon-btn--sm" type="button" :disabled="!hasVideo(item)" :title="isCloudFile(item) ? '下载到电脑' : '打开文件位置'" @click="openFile(item)">
+                    <button v-if="item.status === 'failed'" class="vg-icon-btn vg-icon-btn--sm" type="button" :title="ut('k_e2d53a6d3a6a')" @click="retry([item])"><RefreshCcw :size="14" /></button>
+                    <button class="vg-icon-btn vg-icon-btn--sm" type="button" :disabled="!hasVideo(item)" :title="ut('k_de61aa8e1cbc')" @click="openPreview(item)"><Play :size="14" /></button>
+                    <button class="vg-icon-btn vg-icon-btn--sm" type="button" :disabled="!hasVideo(item)" :title="isCloudFile(item) ? ut('k_a37b3f7cdce9') : ut('k_5ebf32972986')" @click="openFile(item)">
                       <component :is="isCloudFile(item) ? Download : FolderOpen" :size="14" />
                     </button>
-                    <button class="vg-icon-btn vg-icon-btn--sm" type="button" title="复制链接" @click="copyLinks([item])"><Copy :size="14" /></button>
-                    <button class="vg-icon-btn vg-icon-btn--sm vg-icon-btn--danger" type="button" title="删除" @click="remove([item])"><Trash2 :size="14" /></button>
+                    <button class="vg-icon-btn vg-icon-btn--sm" type="button" :title="ut('k_abb22bd95c4a')" @click="copyLinks([item])"><Copy :size="14" /></button>
+                    <button class="vg-icon-btn vg-icon-btn--sm vg-icon-btn--danger" type="button" :title="ut('k_3755f56f2f83')" @click="remove([item])"><Trash2 :size="14" /></button>
                   </div>
                 </td>
               </tr>
@@ -615,7 +617,7 @@ onUnmounted(() => {
           :total-pages="totalPages"
           :total="filtered.length"
           :sizes="PAGE_SIZES"
-          :labels="{ prev: '上一页', next: '下一页', perPage: '每页', items: '条' }"
+          :labels="{ prev: ut('k_b41561d80765'), next: ut('k_67a246a344ae'), perPage: ut('k_309c98d313b7'), items: ut('k_bce2ef61514a') }"
         />
       </section>
     </template>

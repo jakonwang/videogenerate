@@ -112,7 +112,7 @@ html[data-app-theme] body #app .gmv-range .gmv-range__presets button {
 html[data-app-theme] body #app .gmv-range .gmv-range__presets button:hover { color: var(--theme-text) !important; }
 html[data-app-theme] body #app .gmv-range .gmv-range__presets button.is-active {
   background: var(--km-selected) !important;
-  color: var(--km-brand) !important;
+  color: var(--km-brand-text) !important;
   font-weight: 600 !important;
 }
 html[data-app-theme] body #app .gmv-range .gmv-range__custom input {

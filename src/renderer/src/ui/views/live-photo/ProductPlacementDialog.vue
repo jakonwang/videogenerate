@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ut } from '@/lib/uiText'
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { FlipHorizontal, Maximize, Move, RotateCcw, X, ZoomIn } from 'lucide-vue-next'
 
@@ -180,66 +181,66 @@ async function confirm() {
         <div class="vg-dialog__title">
           <span class="vg-dialog__title-icon"><Move /></span>
           <div>
-            <h2 id="ppd-title">调整商品摆放</h2>
-            <p>{{ title || '拖动商品改位置，拖右下角改大小。' }}</p>
+            <h2 id="ppd-title">{{ ut('k_ffa6847e7c46') }}</h2>
+            <p>{{ title || ut('k_41e8beccc349') }}</p>
           </div>
         </div>
-        <button class="vg-icon-btn" type="button" aria-label="关闭" :disabled="busy" @click="emit('close')"><X :size="20" /></button>
+        <button class="vg-icon-btn" type="button" :aria-label="ut('k_6c14bd7f6f9e')" :disabled="busy" @click="emit('close')"><X :size="20" /></button>
       </header>
 
       <div class="vg-dialog__body">
       <p v-if="loadError" class="ppd__error">{{ loadError }}</p>
-      <div v-else-if="!data" class="ppd__loading">正在读取…</div>
+      <div v-else-if="!data" class="ppd__loading">{{ ut('k_fcabadb2a772') }}</div>
 
       <div v-else class="ppd__body">
         <div class="ppd__stage-wrap">
           <div ref="stage" class="ppd__stage" :style="stageStyle">
             <img class="ppd__scene" :style="sceneStyle" :src="previewSrc(data.erasedScenePath)" alt="" draggable="false" />
-            <span class="ppd__region" :style="regionStyle" title="原商品的位置" />
+            <span class="ppd__region" :style="regionStyle" :title="ut('k_876d6c735161')" />
             <div class="ppd__product" :style="productStyle" data-testid="live-photo-placement-product" @pointerdown.prevent="beginDrag($event, 'move')">
               <img :src="previewSrc(data.cutoutPath)" alt="" draggable="false" />
-              <span class="ppd__handle" title="拖动改大小" @pointerdown.stop.prevent="beginDrag($event, 'resize')" />
+              <span class="ppd__handle" :title="ut('k_ed1423d2cd7a')" @pointerdown.stop.prevent="beginDrag($event, 'resize')" />
             </div>
           </div>
         </div>
 
         <aside class="ppd__side">
-          <p class="ppd__tip"><Move :size="14" />拖动商品改位置，拖右下角改大小。虚线框是原商品的位置。</p>
-          <div class="vg-seg vg-seg--sm ppd__view" role="group" aria-label="显示范围">
-            <button type="button" class="vg-seg__btn" :class="{ 'is-active': zoomed }" @click="zoomed = true"><ZoomIn :size="13" />放大看</button>
-            <button type="button" class="vg-seg__btn" :class="{ 'is-active': !zoomed }" @click="zoomed = false"><Maximize :size="13" />看全图</button>
+          <p class="ppd__tip"><Move :size="14" />{{ ut('k_4ffc143a3c3e') }}</p>
+          <div class="vg-seg vg-seg--sm ppd__view" role="group" :aria-label="ut('k_c209d0fdf4d9')">
+            <button type="button" class="vg-seg__btn" :class="{ 'is-active': zoomed }" @click="zoomed = true"><ZoomIn :size="13" />{{ ut('k_880e28f9e3a9') }}</button>
+            <button type="button" class="vg-seg__btn" :class="{ 'is-active': !zoomed }" @click="zoomed = false"><Maximize :size="13" />{{ ut('k_6920d9f80750') }}</button>
           </div>
 
           <label class="ppd__field">
-            <span>大小 <em>{{ sizePercent }}%</em></span>
+            <span>{{ ut('k_fd20702c73d1') }} <em>{{ sizePercent }}%</em></span>
             <input v-model.number="sizePercent" type="range" min="20" max="300" step="1" data-testid="live-photo-placement-size" />
-            <small>100% = 和原商品一样大</small>
+            <small>{{ ut('k_8e690ee0502f') }}</small>
           </label>
 
           <label class="ppd__field">
-            <span>角度 <em>{{ Math.round(draft.rotation) }}°</em></span>
+            <span>{{ ut('k_96ba4a436593') }} <em>{{ Math.round(draft.rotation) }}°</em></span>
             <input v-model.number="draft.rotation" type="range" min="-90" max="90" step="1" />
           </label>
 
           <label class="ppd__field">
-            <span>侧倾 <em>{{ Math.round(draft.squash * 100) }}%</em></span>
+            <span>{{ ut('k_225c39310d5a') }} <em>{{ Math.round(draft.squash * 100) }}%</em></span>
             <input v-model.number="draft.squash" type="range" min="0.2" max="1" step="0.01" data-testid="live-photo-placement-squash" />
-            <small>往左拉，商品像侧过来、斜过来（适合手里捏着、侧躺的商品）</small>
+            <small>{{ ut('k_cfaa86d396a4') }}</small>
           </label>
 
-          <button class="vg-btn vg-btn--sm" type="button" :class="{ 'is-on': draft.flip }" :disabled="busy" data-testid="live-photo-placement-flip" @click="draft.flip = !draft.flip"><FlipHorizontal :size="13" />{{ draft.flip ? '已翻面（左右镜像）' : '翻面（左右镜像）' }}</button>
+          <button class="vg-btn vg-btn--sm" type="button" :class="{ 'is-on': draft.flip }" :disabled="busy" data-testid="live-photo-placement-flip" @click="draft.flip = !draft.flip"><FlipHorizontal :size="13" />{{ draft.flip ? ut('k_c1d5457ebaa4') : ut('k_bd9e48be984a') }}</button>
 
-          <button class="vg-btn vg-btn--sm" type="button" :disabled="busy" @click="reset"><RotateCcw :size="13" />还原自动摆放</button>
+          <button class="vg-btn vg-btn--sm" type="button" :disabled="busy" @click="reset"><RotateCcw :size="13" />{{ ut('k_42ef3be53784') }}</button>
 
         </aside>
       </div>
       </div>
       <footer class="vg-dialog__foot">
-        <span class="ppd__note">确认后会重新融合并生成视频，商品本身不会变样。</span>
+        <span class="ppd__note">{{ ut('k_af17b7eede5c') }}</span>
         <div class="vg-dialog__foot-actions">
-          <button class="vg-btn" type="button" :disabled="busy" @click="emit('close')">取消</button>
+          <button class="vg-btn" type="button" :disabled="busy" @click="emit('close')">{{ ut('k_4d0b4688c787') }}</button>
           <button class="vg-btn vg-btn--primary" type="button" data-testid="live-photo-placement-confirm" :disabled="busy || !data" @click="confirm">
-            {{ busy ? '提交中…' : '确认并生成' }}
+            {{ busy ? ut('k_17e519c5a6bd') : ut('k_8729cd841b16') }}
           </button>
         </div>
       </footer>
@@ -264,12 +265,12 @@ async function confirm() {
 .ppd__handle { position: absolute; right: -5px; bottom: -5px; width: 9px; height: 9px; border: 1.5px solid var(--vg-accent); border-radius: 50%; background: transparent; cursor: nwse-resize; }
 .ppd__side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .ppd__tip { display: flex; gap: 6px; align-items: flex-start; margin: 0; font-size: 13px; line-height: 1.5; color: var(--theme-text-secondary); }
-.ppd__tip svg { flex-shrink: 0; margin-top: 2px; color: var(--vg-accent); }
+.ppd__tip svg { flex-shrink: 0; margin-top: 2px; color: var(--km-brand-text); }
 .ppd__field { display: grid; gap: 6px; font-size: 13px; color: var(--theme-text-secondary); }
 .ppd__field em { font-style: normal; color: var(--theme-text); font-variant-numeric: tabular-nums; margin-left: 4px; }
 .ppd__field small { font-size: 12px; color: var(--theme-text-muted); }
 .ppd__field input[type='range'] { width: 100%; accent-color: var(--vg-accent); }
-.ppd__side .vg-btn.is-on { border-color: var(--vg-accent); color: var(--vg-accent); background: var(--vg-accent-soft); }
+.ppd__side .vg-btn.is-on { border-color: var(--vg-accent); color: var(--km-brand-text); background: var(--vg-accent-soft); }
 @media (max-width: 760px) { .ppd__body { grid-template-columns: 1fr; } }
 
 </style>

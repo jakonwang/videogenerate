@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { ut } from '@/lib/uiText'
+import { askConfirm } from "@/lib/askUser";
 import SubtitleStudioDialog, { type SubtitleDialogSubmit } from '@/ui/components/subtitle/SubtitleStudioDialog.vue'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
@@ -96,7 +98,7 @@ async function applyPublishHandoff() {
   void router.replace({ path: route.path });
   if (wantsDistribute && publisherRowSelection.value.length) {
     if (publisherConnections.value.length) openMatrixDistribute();
-    else matrixNotice.value = `已把 ${publisherRowSelection.value.length} 个片段放进「视频发布」。连接 CreatOK 或 GeeLark 后，就能「分发到多个号」。`;
+    else matrixNotice.value = ut('k_fa572c56a10c', [publisherRowSelection.value.length]);
   }
 }
 const { t: tr } = useI18n();
@@ -245,7 +247,7 @@ async function usePublisherPreviewLink(link: ProductCodeLink) {
     await savePublisherRow(item);
     publisherVideoPreview.value =
       publisherTasks.value.find((row) => String(row.id) === String(preview.id)) || item;
-    notice.value = `已关联商品：${link.title}`;
+    notice.value = ut('k_147a9b3d7f7a', [link.title]);
   } finally {
     publisherPreviewLinkBusy.value = "";
   }
@@ -283,7 +285,7 @@ function publisherRowProductTip(item: any) {
   return [product.code ? `款号 ${product.code}` : "", product.title, `商品 ID ${product.id}`].filter(Boolean).join("\n");
 }
 function copyPublisherProductId(id: string) {
-  void navigator.clipboard?.writeText(id).then(() => { notice.value = `已复制商品 ID ${id}`; });
+  void navigator.clipboard?.writeText(id).then(() => { notice.value = ut('k_68c00b9c4a45', [id]); });
 }
 const publisherBusy = ref(false);
 const publisherLoadedAt = ref(0);
@@ -360,7 +362,7 @@ const localizeFailedIds = computed(() =>
 function openLocalize() {
   const ids = publisherRowSelection.value.filter((id) => publisherTasks.value.some((item: any) => item.id === id));
   if (!ids.length) {
-    publisherSyncError.value = "请先勾选要出外语版的视频";
+    publisherSyncError.value = ut('k_3a4720c43293');
     return;
   }
   localizeIds.value = ids;
@@ -370,7 +372,7 @@ async function onLocalizeCreated(result: { tasks: any[]; languages: string[] }) 
   publisherRowSelection.value = [];
   publisherTasks.value = await window.api.tiktokPublisher.listTasks();
   const names = result.languages.map((code) => LOCALIZE_LANGUAGES[code as keyof typeof LOCALIZE_LANGUAGES]?.label || code).join("、");
-  matrixNotice.value = `已开始生成 ${result.tasks.length} 条外语版（${names}），在「草稿」里能看到进度。生成好后记得给它们选当地的发布账号和商品。`;
+  matrixNotice.value = ut('k_f4498400fc84', [result.tasks.length, names]);
 }
 async function retryLocalize() {
   publisherTasks.value = await window.api.tiktokPublisher.localizeRetry(localizeFailedIds.value);
@@ -777,10 +779,10 @@ const publisherFilteredSourceItems = computed(() =>
 const publisherPickerSourceTabs = computed(() =>
   (
     [
-      { key: "clone", label: "复刻视频" },
-      { key: "live-photo", label: "图生视频" },
-      { key: "creative", label: "tk创意室" },
-      { key: "muse", label: "Muse创意室" },
+      { key: "clone", label: ut('k_c91a9677bb7d') },
+      { key: "live-photo", label: ut('k_7a36e3422a72') },
+      { key: "creative", label: ut('k_b4cc9406a5de') },
+      { key: "muse", label: ut('k_2a547ae4e5ea') },
     ] as { key: PublisherPickerSource; label: string }[]
   )
     .filter((tab) => tab.key !== "muse" || publisherMuseItems.value.length)
@@ -816,7 +818,7 @@ const publisherPickerProductOptions = computed(() => {
   return [
     {
       value: "",
-      label: "全部商品",
+      label: ut('k_4b2301945ea3'),
       meta: String(publisherUnpublishedSourceItems.value.length),
     },
     ...options,
@@ -987,10 +989,10 @@ const pagedPublisherTasks = computed(() =>
   ),
 );
 const publisherOverviewTabs = computed(() => [
-  { key: "all" as const, label: "全部", count: publisherTasks.value.length },
-  { key: "pending" as const, label: "待发布", count: publisherPendingTasks.value.length },
-  { key: "draft" as const, label: "草稿", count: publisherTasks.value.filter((item) => item.state === "draft").length },
-  { key: "published" as const, label: "已发布", count: publisherTasks.value.filter((item) => item.state === "published").length },
+  { key: "all" as const, label: ut('k_778fc8f99453'), count: publisherTasks.value.length },
+  { key: "pending" as const, label: ut('k_0654678dec5f'), count: publisherPendingTasks.value.length },
+  { key: "draft" as const, label: ut('k_0f436818c0b4'), count: publisherTasks.value.filter((item) => item.state === "draft").length },
+  { key: "published" as const, label: ut('k_176a2eb4eb17'), count: publisherTasks.value.filter((item) => item.state === "published").length },
 ]);
 const publisherFiltersActive = computed(() =>
   Boolean(
@@ -1120,7 +1122,7 @@ const subtitlePresets = computed<
 function publisherAccountName(item: any) {
   if (item?.connectionName) return item.connectionName;
   const uid = item?.connectionUid;
-  if (!uid) return "未选择账号";
+  if (!uid) return ut('k_d4a3a3da61b0');
   return publisherConnections.value.find((account: any) => account.uid === uid)?.name || uid;
 }
 const matrixFailedVariantIds = computed(() =>
@@ -1132,7 +1134,7 @@ function openMatrixDistribute() {
     return task && !["published", "queued", "scheduled", "publishing", "result_unknown"].includes(task.state);
   });
   if (!ids.length) {
-    publisherSyncError.value = "请先勾选还没提交的视频，再分发到多个号";
+    publisherSyncError.value = ut('k_5a2a8e744e4c');
     return;
   }
   matrixDistributeIds.value = ids;
@@ -1165,7 +1167,7 @@ function closePublisherStatusDetail() {
 function statusLabel(shot: Shot) {
   if (shot.status === "completed") return tr("autoUi.k_e99b48a29bdf");
   if (shot.status === "failed") return tr("autoUi.k_3e3c8068bb0e");
-  if (shot.awaitingStillPick) return "待挑图";
+  if (shot.awaitingStillPick) return ut('k_506de8d2ad88');
   if (shot.lastError?.includes("[image_retry_exhausted]"))
     return tr("autoUi.k_5b6a2e788b38");
   if (shot.remoteStatus === "paused_auth") return tr("autoUi.k_507c5e3e12fd");
@@ -1402,7 +1404,7 @@ async function createStyleReferenceTasks() {
       productIds,
       mode: generationMode.value,
     });
-    notice.value = `已提交 ${result?.count ?? productIds.length} 条同款视频`;
+    notice.value = ut('k_b06bbf152aea', [result?.count ?? productIds.length]);
     styleProductIds.value = [];
     libraryPage.value = 1;
     setActiveTab("library");
@@ -1557,7 +1559,7 @@ async function testAccount(account: Account) {
   }
 }
 async function removeAccount(account: Account) {
-  if (!window.confirm(tr("autoUi.k_75152608946f", { p0: account.name })))
+  if (!(await askConfirm(tr("autoUi.k_75152608946f", { p0: account.name }), { danger: true })))
     return;
   await window.api.tiktokCreative.removeAccount(account.id);
   await refresh(true);
@@ -1598,7 +1600,7 @@ const stillPickSource = computed<StillPickSource | undefined>(() => {
 });
 async function onStillPicked(regenerated: boolean) {
   stillPickTarget.value = null;
-  notice.value = regenerated ? "正在重新生成，好了会再让你挑" : "已选好，开始做视频";
+  notice.value = regenerated ? ut('k_91a99414e8ab') : ut('k_34505caea6ac');
   await refresh();
 }
 
@@ -1780,7 +1782,7 @@ async function exportSelected() {
   selectedShotIds.value = [];
 }
 async function removeTask(task: Task) {
-  if (!window.confirm(tr("autoUi.k_802a9330758b"))) return;
+  if (!(await askConfirm(tr("autoUi.k_802a9330758b"), { danger: true }))) return;
   await window.api.tiktokCreative.remove(task.id);
   await refresh(true);
 }
@@ -1836,7 +1838,7 @@ function openSingleSubtitleDialog(task: Task, shot: Shot) {
 }
 async function revertSubtitles(task: Task, shot: Shot) {
   if (!shot.subtitleVideoPath) return;
-  if (!window.confirm(tr("autoUi.k_ceb6710c577d"))) return;
+  if (!(await askConfirm(tr("autoUi.k_ceb6710c577d"), { danger: true }))) return;
   subtitleDialogBusy.value = true;
   try {
     await window.api.tiktokCreative.revertSubtitles({
@@ -1906,7 +1908,7 @@ async function revertSelectedSubtitles() {
         selectedShotIds.value.includes(shot.shotId) && shot.subtitleVideoPath,
     )
     .map(({ task, shot }) => ({ taskId: task.id, shotId: shot.shotId }));
-  if (!items.length || !window.confirm(tr("autoUi.k_ceb6710c577d"))) return;
+  if (!items.length || !(await askConfirm(tr("autoUi.k_ceb6710c577d"), { danger: true }))) return;
   subtitleDialogBusy.value = true;
   try {
     const result = await window.api.tiktokCreative.revertSubtitlesBatch({
@@ -2178,7 +2180,7 @@ async function applyPublisherDefaults(ids?: string[]) {
     publisherScheduleMode.value !== "keep" &&
     !publisherUnifiedSchedule.value
   ) {
-    publisherSyncError.value = "请先设置发布时间";
+    publisherSyncError.value = ut('k_773e7e3fa0b6');
     return;
   }
   publisherSyncError.value = "";
@@ -2223,7 +2225,7 @@ async function applyPublisherDefaults(ids?: string[]) {
     await savePublisherRow(item, false);
   }
   publisherTasks.value = await window.api.tiktokPublisher.refresh();
-  notice.value = `已应用到 ${targetItems.length} 个视频`;
+  notice.value = ut('k_771d85a0580c', [targetItems.length]);
 }
 async function applyRandomFavoriteMusic(ids?: string[]) {
   restorePublisherFavoriteMusic();
@@ -2243,12 +2245,12 @@ async function applyRandomFavoriteMusic(ids?: string[]) {
       ),
   );
   if (!favorites.length) {
-    publisherSyncError.value = "请先在音乐库收藏至少一首音乐";
+    publisherSyncError.value = ut('k_e44141fcbd54');
     publisherMusicLibraryOpen.value = true;
     return;
   }
   if (!targetItems.length) {
-    publisherSyncError.value = "请先选择待发布视频";
+    publisherSyncError.value = ut('k_620508bd355d');
     return;
   }
   publisherMusicRandomizing.value = true;
@@ -2262,7 +2264,7 @@ async function applyRandomFavoriteMusic(ids?: string[]) {
     publisherTasks.value = await window.api.tiktokPublisher.refresh();
     publisherEditorFields.music = true;
     publisherSelectedMusic.value = null;
-    notice.value = `已从 ${favorites.length} 首收藏音乐中随机分配到 ${targetItems.length} 个视频`;
+    notice.value = ut('k_35d4c9a6e4be', [favorites.length, targetItems.length]);
   } catch (error: any) {
     publisherSyncError.value = error?.message || String(error);
   } finally {
@@ -2295,7 +2297,7 @@ async function applyMusicToPublisherTargets(music: any) {
     }
     publisherTasks.value = await window.api.tiktokPublisher.refresh();
     publisherEditorFields.music = true;
-    notice.value = `已把「${music?.title || "音乐"}」应用到 ${targets.length} 个视频`;
+    notice.value = ut('k_2e45d41f7280', [music?.title || ut('k_afb3c40c3929'), targets.length]);
   } catch (error: any) {
     publisherSyncError.value = error?.message || String(error);
   } finally {
@@ -2304,7 +2306,7 @@ async function applyMusicToPublisherTargets(music: any) {
 }
 async function applyPublisherProductToSelection() {
   if (!publisherProduct.value || !publisherRowSelection.value.length) {
-    publisherSyncError.value = "请先选择商品和视频";
+    publisherSyncError.value = ut('k_7bc7d0a74bde');
     return;
   }
   const product = publisherProductItem.value;
@@ -2317,11 +2319,11 @@ async function applyPublisherProductToSelection() {
     await savePublisherRow(item, false);
   }
   publisherTasks.value = await window.api.tiktokPublisher.refresh();
-  notice.value = `商品已应用到 ${publisherRowSelection.value.length} 个视频`;
+  notice.value = ut('k_f1f972aa7060', [publisherRowSelection.value.length]);
 }
 function preparePublisherScheduleSelection() {
   if (!publisherRowSelection.value.length) {
-    publisherSyncError.value = "请先选择视频";
+    publisherSyncError.value = ut('k_9c0733799e62');
     return;
   }
   publisherSyncError.value = "";
@@ -2330,7 +2332,7 @@ function preparePublisherScheduleSelection() {
   if (!publisherUnifiedSchedule.value) {
     publisherUnifiedSchedule.value = toPublisherDateTimeInput();
   }
-  notice.value = "请在右侧设置发布时间后应用修改";
+  notice.value = ut('k_21a3883e9560');
 }
 async function removePublisherRow(id: string) {
   const item = publisherTasks.value.find(
@@ -2356,7 +2358,7 @@ async function confirmPublisherDelete() {
       (rowId) => String(rowId) !== String(id),
     );
     publisherPage.value = Math.min(publisherPage.value, publisherPageCount.value);
-    notice.value = "发布任务已删除";
+    notice.value = ut('k_bad882a692c8');
   } catch (error: any) {
     publisherSyncError.value = error?.message || String(error);
   }
@@ -2374,7 +2376,7 @@ async function savePublisherRow(item: any, refresh = true) {
       scheduleAt: item.scheduleAt || undefined,
       music: toPlainPublisherMusic(item.music),
     });
-    notice.value = "任务配置已保存";
+    notice.value = ut('k_be225d98710f');
     if (refresh) publisherTasks.value = await window.api.tiktokPublisher.refresh();
   } catch (error: any) {
     publisherSyncError.value = error?.message || String(error);
@@ -2592,7 +2594,7 @@ async function togglePublisherMusicPlayback(item: any) {
   publisherMusicPlayingId.value = "";
   const url = publisherMusicUrl(item);
   if (!url) {
-    publisherSyncError.value = "当前音乐没有可用的试听地址";
+    publisherSyncError.value = ut('k_7fe27af1f221');
     return;
   }
   try {
@@ -2613,7 +2615,7 @@ async function togglePublisherMusicPlayback(item: any) {
       };
       const onError = () => {
         cleanup();
-        reject(new Error("音乐试听地址不可用或格式不受支持"));
+        reject(new Error(ut('k_f8be17a1f595')));
       };
       const cleanup = () => {
         audio.removeEventListener("canplay", onReady);
@@ -2628,7 +2630,7 @@ async function togglePublisherMusicPlayback(item: any) {
   } catch (error: any) {
     publisherMusicAudio = null;
     publisherMusicPlayingId.value = "";
-    publisherSyncError.value = error?.message || "音乐试听失败";
+    publisherSyncError.value = error?.message || ut('k_005b0851827c');
   }
 }
 function openPublisherMusicLibrary() {
@@ -2658,8 +2660,8 @@ async function searchPublisherMusic() {
   publisherMusicQuery.value = query;
   if (!publisherMusicQuery.value || !connectionUid) {
     publisherSyncError.value = connectionUid
-      ? "请输入音乐名称后搜索"
-      : "请先为当前视频选择 TikTok Shop 账号";
+      ? ut('k_fccd79c05793')
+      : ut('k_f7d927ef8738');
     return;
   }
   try {
@@ -2689,7 +2691,7 @@ function openPublisherSelector(
     publisherSelectorAfterAccount.value = kind;
     publisherSelector.value = "account";
     publisherSelectorQuery.value = "";
-    publisherSyncError.value = "请先选择发布账号";
+    publisherSyncError.value = ut('k_1c8b46601369');
     return;
   }
   publisherSelectorAfterAccount.value = "";
@@ -2772,11 +2774,11 @@ function togglePublisherTag(tag: string) {
 function insertPublisherTag(tag: string) {
   const current = publisherDescription.value.trim();
   if (current.includes(tag)) {
-    notice.value = `${tag} 已在描述中`;
+    notice.value = ut('k_8ad9a54824d9', [tag]);
     return;
   }
   publisherDescription.value = current ? `${current} ${tag}` : tag;
-  notice.value = `${tag} 已添加到描述`;
+  notice.value = ut('k_1083cb7c6f1d', [tag]);
 }
 function addPublisherTag() {
   publisherTagInputOpen.value = true;
@@ -2808,7 +2810,7 @@ function savePublisherDraft() {
       tags: publisherTags.value,
     }),
   );
-  notice.value = "当前发布配置已保存为草稿";
+  notice.value = ut('k_16af2c914059');
 }
 function restorePublisherDraft() {
   try {
@@ -2833,7 +2835,7 @@ function restorePublisherDraft() {
   }
 }
 function openPublisherHelp() {
-  notice.value = "请先验证 Creatok API Key，再选择发布账号和商品";
+  notice.value = ut('k_e5e2288e7241');
 }
 function handlePublishUiClick(event: Event) {
   const target = event.target as HTMLElement;
@@ -2849,11 +2851,11 @@ function handlePublishUiClick(event: Event) {
     return;
   }
   if (target.closest(".publish-info-head button")) {
-    notice.value = "请在左侧视频信息区域编辑内容";
+    notice.value = ut('k_30da7932e62e');
     return;
   }
   if (target.closest(".publish-demo-row button")) {
-    notice.value = "演示队列任务不可取消";
+    notice.value = ut('k_0bae19d42b3a');
     return;
   }
   const queueRow = target.closest(".publisher-row") as HTMLElement | null;
@@ -2896,7 +2898,7 @@ async function applyPublisherEdit() {
         : publisherUnifiedSchedule.value || publisherSchedule.value;
     const scheduleDate = scheduleValue ? new Date(scheduleValue) : null;
     if (scheduleDate && Number.isNaN(scheduleDate.getTime())) {
-      publisherSyncError.value = "请选择有效的发布时间";
+      publisherSyncError.value = ut('k_84aea6694637');
       return;
     }
     await window.api.tiktokPublisher.updateTask(publisherEditId.value, {
@@ -2909,7 +2911,7 @@ async function applyPublisherEdit() {
     });
     publisherTasks.value = await window.api.tiktokPublisher.refresh();
     publisherEditId.value = "";
-    notice.value = "发布任务已更新";
+    notice.value = ut('k_ce5ae05847cd');
   } catch (error: any) {
     publisherSyncError.value = error?.message || String(error);
   }
@@ -3010,7 +3012,7 @@ async function addSelectedToPublisher(
 }
 async function precheckPublisher(ids?: string[]) {
   publisherPrecheckState.value = "running";
-  publisherPrecheckMessage.value = "正在本地检查...";
+  publisherPrecheckMessage.value = ut('k_b2d533bd8886');
   publisherBusy.value = true;
   publisherSyncError.value = "";
   try {
@@ -3022,8 +3024,8 @@ async function precheckPublisher(ids?: string[]) {
       .map(String);
     if (!targetIds.length) {
       publisherPrecheckState.value = "failed";
-      publisherPrecheckMessage.value = "没有可本地检查的视频";
-      publisherSyncError.value = "当前选中的视频没有可本地检查任务";
+      publisherPrecheckMessage.value = ut('k_c1527a8471da');
+      publisherSyncError.value = ut('k_606d10abc7fb');
       return;
     }
     const checked = await window.api.tiktokPublisher.precheck(targetIds);
@@ -3038,10 +3040,10 @@ async function precheckPublisher(ids?: string[]) {
         item.state === "failed" || item.precheck?.ok === false || item.error,
     );
     publisherPrecheckState.value = failed ? "failed" : "passed";
-    publisherPrecheckMessage.value = failed ? "本地检查未通过，请检查任务配置" : "本地检查通过";
+    publisherPrecheckMessage.value = failed ? ut('k_a726b34b46a9') : ut('k_ec5719d9ff8f');
   } catch (error: any) {
     publisherPrecheckState.value = "failed";
-    publisherPrecheckMessage.value = "本地检查失败";
+    publisherPrecheckMessage.value = ut('k_c470c8ac88a2');
     publisherSyncError.value = error?.message || String(error);
   } finally {
     publisherBusy.value = false;
@@ -3050,26 +3052,26 @@ async function precheckPublisher(ids?: string[]) {
 async function nextPublisherStep() {
   if (!publisherTasks.value.length) {
     await pickPublisherVideos();
-    publisherSyncError.value = "请先选择要发布的视频素材";
+    publisherSyncError.value = ut('k_acca2a0e71d4');
     return;
   }
   if (!publisherConnection.value) {
-    publisherSyncError.value = "请先选择发布账号";
+    publisherSyncError.value = ut('k_1c8b46601369');
     return;
   }
   if (!publisherProduct.value) {
-    publisherSyncError.value = "请先选择 TikTok Shop 商品";
+    publisherSyncError.value = ut('k_8f8a1199ff21');
     return;
   }
   if (!publisherTitle.value.trim()) {
-    publisherSyncError.value = "请先填写视频标题";
+    publisherSyncError.value = ut('k_61f25c59aefc');
     return;
   }
   if (publisherPrecheckEnabled.value) {
     await precheckPublisher();
-    notice.value = "发布配置本地检查完成，请在页面底部确认提交";
+    notice.value = ut('k_bfd44b20717e');
   } else {
-    notice.value = "发布配置已准备完成，可直接提交发布";
+    notice.value = ut('k_42236a96ab49');
   }
 }
 async function submitPublisher(confirmed = false) {
@@ -3088,8 +3090,8 @@ async function submitPublisher(confirmed = false) {
   }
   if (missing.size) {
     publisherPrecheckState.value = "failed";
-    publisherPrecheckMessage.value = `缺少${Array.from(missing).join("、")}`;
-    publisherSyncError.value = `无法发布：请先设置${Array.from(missing).join("、")}`;
+    publisherPrecheckMessage.value = ut('k_0913bc1c8fc4', [Array.from(missing).join("、")]);
+    publisherSyncError.value = ut('k_56ce128a7e49', [Array.from(missing).join("、")]);
     return;
   }
   const ready = publisherTasks.value.filter(
@@ -3100,7 +3102,7 @@ async function submitPublisher(confirmed = false) {
       ),
   );
   if (!ready.length) {
-    publisherSyncError.value = "当前选中的视频没有可提交任务";
+    publisherSyncError.value = ut('k_52c5da8cd68c');
     return;
   }
   if (!confirmed) {
@@ -3113,7 +3115,7 @@ async function submitPublisher(confirmed = false) {
   try {
     const submitted: any[] = [];
     publisherPrecheckState.value = "running";
-    publisherPrecheckMessage.value = `正在提交 ${ready.length} 个视频`;
+    publisherPrecheckMessage.value = ut('k_152f2c5727c9', [ready.length]);
     const current = await window.api.tiktokPublisher.submit(
       ready.map((item) => String(item.id)),
     );
@@ -3142,20 +3144,20 @@ async function submitPublisher(confirmed = false) {
           ? `request_id: ${failedError.request_id || failedError.requestId}`
           : "",
       ].filter(Boolean).join(" · ");
-      publisherSyncError.value = failureDetails || "部分视频提交失败";
+      publisherSyncError.value = failureDetails || ut('k_61316b775f54');
       publisherPrecheckState.value = "failed";
-      publisherPrecheckMessage.value = `提交完成：成功 ${successCount}，失败 ${failedItems.length}`;
+      publisherPrecheckMessage.value = ut('k_201c218190ad', [successCount, failedItems.length]);
       notice.value = successCount
-        ? `已提交 ${successCount} 个视频，${failedItems.length} 个失败`
-        : "提交失败，请检查错误信息";
+        ? ut('k_d7b83b5f60f9', [successCount, failedItems.length])
+        : ut('k_4285f2c91f64');
     } else {
       publisherPrecheckState.value = "passed";
-      publisherPrecheckMessage.value = `提交完成：成功 ${successCount}/${ready.length}`;
-      notice.value = `已提交 ${successCount} 个视频`;
+      publisherPrecheckMessage.value = ut('k_25b147c406c2', [successCount, ready.length]);
+      notice.value = ut('k_3934f120fb11', [successCount]);
     }
   } catch (error: any) {
     publisherPrecheckState.value = "failed";
-    publisherPrecheckMessage.value = "批量提交已中断";
+    publisherPrecheckMessage.value = ut('k_fdb10a777e45');
     publisherSyncError.value = error?.message || String(error);
   } finally {
     publisherBusy.value = false;
@@ -3255,7 +3257,7 @@ onBeforeUnmount(() => {
       <Transition name="ts-toast">
         <div v-if="errorText" class="vg-toast vg-toast--error ts-toast" role="alert">
           <AlertTriangle :size="16" /><span class="ts-toast__text">{{ errorText }}</span>
-          <button type="button" class="vg-icon-btn vg-icon-btn--sm" aria-label="关闭提示" @click="errorText = ''">
+          <button type="button" class="vg-icon-btn vg-icon-btn--sm" :aria-label="ut('k_c620893e29da')" @click="errorText = ''">
             <X :size="14" />
           </button>
         </div>
@@ -3263,7 +3265,7 @@ onBeforeUnmount(() => {
       <Transition name="ts-toast">
         <div v-if="notice" class="vg-toast vg-toast--success ts-toast" role="status">
           <CheckCircle2 :size="16" /><span class="ts-toast__text">{{ notice }}</span>
-          <button type="button" class="vg-icon-btn vg-icon-btn--sm" aria-label="关闭提示" @click="notice = ''">
+          <button type="button" class="vg-icon-btn vg-icon-btn--sm" :aria-label="ut('k_c620893e29da')" @click="notice = ''">
             <X :size="14" />
           </button>
         </div>
@@ -3279,18 +3281,18 @@ onBeforeUnmount(() => {
           <div class="vg-dialog__title">
             <span class="vg-dialog__title-icon"><KeyRound /></span>
             <div>
-              <h2 id="publisher-credential-title">CreatOK API 连接</h2>
-              <p>管理发布账号连接和 TikTok Shop 发布权限。</p>
+              <h2 id="publisher-credential-title">{{ ut('k_902dade1aa3f') }}</h2>
+              <p>{{ ut('k_6050d6abd6fe') }}</p>
             </div>
           </div>
-          <button class="vg-icon-btn" type="button" aria-label="关闭" @click="publisherCredentialOpen = false"><X :size="20" /></button>
+          <button class="vg-icon-btn" type="button" :aria-label="ut('k_6c14bd7f6f9e')" @click="publisherCredentialOpen = false"><X :size="20" /></button>
         </header>
         <div class="vg-dialog__body">
           <div class="publisher-credential-modal__status" :class="{ ready: publisherConfigured }">
             <span class="publisher-credential-modal__status-dot"></span>
             <div>
-              <strong>{{ publisherConfigured ? "已连接" : "未连接" }}</strong>
-              <small>{{ publisherConfigured ? (publisherMaskedKey || "API Key 已安全保存") : "请输入 CreatOK API Key 以连接发布服务" }}</small>
+              <strong>{{ publisherConfigured ? ut('k_65fe35c45e4e') : ut('k_f2f3e9803ccb') }}</strong>
+              <small>{{ publisherConfigured ? (publisherMaskedKey || ut('k_a12bcc443aac')) : ut('k_492f5d223ffb') }}</small>
             </div>
           </div>
           <label class="publisher-credential-modal__field">
@@ -3299,10 +3301,10 @@ onBeforeUnmount(() => {
               v-model="publisherKey"
               type="password"
               autocomplete="new-password"
-              placeholder="粘贴 API Key"
+              :placeholder="ut('k_dd347cd5ee6b')"
             />
           </label>
-          <p class="publisher-credential-modal__hint">密钥只保存在本机安全存储中，不会显示完整内容。</p>
+          <p class="publisher-credential-modal__hint">{{ ut('k_316bd511d28d') }}</p>
         </div>
         <footer class="vg-dialog__foot">
           <button
@@ -3310,10 +3312,10 @@ onBeforeUnmount(() => {
             class="vg-btn pub-dialog__danger-link"
             type="button"
             @click="clearPublisherKey"
-          >清除密钥</button>
+          >{{ ut('k_b96554478025') }}</button>
           <div class="vg-dialog__foot-actions">
-            <button class="vg-btn" type="button" @click="testPublisherKey">测试连接</button>
-            <button class="vg-btn vg-btn--primary" type="button" @click="savePublisherKey">保存并验证</button>
+            <button class="vg-btn" type="button" @click="testPublisherKey">{{ ut('k_10b7d8ecccef') }}</button>
+            <button class="vg-btn vg-btn--primary" type="button" @click="savePublisherKey">{{ ut('k_170704fb066a') }}</button>
           </div>
         </footer>
       </section>
@@ -3323,52 +3325,52 @@ onBeforeUnmount(() => {
         <div class="pub-head__icon"><Send :size="20" /></div>
         <div class="pub-head__text">
           <h1>{{ tr('ai.nav.publish') }}</h1>
-          <p>批量编辑并发布 TikTok Shop 带货视频</p>
+          <p>{{ ut('k_dd521df93380') }}</p>
         </div>
         <div class="pub-head__actions">
           <div class="pub-conn" :class="{ 'is-ready': publisherConfigured }">
             <KeyRound :size="14" />
             <span class="pub-conn__name">CreatOK API</span>
-            <span class="pub-conn__state"><i />{{ publisherConfigured ? "已连接" : "未连接" }}</span>
+            <span class="pub-conn__state"><i />{{ publisherConfigured ? ut('k_65fe35c45e4e') : ut('k_f2f3e9803ccb') }}</span>
             <button type="button" class="vg-link" @click="publisherCredentialOpen = !publisherCredentialOpen">
-              {{ publisherConfigured ? "管理" : "去连接" }}
+              {{ publisherConfigured ? ut('k_4989b5cf9483') : ut('k_e29d000e857a') }}
             </button>
           </div>
           <div class="pub-conn" :class="{ 'is-ready': geelarkConfigured }">
             <Cloud :size="14" />
-            <span class="pub-conn__name">GeeLark 云手机</span>
-            <span class="pub-conn__state"><i />{{ geelarkConfigured ? "已连接" : "未连接" }}</span>
-            <button type="button" class="vg-link" data-testid="geelark-open" @click="geelarkOpen = true">{{ geelarkConfigured ? "管理" : "去连接" }}</button>
+            <span class="pub-conn__name">{{ ut('k_e1898bd4259e') }}</span>
+            <span class="pub-conn__state"><i />{{ geelarkConfigured ? ut('k_65fe35c45e4e') : ut('k_f2f3e9803ccb') }}</span>
+            <button type="button" class="vg-link" data-testid="geelark-open" @click="geelarkOpen = true">{{ geelarkConfigured ? ut('k_4989b5cf9483') : ut('k_e29d000e857a') }}</button>
           </div>
           <span class="pub-head__sep" />
           <button class="vg-btn" type="button" data-testid="publish-matrix-accounts-open" @click="openMatrixAccounts">
-            <Users :size="15" />账号矩阵
+            <Users :size="15" />{{ ut('k_09e4d75fd0db') }}
           </button>
           <button class="vg-btn" type="button" @click="openPublisherMusicLibrary">
-            <Headphones :size="15" />音乐库<span v-if="publisherFavoriteMusic.length" class="vg-count">{{ publisherFavoriteMusic.length }}</span>
+            <Headphones :size="15" />{{ ut('k_7f0ce475d821') }}<span v-if="publisherFavoriteMusic.length" class="vg-count">{{ publisherFavoriteMusic.length }}</span>
           </button>
           <button class="vg-btn" type="button" @click="pickPublisherVideos">
-            <FolderOpen :size="15" />从素材库选择
+            <FolderOpen :size="15" />{{ ut('k_f94d4eba3cbe') }}
           </button>
           <button class="vg-btn vg-btn--primary" type="button" @click="uploadPublisherVideos">
-            <FileUp :size="15" />导入本地视频
+            <FileUp :size="15" />{{ ut('k_159fa1cf0b11') }}
           </button>
         </div>
       </header>
 
       <div v-if="matrixNotice" class="vg-notice pub-alert" data-testid="matrix-notice">
         <Network :size="15" /><span>{{ matrixNotice }}</span>
-        <button type="button" class="vg-icon-btn vg-icon-btn--sm" aria-label="关闭" @click="matrixNotice = ''"><X :size="14" /></button>
+        <button type="button" class="vg-icon-btn vg-icon-btn--sm" :aria-label="ut('k_6c14bd7f6f9e')" @click="matrixNotice = ''"><X :size="14" /></button>
       </div>
       <div v-if="publisherSyncError" class="vg-notice vg-notice--danger pub-alert">
         <AlertTriangle :size="15" /><span>{{ publisherSyncError }}</span>
-        <button type="button" class="vg-icon-btn vg-icon-btn--sm" aria-label="关闭" @click="publisherSyncError = ''"><X :size="14" /></button>
+        <button type="button" class="vg-icon-btn vg-icon-btn--sm" :aria-label="ut('k_6c14bd7f6f9e')" @click="publisherSyncError = ''"><X :size="14" /></button>
       </div>
 
       <div class="pub-body">
         <section class="pub-main">
           <div class="pub-bar">
-            <nav class="pub-tabs" aria-label="发布状态">
+            <nav class="pub-tabs" :aria-label="ut('k_53372cf7740c')">
               <button
                 v-for="tab in publisherOverviewTabs"
                 :key="tab.key"
@@ -3380,59 +3382,59 @@ onBeforeUnmount(() => {
             </nav>
             <label class="vg-search pub-search">
               <Search :size="15" />
-              <input v-model="publisherSearch" class="vg-input" placeholder="搜索文件名、标题、商品" @input="publisherPage = 1" />
+              <input v-model="publisherSearch" class="vg-input" :placeholder="ut('k_53bab2bba1c0')" @input="publisherPage = 1" />
             </label>
           </div>
 
           <div class="pub-filters">
             <Filter :size="14" class="pub-filters__icon" />
             <select v-model="publisherFilterAccount" class="vg-select vg-select--sm" @change="applyPublisherFilters">
-              <option value="all">全部账号</option>
+              <option value="all">{{ ut('k_9c6d5589eddf') }}</option>
               <option v-for="account in publisherConnections" :key="account.uid" :value="account.uid">{{ account.name || account.uid }}</option>
             </select>
             <select v-model="publisherFilterProduct" class="vg-select vg-select--sm" @change="applyPublisherFilters">
-              <option value="all">全部商品</option>
+              <option value="all">{{ ut('k_4b2301945ea3') }}</option>
               <option v-for="product in publisherProducts" :key="product.id" :value="product.id">{{ product.title || product.name }}</option>
             </select>
             <select v-model="publisherFilterStatus" class="vg-select vg-select--sm" @change="applyPublisherFilters">
-              <option value="all">全部状态</option>
-              <option value="pending">待发布</option>
-              <option value="draft">草稿</option>
-              <option value="published">已发布</option>
-              <option value="failed">发布失败</option>
+              <option value="all">{{ ut('k_1a4c26d92d7d') }}</option>
+              <option value="pending">{{ ut('k_0654678dec5f') }}</option>
+              <option value="draft">{{ ut('k_0f436818c0b4') }}</option>
+              <option value="published">{{ ut('k_176a2eb4eb17') }}</option>
+              <option value="failed">{{ ut('k_7e7f5d44c467') }}</option>
             </select>
-            <input v-model="publisherFilterDate" class="vg-input vg-input--sm pub-date" type="date" title="按日期筛选" @change="applyPublisherFilters" />
+            <input v-model="publisherFilterDate" class="vg-input vg-input--sm pub-date" type="date" :title="ut('k_2cf75123ae72')" @change="applyPublisherFilters" />
             <button v-if="publisherFiltersActive" type="button" class="vg-btn vg-btn--ghost vg-btn--sm" @click="resetPublisherFilters">
-              <RefreshCcw :size="13" />清除筛选
+              <RefreshCcw :size="13" />{{ ut('k_4bbc4e5fd9db') }}
             </button>
             <span class="vg-toolbar__spacer" />
-            <span class="pub-filters__meta">共 <b>{{ filteredPublisherTasks.length }}</b> 个视频</span>
+            <span class="pub-filters__meta">{{ ut('k_3b6ef811b85a') }} <b>{{ filteredPublisherTasks.length }}</b> {{ ut('k_a986d70d28ad') }}</span>
           </div>
 
           <div v-if="publisherRowSelection.length" class="pub-selbar">
-            <span class="pub-selbar__count">已选 <b>{{ publisherRowSelection.length }}</b> 个</span>
-            <button type="button" class="vg-link vg-link--muted" @click="publisherRowSelection = []">清空</button>
+            <span class="pub-selbar__count">{{ ut('k_f24ddc2bef8f') }} <b>{{ publisherRowSelection.length }}</b> {{ ut('k_f7b2a6ee68ec') }}</span>
+            <button type="button" class="vg-link vg-link--muted" @click="publisherRowSelection = []">{{ ut('k_84fcd70d4280') }}</button>
             <span class="pub-selbar__sep" />
-            <button type="button" class="vg-btn vg-btn--ghost vg-btn--sm" @click="openPublisherBatchSelector('product')"><Package :size="14" />设置商品</button>
-            <button type="button" class="vg-btn vg-btn--ghost vg-btn--sm" @click="preparePublisherScheduleSelection"><Clock3 :size="14" />设置时间</button>
-            <button type="button" class="vg-btn vg-btn--soft vg-btn--sm" data-testid="publish-matrix-distribute-open" @click="openMatrixDistribute"><Network :size="14" />分发到多个号</button>
-            <button type="button" class="vg-btn vg-btn--soft vg-btn--sm" data-testid="publish-localize-open" @click="openLocalize"><Languages :size="14" />出其他语言版</button>
-            <button v-if="localizeFailedIds.length" type="button" class="vg-btn vg-btn--ghost vg-btn--sm" @click="retryLocalize"><RefreshCcw :size="14" />重新生成外语版</button>
+            <button type="button" class="vg-btn vg-btn--ghost vg-btn--sm" @click="openPublisherBatchSelector('product')"><Package :size="14" />{{ ut('k_53a953f5c3f1') }}</button>
+            <button type="button" class="vg-btn vg-btn--ghost vg-btn--sm" @click="preparePublisherScheduleSelection"><Clock3 :size="14" />{{ ut('k_c947233d943e') }}</button>
+            <button type="button" class="vg-btn vg-btn--soft vg-btn--sm" data-testid="publish-matrix-distribute-open" @click="openMatrixDistribute"><Network :size="14" />{{ ut('k_4bab0c9ccf34') }}</button>
+            <button type="button" class="vg-btn vg-btn--soft vg-btn--sm" data-testid="publish-localize-open" @click="openLocalize"><Languages :size="14" />{{ ut('k_d03e619f791e') }}</button>
+            <button v-if="localizeFailedIds.length" type="button" class="vg-btn vg-btn--ghost vg-btn--sm" @click="retryLocalize"><RefreshCcw :size="14" />{{ ut('k_1d10579a6700') }}</button>
             <template v-if="matrixFailedVariantIds.length">
-              <button type="button" class="vg-btn vg-btn--ghost vg-btn--sm" @click="retryMatrixVariants"><RefreshCcw :size="14" />重新生成变体</button>
-              <button type="button" class="vg-btn vg-btn--ghost vg-btn--sm" @click="useMatrixOriginal">改用原片</button>
+              <button type="button" class="vg-btn vg-btn--ghost vg-btn--sm" @click="retryMatrixVariants"><RefreshCcw :size="14" />{{ ut('k_aaa928f080b9') }}</button>
+              <button type="button" class="vg-btn vg-btn--ghost vg-btn--sm" @click="useMatrixOriginal">{{ ut('k_e93e5fc4c09b') }}</button>
             </template>
             <button type="button" class="vg-btn vg-btn--ghost vg-btn--sm" :disabled="publisherMusicRandomizing" @click="applyRandomFavoriteMusic()">
-              <LoaderCircle v-if="publisherMusicRandomizing" :size="14" class="vg-spin" /><Shuffle v-else :size="14" />随机收藏音乐
+              <LoaderCircle v-if="publisherMusicRandomizing" :size="14" class="vg-spin" /><Shuffle v-else :size="14" />{{ ut('k_47f1e82b63b0') }}
             </button>
             <span class="vg-toolbar__spacer" />
             <span v-if="publisherPrecheckState !== 'idle'" class="pub-precheck" :class="`is-${publisherPrecheckState}`">{{ publisherPrecheckMessage }}</span>
             <label class="pub-precheck-toggle">
-              <input v-model="publisherPrecheckEnabled" type="checkbox" />发布前检查
+              <input v-model="publisherPrecheckEnabled" type="checkbox" />{{ ut('k_f7d4158f6b52') }}
             </label>
-            <button v-if="publisherPrecheckEnabled" type="button" class="vg-btn vg-btn--sm" @click="precheckPublisher"><ShieldCheck :size="14" />检查</button>
+            <button v-if="publisherPrecheckEnabled" type="button" class="vg-btn vg-btn--sm" @click="precheckPublisher"><ShieldCheck :size="14" />{{ ut('k_40ffb34860e7') }}</button>
             <button type="button" class="vg-btn vg-btn--primary vg-btn--sm" :disabled="publisherBusy" @click="publishSelectedRows">
-              <LoaderCircle v-if="publisherBusy" :size="14" class="vg-spin" /><Send v-else :size="14" />提交发布
+              <LoaderCircle v-if="publisherBusy" :size="14" class="vg-spin" /><Send v-else :size="14" />{{ ut('k_29d669327a92') }}
             </button>
           </div>
 
@@ -3444,11 +3446,11 @@ onBeforeUnmount(() => {
                   :checked="publisherAllVisibleSelected"
                   :indeterminate.prop="publisherRowSelection.length > 0 && !publisherAllVisibleSelected"
                   :disabled="!publisherSelectableIds.length"
-                  aria-label="全选"
+                  :aria-label="ut('k_3e44b2a93338')"
                   @change="toggleAllPublisherRows"
                 />
               </span>
-              <span>视频</span><span>标题 / 描述</span><span>商品 / 音乐</span><span>发布时间</span><span>状态</span><span class="pub-cell--ops">操作</span>
+              <span>{{ ut('k_fa4e33b69853') }}</span><span>{{ ut('k_b665e9db8def') }}</span><span>{{ ut('k_679fed63a122') }}</span><span>{{ ut('k_b410c24122e9') }}</span><span>{{ ut('k_62e951a692ff') }}</span><span class="pub-cell--ops">{{ ut('k_f3ea6d345e2a') }}</span>
             </div>
             <div class="pub-table__body">
               <div
@@ -3463,7 +3465,7 @@ onBeforeUnmount(() => {
                     type="checkbox"
                     :disabled="item.state === 'published'"
                     :checked="publisherRowSelection.includes(item.id)"
-                    :aria-label="`选择 ${fileName(item.sourceVideoPath)}`"
+                    :aria-label="ut('k_43b9aefb7e84', [fileName(item.sourceVideoPath)])"
                     @change="togglePublisherRow(item.id)"
                   />
                 </span>
@@ -3472,8 +3474,8 @@ onBeforeUnmount(() => {
                     type="button"
                     class="pub-video__poster"
                     :disabled="!item.sourceVideoPath"
-                    :title="`预览 ${fileName(item.sourceVideoPath)}`"
-                    :aria-label="`预览 ${fileName(item.sourceVideoPath)}`"
+                    :title="ut('k_f14ca938f0d1', [fileName(item.sourceVideoPath)])"
+                    :aria-label="ut('k_f14ca938f0d1', [fileName(item.sourceVideoPath)])"
                     @click="publisherVideoPreview = item"
                   >
                     <img v-if="publisherPosterSrc(item)" :src="publisherPosterSrc(item)" alt="" loading="lazy" />
@@ -3481,12 +3483,12 @@ onBeforeUnmount(() => {
                   </button>
                   <span class="pub-video__meta">
                     <strong :title="item.sourceVideoPath">{{ fileName(item.sourceVideoPath) }}</strong>
-                    <span v-if="publisherTaskCode(item)" class="pub-video__code" :title="`款号 ${publisherTaskCode(item)}`">款号 {{ publisherTaskCode(item) }}</span>
+                    <span v-if="publisherTaskCode(item)" class="pub-video__code" :title="ut('k_8d0a9bd5ca57', [publisherTaskCode(item)])">{{ ut('k_8d0a9bd5ca57', [publisherTaskCode(item)]) }}</span>
                     <small><UserRound :size="11" />{{ publisherAccountName(item) }}</small>
                   </span>
                 </div>
                 <div class="pub-text">
-                  <span :class="{ 'is-empty': !item.videoTitle }">{{ item.videoTitle || "未设置标题" }}</span>
+                  <span :class="{ 'is-empty': !item.videoTitle }">{{ item.videoTitle || ut('k_a72c844b7a6d') }}</span>
                   <small v-if="item.description">{{ item.description }}</small>
                 </div>
                 <div class="pub-links">
@@ -3506,7 +3508,7 @@ onBeforeUnmount(() => {
                     </span>
                   </button>
                   <button v-else type="button" class="pub-link is-empty" :disabled="item.state === 'published'" @click="publisherEditId = item.id; openPublisherSelector('product')">
-                    <Package :size="13" /><span>选择商品</span>
+                    <Package :size="13" /><span>{{ ut('k_f4d8d03ce5b4') }}</span>
                   </button>
                   <small v-if="item.music?.title" class="pub-links__music"><Music2 :size="11" />{{ item.music.title }}</small>
                 </div>
@@ -3519,9 +3521,9 @@ onBeforeUnmount(() => {
                     v-if="publisherTaskProfit(item)"
                     class="pub-profit"
                     :class="{ 'is-loss': (publisherTaskProfit(item)?.profit ?? 0) < 0, 'is-gain': (publisherTaskProfit(item)?.profit ?? 0) > 0 }"
-                    :title="`近 ${publisherProfit?.windowDays} 天：花费 ${publisherTaskProfit(item)?.spend} · 成交 ${publisherTaskProfit(item)?.revenue} · ${publisherTaskProfit(item)?.orders} 单 · ROI ${publisherTaskProfit(item)?.roi}`"
+                    :title="ut('k_099fd8575187', [publisherProfit?.windowDays, publisherTaskProfit(item)?.spend, publisherTaskProfit(item)?.revenue, publisherTaskProfit(item)?.orders, publisherTaskProfit(item)?.roi])"
                     :data-testid="`publish-profit-${item.id}`"
-                  >利润 {{ formatProfit(publisherTaskProfit(item)?.profit) }}</small>
+                  >{{ ut('k_3d75fd763061', [formatProfit(publisherTaskProfit(item)?.profit)]) }}</small>
                   <small
                     v-if="publisherLocalizeLabel(item)"
                     class="pub-variant pub-localize"
@@ -3536,20 +3538,20 @@ onBeforeUnmount(() => {
                   </small>
                 </span>
                 <span class="pub-cell--ops">
-                  <button type="button" class="vg-icon-btn vg-icon-btn--sm" title="编辑" :disabled="item.state === 'published'" @click="focusPublisherRow(item)"><Pencil :size="14" /></button>
-                  <button type="button" class="vg-icon-btn vg-icon-btn--sm vg-icon-btn--danger" title="删除发布任务" aria-label="删除发布任务" @click="removePublisherRow(item.id)"><Trash2 :size="14" /></button>
+                  <button type="button" class="vg-icon-btn vg-icon-btn--sm" :title="ut('k_a7f814c0a40d')" :disabled="item.state === 'published'" @click="focusPublisherRow(item)"><Pencil :size="14" /></button>
+                  <button type="button" class="vg-icon-btn vg-icon-btn--sm vg-icon-btn--danger" :title="ut('k_c538354fc485')" :aria-label="ut('k_c538354fc485')" @click="removePublisherRow(item.id)"><Trash2 :size="14" /></button>
                 </span>
               </div>
               <div v-if="!pagedPublisherTasks.length" class="vg-empty pub-empty">
                 <span class="vg-empty__icon"><Send :size="24" /></span>
-                <h3>{{ publisherTasks.length ? "没有符合条件的视频" : "还没有发布任务" }}</h3>
-                <p>{{ publisherTasks.length ? "调整状态或筛选条件后再试" : "导入本地视频或从素材库选择，开始批量发布" }}</p>
+                <h3>{{ publisherTasks.length ? ut('k_e62a0784b198') : ut('k_913bb1d3098f') }}</h3>
+                <p>{{ publisherTasks.length ? ut('k_5b35474eb942') : ut('k_a70fd53bb055') }}</p>
                 <div v-if="publisherTasks.length" class="vg-row">
-                  <button type="button" class="vg-btn vg-btn--sm" @click="resetPublisherFilters(); setPublisherOverviewFilter('all')"><RefreshCcw :size="13" />查看全部</button>
+                  <button type="button" class="vg-btn vg-btn--sm" @click="resetPublisherFilters(); setPublisherOverviewFilter('all')"><RefreshCcw :size="13" />{{ ut('k_ed2172fd7894') }}</button>
                 </div>
                 <div v-else class="vg-row">
-                  <button type="button" class="vg-btn vg-btn--sm" @click="pickPublisherVideos"><FolderOpen :size="14" />从素材库选择</button>
-                  <button type="button" class="vg-btn vg-btn--sm" @click="uploadPublisherVideos"><FileUp :size="14" />导入本地视频</button>
+                  <button type="button" class="vg-btn vg-btn--sm" @click="pickPublisherVideos"><FolderOpen :size="14" />{{ ut('k_f94d4eba3cbe') }}</button>
+                  <button type="button" class="vg-btn vg-btn--sm" @click="uploadPublisherVideos"><FileUp :size="14" />{{ ut('k_159fa1cf0b11') }}</button>
                 </div>
               </div>
             </div>
@@ -3557,21 +3559,21 @@ onBeforeUnmount(() => {
 
           <footer class="vg-pager pub-pager">
             <span class="vg-pager__group">
-              每页
+              {{ ut('k_309c98d313b7') }}
               <select v-model.number="publisherPageSize" class="vg-select vg-select--sm" @change="publisherPage = 1">
                 <option :value="20">20</option>
                 <option :value="50">50</option>
                 <option :value="100">100</option>
               </select>
-              条
+              {{ ut('k_bce2ef61514a') }}
             </span>
             <span class="vg-pager__group">
-              <button type="button" class="vg-pg" :disabled="publisherPage <= 1" aria-label="上一页" @click="setPublisherPage(publisherPage - 1)"><ChevronLeft :size="14" /></button>
+              <button type="button" class="vg-pg" :disabled="publisherPage <= 1" :aria-label="ut('k_b41561d80765')" @click="setPublisherPage(publisherPage - 1)"><ChevronLeft :size="14" /></button>
               <template v-for="page in publisherPaginationItems" :key="page">
                 <button v-if="typeof page === 'number'" type="button" class="vg-pg" :class="{ 'is-active': publisherPage === page }" @click="setPublisherPage(page)">{{ page }}</button>
                 <span v-else class="vg-pg is-gap" aria-hidden="true">…</span>
               </template>
-              <button type="button" class="vg-pg" :disabled="publisherPage >= publisherPageCount" aria-label="下一页" @click="setPublisherPage(publisherPage + 1)"><ChevronRight :size="14" /></button>
+              <button type="button" class="vg-pg" :disabled="publisherPage >= publisherPageCount" :aria-label="ut('k_67a246a344ae')" @click="setPublisherPage(publisherPage + 1)"><ChevronRight :size="14" /></button>
             </span>
           </footer>
         </section>
@@ -3579,9 +3581,9 @@ onBeforeUnmount(() => {
         <aside class="pub-editor">
           <header class="pub-editor__head">
             <div>
-              <h2><Sparkles :size="16" />批量编辑</h2>
-              <p v-if="publisherRowSelection.length">将应用到已选的 <b>{{ publisherRowSelection.length }}</b> 个视频</p>
-              <p v-else>未选择视频，将应用到全部 <b>{{ publisherPendingTasks.length }}</b> 个待发布视频</p>
+              <h2><Sparkles :size="16" />{{ ut('k_11f6156c897b') }}</h2>
+              <p v-if="publisherRowSelection.length">{{ ut('k_509d406fba05') }} <b>{{ publisherRowSelection.length }}</b> {{ ut('k_a986d70d28ad') }}</p>
+              <p v-else>{{ ut('k_5ba1afc72a2c') }} <b>{{ publisherPendingTasks.length }}</b> {{ ut('k_a1f424e918d7') }}</p>
             </div>
             <div v-if="publisherRowSelection.length" class="pub-stack">
               <span v-for="item in publisherSelectedTasks.slice(0, 3)" :key="item.id" class="pub-stack__item">
@@ -3593,15 +3595,15 @@ onBeforeUnmount(() => {
           </header>
 
           <div class="pub-editor__body">
-            <p class="pub-editor__hint">打开开关的字段才会被修改</p>
+            <p class="pub-editor__hint">{{ ut('k_4ef90f9b241a') }}</p>
 
             <section class="pub-field" :class="{ 'is-on': publisherEditorFields.title }">
               <label class="vg-switch pub-field__toggle" :class="{ 'is-on': publisherEditorFields.title }">
                 <input v-model="publisherEditorFields.title" type="checkbox" class="pub-sr" />
-                <span class="vg-switch__track" /><span class="pub-field__name">标题</span>
+                <span class="vg-switch__track" /><span class="pub-field__name">{{ ut('k_748d7dc7e321') }}</span>
               </label>
               <div v-if="publisherEditorFields.title" class="pub-field__body">
-                <input v-model="publisherTitle" class="vg-input" maxlength="150" placeholder="输入视频标题" />
+                <input v-model="publisherTitle" class="vg-input" maxlength="150" :placeholder="ut('k_8a7858b4a63e')" />
                 <small class="pub-field__count">{{ publisherTitle.length }}/150</small>
               </div>
             </section>
@@ -3609,18 +3611,18 @@ onBeforeUnmount(() => {
             <section class="pub-field" :class="{ 'is-on': publisherEditorFields.description }">
               <label class="vg-switch pub-field__toggle" :class="{ 'is-on': publisherEditorFields.description }">
                 <input v-model="publisherEditorFields.description" type="checkbox" class="pub-sr" />
-                <span class="vg-switch__track" /><span class="pub-field__name">描述与话题</span>
+                <span class="vg-switch__track" /><span class="pub-field__name">{{ ut('k_3a384cb42db9') }}</span>
               </label>
               <div v-if="publisherEditorFields.description" class="pub-field__body">
-                <textarea v-model="publisherDescription" class="vg-textarea" rows="4" maxlength="500" placeholder="输入视频描述，可插入话题标签" />
+                <textarea v-model="publisherDescription" class="vg-textarea" rows="4" maxlength="500" :placeholder="ut('k_7558d880c11f')" />
                 <small class="pub-field__count">{{ publisherDescription.length }}/500</small>
                 <div class="pub-topics">
                   <button v-for="tag in publisherTags" :key="tag" type="button" class="vg-chip pub-topic" @click="insertPublisherTag(tag)">{{ tag }}</button>
-                  <button v-if="!publisherTagInputOpen" type="button" class="vg-chip pub-topic pub-topic--add" @click="addPublisherTag"><Plus :size="11" />话题</button>
+                  <button v-if="!publisherTagInputOpen" type="button" class="vg-chip pub-topic pub-topic--add" @click="addPublisherTag"><Plus :size="11" />{{ ut('k_df999acdec18') }}</button>
                 </div>
                 <div v-if="publisherTagInputOpen" class="pub-inline">
-                  <input v-model="publisherTagDraft" class="vg-input vg-input--sm" placeholder="例如 jewelry" @keyup.enter="confirmPublisherTag" @keyup.esc="cancelPublisherTag" />
-                  <button type="button" class="vg-btn vg-btn--sm" @click="confirmPublisherTag">添加</button>
+                  <input v-model="publisherTagDraft" class="vg-input vg-input--sm" :placeholder="ut('k_75c7269b9006')" @keyup.enter="confirmPublisherTag" @keyup.esc="cancelPublisherTag" />
+                  <button type="button" class="vg-btn vg-btn--sm" @click="confirmPublisherTag">{{ ut('k_94191ce210d3') }}</button>
                 </div>
               </div>
             </section>
@@ -3628,25 +3630,25 @@ onBeforeUnmount(() => {
             <section class="pub-field" :class="{ 'is-on': publisherEditorFields.product }">
               <label class="vg-switch pub-field__toggle" :class="{ 'is-on': publisherEditorFields.product }">
                 <input v-model="publisherEditorFields.product" type="checkbox" class="pub-sr" />
-                <span class="vg-switch__track" /><span class="pub-field__name">关联商品</span>
+                <span class="vg-switch__track" /><span class="pub-field__name">{{ ut('k_7a8f04083f6c') }}</span>
               </label>
               <div v-if="publisherEditorFields.product" class="pub-field__body">
                 <button class="pub-picker" type="button" @click="openPublisherBatchSelector('account')">
-                  <UserRound :size="15" /><span :class="{ 'is-empty': !publisherConnectionItem }">{{ publisherConnectionItem?.name || "选择发布账号" }}</span><ChevronRight :size="14" />
+                  <UserRound :size="15" /><span :class="{ 'is-empty': !publisherConnectionItem }">{{ publisherConnectionItem?.name || ut('k_5cc836f3519d') }}</span><ChevronRight :size="14" />
                 </button>
                 <button class="pub-picker" type="button" @click="openPublisherBatchSelector('product')">
-                  <Package :size="15" /><span :class="{ 'is-empty': !publisherProductItem }">{{ publisherProductItem?.title || "选择商品" }}</span><ChevronRight :size="14" />
+                  <Package :size="15" /><span :class="{ 'is-empty': !publisherProductItem }">{{ publisherProductItem?.title || ut('k_f4d8d03ce5b4') }}</span><ChevronRight :size="14" />
                 </button>
                 <label v-if="publisherProduct" class="pub-linktitle">
-                  <span class="pub-linktitle__label">商品链接文字</span>
+                  <span class="pub-linktitle__label">{{ ut('k_7de1aa5911f6') }}</span>
                   <input
                     v-model="publisherLinkTitle"
                     class="vg-input"
                     type="text"
                     :maxlength="PRODUCT_LINK_TITLE_MAX_LENGTH"
-                    :placeholder="publisherAutoLinkTitle || '留空自动取商品名'"
+                    :placeholder="publisherAutoLinkTitle || ut('k_665ccd8ad9cb')"
                   />
-                  <small class="pub-linktitle__hint">显示在视频的商品链接上，最多 {{ PRODUCT_LINK_TITLE_MAX_LENGTH }} 字。留空自动取商品名；TikTok 说含违规词时改这里。</small>
+                  <small class="pub-linktitle__hint">{{ ut('k_2167e16b4dee', [PRODUCT_LINK_TITLE_MAX_LENGTH]) }}</small>
                 </label>
               </div>
             </section>
@@ -3654,13 +3656,13 @@ onBeforeUnmount(() => {
             <section class="pub-field" :class="{ 'is-on': publisherEditorFields.schedule }">
               <label class="vg-switch pub-field__toggle" :class="{ 'is-on': publisherEditorFields.schedule }">
                 <input v-model="publisherEditorFields.schedule" type="checkbox" class="pub-sr" />
-                <span class="vg-switch__track" /><span class="pub-field__name">发布时间</span>
+                <span class="vg-switch__track" /><span class="pub-field__name">{{ ut('k_b410c24122e9') }}</span>
               </label>
               <div v-if="publisherEditorFields.schedule" class="pub-field__body">
                 <div class="pub-seg" role="radiogroup">
-                  <button type="button" :class="{ 'is-on': publisherScheduleMode === 'keep' }" @click="publisherScheduleMode = 'keep'">保持原时间</button>
-                  <button type="button" :class="{ 'is-on': publisherScheduleMode === 'unified' }" @click="publisherScheduleMode = 'unified'">统一时间</button>
-                  <button type="button" :class="{ 'is-on': publisherScheduleMode === 'sequence' }" @click="publisherScheduleMode = 'sequence'">按顺序间隔</button>
+                  <button type="button" :class="{ 'is-on': publisherScheduleMode === 'keep' }" @click="publisherScheduleMode = 'keep'">{{ ut('k_74074d4ca6ba') }}</button>
+                  <button type="button" :class="{ 'is-on': publisherScheduleMode === 'unified' }" @click="publisherScheduleMode = 'unified'">{{ ut('k_463ff3a856be') }}</button>
+                  <button type="button" :class="{ 'is-on': publisherScheduleMode === 'sequence' }" @click="publisherScheduleMode = 'sequence'">{{ ut('k_4be80536e7dd') }}</button>
                 </div>
                 <input
                   v-if="publisherScheduleMode !== 'keep'"
@@ -3670,9 +3672,9 @@ onBeforeUnmount(() => {
                   @input="publisherSyncError = ''"
                 />
                 <label v-if="publisherScheduleMode === 'sequence'" class="pub-inline">
-                  <span class="pub-inline__label">每条间隔</span>
+                  <span class="pub-inline__label">{{ ut('k_aba97b1cbc5e') }}</span>
                   <input v-model.number="publisherSequenceInterval" class="vg-input vg-input--sm" type="number" min="1" max="1440" />
-                  <span class="pub-inline__label">分钟</span>
+                  <span class="pub-inline__label">{{ ut('k_28bf227b9bf7') }}</span>
                 </label>
               </div>
             </section>
@@ -3680,18 +3682,18 @@ onBeforeUnmount(() => {
             <section class="pub-field" :class="{ 'is-on': publisherEditorFields.music }">
               <label class="vg-switch pub-field__toggle" :class="{ 'is-on': publisherEditorFields.music }">
                 <input v-model="publisherEditorFields.music" type="checkbox" class="pub-sr" />
-                <span class="vg-switch__track" /><span class="pub-field__name">背景音乐</span>
+                <span class="vg-switch__track" /><span class="pub-field__name">{{ ut('k_d77bcb52c1d1') }}</span>
               </label>
               <div v-if="publisherEditorFields.music" class="pub-field__body">
                 <button v-if="!publisherEditorFields.product" class="pub-picker" type="button" @click="openPublisherBatchSelector('account')">
-                  <UserRound :size="15" /><span :class="{ 'is-empty': !publisherConnectionItem }">{{ publisherConnectionItem?.name || "选择发布账号" }}</span><ChevronRight :size="14" />
+                  <UserRound :size="15" /><span :class="{ 'is-empty': !publisherConnectionItem }">{{ publisherConnectionItem?.name || ut('k_5cc836f3519d') }}</span><ChevronRight :size="14" />
                 </button>
                 <button class="pub-picker" type="button" @click="openPublisherBatchSelector('music')">
-                  <Music2 :size="15" /><span :class="{ 'is-empty': !publisherSelectedMusic }">{{ publisherSelectedMusic?.title || "选择音乐" }}</span><ChevronRight :size="14" />
+                  <Music2 :size="15" /><span :class="{ 'is-empty': !publisherSelectedMusic }">{{ publisherSelectedMusic?.title || ut('k_47261a498135') }}</span><ChevronRight :size="14" />
                 </button>
                 <button class="vg-btn vg-btn--soft vg-btn--sm vg-btn--block" type="button" :disabled="publisherMusicRandomizing" @click="applyRandomFavoriteMusic()">
-                  <LoaderCircle v-if="publisherMusicRandomizing" :size="14" class="vg-spin" /><Shuffle v-else :size="14" />随机分配收藏音乐
-                  <span v-if="publisherFavoriteMusic.length" class="pub-muted">· {{ publisherFavoriteMusic.length }} 首</span>
+                  <LoaderCircle v-if="publisherMusicRandomizing" :size="14" class="vg-spin" /><Shuffle v-else :size="14" />{{ ut('k_da3c3e2dea48') }}
+                  <span v-if="publisherFavoriteMusic.length" class="pub-muted">{{ ut('k_bd6f0d286367', [publisherFavoriteMusic.length]) }}</span>
                 </button>
               </div>
             </section>
@@ -3699,15 +3701,15 @@ onBeforeUnmount(() => {
 
           <footer class="pub-editor__foot">
             <div class="pub-apply">
-              <span class="pub-apply__label">应用方式</span>
+              <span class="pub-apply__label">{{ ut('k_af2c0ae69307') }}</span>
               <div class="pub-seg pub-seg--full" role="radiogroup">
-                <button type="button" :class="{ 'is-on': publisherApplyMode === 'empty' }" @click="publisherApplyMode = 'empty'">仅填充空白</button>
-                <button type="button" :class="{ 'is-on': publisherApplyMode === 'all' }" @click="publisherApplyMode = 'all'">覆盖已有内容</button>
+                <button type="button" :class="{ 'is-on': publisherApplyMode === 'empty' }" @click="publisherApplyMode = 'empty'">{{ ut('k_6f5c4fd73b9a') }}</button>
+                <button type="button" :class="{ 'is-on': publisherApplyMode === 'all' }" @click="publisherApplyMode = 'all'">{{ ut('k_30482a712363') }}</button>
               </div>
             </div>
             <div class="pub-editor__actions">
-              <button type="button" class="vg-btn" :disabled="!publisherRowSelection.length" @click="publisherRowSelection = []; publisherEditId = ''">取消选择</button>
-              <button type="button" class="vg-btn vg-btn--primary" :disabled="!publisherPendingTasks.length" @click="applyPublisherDefaults()"><Check :size="15" />应用修改</button>
+              <button type="button" class="vg-btn" :disabled="!publisherRowSelection.length" @click="publisherRowSelection = []; publisherEditId = ''">{{ ut('k_f02e9439542f') }}</button>
+              <button type="button" class="vg-btn vg-btn--primary" :disabled="!publisherPendingTasks.length" @click="applyPublisherDefaults()"><Check :size="15" />{{ ut('k_df385b3b9f95') }}</button>
             </div>
           </footer>
         </aside>
@@ -3719,19 +3721,19 @@ onBeforeUnmount(() => {
           <div class="publisher-single-icon"><Send class="h-5 w-5" /></div>
           <div>
             <h1>{{ tr('ai.nav.publish') }}</h1>
-            <p>批量管理与发布 TikTok 视频</p>
+            <p>{{ ut('k_ec6c3e99d569') }}</p>
           </div>
         </div>
         <div class="publisher-single-head-actions">
           <div class="publisher-api-chip">
             <KeyRound class="h-4 w-4" /><span>Creatok API</span
             ><i :class="{ ready: publisherConfigured }"></i
-            ><em>{{ publisherConfigured ? "已连接" : "未连接" }}</em
+            ><em>{{ publisherConfigured ? ut('k_65fe35c45e4e') : ut('k_f2f3e9803ccb') }}</em
             ><button
               type="button"
               @click="publisherCredentialOpen = !publisherCredentialOpen"
             >
-              {{ publisherConfigured ? "管理" : "连接" }}
+              {{ publisherConfigured ? ut('k_4989b5cf9483') : ut('k_7328deebb5bc') }}
             </button>
           </div>
           <button
@@ -3739,36 +3741,36 @@ onBeforeUnmount(() => {
             type="button"
             @click="pickPublisherVideos"
           >
-            <FolderOpen class="h-4 w-4" />导入视频</button
+            <FolderOpen class="h-4 w-4" />{{ ut('k_0b0ce0dbcfc1') }}</button
           ><button
             class="toolbar-button"
             type="button"
             @click="pickPublisherVideos"
           >
-            <FolderOpen class="h-4 w-4" />从素材库选择</button
+            <FolderOpen class="h-4 w-4" />{{ ut('k_f94d4eba3cbe') }}</button
           ><button
             class="primary-button"
             type="button"
             @click="pickPublisherVideos"
           >
-            <ImagePlus class="h-4 w-4" />上传视频
+            <ImagePlus class="h-4 w-4" />{{ ut('k_92b31218be86') }}
           </button>
         </div>
       </div>
       <div class="publisher-single-stats">
         <div class="selected">
           <CheckCircle2 class="h-4 w-4" /><span
-            >已选 <strong>{{ publisherRowSelection.length }}</strong></span
+            >{{ ut('k_f24ddc2bef8f') }} <strong>{{ publisherRowSelection.length }}</strong></span
           >
         </div>
         <div>
           <span
-            >视频 <strong>{{ publisherTasks.length }}</strong></span
+            >{{ ut('k_fa4e33b69853') }} <strong>{{ publisherTasks.length }}</strong></span
           >
         </div>
         <div>
           <span
-            >待发布
+            >{{ ut('k_0654678dec5f') }}
             <strong>{{
               publisherPendingTasks.length
             }}</strong></span
@@ -3776,7 +3778,7 @@ onBeforeUnmount(() => {
         </div>
         <div>
           <span
-            >草稿
+            >{{ ut('k_0f436818c0b4') }}
             <strong>{{
               publisherTasks.filter((item) => item.state === "draft").length
             }}</strong></span
@@ -3784,7 +3786,7 @@ onBeforeUnmount(() => {
         </div>
         <div>
           <span
-            >已发布
+            >{{ ut('k_176a2eb4eb17') }}
             <strong>{{
               publisherTasks.filter((item) => item.state === "published").length
             }}</strong></span
@@ -3793,67 +3795,66 @@ onBeforeUnmount(() => {
       </div>
       <div class="publisher-single-filters">
         <select v-model="publisherFilterStatus" @change="publisherPage = 1">
-          <option value="all">全部状态</option>
-          <option value="pending">待发布</option>
-          <option value="draft">草稿</option>
-          <option value="published">已发布</option></select
+          <option value="all">{{ ut('k_1a4c26d92d7d') }}</option>
+          <option value="pending">{{ ut('k_0654678dec5f') }}</option>
+          <option value="draft">{{ ut('k_0f436818c0b4') }}</option>
+          <option value="published">{{ ut('k_176a2eb4eb17') }}</option></select
         ><select v-model="publisherFilterAccount" @change="publisherPage = 1">
-          <option value="all">全部账号</option>
+          <option value="all">{{ ut('k_9c6d5589eddf') }}</option>
           <option v-for="account in publisherConnections" :key="account.uid">
             {{ account.name || account.uid }}
           </option></select
         ><select v-model="publisherFilterProduct" @change="publisherPage = 1">
-          <option value="all">全部商品</option>
+          <option value="all">{{ ut('k_4b2301945ea3') }}</option>
           <option v-for="product in publisherProducts" :key="product.id">
             {{ product.title || product.name }}
           </option></select
         ><select>
-          <option>选择分类</option>
+          <option>{{ ut('k_3759bf861fed') }}</option>
         </select>
         <div class="publisher-search">
           <Search class="h-4 w-4" /><input
             v-model="publisherSearch"
-            placeholder="搜索视频标题、标签或商品..."
+            :placeholder="ut('k_9b24bbfded93')"
             @input="publisherPage = 1"
           />
         </div>
-        <button class="toolbar-button"><Filter class="h-4 w-4" />筛选</button
+        <button class="toolbar-button"><Filter class="h-4 w-4" />{{ ut('k_dcce9a144a40') }}</button
         ><button class="toolbar-button" @click="refreshPublisher">
-          <RefreshCcw class="h-4 w-4" />重置
+          <RefreshCcw class="h-4 w-4" />{{ ut('k_3d81345303ab') }}
         </button>
       </div>
       <div v-if="publisherRowSelection.length" class="publisher-single-toolbar">
         <span
-          ><CheckCircle2 class="h-4 w-4" />已选择
-          {{ publisherRowSelection.length }} 个</span
+          ><CheckCircle2 class="h-4 w-4" />{{ ut('k_a1a0b79e309c', [publisherRowSelection.length]) }}</span
         >
         <div>
           <button class="toolbar-button" @click="openPublisherDrawer">
-            批量编辑</button
+            {{ ut('k_11f6156c897b') }}</button
           ><button
             class="toolbar-button"
             @click="openPublisherSelector('product')"
           >
-            商品</button
-          ><button class="toolbar-button" @click="addPublisherTag">标签</button
+            {{ ut('k_004922066efd') }}</button
+          ><button class="toolbar-button" @click="addPublisherTag">{{ ut('k_ae0a7afecee1') }}</button
           ><button class="toolbar-button" @click="openPublisherDrawer">
-            发布时间</button
-          ><button class="toolbar-button">更多</button>
+            {{ ut('k_b410c24122e9') }}</button
+          ><button class="toolbar-button">{{ ut('k_9b0c6c7858bf') }}</button>
         </div>
         <button
           class="primary-button"
           :disabled="publisherBusy"
           @click="publishSelectedRows"
         >
-          <Send class="h-4 w-4" />批量发布 {{ publisherRowSelection.length }}
+          <Send class="h-4 w-4" />{{ ut('k_443e3797b027', [publisherRowSelection.length]) }}
         </button>
       </div>
       <div class="publisher-single-main">
         <div class="publisher-single-list">
           <div class="publisher-single-list-head">
-            <span>选择</span><span>视频信息</span><span>时长</span
-            ><span>标题</span><span>关联商品</span><span>标签</span
-            ><span>发布时间</span><span>状态</span><span>操作</span>
+            <span>{{ ut('k_70b208202ce5') }}</span><span>{{ ut('k_2be1fa57c981') }}</span><span>{{ ut('k_29d0552d2e4c') }}</span
+            ><span>{{ ut('k_748d7dc7e321') }}</span><span>{{ ut('k_7a8f04083f6c') }}</span><span>{{ ut('k_ae0a7afecee1') }}</span
+            ><span>{{ ut('k_b410c24122e9') }}</span><span>{{ ut('k_62e951a692ff') }}</span><span>{{ ut('k_f3ea6d345e2a') }}</span>
           </div>
           <div
             v-if="filteredPublisherTasks.length"
@@ -3881,14 +3882,14 @@ onBeforeUnmount(() => {
                   /><span v-else class="publisher-poster-placeholder"><Play class="h-4 w-4" /></span></span
                 ><span
                   ><strong>{{ fileName(item.sourceVideoPath) }}</strong
-                  ><small>1080 x 1920 · 视频素材</small></span
+                  ><small>{{ ut('k_89e5c12702ed') }}</small></span
                 >
               </div>
               <span class="single-duration">00:18</span
               ><input
                 v-model="item.videoTitle"
                 @blur="savePublisherRow(item)"
-                placeholder="视频标题"
+                :placeholder="ut('k_349ece99f62a')"
               /><button
                 class="single-product single-product-button"
                 type="button"
@@ -3898,36 +3899,36 @@ onBeforeUnmount(() => {
                   item.productTitle ||
                   publisherProducts.find((p) => p.id === item.productId)
                     ?.title ||
-                  "选择商品"
+                  ut('k_f4d8d03ce5b4')
                 }}
               </button>
               <div class="single-tags">
                 <span>#TikTok</span><span>#fyp</span><b>+2</b>
               </div>
-              <div class="single-time">{{ item.scheduleAt || "立即发布" }}</div>
+              <div class="single-time">{{ item.scheduleAt || ut('k_1cf589ba0354') }}</div>
               <span class="single-state" :class="`state-${item.state}`">{{
                 item.state === "published"
-                  ? "已发布"
+                  ? ut('k_176a2eb4eb17')
                   : item.state === "draft"
-                    ? "草稿"
+                    ? ut('k_0f436818c0b4')
                     : item.state === "failed" || item.state === "result_unknown"
-                      ? "发布失败"
-                    : "待发布"
+                      ? ut('k_7e7f5d44c467')
+                    : ut('k_0654678dec5f')
               }}</span>
               <div class="single-actions">
                 <button
                   class="ghost-button small action-icon"
                   type="button"
-                  title="编辑视频"
-                  aria-label="编辑视频"
+                  :title="ut('k_9487222f08f7')"
+                  :aria-label="ut('k_9487222f08f7')"
                   @click="editPublisherTask(item)"
                 >
                   <Pencil class="h-4 w-4" /></button
                 ><button
                   class="ghost-button small action-icon"
                   type="button"
-                  title="应用批量配置"
-                  aria-label="应用批量配置"
+                  :title="ut('k_eddecb4b8e3d')"
+                  :aria-label="ut('k_eddecb4b8e3d')"
                   @click="applyPublisherDefaults([item.id])"
                 >
                   <CheckCircle2 class="h-4 w-4" />
@@ -3936,10 +3937,10 @@ onBeforeUnmount(() => {
             </div>
           </div>
           <div v-else class="publisher-batch-empty">
-            <Package class="h-7 w-7" /><strong>还没有发布任务</strong
-            ><span>点击顶部按钮导入或选择视频</span
+            <Package class="h-7 w-7" /><strong>{{ ut('k_913bb1d3098f') }}</strong
+            ><span>{{ ut('k_ec65f39a6777') }}</span
             ><button class="primary-button" @click="pickPublisherVideos">
-              添加视频
+              {{ ut('k_8023911a02fe') }}
             </button>
           </div>
           <div class="publisher-single-pager">
@@ -3973,11 +3974,10 @@ onBeforeUnmount(() => {
               v-model.number="publisherPageSize"
               @change="publisherPage = 1"
             >
-              <option :value="20">每页 20 条</option>
-              <option :value="50">每页 50 条</option></select
+              <option :value="20">{{ ut('k_c712ad71e0e9') }}</option>
+              <option :value="50">{{ ut('k_138ecd7c89ba') }}</option></select
             ><span
-              >共 {{ filteredPublisherTasks.length }} 个视频，已选择
-              {{ publisherRowSelection.length }} 个</span
+              >{{ ut('k_6e9da26ba36c', [filteredPublisherTasks.length, publisherRowSelection.length]) }}</span
             >
           </div>
         </div>
@@ -3985,12 +3985,12 @@ onBeforeUnmount(() => {
           <div class="publisher-single-edit-head">
             <Sparkles class="h-5 w-5" />
             <div>
-              <strong>批量编辑</strong><small>快速修改选中视频的内容</small>
+              <strong>{{ ut('k_11f6156c897b') }}</strong><small>{{ ut('k_6c680d3fe916') }}</small>
             </div>
           </div>
           <div class="publisher-edit-tabs">
-            <button class="active">视频信息</button><button>商品设置</button
-            ><button>发布设置</button><button>高级选项</button>
+            <button class="active">{{ ut('k_2be1fa57c981') }}</button><button>{{ ut('k_29dfeb593ed9') }}</button
+            ><button>{{ ut('k_d43960d1b433') }}</button><button>{{ ut('k_378a54082ab0') }}</button>
           </div>
           <div v-if="publisherPreviewTask" class="publisher-edit-preview">
             <video
@@ -4002,28 +4002,26 @@ onBeforeUnmount(() => {
               class="ghost-button small"
               @click="editPublisherTask(publisherPreviewTask)"
             >
-              预览 ({{ publisherTasks.length }})
+              {{ ut('k_f0f57e2741cd', [publisherTasks.length]) }}
             </button>
           </div>
           <label class="publisher-editor-field"
             ><span
-              >标题
+              >{{ ut('k_748d7dc7e321') }}
               <small
-                >将应用到
-                {{ publisherRowSelection.length || publisherTasks.length }}
-                个视频</small
+                >{{ ut('k_26f2d3b24fc0', [publisherRowSelection.length || publisherTasks.length]) }}</small
               ></span
             ><input
               v-model="publisherTitle"
               maxlength="150"
-              placeholder="请输入视频标题" /></label
+              :placeholder="ut('k_9502feddbd7a')" /></label
           ><label class="publisher-editor-field"
-            ><span>描述</span
+            ><span>{{ ut('k_412f54dc38e6') }}</span
             ><textarea
               v-model="publisherDescription"
               rows="4"
               maxlength="500"
-              placeholder="输入视频描述和话题标签"
+              :placeholder="ut('k_0eb5a9ba6886')"
             ></textarea>
           </label>
           <div class="publisher-editor-tags">
@@ -4034,7 +4032,7 @@ onBeforeUnmount(() => {
             >
               {{ tag }}</button
             ><button class="tag-add" @click="addPublisherTag">
-              + 添加话题
+              {{ ut('k_b2ab6b3f2a1d') }}
             </button>
           </div>
           <div class="publisher-editor-media-actions">
@@ -4044,7 +4042,7 @@ onBeforeUnmount(() => {
               @click="openPublisherSelector('product')"
             >
               <Package class="h-4 w-4" />{{
-                publisherProductItem?.title || "选择商品"
+                publisherProductItem?.title || ut('k_f4d8d03ce5b4')
               }}</button
             ><button
               class="toolbar-button"
@@ -4052,7 +4050,7 @@ onBeforeUnmount(() => {
               @click="openPublisherSelector('music')"
             >
               <Music2 class="h-4 w-4" />{{
-                publisherSelectedMusic?.title || "选择音乐"
+                publisherSelectedMusic?.title || ut('k_47261a498135')
               }}
             </button>
             ><button
@@ -4064,21 +4062,19 @@ onBeforeUnmount(() => {
               <LoaderCircle
                 v-if="publisherMusicRandomizing"
                 class="h-4 w-4 animate-spin"
-              /><Shuffle v-else class="h-4 w-4" />随机收藏音乐
+              /><Shuffle v-else class="h-4 w-4" />{{ ut('k_47f1e82b63b0') }}
             </button>
           </div>
           <button
             class="primary-button publisher-apply-button"
             @click="applyPublisherDefaults"
           >
-            应用到选中视频 ({{
-              publisherRowSelection.length || publisherTasks.length
-            }})</button
+            {{ ut('k_4c623046dbfe', [publisherRowSelection.length || publisherTasks.length]) }}</button
           ><button
             class="ghost-button publisher-reset-button"
             @click="savePublisherDraft"
           >
-            保存为草稿
+            {{ ut('k_7320d8885687') }}
           </button>
         </aside>
       </div>
@@ -4091,14 +4087,14 @@ onBeforeUnmount(() => {
       <aside class="publisher-drawer">
         <div class="publisher-drawer-head">
           <div>
-            <strong>{{ publisherEditId ? "编辑视频" : "批量编辑" }}</strong
-            ><small>已选择 {{ publisherRowSelection.length }} 个视频</small>
+            <strong>{{ publisherEditId ? ut('k_9487222f08f7') : ut('k_11f6156c897b') }}</strong
+            ><small>{{ ut('k_b4a4c08703f6', [publisherRowSelection.length]) }}</small>
           </div>
           <button
             class="ghost-button small action-icon"
             type="button"
-            aria-label="关闭"
-            title="关闭"
+            :aria-label="ut('k_6c14bd7f6f9e')"
+            :title="ut('k_6c14bd7f6f9e')"
             @click="publisherDrawerOpen = false"
           >
             <X class="h-4 w-4" />
@@ -4106,14 +4102,14 @@ onBeforeUnmount(() => {
         </div>
         <div class="publisher-drawer-body">
           <div class="publisher-editor-field">
-            <span>音乐</span
+            <span>{{ ut('k_afb3c40c3929') }}</span
             ><button
               class="publisher-select-button"
               type="button"
               @click="openPublisherSelector('music')"
             >
               <Music2 class="h-4 w-4" /><span>{{
-                publisherSelectedMusic?.title || "选择音乐"
+                publisherSelectedMusic?.title || ut('k_47261a498135')
               }}</span
               ><ChevronDown class="h-4 w-4" />
             </button>
@@ -4127,41 +4123,41 @@ onBeforeUnmount(() => {
                 v-if="publisherMusicRandomizing"
                 class="h-4 w-4 animate-spin"
               /><Shuffle v-else class="h-4 w-4" />
-              <span>随机分配收藏音乐</span>
+              <span>{{ ut('k_da3c3e2dea48') }}</span>
               <small v-if="publisherFavoriteMusic.length"
-                >{{ publisherFavoriteMusic.length }} 首可用</small
+                >{{ ut('k_7e2ce4d27da8', [publisherFavoriteMusic.length]) }}</small
               >
             </button>
           </div>
           <label class="publisher-editor-field"
-            ><span>标题</span
+            ><span>{{ ut('k_748d7dc7e321') }}</span
             ><input
               v-model="publisherTitle"
               maxlength="150"
-              placeholder="输入标题"
+              :placeholder="ut('k_f2547b25af1b')"
             /><span class="publisher-drawer-check"
               ><input
                 v-model="publisherOverwriteTitle"
                 type="checkbox"
-              />覆盖原有标题</span
+              />{{ ut('k_034867629b06') }}</span
             ></label
           ><label class="publisher-editor-field"
-            ><span>描述</span
+            ><span>{{ ut('k_412f54dc38e6') }}</span
             ><textarea
               v-model="publisherDescription"
               rows="4"
               maxlength="500"
-              placeholder="输入描述"
+              :placeholder="ut('k_6713f4cf3d53')"
             ></textarea
             ><span class="publisher-drawer-check"
               ><input
                 v-model="publisherOverwriteDescription"
                 type="checkbox"
-              />覆盖原有描述</span
+              />{{ ut('k_0c40153f506f') }}</span
             ></label
           >
           <div class="publisher-editor-field">
-            <span>标签</span>
+            <span>{{ ut('k_ae0a7afecee1') }}</span>
             <div class="publisher-editor-tags">
               <button
                 v-for="tag in publisherTags"
@@ -4171,51 +4167,51 @@ onBeforeUnmount(() => {
               >
                 {{ tag }}</button
               ><button class="tag-add" type="button" @click="addPublisherTag">
-                + 添加
+                {{ ut('k_d86d3eff788b') }}
               </button>
             </div>
             <div v-if="publisherTagInputOpen" class="publisher-drawer-tag-input">
               <input
                 v-model="publisherTagDraft"
                 type="text"
-                placeholder="输入标签，例如 jewelry"
+                :placeholder="ut('k_e0b5474d1ee9')"
                 @keyup.enter="confirmPublisherTag"
                 @keyup.esc="cancelPublisherTag"
               />
-              <button type="button" @click="confirmPublisherTag">添加</button>
+              <button type="button" @click="confirmPublisherTag">{{ ut('k_94191ce210d3') }}</button>
             </div>
           </div>
           <label class="publisher-editor-field"
-            ><span>商品</span
+            ><span>{{ ut('k_004922066efd') }}</span
             ><button
               class="publisher-select-button"
               type="button"
               @click="openPublisherSelector('product')"
             >
-              <span>{{ publisherProductItem?.title || "选择商品" }}</span
+              <span>{{ publisherProductItem?.title || ut('k_f4d8d03ce5b4') }}</span
               ><ChevronDown class="h-4 w-4" /></button
           ></label>
           <div class="publisher-editor-field">
-            <span>发布时间</span>
+            <span>{{ ut('k_b410c24122e9') }}</span>
             <div class="publisher-drawer-radios">
               <label
                 ><input
                   type="radio"
                   value="keep"
                   v-model="publisherScheduleMode"
-                />保持原时间</label
+                />{{ ut('k_74074d4ca6ba') }}</label
               ><label
                 ><input
                   type="radio"
                   value="sequence"
                   v-model="publisherScheduleMode"
-                />按顺序发布</label
+                />{{ ut('k_1d9f4d7eb515') }}</label
               ><label
                 ><input
                   type="radio"
                   value="unified"
                   v-model="publisherScheduleMode"
-                />统一发布时间</label
+                />{{ ut('k_fe133d1ce9b4') }}</label
               >
             </div>
             <input
@@ -4231,7 +4227,7 @@ onBeforeUnmount(() => {
             type="button"
             @click="publisherDrawerOpen = false"
           >
-            取消</button
+            {{ ut('k_4d0b4688c787') }}</button
           ><button
             class="primary-button"
             type="button"
@@ -4240,7 +4236,7 @@ onBeforeUnmount(() => {
               publisherDrawerOpen = false;
             "
           >
-            {{ publisherEditId ? "保存修改" : `应用到 ${publisherRowSelection.length} 个视频` }}
+            {{ publisherEditId ? ut('k_60b4ae9082a3') : ut('k_22d1d9f8a763', [publisherRowSelection.length]) }}
           </button>
         </div>
       </aside>
@@ -4253,8 +4249,8 @@ onBeforeUnmount(() => {
         <div class="publisher-batch-title">
           <Package class="h-5 w-5" />
           <div>
-            <h2>批量编辑设置</h2>
-            <p>统一配置后应用到右侧选中的视频任务</p>
+            <h2>{{ ut('k_c38df1db628a') }}</h2>
+            <p>{{ ut('k_41ba470e863a') }}</p>
           </div>
         </div>
         <div class="publisher-batch-actions">
@@ -4263,7 +4259,7 @@ onBeforeUnmount(() => {
             type="button"
             @click="pickPublisherVideos"
           >
-            <FolderOpen class="h-4 w-4" />添加视频</button
+            <FolderOpen class="h-4 w-4" />{{ ut('k_8023911a02fe') }}</button
           ><button
             class="toolbar-button"
             type="button"
@@ -4272,8 +4268,8 @@ onBeforeUnmount(() => {
           >
             {{
               publisherRowSelection.length === publisherTasks.length
-                ? "取消全选"
-                : "全选"
+                ? ut('k_78fe5b036cd3')
+                : ut('k_3e44b2a93338')
             }}</button
           ><button
             class="primary-button"
@@ -4281,58 +4277,55 @@ onBeforeUnmount(() => {
             :disabled="publisherBusy || !publisherTasks.length"
             @click="publishSelectedRows"
           >
-            <Send class="h-4 w-4" />批量发布
+            <Send class="h-4 w-4" />{{ ut('k_e800ddf060cc') }}
           </button>
         </div>
       </div>
       <div class="publisher-batch-body">
         <aside class="publisher-batch-editor">
           <div class="publisher-editor-head">
-            <strong>批量编辑设置</strong
+            <strong>{{ ut('k_c38df1db628a') }}</strong
             ><span
-              >{{
-                publisherRowSelection.length || publisherTasks.length
-              }}
-              个视频</span
+              >{{ ut('k_983437e8a457', [publisherRowSelection.length || publisherTasks.length]) }}</span
             >
           </div>
           <label class="publisher-editor-field"
-            ><span>发布账号</span
+            ><span>{{ ut('k_f6afab4f2d29') }}</span
             ><button
               class="publisher-select-button"
               type="button"
               @click="openPublisherSelector('account')"
             >
               <span>{{
-                publisherConnectionItem?.name || "请选择 TikTok Shop 账号"
+                publisherConnectionItem?.name || ut('k_ce29109df7e2')
               }}</span
               ><ChevronDown class="h-4 w-4" /></button
           ></label>
           <label class="publisher-editor-field"
-            ><span>关联商品</span
+            ><span>{{ ut('k_7a8f04083f6c') }}</span
             ><button
               class="publisher-select-button"
               type="button"
               :disabled="!publisherConnection"
               @click="openPublisherSelector('product')"
             >
-              <span>{{ publisherProductItem?.title || "请选择商品" }}</span
+              <span>{{ publisherProductItem?.title || ut('k_7e156c05ae32') }}</span
               ><ChevronDown class="h-4 w-4" /></button
           ></label>
           <label class="publisher-editor-field"
-            ><span>商品标题</span
+            ><span>{{ ut('k_d415beaceafd') }}</span
             ><input
               v-model="publisherTitle"
               maxlength="150"
-              placeholder="输入商品标题"
+              :placeholder="ut('k_a57dd725e289')"
           /></label>
           <label class="publisher-editor-field"
-            ><span>视频描述</span
+            ><span>{{ ut('k_5c7426786f71') }}</span
             ><textarea
               v-model="publisherDescription"
               maxlength="500"
               rows="5"
-              placeholder="输入视频描述和话题标签"
+              :placeholder="ut('k_0eb5a9ba6886')"
             ></textarea
             ><small>{{ publisherDescription.length }}/500</small></label
           >
@@ -4345,18 +4338,18 @@ onBeforeUnmount(() => {
             >
               {{ tag }}</button
             ><button type="button" class="tag-add" @click="addPublisherTag">
-              + 添加话题
+              {{ ut('k_b2ab6b3f2a1d') }}
             </button>
           </div>
           <div class="publisher-editor-publish-time">
-            <span>发布时间</span
+            <span>{{ ut('k_b410c24122e9') }}</span
             ><label
               ><input
                 type="radio"
                 name="batch-publish-time"
                 :checked="!publisherSchedule"
                 @change="publisherSchedule = ''"
-              />立即发布</label
+              />{{ ut('k_1cf589ba0354') }}</label
             ><label
               ><input
                 type="radio"
@@ -4367,7 +4360,7 @@ onBeforeUnmount(() => {
                     .toISOString()
                     .slice(0, 16)
                 "
-              />定时发布</label
+              />{{ ut('k_a01b57505edd') }}</label
             ><input
               v-if="publisherSchedule"
               v-model="publisherSchedule"
@@ -4380,23 +4373,21 @@ onBeforeUnmount(() => {
             :disabled="!publisherTasks.length"
             @click="applyPublisherDefaults"
           >
-            应用到选中视频 ({{
-              publisherRowSelection.length || publisherTasks.length
-            }})
+            {{ ut('k_4c623046dbfe', [publisherRowSelection.length || publisherTasks.length]) }}
           </button>
           <button
             class="ghost-button publisher-reset-button"
             type="button"
             @click="savePublisherDraft"
           >
-            保存为草稿
+            {{ ut('k_7320d8885687') }}
           </button>
         </aside>
         <div class="publisher-batch-table-wrap">
           <div class="publisher-batch-head">
-            <span>选择</span><span>视频</span><span>TikTok Shop账号</span
-            ><span>商品</span><span>商品标题</span><span>视频标题</span
-            ><span>发布时间</span><span>预检</span><span>操作</span>
+            <span>{{ ut('k_70b208202ce5') }}</span><span>{{ ut('k_fa4e33b69853') }}</span><span>{{ ut('k_43875d7e9084') }}</span
+            ><span>{{ ut('k_004922066efd') }}</span><span>{{ ut('k_d415beaceafd') }}</span><span>{{ ut('k_349ece99f62a') }}</span
+            ><span>{{ ut('k_b410c24122e9') }}</span><span>{{ ut('k_79c890042e06') }}</span><span>{{ ut('k_f3ea6d345e2a') }}</span>
           </div>
           <div v-if="filteredPublisherTasks.length" class="publisher-batch-list">
             <div
@@ -4426,7 +4417,7 @@ onBeforeUnmount(() => {
                 class="publisher-batch-select"
                 @change="savePublisherRow(item)"
               >
-                <option value="">请选择账号</option>
+                <option value="">{{ ut('k_107c18a5bb99') }}</option>
                 <option
                   v-for="account in publisherConnections"
                   :key="account.uid"
@@ -4439,7 +4430,7 @@ onBeforeUnmount(() => {
                 class="publisher-batch-select"
                 @change="savePublisherRow(item)"
               >
-                <option value="">选择商品</option>
+                <option value="">{{ ut('k_f4d8d03ce5b4') }}</option>
                 <option
                   v-for="product in publisherProducts"
                   :key="product.id"
@@ -4450,12 +4441,12 @@ onBeforeUnmount(() => {
               ><input
                 v-model="item.productTitle"
                 class="publisher-batch-input"
-                placeholder="商品标题"
+                :placeholder="ut('k_d415beaceafd')"
                 @blur="savePublisherRow(item)"
               /><input
                 v-model="item.videoTitle"
                 class="publisher-batch-input"
-                placeholder="视频标题"
+                :placeholder="ut('k_349ece99f62a')"
                 @blur="savePublisherRow(item)"
               />
               <div class="publisher-batch-schedule">
@@ -4468,14 +4459,14 @@ onBeforeUnmount(() => {
                       item.scheduleAt = '';
                       savePublisherRow(item);
                     "
-                  />立即</label
+                  />{{ ut('k_c574e787c08b') }}</label
                 ><label
                   ><input
                     type="radio"
                     :name="`publish-at-${item.id}`"
                     :checked="Boolean(item.scheduleAt)"
                     @click="setPublisherRowSchedule(item)"
-                  />定时</label
+                  />{{ ut('k_4c02a6f379ad') }}</label
                 ><input
                   v-if="item.scheduleAt"
                   v-model="item.scheduleAt"
@@ -4492,14 +4483,14 @@ onBeforeUnmount(() => {
                 <button
                   class="ghost-button small"
                   type="button"
-                  title="应用左侧配置"
+                  :title="ut('k_d580cc2c64dc')"
                   @click="applyPublisherDefaults([item.id])"
                 >
                   <CheckCircle2 class="h-4 w-4" /></button
                 ><button
                   class="ghost-button small danger"
                   type="button"
-                  title="移除任务"
+                  :title="ut('k_e2e82ef6f984')"
                   @click="removePublisherRow(item.id)"
                 >
                   <Trash2 class="h-4 w-4" />
@@ -4508,14 +4499,14 @@ onBeforeUnmount(() => {
             </div>
           </div>
           <div v-else class="publisher-batch-empty">
-            <Package class="h-7 w-7" /><strong>还没有发布任务</strong
-            ><span>点击“添加视频”选择多个已完成视频，开始批量发布</span
+            <Package class="h-7 w-7" /><strong>{{ ut('k_913bb1d3098f') }}</strong
+            ><span>{{ ut('k_82b6aa65f7bc') }}</span
             ><button
               class="primary-button"
               type="button"
               @click="pickPublisherVideos"
             >
-              添加视频任务
+              {{ ut('k_94ef1f7843af') }}
             </button>
           </div>
         </div>
@@ -4526,57 +4517,57 @@ onBeforeUnmount(() => {
         <div class="publish-section-head">
           <div class="publish-section-icon"><KeyRound class="h-5 w-5" /></div>
           <div>
-            <h2>连接设置</h2>
-            <p>请输入 Creatok API Key，用于连接 TikTok Shop 发布视频。</p>
+            <h2>{{ ut('k_03b78d7463e1') }}</h2>
+            <p>{{ ut('k_e9f5aacdc4b8') }}</p>
           </div>
           <button class="publish-link" type="button" @click="openPublisherHelp">
-            ? 如何获取 API Key?
+            {{ ut('k_2c0338dbcfd4') }}
           </button>
         </div>
         <div class="publish-key-row">
           <input
             v-model="publisherKey"
             type="password"
-            placeholder="输入 Creatok API Key"
+            :placeholder="ut('k_d4bee76afae5')"
           /><button
             class="publish-save"
             type="button"
             @click="savePublisherKey"
           >
-            保存并验证</button
+            {{ ut('k_170704fb066a') }}</button
           ><button
             v-if="publisherConfigured"
             class="publish-clear"
             type="button"
             @click="clearPublisherKey"
           >
-            清除</button
+            {{ ut('k_7b15e5e8e7bd') }}</button
           ><button class="publish-test" type="button" @click="testPublisherKey">
-            测试
+            {{ ut('k_0b5d7ed54bee') }}
           </button>
         </div>
         <div class="publish-divider"></div>
         <div class="publish-section-head">
           <div class="publish-section-icon"><UserRound class="h-5 w-5" /></div>
           <div>
-            <h2>账号与商品配置</h2>
-            <p>选择要发布的账号与关联商品，支持多账号统一管理。</p>
+            <h2>{{ ut('k_df40a5074cee') }}</h2>
+            <p>{{ ut('k_5a1508ce26cf') }}</p>
           </div>
         </div>
         <div class="publish-form-grid">
           <label
-            ><span>发布账号 <em>*</em></span
+            ><span>{{ ut('k_f6afab4f2d29') }} <em>*</em></span
             ><button
               class="publisher-select-button"
               type="button"
               @click="openPublisherSelector('account')"
             >
               <span>{{
-                publisherConnectionItem?.name || "请选择 TikTok 账号"
+                publisherConnectionItem?.name || ut('k_7ee9ceeb3b28')
               }}</span
               ><ChevronDown class="h-4 w-4" /></button></label
           ><label
-            ><span>关联商品</span
+            ><span>{{ ut('k_7a8f04083f6c') }}</span
             ><button
               class="publisher-select-button"
               type="button"
@@ -4584,7 +4575,7 @@ onBeforeUnmount(() => {
               @click="openPublisherSelector('product')"
             >
               <span>{{
-                publisherProductItem?.title || "选择商品（可选）"
+                publisherProductItem?.title || ut('k_5a13976e4871')
               }}</span
               ><ChevronDown class="h-4 w-4" /></button
           ></label>
@@ -4593,24 +4584,24 @@ onBeforeUnmount(() => {
         <div class="publish-section-head">
           <div class="publish-section-icon"><FileImage class="h-5 w-5" /></div>
           <div>
-            <h2>视频信息</h2>
-            <p>填写视频标题与描述，支持话题标签、@提及，提升曝光。</p>
+            <h2>{{ ut('k_2be1fa57c981') }}</h2>
+            <p>{{ ut('k_474ce051d647') }}</p>
           </div>
         </div>
         <label class="publish-field"
-          ><span>视频标题 <em>*</em></span
+          ><span>{{ ut('k_349ece99f62a') }} <em>*</em></span
           ><input
             v-model="publisherTitle"
             maxlength="150"
-            placeholder="输入视频标题，吸引更多用户观看..."
+            :placeholder="ut('k_047649f72da2')"
           /><small>{{ publisherTitle.length }}/150</small></label
         ><label class="publish-field"
-          ><span>视频描述</span
+          ><span>{{ ut('k_5c7426786f71') }}</span
           ><textarea
             v-model="publisherDescription"
             maxlength="500"
             rows="3"
-            placeholder="输入视频描述，支持 #话题 @账号 ..."
+            :placeholder="ut('k_64eb99674477')"
           ></textarea
           ><small>{{ publisherDescription.length }}/500</small></label
         >
@@ -4626,7 +4617,7 @@ onBeforeUnmount(() => {
             ><input
               v-model="publisherTagDraft"
               class="publish-tag-input"
-              placeholder="输入话题"
+              :placeholder="ut('k_dce6378f6056')"
               @keyup.enter="confirmPublisherTag"
               @keyup.esc="cancelPublisherTag"
             /><button
@@ -4634,22 +4625,22 @@ onBeforeUnmount(() => {
               class="publish-tag-confirm"
               @click="confirmPublisherTag"
             >
-              确定</button
+              {{ ut('k_f526c89937e1') }}</button
             ><button
               type="button"
               class="publish-tag-cancel"
               @click="cancelPublisherTag"
             >
-              取消
+              {{ ut('k_4d0b4688c787') }}
             </button></template
           ><button v-else type="button" @click="addPublisherTag">
-            + 添加话题
+            {{ ut('k_b2ab6b3f2a1d') }}
           </button>
         </div>
         <label class="publish-field publish-date"
-          ><span>发布日期 <em>*</em></span
+          ><span>{{ ut('k_f01b007966a8') }} <em>*</em></span
           ><input v-model="publisherSchedule" type="datetime-local" /><small
-            >立即发布或设置未来 60 天内的时间</small
+            >{{ ut('k_fb91253f47f1') }}</small
           ></label
         >
         <div class="publish-actions">
@@ -4658,20 +4649,20 @@ onBeforeUnmount(() => {
             type="button"
             @click="savePublisherDraft"
           >
-            保存草稿</button
+            {{ ut('k_4cd30ef91e0b') }}</button
           ><button
             class="publish-pick"
             type="button"
             @click="pickPublisherVideos"
           >
-            <FolderOpen class="h-4 w-4" />选择视频素材</button
+            <FolderOpen class="h-4 w-4" />{{ ut('k_86f5f66748ab') }}</button
           ><button
             class="publish-next"
             type="button"
             :disabled="publisherBusy"
             @click="nextPublisherStep"
           >
-            下一步 <ChevronRight class="h-4 w-4" />
+            {{ ut('k_ea0ef2ae7245') }} <ChevronRight class="h-4 w-4" />
           </button>
         </div>
       </div>
@@ -4679,8 +4670,8 @@ onBeforeUnmount(() => {
         <div class="publish-preview panel-card">
           <div class="publish-card-title">
             <div>
-              <h2>发布预览</h2>
-              <p>实时预览你的短视频效果</p>
+              <h2>{{ ut('k_54b1db3fe3d3') }}</h2>
+              <p>{{ ut('k_310c7746fb62') }}</p>
             </div>
             <span class="publish-live-dot">●</span>
           </div>
@@ -4693,40 +4684,40 @@ onBeforeUnmount(() => {
                 controls
               ></video>
               <div v-else>
-                <Play class="h-5 w-5" /><span>添加视频后预览</span>
+                <Play class="h-5 w-5" /><span>{{ ut('k_c3b62835b035') }}</span>
               </div>
             </div>
             <div class="publish-info-card">
               <div class="publish-info-head">
-                <h3>视频信息</h3>
-                <button type="button">编辑</button>
+                <h3>{{ ut('k_2be1fa57c981') }}</h3>
+                <button type="button">{{ ut('k_a7f814c0a40d') }}</button>
               </div>
               <div class="publish-info-row">
-                <span>标题</span
-                ><strong>{{ publisherTitle || "遇见更好的自己 ✨" }}</strong>
+                <span>{{ ut('k_748d7dc7e321') }}</span
+                ><strong>{{ publisherTitle || ut('k_ad0685a0e9a2') }}</strong>
               </div>
               <div class="publish-info-row">
-                <span>描述</span
+                <span>{{ ut('k_412f54dc38e6') }}</span
                 ><strong>{{
                   publisherDescription ||
-                  "精致饰品，点亮你的每一天 #Jewelry #Fashion #OOTD"
+                  ut('k_cd7b2b185808')
                 }}</strong>
               </div>
               <div class="publish-info-row">
-                <span>发布时间</span
+                <span>{{ ut('k_b410c24122e9') }}</span
                 ><strong>{{ publisherSchedule || "2026-09-04 12:00" }}</strong>
               </div>
               <div class="publish-info-row">
-                <span>关联账号</span
+                <span>{{ ut('k_08fa58bfd9fb') }}</span
                 ><strong
                   >♪
                   {{ publisherConnectionItem?.name || "@your_brand" }}</strong
                 >
               </div>
               <div class="publish-info-row">
-                <span>关联商品</span
+                <span>{{ ut('k_7a8f04083f6c') }}</span
                 ><strong
-                  >{{ publisherProductItem?.title || "四叶草项链" }}<br />◉
+                  >{{ publisherProductItem?.title || ut('k_1ac5604d7696') }}<br />◉
                   199,000</strong
                 >
               </div>
@@ -4736,11 +4727,11 @@ onBeforeUnmount(() => {
         <div class="publish-queue panel-card">
           <div class="publish-card-title">
             <div>
-              <h2>工作流 · 发布队列</h2>
-              <p>任务将按顺序上传与发布</p>
+              <h2>{{ ut('k_3794c4b535b1') }}</h2>
+              <p>{{ ut('k_50b9066fdb30') }}</p>
             </div>
             <strong class="publish-count"
-              >{{ publisherTasks.length || 5 }} <small>项</small></strong
+              >{{ publisherTasks.length || 5 }} <small>{{ ut('k_64728a772742') }}</small></strong
             >
           </div>
           <div v-if="publisherTasks.length" class="publisher-queue-list">
@@ -4765,11 +4756,11 @@ onBeforeUnmount(() => {
           <div v-else class="publish-demo-queue">
             <div
               v-for="(state, index) in [
-                '上传中',
-                '等待中',
-                '处理中',
-                '等待中',
-                '草稿',
+                ut('k_6818eb17cddf'),
+                ut('k_bd3488d0a929'),
+                ut('k_fcb979ef0b91'),
+                ut('k_bd3488d0a929'),
+                ut('k_0f436818c0b4'),
               ]"
               :key="state + index"
               class="publish-demo-row"
@@ -4780,7 +4771,7 @@ onBeforeUnmount(() => {
               </div>
               <span :class="`demo-${index}`">{{ state }}</span
               ><i v-if="index === 0"></i
-              ><button v-if="index === 0" type="button">取消</button><b>⋮</b>
+              ><button v-if="index === 0" type="button">{{ ut('k_4d0b4688c787') }}</button><b>⋮</b>
             </div>
           </div>
         </div>
@@ -4812,21 +4803,21 @@ onBeforeUnmount(() => {
             <div>
               <h2 id="publisher-selector-title">{{
                 publisherSelector === "account"
-                  ? "选择发布账号"
+                  ? ut('k_5cc836f3519d')
                   : publisherSelector === "product"
-                    ? "选择关联商品"
-                    : "选择背景音乐"
+                    ? ut('k_0eaa366d4878')
+                    : ut('k_757ca02c0f5a')
               }}</h2>
               <p>
                 {{
                   publisherSelector === "music"
-                    ? "搜索名称、作者或 TikTok 音乐链接。未选择时保留原声。"
-                    : "点击即可应用到批量默认配置。"
+                    ? ut('k_87cd48d7621f')
+                    : ut('k_ff457f29eb45')
                 }}
               </p>
             </div>
           </div>
-          <button class="vg-icon-btn" type="button" aria-label="关闭" @click="publisherSelector = ''"><X :size="20" /></button>
+          <button class="vg-icon-btn" type="button" :aria-label="ut('k_6c14bd7f6f9e')" @click="publisherSelector = ''"><X :size="20" /></button>
         </header>
         <div class="pub-selector-toolbar">
         <div class="publisher-selector-search vg-search">
@@ -4834,12 +4825,12 @@ onBeforeUnmount(() => {
             v-model="publisherSelectorQuery"
             :placeholder="
               publisherSelector === 'music'
-                ? '搜索音乐名称或作者'
+                ? ut('k_459259b7590e')
                 : publisherSelector === 'account'
-                  ? '搜索账号名称'
+                  ? ut('k_fcb72cc6a760')
                   : isGeelarkAccount(publisherConnection)
-                  ? '云手机账号：搜投放 / 达人里出现过的商品，或直接粘贴 TikTok 商品 ID'
-                  : '输入商品名称或 ID 搜索'
+                  ? ut('k_3f0366e8e4e3')
+                  : ut('k_069299eacf0f')
             "
             @input="publisherSelector === 'product' && searchPublisherProducts()"
             @keydown.enter="
@@ -4854,7 +4845,7 @@ onBeforeUnmount(() => {
             type="button"
             @click="searchPublisherMusic"
           >
-            搜索
+            {{ ut('k_f04090805c6e') }}
           </button>
         </div>
         </div>
@@ -4874,14 +4865,14 @@ onBeforeUnmount(() => {
               ><UserRound class="h-5 w-5" /></span
             ><span
               ><strong>{{ item.name || item.uid }}</strong
-              ><small>{{ item.timezone || "TikTok Shop 账号" }}</small></span
+              ><small>{{ item.timezone || ut('k_4890a1d0cf34') }}</small></span
             ><CheckCircle2
               v-if="publisherConnection === item.uid"
               class="publisher-option-check h-4 w-4"
             />
           </button>
           <div v-if="!publisherFilteredConnections.length" class="publisher-picker-empty">
-            没有可用的发布账号，请先检查 Creatok API 连接。
+            {{ ut('k_1afc3cf8af8a') }}
           </div>
         </div>
         <div
@@ -4904,7 +4895,7 @@ onBeforeUnmount(() => {
               ><strong>{{ item.title || item.name }}</strong
               ><small
                 ><template v-if="publisherProductCodes[String(item.id)]?.codes?.length || codeFromTitle(item.title || item.name)"
-                  >款号 {{ publisherProductCodes[String(item.id)]?.codes?.join(" / ") || codeFromTitle(item.title || item.name) }} · </template
+                  >{{ ut('k_6c1ed1d9ecb3', [publisherProductCodes[String(item.id)]?.codes?.join(" / ") || codeFromTitle(item.title || item.name)]) }} </template
                 >{{ item.id }}</small
               ></span
             ><CheckCircle2
@@ -4913,7 +4904,7 @@ onBeforeUnmount(() => {
             />
           </button>
           <div v-if="!publisherFilteredProducts.length" class="publisher-picker-empty">
-            {{ publisherProductsLoading ? "正在加载商品..." : "当前账号没有可选择的商品。" }}
+            {{ publisherProductsLoading ? ut('k_a1944660be42') : ut('k_c61a28266d94') }}
           </div>
         </div>
         <div v-else class="publisher-option-grid">
@@ -4924,8 +4915,8 @@ onBeforeUnmount(() => {
           >
             <span class="publisher-option-icon"><Music2 class="h-5 w-5" /></span
             ><span
-              ><strong>保留原声</strong
-              ><small>不覆盖视频原有口播与声音</small></span
+              ><strong>{{ ut('k_1d7df020475d') }}</strong
+              ><small>{{ ut('k_3768f434c4ea') }}</small></span
             ><CheckCircle2
               v-if="!publisherSelectedMusic"
               class="publisher-option-check h-4 w-4"
@@ -4948,8 +4939,8 @@ onBeforeUnmount(() => {
               <span>
                 <strong>{{ item.title }}</strong>
                 <small>
-                  {{ item.author || "未知作者" }}
-                  <b v-if="isPublisherMusicFavorite(item)">已收藏</b>
+                  {{ item.author || ut('k_9c5bde2a9e6b') }}
+                  <b v-if="isPublisherMusicFavorite(item)">{{ ut('k_2d2cdabf29b8') }}</b>
                 </small>
               </span>
               <CheckCircle2
@@ -4960,7 +4951,7 @@ onBeforeUnmount(() => {
             <button
               class="publisher-music-icon-button"
               type="button"
-              :title="publisherMusicPlayingId === String(item.id) ? '暂停' : '播放'"
+              :title="publisherMusicPlayingId === String(item.id) ? ut('k_130448bce675') : ut('k_21925350deba')"
               @click="togglePublisherMusicPlayback(item)"
             >
               <Pause
@@ -4975,23 +4966,23 @@ onBeforeUnmount(() => {
           v-if="publisherSelector === 'music' && !publisherMusicItems.length"
           class="publisher-picker-empty"
         >
-          输入关键词后按回车搜索音乐。
+          {{ ut('k_3142ffff3505') }}
         </div>
         </div>
         <footer class="vg-dialog__foot">
           <div v-if="publisherSelector === 'product' && (publisherProducts.length || publisherProductsTotal)" class="pub-selector-pager">
             <span>
-              <template v-if="publisherProductsTotal !== undefined">共 {{ publisherProductsTotal }} 个商品</template>
-              <template v-else>当前页 {{ publisherProducts.length }} 个商品</template>
+              <template v-if="publisherProductsTotal !== undefined">{{ ut('k_4cc145ccf4ad', [publisherProductsTotal]) }}</template>
+              <template v-else>{{ ut('k_df65839355da', [publisherProducts.length]) }}</template>
             </span>
             <div class="vg-pager__group">
-              <button class="vg-pg" type="button" aria-label="上一页" :disabled="publisherProductsLoading || publisherProductsPage <= 1" @click="changePublisherProductsPage(publisherProductsPage - 1)"><ChevronLeft :size="14" /></button>
+              <button class="vg-pg" type="button" :aria-label="ut('k_b41561d80765')" :disabled="publisherProductsLoading || publisherProductsPage <= 1" @click="changePublisherProductsPage(publisherProductsPage - 1)"><ChevronLeft :size="14" /></button>
               <span class="pub-picker-page">{{ publisherProductsPage }}<template v-if="publisherProductsPageCount"> / {{ publisherProductsPageCount }}</template></span>
-              <button class="vg-pg" type="button" aria-label="下一页" :disabled="publisherProductsLoading || !publisherProductsNextPageToken" @click="changePublisherProductsPage(publisherProductsPage + 1)"><ChevronRight :size="14" /></button>
+              <button class="vg-pg" type="button" :aria-label="ut('k_67a246a344ae')" :disabled="publisherProductsLoading || !publisherProductsNextPageToken" @click="changePublisherProductsPage(publisherProductsPage + 1)"><ChevronRight :size="14" /></button>
             </div>
           </div>
           <div class="vg-dialog__foot-actions">
-            <button class="vg-btn" type="button" @click="publisherSelector = ''">关闭</button>
+            <button class="vg-btn" type="button" @click="publisherSelector = ''">{{ ut('k_6c14bd7f6f9e') }}</button>
           </div>
         </footer>
       </section>
@@ -5006,14 +4997,14 @@ onBeforeUnmount(() => {
           <div class="vg-dialog__title">
             <span class="vg-dialog__title-icon"><FolderOpen /></span>
             <div>
-              <h2 id="publisher-picker-title">从素材库选择视频</h2>
-              <p>仅显示未发布视频，可按来源和商品筛选。</p>
+              <h2 id="publisher-picker-title">{{ ut('k_c3f59e7efdf6') }}</h2>
+              <p>{{ ut('k_3df5812e88a3') }}</p>
             </div>
           </div>
-          <button class="vg-icon-btn" type="button" aria-label="关闭" @click="publisherPickerOpen = false"><X :size="20" /></button>
+          <button class="vg-icon-btn" type="button" :aria-label="ut('k_6c14bd7f6f9e')" @click="publisherPickerOpen = false"><X :size="20" /></button>
         </header>
         <div class="pub-picker-toolbar">
-          <div class="vg-seg vg-seg--sm" role="tablist" aria-label="视频来源">
+          <div class="vg-seg vg-seg--sm" role="tablist" :aria-label="ut('k_9de085073a27')">
             <button
               v-for="tab in publisherPickerSourceTabs"
               :key="tab.key"
@@ -5028,12 +5019,12 @@ onBeforeUnmount(() => {
             </button>
           </div>
           <div class="pub-picker-product">
-            <span>商品</span>
+            <span>{{ ut('k_004922066efd') }}</span>
             <UiModelSelect
               :model-value="publisherPickerProduct"
               :items="publisherPickerProductOptions"
               searchable
-              search-placeholder="搜索商品编号或名称"
+              :search-placeholder="ut('k_1bf725dfd7f4')"
               @update:model-value="(id: string) => { choosePublisherVideoProduct(id); publisherPickerPage = 1; }"
             />
           </div>
@@ -5043,10 +5034,10 @@ onBeforeUnmount(() => {
             <div class="pub-picker-list__head">
               <label class="pub-picker-check">
                 <input type="checkbox" :checked="publisherPickerPageAllSelected" @change="togglePublisherPickerPage" />
-                <span>全选本页</span>
+                <span>{{ ut('k_b82f2ebbd900') }}</span>
               </label>
-              <span>视频</span>
-              <span class="pub-picker-list__time">创建时间</span>
+              <span>{{ ut('k_fa4e33b69853') }}</span>
+              <span class="pub-picker-list__time">{{ ut('k_84e3802f60a7') }}</span>
             </div>
             <button
               v-for="item in publisherPagedSourceItems"
@@ -5066,7 +5057,7 @@ onBeforeUnmount(() => {
                 <Film v-else :size="16" />
               </span>
               <span class="pub-picker-row__text">
-                <strong>{{ item.title || "未关联商品" }}</strong>
+                <strong>{{ item.title || ut('k_7673061b64e6') }}</strong>
                 <small :title="item.filePath">{{ fileName(item.filePath) }}</small>
               </span>
               <span class="pub-picker-list__time">{{ formatTime(item.createdAt) }}</span>
@@ -5077,23 +5068,23 @@ onBeforeUnmount(() => {
               <LoaderCircle v-if="publisherPickerLoading" :size="24" class="animate-spin" />
               <Film v-else :size="24" />
             </span>
-            <h3>{{ publisherPickerLoading ? "正在读取素材库…" : "没有符合条件的未发布视频" }}</h3>
-            <p v-if="!publisherPickerLoading">换一个来源或商品试试。</p>
+            <h3>{{ publisherPickerLoading ? ut('k_83db571e00fe') : ut('k_2eac072cb62f') }}</h3>
+            <p v-if="!publisherPickerLoading">{{ ut('k_babb99f846f0') }}</p>
           </div>
         </div>
         <footer class="vg-dialog__foot">
           <div class="pub-picker-foot-info">
-            <span>共 {{ publisherFilteredSourceItems.length }} 个视频<template v-if="publisherPickerSelected.length"> · 已选 <b>{{ publisherPickerSelected.length }}</b> 个</template></span>
+            <span>{{ ut('k_b46615a1f4f5', [publisherFilteredSourceItems.length]) }}<template v-if="publisherPickerSelected.length"> {{ ut('k_74c0d370a229') }} <b>{{ publisherPickerSelected.length }}</b> {{ ut('k_f7b2a6ee68ec') }}</template></span>
             <div v-if="publisherPickerPageCount > 1" class="vg-pager__group">
-              <button class="vg-pg" type="button" aria-label="上一页" :disabled="publisherPickerPage <= 1" @click="publisherPickerPage--"><ChevronLeft :size="14" /></button>
+              <button class="vg-pg" type="button" :aria-label="ut('k_b41561d80765')" :disabled="publisherPickerPage <= 1" @click="publisherPickerPage--"><ChevronLeft :size="14" /></button>
               <span class="pub-picker-page">{{ publisherPickerPage }} / {{ publisherPickerPageCount }}</span>
-              <button class="vg-pg" type="button" aria-label="下一页" :disabled="publisherPickerPage >= publisherPickerPageCount" @click="publisherPickerPage++"><ChevronRight :size="14" /></button>
+              <button class="vg-pg" type="button" :aria-label="ut('k_67a246a344ae')" :disabled="publisherPickerPage >= publisherPickerPageCount" @click="publisherPickerPage++"><ChevronRight :size="14" /></button>
             </div>
           </div>
           <div class="vg-dialog__foot-actions">
-            <button class="vg-btn" type="button" @click="publisherPickerOpen = false">取消</button>
+            <button class="vg-btn" type="button" @click="publisherPickerOpen = false">{{ ut('k_4d0b4688c787') }}</button>
             <button class="vg-btn vg-btn--primary" type="button" :disabled="!publisherPickerSelected.length" @click="confirmPublisherPicker">
-              <Send :size="16" />加入发布队列{{ publisherPickerSelected.length ? `（${publisherPickerSelected.length}）` : "" }}
+              <Send :size="16" />{{ ut('k_7b4482514398', [publisherPickerSelected.length ? `（${publisherPickerSelected.length}）` : ""]) }}
             </button>
           </div>
         </footer>
@@ -5112,7 +5103,7 @@ onBeforeUnmount(() => {
             </div>
             <div class="ts-block__tools">
               <button class="vg-btn vg-btn--sm" type="button" data-testid="tiktok-pick-reference" @click="pickReferenceImages"><ImagePlus :size="14" />{{ tr("autoUi.k_f961c4d8b29f") }}</button>
-              <button class="vg-btn vg-btn--sm" type="button" @click="pickReferenceImagesFromAssetLibrary"><FolderOpen :size="14" />从素材库选图</button>
+              <button class="vg-btn vg-btn--sm" type="button" @click="pickReferenceImagesFromAssetLibrary"><FolderOpen :size="14" />{{ ut('k_90b43791ce13') }}</button>
               <button class="vg-btn vg-btn--sm" type="button" @click="openMaterialPicker"><LayoutGrid :size="14" />{{ tr("autoUi.k_f94d4eba3cbe") }}<em class="ts-btn-count">{{ materials.length }}</em></button>
             </div>
           </header>
@@ -5132,19 +5123,19 @@ onBeforeUnmount(() => {
             <span class="ts-dropzone__icon"><ImagePlus :size="22" /></span>
             <span class="ts-dropzone__copy">
               <strong>{{ tr("autoUi.k_f961c4d8b29f") }}</strong>
-              <small>{{ tr("autoUi.k_4b7af20133a5") }} · 也可以从素材库或换景图中选择</small>
+              <small>{{ ut('k_cc4acd86928c', [tr("autoUi.k_4b7af20133a5")]) }}</small>
             </span>
           </button>
           <footer v-if="referenceImagePaths.length" class="ts-block__foot">
             <span>{{ referenceImagePaths.length }} {{ tr("autoUi.k_279cc8e03fe0") }}</span>
-            <button type="button" class="ts-link" @click="referenceImagePaths = []"><Trash2 :size="12" />清空</button>
+            <button type="button" class="ts-link" @click="referenceImagePaths = []"><Trash2 :size="12" />{{ ut('k_84fcd70d4280') }}</button>
           </footer>
         </article>
 
         <!-- generation settings -->
         <article class="ts-card ts-block">
           <header class="ts-block__head">
-            <div class="ts-block__title"><h2>生成设置</h2><p>{{ tr("autoUi.k_e6f568ddd540") }}</p></div>
+            <div class="ts-block__title"><h2>{{ ut('k_2baf02a01ee8') }}</h2><p>{{ tr("autoUi.k_e6f568ddd540") }}</p></div>
           </header>
           <div class="ts-form">
             <div class="ts-form__row">
@@ -5170,10 +5161,10 @@ onBeforeUnmount(() => {
               <div v-if="styleReference" class="ts-form__control">
                 <button class="ts-product" type="button" @click="styleProductPickerOpen = true">
                   <span class="ts-product__thumb"><Package :size="16" /></span>
-                  <span class="ts-product__name" :class="{ 'is-empty': !styleProductIds.length }">{{ styleProductIds.length ? `已选 ${styleProductIds.length} 个商品` : "选择商品（可多选）" }}</span>
+                  <span class="ts-product__name" :class="{ 'is-empty': !styleProductIds.length }">{{ styleProductIds.length ? ut('k_eac420b43dbc', [styleProductIds.length]) : ut('k_9d148e2ce0e3') }}</span>
                   <ChevronDown :size="15" />
                 </button>
-                <small class="ts-form__hint">每个商品生成一条同款视频</small>
+                <small class="ts-form__hint">{{ ut('k_fa29ffbe12b3') }}</small>
               </div>
               <div v-else class="ts-form__control">
                 <button class="ts-product" type="button" @click="productPickerOpen = true">
@@ -5193,8 +5184,8 @@ onBeforeUnmount(() => {
         <div class="ts-actionbar">
           <div class="ts-actionbar__summary">
             <template v-if="styleReference">
-              <span class="is-ok"><Check :size="13" />同款参考视频</span>
-              <span :class="{ 'is-ok': styleProductIds.length }"><Check v-if="styleProductIds.length" :size="13" /><i v-else />商品 {{ styleProductIds.length }}</span>
+              <span class="is-ok"><Check :size="13" />{{ ut('k_f3ec0310a29e') }}</span>
+              <span :class="{ 'is-ok': styleProductIds.length }"><Check v-if="styleProductIds.length" :size="13" /><i v-else />{{ ut('k_9fccd6defd22', [styleProductIds.length]) }}</span>
             </template>
             <template v-else>
             <span :class="{ 'is-ok': referenceImagePaths.length }"><Check v-if="referenceImagePaths.length" :size="13" /><i v-else />{{ tr("autoUi.k_2132324c5c89") }} {{ referenceImagePaths.length }}</span>
@@ -5210,7 +5201,7 @@ onBeforeUnmount(() => {
             @click="createTasks"
           >
             <LoaderCircle v-if="creating" :size="16" class="vg-spin" /><Sparkles v-else :size="16" />
-            {{ creating ? tr("autoUi.k_14b16d7121c1") : styleReference ? `生成 ${styleProductIds.length} 条同款视频` : tr("autoUi.k_dbb37b794ab3", { p0: referenceImagePaths.length }) }}
+            {{ creating ? tr("autoUi.k_14b16d7121c1") : styleReference ? ut('k_c21e5e25db9a', [styleProductIds.length]) : tr("autoUi.k_dbb37b794ab3", { p0: referenceImagePaths.length }) }}
           </button>
         </div>
       </div>
@@ -5337,7 +5328,7 @@ onBeforeUnmount(() => {
                 <span class="ts-mark">{{ tr("autoUi.k_5149ae9c3017") }}</span>
                 <span v-if="shot.subtitleVideoPath" class="ts-mark">{{ tr("autoUi.k_83e422384f7f") }}</span>
                 <span v-if="shot.exportedAt" class="ts-mark ts-mark--ok exported-badge" :title="formatTime(shot.exportedAt)"><Download :size="11" />{{ tr("autoUi.k_d3eaaf60ed1c") }}</span>
-                <span v-if="publishedShotMap.has(shot.shotId)" class="ts-mark ts-mark--ok">已发布 · {{ formatTime(publishedShotMap.get(shot.shotId).updatedAt) }}</span>
+                <span v-if="publishedShotMap.has(shot.shotId)" class="ts-mark ts-mark--ok">{{ ut('k_4d12b1483aec', [formatTime(publishedShotMap.get(shot.shotId).updatedAt)]) }}</span>
               </div>
               <dl class="ts-item__stats">
                 <div :title="tr('autoUi.k_d0d81b3ff3b0')"><dt>{{ tr("autoUi.k_e2d53a6d3a6a") }}</dt><dd>{{ shot.imageRetryCount || 0 }}/{{ shot.imageRetryLimit ?? 2 }}</dd></div>
@@ -5347,7 +5338,7 @@ onBeforeUnmount(() => {
               <div class="ts-item__meta" :title="shot.referenceImagePath || shot.imagePath"><FileImage :size="12" />{{ fileName(shot.referenceImagePath || shot.imagePath) }}</div>
               <div v-if="shot.lastError" class="ts-item__error" :title="shot.lastError"><AlertTriangle :size="12" /><span>{{ shot.lastError }}</span></div>
               <div v-if="canContinueWithVideo(shot) || canRetryImageOnce(shot) || shot.awaitingStillPick" class="image-retry-decision ts-decision">
-                <button v-if="shot.awaitingStillPick" class="vg-btn vg-btn--sm vg-btn--primary" type="button" @click.stop="stillPickTarget = { task, shot }"><Images :size="13" />挑图</button>
+                <button v-if="shot.awaitingStillPick" class="vg-btn vg-btn--sm vg-btn--primary" type="button" @click.stop="stillPickTarget = { task, shot }"><Images :size="13" />{{ ut('k_919d5fc558d2') }}</button>
                 <button v-if="canRetryImageOnce(shot)" class="vg-btn vg-btn--sm" :title="tr('autoUi.k_031c7e12ddae')" type="button" @click.stop="retryShot(task, shot)"><RefreshCcw :size="13" />{{ tr('autoUi.k_031c7e12ddae') }}</button>
                 <button v-if="canContinueWithVideo(shot)" class="vg-btn vg-btn--sm vg-btn--primary" :title="tr('tiktokCreative.retry.continueWithVideo')" type="button" @click.stop="continueWithVideo(task, shot)"><Play :size="13" />{{ tr('tiktokCreative.retry.continueWithVideoShort') }}</button>
               </div>
@@ -5398,7 +5389,7 @@ onBeforeUnmount(() => {
             <span class="ts-row__time">{{ formatTime(shot.createdAt) }}</span>
             <div class="ts-row__actions">
               <div v-if="canContinueWithVideo(shot) || canRetryImageOnce(shot) || shot.awaitingStillPick" class="image-retry-decision ts-decision">
-                <button v-if="shot.awaitingStillPick" class="vg-btn vg-btn--sm vg-btn--primary" type="button" @click.stop="stillPickTarget = { task, shot }"><Images :size="13" />挑图</button>
+                <button v-if="shot.awaitingStillPick" class="vg-btn vg-btn--sm vg-btn--primary" type="button" @click.stop="stillPickTarget = { task, shot }"><Images :size="13" />{{ ut('k_919d5fc558d2') }}</button>
                 <button v-if="canRetryImageOnce(shot)" class="vg-btn vg-btn--sm" :title="tr('autoUi.k_031c7e12ddae')" type="button" @click.stop="retryShot(task, shot)"><RefreshCcw :size="13" />{{ tr('autoUi.k_031c7e12ddae') }}</button>
                 <button v-if="canContinueWithVideo(shot)" class="vg-btn vg-btn--sm vg-btn--primary" :title="tr('tiktokCreative.retry.continueWithVideo')" type="button" @click.stop="continueWithVideo(task, shot)"><Play :size="13" />{{ tr('tiktokCreative.retry.continueWithVideoShort') }}</button>
               </div>
@@ -5416,8 +5407,8 @@ onBeforeUnmount(() => {
         <footer v-if="pagedItems.length" class="ts-pager">
           <span>{{ libraryPage }} / {{ totalPages }}</span>
           <div>
-            <button class="vg-icon-btn" type="button" :disabled="libraryPage <= 1" @click="libraryPage--"><ChevronLeft :size="16" /></button>
-            <button class="vg-icon-btn" type="button" :disabled="libraryPage >= totalPages" @click="libraryPage++"><ChevronRight :size="16" /></button>
+            <button :title="tr('uiHint.prev')" :aria-label="tr('uiHint.prev')" class="vg-icon-btn" type="button" :disabled="libraryPage <= 1" @click="libraryPage--"><ChevronLeft :size="16" /></button>
+            <button :title="tr('uiHint.next')" :aria-label="tr('uiHint.next')" class="vg-icon-btn" type="button" :disabled="libraryPage >= totalPages" @click="libraryPage++"><ChevronRight :size="16" /></button>
           </div>
         </footer>
       </div>
@@ -5432,9 +5423,9 @@ onBeforeUnmount(() => {
             <p>{{ tr("autoUi.k_630c37504d70") }}</p>
           </div>
           <div class="ts-acct__sum">
-            <span class="ts-state ts-state--ok"><i />{{ accounts.filter((item) => item.enabled && item.state === "ready").length }} 可用</span>
-            <span class="ts-state ts-state--err"><i />{{ accounts.filter((item) => item.enabled && item.state !== "ready").length }} 异常</span>
-            <span class="ts-state"><i />{{ accounts.filter((item) => !item.enabled).length }} 已停用</span>
+            <span class="ts-state ts-state--ok"><i />{{ ut('k_9f6f60a34a58', [accounts.filter((item) => item.enabled && item.state === "ready").length]) }}</span>
+            <span class="ts-state ts-state--err"><i />{{ ut('k_73528af0169e', [accounts.filter((item) => item.enabled && item.state !== "ready").length]) }}</span>
+            <span class="ts-state"><i />{{ ut('k_b538e7315f0f', [accounts.filter((item) => !item.enabled).length]) }}</span>
           </div>
           <button class="vg-icon-btn" type="button" :aria-label="tr('autoUi.k_6c14bd7f6f9e')" @click="accountDialogOpen = false"><X :size="18" /></button>
         </header>
@@ -5503,9 +5494,9 @@ onBeforeUnmount(() => {
             <footer v-if="pagedAccounts.length" class="ts-acct__pager">
               <span>{{ (accountPage - 1) * accountPageSize + 1 }}-{{ Math.min(accountPage * accountPageSize, filteredAccounts.length) }} / {{ filteredAccounts.length }}</span>
               <div class="ts-acct__pages">
-                <button class="vg-icon-btn vg-icon-btn--sm" type="button" :disabled="accountPage <= 1" @click="accountPage -= 1"><ChevronLeft :size="15" /></button>
+                <button :title="tr('uiHint.prev')" :aria-label="tr('uiHint.prev')" class="vg-icon-btn vg-icon-btn--sm" type="button" :disabled="accountPage <= 1" @click="accountPage -= 1"><ChevronLeft :size="15" /></button>
                 <b>{{ accountPage }} / {{ accountPageCount }}</b>
-                <button class="vg-icon-btn vg-icon-btn--sm" type="button" :disabled="accountPage >= accountPageCount" @click="accountPage += 1"><ChevronRight :size="15" /></button>
+                <button :title="tr('uiHint.next')" :aria-label="tr('uiHint.next')" class="vg-icon-btn vg-icon-btn--sm" type="button" :disabled="accountPage >= accountPageCount" @click="accountPage += 1"><ChevronRight :size="15" /></button>
               </div>
               <select v-model.number="accountPageSize" class="vg-input vg-select vg-input--sm ts-acct__size" @change="accountPage = 1"><option :value="8">8 / {{ tr("tiktokCreative.account.page") }}</option><option :value="12">12 / {{ tr("tiktokCreative.account.page") }}</option></select>
             </footer>
@@ -5565,7 +5556,7 @@ onBeforeUnmount(() => {
               <p>{{ tr("tiktokCreative.retry.description") }}</p>
             </div>
           </div>
-          <button class="vg-icon-btn" type="button" aria-label="关闭" :disabled="retrySettingsBusy" @click="retrySettingsOpen = false"><X :size="20" /></button>
+          <button class="vg-icon-btn" type="button" :aria-label="ut('k_6c14bd7f6f9e')" :disabled="retrySettingsBusy" @click="retrySettingsOpen = false"><X :size="20" /></button>
         </header>
         <div class="vg-dialog__body">
         <div class="retry-settings-hero">
@@ -5628,7 +5619,7 @@ onBeforeUnmount(() => {
           <button
             class="vg-icon-btn"
             type="button"
-            aria-label="关闭"
+            :aria-label="ut('k_6c14bd7f6f9e')"
             @click="
               detailTask = null;
               detailShot = null;
@@ -5785,7 +5776,7 @@ onBeforeUnmount(() => {
                 detailShot = null;
               "
             >
-              关闭
+              {{ ut('k_6c14bd7f6f9e') }}
             </button>
           </div>
         </footer>
@@ -5805,7 +5796,7 @@ onBeforeUnmount(() => {
               <p>{{ tr("autoUi.k_6b6454d249df") }}</p>
             </div>
           </div>
-          <button class="vg-icon-btn" type="button" aria-label="关闭" :disabled="regionBusy" @click="closeRegionEditor"><X :size="20" /></button>
+          <button class="vg-icon-btn" type="button" :aria-label="ut('k_6c14bd7f6f9e')" :disabled="regionBusy" @click="closeRegionEditor"><X :size="20" /></button>
         </header>
         <div class="vg-dialog__body region-body">
         <div
@@ -5893,25 +5884,25 @@ onBeforeUnmount(() => {
               <strong>{{ publisherVideoPreview.videoTitle || fileName(publisherVideoPreview.sourceVideoPath) }}</strong>
               <p>{{ publisherStateLabel(publisherVideoPreview.state) }} · {{ formatPublisherSchedule(publisherVideoPreview.scheduleAt) }}</p>
             </div>
-            <button class="live-subtitle-dialog__close" type="button" aria-label="关闭" @click="publisherVideoPreview = null">
+            <button class="live-subtitle-dialog__close" type="button" :aria-label="ut('k_6c14bd7f6f9e')" @click="publisherVideoPreview = null">
               <X class="h-4 w-4" />
             </button>
           </div>
           <div class="video-dialog__info">
-            <div class="video-dialog__info-title">视频信息</div>
-            <div class="video-dialog__info-row"><span>文件名</span><strong>{{ fileName(publisherVideoPreview.sourceVideoPath) }}</strong></div>
-            <div class="video-dialog__info-row"><span>账号</span><strong>{{ publisherAccountName(publisherVideoPreview) }}</strong></div>
-            <div class="video-dialog__info-row"><span>款号</span><strong class="pub-preview__code">{{ publisherPreviewCode || "没认出款号" }}</strong></div>
-            <div class="video-dialog__info-row"><span>已选商品</span><strong>{{ publisherVideoPreview.productTitle || "未选择" }}</strong></div>
-            <div v-if="publisherVideoPreview.description" class="video-dialog__info-row"><span>描述</span><strong>{{ publisherVideoPreview.description }}</strong></div>
+            <div class="video-dialog__info-title">{{ ut('k_2be1fa57c981') }}</div>
+            <div class="video-dialog__info-row"><span>{{ ut('k_1275f6feb703') }}</span><strong>{{ fileName(publisherVideoPreview.sourceVideoPath) }}</strong></div>
+            <div class="video-dialog__info-row"><span>{{ ut('k_901384917949') }}</span><strong>{{ publisherAccountName(publisherVideoPreview) }}</strong></div>
+            <div class="video-dialog__info-row"><span>{{ ut('k_4a99101ff8cb') }}</span><strong class="pub-preview__code">{{ publisherPreviewCode || ut('k_3b6a68577093') }}</strong></div>
+            <div class="video-dialog__info-row"><span>{{ ut('k_6b52ce91c632') }}</span><strong>{{ publisherVideoPreview.productTitle || ut('k_53e2db70167f') }}</strong></div>
+            <div v-if="publisherVideoPreview.description" class="video-dialog__info-row"><span>{{ ut('k_412f54dc38e6') }}</span><strong>{{ publisherVideoPreview.description }}</strong></div>
           </div>
           <div class="pub-preview__links">
             <div class="video-dialog__info-title">
-              这个款在店铺里的商品<span v-if="publisherPreviewLinks.length">{{ publisherPreviewLinks.length }}</span>
+              {{ ut('k_15e459b68b13') }}<span v-if="publisherPreviewLinks.length">{{ publisherPreviewLinks.length }}</span>
             </div>
-            <p v-if="!publisherPreviewCode" class="pub-preview__hint">标题或文件名里没有款号，可以在列表里点「选择商品」手动选。</p>
-            <p v-else-if="publisherPreviewLinksLoading" class="pub-preview__hint"><LoaderCircle :size="13" class="animate-spin" />正在查找…</p>
-            <p v-else-if="!publisherPreviewLinks.length" class="pub-preview__hint">店铺里还没有款号 {{ publisherPreviewCode }} 的商品，请在列表里点「选择商品」手动选。</p>
+            <p v-if="!publisherPreviewCode" class="pub-preview__hint">{{ ut('k_8a5129cd41ea') }}</p>
+            <p v-else-if="publisherPreviewLinksLoading" class="pub-preview__hint"><LoaderCircle :size="13" class="animate-spin" />{{ ut('k_5e04ab714544') }}</p>
+            <p v-else-if="!publisherPreviewLinks.length" class="pub-preview__hint">{{ ut('k_e42a239d23c1', [publisherPreviewCode]) }}</p>
             <ul v-else>
               <li
                 v-for="link in publisherPreviewLinks"
@@ -5923,11 +5914,11 @@ onBeforeUnmount(() => {
                 <div class="pub-preview__link-meta">
                   <strong :title="link.title">{{ link.title }}</strong>
                   <small>
-                    {{ link.shopName }} · 库存 {{ link.stock }}<template v-if="link.shared"> · 含其他款</template>
+                    {{ ut('k_e37a09adaae3', [link.shopName, link.stock]) }}<template v-if="link.shared"> {{ ut('k_d3ca371ab415') }}</template>
                   </small>
-                  <button type="button" class="pub-preview__id" :title="`复制商品 ID ${link.productId}`" @click="copyPublisherProductId(link.productId)">ID {{ link.productId }}</button>
+                  <button type="button" class="pub-preview__id" :title="ut('k_fa6631aee86e', [link.productId])" @click="copyPublisherProductId(link.productId)">ID {{ link.productId }}</button>
                 </div>
-                <span v-if="link.productId === publisherVideoPreview.productId" class="pub-preview__current"><Check :size="13" />已选</span>
+                <span v-if="link.productId === publisherVideoPreview.productId" class="pub-preview__current"><Check :size="13" />{{ ut('k_f24ddc2bef8f') }}</span>
                 <button
                   v-else-if="publisherVideoPreview.state !== 'published'"
                   type="button"
@@ -5935,7 +5926,7 @@ onBeforeUnmount(() => {
                   :disabled="Boolean(publisherPreviewLinkBusy)"
                   @click="usePublisherPreviewLink(link)"
                 >
-                  <LoaderCircle v-if="publisherPreviewLinkBusy === link.productId" :size="13" class="animate-spin" />用这个
+                  <LoaderCircle v-if="publisherPreviewLinkBusy === link.productId" :size="13" class="animate-spin" />{{ ut('k_fdbb5f28e5d3') }}
                 </button>
               </li>
             </ul>
@@ -5947,9 +5938,9 @@ onBeforeUnmount(() => {
               type="button"
               @click="focusPublisherRow(publisherVideoPreview); publisherVideoPreview = null"
             >
-              <Pencil class="h-4 w-4" />编辑
+              <Pencil class="h-4 w-4" />{{ ut('k_a7f814c0a40d') }}
             </button>
-            <button class="primary-button" type="button" @click="publisherVideoPreview = null">关闭</button>
+            <button class="primary-button" type="button" @click="publisherVideoPreview = null">{{ ut('k_6c14bd7f6f9e') }}</button>
           </div>
         </aside>
       </div>
@@ -6058,7 +6049,7 @@ onBeforeUnmount(() => {
               <p>{{ tr("autoUi.k_3877e6a6b5e2") }}</p>
             </div>
           </div>
-          <button class="vg-icon-btn" type="button" aria-label="关闭" :disabled="deleteBusy" @click="deleteTarget = null"><X :size="20" /></button>
+          <button class="vg-icon-btn" type="button" :aria-label="ut('k_6c14bd7f6f9e')" :disabled="deleteBusy" @click="deleteTarget = null"><X :size="20" /></button>
         </header>
         <div class="vg-dialog__body">
           <div class="shot-delete-summary">
@@ -6113,7 +6104,7 @@ onBeforeUnmount(() => {
     <StillPickDialog
       v-if="stillPickTarget && stillPickSource"
       :item-id="`${stillPickTarget.task.id}-${stillPickTarget.shot.shotId}`"
-      :title="`镜头 ${stillPickTarget.shot.shotIndex + 1}`"
+      :title="ut('k_24f7d6982256', [stillPickTarget.shot.shotIndex + 1])"
       :preview-src="previewSrc"
       :source="stillPickSource"
       @close="stillPickTarget = null"
@@ -6134,7 +6125,7 @@ onBeforeUnmount(() => {
     v-if="activeTab === 'publish' && publisherEditId"
     class="publisher-edit-dock"
   >
-    <div class="publisher-edit-dock__title">正在编辑</div>
+    <div class="publisher-edit-dock__title">{{ ut('k_77b8792754d8') }}</div>
     <div class="publisher-edit-dock__file">
       {{
         fileName(
@@ -6144,9 +6135,9 @@ onBeforeUnmount(() => {
       }}
     </div>
     <button class="primary-button" type="button" @click="applyPublisherEdit">
-      保存修改</button
+      {{ ut('k_60b4ae9082a3') }}</button
     ><button class="ghost-button" type="button" @click="publisherEditId = ''">
-      取消
+      {{ ut('k_4d0b4688c787') }}
     </button>
     </section>
     <div
@@ -6159,27 +6150,27 @@ onBeforeUnmount(() => {
           <div class="vg-dialog__title">
             <span class="vg-dialog__title-icon"><Send /></span>
             <div>
-              <h2 id="publisher-confirm-title">确认提交发布？</h2>
-              <p>提交后，已接受的任务会从待发布列表中移除。</p>
+              <h2 id="publisher-confirm-title">{{ ut('k_6c028cedef06') }}</h2>
+              <p>{{ ut('k_f30b91f76a19') }}</p>
             </div>
           </div>
-          <button class="vg-icon-btn" type="button" aria-label="关闭" @click="cancelPublisherConfirm"><X :size="20" /></button>
+          <button class="vg-icon-btn" type="button" :aria-label="ut('k_6c14bd7f6f9e')" @click="cancelPublisherConfirm"><X :size="20" /></button>
         </header>
         <div class="vg-dialog__body">
           <div class="publisher-confirm-modal__summary">
-            <span>本次提交</span>
-            <strong>{{ publisherConfirmCount }}<small>个视频</small></strong>
+            <span>{{ ut('k_855bcb049be0') }}</span>
+            <strong>{{ publisherConfirmCount }}<small>{{ ut('k_a986d70d28ad') }}</small></strong>
           </div>
           <div class="publisher-confirm-modal__notice">
             <Clock3 class="h-4 w-4" />
-            <span>排期任务也会立即标记为已发布，实际发布时间以 TikTok 设置为准。</span>
+            <span>{{ ut('k_27a32ae292f5') }}</span>
           </div>
         </div>
         <footer class="vg-dialog__foot">
           <div class="vg-dialog__foot-actions">
-            <button class="vg-btn" type="button" @click="cancelPublisherConfirm">返回检查</button>
+            <button class="vg-btn" type="button" @click="cancelPublisherConfirm">{{ ut('k_5afb076edc2d') }}</button>
             <button class="vg-btn vg-btn--primary" type="button" @click="confirmPublisherSubmit">
-              <Send :size="16" />确认提交
+              <Send :size="16" />{{ ut('k_13bf67032d4c') }}
             </button>
           </div>
         </footer>
@@ -6195,11 +6186,11 @@ onBeforeUnmount(() => {
           <div class="vg-dialog__title">
             <span class="vg-dialog__title-icon pub-dialog__icon--danger"><Trash2 /></span>
             <div>
-              <h2 id="publisher-delete-title">删除这条发布任务？</h2>
-              <p>只从发布列表里移除，原视频文件会保留。删除后无法撤销。</p>
+              <h2 id="publisher-delete-title">{{ ut('k_b08530de2d93') }}</h2>
+              <p>{{ ut('k_665be110cfa3') }}</p>
             </div>
           </div>
-          <button class="vg-icon-btn" type="button" aria-label="关闭" @click="cancelPublisherDelete"><X :size="20" /></button>
+          <button class="vg-icon-btn" type="button" :aria-label="ut('k_6c14bd7f6f9e')" @click="cancelPublisherDelete"><X :size="20" /></button>
         </header>
         <div class="vg-dialog__body">
           <div class="publisher-delete-modal__file">
@@ -6210,9 +6201,9 @@ onBeforeUnmount(() => {
         </div>
         <footer class="vg-dialog__foot">
           <div class="vg-dialog__foot-actions">
-            <button class="vg-btn" type="button" @click="cancelPublisherDelete">取消</button>
+            <button class="vg-btn" type="button" @click="cancelPublisherDelete">{{ ut('k_4d0b4688c787') }}</button>
             <button class="vg-btn pub-dialog__danger" type="button" @click="confirmPublisherDelete">
-              <Trash2 :size="16" />删除
+              <Trash2 :size="16" />{{ ut('k_3755f56f2f83') }}
             </button>
           </div>
         </footer>
@@ -6258,20 +6249,20 @@ onBeforeUnmount(() => {
               <p>{{ fileName(publisherStatusDetail.sourceVideoPath) }}</p>
             </div>
           </div>
-          <button class="vg-icon-btn" type="button" aria-label="关闭状态详情" title="关闭" @click="closePublisherStatusDetail"><X :size="20" /></button>
+          <button class="vg-icon-btn" type="button" :aria-label="ut('k_974f4b9d207e')" :title="ut('k_6c14bd7f6f9e')" @click="closePublisherStatusDetail"><X :size="20" /></button>
         </header>
         <div class="vg-dialog__body">
           <dl class="publisher-status-modal__details">
             <div>
-              <dt>发布时间</dt>
+              <dt>{{ ut('k_b410c24122e9') }}</dt>
               <dd>{{ formatPublisherSchedule(publisherStatusDetail.scheduleAt) }}</dd>
             </div>
             <div v-if="publisherStatusDetail.remoteJobId">
-              <dt>远端任务</dt>
+              <dt>{{ ut('k_aedf0f24de03') }}</dt>
               <dd>{{ publisherStatusDetail.remoteJobId }}</dd>
             </div>
             <div v-if="publisherStatusDetail.connectionUid">
-              <dt>发布账号</dt>
+              <dt>{{ ut('k_f6afab4f2d29') }}</dt>
               <dd>{{ publisherStatusDetail.connectionUid }}</dd>
             </div>
           </dl>
@@ -6285,7 +6276,7 @@ onBeforeUnmount(() => {
         </div>
         <footer class="vg-dialog__foot">
           <div class="vg-dialog__foot-actions">
-            <button class="vg-btn vg-btn--primary" type="button" @click="closePublisherStatusDetail">关闭</button>
+            <button class="vg-btn vg-btn--primary" type="button" @click="closePublisherStatusDetail">{{ ut('k_6c14bd7f6f9e') }}</button>
           </div>
         </footer>
       </section>

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { ut } from '@/lib/uiText'
+import { askConfirm, askText } from '@/lib/askUser'
 import { thumbnailUrl } from '@/lib/localMedia'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
@@ -681,7 +683,7 @@ async function copyText(text: string, successMessage: string) {
       return
     }
   } catch {}
-  const ok = window.prompt('请复制以下内容', value)
+  const ok = await askText(ut('k_5120a5920064'), value)
   if (ok !== null) {
     message.value = successMessage
   }
@@ -690,7 +692,7 @@ async function copyText(text: string, successMessage: string) {
 async function openModelImage(item: ModelIdentityLibraryItem) {
   const path = primaryMediaPath(item)
   if (!path) {
-    message.value = '当前模特没有可打开的封面图'
+    message.value = ut('k_a93761bea613')
     return
   }
   await window.api.shell.openPath(path)
@@ -699,7 +701,7 @@ async function openModelImage(item: ModelIdentityLibraryItem) {
 async function revealModelImage(item: ModelIdentityLibraryItem) {
   const path = primaryMediaPath(item)
   if (!path) {
-    message.value = '当前模特没有可定位的封面图'
+    message.value = ut('k_decf759261ee')
     return
   }
   await window.api.shell.showItemInFolder(path)
@@ -712,10 +714,10 @@ async function renameModel(item: ModelIdentityLibraryItem) {
     dialogBusy.value = true
     await window.api.clone.renameModelIdentity({ id: item.id, name })
     await refreshLibrary()
-    message.value = '模特名称已更新'
+    message.value = ut('k_2d6863962886')
     closeDialog()
   } catch (e: any) {
-    message.value = `重命名失败：${String(e?.message ?? e)}`
+    message.value = ut('k_9910887469a0', [String(e?.message ?? e)])
   } finally {
     dialogBusy.value = false
   }
@@ -728,10 +730,10 @@ async function deleteModel(item: ModelIdentityLibraryItem) {
     if (selectedId.value === item.id) selectedId.value = ''
     selectedIds.value = selectedIds.value.filter((id) => id !== item.id)
     await refreshLibrary()
-    message.value = '模特已删除'
+    message.value = ut('k_4771aaeda619')
     closeDialog()
   } catch (e: any) {
-    message.value = `删除失败：${String(e?.message ?? e)}`
+    message.value = ut('k_9eaf584157d5', [String(e?.message ?? e)])
   } finally {
     dialogBusy.value = false
   }
@@ -740,11 +742,11 @@ async function deleteModel(item: ModelIdentityLibraryItem) {
 async function deleteModelsBatch() {
   if (dialogBusy.value) return
   if (!selectedModels.value.length) {
-    message.value = '请先选择要删除的模特'
+    message.value = ut('k_8c75c19bb2c7')
     return
   }
   const total = selectedModels.value.length
-  const ok = window.confirm(`确认批量删除已选的 ${total} 个模特吗？这会删除角色库记录和素材目录，但不会删除历史项目产物。`)
+  const ok = await askConfirm(ut('k_211da997739e', [total]), { danger: true })
   if (!ok) return
   dialogBusy.value = true
   try {
@@ -755,9 +757,9 @@ async function deleteModelsBatch() {
     }
     selectedIds.value = []
     await refreshLibrary()
-    message.value = `已批量删除 ${total} 个模特`
+    message.value = ut('k_5a39cba79d3c', [total])
   } catch (e: any) {
-    message.value = `批量删除失败：${String(e?.message ?? e)}`
+    message.value = ut('k_65fd6239819d', [String(e?.message ?? e)])
   } finally {
     dialogBusy.value = false
   }
@@ -767,7 +769,7 @@ async function assignModelToProject(item: ModelIdentityLibraryItem) {
   closeActionMenu()
   const targetProjectId = projects.value[0]?.id
   if (!targetProjectId) {
-    message.value = '请先选择来源项目'
+    message.value = ut('k_10822f3133f4')
     return
   }
   try {
@@ -775,9 +777,9 @@ async function assignModelToProject(item: ModelIdentityLibraryItem) {
       cloneProjectId: targetProjectId,
       identityId: item.id,
     })
-    message.value = '已绑定到当前复刻项目'
+    message.value = ut('k_4236964a25d2')
   } catch (e: any) {
-    message.value = `绑定失败：${String(e?.message ?? e)}`
+    message.value = ut('k_7076583ae231', [String(e?.message ?? e)])
   }
 }
 
@@ -910,12 +912,12 @@ async function refreshModelTasks() {
 
 async function createModelTask(options?: { selectAsActive?: boolean }) {
   const created = await window.api.clone.createModelTask({
-    title: '模特生成任务',
-    description: '用于桌面端模特生成的独立任务',
+    title: ut('k_a1f714195e38'),
+    description: ut('k_ac13f3d1bb4c'),
     productType: productType.value,
   })
   const nextTaskId = String((created as any)?.id || '').trim()
-  if (!nextTaskId) throw new Error('自动创建模特任务失败')
+  if (!nextTaskId) throw new Error(ut('k_a6db20460d5c'))
   if (options?.selectAsActive !== false) {
     modelTaskId.value = nextTaskId
   }
@@ -929,7 +931,7 @@ async function pickModelReferenceImage() {
     | ((input: { title: string; multiple: boolean; filters: Array<{ name: string; extensions: string[] }> }) => Promise<string[]>)
     | undefined
   const files = await (pickFilesOverride ?? window.api.pickFiles)({
-    title: '选择参考模特图',
+    title: ut('k_50de8ed99cb0'),
     filters: [{ name: 'Image', extensions: ['jpg', 'jpeg', 'png', 'webp'] }],
     multiple: false,
   })
@@ -939,21 +941,21 @@ async function pickModelReferenceImage() {
 
 async function generateModel() {
   if (!hasModelReferenceInput.value) {
-    message.value = '请先上传一张参考模特图'
+    message.value = ut('k_3226a4f02cbe')
     return
   }
   if (!imageProviderReady.value) {
     message.value =
       imageProviderPrimary.value === 'kling'
-        ? '请先配置 AtlasCloud API Key'
+        ? ut('k_a533f777de22')
         : imageProviderPrimary.value === 'grsai'
-          ? '请先配置 GRS.AI API Key'
+          ? ut('k_3c35df22e7e6')
           : imageProviderPrimary.value === 'apifox_hub'
-            ? '请先配置图片平台的 API Key'
-            : '请先配置 OpenAI API Key'
+            ? ut('k_c51c9106d3f5')
+            : ut('k_e75142cfb06f')
     return
   }
-  message.value = '正在准备生成模特...'
+  message.value = ut('k_ce4df510e13b')
   busy.value = true
   let pollTimer: ReturnType<typeof setInterval> | undefined
   try {
@@ -994,10 +996,10 @@ async function generateModel() {
     createPanelOpen.value = false
     modelProfileOptions.value = getRecommendedModelProfileOptions('general')
     modelReferenceImages.value = []
-    message.value = '新模特已加入全局模特库'
+    message.value = ut('k_8c31a6fcc84d')
   } catch (e: any) {
     console.error('[model-library] generateModel failed', e)
-    message.value = `生成失败：${String(e?.message ?? e)}`
+    message.value = ut('k_7191485c8c81', [String(e?.message ?? e)])
   } finally {
     if (pollTimer) clearInterval(pollTimer)
     busy.value = false
@@ -1011,21 +1013,21 @@ async function generateModelsBatch() {
     return
   }
   if (!hasModelReferenceInput.value) {
-    message.value = '请先上传一张参考模特图'
+    message.value = ut('k_3226a4f02cbe')
     return
   }
   if (!imageProviderReady.value) {
     message.value =
       imageProviderPrimary.value === 'kling'
-        ? '请先配置 AtlasCloud API Key'
+        ? ut('k_a533f777de22')
         : imageProviderPrimary.value === 'grsai'
-          ? '请先配置 GRS.AI API Key'
+          ? ut('k_3c35df22e7e6')
           : imageProviderPrimary.value === 'apifox_hub'
-            ? '请先配置图片平台的 API Key'
-            : '请先配置 OpenAI API Key'
+            ? ut('k_c51c9106d3f5')
+            : ut('k_e75142cfb06f')
     return
   }
-  message.value = `正在批量生成 ${total} 个模特...`
+  message.value = ut('k_3c013eb0164d', [total])
   busy.value = true
   let pollTimer: ReturnType<typeof setInterval> | undefined
   try {
@@ -1079,7 +1081,7 @@ async function generateModelsBatch() {
     message.value = `批量生成完成：成功 ${successCount} 个${failedCount ? `，失败 ${failedCount} 个` : ''}`
   } catch (e: any) {
     console.error('[model-library] generateModelsBatch failed', e)
-    message.value = `批量生成失败：${String(e?.message ?? e)}`
+    message.value = ut('k_48470164fe0b', [String(e?.message ?? e)])
   } finally {
     if (pollTimer) clearInterval(pollTimer)
     busy.value = false
@@ -1103,7 +1105,7 @@ async function previewModelPrompt() {
         modelReferenceImagePaths: plainReferenceImagePaths,
       })
       promptPreview.value = (result as ModelPromptPreview) || null
-      message.value = '已生成当前创建模特的提示词预览'
+      message.value = ut('k_57169048543f')
       return
     }
     promptPreview.value = buildLocalModelPromptPreview({
@@ -1113,11 +1115,11 @@ async function previewModelPrompt() {
       productReferenceImagePaths: [],
       modelReferenceImagePaths: plainReferenceImagePaths,
     })
-    message.value = '已使用本地兜底生成提示词预览，重启桌面端后会切换为主进程真实预览'
+    message.value = ut('k_8c7521250c34')
     return
   } catch (e: any) {
     console.error('[model-library] previewModelPrompt failed', e)
-    message.value = `提示词预览失败：${String(e?.message ?? e)}`
+    message.value = ut('k_c83db6863215', [String(e?.message ?? e)])
   } finally {
     promptPreviewBusy.value = false
   }
@@ -1224,8 +1226,8 @@ watch([activeTab, statusFilter, search], () => {
             {{ allCurrentPageSelected ? t('modelLibrary.unselectPage') : t('modelLibrary.selectPage') }}
           </button>
           <div class="ml-view">
-            <button type="button" class="ml-view__btn" :class="{ 'is-active': viewMode === 'grid' }" @click="viewMode = 'grid'"><Grid2x2 :size="15" /></button>
-            <button type="button" class="ml-view__btn" :class="{ 'is-active': viewMode === 'list' }" @click="viewMode = 'list'"><LayoutList :size="15" /></button>
+            <button :title="t('uiHint.grid')" :aria-label="t('uiHint.grid')" type="button" class="ml-view__btn" :class="{ 'is-active': viewMode === 'grid' }" @click="viewMode = 'grid'"><Grid2x2 :size="15" /></button>
+            <button :title="t('uiHint.list')" :aria-label="t('uiHint.list')" type="button" class="ml-view__btn" :class="{ 'is-active': viewMode === 'list' }" @click="viewMode = 'list'"><LayoutList :size="15" /></button>
           </div>
         </div>
 
@@ -1259,7 +1261,7 @@ watch([activeTab, statusFilter, search], () => {
               </div>
               <span v-if="viewMode === 'list'" class="ml-card__date vg-num">{{ relativeDate(item.updatedAt || item.createdAt) }}</span>
               <div class="vg-menu-wrap">
-                <button type="button" class="vg-icon-btn vg-icon-btn--sm" @click.stop="toggleActionMenu(item.id)"><MoreHorizontal :size="15" /></button>
+                <button :title="t('uiHint.more')" :aria-label="t('uiHint.more')" type="button" class="vg-icon-btn vg-icon-btn--sm" @click.stop="toggleActionMenu(item.id)"><MoreHorizontal :size="15" /></button>
                 <div v-if="openActionMenu === item.id" class="vg-menu" @click.stop>
                   <button type="button" @click="assignModelToProject(item)">{{ t('modelLibrary.actions.assign') }}</button>
                   <button type="button" @click="openRenameDialog(item)">{{ t('modelLibrary.actions.rename') }}</button>
@@ -1285,9 +1287,9 @@ watch([activeTab, statusFilter, search], () => {
             </select>
           </div>
           <div class="vg-pager__group">
-            <button type="button" class="vg-pg" :disabled="page <= 1" @click="prevPage"><ArrowLeft :size="14" /></button>
+            <button :title="t('uiHint.prev')" :aria-label="t('uiHint.prev')" type="button" class="vg-pg" :disabled="page <= 1" @click="prevPage"><ArrowLeft :size="14" /></button>
             <button v-for="n in pages" :key="n" type="button" class="vg-pg" :class="{ 'is-active': page === n }" @click="setPage(n)">{{ n }}</button>
-            <button type="button" class="vg-pg" :disabled="page >= totalPages" @click="nextPage"><ArrowRight :size="14" /></button>
+            <button :title="t('uiHint.next')" :aria-label="t('uiHint.next')" type="button" class="vg-pg" :disabled="page >= totalPages" @click="nextPage"><ArrowRight :size="14" /></button>
           </div>
         </footer>
       </section>
@@ -1324,7 +1326,7 @@ watch([activeTab, statusFilter, search], () => {
           <button type="button" class="vg-btn vg-btn--primary" @click="openCloneWithModel(selectedModel)">{{ t('modelLibrary.actions.use') }}</button>
           <button type="button" class="vg-btn" @click="openRenameDialog(selectedModel)"><Pencil :size="14" /> {{ t('modelLibrary.actions.edit') }}</button>
           <div class="vg-menu-wrap">
-            <button type="button" class="vg-btn ml-detail__more" @click.stop="toggleActionMenu(`detail:${selectedModel.id}`)"><MoreHorizontal :size="16" /></button>
+            <button :title="t('uiHint.more')" :aria-label="t('uiHint.more')" type="button" class="vg-btn ml-detail__more" @click.stop="toggleActionMenu(`detail:${selectedModel.id}`)"><MoreHorizontal :size="16" /></button>
             <div v-if="openActionMenu === `detail:${selectedModel.id}`" class="vg-menu" @click.stop>
               <button type="button" @click="assignModelToProject(selectedModel)">{{ t('modelLibrary.actions.assign') }}</button>
               <button type="button" @click="openModelImage(selectedModel); closeActionMenu()">{{ t('modelLibrary.actions.openCover') }}</button>
@@ -1590,7 +1592,7 @@ watch([activeTab, statusFilter, search], () => {
 /* Header */
 .ml-head { display: flex; align-items: flex-end; gap: 20px; flex-wrap: wrap; }
 .ml-head__text { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.ml-head__eyebrow { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--vg-accent); }
+.ml-head__eyebrow { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--km-brand-text); }
 .ml-head h1 { font-size: 26px; font-weight: 700; line-height: 1.2; letter-spacing: -.01em; color: var(--theme-text); }
 .ml-head p { font-size: 13px; color: var(--theme-text-muted); }
 .ml-head__actions { margin-left: auto; display: inline-flex; gap: 10px; }
@@ -1621,7 +1623,7 @@ watch([activeTab, statusFilter, search], () => {
 .ml-search .vg-input { height: 36px; border-radius: 8px; background: var(--theme-panel); }
 .ml-toolbar__count { font-size: 12px; color: var(--theme-text-muted); }
 .ml-toolbar__count b { font-size: 14px; color: var(--theme-text); margin-right: 2px; }
-.ml-toolbar__selected { font-size: 12px; color: var(--vg-accent); font-weight: 600; }
+.ml-toolbar__selected { font-size: 12px; color: var(--km-brand-text); font-weight: 600; }
 .ml-view { display: inline-flex; padding: 3px; gap: 2px; border: 1px solid var(--theme-border); border-radius: 8px; background: var(--theme-panel); }
 .ml-view__btn { display: grid; place-items: center; width: 28px; height: 26px; border: 0; border-radius: 6px; background: transparent; color: var(--theme-text-muted); cursor: pointer; }
 .ml-view__btn:hover { color: var(--theme-text); }
@@ -1635,7 +1637,7 @@ watch([activeTab, statusFilter, search], () => {
 .ml-card:hover .ml-card__media img { transform: scale(1.03); }
 .ml-card:hover .ml-card__media { box-shadow: var(--theme-shadow-float); }
 .ml-card.is-active .ml-card__media { outline: 2px solid var(--vg-accent); outline-offset: 2px; }
-.ml-card__fallback { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 800; color: var(--vg-accent); background: var(--vg-accent-soft); }
+.ml-card__fallback { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 800; color: var(--km-brand-text); background: var(--vg-accent-soft); }
 .ml-card__badge { position: absolute; left: 10px; bottom: 10px; display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 600; color: #fff; background: rgba(15, 18, 24, .62); backdrop-filter: blur(8px); }
 .ml-card__badge.is-failed { background: color-mix(in srgb, var(--vg-red) 82%, #000); }
 .ml-card__check { position: absolute; top: 10px; right: 10px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: rgba(15, 18, 24, .5); backdrop-filter: blur(8px); cursor: pointer; opacity: 0; transition: opacity .15s; }

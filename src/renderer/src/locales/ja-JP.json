@@ -1,4 +1,19 @@
 {
+  "uiHint": {
+    "prev": "前のページ",
+    "next": "次のページ",
+    "grid": "グリッド表示",
+    "list": "リスト表示",
+    "more": "その他の操作",
+    "refresh": "更新",
+    "edit": "編集",
+    "remove": "削除",
+    "view": "表示",
+    "folder": "フォルダーを選択",
+    "shortcuts": "ショートカット",
+    "addImage": "画像を追加",
+    "select": "選択"
+  },
   "shell": {
     "help": "ヘルプ",
     "helpTitle": "ヘルプ",
@@ -1381,6 +1396,8 @@
     }
   },
   "gmvMaxMature": {
+    "removeCostConfirm": "この商品の個別コストを削除しますか？削除後は店舗の既定コストを使います。",
+    "removeRuleConfirm": "このルールグループを削除しますか？紐づくキャンペーンも解除されます。",
     "track": "SOPトラック",
     "autoTrack": "トラックを自動判定",
     "overrideTrack": "トラックを手動変更",

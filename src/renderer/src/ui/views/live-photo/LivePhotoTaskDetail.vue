@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ut } from '@/lib/uiText'
 import { computed, onBeforeUnmount, onMounted } from 'vue'
 import { Captions, Check, ChevronDown, FileImage, FolderOpen, Images, Logs, Move, Play, RefreshCcw, ScanLine, X } from 'lucide-vue-next'
 import type { LivePhotoItem } from './types'
@@ -65,8 +66,8 @@ const primary = computed<Array<{ action: LivePhotoCardAction; label: string; ico
   if (props.caps.canContinueVideo) list.push({ action: 'continueVideo', label: t('lpTask.action.continueVideo'), icon: Play, strong: true })
   if (props.caps.canRetryImage) list.push({ action: 'retryImage', label: t('lpTask.action.retryImage'), icon: RefreshCcw })
   if (list.length) return list
-  if (props.item.awaitingStillPick && props.caps.canPickStill) return [{ action: 'pickStill', label: '挑图', icon: Images, strong: true }]
-  if (props.item.awaitingPlacement && props.caps.canPlacement) return [{ action: 'placement', label: '调整摆放', icon: Move, strong: true }]
+  if (props.item.awaitingStillPick && props.caps.canPickStill) return [{ action: 'pickStill', label: ut('k_919d5fc558d2'), icon: Images, strong: true }]
+  if (props.item.awaitingPlacement && props.caps.canPlacement) return [{ action: 'placement', label: ut('k_f893d4d9bb7e'), icon: Move, strong: true }]
   if (progress.state === 'done' && props.caps.hasVideo) {
     list.push({ action: 'play', label: t('lpTask.action.play'), icon: Play, strong: true })
     list.push({ action: 'subtitle', label: t('lpTask.action.subtitle'), icon: Captions })
@@ -325,7 +326,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 .lpd__result figcaption { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--theme-text-secondary); }
 .lpd__result figcaption em { font-style: normal; color: var(--theme-text-muted); }
 .lpd__links { display: inline-flex; align-items: center; gap: 2px; }
-.lpd__links button { display: inline-flex; align-items: center; height: 22px; padding: 0 6px; border: 0; border-radius: 6px; background: transparent; color: var(--vg-accent); font: inherit; font-size: 12px; cursor: pointer; }
+.lpd__links button { display: inline-flex; align-items: center; height: 22px; padding: 0 6px; border: 0; border-radius: 6px; background: transparent; color: var(--km-brand-text); font: inherit; font-size: 12px; cursor: pointer; }
 .lpd__links button:hover { background: var(--theme-panel-soft); }
 
 .lpd__tech { border-top: 1px solid var(--theme-divider); padding-top: 4px; }

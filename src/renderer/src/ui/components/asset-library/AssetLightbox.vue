@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ut } from '@/lib/uiText'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { ChevronLeft, ChevronRight, Crop, FolderOpen, Trash2, X, ZoomIn, ZoomOut } from 'lucide-vue-next'
 import type { LibraryAsset } from '../../../../../shared/assetLibrary'
@@ -52,12 +53,12 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, true))
         <span>{{ index + 1 }} / {{ assets.length }}<template v-if="dims"> · {{ dims }}</template> · {{ formatBytes(asset.size) }} · {{ formatDateTime(asset.createdAt) }}</span>
       </div>
       <div class="lightbox__actions">
-        <button v-if="asset.type === 'image'" type="button" :title="zoomed ? '适应窗口' : '原始大小'" @click="zoomed = !zoomed"><ZoomOut v-if="zoomed" :size="17" /><ZoomIn v-else :size="17" /></button>
-        <button v-if="asset.type === 'image'" type="button" title="编辑图片" @click="emit('edit', asset)"><Crop :size="17" /></button>
-        <button type="button" title="在文件夹中显示" @click="emit('reveal', asset)"><FolderOpen :size="17" /></button>
-        <button type="button" class="danger" title="删除" @click="emit('remove', asset)"><Trash2 :size="17" /></button>
+        <button v-if="asset.type === 'image'" type="button" :title="zoomed ? ut('k_1516b72423f6') : ut('k_0de92f009fd4')" @click="zoomed = !zoomed"><ZoomOut v-if="zoomed" :size="17" /><ZoomIn v-else :size="17" /></button>
+        <button v-if="asset.type === 'image'" type="button" :title="ut('k_496f841a1a2b')" @click="emit('edit', asset)"><Crop :size="17" /></button>
+        <button type="button" :title="ut('k_1213bb4b8d53')" @click="emit('reveal', asset)"><FolderOpen :size="17" /></button>
+        <button type="button" class="danger" :title="ut('k_3755f56f2f83')" @click="emit('remove', asset)"><Trash2 :size="17" /></button>
         <span class="lightbox__sep" />
-        <button type="button" title="关闭 (Esc)" @click="emit('close')"><X :size="19" /></button>
+        <button type="button" :title="ut('k_4417ebbc634c')" @click="emit('close')"><X :size="19" /></button>
       </div>
     </header>
 
@@ -66,8 +67,8 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, true))
       <video v-else :key="asset.id" :src="src" controls autoplay playsinline @loadedmetadata="onVideoMeta" />
     </div>
 
-    <button v-if="assets.length > 1" type="button" class="lightbox__nav lightbox__nav--prev" title="上一个 (←)" @click="go(-1)"><ChevronLeft :size="26" /></button>
-    <button v-if="assets.length > 1" type="button" class="lightbox__nav lightbox__nav--next" title="下一个 (→)" @click="go(1)"><ChevronRight :size="26" /></button>
+    <button v-if="assets.length > 1" type="button" class="lightbox__nav lightbox__nav--prev" :title="ut('k_8d182f29f67b')" @click="go(-1)"><ChevronLeft :size="26" /></button>
+    <button v-if="assets.length > 1" type="button" class="lightbox__nav lightbox__nav--next" :title="ut('k_df488e55d1e3')" @click="go(1)"><ChevronRight :size="26" /></button>
   </div>
 </template>
 

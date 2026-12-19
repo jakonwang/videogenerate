@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { askConfirm } from '@/lib/askUser'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -70,7 +71,7 @@ async function load() {
 }
 
 async function unbind(device: CloudDevice) {
-  if (!window.confirm(t('cloud.membership.unbindConfirm'))) return
+  if (!(await askConfirm(t('cloud.membership.unbindConfirm'), { danger: true }))) return
   unbinding.value = device.id
   message.value = null
   try {
@@ -88,7 +89,7 @@ async function unbind(device: CloudDevice) {
 }
 
 async function logout() {
-  if (!window.confirm(t('cloud.membership.logoutConfirm'))) return
+  if (!(await askConfirm(t('cloud.membership.logoutConfirm')))) return
   const result = await window.api.cloud.logout()
   if (result.ok) cloudAuth.setStatus(result.status)
   devices.value = []

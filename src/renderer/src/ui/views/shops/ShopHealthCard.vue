@@ -113,7 +113,7 @@ button.health__todo:hover .health__todo-label svg { opacity: 1; }
 .health__bad { color: var(--vg-red); flex-shrink: 0; }
 .health__fold { display: flex; align-items: center; gap: 8px; padding: 8px 2px; border: 0; background: none; color: var(--theme-text-secondary); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
 .health__fold > span:first-of-type { flex: 1; }
-.health__link { color: var(--vg-accent); font-size: 12px; }
+.health__link { color: var(--km-brand-text); font-size: 12px; }
 .health__fold svg:last-child { color: var(--theme-text-muted); transition: transform .15s; }
 .health__fold svg.is-open { transform: rotate(180deg); }
 @media (max-width: 960px) { .health__todos { grid-template-columns: repeat(3, 1fr); } .health__todo:nth-child(4) { border-left: 0; } }

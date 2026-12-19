@@ -207,7 +207,7 @@ const {
 .settings__card-head { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 14px; }
 .settings__card-head h3 { font-size: 14px; font-weight: 700; }
 .settings__card-head p { font-size: 12px; color: var(--theme-text-muted); margin-top: 2px; }
-.settings__card-icon { width: 34px; height: 34px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; background: var(--vg-accent-soft); color: var(--vg-accent); }
+.settings__card-icon { width: 34px; height: 34px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; background: var(--vg-accent-soft); color: var(--km-brand-text); }
 .settings__card-icon--violet { background: color-mix(in srgb, var(--vg-violet) 14%, transparent); color: var(--vg-violet); }
 .settings__card-icon--blue { background: color-mix(in srgb, var(--vg-blue) 14%, transparent); color: var(--vg-blue); }
 .settings__fields { gap: 10px; }

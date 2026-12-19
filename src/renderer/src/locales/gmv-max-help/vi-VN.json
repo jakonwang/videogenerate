@@ -9,43 +9,278 @@
   "disconnected": "Đã ngắt kết nối",
   "expand": "Mở rộng menu tính năng",
   "collapse": "Thu gọn menu tính năng",
-  "navigation": {"overview":"Tổng quan","sop":"SOP 30 ngày","campaigns":"Chiến dịch","growth":"Tăng trưởng","rules":"Chiến lược","creatives":"Nội dung","profit":"Lợi nhuận","actions":"Hành động","audit":"Kết nối và nhật ký"},
-  "subtitle": "Huong dan toan bo quy trinh tu dong bo, chan doan SOP den phe duyet va thuc thi that.",
-  "currentObject": "Doi tuong hien tai",
-  "noObject": "Chua chon san pham hoac chien dich",
-  "searchPlaceholder": "Tim tinh nang, chi so, ma van de, ngan sach, ROI hoac Seller Center",
-  "results": "ket qua",
-  "currentIssues": "Van de cua doi tuong hien tai",
-  "currentIssuesHint": "Mo van de de xem bang chung, buoc xu ly va dieu kien hoan thanh",
-  "directory": "Muc luc",
-  "searchResults": "Ket qua tim kiem",
-  "noResults": "Khong co noi dung phu hop. Thu san pham, noi dung, ngan sach hoac ROI.",
-  "guideLabel": "Huong dan tinh nang",
-  "issueLabel": "Cach giai quyet van de",
-  "useFeature": "Di den tinh nang",
-  "systemSteps": "Cac buoc xu ly",
-  "externalNoteTitle": "Thuc thi that",
-  "externalNote": "Thay doi trong he thong phai qua phe duyet. Thao tac Seller Center can ghi gia tri va bang chung sau khi hoan thanh. Trang tro giup khong ghi du lieu.",
-  "yes": "Can phe duyet",
-  "no": "Khong can phe duyet",
-  "supported": "Ho tro hoan tac khi du dieu kien",
-  "notSupported": "Khong ho tro hoan tac tu dong",
+  "navigation": {
+    "overview": "Tổng quan",
+    "sop": "SOP 30 ngày",
+    "campaigns": "Chiến dịch",
+    "growth": "Tăng trưởng",
+    "rules": "Chiến lược",
+    "creatives": "Nội dung",
+    "profit": "Lợi nhuận",
+    "actions": "Hành động",
+    "audit": "Kết nối và nhật ký"
+  },
+  "subtitle": "Tìm hiểu từng tính năng và cách xử lý vấn đề theo quy trình vận hành thực tế, từ đồng bộ dữ liệu, đánh giá SOP đến phê duyệt và thực thi.",
+  "currentObject": "Đối tượng hiện tại",
+  "noObject": "Chưa chọn sản phẩm hoặc chiến dịch",
+  "searchPlaceholder": "Tìm tính năng, chỉ số, mã vấn đề, ngân sách, ROI hoặc Seller Center",
+  "results": "kết quả",
+  "currentIssues": "Vấn đề của đối tượng hiện tại",
+  "currentIssuesHint": "Mở vấn đề để xem căn cứ đánh giá, các bước xử lý và điều kiện hoàn thành",
+  "directory": "Mục lục",
+  "searchResults": "Kết quả tìm kiếm",
+  "noResults": "Không tìm thấy nội dung phù hợp. Hãy thử sản phẩm, tư liệu, ngân sách hoặc ROI.",
+  "guideLabel": "Hướng dẫn tính năng",
+  "issueLabel": "Cách giải quyết vấn đề",
+  "useFeature": "Đi đến tính năng",
+  "systemSteps": "Các bước xử lý",
+  "externalNoteTitle": "Giải thích về thực thi thật",
+  "externalNote": "Thao tác trong hệ thống phải qua phê duyệt; thao tác trên Seller Center cần điền lại giá trị thực tế và bằng chứng sau khi hoàn thành trên nền tảng. Bản thân trang trợ giúp không ghi bất kỳ dữ liệu nào.",
+  "yes": "Cần phê duyệt",
+  "no": "Không cần phê duyệt",
+  "supported": "Hỗ trợ hoàn tác khi đủ điều kiện",
+  "notSupported": "Không hỗ trợ hoàn tác tự động",
   "notAvailable": "Chưa có dữ liệu",
-  "fields": {"purpose":"Muc dich","when":"Khi nao su dung","data":"Du lieu can co","logic":"Logic danh gia","steps":"Cac buoc","result":"Ket qua","risk":"Rui ro","solution":"Giai phap de xuat","completion":"Dieu kien hoan thanh","approval":"Phe duyet","rollback":"Hoan tac","currentValue":"Giá trị hiện tại","targetValue":"Giá trị yêu cầu","evidenceSource":"Nguồn bằng chứng"},
+  "fields": {
+    "purpose": "Công dụng",
+    "when": "Khi nào sử dụng",
+    "data": "Yêu cầu dữ liệu",
+    "logic": "Logic đánh giá của hệ thống",
+    "steps": "Các bước thao tác",
+    "result": "Kết quả hoàn thành",
+    "risk": "Cảnh báo rủi ro",
+    "solution": "Giải pháp đề xuất",
+    "completion": "Điều kiện hoàn thành",
+    "approval": "Cần phê duyệt?",
+    "rollback": "Có thể hoàn tác?",
+    "currentValue": "Giá trị hiện tại",
+    "targetValue": "Giá trị yêu cầu",
+    "evidenceSource": "Nguồn bằng chứng"
+  },
   "chapters": {
-    "quick_start": {"title":"Bat dau nhanh","summary":"Ket noi, dong bo, bo sung chi phi va kiem tra shadow truoc khi thao tac that.","purpose":"Tao khong gian GMV MAX co the chan doan, phe duyet va truy vet.","when":"Lan dau su dung, doi cua hang hoac uy quyen lai TikTok.","data":"Ket noi hop le, lien ket cua hang, chien dich, san pham, noi dung va it nhat mot ngay bao cao day du.","logic":"He thong kiem tra bon lop: ket noi, du lieu, loi nhuan va xac minh lich su. Lop thieu khong duoc hien la co the thuc thi.","steps":{"1":"Ket noi TikTok va kiem tra quyen tai khoan, cua hang, chien dich.","2":"Dong bo du lieu, sau do dong bo san pham va noi dung.","3":"Bo sung gia, chi phi va quy tac hoan tien cho san pham.","4":"Xem chan doan va de xuat shadow truoc khi mo quyen phe duyet."},"result":"He thong hien dung doi tuong, nguong loi nhuan, van de va loi vao xu ly.","risk":"Khong duyet ngan sach hoac ROI khi chi phi thieu hay du lieu cu."},
-    "data_sync": {"title":"Dong bo du lieu","summary":"Hieu dong bo toan bo, dong bo danh muc va do moi du lieu.","purpose":"Cap nhat chien dich, bao cao, san pham, noi dung va uy quyen tu nen tang.","when":"Truoc khi review hang ngay, sau khi sua tren nen tang, hoac khi du lieu cu hay bi gian doan.","data":"Ket noi va quyen doc hop le. Ngay day du tinh theo mui gio cua hang.","logic":"Dong bo toan bo xu ly cua hang, chien dich, bao cao, realtime va SOP. Dong bo danh muc xu ly san pham, noi dung, uy quyen va SOP.","steps":{"1":"Xac nhan cua hang va ngay thong ke.","2":"Bat dau dong bo va cho tien do chan thao tac hoan tat.","3":"Neu loi, xem dung giai doan va khong bam lai dong thoi.","4":"Kiem tra ngay phan phoi moi nhat va nguon du lieu."},"result":"SOP, cap noi dung va chan doan loi nhuan duoc tinh lai.","risk":"Thoi gian dong bo khong phai ngay phan phoi; ngay thieu khong phai gia tri 0."},
-    "overview": {"title":"Tong quan kinh doanh","summary":"Xem rui ro, loi nhuan va hanh dong cho xu ly truoc chi tiet.","purpose":"Tong hop chi phi, GMV, don, ROI, bao ve loi nhuan va phe duyet.","when":"Review hang ngay, kiem tra bat thuong va bao cao nhanh.","data":"Bao cao chien dich, mo hinh chi phi, chien luoc va trang thai dong bo.","logic":"Chi so tong hop theo cua hang, loai va ngay day du da chon. Ket luan loi nhuan can du do phu chi phi.","steps":{"1":"Chon cua hang, loai va khoang ngay.","2":"Kiem tra bao ve loi nhuan, do moi va canh bao.","3":"Mo van de uu tien cao nhat.","4":"Dong bo lai sau xu ly va kiem tra trang thai."},"result":"Biet doi tuong nao can xu ly truoc va ly do.","risk":"Du lieu tong hop khong thay the ngan sach san pham va chi phi trong ngay."},
-    "sop": {"title":"SOP 30 ngay","summary":"San pham moi, san pham cu va LIVE co lo trinh rieng.","purpose":"Chuyen van hanh thanh giai doan, van de, tac vu ngay, mot de xuat va khoa theo doi.","when":"Ra mat san pham, phuc hoi san pham cu, ho tro LIVE va tang co kiem soat.","data":"Tuoi san pham, ngay phan phoi, don, loi nhuan, noi dung, LIVE va du lieu bo sung.","logic":"Ngay chi xac dinh giai doan som nhat; bang chung quyet dinh chuyen giai doan. San pham cu dung hoac du lieu cu vao chan doan phuc hoi.","steps":{"1":"Xac nhan san pham, chien dich, cua hang va lo trinh.","2":"Xu ly van de bat buoc dau tien.","3":"Chi doi mot bien va theo doi ba ngay phan phoi.","4":"Chi chuyen khi co lai, du du lieu va du noi dung."},"result":"Moi doi tuong co giai doan, chan tro, loi xu ly va dieu kien ro rang.","risk":"Ghi ly do khi doi lo trinh. Khong chay san pham cu theo cold start."},
-    "campaigns": {"title":"Chien dich","summary":"Xem ngan sach, ROI muc tieu, toc do, hoc va bao ve.","purpose":"Xac dinh suc khoe chien dich va mo bang chung cung hanh dong.","when":"Chi phi bat thuong, ROI bien dong, chien dich tat hoac can tang co kiem soat.","data":"Cai dat chien dich, bao cao, chi phi trong ngay, chien luoc va nguong loi nhuan.","logic":"Toc do so sanh thoi diem hien tai voi ngay lich su hop le. Khong dung tong chien dich thay du lieu san pham bi thieu.","steps":{"1":"Loc va mo chien dich.","2":"Kiem tra trang thai, ngan sach, ROI va ngay du lieu.","3":"Xem gia tri hien tai va de xuat.","4":"Dung trang phe duyet cho moi thao tac ghi."},"result":"Van de gan voi dung chien dich va bien can sua.","risk":"Giai doan phuc hoi khong duoc bat Auto Budget, Max Delivery hay tang ngan sach ngay."},
-    "growth": {"title":"Tang truong va hoc","summary":"Nhan dien san pham co the tang, dang thu va suy giam.","purpose":"Danh gia vong doi, phan bo, ket qua hanh dong va co hoi tang truong.","when":"Sau khi loi nhuan on dinh, cham tran hoac can so sanh dong gop.","data":"Chi phi, GMV, don, ROI, loi nhuan, so noi dung va ket qua hanh dong.","logic":"Bao ve loi nhuan va Winner da xac minh truoc, sau do phan bo thu nghiem va tang truong.","steps":{"1":"Sap xep theo loi nhuan hoac tiem nang.","2":"Mo san pham va xem du lieu gan voi lich su.","3":"Xac nhan chi phi va nguon noi dung.","4":"Gui de xuat hop le sang phe duyet."},"result":"Hanh dong tang truong co san pham, chu ky va tac dong loi nhuan.","risk":"Du bao khong phai cam ket cua nen tang va can xac minh bang ngay phan phoi."},
-    "rules": {"title":"Cai dat chien luoc","summary":"Dat ranh gioi uu tien loi nhuan, can bang hoac tang GMV.","purpose":"Dinh nghia nguong ROI, ngan sach test, ty le kham pha va quyen ghi.","when":"Khoi tao, doi muc tieu hoac bat ban nhap SOP tu dong.","data":"Nguong loi nhuan, CPA, quy mo noi dung va muc chap nhan rui ro.","logic":"Chien luoc chi doi ranh gioi de xuat. Ghi that van can quyen, phe duyet, khoa mot bien va xac minh nen tang.","steps":{"1":"Chon preset phu hop muc tieu.","2":"Kiem tra ROI, CPA va ngan sach test.","3":"Mo tung quyen ngan sach, ROI, trang thai hoac noi dung.","4":"Chay shadow truoc ban nhap tu dong."},"result":"Quyet dinh dung gia tri chien luoc hien tai co the truy vet.","risk":"Khong doi nhieu nguong cung luc vi se mat kha nang quy ket."},
-    "creatives": {"title":"Khong gian noi dung","summary":"Quan ly Winner, co the tiep tuc, cho xac minh va ung vien loai.","purpose":"Xem video va du lieu, sau do tao hanh dong heat, loai hoac xoay vong de phe duyet.","when":"Thieu noi dung, ROI giam, can tang quy mo hoac loai chi phi lang phi.","data":"Danh tinh video, hien thi, nhap, CTR, don, GMV, chi phi, ROI, do sau va uy quyen.","logic":"S la Winner co lai; A co chuyen doi ben vung; B co hien thi cho xac minh; C co nhap va chuyen doi thap. Winner lich su co lai duoc bao ve.","steps":{"1":"Loc theo cap va sap xep theo loi nhuan, ROI hoac do moi.","2":"Mo preview va kiem tra danh tinh cung bang chung.","3":"Heat can ngan sach, bat dau, ket thuc; truoc khi loai can kiem tra bao ve Winner.","4":"Gui phe duyet va theo doi loi nhuan that."},"result":"Moi thao tac co doi tuong, lich, ngan sach, ly do va nhat ky.","risk":"Khong heat hay loai khi thieu du lieu. Trang tro giup khong tao ban nhap hay ghi nen tang."},
-    "profit": {"title":"Bao ve loi nhuan","summary":"Tinh Break-even ROI va nguong hieu luc tu chi phi day du.","purpose":"Khong de GMV hay ROI che mat mua hang, van chuyen, hoa hong va hoan tra.","when":"Khoi tao san pham, doi chi phi, doi tien te hoac canh bao lo.","data":"Gia, mua hang, dau cuoi, kho, hoa hong, ty le tra va ton that tra hang.","logic":"Break-even ROI bang doanh thu chia chi phi quang cao cho phep. Nguong hieu luc cong bien an toan hien tai.","steps":{"1":"Loc san pham va kiem tra tien te.","2":"Bo sung chi phi san pham hoac bien the.","3":"Luu va xem do phu cung nguong.","4":"Tinh lai SOP va de xuat."},"result":"Ngan sach, ROI va noi dung duoc bao ve boi loi nhuan that.","risk":"Sai tien te, hoan tien hoac chi phi mac dinh se doi ket qua."},
-    "actions": {"title":"Hanh dong phe duyet","summary":"Kiem tra gia tri, bang chung va rui ro truoc khi ghi that.","purpose":"Duyet ngan sach, ROI, trang thai va noi dung, co nhat ky va hoan tac.","when":"Sau khi SOP hoac bo toi uu tao de xuat cho duyet.","data":"Gia tri truoc sau, ngay bang chung, nguong loi nhuan, don, quyen va khoa theo doi.","logic":"Chi phe duyet moi ghi that. Nen tang chap nhan va xac minh trang thai la hai buoc. Trang thai khong ro can kiem tra truoc thu lai.","steps":{"1":"Loc chien dich va trang thai cho duyet.","2":"Kiem tra bien, muc doi, nguong va ngay.","3":"Duyet hoac tu choi mot hanh dong.","4":"Xem request ID, xac minh va ket qua theo doi."},"result":"Moi thay doi co phe duyet, request, ket qua va kha nang hoan tac.","risk":"Khong thu lai lenh khong ro trang thai vi co the ghi hai lan."},
-    "audit": {"title":"Ket noi va nhat ky","summary":"Theo doi kha nang, request, loi va trang thai thuc thi that.","purpose":"Xac nhan quyen doc ghi va truy vet moi thao tac.","when":"Khi thuc thi loi, doi quyen, lech trang thai hoac can review.","data":"Kha nang ket noi, hanh dong, request ID, loi va thoi gian.","logic":"Nhat ky phan biet bat dau, chap nhan, da xac minh, that bai va khong ro.","steps":{"1":"Loc theo chien dich, trang thai hoac hanh dong.","2":"Xem request ID va chi tiet loi.","3":"Kiem tra tren nen tang truoc neu trang thai khong ro.","4":"Chi thu lai khi chua ghi, hoac hoan tac khi du dieu kien."},"result":"Biet he thong da lam gi, nen tang tra gi va trang thai cuoi.","risk":"Accepted chua xac minh khong co nghia cai dat da co hieu luc."},
-    "metrics": {"title":"Chi so va cong thuc","summary":"Hieu ROI, Net ROI, Live Score va do phu suc khoe san pham cu.","purpose":"Dung cung mot dinh nghia va khong coi gia tri thieu la 0.","when":"Kiem tra chan doan, so bao cao hoac giai thich giai doan bi chan.","data":"Chi phi, GMV, hoan tien, don, nhap, hien thi, pheu LIVE va moc lich su.","logic":"ROI=GMV/chi phi; Net GMV=GMV-hoan tien; Net ROI=Net GMV/chi phi. Live Score gom nhap 30%, dat 40%, tra 20%, o lai 10%.","steps":{"1":"Xac nhan ngay, mui gio va tien te.","2":"Tach ngay thieu, ngay chi phi 0 va ngay phan phoi day du.","3":"Xem nguon va thoi gian cap nhat.","4":"So voi chien luoc hien tai, khong dung mot gia tri co dinh chung."},"result":"Chi so co the tinh lai va truy nguon.","risk":"Ngay khong chi phi khong phai ngay co lai. Do phu san pham cu duoi 80% chi cho chan doan."},
-    "execution": {"title":"Thuc thi that va hoan tac","summary":"Hieu phe duyet, chap nhan, xac minh, theo doi va hoan tac.","purpose":"Bao dam de xuat thanh thao tac that co kiem soat, khong ghi trung hay nhieu bien.","when":"Truoc phe duyet, sau loi, sau suy giam hoac truoc khoi phuc.","data":"Phe duyet, request ID, phan hoi nen tang, gia tri truoc sau va ba ngay phan phoi.","logic":"Chi mot bien duoc thuc thi. Bien khac khoa ba ngay phan phoi, sau do he thong giu hoac de xuat hoan tac theo loi nhuan.","steps":{"1":"Xac nhan ket noi ho tro thao tac ghi.","2":"Duyet mot hanh dong va ghi request.","3":"Dong bo va xac minh trang thai nen tang.","4":"Sau theo doi, giu hoac duyet hoan tac."},"result":"Hanh dong that tao vong truy vet tu de xuat den ket qua.","risk":"Thao tac Seller Center can gia tri, ngay va bang chung de hoan thanh."},
-    "issues": {"title":"Kho kien thuc van de","summary":"Bao phu chan tro SOP, bat thuong, dong bo loi va ghi loi.","purpose":"Giai thich ly do, gia tri, loi xu ly va dieu kien hoan thanh.","when":"Khi co the van de SOP hoac chua ro buoc tiep theo.","data":"Ma van de, bang chung, muc tieu, nguon va trang thai hanh dong.","logic":"Van de xep theo bat buoc, nen toi uu, dang theo doi va da giai quyet. Moi ma co mot hop dong xu ly on dinh.","steps":{"1":"Mo van de tu danh sach hien tai hoac tim kiem.","2":"Doc ly do, gia tri va dieu kien.","3":"Theo buoc trong he thong hoac Seller Center.","4":"Dong bo bang chung moi de he thong xac minh."},"result":"Moi van de co cach xu ly cu the thay vi goi y chung.","risk":"Van de cho du lieu khong the danh dau thu cong va can bang chung that."}
+    "quick_start": {
+      "title": "Bắt đầu nhanh",
+      "summary": "Hoàn tất kết nối, đồng bộ, chi phí và chạy thử mô phỏng trước khi vận hành thật.",
+      "purpose": "Thiết lập không gian làm việc GMV MAX có thể chẩn đoán, phê duyệt và truy vết.",
+      "when": "Khi sử dụng lần đầu, đổi cửa hàng hoặc ủy quyền lại tài khoản TikTok.",
+      "data": "Kết nối hợp lệ, liên kết cửa hàng, chiến dịch, danh mục sản phẩm, tư liệu và ít nhất một ngày báo cáo đầy đủ.",
+      "logic": "Hệ thống kiểm tra mức sẵn sàng theo bốn lớp: kết nối, dữ liệu, mô hình lợi nhuận và xác minh lịch sử. Lớp chưa hoàn thành sẽ không hiển thị là có thể thực thi.",
+      "steps": {
+        "1": "Kết nối TikTok và xác nhận quyền tài khoản, cửa hàng, chiến dịch.",
+        "2": "Đồng bộ dữ liệu, sau đó đồng bộ danh mục sản phẩm và tư liệu.",
+        "3": "Bổ sung giá bán, chi phí và cách tính hoàn tiền cho sản phẩm hiện tại.",
+        "4": "Xem chẩn đoán và đề xuất mô phỏng trước, xác nhận đúng rồi mới mở quyền phê duyệt."
+      },
+      "result": "Không gian làm việc hiển thị đúng đối tượng, ngưỡng lợi nhuận, vấn đề và lối vào xử lý.",
+      "risk": "Không phê duyệt thay đổi ngân sách và ROI khi chi phí chưa đầy đủ hoặc dữ liệu đã cũ."
+    },
+    "data_sync": {
+      "title": "Đồng bộ dữ liệu",
+      "summary": "Hiểu về đồng bộ toàn bộ, đồng bộ sản phẩm và tư liệu, và độ mới của dữ liệu.",
+      "purpose": "Cập nhật chiến dịch, báo cáo, sản phẩm, tư liệu và trạng thái ủy quyền từ nền tảng về máy để đánh giá.",
+      "when": "Trước khi xem lại hằng ngày, sau khi sửa trên nền tảng, hoặc khi dữ liệu cũ hay đồng bộ bị gián đoạn.",
+      "data": "Kết nối nền tảng hợp lệ và có quyền đọc tương ứng; ngày đầy đủ tính theo múi giờ cửa hàng.",
+      "logic": "Đồng bộ toàn bộ xử lý lần lượt cửa hàng, chiến dịch, báo cáo, dữ liệu thời gian thực và SOP; đồng bộ danh mục xử lý sản phẩm, tư liệu, ủy quyền và SOP.",
+      "steps": {
+        "1": "Xác nhận cửa hàng hiện tại và ngày thống kê.",
+        "2": "Bấm mục đồng bộ tương ứng và chờ tiến trình hoàn tất.",
+        "3": "Khi lỗi, hãy xem giai đoạn và lỗi cụ thể, không bấm lặp lại cùng lúc.",
+        "4": "Sau khi xong, kiểm tra ngày phân phối hợp lệ mới nhất và nguồn dữ liệu."
+      },
+      "result": "SOP, cấp tư liệu và chẩn đoán lợi nhuận được tính lại bằng dữ liệu mới nhất.",
+      "risk": "Thời gian đồng bộ không phải là ngày phân phối hợp lệ; ngày thiếu dữ liệu cũng không được coi là 0."
+    },
+    "overview": {
+      "title": "Tổng quan kinh doanh",
+      "summary": "Xem rủi ro, lợi nhuận và việc cần xử lý trước, rồi mới vào chi tiết.",
+      "purpose": "Xem tập trung chi phí, GMV, đơn hàng, ROI, bảo vệ lợi nhuận và số mục chờ phê duyệt của cửa hàng và chiến dịch.",
+      "when": "Khi tổng kết lúc 09:00 hằng ngày, kiểm tra bất thường hoặc quản lý cần xem nhanh.",
+      "data": "Báo cáo chiến dịch, mô hình chi phí, cấu hình chiến lược và trạng thái đồng bộ.",
+      "logic": "Chỉ số được tổng hợp theo cửa hàng, loại và ngày đầy đủ đã lọc; kết luận về lợi nhuận chỉ hiển thị khi đã có đủ dữ liệu chi phí.",
+      "steps": {
+        "1": "Chọn cửa hàng, loại và ngày.",
+        "2": "Kiểm tra bảo vệ lợi nhuận, độ mới của dữ liệu và cảnh báo bất thường.",
+        "3": "Vào trang xử lý từ vấn đề ưu tiên cao nhất.",
+        "4": "Sau khi xử lý, đồng bộ lại và xác nhận trạng thái vấn đề đã thay đổi."
+      },
+      "result": "Nhanh chóng biết đối tượng nào cần xử lý trước và lý do.",
+      "risk": "Dữ liệu tổng hợp không thay thế được ngân sách theo sản phẩm và chi phí thời gian thực."
+    },
+    "sop": {
+      "title": "SOP 30 ngày",
+      "summary": "Sản phẩm mới, sản phẩm cũ và LIVE có lộ trình và điều kiện chuyển giai đoạn riêng.",
+      "purpose": "Chuyển quy trình vận hành thành giai đoạn, vấn đề, nhiệm vụ hằng ngày, một hành động đề xuất duy nhất và khóa theo dõi.",
+      "when": "Khi ra mắt sản phẩm, phục hồi sản phẩm cũ, phối hợp LIVE và tiếp tục mở rộng.",
+      "data": "Tuổi sản phẩm, ngày phân phối hợp lệ, tổng đơn hàng, lợi nhuận, tư liệu, LIVE và dữ liệu kinh doanh bổ sung.",
+      "logic": "Ngày chỉ quyết định giai đoạn sớm nhất; ngưỡng dữ liệu quyết định có được chuyển tiếp hay không. Sản phẩm cũ ngừng chạy hoặc dữ liệu cũ sẽ bắt buộc vào chẩn đoán phục hồi.",
+      "steps": {
+        "1": "Trong hộp thoại đối tượng, xác nhận sản phẩm, chiến dịch, cửa hàng và lộ trình.",
+        "2": "Xử lý vấn đề bắt buộc đầu tiên trước.",
+        "3": "Mỗi lần chỉ thay đổi một biến và theo dõi ba ngày phân phối hợp lệ.",
+        "4": "Chỉ chuyển giai đoạn khi có lãi liên tục, dữ liệu đầy đủ và đủ tư liệu."
+      },
+      "result": "Mỗi đối tượng đều có giai đoạn, nguyên nhân bị chặn, lối vào xử lý và điều kiện hoàn thành rõ ràng.",
+      "risk": "Khi đổi lộ trình thủ công phải ghi lý do; không khởi động lạnh sản phẩm cũ như sản phẩm mới."
+    },
+    "campaigns": {
+      "title": "Chiến dịch",
+      "summary": "Xem ngân sách, ROI mục tiêu, tốc độ chi tiêu, giai đoạn học và trạng thái bảo vệ.",
+      "purpose": "Xác định trạng thái hoạt động của chiến dịch, xem bằng chứng cụ thể và thao tác chờ phê duyệt.",
+      "when": "Khi ngân sách tiêu bất thường, ROI biến động, chiến dịch bị tắt hoặc cần mở rộng có kiểm soát.",
+      "data": "Cài đặt chiến dịch, báo cáo ngày, chi phí thời gian thực theo múi giờ, chiến lược và ngưỡng lợi nhuận.",
+      "logic": "Tốc độ chi tiêu so sánh thời điểm hiện tại với các ngày hợp lệ trước đây; khi thiếu tỷ lệ dùng ngân sách, không lấy tổng chiến dịch thay cho dữ liệu sản phẩm.",
+      "steps": {
+        "1": "Lọc chiến dịch cần xem và mở chi tiết.",
+        "2": "Kiểm tra trạng thái, ngân sách, ROI mục tiêu và kỳ dữ liệu.",
+        "3": "Xem giá trị trước và sau theo đề xuất của hệ thống.",
+        "4": "Khi cần ghi lên nền tảng, hãy vào trang phê duyệt để thực hiện."
+      },
+      "result": "Vấn đề chiến dịch được gắn với đúng chiến dịch và biến cần sửa.",
+      "risk": "Sản phẩm cũ đang phục hồi không được bật ngay ngân sách tự động, phân phối tối đa hoặc tăng ngân sách trực tiếp."
+    },
+    "growth": {
+      "title": "Tăng trưởng và học hỏi",
+      "summary": "Dùng dữ liệu sản phẩm và kết quả trước đây để nhận diện đối tượng có thể mở rộng, đang thử nghiệm và suy giảm.",
+      "purpose": "Đánh giá vòng đời sản phẩm, phân bổ ngân sách, hiệu quả thao tác và cơ hội tăng trưởng tiếp theo.",
+      "when": "Khi mở rộng sau khi lợi nhuận ổn định, sản phẩm cũ chạm trần hoặc cần so sánh đóng góp của sản phẩm.",
+      "data": "Chi phí, GMV, đơn hàng, ROI, lợi nhuận, số tư liệu và kết quả thao tác theo sản phẩm.",
+      "logic": "Ưu tiên bảo vệ lợi nhuận thực và Winner đã xác minh, sau đó phân bổ cơ hội thử nghiệm và mở rộng theo bằng chứng.",
+      "steps": {
+        "1": "Sắp xếp sản phẩm theo lợi nhuận hoặc tiềm năng tăng trưởng.",
+        "2": "Mở sản phẩm để xem bằng chứng 7 ngày gần đây và trước đó.",
+        "3": "Xác nhận đã đủ dữ liệu chi phí và nguồn tư liệu.",
+        "4": "Gửi đề xuất đạt điều kiện sang phê duyệt, không thay đổi trực tiếp trên nền tảng."
+      },
+      "result": "Thao tác tăng trưởng gắn với sản phẩm, kỳ bằng chứng và lợi nhuận dự kiến cụ thể.",
+      "risk": "Dự báo không phải cam kết của nền tảng, cần xác minh bằng ngày phân phối thực tế."
+    },
+    "rules": {
+      "title": "Cài đặt chiến lược",
+      "summary": "Đặt giới hạn bảo vệ cho ưu tiên lợi nhuận, tăng trưởng cân bằng hoặc tăng GMV.",
+      "purpose": "Xác định ngưỡng ROI, ngân sách thử nghiệm, tỷ lệ khám phá và các quyền ghi.",
+      "when": "Khi khởi tạo chiến dịch, đổi mục tiêu kinh doanh hoặc bật bản nháp SOP tự động.",
+      "data": "Ngưỡng lợi nhuận hiệu lực, CPA mục tiêu, quy mô kho tư liệu và mức chấp nhận rủi ro.",
+      "logic": "Chiến lược chỉ thay đổi giới hạn đề xuất; việc ghi thực tế vẫn phụ thuộc vào quyền, phê duyệt, khóa một biến và xác minh của nền tảng.",
+      "steps": {
+        "1": "Chọn bộ chiến lược có sẵn phù hợp với mục tiêu kinh doanh.",
+        "2": "Kiểm tra ROI tối thiểu, CPA mục tiêu và ngân sách thử nghiệm tư liệu.",
+        "3": "Mở từng quyền về ngân sách, ROI, trạng thái hoặc tư liệu.",
+        "4": "Chạy thử mô phỏng trước, sau đó mới cân nhắc tự động tạo bản nháp."
+      },
+      "result": "Hệ thống đánh giá bằng giá trị chiến lược hiện tại rõ ràng, có thể truy vết.",
+      "risk": "Không thay đổi mạnh nhiều ngưỡng cùng lúc, nếu không sẽ không biết biến nào tạo ra hiệu quả."
+    },
+    "creatives": {
+      "title": "Không gian tư liệu",
+      "summary": "Quản lý video theo nhóm Winner, có thể duy trì, chờ xác minh và ứng viên loại bỏ.",
+      "purpose": "Xem trước video, dữ liệu tư liệu, bằng chứng phân cấp và tạo thao tác tăng tốc, loại trừ hoặc xoay vòng chờ phê duyệt.",
+      "when": "Khi thiếu tư liệu, ROI giảm, cần mở rộng hoặc cắt chi phí lãng phí.",
+      "data": "Thông tin nhận diện video, lượt hiển thị, lượt nhấp, CTR, đơn hàng, GMV, chi phí, ROI, độ sâu xem và trạng thái ủy quyền.",
+      "logic": "Cấp S là Winner có lãi liên tục, cấp A đã có đơn và có thể duy trì, cấp B có hiển thị chờ xác minh, cấp C ít nhấp và ít chuyển đổi. Winner từng có lãi được bảo vệ.",
+      "steps": {
+        "1": "Lọc theo cấp và sắp xếp theo lợi nhuận, ROI hoặc dữ liệu mới nhất.",
+        "2": "Mở xem trước video để kiểm tra đúng tư liệu và bằng chứng đầy đủ.",
+        "3": "Khi tăng tốc, đặt ngân sách, thời gian bắt đầu và kết thúc; trước khi loại trừ, xác nhận đó không phải Winner được bảo vệ.",
+        "4": "Gửi phê duyệt và theo dõi lợi nhuận thực tế sau khi thực thi."
+      },
+      "result": "Mỗi hành động với tư liệu đều có đối tượng, lịch, ngân sách, lý do và nhật ký kiểm tra rõ ràng.",
+      "risk": "Không tăng tốc hoặc loại trừ khi thiếu dữ liệu; trang trợ giúp không tạo bản nháp tư liệu hay ghi lên nền tảng."
+    },
+    "profit": {
+      "title": "Bảo vệ lợi nhuận",
+      "summary": "Tính ROI hòa vốn và ngưỡng lợi nhuận hợp lệ từ chi phí đầy đủ.",
+      "purpose": "Tránh chỉ nhìn GMV hoặc ROI của nền tảng mà bỏ qua chi phí nhập hàng, vận chuyển, hoa hồng và tổn thất hoàn tiền.",
+      "when": "Khi thiết lập sản phẩm lần đầu, đổi chi phí, đổi tiền tệ hoặc có cảnh báo ROI lỗ.",
+      "data": "Giá bán, chi phí nhập hàng, vận chuyển chặng đầu, vận chuyển chặng cuối, lưu kho, hoa hồng nền tảng, hoa hồng nhà sáng tạo, tỷ lệ trả hàng và tổn thất trả hàng.",
+      "logic": "ROI hòa vốn bằng doanh thu chia cho chi phí quảng cáo có thể chịu được; ngưỡng lợi nhuận hiệu lực cộng thêm biên an toàn của chiến lược.",
+      "steps": {
+        "1": "Lọc sản phẩm hiện tại và kiểm tra tiền tệ.",
+        "2": "Bổ sung chi phí sản phẩm hoặc biến thể.",
+        "3": "Sau khi lưu, xem tỷ lệ đã có chi phí và ngưỡng lợi nhuận hiệu lực.",
+        "4": "Tính lại SOP và đề xuất."
+      },
+      "result": "Đề xuất về ngân sách, ROI và tư liệu đều được bảo vệ bởi ngưỡng lợi nhuận thực.",
+      "risk": "Sai tiền tệ, cách tính hoàn tiền hoặc chi phí mặc định sẽ làm sai lệch trực tiếp đánh giá lợi nhuận."
+    },
+    "actions": {
+      "title": "Hành động phê duyệt",
+      "summary": "Kiểm tra giá trị trước và sau, bằng chứng và rủi ro trước khi thực hiện thao tác thật trên nền tảng.",
+      "purpose": "Duyệt tập trung thao tác ngân sách, ROI mục tiêu, trạng thái và tư liệu, có lưu lịch sử thực thi và hoàn tác.",
+      "when": "Sau khi SOP hoặc bộ tối ưu tạo đề xuất chờ phê duyệt.",
+      "data": "Giá trị hiện tại, giá trị đề xuất, kỳ bằng chứng, ngưỡng lợi nhuận, đơn hàng, quyền nền tảng và khóa theo dõi.",
+      "logic": "Chỉ ghi thật sau khi phê duyệt; việc nền tảng chấp nhận và việc xác minh trạng thái được ghi riêng. Khi trạng thái không rõ, hãy xác minh trước rồi mới thử lại.",
+      "steps": {
+        "1": "Lọc chiến dịch hiện tại và trạng thái chờ phê duyệt.",
+        "2": "Kiểm tra biến, mức điều chỉnh, ngưỡng lợi nhuận và ngày dữ liệu.",
+        "3": "Phê duyệt hoặc từ chối từng hành động.",
+        "4": "Sau khi thực thi, xem mã yêu cầu, xác minh của nền tảng và kết quả theo dõi."
+      },
+      "result": "Mỗi thay đổi trên nền tảng đều ghi rõ người phê duyệt, mã yêu cầu, kết quả và khả năng hoàn tác.",
+      "risk": "Khi kết quả ghi không rõ, không được thử lại ngay để tránh sửa trùng."
+    },
+    "audit": {
+      "title": "Kết nối và nhật ký kiểm tra",
+      "summary": "Theo dõi khả năng của nền tảng, yêu cầu, nguyên nhân lỗi và trạng thái thực thi thật.",
+      "purpose": "Xác nhận kết nối hiện tại hỗ trợ quyền đọc, ghi nào và truy vết mọi thao tác.",
+      "when": "Khi thực thi lỗi, quyền thay đổi, trạng thái nền tảng không khớp hoặc cần xem lại.",
+      "data": "Khả năng kết nối, thao tác, mã yêu cầu, lỗi, thời gian bắt đầu và hoàn thành.",
+      "logic": "Nhật ký phân biệt bắt đầu, nền tảng đã chấp nhận, nền tảng đã xác minh, thất bại và trạng thái không rõ.",
+      "steps": {
+        "1": "Lọc theo chiến dịch, trạng thái hoặc tên thao tác.",
+        "2": "Xem mã yêu cầu và chi tiết lỗi.",
+        "3": "Với thao tác có trạng thái không rõ, hãy xác minh trên nền tảng trước.",
+        "4": "Chỉ thử lại khi xác nhận chưa ghi, hoặc hoàn tác khi đủ điều kiện."
+      },
+      "result": "Có thể chứng minh hệ thống đã làm gì, nền tảng trả về gì và trạng thái cuối cùng.",
+      "risk": "Trạng thái accepted chưa được nền tảng xác minh không có nghĩa là cài đặt đã có hiệu lực."
+    },
+    "metrics": {
+      "title": "Chỉ số và công thức",
+      "summary": "Hiểu cách tính ROI, Net ROI, Live Score và độ khỏe của sản phẩm cũ.",
+      "purpose": "Dùng thống nhất một cách tính cho mọi đánh giá, tránh coi giá trị thiếu là 0.",
+      "when": "Khi kiểm tra chẩn đoán, so sánh báo cáo hoặc tìm hiểu vì sao giai đoạn bị chặn.",
+      "data": "Chi phí, GMV, hoàn tiền, đơn hàng, lượt nhấp, lượt hiển thị, phễu LIVE và mốc lịch sử.",
+      "logic": "ROI = GMV / chi phí; Net GMV = GMV - hoàn tiền; Net ROI = Net GMV / chi phí; Live Score tính theo nhấp 30%, đặt hàng 40%, thanh toán 20%, thời gian ở lại 10%.",
+      "steps": {
+        "1": "Xác nhận ngày thống kê, múi giờ cửa hàng và tiền tệ.",
+        "2": "Phân biệt ngày thiếu dữ liệu, ngày không có chi phí và ngày phân phối đầy đủ.",
+        "3": "Xem nguồn dữ liệu và thời gian cập nhật của chỉ số.",
+        "4": "Giải thích kết quả theo ngưỡng chiến lược hiện tại, không áp dụng một giá trị chung cố định."
+      },
+      "result": "Chỉ số có thể tính lại và truy được nguồn rõ ràng.",
+      "risk": "Ngày không có chi phí không phải là ngày có lãi; sản phẩm cũ có độ phủ dữ liệu dưới 80% chỉ được chẩn đoán."
+    },
+    "execution": {
+      "title": "Thực thi thật và hoàn tác",
+      "summary": "Hiểu toàn bộ quy trình phê duyệt, nền tảng tiếp nhận, xác minh trạng thái, theo dõi và hoàn tác.",
+      "purpose": "Bảo đảm đề xuất không phải là thao tác mô phỏng, đồng thời tránh ghi trùng và nhiễu do nhiều biến.",
+      "when": "Khi chuẩn bị phê duyệt, thực thi lỗi, hiệu suất giảm hoặc cần khôi phục cài đặt.",
+      "data": "Lịch sử phê duyệt, mã yêu cầu, phản hồi nền tảng, giá trị trước và sau thực thi, cùng ba ngày phân phối hợp lệ.",
+      "logic": "Mỗi lần chỉ thực thi một biến; trong ba ngày phân phối hợp lệ sau đó, các biến khác bị khóa, rồi hệ thống giữ nguyên hoặc tạo đề xuất hoàn tác theo lợi nhuận và hiệu suất.",
+      "steps": {
+        "1": "Xác nhận kết nối hỗ trợ thao tác ghi cần thực hiện.",
+        "2": "Phê duyệt từng hành động và ghi lại yêu cầu gửi nền tảng.",
+        "3": "Đồng bộ và xác minh trạng thái thực tế trên nền tảng.",
+        "4": "Theo dõi xong thì giữ nguyên, hoặc phê duyệt hoàn tác nếu hành động cho phép."
+      },
+      "result": "Thao tác thật tạo thành vòng khép kín có thể truy vết từ đề xuất đến kết quả.",
+      "risk": "Thao tác bên ngoài trên Seller Center phải điền giá trị thực tế, ngày và bằng chứng, nếu không sẽ không thể hoàn thành."
+    },
+    "issues": {
+      "title": "Kho kiến thức xử lý vấn đề",
+      "summary": "Bao gồm mọi vấn đề về SOP bị chặn, vận hành bất thường, đồng bộ và ghi dữ liệu.",
+      "purpose": "Giải thích lý do hệ thống đánh giá, giá trị hiện tại và giá trị yêu cầu, cách xử lý và điều kiện hoàn thành.",
+      "when": "Khi xuất hiện thẻ vấn đề SOP hoặc không biết bước tiếp theo cần làm gì.",
+      "data": "Mã vấn đề, giá trị bằng chứng, ngưỡng chiến lược, nguồn dữ liệu và trạng thái thao tác của đối tượng hiện tại.",
+      "logic": "Vấn đề được xếp theo: bắt buộc xử lý, nên tối ưu, đang theo dõi và đã giải quyết; cùng một mã luôn có cùng một cách xử lý.",
+      "steps": {
+        "1": "Mở chi tiết từ vấn đề hiện tại hoặc kết quả tìm kiếm.",
+        "2": "Đọc nguyên nhân, giá trị hiện tại, giá trị mục tiêu và điều kiện hoàn thành.",
+        "3": "Làm theo các bước của hệ thống để vào tính năng tương ứng hoặc Seller Center.",
+        "4": "Đồng bộ bằng chứng mới và chờ hệ thống tự xác nhận đã giải quyết."
+      },
+      "result": "Mỗi vấn đề đều có cách xử lý cụ thể thay vì chỉ có gợi ý chung.",
+      "risk": "Vấn đề đang chờ dữ liệu không thể đánh dấu hoàn thành thủ công, phải có dữ liệu thật mới gỡ được."
+    }
   }
 }

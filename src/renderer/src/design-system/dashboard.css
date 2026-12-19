@@ -18,7 +18,7 @@ html[data-app-theme] body #app .vg-dash .vg-card:not(.is-active, .is-selected, .
 html[data-app-theme] body #app .vg-dash .vg-card__title,
 html[data-app-theme] body #app .vg-dash .vg-section-title { font-size: var(--km-size-title); font-weight: var(--km-weight-title); }
 html[data-app-theme] body #app .vg-dash .vg-card__title > svg:first-child,
-html[data-app-theme] body #app .vg-dash .vg-section-title > svg:first-child { color: var(--km-brand); }
+html[data-app-theme] body #app .vg-dash .vg-section-title > svg:first-child { color: var(--km-brand-text); }
 
 /* 标签页：一组按钮，选中浅绿底 + 品牌绿字 */
 html[data-app-theme] body #app .vg-dash .vg-tabs {
@@ -33,14 +33,14 @@ html[data-app-theme] body #app .vg-dash .vg-tabs {
 }
 html[data-app-theme] body #app .vg-dash .vg-tabs__btn { height: 30px; padding: 0 16px; border-radius: 6px; color: var(--km-muted); font-weight: 500; transition: background var(--km-fast) var(--km-ease), color var(--km-fast) var(--km-ease); }
 html[data-app-theme] body #app .vg-dash .vg-tabs__btn:hover { color: var(--km-text); background: var(--km-hover); }
-html[data-app-theme] body #app .vg-dash .vg-tabs__btn.is-active { background: var(--km-selected); color: var(--km-brand); font-weight: 600; box-shadow: none; }
+html[data-app-theme] body #app .vg-dash .vg-tabs__btn.is-active { background: var(--km-selected); color: var(--km-brand-text); font-weight: 600; box-shadow: none; }
 html[data-app-theme] body #app .vg-dash .vg-tabs__btn.is-active::after { display: none; }
 
 /* 分段按钮：同一组样式，小一号 */
 html[data-app-theme] body #app .vg-dash .vg-seg { gap: 2px; padding: 3px; border: 1px solid var(--km-border); border-radius: var(--km-radius-md); background: transparent; }
 html[data-app-theme] body #app .vg-dash .vg-seg__btn { height: 28px; padding: 0 12px; border: 0; border-radius: 6px; background: transparent; font-weight: 500; }
 html[data-app-theme] body #app .vg-dash .vg-seg__btn:hover:not(:disabled) { border-color: transparent; background: var(--km-hover); }
-html[data-app-theme] body #app .vg-dash .vg-seg__btn.is-active { background: var(--km-selected); color: var(--km-brand); font-weight: 600; box-shadow: none; }
+html[data-app-theme] body #app .vg-dash .vg-seg__btn.is-active { background: var(--km-selected); color: var(--km-brand-text); font-weight: 600; box-shadow: none; }
 html[data-app-theme] body #app .vg-dash .vg-seg--sm .vg-seg__btn { height: 26px; padding: 0 10px; }
 
 /* 表格：表头抬高底色、次要文字色 */

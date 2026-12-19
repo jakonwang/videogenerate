@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { i18n } from '@/i18n'
 import { computed, onMounted, ref, watch } from 'vue'
 import {
   ArrowDown,
@@ -60,7 +61,7 @@ const moneyShort = (value: number) => money(value, currency.value)
 const roiShort = (value: number) => value.toFixed(2)
 const compactMoney = (value: number) => {
   try {
-    return new Intl.NumberFormat(undefined, { style: 'currency', currency: currency.value || 'USD', notation: 'compact', maximumFractionDigits: 1 }).format(value)
+    return new Intl.NumberFormat(i18n.global.locale.value, { style: 'currency', currency: currency.value || 'USD', notation: 'compact', maximumFractionDigits: 1 }).format(value)
   } catch {
     return String(Math.round(value))
   }

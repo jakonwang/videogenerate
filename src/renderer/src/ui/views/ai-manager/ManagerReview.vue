@@ -109,9 +109,9 @@ const reviewGroups = computed(() => [
 .aim-review__bar { display: flex; height: 22px; overflow: hidden; border-radius: 6px; background: var(--stat-track); }
 .aim-review__bar i { display: flex; align-items: center; justify-content: center; min-width: 0; overflow: hidden; font-size: 12px; font-style: normal; font-weight: 600; color: var(--km-ink); white-space: nowrap; }
 .aim-review__bar i + i { border-left: 2px solid var(--theme-panel); }
-.is-ads { background: var(--km-chart-2); }
-.is-goods { background: var(--km-chart-3); }
-.is-profit { background: var(--km-chart-1); }
+.is-ads { background: var(--km-info); }
+.is-goods { background: var(--km-ai); }
+.is-profit { background: var(--km-success); }
 .is-other { background: color-mix(in srgb, var(--theme-text) 26%, transparent); }
 .aim-review__legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 10px 0 0; padding: 0; list-style: none; font-size: 13px; color: var(--theme-text-secondary); }
 .aim-review__legend li { display: inline-flex; align-items: center; gap: 6px; }

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ut } from '@/lib/uiText'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
@@ -188,15 +189,15 @@ const selectedAssets = computed(() => {
 const selectedSize = computed(() => selectedAssets.value.reduce((sum, item) => sum + item.size, 0))
 const pasteTarget = computed(() => (scope.value === 'folder' && !isSearching.value ? currentFolderId.value : null))
 const canPaste = computed(() => Boolean(clipboard.value?.ids.length) && scope.value === 'folder' && !isSearching.value)
-const uploadTargetName = computed(() => (scope.value === 'folder' && folderPath.value.length ? folderPath.value.at(-1)!.name : '素材库'))
+const uploadTargetName = computed(() => (scope.value === 'folder' && folderPath.value.length ? folderPath.value.at(-1)!.name : ut('k_885200aa7cf4')))
 const placeTitle = computed(() => {
-  if (isSearching.value) return `搜索“${query.value.trim()}”`
-  if (scope.value === 'all') return '全部素材'
-  if (scope.value === 'recent') return `最近 ${RECENT_DAYS} 天添加`
-  return folderPath.value.at(-1)?.name || '素材库'
+  if (isSearching.value) return ut('k_3d9d03481cb5', [query.value.trim()])
+  if (scope.value === 'all') return ut('k_e9fd88c43bd7')
+  if (scope.value === 'recent') return ut('k_3de4eb47acd3', [RECENT_DAYS])
+  return folderPath.value.at(-1)?.name || ut('k_885200aa7cf4')
 })
 const qrRemaining = computed(() => Math.max(0, Math.ceil((expiresAt.value - now.value) / 1000)))
-const sortLabel = computed(() => ({ createdAt: '添加时间', name: '名称', size: '大小', type: '类型' })[sortBy.value])
+const sortLabel = computed(() => ({ createdAt: ut('k_e5df60a57065'), name: ut('k_1be7ae4fc257'), size: ut('k_fd20702c73d1'), type: ut('k_e4e46c7235d1') })[sortBy.value])
 const anyDialogOpen = computed(() => Boolean(lightboxIndex.value !== null || editAsset.value || folderDialog.value || assetRename.value || picker.value || confirmState.value || trashOpen.value || auditResult.value || qrOpen.value))
 const lightboxAssets = computed(() => sortedAssets.value)
 
@@ -426,7 +427,7 @@ async function onEdited(id: string) {
   invalidateThumbnail(id)
   await load()
   queueThumbnails()
-  showNotice('图片已保存')
+  showNotice(ut('k_bca7fdaceb0d'))
 }
 
 function openAssetRename(asset: LibraryAsset) {
@@ -444,7 +445,7 @@ async function saveAssetRename() {
   await guard(async () => {
     await window.api.assetLibrary.renameAsset({ id: asset.id, name })
     await load()
-    showNotice(`已重命名为“${name}”`, 'success', { label: '撤销', run: async () => { await window.api.assetLibrary.renameAsset({ id: asset.id, name: previous }); await load() } })
+    showNotice(ut('k_8cd8b22c909f', [name]), 'success', { label: ut('k_9fcefd8dc81e'), run: async () => { await window.api.assetLibrary.renameAsset({ id: asset.id, name: previous }); await load() } })
   })
 }
 
@@ -454,8 +455,8 @@ async function trashAssets(input: readonly string[]) {
   const items = allAssets.value.filter((item) => ids.includes(item.id))
   const size = items.reduce((sum, item) => sum + item.size, 0)
   const ok = await askConfirm({
-    title: items.length === 1 ? '移入回收站' : `将 ${items.length} 项素材移入回收站`,
-    message: items.length === 1 ? `“${items[0].name}”会移入回收站，可在回收站中恢复。` : `共 ${formatBytes(size)}，可在回收站中恢复。`,
+    title: items.length === 1 ? ut('k_298cbe31d354') : ut('k_cfdb6d86888d', [items.length]),
+    message: items.length === 1 ? ut('k_2459f184eb87', [items[0].name]) : ut('k_544c3a0ccea9', [formatBytes(size)]),
     confirmText: '移入回收站',
     danger: true,
   })
@@ -465,7 +466,7 @@ async function trashAssets(input: readonly string[]) {
     await window.api.assetLibrary.trashAssets(ids)
     selectedAssetIds.value = selectedAssetIds.value.filter((id) => !ids.includes(id))
     await load()
-    showNotice(`已将 ${ids.length} 项素材移入回收站`, 'success', { label: '撤销', run: async () => { for (const id of ids) await window.api.assetLibrary.restoreTrash({ kind: 'asset', id }); await load() } })
+    showNotice(ut('k_789817247b1f', [ids.length]), 'success', { label: ut('k_9fcefd8dc81e'), run: async () => { for (const id of ids) await window.api.assetLibrary.restoreTrash({ kind: 'asset', id }); await load() } })
   })
 }
 
@@ -480,8 +481,8 @@ async function duplicateAssets(input: readonly string[]) {
     }
     for (const [folderId, groupIds] of groups) await window.api.assetLibrary.copyAssets({ ids: groupIds, folderId })
     await load()
-    showNotice(`已创建 ${ids.length} 个副本`)
-  }, '正在创建副本…')
+    showNotice(ut('k_4be21a02ad86', [ids.length]))
+  }, ut('k_6bb090f4a2b5'))
 }
 
 function moveAssetsDialog(input: readonly string[]) {
@@ -490,15 +491,15 @@ function moveAssetsDialog(input: readonly string[]) {
   contextMenu.value = null
   const first = allAssets.value.find((item) => item.id === ids[0])
   picker.value = {
-    title: '移动到文件夹',
-    subtitle: `将 ${ids.length} 项素材移动到…`,
+    title: ut('k_3a00cd7fa49f'),
+    subtitle: ut('k_98dd82709224', [ids.length]),
     confirmText: '移动到这里',
     initialId: first?.folderId || null,
     onPick: async (folderId) => {
       await window.api.assetLibrary.moveAssets({ ids, folderId })
       await load()
       const name = folderId ? allFolders.value.find((folder) => folder.id === folderId)?.name : '素材库'
-      showNotice(`已移动 ${ids.length} 项到“${name}”`, 'success', { label: '打开', run: async () => openFolder(folderId) })
+      showNotice(ut('k_881879408ff4', [ids.length, name]), 'success', { label: ut('k_65fc81e16119'), run: async () => openFolder(folderId) })
     },
   }
 }
@@ -506,13 +507,13 @@ function moveAssetsDialog(input: readonly string[]) {
 async function pickFolder(folderId: string | null) {
   const current = picker.value
   picker.value = null
-  if (current) await guard(() => current.onPick(folderId), '正在整理素材…')
+  if (current) await guard(() => current.onPick(folderId), ut('k_fae02ff44e52'))
 }
 
 function copySelection(mode: 'copy' | 'cut') {
   if (!selectedAssetIds.value.length) return
   clipboard.value = { mode, ids: [...selectedAssetIds.value] }
-  showNotice(mode === 'copy' ? `已复制 ${clipboard.value.ids.length} 项，进入文件夹后粘贴` : `已剪切 ${clipboard.value.ids.length} 项，进入文件夹后粘贴`)
+  showNotice(mode === 'copy' ? ut('k_f8ad4a6d61ba', [clipboard.value.ids.length]) : ut('k_03eb92b6b4a7', [clipboard.value.ids.length]))
 }
 async function pasteClipboard() {
   if (!clipboard.value?.ids.length || !canPaste.value) return
@@ -523,8 +524,8 @@ async function pasteClipboard() {
     else { await window.api.assetLibrary.moveAssets({ ids, folderId: pasteTarget.value }); clipboard.value = null }
     selectedAssetIds.value = []
     await load()
-    showNotice(`已粘贴 ${ids.length} 项`)
-  }, '正在整理素材…')
+    showNotice(ut('k_336383e582a9', [ids.length]))
+  }, ut('k_fae02ff44e52'))
 }
 
 function revealAsset(asset: LibraryAsset) { void guard(() => window.api.shell.showItemInFolder(asset.filePath)) }
@@ -550,7 +551,7 @@ async function saveFolder() {
   const dialog = folderDialog.value
   const name = folderName.value.trim()
   if (!dialog) return
-  if (!name) { folderError.value = '请输入文件夹名称'; return }
+  if (!name) { folderError.value = ut('k_0d58c801c155'); return }
   folderBusy.value = true
   folderError.value = ''
   try {
@@ -559,7 +560,7 @@ async function saveFolder() {
       if (dialog.parentId) { const next = new Set(collapsedFolders.value); next.delete(dialog.parentId); collapsedFolders.value = next }
       folderDialog.value = null
       await load()
-      showNotice(`已创建文件夹“${created?.name || name}”`)
+      showNotice(ut('k_8b6d451b7412', [created?.name || name]))
     } else if (dialog.folder && name !== dialog.folder.name) {
       await window.api.assetLibrary.renameFolder({ id: dialog.folder.id, name })
       folderDialog.value = null
@@ -572,8 +573,8 @@ async function trashFolder(folder: AssetFolder) {
   contextMenu.value = null
   const stats = await window.api.assetLibrary.folderStats(folder.id) as { folderCount: number; assetCount: number; totalSize: number }
   const ok = await askConfirm({
-    title: `删除文件夹“${folder.name}”`,
-    message: `包含 ${stats.folderCount - 1} 个子文件夹、${stats.assetCount} 项素材（${formatBytes(stats.totalSize)}），会一起移入回收站，可随时恢复。`,
+    title: ut('k_d3604f0ac095', [folder.name]),
+    message: ut('k_7bdede16dfbb', [stats.folderCount - 1, stats.assetCount, formatBytes(stats.totalSize)]),
     confirmText: '移入回收站',
     danger: true,
   })
@@ -582,21 +583,21 @@ async function trashFolder(folder: AssetFolder) {
     await window.api.assetLibrary.trashFolder(folder.id)
     if (currentFolderId.value && descendantFolderIds(allFolders.value, folder.id).has(currentFolderId.value)) openFolder(folder.parentId)
     await load()
-    showNotice(`已将文件夹“${folder.name}”移入回收站`, 'success', { label: '撤销', run: async () => { await window.api.assetLibrary.restoreTrash({ kind: 'folder', id: folder.id }); await load() } })
+    showNotice(ut('k_ad950b498c0b', [folder.name]), 'success', { label: ut('k_9fcefd8dc81e'), run: async () => { await window.api.assetLibrary.restoreTrash({ kind: 'folder', id: folder.id }); await load() } })
   })
 }
 function moveFolderDialog(folder: AssetFolder) {
   contextMenu.value = null
   picker.value = {
-    title: '移动文件夹',
-    subtitle: `将“${folder.name}”移动到…`,
+    title: ut('k_4d343927cce4'),
+    subtitle: ut('k_b8be29581adb', [folder.name]),
     confirmText: '移动到这里',
     disabledIds: descendantFolderIds(allFolders.value, folder.id),
     initialId: folder.parentId,
     onPick: async (parentId) => {
       await window.api.assetLibrary.moveFolder({ id: folder.id, parentId })
       await load()
-      showNotice(`已移动文件夹“${folder.name}”`)
+      showNotice(ut('k_02b5ef1098c0', [folder.name]))
     },
   }
 }
@@ -614,8 +615,8 @@ async function restoreTrashItem(kind: 'asset' | 'folder', id: string) {
 }
 async function purgeTrashItem(kind?: 'asset' | 'folder', id?: string) {
   const ok = await askConfirm({
-    title: kind ? '彻底删除' : '清空回收站',
-    message: kind ? '该项会从电脑上彻底删除，无法恢复。' : `回收站中的 ${trash.value.assets.length + trash.value.folders.length} 项会从电脑上彻底删除，无法恢复。`,
+    title: kind ? ut('k_8c0b37b68409') : ut('k_4833ca01fc06'),
+    message: kind ? ut('k_230f3a148c30') : ut('k_85eb58a01557', [trash.value.assets.length + trash.value.folders.length]),
     confirmText: kind ? '彻底删除' : '清空回收站',
     danger: true,
   })
@@ -638,7 +639,7 @@ async function exportBackup() {
   safetyBusy.value = true
   try {
     const path = await window.api.assetLibrary.exportBackup() as string | null
-    if (path) showNotice(`备份已导出到 ${path}`)
+    if (path) showNotice(ut('k_8313ad661ed7', [path]))
   } catch (cause) { showNotice(cause instanceof Error ? cause.message : String(cause), 'error') }
   finally { safetyBusy.value = false }
 }
@@ -646,7 +647,7 @@ const auditIssues = computed(() => (auditResult.value ? auditResult.value.missin
 function trashAge(timestamp?: number) {
   if (!timestamp) return ''
   const days = Math.floor((now.value - timestamp) / 86400000)
-  return days <= 0 ? '今天删除' : `${days} 天前删除`
+  return days <= 0 ? ut('k_8c4aad38c422') : ut('k_28d4f894e990', [days])
 }
 
 /* ================= context menu ================= */
@@ -753,15 +754,15 @@ async function onDrop(event: DragEvent, folderId: string | null) {
       const moving = assetIds.filter((id) => (allAssets.value.find((item) => item.id === id)?.folderId || null) !== folderId)
       if (!moving.length) return
       await window.api.assetLibrary.moveAssets({ ids: moving, folderId })
-      showNotice(`已移动 ${moving.length} 项素材`)
+      showNotice(ut('k_f83b4a1ed652', [moving.length]))
     } else {
       const paths = files.map((file) => window.api.getPathForFile(file)).filter(Boolean)
-      if (!paths.length) throw new Error('未识别到可导入的图片或视频文件。')
+      if (!paths.length) throw new Error(ut('k_d3cdf56daa02'))
       await window.api.assetLibrary.importPaths({ paths, folderId })
-      showNotice(`已导入 ${paths.length} 个文件`)
+      showNotice(ut('k_fd881dffb6ae', [paths.length]))
     }
     await load()
-  }, '正在整理素材…')
+  }, ut('k_fae02ff44e52'))
 }
 function onPageDrop(event: DragEvent) {
   if (dragKind(event) !== 'files') { resetFileDrag(); return }
@@ -836,27 +837,27 @@ onUnmounted(() => {
       <div class="asset-head__icon"><FolderOpen :size="22" /></div>
       <div class="asset-head__text">
         <h1>{{ t('nav.assetLibrary') }}</h1>
-        <p>统一管理图片和视频素材，所有插件都可以直接从这里选用。</p>
+        <p>{{ ut('k_3ba3b9aaf819') }}</p>
       </div>
       <div class="asset-head__actions">
-        <button type="button" class="vg-btn" @click="createQr"><Smartphone :size="16" />手机扫码上传</button>
-        <button type="button" class="vg-btn vg-btn--primary" @click="upload"><Upload :size="16" />上传素材</button>
+        <button type="button" class="vg-btn" @click="createQr"><Smartphone :size="16" />{{ ut('k_04f0b4c1f0c2') }}</button>
+        <button type="button" class="vg-btn vg-btn--primary" @click="upload"><Upload :size="16" />{{ ut('k_287d6fd3a9f5') }}</button>
       </div>
     </header>
 
     <div class="asset-bench" :class="{ 'has-inspector': inspectorOpen }">
       <!-- ============ Library sidebar ============ -->
-      <aside class="lib-side" aria-label="素材库导航">
+      <aside class="lib-side" :aria-label="ut('k_4d12f88c822a')">
         <div class="lib-side__group">
           <button type="button" class="lib-side__item" :class="{ active: scope === 'all' && !isSearching }" @click="go({ scope: 'all', folderId: null })">
-            <LayoutGrid :size="16" /><span>全部素材</span><em>{{ library.count }}</em>
+            <LayoutGrid :size="16" /><span>{{ ut('k_e9fd88c43bd7') }}</span><em>{{ library.count }}</em>
           </button>
           <button type="button" class="lib-side__item" :class="{ active: scope === 'recent' && !isSearching }" @click="go({ scope: 'recent', folderId: null })">
-            <Clock :size="16" /><span>最近添加</span><em>{{ recentCount }}</em>
+            <Clock :size="16" /><span>{{ ut('k_4b04dbaa68d0') }}</span><em>{{ recentCount }}</em>
           </button>
         </div>
 
-        <div class="lib-side__label"><span>文件夹</span><button type="button" class="vg-icon-btn vg-icon-btn--sm" title="新建文件夹" @click="createFolder(null)"><FolderPlus :size="14" /></button></div>
+        <div class="lib-side__label"><span>{{ ut('k_46ecac29102a') }}</span><button type="button" class="vg-icon-btn vg-icon-btn--sm" :title="ut('k_95cf3cd4212b')" @click="createFolder(null)"><FolderPlus :size="14" /></button></div>
         <div class="lib-side__tree">
           <button
             type="button"
@@ -868,7 +869,7 @@ onUnmounted(() => {
             @dragleave="onTargetDragLeave"
             @drop="onDrop($event, null)"
           >
-            <span class="lib-side__twisty" /><FolderOpen :size="16" class="lib-side__root-icon" /><span>素材库</span><em>{{ folderCounts.get(ROOT) || 0 }}</em>
+            <span class="lib-side__twisty" /><FolderOpen :size="16" class="lib-side__root-icon" /><span>{{ ut('k_885200aa7cf4') }}</span><em>{{ folderCounts.get(ROOT) || 0 }}</em>
           </button>
           <button
             v-for="row in treeRows"
@@ -894,12 +895,12 @@ onUnmounted(() => {
         </div>
 
         <div class="lib-side__foot">
-          <button type="button" class="lib-side__item" @click="openTrash"><Trash2 :size="16" /><span>回收站</span><em v-if="trashCount">{{ trashCount }}</em></button>
-          <button type="button" class="lib-side__item" :disabled="safetyBusy" @click="runAudit(false)"><ShieldCheck :size="16" /><span>检查与修复</span></button>
-          <button type="button" class="lib-side__item" :disabled="safetyBusy" @click="exportBackup"><Download :size="16" /><span>导出备份</span></button>
+          <button type="button" class="lib-side__item" @click="openTrash"><Trash2 :size="16" /><span>{{ ut('k_64ea8751fba9') }}</span><em v-if="trashCount">{{ trashCount }}</em></button>
+          <button type="button" class="lib-side__item" :disabled="safetyBusy" @click="runAudit(false)"><ShieldCheck :size="16" /><span>{{ ut('k_705c3cbac14d') }}</span></button>
+          <button type="button" class="lib-side__item" :disabled="safetyBusy" @click="exportBackup"><Download :size="16" /><span>{{ ut('k_d11b66842a9c') }}</span></button>
           <div class="lib-side__storage">
             <HardDrive :size="14" />
-            <span>{{ formatBytes(library.size) }} · {{ library.images }} 图 · {{ library.videos }} 视频</span>
+            <span>{{ ut('k_fb2e410342ba', [formatBytes(library.size), library.images, library.videos]) }}</span>
           </div>
         </div>
       </aside>
@@ -908,16 +909,16 @@ onUnmounted(() => {
       <section class="lib-main" @contextmenu="openMenu($event, 'blank')">
         <div class="lib-bar">
           <div class="asset-nav-buttons">
-            <button type="button" class="vg-icon-btn" :disabled="historyIndex === 0" title="后退 (Alt+←)" @click="navigateHistory(-1)"><ArrowLeft :size="16" /></button>
-            <button type="button" class="vg-icon-btn" :disabled="historyIndex >= history.length - 1" title="前进 (Alt+→)" @click="navigateHistory(1)"><ArrowRight :size="16" /></button>
-            <button type="button" class="vg-icon-btn" :disabled="scope === 'folder' && !currentFolderId && !isSearching" title="上一级 (Alt+↑)" @click="openParentFolder"><ArrowUp :size="16" /></button>
+            <button type="button" class="vg-icon-btn" :disabled="historyIndex === 0" :title="ut('k_4952bd1808a9')" @click="navigateHistory(-1)"><ArrowLeft :size="16" /></button>
+            <button type="button" class="vg-icon-btn" :disabled="historyIndex >= history.length - 1" :title="ut('k_f847252d6fb9')" @click="navigateHistory(1)"><ArrowRight :size="16" /></button>
+            <button type="button" class="vg-icon-btn" :disabled="scope === 'folder' && !currentFolderId && !isSearching" :title="ut('k_0f7b7c7c86e0')" @click="openParentFolder"><ArrowUp :size="16" /></button>
           </div>
-          <nav class="asset-breadcrumbs" aria-label="当前位置">
+          <nav class="asset-breadcrumbs" :aria-label="ut('k_b458ea40bf72')">
             <template v-if="isSearching || scope !== 'folder'">
               <span class="asset-breadcrumbs__current"><Search v-if="isSearching" :size="15" /><LayoutGrid v-else-if="scope === 'all'" :size="15" /><Clock v-else :size="15" />{{ placeTitle }}</span>
             </template>
             <template v-else>
-              <button type="button" :class="{ 'is-drop': dropTarget === ROOT, current: !folderPath.length }" @click="openFolder(null)" @dragover="onTargetDragOver($event, null)" @dragleave="onTargetDragLeave" @drop="onDrop($event, null)">素材库</button>
+              <button type="button" :class="{ 'is-drop': dropTarget === ROOT, current: !folderPath.length }" @click="openFolder(null)" @dragover="onTargetDragOver($event, null)" @dragleave="onTargetDragLeave" @drop="onDrop($event, null)">{{ ut('k_885200aa7cf4') }}</button>
               <template v-for="(folder, index) in folderPath" :key="folder.id">
                 <ChevronRight :size="14" class="asset-breadcrumbs__sep" />
                 <button type="button" :class="{ 'is-drop': dropTarget === folder.id, current: index === folderPath.length - 1 }" @click="openFolder(folder.id)" @dragover="onTargetDragOver($event, folder.id)" @dragleave="onTargetDragLeave" @drop="onDrop($event, folder.id)">{{ folder.name }}</button>
@@ -925,30 +926,30 @@ onUnmounted(() => {
             </template>
           </nav>
           <div class="lib-bar__tools">
-            <label v-if="layout === 'grid'" class="asset-zoom" title="缩略图大小">
+            <label v-if="layout === 'grid'" class="asset-zoom" :title="ut('k_92dda78b7acf')">
               <ImageIcon :size="12" />
-              <input v-model.number="tileSize" type="range" min="130" max="300" step="2" aria-label="缩略图大小" />
+              <input v-model.number="tileSize" type="range" min="130" max="300" step="2" :aria-label="ut('k_92dda78b7acf')" />
               <ImageIcon :size="16" />
             </label>
-            <div class="asset-view-toggle" role="group" aria-label="视图模式">
-              <button type="button" :class="{ active: layout === 'grid' }" title="网格视图" @click="layout = 'grid'"><LayoutGrid :size="15" /></button>
-              <button type="button" :class="{ active: layout === 'list' }" title="列表视图" @click="layout = 'list'"><List :size="15" /></button>
+            <div class="asset-view-toggle" role="group" :aria-label="ut('k_ba4dde84e947')">
+              <button type="button" :class="{ active: layout === 'grid' }" :title="ut('k_63a3454ede3c')" @click="layout = 'grid'"><LayoutGrid :size="15" /></button>
+              <button type="button" :class="{ active: layout === 'list' }" :title="ut('k_1fd2104d08a1')" @click="layout = 'list'"><List :size="15" /></button>
             </div>
             <span class="lib-bar__divider" />
-            <button type="button" class="vg-btn vg-btn--sm" :disabled="scope !== 'folder' || isSearching" title="在当前位置新建文件夹" @click="createFolder()"><FolderPlus :size="14" /><span>新建文件夹</span></button>
-            <button type="button" class="vg-icon-btn" title="刷新" :disabled="refreshing" @click="load"><RefreshCw :size="16" :class="{ 'vg-spin': refreshing }" /></button>
-            <button type="button" class="vg-icon-btn" :class="{ 'is-on': inspectorOpen }" :title="inspectorOpen ? '隐藏详情面板' : '显示详情面板'" @click="inspectorOpen = !inspectorOpen"><PanelRightClose v-if="inspectorOpen" :size="16" /><PanelRightOpen v-else :size="16" /></button>
+            <button type="button" class="vg-btn vg-btn--sm" :disabled="scope !== 'folder' || isSearching" :title="ut('k_54b20dd8ca65')" @click="createFolder()"><FolderPlus :size="14" /><span>{{ ut('k_95cf3cd4212b') }}</span></button>
+            <button type="button" class="vg-icon-btn" :title="ut('k_38108eaa1d32')" :disabled="refreshing" @click="load"><RefreshCw :size="16" :class="{ 'vg-spin': refreshing }" /></button>
+            <button type="button" class="vg-icon-btn" :class="{ 'is-on': inspectorOpen }" :title="inspectorOpen ? ut('k_f28acf2bcccd') : ut('k_2fb77a29b9ff')" @click="inspectorOpen = !inspectorOpen"><PanelRightClose v-if="inspectorOpen" :size="16" /><PanelRightOpen v-else :size="16" /></button>
           </div>
         </div>
 
         <div class="lib-bar lib-bar--filters">
           <label class="vg-search asset-search">
             <Search :size="15" />
-            <input ref="searchInput" v-model="query" class="vg-input vg-input--sm" placeholder="搜索全部素材名称  Ctrl+F" />
-            <button v-if="query" type="button" class="asset-search__clear" aria-label="清空搜索" @click="query = ''"><X :size="13" /></button>
+            <input ref="searchInput" v-model="query" class="vg-input vg-input--sm" :placeholder="ut('k_f3d403eb082e')" />
+            <button v-if="query" type="button" class="asset-search__clear" :aria-label="ut('k_2a73ffdf99f3')" @click="query = ''"><X :size="13" /></button>
           </label>
-          <div class="asset-filter" role="group" aria-label="素材类型">
-            <button v-for="item in ([['all', '全部'], ['image', '图片'], ['video', '视频']] as const)" :key="item[0]" type="button" :class="{ active: filter === item[0] }" @click="setFilter(item[0])">{{ item[1] }}<em>{{ typeCounts[item[0]] }}</em></button>
+          <div class="asset-filter" role="group" :aria-label="ut('k_eee226c7f8dd')">
+            <button v-for="item in ([['all', ut('k_778fc8f99453')], ['image', ut('k_be8da62ea113')], ['video', ut('k_fa4e33b69853')]] as const)" :key="item[0]" type="button" :class="{ active: filter === item[0] }" @click="setFilter(item[0])">{{ item[1] }}<em>{{ typeCounts[item[0]] }}</em></button>
           </div>
           <span class="lib-bar__spacer" />
           <div class="vg-menu-wrap">
@@ -956,21 +957,21 @@ onUnmounted(() => {
               <ArrowDownWideNarrow v-if="sortDirection === 'desc'" :size="14" /><ArrowUpNarrowWide v-else :size="14" />{{ sortLabel }}<ChevronDown :size="13" />
             </button>
             <div v-if="viewMenuOpen" class="vg-menu asset-view-menu" @click.stop>
-              <div class="asset-view-menu__label">排序方式</div>
-              <button v-for="item in ([['createdAt', '添加时间'], ['name', '名称'], ['size', '文件大小'], ['type', '类型']] as const)" :key="item[0]" type="button" class="asset-sort-option" :class="{ 'is-checked': sortBy === item[0] }" @click="sortBy = item[0]"><Check :size="14" />{{ item[1] }}</button>
+              <div class="asset-view-menu__label">{{ ut('k_3bf3689a6916') }}</div>
+              <button v-for="item in ([['createdAt', ut('k_e5df60a57065')], ['name', ut('k_1be7ae4fc257')], ['size', ut('k_2ad8b0b96fec')], ['type', ut('k_e4e46c7235d1')]] as const)" :key="item[0]" type="button" class="asset-sort-option" :class="{ 'is-checked': sortBy === item[0] }" @click="sortBy = item[0]"><Check :size="14" />{{ item[1] }}</button>
               <div class="asset-view-menu__divider" />
-              <button type="button" :class="{ 'is-checked': sortDirection === 'asc' }" @click="sortDirection = 'asc'"><Check :size="14" />升序</button>
-              <button type="button" :class="{ 'is-checked': sortDirection === 'desc' }" @click="sortDirection = 'desc'"><Check :size="14" />降序</button>
+              <button type="button" :class="{ 'is-checked': sortDirection === 'asc' }" @click="sortDirection = 'asc'"><Check :size="14" />{{ ut('k_c0276ec9a7f4') }}</button>
+              <button type="button" :class="{ 'is-checked': sortDirection === 'desc' }" @click="sortDirection = 'desc'"><Check :size="14" />{{ ut('k_a4c38f3ce26c') }}</button>
               <div class="asset-view-menu__divider" />
-              <div class="asset-view-menu__label">缩略图</div>
-              <button type="button" :class="{ 'is-checked': thumbFit === 'cover' }" @click="thumbFit = 'cover'"><Check :size="14" />裁切填满</button>
-              <button type="button" :class="{ 'is-checked': thumbFit === 'contain' }" @click="thumbFit = 'contain'"><Check :size="14" />完整显示</button>
+              <div class="asset-view-menu__label">{{ ut('k_a4287e8a74b1') }}</div>
+              <button type="button" :class="{ 'is-checked': thumbFit === 'cover' }" @click="thumbFit = 'cover'"><Check :size="14" />{{ ut('k_89670d4f4334') }}</button>
+              <button type="button" :class="{ 'is-checked': thumbFit === 'contain' }" @click="thumbFit = 'contain'"><Check :size="14" />{{ ut('k_b457ab14b0d6') }}</button>
             </div>
           </div>
         </div>
 
         <div ref="scroller" class="lib-scroll">
-          <div v-if="error" class="vg-notice vg-notice--danger asset-error"><CircleAlert :size="16" />{{ error }}<button type="button" class="vg-btn vg-btn--sm" @click="load">重试</button></div>
+          <div v-if="error" class="vg-notice vg-notice--danger asset-error"><CircleAlert :size="16" />{{ error }}<button type="button" class="vg-btn vg-btn--sm" @click="load">{{ ut('k_e2d53a6d3a6a') }}</button></div>
 
           <!-- Loading skeleton -->
           <div v-if="loading" class="asset-grid__items" :style="{ '--tile': `${tileSize}px` }">
@@ -981,21 +982,21 @@ onUnmounted(() => {
           <div v-else-if="!sortedAssets.length && !visibleFolders.length" class="asset-empty">
             <div class="asset-empty__art"><Images :size="30" /></div>
             <template v-if="isSearching">
-              <strong>没有找到“{{ query.trim() }}”</strong>
-              <span>换个关键词试试，搜索会覆盖所有文件夹。</span>
-              <button type="button" class="vg-btn vg-btn--sm" @click="query = ''">清空搜索</button>
+              <strong>{{ ut('k_1d2edc76a551', [query.trim()]) }}</strong>
+              <span>{{ ut('k_4efa70148f2a') }}</span>
+              <button type="button" class="vg-btn vg-btn--sm" @click="query = ''">{{ ut('k_2a73ffdf99f3') }}</button>
             </template>
             <template v-else-if="scopedAssets.length">
-              <strong>没有{{ filter === 'image' ? '图片' : '视频' }}</strong>
-              <span>当前位置有 {{ scopedAssets.length }} 项素材，但都不是{{ filter === 'image' ? '图片' : '视频' }}。</span>
-              <button type="button" class="vg-btn vg-btn--sm" @click="filter = 'all'">显示全部类型</button>
+              <strong>{{ ut('k_d588489264cc', [filter === 'image' ? ut('k_be8da62ea113') : ut('k_fa4e33b69853')]) }}</strong>
+              <span>{{ ut('k_c929b3200dda', [scopedAssets.length, filter === 'image' ? ut('k_be8da62ea113') : ut('k_fa4e33b69853')]) }}</span>
+              <button type="button" class="vg-btn vg-btn--sm" @click="filter = 'all'">{{ ut('k_1a216dcd546d') }}</button>
             </template>
             <template v-else>
-              <strong>{{ library.count ? (scope === 'recent' ? `最近 ${RECENT_DAYS} 天没有新素材` : '这个文件夹是空的') : '素材库还是空的' }}</strong>
-              <span>把图片或视频拖到这里，或者从电脑、手机上传。支持 JPG、PNG、WEBP、GIF、MP4、MOV、WEBM、MKV。</span>
+              <strong>{{ library.count ? (scope === 'recent' ? ut('k_1bb6160d9303', [RECENT_DAYS]) : ut('k_02ac5d6b3094')) : ut('k_d9dfde19ce5d') }}</strong>
+              <span>{{ ut('k_805e0f512d0b') }}</span>
               <div class="asset-empty__actions">
-                <button type="button" class="vg-btn" @click="upload"><Upload :size="16" />上传素材</button>
-                <button type="button" class="vg-btn" @click="createQr"><Smartphone :size="16" />手机扫码上传</button>
+                <button type="button" class="vg-btn" @click="upload"><Upload :size="16" />{{ ut('k_287d6fd3a9f5') }}</button>
+                <button type="button" class="vg-btn" @click="createQr"><Smartphone :size="16" />{{ ut('k_04f0b4c1f0c2') }}</button>
               </div>
             </template>
           </div>
@@ -1005,7 +1006,7 @@ onUnmounted(() => {
             <div v-if="marquee && (marquee.width > 3 || marquee.height > 3)" class="asset-marquee" :style="{ left: `${marquee.left}px`, top: `${marquee.top}px`, width: `${marquee.width}px`, height: `${marquee.height}px` }" />
 
             <template v-if="visibleFolders.length">
-              <div class="asset-section-title">文件夹<em>{{ visibleFolders.length }}</em></div>
+              <div class="asset-section-title">{{ ut('k_46ecac29102a') }}<em>{{ visibleFolders.length }}</em></div>
               <div class="asset-folder-grid">
                 <article
                   v-for="folder in visibleFolders"
@@ -1022,14 +1023,14 @@ onUnmounted(() => {
                   @drop="onDrop($event, folder.id)"
                 >
                   <span class="asset-folder__icon"><Folder :size="20" /></span>
-                  <span class="asset-folder__text"><strong :title="folder.name">{{ folder.name }}</strong><small>{{ folderCounts.get(folder.id) || 0 }} 项</small></span>
-                  <button type="button" class="vg-icon-btn vg-icon-btn--sm asset-folder__more" title="更多操作" @click.stop="openMenu($event, 'folder', { folder })"><MoreHorizontal :size="15" /></button>
+                  <span class="asset-folder__text"><strong :title="folder.name">{{ folder.name }}</strong><small>{{ ut('k_bdf9c08ea4c1', [folderCounts.get(folder.id) || 0]) }}</small></span>
+                  <button type="button" class="vg-icon-btn vg-icon-btn--sm asset-folder__more" :title="ut('k_77836d3a9942')" @click.stop="openMenu($event, 'folder', { folder })"><MoreHorizontal :size="15" /></button>
                 </article>
               </div>
             </template>
 
             <template v-if="sortedAssets.length">
-              <div v-if="visibleFolders.length" class="asset-section-title">素材<em>{{ sortedAssets.length }}</em></div>
+              <div v-if="visibleFolders.length" class="asset-section-title">{{ ut('k_75e00c77cbfc') }}<em>{{ sortedAssets.length }}</em></div>
               <div class="asset-grid__items">
                 <article
                   v-for="asset in visibleAssets"
@@ -1048,11 +1049,11 @@ onUnmounted(() => {
                     <img v-if="thumbnails[asset.id]" :src="thumbnails[asset.id]" :alt="asset.name" draggable="false" />
                     <span v-else class="asset-thumb__placeholder"><Video v-if="asset.type === 'video'" :size="26" /><ImageIcon v-else :size="26" /></span>
                     <span v-if="asset.type === 'video'" class="asset-thumb__play"><Play :size="16" /></span>
-                    <span v-if="asset.type === 'video'" class="asset-thumb__badge">视频</span>
-                    <button type="button" class="asset-select-mark" :aria-label="selectedAssetIds.includes(asset.id) ? '取消选择' : '选择'" @click.stop="toggleAssetSelection(asset)"><Check :size="14" /></button>
+                    <span v-if="asset.type === 'video'" class="asset-thumb__badge">{{ ut('k_fa4e33b69853') }}</span>
+                    <button type="button" class="asset-select-mark" :aria-label="selectedAssetIds.includes(asset.id) ? ut('k_f02e9439542f') : ut('k_70b208202ce5')" @click.stop="toggleAssetSelection(asset)"><Check :size="14" /></button>
                     <div class="asset-tile-actions">
-                      <button type="button" title="预览 (空格)" @click.stop="openPreview(asset)"><Eye :size="14" /></button>
-                      <button type="button" title="更多操作" @click.stop="openMenuFromButton($event, asset)"><MoreHorizontal :size="14" /></button>
+                      <button type="button" :title="ut('k_648aed647a87')" @click.stop="openPreview(asset)"><Eye :size="14" /></button>
+                      <button type="button" :title="ut('k_77836d3a9942')" @click.stop="openMenuFromButton($event, asset)"><MoreHorizontal :size="14" /></button>
                     </div>
                   </div>
                   <div class="asset-meta">
@@ -1060,8 +1061,8 @@ onUnmounted(() => {
                     <small>
                       <span>{{ formatBytes(asset.size) }}</span><span class="asset-meta__dot">·</span><span>{{ formatShortDate(asset.createdAt) }}</span>
                       <span class="asset-meta__icons">
-                        <Smartphone v-if="asset.source === 'mobile'" :size="12" title="手机上传" />
-                        <Cloud v-if="asset.qiniuUrl" :size="12" class="is-cloud" title="云端已备份" />
+                        <Smartphone v-if="asset.source === 'mobile'" :size="12" :title="ut('k_d305b29a0d3d')" />
+                        <Cloud v-if="asset.qiniuUrl" :size="12" class="is-cloud" :title="ut('k_a2f09b835908')" />
                       </span>
                     </small>
                   </div>
@@ -1076,11 +1077,11 @@ onUnmounted(() => {
             <div v-if="marquee && (marquee.width > 3 || marquee.height > 3)" class="asset-marquee" :style="{ left: `${marquee.left}px`, top: `${marquee.top}px`, width: `${marquee.width}px`, height: `${marquee.height}px` }" />
             <div class="asset-list__head">
               <span />
-              <button type="button" :class="{ sorted: sortBy === 'name' }" @click="setSort('name')">名称<ArrowUp v-if="sortBy === 'name'" :size="12" :class="{ desc: sortDirection === 'desc' }" /></button>
-              <button type="button" :class="{ sorted: sortBy === 'type' }" @click="setSort('type')">类型<ArrowUp v-if="sortBy === 'type'" :size="12" :class="{ desc: sortDirection === 'desc' }" /></button>
-              <button type="button" class="num" :class="{ sorted: sortBy === 'size' }" @click="setSort('size')">大小<ArrowUp v-if="sortBy === 'size'" :size="12" :class="{ desc: sortDirection === 'desc' }" /></button>
-              <span>来源</span>
-              <button type="button" :class="{ sorted: sortBy === 'createdAt' }" @click="setSort('createdAt')">添加时间<ArrowUp v-if="sortBy === 'createdAt'" :size="12" :class="{ desc: sortDirection === 'desc' }" /></button>
+              <button type="button" :class="{ sorted: sortBy === 'name' }" @click="setSort('name')">{{ ut('k_1be7ae4fc257') }}<ArrowUp v-if="sortBy === 'name'" :size="12" :class="{ desc: sortDirection === 'desc' }" /></button>
+              <button type="button" :class="{ sorted: sortBy === 'type' }" @click="setSort('type')">{{ ut('k_e4e46c7235d1') }}<ArrowUp v-if="sortBy === 'type'" :size="12" :class="{ desc: sortDirection === 'desc' }" /></button>
+              <button type="button" class="num" :class="{ sorted: sortBy === 'size' }" @click="setSort('size')">{{ ut('k_fd20702c73d1') }}<ArrowUp v-if="sortBy === 'size'" :size="12" :class="{ desc: sortDirection === 'desc' }" /></button>
+              <span>{{ ut('k_c63f79e6361e') }}</span>
+              <button type="button" :class="{ sorted: sortBy === 'createdAt' }" @click="setSort('createdAt')">{{ ut('k_e5df60a57065') }}<ArrowUp v-if="sortBy === 'createdAt'" :size="12" :class="{ desc: sortDirection === 'desc' }" /></button>
               <span />
             </div>
             <article
@@ -1100,11 +1101,11 @@ onUnmounted(() => {
             >
               <span class="asset-row__thumb asset-row__thumb--folder"><Folder :size="18" /></span>
               <strong class="asset-row__name">{{ folder.name }}</strong>
-              <span class="asset-row__muted">文件夹</span>
-              <span class="asset-row__muted num">{{ folderCounts.get(folder.id) || 0 }} 项</span>
+              <span class="asset-row__muted">{{ ut('k_46ecac29102a') }}</span>
+              <span class="asset-row__muted num">{{ ut('k_bdf9c08ea4c1', [folderCounts.get(folder.id) || 0]) }}</span>
               <span class="asset-row__muted">—</span>
               <span class="asset-row__muted">{{ formatDateTime(folder.createdAt) }}</span>
-              <button type="button" class="vg-icon-btn vg-icon-btn--sm" title="更多操作" @click.stop="openMenu($event, 'folder', { folder })"><MoreHorizontal :size="15" /></button>
+              <button type="button" class="vg-icon-btn vg-icon-btn--sm" :title="ut('k_77836d3a9942')" @click.stop="openMenu($event, 'folder', { folder })"><MoreHorizontal :size="15" /></button>
             </article>
             <article
               v-for="asset in visibleAssets"
@@ -1122,14 +1123,14 @@ onUnmounted(() => {
               <span class="asset-row__thumb">
                 <img v-if="thumbnails[asset.id]" :src="thumbnails[asset.id]" alt="" draggable="false" />
                 <Video v-else-if="asset.type === 'video'" :size="16" /><ImageIcon v-else :size="16" />
-                <button type="button" class="asset-select-mark" :aria-label="selectedAssetIds.includes(asset.id) ? '取消选择' : '选择'" @click.stop="toggleAssetSelection(asset)"><Check :size="12" /></button>
+                <button type="button" class="asset-select-mark" :aria-label="selectedAssetIds.includes(asset.id) ? ut('k_f02e9439542f') : ut('k_70b208202ce5')" @click.stop="toggleAssetSelection(asset)"><Check :size="12" /></button>
               </span>
               <strong class="asset-row__name" :title="asset.name">{{ asset.name }}</strong>
-              <span class="asset-row__muted"><span class="vg-pill" :class="asset.type === 'image' ? 'vg-pill--blue' : 'vg-pill--violet'">{{ asset.type === 'image' ? '图片' : '视频' }}</span></span>
+              <span class="asset-row__muted"><span class="vg-pill" :class="asset.type === 'image' ? 'vg-pill--blue' : 'vg-pill--violet'">{{ asset.type === 'image' ? ut('k_be8da62ea113') : ut('k_fa4e33b69853') }}</span></span>
               <span class="asset-row__muted num">{{ formatBytes(asset.size) }}</span>
-              <span class="asset-row__muted asset-row__source"><Smartphone v-if="asset.source === 'mobile'" :size="13" />{{ asset.source === 'mobile' ? '手机' : '电脑' }}<Cloud v-if="asset.qiniuUrl" :size="13" class="is-cloud" title="云端已备份" /></span>
+              <span class="asset-row__muted asset-row__source"><Smartphone v-if="asset.source === 'mobile'" :size="13" />{{ asset.source === 'mobile' ? ut('k_9c01ad091190') : ut('k_ec87a4b86709') }}<Cloud v-if="asset.qiniuUrl" :size="13" class="is-cloud" :title="ut('k_a2f09b835908')" /></span>
               <span class="asset-row__muted">{{ formatDateTime(asset.createdAt) }}</span>
-              <button type="button" class="vg-icon-btn vg-icon-btn--sm" title="更多操作" @click.stop="openMenuFromButton($event, asset)"><MoreHorizontal :size="15" /></button>
+              <button type="button" class="vg-icon-btn vg-icon-btn--sm" :title="ut('k_77836d3a9942')" @click.stop="openMenuFromButton($event, asset)"><MoreHorizontal :size="15" /></button>
             </article>
             <div ref="sentinel" class="asset-sentinel" />
           </div>
@@ -1138,33 +1139,33 @@ onUnmounted(() => {
         <!-- Floating selection bar -->
         <transition name="asset-bar">
           <div v-if="selectedAssetIds.length" class="asset-selection-bar">
-            <span class="asset-selection-bar__count"><b>{{ selectedAssetIds.length }}</b><span>已选 · {{ formatBytes(selectedSize) }}</span></span>
-            <button type="button" title="全选 (Ctrl+A)" @click="selectAll">全选</button>
+            <span class="asset-selection-bar__count"><b>{{ selectedAssetIds.length }}</b><span>{{ ut('k_36edbc8ce6fd', [formatBytes(selectedSize)]) }}</span></span>
+            <button type="button" :title="ut('k_10b2ad29d94a')" @click="selectAll">{{ ut('k_3e44b2a93338') }}</button>
             <span class="asset-selection-bar__sep" />
-            <button v-if="selectedAssets.length === 1 && selectedAssets[0].type === 'image'" type="button" @click="openEditor(selectedAssets[0])"><Crop :size="14" /><span class="lbl">编辑</span></button>
-            <button type="button" @click="moveAssetsDialog(selectedAssetIds)"><FolderInput :size="14" /><span class="lbl">移动到</span></button>
-            <button type="button" title="Ctrl+D" @click="duplicateAssets(selectedAssetIds)"><CopyPlus :size="14" /><span class="lbl">副本</span></button>
-            <button type="button" title="Ctrl+C" @click="copySelection('copy')"><Copy :size="14" /><span class="lbl">复制</span></button>
-            <button type="button" title="Ctrl+X" @click="copySelection('cut')"><Scissors :size="14" /><span class="lbl">剪切</span></button>
-            <button type="button" class="danger" title="Delete" @click="trashAssets(selectedAssetIds)"><Trash2 :size="14" /><span class="lbl">删除</span></button>
-            <button type="button" class="asset-selection-bar__close" title="取消选择 (Esc)" @click="clearSelection"><X :size="15" /></button>
+            <button v-if="selectedAssets.length === 1 && selectedAssets[0].type === 'image'" type="button" @click="openEditor(selectedAssets[0])"><Crop :size="14" /><span class="lbl">{{ ut('k_a7f814c0a40d') }}</span></button>
+            <button type="button" @click="moveAssetsDialog(selectedAssetIds)"><FolderInput :size="14" /><span class="lbl">{{ ut('k_ac9d34fdc612') }}</span></button>
+            <button type="button" title="Ctrl+D" @click="duplicateAssets(selectedAssetIds)"><CopyPlus :size="14" /><span class="lbl">{{ ut('k_71d6eea4296a') }}</span></button>
+            <button type="button" title="Ctrl+C" @click="copySelection('copy')"><Copy :size="14" /><span class="lbl">{{ ut('k_4edd1d00875d') }}</span></button>
+            <button type="button" title="Ctrl+X" @click="copySelection('cut')"><Scissors :size="14" /><span class="lbl">{{ ut('k_29b653b40e8c') }}</span></button>
+            <button type="button" class="danger" title="Delete" @click="trashAssets(selectedAssetIds)"><Trash2 :size="14" /><span class="lbl">{{ ut('k_3755f56f2f83') }}</span></button>
+            <button type="button" class="asset-selection-bar__close" :title="ut('k_617db2ea6f33')" @click="clearSelection"><X :size="15" /></button>
           </div>
           <div v-else-if="clipboard" class="asset-selection-bar asset-selection-bar--clipboard">
-            <span class="asset-selection-bar__count"><Clipboard :size="15" />{{ clipboard.mode === 'copy' ? '已复制' : '已剪切' }} {{ clipboard.ids.length }} 项</span>
-            <button type="button" :disabled="!canPaste" @click="pasteClipboard"><ClipboardPaste :size="14" />{{ canPaste ? `粘贴到“${uploadTargetName}”` : '进入文件夹后粘贴' }}</button>
-            <button type="button" class="asset-selection-bar__close" title="清除" @click="clipboard = null"><X :size="15" /></button>
+            <span class="asset-selection-bar__count"><Clipboard :size="15" />{{ ut('k_fa56eddd713f', [clipboard.mode === 'copy' ? ut('k_e381a5763d5f') : ut('k_35b41390bd45'), clipboard.ids.length]) }}</span>
+            <button type="button" :disabled="!canPaste" @click="pasteClipboard"><ClipboardPaste :size="14" />{{ canPaste ? ut('k_f9927e06e7d0', [uploadTargetName]) : ut('k_1b2edb5c30f3') }}</button>
+            <button type="button" class="asset-selection-bar__close" :title="ut('k_7b15e5e8e7bd')" @click="clipboard = null"><X :size="15" /></button>
           </div>
         </transition>
 
         <footer class="lib-status">
-          <span>{{ placeTitle }} · {{ sortedAssets.length }} 项<template v-if="visibleFolders.length"> · {{ visibleFolders.length }} 个文件夹</template> · {{ formatBytes(scopedSize) }}</span>
+          <span>{{ ut('k_146540c963f2', [placeTitle, sortedAssets.length]) }}<template v-if="visibleFolders.length"> {{ ut('k_77de8e20acf4', [visibleFolders.length]) }}</template> · {{ formatBytes(scopedSize) }}</span>
           <span v-if="busyLabel" class="lib-status__busy"><RefreshCw :size="12" class="vg-spin" />{{ busyLabel }}</span>
-          <span class="lib-status__keys"><kbd>空格</kbd>预览 <kbd>F2</kbd>重命名 <kbd>Del</kbd>删除 <kbd>Ctrl</kbd>+<kbd>A</kbd>全选</span>
+          <span class="lib-status__keys"><kbd>{{ ut('k_816bea701de2') }}</kbd>{{ ut('k_de61aa8e1cbc') }} <kbd>F2</kbd>{{ ut('k_1cd80fd7a8b3') }} <kbd>Del</kbd>{{ ut('k_3755f56f2f83') }} <kbd>Ctrl</kbd>+<kbd>A</kbd>{{ ut('k_3e44b2a93338') }}</span>
         </footer>
 
         <!-- External file drop overlay -->
         <div v-if="fileDragActive" class="asset-drop-overlay">
-          <div><Upload :size="30" /><strong>松开即可导入到“{{ uploadTargetName }}”</strong><span>也可以拖到左侧或网格中的文件夹上，直接放进对应文件夹</span></div>
+          <div><Upload :size="30" /><strong>{{ ut('k_f8d8dab797bf', [uploadTargetName]) }}</strong><span>{{ ut('k_8fa764b0f132') }}</span></div>
         </div>
       </section>
 
@@ -1182,8 +1183,8 @@ onUnmounted(() => {
         @rename="openAssetRename"
         @open="openAssetExternally"
         @reveal="revealAsset"
-        @copy-path="(asset) => copyText(asset.filePath, '已复制文件路径')"
-        @copy-link="(asset) => asset.qiniuUrl && copyText(asset.qiniuUrl, '已复制云端链接')"
+        @copy-path="(asset) => copyText(asset.filePath, ut('k_1bf05d561225'))"
+        @copy-link="(asset) => asset.qiniuUrl && copyText(asset.qiniuUrl, ut('k_9eb15d91da99'))"
         @open-folder="openFolder"
         @move="moveAssetsDialog(selectedAssetIds)"
         @duplicate="duplicateAssets(selectedAssetIds)"
@@ -1195,37 +1196,37 @@ onUnmounted(() => {
     <div v-if="contextMenu" ref="contextMenuEl" class="vg-menu asset-context-menu" :style="{ left: `${contextMenu.x}px`, top: `${contextMenu.y}px` }" @click.stop @contextmenu.prevent>
       <template v-if="contextMenu.kind === 'asset' && contextMenu.asset">
         <template v-if="selectedAssetIds.length <= 1">
-          <button type="button" @click="menu(() => openPreview(contextMenu!.asset!))"><Eye :size="14" />预览<kbd>空格</kbd></button>
-          <button v-if="contextMenu.asset.type === 'image'" type="button" @click="menu(() => openEditor(contextMenu!.asset!))"><Crop :size="14" />编辑图片</button>
-          <button type="button" @click="menu(() => openAssetExternally(contextMenu!.asset!))"><ExternalLink :size="14" />用默认程序打开</button>
-          <button type="button" @click="menu(() => revealAsset(contextMenu!.asset!))"><FolderOpen :size="14" />在文件夹中显示</button>
-          <button type="button" @click="menu(() => copyText(contextMenu!.asset!.filePath, '已复制文件路径'))"><Link :size="14" />复制文件路径</button>
+          <button type="button" @click="menu(() => openPreview(contextMenu!.asset!))"><Eye :size="14" />{{ ut('k_de61aa8e1cbc') }}<kbd>{{ ut('k_816bea701de2') }}</kbd></button>
+          <button v-if="contextMenu.asset.type === 'image'" type="button" @click="menu(() => openEditor(contextMenu!.asset!))"><Crop :size="14" />{{ ut('k_496f841a1a2b') }}</button>
+          <button type="button" @click="menu(() => openAssetExternally(contextMenu!.asset!))"><ExternalLink :size="14" />{{ ut('k_fc63353ff231') }}</button>
+          <button type="button" @click="menu(() => revealAsset(contextMenu!.asset!))"><FolderOpen :size="14" />{{ ut('k_1213bb4b8d53') }}</button>
+          <button type="button" @click="menu(() => copyText(contextMenu!.asset!.filePath, ut('k_1bf05d561225')))"><Link :size="14" />{{ ut('k_fcc7a68fe6ca') }}</button>
           <div class="asset-context-menu__divider" />
-          <button type="button" @click="menu(() => openAssetRename(contextMenu!.asset!))"><Pencil :size="14" />重命名<kbd>F2</kbd></button>
+          <button type="button" @click="menu(() => openAssetRename(contextMenu!.asset!))"><Pencil :size="14" />{{ ut('k_1cd80fd7a8b3') }}<kbd>F2</kbd></button>
         </template>
-        <div v-else class="asset-context-menu__title">已选 {{ selectedAssetIds.length }} 项</div>
-        <button type="button" @click="menu(() => moveAssetsDialog(selectedAssetIds))"><FolderInput :size="14" />移动到…</button>
-        <button type="button" @click="menu(() => duplicateAssets(selectedAssetIds))"><CopyPlus :size="14" />创建副本<kbd>Ctrl+D</kbd></button>
-        <button type="button" @click="menu(() => copySelection('copy'))"><Copy :size="14" />复制<kbd>Ctrl+C</kbd></button>
-        <button type="button" @click="menu(() => copySelection('cut'))"><Scissors :size="14" />剪切<kbd>Ctrl+X</kbd></button>
+        <div v-else class="asset-context-menu__title">{{ ut('k_dfa85d117c8a', [selectedAssetIds.length]) }}</div>
+        <button type="button" @click="menu(() => moveAssetsDialog(selectedAssetIds))"><FolderInput :size="14" />{{ ut('k_60f0d6d5b68f') }}</button>
+        <button type="button" @click="menu(() => duplicateAssets(selectedAssetIds))"><CopyPlus :size="14" />{{ ut('k_7a3326b9b0fd') }}<kbd>Ctrl+D</kbd></button>
+        <button type="button" @click="menu(() => copySelection('copy'))"><Copy :size="14" />{{ ut('k_4edd1d00875d') }}<kbd>Ctrl+C</kbd></button>
+        <button type="button" @click="menu(() => copySelection('cut'))"><Scissors :size="14" />{{ ut('k_29b653b40e8c') }}<kbd>Ctrl+X</kbd></button>
         <div class="asset-context-menu__divider" />
-        <button type="button" class="danger" @click="menu(() => trashAssets(selectedAssetIds))"><Trash2 :size="14" />移入回收站<kbd>Del</kbd></button>
+        <button type="button" class="danger" @click="menu(() => trashAssets(selectedAssetIds))"><Trash2 :size="14" />{{ ut('k_298cbe31d354') }}<kbd>Del</kbd></button>
       </template>
       <template v-else-if="contextMenu.kind === 'folder' && contextMenu.folder">
-        <button type="button" @click="menu(() => openFolder(contextMenu!.folder!.id))"><FolderOpen :size="14" />打开</button>
-        <button type="button" @click="menu(() => createFolder(contextMenu!.folder!.id))"><FolderPlus :size="14" />新建子文件夹</button>
-        <button type="button" @click="menu(() => renameFolder(contextMenu!.folder!))"><Pencil :size="14" />重命名</button>
-        <button type="button" @click="menu(() => moveFolderDialog(contextMenu!.folder!))"><FolderInput :size="14" />移动到…</button>
+        <button type="button" @click="menu(() => openFolder(contextMenu!.folder!.id))"><FolderOpen :size="14" />{{ ut('k_65fc81e16119') }}</button>
+        <button type="button" @click="menu(() => createFolder(contextMenu!.folder!.id))"><FolderPlus :size="14" />{{ ut('k_a48b8276f7d1') }}</button>
+        <button type="button" @click="menu(() => renameFolder(contextMenu!.folder!))"><Pencil :size="14" />{{ ut('k_1cd80fd7a8b3') }}</button>
+        <button type="button" @click="menu(() => moveFolderDialog(contextMenu!.folder!))"><FolderInput :size="14" />{{ ut('k_60f0d6d5b68f') }}</button>
         <div class="asset-context-menu__divider" />
-        <button type="button" class="danger" @click="menu(() => trashFolder(contextMenu!.folder!))"><Trash2 :size="14" />删除文件夹</button>
+        <button type="button" class="danger" @click="menu(() => trashFolder(contextMenu!.folder!))"><Trash2 :size="14" />{{ ut('k_0bc1638f0cda') }}</button>
       </template>
       <template v-else>
-        <button type="button" @click="menu(upload)"><Upload :size="14" />上传素材</button>
-        <button type="button" :disabled="scope !== 'folder' || isSearching" @click="menu(() => createFolder())"><FolderPlus :size="14" />新建文件夹</button>
-        <button type="button" :disabled="!canPaste" @click="menu(pasteClipboard)"><ClipboardPaste :size="14" />粘贴<kbd>Ctrl+V</kbd></button>
+        <button type="button" @click="menu(upload)"><Upload :size="14" />{{ ut('k_287d6fd3a9f5') }}</button>
+        <button type="button" :disabled="scope !== 'folder' || isSearching" @click="menu(() => createFolder())"><FolderPlus :size="14" />{{ ut('k_95cf3cd4212b') }}</button>
+        <button type="button" :disabled="!canPaste" @click="menu(pasteClipboard)"><ClipboardPaste :size="14" />{{ ut('k_de7fb7d3cf47') }}<kbd>Ctrl+V</kbd></button>
         <div class="asset-context-menu__divider" />
-        <button type="button" :disabled="!sortedAssets.length" @click="menu(selectAll)"><Check :size="14" />全选<kbd>Ctrl+A</kbd></button>
-        <button type="button" @click="menu(load)"><RefreshCw :size="14" />刷新</button>
+        <button type="button" :disabled="!sortedAssets.length" @click="menu(selectAll)"><Check :size="14" />{{ ut('k_3e44b2a93338') }}<kbd>Ctrl+A</kbd></button>
+        <button type="button" @click="menu(load)"><RefreshCw :size="14" />{{ ut('k_38108eaa1d32') }}</button>
       </template>
     </div>
 
@@ -1256,19 +1257,19 @@ onUnmounted(() => {
     />
 
     <div v-if="qrOpen" class="vg-backdrop" @click.self="qrOpen = false">
-      <section class="vg-dialog asset-qr" role="dialog" aria-modal="true" aria-label="手机扫码上传">
+      <section class="vg-dialog asset-qr" role="dialog" aria-modal="true" :aria-label="ut('k_04f0b4c1f0c2')">
         <header class="vg-dialog__head">
-          <div class="vg-dialog__title"><span class="vg-dialog__title-icon"><Smartphone :size="20" /></span><div><h2>手机扫码上传</h2><p>手机和电脑连接同一个 Wi-Fi，扫码后即可选择相册里的图片和视频</p></div></div>
-          <button type="button" class="vg-icon-btn" aria-label="关闭" @click="qrOpen = false"><X :size="18" /></button>
+          <div class="vg-dialog__title"><span class="vg-dialog__title-icon"><Smartphone :size="20" /></span><div><h2>{{ ut('k_04f0b4c1f0c2') }}</h2><p>{{ ut('k_ccf160c8c47c') }}</p></div></div>
+          <button type="button" class="vg-icon-btn" :aria-label="ut('k_6c14bd7f6f9e')" @click="qrOpen = false"><X :size="18" /></button>
         </header>
         <div class="vg-dialog__body asset-qr__body">
-          <img :src="qrImage" alt="扫码打开手机上传页" />
+          <img :src="qrImage" :alt="ut('k_e808b057ee5a')" />
           <div class="asset-qr__meta">
-            <span>上传到：<b>{{ uploadTargetName }}</b></span>
-            <span>{{ Math.floor(qrRemaining / 60) }} 分 {{ qrRemaining % 60 }} 秒后失效</span>
+            <span>{{ ut('k_ce6bb6646aba') }}<b>{{ uploadTargetName }}</b></span>
+            <span>{{ ut('k_7371fb8e96e8', [Math.floor(qrRemaining / 60), qrRemaining % 60]) }}</span>
           </div>
-          <button type="button" class="asset-qr__url" title="复制链接" @click="copyText(uploadUrl, '已复制上传链接')"><code>{{ uploadUrl }}</code><Copy :size="13" /></button>
-          <small>上传完成的素材会自动出现在列表中。</small>
+          <button type="button" class="asset-qr__url" :title="ut('k_abb22bd95c4a')" @click="copyText(uploadUrl, ut('k_95f64ddfe642'))"><code>{{ uploadUrl }}</code><Copy :size="13" /></button>
+          <small>{{ ut('k_2b69aaa83dea') }}</small>
         </div>
       </section>
     </div>
@@ -1279,28 +1280,28 @@ onUnmounted(() => {
           <div class="vg-dialog__title">
             <span class="vg-dialog__title-icon"><FolderPlus v-if="folderDialog.mode === 'create'" :size="20" /><Pencil v-else :size="20" /></span>
             <div>
-              <h2>{{ folderDialog.mode === 'create' ? '新建文件夹' : '重命名文件夹' }}</h2>
-              <p>{{ folderDialog.mode === 'create' ? `创建在“${folderDialog.parentId ? folderPathOf(allFolders, folderDialog.parentId).map((item) => item.name).join(' / ') : '素材库'}”中` : folderDialog.folder?.name }}</p>
+              <h2>{{ folderDialog.mode === 'create' ? ut('k_95cf3cd4212b') : ut('k_0ccb156d9057') }}</h2>
+              <p>{{ folderDialog.mode === 'create' ? ut('k_96568cd0c327', [folderDialog.parentId ? folderPathOf(allFolders, folderDialog.parentId).map((item) => item.name).join(' / ') : ut('k_885200aa7cf4')]) : folderDialog.folder?.name }}</p>
             </div>
           </div>
-          <button type="button" class="vg-icon-btn" aria-label="关闭" :disabled="folderBusy" @click="folderDialog = null"><X :size="18" /></button>
+          <button type="button" class="vg-icon-btn" :aria-label="ut('k_6c14bd7f6f9e')" :disabled="folderBusy" @click="folderDialog = null"><X :size="18" /></button>
         </header>
         <div class="vg-dialog__body">
-          <label class="vg-field"><span class="vg-field__label">文件夹名称</span><input v-model="folderName" class="vg-input" autofocus maxlength="180" placeholder="例如：项链主图" /></label>
+          <label class="vg-field"><span class="vg-field__label">{{ ut('k_6af274b8d873') }}</span><input v-model="folderName" class="vg-input" autofocus maxlength="180" :placeholder="ut('k_b610cbf7d57a')" /></label>
           <p v-if="folderError" class="vg-field__error">{{ folderError }}</p>
         </div>
-        <footer class="vg-dialog__foot"><div class="vg-dialog__foot-actions"><button type="button" class="vg-btn" :disabled="folderBusy" @click="folderDialog = null">取消</button><button type="submit" class="vg-btn vg-btn--primary" :disabled="folderBusy">{{ folderBusy ? '保存中…' : '保存' }}</button></div></footer>
+        <footer class="vg-dialog__foot"><div class="vg-dialog__foot-actions"><button type="button" class="vg-btn" :disabled="folderBusy" @click="folderDialog = null">{{ ut('k_4d0b4688c787') }}</button><button type="submit" class="vg-btn vg-btn--primary" :disabled="folderBusy">{{ folderBusy ? ut('k_6644f06197a4') : ut('k_fadf24dbc5a9') }}</button></div></footer>
       </form>
     </div>
 
     <div v-if="assetRename" class="vg-backdrop" @click.self="assetRename = null">
       <form class="vg-dialog asset-folder-dialog asset-rename-dialog" role="dialog" aria-modal="true" @submit.prevent="saveAssetRename">
         <header class="vg-dialog__head">
-          <div class="vg-dialog__title"><span class="vg-dialog__title-icon"><Pencil :size="20" /></span><div class="asset-rename-dialog__heading"><h2>重命名素材</h2><p :title="assetRename.name">{{ assetRename.name }}</p></div></div>
-          <button type="button" class="vg-icon-btn" aria-label="关闭" @click="assetRename = null"><X :size="18" /></button>
+          <div class="vg-dialog__title"><span class="vg-dialog__title-icon"><Pencil :size="20" /></span><div class="asset-rename-dialog__heading"><h2>{{ ut('k_49336eff489b') }}</h2><p :title="assetRename.name">{{ assetRename.name }}</p></div></div>
+          <button type="button" class="vg-icon-btn" :aria-label="ut('k_6c14bd7f6f9e')" @click="assetRename = null"><X :size="18" /></button>
         </header>
-        <div class="vg-dialog__body"><label class="vg-field"><span class="vg-field__label">素材名称</span><input v-model="assetRenameValue" class="vg-input" autofocus maxlength="180" @focus="($event.target as HTMLInputElement).setSelectionRange(0, assetRenameValue.lastIndexOf('.') > 0 ? assetRenameValue.lastIndexOf('.') : assetRenameValue.length)" /></label></div>
-        <footer class="vg-dialog__foot"><div class="vg-dialog__foot-actions"><button type="button" class="vg-btn" @click="assetRename = null">取消</button><button type="submit" class="vg-btn vg-btn--primary">保存</button></div></footer>
+        <div class="vg-dialog__body"><label class="vg-field"><span class="vg-field__label">{{ ut('k_30f7db4d31a4') }}</span><input v-model="assetRenameValue" class="vg-input" autofocus maxlength="180" @focus="($event.target as HTMLInputElement).setSelectionRange(0, assetRenameValue.lastIndexOf('.') > 0 ? assetRenameValue.lastIndexOf('.') : assetRenameValue.length)" /></label></div>
+        <footer class="vg-dialog__foot"><div class="vg-dialog__foot-actions"><button type="button" class="vg-btn" @click="assetRename = null">{{ ut('k_4d0b4688c787') }}</button><button type="submit" class="vg-btn vg-btn--primary">{{ ut('k_fadf24dbc5a9') }}</button></div></footer>
       </form>
     </div>
 
@@ -1311,58 +1312,58 @@ onUnmounted(() => {
           <div><h2>{{ confirmState.title }}</h2><p>{{ confirmState.message }}</p></div>
         </div>
         <footer class="vg-dialog__foot"><div class="vg-dialog__foot-actions">
-          <button type="button" class="vg-btn" @click="settleConfirm(false)">取消</button>
+          <button type="button" class="vg-btn" @click="settleConfirm(false)">{{ ut('k_4d0b4688c787') }}</button>
           <button type="button" class="vg-btn" :class="confirmState.danger ? 'vg-btn--danger' : 'vg-btn--primary'" autofocus @click="settleConfirm(true)">{{ confirmState.confirmText }}</button>
         </div></footer>
       </section>
     </div>
 
     <div v-if="trashOpen" class="vg-backdrop" @click.self="trashOpen = false">
-      <section class="vg-dialog vg-dialog--wide asset-trash-dialog" role="dialog" aria-modal="true" aria-label="回收站">
+      <section class="vg-dialog vg-dialog--wide asset-trash-dialog" role="dialog" aria-modal="true" :aria-label="ut('k_64ea8751fba9')">
         <header class="vg-dialog__head">
-          <div class="vg-dialog__title"><span class="vg-dialog__title-icon"><Trash2 :size="20" /></span><div><h2>回收站</h2><p>删除的素材和文件夹会保留在这里，可以随时恢复</p></div></div>
-          <button type="button" class="vg-icon-btn" aria-label="关闭" @click="trashOpen = false"><X :size="18" /></button>
+          <div class="vg-dialog__title"><span class="vg-dialog__title-icon"><Trash2 :size="20" /></span><div><h2>{{ ut('k_64ea8751fba9') }}</h2><p>{{ ut('k_5be85dd587e0') }}</p></div></div>
+          <button type="button" class="vg-icon-btn" :aria-label="ut('k_6c14bd7f6f9e')" @click="trashOpen = false"><X :size="18" /></button>
         </header>
         <div class="vg-dialog__body">
-          <div v-if="!trash.assets.length && !trash.folders.length" class="vg-empty"><Trash2 :size="26" /><strong>回收站是空的</strong></div>
+          <div v-if="!trash.assets.length && !trash.folders.length" class="vg-empty"><Trash2 :size="26" /><strong>{{ ut('k_e87252262837') }}</strong></div>
           <div v-else class="asset-trash-list">
             <article v-for="folder in trash.folders" :key="folder.id">
               <span class="asset-trash-list__icon is-folder"><Folder :size="17" /></span>
-              <div><strong>{{ folder.name }}</strong><small>文件夹 · {{ trashAge(folder.deletedAt) }}</small></div>
-              <button type="button" class="vg-btn vg-btn--sm" @click="restoreTrashItem('folder', folder.id)"><ArchiveRestore :size="14" />恢复</button>
-              <button type="button" class="vg-icon-btn vg-icon-btn--danger" title="彻底删除" @click="purgeTrashItem('folder', folder.id)"><Trash2 :size="15" /></button>
+              <div><strong>{{ folder.name }}</strong><small>{{ ut('k_f4b0fb3971ee', [trashAge(folder.deletedAt)]) }}</small></div>
+              <button type="button" class="vg-btn vg-btn--sm" @click="restoreTrashItem('folder', folder.id)"><ArchiveRestore :size="14" />{{ ut('k_79748ca1c6e5') }}</button>
+              <button type="button" class="vg-icon-btn vg-icon-btn--danger" :title="ut('k_8c0b37b68409')" @click="purgeTrashItem('folder', folder.id)"><Trash2 :size="15" /></button>
             </article>
             <article v-for="asset in trash.assets" :key="asset.id">
               <span class="asset-trash-list__icon"><Video v-if="asset.type === 'video'" :size="17" /><ImageIcon v-else :size="17" /></span>
               <div><strong>{{ asset.name }}</strong><small>{{ formatBytes(asset.size) }} · {{ trashAge(asset.deletedAt) }}</small></div>
-              <button type="button" class="vg-btn vg-btn--sm" @click="restoreTrashItem('asset', asset.id)"><ArchiveRestore :size="14" />恢复</button>
-              <button type="button" class="vg-icon-btn vg-icon-btn--danger" title="彻底删除" @click="purgeTrashItem('asset', asset.id)"><Trash2 :size="15" /></button>
+              <button type="button" class="vg-btn vg-btn--sm" @click="restoreTrashItem('asset', asset.id)"><ArchiveRestore :size="14" />{{ ut('k_79748ca1c6e5') }}</button>
+              <button type="button" class="vg-icon-btn vg-icon-btn--danger" :title="ut('k_8c0b37b68409')" @click="purgeTrashItem('asset', asset.id)"><Trash2 :size="15" /></button>
             </article>
           </div>
         </div>
         <footer v-if="trash.assets.length || trash.folders.length" class="vg-dialog__foot">
-          <span class="vg-muted">共 {{ trash.assets.length + trash.folders.length }} 项 · {{ formatBytes(trash.assets.reduce((sum, item) => sum + item.size, 0)) }}</span>
-          <div class="vg-dialog__foot-actions"><button type="button" class="vg-btn vg-btn--danger" @click="purgeTrashItem()">清空回收站</button></div>
+          <span class="vg-muted">{{ ut('k_df4420695bfe', [trash.assets.length + trash.folders.length, formatBytes(trash.assets.reduce((sum, item) => sum + item.size, 0))]) }}</span>
+          <div class="vg-dialog__foot-actions"><button type="button" class="vg-btn vg-btn--danger" @click="purgeTrashItem()">{{ ut('k_4833ca01fc06') }}</button></div>
         </footer>
       </section>
     </div>
 
     <div v-if="auditResult" class="vg-backdrop" @click.self="auditResult = null">
-      <section class="vg-dialog asset-audit-dialog" role="dialog" aria-modal="true" aria-label="素材库检查">
+      <section class="vg-dialog asset-audit-dialog" role="dialog" aria-modal="true" :aria-label="ut('k_a044a208f5ee')">
         <header class="vg-dialog__head">
-          <div class="vg-dialog__title"><span class="vg-dialog__title-icon"><ShieldCheck :size="20" /></span><div><h2>素材库检查</h2><p>{{ auditResult.repaired ? '已完成修复' : auditIssues ? `发现 ${auditIssues} 个问题` : '一切正常，没有发现问题' }}</p></div></div>
-          <button type="button" class="vg-icon-btn" aria-label="关闭" @click="auditResult = null"><X :size="18" /></button>
+          <div class="vg-dialog__title"><span class="vg-dialog__title-icon"><ShieldCheck :size="20" /></span><div><h2>{{ ut('k_a044a208f5ee') }}</h2><p>{{ auditResult.repaired ? ut('k_0fd1515b9edf') : auditIssues ? ut('k_b864aa405bde', [auditIssues]) : ut('k_8e11b5776f25') }}</p></div></div>
+          <button type="button" class="vg-icon-btn" :aria-label="ut('k_6c14bd7f6f9e')" @click="auditResult = null"><X :size="18" /></button>
         </header>
         <div class="vg-dialog__body">
           <dl class="asset-audit-list">
-            <div><dt>文件丢失的素材</dt><dd :class="{ bad: auditResult.missingAssetIds.length }">{{ auditResult.missingAssetIds.length }}</dd></div>
-            <div><dt>找不到所属文件夹的素材</dt><dd :class="{ bad: auditResult.orphanAssetIds.length }">{{ auditResult.orphanAssetIds.length }}</dd></div>
-            <div><dt>找不到上级的文件夹</dt><dd :class="{ bad: auditResult.orphanFolderIds.length }">{{ auditResult.orphanFolderIds.length }}</dd></div>
+            <div><dt>{{ ut('k_54fcf2824468') }}</dt><dd :class="{ bad: auditResult.missingAssetIds.length }">{{ auditResult.missingAssetIds.length }}</dd></div>
+            <div><dt>{{ ut('k_8a9c8b83b6b5') }}</dt><dd :class="{ bad: auditResult.orphanAssetIds.length }">{{ auditResult.orphanAssetIds.length }}</dd></div>
+            <div><dt>{{ ut('k_e65434356c61') }}</dt><dd :class="{ bad: auditResult.orphanFolderIds.length }">{{ auditResult.orphanFolderIds.length }}</dd></div>
           </dl>
         </div>
         <footer class="vg-dialog__foot"><div class="vg-dialog__foot-actions">
-          <button type="button" class="vg-btn" @click="auditResult = null">关闭</button>
-          <button v-if="!auditResult.repaired && auditIssues" type="button" class="vg-btn vg-btn--primary" :disabled="safetyBusy" @click="runAudit(true)">自动修复</button>
+          <button type="button" class="vg-btn" @click="auditResult = null">{{ ut('k_6c14bd7f6f9e') }}</button>
+          <button v-if="!auditResult.repaired && auditIssues" type="button" class="vg-btn vg-btn--primary" :disabled="safetyBusy" @click="runAudit(true)">{{ ut('k_d3dcefea0d0c') }}</button>
         </div></footer>
       </section>
     </div>
@@ -1372,7 +1373,7 @@ onUnmounted(() => {
         <CircleAlert v-if="notice.kind === 'error'" :size="16" /><Check v-else :size="16" />
         <span>{{ notice.text }}</span>
         <button v-if="notice.action" type="button" @click="runNoticeAction">{{ notice.action.label }}</button>
-        <button type="button" class="asset-undo__close" aria-label="关闭" @click="notice = null"><X :size="14" /></button>
+        <button type="button" class="asset-undo__close" :aria-label="ut('k_6c14bd7f6f9e')" @click="notice = null"><X :size="14" /></button>
       </div>
     </transition>
   </div>
@@ -1408,18 +1409,18 @@ onUnmounted(() => {
 .lib-side__item > em { flex-shrink: 0; font-style: normal; font-size: 12px; color: var(--theme-text-muted); font-variant-numeric: tabular-nums; }
 .lib-side__item:hover:not(:disabled) { background: var(--theme-panel-soft); color: var(--theme-text); }
 .lib-side__item:disabled { opacity: .5; cursor: progress; }
-.lib-side__item.active { background: var(--vg-accent-soft); color: var(--vg-accent); font-weight: 600; }
-.lib-side__item.active > svg, .lib-side__item.active > em { color: var(--vg-accent); }
-.lib-side__item.is-drop { border-color: var(--vg-accent); background: var(--vg-accent-soft); color: var(--vg-accent); }
+.lib-side__item.active { background: var(--vg-accent-soft); color: var(--km-brand-text); font-weight: 600; }
+.lib-side__item.active > svg, .lib-side__item.active > em { color: var(--km-brand-text); }
+.lib-side__item.is-drop { border-color: var(--vg-accent); background: var(--vg-accent-soft); color: var(--km-brand-text); }
 .lib-side__node { padding-left: 8px; }
 .lib-side__twisty { display: grid; place-items: center; width: 16px; height: 16px; flex-shrink: 0; border-radius: 4px; color: var(--theme-text-muted); transition: transform .15s; }
 .lib-side__twisty:hover { background: var(--theme-control-hover); }
 .lib-side__twisty.is-open { transform: rotate(90deg); }
 .lib-side__item > .lib-side__folder-icon { color: var(--vg-amber); }
-.lib-side__item > .lib-side__root-icon { color: var(--vg-accent); }
+.lib-side__item > .lib-side__root-icon { color: var(--km-brand-text); }
 .lib-side__foot { display: flex; flex-direction: column; gap: 2px; padding-top: 8px; border-top: 1px solid var(--theme-divider); }
 .lib-side__storage { display: flex; align-items: center; gap: 7px; padding: 8px 10px 2px; font-size: 12px; color: var(--theme-text-muted); }
-.lib-side__storage svg { flex-shrink: 0; color: var(--vg-accent); }
+.lib-side__storage svg { flex-shrink: 0; color: var(--km-brand-text); }
 
 /* ---------- main pane ---------- */
 .lib-main { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; container-type: inline-size; container-name: libmain; }
@@ -1430,14 +1431,14 @@ onUnmounted(() => {
 .lib-bar__divider { width: 1px; height: 20px; margin: 0 6px; background: var(--theme-divider); }
 .asset-nav-buttons { display: flex; gap: 2px; }
 .vg-icon-btn:disabled { opacity: .35; cursor: not-allowed; }
-.vg-icon-btn.is-on { color: var(--vg-accent); background: var(--vg-accent-soft); }
+.vg-icon-btn.is-on { color: var(--km-brand-text); background: var(--vg-accent-soft); }
 .asset-breadcrumbs { display: flex; align-items: center; gap: 2px; flex: 1; min-width: 0; overflow: hidden; }
 .asset-breadcrumbs button, .asset-breadcrumbs__current { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 8px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--theme-text-secondary); font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 240px; flex-shrink: 1; }
 .asset-breadcrumbs button { cursor: pointer; }
 .asset-breadcrumbs button:hover { background: var(--theme-panel-soft); color: var(--theme-text); }
 .asset-breadcrumbs button.current, .asset-breadcrumbs__current { color: var(--theme-text); font-weight: 700; flex-shrink: 0; }
-.asset-breadcrumbs__current svg { color: var(--vg-accent); }
-.asset-breadcrumbs button.is-drop { border-color: var(--vg-accent); background: var(--vg-accent-soft); color: var(--vg-accent); }
+.asset-breadcrumbs__current svg { color: var(--km-brand-text); }
+.asset-breadcrumbs button.is-drop { border-color: var(--vg-accent); background: var(--vg-accent-soft); color: var(--km-brand-text); }
 .asset-breadcrumbs__sep { flex-shrink: 0; color: var(--theme-text-muted); }
 
 .asset-search { flex: 1 1 220px; max-width: 340px; min-width: 160px; }
@@ -1449,11 +1450,11 @@ onUnmounted(() => {
 .asset-view-toggle button { width: 30px; padding: 0; }
 .asset-filter button em { font-style: normal; font-size: 12px; color: var(--theme-text-muted); font-variant-numeric: tabular-nums; }
 .asset-filter button:hover, .asset-view-toggle button:hover { color: var(--theme-text); }
-.asset-filter button.active, .asset-view-toggle button.active { background: var(--theme-panel); color: var(--vg-accent); font-weight: 600; box-shadow: 0 1px 2px color-mix(in srgb, var(--theme-root) 35%, transparent), 0 0 0 1px var(--vg-accent-line); }
-.asset-filter button.active em { color: var(--vg-accent); }
-.asset-view-btn.is-open { border-color: var(--vg-accent); color: var(--vg-accent); }
+.asset-filter button.active, .asset-view-toggle button.active { background: var(--theme-panel); color: var(--km-brand-text); font-weight: 600; box-shadow: 0 1px 2px color-mix(in srgb, var(--theme-root) 35%, transparent), 0 0 0 1px var(--vg-accent-line); }
+.asset-filter button.active em { color: var(--km-brand-text); }
+.asset-view-btn.is-open { border-color: var(--vg-accent); color: var(--km-brand-text); }
 .asset-view-menu { min-width: 170px; }
-.asset-view-menu button svg { opacity: 0; color: var(--vg-accent); }
+.asset-view-menu button svg { opacity: 0; color: var(--km-brand-text); }
 .asset-view-menu button.is-checked { color: var(--theme-text); font-weight: 600; }
 .asset-view-menu button.is-checked svg { opacity: 1; }
 .asset-view-menu__label { padding: 6px 10px 4px; font-size: 12px; font-weight: 600; color: var(--theme-text-muted); }
@@ -1511,7 +1512,7 @@ onUnmounted(() => {
 .asset-meta small { display: flex; align-items: center; gap: 4px; min-width: 0; font-size: 12px; color: var(--theme-text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .asset-meta__dot { opacity: .6; }
 .asset-meta__icons { display: inline-flex; gap: 4px; margin-left: auto; }
-.is-cloud { color: var(--vg-accent); }
+.is-cloud { color: var(--km-brand-text); }
 .asset-sentinel { height: 1px; }
 .asset-skeleton { display: flex; flex-direction: column; gap: 8px; padding: 6px; }
 .asset-skeleton .vg-skeleton:first-child { aspect-ratio: 1; border-radius: 8px; }
@@ -1524,7 +1525,7 @@ onUnmounted(() => {
 .asset-list__head { position: sticky; top: -14px; z-index: 3; height: 34px; margin: -14px -14px 6px; padding: 0 24px; border-bottom: 1px solid var(--theme-divider); background: var(--theme-panel); font-size: 12px; font-weight: 600; color: var(--theme-text-muted); }
 .asset-list__head button { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
 .asset-list__head button:hover, .asset-list__head button.sorted { color: var(--theme-text); }
-.asset-list__head button svg { color: var(--vg-accent); transition: transform .15s; }
+.asset-list__head button svg { color: var(--km-brand-text); transition: transform .15s; }
 .asset-list__head button svg.desc { transform: rotate(180deg); }
 .asset-list .num { justify-content: flex-end; text-align: right; }
 .asset-row { min-height: 50px; border: 1px solid transparent; border-radius: 8px; cursor: default; }
@@ -1545,7 +1546,7 @@ onUnmounted(() => {
 
 /* ---------- empty ---------- */
 .asset-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 40px 16px; text-align: center; color: var(--theme-text-muted); font-size: 13px; }
-.asset-empty__art { display: grid; place-items: center; width: 72px; height: 72px; margin-bottom: 6px; border-radius: var(--km-radius-xl); background: var(--vg-accent-soft); border: 1px dashed var(--vg-accent-line); color: var(--vg-accent); }
+.asset-empty__art { display: grid; place-items: center; width: 72px; height: 72px; margin-bottom: 6px; border-radius: var(--km-radius-xl); background: var(--vg-accent-soft); border: 1px dashed var(--vg-accent-line); color: var(--km-brand-text); }
 .asset-empty strong { color: var(--theme-text); font-size: 16px; }
 .asset-empty span { max-width: 420px; line-height: 1.6; }
 .asset-empty__actions { display: flex; gap: 8px; margin-top: 6px; }
@@ -1572,20 +1573,20 @@ onUnmounted(() => {
 
 /* ---------- status bar ---------- */
 .lib-status { display: flex; align-items: center; gap: 14px; height: 32px; padding: 0 14px; border-top: 1px solid var(--theme-divider); font-size: 12px; color: var(--theme-text-muted); font-variant-numeric: tabular-nums; flex-shrink: 0; }
-.lib-status__busy { display: inline-flex; align-items: center; gap: 5px; color: var(--vg-accent); }
+.lib-status__busy { display: inline-flex; align-items: center; gap: 5px; color: var(--km-brand-text); }
 .lib-status__keys { margin-left: auto; white-space: nowrap; overflow: hidden; }
 .lib-status kbd, .asset-context-menu kbd { display: inline-block; min-width: 18px; padding: 0 4px; margin: 0 2px 0 6px; border: 1px solid var(--theme-border); border-bottom-width: 2px; border-radius: 4px; background: var(--theme-panel-soft); font-family: inherit; font-size: 12px; line-height: 15px; text-align: center; color: var(--theme-text-secondary); }
 
 /* ---------- drop overlay ---------- */
 .asset-drop-overlay { position: absolute; inset: 8px; z-index: 30; display: grid; place-items: center; border: 2px dashed var(--vg-accent); border-radius: 12px; background: color-mix(in srgb, var(--vg-accent) 10%, color-mix(in srgb, var(--theme-panel) 82%, transparent)); backdrop-filter: blur(2px); pointer-events: none; }
-.asset-drop-overlay > div { display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--vg-accent); text-align: center; }
+.asset-drop-overlay > div { display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--km-brand-text); text-align: center; }
 .asset-drop-overlay strong { font-size: 16px; color: var(--theme-text); }
 .asset-drop-overlay span { font-size: 12px; color: var(--theme-text-muted); }
 
 /* ---------- context menu ---------- */
 .asset-context-menu { position: fixed; right: auto; top: auto; z-index: 2100; min-width: 200px; }
 .asset-context-menu button svg { color: var(--theme-text-muted); }
-.asset-context-menu button:hover:not(:disabled) svg { color: var(--vg-accent); }
+.asset-context-menu button:hover:not(:disabled) svg { color: var(--km-brand-text); }
 .asset-context-menu button.danger svg { color: var(--vg-red); }
 .asset-context-menu kbd { margin-left: auto; }
 .asset-context-menu__divider { height: 1px; margin: 4px 6px; background: var(--theme-divider); }
@@ -1603,14 +1604,14 @@ onUnmounted(() => {
 .asset-qr__meta b { color: var(--theme-text); }
 .asset-qr__url { display: flex; align-items: center; gap: 8px; max-width: 100%; padding: 6px 10px; border: 1px solid var(--theme-border); border-radius: 8px; background: var(--theme-panel-soft); color: var(--theme-text-muted); cursor: pointer; }
 .asset-qr__url code { font-size: 12px; overflow-wrap: anywhere; text-align: left; }
-.asset-qr__url:hover { border-color: var(--vg-accent-line); color: var(--vg-accent); }
+.asset-qr__url:hover { border-color: var(--vg-accent-line); color: var(--km-brand-text); }
 .asset-qr__body small { font-size: 12px; color: var(--theme-text-muted); }
 .asset-confirm-backdrop { z-index: 2600; }
 .asset-confirm { max-width: 440px; }
 .asset-confirm__body { display: flex; gap: 14px; padding: 22px 22px 18px; }
 .asset-confirm__body h2 { margin-bottom: 6px; font-size: 16px; font-weight: 800; }
 .asset-confirm__body p { font-size: 13px; line-height: 1.6; color: var(--theme-text-secondary); overflow-wrap: anywhere; }
-.asset-confirm__icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--vg-accent-soft); color: var(--vg-accent); flex-shrink: 0; }
+.asset-confirm__icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--vg-accent-soft); color: var(--km-brand-text); flex-shrink: 0; }
 .asset-confirm__icon.danger { background: color-mix(in srgb, var(--vg-red) 14%, transparent); color: var(--vg-red); }
 .asset-trash-list { display: flex; flex-direction: column; gap: 6px; }
 .asset-trash-list article { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border: 1px solid var(--theme-border); border-radius: 8px; background: var(--theme-panel-soft); }
@@ -1623,12 +1624,12 @@ onUnmounted(() => {
 .asset-audit-list { display: flex; flex-direction: column; margin: 0; }
 .asset-audit-list > div { display: flex; justify-content: space-between; padding: 10px 2px; border-bottom: 1px solid var(--theme-divider); font-size: 13px; }
 .asset-audit-list dt { color: var(--theme-text-secondary); }
-.asset-audit-list dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--vg-accent); }
+.asset-audit-list dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--km-brand-text); }
 .asset-audit-list dd.bad { color: var(--vg-amber); }
 
 /* ---------- toast ---------- */
 .asset-undo { gap: 10px; padding: 8px 8px 8px 14px; }
-.asset-undo button { display: inline-flex; align-items: center; height: 28px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; color: var(--vg-accent); font-size: 12px; font-weight: 700; cursor: pointer; }
+.asset-undo button { display: inline-flex; align-items: center; height: 28px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; color: var(--km-brand-text); font-size: 12px; font-weight: 700; cursor: pointer; }
 .asset-undo button:hover { background: var(--theme-panel-soft); }
 .asset-undo__close { color: var(--theme-text-muted) !important; padding: 0 6px !important; }
 

@@ -84,7 +84,7 @@
   color: var(--theme-text);
 }
 .vpd-paste__title svg {
-  color: var(--vg-accent);
+  color: var(--km-brand-text);
 }
 .vpd-platforms {
   display: flex;

@@ -1,4 +1,19 @@
 {
+  "uiHint": {
+    "prev": "Previous page",
+    "next": "Next page",
+    "grid": "Grid view",
+    "list": "List view",
+    "more": "More actions",
+    "refresh": "Refresh",
+    "edit": "Edit",
+    "remove": "Delete",
+    "view": "View",
+    "folder": "Choose folder",
+    "shortcuts": "Shortcuts",
+    "addImage": "Add image",
+    "select": "Select"
+  },
   "gmvMaxTaskEditCost": "Edit costs",
   "gmvMaxTaskUi": {
     "pages": {
@@ -836,6 +851,8 @@
     }
   },
   "gmvMaxMature": {
+    "removeCostConfirm": "Remove this product cost override? The store default cost will be used instead.",
+    "removeRuleConfirm": "Remove this rule group and its campaign bindings?",
     "track": "SOP Track",
     "autoTrack": "Auto-detect track",
     "overrideTrack": "Override track",
@@ -3947,6 +3964,32 @@
         "product": "Choose a product",
         "formula": "Choose at least one formula",
         "outDir": "Choose an output folder"
+      },
+      "builtin": {
+        "problem_solution": {
+          "name": "Problem → solution",
+          "desc": "Hit the pain point, let the product solve it, prove it with a demo and details, then close."
+        },
+        "result_first": {
+          "name": "Result first",
+          "desc": "Show the final look in the first second, then go back to details and use. Good for jewelry, fashion and beauty."
+        },
+        "unboxing": {
+          "name": "Unboxing",
+          "desc": "Parcel arrives → open → first look → try it. Feels real; good for new items and gift boxes."
+        },
+        "comparison": {
+          "name": "Comparison",
+          "desc": "Compare with ordinary or cheap versions, highlight the difference, prove it with details and tests."
+        },
+        "gift": {
+          "name": "Gift / occasion",
+          "desc": "Target a recipient or occasion (birthday, holiday, couples): packaging + on-body look."
+        },
+        "three_reasons": {
+          "name": "3 reasons",
+          "desc": "\"3 reasons I bought it again\": one shot per reason, packed with information."
+        }
       }
     },
     "pool": {

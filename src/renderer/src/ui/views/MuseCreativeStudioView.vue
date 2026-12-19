@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** Muse 创意室. Layout and classes follow tk创意室 (TiktokCreativeStudioView.vue, design-system/creative-studio.css). */
+import { ut } from '@/lib/uiText'
 import { m } from '../components/muse/museText'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import {
@@ -25,14 +26,14 @@ type Filter = 'all' | 'active' | 'image_review' | 'needs_review' | 'completed' |
 type Ask = { title: string; text: string; label: string; danger?: boolean; work: () => Promise<unknown> }
 
 const FILTERS: Array<{ key: Filter; label: string }> = [
-  { key: 'all', label: '全部' },
-  { key: 'active', label: '进行中' },
-  { key: 'image_review', label: '待确认换图' },
-  { key: 'needs_review', label: '待人工确认' },
-  { key: 'completed', label: '完成' },
-  { key: 'not_subtitled', label: '未加字幕' },
-  { key: 'not_exported', label: '未导出' },
-  { key: 'failed', label: '失败/取消' },
+  { key: 'all', get label() { return ut('k_778fc8f99453') } },
+  { key: 'active', get label() { return ut('k_6f1972e48ec8') } },
+  { key: 'image_review', get label() { return ut('k_cb3afe9a7782') } },
+  { key: 'needs_review', get label() { return ut('k_76923ce76370') } },
+  { key: 'completed', get label() { return ut('k_33246f6a5e5b') } },
+  { key: 'not_subtitled', get label() { return ut('k_46fd63ed6ea4') } },
+  { key: 'not_exported', get label() { return ut('k_3875de324c45') } },
+  { key: 'failed', get label() { return ut('k_38b562e33268') } },
 ]
 const PAGE_SIZE = 20
 const MAX_IMAGES = 50

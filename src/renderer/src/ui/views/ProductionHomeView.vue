@@ -176,7 +176,7 @@ onMounted(refresh)
 .prod-home__skel :deep(.ui-skel__tile) { height: 76px; }
 .prod-home { width: min(1408px, 100%); margin: 0 auto; }
 .prod-entry { display: flex; align-items: center; gap: 12px; text-align: left; color: var(--theme-text); }
-.prod-entry__icon { width: 44px; height: 44px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; background: var(--vg-accent-soft); border: 1px solid var(--vg-accent-line); color: var(--vg-accent); }
+.prod-entry__icon { width: 44px; height: 44px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; background: var(--vg-accent-soft); border: 1px solid var(--vg-accent-line); color: var(--km-brand-text); }
 .prod-entry__copy { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
 .prod-entry__copy strong { font-size: 14px; font-weight: 700; }
 .prod-entry__copy span { font-size: 12px; color: var(--theme-text-muted); }

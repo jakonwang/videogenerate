@@ -79,7 +79,7 @@ function visible(group: { key: string; items: Finding[] }) {
 .finding--growth::before { background: var(--vg-green, #16a34a); }
 .finding--growth .finding__icon, .finding--ok .finding__icon { color: var(--vg-green, #16a34a); }
 .finding--ok::before { background: var(--vg-green, #16a34a); }
-.findings__more { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; margin-left: 12px; padding: 2px 0; border: 0; background: none; color: var(--vg-accent); font: inherit; font-size: 12px; cursor: pointer; }
+.findings__more { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; margin-left: 12px; padding: 2px 0; border: 0; background: none; color: var(--km-brand-text); font: inherit; font-size: 12px; cursor: pointer; }
 .findings__more svg { transition: transform .15s; }
 .findings__more svg.is-open { transform: rotate(180deg); }
 .findings--compact .finding { padding: 6px 8px 6px 10px; font-size: 13px; }

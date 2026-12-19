@@ -174,10 +174,10 @@ const tip = computed(() => {
 .trend__svg { position: absolute; inset: 0; display: block; overflow: visible; }
 .trend__grid line { stroke: color-mix(in srgb, var(--theme-text) 8%, transparent); stroke-dasharray: 3 4; }
 .trend__ylabels text, .trend__xlabels text { fill: var(--theme-text-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
-.trend__current { fill: none; stroke: url(#trend-stroke); stroke-width: 2.5; stroke-linecap: round; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--vg-accent) 55%, transparent)); }
+.trend__current { fill: none; stroke: url(#trend-stroke); stroke-width: 2.5; stroke-linecap: round; }
 .trend__previous { fill: none; stroke: var(--vg-violet); stroke-width: 1.5; stroke-dasharray: 5 5; opacity: .75; }
 .trend__cursor { stroke: color-mix(in srgb, var(--theme-text) 30%, transparent); stroke-dasharray: 3 3; }
-.trend__dot { fill: var(--vg-accent); stroke: var(--theme-panel); stroke-width: 2; filter: drop-shadow(0 0 6px var(--vg-accent)); }
+.trend__dot { fill: var(--vg-accent); stroke: var(--theme-panel); stroke-width: 2; }
 .trend__tip { position: absolute; z-index: 2; display: flex; flex-direction: column; gap: 3px; min-width: 170px; padding: 8px 10px; transform: translateX(12px); border: 1px solid color-mix(in srgb, var(--vg-accent) 30%, var(--theme-border)); border-radius: 8px; background: color-mix(in srgb, var(--theme-panel) 92%, transparent); backdrop-filter: blur(6px); font-size: 12px; color: var(--theme-text); pointer-events: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .trend__tip--flip { transform: translateX(calc(-100% - 12px)); }
 .trend__tip strong { font-size: 12px; }

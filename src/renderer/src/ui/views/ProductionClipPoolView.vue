@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { askConfirm } from '@/lib/askUser'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -187,7 +188,7 @@ async function resplit(source: PoolSource) {
 }
 
 async function removeSource(source: PoolSource) {
-  if (!window.confirm(t('production.pool.sources.removeConfirm', { name: source.fileName }))) return
+  if (!(await askConfirm(t('production.pool.sources.removeConfirm', { name: source.fileName }), { danger: true }))) return
   await run(() => window.api.mixPool.removeSource(source.id))
   await loadOverview()
 }

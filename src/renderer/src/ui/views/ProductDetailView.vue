@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ut } from '@/lib/uiText'
 import { computed, onMounted, ref, toRaw, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -682,7 +683,7 @@ watch(productId, () => {
           </div>
           <h1 v-else>
             <span data-testid="product-detail-name">{{ pageTitle }}</span>
-            <button class="vg-icon-btn vg-icon-btn--sm" data-testid="product-name-edit-button" type="button" @click="startEditName"><Edit3 :size="14" /></button>
+            <button :title="tr('uiHint.edit')" :aria-label="tr('uiHint.edit')" class="vg-icon-btn vg-icon-btn--sm" data-testid="product-name-edit-button" type="button" @click="startEditName"><Edit3 :size="14" /></button>
           </h1>
           <p>{{ pageSubtitle }}</p>
         </div>
@@ -724,7 +725,7 @@ watch(productId, () => {
           </div>
           <strong v-else>
             {{ productTypeLabel(selected.type) }}
-            <button class="vg-icon-btn vg-icon-btn--sm" data-testid="product-type-edit-button" type="button" @click="startEditType"><Edit3 :size="13" /></button>
+            <button :title="tr('uiHint.edit')" :aria-label="tr('uiHint.edit')" class="vg-icon-btn vg-icon-btn--sm" data-testid="product-type-edit-button" type="button" @click="startEditType"><Edit3 :size="13" /></button>
           </strong>
         </div>
         <div class="pd-summary__item">
@@ -770,8 +771,8 @@ watch(productId, () => {
             <div class="vg-card__head">
               <span class="vg-card__title"><ImageIcon :size="16" /> {{ tr('autoUi.k_c2e3ab910df2') }}{{ selectedImageCount }})</span>
               <div class="vg-row pd-view">
-                <button type="button" class="vg-icon-btn vg-icon-btn--sm" :class="{ 'is-active': galleryViewMode === 'grid' }" @click="galleryViewMode = 'grid'"><Grid2X2 :size="15" /></button>
-                <button type="button" class="vg-icon-btn vg-icon-btn--sm" :class="{ 'is-active': galleryViewMode === 'list' }" @click="galleryViewMode = 'list'"><LayoutList :size="15" /></button>
+                <button :title="tr('uiHint.grid')" :aria-label="tr('uiHint.grid')" type="button" class="vg-icon-btn vg-icon-btn--sm" :class="{ 'is-active': galleryViewMode === 'grid' }" @click="galleryViewMode = 'grid'"><Grid2X2 :size="15" /></button>
+                <button :title="tr('uiHint.list')" :aria-label="tr('uiHint.list')" type="button" class="vg-icon-btn vg-icon-btn--sm" :class="{ 'is-active': galleryViewMode === 'list' }" @click="galleryViewMode = 'list'"><LayoutList :size="15" /></button>
               </div>
             </div>
 
@@ -793,7 +794,7 @@ watch(productId, () => {
                     type="button"
                     :title="tr('autoUi.k_5ea5cbe5b672')"
                     @click.stop="setLivePhotoReferenceImage(image.id)"
-                  >图生视频</button>
+                  >{{ ut('k_7a36e3422a72') }}</button>
                   <button class="vg-icon-btn vg-icon-btn--sm vg-icon-btn--danger" :title="tr('autoUi.k_3755f56f2f83')" :data-testid="`product-delete-image-${image.id}`" type="button" @click.stop="removeImage(image.id)"><Trash2 :size="14" /></button>
                 </div>
               </article>
@@ -1006,7 +1007,7 @@ watch(productId, () => {
 .pd-image__actions { display: flex; align-items: center; gap: 4px; padding: 6px; }
 .pd-image__actions .vg-btn { flex: 1; padding: 0 4px; }
 .pd-upload { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 190px; padding: 12px; border: 1px dashed var(--theme-border-control); border-radius: var(--vg-radius-sm); background: transparent; color: var(--theme-text-muted); cursor: pointer; transition: border-color .15s, color .15s, background .15s; }
-.pd-upload:hover { border-color: var(--vg-accent); color: var(--vg-accent); background: var(--vg-accent-soft); }
+.pd-upload:hover { border-color: var(--vg-accent); color: var(--km-brand-text); background: var(--vg-accent-soft); }
 .pd-upload strong { font-size: 13px; color: var(--theme-text); }
 .pd-upload span { font-size: 12px; }
 .pd-images.is-list { grid-template-columns: 1fr; }
@@ -1021,7 +1022,7 @@ watch(productId, () => {
 .pd-flow__step { position: relative; display: flex; gap: 10px; padding: 10px; border: 1px solid var(--theme-border); border-radius: var(--vg-radius-sm); background: var(--theme-panel-soft); }
 .pd-flow__step.is-active { border-color: var(--vg-accent); background: var(--vg-accent-soft); }
 .pd-flow__num { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; flex-shrink: 0; background: var(--theme-panel); border: 1px solid var(--theme-border-control); color: var(--theme-text-muted); font-size: 12px; font-weight: 700; }
-.pd-flow__step.is-done .pd-flow__num { background: var(--vg-accent-soft); border-color: var(--vg-accent-line); color: var(--vg-accent); }
+.pd-flow__step.is-done .pd-flow__num { background: var(--vg-accent-soft); border-color: var(--vg-accent-line); color: var(--km-brand-text); }
 .pd-flow__step.is-active .pd-flow__num { background: var(--vg-accent); border-color: var(--vg-accent); color: var(--theme-on-accent); }
 .pd-flow__copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .pd-flow__copy strong { font-size: 12px; font-weight: 700; }
@@ -1057,7 +1058,7 @@ watch(productId, () => {
 .pd-analysis__item { padding: 10px 12px; border-radius: var(--vg-radius-sm); background: var(--theme-panel-soft); border: 1px solid var(--theme-border); min-width: 0; }
 .pd-analysis__item.is-hero { border-color: var(--vg-accent-line); background: var(--vg-accent-soft); }
 .pd-analysis__item span { font-size: 12px; font-weight: 700; color: var(--theme-text-muted); }
-.pd-analysis__item.is-hero span { color: var(--vg-accent); }
+.pd-analysis__item.is-hero span { color: var(--km-brand-text); }
 .pd-analysis__item p { margin-top: 3px; font-size: 12px; line-height: 1.55; color: var(--theme-text); overflow-wrap: anywhere; }
 
 /* Remark */

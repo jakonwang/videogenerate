@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { askConfirm, askText } from "@/lib/askUser";
 import {
   computed,
   nextTick,
@@ -4469,8 +4470,8 @@ async function saveProductDraft() {
   if (saved) closeDrawer();
 }
 
-function removeProduct(item: ProductCost) {
-  if (!window.confirm("Remove this product cost override?")) return;
+async function removeProduct(item: ProductCost) {
+  if (!(await askConfirm(t("gmvMaxMature.removeCostConfirm"), { danger: true }))) return;
   void runAction(
     `remove-product:${item.id}`,
     () => window.api.tiktokGmvMax.removeProductCost({ id: item.id }),
@@ -4478,8 +4479,8 @@ function removeProduct(item: ProductCost) {
   );
 }
 
-function removeRule(item: RuleGroup) {
-  if (!window.confirm("Remove this rule group and its bindings?")) return;
+async function removeRule(item: RuleGroup) {
+  if (!(await askConfirm(t("gmvMaxMature.removeRuleConfirm"), { danger: true }))) return;
   void runAction(
     `remove-rule:${item.id}`,
     () => window.api.tiktokGmvMax.removeRuleGroup({ id: item.id }),
@@ -4610,20 +4611,22 @@ async function startSop() {
   if (started) sopLaunchExpanded.value = false;
 }
 
-function overrideSopTrack(event: Event) {
-  if (!selectedSop.value) return;
-  const track = (event.target as HTMLSelectElement).value as SopTrack;
-  if (!track || track === selectedSop.value.track) return;
-  const reason = window.prompt(t("gmvMaxMature.overrideReason"))?.trim();
+async function overrideSopTrack(event: Event) {
+  const sop = selectedSop.value;
+  const select = event.target as HTMLSelectElement;
+  if (!sop) return;
+  const track = select.value as SopTrack;
+  if (!track || track === sop.track) return;
+  const reason = (await askText(t("gmvMaxMature.overrideReason")))?.trim();
   if (!reason) {
-    (event.target as HTMLSelectElement).value = selectedSop.value.track || "";
+    select.value = sop.track || "";
     return;
   }
   void runAction(
     "override-sop-track",
     () =>
       window.api.tiktokGmvMax.updateSop({
-        id: selectedSop.value!.id,
+        id: sop.id,
         track,
         trackOverrideReason: reason,
       }),

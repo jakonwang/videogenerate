@@ -229,7 +229,7 @@ function runSignal(signal: Signal) {
 .pc__list { display: flex; flex-direction: column; gap: 4px; max-height: 300px; overflow-y: auto; }
 .pc__row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--theme-border); border-radius: var(--vg-radius-sm); background: transparent; color: var(--theme-text); text-align: left; cursor: pointer; }
 .pc__row.is-active { border-color: var(--vg-accent-line); background: var(--vg-accent-soft); }
-.pc__check { width: 16px; height: 16px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--theme-border); border-radius: 4px; color: var(--vg-accent); }
+.pc__check { width: 16px; height: 16px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--theme-border); border-radius: 4px; color: var(--km-brand-text); }
 .pc__row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .pc__row-title { font-size: 13px; font-weight: 600; }
 .pc__row-sub { font-size: 12px; color: var(--theme-text-muted); font-variant-numeric: tabular-nums; }

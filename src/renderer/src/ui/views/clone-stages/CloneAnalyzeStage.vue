@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ut } from '@/lib/uiText'
 import type { StageItem } from './types'
 
 defineProps<{
@@ -37,7 +38,7 @@ const emit = defineEmits<{
 }>()
 
 function beatTime(index: number) {
-  return ['0-3s', '3-15s', '15-45s', '45-70s', '70-83s'][index] ?? '持续片段'
+  return ['0-3s', '3-15s', '15-45s', '45-70s', '70-83s'][index] ?? ut('k_905d8ca5e0b3')
 }
 </script>
 
@@ -47,13 +48,13 @@ function beatTime(index: number) {
       <div class="stage-hero">
         <div>
           <div class="stage-eyebrow">Clone / Analyze</div>
-          <h2>参考分析工作台</h2>
-          <p>先锁定参考视频结构、爆款节奏和当前项目上下文，再进入后续脚本复刻。</p>
+          <h2>{{ ut('k_17555e6f390e') }}</h2>
+          <p>{{ ut('k_5059f80be2c7') }}</p>
         </div>
         <div class="stage-actions">
-          <button class="ghost-button small" type="button" :disabled="loading" @click="emit('refresh-project')">刷新状态</button>
+          <button class="ghost-button small" type="button" :disabled="loading" @click="emit('refresh-project')">{{ ut('k_7cc7f07a2c03') }}</button>
           <button class="primary-button small" type="button" :disabled="loading" @click="emit('create-blueprint')">
-            {{ loading ? '分析中' : '开始分析' }}
+            {{ loading ? ut('k_2c2a1493ca90') : ut('k_4769da8dd617') }}
           </button>
         </div>
       </div>
@@ -69,7 +70,7 @@ function beatTime(index: number) {
         >
           <span>{{ index + 1 }}</span>
           <strong>{{ item.title }}</strong>
-          <small>{{ item.done ? '已完成' : item.active ? '进行中' : '待开始' }}</small>
+          <small>{{ item.done ? ut('k_e99b48a29bdf') : item.active ? ut('k_6f1972e48ec8') : ut('k_5349eb3e5762') }}</small>
         </button>
       </div>
     </section>
@@ -78,32 +79,32 @@ function beatTime(index: number) {
       <article class="stage-panel">
         <div class="panel-head">
           <div>
-            <h3>参考视频</h3>
-            <p>上传主参考视频，系统将基于内容结构和节奏进行分析。</p>
+            <h3>{{ ut('k_ce9406ae8fc8') }}</h3>
+            <p>{{ ut('k_18a8821967fd') }}</p>
           </div>
-          <button class="ghost-button tiny" type="button" @click="emit('pick-reference')">更换视频</button>
+          <button class="ghost-button tiny" type="button" @click="emit('pick-reference')">{{ ut('k_76599b43e38a') }}</button>
         </div>
 
         <div class="video-preview">
           <video v-if="referenceSourcePath" :src="mediaUrl(referenceSourcePath)" controls preload="metadata"></video>
-          <div v-else class="stage-empty">请先上传参考视频</div>
+          <div v-else class="stage-empty">{{ ut('k_607204bff35a') }}</div>
         </div>
 
         <div class="info-list">
           <div class="info-row">
-            <span>文件</span>
+            <span>{{ ut('k_49deaf7da20d') }}</span>
             <strong>{{ safeText(shortPath(referenceSourcePath), '--') }}</strong>
           </div>
           <div class="info-row">
-            <span>时长</span>
+            <span>{{ ut('k_29d0552d2e4c') }}</span>
             <strong>{{ durationText }}</strong>
           </div>
           <div class="info-row">
-            <span>分辨率</span>
+            <span>{{ ut('k_cde9b52b2395') }}</span>
             <strong>{{ resolutionText }}</strong>
           </div>
           <div class="info-row">
-            <span>状态</span>
+            <span>{{ ut('k_62e951a692ff') }}</span>
             <strong>{{ statusText }}</strong>
           </div>
         </div>
@@ -112,50 +113,50 @@ function beatTime(index: number) {
       <article class="stage-panel">
         <div class="panel-head">
           <div>
-            <h3>分析结果</h3>
-            <p>中间区聚焦内容结构、脚本摘要与爆款评分。</p>
+            <h3>{{ ut('k_bc2c6108be10') }}</h3>
+            <p>{{ ut('k_d7a7c644dc0d') }}</p>
           </div>
           <div class="tab-strip">
-            <button class="is-active" type="button">结构</button>
-            <button type="button">节奏</button>
-            <button type="button">情绪</button>
+            <button class="is-active" type="button">{{ ut('k_953c96d7ddff') }}</button>
+            <button type="button">{{ ut('k_6d29dedb7c7d') }}</button>
+            <button type="button">{{ ut('k_6e8e0c3eeeac') }}</button>
           </div>
         </div>
 
         <div class="beat-grid">
           <article v-for="(item, index) in storyBeats.slice(0, 5)" :key="item.id" class="beat-card">
             <small>{{ beatTime(index) }}</small>
-            <strong>{{ safeText(item.purpose, '核心片段') }}</strong>
-            <span>{{ safeText(item.productRole, '结构用途') }}</span>
+            <strong>{{ safeText(item.purpose, ut('k_c2906ba20e15')) }}</strong>
+            <span>{{ safeText(item.productRole, ut('k_07f28d9ba97e')) }}</span>
           </article>
           <article v-if="!storyBeats.length" v-for="index in 5" :key="`placeholder-${index}`" class="beat-card beat-card--ghost">
             <small>{{ beatTime(index - 1) }}</small>
-            <strong>等待分析结果</strong>
-            <span>系统将回填脚本结构与角色目的</span>
+            <strong>{{ ut('k_98c9a824bd02') }}</strong>
+            <span>{{ ut('k_0dd98ad009e3') }}</span>
           </article>
         </div>
 
         <div class="analysis-lower">
           <div class="script-snippet">
             <div class="panel-subhead">
-              <strong>脚本识别摘要</strong>
+              <strong>{{ ut('k_f38f4d435427') }}</strong>
               <small>{{ localeText }}</small>
             </div>
             <div class="snippet-list">
               <div v-for="(item, index) in storyBeats.slice(0, 5)" :key="`${item.id}-line`" class="snippet-row">
                 <span>{{ beatTime(index) }}</span>
-                <strong>{{ safeText(item.purpose, '识别片段') }}</strong>
+                <strong>{{ safeText(item.purpose, ut('k_3a53c02a68b0')) }}</strong>
               </div>
-              <div v-if="!storyBeats.length" class="stage-empty stage-empty--inline">分析完成后会在这里展示识别到的脚本摘要。</div>
+              <div v-if="!storyBeats.length" class="stage-empty stage-empty--inline">{{ ut('k_73c8c544b33f') }}</div>
             </div>
           </div>
 
           <div class="score-card">
-            <span>爆款评分</span>
+            <span>{{ ut('k_6cbf51cd672e') }}</span>
             <div class="score-ring">
               <strong>{{ analyzeScore }}</strong>
             </div>
-            <small>高潜力结构，可继续做脚本变体</small>
+            <small>{{ ut('k_47fe96f5e1f1') }}</small>
           </div>
         </div>
       </article>
@@ -163,26 +164,26 @@ function beatTime(index: number) {
       <article class="stage-panel">
         <div class="panel-head">
           <div>
-            <h3>项目与资产</h3>
-            <p>右侧只保留项目摘要、模特、素材和复刻模式。</p>
+            <h3>{{ ut('k_ddfdb620a367') }}</h3>
+            <p>{{ ut('k_88e53fe4751a') }}</p>
           </div>
         </div>
 
         <div class="info-list">
           <div class="info-row">
-            <span>项目名称</span>
+            <span>{{ ut('k_3e7255522b33') }}</span>
             <strong>{{ projectDisplayName }}</strong>
           </div>
           <div class="info-row">
-            <span>项目 ID</span>
+            <span>{{ ut('k_8a4eb1622323') }}</span>
             <strong>{{ currentProjectId || 'Draft' }}</strong>
           </div>
           <div class="info-row">
-            <span>地区 / 语言</span>
+            <span>{{ ut('k_68407a83b39c') }}</span>
             <strong>{{ localeText }}</strong>
           </div>
           <div class="info-row">
-            <span>上传时间</span>
+            <span>{{ ut('k_109db238270e') }}</span>
             <strong>{{ uploadTimeText }}</strong>
           </div>
         </div>
@@ -194,14 +195,14 @@ function beatTime(index: number) {
         <div class="linked-card">
           <img v-if="modelPreviewUrl" :src="modelPreviewUrl" alt="" />
           <div>
-            <strong>{{ modelName || '未绑定模特' }}</strong>
-            <small>{{ modelId || '请在分镜阶段绑定模特' }}</small>
+            <strong>{{ modelName || ut('k_b7658d6cb147') }}</strong>
+            <small>{{ modelId || ut('k_86e914f6d7ce') }}</small>
           </div>
         </div>
 
         <div class="thumb-strip">
           <img v-for="item in productThumbs.slice(0, 4)" :key="item" :src="previewImage(item)" alt="" />
-          <div v-if="!productThumbs.length" class="stage-empty stage-empty--inline">尚未关联产品素材</div>
+          <div v-if="!productThumbs.length" class="stage-empty stage-empty--inline">{{ ut('k_7bfb039669cc') }}</div>
         </div>
       </article>
     </section>
@@ -210,8 +211,8 @@ function beatTime(index: number) {
       <article class="stage-panel">
         <div class="panel-head">
           <div>
-            <h3>任务队列</h3>
-            <p>当前项目与阶段日志。</p>
+            <h3>{{ ut('k_83856208eaba') }}</h3>
+            <p>{{ ut('k_38f21ae4bb30') }}</p>
           </div>
           <strong>{{ queueCountText }}</strong>
         </div>
@@ -221,8 +222,8 @@ function beatTime(index: number) {
       <article class="stage-panel">
         <div class="panel-head">
           <div>
-            <h3>AI 引擎状态</h3>
-            <p>透传展示当前 provider / model / capability。</p>
+            <h3>{{ ut('k_fc5100b0a798') }}</h3>
+            <p>{{ ut('k_6dc5c5c35ea8') }}</p>
           </div>
         </div>
         <div class="info-list">

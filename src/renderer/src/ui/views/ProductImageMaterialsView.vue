@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { ut } from '@/lib/uiText'
+import { askConfirm } from '@/lib/askUser'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -220,8 +222,8 @@ const copy = computed(() => {
     return {
       pluginName: '拆图换景',
       kicker: '商品图片素材库',
-      title: '批量处理，高效管理',
-      subtitle: '批量拆分视频，提取安全中帧，上传到七牛，并维护可复用的图片素材库。',
+      title: ut('k_dcb4de1d0330'),
+      subtitle: ut('k_10abdf5ae531'),
       batches: '批次',
       materials: '素材',
       processingCount: '处理中',
@@ -720,11 +722,11 @@ function categoryLabel(value: Category) {
 
 function batchStatusLabel(status: BatchItem['status']) {
   if (locale.value === 'zh-CN') {
-    if (status === 'queued') return '排队中'
-    if (status === 'processing') return '处理中'
-    if (status === 'completed') return '已完成'
-    if (status === 'partial_failed') return '部分失败'
-    return '失败'
+    if (status === 'queued') return ut('k_4dcbbcfa6154')
+    if (status === 'processing') return ut('k_fcb979ef0b91')
+    if (status === 'completed') return ut('k_e99b48a29bdf')
+    if (status === 'partial_failed') return ut('k_7912043e5530')
+    return ut('k_3e3c8068bb0e')
   }
   if (locale.value === 'vi-VN') {
     if (status === 'queued') return 'Dang doi'
@@ -742,10 +744,10 @@ function batchStatusLabel(status: BatchItem['status']) {
 
 function sourceStatusLabel(status: BatchItem['sourceItems'][number]['status']) {
   if (locale.value === 'zh-CN') {
-    if (status === 'queued') return '排队中'
-    if (status === 'processing') return '处理中'
-    if (status === 'completed') return '已完成'
-    return '失败'
+    if (status === 'queued') return ut('k_4dcbbcfa6154')
+    if (status === 'processing') return ut('k_fcb979ef0b91')
+    if (status === 'completed') return ut('k_e99b48a29bdf')
+    return ut('k_3e3c8068bb0e')
   }
   if (locale.value === 'vi-VN') {
     if (status === 'queued') return 'Dang doi'
@@ -1043,7 +1045,7 @@ async function bindProduct(materialId: string, productId: string) {
 }
 
 async function deleteMaterial(materialId: string) {
-  if (!window.confirm(copy.value.deleteConfirm)) return
+  if (!(await askConfirm(copy.value.deleteConfirm, { danger: true }))) return
   actionBusyId.value = materialId
   errorText.value = ''
   notice.value = ''
@@ -1065,7 +1067,7 @@ async function deleteMaterial(materialId: string) {
 async function deleteSelectedMaterials() {
   const materialIds = selectedMaterialIds.value.filter(Boolean)
   if (!materialIds.length) return
-  if (!window.confirm(batchDeleteCopy.value.confirm)) return
+  if (!(await askConfirm(batchDeleteCopy.value.confirm, { danger: true }))) return
   actionBusyId.value = 'delete-materials'
   errorText.value = ''
   notice.value = ''

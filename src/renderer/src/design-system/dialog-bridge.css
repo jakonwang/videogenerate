@@ -136,12 +136,6 @@ html[data-app-theme] body #app :is(.app-shell, .web-shell) .live-subtitle-dialog
   font-weight: 600;
 }
 
-html[data-app-theme] body #app :is(.app-shell, .web-shell) .live-subtitle-dialog .live-subtitle-dialog__panel > :is(.dialog-actions, .live-subtitle-dialog__actions) .primary-button.delete-confirm-button {
-  border-color: transparent !important;
-  background: var(--km-danger-bg) !important;
-  color: var(--km-danger) !important;
-}
-
 html[data-app-theme] body #app :is(.app-shell, .web-shell) .live-subtitle-dialog .live-subtitle-dialog__panel > :is(.dialog-actions, .live-subtitle-dialog__actions) :is(.ghost-button, .primary-button):hover:not(:disabled) {
   filter: brightness(1.08);
 }

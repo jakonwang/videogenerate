@@ -23,7 +23,7 @@
     "goals": "Mục tiêu",
     "settings": "Cài đặt",
     "products": "Sản phẩm",
-    "creatives": "Video",
+    "creatives": "Tư liệu",
     "outcomes": "Hiệu quả",
     "creators": "Creators"
   },
@@ -73,13 +73,13 @@
   "tag": {
     "loss": "Lỗ",
     "winner": "Bán chạy",
-    "content": "Video",
+    "content": "Tư liệu",
     "publish": "Đăng",
     "info": "Lưu ý"
   },
   "chip": {
     "all": "Tất cả",
-    "content": "Video",
+    "content": "Tư liệu",
     "publish": "Đăng",
     "ads": "Quảng cáo",
     "reminder": "Nhắc nhở",
@@ -189,7 +189,7 @@
   },
   "actionStatus": {
     "running": "Đang làm",
-    "done": "Xong",
+    "done": "Hoàn thành",
     "failed": "Thất bại",
     "blocked": "Không làm",
     "undone": "Đã hoàn tác"
@@ -536,7 +536,7 @@
     },
     "severe": "Giảm mạnh",
     "daysOnly": "Chạy {days} ngày",
-    "spendOnly": "Chi {spend}",
+    "spendOnly": "Chi phí {spend}",
     "sortBy": "Sắp xếp",
     "sort": {
       "spend": "Chi phí",

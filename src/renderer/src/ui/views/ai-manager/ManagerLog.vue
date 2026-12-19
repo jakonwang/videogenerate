@@ -180,7 +180,7 @@ function openRun(item: AiManagerAction) {
 .aim-log__row:hover { background: color-mix(in srgb, var(--vg-accent) 4%, transparent); }
 .aim-log__row.is-blocked { background: color-mix(in srgb, var(--vg-red) 4%, transparent); }
 .aim-log__row time { font-size: 13px; color: var(--theme-text-muted); }
-.aim-log__icon { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--theme-border); border-radius: 8px; background: color-mix(in srgb, var(--vg-accent) 10%, var(--theme-panel)); color: var(--vg-accent); }
+.aim-log__icon { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--theme-border); border-radius: 8px; background: color-mix(in srgb, var(--vg-accent) 10%, var(--theme-panel)); color: var(--km-brand-text); }
 .aim-log__row.is-blocked .aim-log__icon { background: color-mix(in srgb, var(--vg-red) 10%, var(--theme-panel)); color: var(--vg-red); }
 .aim-log__what { min-width: 0; }
 .aim-log__what b { display: block; overflow: hidden; font-size: 14px; font-weight: 700; color: var(--theme-text); white-space: nowrap; text-overflow: ellipsis; }
@@ -203,7 +203,7 @@ function openRun(item: AiManagerAction) {
 .is-up { color: var(--vg-green, var(--vg-accent)) !important; }
 .is-down { color: var(--vg-red) !important; }
 .aim-log__ops { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
-.aim-log__link { display: inline-flex; align-items: center; gap: 2px; padding: 0; border: 0; background: none; color: var(--vg-accent); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.aim-log__link { display: inline-flex; align-items: center; gap: 2px; padding: 0; border: 0; background: none; color: var(--km-brand-text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
 .aim-log__link:hover { text-decoration: underline; }
 .aim-log__empty { padding: 48px 0; }
 

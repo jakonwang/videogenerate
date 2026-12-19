@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ut } from '@/lib/uiText'
 import { computed, ref } from 'vue'
 import { AlertTriangle, ChevronDown, Clapperboard, LoaderCircle, RefreshCw, X } from 'lucide-vue-next'
 
@@ -55,7 +56,7 @@ const cameraLabel = computed(() => {
     [/static|locked|fixed|still/, '固定机位'],
   ]
   const found = moves.filter(([pattern]) => pattern.test(value)).map(([, label]) => label)
-  return found.length ? Array.from(new Set(found)).slice(0, 2).join(' + ') : '按参考视频'
+  return found.length ? Array.from(new Set(found)).slice(0, 2).join(' + ') : ut('k_849beaa99484')
 })
 
 const details = computed(() => {
@@ -73,7 +74,7 @@ const details = computed(() => {
 async function pickVideo() {
   if (analyzing.value) return
   const paths = await window.api.pickFiles({
-    title: '选择参考视频',
+    title: ut('k_4cd75c868c2e'),
     filters: [{ name: 'Video', extensions: ['mp4', 'mov', 'm4v', 'webm'] }],
     multiple: false,
   })
@@ -95,45 +96,45 @@ async function pickVideo() {
   <article :class="bare ? 'sr-bare' : ['ts-card', 'ts-block', 'sr-card', { 'is-on': modelValue }]">
     <header :class="bare ? 'sr-bare__head' : 'ts-block__head'">
       <div :class="bare ? 'sr-bare__title' : 'ts-block__title'">
-        <h2>同款参考视频<em class="sr-optional">可选</em></h2>
-        <p>上传一条效果好的视频，批量给多个商品生成同款：运镜、光线、构图照着它来</p>
+        <h2>{{ ut('k_f3ec0310a29e') }}<em class="sr-optional">{{ ut('k_53e32830a538') }}</em></h2>
+        <p>{{ ut('k_4bbb16fc9869') }}</p>
       </div>
       <div v-if="modelValue" class="ts-block__tools">
-        <button class="vg-btn vg-btn--sm" type="button" :disabled="analyzing" @click="pickVideo"><RefreshCw :size="13" />更换</button>
-        <button class="vg-btn vg-btn--sm vg-btn--ghost" type="button" :disabled="analyzing" @click="emit('update:modelValue', null)"><X :size="13" />不用了</button>
+        <button class="vg-btn vg-btn--sm" type="button" :disabled="analyzing" @click="pickVideo"><RefreshCw :size="13" />{{ ut('k_b1a3fede2cfc') }}</button>
+        <button class="vg-btn vg-btn--sm vg-btn--ghost" type="button" :disabled="analyzing" @click="emit('update:modelValue', null)"><X :size="13" />{{ ut('k_2b85c8630e35') }}</button>
       </div>
     </header>
 
     <div v-if="analyzing" class="sr-busy">
       <LoaderCircle :size="18" class="vg-spin" />
-      <span>正在分析参考视频的运镜和光线，大约需要半分钟…</span>
+      <span>{{ ut('k_6229634d1827') }}</span>
     </div>
 
     <div v-else-if="modelValue" class="sr-body">
       <div class="sr-frames">
         <figure>
-          <img :src="previewSrc(modelValue.firstFramePath)" alt="开头画面" />
-          <figcaption>开头</figcaption>
+          <img :src="previewSrc(modelValue.firstFramePath)" :alt="ut('k_ee70a6f85c62')" />
+          <figcaption>{{ ut('k_25829b81c44f') }}</figcaption>
         </figure>
         <figure v-if="usesLastFrame">
-          <img :src="previewSrc(modelValue.lastFramePath)" alt="结尾画面" />
-          <figcaption>结尾</figcaption>
+          <img :src="previewSrc(modelValue.lastFramePath)" :alt="ut('k_4d65f75970a0')" />
+          <figcaption>{{ ut('k_a02557105948') }}</figcaption>
         </figure>
       </div>
       <div class="sr-facts">
         <strong :title="modelValue.videoName">{{ modelValue.videoName }}</strong>
         <dl>
-          <div><dt>运镜</dt><dd>{{ cameraLabel }}</dd></div>
-          <div><dt>时长</dt><dd>{{ modelValue.durationSec.toFixed(1) }} 秒</dd></div>
+          <div><dt>{{ ut('k_3be5bb46d065') }}</dt><dd>{{ cameraLabel }}</dd></div>
+          <div><dt>{{ ut('k_29d0552d2e4c') }}</dt><dd>{{ ut('k_186d77cad7f8', [modelValue.durationSec.toFixed(1)]) }}</dd></div>
         </dl>
         <p class="sr-how">
           {{ usesLastFrame
-            ? '每个商品会被换进开头和结尾两张画面，视频模型只负责中间的动作。'
-            : '每个商品会被换进开头画面，再按参考视频的运镜生成。' }}
+            ? ut('k_5e4fb0cefb02')
+            : ut('k_143e2af61176') }}
         </p>
         <p v-if="modelValue.warning" class="sr-warn"><AlertTriangle :size="13" />{{ modelValue.warning }}</p>
         <button v-if="details.length" type="button" class="sr-toggle" @click="detailsOpen = !detailsOpen">
-          查看提取到的画面描述<ChevronDown :size="13" :class="{ 'is-open': detailsOpen }" />
+          {{ ut('k_15f2ab1a9bf7') }}<ChevronDown :size="13" :class="{ 'is-open': detailsOpen }" />
         </button>
         <dl v-if="detailsOpen" class="sr-details">
           <div v-for="[label, text] in details" :key="label"><dt>{{ label }}</dt><dd>{{ text }}</dd></div>
@@ -144,8 +145,8 @@ async function pickVideo() {
     <button v-else class="ts-dropzone sr-drop" type="button" @click="pickVideo">
       <span class="ts-dropzone__icon"><Clapperboard :size="22" /></span>
       <span class="ts-dropzone__copy">
-        <strong>上传参考视频</strong>
-        <small>5–10 秒的单镜头产品视频效果最好 · 只分析一次，之后可反复使用</small>
+        <strong>{{ ut('k_f743536d6df3') }}</strong>
+        <small>{{ ut('k_893d5ced382d') }}</small>
       </span>
     </button>
 

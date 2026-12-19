@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ut } from '@/lib/uiText'
 import { computed } from 'vue'
 import { ArrowRight, Crown, FileText, Lightbulb, ShoppingBag, Sparkles, Swords, Target, TrendingUp } from 'lucide-vue-next'
 import { formatBig, type BattleCompare, type BattleShop } from '../../../../../../shared/shopBattle'
@@ -36,16 +37,16 @@ const numberRows = computed<NumberRow[]>(() => {
     return { label, cells: items.map((item) => item?.text || '—'), values, best }
   }
   const rows = [
-    row('被收录', (shop) => (shop.facts?.listedAt ? { text: shop.facts.listedAt.slice(0, 10) } : undefined)),
-    row('累计销售额', (shop) => (shop.facts ? { text: money(shop, shop.facts.saleAmount), value: shop.facts.saleAmount } : undefined)),
-    row('累计销量', (shop) => (shop.facts ? { text: formatBig(shop.facts.soldCount), value: shop.facts.soldCount } : undefined)),
-    row('今年销售额', (shop) => { const year = lastYear(shop); return year ? { text: `${money(shop, year.amount)}（${year.year}）`, value: year.amount } : undefined }),
-    row('今年客单价', (shop) => { const year = lastYear(shop); return year ? { text: money(shop, year.avgPrice), value: year.avgPrice } : undefined }),
-    row('历史最高月', (shop) => { const month = peak(shop); return month ? { text: `${money(shop, month.amount)}（${month.month}）`, value: month.amount } : undefined }),
-    row('最近一个整月', (shop) => { const month = lastFullMonth(shop); return month ? { text: `${money(shop, month.amount)}（${month.month}）`, value: month.amount } : undefined }),
-    row('在售 / 历史商品', (shop) => (shop.facts ? { text: `${shop.facts.productCount} / ${shop.facts.totalProductCount}`, value: shop.facts.productCount } : undefined)),
-    row('带货达人', (shop) => (shop.facts ? { text: formatBig(shop.facts.authorCount), value: shop.facts.authorCount } : undefined)),
-    row('带货直播 / 视频', (shop) => (shop.facts ? { text: `${formatBig(shop.facts.liveCount)} / ${formatBig(shop.facts.videoCount)}`, value: shop.facts.liveCount + shop.facts.videoCount } : undefined)),
+    row(ut('k_eb2bce2b9cec'), (shop) => (shop.facts?.listedAt ? { text: shop.facts.listedAt.slice(0, 10) } : undefined)),
+    row(ut('k_3e88fe6be8c4'), (shop) => (shop.facts ? { text: money(shop, shop.facts.saleAmount), value: shop.facts.saleAmount } : undefined)),
+    row(ut('k_d92cb3baea86'), (shop) => (shop.facts ? { text: formatBig(shop.facts.soldCount), value: shop.facts.soldCount } : undefined)),
+    row(ut('k_39cd3e956046'), (shop) => { const year = lastYear(shop); return year ? { text: `${money(shop, year.amount)}（${year.year}）`, value: year.amount } : undefined }),
+    row(ut('k_bd1d0e3d7a2b'), (shop) => { const year = lastYear(shop); return year ? { text: money(shop, year.avgPrice), value: year.avgPrice } : undefined }),
+    row(ut('k_9c462913129b'), (shop) => { const month = peak(shop); return month ? { text: `${money(shop, month.amount)}（${month.month}）`, value: month.amount } : undefined }),
+    row(ut('k_4553169198ea'), (shop) => { const month = lastFullMonth(shop); return month ? { text: `${money(shop, month.amount)}（${month.month}）`, value: month.amount } : undefined }),
+    row(ut('k_5cf1d2506e3e'), (shop) => (shop.facts ? { text: `${shop.facts.productCount} / ${shop.facts.totalProductCount}`, value: shop.facts.productCount } : undefined)),
+    row(ut('k_2f09bfffc4af'), (shop) => (shop.facts ? { text: formatBig(shop.facts.authorCount), value: shop.facts.authorCount } : undefined)),
+    row(ut('k_28d6f2479d8e'), (shop) => (shop.facts ? { text: `${formatBig(shop.facts.liveCount)} / ${formatBig(shop.facts.videoCount)}`, value: shop.facts.liveCount + shop.facts.videoCount } : undefined)),
   ]
   return rows.filter((item) => item.cells.some((cell) => cell !== '—'))
 })
@@ -61,7 +62,7 @@ const leadText = (row: NumberRow) => {
   const low = Math.min(a, b)
   if (!(low > 0)) return ''
   const ratio = Math.max(a, b) / low
-  return ratio >= 1.1 ? `领先 ${ratio >= 10 ? Math.round(ratio) : ratio.toFixed(1)} 倍` : '差不多'
+  return ratio >= 1.1 ? ut('k_3ab570b5e26d', [ratio >= 10 ? Math.round(ratio) : ratio.toFixed(1)]) : ut('k_27a2e7c57f49')
 }
 const winsOf = (index: number) => numberRows.value.filter((row) => row.best === index).length
 
@@ -85,8 +86,8 @@ const growthLeader = computed(() => {
 })
 const badgeOf = (index: number) => {
   const wins = winsOf(index)
-  if (index === growthLeader.value && index !== scaleLeader.value) return { text: '近 3 个月涨得更快', tone: 'grow' }
-  return wins ? { text: `领先 ${wins} 项`, tone: 'lead' } : undefined
+  if (index === growthLeader.value && index !== scaleLeader.value) return { text: ut('k_d42ee1c3d6ba'), tone: 'grow' }
+  return wins ? { text: ut('k_270d52ccb880', [wins]), tone: 'lead' } : undefined
 }
 /** VS 头底部：两家累计销售额的份额 */
 const share = computed(() => {
@@ -98,8 +99,8 @@ const share = computed(() => {
 })
 const verdict = computed(() => {
   if (scaleLeader.value < 0) return []
-  const lines = [{ name: shortName(props.shops[scaleLeader.value]), verb: '规模领先', color: colorOf(scaleLeader.value) }]
-  if (growthLeader.value >= 0 && growthLeader.value !== scaleLeader.value) lines.push({ name: shortName(props.shops[growthLeader.value]), verb: '近 3 个月涨得更快', color: colorOf(growthLeader.value) })
+  const lines = [{ name: shortName(props.shops[scaleLeader.value]), verb: ut('k_b261dc75d650'), color: colorOf(scaleLeader.value) }]
+  if (growthLeader.value >= 0 && growthLeader.value !== scaleLeader.value) lines.push({ name: shortName(props.shops[growthLeader.value]), verb: ut('k_d42ee1c3d6ba'), color: colorOf(growthLeader.value) })
   else if (growthLeader.value === scaleLeader.value) lines[0].verb = '规模和增速都领先'
   return lines
 })
@@ -157,18 +158,18 @@ const trend = computed(() => {
             <i v-else class="sbc-shop__ph"><ShoppingBag :size="18" /></i>
             <span>
               <b :title="shop.name">{{ shop.name }}</b>
-              <small v-if="shop.facts">{{ shop.facts.category }} · 在售 {{ shop.facts.productCount }} 款 · ★ {{ shop.facts.rating || '—' }}{{ shop.facts.listedAt ? ` · ${shop.facts.listedAt.slice(0, 7)} 开店` : '' }}</small>
+              <small v-if="shop.facts">{{ ut('k_a3fdd049c868', [shop.facts.category, shop.facts.productCount, shop.facts.rating || '—', shop.facts.listedAt ? ut('k_311747ce9ce8', [shop.facts.listedAt.slice(0, 7)]) : '']) }}</small>
               <em v-if="badgeOf(index)" class="sbc-badge" :class="`is-${badgeOf(index)!.tone}`"><Crown v-if="badgeOf(index)!.tone === 'lead'" :size="12" /><TrendingUp v-else :size="12" />{{ badgeOf(index)!.text }}</em>
             </span>
           </div>
           <div v-if="shop.facts" class="sbc-vs__big">
-            <div><small>累计销售额</small><b><SbNum :text="formatBig(shop.facts.saleAmount, shop.facts.currency)" /></b></div>
-            <div><small>累计销量</small><b><SbNum :text="formatBig(shop.facts.soldCount)" /></b></div>
+            <div><small>{{ ut('k_3e88fe6be8c4') }}</small><b><SbNum :text="formatBig(shop.facts.saleAmount, shop.facts.currency)" /></b></div>
+            <div><small>{{ ut('k_d92cb3baea86') }}</small><b><SbNum :text="formatBig(shop.facts.soldCount)" /></b></div>
           </div>
-          <div v-if="shop.missing.length" class="sb-miss">没读到：{{ shop.missing.join('、') }}</div>
+          <div v-if="shop.missing.length" class="sb-miss">{{ ut('k_0163d2a32093', [shop.missing.join('、')]) }}</div>
           <div class="sbc-vs__btns">
-            <button v-if="shop.report" class="prd-btn prd-btn--primary prd-btn--sm" data-testid="sb-open-report" @click="emit('open', shop)"><FileText :size="13" />看完整报告</button>
-            <button v-if="canRetry" class="prd-btn prd-btn--ghost prd-btn--sm" :disabled="busy" @click="emit('retry', shop)">重跑</button>
+            <button v-if="shop.report" class="prd-btn prd-btn--primary prd-btn--sm" data-testid="sb-open-report" @click="emit('open', shop)"><FileText :size="13" />{{ ut('k_1372935192c5') }}</button>
+            <button v-if="canRetry" class="prd-btn prd-btn--ghost prd-btn--sm" :disabled="busy" @click="emit('retry', shop)">{{ ut('k_d9fa036373e2') }}</button>
           </div>
         </div>
       </template>
@@ -176,14 +177,14 @@ const trend = computed(() => {
         <b :style="{ color: colorOf(0) }">{{ share[0] }}%</b>
         <div class="sbc-vs__bar"><i :style="{ flex: share[0], background: colorOf(0) }" /><i :style="{ flex: share[1], background: colorOf(1) }" /></div>
         <b :style="{ color: colorOf(1) }">{{ share[1] }}%</b>
-        <small>两家累计销售额加起来，各占多少</small>
+        <small>{{ ut('k_5b04e00c930e') }}</small>
       </div>
     </section>
 
     <!-- 对比结论 -->
     <div v-if="compare?.summary" class="sbc-verdict">
       <div class="sbc-verdict__l">
-        <small class="sbr-eyebrow"><Sparkles :size="12" />AI 对比结论</small>
+        <small class="sbr-eyebrow"><Sparkles :size="12" />{{ ut('k_47fec6573593') }}</small>
         <div v-for="line in verdict" :key="line.name" class="sbc-verdict__line"><span><i class="sbc-dot" :style="{ background: line.color }" />{{ line.name }}</span><b>{{ line.verb }}</b></div>
       </div>
       <p><template v-for="(part, index) in highlightParts(compare.summary)" :key="index"><b v-if="part.hl">{{ part.text }}</b><template v-else>{{ part.text }}</template></template></p>
@@ -191,10 +192,10 @@ const trend = computed(() => {
 
     <!-- 核心指标 -->
     <div class="sbr-card">
-      <div class="sbr-card__head"><h3>核心指标</h3><small>FastMoss 读到的数 · 领先的一家标皇冠</small></div>
+      <div class="sbr-card__head"><h3>{{ ut('k_ffe630cac3c9') }}</h3><small>{{ ut('k_c443f9575ddc') }}</small></div>
       <div v-if="duel" class="sbc-bf" data-testid="sb-numbers">
         <div class="sbc-bf__hd is-a"><i class="sbc-dot" :style="{ background: colorOf(0) }" />{{ shortName(shops[0]) }}</div>
-        <div class="sbc-bf__hd">指标</div>
+        <div class="sbc-bf__hd">{{ ut('k_1dfc810a7b0c') }}</div>
         <div class="sbc-bf__hd is-b"><i class="sbc-dot" :style="{ background: colorOf(1) }" />{{ shortName(shops[1]) }}</div>
         <template v-for="row in numberRows" :key="row.label">
           <div class="sbc-bf__cell is-a" :class="{ 'is-best': row.best === 0 }">
@@ -209,7 +210,7 @@ const trend = computed(() => {
         </template>
       </div>
       <table v-else class="sbr-table sbc-num" data-testid="sb-numbers">
-        <thead><tr><th style="width: 130px">指标</th><th v-for="(shop, index) in shops" :key="shop.sellerId"><i class="sbc-dot" :style="{ background: colorOf(index) }" />{{ shortName(shop) }}</th></tr></thead>
+        <thead><tr><th style="width: 130px">{{ ut('k_1dfc810a7b0c') }}</th><th v-for="(shop, index) in shops" :key="shop.sellerId"><i class="sbc-dot" :style="{ background: colorOf(index) }" />{{ shortName(shop) }}</th></tr></thead>
         <tbody>
           <tr v-for="row in numberRows" :key="row.label">
             <td class="is-dim">{{ row.label }}</td>
@@ -227,7 +228,7 @@ const trend = computed(() => {
     <div class="sbr-row sbc-two">
       <div v-if="trend" class="sbr-card">
         <div class="sbr-card__head">
-          <h3>销售额走势对比</h3><small>近 {{ trend.months.length }} 个月 · 按月</small>
+          <h3>{{ ut('k_3cd0fdf033a3') }}</h3><small>{{ ut('k_354a98a68eec', [trend.months.length]) }}</small>
           <div class="sbc-legend"><span v-for="line in trend.lines" :key="line.name"><i :style="{ background: line.color }" />{{ line.name }}</span></div>
         </div>
         <div class="sbc-trend">
@@ -251,7 +252,7 @@ const trend = computed(() => {
       </div>
 
       <div class="sbr-card">
-        <div class="sbr-card__head"><h3>打法对比</h3><small>AI 按同一组问题逐家回答</small></div>
+        <div class="sbr-card__head"><h3>{{ ut('k_8a1fb63c76f3') }}</h3><small>{{ ut('k_667e7aac1c92') }}</small></div>
         <table v-if="compare?.matrix" class="sbc-matrix" data-testid="sb-matrix">
           <thead><tr><th v-for="(cell, index) in compare.matrix.head" :key="index"><i v-if="index" class="sbc-dot" :style="{ background: colorOf(index - 1) }" />{{ index ? cell : '' }}</th></tr></thead>
           <tbody><tr v-for="(row, r) in compare.matrix.rows" :key="r"><td v-for="(cell, c) in row" :key="c" :style="c ? { '--c': colorOf(c - 1) } : undefined" :class="{ 'is-shop': c > 0 }">{{ cell }}</td></tr></tbody>
@@ -259,11 +260,11 @@ const trend = computed(() => {
         <table v-else class="sbc-matrix">
           <thead><tr><th /><th v-for="(shop, index) in shops" :key="shop.sellerId"><i class="sbc-dot" :style="{ background: colorOf(index) }" />{{ shortName(shop) }}</th></tr></thead>
           <tbody>
-            <tr><td>成交均价</td><td v-for="(shop, i) in shops" :key="shop.sellerId" class="is-shop" :style="{ '--c': colorOf(i) }">{{ shop.report!.card.priceBand }}</td></tr>
-            <tr><td>主要渠道</td><td v-for="(shop, i) in shops" :key="shop.sellerId" class="is-shop" :style="{ '--c': colorOf(i) }">{{ shop.report!.card.mainChannel }}</td></tr>
-            <tr><td>佣金</td><td v-for="(shop, i) in shops" :key="shop.sellerId" class="is-shop" :style="{ '--c': colorOf(i) }">{{ shop.report!.card.commission }}</td></tr>
-            <tr><td>它占住的</td><td v-for="(shop, i) in shops" :key="shop.sellerId" class="is-shop" :style="{ '--c': colorOf(i) }">{{ shop.report!.card.holds }}</td></tr>
-            <tr><td>它留下的空位</td><td v-for="(shop, i) in shops" :key="shop.sellerId" class="is-shop" :style="{ '--c': colorOf(i) }">{{ shop.report!.card.gap }}</td></tr>
+            <tr><td>{{ ut('k_4d7f0e914366') }}</td><td v-for="(shop, i) in shops" :key="shop.sellerId" class="is-shop" :style="{ '--c': colorOf(i) }">{{ shop.report!.card.priceBand }}</td></tr>
+            <tr><td>{{ ut('k_a9861c8e0a17') }}</td><td v-for="(shop, i) in shops" :key="shop.sellerId" class="is-shop" :style="{ '--c': colorOf(i) }">{{ shop.report!.card.mainChannel }}</td></tr>
+            <tr><td>{{ ut('k_507dca05f924') }}</td><td v-for="(shop, i) in shops" :key="shop.sellerId" class="is-shop" :style="{ '--c': colorOf(i) }">{{ shop.report!.card.commission }}</td></tr>
+            <tr><td>{{ ut('k_7bbd38d837d8') }}</td><td v-for="(shop, i) in shops" :key="shop.sellerId" class="is-shop" :style="{ '--c': colorOf(i) }">{{ shop.report!.card.holds }}</td></tr>
+            <tr><td>{{ ut('k_fbfe2f68d08c') }}</td><td v-for="(shop, i) in shops" :key="shop.sellerId" class="is-shop" :style="{ '--c': colorOf(i) }">{{ shop.report!.card.gap }}</td></tr>
           </tbody>
         </table>
       </div>
@@ -271,7 +272,7 @@ const trend = computed(() => {
 
     <div v-if="compare" class="sbr-row sbr-row--half">
       <div class="sbr-card">
-        <div class="sbr-card__head"><Swords :size="16" class="sbc-ico" /><h3>关键区别</h3><small>{{ compare.insights.length }} 条</small></div>
+        <div class="sbr-card__head"><Swords :size="16" class="sbc-ico" /><h3>{{ ut('k_bd84ff69257e') }}</h3><small>{{ ut('k_2a23e842e5d2', [compare.insights.length]) }}</small></div>
         <ol class="sbc-list">
           <li v-for="(item, index) in compare.insights" :key="index">
             <i>{{ index + 1 }}</i>
@@ -280,17 +281,17 @@ const trend = computed(() => {
         </ol>
       </div>
       <div class="sbr-card sbc-slots">
-        <div class="sbr-card__head"><Target :size="16" class="sbc-ico" /><h3>没人做透的空位</h3><small>你的机会</small></div>
+        <div class="sbr-card__head"><Target :size="16" class="sbc-ico" /><h3>{{ ut('k_a116681e7fc8') }}</h3><small>{{ ut('k_3c1cc486e066') }}</small></div>
         <ol class="sbc-list">
           <li v-for="(item, index) in compare.openSlots" :key="index">
             <i><Lightbulb :size="14" /></i>
             <span><b v-if="splitPoint(item).head">{{ splitPoint(item).head }}</b>{{ splitPoint(item).body }}</span>
-            <button v-if="hasSourcing" class="sbc-go" @click="emit('findSource', splitPoint(item).head || splitPoint(item).body.slice(0, 12))">找货源<ArrowRight :size="13" /></button>
+            <button v-if="hasSourcing" class="sbc-go" @click="emit('findSource', splitPoint(item).head || splitPoint(item).body.slice(0, 12))">{{ ut('k_c10c863f78cc') }}<ArrowRight :size="13" /></button>
           </li>
         </ol>
       </div>
     </div>
 
-    <p class="sbc-note">销量和销售额是 FastMoss 的估算值，适合看结构和趋势，不当精确金额。</p>
+    <p class="sbc-note">{{ ut('k_a9d63938168f') }}</p>
   </div>
 </template>

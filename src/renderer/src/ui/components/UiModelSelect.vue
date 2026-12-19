@@ -4,6 +4,7 @@
  * 也可以当普通下拉用（不传 groups 只传 items，关掉搜索），例如时长、清晰度。
  * 键盘：↑↓ 移动、Enter 选中、Esc 关闭；点外面关闭。
  */
+import { ut } from '@/lib/uiText'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { Check, ChevronDown, Search } from 'lucide-vue-next'
 
@@ -24,7 +25,7 @@ const props = withDefaults(
     /** 搜索框占位文字 */
     searchPlaceholder?: string
   }>(),
-  { groups: () => [], items: () => [], placeholder: '请选择', searchable: false, disabled: false, caption: '', searchPlaceholder: '搜索模型或平台' },
+  { groups: () => [], items: () => [], get placeholder() { return ut('k_382f4b5559b3') }, searchable: false, disabled: false, caption: '', searchPlaceholder: '搜索模型或平台' },
 )
 const emit = defineEmits<{ 'update:modelValue': [value: string]; change: [value: string] }>()
 
@@ -124,7 +125,7 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onDocDown))
           <div v-if="group.title" class="ums-group__head">
             <span class="ums-mark ums-mark--sm" :class="toneOf(group.key)">{{ group.title.slice(0, 1) }}</span>
             <span>{{ group.title }}</span>
-            <em v-if="group.ready === false">未接入</em>
+            <em v-if="group.ready === false">{{ ut('k_38093d864b7e') }}</em>
           </div>
           <button
             v-for="item in group.items"
@@ -143,7 +144,7 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onDocDown))
             <span class="ums-item__check"><Check v-if="item.value === modelValue" :size="14" /></span>
           </button>
         </div>
-        <div v-if="!flat.length" class="ums-none">没有匹配的选项</div>
+        <div v-if="!flat.length" class="ums-none">{{ ut('k_cace21a1e93a') }}</div>
       </div>
     </div>
   </div>
@@ -159,7 +160,7 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onDocDown))
 .ums-trigger__text b { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ums-trigger__text small { font-size: 12px; color: var(--theme-text-muted); }
 .ums-trigger__chev { flex: none; color: var(--theme-text-muted); transition: transform .15s; }
-.ums.is-open .ums-trigger__chev { transform: rotate(180deg); color: var(--vg-accent); }
+.ums.is-open .ums-trigger__chev { transform: rotate(180deg); color: var(--km-brand-text); }
 .ums-mark { flex: none; display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 6px; font-size: 12px; font-weight: 700; color: var(--ums-tone); background: color-mix(in srgb, var(--ums-tone) 16%, transparent); border: 1px solid color-mix(in srgb, var(--ums-tone) 35%, transparent); }
 .ums-mark--sm { width: 20px; height: 20px; border-radius: 6px; font-size: 12px; }
 .tone-a { --ums-tone: var(--vg-accent); }
@@ -177,9 +178,9 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onDocDown))
 .ums-item { display: grid; grid-template-columns: minmax(0, 1fr) auto 18px; align-items: center; gap: 10px; width: 100%; min-height: 34px; padding: 0 10px 0 36px; border: 0; border-radius: 8px; background: transparent; color: var(--theme-text); font-size: 13px; text-align: left; cursor: pointer; }
 .ums-item.is-flat { padding-left: 10px; }
 .ums-item.is-active { background: var(--theme-control-hover); }
-.ums-item.is-selected { color: var(--vg-accent); font-weight: 600; }
+.ums-item.is-selected { color: var(--km-brand-text); font-weight: 600; }
 .ums-item__label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ums-item__meta { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px; color: var(--theme-text-muted); white-space: nowrap; }
-.ums-item__check { display: inline-grid; place-items: center; color: var(--vg-accent); }
+.ums-item__check { display: inline-grid; place-items: center; color: var(--km-brand-text); }
 .ums-none { padding: 18px; text-align: center; font-size: 13px; color: var(--theme-text-muted); }
 </style>

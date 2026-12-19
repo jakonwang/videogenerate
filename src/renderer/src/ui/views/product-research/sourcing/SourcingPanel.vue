@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ut } from '@/lib/uiText'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { runStage, type SourcingRun } from '../../../../../../shared/sourcingPick'
@@ -75,22 +76,22 @@ const resume = (run: SourcingRun) => act(run, async () => {
 })
 
 const exportRun = (run: SourcingRun) => act(run, async () => {
-  emit('notify', '正在导出，取高清图约 1 分钟', 'info')
+  emit('notify', ut('k_397627260845'), 'info')
   const file = await api.exportExcel(run.id)
-  const saved = await window.api.saveFileAs({ sourcePath: file.path, defaultFileName: file.fileName, title: '导出带图 Excel' })
-  if (saved?.ok) emit('notify', `已导出 ${file.count} 款`, 'success')
+  const saved = await window.api.saveFileAs({ sourcePath: file.path, defaultFileName: file.fileName, title: ut('k_8fbdc64d73c1') })
+  if (saved?.ok) emit('notify', ut('k_421dc3184cf8', [file.count]), 'success')
 })
 
 const addToScheme = (run: SourcingRun) => act(run, async () => {
   const result = await api.addToResearch(run.id)
-  emit('notify', `已建选品方案，${result.count} 款进入「确定商品」`, 'success')
+  emit('notify', ut('k_44f702ccb9c0', [result.count]), 'success')
   void router.push({ name: 'product-research-detail', params: { schemeId: result.schemeId } })
 })
 
 /** 照这次再挑一次：带上同一份画像和货源，用户改完再点「读取」，这一步不花钱 */
 const again = (run: SourcingRun) => act(run, async () => {
   const profiles = await api.listProfiles()
-  if (!profiles.some((item) => item.id === run.profileId)) emit('notify', '原来的画像已经删了，请先选一份画像', 'info')
+  if (!profiles.some((item) => item.id === run.profileId)) emit('notify', ut('k_e2cf370c9676'), 'info')
   const isFile = run.source.kind === 'excel' || run.source.options?.mode === 'image'
   sourcingIntent.value = { keyword: isFile ? '' : run.source.input, at: Date.now(), kind: run.source.kind, profileId: run.profileId, limit: run.source.options?.limit, origin: run.origin }
   mode.value = 'new'
@@ -120,8 +121,8 @@ async function confirmRemove() {
   }
 }
 const removeMessage = computed(() => (removing.value.length > 1
-  ? `这 ${removing.value.length} 次挑款的评分结果和下载的图片会一起删掉，不能恢复；画像不受影响。`
-  : `「${removing.value[0]?.name || ''}」的评分结果和下载的图片会一起删掉，不能恢复；画像不受影响。`))
+  ? ut('k_a62bf6fb9da2', [removing.value.length])
+  : ut('k_13780608b596', [removing.value[0]?.name || ''])))
 
 onMounted(() => void loadRuns())
 </script>
@@ -146,8 +147,8 @@ onMounted(() => void loadRuns())
 
     <template v-else-if="mode === 'new'">
       <div class="sp-bar">
-        <button v-if="runs.length" class="prd-btn prd-btn--ghost prd-btn--sm" @click="back">← 挑款记录</button>
-        <div><b style="font-size: 15px">新建挑款</b><div class="sp-muted">告诉系统什么样的款好卖 + 给一个货源，一屏填完就能开始</div></div>
+        <button v-if="runs.length" class="prd-btn prd-btn--ghost prd-btn--sm" @click="back">{{ ut('k_3bb8e724ad17') }}</button>
+        <div><b style="font-size: 15px">{{ ut('k_935570fc7df5') }}</b><div class="sp-muted">{{ ut('k_2fa6d5d032d7') }}</div></div>
         <div class="sp-bar__r"><SourcingCostBar :tick="costTick" /></div>
       </div>
       <SourcingNew @started="open" @spent="costTick++" @notify="(text, tone) => emit('notify', text, tone)" />
@@ -155,12 +156,12 @@ onMounted(() => void loadRuns())
 
     <SourcingResult v-else :key="runId" :run-id="runId" :picked-only="pickedOnly" @spent="costTick++" @back="back" @notify="(text, tone) => emit('notify', text, tone)" />
 
-    <PrPromptDialog :open="!!renaming" title="改名" label="名称" :initial-value="renaming?.name || ''" confirm-text="保存" @close="renaming = null" @confirm="rename" />
+    <PrPromptDialog :open="!!renaming" :title="ut('k_4d91317639e1')" :label="ut('k_1be7ae4fc257')" :initial-value="renaming?.name || ''" :confirm-text="ut('k_fadf24dbc5a9')" @close="renaming = null" @confirm="rename" />
     <PrConfirmDialog
       :open="!!removing.length"
-      :title="removing.length > 1 ? `删除 ${removing.length} 次挑款记录` : '删除挑款记录'"
+      :title="removing.length > 1 ? ut('k_dd13630b36b0', [removing.length]) : ut('k_0d0fa539a2c8')"
       :message="removeMessage"
-      confirm-text="删除"
+      :confirm-text="ut('k_3755f56f2f83')"
       :busy="removeBusy"
       @close="removing = []"
       @confirm="confirmRemove"

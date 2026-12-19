@@ -326,7 +326,7 @@ onMounted(() => {
 
 .storage-kicker {
   margin-bottom: 5px;
-  color: var(--theme-accent);
+  color: var(--km-brand-text);
   font-size: 12px;
   font-weight: 800;
   text-transform: uppercase;
@@ -394,7 +394,7 @@ onMounted(() => {
   place-items: center;
   border-radius: 6px;
   background: color-mix(in srgb, var(--theme-accent) 16%, transparent);
-  color: var(--theme-accent);
+  color: var(--km-brand-text);
 }
 
 .storage-total span,
@@ -461,11 +461,11 @@ onMounted(() => {
   border-radius: 6px;
 }
 
-.tone-green { background: color-mix(in srgb, var(--theme-accent) 13%, transparent); color: var(--theme-accent); }
+.tone-green { background: color-mix(in srgb, var(--theme-accent) 13%, transparent); color: var(--km-brand-text); }
 .tone-blue { background: color-mix(in srgb, var(--theme-tone-blue) 13%, transparent); color: var(--theme-tone-blue); }
 .tone-violet { background: color-mix(in srgb, var(--theme-tone-violet) 13%, transparent); color: var(--theme-tone-violet); }
 .tone-amber { background: color-mix(in srgb, var(--theme-tone-amber) 13%, transparent); color: var(--theme-tone-amber); }
-.tone-cyan { background: color-mix(in srgb, var(--theme-accent) 13%, transparent); color: var(--theme-accent); }
+.tone-cyan { background: color-mix(in srgb, var(--theme-accent) 13%, transparent); color: var(--km-brand-text); }
 .tone-red { background: color-mix(in srgb, var(--theme-tone-red) 13%, transparent); color: var(--theme-tone-red); }
 
 .storage-row__title {
@@ -505,7 +505,7 @@ onMounted(() => {
   font-weight: 750;
 }
 
-.risk-safe { color: var(--theme-accent); background: color-mix(in srgb, var(--theme-accent) 10%, transparent); }
+.risk-safe { color: var(--km-brand-text); background: color-mix(in srgb, var(--theme-accent) 10%, transparent); }
 .risk-caution { color: var(--theme-tone-amber); background: color-mix(in srgb, var(--theme-tone-amber) 10%, transparent); }
 .risk-destructive { color: var(--theme-tone-red); background: color-mix(in srgb, var(--theme-tone-red) 10%, transparent); }
 .risk-protected { color: var(--theme-text-muted); background: var(--theme-panel-soft); }
@@ -582,7 +582,7 @@ button:disabled {
   font-size: 12px;
 }
 
-.storage-notice.success { color: var(--theme-accent); background: color-mix(in srgb, var(--theme-accent) 9%, transparent); }
+.storage-notice.success { color: var(--km-brand-text); background: color-mix(in srgb, var(--theme-accent) 9%, transparent); }
 .storage-notice.error { color: var(--theme-tone-red); background: color-mix(in srgb, var(--theme-tone-red) 9%, transparent); }
 
 .storage-modal-backdrop {
@@ -750,7 +750,7 @@ button:disabled {
 .storage-dialog-backdrop { z-index: 2000; }
 .storage-dialog { max-width: 520px; }
 .storage-dialog__icon { color: var(--theme-tone-amber, #f59e0b); }
-.storage-dialog__icon.risk-safe { color: var(--theme-accent); }
+.storage-dialog__icon.risk-safe { color: var(--km-brand-text); }
 .storage-dialog__icon:is(.risk-destructive, .risk-protected) { color: var(--theme-tone-red); }
 .vg-dialog__foot-actions .storage-dialog__danger { gap: 6px; border-color: transparent; background: var(--km-danger-bg); color: var(--km-danger); font-weight: 600; }
 .vg-dialog__foot-actions .storage-dialog__danger:hover:not(:disabled) { background: color-mix(in srgb, var(--km-danger) 22%, var(--km-danger-bg)); color: var(--km-danger); }

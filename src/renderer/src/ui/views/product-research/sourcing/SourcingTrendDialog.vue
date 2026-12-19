@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ut } from '@/lib/uiText'
 import { computed, ref, watch } from 'vue'
 import { Check, Coins, Flame, ImageOff, Loader2, Search, X } from 'lucide-vue-next'
 import { SOURCING_TREND_PLATFORMS, trendPlatformInfo, type SourcingTrendItem, type SourcingTrendPlatform } from '../../../../../../shared/sourcingPick'
@@ -35,7 +36,7 @@ function imageFailed(item: SourcingTrendItem) {
 
 const sorted = computed(() => [...items.value].sort((a, b) => (b.sales ?? -1) - (a.sales ?? -1)))
 const yuan = (fen: number) => `¥${(fen / 100).toFixed(2)}`
-const salesText = (n?: number) => (n === undefined ? '—' : n >= 10000 ? `${(n / 10000).toFixed(n >= 100000 ? 0 : 1)}万` : String(n))
+const salesText = (n?: number) => (n === undefined ? '—' : n >= 10000 ? ut('k_605a26fe2e82', [(n / 10000).toFixed(n >= 100000 ? 0 : 1)]) : String(n))
 const errorText = (e: unknown) => (e instanceof Error ? e.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '') : String(e))
 
 watch(() => props.open, (open) => {
@@ -57,7 +58,7 @@ watch([platform, region], () => {
 
 async function search(more = false) {
   if (!keyword.value.trim()) {
-    error.value = '请输入关键词'
+    error.value = ut('k_a1c921462b1e')
     return
   }
   busy.value = more ? 'more' : 'search'
@@ -95,7 +96,7 @@ function toggle(item: SourcingTrendItem) {
   const index = selected.value.indexOf(item.id)
   if (index >= 0) selected.value.splice(index, 1)
   else if (selected.value.length < props.room) selected.value.push(item.id)
-  else emit('notify', `样图最多再放 ${props.room} 张`, 'info')
+  else emit('notify', ut('k_672f485c3d6a', [props.room]), 'info')
 }
 
 function selectTop(n: number) {
@@ -112,7 +113,7 @@ async function add() {
   try {
     const paths = await window.api.sourcingPick.trendSamples(urls)
     emit('added', paths)
-    emit('notify', `已加入 ${paths.length} 张爆款样图`, 'success')
+    emit('notify', ut('k_06871d72bc51', [paths.length]), 'success')
     emit('close')
   } catch (e) {
     error.value = errorText(e)
@@ -130,11 +131,11 @@ async function add() {
           <div class="prd-dialog__title">
             <span class="prd-dialog__title-icon"><Flame :size="19" /></span>
             <div>
-              <h2>从平台找爆款</h2>
-              <p>按关键词搜，销量高的排前面；勾几张卖得最好的当爆款样图，AI 会照着它们去货源里挑。</p>
+              <h2>{{ ut('k_99973498533d') }}</h2>
+              <p>{{ ut('k_437fb97b5eca') }}</p>
             </div>
           </div>
-          <button class="prd-icon-btn" :disabled="!!busy" aria-label="关闭" @click="emit('close')"><X :size="16" /></button>
+          <button class="prd-icon-btn" :disabled="!!busy" :aria-label="ut('k_6c14bd7f6f9e')" @click="emit('close')"><X :size="16" /></button>
         </div>
 
         <div class="sp-trend__platforms">
@@ -144,27 +145,27 @@ async function add() {
           <span class="sp-trend__hint">{{ info.hint }}</span>
         </div>
         <div class="sp-trend__bar">
-          <select v-if="info.regions" v-model="region" class="prd-select" style="width: 110px" title="站点" data-testid="sp-trend-region">
+          <select v-if="info.regions" v-model="region" class="prd-select" style="width: 110px" :title="ut('k_619bc67325a4')" data-testid="sp-trend-region">
             <option v-for="r in info.regions" :key="r.code" :value="r.code">{{ r.label }}</option>
           </select>
-          <input v-model="keyword" class="prd-input" style="flex: 1" placeholder="关键词，如：戒指 女 开口" data-testid="sp-trend-keyword" @keydown.enter="search()" />
+          <input v-model="keyword" class="prd-input" style="flex: 1" :placeholder="ut('k_e8999e0f8958')" data-testid="sp-trend-keyword" @keydown.enter="search()" />
           <button class="prd-btn prd-btn--primary" :disabled="!!busy" data-testid="sp-trend-search" @click="search()">
-            <Loader2 v-if="busy === 'search'" :size="14" class="prd-spin" /><Search v-else :size="14" />搜索
+            <Loader2 v-if="busy === 'search'" :size="14" class="prd-spin" /><Search v-else :size="14" />{{ ut('k_f04090805c6e') }}
           </button>
         </div>
         <div class="sp-trend__meta">
-          <span><Coins :size="13" />每页约 {{ yuan(info.pageFen) }}，24 小时内重复搜索免费</span>
-          <span v-if="spent.calls" data-testid="sp-trend-spent">本次已花 <b>{{ yuan(spent.fen) }}</b>{{ spent.points ? ` · ${spent.points} 点` : '' }}{{ spent.cached ? ` · ${spent.cached} 次命中缓存` : '' }}</span>
+          <span><Coins :size="13" />{{ ut('k_3e77a0b10242', [yuan(info.pageFen)]) }}</span>
+          <span v-if="spent.calls" data-testid="sp-trend-spent">{{ ut('k_4f352dbe1dbd') }} <b>{{ yuan(spent.fen) }}</b>{{ spent.points ? ut('k_d4577b557817', [spent.points]) : '' }}{{ spent.cached ? ut('k_60a2e95773fa', [spent.cached]) : '' }}</span>
         </div>
 
         <div class="prd-dialog__body sp-trend__body">
           <div v-if="error" class="sp-err" style="margin-bottom: 10px"><span>{{ error }}</span></div>
           <div v-if="!searched && !busy" class="sp-trend__empty">
             <Flame :size="28" />
-            <p>输入你要卖的品类关键词，看看{{ info.label }}上卖得最好的是哪些款{{ info.regions ? '（海外站用当地语言搜更准）' : '' }}</p>
+            <p>{{ ut('k_f979e9899859', [info.label, info.regions ? ut('k_5649e1032dfe') : '']) }}</p>
           </div>
-          <div v-else-if="busy === 'search'" class="sp-trend__empty"><Loader2 :size="26" class="prd-spin" /><p>正在搜索…</p></div>
-          <div v-else-if="!sorted.length" class="sp-trend__empty"><p>没有搜到商品，换个关键词试试</p></div>
+          <div v-else-if="busy === 'search'" class="sp-trend__empty"><Loader2 :size="26" class="prd-spin" /><p>{{ ut('k_455d8705421a') }}</p></div>
+          <div v-else-if="!sorted.length" class="sp-trend__empty"><p>{{ ut('k_1ff7b3466ad5') }}</p></div>
           <div v-else class="sp-trend__grid">
             <button
               v-for="(item, index) in sorted"
@@ -176,7 +177,7 @@ async function add() {
             >
               <span class="sp-trend__img">
                 <img v-if="imageOf(item)" :key="imageOf(item)" :src="imageOf(item)" alt="" loading="lazy" referrerpolicy="no-referrer" @error="imageFailed(item)" />
-                <span v-else class="sp-trend__noimg"><ImageOff :size="22" />图片打不开</span>
+                <span v-else class="sp-trend__noimg"><ImageOff :size="22" />{{ ut('k_d5c38c2a15c6') }}</span>
                 <span class="sp-trend__rank" :class="{ 'is-top': index < 3 }">{{ index + 1 }}</span>
                 <span class="sp-trend__check"><Check :size="13" :stroke-width="3" /></span>
               </span>
@@ -189,20 +190,20 @@ async function add() {
             </button>
           </div>
           <div v-if="sorted.length && (next || moreNote)" style="text-align: center; margin-top: 12px">
-            <button v-if="next" class="prd-btn prd-btn--outline prd-btn--sm" :disabled="!!busy" data-testid="sp-trend-more" @click="search(true)"><Loader2 v-if="busy === 'more'" :size="13" class="prd-spin" />{{ busy === 'more' ? '正在读取…' : `再读一页（${yuan(info.pageFen)}）` }}</button>
+            <button v-if="next" class="prd-btn prd-btn--outline prd-btn--sm" :disabled="!!busy" data-testid="sp-trend-more" @click="search(true)"><Loader2 v-if="busy === 'more'" :size="13" class="prd-spin" />{{ busy === 'more' ? ut('k_fcabadb2a772') : ut('k_f3a0231d5034', [yuan(info.pageFen)]) }}</button>
             <p v-if="moreNote" :class="{ 'sp-err': moreNote.startsWith('再读一页失败') }" style="margin: 8px auto 0; font-size: 12px; opacity: 0.85; justify-content: center" data-testid="sp-trend-more-note">{{ moreNote }}</p>
           </div>
         </div>
 
         <div class="prd-dialog__foot">
           <div class="sp-trend__pick">
-            <button class="prd-btn prd-btn--ghost prd-btn--sm" :disabled="!sorted.length" @click="selectTop(6)">选销量前 6</button>
-            <span>已选 <b>{{ selected.length }}</b> 张 · 还能放 {{ room }} 张</span>
+            <button class="prd-btn prd-btn--ghost prd-btn--sm" :disabled="!sorted.length" @click="selectTop(6)">{{ ut('k_404f93ffb0ce') }}</button>
+            <span>{{ ut('k_f24ddc2bef8f') }} <b>{{ selected.length }}</b> {{ ut('k_834e86b93f2b', [room]) }}</span>
           </div>
           <div class="prd-dialog__foot-actions">
-            <button class="prd-btn prd-btn--outline" :disabled="!!busy" @click="emit('close')">取消</button>
+            <button class="prd-btn prd-btn--outline" :disabled="!!busy" @click="emit('close')">{{ ut('k_4d0b4688c787') }}</button>
             <button class="prd-btn prd-btn--primary" :disabled="!selected.length || !!busy" data-testid="sp-trend-add" @click="add">
-              <Loader2 v-if="busy === 'add'" :size="14" class="prd-spin" />加入爆款样图
+              <Loader2 v-if="busy === 'add'" :size="14" class="prd-spin" />{{ ut('k_148ad32fd8e5') }}
             </button>
           </div>
         </div>

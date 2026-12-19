@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { i18n } from '@/i18n'
 import { computed, onMounted, ref, watch } from 'vue'
 import {
   ArrowDownRight,
@@ -63,7 +64,7 @@ function cnyHint(value: number | null | undefined) {
   if (!rate || rate === 1 || value === null || value === undefined || !Number.isFinite(value)) return ''
   const amount = value * rate
   const compact = Math.abs(amount) >= 1_000_000
-  return `≈ ${new Intl.NumberFormat(undefined, { style: 'currency', currency: 'CNY', notation: compact ? 'compact' : 'standard', maximumFractionDigits: compact ? 1 : Math.abs(amount) >= 100 ? 0 : 2 }).format(amount)}`
+  return `≈ ${new Intl.NumberFormat(i18n.global.locale.value, { style: 'currency', currency: 'CNY', notation: compact ? 'compact' : 'standard', maximumFractionDigits: compact ? 1 : Math.abs(amount) >= 100 ? 0 : 2 }).format(amount)}`
 }
 const emit = defineEmits<{ (e: 'open-campaigns', code?: DiagnosisCode): void; (e: 'sync'): void; (e: 'connect'): void }>()
 
@@ -110,8 +111,8 @@ const moneyShort = (value: number) => money(value, currency.value)
 const roiShort = (value: number) => value.toFixed(2)
 const compactMoney = (value: number) => {
   try {
-    if (!currency.value) return new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 1 }).format(value)
-    return new Intl.NumberFormat(undefined, { style: 'currency', currency: currency.value, notation: 'compact', maximumFractionDigits: 1 }).format(value)
+    if (!currency.value) return new Intl.NumberFormat(i18n.global.locale.value, { notation: 'compact', maximumFractionDigits: 1 }).format(value)
+    return new Intl.NumberFormat(i18n.global.locale.value, { style: 'currency', currency: currency.value, notation: 'compact', maximumFractionDigits: 1 }).format(value)
   } catch {
     return String(Math.round(value))
   }
@@ -734,7 +735,7 @@ onMounted(load)
 .dash-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .dash-chip { height: 26px; padding: 0 12px; border: 1px solid var(--theme-border); border-radius: 8px; background: none; color: var(--text-secondary); font: inherit; font-size: 12px; white-space: nowrap; cursor: pointer; }
 .dash-chip:hover { color: var(--text-primary); }
-.dash-chip.is-active { border-color: color-mix(in srgb, var(--km-brand) 45%, transparent); background: var(--km-selected); color: var(--km-brand); font-weight: 600; }
+.dash-chip.is-active { border-color: color-mix(in srgb, var(--km-brand) 45%, transparent); background: var(--km-selected); color: var(--km-brand-text); font-weight: 600; }
 .dash-ring-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }
 .dash-ring { position: relative; flex: none; width: 132px; aspect-ratio: 1; border-radius: 50%; }
 .dash-ring > div { position: absolute; inset: 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 50%; background: var(--theme-panel); }
@@ -749,8 +750,8 @@ onMounted(load)
 .dash-gauge.is-warning { --tone: var(--km-chart-4); }
 .dash-gauge.is-critical { --tone: var(--km-danger); }
 .dash-gauge > div { position: absolute; inset: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 50%; background: var(--theme-panel); }
-.dash-gauge b { font-size: 22px; font-weight: 800; line-height: 1.1; color: var(--tone); font-variant-numeric: tabular-nums; }
-.dash-gauge small { font-size: 12px; color: var(--tone); }
+.dash-gauge b { font-size: 22px; font-weight: 800; line-height: 1.1; color: var(--theme-text); font-variant-numeric: tabular-nums; }
+.dash-gauge small { font-size: 12px; color: var(--theme-text-muted); }
 .dash-checks { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; font-size: 13px; color: var(--text-primary); }
 .dash-checks li { display: flex; align-items: flex-start; gap: 7px; line-height: 1.4; }
 .dash-checks svg { flex: none; margin-top: 1px; color: var(--km-chart-1); }

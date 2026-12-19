@@ -92,7 +92,7 @@ function swapStyle() {
 .llp__tab.is-on { border-color: color-mix(in srgb, var(--theme-accent) 55%, transparent); background: var(--theme-accent-soft); color: var(--theme-control-selected-text); }
 .llp__tab:disabled { opacity: .45; cursor: default; }
 .llp__part { display: flex; align-items: flex-start; gap: 8px; padding: 9px 12px; border: 1px solid var(--theme-border); border-radius: 8px; background: var(--theme-panel); font-size: 13px; color: var(--theme-text-secondary); }
-.llp__part svg { flex-shrink: 0; margin-top: 2px; color: var(--theme-accent); }
+.llp__part svg { flex-shrink: 0; margin-top: 2px; color: var(--km-brand-text); }
 .llp__part b { margin-right: 4px; color: var(--theme-text); }
 .llp__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; }
 .llp__actions small { font-size: 12px; color: var(--theme-text-muted); }

@@ -107,7 +107,7 @@ const submit = () => save({ goals: { ...form, monthlyGmv: Number(form.monthlyGmv
 .aim-goals { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, .9fr); gap: 14px; align-items: start; }
 .aim-goals__card { display: flex; flex-direction: column; gap: 14px; padding: 16px 18px; }
 .aim-goals__card h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; font-weight: 700; color: var(--theme-text); }
-.aim-goals__card h3 svg { color: var(--vg-accent); }
+.aim-goals__card h3 svg { color: var(--km-brand-text); }
 .aim-goals__unit { display: flex; align-items: center; gap: 8px; }
 .aim-goals__unit .vg-input { max-width: 160px; }
 .aim-goals__unit b { font-weight: 500; color: var(--theme-text-muted); font-size: 13px; }

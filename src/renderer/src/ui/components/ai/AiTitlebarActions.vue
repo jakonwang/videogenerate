@@ -81,9 +81,10 @@ async function openRun(conversationId: string) {
 </template>
 
 <style scoped>
-.ai-tb { display: flex; align-items: center; gap: 6px; -webkit-app-region: no-drag; }
-.ai-tb__search { display: inline-flex; align-items: center; gap: 8px; height: 32px; min-width: 240px; padding: 0 8px 0 10px; border: 1px solid var(--theme-border-control); border-radius: 8px; background: var(--theme-panel-soft); color: var(--theme-text-muted); font-size: 13px; cursor: pointer; }
-.ai-tb__search span { flex: 1; text-align: left; }
+.ai-tb { display: flex; min-width: 0; align-items: center; gap: 6px; -webkit-app-region: no-drag; }
+.ai-tb__search { display: inline-flex; align-items: center; gap: 8px; flex: 0 1 240px; height: 32px; min-width: 96px; overflow: hidden; white-space: nowrap; padding: 0 8px 0 10px; border: 1px solid var(--theme-border-control); border-radius: 8px; background: var(--theme-panel-soft); color: var(--theme-text-muted); font-size: 13px; cursor: pointer; }
+.ai-tb__search span { flex: 1; min-width: 0; overflow: hidden; text-align: left; text-overflow: ellipsis; }
+.ai-tb__search svg, .ai-tb__search kbd { flex-shrink: 0; }
 .ai-tb__search:hover { border-color: var(--theme-border-control); color: var(--theme-text); }
 .ai-tb__search kbd { font-family: inherit; font-size: 12px; padding: 1px 5px; border: 1px solid var(--theme-border); border-radius: 4px; background: var(--theme-panel); }
 .ai-tb__btn { position: relative; }
@@ -99,6 +100,6 @@ async function openRun(conversationId: string) {
 .ai-tb__empty { padding: 20px; text-align: center; font-size: 13px; }
 @media (max-width: 1180px) {
   .ai-tb__btn span:not(.ai-tb__badge), .ai-tb__search span { display: none; }
-  .ai-tb__search { min-width: 0; }
+  .ai-tb__search { flex: 0 0 auto; min-width: 0; }
 }
 </style>

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { ut } from '@/lib/uiText'
+import { askConfirm, notify } from '@/lib/askUser'
 import SubtitleStudioDialog, { type SubtitleDialogSubmit } from '@/ui/components/subtitle/SubtitleStudioDialog.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -61,7 +63,7 @@ const cloudSignedOut = computed(() => cloudAuth.status?.loggedIn === false)
 const { t, locale } = useI18n()
 
 const uiText = computed(() => ({
-  workspaceTitle: '图生视频',
+  workspaceTitle: ut('k_7a36e3422a72'),
   workspaceHint: t('livePhoto.workspace.hint'),
   heroTitle: t('livePhoto.hero.title'),
   heroDesc: t('livePhoto.hero.desc'),
@@ -184,8 +186,8 @@ const videoModelGroups = computed<UiModelSelectGroup[]>(() => {
   }
   return [...groups.values()]
 })
-const videoDurationItems = computed(() => (selectedVideoModel.value?.durations ?? []).map((sec) => ({ value: String(sec), label: `${sec} 秒` })))
-const videoResolutionItems = computed(() => (selectedVideoModel.value?.resolutions ?? []).map((res) => ({ value: res, label: res === 'lite' ? '轻量' : res })))
+const videoDurationItems = computed(() => (selectedVideoModel.value?.durations ?? []).map((sec) => ({ value: String(sec), label: ut('k_186d77cad7f8', [sec]) })))
+const videoResolutionItems = computed(() => (selectedVideoModel.value?.resolutions ?? []).map((res) => ({ value: res, label: res === 'lite' ? ut('k_68e09f351144') : res })))
 const videoDurationValue = computed({
   get: () => String(selectedVideoDurationSec.value || ''),
   set: (value: string) => {
@@ -493,7 +495,7 @@ function defaultSubtitleTitleForItems(items: LivePhotoItem[]) {
 function openBatchSubtitleDialog() {
   const targets = subtitleEligibleSelectedItems.value
   if (!targets.length) {
-    window.alert(t('autoUi.k_e151dcc1a8d1'))
+    notify(t('autoUi.k_e151dcc1a8d1'))
     return
   }
   applySubtitlePreset(subtitleSelectedPreset.value)
@@ -508,7 +510,7 @@ function openBatchSubtitleDialog() {
 
 function openSingleSubtitleDialog(item: LivePhotoItem) {
   if (!livePhotoDisplayVideoPath(item)) {
-    window.alert(t('autoUi.k_ecd306161e2b'))
+    notify(t('autoUi.k_ecd306161e2b'))
     return
   }
   applySubtitlePreset(subtitleSelectedPreset.value)
@@ -521,15 +523,15 @@ function openSingleSubtitleDialog(item: LivePhotoItem) {
   }
   subtitleDialogOpen.value = true
 }
-async function revertSelectedSubtitles() { const ids = subtitleEligibleSelectedItems.value.filter(itemHasAppliedSubtitle).map((item) => item.id); if (!ids.length || !window.confirm(t('autoUi.k_ceb6710c577d'))) return; subtitleDialogBusy.value = true; try { const result = await window.api.livePhoto.revertSubtitleVideosFromItems({ ids }); selectedLibraryIds.value = selectedLibraryIds.value.filter((id) => !ids.includes(id)); await loadAll(); notice.value = `${Number(result?.reverted || 0)} subtitles reverted` } catch (error: any) { errorText.value = error?.message ?? String(error) } finally { subtitleDialogBusy.value = false } }
+async function revertSelectedSubtitles() { const ids = subtitleEligibleSelectedItems.value.filter(itemHasAppliedSubtitle).map((item) => item.id); if (!ids.length || !(await askConfirm(t('autoUi.k_ceb6710c577d'), { danger: true }))) return; subtitleDialogBusy.value = true; try { const result = await window.api.livePhoto.revertSubtitleVideosFromItems({ ids }); selectedLibraryIds.value = selectedLibraryIds.value.filter((id) => !ids.includes(id)); await loadAll(); notice.value = `${Number(result?.reverted || 0)} subtitles reverted` } catch (error: any) { errorText.value = error?.message ?? String(error) } finally { subtitleDialogBusy.value = false } }
 
 async function revertSubtitleFromItem(item: LivePhotoItem) {
   if (!item?.id) return
   if (!itemHasAppliedSubtitle(item)) {
-    window.alert(t('autoUi.k_21f9743c8890'))
+    notify(t('autoUi.k_21f9743c8890'))
     return
   }
-  const ok = window.confirm(t('autoUi.k_ceb6710c577d'))
+  const ok = await askConfirm(t('autoUi.k_ceb6710c577d'), { danger: true })
   if (!ok) return
   subtitleDialogBusy.value = true
   try {
@@ -583,7 +585,7 @@ async function submitSubtitleDialog() {
   if (subtitleDialogBusy.value) return
   const targets = filteredLibraryItems.value.filter((item) => subtitleTargetIds.value.includes(item.id) && Boolean(livePhotoDisplayVideoPath(item)))
   if (!targets.length) {
-    window.alert(t('autoUi.k_0fd62a176bf0'))
+    notify(t('autoUi.k_0fd62a176bf0'))
     return
   }
   subtitleDialogBusy.value = true
@@ -647,14 +649,14 @@ async function submitSubtitleDialog() {
     await loadAll()
     if (!appliedCount) {
       const firstError = String(failedOutputs[0]?.error || '').trim()
-      window.alert(firstError || t('autoUi.k_b6c2689e5042'))
+      notify(firstError || t('autoUi.k_b6c2689e5042'), 'error')
       return
     }
     resetSubtitleDialog()
     notice.value = t('autoUi.k_960abbf38680', { p0: appliedCount })
   } catch (error: any) {
     errorText.value = error?.message ?? String(error)
-    window.alert(errorText.value)
+    notify(errorText.value, 'error')
   } finally {
     subtitleDialogBusy.value = false
   }
@@ -779,14 +781,14 @@ function onTaskAction(item: LivePhotoItem, action: LivePhotoCardAction) {
 function onStillPicked(updated: unknown, regenerated: boolean) {
   stillPickDialogItem.value = null
   if (updated && typeof updated === 'object') mergeLivePhotoItems([updated as LivePhotoItem])
-  notice.value = regenerated ? '正在重新融合，出好后再挑' : '已选好图，开始生成视频'
+  notice.value = regenerated ? ut('k_9213471c80e4') : ut('k_a1d9b282c656')
   void refreshLibraryItems()
 }
 
 function onPlacementConfirmed(updated: unknown) {
   placementDialogItem.value = null
   if (updated && typeof updated === 'object') mergeLivePhotoItems([updated as LivePhotoItem])
-  notice.value = '摆放已确认，开始融合并生成视频'
+  notice.value = ut('k_84a9a5c700b3')
   void refreshLibraryItems()
 }
 
@@ -1244,7 +1246,7 @@ async function createStyleReferenceItems() {
   notice.value = ''
   try {
     const result = await window.api.livePhoto.createFromStyleReference({ styleReferenceId: template.id, productIds, ...videoChoicePayload() })
-    notice.value = `已提交 ${result?.count ?? productIds.length} 条同款视频`
+    notice.value = ut('k_b06bbf152aea', [result?.count ?? productIds.length])
     styleProductIds.value = []
     activeTab.value = 'library'
     void refreshLibraryItems()
@@ -1341,10 +1343,10 @@ async function createReferenceItem() {
 
 function referenceCreateErrorText(error: any) {
   const raw = String(error?.message ?? error).replace(/^Error invoking remote method '[^']+':\s*(Error:\s*)?/, '')
-  if (/structured product reference/i.test(raw)) return '参考图任务没有创建：所选商品还没有可用的商品主图。请到「商品管理」给这个商品生成或指定商品图后再试'
-  if (/valid authoritative Live Photo reference/i.test(raw)) return '参考图任务没有创建：所选商品的主图文件找不到了，请到「商品管理」重新指定商品图'
-  if (/Selected product does not exist/i.test(raw)) return '参考图任务没有创建：所选商品已被删除，请重新选择商品'
-  return `参考图任务没有创建：${raw}`
+  if (/structured product reference/i.test(raw)) return ut('k_1cead09492ab')
+  if (/valid authoritative Live Photo reference/i.test(raw)) return ut('k_e63df2eecf40')
+  if (/Selected product does not exist/i.test(raw)) return ut('k_4a8a04f5323b')
+  return ut('k_f5a3b9208e55', [raw])
 }
 
 async function exportSelected() {
@@ -1798,7 +1800,7 @@ watch(
                   <span class="lp-ref__name">{{ row.fileName }}</span>
                   <button class="lp-ref__remove" type="button" :title="uiText.delete" :aria-label="uiText.delete" @click="removeReferenceImage(row.path)"><X :size="12" /></button>
                 </div>
-                <button class="lp-ref lp-ref--add" type="button" @click="pickReferenceImage"><ImagePlus :size="18" /></button>
+                <button :title="t('uiHint.addImage')" :aria-label="t('uiHint.addImage')" class="lp-ref lp-ref--add" type="button" @click="pickReferenceImage"><ImagePlus :size="18" /></button>
               </div>
               <button v-else class="lp-drop" data-testid="live-photo-pick-reference" type="button" @click="pickReferenceImage">
                 <span class="lp-drop__icon"><ImagePlus :size="22" /></span>
@@ -1826,8 +1828,8 @@ watch(
                 <button class="lp-product__pick" type="button" @click="styleProductPickerOpen = true">
                   <span class="lp-product__thumb"><Package :size="16" /></span>
                   <span class="lp-product__name">
-                    <strong>{{ styleProductIds.length ? `已选 ${styleProductIds.length} 个商品` : '选择商品（可多选）' }}</strong>
-                    <small>每个商品生成一条同款视频</small>
+                    <strong>{{ styleProductIds.length ? ut('k_eac420b43dbc', [styleProductIds.length]) : ut('k_9d148e2ce0e3') }}</strong>
+                    <small>{{ ut('k_fa29ffbe12b3') }}</small>
                   </span>
                   <ChevronDown :size="15" class="lp-product__chev" />
                 </button>
@@ -1859,28 +1861,28 @@ watch(
             </div>
             <div v-if="!styleReference" class="lp-field" data-testid="live-photo-swap-product">
               <div class="lp-field__label">
-                <span>商品换图</span>
-                <small>{{ swapProduct ? '把参考图里的商品换成所选商品，再生成视频' : '参考图里已经是你的商品就不用换图，直接生成视频' }}</small>
+                <span>{{ ut('k_c8d366a213a7') }}</span>
+                <small>{{ swapProduct ? ut('k_afdfd62219d3') : ut('k_cf0d14fcce9d') }}</small>
               </div>
-              <div class="lp-seg" role="group" aria-label="商品换图">
-                <button type="button" :class="{ 'is-on': !swapProduct }" data-testid="live-photo-keep-original" @click="setSwapProduct(false)">不换图</button>
-                <button type="button" :class="{ 'is-on': swapProduct }" @click="setSwapProduct(true)">换成所选商品</button>
+              <div class="lp-seg" role="group" :aria-label="ut('k_c8d366a213a7')">
+                <button type="button" :class="{ 'is-on': !swapProduct }" data-testid="live-photo-keep-original" @click="setSwapProduct(false)">{{ ut('k_de7f823a605d') }}</button>
+                <button type="button" :class="{ 'is-on': swapProduct }" @click="setSwapProduct(true)">{{ ut('k_ce16528979e9') }}</button>
               </div>
             </div>
             <div v-if="!styleReference && swapProduct" class="lp-field" data-testid="live-photo-placement-mode">
               <div class="lp-field__label">
-                <span>商品摆放</span>
-                <small>{{ selectedProductPoseRedrawn ? '照真实商品图画进去，款式不变；每个任务约多 0.1 元' : '贴真实商品图，商品不会变样；每个任务约多 0.1 元' }}</small>
+                <span>{{ ut('k_ea69e69bf7ca') }}</span>
+                <small>{{ selectedProductPoseRedrawn ? ut('k_b6b7615ec936') : ut('k_287f0a464925') }}</small>
               </div>
-              <p v-if="selectedProductPoseRedrawn" class="lp-field__note" data-testid="live-photo-placement-auto-note">耳环、戒指会照参考图里原商品的角度和拿法自动摆放，不用确认</p>
-              <div v-else class="lp-seg" role="group" aria-label="商品摆放">
-                <button type="button" :class="{ 'is-on': placementMode === 'auto' }" @click="setPlacementMode('auto')">自动（和原商品一样大）</button>
-                <button type="button" :class="{ 'is-on': placementMode === 'confirm' }" @click="setPlacementMode('confirm')">生成前让我确认</button>
+              <p v-if="selectedProductPoseRedrawn" class="lp-field__note" data-testid="live-photo-placement-auto-note">{{ ut('k_63c8f0897724') }}</p>
+              <div v-else class="lp-seg" role="group" :aria-label="ut('k_ea69e69bf7ca')">
+                <button type="button" :class="{ 'is-on': placementMode === 'auto' }" @click="setPlacementMode('auto')">{{ ut('k_8e8fab17d798') }}</button>
+                <button type="button" :class="{ 'is-on': placementMode === 'confirm' }" @click="setPlacementMode('confirm')">{{ ut('k_d060fda4f1c4') }}</button>
               </div>
               <div v-if="cutoutCandidates.length" class="lp-cutout">
-                <small>抠图用的商品图：默认按参考图里商品的角度自动挑，也可以指定一张</small>
+                <small>{{ ut('k_a1cf657d32a7') }}</small>
                 <div class="lp-cutout__list">
-                  <button type="button" class="lp-cutout__item lp-cutout__auto" :class="{ 'is-on': !selectedCutoutSource }" @click="cutoutSourcePath = ''">自动</button>
+                  <button type="button" class="lp-cutout__item lp-cutout__auto" :class="{ 'is-on': !selectedCutoutSource }" @click="cutoutSourcePath = ''">{{ ut('k_4afad877551a') }}</button>
                   <button
                     v-for="path in cutoutCandidates"
                     :key="path"
@@ -1898,17 +1900,17 @@ watch(
 
             <div class="lp-field" data-testid="live-photo-video-model">
               <div class="lp-field__label">
-                <span>视频模型</span>
+                <span>{{ ut('k_5c293e15cd0c') }}</span>
                 <small v-if="selectedVideoModel?.note">{{ selectedVideoModel.note }}</small>
               </div>
               <!-- 没有可用模型：一般是视频平台还没填 Key（本地模式），告诉用户去哪里配 -->
               <div v-if="!videoModels.length && cloudSignedOut" class="lp-video-model-empty">
-                <span>还没有可用的视频模型。当前是本地模式，登录账号后会自动用后台配置的视频模型。</span>
-                <button class="vg-btn vg-btn--sm" type="button" @click="router.push({ path: '/login', query: { next: route.fullPath } })">去登录</button>
+                <span>{{ ut('k_2c8c5dc49e75') }}</span>
+                <button class="vg-btn vg-btn--sm" type="button" @click="router.push({ path: '/login', query: { next: route.fullPath } })">{{ ut('k_6c01b0cfd0e4') }}</button>
               </div>
               <div v-else-if="!videoModels.length" class="lp-video-model-empty">
-                <span>还没有可用的视频模型。填好高瑞、小扳手或 GRS.AI 的 API Key 后，这里就能选模型；不选会用设置里的视频接口生成。</span>
-                <button class="vg-btn vg-btn--sm" type="button" @click="router.push({ path: '/settings', query: { section: 'platforms' } })">去设置</button>
+                <span>{{ ut('k_eb0d4c75f980') }}</span>
+                <button class="vg-btn vg-btn--sm" type="button" @click="router.push({ path: '/settings', query: { section: 'platforms' } })">{{ ut('k_1f2998c9c8d5') }}</button>
               </div>
               <div v-else class="lp-row lp-video-model">
                 <UiModelSelect
@@ -1916,7 +1918,7 @@ watch(
                   class="lp-video-model__model"
                   :groups="videoModelGroups"
                   searchable
-                  placeholder="选择视频模型"
+                  :placeholder="ut('k_4ce0af19d1d9')"
                   @change="onVideoModelChange"
                 />
                 <UiModelSelect
@@ -1924,7 +1926,7 @@ watch(
                   v-model="videoDurationValue"
                   class="lp-video-model__duration"
                   :items="videoDurationItems"
-                  caption="时长"
+                  :caption="ut('k_29d0552d2e4c')"
                   :disabled="videoDurationItems.length < 2"
                 />
                 <UiModelSelect
@@ -1932,7 +1934,7 @@ watch(
                   v-model="videoResolutionValue"
                   class="lp-video-model__resolution"
                   :items="videoResolutionItems"
-                  caption="清晰度"
+                  :caption="ut('k_5f6ab300dd48')"
                   :disabled="videoResolutionItems.length < 2"
                 />
               </div>
@@ -1940,12 +1942,12 @@ watch(
 
             <div v-if="selectedVideoModel?.lastFrame" class="lp-field" data-testid="live-photo-video-last-frame">
               <div class="lp-field__label">
-                <span>尾帧</span>
-                <small v-if="styleReference">用同款模板的结尾画面，换上商品</small>
-                <small v-else-if="selectedVideoZoomPercent">把首帧放大 {{ selectedVideoZoomPercent }}% 当尾帧，镜头慢慢推近</small>
-                <small v-else>只传首帧，动作交给模型</small>
+                <span>{{ ut('k_35b122414c8c') }}</span>
+                <small v-if="styleReference">{{ ut('k_9daaca68f244') }}</small>
+                <small v-else-if="selectedVideoZoomPercent">{{ ut('k_09ad8704fef8', [selectedVideoZoomPercent]) }}</small>
+                <small v-else>{{ ut('k_5941d029407f') }}</small>
               </div>
-              <div v-if="!styleReference" class="lp-seg" role="group" aria-label="尾帧推近">
+              <div v-if="!styleReference" class="lp-seg" role="group" :aria-label="ut('k_4aacc75d54b0')">
                 <button
                   v-for="option in videoZoomOptions"
                   :key="option"
@@ -1953,17 +1955,17 @@ watch(
                   :class="{ 'is-on': selectedVideoZoomPercent === option }"
                   @click="setVideoZoomPercent(option)"
                 >
-                  {{ option ? `${option}%` : '只用首帧' }}
+                  {{ option ? `${option}%` : ut('k_1957f914e00e') }}
                 </button>
               </div>
             </div>
 
             <footer class="lp-card__foot">
-              <span class="lp-safe"><ShieldCheck :size="14" />{{ !styleReference && !swapProduct ? '不换图：参考图直接当首帧生成视频，不调图片模型。' : uiText.referenceSafe }}</span>
+              <span class="lp-safe"><ShieldCheck :size="14" />{{ !styleReference && !swapProduct ? ut('k_6841df2aeebc') : uiText.referenceSafe }}</span>
               <button class="vg-btn vg-btn--primary vg-btn--lg" data-testid="live-photo-create-reference" type="button" :disabled="creatingReference || (styleReference ? !styleProductIds.length : !referenceImagePaths.length || !selectedProductId || !selectedProductReadyForLivePhoto)" @click="createReferenceItem">
                 <LoaderCircle v-if="creatingReference" :size="16" class="vg-spin" />
                 <Sparkles v-else :size="16" />
-                {{ creatingReference ? t('livePhoto.actions.creating') : styleReference ? `生成 ${styleProductIds.length} 条同款视频` : `${uiText.createTaskPrefix} (${referenceImagePaths.length || 0})` }}
+                {{ creatingReference ? t('livePhoto.actions.creating') : styleReference ? ut('k_c21e5e25db9a', [styleProductIds.length]) : `${uiText.createTaskPrefix} (${referenceImagePaths.length || 0})` }}
               </button>
             </footer>
           </article>
@@ -2160,12 +2162,12 @@ watch(
             </label>
             <label class="live-photo-retry-settings-field">
               <div>
-                <span>贴真实商品每次出几张图</span>
-                <small>出好后让你挑一张再做视频，1–6 张，每张约 0.06 元。tk创意室、Muse创意室也按这个</small>
+                <span>{{ ut('k_1fd9f8559e01') }}</span>
+                <small>{{ ut('k_243bd616f362') }}</small>
               </div>
               <div class="live-photo-retry-settings-input">
                 <input v-model.number="livePhotoSettings.pasteStillCount" data-testid="live-photo-paste-still-count" type="number" min="1" max="6" step="1" inputmode="numeric" />
-                <span>张</span>
+                <span>{{ ut('k_9273cc90ea18') }}</span>
               </div>
             </label>
           </div>

@@ -195,7 +195,7 @@ function openArtifact(artifactId: string, uri: string) {
 .ai-plan__step.is-completed { color: var(--theme-text); }
 .ai-plan__step.is-running, .ai-plan__step.is-reviewing { color: var(--theme-text); font-weight: 600; }
 .ai-plan__step-icon { display: inline-flex; width: 18px; height: 18px; align-items: center; justify-content: center; flex-shrink: 0; border-radius: 50%; background: var(--theme-panel-soft); color: var(--theme-text-muted); }
-.ai-plan__step.is-completed .ai-plan__step-icon { background: var(--vg-accent-soft); color: var(--vg-accent); }
+.ai-plan__step.is-completed .ai-plan__step-icon { background: var(--vg-accent-soft); color: var(--km-brand-text); }
 .ai-plan__step.is-running .ai-plan__step-icon { color: var(--vg-blue); }
 .ai-plan__step.is-failed .ai-plan__step-icon, .ai-plan__step.is-blocked .ai-plan__step-icon { color: var(--vg-red); }
 .ai-plan__step-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding-top: 1px; }

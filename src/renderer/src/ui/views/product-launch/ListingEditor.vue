@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { askConfirm } from '@/lib/askUser'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { AlertTriangle, ArrowLeft, ArrowRight, Check, DollarSign, ExternalLink, FileText, Grid3x3, Image as ImageIcon, Layers, LoaderCircle, Plus, RefreshCw, Search, Send, Smartphone, Sparkles, Stamp, Trash2, Truck, Type, X, ZoomIn } from 'lucide-vue-next'
@@ -144,7 +145,7 @@ async function act(work: () => Promise<ListingDraftView | null | unknown>) {
 const retry = (stage: ListingStage, watermarkTemplateId?: string) => act(() => window.api.listingDrafts.retry({ id: local.value!.id, stage, watermarkTemplateId }))
 const reprice = () => act(() => window.api.listingDrafts.reprice({ id: local.value!.id, pricing: { ...pricing.value } }))
 async function remove(id: string) {
-  if (!window.confirm(k('removeConfirm'))) return
+  if (!(await askConfirm(k('removeConfirm'), { danger: true }))) return
   await act(() => window.api.listingDrafts.remove(id))
   if (id === selectedId.value && drafts.value[0]) emit('select', drafts.value[0].id)
 }
@@ -754,7 +755,7 @@ onUnmounted(() => {
 .led__phone-body span { display: -webkit-box; overflow: hidden; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
 .led__phone-body small { color: #888; }
 .led__check { display: flex; align-items: center; gap: 8px; padding: 6px 0; border: 0; border-bottom: 1px dashed var(--theme-divider); background: none; color: var(--theme-text-secondary); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
-.led__check svg { color: var(--theme-accent); flex-shrink: 0; }
+.led__check svg { color: var(--km-brand-text); flex-shrink: 0; }
 .led__check.is-bad svg { color: var(--km-chart-4); }
 .led__check.is-bad { color: var(--theme-text); }
 .led__pub { display: flex; align-items: center; gap: 8px; font-size: 13px; }

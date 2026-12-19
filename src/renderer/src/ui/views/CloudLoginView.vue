@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { askConfirm } from '@/lib/askUser'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -67,7 +68,7 @@ async function loadDevices() {
 }
 
 async function unbind(deviceId: string) {
-  if (!window.confirm(t('cloud.membership.unbindConfirm'))) return
+  if (!(await askConfirm(t('cloud.membership.unbindConfirm'), { danger: true }))) return
   unbinding.value = deviceId
   try {
     const result = await window.api.cloud.unbindDevice(deviceId)

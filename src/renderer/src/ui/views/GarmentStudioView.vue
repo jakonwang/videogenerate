@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { askConfirm } from '@/lib/askUser'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -264,7 +265,7 @@ async function start() {
 const act = (action: 'run' | 'pause' | 'resume' | 'retrial') => guard(async () => replaceBatch((await api.action(batch.value!.id, action)) as SceneSwapBatch))
 const actItem = (itemId: string, action: 'redo' | 'accept' | 'reject', reasons: string[]) => guard(async () => replaceBatch((await api.item(batch.value!.id, itemId, action, [...reasons])) as SceneSwapBatch))
 async function removeBatch() {
-  if (!window.confirm(k('confirmRemoveBatch'))) return
+  if (!(await askConfirm(k('confirmRemoveBatch'), { danger: true }))) return
   await guard(async () => {
     await api.remove(batch.value!.id)
     await router.push({ query: {} })
@@ -481,7 +482,7 @@ watch(pane, (name) => { if (LIBRARY_PANES[name]) void router.replace(LIBRARY_PAN
 .stage.is-drop { border-color: var(--vg-accent); }
 .stage__empty { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; margin-top: 18px; padding: 36px 16px; border: 1px dashed color-mix(in srgb, var(--theme-accent) 30%, var(--theme-border)); border-radius: 12px; color: var(--theme-text-muted); text-align: center; transition: background .15s; }
 .stage.is-drop .stage__empty { border-color: var(--vg-accent); background: color-mix(in srgb, var(--theme-accent) 7%, transparent); }
-.stage__art { display: grid; place-items: center; width: 84px; height: 84px; border-radius: 22px; background: transparent; color: var(--theme-accent); }
+.stage__art { display: grid; place-items: center; width: 84px; height: 84px; border-radius: 22px; background: transparent; color: var(--km-brand-text); }
 .stage__empty h2 { margin: 16px 0 6px; color: var(--theme-text); font-size: 18px; font-weight: 600; letter-spacing: -.01em; }
 .stage__empty p { max-width: 420px; font-size: 14px; line-height: 1.7; }
 .stage__pick { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 26px; }

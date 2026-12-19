@@ -6,7 +6,6 @@
 
 /* ===== 1. 页面边距 ===== */
 html[data-app-theme] body #app :is(.vg-page, .ctl-page, .lp-main, .ls-main, .pm, .prd-page.pr-list, .asset-page, .garment, .scene-library) { padding: 16px var(--km-gutter) 28px; gap: 14px; }
-html[data-app-theme] body #app :is(.app-shell, .web-shell) .inventory-page { max-width: none; margin: 0; padding: 16px var(--km-gutter) 28px; gap: 14px; }
 html[data-app-theme] body #app :is(.app-shell, .web-shell) .listing-page { padding: 16px var(--km-gutter) 28px !important; background: transparent !important; }
 html[data-app-theme] body #app :is(.app-shell, .web-shell) .listing-page .listing-shell { gap: 14px; padding: 0; border: 0; background: transparent; box-shadow: none; }
 html[data-app-theme] body #app :is(.app-shell, .web-shell) .tiktok-page.ts-page { padding: 16px var(--km-gutter) 28px !important; gap: 14px !important; }
@@ -23,7 +22,7 @@ html[data-app-theme] body #app .ds-workspace > .vg-page:not(.vg-page--narrow, .p
 /* ===== 2. 页面标题区 ===== */
 html[data-app-theme] body #app :is(.vg-page-head:has(h1), .ctl-head, .ts-head, .lp-head, .ls-head, .pm-head, .pub-head, .asset-head) { position: relative; display: flex; flex-flow: row nowrap; align-items: center; gap: 13px; min-height: 56px; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
 html[data-app-theme] body #app :is(.ctl-head, .ts-head, .lp-head, .ls-head, .pm-head, .pub-head, .asset-head)::before { display: none; }
-html[data-app-theme] body #app :is(.vg-page-head__icon, .ctl-head__icon, .ts-head__icon, .lp-head__icon, .ls-head__icon, .pm-head__icon, .pub-head__icon, .asset-head__icon) { display: grid; place-items: center; width: 24px; height: 24px; flex-shrink: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--km-brand); }
+html[data-app-theme] body #app :is(.vg-page-head__icon, .ctl-head__icon, .ts-head__icon, .lp-head__icon, .ls-head__icon, .pm-head__icon, .pub-head__icon, .asset-head__icon) { display: grid; place-items: center; width: 24px; height: 24px; flex-shrink: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--km-brand-text); }
 /* 页头图标在所有主题都只是线条图标（上一行已统一），这里不再单独设浅色底 */
 html[data-app-theme] body #app :is(.vg-page-head__icon, .ctl-head__icon, .ts-head__icon, .lp-head__icon, .ls-head__icon, .pm-head__icon, .pub-head__icon, .asset-head__icon) svg { width: 24px; height: 24px; stroke-width: 1.7; }
 html[data-app-theme] body #app :is(.vg-page-head, .ctl-head, .ts-head, .lp-head, .ls-head, .pm-head, .pub-head, .asset-head) h1 { display: flex; align-items: center; gap: 9px; margin: 0; color: var(--km-text); font-size: var(--km-size-page); font-weight: var(--km-weight-page); line-height: var(--km-line-page); white-space: nowrap; }
@@ -37,7 +36,7 @@ html[data-app-theme] body #app :is(.vg-page-head__actions, .ctl-head__actions, .
 html[data-app-theme] body #app :is(.pr-tabs, .gs-tabs, .listing-page .tab-bar, .pm-tabs, .lp-tabs, .ts-tabs) { display: flex; gap: 26px; align-items: stretch; width: 100%; min-height: 44px; padding: 0; border: 0; border-bottom: 1px solid var(--km-line); border-radius: 0; background: none; box-shadow: none; }
 html[data-app-theme] body #app :is(.pr-tabs .pr-tab, .gs-tabs .gs-tab, .listing-page .tab-bar .tab-button, .pm-tabs > button, .lp-tabs .lp-tab, .ts-tabs .ts-tab) { position: relative; display: inline-flex; flex: none; align-items: center; gap: 7px; width: auto; min-width: 0; height: 44px; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--km-muted); font-size: 14px; font-weight: 500; white-space: nowrap; }
 html[data-app-theme] body #app :is(.pr-tabs .pr-tab, .gs-tabs .gs-tab, .listing-page .tab-bar .tab-button, .pm-tabs > button, .lp-tabs .lp-tab, .ts-tabs .ts-tab):hover { color: var(--theme-text); }
-html[data-app-theme] body #app :is(.pr-tabs .pr-tab, .gs-tabs .gs-tab, .listing-page .tab-bar .tab-button, .pm-tabs > button, .lp-tabs .lp-tab, .ts-tabs .ts-tab):is(.is-active, .active) { color: var(--km-brand); font-weight: 600; }
+html[data-app-theme] body #app :is(.pr-tabs .pr-tab, .gs-tabs .gs-tab, .listing-page .tab-bar .tab-button, .pm-tabs > button, .lp-tabs .lp-tab, .ts-tabs .ts-tab):is(.is-active, .active) { color: var(--km-brand-text); font-weight: 600; }
 html[data-app-theme] body #app :is(.pr-tabs .pr-tab, .gs-tabs .gs-tab, .listing-page .tab-bar .tab-button, .pm-tabs > button, .lp-tabs .lp-tab, .ts-tabs .ts-tab):is(.is-active, .active)::after { content: ''; position: absolute; inset: auto 0 -1px; width: auto; height: 2px; border-radius: 2px; background: var(--km-brand); }
 html[data-app-theme] body #app :is(.pr-tabs .pr-tab, .gs-tabs .gs-tab, .pm-tabs > button) svg { width: 15px; height: 15px; }
 
@@ -47,8 +46,6 @@ html[data-app-theme] body #app :is(.vg-stat, .ctl-stat, .ml-stat, .listing-page 
 html[data-app-theme] body #app :is(.ctl-stat, .ml-stat).is-active { border-color: var(--km-brand); background: color-mix(in srgb, var(--km-brand) 6%, var(--km-panel)); box-shadow: none; }
 html[data-app-theme] body #app :is(.vg-stat__value, .ctl-stat__value, .listing-page .stat-card strong, .inventory-page .summary-card strong) { font-size: 22px; font-weight: var(--km-weight-metric); line-height: 1.25; color: var(--km-text); font-variant-numeric: tabular-nums; }
 html[data-app-theme] body #app :is(.vg-stat__icon, .listing-page .stat-icon, .inventory-page .summary-card__icon) { display: grid; place-items: center; width: 24px; height: 24px; border: 0; border-radius: 0; background: none !important; box-shadow: none; }
-html[data-app-theme] body #app .inventory-page .summary-card { gap: 4px; padding: 12px 14px; }
-html[data-app-theme] body #app .inventory-page .summary-card::after { display: none; }
 html[data-app-theme] body #app .listing-page .stat-card { padding: 12px 14px; }
 
 /* ===== 5. 按钮和输入：32 高、8 圆角 ===== */
@@ -61,8 +58,7 @@ html[data-app-theme] body #app :is(.prd-page :is(.prd-input, .prd-select), .list
 html[data-app-theme] body #app .listing-page .field-shell :is(input, select) { height: 30px; min-height: 0; border: 0; background: transparent; font-size: 13px; }
 
 /* ===== 6. 图标色块：全部同一种强调色，颜色只用来表示状态 ===== */
-html[data-app-theme] body #app :is(.home-line__icon, .tb-card__icon, .home-tool__icon, .home-auto__icon, .apd__icon) { display: grid; place-items: center; width: 24px; height: 24px; flex-shrink: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--km-brand); }
-html[data-app-theme] body #app .home .home-auto { border-color: var(--km-border); background: var(--km-panel); }
+html[data-app-theme] body #app :is(.home-line__icon, .tb-card__icon, .home-tool__icon, .home-auto__icon, .apd__icon) { display: grid; place-items: center; width: 24px; height: 24px; flex-shrink: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--km-brand-text); }
 html[data-app-theme] body #app .home .home-hero { border-color: var(--theme-border); border-radius: 12px; }
 html[data-app-theme] body #app .home .home-hero h1 { font-size: 26px; font-weight: 700; }
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ut } from '@/lib/uiText'
 import { computed } from 'vue'
 import { formatBig, type BattleMonth, type BattleStage } from '../../../../../../shared/shopBattle'
 import { axisMoney, niceTicks } from './shopBattleView'
@@ -44,7 +45,7 @@ const bars = computed(() => props.months.map((item, index) => {
     height: Math.max(item.amount > 0 ? 0.6 : 0, yOf(item.amount)),
     peak: index === peakIndex.value,
     fading: props.fadeLastStage && stage >= 0 && stage === props.stages.length - 1,
-    tip: `${item.month}　销售额 ${money(item.amount)}　销量 ${formatBig(item.sold).replace(' ', '')} 件　直播 ${item.lives} 场　新视频 ${item.videos} 条`,
+    tip: ut('k_dc775977f1e1', [item.month, money(item.amount), formatBig(item.sold).replace(' ', ''), item.lives, item.videos]),
   }
 }))
 const bands = computed(() => {
@@ -88,7 +89,7 @@ const peakLeft = computed(() => xOf(peakIndex.value))
         <template v-if="peak && peak.amount > 0">
           <i v-if="kind === 'area'" class="sbt__pk" :style="{ left: `${peakLeft}%`, height: `${yOf(peak.amount)}%` }" />
           <b v-if="kind === 'area'" class="sbt__dot" :style="{ left: `${peakLeft}%`, bottom: `${yOf(peak.amount)}%` }" />
-          <em class="sbt__tip" :class="{ 'is-right': peakLeft > 82, 'is-left': peakLeft < 12 }" :style="{ left: `${peakLeft}%`, bottom: `calc(${yOf(peak.amount)}% + 12px)` }"><small>峰值 · {{ peak.month }}</small>{{ money(peak.amount) }}</em>
+          <em class="sbt__tip" :class="{ 'is-right': peakLeft > 82, 'is-left': peakLeft < 12 }" :style="{ left: `${peakLeft}%`, bottom: `calc(${yOf(peak.amount)}% + 12px)` }"><small>{{ ut('k_c06589c39545', [peak.month]) }}</small>{{ money(peak.amount) }}</em>
         </template>
       </div>
     </div>

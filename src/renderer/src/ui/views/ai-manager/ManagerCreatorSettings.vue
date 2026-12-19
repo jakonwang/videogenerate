@@ -116,13 +116,13 @@ const num = (value: string, min: number, max: number) => Math.min(max, Math.max(
 .aim-cs .aim-set__row small { display: block; font-size: 12px; color: var(--theme-text-muted); }
 .aim-cs .aim-set__later { margin: 10px 0 2px; font-size: 12px; }
 .aim-cs h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 14px; font-weight: 700; color: var(--theme-text); }
-.aim-cs h3 svg { color: var(--vg-accent); }
+.aim-cs h3 svg { color: var(--km-brand-text); }
 .aim-cs__sw { margin-left: auto; }
 .aim-cs__h { margin-top: 14px !important; padding-top: 12px; border-top: 1px solid var(--theme-divider); }
 .aim-cs__shop { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--theme-divider); }
 .aim-cs__shop b { display: block; overflow: hidden; font-size: 13px; color: var(--theme-text); white-space: nowrap; text-overflow: ellipsis; }
 .aim-cs__shop small { display: block; font-size: 12px; color: var(--theme-text-muted); }
-.aim-cs__logo { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: color-mix(in srgb, var(--vg-accent) 16%, var(--theme-panel)); font-size: 12px; font-weight: 700; color: var(--vg-accent); }
+.aim-cs__logo { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: color-mix(in srgb, var(--vg-accent) 16%, var(--theme-panel)); font-size: 12px; font-weight: 700; color: var(--km-brand-text); }
 .aim-cs__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; padding: 8px 0 0; }
 .aim-cs__field { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--theme-text-muted); }
 .aim-cs__field .vg-select, .aim-cs__field textarea { width: 100%; }

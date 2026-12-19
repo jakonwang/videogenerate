@@ -159,7 +159,7 @@ function submit() {
 .ai-recipe-form__chips { display: flex; flex-wrap: wrap; gap: 6px; max-height: 140px; overflow: auto; }
 .ai-recipe-form__chip { cursor: pointer; height: 26px; padding: 0 10px; font-size: 12px; }
 .ai-recipe-form__switch { border: 0; background: transparent; padding: 0; align-self: flex-start; }
-.ai-recipe-form__chip.is-on { background: var(--vg-accent-soft); border-color: var(--vg-accent-line); color: var(--vg-accent); }
+.ai-recipe-form__chip.is-on { background: var(--vg-accent-soft); border-color: var(--vg-accent-line); color: var(--km-brand-text); }
 .ai-recipe-form__media { display: flex; flex-direction: column; gap: 8px; }
 .ai-recipe-form__thumbs { display: flex; flex-wrap: wrap; gap: 6px; max-height: 160px; overflow: auto; }
 .ai-recipe-form__thumb { position: relative; width: 64px; height: 64px; border-radius: 6px; overflow: hidden; border: 1px solid var(--theme-border); background: var(--theme-panel-soft); display: inline-flex; align-items: center; justify-content: center; }

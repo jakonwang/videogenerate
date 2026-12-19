@@ -236,7 +236,7 @@ html[data-app-theme] body #app .gmv-v2-nav .gmv-v2-nav__item.is-active { backgro
 .gmv-v2-nav svg { width: 17px; height: 17px; color: var(--theme-text-muted); }
 .gmv-v2-nav__item.is-active > svg,
 .gmv-v2-nav__help.is-active > svg,
-.gmv-v2-nav__group.is-active > div > svg { color: var(--theme-accent); }
+.gmv-v2-nav__group.is-active > div > svg { color: var(--km-brand-text); }
 .gmv-v2-nav__item > span,
 .gmv-v2-nav__help span,
 .gmv-v2-nav__toggle span { font-size: 13px; font-weight: 600; }

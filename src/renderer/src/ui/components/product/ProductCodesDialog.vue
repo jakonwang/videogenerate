@@ -125,13 +125,13 @@ async function apply() {
 .pcd-body { display: flex; flex-direction: column; gap: 10px; }
 .pcd-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
 .pcd-tip, .pcd-message { margin: 0; font-size: 12px; color: var(--theme-text-muted); }
-.pcd-message { color: var(--vg-accent); }
+.pcd-message { color: var(--km-brand-text); }
 .pcd-list { display: flex; flex-direction: column; max-height: 46vh; overflow: auto; border: 1px solid var(--theme-border); border-radius: 8px; }
 .pcd-row { display: flex; align-items: center; gap: 12px; min-height: 42px; padding: 6px 12px; border: 0; border-bottom: 1px solid var(--theme-divider); background: transparent; color: var(--theme-text); font: inherit; font-size: 13px; text-align: left; }
 button.pcd-row { cursor: pointer; }
 button.pcd-row:hover { background: var(--theme-panel-soft); }
 .pcd-row:last-child { border-bottom: 0; }
-.pcd-row b { flex: none; min-width: 72px; color: var(--vg-accent); }
+.pcd-row b { flex: none; min-width: 72px; color: var(--km-brand-text); }
 .pcd-row img { width: 36px; height: 36px; flex: none; border-radius: 6px; object-fit: cover; }
 .pcd-row span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pcd-row small { display: block; font-size: 12px; color: var(--theme-text-muted); }

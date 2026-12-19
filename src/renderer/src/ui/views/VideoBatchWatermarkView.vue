@@ -264,7 +264,7 @@ onBeforeUnmount(() => unsubscribe?.())
 .wm__color { width: 64px; padding: 2px; height: 34px; }
 .wm__positions { display: flex; flex-wrap: wrap; gap: 6px; }
 .wm__position { cursor: pointer; height: 28px; padding: 0 10px; font-size: 12px; }
-.wm__position.is-on { background: var(--vg-accent-soft); border-color: var(--vg-accent-line); color: var(--vg-accent); }
+.wm__position.is-on { background: var(--vg-accent-soft); border-color: var(--vg-accent-line); color: var(--km-brand-text); }
 .wm__switch { border: 0; background: transparent; padding: 0; margin: 12px 0; }
 .wm__frame { position: relative; aspect-ratio: 9 / 16; max-height: 460px; margin: 0 auto; border-radius: var(--vg-radius-sm); overflow: hidden; background: linear-gradient(160deg, #2b3a55, #10151f 70%); }
 .wm__mark { position: absolute; height: auto; }

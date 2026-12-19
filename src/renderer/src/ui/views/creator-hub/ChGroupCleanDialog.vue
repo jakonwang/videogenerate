@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { askConfirm } from '@/lib/askUser'
 // 一键清理：删掉没接受的人（删空的组结束）/ 只删人 / 整组结束。已接受、申请过样品、发过视频的人永远不删。
 import { computed, ref, watch } from 'vue'
 import { CircleX, Eraser, Info, Package, RefreshCw, Store, Timer, UserCheck, UserX, Video, X } from 'lucide-vue-next'
@@ -64,7 +65,7 @@ watch([strategy, range, minDays], () => { void refresh() })
 
 async function start() {
   if (!props.shop || busy.value || !preview.value?.groups) return
-  if (strategy.value === 'end' && !window.confirm(t('creatorHub.outreach.groups.endConfirm', { count: preview.value.groups }))) return
+  if (strategy.value === 'end' && !(await askConfirm(t('creatorHub.outreach.groups.endConfirm', { count: preview.value.groups }), { danger: true }))) return
   busy.value = true
   error.value = ''
   try {

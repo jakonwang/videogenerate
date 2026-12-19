@@ -1,4 +1,19 @@
 {
+  "uiHint": {
+    "prev": "上一页",
+    "next": "下一页",
+    "grid": "大图显示",
+    "list": "列表显示",
+    "more": "更多操作",
+    "refresh": "刷新",
+    "edit": "编辑",
+    "remove": "删除",
+    "view": "查看",
+    "folder": "选择文件夹",
+    "shortcuts": "快捷键",
+    "addImage": "添加图片",
+    "select": "选中"
+  },
   "gmvMaxTaskEditCost": "编辑成本",
   "gmvMaxTaskUi": {
     "pages": {
@@ -836,6 +851,8 @@
     }
   },
   "gmvMaxMature": {
+    "removeCostConfirm": "删除这个商品的单独成本设置吗？删除后改用店铺默认成本。",
+    "removeRuleConfirm": "删除这个规则组吗？已绑定的推广系列会一起解绑。",
     "track": "SOP 轨道",
     "autoTrack": "自动识别轨道",
     "overrideTrack": "人工覆盖轨道",
@@ -3934,6 +3951,32 @@
         "product": "请选择商品",
         "formula": "请至少选择一个公式",
         "outDir": "请选择输出目录"
+      },
+      "builtin": {
+        "problem_solution": {
+          "name": "痛点 → 解决",
+          "desc": "先戳痛点，再让产品出场解决，演示 + 细节证明，最后催单。"
+        },
+        "result_first": {
+          "name": "效果先行",
+          "desc": "第一秒就给最终效果，再倒回来看细节和使用，适合饰品、服装、美妆。"
+        },
+        "unboxing": {
+          "name": "开箱",
+          "desc": "包裹到手 → 拆开 → 第一眼 → 试用，真实感强，适合新品和礼盒。"
+        },
+        "comparison": {
+          "name": "对比",
+          "desc": "和普通款 / 便宜货对比，突出差异点，用细节和测试证明。"
+        },
+        "gift": {
+          "name": "送礼 / 场景",
+          "desc": "锁定送礼对象或场合（生日、节日、情侣），包装 + 上身效果。"
+        },
+        "three_reasons": {
+          "name": "3 个理由",
+          "desc": "“3 个理由让我回购”，每个理由配一个镜头，信息密度高。"
+        }
       }
     },
     "pool": {

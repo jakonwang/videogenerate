@@ -584,10 +584,10 @@ onBeforeUnmount(() => {
           <div class="table-card">
             <div class="table-header">
               <div class="table-header__right">
-                <button class="icon-button" :class="{ active: listViewMode === 'table' }" type="button" @click="listViewMode = 'table'">
+                <button :title="tr('uiHint.list')" :aria-label="tr('uiHint.list')" class="icon-button" :class="{ active: listViewMode === 'table' }" type="button" @click="listViewMode = 'table'">
                   <List class="h-4 w-4" />
                 </button>
-                <button class="icon-button" :class="{ active: listViewMode === 'grid' }" type="button" @click="listViewMode = 'grid'">
+                <button :title="tr('uiHint.grid')" :aria-label="tr('uiHint.grid')" class="icon-button" :class="{ active: listViewMode === 'grid' }" type="button" @click="listViewMode = 'grid'">
                   <Grid2X2 class="h-4 w-4" />
                 </button>
               </div>
@@ -638,12 +638,12 @@ onBeforeUnmount(() => {
                   <span>{{ formatDate(item.updatedAt || item.generatedAt) }}</span>
 
                   <div class="row-actions">
-                    <button class="row-action" type="button" @click="viewItem(item)"><Eye class="h-4 w-4" /></button>
-                    <button class="row-action" type="button" @click="editItem(item)"><Pencil class="h-4 w-4" /></button>
+                    <button :title="tr('uiHint.view')" :aria-label="tr('uiHint.view')" class="row-action" type="button" @click="viewItem(item)"><Eye class="h-4 w-4" /></button>
+                    <button :title="tr('uiHint.edit')" :aria-label="tr('uiHint.edit')" class="row-action" type="button" @click="editItem(item)"><Pencil class="h-4 w-4" /></button>
                     <button class="row-action" type="button" :title="item.generationStatus === 'failed' ? tr('autoUi.k_2e19057052a3') : tr('autoUi.k_d98ab8620485')" @click="generate(item)">
                       <Sparkles class="h-4 w-4" />
                     </button>
-                    <button class="row-action" type="button" @click="openDeleteDialog(item)"><Trash2 class="h-4 w-4" /></button>
+                    <button :title="tr('uiHint.remove')" :aria-label="tr('uiHint.remove')" class="row-action" type="button" @click="openDeleteDialog(item)"><Trash2 class="h-4 w-4" /></button>
                   </div>
                 </div>
               </div>
@@ -686,11 +686,11 @@ onBeforeUnmount(() => {
                     <span>Ref {{ referenceImageCount(item) }}</span>
                   </div>
                   <div class="grid-card__actions">
-                    <button class="row-action" type="button" @click="editItem(item)"><Pencil class="h-4 w-4" /></button>
+                    <button :title="tr('uiHint.edit')" :aria-label="tr('uiHint.edit')" class="row-action" type="button" @click="editItem(item)"><Pencil class="h-4 w-4" /></button>
                     <button class="row-action" type="button" :title="item.generationStatus === 'failed' ? tr('autoUi.k_2e19057052a3') : tr('autoUi.k_d98ab8620485')" @click="generate(item)">
                       <Sparkles class="h-4 w-4" />
                     </button>
-                    <button class="row-action" type="button" @click="openDeleteDialog(item)"><Trash2 class="h-4 w-4" /></button>
+                    <button :title="tr('uiHint.remove')" :aria-label="tr('uiHint.remove')" class="row-action" type="button" @click="openDeleteDialog(item)"><Trash2 class="h-4 w-4" /></button>
                   </div>
                 </article>
               </div>
@@ -825,7 +825,7 @@ onBeforeUnmount(() => {
                   <img :src="toFileUrl(filePath)" alt="reference" />
                   <div class="result-thumb-card__overlay">
                     <div class="thumb-tools">
-                      <button class="thumb-tool" type="button" @click="previewImage(filePath)"><Eye class="h-3.5 w-3.5" /></button>
+                      <button :title="tr('uiHint.view')" :aria-label="tr('uiHint.view')" class="thumb-tool" type="button" @click="previewImage(filePath)"><Eye class="h-3.5 w-3.5" /></button>
                     </div>
                   </div>
                   <div v-if="filePath === currentEditorItem.sourceImagePath" class="primary-mark">{{ tr('autoUi.k_943cbcd28d78') }}</div>
@@ -860,8 +860,8 @@ onBeforeUnmount(() => {
                   <div class="result-thumb-card__overlay">
                     <span class="thumb-index">{{ index + 1 }}</span>
                     <div class="thumb-tools">
-                      <button class="thumb-tool" type="button" @click="previewImage(image.filePath)"><Eye class="h-3.5 w-3.5" /></button>
-                      <button class="thumb-tool" type="button" @click="selectedItem && removeListingImage(selectedItem as Item, image.id)">
+                      <button :title="tr('uiHint.view')" :aria-label="tr('uiHint.view')" class="thumb-tool" type="button" @click="previewImage(image.filePath)"><Eye class="h-3.5 w-3.5" /></button>
+                      <button :title="tr('uiHint.remove')" :aria-label="tr('uiHint.remove')" class="thumb-tool" type="button" @click="selectedItem && removeListingImage(selectedItem as Item, image.id)">
                         <Trash2 class="h-3.5 w-3.5" />
                       </button>
                     </div>
@@ -1373,7 +1373,7 @@ onBeforeUnmount(() => {
 
 .stat-icon--green {
   background: color-mix(in srgb, var(--theme-accent) 20%, transparent);
-  color: var(--theme-accent);
+  color: var(--km-brand-text);
 }
 
 .stat-icon--blue {
@@ -1567,12 +1567,12 @@ onBeforeUnmount(() => {
 }
 
 .status--done {
-  color: var(--theme-accent);
+  color: var(--km-brand-text);
   background: color-mix(in srgb, var(--theme-accent) 16%, transparent);
 }
 
 .status--generating {
-  color: var(--theme-accent);
+  color: var(--km-brand-text);
   background: color-mix(in srgb, var(--theme-tone-blue) 16%, transparent);
 }
 
@@ -2027,12 +2027,8 @@ onBeforeUnmount(() => {
     grid-template-columns: 1fr;
   }
 
-  .stats-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
   .filter-board {
-    grid-template-columns: minmax(240px, 2fr) repeat(2, minmax(150px, 1fr));
+    grid-template-columns: minmax(200px, 2fr) repeat(3, minmax(110px, 1fr)) 88px;
   }
 }
 

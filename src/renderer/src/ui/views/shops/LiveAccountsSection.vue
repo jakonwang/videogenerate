@@ -202,7 +202,7 @@ async function confirmAction(value: string) {
 .lva-card small, .lva-meta { font-size: 12px; color: var(--theme-text-muted); }
 .lva-meta, .lva-error { display: flex; align-items: center; gap: 6px; margin: 0; }
 .lva-error { font-size: 12px; color: var(--theme-tone-red); }
-.lva-avatar { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; font-weight: 700; color: var(--vg-accent); background: var(--vg-accent-soft); }
+.lva-avatar { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; font-weight: 700; color: var(--km-brand-text); background: var(--vg-accent-soft); }
 .lva-card footer { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 @media (max-width: 700px) { .lva-grid { grid-template-columns: 1fr; } }
 </style>

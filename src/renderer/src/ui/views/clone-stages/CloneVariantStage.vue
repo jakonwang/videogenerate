@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ut } from '@/lib/uiText'
 import type { StageItem } from './types'
 
 type VariantCard = {
@@ -38,13 +39,13 @@ const emit = defineEmits<{
       <div class="stage-hero">
         <div>
           <div class="stage-eyebrow">Clone / Variant</div>
-          <h2>脚本变体评分工作台</h2>
-          <p>左侧配置生成方向，中间比较版本评分，右侧用参考脚本和结构模板做决策。</p>
+          <h2>{{ ut('k_6518fccb68b9') }}</h2>
+          <p>{{ ut('k_116e37250fe8') }}</p>
         </div>
         <div class="stage-actions">
-          <button class="ghost-button small" type="button" :disabled="loading" @click="emit('refresh-project')">刷新状态</button>
+          <button class="ghost-button small" type="button" :disabled="loading" @click="emit('refresh-project')">{{ ut('k_7cc7f07a2c03') }}</button>
           <button class="primary-button small" type="button" :disabled="loading || !currentProjectId" @click="emit('generate-variants')">
-            {{ loading ? '生成中' : variantCards.length ? '重新生成' : '开始生成' }}
+            {{ loading ? ut('k_57c08c730a51') : variantCards.length ? ut('k_2e19057052a3') : ut('k_6793e8ac6643') }}
           </button>
         </div>
       </div>
@@ -60,7 +61,7 @@ const emit = defineEmits<{
         >
           <span>{{ index + 1 }}</span>
           <strong>{{ item.title }}</strong>
-          <small>{{ item.done ? '已完成' : item.active ? '进行中' : '待开始' }}</small>
+          <small>{{ item.done ? ut('k_e99b48a29bdf') : item.active ? ut('k_6f1972e48ec8') : ut('k_5349eb3e5762') }}</small>
         </button>
       </div>
     </section>
@@ -69,35 +70,35 @@ const emit = defineEmits<{
       <article class="stage-panel">
         <div class="panel-head">
           <div>
-            <h3>参数配置</h3>
-            <p>脚本模式、生成方向、高级项和 AI 灵感建议。</p>
+            <h3>{{ ut('k_b8a3cb935d2d') }}</h3>
+            <p>{{ ut('k_4ac9cb156fce') }}</p>
           </div>
         </div>
 
         <div class="tab-strip">
-          <button class="is-active" type="button">智能生成</button>
-          <button type="button">自定义主题</button>
-          <button type="button">导入文案</button>
+          <button class="is-active" type="button">{{ ut('k_01c93c596577') }}</button>
+          <button type="button">{{ ut('k_76e1a9ef85b2') }}</button>
+          <button type="button">{{ ut('k_2a416322221b') }}</button>
         </div>
 
         <div class="soft-card">
           <div class="panel-subhead">
-            <strong>生成方向</strong>
+            <strong>{{ ut('k_8138b12d997e') }}</strong>
             <small>{{ languageText }}</small>
           </div>
-          <p>围绕参考视频提炼高转化脚本版本，优先保留强钩子、场景展示和明确转化收口。</p>
+          <p>{{ ut('k_c050bae21084') }}</p>
         </div>
 
         <div class="info-list">
-          <div class="info-row"><span>目标人群</span><strong>18-35 岁女性</strong></div>
-          <div class="info-row"><span>视频时长</span><strong>60-90s</strong></div>
-          <div class="info-row"><span>风格语气</span><strong>轻快 / 种草 / 专业</strong></div>
-          <div class="info-row"><span>卖点焦点</span><strong>场景感 / 对比感 / 转化力</strong></div>
+          <div class="info-row"><span>{{ ut('k_b35446d7fc71') }}</span><strong>{{ ut('k_68348f51838a') }}</strong></div>
+          <div class="info-row"><span>{{ ut('k_44b32eb7deee') }}</span><strong>60-90s</strong></div>
+          <div class="info-row"><span>{{ ut('k_1435f918b6eb') }}</span><strong>{{ ut('k_b53374fb57fa') }}</strong></div>
+          <div class="info-row"><span>{{ ut('k_f4f0b6f52ff6') }}</span><strong>{{ ut('k_13bff386f772') }}</strong></div>
         </div>
 
         <div class="soft-card">
           <div class="panel-subhead">
-            <strong>AI 灵感推荐</strong>
+            <strong>{{ ut('k_52521264b831') }}</strong>
           </div>
           <div class="bullet-list">
             <div v-for="item in variantSuggestionList" :key="item" class="bullet-item">{{ item }}</div>
@@ -108,16 +109,16 @@ const emit = defineEmits<{
       <article class="stage-panel">
         <div class="panel-head">
           <div>
-            <h3>脚本版本列表</h3>
-            <p>版本对比、推荐位和评分条都集中在中间工作区。</p>
+            <h3>{{ ut('k_91e71ceefd90') }}</h3>
+            <p>{{ ut('k_cf1c366509e9') }}</p>
           </div>
           <div class="tab-strip">
-            <button class="is-active" type="button">全部版本</button>
-            <button type="button">收藏</button>
+            <button class="is-active" type="button">{{ ut('k_eaf1b3133c04') }}</button>
+            <button type="button">{{ ut('k_d07cee786ae5') }}</button>
           </div>
         </div>
 
-        <div v-if="!variantCards.length" class="stage-empty stage-empty--large">脚本版本尚未生成，点击右上角主按钮开始生成。</div>
+        <div v-if="!variantCards.length" class="stage-empty stage-empty--large">{{ ut('k_bf3b72f6f955') }}</div>
 
         <div v-else class="variant-card-list">
           <article
@@ -129,8 +130,8 @@ const emit = defineEmits<{
             <div class="variant-score-card__main">
               <div>
                 <div class="panel-subhead panel-subhead--between">
-                  <strong>{{ item.title || `脚本版本 ${item.rank}` }}</strong>
-                  <span v-if="selectedVariantId === item.id" class="status-chip status-chip--primary">已选中</span>
+                  <strong>{{ item.title || ut('k_0b4a8c4d8b67', [item.rank]) }}</strong>
+                  <span v-if="selectedVariantId === item.id" class="status-chip status-chip--primary">{{ ut('k_0a3020158512') }}</span>
                 </div>
                 <p>{{ item.summary }}</p>
               </div>
@@ -148,9 +149,9 @@ const emit = defineEmits<{
             </div>
 
             <div class="card-actions">
-              <button class="ghost-button tiny" type="button">预览</button>
-              <button class="primary-button tiny" type="button" :disabled="loading" @click="emit('select-variant', item.id)">应用</button>
-              <button class="ghost-button tiny" type="button">收藏</button>
+              <button class="ghost-button tiny" type="button">{{ ut('k_de61aa8e1cbc') }}</button>
+              <button class="primary-button tiny" type="button" :disabled="loading" @click="emit('select-variant', item.id)">{{ ut('k_4562024ddec7') }}</button>
+              <button class="ghost-button tiny" type="button">{{ ut('k_d07cee786ae5') }}</button>
             </div>
           </article>
         </div>
@@ -159,15 +160,15 @@ const emit = defineEmits<{
       <article class="stage-panel">
         <div class="panel-head">
           <div>
-            <h3>分析参考</h3>
-            <p>雷达位、参考脚本片段和热门结构模板。</p>
+            <h3>{{ ut('k_d1aaabbd2cc5') }}</h3>
+            <p>{{ ut('k_73e0065ad792') }}</p>
           </div>
         </div>
 
         <div class="soft-card">
           <div class="panel-subhead">
-            <strong>AI 脚本分析</strong>
-            <small>{{ selectedVariantTitle || '等待选择版本' }}</small>
+            <strong>{{ ut('k_d77cc5a527a8') }}</strong>
+            <small>{{ selectedVariantTitle || ut('k_fc552406acf5') }}</small>
           </div>
           <div class="radar-shell">
             <div class="radar-shell__core"></div>
@@ -176,7 +177,7 @@ const emit = defineEmits<{
 
         <div class="soft-card">
           <div class="panel-subhead">
-            <strong>参考视频脚本片段</strong>
+            <strong>{{ ut('k_eb3da656f24f') }}</strong>
           </div>
           <div class="snippet-list">
             <div v-for="item in variantReferenceLines" :key="`${item.time}-${item.text}`" class="snippet-row">
@@ -188,7 +189,7 @@ const emit = defineEmits<{
 
         <div class="soft-card">
           <div class="panel-subhead">
-            <strong>热门结构模板</strong>
+            <strong>{{ ut('k_d34872c30d91') }}</strong>
           </div>
           <div class="bullet-list">
             <div v-for="item in variantAiStructureRefs" :key="item.title" class="bullet-item bullet-item--between">

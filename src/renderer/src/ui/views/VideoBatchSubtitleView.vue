@@ -1176,9 +1176,9 @@ onBeforeUnmount(() => {
               <button type="button" class="vg-icon-btn vg-icon-btn--sm" :aria-label="tr('autoUi.k_84fcd70d4280')" @click.stop="removeSourceItem(item.id)"><X :size="14" /></button>
             </div>
             <div v-if="draft.sourceItems.length > sourcePageSize" class="bsx-pager">
-              <button class="vg-pg" type="button" :disabled="!canSourcePagePrev" @click="goSourcePagePrev"><ChevronLeft :size="14" /></button>
+              <button :title="tr('uiHint.prev')" :aria-label="tr('uiHint.prev')" class="vg-pg" type="button" :disabled="!canSourcePagePrev" @click="goSourcePagePrev"><ChevronLeft :size="14" /></button>
               <span class="vg-num">{{ sourcePage }} / {{ sourcePageCount }}</span>
-              <button class="vg-pg" type="button" :disabled="!canSourcePageNext" @click="goSourcePageNext"><ChevronRight :size="14" /></button>
+              <button :title="tr('uiHint.next')" :aria-label="tr('uiHint.next')" class="vg-pg" type="button" :disabled="!canSourcePageNext" @click="goSourcePageNext"><ChevronRight :size="14" /></button>
             </div>
           </div>
         </section>
@@ -1253,7 +1253,7 @@ onBeforeUnmount(() => {
         <section class="vg-card">
           <div class="vg-card__head">
             <span class="vg-card__title">{{ tr('bsx.history') }}</span>
-            <button class="vg-icon-btn vg-icon-btn--sm" type="button" :disabled="loading" @click="loadAll"><RefreshCcw :size="14" :class="{ 'vg-spin': loading }" /></button>
+            <button :title="tr('uiHint.refresh')" :aria-label="tr('uiHint.refresh')" class="vg-icon-btn vg-icon-btn--sm" type="button" :disabled="loading" @click="loadAll"><RefreshCcw :size="14" :class="{ 'vg-spin': loading }" /></button>
           </div>
           <p v-if="!shownJobs.length" class="vg-muted bsx-help">{{ tr('bsx.noHistory') }}</p>
           <div v-for="job in shownJobs" :key="job.id" class="bsx-batch">
@@ -1305,9 +1305,9 @@ onBeforeUnmount(() => {
 
 /* 1. 视频 */
 .bsx-videos.is-dragover { border-color: var(--vg-accent); box-shadow: 0 0 0 2px var(--vg-accent-soft); }
-.bsx-videos .vg-btn.is-active { border-color: var(--vg-accent-line); color: var(--vg-accent); background: var(--vg-accent-soft); }
+.bsx-videos .vg-btn.is-active { border-color: var(--vg-accent-line); color: var(--km-brand-text); background: var(--vg-accent-soft); }
 .bsx-drop { display: grid; justify-items: center; gap: 6px; width: 100%; padding: 26px 12px; border: 1px dashed var(--theme-border-control, var(--theme-border)); border-radius: var(--vg-radius-sm); background: var(--theme-panel-soft); color: var(--theme-text-muted); cursor: pointer; text-align: center; transition: all .15s; }
-.bsx-drop:hover, .bsx-videos.is-dragover .bsx-drop { border-color: var(--vg-accent); color: var(--vg-accent); background: var(--vg-accent-soft); }
+.bsx-drop:hover, .bsx-videos.is-dragover .bsx-drop { border-color: var(--vg-accent); color: var(--km-brand-text); background: var(--vg-accent-soft); }
 .bsx-drop strong { font-size: 13px; color: var(--theme-text); }
 .bsx-drop span { font-size: 12px; }
 .bsx-rows { display: grid; gap: 4px; max-height: 420px; overflow-y: auto; margin: 0 -6px; padding: 0 6px; }

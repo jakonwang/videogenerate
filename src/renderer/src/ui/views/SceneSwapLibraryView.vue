@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { askConfirm } from '@/lib/askUser'
 /**
  * 素材管理 · 图片模特 / 场景：智能修图和拆图换景共用的云端模特、场景，统一在这里看和管理
  * （/photo-models、/scenes）。修图、换景页面里只挑，不另管一份。网页和电脑是同一个页面。
@@ -52,7 +53,7 @@ async function upload() {
 }
 
 async function removeModel(item: SwapModel) {
-  if (!window.confirm(k('confirmRemoveModel', { name: item.name }))) return
+  if (!(await askConfirm(k('confirmRemoveModel', { name: item.name }), { danger: true }))) return
   try {
     await api.removeModel(item.id)
     await load()
@@ -62,7 +63,7 @@ async function removeModel(item: SwapModel) {
 }
 
 async function removeScene(scene: SceneSwapScene) {
-  if (!window.confirm(k('confirmRemoveScene', { name: scene.name }))) return
+  if (!(await askConfirm(k('confirmRemoveScene', { name: scene.name }), { danger: true }))) return
   try {
     await api.removeScene(scene.id)
     await load()

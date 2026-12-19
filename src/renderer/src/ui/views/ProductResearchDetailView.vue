@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ut } from '@/lib/uiText'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowLeft, Check, ChevronsRight, Loader2, Pencil, RefreshCw, Save } from 'lucide-vue-next'
@@ -28,9 +29,9 @@ const statusTone = computed(() => {
 })
 const market = computed(() => marketOf(scheme.value?.market))
 const saveHint = computed(() => {
-  if (saving.value) return '保存中…'
-  if (dirty.value) return '有未保存的修改'
-  return lastSavedAt.value ? `已自动保存 ${formatDate(lastSavedAt.value).slice(11)}` : ''
+  if (saving.value) return ut('k_6644f06197a4')
+  if (dirty.value) return ut('k_b035e280075e')
+  return lastSavedAt.value ? ut('k_d97a9bb20adb', [formatDate(lastSavedAt.value).slice(11)]) : ''
 })
 const stepComponent = computed(() => [StepCollect, StepAnalyze, StepConfirm, StepLiveTest, StepWinners][currentStep.value - 1])
 
@@ -46,7 +47,7 @@ async function submitEdit(value: SchemeFormValue) {
   editBusy.value = false
   if (next) {
     editOpen.value = false
-    ws.notify('方案信息已更新', 'success')
+    ws.notify(ut('k_caa62269cbf2'), 'success')
   }
 }
 
@@ -66,40 +67,40 @@ onMounted(async () => {
 
 <template>
   <div class="vg-scope prd-page prd-detail">
-    <div v-if="loading" class="prd-empty prd-detail__state"><Loader2 :size="26" class="prd-spin" /><p>正在加载方案…</p></div>
+    <div v-if="loading" class="prd-empty prd-detail__state"><Loader2 :size="26" class="prd-spin" /><p>{{ ut('k_f3966f5ff948') }}</p></div>
     <div v-else-if="loadError || !scheme" class="prd-empty prd-detail__state">
-      <h3>无法打开方案</h3>
-      <p>{{ loadError || '方案不存在' }}</p>
+      <h3>{{ ut('k_deab40a16a8a') }}</h3>
+      <p>{{ loadError || ut('k_0d02cd79bcb3') }}</p>
       <div class="prd-card__actions">
-        <button class="prd-btn prd-btn--sm" @click="ws.load()"><RefreshCw :size="13" />重新加载</button>
-        <button class="prd-btn prd-btn--sm prd-btn--primary" @click="back"><ArrowLeft :size="13" />返回方案列表</button>
+        <button class="prd-btn prd-btn--sm" @click="ws.load()"><RefreshCw :size="13" />{{ ut('k_5982c44c18df') }}</button>
+        <button class="prd-btn prd-btn--sm prd-btn--primary" @click="back"><ArrowLeft :size="13" />{{ ut('k_c7e8085b232a') }}</button>
       </div>
     </div>
 
     <template v-else>
       <header class="prd-detail__head">
-        <button class="prd-btn prd-btn--outline" @click="back"><ArrowLeft :size="15" />返回方案列表</button>
+        <button class="prd-btn prd-btn--outline" @click="back"><ArrowLeft :size="15" />{{ ut('k_c7e8085b232a') }}</button>
         <div class="prd-detail__title">
           <div class="prd-detail__title-row">
-            <h1>方案详情：{{ scheme.name }}</h1>
+            <h1>{{ ut('k_af3c7291743f', [scheme.name]) }}</h1>
             <span class="prd-pill prd-pill--dot" :class="statusTone && `prd-pill--${statusTone}`">{{ schemeStatusLabel(scheme.status) }}</span>
           </div>
           <p>
-            <span class="prd-detail__need" :title="scheme.need">客户需求：{{ scheme.need || '-' }}</span>
+            <span class="prd-detail__need" :title="scheme.need">{{ ut('k_f3910b0addf6', [scheme.need || '-']) }}</span>
             <span class="prd-detail__sep">|</span>
-            <span class="nowrap">目标市场：{{ market.flag }} {{ market.label }}（TikTok Shop）</span>
+            <span class="nowrap">{{ ut('k_259773323ca5', [market.flag, market.label]) }}</span>
             <span class="prd-detail__sep">|</span>
-            <span class="nowrap">创建时间：{{ formatDate(scheme.createdAt) }}</span>
+            <span class="nowrap">{{ ut('k_3adfa9c55636', [formatDate(scheme.createdAt)]) }}</span>
           </p>
         </div>
         <div class="prd-detail__actions">
           <span class="prd-detail__saved" :class="{ 'is-dirty': dirty }">{{ saveHint }}</span>
-          <button class="prd-btn prd-btn--outline" @click="editOpen = true"><Pencil :size="14" />编辑方案</button>
-          <button class="prd-btn prd-btn--primary" :disabled="saving" @click="ws.save()"><Save :size="14" />{{ saving ? '保存中…' : '保存草稿' }}</button>
+          <button class="prd-btn prd-btn--outline" @click="editOpen = true"><Pencil :size="14" />{{ ut('k_61df1ebe1ad8') }}</button>
+          <button class="prd-btn prd-btn--primary" :disabled="saving" @click="ws.save()"><Save :size="14" />{{ saving ? ut('k_6644f06197a4') : ut('k_4cd30ef91e0b') }}</button>
         </div>
       </header>
 
-      <nav class="prd-stepper" aria-label="选品 SOP 步骤">
+      <nav class="prd-stepper" :aria-label="ut('k_44fc4b27b0bb')">
         <template v-for="(step, index) in SOP_STEPS" :key="step.name">
           <button class="prd-stepper__item" :class="`is-${stepState(index)}`" :aria-current="stepState(index) === 'active' ? 'step' : undefined" @click="ws.goStep(index + 1)">
             <span class="prd-stepper__num"><Check v-if="stepState(index) === 'done'" :size="15" :stroke-width="3" /><template v-else>{{ index + 1 }}</template></span>
@@ -137,7 +138,7 @@ onMounted(async () => {
 .prd-detail__sep { color: var(--theme-divider); }
 .prd-detail__actions { display: inline-flex; align-items: center; gap: 8px; }
 .prd-detail__saved { font-size: 12px; color: var(--theme-text-muted); }
-.prd-detail__saved.is-dirty { color: var(--km-chart-4); }
+.prd-detail__saved.is-dirty { color: var(--km-warning); }
 .nowrap { white-space: nowrap; }
 
 .prd-stepper { display: flex; align-items: center; gap: 4px; }
@@ -149,10 +150,10 @@ onMounted(async () => {
 .prd-stepper__text b { font-size: 14px; white-space: nowrap; }
 .prd-stepper__text small { font-size: 12px; color: var(--theme-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .prd-stepper__item.is-done { color: var(--theme-text); background: color-mix(in srgb, var(--theme-accent) 9%, var(--theme-panel)); }
-.prd-stepper__item.is-done .prd-stepper__num { background: color-mix(in srgb, var(--theme-accent) 22%, transparent); border-color: var(--theme-accent); color: var(--theme-accent); }
+.prd-stepper__item.is-done .prd-stepper__num { background: color-mix(in srgb, var(--theme-accent) 22%, transparent); border-color: var(--theme-accent); color: var(--km-brand-text); }
 .prd-stepper__item.is-active { color: var(--theme-text); background: color-mix(in srgb, var(--theme-accent) 26%, var(--theme-panel)); border-color: var(--theme-accent); }
 .prd-stepper__item.is-active .prd-stepper__num { background: var(--theme-accent); border-color: var(--theme-accent); color: var(--theme-on-accent, #04120d); }
 .prd-stepper__item.is-active small { color: var(--theme-text-secondary); }
-.prd-stepper__arrow { color: var(--theme-accent); flex-shrink: 0; opacity: .7; }
+.prd-stepper__arrow { color: var(--km-brand-text); flex-shrink: 0; opacity: .7; }
 @media (max-width: 1180px) { .prd-stepper__text small { display: none; } }
 </style>

@@ -191,7 +191,7 @@ const subline = computed(() => t(`cloneUi.simple.subline.${props.state}`))
 .csp-input__copy { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .csp-input__copy strong { font-size: 16px; font-weight: 700; }
 .csp-input__copy small { font-size: 12px; color: var(--theme-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.csp-input__action { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; color: var(--vg-accent); }
+.csp-input__action { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; color: var(--km-brand-text); }
 
 .csp-cta { display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .csp-cta__btn { min-width: 240px; }
@@ -208,7 +208,7 @@ const subline = computed(() => t(`cloneUi.simple.subline.${props.state}`))
 .csp-phase__copy strong { font-size: 14px; font-weight: 700; color: var(--theme-text-secondary); }
 .csp-phase__copy small { font-size: 12px; line-height: 1.5; color: var(--theme-text-muted); }
 .csp-phase.is-active { border-color: var(--vg-accent-line); background: var(--vg-accent-soft); }
-.csp-phase.is-active .csp-phase__dot { background: var(--theme-panel); border-color: var(--vg-accent-line); color: var(--vg-accent); }
+.csp-phase.is-active .csp-phase__dot { background: var(--theme-panel); border-color: var(--vg-accent-line); color: var(--km-brand-text); }
 .csp-phase.is-active .csp-phase__copy strong { color: var(--theme-text); }
 .csp-phase.is-done .csp-phase__dot { background: var(--vg-accent); border-color: var(--vg-accent); color: var(--theme-on-accent); }
 .csp-phase.is-done .csp-phase__copy strong { color: var(--theme-text); }

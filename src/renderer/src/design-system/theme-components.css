@@ -519,22 +519,6 @@ html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-s
 }
 
 /* Final contrast corrections for the reported product and clone states. */
-html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-shell .products-page .tab-chip--active,
-html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-shell .products-page .tab-chip--active em {
-  background: var(--theme-control-selected) !important;
-  border-color: var(--theme-control-selected) !important;
-  color: var(--theme-control-selected-text) !important;
-  -webkit-text-fill-color: var(--theme-control-selected-text) !important;
-}
-
-html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-shell .products-page .product-card__primary:disabled,
-html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-shell .products-page button:disabled {
-  background: var(--theme-panel-soft) !important;
-  border-color: var(--theme-border) !important;
-  color: var(--theme-text-muted) !important;
-  -webkit-text-fill-color: var(--theme-text-muted) !important;
-  opacity: 1 !important;
-}
 
 html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-shell .clone-page :is(.variant-hero-card, .variant-hero-card__copy, .variant-card--row.selected, .storyboard-design-row.is-active, .shot-reference-row.active) {
   background: var(--theme-control-selected) !important;
@@ -563,31 +547,6 @@ html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-s
   color: var(--theme-text) !important;
 }
 
-html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-shell .clone-page .sidebar-preview-shell {
-  background: var(--theme-panel-soft) !important;
-  border-color: var(--theme-border) !important;
-}
-
-html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-shell :is(.template-page, .templates-page, .app-page) .app-soft-card[class*='ring-violet-'],
-html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-shell :is(.template-page, .templates-page, .app-page) .app-soft-card[class*='bg-violet-'] {
-  background: var(--theme-control-selected) !important;
-  border-color: var(--theme-accent) !important;
-  color: var(--theme-control-selected-text) !important;
-}
-
-html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-shell :is(.template-page, .templates-page, .app-page) .app-soft-card[class*='ring-violet-'] * {
-  color: var(--theme-control-selected-text) !important;
-  -webkit-text-fill-color: var(--theme-control-selected-text) !important;
-}
-
-html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-shell .templates-page :is(.ds-button--primary, .ds-button--accent),
-html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-shell .templates-page button.ds-button {
-  border-color: var(--theme-accent) !important;
-  background: var(--theme-accent) !important;
-  color: var(--theme-on-accent) !important;
-  -webkit-text-fill-color: var(--theme-on-accent) !important;
-}
-
 html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-shell .live-slicer-workbench :is(.live-mode-card, .live-small-button, .live-status, .live-panel-head > span) {
   border-color: var(--theme-border-control) !important;
   background: var(--theme-control) !important;
@@ -609,82 +568,6 @@ html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-s
   -webkit-text-fill-color: var(--theme-text-muted) !important;
 }
 
-html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-shell .publisher-design-page {
-  border-color: var(--theme-border) !important;
-  background: var(--theme-shell) !important;
-  color: var(--theme-text) !important;
-}
-
-html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-shell .publisher-design-page :is(.publisher-design-stats, .publisher-design-list, .publisher-design-list-head, .publisher-design-row, .publisher-design-selection, .publisher-design-filters select, .publisher-design-filters button, .publisher-design-search, .publisher-design-secondary, .publisher-design-api) {
-  border-color: var(--theme-border) !important;
-  background: var(--theme-panel) !important;
-  color: var(--theme-text-secondary) !important;
-  box-shadow: none !important;
-}
-
-html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-shell .publisher-design-page :is(.publisher-design-stats strong, .publisher-design-video strong, .publisher-design-title h1, .publisher-design-row strong, .publisher-design-list-head, .publisher-design-selection > span) {
-  color: var(--theme-text) !important;
-  -webkit-text-fill-color: var(--theme-text) !important;
-}
-
-html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-shell .publisher-design-page .publisher-design-stats .active,
-html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-shell .publisher-design-page .publisher-design-stats .active strong {
-  color: var(--theme-accent) !important;
-  -webkit-text-fill-color: var(--theme-accent) !important;
-}
-
-html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-shell .publisher-design-page :is(.publisher-design-primary, .publisher-design-selection .publisher-design-primary) {
-  border-color: var(--theme-accent) !important;
-  background: var(--theme-accent) !important;
-  color: var(--theme-on-accent) !important;
-  -webkit-text-fill-color: var(--theme-on-accent) !important;
-}
-
-html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-shell .publisher-design-page :is(.publisher-design-row, .publisher-design-list-head) .publisher-queue-count,
-html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-shell .publisher-design-page :is(.publisher-design-row, .publisher-design-list-head) [class*='count'] {
-  border: 1px solid var(--theme-border-control) !important;
-  background: var(--theme-control) !important;
-  color: var(--theme-text-secondary) !important;
-  -webkit-text-fill-color: var(--theme-text-secondary) !important;
-}
-
-html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-shell .publisher-design-stats > button {
-  border: 0 !important;
-  border-right: 1px solid var(--theme-border) !important;
-  background: var(--theme-panel) !important;
-  color: var(--theme-text-secondary) !important;
-  -webkit-text-fill-color: var(--theme-text-secondary) !important;
-}
-
-html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-shell .publisher-design-stats > button.active {
-  background: var(--theme-control-selected) !important;
-  color: var(--theme-control-selected-text) !important;
-  -webkit-text-fill-color: var(--theme-control-selected-text) !important;
-}
-
-html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-shell .publisher-design-stats > button :is(strong, span) {
-  color: inherit !important;
-  -webkit-text-fill-color: inherit !important;
-}
-
-html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-shell .publisher-design-stats > button strong {
-  display: inline-flex !important;
-  min-width: 22px !important;
-  min-height: 20px !important;
-  align-items: center !important;
-  justify-content: center !important;
-  border-radius: 999px !important;
-  background: var(--theme-control) !important;
-  color: var(--theme-text) !important;
-  -webkit-text-fill-color: var(--theme-text) !important;
-}
-
-html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-shell .publisher-design-stats > button.active strong {
-  background: var(--theme-on-accent) !important;
-  color: var(--theme-accent) !important;
-  -webkit-text-fill-color: var(--theme-accent) !important;
-}
-
 html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-shell .ds-workspace-switcher__tab {
   border-color: var(--theme-border) !important;
   background: var(--theme-panel-soft) !important;
@@ -697,56 +580,6 @@ html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-s
   background: var(--theme-control-selected) !important;
   color: var(--theme-control-selected-text) !important;
   -webkit-text-fill-color: var(--theme-control-selected-text) !important;
-}
-
-html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-shell .publisher-music-library-dialog :is(.publisher-selector-search, .publisher-selector-search input, .publisher-selector-search button) {
-  border-color: var(--theme-border-control) !important;
-  background: var(--theme-control) !important;
-  color: var(--theme-text) !important;
-  -webkit-text-fill-color: var(--theme-text) !important;
-}
-
-html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-shell .publisher-music-library-dialog .publisher-picker-empty {
-  color: var(--theme-text-muted) !important;
-  -webkit-text-fill-color: var(--theme-text-muted) !important;
-}
-
-html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-shell .plugins-page :is(.ghost-button, .primary-button, .plugin-card__action) {
-  border-color: var(--theme-border-control) !important;
-  background: var(--theme-control) !important;
-  color: var(--theme-text-secondary) !important;
-  -webkit-text-fill-color: var(--theme-text-secondary) !important;
-}
-
-html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-shell .plugins-page :is(.ghost-button.active, .primary-button.active, .plugin-card__action:hover) {
-  border-color: var(--theme-accent) !important;
-  background: var(--theme-control-selected) !important;
-  color: var(--theme-control-selected-text) !important;
-  -webkit-text-fill-color: var(--theme-control-selected-text) !important;
-}
-
-html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-shell .plugins-page :is(.ghost-button.active, .primary-button.active) * {
-  color: inherit !important;
-  -webkit-text-fill-color: inherit !important;
-}
-
-html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-shell .settings-nav-panel .nav-item {
-  border-color: var(--theme-border) !important;
-  background: var(--theme-panel-soft) !important;
-  color: var(--theme-text-secondary) !important;
-  -webkit-text-fill-color: var(--theme-text-secondary) !important;
-}
-
-html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-shell .settings-nav-panel .nav-item.active {
-  border-color: var(--theme-accent) !important;
-  background: var(--theme-control-selected) !important;
-  color: var(--theme-control-selected-text) !important;
-  -webkit-text-fill-color: var(--theme-control-selected-text) !important;
-}
-
-html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-shell .settings-nav-panel .nav-item.active * {
-  color: inherit !important;
-  -webkit-text-fill-color: inherit !important;
 }
 
 /* Light teal uses the same component contracts with restrained emerald accents. */
@@ -830,30 +663,6 @@ html[data-app-theme='light-teal'] body #app .app-shell :is(.panel-card, .workspa
   box-shadow: 0 4px 14px rgba(24, 33, 29, 0.04) !important;
 }
 
-html[data-app-theme='light-teal'] body #app .app-shell .settings-nav-panel .nav-item {
-  border-color: transparent !important;
-  background: transparent !important;
-  color: var(--theme-text-secondary) !important;
-  -webkit-text-fill-color: var(--theme-text-secondary) !important;
-}
-
-html[data-app-theme='light-teal'] body #app .app-shell .settings-nav-panel .nav-item:hover {
-  background: var(--theme-control-hover) !important;
-  color: var(--theme-text) !important;
-}
-
-html[data-app-theme='light-teal'] body #app .app-shell .settings-nav-panel .nav-item.active {
-  border-color: transparent !important;
-  background: var(--theme-control-selected) !important;
-  color: var(--theme-control-selected-text) !important;
-  -webkit-text-fill-color: var(--theme-control-selected-text) !important;
-}
-
-html[data-app-theme='light-teal'] body #app .app-shell .settings-nav-panel .nav-item.active * {
-  color: inherit !important;
-  -webkit-text-fill-color: inherit !important;
-}
-
 /* Mono navigation selection is intentionally quiet; black remains reserved for primary actions. */
 html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app :is(.ds-sidebar__item.is-active, .settings-nav-panel .nav-item.active) {
   border-color: transparent !important;
@@ -873,13 +682,6 @@ html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-s
   background: var(--theme-shell) !important;
   color: var(--theme-text) !important;
   background-image: none !important;
-}
-
-html[data-app-theme='light-teal'] body #app .app-titlebar,
-html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-titlebar {
-  background: var(--theme-panel) !important;
-  border-color: var(--theme-border) !important;
-  color: var(--theme-text) !important;
 }
 
 html[data-app-theme='light-teal'] body #app .app-shell .ds-sidebar,
@@ -954,97 +756,9 @@ html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-s
   color: var(--theme-text) !important;
 }
 
-html[data-app-theme='light-teal'] body #app .app-shell .app-avatar,
-html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-shell .app-avatar {
-  background: var(--theme-accent) !important;
-  color: var(--theme-on-accent) !important;
-  box-shadow: none !important;
-}
-
 html[data-app-theme='light-teal'] body #app .app-shell :is(.app-sidebar-user__name, .app-titlebar__brand-line strong),
 html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-shell :is(.app-sidebar-user__name, .app-titlebar__brand-line strong) {
   color: var(--theme-text) !important;
-}
-
-html[data-app-theme='light-teal'] body #app .app-shell .app-sidebar-user__meta,
-html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-shell .app-sidebar-user__meta {
-  color: var(--theme-text-muted) !important;
-}
-
-html[data-app-theme='light-teal'] body #app .app-titlebar :is(.app-titlebar__action, .app-titlebar__status) {
-  background: var(--theme-panel) !important;
-  border-color: var(--theme-border) !important;
-  color: var(--theme-text-secondary) !important;
-}
-
-html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-titlebar :is(.app-titlebar__action, .app-titlebar__status) {
-  background: var(--theme-panel) !important;
-  border-color: var(--theme-border) !important;
-  color: var(--theme-text-secondary) !important;
-}
-
-html[data-app-theme='light-teal'] body #app .app-titlebar .app-titlebar__action:hover,
-html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-titlebar .app-titlebar__action:hover {
-  background: var(--theme-control-hover) !important;
-  border-color: var(--theme-border-control) !important;
-  color: var(--theme-text) !important;
-}
-
-html[data-app-theme='light-teal'] body #app .app-titlebar :is(.app-titlebar__action-copy small, .app-titlebar__brand-copy small),
-html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-titlebar :is(.app-titlebar__action-copy small, .app-titlebar__brand-copy small) {
-  color: var(--theme-text-muted) !important;
-}
-
-html[data-app-theme='light-teal'] body #app .app-titlebar .app-titlebar__status-icon,
-html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-titlebar .app-titlebar__status-icon,
-html[data-app-theme='light-teal'] body #app .app-titlebar .app-titlebar__ready-dot,
-html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-titlebar .app-titlebar__ready-dot {
-  color: var(--theme-accent) !important;
-  background: var(--theme-accent) !important;
-  box-shadow: none !important;
-}
-
-html[data-app-theme='light-teal'] body #app .app-titlebar .app-titlebar__window-controls button,
-html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-titlebar .app-titlebar__window-controls button {
-  color: var(--theme-text-muted) !important;
-}
-
-html[data-app-theme='light-teal'] body #app .app-titlebar .app-titlebar__window-controls button:hover,
-html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-titlebar .app-titlebar__window-controls button:hover {
-  background: var(--theme-control-hover) !important;
-  color: var(--theme-text) !important;
-}
-
-html[data-app-theme='light-teal'] body #app .app-shell .app-topbar-clone,
-html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-shell .app-topbar-clone {
-  background: var(--theme-panel) !important;
-  border-color: var(--theme-border) !important;
-  box-shadow: none !important;
-}
-
-html[data-app-theme='light-teal'] body #app .app-shell .app-topbar-clone :is(.app-topbar-clone__step, .app-topbar-clone__metric strong),
-html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-shell .app-topbar-clone :is(.app-topbar-clone__step, .app-topbar-clone__metric strong) {
-  color: var(--theme-text-secondary) !important;
-}
-
-html[data-app-theme='light-teal'] body #app .app-shell .app-topbar-clone :is(.app-topbar-clone__step.is-active, .app-topbar-clone__step.is-done),
-html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-shell .app-topbar-clone :is(.app-topbar-clone__step.is-active, .app-topbar-clone__step.is-done) {
-  color: var(--theme-text) !important;
-}
-
-html[data-app-theme='light-teal'] body #app .app-shell .app-topbar-clone__index,
-html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-shell .app-topbar-clone__index {
-  background: var(--theme-panel-soft) !important;
-  border-color: var(--theme-border) !important;
-  color: var(--theme-text-secondary) !important;
-  box-shadow: none !important;
-}
-
-html[data-app-theme='light-teal'] body #app .app-shell .app-topbar-clone__step.is-active .app-topbar-clone__index,
-html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-shell .app-topbar-clone__step.is-active .app-topbar-clone__index {
-  background: var(--theme-accent) !important;
-  border-color: var(--theme-accent) !important;
-  color: var(--theme-on-accent) !important;
 }
 
 /* Final light-workbench corrections for legacy page-specific surfaces. */
@@ -1108,43 +822,10 @@ html[data-app-theme='light-teal'] body #app .app-shell .models-library-page :is(
   -webkit-text-fill-color: var(--theme-text) !important;
 }
 
-html[data-app-theme='light-teal'] body #app .app-shell .production-create-page,
-html[data-app-theme='light-teal'] body #app .app-shell .production-create-page :is(
-  .production-create-hero,
-  .production-create-card,
-  .production-summary__item
-) {
-  background: var(--theme-panel) !important;
-  background-image: none !important;
-  border-color: var(--theme-border) !important;
-  color: var(--theme-text) !important;
-  box-shadow: none !important;
-}
-
-html[data-app-theme='light-teal'] body #app .app-shell .production-create-page :is(
-  .production-create-hero__tag,
-  .production-create-hero__copy h1,
-  .production-create-hero__copy p,
-  .production-field span,
-  .production-summary__item span,
-  .production-summary__item strong,
-  .production-feedback
-) {
-  color: var(--theme-text) !important;
-  -webkit-text-fill-color: var(--theme-text) !important;
-}
-
-html[data-app-theme='light-teal'] body #app .app-shell .production-create-page :is(input, select, textarea) {
-  background: var(--theme-input) !important;
-  border-color: var(--theme-border-control) !important;
-  color: var(--theme-text) !important;
-  -webkit-text-fill-color: var(--theme-text) !important;
-}
-
 html[data-app-theme='light-teal'] body #app .app-shell .live-slicer-workbench .live-eyebrow,
 html[data-app-theme='light-teal'] body #app .app-shell .live-slicer-workbench .live-kicker {
-  color: var(--theme-accent) !important;
-  -webkit-text-fill-color: var(--theme-accent) !important;
+  color: var(--km-brand-text) !important;
+  -webkit-text-fill-color: var(--km-brand-text) !important;
 }
 
 html[data-app-theme='light-teal'] body #app .app-shell .tiktok-page > .live-workspace-head {
@@ -1213,11 +894,6 @@ html[data-app-theme='light-teal'] body #app .live-slicer-workbench :is(.live-pri
 html[data-app-theme='light-teal'] body #app .live-slicer-workbench .live-primary:not(:disabled):hover {
   border-color: var(--theme-accent-hover) !important;
   background: var(--theme-accent-hover) !important;
-}
-
-html[data-app-theme='light-teal'] body #app .app-shell .app-topbar-clone__metric small,
-html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-shell .app-topbar-clone__metric small {
-  color: var(--theme-text-muted) !important;
 }
 
 /* Dialog surfaces use the same light surface contract instead of legacy dark utility classes. */
@@ -1411,93 +1087,19 @@ html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-s
   color: var(--theme-text-muted) !important;
 }
 
-html[data-app-theme='light-teal'] body #app .app-shell .app-topbar-clone__arrow,
-html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-shell .app-topbar-clone__arrow {
-  background: var(--theme-border-control) !important;
-}
-
-html[data-app-theme='light-teal'] body #app .app-shell .app-topbar-clone__arrow::after,
-html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-shell .app-topbar-clone__arrow::after {
-  border-color: var(--theme-text-muted) !important;
-}
-
 /* Billing uses a scoped style block, so its legacy palette needs an explicit
  * theme bridge at the application boundary. */
-html[data-app-theme='light-teal'] body #app .app-shell .billing-page,
-html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-shell .billing-page {
-  color: var(--theme-text) !important;
-}
-
-html[data-app-theme='light-teal'] body #app .app-shell .billing-page :is(
-  .billing-hero, .billing-summary-card, .billing-panel, .plan-card,
-  .billing-table, .transaction-item, .billing-note
-),
-html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-shell .billing-page :is(
-  .billing-hero, .billing-summary-card, .billing-panel, .plan-card,
-  .billing-table, .transaction-item, .billing-note
-) {
-  background: var(--theme-panel) !important;
-  border-color: var(--theme-border) !important;
-  color: var(--theme-text) !important;
-  box-shadow: none !important;
-}
-
-html[data-app-theme='light-teal'] body #app .app-shell .billing-page :is(
-  h1, h2, h3, strong, .billing-panel__head strong, .plan-card__price strong,
-  .billing-summary-card strong, .billing-table__row span
-),
-html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-shell .billing-page :is(
-  h1, h2, h3, strong, .billing-panel__head strong, .plan-card__price strong,
-  .billing-summary-card strong, .billing-table__row span
-) {
-  color: var(--theme-text) !important;
-}
-
-html[data-app-theme='light-teal'] body #app .app-shell .billing-page :is(
-  p, small, span, .billing-panel__head small, .billing-summary-card span,
-  .plan-card__price span, .plan-card__meta, .billing-empty
-),
-html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-shell .billing-page :is(
-  p, small, span, .billing-panel__head small, .billing-summary-card span,
-  .plan-card__price span, .plan-card__meta, .billing-empty
-) {
-  color: var(--theme-text-secondary) !important;
-}
-
-html[data-app-theme='light-teal'] body #app .app-shell .billing-page :is(
-  .billing-table__head, .billing-table__row
-),
-html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-shell .billing-page :is(
-  .billing-table__head, .billing-table__row
-) {
-  border-color: var(--theme-divider) !important;
-}
-
-html[data-app-theme='light-teal'] body #app .app-shell .billing-page .billing-feedback,
-html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-shell .billing-page .billing-feedback {
-  color: var(--theme-success-text) !important;
-}
-
-html[data-app-theme='light-teal'] body #app .app-shell .billing-page .transaction-item em.is-positive,
-html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-shell .billing-page .transaction-item em.is-positive {
-  color: var(--theme-success-text) !important;
-}
-
-html[data-app-theme='light-teal'] body #app .app-shell .billing-page .transaction-item em.is-negative,
-html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-shell .billing-page .transaction-item em.is-negative {
-  color: var(--theme-danger-text) !important;
-}
 
 /* TitleBar has a few intentionally branded status pixels; keep them within
  * the active palette instead of leaking the former teal/purple colors. */
 html[data-app-theme='light-teal'] body #app .app-shell :is(.app-titlebar__brand-mark, .app-titlebar__status-icon) {
   background: var(--theme-accent) !important;
-  color: var(--theme-accent) !important;
+  color: var(--km-brand-text) !important;
 }
 
 html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .app-shell :is(.app-titlebar__brand-mark, .app-titlebar__status-icon) {
   background: var(--theme-accent) !important;
-  color: var(--theme-accent) !important;
+  color: var(--km-brand-text) !important;
 }
 
 /* Final shell precedence: legacy MainLayout rules target these controls with
@@ -1537,30 +1139,6 @@ html[data-app-theme='mono'] body #app .app-shell .ds-sidebar__nav button.ds-side
   -webkit-text-fill-color: inherit !important;
 }
 
-html[data-app-theme='light-teal'] body #app .app-shell .app-sidebar-locale :is(select, .ui-select),
-html[data-app-theme='mono'] body #app .app-shell .app-sidebar-locale :is(select, .ui-select) {
-  background: var(--theme-panel) !important;
-  background-image: none !important;
-  border-color: var(--theme-border) !important;
-  color: var(--theme-text-secondary) !important;
-  -webkit-text-fill-color: var(--theme-text-secondary) !important;
-}
-
-html[data-app-theme='light-teal'] body #app .app-titlebar .app-titlebar__window-controls button,
-html[data-app-theme='mono'] body #app .app-titlebar .app-titlebar__window-controls button {
-  background: var(--theme-panel) !important;
-  border-color: transparent !important;
-  color: var(--theme-text-muted) !important;
-  -webkit-text-fill-color: var(--theme-text-muted) !important;
-}
-
-html[data-app-theme='light-teal'] body #app .app-titlebar .app-titlebar__window-controls button:hover,
-html[data-app-theme='mono'] body #app .app-titlebar .app-titlebar__window-controls button:hover {
-  background: var(--theme-control-hover) !important;
-  color: var(--theme-text) !important;
-  -webkit-text-fill-color: var(--theme-text) !important;
-}
-
 /* Last-pass page overrides must remain after all legacy compatibility rules. */
 html[data-app-theme='light-teal'] body #app .app-shell .models-library-page,
 html[data-app-theme='light-teal'] body #app .app-shell .models-library-page :is(.models-shell, .models-shell__main, .models-layout, .models-detail-panel, .models-panel, .models-hero, .models-catalog-panel, .models-library-card, .models-library-card__body, .models-library-card__media, .models-stat-card, .models-create-section, .models-prompt-preview, .models-upload-panel, .models-empty-state) {
@@ -1580,59 +1158,6 @@ html[data-app-theme='light-teal'] body #app .app-shell .models-library-page :is(
 html[data-app-theme='light-teal'] body #app .app-shell .models-library-page :is(.models-hero__copy h1, .models-library-card__head h3, .models-library-card__title, .models-library-card__desc, .models-library-card__meta, .models-detail-panel h2, .models-detail-panel h3, .models-detail-panel strong, .models-detail-panel label, .models-tab, .models-tab strong, .models-toolbar, .models-pagination) {
   color: var(--theme-text) !important;
   -webkit-text-fill-color: var(--theme-text) !important;
-}
-
-html[data-app-theme='light-teal'] body #app .app-shell .production-create-page,
-html[data-app-theme='light-teal'] body #app .app-shell .production-create-page :is(.production-create-hero, .production-create-card, .production-summary__item) {
-  background: var(--theme-panel) !important;
-  background-image: none !important;
-  border-color: var(--theme-border) !important;
-  color: var(--theme-text) !important;
-  box-shadow: none !important;
-}
-
-html[data-app-theme='light-teal'] body #app .app-shell .production-create-page :is(.production-create-hero__tag, .production-create-hero__copy h1, .production-create-hero__copy p, .production-field span, .production-summary__item span, .production-summary__item strong, .production-feedback) {
-  color: var(--theme-text) !important;
-  -webkit-text-fill-color: var(--theme-text) !important;
-}
-
-html[data-app-theme='light-teal'] body #app .app-shell .production-create-page :is(input, select, textarea) {
-  background: var(--theme-input) !important;
-  border-color: var(--theme-border-control) !important;
-  color: var(--theme-text) !important;
-  -webkit-text-fill-color: var(--theme-text) !important;
-}
-
-html[data-app-theme='light-teal'] body #app .app-shell .tiktok-page.publish-mode .publisher-music-library-button {
-  background: var(--theme-panel) !important;
-  border-color: var(--theme-border-control) !important;
-  color: var(--theme-text) !important;
-  box-shadow: none !important;
-}
-
-html[data-app-theme='light-teal'] body #app .app-shell .tiktok-page.publish-mode .publisher-design-actions button.publisher-music-library-button {
-  background: var(--theme-panel) !important;
-  border-color: var(--theme-border-control) !important;
-  color: var(--theme-text) !important;
-  box-shadow: none !important;
-}
-
-html[data-app-theme='light-teal'] body #app .app-shell .tiktok-page .generation-mode-control__options {
-  background: var(--theme-panel-soft) !important;
-  border-color: var(--theme-border-control) !important;
-  box-shadow: none !important;
-}
-
-html[data-app-theme='light-teal'] body #app .app-shell .tiktok-page .generation-mode-control__options button {
-  color: var(--theme-text-secondary) !important;
-  background: transparent !important;
-  border-color: transparent !important;
-}
-
-html[data-app-theme='light-teal'] body #app .app-shell .tiktok-page .generation-mode-control__options button.active {
-  color: var(--theme-accent-strong) !important;
-  background: var(--theme-control-selected) !important;
-  border-color: var(--theme-accent) !important;
 }
 
 html[data-app-theme='light-teal'] body #app .app-shell .tiktok-page > .live-workspace-head {

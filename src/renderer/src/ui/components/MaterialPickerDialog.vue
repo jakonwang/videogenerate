@@ -237,7 +237,7 @@ function close() {
 .mpd__picked { width: 290px; flex: none; border-left: 1px solid var(--theme-divider); display: flex; flex-direction: column; }
 .mpd__picked-head { height: 64px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; border-bottom: 1px solid var(--theme-divider); }
 .mpd__picked-head strong { font-size: 18px; font-weight: 700; color: var(--theme-text); }
-.mpd__picked-head strong em { font-style: normal; color: var(--theme-accent); }
+.mpd__picked-head strong em { font-style: normal; color: var(--km-brand-text); }
 .mpd__picked-head button { border: 0; background: transparent; color: var(--theme-text-secondary); font-size: 14px; cursor: pointer; }
 .mpd__picked-head button:disabled { opacity: .45; cursor: default; }
 .mpd__picked-list { flex: 1; min-height: 0; overflow-y: auto; padding: 0 20px; }

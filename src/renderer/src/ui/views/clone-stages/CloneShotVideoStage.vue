@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { ut } from '@/lib/uiText'
+
 defineProps<{
   loading: boolean
   currentProjectId: string
@@ -19,18 +21,18 @@ const emit = defineEmits<{
       <article class="stage-panel">
         <div class="panel-head">
           <div>
-            <h3>生成控制</h3>
-            <p>左侧保留触发生成、刷新状态与批量恢复入口。</p>
+            <h3>{{ ut('k_eb9a1a28b92e') }}</h3>
+            <p>{{ ut('k_a7fb16ccf1be') }}</p>
           </div>
         </div>
         <div class="info-list">
-          <div class="info-row"><span>当前状态</span><strong>{{ currentProjectId ? '可生成' : '等待前置步骤' }}</strong></div>
-          <div class="info-row"><span>失败镜头</span><strong>{{ failedCount }} 个</strong></div>
+          <div class="info-row"><span>{{ ut('k_045859e7926b') }}</span><strong>{{ currentProjectId ? ut('k_535b37c05d58') : ut('k_904e8e80103f') }}</strong></div>
+          <div class="info-row"><span>{{ ut('k_d44a7c7de9e8') }}</span><strong>{{ ut('k_671f3b57d59f', [failedCount]) }}</strong></div>
         </div>
         <div class="card-actions">
-          <button class="ghost-button small" type="button" :disabled="loading || !currentProjectId" @click="emit('refresh-remote')">查询结果</button>
+          <button class="ghost-button small" type="button" :disabled="loading || !currentProjectId" @click="emit('refresh-remote')">{{ ut('k_afeb896ef088') }}</button>
           <button class="primary-button small" type="button" :disabled="loading || !currentProjectId" @click="emit('generate-shot-videos')">
-            {{ loading ? '生成中' : '生成分镜视频' }}
+            {{ loading ? ut('k_57c08c730a51') : ut('k_dc9d1f231e98') }}
           </button>
         </div>
       </article>
@@ -38,15 +40,15 @@ const emit = defineEmits<{
       <article class="stage-panel">
         <div class="panel-head">
           <div>
-            <h3>分镜视频工作区</h3>
-            <p>中间仅展示镜头卡流，不混入无关信息。</p>
+            <h3>{{ ut('k_15ee8ee27166') }}</h3>
+            <p>{{ ut('k_3e3ab3743214') }}</p>
           </div>
         </div>
         <div class="shot-grid">
           <div v-for="item in shotOutputs" :key="item.shotId" class="shot-card" :class="{ 'is-error': item.error }">
             <strong>{{ shotLabel(item.shotId) }}</strong>
             <span>{{ item.status }}</span>
-            <small>{{ item.error || '等待云端回写结果' }}</small>
+            <small>{{ item.error || ut('k_a147825d0a2d') }}</small>
           </div>
         </div>
       </article>
@@ -54,14 +56,14 @@ const emit = defineEmits<{
       <article class="stage-panel">
         <div class="panel-head">
           <div>
-            <h3>运行与恢复</h3>
-            <p>固定显示云端状态、调用上下文和失败原因摘要。</p>
+            <h3>{{ ut('k_539dbfbf2ff6') }}</h3>
+            <p>{{ ut('k_2d9ea42b8014') }}</p>
           </div>
         </div>
         <div class="bullet-list">
-          <div class="bullet-item">失败镜头支持单镜查询、单镜重试和后续批量恢复。</div>
-          <div class="bullet-item">不要直接静默重新生成，优先查询原任务结果避免重复扣费。</div>
-          <div class="bullet-item">详细 provider / model / requestCapability 会在壳层状态区回显。</div>
+          <div class="bullet-item">{{ ut('k_8fb4d62e2127') }}</div>
+          <div class="bullet-item">{{ ut('k_1876d78fb165') }}</div>
+          <div class="bullet-item">{{ ut('k_4d949b58d691') }}</div>
         </div>
       </article>
     </section>

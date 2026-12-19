@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { askConfirm } from '@/lib/askUser'
 // 「邀约与消息」→ 邀约组：平台上这个店的定向邀约组（软件建的 + 后台手动建的），看接受情况，批量清理 / 补满 / 改商品 / 续期 / 结束。
 import { computed, onMounted, ref, watch } from 'vue'
 import { AlertTriangle, CalendarClock, ChevronLeft, ChevronRight, CircleX, Eraser, Gauge, Layers, ListPlus, MessageSquare, Package, RefreshCw, Repeat, Search } from 'lucide-vue-next'
@@ -151,7 +152,7 @@ function onStarted(task: OutreachTaskRow) {
 async function quickOp(op: 'end' | 'renew') {
   if (!shop.value || !selectedRows.value.length || busy.value) return
   const count = selectedRows.value.length
-  if (!window.confirm(op === 'end' ? t('creatorHub.outreach.groups.endConfirm', { count }) : t('creatorHub.outreach.groups.renewConfirm', { count, days: 30 }))) return
+  if (!(await askConfirm(op === 'end' ? t('creatorHub.outreach.groups.endConfirm', { count }) : t('creatorHub.outreach.groups.renewConfirm', { count, days: 30 }), { danger: op === 'end' }))) return
   busy.value = true
   try {
     const task = await api.groupsStart({ shopId: shop.value.id, op, scope: scopeOfSelection(), options: op === 'renew' ? { days: 30 } : {}, name: t(`creatorHub.outreach.groups.taskName.${op}`, { count }) })
@@ -285,9 +286,9 @@ async function openVerify() {
         </div>
 
         <div v-if="pages > 1" class="cg-pager">
-          <button class="vg-icon-btn" :disabled="pageNo <= 1" @click="go(pageNo - 1)"><ChevronLeft :size="15" /></button>
+          <button :title="t('uiHint.prev')" :aria-label="t('uiHint.prev')" class="vg-icon-btn" :disabled="pageNo <= 1" @click="go(pageNo - 1)"><ChevronLeft :size="15" /></button>
           <span class="vg-num">{{ pageNo }} / {{ pages }}</span>
-          <button class="vg-icon-btn" :disabled="pageNo >= pages" @click="go(pageNo + 1)"><ChevronRight :size="15" /></button>
+          <button :title="t('uiHint.next')" :aria-label="t('uiHint.next')" class="vg-icon-btn" :disabled="pageNo >= pages" @click="go(pageNo + 1)"><ChevronRight :size="15" /></button>
         </div>
 
         <div v-if="selectedRows.length" class="cg-actbar" data-testid="creator-outreach-groups-actbar">

@@ -264,7 +264,7 @@ export default defineComponent({
 
 /* 页头 */
 .gpf-head { display: flex; align-items: center; gap: 14px; }
-.gpf-head__icon { width: 24px; height: 24px; display: grid; place-items: center; color: var(--km-brand); background: none; }
+.gpf-head__icon { width: 24px; height: 24px; display: grid; place-items: center; color: var(--km-brand-text); background: none; }
 .gpf-head__icon svg { width: 22px; height: 22px; }
 .gpf-head__copy h2 { margin: 0; font-size: 21px; font-weight: 800; color: var(--theme-text); }
 .gpf-head__copy p { margin: 2px 0 0; font-size: 13px; color: var(--theme-text-muted); }
@@ -330,7 +330,7 @@ export default defineComponent({
 .gpf-inherited { color: var(--theme-text-muted); border-bottom: 1px dashed var(--theme-border-control); }
 
 .gpf-store { display: flex; align-items: center; gap: 10px; }
-.gpf-store i { width: 34px; height: 34px; border-radius: 8px; display: grid; place-items: center; flex: none; font-style: normal; font-size: 13px; font-weight: 800; color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); border: 1px solid color-mix(in srgb, var(--c) 32%, transparent); }
+.gpf-store i { width: 34px; height: 34px; border-radius: 8px; display: grid; place-items: center; flex: none; font-style: normal; font-size: 13px; font-weight: 800; color: color-mix(in srgb, var(--c) 45%, var(--theme-text)); background: color-mix(in srgb, var(--c) 14%, transparent); border: 1px solid color-mix(in srgb, var(--c) 32%, transparent); }
 .gpf-store b { display: block; font-size: 14px; }
 .gpf-store small { display: block; font-size: 12px; color: var(--theme-text-muted); }
 

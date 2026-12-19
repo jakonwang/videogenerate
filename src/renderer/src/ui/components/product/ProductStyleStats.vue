@@ -95,9 +95,9 @@ const low = computed(() => data.value && (data.value.risk === 'out' || data.valu
 
 <style scoped>
 .pss { margin-bottom: 14px; }
-.pss-rank { font-size: 12px; color: var(--vg-accent); }
+.pss-rank { font-size: 12px; color: var(--km-brand-text); }
 .pss-link { margin-left: auto; color: var(--theme-text-secondary); font-size: 13px; }
-.pss-link:hover { color: var(--vg-accent); }
+.pss-link:hover { color: var(--km-brand-text); }
 .pss-link + .pss-rank { margin-left: 14px; }
 .pss-empty { margin: 4px 0; font-size: 12px; color: var(--theme-text-muted); }
 .pss-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }

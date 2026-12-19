@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { askConfirm } from '@/lib/askUser'
 // 「选达人」：三个来源一键切换——达人广场（平台实时）｜我的达人（和本店有过往来的）｜达人库（自己存的名单、导入的）
 import { computed, ref, watch } from 'vue'
 import { ClipboardPaste, Database, Globe, List, Pencil, Plus, Star, Trash2, UserRoundCheck } from 'lucide-vue-next'
@@ -95,7 +96,7 @@ async function renameList(id: string) {
   try { await api.renameList({ id, name }); await loadLists() } catch (err) { emit('notify', creatorHubError(err, t), 'error') }
 }
 async function removeList(item: CreatorHubListSummary) {
-  if (!window.confirm(t('creatorHub.find.lists.removeConfirm', { name: item.name }))) return
+  if (!(await askConfirm(t('creatorHub.find.lists.removeConfirm', { name: item.name }), { danger: true }))) return
   try { await api.removeList(item.id); await loadLists(); emit('reloadPool') } catch (err) { emit('notify', creatorHubError(err, t), 'error') }
 }
 async function addToList(payload: { listId?: string; newListName?: string }) {

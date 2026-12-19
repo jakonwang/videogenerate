@@ -42,7 +42,7 @@ const title = computed(() => (props.effect.state === 'ready' ? k(`verdict.${prop
 <style scoped>
 .ief { display: flex; flex: 1; flex-direction: column; gap: 8px; min-width: 0; max-width: 640px; font-size: 13px; }
 .ief > b { font-weight: 600; }
-.ief > b.is-up { color: var(--theme-accent); }
+.ief > b.is-up { color: var(--km-brand-text); }
 .ief > b.is-down { color: var(--theme-danger-text); }
 .ief small { color: var(--theme-text-muted); font-size: 13px; line-height: 1.6; }
 .ief__bar { display: block; max-width: 420px; height: 5px; overflow: hidden; border-radius: 8px; background: var(--theme-control-hover); }

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ut } from '@/lib/uiText'
 import { computed, ref, watch } from "vue";
 import { Check, Languages, LoaderCircle, X } from "lucide-vue-next";
 import { LOCALIZE_LANGUAGES, LOCALIZE_LANGUAGE_CODES, type LocalizeLanguage } from "../../../../../shared/localize";
@@ -26,7 +27,7 @@ function toggle(code: LocalizeLanguage) {
 const total = computed(() => props.taskIds.length * picked.value.length);
 
 async function confirm() {
-  if (!picked.value.length) { error.value = "请至少选一种语言"; return; }
+  if (!picked.value.length) { error.value = ut('k_7ea6b14a7e31'); return; }
   busy.value = true;
   error.value = "";
   try {
@@ -54,16 +55,16 @@ async function confirm() {
         <div class="vg-dialog__title">
           <span class="vg-dialog__title-icon"><Languages :size="20" /></span>
           <div>
-            <h2 id="pld-title">出其他语言版</h2>
-            <p>已选 <b>{{ taskIds.length }}</b> 个视频：AI 按当地说法重写配音和字幕，标题、描述也一起换</p>
+            <h2 id="pld-title">{{ ut('k_d03e619f791e') }}</h2>
+            <p>{{ ut('k_f24ddc2bef8f') }} <b>{{ taskIds.length }}</b> {{ ut('k_b925787d5bcd') }}</p>
           </div>
         </div>
-        <button type="button" class="vg-icon-btn" aria-label="关闭" @click="emit('close')"><X :size="18" /></button>
+        <button type="button" class="vg-icon-btn" :aria-label="ut('k_6c14bd7f6f9e')" @click="emit('close')"><X :size="18" /></button>
       </header>
 
       <div class="vg-dialog__body pld__body">
         <section class="pld__section">
-          <h3>1. 选语言</h3>
+          <h3>{{ ut('k_ac7ac35c24a2') }}</h3>
           <div class="pld__langs">
             <button
               v-for="code in LOCALIZE_LANGUAGE_CODES"
@@ -81,38 +82,37 @@ async function confirm() {
         </section>
 
         <section class="pld__section">
-          <h3>2. 配音</h3>
+          <h3>{{ ut('k_327a163f0f20') }}</h3>
           <div class="pld__seg" role="radiogroup">
-            <button type="button" :class="{ 'is-on': voice === 'female' }" @click="voice = 'female'">女声</button>
-            <button type="button" :class="{ 'is-on': voice === 'male' }" @click="voice = 'male'">男声</button>
+            <button type="button" :class="{ 'is-on': voice === 'female' }" @click="voice = 'female'">{{ ut('k_0df730279650') }}</button>
+            <button type="button" :class="{ 'is-on': voice === 'male' }" @click="voice = 'male'">{{ ut('k_3c689400b438') }}</button>
           </div>
         </section>
 
-        <button type="button" class="vg-link vg-link--muted pld__adv" @click="showAdvanced = !showAdvanced">{{ showAdvanced ? "收起高级设置" : "高级设置：原声、原字幕" }}</button>
+        <button type="button" class="vg-link vg-link--muted pld__adv" @click="showAdvanced = !showAdvanced">{{ showAdvanced ? ut('k_3d70d528e945') : ut('k_28d4b8c4d3e6') }}</button>
         <div v-if="showAdvanced" class="pld__adv-body">
           <div class="pld__row">
-            <span>原来的声音</span>
+            <span>{{ ut('k_42023f0a22b7') }}</span>
             <div class="pld__seg" role="radiogroup">
-              <button type="button" :class="{ 'is-on': originalAudio === 'duck' }" @click="originalAudio = 'duck'">压低当背景</button>
-              <button type="button" :class="{ 'is-on': originalAudio === 'mute' }" @click="originalAudio = 'mute'">完全去掉</button>
+              <button type="button" :class="{ 'is-on': originalAudio === 'duck' }" @click="originalAudio = 'duck'">{{ ut('k_96a450a71f30') }}</button>
+              <button type="button" :class="{ 'is-on': originalAudio === 'mute' }" @click="originalAudio = 'mute'">{{ ut('k_b888c6743150') }}</button>
             </div>
           </div>
-          <label class="pld__check-line"><input v-model="coverOldSubtitles" type="checkbox" />模糊掉画面底部的原字幕（原片烧了中文字幕时建议打开）</label>
+          <label class="pld__check-line"><input v-model="coverOldSubtitles" type="checkbox" />{{ ut('k_3e342f1d76ca') }}</label>
         </div>
 
         <p class="vg-muted pld__hint">
-          将生成 <b>{{ total }}</b> 条外语版草稿，在后台逐条处理，每条约 1 分钟。外语版一般发到当地的号，账号和商品要重新选。
-          原片没人说话时只翻译标题和描述。
+          {{ ut('k_0d82d6e3079b') }} <b>{{ total }}</b> {{ ut('k_bb8f2d217378') }}
         </p>
         <p v-if="error" class="vg-notice vg-notice--danger">{{ error }}</p>
       </div>
 
       <footer class="vg-dialog__foot">
-        <span class="vg-muted">已选 {{ picked.length }} 种语言</span>
+        <span class="vg-muted">{{ ut('k_bd04165ec268', [picked.length]) }}</span>
         <div class="vg-dialog__foot-actions">
-          <button type="button" class="vg-btn" @click="emit('close')">取消</button>
+          <button type="button" class="vg-btn" @click="emit('close')">{{ ut('k_4d0b4688c787') }}</button>
           <button type="button" class="vg-btn vg-btn--primary" :disabled="busy || !picked.length" data-testid="localize-confirm" @click="confirm">
-            <LoaderCircle v-if="busy" :size="14" class="vg-spin" />开始生成
+            <LoaderCircle v-if="busy" :size="14" class="vg-spin" />{{ ut('k_6793e8ac6643') }}
           </button>
         </div>
       </footer>
@@ -128,7 +128,7 @@ async function confirm() {
 .pld__langs { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 6px; }
 .pld__lang { display: flex; align-items: center; gap: 8px; padding: 9px 10px; border: 1px solid var(--theme-border); border-radius: var(--vg-radius-sm); background: var(--theme-panel-soft); color: var(--theme-text); font-size: 13px; font-weight: 600; cursor: pointer; }
 .pld__lang.is-on { border-color: var(--vg-accent-line); background: var(--vg-accent-soft); }
-.pld__check { width: 16px; height: 16px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--theme-border-control); border-radius: 4px; color: var(--vg-accent); }
+.pld__check { width: 16px; height: 16px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--theme-border-control); border-radius: 4px; color: var(--km-brand-text); }
 .pld__seg { display: inline-flex; padding: 2px; border: 1px solid var(--theme-border); border-radius: var(--vg-radius-sm); background: var(--theme-panel-soft); align-self: flex-start; }
 .pld__seg button { padding: 5px 14px; border: 0; border-radius: calc(var(--vg-radius-sm) - 2px); background: transparent; color: var(--theme-text-muted); font-size: 13px; cursor: pointer; }
 .pld__seg button.is-on { background: var(--vg-accent-soft); color: var(--theme-text); font-weight: 600; }

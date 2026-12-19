@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ut } from '@/lib/uiText'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { CheckCircle2, Copy, Loader2, RefreshCw, ShieldAlert, ShieldCheck, Smartphone, X } from 'lucide-vue-next'
 import type { ProductResearchFirewall, ProductResearchPairing } from '../../../../../shared/productResearch'
@@ -100,60 +101,60 @@ onBeforeUnmount(stopWatch)
           <div class="prd-dialog__title">
             <span class="prd-dialog__title-icon"><Smartphone :size="20" /></span>
             <div>
-              <h2>连接采集手机</h2>
-              <p>手机和电脑连同一个 WiFi，打开 KLIPMILL 手机 App，进入「选品 → 连接电脑」扫描下方二维码。只需配对一次，以后打开 App 会自动连上。</p>
+              <h2>{{ ut('k_31307ff4cf37') }}</h2>
+              <p>{{ ut('k_971b5bf3ca22') }}</p>
             </div>
           </div>
-          <button class="prd-icon-btn" aria-label="关闭" @click="emit('close')"><X :size="16" /></button>
+          <button class="prd-icon-btn" :aria-label="ut('k_6c14bd7f6f9e')" @click="emit('close')"><X :size="16" /></button>
         </div>
         <div v-if="firewall?.supported && !firewall.allowed" class="pair-firewall">
           <ShieldAlert :size="16" />
-          <span>电脑防火墙还没放行手机连接，手机可能连不上。</span>
+          <span>{{ ut('k_a08ac66267b1') }}</span>
           <button class="prd-btn prd-btn--primary prd-btn--sm" :disabled="firewallBusy" @click="allowFirewall">
-            <Loader2 v-if="firewallBusy" :size="13" class="prd-spin" />一键放行
+            <Loader2 v-if="firewallBusy" :size="13" class="prd-spin" />{{ ut('k_dbba3920f1ab') }}
           </button>
         </div>
-        <div v-else-if="firewall?.supported && firewall.allowed" class="pair-firewall pair-firewall--ok"><ShieldCheck :size="16" /><span>防火墙已放行手机连接</span></div>
+        <div v-else-if="firewall?.supported && firewall.allowed" class="pair-firewall pair-firewall--ok"><ShieldCheck :size="16" /><span>{{ ut('k_d4b5c47f9a24') }}</span></div>
         <div class="prd-dialog__body pair-body">
           <div class="pair-qr">
-            <div v-if="loading" class="pair-qr__state"><Loader2 :size="26" class="prd-spin" /><span>正在生成二维码…</span></div>
-            <div v-else-if="error" class="pair-qr__state pair-qr__state--error"><span>{{ error }}</span><button class="prd-btn prd-btn--sm" @click="generate"><RefreshCw :size="13" />重试</button></div>
-            <div v-else-if="pairedName" class="pair-qr__state pair-qr__state--ok"><CheckCircle2 :size="40" /><b>配对成功</b><span>{{ pairedName }} 已连接</span></div>
+            <div v-if="loading" class="pair-qr__state"><Loader2 :size="26" class="prd-spin" /><span>{{ ut('k_47dd64d5a5b8') }}</span></div>
+            <div v-else-if="error" class="pair-qr__state pair-qr__state--error"><span>{{ error }}</span><button class="prd-btn prd-btn--sm" @click="generate"><RefreshCw :size="13" />{{ ut('k_e2d53a6d3a6a') }}</button></div>
+            <div v-else-if="pairedName" class="pair-qr__state pair-qr__state--ok"><CheckCircle2 :size="40" /><b>{{ ut('k_a679fa3cc1ec') }}</b><span>{{ ut('k_8615a7f618f5', [pairedName]) }}</span></div>
             <template v-else-if="pairing">
-              <img :src="pairing.qrDataUrl" alt="配对二维码" :class="{ 'is-expired': expired }" />
-              <div v-if="expired" class="pair-qr__mask"><span>二维码已过期</span><button class="prd-btn prd-btn--primary prd-btn--sm" @click="generate"><RefreshCw :size="13" />重新生成</button></div>
+              <img :src="pairing.qrDataUrl" :alt="ut('k_8263f2b31738')" :class="{ 'is-expired': expired }" />
+              <div v-if="expired" class="pair-qr__mask"><span>{{ ut('k_04526576449f') }}</span><button class="prd-btn prd-btn--primary prd-btn--sm" @click="generate"><RefreshCw :size="13" />{{ ut('k_2e19057052a3') }}</button></div>
             </template>
           </div>
           <div class="pair-info">
             <div class="pair-row">
-              <span>配对码</span>
+              <span>{{ ut('k_e0cfbc3972e0') }}</span>
               <b class="pair-code">{{ pairing?.pairingCode || '------' }}</b>
-              <button v-if="pairing" class="prd-icon-btn" title="复制配对码" @click="copy(pairing.pairingCode)"><Copy :size="13" /></button>
+              <button v-if="pairing" class="prd-icon-btn" :title="ut('k_7f53698e0bf3')" @click="copy(pairing.pairingCode)"><Copy :size="13" /></button>
             </div>
             <div class="pair-row">
-              <span>服务地址</span>
+              <span>{{ ut('k_86e118291ed4') }}</span>
               <code>{{ pairing?.endpoint || '-' }}</code>
-              <button v-if="pairing" class="prd-icon-btn" title="复制服务地址" @click="copy(pairing.endpoint)"><Copy :size="13" /></button>
+              <button v-if="pairing" class="prd-icon-btn" :title="ut('k_3211e688d3b2')" @click="copy(pairing.endpoint)"><Copy :size="13" /></button>
             </div>
             <div v-if="otherEndpoints.length" class="pair-row pair-row--sub">
-              <span>备用地址</span>
-              <small>{{ otherEndpoints.join('、') }}（扫码时手机会自动挨个尝试）</small>
+              <span>{{ ut('k_9e7023672282') }}</span>
+              <small>{{ ut('k_6f58f093864c', [otherEndpoints.join('、')]) }}</small>
             </div>
             <div class="pair-row">
-              <span>有效期</span>
-              <span :class="expired ? 'prd-num-red' : 'prd-num-green'">{{ pairing ? (expired ? '已过期' : remainingText) : '-' }}</span>
+              <span>{{ ut('k_222460c095e3') }}</span>
+              <span :class="expired ? 'prd-num-red' : 'prd-num-green'">{{ pairing ? (expired ? ut('k_1354374f768e') : remainingText) : '-' }}</span>
             </div>
             <ol class="pair-steps">
-              <li>手机打开 KLIPMILL App，进入「选品 → 连接电脑」，按提示开启无障碍服务。</li>
-              <li>点击「扫描电脑二维码」扫描左侧二维码；无法扫码时点「手动输入配对码」填写服务地址和配对码。</li>
-              <li>配对成功后此窗口会自动关闭。之后电脑换了 IP，手机也会自动重新找到电脑，不用再扫码。</li>
+              <li>{{ ut('k_e25142e72a35') }}</li>
+              <li>{{ ut('k_8364e1e4e5d5') }}</li>
+              <li>{{ ut('k_878c73dfde08') }}</li>
             </ol>
-            <div v-if="!pairedName && pairing && !expired" class="pair-waiting"><Loader2 :size="13" class="prd-spin" />等待手机扫码…</div>
+            <div v-if="!pairedName && pairing && !expired" class="pair-waiting"><Loader2 :size="13" class="prd-spin" />{{ ut('k_865809d354c2') }}</div>
           </div>
         </div>
         <div class="prd-dialog__foot">
-          <span class="prd-dialog__tip">扫码后一直连不上：确认手机没开「移动数据优先」、电脑没开 VPN 全局模式，再点上方「一键放行」。</span>
-          <div class="prd-dialog__foot-actions"><button class="prd-btn prd-btn--outline" @click="emit('close')">关闭</button></div>
+          <span class="prd-dialog__tip">{{ ut('k_8bc8f02e2d9e') }}</span>
+          <div class="prd-dialog__foot-actions"><button class="prd-btn prd-btn--outline" @click="emit('close')">{{ ut('k_6c14bd7f6f9e') }}</button></div>
         </div>
       </div>
     </div>
@@ -174,12 +175,12 @@ onBeforeUnmount(stopWatch)
 .pair-row { display: flex; align-items: center; gap: 10px; }
 .pair-row > span:first-child { width: 60px; color: var(--theme-text-muted); font-size: 12px; flex-shrink: 0; }
 .pair-row code { font-size: 12px; padding: 4px 8px; border-radius: 6px; background: var(--theme-panel-soft); border: 1px solid var(--theme-border); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pair-code { font-size: 22px; letter-spacing: 4px; color: var(--theme-accent); font-variant-numeric: tabular-nums; }
+.pair-code { font-size: 22px; letter-spacing: 4px; color: var(--km-brand-text); font-variant-numeric: tabular-nums; }
 .pair-steps { margin: 4px 0 0; padding-left: 18px; color: var(--theme-text-secondary); font-size: 12px; line-height: 1.7; }
 .pair-row--sub small { color: var(--theme-text-muted); font-size: 12px; line-height: 1.5; }
 .pair-firewall { display: flex; align-items: center; gap: 8px; margin: 0 20px; padding: 8px 12px; border-radius: 8px; background: #fff7ed; color: #9a3412; font-size: 12px; }
 .pair-firewall span { flex: 1; }
 .pair-firewall--ok { background: #ecfdf5; color: #047857; }
-.pair-waiting { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--theme-accent); }
+.pair-waiting { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--km-brand-text); }
 @media (max-width: 620px) { .pair-body { flex-direction: column; align-items: center; } }
 </style>

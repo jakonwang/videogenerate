@@ -27,7 +27,6 @@ export default defineComponent({
     >
       <header>
         <div>
-          <span class="gmv-drawer__eyebrow">GMV MAX CONTROL</span>
           <h2>
             {{
               drawer.kind === "campaign"
@@ -461,7 +460,7 @@ export default defineComponent({
                       }}
                     </td>
                     <td>
-                      <button
+                      <button :title="t('uiHint.edit')" :aria-label="t('uiHint.edit')"
                         class="gmv-icon-button"
                         @click="openProductInsight(item)"
                       >

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ut } from '@/lib/uiText'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import {
@@ -246,21 +247,21 @@ async function submitForm(value: SchemeFormValue, asDraft: boolean) {
     if (formMode.value === 'edit') {
       await window.api.productResearch.updateScheme(editingId.value, { name: value.name, need: value.need, market: value.market, note: value.note })
       formOpen.value = false
-      notify('方案已更新', 'success')
+      notify(ut('k_bdeab66b6672'), 'success')
       await loadSchemes()
       return
     }
     const scheme = await window.api.productResearch.createScheme({ name: value.name, need: value.need, market: value.market, keywords: value.keywords, note: value.note || undefined })
     formOpen.value = false
     if (asDraft) {
-      notify('草稿已保存', 'success')
+      notify(ut('k_9d84cfe84d8b'), 'success')
       await loadSchemes()
     } else {
       await window.api.productResearch.updateScheme(scheme.id, { status: 'active' })
       openScheme(scheme.id)
     }
   } catch (error) {
-    notify(`保存失败：${errorText(error)}`, 'error')
+    notify(ut('k_1a1cb2ffaaae', [errorText(error)]), 'error')
   } finally {
     formBusy.value = false
   }
@@ -284,10 +285,10 @@ async function copyScheme(scheme: ProductResearchScheme) {
       keywords: (state?.keywords || []).map((item) => item.value),
       note: scheme.note,
     })
-    notify('已复制方案（含搜索词，不含采集数据）', 'success')
+    notify(ut('k_c3300a6c85e0'), 'success')
     await loadSchemes()
   } catch (error) {
-    notify(`复制失败：${errorText(error)}`, 'error')
+    notify(ut('k_7711cf7714ad', [errorText(error)]), 'error')
   }
 }
 
@@ -295,7 +296,7 @@ async function setStatus(ids: string[], status: ProductResearchScheme['status'])
   menuFor.value = ''
   try {
     await Promise.all(ids.map((id) => window.api.productResearch.updateScheme(id, { status })))
-    notify(status === 'completed' ? `已归档 ${ids.length} 个方案` : '状态已更新', 'success')
+    notify(status === 'completed' ? ut('k_2574924d4ba3', [ids.length]) : ut('k_fd9803a81fd7'), 'success')
     await loadSchemes()
   } catch (error) {
     notify(errorText(error), 'error')
@@ -307,13 +308,13 @@ function askDelete(ids: string[]) {
   if (!ids.length) return
   const name = ids.length === 1 ? `「${schemes.value.find((item) => item.id === ids[0])?.name || ''}」` : `选中的 ${ids.length} 个方案`
   confirmState.value = {
-    title: '删除选品方案',
-    message: `确定删除${name}吗？方案内的搜索词、采集任务、商品图片与测试记录将一并删除，且无法恢复。`,
+    title: ut('k_68e7fb58bcfd'),
+    message: ut('k_e0aef272e0b6', [name]),
     confirmText: '确认删除',
     action: async () => {
       await Promise.all(ids.map((id) => window.api.productResearch.deleteScheme(id)))
       selected.value = selected.value.filter((id) => !ids.includes(id))
-      notify(`已删除 ${ids.length} 个方案`, 'success')
+      notify(ut('k_bfe4ddd85c24', [ids.length]), 'success')
       await loadSchemes()
     },
   }
@@ -339,10 +340,10 @@ async function cancelTask(task: ProductResearchTask) {
 async function retryTask(task: ProductResearchTask) {
   try {
     await window.api.productResearch.createTask({ keyword: task.keyword, schemeId: task.schemeId, sort: task.sort, targetCount: task.targetCount })
-    notify(`已重新提交「${task.keyword}」`, 'success')
+    notify(ut('k_1a236a66f56a', [task.keyword]), 'success')
     await loadSnapshot()
   } catch (error) {
-    notify(/No paired phone/i.test(errorText(error)) ? '没有在线的采集手机，请先连接手机' : errorText(error), 'error')
+    notify(/No paired phone/i.test(errorText(error)) ? ut('k_6cb6673fa402') : errorText(error), 'error')
   }
 }
 async function removeTask(task: ProductResearchTask) {
@@ -382,11 +383,11 @@ const analytics = computed(() => {
 
 const funnel = computed(() => {
   const steps = [
-    { label: '已采集商品', value: analytics.value.collected },
-    { label: '候选商品', value: analytics.value.candidates },
-    { label: '确定保留', value: analytics.value.kept },
-    { label: '直播测试', value: analytics.value.tested },
-    { label: '爆款商品', value: analytics.value.winners },
+    { label: ut('k_3ec641be0e5b'), value: analytics.value.collected },
+    { label: ut('k_2c633c6f9d9b'), value: analytics.value.candidates },
+    { label: ut('k_d3cca35bdf6e'), value: analytics.value.kept },
+    { label: ut('k_14438a30145f'), value: analytics.value.tested },
+    { label: ut('k_89837cddd9c2'), value: analytics.value.winners },
   ]
   const max = Math.max(1, steps[0].value)
   return steps.map((step) => ({ ...step, width: Math.max(4, (step.value / max) * 100) }))
@@ -427,95 +428,95 @@ onBeforeUnmount(() => {
       <span class="vg-page-head__icon"><ShoppingCart :size="20" /></span>
       <div class="vg-page-head__text">
         <h1>{{ $t('ai.pages.productResearch') }}</h1>
-        <p>看对手 → 找货 → 定品：从竞店里找方向，按爆款挑货源，最后出选品方案。</p>
+        <p>{{ ut('k_9bb5475e7b6c') }}</p>
       </div>
     </header>
 
     <!-- 菜单：按选品流程分三组（看对手 → 找货 → 定品） -->
-    <nav class="pr-flow" role="tablist" aria-label="选品中心">
+    <nav class="pr-flow" role="tablist" :aria-label="ut('k_130f427e447c')">
       <div class="pr-flow__grp">
-        <span class="pr-flow__lb"><b>01</b>看对手</span>
-        <button v-if="hasBattle" class="pr-flow__tab" :class="{ 'is-active': tab === 'battle' }" role="tab" :aria-selected="tab === 'battle'" data-testid="pr-tab-battle" @click="tab = 'battle'"><Swords :size="16" />竞店拆解<span class="pr-flow__new">新</span></button>
-        <button class="pr-flow__tab" :class="{ 'is-active': tab === 'radar' }" role="tab" :aria-selected="tab === 'radar'" data-testid="pr-tab-radar" @click="tab = 'radar'"><Radar :size="16" />对手监控</button>
+        <span class="pr-flow__lb"><b>01</b>{{ ut('k_32f3ba25e172') }}</span>
+        <button v-if="hasBattle" class="pr-flow__tab" :class="{ 'is-active': tab === 'battle' }" role="tab" :aria-selected="tab === 'battle'" data-testid="pr-tab-battle" @click="tab = 'battle'"><Swords :size="16" />{{ ut('k_a3ea9fde49b2') }}<span class="pr-flow__new">{{ ut('k_7b8a6bebd307') }}</span></button>
+        <button class="pr-flow__tab" :class="{ 'is-active': tab === 'radar' }" role="tab" :aria-selected="tab === 'radar'" data-testid="pr-tab-radar" @click="tab = 'radar'"><Radar :size="16" />{{ ut('k_f4cbab8e54e2') }}</button>
       </div>
       <ChevronRight class="pr-flow__arrow" :size="15" />
       <div class="pr-flow__grp">
-        <span class="pr-flow__lb"><b>02</b>找货</span>
-        <button v-if="hasSourcing" class="pr-flow__tab" :class="{ 'is-active': tab === 'sourcing' }" role="tab" :aria-selected="tab === 'sourcing'" data-testid="pr-tab-sourcing" @click="tab = 'sourcing'"><Sparkles :size="16" />爆款找货<span class="pr-flow__new">新</span></button>
+        <span class="pr-flow__lb"><b>02</b>{{ ut('k_70118c770363') }}</span>
+        <button v-if="hasSourcing" class="pr-flow__tab" :class="{ 'is-active': tab === 'sourcing' }" role="tab" :aria-selected="tab === 'sourcing'" data-testid="pr-tab-sourcing" @click="tab = 'sourcing'"><Sparkles :size="16" />{{ ut('k_a68e48414e7d') }}<span class="pr-flow__new">{{ ut('k_7b8a6bebd307') }}</span></button>
         <button class="pr-flow__tab" :class="{ 'is-active': tab === 'tasks' }" role="tab" :aria-selected="tab === 'tasks'" data-testid="pr-tab-tasks" @click="tab = 'tasks'">
-          <Smartphone :size="16" />手机采集<span v-if="activeTasks" class="pr-flow__run" :title="`${activeTasks} 个任务在跑`">{{ activeTasks }}</span>
+          <Smartphone :size="16" />{{ ut('k_3a46bc1cece0') }}<span v-if="activeTasks" class="pr-flow__run" :title="ut('k_8ef2ddaa2587', [activeTasks])">{{ activeTasks }}</span>
         </button>
       </div>
       <ChevronRight class="pr-flow__arrow" :size="15" />
       <div class="pr-flow__grp">
-        <span class="pr-flow__lb"><b>03</b>定品</span>
-        <button class="pr-flow__tab" :class="{ 'is-active': tab === 'schemes' }" role="tab" :aria-selected="tab === 'schemes'" data-testid="pr-tab-schemes" @click="tab = 'schemes'"><List :size="16" />选品方案<span v-if="schemes.length" class="pr-flow__count">{{ schemes.length }}</span></button>
-        <button class="pr-flow__tab" :class="{ 'is-active': tab === 'analytics' }" role="tab" :aria-selected="tab === 'analytics'" data-testid="pr-tab-analytics" @click="tab = 'analytics'"><BarChart3 :size="16" />选品复盘</button>
+        <span class="pr-flow__lb"><b>03</b>{{ ut('k_07df932dfb8c') }}</span>
+        <button class="pr-flow__tab" :class="{ 'is-active': tab === 'schemes' }" role="tab" :aria-selected="tab === 'schemes'" data-testid="pr-tab-schemes" @click="tab = 'schemes'"><List :size="16" />{{ ut('k_cb854d375b1e') }}<span v-if="schemes.length" class="pr-flow__count">{{ schemes.length }}</span></button>
+        <button class="pr-flow__tab" :class="{ 'is-active': tab === 'analytics' }" role="tab" :aria-selected="tab === 'analytics'" data-testid="pr-tab-analytics" @click="tab = 'analytics'"><BarChart3 :size="16" />{{ ut('k_a170180e6061') }}</button>
       </div>
     </nav>
 
     <!-- ===== 方案列表 ===== -->
     <template v-if="tab === 'schemes'">
       <section class="sp-card">
-        <PrPageHead :icon="List" title="选品方案" desc="把候选款定下来并测试" tone="amber">
+        <PrPageHead :icon="List" :title="ut('k_cb854d375b1e')" :desc="ut('k_f0991806fc35')" tone="amber">
           <div v-if="schemes.length" class="pr-facts" data-testid="pr-summary">
-            <span>已采集<b>{{ formatNumber(schemeSummary.results) }}</b>款</span>
-            <span>候选<b>{{ formatNumber(schemeSummary.candidates) }}</b>款{{ schemeSummary.rate ? `（${schemeSummary.rate}）` : '' }}</span>
-            <span>已出爆款<b>{{ schemeSummary.hits }}</b>个方案</span>
+            <span>{{ ut('k_2e7801908294') }}<b>{{ formatNumber(schemeSummary.results) }}</b>{{ ut('k_c97aed09bc45') }}</span>
+            <span>{{ ut('k_0461e4db1948') }}<b>{{ formatNumber(schemeSummary.candidates) }}</b>{{ ut('k_a88073785452', [schemeSummary.rate ? `（${schemeSummary.rate}）` : '']) }}</span>
+            <span>{{ ut('k_eb989fd29ea7') }}<b>{{ schemeSummary.hits }}</b>{{ ut('k_b0e1eeace83d') }}</span>
           </div>
-          <button class="prd-btn prd-btn--primary" @click="openCreate"><Plus :size="15" />新建方案</button>
+          <button class="prd-btn prd-btn--primary" @click="openCreate"><Plus :size="15" />{{ ut('k_3fee6d214cab') }}</button>
         </PrPageHead>
         <div v-if="selected.length" class="spr-tools">
-          <span class="sp-muted">已勾选 {{ selected.length }} 个方案</span>
+          <span class="sp-muted">{{ ut('k_a87d8657d97f', [selected.length]) }}</span>
           <div class="sp-bar__r">
-            <button class="prd-btn prd-btn--outline prd-btn--sm" @click="setStatus(selected, 'completed')"><Archive :size="13" />批量归档</button>
-            <button class="prd-btn prd-btn--danger prd-btn--sm" @click="askDelete(selected)"><Trash2 :size="13" />批量删除</button>
-            <button class="prd-btn prd-btn--outline prd-btn--sm" @click="selected = []"><X :size="13" />取消勾选</button>
+            <button class="prd-btn prd-btn--outline prd-btn--sm" @click="setStatus(selected, 'completed')"><Archive :size="13" />{{ ut('k_eac24b0e7b12') }}</button>
+            <button class="prd-btn prd-btn--danger prd-btn--sm" @click="askDelete(selected)"><Trash2 :size="13" />{{ ut('k_362aedce377d') }}</button>
+            <button class="prd-btn prd-btn--outline prd-btn--sm" @click="selected = []"><X :size="13" />{{ ut('k_2e9d3f1a84a5') }}</button>
           </div>
         </div>
         <div v-else-if="schemes.length" class="spr-tools">
-          <button class="sp-chip" :class="{ 'is-on': filters.status === 'all' }" @click="filters.status = 'all'">全部 {{ schemes.length }}</button>
+          <button class="sp-chip" :class="{ 'is-on': filters.status === 'all' }" @click="filters.status = 'all'">{{ ut('k_fc009286438c', [schemes.length]) }}</button>
           <template v-for="option in SCHEME_STATUS_OPTIONS" :key="option.value">
             <button v-if="statusCount(option.value) || filters.status === option.value" class="sp-chip" :class="{ 'is-on': filters.status === option.value }" @click="filters.status = option.value">{{ option.label }} {{ statusCount(option.value) }}</button>
           </template>
           <div class="sp-bar__r">
-            <label class="prd-search"><Search :size="14" /><input v-model="filters.q" class="prd-input prd-input--sm spr-search" placeholder="搜方案名称、客户需求" aria-label="搜索选品方案" /></label>
-            <select v-model="filters.market" class="prd-select prd-select--sm" aria-label="按市场筛选">
-              <option value="all">全部市场</option>
+            <label class="prd-search"><Search :size="14" /><input v-model="filters.q" class="prd-input prd-input--sm spr-search" :placeholder="ut('k_ddaa91772b4d')" :aria-label="ut('k_773a568f324f')" /></label>
+            <select v-model="filters.market" class="prd-select prd-select--sm" :aria-label="ut('k_54b807993c18')">
+              <option value="all">{{ ut('k_83439217aeba') }}</option>
               <option v-for="option in MARKET_OPTIONS" :key="option.value" :value="option.value">{{ option.flag }} {{ option.label }}</option>
             </select>
-            <select v-model="filters.stage" class="prd-select prd-select--sm" aria-label="按阶段筛选">
-              <option value="all">全部阶段</option>
+            <select v-model="filters.stage" class="prd-select prd-select--sm" :aria-label="ut('k_9c29773c78da')">
+              <option value="all">{{ ut('k_7be5dfee1a2c') }}</option>
               <option v-for="(step, index) in SOP_STEPS" :key="step.name" :value="String(index + 1)">{{ index + 1 }} {{ step.name }}</option>
             </select>
-            <select v-model="filters.time" class="prd-select prd-select--sm" aria-label="按创建时间筛选">
-              <option value="all">不限时间</option>
-              <option value="today">今天</option>
-              <option value="7d">近 7 天</option>
-              <option value="30d">近 30 天</option>
+            <select v-model="filters.time" class="prd-select prd-select--sm" :aria-label="ut('k_3316256ca51a')">
+              <option value="all">{{ ut('k_701ff4685ddb') }}</option>
+              <option value="today">{{ ut('k_17e83cc25e22') }}</option>
+              <option value="7d">{{ ut('k_f297b996dedc') }}</option>
+              <option value="30d">{{ ut('k_00a0a58be6ba') }}</option>
             </select>
-            <button class="prd-btn prd-btn--outline prd-btn--sm" @click="refreshAll"><RefreshCw :size="13" />刷新</button>
+            <button class="prd-btn prd-btn--outline prd-btn--sm" @click="refreshAll"><RefreshCw :size="13" />{{ ut('k_38108eaa1d32') }}</button>
           </div>
         </div>
 
-        <div v-if="loading" class="prd-empty"><Loader2 :size="24" class="prd-spin" /><p>正在加载方案…</p></div>
+        <div v-if="loading" class="prd-empty"><Loader2 :size="24" class="prd-spin" /><p>{{ ut('k_f3966f5ff948') }}</p></div>
         <div v-else-if="loadError" class="prd-empty">
-          <h3>方案加载失败</h3><p>{{ loadError }}</p>
-          <button class="prd-btn prd-btn--sm" @click="refreshAll"><RefreshCw :size="13" />重新加载</button>
+          <h3>{{ ut('k_cdf70d687da6') }}</h3><p>{{ loadError }}</p>
+          <button class="prd-btn prd-btn--sm" @click="refreshAll"><RefreshCw :size="13" />{{ ut('k_5982c44c18df') }}</button>
         </div>
         <template v-else-if="filteredSchemes.length">
           <div class="pr-table-scroll">
             <table class="prd-table pr-table">
               <thead>
                 <tr>
-                  <th class="chk"><input type="checkbox" :checked="pageAllSelected" aria-label="全选本页" @change="togglePageSelection" /></th>
-                  <th><span class="prd-th-sort" :class="{ 'is-active': sort.key === 'name' }" @click="toggleSort('name')">方案<ArrowDownUp :size="12" /></span></th>
-                  <th>目标市场</th>
-                  <th>采集 → 候选</th>
-                  <th>当前阶段</th>
-                  <th>状态</th>
-                  <th><span class="prd-th-sort" :class="{ 'is-active': sort.key === 'updatedAt' }" @click="toggleSort('updatedAt')">最近更新<ArrowDownUp :size="12" /></span></th>
-                  <th class="pr-ops-th">操作</th>
+                  <th class="chk"><input type="checkbox" :checked="pageAllSelected" :aria-label="ut('k_b82f2ebbd900')" @change="togglePageSelection" /></th>
+                  <th><span class="prd-th-sort" :class="{ 'is-active': sort.key === 'name' }" @click="toggleSort('name')">{{ ut('k_0fee25f0744c') }}<ArrowDownUp :size="12" /></span></th>
+                  <th>{{ ut('k_2dd7a9d2dafe') }}</th>
+                  <th>{{ ut('k_693dc3d08940') }}</th>
+                  <th>{{ ut('k_0a2489f651ae') }}</th>
+                  <th>{{ ut('k_62e951a692ff') }}</th>
+                  <th><span class="prd-th-sort" :class="{ 'is-active': sort.key === 'updatedAt' }" @click="toggleSort('updatedAt')">{{ ut('k_80920cd66728') }}<ArrowDownUp :size="12" /></span></th>
+                  <th class="pr-ops-th">{{ ut('k_f3ea6d345e2a') }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -527,11 +528,11 @@ onBeforeUnmount(() => {
                       <div>
                         <div class="pr-name">
                           <button class="pr-name__text" :title="scheme.name" @click="openScheme(scheme.id)">{{ scheme.name }}</button>
-                          <button class="prd-icon-btn pr-name__star" :class="{ 'prd-icon-btn--on': scheme.starred }" :title="scheme.starred ? '取消星标' : '星标置顶'" @click="toggleStar(scheme)">
+                          <button class="prd-icon-btn pr-name__star" :class="{ 'prd-icon-btn--on': scheme.starred }" :title="scheme.starred ? ut('k_b1ceacc57301') : ut('k_469575553be5')" @click="toggleStar(scheme)">
                             <Star :size="14" :fill="scheme.starred ? 'currentColor' : 'none'" />
                           </button>
                         </div>
-                        <small class="pr-need" :title="scheme.need">{{ scheme.need || '没写需求' }} · {{ scheme.keywordCount }} 个搜索词</small>
+                        <small class="pr-need" :title="scheme.need">{{ ut('k_983be91eb9c3', [scheme.need || ut('k_c5798e0e44d5'), scheme.keywordCount]) }}</small>
                       </div>
                     </div>
                   </td>
@@ -551,17 +552,17 @@ onBeforeUnmount(() => {
                     <div class="pr-actions">
                       <button class="prd-btn prd-btn--xs pr-actions__main" :class="scheme.status === 'completed' ? 'prd-btn--outline' : 'prd-btn--soft'" @click="openScheme(scheme.id)">
                         <Eye v-if="scheme.status === 'completed'" :size="12" /><Play v-else :size="12" />
-                        {{ scheme.status === 'completed' ? '查看' : '继续' }}
+                        {{ scheme.status === 'completed' ? ut('k_f7acefd2d4cd') : ut('k_1fc1afc5c55e') }}
                       </button>
                       <div class="prd-menu-wrap" @click.stop>
-                        <button class="prd-icon-btn" title="更多" @click="menuFor = menuFor === scheme.id ? '' : scheme.id"><MoreHorizontal :size="15" /></button>
+                        <button class="prd-icon-btn" :title="ut('k_9b0c6c7858bf')" @click="menuFor = menuFor === scheme.id ? '' : scheme.id"><MoreHorizontal :size="15" /></button>
                         <div v-if="menuFor === scheme.id" v-float-menu class="prd-menu">
-                          <button @click="openEdit(scheme)"><Pencil :size="13" />编辑方案</button>
-                          <button @click="copyScheme(scheme)"><Copy :size="13" />复制方案</button>
-                          <button @click="toggleStar(scheme); menuFor = ''"><Star :size="13" />{{ scheme.starred ? '取消星标' : '星标置顶' }}</button>
-                          <button v-if="scheme.status === 'completed'" @click="setStatus([scheme.id], 'active')"><FolderOpen :size="13" />取消归档</button>
-                          <button v-else @click="setStatus([scheme.id], 'completed'); menuFor = ''"><Archive :size="13" />归档</button>
-                          <button class="danger" @click="askDelete([scheme.id])"><Trash2 :size="13" />删除方案</button>
+                          <button @click="openEdit(scheme)"><Pencil :size="13" />{{ ut('k_61df1ebe1ad8') }}</button>
+                          <button @click="copyScheme(scheme)"><Copy :size="13" />{{ ut('k_c3f47ff0989c') }}</button>
+                          <button @click="toggleStar(scheme); menuFor = ''"><Star :size="13" />{{ scheme.starred ? ut('k_b1ceacc57301') : ut('k_469575553be5') }}</button>
+                          <button v-if="scheme.status === 'completed'" @click="setStatus([scheme.id], 'active')"><FolderOpen :size="13" />{{ ut('k_18362bb29d62') }}</button>
+                          <button v-else @click="setStatus([scheme.id], 'completed'); menuFor = ''"><Archive :size="13" />{{ ut('k_ddfde75bec38') }}</button>
+                          <button class="danger" @click="askDelete([scheme.id])"><Trash2 :size="13" />{{ ut('k_5ce5cf57cb31') }}</button>
                         </div>
                       </div>
                     </div>
@@ -571,21 +572,21 @@ onBeforeUnmount(() => {
             </table>
           </div>
           <div class="pr-pager-wrap">
-            <PrPager v-model:page="page" v-model:page-size="pageSize" :total="filteredSchemes.length" unit="条方案" :page-sizes="[10, 20, 50]" />
+            <PrPager v-model:page="page" v-model:page-size="pageSize" :total="filteredSchemes.length" :unit="ut('k_a655a9a90737')" :page-sizes="[10, 20, 50]" />
           </div>
         </template>
         <div v-else-if="hasFilters" class="prd-empty">
           <div class="prd-empty__icon"><Search :size="24" /></div>
-          <h3>没有符合条件的方案</h3>
-          <p>试试调整搜索词或筛选条件。</p>
-          <button class="prd-btn prd-btn--sm" @click="resetFilters"><RefreshCw :size="13" />重置筛选</button>
+          <h3>{{ ut('k_f9d8b3fd2601') }}</h3>
+          <p>{{ ut('k_2f3806dab1eb') }}</p>
+          <button class="prd-btn prd-btn--sm" @click="resetFilters"><RefreshCw :size="13" />{{ ut('k_b63e282981b5') }}</button>
         </div>
         <div v-else class="prd-empty pr-empty">
           <div class="pr-empty__art"><Package :size="46" :stroke-width="1.4" /></div>
-          <h3>暂无选品方案</h3>
-          <p>还没有创建任何选品方案，立即新建开始选品流程吧！</p>
-          <button class="prd-btn prd-btn--lg" @click="openCreate"><Plus :size="17" />新建选品方案</button>
-          <button class="prd-link pr-empty__link" @click="sopGuideOpen = true"><Play :size="13" />查看选品 SOP 流程</button>
+          <h3>{{ ut('k_075e6a49b139') }}</h3>
+          <p>{{ ut('k_74bdc26e8e13') }}</p>
+          <button class="prd-btn prd-btn--lg" @click="openCreate"><Plus :size="17" />{{ ut('k_4a3f094775e8') }}</button>
+          <button class="prd-link pr-empty__link" @click="sopGuideOpen = true"><Play :size="13" />{{ ut('k_185a5eaaeec2') }}</button>
         </div>
       </section>
     </template>
@@ -612,20 +613,20 @@ onBeforeUnmount(() => {
     <!-- ===== 数据分析 ===== -->
     <template v-else>
       <section class="sp-card">
-        <PrPageHead :icon="BarChart3" title="选品复盘" desc="看哪些选品真的卖爆了" tone="amber">
+        <PrPageHead :icon="BarChart3" :title="ut('k_a170180e6061')" :desc="ut('k_f5c5508200fe')" tone="amber">
           <div class="pr-facts" data-testid="pr-review-facts">
-            <span>方案<b>{{ analytics.total }}</b>个（进行中 {{ analytics.active }}，已完成 {{ analytics.completed }}）</span>
-            <span>搜索词<b>{{ formatNumber(analytics.keywords) }}</b>个</span>
-            <span>已采集<b>{{ formatNumber(analytics.collected) }}</b>款</span>
-            <span>候选<b>{{ formatNumber(analytics.candidates) }}</b>款</span>
-            <span>保留<b>{{ formatNumber(analytics.kept) }}</b>款</span>
-            <span>爆款<b class="prd-num-green">{{ analytics.winners }}</b>款</span>
+            <span>{{ ut('k_0fee25f0744c') }}<b>{{ analytics.total }}</b>{{ ut('k_ca82c7759b8f', [analytics.active, analytics.completed]) }}</span>
+            <span>{{ ut('k_8e7107da9faa') }}<b>{{ formatNumber(analytics.keywords) }}</b>{{ ut('k_f7b2a6ee68ec') }}</span>
+            <span>{{ ut('k_2e7801908294') }}<b>{{ formatNumber(analytics.collected) }}</b>{{ ut('k_c97aed09bc45') }}</span>
+            <span>{{ ut('k_0461e4db1948') }}<b>{{ formatNumber(analytics.candidates) }}</b>{{ ut('k_c97aed09bc45') }}</span>
+            <span>{{ ut('k_d046ac70dec3') }}<b>{{ formatNumber(analytics.kept) }}</b>{{ ut('k_c97aed09bc45') }}</span>
+            <span>{{ ut('k_4e94c1c90945') }}<b class="prd-num-green">{{ analytics.winners }}</b>{{ ut('k_c97aed09bc45') }}</span>
           </div>
-          <button class="prd-btn prd-btn--outline prd-btn--sm" @click="refreshAll"><Loader2 v-if="analyticsLoading" :size="13" class="prd-spin" /><RefreshCw v-else :size="13" />刷新</button>
+          <button class="prd-btn prd-btn--outline prd-btn--sm" @click="refreshAll"><Loader2 v-if="analyticsLoading" :size="13" class="prd-spin" /><RefreshCw v-else :size="13" />{{ ut('k_38108eaa1d32') }}</button>
         </PrPageHead>
         <div class="pr-analytics-grid">
           <div class="pr-chart">
-            <h4>选品转化漏斗</h4>
+            <h4>{{ ut('k_b0b9b57e2df3') }}</h4>
             <div class="pr-funnel">
               <div v-for="(step, index) in funnel" :key="step.label" class="pr-funnel__row">
                 <span class="pr-funnel__label">{{ step.label }}</span>
@@ -636,12 +637,12 @@ onBeforeUnmount(() => {
             </div>
           </div>
           <div class="pr-chart">
-            <h4>方案阶段分布</h4>
+            <h4>{{ ut('k_6d47b0bb4c41') }}</h4>
             <div class="pr-funnel">
               <div v-for="(step, index) in SOP_STEPS" :key="step.name" class="pr-funnel__row">
                 <span class="pr-funnel__label"><span class="prd-stage"><b>{{ index + 1 }}</b>{{ step.name }}</span></span>
                 <div class="pr-funnel__track"><div class="pr-funnel__bar pr-funnel__bar--blue" :style="{ width: `${Math.max(3, (analytics.stageCounts[index] / analytics.maxStage) * 100)}%` }" /></div>
-                <b>{{ analytics.stageCounts[index] }}</b><small>个方案</small>
+                <b>{{ analytics.stageCounts[index] }}</b><small>{{ ut('k_b0e1eeace83d') }}</small>
               </div>
             </div>
           </div>
@@ -650,32 +651,32 @@ onBeforeUnmount(() => {
 
       <section v-if="hasYield" class="prd-card prd-card--flush pr-table-card" data-testid="research-yield">
         <div class="prd-card__head">
-          <div class="prd-card__title"><ShoppingBag :size="16" />选品命中率<small>按款号对上店铺近 30 天销量</small></div>
-          <div class="vg-seg vg-seg--sm"><button v-for="item in ([['keyword', '关键词'], ['source', '平台'], ['price', '采集价位']] as const)" :key="item[0]" type="button" class="vg-seg__btn" :class="{ 'is-active': yieldBy === item[0] }" @click="yieldBy = item[0]">{{ item[1] }}</button></div>
+          <div class="prd-card__title"><ShoppingBag :size="16" />{{ ut('k_4c35e69d6de7') }}<small>{{ ut('k_ed1a26868002') }}</small></div>
+          <div class="vg-seg vg-seg--sm"><button v-for="item in ([['keyword', ut('k_cc1b21e80080')], ['source', ut('k_e4b9d694867e')], ['price', ut('k_42db5dbbedb4')]] as const)" :key="item[0]" type="button" class="vg-seg__btn" :class="{ 'is-active': yieldBy === item[0] }" @click="yieldBy = item[0]">{{ item[1] }}</button></div>
         </div>
         <div class="pr-table-scroll">
           <table class="prd-table pr-table">
-            <thead><tr><th>{{ yieldBy === 'keyword' ? '关键词' : yieldBy === 'source' ? '平台' : '采集价位' }}</th><th class="num">采集</th><th class="num">候选</th><th class="num">确定</th><th class="num">填了款号</th><th class="num">已上架</th><th class="num">出单</th><th class="num">爆款 / 畅销</th><th class="num">命中率</th><th class="num">30 天件数</th><th class="num">30 天成交{{ yieldCurrency ? `（${yieldCurrency}）` : '' }}</th></tr></thead>
+            <thead><tr><th>{{ yieldBy === 'keyword' ? ut('k_cc1b21e80080') : yieldBy === 'source' ? ut('k_e4b9d694867e') : ut('k_42db5dbbedb4') }}</th><th class="num">{{ ut('k_c3f8933d77a3') }}</th><th class="num">{{ ut('k_0461e4db1948') }}</th><th class="num">{{ ut('k_f526c89937e1') }}</th><th class="num">{{ ut('k_2af9bda00e04') }}</th><th class="num">{{ ut('k_220995f2bbd0') }}</th><th class="num">{{ ut('k_259282b4ea8f') }}</th><th class="num">{{ ut('k_99f43a891deb') }}</th><th class="num">{{ ut('k_9e59638e99aa') }}</th><th class="num">{{ ut('k_dc10b406d86d') }}</th><th class="num">{{ ut('k_183ed4ba174f', [yieldCurrency ? `（${yieldCurrency}）` : '']) }}</th></tr></thead>
             <tbody>
-              <tr v-if="!yieldRows.length"><td colspan="11" class="prd-empty-cell">还没有采集数据</td></tr>
+              <tr v-if="!yieldRows.length"><td colspan="11" class="prd-empty-cell">{{ ut('k_c4a744846610') }}</td></tr>
               <tr v-for="row in yieldRows" :key="row.key">
                 <td><b>{{ yieldName(row.key) }}</b></td><td class="num">{{ formatNumber(row.collected) }}</td><td class="num">{{ formatNumber(row.candidates) }}</td><td class="num">{{ formatNumber(row.kept) }}</td><td class="num">{{ formatNumber(row.coded) }}</td><td class="num">{{ formatNumber(row.listed) }}</td><td class="num">{{ formatNumber(row.sold) }}</td><td class="num prd-num-green">{{ row.hot }}</td><td class="num">{{ row.listed ? `${ratio(row.hot, row.listed).toFixed(1)}%` : '-' }}</td><td class="num">{{ formatNumber(row.units30) }}</td><td class="num">{{ formatNumber(row.amount30) }}</td>
               </tr>
             </tbody>
           </table>
         </div>
-        <p v-if="yieldRows.some((row) => row.kept > row.coded)" class="pr-yield-tip">有 {{ yieldRows.reduce((sum, row) => sum + row.kept - row.coded, 0) }} 个确定的商品没填款号，上架后的销量对不上。在方案的「确定商品」里填上款号就会自动统计。</p>
+        <p v-if="yieldRows.some((row) => row.kept > row.coded)" class="pr-yield-tip">{{ ut('k_febd4db2315d', [yieldRows.reduce((sum, row) => sum + row.kept - row.coded, 0)]) }}</p>
       </section>
 
       <section class="prd-card prd-card--flush pr-table-card">
-        <div class="prd-card__head"><div class="prd-card__title"><TrendingUp :size="16" />方案效果对比</div></div>
+        <div class="prd-card__head"><div class="prd-card__title"><TrendingUp :size="16" />{{ ut('k_ae00cc480795') }}</div></div>
         <div class="pr-table-scroll">
           <table class="prd-table pr-table">
             <thead>
-              <tr><th>方案名称</th><th>市场</th><th>当前阶段</th><th class="num">已采集</th><th class="num">候选</th><th class="num">保留</th><th class="num">测试商品</th><th class="num">爆款</th><th class="num">测试成交额</th><th class="num">采集→候选</th><th></th></tr>
+              <tr><th>{{ ut('k_5fd61b9aa9cf') }}</th><th>{{ ut('k_930f2e66d995') }}</th><th>{{ ut('k_0a2489f651ae') }}</th><th class="num">{{ ut('k_2e7801908294') }}</th><th class="num">{{ ut('k_0461e4db1948') }}</th><th class="num">{{ ut('k_d046ac70dec3') }}</th><th class="num">{{ ut('k_a7536ee06256') }}</th><th class="num">{{ ut('k_4e94c1c90945') }}</th><th class="num">{{ ut('k_76cc8156ee28') }}</th><th class="num">{{ ut('k_5dfd4380c48a') }}</th><th></th></tr>
             </thead>
             <tbody>
-              <tr v-if="!analytics.rows.length"><td colspan="11" class="prd-empty-cell">暂无方案数据</td></tr>
+              <tr v-if="!analytics.rows.length"><td colspan="11" class="prd-empty-cell">{{ ut('k_f3bb91c4fbbb') }}</td></tr>
               <tr v-for="row in analytics.rows" :key="row.scheme.id">
                 <td><b>{{ row.scheme.name }}</b></td>
                 <td class="nowrap">{{ marketOf(row.scheme.market).flag }} {{ marketOf(row.scheme.market).label }}</td>
@@ -687,7 +688,7 @@ onBeforeUnmount(() => {
                 <td class="num prd-num-green">{{ row.winners }}</td>
                 <td class="num">{{ formatNumber(row.revenue) }}</td>
                 <td class="num">{{ ratio(row.candidates, row.collected).toFixed(1) }}%</td>
-                <td><button class="prd-icon-btn" title="打开方案" @click="openScheme(row.scheme.id)"><ChevronRight :size="15" /></button></td>
+                <td><button class="prd-icon-btn" :title="ut('k_9ac28be9177a')" @click="openScheme(row.scheme.id)"><ChevronRight :size="15" /></button></td>
               </tr>
             </tbody>
           </table>
@@ -711,15 +712,15 @@ onBeforeUnmount(() => {
       <div v-if="sopGuideOpen" class="vg-scope prd-backdrop" @click.self="sopGuideOpen = false">
         <div class="prd-dialog prd-dialog--wide" role="dialog" aria-modal="true">
           <div class="prd-dialog__head">
-            <div class="prd-dialog__title"><div><h2>选品 SOP 流程</h2><p>每个方案独立维护数据，按 5 个阶段推进，任意阶段都可以回退调整。</p></div></div>
-            <button class="prd-icon-btn" aria-label="关闭" @click="sopGuideOpen = false"><X :size="16" /></button>
+            <div class="prd-dialog__title"><div><h2>{{ ut('k_b6d6e205b5bc') }}</h2><p>{{ ut('k_403f1ca46ad6') }}</p></div></div>
+            <button class="prd-icon-btn" :aria-label="ut('k_6c14bd7f6f9e')" @click="sopGuideOpen = false"><X :size="16" /></button>
           </div>
           <div class="prd-dialog__body">
             <ol class="pr-sop">
               <li v-for="(step, index) in SOP_STEPS" :key="step.name"><b>{{ index + 1 }}</b><div><strong>{{ step.name }}</strong><span>{{ step.hint }}</span></div></li>
             </ol>
           </div>
-          <div class="prd-dialog__foot"><div class="prd-dialog__foot-actions"><button class="prd-btn prd-btn--primary" @click="sopGuideOpen = false; openCreate()"><Plus :size="15" />新建选品方案</button></div></div>
+          <div class="prd-dialog__foot"><div class="prd-dialog__foot-actions"><button class="prd-btn prd-btn--primary" @click="sopGuideOpen = false; openCreate()"><Plus :size="15" />{{ ut('k_4a3f094775e8') }}</button></div></div>
         </div>
       </div>
     </Teleport>
@@ -745,14 +746,14 @@ onBeforeUnmount(() => {
 .pr-pager-wrap { padding: 4px 16px 12px; border-top: 1px solid var(--theme-divider); }
 .pr-name { display: inline-flex; align-items: center; gap: 4px; max-width: 240px; }
 .pr-name__text { border: 0; background: none; padding: 0; color: var(--theme-text); font-weight: 700; font-size: 13px; cursor: pointer; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: inherit; }
-.pr-name__text:hover { color: var(--theme-accent); }
+.pr-name__text:hover { color: var(--km-brand-text); }
 .pr-name__star { width: 24px; height: 24px; }
 .pr-need { display: block; max-width: 230px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--theme-text-secondary); font-size: 12px; }
 .pr-actions { display: inline-flex; align-items: center; gap: 4px; }
 .pr-err { display: inline-block; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
 
 .pr-empty { padding: 40px 16px; }
-.pr-empty__art { width: 84px; height: 84px; border-radius: 22px; display: inline-flex; align-items: center; justify-content: center; color: var(--theme-accent); background: transparent; }
+.pr-empty__art { width: 84px; height: 84px; border-radius: 22px; display: inline-flex; align-items: center; justify-content: center; color: var(--km-brand-text); background: transparent; }
 .pr-empty__link { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--theme-text-secondary); margin-top: 4px; }
 
 .pr-analytics-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; padding: 14px 16px 16px; }

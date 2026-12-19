@@ -181,8 +181,8 @@ onBeforeUnmount(() => {
       </div>
       <div class="vg-page-head__actions">
         <button type="button" class="vg-btn vg-btn--sm" :disabled="!lastDecided.length" @click="undo"><Undo2 :size="14" /> {{ t('ai.inbox.undo') }}</button>
-        <button type="button" class="vg-btn vg-btn--sm vg-btn--ghost" @click="shortcutsOpen = !shortcutsOpen"><Keyboard :size="14" /></button>
-        <button type="button" class="vg-btn vg-btn--sm vg-btn--ghost" :disabled="loading" @click="load(true)"><RefreshCcw :size="14" :class="{ 'vg-spin': loading }" /></button>
+        <button :title="t('uiHint.shortcuts')" :aria-label="t('uiHint.shortcuts')" type="button" class="vg-btn vg-btn--sm vg-btn--ghost" @click="shortcutsOpen = !shortcutsOpen"><Keyboard :size="14" /></button>
+        <button :title="t('uiHint.refresh')" :aria-label="t('uiHint.refresh')" type="button" class="vg-btn vg-btn--sm vg-btn--ghost" :disabled="loading" @click="load(true)"><RefreshCcw :size="14" :class="{ 'vg-spin': loading }" /></button>
       </div>
     </header>
 
@@ -329,7 +329,7 @@ onBeforeUnmount(() => {
 .inbox__redo { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: var(--vg-radius-sm); background: var(--theme-panel-soft); }
 .inbox__reasons { display: flex; flex-wrap: wrap; gap: 6px; }
 .inbox__reason { cursor: pointer; height: 26px; padding: 0 10px; font-size: 12px; }
-.inbox__reason.is-on { background: var(--vg-accent-soft); border-color: var(--vg-accent-line); color: var(--vg-accent); }
+.inbox__reason.is-on { background: var(--vg-accent-soft); border-color: var(--vg-accent-line); color: var(--km-brand-text); }
 .inbox__more { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
 .inbox__strip { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
 .inbox__thumb { flex: 0 0 auto; width: 72px; height: 96px; padding: 0; border: 2px solid transparent; border-radius: 8px; overflow: hidden; background: var(--theme-panel-soft); cursor: pointer; }

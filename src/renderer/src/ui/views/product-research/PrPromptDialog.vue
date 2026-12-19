@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ut } from '@/lib/uiText'
 import { nextTick, ref, watch } from 'vue'
 import { X } from 'lucide-vue-next'
 
@@ -44,7 +45,7 @@ function submit() {
               <p v-if="description">{{ description }}</p>
             </div>
           </div>
-          <button class="prd-icon-btn" aria-label="关闭" @click="emit('close')"><X :size="16" /></button>
+          <button class="prd-icon-btn" :aria-label="ut('k_6c14bd7f6f9e')" @click="emit('close')"><X :size="16" /></button>
         </div>
         <div class="prd-dialog__body">
           <div class="prd-field">
@@ -58,7 +59,7 @@ function submit() {
         </div>
         <div class="prd-dialog__foot">
           <div class="prd-dialog__foot-actions">
-            <button class="prd-btn prd-btn--outline" @click="emit('close')">取消</button>
+            <button class="prd-btn prd-btn--outline" @click="emit('close')">{{ ut('k_4d0b4688c787') }}</button>
             <button class="prd-btn prd-btn--primary" :disabled="required && !value.trim()" @click="submit">{{ confirmText }}</button>
           </div>
         </div>

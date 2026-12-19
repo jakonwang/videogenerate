@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { ut } from '@/lib/uiText'
+
 defineProps<{
   loading: boolean
   currentProjectId: string
@@ -22,8 +24,8 @@ const emit = defineEmits<{
       <article class="stage-panel">
         <div class="panel-head">
           <div>
-            <h3>待合成镜头</h3>
-            <p>左侧作为最终门槛，核查待合成镜头清单。</p>
+            <h3>{{ ut('k_369f4493618e') }}</h3>
+            <p>{{ ut('k_80f4f83dc5f9') }}</p>
           </div>
         </div>
         <div class="shot-grid">
@@ -37,31 +39,31 @@ const emit = defineEmits<{
       <article class="stage-panel">
         <div class="panel-head">
           <div>
-            <h3>成片预览</h3>
-            <p>突出当前输出文件与最终预览。</p>
+            <h3>{{ ut('k_efb2472c2f95') }}</h3>
+            <p>{{ ut('k_610459139a9d') }}</p>
           </div>
         </div>
         <div class="video-preview video-preview--large">
           <video v-if="finalOutputPath" :src="mediaUrl(finalOutputPath)" controls preload="metadata"></video>
-          <div v-else class="stage-empty">合成完成后在这里预览最终成片</div>
+          <div v-else class="stage-empty">{{ ut('k_93c658dd0d67') }}</div>
         </div>
       </article>
 
       <article class="stage-panel">
         <div class="panel-head">
           <div>
-            <h3>导出参数与历史</h3>
-            <p>显示输出路径、合成状态和导出提示。</p>
+            <h3>{{ ut('k_f80e931fc907') }}</h3>
+            <p>{{ ut('k_d401daf046ee') }}</p>
           </div>
         </div>
         <div class="info-list">
-          <div class="info-row"><span>输出文件</span><strong>{{ shortPath(finalOutputPath) }}</strong></div>
-          <div class="info-row"><span>流程阶段</span><strong>{{ workflowStepText }}</strong></div>
-          <div class="info-row"><span>当前状态</span><strong>{{ finalOutputPath ? '可导出' : '等待合成' }}</strong></div>
+          <div class="info-row"><span>{{ ut('k_c903bdccd991') }}</span><strong>{{ shortPath(finalOutputPath) }}</strong></div>
+          <div class="info-row"><span>{{ ut('k_8bf80fc1e27f') }}</span><strong>{{ workflowStepText }}</strong></div>
+          <div class="info-row"><span>{{ ut('k_045859e7926b') }}</span><strong>{{ finalOutputPath ? ut('k_628c69ced93c') : ut('k_a7b6e9736ec6') }}</strong></div>
         </div>
         <div class="card-actions">
           <button class="primary-button small" type="button" :disabled="loading || !currentProjectId" @click="emit('compose-final')">
-            {{ loading ? '合成中' : finalButtonLabel }}
+            {{ loading ? ut('k_459388d36a3f') : finalButtonLabel }}
           </button>
         </div>
       </article>

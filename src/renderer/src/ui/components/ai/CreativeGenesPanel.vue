@@ -99,7 +99,7 @@ onBeforeUnmount(() => window.clearTimeout(timer))
 .cg__hint { font-size: 12px; }
 .vg-card__title small { margin-left: 6px; padding: 1px 6px; border-radius: 4px; background: var(--theme-panel-soft); color: var(--theme-text-muted); font-size: 12px; font-weight: 500; }
 .cg__progress { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; padding: 8px 12px; border-radius: 8px; background: var(--vg-accent-soft); font-size: 13px; color: var(--theme-text); }
-.cg__spin { animation: cg-spin 1s linear infinite; color: var(--vg-accent); }
+.cg__spin { animation: cg-spin 1s linear infinite; color: var(--km-brand-text); }
 @keyframes cg-spin { to { transform: rotate(360deg); } }
 .cg__recipe { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 12px; padding: 10px 12px; border: 1px solid var(--vg-accent-line); border-radius: 8px; background: var(--vg-accent-soft); }
 .cg__recipe-label { font-size: 13px; font-weight: 700; color: var(--theme-text); margin-right: 4px; }

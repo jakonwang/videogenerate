@@ -128,7 +128,7 @@ const metrics = computed(() => (props.item.evidence?.metrics || []).slice(0, 2))
 </template>
 
 <style scoped>
-.aim-row__list { padding: 0; border: 0; background: none; font-size: 12px; color: var(--vg-accent); cursor: pointer; }
+.aim-row__list { padding: 0; border: 0; background: none; font-size: 12px; color: var(--km-brand-text); cursor: pointer; }
 .aim-row__people { margin: -4px 18px 12px 86px; overflow: hidden; border: 1px solid var(--theme-divider); border-radius: 8px; }
 .aim-row__people > div { display: grid; grid-template-columns: 28px minmax(0, 1fr) minmax(0, 180px) auto; align-items: center; gap: 12px; padding: 7px 12px; border-bottom: 1px solid var(--theme-divider); font-size: 13px; color: var(--theme-text-muted); }
 .aim-row__people > div:last-of-type { border-bottom: 0; }
@@ -150,7 +150,7 @@ const metrics = computed(() => (props.item.evidence?.metrics || []).slice(0, 2))
 .aim-row__chat textarea { width: 100%; min-height: 54px; resize: vertical; font-size: 13px; }
 .aim-row { display: grid; grid-template-columns: 52px minmax(0, 1fr) 220px 176px; gap: 16px; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--theme-divider); transition: background .15s; }
 .aim-row:hover { background: color-mix(in srgb, var(--vg-accent) 4%, transparent); }
-.aim-row__pic { display: grid; place-items: center; width: 52px; height: 52px; overflow: hidden; border: 1px solid var(--theme-border); border-radius: 8px; background: var(--km-panel); color: var(--vg-accent); }
+.aim-row__pic { display: grid; place-items: center; width: 52px; height: 52px; overflow: hidden; border: 1px solid var(--theme-border); border-radius: 8px; background: var(--km-panel); color: var(--km-brand-text); }
 
 .aim-row__pic img { width: 100%; height: 100%; object-fit: cover; }
 .aim-row__what { min-width: 0; }

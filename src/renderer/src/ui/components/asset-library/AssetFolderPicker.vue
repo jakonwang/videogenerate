@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ut } from '@/lib/uiText'
 import { computed, ref } from 'vue'
 import { Check, ChevronRight, Folder, FolderInput, FolderOpen, X } from 'lucide-vue-next'
 import type { AssetFolder } from '../../../../../shared/assetLibrary'
@@ -51,11 +52,11 @@ function toggle(id: string) {
           <span class="vg-dialog__title-icon"><FolderInput :size="20" /></span>
           <div><h2>{{ title }}</h2><p v-if="subtitle">{{ subtitle }}</p></div>
         </div>
-        <button type="button" class="vg-icon-btn" aria-label="关闭" @click="emit('close')"><X :size="18" /></button>
+        <button type="button" class="vg-icon-btn" :aria-label="ut('k_6c14bd7f6f9e')" @click="emit('close')"><X :size="18" /></button>
       </header>
       <div class="picker__list">
         <button type="button" class="picker__row" :class="{ 'is-active': selected === null }" @click="selected = null" @dblclick="emit('pick', null)">
-          <span class="picker__twisty" /><FolderOpen :size="16" class="picker__root-icon" /><span class="picker__name">素材库（根目录）</span><Check v-if="selected === null" :size="15" class="picker__check" />
+          <span class="picker__twisty" /><FolderOpen :size="16" class="picker__root-icon" /><span class="picker__name">{{ ut('k_5ea0ac0c0e59') }}</span><Check v-if="selected === null" :size="15" class="picker__check" />
         </button>
         <button
           v-for="row in rows"
@@ -71,11 +72,11 @@ function toggle(id: string) {
           <span class="picker__twisty" :class="{ 'is-open': !collapsed.has(row.folder.id) }" @click.stop="row.hasChildren && toggle(row.folder.id)"><ChevronRight v-if="row.hasChildren" :size="13" /></span>
           <Folder :size="16" class="picker__folder-icon" /><span class="picker__name">{{ row.folder.name }}</span><Check v-if="selected === row.folder.id" :size="15" class="picker__check" />
         </button>
-        <p v-if="!rows.length" class="picker__hint">还没有文件夹，素材会放在根目录。</p>
+        <p v-if="!rows.length" class="picker__hint">{{ ut('k_23e0c8f8b8bc') }}</p>
       </div>
       <footer class="vg-dialog__foot">
         <div class="vg-dialog__foot-actions">
-          <button type="button" class="vg-btn" @click="emit('close')">取消</button>
+          <button type="button" class="vg-btn" @click="emit('close')">{{ ut('k_4d0b4688c787') }}</button>
           <button type="button" class="vg-btn vg-btn--primary" @click="emit('pick', selected)">{{ confirmText }}</button>
         </div>
       </footer>
@@ -88,13 +89,13 @@ function toggle(id: string) {
 .picker__list { display: flex; flex-direction: column; gap: 1px; height: 340px; padding: 8px; overflow-y: auto; }
 .picker__row { display: flex; align-items: center; gap: 6px; width: 100%; height: 32px; padding: 0 10px 0 8px; border: 0; border-radius: 6px; background: transparent; color: var(--theme-text); font-size: 13px; text-align: left; cursor: pointer; }
 .picker__row:hover:not(:disabled) { background: var(--theme-panel-soft); }
-.picker__row.is-active { background: var(--vg-accent-soft); color: var(--vg-accent); font-weight: 600; }
+.picker__row.is-active { background: var(--vg-accent-soft); color: var(--km-brand-text); font-weight: 600; }
 .picker__row:disabled { opacity: .38; cursor: not-allowed; }
 .picker__twisty { display: grid; place-items: center; width: 16px; height: 16px; flex-shrink: 0; color: var(--theme-text-muted); transition: transform .15s; }
 .picker__twisty.is-open { transform: rotate(90deg); }
 .picker__folder-icon { color: var(--vg-amber); flex-shrink: 0; }
-.picker__root-icon { color: var(--vg-accent); flex-shrink: 0; }
+.picker__root-icon { color: var(--km-brand-text); flex-shrink: 0; }
 .picker__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.picker__check { color: var(--vg-accent); flex-shrink: 0; }
+.picker__check { color: var(--km-brand-text); flex-shrink: 0; }
 .picker__hint { padding: 16px 8px; font-size: 12px; color: var(--theme-text-muted); text-align: center; }
 </style>

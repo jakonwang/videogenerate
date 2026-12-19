@@ -26,7 +26,7 @@ const ICONS = { tryon: [Shirt, UserRoundCheck], model: [UserRound, UserRoundChec
 .task.is-on { border-color: var(--vg-accent); background: var(--km-selected); }
 .task__icons { display: flex; flex-shrink: 0; gap: 4px; align-items: center; color: var(--theme-text-muted); }
 .task__icons i { display: grid; place-items: center; width: 38px; height: 46px; border-radius: 8px; background: var(--gs-hover); color: var(--theme-text-secondary); }
-.task__icons i.is-after { background: color-mix(in srgb, var(--vg-accent) 20%, transparent); color: var(--vg-accent); }
+.task__icons i.is-after { background: color-mix(in srgb, var(--vg-accent) 20%, transparent); color: var(--km-brand-text); }
 .task__text { min-width: 0; }
 .task strong { display: block; font-size: 16px; font-weight: 600; }
 .task small { color: var(--theme-text-muted); font-size: 12px; line-height: 1.5; }

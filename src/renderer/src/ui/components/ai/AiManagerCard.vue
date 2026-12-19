@@ -139,7 +139,7 @@ const openManager = (tab?: string) => router.push({ path: '/ai-manager', query: 
 .aim-card__offline { margin: 0; font-size: 12px; color: var(--vg-amber, #f59e0b); }
 .aim-card__alert { display: flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid color-mix(in srgb, var(--vg-amber, #f59e0b) 40%, transparent); border-radius: 8px; background: color-mix(in srgb, var(--vg-amber, #f59e0b) 10%, transparent); color: var(--theme-warning-text, #fde68a); font: inherit; font-size: 12px; text-align: left; cursor: pointer; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .aim-card__brief h4 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; color: var(--theme-text); }
-.aim-card__brief h4 svg { color: var(--vg-accent); }
+.aim-card__brief h4 svg { color: var(--km-brand-text); }
 .aim-card__brief h4 small { color: var(--theme-text-muted); font-weight: 400; font-size: 12px; }
 .aim-card__lines { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .aim-card__lines li { display: flex; align-items: flex-start; gap: 9px; font-size: 13px; line-height: 1.55; color: var(--theme-text-secondary); }

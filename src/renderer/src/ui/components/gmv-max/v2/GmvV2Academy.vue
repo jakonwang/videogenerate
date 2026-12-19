@@ -117,7 +117,7 @@ onMounted(load)
 .academy { display: flex; flex-direction: column; gap: 16px; }
 .academy__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
 .academy__lesson { display: flex; align-items: flex-start; gap: 12px; padding: 14px; text-align: left; color: var(--theme-text); }
-.academy__index { width: 26px; height: 26px; flex-shrink: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--vg-accent-soft); color: var(--vg-accent); font-weight: 800; font-size: 13px; }
+.academy__index { width: 26px; height: 26px; flex-shrink: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--vg-accent-soft); color: var(--km-brand-text); font-weight: 800; font-size: 13px; }
 .academy__copy { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .academy__copy strong { font-size: 14px; }
 .academy__copy small { font-size: 12px; color: var(--theme-text-secondary); line-height: 1.5; }

@@ -235,7 +235,7 @@ onBeforeUnmount(stopPolling)
 .cloud-plan { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .cloud-plan__name { font-size: 16px; font-weight: 700; }
 .cloud-plan__desc { font-size: 12px; min-height: 16px; }
-.cloud-plan__price b { font-size: 22px; font-weight: 800; color: var(--vg-accent); }
+.cloud-plan__price b { font-size: 22px; font-weight: 800; color: var(--km-brand-text); }
 .cloud-plan__price span { font-size: 12px; color: var(--theme-text-muted); }
 .cloud-purchase__redeem { gap: 8px; }
 .cloud-purchase__redeem .vg-input { flex: 1; font-family: var(--vg-font-mono, monospace); letter-spacing: 0.04em; }

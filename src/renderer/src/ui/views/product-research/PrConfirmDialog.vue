@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ut } from '@/lib/uiText'
 import { AlertTriangle, X } from 'lucide-vue-next'
 
 withDefaults(defineProps<{
@@ -25,12 +26,12 @@ const emit = defineEmits<{ close: []; confirm: [] }>()
               <p>{{ message }}</p>
             </div>
           </div>
-          <button class="prd-icon-btn" :disabled="busy" aria-label="关闭" @click="emit('close')"><X :size="16" /></button>
+          <button class="prd-icon-btn" :disabled="busy" :aria-label="ut('k_6c14bd7f6f9e')" @click="emit('close')"><X :size="16" /></button>
         </div>
         <div class="prd-dialog__foot">
           <div class="prd-dialog__foot-actions">
-            <button class="prd-btn prd-btn--outline" :disabled="busy" @click="emit('close')">取消</button>
-            <button class="prd-btn" :class="danger ? 'prd-btn--danger' : 'prd-btn--primary'" :disabled="busy" @click="emit('confirm')">{{ busy ? '处理中…' : confirmText }}</button>
+            <button class="prd-btn prd-btn--outline" :disabled="busy" @click="emit('close')">{{ ut('k_4d0b4688c787') }}</button>
+            <button class="prd-btn" :class="danger ? 'prd-btn--danger' : 'prd-btn--primary'" :disabled="busy" @click="emit('confirm')">{{ busy ? ut('k_1cac8ac7f58f') : confirmText }}</button>
           </div>
         </div>
       </div>

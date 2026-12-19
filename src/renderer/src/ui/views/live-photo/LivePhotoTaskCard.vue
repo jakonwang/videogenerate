@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ut } from '@/lib/uiText'
 import { computed, onBeforeUnmount, ref } from 'vue'
 import {
   AlertTriangle,
@@ -69,11 +70,11 @@ const tone = computed(() => {
   return ''
 })
 const pasteSteps = computed(() => (props.item.packagingStatus === 'completed' ? null : pasteReplaceSteps(props.item)))
-const stateText = computed(() => (props.item.awaitingStillPick ? '待挑图' : props.item.awaitingPlacement ? '待确认摆放' : text.stateLabel(p.value)))
+const stateText = computed(() => (props.item.awaitingStillPick ? ut('k_506de8d2ad88') : props.item.awaitingPlacement ? ut('k_f56725dc37b8') : text.stateLabel(p.value)))
 const line = computed(() => {
   const progress = p.value
-  if (props.item.awaitingStillPick) return `已出 ${props.item.stillCandidates?.length || 0} 张图，挑一张满意的再做视频`
-  if (props.item.awaitingPlacement) return '旧商品已擦掉、商品已抠好，确认摆放后开始融合'
+  if (props.item.awaitingStillPick) return ut('k_74bfabe29694', [props.item.stillCandidates?.length || 0])
+  if (props.item.awaitingPlacement) return ut('k_91c981054433')
   if (progress.failure) {
     const reason = text.failureLabel(progress)
     return progress.state === 'retrying' ? `${reason} · ${text.nextLabel(progress)}` : reason
@@ -95,8 +96,8 @@ const primary = computed<Array<{ action: LivePhotoCardAction; label: string; ico
       ...(props.caps.canRetryImage ? [{ action: 'retryImage' as const, label: t('lpTask.action.retryImage'), icon: RefreshCcw }] : []),
     ]
   }
-  if (props.item.awaitingStillPick && props.caps.canPickStill) return [{ action: 'pickStill', label: '挑图', icon: Images, strong: true }]
-  if (props.item.awaitingPlacement && props.caps.canPlacement) return [{ action: 'placement', label: '调整摆放', icon: Move, strong: true }]
+  if (props.item.awaitingStillPick && props.caps.canPickStill) return [{ action: 'pickStill', label: ut('k_919d5fc558d2'), icon: Images, strong: true }]
+  if (props.item.awaitingPlacement && props.caps.canPlacement) return [{ action: 'placement', label: ut('k_f893d4d9bb7e'), icon: Move, strong: true }]
   // 已完成：画面中间保留一个播放入口，底部只放「详情 / 打开文件 / 更多」，不再放实心按钮
   if (progress.state === 'done' && props.caps.hasVideo) {
     return [
@@ -119,8 +120,8 @@ const menu = computed(() =>
     { action: 'revertSubtitle' as const, label: t('lpTask.action.revertSubtitle'), icon: Undo2, show: props.caps.hasAppliedSubtitle, disabled: props.caps.subtitleBusy },
     { action: 'reveal' as const, label: t('lpTask.action.reveal'), icon: FolderOpen, show: props.caps.hasVideo && !primary.value.some((x) => x.action === 'reveal'), testid: `live-photo-reveal-${props.item.id}` },
     { action: 'metadata' as const, label: t('lpTask.action.metadata'), icon: FileJson, show: props.caps.hasMetadata, testid: `live-photo-metadata-${props.item.id}` },
-    { action: 'pickStill' as const, label: '换一张图重做', icon: Images, show: Boolean(props.caps.canPickStill) && !primary.value.some((x) => x.action === 'pickStill'), testid: `live-photo-pick-still-${props.item.id}` },
-    { action: 'placement' as const, label: '调整摆放', icon: Move, show: Boolean(props.caps.canPlacement) && !primary.value.some((x) => x.action === 'placement'), testid: `live-photo-placement-${props.item.id}` },
+    { action: 'pickStill' as const, label: ut('k_5b14da148295'), icon: Images, show: Boolean(props.caps.canPickStill) && !primary.value.some((x) => x.action === 'pickStill'), testid: `live-photo-pick-still-${props.item.id}` },
+    { action: 'placement' as const, label: ut('k_f893d4d9bb7e'), icon: Move, show: Boolean(props.caps.canPlacement) && !primary.value.some((x) => x.action === 'placement'), testid: `live-photo-placement-${props.item.id}` },
     { action: 'region' as const, label: t('lpTask.action.region'), icon: ScanLine, show: props.caps.canRegion && !primary.value.some((x) => x.action === 'region'), testid: `live-photo-region-${props.item.id}` },
     { action: 'retry' as const, label: t('lpTask.action.regenerate'), icon: RefreshCcw, show: !primary.value.some((x) => x.action === 'retry'), disabled: processing.value, testid: `live-photo-retry-${props.item.id}` },
     {
@@ -171,7 +172,7 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
       <ol v-if="p.state !== 'done'" class="lpc__steps" :aria-label="p.steps.map((s) => t(`lpTask.step.${s.key}`)).join(' → ')">
         <li v-for="step in p.steps" :key="step.key" :class="`is-${step.state}`" :title="t(`lpTask.step.${step.key}`)" />
       </ol>
-      <ol v-if="pasteSteps" class="lpc__paste" aria-label="贴真实商品进度">
+      <ol v-if="pasteSteps" class="lpc__paste" :aria-label="ut('k_07afca88796d')">
         <li v-for="step in pasteSteps" :key="step.label" :class="`is-${step.state}`">{{ step.label }}</li>
       </ol>
       <p class="lpc__line" :class="{ 'is-err': p.failure && p.state === 'failed', 'is-warn': p.failure && p.state !== 'failed' }" :title="p.failure?.detail || line">

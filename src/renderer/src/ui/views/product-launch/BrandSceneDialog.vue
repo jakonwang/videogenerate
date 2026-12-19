@@ -74,6 +74,6 @@ async function create() {
 .bsd__ref { display: flex; align-items: center; gap: 14px; }
 .bsd__ref span { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; font-size: 13px; color: var(--theme-text); }
 .bsd__ref small, .bsd__cost { font-size: 12px; line-height: 1.5; color: var(--theme-text-muted); }
-.bsd__drop { display: grid; place-items: center; width: 92px; height: 92px; flex-shrink: 0; padding: 0; overflow: hidden; border: 1.5px dashed var(--theme-border-control); border-radius: 8px; background: var(--theme-input); color: var(--theme-accent); cursor: pointer; }
+.bsd__drop { display: grid; place-items: center; width: 92px; height: 92px; flex-shrink: 0; padding: 0; overflow: hidden; border: 1.5px dashed var(--theme-border-control); border-radius: 8px; background: var(--theme-input); color: var(--km-brand-text); cursor: pointer; }
 .bsd__drop img { width: 100%; height: 100%; object-fit: cover; }
 </style>

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { ut } from '@/lib/uiText'
+
 defineProps<{
   loading: boolean
   currentProjectId: string
@@ -22,35 +24,35 @@ const emit = defineEmits<{
       <article class="stage-panel">
         <div class="panel-head">
           <div>
-            <h3>输入资产</h3>
-            <p>选择脚本版本、模特、产品素材和分镜参数。</p>
+            <h3>{{ ut('k_f333c5aa753e') }}</h3>
+            <p>{{ ut('k_0074442a40a4') }}</p>
           </div>
         </div>
         <div class="info-list">
-          <div class="info-row"><span>模特</span><strong>{{ modelName || '未选择' }}</strong></div>
-          <div class="info-row"><span>产品素材</span><strong>{{ productCount ? `${productCount} 张` : '未上传' }}</strong></div>
-          <div class="info-row"><span>项目状态</span><strong>{{ currentProjectId ? '可生成分镜' : '请先完成前置步骤' }}</strong></div>
+          <div class="info-row"><span>{{ ut('k_39dab49974bf') }}</span><strong>{{ modelName || ut('k_53e2db70167f') }}</strong></div>
+          <div class="info-row"><span>{{ ut('k_d5b62d32c02e') }}</span><strong>{{ productCount ? ut('k_30a97706c37b', [productCount]) : ut('k_937d465574eb') }}</strong></div>
+          <div class="info-row"><span>{{ ut('k_61b3834232f5') }}</span><strong>{{ currentProjectId ? ut('k_804f944db563') : ut('k_84c08d382130') }}</strong></div>
         </div>
         <div class="card-actions">
-          <button class="ghost-button small" type="button" @click="emit('pick-model')">选择模特</button>
-          <button class="ghost-button small" type="button" @click="emit('pick-products')">上传素材</button>
-          <button class="primary-button small" type="button" :disabled="loading || !currentProjectId" @click="emit('generate-storyboards')">生成分镜</button>
+          <button class="ghost-button small" type="button" @click="emit('pick-model')">{{ ut('k_be7dc2544329') }}</button>
+          <button class="ghost-button small" type="button" @click="emit('pick-products')">{{ ut('k_287d6fd3a9f5') }}</button>
+          <button class="primary-button small" type="button" :disabled="loading || !currentProjectId" @click="emit('generate-storyboards')">{{ ut('k_a78c01ed6d7a') }}</button>
         </div>
       </article>
 
       <article class="stage-panel">
         <div class="panel-head">
           <div>
-            <h3>分镜结果</h3>
-            <p>中间工作区展示批次结果与镜头卡。</p>
+            <h3>{{ ut('k_aba2b94ded28') }}</h3>
+            <p>{{ ut('k_14526c889e49') }}</p>
           </div>
-          <strong>{{ batchCount ? `${batchCount} 批次` : '未生成' }}</strong>
+          <strong>{{ batchCount ? ut('k_a4207bd2b190', [batchCount]) : ut('k_3c04f9eb8b65') }}</strong>
         </div>
         <div class="frame-grid">
           <div v-for="frame in storyboardFrames.slice(0, 9)" :key="frame.id" class="frame-card">
             <img v-if="frame.imagePath" :src="previewImage(frame.imagePath)" alt="" />
-            <div v-else class="stage-empty stage-empty--inline">待生成</div>
-            <strong>镜头 {{ frame.frameIndex + 1 }}</strong>
+            <div v-else class="stage-empty stage-empty--inline">{{ ut('k_aef4104370ae') }}</div>
+            <strong>{{ ut('k_24f7d6982256', [frame.frameIndex + 1]) }}</strong>
             <small>{{ frame.status }}</small>
           </div>
         </div>
@@ -59,14 +61,14 @@ const emit = defineEmits<{
       <article class="stage-panel">
         <div class="panel-head">
           <div>
-            <h3>规则与摘要</h3>
-            <p>右侧固定展示生成规则、批次摘要和错误提示入口。</p>
+            <h3>{{ ut('k_1144cac1f5f1') }}</h3>
+            <p>{{ ut('k_cdfb54e8b51e') }}</p>
           </div>
         </div>
         <div class="bullet-list">
-          <div class="bullet-item">默认按 9:16 竖屏镜头输出，聚焦商品与模特关系。</div>
-          <div class="bullet-item">脚本节拍会映射到分镜批次，支持 6 宫格和 9 宫格输出。</div>
-          <div class="bullet-item">如需重做镜头，后续在合成前检查阶段执行替换。</div>
+          <div class="bullet-item">{{ ut('k_98e41511e122') }}</div>
+          <div class="bullet-item">{{ ut('k_15badd88293f') }}</div>
+          <div class="bullet-item">{{ ut('k_ca9952fcedda') }}</div>
         </div>
       </article>
     </section>

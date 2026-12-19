@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ut } from '@/lib/uiText'
 import { ref, watch } from 'vue'
 import { AlertTriangle, Cookie, FileUp, Loader2, ShieldCheck, X } from 'lucide-vue-next'
 import type { PageLoginStatus } from '../../../../../../shared/sourcingPick'
@@ -50,34 +51,34 @@ async function submit() {
           <div class="vg-dialog__title">
             <span class="vg-dialog__title-icon"><Cookie :size="19" /></span>
             <div>
-              <h2>粘贴蝉妈妈 Cookie</h2>
-              <p>浏览器里已经登录了蝉妈妈，把登录状态搬到软件里，不用再登录一次。</p>
+              <h2>{{ ut('k_464c06a46a71') }}</h2>
+              <p>{{ ut('k_9c8e02a96b3d') }}</p>
             </div>
           </div>
-          <button class="vg-icon-btn" :disabled="busy" aria-label="关闭" @click="emit('close')"><X :size="16" /></button>
+          <button class="vg-icon-btn" :disabled="busy" :aria-label="ut('k_6c14bd7f6f9e')" @click="emit('close')"><X :size="16" /></button>
         </div>
         <div class="vg-dialog__body">
           <ol class="ch-steps">
-            <li>在 Chrome 安装 Cookie-Editor 扩展，打开已登录的 www.chanmama.com</li>
-            <li>点开 Cookie-Editor →「Export」→ 选「JSON」，内容会复制到剪贴板</li>
-            <li>粘贴到下面，点「保存登录」，软件会打开蝉妈妈确认能不能用</li>
+            <li>{{ ut('k_1980cac8173d') }}</li>
+            <li>{{ ut('k_4792f8ba91c0') }}</li>
+            <li>{{ ut('k_4a912b00f766') }}</li>
           </ol>
           <div class="vg-field">
             <div class="ch-field-head">
               <label for="sp-chanmama-cookie">Cookie JSON<span class="vg-req">*</span></label>
-              <button class="vg-btn vg-btn--xs vg-btn--outline" type="button" :disabled="busy" @click="fileInput?.click()"><FileUp :size="12" />从文件选择</button>
+              <button class="vg-btn vg-btn--xs vg-btn--outline" type="button" :disabled="busy" @click="fileInput?.click()"><FileUp :size="12" />{{ ut('k_60afb04d6344') }}</button>
               <input ref="fileInput" type="file" accept=".json,application/json,text/plain" hidden @change="pickFile" />
             </div>
-            <textarea id="sp-chanmama-cookie" v-model="text" class="vg-textarea ch-cookie-text" rows="8" spellcheck="false" autocomplete="off" placeholder="粘贴 Cookie-Editor 导出的 JSON，以 [ 开头" data-testid="sp-chanmama-cookie" />
+            <textarea id="sp-chanmama-cookie" v-model="text" class="vg-textarea ch-cookie-text" rows="8" spellcheck="false" autocomplete="off" :placeholder="ut('k_bba65732140b')" data-testid="sp-chanmama-cookie" />
           </div>
-          <div class="vg-notice vg-notice--warning"><ShieldCheck :size="16" /><span>Cookie 等于登录凭证：只保存在这台电脑上，不会上传。只粘贴你自己账号的，不要发给别人。</span></div>
+          <div class="vg-notice vg-notice--warning"><ShieldCheck :size="16" /><span>{{ ut('k_f198b449d244') }}</span></div>
           <div v-if="error" class="vg-notice vg-notice--danger" data-testid="sp-chanmama-error"><AlertTriangle :size="16" /><span>{{ error }}</span></div>
         </div>
         <div class="vg-dialog__foot">
-          <span class="vg-muted">{{ busy ? '正在打开蝉妈妈确认登录…' : '' }}</span>
+          <span class="vg-muted">{{ busy ? ut('k_46070576627d') : '' }}</span>
           <div class="vg-dialog__foot-actions">
-            <button class="vg-btn vg-btn--outline" :disabled="busy" @click="emit('close')">取消</button>
-            <button class="vg-btn vg-btn--primary" :disabled="busy || !text.trim()" data-testid="sp-chanmama-submit" @click="submit"><Loader2 v-if="busy" :size="14" class="vg-spin" />保存登录</button>
+            <button class="vg-btn vg-btn--outline" :disabled="busy" @click="emit('close')">{{ ut('k_4d0b4688c787') }}</button>
+            <button class="vg-btn vg-btn--primary" :disabled="busy || !text.trim()" data-testid="sp-chanmama-submit" @click="submit"><Loader2 v-if="busy" :size="14" class="vg-spin" />{{ ut('k_adedaaea173c') }}</button>
           </div>
         </div>
       </div>

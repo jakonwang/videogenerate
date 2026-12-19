@@ -50,7 +50,7 @@ body {
   .km-btn.primary { border-color: transparent; background: var(--km-brand); color: var(--km-ink); font-weight: 600; }
   .km-btn.primary:hover:not(:disabled) { background: var(--km-brand-hover); }
   .km-btn.primary:active:not(:disabled) { background: var(--km-brand-active); }
-  .km-btn.link { min-height: 0; padding: 0; border: 0; background: none; color: var(--km-brand); }
+  .km-btn.link { min-height: 0; padding: 0; border: 0; background: none; color: var(--km-brand-text); }
   .km-btn.link:hover:not(:disabled) { background: none; text-decoration: underline; }
   .km-btn.danger { border-color: transparent; background: var(--km-danger-bg); color: var(--km-danger); }
   .km-btn.icon { width: var(--km-control-md); padding: 0; border-color: transparent; color: var(--km-muted); }
@@ -84,7 +84,7 @@ body {
   .km-filter__item b { color: var(--km-text); font-weight: 600; font-variant-numeric: tabular-nums; }
   .km-filter__item:hover { background: var(--km-hover); }
   .km-filter__item.is-on { border-color: var(--km-brand); background: color-mix(in srgb, var(--km-brand) 12%, transparent); color: var(--km-text); }
-  .km-filter__item.is-on b { color: var(--km-brand); }
+  .km-filter__item.is-on b { color: var(--km-brand-text); }
   .km-filter__item.is-zero:not(.is-on) { color: var(--km-disabled); }
   .km-filter__item.is-zero:not(.is-on)::before { opacity: .4; }
   .km-filter__item.is-zero:not(.is-on) b { color: var(--km-disabled); }

@@ -345,7 +345,7 @@ const advice = computed(() => {
 .sb-chips { display: flex; flex-wrap: wrap; gap: 2px; padding: 3px; border: 1px solid var(--theme-border); border-radius: 12px; background: color-mix(in srgb, var(--theme-panel) 70%, transparent); }
 .sb-chip { height: 30px; padding: 0 16px; border: 0; border-radius: 8px; background: none; color: var(--theme-text-secondary, var(--theme-text-muted)); font: inherit; font-size: 13px; font-weight: 500; white-space: nowrap; cursor: pointer; }
 .sb-chip:hover { color: var(--theme-text); }
-.sb-chip.is-active { background: var(--km-selected); color: var(--km-brand); font-weight: 600; box-shadow: none; }
+.sb-chip.is-active { background: var(--km-selected); color: var(--km-brand-text); font-weight: 600; box-shadow: none; }
 
 .sb-list { display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
 /* 和「按商品链接」的表一样：表格在限高的框里滚，表头固定在上面 */
@@ -359,7 +359,7 @@ const advice = computed(() => {
 .sb-table .num { text-align: right; white-space: nowrap; }
 .sb-sort { cursor: pointer; user-select: none; }
 .sb-sort span { display: inline-flex; align-items: center; gap: 3px; }
-.sb-sort:hover, .sb-sort.is-active { color: var(--vg-accent) !important; }
+.sb-sort:hover, .sb-sort.is-active { color: var(--km-brand-text) !important; }
 .is-strong { font-weight: 650; }
 .is-low { color: var(--vg-red); }
 .sb-prod { display: flex; align-items: center; gap: 11px; }

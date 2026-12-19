@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { askConfirm } from '@/lib/askUser'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { AlarmClock, AlertTriangle, BarChart3, CalendarClock, Eraser, ExternalLink, Inbox, Layers, ListChecks, ListPlus, MessageSquare, MessageSquareText, PackageCheck, Pause, Percent, Play, RotateCcw, Send, Settings2, ShieldAlert, Square, Trash2, Trophy, X } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
@@ -57,8 +58,8 @@ function openTask(id: string) {
   void loadDetail()
 }
 async function act(task: OutreachTaskRow, kind: 'pause' | 'resume' | 'stop' | 'retry' | 'remove') {
-  if (kind === 'stop' && !window.confirm(t('creatorHub.outreach.tasks.stopConfirm'))) return
-  if (kind === 'remove' && !window.confirm(t('creatorHub.outreach.tasks.removeConfirm'))) return
+  if (kind === 'stop' && !(await askConfirm(t('creatorHub.outreach.tasks.stopConfirm'), { danger: true }))) return
+  if (kind === 'remove' && !(await askConfirm(t('creatorHub.outreach.tasks.removeConfirm'), { danger: true }))) return
   busyId.value = task.id
   try {
     if (kind === 'pause') await api.outreachPause(task.id)
@@ -185,7 +186,7 @@ async function load() {
   } catch (error) { emit('notify', creatorHubError(error, t), 'error') }
 }
 watch(sub, load)
-watch(() => props.shopId, () => { openId.value = ''; detail.value = null; convKey.value = ''; void load() })
+watch(() => props.shopId, () => { openId.value = ''; detail.value = null; void load() })
 // 后台推送：有任务变了
 watch(() => props.tick, () => { if (sub.value === 'tasks') void loadTasks().catch(() => undefined) })
 onMounted(() => {

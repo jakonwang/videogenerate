@@ -3,7 +3,7 @@
 .cr-seg button { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 14px; border: 0; border-radius: 8px; background: transparent; color: var(--theme-text-muted); font: inherit; font-size: 13px; cursor: pointer; }
 .cr-seg button:hover { color: var(--theme-text); }
 .cr-seg button.is-on { background: var(--theme-panel); color: var(--theme-text); font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25); }
-.cr-new { margin-left: 5px; padding: 0 5px; border-radius: 6px; background: var(--vg-accent-soft); color: var(--vg-accent); font-size: 12px; font-style: normal; }
+.cr-new { margin-left: 5px; padding: 0 5px; border-radius: 6px; background: var(--vg-accent-soft); color: var(--km-brand-text); font-size: 12px; font-style: normal; }
 .cr-seg--sm button { height: 26px; padding: 0 10px; font-size: 13px; }
 
 /* 平台小标 */
@@ -46,10 +46,10 @@
 .cr-topics__row:last-child { border-bottom: 0; }
 .cr-topics__row.is-head { font-size: 12px; color: var(--theme-text-muted); padding-top: 0; }
 .cr-topics__n { font-weight: 800; text-align: center; color: var(--theme-text-muted); }
-.cr-topics__n.is-top { color: var(--km-chart-4); }
+.cr-topics__n.is-top { color: var(--km-warning); }
 .cr-topics__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cr-topics__num { font-variant-numeric: tabular-nums; color: var(--theme-text-muted); font-size: 12px; }
-.cr-up { color: var(--vg-accent); font-size: 12px; }
+.cr-up { color: var(--km-brand-text); font-size: 12px; }
 .cr-down { color: var(--vg-red); font-size: 12px; }
 .cr-flat { color: var(--theme-text-muted); font-size: 12px; }
 .cr-topics__acts { display: flex; gap: 4px; justify-content: flex-end; }

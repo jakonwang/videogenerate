@@ -143,9 +143,9 @@ const setLimit = (tool: AiManagerToolKey, value: string) => save({ limits: { ...
 .aim-set__grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(300px, 1fr); gap: 14px; align-items: start; }
 .aim-set__card { display: flex; flex-direction: column; padding: 12px 16px; }
 .aim-set__card h3, .aim-set__adv summary { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 14px; font-weight: 700; color: var(--theme-text); }
-.aim-set__card h3 svg, .aim-set__adv summary > svg:first-child { color: var(--vg-accent); }
+.aim-set__card h3 svg, .aim-set__adv summary > svg:first-child { color: var(--km-brand-text); }
 .aim-set__area { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--theme-divider); }
-.aim-set__icon { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid color-mix(in srgb, var(--vg-accent) 22%, transparent); border-radius: 8px; background: color-mix(in srgb, var(--vg-accent) 14%, var(--theme-panel)); color: var(--vg-accent); }
+.aim-set__icon { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid color-mix(in srgb, var(--vg-accent) 22%, transparent); border-radius: 8px; background: color-mix(in srgb, var(--vg-accent) 14%, var(--theme-panel)); color: var(--km-brand-text); }
 .aim-set__area strong { display: block; font-size: 13px; color: var(--theme-text); }
 .aim-set__area small, .aim-set__row small { display: block; font-size: 12px; color: var(--theme-text-muted); }
 .aim-set__later { margin: 10px 0 2px; font-size: 12px; }

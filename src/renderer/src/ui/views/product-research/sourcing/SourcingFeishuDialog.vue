@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ut } from '@/lib/uiText'
 import { ref, watch } from 'vue'
 import { KeyRound, X } from 'lucide-vue-next'
 
@@ -22,7 +23,7 @@ watch(() => props.open, async (open) => {
 
 async function save() {
   if (!appId.value.trim() || (!appSecret.value.trim() && !secretSet.value)) {
-    error.value = '请填写 App ID 和 App Secret'
+    error.value = ut('k_a32769476937')
     return
   }
   busy.value = true
@@ -45,18 +46,18 @@ async function save() {
           <div class="prd-dialog__title">
             <span class="prd-dialog__title-icon"><KeyRound :size="19" /></span>
             <div>
-              <h2>飞书应用</h2>
-              <p>用飞书自建应用读取多维表格、回写「数量」「是否购买」，比在网页上一条条点快得多。只需设置一次。</p>
+              <h2>{{ ut('k_3695fd14c39f') }}</h2>
+              <p>{{ ut('k_a82dd4095981') }}</p>
             </div>
           </div>
-          <button class="prd-icon-btn" :disabled="busy" aria-label="关闭" @click="emit('close')"><X :size="16" /></button>
+          <button class="prd-icon-btn" :disabled="busy" :aria-label="ut('k_6c14bd7f6f9e')" @click="emit('close')"><X :size="16" /></button>
         </div>
         <div class="prd-dialog__body" style="display: flex; flex-direction: column; gap: 12px; padding: 16px 24px">
           <ol style="margin: 0; padding-left: 18px; line-height: 1.8; color: var(--theme-text-secondary); font-size: 13px">
-            <li>打开 open.feishu.cn →「开发者后台」→「创建企业自建应用」</li>
-            <li>「权限管理」开通：查看、评论、编辑和管理多维表格；下载云文档中的图片和附件 → 发布版本</li>
-            <li>在要挑的多维表格右上角「…」→「更多」→「添加文档应用」，加上这个应用</li>
-            <li>把应用「凭证与基础信息」里的 App ID、App Secret 填到下面</li>
+            <li>{{ ut('k_947f5a25a48c') }}</li>
+            <li>{{ ut('k_b47cb26d9dbd') }}</li>
+            <li>{{ ut('k_3e49b663325c') }}</li>
+            <li>{{ ut('k_c9d19014b2dc') }}</li>
           </ol>
           <label class="prd-field">
             <span>App ID</span>
@@ -64,14 +65,14 @@ async function save() {
           </label>
           <label class="prd-field">
             <span>App Secret</span>
-            <input v-model="appSecret" class="prd-input" type="password" :placeholder="secretSet ? '已保存（不改就留空）' : '粘贴 App Secret'" />
+            <input v-model="appSecret" class="prd-input" type="password" :placeholder="secretSet ? ut('k_26158148f931') : ut('k_98ccd2d171aa')" />
           </label>
           <div v-if="error" style="color: var(--km-danger); font-size: 13px">{{ error }}</div>
         </div>
         <div class="prd-dialog__foot">
           <div class="prd-dialog__foot-actions">
-            <button class="prd-btn prd-btn--outline" :disabled="busy" @click="emit('close')">取消</button>
-            <button class="prd-btn prd-btn--primary" :disabled="busy" @click="save">{{ busy ? '保存中…' : '保存' }}</button>
+            <button class="prd-btn prd-btn--outline" :disabled="busy" @click="emit('close')">{{ ut('k_4d0b4688c787') }}</button>
+            <button class="prd-btn prd-btn--primary" :disabled="busy" @click="save">{{ busy ? ut('k_6644f06197a4') : ut('k_fadf24dbc5a9') }}</button>
           </div>
         </div>
       </div>

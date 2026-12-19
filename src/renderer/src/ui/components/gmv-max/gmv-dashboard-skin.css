@@ -41,7 +41,6 @@ html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-dot::before {
   background: var(--tone, var(--status-neutral));
 }
 html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-dot--end { flex-direction: row; justify-content: flex-end; }
-html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-dmuted { color: var(--text-muted); }
 html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-visually-hidden {
   position: absolute;
   width: 1px;
@@ -120,10 +119,8 @@ html[data-app-theme] body #app .gmv-workspace.gv-skin :is(.gmv-task-summary, .gm
   font-variant-numeric: tabular-nums;
   letter-spacing: -.01em;
 }
-html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-v2-protection-goals > article strong { color: var(--text-primary) !important; font-size: 14px !important; }
 /* tile icons carry the tone */
-html[data-app-theme] body #app .gmv-workspace.gv-skin :is(.gmv-v2-signals, .gmv-v2-decision-categories, .gmv-v2-protection-goals) > article > svg,
-html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-v2-results .gmv-metric-icon {
+html[data-app-theme] body #app .gmv-workspace.gv-skin :is(.gmv-v2-signals, .gmv-v2-decision-categories, .gmv-v2-protection-goals) > article > svg {
   width: 30px !important;
   height: 30px !important;
   padding: 6px;
@@ -133,16 +130,11 @@ html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-v2-results .gmv-metri
   color: var(--tone, var(--status-neutral)) !important;
   box-shadow: none !important;
 }
-html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-v2-results .gmv-metric-icon svg { color: inherit !important; width: 18px; height: 18px; }
 html[data-app-theme] body #app .gmv-workspace.gv-skin :is(.gmv-v2-decision-categories, .gmv-v2-signals) > article { --tone: var(--status-neutral); }
 html[data-app-theme] body #app .gmv-workspace.gv-skin :is(.gmv-v2-decision-categories, .gmv-v2-signals, .gmv-task-summary, .gmv-today-status) > article:is(.is-danger, .is-risk, .is-action) { --tone: var(--status-critical); }
 html[data-app-theme] body #app .gmv-workspace.gv-skin :is(.gmv-v2-decision-categories, .gmv-v2-signals, .gmv-task-summary) > article:is(.is-success, .is-opportunity) { --tone: var(--status-good); }
 html[data-app-theme] body #app .gmv-workspace.gv-skin :is(.gmv-v2-decision-categories, .gmv-task-summary) > article.is-warning { --tone: var(--status-warning); }
 html[data-app-theme] body #app .gmv-workspace.gv-skin :is(.gmv-v2-decision-categories, .gmv-v2-signals, .gmv-task-summary) > article:is(.is-blue, .is-action) { --tone: var(--status-info); }
-html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-v2-results .gmv-metric-icon.is-blue { --tone: var(--series-1); }
-html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-v2-results .gmv-metric-icon.is-red { --tone: var(--series-2); }
-html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-v2-results .gmv-metric-icon:is(.is-cyan, .is-green) { --tone: var(--status-neutral); }
-html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-v2-protection-goals > article { --tone: var(--status-info); }
 
 /* task summary tiles: dot + label on top, number, hint */
 html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-task-summary > article { display: grid; gap: 4px; grid-template-columns: minmax(0, 1fr); }
@@ -275,11 +267,6 @@ html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-dtable__name { min-wi
 html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-campaign-link { padding: 0; border: 0; background: transparent; color: var(--text-primary); font: inherit; text-align: left; cursor: pointer; }
 html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-campaign-link strong { display: block; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-campaign-link:hover strong { text-decoration: underline; text-underline-offset: 3px; }
-html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-dtable__pacing { min-width: 150px; }
-html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-dstate { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; white-space: nowrap; }
-html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-dbar { position: relative; display: block; width: 120px; height: 6px; margin-top: 6px; border-radius: 999px; background: color-mix(in srgb, var(--text-primary) 9%, transparent); }
-html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-dbar i { position: absolute; inset: 0 auto 0 0; border-radius: 999px; background: var(--series-1); }
-html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-dbar b { position: absolute; top: -3px; width: 2px; height: 12px; margin-left: -1px; border-radius: 1px; background: var(--text-primary); }
 html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-dlink { padding: 0; border: 0; background: transparent; color: var(--text-primary); font: inherit; cursor: pointer; white-space: nowrap; }
 html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-dlink b { display: inline-flex; min-width: 20px; height: 20px; padding: 0 6px; align-items: center; justify-content: center; border-radius: 999px; background: color-mix(in srgb, var(--status-warning) 22%, transparent); color: var(--text-primary); font-size: 12px; }
 html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-dlink:hover { text-decoration: underline; text-underline-offset: 3px; }
@@ -313,8 +300,7 @@ html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-status.is-success { -
 html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-status.is-warning { --tone: var(--status-warning); }
 html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-status:is(.is-danger, .is-error) { --tone: var(--status-critical); }
 html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-status.is-blue { --tone: var(--status-info); }
-html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-flow-state svg,
-html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-enhancement-badge svg { width: 14px; height: 14px; color: var(--text-secondary); }
+html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-flow-state svg { width: 14px; height: 14px; color: var(--text-secondary); }
 
 /* ---------- alerts: neutral surface + toned icon ---------- */
 html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-alert {
@@ -426,38 +412,7 @@ html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-profit-task-page > .g
 html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-profit-task-page > [data-testid="gmv-product-cost-page"] { order: 3; margin-bottom: 0; }
 html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-profit-task-page > .gmv-store-cost-panel { order: 4; }
 html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-profit-task-page > .gmv-notification-panel { order: 5; }
-html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-profit-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 10px; }
-html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-profit-card {
-  display: grid;
-  gap: 12px;
-  padding: 14px 16px !important;
-  border: 1px solid var(--d-border) !important;
-  border-radius: var(--d-radius) !important;
-  background: var(--d-surface) !important;
-  box-shadow: none !important;
-}
-html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-profit-card header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 0 !important; border: 0 !important; }
-html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-profit-card header strong { font-size: 14px !important; font-weight: 600 !important; color: var(--text-primary) !important; }
-html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-profit-card header small { display: block; margin-top: 2px; font-size: 12px !important; color: var(--text-muted) !important; }
-html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-profit-card__primary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 0 !important; border: 0 !important; }
-html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-profit-card__primary span { display: grid; gap: 2px; }
-html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-profit-card__primary small,
-html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-profit-card dt { font-size: 12px !important; font-weight: 400 !important; color: var(--text-muted) !important; }
-html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-profit-card__primary strong { font-size: 22px !important; font-weight: 700 !important; color: var(--text-primary) !important; font-variant-numeric: tabular-nums; }
-html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-profit-card dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px 16px; margin: 0; padding-top: 12px !important; border-top: 1px solid var(--d-line) !important; }
-html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-profit-card dd { margin: 2px 0 0; font-size: 13px !important; font-weight: 600 !important; color: var(--text-primary) !important; font-variant-numeric: tabular-nums; }
 html[data-app-theme] body #app .gmv-workspace.gv-skin :is(.gmv-profit-card, .gmv-cost-summary) :is(.is-positive, .is-negative) { color: var(--text-primary) !important; }
-html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-cost-summary { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
-html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-cost-summary > * {
-  padding: 10px 12px !important;
-  border: 1px solid var(--d-line) !important;
-  border-radius: 8px !important;
-  background: transparent !important;
-  box-shadow: none !important;
-}
-html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-cost-summary small,
-html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-cost-summary span { font-size: 12px !important; font-weight: 400 !important; color: var(--text-muted) !important; }
-html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-cost-summary strong { font-size: 20px !important; font-weight: 700 !important; color: var(--text-primary) !important; }
 html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-account-metadata { border: 1px solid var(--d-line) !important; border-radius: 8px !important; background: transparent !important; }
 html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-account-metadata article { background: transparent !important; border-color: var(--d-line) !important; }
 html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-account-metadata span { font-size: 12px !important; color: var(--text-muted) !important; font-weight: 400 !important; }
@@ -513,52 +468,6 @@ html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-dtable .gmv-rule-card
 html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-dtable .gmv-policy { display: table-row !important; padding: 0 !important; border: 0 !important; background: transparent !important; }
 
 /* ---------- creatives page ---------- */
-html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-creative-task-page > .gmv-section__heading { order: 0; }
-html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-creative-task-page > .gmv-creative-blocker-alert { order: 1; }
-html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-creative-task-page > .gmv-creative-hero { order: 2; }
-html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-creative-task-page > .gmv-creative-filters { order: 3; }
-html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-creative-task-page > .gmv-creative-layout { order: 4; }
-html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-creative-task-page > .gmv-creative-queue { order: 5; }
-html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-creative-task-page > .gmv-creative-command { order: 6; }
-html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-creative-task-page > .gmv-experiment-board { order: 7; }
-html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-creative-hero {
-  display: flex !important;
-  align-items: stretch;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  padding: 12px 14px !important;
-  border: 1px solid var(--d-border) !important;
-  border-radius: var(--d-radius) !important;
-  background: var(--d-surface) !important;
-  box-shadow: none !important;
-}
-html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-view-tabs {
-  display: inline-flex;
-  align-self: center;
-  gap: 2px;
-  padding: 3px;
-  border: 1px solid var(--d-border) !important;
-  border-radius: 8px !important;
-  background: transparent !important;
-}
-html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-view-tabs > button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 30px !important;
-  min-height: 30px !important;
-  padding: 0 12px !important;
-  border: 0 !important;
-  border-radius: 6px !important;
-  background: transparent !important;
-  color: var(--text-secondary) !important;
-  font-size: 13px !important;
-  font-weight: 600 !important;
-  box-shadow: none !important;
-}
-html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-view-tabs > button.is-active { background: color-mix(in srgb, var(--text-primary) 10%, transparent) !important; color: var(--text-primary) !important; }
-html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-view-tabs svg { width: 15px; height: 15px; }
 html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-creative-kpis {
   flex: 1 1 560px;
   display: grid !important;
@@ -787,7 +696,7 @@ html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-am__seg button {
 html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-am__seg button:hover { color: var(--text-primary) !important; }
 html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-am__seg button.is-active {
   background: var(--km-selected) !important;
-  color: var(--km-brand) !important;
+  color: var(--km-brand-text) !important;
   font-weight: 600 !important;
 }
 html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-am__seg em { color: var(--text-muted); font-size: 12px; font-style: normal; font-variant-numeric: tabular-nums; }
@@ -808,7 +717,7 @@ html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-am__table .gmv-dtable
 html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-am__table .gmv-campaign-link strong { display: block; max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-am__pacing { color: var(--tone, var(--text-muted)) !important; }
 html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-am__pacing.gvt-good { color: var(--text-muted) !important; }
-html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-am__suggest { display: block; margin-top: 2px; font-size: 12px !important; color: var(--series-1) !important; }
+html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-am__suggest { display: block; margin-top: 2px; font-size: 12px !important; color: var(--km-info) !important; }
 html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-am__actions { opacity: 0; transition: opacity .12s; }
 html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-am__table tr:hover .gmv-am__actions,
 html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-am__actions:focus-within { opacity: 1; }
@@ -836,7 +745,6 @@ html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-task-header :is(.gmv-
   background: transparent !important;
   box-shadow: none !important;
 }
-html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-task-header .gmv-v2-scope-button:hover { border-color: var(--d-border) !important; }
 html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-task-header :is(.gmv-v2-scope-button, .gmv-v2-freshness) small { display: none; }
 html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-task-header :is(.gmv-v2-scope-button, .gmv-v2-freshness) strong { font-size: 13px !important; font-weight: 500 !important; color: var(--text-secondary, var(--text-muted)) !important; }
 html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-task-header :is(.gmv-v2-scope-button, .gmv-v2-freshness) > svg:first-child { width: 15px !important; color: var(--text-muted) !important; }
@@ -1011,19 +919,6 @@ html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-dcard.is-loading .gmv
 
 /* ---------- creatives page, simple layout: to-do cards, 4 KPIs, status tabs, 7-column list, collapsed advanced tools ---------- */
 html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-cx { display: grid; gap: 16px; }
-html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-cx-todo {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  border: 1px solid var(--d-border);
-  border-radius: var(--d-radius);
-  background: var(--d-surface);
-}
-html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-cx-todo__item { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 12px 16px; }
-html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-cx-todo__item + .gmv-cx-todo__item { border-left: 1px solid var(--d-line); }
-html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-cx-todo__icon { flex: none; width: 16px; height: 16px; color: var(--text-muted); }
-html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-cx-todo__item.is-attention .gmv-cx-todo__icon { color: var(--status-warning); }
-html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-cx-todo__item p { flex: 1; min-width: 0; margin: 0; color: var(--text-secondary); font-size: 13px; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-cx-todo__item p b { margin-right: 2px; color: var(--text-primary); font-size: 16px; font-weight: 650; font-variant-numeric: tabular-nums; }
 html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-cx-link {
   flex: none;
   height: auto !important;
@@ -1032,7 +927,7 @@ html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-cx-link {
   border: 0 !important;
   background: transparent !important;
   box-shadow: none !important;
-  color: var(--series-1) !important;
+  color: var(--km-info) !important;
   font: inherit;
   font-size: 13px;
   font-weight: 600;
@@ -1041,13 +936,6 @@ html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-cx-link {
 }
 html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-cx-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-cx-link:disabled { color: var(--text-muted) !important; cursor: default; text-decoration: none; }
-html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-cx-kpis .gmv-kpistrip__item { padding: 12px 18px; gap: 2px; }
-html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-cx-kpis .gmv-kpistrip__item > span { font-size: 13px; }
-html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-cx-kpis .gmv-kpistrip__item > strong { font-size: 20px; font-weight: 650; }
-@media (max-width: 1100px) {
-  html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-cx-todo { grid-template-columns: minmax(0, 1fr); }
-  html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-cx-todo__item + .gmv-cx-todo__item { border-left: 0; border-top: 1px solid var(--d-line); }
-}
 
 html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-cx-suggestions > header { display: grid; gap: 2px; padding: 12px 16px; border-bottom: 1px solid var(--d-line); }
 html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-cx-suggestions > header strong { color: var(--text-primary); font-size: 14px; font-weight: 600; }
@@ -1087,20 +975,6 @@ html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-cx-video__thumb {
 html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-cx-video__thumb:disabled { cursor: default; }
 html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-cx-video__thumb img { width: 100%; height: 100%; object-fit: cover; }
 html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-cx-video__thumb img.is-product { background: #fff; }
-html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-cx-video__badge {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  padding: 0;
-  background: rgba(0, 0, 0, .6);
-  color: #fff;
-  font-size: 12px;
-  line-height: 14px;
-  letter-spacing: .02em;
-  text-align: center;
-  pointer-events: none;
-}
 html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-cx-video__placeholder { width: 16px; height: 16px; }
 html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-cx-video__play {
   position: absolute;
@@ -1121,10 +995,6 @@ html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-cx-video__text { disp
 html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-cx-video__text strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500 !important; }
 html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-cx-video__text small { display: flex !important; align-items: center; gap: 6px; margin: 0 !important; white-space: nowrap; overflow: hidden; }
 html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-cx-video__text small img { width: 16px; height: 16px; border-radius: 50%; object-fit: cover; }
-html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-cx-state { display: inline-flex; align-items: center; gap: 6px; color: var(--text-primary); font-size: 13px; white-space: nowrap; }
-html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-cx-state::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--tone, var(--status-neutral)); }
-html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-cx-state.is-muted { color: var(--text-muted); }
-html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-cx-state.is-muted::before { display: none; }
 html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-cx-chevron {
   width: 28px !important;
   height: 28px !important;
@@ -1430,7 +1300,6 @@ html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-kpistrip__change.is-d
 /* KPI value shrinks with the card so the whole number always shows */
 html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-kpistrip__item { container-type: inline-size; }
 html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-kpistrip__item > strong { font-size: min(26px, calc((100cqi - 60px) / (var(--chars, 8) * 0.66))); overflow: visible; text-overflow: clip; }
-html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-cx-kpis .gmv-kpistrip__item > strong { font-size: min(20px, calc((100cqi - 60px) / (var(--chars, 8) * 0.66))); }
 html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-kpistrip__hint { white-space: normal; overflow: visible; line-height: 1.35; }
 
 /* ---------- 账户总览：按设计稿排成 12 栏 ---------- */
@@ -1486,7 +1355,6 @@ html[data-app-theme][data-app-theme] body #app .gmv-workspace.gv-skin .gmv-kpist
 html[data-app-theme][data-app-theme] body #app .gmv-workspace.gv-skin .gmv-kpistrip__icon { grid-column: 1; grid-row: 1; width: 20px; height: 20px; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--tone); }
 html[data-app-theme][data-app-theme] body #app .gmv-workspace.gv-skin .gmv-kpistrip__icon svg { width: 20px; height: 20px; color: currentColor; }
 html[data-app-theme][data-app-theme] body #app .gmv-workspace.gv-skin .gmv-kpistrip__item > strong { font-size: min(32px, calc(100cqi / (var(--chars, 8) * 0.64))); font-weight: 650; color: var(--stat-text); }
-html[data-app-theme][data-app-theme] body #app .gmv-workspace.gv-skin .gmv-cx-kpis .gmv-kpistrip__item > strong { font-size: min(24px, calc(100cqi / (var(--chars, 8) * 0.64))); }
 html[data-app-theme][data-app-theme] body #app .gmv-workspace.gv-skin :is(.gmv-kpistrip__sub, .gmv-kpistrip__hint, .gmv-kpistrip__change i) { font-size: 13px; color: var(--stat-muted) !important; }
 html[data-app-theme][data-app-theme] body #app .gmv-workspace.gv-skin .gmv-kpistrip__change { font-size: 13px !important; font-weight: 650 !important; }
 html[data-app-theme][data-app-theme] body #app .gmv-workspace.gv-skin .gmv-kpistrip__change.is-up { color: var(--stat-up) !important; }

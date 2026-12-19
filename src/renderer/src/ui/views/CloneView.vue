@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { askText, notify } from '@/lib/askUser'
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -1671,7 +1672,7 @@ async function copyPromptText(text: string, successMessage: string) {
       return
     }
   } catch {}
-  const ok = window.prompt(tr('autoUi.k_5120a5920064'), value)
+  const ok = await askText(tr('autoUi.k_5120a5920064'), value)
   if (ok !== null) {
     shotPromptCopyMessage.value = successMessage
   }
@@ -1767,7 +1768,7 @@ async function downloadMediaFile(path: string) {
     const message = safeText(error?.message ?? error, tr('autoUi.k_40525a732872'))
     markError(message, message)
     setStageLog(message, 'error')
-    window.alert(message)
+    notify(message, 'error')
   }
 }
 
@@ -2447,21 +2448,21 @@ async function bindSelectedProduct() {
   pushRuntimeLog(`[clone-debug] bind-selected-product:click productId=${productId || 'empty'} currentId=${String(current.value?.id || '').trim() || 'empty'}`, 'info')
   if (!productId) {
     markError(tr('autoUi.k_049be83c03c5'), tr('autoUi.k_049be83c03c5'))
-    window.alert(tr('autoUi.k_049be83c03c5'))
+    notify(tr('autoUi.k_049be83c03c5'))
     return
   }
   try {
     await bindLibraryProduct(productId)
     const boundProductId = String(current.value?.productId || '').trim()
     if (boundProductId === productId) {
-      window.alert(tr('autoUi.k_809ff6b760b0'))
+      notify(tr('autoUi.k_809ff6b760b0'), 'success')
       return
     }
-    window.alert(tr('autoUi.k_1f60d1240791'))
+    notify(tr('autoUi.k_1f60d1240791'))
   } catch (error: any) {
     const message = safeText(error?.message ?? error, tr('autoUi.k_6cc953df3eed'))
     markError(message, message)
-    window.alert(message)
+    notify(message, 'error')
   }
 }
 
@@ -2482,7 +2483,7 @@ async function createBlueprint() {
       : tr('autoUi.k_79d220908086')
     markError(message, message)
     setStageLog(message, 'error')
-    window.alert(message)
+    notify(message, 'error')
     return
   }
   const sourcePath = safeText(referenceSourcePath.value, '')

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ut } from '@/lib/uiText'
 import { computed, ref, watch } from 'vue'
 import { Check, Images, Maximize, RefreshCcw, X, ZoomIn } from 'lucide-vue-next'
 
@@ -44,7 +45,7 @@ async function load() {
   try {
     const result = await api().load()
     if (!result?.candidates?.length) {
-      loadError.value = '图已经不在了，请点「都不行，重新生成」'
+      loadError.value = ut('k_fb6c30a59c21')
       data.value = result
       return
     }
@@ -115,32 +116,32 @@ async function regenerate() {
         <div class="vg-dialog__title">
           <span class="vg-dialog__title-icon"><Images /></span>
           <div>
-            <h2 id="spd-title">挑一张图</h2>
-            <p>{{ title || '从生成的几张图里挑一张。' }}</p>
+            <h2 id="spd-title">{{ ut('k_89f62f0f28e5') }}</h2>
+            <p>{{ title || ut('k_a4ad0213cb27') }}</p>
           </div>
         </div>
-        <button class="vg-icon-btn" type="button" aria-label="关闭" :disabled="busy" @click="emit('close')"><X :size="20" /></button>
+        <button class="vg-icon-btn" type="button" :aria-label="ut('k_6c14bd7f6f9e')" :disabled="busy" @click="emit('close')"><X :size="20" /></button>
       </header>
 
       <div class="spd__bar">
-        <p class="spd__tip"><Images :size="14" />挑款式最像、戴法或拿法最自然的一张，用它来做视频。</p>
-        <div class="vg-seg vg-seg--sm" role="group" aria-label="显示范围">
-          <button type="button" class="vg-seg__btn" :class="{ 'is-active': zoomed }" @click="zoomed = true"><ZoomIn :size="13" />放大看</button>
-          <button type="button" class="vg-seg__btn" :class="{ 'is-active': !zoomed }" @click="zoomed = false"><Maximize :size="13" />看全图</button>
+        <p class="spd__tip"><Images :size="14" />{{ ut('k_a644d22c042d') }}</p>
+        <div class="vg-seg vg-seg--sm" role="group" :aria-label="ut('k_c209d0fdf4d9')">
+          <button type="button" class="vg-seg__btn" :class="{ 'is-active': zoomed }" @click="zoomed = true"><ZoomIn :size="13" />{{ ut('k_880e28f9e3a9') }}</button>
+          <button type="button" class="vg-seg__btn" :class="{ 'is-active': !zoomed }" @click="zoomed = false"><Maximize :size="13" />{{ ut('k_6920d9f80750') }}</button>
         </div>
       </div>
 
       <div class="vg-dialog__body">
 
       <p v-if="loadError" class="spd__error">{{ loadError }}</p>
-      <div v-if="!data && !loadError" class="spd__loading">正在读取…</div>
+      <div v-if="!data && !loadError" class="spd__loading">{{ ut('k_fcabadb2a772') }}</div>
 
       <div v-if="data" class="spd__grid">
         <figure class="spd__cell spd__cell--ref">
           <div class="spd__frame">
             <img :src="previewSrc(data.referenceImagePath)" :style="imageStyle" alt="" draggable="false" @load="onReferenceLoad" />
           </div>
-          <figcaption>原图</figcaption>
+          <figcaption>{{ ut('k_cd0f3ad8ddd8') }}</figcaption>
         </figure>
         <button
           v-for="(candidate, order) in data.candidates"
@@ -157,17 +158,17 @@ async function regenerate() {
             <img :src="previewSrc(candidate.path)" :style="imageStyle" alt="" draggable="false" />
             <span v-if="selected === candidate.index" class="spd__check"><Check :size="14" /></span>
           </div>
-          <span class="spd__label">第 {{ order + 1 }} 张</span>
+          <span class="spd__label">{{ ut('k_35ba01c9083e', [order + 1]) }}</span>
         </button>
       </div>
       </div>
 
       <footer class="vg-dialog__foot">
-        <button class="vg-btn vg-btn--ghost" type="button" :disabled="busy" data-testid="live-photo-still-regenerate" @click="regenerate"><RefreshCcw :size="14" />都不行，重新生成</button>
+        <button class="vg-btn vg-btn--ghost" type="button" :disabled="busy" data-testid="live-photo-still-regenerate" @click="regenerate"><RefreshCcw :size="14" />{{ ut('k_1bfabafd45d0') }}</button>
         <div class="vg-dialog__foot-actions">
-          <button class="vg-btn" type="button" :disabled="busy" @click="emit('close')">取消</button>
+          <button class="vg-btn" type="button" :disabled="busy" @click="emit('close')">{{ ut('k_4d0b4688c787') }}</button>
           <button class="vg-btn vg-btn--primary" type="button" data-testid="live-photo-still-confirm" :disabled="busy || selected === null" @click="confirm">
-            {{ busy ? '提交中…' : '用这张做视频' }}
+            {{ busy ? ut('k_17e519c5a6bd') : ut('k_413064fa4ad2') }}
           </button>
         </div>
       </footer>
@@ -180,7 +181,7 @@ async function regenerate() {
 .spd__panel > .vg-dialog__body { flex: 1; min-height: 0; }
 .spd__bar { flex: none; padding: 12px 24px; border-bottom: 1px solid var(--theme-divider); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .spd__tip { display: flex; gap: 6px; align-items: center; margin: 0; font-size: 13px; color: var(--theme-text-secondary); }
-.spd__tip svg { flex-shrink: 0; color: var(--vg-accent); }
+.spd__tip svg { flex-shrink: 0; color: var(--km-brand-text); }
 .spd__error { margin: 0; padding: 10px 12px; border-radius: 8px; background: color-mix(in srgb, var(--vg-amber) 12%, transparent); color: var(--vg-amber); font-size: 13px; }
 .spd__loading { padding: 40px; text-align: center; color: var(--theme-text-muted); font-size: 13px; }
 .spd__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
@@ -193,7 +194,7 @@ async function regenerate() {
 .spd__pick .spd__frame { outline: 2px solid transparent; outline-offset: 2px; transition: outline-color 0.15s; }
 .spd__pick:hover .spd__frame { outline-color: color-mix(in srgb, var(--vg-accent) 45%, transparent); }
 .spd__pick.is-on .spd__frame { outline-color: var(--vg-accent); }
-.spd__pick.is-on .spd__label { color: var(--vg-accent); font-weight: 600; }
+.spd__pick.is-on .spd__label { color: var(--km-brand-text); font-weight: 600; }
 .spd__check { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--vg-accent); color: var(--theme-panel); }
 
 </style>

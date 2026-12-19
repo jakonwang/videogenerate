@@ -1,4 +1,19 @@
 {
+  "uiHint": {
+    "prev": "Halaman sebelumnya",
+    "next": "Halaman berikutnya",
+    "grid": "Tampilan kisi",
+    "list": "Tampilan daftar",
+    "more": "Tindakan lain",
+    "refresh": "Segarkan",
+    "edit": "Edit",
+    "remove": "Hapus",
+    "view": "Lihat",
+    "folder": "Pilih folder",
+    "shortcuts": "Pintasan",
+    "addImage": "Tambah gambar",
+    "select": "Pilih"
+  },
   "shell": {
     "help": "Bantuan",
     "helpTitle": "Bantuan",
@@ -1381,6 +1396,8 @@
     }
   },
   "gmvMaxMature": {
+    "removeCostConfirm": "Hapus biaya khusus produk ini? Biaya default toko akan dipakai.",
+    "removeRuleConfirm": "Hapus grup aturan ini beserta kampanye yang terikat?",
     "track": "Jalur SOP",
     "autoTrack": "Deteksi jalur otomatis",
     "overrideTrack": "Ubah jalur manual",

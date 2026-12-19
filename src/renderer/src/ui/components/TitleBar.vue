@@ -120,12 +120,13 @@ async function close() {
 }
 
 .vg-titlebar__drag {
-  flex: 1;
+  flex: 1 0 20px;
   align-self: stretch;
 }
 
 .vg-titlebar__actions {
   display: flex;
+  min-width: 0;
   align-items: center;
   gap: 4px;
   padding-right: 10px;

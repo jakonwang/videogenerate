@@ -389,7 +389,7 @@ function formatRuntimeMessage(message: string) {
 .runtime-dialog__backdrop {
   position: absolute;
   inset: 0;
-  background: rgba(0, 0, 0, 0.32);
+  background: var(--km-overlay);
 }
 
 .runtime-dialog__panel {
@@ -399,9 +399,9 @@ function formatRuntimeMessage(message: string) {
   flex-direction: column;
   width: min(480px, 100vw);
   height: 100%;
-  border-left: 1px solid var(--theme-border);
-  background: var(--theme-panel);
-  box-shadow: var(--theme-shadow-dialog);
+  border-left: 1px solid var(--km-border);
+  background: var(--km-panel);
+  box-shadow: var(--km-shadow);
 }
 
 .runtime-drawer-enter-active,
@@ -428,9 +428,11 @@ function formatRuntimeMessage(message: string) {
 .runtime-head {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
-  padding: 18px 18px 14px;
-  border-bottom: 1px solid var(--theme-border);
+  gap: 10px;
+  min-height: 56px;
+  box-sizing: border-box;
+  padding: 14px 16px 14px 24px;
+  border-bottom: 1px solid var(--km-line);
 }
 
 .runtime-head__icon {
@@ -438,11 +440,8 @@ function formatRuntimeMessage(message: string) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 8px;
-  background: var(--theme-accent-soft);
-  color: var(--theme-accent);
+  height: var(--km-line-title);
+  color: var(--km-brand-text);
 }
 
 .runtime-head__text {
@@ -458,8 +457,9 @@ function formatRuntimeMessage(message: string) {
 
 .runtime-head__title strong {
   color: var(--theme-text);
-  font-size: 16px;
-  font-weight: 700;
+  font-size: var(--km-size-title);
+  line-height: var(--km-line-title);
+  font-weight: var(--km-weight-title);
 }
 
 .runtime-head__count {
@@ -468,10 +468,10 @@ function formatRuntimeMessage(message: string) {
 }
 
 .runtime-head__text p {
-  margin: 4px 0 0;
-  color: var(--theme-text-muted);
-  font-size: 12px;
-  line-height: 1.5;
+  margin: 2px 0 0;
+  color: var(--km-muted);
+  font-size: 13px;
+  line-height: 20px;
 }
 
 .runtime-head__close {
@@ -479,8 +479,8 @@ function formatRuntimeMessage(message: string) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   border: none;
   border-radius: 8px;
   background: transparent;

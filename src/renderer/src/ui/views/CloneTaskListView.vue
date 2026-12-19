@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { askConfirm, askText, notify } from '@/lib/askUser'
 import SubtitleStudioDialog, { type SubtitleDialogSubmit } from '@/ui/components/subtitle/SubtitleStudioDialog.vue'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
@@ -522,7 +523,7 @@ function selectPageSize(nextSize: (typeof pageSizeOptions)[number]) {
 async function exportSelectedFinalVideos() {
   if (exporting.value) return
   if (!selectedIds.value.length) {
-    window.alert(t('autoUi.k_ef895767d0b6'))
+    notify(t('autoUi.k_ef895767d0b6'))
     return
   }
   const dir = await window.api.pickDir({ title: t('autoUi.k_202d29a7c806') })
@@ -550,13 +551,13 @@ async function exportSelectedFinalVideos() {
     if (exportedCount > 0) {
       await window.api.shell.openPath(result.outputDir)
     } else {
-      window.alert(t('autoUi.k_7741dce6b726'))
+      notify(t('autoUi.k_7741dce6b726'))
     }
   } catch (error: any) {
     const message = String(error?.message ?? error ?? t('autoUi.k_40d21428a00a'))
     batchExportMessage.value = message
     pushRuntimeLog(`[clone-task-list] export failed message=${safeText(message, 'unknown error')}`, 'error')
-    window.alert(message)
+    notify(message, 'error')
   } finally {
     exporting.value = false
   }
@@ -626,7 +627,7 @@ function applySubtitlePreset(presetId: SubtitlePresetId) {
 
 function openBatchSubtitleDialog() {
   if (!subtitleEligibleSelectedCount.value) {
-    window.alert(t('autoUi.k_edebd6eca212'))
+    notify(t('autoUi.k_edebd6eca212'))
     return
   }
   applySubtitlePreset(subtitleSelectedPreset.value)
@@ -638,7 +639,7 @@ function openBatchSubtitleDialog() {
 
 function openSingleSubtitleDialog(item: CloneProjectSummary) {
   if (!String(item.finalOutputPath || '').trim()) {
-    window.alert(t('autoUi.k_611c5541cc75'))
+    notify(t('autoUi.k_611c5541cc75'))
     return
   }
   applySubtitlePreset(subtitleSelectedPreset.value)
@@ -688,7 +689,7 @@ async function submitSubtitleDialog() {
   if (subtitleDialogBusy.value) return
   const targets = rows.value.filter((item) => subtitleTargetIds.value.includes(item.id) && String(item.finalOutputPath || '').trim())
   if (!targets.length) {
-    window.alert(t('autoUi.k_30b14820e92b'))
+    notify(t('autoUi.k_30b14820e92b'))
     return
   }
   subtitleDialogBusy.value = true
@@ -753,14 +754,14 @@ async function submitSubtitleDialog() {
     await refresh()
     pushRuntimeLog(`[clone-task-list] subtitle applied count=${appliedProjectIds.size}`, 'success')
     if (!appliedProjectIds.size) {
-      window.alert(t('autoUi.k_af898b777e0a'))
+      notify(t('autoUi.k_af898b777e0a'))
       return
     }
     resetSubtitleDialog()
   } catch (error: any) {
     const message = String(error?.message ?? error ?? t('autoUi.k_7666d6b95883'))
     pushRuntimeLog(`[clone-task-list] subtitle failed message=${safeText(message, 'unknown error')}`, 'error')
-    window.alert(message)
+    notify(message, 'error')
   } finally {
     subtitleDialogBusy.value = false
   }
@@ -770,10 +771,10 @@ async function revertSubtitleFromPreview() {
   const item = videoPreviewItem.value
   if (!item?.id) return
   if (!itemHasAppliedSubtitle(item)) {
-    window.alert(t('autoUi.k_21f9743c8890'))
+    notify(t('autoUi.k_21f9743c8890'))
     return
   }
-  const ok = window.confirm(t('autoUi.k_3fd479589dc0'))
+  const ok = await askConfirm(t('autoUi.k_3fd479589dc0'), { danger: true })
   if (!ok) return
   videoPreviewSaving.value = true
   try {
@@ -783,7 +784,7 @@ async function revertSubtitleFromPreview() {
   } catch (error: any) {
     const message = String(error?.message ?? error ?? t('autoUi.k_cd66ecbed04b'))
     pushRuntimeLog(`[clone-task-list] subtitle revert failed message=${safeText(message, 'unknown error')}`, 'error')
-    window.alert(message)
+    notify(message, 'error')
   } finally {
     videoPreviewSaving.value = false
   }
@@ -861,11 +862,7 @@ async function confirmRemoveTask(item: CloneProjectSummary) {
   if (!item?.id) return
   const title = item.title || item.id
   const running = isRunningTask(item)
-  const ok = window.confirm(
-    running
-      ? t('autoUi.k_99c39b2e596c', { p0: title })
-      : t('autoUi.k_359076513d55', { p0: title }),
-  )
+  const ok = await askConfirm(t(running ? 'autoUi.k_99c39b2e596c' : 'autoUi.k_359076513d55', { p0: title }), { danger: true })
   if (!ok) return
   await removeTaskWithMode(item.id, running)
 }
@@ -873,7 +870,7 @@ async function confirmRemoveTask(item: CloneProjectSummary) {
 async function confirmBatchRemoveTasks() {
   if (removingId.value) return
   if (!selectedRows.value.length) {
-    window.alert(t('autoUi.k_5b94c8359e3c'))
+    notify(t('autoUi.k_5b94c8359e3c'))
     return
   }
   const total = selectedRows.value.length
@@ -881,7 +878,7 @@ async function confirmBatchRemoveTasks() {
   const message = runningCount
     ? t('autoUi.k_341eddf3a668', { p0: total, p1: runningCount })
     : t('autoUi.k_c2fe11a9ecb4', { p0: total })
-  const ok = window.confirm(message)
+  const ok = await askConfirm(message, { danger: true })
   if (!ok) return
   batchExportMessage.value = ''
   pushRuntimeLog(`[clone-task-list] batch remove selected count=${total} running=${runningCount}`, 'info')
@@ -894,7 +891,7 @@ async function confirmBatchRemoveTasks() {
   } catch (error: any) {
     const messageText = String(error?.message ?? error ?? t('autoUi.k_b59edb270d91'))
     pushRuntimeLog(`[clone-task-list] batch remove failed message=${safeText(messageText, 'unknown error')}`, 'error')
-    window.alert(messageText)
+    notify(messageText, 'error')
   }
 }
 
@@ -917,7 +914,7 @@ async function submitRename() {
   const title = String(renameDraft.value || '').trim()
   if (!cloneProjectId) return
   if (!title) {
-    window.alert(t('autoUi.k_95b1ba060985'))
+    notify(t('autoUi.k_95b1ba060985'))
     return
   }
   savingRename.value = true
@@ -926,7 +923,7 @@ async function submitRename() {
     await refresh()
     closeRenameDialog()
   } catch (error: any) {
-    window.alert(t('autoUi.k_9910887469a0', { p0: String(error?.message ?? error ?? t('autoUi.k_5f76edc5de7b')) }))
+    notify(t('autoUi.k_9910887469a0', { p0: String(error?.message ?? error ?? t('autoUi.k_5f76edc5de7b')) }), 'error')
   } finally {
     savingRename.value = false
   }
@@ -945,14 +942,14 @@ function openCreateGroupDialog() {
 
 async function renameGroupByPrompt(group: CloneTaskGroup) {
   if (!group?.id || group.id === '__ungrouped__' || !cloneGroupRenameReady.value) return
-  const name = String(window.prompt(t('autoUi.k_e877b7afbc3e'), String(group.name || '').trim()) || '').trim()
+  const name = String((await askText(t('autoUi.k_e877b7afbc3e'), String(group.name || '').trim())) || '').trim()
   if (!name) return
   try {
     groupMenuOpenId.value = ''
     await cloneApi.renameCloneGroup({ groupId: group.id, name })
     await refresh()
   } catch (error: any) {
-    window.alert(String(error?.message ?? error ?? t('autoUi.k_e007e1f404fc')))
+    notify(String(error?.message ?? error ?? t('autoUi.k_e007e1f404fc')), 'error')
   }
 }
 
@@ -982,7 +979,7 @@ function openMoveSingleDialog(item: CloneProjectSummary) {
 function openMoveBatchDialog() {
   if (!hasCloneGroupApi('assignCloneProjectsToGroup')) return
   if (!selectedIds.value.length) {
-    window.alert(t('autoUi.k_e0461d4f37a4'))
+    notify(t('autoUi.k_e0461d4f37a4'))
     return
   }
   groupDialogMode.value = 'move_batch'
@@ -1032,7 +1029,7 @@ async function assignProjectToGroup(projectId: string, groupId?: string) {
     rowActionMenuOpenId.value = ''
     await refresh()
   } catch (error: any) {
-    window.alert(String(error?.message ?? error ?? t('autoUi.k_4f0a25b5ebe5')))
+    notify(String(error?.message ?? error ?? t('autoUi.k_4f0a25b5ebe5')), 'error')
   } finally {
     assigningProjectId.value = ''
   }
@@ -1045,7 +1042,7 @@ async function submitGroupDialog() {
       if (!hasCloneGroupApi('createCloneGroup')) return
       const name = String(groupDraft.value || '').trim()
       if (!name) {
-        window.alert(t('autoUi.k_c8f0c4c18bb0'))
+        notify(t('autoUi.k_c8f0c4c18bb0'))
         return
       }
       await cloneApi.createCloneGroup({ name })
@@ -1055,7 +1052,7 @@ async function submitGroupDialog() {
       const name = String(groupDraft.value || '').trim()
       if (!groupId) return
       if (!name) {
-        window.alert(t('autoUi.k_c8f0c4c18bb0'))
+        notify(t('autoUi.k_c8f0c4c18bb0'))
         return
       }
       await cloneApi.renameCloneGroup({ groupId, name })
@@ -1071,7 +1068,7 @@ async function submitGroupDialog() {
     await refresh()
     closeGroupDialog()
   } catch (error: any) {
-    window.alert(String(error?.message ?? error ?? t('autoUi.k_09e424b5e896')))
+    notify(String(error?.message ?? error ?? t('autoUi.k_09e424b5e896')), 'error')
   } finally {
     savingGroup.value = false
   }
@@ -1080,7 +1077,7 @@ async function submitGroupDialog() {
 async function confirmRemoveGroup(group: CloneTaskGroup) {
   if (!group?.id || group.id === '__ungrouped__') return
   if (!cloneGroupRemoveReady.value) return
-  const ok = window.confirm(t('autoUi.k_c751ada771d4', { p0: group.name }))
+  const ok = await askConfirm(t('autoUi.k_c751ada771d4', { p0: group.name }), { danger: true })
   if (!ok) return
   try {
     groupMenuOpenId.value = ''
@@ -1088,7 +1085,7 @@ async function confirmRemoveGroup(group: CloneTaskGroup) {
     if (activeGroupId.value === group.id) activeGroupId.value = '__ungrouped__'
     await refresh()
   } catch (error: any) {
-    window.alert(String(error?.message ?? error ?? t('autoUi.k_3e61ca4d78d6')))
+    notify(String(error?.message ?? error ?? t('autoUi.k_3e61ca4d78d6')), 'error')
   }
 }
 
@@ -1128,7 +1125,7 @@ async function savePreviewVideo() {
   } catch (error: any) {
     const message = String(error?.message ?? error ?? t('autoUi.k_48e14333c941'))
     pushRuntimeLog(`[clone-task-list] save preview video failed message=${safeText(message, 'unknown error')}`, 'error')
-    window.alert(message)
+    notify(message, 'error')
   } finally {
     videoPreviewSaving.value = false
   }
@@ -1519,9 +1516,9 @@ onBeforeUnmount(() => {
       <footer v-if="filteredRows.length" class="ctl-pager">
         <span class="ctl-pager__summary">{{ t('cloneTasks.pagination.summary', { count: filteredRows.length, start: currentPageStart, end: currentPageEnd }) }}</span>
         <div class="ctl-pager__controls">
-          <button type="button" class="ctl-pagebtn" :disabled="currentPage <= 1" @click="goToPrevPage"><ChevronLeft :size="15" /></button>
+          <button :title="t('uiHint.prev')" :aria-label="t('uiHint.prev')" type="button" class="ctl-pagebtn" :disabled="currentPage <= 1" @click="goToPrevPage"><ChevronLeft :size="15" /></button>
           <button v-for="page in visiblePageNumbers" :key="page" type="button" class="ctl-pagebtn" :class="{ 'is-active': currentPage === page }" @click="goToPage(page)">{{ page }}</button>
-          <button type="button" class="ctl-pagebtn" :disabled="currentPage >= pageCount" @click="goToNextPage"><ChevronRight :size="15" /></button>
+          <button :title="t('uiHint.next')" :aria-label="t('uiHint.next')" type="button" class="ctl-pagebtn" :disabled="currentPage >= pageCount" @click="goToNextPage"><ChevronRight :size="15" /></button>
           <div class="clone-list-page-size-wrap ctl-pagesize">
             <button type="button" class="vg-btn vg-btn--sm" :aria-expanded="pageSizeMenuOpen" @click="togglePageSizeMenu">{{ t('cloneUi.perPage', { n: pageSize }) }}<ChevronDown :size="13" /></button>
             <div v-if="pageSizeMenuOpen" class="vg-menu vg-menu--up ctl-menu">
@@ -1675,7 +1672,7 @@ onBeforeUnmount(() => {
 .ctl-head__text h1 { font-size: 18px; font-weight: 700; letter-spacing: -.01em; line-height: 1.25; }
 .ctl-head__text p { margin-top: 2px; font-size: 13px; color: var(--theme-text-muted); }
 .ctl-head__actions { display: flex; align-items: center; gap: 8px; }
-.ctl-count { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 8px; background: var(--vg-accent-soft); color: var(--vg-accent); font-size: 12px; font-weight: 700; }
+.ctl-count { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 8px; background: var(--vg-accent-soft); color: var(--km-brand-text); font-size: 12px; font-weight: 700; }
 .ctl-create { position: relative; }
 .ctl-create-btn__more { display: inline-flex; align-items: center; align-self: stretch; margin: 0 -6px 0 0; padding: 0 2px; cursor: pointer; }
 .ctl-create-btn__caret { margin-left: 2px; padding-left: 6px; border-left: 1px solid color-mix(in srgb, var(--theme-on-accent) 35%, transparent); box-sizing: content-box; }
@@ -1684,7 +1681,7 @@ onBeforeUnmount(() => {
 .ctl-create__option { display: flex; align-items: flex-start; gap: 12px; width: 100%; padding: 10px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--theme-text); text-align: left; cursor: pointer; transition: background .12s, border-color .12s; }
 .ctl-create__option:hover { background: var(--theme-panel-soft); border-color: var(--theme-border); }
 .ctl-create__icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; flex-shrink: 0; }
-.ctl-create__icon.is-auto { background: var(--vg-accent-soft); color: var(--vg-accent); }
+.ctl-create__icon.is-auto { background: var(--vg-accent-soft); color: var(--km-brand-text); }
 .ctl-create__icon.is-manual { background: color-mix(in srgb, var(--vg-blue) 14%, transparent); color: var(--vg-blue); }
 .ctl-create__copy { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .ctl-create__copy strong { font-size: 13px; }
@@ -1724,7 +1721,7 @@ onBeforeUnmount(() => {
 .ctl-tab:hover .ctl-tab__more, .ctl-tab.is-active .ctl-tab__more { opacity: 1; }
 .ctl-tab__more:hover { background: var(--theme-panel-soft); color: var(--theme-text); }
 .ctl-tab-add { display: inline-flex; align-items: center; gap: 4px; align-self: center; height: 28px; margin-left: 6px; padding: 0 10px; border: 1px dashed var(--theme-border-control); border-radius: 6px; background: transparent; color: var(--theme-text-muted); font-size: 12px; white-space: nowrap; cursor: pointer; }
-.ctl-tab-add:hover { border-color: var(--vg-accent); color: var(--vg-accent); }
+.ctl-tab-add:hover { border-color: var(--vg-accent); color: var(--km-brand-text); }
 .ctl-toolbar__tools { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 .ctl-search { width: 240px; }
 .ctl-search .vg-input { padding-right: 26px; }
@@ -1739,8 +1736,8 @@ onBeforeUnmount(() => {
 .ctl-menu { z-index: 45; min-width: 180px; }
 .ctl-menu--groups { max-height: 320px; overflow-y: auto; }
 .ctl-menu button svg { color: var(--theme-text-muted); }
-.ctl-menu button.is-checked { color: var(--vg-accent); font-weight: 600; }
-.ctl-menu button.is-checked svg { color: var(--vg-accent); }
+.ctl-menu button.is-checked { color: var(--km-brand-text); font-weight: 600; }
+.ctl-menu button.is-checked svg { color: var(--km-brand-text); }
 .ctl-menu button.danger svg { color: var(--vg-red); }
 .ctl-menu__label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .ctl-menu em { font-style: normal; font-size: 12px; color: var(--theme-text-muted); }
@@ -1773,13 +1770,13 @@ onBeforeUnmount(() => {
 .ctl-task__copy { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .ctl-task__title { display: flex; align-items: center; gap: 4px; min-width: 0; }
 .ctl-task__name { min-width: 0; padding: 0; border: 0; background: transparent; color: var(--theme-text); font-size: 13px; font-weight: 600; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
-.ctl-task__name:hover { color: var(--vg-accent); }
+.ctl-task__name:hover { color: var(--km-brand-text); }
 .ctl-task__rename { display: grid; place-items: center; width: 22px; height: 22px; flex-shrink: 0; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--theme-text-muted); cursor: pointer; opacity: 0; transition: opacity .12s; }
 .ctl-row:hover .ctl-task__rename { opacity: 1; }
 .ctl-task__rename:hover { background: var(--theme-control-hover); color: var(--theme-text); }
 .ctl-task__meta { display: flex; align-items: center; gap: 6px; min-width: 0; flex-wrap: wrap; font-size: 12px; color: var(--theme-text-muted); }
 .ctl-mode { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 7px; border-radius: 6px; font-size: 12px; font-weight: 600; }
-.ctl-mode.is-auto { background: var(--vg-accent-soft); color: var(--vg-accent); }
+.ctl-mode.is-auto { background: var(--vg-accent-soft); color: var(--km-brand-text); }
 .ctl-mode.is-manual { background: color-mix(in srgb, var(--vg-blue) 14%, transparent); color: var(--vg-blue); }
 .ctl-task__chip { height: 20px; padding: 0 7px; border: 1px solid var(--theme-border); border-radius: 6px; color: var(--theme-text-secondary); font-size: 12px; line-height: 18px; white-space: nowrap; }
 .ctl-task__ref { display: inline-flex; align-items: center; gap: 4px; min-width: 0; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1851,7 +1848,7 @@ onBeforeUnmount(() => {
 
 /* ---------- empty ---------- */
 .ctl-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 320px; padding: 40px 16px; text-align: center; font-size: 13px; color: var(--theme-text-muted); }
-.ctl-empty__art { display: grid; place-items: center; width: 64px; height: 64px; margin-bottom: 6px; border-radius: 16px; background: var(--vg-accent-soft); border: 1px dashed var(--vg-accent-line); color: var(--vg-accent); }
+.ctl-empty__art { display: grid; place-items: center; width: 64px; height: 64px; margin-bottom: 6px; border-radius: 16px; background: var(--vg-accent-soft); border: 1px dashed var(--vg-accent-line); color: var(--km-brand-text); }
 .ctl-empty strong { font-size: 16px; color: var(--theme-text); }
 .ctl-empty__actions { display: flex; gap: 8px; margin-top: 8px; }
 
@@ -1861,7 +1858,7 @@ onBeforeUnmount(() => {
 .ctl-pager__controls { display: flex; align-items: center; gap: 4px; }
 .ctl-pagebtn { display: grid; place-items: center; min-width: 30px; height: 30px; padding: 0 6px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--theme-text-secondary); font-size: 12px; font-weight: 600; cursor: pointer; font-variant-numeric: tabular-nums; }
 .ctl-pagebtn:hover:not(:disabled) { background: var(--theme-panel-soft); color: var(--theme-text); }
-.ctl-pagebtn.is-active { border-color: var(--vg-accent-line); background: var(--vg-accent-soft); color: var(--vg-accent); }
+.ctl-pagebtn.is-active { border-color: var(--vg-accent-line); background: var(--vg-accent-soft); color: var(--km-brand-text); }
 .ctl-pagebtn:disabled { opacity: .35; cursor: not-allowed; }
 .ctl-pagesize { position: relative; margin-left: 8px; }
 
@@ -1910,7 +1907,7 @@ onBeforeUnmount(() => {
 .ctl-preset span { font-size: 12px; line-height: 1.5; color: var(--theme-text-muted); }
 .ctl-preset:hover { border-color: var(--theme-border-control); }
 .ctl-preset.is-active { border-color: var(--vg-accent); background: var(--vg-accent-soft); }
-.ctl-preset.is-active strong { color: var(--vg-accent); }
+.ctl-preset.is-active strong { color: var(--km-brand-text); }
 .ctl-subtitle__grid4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .ctl-color { display: flex; gap: 8px; }
 .ctl-color input[type='color'] { width: 40px; height: 34px; flex-shrink: 0; padding: 2px; border: 1px solid var(--theme-border); border-radius: var(--vg-radius-sm); background: var(--theme-input); cursor: pointer; }

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { askConfirm } from '@/lib/askUser'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -49,7 +50,7 @@ const pick = (itemId: string, input: { video?: string[]; long?: string[] }) => a
 const rerender = (itemId: string, input: { market: LaunchMarket; detail?: LaunchDetailCopy; style?: 'paper' | 'ink' }) => act(() => window.api.productLaunch.rerenderLong({ jobId: props.jobId, itemId, ...JSON.parse(JSON.stringify(input)) }))
 const togglePause = () => act(() => window.api.productLaunch.setPaused({ jobId: props.jobId, paused: !job.value?.paused }))
 async function remove() {
-  if (!window.confirm(k('removeConfirm'))) return
+  if (!(await askConfirm(k('removeConfirm'), { danger: true }))) return
   await act(() => window.api.productLaunch.remove(props.jobId))
   emit('back')
 }

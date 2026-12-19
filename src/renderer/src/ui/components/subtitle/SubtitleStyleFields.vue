@@ -3,6 +3,7 @@
  * 标题样式：模板、字体、颜色、字号 / 描边 / 阴影 / 宽度、粗细、位置（含自定义）、对齐、最大行数、
  * 各行一样大、每条视频位置微调。「视频批量字幕」页面和各模块的「批量添加字幕」弹窗共用。
  */
+import { ut } from '@/lib/uiText'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { layoutTitle } from '../../../../../shared/subtitleTitleLayout'
@@ -77,7 +78,7 @@ function hexOf(color: string | undefined) {
             fontSize: preset.id === 'tiktok-native' ? '13px' : undefined,
             textShadow: preset.id === 'tiktok-native' ? '0 2px 6px rgba(0,0,0,.8)' : undefined,
           }"
-        >{{ preset.id === 'tiktok-native' ? 'Sáng lấp lánh ✨' : 'Aa 爆款' }}</span>
+        >{{ preset.id === 'tiktok-native' ? 'Sáng lấp lánh ✨' : ut('k_81130cc66e4b') }}</span>
         <strong>{{ preset.name }}</strong>
       </button>
     </div>
@@ -160,7 +161,7 @@ function hexOf(color: string | undefined) {
 .stsf__colors input[type='color'] { width: 30px; height: 30px; padding: 2px; border: 1px solid var(--theme-border); border-radius: 6px; background: var(--theme-panel); cursor: pointer; }
 .stsf__chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .stsf__chip { cursor: pointer; height: 28px; padding: 0 12px; font-size: 12px; }
-.stsf__chip.is-on { background: var(--vg-accent-soft); border-color: var(--vg-accent-line); color: var(--vg-accent); }
+.stsf__chip.is-on { background: var(--vg-accent-soft); border-color: var(--vg-accent-line); color: var(--km-brand-text); }
 .stsf__switches { display: flex; flex-wrap: wrap; gap: 8px 20px; }
 .stsf__switches .vg-switch { border: 0; background: transparent; padding: 0; }
 .stsf__help { margin: 0; font-size: 12px; color: var(--theme-text-muted); }

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { askConfirm } from '@/lib/askUser'
 import { thumbnailUrl } from '@/lib/localMedia'
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
@@ -441,7 +442,7 @@ function nextPage() {
 }
 
 async function removeProduct(product: Product) {
-  const confirmed = window.confirm(t('productLibrary.confirmDelete', { name: product.name }))
+  const confirmed = await askConfirm(t('productLibrary.confirmDelete', { name: product.name }), { danger: true })
   if (!confirmed) return
   await window.api.products.remove(product.id)
   actionMenuOpenId.value = ''
@@ -572,8 +573,8 @@ onBeforeUnmount(() => {
         <option value="analysis_board_status">{{ t('productLibrary.sort.analysis') }}</option>
       </select>
       <div class="pl-view">
-        <button type="button" :class="{ 'is-active': viewMode === 'grid' }" :aria-pressed="viewMode === 'grid'" @click="viewMode = 'grid'"><LayoutGrid :size="15" /></button>
-        <button type="button" :class="{ 'is-active': viewMode === 'list' }" :aria-pressed="viewMode === 'list'" @click="viewMode = 'list'"><List :size="15" /></button>
+        <button :title="t('uiHint.grid')" :aria-label="t('uiHint.grid')" type="button" :class="{ 'is-active': viewMode === 'grid' }" :aria-pressed="viewMode === 'grid'" @click="viewMode = 'grid'"><LayoutGrid :size="15" /></button>
+        <button :title="t('uiHint.list')" :aria-label="t('uiHint.list')" type="button" :class="{ 'is-active': viewMode === 'list' }" :aria-pressed="viewMode === 'list'" @click="viewMode = 'list'"><List :size="15" /></button>
       </div>
     </div>
 
@@ -729,7 +730,7 @@ onBeforeUnmount(() => {
 .pl-card__hot { flex: none; padding: 1px 7px; border-radius: 6px; font-size: 12px; font-weight: 700; color: #1b1206; background: #ffc48a; }
 .pl-card__hot.is-suggested { color: var(--theme-tone-amber); background: transparent; box-shadow: inset 0 0 0 1px var(--theme-tone-amber); }
 .pl-toast { position: fixed; left: 50%; bottom: 32px; transform: translateX(-50%); z-index: 2000; margin: 0; padding: 10px 18px; border-radius: 8px; font-size: 13px; background: var(--theme-panel); border: 1px solid var(--vg-accent-line); box-shadow: var(--theme-shadow-float, 0 10px 30px rgba(0, 0, 0, .35)); }
-.pl-card__code { flex: none; padding: 1px 7px; border-radius: 6px; font-size: 12px; font-weight: 700; color: var(--vg-accent); background: var(--vg-accent-soft); }
+.pl-card__code { flex: none; padding: 1px 7px; border-radius: 6px; font-size: 12px; font-weight: 700; color: var(--km-brand-text); background: var(--vg-accent-soft); }
 .pl-create__error { margin: 0; font-size: 12px; color: var(--theme-tone-red); }
 .pl { width: min(1440px, 100%); margin: 0 auto; gap: 16px; padding-top: 18px; }
 
@@ -752,12 +753,12 @@ onBeforeUnmount(() => {
 .pl-tab:hover { color: var(--theme-text); }
 .pl-tab.is-active { background: var(--theme-panel); color: var(--theme-text); font-weight: 600; box-shadow: inset 0 0 0 1px var(--theme-border-control); }
 .pl-tab__count { font-size: 12px; color: var(--theme-text-muted); font-weight: 500; }
-.pl-tab.is-active .pl-tab__count { color: var(--vg-accent); }
+.pl-tab.is-active .pl-tab__count { color: var(--km-brand-text); }
 .pl-search { flex: 0 1 260px; }
 .pl-view { display: inline-flex; padding: 2px; border-radius: 8px; border: 1px solid var(--theme-border); background: var(--theme-panel-soft); }
 .pl-view button { width: 28px; height: 26px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 6px; background: transparent; color: var(--theme-text-muted); cursor: pointer; }
 .pl-view button:hover { color: var(--theme-text); }
-.pl-view button.is-active { background: var(--theme-panel); color: var(--vg-accent); box-shadow: inset 0 0 0 1px var(--theme-border-control); }
+.pl-view button.is-active { background: var(--theme-panel); color: var(--km-brand-text); box-shadow: inset 0 0 0 1px var(--theme-border-control); }
 
 /* Status dots */
 .pl-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; background: var(--vg-gray); }
@@ -789,7 +790,7 @@ onBeforeUnmount(() => {
 .pl-card__foot > span { display: inline-flex; align-items: center; gap: 3px; }
 .pl-card__foot > .pl-card__state { display: none; width: 64px; gap: 6px; color: var(--theme-text-secondary); }
 .pl-card__dna { opacity: .5; }
-.pl-card__dna.is-done { color: var(--vg-accent); opacity: 1; }
+.pl-card__dna.is-done { color: var(--km-brand-text); opacity: 1; }
 .pl-card__id { opacity: 0; transition: opacity .15s; }
 .pl-card:hover .pl-card__id { opacity: .8; }
 .pl-card__more { margin-left: auto; }

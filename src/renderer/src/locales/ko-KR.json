@@ -1,4 +1,19 @@
 {
+  "uiHint": {
+    "prev": "이전 페이지",
+    "next": "다음 페이지",
+    "grid": "그리드 보기",
+    "list": "목록 보기",
+    "more": "더 보기",
+    "refresh": "새로고침",
+    "edit": "편집",
+    "remove": "삭제",
+    "view": "보기",
+    "folder": "폴더 선택",
+    "shortcuts": "단축키",
+    "addImage": "이미지 추가",
+    "select": "선택"
+  },
   "shell": {
     "help": "도움말",
     "helpTitle": "도움말",
@@ -1381,6 +1396,8 @@
     }
   },
   "gmvMaxMature": {
+    "removeCostConfirm": "이 상품의 개별 원가를 삭제할까요? 이후 매장 기본 원가를 사용합니다.",
+    "removeRuleConfirm": "이 규칙 그룹을 삭제할까요? 연결된 캠페인도 해제됩니다.",
     "track": "SOP 트랙",
     "autoTrack": "트랙 자동 감지",
     "overrideTrack": "트랙 수동 지정",

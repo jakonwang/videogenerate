@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ut } from '@/lib/uiText'
 import { computed, reactive, ref, watch } from 'vue'
 import { AlertCircle, FileSpreadsheet, FolderPlus, Info, Layers, NotebookPen, Search, Upload, X, XCircle } from 'lucide-vue-next'
 import { MARKET_OPTIONS, formatFileSize, pickFile, readKeywordFile, splitKeywords, type SchemeFormValue } from './productResearchUtils'
@@ -35,10 +36,10 @@ watch(() => props.open, (open) => {
 
 function validate(asDraft: boolean) {
   for (const key of Object.keys(errors)) delete errors[key]
-  if (!form.name.trim()) errors.name = '方案名称为必填项'
+  if (!form.name.trim()) errors.name = ut('k_fbe907e41b76')
   if (!asDraft) {
-    if (!form.need.trim()) errors.need = '客户需求摘要为必填项'
-    else if (form.need.trim().length < 10) errors.need = '客户需求摘要建议不少于 10 个字'
+    if (!form.need.trim()) errors.need = ut('k_84b6dbadc9b8')
+    else if (form.need.trim().length < 10) errors.need = ut('k_b3b24b5641ba')
     if (!isEdit.value && keywordList.value.length === 0) errors.keywords = '请至少填写 1 个搜索词'
   }
   if (keywordList.value.length > 200) errors.keywords = '搜索词最多 200 个'
@@ -85,35 +86,35 @@ function submit(asDraft: boolean) {
           <div class="prd-dialog__title">
             <span class="prd-dialog__title-icon"><FolderPlus :size="20" /></span>
             <div>
-              <h2>{{ isEdit ? '编辑选品方案' : '新建选品方案' }}</h2>
-              <p>{{ isEdit ? '修改方案的基础信息，搜索词请在「商品采集」步骤中维护。' : '创建一个新的选品方案，填写需求信息后开始采集与分析。' }}</p>
+              <h2>{{ isEdit ? ut('k_b768eb838af2') : ut('k_4a3f094775e8') }}</h2>
+              <p>{{ isEdit ? ut('k_f0ab7f71b42d') : ut('k_6afa1608120e') }}</p>
             </div>
           </div>
-          <button class="prd-icon-btn" aria-label="关闭" @click="emit('close')"><X :size="16" /></button>
+          <button class="prd-icon-btn" :aria-label="ut('k_6c14bd7f6f9e')" @click="emit('close')"><X :size="16" /></button>
         </div>
 
         <div class="prd-dialog__body">
           <section class="sf-section">
-            <div class="sf-section__title"><Layers :size="16" />基本信息</div>
+            <div class="sf-section__title"><Layers :size="16" />{{ ut('k_b122f813d551') }}</div>
             <div class="sf-grid">
               <div class="prd-field">
-                <label>方案名称<span class="prd-req">*</span></label>
+                <label>{{ ut('k_5fd61b9aa9cf') }}<span class="prd-req">*</span></label>
                 <div class="sf-counter-input">
-                  <input v-model="form.name" maxlength="50" class="prd-input" :class="{ 'prd-input--error': errors.name }" placeholder="请输入方案名称" />
+                  <input v-model="form.name" maxlength="50" class="prd-input" :class="{ 'prd-input--error': errors.name }" :placeholder="ut('k_81a3bca0a79e')" />
                   <span>{{ form.name.length }} / 50</span>
                 </div>
                 <span v-if="errors.name" class="prd-field__error"><AlertCircle :size="13" />{{ errors.name }}</span>
               </div>
               <div class="prd-field">
-                <label>目标市场<span class="prd-req">*</span></label>
+                <label>{{ ut('k_2dd7a9d2dafe') }}<span class="prd-req">*</span></label>
                 <select v-model="form.market" class="prd-select">
                   <option v-for="option in MARKET_OPTIONS" :key="option.value" :value="option.value">{{ option.flag }} {{ option.label }} ({{ option.value }})</option>
                 </select>
               </div>
             </div>
             <div class="prd-field">
-              <label>客户需求摘要<span class="prd-req">*</span></label>
-              <textarea v-model="form.need" maxlength="500" rows="3" class="prd-textarea" :class="{ 'prd-input--error': errors.need }" placeholder="描述目标人群、市场需求、价格区间、选品方向等（建议 10-500 字）" />
+              <label>{{ ut('k_814143236eef') }}<span class="prd-req">*</span></label>
+              <textarea v-model="form.need" maxlength="500" rows="3" class="prd-textarea" :class="{ 'prd-input--error': errors.need }" :placeholder="ut('k_04dbc09c1714')" />
               <div class="sf-foot-row">
                 <span v-if="errors.need" class="prd-field__error"><AlertCircle :size="13" />{{ errors.need }}</span>
                 <span class="prd-field__counter">{{ form.need.length }} / 500</span>
@@ -122,44 +123,44 @@ function submit(asDraft: boolean) {
           </section>
 
           <section v-if="!isEdit" class="sf-section">
-            <div class="sf-section__title"><Search :size="16" />搜索词设置</div>
+            <div class="sf-section__title"><Search :size="16" />{{ ut('k_0727599ea658') }}</div>
             <div class="sf-kw">
               <div class="prd-field">
-                <label>搜索词<span class="prd-req">*</span></label>
-                <textarea v-model="form.keywords" rows="6" class="prd-textarea" :class="{ 'prd-input--error': errors.keywords }" placeholder="请输入客户的搜索词，每行一个&#10;例如：&#10;耳环&#10;耳钉&#10;韩式耳饰" />
+                <label>{{ ut('k_8e7107da9faa') }}<span class="prd-req">*</span></label>
+                <textarea v-model="form.keywords" rows="6" class="prd-textarea" :class="{ 'prd-input--error': errors.keywords }" :placeholder="ut('k_2d8ce1257373')" />
                 <div class="sf-foot-row">
                   <span v-if="errors.keywords" class="prd-field__error"><AlertCircle :size="13" />{{ errors.keywords }}</span>
                   <span class="prd-field__counter">{{ keywordList.length }} / 200</span>
                 </div>
               </div>
               <div class="prd-field">
-                <label>或批量导入</label>
-                <button class="prd-btn sf-import" :disabled="importing" @click="importKeywords"><Upload :size="15" />{{ importing ? '读取中…' : '导入 TXT / CSV / Excel' }}</button>
-                <span class="sf-hint">支持 .txt、.csv、.xlsx 格式，单次不超过 10,000 行，自动去重并追加到左侧列表。</span>
+                <label>{{ ut('k_41b1fa786d4e') }}</label>
+                <button class="prd-btn sf-import" :disabled="importing" @click="importKeywords"><Upload :size="15" />{{ importing ? ut('k_f950213ab758') : ut('k_04c96814725b') }}</button>
+                <span class="sf-hint">{{ ut('k_d73a196c556c') }}</span>
                 <div v-if="importedFile" class="sf-file">
                   <FileSpreadsheet :size="22" />
-                  <div class="sf-file__meta"><b>{{ importedFile.name }}</b><small>{{ formatFileSize(importedFile.size) }} · 读取 {{ importedFile.count }} 个搜索词</small></div>
-                  <button class="prd-icon-btn" title="移除文件记录" @click="importedFile = null"><XCircle :size="15" /></button>
+                  <div class="sf-file__meta"><b>{{ importedFile.name }}</b><small>{{ ut('k_e6cfa0d20eb3', [formatFileSize(importedFile.size), importedFile.count]) }}</small></div>
+                  <button class="prd-icon-btn" :title="ut('k_26ca403d84e6')" @click="importedFile = null"><XCircle :size="15" /></button>
                 </div>
               </div>
             </div>
           </section>
 
           <section class="sf-section">
-            <div class="sf-section__title"><NotebookPen :size="16" />备注（选填）</div>
+            <div class="sf-section__title"><NotebookPen :size="16" />{{ ut('k_7326bdee6db7') }}</div>
             <div class="prd-field">
-              <textarea v-model="form.note" maxlength="200" rows="2" class="prd-textarea" placeholder="可补充供应链、成本、竞品或其他说明信息…" />
+              <textarea v-model="form.note" maxlength="200" rows="2" class="prd-textarea" :placeholder="ut('k_e62f90dd48ca')" />
               <span class="prd-field__counter">{{ form.note.length }} / 200</span>
             </div>
           </section>
         </div>
 
         <div class="prd-dialog__foot">
-          <span class="prd-dialog__tip"><Info :size="14" /><span><b class="sf-tip">提示：</b>{{ isEdit ? '修改后立即生效，不影响已采集数据。' : '创建后将生成采集任务，按 SOP 流程完成选品、筛选、验证与输出。' }}</span></span>
+          <span class="prd-dialog__tip"><Info :size="14" /><span><b class="sf-tip">{{ ut('k_3857afe0ca84') }}</b>{{ isEdit ? ut('k_d03bb0daa357') : ut('k_4acfcfcf0f7c') }}</span></span>
           <div class="prd-dialog__foot-actions">
-            <button class="prd-btn prd-btn--outline" @click="emit('close')">取消</button>
-            <button v-if="!isEdit" class="prd-btn prd-btn--outline" :disabled="busy" @click="submit(true)">保存草稿</button>
-            <button class="prd-btn prd-btn--primary" :disabled="busy" @click="submit(false)"><FolderPlus :size="15" />{{ isEdit ? '保存修改' : busy ? '创建中…' : '创建方案' }}</button>
+            <button class="prd-btn prd-btn--outline" @click="emit('close')">{{ ut('k_4d0b4688c787') }}</button>
+            <button v-if="!isEdit" class="prd-btn prd-btn--outline" :disabled="busy" @click="submit(true)">{{ ut('k_4cd30ef91e0b') }}</button>
+            <button class="prd-btn prd-btn--primary" :disabled="busy" @click="submit(false)"><FolderPlus :size="15" />{{ isEdit ? ut('k_60b4ae9082a3') : busy ? ut('k_1680b04bf67f') : ut('k_68ffa1f27620') }}</button>
           </div>
         </div>
       </div>
@@ -186,6 +187,6 @@ function submit(asDraft: boolean) {
 .sf-file__meta { display: flex; flex-direction: column; min-width: 0; flex: 1; }
 .sf-file__meta b { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sf-file__meta small { font-size: 12px; color: var(--theme-text-muted); }
-.sf-tip { color: var(--theme-accent); font-weight: 600; }
+.sf-tip { color: var(--km-brand-text); font-weight: 600; }
 @media (max-width: 720px) { .sf-grid, .sf-kw { grid-template-columns: 1fr; } }
 </style>

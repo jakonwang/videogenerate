@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { askConfirm } from '@/lib/askUser'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { CircleCheck, Copy, History, LoaderCircle, Save, SlidersHorizontal, Trash2, X } from 'lucide-vue-next'
@@ -120,12 +121,12 @@ watch(
   { immediate: true },
 )
 
-function confirmDiscard() {
-  return !dirty.value || window.confirm(t('cloneUi.promptManager.discardConfirm'))
+async function confirmDiscard() {
+  return !dirty.value || (await askConfirm(t('cloneUi.promptManager.discardConfirm')))
 }
 
 async function switchKind(next: PromptKind) {
-  if (next === kind.value || !confirmDiscard()) return
+  if (next === kind.value || !(await confirmDiscard())) return
   kind.value = next
   notice.value = ''
   errorText.value = ''
@@ -134,7 +135,7 @@ async function switchKind(next: PromptKind) {
 
 async function switchProductType(event: Event) {
   const target = event.target as HTMLSelectElement
-  if (!confirmDiscard()) {
+  if (!(await confirmDiscard())) {
     target.value = productType.value
     return
   }
@@ -144,9 +145,9 @@ async function switchProductType(event: Event) {
   await loadVersions()
 }
 
-function switchVersion(event: Event) {
+async function switchVersion(event: Event) {
   const target = event.target as HTMLSelectElement
-  if (!confirmDiscard()) {
+  if (!(await confirmDiscard())) {
     target.value = selectedId.value
     return
   }
@@ -210,7 +211,7 @@ function remove() {
   return run(async () => {
     const current = selected.value
     if (!current || current.builtin) return
-    if (!window.confirm(t('cloneUi.promptManager.deleteConfirm', { version: current.version }))) return
+    if (!(await askConfirm(t('cloneUi.promptManager.deleteConfirm', { version: current.version }), { danger: true }))) return
     await window.api.clone.removePromptTemplate({ id: current.id })
     await loadVersions()
     notice.value = t('cloneUi.promptManager.deleted')
@@ -225,8 +226,8 @@ function insertPlaceholder(name: string) {
   draftPrompt.value = `${draftPrompt.value}${placeholderToken(name)}`
 }
 
-function close() {
-  if (busy.value || !confirmDiscard()) return
+async function close() {
+  if (busy.value || !(await confirmDiscard())) return
   emit('close')
 }
 </script>
@@ -326,8 +327,8 @@ function close() {
 .cpm-textarea { min-height: 260px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; line-height: 1.6; white-space: pre-wrap; }
 .cpm-placeholders { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .cpm-placeholder { cursor: pointer; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-.cpm-placeholder:hover:not(:disabled) { color: var(--vg-accent); border-color: var(--vg-accent-line); }
-.cpm-message { margin: 0; font-size: 12px; color: var(--vg-accent); }
+.cpm-placeholder:hover:not(:disabled) { color: var(--km-brand-text); border-color: var(--vg-accent-line); }
+.cpm-message { margin: 0; font-size: 12px; color: var(--km-brand-text); }
 .cpm-message--error { color: var(--vg-red); white-space: pre-wrap; }
 .cpm-foot-left { display: inline-flex; gap: 8px; }
 @media (max-width: 860px) {

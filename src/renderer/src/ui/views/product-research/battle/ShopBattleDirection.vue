@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ut } from '@/lib/uiText'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { ArrowRight, Check, Compass, Loader2, Plus, RefreshCw, Save, X } from 'lucide-vue-next'
 import { formatBig, type BattleProduct, type BattleRun } from '../../../../../../shared/shopBattle'
@@ -74,7 +75,7 @@ function toggleSample(id: string) {
   if (!current) return
   const index = current.sampleIds.indexOf(id)
   if (index >= 0) current.sampleIds.splice(index, 1)
-  else if (current.sampleIds.length >= DIRECTION_MAX_SAMPLES) emit('notify', `参考图最多 ${DIRECTION_MAX_SAMPLES} 张`, 'error')
+  else if (current.sampleIds.length >= DIRECTION_MAX_SAMPLES) emit('notify', ut('k_b6b954a675cd', [DIRECTION_MAX_SAMPLES]), 'error')
   else current.sampleIds.push(id)
 }
 
@@ -139,7 +140,7 @@ async function make() {
   try {
     const run = await api.makeDirections(props.run.id)
     emit('updated', run)
-    emit('notify', '已整理出可做的方向', 'success')
+    emit('notify', ut('k_128e67e376b2'), 'success')
   } catch (error) {
     emit('notify', message(error), 'error')
   } finally {
@@ -152,7 +153,7 @@ async function save(go: boolean) {
   const direction = selected.value
   if (!current || !direction) return
   if (!current.priceLow) {
-    emit('notify', '先填目标售价，才能算出进价上限', 'error')
+    emit('notify', ut('k_250c4f2d5de7'), 'error')
     return
   }
   saving.value = go ? 'go' : 'save'
@@ -160,7 +161,7 @@ async function save(go: boolean) {
     const result = await api.useDirection(props.run.id, JSON.parse(JSON.stringify(current)))
     emit('updated', result.run)
     if (go) emit('go', { profileId: result.profileId, draft: JSON.parse(JSON.stringify(current)), direction })
-    else emit('notify', `方向 ${direction.id} 已存成选品画像，挑货源时可以直接选它`, 'success')
+    else emit('notify', ut('k_764e7825f79b', [direction.id]), 'success')
   } catch (error) {
     emit('notify', message(error), 'error')
   } finally {
@@ -176,11 +177,11 @@ onMounted(loadSourcingRuns)
   <div id="sb-direction" class="sbr sbd-root" data-testid="sb-direction">
     <div class="sbd-sec">
       <div>
-        <h2>定方向：你从哪儿切进去</h2>
-        <p>AI 从「没人做透的空位」和{{ run.shops.length > 1 ? '几家店' : '这家店' }}的爆款里整理出 3 个可做的方向。选一个，改改细节，就能直接去挑货源。</p>
+        <h2>{{ ut('k_3eb8608a4933') }}</h2>
+        <p>{{ ut('k_cb43a0f83940', [run.shops.length > 1 ? ut('k_de7bc2144afe') : ut('k_3999b5c05314')]) }}</p>
       </div>
       <button v-if="directions.length" class="prd-btn prd-btn--ghost prd-btn--sm" :disabled="making" data-testid="sb-direction-remake" @click="make">
-        <Loader2 v-if="making" :size="14" class="prd-spin" /><RefreshCw v-else :size="14" />重新整理
+        <Loader2 v-if="making" :size="14" class="prd-spin" /><RefreshCw v-else :size="14" />{{ ut('k_5387b55bb903') }}
       </button>
     </div>
 
@@ -188,11 +189,11 @@ onMounted(loadSourcingRuns)
     <div v-if="!directions.length" class="sbr-card sbd-empty">
       <span class="sbd-empty__ico"><Compass :size="22" /></span>
       <div>
-        <b>{{ run.directionError ? '方向没整理出来' : '还没整理方向' }}</b>
-        <small>{{ run.directionError || '根据报告和对比结论，整理出 3 个可做的方向（调用一次 AI）' }}</small>
+        <b>{{ run.directionError ? ut('k_c8bf34b091c0') : ut('k_c780e8608bee') }}</b>
+        <small>{{ run.directionError || ut('k_729f1675a661') }}</small>
       </div>
       <button class="prd-btn prd-btn--primary" :disabled="making" data-testid="sb-direction-make" @click="make">
-        <Loader2 v-if="making" :size="14" class="prd-spin" /><Compass v-else :size="14" />{{ making ? 'AI 正在整理…' : '整理可做的方向' }}
+        <Loader2 v-if="making" :size="14" class="prd-spin" /><Compass v-else :size="14" />{{ making ? ut('k_0de0c99a97ea') : ut('k_2d152453ef15') }}
       </button>
     </div>
 
@@ -210,19 +211,19 @@ onMounted(loadSourcingRuns)
           @click="selectedId = direction.id"
         >
           <span class="sbd-dir__top">
-            <span class="sbd-dir__rk">{{ index === 0 ? '推荐 · ' : '' }}方向 {{ direction.id }}</span>
-            <span v-if="plan?.chosen?.directionId === direction.id" class="sbd-dir__used"><Check :size="12" :stroke-width="3" />已选</span>
+            <span class="sbd-dir__rk">{{ ut('k_23aa5f372851', [index === 0 ? ut('k_21551112528b') : '', direction.id]) }}</span>
+            <span v-if="plan?.chosen?.directionId === direction.id" class="sbd-dir__used"><Check :size="12" :stroke-width="3" />{{ ut('k_f24ddc2bef8f') }}</span>
             <i class="sbd-radio" />
           </span>
           <b class="sbd-dir__title">{{ direction.title }}</b>
           <span class="sbd-dir__why">{{ direction.why }}</span>
           <span class="sbd-dir__kv">
-            <span><small>目标售价</small><b class="sb-num">{{ priceText(drafts[direction.id] || direction) }}</b></span>
-            <span><small>建议进价上限</small><b class="sb-num">{{ cardCap(direction) ? `¥ ${cardCap(direction)}` : '—' }}</b></span>
+            <span><small>{{ ut('k_3b97d3a0a1bf') }}</small><b class="sb-num">{{ priceText(drafts[direction.id] || direction) }}</b></span>
+            <span><small>{{ ut('k_698b8047c86f') }}</small><b class="sb-num">{{ cardCap(direction) ? `¥ ${cardCap(direction)}` : '—' }}</b></span>
           </span>
           <span v-if="direction.evidence.length" class="sbd-dir__ev"><em v-for="item in direction.evidence" :key="item">{{ item }}</em></span>
           <span class="sbd-dir__score">
-            <small>把握</small>
+            <small>{{ ut('k_5d7b0f9cc716') }}</small>
             <span class="sbd-meter"><i :style="{ width: `${CONFIDENCE_WIDTH[direction.confidence] || 50}%` }" /></span>
             <small :class="{ 'is-high': direction.confidence === '高' }">{{ direction.confidence }}</small>
           </span>
@@ -232,12 +233,12 @@ onMounted(loadSourcingRuns)
       <!-- 改细节 -->
       <section v-if="selected && draft" class="sbr-card sbd-edit" data-testid="sb-direction-edit">
         <div class="sbr-card__head">
-          <h3>方向 {{ selected.id }} · {{ selected.title }}</h3>
-          <small class="sp-muted">这些会存成一个「选品画像」，以后挑货源随时能再用</small>
+          <h3>{{ ut('k_deef354dbc33', [selected.id, selected.title]) }}</h3>
+          <small class="sp-muted">{{ ut('k_b9d8dd1968ed') }}</small>
         </div>
         <div class="sbd-edit__grid">
           <div class="sbd-edit__main">
-            <div class="sbd-lb"><span>参考爆款图 · 从{{ run.shops.length > 1 ? '几家店' : '这家店' }}的热销款里勾选（最多 {{ DIRECTION_MAX_SAMPLES }} 张）</span><span>已选 {{ draft.sampleIds.length }} 张</span></div>
+            <div class="sbd-lb"><span>{{ ut('k_38532117bf28', [run.shops.length > 1 ? ut('k_de7bc2144afe') : ut('k_3999b5c05314'), DIRECTION_MAX_SAMPLES]) }}</span><span>{{ ut('k_ecf401e41828', [draft.sampleIds.length]) }}</span></div>
             <div class="sbd-imgs">
               <button
                 v-for="product in products"
@@ -251,11 +252,11 @@ onMounted(loadSourcingRuns)
                 <img :src="product.cover" alt="" referrerpolicy="no-referrer" loading="lazy" />
                 <i class="sbd-img__who" :style="{ background: product.color }" />
                 <span class="sbd-img__ck"><Check v-if="draft.sampleIds.includes(product.id)" :size="12" :stroke-width="3.5" /></span>
-                <em>{{ formatBig(product.soldTotal) }} 件</em>
+                <em>{{ ut('k_caed2e1be7af', [formatBig(product.soldTotal)]) }}</em>
               </button>
             </div>
 
-            <div class="sbd-lb" style="margin-top: 16px"><span>款式标签 · AI 从对比结论和样图里提炼，点一下关掉</span></div>
+            <div class="sbd-lb" style="margin-top: 16px"><span>{{ ut('k_88b2cefce649') }}</span></div>
             <div class="sbd-tags">
               <div v-for="group in SOURCING_TAG_GROUPS" :key="group.key" class="sbd-tg">
                 <small>{{ group.label }}<i v-if="tagCount(group.key)">{{ tagCount(group.key) }}</i></small>
@@ -268,10 +269,10 @@ onMounted(loadSourcingRuns)
                     @click="tag.on = !tag.on"
                   >{{ tag.label }}</button>
                   <span v-if="adding === group.key" class="sbd-chip sbd-chip--input">
-                    <input v-model="newTag" :placeholder="`加一个${group.label}`" maxlength="24" @keydown.enter="addTag(group.key)" @keydown.esc="adding = ''" @blur="addTag(group.key)" />
+                    <input v-model="newTag" :placeholder="ut('k_1362fadecd65', [group.label])" maxlength="24" @keydown.enter="addTag(group.key)" @keydown.esc="adding = ''" @blur="addTag(group.key)" />
                     <X :size="12" @mousedown.prevent="adding = ''" />
                   </span>
-                  <button v-else class="sbd-chip sbd-chip--add" @click="adding = group.key; newTag = ''"><Plus :size="12" />添加</button>
+                  <button v-else class="sbd-chip sbd-chip--add" @click="adding = group.key; newTag = ''"><Plus :size="12" />{{ ut('k_94191ce210d3') }}</button>
                 </div>
               </div>
             </div>
@@ -279,7 +280,7 @@ onMounted(loadSourcingRuns)
 
           <aside class="sbd-side">
             <div class="sbd-row">
-              <small>目标售价</small>
+              <small>{{ ut('k_3b97d3a0a1bf') }}</small>
               <span class="sbd-range">
                 <input :value="shown(draft.priceLow)" inputmode="decimal" data-testid="sb-direction-low" @change="setPrice('priceLow', ($event.target as HTMLInputElement).value)" />
                 <i>–</i>
@@ -288,27 +289,27 @@ onMounted(loadSourcingRuns)
               </span>
             </div>
             <div class="sbd-row sbd-row--cap">
-              <small>建议进价上限</small>
-              <b data-testid="sb-direction-cap"><SbNum :text="cost.cap ? `${cost.cap} 元` : '—'" /></b>
+              <small>{{ ut('k_698b8047c86f') }}</small>
+              <b data-testid="sb-direction-cap"><SbNum :text="cost.cap ? ut('k_72540ce23bb4', [cost.cap]) : '—'" /></b>
             </div>
             <div class="sbd-calc">
-              按售价 {{ shown(draft.priceLow) || '—' }} {{ unit }} ≈ ¥{{ cost.priceCny }}，扣掉佣金运费杂费
-              <input :value="pct(draft.fees)" inputmode="numeric" @change="setRatio('fees', ($event.target as HTMLInputElement).value)" />%、留毛利
+              {{ ut('k_8204806b6f94', [shown(draft.priceLow) || '—', unit, cost.priceCny]) }}
+              <input :value="pct(draft.fees)" inputmode="numeric" @change="setRatio('fees', ($event.target as HTMLInputElement).value)" />{{ ut('k_7a986ed46aa8') }}
               <input :value="pct(draft.margin)" inputmode="numeric" @change="setRatio('margin', ($event.target as HTMLInputElement).value)" />%
             </div>
             <div class="sbd-row">
-              <small>每款采购数量</small>
+              <small>{{ ut('k_e1ba2ea11550') }}</small>
               <input v-model.number="draft.quantity" class="sbd-num" inputmode="numeric" />
             </div>
-            <div class="sbd-lb" style="margin-top: 14px"><span>去哪儿找货</span></div>
+            <div class="sbd-lb" style="margin-top: 14px"><span>{{ ut('k_25d06d440178') }}</span></div>
             <div class="sbd-srcs">
               <button v-for="item in DIRECTION_SOURCES" :key="item.value" :class="{ 'is-on': draft.source === item.value }" @click="draft.source = item.value">{{ item.label }}</button>
             </div>
             <template v-if="draft.source === '1688search'">
-              <div class="sbd-lb" style="margin-top: 14px"><span>1688 搜索词</span></div>
-              <input v-model="draft.keyword" class="sbd-input" maxlength="40" placeholder="比如：饰品礼盒套装 项链手链" data-testid="sb-direction-keyword" />
+              <div class="sbd-lb" style="margin-top: 14px"><span>{{ ut('k_777addc145ec') }}</span></div>
+              <input v-model="draft.keyword" class="sbd-input" maxlength="40" :placeholder="ut('k_3cff6a031a75')" data-testid="sb-direction-keyword" />
             </template>
-            <p v-else class="sbd-hint">到挑货源页再选{{ DIRECTION_SOURCES.find((item) => item.value === draft!.source)?.label }}</p>
+            <p v-else class="sbd-hint">{{ ut('k_c879c108e87f', [DIRECTION_SOURCES.find((item) => item.value === draft!.source)?.label]) }}</p>
           </aside>
         </div>
       </section>
@@ -316,19 +317,19 @@ onMounted(loadSourcingRuns)
       <!-- 带去挑货源 -->
       <div class="sbd-cta">
         <div class="sbd-flow">
-          <span class="is-now">竞店拆解 · 定方向</span><ArrowRight :size="14" />
-          <span>爆款找货（自动评分）</span><ArrowRight :size="14" />
-          <span>加入选品方案</span><ArrowRight :size="14" />
-          <span>一键上新 / 做素材</span>
+          <span class="is-now">{{ ut('k_10e2d152e153') }}</span><ArrowRight :size="14" />
+          <span>{{ ut('k_5b0eaeb62318') }}</span><ArrowRight :size="14" />
+          <span>{{ ut('k_0a339e671722') }}</span><ArrowRight :size="14" />
+          <span>{{ ut('k_790dbf4be708') }}</span>
         </div>
         <div class="sbd-cta__r">
-          <small v-if="history.runs" class="sbd-hist" data-testid="sb-direction-history">已挑货源 {{ history.runs }} 次 · 选出 <b>{{ history.picked }}</b> 款<template v-if="history.scheme"> · 进选品方案 <b>{{ history.scheme }}</b> 款</template></small>
+          <small v-if="history.runs" class="sbd-hist" data-testid="sb-direction-history">{{ ut('k_9c3bc4d5b27a', [history.runs]) }} <b>{{ history.picked }}</b> {{ ut('k_c97aed09bc45') }}<template v-if="history.scheme"> {{ ut('k_ca7caddaa8f3') }} <b>{{ history.scheme }}</b> {{ ut('k_c97aed09bc45') }}</template></small>
           <small v-else-if="savedText" class="sbd-hist">{{ savedText }}</small>
           <button class="prd-btn prd-btn--ghost" :disabled="!!saving" data-testid="sb-direction-save" @click="save(false)">
-            <Loader2 v-if="saving === 'save'" :size="14" class="prd-spin" /><Save v-else :size="14" />只保存方向
+            <Loader2 v-if="saving === 'save'" :size="14" class="prd-spin" /><Save v-else :size="14" />{{ ut('k_0fe5d1a57769') }}
           </button>
           <button v-if="canSource" class="prd-btn prd-btn--primary sbd-go" :disabled="!!saving" data-testid="sb-direction-go" @click="save(true)">
-            <Loader2 v-if="saving === 'go'" :size="15" class="prd-spin" />按这个方向挑货源<ArrowRight :size="15" />
+            <Loader2 v-if="saving === 'go'" :size="15" class="prd-spin" />{{ ut('k_38b1bda73a6d') }}<ArrowRight :size="15" />
           </button>
         </div>
       </div>

@@ -146,7 +146,7 @@ const areaOff = computed(() => state.value && !state.value.settings.areas['creat
 .aim-cr__grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 14px; align-items: start; }
 .aim-cr__empty { display: flex; align-items: center; gap: 12px; padding: 16px 18px; color: var(--theme-text-muted); }
 .aim-cr__empty p { flex: 1; margin: 0; font-size: 13px; }
-.aim-cr__empty svg { color: var(--vg-accent); }
+.aim-cr__empty svg { color: var(--km-brand-text); }
 .aim-cr__shop { font-size: 13px; }
 .aim-cr__warn { display: flex; align-items: center; gap: 8px; margin: 0 18px 10px; font-size: 13px; }
 .aim-cr__warn span { flex: 1; }
@@ -167,7 +167,7 @@ const areaOff = computed(() => state.value && !state.value.settings.areas['creat
 .aim-cr__todo > div:last-child { border-bottom: 0; }
 .aim-cr__todo b { display: block; overflow: hidden; font-size: 13px; color: var(--theme-text); white-space: nowrap; text-overflow: ellipsis; }
 .aim-cr__todo small { display: block; overflow: hidden; font-size: 12px; color: var(--theme-text-muted); white-space: nowrap; text-overflow: ellipsis; }
-.aim-cr__nb { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--vg-accent-soft); font-size: 12px; font-weight: 700; color: var(--vg-accent); }
+.aim-cr__nb { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--vg-accent-soft); font-size: 12px; font-weight: 700; color: var(--km-brand-text); }
 .aim-cr__none { margin: 12px 18px 0; font-size: 13px; }
 .aim-cr__foot { margin: 10px 18px 14px; font-size: 12px; }
 .aim-cr__stars { display: flex; flex-direction: column; padding: 0 16px; }

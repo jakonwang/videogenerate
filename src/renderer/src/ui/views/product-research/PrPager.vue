@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ut } from '@/lib/uiText'
 import { computed, watch } from 'vue'
 import { ChevronLeft, ChevronRight } from 'lucide-vue-next'
 import { pageItems } from './productResearchUtils'
@@ -31,15 +32,15 @@ function changeSize(event: Event) {
   <div class="prd-pager">
     <div class="prd-pager__left"><slot name="left" /></div>
     <div class="prd-pager__right">
-      <span>共 {{ total.toLocaleString('en-US') }} {{ unit }}</span>
-      <button class="prd-pg" :disabled="page <= 1" aria-label="上一页" @click="go(page - 1)"><ChevronLeft :size="14" /></button>
+      <span>{{ ut('k_218c17723d69', [total.toLocaleString('en-US'), unit]) }}</span>
+      <button class="prd-pg" :disabled="page <= 1" :aria-label="ut('k_b41561d80765')" @click="go(page - 1)"><ChevronLeft :size="14" /></button>
       <template v-for="(item, index) in items" :key="`${item}-${index}`">
         <button v-if="item === '…'" class="prd-pg is-gap" disabled>…</button>
         <button v-else class="prd-pg" :class="{ 'is-active': item === page }" @click="go(item)">{{ item }}</button>
       </template>
-      <button class="prd-pg" :disabled="page >= totalPages" aria-label="下一页" @click="go(page + 1)"><ChevronRight :size="14" /></button>
+      <button class="prd-pg" :disabled="page >= totalPages" :aria-label="ut('k_67a246a344ae')" @click="go(page + 1)"><ChevronRight :size="14" /></button>
       <select class="prd-select prd-select--sm" :value="pageSize" @change="changeSize">
-        <option v-for="size in pageSizes" :key="size" :value="size">{{ size }} 条/页</option>
+        <option v-for="size in pageSizes" :key="size" :value="size">{{ ut('k_2a74ab260353', [size]) }}</option>
       </select>
     </div>
   </div>

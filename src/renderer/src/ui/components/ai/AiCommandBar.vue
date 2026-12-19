@@ -206,7 +206,7 @@ function onKeydown(event: KeyboardEvent) {
 .ai-cmd__item.is-active { background: var(--theme-panel-soft); }
 .ai-cmd__item.is-ai.is-active { background: var(--vg-accent-soft); }
 .ai-cmd__icon { width: 28px; height: 28px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; background: var(--theme-panel-soft); color: var(--theme-text-secondary); }
-.ai-cmd__item.is-ai .ai-cmd__icon { background: var(--vg-accent-soft); color: var(--vg-accent); }
+.ai-cmd__item.is-ai .ai-cmd__icon { background: var(--vg-accent-soft); color: var(--km-brand-text); }
 .ai-cmd__copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; font-size: 14px; }
 .ai-cmd__copy small { font-size: 12px; color: var(--theme-text-muted); }
 .ai-cmd__enter, .ai-cmd__arrow { color: var(--theme-text-muted); flex-shrink: 0; }

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { askConfirm } from '@/lib/askUser'
 import { symbolOfCurrency } from './shops/shopFormat'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -331,7 +332,7 @@ async function saveMove() {
 }
 
 async function removeMove(move: SiStockMove) {
-  if (!window.confirm(t('sellerInv.stock.confirmRemove'))) return
+  if (!(await askConfirm(t('sellerInv.stock.confirmRemove'), { danger: true }))) return
   try {
     await api.removeMove(move.id)
     await Promise.all([loadMoves(), loadDashboard()])
@@ -829,7 +830,7 @@ watch(onlyUnmapped, () => { mappingLimit.value = PAGE_ROWS })
 .si-notice { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .si-notice > span { flex: 1; min-width: 200px; }
 .si-pre > span { white-space: pre-line; }
-.si-stats { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+.si-stats { grid-template-columns: repeat(auto-fit, minmax(142px, 1fr)); }
 .si-stat-btn { text-align: left; cursor: pointer; font: inherit; color: inherit; }
 .si-stat-btn:hover { border-color: var(--vg-accent); }
 .si-stats small { font-size: 12px; margin-top: 2px; }
@@ -839,7 +840,7 @@ watch(onlyUnmapped, () => { mappingLimit.value = PAGE_ROWS })
 .si-todo__grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
 .si-todo__col { display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--theme-divider); border-radius: 12px; overflow: hidden; }
 .si-todo__col-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--theme-divider); font-size: 13px; }
-.si-todo__count { font-size: 12px; font-weight: 700; line-height: 18px; padding: 0 6px; border-radius: 6px; background: var(--vg-accent-soft); color: var(--vg-accent); }
+.si-todo__count { font-size: 12px; font-weight: 700; line-height: 18px; padding: 0 6px; border-radius: 6px; background: var(--vg-accent-soft); color: var(--km-brand-text); }
 .si-todo__count.is-red { background: color-mix(in srgb, var(--vg-red) 14%, transparent); color: var(--vg-red); }
 .si-todo__count.is-amber { background: color-mix(in srgb, var(--vg-amber) 14%, transparent); color: var(--vg-amber); }
 .si-todo__all { margin-left: auto; display: inline-flex; align-items: center; gap: 2px; font-size: 12px; }

@@ -105,13 +105,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 </template>
 
 <style scoped>
-.lrd { position: fixed; inset: 0; z-index: 2100; display: flex; justify-content: flex-end; background: rgb(2 8 8 / .6); backdrop-filter: blur(3px); }
-.lrd__panel { display: flex; flex-direction: column; width: min(640px, 100vw); height: 100%; background: var(--theme-panel); border-left: 1px solid var(--theme-border); box-shadow: -24px 0 60px rgb(0 0 0 / .4); animation: lrd-in .2s ease-out; }
+.lrd { position: fixed; inset: 0; z-index: 2100; display: flex; justify-content: flex-end; background: var(--km-overlay); }
+.lrd__panel { display: flex; flex-direction: column; width: min(640px, 100vw); height: 100%; background: var(--theme-panel); border-left: 1px solid var(--km-border); box-shadow: var(--km-shadow); animation: lrd-in .2s ease-out; }
 @keyframes lrd-in { from { transform: translateX(28px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .lrd__panel { animation: none; } }
-.lrd__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 20px 22px 16px; border-bottom: 1px solid var(--theme-divider); }
-.lrd__head h2 { margin: 0; font-size: 18px; font-weight: 650; }
-.lrd__head p { margin: 4px 0 0; font-size: 12px; color: var(--theme-text-muted); font-variant-numeric: tabular-nums; }
+.lrd__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; min-height: 56px; padding: 14px 16px 14px 24px; border-bottom: 1px solid var(--km-line); }
+.lrd__head h2 { margin: 0; font-size: var(--km-size-title); line-height: var(--km-line-title); font-weight: var(--km-weight-title); }
+.lrd__head p { margin: 4px 0 0; font-size: 13px; color: var(--km-muted); font-variant-numeric: tabular-nums; }
 .lrd__body { flex: 1; min-height: 0; overflow-y: auto; padding: 20px 22px 30px; }
 .lrd__hero { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .lrd__hero small { width: 100%; font-size: 12px; color: var(--theme-text-muted); }
@@ -132,9 +132,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 .lrd__info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
 .lrd__info p { margin: 0; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--theme-text-secondary); }
 .lrd__info p b, .lrd__info p em { display: inline-block; margin-right: 7px; padding: 0 6px; border-radius: 4px; font-size: 12px; font-weight: 700; font-style: normal; line-height: 18px; }
-.lrd__info p b { color: var(--vg-accent); background: var(--vg-accent-soft); }
+.lrd__info p b { color: var(--km-brand-text); background: var(--vg-accent-soft); }
 .lrd__info p em { color: var(--theme-text-muted); background: var(--theme-panel-soft); }
-.lrd__info small { font-size: 12px; color: var(--theme-text-muted); font-variant-numeric: tabular-nums; }
+.lrd__info small { font-size: 13px; color: var(--km-muted); font-variant-numeric: tabular-nums; }
 .lrd__track { height: 4px; border-radius: 2px; background: var(--theme-panel-soft); overflow: hidden; }
 .lrd__track i { display: block; height: 100%; border-radius: 2px; background: var(--vg-accent); }
 .lrd__sum { flex: none; min-width: 92px; text-align: right; font-variant-numeric: tabular-nums; }

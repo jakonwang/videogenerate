@@ -216,10 +216,10 @@ const decided = computed(() => (state.value?.recentDecided || []).slice(0, 6))
 .aim-ap__kv dd { margin: 0; text-align: right; font-weight: 700; color: var(--theme-text); }
 .aim-ap__all { width: 100%; }
 .aim-ap__side-hd { display: flex; align-items: center; gap: 8px; padding: 14px 18px; border-bottom: 1px solid var(--theme-divider); font-size: 14px; font-weight: 800; color: var(--theme-text); }
-.aim-ap__side-hd svg { color: var(--vg-accent); }
+.aim-ap__side-hd svg { color: var(--km-brand-text); }
 .aim-ap__rules { margin: 0; padding: 8px 18px 14px; list-style: none; }
 .aim-ap__rules li { display: flex; gap: 8px; margin: 6px 0; font-size: 13px; line-height: 1.5; color: var(--theme-text-secondary); }
-.aim-ap__rules li svg { flex: none; margin-top: 2px; color: var(--vg-accent); }
+.aim-ap__rules li svg { flex: none; margin-top: 2px; color: var(--km-brand-text); }
 .aim-ap__decided > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 9px 18px; border-bottom: 1px solid var(--theme-divider); font-size: 13px; color: var(--theme-text-secondary); }
 .aim-ap__decided > div:last-child { border-bottom: 0; }
 .aim-ap__decided span:first-child { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }

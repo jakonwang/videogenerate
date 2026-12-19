@@ -54,7 +54,7 @@ const shown = computed(() =>
 .models__tabs { display: flex; flex-wrap: wrap; gap: 4px; }
 .models__tabs button { height: 28px; padding: 0 10px; border: 0; border-radius: var(--km-radius-sm); background: none; color: var(--km-muted); font-size: 13px; cursor: pointer; }
 .models__tabs button:hover { background: var(--km-hover); color: var(--km-text); }
-.models__tabs button.is-on { background: var(--km-selected); color: var(--km-brand); font-weight: 600; }
+.models__tabs button.is-on { background: var(--km-selected); color: var(--km-brand-text); font-weight: 600; }
 .models__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 10px; max-height: 330px; overflow: auto; }
 .models__grid.is-manage { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 22px 16px; max-height: none; overflow: visible; }
 .model { position: relative; min-width: 0; }

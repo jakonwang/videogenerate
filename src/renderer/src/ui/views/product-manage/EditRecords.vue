@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { askConfirm } from '@/lib/askUser'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -62,8 +63,8 @@ const check = () => act('check', async () => {
 })
 const stop = (batch: EditBatch) => act(`stop:${batch.id}`, async () => void (await api.stop(batch.id)))
 const retry = (batch: EditBatch) => act(`retry:${batch.id}`, async () => void (await api.retry(batch.id)))
-function restore(batch: EditBatch, row?: EditRecordRow) {
-  if (!window.confirm(k(`restoreAsk.${nameOf(batch)}`, { name: row ? row.title : k('thisBatch') }))) return
+async function restore(batch: EditBatch, row?: EditRecordRow) {
+  if (!(await askConfirm(k(`restoreAsk.${nameOf(batch)}`, { name: row ? row.title : k('thisBatch') })))) return
   void act(`restore:${batch.id}:${row?.productId || ''}`, async () => {
     const result = await api.restore({ batchId: batch.id, ...(row ? { productId: row.productId } : {}) })
     if (result.failed.length) error.value = result.failed.map((item) => `${item.title}：${item.error}`).join('；')

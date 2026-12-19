@@ -128,7 +128,7 @@ onMounted(async () => {
 .lnw__list { display: flex; flex-direction: column; gap: 0; margin: 0; padding: 0; list-style: none; border: 1px solid var(--theme-border); border-radius: 8px; overflow: hidden; }
 .lnw__list li { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--theme-divider); font-size: 13px; color: var(--theme-text-secondary); }
 .lnw__list li:last-child { border-bottom: 0; }
-.lnw__list li > svg { color: var(--theme-accent); flex-shrink: 0; }
+.lnw__list li > svg { color: var(--km-brand-text); flex-shrink: 0; }
 .lnw__list li span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lnw__list code { font-size: 12px; color: var(--theme-text-muted); }
 .lnw__opt { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border: 1px solid var(--theme-border); border-radius: 12px; background: var(--theme-input); }

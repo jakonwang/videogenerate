@@ -183,7 +183,7 @@ html[data-app-theme] body #app .gmv-topnav .gmv-topnav__tab.is-active::after {
   border-radius: 2px 2px 0 0;
   background: var(--theme-accent);
 }
-html[data-app-theme] body #app .gmv-topnav .gmv-topnav__tab.is-active svg { color: var(--theme-accent); }
+html[data-app-theme] body #app .gmv-topnav .gmv-topnav__tab.is-active svg { color: var(--km-brand-text); }
 html[data-app-theme] body #app .gmv-topnav em {
   min-width: 18px;
   height: 18px;
@@ -244,7 +244,7 @@ html[data-app-theme] body #app .gmv-topnav .gmv-topnav__mode button {
   font-size: 13px !important;
   font-weight: 600 !important;
 }
-html[data-app-theme] body #app .gmv-topnav .gmv-topnav__mode button.is-active { background: var(--km-selected) !important; color: var(--km-brand) !important; font-weight: 600; }
+html[data-app-theme] body #app .gmv-topnav .gmv-topnav__mode button.is-active { background: var(--km-selected) !important; color: var(--km-brand-text) !important; font-weight: 600; }
 html[data-app-theme] body #app .gmv-topnav .gmv-topnav__icon {
   width: 32px !important;
   height: 32px !important;

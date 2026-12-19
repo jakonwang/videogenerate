@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { askConfirm, askText } from '@/lib/askUser'
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -85,13 +86,14 @@ async function processPaths(paths: string[]) {
     notice.value = t('productWatermark.messages.processed', { success: result.value.successCount, failed: result.value.failedCount })
   } catch (error: any) { errorText.value = error?.message || String(error) } finally { busy.value = false }
 }
-function renameTemplate() {
-  if (!selectedTemplate.value) return
-  const name = window.prompt(t('productWatermark.prompts.rename'), selectedTemplate.value.name)
-  if (name?.trim()) void window.api.productWatermark.renameTemplate({ id: selectedTemplate.value.id, name }).then(loadTemplates)
+async function renameTemplate() {
+  const target = selectedTemplate.value
+  if (!target) return
+  const name = (await askText(t('productWatermark.prompts.rename'), target.name))?.trim()
+  if (name) void window.api.productWatermark.renameTemplate({ id: target.id, name }).then(loadTemplates)
 }
 async function deleteTemplate() {
-  if (!selectedId.value || !window.confirm(t('productWatermark.prompts.delete'))) return
+  if (!selectedId.value || !(await askConfirm(t('productWatermark.prompts.delete'), { danger: true }))) return
   await window.api.productWatermark.deleteTemplate(selectedId.value); selectedId.value = ''; await loadTemplates()
 }
 function clearImages() { sourcePaths.value = []; selectedImages.value = []; result.value = null }
@@ -293,7 +295,7 @@ onMounted(loadTemplates)
 .wm-drop { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px 14px; border: 1.5px dashed var(--theme-border-control); border-radius: var(--vg-radius-sm); background: var(--theme-panel-soft); color: var(--theme-text-muted); text-align: center; transition: border-color .15s, background .15s; }
 .wm-drop strong { font-size: 13px; color: var(--theme-text); overflow-wrap: anywhere; }
 .wm-drop small { font-size: 12px; margin-bottom: 6px; }
-.wm-drop > svg { color: var(--vg-accent); }
+.wm-drop > svg { color: var(--km-brand-text); }
 .wm-drop.is-dragging, .wm-drop.has-file { border-color: var(--vg-accent); background: var(--vg-accent-soft); }
 .wm-drop--images { padding: 22px 14px; }
 .wm-inline { flex-wrap: nowrap; }

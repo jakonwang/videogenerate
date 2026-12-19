@@ -102,6 +102,7 @@ html[data-app-theme='dark-teal'],
   --km-brand: #20D6AE;
   --km-brand-hover: #4DE4BF;
   --km-brand-active: #18B996;
+  --km-brand-text: var(--km-brand);
   --km-ink: #04201B;
   --km-focus: #7AF1D8;
   --km-success: #52E3B3;
@@ -150,23 +151,25 @@ html[data-app-theme='mono'] {
   --km-muted: var(--theme-text-muted);
   --km-disabled: color-mix(in srgb, var(--theme-text-muted) 60%, var(--theme-panel));
   --km-brand: var(--theme-accent);
+  /* 主色当文字用时：只加深文字，按钮和选中底色不变 */
+  --km-brand-text: color-mix(in srgb, var(--theme-accent) 80%, #000);
   --km-brand-hover: var(--theme-accent-hover, color-mix(in srgb, var(--theme-accent) 85%, #000));
   --km-brand-active: color-mix(in srgb, var(--theme-accent) 75%, #000);
   --km-ink: #FFFFFF;
   --km-focus: var(--theme-accent);
-  --km-success: #0F8F68;
+  --km-success: #0A7051;
   --km-success-bg: #E4F6EF;
-  --km-info: #2563EB;
+  --km-info: #1F5AD6;
   --km-info-bg: #E9F1FE;
-  --km-warning: #A86A0C;
+  --km-warning: #945B08;
   --km-warning-bg: #FDF3E1;
-  --km-danger: #D93F3F;
+  --km-danger: #C93232;
   --km-danger-bg: #FDECEC;
   --km-ai: #6D4EE0;
   --km-ai-bg: #EFEAFE;
-  --km-neutral: #64748B;
+  --km-neutral: #566377;
   --km-neutral-bg: #EEF1F5;
-  --km-orange: #C2560E;
+  --km-orange: #AD4B0A;
   --km-orange-bg: #FFF0E4;
   --km-slate: #4F6683;
   --km-slate-bg: #EDF1F7;
@@ -186,7 +189,7 @@ html[data-app-theme='mono'] {
   --km-warning: #7B6330;
   --km-danger: #9A453D;
   --km-ai: #6D5A8C;
-  --km-neutral: #737780;
+  --km-neutral: #5F636B;
 }
 
 /* ===== 深色主题：旧变量改为指向 --km-*（老页面因此直接用上规范色） ===== */

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ut } from '@/lib/uiText'
 import type { BattleReportSection } from '../../../../../../shared/shopBattle'
 
 /** 一组 AI 写的小节：小标题、一句结论、要点、表格 */
@@ -20,7 +21,7 @@ const ordered = (points: string[]) => [...points.filter((item) => !splitPoint(it
     <p v-if="section.lead" class="sbr-sub__lead">{{ section.lead }}</p>
     <ul v-if="section.points.length" class="sbr-sub__points">
       <li v-for="(item, index) in ordered(section.points)" :key="index" :class="{ 'is-guess': splitPoint(item).guess }">
-        <em v-if="splitPoint(item).guess">推断</em><b v-else-if="splitPoint(item).head">{{ splitPoint(item).head }}</b><span>{{ splitPoint(item).body }}</span>
+        <em v-if="splitPoint(item).guess">{{ ut('k_4ab7348381d4') }}</em><b v-else-if="splitPoint(item).head">{{ splitPoint(item).head }}</b><span>{{ splitPoint(item).body }}</span>
       </li>
     </ul>
     <div v-if="section.table" class="prd-table-wrap">

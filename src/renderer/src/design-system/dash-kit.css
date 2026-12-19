@@ -32,8 +32,7 @@
 #app .dk-panel { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 #app .dk-panel__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 #app .dk-panel__head > span, #app .dk-panel__hint { font-size: 12px; color: var(--theme-text-muted); }
-#app .dk-panel__head > span.is-accent { color: var(--vg-accent); }
-#app .dk-grid { display: grid; gap: 14px; }
+#app .dk-panel__head > span.is-accent { color: var(--km-brand-text); }
 
 /* ---- Conversion chain: step → step → step ---- */
 #app .dk-chain { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: stretch; gap: 0; }
@@ -55,7 +54,7 @@
 #app .dk-chips { display: flex; flex-wrap: wrap; gap: 2px; padding: 3px; border: 1px solid var(--theme-border); border-radius: 12px; background: color-mix(in srgb, var(--theme-panel) 70%, transparent); }
 #app .dk-chip { height: 30px; padding: 0 16px; border: 0; border-radius: 8px; background: none; color: var(--theme-text-secondary, var(--theme-text-muted)); font: inherit; font-size: 13px; font-weight: 500; white-space: nowrap; cursor: pointer; }
 #app .dk-chip:hover { color: var(--theme-text); }
-#app .dk-chip.is-active { background: var(--km-selected); color: var(--km-brand); font-weight: 600; box-shadow: none; }
+#app .dk-chip.is-active { background: var(--km-selected); color: var(--km-brand-text); font-weight: 600; box-shadow: none; }
 
 /* ---- Donut + legend ---- */
 #app .dk-dist { flex: 1; display: flex; align-items: center; gap: 20px; }

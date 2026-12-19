@@ -378,7 +378,7 @@ onBeforeUnmount(() => {
 .settings-nav__group { display: flex; flex-direction: column; gap: 2px; }
 .settings-nav__label { padding: 4px 10px; font-size: 12px; font-weight: 600; letter-spacing: .04em; color: var(--theme-text-muted); }
 .settings-nav__item { border-top: 0 !important; padding: 9px 10px; }
-.settings-nav__item.is-active .vg-list__title { color: var(--vg-accent); }
+.settings-nav__item.is-active .vg-list__title { color: var(--km-brand-text); }
 .settings-nav__icon { width: 30px; height: 30px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; background: var(--theme-panel-soft); color: var(--theme-text-secondary); }
 .settings-nav__item.is-active .settings-nav__icon { background: var(--vg-accent); color: var(--theme-on-accent); }
 
@@ -388,7 +388,7 @@ onBeforeUnmount(() => {
 .settings__card-head { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 14px; }
 .settings__card-head h3 { font-size: 14px; font-weight: 700; }
 .settings__card-head p { font-size: 12px; color: var(--theme-text-muted); margin-top: 2px; }
-.settings__card-icon { width: 34px; height: 34px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; background: var(--vg-accent-soft); color: var(--vg-accent); }
+.settings__card-icon { width: 34px; height: 34px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; background: var(--vg-accent-soft); color: var(--km-brand-text); }
 .settings__card-icon--violet { background: color-mix(in srgb, var(--vg-violet) 14%, transparent); color: var(--vg-violet); }
 .settings__card-icon--blue { background: color-mix(in srgb, var(--vg-blue) 14%, transparent); color: var(--vg-blue); }
 .settings__fields { gap: 10px; }
@@ -427,7 +427,7 @@ onBeforeUnmount(() => {
 .theme-option--light-orange .theme-option__line, .theme-option--light-orange .theme-option__dot { background: #e8710a; }
 .theme-option--light-orange .theme-option__field { background: #fff1e3; }
 .theme-option__label { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 6px; padding: 10px 12px; font-size: 13px; font-weight: 600; }
-.theme-option__label svg { color: var(--vg-accent); }
+.theme-option__label svg { color: var(--km-brand-text); }
 
 @media (max-width: 1280px) {
   .settings__layout.has-side-panel { grid-template-columns: 240px minmax(0, 1fr); }

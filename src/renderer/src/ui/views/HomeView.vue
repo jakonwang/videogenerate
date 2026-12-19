@@ -621,9 +621,9 @@ onBeforeUnmount(() => unsubscribe?.())
 }
 .home-panel__head { display: flex; align-items: center; gap: 12px; min-width: 0; flex-shrink: 0; }
 .home-panel__title { display: inline-flex; align-items: center; gap: 8px; font-size: var(--km-size-title); font-weight: var(--km-weight-title); color: var(--km-text); white-space: nowrap; }
-.home-panel__title svg { color: var(--km-brand); }
+.home-panel__title svg { color: var(--km-brand-text); }
 .home-panel__sub { margin-left: auto; font-size: var(--km-size-caption); color: var(--km-muted); white-space: nowrap; }
-.home-link { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; margin-top: auto; padding: 0; border: 0; background: none; color: var(--km-brand); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.home-link { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; margin-top: auto; padding: 0; border: 0; background: none; color: var(--km-brand-text); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 .home-link:hover { text-decoration: underline; }
 
 /* ── Trend ── */
@@ -631,15 +631,15 @@ onBeforeUnmount(() => unsubscribe?.())
 .home-seg button { display: inline-flex; align-items: center; gap: 3px; height: 26px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--theme-text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
 .home-seg button:hover { color: var(--km-text); background: var(--km-hover); }
 /* 分段切换：选中浅绿底 + 品牌绿字（规范 05） */
-.home-seg button.is-active { background: var(--km-selected); color: var(--km-brand); font-weight: 600; }
+.home-seg button.is-active { background: var(--km-selected); color: var(--km-brand-text); font-weight: 600; }
 .home-seg--range { margin-left: auto; border-color: transparent; background: transparent; }
-.home-seg--range button.is-active { background: var(--km-selected); color: var(--km-brand); }
+.home-seg--range button.is-active { background: var(--km-selected); color: var(--km-brand-text); }
 .home-trend__chart { position: relative; flex: 1; min-height: 0; }
 .home-trend__empty { display: flex; flex: 1; align-items: center; justify-content: center; gap: 8px; min-height: 80px; color: var(--theme-text-muted); font-size: 13px; text-align: center; }
 .home-trend__chart .home-trend__empty, .home-trend__chart .home-trend__skel { position: absolute; inset: 0; }
 .home-trend__legend { display: flex; justify-content: center; gap: 28px; flex-shrink: 0; font-size: 13px; color: var(--theme-text-secondary); }
-.home-trend__swatch { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--km-chart-1); }
-.home-trend__swatch--prev { width: 18px; height: 0; border-radius: 0; border-top: 1.5px dashed var(--km-chart-5); background: none; vertical-align: middle; }
+.home-trend__swatch { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--vg-accent); }
+.home-trend__swatch--prev { width: 18px; height: 0; border-radius: 0; border-top: 1.5px dashed var(--vg-violet); background: none; vertical-align: middle; }
 .home-trend__synced { display: inline-flex; align-items: center; gap: 5px; color: var(--km-warning); }
 
 /* ── Funnel ── */
@@ -652,7 +652,7 @@ onBeforeUnmount(() => unsubscribe?.())
 .home-funnel__row strong { font-size: 16px; font-weight: 650; }
 .home-funnel__row > span:last-child { font-size: 14px; color: var(--theme-text-secondary); }
 .home-funnel__name { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.home-funnel__name svg { flex: none; color: var(--theme-accent); }
+.home-funnel__name svg { flex: none; color: var(--km-brand-text); }
 .home-funnel__orders { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding: 10px 4px 0; border: 0; background: none; color: var(--theme-text); font: inherit; cursor: pointer; }
 .home-funnel__orders strong { font-size: 24px; font-weight: 650; font-variant-numeric: tabular-nums; }
 .home-funnel__orders small { font-size: 14px; font-weight: 500; color: var(--theme-text-secondary); }
@@ -661,7 +661,7 @@ onBeforeUnmount(() => unsubscribe?.())
 /* ── Radar ── */
 /* 风险雷达：白色数字 + 彩色小图标 + 细分割线；每条只用一个小标签表示轻重 */
 .home-radar__total { margin-left: 2px; font-size: 16px; font-weight: 500; color: var(--theme-text-secondary); }
-.home-radar__all { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; padding: 0; border: 0; background: none; color: var(--theme-accent); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.home-radar__all { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; padding: 0; border: 0; background: none; color: var(--km-brand-text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 .home-radar__sum { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding-bottom: 10px; border-bottom: 1px solid var(--theme-divider); }
 .home-radar__stat { display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .home-radar__stat + .home-radar__stat { border-left: 1px solid var(--theme-divider); }
@@ -673,7 +673,7 @@ onBeforeUnmount(() => unsubscribe?.())
 .home-radar__list { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
 .home-radar__item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 38px; padding: 0 2px; border: 0; border-bottom: 1px solid var(--theme-divider); background: none; color: var(--theme-text); font: inherit; text-align: left; cursor: pointer; }
 .home-radar__item:last-child { border-bottom: 0; }
-.home-radar__item:hover .home-radar__title { color: var(--theme-accent); }
+.home-radar__item:hover .home-radar__title { color: var(--km-brand-text); }
 .home-radar__title { flex: 1; min-width: 0; font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .home-radar__go { flex: none; color: var(--theme-text-muted); }
 .home-radar__ok { display: flex; align-items: center; gap: 8px; margin: 0; padding: 12px; border-radius: 8px; background: var(--sem-green-bg); color: var(--sem-green); font-size: 13px; }
@@ -684,7 +684,7 @@ onBeforeUnmount(() => unsubscribe?.())
 .home-brief__item::before { content: ''; position: absolute; left: 2px; top: 50%; width: 6px; height: 6px; border-radius: 50%; background: var(--km-muted); transform: translateY(-50%); }
 .home-brief__item--error::before { background: var(--km-danger); }
 .home-brief__item--warning::before { background: var(--km-warning); }
-.home-brief__item:hover { color: var(--km-brand); }
+.home-brief__item:hover { color: var(--km-brand-text); }
 .home-brief__none { margin: 8px 0; color: var(--theme-text-muted); font-size: 13px; }
 .home-brief__more { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; margin-top: auto; height: var(--km-control-md); padding: 0 14px; border: 1px solid var(--km-control); border-radius: var(--km-radius-md); background: transparent; color: var(--km-text); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; }
 .home-brief__more:hover { background: var(--km-hover); }
@@ -723,7 +723,7 @@ onBeforeUnmount(() => unsubscribe?.())
 
 /* ── Recent tasks ── */
 .home-continue__all { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; padding: 0; border: 0; background: none; color: var(--theme-text-secondary); font: inherit; font-size: 13px; cursor: pointer; }
-.home-continue__all:hover { color: var(--km-brand); }
+.home-continue__all:hover { color: var(--km-brand-text); }
 .home-continue__list { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
 .home-continue__item { display: flex; align-items: center; gap: 14px; width: 100%; height: 56px; padding: 4px 8px 4px 4px; border: 1px solid transparent; border-radius: 8px; background: color-mix(in srgb, var(--theme-text) 4%, transparent); color: var(--theme-text); font: inherit; text-align: left; cursor: pointer; }
 .home-continue__item:hover { border-color: var(--km-control); }

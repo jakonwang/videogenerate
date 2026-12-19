@@ -363,7 +363,7 @@ onBeforeUnmount(() => clearInterval(clock))
 .shop-kpi.is-active { background: color-mix(in srgb, var(--vg-accent) 9%, transparent); }
 .shop-kpi.is-active::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--vg-accent); }
 .shop-kpi__label { font-size: 12px; color: var(--theme-text-muted); white-space: nowrap; }
-.shop-kpi.is-active .shop-kpi__label { color: var(--vg-accent); }
+.shop-kpi.is-active .shop-kpi__label { color: var(--km-brand-text); }
 .shop-kpi__value { font-size: 20px; font-weight: 600; line-height: 1.25; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .shop-kpi__chg { display: inline-flex; align-items: center; gap: 2px; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .shop-kpi__chg.up { color: var(--vg-green, #16a34a); }
@@ -415,7 +415,7 @@ onBeforeUnmount(() => clearInterval(clock))
 .sku-tag--slow { color: var(--theme-text-muted); }
 .sku-up { color: var(--vg-green, #16a34a); }
 .sku-down { color: var(--vg-red); }
-.sku-new { color: var(--vg-accent); font-size: 12px; font-weight: 700; }
+.sku-new { color: var(--km-brand-text); font-size: 12px; font-weight: 700; }
 .sku-risk { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; white-space: nowrap; color: var(--theme-text-secondary); }
 .sku-risk i { width: 6px; height: 6px; border-radius: 50%; background: var(--theme-text-muted); }
 .sku-risk--out i, .sku-risk--urgent i { background: var(--vg-red); }

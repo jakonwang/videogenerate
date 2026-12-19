@@ -7,10 +7,9 @@
 /* 卡片 */
 .aim .aim-card { position: relative; display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--km-border); border-radius: var(--aim-radius); background: var(--km-panel); box-shadow: none; }
 .aim .aim-card--glow { border-color: var(--km-border); box-shadow: none; }
-.aim .aim-card--warn { border-color: var(--theme-border); }
 .aim .aim-card__hd { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 16px 20px 0; }
 .aim .aim-card__hd h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: var(--km-size-title); font-weight: var(--km-weight-title); line-height: var(--km-line-title); color: var(--km-text); }
-.aim .aim-card__hd h3 > svg { color: var(--km-brand); }
+.aim .aim-card__hd h3 > svg { color: var(--km-brand-text); }
 .aim .aim-card__hd .aim-card__meta { color: var(--km-muted); font-size: var(--km-size-caption); }
 .aim .aim-card__hd .aim-card__right { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; }
 .aim .aim-card__hd span.aim-card__right { gap: 10px; color: var(--theme-text-muted); font-size: 13px; }

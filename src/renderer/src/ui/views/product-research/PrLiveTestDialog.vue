@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ut } from '@/lib/uiText'
 import { computed, reactive, ref, watch } from 'vue'
 import { AlertCircle, Sparkles, Tv, X } from 'lucide-vue-next'
 import type { ProductResearchLiveTestRecord } from '../../../../../shared/productResearch'
@@ -95,54 +96,54 @@ function save() {
         <div class="prd-dialog__head">
           <div class="prd-dialog__title">
             <span class="prd-dialog__title-icon"><Tv :size="20" /></span>
-            <div><h2>{{ editingId ? '编辑测试记录' : '新增测试记录' }}</h2><p>录入单品直播测试数据，每个商品维护一条累计记录。</p></div>
+            <div><h2>{{ editingId ? ut('k_a1739b81c219') : ut('k_a4188ad56fbf') }}</h2><p>{{ ut('k_69cb1580eac2') }}</p></div>
           </div>
-          <button class="prd-icon-btn" aria-label="关闭" @click="emit('close')"><X :size="16" /></button>
+          <button class="prd-icon-btn" :aria-label="ut('k_6c14bd7f6f9e')" @click="emit('close')"><X :size="16" /></button>
         </div>
         <div class="prd-dialog__body">
           <div class="prd-field">
-            <label>测试商品<span class="prd-req">*</span></label>
+            <label>{{ ut('k_a7536ee06256') }}<span class="prd-req">*</span></label>
             <div class="lt-product">
               <PrThumb :result="product" />
               <select v-model="form.resultId" class="prd-select lt-product__select" :disabled="Boolean(record)">
-                <option value="">请选择商品（来自已保留商品）</option>
-                <option v-for="item in products" :key="item.id" :value="item.id">{{ codes?.get(item.id) ? `${codes.get(item.id)} · ` : '' }}{{ item.title }}{{ records.some((r) => r.resultId === item.id) && item.id !== record?.resultId ? '（已有记录）' : '' }}</option>
+                <option value="">{{ ut('k_78f10592dfd7') }}</option>
+                <option v-for="item in products" :key="item.id" :value="item.id">{{ codes?.get(item.id) ? `${codes.get(item.id)} · ` : '' }}{{ item.title }}{{ records.some((r) => r.resultId === item.id) && item.id !== record?.resultId ? ut('k_10056b176ef6') : '' }}</option>
               </select>
             </div>
           </div>
           <div class="prd-form-grid prd-form-grid--3">
-            <div class="prd-field"><label>测试场次</label><input v-model.number="form.sessions" type="number" min="0" class="prd-input" /></div>
-            <div class="prd-field"><label>曝光人数</label><input v-model.number="form.views" type="number" min="0" class="prd-input" /></div>
-            <div class="prd-field"><label>点击人数</label><input v-model.number="form.clicks" type="number" min="0" class="prd-input" /></div>
-            <div class="prd-field"><label>成交订单</label><input v-model.number="form.orders" type="number" min="0" class="prd-input" /></div>
-            <div class="prd-field"><label>成交金额（{{ currency }}）</label><input v-model.number="form.revenue" type="number" min="0" class="prd-input" /></div>
-            <div class="prd-field"><label>退款 / 负反馈率（%）</label><input v-model.number="form.refundPercent" type="number" min="0" max="100" step="0.01" class="prd-input" /></div>
+            <div class="prd-field"><label>{{ ut('k_5ef531738e72') }}</label><input v-model.number="form.sessions" type="number" min="0" class="prd-input" /></div>
+            <div class="prd-field"><label>{{ ut('k_4a16c2627684') }}</label><input v-model.number="form.views" type="number" min="0" class="prd-input" /></div>
+            <div class="prd-field"><label>{{ ut('k_501b6dbba3aa') }}</label><input v-model.number="form.clicks" type="number" min="0" class="prd-input" /></div>
+            <div class="prd-field"><label>{{ ut('k_afda19275ee3') }}</label><input v-model.number="form.orders" type="number" min="0" class="prd-input" /></div>
+            <div class="prd-field"><label>{{ ut('k_12a83bf3040f', [currency]) }}</label><input v-model.number="form.revenue" type="number" min="0" class="prd-input" /></div>
+            <div class="prd-field"><label>{{ ut('k_eb47ef51a535') }}</label><input v-model.number="form.refundPercent" type="number" min="0" max="100" step="0.01" class="prd-input" /></div>
           </div>
           <div class="lt-metrics">
-            <span>点击率 <b>{{ formatPercent(ctr) }}</b></span>
-            <span>转化率 <b>{{ formatPercent(cvr) }}</b></span>
-            <span>客单价 <b>{{ form.orders ? Math.round(form.revenue / form.orders).toLocaleString('en-US') : '-' }}</b></span>
+            <span>{{ ut('k_40f68a266fcf') }} <b>{{ formatPercent(ctr) }}</b></span>
+            <span>{{ ut('k_b1dca7b539fa') }} <b>{{ formatPercent(cvr) }}</b></span>
+            <span>{{ ut('k_c44ba31b00f6') }} <b>{{ form.orders ? Math.round(form.revenue / form.orders).toLocaleString('en-US') : '-' }}</b></span>
           </div>
-          <div class="prd-field"><label>主播反馈</label><textarea v-model="form.hostFeedback" rows="2" maxlength="300" class="prd-textarea" placeholder="例如：观众咨询多，佩戴效果好，互动积极…" /></div>
+          <div class="prd-field"><label>{{ ut('k_e2ac5c8f99aa') }}</label><textarea v-model="form.hostFeedback" rows="2" maxlength="300" class="prd-textarea" :placeholder="ut('k_25fe7baf8995')" /></div>
           <div class="prd-field">
-            <label>测试结论</label>
+            <label>{{ ut('k_397b82bb6797') }}</label>
             <div class="lt-conclusions">
               <button v-for="item in CONCLUSIONS" :key="item.value" class="lt-conclusion" :class="[`lt-conclusion--${item.value}`, { 'is-active': form.conclusion === item.value }]" @click="form.conclusion = item.value">
                 <span>{{ item.icon }}</span>{{ item.label }}
               </button>
-              <button class="lt-conclusion" :class="{ 'is-active': !form.conclusion }" @click="form.conclusion = ''">暂不下结论</button>
+              <button class="lt-conclusion" :class="{ 'is-active': !form.conclusion }" @click="form.conclusion = ''">{{ ut('k_1eeffcf00fd9') }}</button>
             </div>
             <button v-if="suggestion && suggestion !== form.conclusion" class="prd-link lt-suggest" @click="form.conclusion = suggestion">
-              <Sparkles :size="12" />按数据建议：{{ CONCLUSIONS.find((item) => item.value === suggestion)?.label }}（点击采用）
+              <Sparkles :size="12" />{{ ut('k_9cf0f6c47ca6', [CONCLUSIONS.find((item) => item.value === suggestion)?.label]) }}
             </button>
           </div>
           <div v-if="errors.length && form.resultId" class="lt-errors"><AlertCircle :size="14" />{{ errors.join('；') }}</div>
         </div>
         <div class="prd-dialog__foot">
-          <span class="prd-dialog__tip">建议规则：转化率 ≥ 5% 且点击率 ≥ 7%、退款率 &lt; 3% 为值得放量。</span>
+          <span class="prd-dialog__tip">{{ ut('k_ca774da6f4e7') }}</span>
           <div class="prd-dialog__foot-actions">
-            <button class="prd-btn prd-btn--outline" @click="emit('close')">取消</button>
-            <button class="prd-btn prd-btn--primary" :disabled="errors.length > 0" @click="save">保存</button>
+            <button class="prd-btn prd-btn--outline" @click="emit('close')">{{ ut('k_4d0b4688c787') }}</button>
+            <button class="prd-btn prd-btn--primary" :disabled="errors.length > 0" @click="save">{{ ut('k_fadf24dbc5a9') }}</button>
           </div>
         </div>
       </div>
@@ -154,7 +155,7 @@ function save() {
 .lt-product { display: flex; align-items: center; gap: 10px; }
 .lt-product__select { flex: 1; }
 .lt-metrics { display: flex; gap: 20px; padding: 10px 12px; border-radius: 8px; background: var(--theme-panel-soft); border: 1px solid var(--theme-border); font-size: 12px; color: var(--theme-text-muted); }
-.lt-metrics b { color: var(--theme-accent); font-size: 14px; margin-left: 4px; }
+.lt-metrics b { color: var(--km-brand-text); font-size: 14px; margin-left: 4px; }
 .lt-conclusions { display: flex; gap: 8px; flex-wrap: wrap; }
 .lt-conclusion { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--theme-border); background: transparent; color: var(--theme-text-secondary); cursor: pointer; font-size: 12px; font-family: inherit; }
 .lt-conclusion.is-active { border-color: var(--theme-accent); color: var(--theme-text); background: color-mix(in srgb, var(--theme-accent) 14%, transparent); }

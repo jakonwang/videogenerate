@@ -349,7 +349,7 @@ onBeforeUnmount(() => {
 .shell-foot__btn.is-active { background: var(--km-selected); color: var(--km-text); font-weight: 600; }
 .shell-foot__tile { display: grid; place-items: center; width: 20px; height: 20px; flex-shrink: 0; color: var(--km-muted); }
 .shell-foot__tile .shell-foot__icon { width: 20px; height: 20px; stroke-width: 1.7; }
-.shell-foot__btn.is-active .shell-foot__tile { color: var(--km-brand); }
+.shell-foot__btn.is-active .shell-foot__tile { color: var(--km-brand-text); }
 .shell-foot__icon { width: 15px; height: 15px; flex-shrink: 0; stroke-width: 1.8; }
 .shell-foot__user { display: flex; align-items: center; gap: 8px; min-width: 0; margin-top: 4px; padding: 4px 6px 4px 8px; border: 1px solid var(--km-border); border-radius: var(--km-radius-md); background: var(--km-panel); cursor: pointer; }
 .shell-foot__user:hover { border-color: var(--km-control); }
@@ -615,7 +615,7 @@ onBeforeUnmount(() => {
 .cwf-step__check { width: 13px; height: 13px; stroke-width: 3; }
 .cwf-step__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 600; }
 .cwf-step.is-done { color: var(--theme-text-secondary); }
-.cwf-step.is-done .cwf-step__index { border-color: transparent; background: var(--vg-accent-soft); color: var(--vg-accent); }
+.cwf-step.is-done .cwf-step__index { border-color: transparent; background: var(--vg-accent-soft); color: var(--km-brand-text); }
 .cwf-step.is-active { border-color: var(--vg-accent-line); background: var(--vg-accent-soft); color: var(--theme-text); }
 .cwf-step.is-active .cwf-step__index { border-color: var(--vg-accent); background: var(--vg-accent); color: var(--theme-on-accent); box-shadow: 0 0 0 4px var(--vg-accent-soft); }
 .cwf-step.is-active .cwf-step__label { font-weight: 700; }

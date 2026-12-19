@@ -56,7 +56,7 @@ const roiText = (value: number) => (value ? value.toFixed(2) : '—')
                 <th class="is-right">{{ t('aiManager.products.col.spend') }}{{ cur }}</th>
                 <th v-if="!compact" class="is-right">{{ t('aiManager.products.col.revenue') }}{{ cur }}</th>
                 <th v-if="!compact" class="is-right">{{ t('aiManager.products.col.orders') }}</th>
-                <th>{{ t('aiManager.products.col.trend') }}</th>
+                <th class="aim-products__trend">{{ t('aiManager.products.col.trend') }}</th>
                 <th>{{ t('aiManager.products.col.plan') }}</th>
               </tr>
             </thead>
@@ -79,7 +79,7 @@ const roiText = (value: number) => (value ? value.toFixed(2) : '—')
                 <td class="is-right vg-num">{{ formatMoney(item.spend) }}</td>
                 <td v-if="!compact" class="is-right vg-num">{{ formatMoney(item.revenue) }}</td>
                 <td v-if="!compact" class="is-right vg-num">{{ item.orders }}</td>
-                <td>
+                <td class="aim-products__trend">
                   <svg class="aim-products__spark" viewBox="0 0 80 28" preserveAspectRatio="none" aria-hidden="true">
                     <polyline :points="sparkPoints(item.trend, 80, 28)" fill="none" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
                   </svg>
@@ -112,7 +112,9 @@ const roiText = (value: number) => (value ? value.toFixed(2) : '—')
 .aim-quad__name { font-size: 14px; font-weight: 500; color: var(--km-body); }
 .aim-quad b { font-size: 24px; font-weight: var(--km-weight-metric); color: var(--km-text); font-variant-numeric: tabular-nums; }
 .aim-quad small { grid-column: 1 / -1; font-size: var(--km-size-caption); color: var(--km-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.aim-products__wrap { overflow-x: auto; }
+.aim-products__wrap { overflow-x: auto; container-type: inline-size; }
+/* 卡片很窄时先收起趋势线，别让建议那列被挤出去 */
+@container (max-width: 600px) { .aim-products__trend { display: none; } }
 /* 商品标签页：四类卡和表头不动，只滚商品列表 */
 /* 总览里的窄表：收一点商品名和建议的宽度，不出横向滚动条 */
 .aim-products__wrap:not(.is-fixed) .aim-products__text b { max-width: 130px; }

@@ -147,7 +147,7 @@ function close() {
 .psd-body { display: flex; flex-direction: column; gap: 10px; }
 .psd-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
 .psd-tip, .psd-message { margin: 0; font-size: 12px; line-height: 1.6; color: var(--theme-text-muted); }
-.psd-message { color: var(--vg-accent); }
+.psd-message { color: var(--km-brand-text); }
 .psd-list { display: flex; flex-direction: column; max-height: 50vh; overflow: auto; border: 1px solid var(--theme-border); border-radius: 8px; }
 .psd-row { display: flex; align-items: center; gap: 12px; min-height: 72px; padding: 10px 12px; border-bottom: 1px solid var(--theme-divider); font-size: 13px; color: var(--theme-text); cursor: pointer; }
 .psd-row:last-child { border-bottom: 0; }
@@ -158,7 +158,7 @@ function close() {
 .psd-row img, .psd-noimg { width: 40px; height: 40px; flex: none; border-radius: 6px; object-fit: cover; }
 .psd-noimg { display: inline-flex; align-items: center; justify-content: center; background: var(--theme-panel-soft); color: var(--theme-text-muted); }
 .psd-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; line-height: 1.35; }
-.psd-main b { color: var(--vg-accent); }
+.psd-main b { color: var(--km-brand-text); }
 .psd-main span, .psd-main small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .psd-main small { font-size: 12px; color: var(--theme-text-muted); }
 .psd-row.is-off small { color: var(--theme-tone-amber); }

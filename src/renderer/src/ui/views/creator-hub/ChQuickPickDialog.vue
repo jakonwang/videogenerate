@@ -134,7 +134,7 @@ onBeforeUnmount(stopPolling)
           <div class="co-label"><b>{{ t('creatorHub.find.pick.byWhat') }}</b></div>
           <div class="co-chips"><button v-for="item in SORTS" :key="item" type="button" class="cf-chip" :class="{ 'is-on': sort === item }" :disabled="running" @click="sort = item">{{ t(`creatorHub.find.pick.sort.${item}`) }}</button></div>
           <div class="cf-rules">
-            <div><Filter :size="14" style="color: var(--vg-accent)" /><span>{{ t('creatorHub.find.pick.byFilter') }}{{ condition }}</span></div>
+            <div><Filter :size="14" style="color: var(--km-brand-text)" /><span>{{ t('creatorHub.find.pick.byFilter') }}{{ condition }}</span></div>
             <div><Ban :size="14" style="color: var(--vg-amber)" /><span>{{ t('creatorHub.find.pick.autoSkip') }}{{ rulesText }}</span></div>
             <div><History :size="14" style="color: var(--vg-blue)" /><span>{{ t('creatorHub.find.pick.reads', { reads: estimateReads }) }}</span><em>{{ t('creatorHub.find.pick.about', { time: formatDuration(estimateSeconds, t) }) }}</em></div>
           </div>

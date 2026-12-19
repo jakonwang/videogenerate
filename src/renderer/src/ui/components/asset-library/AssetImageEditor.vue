@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ut } from '@/lib/uiText'
 import { ref } from 'vue'
 import { Pencil, X } from 'lucide-vue-next'
 import type { LibraryAsset } from '../../../../../shared/assetLibrary'
@@ -106,36 +107,36 @@ async function save() {
 
 <template>
   <div class="vg-backdrop" @click.self="close">
-    <section class="asset-editor" role="dialog" aria-modal="true" aria-label="编辑图片">
-      <button class="asset-modal-close" type="button" aria-label="关闭" @click="close"><X :size="18" /></button>
-      <div class="asset-editor-head"><Pencil :size="18" /><div><h2>编辑原图</h2><p :title="asset.name">{{ asset.name }}</p></div></div>
+    <section class="asset-editor" role="dialog" aria-modal="true" :aria-label="ut('k_496f841a1a2b')">
+      <button class="asset-modal-close" type="button" :aria-label="ut('k_6c14bd7f6f9e')" @click="close"><X :size="18" /></button>
+      <div class="asset-editor-head"><Pencil :size="18" /><div><h2>{{ ut('k_dcdb94e4c794') }}</h2><p :title="asset.name">{{ asset.name }}</p></div></div>
       <div class="asset-editor-tabs">
-        <button type="button" :class="{ active: mode === 'resize' }" @click="selectMode('resize')">修改尺寸</button>
-        <button type="button" :class="{ active: mode === 'crop' }" @click="selectMode('crop')">裁剪</button>
-        <button type="button" :class="{ active: mode === 'watermark' }" @click="selectMode('watermark')">去水印</button>
+        <button type="button" :class="{ active: mode === 'resize' }" @click="selectMode('resize')">{{ ut('k_b2d6f39a81a5') }}</button>
+        <button type="button" :class="{ active: mode === 'crop' }" @click="selectMode('crop')">{{ ut('k_f06f360f9706') }}</button>
+        <button type="button" :class="{ active: mode === 'watermark' }" @click="selectMode('watermark')">{{ ut('k_c4708f166759') }}</button>
       </div>
       <div v-if="mode === 'resize'" class="asset-editor-fields">
-        <label>宽度<input v-model.number="form.resizeWidth" class="vg-input" type="number" min="1" max="12000" /></label>
-        <label>高度<input v-model.number="form.resizeHeight" class="vg-input" type="number" min="1" max="12000" /></label>
-        <small>保持原图比例适配到指定尺寸，结果会覆盖当前图片。</small>
+        <label>{{ ut('k_86ec1ca75c2c') }}<input v-model.number="form.resizeWidth" class="vg-input" type="number" min="1" max="12000" /></label>
+        <label>{{ ut('k_eea51aa44b92') }}<input v-model.number="form.resizeHeight" class="vg-input" type="number" min="1" max="12000" /></label>
+        <small>{{ ut('k_cef0b3a4ee8e') }}</small>
       </div>
       <div v-else class="asset-editor-fields asset-editor-fields--stage">
         <div ref="cropStage" class="crop-stage" @pointerdown="startDrag" @pointermove="moveDrag" @pointerup="endDrag" @pointercancel="endDrag">
-          <img ref="cropImage" :src="src" :alt="mode === 'crop' ? '裁剪预览' : '去水印预览'" @load="onImageLoad" />
+          <img ref="cropImage" :src="src" :alt="mode === 'crop' ? ut('k_956de0fbcc8f') : ut('k_8455c9bac12f')" @load="onImageLoad" />
           <div class="crop-selection" :class="{ 'crop-selection--watermark': mode === 'watermark' }" :style="{ left: `${selection.left * 100}%`, top: `${selection.top * 100}%`, width: `${selection.width * 100}%`, height: `${selection.height * 100}%` }">
-            <span>{{ mode === 'crop' ? '拖拽选择区域' : '拖拽选择水印区域' }}</span>
+            <span>{{ mode === 'crop' ? ut('k_b4eaba662e73') : ut('k_a0630e188fee') }}</span>
           </div>
         </div>
-        <div class="crop-readout"><template v-if="mode === 'watermark'">水印区域 </template>{{ form.width }} × {{ form.height }} px</div>
-        <label v-if="mode === 'watermark'">模糊强度<input v-model.number="form.blur" class="vg-input" type="number" min="1" max="100" /></label>
-        <small v-if="mode === 'crop'">直接在图片上拖拽选择裁剪区域，坐标会自动换算为原图像素。</small>
-        <small v-else>直接在图片上框选水印区域，保存后使用局部模糊覆盖原图。</small>
+        <div class="crop-readout"><template v-if="mode === 'watermark'">{{ ut('k_adabe55e3cfd') }} </template>{{ form.width }} × {{ form.height }} px</div>
+        <label v-if="mode === 'watermark'">{{ ut('k_47d168d38775') }}<input v-model.number="form.blur" class="vg-input" type="number" min="1" max="100" /></label>
+        <small v-if="mode === 'crop'">{{ ut('k_a65d83d5c35a') }}</small>
+        <small v-else>{{ ut('k_77377ec8971a') }}</small>
       </div>
       <p v-if="error" class="asset-editor-error">{{ error }}</p>
       <footer class="asset-editor-footer">
-        <span>保存后覆盖本地原图，并更新云端版本</span>
-        <button type="button" class="vg-btn" :disabled="busy" @click="close">取消</button>
-        <button type="button" class="vg-btn vg-btn--primary" :disabled="busy" @click="save">{{ busy ? '处理中…' : '保存覆盖' }}</button>
+        <span>{{ ut('k_06ac94b26ba5') }}</span>
+        <button type="button" class="vg-btn" :disabled="busy" @click="close">{{ ut('k_4d0b4688c787') }}</button>
+        <button type="button" class="vg-btn vg-btn--primary" :disabled="busy" @click="save">{{ busy ? ut('k_1cac8ac7f58f') : ut('k_9b0d17c68dda') }}</button>
       </footer>
     </section>
   </div>
@@ -146,13 +147,13 @@ async function save() {
 .asset-modal-close { position: absolute; top: 12px; right: 12px; display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--theme-text-muted); cursor: pointer; }
 .asset-modal-close:hover { background: var(--theme-panel-soft); color: var(--theme-text); }
 .asset-editor-head { display: flex; align-items: center; gap: 12px; min-width: 0; padding-right: 32px; }
-.asset-editor-head > svg { width: 40px; height: 40px; padding: 10px; border-radius: 8px; background: var(--vg-accent-soft); border: 1px solid var(--vg-accent-line); color: var(--vg-accent); flex-shrink: 0; }
+.asset-editor-head > svg { width: 40px; height: 40px; padding: 10px; border-radius: 8px; background: var(--vg-accent-soft); border: 1px solid var(--vg-accent-line); color: var(--km-brand-text); flex-shrink: 0; }
 .asset-editor-head > div { min-width: 0; }
 .asset-editor-head h2 { font-size: 18px; font-weight: 800; }
 .asset-editor-head p { font-size: 12px; color: var(--theme-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .asset-editor-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding: 3px; border: 1px solid var(--theme-border); border-radius: var(--vg-radius-sm); background: var(--theme-panel-soft); }
 .asset-editor-tabs button { height: 30px; border: 0; border-radius: 6px; background: transparent; color: var(--theme-text-secondary); font-size: 13px; cursor: pointer; }
-.asset-editor-tabs button.active { background: var(--theme-panel); color: var(--vg-accent); font-weight: 600; box-shadow: 0 1px 2px color-mix(in srgb, var(--theme-root) 40%, transparent); }
+.asset-editor-tabs button.active { background: var(--theme-panel); color: var(--km-brand-text); font-weight: 600; box-shadow: 0 1px 2px color-mix(in srgb, var(--theme-root) 40%, transparent); }
 .asset-editor-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; min-width: 0; }
 .asset-editor-fields--stage { grid-template-columns: 1fr; }
 .asset-editor-fields label { display: flex; flex-direction: column; gap: 6px; min-width: 0; font-size: 13px; font-weight: 600; }

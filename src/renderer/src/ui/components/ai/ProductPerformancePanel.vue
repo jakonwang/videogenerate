@@ -221,7 +221,7 @@ function unlink(item: PerformanceItem) {
 .pp__note--top { margin: 0 0 10px; }
 .pp__losing { margin-left: 4px; }
 .pp__focus { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; padding: 8px 12px; border: 1px solid var(--vg-accent-line, var(--vg-accent)); border-radius: 8px; background: var(--vg-accent-soft); color: var(--theme-text); font-size: 13px; }
-.pp__focus svg { flex-shrink: 0; color: var(--vg-accent); }
+.pp__focus svg { flex-shrink: 0; color: var(--km-brand-text); }
 .pp__row--focus td { background: var(--vg-accent-soft); }
 .pp__focus--error { border-color: var(--vg-danger, #d14343); }
 .pp__focus--error svg { color: var(--vg-danger, #d14343); }
@@ -229,7 +229,7 @@ function unlink(item: PerformanceItem) {
 @keyframes pp-spin { to { transform: rotate(360deg); } }
 .pp__num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .pp__title { display: block; max-width: 320px; padding: 0; border: 0; background: transparent; color: var(--theme-text); font-size: 13px; font-weight: 600; text-align: left; cursor: pointer; }
-.pp__title:hover { color: var(--vg-accent); }
+.pp__title:hover { color: var(--km-brand-text); }
 .pp__sub { display: block; max-width: 320px; font-size: 12px; color: var(--theme-text-muted); }
 .pp__actions { display: flex; justify-content: flex-end; gap: 6px; white-space: nowrap; }
 .pp__empty, .pp__note { margin: 0; font-size: 13px; }

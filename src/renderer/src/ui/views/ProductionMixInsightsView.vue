@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { askConfirm } from '@/lib/askUser'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -124,8 +125,8 @@ function link(creativeId: string | null, entry = linkFor.value) {
   })
 }
 
-function remove(e: MixLedgerEntry) {
-  if (!window.confirm(t('production.mixInsights.removeConfirm'))) return
+async function remove(e: MixLedgerEntry) {
+  if (!(await askConfirm(t('production.mixInsights.removeConfirm'), { danger: true }))) return
   return run('remove', async () => {
     await window.api.mixStudio.removeLedgerEntry(e.id)
     await load()

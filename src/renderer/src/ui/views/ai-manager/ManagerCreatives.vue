@@ -120,7 +120,7 @@ const ctrText = (value: number) => `${value ? value.toFixed(2) : '0'}%`
 .aim-creatives__sort > span { margin-right: 6px; }
 .aim-creatives__sort button { height: 28px; padding: 0 10px; border: 0; border-radius: 8px; background: none; color: var(--theme-text-secondary); font: inherit; font-size: 13px; cursor: pointer; }
 .aim-creatives__sort button:hover { color: var(--theme-text); }
-.aim-creatives__sort button.is-on { background: color-mix(in srgb, var(--theme-accent) 14%, transparent); color: var(--theme-accent); font-weight: 600; }
+.aim-creatives__sort button.is-on { background: color-mix(in srgb, var(--theme-accent) 14%, transparent); color: var(--km-brand-text); font-weight: 600; }
 .aim-creatives__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
 .aim-creative { --line: var(--sem-gray); display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 12px; padding: 12px; border: 1px solid var(--stat-border); border-radius: 12px; background: var(--stat-bg); }
 .aim-creative.is-green { --line: var(--sem-green); }

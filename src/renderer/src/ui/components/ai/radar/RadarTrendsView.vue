@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ut } from '@/lib/uiText'
 import { onMounted, reactive, ref, watch } from 'vue'
 import { Loader2, RefreshCw } from 'lucide-vue-next'
 import { formatCount } from '../../../../../../shared/competitorRadar'
@@ -37,7 +38,7 @@ async function load(source: Source) {
   }
 }
 
-const changeText = (topic: TrendTopic) => (topic.change === undefined ? '' : topic.change > 3 ? `↑ ${topic.change}%` : topic.change < -3 ? `↓ ${Math.abs(topic.change)}%` : '持平')
+const changeText = (topic: TrendTopic) => (topic.change === undefined ? '' : topic.change > 3 ? `↑ ${topic.change}%` : topic.change < -3 ? `↓ ${Math.abs(topic.change)}%` : ut('k_9af31d36a922'))
 const changeClass = (topic: TrendTopic) => (topic.change === undefined ? '' : topic.change > 3 ? 'cr-up' : topic.change < -3 ? 'cr-down' : 'cr-flat')
 
 watch([country, days], () => void load('tiktok'))
@@ -51,55 +52,55 @@ onMounted(() => {
   <div class="cr-two" data-testid="radar-trends">
     <div class="vg-card cr-box">
       <div class="cr-topics__hd">
-        <h3><i class="cr-pf cr-pf--tiktok">T</i> TikTok 热门话题</h3>
-        <select v-model="country" class="vg-select vg-select--sm" style="width: 96px" title="国家">
+        <h3><i class="cr-pf cr-pf--tiktok">T</i> {{ ut('k_fa55962d3fe2') }}</h3>
+        <select v-model="country" class="vg-select vg-select--sm" style="width: 96px" :title="ut('k_d879c54ee1d5')">
           <option v-for="r in regions" :key="r.code" :value="r.code">{{ r.label }}</option>
         </select>
-        <select v-model="days" class="vg-select vg-select--sm" style="width: 92px" title="时间">
-          <option value="7">近 7 天</option>
-          <option value="30">近 30 天</option>
+        <select v-model="days" class="vg-select vg-select--sm" style="width: 92px" :title="ut('k_89b4aa6364ce')">
+          <option value="7">{{ ut('k_f297b996dedc') }}</option>
+          <option value="30">{{ ut('k_00a0a58be6ba') }}</option>
         </select>
-        <button type="button" class="vg-btn vg-btn--xs vg-btn--ghost" :disabled="boxes.tiktok.busy" title="刷新" @click="load('tiktok')"><RefreshCw :size="12" /></button>
+        <button type="button" class="vg-btn vg-btn--xs vg-btn--ghost" :disabled="boxes.tiktok.busy" :title="ut('k_38108eaa1d32')" @click="load('tiktok')"><RefreshCw :size="12" /></button>
       </div>
       <p v-if="boxes.tiktok.error" class="cr-err">{{ boxes.tiktok.error }}</p>
-      <div v-if="boxes.tiktok.busy && !boxes.tiktok.loaded" class="cr-empty"><Loader2 :size="22" class="cr-spin" />正在读取…</div>
+      <div v-if="boxes.tiktok.busy && !boxes.tiktok.loaded" class="cr-empty"><Loader2 :size="22" class="cr-spin" />{{ ut('k_fcabadb2a772') }}</div>
       <div v-else>
-        <div class="cr-topics__row is-head"><span>#</span><span>话题</span><span>发布 / 播放</span><span>趋势</span><span /></div>
+        <div class="cr-topics__row is-head"><span>#</span><span>{{ ut('k_df999acdec18') }}</span><span>{{ ut('k_d3e5db862d41') }}</span><span>{{ ut('k_376df657e6c7') }}</span><span /></div>
         <div v-for="topic in boxes.tiktok.topics" :key="topic.name" class="cr-topics__row" data-testid="radar-topic">
           <span class="cr-topics__n" :class="{ 'is-top': topic.rank <= 3 }">{{ topic.rank }}</span>
           <span class="cr-topics__name" :title="topic.name">{{ topic.name }}</span>
           <span class="cr-topics__num">{{ formatCount(topic.count) }}{{ topic.views ? ` / ${formatCount(topic.views)}` : '' }}</span>
           <span :class="changeClass(topic)">{{ changeText(topic) }}</span>
           <span class="cr-topics__acts">
-            <button type="button" class="vg-btn vg-btn--xs" @click="emit('searchVideos', 'tiktok', topicKeyword(topic.name))">搜视频</button>
-            <button type="button" class="vg-btn vg-btn--xs vg-btn--ghost" @click="emit('findSource', topicKeyword(topic.name))">找货源</button>
+            <button type="button" class="vg-btn vg-btn--xs" @click="emit('searchVideos', 'tiktok', topicKeyword(topic.name))">{{ ut('k_71aa96ba9450') }}</button>
+            <button type="button" class="vg-btn vg-btn--xs vg-btn--ghost" @click="emit('findSource', topicKeyword(topic.name))">{{ ut('k_c10c863f78cc') }}</button>
           </span>
         </div>
-        <p v-if="boxes.tiktok.loaded && !boxes.tiktok.topics.length" class="cr-flat">这个国家暂时没有话题数据</p>
+        <p v-if="boxes.tiktok.loaded && !boxes.tiktok.topics.length" class="cr-flat">{{ ut('k_291a995f4e5c') }}</p>
       </div>
-      <div class="cr-meta"><span>TikTok 创意中心全品类话题 · 每次约 ¥0.10，12 小时内再看免费</span></div>
+      <div class="cr-meta"><span>{{ ut('k_fe05772cadeb') }}</span></div>
     </div>
 
     <div class="vg-card cr-box">
       <div class="cr-topics__hd">
-        <h3><i class="cr-pf cr-pf--douyin">抖</i> 抖音热榜</h3>
-        <button type="button" class="vg-btn vg-btn--xs vg-btn--ghost" :disabled="boxes.douyin.busy" title="刷新" @click="load('douyin')"><RefreshCw :size="12" /></button>
+        <h3><i class="cr-pf cr-pf--douyin">{{ ut('k_6f0b3224aca8') }}</i> {{ ut('k_5fc9855af520') }}</h3>
+        <button type="button" class="vg-btn vg-btn--xs vg-btn--ghost" :disabled="boxes.douyin.busy" :title="ut('k_38108eaa1d32')" @click="load('douyin')"><RefreshCw :size="12" /></button>
       </div>
       <p v-if="boxes.douyin.error" class="cr-err">{{ boxes.douyin.error }}</p>
-      <div v-if="boxes.douyin.busy && !boxes.douyin.loaded" class="cr-empty"><Loader2 :size="22" class="cr-spin" />正在读取…</div>
+      <div v-if="boxes.douyin.busy && !boxes.douyin.loaded" class="cr-empty"><Loader2 :size="22" class="cr-spin" />{{ ut('k_fcabadb2a772') }}</div>
       <div v-else>
-        <div class="cr-topics__row is-head"><span>#</span><span>热点</span><span>热度</span><span /><span /></div>
+        <div class="cr-topics__row is-head"><span>#</span><span>{{ ut('k_71fe92a10119') }}</span><span>{{ ut('k_296adf951209') }}</span><span /><span /></div>
         <div v-for="topic in boxes.douyin.topics.slice(0, 20)" :key="topic.name" class="cr-topics__row" data-testid="radar-hot">
           <span class="cr-topics__n" :class="{ 'is-top': topic.rank <= 3 }">{{ topic.rank }}</span>
           <span class="cr-topics__name" :title="topic.name">{{ topic.name }}</span>
           <span class="cr-topics__num">{{ formatCount(topic.count) }}</span>
           <span />
           <span class="cr-topics__acts">
-            <button type="button" class="vg-btn vg-btn--xs" @click="emit('searchVideos', 'douyin', topic.name)">搜视频</button>
+            <button type="button" class="vg-btn vg-btn--xs" @click="emit('searchVideos', 'douyin', topic.name)">{{ ut('k_71aa96ba9450') }}</button>
           </span>
         </div>
       </div>
-      <div class="cr-meta"><span>全站实时热点（不分品类）· 每次约 ¥0.10，12 小时内再看免费</span></div>
+      <div class="cr-meta"><span>{{ ut('k_486fb9dd58ff') }}</span></div>
     </div>
   </div>
 </template>

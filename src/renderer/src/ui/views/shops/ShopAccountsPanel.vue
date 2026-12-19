@@ -210,7 +210,7 @@ onMounted(load)
 .shops-use small { grid-column: 3; grid-row: 1; justify-self: end; font-size: 12px; color: var(--theme-text-muted); }
 .shops-use__go { grid-column: 4; color: var(--theme-text-muted); opacity: .5; transition: opacity .15s, transform .15s; }
 .shops-use:hover { background: var(--theme-panel-soft); }
-.shops-use:hover .shops-use__go { opacity: 1; color: var(--vg-accent); transform: translateX(2px); }
+.shops-use:hover .shops-use__go { opacity: 1; color: var(--km-brand-text); transform: translateX(2px); }
 .shops-card__actions { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin: 0 -18px; padding: 10px 14px 10px 18px; border-top: 1px solid var(--theme-divider); background: color-mix(in srgb, var(--theme-panel-soft) 60%, transparent); }
 .shops-empty { padding: 40px 20px; }
 .shops-foot { font-size: 12px; line-height: 1.6; margin: 0; color: var(--theme-text-muted); }

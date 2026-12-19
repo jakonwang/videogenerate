@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ut } from '@/lib/uiText'
 import { computed, ref, watch } from "vue";
 import { AlertTriangle, Check, LoaderCircle, Network, Settings, X } from "lucide-vue-next";
 import {
@@ -100,7 +101,7 @@ const productWarning = computed(() => {
 });
 
 async function confirm() {
-  if (!picked.value.length) { error.value = "请至少选一个账号"; return; }
+  if (!picked.value.length) { error.value = ut('k_d446258df978'); return; }
   busy.value = true;
   error.value = "";
   try {
@@ -120,7 +121,7 @@ async function confirm() {
   }
 }
 
-const reasonText = (reason?: string) => (reason === "paused" ? "已暂停，跳过" : reason === "no_slot" ? "60 天内排不下，跳过" : "");
+const reasonText = (reason?: string) => (reason === "paused" ? ut('k_2d6055418185') : reason === "no_slot" ? ut('k_9364b9158db2') : "");
 </script>
 
 <template>
@@ -130,22 +131,22 @@ const reasonText = (reason?: string) => (reason === "paused" ? "已暂停，跳�
         <div class="vg-dialog__title">
           <span class="vg-dialog__title-icon"><Network :size="20" /></span>
           <div>
-            <h2 id="pmd-title">分发到多个号</h2>
-            <p>已选 <b>{{ taskIds.length }}</b> 个视频，每个视频会发到每个勾选的号，自动错峰</p>
+            <h2 id="pmd-title">{{ ut('k_4bab0c9ccf34') }}</h2>
+            <p>{{ ut('k_f24ddc2bef8f') }} <b>{{ taskIds.length }}</b> {{ ut('k_fe328d200114') }}</p>
           </div>
         </div>
-        <button type="button" class="vg-icon-btn" aria-label="关闭" @click="emit('close')"><X :size="18" /></button>
+        <button type="button" class="vg-icon-btn" :aria-label="ut('k_6c14bd7f6f9e')" @click="emit('close')"><X :size="18" /></button>
       </header>
 
       <div class="vg-dialog__body pmd__body">
         <section class="pmd__section">
           <div class="pmd__section-head">
-            <h3>1. 选账号</h3>
+            <h3>{{ ut('k_8af5edc257e2') }}</h3>
             <span class="vg-toolbar__spacer" />
-            <button type="button" class="vg-link" @click="toggleAll">{{ picked.length === connections.length ? "全不选" : "全选" }}</button>
-            <button type="button" class="vg-link vg-link--muted pmd__rules" @click="emit('manage-accounts')"><Settings :size="12" />账号规则</button>
+            <button type="button" class="vg-link" @click="toggleAll">{{ picked.length === connections.length ? ut('k_ba20eba2d62f') : ut('k_3e44b2a93338') }}</button>
+            <button type="button" class="vg-link vg-link--muted pmd__rules" @click="emit('manage-accounts')"><Settings :size="12" />{{ ut('k_9943e92ab701') }}</button>
           </div>
-          <p v-if="!connections.length" class="vg-muted pmd__empty">还没有发布账号。先在右上角连接 CreatOK 并授权 TikTok 账号。</p>
+          <p v-if="!connections.length" class="vg-muted pmd__empty">{{ ut('k_156df7b8ecb0') }}</p>
           <div v-for="group in groups" :key="group.name" class="pmd__group">
             <button v-if="groups.length > 1" type="button" class="pmd__group-name" @click="toggleGroup(group.uids)">
               {{ group.name }} <em>{{ group.uids.filter((u) => picked.includes(u)).length }}/{{ group.uids.length }}</em>
@@ -162,15 +163,15 @@ const reasonText = (reason?: string) => (reason === "paused" ? "已暂停，跳�
               >
                 <span class="pmd__check"><Check v-if="picked.includes(uid)" :size="12" /></span>
                 <span class="pmd__account-name">{{ nameOf(uid) }}</span>
-                <small v-if="accountOf(uid).paused">暂停中</small>
-                <small v-else>每天 ≤{{ accountOf(uid).dailyLimit }} 条</small>
+                <small v-if="accountOf(uid).paused">{{ ut('k_86a833b9c8fd') }}</small>
+                <small v-else>{{ ut('k_53259b8e6532', [accountOf(uid).dailyLimit]) }}</small>
               </button>
             </div>
           </div>
         </section>
 
         <section class="pmd__section">
-          <h3>2. 从什么时候开始发</h3>
+          <h3>{{ ut('k_f9849b96a0e9') }}</h3>
           <input v-model="startAt" class="vg-input pmd__time" type="datetime-local" data-testid="matrix-start-at" />
         </section>
 
@@ -179,42 +180,42 @@ const reasonText = (reason?: string) => (reason === "paused" ? "已暂停，跳�
             <input v-model="varied" type="checkbox" class="pmd__sr" />
             <span class="vg-switch__track" />
             <span>
-              <b>每个号用不同的版本（推荐）</b>
-              <small>第一个号发原片；其他号的视频轻微调整画面和速度、文案用 AI 换个说法，避免被判重复内容</small>
+              <b>{{ ut('k_57f477e21910') }}</b>
+              <small>{{ ut('k_b9d329df0dcb') }}</small>
             </span>
           </label>
-          <button type="button" class="vg-link vg-link--muted pmd__adv" @click="showAdvanced = !showAdvanced">{{ showAdvanced ? "收起" : "高级设置" }}</button>
+          <button type="button" class="vg-link vg-link--muted pmd__adv" @click="showAdvanced = !showAdvanced">{{ showAdvanced ? ut('k_5d5815647c76') : ut('k_dd07e641ca66') }}</button>
           <div v-if="showAdvanced && varied" class="pmd__adv-body">
-            <label class="pmd__check-line"><input v-model="videoVariants" type="checkbox" />调整视频（需要在电脑上重新编码，每条几十秒）</label>
-            <label class="pmd__check-line"><input v-model="captionVariants" type="checkbox" />AI 改写标题和描述（话题标签保留，会消耗少量点数）</label>
+            <label class="pmd__check-line"><input v-model="videoVariants" type="checkbox" />{{ ut('k_844551122bbc') }}</label>
+            <label class="pmd__check-line"><input v-model="captionVariants" type="checkbox" />{{ ut('k_530d1b4a5d80') }}</label>
           </div>
         </section>
 
         <section v-if="preview" class="pmd__preview" data-testid="matrix-preview">
           <p>
-            将生成 <b>{{ preview.total }}</b> 条发布任务
-            <template v-if="preview.total">· {{ fmt(preview.first) }} 开始，{{ fmt(preview.last) }} 发完</template>
+            {{ ut('k_0d82d6e3079b') }} <b>{{ preview.total }}</b> {{ ut('k_4e7d008af929') }}
+            <template v-if="preview.total">{{ ut('k_f7525ab1edf3', [fmt(preview.first), fmt(preview.last)]) }}</template>
           </p>
           <ul>
             <li v-for="row in preview.perAccount" :key="row.uid" :class="{ 'is-skip': row.skip }">
               <span class="pmd__account-name">{{ nameOf(row.uid) }}</span>
               <span v-if="row.skip">{{ reasonText(row.skip) }}</span>
-              <span v-else>{{ row.count }} 条 · 第一条 {{ fmt(row.first!) }}</span>
+              <span v-else>{{ ut('k_be8ecd3fa3ec', [row.count, fmt(row.first!)]) }}</span>
             </li>
           </ul>
-          <small class="vg-muted">实际时间会再随机错开几分钟。</small>
+          <small class="vg-muted">{{ ut('k_6e8dc4340905') }}</small>
         </section>
 
-        <p v-if="productWarning" class="vg-notice pmd__warn"><AlertTriangle :size="14" />不同店铺的号商品不通用。分发后按账号筛选，检查每个号的「关联商品」。</p>
+        <p v-if="productWarning" class="vg-notice pmd__warn"><AlertTriangle :size="14" />{{ ut('k_923f09ca8cf8') }}</p>
         <p v-if="error" class="vg-notice vg-notice--danger">{{ error }}</p>
       </div>
 
       <footer class="vg-dialog__foot">
-        <span class="vg-muted">已选 {{ picked.length }} 个号</span>
+        <span class="vg-muted">{{ ut('k_262a3afea408', [picked.length]) }}</span>
         <div class="vg-dialog__foot-actions">
-          <button type="button" class="vg-btn" @click="emit('close')">取消</button>
+          <button type="button" class="vg-btn" @click="emit('close')">{{ ut('k_4d0b4688c787') }}</button>
           <button type="button" class="vg-btn vg-btn--primary" :disabled="busy || !picked.length || !preview?.total" data-testid="matrix-confirm" @click="confirm">
-            <LoaderCircle v-if="busy" :size="14" class="vg-spin" />确认分发
+            <LoaderCircle v-if="busy" :size="14" class="vg-spin" />{{ ut('k_64c63398e127') }}
           </button>
         </div>
       </footer>
@@ -238,7 +239,7 @@ const reasonText = (reason?: string) => (reason === "paused" ? "已暂停，跳�
 .pmd__account.is-paused { opacity: 0.6; }
 .pmd__account small { color: var(--theme-text-muted); font-size: 12px; }
 .pmd__account-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
-.pmd__check { width: 16px; height: 16px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--theme-border-control); border-radius: 4px; color: var(--vg-accent); }
+.pmd__check { width: 16px; height: 16px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--theme-border-control); border-radius: 4px; color: var(--km-brand-text); }
 .pmd__account.is-on .pmd__check { border-color: var(--vg-accent-line); }
 .pmd__time { max-width: 260px; }
 .pmd__switch { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }

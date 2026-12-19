@@ -1,4 +1,19 @@
 {
+  "uiHint": {
+    "prev": "Halaman sebelumnya",
+    "next": "Halaman seterusnya",
+    "grid": "Paparan grid",
+    "list": "Paparan senarai",
+    "more": "Tindakan lain",
+    "refresh": "Segar semula",
+    "edit": "Edit",
+    "remove": "Padam",
+    "view": "Lihat",
+    "folder": "Pilih folder",
+    "shortcuts": "Pintasan",
+    "addImage": "Tambah imej",
+    "select": "Pilih"
+  },
   "shell": {
     "help": "Bantuan",
     "helpTitle": "Bantuan",
@@ -1381,6 +1396,8 @@
     }
   },
   "gmvMaxMature": {
+    "removeCostConfirm": "Padam kos khas produk ini? Kos lalai kedai akan digunakan.",
+    "removeRuleConfirm": "Padam kumpulan peraturan ini dan kempen yang terikat?",
     "track": "Trek SOP",
     "autoTrack": "Kesan trek secara automatik",
     "overrideTrack": "Ganti trek",

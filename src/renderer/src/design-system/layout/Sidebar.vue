@@ -74,7 +74,7 @@ function navigate(to: string) {
 .vg-nav__icon { width: 20px; height: 20px; stroke-width: 1.7; }
 .vg-nav__item:hover .vg-nav__tile { color: var(--km-text); }
 .vg-nav__item.is-active { background: var(--km-selected); color: var(--km-text); font-weight: 600; }
-.vg-nav__item.is-active .vg-nav__tile { color: var(--km-brand); }
+.vg-nav__item.is-active .vg-nav__tile { color: var(--km-brand-text); }
 .vg-nav__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* 计数：待批准类用琥珀色（规范 02：左侧和页内的待审批数字一致） */
 .vg-nav__badge { margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; flex-shrink: 0; border-radius: var(--km-radius-pill); background: var(--km-warning-bg); color: var(--km-warning); font-size: 12px; font-weight: 600; line-height: 20px; text-align: center; font-variant-numeric: tabular-nums; }

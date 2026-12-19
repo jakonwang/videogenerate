@@ -214,7 +214,7 @@ watch(() => props.focusIssueCode, (code) => {
 .help-steps li b { width: 22px; height: 22px; flex: 0 0 22px; display: grid; place-items: center; border: 1px solid var(--theme-border-control); color: var(--theme-tone-red); font-size: 12px; }
 .help-outcome,.help-risk { margin-top: 10px; padding: 14px 16px; display: flex; align-items: flex-start; gap: 12px; border-left: 3px solid var(--theme-accent); background: color-mix(in srgb, var(--theme-accent) 6%, transparent); }
 .help-risk { border-left-color: var(--theme-tone-amber); background: color-mix(in srgb, var(--theme-tone-amber) 6%, transparent); }
-.help-outcome svg,.help-risk svg { width: 18px; flex: 0 0 18px; color: var(--theme-accent); }.help-risk svg { color: var(--theme-tone-amber); }
+.help-outcome svg,.help-risk svg { width: 18px; flex: 0 0 18px; color: var(--km-brand-text); }.help-risk svg { color: var(--theme-tone-amber); }
 .help-outcome div,.help-risk div { display: grid; gap: 4px; }.help-outcome strong,.help-risk strong { font-size: 12px; }.help-outcome span,.help-risk span { color: var(--theme-text-muted, var(--theme-text-secondary)); font-size: 12px; line-height: 1.6; }
 .help-article footer { padding-top: 22px; display: flex; justify-content: flex-end; }
 .help-primary { min-height: 38px; padding: 0 15px; display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--theme-tone-red); border-radius: 4px; background: var(--theme-tone-red); color: white; font-weight: 700; cursor: pointer; }.help-primary svg { width: 16px; }

@@ -18,7 +18,7 @@ html[data-app-theme='light-teal'][data-app-accent='orange'] {
   --theme-divider: #eef1f6;
   --theme-text: #1b2130;
   --theme-text-secondary: #5d6678;
-  --theme-text-muted: #646d7f;
+  --theme-text-muted: #586072;
   --theme-control-hover: #f2f5fb;
   --theme-tone-green: #16a34a;
   --theme-success: #16a34a;
@@ -45,6 +45,7 @@ html[data-app-theme='light-teal'][data-app-accent='violet'] {
 }
 html[data-app-theme='light-teal'][data-app-accent='orange'] {
   --theme-accent: #e8710a;
+  --km-brand-text: #9a4704 !important;
   --theme-accent-hover: #c95f05;
   --theme-accent-soft: #fff1e3;
   --theme-control-selected: #fff1e3;
@@ -94,7 +95,7 @@ html[data-app-flat] .home-hero {
   background: linear-gradient(100deg, color-mix(in srgb, var(--theme-accent) 9%, #fff), color-mix(in srgb, var(--theme-accent) 3%, #fff) 55%, color-mix(in srgb, var(--theme-accent) 11%, #fff)) !important;
 }
 html[data-app-flat] .home-hero h1 { font-style: normal; color: var(--theme-text); }
-html[data-app-flat] .home-hero h1 em { background: none; color: var(--theme-accent); -webkit-text-fill-color: var(--theme-accent); }
+html[data-app-flat] .home-hero h1 em { background: none; color: var(--km-brand-text); -webkit-text-fill-color: var(--km-brand-text); }
 html[data-app-flat] .home-hero p,
 html[data-app-flat] .home-hero__copy > :not(h1):not(.home-hero__actions) { color: var(--theme-text-secondary); }
 html[data-app-flat] .home-hero__primary { background: var(--theme-accent); color: #fff; box-shadow: 0 8px 20px color-mix(in srgb, var(--theme-accent) 25%, transparent); }
@@ -109,10 +110,6 @@ html[data-app-flat] .home-hero__tag { border-color: color-mix(in srgb, var(--the
 html[data-app-flat] .home-hero__strip { opacity: .25; }
 
 /* 漏斗：同一种主色，由浅到深 */
-html[data-app-flat] .home-funnel__shape { background: var(--theme-accent) !important; }
-html[data-app-flat] .home-funnel__step:nth-child(1) .home-funnel__shape { background: color-mix(in srgb, var(--theme-accent) 45%, #fff) !important; }
-html[data-app-flat] .home-funnel__step:nth-child(2) .home-funnel__shape { background: color-mix(in srgb, var(--theme-accent) 62%, #fff) !important; }
-html[data-app-flat] .home-funnel__step:nth-child(3) .home-funnel__shape { background: color-mix(in srgb, var(--theme-accent) 80%, #fff) !important; }
 
 /* 主按钮：实心主色，不要渐变 */
 html[data-app-flat] .aim-tag--red { background: #fdecec; color: #c2413b; }

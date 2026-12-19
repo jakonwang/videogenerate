@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { askConfirm } from '@/lib/askUser'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -38,6 +39,10 @@ type Template = { id: string; name: string }
 const route = useRoute()
 const router = useRouter()
 const { t } = useI18n()
+/** 内置公式的名字和说明跟随界面语言，自己提取的公式显示原文 */
+const formulaText = (f: { id: string; name: string; description: string; source: string }) => f.source === 'builtin'
+  ? { name: t(`production.mix.builtin.${f.id.slice(8)}.name`), desc: t(`production.mix.builtin.${f.id.slice(8)}.desc`) }
+  : { name: f.name, desc: f.description }
 
 const LANGUAGES: MixLanguage[] = ['vi-VN', 'zh-CN', 'en-US', 'th-TH', 'id-ID']
 
@@ -188,7 +193,7 @@ async function extractFromReference() {
 }
 
 async function removeFormula(f: MixFormula) {
-  if (!window.confirm(t('production.mix.formula.removeConfirm', { name: f.name }))) return
+  if (!(await askConfirm(t('production.mix.formula.removeConfirm', { name: f.name }), { danger: true }))) return
   await window.api.mixStudio.removeFormula(f.id)
   await loadFormulas()
 }
@@ -400,7 +405,7 @@ onMounted(async () => {
           @keydown.space.prevent="toggleFormula(f.id)"
         >
           <div class="vg-row mix-formula__head">
-            <strong>{{ f.name }}</strong>
+            <strong>{{ formulaText(f).name }}</strong>
             <span class="vg-pill" :class="f.source === 'reference' ? 'vg-pill--violet' : f.source === 'custom' ? 'vg-pill--blue' : ''">
               {{ t(`production.mix.formula.source.${f.source}`) }}
             </span>
@@ -416,7 +421,7 @@ onMounted(async () => {
             </button>
             <Check v-if="form.formulaIds.includes(f.id)" :size="16" class="mix-formula__check" />
           </div>
-          <p class="mix-formula__desc">{{ f.description }}</p>
+          <p class="mix-formula__desc">{{ formulaText(f).desc }}</p>
           <div class="mix-formula__beats">
             <span v-for="(b, i) in f.beats" :key="i" class="vg-chip" :class="{ 'is-optional': b.optional }">{{ roleLabel(b.role) }}</span>
           </div>
@@ -461,7 +466,7 @@ onMounted(async () => {
           <label for="mx-out">{{ t('production.create.outputDir') }}<span class="vg-req">*</span></label>
           <div class="vg-row">
             <input id="mx-out" v-model="form.outDir" class="vg-input" />
-            <button class="vg-btn" type="button" @click="pickOutDir"><FolderOpen :size="15" /></button>
+            <button :title="t('uiHint.folder')" :aria-label="t('uiHint.folder')" class="vg-btn" type="button" @click="pickOutDir"><FolderOpen :size="15" /></button>
           </div>
         </div>
         <label class="vg-row mix__check"><input v-model="form.keepOriginalAudio" type="checkbox" /> {{ t('production.mix.keepOriginalAudio') }}</label>
@@ -547,8 +552,8 @@ onMounted(async () => {
 .mix-mode span:last-of-type { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .mix-mode small { font-size: 12px; color: var(--theme-text-muted); }
 .mix-mode.is-active { border-color: var(--vg-accent-line); background: var(--vg-accent-soft); }
-.mix-mode__icon { width: 38px; height: 38px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; background: var(--vg-accent-soft); border: 1px solid var(--vg-accent-line); color: var(--vg-accent); }
-.mix-mode__check { position: absolute; top: 10px; right: 10px; color: var(--vg-accent); }
+.mix-mode__icon { width: 38px; height: 38px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; background: var(--vg-accent-soft); border: 1px solid var(--vg-accent-line); color: var(--km-brand-text); }
+.mix-mode__check { position: absolute; top: 10px; right: 10px; color: var(--km-brand-text); }
 .mix__grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .mix__grid--output { margin-top: 12px; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); align-items: end; }
 .mix__outdir .vg-row { flex-wrap: nowrap; }
@@ -564,7 +569,7 @@ onMounted(async () => {
 .mix-formula.is-active { border-color: var(--vg-accent-line); background: var(--vg-accent-soft); }
 .mix-formula__head { gap: 6px; flex-wrap: nowrap; }
 .mix-formula__head strong { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mix-formula__check { color: var(--vg-accent); flex-shrink: 0; }
+.mix-formula__check { color: var(--km-brand-text); flex-shrink: 0; }
 .mix-formula__desc { margin: 0; font-size: 12px; line-height: 1.5; color: var(--theme-text-muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .mix-formula__beats { display: flex; flex-wrap: wrap; gap: 4px; }
 .mix-formula__beats .vg-chip { font-size: 12px; }

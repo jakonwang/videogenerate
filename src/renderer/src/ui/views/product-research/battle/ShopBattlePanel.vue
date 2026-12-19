@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ut } from '@/lib/uiText'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { ArrowLeft, Ellipsis, Eye, FileText, Loader2, Play, Plus, RefreshCw, Search, Store, Swords, Trash2, X } from 'lucide-vue-next'
 import {
@@ -45,22 +46,22 @@ const message = (error: unknown) => (error instanceof Error ? error.message : St
 const regionLabel = (value: string) => SHOP_BATTLE_REGIONS.find((item) => item.value === value)?.label || value
 
 const RUN_STATUS: Record<BattleRun['status'], { label: string; tone: string }> = {
-  running: { label: '拆解中', tone: 'blue' },
-  comparing: { label: '对比中', tone: 'blue' },
-  done: { label: '已完成', tone: 'green' },
-  failed: { label: '失败', tone: 'red' },
-  cancelled: { label: '已取消', tone: 'amber' },
-  interrupted: { label: '未跑完', tone: 'amber' },
-  'need-login': { label: '等你登录', tone: 'amber' },
-  'need-verify': { label: '等你验证', tone: 'amber' },
+  running: { get label() { return ut('k_14cc492cd46c') }, tone: 'blue' },
+  comparing: { get label() { return ut('k_a81dc8d987d6') }, tone: 'blue' },
+  done: { get label() { return ut('k_e99b48a29bdf') }, tone: 'green' },
+  failed: { get label() { return ut('k_3e3c8068bb0e') }, tone: 'red' },
+  cancelled: { get label() { return ut('k_a5ffdc95eeb0') }, tone: 'amber' },
+  interrupted: { get label() { return ut('k_0d87625992c6') }, tone: 'amber' },
+  'need-login': { get label() { return ut('k_fc7cfe9f10a9') }, tone: 'amber' },
+  'need-verify': { get label() { return ut('k_ea325b1e6ead') }, tone: 'amber' },
 }
 
 // ===== 拆解记录：状态筛选 + 搜索 =====
 type Stage = 'running' | 'stopped' | 'done'
 const STAGES: Array<{ key: Stage; label: string }> = [
-  { key: 'running', label: '正在拆' },
-  { key: 'stopped', label: '没跑完' },
-  { key: 'done', label: '已完成' },
+  { key: 'running', get label() { return ut('k_b6c192c00ae5') } },
+  { key: 'stopped', get label() { return ut('k_a469eaa47a4e') } },
+  { key: 'done', get label() { return ut('k_e99b48a29bdf') } },
 ]
 const stageOf = (item: BattleRun): Stage => (isRunActive(item) ? 'running' : item.status === 'done' ? 'done' : 'stopped')
 const stage = ref<Stage | 'all'>('all')
@@ -101,12 +102,12 @@ async function refreshLogin(force = false) {
 }
 
 async function login() {
-  emit('notify', '在弹出的窗口里登录 FastMoss，登录成功后窗口会自动关闭', 'info')
+  emit('notify', ut('k_c53602d7ef6f'), 'info')
   checking.value = true
   loggingIn.value = true
   try {
     fastmoss.value = await api.openLogin()
-    emit('notify', fastmoss.value.loggedIn ? 'FastMoss 已登录' : 'FastMoss 还没登录', fastmoss.value.loggedIn ? 'success' : 'error')
+    emit('notify', fastmoss.value.loggedIn ? ut('k_46619ada8c88') : ut('k_3534651791ba'), fastmoss.value.loggedIn ? 'success' : 'error')
   } catch (error) {
     emit('notify', message(error), 'error')
   } finally {
@@ -118,7 +119,7 @@ async function login() {
 function addPicked(item: Picked) {
   if (picked.value.some((shop) => shop.sellerId === item.sellerId)) return
   if (picked.value.length >= SHOP_BATTLE_MAX_SHOPS) {
-    emit('notify', `一次最多拆解 ${SHOP_BATTLE_MAX_SHOPS} 家店`, 'error')
+    emit('notify', ut('k_2017bd4b3388', [SHOP_BATTLE_MAX_SHOPS]), 'error')
     return
   }
   picked.value.push(item)
@@ -144,19 +145,19 @@ async function findShops() {
         searching.value = false
       }
     } else if (parsed.words) names.push(parsed.words)
-    else emit('notify', `认不出这一行：${line.slice(0, 40)}。请贴 TikTok 或 FastMoss 的店铺链接，或直接写店名`, 'error')
+    else emit('notify', ut('k_6c1fcb3a8322', [line.slice(0, 40)]), 'error')
   }
   text.value = names.join('\n')
   if (!names.length) return
   if (!fastmoss.value.loggedIn) {
-    emit('notify', '按店名查找要先登录 FastMoss', 'error')
+    emit('notify', ut('k_5f367fc2932d'), 'error')
     return
   }
   searching.value = true
   try {
     const found = await api.searchShops({ text: names[0], region: region.value })
     candidates.value = found
-    if (!found.length) emit('notify', `FastMoss 里没搜到「${names[0]}」，换个写法或直接贴店铺链接`, 'error')
+    if (!found.length) emit('notify', ut('k_cdbf79565e98', [names[0]]), 'error')
   } catch (error) {
     emit('notify', message(error), 'error')
   } finally {
@@ -218,7 +219,7 @@ function goSourcing(payload: DirectionGo) {
     at: Date.now(),
     kind: payload.draft.source,
     profileId: payload.profileId,
-    origin: { kind: 'shopBattle', runId: run.value.id, directionId: payload.direction.id, label: `${run.value.title} · 方向 ${payload.direction.id} ${payload.direction.title}` },
+    origin: { kind: 'shopBattle', runId: run.value.id, directionId: payload.direction.id, label: ut('k_155e1a6ee95a', [run.value.title, payload.direction.id, payload.direction.title]) },
   })
 }
 
@@ -229,7 +230,7 @@ function scrollToDirection() {
 async function start() {
   if (!picked.value.length) return
   if (!fastmoss.value.loggedIn) {
-    emit('notify', '请先登录 FastMoss', 'error')
+    emit('notify', ut('k_03de4b507928'), 'error')
     return
   }
   starting.value = true
@@ -268,7 +269,7 @@ async function fixAccess() {
   if (!run.value) return
   const needVerify = run.value.status === 'need-verify'
   const waiting = run.value.shops.find((shop) => shop.status !== 'done')
-  emit('notify', needVerify ? '在弹出的窗口里完成验证，然后关掉那个窗口' : '在弹出的窗口里登录 FastMoss，然后关掉那个窗口', 'info')
+  emit('notify', needVerify ? ut('k_529675e60f50') : ut('k_5e4f3cca4b34'), 'info')
   busy.value = true
   try {
     fastmoss.value = needVerify && waiting ? await api.openShopPage(waiting.sellerId) : await api.openLogin()
@@ -313,26 +314,26 @@ const steps = computed<SourcingStep[]>(() => {
   const stuck = !active && current.status !== 'done'
   const captureDone = done === total || current.status === 'comparing' || (current.status === 'done' && done > 0)
   return [
-    { title: '加店铺', detail: `${total} 家 · ${regionLabel(current.region)}`, state: 'done' },
+    { title: ut('k_4cce03260ffb'), detail: ut('k_0e5a306320f2', [total, regionLabel(current.region)]), state: 'done' },
     {
-      title: '自动拆解',
-      detail: `${done} / ${total} 家已完成`,
+      title: ut('k_db2fbf42af7b'),
+      detail: ut('k_3c86719abd5c', [done, total]),
       state: captureDone ? 'done' : stuck ? 'error' : 'running',
       progress: total ? Math.round((done / total) * 100) : 0,
     },
     {
-      title: '对比',
-      detail: current.compare ? '已出对比结论' : total < 2 ? '至少两家店才对比' : current.status === 'comparing' ? 'AI 正在对比' : '拆解完自动开始',
+      title: ut('k_ef765015feb4'),
+      detail: current.compare ? ut('k_1f12085fc5c2') : total < 2 ? ut('k_7c6cc523946b') : current.status === 'comparing' ? ut('k_673d8bab9b2f') : ut('k_67fd8a2e1aab'),
       state: current.compare ? 'done' : current.status === 'comparing' ? 'running' : 'todo',
     },
     {
-      title: '定方向',
-      detail: current.direction?.chosen ? `已选方向 ${current.direction.chosen.directionId}` : current.direction ? '选一个打法' : current.directionError ? '没整理出来，可以再试' : active && current.stageText.includes('方向') ? 'AI 正在整理方向' : '报告写完自动整理',
+      title: ut('k_c8aa9420b232'),
+      detail: current.direction?.chosen ? ut('k_0db9ff0a463f', [current.direction.chosen.directionId]) : current.direction ? ut('k_db886301733a') : current.directionError ? ut('k_e63ce5751228') : active && current.stageText.includes('方向') ? ut('k_1a16af9cbccd') : ut('k_e5ffdb21f880'),
       state: current.direction?.chosen ? 'done' : current.direction ? 'active' : current.directionError ? 'error' : active && current.stageText.includes('方向') ? 'running' : 'todo',
     },
     {
-      title: '挑货源',
-      detail: sourcingCount.value ? `已挑货源 ${sourcingCount.value} 次` : '带着方向去 1688 / 表格',
+      title: ut('k_c6e5e98fd5a6'),
+      detail: sourcingCount.value ? ut('k_bb41127d2b8e', [sourcingCount.value]) : ut('k_449136fc7c01'),
       state: sourcingCount.value ? 'done' : current.direction?.chosen ? 'active' : 'todo',
     },
   ]
@@ -371,23 +372,23 @@ onBeforeUnmount(stopPolling)
   <div class="sp sb" data-testid="sb-panel">
     <!-- ===== 拆解记录 ===== -->
     <section v-if="mode === 'home'" class="sp-card">
-      <PrPageHead :icon="Swords" title="竞店拆解" desc="看一家店靠什么卖得好" tone="blue">
+      <PrPageHead :icon="Swords" :title="ut('k_a3ea9fde49b2')" :desc="ut('k_712889ac3eda')" tone="blue">
         <button class="pr-statebtn" :disabled="checking" data-testid="sb-login" @click="fastmoss.loggedIn ? refreshLogin(true) : login()">
           <Loader2 v-if="checking" :size="13" class="prd-spin" /><span v-else class="pr-dot" :class="{ 'is-on': fastmoss.loggedIn }" />
-          {{ loggingIn ? '等你在弹出的窗口里登录' : checking ? '正在检查' : fastmoss.loggedIn ? 'FastMoss 已登录' : '登录 FastMoss' }}
+          {{ loggingIn ? ut('k_c41ac94c5384') : checking ? ut('k_8872ba182f90') : fastmoss.loggedIn ? ut('k_46619ada8c88') : ut('k_d7489acaf72b') }}
         </button>
-        <button class="prd-btn prd-btn--primary" data-testid="sb-new" @click="mode = 'new'"><Plus :size="15" />新建拆解</button>
+        <button class="prd-btn prd-btn--primary" data-testid="sb-new" @click="mode = 'new'"><Plus :size="15" />{{ ut('k_da921259b512') }}</button>
       </PrPageHead>
-      <div v-if="!runs.length" class="spr-empty">还没有拆解过，点右上角「新建拆解」</div>
+      <div v-if="!runs.length" class="spr-empty">{{ ut('k_e01e22c5350e') }}</div>
       <template v-else>
         <div class="spr-tools">
-          <button class="sp-chip" :class="{ 'is-on': stage === 'all' }" @click="stage = 'all'">全部 {{ runs.length }}</button>
+          <button class="sp-chip" :class="{ 'is-on': stage === 'all' }" @click="stage = 'all'">{{ ut('k_fc009286438c', [runs.length]) }}</button>
           <button v-for="item in stages" :key="item.key" class="sp-chip" :class="{ 'is-on': stage === item.key }" @click="stage = item.key">{{ item.label }} {{ stageCount(item.key) }}</button>
           <div class="sp-bar__r">
-            <label class="prd-search"><Search :size="14" /><input v-model="keyword" class="prd-input prd-input--sm spr-search" placeholder="搜店铺名" aria-label="搜索拆解记录" data-testid="sb-run-search" /></label>
+            <label class="prd-search"><Search :size="14" /><input v-model="keyword" class="prd-input prd-input--sm spr-search" :placeholder="ut('k_4dcc895dfe50')" :aria-label="ut('k_d96f8674d650')" data-testid="sb-run-search" /></label>
           </div>
         </div>
-        <div v-if="!groups.length" class="spr-empty">没有符合条件的记录 <button class="prd-btn prd-btn--soft prd-btn--sm" @click="resetFilters">看全部</button></div>
+        <div v-if="!groups.length" class="spr-empty">{{ ut('k_1911830559dd') }} <button class="prd-btn prd-btn--soft prd-btn--sm" @click="resetFilters">{{ ut('k_9fb7cd7753af') }}</button></div>
         <div v-for="group in groups" :key="group.day" class="spr-group">
           <h4>{{ group.day }}</h4>
           <div v-for="item in group.items" :key="item.id" class="spr-run" data-testid="sb-run" @click="openRun(item)">
@@ -397,22 +398,22 @@ onBeforeUnmount(stopPolling)
             </div>
             <div class="spr-name">
               <b><button :title="item.title" @click.stop="openRun(item)">{{ item.title }}</button></b>
-              <small><span>{{ regionLabel(item.region) }} · {{ item.shops.length }} 家店</span></small>
+              <small><span>{{ ut('k_103864f96ee9', [regionLabel(item.region), item.shops.length]) }}</span></small>
             </div>
             <div class="spr-result">
               <b :class="`is-${RUN_STATUS[item.status].tone}`"><Loader2 v-if="isRunActive(item)" :size="13" class="prd-spin" /><span>{{ RUN_STATUS[item.status].label }}</span></b>
-              <small :title="item.stageText">拆完 {{ runProgress(item).done }} / {{ item.shops.length }} 家{{ item.status === 'done' || !item.stageText ? '' : ` · ${item.stageText}` }}</small>
+              <small :title="item.stageText">{{ ut('k_8bfc3310f5ca', [runProgress(item).done, item.shops.length, item.status === 'done' || !item.stageText ? '' : ` · ${item.stageText}`]) }}</small>
               <div v-if="isRunActive(item)" class="spr-progress"><i :style="{ width: `${(runProgress(item).done / item.shops.length) * 100}%` }" /></div>
             </div>
-            <div class="spr-when"><span>{{ clockOf(item.createdAt) }}</span><small v-if="item.direction?.chosen">已定方向</small></div>
+            <div class="spr-when"><span>{{ clockOf(item.createdAt) }}</span><small v-if="item.direction?.chosen">{{ ut('k_acb2e5a6bb38') }}</small></div>
             <div class="spr-acts" @click.stop>
-              <button v-if="stageOf(item) === 'stopped'" class="prd-btn prd-btn--soft prd-btn--sm" data-testid="sb-run-continue" @click="continueRun(item)"><Play :size="13" />继续拆</button>
-              <button v-else class="prd-btn prd-btn--outline prd-btn--sm" @click="openRun(item)"><Eye :size="13" />{{ stageOf(item) === 'done' ? '看结果' : '看进度' }}</button>
+              <button v-if="stageOf(item) === 'stopped'" class="prd-btn prd-btn--soft prd-btn--sm" data-testid="sb-run-continue" @click="continueRun(item)"><Play :size="13" />{{ ut('k_7b6885cb36ec') }}</button>
+              <button v-else class="prd-btn prd-btn--outline prd-btn--sm" @click="openRun(item)"><Eye :size="13" />{{ stageOf(item) === 'done' ? ut('k_51598a802153') : ut('k_98f1e74d6d70') }}</button>
               <div class="prd-menu-wrap">
-                <button class="prd-icon-btn" title="更多" aria-label="更多" @click="menuId = menuId === item.id ? '' : item.id"><Ellipsis :size="16" /></button>
+                <button class="prd-icon-btn" :title="ut('k_9b0c6c7858bf')" :aria-label="ut('k_9b0c6c7858bf')" @click="menuId = menuId === item.id ? '' : item.id"><Ellipsis :size="16" /></button>
                 <template v-if="menuId === item.id">
                   <div class="spr-mask" @click="menuId = ''" />
-                  <div v-float-menu class="prd-menu"><button class="danger" @click="menuId = ''; removing = item"><Trash2 :size="14" />删除</button></div>
+                  <div v-float-menu class="prd-menu"><button class="danger" @click="menuId = ''; removing = item"><Trash2 :size="14" />{{ ut('k_3755f56f2f83') }}</button></div>
                 </template>
               </div>
             </div>
@@ -424,39 +425,39 @@ onBeforeUnmount(stopPolling)
     <!-- ===== 新建拆解：加店铺 ===== -->
     <template v-else-if="mode === 'new'">
       <div class="sp-bar">
-        <button v-if="runs.length" class="prd-btn prd-btn--ghost prd-btn--sm" @click="back"><ArrowLeft :size="14" />拆解记录</button>
+        <button v-if="runs.length" class="prd-btn prd-btn--ghost prd-btn--sm" @click="back"><ArrowLeft :size="14" />{{ ut('k_95d8e8557794') }}</button>
         <div>
-          <b style="font-size: 15px">新建拆解</b>
-          <div class="sp-muted">给几家竞争店铺，软件自动读它们在 FastMoss 上的数据，逐家拆解，再对比出各自的打法和空位</div>
+          <b style="font-size: 15px">{{ ut('k_da921259b512') }}</b>
+          <div class="sp-muted">{{ ut('k_f76d903d7b85') }}</div>
         </div>
         <div class="sp-bar__r">
           <button class="pr-statebtn" :disabled="checking" data-testid="sb-login" @click="fastmoss.loggedIn ? refreshLogin(true) : login()">
             <Loader2 v-if="checking" :size="13" class="prd-spin" /><span v-else class="pr-dot" :class="{ 'is-on': fastmoss.loggedIn }" />
-            {{ loggingIn ? '等你在弹出的窗口里登录' : checking ? '正在检查' : fastmoss.loggedIn ? 'FastMoss 已登录' : '登录 FastMoss' }}
+            {{ loggingIn ? ut('k_c41ac94c5384') : checking ? ut('k_8872ba182f90') : fastmoss.loggedIn ? ut('k_46619ada8c88') : ut('k_d7489acaf72b') }}
           </button>
         </div>
       </div>
 
       <section class="sp-card">
-        <header class="sp-card__head"><span class="sp-card__icon"><Store :size="15" /></span><h3>要拆解的店铺</h3><span class="sp-muted">最多 {{ SHOP_BATTLE_MAX_SHOPS }} 家</span></header>
+        <header class="sp-card__head"><span class="sp-card__icon"><Store :size="15" /></span><h3>{{ ut('k_3785aaa0034d') }}</h3><span class="sp-muted">{{ ut('k_ae2396ed0ec0', [SHOP_BATTLE_MAX_SHOPS]) }}</span></header>
         <div class="sp-card__body">
           <div class="sb-add">
-            <textarea v-model="text" class="prd-textarea sb-add__input" rows="2" placeholder="贴 TikTok 店铺分享链接或 FastMoss 店铺链接，也可以直接写店名，一行一个" data-testid="sb-input" @keydown.ctrl.enter="findShops" />
+            <textarea v-model="text" class="prd-textarea sb-add__input" rows="2" :placeholder="ut('k_47e17f10037b')" data-testid="sb-input" @keydown.ctrl.enter="findShops" />
             <select v-model="region" class="prd-select sb-add__region">
               <option v-for="item in SHOP_BATTLE_REGIONS" :key="item.value" :value="item.value">{{ item.label }}</option>
             </select>
             <button class="prd-btn" :disabled="searching || !text.trim()" data-testid="sb-find" @click="findShops">
-              <Loader2 v-if="searching" :size="14" class="prd-spin" /><Search v-else :size="14" />{{ searching ? '查找中' : '查找并添加' }}
+              <Loader2 v-if="searching" :size="14" class="prd-spin" /><Search v-else :size="14" />{{ searching ? ut('k_869da583f988') : ut('k_29e3ca2bcf75') }}
             </button>
           </div>
 
           <div v-if="candidates.length" class="sb-cands">
-            <div class="sp-muted">FastMoss 搜到这些店，点一家添加：</div>
+            <div class="sp-muted">{{ ut('k_a876a45c19a4') }}</div>
             <button v-for="item in candidates" :key="item.sellerId" class="sb-cand" data-testid="sb-cand" @click="choose(item)">
               <img v-if="item.avatar" :src="item.avatar" alt="" referrerpolicy="no-referrer" /><span v-else class="sb-cand__ph"><Store :size="15" /></span>
-              <span class="sb-cand__name"><b>{{ item.name }}</b><small>{{ item.category || '未分类' }} · 评分 {{ item.rating || '—' }}</small></span>
-              <span class="sb-cand__num"><b>{{ formatBig(item.soldCount) }}</b><small>累计销量</small></span>
-              <span class="sb-cand__num"><b>{{ formatBig(item.saleAmount, item.currency) }}</b><small>累计销售额</small></span>
+              <span class="sb-cand__name"><b>{{ item.name }}</b><small>{{ ut('k_d02beaab19c9', [item.category || ut('k_b28f13ea3e5c'), item.rating || '—']) }}</small></span>
+              <span class="sb-cand__num"><b>{{ formatBig(item.soldCount) }}</b><small>{{ ut('k_d92cb3baea86') }}</small></span>
+              <span class="sb-cand__num"><b>{{ formatBig(item.saleAmount, item.currency) }}</b><small>{{ ut('k_3e88fe6be8c4') }}</small></span>
               <Plus :size="15" />
             </button>
           </div>
@@ -464,14 +465,14 @@ onBeforeUnmount(stopPolling)
           <div v-if="picked.length" class="sb-picked">
             <span v-for="shop in picked" :key="shop.sellerId" class="sb-picked__item">
               <Store :size="13" />{{ shop.name }}
-              <button title="移除" @click="picked = picked.filter((item) => item.sellerId !== shop.sellerId)"><X :size="12" /></button>
+              <button :title="ut('k_2f752c005ec5')" @click="picked = picked.filter((item) => item.sellerId !== shop.sellerId)"><X :size="12" /></button>
             </span>
           </div>
         </div>
         <footer class="sp-card__foot">
-          <span class="sp-muted">每家店大约要 6–8 分钟：会读开店以来的全部走势，并逐个打开爆款的商品页。数据来自你自己的 FastMoss 账号，能看到多少取决于你的会员权限。</span>
+          <span class="sp-muted">{{ ut('k_2c785f02f1bb') }}</span>
           <button class="prd-btn prd-btn--primary" style="margin-left: auto" :disabled="starting || !picked.length" data-testid="sb-start" @click="start">
-            <Loader2 v-if="starting" :size="14" class="prd-spin" /><Swords v-else :size="14" />开始拆解{{ picked.length ? `（${picked.length} 家）` : '' }}
+            <Loader2 v-if="starting" :size="14" class="prd-spin" /><Swords v-else :size="14" />{{ ut('k_93cb7f709a2c', [picked.length ? ut('k_af0080313180', [picked.length]) : '']) }}
           </button>
         </footer>
       </section>
@@ -480,15 +481,15 @@ onBeforeUnmount(stopPolling)
     <!-- ===== 一次分析：进度 + 对比 ===== -->
     <template v-else-if="mode === 'run' && run">
       <div class="sp-bar">
-        <button class="prd-btn prd-btn--ghost prd-btn--sm" @click="back"><ArrowLeft :size="14" />拆解记录</button>
+        <button class="prd-btn prd-btn--ghost prd-btn--sm" @click="back"><ArrowLeft :size="14" />{{ ut('k_95d8e8557794') }}</button>
         <div style="min-width: 0"><b style="font-size: 15px">{{ run.title }}</b><div class="sp-muted">{{ run.stageText }}</div></div>
         <div class="sp-bar__r">
           <button v-if="run.status === 'need-login' || run.status === 'need-verify'" class="prd-btn prd-btn--primary" :disabled="busy" data-testid="sb-fix" @click="fixAccess">
-            {{ run.status === 'need-verify' ? '去完成验证' : '去登录 FastMoss' }}
+            {{ run.status === 'need-verify' ? ut('k_26a3ed701c58') : ut('k_ee1f3bd13905') }}
           </button>
-          <button v-else-if="isRunActive(run)" class="prd-btn" :disabled="busy" data-testid="sb-cancel" @click="cancel">取消</button>
+          <button v-else-if="isRunActive(run)" class="prd-btn" :disabled="busy" data-testid="sb-cancel" @click="cancel">{{ ut('k_4d0b4688c787') }}</button>
           <!-- 有的店没分析成功时，整次分析算「完成」了也要能接着跑：读到的数据和写好的章节都留着，只补没做完的 -->
-          <button v-else-if="run.status !== 'done' || run.shops.some((shop) => shop.status !== 'done')" class="prd-btn prd-btn--primary" :disabled="busy" data-testid="sb-resume" @click="resume"><RefreshCw :size="14" />继续</button>
+          <button v-else-if="run.status !== 'done' || run.shops.some((shop) => shop.status !== 'done')" class="prd-btn prd-btn--primary" :disabled="busy" data-testid="sb-resume" @click="resume"><RefreshCw :size="14" />{{ ut('k_1fc1afc5c55e') }}</button>
         </div>
       </div>
 
@@ -496,31 +497,31 @@ onBeforeUnmount(stopPolling)
 
       <div v-if="!showVs" class="sbr">
         <div class="sbr-card">
-          <div class="sbr-card__head"><h3>店铺</h3><small class="sp-muted">{{ run.shops.length }} 家 · {{ regionLabel(run.region) }}</small></div>
+          <div class="sbr-card__head"><h3>{{ ut('k_9cc5f86504f2') }}</h3><small class="sp-muted">{{ ut('k_0e5a306320f2', [run.shops.length, regionLabel(run.region)]) }}</small></div>
           <table class="sbr-table sbc-shoptable" data-testid="sb-shops">
-            <thead><tr><th>店铺</th><th class="num">累计销量</th><th class="num">累计销售额</th><th>状态</th><th style="width: 170px" /></tr></thead>
+            <thead><tr><th>{{ ut('k_9cc5f86504f2') }}</th><th class="num">{{ ut('k_d92cb3baea86') }}</th><th class="num">{{ ut('k_3e88fe6be8c4') }}</th><th>{{ ut('k_62e951a692ff') }}</th><th style="width: 170px" /></tr></thead>
             <tbody>
               <tr v-for="shop in run.shops" :key="shop.sellerId">
                 <td>
                   <div class="sbc-shoprow">
                     <img v-if="shop.dashboard?.avatar || shop.avatar" :src="shop.dashboard?.avatar || shop.avatar" alt="" referrerpolicy="no-referrer" />
                     <i v-else class="sbc-shop__ph"><Store :size="16" /></i>
-                    <span><b>{{ shop.name }}</b><small v-if="shop.facts">{{ shop.facts.category }} · 在售 {{ shop.facts.productCount }} 款 · ★ {{ shop.facts.rating || '—' }}</small></span>
+                    <span><b>{{ shop.name }}</b><small v-if="shop.facts">{{ ut('k_a83ac0f2e665', [shop.facts.category, shop.facts.productCount, shop.facts.rating || '—']) }}</small></span>
                   </div>
                 </td>
                 <td class="num"><b>{{ shop.facts ? formatBig(shop.facts.soldCount) : '—' }}</b></td>
                 <td class="num"><b>{{ shop.facts ? formatBig(shop.facts.saleAmount, shop.facts.currency) : '—' }}</b></td>
                 <td class="sbc-state">
-                  <span v-if="shop.status === 'done'" class="prd-pill prd-pill--green">已完成</span>
+                  <span v-if="shop.status === 'done'" class="prd-pill prd-pill--green">{{ ut('k_e99b48a29bdf') }}</span>
                   <template v-else>
                     <span :class="{ 'sb-err': shop.status === 'failed' }">{{ shop.error || shop.stageText }}</span>
                     <div v-if="shop.status !== 'failed'" class="sb-shopbar"><i :style="{ width: `${shopProgress(shop)}%` }" /></div>
                   </template>
-                  <div v-if="shop.missing.length" class="sb-miss">没读到：{{ shop.missing.join('、') }}</div>
+                  <div v-if="shop.missing.length" class="sb-miss">{{ ut('k_0163d2a32093', [shop.missing.join('、')]) }}</div>
                 </td>
                 <td class="sbc-ops">
-                  <button v-if="shop.report" class="prd-btn prd-btn--primary prd-btn--sm" data-testid="sb-open-report" @click="openReport(shop)"><FileText :size="13" />看报告</button>
-                  <button v-if="!isRunActive(run) && (shop.status === 'failed' || shop.report)" class="prd-btn prd-btn--ghost prd-btn--sm" :disabled="busy" @click="retryShop(shop)">重跑</button>
+                  <button v-if="shop.report" class="prd-btn prd-btn--primary prd-btn--sm" data-testid="sb-open-report" @click="openReport(shop)"><FileText :size="13" />{{ ut('k_1f4232b36075') }}</button>
+                  <button v-if="!isRunActive(run) && (shop.status === 'failed' || shop.report)" class="prd-btn prd-btn--ghost prd-btn--sm" :disabled="busy" @click="retryShop(shop)">{{ ut('k_d9fa036373e2') }}</button>
                 </td>
               </tr>
             </tbody>
@@ -554,9 +555,9 @@ onBeforeUnmount(stopPolling)
 
     <PrConfirmDialog
       :open="!!removing"
-      title="删除拆解记录"
-      :message="`「${removing?.title || ''}」的报告和读到的数据会一起删掉。`"
-      confirm-text="删除"
+      :title="ut('k_328627f4b11e')"
+      :message="ut('k_892a3ef8e43a', [removing?.title || ''])"
+      :confirm-text="ut('k_3755f56f2f83')"
       :busy="busy"
       @close="removing = null"
       @confirm="confirmRemove"

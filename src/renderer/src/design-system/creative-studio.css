@@ -28,10 +28,9 @@ html[data-app-theme] body #app .app-shell .tiktok-page.ts-page {
 .ts-tab:hover { color: var(--theme-text); }
 .ts-tab.is-active { color: var(--theme-text); font-weight: 600; }
 .ts-tab.is-active::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 2px; background: var(--vg-accent); }
-.ts-tab.is-active svg { color: var(--vg-accent); }
+.ts-tab.is-active svg { color: var(--km-brand-text); }
 .ts-tab em, .ts-util em { min-width: 20px; height: 18px; padding: 0 6px; border-radius: 8px; background: var(--theme-panel-soft); color: var(--theme-text-muted); font-size: 12px; font-style: normal; font-weight: 700; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; }
-.ts-tab.is-active em { background: var(--vg-accent-soft); color: var(--vg-accent); }
-.ts-tabs__spacer { flex: 1; }
+.ts-tab.is-active em { background: var(--vg-accent-soft); color: var(--km-brand-text); }
 .ts-util { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 32px; padding: 0 11px; border: 1px solid var(--theme-border-control); border-radius: 8px; background: color-mix(in srgb, var(--theme-panel) 82%, transparent); color: var(--theme-text-secondary); font-size: 13px; font-weight: 500; white-space: nowrap; cursor: pointer; transition: border-color .15s, color .15s, background .15s; }
 .ts-util--icon { width: 32px; padding: 0; }
 .ts-util:hover { border-color: var(--theme-border-control); background: var(--theme-panel-soft); color: var(--theme-text); }
@@ -39,23 +38,16 @@ html[data-app-theme] body #app .app-shell .tiktok-page.ts-page {
 /* ---------- shared ---------- */
 .ts-card { display: flex; flex-direction: column; gap: 13px; min-width: 0; padding: 20px; border: 1px solid var(--theme-border); border-radius: 16px; background: var(--theme-panel); }
 .ts-card--flush { gap: 0; padding: 0; overflow: hidden; }
-.ts-card__head { display: flex; align-items: flex-start; gap: 12px; }
-.ts-card__title { min-width: 0; }
-.ts-card__title h2 { font-size: 16px; font-weight: 800; line-height: 1.3; }
-.ts-card__title p { margin-top: 3px; font-size: 12px; line-height: 1.5; color: var(--theme-text-muted); }
-.ts-num { display: grid; place-items: center; width: 28px; height: 28px; flex-shrink: 0; border-radius: 8px; background: var(--vg-accent-soft); color: var(--vg-accent); font-size: 13px; font-weight: 800; }
 .ts-note { font-size: 12px; line-height: 1.6; color: var(--theme-text-muted); }
 .ts-link { margin-left: auto; padding: 0; border: 0; background: transparent; color: var(--theme-text-muted); font-size: 12px; cursor: pointer; }
 .ts-link:hover { color: var(--vg-red); }
-.ts-danger:not(:disabled) { color: var(--vg-red) !important; }
-.ts-danger:hover:not(:disabled) { border-color: color-mix(in srgb, var(--vg-red) 45%, transparent) !important; background: color-mix(in srgb, var(--vg-red) 8%, transparent) !important; }
 .ts-seg { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--theme-border); border-radius: 8px; background: var(--theme-panel-soft); }
 .ts-seg--full { display: flex; }
 .ts-seg--full button { flex: 1; }
 .ts-seg button { height: 28px; padding: 0 12px; border: 0; border-radius: 6px; background: transparent; color: var(--theme-text-secondary); font-size: 12px; font-weight: 600; cursor: pointer; font-variant-numeric: tabular-nums; }
 .ts-seg button:hover:not(:disabled) { color: var(--theme-text); }
 .ts-seg button:disabled { opacity: .45; cursor: not-allowed; }
-.ts-seg button.is-on { background: var(--theme-panel); color: var(--vg-accent); box-shadow: 0 0 0 1px var(--vg-accent-line); }
+.ts-seg button.is-on { background: var(--theme-panel); color: var(--km-brand-text); box-shadow: 0 0 0 1px var(--vg-accent-line); }
 .ts-state { --c: var(--theme-text-muted); display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border-radius: 999px; background: color-mix(in srgb, var(--c) 14%, transparent); color: var(--c); font-size: 12px; font-weight: 700; white-space: nowrap; }
 .ts-state i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .ts-state--ok { --c: var(--vg-green, var(--vg-accent)); }
@@ -76,7 +68,7 @@ html[data-app-theme] body #app .app-shell .tiktok-page.ts-page {
 .ts-block__head { display: flex; align-items: flex-start; gap: 12px; }
 .ts-block__title { flex: 1; min-width: 0; }
 .ts-block__title h2 { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 800; line-height: 1.35; }
-.ts-block__title h2 em { min-width: 22px; height: 20px; padding: 0 7px; border-radius: 8px; background: var(--vg-accent-soft); color: var(--vg-accent); font-size: 12px; font-style: normal; line-height: 20px; text-align: center; }
+.ts-block__title h2 em { min-width: 22px; height: 20px; padding: 0 7px; border-radius: 8px; background: var(--vg-accent-soft); color: var(--km-brand-text); font-size: 12px; font-style: normal; line-height: 20px; text-align: center; }
 .ts-block__title p { margin-top: 3px; font-size: 12px; line-height: 1.5; color: var(--theme-text-muted); }
 .ts-block__tools { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 .ts-btn-count { margin-left: 2px; font-style: normal; color: var(--theme-text-muted); font-variant-numeric: tabular-nums; }
@@ -86,7 +78,7 @@ html[data-app-theme] body #app .app-shell .tiktok-page.ts-page {
 
 .ts-dropzone { display: flex; align-items: center; justify-content: center; gap: 14px; min-height: 132px; padding: 20px; border: 1.5px dashed var(--theme-border-control); border-radius: 12px; background: color-mix(in srgb, var(--theme-panel-soft) 50%, transparent); color: var(--theme-text-muted); text-align: left; cursor: pointer; transition: border-color .15s, background .15s; }
 .ts-dropzone:hover { border-color: var(--vg-accent); background: var(--vg-accent-soft); }
-.ts-dropzone__icon { display: grid; place-items: center; width: 46px; height: 46px; flex-shrink: 0; border-radius: 12px; background: var(--vg-accent-soft); color: var(--vg-accent); }
+.ts-dropzone__icon { display: grid; place-items: center; width: 46px; height: 46px; flex-shrink: 0; border-radius: 12px; background: var(--vg-accent-soft); color: var(--km-brand-text); }
 .ts-dropzone__copy { display: flex; flex-direction: column; gap: 4px; }
 .ts-dropzone__copy strong { font-size: 14px; color: var(--theme-text); }
 .ts-dropzone__copy small { font-size: 12px; }
@@ -100,7 +92,7 @@ html[data-app-theme] body #app .app-shell .tiktok-page.ts-page {
 .ts-ref--add { align-items: stretch; padding: 0; border: 0; background: transparent; color: var(--theme-text-muted); cursor: pointer; }
 .ts-ref--add span { display: grid; place-items: center; aspect-ratio: 3 / 4; border: 1.5px dashed var(--theme-border-control); border-radius: 8px; transition: border-color .15s, color .15s, background .15s; }
 .ts-ref--add small { font-size: 12px; text-align: center; }
-.ts-ref--add:hover span { border-color: var(--vg-accent); background: var(--vg-accent-soft); color: var(--vg-accent); }
+.ts-ref--add:hover span { border-color: var(--vg-accent); background: var(--vg-accent-soft); color: var(--km-brand-text); }
 
 .ts-form { display: flex; flex-direction: column; }
 .ts-form__row { display: grid; grid-template-columns: 112px minmax(0, 1fr); align-items: start; gap: 16px; padding: 12px 0; border-top: 1px solid var(--theme-divider); }
@@ -122,9 +114,9 @@ html[data-app-theme] body #app .app-shell .tiktok-page.ts-page {
 .ts-actionbar__summary > span { display: inline-flex; align-items: center; gap: 6px; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 600; color: var(--theme-text-muted); }
 .ts-actionbar__summary > span i { width: 8px; height: 8px; flex-shrink: 0; border: 1.5px solid currentColor; border-radius: 50%; }
 .ts-actionbar__summary > span.is-ok { color: var(--theme-text); }
-.ts-actionbar__summary > span.is-ok svg { color: var(--vg-accent); }
+.ts-actionbar__summary > span.is-ok svg { color: var(--km-brand-text); }
 .ts-actionbar__summary small { display: inline-flex; align-items: center; gap: 5px; min-width: 0; font-size: 12px; color: var(--theme-text-muted); }
-.ts-actionbar__summary small svg { flex-shrink: 0; color: var(--vg-accent); }
+.ts-actionbar__summary small svg { flex-shrink: 0; color: var(--km-brand-text); }
 .ts-create-btn { min-width: 190px; }
 
 .ts-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: hidden; border: 1px solid var(--theme-border); border-radius: 12px; }
@@ -144,11 +136,11 @@ html[data-app-theme] body #app .app-shell .tiktok-page.ts-page {
 .ts-rules .ts-note { margin-top: 10px; }
 .ts-rules ul { display: flex; flex-direction: column; gap: 7px; margin: 10px 0 0; padding: 0; list-style: none; }
 .ts-rules li { display: flex; gap: 8px; font-size: 12px; line-height: 1.55; color: var(--theme-text-secondary); }
-.ts-rules li svg { flex-shrink: 0; margin-top: 2px; color: var(--vg-accent); }
+.ts-rules li svg { flex-shrink: 0; margin-top: 2px; color: var(--km-brand-text); }
 .ts-prompt { gap: 14px; }
 .ts-prompt__grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .ts-prompt__text { min-height: 180px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; line-height: 1.6; resize: vertical; }
-.ts-prompt__actions { display: flex; align-items: center; gap: 6px; }
+.ts-prompt__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .ts-prompt__spacer { flex: 1; }
 
 /* ---------- library ---------- */
@@ -160,10 +152,10 @@ html[data-app-theme] body #app .app-shell .tiktok-page.ts-page {
 .ts-filter:hover { background: color-mix(in srgb, var(--theme-text) 5%, transparent); color: var(--theme-text); }
 .ts-filter em { color: var(--theme-text-muted); font-size: 12px; font-style: normal; font-weight: 400; font-variant-numeric: tabular-nums; }
 .ts-filter.is-active { background: color-mix(in srgb, var(--vg-accent) 18%, transparent); color: var(--theme-text); font-weight: 600; }
-.ts-filter.is-active em { color: var(--vg-accent); }
+.ts-filter.is-active em { color: var(--km-brand-text); }
 .ts-viewtoggle { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--theme-border); border-radius: 8px; background: var(--theme-panel-soft); }
 .ts-viewtoggle button { display: grid; place-items: center; width: 30px; height: 26px; border: 0; border-radius: 6px; background: transparent; color: var(--theme-text-muted); cursor: pointer; }
-.ts-viewtoggle button.is-on { background: var(--theme-panel); color: var(--vg-accent); box-shadow: 0 0 0 1px var(--vg-accent-line); }
+.ts-viewtoggle button.is-on { background: var(--theme-panel); color: var(--km-brand-text); box-shadow: 0 0 0 1px var(--vg-accent-line); }
 .ts-actionsbar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 46px; padding: 6px 14px 6px 16px; border-bottom: 1px solid var(--theme-divider); background: color-mix(in srgb, var(--vg-accent) 6%, var(--theme-panel)); font-size: 12px; }
 .ts-actionsbar__spacer { flex: 1; }
 
@@ -217,7 +209,7 @@ html[data-app-theme] body #app .app-shell .tiktok-page.ts-page {
 .ts-row__actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 2px; }
 
 .ts-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 56px 16px; text-align: center; }
-.ts-empty__icon { display: grid; place-items: center; width: 60px; height: 60px; margin-bottom: 4px; border: 1px dashed var(--vg-accent-line); border-radius: 16px; background: var(--vg-accent-soft); color: var(--vg-accent); }
+.ts-empty__icon { display: grid; place-items: center; width: 60px; height: 60px; margin-bottom: 4px; border: 1px dashed var(--vg-accent-line); border-radius: 16px; background: var(--vg-accent-soft); color: var(--km-brand-text); }
 .ts-empty strong { font-size: 16px; }
 .ts-empty p { max-width: 420px; margin-bottom: 6px; font-size: 13px; color: var(--theme-text-muted); }
 .ts-pager { display: flex; align-items: center; justify-content: space-between; padding: 10px 18px; border-top: 1px solid var(--theme-divider); font-size: 12px; color: var(--theme-text-muted); font-variant-numeric: tabular-nums; }
@@ -227,7 +219,7 @@ html[data-app-theme] body #app .app-shell .tiktok-page.ts-page {
 .ts-acct-mask { z-index: 2200; }
 .ts-acct { display: flex; flex-direction: column; width: min(1180px, 94vw); height: min(760px, 88vh); overflow: hidden; border: 1px solid var(--theme-border); border-radius: 12px; background: var(--theme-panel); color: var(--theme-text); box-shadow: var(--theme-shadow-dialog); }
 .ts-acct__head { display: flex; align-items: center; gap: 14px; min-height: 64px; box-sizing: border-box; padding: 10px 16px 10px 24px; border-bottom: 1px solid var(--theme-divider); }
-.ts-acct__icon { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--vg-accent); }
+.ts-acct__icon { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--km-brand-text); }
 .ts-acct__icon svg { width: 26px; height: 26px; stroke-width: 1.7; }
 .ts-acct__title { flex: 1; min-width: 0; display: flex; align-items: center; gap: 16px; }
 .ts-acct__title h2 { flex-shrink: 0; font-size: 20px; font-weight: 700; white-space: nowrap; }
@@ -263,7 +255,7 @@ html[data-app-theme] body #app .app-shell .tiktok-page.ts-page {
 .ts-acct-row__actions { display: flex; gap: 2px; }
 .ts-acct .vg-icon-btn.is-on { color: var(--vg-green, var(--vg-accent)); }
 .ts-acct__empty { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 64px 16px; color: var(--theme-text-muted); text-align: center; }
-.ts-acct__empty span { display: grid; place-items: center; width: 52px; height: 52px; border: 1px dashed var(--vg-accent-line); border-radius: 16px; background: var(--vg-accent-soft); color: var(--vg-accent); }
+.ts-acct__empty span { display: grid; place-items: center; width: 52px; height: 52px; border: 1px dashed var(--vg-accent-line); border-radius: 16px; background: var(--vg-accent-soft); color: var(--km-brand-text); }
 .ts-acct__empty strong { font-size: 14px; color: var(--theme-text); }
 .ts-acct__pager { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-top: 1px solid var(--theme-divider); font-size: 12px; color: var(--theme-text-muted); font-variant-numeric: tabular-nums; }
 .ts-acct__pages { display: flex; align-items: center; gap: 6px; margin-left: auto; }
@@ -275,10 +267,10 @@ html[data-app-theme] body #app .app-shell .tiktok-page.ts-page {
 .ts-acct__cookie { flex: 1; min-height: 0; }
 .ts-acct__cookie .vg-field__label { display: flex; align-items: center; justify-content: space-between; }
 .ts-acct__cookie textarea { flex: 1; min-height: 160px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; line-height: 1.55; resize: none; }
-.ts-acct__import { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: transparent; color: var(--vg-accent); font-size: 12px; font-weight: 600; cursor: pointer; }
+.ts-acct__import { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: transparent; color: var(--km-brand-text); font-size: 12px; font-weight: 600; cursor: pointer; }
 .ts-acct__import:hover { text-decoration: underline; }
 .ts-acct__hint { display: flex; gap: 6px; font-size: 12px; line-height: 1.5; color: var(--theme-text-muted); }
-.ts-acct__hint svg { flex-shrink: 0; margin-top: 2px; color: var(--vg-accent); }
+.ts-acct__hint svg { flex-shrink: 0; margin-top: 2px; color: var(--km-brand-text); }
 .ts-acct__form-actions { display: flex; justify-content: flex-end; gap: 8px; padding-top: 4px; }
 @media (max-width: 1000px) {
   .ts-acct__body { grid-template-columns: minmax(0, 1fr); overflow-y: auto; }

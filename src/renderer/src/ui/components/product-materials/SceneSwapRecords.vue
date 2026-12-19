@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { ut } from '@/lib/uiText'
+import { askConfirm } from '@/lib/askUser'
 /** 拆图换景 · 换场景记录：试图满意后做完整批、确认要看一下的图；点开用「AI 修图」同一个批次面板 */
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -14,13 +16,14 @@ const opened = computed(() => batches.value.find((item) => item.id === openId.va
 const root = ref<HTMLElement | null>(null)
 // 点开（或刚开始换）时批次面板顶替选图区；滚到面板顶上，免得停在页面中间
 watch(openId, (id) => { if (id) void nextTick(() => root.value?.scrollIntoView({ block: 'nearest' })) })
-const title = computed(() => (locale.value === 'zh-CN' ? '换场景记录' : locale.value === 'vi-VN' ? 'Lịch sử đổi bối cảnh' : 'Swap history'))
-const waitingHint = computed(() => (locale.value === 'zh-CN' ? '试图好了，点开看看，满意就做完' : locale.value === 'vi-VN' ? 'Ảnh thử xong, mở ra xem' : 'Trial ready, open to continue'))
+const title = computed(() => (locale.value === 'zh-CN' ? ut('k_26c14f3159d0') : locale.value === 'vi-VN' ? 'Lịch sử đổi bối cảnh' : 'Swap history'))
+const waitingHint = computed(() => (locale.value === 'zh-CN' ? ut('k_e2fc1d59f12d') : locale.value === 'vi-VN' ? 'Ảnh thử xong, mở ra xem' : 'Trial ready, open to continue'))
 const finished = (batch: SceneSwapBatch) => batch.items.filter((row) => ['passed', 'review', 'failed', 'rejected'].includes(row.status)).length
 const covers = (batch: SceneSwapBatch) => [...batch.items].sort((a, b) => Number(Boolean(b.outputFileId)) - Number(Boolean(a.outputFileId))).slice(0, 3)
 
-function confirmRemove() {
-  if (opened.value && window.confirm(t('ai.sceneSwap.confirmRemoveBatch'))) void jobs.remove(opened.value.id)
+async function confirmRemove() {
+  const id = opened.value?.id
+  if (id && (await askConfirm(t('ai.sceneSwap.confirmRemoveBatch'), { danger: true }))) void jobs.remove(id)
 }
 async function download(items: SceneSwapItem[]) {
   await jobs.exportItems(items.filter((item) => item.outputFileId).map((item) => ({ fileId: item.outputFileId!, name: `${item.sourceName.replace(/\.[^.]+$/, '')}_${item.sceneName}` })))
@@ -65,5 +68,5 @@ async function download(items: SceneSwapItem[]) {
 .ssr__tile:hover .ssr__cover { opacity: .85; }
 .ssr__tile strong { display: block; margin-top: 8px; overflow: hidden; font-size: 13px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
 .ssr__tile small { color: var(--theme-text-muted); font-size: 12px; }
-.ssr__tile small.is-ready { color: var(--vg-accent); }
+.ssr__tile small.is-ready { color: var(--km-brand-text); }
 </style>
