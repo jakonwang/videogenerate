@@ -69,7 +69,7 @@ jobs:
           npm run setup:fonts
           cd resources/fonts
           find fonts -name '*.ttf' -not -path '*/static/*' -exec cp {} . \;
-          curl -fsSL --retry 3 -o NotoColorEmoji.ttf https://raw.githubusercontent.com/googlefonts/noto-emoji/main/fonts/NotoColorEmoji.ttf
+          curl -fsSL --retry 3 -o NotoColorEmoji.ttf https://raw.githubusercontent.com/googlefonts/noto-emoji/v2.051/fonts/NotoColorEmoji.ttf
           for f in NotoSansSC-Regular.otf NotoSans-Regular.ttf NotoSansThai-Regular.ttf NotoColorEmoji.ttf \
             LXGWWenKaiTC-Regular.ttf LongCang-Regular.ttf MaShanZheng-Regular.ttf ZCOOLKuaiLe-Regular.ttf \
             'Nunito[wght].ttf' 'Nunito-Italic[wght].ttf' NunitoSans-VariableFont.ttf 'OpenSans-VariableFont_wdth,wght.ttf' \
