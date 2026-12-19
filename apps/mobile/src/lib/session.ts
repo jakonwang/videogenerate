@@ -51,7 +51,10 @@ function deviceName() {
 }
 
 export async function initSession() {
-  session.baseUrl = (await readPref(KEYS.baseUrl)) || BUILT_IN_BASE
+  const savedBase = await readPref(KEYS.baseUrl)
+  // 安装包内置了正式地址时，忽略调试留下的本机地址：覆盖安装不会清掉它，手机上永远连不通
+  const stale = BUILT_IN_BASE && /^https?:\/\/(localhost|127\.0\.0\.1|10\.0\.2\.2)(:|\/|$)/i.test(savedBase)
+  session.baseUrl = (!stale && savedBase) || BUILT_IN_BASE
   session.token = await readPref(KEYS.token)
   session.deviceId = await readPref(KEYS.deviceId)
   if (!session.deviceId) {
