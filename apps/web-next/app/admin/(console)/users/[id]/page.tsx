@@ -27,6 +27,7 @@ import {
   useAdminData,
 } from '@/components/admin/admin-ui'
 import { Button, Input, Switch } from '@/components/admin/controls'
+import { askConfirm } from '@/components/ui-confirm'
 import { adminClient } from '@/lib/admin-client'
 import { useAdminMe } from '@/components/admin/admin-me'
 import { UserDataPanel } from '@/components/admin/user-data/user-data-panel'
@@ -61,7 +62,7 @@ export default function AdminUserDetailPage() {
   const adjustCredits = async () => {
     const delta = Math.trunc(Number(creditDelta))
     if (!delta) return
-    if (!window.confirm(`${delta > 0 ? '增加' : '扣减'} ${Math.abs(delta)} 点，原因：${creditNote}。确定？`)) return
+    if (!(await askConfirm({ title: delta > 0 ? '增加点数' : '扣减点数', body: `${delta > 0 ? '增加' : '扣减'} ${Math.abs(delta)} 点，原因：${creditNote}。`, confirmText: delta > 0 ? '增加' : '扣减', danger: delta < 0 }))) return
     setBusy(true)
     setNotice(null)
     try {
@@ -90,7 +91,7 @@ export default function AdminUserDetailPage() {
   }
 
   const revokeDevice = async (deviceId: string) => {
-    if (!window.confirm('解绑后该设备会立即下线，需要重新登录。确定解绑？')) return
+    if (!(await askConfirm({ title: '解绑设备', body: '解绑后该设备会立即下线，需要重新登录。', confirmText: '解绑', danger: true }))) return
     setBusy(true)
     try {
       detail.setData(await adminClient.admin.revokeDevice(userId, deviceId))
@@ -140,7 +141,7 @@ export default function AdminUserDetailPage() {
             </div>
             <div className="vg-page-head__actions">
               {user.status === 'active' ? (
-                <Button variant="danger" disabled={busy} onClick={() => window.confirm('停用后该账号所有设备立即下线，确定？') && void patch({ status: 'disabled' }, '账号已停用')}>
+                <Button variant="danger" disabled={busy} onClick={() => void askConfirm({ title: '停用账号', body: '停用后该账号所有设备立即下线。', confirmText: '停用', danger: true }).then((ok) => ok && patch({ status: 'disabled' }, '账号已停用'))}>
                   停用账号
                 </Button>
               ) : (

@@ -13,6 +13,7 @@ import {
 import { MANAGED_PLATFORM_KEYS, MANAGED_PLATFORM_LABELS } from '@shared/cloud/managedSettings'
 import { AdminError, AdminField, AdminLoading, AdminNotice, AdminPage, AdminPageHeader, AdminPanel, AdminTable, AdminTag, selectClass, useAdminData } from '@/components/admin/admin-ui'
 import { Button, Input, Switch } from '@/components/admin/controls'
+import { askConfirm } from '@/components/ui-confirm'
 import { adminClient } from '@/lib/admin-client'
 import { cn } from '@/lib/utils'
 
@@ -100,8 +101,8 @@ export default function AdminBillingPage() {
     }, `模型「${form.label || form.model}」已保存`)
   }
 
-  const removeModel = (model: AiModelEntry) => {
-    if (!window.confirm(`删除「${model.label}」？删除后这个模型按默认价格扣点。`)) return
+  const removeModel = async (model: AiModelEntry) => {
+    if (!(await askConfirm({ title: '删除模型价格', body: `删除「${model.label}」后，这个模型按默认价格扣点。`, confirmText: '删除', danger: true }))) return
     void run(async () => billing.setData(await adminClient.admin.deleteModel(model.id)), '已删除')
   }
 

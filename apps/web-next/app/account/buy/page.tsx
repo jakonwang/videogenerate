@@ -112,21 +112,21 @@ function BuyContent() {
               type="button"
               onClick={() => setSelected(p.code)}
               className={cn(
-                'flex items-center gap-4 rounded-2xl border bg-[var(--bg-panel)] p-5 text-left transition',
-                selected === p.code ? 'border-[var(--primary)] shadow-[0_0_0_3px_var(--primary-soft)]' : 'border-[var(--border-base)] hover:border-[var(--border-strong)]',
+                'vg-card vg-card--interactive flex items-center gap-4 text-left',
+                selected === p.code && 'is-active',
               )}
             >
               <span
                 className={cn(
                   'inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border',
-                  selected === p.code ? 'border-[var(--primary)] bg-[var(--primary)] text-white' : 'border-[var(--border-strong)]',
+                  selected === p.code ? 'border-[var(--km-brand)] bg-[var(--km-brand)] text-[var(--km-ink)]' : 'border-[var(--km-control)]',
                 )}
               >
                 {selected === p.code ? <Check className="h-3 w-3" /> : null}
               </span>
               <span className="grid flex-1 gap-0.5">
                 <span className="font-semibold">{p.name}</span>
-                <span className="text-sm text-[var(--text-muted)]">
+                <span className="text-sm text-[var(--km-muted)]">
                   {p.days === 0 ? '永久' : `${p.days} 天`} · {describeDeviceAllowance(p.maxDevices, mobileSlots)}
                 </span>
               </span>
@@ -134,56 +134,56 @@ function BuyContent() {
             </button>
           ))}
           {!plans.length && !error ? (
-            <div className="flex justify-center py-10 text-[var(--text-muted)]">
+            <div className="flex justify-center py-10 text-[var(--km-muted)]">
               <LoaderCircle className="h-5 w-5 animate-spin" />
             </div>
           ) : null}
         </div>
 
-        <aside className="grid content-start gap-4 rounded-2xl border border-[var(--border-base)] bg-[var(--bg-panel)] p-5">
+        <aside className="vg-card grid content-start gap-4">
           <h2 className="font-semibold">确认订单</h2>
           <div className="grid gap-2 text-sm">
-            <div className="flex justify-between text-[var(--text-secondary)]">
+            <div className="flex justify-between text-[var(--km-body)]">
               <span>套餐</span>
-              <span className="text-[var(--text-main)]">{plan?.name ?? '—'}</span>
+              <span className="text-[var(--km-text)]">{plan?.name ?? '—'}</span>
             </div>
             {plan && currentExpire ? (
-              <div className="flex justify-between text-[var(--text-secondary)]">
+              <div className="flex justify-between text-[var(--km-body)]">
                 <span>续费后到期</span>
-                <span className="text-[var(--text-main)]">{plan.days === 0 ? '永久' : formatDate(currentExpire + plan.days * 86400000)}</span>
+                <span className="text-[var(--km-text)]">{plan.days === 0 ? '永久' : formatDate(currentExpire + plan.days * 86400000)}</span>
               </div>
             ) : null}
-            <div className="flex items-baseline justify-between border-t border-[var(--border-base)] pt-3">
-              <span className="text-[var(--text-secondary)]">应付</span>
+            <div className="flex items-baseline justify-between border-t border-[var(--km-border)] pt-3">
+              <span className="text-[var(--km-body)]">应付</span>
               <span className="text-2xl font-semibold tabular-nums">{plan ? formatYuan(plan.amountFen) : '—'}</span>
             </div>
           </div>
           {channels.length ? (
             <div className="grid gap-2">
-              <span className="text-sm text-[var(--text-secondary)]">支付方式</span>
+              <span className="text-sm text-[var(--km-body)]">支付方式</span>
               <div className="grid gap-2">
                 {channels.map((c) => (
                   <label
                     key={c}
                     className={cn(
-                      'flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2.5 text-sm',
-                      channel === c ? 'border-[var(--primary)]' : 'border-[var(--border-base)]',
+                      'flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 text-sm',
+                      channel === c ? 'border-[var(--km-brand)]' : 'border-[var(--km-border)]',
                     )}
                   >
-                    <input type="radio" name="channel" checked={channel === c} onChange={() => setChannel(c)} className="accent-[var(--primary)]" />
+                    <input type="radio" name="channel" checked={channel === c} onChange={() => setChannel(c)} />
                     {CHANNEL_LABEL[c]}
                   </label>
                 ))}
               </div>
             </div>
           ) : (
-            <p className="text-sm text-[var(--text-muted)]">暂未开通在线支付，请联系客服或使用兑换码。</p>
+            <p className="text-sm text-[var(--km-muted)]">暂未开通在线支付，请联系客服或使用兑换码。</p>
           )}
           <button
             type="button"
             disabled={!plan || !channel || creating || me?.entitlement.unlimited}
             onClick={() => void create()}
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[var(--primary)] text-sm font-semibold text-white transition hover:bg-[var(--primary-hover)] disabled:opacity-50"
+            className="vg-btn vg-btn--primary vg-btn--lg"
           >
             {creating ? <LoaderCircle className="h-4 w-4 animate-spin" /> : null}
             去支付
@@ -192,45 +192,44 @@ function BuyContent() {
       </div>
 
       {order ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" onClick={(e) => e.target === e.currentTarget && close()}>
-          <div className="relative grid w-full max-w-[360px] justify-items-center gap-4 rounded-2xl border border-[var(--border-base)] bg-[var(--bg-panel)] p-6 text-center">
-            <button type="button" aria-label="关闭" onClick={close} className="absolute right-3 top-3 rounded-lg p-1.5 text-[var(--text-muted)] hover:text-[var(--text-main)]">
-              <X className="h-4 w-4" />
-            </button>
+        <div className="vg-backdrop" onClick={(e) => e.target === e.currentTarget && close()}>
+          <section className="vg-dialog vg-dialog--sm" role="dialog" aria-modal="true" aria-label="支付订单">
+            <header className="vg-dialog__head">
+              <div className="vg-dialog__title">
+                <h2>{order.status === 'paid' ? '支付成功' : order.status === 'closed' ? '订单已过期' : `${CHANNEL_LABEL[order.channel]} · 扫码支付`}</h2>
+              </div>
+              <button type="button" aria-label="关闭" onClick={close} className="vg-icon-btn">
+                <X className="h-4 w-4" />
+              </button>
+            </header>
+            <div className="vg-dialog__body items-center text-center">
             {order.status === 'paid' ? (
               <>
-                <CheckCircle2 className="h-14 w-14 text-[var(--success)]" />
-                <div className="grid gap-1">
-                  <h3 className="text-lg font-semibold">支付成功</h3>
-                  <p className="text-sm text-[var(--text-secondary)]">{order.planName} 已开通，客户端重新打开或刷新即可生效。</p>
-                </div>
-                <button type="button" onClick={() => router.push('/account')} className="inline-flex h-10 items-center rounded-xl bg-[var(--primary)] px-6 text-sm font-semibold text-white">
+                <CheckCircle2 className="h-12 w-12 text-[var(--km-success)]" />
+                <p className="text-sm text-[var(--km-body)]">{order.planName} 已开通，客户端重新打开或刷新即可生效。</p>
+                <button type="button" onClick={() => router.push('/account')} className="vg-btn vg-btn--primary vg-btn--lg">
                   返回概览
                 </button>
               </>
             ) : order.status === 'closed' ? (
-              <>
-                <h3 className="text-lg font-semibold">订单已过期</h3>
-                <p className="text-sm text-[var(--text-secondary)]">请关闭后重新下单。</p>
-              </>
+              <p className="text-sm text-[var(--km-body)]">请关闭后重新下单。</p>
             ) : (
               <>
-                <h3 className="text-lg font-semibold">
-                  {CHANNEL_LABEL[order.channel]}扫码支付 {formatYuan(order.amountFen)}
-                </h3>
-                <div className="rounded-xl bg-white p-2">{qr ? <img src={qr} alt="支付二维码" width={240} height={240} /> : null}</div>
-                <p className="flex items-center gap-1.5 text-sm text-[var(--text-secondary)]">
+                <span className="text-2xl font-semibold tabular-nums">{formatYuan(order.amountFen)}</span>
+                <div className="rounded-lg bg-white p-2">{qr ? <img src={qr} alt="支付二维码" width={240} height={240} /> : null}</div>
+                <p className="flex items-center gap-1.5 text-sm text-[var(--km-body)]">
                   <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> 支付完成后自动开通
                 </p>
-                <span className="font-mono text-xs text-[var(--text-muted)]">{order.orderNo}</span>
+                <span className="font-mono text-xs text-[var(--km-muted)]">{order.orderNo}</span>
                 {order.channel === 'mock' ? (
-                  <button type="button" onClick={() => void mockPay()} className="text-sm font-medium text-[var(--primary)] hover:underline">
+                  <button type="button" onClick={() => void mockPay()} className="text-sm site-link">
                     模拟支付成功（测试环境）
                   </button>
                 ) : null}
               </>
             )}
-          </div>
+            </div>
+          </section>
         </div>
       ) : null}
     </div>

@@ -5,6 +5,7 @@ import { Copy, KeySquare } from 'lucide-react'
 
 import type { CloudApiKey } from '@shared/cloud/types'
 import { AccountCard, AccountPageTitle, Notice } from '@/components/account-center/account-shell'
+import { askConfirm } from '@/components/ui-confirm'
 import { formatDate, userClient } from '@/lib/cloud-user'
 
 /** 服务器对接用的 API Key：给自己的网站后台（如独立站）调图生视频，扣的是本账号的点数 */
@@ -44,7 +45,7 @@ export default function ApiKeysPage() {
   }
 
   const revoke = async (key: CloudApiKey) => {
-    if (!window.confirm(`删除「${key.name}」后，用它的网站会立即无法生成。确定删除？`)) return
+    if (!(await askConfirm({ title: '删除 API Key', body: `删除「${key.name}」后，用它的网站会立即无法生成，而且不能恢复。`, confirmText: '删除', danger: true }))) return
     setBusy(key.id)
     setMessage(null)
     try {
@@ -79,8 +80,8 @@ export default function ApiKeysPage() {
           <div className="grid gap-2">
             <span>新 Key 只显示这一次，请现在复制保存：</span>
             <div className="flex flex-wrap items-center gap-2">
-              <code className="break-all rounded-lg bg-[var(--bg-panel-soft)] px-3 py-2 font-mono text-sm">{secret}</code>
-              <button type="button" onClick={() => void copy()} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--border-base)] px-3 text-sm">
+              <code className="break-all rounded-lg bg-[var(--km-raised)] px-3 py-2 font-mono text-sm">{secret}</code>
+              <button type="button" onClick={() => void copy()} className="vg-btn vg-btn--sm">
                 <Copy className="h-4 w-4" /> 复制
               </button>
             </div>
@@ -94,27 +95,25 @@ export default function ApiKeysPage() {
             maxLength={40}
             onChange={(e) => setName(e.target.value)}
             placeholder="用途，例如：Lumee 独立站"
-            className="h-10 min-w-0 flex-1 rounded-lg border border-[var(--border-base)] bg-transparent px-3 text-sm"
+            className="vg-input min-w-0 flex-1"
           />
           <button
             type="button"
             disabled={busy === 'create'}
             onClick={() => void create()}
-            className="h-10 rounded-lg bg-[var(--primary)] hover:bg-[var(--primary-hover)] px-5 text-sm font-medium text-white disabled:opacity-50"
+            className="vg-btn vg-btn--primary"
           >
             新建 Key
           </button>
         </div>
         {keys === null ? null : keys.length ? (
-          <ul className="divide-y divide-[var(--border-base)]">
+          <ul className="divide-y divide-[var(--km-border)]">
             {keys.map((key) => (
               <li key={key.id} className="flex flex-wrap items-center gap-4 py-4 first:pt-0 last:pb-0">
-                <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--bg-panel-soft)] text-[var(--text-secondary)]">
-                  <KeySquare className="h-5 w-5" />
-                </span>
+                <KeySquare className="h-5 w-5 shrink-0 text-[var(--km-muted)]" />
                 <div className="grid min-w-0 flex-1 gap-0.5">
                   <span className="truncate font-medium">{key.name}</span>
-                  <span className="text-sm text-[var(--text-muted)]">
+                  <span className="text-sm text-[var(--km-muted)]">
                     {key.prefix}… · 创建于 {formatDate(key.createdAt)} · 最近使用 {key.lastUsedAt ? formatDate(key.lastUsedAt, true) : '从未'}
                   </span>
                 </div>
@@ -122,7 +121,7 @@ export default function ApiKeysPage() {
                   type="button"
                   disabled={busy === key.id}
                   onClick={() => void revoke(key)}
-                  className="h-9 rounded-lg border border-[var(--border-base)] px-4 text-sm text-[var(--text-secondary)] transition hover:border-[var(--danger)] hover:text-[var(--danger)] disabled:opacity-50"
+                  className="vg-btn vg-btn--danger"
                 >
                   删除
                 </button>
@@ -130,7 +129,7 @@ export default function ApiKeysPage() {
             ))}
           </ul>
         ) : (
-          <p className="py-8 text-center text-sm text-[var(--text-muted)]">还没有 API Key。</p>
+          <p className="py-8 text-center text-sm text-[var(--km-muted)]">还没有 API Key。</p>
         )}
       </AccountCard>
     </div>

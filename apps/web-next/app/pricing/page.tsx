@@ -14,21 +14,21 @@ const NOTES = [
 export default function PricingPage() {
   return (
     <SiteShell>
-      <section className="mx-auto grid w-full max-w-[1200px] gap-12 px-4 py-16 sm:px-6 lg:py-20">
-        <SectionHeading center eyebrow="价格" title="选择适合你的套餐" desc="联系客服购买卡密，兑换后立即开通。" />
+      <section className="site-wrap grid gap-12 py-16 lg:py-20">
+        <SectionHeading level={1} center eyebrow="价格" title="选择适合你的套餐" desc="联系客服购买卡密，兑换后立即开通。" />
         <PlanCards />
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {NOTES.map(({ icon: Icon, title, desc }) => (
-            <div key={title} className="grid gap-2 rounded-2xl border border-[var(--border-base)] p-5">
-              <Icon className="h-5 w-5 text-[var(--primary)]" />
+            <div key={title} className="vg-card grid content-start gap-2 p-5">
+              <Icon className="site-icon" />
               <h3 className="font-semibold">{title}</h3>
-              <p className="text-sm leading-relaxed text-[var(--text-secondary)]">{desc}</p>
+              <p className="text-sm leading-relaxed text-[var(--km-body)]">{desc}</p>
             </div>
           ))}
         </div>
-        <p className="text-center text-sm text-[var(--text-muted)]">
+        <p className="text-center text-sm text-[var(--km-muted)]">
           已经有兑换码？
-          <Link href="/account/redeem" className="ml-1 font-medium text-[var(--primary)] hover:underline">
+          <Link href="/account/redeem" className="ml-1 site-link">
             去兑换
           </Link>
         </p>

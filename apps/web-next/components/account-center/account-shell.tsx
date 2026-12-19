@@ -2,9 +2,9 @@
 
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import type { LucideIcon } from 'lucide-react'
-import { CreditCard, Download, KeyRound, KeySquare, LayoutGrid, LoaderCircle, LogOut, MonitorSmartphone, ReceiptText, ShieldCheck } from 'lucide-react'
+import { CheckCircle2, CircleAlert, CreditCard, Download, Info, KeyRound, KeySquare, LayoutGrid, LoaderCircle, LogOut, MonitorSmartphone, ReceiptText, ShieldCheck } from 'lucide-react'
 
 import { BrandMark } from '@/components/site/site-shell'
 import { ThemeToggle } from '@/components/theme/theme-toggle'
@@ -32,11 +32,20 @@ export function AccountShell({ children }: { children: React.ReactNode }) {
     })
   }, [load, pathname, router])
 
+  // 手机上导航是横向滑动的：把当前项滑到看得见的位置
+  const navRef = useRef<HTMLElement>(null)
+  const ready = status === 'ready' && Boolean(me)
+  useEffect(() => {
+    const nav = navRef.current
+    const item = nav?.querySelector<HTMLElement>('.is-active')
+    if (nav && item) nav.scrollLeft += item.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - item.offsetWidth) / 2
+  }, [pathname, ready])
+
   const isActive = (href: string) => (href === '/account' ? pathname === '/account' : pathname?.startsWith(href))
 
   if (status !== 'ready' || !me) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[var(--bg-root)] text-[var(--text-muted)]">
+      <div className="site vg-scope flex items-center justify-center text-[var(--km-muted)]">
         <LoaderCircle className="h-5 w-5 animate-spin" />
       </div>
     )
@@ -45,59 +54,39 @@ export function AccountShell({ children }: { children: React.ReactNode }) {
   const name = me.user.displayName || me.user.account
 
   return (
-    <div className="min-h-screen bg-[var(--bg-root)] text-[var(--text-main)]">
-      <header className="sticky top-0 z-30 border-b border-[var(--border-base)] bg-[color-mix(in_srgb,var(--bg-root)_85%,transparent)] backdrop-blur-xl">
-        <div className="mx-auto flex h-16 w-full max-w-[1200px] items-center gap-4 px-4 sm:px-6">
-          <Link href="/" className="flex items-center gap-2.5">
-            <BrandMark size={30} />
-            <span className="font-semibold">KLIPMILL</span>
+    <div className="site vg-scope">
+      <header className="site-topbar">
+        <div className="site-wrap site-topbar__row gap-3">
+          <Link href="/" className="site-brand">
+            <BrandMark size={28} />
+            KLIPMILL
           </Link>
-          <span className="hidden text-sm text-[var(--text-muted)] sm:inline">用户中心</span>
+          <span className="border-l border-[var(--km-border)] pl-3 text-[13px] text-[var(--km-muted)] max-sm:hidden">用户中心</span>
           <div className="ml-auto flex items-center gap-2">
-            <div className="hidden sm:block">
-              <ThemeToggle />
-            </div>
-            <Link
-              href="/download"
-              className="hidden h-9 items-center gap-1.5 rounded-lg border border-[var(--border-base)] px-3 text-sm text-[var(--text-secondary)] transition hover:text-[var(--text-main)] sm:inline-flex"
-            >
+            <ThemeToggle />
+            <Link href="/download" className="vg-btn max-sm:hidden">
               <Download className="h-4 w-4" /> 下载客户端
             </Link>
-            <button
-              type="button"
-              onClick={() => void logout().then(() => router.replace('/login'))}
-              className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-sm text-[var(--text-secondary)] transition hover:text-[var(--text-main)]"
-            >
+            <button type="button" onClick={() => void logout().then(() => router.replace('/login'))} className="vg-btn vg-btn--ghost">
               <LogOut className="h-4 w-4" /> 退出
             </button>
           </div>
         </div>
       </header>
 
-      <div className="mx-auto grid w-full max-w-[1200px] gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[220px_1fr] lg:py-10">
+      <div className="site-wrap grid gap-6 py-6 lg:grid-cols-[200px_minmax(0,1fr)] lg:py-8">
         <aside className="grid min-w-0 content-start gap-4">
-          <div className="hidden min-w-0 items-center gap-3 overflow-hidden px-2 lg:flex">
-            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--primary-soft)] font-semibold text-[var(--primary)]">
-              {name.slice(0, 1).toUpperCase()}
-            </span>
+          <div className="flex min-w-0 items-center gap-3 px-2 max-lg:hidden">
+            <span className="vg-avatar">{name.slice(0, 1).toUpperCase()}</span>
             <div className="min-w-0">
               <div className="truncate text-sm font-semibold" title={name}>{name}</div>
-              {name !== me.user.account ? <div className="truncate text-xs text-[var(--text-muted)]">{me.user.account}</div> : <div className="text-xs text-[var(--text-muted)]">{me.entitlement.planName ?? '未开通会员'}</div>}
+              <div className="truncate text-xs text-[var(--km-muted)]">{name !== me.user.account ? me.user.account : (me.entitlement.planName ?? '未开通会员')}</div>
             </div>
           </div>
-          <nav className="-mx-4 flex gap-1 overflow-x-auto px-4 lg:mx-0 lg:grid lg:px-0">
+          <nav ref={navRef} className="site-nav -mx-4 overflow-x-auto px-4 lg:mx-0 lg:grid lg:px-0">
             {NAV.map(({ href, label, icon: Icon }) => (
-              <Link
-                key={href}
-                href={href}
-                className={cn(
-                  'flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm transition',
-                  isActive(href)
-                    ? 'bg-[var(--primary-soft)] font-medium text-[var(--primary)]'
-                    : 'text-[var(--text-secondary)] hover:bg-[var(--bg-panel)] hover:text-[var(--text-main)]',
-                )}
-              >
-                <Icon className="h-4 w-4" /> {label}
+              <Link key={href} href={href} className={cn('site-nav__item', isActive(href) && 'is-active')}>
+                <Icon /> {label}
               </Link>
             ))}
           </nav>
@@ -110,10 +99,10 @@ export function AccountShell({ children }: { children: React.ReactNode }) {
 
 export function AccountPageTitle({ title, desc, actions }: { title: string; desc?: string; actions?: React.ReactNode }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-      <div className="grid gap-1">
-        <h1 className="text-[24px] font-semibold tracking-[-0.02em]">{title}</h1>
-        {desc ? <p className="text-sm text-[var(--text-secondary)]">{desc}</p> : null}
+    <div className="mb-5 flex flex-wrap items-end [.grid>&]:mb-0 justify-between gap-3">
+      <div className="grid max-w-[720px] gap-1">
+        <h1 className="text-[length:var(--km-size-page)] font-bold leading-[var(--km-line-page)]">{title}</h1>
+        {desc ? <p className="text-[13px] leading-5 text-[var(--km-muted)]">{desc}</p> : null}
       </div>
       {actions}
     </div>
@@ -122,10 +111,10 @@ export function AccountPageTitle({ title, desc, actions }: { title: string; desc
 
 export function AccountCard({ title, children, className, actions }: { title?: string; children: React.ReactNode; className?: string; actions?: React.ReactNode }) {
   return (
-    <section className={cn('rounded-2xl border border-[var(--border-base)] bg-[var(--bg-panel)] p-5 sm:p-6', className)}>
+    <section className={cn('vg-card', className)}>
       {title || actions ? (
-        <div className="mb-4 flex items-center justify-between gap-3">
-          {title ? <h2 className="text-base font-semibold">{title}</h2> : <span />}
+        <div className="vg-card__head">
+          {title ? <h2 className="vg-card__title">{title}</h2> : <span />}
           {actions}
         </div>
       ) : null}
@@ -134,11 +123,18 @@ export function AccountCard({ title, children, className, actions }: { title?: s
   )
 }
 
+const NOTICE_STYLE = {
+  success: { className: 'vg-notice--accent', icon: CheckCircle2 },
+  danger: { className: 'vg-notice--danger', icon: CircleAlert },
+  info: { className: '', icon: Info },
+} as const
+
 export function Notice({ tone, children }: { tone: 'success' | 'danger' | 'info'; children: React.ReactNode }) {
-  const color = tone === 'success' ? 'var(--success)' : tone === 'danger' ? 'var(--danger)' : 'var(--primary)'
+  const { className, icon: Icon } = NOTICE_STYLE[tone]
   return (
-    <div className="mb-4 rounded-xl px-4 py-3 text-sm" style={{ color, background: `color-mix(in srgb, ${color} 12%, transparent)` }}>
-      {children}
+    <div className={cn('vg-notice mb-4', className)} role={tone === 'danger' ? 'alert' : 'status'}>
+      <Icon className="h-4 w-4" />
+      <div className="min-w-0 flex-1">{children}</div>
     </div>
   )
 }

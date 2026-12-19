@@ -21,6 +21,7 @@ import {
   useAdminData,
 } from '@/components/admin/admin-ui'
 import { Button } from '@/components/admin/controls'
+import { askConfirm } from '@/components/ui-confirm'
 import { adminClient } from '@/lib/admin-client'
 import { cn } from '@/lib/utils'
 
@@ -39,9 +40,17 @@ export default function AdminOrdersPage() {
   const orders = useAdminData(() => adminClient.admin.listOrders(query), [query])
 
   const refund = async (orderNo: string) => {
-    const note = window.prompt('退款备注（请先在微信 / 支付宝商户后台完成实际退款）：', '')
-    if (note === null) return
-    const revokeDays = window.confirm('是否同时扣回该订单增加的会员天数？\n确定 = 扣回，取消 = 只标记退款')
+    const answer = await askConfirm({
+      title: '标记退款',
+      body: '请先在微信 / 支付宝商户后台完成实际退款，这里只做标记。要不要同时扣回这个订单增加的会员天数？',
+      input: { label: '退款备注', placeholder: '选填' },
+      altText: '只标记退款',
+      confirmText: '退款并扣回天数',
+      danger: true,
+    })
+    if (!answer) return
+    const note = answer.text
+    const revokeDays = answer.choice === 'confirm'
     try {
       await adminClient.admin.refundOrder(orderNo, { revokeDays, note })
       setNotice({ tone: 'success', text: `订单 ${orderNo} 已标记退款${revokeDays ? '，并扣回天数' : ''}` })

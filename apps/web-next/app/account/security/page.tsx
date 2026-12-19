@@ -6,9 +6,6 @@ import { LoaderCircle } from 'lucide-react'
 import { AccountCard, AccountPageTitle, Notice } from '@/components/account-center/account-shell'
 import { formatDate, useCloudUser, userClient } from '@/lib/cloud-user'
 
-const inputClass =
-  'h-11 rounded-xl border border-[var(--border-base)] bg-[var(--bg-input)] px-4 text-[15px] text-[var(--text-main)] outline-none focus:border-[var(--primary-border)] focus:shadow-[0_0_0_3px_var(--primary-soft)]'
-
 export default function SecurityPage() {
   const { me } = useCloudUser()
   const [form, setForm] = useState({ old: '', next: '', confirm: '' })
@@ -39,34 +36,34 @@ export default function SecurityPage() {
       <AccountPageTitle title="账号安全" />
       <AccountCard title="账号信息">
         <dl className="grid gap-3 text-sm sm:grid-cols-[120px_1fr]">
-          <dt className="text-[var(--text-muted)]">登录账号</dt>
+          <dt className="text-[var(--km-muted)]">登录账号</dt>
           <dd>{me?.user.account}</dd>
-          <dt className="text-[var(--text-muted)]">注册时间</dt>
+          <dt className="text-[var(--km-muted)]">注册时间</dt>
           <dd>{formatDate(me?.user.createdAt, true)}</dd>
-          <dt className="text-[var(--text-muted)]">最近登录</dt>
+          <dt className="text-[var(--km-muted)]">最近登录</dt>
           <dd>{formatDate(me?.user.lastLoginAt, true)}</dd>
         </dl>
       </AccountCard>
       <AccountCard title="修改密码">
         {message ? <Notice tone={message.tone}>{message.text}</Notice> : null}
         <form onSubmit={submit} className="grid gap-4">
-          <label className="grid gap-2 text-sm font-medium">
+          <label className="vg-field text-[13px] font-medium text-[var(--km-body)]">
             当前密码
-            <input className={inputClass} type="password" value={form.old} onChange={(e) => setForm({ ...form, old: e.target.value })} autoComplete="current-password" required />
+            <input className="vg-input" type="password" value={form.old} onChange={(e) => setForm({ ...form, old: e.target.value })} autoComplete="current-password" required />
           </label>
-          <label className="grid gap-2 text-sm font-medium">
+          <label className="vg-field text-[13px] font-medium text-[var(--km-body)]">
             新密码
-            <input className={inputClass} type="password" minLength={8} value={form.next} onChange={(e) => setForm({ ...form, next: e.target.value })} autoComplete="new-password" required />
-            <span className="text-xs font-normal text-[var(--text-muted)]">至少 8 位</span>
+            <input className="vg-input" type="password" minLength={8} value={form.next} onChange={(e) => setForm({ ...form, next: e.target.value })} autoComplete="new-password" required />
+            <span className="vg-field__hint font-normal">至少 8 位</span>
           </label>
-          <label className="grid gap-2 text-sm font-medium">
+          <label className="vg-field text-[13px] font-medium text-[var(--km-body)]">
             确认新密码
-            <input className={inputClass} type="password" value={form.confirm} onChange={(e) => setForm({ ...form, confirm: e.target.value })} autoComplete="new-password" required />
+            <input className="vg-input" type="password" value={form.confirm} onChange={(e) => setForm({ ...form, confirm: e.target.value })} autoComplete="new-password" required />
           </label>
           <button
             type="submit"
             disabled={busy}
-            className="inline-flex h-11 w-fit items-center gap-2 rounded-xl bg-[var(--primary)] px-6 text-sm font-semibold text-white transition hover:bg-[var(--primary-hover)] disabled:opacity-50"
+            className="vg-btn vg-btn--primary vg-btn--lg w-fit"
           >
             {busy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : null} 保存新密码
           </button>

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { Laptop, Smartphone } from 'lucide-react'
 
 import { AccountCard, AccountPageTitle, Notice } from '@/components/account-center/account-shell'
+import { askConfirm } from '@/components/ui-confirm'
 import { formatDate, useCloudUser, userClient } from '@/lib/cloud-user'
 
 export default function DevicesPage() {
@@ -23,7 +24,7 @@ export default function DevicesPage() {
   const fallbackName = (kind: string | undefined) => (kind === 'mobile' ? '未命名手机' : '未命名电脑')
 
   const unbind = async (id: string, name: string) => {
-    if (!window.confirm(`解绑「${name}」后，该设备需要重新登录。30 天内自助解绑次数有限，确定解绑？`)) return
+    if (!(await askConfirm({ title: '解绑设备', body: `解绑「${name}」后，该设备需要重新登录。30 天内自助解绑次数有限。`, confirmText: '解绑', danger: true }))) return
     setBusy(id)
     setMessage(null)
     try {
@@ -46,15 +47,15 @@ export default function DevicesPage() {
       {message ? <Notice tone={message.tone}>{message.text}</Notice> : null}
       <AccountCard>
         {me.devices.length ? (
-          <ul className="divide-y divide-[var(--border-base)]">
+          <ul className="divide-y divide-[var(--km-border)]">
             {me.devices.map((d) => (
               <li key={d.id} className="flex flex-wrap items-center gap-4 py-4 first:pt-0 last:pb-0">
-                <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--bg-panel-soft)] text-[var(--text-secondary)]">
+                <span className="shrink-0 text-[var(--km-muted)]">
                   {d.kind === 'mobile' ? <Smartphone className="h-5 w-5" /> : <Laptop className="h-5 w-5" />}
                 </span>
                 <div className="grid min-w-0 flex-1 gap-0.5">
                   <span className="truncate font-medium">{d.name || fallbackName(d.kind)}</span>
-                  <span className="text-sm text-[var(--text-muted)]">
+                  <span className="text-sm text-[var(--km-muted)]">
                     {d.platform || '—'} · 客户端 {d.appVersion || '—'} · 最近使用 {formatDate(d.lastSeenAt, true)}
                   </span>
                 </div>
@@ -62,7 +63,7 @@ export default function DevicesPage() {
                   type="button"
                   disabled={busy === d.id}
                   onClick={() => void unbind(d.id, d.name || fallbackName(d.kind))}
-                  className="h-9 rounded-lg border border-[var(--border-base)] px-4 text-sm text-[var(--text-secondary)] transition hover:border-[var(--danger)] hover:text-[var(--danger)] disabled:opacity-50"
+                  className="vg-btn vg-btn--danger"
                 >
                   解绑
                 </button>
@@ -70,7 +71,7 @@ export default function DevicesPage() {
             ))}
           </ul>
         ) : (
-          <p className="py-8 text-center text-sm text-[var(--text-muted)]">还没有设备登录过。下载电脑客户端或手机 App 并登录后会显示在这里。</p>
+          <p className="py-8 text-center text-sm text-[var(--km-muted)]">还没有设备登录过。下载电脑客户端或手机 App 并登录后会显示在这里。</p>
         )}
       </AccountCard>
     </div>

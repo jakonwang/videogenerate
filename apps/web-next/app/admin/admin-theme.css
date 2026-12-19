@@ -3,17 +3,6 @@
  * 组件直接复用电脑端的 ui-kit.css（.vg-*）和 km-components.css（.km-*）。这里只写后台自己的布局，不定义颜色。
  */
 
-/* 英文和数字用软件自带的 Open Sans（和电脑端、网页版一致），中文用系统字体 */
-@font-face {
-  font-family: 'KM Latin';
-  src: url('../../../../src/renderer/src/assets/fonts/OpenSans-VF.woff2') format('woff2');
-  font-weight: 300 800;
-  font-stretch: 75% 100%;
-  font-style: normal;
-  font-display: swap;
-  unicode-range: U+0000-024F, U+0259, U+0300-036F, U+1E00-1EFF, U+2000-206F, U+20A0-20CF, U+2100-218F, U+2190-21FF;
-}
-
 .admin-app {
   color-scheme: dark;
   --admin-topbar-h: 48px;
@@ -112,10 +101,23 @@
 /* 两列表单卡片：占满整行 */
 .admin-app .vg-grid--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
 @media (max-width: 960px) { .admin-app .vg-grid--2 { grid-template-columns: minmax(0, 1fr); } }
-/* 选文件按钮和其它按钮一个样 */
-.admin-app input[type='file'] { height: var(--km-control-md); max-width: 100%; color: var(--km-muted); font-size: 13px; line-height: var(--km-control-md); }
-.admin-app input[type='file']::file-selector-button { height: var(--km-control-md); margin-right: 10px; padding: 0 14px; border: 1px solid var(--km-control); border-radius: var(--km-radius-md); background: transparent; color: var(--km-text); font: inherit; font-weight: 600; cursor: pointer; }
-.admin-app input[type='file']::file-selector-button:hover { background: var(--km-hover); }
+/* 系统图库（场景库、系统模特）：左边选标签，右边拖图上传；下面是已上架的图 */
+.admin-lib__upload { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 20px; }
+.admin-lib__fields { display: grid; gap: 12px; align-content: start; }
+.admin-drop { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 148px; padding: 20px; border: 1px dashed var(--km-control); border-radius: var(--km-radius-lg); background: var(--km-raised); color: var(--km-muted); font-size: 13px; text-align: center; cursor: pointer; transition: border-color var(--km-fast) var(--km-ease), background var(--km-fast) var(--km-ease); }
+.admin-drop b { color: var(--km-text); font-size: 14px; font-weight: 600; }
+.admin-drop svg { margin-bottom: 4px; color: var(--km-brand-text); }
+.admin-drop:hover, .admin-drop.is-over { border-color: var(--km-brand); background: var(--km-hover); }
+.admin-drop:focus-within { outline: 2px solid var(--km-focus); outline-offset: 3px; }
+.admin-drop.is-busy { cursor: progress; }
+.admin-lib__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 16px; }
+.admin-lib__item { min-width: 0; border: 1px solid var(--km-border); border-radius: var(--km-radius-lg); background: var(--km-raised); overflow: hidden; }
+.admin-lib__img { display: flex; align-items: center; justify-content: center; aspect-ratio: 3 / 4; background: var(--km-canvas); color: var(--km-muted); }
+.admin-lib__img img { width: 100%; height: 100%; object-fit: cover; }
+.admin-lib__meta { display: grid; gap: 8px; padding: 10px 12px; }
+.admin-lib__meta b { overflow: hidden; font-size: 13px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.admin-lib__foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+@media (max-width: 760px) { .admin-lib__upload { grid-template-columns: minmax(0, 1fr); } }
 
 /* 标签栏：激活下划线不再超出 1px（否则 overflow-x:auto 会顺带出一条竖向滚动条） */
 .admin-app .vg-tabs { overflow-y: hidden; }

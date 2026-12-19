@@ -56,12 +56,12 @@ const FAQ = [
 
 function PipelinePreview() {
   return (
-    <div className="relative rounded-2xl border border-[var(--border-base)] bg-[var(--bg-panel)] p-5 shadow-[0_40px_100px_rgba(0,0,0,0.25)]">
+    <div className="vg-card p-5">
       <div className="mb-4 flex items-center justify-between">
         <div className="flex items-center gap-2 text-sm font-medium">
-          <Wand2 className="h-4 w-4 text-[var(--primary)]" /> 复刻任务 · 夏季连衣裙
+          <Wand2 className="h-4 w-4 text-[var(--km-brand-text)]" /> 复刻任务 · 夏季连衣裙
         </div>
-        <span className="rounded-full bg-[color-mix(in_srgb,var(--success)_14%,transparent)] px-2.5 py-1 text-xs font-medium text-[var(--success)]">生成中 68%</span>
+        <span className="vg-pill vg-pill--blue vg-pill--dot">生成中 68%</span>
       </div>
       <div className="grid gap-2.5">
         {[
@@ -71,21 +71,21 @@ function PipelinePreview() {
           { label: '分镜视频 15 / 24', state: 'running' },
           { label: '成片合成', state: 'waiting' },
         ].map((row) => (
-          <div key={row.label} className="flex items-center gap-3 rounded-xl border border-[var(--border-base)] bg-[var(--bg-panel-soft)] px-3.5 py-3 text-sm">
+          <div key={row.label} className="flex items-center gap-3 rounded-lg border border-[var(--km-border)] bg-[var(--km-raised)] px-3.5 py-3 text-sm">
             {row.state === 'done' ? (
-              <CheckCircle2 className="h-4 w-4 text-[var(--success)]" />
+              <CheckCircle2 className="h-4 w-4 text-[var(--km-success)]" />
             ) : row.state === 'running' ? (
               <span className="relative flex h-4 w-4 items-center justify-center">
-                <span className="absolute h-3 w-3 animate-ping rounded-full bg-[var(--primary)] opacity-40" />
-                <span className="h-2 w-2 rounded-full bg-[var(--primary)]" />
+                <span className="absolute h-3 w-3 animate-ping rounded-full bg-[var(--km-info)] opacity-40" />
+                <span className="h-2 w-2 rounded-full bg-[var(--km-info)]" />
               </span>
             ) : (
-              <span className="h-4 w-4 rounded-full border border-[var(--border-strong)]" />
+              <span className="h-4 w-4 rounded-full border border-[var(--km-control)]" />
             )}
-            <span className={row.state === 'waiting' ? 'text-[var(--text-muted)]' : ''}>{row.label}</span>
+            <span className={row.state === 'waiting' ? 'text-[var(--km-muted)]' : ''}>{row.label}</span>
             {row.state === 'running' ? (
-              <span className="ml-auto h-1.5 w-24 overflow-hidden rounded-full bg-[var(--border-base)]">
-                <span className="block h-full w-[62%] rounded-full bg-[var(--primary)]" />
+              <span className="ml-auto h-1.5 w-24 overflow-hidden rounded-full bg-[var(--km-border)]">
+                <span className="block h-full w-[62%] rounded-full bg-[var(--km-brand)]" />
               </span>
             ) : null}
           </div>
@@ -95,9 +95,11 @@ function PipelinePreview() {
         {[0, 1, 2, 3].map((i) => (
           <div
             key={i}
-            className="aspect-[9/16] rounded-lg border border-[var(--border-base)] bg-[linear-gradient(160deg,var(--bg-card),var(--bg-panel-soft))]"
-            style={{ opacity: 1 - i * 0.18 }}
-          />
+            className="flex aspect-[9/16] flex-col items-center justify-center gap-2 rounded-lg border border-[var(--km-border)] bg-[var(--km-raised)] text-xs text-[var(--km-muted)]"
+          >
+            <Film className="h-5 w-5" />
+            镜头 {i + 1}
+          </div>
         ))}
       </div>
     </div>
@@ -107,31 +109,31 @@ function PipelinePreview() {
 export default function HomePage() {
   return (
     <SiteShell>
-      <section className="mx-auto grid w-full max-w-[1200px] items-center gap-12 px-4 pb-20 pt-16 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:pt-24">
+      <section className="site-wrap grid items-center gap-12 pb-20 pt-16 lg:grid-cols-[1.05fr_1fr] lg:pt-24">
         <div className="grid gap-7">
-          <span className="inline-flex w-fit items-center gap-2 rounded-full border border-[var(--border-base)] px-3 py-1.5 text-xs text-[var(--text-secondary)]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[var(--success)]" /> 面向 TikTok 商家与内容团队
+          <span className="vg-pill vg-pill--green vg-pill--dot w-fit">
+            面向 TikTok 商家与内容团队
           </span>
-          <h1 className="text-[clamp(2.2rem,5vw,3.6rem)] font-semibold leading-[1.08] tracking-[-0.035em]">
+          <h1 className="text-[clamp(2.2rem,5vw,3.6rem)] font-bold leading-[1.15] tracking-[-0.025em]">
             一条爆款视频，
             <br />
             批量变成你的带货视频
           </h1>
-          <p className="max-w-[520px] text-[17px] leading-relaxed text-[var(--text-secondary)]">
+          <p className="max-w-[520px] site-lead text-[16px]">
             KLIPMILL 自动拆解爆款脚本、生成分镜与视频、合成成片。你只负责选品和挑片，剩下的交给 AI 流水线。
           </p>
           <div className="flex flex-wrap gap-3">
-            <Link href="/download" className="inline-flex h-12 items-center gap-2 rounded-xl bg-[var(--primary)] px-6 text-[15px] font-semibold text-white transition hover:bg-[var(--primary-hover)]">
+            <Link href="/download" className="vg-btn vg-btn--primary vg-btn--lg">
               <Download className="h-4 w-4" /> 免费下载客户端
             </Link>
             <Link
               href="/pricing"
-              className="inline-flex h-12 items-center gap-2 rounded-xl border border-[var(--border-strong)] px-6 text-[15px] font-semibold transition hover:border-[var(--primary-border)]"
+              className="vg-btn vg-btn--lg"
             >
               查看价格 <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
-          <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-[var(--text-muted)]">
+          <div className="site-muted flex flex-wrap gap-x-6 gap-y-2">
             <span>✓ 无需配置 AI Key</span>
             <span>✓ 卡密兑换，立即开通</span>
             <span>✓ Windows 客户端</span>
@@ -140,43 +142,39 @@ export default function HomePage() {
         <PipelinePreview />
       </section>
 
-      <section id="features" className="scroll-mt-20 border-t border-[var(--border-base)] bg-[var(--bg-shell)]">
-        <div className="mx-auto grid w-full max-w-[1200px] gap-10 px-4 py-20 sm:px-6">
+      <section id="features" className="scroll-mt-20 site-band">
+        <div className="site-wrap grid gap-10 py-16 lg:py-20">
           <SectionHeading eyebrow="核心功能" title="从找爆款到出成片，一个软件搞定" desc="不是视频编辑器，而是一条替你干活的视频生产线。" />
           <div className="grid gap-4 sm:grid-cols-2">
             {FEATURES.map(({ icon: Icon, title, desc }) => (
-              <article key={title} className="grid gap-3 rounded-2xl border border-[var(--border-base)] bg-[var(--bg-panel)] p-6">
-                <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--primary-soft)] text-[var(--primary)]">
-                  <Icon className="h-5 w-5" />
-                </span>
+              <article key={title} className="vg-card grid content-start gap-3 p-6">
+                <Icon className="site-icon" />
                 <h3 className="text-lg font-semibold">{title}</h3>
-                <p className="text-[15px] leading-relaxed text-[var(--text-secondary)]">{desc}</p>
+                <p className="text-[15px] leading-relaxed text-[var(--km-body)]">{desc}</p>
               </article>
             ))}
           </div>
         </div>
       </section>
 
-      <section className="mx-auto grid w-full max-w-[1200px] gap-10 px-4 py-20 sm:px-6">
+      <section className="site-wrap grid gap-10 py-16 lg:py-20">
         <SectionHeading eyebrow="工作流程" title="四步出片" />
         <ol className="grid gap-4 md:grid-cols-4">
           {STEPS.map(({ icon: Icon, title, desc }, index) => (
-            <li key={title} className="relative grid gap-3 rounded-2xl border border-[var(--border-base)] bg-[var(--bg-panel)] p-5">
+            <li key={title} className="vg-card grid content-start gap-3 p-5">
               <div className="flex items-center justify-between">
-                <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--bg-panel-soft)] text-[var(--ai-blue)]">
-                  <Icon className="h-[18px] w-[18px]" />
-                </span>
-                <span className="text-sm font-semibold tabular-nums text-[var(--text-muted)]">0{index + 1}</span>
+                <Icon className="site-icon" />
+                <span className="text-sm font-semibold tabular-nums text-[var(--km-muted)]">0{index + 1}</span>
               </div>
               <h3 className="font-semibold">{title}</h3>
-              <p className="text-sm text-[var(--text-secondary)]">{desc}</p>
+              <p className="text-sm text-[var(--km-body)]">{desc}</p>
             </li>
           ))}
         </ol>
       </section>
 
-      <section className="border-t border-[var(--border-base)] bg-[var(--bg-shell)]">
-        <div className="mx-auto grid w-full max-w-[1200px] gap-10 px-4 py-20 sm:px-6">
+      <section className="site-band">
+        <div className="site-wrap grid gap-10 py-16 lg:py-20">
           <SectionHeading center eyebrow="价格" title="按时长订阅，功能全开" desc="所有套餐都包含全部功能，区别只在时长和可绑定的电脑数量。" />
           <PlanCards />
         </div>
@@ -186,24 +184,24 @@ export default function HomePage() {
         <SectionHeading center title="常见问题" />
         <div className="grid gap-3">
           {FAQ.map((item) => (
-            <details key={item.q} className="group rounded-xl border border-[var(--border-base)] bg-[var(--bg-panel)] px-5 py-4 [&_summary::-webkit-details-marker]:hidden">
+            <details key={item.q} className="group vg-card px-5 py-4 [&_summary::-webkit-details-marker]:hidden">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium">
                 {item.q}
-                <span className="text-xl leading-none text-[var(--text-muted)] transition group-open:rotate-45">+</span>
+                <span className="text-xl leading-none text-[var(--km-muted)] transition group-open:rotate-45">+</span>
               </summary>
-              <p className="mt-3 text-[15px] leading-relaxed text-[var(--text-secondary)]">{item.a}</p>
+              <p className="mt-3 text-[15px] leading-relaxed text-[var(--km-body)]">{item.a}</p>
             </details>
           ))}
         </div>
       </section>
 
       <section className="mx-auto w-full max-w-[1200px] px-4 pb-20 sm:px-6">
-        <div className="flex flex-wrap items-center justify-between gap-6 rounded-2xl border border-[var(--primary-border)] bg-[var(--primary-soft)] px-8 py-10">
+        <div className="flex flex-wrap items-center justify-between gap-6 vg-card px-8 py-10">
           <div className="grid gap-2">
             <h2 className="text-2xl font-semibold tracking-[-0.02em]">今天就开始批量出片</h2>
-            <p className="text-[var(--text-secondary)]">下载客户端，注册账号，扫码开通会员即可使用。</p>
+            <p className="text-[var(--km-body)]">下载客户端，注册账号，扫码开通会员即可使用。</p>
           </div>
-          <Link href="/download" className="inline-flex h-12 items-center gap-2 rounded-xl bg-[var(--primary)] px-6 font-semibold text-white transition hover:bg-[var(--primary-hover)]">
+          <Link href="/download" className="vg-btn vg-btn--primary vg-btn--lg">
             <Download className="h-4 w-4" /> 下载客户端
           </Link>
         </div>

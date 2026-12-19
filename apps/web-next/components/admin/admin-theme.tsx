@@ -20,11 +20,9 @@ export function AdminThemeRoot({ children }: { children: React.ReactNode }) {
     }
   }, [])
 
-  // 规范变量按 html 上的主题名取值（和电脑端一样）；离开后台时还原，不影响官网
+  // 规范变量按 html 上的主题名取值（和电脑端一样）；离开后台后由 ThemeProvider 换回官网的主题
   useEffect(() => {
-    const root = document.documentElement
-    root.dataset.appTheme = theme === 'light' ? 'light-teal' : 'dark-teal'
-    return () => { delete root.dataset.appTheme }
+    document.documentElement.dataset.appTheme = theme === 'light' ? 'light-teal' : 'dark-teal'
   }, [theme])
 
   const toggle = () =>

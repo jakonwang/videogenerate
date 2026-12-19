@@ -1,5 +1,6 @@
 'use client'
 
+import { usePathname } from 'next/navigation'
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 
 type ThemeMode = 'dark' | 'light'
@@ -17,19 +18,28 @@ const ThemeContext = createContext<ThemeContextValue | null>(null)
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = useState<ThemeMode>('dark')
 
+  const inAdmin = (usePathname() ?? '').startsWith('/admin')
+
   useEffect(() => {
-    const saved = typeof window !== 'undefined' ? window.localStorage.getItem(STORAGE_KEY) : null
-    const nextTheme: ThemeMode = saved === 'light' ? 'light' : 'dark'
-    setThemeState(nextTheme)
-    document.documentElement.dataset.theme = nextTheme
+    try {
+      if (window.localStorage.getItem(STORAGE_KEY) === 'light') setThemeState('light')
+    } catch {
+      // 读取失败时保持默认深色
+    }
   }, [])
+
+  // 规范变量按 html 上的主题名取值（和电脑端一样）；后台有自己的主题开关，由 AdminThemeRoot 设置
+  useEffect(() => {
+    if (!inAdmin) document.documentElement.dataset.appTheme = theme === 'light' ? 'light-teal' : 'dark-teal'
+  }, [theme, inAdmin])
 
   const setTheme = (nextTheme: ThemeMode) => {
     setThemeState(nextTheme)
-    if (typeof window !== 'undefined') {
+    try {
       window.localStorage.setItem(STORAGE_KEY, nextTheme)
+    } catch {
+      // 只影响记住选择
     }
-    document.documentElement.dataset.theme = nextTheme
   }
 
   const value = useMemo<ThemeContextValue>(

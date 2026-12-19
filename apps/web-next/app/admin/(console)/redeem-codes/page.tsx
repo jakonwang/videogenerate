@@ -23,6 +23,7 @@ import {
   useAdminData,
 } from '@/components/admin/admin-ui'
 import { Button, Input } from '@/components/admin/controls'
+import { askConfirm } from '@/components/ui-confirm'
 import { adminClient } from '@/lib/admin-client'
 import { cn } from '@/lib/utils'
 
@@ -113,7 +114,7 @@ export default function AdminRedeemCodesPage() {
   }
 
   const voidBatch = async (batchId: string) => {
-    if (!window.confirm('作废这个批次里所有还没使用的卡密？已经兑换的不受影响。')) return
+    if (!(await askConfirm({ title: '作废卡密', body: '这个批次里所有还没使用的卡密都会作废；已经兑换的不受影响。', confirmText: '作废', danger: true }))) return
     try {
       const { changed } = await adminClient.admin.setRedeemBatchStatus(batchId, 'disabled')
       setNotice({ tone: 'success', text: `已作废 ${changed} 个未使用的卡密` })

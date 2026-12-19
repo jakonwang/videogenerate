@@ -34,7 +34,7 @@ export default function RedeemPage() {
       {message ? <Notice tone={message.tone}>{message.text}</Notice> : null}
       <AccountCard>
         <form onSubmit={submit} className="grid gap-4">
-          <label className="grid gap-2 text-sm font-medium">
+          <label className="vg-field text-[13px] font-medium text-[var(--km-body)]">
             兑换码
             <input
               value={code}
@@ -42,19 +42,19 @@ export default function RedeemPage() {
               placeholder="XXXX-XXXX-XXXX-XXXX"
               autoComplete="off"
               spellCheck={false}
-              className="h-12 rounded-xl border border-[var(--border-base)] bg-[var(--bg-input)] px-4 font-mono text-[16px] tracking-[0.08em] text-[var(--text-main)] outline-none focus:border-[var(--primary-border)] focus:shadow-[0_0_0_3px_var(--primary-soft)]"
+              className="vg-input h-10 font-mono text-[15px] tracking-[0.08em]"
               required
             />
           </label>
           <button
             type="submit"
             disabled={busy || !code.trim()}
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[var(--primary)] text-sm font-semibold text-white transition hover:bg-[var(--primary-hover)] disabled:opacity-50"
+            className="vg-btn vg-btn--primary vg-btn--lg w-fit"
           >
             {busy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : null} 兑换
           </button>
         </form>
-        <p className="mt-4 text-xs text-[var(--text-muted)]">兑换后时长叠加到当前会员上。每个兑换码只能使用一次。</p>
+        <p className="mt-4 text-xs text-[var(--km-muted)]">兑换后时长叠加到当前会员上。每个兑换码只能使用一次。</p>
       </AccountCard>
     </div>
   )

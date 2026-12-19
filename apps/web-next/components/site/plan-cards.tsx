@@ -60,10 +60,10 @@ export function PlanCards({ compact = false }: { compact?: boolean }) {
       .catch((err) => setError((err as Error).message))
   }, [])
 
-  if (error) return <p className="text-center text-sm text-[var(--text-muted)]">价格暂时加载不出来：{error}</p>
+  if (error) return <p className="text-center text-sm text-[var(--km-muted)]">价格暂时加载不出来：{error}</p>
   if (!plans) {
     return (
-      <div className="flex justify-center py-10 text-[var(--text-muted)]">
+      <div className="flex justify-center py-10 text-[var(--km-muted)]">
         <LoaderCircle className="h-5 w-5 animate-spin" />
       </div>
     )
@@ -80,42 +80,34 @@ export function PlanCards({ compact = false }: { compact?: boolean }) {
         return (
           <article
             key={plan.code}
-            className={cn(
-              'relative flex flex-col gap-5 rounded-2xl border p-6',
-              featured ? 'border-[var(--primary-border)] bg-[var(--bg-panel)] shadow-[0_24px_60px_rgba(20,184,166,0.18)]' : 'border-[var(--border-base)] bg-[var(--bg-panel)]',
-            )}
+            className="vg-card flex flex-col gap-5 p-6"
           >
-            {featured ? (
-              <span className="absolute -top-3 left-6 rounded-full bg-[var(--primary)] px-3 py-1 text-xs font-semibold text-white">最受欢迎</span>
-            ) : null}
             <div className="grid gap-1.5">
-              <h3 className="text-lg font-semibold">{plan.name}</h3>
-              {plan.description ? <p className="text-sm text-[var(--text-muted)]">{plan.description}</p> : null}
+              <h3 className="flex items-center gap-2 text-lg font-semibold">
+                {plan.name}
+                {featured ? <span className="vg-pill vg-pill--green">最受欢迎</span> : null}
+              </h3>
+              {plan.description ? <p className="text-sm text-[var(--km-muted)]">{plan.description}</p> : null}
             </div>
             <div className="flex items-baseline gap-1.5">
-              <span className="text-[40px] font-semibold leading-none tracking-[-0.03em] tabular-nums">{formatYuan(plan.amountFen)}</span>
-              <span className="text-sm text-[var(--text-muted)]">/ {plan.days === 0 ? '永久' : `${plan.days} 天`}</span>
+              <span className="text-[36px] font-semibold leading-none tracking-[-0.02em] tabular-nums">{formatYuan(plan.amountFen)}</span>
+              <span className="text-sm text-[var(--km-muted)]">/ {plan.days === 0 ? '永久' : `${plan.days} 天`}</span>
             </div>
-            {perDay(plan) ? <span className="-mt-3 text-xs text-[var(--text-muted)]">{perDay(plan)}</span> : null}
+            {perDay(plan) ? <span className="-mt-3 text-xs text-[var(--km-muted)]">{perDay(plan)}</span> : null}
             {!compact ? (
-              <ul className="grid gap-2.5 text-sm text-[var(--text-secondary)]">
+              <ul className="grid gap-2.5 text-sm text-[var(--km-body)]">
                 {[...featureList(plan.features), ...quotaList(plan), `可登录 ${describeDeviceAllowance(plan.maxDevices, mobileSlots)}`].map((item) => (
                   <li key={item} className="flex items-start gap-2">
-                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-[var(--success)]" /> {item}
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-[var(--km-success)]" /> {item}
                   </li>
                 ))}
               </ul>
             ) : (
-              <span className="text-sm text-[var(--text-secondary)]">{`可登录 ${describeDeviceAllowance(plan.maxDevices, mobileSlots)}`}</span>
+              <span className="text-sm text-[var(--km-body)]">{`可登录 ${describeDeviceAllowance(plan.maxDevices, mobileSlots)}`}</span>
             )}
             <Link
               href={href}
-              className={cn(
-                'mt-auto inline-flex h-11 items-center justify-center rounded-xl text-sm font-semibold transition',
-                featured
-                  ? 'bg-[var(--primary)] text-white hover:bg-[var(--primary-hover)]'
-                  : 'border border-[var(--border-strong)] text-[var(--text-main)] hover:border-[var(--primary-border)] hover:text-[var(--primary)]',
-              )}
+              className={cn('vg-btn vg-btn--lg mt-auto', featured && 'vg-btn--primary')}
             >
               立即购买
             </Link>

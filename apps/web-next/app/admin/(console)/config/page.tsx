@@ -7,6 +7,7 @@ import { CLOUD_FEATURES } from '@shared/cloud/types'
 import type { CloudConfigEntry } from '@shared/cloud/types'
 import { AdminError, AdminField, AdminLoading, AdminNotice, AdminPage, AdminPageHeader, AdminPanel, AdminTag, formatDateTime, textareaClass, useAdminData } from '@/components/admin/admin-ui'
 import { Button, Input, Switch } from '@/components/admin/controls'
+import { askConfirm } from '@/components/ui-confirm'
 import { adminClient } from '@/lib/admin-client'
 
 const FEATURE_LABELS: Record<string, string> = {
@@ -235,8 +236,9 @@ export default function AdminConfigPage() {
                       size="sm"
                       variant="ghost"
                       onClick={() =>
-                        window.confirm(`确定删除 ${entry.key}？`) &&
-                        void adminClient.admin.deleteConfig(entry.key).then(() => config.reload())
+                        void askConfirm({ title: '删除配置', body: `删除「${entry.key}」后，客户端会改用默认值。`, confirmText: '删除', danger: true }).then(
+                          (ok) => ok && adminClient.admin.deleteConfig(entry.key).then(() => config.reload()),
+                        )
                       }
                     >
                       删除
