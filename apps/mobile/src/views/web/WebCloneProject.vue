@@ -9,14 +9,17 @@ import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { LoaderCircle } from 'lucide-vue-next'
 import { SYNC_COLLECTIONS } from '@shared/cloud/sync'
+import PhoneBar from '@/components/PhoneBar.vue'
 import CloneStepBar from '@/components/web/CloneStepBar.vue'
 import DesktopPage from '@/components/web/DesktopPage.vue'
 import DesktopPickerHost from '@/components/web/DesktopPickerHost.vue'
+import { useInWebShell } from '@/lib/layout'
 import { useServerTargetFor } from '@/lib/desktopRelay'
 import { getRecord } from '@/lib/sync'
 import CloneProjectView from '@/views/CloneProjectView.vue'
 
 const route = useRoute()
+const inWebShell = useInWebShell()
 const kind = ref<'' | 'legacy' | 'engine'>('')
 const load = () => import('@desktop-views/CloneView.vue')
 useServerTargetFor('products', true)
@@ -32,6 +35,7 @@ onMounted(async () => {
   <div v-if="!kind" class="vg-empty"><LoaderCircle :size="20" class="vg-spin" /></div>
   <CloneProjectView v-else-if="kind === 'legacy'" />
   <template v-else>
+    <PhoneBar v-if="!inWebShell" title="复刻项目" back="/clone" />
     <CloneStepBar />
     <DesktopPage :load="load" />
     <DesktopPickerHost />

@@ -27,3 +27,14 @@ html[data-app-theme] body:not(.is-web-shell) #app .m-actions-row ~ :is(.m-page, 
 @media (max-width: 767px) {
   html[data-app-theme] body:not(.is-web-shell) #app .prod-home__entries { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* 直接用电脑端页面的几个手机页：标题和返回已经在顶栏（PhoneBar.vue），页面里不再重复 */
+body:not(.is-web-shell) .phone-bar ~ .ctl-page .ctl-head > :is(.ctl-head__icon, .ctl-head__text) { display: none !important; }
+body:not(.is-web-shell) .phone-bar ~ .ctl-page :is(.ctl-head__actions, .ctl-create, .ctl-create-btn) { flex: 1; width: 100%; }
+body:not(.is-web-shell) .phone-bar ~ .ctl-page .ctl-stat { grid-template: "label" "value" "helper" / minmax(0, 1fr); padding: 12px; }
+body:not(.is-web-shell) .phone-bar ~ .ctl-page .ctl-stat__label { font-size: 13px; }
+body:not(.is-web-shell) .phone-bar ~ .ctl-page .ctl-stat__icon { display: none !important; }
+body:not(.is-web-shell) .phone-bar ~ .cwf-shell :is(.cwf-back, .cwf-divider) { display: none; }
+body:not(.is-web-shell) .phone-bar ~ * > .vg-page-head > :is(.vg-page-head__icon, .vg-page-head__text) { display: none !important; }
+body:not(.is-web-shell) .phone-bar ~ * > .vg-page-head:not(:has(button)) { display: none !important; }
+body:not(.is-web-shell) .runtime-fab { bottom: calc(var(--m-safe-bottom) + 16px) !important; }

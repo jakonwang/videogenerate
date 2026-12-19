@@ -82,7 +82,7 @@ export const router = createRouter({
       ? { path: '/', ...byScreen(desktopPage(() => import('@desktop-views/HomeView.vue')), () => import('./views/HomeView.vue')) }
       : { path: '/', component: () => import('./views/HomeView.vue') },
     // Web: AI 店长页就是电脑端页面（window.api.contentHub.aiManager* 经电脑代办，电脑不在线时看云端摘要）
-    ...(isWeb ? [{ path: '/ai-manager', ...desktopPage(() => import('@desktop-views/AiManagerView.vue')), meta: { tabs: false } }] : []),
+    ...(isWeb ? [{ path: '/ai-manager', ...desktopPage(() => import('@desktop-views/AiManagerView.vue')), meta: { tabs: false, phoneTitle: 'AI 店长' } }] : []),
     { path: '/research', component: () => import('./views/ResearchView.vue') },
     { path: '/research/:id', component: () => import('./views/ResearchTaskView.vue'), meta: { tabs: false } },
     { path: '/create', component: () => import('./views/CreateView.vue') },
@@ -140,7 +140,7 @@ export const router = createRouter({
     desktopPages ? { path: '/review', ...desktopPage(() => import('@desktop-views/ReviewInboxView.vue')), meta: { tabs: false } } : { path: '/review', component: () => import('./views/ReviewView.vue'), meta: { tabs: false } },
     { path: '/insights', ...desktopPage(() => import('@desktop-views/InsightsView.vue')), meta: { tabs: false }, beforeEnter: () => (desktopPages ? true : '/business?tab=insights') },
     // 复刻（网页和手机 App 一样）：电脑端同一个复刻页面，在服务器复刻引擎上跑；以前旧版做的项目在 /clone/cloud，打开时自动用旧页面。
-    { path: '/clone', component: () => import('./views/web/WebClone.vue'), meta: { tabs: false } },
+    { path: '/clone', component: () => import('./views/web/WebClone.vue'), meta: { tabs: false, phoneTitle: '爆款视频复刻' } },
     { path: '/clone/cloud', component: () => import('./views/web/WebCloneList.vue').then((m) => m.default as Component), meta: { tabs: false } },
     { path: '/clone/:projectId', component: () => import('./views/web/WebCloneProject.vue').then((m) => m.default as Component), meta: { tabs: false } },
     { path: '/producer', component: () => import('./views/ProducerView.vue'), meta: { tabs: false } },
@@ -194,8 +194,8 @@ export const router = createRouter({
     { path: '/muse', component: desktopPages ? () => import('./views/web/WebMuseStudio.vue') : () => import('./views/MuseView.vue'), meta: { tabs: false } },
     { path: '/tasks', component: () => import('./views/TasksView.vue'), meta: { tabs: false } },
     desktopPages ? { path: '/membership', ...desktopPage(() => import('@desktop-views/BillingView.vue')), meta: { tabs: false } } : { path: '/membership', component: () => import('./views/MembershipView.vue'), meta: { tabs: false } },
-    { path: '/product-research', name: 'product-research', component: () => import('@desktop-views/ProductResearchView.vue').then((m) => m.default as Component), meta: { tabs: false } },
-    { path: '/product-research/:schemeId', name: 'product-research-detail', component: () => import('@desktop-views/ProductResearchDetailView.vue').then((m) => m.default as Component), meta: { tabs: false } },
+    { path: '/product-research', name: 'product-research', component: () => import('@desktop-views/ProductResearchView.vue').then((m) => m.default as Component), meta: { tabs: false, phoneTitle: '选品中心' } },
+    { path: '/product-research/:schemeId', name: 'product-research-detail', component: () => import('@desktop-views/ProductResearchDetailView.vue').then((m) => m.default as Component), meta: { tabs: false, phoneTitle: '选品方案' } },
     // Web: the desktop 批量混剪 pages through the computer when it is online (the web pages when it is not).
     { path: '/production', ...productionPage(() => import('@desktop-views/ProductionHomeView.vue'), () => import('./views/production/ProductionHome.vue')), meta: { tabs: false } },
     ...(desktopPages
@@ -204,7 +204,7 @@ export const router = createRouter({
           { path: '/production/tasks/:taskId', ...productionPage(() => import('@desktop-views/TaskDetailView.vue'), () => import('./views/production/ProductionTasks.vue')), meta: { tabs: false } },
         ]
       : []),
-    { path: '/production/mix/insights', component: () => import('./views/production/ProductionMixInsights.vue').then((m) => m.default as Component), meta: { tabs: false } },
+    { path: '/production/mix/insights', component: () => import('./views/production/ProductionMixInsights.vue').then((m) => m.default as Component), meta: { tabs: false, phoneTitle: '混剪数据洞察' } },
     { path: '/shops', component: () => import('./views/web/WebShops.vue').then((m) => m.default as Component), meta: { tabs: false }, beforeEnter: () => (desktopPages ? true : '/business?tab=shops') },
     { path: '/shops/:shopKey', component: () => import('./views/web/WebShops.vue').then((m) => m.default as Component), props: { detail: true }, meta: { tabs: false }, beforeEnter: () => (desktopPages ? true : '/business?tab=shops') },
     { path: '/sales', component: () => import('./views/web/WebSales.vue').then((m) => m.default as Component), meta: { tabs: false }, beforeEnter: () => (desktopPages ? true : '/business?tab=shops') },
