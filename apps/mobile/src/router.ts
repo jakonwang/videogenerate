@@ -1,4 +1,4 @@
-import { defineAsyncComponent, h, type Component } from 'vue'
+import { defineAsyncComponent, defineComponent, h, type Component } from 'vue'
 import { isWideScreen } from './lib/layout'
 import { isWeb } from './lib/platform'
 import { createRouter, createWebHashHistory, type LocationQueryRaw } from 'vue-router'
@@ -17,7 +17,8 @@ const desktopPage = (load: () => Promise<{ default: Component }>, api?: () => Pr
 const byScreen = (desktop: ReturnType<typeof desktopPage>, phone: () => Promise<{ default: Component }>) => {
   const Desktop = defineAsyncComponent(desktop.component)
   const Phone = defineAsyncComponent(phone)
-  return { component: () => (isWideScreen.value ? h(Desktop, desktop.props) : h(Phone)) }
+  // 必须是组件对象：普通函数会被 vue-router 当成懒加载函数，正式打包后页面空白（开发环境看不出来）
+  return { component: defineComponent({ setup: () => () => (isWideScreen.value ? h(Desktop, desktop.props) : h(Phone)) }) }
 }
 
 /**
