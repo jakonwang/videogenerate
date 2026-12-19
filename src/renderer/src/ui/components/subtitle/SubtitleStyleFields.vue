@@ -24,6 +24,9 @@ const style = computed(() => props.modelValue)
 const presets = computed(() => subtitlePresets(tr))
 const fontListId = `stsf-fonts-${Math.random().toString(36).slice(2, 8)}`
 
+/** 像在 TikTok 里直接打的字（小字），其它模板是大标题 */
+const isTyped = (id: SubtitlePresetId) => id === 'tiktok-native' || id === 'tiktok-serif'
+
 function set<K extends keyof SubtitleCaptionStyle>(key: K, value: SubtitleCaptionStyle[K]) {
   emit('update:modelValue', { ...style.value, [key]: value })
 }
@@ -72,13 +75,12 @@ function hexOf(color: string | undefined) {
           class="stsf__sample"
           :style="{
             color: preset.style.fontColor,
-            WebkitTextStroke: `${Math.min(3, (preset.style.strokeWidth || 0) / 2)}px ${preset.style.strokeColor}`,
+            WebkitTextStroke: `${Math.min(3, (preset.style.strokeWidth || 0) / (isTyped(preset.id) ? 3 : 2))}px ${preset.style.strokeColor}`,
             fontFamily: `'${preset.style.fontName}', sans-serif`,
             fontWeight: preset.style.fontWeight ?? 900,
-            fontSize: preset.id === 'tiktok-native' ? '13px' : undefined,
-            textShadow: preset.id === 'tiktok-native' ? '0 2px 6px rgba(0,0,0,.8)' : undefined,
+            fontSize: isTyped(preset.id) ? '16px' : undefined,
           }"
-        >{{ preset.id === 'tiktok-native' ? 'Sáng lấp lánh ✨' : ut('k_81130cc66e4b') }}</span>
+        >{{ isTyped(preset.id) ? 'Xinh mà rẻ ✨' : ut('k_81130cc66e4b') }}</span>
         <strong>{{ preset.name }}</strong>
       </button>
     </div>

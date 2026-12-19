@@ -34,7 +34,7 @@ function AdminLoginForm() {
   }
 
   return (
-    <form onSubmit={submit} className="vg-card grid w-full max-w-[380px] gap-4 !p-6 shadow-[var(--theme-shadow-dialog)]">
+    <form onSubmit={submit} className="vg-card grid w-full max-w-[380px] gap-4 !p-6 shadow-[var(--km-shadow)]">
       <div className="flex items-center gap-3">
         <span className="vg-page-head__icon">
           <ShieldCheck size={20} />
@@ -60,8 +60,8 @@ function AdminLoginForm() {
 
 export default function AdminLoginPage() {
   return (
-    <div className="flex min-h-screen flex-col bg-[var(--theme-root)]">
-      <header className="flex h-12 items-center gap-2.5 border-b border-[var(--theme-border)] px-4">
+    <div className="flex min-h-screen flex-col bg-[var(--km-canvas)]">
+      <header className="flex h-12 items-center gap-2.5 border-b border-[var(--km-border)] px-4">
         {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/brand-logo.png" alt="" className="admin-brand__mark" draggable={false} />
         <span className="admin-brand__name">KLIPMILL</span>

@@ -146,7 +146,9 @@ function pickPrimaryBundledFontPath(dir: string): string | null {
     const names = readdirSync(dir).filter(isFontFileName)
     const sc = names.find((n) => /notosanssc/i.test(n))
     if (sc) return join(dir, sc)
-    return names[0] ? join(dir, names[0]) : null
+    // 标题字体只有拉丁字母，不能当默认字体（服务器上只带了这两款，默认走系统的 Noto CJK）
+    const first = names.find((n) => !Object.values(TITLE_FONT_FILES).some((item) => item.file.test(n)))
+    return first ? join(dir, first) : null
   } catch {
     return null
   }
@@ -308,8 +310,18 @@ function findBundledOrUserFontPathByFamilyName(fontName: string): { path: string
   return null
 }
 
+const TITLE_FONT_FILES: Record<string, { family: string; file: RegExp }> = {
+  'tiktok sans': { family: 'TikTok Sans', file: /^TikTokSans-SemiBold\.ttf$/i },
+  'source serif 4': { family: 'Source Serif 4', file: /^SourceSerif4-SemiBold\.ttf$/i },
+}
+
 export function resolveSubtitleRenderFont(fontName: string): { path: string | null; family: string } {
   const normalized = String(fontName || '').trim().toLowerCase()
+  // 标题字幕专用的两款（随软件带），固定用自带的那份，和页面预览同一份字形
+  const title = TITLE_FONT_FILES[normalized]
+  const titlePath = title ? findBundledFontPathByPatterns([title.file]) : null
+  if (title && titlePath) return { family: title.family, path: titlePath }
+
   const mapped =
     normalized === 'noto sans sc'
       ? {

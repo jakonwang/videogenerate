@@ -82,7 +82,7 @@ function NoOutput({ item }: { item: AdminGeneration }) {
   return (
     <div className="ud-thumb ud-thumb--empty flex-col gap-1">
       <Icon size={20} />
-      <span className="text-[11px]">{text}</span>
+      <span className="text-[12px]">{text}</span>
     </div>
   )
 }
@@ -184,7 +184,7 @@ function GenerationDialog({ item, linkOf, showAccount, onClose }: { item: AdminG
   const main = item.outputFileId ? { userId: item.userId, fileId: item.outputFileId, mime: item.outputMime || cover?.mime || '' } : cover
   const rows: Array<[string, React.ReactNode]> = [
     ['来源', sourceLabel(item)],
-    ['账号', <Link key="a" href={`/admin/users/${item.userId}?tab=data`} className="text-[var(--theme-accent)] hover:underline">{item.account}</Link>],
+    ['账号', <Link key="a" href={`/admin/users/${item.userId}?tab=data`} className="text-[var(--km-brand)] hover:underline">{item.account}</Link>],
     ['时间', formatDateTime(item.createdAt)],
     ['模型', item.model ? `${item.model}${item.platform ? ` · ${item.platform}` : ''}` : '—'],
     ['记录号', <span key="id" className="admin-mono">{item.id}</span>],
@@ -205,11 +205,11 @@ function GenerationDialog({ item, linkOf, showAccount, onClose }: { item: AdminG
         </header>
         <div className="vg-dialog__body">
           {main ? <MediaPreview url={linkOf(main)} mime={main.mime} /> : <div className="ud-preview ud-thumb--empty">{item.status === 'failed' ? '生成失败，没有产出' : '没有可预览的文件'}</div>}
-          {item.thumbFileId && !item.outputFileId ? <p className="text-[12px] text-[var(--theme-text-muted)]">电脑端生成的原图 / 原视频在用户电脑上，这里是服务器截的缩略图。</p> : null}
+          {item.thumbFileId && !item.outputFileId ? <p className="text-[12px] text-[var(--km-muted)]">电脑端生成的原图 / 原视频在用户电脑上，这里是服务器截的缩略图。</p> : null}
           {item.error ? <div className="ud-error">{item.error}</div> : null}
           {item.prompt ? (
             <div>
-              <div className="mb-1 text-[12px] font-semibold text-[var(--theme-text-muted)]">提示词</div>
+              <div className="mb-1 text-[12px] font-semibold text-[var(--km-muted)]">提示词</div>
               <pre className="ud-pre">{item.prompt}</pre>
             </div>
           ) : null}
@@ -224,7 +224,7 @@ function GenerationDialog({ item, linkOf, showAccount, onClose }: { item: AdminG
               ))}
           </dl>
           {item.outputUrl ? (
-            <a href={item.outputUrl} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 text-[13px] text-[var(--theme-accent)] hover:underline">
+            <a href={item.outputUrl} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 text-[13px] text-[var(--km-brand)] hover:underline">
               <ExternalLink size={14} /> 平台原始链接（可能已过期）
             </a>
           ) : null}

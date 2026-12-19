@@ -200,7 +200,7 @@ export default function AdminRedeemCodesPage() {
           </div>
         </form>
         {generated ? (
-          <div className="mt-4 grid gap-2 border-t border-[var(--theme-divider)] pt-4">
+          <div className="mt-4 grid gap-2 border-t border-[var(--km-line)] pt-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="vg-muted text-[12px]">
                 批次 <span className="admin-mono">{generated.batchId}</span> · 共 {generated.codes.length} 个
@@ -291,15 +291,15 @@ export default function AdminRedeemCodesPage() {
                         </AdminTag>
                       )}
                     </td>
-                    <td className="text-[var(--theme-text-secondary)]">
+                    <td className="text-[var(--km-body)]">
                       {[c.channel, c.note].filter(Boolean).join(' · ') || '—'}
                       <button type="button" className="vg-link ml-2 text-[12px]" onClick={() => setQuery({ keyword: '', status: '', batchId: c.batchId, page: 1 })}>
                         同批次
                       </button>
                     </td>
-                    <td className="whitespace-nowrap text-[var(--theme-text-muted)]">{c.expiresAt ? formatDateTime(c.expiresAt) : '不限'}</td>
-                    <td className="whitespace-nowrap text-[var(--theme-text-muted)]">{formatDateTime(c.createdAt)}</td>
-                    <td className="whitespace-nowrap text-[var(--theme-text-muted)]">{formatDateTime(c.usedAt)}</td>
+                    <td className="whitespace-nowrap text-[var(--km-muted)]">{c.expiresAt ? formatDateTime(c.expiresAt) : '不限'}</td>
+                    <td className="whitespace-nowrap text-[var(--km-muted)]">{formatDateTime(c.createdAt)}</td>
+                    <td className="whitespace-nowrap text-[var(--km-muted)]">{formatDateTime(c.usedAt)}</td>
                     <td className="num">
                       {c.status === 'unused' ? (
                         <Button size="sm" variant="ghost" onClick={() => void toggle(c.code, 'disabled')}>

@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { WifiOff, Bot, CheckCheck, ChevronRight, Crosshair, LayoutGrid, ListChecks, Loader2, Package, Pause, Play, Settings2, Sparkles, Target, Users, Workflow } from 'lucide-vue-next'
+import { WifiOff, Bot, AlertCircle, Check, CheckCheck, ChevronRight, Crosshair, LayoutGrid, ListChecks, Loader2, Package, Pause, Play, Settings2, Sparkles, Target, Users, Workflow } from 'lucide-vue-next'
 import { useAiManager } from './ai-manager/useAiManager'
 import './ai-manager/aim.css'
 import ProposalCard from './ai-manager/ProposalCard.vue'
@@ -25,7 +25,7 @@ const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const manager = useAiManager()
-const { state, busy, error, pendingOnly, run, approveAll, save } = manager
+const { state, busy, error, saved, pendingOnly, run, approveAll, save } = manager
 
 type Tab = 'overview' | 'approvals' | 'products' | 'creatives' | 'creators' | 'outcomes' | 'log' | 'goals' | 'settings'
 const TABS: Array<{ key: Tab; icon: unknown }> = [
@@ -143,6 +143,11 @@ const dateTime = (at?: number) => (at ? new Date(at).toLocaleString([], { month:
       <ManagerSettings v-else :manager="manager" />
     </template>
     <div v-else-if="!error" class="vg-muted aim__wait"><Loader2 :size="14" class="vg-spin" /> {{ t('aiManager.loading') }}</div>
+    <Teleport to="body">
+      <Transition name="vg-toast">
+        <div v-if="saved" class="vg-scope vg-toast" :class="saved.ok ? 'vg-toast--success' : 'vg-toast--error'" role="status" data-testid="ai-manager-saved"><component :is="saved.ok ? Check : AlertCircle" :size="15" /> {{ saved.ok ? t('aiManager.settings.saved') : t('aiManager.settings.saveFailed', { reason: saved.text }) }}</div>
+      </Transition>
+    </Teleport>
   </main>
 </template>
 

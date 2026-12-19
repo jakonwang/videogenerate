@@ -63,7 +63,7 @@ export default function AdminAuditPage() {
                 const action = ACTION_LABELS[log.action] ?? { label: log.action, tone: 'idle' as const }
                 return (
                   <tr key={log.id}>
-                    <td className="whitespace-nowrap text-[var(--theme-text-muted)]">{formatDateTime(log.createdAt)}</td>
+                    <td className="whitespace-nowrap text-[var(--km-muted)]">{formatDateTime(log.createdAt)}</td>
                     <td>{log.actorAccount || <span className="vg-muted">系统</span>}</td>
                     <td>
                       <AdminTag tone={action.tone}>{action.label}</AdminTag>
@@ -71,10 +71,10 @@ export default function AdminAuditPage() {
                     <td className="admin-mono max-w-[200px] truncate" title={log.target}>
                       {log.target}
                     </td>
-                    <td className="admin-mono max-w-[360px] truncate text-[var(--theme-text-muted)]" title={JSON.stringify(log.detail)}>
+                    <td className="admin-mono max-w-[360px] truncate text-[var(--km-muted)]" title={JSON.stringify(log.detail)}>
                       {log.detail === null ? '—' : JSON.stringify(log.detail)}
                     </td>
-                    <td className="admin-mono text-[var(--theme-text-muted)]">{log.ip || '—'}</td>
+                    <td className="admin-mono text-[var(--km-muted)]">{log.ip || '—'}</td>
                   </tr>
                 )
               })}

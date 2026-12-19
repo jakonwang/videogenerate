@@ -45,6 +45,8 @@ automation/hermes-agent/*.local.json
 # 可选：不提交大体积字体时忽略（保留 resources/fonts/README.md）
 resources/fonts/*.otf
 resources/fonts/*.ttf
+!resources/fonts/TikTokSans-SemiBold.ttf
+!resources/fonts/SourceSerif4-SemiBold.ttf
 resources/fonts/*.woff2
 resources/fonts/.videogenerate-fonts-ready
 out/main/resources/fonts/

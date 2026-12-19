@@ -216,6 +216,8 @@
     "profitHint": "When set, profit leads: the manager works out the daily target from profit. Based on the costs in GMV MAX."
   },
   "settings": {
+    "saved": "Saved",
+    "saveFailed": "Not saved: {reason}",
     "areas": "What the manager may handle",
     "areaDesc": {
       "content": "Variants of winners and fresh creatives for tired ones. Finished videos go to the review inbox first",

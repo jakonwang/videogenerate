@@ -104,14 +104,14 @@ export default function AdminOrdersPage() {
                   </td>
                   <td>{o.planName}</td>
                   <td className="num font-semibold">{formatFen(o.amountFen)}</td>
-                  <td className="text-[var(--theme-text-secondary)]">{channelLabel(o.channel)}</td>
+                  <td className="text-[var(--km-body)]">{channelLabel(o.channel)}</td>
                   <td>
                     <OrderStatusTag status={o.status} />
                   </td>
-                  <td className="admin-mono max-w-[180px] truncate text-[var(--theme-text-muted)]" title={o.transactionId ?? ''}>
+                  <td className="admin-mono max-w-[180px] truncate text-[var(--km-muted)]" title={o.transactionId ?? ''}>
                     {o.transactionId || '—'}
                   </td>
-                  <td className="whitespace-nowrap text-[var(--theme-text-muted)]">{formatDateTime(o.paidAt ?? o.createdAt)}</td>
+                  <td className="whitespace-nowrap text-[var(--km-muted)]">{formatDateTime(o.paidAt ?? o.createdAt)}</td>
                   <td className="num">
                     {o.status === 'paid' ? (
                       <Button size="sm" variant="ghost" onClick={() => void refund(o.orderNo)}>

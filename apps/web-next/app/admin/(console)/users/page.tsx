@@ -173,7 +173,7 @@ export default function AdminUsersPage() {
                       </span>
                     </div>
                   </td>
-                  <td className="text-[var(--theme-text-secondary)]">{roleLabel(u.role)}</td>
+                  <td className="text-[var(--km-body)]">{roleLabel(u.role)}</td>
                   <td>{membershipTag(u)}</td>
                   <td>
                     {u.status === 'active' ? (
@@ -186,8 +186,8 @@ export default function AdminUsersPage() {
                       </AdminTag>
                     )}
                   </td>
-                  <td className="whitespace-nowrap text-[var(--theme-text-muted)]">{formatDateTime(u.createdAt)}</td>
-                  <td className="whitespace-nowrap text-[var(--theme-text-muted)]">{formatDateTime(u.lastLoginAt)}</td>
+                  <td className="whitespace-nowrap text-[var(--km-muted)]">{formatDateTime(u.createdAt)}</td>
+                  <td className="whitespace-nowrap text-[var(--km-muted)]">{formatDateTime(u.lastLoginAt)}</td>
                 </tr>
               ))}
             </AdminTable>

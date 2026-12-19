@@ -8,3 +8,19 @@
   font-display: swap;
   unicode-range: U+0000-024F, U+0259, U+0300-036F, U+1E00-1EFF, U+2000-206F, U+20A0-20CF, U+2100-218F, U+2190-21FF;
 }
+/* 视频标题字幕用：TikTok Sans（TikTok App 里打字的默认字体）和 Source Serif 4（衬线款），都是半粗体单一粗细，OFL 开源。
+ * 成片渲染用 resources/fonts 里同一份字形，保证预览和成片一致 */
+@font-face {
+  font-family: 'TikTok Sans';
+  src: url('../../../../src/renderer/src/assets/fonts/TikTokSans-SemiBold.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Source Serif 4';
+  src: url('../../../../src/renderer/src/assets/fonts/SourceSerif4-SemiBold.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}

@@ -21,7 +21,7 @@ export function UserDataPanel({ userId }: { userId: string }) {
 
   return (
     <div className="grid gap-4">
-      <p className="text-[12px] text-[var(--theme-text-muted)]">只读查看，不能修改用户数据；每次查看都会记进操作日志。电脑端只保存在本机、没同步到云端的内容这里看不到。</p>
+      <p className="text-[12px] text-[var(--km-muted)]">只读查看，不能修改用户数据；每次查看都会记进操作日志。电脑端只保存在本机、没同步到云端的内容这里看不到。</p>
       {summary.error ? <AdminError message={summary.error} onRetry={() => void summary.reload()} /> : null}
       {s ? (
         <section className="vg-stats">
@@ -198,7 +198,7 @@ function RecordRow({ userId, record, linkOf, open, onToggle }: { userId: string;
           </span>
         ) : null}
         {record.deleted ? <AdminTag tone="danger">已删除</AdminTag> : null}
-        <span className="whitespace-nowrap text-[12px] text-[var(--theme-text-muted)]">{formatDateTime(record.updatedAt)}</span>
+        <span className="whitespace-nowrap text-[12px] text-[var(--km-muted)]">{formatDateTime(record.updatedAt)}</span>
       </button>
       {open ? (
         <div className="ud-row__body">
@@ -212,7 +212,7 @@ function RecordRow({ userId, record, linkOf, open, onToggle }: { userId: string;
             </div>
           ) : null}
           <pre className="ud-pre">{record.deleted ? '（已删除，内容已清空）' : JSON.stringify(record.data, null, 2)}</pre>
-          <span className="admin-mono text-[11px] text-[var(--theme-text-muted)]">id: {record.id}</span>
+          <span className="admin-mono text-[12px] text-[var(--km-muted)]">id: {record.id}</span>
         </div>
       ) : null}
     </div>
@@ -280,7 +280,7 @@ function FilePreviewDialog({ url, file, onClose }: { url: string | undefined; fi
       <section className="vg-dialog vg-dialog--wide" role="dialog" aria-modal="true" aria-label="文件预览" onClick={(e) => e.stopPropagation()}>
         <div className="vg-dialog__body">
           <MediaPreview url={url} mime={file.mime} />
-          <span className="admin-mono text-[11px] text-[var(--theme-text-muted)]">{file.fileId}</span>
+          <span className="admin-mono text-[12px] text-[var(--km-muted)]">{file.fileId}</span>
         </div>
       </section>
     </div>

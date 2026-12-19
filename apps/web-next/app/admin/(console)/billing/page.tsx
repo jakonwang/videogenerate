@@ -217,7 +217,7 @@ export default function AdminBillingPage() {
           </div>
         ) : null}
         {form ? (
-          <form onSubmit={saveModel} className="grid gap-3 border-b border-[var(--theme-divider)] p-4">
+          <form onSubmit={saveModel} className="grid gap-3 border-b border-[var(--km-line)] p-4">
             <div className="grid grid-cols-[repeat(auto-fit,minmax(170px,1fr))] items-start gap-3">
               <AdminField label="类型">
                 <select className={selectClass} value={form.capability} onChange={(e) => setForm({ ...form, capability: e.target.value as BillingCapability })}>

@@ -35,8 +35,8 @@ export function RevenueChart({ data }: { data: Point[] }) {
           const y = pad.top + plotH - (t / top) * plotH
           return (
             <g key={t}>
-              <line x1={pad.left} x2={width - pad.right} y1={y} y2={y} stroke="var(--theme-divider)" strokeWidth={1} strokeDasharray={t === 0 ? undefined : '3 4'} />
-              <text x={pad.left - 8} y={y + 4} textAnchor="end" fontSize={10} fill="var(--theme-text-muted)">
+              <line x1={pad.left} x2={width - pad.right} y1={y} y2={y} stroke="var(--km-line)" strokeWidth={1} strokeDasharray={t === 0 ? undefined : '3 4'} />
+              <text x={pad.left - 8} y={y + 4} textAnchor="end" fontSize={10} fill="var(--km-muted)">
                 {t === 0 ? '0' : `¥${t / 100 >= 1000 ? `${(t / 100000).toFixed(1)}k` : Math.round(t / 100)}`}
               </text>
             </g>
@@ -52,17 +52,17 @@ export function RevenueChart({ data }: { data: Point[] }) {
           return (
             <g key={d.date}>
               {/* 命中区域比柱子大，方便悬停 */}
-              <rect x={pad.left + i * slot} y={pad.top} width={slot} height={plotH} fill={isActive ? 'var(--theme-panel-soft)' : 'transparent'} onMouseEnter={() => setHover(i)} />
+              <rect x={pad.left + i * slot} y={pad.top} width={slot} height={plotH} fill={isActive ? 'var(--km-raised)' : 'transparent'} onMouseEnter={() => setHover(i)} />
               {h > 0 ? (
                 <path
                   d={`M${x},${y + h} L${x},${y + r} Q${x},${y} ${x + r},${y} L${x + barW - r},${y} Q${x + barW},${y} ${x + barW},${y + r} L${x + barW},${y + h} Z`}
-                  fill="var(--theme-accent)"
+                  fill="var(--km-brand)"
                   opacity={hover === null || isActive ? 1 : 0.45}
                   pointerEvents="none"
                 />
               ) : null}
               {i % 2 === (data.length - 1) % 2 ? (
-                <text x={x + barW / 2} y={height - 6} textAnchor="middle" fontSize={10} fill={isToday ? 'var(--theme-text)' : 'var(--theme-text-muted)'} pointerEvents="none">
+                <text x={x + barW / 2} y={height - 6} textAnchor="middle" fontSize={10} fill={isToday ? 'var(--km-text)' : 'var(--km-muted)'} pointerEvents="none">
                   {isToday ? '今天' : d.date}
                 </text>
               ) : null}
@@ -72,11 +72,11 @@ export function RevenueChart({ data }: { data: Point[] }) {
       </svg>
       {active && hover !== null ? (
         <div
-          className="pointer-events-none absolute z-10 rounded-lg border border-[var(--theme-border-control)] bg-[var(--theme-panel)] px-3 py-2 text-[12px] shadow-[var(--theme-shadow-float)]"
+          className="pointer-events-none absolute z-10 rounded-lg border border-[var(--km-control)] bg-[var(--km-panel)] px-3 py-2 text-[12px] shadow-[var(--km-shadow)]"
           style={{ left: `${((pad.left + hover * slot + slot / 2) / width) * 100}%`, top: 36, transform: 'translateX(-50%)' }}
         >
           <div className="vg-muted">{hover === data.length - 1 ? '今天' : active.date}</div>
-          <div className="font-bold tabular-nums text-[var(--theme-text)]">{formatFen(active.fen)}</div>
+          <div className="font-bold tabular-nums text-[var(--km-text)]">{formatFen(active.fen)}</div>
           <div className="vg-muted">{active.count} 笔订单</div>
         </div>
       ) : null}

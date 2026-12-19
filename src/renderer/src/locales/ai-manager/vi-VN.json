@@ -216,6 +216,8 @@
     "profitHint": "Khi điền, lợi nhuận là chính: quản lý suy ra mục tiêu mỗi ngày từ lợi nhuận. Theo giá vốn nhập trong GMV MAX."
   },
   "settings": {
+    "saved": "Đã lưu",
+    "saveFailed": "Chưa lưu được: {reason}",
     "areas": "Quản lý được lo những việc gì",
     "areaDesc": {
       "content": "Làm biến thể theo video bán chạy, bổ sung video đang xuống; video xong vào hộp duyệt trước",

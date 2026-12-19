@@ -146,14 +146,14 @@ export default function AdminJustonePage() {
         {stats.data?.byDay.length ? (
           <div className="flex h-28 items-end gap-1 px-4 pb-3 pt-2">
             {stats.data.byDay.map((d) => (
-              <div key={d.day} className="flex-1 rounded-t bg-[var(--theme-accent)] opacity-80" style={{ height: `${Math.max(3, (d.fen / maxDay) * 100)}%` }} title={`${d.day} · ${justoneYuan(d.fen)} · ${d.calls} 次（缓存 ${d.cached}）`} />
+              <div key={d.day} className="flex-1 rounded-t bg-[var(--km-brand)] opacity-80" style={{ height: `${Math.max(3, (d.fen / maxDay) * 100)}%` }} title={`${d.day} · ${justoneYuan(d.fen)} · ${d.calls} 次（缓存 ${d.cached}）`} />
             ))}
           </div>
         ) : null}
         <AdminTable head={['接口', { label: '花费', align: 'right' }, { label: '调用', align: 'right' }, { label: '缓存命中', align: 'right' }, { label: '失败', align: 'right' }]} empty={!stats.data?.byEndpoint.length} emptyText="还没有调用">
           {stats.data?.byEndpoint.map((row) => (
             <tr key={row.path}>
-              <td>{row.label}<div className="admin-mono text-[11px] text-[var(--theme-text-muted)]">{row.path}</div></td>
+              <td>{row.label}<div className="admin-mono text-[12px] text-[var(--km-muted)]">{row.path}</div></td>
               <td className="num">{justoneYuan(row.fen)}</td>
               <td className="num">{row.calls}</td>
               <td className="num">{row.cached}</td>

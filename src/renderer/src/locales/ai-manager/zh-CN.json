@@ -216,6 +216,8 @@
     "profitHint": "填了就以利润为主：店长按利润倒推每天要做到多少。按 GMV MAX 里填的成本算。"
   },
   "settings": {
+    "saved": "已保存",
+    "saveFailed": "没保存上：{reason}",
     "areas": "店长可以管哪些事",
     "areaDesc": {
       "content": "照爆款出变体、补疲劳素材，成片先进审核收件箱",

@@ -69,6 +69,16 @@ const MP4_AUDIO_COPY_CODECS = new Set(['aac', 'alac', 'mp3', 'ac3', 'eac3'])
 const EMOJI_IMAGE_BOX_RATIO = 1.12
 const EMOJI_BASELINE_SHIFT_RATIO = 0.86
 const fontkit = fontkitModule as unknown as { openSync: (path: string) => any }
+const openedFonts = new Map<string, any>()
+/** 打开一次就留着；.ttc 是几款字体的合集，取简体中文那款（服务器用的是 NotoSansCJK-Regular.ttc） */
+function openFont(path: string) {
+  const known = openedFonts.get(path)
+  if (known) return known
+  const file = fontkit.openSync(path)
+  const font = Array.isArray(file?.fonts) ? file.fonts.find((item: any) => /(^|[^a-z])SC([^a-z]|$)/.test(String(item.postscriptName || ''))) ?? file.fonts[0] : file
+  openedFonts.set(path, font)
+  return font
+}
 const runtimeRequire = createRequire(import.meta.url)
 const overlayGenerationLocks = new Map<string, Promise<string>>()
 
@@ -80,8 +90,8 @@ function shortPreviewKey(sourceItem: Pick<BatchSubtitleSourceItem, 'id' | 'sourc
 function createOverlayCacheKey(selectedTitle: string, styleConfig: BatchSubtitleStyleConfig) {
   const payload = JSON.stringify({
     // Bump when the overlay layout changes so old cached overlays are not reused (2: titles wrap to the box width;
-    // 3: shared layout with the page preview, shrinks the text to fit maxLines).
-    layoutVersion: 4,
+    // 3: shared layout with the page preview, shrinks the text to fit maxLines; 5: missing glyphs fall back to Noto Sans SC).
+    layoutVersion: 5,
     selectedTitle: String(selectedTitle || '').trim(),
     styleConfig: {
       fontName: styleConfig.fontName,
@@ -232,11 +242,37 @@ async function readCachedEmojiDataUri(emoji: string) {
   }
 }
 
+/** 主字体缺的字（比如 TikTok Sans 没有中文、泰文）换思源黑体画，不然会画成方块 */
+function splitByFontCoverage(text: string, fontPath: string | null): Array<{ text: string; fontPath: string | null; fallback: boolean }> {
+  if (!text || !fontPath) return text ? [{ text, fontPath, fallback: false }] : []
+  const fallbackPath = resolveSubtitleRenderFont('Noto Sans SC').path
+  if (!fallbackPath || fallbackPath === fontPath) return [{ text, fontPath, fallback: false }]
+  try {
+    const font = openFont(fontPath)
+    const pieces: Array<{ text: string; fontPath: string | null; fallback: boolean }> = []
+    for (const char of Array.from(text)) {
+      const last = pieces[pieces.length - 1]
+      // 空格、组合声调跟着前面的字走，不单独换字体
+      const follows = last && /^[\s\p{M}]$/u.test(char)
+      const fallback = follows ? last.fallback : !font.hasGlyphForCodePoint(char.codePointAt(0))
+      if (last && last.fallback === fallback) last.text += char
+      else pieces.push({ text: char, fontPath: fallback ? fallbackPath : fontPath, fallback })
+    }
+    return pieces
+  } catch {
+    return [{ text, fontPath, fallback: false }]
+  }
+}
+
 function measureTextWidth(text: string, fontPath: string | null, fontSize: number) {
+  return splitByFontCoverage(text, fontPath).reduce((sum, piece) => sum + measurePieceWidth(piece.text, piece.fontPath, fontSize), 0)
+}
+
+function measurePieceWidth(text: string, fontPath: string | null, fontSize: number) {
   if (!text) return 0
   if (!fontPath) return Math.round(text.length * fontSize)
   try {
-    const font = fontkit.openSync(fontPath)
+    const font = openFont(fontPath)
     const layout = font.layout(text)
     const advanceWidth = layout.glyphs.reduce((sum: number, glyph: any, index: number) => {
       const xAdvance = Number(layout.positions[index]?.xAdvance ?? glyph.advanceWidth ?? 0)
@@ -268,7 +304,7 @@ function buildFontPathNodes(input: {
 }): { shadow: string; outline: string; fill: string } | null {
   if (!input.text || !input.fontPath) return null
   try {
-    const font = fontkit.openSync(input.fontPath)
+    const font = openFont(input.fontPath)
     const layout = font.layout(input.text)
     const unitsPerEm = Number(font.unitsPerEm || 1000)
     const scale = input.fontSize / Math.max(1, unitsPerEm)
@@ -491,11 +527,15 @@ async function buildSubtitleOverlaySvg(
           cursorX += run.width
           continue
         }
-        const pathNodes = buildFontPathNodes({
-          text: run.text,
-          fontPath: resolvedTextFont.path,
+        let pieceX = cursorX
+        const pieces = splitByFontCoverage(run.text, resolvedTextFont.path).map((piece) => {
+          const at = pieceX
+          pieceX += measurePieceWidth(piece.text, piece.fontPath, fontSize)
+          return buildFontPathNodes({
+          text: piece.text,
+          fontPath: piece.fontPath,
           fontSize,
-          x: cursorX,
+          x: at,
           baselineY,
           fill: scene.fontColor,
           stroke: scene.strokeColor,
@@ -503,11 +543,14 @@ async function buildSubtitleOverlaySvg(
           shadowColor: scene.shadowColor,
           shadowOffset,
           boldPx: scene.boldPx,
+          })
         })
-        if (pathNodes) {
-          shadowLayer.push(pathNodes.shadow)
-          outlineLayer.push(pathNodes.outline)
-          fillLayer.push(pathNodes.fill)
+        if (pieces.length && pieces.every(Boolean)) {
+          for (const nodes of pieces) {
+            shadowLayer.push(nodes!.shadow)
+            outlineLayer.push(nodes!.outline)
+            fillLayer.push(nodes!.fill)
+          }
           cursorX += run.width
           continue
         }

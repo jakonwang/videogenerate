@@ -15,6 +15,12 @@ export function useAiManager() {
   let timer: number | undefined
   let unsubscribe: (() => void) | undefined
 
+  /** 保存设置的结果：页面底部提示一下（设置页很长，顶上的报错看不到） */
+  const saved = ref<{ ok: boolean; text: string } | null>(null)
+  let savedTimer: number | undefined
+  /** 界面里的设置是响应式对象，直接传给后台会报「An object could not be cloned」；清空的项要传 null，不然会被当成没改 */
+  const plain = <T>(value: T): T => JSON.parse(JSON.stringify(value ?? null, (_key, item) => (item === undefined ? null : item)))
+
   const clean = (cause: unknown) => String((cause as Error)?.message || cause).replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
   const pendingOnly = computed(() => (state.value?.pending || []).filter((item) => item.status === 'pending'))
   const busyWork = computed(() => Boolean(state.value?.running || state.value?.asking || state.value?.pending.some((item) => item.status === 'running') || state.value?.actions.some((item) => item.status === 'running')))
@@ -37,24 +43,33 @@ export function useAiManager() {
   async function act<T>(key: string, action: () => Promise<T>): Promise<T | undefined> {
     busy.value = key
     error.value = ''
+    let failed = ''
     try {
       return await action()
     } catch (cause) {
-      error.value = clean(cause)
+      failed = clean(cause)
       return undefined
     } finally {
       busy.value = ''
       await load()
+      // 重新读状态会清掉报错，这次没做成的要留着
+      if (failed) error.value = failed
     }
   }
 
   const api = () => window.api.contentHub
   const run = () => act('run', async () => { state.value = await api().aiManagerRun() })
-  const approve = (id: string, options?: AiManagerApproveOptions) => act(id, () => api().aiManagerApprove(id, options))
+  const approve = (id: string, options?: AiManagerApproveOptions) => act(id, () => api().aiManagerApprove(id, options && plain(options)))
   const approveAll = () => act('all', () => api().aiManagerApproveAll())
   const skip = (id: string) => act(id, () => api().aiManagerSkip(id))
   const undo = (actionId: string) => act(actionId, () => api().aiManagerUndo(actionId))
-  const save = (patch: Partial<AiManagerSettings>) => act('settings', () => api().aiManagerSaveSettings(patch))
+  async function save(patch: Partial<AiManagerSettings>) {
+    const result = await act('settings', () => api().aiManagerSaveSettings(plain(patch)))
+    saved.value = { ok: Boolean(result), text: result ? '' : error.value }
+    window.clearTimeout(savedTimer)
+    savedTimer = window.setTimeout(() => (saved.value = null), result ? 2000 : 6000)
+    return result
+  }
   const acknowledge = (id: string) => act(`alert:${id}`, () => api().aiManagerAcknowledgeAlert(id))
   const resumeTool = (tool: string) => act(`resume:${tool}`, () => api().aiManagerResumeTool(tool))
   const review = () => act('review', () => api().aiManagerReview())
@@ -70,10 +85,11 @@ export function useAiManager() {
   })
   onBeforeUnmount(() => {
     window.clearTimeout(timer)
+    window.clearTimeout(savedTimer)
     unsubscribe?.()
   })
 
-  return { state, loading, busy, error, pendingOnly, load, run, approve, approveAll, skip, undo, save, acknowledge, resumeTool, review, ask, clearChat, dismissTip }
+  return { state, loading, busy, error, saved, pendingOnly, load, run, approve, approveAll, skip, undo, save, acknowledge, resumeTool, review, ask, clearChat, dismissTip }
 }
 
 export const AREA_TONE: Record<string, string> = { content: 'vg-pill--accent', publish: 'vg-pill--violet', ads: 'vg-pill--blue', launch: 'vg-pill--green' }

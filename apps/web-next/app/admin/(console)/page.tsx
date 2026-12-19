@@ -159,13 +159,13 @@ export default function AdminDashboardPage() {
                     </td>
                     <td>{o.planName}</td>
                     <td className="num">{formatFen(o.amountFen)}</td>
-                    <td className="text-[var(--theme-text-secondary)]">
+                    <td className="text-[var(--km-body)]">
                       {channelLabel(o.channel)}
                     </td>
                     <td>
                       <OrderStatusTag status={o.status} />
                     </td>
-                    <td className="whitespace-nowrap text-[var(--theme-text-muted)]">
+                    <td className="whitespace-nowrap text-[var(--km-muted)]">
                       {formatDateTime(o.paidAt ?? o.createdAt)}
                     </td>
                   </tr>

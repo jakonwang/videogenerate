@@ -292,11 +292,11 @@ export default function AdminUserDetailPage() {
               <AdminTable head={['时间', '类型', { label: '变动', align: 'right' }, { label: '余额', align: 'right' }, '说明']} empty={!data.ledger.length} emptyText="还没有点数变动">
                 {data.ledger.map((e) => (
                   <tr key={e.id}>
-                    <td className="whitespace-nowrap text-[var(--theme-text-muted)]">{formatDateTime(e.createdAt)}</td>
+                    <td className="whitespace-nowrap text-[var(--km-muted)]">{formatDateTime(e.createdAt)}</td>
                     <td>{CREDIT_LEDGER_LABELS[e.kind] ?? e.kind}</td>
-                    <td className={`num font-semibold ${e.delta > 0 ? 'text-[var(--theme-success,#16a34a)]' : ''}`}>{e.delta > 0 ? `+${e.delta}` : e.delta}</td>
+                    <td className={`num font-semibold ${e.delta > 0 ? 'text-[var(--km-success)]' : ''}`}>{e.delta > 0 ? `+${e.delta}` : e.delta}</td>
                     <td className="num">{e.balance}</td>
-                    <td className="text-[var(--theme-text-secondary)]">{[e.note, e.kind === 'charge' || e.kind === 'refund' ? '' : e.ref].filter(Boolean).join(' · ') || '—'}</td>
+                    <td className="text-[var(--km-body)]">{[e.note, e.kind === 'charge' || e.kind === 'refund' ? '' : e.ref].filter(Boolean).join(' · ') || '—'}</td>
                   </tr>
                 ))}
               </AdminTable>
@@ -307,7 +307,7 @@ export default function AdminUserDetailPage() {
             <AdminTable head={['时间', '类型', '模型', '来源', '计费', '状态', '说明']} empty={!data.holds.length} emptyText="还没有生成记录">
               {data.holds.map((h) => (
                 <tr key={h.id}>
-                  <td className="whitespace-nowrap text-[var(--theme-text-muted)]">{formatDateTime(h.createdAt)}</td>
+                  <td className="whitespace-nowrap text-[var(--km-muted)]">{formatDateTime(h.createdAt)}</td>
                   <td>{BILLING_CAPABILITY_LABELS[h.capability] ?? h.capability}</td>
                   <td>
                     <span className="admin-mono">{h.model || '—'}</span>
@@ -330,7 +330,7 @@ export default function AdminUserDetailPage() {
                       </AdminTag>
                     )}
                   </td>
-                  <td className="max-w-[260px] truncate text-[var(--theme-text-secondary)]" title={h.reason}>
+                  <td className="max-w-[260px] truncate text-[var(--km-body)]" title={h.reason}>
                     {h.reason || '—'}
                   </td>
                 </tr>
@@ -346,10 +346,10 @@ export default function AdminUserDetailPage() {
                     {d.name || '—'}
                     <span className="admin-sub">{d.platform || '—'}</span>
                   </td>
-                  <td className="admin-mono text-[var(--theme-text-muted)]">{d.machineId.slice(0, 12)}…</td>
+                  <td className="admin-mono text-[var(--km-muted)]">{d.machineId.slice(0, 12)}…</td>
                   <td>{d.appVersion || '—'}</td>
-                  <td className="whitespace-nowrap text-[var(--theme-text-muted)]">{formatDateTime(d.createdAt)}</td>
-                  <td className="whitespace-nowrap text-[var(--theme-text-muted)]">{formatDateTime(d.lastSeenAt)}</td>
+                  <td className="whitespace-nowrap text-[var(--km-muted)]">{formatDateTime(d.createdAt)}</td>
+                  <td className="whitespace-nowrap text-[var(--km-muted)]">{formatDateTime(d.lastSeenAt)}</td>
                   <td className="num">
                     <Button size="sm" variant="ghost" disabled={busy} onClick={() => void revokeDevice(d.id)}>
                       解绑
@@ -367,11 +367,11 @@ export default function AdminUserDetailPage() {
                   <td className="admin-mono">{o.orderNo}</td>
                   <td>{o.planName}</td>
                   <td className="num">{formatFen(o.amountFen)}</td>
-                  <td className="text-[var(--theme-text-secondary)]">{channelLabel(o.channel)}</td>
+                  <td className="text-[var(--km-body)]">{channelLabel(o.channel)}</td>
                   <td>
                     <OrderStatusTag status={o.status} />
                   </td>
-                  <td className="whitespace-nowrap text-[var(--theme-text-muted)]">{formatDateTime(o.paidAt)}</td>
+                  <td className="whitespace-nowrap text-[var(--km-muted)]">{formatDateTime(o.paidAt)}</td>
                 </tr>
               ))}
             </AdminTable>

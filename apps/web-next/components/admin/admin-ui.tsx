@@ -156,7 +156,7 @@ export function AdminPager({ page, pageSize, total, onChange }: { page: number; 
   return (
     <div className="vg-pager">
       <span>
-        共 <b className="vg-num text-[var(--theme-text)]">{total}</b> 条
+        共 <b className="vg-num text-[var(--km-text)]">{total}</b> 条
       </span>
       <div className="vg-pager__group">
         <button type="button" className="vg-pg" disabled={page <= 1} onClick={() => onChange(page - 1)} aria-label="上一页">
@@ -193,7 +193,7 @@ export function AdminLoading({ rows = 4 }: { rows?: number }) {
 
 export function AdminSpinner() {
   return (
-    <div className="flex items-center gap-2 py-8 text-[var(--theme-text-muted)]">
+    <div className="flex items-center gap-2 py-8 text-[var(--km-muted)]">
       <LoaderCircle size={16} className="vg-spin" /> 加载中…
     </div>
   )
@@ -251,7 +251,7 @@ export function AdminStat({ label, value, icon: Icon, tone, hint }: { label: str
       <span className="vg-stat__body">
         <span className="vg-stat__label">{label}</span>
         <span className="vg-stat__value">{value}</span>
-        {hint ? <span className="text-[11px] text-[var(--theme-text-muted)]">{hint}</span> : null}
+        {hint ? <span className="text-[12px] text-[var(--km-muted)]">{hint}</span> : null}
       </span>
     </div>
   )
