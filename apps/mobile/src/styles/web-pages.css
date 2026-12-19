@@ -213,21 +213,22 @@ body.is-web-shell .m-page .rec { border: 1px solid var(--theme-border) !importan
 body.is-web-shell .m-page .funnel__row { grid-template-columns: 80px 1fr 60px !important; font-size: 12.5px !important; }
 
 /* ---------------------------------------------------------------- AI 制片人 (desktop AI panel look) */
-body.is-web-shell .m-page.producer { max-width: 900px !important; min-height: calc(100vh - 48px - 170px); padding-bottom: 24px !important; }
+/* 内容和下面的输入框同宽、一起居中 */
+body.is-web-shell .m-page.producer { max-width: 900px !important; margin-inline: auto; padding-inline: 24px !important; min-height: calc(100vh - 48px - 170px); padding-bottom: 24px !important; }
 body.is-web-shell .producer .hello { padding: 32px 0 8px !important; }
 body.is-web-shell .producer .hello h2 { font-size: 20px !important; }
 body.is-web-shell .producer .suggest { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; }
-body.is-web-shell .producer .suggest button { padding: 12px 14px !important; border-radius: 10px !important; font-size: 13px !important; cursor: pointer; }
+body.is-web-shell .producer .suggest button { padding: 12px 14px !important; border-radius: var(--km-radius-lg) !important; font-size: 13px !important; cursor: pointer; }
 body.is-web-shell .producer .suggest button:hover { border-color: var(--vg-accent-line) !important; color: var(--theme-text) !important; }
-body.is-web-shell .producer .bubble { max-width: 78% !important; font-size: 13.5px !important; border-radius: 12px !important; }
+body.is-web-shell .producer .bubble { max-width: 78% !important; font-size: 14px !important; border-radius: 12px !important; }
 body.is-web-shell .producer .plan { border-radius: 12px !important; background: var(--theme-panel) !important; }
 body.is-web-shell .composer {
   position: sticky !important; inset: auto !important; bottom: 0 !important; z-index: 5;
   max-width: 900px; margin: 0 auto; padding: 12px 24px 18px !important;
   border-top: 0 !important; background: linear-gradient(transparent, var(--theme-shell) 30%) !important; backdrop-filter: none !important;
 }
-body.is-web-shell .composer textarea { min-height: 46px !important; border-radius: 12px !important; font-size: 13.5px !important; background: var(--theme-panel) !important; }
-body.is-web-shell .composer .send { width: 44px !important; height: 44px !important; border-radius: 12px !important; }
+body.is-web-shell .composer textarea { min-height: 40px !important; padding: 9px 12px !important; border-radius: var(--km-radius-md) !important; font-size: 14px !important; background: var(--km-panel) !important; }
+body.is-web-shell .composer .send { width: 40px !important; height: 40px !important; border-radius: var(--km-radius-md) !important; }
 
 .mf-left { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .mf-ai { display: flex; flex-direction: column; gap: 4px; }

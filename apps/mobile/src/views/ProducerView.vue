@@ -217,7 +217,7 @@ const empty = computed(() => !chat.value?.messages.length)
 <style scoped>
 .producer { display: flex; flex-direction: column; gap: 10px; padding-bottom: calc(var(--m-safe-bottom) + 96px); }
 .hello { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 28px 8px 8px; text-align: center; }
-.hello__icon { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 18px; background: var(--m-accent-soft); color: var(--m-accent-2); }
+.hello__icon { display: grid; place-items: center; color: var(--km-brand-text); }
 .hello h2 { margin: 8px 0 0; font-size: 19px; }
 .hello p { margin: 0; color: var(--theme-text-muted); font-size: 13px; line-height: 1.6; }
 .suggest { display: flex; flex-direction: column; gap: 8px; width: 100%; margin-top: 14px; }
@@ -237,7 +237,7 @@ const empty = computed(() => !chat.value?.messages.length)
 .is-failed .plan__icon { color: var(--m-red); background: color-mix(in srgb, var(--m-red) 12%, transparent); }
 .is-skipped { opacity: .5; }
 .plan__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.plan__text small { color: var(--theme-danger-text); font-size: 11px; }
+.plan__text small { color: var(--theme-danger-text); font-size: 12px; }
 .plan__go { display: inline-flex; align-items: center; padding: 0; border: 0; background: none; color: var(--m-accent-2); font-size: 12px; font-weight: 700; }
 .plan__actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
 .composer { position: fixed; inset: auto 0 0; z-index: 20; display: flex; align-items: flex-end; gap: 6px; padding: 10px 10px calc(10px + var(--m-safe-bottom)); background: color-mix(in srgb, var(--theme-root) 92%, transparent); backdrop-filter: blur(14px); border-top: 1px solid var(--theme-border); }

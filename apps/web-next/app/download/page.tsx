@@ -16,7 +16,7 @@ const httpUrl = (value: unknown) => (/^https?:\/\//i.test(String(value ?? '')) ?
 const STEPS = [
   { title: '下载并安装', desc: '运行安装包，按提示完成安装。' },
   { title: '注册 / 登录', desc: '打开客户端，用手机号或邮箱注册登录。' },
-  { title: '开通会员', desc: '扫码购买或输入兑换码，立即开始使用。' },
+  { title: '开通会员', desc: '输入客服给的兑换码，立即开始使用。' },
 ]
 
 export default function DownloadPage() {

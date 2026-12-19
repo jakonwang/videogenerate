@@ -7871,7 +7871,7 @@
   min-height: 170px;
   padding: 12px 40px 12px 12px;
   border-color: var(--theme-border-control);
-  background: var(--theme-tone-blue);
+  background: var(--km-raised);
 }
 :root .gmv-decision-card__media {
   width: 82px;
@@ -7916,7 +7916,7 @@
 }
 :root .gmv-today-details-toggle:hover {
   border-color: var(--theme-border-control);
-  background: var(--theme-tone-blue);
+  background: var(--km-hover);
 }
 :root .gmv-today-details-toggle > span {
   min-width: 0;
@@ -8146,7 +8146,7 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   border: 1px solid var(--theme-border-control);
   border-radius: 6px;
-  background: var(--theme-tone-blue);
+  background: var(--km-raised);
 }
 :root .gmv-command-drawer__facts > span {
   min-width: 0;
@@ -8269,7 +8269,7 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   border: 1px solid var(--theme-border-control);
   border-radius: 6px;
-  background: var(--theme-tone-blue);
+  background: var(--km-raised);
 }
 :root .gmv-command-metrics > span {
   min-width: 0;
@@ -8313,7 +8313,7 @@
   gap: 10px;
   border: 1px solid var(--theme-border-control);
   border-radius: 6px;
-  background: var(--theme-tone-blue);
+  background: var(--km-raised);
 }
 :root .gmv-command-drawer__freshness > svg {
   width: 18px;
@@ -8344,7 +8344,7 @@
   gap: 7px;
   border: 1px solid var(--theme-border-control);
   border-radius: 6px;
-  background: var(--theme-tone-blue);
+  background: var(--km-raised);
 }
 :root .gmv-command-creative-grid__cover {
   position: relative;
@@ -8401,7 +8401,7 @@
   grid-template-columns: 92px minmax(0, 1fr) auto;
   gap: 7px 10px;
   align-items: center;
-  background: var(--theme-tone-blue);
+  background: var(--km-raised);
 }
 :root .gmv-command-history article span,
 :root .gmv-command-history article small {
@@ -8447,16 +8447,17 @@
 
 :root .gmv-sync-status {
   position: fixed;
-  top: 16px;
   right: 20px;
+  top: 16px;
   z-index: 9800;
   width: min(470px, calc(100vw - 32px));
   display: flex;
   align-items: stretch;
-  border: 1px solid var(--theme-border-control);
-  border-radius: 6px;
-  background: var(--theme-tone-blue);
-  box-shadow: 0 16px 42px rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+  border: 1px solid var(--km-border);
+  border-radius: var(--km-radius-lg);
+  background: var(--km-raised);
+  box-shadow: var(--km-shadow);
 }
 :root .gmv-sync-status__main {
   min-width: 0;
@@ -8473,7 +8474,7 @@
   cursor: pointer;
 }
 :root .gmv-sync-status__main:hover {
-  background: var(--theme-tone-blue);
+  background: var(--km-hover);
 }
 :root .gmv-sync-status__signal {
   width: 30px;
@@ -8508,8 +8509,9 @@
 }
 :root .gmv-sync-status__copy strong {
   overflow: hidden;
-  color: var(--theme-text);
-  font-size: 12px;
+  color: var(--km-text);
+  font-size: 13px;
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -8537,7 +8539,7 @@
   display: block;
   overflow: hidden;
   border-radius: 3px;
-  background: var(--theme-panel-soft);
+  background: var(--km-border);
 }
 :root .gmv-sync-status__progress em {
   display: block;
@@ -8662,7 +8664,7 @@
 }
 :root .gmv-sync-detail__meta > div {
   padding: 11px 12px;
-  background: var(--theme-tone-blue);
+  background: var(--km-raised);
 }
 :root .gmv-sync-detail__meta dt {
   color: var(--theme-text-secondary);
@@ -8756,8 +8758,8 @@
     grid-template-columns: 1fr;
   }
   :root .gmv-sync-status {
-    top: 8px;
     right: 8px;
+    top: 8px;
     width: calc(100vw - 16px);
   }
   :root .gmv-sync-status__main {
