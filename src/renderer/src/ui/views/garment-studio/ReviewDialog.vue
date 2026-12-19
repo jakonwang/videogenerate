@@ -82,7 +82,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 .is-warn { color: var(--vg-amber); }
 .is-unknown { color: var(--theme-text-muted); }
 .reasons { display: flex; flex-wrap: wrap; gap: 6px; }
-.reason { padding: 5px 10px; border: 1px solid var(--gs-line); border-radius: 6px; background: none; color: var(--theme-text-secondary); font-size: 12.5px; cursor: pointer; }
+.reason { padding: 5px 10px; border: 1px solid var(--gs-line); border-radius: 6px; background: none; color: var(--theme-text-secondary); font-size: 13px; cursor: pointer; }
 .reason:hover { border-color: var(--theme-text-muted); }
 .reason.is-on { border-color: var(--vg-accent); background: var(--vg-accent-soft); color: var(--vg-accent); }
 .review__side > .vg-btn { width: 100%; flex-shrink: 0; }

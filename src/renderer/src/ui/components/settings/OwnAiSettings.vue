@@ -221,7 +221,7 @@ onBeforeUnmount(() => {
 .own__foot span { display: inline-flex; align-items: center; gap: 5px; }
 .own__foot button { margin-left: auto; }
 .own__steps { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.own__steps code { padding: 2px 6px; border-radius: 5px; background: var(--theme-input); color: var(--theme-text); user-select: all; overflow-wrap: anywhere; }
+.own__steps code { padding: 2px 6px; border-radius: 6px; background: var(--theme-input); color: var(--theme-text); user-select: all; overflow-wrap: anywhere; }
 .own__fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 14px; }
 .own__recent-head { margin-bottom: 8px; }
 .own__recent { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--theme-text-secondary); }

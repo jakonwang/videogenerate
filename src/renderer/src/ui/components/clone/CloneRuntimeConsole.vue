@@ -101,7 +101,7 @@ watch(
   display: grid;
   gap: 4px;
   padding: 10px 11px;
-  border-radius: 14px;
+  border-radius: 12px;
   border: 1px solid var(--theme-border);
   background: color-mix(in srgb, var(--theme-text) 3%, transparent);
   word-break: break-word;
@@ -109,7 +109,7 @@ watch(
 }
 
 .runtime-log-item strong {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--theme-text-secondary);
 }
 

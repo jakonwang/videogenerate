@@ -118,10 +118,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 .lrd__hero strong { font-size: 32px; font-weight: 650; line-height: 1.15; font-variant-numeric: tabular-nums; }
 .lrd__hero span, .lrd__metrics span { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .up { color: var(--vg-green, #16a34a); } .down { color: var(--vg-red); } .flat { color: var(--theme-text-muted); }
-.lrd__metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 16px 0 24px; border: 1px solid var(--theme-border); border-radius: 10px; overflow: hidden; }
+.lrd__metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 16px 0 24px; border: 1px solid var(--theme-border); border-radius: 8px; overflow: hidden; }
 .lrd__metrics > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; padding: 11px 14px; border-left: 1px solid var(--theme-divider); border-top: 1px solid var(--theme-divider); margin: -1px 0 0 -1px; }
 .lrd__metrics small { width: 100%; font-size: 12px; color: var(--theme-text-muted); }
-.lrd__metrics b { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.lrd__metrics b { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .lrd__bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
 .lrd__bar h3 { margin: 0 auto 0 0; font-size: 14px; font-weight: 650; }
 .lrd__bar .vg-search { width: 170px; }
@@ -131,14 +131,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 .lrd__list img, .lrd__ph { width: 48px; height: 48px; flex: none; border-radius: 8px; object-fit: cover; background: var(--theme-panel-soft); display: grid; place-items: center; color: var(--theme-text-muted); }
 .lrd__info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
 .lrd__info p { margin: 0; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--theme-text-secondary); }
-.lrd__info p b, .lrd__info p em { display: inline-block; margin-right: 7px; padding: 0 6px; border-radius: 4px; font-size: 11px; font-weight: 700; font-style: normal; line-height: 18px; }
+.lrd__info p b, .lrd__info p em { display: inline-block; margin-right: 7px; padding: 0 6px; border-radius: 4px; font-size: 12px; font-weight: 700; font-style: normal; line-height: 18px; }
 .lrd__info p b { color: var(--vg-accent); background: var(--vg-accent-soft); }
 .lrd__info p em { color: var(--theme-text-muted); background: var(--theme-panel-soft); }
-.lrd__info small { font-size: 11.5px; color: var(--theme-text-muted); font-variant-numeric: tabular-nums; }
+.lrd__info small { font-size: 12px; color: var(--theme-text-muted); font-variant-numeric: tabular-nums; }
 .lrd__track { height: 4px; border-radius: 2px; background: var(--theme-panel-soft); overflow: hidden; }
 .lrd__track i { display: block; height: 100%; border-radius: 2px; background: var(--vg-accent); }
 .lrd__sum { flex: none; min-width: 92px; text-align: right; font-variant-numeric: tabular-nums; }
 .lrd__sum strong { display: block; font-size: 14px; font-weight: 650; }
-.lrd__sum small { font-size: 11.5px; color: var(--theme-text-muted); }
+.lrd__sum small { font-size: 12px; color: var(--theme-text-muted); }
 .lrd__none { justify-content: center; padding: 34px 0 !important; font-size: 13px; color: var(--theme-text-muted); }
 </style>

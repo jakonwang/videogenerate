@@ -119,12 +119,12 @@ const openManager = (tab?: string) => router.push({ path: '/ai-manager', query: 
 </template>
 
 <style scoped>
-.aim-card { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(0, 1.6fr) minmax(210px, 0.95fr); border: 1px solid color-mix(in srgb, var(--vg-accent) 35%, var(--theme-border)); border-radius: 14px; background: var(--km-panel); }
+.aim-card { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(0, 1.6fr) minmax(210px, 0.95fr); border: 1px solid color-mix(in srgb, var(--vg-accent) 35%, var(--theme-border)); border-radius: 12px; background: var(--km-panel); }
 .aim-card > div { min-width: 0; padding: 16px 18px; }
 .aim-card > div + div { border-left: 1px solid var(--theme-divider); }
 .aim-card__id { display: flex; flex-direction: column; gap: 12px; }
 .aim-card__row { display: flex; align-items: center; gap: 12px; }
-.aim-card__logo { position: relative; display: grid; place-items: center; width: 46px; height: 46px; flex-shrink: 0; border: 1px solid color-mix(in srgb, var(--vg-accent) 35%, transparent); border-radius: 13px; background: var(--km-panel); color: #d9fff4; }
+.aim-card__logo { position: relative; display: grid; place-items: center; width: 46px; height: 46px; flex-shrink: 0; border: 1px solid color-mix(in srgb, var(--vg-accent) 35%, transparent); border-radius: 12px; background: var(--km-panel); color: #d9fff4; }
 .aim-card__logo.is-on::after { content: ''; position: absolute; right: -3px; bottom: -3px; width: 12px; height: 12px; border: 2px solid var(--theme-panel); border-radius: 50%; background: var(--vg-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--vg-accent) 25%, transparent); }
 .aim-card__name { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .aim-card__name strong { font-size: 16px; color: var(--theme-text); }
@@ -132,7 +132,7 @@ const openManager = (tab?: string) => router.push({ path: '/ai-manager', query: 
 .aim-card__meter { display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
 .aim-card__meter-label { display: flex; justify-content: space-between; gap: 8px; color: var(--theme-text-muted); }
 .aim-card__meter-label b { color: var(--theme-text); font-weight: 600; }
-.aim-card__meter small { font-size: 11.5px; }
+.aim-card__meter small { font-size: 12px; }
 .aim-card__warn { color: var(--vg-amber, #f59e0b); line-height: 1.45; }
 .aim-card__pipeline { display: inline-flex; align-items: center; gap: 5px; align-self: flex-start; font-size: 12px; }
 .aim-card__brief { display: flex; flex-direction: column; gap: 10px; }
@@ -142,10 +142,10 @@ const openManager = (tab?: string) => router.push({ path: '/ai-manager', query: 
 .aim-card__brief h4 svg { color: var(--vg-accent); }
 .aim-card__brief h4 small { color: var(--theme-text-muted); font-weight: 400; font-size: 12px; }
 .aim-card__lines { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.aim-card__lines li { display: flex; align-items: flex-start; gap: 9px; font-size: 12.5px; line-height: 1.55; color: var(--theme-text-secondary); }
+.aim-card__lines li { display: flex; align-items: flex-start; gap: 9px; font-size: 13px; line-height: 1.55; color: var(--theme-text-secondary); }
 .aim-card__lines .vg-pill { flex-shrink: 0; margin-top: 1px; }
-.aim-card__summary { margin: 0; font-size: 12.5px; line-height: 1.6; color: var(--theme-text-secondary); }
-.aim-card__wait { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 12.5px; }
+.aim-card__summary { margin: 0; font-size: 13px; line-height: 1.6; color: var(--theme-text-secondary); }
+.aim-card__wait { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; }
 .aim-card__brief-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; }
 .aim-card__error { color: var(--vg-red); font-size: 12px; }
 .aim-card__pending { display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }

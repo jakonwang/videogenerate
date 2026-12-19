@@ -78,7 +78,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, true))
 .lightbox__title strong { font-size: 14px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lightbox__title span { font-size: 12px; color: rgba(232, 238, 242, .62); font-variant-numeric: tabular-nums; }
 .lightbox__actions { display: flex; align-items: center; gap: 4px; }
-.lightbox__actions button { display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 9px; background: transparent; color: rgba(232, 238, 242, .82); cursor: pointer; transition: background .15s, color .15s; }
+.lightbox__actions button { display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 8px; background: transparent; color: rgba(232, 238, 242, .82); cursor: pointer; transition: background .15s, color .15s; }
 .lightbox__actions button:hover { background: rgba(255, 255, 255, .1); color: #fff; }
 .lightbox__actions button.danger:hover { background: color-mix(in srgb, var(--vg-red) 22%, transparent); color: var(--vg-red); }
 .lightbox__sep { width: 1px; height: 20px; margin: 0 6px; background: rgba(255, 255, 255, .16); }

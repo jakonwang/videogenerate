@@ -82,7 +82,7 @@ async function save() {
 .bkd__image { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--theme-text); }
 .bkd__image small { font-size: 12px; line-height: 1.5; color: var(--theme-text-muted); }
 .bkd__image .vg-btn { align-self: flex-start; }
-.bkd__drop { display: grid; place-items: center; height: 120px; margin-bottom: 4px; padding: 10px; overflow: hidden; border: 1.5px dashed var(--theme-border-control); border-radius: 10px; background: var(--theme-input); color: var(--theme-accent); cursor: pointer; }
+.bkd__drop { display: grid; place-items: center; height: 120px; margin-bottom: 4px; padding: 10px; overflow: hidden; border: 1.5px dashed var(--theme-border-control); border-radius: 8px; background: var(--theme-input); color: var(--theme-accent); cursor: pointer; }
 .bkd__drop:has(img) { border-style: solid; background: #fff; }
 .bkd__drop img { max-width: 100%; max-height: 98px; object-fit: contain; }
 @media (max-width: 700px) { .bkd__row { flex-direction: column; } .bkd__images { grid-template-columns: 1fr; } }

@@ -233,7 +233,7 @@ onBeforeUnmount(stopPolling)
 <style scoped>
 .cloud-purchase__plans { --vg-grid-min: 200px; }
 .cloud-plan { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
-.cloud-plan__name { font-size: 15px; font-weight: 700; }
+.cloud-plan__name { font-size: 16px; font-weight: 700; }
 .cloud-plan__desc { font-size: 12px; min-height: 16px; }
 .cloud-plan__price b { font-size: 22px; font-weight: 800; color: var(--vg-accent); }
 .cloud-plan__price span { font-size: 12px; color: var(--theme-text-muted); }
@@ -246,6 +246,6 @@ onBeforeUnmount(stopPolling)
 .cloud-pay__qr img { width: 220px; height: 220px; border-radius: 12px; }
 .cloud-pay__ok { color: var(--vg-green); }
 .cloud-pay__state { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
-.cloud-pay__no { font-size: 11px; font-family: var(--vg-font-mono, monospace); }
+.cloud-pay__no { font-size: 12px; font-family: var(--vg-font-mono, monospace); }
 .cloud-pay__actions { gap: 8px; justify-content: center; }
 </style>

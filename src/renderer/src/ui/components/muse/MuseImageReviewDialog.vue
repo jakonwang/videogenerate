@@ -132,7 +132,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 .mr__frames { width: fit-content; }
 .mr__pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 12px; }
 .mr__pair figure { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 0; min-width: 0; }
-.mr__pair figcaption { align-self: flex-start; font-size: 12.5px; color: var(--theme-text-muted); }
+.mr__pair figcaption { align-self: flex-start; font-size: 13px; color: var(--theme-text-muted); }
 .mr__stage { position: relative; width: fit-content; max-width: 100%; overflow: hidden; border: 1px solid var(--theme-border); border-radius: 12px; touch-action: none; user-select: none; }
 .mr__stage.is-editing { cursor: crosshair; }
 .mr__stage img { display: block; max-width: 100%; max-height: min(56vh, 600px); pointer-events: none; }

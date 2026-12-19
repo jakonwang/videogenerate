@@ -167,7 +167,7 @@ const backupRate = computed(() => (props.library.count ? Math.round((props.libra
 .inspector__path button { padding: 0 2px; border: 0; background: transparent; color: var(--vg-accent); font-size: 12px; cursor: pointer; }
 .inspector__path button:hover { text-decoration: underline; }
 .inspector__links { display: flex; flex-direction: column; gap: 2px; }
-.inspector__links button { display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 10px; border: 0; border-radius: 7px; background: transparent; color: var(--theme-text-secondary); font-size: 12px; text-align: left; cursor: pointer; transition: background .12s, color .12s; }
+.inspector__links button { display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; color: var(--theme-text-secondary); font-size: 12px; text-align: left; cursor: pointer; transition: background .12s, color .12s; }
 .inspector__links button svg { color: var(--theme-text-muted); }
 .inspector__links button:hover { background: var(--theme-panel-soft); color: var(--theme-text); }
 .inspector__links button:hover svg { color: var(--vg-accent); }
@@ -179,7 +179,7 @@ const backupRate = computed(() => (props.library.count ? Math.round((props.libra
 .inspector__stack-card:nth-child(2) { z-index: 2; }
 .inspector__stack-card img { width: 100%; height: 100%; object-fit: cover; }
 .inspector__multi { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
-.inspector__multi strong { font-size: 15px; }
+.inspector__multi strong { font-size: 16px; }
 .inspector__multi span { font-size: 12px; color: var(--theme-text-muted); }
 
 .inspector__empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 26px 8px 8px; text-align: center; }
@@ -194,5 +194,5 @@ const backupRate = computed(() => (props.library.count ? Math.round((props.libra
 .inspector__meter { display: flex; flex-direction: column; gap: 6px; }
 .inspector__meter-head { display: flex; justify-content: space-between; font-size: 12px; color: var(--theme-text-muted); }
 .inspector__meter-head strong { color: var(--theme-text); font-variant-numeric: tabular-nums; }
-.inspector__meter small { font-size: 11px; color: var(--theme-text-muted); }
+.inspector__meter small { font-size: 12px; color: var(--theme-text-muted); }
 </style>

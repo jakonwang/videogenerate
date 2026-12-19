@@ -100,25 +100,25 @@ const verb = computed(() => (props.operation === 'REMOVE' ? 'exclude' : 'restore
   box-shadow: 0 24px 64px rgba(0, 0, 0, .45);
 }
 .gcp__head { padding: 22px 24px 12px; }
-.gcp__head h2 { margin: 0; font-size: 17px; font-weight: 650; }
+.gcp__head h2 { margin: 0; font-size: 18px; font-weight: 650; }
 .gcp__head p { margin: 6px 0 0; color: var(--theme-text-muted); font-size: 13px; line-height: 1.5; }
 .gcp__head .gcp__summary { color: var(--theme-text); font-variant-numeric: tabular-nums; }
 .gcp__rows { padding: 0 24px; overflow-y: auto; }
 .gcp__row { display: grid; grid-template-columns: minmax(0, 1fr) auto 20px; gap: 14px; align-items: center; padding: 10px 0; border-top: 1px solid var(--theme-divider); }
 .gcp__name { min-width: 0; display: grid; gap: 2px; }
 .gcp__name strong, .gcp__name small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.gcp__name strong { font-size: 13.5px; font-weight: 600; }
+.gcp__name strong { font-size: 14px; font-weight: 600; }
 .gcp__name small { color: var(--theme-text-muted); font-size: 12px; }
 .gcp__spend { color: var(--theme-text-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 .gcp__state svg { width: 18px; height: 18px; }
-.gcp__error { grid-column: 1 / -1; margin: 0; color: var(--status-critical, #d03b3b); font-size: 12.5px; line-height: 1.45; }
+.gcp__error { grid-column: 1 / -1; margin: 0; color: var(--status-critical, #d03b3b); font-size: 13px; line-height: 1.45; }
 .is-ok { color: var(--status-good, #0ca30c); }
 .is-fail { color: var(--status-critical, #d03b3b); }
 .is-spin { animation: gcp-spin 1s linear infinite; }
 @keyframes gcp-spin { to { transform: rotate(360deg); } }
 .gcp__blocked { margin: 12px 24px 0; padding: 10px 12px; border-radius: 8px; background: color-mix(in srgb, var(--status-critical, #d03b3b) 14%, transparent); color: var(--theme-text); font-size: 13px; }
 .gcp__foot { padding: 16px 24px 20px; display: flex; align-items: center; gap: 10px; border-top: 1px solid var(--theme-divider); margin-top: 8px; }
-.gcp__note { flex: 1; color: var(--theme-text-muted); font-size: 12.5px; line-height: 1.45; }
+.gcp__note { flex: 1; color: var(--theme-text-muted); font-size: 13px; line-height: 1.45; }
 .gcp button { font: inherit; cursor: pointer; }
 .gcp__secondary, .gcp__primary {
   height: 34px;
@@ -138,13 +138,13 @@ const verb = computed(() => (props.operation === 'REMOVE' ? 'exclude' : 'restore
 .gcp__primary svg { width: 15px; height: 15px; }
 
 /* 统一成 .vg-dialog「专业剪辑软件」外观：64px 标题栏（标题 | 说明）、76px 底栏、42px 按钮、实心青绿主按钮 */
-.gcp__card { border-radius: 14px; }
+.gcp__card { border-radius: 12px; }
 .gcp__head { display: flex; flex-wrap: wrap; align-items: center; column-gap: 16px; row-gap: 6px; min-height: 64px; box-sizing: border-box; padding: 12px 24px; border-bottom: 1px solid var(--theme-divider); margin-bottom: 8px; }
 .gcp__head h2 { font-size: 20px; font-weight: 700; white-space: nowrap; }
 .gcp__head p { flex: 1; min-width: 0; margin: 0; padding-left: 16px; border-left: 1px solid var(--theme-border-control); color: var(--theme-text-secondary); }
 .gcp__head p.gcp__summary { flex-basis: 100%; padding-left: 0; border-left: 0; }
 .gcp__foot { min-height: 76px; box-sizing: border-box; padding: 14px 20px 14px 24px; gap: 12px; }
-.gcp__secondary, .gcp__primary { height: 42px; padding: 0 22px; border-radius: 9px; font-size: 15px; font-weight: 600; }
+.gcp__secondary, .gcp__primary { height: 42px; padding: 0 22px; border-radius: 8px; font-size: 16px; font-weight: 600; }
 .gcp__primary { color: var(--theme-on-accent-strong, var(--theme-on-accent)); font-weight: 700; }
 .gcp__primary:hover:not(:disabled) { filter: brightness(1.08); }
 .gcp__primary.is-danger { background: var(--km-danger-bg); color: var(--km-danger); }

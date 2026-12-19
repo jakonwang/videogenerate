@@ -187,18 +187,18 @@ defineExpose({ reload: load })
 .profit__head { display: flex; align-items: baseline; gap: 10px; }
 .profit__sub { font-size: 12px; color: var(--theme-text-muted); }
 .profit__label { font-size: 12px; font-weight: 600; color: var(--theme-text-muted); }
-.profit__text { margin: 0; font-size: 12.5px; color: var(--theme-text-secondary); line-height: 1.6; }
-.profit__note { margin: 0; font-size: 11.5px; color: var(--theme-text-muted); }
+.profit__text { margin: 0; font-size: 13px; color: var(--theme-text-secondary); line-height: 1.6; }
+.profit__note { margin: 0; font-size: 12px; color: var(--theme-text-muted); }
 .profit__warn { color: var(--vg-amber) !important; font-weight: 600; }
-.profit__empty { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border: 1px dashed var(--theme-border); border-radius: 10px; }
-.profit__empty-icon { width: 34px; height: 34px; flex-shrink: 0; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; background: var(--theme-panel-soft); color: var(--theme-text-muted); }
-.profit__empty strong { font-size: 13.5px; }
-.profit__empty p { margin: 4px 0 0; font-size: 12.5px; line-height: 1.6; color: var(--theme-text-muted); max-width: 720px; }
-.profit__eq { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.3fr); align-items: stretch; border: 1px solid var(--theme-border); border-radius: 10px; overflow: hidden; }
+.profit__empty { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border: 1px dashed var(--theme-border); border-radius: 8px; }
+.profit__empty-icon { width: 34px; height: 34px; flex-shrink: 0; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; background: var(--theme-panel-soft); color: var(--theme-text-muted); }
+.profit__empty strong { font-size: 14px; }
+.profit__empty p { margin: 4px 0 0; font-size: 13px; line-height: 1.6; color: var(--theme-text-muted); max-width: 720px; }
+.profit__eq { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.3fr); align-items: stretch; border: 1px solid var(--theme-border); border-radius: 8px; overflow: hidden; }
 .profit__term { display: flex; flex-direction: column; gap: 3px; padding: 12px 14px; min-width: 0; }
 .profit__term span { font-size: 12px; color: var(--theme-text-muted); }
 .profit__term strong { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.25; white-space: nowrap; }
-.profit__term small { font-size: 11px; color: var(--theme-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.profit__term small { font-size: 12px; color: var(--theme-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .profit__term + .profit__term { border-left: 1px solid var(--theme-divider); }
 .profit__sign { display: inline-block; width: 12px; margin-right: 2px; font-weight: 600; color: var(--theme-text-muted); }
 .profit__term--result { background: color-mix(in srgb, var(--vg-green, #16a34a) 8%, transparent); border-left: 1px solid var(--theme-divider); }
@@ -224,7 +224,7 @@ defineExpose({ reload: load })
 .profit__select { max-width: 320px; flex: 1; }
 .profit__rate { display: flex; align-items: center; gap: 6px; font-size: 12px; }
 .profit__rate input { width: 110px; }
-.profit__missing { display: flex; flex-direction: column; border: 1px solid color-mix(in srgb, var(--vg-amber) 35%, var(--theme-border)); border-radius: 10px; padding: 0 12px; }
+.profit__missing { display: flex; flex-direction: column; border: 1px solid color-mix(in srgb, var(--vg-amber) 35%, var(--theme-border)); border-radius: 8px; padding: 0 12px; }
 .profit__missing-head { display: flex; align-items: center; gap: 8px; padding: 10px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; min-width: 0; }
 .profit__missing-head > svg:first-child { color: var(--vg-amber); flex-shrink: 0; }
 .profit__missing-head strong { font-size: 13px; white-space: nowrap; }
@@ -234,7 +234,7 @@ defineExpose({ reload: load })
 .profit__table { margin-bottom: 8px; }
 .profit__missing .num { text-align: right; font-variant-numeric: tabular-nums; }
 .profit__sku { display: flex; flex-direction: column; min-width: 0; max-width: 320px; }
-.profit__sku small { font-size: 11px; color: var(--theme-text-muted); }
+.profit__sku small { font-size: 12px; color: var(--theme-text-muted); }
 .profit__cost { width: 120px; }
 .profit__more { align-self: flex-start; margin-bottom: 10px; }
 @media (max-width: 1100px) {

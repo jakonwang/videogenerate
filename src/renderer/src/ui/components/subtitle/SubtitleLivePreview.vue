@@ -87,5 +87,5 @@ function onUp() {
 .slp.is-dragging { cursor: grabbing; }
 .slp__bg, .slp :slotted(img), .slp :slotted(video) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; }
 .slp__title { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.slp__empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24px; text-align: center; color: rgba(255, 255, 255, .6); font-size: 12.5px; }
+.slp__empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24px; text-align: center; color: rgba(255, 255, 255, .6); font-size: 13px; }
 </style>

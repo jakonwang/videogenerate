@@ -13,5 +13,5 @@ const meta = computed(() => PRODUCT_RESEARCH_SOURCES[researchSourceOf(props.item
 
 <style scoped>
 .prd-source { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-.prd-source__mark { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 5px; color: #fff; font-size: 10px; font-style: normal; font-weight: 800; box-shadow: 0 0 0 1px color-mix(in srgb, #fff 14%, transparent); }
+.prd-source__mark { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 6px; color: #fff; font-size: 12px; font-style: normal; font-weight: 800; box-shadow: 0 0 0 1px color-mix(in srgb, #fff 14%, transparent); }
 </style>

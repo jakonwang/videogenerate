@@ -216,13 +216,13 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
 .lpc { position: relative; display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--km-border); border-radius: var(--km-radius-lg); background: var(--km-panel); transition: border-color var(--km-fast) var(--km-ease); }
 .lpc:hover { border-color: var(--km-control); }
 .lpc.is-on { border-color: var(--km-brand); box-shadow: inset 0 0 0 1px var(--km-brand); }
-.lpc__media { position: relative; border-radius: 11px 11px 0 0; overflow: hidden; }
+.lpc__media { position: relative; border-radius: 12px 12px 0 0; overflow: hidden; }
 .lpc__thumb { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 4 / 5; padding: 0; border: 0; background: var(--theme-panel-soft); color: var(--theme-text-muted); cursor: pointer; }
 .lpc__thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .lpc__play { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: rgb(6 15 18 / .72); color: var(--km-text); transition: background var(--km-fast) var(--km-ease); }
 .lpc__thumb:hover .lpc__play { background: var(--km-brand); color: var(--km-ink); }
-.lpc__check { position: absolute; top: 8px; left: 8px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; background: rgba(0, 0, 0, .45); cursor: pointer; }
-.lpc__badge { position: absolute; top: 8px; right: 8px; padding: 2px 7px; border-radius: 6px; background: rgba(0, 0, 0, .55); color: #fff; font-size: 10.5px; }
+.lpc__check { position: absolute; top: 8px; left: 8px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; background: rgba(0, 0, 0, .45); cursor: pointer; }
+.lpc__badge { position: absolute; top: 8px; right: 8px; padding: 2px 7px; border-radius: 6px; background: rgba(0, 0, 0, .55); color: #fff; font-size: 12px; }
 
 .lpc__body { display: flex; flex-direction: column; gap: 6px; padding: 11px 13px 10px; min-width: 0; flex: 1; }
 .lpc__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
@@ -245,7 +245,7 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
 .is-warn .lpc__steps li.is-failed { background: var(--km-warning); }
 @keyframes lpc-flow { from { background-position: 100% 0; } to { background-position: 0 0; } }
 
-.lpc__paste { display: flex; flex-wrap: wrap; gap: 2px 8px; margin: 0; padding: 0; list-style: none; font-size: 11px; color: var(--theme-text-muted); }
+.lpc__paste { display: flex; flex-wrap: wrap; gap: 2px 8px; margin: 0; padding: 0; list-style: none; font-size: 12px; color: var(--theme-text-muted); }
 .lpc__paste li { display: inline-flex; align-items: center; gap: 4px; }
 .lpc__paste li::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: var(--theme-divider); }
 .lpc__paste li.is-done::before { background: var(--vg-accent); }
@@ -274,7 +274,7 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
 .lpc.is-list .lpc__play svg { width: 12px; height: 12px; }
 .lpc.is-list .lpc__badge { display: none; }
 .lpc.is-list .lpc__head { grid-area: head; justify-content: flex-start; align-self: end; }
-.lpc.is-list .lpc__head h3 { font-size: 15px; }
+.lpc.is-list .lpc__head h3 { font-size: 16px; }
 .lpc.is-list .lpc__state { padding: 2px 8px; border-radius: 6px; background: color-mix(in srgb, currentColor 14%, transparent); }
 .lpc.is-list .lpc__sub { grid-area: sub; align-self: start; }
 .lpc.is-list .lpc__steps { grid-area: steps; margin: 0; align-self: end; }

@@ -63,7 +63,7 @@ function visible(group: { key: string; items: Finding[] }) {
 .findings { display: flex; flex-direction: column; gap: 16px; }
 .findings__group { display: flex; flex-direction: column; gap: 6px; }
 .findings__head { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--theme-text-muted); letter-spacing: 0.02em; }
-.findings__count { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; background: var(--theme-panel-soft); color: var(--theme-text-secondary); font-size: 11px; font-variant-numeric: tabular-nums; }
+.findings__count { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; background: var(--theme-panel-soft); color: var(--theme-text-secondary); font-size: 12px; font-variant-numeric: tabular-nums; }
 .findings__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
 .finding { position: relative; display: flex; gap: 10px; align-items: flex-start; padding: 9px 10px 9px 12px; border-radius: 8px; font-size: 13px; line-height: 1.5; }
 .finding::before { content: ''; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 2px; background: var(--theme-border); }
@@ -82,7 +82,7 @@ function visible(group: { key: string; items: Finding[] }) {
 .findings__more { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; margin-left: 12px; padding: 2px 0; border: 0; background: none; color: var(--vg-accent); font: inherit; font-size: 12px; cursor: pointer; }
 .findings__more svg { transition: transform .15s; }
 .findings__more svg.is-open { transform: rotate(180deg); }
-.findings--compact .finding { padding: 6px 8px 6px 10px; font-size: 12.5px; }
+.findings--compact .finding { padding: 6px 8px 6px 10px; font-size: 13px; }
 .findings--compact .finding::before { top: 7px; bottom: 7px; }
 .findings--compact .finding:hover { background: none; }
 </style>

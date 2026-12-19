@@ -101,17 +101,17 @@ const reviewGroups = computed(() => [
 .aim-review__stat { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 10px 12px; border: 1px solid var(--theme-border); border-radius: 12px; background: color-mix(in srgb, var(--theme-root, #030c0f) 40%, transparent); }
 .aim-review__stat small { font-size: 12px; color: var(--theme-text-muted); }
 .aim-review__stat b { overflow: hidden; font-size: 18px; font-weight: 800; color: var(--theme-text); white-space: nowrap; text-overflow: ellipsis; }
-.aim-review__stat span { font-size: 11.5px; color: var(--theme-text-muted); }
+.aim-review__stat span { font-size: 12px; color: var(--theme-text-muted); }
 .aim-review__summary { margin: 0; font-size: 13px; line-height: 1.7; color: var(--theme-text-secondary); }
 .aim-review__money h4 { display: flex; align-items: baseline; gap: 8px; margin: 0 0 8px; font-size: 13px; color: var(--theme-text); }
 .aim-review__money h4 small { font-size: 12px; font-weight: 500; color: var(--theme-text-muted); }
 /* 资金分布：多色比例条（降低饱和度），比例写在条里 */
 .aim-review__bar { display: flex; height: 22px; overflow: hidden; border-radius: 6px; background: var(--stat-track); }
-.aim-review__bar i { display: flex; align-items: center; justify-content: center; min-width: 0; overflow: hidden; font-size: 12px; font-style: normal; font-weight: 600; color: #fff; white-space: nowrap; }
+.aim-review__bar i { display: flex; align-items: center; justify-content: center; min-width: 0; overflow: hidden; font-size: 12px; font-style: normal; font-weight: 600; color: var(--km-ink); white-space: nowrap; }
 .aim-review__bar i + i { border-left: 2px solid var(--theme-panel); }
-.is-ads { background: #5f8fd8; }
-.is-goods { background: #8f80d8; }
-.is-profit { background: #3bb894; }
+.is-ads { background: var(--km-chart-2); }
+.is-goods { background: var(--km-chart-3); }
+.is-profit { background: var(--km-chart-1); }
 .is-other { background: color-mix(in srgb, var(--theme-text) 26%, transparent); }
 .aim-review__legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 10px 0 0; padding: 0; list-style: none; font-size: 13px; color: var(--theme-text-secondary); }
 .aim-review__legend li { display: inline-flex; align-items: center; gap: 6px; }
@@ -125,7 +125,7 @@ const reviewGroups = computed(() => [
 .aim-review__group.is-amber { --c: var(--sem-amber); }
 .aim-review__group.is-blue { --c: var(--sem-blue); }
 .aim-review__gname { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--c); }
-.aim-review__group ul { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0 0 0 14px; border-left: 1px solid var(--theme-divider); list-style: none; font-size: 13.5px; line-height: 1.6; color: var(--theme-text); }
+.aim-review__group ul { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0 0 0 14px; border-left: 1px solid var(--theme-divider); list-style: none; font-size: 14px; line-height: 1.6; color: var(--theme-text); }
 .aim-review__note { margin: 0; font-size: 12px; }
 @media (max-width: 700px) { .aim-review__mini { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>

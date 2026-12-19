@@ -75,7 +75,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, true))
 .pr-preview { position: fixed; inset: 0; z-index: 2400; display: grid; grid-template-rows: auto minmax(0, 1fr); background: color-mix(in srgb, #05080c 92%, transparent); backdrop-filter: blur(6px); color: #e8eef2; }
 .pr-preview__bar { display: flex; align-items: center; gap: 4px; padding: 12px 16px 12px 22px; background: linear-gradient(to bottom, rgba(0, 0, 0, .55), transparent); }
 .pr-preview__title { flex: 1; min-width: 0; margin-right: 12px; font-size: 14px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pr-preview__bar button { display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 9px; background: transparent; color: rgba(232, 238, 242, .82); cursor: pointer; transition: background .15s, color .15s; }
+.pr-preview__bar button { display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 8px; background: transparent; color: rgba(232, 238, 242, .82); cursor: pointer; transition: background .15s, color .15s; }
 .pr-preview__bar button:hover { background: rgba(255, 255, 255, .1); color: #fff; }
 .pr-preview__stage { display: flex; align-items: center; justify-content: center; min-height: 0; padding: 8px 48px 32px; overflow: hidden; }
 .pr-preview__stage img { max-width: 100%; max-height: 100%; border-radius: 6px; box-shadow: 0 24px 80px rgba(0, 0, 0, .55); object-fit: contain; cursor: zoom-in; user-select: none; }

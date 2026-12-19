@@ -54,12 +54,12 @@ watch(() => state.value?.chat.length, async () => {
 <style scoped>
 .aim-chat__bd { gap: 10px; }
 .aim-chat__list { display: flex; flex-direction: column; gap: 8px; max-height: 300px; overflow-y: auto; }
-.aim-chat__msg { max-width: 92%; padding: 9px 12px; border-radius: 12px; font-size: 12.5px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.aim-chat__msg { max-width: 92%; padding: 9px 12px; border-radius: 12px; font-size: 13px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
 .aim-chat__msg.is-user { align-self: flex-end; border-bottom-right-radius: 4px; background: color-mix(in srgb, var(--vg-accent) 22%, var(--theme-panel)); color: var(--theme-text); }
 .aim-chat__msg.is-manager { align-self: flex-start; border: 1px solid var(--theme-border); border-bottom-left-radius: 4px; background: color-mix(in srgb, var(--theme-root, #030c0f) 40%, var(--theme-panel)); color: var(--theme-text-secondary); }
 .aim-chat__msg.aim-chat__msg--error { color: var(--vg-red); }
 .aim-chat__msg.is-thinking { display: inline-flex; align-items: center; gap: 6px; }
-.aim-chat__hint { margin: 0; font-size: 12.5px; line-height: 1.6; }
+.aim-chat__hint { margin: 0; font-size: 13px; line-height: 1.6; }
 .aim-chat__quick { display: flex; flex-wrap: wrap; gap: 6px; }
 .aim-chat__quick button { height: 28px; padding: 0 11px; border: 1px solid color-mix(in srgb, var(--vg-accent) 30%, var(--theme-border)); border-radius: 999px; background: color-mix(in srgb, var(--vg-accent) 6%, transparent); color: var(--theme-text-secondary); font: inherit; font-size: 12px; cursor: pointer; }
 .aim-chat__quick button:hover:not(:disabled) { border-color: var(--vg-accent); color: var(--theme-text); }

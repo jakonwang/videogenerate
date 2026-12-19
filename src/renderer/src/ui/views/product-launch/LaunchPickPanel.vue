@@ -50,14 +50,14 @@ function toggleLong(path: string) {
 <style scoped>
 .lpk { display: flex; flex-direction: column; gap: 10px; padding: 12px 0 2px; border-top: 1px solid var(--theme-divider); }
 .lpk__grid { display: flex; flex-wrap: wrap; gap: 10px; }
-.lpk__img { position: relative; width: 104px; height: 104px; border: 2px solid var(--theme-border); border-radius: 10px; overflow: hidden; background: #fff; }
+.lpk__img { position: relative; width: 104px; height: 104px; border: 2px solid var(--theme-border); border-radius: 8px; overflow: hidden; background: #fff; }
 .lpk__img.is-on { border-color: var(--theme-accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--theme-accent) 25%, transparent); }
 .lpk__img:not(.is-on) img { opacity: .55; }
 .lpk__hit { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
 .lpk__hit img { width: 100%; height: 100%; object-fit: cover; }
 .lpk__no { position: absolute; top: 6px; left: 6px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--theme-accent); color: var(--theme-on-accent); font-size: 12px; font-weight: 700; pointer-events: none; }
-.lpk__src { position: absolute; top: 6px; right: 6px; padding: 1px 6px; border-radius: 5px; background: rgba(0, 0, 0, .55); color: #fff; font-size: 10.5px; pointer-events: none; }
-.lpk__long { position: absolute; left: 6px; bottom: 6px; display: inline-flex; align-items: center; gap: 3px; height: 20px; padding: 0 6px; border: 1px solid rgba(255, 255, 255, .35); border-radius: 5px; background: rgba(0, 0, 0, .45); color: rgba(255, 255, 255, .75); font: inherit; font-size: 10.5px; cursor: pointer; }
+.lpk__src { position: absolute; top: 6px; right: 6px; padding: 1px 6px; border-radius: 6px; background: rgba(0, 0, 0, .55); color: #fff; font-size: 12px; pointer-events: none; }
+.lpk__long { position: absolute; left: 6px; bottom: 6px; display: inline-flex; align-items: center; gap: 3px; height: 20px; padding: 0 6px; border: 1px solid rgba(255, 255, 255, .35); border-radius: 6px; background: rgba(0, 0, 0, .45); color: rgba(255, 255, 255, .75); font: inherit; font-size: 12px; cursor: pointer; }
 .lpk__long.is-on { border-color: transparent; background: var(--theme-violet, #8b7cf6); color: #fff; }
 .lpk__legend { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--theme-text-muted); }
 .lpk__legend > span { display: inline-flex; align-items: center; gap: 6px; }

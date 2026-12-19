@@ -143,10 +143,10 @@ async function save() {
 
 <style scoped>
 .asset-editor { position: relative; display: flex; flex-direction: column; gap: 14px; width: min(600px, calc(100vw - 40px)); max-height: 92vh; padding: 22px; overflow-y: auto; border: 1px solid var(--theme-border-control); border-radius: var(--vg-radius-lg); background: var(--theme-panel); color: var(--theme-text); box-shadow: var(--theme-shadow-dialog); }
-.asset-modal-close { position: absolute; top: 12px; right: 12px; display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 7px; background: transparent; color: var(--theme-text-muted); cursor: pointer; }
+.asset-modal-close { position: absolute; top: 12px; right: 12px; display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--theme-text-muted); cursor: pointer; }
 .asset-modal-close:hover { background: var(--theme-panel-soft); color: var(--theme-text); }
 .asset-editor-head { display: flex; align-items: center; gap: 12px; min-width: 0; padding-right: 32px; }
-.asset-editor-head > svg { width: 40px; height: 40px; padding: 10px; border-radius: 10px; background: var(--vg-accent-soft); border: 1px solid var(--vg-accent-line); color: var(--vg-accent); flex-shrink: 0; }
+.asset-editor-head > svg { width: 40px; height: 40px; padding: 10px; border-radius: 8px; background: var(--vg-accent-soft); border: 1px solid var(--vg-accent-line); color: var(--vg-accent); flex-shrink: 0; }
 .asset-editor-head > div { min-width: 0; }
 .asset-editor-head h2 { font-size: 18px; font-weight: 800; }
 .asset-editor-head p { font-size: 12px; color: var(--theme-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -157,10 +157,10 @@ async function save() {
 .asset-editor-fields--stage { grid-template-columns: 1fr; }
 .asset-editor-fields label { display: flex; flex-direction: column; gap: 6px; min-width: 0; font-size: 13px; font-weight: 600; }
 .asset-editor-fields small { grid-column: 1 / -1; font-size: 12px; color: var(--theme-text-muted); }
-.crop-stage { position: relative; justify-self: center; width: fit-content; max-width: 100%; overflow: hidden; border-radius: 7px; background: var(--theme-root); cursor: crosshair; touch-action: none; }
+.crop-stage { position: relative; justify-self: center; width: fit-content; max-width: 100%; overflow: hidden; border-radius: 6px; background: var(--theme-root); cursor: crosshair; touch-action: none; }
 .crop-stage img { display: block; width: auto; max-width: 100%; max-height: 52vh; border-radius: 0; user-select: none; pointer-events: none; }
 .crop-selection { position: absolute; border: 2px solid var(--vg-accent); background: color-mix(in srgb, var(--vg-accent) 16%, transparent); box-shadow: 0 0 0 9999px rgba(0, 0, 0, .45); }
-.crop-selection span { position: absolute; left: 6px; top: 6px; padding: 2px 6px; border-radius: 4px; background: var(--vg-accent); color: var(--theme-on-accent); font-size: 11px; white-space: nowrap; }
+.crop-selection span { position: absolute; left: 6px; top: 6px; padding: 2px 6px; border-radius: 4px; background: var(--vg-accent); color: var(--theme-on-accent); font-size: 12px; white-space: nowrap; }
 .crop-selection--watermark { border-color: var(--vg-amber); background: color-mix(in srgb, var(--vg-amber) 16%, transparent); }
 .crop-selection--watermark span { background: var(--vg-amber); }
 .crop-readout { justify-self: center; font-size: 12px; color: var(--theme-text-secondary); font-variant-numeric: tabular-nums; }

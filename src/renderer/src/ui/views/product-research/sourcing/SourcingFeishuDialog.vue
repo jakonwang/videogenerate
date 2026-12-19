@@ -52,7 +52,7 @@ async function save() {
           <button class="prd-icon-btn" :disabled="busy" aria-label="关闭" @click="emit('close')"><X :size="16" /></button>
         </div>
         <div class="prd-dialog__body" style="display: flex; flex-direction: column; gap: 12px; padding: 16px 24px">
-          <ol style="margin: 0; padding-left: 18px; line-height: 1.8; color: var(--theme-text-secondary); font-size: 12.5px">
+          <ol style="margin: 0; padding-left: 18px; line-height: 1.8; color: var(--theme-text-secondary); font-size: 13px">
             <li>打开 open.feishu.cn →「开发者后台」→「创建企业自建应用」</li>
             <li>「权限管理」开通：查看、评论、编辑和管理多维表格；下载云文档中的图片和附件 → 发布版本</li>
             <li>在要挑的多维表格右上角「…」→「更多」→「添加文档应用」，加上这个应用</li>
@@ -66,7 +66,7 @@ async function save() {
             <span>App Secret</span>
             <input v-model="appSecret" class="prd-input" type="password" :placeholder="secretSet ? '已保存（不改就留空）' : '粘贴 App Secret'" />
           </label>
-          <div v-if="error" style="color: var(--theme-danger-text, #f87171); font-size: 12.5px">{{ error }}</div>
+          <div v-if="error" style="color: var(--km-danger); font-size: 13px">{{ error }}</div>
         </div>
         <div class="prd-dialog__foot">
           <div class="prd-dialog__foot-actions">

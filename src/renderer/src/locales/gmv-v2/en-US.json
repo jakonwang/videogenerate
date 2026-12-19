@@ -44,6 +44,10 @@
     "settings": "Account access, store binding, costs and notifications."
   },
   "codes": {
+    "paused": {
+      "title": "Paused, not delivering",
+      "short": "Paused"
+    },
     "blocked": {
       "title": "Blocked",
       "short": "Blocked"

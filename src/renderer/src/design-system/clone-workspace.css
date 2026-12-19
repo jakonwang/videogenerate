@@ -79,7 +79,7 @@ html[data-app-theme] body #app .app-shell .clone-page :is(video, img) {
  */
 html[data-app-theme] body #app .app-shell
   [class*='stage']:not([class*='pill']):not([class*='badge']):not([class*='chip']):not([class*='-tag']):not([class*='_tag']):not([class*='tag-']) {
-  border-radius: 14px !important;
+  border-radius: 12px !important;
 }
 
 html[data-app-theme] body #app .app-shell

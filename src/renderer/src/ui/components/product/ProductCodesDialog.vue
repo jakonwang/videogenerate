@@ -134,7 +134,7 @@ button.pcd-row:hover { background: var(--theme-panel-soft); }
 .pcd-row b { flex: none; min-width: 72px; color: var(--vg-accent); }
 .pcd-row img { width: 36px; height: 36px; flex: none; border-radius: 6px; object-fit: cover; }
 .pcd-row span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pcd-row small { display: block; font-size: 11px; color: var(--theme-text-muted); }
+.pcd-row small { display: block; font-size: 12px; color: var(--theme-text-muted); }
 .pcd-row em { margin-left: auto; flex: none; font-style: normal; font-size: 12px; color: var(--theme-tone-amber); }
 .pcd-empty { margin: 0; padding: 28px; text-align: center; font-size: 13px; color: var(--theme-text-muted); }
 </style>

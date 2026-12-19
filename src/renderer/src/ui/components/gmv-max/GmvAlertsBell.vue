@@ -100,12 +100,12 @@ onBeforeUnmount(() => {
   max-height: 460px;
   overflow-y: auto;
   border: 1px solid var(--theme-border);
-  border-radius: 10px;
+  border-radius: 8px;
   background: var(--theme-panel);
   box-shadow: 0 18px 48px rgba(0, 0, 0, .35);
 }
 .gab__panel header { padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--theme-divider); }
-.gab__panel header strong { color: var(--theme-text); font-size: 13.5px; }
+.gab__panel header strong { color: var(--theme-text); font-size: 14px; }
 .gab__toggle { display: inline-flex; align-items: center; gap: 6px; color: var(--theme-text-muted); font-size: 12px; cursor: pointer; }
 .gab__toggle input { accent-color: var(--theme-accent); }
 .gab__empty { margin: 0; padding: 28px 16px; display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--theme-text-muted); font-size: 13px; }

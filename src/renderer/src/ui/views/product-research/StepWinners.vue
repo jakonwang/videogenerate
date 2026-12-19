@@ -211,16 +211,16 @@ onMounted(loadLibrary)
 .sw { display: flex; flex-direction: column; gap: 12px; }
 .sw-main { display: flex; flex-direction: column; gap: 14px; }
 .sw-tiers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
-.sw-tier { --tone: var(--theme-accent); display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--theme-border); background: var(--theme-panel-soft); color: var(--theme-text); cursor: pointer; text-align: left; font-family: inherit; transition: all .15s; }
+.sw-tier { --tone: var(--theme-accent); display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 8px; border: 1px solid var(--theme-border); background: var(--theme-panel-soft); color: var(--theme-text); cursor: pointer; text-align: left; font-family: inherit; transition: all .15s; }
 .sw-tier--amber { --tone: var(--km-chart-4); } .sw-tier--blue { --tone: var(--km-chart-2); } .sw-tier--red { --tone: var(--km-danger); }
 .sw-tier:hover { border-color: color-mix(in srgb, var(--tone) 50%, transparent); }
 .sw-tier.is-active { border-color: var(--tone); background: color-mix(in srgb, var(--tone) 14%, var(--theme-panel)); }
-.sw-tier__icon { width: 36px; height: 36px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; font-size: 18px; background: color-mix(in srgb, var(--tone) 18%, transparent); color: var(--tone); flex-shrink: 0; }
+.sw-tier__icon { width: 36px; height: 36px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; font-size: 18px; background: color-mix(in srgb, var(--tone) 18%, transparent); color: var(--tone); flex-shrink: 0; }
 .sw-tier__text { display: flex; flex-direction: column; gap: 2px; }
 .sw-tier__text b { font-size: 14px; }
-.sw-tier__text small { font-size: 11px; color: var(--theme-text-muted); }
+.sw-tier__text small { font-size: 12px; color: var(--theme-text-muted); }
 .sw-advice { font-size: 12px; color: var(--theme-text-secondary); }
-.sw-main td small { font-size: 11px; }
+.sw-main td small { font-size: 12px; }
 .muted { color: var(--theme-text-muted); }
 @media (max-width: 1100px) { .sw-tiers { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>

@@ -95,13 +95,13 @@ onBeforeUnmount(() => {
 <style scoped>
 .md__body { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
 .md__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 100%; margin: 0; }
-.md__grid div { display: flex; flex-direction: column; gap: 3px; padding: 9px 12px; border: 1px solid var(--theme-border); border-radius: 9px; }
-.md__grid dt { font-size: 11.5px; color: var(--theme-text-muted); }
+.md__grid div { display: flex; flex-direction: column; gap: 3px; padding: 9px 12px; border: 1px solid var(--theme-border); border-radius: 8px; }
+.md__grid dt { font-size: 12px; color: var(--theme-text-muted); }
 .md__grid dd { margin: 0; font-size: 13px; overflow-wrap: anywhere; }
 .md__grid div:nth-last-child(-n+7) { grid-column: 1 / -1; }
 .md__prompt { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; width: 100%; }
-.md__prompt pre { width: 100%; margin: 0; padding: 12px; border: 1px solid var(--theme-border); border-radius: 9px; font-size: 12.5px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
-.md__logs { display: flex; flex-direction: column; gap: 6px; width: 100%; margin: 0; padding: 0; list-style: none; font-size: 12.5px; }
+.md__prompt pre { width: 100%; margin: 0; padding: 12px; border: 1px solid var(--theme-border); border-radius: 8px; font-size: 13px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.md__logs { display: flex; flex-direction: column; gap: 6px; width: 100%; margin: 0; padding: 0; list-style: none; font-size: 13px; }
 .md__logs li { display: flex; gap: 12px; }
 .md__logs time { flex-shrink: 0; color: var(--theme-text-muted); font-variant-numeric: tabular-nums; }
 .md__logs .is-error span { color: var(--vg-red); }

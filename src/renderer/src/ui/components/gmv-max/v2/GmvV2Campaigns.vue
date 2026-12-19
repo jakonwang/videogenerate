@@ -307,7 +307,7 @@ onMounted(load)
 .camp { display: flex; flex-direction: column; gap: 12px; container-type: inline-size; }
 .camp__search { width: 220px; }
 .camp__filters { display: flex; flex-wrap: wrap; gap: 6px; }
-.camp__chip { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border: 1px solid var(--theme-border); border-radius: 999px; background: var(--surface-1); color: var(--text-secondary); font-size: 12.5px; cursor: pointer; }
+.camp__chip { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border: 1px solid var(--theme-border); border-radius: 999px; background: var(--surface-1); color: var(--text-secondary); font-size: 13px; cursor: pointer; }
 .camp__chip b { color: var(--text-primary); font-variant-numeric: tabular-nums; }
 .camp__chip:hover { color: var(--text-primary); }
 .camp__chip.is-active { border-color: var(--text-primary); color: var(--text-primary); background: color-mix(in srgb, var(--text-primary) 6%, var(--surface-1)); }
@@ -322,9 +322,9 @@ onMounted(load)
 
 .camp__card { overflow: hidden; }
 .camp__scroll { overflow-x: auto; }
-.camp__table { min-width: 840px; }
-.camp__head, .camp__row { display: grid; grid-template-columns: minmax(140px, 1.5fr) minmax(96px, 1fr) 84px 88px 96px 92px 88px 76px; gap: 10px; align-items: center; padding: 10px 12px; }
-.camp__head { position: sticky; top: 0; font-size: 11.5px; color: var(--text-muted); border-bottom: 1px solid var(--grid); background: var(--surface-1); }
+.camp__table { min-width: 890px; }
+.camp__head, .camp__row { display: grid; grid-template-columns: minmax(140px, 1.5fr) minmax(96px, 1fr) 84px 88px 144px 92px 88px 76px; gap: 10px; align-items: center; padding: 10px 12px; }
+.camp__head { position: sticky; top: 0; font-size: 12px; color: var(--text-muted); border-bottom: 1px solid var(--grid); background: var(--surface-1); }
 .camp__sort { display: inline-flex; align-items: center; gap: 3px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; text-align: left; }
 .camp__sort.is-num { justify-content: flex-end; }
 .camp__sort:hover, .camp__sort.is-active { color: var(--text-primary); }
@@ -332,7 +332,7 @@ onMounted(load)
 .camp__table.is-simple { min-width: 680px; }
 .camp__table.is-simple .camp__head, .camp__table.is-simple .camp__row { grid-template-columns: minmax(140px, 1.3fr) minmax(110px, 1fr) minmax(200px, 2.2fr) 96px 130px; }
 .camp__next { font-size: 13px; font-weight: 600; color: var(--text-primary); line-height: 1.45; }
-.camp__steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; line-height: 1.6; color: var(--text-secondary); }
+.camp__steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 3px; font-size: 13px; line-height: 1.6; color: var(--text-secondary); }
 .camp__row { border-bottom: 1px solid var(--grid); color: var(--text-primary); font-size: 13px; cursor: pointer; }
 .camp__row:hover, .camp__row.is-open { background: color-mix(in srgb, var(--text-primary) 3%, transparent); }
 .camp__row:focus-visible { outline: 2px solid var(--series-1); outline-offset: -2px; }
@@ -342,22 +342,22 @@ onMounted(load)
 .camp__name > small { padding-left: 16px; }
 .camp__namehead, .camp__name--total { padding-left: 16px; }
 .camp__name { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.camp__name small { font-size: 11.5px; color: var(--text-muted); }
+.camp__name small { font-size: 12px; color: var(--text-muted); }
 .camp__diag { display: flex; flex-direction: column; gap: 3px; align-items: flex-start; min-width: 0; }
-.camp__diag small { display: inline-flex; align-items: center; gap: 3px; font-size: 11.5px; color: var(--text-muted); }
+.camp__diag small { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; color: var(--text-muted); }
 .camp__roi { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; }
 .camp__roi-value { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
 .camp__roi-value i { width: 7px; height: 7px; border-radius: 50%; background: var(--status-neutral); }
 .camp__roi-value i.gvt-critical { background: var(--status-critical); }
 .camp__roi-value i.gvt-warning { background: var(--status-warning); }
 .camp__roi-value i.gvt-good { background: var(--status-good); }
-.camp__roi small { font-size: 11px; color: var(--text-muted); text-align: right; }
+.camp__roi small { font-size: 12px; color: var(--text-muted); text-align: right; white-space: nowrap; }
 .camp__util { display: flex; align-items: center; gap: 8px; }
 .camp__util-bar { flex: 1; height: 6px; border-radius: 999px; background: color-mix(in srgb, var(--text-primary) 8%, transparent); overflow: hidden; }
 .camp__util-bar i { display: block; height: 100%; border-radius: 999px; background: var(--series-1); }
 .camp__util small { width: 34px; text-align: right; font-size: 12px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 .camp__profit { font-weight: 600; }
-.camp__profit.is-negative::before, .camp__total .is-negative::before { content: '▼ '; font-size: 9px; color: var(--status-critical); }
+.camp__profit.is-negative::before, .camp__total .is-negative::before { content: '▼ '; font-size: 12px; color: var(--status-critical); }
 .camp__trend { display: flex; justify-content: flex-end; }
 .camp__total { cursor: default; font-weight: 600; background: color-mix(in srgb, var(--text-primary) 2.5%, transparent); border-bottom: 0; }
 .camp__total:hover { background: color-mix(in srgb, var(--text-primary) 2.5%, transparent); }
@@ -369,17 +369,17 @@ onMounted(load)
 .camp__action { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border: 1px solid var(--grid); border-radius: var(--vg-radius-sm); background: var(--surface-1); }
 .camp__action strong { font-size: 14px; color: var(--text-primary); }
 .camp__action small { font-size: 12px; color: var(--text-secondary); }
-.camp__reason { margin: 0; font-size: 12.5px; line-height: 1.6; color: var(--text-secondary); }
-.camp__protect { display: flex; gap: 6px; margin: 0; font-size: 12.5px; color: var(--text-secondary); }
+.camp__reason { margin: 0; font-size: 13px; line-height: 1.6; color: var(--text-secondary); }
+.camp__protect { display: flex; gap: 6px; margin: 0; font-size: 13px; color: var(--text-secondary); }
 .camp__protect svg { color: var(--status-warning); flex-shrink: 0; margin-top: 2px; }
 .camp__note { margin: 0; font-size: 12px; color: var(--text-muted); }
 .camp__kv { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 0; }
 .camp__kv div { display: flex; flex-direction: column; gap: 1px; }
-.camp__kv dt { font-size: 11px; color: var(--text-muted); }
+.camp__kv dt { font-size: 12px; color: var(--text-muted); }
 .camp__kv dd { margin: 0; font-size: 13px; font-weight: 600; color: var(--text-primary); font-variant-numeric: tabular-nums; }
 .camp__buttons { display: flex; gap: 8px; flex-wrap: wrap; }
 .camp__charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; min-width: 0; }
-.camp__charts h4 { margin: 0 0 6px; font-size: 12.5px; color: var(--text-secondary); font-weight: 600; }
+.camp__charts h4 { margin: 0 0 6px; font-size: 13px; color: var(--text-secondary); font-weight: 600; }
 .camp__empty { padding: 30px 0; }
 @container (max-width: 720px) {
   .camp__panel { grid-template-columns: minmax(0, 1fr); }
@@ -392,5 +392,5 @@ onMounted(load)
 
 .camp__steps { list-style: none !important; padding-left: 0 !important; counter-reset: gvstep; }
 .camp__steps li { position: relative; padding-left: 28px; counter-increment: gvstep; }
-.camp__steps li::before { content: counter(gvstep); position: absolute; left: 0; top: 2px; width: 19px; height: 19px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--text-primary) 10%, transparent); color: var(--text-primary); font-size: 11px; font-weight: 700; }
+.camp__steps li::before { content: counter(gvstep); position: absolute; left: 0; top: 2px; width: 19px; height: 19px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--text-primary) 10%, transparent); color: var(--text-primary); font-size: 12px; font-weight: 700; }
 </style>

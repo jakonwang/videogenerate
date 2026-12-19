@@ -126,20 +126,20 @@ function addCover(event: Event) {
 .bic__images { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; }
 .bic__img { display: flex; flex: 0 0 168px; flex-direction: column; gap: 6px; width: 168px; margin: 0; }
 .bic__img--long { flex-basis: 101px; width: 101px; }
-.bic__pic { display: block; width: 100%; height: 168px; padding: 0; overflow: hidden; border: 1px solid var(--theme-border); border-radius: 10px; background: var(--theme-input); cursor: zoom-in; }
+.bic__pic { display: block; width: 100%; height: 168px; padding: 0; overflow: hidden; border: 1px solid var(--theme-border); border-radius: 8px; background: var(--theme-input); cursor: zoom-in; }
 .bic__img.is-cover .bic__pic { border-color: var(--theme-accent); }
 .bic__img.is-warn .bic__pic { border-color: var(--theme-warning-text); }
 .bic__pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .bic__pic--wait { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box; padding: 10px; color: var(--theme-text-muted); cursor: default; }
-.bic__pic--wait small { display: -webkit-box; overflow: hidden; font-size: 11.5px; line-height: 1.45; text-align: center; -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
+.bic__pic--wait small { display: -webkit-box; overflow: hidden; font-size: 12px; line-height: 1.45; text-align: center; -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
 .bic__img figcaption { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--theme-text-secondary); }
 .bic__img figcaption span { display: flex; flex: 1; align-items: center; gap: 4px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bic__img figcaption button { display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 6px; background: var(--theme-control); color: var(--theme-text-secondary); cursor: pointer; }
 .bic__img figcaption button:disabled { opacity: .4; cursor: default; }
-.bic__own { flex: none; padding: 1px 6px; border-radius: 6px; background: var(--theme-control); font-size: 11px; color: var(--theme-text-muted); }
-.bic__warn { margin: 0; font-size: 11.5px; line-height: 1.4; color: var(--theme-warning-text); }
+.bic__own { flex: none; padding: 1px 6px; border-radius: 6px; background: var(--theme-control); font-size: 12px; color: var(--theme-text-muted); }
+.bic__warn { margin: 0; font-size: 12px; line-height: 1.4; color: var(--theme-warning-text); }
 .bic__split { flex: 0 0 1px; margin: 0 4px; background: var(--theme-divider); }
-.bic__form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 14px; border-radius: 10px; background: var(--theme-panel-soft); }
+.bic__form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 14px; border-radius: 8px; background: var(--theme-panel-soft); }
 .bic__form > p { grid-column: 1 / -1; margin: 0; font-size: 12px; color: var(--theme-text-muted); }
 .bic__form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--theme-text-muted); }
 .bic__form label.is-wide { grid-column: span 2; }

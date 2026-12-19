@@ -176,7 +176,7 @@ onBeforeUnmount(stopWatch)
 .pair-row code { font-size: 12px; padding: 4px 8px; border-radius: 6px; background: var(--theme-panel-soft); border: 1px solid var(--theme-border); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pair-code { font-size: 22px; letter-spacing: 4px; color: var(--theme-accent); font-variant-numeric: tabular-nums; }
 .pair-steps { margin: 4px 0 0; padding-left: 18px; color: var(--theme-text-secondary); font-size: 12px; line-height: 1.7; }
-.pair-row--sub small { color: var(--theme-text-muted); font-size: 11px; line-height: 1.5; }
+.pair-row--sub small { color: var(--theme-text-muted); font-size: 12px; line-height: 1.5; }
 .pair-firewall { display: flex; align-items: center; gap: 8px; margin: 0 20px; padding: 8px 12px; border-radius: 8px; background: #fff7ed; color: #9a3412; font-size: 12px; }
 .pair-firewall span { flex: 1; }
 .pair-firewall--ok { background: #ecfdf5; color: #047857; }

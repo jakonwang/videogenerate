@@ -140,10 +140,10 @@ async function go(count: number) {
 .fid { max-width: 900px; outline: none; }
 .fid__cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; }
 .fid__form { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
-.fid__loading { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--theme-text-muted); font-size: 12.5px; }
+.fid__loading { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--theme-text-muted); font-size: 13px; }
 .fid__used { display: flex; flex-direction: column; gap: 6px; }
-.fid__used > small { color: var(--theme-text-muted); font-size: 12.5px; }
-.fid__used button { display: flex; align-items: center; gap: 10px; padding: 8px 11px; border: 1px solid var(--theme-border); border-radius: 9px; background: none; color: var(--theme-text-secondary); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.fid__used > small { color: var(--theme-text-muted); font-size: 13px; }
+.fid__used button { display: flex; align-items: center; gap: 10px; padding: 8px 11px; border: 1px solid var(--theme-border); border-radius: 8px; background: none; color: var(--theme-text-secondary); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
 .fid__used button:hover { border-color: var(--theme-border-control); color: var(--theme-text); }
 .fid__used button.is-on { border-color: var(--theme-accent); color: var(--theme-text); }
 .fid__used span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -154,12 +154,12 @@ async function go(count: number) {
 .fid small { color: var(--theme-text-muted); font-size: 12px; line-height: 1.5; }
 .fid__goods { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .fid__goods h3 { margin: 0; font-size: 13px; font-weight: 600; }
-.fid__goods ul { height: 300px; margin: 0; padding: 4px 0; overflow-y: auto; border: 1px solid var(--theme-divider); border-radius: 10px; list-style: none; }
+.fid__goods ul { height: 300px; margin: 0; padding: 4px 0; overflow-y: auto; border: 1px solid var(--theme-divider); border-radius: 8px; list-style: none; }
 .fid__goods li { display: flex; align-items: center; gap: 11px; padding: 6px 12px; content-visibility: auto; contain-intrinsic-size: auto 52px; }
-.fid__goods img { flex: none; width: 40px; height: 40px; border-radius: 7px; background: var(--theme-panel-soft); object-fit: cover; }
+.fid__goods img { flex: none; width: 40px; height: 40px; border-radius: 6px; background: var(--theme-panel-soft); object-fit: cover; }
 .fid__goods li span { display: flex; flex-direction: column; min-width: 0; }
 .fid__goods li b { overflow: hidden; font-size: 13px; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
-.fid__skip { display: flex; gap: 8px; color: var(--theme-text-muted); font-size: 12.5px; line-height: 1.6; }
+.fid__skip { display: flex; gap: 8px; color: var(--theme-text-muted); font-size: 13px; line-height: 1.6; }
 .fid__skip svg { flex: none; margin-top: 3px; }
 .fid__confirm { display: flex; align-items: center; gap: 11px; padding: 0; border: 0; background: none; color: var(--theme-text); font: inherit; text-align: left; cursor: pointer; }
 .fid__confirm:disabled { cursor: not-allowed; opacity: .5; }

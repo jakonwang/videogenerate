@@ -84,7 +84,7 @@ button.lrec__row { cursor: pointer; }
 .lrec__row:hover { border-color: var(--theme-border-control); }
 .lrec__open { display: flex; flex: 1; align-items: center; gap: 14px; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .lrec__covers { display: flex; flex-shrink: 0; }
-.lrec__cover { display: grid; flex-shrink: 0; place-items: center; width: 44px; height: 44px; overflow: hidden; border: 2px solid var(--theme-panel); border-radius: 9px; background: #fff; color: var(--theme-text-muted); }
+.lrec__cover { display: grid; flex-shrink: 0; place-items: center; width: 44px; height: 44px; overflow: hidden; border: 2px solid var(--theme-panel); border-radius: 8px; background: #fff; color: var(--theme-text-muted); }
 .lrec__cover + .lrec__cover { margin-left: -10px; }
 .lrec__cover img { width: 100%; height: 100%; object-fit: contain; }
 .lrec__text { display: flex; flex: 1; flex-direction: column; gap: 3px; min-width: 0; }

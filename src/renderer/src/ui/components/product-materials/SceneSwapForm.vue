@@ -181,7 +181,7 @@ async function start() {
 
 <style scoped>
 .ssf { --gs-line: var(--theme-border); --gs-well: var(--theme-panel-soft); --gs-hover: var(--theme-control-hover); --gs-bg: var(--theme-shell); }
-.ssf__alert { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 8px; background: var(--theme-danger-soft, rgba(220, 80, 80, .12)); color: var(--theme-danger, #d05050); font-size: 12.5px; }
+.ssf__alert { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 8px; background: var(--theme-danger-soft, rgba(220, 80, 80, .12)); color: var(--theme-danger, #d05050); font-size: 13px; }
 .ssf__alert span { flex: 1; min-width: 0; }
 .ssf__text { resize: vertical; min-height: 56px; }
 .ssf__scenes { max-height: 420px; overflow: auto; }

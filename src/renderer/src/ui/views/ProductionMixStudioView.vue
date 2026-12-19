@@ -291,6 +291,7 @@ onMounted(async () => {
 <template>
   <div class="vg-scope vg-page mix">
     <header class="vg-page-head">
+      <span class="vg-page-head__icon"><Wand2 :size="20" /></span>
       <div class="vg-page-head__text">
         <h1>{{ t('production.mix.title') }}</h1>
         <p>{{ t('production.mix.desc') }}</p>
@@ -336,6 +337,7 @@ onMounted(async () => {
         <div class="vg-field">
           <label for="mx-product">{{ t('production.create.product') }}<span class="vg-req">*</span></label>
           <select id="mx-product" v-model="form.productId" class="vg-select">
+            <option value="" disabled>{{ t(products.length ? 'production.mix.validation.product' : 'production.pool.noProducts') }}</option>
             <option v-for="item in products" :key="item.id" :value="item.id">{{ item.name }}</option>
           </select>
           <span v-if="poolStats" class="vg-field__hint">
@@ -545,7 +547,7 @@ onMounted(async () => {
 .mix-mode span:last-of-type { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .mix-mode small { font-size: 12px; color: var(--theme-text-muted); }
 .mix-mode.is-active { border-color: var(--vg-accent-line); background: var(--vg-accent-soft); }
-.mix-mode__icon { width: 38px; height: 38px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; background: var(--vg-accent-soft); border: 1px solid var(--vg-accent-line); color: var(--vg-accent); }
+.mix-mode__icon { width: 38px; height: 38px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; background: var(--vg-accent-soft); border: 1px solid var(--vg-accent-line); color: var(--vg-accent); }
 .mix-mode__check { position: absolute; top: 10px; right: 10px; color: var(--vg-accent); }
 .mix__grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .mix__grid--output { margin-top: 12px; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); align-items: end; }
@@ -565,19 +567,19 @@ onMounted(async () => {
 .mix-formula__check { color: var(--vg-accent); flex-shrink: 0; }
 .mix-formula__desc { margin: 0; font-size: 12px; line-height: 1.5; color: var(--theme-text-muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .mix-formula__beats { display: flex; flex-wrap: wrap; gap: 4px; }
-.mix-formula__beats .vg-chip { font-size: 11px; }
+.mix-formula__beats .vg-chip { font-size: 12px; }
 .mix-formula__beats .is-optional { opacity: 0.6; border-style: dashed; }
 .mix__go { margin-top: 14px; }
 .mix__drafts { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 12px; }
 .mix-draft { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid var(--theme-border); border-radius: var(--vg-radius); background: var(--theme-panel); min-width: 0; }
 .mix-draft__head { gap: 6px; flex-wrap: nowrap; }
-.mix-draft__style { font-size: 11px; min-width: 0; }
+.mix-draft__style { font-size: 12px; min-width: 0; }
 .mix-draft__strip { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
 .mix-shot { position: relative; margin: 0; flex: 0 0 64px; }
 .mix-shot img { width: 64px; height: 114px; object-fit: cover; border-radius: 6px; border: 1px solid var(--theme-border); display: block; background: var(--theme-panel-soft); }
-.mix-shot figcaption { display: flex; flex-direction: column; font-size: 10px; line-height: 1.3; color: var(--theme-text-muted); margin-top: 3px; }
+.mix-shot figcaption { display: flex; flex-direction: column; font-size: 12px; line-height: 1.3; color: var(--theme-text-muted); margin-top: 3px; }
 .mix-shot figcaption span:first-child { color: var(--theme-text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mix-shot__ai { position: absolute; top: 4px; left: 4px; padding: 0 4px; border-radius: 4px; font-size: 9px; font-weight: 700; background: var(--theme-solid-blue); color: #fff; }
+.mix-shot__ai { position: absolute; top: 4px; left: 4px; padding: 0 4px; border-radius: 4px; font-size: 12px; font-weight: 700; background: var(--theme-solid-blue); color: #fff; }
 .mix-draft__warn { margin: 0; font-size: 12px; color: var(--vg-amber); }
 @media (max-width: 1100px) {
   .mix__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

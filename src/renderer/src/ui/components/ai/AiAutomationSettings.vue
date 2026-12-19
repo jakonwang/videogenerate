@@ -173,9 +173,9 @@ onMounted(load)
 .auto__copy { flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 2px; }
 .auto__copy strong { font-size: 13px; }
 .auto__copy small { font-size: 12px; color: var(--theme-text-muted); }
-.auto__time { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--theme-text-secondary); }
+.auto__time { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--theme-text-secondary); }
 .auto__time .vg-input { width: 64px; }
-.auto__feishu { display: flex; flex-direction: column; gap: 10px; padding: 12px; margin-left: 48px; border-radius: 10px; background: var(--theme-panel-soft); border: 1px solid var(--theme-divider); }
-.auto__checks { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; font-size: 12.5px; color: var(--theme-text-secondary); }
+.auto__feishu { display: flex; flex-direction: column; gap: 10px; padding: 12px; margin-left: 48px; border-radius: 8px; background: var(--theme-panel-soft); border: 1px solid var(--theme-divider); }
+.auto__checks { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--theme-text-secondary); }
 .auto__checks label { display: inline-flex; align-items: center; gap: 6px; }
 </style>

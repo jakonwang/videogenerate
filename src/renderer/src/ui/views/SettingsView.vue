@@ -171,6 +171,14 @@ const settingsMessageTone = computed(() => {
   return /saved|loaded|opened|started|success|已保存|已加载|已打开|已开始|成功/.test(text) ? 'success' : 'neutral'
 })
 
+// 成功提示 4 秒后自己收起；刚进页面的「已加载」不用提示
+let settingsMessageTimer = 0
+watch(settingsMessage, () => {
+  window.clearTimeout(settingsMessageTimer)
+  if (settingsMessageTone.value === 'success') settingsMessageTimer = window.setTimeout(() => { settingsMessage.value = '' }, 4000)
+})
+onBeforeUnmount(() => window.clearTimeout(settingsMessageTimer))
+
 async function openDataDir() {
   try {
     const paths = (await window.api.getPaths()) as { dataDir?: string }
@@ -224,7 +232,7 @@ async function checkOwnAi() {
 
 onMounted(() => {
   void checkOwnAi()
-  void refreshModelSettings()
+  void refreshModelSettings().then(() => { if (settingsMessageTone.value === 'success') settingsMessage.value = '' })
   window.addEventListener('resize', revealActiveSettingsSection)
   revealActiveSettingsSection()
 })
@@ -357,7 +365,7 @@ onBeforeUnmount(() => {
 <style scoped>
 .settings { width: min(1408px, 100%); margin: 0 auto; }
 .settings__stat-value { display: block; font-size: 14px; font-weight: 700; color: var(--theme-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.settings__stat-meta { display: block; font-size: 11px; color: var(--theme-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.settings__stat-meta { display: block; font-size: 12px; color: var(--theme-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .settings .vg-stat__icon--gray { background: color-mix(in srgb, var(--vg-gray) 14%, transparent); color: var(--vg-gray); }
 
 .settings__layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 14px; align-items: start; }
@@ -368,7 +376,7 @@ onBeforeUnmount(() => {
 /* Section navigation */
 .settings-nav { position: sticky; top: 0; padding: 10px; display: flex; flex-direction: column; gap: 10px; }
 .settings-nav__group { display: flex; flex-direction: column; gap: 2px; }
-.settings-nav__label { padding: 4px 10px; font-size: 11px; font-weight: 600; letter-spacing: .04em; color: var(--theme-text-muted); }
+.settings-nav__label { padding: 4px 10px; font-size: 12px; font-weight: 600; letter-spacing: .04em; color: var(--theme-text-muted); }
 .settings-nav__item { border-top: 0 !important; padding: 9px 10px; }
 .settings-nav__item.is-active .vg-list__title { color: var(--vg-accent); }
 .settings-nav__icon { width: 30px; height: 30px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; background: var(--theme-panel-soft); color: var(--theme-text-secondary); }
@@ -380,7 +388,7 @@ onBeforeUnmount(() => {
 .settings__card-head { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 14px; }
 .settings__card-head h3 { font-size: 14px; font-weight: 700; }
 .settings__card-head p { font-size: 12px; color: var(--theme-text-muted); margin-top: 2px; }
-.settings__card-icon { width: 34px; height: 34px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; background: var(--vg-accent-soft); color: var(--vg-accent); }
+.settings__card-icon { width: 34px; height: 34px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; background: var(--vg-accent-soft); color: var(--vg-accent); }
 .settings__card-icon--violet { background: color-mix(in srgb, var(--vg-violet) 14%, transparent); color: var(--vg-violet); }
 .settings__card-icon--blue { background: color-mix(in srgb, var(--vg-blue) 14%, transparent); color: var(--vg-blue); }
 .settings__fields { gap: 10px; }

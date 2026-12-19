@@ -61,7 +61,7 @@ onMounted(() => dialog.value?.focus())
 <style scoped>
 .bld { outline: none; }
 .bld__list { display: flex; flex-direction: column; gap: 12px; max-height: 46vh; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
-.bld__list li { padding: 12px 14px; border: 1px solid var(--theme-border); border-radius: 10px; background: var(--theme-panel-soft); }
+.bld__list li { padding: 12px 14px; border: 1px solid var(--theme-border); border-radius: 8px; background: var(--theme-panel-soft); }
 .bld__list p { display: flex; align-items: baseline; gap: 10px; margin: 0 0 8px; font-size: 13px; color: var(--theme-text); }
 .bld__list p b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bld__list p small { flex-shrink: 0; color: var(--theme-text-muted); }

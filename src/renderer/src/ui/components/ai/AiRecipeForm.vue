@@ -162,9 +162,9 @@ function submit() {
 .ai-recipe-form__chip.is-on { background: var(--vg-accent-soft); border-color: var(--vg-accent-line); color: var(--vg-accent); }
 .ai-recipe-form__media { display: flex; flex-direction: column; gap: 8px; }
 .ai-recipe-form__thumbs { display: flex; flex-wrap: wrap; gap: 6px; max-height: 160px; overflow: auto; }
-.ai-recipe-form__thumb { position: relative; width: 64px; height: 64px; border-radius: 7px; overflow: hidden; border: 1px solid var(--theme-border); background: var(--theme-panel-soft); display: inline-flex; align-items: center; justify-content: center; }
+.ai-recipe-form__thumb { position: relative; width: 64px; height: 64px; border-radius: 6px; overflow: hidden; border: 1px solid var(--theme-border); background: var(--theme-panel-soft); display: inline-flex; align-items: center; justify-content: center; }
 .ai-recipe-form__thumb img { width: 100%; height: 100%; object-fit: cover; }
-.ai-recipe-form__file { font-size: 10px; padding: 4px; color: var(--theme-text-secondary); max-width: 100%; }
+.ai-recipe-form__file { font-size: 12px; padding: 4px; color: var(--theme-text-secondary); max-width: 100%; }
 .ai-recipe-form__remove { position: absolute; top: 2px; right: 2px; width: 18px; height: 18px; border: 0; border-radius: 50%; background: rgba(0, 0, 0, .6); color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
 .ai-recipe-form__note { margin: 0; font-size: 12px; color: var(--theme-text-muted); }
 </style>

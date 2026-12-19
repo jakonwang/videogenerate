@@ -245,7 +245,7 @@ onUnmounted(() => {
 .tasks__row { cursor: pointer; }
 .tasks__id { color: var(--theme-text-secondary); white-space: nowrap; }
 .tasks__product { font-weight: 600; }
-.tasks__path { max-width: 420px; font-size: 11px; color: var(--theme-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tasks__path { max-width: 420px; font-size: 12px; color: var(--theme-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tasks__error { margin-top: 2px; font-size: 12px; color: var(--vg-red); }
 .tasks .vg-progress { min-width: 140px; }
 </style>

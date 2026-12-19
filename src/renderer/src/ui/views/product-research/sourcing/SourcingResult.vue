@@ -426,7 +426,7 @@ onBeforeUnmount(() => {
                 <button v-for="n in REFILL_LIMITS" :key="n" :class="{ 'is-on': refillLimit === n }" :data-testid="`sp-refill-limit-${n}`" @click="refillLimit = n">{{ n }}</button>
               </div>
             </div>
-            <p class="sp-muted" style="margin: 0; font-size: 12.5px; line-height: 1.6">
+            <p class="sp-muted" style="margin: 0; font-size: 13px; line-height: 1.6">
               平台一时采集失败的页会自动多试几次。24 小时内读过的页免费；更早的页要重新收数据费（{{ API_SOURCE_PAGE[run.source.kind]?.name || '' }} 每页约 {{ API_SOURCE_PAGE[run.source.kind]?.size || 20 }} 款），新读到的款评分照常扣点。
             </p>
           </div>

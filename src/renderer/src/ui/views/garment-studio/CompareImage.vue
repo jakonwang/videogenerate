@@ -28,7 +28,7 @@ watch(() => props.after, () => (position.value = 50))
 .compare__line { position: absolute; inset: 0 auto 0 var(--split); width: 1px; background: #fff; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .35); pointer-events: none; }
 .compare__line i { position: absolute; top: 50%; left: 50%; width: 28px; height: 28px; transform: translate(-50%, -50%); border-radius: 50%; background: #fff; box-shadow: 0 2px 10px rgba(0, 0, 0, .35); }
 .compare__line i::before { content: ''; position: absolute; inset: 10px 8px; border: solid #222; border-width: 0 1.5px; }
-.compare__tag { position: absolute; bottom: 12px; padding: 3px 9px; border-radius: 5px; background: rgba(0, 0, 0, .62); color: #fff; font-size: 12px; pointer-events: none; }
+.compare__tag { position: absolute; bottom: 12px; padding: 3px 9px; border-radius: 6px; background: rgba(0, 0, 0, .62); color: #fff; font-size: 12px; pointer-events: none; }
 .compare__tag.is-left { left: 12px; }
 .compare__tag.is-right { right: 12px; }
 .compare input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; }

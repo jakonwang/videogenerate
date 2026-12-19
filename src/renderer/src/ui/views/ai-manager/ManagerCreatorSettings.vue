@@ -128,7 +128,7 @@ const num = (value: string, min: number, max: number) => Math.min(max, Math.max(
 .aim-cs__field .vg-select, .aim-cs__field textarea { width: 100%; }
 .aim-cs__field .vg-switch { align-self: flex-start; }
 .aim-cs__wide { grid-column: 1 / -1; }
-.aim-cs__wide textarea { resize: vertical; font-size: 12.5px; }
+.aim-cs__wide textarea { resize: vertical; font-size: 13px; }
 .aim-cs__pct { display: inline-flex; align-items: center; gap: 6px; color: var(--theme-text); }
 .aim-cs__pct .vg-input { width: 72px; }
 </style>

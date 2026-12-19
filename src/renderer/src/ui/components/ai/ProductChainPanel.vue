@@ -216,12 +216,12 @@ function runSignal(signal: Signal) {
 .pc__stage:hover { border-color: var(--vg-accent-line); opacity: 1; }
 .pc__stage-body { display: flex; flex-direction: column; min-width: 0; }
 .pc__stage-label { font-size: 12px; color: var(--theme-text-muted); }
-.pc__stage-value { font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; }
-.pc__stage-detail { font-size: 11.5px; color: var(--theme-text-muted); }
+.pc__stage-value { font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.pc__stage-detail { font-size: 12px; color: var(--theme-text-muted); }
 .pc__signals { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.pc__signal { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--theme-border); border-radius: var(--vg-radius-sm); background: var(--theme-panel-soft); font-size: 12.5px; }
+.pc__signal { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--theme-border); border-radius: var(--vg-radius-sm); background: var(--theme-panel-soft); font-size: 13px; }
 .pc__signal-text { color: var(--theme-text); }
-.pc__quiet { margin: 12px 0 0; font-size: 12.5px; }
+.pc__quiet { margin: 12px 0 0; font-size: 13px; }
 .pc__dialog { width: min(560px, 100%); }
 .pc__dialog-body { display: flex; flex-direction: column; gap: 10px; }
 .pc__search { display: flex; align-items: center; gap: 8px; color: var(--theme-text-muted); }
@@ -231,8 +231,8 @@ function runSignal(signal: Signal) {
 .pc__row.is-active { border-color: var(--vg-accent-line); background: var(--vg-accent-soft); }
 .pc__check { width: 16px; height: 16px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--theme-border); border-radius: 4px; color: var(--vg-accent); }
 .pc__row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.pc__row-title { font-size: 12.5px; font-weight: 600; }
-.pc__row-sub { font-size: 11.5px; color: var(--theme-text-muted); font-variant-numeric: tabular-nums; }
+.pc__row-title { font-size: 13px; font-weight: 600; }
+.pc__row-sub { font-size: 12px; color: var(--theme-text-muted); font-variant-numeric: tabular-nums; }
 .pc__manual { display: flex; gap: 8px; }
 .pc__manual .vg-input { flex: 1; }
 .pc__error { margin: 0; font-size: 12px; color: var(--vg-red); }

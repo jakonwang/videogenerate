@@ -59,7 +59,7 @@ html[data-app-theme='mono'] {
   --theme-divider: #ededee;
   --theme-text: #171717;
   --theme-text-secondary: #737780;
-  --theme-text-muted: #80848c;
+  --theme-text-muted: #686c74;
   --theme-accent: #171717;
   --theme-accent-soft: #f0f0f1;
   --theme-control: #ffffff;
@@ -103,7 +103,7 @@ html[data-app-theme='light-teal'] {
   --theme-divider: #edf0f2;
   --theme-text: #181b20;
   --theme-text-secondary: #626b76;
-  --theme-text-muted: #737b86;
+  --theme-text-muted: #656d78;
   --theme-accent: #00875a;
   --theme-accent-hover: #006b49;
   --theme-accent-soft: #e5f4ec;

@@ -134,14 +134,14 @@ async function disconnect() {
 <style scoped>
 .glc { width: min(560px, 100%); }
 .glc__body { display: flex; flex-direction: column; gap: 12px; }
-.glc__status { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: var(--vg-radius-sm); background: var(--theme-panel-soft); font-size: 12.5px; color: var(--theme-text-muted); }
+.glc__status { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: var(--vg-radius-sm); background: var(--theme-panel-soft); font-size: 13px; color: var(--theme-text-muted); }
 .glc__status.is-on { color: var(--vg-green); }
 .glc__dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
 .glc__platforms { display: flex; flex-direction: column; gap: 6px; }
 .glc__chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.glc__chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid var(--theme-border); border-radius: var(--vg-radius-sm); background: var(--theme-panel-soft); color: var(--theme-text); font-size: 12.5px; cursor: pointer; }
+.glc__chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid var(--theme-border); border-radius: var(--vg-radius-sm); background: var(--theme-panel-soft); color: var(--theme-text); font-size: 13px; cursor: pointer; }
 .glc__chip.is-on { border-color: var(--vg-accent-line); background: var(--vg-accent-soft); }
 .glc__check { width: 14px; height: 14px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--theme-border-control); border-radius: 3px; color: var(--vg-accent); }
 .glc__adv { align-self: flex-start; font-size: 12px; }
-.glc__hint { margin: 0; font-size: 11.5px; }
+.glc__hint { margin: 0; font-size: 12px; }
 </style>

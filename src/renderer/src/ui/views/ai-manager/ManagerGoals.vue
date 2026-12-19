@@ -110,22 +110,22 @@ const submit = () => save({ goals: { ...form, monthlyGmv: Number(form.monthlyGmv
 .aim-goals__card h3 svg { color: var(--vg-accent); }
 .aim-goals__unit { display: flex; align-items: center; gap: 8px; }
 .aim-goals__unit .vg-input { max-width: 160px; }
-.aim-goals__unit b { font-weight: 500; color: var(--theme-text-muted); font-size: 12.5px; }
+.aim-goals__unit b { font-weight: 500; color: var(--theme-text-muted); font-size: 13px; }
 .aim-goals__actions { display: flex; }
-.aim-goals__row { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; color: var(--theme-text-secondary); }
+.aim-goals__row { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; color: var(--theme-text-secondary); }
 .aim-goals__row b { color: var(--theme-text); }
-.aim-goals__pace { margin: 0; font-size: 12.5px; }
+.aim-goals__pace { margin: 0; font-size: 13px; }
 .aim-goals__pace.is-ahead { color: var(--vg-green); }
 .aim-goals__pace.is-behind { color: var(--vg-amber, #f59e0b); }
 .aim-goals__note { margin: 0; font-size: 12px; }
 .aim-goals__plan { grid-column: 1 / -1; }
-.aim-goals__table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.aim-goals__table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .aim-goals__table th { text-align: left; padding: 6px 8px; color: var(--theme-text-muted); font-weight: 500; border-bottom: 1px solid var(--theme-divider); }
 .aim-goals__table td { padding: 7px 8px; border-bottom: 1px solid var(--theme-divider); color: var(--theme-text-secondary); }
 .aim-goals__table td:first-child { color: var(--theme-text); }
 .aim-goals__table td.is-low { color: var(--vg-amber, #f59e0b); font-weight: 600; }
-.aim-goals__sub { margin: 4px 0 0; font-size: 12.5px; color: var(--theme-text); }
-.aim-goals__missing { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: 12.5px; }
+.aim-goals__sub { margin: 4px 0 0; font-size: 13px; color: var(--theme-text); }
+.aim-goals__missing { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: 13px; }
 .aim-goals__missing li { display: flex; justify-content: space-between; gap: 10px; color: var(--theme-text-secondary); }
 @media (max-width: 1000px) { .aim-goals { grid-template-columns: minmax(0, 1fr); } }
 </style>

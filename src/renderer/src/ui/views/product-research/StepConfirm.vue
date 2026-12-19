@@ -308,7 +308,7 @@ const promptConfig = computed(() => {
 .scf-code { width: 92px; text-transform: uppercase; }
 .scf-code::placeholder { text-transform: none; }
 .scf-code.is-warn { border-color: var(--theme-tone-amber); }
-.scf-code-tip { font-size: 11px; color: var(--theme-tone-amber); }
+.scf-code-tip { font-size: 12px; color: var(--theme-tone-amber); }
 .scf-main .prd-table th:last-child, .scf-main .prd-table td:last-child { position: sticky; right: 0; background: var(--theme-panel); }
 .scf-main .prd-table th:last-child { z-index: 2; }
 .scf-main .prd-table th, .scf-main .prd-table td { padding-left: 7px; padding-right: 7px; }
@@ -327,7 +327,7 @@ const promptConfig = computed(() => {
 .scf-cat { width: 104px; }
 .scf-price { width: 80px; text-align: right; }
 .scf-selling { width: 100px; min-height: 34px; padding: 5px 8px; font-size: 12px; line-height: 1.4; resize: vertical; }
-.scf-empty { border: 1px dashed var(--theme-border-control); border-radius: 10px; }
+.scf-empty { border: 1px dashed var(--theme-border-control); border-radius: 8px; }
 .scf-side { display: flex; flex-direction: column; gap: 12px; position: sticky; top: 0; }
 .scf-cats { display: flex; flex-direction: column; gap: 6px; }
 .scf-cat-item { display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--theme-border); background: transparent; color: var(--theme-text); font-size: 12px; cursor: pointer; text-align: left; font-family: inherit; }
@@ -338,7 +338,7 @@ const promptConfig = computed(() => {
 .scf-cat-item__on { color: var(--theme-accent); }
 .scf-cat-item__off { color: var(--theme-text-muted); }
 .scf-cat-item--add { justify-content: center; border-style: dashed; color: var(--theme-text-secondary); }
-.scf-cat-tip { margin: 10px 0 0; font-size: 11px; color: var(--theme-text-muted); line-height: 1.5; }
+.scf-cat-tip { margin: 10px 0 0; font-size: 12px; color: var(--theme-text-muted); line-height: 1.5; }
 .scf-hints { display: flex; flex-direction: column; gap: 10px; font-size: 12px; color: var(--theme-text-secondary); }
 .scf-hints > div { display: flex; align-items: center; gap: 10px; }
 .scf-hints .prd-match { min-width: 86px; white-space: nowrap; flex-shrink: 0; }

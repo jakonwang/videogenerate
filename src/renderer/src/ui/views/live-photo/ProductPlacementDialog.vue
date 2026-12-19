@@ -255,7 +255,7 @@ async function confirm() {
 .ppd__error { margin: 0; padding: 10px 12px; border-radius: 8px; background: color-mix(in srgb, var(--vg-amber) 12%, transparent); color: var(--vg-amber); font-size: 13px; }
 .ppd__loading { padding: 40px; text-align: center; color: var(--theme-text-muted); font-size: 13px; }
 .ppd__body { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(240px, 1fr); gap: 18px; min-height: 0; }
-.ppd__stage-wrap { display: grid; place-items: center; min-width: 0; border-radius: 10px; background: var(--theme-panel-soft); padding: 8px; }
+.ppd__stage-wrap { display: grid; place-items: center; min-width: 0; border-radius: 8px; background: var(--theme-panel-soft); padding: 8px; }
 .ppd__stage { position: relative; overflow: hidden; border-radius: 8px; user-select: none; touch-action: none; }
 .ppd__scene { position: absolute; max-width: none; object-fit: fill; pointer-events: none; }
 .ppd__region { position: absolute; border: 1.5px dashed color-mix(in srgb, var(--vg-accent) 80%, transparent); border-radius: 4px; pointer-events: none; }
@@ -263,11 +263,11 @@ async function confirm() {
 .ppd__product img { width: 100%; height: 100%; object-fit: fill; pointer-events: none; }
 .ppd__handle { position: absolute; right: -5px; bottom: -5px; width: 9px; height: 9px; border: 1.5px solid var(--vg-accent); border-radius: 50%; background: transparent; cursor: nwse-resize; }
 .ppd__side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
-.ppd__tip { display: flex; gap: 6px; align-items: flex-start; margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--theme-text-secondary); }
+.ppd__tip { display: flex; gap: 6px; align-items: flex-start; margin: 0; font-size: 13px; line-height: 1.5; color: var(--theme-text-secondary); }
 .ppd__tip svg { flex-shrink: 0; margin-top: 2px; color: var(--vg-accent); }
 .ppd__field { display: grid; gap: 6px; font-size: 13px; color: var(--theme-text-secondary); }
 .ppd__field em { font-style: normal; color: var(--theme-text); font-variant-numeric: tabular-nums; margin-left: 4px; }
-.ppd__field small { font-size: 11.5px; color: var(--theme-text-muted); }
+.ppd__field small { font-size: 12px; color: var(--theme-text-muted); }
 .ppd__field input[type='range'] { width: 100%; accent-color: var(--vg-accent); }
 .ppd__side .vg-btn.is-on { border-color: var(--vg-accent); color: var(--vg-accent); background: var(--vg-accent-soft); }
 @media (max-width: 760px) { .ppd__body { grid-template-columns: 1fr; } }

@@ -36,7 +36,7 @@ const posts = computed(() => props.publish.posts)
 
 <style scoped>
 .lpp { display: flex; flex-direction: column; gap: 6px; padding-top: 12px; border-top: 1px solid var(--theme-divider); }
-.lpp__row { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 1px solid var(--theme-border); border-radius: 9px; background: var(--theme-panel); }
+.lpp__row { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 1px solid var(--theme-border); border-radius: 8px; background: var(--theme-panel); }
 .lpp__icon { flex-shrink: 0; color: var(--theme-accent); }
 .lpp__text { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
 .lpp__text b { font-size: 13px; color: var(--theme-text); }

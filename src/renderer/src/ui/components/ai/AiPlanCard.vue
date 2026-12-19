@@ -185,13 +185,13 @@ function openArtifact(artifactId: string, uri: string) {
 }
 .ai-plan.is-waiting_approval { border-color: var(--vg-accent-line); box-shadow: 0 0 0 3px var(--vg-accent-soft); }
 .ai-plan__head { display: flex; align-items: center; gap: 8px; }
-.ai-plan__id { font-size: 11px; font-weight: 700; color: var(--theme-text-muted); letter-spacing: .04em; }
+.ai-plan__id { font-size: 12px; font-weight: 700; color: var(--theme-text-muted); letter-spacing: .04em; }
 .ai-plan__progress { margin-left: auto; font-size: 12px; color: var(--theme-text-secondary); font-variant-numeric: tabular-nums; }
 .ai-plan__summary { margin: 0; font-size: 13px; line-height: 1.5; color: var(--theme-text); }
 .ai-plan__bar { width: 100%; }
 .ai-plan__bar .vg-progress__bar { flex: 1; }
 .ai-plan__steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
-.ai-plan__step { display: flex; gap: 8px; align-items: flex-start; font-size: 12.5px; color: var(--theme-text-secondary); }
+.ai-plan__step { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; color: var(--theme-text-secondary); }
 .ai-plan__step.is-completed { color: var(--theme-text); }
 .ai-plan__step.is-running, .ai-plan__step.is-reviewing { color: var(--theme-text); font-weight: 600; }
 .ai-plan__step-icon { display: inline-flex; width: 18px; height: 18px; align-items: center; justify-content: center; flex-shrink: 0; border-radius: 50%; background: var(--theme-panel-soft); color: var(--theme-text-muted); }
@@ -199,7 +199,7 @@ function openArtifact(artifactId: string, uri: string) {
 .ai-plan__step.is-running .ai-plan__step-icon { color: var(--vg-blue); }
 .ai-plan__step.is-failed .ai-plan__step-icon, .ai-plan__step.is-blocked .ai-plan__step-icon { color: var(--vg-red); }
 .ai-plan__step-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding-top: 1px; }
-.ai-plan__step-error { color: var(--vg-red); font-size: 11.5px; overflow-wrap: anywhere; }
+.ai-plan__step-error { color: var(--vg-red); font-size: 12px; overflow-wrap: anywhere; }
 .ai-plan__estimate { display: flex; flex-wrap: wrap; gap: 6px 12px; padding: 8px 10px; border-radius: var(--vg-radius-sm); background: var(--theme-panel-soft); font-size: 12px; color: var(--theme-text-secondary); }
 .ai-plan__estimate span { display: inline-flex; align-items: center; gap: 5px; }
 .ai-plan__danger { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--vg-amber); }

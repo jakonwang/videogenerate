@@ -3549,7 +3549,7 @@ onBeforeUnmount(() => {
                 </div>
                 <div v-else class="vg-row">
                   <button type="button" class="vg-btn vg-btn--sm" @click="pickPublisherVideos"><FolderOpen :size="14" />从素材库选择</button>
-                  <button type="button" class="vg-btn vg-btn--primary vg-btn--sm" @click="uploadPublisherVideos"><FileUp :size="14" />导入本地视频</button>
+                  <button type="button" class="vg-btn vg-btn--sm" @click="uploadPublisherVideos"><FileUp :size="14" />导入本地视频</button>
                 </div>
               </div>
             </div>

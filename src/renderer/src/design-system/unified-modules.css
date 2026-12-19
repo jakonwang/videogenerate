@@ -3,7 +3,7 @@
 /* ===== GMV Max：同一套标题、标签、卡片、按钮；图表的数据色不动 ===== */
 html[data-app-theme] body #app .gmv-workspace.gv-skin { --d-radius: 12px; background: transparent !important; }
 html[data-app-theme] body #app .gmv-topnav { background: var(--theme-shell); }
-html[data-app-theme] body #app .gmv-topnav .gmv-topnav__bar { height: 56px; padding: 0 20px; gap: 26px; }
+html[data-app-theme] body #app .gmv-topnav .gmv-topnav__bar { height: 56px; padding: 0 var(--km-gutter); gap: 26px; }
 html[data-app-theme] body #app .gmv-topnav .gmv-topnav__brand { gap: 11px; }
 html[data-app-theme] body #app .gmv-topnav .gmv-topnav__brand > span { width: 34px; height: 34px; border: 0; border-radius: var(--km-radius-md); background: var(--km-selected); color: var(--km-brand); }
 html[data-app-theme] body #app .gmv-topnav .gmv-topnav__brand strong { font-size: 16px; }
@@ -11,7 +11,7 @@ html[data-app-theme] body #app .gmv-topnav .gmv-topnav__tabs { gap: 26px; }
 html[data-app-theme] body #app .gmv-topnav .gmv-topnav__tab { gap: 7px; padding: 0 !important; color: var(--km-muted) !important; font-size: 14px !important; font-weight: 500 !important; }
 html[data-app-theme] body #app .gmv-topnav .gmv-topnav__tab.is-active { color: var(--km-brand) !important; font-weight: 600 !important; }
 html[data-app-theme] body #app .gmv-topnav .gmv-topnav__tab.is-active::after { left: 0; right: 0; border-radius: 2px; }
-html[data-app-theme] body #app .gmv-topnav .gmv-topnav__sub { gap: 26px; padding: 0 20px; }
+html[data-app-theme] body #app .gmv-topnav .gmv-topnav__sub { gap: 26px; padding: 0 var(--km-gutter); }
 html[data-app-theme] body #app .gmv-topnav .gmv-topnav__sub button.is-active::after { border-radius: 2px; background: var(--km-brand); }
 html[data-app-theme] body #app .gmv-topnav .gmv-topnav__mode { border-color: var(--km-border); background: transparent; }
 html[data-app-theme] body #app .gmv-topnav .gmv-topnav__mode button.is-active { background: var(--km-selected) !important; color: var(--km-brand) !important; }
@@ -36,11 +36,11 @@ html[data-app-theme] body #app :is(.vg-tabs, .pub-tabs) { gap: 24px; }
 html[data-app-theme] body #app :is(.vg-tabs__btn, .pub-tab) { height: var(--km-head); padding: 0; font-size: 14px; font-weight: 500; }
 html[data-app-theme] body #app :is(.vg-tabs__btn, .pub-tab).is-active { color: var(--km-brand); font-weight: 600; }
 html[data-app-theme] body #app :is(.vg-tabs__btn, .pub-tab).is-active::after { left: 0; right: 0; height: 2px; background: var(--km-brand); }
-html[data-app-theme] body #app .pub-tabs { height: 46px; }
+html[data-app-theme] body #app .pub-tabs { height: var(--km-head); }
 html[data-app-theme] body #app .pub-tab { height: auto; }
 
 /* ===== 复刻项目内页 ===== */
-html[data-app-theme] body #app .cw-step-view { padding: 16px 20px 0; }
+html[data-app-theme] body #app .cw-step-view { padding: 16px var(--km-gutter) 0; }
 html[data-app-theme] body #app .cw-head { gap: 13px; min-height: 56px; }
 html[data-app-theme] body #app .cw-head__no { width: 44px; height: 44px; border: 0; border-radius: var(--km-radius-lg); background: var(--km-selected); color: var(--km-brand); }
 html[data-app-theme] body #app .cw-head__text h2 { font-size: var(--km-size-page); font-weight: var(--km-weight-page); }
@@ -53,13 +53,39 @@ html[data-app-theme] body #app .cwf-step { height: 34px; border-radius: 8px; }
 /* ===== 选品详情 ===== */
 html[data-app-theme] body #app .prd-detail__head h1 { font-size: var(--km-size-page); font-weight: var(--km-weight-page); }
 html[data-app-theme] body #app :is(.prd-card, .prd-stepper) { border-radius: 12px; }
-html[data-app-theme] body #app .prd-page :is(.prd-btn--sm, .prd-btn--xs):not(.prd-btn--link) { min-height: 0; height: 28px; padding: 0 10px; border-radius: 7px; font-size: 12px; }
+html[data-app-theme] body #app .prd-page :is(.prd-btn--sm, .prd-btn--xs):not(.prd-btn--link) { min-height: 0; height: 28px; padding: 0 10px; border-radius: 6px; font-size: 12px; }
 
 /* ===== 筛选按钮：和库页的筛选同一种样子 ===== */
-html[data-app-theme] body #app :is(.vg-seg__btn, .pl-tab) { height: 30px; padding: 0 12px; border: 1px solid transparent; border-radius: 6px; background: transparent; font-size: 13px; }
+html[data-app-theme] body #app :is(.vg-seg__btn, .pl-tab) { height: 32px; padding: 0 12px; border: 1px solid transparent; border-radius: 6px; background: transparent; font-size: 13px; }
 html[data-app-theme] body #app .vg-seg__btn:hover:not(:disabled) { background: var(--km-hover); }
 html[data-app-theme] body #app :is(.vg-seg__btn, .pl-tab).is-active { border-color: color-mix(in srgb, var(--km-brand) 45%, transparent); background: var(--km-selected); color: var(--km-brand); font-weight: 600; }
 html[data-app-theme] body #app .vg-seg { gap: 2px; }
 /* GMV 的提示色跟品牌色 */
 html[data-app-theme] body #app .gmv-workspace.gv-skin { --status-info: var(--km-info); }
 html[data-app-theme] body #app .pl-tabs { gap: 2px; padding: 0; border: 0; background: none; }
+
+/* ===== 分段切换：各页自己写的几套收成一种（规范 05：高 36、内缩 3、选中浅绿底，不描边不发光） ===== */
+html[data-app-theme] body #app :is(.ts-seg, .lp-seg, .pub-seg, .gd__view) { gap: 2px; min-height: 36px; padding: 3px; border: 1px solid var(--km-border); border-radius: var(--km-radius-md); background: transparent; box-shadow: none; }
+html[data-app-theme] body #app :is(.ts-seg, .lp-seg, .pub-seg, .gd__view) button { height: 28px; border: 0; border-radius: var(--km-radius-sm); background: transparent; box-shadow: none; color: var(--km-body); font-size: 13px; font-weight: 500; }
+html[data-app-theme] body #app :is(.ts-seg, .lp-seg, .pub-seg, .gd__view) button:hover:not(:disabled) { background: var(--km-hover); color: var(--km-text); }
+html[data-app-theme] body #app :is(.ts-seg, .lp-seg, .pub-seg, .gd__view) button.is-on { background: var(--km-selected); box-shadow: none; color: var(--km-brand); font-weight: 600; }
+
+/* 吸底操作条用实底，不让后面的内容透上来 */
+html[data-app-theme] body #app .ts-actionbar { bottom: -28px; background: var(--km-raised); backdrop-filter: none; }
+/* 空状态：说明和按钮之间留出距离 */
+html[data-app-theme] body #app :is(.vg-empty, .prd-empty, .ctl-empty, .asset-empty) > p + :is(.vg-btn, .prd-btn) { margin-top: 8px; }
+html[data-app-theme] body #app .vg-empty > p { line-height: 20px; }
+/* 下拉框箭头：页面里有的规则会用 background 简写把箭头冲掉，这里统一保住 */
+html[data-app-theme] body :is(select.vg-select, .gmv-workspace select):not([multiple]) { appearance: none; padding-right: 30px !important; background-image: var(--km-chevron) !important; background-repeat: no-repeat !important; background-position: right 9px center !important; background-size: 14px !important; }
+/* 上架助手：卡片里不再套卡片，标签条不要底色 */
+html[data-app-theme] body #app :is(.app-shell, .web-shell) .listing-page .tab-bar { border-width: 0 0 1px !important; border-radius: 0 !important; background: none !important; }
+html[data-app-theme] body #app :is(.app-shell, .web-shell) .listing-page .list-stage { padding: 0 !important; border: 0 !important; background: none !important; }
+/* 投放页：分段选中态跟全站一致；店铺头像浅绿底；「估算净利润」不换行 */
+html[data-app-theme] body #app .gmv-workspace .gmv-store-avatar { background: var(--km-selected); color: var(--km-brand); }
+html[data-app-theme] body #app .gmv-workspace .gmv-store-value small { white-space: nowrap; }
+/* 投放页主按钮：文字和图标都用按钮前景色（浅色主题是白字，不然深绿底黑字看不清） */
+html[data-app-theme] body #app .gmv-workspace.gv-skin.gv-viz .gmv-button--primary:not(:disabled), html[data-app-theme] body #app .gmv-workspace.gv-skin.gv-viz .gmv-button--primary:not(:disabled) :is(span, svg) { color: var(--km-ink) !important; }
+html[data-app-theme] body #app .gmv-workspace.gv-skin.gv-viz select:not([multiple]) { appearance: none !important; padding-right: 30px !important; background-image: var(--km-chevron) !important; background-repeat: no-repeat !important; background-position: right 9px center !important; background-size: 14px !important; }
+/* 店铺下拉自带箭头图标，不再画第二个；素材来源下拉补左内边距 */
+html[data-app-theme] body #app .gmv-workspace.gv-skin.gv-viz .gmv-store-select select:not([multiple]) { background-image: none !important; }
+html[data-app-theme] body #app .gmv-workspace.gv-skin.gv-viz select.gmv-cx-select { padding-left: 10px !important; }

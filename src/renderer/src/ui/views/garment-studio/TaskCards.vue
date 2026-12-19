@@ -28,7 +28,7 @@ const ICONS = { tryon: [Shirt, UserRoundCheck], model: [UserRound, UserRoundChec
 .task__icons i { display: grid; place-items: center; width: 38px; height: 46px; border-radius: 8px; background: var(--gs-hover); color: var(--theme-text-secondary); }
 .task__icons i.is-after { background: color-mix(in srgb, var(--vg-accent) 20%, transparent); color: var(--vg-accent); }
 .task__text { min-width: 0; }
-.task strong { display: block; font-size: 15px; font-weight: 600; }
+.task strong { display: block; font-size: 16px; font-weight: 600; }
 .task small { color: var(--theme-text-muted); font-size: 12px; line-height: 1.5; }
 .task:focus-visible { outline: 2px solid var(--vg-accent); outline-offset: 2px; }
 @media (max-width: 1280px) { .tasks { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

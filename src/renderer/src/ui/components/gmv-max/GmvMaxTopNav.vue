@@ -132,7 +132,7 @@ const badge = (count: number) => (count > 99 ? '99+' : String(count))
 }
 .gmv-topnav__bar { height: 52px; padding: 0 24px; display: flex; align-items: stretch; gap: 28px; }
 .gmv-topnav__brand { display: flex; align-items: center; gap: 9px; flex-shrink: 0; }
-.gmv-topnav__brand > span { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 7px; background: var(--theme-tone-red); color: #fff; }
+.gmv-topnav__brand > span { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 6px; background: var(--theme-tone-red); color: #fff; }
 .gmv-topnav__brand svg { width: 16px; height: 16px; }
 .gmv-topnav__brand strong { color: var(--theme-text); font-size: 14px; font-weight: 700; letter-spacing: .02em; white-space: nowrap; }
 .gmv-topnav__tabs { min-width: 0; flex: 1; display: flex; align-items: stretch; gap: 4px; overflow-x: auto; scrollbar-width: none; }
@@ -191,10 +191,10 @@ html[data-app-theme] body #app .gmv-topnav em {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 9px;
+  border-radius: 8px;
   background: var(--theme-tone-red);
   color: #fff;
-  font-size: 10.5px;
+  font-size: 12px;
   font-style: normal;
   font-weight: 700;
 }
@@ -241,10 +241,10 @@ html[data-app-theme] body #app .gmv-topnav .gmv-topnav__mode button {
   border-radius: 6px !important;
   background: transparent !important;
   color: var(--theme-text-muted) !important;
-  font-size: 12.5px !important;
+  font-size: 13px !important;
   font-weight: 600 !important;
 }
-html[data-app-theme] body #app .gmv-topnav .gmv-topnav__mode button.is-active { background: color-mix(in srgb, var(--theme-text) 11%, transparent) !important; color: var(--theme-text) !important; }
+html[data-app-theme] body #app .gmv-topnav .gmv-topnav__mode button.is-active { background: var(--km-selected) !important; color: var(--km-brand) !important; font-weight: 600; }
 html[data-app-theme] body #app .gmv-topnav .gmv-topnav__icon {
   width: 32px !important;
   height: 32px !important;

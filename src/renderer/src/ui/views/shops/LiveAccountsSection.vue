@@ -192,7 +192,7 @@ async function confirmAction(value: string) {
 <style scoped>
 .lva { display: flex; flex-direction: column; gap: 12px; margin-top: 22px; }
 .lva-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.lva-head h3 { display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: 15px; }
+.lva-head h3 { display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: 16px; }
 .lva-head p { flex: 1; min-width: 200px; margin: 0; font-size: 12px; }
 .lva-empty { padding: 22px; text-align: center; font-size: 13px; color: var(--theme-text-muted); }
 .lva-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 14px; }
@@ -202,7 +202,7 @@ async function confirmAction(value: string) {
 .lva-card small, .lva-meta { font-size: 12px; color: var(--theme-text-muted); }
 .lva-meta, .lva-error { display: flex; align-items: center; gap: 6px; margin: 0; }
 .lva-error { font-size: 12px; color: var(--theme-tone-red); }
-.lva-avatar { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 9px; font-weight: 700; color: var(--vg-accent); background: var(--vg-accent-soft); }
+.lva-avatar { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; font-weight: 700; color: var(--vg-accent); background: var(--vg-accent-soft); }
 .lva-card footer { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 @media (max-width: 700px) { .lva-grid { grid-template-columns: 1fr; } }
 </style>

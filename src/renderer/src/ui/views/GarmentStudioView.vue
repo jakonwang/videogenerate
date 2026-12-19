@@ -307,8 +307,8 @@ watch(pane, (name) => { if (LIBRARY_PANES[name]) void router.replace(LIBRARY_PAN
 
 <template>
   <div class="vg-scope garment" :class="{ 'is-batch': batch }" data-testid="garment-studio">
-    <div v-if="error" class="garment__alert is-error" role="alert"><span>{{ error }}</span><button v-if="needLogin" type="button" class="vg-btn vg-btn--sm" @click="router.push({ path: '/login', query: { next: '/garment-studio' } })">{{ t('cloud.login.submitLogin') }}</button><button v-else type="button" class="vg-icon-btn vg-icon-btn--sm" :aria-label="k('close')" @click="error = ''"><X :size="14" /></button></div>
-    <div v-if="notice" class="garment__alert" role="status"><span>{{ notice }}</span><button type="button" class="vg-icon-btn vg-icon-btn--sm" :aria-label="k('close')" @click="notice = ''"><X :size="14" /></button></div>
+    <div v-if="error" class="vg-notice vg-notice--danger garment__alert" role="alert"><span>{{ error }}</span><button v-if="needLogin" type="button" class="vg-btn vg-btn--sm" @click="router.push({ path: '/login', query: { next: '/garment-studio' } })">{{ t('cloud.login.submitLogin') }}</button><button v-else type="button" class="vg-icon-btn vg-icon-btn--sm" :aria-label="k('close')" @click="error = ''"><X :size="14" /></button></div>
+    <div v-if="notice" class="vg-notice garment__alert" role="status"><span>{{ notice }}</span><button type="button" class="vg-icon-btn vg-icon-btn--sm" :aria-label="k('close')" @click="notice = ''"><X :size="14" /></button></div>
 
     <BatchPanel v-if="batch" :batch="batch" :busy="busy" :points-per-image="pointsPerImage" @back="go('batches')" @action="act" @item="actItem" @remove="removeBatch" @again="again" @download="download" />
 
@@ -461,19 +461,19 @@ watch(pane, (name) => { if (LIBRARY_PANES[name]) void router.replace(LIBRARY_PAN
 .garment :deep(.vg-btn--primary:disabled) { border-color: transparent; background: var(--gs-hover); color: var(--theme-text-muted); opacity: 1; }
 .garment :deep(.vg-btn:not(.vg-btn--primary):hover:not(:disabled)) { border-color: var(--theme-text-muted); background: var(--gs-hover); color: var(--theme-text); }
 .garment :deep(.vg-btn--ghost:hover:not(:disabled)) { border-color: transparent; }
-.garment__alert { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-shrink: 0; padding: 9px 14px; border: 1px solid var(--gs-line); border-radius: 10px; background: var(--gs-well); }
+.garment__alert { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-shrink: 0; }
+.garment > .vg-page-head { order: -1; }
 .garment.is-batch .garment__alert { margin: 12px 20px 0; }
-.garment__alert.is-error { background: var(--theme-danger-soft); color: var(--theme-danger-text); }
 .garment__scroll { flex: 1; min-height: 0; overflow: auto; padding: 18px; border: 1px solid var(--gs-line); border-radius: 12px; background: var(--gs-panel); }
 .garment__lead { margin-bottom: 18px; color: var(--theme-text-muted); }
-.garment__moved { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: -4px 0 10px; color: var(--theme-text-muted); font-size: 12.5px; }
+.garment__moved { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: -4px 0 10px; color: var(--theme-text-muted); font-size: 13px; }
 .garment__none { padding: 90px 0; color: var(--theme-text-muted); text-align: center; }
 .garment__use { position: sticky; bottom: -18px; display: flex; gap: 16px; align-items: center; justify-content: flex-end; margin: 24px -18px -18px; padding: 14px 18px; border-top: 1px solid var(--gs-line); background: var(--gs-panel); }
 .garment__batches { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 28px 20px; }
 .tile { min-width: 0; padding: 0; border: 0; background: none; color: var(--theme-text); text-align: left; cursor: pointer; }
 .tile__cover { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; overflow: hidden; border-radius: 8px; background: var(--gs-well); transition: opacity .15s; }
 .tile:hover .tile__cover { opacity: .85; }
-.tile strong { display: block; margin-top: 10px; overflow: hidden; font-size: 13.5px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.tile strong { display: block; margin-top: 10px; overflow: hidden; font-size: 14px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
 .tile small { color: var(--theme-text-muted); font-size: 12px; }
 
 .garment__work { display: grid; flex: 1; grid-template-columns: minmax(0, 1fr) 360px; gap: 14px; min-height: 0; }
@@ -482,8 +482,8 @@ watch(pane, (name) => { if (LIBRARY_PANES[name]) void router.replace(LIBRARY_PAN
 .stage__empty { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; margin-top: 18px; padding: 36px 16px; border: 1px dashed color-mix(in srgb, var(--theme-accent) 30%, var(--theme-border)); border-radius: 12px; color: var(--theme-text-muted); text-align: center; transition: background .15s; }
 .stage.is-drop .stage__empty { border-color: var(--vg-accent); background: color-mix(in srgb, var(--theme-accent) 7%, transparent); }
 .stage__art { display: grid; place-items: center; width: 84px; height: 84px; border-radius: 22px; background: transparent; color: var(--theme-accent); }
-.stage__empty h2 { margin: 16px 0 6px; color: var(--theme-text); font-size: 17px; font-weight: 600; letter-spacing: -.01em; }
-.stage__empty p { max-width: 420px; font-size: 13.5px; line-height: 1.7; }
+.stage__empty h2 { margin: 16px 0 6px; color: var(--theme-text); font-size: 18px; font-weight: 600; letter-spacing: -.01em; }
+.stage__empty p { max-width: 420px; font-size: 14px; line-height: 1.7; }
 .stage__pick { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 26px; }
 .stage__pick .vg-btn { height: 34px; padding: 0 16px; font-size: 13px; border-radius: 8px; }
 
@@ -494,7 +494,7 @@ watch(pane, (name) => { if (LIBRARY_PANES[name]) void router.replace(LIBRARY_PAN
 .stage__failed { margin-bottom: 8px; color: var(--vg-red); }
 .stage__group { padding: 14px 0 18px; border-top: 1px solid var(--gs-line); }
 .stage__group-head { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
-.stage__group-head input { width: auto; min-width: 60px; max-width: 320px; field-sizing: content; margin-left: -8px; padding: 4px 8px; border: 1px solid transparent; border-radius: 5px; background: none; color: var(--theme-text); font-size: 13px; font-weight: 500; }
+.stage__group-head input { width: auto; min-width: 60px; max-width: 320px; field-sizing: content; margin-left: -8px; padding: 4px 8px; border: 1px solid transparent; border-radius: 6px; background: none; color: var(--theme-text); font-size: 13px; font-weight: 500; }
 .stage__group-head input:hover { background: var(--gs-well); }
 .stage__group-head input:focus { border-color: var(--theme-text-muted); outline: none; background: var(--gs-well); }
 .stage__group-head span { color: var(--theme-text-muted); font-variant-numeric: tabular-nums; }
@@ -502,14 +502,14 @@ watch(pane, (name) => { if (LIBRARY_PANES[name]) void router.replace(LIBRARY_PAN
 .photo { position: relative; overflow: hidden; border-radius: 6px; cursor: grab; }
 .photo.is-bad { box-shadow: 0 0 0 2px var(--vg-red); }
 .photo__spin { position: absolute; inset: 0; margin: auto; color: var(--theme-text-muted); }
-.photo__remove { position: absolute; top: 6px; right: 6px; display: grid; width: 24px; height: 24px; padding: 0; place-items: center; border: 0; border-radius: 5px; background: rgba(0, 0, 0, .6); color: #fff; cursor: pointer; opacity: 0; }
+.photo__remove { position: absolute; top: 6px; right: 6px; display: grid; width: 24px; height: 24px; padding: 0; place-items: center; border: 0; border-radius: 6px; background: rgba(0, 0, 0, .6); color: #fff; cursor: pointer; opacity: 0; }
 .photo:hover .photo__remove, .photo__remove:focus-visible { opacity: 1; }
-.photo__view { position: absolute; top: 6px; left: 6px; padding: 2px 8px; border: 0; border-radius: 5px; background: rgba(0, 0, 0, .66); color: #fff; font-size: 11px; cursor: pointer; }
+.photo__view { position: absolute; top: 6px; left: 6px; padding: 2px 8px; border: 0; border-radius: 6px; background: rgba(0, 0, 0, .66); color: #fff; font-size: 12px; cursor: pointer; }
 .photo__view:hover { background: rgba(0, 0, 0, .85); }
 .stage__tip { color: var(--theme-text-muted); font-size: 12px; margin-bottom: 10px; }
 .stage__group-head em { color: var(--vg-amber); font-size: 12px; font-style: normal; }
 .shots { display: flex; flex-wrap: wrap; gap: 7px; }
-.shot-chip { padding: 4px 12px; border: 1px solid var(--gs-line); border-radius: 7px; background: var(--gs-well); color: var(--theme-text-secondary); font-size: 12.5px; cursor: pointer; }
+.shot-chip { padding: 4px 12px; border: 1px solid var(--gs-line); border-radius: 6px; background: var(--gs-well); color: var(--theme-text-secondary); font-size: 13px; cursor: pointer; }
 .shot-chip:hover { color: var(--theme-text); }
 .shot-chip.is-on { border-color: var(--vg-accent); background: color-mix(in srgb, var(--vg-accent) 28%, var(--theme-panel)); color: var(--theme-text); font-weight: 600; }
 .panel__name { max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -522,9 +522,9 @@ watch(pane, (name) => { if (LIBRARY_PANES[name]) void router.replace(LIBRARY_PAN
 .panel h2 { display: flex; justify-content: space-between; margin-bottom: 12px; font-size: 13px; font-weight: 600; }
 .panel h2 span { color: var(--theme-text-muted); font-weight: 400; font-variant-numeric: tabular-nums; }
 .panel__hint { margin-top: 10px; color: var(--theme-text-muted); font-size: 12px; line-height: 1.6; }
-.panel__label { font-size: 12.5px; color: var(--theme-text-secondary); }
+.panel__label { font-size: 13px; color: var(--theme-text-secondary); }
 .seg { display: flex; padding: 3px; border-radius: 8px; background: var(--gs-well); }
-.seg button { flex: 1; height: 30px; padding: 0 6px; border: 0; border-radius: 6px; background: none; color: var(--theme-text-secondary); font-size: 12.5px; white-space: nowrap; cursor: pointer; }
+.seg button { flex: 1; height: 30px; padding: 0 6px; border: 0; border-radius: 6px; background: none; color: var(--theme-text-secondary); font-size: 13px; white-space: nowrap; cursor: pointer; }
 .seg button:hover:not(:disabled):not(.is-on) { color: var(--theme-text); }
 .seg button.is-on { background: color-mix(in srgb, var(--vg-accent) 28%, var(--theme-panel)); color: var(--theme-text); font-weight: 600; box-shadow: 0 0 0 1px var(--vg-accent-line); }
 .seg button:disabled { opacity: .4; cursor: not-allowed; }
@@ -532,7 +532,7 @@ watch(pane, (name) => { if (LIBRARY_PANES[name]) void router.replace(LIBRARY_PAN
 .panel__more svg { color: var(--theme-text-muted); transition: transform .15s; }
 .panel__more svg.is-open { transform: rotate(180deg); }
 .panel__options { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
-.panel__check { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; font-size: 12.5px; cursor: pointer; color: var(--theme-text-secondary); }
+.panel__check { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; font-size: 13px; cursor: pointer; color: var(--theme-text-secondary); }
 .panel__foot { display: flex; flex-direction: column; gap: 8px; padding: 14px 18px 16px; border-top: 1px solid var(--gs-line); }
 .panel__sum { display: flex; justify-content: space-between; color: var(--theme-text-muted); font-variant-numeric: tabular-nums; }
 .panel__sum strong { color: var(--theme-text); font-weight: 600; }

@@ -1045,7 +1045,7 @@ onBeforeUnmount(() => {
   align-items: center;
   min-height: 30px;
   padding: 0 10px;
-  border-radius: 10px;
+  border-radius: 8px;
   border: 1px solid color-mix(in srgb, var(--theme-tone-violet) 42%, transparent);
   background: color-mix(in srgb, var(--theme-tone-violet) 20%, transparent);
   color: var(--theme-tone-violet);
@@ -1117,7 +1117,7 @@ onBeforeUnmount(() => {
   padding: 0 18px;
   border: 1px solid var(--theme-border);
   border-bottom: none;
-  border-radius: 10px 10px 0 0;
+  border-radius: 8px 8px 0 0;
   background: color-mix(in srgb, var(--theme-text) 3%, transparent);
   color: var(--theme-text);
   font-size: 13px;
@@ -1133,7 +1133,7 @@ onBeforeUnmount(() => {
 
 .notice {
   padding: 12px 14px;
-  border-radius: 14px;
+  border-radius: 12px;
   font-size: 13px;
   font-weight: 600;
 }
@@ -1207,7 +1207,7 @@ onBeforeUnmount(() => {
   width: 34px;
   height: 34px;
   border: 1px solid var(--theme-border);
-  border-radius: 10px;
+  border-radius: 8px;
   background: color-mix(in srgb, var(--theme-text) 4%, transparent);
   color: var(--theme-text);
   font-size: 18px;
@@ -1251,7 +1251,7 @@ onBeforeUnmount(() => {
 
 .delete-dialog__content strong {
   color: var(--theme-text);
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .delete-dialog__content span {
@@ -1291,7 +1291,7 @@ onBeforeUnmount(() => {
 .price-row input,
 .result-box {
   border: 1px solid var(--theme-border);
-  border-radius: 14px;
+  border-radius: 12px;
   background: color-mix(in srgb, var(--theme-panel-soft) 78%, transparent);
 }
 
@@ -1341,7 +1341,7 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   padding: 14px 16px;
   border: 1px solid var(--theme-border);
-  border-radius: 18px;
+  border-radius: 16px;
   background: color-mix(in srgb, var(--theme-text) 4%, transparent);
 }
 
@@ -1394,7 +1394,7 @@ onBeforeUnmount(() => {
 .table-card {
   margin-top: 12px;
   border: 1px solid var(--theme-border);
-  border-radius: 18px;
+  border-radius: 16px;
   overflow: hidden;
   background: color-mix(in srgb, var(--theme-panel) 90%, transparent);
 }
@@ -1557,7 +1557,7 @@ onBeforeUnmount(() => {
   padding: 0 8px;
   border-radius: 999px;
   border: 1px solid var(--theme-border);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -1712,7 +1712,7 @@ onBeforeUnmount(() => {
   gap: 10px;
   padding: 14px;
   border: 1px dashed var(--theme-border);
-  border-radius: 14px;
+  border-radius: 12px;
   background: color-mix(in srgb, var(--theme-text) 3%, transparent);
 }
 
@@ -1822,7 +1822,7 @@ onBeforeUnmount(() => {
   gap: 12px;
   padding: 12px;
   border: 1px solid var(--theme-border);
-  border-radius: 14px;
+  border-radius: 12px;
   background: color-mix(in srgb, var(--theme-panel-soft) 78%, transparent);
 }
 
@@ -1830,7 +1830,7 @@ onBeforeUnmount(() => {
 .result-analysis-board__placeholder {
   width: 100%;
   aspect-ratio: 1 / 1;
-  border-radius: 14px;
+  border-radius: 12px;
   overflow: hidden;
   border: 1px solid var(--theme-border);
   background: color-mix(in srgb, var(--theme-text) 4%, transparent);
@@ -1880,7 +1880,7 @@ onBeforeUnmount(() => {
   position: relative;
   width: 100%;
   aspect-ratio: 1 / 1;
-  border-radius: 14px;
+  border-radius: 12px;
   overflow: hidden;
   border: 1px solid var(--theme-border);
   background: color-mix(in srgb, var(--theme-text) 4%, transparent);
@@ -1907,10 +1907,10 @@ onBeforeUnmount(() => {
   justify-content: center;
   width: 24px;
   height: 24px;
-  border-radius: 7px;
+  border-radius: 6px;
   background: color-mix(in srgb, var(--theme-text) 22%, transparent);
   color: var(--theme-text);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -1949,7 +1949,7 @@ onBeforeUnmount(() => {
   gap: 12px;
   padding: 14px;
   border: 1px solid var(--theme-border);
-  border-radius: 18px;
+  border-radius: 16px;
   background: color-mix(in srgb, var(--theme-text) 3%, transparent);
 }
 
@@ -1957,7 +1957,7 @@ onBeforeUnmount(() => {
 .preview-card__placeholder {
   width: 100%;
   aspect-ratio: 1 / 1;
-  border-radius: 14px;
+  border-radius: 12px;
 }
 
 .preview-card__image {
@@ -2090,7 +2090,7 @@ html[data-app-theme] body #app .app-shell :is(.field-shell, .select-shell, .page
 /* 删除确认：统一 .vg-dialog 外壳 */
 .listing-delete-dialog { max-width: 520px; }
 .listing-delete-dialog__icon { color: var(--theme-tone-red); }
-.listing-delete-dialog__target { display: grid; gap: 4px; padding: 12px 14px; border: 1px solid var(--theme-border); border-radius: 10px; background: var(--theme-panel-soft); }
+.listing-delete-dialog__target { display: grid; gap: 4px; padding: 12px 14px; border: 1px solid var(--theme-border); border-radius: 8px; background: var(--theme-panel-soft); }
 .listing-delete-dialog__target strong { font-size: 14px; color: var(--theme-text); }
 .listing-delete-dialog__target span { font-size: 13px; color: var(--theme-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vg-dialog__foot-actions .listing-delete-dialog__confirm { gap: 6px; border-color: transparent; background: var(--km-danger-bg); color: var(--km-danger); font-weight: 600; }

@@ -295,7 +295,7 @@ function onGroupTask(task: OutreachTaskRow) {
             </div>
             <div v-if="detail.task.platformSkipped" class="co-tip"><AlertTriangle :size="13" />{{ t('creatorHub.outreach.tasks.platformSkipped', { count: detail.task.platformSkipped }) }}</div>
             <div v-if="detail.task.groups?.length" class="co-groups"><span v-for="group in detail.task.groups" :key="group.id">{{ group.name }} · {{ group.count }}</span></div>
-            <div v-if="detail.task.message" class="co-bubble" style="background: var(--theme-panel-soft); color: var(--theme-text-secondary); box-shadow: none; font-size: 12.5px">{{ detail.task.message }}</div>
+            <div v-if="detail.task.message" class="co-bubble" style="background: var(--theme-panel-soft); color: var(--theme-text-secondary); box-shadow: none; font-size: 13px">{{ detail.task.message }}</div>
           </div>
           <div class="co-filter">
             <button v-for="key in (['all', 'done', 'queued', 'skipped', 'failed'] as const)" :key="key" type="button" :class="{ 'is-on': itemFilter === key }" @click="itemFilter = key; shown = 200">{{ key === 'all' ? t('creatorHub.outreach.tasks.all') : t(`creatorHub.outreach.itemStatus.${key}`) }}</button>

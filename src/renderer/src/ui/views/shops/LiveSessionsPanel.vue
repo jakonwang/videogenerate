@@ -412,7 +412,7 @@ const vs = (room: LiveRoomView) => (average.value ? room.gmv / average.value - 1
 
 .lv-chainbar { display: flex; align-items: center; gap: 28px; }
 .lv-chainbar .dk-chain { flex: 1; }
-.lv-side { flex: none; display: flex; flex-direction: column; gap: 6px; padding-left: 24px; border-left: 1px solid var(--theme-divider); font-size: 12.5px; color: var(--theme-text-secondary); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lv-side { flex: none; display: flex; flex-direction: column; gap: 6px; padding-left: 24px; border-left: 1px solid var(--theme-divider); font-size: 13px; color: var(--theme-text-secondary); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .lv-weak { margin: 0; font-size: 12px; color: var(--vg-red, #f87171); }
 .lv-two { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 14px; }
 .lv-slots { list-style: none; margin: 0; padding: 0 4px 0 0; display: flex; flex-direction: column; gap: 9px; max-height: 210px; overflow-y: auto; }
@@ -437,13 +437,13 @@ const vs = (room: LiveRoomView) => (average.value ? room.gmv / average.value - 1
 .lv-style { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--theme-border); border-radius: 12px; background: var(--theme-panel-soft); }
 .lv-style__img { position: relative; aspect-ratio: 4 / 3; display: grid; place-items: center; overflow: hidden; background: color-mix(in srgb, var(--theme-panel-soft) 60%, #000); color: var(--theme-text-muted); }
 .lv-style__img img { width: 100%; height: 100%; object-fit: cover; }
-.lv-style__img span { position: absolute; left: 10px; top: 10px; display: grid; place-items: center; min-width: 24px; height: 24px; border-radius: 7px; font-size: 13px; font-weight: 700; color: #eafff7; background: rgb(3 18 16 / .72); backdrop-filter: blur(4px); }
+.lv-style__img span { position: absolute; left: 10px; top: 10px; display: grid; place-items: center; min-width: 24px; height: 24px; border-radius: 6px; font-size: 13px; font-weight: 700; color: #eafff7; background: rgb(3 18 16 / .72); backdrop-filter: blur(4px); }
 .lv-style:first-child .lv-style__img span { color: #06261d; background: var(--vg-accent); }
 .lv-style__body { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 4px 8px; padding: 12px 14px 14px; }
-.lv-style__body strong { font-size: 15px; font-weight: 700; }
-.lv-style__body b { font-size: 15px; font-weight: 650; font-variant-numeric: tabular-nums; color: var(--vg-accent); }
-.lv-style__body small { grid-column: 1 / -1; font-size: 11.5px; color: var(--theme-text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lv-loose { display: flex; align-items: center; gap: 10px; padding: 11px 14px; border: 1px solid color-mix(in srgb, var(--vg-amber, #d97706) 32%, transparent); border-radius: 10px; background: color-mix(in srgb, var(--vg-amber, #d97706) 8%, transparent); color: var(--theme-text-secondary); font: inherit; font-size: 12.5px; text-align: left; cursor: pointer; }
+.lv-style__body strong { font-size: 16px; font-weight: 700; }
+.lv-style__body b { font-size: 16px; font-weight: 650; font-variant-numeric: tabular-nums; color: var(--vg-accent); }
+.lv-style__body small { grid-column: 1 / -1; font-size: 12px; color: var(--theme-text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lv-loose { display: flex; align-items: center; gap: 10px; padding: 11px 14px; border: 1px solid color-mix(in srgb, var(--vg-amber, #d97706) 32%, transparent); border-radius: 8px; background: color-mix(in srgb, var(--vg-amber, #d97706) 8%, transparent); color: var(--theme-text-secondary); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
 .lv-loose > svg:first-child { color: var(--vg-amber, #d97706); flex: none; }
 .lv-loose span { flex: 1; }
 .lv-loose:hover { border-color: var(--vg-amber, #d97706); }
@@ -455,24 +455,24 @@ const vs = (room: LiveRoomView) => (average.value ? room.gmv / average.value - 1
 .lv-tabs button.is-active { color: var(--theme-text); border-color: var(--vg-accent); }
 .lv-tabs button.is-active span { color: var(--vg-accent); opacity: 1; }
 .lv-rooms { display: flex; flex-direction: column; margin: 0 -10px; }
-.lv-room { display: grid; grid-template-columns: 58px minmax(150px, 1.1fr) minmax(170px, 1.6fr) 96px 62px 108px 154px 18px; align-items: center; gap: 18px; padding: 13px 10px; border: 0; border-radius: 10px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background .15s; }
+.lv-room { display: grid; grid-template-columns: 58px minmax(150px, 1.1fr) minmax(170px, 1.6fr) 96px 62px 108px 154px 18px; align-items: center; gap: 18px; padding: 13px 10px; border: 0; border-radius: 8px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background .15s; }
 .lv-room + .lv-room { box-shadow: 0 -1px 0 var(--theme-divider); }
 .lv-room:hover, .lv-room:focus-visible { background: var(--theme-panel-soft); box-shadow: none; }
 .lv-room > span { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .lv-room b { font-weight: 620; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.lv-room small { font-size: 11.5px; color: var(--theme-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
-.lv-room__date { align-items: center; padding: 6px 0; border-radius: 9px; background: var(--theme-panel-soft); }
+.lv-room small { font-size: 12px; color: var(--theme-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.lv-room__date { align-items: center; padding: 6px 0; border-radius: 8px; background: var(--theme-panel-soft); }
 .lv-room__date b { font-size: 14px; }
-.lv-room__time b { font-size: 13.5px; }
+.lv-room__time b { font-size: 14px; }
 .lv-room__gmv > span { display: flex; align-items: baseline; gap: 10px; }
 .lv-room__gmv b { font-size: 16px; }
-.lv-room__gmv em { font-size: 11.5px; font-style: normal; font-weight: 600; }
+.lv-room__gmv em { font-size: 12px; font-style: normal; font-weight: 600; }
 .lv-room__gmv i { height: 4px; border-radius: 2px; background: var(--theme-panel-soft); overflow: hidden; }
 .lv-room:hover .lv-room__gmv i { background: var(--theme-border); }
 .lv-room__gmv u { display: block; height: 100%; border-radius: 2px; background: var(--vg-accent); }
 .lv-room__num b { font-size: 14px; }
 .lv-room > .lv-room__best { flex-direction: row; gap: 5px; }
-.lv-room__best > span { width: 34px; height: 34px; flex: none; display: grid; place-items: center; overflow: hidden; border-radius: 7px; background: var(--theme-panel-soft); color: var(--theme-text-muted); }
+.lv-room__best > span { width: 34px; height: 34px; flex: none; display: grid; place-items: center; overflow: hidden; border-radius: 6px; background: var(--theme-panel-soft); color: var(--theme-text-muted); }
 .lv-room__best img { width: 100%; height: 100%; object-fit: cover; }
 .lv-room__go { color: var(--theme-text-muted); transition: transform .15s; }
 .lv-room:hover .lv-room__go { transform: translateX(3px); color: var(--vg-accent); }
@@ -490,7 +490,7 @@ const vs = (room: LiveRoomView) => (average.value ? room.gmv / average.value - 1
 .lv-prod b { font-weight: 650; }
 .lv-prod b.is-plain { font-weight: 500; }
 .lv-prod b, .lv-prod small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.lv-prod small { font-size: 11.5px; color: var(--theme-text-muted); }
+.lv-prod small { font-size: 12px; color: var(--theme-text-muted); }
 .lv-scroll { overflow-x: auto; }
 /* 表格自己滚动，表头停在顶上 */
 .lv-scroll--sticky { max-height: calc(100vh - 200px); overflow: auto; }
@@ -504,7 +504,7 @@ const vs = (room: LiveRoomView) => (average.value ? room.gmv / average.value - 1
 .lv-sort:hover, .lv-sort.is-active { color: var(--vg-accent) !important; }
 .lv-track { display: block; width: 92px; height: 4px; margin: 5px 0 0 auto; border-radius: 2px; background: var(--theme-panel-soft); overflow: hidden; }
 .lv-track i { display: block; height: 100%; border-radius: 2px; background: var(--vg-accent); }
-.lv-tag { display: block; font-size: 11px; color: var(--theme-text-muted); }
+.lv-tag { display: block; font-size: 12px; color: var(--theme-text-muted); }
 .lv-tip { margin: 0; font-size: 12px; line-height: 1.6; color: var(--theme-text-muted); }
 @media (max-width: 1240px) {
   .lv-room { grid-template-columns: 58px minmax(130px, 1fr) minmax(150px, 1.4fr) 90px 56px 18px; }

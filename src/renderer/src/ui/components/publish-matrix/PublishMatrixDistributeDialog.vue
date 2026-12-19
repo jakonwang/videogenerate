@@ -225,18 +225,18 @@ const reasonText = (reason?: string) => (reason === "paused" ? "已暂停，跳�
 <style scoped>
 .pmd__body { display: flex; flex-direction: column; gap: 16px; }
 .pmd__section { display: flex; flex-direction: column; gap: 8px; }
-.pmd__section h3 { margin: 0; font-size: 13.5px; font-weight: 700; color: var(--theme-text); }
+.pmd__section h3 { margin: 0; font-size: 14px; font-weight: 700; color: var(--theme-text); }
 .pmd__section-head { display: flex; align-items: center; gap: 12px; }
 .pmd__rules { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
-.pmd__empty { margin: 0; font-size: 12.5px; }
+.pmd__empty { margin: 0; font-size: 13px; }
 .pmd__group { display: flex; flex-direction: column; gap: 6px; }
 .pmd__group-name { align-self: flex-start; padding: 0; border: 0; background: none; color: var(--theme-text-muted); font-size: 12px; font-weight: 600; cursor: pointer; }
 .pmd__group-name em { font-style: normal; margin-left: 4px; }
 .pmd__accounts { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 6px; }
-.pmd__account { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--theme-border); border-radius: var(--vg-radius-sm); background: var(--theme-panel-soft); color: var(--theme-text); text-align: left; cursor: pointer; font-size: 12.5px; }
+.pmd__account { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--theme-border); border-radius: var(--vg-radius-sm); background: var(--theme-panel-soft); color: var(--theme-text); text-align: left; cursor: pointer; font-size: 13px; }
 .pmd__account.is-on { border-color: var(--vg-accent-line); background: var(--vg-accent-soft); }
 .pmd__account.is-paused { opacity: 0.6; }
-.pmd__account small { color: var(--theme-text-muted); font-size: 11px; }
+.pmd__account small { color: var(--theme-text-muted); font-size: 12px; }
 .pmd__account-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .pmd__check { width: 16px; height: 16px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--theme-border-control); border-radius: 4px; color: var(--vg-accent); }
 .pmd__account.is-on .pmd__check { border-color: var(--vg-accent-line); }
@@ -247,11 +247,11 @@ const reasonText = (reason?: string) => (reason === "paused" ? "已暂停，跳�
 .pmd__sr { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .pmd__adv { align-self: flex-start; font-size: 12px; }
 .pmd__adv-body { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border-radius: var(--vg-radius-sm); background: var(--theme-panel-soft); }
-.pmd__check-line { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--theme-text); }
-.pmd__preview { padding: 10px 12px; border: 1px solid var(--vg-accent-line); border-radius: var(--vg-radius-sm); background: var(--vg-accent-soft); font-size: 12.5px; }
+.pmd__check-line { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--theme-text); }
+.pmd__preview { padding: 10px 12px; border: 1px solid var(--vg-accent-line); border-radius: var(--vg-radius-sm); background: var(--vg-accent-soft); font-size: 13px; }
 .pmd__preview p { margin: 0 0 6px; color: var(--theme-text); }
 .pmd__preview ul { list-style: none; margin: 0 0 4px; padding: 0; display: flex; flex-direction: column; gap: 2px; max-height: 140px; overflow-y: auto; }
 .pmd__preview li { display: flex; justify-content: space-between; gap: 12px; color: var(--theme-text-muted); }
 .pmd__preview li.is-skip { color: var(--theme-danger, #d14343); }
-.pmd__warn { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 12.5px; }
+.pmd__warn { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; }
 </style>

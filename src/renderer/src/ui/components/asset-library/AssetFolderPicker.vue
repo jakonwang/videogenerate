@@ -86,7 +86,7 @@ function toggle(id: string) {
 <style scoped>
 .picker { max-width: 460px; }
 .picker__list { display: flex; flex-direction: column; gap: 1px; height: 340px; padding: 8px; overflow-y: auto; }
-.picker__row { display: flex; align-items: center; gap: 6px; width: 100%; height: 32px; padding: 0 10px 0 8px; border: 0; border-radius: 7px; background: transparent; color: var(--theme-text); font-size: 13px; text-align: left; cursor: pointer; }
+.picker__row { display: flex; align-items: center; gap: 6px; width: 100%; height: 32px; padding: 0 10px 0 8px; border: 0; border-radius: 6px; background: transparent; color: var(--theme-text); font-size: 13px; text-align: left; cursor: pointer; }
 .picker__row:hover:not(:disabled) { background: var(--theme-panel-soft); }
 .picker__row.is-active { background: var(--vg-accent-soft); color: var(--vg-accent); font-weight: 600; }
 .picker__row:disabled { opacity: .38; cursor: not-allowed; }

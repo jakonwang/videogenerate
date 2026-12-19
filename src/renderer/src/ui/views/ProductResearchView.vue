@@ -584,7 +584,7 @@ onBeforeUnmount(() => {
           <div class="pr-empty__art"><Package :size="46" :stroke-width="1.4" /></div>
           <h3>暂无选品方案</h3>
           <p>还没有创建任何选品方案，立即新建开始选品流程吧！</p>
-          <button class="prd-btn prd-btn--primary prd-btn--lg" @click="openCreate"><Plus :size="17" />新建选品方案</button>
+          <button class="prd-btn prd-btn--lg" @click="openCreate"><Plus :size="17" />新建选品方案</button>
           <button class="prd-link pr-empty__link" @click="sopGuideOpen = true"><Play :size="13" />查看选品 SOP 流程</button>
         </div>
       </section>
@@ -730,7 +730,7 @@ onBeforeUnmount(() => {
 <style scoped>
 .pr-yield-tip { margin: 0; padding: 10px 16px 14px; font-size: 12px; color: var(--theme-text-muted); }
 
-.pr-tabs { display: inline-flex; align-self: flex-start; gap: 4px; padding: 4px; border-radius: 11px; border: 1px solid var(--theme-border); background: var(--theme-panel); }
+.pr-tabs { display: inline-flex; align-self: flex-start; gap: 4px; padding: 4px; border-radius: 12px; border: 1px solid var(--theme-border); background: var(--theme-panel); }
 .pr-tab { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-width: 176px; height: 40px; padding: 0 18px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--theme-text-secondary); font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit; transition: all .15s; }
 .pr-tab:hover { color: var(--theme-text); }
 .pr-tab.is-active { background: color-mix(in srgb, var(--theme-accent) 18%, transparent); border-color: color-mix(in srgb, var(--theme-accent) 45%, transparent); color: var(--theme-text); }
@@ -751,7 +751,7 @@ onBeforeUnmount(() => {
 .pr-actions { display: inline-flex; align-items: center; gap: 4px; }
 .pr-err { display: inline-block; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
 
-.pr-empty { border: 1px dashed color-mix(in srgb, var(--theme-accent) 30%, var(--theme-border)); border-radius: 12px; margin: 14px; padding: 36px 16px; }
+.pr-empty { padding: 40px 16px; }
 .pr-empty__art { width: 84px; height: 84px; border-radius: 22px; display: inline-flex; align-items: center; justify-content: center; color: var(--theme-accent); background: transparent; }
 .pr-empty__link { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--theme-text-secondary); margin-top: 4px; }
 
@@ -766,13 +766,13 @@ onBeforeUnmount(() => {
 .pr-funnel__bar { height: 100%; border-radius: inherit; background: var(--theme-accent); transition: width .4s; }
 .pr-funnel__bar--blue { background: var(--km-chart-2); }
 .pr-funnel__row b { text-align: right; font-variant-numeric: tabular-nums; }
-.pr-funnel__row small { color: var(--theme-text-muted); font-size: 11px; }
+.pr-funnel__row small { color: var(--theme-text-muted); font-size: 12px; }
 
 .pr-sop { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
-.pr-sop li { display: flex; gap: 10px; align-items: center; padding: 12px; border-radius: 10px; border: 1px solid var(--theme-border); background: var(--theme-panel-soft); }
+.pr-sop li { display: flex; gap: 10px; align-items: center; padding: 12px; border-radius: 8px; border: 1px solid var(--theme-border); background: var(--theme-panel-soft); }
 .pr-sop li > b { width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--theme-accent); color: var(--theme-on-accent, #04120d); flex-shrink: 0; }
 .pr-sop li div { display: flex; flex-direction: column; gap: 2px; }
-.pr-sop li span { font-size: 11px; color: var(--theme-text-muted); }
+.pr-sop li span { font-size: 12px; color: var(--theme-text-muted); }
 
 @media (max-width: 1100px) {
       .pr-analytics-grid { grid-template-columns: 1fr; }

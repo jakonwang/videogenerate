@@ -102,5 +102,5 @@ function price(value?: number) {
 .pcode-links img, .pcode-links__ph { width: 40px; height: 40px; flex: none; border-radius: 6px; object-fit: cover; background: var(--theme-panel-soft); display: grid; place-items: center; color: var(--theme-text-muted); }
 .pcode-links div { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .pcode-links b { font-size: 12px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pcode-links small { font-size: 11px; color: var(--theme-text-muted); }
+.pcode-links small { font-size: 12px; color: var(--theme-text-muted); }
 </style>

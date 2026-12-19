@@ -215,12 +215,12 @@ function unlink(item: PerformanceItem) {
 </template>
 
 <style scoped>
-.pp__hint { font-size: 11.5px; }
-.pp__profit { margin: 0 0 10px; padding: 6px 10px; border-radius: 6px; background: var(--theme-panel-soft); font-size: 12.5px; color: var(--theme-text); }
+.pp__hint { font-size: 12px; }
+.pp__profit { margin: 0 0 10px; padding: 6px 10px; border-radius: 6px; background: var(--theme-panel-soft); font-size: 13px; color: var(--theme-text); }
 .pp__profit--bad { color: var(--vg-red); }
 .pp__note--top { margin: 0 0 10px; }
 .pp__losing { margin-left: 4px; }
-.pp__focus { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; padding: 8px 12px; border: 1px solid var(--vg-accent-line, var(--vg-accent)); border-radius: 8px; background: var(--vg-accent-soft); color: var(--theme-text); font-size: 12.5px; }
+.pp__focus { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; padding: 8px 12px; border: 1px solid var(--vg-accent-line, var(--vg-accent)); border-radius: 8px; background: var(--vg-accent-soft); color: var(--theme-text); font-size: 13px; }
 .pp__focus svg { flex-shrink: 0; color: var(--vg-accent); }
 .pp__row--focus td { background: var(--vg-accent-soft); }
 .pp__focus--error { border-color: var(--vg-danger, #d14343); }
@@ -228,16 +228,16 @@ function unlink(item: PerformanceItem) {
 .pp__spin { animation: pp-spin 1s linear infinite; }
 @keyframes pp-spin { to { transform: rotate(360deg); } }
 .pp__num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.pp__title { display: block; max-width: 320px; padding: 0; border: 0; background: transparent; color: var(--theme-text); font-size: 12.5px; font-weight: 600; text-align: left; cursor: pointer; }
+.pp__title { display: block; max-width: 320px; padding: 0; border: 0; background: transparent; color: var(--theme-text); font-size: 13px; font-weight: 600; text-align: left; cursor: pointer; }
 .pp__title:hover { color: var(--vg-accent); }
-.pp__sub { display: block; max-width: 320px; font-size: 11.5px; color: var(--theme-text-muted); }
+.pp__sub { display: block; max-width: 320px; font-size: 12px; color: var(--theme-text-muted); }
 .pp__actions { display: flex; justify-content: flex-end; gap: 6px; white-space: nowrap; }
-.pp__empty, .pp__note { margin: 0; font-size: 12.5px; }
+.pp__empty, .pp__note { margin: 0; font-size: 13px; }
 .pp__note { margin-top: 10px; }
 .pp__subhead { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; margin: 16px 0 8px; }
-.pp__subhead h4 { margin: 0; font-size: 12.5px; font-weight: 700; color: var(--theme-text); }
+.pp__subhead h4 { margin: 0; font-size: 13px; font-weight: 700; color: var(--theme-text); }
 .pp__subhead small { margin-left: 4px; font-weight: 500; color: var(--theme-text-muted); }
-.pp__subhint { font-size: 11.5px; }
+.pp__subhint { font-size: 12px; }
 .pp__creative-name { display: block; max-width: 300px; font-family: var(--vg-font-mono, ui-monospace, SFMono-Regular, Consolas, monospace); font-size: 12px; color: var(--theme-text-secondary, var(--theme-text)); }
 .pp__dim { color: var(--theme-text-muted); }
 .pp__roi { font-weight: 600; }

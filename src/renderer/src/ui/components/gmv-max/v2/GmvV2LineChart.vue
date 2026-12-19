@@ -183,10 +183,10 @@ const tooltipLeft = computed(() => (hover.value === null ? 0 : (x(hover.value) /
 .chart__plot svg { display: block; max-width: 100%; overflow: visible; outline: none; }
 .chart__plot svg:focus-visible { outline: 2px solid var(--series-1); outline-offset: 4px; border-radius: 4px; }
 .chart__grid line { stroke: var(--grid); stroke-width: 1; vector-effect: non-scaling-stroke; }
-.chart__axis text { fill: var(--text-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.chart__axis text { fill: var(--text-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .chart__path { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .chart__dot { stroke: var(--surface-1); stroke-width: 2; }
-.chart__direct { fill: var(--text-primary); font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.chart__direct { fill: var(--text-primary); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .chart__refline { stroke: var(--text-secondary); stroke-width: 1.5; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; }
 .chart__refline.gvt-critical { stroke: var(--status-critical); }
 .chart__crosshair { stroke: var(--text-muted); stroke-width: 1; vector-effect: non-scaling-stroke; }

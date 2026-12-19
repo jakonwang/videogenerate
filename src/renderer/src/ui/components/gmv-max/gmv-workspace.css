@@ -87,7 +87,7 @@
   display: block;
   margin-bottom: 5px;
   color: var(--theme-accent);
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 800;
   text-transform: uppercase;
 }
@@ -100,7 +100,7 @@
   min-height: 20px;
   margin: 7px 0 0;
   color: var(--theme-text-secondary);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.55;
 }
 :root .gmv-sync-dialog__header > strong {
@@ -190,13 +190,13 @@
 :root .gmv-sync-dialog__steps small {
   margin-bottom: 3px;
   color: var(--theme-text-muted);
-  font-size: 8px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 :root .gmv-sync-dialog__steps strong {
   overflow-wrap: anywhere;
   color: var(--theme-text-secondary);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.35;
 }
 :root .gmv-sync-dialog__steps > div.is-active > span {
@@ -233,7 +233,7 @@
   border-top: 1px solid var(--theme-border);
   background: var(--theme-panel);
   color: var(--theme-text-secondary);
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-sync-dialog > footer svg {
   width: 14px;
@@ -263,7 +263,7 @@
   border-radius: 6px;
   background: color-mix(in srgb, var(--theme-tone-red) 8%, transparent);
   color: var(--theme-tone-red);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
 }
 :root .gmv-sync-dialog__error svg {
@@ -315,7 +315,7 @@
   gap: 16px;
   justify-content: flex-end;
   border: 1px solid var(--theme-border);
-  border-radius: 7px;
+  border-radius: 6px;
   background: color-mix(in srgb, var(--theme-panel) 90%, var(--theme-root));
 }
 :root .gmv-growth-cycle-actions__context {
@@ -340,7 +340,7 @@
 }
 :root .gmv-growth-cycle-actions__context small {
   color: var(--theme-text-muted);
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-growth-cycle-actions .gmv-row__actions {
   min-width: 0;
@@ -351,7 +351,7 @@
   min-width: 0;
   overflow: hidden;
   border: 1px solid var(--theme-border);
-  border-radius: 7px;
+  border-radius: 6px;
   background: color-mix(in srgb, var(--theme-panel) 90%, var(--theme-root));
 }
 :root .gmv-decision-scope__stores {
@@ -392,14 +392,14 @@
 }
 :root .gmv-decision-scope__label strong {
   overflow: hidden;
-  font-size: 10px;
+  font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 :root .gmv-decision-scope__label small {
   margin-top: 3px;
   color: var(--theme-text-muted);
-  font-size: 8px;
+  font-size: 12px;
 }
 :root .gmv-decision-store-tabs {
   min-width: 0;
@@ -418,7 +418,7 @@
   gap: 7px;
   align-items: center;
   border: 1px solid transparent;
-  border-radius: 5px;
+  border-radius: 6px;
   background: transparent;
   color: var(--theme-text-muted);
   font: inherit;
@@ -458,14 +458,14 @@
 }
 :root .gmv-decision-store-tabs button strong {
   overflow: hidden;
-  font-size: 10px;
+  font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 :root .gmv-decision-store-tabs button small {
   margin-top: 2px;
   color: var(--theme-text-muted);
-  font-size: 8px;
+  font-size: 12px;
   white-space: nowrap;
 }
 :root .gmv-decision-scope__filters {
@@ -486,7 +486,7 @@
 }
 :root .gmv-decision-scope-filter > span {
   color: var(--theme-text-muted);
-  font-size: 9px;
+  font-size: 12px;
   white-space: nowrap;
 }
 :root .gmv-decision-scope-filter > div {
@@ -494,7 +494,7 @@
   display: flex;
   gap: 3px;
   border: 1px solid var(--theme-border-control);
-  border-radius: 5px;
+  border-radius: 6px;
   background: var(--theme-input);
 }
 :root .gmv-decision-scope-filter button {
@@ -509,7 +509,7 @@
   border-radius: 3px;
   background: transparent;
   color: var(--theme-text-muted);
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
@@ -539,7 +539,7 @@
   align-items: baseline;
   gap: 5px;
   color: var(--theme-text-muted);
-  font-size: 9px;
+  font-size: 12px;
   white-space: nowrap;
 }
 :root .gmv-decision-scope__total strong {
@@ -584,7 +584,7 @@
   min-width: 0;
   overflow: hidden;
   color: var(--theme-text-muted);
-  font-size: 10px;
+  font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -636,7 +636,7 @@
 :root .gmv-today-plan__header p {
   margin: 5px 0 0;
   color: var(--theme-text-muted);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.45;
 }
 :root .gmv-today-plan__date {
@@ -645,7 +645,7 @@
   align-items: center;
   gap: 4px;
   color: var(--theme-text-muted);
-  font-size: 10px;
+  font-size: 12px;
   white-space: nowrap;
 }
 :root .gmv-today-plan__date svg {
@@ -686,7 +686,7 @@
   border: 1px solid var(--theme-border-control);
   border-radius: 4px;
   color: var(--theme-text-muted);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
 }
 :root .gmv-today-plan__list button.is-P0 .gmv-today-plan__priority {
@@ -720,7 +720,7 @@
 }
 :root .gmv-today-plan__copy small {
   color: var(--theme-text-muted);
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-today-plan__copy strong {
   color: var(--theme-text);
@@ -728,7 +728,7 @@
 }
 :root .gmv-today-plan__copy em {
   color: var(--theme-text-secondary);
-  font-size: 10px;
+  font-size: 12px;
   font-style: normal;
 }
 :root .gmv-decision-panel-heading {
@@ -742,12 +742,12 @@
 }
 :root .gmv-decision-panel-heading h2 {
   margin: 0;
-  font-size: 15px;
+  font-size: 16px;
 }
 :root .gmv-decision-panel-heading p {
   margin: 5px 0 0;
   color: var(--theme-text-muted);
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-decision-filters {
   flex: 0 0 auto;
@@ -767,7 +767,7 @@
   border-radius: 4px;
   background: transparent;
   color: var(--theme-text-muted);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 750;
   cursor: pointer;
 }
@@ -793,7 +793,7 @@
   min-width: 72px;
   padding: 0 8px;
   color: var(--theme-text-muted);
-  font-size: 10px;
+  font-size: 12px;
   text-align: center;
   white-space: nowrap;
 }
@@ -814,7 +814,7 @@
   overflow: hidden;
   border: 1px solid var(--theme-border);
   border-left: 3px solid var(--theme-border-control);
-  border-radius: 7px;
+  border-radius: 6px;
   background: color-mix(
     in srgb,
     var(--theme-panel) 88%,
@@ -886,7 +886,7 @@
   border-radius: 3px;
   background: color-mix(in srgb, var(--theme-panel) 82%, transparent);
   color: var(--theme-text);
-  font-size: 9px;
+  font-size: 12px;
   font-style: normal;
   font-weight: 800;
   backdrop-filter: blur(4px);
@@ -911,7 +911,7 @@
   gap: 4px;
   overflow: hidden;
   color: var(--theme-text-muted);
-  font-size: 9px;
+  font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -948,7 +948,7 @@
   border: 1px solid var(--theme-border-control);
   border-radius: 3px;
   color: var(--theme-text-muted);
-  font-size: 8px;
+  font-size: 12px;
   font-style: normal;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -974,7 +974,7 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   border: 1px solid var(--theme-divider);
-  border-radius: 5px;
+  border-radius: 6px;
   background: color-mix(in srgb, var(--theme-input) 70%, transparent);
 }
 :root .gmv-decision-card__metrics > span {
@@ -998,16 +998,16 @@
 }
 :root .gmv-decision-card__metrics small {
   color: var(--theme-text-muted);
-  font-size: 8px;
+  font-size: 12px;
 }
 :root .gmv-decision-card__metrics strong {
   margin-top: 2px;
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .gmv-decision-card__metrics em {
   margin-top: 1px;
   color: var(--theme-text-muted);
-  font-size: 8px;
+  font-size: 12px;
   font-style: normal;
 }
 :root .gmv-decision-card__action {
@@ -1019,7 +1019,7 @@
 :root .gmv-decision-card__action > small {
   overflow: hidden;
   color: var(--theme-text-muted);
-  font-size: 9px;
+  font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1046,7 +1046,7 @@
   gap: 10px;
   border-top: 1px solid var(--theme-divider);
   color: var(--theme-text-muted);
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-decision-pagination > div {
   display: flex;
@@ -1081,7 +1081,7 @@
   padding: 3px 7px;
   border: 1px solid var(--theme-border-control);
   border-radius: 4px;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -1108,7 +1108,7 @@
   padding: 2px 5px;
   border-radius: 3px;
   background: var(--theme-panel-soft);
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-task-priority.is-p0 {
   color: var(--theme-tone-red);
@@ -1198,14 +1198,14 @@
   display: flex;
   align-items: center;
   border: 1px solid var(--theme-border);
-  border-radius: 5px;
+  border-radius: 6px;
   overflow: hidden;
   background: var(--theme-panel-soft);
 }
 :root .gmv-sop-context span {
   padding: 8px 11px;
   color: var(--theme-text-muted);
-  font-size: 9px;
+  font-size: 12px;
   white-space: nowrap;
 }
 :root .gmv-sop-context span + span {
@@ -1242,19 +1242,19 @@
 }
 :root .gmv-sop-launch__eyebrow small {
   color: var(--theme-tone-red);
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 800;
 }
 :root .gmv-sop-launch__eyebrow strong {
   margin-top: 4px;
   color: var(--theme-text);
-  font-size: 17px;
+  font-size: 18px;
 }
 :root .gmv-sop-launch__route > p {
   max-width: 560px;
   margin: 14px 0 20px;
   color: var(--theme-text-muted);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.65;
 }
 :root .gmv-sop-launch__phases {
@@ -1289,7 +1289,7 @@
   border-radius: 50%;
   background: var(--theme-panel);
   color: var(--theme-text-secondary);
-  font-size: 8px;
+  font-size: 12px;
 }
 :root .gmv-sop-launch__phases strong,
 :root .gmv-sop-launch__phases small {
@@ -1301,12 +1301,12 @@
 :root .gmv-sop-launch__phases strong {
   margin-top: 9px;
   color: var(--theme-text-secondary);
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-sop-launch__phases small {
   margin-top: 3px;
   color: var(--theme-text-muted);
-  font-size: 8px;
+  font-size: 12px;
 }
 :root .gmv-sop-launch__form {
   padding: 22px 24px;
@@ -1327,7 +1327,7 @@
 }
 :root .gmv-sop-launch__form > header div > span {
   color: var(--theme-text-muted);
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-sop-launch__form > header div > strong {
   margin-top: 4px;
@@ -1346,7 +1346,7 @@
 }
 :root .gmv-sop-launch__fields label > span {
   color: var(--theme-text-muted);
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-sop-launch__fields input,
 :root .gmv-sop-launch__fields select {
@@ -1378,7 +1378,7 @@
   align-items: center;
   gap: 7px;
   color: var(--theme-tone-amber);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.45;
 }
 :root .gmv-sop-launch__footer > span.is-ready {
@@ -1422,7 +1422,7 @@
 :root .gmv-sop-readiness small {
   margin-top: 5px;
   color: var(--theme-text-muted);
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-sop-readiness dl {
   margin: 0;
@@ -1435,12 +1435,12 @@
 }
 :root .gmv-sop-readiness dt {
   color: var(--theme-text-muted);
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-sop-readiness dd {
   margin: 6px 0 0;
   color: var(--theme-text);
-  font-size: 17px;
+  font-size: 18px;
   font-weight: 800;
 }
 :root .gmv-sop-hero {
@@ -1458,7 +1458,7 @@
 }
 :root .gmv-sop-hero > div:first-child > span {
   color: var(--theme-accent);
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 800;
   text-transform: uppercase;
 }
@@ -1476,7 +1476,7 @@
   margin: 0;
   overflow: hidden;
   color: var(--theme-text-muted);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.45;
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -1506,12 +1506,12 @@
 }
 :root .gmv-sop-hero dt {
   color: var(--theme-text-muted);
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-sop-hero dd {
   margin: 6px 0 0;
   color: var(--theme-text);
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 800;
 }
 :root .gmv-sop-rail {
@@ -1545,7 +1545,7 @@
   place-items: center;
   border: 1px solid var(--theme-border-control);
   border-radius: 50%;
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-sop-rail strong,
 :root .gmv-sop-rail small {
@@ -1560,7 +1560,7 @@
   font-size: 12px;
 }
 :root .gmv-sop-rail small {
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-sop-rail > div.is-complete {
   background: color-mix(in srgb, var(--theme-accent) 4%, transparent);
@@ -1603,13 +1603,13 @@
 :root .gmv-sop-blockers strong {
   display: block;
   margin-bottom: 6px;
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .gmv-sop-blockers span {
   display: inline-block;
   margin: 0 10px 4px 0;
   color: var(--theme-danger-text);
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-sop-resolution {
   width: 100%;
@@ -1635,7 +1635,7 @@
   min-width: 0;
   overflow: hidden;
   color: var(--theme-text-muted);
-  font-size: 9px;
+  font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1649,12 +1649,12 @@
 :root .gmv-sop-resolution__main h3 {
   margin: 0;
   color: var(--theme-text);
-  font-size: 17px;
+  font-size: 18px;
 }
 :root .gmv-sop-resolution__main p {
   margin: 6px 0 0;
   color: var(--theme-text-secondary);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.55;
 }
 :root .gmv-sop-resolution dl {
@@ -1673,13 +1673,13 @@
 }
 :root .gmv-sop-resolution dt {
   color: var(--theme-text-muted);
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-sop-resolution dd {
   min-height: 30px;
   margin: 5px 0 0;
   color: var(--theme-text);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1.35;
   overflow-wrap: anywhere;
@@ -1694,16 +1694,16 @@
 :root .gmv-sop-resolution__solution strong {
   grid-row: 1 / 3;
   color: var(--theme-accent);
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-sop-resolution__solution span {
   color: var(--theme-text);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
 }
 :root .gmv-sop-resolution__solution small {
   color: var(--theme-text-muted);
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-sop-resolution details {
   margin-top: 12px;
@@ -1712,7 +1712,7 @@
 :root .gmv-sop-resolution details summary {
   padding-top: 11px;
   color: var(--theme-text-secondary);
-  font-size: 10px;
+  font-size: 12px;
   cursor: pointer;
 }
 :root .gmv-sop-resolution details summary span {
@@ -1732,11 +1732,11 @@
 }
 :root .gmv-sop-resolution-groups > section > header strong {
   color: var(--theme-text-secondary);
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-sop-resolution-groups > section > header small {
   color: var(--theme-text-muted);
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-sop-resolution-list {
   margin-top: 8px;
@@ -1764,17 +1764,17 @@
 }
 :root .gmv-sop-resolution-list strong {
   color: var(--theme-text);
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-sop-resolution-list small {
   margin-top: 3px;
   color: var(--theme-text-muted);
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-sop-resolution-item {
   margin: 0 !important;
   border: 1px solid var(--theme-divider) !important;
-  border-radius: 5px;
+  border-radius: 6px;
 }
 :root .gmv-sop-resolution-item > summary {
   min-height: 44px;
@@ -1795,7 +1795,7 @@
 :root .gmv-sop-resolution-item__body > p {
   margin: 9px 0;
   color: var(--theme-text-secondary);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.55;
 }
 :root .gmv-sop-resolution-item__body dl {
@@ -1834,7 +1834,7 @@
 }
 :root .gmv-store-issue-center > summary small {
   color: var(--theme-text-muted);
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-store-issue-center > div {
   padding: 0 8px 8px;
@@ -1866,12 +1866,12 @@
   white-space: nowrap;
 }
 :root .gmv-store-issue-center > div > button strong {
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-store-issue-center > div > button small {
   margin-top: 3px;
   color: var(--theme-text-muted);
-  font-size: 8px;
+  font-size: 12px;
 }
 :root .gmv-store-issue-center > div > button > svg {
   width: 14px;
@@ -1903,13 +1903,13 @@
 :root .gmv-action-failure span {
   margin-top: 4px;
   overflow-wrap: anywhere;
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.45;
 }
 :root .gmv-action-failure small {
   margin-top: 5px;
   color: var(--theme-text-muted);
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-external-operation-overlay {
   position: fixed;
@@ -1939,18 +1939,18 @@
 }
 :root .gmv-external-operation > header span {
   color: var(--theme-accent);
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 800;
 }
 :root .gmv-external-operation > header h2 {
   margin: 5px 0 0;
   color: var(--theme-text);
-  font-size: 19px;
+  font-size: 18px;
 }
 :root .gmv-external-operation > header p {
   margin: 5px 0 0;
   color: var(--theme-text-muted);
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-external-operation__solution {
   margin: 18px 22px 0;
@@ -1971,19 +1971,19 @@
 }
 :root .gmv-external-operation__solution strong {
   color: var(--theme-text);
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .gmv-external-operation__solution span {
   margin-top: 5px;
   color: var(--theme-text-muted);
-  font-size: 9px;
+  font-size: 12px;
   line-height: 1.5;
 }
 :root .gmv-external-operation ol {
   margin: 16px 22px;
   padding-left: 20px;
   color: var(--theme-text-secondary);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.8;
 }
 :root .gmv-external-operation__tools {
@@ -2002,7 +2002,7 @@
   margin-bottom: 6px;
   display: block;
   color: var(--theme-text-muted);
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-external-operation__form input,
 :root .gmv-external-operation__form textarea {
@@ -2010,7 +2010,7 @@
   min-height: 36px;
   padding: 8px 10px;
   border: 1px solid var(--theme-border);
-  border-radius: 5px;
+  border-radius: 6px;
   background: var(--theme-input);
   color: var(--theme-text);
 }
@@ -2025,7 +2025,7 @@
   margin-bottom: 6px;
   display: block;
   color: var(--theme-text-muted);
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-evidence-picker > div {
   min-height: 48px;
@@ -2034,7 +2034,7 @@
   align-items: center;
   gap: 10px;
   border: 1px dashed var(--theme-border-strong);
-  border-radius: 5px;
+  border-radius: 6px;
 }
 :root .gmv-evidence-picker img {
   width: 72px;
@@ -2063,7 +2063,7 @@
   align-items: center;
   gap: 7px;
   color: var(--theme-text-muted);
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-external-operation > footer > span svg {
   width: 14px;
@@ -2100,7 +2100,7 @@
 :root .gmv-sop-metrics span {
   overflow: hidden;
   color: var(--theme-text-muted);
-  font-size: 10px;
+  font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -2139,7 +2139,7 @@
   display: block;
   margin-top: 3px;
   color: var(--theme-text-muted);
-  font-size: 8px;
+  font-size: 12px;
 }
 :root .gmv-sop-task-list strong {
   color: var(--theme-text);
@@ -2148,7 +2148,7 @@
 :root .gmv-sop-task-list p {
   margin: 5px 0 0;
   color: var(--theme-text-muted);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.5;
 }
 :root .gmv-sop-task-list div > span {
@@ -2157,7 +2157,7 @@
   gap: 5px;
   align-items: center;
   color: var(--theme-tone-amber);
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-sop-task-list div > span svg {
   width: 12px;
@@ -2206,7 +2206,7 @@
   display: block;
   margin-bottom: 7px;
   color: var(--theme-text-muted);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 650;
 }
 :root .gmv-sop-input__fields input,
@@ -2225,7 +2225,7 @@
   gap: 7px;
   align-items: center;
   color: var(--theme-text-muted);
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-sop-source-note svg {
   width: 14px;
@@ -2308,17 +2308,17 @@
 }
 :root .gmv-sop-track-automation > header span {
   color: var(--theme-accent);
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-sop-track-automation > header strong {
   margin-top: 4px;
   color: var(--theme-text);
-  font-size: 17px;
+  font-size: 18px;
 }
 :root .gmv-sop-track-automation > header small {
   margin-top: 5px;
   color: var(--theme-text-muted);
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-mature-console > header {
   min-height: 72px;
@@ -2340,17 +2340,17 @@
 }
 :root .gmv-mature-console > header span {
   color: var(--theme-accent);
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-mature-console > header strong {
   margin-top: 4px;
   color: var(--theme-text);
-  font-size: 17px;
+  font-size: 18px;
 }
 :root .gmv-mature-console > header small {
   margin-top: 5px;
   color: var(--theme-text-muted);
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-mature-console > header select {
   width: 180px;
@@ -2383,13 +2383,13 @@
   min-width: 0;
   overflow: hidden;
   color: var(--theme-text-secondary);
-  font-size: 10px;
+  font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 :root .gmv-sop-automation-status small {
   color: var(--theme-text-muted);
-  font-size: 9px;
+  font-size: 12px;
   white-space: nowrap;
 }
 :root .gmv-mature-console__signals {
@@ -2418,7 +2418,7 @@
 }
 :root .gmv-mature-console__signals span {
   color: var(--theme-text-muted);
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-mature-console__signals strong {
   margin-top: 8px;
@@ -2426,12 +2426,12 @@
   font-size: 18px;
 }
 :root .gmv-mature-console__signals article:nth-child(-n + 2) strong {
-  font-size: 15px;
+  font-size: 16px;
 }
 :root .gmv-mature-console__signals small {
   margin-top: 6px;
   color: var(--theme-text-muted);
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-mature-console__baselines {
   padding: 0 16px 16px;
@@ -2455,7 +2455,7 @@
 }
 :root .gmv-mature-console__baselines > article > span {
   color: var(--theme-text-muted);
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-mature-console__baselines > article > strong {
   display: block;
@@ -2471,13 +2471,13 @@
 }
 :root .gmv-mature-console__baselines dt {
   color: var(--theme-text-muted);
-  font-size: 8px;
+  font-size: 12px;
 }
 :root .gmv-mature-console__baselines dd {
   margin: 3px 0 0;
   overflow: hidden;
   color: var(--theme-text-secondary);
-  font-size: 10px;
+  font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -2521,7 +2521,7 @@
   place-items: center;
   overflow: hidden;
   border: 1px solid var(--theme-border-control);
-  border-radius: 5px;
+  border-radius: 6px;
   background: var(--theme-panel-soft);
   color: var(--theme-text-muted);
 }
@@ -2548,14 +2548,14 @@
 }
 :root .gmv-sop-object-bar__copy > small {
   color: var(--theme-accent);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
 }
 :root .gmv-sop-object-bar__copy > strong {
   max-width: 980px;
   overflow: hidden;
   color: var(--theme-text);
-  font-size: 17px;
+  font-size: 18px;
   line-height: 1.35;
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -2567,12 +2567,12 @@
   align-items: baseline;
   gap: 7px;
   color: var(--theme-text-muted);
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-sop-object-bar__copy b {
   flex: 0 0 auto;
   color: var(--theme-text-secondary);
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-sop-object-bar__copy em {
   min-width: 0;
@@ -2592,7 +2592,7 @@
   border-radius: 3px;
   background: var(--theme-panel-soft);
   color: var(--theme-text-muted);
-  font-size: 8px;
+  font-size: 12px;
   font-style: normal;
 }
 :root .gmv-sop-object-bar__change {
@@ -2600,7 +2600,7 @@
   align-items: center;
   gap: 6px;
   color: var(--theme-text-secondary);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -2692,7 +2692,7 @@
 }
 :root .gmv-sop-decision__main > span {
   color: var(--theme-accent);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
 }
 :root .gmv-sop-decision__main h3 {
@@ -2717,7 +2717,7 @@
 }
 :root .gmv-sop-decision__main > div small {
   color: var(--theme-text-muted);
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-sop-decision__automation {
   padding: 18px 22px;
@@ -2750,7 +2750,7 @@
 :root .gmv-sop-decision__automation small {
   margin-top: 5px;
   color: var(--theme-text-muted);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.5;
 }
 :root .gmv-sop-decision__settings {
@@ -2769,7 +2769,7 @@
 }
 :root .gmv-sop-decision__settings label span {
   color: var(--theme-text-muted);
-  font-size: 8px;
+  font-size: 12px;
 }
 :root .gmv-sop-decision__settings select {
   min-width: 190px;
@@ -2778,7 +2778,7 @@
   grid-column: 1 / -1;
   align-self: center;
   color: var(--theme-text-muted);
-  font-size: 9px;
+  font-size: 12px;
   text-align: right;
 }
 
@@ -2820,12 +2820,12 @@
 }
 :root .gmv-sop-task-empty strong {
   color: var(--theme-text);
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .gmv-sop-task-empty small {
   margin-top: 4px;
   color: var(--theme-text-muted);
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-sop-inline-toggle {
   width: 100%;
@@ -2838,7 +2838,7 @@
   border-top: 1px solid var(--theme-divider);
   background: transparent;
   color: var(--theme-text-secondary);
-  font-size: 10px;
+  font-size: 12px;
   cursor: pointer;
 }
 :root .gmv-sop-inline-toggle svg,
@@ -2887,7 +2887,7 @@
 :root .gmv-sop-key-section header span,
 :root .gmv-sop-phase-section header span {
   color: var(--theme-accent);
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 800;
 }
 :root .gmv-sop-key-section header strong,
@@ -2946,7 +2946,7 @@
 :root .gmv-sop-disclosure__header small {
   margin-top: 5px;
   color: var(--theme-text-muted);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.45;
 }
 :root .gmv-sop-disclosure__body {
@@ -2978,7 +2978,7 @@
 }
 :root .gmv-sop-input__bound-scope small {
   color: var(--theme-text-muted);
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-sop-input__bound-scope strong {
   overflow: hidden;
@@ -2990,7 +2990,7 @@
 :root .gmv-sop-input__bound-scope em {
   overflow: hidden;
   color: var(--theme-text-muted);
-  font-size: 10px;
+  font-size: 12px;
   font-style: normal;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -3023,7 +3023,7 @@
   border-radius: 4px;
   background: var(--theme-panel-soft);
   color: var(--theme-text);
-  font-size: 9px;
+  font-size: 12px;
   font-style: normal;
 }
 :root .gmv-sop-grade-summary i b {
@@ -3106,7 +3106,7 @@
   align-items: center;
   gap: 7px;
   color: inherit;
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-sop-video-grades b {
   width: 23px;
@@ -3115,7 +3115,7 @@
   place-items: center;
   border: 1px solid currentColor;
   border-radius: 4px;
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-sop-video-grades strong {
   color: var(--theme-text);
@@ -3128,17 +3128,17 @@
 }
 :root .gmv-sop-video-sort span {
   color: var(--theme-text-muted);
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-sop-video-sort select {
   width: 100%;
   min-height: 36px;
   padding: 0 30px 0 10px;
   border: 1px solid var(--theme-border-control);
-  border-radius: 5px;
+  border-radius: 6px;
   background: var(--theme-input);
   color: var(--theme-text);
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-sop-video-workspace {
   min-height: 430px;
@@ -3146,7 +3146,7 @@
   grid-template-columns: minmax(240px, 300px) minmax(0, 1fr);
   overflow: hidden;
   border: 1px solid var(--theme-border);
-  border-radius: 7px;
+  border-radius: 6px;
   background: var(--theme-panel);
 }
 :root .gmv-sop-video-list {
@@ -3175,7 +3175,7 @@
   gap: 10px;
   align-items: center;
   border: 1px solid transparent;
-  border-radius: 5px;
+  border-radius: 6px;
   background: transparent;
   color: var(--theme-text);
   text-align: left;
@@ -3241,7 +3241,7 @@
 :root .gmv-sop-video-list__copy strong {
   overflow: hidden;
   color: var(--theme-text);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.4;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -3250,7 +3250,7 @@
   margin-top: 4px;
   overflow: hidden;
   color: var(--theme-text-muted);
-  font-size: 9px;
+  font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -3260,7 +3260,7 @@
   align-items: center;
   gap: 7px;
   color: var(--theme-text-secondary);
-  font-size: 10px;
+  font-size: 12px;
   font-style: normal;
 }
 :root .gmv-sop-video-list__copy b {
@@ -3270,7 +3270,7 @@
   place-items: center;
   border: 1px solid currentColor;
   border-radius: 3px;
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-sop-video-list__copy b.is-s {
   color: var(--theme-accent);
@@ -3293,7 +3293,7 @@
   gap: 8px;
   border-top: 1px solid var(--theme-divider);
   color: var(--theme-text-muted);
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-sop-video-pagination > div {
   display: flex;
@@ -3352,7 +3352,7 @@
   align-content: center;
   gap: 9px;
   color: var(--theme-text-muted);
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-sop-video-detail__preview > div svg {
   width: 28px;
@@ -3360,7 +3360,7 @@
 :root .gmv-sop-video-detail__preview > div small {
   max-width: 150px;
   color: var(--theme-text-subtle);
-  font-size: 9px;
+  font-size: 12px;
   line-height: 1.5;
   text-align: center;
 }
@@ -3388,7 +3388,7 @@
   width: 23px;
 }
 :root .gmv-sop-video-detail__preview > button span {
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
 }
 :root .gmv-sop-video-detail__duration {
@@ -3402,7 +3402,7 @@
   border-radius: 3px;
   background: color-mix(in srgb, var(--theme-input) 78%, transparent);
   color: var(--theme-text);
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-sop-video-detail__content {
   min-width: 0;
@@ -3418,7 +3418,7 @@
 }
 :root .gmv-sop-video-detail__content > header span:first-child {
   color: var(--theme-accent);
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 800;
   text-transform: uppercase;
 }
@@ -3434,7 +3434,7 @@
 :root .gmv-sop-video-detail__content header p {
   margin: 5px 0 0;
   color: var(--theme-text-muted);
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-sop-video-meta {
   margin: 14px 0 0;
@@ -3457,13 +3457,13 @@
 }
 :root .gmv-sop-video-meta dt {
   color: var(--theme-text-muted);
-  font-size: 8px;
+  font-size: 12px;
 }
 :root .gmv-sop-video-meta dd {
   margin: 4px 0 0;
   overflow: hidden;
   color: var(--theme-text-secondary);
-  font-size: 9px;
+  font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -3472,7 +3472,7 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   border: 1px solid var(--theme-border);
-  border-radius: 5px;
+  border-radius: 6px;
   overflow: hidden;
 }
 :root .gmv-sop-video-primary-metrics article {
@@ -3491,7 +3491,7 @@
 }
 :root .gmv-sop-video-primary-metrics span {
   color: var(--theme-text-muted);
-  font-size: 8px;
+  font-size: 12px;
 }
 :root .gmv-sop-video-primary-metrics strong {
   margin-top: 7px;
@@ -3519,12 +3519,12 @@
 }
 :root .gmv-sop-video-secondary-metrics small {
   color: var(--theme-text-muted);
-  font-size: 8px;
+  font-size: 12px;
 }
 :root .gmv-sop-video-secondary-metrics strong {
   overflow: hidden;
   color: var(--theme-text-secondary);
-  font-size: 10px;
+  font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -3536,7 +3536,7 @@
   justify-content: space-between;
   gap: 14px;
   border: 1px solid var(--theme-border);
-  border-radius: 5px;
+  border-radius: 6px;
   background: var(--theme-panel-soft);
 }
 :root .gmv-sop-video-actions > div:first-child {
@@ -3548,12 +3548,12 @@
 }
 :root .gmv-sop-video-actions strong {
   color: var(--theme-text);
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-sop-video-actions span {
   margin-top: 4px;
   color: var(--theme-text-muted);
-  font-size: 8px;
+  font-size: 12px;
   line-height: 1.45;
 }
 :root .gmv-sop-video-actions > div:last-child {
@@ -3565,7 +3565,7 @@
 :root .gmv-sop-video-actions .gmv-button {
   min-height: 34px;
   padding: 0 11px;
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-sop-video-actions__exclude:not(:disabled) {
   border-color: color-mix(in srgb, var(--theme-tone-red) 38%, transparent);
@@ -3577,7 +3577,7 @@
   align-items: center;
   gap: 6px;
   color: var(--theme-accent);
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
 }
 :root .gmv-sop-video-actions__protected svg {
@@ -3596,10 +3596,10 @@
   gap: 10px;
 }
 :root .gmv-sop-video-analysis header strong {
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-sop-video-analysis header span {
-  font-size: 8px;
+  font-size: 12px;
 }
 :root .gmv-sop-video-analysis header span.is-fresh {
   color: var(--theme-accent);
@@ -3614,7 +3614,7 @@
   margin: 8px 0 0;
   padding-left: 15px;
   color: var(--theme-text-secondary);
-  font-size: 9px;
+  font-size: 12px;
   line-height: 1.55;
 }
 :root .gmv-sop-video-evidence {
@@ -3624,7 +3624,7 @@
 :root .gmv-sop-video-evidence summary {
   padding: 9px 0;
   color: var(--theme-text-muted);
-  font-size: 9px;
+  font-size: 12px;
   cursor: pointer;
 }
 :root .gmv-sop-video-evidence dl {
@@ -3637,13 +3637,13 @@
 }
 :root .gmv-sop-video-evidence dt {
   color: var(--theme-text-muted);
-  font-size: 8px;
+  font-size: 12px;
 }
 :root .gmv-sop-video-evidence dd {
   margin: 4px 0 0;
   overflow: hidden;
   color: var(--theme-text-secondary);
-  font-size: 9px;
+  font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -3687,7 +3687,7 @@
 }
 :root .gmv-sop-picker__heading > span {
   color: var(--theme-accent);
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 800;
 }
 :root .gmv-sop-picker__heading h2 {
@@ -3699,7 +3699,7 @@
 :root .gmv-sop-picker__heading p {
   margin: 0;
   color: var(--theme-text-muted);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
 }
 :root .gmv-sop-picker__header-side {
@@ -3727,7 +3727,7 @@
   border-radius: 6px;
   background: var(--theme-panel-soft);
   color: var(--theme-text-muted);
-  font-size: 9px;
+  font-size: 12px;
   white-space: nowrap;
 }
 :root .gmv-sop-picker__summary strong {
@@ -3791,9 +3791,9 @@
 :root .gmv-sop-picker__toolbar > span {
   padding: 7px 10px;
   border: 1px solid var(--theme-divider);
-  border-radius: 5px;
+  border-radius: 6px;
   color: var(--theme-text-secondary);
-  font-size: 10px;
+  font-size: 12px;
   white-space: nowrap;
 }
 :root .gmv-sop-picker__list {
@@ -3813,7 +3813,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) 46px;
   border: 1px solid var(--theme-divider);
-  border-radius: 7px;
+  border-radius: 6px;
   overflow: hidden;
   background: color-mix(
     in srgb,
@@ -3875,7 +3875,7 @@
   border-radius: 4px;
   background: var(--theme-panel-soft);
   color: var(--theme-text-muted);
-  font-size: 8px;
+  font-size: 12px;
   font-style: normal;
 }
 :root .gmv-sop-picker__identity i.is-selected {
@@ -3896,7 +3896,7 @@
 :root .gmv-sop-picker__identity small,
 :root .gmv-sop-picker__campaign small {
   color: var(--theme-text-muted);
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-sop-picker__campaign strong {
   font-size: 12px;
@@ -3940,12 +3940,12 @@
 }
 :root .gmv-sop-picker__meta > i small {
   color: var(--theme-text-muted);
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 650;
 }
 :root .gmv-sop-picker__meta > i b {
   color: var(--theme-text);
-  font-size: 11px;
+  font-size: 12px;
   font-style: normal;
   font-weight: 750;
 }
@@ -4019,7 +4019,7 @@
   font-size: 14px;
 }
 :root .gmv-sop-picker__empty small {
-  font-size: 10px;
+  font-size: 12px;
 }
 @keyframes gmv-sync-pulse {
   0%,
@@ -4064,7 +4064,7 @@
 }
 :root .gmv-command-coach__header h3 {
   margin: 3px 0 0;
-  font-size: 19px;
+  font-size: 18px;
 }
 :root .gmv-command-coach__header .gmv-kicker,
 :root .gmv-coach-detail .gmv-kicker {
@@ -4138,7 +4138,7 @@
 :root .gmv-coach-detail li {
   min-width: 0;
   padding: 11px 12px;
-  border-radius: 5px;
+  border-radius: 6px;
   background: color-mix(in srgb, var(--theme-panel) 45%, transparent);
 }
 :root .gmv-coach-detail li strong,
@@ -4277,7 +4277,7 @@
 :root .gmv-feature-nav__brand small {
   margin-top: 3px;
   color: var(--theme-text-muted, var(--theme-text-secondary));
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-feature-nav__footer {
   margin-top: auto;
@@ -4317,7 +4317,7 @@
   justify-content: flex-start;
   gap: 9px;
   border: 1px solid var(--theme-border-control, var(--theme-border-control));
-  border-radius: 5px;
+  border-radius: 6px;
   background: var(--theme-control, var(--theme-panel-soft));
   color: var(--theme-text, var(--theme-text));
   cursor: pointer;
@@ -4470,7 +4470,7 @@
   gap: 10px;
   color: var(--theme-text-secondary);
   white-space: nowrap;
-  border-radius: 5px;
+  border-radius: 6px;
   overflow: hidden;
 }
 :root .gmv-tab .gmv-icon {
@@ -4499,13 +4499,13 @@
   height: 20px;
   margin-left: auto;
   padding: 0 6px;
-  border-radius: 10px;
+  border-radius: 8px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   background: var(--theme-tone-red);
   color: var(--theme-text);
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .gmv-feature-layout.is-nav-collapsed .gmv-tab {
   padding: 0;
@@ -4519,7 +4519,7 @@
   min-width: 16px;
   height: 16px;
   padding: 0 4px;
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-section {
   padding-top: 2px;
@@ -4552,7 +4552,7 @@
 :root .gmv-control-strip small {
   display: block;
   color: var(--theme-text-secondary);
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-control-strip strong {
   display: block;
@@ -4561,7 +4561,7 @@
   font-size: 20px;
 }
 :root .gmv-control-strip__scope strong {
-  font-size: 17px;
+  font-size: 18px;
 }
 :root .gmv-control-strip__scope small {
   margin-top: 5px;
@@ -4596,7 +4596,7 @@
 :root .gmv-section h2,
 :root .gmv-panel h2 {
   margin: 0 0 4px;
-  font-size: 17px;
+  font-size: 18px;
   letter-spacing: 0;
 }
 :root .gmv-pacing-overview {
@@ -4619,7 +4619,7 @@
 }
 :root .gmv-pacing-overview article span {
   color: var(--theme-text-secondary);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
 }
 :root .gmv-pacing-overview article strong {
@@ -4628,7 +4628,7 @@
 :root .gmv-pacing-overview article small {
   grid-column: 1 / -1;
   color: var(--theme-text-muted);
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-pacing-overview article.is-normal {
   border-left-color: var(--theme-accent);
@@ -4674,17 +4674,17 @@
 }
 :root .gmv-catalog-strip span {
   color: var(--theme-text-secondary);
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-catalog-strip strong {
   margin-top: 5px;
-  font-size: 17px;
+  font-size: 18px;
 }
 :root .gmv-catalog-strip__time strong {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .gmv-metrics article {
   position: relative;
@@ -4709,7 +4709,7 @@
 :root .gmv-metrics small {
   margin-top: 4px;
   color: var(--theme-text-secondary);
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-priority-panel {
   margin-bottom: 12px;
@@ -4831,18 +4831,18 @@
   background: var(--theme-tone-amber);
 }
 :root .gmv-flow-day strong {
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-flow-day small {
   color: var(--theme-text-secondary);
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-chart-legend {
   margin-top: 10px;
   display: flex;
   gap: 18px;
   color: var(--theme-text-secondary);
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-chart-legend span {
   display: flex;
@@ -4884,10 +4884,10 @@
   display: grid;
   place-items: center;
   border: 1px solid var(--theme-border-control);
-  border-radius: 5px;
+  border-radius: 6px;
   background: var(--theme-tone-blue);
   color: var(--theme-accent);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
 }
 :root .gmv-store-list strong,
@@ -4897,7 +4897,7 @@
 :root .gmv-store-list small {
   margin-top: 4px;
   color: var(--theme-text-secondary);
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-store-value {
   text-align: right;
@@ -4939,7 +4939,7 @@
 :root .gmv-policy small {
   margin-top: 4px;
   color: var(--text-secondary, var(--theme-text-secondary));
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .gmv-icon-button {
   width: 34px;
@@ -4974,7 +4974,7 @@
   display: inline-flex;
   align-items: center;
   white-space: nowrap;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
 }
 :root .is-success:where(.gmv-workspace *, body > :not(#app), body > :not(#app) *) {
@@ -5130,7 +5130,7 @@
   justify-items: center;
   gap: 2px;
   border: 1px solid transparent;
-  border-radius: 5px;
+  border-radius: 6px;
   background: transparent;
   color: inherit;
   cursor: pointer;
@@ -5215,7 +5215,7 @@
 }
 :root .gmv-recommendation h3 {
   margin: 8px 0 0;
-  font-size: 15px;
+  font-size: 16px;
 }
 :root .gmv-recommendation__summary {
   margin-top: 14px;
@@ -5259,7 +5259,7 @@
 }
 :root .gmv-diff span {
   color: var(--text-secondary, var(--theme-text-secondary));
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .gmv-arrow {
   color: var(--theme-tone-red) !important;
@@ -5285,7 +5285,7 @@
 }
 :root .gmv-evidence dt {
   color: var(--text-secondary, var(--theme-text-secondary));
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-evidence dd {
   margin: 5px 0 0;
@@ -5343,7 +5343,7 @@
   display: grid;
   gap: 6px;
   color: var(--text-secondary, var(--theme-text-secondary));
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .gmv-policy select,
 :root .gmv-policy input:not([type="checkbox"]) {
@@ -5428,7 +5428,7 @@
 }
 :root .gmv-account-metadata span {
   color: var(--text-secondary, var(--theme-text-secondary));
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .gmv-account-metadata strong {
   overflow: hidden;
@@ -5440,19 +5440,19 @@
 }
 :root .gmv-account-metadata small {
   color: var(--text-secondary, var(--theme-text-secondary));
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.45;
 }
 :root .gmv-form-grid label {
   display: grid;
   gap: 6px;
   color: var(--text-secondary, var(--theme-text-secondary));
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .gmv-form-grid label > small,
 :root .gmv-two-col label > small {
   color: var(--theme-text-muted);
-  font-size: 9px;
+  font-size: 12px;
   line-height: 1.4;
 }
 :root .gmv-form-grid input:not([type="checkbox"]),
@@ -5486,7 +5486,7 @@
   align-items: center;
   gap: 10px;
   border: 1px solid var(--border-color, var(--theme-border));
-  border-radius: 5px;
+  border-radius: 6px;
   background: var(--bg-elevated, var(--theme-panel-soft));
   color: var(--text-secondary, var(--theme-text-secondary));
   font-size: 12px;
@@ -5500,7 +5500,7 @@
   height: 18px;
   margin: 0;
   border: 1px solid var(--theme-border-control, var(--theme-border-control));
-  border-radius: 9px;
+  border-radius: 8px;
   appearance: none;
   background: var(--theme-control, var(--theme-panel-soft));
   cursor: pointer;
@@ -5545,7 +5545,7 @@
   min-height: 38px;
   padding: 0 11px;
   border: 1px solid var(--border-color, var(--theme-border));
-  border-radius: 5px;
+  border-radius: 6px;
   background: var(--bg-elevated, var(--theme-panel-soft));
   color: inherit;
   box-sizing: border-box;
@@ -5603,7 +5603,7 @@
   border-radius: 4px;
   background: var(--theme-panel);
   color: var(--theme-text-secondary);
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-date-field input {
   min-width: 104px;
@@ -5618,7 +5618,7 @@
   display: inline-flex;
   gap: 2px;
   border: 1px solid var(--theme-border-control);
-  border-radius: 5px;
+  border-radius: 6px;
   background: var(--theme-panel);
 }
 :root .gmv-segments button {
@@ -5640,7 +5640,7 @@
   align-items: center;
   gap: 7px;
   color: var(--theme-text-secondary);
-  font-size: 11px;
+  font-size: 12px;
   white-space: nowrap;
 }
 :root .gmv-live span {
@@ -5687,7 +5687,7 @@
 :root .gmv-health-rank {
   color: var(--theme-text-muted);
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.08em;
 }
@@ -5726,7 +5726,7 @@
 :root .gmv-health-name small {
   margin-top: 5px;
   color: var(--theme-text-secondary);
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-health-name small b {
   color: var(--theme-text-secondary);
@@ -5743,12 +5743,12 @@
 }
 :root .gmv-health-state strong {
   color: var(--theme-accent);
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .gmv-health-state small {
   margin-top: 4px;
   color: var(--theme-text-secondary);
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-health-metric {
   padding-left: 12px;
@@ -5756,7 +5756,7 @@
 }
 :root .gmv-health-metric small {
   color: var(--theme-text-muted);
-  font-size: 9px;
+  font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }
@@ -5775,7 +5775,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
 }
 :root .gmv-flow-state.is-fast,
@@ -5851,7 +5851,7 @@
 }
 :root .gmv-rule-stats small {
   color: var(--theme-text-muted);
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-rule-stats strong {
   margin-top: 4px;
@@ -5859,7 +5859,7 @@
 :root .gmv-rule-card footer {
   margin-top: 12px;
   color: var(--theme-text-secondary);
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-subheading {
   margin: 6px 0 10px;
@@ -5872,7 +5872,7 @@
 }
 :root .gmv-subheading p {
   color: var(--theme-text-secondary);
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .gmv-policy--compact {
   grid-template-columns: minmax(230px, 1.5fr) minmax(
@@ -5900,7 +5900,7 @@
   border: 1px solid var(--theme-border-control);
   border-radius: 4px;
   color: var(--theme-text-muted);
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 800;
 }
 :root .gmv-permission-strip span.is-on {
@@ -5934,7 +5934,7 @@
 }
 :root .gmv-experiment-board > header span {
   color: var(--theme-accent);
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.08em;
 }
@@ -5945,7 +5945,7 @@
 :root .gmv-experiment-board > header p {
   margin: 0;
   color: var(--theme-text-secondary);
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-experiment-kpis {
   margin-top: 13px;
@@ -5966,7 +5966,7 @@
 }
 :root .gmv-experiment-kpis span {
   color: var(--theme-text-secondary);
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-experiment-kpis strong {
   margin: 7px 0 3px;
@@ -5974,7 +5974,7 @@
 }
 :root .gmv-experiment-kpis small {
   color: var(--theme-text-muted);
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-experiment-flow {
   margin-top: 8px;
@@ -5996,14 +5996,14 @@
 }
 :root .gmv-experiment-flow > article span {
   color: var(--theme-text-muted);
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-experiment-flow > article strong {
   margin: 5px 0 2px;
 }
 :root .gmv-experiment-flow > article small {
   color: var(--theme-text-muted);
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-experiment-flow > svg {
   color: var(--theme-accent);
@@ -6020,7 +6020,7 @@
   border-radius: 3px;
   color: var(--theme-text-secondary);
   background: var(--theme-panel-soft);
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-experiment-outcomes {
   margin-top: 10px;
@@ -6035,7 +6035,7 @@
 }
 :root .gmv-experiment-outcomes > header span {
   color: var(--theme-text-secondary);
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-outcome-rail {
   margin-top: 8px;
@@ -6058,11 +6058,11 @@
 }
 :root .gmv-outcome-rail article > strong {
   margin: 7px 0 3px;
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-outcome-rail article > small {
   color: var(--theme-text-secondary);
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-outcome-rail--workspace {
   grid-template-columns: repeat(3, minmax(150px, 1fr));
@@ -6085,7 +6085,7 @@
 }
 :root .gmv-workspace-experiment span {
   color: var(--theme-text-secondary);
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-workspace-experiment strong {
   margin-top: 6px;
@@ -6112,20 +6112,20 @@
   min-width: 0;
   padding: 10px;
   border: 1px solid var(--theme-border);
-  border-radius: 5px;
+  border-radius: 6px;
   background: var(--theme-panel);
   overflow: hidden;
 }
 :root .gmv-funnel-track span {
   display: block;
   color: var(--theme-text-secondary);
-  font-size: 9px;
+  font-size: 12px;
   white-space: nowrap;
 }
 :root .gmv-funnel-track strong {
   display: block;
   margin: 5px 0 8px;
-  font-size: 17px;
+  font-size: 18px;
 }
 :root .gmv-funnel-track i {
   height: 4px;
@@ -6141,18 +6141,18 @@
 :root .gmv-signal-grid article {
   padding: 9px;
   border: 1px solid var(--theme-border);
-  border-radius: 5px;
+  border-radius: 6px;
   background: var(--theme-panel);
 }
 :root .gmv-signal-grid span {
   display: block;
   color: var(--theme-text-secondary);
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-signal-grid strong {
   display: block;
   margin-top: 5px;
-  font-size: 15px;
+  font-size: 16px;
 }
 :root .gmv-signal-note {
   margin: 10px 0 0;
@@ -6160,7 +6160,7 @@
   align-items: flex-start;
   gap: 7px;
   color: var(--theme-tone-amber);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.5;
 }
 :root .gmv-enhancement-badge {
@@ -6168,7 +6168,7 @@
   align-items: center;
   gap: 5px;
   color: var(--theme-accent);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -6209,7 +6209,7 @@
 }
 :root .gmv-creative-kpis small {
   color: var(--theme-text-secondary);
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-creative-kpis strong {
   margin-top: 4px;
@@ -6254,10 +6254,10 @@
 }
 :root .gmv-list-entry small {
   color: var(--theme-text-secondary);
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-list-mode {
-  font-size: 9px;
+  font-size: 12px;
   text-align: center;
   text-transform: uppercase;
 }
@@ -6279,7 +6279,7 @@
   border-radius: 4px;
   display: inline-flex;
   align-items: center;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -6310,7 +6310,7 @@
   padding: 12px;
   border: 1px solid var(--theme-border-control);
   border-top: 3px solid var(--theme-border-control);
-  border-radius: 5px;
+  border-radius: 6px;
   background: var(--theme-panel-soft);
 }
 :root .gmv-phase-card span,
@@ -6320,7 +6320,7 @@
 }
 :root .gmv-phase-card span {
   color: var(--theme-text-secondary);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
 }
 :root .gmv-phase-card strong {
@@ -6329,7 +6329,7 @@
 }
 :root .gmv-phase-card small {
   color: var(--theme-text-secondary);
-  font-size: 9px;
+  font-size: 12px;
   line-height: 1.45;
 }
 :root .gmv-phase-card.is-cold_start {
@@ -6370,7 +6370,7 @@
 }
 :root .gmv-learning-summary span {
   color: var(--theme-text-secondary);
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-learning-summary strong {
   margin: 7px 0 3px;
@@ -6378,7 +6378,7 @@
 }
 :root .gmv-learning-summary small {
   color: var(--theme-text-muted);
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-product-lab {
   margin-bottom: 12px;
@@ -6403,7 +6403,7 @@
 }
 :root .gmv-product-lab__stats span {
   color: var(--theme-text-secondary);
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-product-lab__stats strong {
   margin: 6px 0 2px;
@@ -6411,7 +6411,7 @@
 }
 :root .gmv-product-lab__stats small {
   color: var(--theme-text-muted);
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-table--products {
   width: 1710px;
@@ -6537,7 +6537,7 @@
   place-items: center;
   overflow: hidden;
   border: 1px solid var(--theme-border-control);
-  border-radius: 5px;
+  border-radius: 6px;
   background: var(--theme-panel);
   color: var(--theme-text-muted);
   cursor: zoom-in;
@@ -6606,7 +6606,7 @@
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   border: 1px solid var(--theme-border-control, var(--theme-border-control));
-  border-radius: 7px;
+  border-radius: 6px;
   background: var(--theme-panel, var(--theme-panel-soft));
   box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5);
   overflow: hidden;
@@ -6636,7 +6636,7 @@
 :root .gmv-image-preview header small {
   margin-top: 4px;
   color: var(--theme-text-muted, var(--theme-text-secondary));
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-image-preview header .gmv-icon-button {
   flex: 0 0 auto;
@@ -6684,7 +6684,7 @@
   border: 1px solid var(--theme-border-control);
   border-radius: 3px;
   color: var(--theme-text-secondary);
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
 }
 :root .gmv-intelligence-state.is-winner {
@@ -6740,7 +6740,7 @@
 :root .gmv-profit-card__primary small {
   margin-top: 3px;
   color: var(--theme-text-secondary);
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-profit-card__primary {
   margin: 14px 0;
@@ -6766,7 +6766,7 @@
 }
 :root .gmv-profit-card dt {
   color: var(--theme-text-secondary);
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-profit-card dd {
   margin: 4px 0 0;
@@ -6781,7 +6781,7 @@
   display: inline-flex;
   align-items: center;
   color: var(--theme-text);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -6878,7 +6878,7 @@
   display: grid;
   place-items: center;
   border: 1px solid color-mix(in srgb, var(--theme-accent) 28%, transparent);
-  border-radius: 5px;
+  border-radius: 6px;
   background: color-mix(in srgb, var(--theme-accent) 8%, transparent);
 }
 :root .gmv-capabilities article.is-disabled .gmv-capability-icon {
@@ -6899,13 +6899,13 @@
 }
 :root .gmv-capabilities strong {
   color: var(--theme-text, var(--theme-text));
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
 }
 :root .gmv-capabilities small {
   margin-top: 4px;
   color: var(--theme-text-muted, var(--theme-text-secondary));
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-capabilities article > i {
   width: 6px;
@@ -6955,11 +6955,11 @@
 }
 :root .gmv-drawer h2 {
   margin: 5px 0 0;
-  font-size: 19px;
+  font-size: 18px;
 }
 :root .gmv-drawer__eyebrow {
   color: var(--theme-tone-red);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
 }
 :root .gmv-drawer__body {
@@ -6991,7 +6991,7 @@
   gap: 6px;
   margin-bottom: 10px;
   color: var(--theme-text-secondary);
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-drawer-section input:not([type="checkbox"]),
 :root .gmv-drawer-section select {
@@ -7026,7 +7026,7 @@
 }
 :root .gmv-summary-strip small {
   color: var(--theme-text-secondary);
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-summary-strip strong {
   margin-top: 5px;
@@ -7041,7 +7041,7 @@
 }
 :root .gmv-cost-catalog small {
   color: var(--theme-text-secondary);
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-summary-strip--cost strong {
   color: var(--theme-accent);
@@ -7060,7 +7060,7 @@
 :root .gmv-section-hint {
   margin: 0;
   color: var(--theme-text-secondary);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.55;
 }
 :root .gmv-sku-range {
@@ -7079,7 +7079,7 @@
 }
 :root .gmv-sku-range span {
   color: var(--theme-text-secondary);
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-sku-range strong {
   color: var(--theme-text);
@@ -7092,7 +7092,7 @@
   gap: 7px;
   margin: 2px 0 0;
   color: var(--theme-tone-amber);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
 }
 :root .gmv-sku-section {
@@ -7123,7 +7123,7 @@
   padding-top: 8px;
   border-top: 1px solid var(--theme-border);
   color: var(--theme-text-secondary);
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-sku-card__preview strong {
   margin-left: 4px;
@@ -7132,7 +7132,7 @@
 :root .gmv-sku-note {
   margin: 0;
   color: var(--theme-tone-amber);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.55;
 }
 :root .gmv-switch-row {
@@ -7208,7 +7208,7 @@
 :root .gmv-workspace-identity small {
   margin-top: 4px;
   color: var(--theme-text-secondary);
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-workspace-tabs {
   margin-bottom: 12px;
@@ -7248,7 +7248,7 @@
 }
 :root .gmv-workspace-kpis span {
   color: var(--theme-text-secondary);
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-workspace-kpis strong {
   margin-top: 7px;
@@ -7302,7 +7302,7 @@
 }
 :root .gmv-mini-actions small {
   color: var(--theme-text-secondary);
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-filter-panel {
   margin-bottom: 10px;
@@ -7342,7 +7342,7 @@
 :root .gmv-cost-summary article {
   padding: 10px 12px;
   border: 1px solid var(--theme-border);
-  border-radius: 5px;
+  border-radius: 6px;
   background: var(--theme-panel);
   display: flex;
   align-items: center;
@@ -7351,7 +7351,7 @@
 }
 :root .gmv-cost-summary span {
   color: var(--theme-text-secondary);
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-cost-summary strong {
   font-size: 20px;
@@ -7360,7 +7360,7 @@
   display: grid;
   gap: 5px;
   color: var(--theme-text-secondary);
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-filter-panel input,
 :root .gmv-filter-panel select {
@@ -7382,13 +7382,13 @@
   gap: 3px;
   align-items: center;
   border: 1px solid var(--theme-border-control, var(--theme-border-control));
-  border-radius: 5px;
+  border-radius: 6px;
   background: var(--theme-input, var(--theme-panel));
 }
 :root .gmv-action-sort-group > span {
   padding: 0 8px;
   color: var(--theme-text-muted, var(--theme-text-secondary));
-  font-size: 9px;
+  font-size: 12px;
   white-space: nowrap;
 }
 :root .gmv-action-sort-group button {
@@ -7403,7 +7403,7 @@
   border-radius: 4px;
   background: transparent;
   color: var(--theme-text-muted, var(--theme-text-secondary));
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 650;
   cursor: pointer;
   white-space: nowrap;
@@ -7453,7 +7453,7 @@
   border-radius: 3px;
   background: color-mix(in srgb, var(--theme-accent) 8%, transparent);
   color: var(--theme-accent);
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0;
   line-height: 1;
@@ -7465,7 +7465,7 @@
   min-height: 34px;
   padding: 0 10px;
   border: 1px solid var(--theme-border-control, var(--theme-border-control));
-  border-radius: 5px;
+  border-radius: 6px;
   background: var(--theme-input, var(--theme-panel));
 }
 :root .gmv-table th:first-child,
@@ -7489,7 +7489,7 @@
   border-top: 0;
   background: var(--theme-panel-soft);
   color: var(--theme-text-secondary);
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-pagination select {
   min-height: 34px;
@@ -7526,12 +7526,12 @@
 }
 :root .gmv-setup-guide > header span {
   color: var(--theme-accent, var(--theme-accent));
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 800;
 }
 :root .gmv-setup-guide > header strong {
   margin-top: 4px;
-  font-size: 15px;
+  font-size: 16px;
 }
 :root .gmv-setup-guide__steps {
   display: grid;
@@ -7546,7 +7546,7 @@
   gap: 8px;
   align-items: center;
   border: 1px solid var(--theme-border, var(--theme-border));
-  border-radius: 5px;
+  border-radius: 6px;
   background: var(--theme-panel-soft, var(--theme-panel-soft));
   color: var(--theme-text, var(--theme-text));
   text-align: left;
@@ -7564,7 +7564,7 @@
 :root .gmv-setup-guide__steps button small {
   margin-top: 4px;
   color: var(--theme-text-muted, var(--theme-text-secondary));
-  font-size: 9px;
+  font-size: 12px;
   line-height: 1.35;
 }
 :root .gmv-setup-guide__steps button.is-complete {
@@ -7701,7 +7701,7 @@
 :root .gmv-feature-nav__brand small,
 :root .gmv-feature-nav__status small,
 :root .gmv-feature-nav__footer button span {
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .gmv-tab {
   min-height: 46px;
@@ -7714,7 +7714,7 @@
 :root .gmv-sop-object-bar__copy b,
 :root .gmv-sop-object-bar__change,
 :root .gmv-sop-object-bar__meta i {
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-sop-object-bar__meta i {
   padding: 4px 7px;
@@ -7723,26 +7723,26 @@
 :root .gmv-sop-decision__main > div small,
 :root .gmv-sop-decision__settings label span,
 :root .gmv-sop-decision__settings > small {
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-sop-decision__main p,
 :root .gmv-sop-decision__automation strong {
   font-size: 12px;
 }
 :root .gmv-sop-decision__automation small {
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .gmv-sop-task-list time small,
 :root .gmv-sop-task-list div > span,
 :root .gmv-sop-task-empty small,
 :root .gmv-sop-inline-toggle {
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-sop-task-list strong {
   font-size: 12px;
 }
 :root .gmv-sop-task-list p {
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.55;
 }
 :root .gmv-sop-resolution > header small,
@@ -7750,19 +7750,19 @@
 :root .gmv-sop-resolution__solution small,
 :root .gmv-sop-resolution-groups > section > header small,
 :root .gmv-sop-resolution-list small {
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-sop-resolution__main p,
 :root .gmv-sop-resolution dd,
 :root .gmv-sop-resolution__solution span,
 :root .gmv-sop-resolution-item__body > p {
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .gmv-sop-resolution__solution strong,
 :root .gmv-sop-resolution details summary,
 :root .gmv-sop-resolution-groups > section > header strong,
 :root .gmv-sop-resolution-list strong {
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .gmv-sop-disclosure__header strong {
   font-size: 13px;
@@ -7771,29 +7771,29 @@
 :root .gmv-sop-input__fields label span,
 :root .gmv-sop-input__controls label span,
 :root .gmv-sop-source-note {
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .gmv-sop-grade-summary i {
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-sop-video-grades > button {
   min-height: 56px;
   padding: 10px 12px;
 }
 :root .gmv-sop-video-grades span {
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .gmv-sop-video-grades b {
   width: 25px;
   height: 25px;
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .gmv-sop-video-sort {
   gap: 7px;
 }
 :root .gmv-sop-video-sort span,
 :root .gmv-sop-video-sort select {
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .gmv-sop-video-sort select {
   min-height: 40px;
@@ -7816,35 +7816,35 @@
 }
 :root .gmv-sop-video-list__copy small,
 :root .gmv-sop-video-list__copy em {
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-sop-video-list__copy b {
   min-width: 24px;
   height: 21px;
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .gmv-sop-video-pagination {
   min-height: 48px;
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .gmv-sop-video-pagination button {
   width: 32px;
   height: 32px;
 }
 :root .gmv-sop-video-detail__preview > div {
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .gmv-sop-video-detail__preview > div small,
 :root .gmv-sop-video-detail__preview > button span,
 :root .gmv-sop-video-detail__duration {
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-sop-video-detail__content > header span:first-child,
 :root .gmv-sop-video-detail__content header p {
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-sop-video-detail__content h3 {
-  font-size: 17px;
+  font-size: 18px;
 }
 :root .gmv-sop-video-meta {
   padding: 12px 0;
@@ -7852,18 +7852,18 @@
 :root .gmv-sop-video-meta dt,
 :root .gmv-sop-video-primary-metrics span,
 :root .gmv-sop-video-secondary-metrics small {
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-sop-video-meta dd,
 :root .gmv-sop-video-secondary-metrics strong {
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .gmv-sop-video-primary-metrics article {
   min-height: 68px;
   padding: 11px;
 }
 :root .gmv-sop-video-primary-metrics strong {
-  font-size: 15px;
+  font-size: 16px;
 }
 :root .gmv-sop-video-secondary-metrics > span {
   min-height: 38px;
@@ -7875,7 +7875,7 @@
 }
 :root .gmv-sop-video-actions strong,
 :root .gmv-sop-video-analysis header strong {
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .gmv-sop-video-actions span,
 :root .gmv-sop-video-analysis header span,
@@ -7883,32 +7883,32 @@
 :root .gmv-sop-video-evidence summary,
 :root .gmv-sop-video-evidence dt,
 :root .gmv-sop-video-evidence dd {
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-sop-video-actions .gmv-button {
   min-height: 36px;
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .gmv-sop-video-actions .gmv-sop-video-actions__protected {
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .gmv-sop-video-analysis ul {
   line-height: 1.65;
 }
 :root .gmv-sync-dialog__header span,
 :root .gmv-sync-dialog__steps small {
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-sync-dialog__header p,
 :root .gmv-sync-dialog__steps strong,
 :root .gmv-sync-dialog > footer {
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .gmv-filter-panel label,
 :root .gmv-action-sort-group > span,
 :root .gmv-action-sort-group button,
 :root .gmv-pagination {
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .spin:where(.gmv-workspace *, body > :not(#app), body > :not(#app) *) {
   animation: gmv-spin 1s linear infinite;
@@ -8296,7 +8296,7 @@
     min-width: 16px;
     height: 16px;
     padding: 0 4px;
-    font-size: 9px;
+    font-size: 12px;
   }
 }
 @media (max-width: 780px) {
@@ -8692,7 +8692,7 @@
     padding: 16px;
   }
   :root .gmv-sop-decision__main h3 {
-    font-size: 17px;
+    font-size: 18px;
   }
   :root .gmv-sop-decision__automation {
     padding: 14px 16px;
@@ -8858,7 +8858,7 @@
     height: 46px;
   }
   :root .gmv-sync-dialog__header h2 {
-    font-size: 17px;
+    font-size: 18px;
   }
   :root .gmv-sync-dialog__track {
     margin: 0 20px;
@@ -8928,10 +8928,10 @@
     min-height: 48px;
     padding: 7px 8px;
     border: 1px solid var(--theme-divider);
-    font-size: 8px;
+    font-size: 12px;
   }
   :root .gmv-sop-picker__summary strong {
-    font-size: 15px;
+    font-size: 16px;
   }
   :root .gmv-sop-picker__toolbar {
     padding: 10px;
@@ -8990,37 +8990,37 @@
   font-size: 12px;
 }
 :root .gmv-sop .gmv-status {
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .gmv-decision-scope__label strong {
   font-size: 12px;
 }
 :root .gmv-decision-scope__label small {
   color: var(--theme-text-muted);
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-decision-store-tabs button strong {
   font-size: 12px;
 }
 :root .gmv-decision-store-tabs button small {
   color: var(--theme-text-muted);
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-decision-scope-filter > span {
   color: var(--theme-text-secondary);
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .gmv-decision-scope-filter button {
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .gmv-decision-scope__total {
   color: var(--theme-text-muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .gmv-today-status span,
 :root .gmv-today-status small {
   color: var(--theme-text-muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .gmv-today-status strong {
   font-size: 25px;
@@ -9034,40 +9034,40 @@
 }
 :root .gmv-decision-filters button,
 :root .gmv-decision-filters > span {
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .gmv-decision-card__identity > small {
   color: var(--theme-text-muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .gmv-decision-card__title {
   font-size: 14px;
 }
 :root .gmv-decision-card__scope i {
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-decision-card__metrics small {
   color: var(--theme-text-muted);
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-decision-card__metrics strong {
   font-size: 13px;
 }
 :root .gmv-decision-card__metrics em {
   color: var(--theme-text-muted);
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-decision-card .gmv-decision-status,
 :root .gmv-decision-card .gmv-decision-action {
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-decision-card__action > small {
   color: var(--theme-text-muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .gmv-decision-pagination {
   color: var(--theme-text-muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .gmv-sop-object-bar__copy > small,
 :root .gmv-sop-object-bar__copy > span:not(.gmv-sop-object-bar__meta),
@@ -9080,33 +9080,33 @@
 }
 :root .gmv-sop-object-bar__meta i {
   color: var(--theme-text-secondary);
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .gmv-sop-launch__eyebrow small {
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .gmv-sop-launch__eyebrow strong {
-  font-size: 19px;
+  font-size: 18px;
 }
 :root .gmv-sop-launch__route > p {
   color: var(--theme-text-muted);
   font-size: 13px;
 }
 :root .gmv-sop-launch__phases strong {
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .gmv-sop-launch__phases small {
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-sop-launch__form > header div > span {
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .gmv-sop-launch__form > header div > strong {
   font-size: 16px;
 }
 :root .gmv-sop-launch__fields label > span {
   color: var(--theme-text-secondary);
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .gmv-sop-launch__footer > span {
   font-size: 12px;
@@ -9136,14 +9136,14 @@
 }
 :root .gmv-sop-decision__settings label span,
 :root .gmv-sop-decision__settings > small {
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .gmv-sop-resolution > header small {
   color: var(--theme-text-muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .gmv-sop-resolution__main h3 {
-  font-size: 19px;
+  font-size: 18px;
 }
 :root .gmv-sop-resolution__main p {
   color: var(--theme-text-secondary);
@@ -9151,7 +9151,7 @@
 }
 :root .gmv-sop-resolution dt {
   color: var(--theme-text-muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .gmv-sop-resolution dd {
   font-size: 13px;
@@ -9164,7 +9164,7 @@
 }
 :root .gmv-sop-resolution__solution small {
   color: var(--theme-text-muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .gmv-sop-resolution details summary {
   font-size: 12px;
@@ -9176,7 +9176,7 @@
 :root .gmv-sop-resolution-groups > section > header small,
 :root .gmv-sop-resolution-list small {
   color: var(--theme-text-muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .gmv-sop-resolution-item__body > p {
   color: var(--theme-text-secondary);
@@ -9187,7 +9187,7 @@
 }
 :root .gmv-sop-task-list time small {
   color: var(--theme-text-muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .gmv-sop-task-list strong {
   font-size: 14px;
@@ -9198,7 +9198,7 @@
   line-height: 1.6;
 }
 :root .gmv-sop-task-list div > span {
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .gmv-sop-metrics span {
   color: var(--theme-text-muted);
@@ -9209,14 +9209,14 @@
 }
 :root .gmv-sop-key-section header span,
 :root .gmv-sop-phase-section header span {
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .gmv-sop-key-section header strong,
 :root .gmv-sop-phase-section header strong {
   font-size: 14px;
 }
 :root .gmv-sop-disclosure__header strong {
-  font-size: 15px;
+  font-size: 16px;
 }
 :root .gmv-sop-disclosure__header small {
   color: var(--theme-text-muted);
@@ -9228,7 +9228,7 @@
 }
 :root .gmv-sop-source-note {
   color: var(--theme-text-muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .gmv-sop-video-grades span {
   font-size: 12px;
@@ -9243,7 +9243,7 @@
 :root .gmv-sop-video-list__copy small,
 :root .gmv-sop-video-list__copy em {
   color: var(--theme-text-muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .gmv-sop-video-pagination {
   color: var(--theme-text-muted);
@@ -9254,20 +9254,20 @@
 }
 :root .gmv-sop-video-detail__preview > div small,
 :root .gmv-sop-video-detail__duration {
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .gmv-sop-video-detail__content > header span:first-child,
 :root .gmv-sop-video-detail__content header p {
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .gmv-sop-video-detail__content h3 {
-  font-size: 19px;
+  font-size: 18px;
 }
 :root .gmv-sop-video-meta dt,
 :root .gmv-sop-video-primary-metrics span,
 :root .gmv-sop-video-secondary-metrics small {
   color: var(--theme-text-muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .gmv-sop-video-meta dd,
 :root .gmv-sop-video-secondary-metrics strong {
@@ -9287,7 +9287,7 @@
 :root .gmv-sop-video-evidence dt,
 :root .gmv-sop-video-evidence dd {
   color: var(--theme-text-muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .gmv-sop-video-analysis ul {
   color: var(--theme-text-secondary);
@@ -9359,7 +9359,7 @@
 }
 :root .gmv-cockpit-scopebar small {
   color: var(--theme-text-secondary);
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-cockpit-scopebar strong {
   overflow: hidden;
@@ -9371,7 +9371,7 @@
 :root .gmv-cockpit-scopebar em {
   overflow: hidden;
   color: var(--theme-text-secondary);
-  font-size: 10px;
+  font-size: 12px;
   font-style: normal;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -9401,7 +9401,7 @@
   background: transparent;
   color: var(--theme-text-secondary);
   font: inherit;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
@@ -9440,7 +9440,7 @@
 }
 :root .gmv-cockpit-scopebar__lifecycle b {
   color: inherit;
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-cockpit-scopebar__freshness {
   padding-left: 9px;
@@ -9511,7 +9511,7 @@
   padding: 14px 18px;
 }
 :root .gmv-decision-panel-heading h2 {
-  font-size: 19px;
+  font-size: 18px;
 }
 :root .gmv-decision-panel-heading p {
   font-size: 12px;
@@ -9529,24 +9529,24 @@
   border-color: var(--theme-border-control);
 }
 :root .gmv-decision-card__title {
-  font-size: 15px;
+  font-size: 16px;
 }
 :root .gmv-decision-card__metrics small {
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-decision-card__metrics strong {
   font-size: 14px;
 }
 :root .gmv-decision-card__metrics em {
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-decision-card__scope i {
   height: 23px;
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-decision-card .gmv-decision-status,
 :root .gmv-decision-card .gmv-decision-action {
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .gmv-today-details-toggle {
   width: 100%;
@@ -9557,7 +9557,7 @@
   justify-content: space-between;
   gap: 12px;
   border: 1px solid var(--theme-border-control);
-  border-radius: 7px;
+  border-radius: 6px;
   background: var(--theme-panel-soft);
   color: var(--theme-text);
   font: inherit;
@@ -9592,7 +9592,7 @@
   margin-top: 3px;
   overflow: hidden;
   color: var(--theme-text-secondary);
-  font-size: 10px;
+  font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -9648,7 +9648,7 @@
 }
 :root .gmv-command-drawer__identity small {
   color: var(--theme-accent);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 750;
 }
 :root .gmv-command-drawer__identity strong {
@@ -9662,7 +9662,7 @@
 :root .gmv-command-drawer__identity em {
   overflow: hidden;
   color: var(--theme-text-secondary);
-  font-size: 11px;
+  font-size: 12px;
   font-style: normal;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -9676,7 +9676,7 @@
   place-items: center;
   overflow: hidden;
   border: 1px solid var(--theme-border-control);
-  border-radius: 7px;
+  border-radius: 6px;
   background: var(--theme-panel-soft);
   color: var(--theme-text-secondary);
 }
@@ -9699,7 +9699,7 @@
   border-bottom: 1px solid var(--theme-border-control);
   background: var(--theme-panel);
   color: var(--theme-text-secondary);
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .gmv-command-drawer__context > span:not(.gmv-status) {
   padding: 4px 8px;
@@ -9759,7 +9759,7 @@
 }
 :root .gmv-command-drawer__section .gmv-kicker {
   color: var(--theme-accent);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
 }
 :root .gmv-command-drawer__issue {
@@ -9788,7 +9788,7 @@
 :root .gmv-command-drawer__issue small {
   margin-top: 5px;
   color: var(--theme-text);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
 }
 :root .gmv-command-drawer__facts {
@@ -9816,7 +9816,7 @@
 }
 :root .gmv-command-drawer__facts small {
   color: var(--theme-text-secondary);
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-command-drawer__facts strong {
   margin-top: 7px;
@@ -9826,7 +9826,7 @@
 :root .gmv-command-drawer__facts em {
   margin-top: 4px;
   color: var(--theme-text-secondary);
-  font-size: 10px;
+  font-size: 12px;
   font-style: normal;
 }
 :root .gmv-command-drawer__primary {
@@ -9845,7 +9845,7 @@
 }
 :root .gmv-command-drawer__section-heading small {
   color: var(--theme-text-secondary);
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .gmv-command-timeline {
   position: relative;
@@ -9896,7 +9896,7 @@
 }
 :root .gmv-command-timeline article small {
   color: var(--theme-text-secondary);
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-command-timeline article strong {
   color: var(--theme-text);
@@ -9905,14 +9905,14 @@
 :root .gmv-command-timeline article p {
   margin: 0;
   color: var(--theme-text-secondary);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
 }
 :root .gmv-command-timeline article .gmv-button {
   justify-self: start;
   min-height: 32px;
   margin-top: 3px;
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .gmv-command-metrics {
   display: grid;
@@ -9943,7 +9943,7 @@
 }
 :root .gmv-command-metrics small {
   color: var(--theme-text-secondary);
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-command-metrics strong {
   margin-top: 7px;
@@ -9953,7 +9953,7 @@
 :root .gmv-command-metrics em {
   margin-top: 4px;
   color: var(--theme-text-secondary);
-  font-size: 10px;
+  font-size: 12px;
   font-style: normal;
 }
 :root .gmv-command-drawer__freshness {
@@ -9980,7 +9980,7 @@
 :root .gmv-command-drawer__freshness small {
   margin-top: 3px;
   color: var(--theme-text-secondary);
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .gmv-command-creative-grid {
   display: grid;
@@ -10022,7 +10022,7 @@
   border-radius: 3px;
   background: color-mix(in srgb, var(--theme-panel) 84%, transparent);
   color: var(--theme-tone-amber);
-  font-size: 9px;
+  font-size: 12px;
   font-style: normal;
 }
 :root .gmv-command-creative-grid strong {
@@ -10034,7 +10034,7 @@
 }
 :root .gmv-command-creative-grid small {
   color: var(--theme-text-secondary);
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-command-history {
   display: grid;
@@ -10056,7 +10056,7 @@
 :root .gmv-command-history article span,
 :root .gmv-command-history article small {
   color: var(--theme-text-secondary);
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-command-history article strong {
   min-width: 0;
@@ -10071,7 +10071,7 @@
   border: 1px solid var(--theme-border-control);
   border-radius: 3px;
   color: var(--theme-text-secondary);
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
 }
 :root .gmv-command-history article b.is-completed {
@@ -10104,7 +10104,7 @@
   display: flex;
   align-items: stretch;
   border: 1px solid var(--theme-border-control);
-  border-radius: 7px;
+  border-radius: 6px;
   background: var(--theme-tone-blue);
   box-shadow: 0 16px 42px rgba(0, 0, 0, 0.35);
 }
@@ -10131,7 +10131,7 @@
   display: grid;
   place-items: center;
   border: 1px solid var(--theme-border-control);
-  border-radius: 5px;
+  border-radius: 6px;
   color: var(--theme-accent);
 }
 :root .gmv-sync-status__signal svg {
@@ -10167,7 +10167,7 @@
   margin-top: 3px;
   overflow: hidden;
   color: var(--theme-text-secondary);
-  font-size: 10px;
+  font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -10261,7 +10261,7 @@
 }
 :root .gmv-sync-detail > header span {
   color: var(--theme-accent);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
 }
 :root .gmv-sync-detail > header h2 {
@@ -10272,7 +10272,7 @@
 :root .gmv-sync-detail > header p {
   margin: 6px 0 0;
   color: var(--theme-text-secondary);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
 }
 :root .gmv-sync-detail__body {
@@ -10292,7 +10292,7 @@
 }
 :root .gmv-sync-detail__percent span {
   color: var(--theme-text-secondary);
-  font-size: 11px;
+  font-size: 12px;
   text-align: right;
 }
 :root .gmv-sync-detail .gmv-sync-dialog__track {
@@ -10316,13 +10316,13 @@
 }
 :root .gmv-sync-detail__meta dt {
   color: var(--theme-text-secondary);
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-sync-detail__meta dd {
   margin: 4px 0 0;
   overflow-wrap: anywhere;
   color: var(--theme-text);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.45;
 }
 :root .gmv-sync-detail > footer {
@@ -10335,7 +10335,7 @@
   border-top: 1px solid var(--theme-border-control);
   background: var(--theme-panel);
   color: var(--theme-text-secondary);
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .gmv-sync-detail > footer > span {
   display: flex;
@@ -10451,12 +10451,12 @@
 :root .gmv-task-header { min-height: 68px; padding-bottom: 14px; }
 :root .gmv-task-header { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 12px; }
 :root .gmv-task-header .gmv-header__actions { width: 100%; display: flex; justify-content: flex-start; flex-wrap: wrap; gap: 8px; }
-:root .gmv-v2-scope-button { width: 184px; min-height: 48px; padding: 6px 10px; display: grid; grid-template-columns: 20px minmax(0, 1fr) 16px; gap: 8px; align-items: center; color: inherit; font: inherit; border: 1px solid var(--theme-border, var(--theme-border)); border-radius: 7px; background: var(--theme-panel, var(--theme-panel-soft)); text-align: left; cursor: pointer; }
-:root .gmv-v2-scope-button > svg { width: 18px; color: var(--theme-accent); }:root .gmv-v2-scope-button > svg:last-child { width: 15px; color: var(--theme-text-muted, var(--theme-text-secondary)); }:root .gmv-v2-scope-button span,:root .gmv-v2-freshness span { min-width: 0; display: grid; gap: 1px; }:root .gmv-v2-scope-button small,:root .gmv-v2-freshness small { color: var(--theme-text-muted, var(--theme-text-secondary)); font-size: 11px; }:root .gmv-v2-scope-button strong,:root .gmv-v2-freshness strong { overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
-:root .gmv-v2-freshness { min-width: 220px; min-height: 48px; padding: 6px 10px; display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 8px; align-items: center; border: 1px solid var(--theme-border, var(--theme-border)); border-radius: 7px; background: var(--theme-panel, var(--theme-panel-soft)); }:root .gmv-v2-freshness > svg { width: 18px; color: var(--theme-tone-blue); }
+:root .gmv-v2-scope-button { width: 184px; min-height: 48px; padding: 6px 10px; display: grid; grid-template-columns: 20px minmax(0, 1fr) 16px; gap: 8px; align-items: center; color: inherit; font: inherit; border: 1px solid var(--theme-border, var(--theme-border)); border-radius: 6px; background: var(--theme-panel, var(--theme-panel-soft)); text-align: left; cursor: pointer; }
+:root .gmv-v2-scope-button > svg { width: 18px; color: var(--theme-accent); }:root .gmv-v2-scope-button > svg:last-child { width: 15px; color: var(--theme-text-muted, var(--theme-text-secondary)); }:root .gmv-v2-scope-button span,:root .gmv-v2-freshness span { min-width: 0; display: grid; gap: 1px; }:root .gmv-v2-scope-button small,:root .gmv-v2-freshness small { color: var(--theme-text-muted, var(--theme-text-secondary)); font-size: 12px; }:root .gmv-v2-scope-button strong,:root .gmv-v2-freshness strong { overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+:root .gmv-v2-freshness { min-width: 220px; min-height: 48px; padding: 6px 10px; display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 8px; align-items: center; border: 1px solid var(--theme-border, var(--theme-border)); border-radius: 6px; background: var(--theme-panel, var(--theme-panel-soft)); }:root .gmv-v2-freshness > svg { width: 18px; color: var(--theme-tone-blue); }
 :root .gmv-task-header h1 { font-size: 28px; }
 :root .gmv-task-header p { max-width: 720px; font-size: 14px; line-height: 1.55; }
-:root .gmv-task-scope { min-width: 0; min-height: 58px; margin-bottom: 12px; padding: 9px 12px; display: grid; grid-template-columns: minmax(180px, 1fr) minmax(220px, 1fr) auto; gap: 12px; align-items: center; border: 1px solid var(--theme-border, var(--theme-border)); border-radius: 7px; background: var(--theme-panel, var(--theme-panel-soft)); }
+:root .gmv-task-scope { min-width: 0; min-height: 58px; margin-bottom: 12px; padding: 9px 12px; display: grid; grid-template-columns: minmax(180px, 1fr) minmax(220px, 1fr) auto; gap: 12px; align-items: center; border: 1px solid var(--theme-border, var(--theme-border)); border-radius: 6px; background: var(--theme-panel, var(--theme-panel-soft)); }
 :root .gmv-task-scope > div { min-width: 0; display: flex; align-items: center; gap: 9px; }
 :root .gmv-task-scope > div > svg { width: 18px; color: var(--theme-accent); }
 :root .gmv-task-scope span { min-width: 0; display: grid; gap: 2px; }
@@ -10464,7 +10464,7 @@
 :root .gmv-task-scope strong { overflow: hidden; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
 :root .gmv-task-scope .gmv-button svg:last-child { transition: transform .18s ease; }
 :root .gmv-task-scope .gmv-button svg.is-open { transform: rotate(180deg); }
-:root .gmv-catalog-details,:root .gmv-advanced-details { min-width: 0; margin-bottom: 12px; overflow: hidden; border: 1px solid var(--theme-border, var(--theme-border)); border-radius: 7px; background: var(--theme-panel, var(--theme-panel-soft)); }
+:root .gmv-catalog-details,:root .gmv-advanced-details { min-width: 0; margin-bottom: 12px; overflow: hidden; border: 1px solid var(--theme-border, var(--theme-border)); border-radius: 6px; background: var(--theme-panel, var(--theme-panel-soft)); }
 :root .gmv-catalog-details > summary,:root .gmv-advanced-details > summary { min-height: 54px; padding: 8px 13px; display: grid; grid-template-columns: 20px minmax(0, 1fr) 18px; gap: 10px; align-items: center; cursor: pointer; list-style: none; }
 :root .gmv-catalog-details > summary::-webkit-details-marker,:root .gmv-advanced-details > summary::-webkit-details-marker { display: none; }
 :root .gmv-catalog-details > summary > svg:first-child,:root .gmv-advanced-details > summary > svg:first-child { width: 18px; color: var(--theme-accent); }
@@ -10479,27 +10479,27 @@
 :root .gmv-task-summary article { min-width: 0; min-height: 78px; padding: 12px 14px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 12px; align-items: center; border: 1px solid var(--theme-border, var(--theme-border)); border-left: 3px solid var(--theme-border-control); border-radius: 6px; background: var(--theme-panel, var(--theme-panel-soft)); }
 :root .gmv-task-summary article.is-danger { border-left-color: var(--theme-tone-red); }:root .gmv-task-summary article.is-warning { border-left-color: var(--theme-tone-amber); }:root .gmv-task-summary article.is-success { border-left-color: var(--theme-accent); }
 :root .gmv-task-summary span { font-size: 14px; font-weight: 700; }:root .gmv-task-summary strong { grid-row: 1 / 3; grid-column: 2; font-size: 24px; }:root .gmv-task-summary small { min-width: 0; overflow: hidden; color: var(--theme-text-muted, var(--theme-text-secondary)); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
-:root .gmv-section__heading h2,:root .gmv-panel__heading h2 { font-size: 19px; }:root .gmv-section__heading p,:root .gmv-panel__heading p { font-size: 13px; line-height: 1.55; }
+:root .gmv-section__heading h2,:root .gmv-panel__heading h2 { font-size: 18px; }:root .gmv-section__heading p,:root .gmv-panel__heading p { font-size: 13px; line-height: 1.55; }
 :root .gmv-table th { font-size: 12px; }:root .gmv-table td { font-size: 13px; }:root .gmv-table td small { font-size: 12px; line-height: 1.45; }
 :root .gmv-filter-panel label { font-size: 12px; }
 :root .gmv-profit-task-page { display: flex; flex-direction: column; }
 :root .gmv-profit-task-page > .gmv-section__heading { order: 0; }:root .gmv-profit-task-page > [data-testid="gmv-product-cost-page"] { order: 1; }:root .gmv-profit-task-page > [data-testid="gmv-store-profit-summary"] { order: 2; }:root .gmv-profit-task-page > .gmv-store-cost-panel { order: 3; }:root .gmv-profit-task-page > .gmv-notification-panel { order: 4; }
 :root .gmv-profit-task-page > [data-testid="gmv-product-cost-page"] { margin-bottom: 14px; }
 :root .gmv-v2-results { margin-bottom: 12px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
-:root .gmv-v2-results article { min-width: 0; min-height: 104px; padding: 15px; display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 4px 11px; align-items: center; border: 1px solid var(--theme-border, var(--theme-border)); border-radius: 7px; background: var(--theme-panel, var(--theme-panel-soft)); }
+:root .gmv-v2-results article { min-width: 0; min-height: 104px; padding: 15px; display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 4px 11px; align-items: center; border: 1px solid var(--theme-border, var(--theme-border)); border-radius: 6px; background: var(--theme-panel, var(--theme-panel-soft)); }
 :root .gmv-v2-results .gmv-metric-icon { grid-row: 1 / 4; width: 36px; height: 36px; }
 :root .gmv-v2-results span { color: var(--theme-text-muted, var(--theme-text-secondary)); font-size: 13px; white-space: nowrap; }
 :root .gmv-v2-results strong { overflow: hidden; font-size: 23px; text-overflow: ellipsis; white-space: nowrap; }
 :root .gmv-v2-results small { color: var(--theme-text-muted, var(--theme-text-secondary)); font-size: 12px; }
 :root .gmv-v2-signals { margin-bottom: 12px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-:root .gmv-v2-signals article { min-width: 0; min-height: 80px; padding: 12px 14px; display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 10px; align-items: center; border: 1px solid var(--theme-border, var(--theme-border)); border-left: 3px solid var(--theme-border-control); border-radius: 7px; background: var(--theme-panel, var(--theme-panel-soft)); }
+:root .gmv-v2-signals article { min-width: 0; min-height: 80px; padding: 12px 14px; display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 10px; align-items: center; border: 1px solid var(--theme-border, var(--theme-border)); border-left: 3px solid var(--theme-border-control); border-radius: 6px; background: var(--theme-panel, var(--theme-panel-soft)); }
 :root .gmv-v2-signals article.is-risk { border-left-color: var(--theme-tone-red); }:root .gmv-v2-signals article.is-opportunity { border-left-color: var(--theme-accent); }:root .gmv-v2-signals article.is-action { border-left-color: var(--theme-tone-blue); }
 :root .gmv-v2-signals > article > svg { width: 24px; color: var(--theme-text-secondary); }:root .gmv-v2-signals div { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; }:root .gmv-v2-signals span { font-size: 14px; font-weight: 700; }:root .gmv-v2-signals strong { grid-row: 1 / 3; grid-column: 2; font-size: 23px; }:root .gmv-v2-signals small { overflow: hidden; color: var(--theme-text-muted, var(--theme-text-secondary)); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
-:root .gmv-v2-action-list { display: grid; gap: 7px; }:root .gmv-v2-action-list > button { width: 100%; min-height: 78px; padding: 10px 12px; display: grid; grid-template-columns: 28px minmax(0, 1fr) minmax(145px, 190px) 20px; gap: 12px; align-items: center; color: inherit; border: 1px solid var(--theme-border, var(--theme-border)); border-radius: 6px; background: var(--theme-bg-soft, var(--theme-panel)); text-align: left; cursor: pointer; }:root .gmv-v2-action-list > button:hover { border-color: var(--theme-border-control); background: var(--theme-panel-soft); }:root .gmv-v2-action-list > button > em { width: 26px; height: 26px; display: grid; place-items: center; color: var(--theme-text); font-size: 12px; font-style: normal; font-weight: 800; border-radius: 50%; background: var(--theme-accent); }:root .gmv-v2-action-list__main,:root .gmv-v2-action-list__impact { min-width: 0; display: grid; gap: 4px; }:root .gmv-v2-action-list__main .gmv-status { width: max-content; }:root .gmv-v2-action-list__main strong,:root .gmv-v2-action-list__main small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }:root .gmv-v2-action-list__main strong { font-size: 14px; }:root .gmv-v2-action-list__main small,:root .gmv-v2-action-list__impact span,:root .gmv-v2-action-list__impact small { color: var(--theme-text-muted, var(--theme-text-secondary)); font-size: 12px; }:root .gmv-v2-action-list__impact strong { font-size: 15px; }:root .gmv-v2-action-list > button > svg { width: 18px; color: var(--theme-accent); }
-:root .gmv-v2-settings-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }:root .gmv-v2-settings-grid > article { min-width: 0; min-height: 108px; padding: 15px; display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 12px; align-items: center; border: 1px solid var(--theme-border, var(--theme-border)); border-radius: 7px; background: var(--theme-panel, var(--theme-panel-soft)); }:root .gmv-v2-settings-grid > article > svg { width: 24px; color: var(--theme-accent); }:root .gmv-v2-settings-grid > article.is-danger > svg { color: var(--theme-tone-red); }:root .gmv-v2-settings-grid article > div { min-width: 0; display: grid; gap: 4px; }:root .gmv-v2-settings-grid article strong { font-size: 15px; }:root .gmv-v2-settings-grid article span,:root .gmv-v2-settings-grid article small { color: var(--theme-text-muted, var(--theme-text-secondary)); font-size: 12px; }:root .gmv-v2-settings-grid details { font-size: 12px; }:root .gmv-v2-settings-grid ul { padding-left: 18px; }
-:root .gmv-v2-view-tabs { margin-bottom: 12px; padding: 4px; display: inline-grid; grid-template-columns: repeat(3, minmax(100px, 1fr)); border: 1px solid var(--theme-border, var(--theme-border)); border-radius: 7px; background: var(--theme-panel, var(--theme-panel-soft)); }:root .gmv-v2-view-tabs button { min-height: 36px; padding: 0 13px; color: var(--theme-text-muted, var(--theme-text-secondary)); font: inherit; font-size: 13px; font-weight: 700; border: 0; border-radius: 5px; background: transparent; cursor: pointer; }:root .gmv-v2-view-tabs button.is-active { color: var(--theme-accent); background: var(--theme-accent); }:root .gmv-v2-result-summary { padding: 12px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }:root .gmv-v2-result-summary span { padding: 10px; display: flex; justify-content: space-between; color: var(--theme-text-muted, var(--theme-text-secondary)); border: 1px solid var(--theme-border, var(--theme-border)); border-radius: 6px; }:root .gmv-v2-result-summary strong { color: var(--theme-text, var(--theme-text)); font-size: 18px; }
+:root .gmv-v2-action-list { display: grid; gap: 7px; }:root .gmv-v2-action-list > button { width: 100%; min-height: 78px; padding: 10px 12px; display: grid; grid-template-columns: 28px minmax(0, 1fr) minmax(145px, 190px) 20px; gap: 12px; align-items: center; color: inherit; border: 1px solid var(--theme-border, var(--theme-border)); border-radius: 6px; background: var(--theme-bg-soft, var(--theme-panel)); text-align: left; cursor: pointer; }:root .gmv-v2-action-list > button:hover { border-color: var(--theme-border-control); background: var(--theme-panel-soft); }:root .gmv-v2-action-list > button > em { width: 26px; height: 26px; display: grid; place-items: center; color: var(--theme-text); font-size: 12px; font-style: normal; font-weight: 800; border-radius: 50%; background: var(--theme-accent); }:root .gmv-v2-action-list__main,:root .gmv-v2-action-list__impact { min-width: 0; display: grid; gap: 4px; }:root .gmv-v2-action-list__main .gmv-status { width: max-content; }:root .gmv-v2-action-list__main strong,:root .gmv-v2-action-list__main small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }:root .gmv-v2-action-list__main strong { font-size: 14px; }:root .gmv-v2-action-list__main small,:root .gmv-v2-action-list__impact span,:root .gmv-v2-action-list__impact small { color: var(--theme-text-muted, var(--theme-text-secondary)); font-size: 12px; }:root .gmv-v2-action-list__impact strong { font-size: 16px; }:root .gmv-v2-action-list > button > svg { width: 18px; color: var(--theme-accent); }
+:root .gmv-v2-settings-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }:root .gmv-v2-settings-grid > article { min-width: 0; min-height: 108px; padding: 15px; display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 12px; align-items: center; border: 1px solid var(--theme-border, var(--theme-border)); border-radius: 6px; background: var(--theme-panel, var(--theme-panel-soft)); }:root .gmv-v2-settings-grid > article > svg { width: 24px; color: var(--theme-accent); }:root .gmv-v2-settings-grid > article.is-danger > svg { color: var(--theme-tone-red); }:root .gmv-v2-settings-grid article > div { min-width: 0; display: grid; gap: 4px; }:root .gmv-v2-settings-grid article strong { font-size: 16px; }:root .gmv-v2-settings-grid article span,:root .gmv-v2-settings-grid article small { color: var(--theme-text-muted, var(--theme-text-secondary)); font-size: 12px; }:root .gmv-v2-settings-grid details { font-size: 12px; }:root .gmv-v2-settings-grid ul { padding-left: 18px; }
+:root .gmv-v2-view-tabs { margin-bottom: 12px; padding: 4px; display: inline-grid; grid-template-columns: repeat(3, minmax(100px, 1fr)); border: 1px solid var(--theme-border, var(--theme-border)); border-radius: 6px; background: var(--theme-panel, var(--theme-panel-soft)); }:root .gmv-v2-view-tabs button { min-height: 36px; padding: 0 13px; color: var(--theme-text-muted, var(--theme-text-secondary)); font: inherit; font-size: 13px; font-weight: 700; border: 0; border-radius: 6px; background: transparent; cursor: pointer; }:root .gmv-v2-view-tabs button.is-active { color: var(--theme-accent); background: var(--theme-accent); }:root .gmv-v2-result-summary { padding: 12px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }:root .gmv-v2-result-summary span { padding: 10px; display: flex; justify-content: space-between; color: var(--theme-text-muted, var(--theme-text-secondary)); border: 1px solid var(--theme-border, var(--theme-border)); border-radius: 6px; }:root .gmv-v2-result-summary strong { color: var(--theme-text, var(--theme-text)); font-size: 18px; }
 :root .gmv-v2-decision-categories { margin-bottom: 12px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; }:root .gmv-v2-decision-categories article { min-width: 0; min-height: 78px; padding: 11px 12px; display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 9px; align-items: center; border: 1px solid var(--theme-border, var(--theme-border)); border-top: 3px solid var(--theme-border-control); border-radius: 6px; background: var(--theme-panel, var(--theme-panel-soft)); }:root .gmv-v2-decision-categories article.is-danger { border-top-color: var(--theme-tone-red); }:root .gmv-v2-decision-categories article.is-success { border-top-color: var(--theme-accent); }:root .gmv-v2-decision-categories article.is-warning { border-top-color: var(--theme-tone-amber); }:root .gmv-v2-decision-categories article.is-blue { border-top-color: var(--theme-tone-blue); }:root .gmv-v2-decision-categories svg { width: 21px; color: var(--theme-text-secondary); }:root .gmv-v2-decision-categories div { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; }:root .gmv-v2-decision-categories span { font-size: 13px; font-weight: 700; }:root .gmv-v2-decision-categories strong { grid-row: 1 / 3; grid-column: 2; font-size: 21px; }:root .gmv-v2-decision-categories small { overflow: hidden; color: var(--theme-text-muted, var(--theme-text-secondary)); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
-:root .gmv-v2-protection-goals { margin-bottom: 12px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }:root .gmv-v2-protection-goals article { min-width: 0; min-height: 82px; padding: 11px; display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 8px; align-items: center; border: 1px solid var(--theme-border, var(--theme-border)); border-radius: 6px; background: var(--theme-panel, var(--theme-panel-soft)); }:root .gmv-v2-protection-goals svg { width: 20px; color: var(--theme-accent); }:root .gmv-v2-protection-goals div { min-width: 0; display: grid; gap: 3px; }:root .gmv-v2-protection-goals strong { font-size: 13px; }:root .gmv-v2-protection-goals small { overflow: hidden; color: var(--theme-text-muted, var(--theme-text-secondary)); font-size: 11px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+:root .gmv-v2-protection-goals { margin-bottom: 12px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }:root .gmv-v2-protection-goals article { min-width: 0; min-height: 82px; padding: 11px; display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 8px; align-items: center; border: 1px solid var(--theme-border, var(--theme-border)); border-radius: 6px; background: var(--theme-panel, var(--theme-panel-soft)); }:root .gmv-v2-protection-goals svg { width: 20px; color: var(--theme-accent); }:root .gmv-v2-protection-goals div { min-width: 0; display: grid; gap: 3px; }:root .gmv-v2-protection-goals strong { font-size: 13px; }:root .gmv-v2-protection-goals small { overflow: hidden; color: var(--theme-text-muted, var(--theme-text-secondary)); font-size: 12px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 /* V2 visual hierarchy: canvas, section, panel, and control surfaces. */
 :root .gmv-feature-content {
   --gmv-canvas: var(--theme-shell);
@@ -10537,7 +10537,7 @@
   padding: 16px 18px;
   border: 1px solid var(--gmv-border-soft);
   border-left: 3px solid var(--theme-accent);
-  border-radius: 7px;
+  border-radius: 6px;
   background: var(--gmv-section-surface);
   box-shadow: 0 8px 24px color-mix(in srgb, var(--theme-root) 14%, transparent);
 }
@@ -10671,7 +10671,7 @@
   padding: 14px;
   gap: 10px;
   border-color: var(--gmv-border-strong) !important;
-  border-radius: 7px;
+  border-radius: 6px;
   background: var(--gmv-control-surface) !important;
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--theme-text) 2%, transparent) inset;
 }
@@ -10684,7 +10684,7 @@
 }
 :root .gmv-table-wrap {
   border-color: var(--gmv-border-strong) !important;
-  border-radius: 7px;
+  border-radius: 6px;
   background: var(--gmv-section-surface) !important;
   box-shadow: 0 9px 24px color-mix(in srgb, var(--theme-root) 16%, transparent);
 }
@@ -10808,7 +10808,7 @@
 :root .gmv-task-header .gmv-v2-freshness {
   min-height: 48px;
   border: 0;
-  border-radius: 5px;
+  border-radius: 6px;
   background: transparent;
   box-shadow: none;
 }
@@ -10831,7 +10831,7 @@
 :root .gmv-task-header .gmv-v2-scope-button small,
 :root .gmv-task-header .gmv-v2-freshness small {
   color: var(--theme-text-muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .gmv-task-header .gmv-v2-scope-button strong,
 :root .gmv-task-header .gmv-v2-freshness strong {
@@ -11025,7 +11025,7 @@
   align-items: center;
   justify-content: center;
   border: 1px solid color-mix(in srgb, var(--theme-accent, var(--theme-accent)) 48%, transparent);
-  border-radius: 7px;
+  border-radius: 6px;
   background: color-mix(in srgb, var(--theme-accent, var(--theme-accent)) 14%, transparent);
   color: var(--theme-accent, var(--theme-accent));
 }
@@ -11035,7 +11035,7 @@
 :root .gmv-campaign-command__eyebrow {
   display: block;
   color: var(--theme-accent, var(--theme-accent));
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.12em;
 }
@@ -11050,7 +11050,7 @@
 :root .gmv-campaign-command p {
   overflow: hidden;
   color: var(--theme-text-muted, var(--theme-text-secondary));
-  font-size: 10px;
+  font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -11083,7 +11083,7 @@
   white-space: nowrap;
 }
 :root .gmv-campaign-command__summary span {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
 }
 :root .gmv-campaign-command__summary strong {
@@ -11094,7 +11094,7 @@
   font-variant-numeric: tabular-nums;
 }
 :root .gmv-campaign-command__summary small {
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-campaign-command__summary article.is-danger span {
   color: var(--theme-tone-red);
@@ -11152,7 +11152,7 @@
 }
 :root .gmv-campaign-tools__label small {
   color: var(--theme-text-muted, var(--theme-text-secondary));
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-campaign-tools .gmv-pacing-overview {
   min-width: 0;
@@ -11171,7 +11171,7 @@
   align-items: center;
   border: 1px solid var(--theme-border, var(--theme-border));
   border-left: 2px solid var(--theme-border-control);
-  border-radius: 5px;
+  border-radius: 6px;
   background: color-mix(in srgb, var(--theme-root, var(--theme-panel)) 24%, transparent);
 }
 :root .gmv-campaign-tools .gmv-pacing-overview article span,
@@ -11183,19 +11183,19 @@
 }
 :root .gmv-campaign-tools .gmv-pacing-overview article span {
   color: var(--theme-text-muted, var(--theme-text-secondary));
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
 }
 :root .gmv-campaign-tools .gmv-pacing-overview article strong {
   grid-row: 1 / 3;
   grid-column: 2;
   color: var(--theme-text, var(--theme-text));
-  font-size: 17px;
+  font-size: 18px;
   font-variant-numeric: tabular-nums;
 }
 :root .gmv-campaign-tools .gmv-pacing-overview article small {
   color: var(--theme-text-muted, var(--theme-text-secondary));
-  font-size: 8px;
+  font-size: 12px;
 }
 :root .gmv-campaign-tools .gmv-pacing-overview article.is-normal {
   border-left-color: var(--theme-accent);
@@ -11248,11 +11248,11 @@
 }
 :root .gmv-campaign-filter-toggle summary strong {
   color: var(--theme-text, var(--theme-text));
-  font-size: 11px;
+  font-size: 12px;
 }
 :root .gmv-campaign-filter-toggle summary small {
   color: var(--theme-text-muted, var(--theme-text-secondary));
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-campaign-filter-toggle > .gmv-filter-panel {
   margin: 0;
@@ -11368,10 +11368,10 @@
 }
 :root .gmv-campaign-command h2 {
   margin: 1px 0;
-  font-size: 15px;
+  font-size: 16px;
 }
 :root .gmv-campaign-command p {
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-campaign-command__summary {
   border: 0;
@@ -11383,7 +11383,7 @@
   padding: 4px 6px;
 }
 :root .gmv-campaign-command__summary span {
-  font-size: 9px;
+  font-size: 12px;
 }
 :root .gmv-campaign-command__summary strong {
   font-size: 18px;
@@ -11414,7 +11414,7 @@
   gap: 1px 4px;
 }
 :root .gmv-campaign-tools .gmv-pacing-overview article span {
-  font-size: 8px;
+  font-size: 12px;
 }
 :root .gmv-campaign-tools .gmv-pacing-overview article strong {
   font-size: 16px;
@@ -11432,7 +11432,7 @@
   gap: 6px;
 }
 :root .gmv-campaign-filter-toggle summary strong {
-  font-size: 10px;
+  font-size: 12px;
 }
 :root .gmv-campaign-filter-toggle summary small {
   display: none;
@@ -11515,8 +11515,8 @@
 
 /* 店铺默认成本抽屉：店铺名 + 一句说明 */
 .gmv-drawer__lead { display: flex; flex-direction: column; gap: 2px; margin: 0 0 14px; }
-.gmv-drawer__lead strong { font-size: 15px; color: var(--theme-text); }
-.gmv-drawer__lead small { font-size: 12.5px; color: var(--theme-text-muted); }
+.gmv-drawer__lead strong { font-size: 16px; color: var(--theme-text); }
+.gmv-drawer__lead small { font-size: 13px; color: var(--theme-text-muted); }
 
 /* 看板数据没读回来前，「更新时间」先显示骨架 */
 .gmv-v2-freshness .gmv-freshness-skel { display: inline-block; width: 120px; height: 13px; border-radius: 6px; vertical-align: middle; }
@@ -11525,7 +11525,7 @@
 :root .gmv-external-operation,
 :root .gmv-sop-picker {
   border-color: var(--theme-border);
-  border-radius: 14px;
+  border-radius: 12px;
   box-shadow: var(--theme-shadow-dialog);
 }
 :root .gmv-external-operation > header {
@@ -11536,7 +11536,7 @@
 }
 :root .gmv-external-operation > header span,
 :root .gmv-sop-picker__heading > span {
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.04em;
 }
 :root .gmv-external-operation > header h2 {
@@ -11563,6 +11563,6 @@
 :root .gmv-external-operation > footer .gmv-button {
   height: 42px;
   padding: 0 22px;
-  border-radius: 9px;
-  font-size: 15px;
+  border-radius: 8px;
+  font-size: 16px;
 }

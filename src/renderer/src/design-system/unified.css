@@ -1,15 +1,24 @@
 /*
  * 全软件统一规范（电脑端和网页共用，最后加载）。
- * 每一页都按这里的尺寸：页边距 16/20、标题区 56 高、标题 20、卡片圆角 12、控件 32 高 8 圆角、标签下划线、一种强调色。
+ * 每一页都按这里的尺寸：页边距 16/24（1600 以上 32）、标题区 56 高、标题 20、卡片圆角 12、控件 32 高 8 圆角、标签下划线、一种强调色。
  * 新页面直接用 vg- 组件；这里只负责把早期各自写的标题 / 卡片 / 标签 / 按钮拉到同一套。
  */
 
 /* ===== 1. 页面边距 ===== */
-html[data-app-theme] body #app :is(.vg-page, .ctl-page, .lp-main, .pm, .prd-page.pr-list, .asset-page) { padding: 16px 20px 28px; gap: 14px; }
-html[data-app-theme] body #app :is(.app-shell, .web-shell) .inventory-page { max-width: none; margin: 0; padding: 16px 20px 28px; gap: 14px; }
-html[data-app-theme] body #app :is(.app-shell, .web-shell) .listing-page { padding: 16px 20px 28px !important; background: transparent !important; }
+html[data-app-theme] body #app :is(.vg-page, .ctl-page, .lp-main, .ls-main, .pm, .prd-page.pr-list, .asset-page, .garment, .scene-library) { padding: 16px var(--km-gutter) 28px; gap: 14px; }
+html[data-app-theme] body #app :is(.app-shell, .web-shell) .inventory-page { max-width: none; margin: 0; padding: 16px var(--km-gutter) 28px; gap: 14px; }
+html[data-app-theme] body #app :is(.app-shell, .web-shell) .listing-page { padding: 16px var(--km-gutter) 28px !important; background: transparent !important; }
 html[data-app-theme] body #app :is(.app-shell, .web-shell) .listing-page .listing-shell { gap: 14px; padding: 0; border: 0; background: transparent; box-shadow: none; }
-html[data-app-theme] body #app :is(.app-shell, .web-shell) .tiktok-page.ts-page { padding: 16px 20px 28px !important; gap: 14px !important; }
+html[data-app-theme] body #app :is(.app-shell, .web-shell) .tiktok-page.ts-page { padding: 16px var(--km-gutter) 28px !important; gap: 14px !important; }
+
+/* 工作区自己不留边，边距全部由页面给；不然有顶部标签的页和没有的页会差 5px，切换时标题会跳 */
+html[data-app-theme] body #app .ds-workspace:has(> :is(.vg-scope, .vg-page, .tiktok-page, .listing-page, .live-photo-page, .live-slicer-page, .cloneview, .garment)) { padding: 0 !important; }
+html[data-app-theme] body #app .tiktok-page.publish-mode { padding: 0 !important; }
+html[data-app-theme] body #app .pub { padding: 16px var(--km-gutter) 20px; }
+html[data-app-theme] body #app :is(.app-shell, .web-shell) .listing-page .listing-shell { max-width: none; margin: 0; }
+
+/* 大屏也靠左铺满：以前有的页面限宽居中、有的铺满，切换页面时标题会左右跳。只有单个表单的页面（--narrow / 新建任务）保留限宽 */
+html[data-app-theme] body #app .ds-workspace > .vg-page:not(.vg-page--narrow, .prod-create) { width: 100%; max-width: none; margin-left: 0; margin-right: 0; }
 
 /* ===== 2. 页面标题区 ===== */
 html[data-app-theme] body #app :is(.vg-page-head:has(h1), .ctl-head, .ts-head, .lp-head, .ls-head, .pm-head, .pub-head, .asset-head) { position: relative; display: flex; flex-flow: row nowrap; align-items: center; gap: 13px; min-height: 56px; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
@@ -62,7 +71,7 @@ html[data-app-theme] body #app :is(.vg-empty__icon, .ctl-empty__art, .ts-empty__
 html[data-app-theme] body #app .ls-drop { border: 1px solid var(--km-border); border-radius: var(--km-radius-lg); background: var(--km-panel); }
 
 /* ===== 8. 个别页面的收尾 ===== */
-html[data-app-theme] body #app .web-workspace > .vg-page-head { padding: 16px 20px 14px; }
+html[data-app-theme] body #app .web-workspace > .vg-page-head { padding: 16px var(--km-gutter) 14px; }
 html[data-app-theme] body #app :is(.app-shell, .web-shell) .listing-page .tab-bar .tab-button:is(.active, :hover) { background: none !important; box-shadow: none !important; }
 html[data-app-theme] body #app :is(.app-shell, .web-shell) .listing-page :is(.empty-state, .empty-text, .table-empty, .empty) { color: var(--theme-text-muted) !important; }
 

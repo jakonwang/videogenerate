@@ -211,5 +211,5 @@ onMounted(async () => {
 .cloud-login__tools { margin-left: auto; display: flex; align-items: center; gap: 8px; }
 .cloud-login__form { display: flex; flex-direction: column; gap: 14px; }
 .cloud-login__switch { align-self: center; font-size: 13px; background: none; border: 0; cursor: pointer; }
-.cloud-login__server { font-size: 11px; text-align: center; }
+.cloud-login__server { font-size: 12px; text-align: center; }
 </style>

@@ -13,7 +13,7 @@
 .aim .aim-card__hd h3 > svg { color: var(--km-brand); }
 .aim .aim-card__hd .aim-card__meta { color: var(--km-muted); font-size: var(--km-size-caption); }
 .aim .aim-card__hd .aim-card__right { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; }
-.aim .aim-card__hd span.aim-card__right { gap: 10px; color: var(--theme-text-muted); font-size: 12.5px; }
+.aim .aim-card__hd span.aim-card__right { gap: 10px; color: var(--theme-text-muted); font-size: 13px; }
 .aim .aim-card__bd { display: flex; flex-direction: column; flex: 1; padding: 14px 20px 18px; min-width: 0; }
 .aim .aim-inset { border: 1px solid var(--km-border); border-radius: var(--km-radius-lg); background: var(--km-raised); }
 

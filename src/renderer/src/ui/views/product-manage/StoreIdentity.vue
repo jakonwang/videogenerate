@@ -177,10 +177,10 @@ onBeforeUnmount(() => { token += 1; clearTimeout(timer); window.removeEventListe
 .si__bar { display: flex; flex: none; align-items: center; gap: 12px; }
 .si__bar h2 { margin: 0; font-size: 16px; }
 .si__bar p { margin: 0; color: var(--theme-text-muted); font-size: 13px; }
-.si__sheet { display: flex; flex: 1; flex-direction: column; min-height: 0; overflow: hidden; border: 1px solid var(--theme-divider); border-radius: 14px; background: color-mix(in srgb, var(--theme-panel) 55%, var(--theme-root)); }
+.si__sheet { display: flex; flex: 1; flex-direction: column; min-height: 0; overflow: hidden; border: 1px solid var(--theme-divider); border-radius: 12px; background: color-mix(in srgb, var(--theme-panel) 55%, var(--theme-root)); }
 .si__tabs { display: flex; flex: none; align-items: center; gap: 2px; min-height: 52px; padding: 0 14px; border-bottom: 1px solid var(--theme-divider); }
 .si__tabs i { flex: 1; }
-.si__tabs small { display: flex; align-items: center; gap: 7px; color: var(--theme-text-muted); font-size: 12.5px; }
+.si__tabs small { display: flex; align-items: center; gap: 7px; color: var(--theme-text-muted); font-size: 13px; }
 .si .si__tabs button { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px; border-radius: 8px; color: var(--theme-text-muted); font-size: 13px; }
 .si .si__tabs button:hover { color: var(--theme-text); }
 .si .si__tabs button.is-on { background: var(--theme-control-hover); color: var(--theme-text); font-weight: 600; }
@@ -190,21 +190,21 @@ onBeforeUnmount(() => { token += 1; clearTimeout(timer); window.removeEventListe
 .si article { display: flex; align-items: center; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--theme-divider); }
 .si article.is-busy { opacity: .5; }
 .si .si__pic { display: flex; flex: none; flex-direction: column; gap: 6px; width: 104px; padding: 0; text-align: left; }
-.si__pic img { display: block; width: 104px; height: 104px; border-radius: 10px; background: var(--theme-panel-soft); object-fit: cover; }
+.si__pic img { display: block; width: 104px; height: 104px; border-radius: 8px; background: var(--theme-panel-soft); object-fit: cover; }
 .si__pic small { overflow: hidden; color: var(--theme-text-muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .si__pic.is-off img { opacity: .25; }
 .si__group { display: flex; flex: 1; flex-wrap: wrap; gap: 10px; min-width: 0; }
 .si__text { display: flex; flex: 1; flex-direction: column; gap: 6px; min-width: 0; }
 .si__text.is-narrow { flex: 0 0 170px; }
 .si__text b { display: -webkit-box; overflow: hidden; font-size: 14px; font-weight: 600; line-height: 1.5; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.si__text small { display: flex; align-items: center; gap: 7px; color: var(--theme-text-muted); font-size: 12.5px; }
+.si__text small { display: flex; align-items: center; gap: 7px; color: var(--theme-text-muted); font-size: 13px; }
 .si__acts { display: flex; flex: none; flex-wrap: wrap; justify-content: flex-end; gap: 8px; max-width: 420px; }
 .si__acts .vg-input { width: 112px; height: 34px; }
 .si__more { display: flex; margin: 16px auto 0; }
 .si .vg-empty { padding: 80px 20px; }
-.si .vg-empty h3 { margin: 0; color: var(--theme-text); font-size: 15px; }
+.si .vg-empty h3 { margin: 0; color: var(--theme-text); font-size: 16px; }
 .si .vg-empty p { margin: 0; font-size: 13px; }
-.si__undo { position: fixed; right: 26px; bottom: 26px; z-index: 2200; display: flex; align-items: center; gap: 16px; padding: 11px 14px 11px 18px; border: 1px solid var(--theme-border-control); border-radius: 11px; background: var(--theme-panel-soft); box-shadow: var(--theme-shadow-float); font-size: 13px; }
+.si__undo { position: fixed; right: 26px; bottom: 26px; z-index: 2200; display: flex; align-items: center; gap: 16px; padding: 11px 14px 11px 18px; border: 1px solid var(--theme-border-control); border-radius: 12px; background: var(--theme-panel-soft); box-shadow: var(--theme-shadow-float); font-size: 13px; }
 .si .si__undo button { padding: 2px 6px; border-radius: 6px; color: var(--theme-control-selected-text); font-weight: 600; }
 @media (max-width: 1180px) { .si article { flex-wrap: wrap; } .si__acts { max-width: none; } }
 </style>

@@ -207,5 +207,5 @@ async function go(count: number) {
 .dd__again svg { margin: 0; }
 .dd__foot button:hover { color: var(--theme-text); }
 .dd__foot .is-open { transform: rotate(180deg); }
-.dd__old { margin: 0; padding: 9px 11px; border-radius: 8px; background: var(--theme-panel-soft); color: var(--theme-text-secondary); font-size: 12.5px; line-height: 1.6; white-space: pre-line; }
+.dd__old { margin: 0; padding: 9px 11px; border-radius: 8px; background: var(--theme-panel-soft); color: var(--theme-text-secondary); font-size: 13px; line-height: 1.6; white-space: pre-line; }
 </style>

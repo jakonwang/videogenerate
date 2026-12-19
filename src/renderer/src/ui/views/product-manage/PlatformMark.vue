@@ -10,5 +10,5 @@ const info = computed(() => SHOP_PLATFORMS[platformOf(props)]!)
 <template><span class="pfm" :title="info.name">{{ info.short }}</span></template>
 
 <style scoped>
-.pfm { display: inline-grid; flex: none; place-items: center; min-width: 20px; height: 17px; padding: 0 4px; border-radius: 5px; background: color-mix(in srgb, var(--theme-text) 14%, transparent); color: var(--theme-text-secondary); font-size: 10px; font-weight: 700; letter-spacing: .2px; }
+.pfm { display: inline-grid; flex: none; place-items: center; min-width: 20px; height: 17px; padding: 0 4px; border-radius: 6px; background: color-mix(in srgb, var(--theme-text) 14%, transparent); color: var(--theme-text-secondary); font-size: 12px; font-weight: 700; letter-spacing: .2px; }
 </style>

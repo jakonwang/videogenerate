@@ -21,7 +21,7 @@ const go = (filter: StoreFilter) => void router.push({ path: '/launch', query: {
 </template>
 
 <style scoped>
-.sgl { display: flex; flex-wrap: wrap; gap: 4px 14px; padding-top: 10px; border-top: 1px solid var(--theme-divider); color: var(--theme-text-muted); font-size: 12.5px; }
+.sgl { display: flex; flex-wrap: wrap; gap: 4px 14px; padding-top: 10px; border-top: 1px solid var(--theme-divider); color: var(--theme-text-muted); font-size: 13px; }
 .sgl > span { cursor: pointer; }
 .sgl > span:first-child { color: var(--theme-text-secondary); font-weight: 600; }
 .sgl > span:hover { color: var(--theme-control-selected-text); }

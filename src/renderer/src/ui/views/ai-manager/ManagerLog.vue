@@ -166,12 +166,12 @@ function openRun(item: AiManagerAction) {
 .aim-log__main { overflow: hidden; }
 .aim-log__hd { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--theme-divider); }
 .aim-log__chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.aim-log__chip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border: 1px solid var(--theme-border-control); border-radius: 999px; background: none; color: var(--theme-text-muted); font: inherit; font-size: 12.5px; cursor: pointer; }
+.aim-log__chip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border: 1px solid var(--theme-border-control); border-radius: 999px; background: none; color: var(--theme-text-muted); font: inherit; font-size: 13px; cursor: pointer; }
 .aim-log__chip i { font-style: normal; }
 .aim-log__chip.is-active { border-color: color-mix(in srgb, var(--vg-accent) 55%, transparent); background: var(--vg-accent-soft); color: var(--theme-control-selected-text, var(--vg-accent)); font-weight: 600; }
-.aim-log__hint { margin-left: auto; font-size: 12.5px; color: var(--theme-text-muted); }
+.aim-log__hint { margin-left: auto; font-size: 13px; color: var(--theme-text-muted); }
 
-.aim-log__band { display: flex; align-items: center; gap: 8px; padding: 8px 18px; border-bottom: 1px solid var(--theme-divider); background: transparent; font-size: 12.5px; font-weight: 700; color: var(--theme-text-secondary); }
+.aim-log__band { display: flex; align-items: center; gap: 8px; padding: 8px 18px; border-bottom: 1px solid var(--theme-divider); background: transparent; font-size: 13px; font-weight: 700; color: var(--theme-text-secondary); }
 .aim-log__band i { width: 8px; height: 8px; border-radius: 50%; background: var(--vg-accent); }
 
 /* 一行一件：时间 | 图标 | 做了什么 | 谁定的 | 结果 | 操作 */
@@ -179,12 +179,12 @@ function openRun(item: AiManagerAction) {
 .aim-log__row:last-child { border-bottom: 0; }
 .aim-log__row:hover { background: color-mix(in srgb, var(--vg-accent) 4%, transparent); }
 .aim-log__row.is-blocked { background: color-mix(in srgb, var(--vg-red) 4%, transparent); }
-.aim-log__row time { font-size: 12.5px; color: var(--theme-text-muted); }
-.aim-log__icon { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--theme-border); border-radius: 9px; background: color-mix(in srgb, var(--vg-accent) 10%, var(--theme-panel)); color: var(--vg-accent); }
+.aim-log__row time { font-size: 13px; color: var(--theme-text-muted); }
+.aim-log__icon { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--theme-border); border-radius: 8px; background: color-mix(in srgb, var(--vg-accent) 10%, var(--theme-panel)); color: var(--vg-accent); }
 .aim-log__row.is-blocked .aim-log__icon { background: color-mix(in srgb, var(--vg-red) 10%, var(--theme-panel)); color: var(--vg-red); }
 .aim-log__what { min-width: 0; }
-.aim-log__what b { display: block; overflow: hidden; font-size: 13.5px; font-weight: 700; color: var(--theme-text); white-space: nowrap; text-overflow: ellipsis; }
-.aim-log__what p { margin: 2px 0 0; overflow: hidden; font-size: 12.5px; color: var(--theme-text-muted); white-space: nowrap; text-overflow: ellipsis; }
+.aim-log__what b { display: block; overflow: hidden; font-size: 14px; font-weight: 700; color: var(--theme-text); white-space: nowrap; text-overflow: ellipsis; }
+.aim-log__what p { margin: 2px 0 0; overflow: hidden; font-size: 13px; color: var(--theme-text-muted); white-space: nowrap; text-overflow: ellipsis; }
 .aim-log__change { display: inline-flex; align-items: center; gap: 3px; margin-right: 6px; color: var(--theme-text-secondary); font-weight: 600; }
 .aim-log__change s { color: var(--theme-text-muted); font-weight: 400; }
 /* 谁定的：浅底小字，不用实心色块 */
@@ -193,7 +193,7 @@ function openRun(item: AiManagerAction) {
 .aim-log__by.is-auto { background: color-mix(in srgb, var(--by-auto) 14%, transparent); color: var(--by-auto); }
 .aim-log__by.is-blocked { background: color-mix(in srgb, var(--by-blocked) 14%, transparent); color: var(--by-blocked); }
 .aim-log__result { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.aim-log__status { --s: var(--theme-text-muted); display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--s); }
+.aim-log__status { --s: var(--theme-text-muted); display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--s); }
 .aim-log__status i { width: 7px; height: 7px; border-radius: 50%; background: var(--s); }
 .aim-log__status.is-done { --s: var(--vg-green, var(--vg-accent)); }
 .aim-log__status.is-running { --s: var(--vg-amber, #f59e0b); }
@@ -203,7 +203,7 @@ function openRun(item: AiManagerAction) {
 .is-up { color: var(--vg-green, var(--vg-accent)) !important; }
 .is-down { color: var(--vg-red) !important; }
 .aim-log__ops { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
-.aim-log__link { display: inline-flex; align-items: center; gap: 2px; padding: 0; border: 0; background: none; color: var(--vg-accent); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.aim-log__link { display: inline-flex; align-items: center; gap: 2px; padding: 0; border: 0; background: none; color: var(--vg-accent); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
 .aim-log__link:hover { text-decoration: underline; }
 .aim-log__empty { padding: 48px 0; }
 
@@ -212,7 +212,7 @@ function openRun(item: AiManagerAction) {
 .aim-log__sum { padding: 18px; }
 .aim-log__label { font-size: 13px; color: var(--theme-text-muted); }
 .aim-log__big { display: flex; align-items: baseline; gap: 6px; margin-top: 2px; font-size: 30px; font-weight: 800; line-height: 1.15; color: var(--theme-text); }
-.aim-log__big small { font-size: 13.5px; font-weight: 500; color: var(--theme-text-muted); }
+.aim-log__big small { font-size: 14px; font-weight: 500; color: var(--theme-text-muted); }
 .aim-log__stack { display: flex; gap: 2px; height: 6px; margin: 12px 0 4px; overflow: hidden; border-radius: 3px; background: var(--theme-panel-soft); }
 .aim-log__stack i.is-approved { background: var(--by-approved); }
 .aim-log__stack i.is-auto { background: var(--by-auto); }
@@ -226,8 +226,8 @@ function openRun(item: AiManagerAction) {
 .aim-log__dot.is-auto, .aim-log__dot.is-done { background: var(--vg-accent); }
 .aim-log__dot.is-blocked, .aim-log__dot.is-failed { background: var(--vg-red); }
 .aim-log__dot.is-running { background: var(--vg-amber, #f59e0b); }
-.aim-log__side-hd { padding: 14px 18px; border-bottom: 1px solid var(--theme-divider); font-size: 14.5px; font-weight: 800; color: var(--theme-text); }
-.aim-log__undo > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 9px 18px; border-bottom: 1px solid var(--theme-divider); font-size: 12.5px; color: var(--theme-text-secondary); }
+.aim-log__side-hd { padding: 14px 18px; border-bottom: 1px solid var(--theme-divider); font-size: 14px; font-weight: 800; color: var(--theme-text); }
+.aim-log__undo > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 9px 18px; border-bottom: 1px solid var(--theme-divider); font-size: 13px; color: var(--theme-text-secondary); }
 .aim-log__undo > div:last-child { border-bottom: 0; }
 .aim-log__undo span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 @media (max-width: 1200px) {

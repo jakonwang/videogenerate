@@ -114,6 +114,10 @@ const roiText = (value: number) => (value ? value.toFixed(2) : '—')
 .aim-quad small { grid-column: 1 / -1; font-size: var(--km-size-caption); color: var(--km-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .aim-products__wrap { overflow-x: auto; }
 /* 商品标签页：四类卡和表头不动，只滚商品列表 */
+/* 总览里的窄表：收一点商品名和建议的宽度，不出横向滚动条 */
+.aim-products__wrap:not(.is-fixed) .aim-products__text b { max-width: 130px; }
+.aim-products__wrap:not(.is-fixed) .aim-products__spark { width: 60px; }
+.aim-products__wrap:not(.is-fixed) .aim-products__plan { min-width: 110px; }
 .aim-products__wrap.is-fixed { max-height: max(320px, calc(100vh - 460px)); overflow-y: auto; overscroll-behavior: contain; }
 .aim-products__wrap.is-fixed thead th { position: sticky; top: 0; z-index: 1; }
 .aim-products__name { display: flex; align-items: center; gap: 10px; min-width: 150px; }
@@ -126,6 +130,6 @@ const roiText = (value: number) => (value ? value.toFixed(2) : '—')
 .aim-products__plan.is-proposal { color: var(--km-text); }
 .aim-products__none { padding: 28px 12px; text-align: center; color: var(--theme-text-muted); }
 .aim-products__clear { align-self: flex-start; margin-top: 10px; font-size: 12px; }
-.aim-products__empty { margin: 0; font-size: 12.5px; line-height: 1.6; }
+.aim-products__empty { margin: 0; font-size: 13px; line-height: 1.6; }
 @media (max-width: 760px) { .aim-products__quads { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>

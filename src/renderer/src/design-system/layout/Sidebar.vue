@@ -86,7 +86,7 @@ function navigate(to: string) {
 .vg-nav.is-collapsed { padding-inline: 8px; }
 .vg-nav.is-collapsed .vg-nav__item { justify-content: center; padding: 0; }
 .vg-nav.is-collapsed .vg-nav__label, .vg-nav.is-collapsed .vg-nav__section-title { display: none; }
-.vg-nav.is-collapsed .vg-nav__badge { position: absolute; top: 2px; right: 2px; min-width: 16px; height: 16px; padding: 0 4px; font-size: 10px; line-height: 16px; }
+.vg-nav.is-collapsed .vg-nav__badge { position: absolute; top: 2px; right: 2px; min-width: 16px; height: 16px; padding: 0 4px; font-size: 12px; line-height: 16px; }
 .vg-nav.is-collapsed .vg-nav__section { margin-top: 9px; padding-top: 9px; border-top: 1px solid var(--theme-divider); }
 /* Narrow windows always use the icon rail. */
 @media (max-width: 1180px) {
@@ -94,7 +94,7 @@ function navigate(to: string) {
   .vg-nav__item { justify-content: center; padding: 0; }
   .vg-nav__label, .vg-nav__section-title { display: none; }
   /* 带数字的那项（如 AI 店长）：数字挂在图标右上角，不然会把图标挤歪、数字被裁掉 */
-  .vg-nav__badge { position: absolute; top: 2px; right: 2px; min-width: 16px; height: 16px; padding: 0 4px; font-size: 10px; line-height: 16px; }
+  .vg-nav__badge { position: absolute; top: 2px; right: 2px; min-width: 16px; height: 16px; padding: 0 4px; font-size: 12px; line-height: 16px; }
   .vg-nav__section, .vg-nav__section.is-untitled { margin-top: 9px; padding-top: 9px; border-top: 1px solid var(--theme-divider); }
 }
 </style>

@@ -44,6 +44,10 @@
     "settings": "账号授权、店铺绑定、成本和通知设置。"
   },
   "codes": {
+    "paused": {
+      "title": "已暂停，不投放",
+      "short": "已暂停"
+    },
     "blocked": {
       "title": "被卡住了",
       "short": "被卡住"

@@ -271,13 +271,13 @@ export default defineComponent({
 .gpf-head__actions { margin-left: auto; display: flex; gap: 8px; }
 
 /* 按钮 */
-.gpf-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; padding: 0 14px; border-radius: 9px; border: 1px solid var(--theme-border-control); background: var(--theme-panel-soft); color: var(--theme-text); font: inherit; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.gpf-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--theme-border-control); background: var(--theme-panel-soft); color: var(--theme-text); font: inherit; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; }
 .gpf-btn:hover:not(:disabled) { background: var(--theme-control-hover); }
 .gpf-btn:disabled, .gpf-btn.is-disabled { opacity: 0.5; cursor: default; }
 .gpf-btn--ghost { background: transparent; }
 .gpf-btn--primary { border-color: transparent; color: var(--km-ink); background: var(--km-brand); box-shadow: none; }
 .gpf-btn--primary:hover:not(:disabled) { background: var(--km-brand-hover); }
-.gpf-btn--sm { height: 28px; padding: 0 10px; font-size: 12.5px; border-radius: 8px; }
+.gpf-btn--sm { height: 28px; padding: 0 10px; font-size: 13px; border-radius: 8px; }
 .gpf-btn--sm svg { width: 14px; height: 14px; }
 .gpf-btn .gmv-file { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .gpf-icon-btn { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; border: 1px solid transparent; background: transparent; color: var(--theme-text-muted); cursor: pointer; }
@@ -305,11 +305,11 @@ export default defineComponent({
 /* 卡片 */
 .gpf-card { border-radius: var(--km-radius-lg); border: 1px solid var(--km-border); background: var(--km-panel); overflow: hidden; }
 .gpf-card__head { display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--theme-divider); }
-.gpf-card__head h3 { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 15.5px; font-weight: 700; color: var(--theme-text); }
+.gpf-card__head h3 { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 700; color: var(--theme-text); }
 .gpf-card__head h3 svg { color: var(--gpf-acc); }
-.gpf-card__head h3 small { font-size: 12.5px; font-weight: 400; color: var(--theme-text-muted); }
+.gpf-card__head h3 small { font-size: 13px; font-weight: 400; color: var(--theme-text-muted); }
 .gpf-card__head > :last-child:not(h3) { margin-left: auto; }
-.gpf-card__aside { font-size: 12.5px; color: var(--theme-text-muted); }
+.gpf-card__aside { font-size: 13px; color: var(--theme-text-muted); }
 .gpf-card :deep(.ui-skel) { padding: 14px 18px; }
 .gpf-empty { padding: 32px 18px; text-align: center; font-size: 13px; color: var(--theme-text-muted); }
 
@@ -317,26 +317,26 @@ export default defineComponent({
 .gpf-table-wrap { overflow-x: auto; }
 .gpf-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .gpf-table th { height: var(--km-head); padding: 0 14px; text-align: left; font-size: 13px; font-weight: 500; color: var(--km-muted); white-space: nowrap; background: var(--km-raised); border-bottom: 1px solid var(--km-line); }
-.gpf-table td { padding: 12px 14px; font-size: 13.5px; color: var(--theme-text); white-space: nowrap; border-bottom: 1px solid var(--theme-divider); }
+.gpf-table td { padding: 12px 14px; font-size: 14px; color: var(--theme-text); white-space: nowrap; border-bottom: 1px solid var(--theme-divider); }
 .gpf-table tbody tr:last-child td { border-bottom: 0; }
 .gpf-table tbody tr:hover { background: color-mix(in srgb, var(--gpf-acc) 4%, transparent); }
 .gpf-table .is-num { text-align: right; }
 .gpf-table th .gmv-sort-button { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
-.gpf-table th .gmv-sort-button small { color: var(--gpf-acc); font-size: 11px; }
+.gpf-table th .gmv-sort-button small { color: var(--gpf-acc); font-size: 12px; }
 .gpf-table b { font-weight: 700; }
 .gpf-muted { color: var(--theme-text-muted); }
-.gpf-gap { font-size: 12.5px; font-weight: 600; color: var(--gpf-amber); }
-.gpf-missing { font-size: 12.5px; color: var(--gpf-amber); }
+.gpf-gap { font-size: 13px; font-weight: 600; color: var(--gpf-amber); }
+.gpf-missing { font-size: 13px; color: var(--gpf-amber); }
 .gpf-inherited { color: var(--theme-text-muted); border-bottom: 1px dashed var(--theme-border-control); }
 
 .gpf-store { display: flex; align-items: center; gap: 10px; }
-.gpf-store i { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; flex: none; font-style: normal; font-size: 12.5px; font-weight: 800; color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); border: 1px solid color-mix(in srgb, var(--c) 32%, transparent); }
+.gpf-store i { width: 34px; height: 34px; border-radius: 8px; display: grid; place-items: center; flex: none; font-style: normal; font-size: 13px; font-weight: 800; color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); border: 1px solid color-mix(in srgb, var(--c) 32%, transparent); }
 .gpf-store b { display: block; font-size: 14px; }
-.gpf-store small { display: block; font-size: 11.5px; color: var(--theme-text-muted); }
+.gpf-store small { display: block; font-size: 12px; color: var(--theme-text-muted); }
 
 .gpf-cov { display: flex; align-items: center; gap: 8px; min-width: 140px; }
 .gpf-cov .gpf-bar { flex: 1; }
-.gpf-cov > span:last-child { width: 46px; text-align: right; font-size: 12.5px; }
+.gpf-cov > span:last-child { width: 46px; text-align: right; font-size: 13px; }
 .gpf-cov.is-ok { --c: var(--gpf-acc); }
 .gpf-cov.is-warn { --c: var(--gpf-amber); }
 .gpf-cov.is-empty { --c: var(--theme-border-control); }
@@ -352,30 +352,30 @@ export default defineComponent({
 /* 筛选行 */
 .gpf-tools { display: flex; align-items: center; gap: 10px; padding: 12px 18px; border-bottom: 1px solid var(--theme-divider); flex-wrap: wrap; }
 .gpf-chips { display: flex; gap: 6px; }
-.gpf-chip { height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--theme-border-control); background: transparent; color: var(--theme-text-muted); font: inherit; font-size: 12.5px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.gpf-chip { height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--theme-border-control); background: transparent; color: var(--theme-text-muted); font: inherit; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
 .gpf-chip b { color: var(--theme-text-secondary); font-weight: 700; font-variant-numeric: tabular-nums; }
 .gpf-chip.is-warn b { color: var(--gpf-amber); }
 .gpf-chip.is-active { border-color: color-mix(in srgb, var(--gpf-acc) 55%, transparent); background: color-mix(in srgb, var(--gpf-acc) 12%, transparent); color: var(--theme-control-selected-text); font-weight: 600; }
 .gpf-chip.is-active b { color: var(--theme-control-selected-text); }
-.gpf-select { height: 30px; max-width: 220px; padding: 0 10px; border-radius: 9px; border: 1px solid var(--theme-border-control); background: var(--theme-input); color: var(--theme-text-secondary); font: inherit; font-size: 12.5px; }
+.gpf-select { height: 30px; max-width: 220px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--theme-border-control); background: var(--theme-input); color: var(--theme-text-secondary); font: inherit; font-size: 13px; }
 .gpf-select--sm { height: 28px; }
-.gpf-search { margin-left: auto; flex: 0 1 300px; height: 32px; display: flex; align-items: center; gap: 8px; padding: 0 10px; border-radius: 9px; border: 1px solid var(--theme-border-control); background: var(--theme-input); color: var(--theme-text-muted); }
+.gpf-search { margin-left: auto; flex: 0 1 300px; height: 32px; display: flex; align-items: center; gap: 8px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--theme-border-control); background: var(--theme-input); color: var(--theme-text-muted); }
 .gpf-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--theme-text); font: inherit; font-size: 13px; }
 
 /* 商品列 */
 .gpf-product { display: flex; align-items: center; gap: 10px; max-width: 360px; }
-.gpf-product :deep(.gmv-product-thumb) { width: 40px; height: 40px; flex: none; border-radius: 9px; }
+.gpf-product :deep(.gmv-product-thumb) { width: 40px; height: 40px; flex: none; border-radius: 8px; }
 .gpf-product__copy { min-width: 0; }
-.gpf-product__copy b { display: block; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; }
-.gpf-product__copy small { display: block; font-size: 11.5px; color: var(--theme-text-muted); overflow: hidden; text-overflow: ellipsis; }
+.gpf-product__copy b { display: block; font-size: 14px; overflow: hidden; text-overflow: ellipsis; }
+.gpf-product__copy small { display: block; font-size: 12px; color: var(--theme-text-muted); overflow: hidden; text-overflow: ellipsis; }
 .gpf-margin { display: flex; align-items: center; gap: 8px; --c: var(--gpf-green); }
 .gpf-margin .gpf-bar { width: 64px; }
 .gpf-row-actions { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
 
-.gpf-foot { display: flex; align-items: center; gap: 10px; padding: 10px 18px; border-top: 1px solid var(--theme-divider); font-size: 12.5px; color: var(--theme-text-muted); }
+.gpf-foot { display: flex; align-items: center; gap: 10px; padding: 10px 18px; border-top: 1px solid var(--theme-divider); font-size: 13px; color: var(--theme-text-muted); }
 .gpf-foot__right { margin-left: auto; display: flex; align-items: center; gap: 6px; }
 
-.gpf-note { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0 4px; font-size: 12.5px; color: var(--theme-text-muted); }
+.gpf-note { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0 4px; font-size: 13px; color: var(--theme-text-muted); }
 .gpf-note svg { color: var(--gpf-acc); }
 
 @media (max-width: 1280px) {

@@ -50,7 +50,7 @@ function shareText(share: number | null, locale: string) {
   margin: 0 0 0 var(--inset);
   padding: 0 14px 0 calc(14px + var(--inset) * 0.6);
   border: 1px solid var(--km-border);
-  border-radius: 6px 10px 10px 6px;
+  border-radius: 6px 8px 8px 6px;
   clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 10px 50%);
   background: var(--km-panel);
   color: var(--km-text);
@@ -66,6 +66,6 @@ function shareText(share: number | null, locale: string) {
 .funnel__row--3 { --tone: var(--km-chart-3); }
 .funnel__icon { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; background: none; color: var(--tone, var(--km-brand)); }
 .funnel__label { font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--km-text); }
-.funnel__value { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.funnel__value { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .funnel__share { font-size: 12px; text-align: right; color: var(--theme-text-secondary); }
 </style>

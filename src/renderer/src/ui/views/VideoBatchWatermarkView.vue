@@ -259,7 +259,7 @@ onBeforeUnmount(() => unsubscribe?.())
 .wm input[type='range'] { accent-color: var(--vg-accent); width: 100%; }
 .wm__layout { grid-template-columns: minmax(0, 1fr) 380px; }
 .wm__videos { max-height: 240px; overflow: auto; }
-.wm__empty { font-size: 12.5px; padding: 8px 0; }
+.wm__empty { font-size: 13px; padding: 8px 0; }
 .wm__kind { margin-bottom: 12px; }
 .wm__color { width: 64px; padding: 2px; height: 34px; }
 .wm__positions { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -269,10 +269,10 @@ onBeforeUnmount(() => unsubscribe?.())
 .wm__frame { position: relative; aspect-ratio: 9 / 16; max-height: 460px; margin: 0 auto; border-radius: var(--vg-radius-sm); overflow: hidden; background: linear-gradient(160deg, #2b3a55, #10151f 70%); }
 .wm__mark { position: absolute; height: auto; }
 .wm__bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #05070b; }
-.wm__frame-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 20px; text-align: center; color: rgba(255, 255, 255, .6); font-size: 12.5px; }
+.wm__frame-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 20px; text-align: center; color: rgba(255, 255, 255, .6); font-size: 13px; }
 .wm__batch { padding: 8px 0; border-top: 1px solid var(--theme-divider); }
 .wm__batch:first-of-type { border-top: 0; }
-.wm__batch-head { display: flex; align-items: center; gap: 8px; font-size: 12.5px; margin-bottom: 4px; }
+.wm__batch-head { display: flex; align-items: center; gap: 8px; font-size: 13px; margin-bottom: 4px; }
 .wm__item { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 2px 6px; align-items: center; font-size: 12px; padding: 2px 0; }
 .wm__item small { grid-column: 2; }
 .wm__ok { color: var(--vg-green); }

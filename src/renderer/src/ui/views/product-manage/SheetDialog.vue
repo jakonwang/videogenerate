@@ -109,7 +109,7 @@ async function go(count: number) {
 <style scoped>
 .sh .cd__goods > ul { height: auto; max-height: 400px; }
 .sh .sh__item { display: flex; gap: 12px; align-items: flex-start; padding: 11px 14px; }
-.sh__item > img { flex: none; width: 40px; height: 40px; border-radius: 7px; background: var(--theme-panel-soft); object-fit: cover; }
+.sh__item > img { flex: none; width: 40px; height: 40px; border-radius: 6px; background: var(--theme-panel-soft); object-fit: cover; }
 .sh__text { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
 .sh__text b, .sh__text small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sh__text b { font-size: 13px; font-weight: 400; }
@@ -120,9 +120,9 @@ async function go(count: number) {
 .sh__changes svg { color: var(--theme-text-muted); }
 .sh__changes b { font-weight: 600; text-align: right; }
 .sh__changes b.is-big { color: #e0a83a; }
-.sh__changes button { align-self: flex-end; padding: 0; border: 0; background: none; color: var(--theme-text-secondary); font: inherit; font-size: 12.5px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.sh__changes button { align-self: flex-end; padding: 0; border: 0; background: none; color: var(--theme-text-secondary); font: inherit; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .sh__problems { display: flex; flex-direction: column; gap: 6px; }
-.sh__problems ul { max-height: 150px; margin: 0; padding: 4px 0; overflow-y: auto; border: 1px solid var(--theme-divider); border-radius: 10px; list-style: none; }
+.sh__problems ul { max-height: 150px; margin: 0; padding: 4px 0; overflow-y: auto; border: 1px solid var(--theme-divider); border-radius: 8px; list-style: none; }
 .sh__problems li { display: grid; grid-template-columns: 76px minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: baseline; padding: 6px 14px; font-size: 13px; }
 .sh__problems li b { font-weight: 600; }
 .sh__problems li span { color: var(--theme-text-secondary); }

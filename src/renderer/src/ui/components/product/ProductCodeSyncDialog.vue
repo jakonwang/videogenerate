@@ -160,7 +160,7 @@ function close() {
 .psd-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; line-height: 1.35; }
 .psd-main b { color: var(--vg-accent); }
 .psd-main span, .psd-main small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.psd-main small { font-size: 11px; color: var(--theme-text-muted); }
+.psd-main small { font-size: 12px; color: var(--theme-text-muted); }
 .psd-row.is-off small { color: var(--theme-tone-amber); }
 .psd-num { flex: none; width: 56px; text-align: right; }
 .psd-hot { flex: none; width: 64px; text-align: right; }

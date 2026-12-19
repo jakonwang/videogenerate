@@ -44,6 +44,10 @@
     "settings": "계정 연동, 상점 연결, 비용 및 알림 설정."
   },
   "codes": {
+    "paused": {
+      "title": "일시중지됨, 게재 안 함",
+      "short": "일시중지"
+    },
     "blocked": {
       "title": "차단됨",
       "short": "차단됨"

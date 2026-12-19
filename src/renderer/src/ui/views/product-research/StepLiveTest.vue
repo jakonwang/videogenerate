@@ -351,19 +351,19 @@ const today = formatDay(Date.now())
 .slt-stats { grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 8px; }
 .slt-stats .prd-stat { padding: 10px; gap: 9px; }
 .slt-stats .prd-stat__icon { width: 30px; height: 30px; }
-.slt-stats .prd-stat__value { font-size: 17px; }
+.slt-stats .prd-stat__value { font-size: 18px; }
 .slt-feedback { display: inline-block; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 3px 8px; border-radius: 6px; background: var(--theme-panel-soft); border: 1px solid var(--theme-border); font-size: 12px; }
 .slt-all { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
-.slt-empty { border: 1px dashed var(--theme-border-control); border-radius: 10px; }
+.slt-empty { border: 1px dashed var(--theme-border-control); border-radius: 8px; }
 .slt-board { display: grid; grid-template-columns: repeat(5, minmax(200px, 1fr)); gap: 10px; overflow-x: auto; }
-.slt-board__col { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 10px; background: var(--theme-panel-soft); border: 1px solid var(--theme-border); min-height: 200px; }
+.slt-board__col { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 8px; background: var(--theme-panel-soft); border: 1px solid var(--theme-border); min-height: 200px; }
 .slt-board__head { display: flex; align-items: center; justify-content: space-between; }
 .slt-board__empty { padding: 20px 0; text-align: center; font-size: 12px; color: var(--theme-text-muted); }
 .slt-card { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 8px; background: var(--theme-panel); border: 1px solid var(--theme-border); cursor: pointer; }
 .slt-card:hover { border-color: color-mix(in srgb, var(--theme-accent) 50%, transparent); }
 .slt-card__top { display: flex; gap: 8px; align-items: center; }
 .slt-card__top .prd-product__name { font-size: 12px; }
-.slt-card__metrics { display: flex; justify-content: space-between; gap: 6px; flex-wrap: wrap; font-size: 11px; color: var(--theme-text-muted); }
+.slt-card__metrics { display: flex; justify-content: space-between; gap: 6px; flex-wrap: wrap; font-size: 12px; color: var(--theme-text-muted); }
 .slt-card__metrics b { color: var(--theme-text); }
 .slt-card__move { display: flex; flex-wrap: wrap; gap: 4px; }
 .slt-card__move .prd-chip { cursor: pointer; }

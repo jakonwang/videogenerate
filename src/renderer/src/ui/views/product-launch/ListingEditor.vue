@@ -623,14 +623,14 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
-.led__zh { display: block; margin-top: 3px; font-size: 12.5px; font-style: normal; line-height: 1.5; color: var(--theme-text-muted); }
+.led__zh { display: block; margin-top: 3px; font-size: 13px; font-style: normal; line-height: 1.5; color: var(--theme-text-muted); }
 .led__zh--final { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: -4px 0 4px; }
 .led__zh--final .vg-btn { margin-left: auto; }
 .led__desc-imgs { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; padding-top: 14px; border-top: 1px solid var(--theme-border); }
 .led__desc-head { display: flex; align-items: center; gap: 8px; }
 .led__desc-head b { font-size: 13px; }
 .led__desc-head small { flex: 1; font-size: 12px; color: var(--theme-text-muted); }
-.led__desc-picker { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--theme-border); border-radius: 10px; background: var(--theme-input); }
+.led__desc-picker { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--theme-border); border-radius: 8px; background: var(--theme-input); }
 .led__desc-picker-bar { display: flex; align-items: center; gap: 8px; }
 .led__desc-picker-bar small { flex: 1; font-size: 12px; color: var(--theme-text-muted); }
 .led__desc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 8px; }
@@ -640,10 +640,10 @@ onUnmounted(() => {
 .led__desc-cell.is-used { opacity: .4; cursor: default; }
 .led__desc-check { position: absolute; top: 4px; left: 4px; display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border: 1.5px solid rgba(255, 255, 255, .85); border-radius: 4px; background: rgba(0, 0, 0, .35); color: #fff; }
 .led__desc-cell.is-on .led__desc-check { border-color: var(--theme-accent); background: var(--theme-accent); color: #04140f; }
-.led__desc-cell em { position: absolute; right: 4px; bottom: 4px; min-width: 16px; padding: 0 4px; border-radius: 8px; background: var(--theme-accent); color: #04140f; font-size: 11px; font-style: normal; font-weight: 700; line-height: 16px; }
+.led__desc-cell em { position: absolute; right: 4px; bottom: 4px; min-width: 16px; padding: 0 4px; border-radius: 8px; background: var(--theme-accent); color: #04140f; font-size: 12px; font-style: normal; font-weight: 700; line-height: 16px; }
 .led__zoomable { cursor: zoom-in; }
 .led__pool-cell { position: relative; display: inline-flex; }
-.led__pool-zoom { position: absolute; top: 2px; left: 2px; display: none; align-items: center; justify-content: center; width: 18px; height: 18px; padding: 0; border: 0; border-radius: 5px; background: rgba(0, 0, 0, .6); color: #fff; cursor: zoom-in; }
+.led__pool-zoom { position: absolute; top: 2px; left: 2px; display: none; align-items: center; justify-content: center; width: 18px; height: 18px; padding: 0; border: 0; border-radius: 6px; background: rgba(0, 0, 0, .6); color: #fff; cursor: zoom-in; }
 .led__pool-cell:hover .led__pool-zoom, .led__pool-zoom:focus-visible { display: inline-flex; }
 .led { display: grid; grid-template-columns: 230px minmax(0, 1fr) 290px; gap: 14px; align-items: start; }
 .led__queue, .led__main { display: flex; flex-direction: column; min-height: 420px; overflow: hidden; padding: 0; }
@@ -657,21 +657,21 @@ onUnmounted(() => {
 .led__thumb { display: grid; place-items: center; width: 42px; height: 42px; flex-shrink: 0; overflow: hidden; border-radius: 8px; background: #fff; color: var(--theme-text-muted); }
 .led__thumb img { width: 100%; height: 100%; object-fit: cover; }
 .led__q-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.led__q-text b { overflow: hidden; font-size: 12.5px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
-.led__q-text .vg-pill { align-self: flex-start; font-size: 11px; }
-.led__empty { padding: 16px; font-size: 12.5px; color: var(--theme-text-muted); }
+.led__q-text b { overflow: hidden; font-size: 13px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.led__q-text .vg-pill { align-self: flex-start; font-size: 12px; }
+.led__empty { padding: 16px; font-size: 13px; color: var(--theme-text-muted); }
 .led__tabs { display: flex; align-items: center; gap: 2px; padding: 0 10px; border-bottom: 1px solid var(--theme-divider); overflow-x: auto; }
 .led__tabs button { display: flex; align-items: center; gap: 5px; padding: 11px 10px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--theme-text-muted); font: inherit; font-size: 13px; white-space: nowrap; cursor: pointer; }
 .led__tabs button.is-on { border-color: var(--theme-accent); color: var(--theme-text); }
 .led__tabs em { width: 6px; height: 6px; border-radius: 50%; background: var(--theme-warning-text); }
-.led__save { margin-left: auto; font-size: 11.5px; color: var(--theme-text-muted); white-space: nowrap; }
+.led__save { margin-left: auto; font-size: 12px; color: var(--theme-text-muted); white-space: nowrap; }
 .led__notice { margin: 10px 14px 0; }
 .led__stages { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--theme-divider); background: var(--theme-panel-soft); }
 .led__stage { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 99px; font-size: 12px; color: var(--theme-text-muted); background: var(--theme-input); }
 .led__stage.is-done { color: var(--theme-control-selected-text); }
 .led__stage.is-running { color: #a5b4fc; }
 .led__stage.is-failed { color: var(--theme-danger-text); background: var(--theme-danger-soft); }
-.led__stage-error { display: flex; align-items: center; gap: 8px; width: 100%; font-size: 12.5px; color: var(--theme-danger-text); }
+.led__stage-error { display: flex; align-items: center; gap: 8px; width: 100%; font-size: 13px; color: var(--theme-danger-text); }
 .led__body { padding: 14px 16px 18px; }
 .led__sec { display: flex; flex-direction: column; gap: 12px; }
 .led__sec-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -680,58 +680,58 @@ onUnmounted(() => {
 .led__sec-head > .vg-btn, .led__wm { margin-left: auto; }
 .led__wm { width: auto; }
 .led__ai { color: var(--theme-control-selected-text); }
-.led__src { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 12.5px; color: var(--theme-text-muted); }
+.led__src { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; color: var(--theme-text-muted); }
 .led__src a { color: var(--theme-text-muted); }
-.led__title-opt { display: flex; gap: 10px; align-items: flex-start; padding: 9px 11px; border: 1px solid var(--theme-border); border-radius: 10px; background: var(--theme-input); color: var(--theme-text); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.led__title-opt { display: flex; gap: 10px; align-items: flex-start; padding: 9px 11px; border: 1px solid var(--theme-border); border-radius: 8px; background: var(--theme-input); color: var(--theme-text); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
 .led__title-opt.is-on { border-color: var(--theme-accent); }
-.led__title-opt small { display: block; margin-top: 2px; font-size: 11.5px; color: var(--theme-text-muted); }
+.led__title-opt small { display: block; margin-top: 2px; font-size: 12px; color: var(--theme-text-muted); }
 .led__radio { width: 16px; height: 16px; flex-shrink: 0; margin-top: 2px; box-sizing: border-box; border: 1.5px solid var(--theme-border-control); border-radius: 50%; }
 .led__title-opt.is-on .led__radio { border: 5px solid var(--theme-accent); }
 .led__field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--theme-text-muted); }
 .led__field--short { max-width: 240px; }
 .led__imgs { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
-.led__img { position: relative; aspect-ratio: 1; overflow: hidden; border: 1px solid var(--theme-border); border-radius: 9px; background: #fff; }
+.led__img { position: relative; aspect-ratio: 1; overflow: hidden; border: 1px solid var(--theme-border); border-radius: 8px; background: #fff; }
 .led__img img { width: 100%; height: 100%; object-fit: cover; }
-.led__badge { position: absolute; top: 4px; left: 4px; padding: 0 6px; border-radius: 5px; background: var(--theme-accent); color: var(--theme-on-accent-strong); font-size: 10.5px; font-weight: 600; }
+.led__badge { position: absolute; top: 4px; left: 4px; padding: 0 6px; border-radius: 6px; background: var(--theme-accent); color: var(--theme-on-accent-strong); font-size: 12px; font-weight: 600; }
 .led__badge--wm { top: auto; bottom: 4px; display: inline-flex; gap: 3px; align-items: center; background: rgba(3, 12, 15, .75); color: var(--theme-control-selected-text); }
 .led__img-tools { position: absolute; top: 4px; right: 4px; display: none; gap: 2px; }
 .led__img:hover .led__img-tools { display: flex; }
 .led__img-tools button { display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 6px; background: rgba(3, 12, 15, .8); color: #fff; cursor: pointer; }
 .led__img-tools button:disabled { opacity: .35; }
 .led__pool { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; color: var(--theme-text-muted); }
-.led__pool-img { position: relative; width: 46px; height: 46px; padding: 0; overflow: hidden; border: 1px solid var(--theme-border); border-radius: 7px; background: #fff; cursor: pointer; object-fit: cover; }
+.led__pool-img { position: relative; width: 46px; height: 46px; padding: 0; overflow: hidden; border: 1px solid var(--theme-border); border-radius: 6px; background: #fff; cursor: pointer; object-fit: cover; }
 .led__pool-img img { width: 100%; height: 100%; object-fit: cover; }
 .led__pool-img svg { position: absolute; right: 2px; bottom: 2px; padding: 1px; border-radius: 4px; background: var(--theme-accent); color: var(--theme-on-accent-strong); }
-.led__formula { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 10px; background: var(--theme-panel-soft); font-size: 12.5px; color: var(--theme-text-secondary); }
+.led__formula { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 8px; background: var(--theme-panel-soft); font-size: 13px; color: var(--theme-text-secondary); }
 .led__formula label { display: flex; align-items: center; gap: 5px; }
 .led__formula input { width: 90px; }
 .led__props { display: flex; flex-wrap: wrap; gap: 8px; }
 .led__props label { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--theme-text-muted); }
 .led__props input { width: 120px; }
-.led__table-wrap { overflow-x: auto; border: 1px solid var(--theme-border); border-radius: 10px; }
-.led__table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.led__table-wrap { overflow-x: auto; border: 1px solid var(--theme-border); border-radius: 8px; }
+.led__table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .led__table th { padding: 8px 10px; background: var(--theme-panel-soft); color: var(--theme-text-muted); font-weight: 500; text-align: left; white-space: nowrap; }
 .led__table td { padding: 7px 10px; border-top: 1px solid var(--theme-divider); white-space: nowrap; }
-.led__table td small { display: block; font-size: 11px; color: var(--theme-text-muted); }
+.led__table td small { display: block; font-size: 12px; color: var(--theme-text-muted); }
 .led__table input.vg-input { width: 110px; }
 .led__table tr.is-off td { opacity: .45; }
 .led__muted { color: var(--theme-text-muted); font-size: 12px; }
 .led__cat-search { display: flex; gap: 8px; }
 .led__cat-search input { flex: 1; }
-.led__cat { padding: 8px 11px; border: 1px solid var(--theme-border); border-radius: 9px; background: var(--theme-input); color: var(--theme-text); font: inherit; font-size: 12.5px; text-align: left; cursor: pointer; }
+.led__cat { padding: 8px 11px; border: 1px solid var(--theme-border); border-radius: 8px; background: var(--theme-input); color: var(--theme-text); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
 .led__cat:hover { border-color: var(--theme-accent); }
 .led__single { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--theme-text-muted); cursor: pointer; }
 .led__single-tip { margin: -4px 0 10px; font-size: 12px; }
 .led__on { color: var(--theme-accent, #12cfa1); }
-.led__rec { margin: 10px 0 12px; padding: 10px 12px; border: 1px solid var(--theme-border, rgba(255,255,255,0.08)); border-radius: 10px; background: rgba(18, 207, 161, 0.04); }
+.led__rec { margin: 10px 0 12px; padding: 10px 12px; border: 1px solid var(--theme-border, rgba(255,255,255,0.08)); border-radius: 8px; background: rgba(18, 207, 161, 0.04); }
 .led__rec-head { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--theme-text-muted); }
 .led__rec-head > span { display: inline-flex; align-items: center; gap: 6px; color: var(--theme-text, #e6f2ef); font-weight: 600; }
 .led__browse-btn { margin-left: auto; }
 .led__rec-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
-.led__rec-group small { width: 100%; font-size: 11px; color: var(--theme-text-muted); }
+.led__rec-group small { width: 100%; font-size: 12px; color: var(--theme-text-muted); }
 .led__chip { padding: 4px 10px; border: 1px solid var(--theme-border, rgba(255,255,255,0.12)); border-radius: 999px; background: transparent; color: var(--theme-text, #e6f2ef); font-size: 12px; cursor: pointer; }
 .led__chip:hover, .led__chip.is-on { border-color: var(--theme-accent, #12cfa1); color: var(--theme-accent, #12cfa1); }
-.led__browse { position: relative; display: flex; gap: 0; height: 260px; margin-bottom: 12px; border: 1px solid var(--theme-border, rgba(255,255,255,0.08)); border-radius: 10px; overflow-x: auto; }
+.led__browse { position: relative; display: flex; gap: 0; height: 260px; margin-bottom: 12px; border: 1px solid var(--theme-border, rgba(255,255,255,0.08)); border-radius: 8px; overflow-x: auto; }
 .led__col { flex: 0 0 220px; overflow-y: auto; border-right: 1px solid var(--theme-border, rgba(255,255,255,0.08)); }
 .led__col button { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; padding: 7px 10px; border: 0; background: transparent; color: var(--theme-text, #e6f2ef); font-size: 12px; text-align: left; cursor: pointer; }
 .led__col button:hover { background: rgba(255,255,255,0.04); }
@@ -749,15 +749,15 @@ onUnmounted(() => {
 .led__card > .led__phone { margin: 8px auto 0; }
 .led__phone-img { aspect-ratio: 1; background: #eef1f2; }
 .led__phone-img img { width: 100%; height: 100%; object-fit: cover; }
-.led__phone-body { display: flex; flex-direction: column; gap: 3px; padding: 8px 10px 12px; font-size: 11.5px; line-height: 1.4; }
-.led__phone-body b { color: #fe2c55; font-size: 15px; }
+.led__phone-body { display: flex; flex-direction: column; gap: 3px; padding: 8px 10px 12px; font-size: 12px; line-height: 1.4; }
+.led__phone-body b { color: #fe2c55; font-size: 16px; }
 .led__phone-body span { display: -webkit-box; overflow: hidden; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
 .led__phone-body small { color: #888; }
-.led__check { display: flex; align-items: center; gap: 8px; padding: 6px 0; border: 0; border-bottom: 1px dashed var(--theme-divider); background: none; color: var(--theme-text-secondary); font: inherit; font-size: 12.5px; text-align: left; cursor: pointer; }
+.led__check { display: flex; align-items: center; gap: 8px; padding: 6px 0; border: 0; border-bottom: 1px dashed var(--theme-divider); background: none; color: var(--theme-text-secondary); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
 .led__check svg { color: var(--theme-accent); flex-shrink: 0; }
 .led__check.is-bad svg { color: var(--km-chart-4); }
 .led__check.is-bad { color: var(--theme-text); }
-.led__pub { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
+.led__pub { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 .led__pub .vg-pill { margin-left: auto; }
 @media (max-width: 1280px) { .led { grid-template-columns: 200px minmax(0, 1fr); } .led__side { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; } }
 @media (max-width: 900px) { .led, .led__side { grid-template-columns: 1fr; } }

@@ -86,12 +86,12 @@ const WIDTHS = [86, 72, 80, 64, 76, 70]
 .ui-skel .vg-skeleton { background: linear-gradient(90deg, color-mix(in srgb, var(--theme-text) 6%, transparent), color-mix(in srgb, var(--theme-text) 14%, transparent), color-mix(in srgb, var(--theme-text) 6%, transparent)); background-size: 200% 100%; }
 .ui-skel { display: flex; flex-direction: column; gap: 12px; flex: 1; min-width: 0; min-height: 0; }
 .ui-skel__stack { display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 0; }
-.ui-skel__line { display: block; height: 10px; border-radius: 5px; }
+.ui-skel__line { display: block; height: 10px; border-radius: 6px; }
 .ui-skel__line--strong { height: 13px; }
 
 .ui-skel--kpis { display: grid; grid-template-columns: repeat(var(--skel-cols, 5), minmax(0, 1fr)); gap: 14px; flex: none; }
 .ui-skel__tile { display: flex; align-items: flex-start; gap: 14px; height: 108px; padding: 16px; border: 1px solid var(--theme-border); border-radius: 12px; background: var(--theme-panel); }
-.ui-skel__icon { flex-shrink: 0; width: 44px; height: 44px; border-radius: 10px; }
+.ui-skel__icon { flex-shrink: 0; width: 44px; height: 44px; border-radius: 8px; }
 .ui-skel__value { display: block; width: 70%; height: 22px; border-radius: 6px; }
 
 .ui-skel--chart { position: relative; padding: 4px 4px 22px 44px; }
@@ -103,9 +103,9 @@ const WIDTHS = [86, 72, 80, 64, 76, 70]
 .ui-skel--funnel { justify-content: space-between; padding: 2px 0 4px; }
 .ui-skel__step { display: flex; align-items: center; gap: 12px; }
 .ui-skel__shape { display: block; flex: 1; height: 40px; margin: 0 calc(var(--step) * 4%) 0 calc(var(--step) * 4%); border-radius: 4px; clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 10px 100%); }
-.ui-skel__num { display: block; width: 76px; height: 16px; border-radius: 5px; }
+.ui-skel__num { display: block; width: 76px; height: 16px; border-radius: 6px; }
 
-.ui-skel__row { display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 6px 10px; border-radius: 10px; background: color-mix(in srgb, var(--theme-text) 3%, transparent); }
+.ui-skel__row { display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 6px 10px; border-radius: 8px; background: color-mix(in srgb, var(--theme-text) 3%, transparent); }
 .ui-skel__thumb { flex-shrink: 0; width: 44px; height: 44px; border-radius: 8px; }
 .ui-skel__pill { flex-shrink: 0; width: 64px; height: 24px; border-radius: 999px; }
 

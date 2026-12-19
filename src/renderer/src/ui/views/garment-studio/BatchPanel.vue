@@ -114,13 +114,13 @@ const runCost = computed(() => count('waiting') * props.pointsPerImage)
 .batch__head { position: relative; display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; padding: 16px 20px 14px; border-bottom: 1px solid var(--gs-line); }
 .batch__title { flex: 1; min-width: 200px; }
 .batch__title h1 { font-size: 20px; font-weight: 700; line-height: 1.25; letter-spacing: -.01em; }
-.batch__title p { color: var(--theme-text-muted); font-size: 12.5px; }
+.batch__title p { color: var(--theme-text-muted); font-size: 13px; }
 .batch__actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .batch__bar { position: absolute; inset: auto 0 -1px; height: 2px; }
 .batch__bar span { display: block; height: 100%; background: var(--vg-accent); transition: width .4s; }
-.batch__notice { margin: 14px 20px 0; padding: 10px 14px; border-radius: 10px; background: var(--theme-danger-soft); color: var(--theme-danger-text); }
+.batch__notice { margin: 14px 20px 0; padding: 10px 14px; border-radius: 8px; background: var(--theme-danger-soft); color: var(--theme-danger-text); }
 .batch__tabs { display: flex; flex-wrap: wrap; gap: 0 26px; align-items: center; margin: 0 20px; border-bottom: 1px solid var(--theme-divider); }
-.batch__tabs button { display: flex; gap: 7px; align-items: center; height: 40px; margin-bottom: -1px; padding: 0; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--theme-text-muted); font-size: 13.5px; font-weight: 500; cursor: pointer; }
+.batch__tabs button { display: flex; gap: 7px; align-items: center; height: 40px; margin-bottom: -1px; padding: 0; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--theme-text-muted); font-size: 14px; font-weight: 500; cursor: pointer; }
 .batch__tabs button span { font-variant-numeric: tabular-nums; opacity: .7; }
 .batch__tabs button:hover { color: var(--theme-text); }
 .batch__tabs button.is-on { border-color: var(--vg-accent); color: var(--theme-text); font-weight: 600; }
@@ -155,6 +155,6 @@ const runCost = computed(() => count('waiting') * props.pointsPerImage)
 .batch__foot { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 14px 20px; border-top: 1px solid var(--gs-line); background: var(--gs-bg); }
 .batch__foot div { display: flex; flex: 1; flex-direction: column; min-width: 160px; }
 .batch__foot strong { font-size: 14px; font-weight: 600; }
-.batch__foot span { color: var(--theme-text-muted); font-size: 12.5px; }
+.batch__foot span { color: var(--theme-text-muted); font-size: 13px; }
 button:focus-visible { outline: 2px solid var(--vg-accent); outline-offset: 2px; }
 </style>

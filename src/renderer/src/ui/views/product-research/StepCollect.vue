@@ -527,13 +527,13 @@ const market = computed(() => marketOf(scheme.value?.market))
 .sc-summary__stats { display: flex; gap: 18px; margin-top: 10px; font-size: 12px; color: var(--theme-text-muted); }
 .sc-summary__stats b { color: var(--theme-accent); font-size: 14px; margin-left: 3px; }
 .sc-phone { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: center; margin-bottom: 10px; }
-.sc-phone__status { display: flex; align-items: center; gap: 10px; padding: 8px 16px; border-radius: 10px; background: var(--theme-panel-soft); border: 1px solid var(--theme-border); color: #9ca3af; }
+.sc-phone__status { display: flex; align-items: center; gap: 10px; padding: 8px 16px; border-radius: 8px; background: var(--theme-panel-soft); border: 1px solid var(--theme-border); color: #9ca3af; }
 .sc-phone__status.is-on { color: var(--theme-accent); border-color: color-mix(in srgb, var(--theme-accent) 35%, transparent); }
-.sc-phone__status b { display: block; color: var(--theme-text); font-size: 15px; }
-.sc-phone__status small { color: var(--theme-text-muted); font-size: 11px; }
+.sc-phone__status b { display: block; color: var(--theme-text); font-size: 16px; }
+.sc-phone__status small { color: var(--theme-text-muted); font-size: 12px; }
 .sc-phone__endpoint { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.sc-phone__endpoint small { font-size: 11px; color: var(--theme-text-muted); }
-.sc-copy-field { display: flex; align-items: center; justify-content: space-between; gap: 6px; height: 32px; padding: 0 4px 0 10px; border-radius: 7px; background: var(--theme-input); border: 1px solid var(--theme-border); font-size: 12px; min-width: 0; }
+.sc-phone__endpoint small { font-size: 12px; color: var(--theme-text-muted); }
+.sc-copy-field { display: flex; align-items: center; justify-content: space-between; gap: 6px; height: 32px; padding: 0 4px 0 10px; border-radius: 6px; background: var(--theme-input); border: 1px solid var(--theme-border); font-size: 12px; min-width: 0; }
 .sc-copy-field span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sc-phone__actions { display: inline-flex; gap: 8px; }
 .sc-devices { max-height: 186px; }
@@ -552,7 +552,7 @@ const market = computed(() => marketOf(scheme.value?.market))
 .sc-switches { display: flex; flex-direction: column; gap: 12px; }
 .sc-settings__go { display: flex; flex-direction: column; align-items: stretch; gap: 8px; min-width: 200px; }
 .sc-start { height: 46px; font-size: 16px; }
-.sc-settings__hint { display: inline-flex; align-items: flex-start; gap: 5px; font-size: 11px; color: var(--theme-text-muted); line-height: 1.4; max-width: 220px; }
+.sc-settings__hint { display: inline-flex; align-items: flex-start; gap: 5px; font-size: 12px; color: var(--theme-text-muted); line-height: 1.4; max-width: 220px; }
 .sc-settings__hint.is-warn { color: var(--km-chart-4); }
 .sc-err { display: inline-block; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
 .sc-search { width: 200px; }

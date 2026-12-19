@@ -145,7 +145,7 @@ const setLimit = (tool: AiManagerToolKey, value: string) => save({ limits: { ...
 .aim-set__card h3, .aim-set__adv summary { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 14px; font-weight: 700; color: var(--theme-text); }
 .aim-set__card h3 svg, .aim-set__adv summary > svg:first-child { color: var(--vg-accent); }
 .aim-set__area { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--theme-divider); }
-.aim-set__icon { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid color-mix(in srgb, var(--vg-accent) 22%, transparent); border-radius: 10px; background: color-mix(in srgb, var(--vg-accent) 14%, var(--theme-panel)); color: var(--vg-accent); }
+.aim-set__icon { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid color-mix(in srgb, var(--vg-accent) 22%, transparent); border-radius: 8px; background: color-mix(in srgb, var(--vg-accent) 14%, var(--theme-panel)); color: var(--vg-accent); }
 .aim-set__area strong { display: block; font-size: 13px; color: var(--theme-text); }
 .aim-set__area small, .aim-set__row small { display: block; font-size: 12px; color: var(--theme-text-muted); }
 .aim-set__later { margin: 10px 0 2px; font-size: 12px; }
@@ -159,9 +159,9 @@ const setLimit = (tool: AiManagerToolKey, value: string) => save({ limits: { ...
 .aim-set__adv[open] .aim-set__chev { transform: rotate(180deg); }
 .aim-set__table { overflow-x: auto; border-top: 1px solid var(--theme-border); }
 .aim-set__table table { min-width: 860px; }
-.aim-set__table td { vertical-align: middle; font-size: 12.5px; }
+.aim-set__table td { vertical-align: middle; font-size: 13px; }
 .aim-set__table td b { display: block; color: var(--theme-text); }
-.aim-set__table td small { display: block; font-size: 11.5px; color: var(--theme-text-muted); }
+.aim-set__table td small { display: block; font-size: 12px; color: var(--theme-text-muted); }
 .aim-set__markets { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 10px 0 0; font-size: 12px; }
 .aim-set__markets .vg-chip.is-active { border-color: color-mix(in srgb, var(--vg-accent) 55%, transparent); background: var(--vg-accent-soft); color: var(--theme-control-selected-text, var(--vg-accent)); }
 .aim-set__pair { display: inline-flex; gap: 6px; }

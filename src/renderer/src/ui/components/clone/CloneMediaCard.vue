@@ -17,7 +17,7 @@ withDefaults(
 
 <style scoped>
 .media-card {
-  border-radius: 18px;
+  border-radius: 16px;
   border: 1px solid color-mix(in srgb, var(--theme-tone-blue) 18%, transparent);
   background: var(--km-panel);
 }

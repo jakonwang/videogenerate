@@ -114,7 +114,7 @@ function resetFilters() {
 
 <style scoped>
 .pr-server { display: inline-flex; align-items: center; gap: 8px; color: var(--theme-text-secondary); font-size: 12px; white-space: nowrap; }
-.pr-server code { padding: 3px 7px; border: 1px solid var(--theme-border); border-radius: 6px; background: var(--theme-input); font-size: 11px; }
+.pr-server code { padding: 3px 7px; border: 1px solid var(--theme-border); border-radius: 6px; background: var(--theme-input); font-size: 12px; }
 .pr-task { cursor: default; }
 .pr-task__word { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pr-task .spr-name small .prd-link { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }

@@ -83,15 +83,15 @@ function swapStyle() {
 
 <style scoped>
 .llp { display: flex; flex-wrap: wrap; gap: 16px; padding-top: 14px; border-top: 1px solid var(--theme-divider); }
-.llp__view { flex: 0 0 260px; max-height: 520px; overflow: auto; border: 1px solid var(--theme-border); border-radius: 10px; background: #fff; }
+.llp__view { flex: 0 0 260px; max-height: 520px; overflow: auto; border: 1px solid var(--theme-border); border-radius: 8px; background: #fff; }
 .llp__img { display: block; }
 .llp__img img { display: block; width: 100%; height: auto; }
 .llp__side { display: flex; flex: 1 1 320px; flex-direction: column; gap: 8px; min-width: 0; }
 .llp__tabs { display: flex; flex-wrap: wrap; gap: 6px; }
-.llp__tab { height: 30px; padding: 0 12px; border: 1px solid var(--theme-border); border-radius: 8px; background: var(--theme-input); color: var(--theme-text-muted); font: inherit; font-size: 12.5px; cursor: pointer; }
+.llp__tab { height: 30px; padding: 0 12px; border: 1px solid var(--theme-border); border-radius: 8px; background: var(--theme-input); color: var(--theme-text-muted); font: inherit; font-size: 13px; cursor: pointer; }
 .llp__tab.is-on { border-color: color-mix(in srgb, var(--theme-accent) 55%, transparent); background: var(--theme-accent-soft); color: var(--theme-control-selected-text); }
 .llp__tab:disabled { opacity: .45; cursor: default; }
-.llp__part { display: flex; align-items: flex-start; gap: 8px; padding: 9px 12px; border: 1px solid var(--theme-border); border-radius: 9px; background: var(--theme-panel); font-size: 12.5px; color: var(--theme-text-secondary); }
+.llp__part { display: flex; align-items: flex-start; gap: 8px; padding: 9px 12px; border: 1px solid var(--theme-border); border-radius: 8px; background: var(--theme-panel); font-size: 13px; color: var(--theme-text-secondary); }
 .llp__part svg { flex-shrink: 0; margin-top: 2px; color: var(--theme-accent); }
 .llp__part b { margin-right: 4px; color: var(--theme-text); }
 .llp__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; }

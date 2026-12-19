@@ -118,9 +118,6 @@ onMounted(loadTemplates)
         <h1>{{ t('plugins.catalog.product-watermark.name') }}</h1>
         <p>{{ t('productWatermark.hero.description') }}</p>
       </div>
-      <div class="vg-page-head__actions">
-        <span class="vg-pill vg-pill--accent">{{ t('plugins.detail.eyebrow') }}</span>
-      </div>
     </header>
 
     <div v-if="notice" class="vg-notice vg-notice--accent"><CheckCircle2 :size="16" /><span>{{ notice }}</span></div>
@@ -281,12 +278,12 @@ onMounted(loadTemplates)
 .wm-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, .9fr); gap: 14px; align-items: start; }
 .wm-panel { display: flex; flex-direction: column; gap: 12px; }
 .wm-panel .vg-card__head { margin-bottom: 0; }
-.wm-step { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: var(--vg-accent); color: var(--theme-on-accent); font-size: 11px; font-weight: 800; }
+.wm-step { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: var(--vg-accent); color: var(--theme-on-accent); font-size: 12px; font-weight: 800; }
 
 /* Transparent PNG preview */
 .wm-checker { background-color: var(--theme-panel); background-image: linear-gradient(45deg, var(--theme-panel-soft) 25%, transparent 25%), linear-gradient(-45deg, var(--theme-panel-soft) 25%, transparent 25%), linear-gradient(45deg, transparent 75%, var(--theme-panel-soft) 75%), linear-gradient(-45deg, transparent 75%, var(--theme-panel-soft) 75%); background-size: 12px 12px; background-position: 0 0, 0 6px, 6px -6px, -6px 0; }
 .wm-selected { display: flex; align-items: center; gap: 10px; padding: 8px; border: 1px solid var(--vg-accent-line); border-radius: var(--vg-radius-sm); background: var(--vg-accent-soft); }
-.wm-selected__thumb { width: 52px; height: 52px; border-radius: 7px; border: 1px solid var(--theme-border); overflow: hidden; flex-shrink: 0; }
+.wm-selected__thumb { width: 52px; height: 52px; border-radius: 6px; border: 1px solid var(--theme-border); overflow: hidden; flex-shrink: 0; }
 .wm-selected__thumb img { width: 100%; height: 100%; object-fit: contain; }
 .wm-selected__copy { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
 .wm-selected__copy strong { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -295,7 +292,7 @@ onMounted(loadTemplates)
 /* Drop zones */
 .wm-drop { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px 14px; border: 1.5px dashed var(--theme-border-control); border-radius: var(--vg-radius-sm); background: var(--theme-panel-soft); color: var(--theme-text-muted); text-align: center; transition: border-color .15s, background .15s; }
 .wm-drop strong { font-size: 13px; color: var(--theme-text); overflow-wrap: anywhere; }
-.wm-drop small { font-size: 11px; }
+.wm-drop small { font-size: 12px; margin-bottom: 6px; }
 .wm-drop > svg { color: var(--vg-accent); }
 .wm-drop.is-dragging, .wm-drop.has-file { border-color: var(--vg-accent); background: var(--vg-accent-soft); }
 .wm-drop--images { padding: 22px 14px; }
@@ -309,12 +306,12 @@ onMounted(loadTemplates)
 .wm-image img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: .55; transition: opacity .15s; }
 .wm-image.is-selected { border-color: var(--vg-accent); }
 .wm-image.is-selected img { opacity: 1; }
-.wm-image__check { position: absolute; top: 4px; left: 4px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 5px; border: 1px solid var(--theme-border-control); background: color-mix(in srgb, var(--theme-panel) 85%, transparent); color: transparent; }
+.wm-image__check { position: absolute; top: 4px; left: 4px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 6px; border: 1px solid var(--theme-border-control); background: color-mix(in srgb, var(--theme-panel) 85%, transparent); color: transparent; }
 .wm-image.is-selected .wm-image__check { background: var(--vg-accent); border-color: var(--vg-accent); color: var(--theme-on-accent); }
-.wm-image__remove { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 5px; background: color-mix(in srgb, var(--theme-panel) 85%, transparent); color: var(--theme-text-secondary); opacity: 0; transition: opacity .15s; }
+.wm-image__remove { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 6px; background: color-mix(in srgb, var(--theme-panel) 85%, transparent); color: var(--theme-text-secondary); opacity: 0; transition: opacity .15s; }
 .wm-image:hover .wm-image__remove { opacity: 1; }
 .wm-image__remove:hover { color: var(--vg-red); }
-.wm-image__label { position: absolute; left: 0; right: 0; bottom: 0; padding: 3px 5px; background: color-mix(in srgb, var(--theme-root) 70%, transparent); color: var(--theme-text); font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+.wm-image__label { position: absolute; left: 0; right: 0; bottom: 0; padding: 3px 5px; background: color-mix(in srgb, var(--theme-root) 70%, transparent); color: var(--theme-text); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
 .wm-empty { padding: 20px 12px; }
 
 /* Export */

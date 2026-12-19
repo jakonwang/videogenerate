@@ -96,15 +96,15 @@ const low = computed(() => data.value && (data.value.risk === 'out' || data.valu
 <style scoped>
 .pss { margin-bottom: 14px; }
 .pss-rank { font-size: 12px; color: var(--vg-accent); }
-.pss-link { margin-left: auto; color: var(--theme-text-secondary); font-size: 12.5px; }
+.pss-link { margin-left: auto; color: var(--theme-text-secondary); font-size: 13px; }
 .pss-link:hover { color: var(--vg-accent); }
 .pss-link + .pss-rank { margin-left: 14px; }
 .pss-empty { margin: 4px 0; font-size: 12px; color: var(--theme-text-muted); }
 .pss-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
 .pss-kpis > div { padding: 10px 12px; border: 1px solid var(--theme-border); border-radius: 8px; background: var(--theme-panel-soft); min-width: 0; }
-.pss-kpis small, .pss-funnel small { display: block; font-size: 11px; color: var(--theme-text-muted); }
-.pss-kpis b { font-size: 17px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.pss-kpis em, .pss-funnel em { margin-left: 6px; font-style: normal; font-size: 11px; color: var(--theme-text-muted); }
+.pss-kpis small, .pss-funnel small { display: block; font-size: 12px; color: var(--theme-text-muted); }
+.pss-kpis b { font-size: 18px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.pss-kpis em, .pss-funnel em { margin-left: 6px; font-style: normal; font-size: 12px; color: var(--theme-text-muted); }
 .is-up { color: var(--theme-tone-green) !important; }
 .is-down { color: var(--theme-tone-red) !important; }
 .pss-chart { display: flex; align-items: flex-end; gap: 3px; height: 64px; margin: 14px 0 4px; }
@@ -116,9 +116,9 @@ const low = computed(() => data.value && (data.value.risk === 'out' || data.valu
 .pss-table th { font-weight: 500; color: var(--theme-text-muted); text-align: right; padding: 4px 0; }
 .pss-table td { text-align: right; padding: 6px 0; border-top: 1px solid var(--theme-divider); font-variant-numeric: tabular-nums; }
 .pss-table th:first-child, .pss-table td:first-child { text-align: left; }
-.pss-table em { margin-left: 6px; font-style: normal; font-size: 11px; color: var(--theme-tone-amber); }
+.pss-table em { margin-left: 6px; font-style: normal; font-size: 12px; color: var(--theme-tone-amber); }
 .pss-funnel { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.pss-funnel b { font-size: 15px; font-variant-numeric: tabular-nums; }
+.pss-funnel b { font-size: 16px; font-variant-numeric: tabular-nums; }
 .pss-tip { margin: 12px 0 0; font-size: 12px; color: var(--theme-tone-amber); }
 @media (max-width: 1100px) { .pss-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } .pss-cols { grid-template-columns: 1fr; } }
 </style>

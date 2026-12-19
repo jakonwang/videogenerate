@@ -45,7 +45,7 @@ const dateTime = (at?: number) => (at ? new Date(at).toLocaleString([], { month:
           <p v-else-if="latest?.status === 'failed'" class="aim-brief__error">{{ latest.error }}</p>
           <div v-else class="aim-brief__empty">
             <p class="vg-muted">{{ t('aiManager.brief.never') }}</p>
-            <button type="button" class="vg-btn vg-btn--sm vg-btn--primary" :disabled="busy === 'run'" @click="run"><Play :size="14" /> {{ t('aiManager.runNow') }}</button>
+            <button type="button" class="vg-btn vg-btn--sm" :disabled="busy === 'run'" @click="run"><Play :size="14" /> {{ t('aiManager.runNow') }}</button>
           </div>
         </div>
         <div v-if="health" class="aim-brief__health aim-inset" data-testid="ai-manager-health">
@@ -96,12 +96,12 @@ const dateTime = (at?: number) => (at ? new Date(at).toLocaleString([], { month:
 .aim-brief .aim-card__bd { position: relative; }
 .aim-brief__top { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
 .aim-brief__top.has-health { grid-template-columns: minmax(0, 1fr) 176px; }
-.aim-brief__text { margin: 0; font-size: 14.5px; line-height: 1.8; color: var(--theme-text); }
+.aim-brief__text { margin: 0; font-size: 14px; line-height: 1.8; color: var(--theme-text); }
 .aim-brief__lines { display: flex; flex-direction: column; gap: 9px; margin: 12px 0 0; padding: 0; list-style: none; }
-.aim-brief__lines li { display: flex; align-items: flex-start; gap: 10px; font-size: 13.5px; line-height: 1.6; color: var(--theme-text-secondary); }
+.aim-brief__lines li { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; line-height: 1.6; color: var(--theme-text-secondary); }
 .aim-brief__wait { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; }
 .aim-brief__note { margin: 6px 0 0; font-size: 12px; }
-.aim-brief__error { margin: 0; color: var(--vg-red); font-size: 12.5px; }
+.aim-brief__error { margin: 0; color: var(--vg-red); font-size: 13px; }
 .aim-brief__empty { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .aim-brief__empty p { margin: 0; font-size: 13px; }
 .aim-brief__health { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px 12px; align-self: start; }
@@ -111,22 +111,22 @@ const dateTime = (at?: number) => (at ? new Date(at).toLocaleString([], { month:
 .aim-ring__fill { stroke: var(--vg-accent);  transition: stroke-dashoffset .6s ease; }
 .aim-ring > div { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
 .aim-ring b { font-size: 30px; font-weight: 800; line-height: 1; color: var(--theme-text); }
-.aim-ring small { margin-top: 4px; font-size: 11.5px; color: var(--theme-text-muted); }
+.aim-ring small { margin-top: 4px; font-size: 12px; color: var(--theme-text-muted); }
 .aim-brief__parts { display: flex; flex-direction: column; gap: 6px; width: 100%; margin: 0; padding: 0; list-style: none; }
-.aim-brief__parts li { display: grid; grid-template-columns: 52px minmax(0, 1fr) 22px; gap: 7px; align-items: center; font-size: 11.5px; color: var(--theme-text-muted); }
+.aim-brief__parts li { display: grid; grid-template-columns: 52px minmax(0, 1fr) 22px; gap: 7px; align-items: center; font-size: 12px; color: var(--theme-text-muted); }
 .aim-brief__parts li span:last-child { text-align: right; color: var(--theme-text-secondary); }
-.aim-brief__bar { height: 5px; overflow: hidden; border-radius: 5px; background: color-mix(in srgb, var(--theme-text) 8%, transparent); }
-.aim-brief__bar i { display: block; height: 100%; border-radius: 5px; background: var(--vg-accent); }
+.aim-brief__bar { height: 5px; overflow: hidden; border-radius: 6px; background: color-mix(in srgb, var(--theme-text) 8%, transparent); }
+.aim-brief__bar i { display: block; height: 100%; border-radius: 6px; background: var(--vg-accent); }
 .aim-brief__bar i.is-low { background: var(--vg-amber, #f59e0b); }
-.aim-brief__delta { font-size: 11.5px; color: var(--theme-text-muted); }
-.aim-brief__subhead { position: relative; z-index: 1; display: flex; align-items: center; gap: 8px; margin: 18px 0 8px; font-size: 15px; font-weight: 800; color: var(--theme-text); }
+.aim-brief__delta { font-size: 12px; color: var(--theme-text-muted); }
+.aim-brief__subhead { position: relative; z-index: 1; display: flex; align-items: center; gap: 8px; margin: 18px 0 8px; font-size: 16px; font-weight: 800; color: var(--theme-text); }
 .aim-brief__subhead svg { color: var(--vg-accent); }
 .aim-brief__subhead span { margin-left: auto; font-size: 12px; font-weight: 400; color: var(--theme-text-muted); }
 .aim-brief__timeline { position: relative; z-index: 1; display: flex; flex-direction: column; margin: 0; padding: 0 0 0 0; list-style: none; max-width: calc(100% - 150px); }
 .aim-brief__timeline li { display: grid; grid-template-columns: 48px 18px minmax(0, 1fr); gap: 10px; padding: 5px 0; font-size: 13px; color: var(--theme-text-secondary); }
 .aim-brief__timeline time { color: var(--theme-text-muted); }
 .aim-brief__timeline b { color: var(--theme-text); font-weight: 600; }
-.aim-brief__timeline small { display: block; font-size: 11.5px; }
+.aim-brief__timeline small { display: block; font-size: 12px; }
 .aim-brief__rail { position: relative; }
 .aim-brief__rail::before { content: ''; position: absolute; left: 8px; top: 0; bottom: -10px; width: 1px; background: var(--theme-divider); }
 .aim-brief__timeline li:last-child .aim-brief__rail::before { display: none; }

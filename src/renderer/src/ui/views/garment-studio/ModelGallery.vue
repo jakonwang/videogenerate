@@ -51,10 +51,10 @@ const shown = computed(() =>
 
 <style scoped>
 .models { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-.models__tabs { display: flex; flex-wrap: wrap; gap: 4px 14px; }
-.models__tabs button { padding: 2px 0; border: 0; border-bottom: 1px solid transparent; background: none; color: var(--theme-text-muted); font-size: 12.5px; cursor: pointer; }
-.models__tabs button:hover { color: var(--theme-text); }
-.models__tabs button.is-on { border-color: var(--vg-accent); color: var(--theme-text); }
+.models__tabs { display: flex; flex-wrap: wrap; gap: 4px; }
+.models__tabs button { height: 28px; padding: 0 10px; border: 0; border-radius: var(--km-radius-sm); background: none; color: var(--km-muted); font-size: 13px; cursor: pointer; }
+.models__tabs button:hover { background: var(--km-hover); color: var(--km-text); }
+.models__tabs button.is-on { background: var(--km-selected); color: var(--km-brand); font-weight: 600; }
 .models__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 10px; max-height: 330px; overflow: auto; }
 .models__grid.is-manage { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 22px 16px; max-height: none; overflow: visible; }
 .model { position: relative; min-width: 0; }
@@ -67,7 +67,7 @@ const shown = computed(() =>
 .model__name { display: block; margin-top: 6px; overflow: hidden; color: var(--theme-text-secondary); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .model.is-on .model__name { color: var(--theme-text); }
 .model__add { display: flex; flex-direction: column; gap: 6px; align-items: center; justify-content: center; align-self: start; width: 100%; aspect-ratio: 3 / 4; padding: 6px; border: 0; border-radius: 6px; background: var(--gs-well); color: var(--theme-text-secondary); font-size: 12px; cursor: pointer; }
-.model__add small { color: var(--theme-text-muted); font-size: 11px; line-height: 1.4; }
+.model__add small { color: var(--theme-text-muted); font-size: 12px; line-height: 1.4; }
 .model__add:hover { background: var(--gs-hover); color: var(--theme-text); }
 .model__remove { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 6px; background: rgba(0, 0, 0, .6); color: #fff; cursor: pointer; opacity: 0; }
 .model:hover .model__remove, .model__remove:focus-visible { opacity: 1; }

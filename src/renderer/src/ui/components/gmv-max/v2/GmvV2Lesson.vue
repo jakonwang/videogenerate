@@ -64,10 +64,10 @@ function openSource(url: string) {
 
 <style scoped>
 .lesson { width: min(620px, calc(100vw - 32px)); }
-.lesson__body { display: flex; flex-direction: column; gap: 16px; font-size: 13.5px; line-height: 1.7; }
+.lesson__body { display: flex; flex-direction: column; gap: 16px; font-size: 14px; line-height: 1.7; }
 .lesson__body h3 { margin: 0 0 6px; font-size: 13px; color: var(--theme-text-secondary); }
 .lesson__body p { margin: 0; }
 .lesson__body ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
-.lesson__source { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 12.5px; }
+.lesson__source { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13px; }
 .lesson__source .vg-link { display: inline-flex; align-items: center; gap: 4px; }
 </style>

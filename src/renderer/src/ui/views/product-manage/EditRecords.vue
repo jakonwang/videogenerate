@@ -184,28 +184,28 @@ const openGoods = (row: EditRecordRow) => void router.push({ query: { item: row.
 .rec__verify > span { flex: 1; min-width: 200px; }
 .rec { container: records / inline-size; display: flex; flex-direction: column; gap: 12px; }
 .rec__bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 32px; }
-.rec small { color: var(--theme-text-muted); font-size: 12.5px; }
-.rec__item { display: flex; flex-direction: column; gap: 12px; padding: 16px 18px; overflow: hidden; border: 1px solid var(--theme-divider); border-radius: 14px; background: color-mix(in srgb, var(--theme-panel) 55%, var(--theme-root)); }
+.rec small { color: var(--theme-text-muted); font-size: 13px; }
+.rec__item { display: flex; flex-direction: column; gap: 12px; padding: 16px 18px; overflow: hidden; border: 1px solid var(--theme-divider); border-radius: 12px; background: color-mix(in srgb, var(--theme-panel) 55%, var(--theme-root)); }
 .rec__item header { display: flex; align-items: center; gap: 12px; }
 .rec__fan { display: flex; flex: none; }
-.rec__fan img, .rec__fan i { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 9px; background: var(--theme-panel-soft); color: var(--theme-text-muted); object-fit: cover; box-shadow: 0 0 0 2px var(--theme-panel); }
+.rec__fan img, .rec__fan i { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 8px; background: var(--theme-panel-soft); color: var(--theme-text-muted); object-fit: cover; box-shadow: 0 0 0 2px var(--theme-panel); }
 .rec__fan img + img { margin-left: -14px; }
 .rec__name { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
 .rec__name small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rec__name b { overflow: hidden; font-size: 14px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-.rec__progress { display: block; height: 4px; overflow: hidden; border-radius: 9px; background: var(--theme-control-hover); }
+.rec__progress { display: block; height: 4px; overflow: hidden; border-radius: 8px; background: var(--theme-control-hover); }
 .rec__progress i { display: block; height: 100%; border-radius: inherit; background: var(--theme-accent); transition: width .4s; }
 .rec__reason { margin: 0; color: var(--theme-text-secondary); font-size: 13px; line-height: 1.6; }
 .rec__reason::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 8px; border-radius: 50%; background: #e0a83a; vertical-align: 2px; }
 .rec__main { display: flex; align-items: center; gap: 24px; }
 .rec__pair { display: flex; flex: none; align-items: center; gap: 10px; color: var(--theme-text-muted); }
-.rec__pair img { width: 92px; height: 92px; border-radius: 10px; background: var(--theme-panel-soft); object-fit: cover; }
+.rec__pair img { width: 92px; height: 92px; border-radius: 8px; background: var(--theme-panel-soft); object-fit: cover; }
 .rec__pair.is-small { gap: 6px; }
-.rec__pair.is-small img, .rec__thumb { flex: none; width: 40px; height: 40px; border-radius: 7px; background: var(--theme-panel-soft); object-fit: cover; }
+.rec__pair.is-small img, .rec__thumb { flex: none; width: 40px; height: 40px; border-radius: 6px; background: var(--theme-panel-soft); object-fit: cover; }
 .rec__titles { display: flex; flex-direction: column; gap: 3px; margin: 0; font-size: 13px; line-height: 1.5; }
 .rec__titles s { color: var(--theme-text-muted); text-decoration: none; }
 .rec__titles b { font-weight: 400; }
-.rec__more { display: flex; align-items: center; align-self: flex-start; gap: 6px; padding: 0; border: 0; background: none; color: var(--theme-text-secondary); font: inherit; font-size: 12.5px; cursor: pointer; }
+.rec__more { display: flex; align-items: center; align-self: flex-start; gap: 6px; padding: 0; border: 0; background: none; color: var(--theme-text-secondary); font: inherit; font-size: 13px; cursor: pointer; }
 .rec__more:hover { color: var(--theme-text); }
 .rec__more svg { transition: transform .15s; }
 .rec__more svg.is-open { transform: rotate(180deg); }

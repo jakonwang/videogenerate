@@ -89,7 +89,7 @@ const previousLabel = computed(() => {
 .gmv-range__icon { width: 16px; height: 16px; color: var(--theme-text-muted); flex-shrink: 0; }
 .gmv-range__presets { display: inline-flex; padding: 2px; border: 1px solid var(--theme-border); border-radius: 8px; }
 .gmv-range__custom { display: inline-flex; align-items: center; gap: 6px; color: var(--theme-text-muted); }
-.gmv-range__compare { display: inline-flex; align-items: center; gap: 6px; color: var(--theme-text-secondary); font-size: 12.5px; cursor: pointer; white-space: nowrap; }
+.gmv-range__compare { display: inline-flex; align-items: center; gap: 6px; color: var(--theme-text-secondary); font-size: 13px; cursor: pointer; white-space: nowrap; }
 .gmv-range__compare input { width: 14px; height: 14px; accent-color: var(--theme-accent); }
 .gmv-range__compare small { color: var(--theme-text-muted); font-size: 12px; }
 </style>
@@ -104,15 +104,15 @@ html[data-app-theme] body #app .gmv-range .gmv-range__presets button {
   background: transparent !important;
   box-shadow: none !important;
   color: var(--theme-text-muted) !important;
-  font-size: 12.5px !important;
+  font-size: 13px !important;
   font-weight: 500 !important;
   white-space: nowrap;
   cursor: pointer;
 }
 html[data-app-theme] body #app .gmv-range .gmv-range__presets button:hover { color: var(--theme-text) !important; }
 html[data-app-theme] body #app .gmv-range .gmv-range__presets button.is-active {
-  background: color-mix(in srgb, var(--theme-text) 11%, transparent) !important;
-  color: var(--theme-text) !important;
+  background: var(--km-selected) !important;
+  color: var(--km-brand) !important;
   font-weight: 600 !important;
 }
 html[data-app-theme] body #app .gmv-range .gmv-range__custom input {
@@ -120,10 +120,10 @@ html[data-app-theme] body #app .gmv-range .gmv-range__custom input {
   min-height: 30px !important;
   padding: 0 8px !important;
   border: 1px solid var(--theme-border) !important;
-  border-radius: 7px !important;
+  border-radius: 6px !important;
   background: transparent !important;
   color: var(--theme-text) !important;
-  font-size: 12.5px !important;
+  font-size: 13px !important;
   color-scheme: inherit;
 }
 </style>

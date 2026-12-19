@@ -153,11 +153,11 @@ function hexOf(color: string | undefined) {
 .stsf__preset:hover { border-color: var(--theme-border-control, var(--theme-border)); }
 .stsf__preset.is-active { border-color: var(--vg-accent); box-shadow: 0 0 0 1px var(--vg-accent); }
 .stsf__sample { font-size: 20px; font-weight: 900; line-height: 1.1; paint-order: stroke fill; white-space: nowrap; }
-.stsf__preset strong { font-size: 11.5px; font-weight: 600; color: rgba(255, 255, 255, .85); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.stsf__preset strong { font-size: 12px; font-weight: 600; color: rgba(255, 255, 255, .85); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .stsf__form { row-gap: 14px; }
 .stsf__colors { display: flex; gap: 12px; flex-wrap: wrap; }
 .stsf__colors label { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--theme-text-secondary); cursor: pointer; }
-.stsf__colors input[type='color'] { width: 30px; height: 30px; padding: 2px; border: 1px solid var(--theme-border); border-radius: 7px; background: var(--theme-panel); cursor: pointer; }
+.stsf__colors input[type='color'] { width: 30px; height: 30px; padding: 2px; border: 1px solid var(--theme-border); border-radius: 6px; background: var(--theme-panel); cursor: pointer; }
 .stsf__chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .stsf__chip { cursor: pointer; height: 28px; padding: 0 12px; font-size: 12px; }
 .stsf__chip.is-on { background: var(--vg-accent-soft); border-color: var(--vg-accent-line); color: var(--vg-accent); }

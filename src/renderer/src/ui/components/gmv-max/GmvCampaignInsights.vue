@@ -156,7 +156,7 @@ const actionTone = (category: string) => (category === "high_risk" ? "is-danger"
 .gci__legend i.is-bar { width: 10px; height: 10px; border-radius: 2px; background: var(--km-chart-1); }
 .gci__legend i.is-line { width: 16px; height: 2px; border-radius: 2px; background: var(--km-chart-2); }
 .gci__chart { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 10px; row-gap: 6px; flex: 1; }
-.gci__axis { display: flex; flex-direction: column; justify-content: space-between; font-size: 11px; color: var(--text-muted); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gci__axis { display: flex; flex-direction: column; justify-content: space-between; font-size: 12px; color: var(--text-muted); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .gci__axis.is-right { text-align: left; }
 .gci__plot { position: relative; display: flex; align-items: flex-end; min-height: 150px; border-bottom: 1px solid color-mix(in srgb, var(--text-primary) 12%, transparent); background: linear-gradient(color-mix(in srgb, var(--text-primary) 7%, transparent) 1px, transparent 1px) 0 0 / 100% 50%; }
 .gci__col { flex: 1; height: 100%; display: flex; align-items: flex-end; justify-content: center; }
@@ -164,24 +164,24 @@ const actionTone = (category: string) => (category === "high_risk" ? "is-danger"
 .gci__plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .gci__plot polyline { fill: none; stroke: var(--km-chart-2); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
 .gci__dot { position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; border: 2px solid var(--km-chart-2); background: var(--d-surface, var(--theme-panel)); }
-.gci__dates { display: flex; font-size: 11px; color: var(--text-muted); }
+.gci__dates { display: flex; font-size: 12px; color: var(--text-muted); }
 .gci__dates span { flex: 1; text-align: center; white-space: nowrap; }
 
 .gci__split-body { display: flex; align-items: center; gap: 16px; flex: 1; }
 .gci__ring { position: relative; flex: none; width: 128px; aspect-ratio: 1; border-radius: 50%; }
 .gci__ring > div { position: absolute; inset: 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 50%; background: var(--d-surface, var(--theme-panel)); }
 .gci__ring b { font-size: 26px; font-weight: 800; line-height: 1.1; color: var(--text-primary); font-variant-numeric: tabular-nums; }
-.gci__ring small { font-size: 11.5px; color: var(--text-muted); }
-.gci__rows { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 9px; margin: 0; padding: 0; list-style: none; font-size: 12.5px; color: var(--text-primary); }
+.gci__ring small { font-size: 12px; color: var(--text-muted); }
+.gci__rows { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 9px; margin: 0; padding: 0; list-style: none; font-size: 13px; color: var(--text-primary); }
 .gci__rows li { display: grid; grid-template-columns: 9px minmax(0, 1fr) auto 38px; align-items: center; gap: 8px; }
 .gci__rows i { width: 9px; height: 9px; border-radius: 50%; }
 .gci__rows span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gci__rows b { font-weight: 700; font-variant-numeric: tabular-nums; }
 .gci__rows small { text-align: right; color: var(--text-muted); font-variant-numeric: tabular-nums; }
-.gci__note { margin: 0; font-size: 11.5px; line-height: 1.5; color: var(--text-muted); }
+.gci__note { margin: 0; font-size: 12px; line-height: 1.5; color: var(--text-muted); }
 
 .gci__actions { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.gci__actions li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 9px 10px; border: 1px solid color-mix(in srgb, var(--text-primary) 8%, transparent); border-radius: 10px; background: color-mix(in srgb, var(--text-primary) 3%, transparent); }
+.gci__actions li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 9px 10px; border: 1px solid color-mix(in srgb, var(--text-primary) 8%, transparent); border-radius: 8px; background: color-mix(in srgb, var(--text-primary) 3%, transparent); }
 .gci__actions li > div { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .gci__actions strong { font-size: 13px; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gci__actions small { font-size: 12px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

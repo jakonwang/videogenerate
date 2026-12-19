@@ -379,7 +379,7 @@ export function useModelSettings(options: { t: (key: string, values?: Record<str
     },
     {
       title: t('settings.summary.cards.status.title'),
-      value: settingsMessage.value || t('settings.summary.cards.status.waiting'),
+      value: settingsMessage.value || t('settings.messages.loaded'),
       meta: modelSettingsBusy.value ? t('settings.summary.cards.status.processing') : t('settings.summary.cards.status.ready'),
       tone: 'slate',
       icon: Server,

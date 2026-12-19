@@ -111,7 +111,7 @@ async function save(value: string) {
 </template>
 
 <style scoped>
-.sp { display: flex; flex: none; flex-direction: column; width: 300px; overflow: hidden; border: 1px solid var(--theme-border); border-radius: 14px; background: var(--theme-panel); animation: sp-in .2s cubic-bezier(.2, .8, .2, 1); }
+.sp { display: flex; flex: none; flex-direction: column; width: 300px; overflow: hidden; border: 1px solid var(--theme-border); border-radius: 12px; background: var(--theme-panel); animation: sp-in .2s cubic-bezier(.2, .8, .2, 1); }
 @keyframes sp-in { from { opacity: 0; transform: translateX(14px); } }
 .sp header { display: flex; flex: none; align-items: center; justify-content: space-between; height: 52px; padding: 0 10px 0 18px; border-bottom: 1px solid var(--theme-divider); font-size: 14px; }
 .sp header button { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; color: var(--theme-text-muted); }
@@ -124,15 +124,15 @@ async function save(value: string) {
 .sp__fan img { display: block; width: 104px; height: 104px; border-radius: 12px; background: var(--theme-panel-soft); object-fit: cover; box-shadow: 0 0 0 3px var(--theme-panel); }
 .sp__more { display: flex; width: calc(100% - 36px); margin: 0 18px 14px; justify-content: center; }
 .sp section { display: flex; flex-direction: column; gap: 8px; padding: 16px 18px; border-top: 1px solid var(--theme-divider); }
-.sp h4 { margin: 0; font-size: 13.5px; font-weight: 600; }
-.sp p { margin: 0; color: var(--theme-text-muted); font-size: 12.5px; line-height: 1.6; }
+.sp h4 { margin: 0; font-size: 14px; font-weight: 600; }
+.sp p { margin: 0; color: var(--theme-text-muted); font-size: 13px; line-height: 1.6; }
 .sp .sp__error { color: var(--theme-danger-text); }
 .sp__main { width: 100%; height: 38px; justify-content: center; }
 .sp__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .sp__grid .vg-btn { height: 36px; justify-content: center; padding: 0 8px; }
 .sp__code { display: flex; gap: 8px; }
 .sp__code .vg-input { flex: 1; }
-.sp .sp__link { align-self: flex-start; padding: 0; color: var(--theme-text-secondary); font-size: 12.5px; text-decoration: underline; text-underline-offset: 3px; }
+.sp .sp__link { align-self: flex-start; padding: 0; color: var(--theme-text-secondary); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
 .sp .sp__link:hover { color: var(--theme-text); }
 .sp .sp__remove { display: flex; align-items: center; gap: 6px; color: var(--theme-text-muted); text-decoration: none; }
 .sp .sp__remove:hover { color: var(--theme-danger-text); }

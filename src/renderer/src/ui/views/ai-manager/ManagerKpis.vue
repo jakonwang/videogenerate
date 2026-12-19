@@ -98,7 +98,7 @@ const hours = computed(() => Math.round(((insights.value?.savedMinutes || 0) / 6
 <style scoped>
 /* 统计卡：全系统统一规范（变量见 design-system/theme-flat.css 的 --stat-*） */
 .aim-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
-.aim-kpi { --tone: var(--stat-c-green); position: relative; display: flex; flex-direction: column; min-width: 0; padding: 18px 20px; border: 1px solid var(--stat-border); border-radius: 14px; background: var(--stat-bg); box-shadow: var(--stat-shadow); }
+.aim-kpi { --tone: var(--stat-c-green); position: relative; display: flex; flex-direction: column; min-width: 0; padding: 18px 20px; border: 1px solid var(--stat-border); border-radius: 12px; background: var(--stat-bg); box-shadow: var(--stat-shadow); }
 .aim-kpi--green { --tone: var(--stat-c-green); }
 .aim-kpi--violet { --tone: var(--stat-c-violet); }
 .aim-kpi--blue { --tone: var(--stat-c-blue); }

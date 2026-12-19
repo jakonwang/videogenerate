@@ -88,7 +88,7 @@ onMounted(load)
       </div>
     </header>
 
-    <div v-if="error" class="scene-library__alert" role="alert"><span>{{ error }}</span><button type="button" class="vg-icon-btn vg-icon-btn--sm" :aria-label="k('close')" @click="error = ''"><X :size="14" /></button></div>
+    <div v-if="error" class="vg-notice vg-notice--danger scene-library__alert" role="alert"><span>{{ error }}</span><button type="button" class="vg-icon-btn vg-icon-btn--sm" :aria-label="k('close')" @click="error = ''"><X :size="14" /></button></div>
 
     <section class="scene-library__panel">
     <SceneGallery v-if="isScenes" :scenes="info?.scenes ?? []" :selected="[]" :uploading="uploading" manage @toggle="() => {}" @upload="upload" @remove="removeScene" />
@@ -100,5 +100,5 @@ onMounted(load)
 <style scoped>
 .scene-library { --gs-line: var(--theme-border); --gs-well: var(--theme-panel-soft); --gs-hover: var(--theme-control-hover); --gs-bg: var(--theme-shell); --gs-panel: var(--theme-panel); display: flex; flex-direction: column; gap: 14px; height: 100%; min-height: 0; padding: 16px 20px 20px; overflow: auto; font-size: 13px; }
 .scene-library__panel { flex: 1; min-height: 0; overflow: auto; padding: 18px; border: 1px solid var(--gs-line); border-radius: 12px; background: var(--gs-panel); }
-.scene-library__alert { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border: 1px solid color-mix(in srgb, var(--vg-danger, #e5484d) 45%, transparent); border-radius: 8px; color: var(--theme-text); font-size: 13px; }
+.scene-library__alert { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 </style>

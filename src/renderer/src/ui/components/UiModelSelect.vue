@@ -151,17 +151,17 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onDocDown))
 
 <style scoped>
 .ums { position: relative; min-width: 0; }
-.ums-trigger { display: flex; align-items: center; gap: 10px; width: 100%; height: 44px; padding: 0 12px 0 8px; border: 1px solid var(--theme-border-control); border-radius: 10px; background: var(--theme-input); color: var(--theme-text); text-align: left; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+.ums-trigger { display: flex; align-items: center; gap: 10px; width: 100%; height: 44px; padding: 0 12px 0 8px; border: 1px solid var(--theme-border-control); border-radius: 8px; background: var(--theme-input); color: var(--theme-text); text-align: left; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
 .ums-trigger:hover:not(:disabled) { border-color: color-mix(in srgb, var(--vg-accent) 55%, var(--theme-border-control)); }
 .ums.is-open .ums-trigger { border-color: var(--vg-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--vg-accent) 18%, transparent); }
 .ums-trigger:disabled { cursor: default; opacity: .7; }
 .ums-trigger__text { display: grid; flex: 1; min-width: 0; padding-left: 4px; line-height: 1.2; }
 .ums-trigger__text b { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ums-trigger__text small { font-size: 11px; color: var(--theme-text-muted); }
+.ums-trigger__text small { font-size: 12px; color: var(--theme-text-muted); }
 .ums-trigger__chev { flex: none; color: var(--theme-text-muted); transition: transform .15s; }
 .ums.is-open .ums-trigger__chev { transform: rotate(180deg); color: var(--vg-accent); }
-.ums-mark { flex: none; display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 7px; font-size: 12px; font-weight: 700; color: var(--ums-tone); background: color-mix(in srgb, var(--ums-tone) 16%, transparent); border: 1px solid color-mix(in srgb, var(--ums-tone) 35%, transparent); }
-.ums-mark--sm { width: 20px; height: 20px; border-radius: 5px; font-size: 10px; }
+.ums-mark { flex: none; display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 6px; font-size: 12px; font-weight: 700; color: var(--ums-tone); background: color-mix(in srgb, var(--ums-tone) 16%, transparent); border: 1px solid color-mix(in srgb, var(--ums-tone) 35%, transparent); }
+.ums-mark--sm { width: 20px; height: 20px; border-radius: 6px; font-size: 12px; }
 .tone-a { --ums-tone: var(--vg-accent); }
 .tone-b { --ums-tone: var(--vg-blue); }
 .tone-c { --ums-tone: var(--vg-amber); }
@@ -173,13 +173,13 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onDocDown))
 .ums-list { max-height: 320px; overflow-y: auto; padding: 6px; }
 .ums-group + .ums-group { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--theme-divider); }
 .ums-group__head { display: flex; align-items: center; gap: 8px; padding: 8px 8px 6px; font-size: 12px; font-weight: 600; color: var(--theme-text-secondary); }
-.ums-group__head em { margin-left: auto; font-style: normal; font-size: 11px; font-weight: 500; padding: 1px 7px; border-radius: 999px; background: var(--theme-control); color: var(--theme-text-muted); }
+.ums-group__head em { margin-left: auto; font-style: normal; font-size: 12px; font-weight: 500; padding: 1px 7px; border-radius: 999px; background: var(--theme-control); color: var(--theme-text-muted); }
 .ums-item { display: grid; grid-template-columns: minmax(0, 1fr) auto 18px; align-items: center; gap: 10px; width: 100%; min-height: 34px; padding: 0 10px 0 36px; border: 0; border-radius: 8px; background: transparent; color: var(--theme-text); font-size: 13px; text-align: left; cursor: pointer; }
 .ums-item.is-flat { padding-left: 10px; }
 .ums-item.is-active { background: var(--theme-control-hover); }
 .ums-item.is-selected { color: var(--vg-accent); font-weight: 600; }
 .ums-item__label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ums-item__meta { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 11px; color: var(--theme-text-muted); white-space: nowrap; }
+.ums-item__meta { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px; color: var(--theme-text-muted); white-space: nowrap; }
 .ums-item__check { display: inline-grid; place-items: center; color: var(--vg-accent); }
 .ums-none { padding: 18px; text-align: center; font-size: 13px; color: var(--theme-text-muted); }
 </style>

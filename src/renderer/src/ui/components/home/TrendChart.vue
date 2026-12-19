@@ -173,7 +173,7 @@ const tip = computed(() => {
 .trend { position: relative; width: 100%; height: 100%; min-height: 150px; }
 .trend__svg { position: absolute; inset: 0; display: block; overflow: visible; }
 .trend__grid line { stroke: color-mix(in srgb, var(--theme-text) 8%, transparent); stroke-dasharray: 3 4; }
-.trend__ylabels text, .trend__xlabels text { fill: var(--theme-text-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.trend__ylabels text, .trend__xlabels text { fill: var(--theme-text-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .trend__current { fill: none; stroke: url(#trend-stroke); stroke-width: 2.5; stroke-linecap: round; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--vg-accent) 55%, transparent)); }
 .trend__previous { fill: none; stroke: var(--vg-violet); stroke-width: 1.5; stroke-dasharray: 5 5; opacity: .75; }
 .trend__cursor { stroke: color-mix(in srgb, var(--theme-text) 30%, transparent); stroke-dasharray: 3 3; }

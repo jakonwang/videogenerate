@@ -333,7 +333,7 @@ const compareBest = computed(() => {
 <style scoped>
 .sa { display: flex; flex-direction: column; gap: 12px; }
 .sa-main { display: flex; flex-direction: column; gap: 14px; }
-.sa-filters { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--theme-border); background: var(--theme-panel-soft); }
+.sa-filters { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; padding: 12px 14px; border-radius: 8px; border: 1px solid var(--theme-border); background: var(--theme-panel-soft); }
 .sa-filters label { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--theme-text-secondary); white-space: nowrap; }
 .sa-filters label > span:first-child { font-weight: 600; }
 .sa-filters .prd-select { min-width: 120px; }
@@ -360,9 +360,9 @@ const compareBest = computed(() => {
 .sa-overview dt { color: var(--theme-text-muted); }
 .sa-overview dd { margin: 0; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
 .sa-next { display: flex; flex-direction: column; gap: 8px; text-align: center; }
-.sa-next small { font-size: 11px; color: var(--theme-text-muted); }
+.sa-next small { font-size: 12px; color: var(--theme-text-muted); }
 .sa-compare-tip { margin: 0 0 10px; font-size: 12px; color: var(--theme-text-muted); }
-.sa-compare { display: grid; border: 1px solid var(--theme-border); border-radius: 10px; overflow: hidden; }
+.sa-compare { display: grid; border: 1px solid var(--theme-border); border-radius: 8px; overflow: hidden; }
 .sa-compare > div { padding: 10px 12px; border-bottom: 1px solid var(--theme-divider); border-left: 1px solid var(--theme-divider); font-size: 13px; font-variant-numeric: tabular-nums; min-width: 0; }
 .sa-compare__label { color: var(--theme-text-muted); font-size: 12px !important; background: var(--theme-panel-soft); border-left: 0 !important; }
 .sa-compare__head { display: flex; flex-direction: column; gap: 8px; }

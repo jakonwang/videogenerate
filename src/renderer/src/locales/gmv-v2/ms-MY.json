@@ -44,6 +44,10 @@
     "settings": "Akses akaun, pengikatan kedai, kos dan pemberitahuan."
   },
   "codes": {
+    "paused": {
+      "title": "Dijeda, tidak disiarkan",
+      "short": "Dijeda"
+    },
     "blocked": {
       "title": "Tersekat",
       "short": "Tersekat"

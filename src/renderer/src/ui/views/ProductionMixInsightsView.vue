@@ -372,7 +372,7 @@ onMounted(async () => {
 .mi-video__thumb { width: 36px; height: 64px; object-fit: cover; border-radius: 6px; border: 1px solid var(--theme-border); flex-shrink: 0; }
 .mi-video__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .mi-video__text strong { font-size: 13px; }
-.mi-video__text small { font-size: 11px; }
+.mi-video__text small { font-size: 12px; }
 .mi__actions { justify-content: flex-end; flex-wrap: nowrap; gap: 4px; }
 .mi__dialog { display: flex; flex-direction: column; gap: 10px; }
 .mi__creatives { max-height: 52vh; overflow: auto; }

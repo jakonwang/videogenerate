@@ -246,6 +246,7 @@ onBeforeUnmount(() => {
 <template>
   <div class="vg-scope vg-page pool">
     <header class="vg-page-head">
+      <span class="vg-page-head__icon"><Film :size="20" /></span>
       <div class="vg-page-head__text">
         <h1>{{ t('production.pool.title') }}</h1>
         <p>{{ t('production.pool.desc') }}</p>
@@ -529,14 +530,14 @@ onBeforeUnmount(() => {
 .pool-clip.is-disabled { opacity: 0.45; }
 .pool-clip__media { --vg-media-ratio: 9 / 16; border: 0; border-radius: 0; padding: 0; cursor: pointer; }
 .pool-clip__badges { gap: 4px; }
-.pool-clip__dur { position: absolute; right: 6px; bottom: 6px; padding: 1px 6px; border-radius: 6px; font-size: 11px; background: rgb(0 0 0 / 0.62); color: #fff; }
+.pool-clip__dur { position: absolute; right: 6px; bottom: 6px; padding: 1px 6px; border-radius: 6px; font-size: 12px; background: rgb(0 0 0 / 0.62); color: #fff; }
 .pool-clip__body { display: flex; flex-direction: column; gap: 6px; padding: 8px; flex: 1; }
 .pool-clip__head { gap: 6px; }
 .pool-clip__scores { gap: 4px; }
-.pool-clip__scores .vg-pill { font-size: 11px; }
-.pool-clip__tiny { font-size: 11px; }
+.pool-clip__scores .vg-pill { font-size: 12px; }
+.pool-clip__tiny { font-size: 12px; }
 .pool-clip__desc { margin: 0; font-size: 12px; line-height: 1.45; color: var(--theme-text-secondary); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.pool-clip__issues { margin: 0; font-size: 11px; color: var(--vg-amber); }
+.pool-clip__issues { margin: 0; font-size: 12px; color: var(--vg-amber); }
 .pool-clip__foot { margin-top: auto; gap: 4px; flex-wrap: nowrap; }
 .pool-clip__foot .vg-select { flex: 1; min-width: 0; }
 </style>

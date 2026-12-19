@@ -143,6 +143,6 @@ async function generateTitles() {
 .stf__help b { color: var(--theme-text); }
 .stf__emojis { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 12px; color: var(--theme-text-muted); }
 .stf__emojis > span { margin-right: 4px; }
-.stf__emoji { width: 30px; height: 28px; border: 1px solid var(--theme-border); border-radius: 7px; background: var(--theme-panel); font-size: 15px; line-height: 1; cursor: pointer; }
+.stf__emoji { width: 30px; height: 28px; border: 1px solid var(--theme-border); border-radius: 6px; background: var(--theme-panel); font-size: 16px; line-height: 1; cursor: pointer; }
 .stf__emoji:hover { border-color: var(--vg-accent-line); background: var(--vg-accent-soft); }
 </style>

@@ -43,7 +43,7 @@
   .vg-scope *::after { box-sizing: border-box; }
   .vg-scope :where(button, input, select, textarea) { font-family: inherit; }
   .vg-scope :where(h1, h2, h3, h4, p) { margin: 0; }
-  .vg-scope :where(small) { font-size: 11px; }
+  .vg-scope :where(small) { font-size: 12px; }
   .vg-scope input[type='checkbox'],
   .vg-scope input[type='radio'] { accent-color: var(--vg-accent); width: 15px; height: 15px; margin: 0; cursor: pointer; vertical-align: middle; }
 
@@ -56,7 +56,7 @@
   .vg-page-head__icon svg { width: 22px; height: 22px; }
   .vg-page-head__text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
   .vg-page-head h1 { font-size: var(--km-size-title); font-weight: 700; line-height: 1.25; display: inline-flex; align-items: center; gap: 9px; color: var(--theme-text); }
-  .vg-page-head p { color: var(--theme-text-muted); font-size: 12.5px; }
+  .vg-page-head p { color: var(--theme-text-muted); font-size: 13px; }
   .vg-page-head__actions { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .vg-section-title { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; color: var(--theme-text); }
   .vg-section-title svg { color: var(--vg-accent); }
@@ -132,7 +132,7 @@
   /* ===== Form controls ===== */
   .vg-input, .vg-select, .vg-textarea { height: var(--km-control-md); padding: 0 12px; font-weight: 400; background: var(--km-canvas); border: 1px solid var(--km-control); border-radius: var(--km-radius-md); color: var(--km-text); font-size: 13px; outline: none; transition: border-color var(--km-fast) var(--km-ease); min-width: 0; }
   .vg-input::placeholder, .vg-textarea::placeholder { color: var(--theme-text-muted); }
-  .vg-select { cursor: pointer; padding-right: 6px; }
+  .vg-select { cursor: pointer; appearance: none; padding-right: 30px; background-image: var(--km-chevron); background-repeat: no-repeat; background-position: right 9px center; background-size: 14px; text-overflow: ellipsis; }
   /* 原生下拉的选项列表由系统绘制、底色常是白的，却继承了深色主题的浅色字，导致选项看不清：跟主题统一配色 */
   .vg-select option { background-color: var(--theme-panel); color: var(--theme-text); }
   .vg-textarea { height: auto; padding: 9px 12px; resize: vertical; line-height: 1.55; }
@@ -193,11 +193,11 @@
   .vg-seg__btn:disabled { opacity: .4; cursor: not-allowed; }
   .vg-seg--sm .vg-seg__btn { height: var(--km-control-sm); padding: 0 12px; font-size: 13px; }
   /* 一级页签：高 44、文字间距 24，选中 2px 品牌绿下划线 */
-  .vg-tabs { display: flex; align-items: center; gap: 0; border-bottom: 1px solid var(--km-line); overflow-x: auto; }
+  .vg-tabs { display: flex; align-items: center; gap: 0; border-bottom: 1px solid var(--km-line); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
   .vg-tabs__btn { position: relative; display: inline-flex; align-items: center; gap: 6px; height: var(--km-head); padding: 0 12px; border: 0; background: transparent; color: var(--km-muted); font-size: 14px; font-weight: 500; cursor: pointer; white-space: nowrap; transition: color var(--km-fast) var(--km-ease); }
   .vg-tabs__btn:hover { color: var(--km-text); }
   .vg-tabs__btn.is-active { color: var(--km-brand); font-weight: 600; }
-  .vg-tabs__btn.is-active::after { content: ''; position: absolute; left: 12px; right: 12px; bottom: -1px; height: 2px; border-radius: 2px; background: var(--km-brand); }
+  .vg-tabs__btn.is-active::after { content: ''; position: absolute; left: 12px; right: 12px; bottom: 0; height: 2px; border-radius: 2px; background: var(--km-brand); }
 
   /* ===== Table ===== */
   .vg-table-wrap { overflow: auto; border: 1px solid var(--km-border); border-radius: var(--km-radius-lg); }
@@ -230,7 +230,7 @@
   .vg-kv dd { margin: 0; color: var(--theme-text); min-width: 0; overflow-wrap: anywhere; }
 
   /* ===== Media / thumbnails ===== */
-  .vg-thumb { width: 44px; height: 44px; border-radius: 7px; object-fit: cover; background: var(--theme-panel-soft); border: 1px solid var(--theme-border); flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; color: var(--theme-text-muted); overflow: hidden; }
+  .vg-thumb { width: 44px; height: 44px; border-radius: 6px; object-fit: cover; background: var(--theme-panel-soft); border: 1px solid var(--theme-border); flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; color: var(--theme-text-muted); overflow: hidden; }
   .vg-thumb--sm { width: 34px; height: 34px; border-radius: 6px; }
   .vg-thumb--lg { width: 56px; height: 56px; }
   .vg-media { position: relative; display: block; width: 100%; aspect-ratio: var(--vg-media-ratio, 4 / 3); border-radius: var(--vg-radius-sm); overflow: hidden; background: var(--theme-panel-soft); border: 1px solid var(--theme-border); color: var(--theme-text-muted); }
@@ -257,7 +257,7 @@
   /* ===== Empty / loading ===== */
   .vg-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 34px 16px; text-align: center; color: var(--theme-text-muted); }
   .vg-empty__icon { width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center; background: none; color: var(--km-muted); margin-bottom: 4px; }
-  .vg-empty h3 { font-size: 15px; color: var(--theme-text); }
+  .vg-empty h3 { font-size: 16px; color: var(--theme-text); }
   .vg-empty p { font-size: 12px; max-width: 420px; }
   .vg-spin { animation: vg-spin 1s linear infinite; }
   @keyframes vg-spin { to { transform: rotate(360deg); } }

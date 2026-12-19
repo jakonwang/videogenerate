@@ -44,6 +44,10 @@
     "settings": "Akses akun, pengikatan toko, biaya, dan notifikasi."
   },
   "codes": {
+    "paused": {
+      "title": "Dijeda, tidak tayang",
+      "short": "Dijeda"
+    },
     "blocked": {
       "title": "Terblokir",
       "short": "Terblokir"

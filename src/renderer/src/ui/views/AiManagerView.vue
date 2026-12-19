@@ -149,9 +149,9 @@ const dateTime = (at?: number) => (at ? new Date(at).toLocaleString([], { month:
 <style scoped>
 .aim { display: flex; flex-direction: column; gap: 16px; }
 .aim__label { font-size: 12px; }
-.aim__tip { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12.5px; }
+.aim__tip { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; }
 .aim__tip span { flex: 1; min-width: 200px; }
-.aim__offline { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
+.aim__offline { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 .aim__tabs { display: flex; gap: 26px; border-bottom: 1px solid var(--theme-divider); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
 .aim__tabs::-webkit-scrollbar { display: none; }
 .aim__tab { position: relative; display: inline-flex; align-items: center; gap: 7px; height: 42px; padding: 0; border: 0; background: none; color: var(--theme-text-muted); font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; }
@@ -161,9 +161,9 @@ const dateTime = (at?: number) => (at ? new Date(at).toLocaleString([], { month:
 .aim__overview { display: flex; flex-direction: column; gap: 16px; }
 .aim__row { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 16px; align-items: stretch; }
 .aim__mini { display: flex; flex-direction: column; gap: 10px; }
-.aim__more { display: inline-flex; align-self: flex-start; align-items: center; gap: 2px; font-size: 12.5px; }
-.aim__note { margin: 0; font-size: 12.5px; }
-.aim__wait { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 12.5px; }
+.aim__more { display: inline-flex; align-self: flex-start; align-items: center; gap: 2px; font-size: 13px; }
+.aim__note { margin: 0; font-size: 13px; }
+.aim__wait { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; }
 @media (max-width: 1180px) { .aim__row { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 700px) { .aim__label { display: none; } }
 </style>

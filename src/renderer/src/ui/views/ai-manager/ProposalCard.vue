@@ -72,17 +72,17 @@ const confidence = computed(() => props.item.evidence?.confidence || 0)
 </template>
 
 <style scoped>
-.aim-prop { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 14px; padding: 14px; border: 1px solid var(--theme-border); border-radius: 14px; background: color-mix(in srgb, var(--theme-root, #030c0f) 40%, var(--theme-panel)); }
+.aim-prop { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 14px; padding: 14px; border: 1px solid var(--theme-border); border-radius: 12px; background: color-mix(in srgb, var(--theme-root, #030c0f) 40%, var(--theme-panel)); }
 .aim-prop.is-reminder { border-color: var(--theme-border); }
 .aim-prop.is-compact { grid-template-columns: minmax(0, 1fr); padding: 10px 12px; }
 .aim-prop.is-skipped, .aim-prop.is-acknowledged, .aim-prop.is-done, .aim-prop.is-expired { opacity: .6; }
-.aim-prop__pic { display: grid; place-items: center; width: 64px; height: 64px; overflow: hidden; border: 1px solid var(--theme-border); border-radius: 11px; background: var(--km-panel); color: var(--vg-accent); }
+.aim-prop__pic { display: grid; place-items: center; width: 64px; height: 64px; overflow: hidden; border: 1px solid var(--theme-border); border-radius: 12px; background: var(--km-panel); color: var(--vg-accent); }
 .aim-prop__pic img { width: 100%; height: 100%; object-fit: cover; }
 .aim-prop__body { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.aim-prop h5 { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0; font-size: 14.5px; font-weight: 700; line-height: 1.45; color: var(--theme-text); }
+.aim-prop h5 { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0; font-size: 14px; font-weight: 700; line-height: 1.45; color: var(--theme-text); }
 .aim-prop.is-compact h5 { font-size: 13px; }
 .aim-prop__title { min-width: 0; overflow-wrap: anywhere; }
-.aim-prop .aim-tag { height: 20px; min-width: 0; font-size: 11.5px; }
+.aim-prop .aim-tag { height: 20px; min-width: 0; font-size: 12px; }
 .aim-prop__why { margin: 0; font-size: 13px; line-height: 1.6; color: var(--theme-text-secondary); }
 .aim-prop.is-compact .aim-prop__why { font-size: 12px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .aim-prop__ev { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }

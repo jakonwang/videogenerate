@@ -440,7 +440,7 @@ function formatRuntimeMessage(message: string) {
   justify-content: center;
   width: 36px;
   height: 36px;
-  border-radius: 10px;
+  border-radius: 8px;
   background: var(--theme-accent-soft);
   color: var(--theme-accent);
 }
@@ -458,7 +458,7 @@ function formatRuntimeMessage(message: string) {
 
 .runtime-head__title strong {
   color: var(--theme-text);
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
 }
 
@@ -519,7 +519,7 @@ function formatRuntimeMessage(message: string) {
 }
 
 .runtime-tab span {
-  font-size: 11px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
   opacity: 0.8;
 }
@@ -563,7 +563,7 @@ function formatRuntimeMessage(message: string) {
 .runtime-row time {
   padding-top: 2px;
   color: var(--theme-text-muted);
-  font-size: 11px;
+  font-size: 12px;
   font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
   font-variant-numeric: tabular-nums;
 }
@@ -616,7 +616,7 @@ function formatRuntimeMessage(message: string) {
   display: inline-block;
   margin-bottom: 2px;
   color: var(--theme-text-muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .runtime-row--error .runtime-row__tag {
@@ -663,7 +663,7 @@ function formatRuntimeMessage(message: string) {
   width: 48px;
   height: 48px;
   margin-bottom: 6px;
-  border-radius: 14px;
+  border-radius: 12px;
   background: var(--theme-panel-soft);
   color: var(--theme-text-muted);
 }
@@ -685,7 +685,7 @@ function formatRuntimeMessage(message: string) {
   padding: 10px 18px;
   border-top: 1px solid var(--theme-border);
   color: var(--theme-text-muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 @media (max-width: 1024px) {

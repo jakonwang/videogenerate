@@ -124,16 +124,16 @@ async function confirm() {
 .pld { width: min(560px, 100%); }
 .pld__body { display: flex; flex-direction: column; gap: 14px; }
 .pld__section { display: flex; flex-direction: column; gap: 8px; }
-.pld__section h3 { margin: 0; font-size: 13.5px; font-weight: 700; color: var(--theme-text); }
+.pld__section h3 { margin: 0; font-size: 14px; font-weight: 700; color: var(--theme-text); }
 .pld__langs { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 6px; }
 .pld__lang { display: flex; align-items: center; gap: 8px; padding: 9px 10px; border: 1px solid var(--theme-border); border-radius: var(--vg-radius-sm); background: var(--theme-panel-soft); color: var(--theme-text); font-size: 13px; font-weight: 600; cursor: pointer; }
 .pld__lang.is-on { border-color: var(--vg-accent-line); background: var(--vg-accent-soft); }
 .pld__check { width: 16px; height: 16px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--theme-border-control); border-radius: 4px; color: var(--vg-accent); }
 .pld__seg { display: inline-flex; padding: 2px; border: 1px solid var(--theme-border); border-radius: var(--vg-radius-sm); background: var(--theme-panel-soft); align-self: flex-start; }
-.pld__seg button { padding: 5px 14px; border: 0; border-radius: calc(var(--vg-radius-sm) - 2px); background: transparent; color: var(--theme-text-muted); font-size: 12.5px; cursor: pointer; }
+.pld__seg button { padding: 5px 14px; border: 0; border-radius: calc(var(--vg-radius-sm) - 2px); background: transparent; color: var(--theme-text-muted); font-size: 13px; cursor: pointer; }
 .pld__seg button.is-on { background: var(--vg-accent-soft); color: var(--theme-text); font-weight: 600; }
 .pld__adv { align-self: flex-start; font-size: 12px; }
-.pld__adv-body { display: flex; flex-direction: column; gap: 10px; padding: 10px 12px; border-radius: var(--vg-radius-sm); background: var(--theme-panel-soft); font-size: 12.5px; color: var(--theme-text); }
+.pld__adv-body { display: flex; flex-direction: column; gap: 10px; padding: 10px 12px; border-radius: var(--vg-radius-sm); background: var(--theme-panel-soft); font-size: 13px; color: var(--theme-text); }
 .pld__row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .pld__check-line { display: flex; align-items: center; gap: 8px; }
 .pld__hint { margin: 0; font-size: 12px; line-height: 1.6; }

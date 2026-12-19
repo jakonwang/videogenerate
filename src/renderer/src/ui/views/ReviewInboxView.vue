@@ -307,11 +307,11 @@ onBeforeUnmount(() => {
 <style scoped>
 .inbox { width: min(1400px, 100%); margin: 0 auto; }
 .inbox__line { width: 150px; }
-.inbox__shortcuts { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12.5px; }
+.inbox__shortcuts { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; }
 .inbox__empty { padding: 40px 0; }
 .inbox__loading { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 12px; }
 .inbox__loading-stage { display: flex; min-height: 420px; padding: 14px; }
-.inbox__loading-stage .vg-skeleton { flex: 1; border-radius: 10px; }
+.inbox__loading-stage .vg-skeleton { flex: 1; border-radius: 8px; }
 .inbox__body { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
 .inbox__stage { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 0; padding: 0; overflow: hidden; }
 .inbox__media { position: relative; min-height: 460px; height: calc(100vh - 330px); max-height: 760px; background: #000; display: flex; align-items: center; justify-content: center; }
@@ -335,9 +335,9 @@ onBeforeUnmount(() => {
 .inbox__thumb { flex: 0 0 auto; width: 72px; height: 96px; padding: 0; border: 2px solid transparent; border-radius: 8px; overflow: hidden; background: var(--theme-panel-soft); cursor: pointer; }
 .inbox__thumb.is-active { border-color: var(--vg-accent); }
 .inbox__thumb img { width: 100%; height: 100%; object-fit: cover; }
-.inbox__thumb-empty { font-size: 10px; color: var(--theme-text-muted); }
+.inbox__thumb-empty { font-size: 12px; color: var(--theme-text-muted); }
 .inbox__toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 50; }
-kbd { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 4px; border: 1px solid var(--theme-border); border-radius: 4px; background: var(--theme-panel-soft); font-size: 10.5px; font-family: inherit; color: var(--theme-text-secondary); }
+kbd { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 4px; border: 1px solid var(--theme-border); border-radius: 4px; background: var(--theme-panel-soft); font-size: 12px; font-family: inherit; color: var(--theme-text-secondary); }
 @media (max-width: 1100px) {
   .inbox__stage { grid-template-columns: minmax(0, 1fr); }
   .inbox__meta { border-left: 0; border-top: 1px solid var(--theme-divider); }

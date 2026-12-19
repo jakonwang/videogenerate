@@ -44,6 +44,10 @@
     "settings": "Quyền tài khoản, liên kết cửa hàng, chi phí và thông báo."
   },
   "codes": {
+    "paused": {
+      "title": "Đã tạm dừng, không phân phối",
+      "short": "Tạm dừng"
+    },
     "blocked": {
       "title": "Đang bị chặn",
       "short": "Bị chặn"

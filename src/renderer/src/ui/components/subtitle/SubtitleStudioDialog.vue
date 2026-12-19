@@ -164,8 +164,8 @@ function close() {
 .ssd__section h3 { margin: 0; font-size: 14px; font-weight: 700; color: var(--theme-text); }
 .ssd__preview { display: grid; align-content: start; gap: 8px; }
 .ssd__hint { margin: 0; font-size: 12px; color: var(--theme-text-muted); }
-.ssd__error { margin-right: auto; font-size: 12.5px; color: var(--vg-red); }
-.ssd__notice { margin-right: auto; font-size: 12.5px; color: var(--vg-accent); }
+.ssd__error { margin-right: auto; font-size: 13px; color: var(--vg-red); }
+.ssd__notice { margin-right: auto; font-size: 13px; color: var(--vg-accent); }
 @media (max-width: 860px) {
   .ssd__body { grid-template-columns: minmax(0, 1fr); overflow-y: auto; }
   .ssd__editor { overflow: visible; }

@@ -1002,13 +1002,13 @@ watch(productId, () => {
 .pd-image__media { position: relative; aspect-ratio: 1; padding: 0; border: 0; border-bottom: 1px solid var(--theme-border); background: var(--theme-panel-soft); cursor: zoom-in; overflow: hidden; }
 .pd-image__media img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .pd-image__badges { position: absolute; top: 6px; left: 6px; display: flex; flex-wrap: wrap; gap: 4px; }
-.pd-image__badges .vg-pill { height: 20px; font-size: 11px; }
+.pd-image__badges .vg-pill { height: 20px; font-size: 12px; }
 .pd-image__actions { display: flex; align-items: center; gap: 4px; padding: 6px; }
 .pd-image__actions .vg-btn { flex: 1; padding: 0 4px; }
 .pd-upload { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 190px; padding: 12px; border: 1px dashed var(--theme-border-control); border-radius: var(--vg-radius-sm); background: transparent; color: var(--theme-text-muted); cursor: pointer; transition: border-color .15s, color .15s, background .15s; }
 .pd-upload:hover { border-color: var(--vg-accent); color: var(--vg-accent); background: var(--vg-accent-soft); }
 .pd-upload strong { font-size: 13px; color: var(--theme-text); }
-.pd-upload span { font-size: 11px; }
+.pd-upload span { font-size: 12px; }
 .pd-images.is-list { grid-template-columns: 1fr; }
 .pd-images.is-list .pd-image { flex-direction: row; align-items: center; }
 .pd-images.is-list .pd-image__media { width: 88px; border-bottom: 0; border-right: 1px solid var(--theme-border); flex-shrink: 0; }
@@ -1025,7 +1025,7 @@ watch(productId, () => {
 .pd-flow__step.is-active .pd-flow__num { background: var(--vg-accent); border-color: var(--vg-accent); color: var(--theme-on-accent); }
 .pd-flow__copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .pd-flow__copy strong { font-size: 12px; font-weight: 700; }
-.pd-flow__copy small { font-size: 11px; color: var(--theme-text-muted); line-height: 1.4; }
+.pd-flow__copy small { font-size: 12px; color: var(--theme-text-muted); line-height: 1.4; }
 
 /* Analysis board */
 .pd-board { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 14px; align-items: start; }
@@ -1046,7 +1046,7 @@ watch(productId, () => {
 .pd-status__icon.is-blue { background: color-mix(in srgb, var(--vg-blue) 14%, transparent); color: var(--vg-blue); }
 .pd-status__icon.is-red { background: color-mix(in srgb, var(--vg-red) 14%, transparent); color: var(--vg-red); }
 .pd-status__icon.is-amber { background: color-mix(in srgb, var(--vg-amber) 14%, transparent); color: var(--vg-amber); }
-.pd-status__copy strong { font-size: 15px; font-weight: 800; line-height: 1.35; }
+.pd-status__copy strong { font-size: 16px; font-weight: 800; line-height: 1.35; }
 .pd-status__copy p { margin-top: 4px; font-size: 12px; color: var(--theme-text-muted); }
 .pd-status__meta { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--theme-divider); font-size: 12px; }
 
@@ -1056,7 +1056,7 @@ watch(productId, () => {
 .pd-analysis__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .pd-analysis__item { padding: 10px 12px; border-radius: var(--vg-radius-sm); background: var(--theme-panel-soft); border: 1px solid var(--theme-border); min-width: 0; }
 .pd-analysis__item.is-hero { border-color: var(--vg-accent-line); background: var(--vg-accent-soft); }
-.pd-analysis__item span { font-size: 11px; font-weight: 700; color: var(--theme-text-muted); }
+.pd-analysis__item span { font-size: 12px; font-weight: 700; color: var(--theme-text-muted); }
 .pd-analysis__item.is-hero span { color: var(--vg-accent); }
 .pd-analysis__item p { margin-top: 3px; font-size: 12px; line-height: 1.55; color: var(--theme-text); overflow-wrap: anywhere; }
 
@@ -1073,7 +1073,7 @@ watch(productId, () => {
 .pd-log li.is-green::before { background: var(--vg-green); }
 .pd-log li.is-amber::before { background: var(--vg-amber); }
 .pd-log li.is-blue::before { background: var(--vg-blue); }
-.pd-log time { font-size: 11px; color: var(--theme-text-muted); font-variant-numeric: tabular-nums; }
+.pd-log time { font-size: 12px; color: var(--theme-text-muted); font-variant-numeric: tabular-nums; }
 .pd-log p { font-size: 12px; color: var(--theme-text); line-height: 1.5; }
 
 @media (max-width: 1240px) {

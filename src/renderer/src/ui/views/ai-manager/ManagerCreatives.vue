@@ -133,9 +133,9 @@ const ctrText = (value: number) => `${value ? value.toFixed(2) : '0'}%`
 .aim-creative__pic img { width: 100%; height: 100%; object-fit: cover; }
 .aim-creative__body { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
 .aim-creative__tag { margin-bottom: 2px; }
-.aim-creative__body > b { max-width: 100%; overflow: hidden; font-size: 13.5px; font-weight: 600; color: var(--theme-text); white-space: nowrap; text-overflow: ellipsis; }
+.aim-creative__body > b { max-width: 100%; overflow: hidden; font-size: 14px; font-weight: 600; color: var(--theme-text); white-space: nowrap; text-overflow: ellipsis; }
 .aim-creative__body > small { max-width: 100%; overflow: hidden; font-size: 12px; color: var(--theme-text-muted); white-space: nowrap; text-overflow: ellipsis; }
-.aim-creative__ctr { display: flex; flex-direction: column; gap: 4px; align-self: stretch; margin-top: auto; font-size: 12.5px; color: var(--theme-text-secondary); }
+.aim-creative__ctr { display: flex; flex-direction: column; gap: 4px; align-self: stretch; margin-top: auto; font-size: 13px; color: var(--theme-text-secondary); }
 .aim-creative__ctr em { font-style: normal; font-weight: 650; }
 .aim-creative__ctr em.is-down { color: var(--line); }
 .aim-creative__ctr em.is-up { color: var(--sem-green); }

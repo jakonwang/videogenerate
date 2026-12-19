@@ -91,9 +91,6 @@ onMounted(refresh)
         <h1>{{ t('production.create.title') }}</h1>
         <p>{{ t('production.create.desc') }}</p>
       </div>
-      <div class="vg-page-head__actions">
-        <span class="vg-pill vg-pill--accent">{{ t('production.create.kicker') }}</span>
-      </div>
     </header>
 
     <div class="vg-split prod-create__layout">
@@ -105,6 +102,7 @@ onMounted(refresh)
           <div class="vg-field">
             <label for="pc-product">{{ t('production.create.product') }}<span class="vg-req">*</span></label>
             <select id="pc-product" v-model="form.productId" class="vg-select">
+              <option value="" disabled>{{ t(products.length ? 'production.mix.validation.product' : 'production.pool.noProducts') }}</option>
               <option v-for="item in products" :key="item.id" :value="item.id">{{ item.name }}</option>
             </select>
           </div>

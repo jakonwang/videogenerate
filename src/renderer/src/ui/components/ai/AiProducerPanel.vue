@@ -299,22 +299,22 @@ function formatTime(value: number) {
   box-shadow: -18px 0 40px rgba(0, 0, 0, .18);
 }
 .ai-panel__head { display: flex; align-items: center; gap: 8px; padding: 12px 14px 8px; }
-.ai-panel__logo { width: 30px; height: 30px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; background: var(--vg-accent-soft); border: 1px solid var(--vg-accent-line); color: var(--vg-accent); }
+.ai-panel__logo { width: 30px; height: 30px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; background: var(--vg-accent-soft); border: 1px solid var(--vg-accent-line); color: var(--vg-accent); }
 .ai-panel__title { display: flex; flex-direction: column; flex: 1; min-width: 0; }
 .ai-panel__title strong { font-size: 14px; }
-.ai-panel__title small { font-size: 11.5px; color: var(--theme-text-muted); }
+.ai-panel__title small { font-size: 12px; color: var(--theme-text-muted); }
 .ai-panel__tabs { padding: 0 10px; overflow: visible; }
 .ai-panel__history { max-height: 260px; overflow: auto; border-bottom: 1px solid var(--theme-divider); padding: 6px 10px; display: flex; flex-direction: column; gap: 2px; }
-.ai-panel__history-item { display: flex; justify-content: space-between; gap: 10px; padding: 7px 8px; border: 0; border-radius: 7px; background: transparent; color: var(--theme-text-secondary); font-size: 12.5px; text-align: left; cursor: pointer; }
+.ai-panel__history-item { display: flex; justify-content: space-between; gap: 10px; padding: 7px 8px; border: 0; border-radius: 6px; background: transparent; color: var(--theme-text-secondary); font-size: 13px; text-align: left; cursor: pointer; }
 .ai-panel__history-item:hover, .ai-panel__history-item.is-active { background: var(--theme-panel-soft); color: var(--theme-text); }
 .ai-panel__history-item small { flex-shrink: 0; color: var(--theme-text-muted); }
 .ai-panel__body { flex: 1; min-height: 0; overflow: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
 .ai-panel__welcome { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 18px 8px; }
-.ai-panel__welcome-icon { width: 46px; height: 46px; border-radius: 14px; display: inline-flex; align-items: center; justify-content: center; background: var(--vg-accent-soft); color: var(--vg-accent); }
+.ai-panel__welcome-icon { width: 46px; height: 46px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; background: var(--vg-accent-soft); color: var(--vg-accent); }
 .ai-panel__welcome h3 { margin: 4px 0 0; font-size: 16px; }
-.ai-panel__welcome p { margin: 0; font-size: 12.5px; color: var(--theme-text-secondary); line-height: 1.6; }
+.ai-panel__welcome p { margin: 0; font-size: 13px; color: var(--theme-text-secondary); line-height: 1.6; }
 .ai-panel__suggestions { display: flex; flex-direction: column; gap: 6px; width: 100%; margin: 8px 0; }
-.ai-panel__suggestion { padding: 9px 12px; border: 1px solid var(--theme-border); border-radius: var(--vg-radius-sm); background: var(--theme-panel); color: var(--theme-text); font-size: 12.5px; text-align: left; cursor: pointer; }
+.ai-panel__suggestion { padding: 9px 12px; border: 1px solid var(--theme-border); border-radius: var(--vg-radius-sm); background: var(--theme-panel); color: var(--theme-text); font-size: 13px; text-align: left; cursor: pointer; }
 .ai-panel__suggestion:hover { border-color: var(--vg-accent-line); }
 .ai-msg { display: flex; flex-direction: column; gap: 4px; max-width: 92%; }
 .ai-msg.is-user { align-self: flex-end; align-items: flex-end; }
@@ -331,21 +331,21 @@ function formatTime(value: number) {
 .ai-panel__attachment button { border: 0; background: transparent; color: inherit; cursor: pointer; display: inline-flex; padding: 0; }
 .ai-panel__input { resize: none; min-height: 68px; }
 .ai-panel__composer-actions { display: flex; align-items: center; gap: 6px; }
-.ai-panel__hint { flex: 1; font-size: 11px; color: var(--theme-text-muted); }
+.ai-panel__hint { flex: 1; font-size: 12px; color: var(--theme-text-muted); }
 .ai-recipes { display: flex; flex-direction: column; gap: 8px; }
-.ai-recipes__intro { margin: 0 0 4px; font-size: 12.5px; color: var(--theme-text-secondary); line-height: 1.6; }
+.ai-recipes__intro { margin: 0 0 4px; font-size: 13px; color: var(--theme-text-secondary); line-height: 1.6; }
 .ai-recipe { display: flex; gap: 12px; padding: 12px; border: 1px solid var(--theme-border); border-radius: var(--vg-radius); background: var(--theme-panel); text-align: left; cursor: pointer; color: var(--theme-text); transition: border-color .15s, transform .15s; }
 .ai-recipe:hover { border-color: var(--vg-accent-line); transform: translateY(-1px); }
-.ai-recipe__icon { width: 36px; height: 36px; flex-shrink: 0; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; background: var(--vg-accent-soft); color: var(--vg-accent); }
+.ai-recipe__icon { width: 36px; height: 36px; flex-shrink: 0; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; background: var(--vg-accent-soft); color: var(--vg-accent); }
 .ai-recipe--violet .ai-recipe__icon { background: color-mix(in srgb, var(--vg-violet) 16%, transparent); color: var(--vg-violet); }
 .ai-recipe--red .ai-recipe__icon { background: color-mix(in srgb, var(--vg-red) 16%, transparent); color: var(--vg-red); }
 .ai-recipe--amber .ai-recipe__icon { background: color-mix(in srgb, var(--vg-amber) 16%, transparent); color: var(--vg-amber); }
 .ai-recipe--blue .ai-recipe__icon { background: color-mix(in srgb, var(--vg-blue) 16%, transparent); color: var(--vg-blue); }
 .ai-recipe--green .ai-recipe__icon { background: color-mix(in srgb, var(--vg-green) 16%, transparent); color: var(--vg-green); }
 .ai-recipe__copy { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.ai-recipe__copy strong { font-size: 13.5px; }
+.ai-recipe__copy strong { font-size: 14px; }
 .ai-recipe__copy small { font-size: 12px; color: var(--theme-text-secondary); line-height: 1.5; }
-.ai-recipe__copy em { font-style: normal; font-size: 11.5px; color: var(--vg-accent); }
+.ai-recipe__copy em { font-style: normal; font-size: 12px; color: var(--vg-accent); }
 .ai-panel__drop { position: absolute; inset: 8px; border: 2px dashed var(--vg-accent-line); border-radius: var(--vg-radius-lg); background: color-mix(in srgb, var(--theme-shell) 85%, transparent); display: flex; align-items: center; justify-content: center; font-weight: 600; color: var(--vg-accent); pointer-events: none; }
 .ai-drawer-enter-active, .ai-drawer-leave-active { transition: transform .22s ease, opacity .22s ease; }
 .ai-drawer-enter-from, .ai-drawer-leave-to { transform: translateX(24px); opacity: 0; }
