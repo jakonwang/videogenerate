@@ -78,7 +78,7 @@ async function main() {
     assert.match(await cardText('lp-failed', /没能识别参考图里商品的位置/), /没能识别参考图里商品的位置/)
     assert.match(await cardText('lp-failed', /重试/), /重试/)
     assert.match(await cardText('lp-decide', /用这张图生成视频/), /用这张图生成视频/)
-    assert.match(await cardText('lp-done', /播放/), /播放/)
+    await card('lp-done').locator('.lpc__play').waitFor({ state: 'visible' })
     for (const id of ['lp-locating', 'lp-waiting', 'lp-failed', 'lp-done']) {
       assert.doesNotMatch(await cardText(id, /\S/), /taskId|remote_pending|locate_failed|\[|gpt-/, `technical text on card ${id}`)
     }
@@ -138,6 +138,54 @@ async function main() {
     assert.ok(stub.calls.some((call) => call.path.includes('/v1/draw/result')), `image result polled: ${JSON.stringify(stub.calls)}`)
     assert.equal(stub.calls.filter((call) => call.path.includes('/chat/completions')).length, 0, 'no chat model calls while waiting for an image')
     assert.match(await card('lp-waiting').innerText(), /等待出图/, 'still waiting, not failed')
+
+    // 大图视图：除最后一页外，每页都排满整行；窗口变宽窄、换条数后也一样
+    await app.evaluate(async ({ ipcMain }) => {
+      const channel = 'plugin:livePhoto:listSummaries'
+      const real = ipcMain._invokeHandlers.get(channel)
+      const { items } = await real({}, { page: 1, pageSize: 24 })
+      const done = items.find((item) => item.id === 'lp-done')
+      const all = Array.from({ length: 209 }, (_, n) => ({ ...done, id: `row-${n}` }))
+      ipcMain.removeHandler(channel)
+      ipcMain.handle(channel, (_event, { page = 1, pageSize = 24 } = {}) => ({ items: all.slice((page - 1) * pageSize, page * pageSize), filter: 'all', page, pageSize, total: 209, totalPages: Math.ceil(209 / pageSize), stats: { total: 209 } }))
+    })
+    const pager = page.locator('[data-testid="live-photo-pager"]')
+    const rows = () => page.evaluate(() => {
+      const grid = document.querySelector('.lp-items--grid')
+      const cards = grid.querySelectorAll('[data-testid^="live-photo-item-"]')
+      return { columns: getComputedStyle(grid).gridTemplateColumns.split(' ').length, cards: cards.length, first: cards[0]?.dataset.testid, size: Number(document.querySelector('[data-testid="live-photo-pager"] select').value) }
+    })
+    const full = async (label, base) => {
+      let now
+      for (let i = 0; i < 40; i += 1) {
+        now = await rows()
+        if (now.cards === now.size && now.size === Math.ceil(base / now.columns) * now.columns && /row-/.test(now.first)) return now
+        await page.waitForTimeout(150)
+      }
+      throw new Error(`${label}: last row is not full ${JSON.stringify(now)}`)
+    }
+    const resize = (width) => app.evaluate(({ BrowserWindow }, w) => BrowserWindow.getAllWindows()[0].setContentSize(w, 1000), width)
+    const seen = new Set()
+    await pager.waitFor({ state: 'visible' })
+    await page.locator('.lp-filter').nth(1).click()
+    await page.locator('.lp-filter').nth(0).click()
+    await full('first page', 24)
+    await pager.locator('.vg-pg', { hasText: /^2$/ }).click()
+    for (const width of [1920, 1600, 1366, 1280, 1920]) {
+      await resize(width)
+      await page.setViewportSize({ width, height: 1000 }).catch(() => undefined)
+      await page.waitForTimeout(400)
+      const now = await full(`width ${width}`, 24)
+      seen.add(now.columns)
+      assert.equal(now.first, `live-photo-item-row-${now.size}`, 'stays on page 2 when the window changes')
+      console.log('width', width, JSON.stringify(now))
+      if (width === 1920) { await pager.scrollIntoViewIfNeeded(); await page.screenshot({ path: join(shots, '07-full-rows.png') }) }
+    }
+    assert.ok(seen.size > 1 && [...seen].some((columns) => 24 % columns), `tested widths where 24 does not divide: ${[...seen]}`)
+    await pager.locator('select').selectOption({ index: 1 })
+    await full('second size', 48)
+    await page.locator('.lp-seg button').nth(1).click()
+    await page.waitForFunction(() => document.querySelector('[data-testid="live-photo-pager"] select').value === '48')
 
     assert.deepEqual(errors, [])
     console.log('live photo library e2e passed:', shots)

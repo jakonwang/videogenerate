@@ -2,6 +2,7 @@
 import { ut } from '@/lib/uiText'
 import { askConfirm } from '@/lib/askUser'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { useFullRowPaging } from '@/lib/fullRowPage'
 import { useRouter } from 'vue-router'
 import {
   AlertTriangle,
@@ -70,7 +71,9 @@ const platformFilter = ref<'all' | ParsePlatform>('all')
 const sortNewest = ref(true)
 const viewMode = ref<'grid' | 'list'>(readView())
 const page = ref(1)
-const pageSize = ref(readPageSize())
+const pageBase = ref(readPageSize())
+const cardGrid = ref<HTMLElement | null>(null)
+const { pageSize, sizes: pageSizes } = useFullRowPaging({ grid: cardGrid, page, base: pageBase, choices: PAGE_SIZES, active: () => viewMode.value === 'grid' })
 const selected = ref<Set<string>>(new Set())
 const brokenPosterIds = ref<Set<string>>(new Set())
 const busy = ref(false)
@@ -86,8 +89,7 @@ function readPageSize() {
     return PAGE_SIZES[0]
   }
 }
-watch(pageSize, (size) => {
-  page.value = 1
+watch(pageBase, (size) => {
   try {
     localStorage.setItem(PAGE_SIZE_KEY, String(size))
   } catch {
@@ -514,7 +516,7 @@ onUnmounted(() => {
         </div>
 
         <!-- 卡片 -->
-        <div v-else-if="viewMode === 'grid'" class="vpd-grid">
+        <div v-else-if="viewMode === 'grid'" ref="cardGrid" class="vpd-grid">
           <article
             v-for="item in visible"
             :key="item.id"
@@ -616,7 +618,7 @@ onUnmounted(() => {
           class="vpd-pager"
           :total-pages="totalPages"
           :total="filtered.length"
-          :sizes="PAGE_SIZES"
+          :sizes="pageSizes"
           :labels="{ prev: ut('k_b41561d80765'), next: ut('k_67a246a344ae'), perPage: ut('k_309c98d313b7'), items: ut('k_bce2ef61514a') }"
         />
       </section>

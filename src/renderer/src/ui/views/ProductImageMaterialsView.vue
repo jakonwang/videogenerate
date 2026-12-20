@@ -2,6 +2,7 @@
 import { ut } from '@/lib/uiText'
 import { askConfirm } from '@/lib/askUser'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { useFullRowPaging } from '@/lib/fullRowPage'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { openAssetLibraryPicker } from '@/lib/assetLibraryPicker'
@@ -128,8 +129,14 @@ const filterUsageStatus = ref<'all' | UsageStatus>('all')
 const libraryPage = ref(1)
 const backgroundPage = ref(1)
 const parserVideoPage = ref(1)
-const libraryPageSize = ref(24)
-const parserVideoPageSize = ref(12)
+const MATERIAL_PAGE_SIZES = [24, 32, 48, 64]
+const materialPageBase = ref(24)
+const libraryGrid = ref<HTMLElement | null>(null)
+const backgroundGrid = ref<HTMLElement | null>(null)
+const parserVideoGrid = ref<HTMLElement | null>(null)
+const { pageSize: libraryPageSize, sizes: libraryPageSizes } = useFullRowPaging({ grid: libraryGrid, page: libraryPage, base: materialPageBase, choices: MATERIAL_PAGE_SIZES })
+const { pageSize: backgroundPageSize, sizes: backgroundPageSizes } = useFullRowPaging({ grid: backgroundGrid, page: backgroundPage, base: materialPageBase, choices: MATERIAL_PAGE_SIZES })
+const { pageSize: parserVideoPageSize, sizes: parserVideoPageSizes } = useFullRowPaging({ grid: parserVideoGrid, page: parserVideoPage, base: ref(12), choices: [8, 12, 16, 24] })
 const selectedMaterialIds = ref<string[]>([])
 const imageCategory = ref<Category>('general')
 const sourceImagePaths = ref<string[]>([])
@@ -670,14 +677,14 @@ const frameMaterials = computed(() => materials.value.filter((item) => item.mate
 /** 换场景里可勾选的图（拆解图或换景图） */
 const swapMaterials = computed(() => (swapSource.value === 'derived' ? derivedMaterials.value : frameMaterials.value))
 const libraryTotalPages = computed(() => Math.max(1, Math.ceil(filteredMaterials.value.length / libraryPageSize.value)))
-const backgroundTotalPages = computed(() => Math.max(1, Math.ceil(swapMaterials.value.length / libraryPageSize.value)))
+const backgroundTotalPages = computed(() => Math.max(1, Math.ceil(swapMaterials.value.length / backgroundPageSize.value)))
 const pagedMaterials = computed(() => {
   const start = (libraryPage.value - 1) * libraryPageSize.value
   return filteredMaterials.value.slice(start, start + libraryPageSize.value)
 })
 const pagedBackgroundMaterials = computed(() => {
-  const start = (backgroundPage.value - 1) * libraryPageSize.value
-  return swapMaterials.value.slice(start, start + libraryPageSize.value)
+  const start = (backgroundPage.value - 1) * backgroundPageSize.value
+  return swapMaterials.value.slice(start, start + backgroundPageSize.value)
 })
 const selectedVisibleCount = computed(() => pagedMaterials.value.filter((item) => selectedMaterialIds.value.includes(item.id)).length)
 const allVisibleSelected = computed(() => pagedMaterials.value.length > 0 && selectedVisibleCount.value === pagedMaterials.value.length)
@@ -904,7 +911,7 @@ watch([filteredMaterials, libraryPageSize], () => {
   }
 })
 
-watch([swapMaterials, libraryPageSize], () => {
+watch([swapMaterials, backgroundPageSize], () => {
   if (backgroundPage.value > backgroundTotalPages.value) {
     backgroundPage.value = backgroundTotalPages.value
   }
@@ -1267,7 +1274,7 @@ onUnmounted(() => {
             <p>{{ copy.noDownloadedVideos }}</p>
           </div>
           <template v-else>
-            <div class="pm-videos">
+            <div ref="parserVideoGrid" class="pm-videos">
               <button
                 v-for="item in pagedDownloadableParserVideos"
                 :key="item.id"
@@ -1294,7 +1301,7 @@ onUnmounted(() => {
               v-model:page-size="parserVideoPageSize"
               :total-pages="parserVideoTotalPages"
               :total="downloadableParserVideos.length"
-              :sizes="[8, 12, 16, 24]"
+              :sizes="parserVideoPageSizes"
               :labels="paginationCopy"
             />
           </template>
@@ -1482,7 +1489,7 @@ onUnmounted(() => {
             <button v-if="swapSource === 'frames'" class="vg-btn vg-btn--primary" type="button" @click="activeTab = 'batch'"><Film :size="15" />{{ copy.batchTab }}</button>
           </div>
           <div v-else class="pm-gallery-wrap">
-            <div class="pm-gallery">
+            <div ref="backgroundGrid" class="pm-gallery">
               <MaterialTile
                 v-for="item in pagedBackgroundMaterials"
                 :key="item.id"
@@ -1504,10 +1511,10 @@ onUnmounted(() => {
             <MaterialPager
               v-if="swapMaterials.length > 24"
               v-model:page="backgroundPage"
-              v-model:page-size="libraryPageSize"
+              v-model:page-size="backgroundPageSize"
               :total-pages="backgroundTotalPages"
               :total="swapMaterials.length"
-              :sizes="[24, 32, 48, 64]"
+              :sizes="backgroundPageSizes"
               :labels="paginationCopy"
             />
           </div>
@@ -1573,7 +1580,7 @@ onUnmounted(() => {
         <p>{{ libraryKind === 'frames' ? uiText.sourceEmpty : swapUi.derivedEmptyHint }}</p>
       </div>
       <div v-else class="pm-gallery-wrap">
-        <div class="pm-gallery">
+        <div ref="libraryGrid" class="pm-gallery">
           <MaterialTile
             v-for="item in pagedMaterials"
             :key="item.id"
@@ -1627,7 +1634,7 @@ onUnmounted(() => {
           v-model:page-size="libraryPageSize"
           :total-pages="libraryTotalPages"
           :total="filteredMaterials.length"
-          :sizes="[24, 32, 48, 64]"
+          :sizes="libraryPageSizes"
           :labels="paginationCopy"
         />
       </div>

@@ -2,6 +2,7 @@
 import { askConfirm, askText, notify } from '@/lib/askUser'
 import SubtitleStudioDialog, { type SubtitleDialogSubmit } from '@/ui/components/subtitle/SubtitleStudioDialog.vue'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { useFullRowPaging } from '@/lib/fullRowPage'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { AlertTriangle, ArrowDownWideNarrow, ArrowUpNarrowWide, Captions, CheckCircle2, CirclePlay, ChevronDown, ChevronLeft, ChevronRight, Clock3, Copy, Download, ExternalLink, FileText, FileVideo, FolderInput, FolderOpen, Hand, Image as ImageIcon, Layers, LayoutGrid, List, LoaderCircle, MoreHorizontal, Pencil, Play, Plus, Search, Sparkles, Trash2, Video, Wand2, X } from 'lucide-vue-next'
@@ -107,11 +108,11 @@ const createRunMode = ref<'auto' | 'manual' | ''>('')
 const statusFilter = ref<'all' | 'draft' | 'running' | 'ready_for_review' | 'completed' | 'failed'>('all')
 const sortOrder = ref<'created_desc' | 'created_asc'>('created_desc')
 const currentPage = ref(1)
-const pageSizeOptions = [10, 20, 50, 100] as const
-const pageSize = ref<(typeof pageSizeOptions)[number]>(10)
 const pageSizeMenuOpen = ref(false)
 const createMenuOpen = ref(false)
 const viewMode = ref<'list' | 'grid'>('list')
+const cardGrid = ref<HTMLElement | null>(null)
+const { pageSize, sizes: pageSizeOptions } = useFullRowPaging({ grid: cardGrid, page: currentPage, base: ref(10), choices: [10, 20, 50, 100], active: () => viewMode.value === 'grid' })
 const runtimeLogs = ref<RuntimeLogItem[]>([])
 const runtimeDialogOpen = ref(false)
 const videoPreviewDialogOpen = ref(false)
@@ -512,11 +513,8 @@ function togglePageSizeMenu() {
   pageSizeMenuOpen.value = !pageSizeMenuOpen.value
 }
 
-function selectPageSize(nextSize: (typeof pageSizeOptions)[number]) {
-  if (pageSize.value !== nextSize) {
-    pageSize.value = nextSize
-    currentPage.value = 1
-  }
+function selectPageSize(nextSize: number) {
+  pageSize.value = nextSize
   pageSizeMenuOpen.value = false
 }
 
@@ -1448,7 +1446,7 @@ onBeforeUnmount(() => {
       </div>
 
       <!-- ---------- Grid ---------- -->
-      <div v-else-if="filteredRows.length && viewMode === 'grid'" class="ctl-cards">
+      <div v-else-if="filteredRows.length && viewMode === 'grid'" ref="cardGrid" class="ctl-cards">
         <article
           v-for="item in pagedRows"
           :key="item.id"

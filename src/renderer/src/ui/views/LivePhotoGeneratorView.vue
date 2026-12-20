@@ -3,6 +3,7 @@ import { ut } from '@/lib/uiText'
 import { askConfirm, notify } from '@/lib/askUser'
 import SubtitleStudioDialog, { type SubtitleDialogSubmit } from '@/ui/components/subtitle/SubtitleStudioDialog.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { useFullRowPaging } from '@/lib/fullRowPage'
 import { useRoute, useRouter } from 'vue-router'
 import { useCloudAuthStore } from '@/stores/cloudAuth'
 import { useI18n } from 'vue-i18n'
@@ -231,11 +232,14 @@ const errorText = ref('')
 const activeTab = ref<'reference' | 'library'>('reference')
 const items = ref<LivePhotoItem[]>([])
 const libraryPage = ref(1)
-const libraryPageSize = ref(24)
+const LIBRARY_PAGE_SIZES = [24, 48, 96]
+const libraryPageBase = ref(LIBRARY_PAGE_SIZES[0]!)
+const libraryGrid = ref<HTMLElement | null>(null)
 const libraryTotal = ref(0)
 const libraryTotalPages = ref(1)
 const libraryStats = ref({ total: 0, running: 0, failed: 0, paused: 0 })
 const libraryViewMode = ref<'grid' | 'list'>('grid')
+const { pageSize: libraryPageSize, sizes: libraryPageSizes } = useFullRowPaging({ grid: libraryGrid, page: libraryPage, base: libraryPageBase, choices: LIBRARY_PAGE_SIZES, active: () => libraryViewMode.value === 'grid' })
 const products = ref<Product[]>([])
 const productImageMaterials = ref<ProductImageMaterialOption[]>([])
 const libraryFilter = ref<'all' | 'failed' | 'running' | 'paused' | 'success_not_exported' | 'success_exported' | 'success_not_subtitled'>('all')
@@ -1020,12 +1024,13 @@ function mergeLivePhotoItems(nextItems: LivePhotoItem[]) {
 async function refreshLibraryItems(force = false) {
   const nowTs = Date.now()
   if (!force && nowTs - lastLibraryRefreshAt < LIBRARY_REFRESH_DEDUP_WINDOW_MS) return
+  const pageSize = libraryPageSize.value
   try {
     lastLibraryRefreshAt = nowTs
     const nextPage = await loadWithTimeout(
       window.api.livePhoto.listSummaries({
         page: libraryPage.value,
-        pageSize: libraryPageSize.value,
+        pageSize,
         filter: libraryFilter.value,
       }) as Promise<{
         items: LivePhotoItem[]
@@ -1038,10 +1043,11 @@ async function refreshLibraryItems(force = false) {
       }>,
       4000,
     )
+    // 等结果时窗口变宽窄了：按新条数的那次会接着回来，这次的不用
+    if (pageSize !== libraryPageSize.value) return
     const normalizedItems = Array.isArray(nextPage?.items) ? nextPage.items : []
     items.value = normalizedItems
     libraryPage.value = Math.max(1, Number(nextPage?.page || 1) || 1)
-    libraryPageSize.value = Math.max(1, Number(nextPage?.pageSize || 24) || 24)
     libraryTotal.value = Math.max(0, Number(nextPage?.total || 0) || 0)
     libraryTotalPages.value = Math.max(1, Number(nextPage?.totalPages || 1) || 1)
     libraryStats.value = {
@@ -1089,13 +1095,7 @@ function goToLibraryPage(nextPage: number) {
   void refreshLibraryItems(true)
 }
 
-function changeLibraryPageSize(size: number) {
-  const next = Math.max(1, Math.min(200, Number(size || 24) || 24))
-  if (next === libraryPageSize.value) return
-  libraryPageSize.value = next
-  libraryPage.value = 1
-  void refreshLibraryItems(true)
-}
+watch(libraryPageSize, () => void refreshLibraryItems(true))
 
 watch(libraryFilter, () => {
   libraryPage.value = 1
@@ -2080,7 +2080,7 @@ watch(
           <button class="vg-btn vg-btn--primary" type="button" @click="activeTab = 'reference'"><ImagePlus :size="15" />{{ uiText.tabReference }}</button>
         </div>
 
-        <div v-else class="lp-items" :class="libraryViewMode === 'list' ? 'lp-items--list' : 'lp-items--grid'">
+        <div v-else ref="libraryGrid" class="lp-items" :class="libraryViewMode === 'list' ? 'lp-items--list' : 'lp-items--grid'">
           <div v-if="libraryViewMode === 'list'" class="lp-list-head" aria-hidden="true">
             <span>{{ t('lpTask.list.task') }}</span><span>{{ t('lpTask.list.progress') }}</span><span>{{ t('lpTask.list.time') }}</span>
           </div>
@@ -2102,9 +2102,9 @@ watch(
             :total="libraryTotal || filteredLibraryItems.length"
             :page="libraryPage"
             :page-size="libraryPageSize"
-            :page-sizes="[24, 48, 96]"
+            :page-sizes="libraryPageSizes"
             @update:page="goToLibraryPage"
-            @update:page-size="changeLibraryPageSize"
+            @update:page-size="libraryPageSize = $event"
           />
         </footer>
       </section>
