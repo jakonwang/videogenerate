@@ -5,6 +5,7 @@ import { Check, ChevronLeft, ChevronRight, FolderOpen, Gem, Images, Info, Loader
 import { ut } from "@/lib/uiText";
 import { openAssetLibraryPicker } from "@/lib/assetLibraryPicker";
 import ProductPhotoPicker from "./ProductPhotoPicker.vue";
+import PhotoZoom from "./PhotoZoom.vue";
 import { photoCheckText } from "./photoCheckText";
 import type { PhotoCheck, PhotoProductRow } from "../../../../../shared/photoPicks";
 import { previewSrc, toPublisherDateTimeInput } from "../../views/TiktokCreativeStudioView.helpers";
@@ -13,7 +14,7 @@ import { PHOTO_EACH_MAX, PHOTO_MAX, PHOTO_PRODUCTS_MAX, photoPostProblem, type P
 
 /** from = 从哪个款带出来的，换账号后据此重新挂商品 */
 type Photo = { key: number; path: string; product: PhotoProduct | null; from?: PhotoProductRow };
-const props = defineProps<{ open: boolean; task: any | null; connections: Array<{ uid: string; name?: string; platform?: string }>; defaultConnection?: string; accountsLoading?: boolean; accountsError?: string }>();
+const props = defineProps<{ open: boolean; task: any | null; connections: Array<{ uid: string; name?: string; platform?: string }>; defaultConnection?: string; blocked?: string[]; accountsLoading?: boolean; accountsError?: string }>();
 const emit = defineEmits<{ (e: "close"): void; (e: "saved", task: any): void; (e: "reload-accounts"): void }>();
 
 const photos = ref<Photo[]>([]);
@@ -28,12 +29,14 @@ const busy = ref(false);
 const error = ref("");
 const dragKey = ref<number | null>(null);
 const photoPickerOpen = ref(false);
+const zoomAt = ref<number | null>(null);
 const notice = ref("");
 let nextKey = 1;
 
 const locked = computed(() => ["published", "queued", "scheduled", "publishing", "result_unknown"].includes(props.task?.state));
 // 图文只能发 TikTok：只去掉别的平台的云手机账号。CreatOK 的都是 TikTok 账号，它自己的 platform 写法不固定，不能拿来判断
 const accounts = computed(() => props.connections.filter((item) => (parseGeelarkAccountUid(item.uid)?.platform ?? "tiktok") === "tiktok"));
+const isBlocked = computed(() => Boolean(props.blocked?.includes(account.value)));
 const onPhone = computed(() => isGeelarkAccount(account.value));
 const productLimit = computed(() => (onPhone.value ? 1 : PHOTO_PRODUCTS_MAX));
 
@@ -61,6 +64,7 @@ watch(() => props.open, (open) => {
   checks.value = new Map();
   loaded = new Set(photos.value.map((item) => item.path));
   photoPickerOpen.value = false;
+  zoomAt.value = null;
   closePicker();
 });
 
@@ -295,7 +299,8 @@ async function save() {
               @dragend="dragKey = null"
             >
               <div class="ppd__frame">
-                <img :src="previewSrc(photo.path, 320)" alt="" draggable="false" />
+                <!-- 已发布的图文整块是禁用的，用按钮就点不开，所以直接点图片 -->
+                <img :src="previewSrc(photo.path, 320)" :alt="ut('k_c5d7f819baf3')" :title="ut('k_c5d7f819baf3')" draggable="false" role="button" tabindex="0" data-testid="photo-post-zoom" @click="zoomAt = index" @keydown.enter="zoomAt = index" />
                 <span class="ppd__no">{{ index === 0 ? ut('k_photo_cover') : index + 1 }}</span>
                 <div v-if="!locked" class="ppd__ops">
                   <button type="button" :disabled="index === 0" :aria-label="ut('k_photo_forward')" :title="ut('k_photo_forward')" @click="move(index, index - 1)"><ChevronLeft :size="14" /></button>
@@ -350,9 +355,10 @@ async function save() {
             <span class="vg-field__label">{{ ut('k_f6afab4f2d29') }}</span>
             <select v-model="account" class="vg-select" data-testid="photo-post-account" @change="changeAccount">
               <option value="" disabled>{{ ut('k_photo_choose_account') }}</option>
-              <option v-for="item in accounts" :key="item.uid" :value="item.uid">{{ item.name || item.uid }}</option>
+              <option v-for="item in accounts" :key="item.uid" :value="item.uid">{{ item.name || item.uid }}{{ blocked?.includes(item.uid) ? ` · ${ut('k_photo_no_permission')}` : '' }}</option>
             </select>
           </label>
+          <p v-if="isBlocked" class="vg-notice vg-notice--warning ppd__repeat" data-testid="photo-post-blocked"><Info :size="14" /><span>{{ ut('k_photo_no_permission_hint') }}</span></p>
           <div v-if="!accounts.length" class="ppd__no-accounts" data-testid="photo-post-no-accounts">
             <span>{{ accountsLoading ? ut('k_photo_accounts_loading') : accountsError ? ut('k_photo_accounts_failed', [accountsError]) : ut('k_photo_accounts_none') }}</span>
             <button type="button" class="vg-btn vg-btn--sm" :disabled="accountsLoading" data-testid="photo-post-reload-accounts" @click="emit('reload-accounts')">{{ ut('k_5982c44c18df') }}</button>
@@ -378,7 +384,7 @@ async function save() {
 
           <label class="vg-field">
             <span class="vg-field__label">{{ ut('k_photo_title') }}</span>
-            <input v-model="title" class="vg-input" maxlength="90" :placeholder="ut('k_photo_title_ph')" data-testid="photo-post-title" />
+            <input v-model="title" class="vg-input" maxlength="90" name="post-title" autocomplete="off" :placeholder="ut('k_photo_title_ph')" data-testid="photo-post-title" />
           </label>
           <label class="vg-field">
             <span class="vg-field__label">{{ ut('k_photo_desc') }}</span>
@@ -408,6 +414,7 @@ async function save() {
         </div>
       </footer>
     </section>
+    <PhotoZoom v-model:index="zoomAt" :photos="photos.map((item, i) => ({ path: item.path, label: i === 0 ? ut('k_photo_cover') : ut('k_photo_images'), note: photoCheckText(checks.get(item.path)) }))" />
     <ProductPhotoPicker :open="photoPickerOpen" :existing="photos.map((item) => item.path)" :room="PHOTO_MAX - photos.length" :task-id="task?.id" @close="photoPickerOpen = false" @pick="addFromProduct" />
   </div>
 </template>
@@ -425,7 +432,7 @@ async function save() {
 .ppd__photo { margin: 0; display: flex; flex-direction: column; gap: var(--km-space-6); min-width: 0; cursor: grab; }
 .ppd__photo.is-dragging { opacity: .45; }
 .ppd__frame { position: relative; aspect-ratio: 9 / 16; overflow: hidden; border: 1px solid var(--km-border); border-radius: var(--km-radius-md); background: var(--km-canvas); }
-.ppd__frame img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.ppd__frame img { cursor: zoom-in; width: 100%; height: 100%; object-fit: contain; display: block; }
 .ppd__no { position: absolute; left: 6px; top: 6px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: var(--km-radius-sm); background: var(--km-panel); color: var(--km-text); font-size: 12px; line-height: 22px; text-align: center; font-variant-numeric: tabular-nums; }
 .ppd__ops { position: absolute; left: 0; right: 0; bottom: 6px; display: flex; justify-content: center; gap: var(--km-space-4); opacity: 0; transition: opacity var(--km-fast); }
 .ppd__frame:hover .ppd__ops, .ppd__frame:focus-within .ppd__ops { opacity: 1; }

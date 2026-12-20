@@ -7,6 +7,7 @@ import { previewSrc } from "../../views/TiktokCreativeStudioView.helpers";
 import { autoPickPhotos, type PhotoCheck, type PhotoProductRow, type PhotoSource, type ProductPhoto } from "../../../../../shared/photoPicks";
 import { photoCheckText } from "./photoCheckText";
 import PhotoShotsDialog from "./PhotoShotsDialog.vue";
+import PhotoZoom from "./PhotoZoom.vue";
 
 const props = defineProps<{ open: boolean; existing: string[]; room: number; taskId?: string }>();
 const emit = defineEmits<{ (e: "close"): void; (e: "pick", product: PhotoProductRow, paths: string[]): void }>();
@@ -23,6 +24,9 @@ const loadingPhotos = ref(false);
 const checking = ref(false);
 const error = ref("");
 const shotsOpen = ref(false);
+/** 正在看大图的那批图。打开时定下来，取消选择时顺序不会变 */
+const zoomList = ref<ProductPhoto[]>([]);
+const zoomAt = ref<number | null>(null);
 let requestId = 0;
 
 const message = (e: unknown) => String((e as Error)?.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, "");
@@ -32,6 +36,7 @@ watch(() => props.open, async (open) => {
   requestId++;
   if (!open) return;
   shotsOpen.value = false;
+  zoomAt.value = null;
   error.value = "";
   picked.value = [];
   loadingRows.value = true;
@@ -100,6 +105,10 @@ function toggle(path: string) {
   if (picked.value.includes(path)) picked.value = picked.value.filter((item) => item !== path);
   else if (picked.value.length < props.room) picked.value = [...picked.value, path];
 }
+function zoom(index: number) {
+  zoomList.value = shownPhotos.value;
+  zoomAt.value = index;
+}
 const suggestion = computed(() => autoPickPhotos(photos.value, checks.value, Math.min(6, props.room)));
 </script>
 
@@ -152,23 +161,29 @@ const suggestion = computed(() => autoPickPhotos(photos.value, checks.value, Mat
               <p>{{ ut('k_photo_make_more') }}</p>
             </div>
             <div v-else class="ppp__grid">
-              <button
-                v-for="photo in shownPhotos"
+              <div
+                v-for="(photo, index) in shownPhotos"
                 :key="photo.path"
-                type="button"
                 class="ppp__photo"
                 :class="{ 'is-on': picked.includes(photo.path) }"
-                :aria-pressed="picked.includes(photo.path)"
                 data-testid="product-photo-item"
-                @click="toggle(photo.path)"
               >
-                <span class="ppp__frame">
-                  <img :src="previewSrc(photo.path, 320)" alt="" loading="lazy" />
-                  <span v-if="picked.includes(photo.path)" class="ppp__no">{{ picked.indexOf(photo.path) + 1 }}</span>
-                </span>
+                <div class="ppp__frame">
+                  <button type="button" class="ppp__zoom" :title="ut('k_c5d7f819baf3')" :aria-label="ut('k_c5d7f819baf3')" data-testid="product-photo-zoom" @click="zoom(index)"><img :src="previewSrc(photo.path, 320)" alt="" loading="lazy" /></button>
+                  <button
+                    type="button"
+                    class="ppp__pick"
+                    :disabled="!picked.includes(photo.path) && picked.length >= room"
+                    :aria-pressed="picked.includes(photo.path)"
+                    :title="picked.includes(photo.path) ? ut('k_f02e9439542f') : ut('k_photo_pick_this')"
+                    :aria-label="picked.includes(photo.path) ? ut('k_f02e9439542f') : ut('k_photo_pick_this')"
+                    data-testid="product-photo-pick"
+                    @click="toggle(photo.path)"
+                  ><span class="ppp__no">{{ picked.includes(photo.path) ? picked.indexOf(photo.path) + 1 : '' }}</span></button>
+                </div>
                 <span class="ppp__src">{{ ut(SOURCE_TEXT[photo.source]) }}</span>
                 <span v-if="noteOf(photo)" class="ppp__note" :title="noteOf(photo)">{{ noteOf(photo) }}</span>
-              </button>
+              </div>
             </div>
           </template>
           <div v-else class="vg-empty ppp__empty">
@@ -187,6 +202,7 @@ const suggestion = computed(() => autoPickPhotos(photos.value, checks.value, Mat
         </div>
       </footer>
     </section>
+    <PhotoZoom v-model:index="zoomAt" :photos="zoomList.map((photo) => ({ path: photo.path, label: ut(SOURCE_TEXT[photo.source]), note: noteOf(photo) }))" :picked="picked" :room="room" @toggle="toggle" />
     <PhotoShotsDialog :open="shotsOpen" :product="current" @close="closeShots" />
   </div>
 </template>
@@ -207,12 +223,18 @@ const suggestion = computed(() => autoPickPhotos(photos.value, checks.value, Mat
 .ppp__bar { flex: none; display: flex; align-items: center; gap: var(--km-space-12); }
 .ppp__checking { display: inline-flex; align-items: center; gap: var(--km-space-6); font-size: 13px; color: var(--km-muted); }
 .ppp__grid { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); align-content: start; gap: var(--km-space-12); }
-.ppp__photo { display: flex; flex-direction: column; align-items: stretch; gap: var(--km-space-4); min-width: 0; padding: 0; border: 0; background: transparent; text-align: left; cursor: pointer; }
+.ppp__photo { display: flex; flex-direction: column; align-items: stretch; gap: var(--km-space-4); min-width: 0; padding: 0; border: 0; background: transparent; text-align: left; }
 .ppp__frame { position: relative; display: block; aspect-ratio: 3 / 4; overflow: hidden; border: 1px solid var(--km-border); border-radius: var(--km-radius-md); background: var(--km-canvas); }
 .ppp__photo:hover .ppp__frame { border-color: var(--km-control); }
 .ppp__photo.is-on .ppp__frame { border-color: var(--km-brand); }
 .ppp__frame img { width: 100%; height: 100%; object-fit: contain; display: block; }
-.ppp__no { position: absolute; right: 6px; top: 6px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: var(--km-radius-sm); background: var(--km-brand); color: var(--km-ink); font-size: 12px; font-weight: 600; line-height: 22px; text-align: center; font-variant-numeric: tabular-nums; }
+.ppp__zoom { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: transparent; cursor: zoom-in; }
+/* 点的范围比看到的方框大一圈，好点中 */
+.ppp__pick { position: absolute; right: 0; top: 0; display: flex; align-items: flex-start; justify-content: flex-end; min-width: 44px; height: 44px; padding: 6px; border: 0; background: transparent; cursor: pointer; }
+.ppp__pick:disabled { cursor: not-allowed; opacity: .5; }
+.ppp__no { box-sizing: border-box; border: 2px solid var(--km-control); min-width: 22px; height: 22px; padding: 0 6px; border-radius: var(--km-radius-sm); background: var(--km-panel); color: var(--km-ink); font-size: 12px; font-weight: 600; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; }
+.ppp__pick:hover:enabled .ppp__no, .ppp__photo.is-on .ppp__no { border-color: var(--km-brand); }
+.ppp__photo.is-on .ppp__no { background: var(--km-brand); }
 .ppp__src, .ppp__note { font-size: 12px; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ppp__src { color: var(--km-muted); }
 .ppp__note { color: var(--km-warning); }

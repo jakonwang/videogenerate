@@ -89,7 +89,7 @@ async function disconnect() {
         </label>
         <label class="vg-field">
           <span class="vg-field__label">API Key</span>
-          <input v-model="apiKey" class="vg-input" type="password" :placeholder="status?.maskedKey ? ut('k_f8bb91d0d8c0', [status.maskedKey]) : ut('k_831b6d467713')" data-testid="geelark-api-key" />
+          <input v-model="apiKey" class="vg-input" type="password" autocomplete="new-password" :placeholder="status?.maskedKey ? ut('k_f8bb91d0d8c0', [status.maskedKey]) : ut('k_831b6d467713')" data-testid="geelark-api-key" />
         </label>
 
         <div class="glc__platforms">
@@ -106,7 +106,7 @@ async function disconnect() {
         <template v-if="showAdvanced">
           <label class="vg-field">
             <span class="vg-field__label">{{ ut('k_f9f8ec9196ff') }}</span>
-            <input v-model="accessToken" class="vg-input" type="password" :placeholder="status?.maskedToken ? ut('k_f8bb91d0d8c0', [status.maskedToken]) : ''" />
+            <input v-model="accessToken" class="vg-input" type="password" autocomplete="new-password" :placeholder="status?.maskedToken ? ut('k_f8bb91d0d8c0', [status.maskedToken]) : ''" />
           </label>
           <label class="vg-field">
             <span class="vg-field__label">{{ ut('k_29f5babee110') }}</span>

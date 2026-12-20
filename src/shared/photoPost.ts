@@ -48,6 +48,28 @@ export function normalizePhotoFields<T extends PhotoPostFields>(task: T): T & { 
   return { ...task, kind: 'photo', photoPaths, photoMode, photoProducts, productId: first?.id, productTitle: first?.title, productLinkTitle: first?.linkTitle }
 }
 
+/** TikTok 没给这个账号开「图文挂商品」的权限 */
+export const isPhotoPermissionError = (error?: { reason?: unknown; message?: unknown } | null) =>
+  /publish_photo_permission_required|PHOTO_SHOPPABLE_PERMISSION/i.test(`${error?.reason || ''} ${error?.message || ''}`)
+
+/**
+ * 这个账号是不是发不了图文：先看它最近一次发图文的真实结果，没发过再看 CreatOK 返回的能力列表。
+ * 只用来提醒，不拦着发：权限随时可能开通，以 TikTok 的结果为准。
+ */
+export function photoLikelyBlocked(
+  connection: { uid: string; capabilities?: unknown },
+  tasks: Array<{ kind?: string; connectionUid?: string; state?: string; error?: { reason?: unknown; message?: unknown } | null; updatedAt?: number }>,
+): boolean {
+  if (isGeelarkAccount(connection.uid)) return false
+  const last = tasks
+    .filter((task) => isPhotoPost(task) && task.connectionUid === connection.uid && (task.state === 'published' || isPhotoPermissionError(task.error)))
+    .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0]
+  if (last) return last.state !== 'published'
+  // 认得出视频能力才说明看懂了这份列表；看不懂就不乱标
+  const names = Array.isArray(connection.capabilities) ? connection.capabilities.filter((item): item is string => typeof item === 'string') : []
+  return names.includes('publish_shoppable_video') && !names.some((name) => /photo/i.test(name) && name !== 'publish_content_photo')
+}
+
 /** 还差什么不能发；空 = 可以发 */
 export function photoPostProblem(task: PhotoPostFields): string {
   const count = task.photoPaths?.length || 0

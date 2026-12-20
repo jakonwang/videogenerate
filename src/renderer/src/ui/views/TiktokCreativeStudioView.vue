@@ -19,7 +19,7 @@ import PublishMatrixDistributeDialog from "../components/publish-matrix/PublishM
 import PublishLocalizeDialog from "../components/publish-matrix/PublishLocalizeDialog.vue";
 import PhotoPostDialog from "../components/publish-matrix/PhotoPostDialog.vue";
 import GeelarkConnectDialog from "../components/publish-matrix/GeelarkConnectDialog.vue";
-import { isPhotoPost, photoPostProblem } from "../../../../shared/photoPost";
+import { isPhotoPermissionError, isPhotoPost, photoLikelyBlocked, photoPostProblem } from "../../../../shared/photoPost";
 import { isGeelarkAccount } from "../../../../shared/geelark";
 import { LOCALIZE_LANGUAGES } from "../../../../shared/localize";
 import { friendlyPublishError } from "../../../../shared/publishMatrix";
@@ -213,6 +213,7 @@ const publisherVideoPreview = ref<any | null>(null);
 // 图文带货：新建 / 修改用同一个窗口
 const photoPostOpen = ref(false);
 const photoPostTask = ref<any | null>(null);
+const photoBlockedAccounts = computed(() => publisherConnections.value.filter((item) => photoLikelyBlocked(item, publisherTasks.value)).map((item) => String(item.uid)));
 const publisherKindFilter = ref<"all" | "video" | "photo">("all");
 function openPhotoPost(item: any | null = null) {
   photoPostTask.value = item;
@@ -3181,7 +3182,7 @@ async function submitPublisher(confirmed = false) {
     );
     if (failedItems.length) {
       const failedError = failedItems[0]?.error;
-      const failureDetails = [
+      const failureDetails = isPhotoPermissionError(failedError) ? `${failedItems[0]?.connectionName || ""} ${failedError.message}`.trim() : [
         failedError?.message,
         failedError?.reason,
         failedError?.stage,
@@ -3657,7 +3658,7 @@ onBeforeUnmount(() => {
                 <span class="vg-switch__track" /><span class="pub-field__name">{{ ut('k_748d7dc7e321') }}</span>
               </label>
               <div v-if="publisherEditorFields.title" class="pub-field__body">
-                <input v-model="publisherTitle" class="vg-input" maxlength="150" :placeholder="ut('k_8a7858b4a63e')" />
+                <input v-model="publisherTitle" class="vg-input" maxlength="150" name="post-title" autocomplete="off" :placeholder="ut('k_8a7858b4a63e')" />
                 <small class="pub-field__count">{{ publisherTitle.length }}/150</small>
               </div>
             </section>
@@ -4582,6 +4583,7 @@ onBeforeUnmount(() => {
           <input
             v-model="publisherKey"
             type="password"
+            autocomplete="new-password"
             :placeholder="ut('k_d4bee76afae5')"
           /><button
             class="publish-save"
@@ -6268,6 +6270,7 @@ onBeforeUnmount(() => {
       :task="photoPostTask"
       :connections="publisherConnections"
       :default-connection="publisherConnection"
+      :blocked="photoBlockedAccounts"
       :accounts-loading="publisherConnectionsLoading"
       :accounts-error="publisherConnectionsError"
       @reload-accounts="reloadPublisherAccounts"

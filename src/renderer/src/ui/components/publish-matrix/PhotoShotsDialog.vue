@@ -5,6 +5,7 @@ import { Camera, Info, LoaderCircle, RotateCcw, SlidersHorizontal, Sparkles, Tra
 import { ut } from "@/lib/uiText";
 import { previewSrc } from "../../views/TiktokCreativeStudioView.helpers";
 import { PHOTO_SHOT_KINDS, type PhotoShot, type PhotoShotKind, type PhotoShotsState, type PhotoShotStyle } from "../../../../../shared/photoShots";
+import PhotoZoom from "./PhotoZoom.vue";
 
 const props = defineProps<{ open: boolean; product: { id: string; name: string } | null }>();
 const emit = defineEmits<{ (e: "close"): void }>();
@@ -46,7 +47,15 @@ async function load() {
     if (id === session) error.value = message(e);
   }
 }
+/** 看大图：按图片记，出图时列表在变也不会跳到别的图 */
+const zoomPath = ref("");
+const zoomPhotos = computed(() => (state.value?.shots || []).flatMap((shot) => (shot.path ? [{ path: shot.path, label: ut(KIND_TEXT[shot.kind]), note: shot.note || (shot.unchecked ? ut("k_photo_shot_unchecked") : "") }] : [])));
+const zoomAt = computed({
+  get: () => { const index = zoomPhotos.value.findIndex((photo) => photo.path === zoomPath.value); return index < 0 ? null : index; },
+  set: (index: number | null) => { zoomPath.value = index === null ? "" : zoomPhotos.value[index]?.path || ""; },
+});
 watch(() => props.open, (open) => {
+  zoomPath.value = "";
   session++;
   window.clearTimeout(timer);
   if (!open) return;
@@ -132,7 +141,7 @@ const remove = (shot: PhotoShot) => act(() => window.api.tiktokPublisher.removeP
         <div v-else class="psd__grid">
           <article v-for="shot in state.shots" :key="shot.id" class="psd__shot" data-testid="photo-shots-item" :data-status="shot.status">
             <div class="psd__frame">
-              <img v-if="shot.path" :src="previewSrc(shot.path, 480)" alt="" loading="lazy" />
+              <button v-if="shot.path" type="button" class="psd__zoom" :title="ut('k_c5d7f819baf3')" :aria-label="ut('k_c5d7f819baf3')" data-testid="photo-shots-zoom" @click="zoomPath = shot.path"><img :src="previewSrc(shot.path, 480)" alt="" loading="lazy" /></button>
               <span v-else-if="isWorking(shot)" class="psd__wait"><LoaderCircle :size="18" class="vg-spin" />{{ ut(shot.status === 'running' ? 'k_photo_shot_running' : 'k_photo_shot_pending') }}</span>
               <span v-else class="psd__wait">{{ ut('k_photo_shot_failed') }}</span>
             </div>
@@ -164,6 +173,7 @@ const remove = (shot: PhotoShot) => act(() => window.api.tiktokPublisher.removeP
         </template>
       </footer>
     </section>
+    <PhotoZoom v-model:index="zoomAt" :photos="zoomPhotos" />
   </div>
 </template>
 
@@ -178,6 +188,7 @@ const remove = (shot: PhotoShot) => act(() => window.api.tiktokPublisher.removeP
 .psd__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--km-space-16) var(--km-space-12); }
 .psd__shot { min-width: 0; display: flex; flex-direction: column; gap: var(--km-space-4); }
 .psd__frame { aspect-ratio: 9 / 16; overflow: hidden; border: 1px solid var(--km-border); border-radius: var(--km-radius-md); background: var(--km-canvas); }
+.psd__zoom { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: transparent; cursor: zoom-in; }
 .psd__frame img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .psd__wait { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--km-space-8); font-size: 13px; color: var(--km-muted); }
 .psd__meta { display: flex; align-items: center; }

@@ -5,7 +5,7 @@ import path from 'node:path'
 import sharp from 'sharp'
 import { configureAppPathRuntime } from '../src/main/lib/paths'
 import { geelarkAccountUid } from '../src/shared/geelark'
-import { normalizePhotoFields, photoPostProblem } from '../src/shared/photoPost'
+import { normalizePhotoFields, photoLikelyBlocked, photoPostProblem } from '../src/shared/photoPost'
 import { expandMatrixItems, friendlyPublishError } from '../src/shared/publishMatrix'
 
 async function main() {
@@ -29,6 +29,14 @@ async function main() {
     assert.match(photoPostProblem({ ...base, connectionUid: geelarkAccountUid('phone-1', 'instagram'), photoProducts: [] }), /TikTok/)
 
     // 去重、对齐、代表商品
+    // 有没有图文权限：先信真实结果，再看能力列表；看不懂的列表不乱标
+    const denied = { kind: 'photo', connectionUid: 'acc', state: 'failed', error: { reason: 'publish_photo_permission_required' }, updatedAt: 1 }
+    assert.equal(photoLikelyBlocked({ uid: 'acc' }, [denied]), true)
+    assert.equal(photoLikelyBlocked({ uid: 'other' }, [denied]), false)
+    assert.equal(photoLikelyBlocked({ uid: 'acc' }, [denied, { kind: 'photo', connectionUid: 'acc', state: 'published', updatedAt: 2 }]), false)
+    assert.equal(photoLikelyBlocked({ uid: 'acc', capabilities: ['publish_shoppable_video'] }, []), true)
+    assert.equal(photoLikelyBlocked({ uid: 'acc', capabilities: ['publish_shoppable_video', 'publish_shoppable_photo'] }, []), false)
+    assert.equal(photoLikelyBlocked({ uid: 'acc', capabilities: ['something_new'] }, []), false)
     const each = normalizePhotoFields({ photoPaths: ['a', 'b', 'c'], photoMode: 'each' as const, photoProducts: [null, products[1]!] })
     assert.deepEqual(each.photoProducts, [null, products[1], null])
     assert.equal(each.productId, '2')

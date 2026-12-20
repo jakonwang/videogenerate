@@ -16,7 +16,7 @@ import type { CreatokPublishTask } from './types'
 import { assertVariantReady, publishMatrixService } from './matrix'
 import { assertLocalizeReady, publishLocalizeService } from './localize'
 import { geelarkPublisher } from './geelark'
-import { isPhotoPost, normalizePhotoFields } from '../../../shared/photoPost'
+import { isPhotoPermissionError, isPhotoPost, normalizePhotoFields } from '../../../shared/photoPost'
 import { photoPicksService } from './photoPicks'
 import { assertPhotoReady, toCreatokPhotoEnvelope, withPreparedPhotos } from './photo'
 import { filterKnownProducts, isGeelarkAccount } from '../../../shared/geelark'
@@ -246,7 +246,9 @@ function errorDetails(error: any, fallback = 'CreatOK publish failed') {
   const metadata = error?.metadata && typeof error.metadata === 'object' ? error.metadata : {}
   const message = String(metadata.message || error?.message || fallback)
   return {
-    message: /product link title contains offensive language/i.test(message)
+    message: isPhotoPermissionError({ reason: metadata.reason, message })
+      ? '这个账号没有开通 TikTok 的「图文挂商品」权限，所以没发出去。图片和商品都没问题，换一个有权限的账号再发就行。'
+      : /product link title contains offensive language/i.test(message)
       ? `商品链接文字被 TikTok 判为含违规词，请在「批量编辑 → 关联商品 → 商品链接文字」里改写后重新提交。（${message}）`
       : message,
     reason: metadata.reason,
