@@ -5,6 +5,11 @@ export const LIVE_PHOTO_AUTO_FLOW_CONCURRENCY = 4
 export const LIVE_PHOTO_AUTO_FLOW_CONCURRENCY_MAX = 8
 
 export const livePhotoAutoFlowQueue = new PQueue({ concurrency: LIVE_PHOTO_AUTO_FLOW_CONCURRENCY })
+/**
+ * 图已经好了、只剩做视频的任务单独一条队：擦图、融合一张要占几分钟，混在一起的话
+ * 挑好图的也得干等。提交和查进度每次只要几秒，各跑各的。
+ */
+export const livePhotoVideoQueue = new PQueue({ concurrency: LIVE_PHOTO_AUTO_FLOW_CONCURRENCY })
 
 /** 后台下发的并发数：不合法就用默认值，限制在 1–8 */
 export function normalizeLivePhotoConcurrency(value: unknown) {
@@ -16,7 +21,7 @@ export function normalizeLivePhotoConcurrency(value: unknown) {
 /** 改并发数立刻生效：调大马上多开，调小等手上的做完 */
 export function setLivePhotoAutoFlowConcurrency(value: unknown) {
   const next = normalizeLivePhotoConcurrency(value)
-  if (livePhotoAutoFlowQueue.concurrency !== next) livePhotoAutoFlowQueue.concurrency = next
+  for (const queue of [livePhotoAutoFlowQueue, livePhotoVideoQueue]) if (queue.concurrency !== next) queue.concurrency = next
   return next
 }
 
@@ -39,7 +44,7 @@ export function clearLivePhotoPendingTimers() {
 export async function drainLivePhotoAutoFlowForTests() {
   clearLivePhotoPendingTimers()
   await Promise.race([
-    livePhotoAutoFlowQueue.onIdle(),
+    Promise.all([livePhotoAutoFlowQueue.onIdle(), livePhotoVideoQueue.onIdle()]),
     new Promise<void>((resolve) => {
       scheduleLivePhotoTimer(resolve, 2_000)
     }),

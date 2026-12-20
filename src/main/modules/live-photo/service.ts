@@ -29,7 +29,7 @@ import { buildLivePhotoRetryGuidance, finalizeGeneratedLivePhotoReplacement } fr
 import { buildReferenceReplacementNegativePrompt } from './replacementPrompts'
 import { resolveLivePhotoReferenceImagePath, buildVideoRequestPreview, ensureLivePhotoStrictImageEditProvider, buildReferenceReplacementImagePromptPreview, syncLivePhotoPromptVersionToPendingItems, resolveLivePhotoImagePreview, resolveLivePhotoVideoPreview, ensureVideoCoverImage } from './previews'
 import { pollLivePhotoVideoTask, runPasteReplacement, pollReferenceReplacementStillTask, submitReferenceReplacementStillTask, LIVE_PHOTO_REFERENCE_STILL_TIMEOUT_MS, buildProductSnapshot, resolveLivePhotoVideoChoice } from './videoPrompts'
-import { livePhotoAutoFlowQueue, scheduleLivePhotoTimer, drainLivePhotoAutoFlowForTests, clearLivePhotoPendingTimers } from './autoFlowQueue'
+import { livePhotoAutoFlowQueue, livePhotoVideoQueue, scheduleLivePhotoTimer, drainLivePhotoAutoFlowForTests, clearLivePhotoPendingTimers } from './autoFlowQueue'
 import { ExternalReferenceImagePreparationState } from './videoPrompts'
 import { submitLivePhotoVideoTask } from './stillTasks'
 import { materializeItem, classifyLivePhotoQualityFailures, restoreCompletedMaterializedItem, canResumeLivePhotoAutoFlow, resolveLivePhotoFailureStage, isLivePhotoImageValidationFailure, shouldForceTerminalLivePhotoFailure, resolveLivePhotoRemoteRetryDelayMs, pickCloneShotMedia, clearMaterializedArtifactsForVideoRetry, clearMaterializedArtifactsForImageRetry, shouldUpgradeFailedItemToTerminal } from './retryMaterialize'
@@ -48,7 +48,10 @@ async function getConfiguredLivePhotoRetryLimit() {
 }
 const LIVE_PHOTO_AUTO_FLOW_REQUEUE_COOLDOWN_MS = 8_000
 const LIVE_PHOTO_REFERENCE_PACKAGING_TIMEOUT_MS = 90 * 1000
-const livePhotoAutoFlowScheduled = new Set<string>()
+type LivePhotoLane = 'image' | 'video'
+/** 在队里或正在跑的任务；rerun = 正在跑时用户又点了（例如刚停下就挑好图），跑完马上再排 */
+type LivePhotoTicket = { lane: LivePhotoLane; started: boolean; rerun?: () => void }
+const livePhotoAutoFlowScheduled = new Map<string, LivePhotoTicket>()
 const livePhotoAutoFlowLastQueuedAt = new Map<string, number>()
 
 class LivePhotoAutoFlowHandledError extends Error {
@@ -820,9 +823,15 @@ async function runLivePhotoItemAutoFlow(
   }
 }
 
-/** 已经到视频 / 打包的任务（多半只是查一下远端进度）排在还要出图的前面，不被一串几分钟的融合卡住 */
-function livePhotoQueuePriority(stage: string | undefined) {
-  return stage === 'video_generation' || stage === 'live_photo_packaging' ? 10 : 0
+/** 图已经好了（挑好了、不用换图、视频已提交、复刻镜头）的走视频队，不等别人擦图、融合 */
+function livePhotoLane(item: LivePhotoItem, stage: string | undefined = item.autoFlowStatus?.currentStage): LivePhotoLane {
+  const imageReady = item.sourceType === 'clone_shot' ||
+    item.replaceMode === 'none' ||
+    Boolean(String(item.videoTaskId || '').trim()) ||
+    stage === 'video_generation' ||
+    stage === 'live_photo_packaging' ||
+    (item.replaceMode === 'paste' && typeof item.pickedStillIndex === 'number')
+  return imageReady ? 'video' : 'image'
 }
 
 /**
@@ -840,29 +849,41 @@ function isInterruptedPasteItem(item: LivePhotoItem) {
 }
 
 function enqueueLivePhotoAutoFlow(
-  itemId: string,
+  item: LivePhotoItem,
   motionTemplate: LivePhotoMotionTemplate | undefined,
   reason: string,
-  options?: { bypassCooldown?: boolean; priority?: number },
+  options?: { bypassCooldown?: boolean; lane?: LivePhotoLane },
 ) {
-  const safeItemId = String(itemId || '').trim()
+  const safeItemId = String(item.id || '').trim()
   if (!safeItemId) return
   const currentTime = now()
   const lastQueuedAt = Number(livePhotoAutoFlowLastQueuedAt.get(safeItemId) ?? 0) || 0
   if (!options?.bypassCooldown && lastQueuedAt > 0 && currentTime - lastQueuedAt < LIVE_PHOTO_AUTO_FLOW_REQUEUE_COOLDOWN_MS) return
-  if (livePhotoAutoFlowScheduled.has(safeItemId)) return
-  livePhotoAutoFlowScheduled.add(safeItemId)
+  const lane = options?.lane ?? livePhotoLane(item)
+  const waiting = livePhotoAutoFlowScheduled.get(safeItemId)
+  if (waiting?.started) {
+    if (options?.bypassCooldown) waiting.rerun = () => enqueueLivePhotoAutoFlow(item, motionTemplate, reason, options)
+    return
+  }
+  // 还排在出图那条队里，现在图好了：换到视频队，原来那张排队号作废
+  if (waiting && !(waiting.lane === 'image' && lane === 'video')) return
+  const ticket: LivePhotoTicket = { lane, started: false }
+  livePhotoAutoFlowScheduled.set(safeItemId, ticket)
   livePhotoAutoFlowLastQueuedAt.set(safeItemId, currentTime)
-  void livePhotoAutoFlowQueue
+  const queue = lane === 'video' ? livePhotoVideoQueue : livePhotoAutoFlowQueue
+  void queue
     .add(async () => {
+      if (livePhotoAutoFlowScheduled.get(safeItemId) !== ticket) return
+      ticket.started = true
       console.log('[live-photo-debug] auto-flow:queue-start', {
         itemId: safeItemId,
         reason,
-        queueSize: livePhotoAutoFlowQueue.size,
-        queuePending: livePhotoAutoFlowQueue.pending,
+        lane,
+        queueSize: queue.size,
+        queuePending: queue.pending,
       })
       await runLivePhotoItemAutoFlow(safeItemId, motionTemplate)
-    }, { priority: options?.priority ?? 0 })
+    })
     .catch(async (error: any) => {
       if (error instanceof LivePhotoAutoFlowHandledError) {
         if (!error.terminal) {
@@ -873,13 +894,15 @@ function enqueueLivePhotoAutoFlow(
             latest,
             latest.workflow?.currentStep || current.currentStage || 'queued',
           )
-          const shouldRetry =
+          // 停下来等用户挑图、确认摆放的不重排：排了也不会往下走，还会占着号，挑完图反而插不了队
+          const shouldRetry = !current.paused && (
             latest.packagingStatus === 'processing' ||
             current.status === 'running' ||
             current.status === 'failed_retryable'
+          )
           if (shouldRetry) {
             scheduleLivePhotoTimer(() => {
-              enqueueLivePhotoAutoFlow(safeItemId, motionTemplate, 'auto_retry', { bypassCooldown: true, priority: livePhotoQueuePriority(currentStage) })
+              enqueueLivePhotoAutoFlow(latest, motionTemplate, 'auto_retry', { bypassCooldown: true, lane: livePhotoLane(latest, currentStage) })
             }, resolveLivePhotoRemoteRetryDelayMs(currentStage))
           }
         }
@@ -950,18 +973,21 @@ function enqueueLivePhotoAutoFlow(
       })
       if (!terminal) {
         scheduleLivePhotoTimer(() => {
-          enqueueLivePhotoAutoFlow(safeItemId, motionTemplate, 'auto_retry', { bypassCooldown: true, priority: livePhotoQueuePriority(currentStage) })
+          enqueueLivePhotoAutoFlow(latest, motionTemplate, 'auto_retry', { bypassCooldown: true, lane: livePhotoLane(latest, currentStage) })
         }, 0)
       }
     })
     .finally(() => {
+      if (livePhotoAutoFlowScheduled.get(safeItemId) !== ticket) return
       livePhotoAutoFlowScheduled.delete(safeItemId)
       console.log('[live-photo-debug] auto-flow:queue-finish', {
         itemId: safeItemId,
         reason,
-        queueSize: livePhotoAutoFlowQueue.size,
-        queuePending: livePhotoAutoFlowQueue.pending,
+        lane,
+        queueSize: queue.size,
+        queuePending: queue.pending,
       })
+      ticket.rerun?.()
     })
 }
 
@@ -1093,7 +1119,7 @@ function startReferenceCompletionBatch(input: {
 }) {
   scheduleLivePhotoTimer(() => {
     input.created.forEach((item) => {
-      enqueueLivePhotoAutoFlow(item.id, input.motionTemplate, 'reference_batch_start')
+      enqueueLivePhotoAutoFlow(item, input.motionTemplate, 'reference_batch_start')
     })
   }, 0)
 }
@@ -1159,7 +1185,7 @@ function startCloneCompletionBatch(input: {
 }) {
   scheduleLivePhotoTimer(() => {
     input.created.forEach((item) => {
-      enqueueLivePhotoAutoFlow(item.id, input.motionTemplate, 'clone_batch_start')
+      enqueueLivePhotoAutoFlow(item, input.motionTemplate, 'clone_batch_start')
     })
   }, 0)
 }
@@ -1355,7 +1381,7 @@ export const livePhotoService = {
     const motionTemplate = input.motionTemplate || 'push_in'
     items.forEach((item) => {
       if (item.sourceType !== 'reference_replace') return
-      enqueueLivePhotoAutoFlow(item.id, motionTemplate, 'start_reference_items')
+      enqueueLivePhotoAutoFlow(item, motionTemplate, 'start_reference_items')
     })
     return { ok: true as const, queued: items.length }
   },
@@ -1373,7 +1399,7 @@ export const livePhotoService = {
     const motionTemplate = input.motionTemplate || 'ambient_sway'
     items.forEach((item) => {
       if (item.sourceType !== 'clone_shot') return
-      enqueueLivePhotoAutoFlow(item.id, motionTemplate, 'start_clone_items')
+      enqueueLivePhotoAutoFlow(item, motionTemplate, 'start_clone_items')
     })
     return { ok: true as const, queued: items.length }
   },
@@ -1861,11 +1887,10 @@ export const livePhotoService = {
     }
     await livePhotoRepo.upsert(processingItem)
     enqueueLivePhotoAutoFlow(
-      processingItem.id,
+      processingItem,
       input.motionTemplate || (processingItem.sourceType === 'reference_replace' ? 'push_in' : 'ambient_sway'),
       'manual_retry',
-      // 挑好图的只剩提交视频，几秒钟的事：插到队首，别排在一串几分钟的融合后面
-      { bypassCooldown: true, priority: input.jumpQueue ? 10 : 0 },
+      { bypassCooldown: true },
     )
     return (await livePhotoRepo.get(processingItem.id)) || processingItem
   },
@@ -1949,7 +1974,7 @@ export const livePhotoService = {
       awaitingStillPick: false,
       updatedAt: now(),
     })
-    return await this.retry({ id: existing.id, motionTemplate: input.motionTemplate, forceImageStage: true, jumpQueue: true })
+    return await this.retry({ id: existing.id, motionTemplate: input.motionTemplate, forceImageStage: true })
   },
 
   /** 几张都不满意：丢掉，重新融合出几张（擦图、抠图、摆放都复用） */
@@ -2043,10 +2068,7 @@ export const livePhotoService = {
     resumable.forEach((item, index) => {
       const delayMs = Math.min(index, 6) * 900
       scheduleLivePhotoTimer(() => {
-        // 挑好图的只剩做视频：排前面
-        enqueueLivePhotoAutoFlow(item.id, undefined, 'startup_resume', {
-          priority: item.replaceMode === 'paste' && typeof item.pickedStillIndex === 'number' ? 10 : 0,
-        })
+        enqueueLivePhotoAutoFlow(item, undefined, 'startup_resume')
       }, delayMs)
     })
     return {
@@ -2091,7 +2113,7 @@ export const livePhotoService = {
     })
     if (next.packagingStatus !== 'completed') {
       enqueueLivePhotoAutoFlow(
-        next.id,
+        next,
         input.motionTemplate || (next.sourceType === 'reference_replace' ? 'push_in' : 'ambient_sway'),
         'manual_resume',
         { bypassCooldown: true },
@@ -2144,7 +2166,7 @@ export const livePhotoService = {
       updatedAt: now(),
     })
     enqueueLivePhotoAutoFlow(
-      next.id,
+      next,
       input.motionTemplate || (next.sourceType === 'reference_replace' ? 'push_in' : 'ambient_sway'),
       'manual_continue_with_video',
       { bypassCooldown: true },

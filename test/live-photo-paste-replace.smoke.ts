@@ -69,6 +69,8 @@ async function main() {
 
   const generateBodies: any[] = []
   let videoPosts = 0
+  /** 有值时出图接口一直不回：模拟前面的任务正在擦图、融合 */
+  let imageHold: Promise<void> | null = null
   const originalFetch = globalThis.fetch
   const fakePng = await sharp({ create: { width: 600, height: 800, channels: 3, background: { r: 190, g: 140, b: 120 } } }).png().toBuffer()
   const fakeSquare = await sharp({ create: { width: 512, height: 512, channels: 3, background: { r: 190, g: 140, b: 120 } } }).png().toBuffer()
@@ -80,6 +82,7 @@ async function main() {
     if (url === 'https://grsaiapi.com/v1/api/generate') {
       const body = JSON.parse(String(init?.body || '{}'))
       generateBodies.push(body)
+      await imageHold
       return new Response(JSON.stringify({ id: `task-${generateBodies.length}`, status: 'running' }), { status: 200 })
     }
     if (url.startsWith('https://grsaiapi.com/v1/api/result?id=')) {
@@ -257,6 +260,38 @@ async function main() {
       assert.equal(paste.shouldReposeSmallProduct('ring'), true)
       assert.equal(paste.shouldReposeSmallProduct('necklace'), false)
       assert.equal(paste.shouldReposeSmallProduct('bracelet'), false)
+    }
+
+    // 5c) 排队：别的任务正在融合、后面还排着，挑好图的也马上去做视频
+    {
+      const { setLivePhotoAutoFlowConcurrency } = await import('../src/main/modules/live-photo/autoFlowQueue')
+      setLivePhotoAutoFlowConcurrency(1)
+      const make = async () => (await livePhotoService.createFromReference({ referenceImagePath: refImage, productId: product.id, motionTemplate: 'push_in', videoModelId: 'gaorui:veo_3_1-fl', videoZoomPercent: 0 } as any)) as any
+      const awaitPick = (id: string, label: string) => waitFor(label, async () => {
+        const item: any = await livePhotoService.get(id)
+        if (item?.packagingStatus === 'failed') throw new Error(`failed: ${item.error}`)
+        return item?.awaitingStillPick ? item : null
+      })
+      const ready = await make()
+      await awaitPick(ready.id, 'queue: first still')
+      let release = () => undefined as void
+      imageHold = new Promise((resolve) => { release = resolve })
+      const callsBefore = generateBodies.length
+      const busy = await make()
+      await waitFor('queue: fusion busy', async () => (generateBodies.length > callsBefore ? true : null))
+      const behind = await make()
+      // 停下等挑图的任务不能自己又排回队尾（以前 1 秒后会），不然挑完图也插不了队
+      await new Promise((resolve) => setTimeout(resolve, 1500))
+      const videosBefore = videoPosts
+      await livePhotoService.pickStill({ id: ready.id, index: 0 })
+      await waitFor('queue: video does not wait for the fusions', async () => ((await livePhotoService.get(ready.id)) as any)?.packagingStatus === 'completed' ? true : null)
+      assert.equal(videoPosts, videosBefore + 1, 'one video for one pick')
+      assert.equal(generateBodies.length, callsBefore + 1, 'the other tasks are still on their first image')
+      release()
+      imageHold = null
+      await awaitPick(busy.id, 'queue: busy one goes on')
+      await awaitPick(behind.id, 'queue: the one behind goes on')
+      setLivePhotoAutoFlowConcurrency(4)
     }
 
     // 6) 没登录（不能抠图）：新任务回到原来的方式

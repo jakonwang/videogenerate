@@ -84,7 +84,8 @@ export function pasteReplaceSteps(item: LivePhotoItem): Array<{ label: string; s
   const done = [
     Boolean(item.erasedScenePath),
     Boolean(item.productCutoutPath),
-    Boolean(item.placement && (item.placementMode !== 'confirm' || item.placement.confirmedAt)),
+    // 耳环、戒指不用确认摆放：图已经融合出来了，这步就算过了
+    Boolean(item.placement && (item.placementMode !== 'confirm' || item.placement.confirmedAt)) || Boolean(item.stillCandidates?.length) || Boolean(item.generatedStillPath),
     Boolean(item.stillCandidates?.length) || Boolean(item.generatedStillPath),
     typeof item.pickedStillIndex === 'number' || Boolean(item.generatedStillPath),
     Boolean(item.motionVideoPath) || item.packagingStatus === 'completed',
