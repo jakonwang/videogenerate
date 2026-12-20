@@ -147,7 +147,7 @@ export async function generateAiMotionVideoFromStill(input: {
  */
 export function resolveLivePhotoVideoChoice(
   credentials: ModelCredentials,
-  input: { videoModelId?: string; videoDurationSec?: number; videoResolution?: string; videoZoomPercent?: number },
+  input: { videoModelId?: string; videoDurationSec?: number; videoResolution?: string; videoZoomPercent?: number; videoCloseUp?: boolean },
 ) {
   const requested = String(input.videoModelId || '').trim()
   const spec = requested
@@ -162,6 +162,8 @@ export function resolveLivePhotoVideoChoice(
     videoDurationSec: spec && Number.isFinite(duration) && duration > 0 ? Math.round(duration) : undefined,
     videoResolution: spec && spec.resolutions.includes(resolution) ? resolution : undefined,
     videoZoomPercent: spec?.lastFrame ? normalizeLivePhotoZoomPercent(input.videoZoomPercent) : undefined,
+    // 拉近首饰默认开，只记「不拉近」
+    videoCloseUp: input.videoCloseUp === false ? (false as const) : undefined,
   }
 }
 

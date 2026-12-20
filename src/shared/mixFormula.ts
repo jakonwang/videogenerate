@@ -5,7 +5,7 @@
  */
 import type { ClipRole } from './mixPool'
 
-export type MixAngle = 'problem_solution' | 'result_first' | 'unboxing' | 'comparison' | 'gift' | 'three_reasons' | 'custom'
+export type MixAngle = 'problem_solution' | 'result_first' | 'unboxing' | 'comparison' | 'gift' | 'three_reasons' | 'jewelry_cuts' | 'custom'
 
 export type FormulaBeat = {
   role: ClipRole
@@ -24,6 +24,9 @@ export type MixFormula = {
   angle: MixAngle
   description: string
   beats: FormulaBeat[]
+  /** No voiceover: music + an optional one-line caption; the cut is sized to `targetSec` instead of speech. */
+  silent?: boolean
+  targetSec?: { min: number; max: number }
   source: 'builtin' | 'reference' | 'custom'
   referenceVideoPath?: string
   /** Lines lifted from the reference video, used as style examples for the script writer. */
@@ -104,6 +107,12 @@ export type MixJobInput = {
   useInsights?: boolean
   /** Ledger id of a winning video: make variations that keep its formula, hook shot and hook idea. */
   winnerOf?: string
+  /** Music files; each video takes one at random. A template's own music wins. */
+  musicPaths?: string[]
+  /** 0-1, default 0.6. */
+  musicVolume?: number
+  /** One short line on screen (price / name) for silent formulas; empty = no text. */
+  caption?: string
 }
 
 export type MixDraftShot = {
@@ -160,6 +169,27 @@ const beat = (role: ClipRole, min: number, max: number, extra: Partial<FormulaBe
 
 /** Proven TikTok Shop selling angles. Durations target a 15-25s video. */
 export const BUILTIN_FORMULAS: MixFormula[] = [
+  {
+    // From the seller's best GMV Max jewelry videos: worn on the ear first, close-ups, ordinary backgrounds,
+    // a cut every 1.5-2 s, music only, no effects. Made for many short Live Photo clips of one product.
+    id: 'builtin:jewelry_cuts',
+    name: '首饰爆款剪法',
+    angle: 'jewelry_cuts',
+    description: '戴在耳上开头，近景、普通背景，每 1.5～2 秒切一次，配音乐，不加口播和特效。',
+    source: 'builtin',
+    silent: true,
+    targetSec: { min: 9.5, max: 12 },
+    beats: [
+      beat('wear', 1.5, 2, { altRoles: ['hook', 'detail'] }),
+      beat('detail', 1.4, 1.9, { altRoles: ['wear', 'demo'] }),
+      beat('demo', 1.5, 2, { altRoles: ['unboxing', 'detail', 'wear'] }),
+      beat('wear', 1.5, 2, { altRoles: ['demo', 'detail'] }),
+      beat('unboxing', 1.5, 2, { optional: true, altRoles: ['demo', 'detail', 'wear'] }),
+      beat('wear', 1.5, 2, { altRoles: ['detail', 'demo'] }),
+    ],
+    createdAt: now,
+    updatedAt: now,
+  },
   {
     id: 'builtin:problem_solution',
     name: '痛点 → 解决',

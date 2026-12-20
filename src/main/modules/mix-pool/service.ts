@@ -118,8 +118,36 @@ async function collectLinkedSources(product: Product): Promise<{ sources: PoolSo
   return { sources: out, scan }
 }
 
+/**
+ * Live Photo videos: the「不像原款」mark lives on the Live Photo item (set from either page), so read it fresh
+ * and attach the still each video was made from for side-by-side comparison.
+ */
+async function withLivePhotoState(sources: PoolSource[]): Promise<PoolSource[]> {
+  if (!sources.some((s) => s.kind === 'live_photo')) return sources
+  let byId = new Map<string, { mixExcluded?: boolean; generatedStillPath?: string }>()
+  try {
+    const { livePhotoRepo } = await import('../live-photo/repo')
+    byId = new Map((await livePhotoRepo.list()).map((item) => [item.id, item]))
+  } catch {
+    return sources
+  }
+  return sources.map((s) => {
+    if (s.kind !== 'live_photo') return s
+    const item = s.ref ? byId.get(s.ref) : undefined
+    const still = String(item?.generatedStillPath || '').trim()
+    return { ...s, mismatch: Boolean(item?.mixExcluded), refImagePath: still && existsSync(still) ? still : undefined }
+  })
+}
+
+/** Shots that may go into an edit: not switched off, and not from a video marked「不像原款」. */
+export function usablePoolClips(sources: PoolSource[], clips: PoolClip[]) {
+  const off = new Set(sources.filter((s) => s.mismatch).map((s) => s.id))
+  return clips.filter((c) => !c.disabled && !off.has(c.sourceId))
+}
+
 function buildOverview(productId: string, sources: PoolSource[], clips: PoolClip[]): MixPoolOverview {
-  const usable = clips.filter((c) => !c.disabled)
+  const usable = usablePoolClips(sources, clips)
+  const liveSources = sources.filter((s) => s.kind === 'live_photo')
   const byRole = CLIP_ROLES.map((role) => {
     const list = usable.filter((c) => effectiveClipRole(c) === role)
     return {
@@ -143,6 +171,7 @@ function buildOverview(productId: string, sources: PoolSource[], clips: PoolClip
       byRole,
       missingRoles: tagged.length ? CORE_CLIP_ROLES.filter((r) => !byRole.find((x) => x.role === r)?.count) : [],
       mismatchCount: usable.filter((c) => c.tags?.matchesProduct === false && !c.roleOverride).length,
+      livePhoto: liveSources.length ? { sources: liveSources.length, mismatched: liveSources.filter((s) => s.mismatch).length } : undefined,
     },
   }
 }
@@ -238,7 +267,20 @@ export const mixPoolService = {
   async overview(productId: string): Promise<MixPoolOverview> {
     await ensureStuckReset()
     const { sources, clips } = await mixPoolRepo.listByProduct(productId)
-    return buildOverview(productId, sources, clips)
+    return buildOverview(productId, await withLivePhotoState(sources), clips)
+  },
+
+  /**
+   * 「不像原款」: the Live Photo video's jewelry changed shape, so keep it out of every edit (or let it back in).
+   * Stored on the Live Photo item; the pool reads it on every overview.
+   */
+  async setLivePhotoMismatch(itemId: string, mismatch: boolean) {
+    const { livePhotoRepo } = await import('../live-photo/repo')
+    const item = await livePhotoRepo.get(String(itemId || ''))
+    if (!item) throw new Error('找不到这条图生视频')
+    const next = { ...item, mixExcluded: mismatch ? true : undefined }
+    await livePhotoRepo.upsert(next)
+    return { id: item.id, mixExcluded: Boolean(next.mixExcluded) }
   },
 
   isRunning(productId: string) {

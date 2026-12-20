@@ -44,6 +44,13 @@ export type PoolSource = {
   height?: number
   status: PoolSourceStatus
   error?: string
+  /**
+   * live_photo only: the seller marked this video「不像原款」(the jewelry changed shape), so none of its shots
+   * go into edits. Read from the Live Photo item on every overview, so both pages stay in step.
+   */
+  mismatch?: boolean
+  /** live_photo only: the still the video was made from, shown next to the shots for comparison. */
+  refImagePath?: string
   clipCount: number
   createdAt: number
   updatedAt: number
@@ -127,6 +134,8 @@ export type MixPoolOverview = {
     missingRoles: ClipRole[]
     /** Shots the AI judged to show a different product (excluded from edits). */
     mismatchCount: number
+    /** Live Photo videos in the pool, and how many the seller marked「不像原款」. */
+    livePhoto?: { sources: number; mismatched: number }
   }
 }
 

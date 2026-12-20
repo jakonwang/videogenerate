@@ -286,6 +286,12 @@ export type LivePhotoItem = {
    * 0 = 只传首帧。用了同款模板时尾帧是模板结尾帧换上商品，换失败再按这个放大。
    */
   videoZoomPercent?: number
+  /** 出视频前把画面拉近到首饰（见 videoCloseUp.ts）：不填 = 自动，false = 不拉近 */
+  videoCloseUp?: boolean
+  /** 最近一次提交视频时拉近了几倍（没拉近就没有），界面上显示用 */
+  videoCloseUpZoom?: number
+  /** 「不像原款」：首饰在视频里变了款，不拿去混剪（批量混剪素材池两边同步） */
+  mixExcluded?: boolean
   /** 已经做好的尾帧，重试时直接复用 */
   videoLastFramePath?: string
   promptVersionId?: string
@@ -349,6 +355,7 @@ export type CreateReferenceLivePhotoInput = {
   videoDurationSec?: number
   videoResolution?: string
   videoZoomPercent?: number
+  videoCloseUp?: boolean
   /** 商品摆放：auto = 和原商品一样大，直接生成；confirm = 擦完、抠完图先停下来让用户调整 */
   placementMode?: LivePhotoPlacementMode
   /** 抠图用的商品图（单只、白底最好）；不填用商品主图 */
@@ -365,6 +372,7 @@ export type CreateCloneShotLivePhotosInput = {
   videoDurationSec?: number
   videoResolution?: string
   videoZoomPercent?: number
+  videoCloseUp?: boolean
 }
 
 export type ExportLivePhotoItemsInput = {
@@ -385,6 +393,7 @@ export type RetryLivePhotoItemInput = {
   videoDurationSec?: number
   videoResolution?: string
   videoZoomPercent?: number
+  videoCloseUp?: boolean
 }
 
 export type ExportLivePhotoItemsResult = {

@@ -255,6 +255,25 @@ export const GENTLE_LIVE_PHOTO_VIDEO_PROMPT = [
 ].join('\n')
 export const GENTLE_LIVE_PHOTO_VIDEO_PROMPT_ID = 'live-photo-video-gentle-push-in'
 
+/**
+ * 真人实拍感：按 GMV MAX 出单视频的共性写的（首饰戴着 / 手拿着，镜头不动，只有一个慢动作）。
+ * 不写「闪光」「宝石切面」这类词：没有钻的款式会被画成满钻。搭配 MiniMax H3、尾帧放大选 0。
+ * 首饰要占画面宽 12% 以上：同一段提示词，远景图实测 5 条全部变款，裁近后保住。
+ */
+export const REAL_LIFE_LIVE_PHOTO_VIDEO_PROMPT = [
+  'Real phone video of the exact jewelry in this photo, filmed by an ordinary person in one single continuous take. The phone is locked in place: the framing, the distance and the background stay exactly as in the photo from start to finish.',
+  '',
+  'There is only one small movement, and it fills the whole clip: one single slow glide in one direction, as smooth as silk, at the same gentle speed from the first second to the last, without any pause, repeat or sudden change:',
+  '- Jewelry worn by a person: her head turns only a few degrees, so the jewelry is seen from a slightly different angle and always stays in full view. Her ear stays at the same place in the picture, her body stays still, and her hair keeps the same length and style. A hand that is already near the ear stays in its place, relaxed and still.',
+  '- Jewelry held in fingers, in a box or on a tray: the hand tilts it only a few degrees. The hand stays at the same place in the picture and at the same distance, calm and steady, and every piece stays where it is.',
+  '- Jewelry lying on a surface: it stays still while the soft light moves slowly across it.',
+  '',
+  'The jewelry is the sharpest part of the picture and looks real to the touch: crisp edges and clean contrast between its bright and dark sides. As the angle changes, the light on it shifts naturally and delicately.',
+  '',
+  'Most important: the jewelry is the same real object as in the photo, and its surface is copied exactly as it is. Every line, twist, cut-out, groove, pattern, stone and edge stays where it is in the photo, with nothing added, filled in, smoothed away or made richer. It keeps exactly the same design, shape, size, color, number of pieces and the way it is worn in every moment. Same person, same place, same light, same colors, real skin texture, clear and sharp throughout.',
+].join('\n')
+export const REAL_LIFE_LIVE_PHOTO_VIDEO_PROMPT_ID = 'live-photo-video-real-life'
+
 /** 「近乎静止」是内置完整版；换成别的提示词时，反向提示词不能再禁止推近和微动 */
 export const isStillLivePhotoVideoPrompt = (prompt: string) => prompt.replace(/\r\n/g, '\n').trim() === DEFAULT_LIVE_PHOTO_VIDEO_PROMPT
 
@@ -309,12 +328,15 @@ function ensureDefaultPromptVersions() {
     existing.push(seeded)
   }
   // 固定 id：只补一次，用户改过也不会再盖回来
-  if (!existing.some((version) => version.id === GENTLE_LIVE_PHOTO_VIDEO_PROMPT_ID)) {
+  const builtIns = [
+    { id: GENTLE_LIVE_PHOTO_VIDEO_PROMPT_ID, name: '轻微推近（短版）', prompt: GENTLE_LIVE_PHOTO_VIDEO_PROMPT },
+    { id: REAL_LIFE_LIVE_PHOTO_VIDEO_PROMPT_ID, name: '首饰真人实拍感（只用近景图，MiniMax H3，尾帧放大 0）', prompt: REAL_LIFE_LIVE_PHOTO_VIDEO_PROMPT },
+  ]
+  for (const item of builtIns) {
+    if (existing.some((version) => version.id === item.id)) continue
     const seeded = normalizePromptVersion({
-      id: GENTLE_LIVE_PHOTO_VIDEO_PROMPT_ID,
-      name: '轻微推近（短版）',
+      ...item,
       version: Math.max(0, ...existing.filter((version) => version.kind === 'video').map((version) => version.version)) + 1,
-      prompt: GENTLE_LIVE_PHOTO_VIDEO_PROMPT,
       promptHash: '',
       active: false,
       createdAt: timestamp,

@@ -1,5 +1,6 @@
 import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
+import { existsSync } from 'node:fs'
 import { mkdir } from 'node:fs/promises'
 import { productsRepo } from '../products/repo'
 import { templatesRepo } from '../templates/repo'
@@ -9,7 +10,7 @@ import { dedupeRepo } from '../dedupe/repo'
 import { taskQueue } from '../tasks/queue'
 import { cloneService } from '../clone/service'
 import { buildTemplateFinishing, type SegmentPlan, type VideoPlan } from '../random/engine'
-import { mixPoolService } from '../mix-pool/service'
+import { mixPoolService, usablePoolClips } from '../mix-pool/service'
 import { effectiveModel, resolveVisionTarget } from '../mix-pool/tagger'
 import type { Product } from '../products/types'
 import {
@@ -118,6 +119,9 @@ function normalizeInput(raw: MixJobInput): MixJobInput {
     outDir: String(raw.outDir || '').trim(),
     keepOriginalAudio: Boolean(raw.keepOriginalAudio),
     allowAiClips: raw.allowAiClips !== false,
+    musicPaths: Array.isArray(raw.musicPaths) ? raw.musicPaths.map((p) => String(p || '').trim()).filter((p) => p && existsSync(p)).slice(0, 50) : [],
+    musicVolume: Math.max(0, Math.min(1, Number(raw.musicVolume ?? 0.6))),
+    caption: String(raw.caption || '').replace(/\s+/g, ' ').trim().slice(0, 60),
   }
 }
 
@@ -130,12 +134,13 @@ async function loadProduct(productId: string): Promise<Product> {
 async function loadFormulas(ids: string[]): Promise<MixFormula[]> {
   const all = await formulaRepo.list()
   const picked = ids.length ? ids.map((id) => all.find((f) => f.id === id)).filter((f): f is MixFormula => Boolean(f)) : []
-  return picked.length ? picked : all.filter((f) => f.source === 'builtin')
+  // Nothing picked: the voiced builtins (the silent jewelry cut is chosen on purpose, from Live Photo or by hand).
+  return picked.length ? picked : all.filter((f) => f.source === 'builtin' && !f.silent)
 }
 
 async function loadPool(productId: string): Promise<PlannerPool> {
   const overview = await mixPoolService.overview(productId)
-  const clips = overview.clips.filter((c) => !c.disabled && effectiveClipRole(c))
+  const clips = usablePoolClips(overview.sources, overview.clips).filter((c) => effectiveClipRole(c))
   if (clips.length < 3) throw new Error('素材池里已识别的镜头少于 3 个，请先到「混剪素材池」同步素材并完成切镜识别')
   return { clips, sourceById: new Map(overview.sources.map((s) => [s.id, s])) }
 }
@@ -168,27 +173,32 @@ export const mixStudioService = {
     const drafts: MixDraft[] = []
     for (let i = 0; i < seq.length; i++) {
       const formula = seq[i]!
-      const planned = planDraftShots({ pool, formula, usage, allowAi: input.allowAiClips, bias })
+      // The silent jewelry cut is built from Live Photo clips, which are AI shots by nature.
+      const planned = planDraftShots({ pool, formula, usage, allowAi: input.allowAiClips || Boolean(formula.silent), bias })
       if (!planned) {
         warnings.push(`第 ${i + 1} 条：素材不足，无法按「${formula.name}」拼出视频`)
         continue
       }
       commitUsage(usage, planned.shots)
-      drafts.push(newDraft(formula, planned.shots, planned.warnings))
+      const draft = newDraft(formula, planned.shots, planned.warnings)
+      if (formula.silent) draft.title = input.caption ?? ''
+      drafts.push(draft)
     }
     if (!drafts.length) throw new Error('素材池镜头不足，没有生成任何方案')
+    const isSilent = (d: MixDraft) => Boolean(formulaById.get(d.formulaId)?.silent)
+    const voiced = drafts.filter((d) => !isSilent(d))
 
     let scriptModel: string | undefined
     let winnerRefs = 0
-    if (input.mode === 'ai') {
+    if (input.mode === 'ai' && voiced.length) {
       const target = resolveVisionTarget(await cloneService.getModelCredentials().catch(() => null))
       if (!target) throw new Error('AI 混剪需要先在设置里配置对话模型（GRS.AI 或 AI666），或改用自动混剪')
       scriptModel = target.model
-      const styles = winner?.hookStyle ? drafts.map(() => winner.hookStyle!) : pickHookStyles(drafts.length, useLearned ? learned!.hookStyle : null)
+      const styles = winner?.hookStyle ? voiced.map(() => winner.hookStyle!) : pickHookStyles(voiced.length, useLearned ? learned!.hookStyle : null)
       const winners = useLearned ? await mixLedger.winners(input.productId, 3) : []
       winnerRefs = winners.length
-      for (let i = 0; i < drafts.length; i += SCRIPT_BATCH) {
-        const batch = drafts.slice(i, i + SCRIPT_BATCH)
+      for (let i = 0; i < voiced.length; i += SCRIPT_BATCH) {
+        const batch = voiced.slice(i, i + SCRIPT_BATCH)
         try {
           const scripts = await writeScriptsWithAi({
             target,
@@ -213,7 +223,7 @@ export const mixStudioService = {
       // Report the model that actually answered (a maintenance fallback may have taken over).
       scriptModel = effectiveModel(target)
     }
-    drafts.forEach((d, i) => {
+    voiced.forEach((d, i) => {
       if (d.voiceover) return
       const s = scriptFromPools({ product, index: i, hookLines: input.hookLines, bodyLines: input.bodyLines, ctaLines: input.ctaLines, language: input.language })
       if (s) Object.assign(d, { title: s.title, voiceover: s.voiceover, hookStyle: s.hookStyle, scriptSource: 'pool' as const })
@@ -221,6 +231,15 @@ export const mixStudioService = {
 
     // Size every cut to its voiceover (or keep the formula length when silent).
     for (const d of drafts) {
+      const formula = formulaById.get(d.formulaId)
+      if (formula?.silent) {
+        // Music only: size the cut to the formula's length, stretching shots inside their clips.
+        const target = formula.targetSec ? rand(formula.targetSec.min, formula.targetSec.max) : totalOf(d.shots)
+        const fitted = fitDraftToDuration({ shots: d.shots, targetSec: target, pool, usage, allowAi: true })
+        d.shots = fitted.shots
+        d.totalDurationSec = totalOf(d.shots)
+        continue
+      }
       if (!d.voiceover) {
         d.warnings.push('没有配音文案，只会输出画面 + 标题')
         continue
@@ -333,6 +352,7 @@ export const mixStudioService = {
         })
       }
 
+      const music = input.musicPaths?.length ? input.musicPaths[Math.floor(Math.random() * input.musicPaths.length)]! : null
       const finishing = template
         ? buildTemplateFinishing(template, segments)
         : {
@@ -352,6 +372,8 @@ export const mixStudioService = {
       const title = String(d.title || '').trim()
       const plan: VideoPlan = {
         ...finishing,
+        // The template's own music wins; otherwise one of the picked files.
+        bgm: finishing.bgm ?? (music ? { filePath: music, volume: input.musicVolume ?? 0.6 } : null),
         totalDurationSec: Number(segments.reduce((a, s) => a + s.durationSec, 0).toFixed(3)),
         segments,
         fitToVoice: true,

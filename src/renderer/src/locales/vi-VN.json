@@ -2735,6 +2735,10 @@
         "outDir": "Hãy chọn thư mục xuất"
       },
       "builtin": {
+        "jewelry_cuts": {
+          "name": "Cắt nhanh trang sức",
+          "desc": "Mở đầu bằng cảnh đeo trên tai, cận cảnh, nền bình thường, 1,5-2 giây cắt một lần, chỉ có nhạc, không lồng tiếng, không hiệu ứng."
+        },
         "problem_solution": {
           "name": "Vấn đề → giải pháp",
           "desc": "Chạm đúng nỗi đau, sản phẩm xuất hiện giải quyết, demo + chi tiết chứng minh, cuối cùng chốt đơn."

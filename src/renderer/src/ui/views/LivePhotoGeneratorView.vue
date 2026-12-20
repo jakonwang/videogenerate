@@ -47,6 +47,7 @@ import {
   Play,
   RefreshCcw,
   ScanLine,
+  Scissors,
   Settings,
   ShieldCheck,
   Sparkles,
@@ -137,13 +138,20 @@ const selectedVideoModelId = ref('')
 const selectedVideoDurationSec = ref(0)
 const selectedVideoResolution = ref('')
 const selectedVideoZoomPercent = ref<number>(20)
+/** 出视频前把画面拉近到首饰：默认开 */
+const selectedVideoCloseUp = ref(true)
+/** 当前启用的视频提示词是不是「首饰真人实拍感」：是就提示推荐的模型和尾帧 */
+const realLifeVideoPromptActive = ref(false)
+const realLifeSettingsHint = computed(() =>
+  realLifeVideoPromptActive.value && Boolean(selectedVideoModel.value) && (!/minimax-h3/.test(selectedVideoModel.value?.id ?? '') || (selectedVideoModel.value?.lastFrame && selectedVideoZoomPercent.value !== 0)),
+)
 const selectedVideoModel = computed(() => videoModels.value.find((item) => item.id === selectedVideoModelId.value))
 
 function saveVideoChoice() {
   try {
     localStorage.setItem(
       VIDEO_MODEL_STORAGE_KEY,
-      JSON.stringify({ id: selectedVideoModelId.value, duration: selectedVideoDurationSec.value, resolution: selectedVideoResolution.value, zoom: selectedVideoZoomPercent.value }),
+      JSON.stringify({ id: selectedVideoModelId.value, duration: selectedVideoDurationSec.value, resolution: selectedVideoResolution.value, zoom: selectedVideoZoomPercent.value, closeUp: selectedVideoCloseUp.value }),
     )
   } catch {
     // 本机记不住上次的选择也不影响生成
@@ -161,6 +169,7 @@ async function loadVideoModels() {
     selectedVideoDurationSec.value = pick && sameModel && pick.durations.includes(Number(saved.duration)) ? Number(saved.duration) : pick?.defaultDuration ?? 0
     selectedVideoResolution.value = pick && sameModel && pick.resolutions.includes(String(saved.resolution)) ? String(saved.resolution) : pick?.defaultResolution ?? ''
     selectedVideoZoomPercent.value = (videoZoomOptions as readonly number[]).includes(Number(saved.zoom)) ? Number(saved.zoom) : 20
+    selectedVideoCloseUp.value = saved.closeUp !== false
   } catch {
     videoModels.value = []
   }
@@ -204,6 +213,20 @@ const videoResolutionValue = computed({
   },
 })
 
+function setVideoCloseUp(value: boolean) {
+  selectedVideoCloseUp.value = value
+  saveVideoChoice()
+}
+
+async function loadActiveVideoPrompt() {
+  try {
+    const versions = (await window.api.livePhoto.listPromptVersions('video')) as LivePhotoPromptVersion[]
+    realLifeVideoPromptActive.value = Array.isArray(versions) && versions.some((item) => item.active && item.id === 'live-photo-video-real-life')
+  } catch {
+    realLifeVideoPromptActive.value = false
+  }
+}
+
 function setVideoZoomPercent(value: number) {
   selectedVideoZoomPercent.value = value
   saveVideoChoice()
@@ -224,6 +247,8 @@ function videoChoicePayload() {
     videoDurationSec: selectedVideoDurationSec.value || undefined,
     videoResolution: selectedVideoResolution.value || undefined,
     videoZoomPercent: selectedVideoModel.value.lastFrame ? selectedVideoZoomPercent.value : undefined,
+    // 只记「不拉近」，默认自动
+    videoCloseUp: selectedVideoCloseUp.value ? undefined : false,
   }
 }
 const exporting = ref(false)
@@ -421,6 +446,13 @@ const selectedMaterialOptions = computed(() =>
 
 const filteredLibraryItems = computed(() => items.value)
 const selectedLibraryItems = computed(() => filteredLibraryItems.value.filter((item) => selectedLibraryIds.value.includes(item.id)))
+/** 批量混剪只在电脑端（网页版没有素材池） */
+const mixAvailable = typeof (window as any).api?.mixPool?.setLivePhotoMismatch === 'function'
+const itemProductId = (item: LivePhotoItem) => String(item.productId || item.productSnapshot?.id || '').trim()
+const canMixItem = (item: LivePhotoItem) => mixAvailable && Boolean(livePhotoDisplayVideoPath(item)) && Boolean(itemProductId(item))
+/** 勾选里能拿去混剪的：有成片、挂了商品、没标「不像原款」 */
+const mixableSelectedItems = computed(() => selectedLibraryItems.value.filter((item) => canMixItem(item) && !item.mixExcluded))
+const mixMovingBusy = ref(false)
 const subtitleEligibleSelectedItems = computed(() => selectedLibraryItems.value.filter((item) => Boolean(livePhotoDisplayVideoPath(item))))
 const subtitleEligibleSelectedCount = computed(() => subtitleEligibleSelectedItems.value.length)
 const subtitleRevertEligibleSelectedCount = computed(() =>
@@ -752,6 +784,38 @@ function cardCaps(item: LivePhotoItem): LivePhotoCardCaps {
     canRetryImage: canRetryImageOnce(item),
     canContinueVideo: canContinueWithVideo(item),
     subtitleBusy: subtitleDialogBusy.value,
+    canMix: canMixItem(item),
+  }
+}
+
+/** 「不像原款」：不拿去混剪，素材池里也会停用；再点一次恢复 */
+async function toggleMixExcluded(item: LivePhotoItem) {
+  try {
+    const res = await window.api.mixPool.setLivePhotoMismatch({ itemId: item.id, mismatch: !item.mixExcluded })
+    items.value = items.value.map((entry) => (entry.id === item.id ? { ...entry, mixExcluded: res.mixExcluded || undefined } : entry))
+    notice.value = res.mixExcluded ? ut('k_56935a36bbd3') : ut('k_1899f5515c34')
+  } catch (error: any) {
+    errorText.value = error?.message ?? String(error)
+  }
+}
+
+/** 勾选的成片拿去批量混剪：按商品同步进素材池（后台切镜识别），跳到混剪工作台并选好「首饰爆款剪法」 */
+async function sendSelectedToMix() {
+  const byProduct = new Map<string, number>()
+  for (const item of mixableSelectedItems.value) byProduct.set(itemProductId(item), (byProduct.get(itemProductId(item)) ?? 0) + 1)
+  if (!byProduct.size) return
+  mixMovingBusy.value = true
+  try {
+    for (const productId of byProduct.keys()) {
+      await window.api.mixPool.syncLinked(productId)
+      await window.api.mixPool.process(productId)
+    }
+    const products = [...byProduct.keys()]
+    await router.push({ path: '/production/mix', query: { productId: products[0], products: products.join(','), formula: 'builtin:jewelry_cuts', from: 'livePhoto' } })
+  } catch (error: any) {
+    errorText.value = error?.message ?? String(error)
+  } finally {
+    mixMovingBusy.value = false
   }
 }
 
@@ -778,6 +842,7 @@ function onTaskAction(item: LivePhotoItem, action: LivePhotoCardAction) {
     case 'revertSubtitle': return void revertSubtitleFromItem(item)
     case 'reveal': return void showPath(livePhotoDisplayVideoPath(item))
     case 'metadata': return void openPath(item.packagingMetadataBridgePath)
+    case 'mixExclude': return void toggleMixExcluded(item)
     case 'delete': return void removeItem(item.id)
   }
 }
@@ -961,6 +1026,7 @@ async function activatePromptVersion() {
     await window.api.livePhoto.activatePromptVersion({ id: selectedPromptVersionId.value, kind: promptKind.value })
     await loadPromptManagement()
     await refreshLibraryItems(true)
+    void loadActiveVideoPrompt()
     notice.value = t('autoUi.k_975c2f826062')
   } catch (error: any) {
     errorText.value = error?.message ?? String(error)
@@ -1680,6 +1746,7 @@ onMounted(async () => {
   await loadAll()
   await loadLivePhotoSettings()
   void loadVideoModels()
+  void loadActiveVideoPrompt()
   window.addEventListener('focus', refreshLibraryItemsWithWarmup)
   // 刚登录时后台设置是异步下发的，回到窗口时再取一次模型清单
   window.addEventListener('focus', reloadVideoModelsIfEmpty)
@@ -1960,6 +2027,18 @@ watch(
               </div>
             </div>
 
+            <div v-if="!styleReference" class="lp-field" data-testid="live-photo-video-close-up">
+              <div class="lp-field__label">
+                <span>{{ ut('k_e60d620a0cb3') }}</span>
+                <small>{{ selectedVideoCloseUp ? ut('k_c37917fe15be') : ut('k_79f0c809b124') }}</small>
+              </div>
+              <div class="lp-seg" role="group" :aria-label="ut('k_e60d620a0cb3')">
+                <button type="button" :class="{ 'is-on': selectedVideoCloseUp }" @click="setVideoCloseUp(true)">{{ ut('k_4afad877551a') }}</button>
+                <button type="button" :class="{ 'is-on': !selectedVideoCloseUp }" @click="setVideoCloseUp(false)">{{ ut('k_97debfac7cf4') }}</button>
+              </div>
+              <small v-if="realLifeSettingsHint" class="lp-field__hint">{{ ut('k_0f71270d956e') }}</small>
+            </div>
+
             <footer class="lp-card__foot">
               <span class="lp-safe"><ShieldCheck :size="14" />{{ !styleReference && !swapProduct ? ut('k_6841df2aeebc') : uiText.referenceSafe }}</span>
               <button class="vg-btn vg-btn--primary vg-btn--lg" data-testid="live-photo-create-reference" type="button" :disabled="creatingReference || (styleReference ? !styleProductIds.length : !referenceImagePaths.length || !selectedProductId || !selectedProductReadyForLivePhoto)" @click="createReferenceItem">
@@ -2066,6 +2145,9 @@ watch(
             </button>
             <button class="vg-btn vg-btn--sm vg-btn--danger" type="button" @click="openBatchDelete">
               <Trash2 :size="13" />{{ t('livePhoto.workspace.batchDelete') }} ({{ selectedLibraryIds.length }})
+            </button>
+            <button v-if="mixableSelectedItems.length" class="vg-btn vg-btn--sm" data-testid="live-photo-send-to-mix" type="button" :disabled="mixMovingBusy" :title="ut('k_ec7210bb20bc')" @click="sendSelectedToMix">
+              <LoaderCircle v-if="mixMovingBusy" :size="13" class="vg-spin" /><Scissors v-else :size="13" />{{ ut('k_3a75a646d904', [mixableSelectedItems.length]) }}
             </button>
             <button class="vg-btn vg-btn--sm vg-btn--primary" data-testid="live-photo-export-selected" type="button" :disabled="exporting" @click="exportSelected">
               <Package :size="13" />{{ exporting ? t('livePhoto.actions.exporting') : `${uiText.exportSelectedPrefix} (${selectedLibraryIds.length})` }}

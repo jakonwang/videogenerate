@@ -1569,19 +1569,19 @@ const api = {
     updatePromptVersion: (payload: { id: string; name: string; prompt: string; kind?: 'image' | 'video' }) => ipcRenderer.invoke('plugin:livePhoto:updatePromptVersion', payload),
     activatePromptVersion: (payload: { id: string; kind?: 'image' | 'video' }) => ipcRenderer.invoke('plugin:livePhoto:activatePromptVersion', payload),
     rollbackPromptVersion: (payload: { id: string; kind?: 'image' | 'video' }) => ipcRenderer.invoke('plugin:livePhoto:rollbackPromptVersion', payload),
-    enqueueReference: (payload: { referenceImagePath?: string; referenceImagePaths?: string[]; productId: string; motionTemplate?: 'push_in' | 'push_out' | 'ambient_sway'; videoModelId?: string; videoDurationSec?: number; videoResolution?: string; videoZoomPercent?: number; placementMode?: 'auto' | 'confirm'; cutoutSourcePath?: string; swapProduct?: boolean }) =>
+    enqueueReference: (payload: { referenceImagePath?: string; referenceImagePaths?: string[]; productId: string; motionTemplate?: 'push_in' | 'push_out' | 'ambient_sway'; videoModelId?: string; videoDurationSec?: number; videoResolution?: string; videoZoomPercent?: number; videoCloseUp?: boolean; placementMode?: 'auto' | 'confirm'; cutoutSourcePath?: string; swapProduct?: boolean }) =>
       ipcRenderer.invoke('plugin:livePhoto:enqueueReference', payload),
     startReference: (payload: { ids: string[]; motionTemplate?: 'push_in' | 'push_out' | 'ambient_sway' }) =>
       ipcRenderer.invoke('plugin:livePhoto:startReference', payload),
-    enqueueClone: (payload: { cloneProjectId: string; shotIds: string[]; motionTemplate?: 'push_in' | 'push_out' | 'ambient_sway'; videoModelId?: string; videoDurationSec?: number; videoResolution?: string; videoZoomPercent?: number }) =>
+    enqueueClone: (payload: { cloneProjectId: string; shotIds: string[]; motionTemplate?: 'push_in' | 'push_out' | 'ambient_sway'; videoModelId?: string; videoDurationSec?: number; videoResolution?: string; videoZoomPercent?: number; videoCloseUp?: boolean }) =>
       ipcRenderer.invoke('plugin:livePhoto:enqueueClone', payload),
     startClone: (payload: { ids: string[]; motionTemplate?: 'push_in' | 'push_out' | 'ambient_sway' }) =>
       ipcRenderer.invoke('plugin:livePhoto:startClone', payload),
-    createFromReference: (payload: { referenceImagePath?: string; referenceImagePaths?: string[]; productId: string; motionTemplate?: 'push_in' | 'push_out' | 'ambient_sway'; videoModelId?: string; videoDurationSec?: number; videoResolution?: string; videoZoomPercent?: number; placementMode?: 'auto' | 'confirm'; cutoutSourcePath?: string; swapProduct?: boolean }) =>
+    createFromReference: (payload: { referenceImagePath?: string; referenceImagePaths?: string[]; productId: string; motionTemplate?: 'push_in' | 'push_out' | 'ambient_sway'; videoModelId?: string; videoDurationSec?: number; videoResolution?: string; videoZoomPercent?: number; videoCloseUp?: boolean; placementMode?: 'auto' | 'confirm'; cutoutSourcePath?: string; swapProduct?: boolean }) =>
       ipcRenderer.invoke('plugin:livePhoto:createFromReference', payload),
-    createFromStyleReference: (payload: { styleReferenceId: string; productIds: string[]; videoModelId?: string; videoDurationSec?: number; videoResolution?: string; videoZoomPercent?: number }) =>
+    createFromStyleReference: (payload: { styleReferenceId: string; productIds: string[]; videoModelId?: string; videoDurationSec?: number; videoResolution?: string; videoZoomPercent?: number; videoCloseUp?: boolean }) =>
       ipcRenderer.invoke('plugin:livePhoto:createFromStyleReference', payload),
-    createFromCloneShots: (payload: { cloneProjectId: string; shotIds: string[]; motionTemplate?: 'push_in' | 'push_out' | 'ambient_sway'; videoModelId?: string; videoDurationSec?: number; videoResolution?: string; videoZoomPercent?: number }) =>
+    createFromCloneShots: (payload: { cloneProjectId: string; shotIds: string[]; motionTemplate?: 'push_in' | 'push_out' | 'ambient_sway'; videoModelId?: string; videoDurationSec?: number; videoResolution?: string; videoZoomPercent?: number; videoCloseUp?: boolean }) =>
       ipcRenderer.invoke('plugin:livePhoto:createFromCloneShots', payload),
     applySubtitleVideoToItem: (payload: { id: string; subtitleVideoPath: string; subtitleCoverImagePath?: string }) =>
       ipcRenderer.invoke('plugin:livePhoto:applySubtitleVideoToItem', payload),
@@ -1658,6 +1658,7 @@ const api = {
       videoDurationSec?: number
       videoResolution?: string
       videoZoomPercent?: number
+      videoCloseUp?: boolean
     }) =>
       ipcRenderer.invoke('plugin:livePhoto:retry', payload),
     exportItems: (payload: {
@@ -1860,6 +1861,9 @@ const api = {
       ipcRenderer.invoke('mixPool:updateClip', payload) as Promise<import('../shared/mixPool').PoolClip | null>,
     setSourceOrigin: (payload: { sourceId: string; origin: import('../shared/mixPool').ClipOrigin }) => ipcRenderer.invoke('mixPool:setSourceOrigin', payload),
     removeSource: (sourceId: string) => ipcRenderer.invoke('mixPool:removeSource', sourceId) as Promise<{ ok: boolean }>,
+    /** 图生视频「不像原款」：不拿去混剪（素材池和图生视频两边同步） */
+    setLivePhotoMismatch: (payload: { itemId: string; mismatch: boolean }) =>
+      ipcRenderer.invoke('mixPool:setLivePhotoMismatch', payload) as Promise<{ id: string; mixExcluded: boolean }>,
     onProgress: (callback: (p: import('../shared/mixPool').MixPoolProgress) => void) => {
       const handler = (_event: unknown, p: import('../shared/mixPool').MixPoolProgress) => callback(p)
       ipcRenderer.on('mixPool:progress', handler)

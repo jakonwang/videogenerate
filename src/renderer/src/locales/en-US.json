@@ -3966,6 +3966,10 @@
         "outDir": "Choose an output folder"
       },
       "builtin": {
+        "jewelry_cuts": {
+          "name": "Jewelry quick cuts",
+          "desc": "Opens on the ear, close-ups on ordinary backgrounds, a cut every 1.5-2 s, music only, no voiceover or effects. Made for many Live Photo clips of one item."
+        },
         "problem_solution": {
           "name": "Problem → solution",
           "desc": "Hit the pain point, let the product solve it, prove it with a demo and details, then close."

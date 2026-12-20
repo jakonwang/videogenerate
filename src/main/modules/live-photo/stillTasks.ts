@@ -1,3 +1,4 @@
+import { prepareLivePhotoVideoFirstFrame } from './videoCloseUp'
 import { getLivePhotoVisualMissingChecks, livePhotoDeps, livePhotoRoot, ensureDir } from './locateCache'
 import type { LivePhotoItem, LivePhotoProductSnapshot, LivePhotoMotionTemplate } from './types'
 import { cloneRepo } from '../clone/repo'
@@ -170,6 +171,13 @@ export async function submitLivePhotoVideoTask(input: {
   template: LivePhotoMotionTemplate
 }) {
   const credentials = await cloneRepo.getCredentials()
+  // 首饰太小会被视频模型画走样：先把首帧拉近到首饰（同款模板有自己的结尾帧和运镜，不裁）
+  if (!input.item.styleReference?.id) {
+    const closeUp = await prepareLivePhotoVideoFirstFrame({ item: input.item, product: input.product, stillPath: input.stillPath })
+    // 记在任务上，调用方保存任务时一起存下，界面显示「已拉近 x 倍」
+    input.item.videoCloseUpZoom = closeUp.zoom
+    input = { ...input, stillPath: closeUp.path }
+  }
   if (livePhotoDeps.generateShotVideoByProviderChain !== generateShotVideoByProviderChain) {
     const outputPath = await generateAiMotionVideoFromStill({
       item: input.item,

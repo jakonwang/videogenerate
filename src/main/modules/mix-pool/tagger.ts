@@ -377,22 +377,24 @@ const SEGMENT_ROLE_HINT: Record<string, ClipRole> = {
 /** No-model fallback: role from the product segment the footage was filed under, quality from resolution. */
 export function heuristicTags(clip: PoolClip, source: PoolSource | undefined): ClipTags {
   const hinted = source?.kind === 'product_asset' ? SEGMENT_ROLE_HINT[String(source.ref || '').toLowerCase()] : undefined
-  const role: ClipRole = hinted ?? 'broll'
+  // A Live Photo video is the product on a model (worn / in hand), a close shot made to sell it.
+  const livePhoto = source?.kind === 'live_photo'
+  const role: ClipRole = hinted ?? (livePhoto ? 'wear' : 'broll')
   const shortSide = Math.min(Number(source?.width || 0), Number(source?.height || 0))
   const quality = shortSide >= 1080 ? 70 : shortSide >= 720 ? 60 : shortSide > 0 ? 45 : 50
   return {
     role,
-    secondaryRoles: [],
+    secondaryRoles: livePhoto ? ['detail', 'demo'] : [],
     description: '',
     hasProduct: true,
     hasHand: false,
     hasFace: false,
     hasText: false,
     looksAi: clip.origin === 'ai',
-    shotScale: 'medium',
+    shotScale: livePhoto ? 'close' : 'medium',
     motion: 'slow',
     quality,
-    hookScore: role === 'hook' ? 50 : 25,
+    hookScore: role === 'hook' ? 50 : livePhoto ? 40 : 25,
     issues: ['未经 AI 识别'],
   }
 }

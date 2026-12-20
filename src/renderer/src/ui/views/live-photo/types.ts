@@ -4,6 +4,7 @@ export type LivePhotoItem = {
   sourceType: 'reference_replace' | 'clone_shot'
   sourceProjectTitle?: string
   sourceShotLabel?: string
+  productId?: string
   productSnapshot?: {
     id: string
     name: string
@@ -68,6 +69,10 @@ export type LivePhotoItem = {
   videoTaskId?: string
   videoTaskProvider?: string
   videoTaskModel?: string
+  /** 提交视频时拉近了几倍（没拉近就没有） */
+  videoCloseUpZoom?: number
+  /** 「不像原款」：不拿去混剪 */
+  mixExcluded?: boolean
   videoTaskBaseUrl?: string
   videoTaskEndpointStyle?: string
   subtitleOverlay?: {

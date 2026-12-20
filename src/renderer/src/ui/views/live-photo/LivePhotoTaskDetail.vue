@@ -226,6 +226,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
                 <span v-else class="lpd__muted">—</span>
               </dd>
             </div>
+            <div v-if="item.videoCloseUpZoom" class="lpd__kv-row"><dt>{{ ut('k_e60d620a0cb3') }}</dt><dd>{{ ut('k_dc7a2f110efb', [item.videoCloseUpZoom]) }}</dd></div>
             <div class="lpd__kv-row"><dt>{{ t('lpTask.detail.retries') }}</dt><dd class="vg-num">{{ p.retryCount }} / {{ p.retryLimit }}</dd></div>
             <div class="lpd__kv-row"><dt>{{ t('lpTask.detail.promptVersion') }}</dt><dd>{{ item.promptVersion ? `V${item.promptVersion}` : '—' }}</dd></div>
             <div class="lpd__kv-row"><dt>{{ t('lpTask.detail.quality') }}</dt><dd>{{ quality }}</dd></div>

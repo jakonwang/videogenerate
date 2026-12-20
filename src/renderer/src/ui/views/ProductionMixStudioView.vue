@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { askConfirm } from '@/lib/askUser'
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { ut } from '@/lib/uiText'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import {
@@ -13,6 +14,7 @@ import {
   FolderOpen,
   Layers,
   Loader,
+  Music,
   Repeat,
   Rocket,
   Sparkles,
@@ -34,6 +36,17 @@ import {
 } from '../../../../shared/mixFormula'
 
 type Product = { id: string; name: string }
+
+/** 首饰爆款剪法（无口播）的音乐和字幕，下次打开还在 */
+const SILENT_STORAGE_KEY = 'mixStudio.silentFinish'
+function readSilentFinish(): { musicPaths: string[]; caption: string } {
+  try {
+    const raw = JSON.parse(localStorage.getItem(SILENT_STORAGE_KEY) || '{}')
+    return { musicPaths: Array.isArray(raw.musicPaths) ? raw.musicPaths.map(String).slice(0, 50) : [], caption: String(raw.caption || '') }
+  } catch {
+    return { musicPaths: [], caption: '' }
+  }
+}
 type Template = { id: string; name: string }
 
 const route = useRoute()
@@ -78,7 +91,9 @@ const STARTER_LINES: Record<'vi-VN' | 'zh-CN' | 'en-US', { hooks: string[]; bodi
 const products = ref<Product[]>([])
 const templates = ref<Template[]>([])
 const formulas = ref<MixFormula[]>([])
-const pool = ref<MixPoolOverview | null>(null)
+const pool = ref<(MixPoolOverview & { running?: boolean }) | null>(null)
+/** 从图生视频带过来的几个款（按款分开混剪） */
+const batchProductIds = ref<string[]>([])
 const drafts = ref<MixDraft[]>([])
 const previewWarnings = ref<string[]>([])
 const scriptModel = ref('')
@@ -105,12 +120,20 @@ const form = reactive({
   hookText: '',
   bodyText: '',
   ctaText: '',
+  musicPaths: readSilentFinish().musicPaths,
+  caption: readSilentFinish().caption,
 })
 
 const voices = computed(() => MIX_VOICES[form.language])
 const poolStats = computed(() => pool.value?.stats)
 const poolReady = computed(() => (poolStats.value?.taggedCount ?? 0) >= 3)
 const selectedFormulas = computed(() => formulas.value.filter((f) => form.formulaIds.includes(f.id)))
+/** 选了无口播的首饰剪法：显示音乐 / 字幕；选了配口播的公式：显示语言 / 音色和文案 */
+const anySilent = computed(() => selectedFormulas.value.some((f) => f.silent))
+const anyVoiced = computed(() => !selectedFormulas.value.length || selectedFormulas.value.some((f) => !f.silent) || Boolean(winner.value))
+const isSilentDraft = (d: MixDraft) => Boolean(formulas.value.find((f) => f.id === d.formulaId)?.silent)
+const batchProducts = computed(() => batchProductIds.value.map((id) => products.value.find((p) => p.id === id)).filter((p): p is Product => Boolean(p)))
+const musicNames = computed(() => form.musicPaths.map((p) => p.split(/[\\/]/).pop() || p))
 const totalShots = computed(() => drafts.value.reduce((a, d) => a + d.shots.length, 0))
 
 function fileUrl(filePath: string) {
@@ -162,7 +185,14 @@ function buildInput(): MixJobInput {
     hookLines: lines(form.hookText),
     bodyLines: lines(form.bodyText),
     ctaLines: lines(form.ctaText),
+    musicPaths: anySilent.value ? [...form.musicPaths] : undefined,
+    caption: anySilent.value ? form.caption.trim() : undefined,
   }
+}
+
+async function pickMusic() {
+  const picked = (await window.api.pickFiles({ title: ut('k_1e8c135e1070'), multiple: true, filters: [{ name: 'Audio', extensions: ['mp3', 'm4a', 'aac', 'wav', 'ogg', 'flac'] }] })) as string[] | null
+  if (Array.isArray(picked) && picked.length) form.musicPaths = [...new Set([...form.musicPaths, ...picked])].slice(0, 50)
 }
 
 async function loadPool() {
@@ -172,7 +202,10 @@ async function loadPool() {
 async function loadFormulas() {
   formulas.value = await window.api.mixStudio.listFormulas()
   form.formulaIds = form.formulaIds.filter((id) => formulas.value.some((f) => f.id === id))
-  if (!form.formulaIds.length) form.formulaIds = formulas.value.filter((f) => f.source === 'builtin').slice(0, 3).map((f) => f.id)
+  // 从图生视频过来会指定「首饰爆款剪法」；平时默认三个配口播的内置公式
+  const wanted = String(route.query.formula || '')
+  if (!form.formulaIds.length && wanted && formulas.value.some((f) => f.id === wanted)) form.formulaIds = [wanted]
+  if (!form.formulaIds.length) form.formulaIds = formulas.value.filter((f) => f.source === 'builtin' && !f.silent).slice(0, 3).map((f) => f.id)
 }
 
 async function extractFromReference() {
@@ -266,6 +299,14 @@ watch(
   },
 )
 watch(
+  () => [form.musicPaths, form.caption] as const,
+  () => localStorage.setItem(SILENT_STORAGE_KEY, JSON.stringify({ musicPaths: form.musicPaths, caption: form.caption })),
+  { deep: true },
+)
+// 素材池在后台切镜识别（比如刚从图生视频带过来），做完自动刷新
+let offPoolProgress: (() => void) | null = null
+onBeforeUnmount(() => offPoolProgress?.())
+watch(
   () => form.productId,
   async (id) => {
     drafts.value = []
@@ -275,6 +316,10 @@ watch(
 )
 
 onMounted(async () => {
+  offPoolProgress = window.api.mixPool.onProgress((p) => {
+    if (p.productId === form.productId && p.phase === 'done') void loadPool()
+  })
+  batchProductIds.value = String(route.query.products || '').split(',').map((x) => x.trim()).filter(Boolean)
   fillStarterLines(form.language)
   const [p, tpl] = await Promise.all([window.api.products.list(), window.api.templates.list(), loadFormulas()])
   products.value = (p as Product[]) ?? []
@@ -326,7 +371,12 @@ onMounted(async () => {
       <div class="vg-card__head">
         <span class="vg-card__title"><Clapperboard :size="16" /> {{ t('production.mix.step1') }}</span>
       </div>
-      <div class="mix__modes">
+      <div v-if="batchProducts.length > 1" class="vg-notice vg-notice--info mix__notice" data-testid="mix-batch-products">
+        <Layers :size="16" />
+        <span>{{ ut('k_86d212f8cb2a') }}</span>
+        <button v-for="p in batchProducts" :key="p.id" class="vg-btn vg-btn--sm" :class="{ 'vg-btn--soft': p.id === form.productId }" type="button" @click="form.productId = p.id">{{ p.name }}</button>
+      </div>
+      <div v-if="anyVoiced" class="mix__modes">
         <button class="mix-mode" :class="{ 'is-active': form.mode === 'ai' }" type="button" @click="form.mode = 'ai'">
           <span class="mix-mode__icon"><Bot :size="18" /></span>
           <span><strong>{{ t('production.mix.mode.ai') }}</strong><small>{{ t('production.mix.mode.aiDesc') }}</small></span>
@@ -347,33 +397,53 @@ onMounted(async () => {
           </select>
           <span v-if="poolStats" class="vg-field__hint">
             {{ t('production.mix.poolLine', { clips: poolStats.clipCount, tagged: poolStats.taggedCount, real: poolStats.realCount, ai: poolStats.aiCount }) }}
+            <template v-if="poolStats.livePhoto"> · {{ poolStats.livePhoto.mismatched ? ut('k_cc71acea0c4a', [poolStats.livePhoto.sources - poolStats.livePhoto.mismatched, poolStats.livePhoto.mismatched]) : ut('k_dcbd670b2a0a', [poolStats.livePhoto.sources]) }}</template>
           </span>
         </div>
         <div class="vg-field">
           <label for="mx-count">{{ t('production.create.quantity') }}</label>
           <input id="mx-count" v-model.number="form.count" class="vg-input" type="number" min="1" max="50" />
         </div>
-        <div class="vg-field">
+        <template v-if="anySilent">
+          <div class="vg-field" data-testid="mix-music">
+            <label>{{ ut('k_afb3c40c3929') }}</label>
+            <div class="vg-row mix__music">
+              <button class="vg-btn" type="button" @click="pickMusic"><Music :size="15" />{{ form.musicPaths.length ? ut('k_0fad25479e7b', [form.musicPaths.length]) : ut('k_eac38f8783a5') }}</button>
+              <button v-if="form.musicPaths.length" class="vg-icon-btn vg-icon-btn--sm" type="button" :title="ut('k_c5d35a2c463b')" :aria-label="ut('k_c5d35a2c463b')" @click="form.musicPaths = []"><X :size="14" /></button>
+            </div>
+            <span class="vg-field__hint vg-ellipsis" :title="musicNames.join('\n')">{{ form.musicPaths.length ? musicNames.join('、') : form.templateId ? ut('k_84fe40225956') : ut('k_8ab8ed635684') }}</span>
+          </div>
+          <div class="vg-field" data-testid="mix-caption">
+            <label for="mx-caption">{{ ut('k_aaa5f2e9f006') }}</label>
+            <input id="mx-caption" v-model="form.caption" class="vg-input" maxlength="60" :placeholder="ut('k_25905bd88c75')" />
+            <span class="vg-field__hint">{{ ut('k_5b7a16a0d80b') }}</span>
+          </div>
+        </template>
+        <div v-if="anyVoiced" class="vg-field">
           <label for="mx-lang">{{ t('production.mix.language') }}</label>
           <select id="mx-lang" v-model="form.language" class="vg-select">
             <option v-for="l in LANGUAGES" :key="l" :value="l">{{ t(`production.mix.languages.${l}`) }}</option>
           </select>
         </div>
-        <div class="vg-field">
+        <div v-if="anyVoiced" class="vg-field">
           <label for="mx-voice">{{ t('production.mix.voice') }}</label>
           <select id="mx-voice" v-model="form.voice" class="vg-select">
             <option v-for="v in voices" :key="v.id" :value="v.id">{{ v.label }}</option>
           </select>
         </div>
       </div>
-      <div v-if="!poolReady" class="vg-notice vg-notice--warning mix__notice">
+      <div v-if="pool?.running" class="vg-notice vg-notice--info mix__notice" data-testid="mix-pool-running">
+        <Loader :size="16" class="vg-spin" />
+        <span>{{ ut('k_ca82c95afabf') }}</span>
+      </div>
+      <div v-else-if="!poolReady" class="vg-notice vg-notice--warning mix__notice">
         <AlertTriangle :size="16" />
         <span>{{ t('production.mix.poolEmpty') }}</span>
         <button class="vg-btn vg-btn--sm" type="button" @click="router.push({ path: '/production/pool', query: { productId: form.productId } })">
           {{ t('production.mix.goPool') }}
         </button>
       </div>
-      <div v-else-if="poolStats?.missingRoles?.length" class="vg-notice vg-notice--warning mix__notice">
+      <div v-else-if="anyVoiced && poolStats?.missingRoles?.length" class="vg-notice vg-notice--warning mix__notice">
         <AlertTriangle :size="16" />
         <span>{{ t('production.pool.missing.title') }} {{ poolStats.missingRoles.map(roleLabel).join('、') }}</span>
       </div>
@@ -434,12 +504,12 @@ onMounted(async () => {
       <div class="vg-card__head">
         <span class="vg-card__title"><Wand2 :size="16" /> {{ t('production.mix.step3') }}</span>
       </div>
-      <div v-if="form.mode === 'ai'" class="vg-field">
+      <div v-if="anyVoiced && form.mode === 'ai'" class="vg-field">
         <label for="mx-sp">{{ t('production.mix.sellingPoints') }}</label>
         <textarea id="mx-sp" v-model="form.sellingPoints" class="vg-textarea" rows="3" :placeholder="t('production.mix.sellingPointsPlaceholder')" />
         <span class="vg-field__hint">{{ t('production.mix.sellingPointsHint') }}</span>
       </div>
-      <div v-else class="vg-form-grid vg-form-grid--3">
+      <div v-else-if="anyVoiced" class="vg-form-grid vg-form-grid--3">
         <div class="vg-field">
           <label for="mx-hooks">{{ t('production.mix.lines.hook') }}</label>
           <textarea id="mx-hooks" v-model="form.hookText" class="vg-textarea" rows="5" />
@@ -528,10 +598,10 @@ onMounted(async () => {
             </figure>
           </div>
           <div class="vg-field">
-            <label :for="`mx-title-${d.id}`">{{ t('production.mix.draftTitle') }}</label>
+            <label :for="`mx-title-${d.id}`">{{ isSilentDraft(d) ? ut('k_aaa5f2e9f006') : t('production.mix.draftTitle') }}</label>
             <input :id="`mx-title-${d.id}`" v-model="d.title" class="vg-input" />
           </div>
-          <div class="vg-field">
+          <div v-if="!isSilentDraft(d)" class="vg-field">
             <label :for="`mx-vo-${d.id}`">
               {{ t('production.mix.voiceover') }}
               <small class="vg-muted vg-num">≈ {{ speechSec(d).toFixed(1) }}s</small>
@@ -562,6 +632,8 @@ onMounted(async () => {
 .mix__notice { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
 .mix__notice span { flex: 1; }
 .mix__refname { width: 180px; }
+.mix__music { flex-wrap: nowrap; }
+.mix__music .vg-btn { flex: 1; }
 .mix__locked { opacity: 0.5; pointer-events: none; }
 .mix__formulas { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
 .mix-formula { display: flex; flex-direction: column; gap: 6px; padding: 12px; border: 1px solid var(--theme-border); border-radius: var(--vg-radius); background: var(--theme-panel); cursor: pointer; outline: none; }

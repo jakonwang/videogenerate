@@ -62,6 +62,8 @@ async function main() {
   // 环境变量 VIDEO_PROMPT 可以换提示词；OUT_TAG 用来区分同一模型的多次对照
   const prompt = process.env.VIDEO_PROMPT || 'The product stays still and sharp; soft daylight; very slow gentle camera push-in; no new objects.'
   const outTag = process.env.OUT_TAG ? `_${process.env.OUT_TAG}` : ''
+  const lastFramePath = String(process.env.LAST_FRAME || '').trim()
+  const customLastFrame = lastFramePath ? `data:image/${/\.png$/i.test(lastFramePath) ? 'png' : 'jpeg'};base64,${(await readFile(lastFramePath)).toString('base64')}` : ''
   const results: any[] = []
 
   for (const modelId of modelArg.split(',').map((item) => item.trim()).filter(Boolean)) {
@@ -71,7 +73,8 @@ async function main() {
       continue
     }
     // 尾帧：这里不能本地放大（图在网上），传了推近比例就直接把首帧当尾帧，只验证首尾帧字段平台收不收
-    const lastFrameUrl = spec.lastFrame && Number(zoomArg) > 0 ? firstFrameUrl : undefined
+    // 环境变量 LAST_FRAME=<本地图片路径> 可以指定真正的尾帧（例如放大 10% 的首帧）
+    const lastFrameUrl = !spec.lastFrame ? undefined : customLastFrame || (Number(zoomArg) > 0 ? firstFrameUrl : undefined)
     const startedAt = Date.now()
     const row: any = { modelId, label: spec.label, platform: spec.platform, lastFrame: Boolean(lastFrameUrl) }
     try {

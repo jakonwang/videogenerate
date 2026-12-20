@@ -55,6 +55,9 @@ export function registerMixPoolIpc(ipcMain: IpcMain, getMainWindow: () => Browse
     mixPoolService.setSourceOrigin(id(payload?.sourceId), asOrigin(payload?.origin)),
   )
   ipcMain.handle('mixPool:removeSource', async (_e, sourceId: string) => mixPoolService.removeSource(id(sourceId)))
+  ipcMain.handle('mixPool:setLivePhotoMismatch', async (_e, payload: { itemId?: string; mismatch?: boolean }) =>
+    mixPoolService.setLivePhotoMismatch(id(payload?.itemId), Boolean(payload?.mismatch)),
+  )
 }
 
 export function registerMixStudioIpc(ipcMain: IpcMain) {

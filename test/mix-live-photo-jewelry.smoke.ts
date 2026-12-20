@@ -1,0 +1,146 @@
+/**
+ * 图生视频 → 批量混剪「首饰爆款剪法」：同一个款的多条图生视频进素材池，标「不像原款」的不进混剪，
+ * 无口播、配音乐、一行字幕，每 1.5～2 秒一刀，渲染出成片。
+ * Needs Electron's Node ABI (better-sqlite3 is built for it):
+ *   ELECTRON_RUN_AS_NODE=1 npx electron --import tsx test/mix-live-photo-jewelry.smoke.ts [clip1.mp4 clip2.mp4 ...]
+ * 不传视频时用 ffmpeg 现场生成 6 段示例视频。临时数据目录成功后删除；SMOKE_KEEP=1 保留。
+ */
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { createRequire } from 'node:module'
+import ffmpegPath from 'ffmpeg-static'
+import { makeSampleVideos } from './fixtures/sampleVideos'
+
+const dataDir = mkdtempSync(join(tmpdir(), 'mixlivephoto-'))
+process.env.VIDEOGENERATE_DATA_DIR = dataDir
+process.env.VIDEOGENERATE_USER_DATA_DIR = join(dataDir, 'ud')
+
+function finish(code: number): never {
+  if (code !== 0 || process.env.SMOKE_KEEP === '1') {
+    console.log('data dir kept:', dataDir)
+    process.exit(code)
+  }
+  try {
+    rmSync(dataDir, { recursive: true, force: true, maxRetries: 3 })
+  } catch {
+    /* Windows keeps the SQLite file locked until exit */
+  }
+  process.exit(0)
+}
+
+async function main() {
+  const passed = process.argv.slice(2).filter((p) => p.endsWith('.mp4'))
+  const videos = passed.length ? passed : makeSampleVideos(join(dataDir, 'samples'), 6)
+  assert.ok(videos.length >= 5, 'need >= 5 clips')
+  const music = join(dataDir, 'music.mp3')
+  execFileSync(String(ffmpegPath), ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=20', music])
+  const stills = join(dataDir, 'stills')
+  mkdirSync(stills, { recursive: true })
+
+  const { productsRepo } = await import('../src/main/modules/products/repo')
+  const { livePhotoRepo } = await import('../src/main/modules/live-photo/repo')
+  const { mixPoolService } = await import('../src/main/modules/mix-pool/service')
+  const { mixStudioService } = await import('../src/main/modules/mix-studio/service')
+  const { taskQueue } = createRequire(__filename)('../src/main/modules/tasks/queue') as typeof import('../src/main/modules/tasks/queue')
+  const { probeMedia } = await import('../src/main/modules/ffmpeg/probe')
+
+  const product = await productsRepo.upsert({ name: 'Bow Earring', type: 'earring' } as any)
+  const ids: string[] = []
+  for (let i = 0; i < videos.length; i++) {
+    const still = join(stills, `s${i}.jpg`)
+    execFileSync(String(ffmpegPath), ['-y', '-v', 'error', '-ss', '0.5', '-i', videos[i]!, '-frames:v', '1', still])
+    const id = `lp-smoke-${i}`
+    ids.push(id)
+    await livePhotoRepo.upsert({
+      id,
+      sourceType: 'reference_replace',
+      productId: product.id,
+      packagingStatus: 'completed',
+      motionVideoPath: videos[i],
+      generatedStillPath: still,
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    } as any)
+  }
+
+  const sync = await mixPoolService.syncLinked(product.id)
+  assert.equal(sync.scan.live_photo, videos.length, 'every Live Photo video goes into the pool')
+  mixPoolService.process(product.id)
+  for (let i = 0; i < 600 && mixPoolService.isRunning(product.id); i++) await new Promise((r) => setTimeout(r, 500))
+
+  // 「不像原款」：记在图生视频上，素材池读出来，镜头不进混剪
+  const bad = await mixPoolService.setLivePhotoMismatch(ids[0]!, true)
+  assert.equal(bad.mixExcluded, true)
+  assert.equal((await livePhotoRepo.get(ids[0]!))?.mixExcluded, true)
+  const ov = await mixPoolService.overview(product.id)
+  const badSource = ov.sources.find((s) => s.ref === ids[0])!
+  assert.equal(badSource.mismatch, true)
+  assert.ok(badSource.refImagePath && existsSync(badSource.refImagePath), 'still attached for comparison')
+  assert.deepEqual(ov.stats.livePhoto, { sources: videos.length, mismatched: 1 })
+  const badClipIds = new Set(ov.clips.filter((c) => c.sourceId === badSource.id).map((c) => c.id))
+  assert.ok(badClipIds.size > 0)
+  console.log('pool', ov.stats.clipCount, 'usable clips; byRole', ov.stats.byRole.filter((r) => r.count).map((r) => `${r.role}:${r.count}`).join(' '))
+
+  const formulas = await mixStudioService.listFormulas()
+  const jewelry = formulas.find((f) => f.id === 'builtin:jewelry_cuts')!
+  assert.ok(jewelry?.silent)
+
+  const outDir = join(dataDir, 'out')
+  const input = {
+    productId: product.id,
+    mode: 'ai' as const, // 无口播的套路不需要对话模型
+    formulaIds: [jewelry.id],
+    count: 3,
+    language: 'vi-VN' as const,
+    voice: 'vi-VN-HoaiMyNeural',
+    outDir,
+    keepOriginalAudio: false,
+    allowAiClips: false, // 图生视频都是 AI 镜头，首饰剪法照样能用
+    musicPaths: [music],
+    caption: '₫89.000',
+  }
+  const preview = await mixStudioService.preview(input)
+  assert.equal(preview.drafts.length, 3)
+  for (const d of preview.drafts) {
+    console.log(`draft: ${d.shots.map((s) => `${s.role}(${s.durationSec}s)`).join(' > ')} total=${d.totalDurationSec}s`)
+    assert.equal(d.voiceover, '')
+    assert.equal(d.title, '₫89.000')
+    assert.ok(d.shots.length >= 6, "a cut every ~2 s")
+    assert.ok(d.totalDurationSec >= 9 && d.totalDurationSec <= 12.5, `length ${d.totalDurationSec}`)
+    assert.ok(d.shots.every((s) => s.durationSec <= 2.3), 'no long holds')
+    assert.ok(!d.shots.some((s) => badClipIds.has(s.clipId)), '「不像原款」的镜头不进混剪')
+    assert.ok(!d.warnings.some((w) => w.includes('配音')), d.warnings.join('；'))
+  }
+  assert.notDeepEqual(preview.drafts[0]!.shots.map((s) => s.clipId), preview.drafts[1]!.shots.map((s) => s.clipId))
+
+  // 恢复后又能用
+  await mixPoolService.setLivePhotoMismatch(ids[0]!, false)
+  assert.equal((await mixPoolService.overview(product.id)).sources.find((s) => s.ref === ids[0])!.mismatch, false)
+
+  const res = await mixStudioService.enqueue(input, preview.drafts.slice(0, 1))
+  assert.equal(res.enqueued, 1)
+  const deadline = Date.now() + 6 * 60_000
+  let tasks = taskQueue.list() as any[]
+  while (Date.now() < deadline) {
+    tasks = taskQueue.list() as any[]
+    if (tasks.every((t) => ['done', 'error', 'cancelled'].includes(t.status))) break
+    await new Promise((r) => setTimeout(r, 1000))
+  }
+  const task = tasks[0]
+  assert.equal(task.status, 'done', task.error)
+  assert.equal(task.plan.bgm?.filePath, music)
+  assert.equal(task.plan.tts, null)
+  const meta = await probeMedia(task.outPath)
+  console.log('output', task.outPath, meta.durationSec?.toFixed(2), 's', meta.width, 'x', meta.height, 'audio', meta.hasAudio)
+  assert.ok(meta.hasAudio, 'music track')
+  console.log('mix live photo jewelry smoke ok')
+  finish(0)
+}
+
+main().catch((e) => {
+  console.error(e)
+  finish(1)
+})

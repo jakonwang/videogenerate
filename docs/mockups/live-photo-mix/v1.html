@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-app-theme="dark-teal">
+<head>
+<meta charset="utf-8">
+<title>图生视频 → 批量混剪 效果图 v1</title>
+<link rel="stylesheet" href="../../../src/renderer/src/design-system/km-tokens.css">
+<link rel="stylesheet" href="../../../src/renderer/src/design-system/ui-kit.css">
+<script src="icons.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:var(--km-canvas);color:var(--km-text);font:14px/1.55 var(--km-font);-webkit-font-smoothing:antialiased}
+i[data-i]{display:inline-flex;width:16px;height:16px;flex:none;font-style:normal}
+i[data-i] svg{width:100%;height:100%}
+i.s{width:13px;height:13px}i.l{width:20px;height:20px}
+.num{font-variant-numeric:tabular-nums}
+.cap{width:1480px;margin:28px auto 10px;color:var(--km-muted);font-size:13px;line-height:1.8}
+.cap b{color:var(--km-text);font-size:16px;margin-right:10px}
+.cap ol{margin:4px 0 0;padding-left:20px}
+.screen{width:1480px;height:920px;margin:0 auto 40px;display:grid;grid-template-columns:200px 1fr;grid-template-rows:44px 1fr;background:var(--km-canvas);border:1px solid var(--km-border);border-radius:12px;overflow:hidden;position:relative}
+/* 顶栏 + 侧栏（照现有软件） */
+.top{grid-column:1/3;display:flex;align-items:center;gap:22px;padding:0 18px;background:var(--km-nav);border-bottom:1px solid var(--km-line)}
+.logo{width:182px;display:flex;align-items:center;gap:8px;font-weight:800;letter-spacing:.5px;font-size:14px}
+.logo span{width:18px;height:18px;background:var(--km-brand);clip-path:polygon(0 0,100% 50%,0 100%,30% 50%)}
+.top nav{display:flex;gap:24px;font-size:13.5px;color:var(--km-muted);height:100%}
+.top nav a{display:flex;align-items:center;position:relative}
+.top nav a.on{color:var(--km-text);font-weight:700}
+.top nav a.on::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--km-brand)}
+.side{background:var(--km-nav);border-right:1px solid var(--km-line);padding:14px 10px;display:flex;flex-direction:column;gap:2px;font-size:14px}
+.side small{color:var(--km-muted);font-size:12px;padding:12px 10px 4px}
+.side a{display:flex;align-items:center;gap:12px;height:40px;padding:0 10px;border-radius:8px;color:var(--km-body)}
+.side a.on{background:var(--km-selected);color:var(--km-text);font-weight:700}
+main{overflow:hidden;padding:20px 24px;display:flex;flex-direction:column;gap:14px}
+.ph{display:flex;align-items:flex-start;gap:12px}
+.ph>i{width:24px;height:24px;color:var(--km-brand);margin-top:6px}
+.ph h1{margin:0;font-size:24px;line-height:32px}
+.ph p{margin:2px 0 0;color:var(--km-muted);font-size:13px}
+.ph .r{margin-left:auto;display:flex;gap:10px}
+.tabs{display:flex;gap:26px;border-bottom:1px solid var(--km-line)}
+.tabs span{display:inline-flex;align-items:center;gap:7px;padding:8px 0 10px;color:var(--km-muted);position:relative;font-size:14.5px}
+.tabs span.on{color:var(--km-brand-text);font-weight:700}
+.tabs span.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--km-brand)}
+.cnt{font-size:11px;padding:0 6px;border-radius:6px;background:var(--km-raised);color:var(--km-body);line-height:18px;font-weight:600}
+.card{background:var(--km-panel);border:1px solid var(--km-border);border-radius:12px}
+.new{font-size:10.5px;font-weight:800;color:var(--km-ink);background:var(--km-brand);border-radius:5px;padding:0 5px;line-height:16px;font-style:normal;margin-left:6px}
+.tag{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 7px;border-radius:6px;font-size:12px;font-weight:600;background:var(--km-raised);color:var(--km-body)}
+.tag.ok{background:var(--km-success-bg);color:var(--km-success)}
+.tag.ai{background:var(--km-ai-bg);color:var(--km-ai)}
+.tag.warn{background:var(--km-warning-bg);color:var(--km-warning)}
+.tag.neu{background:var(--km-neutral-bg);color:var(--km-neutral)}
+.mark{position:absolute;z-index:5;outline:2px dashed var(--km-warning);outline-offset:4px;border-radius:10px;pointer-events:none}
+.note{position:absolute;z-index:6;background:var(--km-warning);color:var(--km-ink);font-size:12.5px;font-weight:700;padding:4px 9px;border-radius:6px;white-space:nowrap;box-shadow:var(--km-shadow)}
+
+/* ===== 1. 图生视频库 ===== */
+.lib{display:flex;flex-direction:column;overflow:hidden}
+.tb{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--km-line)}
+.fl{display:flex;gap:4px}
+.fl span{height:30px;padding:0 12px;display:inline-flex;align-items:center;gap:6px;border-radius:8px;color:var(--km-muted);font-size:13px}
+.fl span.on{background:var(--km-selected);color:var(--km-brand-text);font-weight:700}
+.sel{display:flex;align-items:center;gap:8px;padding:10px 18px;background:var(--km-selected);border-bottom:1px solid var(--km-line);font-size:13px}
+.sel b{color:var(--km-text)}
+.sel .sp{flex:1}
+.sel .m{color:var(--km-muted)}
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;padding:16px 18px}
+.lpc{position:relative;border:1px solid var(--km-border);border-radius:12px;background:var(--km-panel);overflow:visible}
+.lpc.on{border-color:var(--km-brand)}
+.lpc .th{position:relative;aspect-ratio:4/5;border-radius:12px 12px 0 0;overflow:hidden;background:var(--km-raised)}
+.lpc .th img{width:100%;height:100%;object-fit:cover;display:block}
+.lpc .ck{position:absolute;left:8px;top:8px;width:18px;height:18px;border-radius:5px;border:1.5px solid var(--km-control);background:rgb(0 0 0 / .35);display:grid;place-items:center}
+.lpc.on .ck{background:var(--km-brand);border-color:var(--km-brand);color:var(--km-ink)}
+.lpc .pl{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:34px;height:34px;border-radius:50%;background:rgb(0 0 0 / .45);display:grid;place-items:center}
+.lpc .bd{position:absolute;right:8px;top:8px}
+.lpc .bo{padding:10px 12px 4px}
+.lpc h3{margin:0;font-size:13.5px;display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden}
+.lpc h3 em{margin-left:auto;font-style:normal;font-size:12px;color:var(--km-success);font-weight:600}
+.lpc p{margin:2px 0 0;font-size:12px;color:var(--km-muted)}
+.lpc .ft{display:flex;align-items:center;gap:6px;padding:8px 10px 10px}
+.lpc .ft .sp{flex:1}
+.lpc.off .th img{opacity:.38;filter:grayscale(.6)}
+.lpc.off h3 em{color:var(--km-neutral)}
+.menu{position:absolute;right:6px;top:calc(100% - 8px);width:216px;background:var(--km-raised);border:1px solid var(--km-border);border-radius:12px;box-shadow:var(--km-shadow);padding:6px;z-index:3}
+.menu div{display:flex;align-items:center;gap:9px;height:34px;padding:0 10px;border-radius:8px;font-size:13px;color:var(--km-body)}
+.menu div.hi{background:var(--km-hover);color:var(--km-text)}
+.menu hr{border:0;border-top:1px solid var(--km-line);margin:4px 2px}
+.menu .dg{color:var(--km-danger)}
+
+/* ===== 2. 混剪工作台 ===== */
+.sec{padding:14px 20px;display:flex;flex-direction:column;gap:10px}
+.sec>h2{margin:0;font-size:15px;display:flex;align-items:center;gap:8px}
+.sec>h2 i{color:var(--km-brand)}
+.sec>h2 small{color:var(--km-muted);font-weight:400;font-size:12.5px}
+.f4{display:grid;grid-template-columns:1.3fr .7fr 1fr 1fr;gap:14px}
+.fld label{display:block;font-size:13px;font-weight:600;color:var(--km-body);margin-bottom:6px}
+.fake{height:36px;border:1px solid var(--km-control);border-radius:8px;display:flex;align-items:center;padding:0 12px;gap:8px;font-size:13.5px;background:var(--km-canvas)}
+.fake .cv{margin-left:auto;color:var(--km-muted)}
+.fake.dis{color:var(--km-disabled);border-color:var(--km-border);background:var(--km-raised)}
+.hint{font-size:12.5px;color:var(--km-muted);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.hint b{color:var(--km-text);font-weight:600}
+.fms{display:grid;grid-template-columns:1.55fr 1fr 1fr 1fr;gap:12px}
+.fm{border:1px solid var(--km-border);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;background:var(--km-panel)}
+.fm.on{border-color:var(--km-brand);background:var(--km-selected)}
+.fm h4{margin:0;font-size:14.5px;display:flex;align-items:center;gap:6px}
+.fm h4 .ok{margin-left:auto;color:var(--km-brand)}
+.fm p{margin:0;font-size:12.5px;color:var(--km-muted);line-height:1.6}
+.beats{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.beats .tag i{width:12px;height:12px}
+.beats .ar{color:var(--km-muted);width:12px;height:12px}
+.fm.dim{opacity:.55}
+.prev{display:flex;flex-direction:column;gap:10px}
+.vrow{display:flex;align-items:center;gap:10px}
+.vrow>span{width:52px;font-size:12.5px;color:var(--km-muted)}
+.strip{display:flex;gap:3px;flex:1}
+.strip div{position:relative;flex:1;height:66px;border-radius:6px;overflow:hidden;background:var(--km-raised)}
+.strip img{width:100%;height:100%;object-fit:cover;display:block}
+.strip div b{position:absolute;left:4px;bottom:3px;font-size:10.5px;font-weight:700;background:rgb(0 0 0 / .55);color:#fff;padding:0 4px;border-radius:4px}
+.strip div.cut{flex:.9}
+.vrow em{font-style:normal;font-size:12px;color:var(--km-muted);width:70px;text-align:right}
+.f3{display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:14px}
+.foot{display:flex;align-items:center;gap:12px;padding:14px 20px;border-top:1px solid var(--km-line)}
+.foot .sp{flex:1}
+
+/* ===== 3. 素材池 ===== */
+.mets{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.met{display:flex;align-items:center;gap:12px;padding:14px 18px}
+.met i{color:var(--km-brand)}
+.met small{display:block;color:var(--km-muted);font-size:12.5px}
+.met b{font-size:22px;font-variant-numeric:tabular-nums}
+.met b span{font-size:13px;color:var(--km-muted);font-weight:500;margin-left:6px}
+.clips{display:grid;grid-template-columns:repeat(7,1fr);gap:12px;padding:0 18px 18px}
+.clip{position:relative;border:1px solid var(--km-border);border-radius:12px;overflow:hidden;background:var(--km-panel)}
+.clip .im{position:relative;aspect-ratio:9/13}
+.clip .im img{width:100%;height:100%;object-fit:cover;display:block}
+.clip .org{position:absolute;right:6px;bottom:6px;width:38%;aspect-ratio:9/16;border-radius:6px;overflow:hidden;border:1.5px solid rgb(255 255 255 / .85);box-shadow:0 4px 10px rgb(0 0 0 / .5)}
+.clip .org img{width:100%;height:100%;object-fit:cover}
+.clip .org b{position:absolute;left:0;right:0;top:0;font-size:10px;text-align:center;background:rgb(0 0 0 / .6);color:#fff;font-weight:700}
+.clip .meta{padding:8px 10px 10px;display:flex;flex-direction:column;gap:6px}
+.clip .meta div{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--km-muted)}
+.clip .meta div .r{margin-left:auto}
+.clip.off .im img{opacity:.4;filter:grayscale(.6)}
+.clip .act{display:flex;gap:6px}
+.clip .act .vg-btn{flex:1}
+.cmp{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.big{position:absolute;left:640px;top:618px;width:520px;background:var(--km-raised);border:1px solid var(--km-border);border-radius:16px;box-shadow:var(--km-shadow);padding:16px;display:flex;flex-direction:column;gap:12px;z-index:4}
+.big h4{margin:0;font-size:15px;display:flex;align-items:center;gap:8px}
+.big .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.big .two div{position:relative;height:150px;border-radius:10px;overflow:hidden;background:#000}
+.big .two img{width:100%;height:100%;object-fit:cover}
+.big .two b{position:absolute;left:8px;top:8px;font-size:12px;background:rgb(0 0 0 / .6);color:#fff;padding:1px 7px;border-radius:5px}
+.big p{margin:0;font-size:12.5px;color:var(--km-muted)}
+.big .bt{display:flex;gap:8px;justify-content:flex-end}
+</style>
+</head>
+<body>
+
+<!-- ================= 1 ================= -->
+<div class="cap"><b>① 图生视频 · 库 / 导出：勾选后「拿去混剪」</b>
+<ol>
+<li>在库里勾选做好的视频，选择栏多一个「拿去混剪」按钮。点了直接跳到批量混剪，商品已选好，素材池自动同步。勾了几个款，就按款分开混剪。</li>
+<li>卡片右上角用一个小标签标出这条是不是已进混剪素材：「可混剪」或「不进混剪」。</li>
+<li>卡片「更多」菜单加「不像原款，不进混剪」。点了以后这条不会被拿去混剪，再点一次可以恢复。</li>
+</ol></div>
+<div class="screen">
+  <div class="top"><div class="logo"><span></span>KLIPMILL</div><nav><a>爆款复刻</a><a>tk创意室</a><a>Muse创意室</a><a class="on">图生视频</a></nav></div>
+  <aside class="side">
+    <a><i data-i="house"></i>工作总览</a><a><i data-i="bot"></i>AI 店长</a>
+    <small>店铺经营</small><a><i data-i="store"></i>店铺管理</a><a><i data-i="box"></i>商品管理</a><a><i data-i="chart-column"></i>经营数据</a>
+    <small>制作视频</small><a><i data-i="images"></i>素材管理</a><a><i data-i="wand-sparkles"></i>拆图换景</a><a class="on"><i data-i="clapperboard"></i>智能出片</a><a><i data-i="scissors"></i>批量混剪</a><a><i data-i="send"></i>视频发布</a>
+  </aside>
+  <main>
+    <div class="ph"><i data-i="sparkles"></i><div><h1>图生视频</h1><p>在参考图任务与素材库之间快速切换</p></div></div>
+    <div class="tabs"><span><i data-i="image-plus"></i>从参考图创建</span><span class="on"><i data-i="folder-open"></i>库 / 导出 <em class="cnt num">42</em></span></div>
+    <section class="card lib">
+      <div class="tb">
+        <span class="ck" style="width:18px;height:18px;border-radius:5px;border:1.5px solid var(--km-control)"></span>
+        <div class="fl"><span class="on">全部 <em class="cnt num">42</em></span><span>进行中 <em class="cnt num">2</em></span><span>已完成 <em class="cnt num">38</em></span><span>失败 <em class="cnt num">2</em></span></div>
+        <span style="flex:1"></span>
+        <div class="vg-seg" style="display:inline-flex;gap:2px;padding:2px;border:1px solid var(--km-border);border-radius:8px"><span class="vg-btn vg-btn--sm vg-btn--soft" style="height:28px;padding:0 8px"><i data-i="grid-2x2" class="s"></i></span><span class="vg-btn vg-btn--sm vg-btn--ghost" style="height:28px;padding:0 8px"><i data-i="list" class="s"></i></span></div>
+      </div>
+      <div class="sel">
+        <span>已选 <b class="num">6</b></span><span class="m">· 蝴蝶结耳环 5 条，小雏菊耳钉 1 条</span>
+        <span class="sp"></span>
+        <button class="vg-btn vg-btn--sm"><i data-i="captions" class="s"></i>批量加字幕 (6)</button>
+        <button class="vg-btn vg-btn--sm" style="border-color:var(--km-danger);color:var(--km-danger)"><i data-i="trash-2" class="s"></i>批量删除 (6)</button>
+        <button class="vg-btn vg-btn--sm" id="mixbtn" data-note="新：勾选后拿去混剪，按款分开"><i data-i="scissors" class="s"></i>拿去混剪 (6)<em class="new">新</em></button>
+        <button class="vg-btn vg-btn--sm vg-btn--primary"><i data-i="package" class="s"></i>导出所选 (6)</button>
+      </div>
+      <div class="grid">
+        <article class="lpc on"><div class="th"><img src="img/O2.jpg"><span class="ck"><i data-i="check" class="s"></i></span><span class="pl"><i data-i="play" class="s"></i></span><span class="bd tag ok">可混剪</span></div><div class="bo"><h3>蝴蝶结耳环 <em>已完成</em></h3><p>MiniMax H3 · 拉近 2.4 倍</p></div><div class="ft"><button class="vg-btn vg-btn--xs vg-btn--ghost"><i data-i="play" class="s"></i>播放</button><button class="vg-btn vg-btn--xs vg-btn--ghost">详情</button><span class="sp"></span><i data-i="ellipsis" style="color:var(--km-muted)"></i></div></article>
+        <article class="lpc on"><div class="th"><img src="img/R3.jpg"><span class="ck"><i data-i="check" class="s"></i></span><span class="pl"><i data-i="play" class="s"></i></span><span class="bd tag ok">可混剪</span></div><div class="bo"><h3>蝴蝶结耳环 <em>已完成</em></h3><p>MiniMax H3 · 拉近 1.6 倍</p></div><div class="ft"><button class="vg-btn vg-btn--xs vg-btn--ghost"><i data-i="play" class="s"></i>播放</button><button class="vg-btn vg-btn--xs vg-btn--ghost">详情</button><span class="sp"></span><i data-i="ellipsis" style="color:var(--km-muted)"></i></div></article>
+        <article class="lpc on"><div class="th"><img src="img/R19.jpg"><span class="ck"><i data-i="check" class="s"></i></span><span class="pl"><i data-i="play" class="s"></i></span><span class="bd tag ok">可混剪</span></div><div class="bo"><h3>蝴蝶结耳环 <em>已完成</em></h3><p>MiniMax H3 · 拉近 1.5 倍</p></div><div class="ft"><button class="vg-btn vg-btn--xs vg-btn--ghost"><i data-i="play" class="s"></i>播放</button><button class="vg-btn vg-btn--xs vg-btn--ghost">详情</button><span class="sp"></span><i data-i="ellipsis" style="color:var(--km-muted)"></i></div></article>
+        <article class="lpc on"><div class="th"><img src="img/O4.jpg"><span class="ck"><i data-i="check" class="s"></i></span><span class="pl"><i data-i="play" class="s"></i></span><span class="bd tag ok">可混剪</span></div><div class="bo"><h3>蝴蝶结耳环 <em>已完成</em></h3><p>MiniMax H3 · 拉近 2.4 倍</p></div><div class="ft"><button class="vg-btn vg-btn--xs vg-btn--ghost"><i data-i="play" class="s"></i>播放</button><button class="vg-btn vg-btn--xs vg-btn--ghost">详情</button><span class="sp"></span><i data-i="ellipsis" style="color:var(--km-muted)"></i></div></article>
+        <article class="lpc on"><div class="th"><img src="img/V8a905daf.jpg"><span class="ck"><i data-i="check" class="s"></i></span><span class="pl"><i data-i="play" class="s"></i></span><span class="bd tag ok">可混剪</span></div><div class="bo"><h3>蝴蝶结耳环 <em>已完成</em></h3><p>MiniMax H3 · 拉近 1.9 倍</p></div><div class="ft"><button class="vg-btn vg-btn--xs vg-btn--ghost"><i data-i="play" class="s"></i>播放</button><button class="vg-btn vg-btn--xs vg-btn--ghost">详情</button><span class="sp"></span><i data-i="ellipsis" style="color:var(--km-muted)"></i></div>
+          <div class="menu"><div><i data-i="captions" class="s"></i>加字幕</div><div><i data-i="refresh-cw" class="s"></i>重新出视频</div><div class="hi" data-note="新：不像原款就不进混剪"><i data-i="eye-off" class="s"></i>不像原款，不进混剪</div><hr><div class="dg"><i data-i="trash-2" class="s"></i>删除</div></div>
+        </article>
+        <article class="lpc off"><div class="th"><img src="img/V666d71f2.jpg"><span class="ck"></span><span class="pl"><i data-i="play" class="s"></i></span><span class="bd tag neu" data-note="新：卡片标出进不进混剪">不进混剪</span></div><div class="bo"><h3>蝴蝶结耳环 <em>不像原款</em></h3><p>MiniMax H3 · 拉近 2.4 倍</p></div><div class="ft"><button class="vg-btn vg-btn--xs vg-btn--ghost"><i data-i="play" class="s"></i>播放</button><button class="vg-btn vg-btn--xs vg-btn--ghost">详情</button><span class="sp"></span><i data-i="ellipsis" style="color:var(--km-muted)"></i></div>
+        </article>
+        <article class="lpc on"><div class="th"><img src="img/Kc3.jpg"><span class="ck"><i data-i="check" class="s"></i></span><span class="pl"><i data-i="play" class="s"></i></span><span class="bd tag ok">可混剪</span></div><div class="bo"><h3>小雏菊耳钉 <em>已完成</em></h3><p>MiniMax H3 · 拉近 1.6 倍</p></div></article>
+        <article class="lpc"><div class="th"><img src="img/V976ba27e.jpg"><span class="ck"></span><span class="pl"><i data-i="play" class="s"></i></span><span class="bd tag ok">可混剪</span></div><div class="bo"><h3>蝴蝶结耳环 <em>已完成</em></h3><p>MiniMax H3 · 拉近 2.4 倍</p></div></article>
+        <article class="lpc"><div class="th"><img src="img/V1cf7e790.jpg"><span class="ck"></span><span class="pl"><i data-i="play" class="s"></i></span><span class="bd tag ok">可混剪</span></div><div class="bo"><h3>蝴蝶结耳环 <em>已完成</em></h3><p>MiniMax H3 · 拉近 2.4 倍</p></div></article>
+        <article class="lpc"><div class="th"><img src="img/P2.jpg"><span class="ck"></span><span class="pl"><i data-i="play" class="s"></i></span><span class="bd tag ok">可混剪</span></div><div class="bo"><h3>蝴蝶结耳环 <em>已完成</em></h3><p>MiniMax H3 · 未拉近</p></div></article>
+        <article class="lpc"><div class="th"><img src="img/Kc0.jpg"><span class="ck"></span><span class="pl"><i data-i="play" class="s"></i></span><span class="bd tag ok">可混剪</span></div><div class="bo"><h3>小雏菊耳钉 <em>已完成</em></h3><p>MiniMax H3 · 未拉近</p></div></article>
+        <article class="lpc"><div class="th"><img src="img/V4b8eaf30.jpg"><span class="ck"></span><span class="pl"><i data-i="play" class="s"></i></span><span class="bd tag ok">可混剪</span></div><div class="bo"><h3>蝴蝶结耳环 <em>已完成</em></h3><p>MiniMax H3 · 未拉近</p></div></article>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- ================= 2 ================= -->
+<div class="cap"><b>② 批量混剪 · 混剪工作台：新套路「首饰爆款剪法」</b>
+<ol>
+<li>从图生视频跳过来时，商品已经选好，并提示素材池里有几条图生视频，排除了几条不像原款的。</li>
+<li>套路最前面加一个内置的「首饰爆款剪法」：不配口播、配音乐，每 1.5～2 秒切一次，第一个镜头一定是戴在耳朵上的，总长 10～15 秒。商品是首饰时默认选它。</li>
+<li>选了这个套路，「口播语言 / 配音音色」换成「音乐 / 字幕」。字幕只加一行价格或款名，可以不加。</li>
+<li>下面直接给出前几条的镜头顺序预览，每条用不同片段和顺序，避免平台判重复。</li>
+</ol></div>
+<div class="screen">
+  <div class="top"><div class="logo"><span></span>KLIPMILL</div><nav><a>总览</a><a class="on">混剪工作台</a><a>素材池</a><a>模板库</a><a>任务</a></nav></div>
+  <aside class="side">
+    <a><i data-i="house"></i>工作总览</a><a><i data-i="bot"></i>AI 店长</a>
+    <small>店铺经营</small><a><i data-i="store"></i>店铺管理</a><a><i data-i="box"></i>商品管理</a><a><i data-i="chart-column"></i>经营数据</a>
+    <small>制作视频</small><a><i data-i="images"></i>素材管理</a><a><i data-i="wand-sparkles"></i>拆图换景</a><a><i data-i="clapperboard"></i>智能出片</a><a class="on"><i data-i="scissors"></i>批量混剪</a><a><i data-i="send"></i>视频发布</a>
+  </aside>
+  <main style="gap:12px">
+    <div class="ph"><i data-i="wand-sparkles"></i><div><h1>AI 混剪工作台</h1><p>按爆款公式从素材池挑选镜头，每条视频的开头、镜头和顺序都不同。</p></div><div class="r"><button class="vg-btn"><i data-i="layers" class="s"></i>混剪素材池</button></div></div>
+    <section class="card sec">
+      <h2><i data-i="clapperboard"></i>1. 商品</h2>
+      <div class="f4" data-note="选了首饰爆款剪法：音乐 / 字幕代替口播">
+        <div class="fld"><label>商品 *</label><div class="fake">蝴蝶结耳环<i data-i="chevron-down" class="s cv"></i></div></div>
+        <div class="fld"><label>数量</label><div class="fake num">6</div></div>
+        <div class="fld"><label>音乐</label><div class="fake">自动配乐（轻快）<i data-i="chevron-down" class="s cv"></i></div></div>
+        <div class="fld"><label>字幕</label><div class="fake">一行价格：₫89.000<i data-i="chevron-down" class="s cv"></i></div></div>
+      </div>
+      <div class="hint" id="poolhint"><i data-i="circle-check" class="s" style="color:var(--km-success)"></i>素材池：<b class="num">14</b> 个镜头，其中图生视频 <b class="num">9</b> 条（已排除不像原款 <b class="num">1</b> 条）· 戴在耳上 <b class="num">8</b> · 手边 <b class="num">3</b> · 盒子 <b class="num">1</b> · 细节 <b class="num">2</b><span class="tag ai" style="margin-left:6px">从图生视频带过来的</span></div>
+    </section>
+    <section class="card sec">
+      <h2><i data-i="sparkles"></i>2. 爆款公式 <small>多选时轮流使用</small></h2>
+      <div class="fms">
+        <div class="fm on" id="fm1" data-note="新套路，首饰默认选它">
+          <h4>首饰爆款剪法 <span class="tag">内置</span><span class="tag">无口播</span><em class="new">新</em><i data-i="check" class="ok"></i></h4>
+          <p>照你 GMV MAX 跑得好的视频：戴在耳上开头，近景、普通背景，每 1.5～2 秒切一次，配音乐，不加特效。</p>
+          <div class="beats"><span class="tag ok"><i data-i="ear"></i>戴在耳上</span><i data-i="arrow-right" class="ar"></i><span class="tag">细节特写</span><i data-i="arrow-right" class="ar"></i><span class="tag">手边 / 盒子</span><i data-i="arrow-right" class="ar"></i><span class="tag">换个角度戴</span><i data-i="arrow-right" class="ar"></i><span class="tag ok"><i data-i="ear"></i>戴在耳上</span></div>
+        </div>
+        <div class="fm dim"><h4>效果先行 <span class="tag">内置</span></h4><p>第一秒就给最终效果，再倒回来看细节和使用，配口播。</p><div class="beats"><span class="tag">上身/场景</span><span class="tag">钩子开头</span><span class="tag">细节特写</span><span class="tag">结尾CTA</span></div></div>
+        <div class="fm dim"><h4>开箱 <span class="tag">内置</span></h4><p>包裹到手 → 拆开 → 第一眼 → 试用，配口播。</p><div class="beats"><span class="tag">钩子开头</span><span class="tag">开箱</span><span class="tag">细节特写</span></div></div>
+        <div class="fm dim"><h4>送礼 / 场景 <span class="tag">内置</span></h4><p>锁定送礼对象或场合，包装 + 上身效果，配口播。</p><div class="beats"><span class="tag">钩子开头</span><span class="tag">开箱</span><span class="tag">上身/场景</span></div></div>
+      </div>
+    </section>
+    <section class="card" style="display:flex;flex-direction:column">
+      <div class="sec" style="padding-bottom:6px">
+        <h2><i data-i="film"></i>3. 预览前 3 条 <small>每条 12 秒左右，用不同片段和顺序</small></h2>
+        <div class="prev" id="prev" data-note="新：先看镜头顺序">
+          <div class="vrow"><span>第 1 条</span><div class="strip"><div><img src="img/O2.jpg"><b>1.8s</b></div><div><img src="img/R3.jpg"><b>1.6s</b></div><div><img src="img/V8a905daf.jpg"><b>1.8s</b></div><div><img src="img/R19.jpg"><b>2.0s</b></div><div><img src="img/O4.jpg"><b>1.6s</b></div><div><img src="img/V976ba27e.jpg"><b>1.8s</b></div><div><img src="img/O0.jpg"><b>1.6s</b></div></div><em class="num">12.2 秒</em></div>
+          <div class="vrow"><span>第 2 条</span><div class="strip"><div><img src="img/O4.jpg"><b>1.6s</b></div><div><img src="img/V1cf7e790.jpg"><b>1.8s</b></div><div><img src="img/R19.jpg"><b>1.8s</b></div><div><img src="img/P2.jpg"><b>1.6s</b></div><div><img src="img/R3.jpg"><b>1.8s</b></div><div><img src="img/O2.jpg"><b>2.0s</b></div><div><img src="img/V4b8eaf30.jpg"><b>1.6s</b></div></div><em class="num">12.2 秒</em></div>
+          <div class="vrow"><span>第 3 条</span><div class="strip"><div><img src="img/V976ba27e.jpg"><b>1.8s</b></div><div><img src="img/O0.jpg"><b>1.6s</b></div><div><img src="img/R3.jpg"><b>1.8s</b></div><div><img src="img/V8a905daf.jpg"><b>1.6s</b></div><div><img src="img/R19.jpg"><b>2.0s</b></div><div><img src="img/P2.jpg"><b>1.6s</b></div><div><img src="img/O4.jpg"><b>1.8s</b></div></div><em class="num">12.2 秒</em></div>
+        </div>
+      </div>
+      <div class="foot"><span class="hint"><i data-i="info" class="s"></i>镜头不够 4 条时会提示「再出几条再混剪」</span><span class="sp"></span><button class="vg-btn"><i data-i="shuffle" class="s"></i>换一批顺序</button><button class="vg-btn vg-btn--primary"><i data-i="scissors" class="s"></i>开始混剪 6 条</button></div>
+    </section>
+  </main>
+</div>
+
+<!-- ================= 3 ================= -->
+<div class="cap"><b>③ 批量混剪 · 素材池：对照原图，挑掉变了款的</b>
+<ol>
+<li>图生视频的片段右下角放一张原图小图，一眼看出款式有没有变。</li>
+<li>每个片段下面有「不像原款」按钮，点了就停用，不会被混进成片；和在图生视频里标记的是同一个状态，两边同步。</li>
+<li>点开片段可以放大对比原图和视频里的首饰（右侧示意）。</li>
+</ol></div>
+<div class="screen">
+  <div class="top"><div class="logo"><span></span>KLIPMILL</div><nav><a>总览</a><a>混剪工作台</a><a class="on">素材池</a><a>模板库</a><a>任务</a></nav></div>
+  <aside class="side">
+    <a><i data-i="house"></i>工作总览</a><a><i data-i="bot"></i>AI 店长</a>
+    <small>店铺经营</small><a><i data-i="store"></i>店铺管理</a><a><i data-i="box"></i>商品管理</a><a><i data-i="chart-column"></i>经营数据</a>
+    <small>制作视频</small><a><i data-i="images"></i>素材管理</a><a><i data-i="wand-sparkles"></i>拆图换景</a><a><i data-i="clapperboard"></i>智能出片</a><a class="on"><i data-i="scissors"></i>批量混剪</a><a><i data-i="send"></i>视频发布</a>
+  </aside>
+  <main>
+    <div class="ph"><i data-i="film"></i><div><h1>混剪素材池</h1><p>把商品的实拍素材和 AI 生成视频切成单个镜头，供混剪按脚本选片。</p></div><div class="r"><div class="fake" style="width:220px">蝴蝶结耳环<i data-i="chevron-down" class="s cv"></i></div></div></div>
+    <div class="mets">
+      <div class="card met"><i data-i="film" class="l"></i><div><small>可用镜头</small><b>14</b></div></div>
+      <div class="card met"><i data-i="sparkles" class="l"></i><div><small>图生视频</small><b>9<span>停用 1</span></b></div></div>
+      <div class="card met"><i data-i="camera" class="l"></i><div><small>实拍 / AI</small><b>2 / 12</b></div></div>
+      <div class="card met"><i data-i="layers" class="l"></i><div><small>源视频</small><b>11</b></div></div>
+    </div>
+    <section class="card" style="display:flex;flex-direction:column;gap:12px">
+      <div class="tb" style="border:0;padding-bottom:0">
+        <b style="display:flex;align-items:center;gap:8px"><i data-i="film" style="color:var(--km-brand)"></i>镜头</b>
+        <span style="flex:1"></span>
+        <div class="fl"><span>全部</span><span>实拍</span><span>AI</span><span class="on">图生视频 <em class="cnt num">10</em></span></div>
+        <label class="hint"><span style="width:16px;height:16px;border:1.5px solid var(--km-control);border-radius:4px;display:inline-block"></span>显示已停用</label>
+      </div>
+      <div class="clips">
+        <div class="clip"><div class="im"><img src="img/O2.jpg"><div class="org" data-note="新：原图小图对照"><img src="img/orig8a905daf.jpg"><b>原图</b></div></div><div class="meta"><div><span class="tag ok">戴在耳上</span><span class="r num">6.0s</span></div><div class="act"><button class="vg-btn vg-btn--xs vg-btn--ghost"><i data-i="eye-off" class="s"></i>不像原款</button></div></div></div>
+        <div class="clip"><div class="im"><img src="img/V8a905daf.jpg"><div class="org"><img src="img/orig8a905daf.jpg"><b>原图</b></div></div><div class="meta"><div><span class="tag ok">戴在耳上</span><span class="r num">6.0s</span></div><div class="act"><button class="vg-btn vg-btn--xs vg-btn--ghost"><i data-i="eye-off" class="s"></i>不像原款</button></div></div></div>
+        <div class="clip"><div class="im"><img src="img/R3.jpg"><div class="org"><img src="img/Kc3.jpg"><b>原图</b></div></div><div class="meta"><div><span class="tag">手边</span><span class="r num">6.0s</span></div><div class="act"><button class="vg-btn vg-btn--xs vg-btn--ghost"><i data-i="eye-off" class="s"></i>不像原款</button></div></div></div>
+        <div class="clip"><div class="im"><img src="img/R19.jpg"><div class="org"><img src="img/R19.jpg"><b>原图</b></div></div><div class="meta"><div><span class="tag">盒子</span><span class="r num">6.0s</span></div><div class="act"><button class="vg-btn vg-btn--xs vg-btn--ghost"><i data-i="eye-off" class="s"></i>不像原款</button></div></div></div>
+        <div class="clip"><div class="im"><img src="img/V976ba27e.jpg"><div class="org"><img src="img/orig976ba27e.jpg"><b>原图</b></div></div><div class="meta"><div><span class="tag ok">戴在耳上</span><span class="r num">6.0s</span></div><div class="act"><button class="vg-btn vg-btn--xs vg-btn--ghost"><i data-i="eye-off" class="s"></i>不像原款</button></div></div></div>
+        <div class="clip off" id="offclip"><div class="im"><img src="img/V666d71f2.jpg"><div class="org"><img src="img/orig666.jpg"><b>原图</b></div></div><div class="meta"><div><span class="tag neu">已停用 · 不像原款</span></div><div class="act"><button class="vg-btn vg-btn--xs"><i data-i="undo-2" class="s"></i>恢复</button></div></div></div>
+        <div class="clip"><div class="im"><img src="img/O4.jpg"><div class="org"><img src="img/orig8a905daf.jpg"><b>原图</b></div></div><div class="meta"><div><span class="tag ok">戴在耳上</span><span class="r num">6.0s</span></div><div class="act"><button class="vg-btn vg-btn--xs vg-btn--ghost"><i data-i="eye-off" class="s"></i>不像原款</button></div></div></div>
+      </div>
+    </section>
+  </main>
+  <div class="big">
+    <h4><i data-i="scan-search" style="color:var(--km-brand)"></i>和原图对比</h4>
+    <div class="two"><div><img src="img/cmp_orig.jpg"><b>原图</b></div><div><img src="img/cmp_video.jpg"><b>视频 4.0 秒</b></div></div>
+    <p>扣圈上的麻花纹被画成了满钻，蝴蝶结没变。</p>
+    <div class="bt"><button class="vg-btn vg-btn--sm vg-btn--ghost">关闭</button><button class="vg-btn vg-btn--sm vg-btn--primary"><i data-i="eye-off" class="s"></i>不像原款，停用</button></div>
+  </div>
+</div>
+<script>
+document.addEventListener('DOMContentLoaded',()=>setTimeout(()=>{document.querySelectorAll('[data-note]').forEach(el=>{const sc=el.closest('.screen'),r=el.getBoundingClientRect(),q=sc.getBoundingClientRect();const m=document.createElement('div');m.className='mark';Object.assign(m.style,{left:r.left-q.left+'px',top:r.top-q.top+'px',width:r.width+'px',height:r.height+'px'});const n=document.createElement('div');n.className='note';n.textContent=el.dataset.note;sc.append(m,n);let x=r.right-q.left-n.offsetWidth,y=r.top-q.top-30;if(y<4)y=r.bottom-q.top+8;n.style.left=Math.min(x,q.width-n.offsetWidth-8)+'px';n.style.top=y+'px'})},100))
+</script>
+</body>
+</html>

@@ -1416,7 +1416,7 @@ export const livePhotoService = {
   },
 
   /** 同款批量：one item per product, all copying the same reference clip. */
-  async createFromStyleReference(input: { styleReferenceId: string; productIds: string[]; videoModelId?: string; videoDurationSec?: number; videoResolution?: string; videoZoomPercent?: number }) {
+  async createFromStyleReference(input: { styleReferenceId: string; productIds: string[]; videoModelId?: string; videoDurationSec?: number; videoResolution?: string; videoZoomPercent?: number; videoCloseUp?: boolean }) {
     const productIds = Array.from(new Set((Array.isArray(input.productIds) ? input.productIds : []).map((id) => String(id || '').trim()).filter(Boolean)))
     if (!productIds.length) throw new Error('请至少选择一个商品')
     const batches = []
@@ -1429,6 +1429,7 @@ export const livePhotoService = {
           videoDurationSec: input.videoDurationSec,
           videoResolution: input.videoResolution,
           videoZoomPercent: input.videoZoomPercent,
+          videoCloseUp: input.videoCloseUp,
         }),
       )
     }
@@ -1669,21 +1670,24 @@ export const livePhotoService = {
     const existing = await livePhotoRepo.get(id)
     if (!existing) throw new Error('Please generate or assign a structured product reference before creating a Live Photo task.')
     // 重试时换了模型 / 时长：记下新选择，丢掉旧的视频任务，视频这一步重新提交
-    if (input.videoModelId !== undefined || input.videoDurationSec !== undefined || input.videoResolution !== undefined || input.videoZoomPercent !== undefined) {
+    if (input.videoModelId !== undefined || input.videoDurationSec !== undefined || input.videoResolution !== undefined || input.videoZoomPercent !== undefined || input.videoCloseUp !== undefined) {
       const choice = resolveLivePhotoVideoChoice(await cloneRepo.getCredentials(), {
         videoModelId: input.videoModelId ?? existing.videoModelId,
         videoDurationSec: input.videoDurationSec ?? existing.videoDurationSec,
         videoResolution: input.videoResolution ?? existing.videoResolution,
         videoZoomPercent: input.videoZoomPercent ?? existing.videoZoomPercent,
+        videoCloseUp: input.videoCloseUp ?? existing.videoCloseUp,
       })
       const changed =
         choice.videoModelId !== existing.videoModelId ||
         choice.videoDurationSec !== existing.videoDurationSec ||
         choice.videoResolution !== existing.videoResolution ||
-        choice.videoZoomPercent !== existing.videoZoomPercent
+        choice.videoZoomPercent !== existing.videoZoomPercent ||
+        choice.videoCloseUp !== existing.videoCloseUp
       if (changed) {
         Object.assign(existing, choice, {
-          videoLastFramePath: choice.videoZoomPercent !== existing.videoZoomPercent ? undefined : existing.videoLastFramePath,
+          // 尾帧是按首帧放大的：放大比例或拉近改了都要重做
+          videoLastFramePath: choice.videoZoomPercent !== existing.videoZoomPercent || choice.videoCloseUp !== existing.videoCloseUp ? undefined : existing.videoLastFramePath,
           videoTaskId: undefined,
           videoTaskProvider: undefined,
           videoTaskModel: undefined,

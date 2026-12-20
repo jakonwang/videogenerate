@@ -16,6 +16,7 @@ import {
   Play,
   RefreshCcw,
   ScanLine,
+  EyeOff,
   Trash2,
   Undo2,
 } from 'lucide-vue-next'
@@ -29,7 +30,7 @@ import { useProgressText } from './useProgressText'
  */
 export type LivePhotoCardAction =
   | 'select' | 'details' | 'play' | 'retry' | 'retryImage' | 'continueVideo' | 'region' | 'placement' | 'pickStill' | 'resume' | 'pause'
-  | 'logs' | 'subtitle' | 'revertSubtitle' | 'reveal' | 'metadata' | 'delete'
+  | 'logs' | 'subtitle' | 'revertSubtitle' | 'reveal' | 'metadata' | 'mixExclude' | 'delete'
 
 export type LivePhotoCardCaps = {
   thumb: string
@@ -45,6 +46,8 @@ export type LivePhotoCardCaps = {
   canRetryImage: boolean
   canContinueVideo: boolean
   subtitleBusy?: boolean
+  /** 有成片、挂了商品：可以拿去批量混剪，也可以标「不像原款」 */
+  canMix?: boolean
 }
 
 const props = defineProps<{ item: LivePhotoItem; caps: LivePhotoCardCaps; selected: boolean; list?: boolean; time: string }>()
@@ -130,6 +133,13 @@ const menu = computed(() =>
       icon: props.item.autoFlowStatus?.paused ? Play : Pause,
       show: props.item.packagingStatus !== 'completed' && !primary.value.some((x) => x.action === 'resume'),
     },
+    {
+      action: 'mixExclude' as const,
+      label: props.item.mixExcluded ? ut('k_946e6ca6c16f') : ut('k_c8bf5fecd332'),
+      icon: props.item.mixExcluded ? Undo2 : EyeOff,
+      show: Boolean(props.caps.canMix),
+      testid: `live-photo-mix-exclude-${props.item.id}`,
+    },
   ].filter((entry) => entry.show),
 )
 
@@ -149,7 +159,7 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
 </script>
 
 <template>
-  <article class="lpc" :class="[tone, { 'is-on': selected, 'is-list': list }]" :data-testid="`live-photo-item-${item.id}`">
+  <article class="lpc" :class="[tone, { 'is-on': selected, 'is-list': list, 'is-mix-off': caps.canMix && item.mixExcluded }]" :data-testid="`live-photo-item-${item.id}`">
     <div class="lpc__media">
       <button class="lpc__thumb" type="button" :aria-label="caps.hasVideo ? t('lpTask.action.play') : t('lpTask.action.details')" @click="run(caps.hasVideo ? 'play' : 'details')">
         <img v-if="caps.thumb" :src="caps.thumb" alt="" loading="lazy" decoding="async" />
@@ -159,7 +169,10 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
       <label class="lpc__check" :title="t('lpTask.action.select')">
         <input :data-testid="`live-photo-select-${item.id}`" type="checkbox" :checked="selected" @change="run('select')" />
       </label>
-      <span v-if="caps.hasSubtitle" class="lpc__badge">{{ t('lpTask.detail.withSubtitle') }}</span>
+      <span class="lpc__badges">
+        <span v-if="caps.canMix && item.mixExcluded" class="lpc__badge lpc__badge--off" :title="ut('k_04238ba49f74')">{{ ut('k_a3e5c2a6e885') }}</span>
+        <span v-if="caps.hasSubtitle" class="lpc__badge">{{ t('lpTask.detail.withSubtitle') }}</span>
+      </span>
     </div>
 
     <div class="lpc__body">
@@ -223,7 +236,10 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
 .lpc__play { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: rgb(6 15 18 / .72); color: var(--km-text); transition: background var(--km-fast) var(--km-ease); }
 .lpc__thumb:hover .lpc__play { background: var(--km-brand); color: var(--km-ink); }
 .lpc__check { position: absolute; top: 8px; left: 8px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; background: rgba(0, 0, 0, .45); cursor: pointer; }
-.lpc__badge { position: absolute; top: 8px; right: 8px; padding: 2px 7px; border-radius: 6px; background: rgba(0, 0, 0, .55); color: #fff; font-size: 12px; }
+.lpc__badges { position: absolute; top: 8px; right: 8px; display: flex; gap: 4px; }
+.lpc__badge { padding: 2px 7px; border-radius: 6px; background: rgba(0, 0, 0, .55); color: #fff; font-size: 12px; }
+.lpc__badge--off { background: var(--km-neutral-bg); color: var(--km-neutral); }
+.lpc.is-mix-off .lpc__thumb img { opacity: .45; filter: grayscale(.6); }
 
 .lpc__body { display: flex; flex-direction: column; gap: 6px; padding: 11px 13px 10px; min-width: 0; flex: 1; }
 .lpc__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
@@ -273,7 +289,7 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
 .lpc.is-list .lpc__thumb { grid-area: thumb; width: 56px; height: 70px; aspect-ratio: auto; border-radius: 8px; overflow: hidden; }
 .lpc.is-list .lpc__play { width: 26px; height: 26px; }
 .lpc.is-list .lpc__play svg { width: 12px; height: 12px; }
-.lpc.is-list .lpc__badge { display: none; }
+.lpc.is-list .lpc__badges { display: none; }
 .lpc.is-list .lpc__head { grid-area: head; justify-content: flex-start; align-self: end; }
 .lpc.is-list .lpc__head h3 { font-size: 16px; }
 .lpc.is-list .lpc__state { padding: 2px 8px; border-radius: 6px; background: color-mix(in srgb, currentColor 14%, transparent); }

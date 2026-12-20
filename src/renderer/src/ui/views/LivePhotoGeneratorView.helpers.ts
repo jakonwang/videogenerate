@@ -100,7 +100,7 @@ export const videoZoomOptions = [0, 10, 20, 30, 40, 50, 60, 70, 80] as const
 
 export const VIDEO_MODEL_STORAGE_KEY = 'livePhoto.videoModel'
 
-export function readSavedVideoChoice(): { id?: string; duration?: number; resolution?: string; zoom?: number } {
+export function readSavedVideoChoice(): { id?: string; duration?: number; resolution?: string; zoom?: number; closeUp?: boolean } {
   try {
     return JSON.parse(localStorage.getItem(VIDEO_MODEL_STORAGE_KEY) || '{}') || {}
   } catch {

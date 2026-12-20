@@ -58,7 +58,7 @@ export type PlannerBias = {
   pinHookClipId?: string
 }
 
-function scoreClip(clip: PoolClip, beat: FormulaBeat, beatIndex: number, usage: BatchUsage, jitter: number, bias?: PlannerBias) {
+function scoreClip(clip: PoolClip, beat: FormulaBeat, beatIndex: number, usage: BatchUsage, jitter: number, bias?: PlannerBias, prevSourceId?: string) {
   const tier = roleTier(clip, beat)
   if (!tier) return -Infinity
   const t = clip.tags
@@ -76,6 +76,8 @@ function scoreClip(clip: PoolClip, beat: FormulaBeat, beatIndex: number, usage: 
     if (w !== undefined) s += (w - 1) * 90
   }
   s -= (usage.clipUse.get(clip.id) ?? 0) * 22
+  // Two slices of one take back to back read as a single long shot, not a cut.
+  if (prevSourceId && clip.sourceId === prevSourceId) s -= 25
   return s + Math.random() * jitter
 }
 
@@ -127,7 +129,8 @@ function planOnce(pool: PlannerPool, formula: MixFormula, usage: BatchUsage, all
     }
     for (const c of candidates) {
       if (used.has(c.id)) continue
-      const s = scoreClip(c, beat, shots.length === 0 ? 0 : i || 1, usage, jitter, bias)
+      const prev = shots.length ? pool.clips.find((x) => x.id === shots[shots.length - 1]!.clipId) : undefined
+      const s = scoreClip(c, beat, shots.length === 0 ? 0 : i || 1, usage, jitter, bias, prev?.sourceId)
       if (s > bestScore) {
         bestScore = s
         best = c
