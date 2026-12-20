@@ -363,7 +363,14 @@ const publisherOverviewFilter = ref<
 >("pending");
 const publisherDateInput = ref<HTMLInputElement | null>(null);
 const publisherSearch = ref("");
+/** 去掉 Electron 自动加的英文前缀，只留真正的原因 */
+const publisherSyncErrorText = computed(() => String(publisherSyncError.value || "").replace(/^Error invoking remote method '[^']+': (\w*Error: )?/, ""));
 const publisherCredentialOpen = ref(false);
+/** 页头「发布连接」和选中栏「更多」的下拉，同时只开一个；点别处收起 */
+const publisherMenu = ref<"" | "conn" | "more">("");
+const closePublisherMenu = () => { publisherMenu.value = ""; };
+onMounted(() => window.addEventListener("click", closePublisherMenu));
+onBeforeUnmount(() => window.removeEventListener("click", closePublisherMenu));
 const publisherDrawerOpen = ref(false);
 const publisherDeleteTarget = ref<any | null>(null);
 const publisherStatusDetail = ref<any | null>(null);
@@ -3374,21 +3381,19 @@ onBeforeUnmount(() => {
           <p>{{ ut('k_dd521df93380') }}</p>
         </div>
         <div class="pub-head__actions">
-          <div class="pub-conn" :class="{ 'is-ready': publisherConfigured }">
-            <KeyRound :size="14" />
-            <span class="pub-conn__name">CreatOK API</span>
-            <span class="pub-conn__state"><i />{{ publisherConfigured ? ut('k_65fe35c45e4e') : ut('k_f2f3e9803ccb') }}</span>
-            <button type="button" class="vg-link" @click="publisherCredentialOpen = !publisherCredentialOpen">
-              {{ publisherConfigured ? ut('k_4989b5cf9483') : ut('k_e29d000e857a') }}
+          <div class="vg-menu-wrap" @click.stop>
+            <button class="vg-btn pub-conn" type="button" :class="{ 'is-ready': publisherConfigured }" :aria-expanded="publisherMenu === 'conn'" data-testid="publish-connections" @click="publisherMenu = publisherMenu === 'conn' ? '' : 'conn'">
+              <i />{{ publisherConfigured ? ut('k_pub_conn') : ut('k_pub_conn_missing') }}<ChevronDown :size="14" />
             </button>
+            <div v-if="publisherMenu === 'conn'" class="vg-menu pub-conn__menu">
+              <button type="button" :class="{ 'is-ready': publisherConfigured }" @click="publisherMenu = ''; publisherCredentialOpen = !publisherCredentialOpen">
+                <KeyRound :size="14" /><span>CreatOK API</span><em><i />{{ publisherConfigured ? ut('k_65fe35c45e4e') : ut('k_f2f3e9803ccb') }}</em>
+              </button>
+              <button type="button" :class="{ 'is-ready': geelarkConfigured }" data-testid="geelark-open" @click="publisherMenu = ''; geelarkOpen = true">
+                <Cloud :size="14" /><span>{{ ut('k_e1898bd4259e') }}</span><em><i />{{ geelarkConfigured ? ut('k_65fe35c45e4e') : ut('k_f2f3e9803ccb') }}</em>
+              </button>
+            </div>
           </div>
-          <div class="pub-conn" :class="{ 'is-ready': geelarkConfigured }">
-            <Cloud :size="14" />
-            <span class="pub-conn__name">{{ ut('k_e1898bd4259e') }}</span>
-            <span class="pub-conn__state"><i />{{ geelarkConfigured ? ut('k_65fe35c45e4e') : ut('k_f2f3e9803ccb') }}</span>
-            <button type="button" class="vg-link" data-testid="geelark-open" @click="geelarkOpen = true">{{ geelarkConfigured ? ut('k_4989b5cf9483') : ut('k_e29d000e857a') }}</button>
-          </div>
-          <span class="pub-head__sep" />
           <button class="vg-btn" type="button" data-testid="publish-matrix-accounts-open" @click="openMatrixAccounts">
             <Users :size="15" />{{ ut('k_09e4d75fd0db') }}
           </button>
@@ -3412,7 +3417,7 @@ onBeforeUnmount(() => {
         <button type="button" class="vg-icon-btn vg-icon-btn--sm" :aria-label="ut('k_6c14bd7f6f9e')" @click="matrixNotice = ''"><X :size="14" /></button>
       </div>
       <div v-if="publisherSyncError" class="vg-notice vg-notice--danger pub-alert">
-        <AlertTriangle :size="15" /><span>{{ publisherSyncError }}</span>
+        <AlertTriangle :size="15" /><span>{{ publisherSyncErrorText }}</span>
         <button type="button" class="vg-icon-btn vg-icon-btn--sm" :aria-label="ut('k_6c14bd7f6f9e')" @click="publisherSyncError = ''"><X :size="14" /></button>
       </div>
 
@@ -3458,9 +3463,7 @@ onBeforeUnmount(() => {
               <option value="failed">{{ ut('k_7e7f5d44c467') }}</option>
             </select>
             <input v-model="publisherFilterDate" class="vg-input vg-input--sm pub-date" type="date" :title="ut('k_2cf75123ae72')" @change="applyPublisherFilters" />
-            <button v-if="publisherFiltersActive" type="button" class="vg-btn vg-btn--ghost vg-btn--sm" @click="resetPublisherFilters">
-              <RefreshCcw :size="13" />{{ ut('k_4bbc4e5fd9db') }}
-            </button>
+            <button v-if="publisherFiltersActive" type="button" class="vg-icon-btn vg-icon-btn--sm" :title="ut('k_4bbc4e5fd9db')" :aria-label="ut('k_4bbc4e5fd9db')" @click="resetPublisherFilters"><RefreshCcw :size="14" /></button>
             <span class="vg-toolbar__spacer" />
             <span class="pub-filters__meta">{{ ut('k_3b6ef811b85a') }} <b>{{ filteredPublisherTasks.length }}</b> {{ ut('k_a986d70d28ad') }}</span>
           </div>
@@ -3473,23 +3476,25 @@ onBeforeUnmount(() => {
             <button type="button" class="vg-btn vg-btn--ghost vg-btn--sm" @click="preparePublisherScheduleSelection"><Clock3 :size="14" />{{ ut('k_c947233d943e') }}</button>
             <button type="button" class="vg-btn vg-btn--soft vg-btn--sm" data-testid="publish-matrix-distribute-open" @click="openMatrixDistribute"><Network :size="14" />{{ ut('k_4bab0c9ccf34') }}</button>
             <button type="button" class="vg-btn vg-btn--soft vg-btn--sm" data-testid="publish-localize-open" @click="openLocalize"><Languages :size="14" />{{ ut('k_d03e619f791e') }}</button>
-            <button v-if="localizeFailedIds.length" type="button" class="vg-btn vg-btn--ghost vg-btn--sm" @click="retryLocalize"><RefreshCcw :size="14" />{{ ut('k_1d10579a6700') }}</button>
-            <template v-if="matrixFailedVariantIds.length">
-              <button type="button" class="vg-btn vg-btn--ghost vg-btn--sm" @click="retryMatrixVariants"><RefreshCcw :size="14" />{{ ut('k_aaa928f080b9') }}</button>
-              <button type="button" class="vg-btn vg-btn--ghost vg-btn--sm" @click="useMatrixOriginal">{{ ut('k_e93e5fc4c09b') }}</button>
-            </template>
-            <button type="button" class="vg-btn vg-btn--ghost vg-btn--sm" :disabled="publisherMusicRandomizing" @click="applyRandomFavoriteMusic()">
-              <LoaderCircle v-if="publisherMusicRandomizing" :size="14" class="vg-spin" /><Shuffle v-else :size="14" />{{ ut('k_47f1e82b63b0') }}
-            </button>
+            <div class="vg-menu-wrap" @click.stop>
+              <button type="button" class="vg-btn vg-btn--ghost vg-btn--sm" :aria-expanded="publisherMenu === 'more'" data-testid="publish-more" @click="publisherMenu = publisherMenu === 'more' ? '' : 'more'">
+                <LoaderCircle v-if="publisherMusicRandomizing" :size="14" class="vg-spin" />{{ ut('k_9b0c6c7858bf') }}<span v-if="localizeFailedIds.length + matrixFailedVariantIds.length" class="pub-selbar__failed">{{ localizeFailedIds.length + matrixFailedVariantIds.length }}</span><ChevronDown :size="14" />
+              </button>
+              <div v-if="publisherMenu === 'more'" class="vg-menu">
+                <button v-if="localizeFailedIds.length" type="button" @click="publisherMenu = ''; retryLocalize()"><RefreshCcw :size="14" />{{ ut('k_1d10579a6700') }}</button>
+                <template v-if="matrixFailedVariantIds.length">
+                  <button type="button" @click="publisherMenu = ''; retryMatrixVariants()"><RefreshCcw :size="14" />{{ ut('k_aaa928f080b9') }}</button>
+                  <button type="button" @click="publisherMenu = ''; useMatrixOriginal()"><FolderOpen :size="14" />{{ ut('k_e93e5fc4c09b') }}</button>
+                </template>
+                <button type="button" :disabled="publisherMusicRandomizing" @click="publisherMenu = ''; applyRandomFavoriteMusic()"><Shuffle :size="14" />{{ ut('k_47f1e82b63b0') }}</button>
+                <button type="button" @click="publisherMenu = ''; precheckPublisher()"><ShieldCheck :size="14" />{{ ut('k_pub_check_now') }}</button>
+              </div>
+            </div>
             <span class="vg-toolbar__spacer" />
-            <span v-if="publisherPrecheckState !== 'idle'" class="pub-precheck" :class="`is-${publisherPrecheckState}`">{{ publisherPrecheckMessage }}</span>
-            <label class="pub-precheck-toggle">
-              <input v-model="publisherPrecheckEnabled" type="checkbox" />{{ ut('k_f7d4158f6b52') }}
-            </label>
-            <button v-if="publisherPrecheckEnabled" type="button" class="vg-btn vg-btn--sm" @click="precheckPublisher"><ShieldCheck :size="14" />{{ ut('k_40ffb34860e7') }}</button>
             <button type="button" class="vg-btn vg-btn--primary vg-btn--sm" :disabled="publisherBusy" @click="publishSelectedRows">
               <LoaderCircle v-if="publisherBusy" :size="14" class="vg-spin" /><Send v-else :size="14" />{{ ut('k_29d669327a92') }}
             </button>
+            <p v-if="publisherPrecheckState !== 'idle'" class="pub-precheck" :class="`is-${publisherPrecheckState}`">{{ publisherPrecheckMessage }}</p>
           </div>
 
           <div class="pub-table" role="table">
@@ -3537,8 +3542,10 @@ onBeforeUnmount(() => {
                   </button>
                   <span class="pub-video__meta">
                     <strong :title="item.sourceVideoPath || publisherItemName(item)">{{ publisherItemName(item) }}</strong>
-                    <span v-if="publisherTaskCode(item)" class="pub-video__code" :title="ut('k_8d0a9bd5ca57', [publisherTaskCode(item)])">{{ ut('k_8d0a9bd5ca57', [publisherTaskCode(item)]) }}</span>
-                    <small><UserRound :size="11" />{{ publisherAccountName(item) }}</small>
+                    <span class="pub-video__sub">
+                      <span v-if="publisherTaskCode(item)" class="pub-video__code" :title="ut('k_8d0a9bd5ca57', [publisherTaskCode(item)])">{{ publisherTaskCode(item) }}</span>
+                      <small :title="publisherAccountName(item)"><UserRound :size="11" />{{ publisherAccountName(item) }}</small>
+                    </span>
                   </span>
                 </div>
                 <div class="pub-text">

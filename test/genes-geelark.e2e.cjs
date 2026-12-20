@@ -81,6 +81,7 @@ async function main() {
 
     // ---- 3b: connect GeeLark, cloud phones become accounts
     await page.evaluate(() => { window.location.hash = '#/publish' })
+    await page.locator('[data-testid="publish-connections"]').click()
     await page.locator('[data-testid="geelark-open"]').click()
     const dialog = page.locator('[data-testid="geelark-connect"]')
     await dialog.waitFor()
