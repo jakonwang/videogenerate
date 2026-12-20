@@ -19,6 +19,9 @@ const WORKERS = 3
 const MAX_TRIES = 2
 const ANALYZE_MAX = 6
 const OUT_OF_POINTS = /点数不足|点数不够|余额不足|insufficient.*(credit|balance|point)/i
+/** 平台临时没出成（这种会退点）：同样的要求再发一次。超时、违规、点数不够不重发 */
+const PLATFORM_HICCUP = /^出图失败：|^出图提交失败 HTTP (429|5\d\d)/
+const RETRY_WAIT_MS = 5_000
 
 type Look = PhotoShotLook & { key: string; refs: string[] }
 type Db = { schemaVersion: 1; style: PhotoShotStyle | null; shots: PhotoShot[]; looks: Record<string, Look> }
@@ -40,6 +43,7 @@ export type PhotoShotDeps = {
   product: (id: string) => Promise<{ name: string; facts: string; images: string[] } | null>
   /** 图文里用着的图，不能删文件 */
   inUse: () => Promise<string[]>
+  wait: (ms: number) => Promise<void>
 }
 const text = (value: unknown) => String(value ?? '').trim()
 const messageOf = (error: unknown) => text((error as Error)?.message || error).slice(0, 200) || '出图失败'
@@ -63,6 +67,7 @@ let deps: PhotoShotDeps = {
     return { name: product.name, facts, images }
   },
   inUse: async () => (await (await import('./repo')).creatokPublisherRepo.list()).flatMap((task) => task.photoPaths || []),
+  wait: (ms) => new Promise((done) => setTimeout(done, ms)),
 }
 export function setPhotoShotDepsForTest(next: Partial<PhotoShotDeps>) {
   deps = { ...deps, ...next }
@@ -147,21 +152,41 @@ async function inspect(shot: PhotoShot, look: Look, path: string) {
   }
 }
 
+async function generate(input: Parameters<PhotoShotDeps['image']>[0]) {
+  const hiccup = (error: unknown) => PLATFORM_HICCUP.test(messageOf(error)) && !OUT_OF_POINTS.test(messageOf(error))
+  try {
+    await deps.image(input)
+  } catch (error) {
+    if (!hiccup(error)) throw error
+    console.warn('[photo-shots] platform failed, trying once more:', messageOf(error))
+    await deps.wait(RETRY_WAIT_MS)
+    try {
+      await deps.image(input)
+    } catch (again) {
+      if (!hiccup(again)) throw again
+      console.warn('[photo-shots] platform failed twice:', messageOf(again))
+      throw new Error('平台连着两次没出成，过几分钟再点「重做」')
+    }
+  }
+}
+
 async function shoot(shot: PhotoShot) {
   const file = () => join(getAppPaths().dataDir, 'photo-shots', shot.productId.replace(/[^\w-]+/g, '_'), `${randomUUID()}.png`)
   let output = ''
   const drop = async () => { if (output) await rm(output, { force: true }).catch(() => undefined) }
   try {
     const look = await lookOf(shot.productId)
-    const style = normalizePhotoShotStyle((await store.read()).style || undefined)
+    const db = await store.read()
+    const style = normalizePhotoShotStyle(db.style || undefined)
+    const turn = db.shots.filter((item) => item.kind === shot.kind).findIndex((item) => item.id === shot.id)
     let note = ''
     for (let round = 0; round < MAX_TRIES; round += 1) {
       output = file()
       await mkdir(dirname(output), { recursive: true })
       const credentials = await deps.credentials()
-      await deps.image({
+      await generate({
         credentials,
-        prompt: buildPhotoShotPrompt({ kind: shot.kind, scene: shot.scene, look: style.look, product: look, refCount: look.refs.length, avoid: note }),
+        prompt: buildPhotoShotPrompt({ kind: shot.kind, scene: shot.scene, look: style.look, product: look, refCount: look.refs.length, avoid: note, turn }),
         imagePaths: look.refs,
         aspectRatio: PHOTO_SHOT_RATIO,
         outputPath: output,

@@ -13,6 +13,9 @@ async function main() {
   // 提示词：用户写的原样发出去，固定规则在后面
   const prompt = buildPhotoShotPrompt({ kind: 'wear', scene: '海边栈道', look: '胶片感', product: { category: 'ring', subject: 'heart ring', sizeMm: 9 }, refCount: 2, avoid: '戒面太大' })
   assert.ok(prompt.indexOf('胶片感') < prompt.indexOf('FIXED RULES') && prompt.includes('场景：海边栈道') && prompt.includes('戒面太大') && prompt.includes('RING FIT'))
+  const life = (turn: number) => buildPhotoShotPrompt({ kind: 'life', scene: 's', look: 'l', product: { category: 'bracelet', subject: 'b' }, refCount: 1, turn })
+  assert.equal(new Set([0, 1, 2, 3, 4, 5].map(life)).size, 6, 'the hand does something else in each life photo')
+  assert.ok(life(6) === life(0) && !life(-1).includes('{action}'))
   assert.deepEqual(normalizePhotoShotStyle({ look: ' a \n\n b ', wear: '  ' }), { ...DEFAULT_PHOTO_SHOT_STYLE, look: 'a\nb' }, 'an empty box falls back to the default')
   const scenes = [0, 1, 2].map((n) => pickPhotoScene(DEFAULT_PHOTO_SHOT_STYLE, 'wear', 'p1', n))
   assert.equal(new Set(scenes).size, 3, 'scenes take turns')
@@ -31,10 +34,11 @@ async function main() {
   let measured = 0
   let inUse: string[] = []
   let hold: Promise<void> | null = null
+  let breaks: string[] = []
   setPhotoShotDepsForTest({
     credentials: async () => ({}),
     product: async (id) => (id === 'p1' ? { name: 'Pearl', facts: '', images: [real] } : { name: 'Empty', facts: '', images: [] }),
-    image: async (input) => { made.push(input); await hold; if (input.prompt.includes('平台坏了')) throw new Error('余额不足'); await copyFile(real, input.outputPath) },
+    image: async (input) => { made.push(input); await hold; const broken = breaks.shift(); if (broken) throw new Error(broken); if (input.prompt.includes('平台坏了')) throw new Error('余额不足'); await copyFile(real, input.outputPath) },
     size: async () => undefined,
     chat: async (input) => {
       if (input.prompt.includes('You prepare one product')) { looks += 1; return { content: JSON.stringify({ refs: [1], category: 'earring', subject: 'pearl bow earring', name: 'x', sizeMm: { value: 20, stated: true } }) } }
@@ -44,6 +48,7 @@ async function main() {
       return { content: JSON.stringify(reply) }
     },
     inUse: async () => inUse,
+    wait: async () => undefined,
   })
   const settle = async () => {
     for (let i = 0; i < 400; i += 1) {
@@ -114,6 +119,20 @@ async function main() {
     assert.deepEqual(await photoShotsService.saveStyle({}), DEFAULT_PHOTO_SHOT_STYLE)
     const { dbFile } = await import('../src/main/lib/paths').catch(() => ({ dbFile: null })) as any
     if (dbFile) assert.equal(JSON.parse(await readFile(dbFile('photo-shots.json'), 'utf8')).style, null)
+    // 平台临时失败：自动再发一次；两次都不行说中文；违规和超时不重发
+    const tryWith = async (...errors: string[]) => {
+      breaks = errors
+      made.length = 0
+      const before = new Set((await photoShotsService.state('p1')).shots.map((shot) => shot.id))
+      await photoShotsService.start({ productId: 'p1', kinds: ['wear'], each: 1 })
+      const shot = (await settle()).find((item) => !before.has(item.id))!
+      return { tries: made.length, status: shot.status, note: shot.note }
+    }
+    const broken = '出图失败：generate failed'
+    assert.deepEqual(await tryWith(broken), { tries: 2, status: 'done', note: undefined })
+    assert.deepEqual(await tryWith('出图提交失败 HTTP 502: bad gateway'), { tries: 2, status: 'done', note: undefined })
+    assert.deepEqual(await tryWith(broken, broken), { tries: 2, status: 'failed', note: '平台连着两次没出成，过几分钟再点「重做」' })
+    for (const note of ['出图被平台判定内容违规，请换一张参考图', '出图超时（6 分钟没有结果），请稍后重试', '出图提交失败 HTTP 402: 点数不足']) assert.deepEqual(await tryWith(note), { tries: 1, status: 'failed', note })
     // 多个款一起出：没实拍图的跳过；能停掉排队的；点数用完后面的一起停
     await assert.rejects(photoShotsService.startBatch({ productIds: [], kinds: ['wear'], each: 1 }), /先勾选/)
     await assert.rejects(photoShotsService.startBatch({ productIds: Array.from({ length: 31 }, (_, i) => `x${i}`), kinds: ['wear'], each: 1 }), /最多选 30/)

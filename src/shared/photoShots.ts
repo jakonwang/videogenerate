@@ -80,6 +80,17 @@ export function pickPhotoScene(style: PhotoShotStyle, kind: PhotoShotKind, produ
   return scenes[(start + made) % scenes.length] || ''
 }
 
+/** 生活图里手在做什么，轮着用：都写「拿杯子」的话，款一多就全是拿杯子 */
+const HAND_ACTIONS = [
+  'resting relaxed on the nearest surface',
+  'holding the strap of a plain canvas bag',
+  'holding a glass',
+  'resting on her knee',
+  'fastening a button of her shirt',
+  'holding a piece of fruit',
+]
+const ACTION = '{action}'
+
 /** 取景跟着商品走，不给用户改：改了容易拍不到商品 */
 const FRAME: Record<PhotoShotKind, Record<SizeKind, string>> = {
   wear: {
@@ -99,19 +110,19 @@ const FRAME: Record<PhotoShotKind, Record<SizeKind, string>> = {
   life: {
     earring: 'Seen from slightly behind at about 60 cm, face turned away, the near ear with one earring clearly visible, ear and neck filling a good part of the frame.',
     necklace: 'From her chin to the upper chest, shot close so the neck and collarbone fill most of the width and the pendant is easy to see, modest clothes.',
-    bracelet: 'Her hand doing something ordinary in this place, such as holding a glass, bracelet on the wrist, shot close, no face.',
-    ring: 'Her hand doing something ordinary in this place, such as holding a glass, ring on the ring finger, shot close, no face.',
+    bracelet: `Her hand ${ACTION}, unless the scene says what the hand does. Bracelet on the wrist, not covered by the sleeve, shot close, no face.`,
+    ring: `Her hand ${ACTION}, unless the scene says what the hand does. Ring on the ring finger, not hidden, shot close, no face.`,
     other: 'Being used in this place in an ordinary way, shot close, no face.',
   },
 }
 
-export function buildPhotoShotPrompt(input: { kind: PhotoShotKind; scene: string; look: string; product: PhotoShotLook; refCount: number; avoid?: string }) {
+export function buildPhotoShotPrompt(input: { kind: PhotoShotKind; scene: string; look: string; product: PhotoShotLook; refCount: number; avoid?: string; /** 第几张生活图，用来轮换手的动作 */ turn?: number }) {
   const { kind, product } = input
   return [
     'One vertical 9:16 snapshot. Art direction (Chinese), follow it for mood, light, person and place:',
     input.look,
     `场景：${input.scene}`,
-    `Framing: ${FRAME[kind][product.category]}`,
+    `Framing: ${FRAME[kind][product.category].replace(ACTION, HAND_ACTIONS[Math.max(0, input.turn || 0) % HAND_ACTIONS.length]!)}`,
     'FIXED RULES, they win over anything above:',
     `The ${input.refCount > 1 ? `${input.refCount} reference images show` : 'reference image shows'} the real product. Use the reference only for the product; do not reuse its person, pose, room, background, frame, logo or text. Copy the product exactly: same number and order of parts, same shapes, stone count, metal color, left-right arrangement and proportions. Do not simplify, add or remove anything; keep parts that are not visible in the reference out of view.`,
     `Product: ${product.subject}.`,
