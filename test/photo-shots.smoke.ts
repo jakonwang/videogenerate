@@ -114,6 +114,31 @@ async function main() {
     assert.deepEqual(await photoShotsService.saveStyle({}), DEFAULT_PHOTO_SHOT_STYLE)
     const { dbFile } = await import('../src/main/lib/paths').catch(() => ({ dbFile: null })) as any
     if (dbFile) assert.equal(JSON.parse(await readFile(dbFile('photo-shots.json'), 'utf8')).style, null)
+    // 多个款一起出：没实拍图的跳过；能停掉排队的；点数用完后面的一起停
+    await assert.rejects(photoShotsService.startBatch({ productIds: [], kinds: ['wear'], each: 1 }), /先勾选/)
+    await assert.rejects(photoShotsService.startBatch({ productIds: Array.from({ length: 31 }, (_, i) => `x${i}`), kinds: ['wear'], each: 1 }), /最多选 30/)
+    setPhotoShotDepsForTest({ product: async (id) => ({ name: id, facts: '', images: id === 'empty' ? [] : [real] }) })
+    const idle = async () => { for (let i = 0; i < 400; i += 1) { const queue = await photoShotsService.queue(); if (!queue.waiting) return queue; await new Promise((resolve) => setTimeout(resolve, 10)) } throw new Error('never idle') }
+    assert.deepEqual(await photoShotsService.startBatch({ productIds: ['b1', 'b2', 'empty', 'b1'], kinds: ['wear', 'hold'], each: 1 }), { queued: 4, skipped: ['empty'] })
+    await idle()
+    for (const id of ['b1', 'b2']) assert.equal((await photoShotsService.state(id)).shots.filter((shot) => shot.status === 'done').length, 2)
+    hold = new Promise((resolve) => { release = resolve })
+    made.length = 0
+    await photoShotsService.startBatch({ productIds: ['b3', 'b4', 'b5'], kinds: ['wear', 'hold', 'life'], each: 1 })
+    while (made.length < 3) await new Promise((resolve) => setTimeout(resolve, 5))
+    assert.equal((await photoShotsService.startBatch({ productIds: ['b4'], kinds: ['wear'], each: 1 })).queued, 0, 'a style already in line is not queued twice')
+    await photoShotsService.stopWaiting()
+    assert.equal((await photoShotsService.queue()).waiting, 3)
+    release()
+    hold = null
+    await idle()
+    assert.equal(made.length, 3)
+    await photoShotsService.saveStyle({ look: '平台坏了' })
+    made.length = 0
+    await photoShotsService.startBatch({ productIds: ['b6', 'b7', 'b8', 'b9'], kinds: ['wear', 'hold', 'life'], each: 3 })
+    const broke = await idle()
+    assert.ok(broke.products.b9!.failed === 9 && made.length <= 6, 'running out of points stops the line')
+    await photoShotsService.saveStyle({})
     console.log('photo-shots smoke passed')
   } finally {
     await rm(root, { recursive: true, force: true }).catch(() => undefined)

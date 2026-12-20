@@ -29,11 +29,15 @@ export type PhotoShot = {
   unchecked?: boolean
   createdAt: number
 }
+/** 全部款的出图进度：waiting 含正在出的 */
+export type PhotoShotsQueue = { waiting: number; products: Record<string, { waiting: number; failed: number }> }
 export type PhotoShotsState = { shots: PhotoShot[]; style: PhotoShotStyle; defaults: PhotoShotStyle }
 /** AI 看过商品图后记下的样子 */
 export type PhotoShotLook = { category: SizeKind; subject: string; sizeMm?: number; /** 大小是资料写明或照着耳朵量的，不是估的 */ sizeSure?: boolean }
 
 export const PHOTO_SHOT_PER_KIND_MAX = 3
+/** 一次最多给多少个款出图 */
+export const PHOTO_SHOT_BATCH_MAX = 30
 export const PHOTO_SHOT_RATIO = '9:16'
 const STYLE_MAX = 2000
 

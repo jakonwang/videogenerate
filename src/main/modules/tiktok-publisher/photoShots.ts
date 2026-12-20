@@ -6,8 +6,8 @@ import { dirname, join, resolve } from 'node:path'
 import sharp from 'sharp'
 import { BRAND_MAX_REFS, buildBrandAnalyzePrompt, parseBrandAnalysis } from '../../../shared/brandTemplates'
 import {
-  DEFAULT_PHOTO_SHOT_STYLE, PHOTO_SHOT_KINDS, PHOTO_SHOT_PER_KIND_MAX, PHOTO_SHOT_RATIO, buildPhotoShotCheckPrompt, buildPhotoShotPrompt, normalizePhotoShotStyle, parsePhotoShotCheck, pickPhotoScene,
-  type PhotoShot, type PhotoShotKind, type PhotoShotLook, type PhotoShotsState, type PhotoShotStyle,
+  DEFAULT_PHOTO_SHOT_STYLE, PHOTO_SHOT_KINDS, PHOTO_SHOT_BATCH_MAX, PHOTO_SHOT_PER_KIND_MAX, PHOTO_SHOT_RATIO, buildPhotoShotCheckPrompt, buildPhotoShotPrompt, normalizePhotoShotStyle, parsePhotoShotCheck, pickPhotoScene,
+  type PhotoShot, type PhotoShotKind, type PhotoShotLook, type PhotoShotsQueue, type PhotoShotsState, type PhotoShotStyle,
 } from '../../../shared/photoShots'
 import { EARRING_MEASURE_PROMPT, measuredByEar, parseEarringMm } from '../../../shared/earringSize'
 import { cleanSizeMm, parseSizeMm } from '../../../shared/productSize'
@@ -18,6 +18,7 @@ const WORKERS = 3
 /** 没通过检查再出一次，不无限花钱 */
 const MAX_TRIES = 2
 const ANALYZE_MAX = 6
+const OUT_OF_POINTS = /点数不足|点数不够|余额不足|insufficient.*(credit|balance|point)/i
 
 type Look = PhotoShotLook & { key: string; refs: string[] }
 type Db = { schemaVersion: 1; style: PhotoShotStyle | null; shots: PhotoShot[]; looks: Record<string, Look> }
@@ -180,7 +181,10 @@ async function shoot(shot: PhotoShot) {
     await patch(shot.id, { status: 'failed', note: `没通过检查：${note}` })
   } catch (error) {
     await drop()
-    await patch(shot.id, { status: 'failed', note: messageOf(error) })
+    const note = messageOf(error)
+    await patch(shot.id, { status: 'failed', note })
+    // 点数用完了：后面排着的也出不成，一起停下，不逐张去撞
+    if (OUT_OF_POINTS.test(note)) await store.mutate((db) => { for (const item of db.shots) if (item.status === 'pending') Object.assign(item, { status: 'failed', note }) })
   }
 }
 
@@ -204,6 +208,27 @@ function kick() {
   }
 }
 
+const readPlan = (input: { kinds: PhotoShotKind[]; each: number }) => {
+  const kinds = PHOTO_SHOT_KINDS.filter((kind) => input?.kinds?.includes(kind))
+  if (!kinds.length) throw new Error('先选要出哪种图')
+  return { kinds, each: Math.max(1, Math.min(PHOTO_SHOT_PER_KIND_MAX, Math.round(Number(input?.each) || 1))) }
+}
+const hasRealPhoto = async (productId: string) => Boolean((await deps.product(productId))?.images.some((path) => existsSync(path)))
+async function enqueue(productIds: string[], { kinds, each }: { kinds: PhotoShotKind[]; each: number }) {
+  await store.mutate((db) => {
+    const style = normalizePhotoShotStyle(db.style || undefined)
+    const now = Date.now()
+    for (const productId of productIds) {
+      const mine = db.shots.filter((shot) => shot.productId === productId)
+      for (const kind of kinds) {
+        const made = mine.filter((shot) => shot.kind === kind).length
+        for (let i = 0; i < each; i += 1) db.shots.push({ id: randomUUID(), productId, kind, scene: pickPhotoScene(style, kind, productId, made + i), status: 'pending', createdAt: now })
+      }
+    }
+  })
+  kick()
+}
+
 export const photoShotsService = {
   async state(productId: string): Promise<PhotoShotsState> {
     const db = await store.read()
@@ -216,22 +241,44 @@ export const photoShotsService = {
 
   async start(input: { productId: string; kinds: PhotoShotKind[]; each: number }): Promise<PhotoShotsState> {
     const productId = text(input?.productId)
-    const kinds = PHOTO_SHOT_KINDS.filter((kind) => input?.kinds?.includes(kind))
-    const each = Math.max(1, Math.min(PHOTO_SHOT_PER_KIND_MAX, Math.round(Number(input?.each) || 1)))
-    if (!productId || !kinds.length) throw new Error('先选要出哪种图')
-    const product = await deps.product(productId)
-    if (!product?.images.some((path) => existsSync(path))) throw new Error('这个款没有实拍图，先到商品库加一张清楚的商品图')
-    await store.mutate((db) => {
-      const style = normalizePhotoShotStyle(db.style || undefined)
-      const mine = db.shots.filter((shot) => shot.productId === productId)
-      const now = Date.now()
-      for (const kind of kinds) {
-        const made = mine.filter((shot) => shot.kind === kind).length
-        for (let i = 0; i < each; i += 1) db.shots.push({ id: randomUUID(), productId, kind, scene: pickPhotoScene(style, kind, productId, made + i), status: 'pending', createdAt: now })
-      }
-    })
-    kick()
+    const plan = readPlan(input)
+    if (!productId || !(await hasRealPhoto(productId))) throw new Error('这个款没有实拍图，先到商品库加一张清楚的商品图')
+    await enqueue([productId], plan)
     return await this.state(productId)
+  },
+
+  /** 多个款一起排队；没有实拍图的跳过，正在出的不重复排 */
+  async startBatch(input: { productIds: string[]; kinds: PhotoShotKind[]; each: number }): Promise<{ queued: number; skipped: string[] }> {
+    const plan = readPlan(input)
+    const ids = [...new Set((input?.productIds || []).map(text).filter(Boolean))]
+    if (!ids.length) throw new Error('先勾选要出图的款')
+    if (ids.length > PHOTO_SHOT_BATCH_MAX) throw new Error(`一次最多选 ${PHOTO_SHOT_BATCH_MAX} 个款`)
+    const busy = (await this.queue()).products
+    const ready: string[] = []
+    const skipped: string[] = []
+    for (const id of ids) {
+      if (busy[id]?.waiting) continue
+      if (await hasRealPhoto(id)) ready.push(id)
+      else skipped.push(id)
+    }
+    if (ready.length) await enqueue(ready, plan)
+    return { queued: ready.length * plan.kinds.length * plan.each, skipped }
+  },
+
+  async queue(): Promise<PhotoShotsQueue> {
+    const queue: PhotoShotsQueue = { waiting: 0, products: {} }
+    for (const shot of (await store.read()).shots) {
+      if (shot.status === 'done') continue
+      const row = (queue.products[shot.productId] ||= { waiting: 0, failed: 0 })
+      if (shot.status === 'failed') row.failed += 1
+      else { row.waiting += 1; queue.waiting += 1 }
+    }
+    return queue
+  },
+
+  /** 排着队还没开始的都不出了；正在出的会出完 */
+  async stopWaiting(): Promise<void> {
+    await store.mutate((db) => { db.shots = db.shots.filter((shot) => shot.status !== 'pending') })
   },
 
   async retry(id: string): Promise<void> {
