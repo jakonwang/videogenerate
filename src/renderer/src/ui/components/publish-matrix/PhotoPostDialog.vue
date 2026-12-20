@@ -8,13 +8,13 @@ import ProductPhotoPicker from "./ProductPhotoPicker.vue";
 import { photoCheckText } from "./photoCheckText";
 import type { PhotoCheck, PhotoProductRow } from "../../../../../shared/photoPicks";
 import { previewSrc, toPublisherDateTimeInput } from "../../views/TiktokCreativeStudioView.helpers";
-import { isGeelarkAccount } from "../../../../../shared/geelark";
+import { isGeelarkAccount, parseGeelarkAccountUid } from "../../../../../shared/geelark";
 import { PHOTO_EACH_MAX, PHOTO_MAX, PHOTO_PRODUCTS_MAX, photoPostProblem, type PhotoMode, type PhotoProduct } from "../../../../../shared/photoPost";
 
 /** from = 从哪个款带出来的，换账号后据此重新挂商品 */
 type Photo = { key: number; path: string; product: PhotoProduct | null; from?: PhotoProductRow };
-const props = defineProps<{ open: boolean; task: any | null; connections: Array<{ uid: string; name?: string; platform?: string }>; defaultConnection?: string }>();
-const emit = defineEmits<{ (e: "close"): void; (e: "saved", task: any): void }>();
+const props = defineProps<{ open: boolean; task: any | null; connections: Array<{ uid: string; name?: string; platform?: string }>; defaultConnection?: string; accountsLoading?: boolean; accountsError?: string }>();
+const emit = defineEmits<{ (e: "close"): void; (e: "saved", task: any): void; (e: "reload-accounts"): void }>();
 
 const photos = ref<Photo[]>([]);
 const mode = ref<PhotoMode>("shared");
@@ -32,11 +32,16 @@ const notice = ref("");
 let nextKey = 1;
 
 const locked = computed(() => ["published", "queued", "scheduled", "publishing", "result_unknown"].includes(props.task?.state));
-// 图文只能发 TikTok，别的平台的云手机账号不列出来
-const accounts = computed(() => props.connections.filter((item) => !item.platform || item.platform === "tiktok"));
+// 图文只能发 TikTok：只去掉别的平台的云手机账号。CreatOK 的都是 TikTok 账号，它自己的 platform 写法不固定，不能拿来判断
+const accounts = computed(() => props.connections.filter((item) => (parseGeelarkAccountUid(item.uid)?.platform ?? "tiktok") === "tiktok"));
 const onPhone = computed(() => isGeelarkAccount(account.value));
 const productLimit = computed(() => (onPhone.value ? 1 : PHOTO_PRODUCTS_MAX));
 
+// 窗口先打开、账号后读到：没选过的补上默认账号
+watch(accounts, (list) => {
+  if (!props.open || account.value || props.task) return;
+  account.value = list.find((item) => item.uid === props.defaultConnection)?.uid || (list.length === 1 ? list[0].uid : "");
+});
 watch(() => props.open, (open) => {
   if (!open) return;
   const task = props.task;
@@ -348,6 +353,10 @@ async function save() {
               <option v-for="item in accounts" :key="item.uid" :value="item.uid">{{ item.name || item.uid }}</option>
             </select>
           </label>
+          <div v-if="!accounts.length" class="ppd__no-accounts" data-testid="photo-post-no-accounts">
+            <span>{{ accountsLoading ? ut('k_photo_accounts_loading') : accountsError ? ut('k_photo_accounts_failed', [accountsError]) : ut('k_photo_accounts_none') }}</span>
+            <button type="button" class="vg-btn vg-btn--sm" :disabled="accountsLoading" data-testid="photo-post-reload-accounts" @click="emit('reload-accounts')">{{ ut('k_5982c44c18df') }}</button>
+          </div>
 
           <div class="vg-field">
             <span class="vg-field__label">{{ ut('k_photo_link_mode') }}</span>
@@ -409,6 +418,8 @@ async function save() {
 .ppd__side { overflow-y: auto; gap: var(--km-space-16); padding-right: var(--km-space-4); }
 .ppd__side > * { flex: none; }
 .ppd__bar { display: flex; align-items: center; gap: var(--km-space-8); flex: none; font-size: 14px; color: var(--km-text); }
+.ppd__no-accounts { display: flex; align-items: center; justify-content: space-between; gap: var(--km-space-12); font-size: 13px; line-height: 1.5; color: var(--km-warning); overflow-wrap: anywhere; }
+.ppd__no-accounts .vg-btn { flex: none; }
 .ppd__search { display: flex; }
 .ppd__grid { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); align-content: start; gap: var(--km-space-12); }
 .ppd__photo { margin: 0; display: flex; flex-direction: column; gap: var(--km-space-6); min-width: 0; cursor: grab; }

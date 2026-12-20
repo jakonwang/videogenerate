@@ -45,7 +45,11 @@ async function main() {
     await app.evaluate(({ ipcMain, dialog }, files) => {
       const stub = (channel, fn) => { ipcMain.removeHandler(channel); ipcMain.handle(channel, fn) }
       stub('plugin:tiktokPublisher:credentialStatus', async () => ({ configured: true, masked: 'test...stub' }))
-      stub('plugin:tiktokPublisher:connections', async () => [{ uid: 'acc-main', name: '主号 @pearl.shop' }, { uid: 'acc-2', name: '矩阵号 2' }])
+      stub('plugin:tiktokPublisher:connections', async () => {
+        if (!globalThis.accountsUp) throw new Error('网络不通')
+        // CreatOK 的账号带着它自己的 platform 写法；别的平台的云手机不能出现
+        return [{ uid: 'acc-main', name: '主号 @pearl.shop', platform: 'tiktok_shop' }, { uid: 'acc-2', name: '矩阵号 2' }, { uid: 'geelark:1:youtube', name: 'YouTube 手机', platform: 'youtube' }]
+      })
       stub('plugin:tiktokPublisher:productsPage', async () => ({ items: ['Pearl drop earrings', 'Gold hoop earrings', 'Zircon ring'].map((title, i) => ({ id: `17290000000${i}`, title })) }))
       dialog.showOpenDialog = async () => ({ canceled: false, filePaths: files })
     }, images)
@@ -58,6 +62,13 @@ async function main() {
     await page.locator('[data-testid="photo-post-open"]').click()
     const dialog = page.locator('[data-testid="photo-post-dialog"]')
     await dialog.waitFor()
+    // 账号没读到：说清原因，能重新读
+    await dialog.locator('[data-testid="photo-post-no-accounts"]').getByText('账号没读到：网络不通', { exact: true }).waitFor()
+    await page.screenshot({ path: join(shots, '00-no-accounts.png') })
+    await app.evaluate(() => { globalThis.accountsUp = true })
+    await dialog.locator('[data-testid="photo-post-reload-accounts"]').click()
+    await dialog.locator('[data-testid="photo-post-no-accounts"]').waitFor({ state: 'detached' })
+    assert.deepEqual(await dialog.locator('[data-testid="photo-post-account"] option').allInnerTexts(), ['选择账号', '主号 @pearl.shop', '矩阵号 2'])
     await page.screenshot({ path: join(shots, '01-empty.png') })
     await dialog.locator('[data-testid="photo-post-local"]').click()
     const items = dialog.locator('[data-testid="photo-post-item"]')

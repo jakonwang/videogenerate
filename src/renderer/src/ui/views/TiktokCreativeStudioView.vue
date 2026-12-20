@@ -185,6 +185,12 @@ const publisherUnifiedSchedule = ref("");
 const publisherScheduleMode = ref<"keep" | "unified" | "sequence">("keep");
 const publisherSequenceInterval = ref(10);
 const publisherConnections = ref<any[]>([]);
+const publisherConnectionsLoading = ref(false);
+const publisherConnectionsError = ref("");
+async function reloadPublisherAccounts() {
+  publisherLoadedAt.value = 0;
+  await refreshPublisher();
+}
 const publisherProducts = ref<any[]>([]);
 const publisherProductsLoading = ref(false);
 const publisherProductsPage = ref(1);
@@ -2075,6 +2081,8 @@ async function refreshPublisher() {
   if (publisherRefreshPromise) return publisherRefreshPromise;
   if (publisherLoadedAt.value && now - publisherLoadedAt.value < 15000) return;
   publisherSyncError.value = "";
+  publisherConnectionsError.value = "";
+  publisherConnectionsLoading.value = true;
   publisherRefreshPromise = (async () => { try {
     publisherTasks.value = await window.api.tiktokPublisher.refresh();
     void loadPublisherProfit();
@@ -2088,7 +2096,7 @@ async function refreshPublisher() {
           await window.api.tiktokPublisher.connections();
       } catch (error: any) {
         publisherConnections.value = [];
-        publisherSyncError.value = error?.message || String(error);
+        publisherSyncError.value = publisherConnectionsError.value = String(error?.message || error).replace(/^Error invoking remote method '[^']+': (Error: )?/, "");
       }
     } else {
       publisherConnections.value = [];
@@ -2096,8 +2104,8 @@ async function refreshPublisher() {
     }
       publisherLoadedAt.value = Date.now();
   } catch (error: any) {
-    publisherSyncError.value = error?.message || String(error);
-  } finally { publisherRefreshPromise = null; } })();
+    publisherSyncError.value = publisherConnectionsError.value = String(error?.message || error).replace(/^Error invoking remote method '[^']+': (Error: )?/, "");
+  } finally { publisherRefreshPromise = null; publisherConnectionsLoading.value = false; } })();
   return publisherRefreshPromise;
 }
 async function refreshPublisherTasks() {
@@ -6260,6 +6268,9 @@ onBeforeUnmount(() => {
       :task="photoPostTask"
       :connections="publisherConnections"
       :default-connection="publisherConnection"
+      :accounts-loading="publisherConnectionsLoading"
+      :accounts-error="publisherConnectionsError"
+      @reload-accounts="reloadPublisherAccounts"
       @close="photoPostOpen = false"
       @saved="onPhotoPostSaved"
     />
