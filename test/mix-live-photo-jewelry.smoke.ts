@@ -1,6 +1,6 @@
 /**
  * 图生视频 → 批量混剪「首饰爆款剪法」：同一个款的多条图生视频进素材池，标「不像原款」的不进混剪，
- * 无口播、配音乐、一行字幕，每 1.5～2 秒一刀，渲染出成片。
+ * 无口播、配音乐、一行字幕，一条片子只用同一组镜头，渲染出成片。
  * Needs Electron's Node ABI (better-sqlite3 is built for it):
  *   ELECTRON_RUN_AS_NODE=1 npx electron --import tsx test/mix-live-photo-jewelry.smoke.ts [clip1.mp4 clip2.mp4 ...]
  * 不传视频时用 ffmpeg 现场生成 6 段示例视频。临时数据目录成功后删除；SMOKE_KEEP=1 保留。
@@ -67,7 +67,7 @@ async function main() {
   }
 
   // 自动比对：假模型说第 2 条变了款（把握 0.9），第 3 条拿不准（0.5，不停用），其余一致
-  const { __setLivePhotoCompareForTest } = await import('../src/main/modules/mix-pool/service')
+  const { __setLivePhotoCompareForTest, __setSceneGroupForTest } = await import('../src/main/modules/mix-pool/service')
   let compared = 0
   __setLivePhotoCompareForTest(async (source, clips) => {
     compared += 1
@@ -75,6 +75,12 @@ async function main() {
     if (source.ref === ids[1]) return { same: false, confidence: 0.9, reason: '扣圈变成满钻' }
     if (source.ref === ids[2]) return { same: false, confidence: 0.5, reason: '看不清' }
     return { same: true, confidence: 0.9, reason: '一致' }
+  })
+  // 假分组：后三条是同一个人同一个地方，其余各一组
+  let grouped = 0
+  __setSceneGroupForTest(async (sources) => {
+    grouped += 1
+    return new Map(sources.map((s) => [s.id, ids.indexOf(s.ref!) >= videos.length - 3 ? 'together' : s.id]))
   })
   const sync = await mixPoolService.syncLinked(product.id)
   assert.equal(sync.scan.live_photo, videos.length, 'every Live Photo video goes into the pool')
@@ -130,13 +136,15 @@ async function main() {
   }
   const preview = await mixStudioService.preview(input)
   assert.equal(preview.drafts.length, 3)
+  assert.equal(grouped, 1, '分组只做一次')
+  assert.ok(preview.drafts[0]!.shots.length >= 2, '同组镜头够，先出多镜头的')
+  assert.ok(preview.drafts.some((d) => d.shots.length === 1), '单独一条的出一镜到底')
   for (const d of preview.drafts) {
     console.log(`draft: ${d.shots.map((s) => `${s.role}(${s.durationSec}s)`).join(' > ')} total=${d.totalDurationSec}s`)
     assert.equal(d.voiceover, '')
     assert.equal(d.title, '₫89.000')
-    assert.ok(d.shots.length >= 6, "a cut every ~2 s")
-    assert.ok(d.totalDurationSec >= 9 && d.totalDurationSec <= 12.5, `length ${d.totalDurationSec}`)
-    assert.ok(d.shots.every((s) => s.durationSec <= 2.3), 'no long holds')
+    const groups = new Set(d.shots.map((x) => ov.sources.find((y) => y.id === ov.clips.find((c) => c.id === x.clipId)!.sourceId)!.sceneGroup))
+    assert.equal(groups.size, 1, '一条片子只用同一组')
     assert.ok(!d.shots.some((s) => badClipIds.has(s.clipId)), '「不像原款」的镜头不进混剪')
     assert.ok(!d.warnings.some((w) => w.includes('配音')), d.warnings.join('；'))
   }
@@ -146,14 +154,32 @@ async function main() {
   await mixPoolService.setLivePhotoMismatch(ids[0]!, false)
   assert.equal((await mixPoolService.overview(product.id)).sources.find((s) => s.ref === ids[0])!.mismatch, false)
 
-  const res = await mixStudioService.enqueue(input, preview.drafts.slice(0, 1))
-  assert.equal(res.enqueued, 1)
+  const res = await mixStudioService.enqueue(input, [preview.drafts[0]!, preview.drafts.find((d) => d.shots.length === 1)!])
+  assert.equal(res.enqueued, 2, '一镜到底也能出片')
+
+  // 「一镜到底」剪法：只出勾选的那几条，每条一次；小白字、不推近；不用看图分组
+  const picked = [ids[ids.length - 1]!, ids[ids.length - 2]!]
+  const takeInput = { ...input, formulaIds: ['builtin:one_take'], count: 6, caption: 'Nhìn góc nào cũng xinh\nĐeo lên xinh xỉu luôn', sourceRefs: picked }
+  const takes = await mixStudioService.preview(takeInput)
+  assert.equal(takes.drafts.length, 2)
+  assert.deepEqual(new Set(takes.drafts.map((d) => ov.sources.find((s) => s.id === ov.clips.find((c) => c.id === d.shots[0]!.clipId)!.sourceId)!.ref)), new Set(picked))
+  assert.deepEqual(takes.drafts.map((d) => [d.shots.length, d.title]), [[1, 'Nhìn góc nào cũng xinh'], [1, 'Đeo lên xinh xỉu luôn']])
+  assert.equal(takes.warnings.filter((w) => w.includes('一镜到底')).length, 1, '出完只提醒一次')
+  assert.equal((await mixStudioService.enqueue(takeInput, [takes.drafts[0]!])).enqueued, 1)
+  const takeTask = (taskQueue.list() as any[]).find((t) => t.mix?.formulaId === 'builtin:one_take')!
+  assert.deepEqual(takeTask.plan.segments[0].fx, { zoom: 1, moveX: 0, moveY: 0 })
+  assert.equal(takeTask.plan.assStyle.preset, 'plain_white')
   const deadline = Date.now() + 6 * 60_000
   let tasks = taskQueue.list() as any[]
   while (Date.now() < deadline) {
     tasks = taskQueue.list() as any[]
     if (tasks.every((t) => ['done', 'error', 'cancelled'].includes(t.status))) break
     await new Promise((r) => setTimeout(r, 1000))
+  }
+  for (const t of tasks) {
+    assert.equal(t.status, 'done', t.error)
+    const src = await probeMedia(t.plan.segments[0].filePath)
+    assert.equal(Math.round((await probeMedia(t.outPath)).fps ?? 0), Math.round(src.fps ?? 0) === 24 ? 24 : 30, '24 帧的镜头按 24 帧出片')
   }
   const task = tasks[0]
   assert.equal(task.status, 'done', task.error)

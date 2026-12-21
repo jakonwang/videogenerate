@@ -79,6 +79,9 @@ export function toSyncPool(input: {
       ...(source.error ? { error: source.error.slice(0, 200) } : {}),
       clipCount: source.clipCount,
       ...(source.durationSec ? { durationSec: source.durationSec } : {}),
+      ...(source.sceneGroup ? { sceneGroup: source.sceneGroup } : {}),
+      ...(source.matchVerified ? { matchVerified: true } : {}),
+      ...(source.goodUntilSec ? { goodUntilSec: source.goodUntilSec } : {}),
       ...(input.sourceFiles.get(source.id) ? { fileId: input.sourceFiles.get(source.id) } : {}),
     }),
   )
@@ -89,7 +92,7 @@ export function toSyncPool(input: {
 export function poolFingerprint(pool: { sources: PoolSource[]; clips: PoolClip[]; busy: boolean }) {
   return JSON.stringify([
     pool.busy,
-    pool.sources.map((s) => [s.id, s.status, s.clipCount]),
+    pool.sources.map((s) => [s.id, s.status, s.clipCount, s.sceneGroup ?? '', s.matchVerified ? 1 : 0, s.goodUntilSec ?? 0]),
     pool.clips.map((c) => [c.id, c.tagStatus, c.roleOverride ?? '', c.disabled ? 1 : 0, c.tags?.role ?? '', c.updatedAt]),
   ])
 }
@@ -107,7 +110,8 @@ export function localizeDrafts(drafts: MixDraft[], clips: PoolClip[]): { drafts:
       const clip = byId.get(shot.clipId)
       return clip ? { ...shot, filePath: clip.filePath, thumbnailPath: clip.thumbnailPath } : null
     })
-    if (shots.some((shot) => !shot) || shots.length < 2) missing.push(index)
+    // 一镜到底只有一个镜头，也算完整
+    if (shots.some((shot) => !shot) || !shots.length) missing.push(index)
     else out.push({ ...draft, shots: shots as MixDraft['shots'] })
   })
   return { drafts: out, missing }

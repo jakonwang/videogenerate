@@ -13,6 +13,7 @@ import {
   type AssTitlePlacement,
   type AssTtsPlacement,
   type TtsSubtitlePart,
+  type AssStylePreset,
 } from '../subtitle/ass'
 import { suggestSubtitlePlacement } from '../subtitle/placement'
 import {
@@ -344,7 +345,7 @@ class TaskQueue {
           const assText = buildAss({
             fontName: assFontName,
             fontSize: Number(style.fontSize ?? ASS_DEFAULT_FONT_SIZE),
-            preset: (style.preset ?? 'yellow_box') as 'yellow_box' | 'white_shadow',
+            preset: (style.preset ?? 'yellow_box') as AssStylePreset,
             marginV: Number(style.marginV ?? ASS_DEFAULT_TITLE_MARGIN_V),
             ttsMarginV: Number(style.ttsMarginV ?? ASS_DEFAULT_TTS_MARGIN_V),
             titlePlacement: autoTitlePlacement,

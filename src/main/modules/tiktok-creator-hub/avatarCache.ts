@@ -85,6 +85,16 @@ export function localAvatar(value: string, kind: Kind = 'avatar'): string {
   return value
 }
 
+/** 已经下载到本机的封面文件；没有就是 undefined（不会触发下载） */
+export function cachedCoverFile(value: string | undefined): string | undefined {
+  try {
+    const name = fileNameOf(new URL(String(value || '')), 'cover')
+    return cachedNames().has(name) ? join(dir(), name) : undefined
+  } catch {
+    return undefined
+  }
+}
+
 const AVATAR_KEY = /avatar/i
 const COVER_KEY = /^cover$/
 

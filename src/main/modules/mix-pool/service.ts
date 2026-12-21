@@ -20,7 +20,8 @@ import {
 } from '../../../shared/mixPool'
 import { mixPoolFramesDir, mixPoolRepo } from './repo'
 import { splitSourceIntoClips } from './splitter'
-import { compareWithReference, shouldAutoExclude, type MatchVerdict } from './matchCheck'
+import { groupScenes } from './sceneGroup'
+import { MIN_GOOD_SEC, compareWithReference, shouldAutoExclude, type MatchVerdict } from './matchCheck'
 import { effectiveModel, heuristicTags, productReferenceImage, resolveVisionTarget, tagClipBatchWithAi, TAG_BATCH_SIZE } from './tagger'
 
 const VIDEO_EXT = /\.(mp4|mov|m4v|webm|mkv)$/i
@@ -125,7 +126,7 @@ async function collectLinkedSources(product: Product): Promise<{ sources: PoolSo
  */
 async function withLivePhotoState(sources: PoolSource[]): Promise<PoolSource[]> {
   if (!sources.some((s) => s.kind === 'live_photo')) return sources
-  let byId = new Map<string, { mixExcluded?: boolean; generatedStillPath?: string; mixCheck?: { same: boolean; reason: string } }>()
+  let byId = new Map<string, { mixExcluded?: boolean; generatedStillPath?: string; mixCheck?: { same: boolean; reason: string; goodUntilSec?: number } }>()
   try {
     const { livePhotoRepo } = await import('../live-photo/repo')
     byId = new Map((await livePhotoRepo.list()).map((item) => [item.id, item]))
@@ -143,6 +144,10 @@ async function withLivePhotoState(sources: PoolSource[]): Promise<PoolSource[]> 
       refImagePath: still && existsSync(still) ? still : undefined,
       // 软件比对说变了款：停用时显示原因；用户手动恢复后也留着原因，方便再看
       mismatchReason: check && !check.same ? check.reason : undefined,
+      // 后半段变了款：只用前面对的那几秒（用户手动恢复过的听用户的）
+      goodUntilSec: check && !check.same && item?.mixExcluded !== false && (check.goodUntilSec ?? 0) >= MIN_GOOD_SEC ? check.goodUntilSec : undefined,
+      // 比对说一致，或用户自己看过恢复的，才算确认是同一款
+      matchVerified: check?.same === true || item?.mixExcluded === false,
     }
   })
 }
@@ -268,12 +273,15 @@ async function checkLivePhotoMatches(productId: string) {
   } catch {
     target = null
   }
-  const compare = compareOverride ?? (target ? (s: PoolSource, c: PoolClip[]) => compareWithReference(target!, s, c) : null)
+  const compare = compareOverride ?? (target ? (s: PoolSource) => compareWithReference(target!, s, realPhoto, zoomedIds.has(s.ref!)) : null)
   if (!compare) return
   const { livePhotoRepo } = await import('../live-photo/repo')
+  const realPhoto = (await getProduct(productId).catch(() => null))?.realPhotoPaths?.find((path) => existsSync(path))
   const todo = []
+  const zoomedIds = new Set<string>()
   for (const s of live) {
     const item = await livePhotoRepo.get(s.ref!)
+    if (item?.videoCloseUpZoom) zoomedIds.add(item.id)
     if (item && !item.mixCheck) todo.push({ source: s, item })
   }
   let done = 0
@@ -290,6 +298,40 @@ async function checkLivePhotoMatches(productId: string) {
       // 比对失败不影响混剪，下次处理素材池再试
     }
     done += 1
+  }
+}
+
+let groupOverride: ((sources: PoolSource[], clips: PoolClip[]) => Promise<Map<string, string>>) | null = null
+/** 测试用：换掉看图模型 */
+export function __setSceneGroupForTest(fn: typeof groupOverride) {
+  groupOverride = fn
+}
+
+/**
+ * 给图生视频分「同一个人、同一个地方」的组。有没分过的才做，并且全部重分一次，新来的才能并进已有的组。
+ * 返回 false = 没分成（没有看图模型或调用失败），混剪会改出一镜到底。
+ */
+async function groupLivePhotoScenes(productId: string): Promise<boolean> {
+  const { sources, clips } = await mixPoolRepo.listByProduct(productId)
+  const live = sources.filter((s) => s.kind === 'live_photo' && s.status === 'ready' && existsSync(s.filePath))
+  if (!live.some((s) => !s.sceneGroup)) return true
+  try {
+    // 用「一张图出一组镜头」做的：本来就是同一组，不用再看图认
+    const { livePhotoRepo } = await import('../live-photo/repo')
+    const known = new Map((await livePhotoRepo.list()).flatMap((item) => (item.shotGroup ? [[item.id, `shots:${item.shotGroup.id}`] as const] : [])))
+    const made = live.filter((s) => s.ref && known.has(s.ref))
+    if (made.length) await mixPoolRepo.patchSources(made.map((s) => ({ id: s.id, patch: { sceneGroup: known.get(s.ref!)! } })))
+    const rest = live.filter((s) => !made.includes(s))
+    if (!rest.some((s) => !s.sceneGroup)) return true
+    const target = groupOverride ? null : resolveVisionTarget(await cloneService.getModelCredentials())
+    if (!groupOverride && !target) return false
+    emit({ productId, phase: 'tag', done: 0, total: 1, message: '按人物和地点分组' })
+    const groups = groupOverride ? await groupOverride(rest, clips) : await groupScenes(target!, rest, clips, mixPoolFramesDir(productId, 'scene-sheets'))
+    await mixPoolRepo.patchSources(rest.map((s) => ({ id: s.id, patch: { sceneGroup: groups.get(s.id) ?? s.id } })))
+    return true
+  } catch (e: any) {
+    console.warn('[mix-pool] scene grouping failed:', String(e?.message ?? e).slice(0, 200))
+    return false
   }
 }
 
@@ -312,6 +354,7 @@ async function processProduct(productId: string) {
   await splitPending(productId)
   await tagUntagged(productId, {})
   await checkLivePhotoMatches(productId)
+  await groupLivePhotoScenes(productId)
 }
 
 /** 「全部商品」里点处理：有待处理素材的商品一个接一个做，某个商品出错（例如商品已删除）不影响后面的 */
@@ -365,6 +408,9 @@ export const mixPoolService = {
     await livePhotoRepo.upsert(next)
     return { id: item.id, mixExcluded: Boolean(next.mixExcluded) }
   },
+
+  /** 出方案前补分组（以前处理过的素材没有分组） */
+  ensureSceneGroups: (productId: string) => groupLivePhotoScenes(productId),
 
   isRunning(productId: string) {
     return productId ? running.has(productId) : running.size > 0 || Boolean(processingAll)

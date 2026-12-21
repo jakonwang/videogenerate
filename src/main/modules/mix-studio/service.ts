@@ -20,9 +20,10 @@ import {
   ASS_DEFAULT_TITLE_MARGIN_V,
   ASS_DEFAULT_TTS_MARGIN_V,
 } from '../../../shared/assDefaults'
-import { effectiveClipRole } from '../../../shared/mixPool'
+import { blockingClipIssue, effectiveClipRole } from '../../../shared/mixPool'
 import {
   MIX_VOICES,
+  captionLines,
   estimateSpeechSec,
   type MixDraft,
   type MixFormula,
@@ -33,6 +34,8 @@ import {
 import { formulaRepo } from './formulas'
 import { allocateFormulas, commitUsage, createBatchUsage, fitDraftToDuration, newDraft, planDraftShots, totalOf, type PlannerPool } from './planner'
 import { pickHookStyles, scriptFromPools, writeScriptsWithAi } from './scriptWriter'
+import { describeMaking } from './making'
+import { fillPublishVideoIds, matchPosts, postedAtOf, type ShopVideoLike } from './postMatch'
 import { creativeOptions, mixLedger, type CreativeVideoLike, type MixLearnedWeights, type PublishTaskLike } from './insights'
 import type { MixCreativeOption, MixLedgerEntry, MixLibraryItem, MixRefreshResult } from '../../../shared/mixInsights'
 
@@ -68,6 +71,64 @@ async function readPublishTasks(): Promise<PublishTaskLike[]> {
   }
 }
 
+/** 店铺视频列表（达人中心同步来的，含自己的号），封面用已经下载到本机的 */
+async function readShopVideos(): Promise<ShopVideoLike[]> {
+  try {
+    const [{ creatorHubRepo }, { cachedCoverFile }] = await Promise.all([import('../tiktok-creator-hub/repo'), import('../tiktok-creator-hub/avatarCache')])
+    const seen = new Map<string, ShopVideoLike>()
+    for (const v of creatorHubRepo.listVideos()) if (!seen.has(v.itemId)) seen.set(v.itemId, { ...v, productIds: v.productIds.map(String), coverFile: cachedCoverFile(v.cover) })
+    return [...seen.values()]
+  } catch (error) {
+    console.warn('[mix-studio] shop videos unavailable', (error as Error)?.message || error)
+    return []
+  }
+}
+
+let refreshing: Promise<MixRefreshResult> | null = null
+let lastRefreshAt = 0
+let autoTimer: ReturnType<typeof setInterval> | null = null
+
+/** 先弄清每条成片在 TikTok 上是哪条视频，再按编号拿 GMV MAX 的成绩 */
+async function runRefresh(): Promise<MixRefreshResult> {
+  const [{ creatives, available, message }, publishTasks, shopVideos, entries] = await Promise.all([
+    readCreatives(),
+    readPublishTasks(),
+    readShopVideos(),
+    mixLedger.list(),
+  ])
+  const making = await Promise.all(
+    entries.filter((e) => !e.making && !e.legacy).map(async (e) => ({ id: e.id, making: await describeMaking(e.clipIds, e.formulaId).catch(() => undefined) })),
+  )
+  await mixLedger.fillMaking(making.flatMap((m) => (m.making ? [{ id: m.id, making: m.making }] : [])))
+
+  const filled = fillPublishVideoIds(publishTasks, shopVideos)
+  if (filled.length) await savePublishVideoIds(filled)
+  const idByTask = new Map(filled.map((f) => [f.id, f.tiktokVideoId]))
+  const tasks = publishTasks.map((t) => (idByTask.has(t.id) ? { ...t, tiktokVideoId: idByTask.get(t.id) } : t))
+
+  const { rows, ambiguous } = await matchPosts(entries, tasks, shopVideos)
+  const postsFound = rows.length ? await mixLedger.recordPosts(rows) : 0
+  const res = creatives.length ? await mixLedger.applyCreatives(creatives, tasks) : { newlyLinked: 0, updated: 0 }
+  return {
+    creatives: creatives.length,
+    ...res,
+    postsFound,
+    ambiguous,
+    idsFilled: filled.length,
+    shopVideos: shopVideos.length,
+    gmvMaxAvailable: creatives.length > 0 || available,
+    message,
+  }
+}
+
+async function savePublishVideoIds(rows: Array<{ id: string; tiktokVideoId: string }>) {
+  const { creatokPublisherRepo } = await import('../tiktok-publisher/repo')
+  const byId = new Map(rows.map((r) => [r.id, r.tiktokVideoId]))
+  // 重新读一遍再写，免得盖掉这期间的状态变化
+  const latest = (await creatokPublisherRepo.list()).filter((t) => byId.has(t.id))
+  await creatokPublisherRepo.upsertMany(latest.map((t) => ({ ...t, tiktokVideoId: byId.get(t.id) })))
+}
+
 /** 每条成片发到哪一步；waiting = 发布列表里还有没发完的任务要用这个文件 */
 function publishStates(entries: MixLedgerEntry[], tasks: PublishTaskLike[]) {
   const byRef = new Map<string, PublishTaskLike[]>()
@@ -82,7 +143,7 @@ function publishStates(entries: MixLedgerEntry[], tasks: PublishTaskLike[]) {
   }
   return new Map(entries.map((e) => {
     const mine = [...(byRef.get(`mix:${e.id}`) ?? []), ...(byRef.get(`path:${normalizePathKey(e.outPath)}`) ?? [])].filter((x) => x.state !== 'cancelled')
-    const published = Boolean(e.link) || mine.some((x) => x.state === 'published')
+    const published = Boolean(e.link) || Boolean(e.posts?.length) || mine.some((x) => x.state === 'published')
     const state: MixLibraryItem['publishState'] = published ? 'published' : mine.length ? 'sent' : 'none'
     return [e.id, { state, waiting: mine.some((x) => x.state !== 'published') }] as const
   }))
@@ -92,6 +153,9 @@ const SCRIPT_BATCH = 4
 /** Silent jewelry cut: the caption line sits low (above TikTok's caption + cart area) and reads at a glance. */
 const SILENT_CAPTION_FONT_SIZE = 92
 const SILENT_CAPTION_MARGIN_V = 420
+/** 一镜到底：像随手打上去的一行小字 */
+const ONE_TAKE_CAPTION_FONT_SIZE = 50
+const ONE_TAKE_CAPTION_LINE_UNITS = 42
 const MAX_COUNT = 50
 
 /**
@@ -99,7 +163,7 @@ const MAX_COUNT = 50
  * Break into lines of ~TITLE_LINE_UNITS width (CJK/Thai/full-width count double), at spaces when possible.
  */
 const TITLE_LINE_UNITS = 26
-function wrapTitle(text: string) {
+function wrapTitle(text: string, lineUnits = TITLE_LINE_UNITS) {
   const width = (ch: string) => (/[\u2E80-\u9FFF\uAC00-\uD7AF\uFF00-\uFFEF\u0E00-\u0E7F]/.test(ch) ? 2 : 1)
   const tokens = String(text || '').replace(/\s+/g, ' ').trim().match(/[\u2E80-\u9FFF\uFF00-\uFFEF]|[^\s\u2E80-\u9FFF\uFF00-\uFFEF]+|\s/g) ?? []
   const lines: string[] = []
@@ -114,7 +178,7 @@ function wrapTitle(text: string) {
       }
       continue
     }
-    if (w + tw > TITLE_LINE_UNITS && line.trim()) {
+    if (w + tw > lineUnits && line.trim()) {
       lines.push(line.trim())
       line = ''
       w = 0
@@ -145,7 +209,8 @@ function normalizeInput(raw: MixJobInput): MixJobInput {
     allowAiClips: raw.allowAiClips !== false,
     musicPaths: Array.isArray(raw.musicPaths) ? raw.musicPaths.map((p) => String(p || '').trim()).filter((p) => p && existsSync(p)).slice(0, 50) : [],
     musicVolume: Math.max(0, Math.min(1, Number(raw.musicVolume ?? 0.6))),
-    caption: String(raw.caption || '').replace(/\s+/g, ' ').trim().slice(0, 60),
+    caption: captionLines(raw.caption).join('\n'),
+    sourceRefs: Array.isArray(raw.sourceRefs) ? raw.sourceRefs.map(String).filter(Boolean) : [],
   }
 }
 
@@ -162,12 +227,12 @@ async function loadFormulas(ids: string[]): Promise<MixFormula[]> {
   return picked.length ? picked : all.filter((f) => f.source === 'builtin' && !f.silent)
 }
 
-async function loadPool(productId: string): Promise<PlannerPool> {
+async function loadPool(productId: string, minClips = 3): Promise<PlannerPool> {
   // 空商品 = 素材池的「全部商品」，混剪不能把不同商品的镜头剪到一起
   if (!productId) throw new Error('请先选择商品')
   const overview = await mixPoolService.overview(productId)
   const clips = usablePoolClips(overview.sources, overview.clips).filter((c) => effectiveClipRole(c))
-  if (clips.length < 3) throw new Error('素材池里已识别的镜头少于 3 个，请先到「混剪素材池」同步素材并完成切镜识别')
+  if (clips.length < minClips) throw new Error(minClips === 1 ? '素材池里还没有识别好的镜头，请先到「混剪素材池」同步素材并完成切镜识别' : '素材池里已识别的镜头少于 3 个，请先到「混剪素材池」同步素材并完成切镜识别')
   return { clips, sourceById: new Map(overview.sources.map((s) => [s.id, s])) }
 }
 
@@ -183,9 +248,20 @@ export const mixStudioService = {
     const winner = input.winnerOf ? await mixLedger.get(input.winnerOf) : null
     if (input.winnerOf && !winner) throw new Error('找不到要复刻的爆款视频记录')
     const formulaIds = winner ? [winner.formulaId] : input.formulaIds
-    const [product, formulas, pool] = await Promise.all([loadProduct(input.productId), loadFormulas(formulaIds), loadPool(input.productId)])
-    const formulaById = new Map(formulas.map((f) => [f.id, f]))
+    const [product, formulas] = await Promise.all([loadProduct(input.productId), loadFormulas(formulaIds)])
     const warnings: string[] = []
+    if (formulas.some((f) => f.sameScene && !f.oneTake) && !(await mixPoolService.ensureSceneGroups(input.productId))) {
+      warnings.push('还没认出哪些镜头是同一个人、同一个地方（看图模型暂时用不了），这批先出一镜到底')
+    }
+    // 一镜到底有一条视频就能出
+    const pool = await loadPool(input.productId, formulas.every((f) => f.oneTake) ? 1 : 3)
+    // 从图生视频勾选过来的：一镜到底只出勾选的那几条
+    const refs = new Set(input.sourceRefs)
+    const oneTakePool = refs.size ? { ...pool, clips: pool.clips.filter((c) => refs.has(pool.sourceById.get(c.sourceId)?.ref ?? '')) } : pool
+    const captions = captionLines(input.caption)
+    const formulaById = new Map(formulas.map((f) => [f.id, f]))
+    const blocked = pool.clips.filter((c) => blockingClipIssue(c, pool.sourceById.get(c.sourceId)?.kind === 'live_photo')).length
+    if (blocked) warnings.push(`${blocked} 个镜头有变形、重影、水印、商品出画或别的首饰，没有用；想用就在素材池里手动给它选用途`)
     const usage = createBatchUsage()
 
     const learned: MixLearnedWeights | null = input.useInsights !== false ? await mixLedger.learnedWeights(input.productId).catch(() => null) : null
@@ -197,17 +273,26 @@ export const mixStudioService = {
     }
 
     const drafts: MixDraft[] = []
+    let oneTakeDone = false
     for (let i = 0; i < seq.length; i++) {
       const formula = seq[i]!
+      if (formula.oneTake && oneTakeDone) continue
       // The silent jewelry cut is built from Live Photo clips, which are AI shots by nature.
-      const planned = planDraftShots({ pool, formula, usage, allowAi: input.allowAiClips || Boolean(formula.silent), bias })
+      const planned = planDraftShots({ pool: formula.oneTake ? oneTakePool : pool, formula, usage, allowAi: input.allowAiClips || Boolean(formula.silent), bias })
+      if (!planned && formula.oneTake) {
+        oneTakeDone = true
+        warnings.push(`一镜到底每条视频只出一条，能用的视频出完了，共 ${drafts.filter((d) => d.formulaId === formula.id).length} 条`)
+        continue
+      }
       if (!planned) {
-        warnings.push(`第 ${i + 1} 条：素材不足，无法按「${formula.name}」拼出视频`)
+        warnings.push(formula.sameScene
+          ? `第 ${i + 1} 条没出：能用的镜头已经用完，再出就重复了`
+          : `第 ${i + 1} 条：素材不足，无法按「${formula.name}」拼出视频`)
         continue
       }
       commitUsage(usage, planned.shots)
       const draft = newDraft(formula, planned.shots, planned.warnings)
-      if (formula.silent) draft.title = input.caption ?? ''
+      if (formula.silent) draft.title = captions.length ? captions[drafts.length % captions.length]! : ''
       drafts.push(draft)
     }
     if (!drafts.length) throw new Error('素材池镜头不足，没有生成任何方案')
@@ -258,6 +343,8 @@ export const mixStudioService = {
     // Size every cut to its voiceover (or keep the formula length when silent).
     for (const d of drafts) {
       const formula = formulaById.get(d.formulaId)
+      // 同一组的镜头长度在选镜头时就定好了，不再从别的组补镜头
+      if (formula?.sameScene) continue
       if (formula?.silent) {
         // Music only: size the cut to the formula's length, stretching shots inside their clips.
         const target = formula.targetSec ? rand(formula.targetSec.min, formula.targetSec.max) : totalOf(d.shots)
@@ -336,16 +423,41 @@ export const mixStudioService = {
   removeLedgerEntry: (id: string) => mixLedger.remove(id),
 
   /** Pulls the latest GMV Max creative results, refreshes linked videos and auto-links new ones. */
-  async refreshPerformance(): Promise<MixRefreshResult> {
-    const [{ creatives, available, message }, publishTasks] = await Promise.all([readCreatives(), readPublishTasks()])
-    if (!creatives.length) return { creatives: 0, newlyLinked: 0, updated: 0, gmvMaxAvailable: available, message }
-    const res = await mixLedger.applyCreatives(creatives, publishTasks)
-    return { creatives: creatives.length, ...res, gmvMaxAvailable: true }
+  /** 同时点几次只跑一遍 */
+  refreshPerformance(): Promise<MixRefreshResult> {
+    refreshing ??= runRefresh().finally(() => {
+      refreshing = null
+      lastRefreshAt = Date.now()
+    })
+    return refreshing
+  },
+
+  /** 打开复盘页时用：半小时内对过就不再对 */
+  async refreshIfStale(): Promise<MixRefreshResult | null> {
+    if (!refreshing && Date.now() - lastRefreshAt < 30 * 60_000) return null
+    return this.refreshPerformance()
+  },
+
+  /** 软件开着时每 3 小时自动对一次成绩；最近两个月没出过片就不跑 */
+  startAutoRefresh() {
+    if (autoTimer) return
+    const tick = async () => {
+      const recent = (await mixLedger.list()).some((e) => !e.legacy && Date.now() - e.renderedAt < 60 * 86_400_000)
+      if (recent) await this.refreshIfStale()
+    }
+    const run = () => void tick().catch((error) => console.warn('[mix-studio] auto refresh failed', (error as Error)?.message || error))
+    setTimeout(run, 10 * 60_000).unref()
+    autoTimer = setInterval(run, 3 * 3_600_000)
+    autoTimer.unref()
   },
 
   async listCreatives(): Promise<MixCreativeOption[]> {
-    const { creatives } = await readCreatives()
+    const [{ creatives }, shopVideos] = await Promise.all([readCreatives(), readShopVideos()])
+    const covers = new Map(shopVideos.map((v) => [v.itemId, v.coverFile]))
+    // 文案常常都叫「xinh」，要靠封面和发布时间才分得清；新发的排前面
     return creativeOptions(creatives, await mixLedger.list())
+      .map((c) => ({ ...c, postedAt: postedAtOf(c.creativeId), coverPath: covers.get(c.creativeId) }))
+      .sort((a, b) => (b.postedAt ?? 0) - (a.postedAt ?? 0))
   },
 
   async linkCreative(entryId: string, creativeId: string | null) {
@@ -395,18 +507,24 @@ export const mixStudioService = {
     const usedClips = await mixPoolRepo.getClips([...new Set(drafts.flatMap((d) => (Array.isArray(d.shots) ? d.shots.map((x) => x.clipId) : [])))])
     if (usedClips.some((c) => c.productId !== input.productId)) throw new Error('有镜头不是这个商品的，请重新生成方案再出片')
 
-    const silentFormulaIds = new Set((await formulaRepo.list()).filter((f) => f.silent).map((f) => f.id))
+    const allFormulas = await formulaRepo.list()
+    const silentFormulaIds = new Set(allFormulas.filter((f) => f.silent).map((f) => f.id))
+    const oneTakeIds = new Set(allFormulas.filter((f) => f.oneTake).map((f) => f.id))
+    const oneTakeOk = new Set(allFormulas.filter((f) => f.sameScene).map((f) => f.id))
     let enqueued = 0
     let skipped = 0
     for (const d of drafts) {
       const silent = silentFormulaIds.has(d.formulaId)
-      if (!Array.isArray(d.shots) || d.shots.length < 2) {
+      const oneTake = oneTakeIds.has(d.formulaId)
+      if (!Array.isArray(d.shots) || d.shots.length < (oneTakeOk.has(d.formulaId) ? 1 : 2)) {
         skipped++
         continue
       }
       const segments: SegmentPlan[] = []
+      const rates: number[] = []
       for (const s of d.shots) {
         const meta = await probe(s.filePath)
+        rates.push(Number(meta.fps) || 0)
         const dur = Math.max(0.3, Number(s.durationSec) || 1)
         segments.push({
           segment: s.role,
@@ -419,7 +537,8 @@ export const mixStudioService = {
           ...(meta.audioStreamIndex !== undefined ? { audioStreamIndex: meta.audioStreamIndex } : {}),
           sourceDurationSec: Number(meta.durationSec || s.sourceDurationSec || 0) || undefined,
           // Slow push-in keeps static shots alive and makes each render pixel-distinct.
-          fx: { zoom: Number(rand(1.0, 1.05).toFixed(4)), moveX: Number(rand(-0.02, 0.02).toFixed(4)), moveY: Number(rand(-0.015, 0.015).toFixed(4)) },
+          // 一镜到底要像手机直接拍的：原样放，不裁不移。
+          fx: oneTake ? { zoom: 1, moveX: 0, moveY: 0 } : { zoom: Number(rand(1.0, 1.05).toFixed(4)), moveX: Number(rand(-0.02, 0.02).toFixed(4)), moveY: Number(rand(-0.015, 0.015).toFixed(4)) },
         })
       }
 
@@ -448,6 +567,8 @@ export const mixStudioService = {
         totalDurationSec: Number(segments.reduce((a, s) => a + s.durationSec, 0).toFixed(3)),
         segments,
         fitToVoice: true,
+        // 全是 24 帧的镜头（多数图生视频）就按 24 帧出片：硬转 30 帧会每秒重复 6 帧，动作一顿一顿
+        ...(rates.every((x) => Math.abs(x - 24) < 0.1) ? { fps: 24 } : {}),
         audio: {
           ...(finishing.audio ?? { ducking: { enabled: true, amountDb: 14 } }),
           source: input.keepOriginalAudio ? 'keep' : 'mute',
@@ -462,8 +583,9 @@ export const mixStudioService = {
           ttsMarginV: finishing.assStyle?.ttsMarginV ?? ASS_DEFAULT_TTS_MARGIN_V,
           // 首饰近景：一行价格放在下方、字大一点，不压住耳朵和首饰，也躲开 TikTok 底部的文案和购物车
           ...(silent && !finishing.assStyle ? { fontSize: SILENT_CAPTION_FONT_SIZE, marginV: SILENT_CAPTION_MARGIN_V, titlePlacement: 'bottom' as const } : {}),
+          ...(oneTake && !finishing.assStyle ? { fontSize: ONE_TAKE_CAPTION_FONT_SIZE, preset: 'plain_white' as const } : {}),
         },
-        titleOverlay: title ? { text: wrapTitle(title) } : null,
+        titleOverlay: title ? { text: wrapTitle(title, oneTake && !finishing.assStyle ? ONE_TAKE_CAPTION_LINE_UNITS : undefined) } : null,
         tts: voiceover
           ? { text: voiceover, voice: input.voice, mixVolume: 1, keepOriginal: input.keepOriginalAudio }
           : null,

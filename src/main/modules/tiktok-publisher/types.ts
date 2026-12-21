@@ -83,6 +83,8 @@ export type CreatokPublishTask = {
   localize?: CreatokPublishLocalize
   /** GeeLark 发布完成后的作品链接 */
   geelarkShareLink?: string
+  /** 发出去之后的 TikTok 视频编号，和 GMV MAX 素材编号是同一个 */
+  tiktokVideoId?: string
   createdAt: number
   updatedAt: number
 }

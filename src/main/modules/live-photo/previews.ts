@@ -1,3 +1,4 @@
+import { shotMotionLine } from './shotGroup'
 import type { LivePhotoRequestPreview, LivePhotoItem, LivePhotoProductSnapshot, LivePhotoMotionTemplate, LivePhotoSceneInteraction, LivePhotoPromptVersion } from './types'
 import type { ModelCredentials, AiProviderName, ShotSpec } from '../clone/types'
 import { hasStrictImageEditProviderCredential } from '../clone/gptImage'
@@ -142,8 +143,11 @@ export function buildLivePhotoVideoPrompts(input: {
       : []),
   ].join('\n').trim()
   const template = livePhotoPromptVersionService.getActive('video').prompt
-  const positivePrompt = fillLivePhotoVideoPrompt(template, productRules)
-  if (!isStillLivePhotoVideoPrompt(template)) return { positivePrompt, negativePrompt: MOVING_LIVE_PHOTO_NEGATIVE_PROMPT, moving: true }
+  const filled = fillLivePhotoVideoPrompt(template, productRules)
+  // 一组镜头：每个镜头只做自己那一个小动作
+  const motion = input.item.shotGroup ? shotMotionLine(input.item.productSnapshot?.type, input.item.shotGroup.key) : ''
+  const positivePrompt = motion ? `${filled}\n\n${motion}` : filled
+  if (motion || !isStillLivePhotoVideoPrompt(template)) return { positivePrompt, negativePrompt: MOVING_LIVE_PHOTO_NEGATIVE_PROMPT, moving: true }
   const negativePrompt = [
     'product reconstruction',
     'product redesign',

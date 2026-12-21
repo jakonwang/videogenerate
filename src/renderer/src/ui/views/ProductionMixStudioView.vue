@@ -133,10 +133,15 @@ const form = reactive({
 
 const voices = computed(() => MIX_VOICES[form.language])
 const poolStats = computed(() => pool.value?.stats)
-const poolReady = computed(() => (poolStats.value?.taggedCount ?? 0) >= 3)
 const selectedFormulas = computed(() => formulas.value.filter((f) => form.formulaIds.includes(f.id)))
+/** 一镜到底有一条视频就能出，其他剪法至少要 3 个镜头 */
+const poolReady = computed(() => (poolStats.value?.taggedCount ?? 0) >= (selectedFormulas.value.length && selectedFormulas.value.every((f) => f.oneTake) ? 1 : 3))
+/** 从图生视频勾选过来的视频：一镜到底只出这几条 */
+const sourceRefs = ref<string[]>([])
+const onlyPicked = computed(() => sourceRefs.value.length > 0 && selectedFormulas.value.some((f) => f.oneTake))
 /** 选了无口播的首饰剪法：显示音乐 / 字幕；选了配口播的公式：显示语言 / 音色和文案 */
 const anySilent = computed(() => selectedFormulas.value.some((f) => f.silent))
+const templateHasMusic = computed(() => Boolean(templates.value.find((x) => x.id === form.templateId)?.bgm?.filePaths?.length))
 const anyVoiced = computed(() => !selectedFormulas.value.length || selectedFormulas.value.some((f) => !f.silent) || Boolean(winner.value))
 const isSilentDraft = (d: MixDraft) => Boolean(formulas.value.find((f) => f.id === d.formulaId)?.silent)
 const batchProducts = computed(() => batchProductIds.value.map((id) => products.value.find((p) => p.id === id)).filter((p): p is Product => Boolean(p)))
@@ -194,6 +199,7 @@ function buildInput(): MixJobInput {
     ctaLines: lines(form.ctaText),
     musicPaths: anySilent.value ? [...form.musicPaths] : undefined,
     caption: anySilent.value ? form.caption.trim() : undefined,
+    sourceRefs: onlyPicked.value ? [...sourceRefs.value] : undefined,
   }
 }
 
@@ -264,6 +270,7 @@ async function renderAllProducts() {
   notice.value = null
   if (!form.outDir.trim()) return flash(t('production.mix.validation.outDir'), 'danger')
   if (!form.formulaIds.length) return flash(t('production.mix.validation.formula'), 'danger')
+  if (anySilent.value && !(await confirmSilent())) return
   busy.value = 'batch'
   let enqueued = 0
   const failed: string[] = []
@@ -311,6 +318,14 @@ function removeDraft(id: string) {
   drafts.value = drafts.value.filter((d) => d.id !== id)
 }
 
+/** 首饰剪法没口播：没音乐就是整条静音，先问清楚再出片。返回 false = 先不出 */
+async function confirmSilent(silentDrafts?: MixDraft[]) {
+  if (templateHasMusic.value || (anySilent.value && form.musicPaths.length)) return true
+  // 图生视频本身没有声音，留原声只对实拍镜头有用
+  if (form.keepOriginalAudio && silentDrafts?.every((d) => d.shots.some((s) => s.origin !== 'ai'))) return true
+  return askConfirm(ut('k_mix_no_music_text'), { title: ut('k_mix_no_music_title'), ok: ut('k_mix_no_music_ok') })
+}
+
 async function pickOutDir() {
   const dir = await window.api.pickDir({ title: t('production.create.pickOutputDir') })
   if (dir) form.outDir = dir
@@ -319,6 +334,8 @@ async function pickOutDir() {
 async function renderAll() {
   notice.value = null
   if (!form.outDir.trim()) return flash(t('production.mix.validation.outDir'), 'danger')
+  const silentDrafts = drafts.value.filter(isSilentDraft)
+  if (silentDrafts.length && !(await confirmSilent(silentDrafts))) return
   busy.value = 'enqueue'
   try {
     // Plain clones: the drafts are reactive proxies and IPC needs structured-cloneable data.
@@ -361,6 +378,8 @@ onMounted(async () => {
   offPoolProgress = window.api.mixPool.onProgress((p) => {
     if (p.productId === form.productId && p.phase === 'done') void loadPool()
   })
+  sourceRefs.value = String(route.query.refs || '').split(',').map((x) => x.trim()).filter(Boolean)
+  if (route.query.formula === 'builtin:one_take' && sourceRefs.value.length) form.count = Math.min(50, sourceRefs.value.length)
   batchProductIds.value = String(route.query.products || '').split(',').map((x) => x.trim()).filter(Boolean)
   fillStarterLines(form.language)
   const [p, tpl] = await Promise.all([window.api.products.list(), window.api.templates.list(), loadFormulas()])
@@ -450,12 +469,12 @@ onMounted(async () => {
               <button class="vg-btn" type="button" @click="pickMusic"><Music :size="15" />{{ form.musicPaths.length ? ut('k_0fad25479e7b', [form.musicPaths.length]) : ut('k_eac38f8783a5') }}</button>
               <button v-if="form.musicPaths.length" class="vg-icon-btn vg-icon-btn--sm" type="button" :title="ut('k_c5d35a2c463b')" :aria-label="ut('k_c5d35a2c463b')" @click="form.musicPaths = []"><X :size="14" /></button>
             </div>
-            <span class="vg-field__hint vg-ellipsis" :title="musicNames.join('\n')">{{ form.musicPaths.length ? musicNames.join('、') : form.templateId ? ut('k_84fe40225956') : ut('k_8ab8ed635684') }}</span>
+            <span class="vg-field__hint vg-ellipsis" :title="musicNames.join('\n')">{{ form.musicPaths.length ? musicNames.join('、') : templateHasMusic ? ut('k_84fe40225956') : ut('k_8ab8ed635684') }}</span>
           </div>
           <div class="vg-field" data-testid="mix-caption">
             <label for="mx-caption">{{ ut('k_aaa5f2e9f006') }}</label>
-            <input id="mx-caption" v-model="form.caption" class="vg-input" maxlength="60" :placeholder="ut('k_25905bd88c75')" />
-            <span class="vg-field__hint">{{ ut('k_5b7a16a0d80b') }}</span>
+            <textarea id="mx-caption" v-model="form.caption" class="vg-textarea" rows="2" :placeholder="ut('k_mix_caption_placeholder')" />
+            <span class="vg-field__hint">{{ ut('k_mix_caption_hint') }}</span>
           </div>
         </template>
         <div v-if="anyVoiced" class="vg-field">
@@ -470,6 +489,11 @@ onMounted(async () => {
             <option v-for="v in voices" :key="v.id" :value="v.id">{{ v.label }}</option>
           </select>
         </div>
+      </div>
+      <div v-if="onlyPicked" class="vg-notice vg-notice--info mix__notice" data-testid="mix-only-picked">
+        <Clapperboard :size="16" />
+        <span>{{ ut('k_mix_only_picked', [sourceRefs.length]) }}</span>
+        <button class="vg-btn vg-btn--sm" type="button" @click="sourceRefs = []">{{ ut('k_mix_use_all') }}</button>
       </div>
       <div v-if="pool?.running" class="vg-notice vg-notice--info mix__notice" data-testid="mix-pool-running">
         <Loader :size="16" class="vg-spin" />

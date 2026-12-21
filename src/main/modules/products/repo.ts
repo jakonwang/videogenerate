@@ -104,6 +104,11 @@ async function materializeReferencedPath(
   return managed
 }
 
+async function materializeRealPhotos(productId: string, paths: unknown) {
+  const list = (Array.isArray(paths) ? paths : []).map((path) => String(path || '').trim()).filter((path) => path && isImagePath(path))
+  return await Promise.all([...new Set(list)].slice(0, 6).map((path) => copyManagedProductImage(productId, path, `real-${randomUUID()}`)))
+}
+
 function migrateLegacyAssetsToImages(product: Product): ProductImageAsset[] {
   const existing = Array.isArray((product as any).images) ? ((product as any).images as ProductImageAsset[]) : []
   if (existing.length) {
@@ -333,6 +338,7 @@ export const productsRepo = {
           images: nextImages,
           coverImagePath: nextCoverImagePath,
           livePhotoReferenceImagePath: nextLivePhotoReferenceImagePath,
+          realPhotoPaths: hasOwn('realPhotoPaths') ? await materializeRealPhotos(prev.id, payload.realPhotoPaths) : prev.realPhotoPaths,
           remark: hasOwn('remark') ? payload.remark : prev.remark,
           code: hasOwn('code') && payload.code !== undefined ? normalizeProductCode(payload.code) || undefined : prev.code,
           hotType: hasOwn('hotType') && payload.hotType !== undefined ? String(payload.hotType).trim().slice(0, 12) || undefined : prev.hotType,
@@ -411,6 +417,7 @@ export const productsRepo = {
       images: createdImages,
       coverImagePath: createdCoverImagePath,
       livePhotoReferenceImagePath: createdLivePhotoReferenceImagePath,
+      ...(payload.realPhotoPaths?.length ? { realPhotoPaths: await materializeRealPhotos(createdId, payload.realPhotoPaths) } : {}),
       remark: payload.remark ?? '',
       code: normalizeProductCode(payload.code) || undefined,
       hotType: String(payload.hotType ?? '').trim().slice(0, 12) || undefined,

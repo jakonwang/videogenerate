@@ -3826,11 +3826,11 @@
   "production": {
     "mixInsights": {
       "title": "混剪效果复盘",
-      "desc": "把混剪出的每条视频和 GMV Max 投放素材关联起来，按真实转化给公式、开头风格和开头镜头打分，下次混剪自动多用赢家。",
+      "desc": "看哪种做法更好：每条成片怎么剪的、用什么模型、画面里在动什么，发到 TikTok 后自动对上成绩，下次混剪多用表现好的。",
       "back": "返回混剪工作台",
       "allProducts": "全部商品",
-      "refresh": "同步 GMV Max 数据",
-      "how": "流程：渲染 → 发到视频发布（自动带上关联标记）→ 在 TikTok 投放 → 回到这里同步。系统按发布标题和视频时长自动关联，也可以手动关联。新数据一条只会让分数小幅移动，避免偶然爆款带偏。",
+      "refresh": "更新成绩",
+      "how": "发出去的视频会自动对上：从「视频发布」发的按视频编号对；自己手动传的，拿画面和店铺里的视频封面比。对不上的可以手动关联。软件开着时每 3 小时自动对一次。",
       "totals": {
         "rendered": "已渲染",
         "published": "已送发布",
@@ -3853,14 +3853,16 @@
         "grade": "评级"
       },
       "noData": "待数据",
-      "emptyBoard": "还没有投放数据。发布并投放后点「同步 GMV Max 数据」。",
+      "emptyBoard": "还没有投放数据。发布并投放后会自动更新。",
       "videos": "混剪视频（{count}）",
       "publishAll": "未发布的全部送视频发布（{count}）",
       "status": {
         "rendered": "未发布",
         "published": "已送发布",
         "linkedAuto": "自动关联",
-        "linkedManual": "手动关联"
+        "linkedManual": "手动关联",
+        "linkedId": "已对上成绩",
+        "posted": "已发布，等投放数据"
       },
       "remake": "复刻爆款",
       "publish": "送视频发布",
@@ -3873,9 +3875,46 @@
       "alreadyLinked": "已关联其他视频，选择后会改为这条",
       "noCreatives": "没有可关联的素材。请先在 GMV Max 插件里同步数据。",
       "noGmvMax": "GMV Max 还没有可用的素材数据（需要先在 GMV Max 插件授权店铺并建立计划）",
-      "refreshed": "读取 {creatives} 条素材，新关联 {linked} 条，更新 {updated} 条数据",
+      "refreshed": "读取 {creatives} 条投放素材；认出 {posts} 条已发到 TikTok 的视频，新对上成绩 {linked} 条，更新 {updated} 条。",
       "published": "已创建 {count} 个发布草稿，去「视频发布」选择账号和商品后发布",
-      "empty": "还没有混剪视频记录。在混剪工作台渲染完成的视频会出现在这里。"
+      "empty": "还没有混剪视频记录。在混剪工作台渲染完成的视频会出现在这里。",
+      "making": {
+        "title": "哪种做法更好",
+        "syncing": "正在对 TikTok 成绩…",
+        "better": "目前「{best}」比「{other}」好。",
+        "close": "几种做法的成绩差不多，暂时分不出高下。",
+        "tooFew": "数据还少，先别下结论：每种做法至少有 {min} 条投放数据才开始比。",
+        "few": "数据还少",
+        "empty": "还没有记录。用图生视频的镜头混剪出片后，会显示在这里。",
+        "postViews": "播放 {views} · 出单 {orders}",
+        "postsFound": "认出 {count} 条已发到 TikTok 的视频。",
+        "ambiguous": "有 {count} 条 TikTok 视频和几条成片都很像，请手动关联。",
+        "noShopVideos": "店铺视频列表是空的，手动传的视频认不出来，请先在「达人中心」同步店铺。",
+        "dim": {
+          "cut": "剪法",
+          "videoModel": "视频模型",
+          "move": "动作"
+        },
+        "col": {
+          "rendered": "成片",
+          "posted": "已发布",
+          "views": "平均播放",
+          "orders": "出单",
+          "measured": "有投放数据"
+        },
+        "cut": {
+          "one_take": "一镜到底",
+          "same_scene": "同一场景剪几下",
+          "multi_scene": "不同场景拼接"
+        },
+        "move": {
+          "gentle": "轻轻动一下",
+          "touch": "手碰首饰",
+          "held": "手里拿着",
+          "angle": "换个角度",
+          "template": "照同款模板动"
+        }
+      }
     },
     "mix": {
       "useInsights": "参考投放数据（表现好的公式和开头多分配）",
@@ -3955,7 +3994,11 @@
       "builtin": {
         "jewelry_cuts": {
           "name": "首饰爆款剪法",
-          "desc": "戴在耳上开头，近景、普通背景，每 1.5～2 秒切一次，配音乐，不加口播和特效。适合同一个款的多条图生视频。"
+          "desc": "一条片子只用同一个人、同一个地方的镜头，每 2.5～3.5 秒切一次；镜头不够就一镜到底。配音乐，不加口播和特效。适合同一个款的多条图生视频。"
+        },
+        "one_take": {
+          "name": "一镜到底",
+          "desc": "一条视频直接出一条成片，不切镜头、不推近，配音乐和一行小字。适合手拿近景的图生视频。"
         },
         "problem_solution": {
           "name": "痛点 → 解决",

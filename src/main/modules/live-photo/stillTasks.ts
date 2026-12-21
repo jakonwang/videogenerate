@@ -175,7 +175,8 @@ export async function submitLivePhotoVideoTask(input: {
   if (!input.item.styleReference?.id) {
     const closeUp = await prepareLivePhotoVideoFirstFrame({ item: input.item, product: input.product, stillPath: input.stillPath })
     // 记在任务上，调用方保存任务时一起存下，界面显示「已拉近 x 倍」
-    input.item.videoCloseUpZoom = closeUp.zoom
+    const near = input.item.workingScene?.zoom ?? 1
+    input.item.videoCloseUpZoom = near > 1 || closeUp.zoom ? Math.round(near * (closeUp.zoom ?? 1) * 10) / 10 : undefined
     input = { ...input, stillPath: closeUp.path }
   }
   if (livePhotoDeps.generateShotVideoByProviderChain !== generateShotVideoByProviderChain) {

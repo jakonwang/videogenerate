@@ -3839,11 +3839,11 @@
   "production": {
     "mixInsights": {
       "title": "Mix performance",
-      "desc": "Links every mixcut video to its GMV Max creative and scores formulas, hook styles and opening shots by real conversions, so the next batch uses the winners more.",
+      "desc": "See what works: how each video was cut, which model made it and what moves in it. Results are matched automatically after posting, and the next mix uses more of what performs.",
       "back": "Back to mix studio",
       "allProducts": "All products",
-      "refresh": "Sync GMV Max data",
-      "how": "Flow: render → send to the publish center (link tag added) → run ads on TikTok → sync here. Videos link automatically by post title and duration, or link them by hand. One new result only moves a score a little, so a lucky hit cannot take over.",
+      "refresh": "Update results",
+      "how": "Posted videos are matched automatically: by video ID when sent from Video Publishing, or by comparing the picture with your shop video covers when you upload by hand. Anything left can be linked manually. Runs every 3 hours while the app is open.",
       "totals": {
         "rendered": "Rendered",
         "published": "Sent to publish",
@@ -3866,14 +3866,16 @@
         "grade": "Grade"
       },
       "noData": "No data",
-      "emptyBoard": "No ad data yet. Publish, run ads, then press \"Sync GMV Max data\".",
+      "emptyBoard": "No ad data yet. It updates automatically once your videos run.",
       "videos": "Mix videos ({count})",
       "publishAll": "Send all unpublished to publish center ({count})",
       "status": {
         "rendered": "Not published",
         "published": "Sent to publish",
         "linkedAuto": "Auto-linked",
-        "linkedManual": "Linked by hand"
+        "linkedManual": "Linked by hand",
+        "linkedId": "Results matched",
+        "posted": "Posted, waiting for ad data"
       },
       "remake": "Remake winner",
       "publish": "Send to publish center",
@@ -3886,9 +3888,46 @@
       "alreadyLinked": "linked to another video; picking it moves the link here",
       "noCreatives": "No creatives to link. Sync data in the GMV Max plugin first.",
       "noGmvMax": "GMV Max has no creative data yet (authorise a store and set up a campaign in the GMV Max plugin first)",
-      "refreshed": "Read {creatives} creatives, linked {linked} new, updated {updated}",
+      "refreshed": "Read {creatives} ad creatives; found {posts} videos on TikTok, matched {linked} new results, updated {updated}.",
       "published": "Created {count} publish drafts; pick account and product in the publish center",
-      "empty": "No mix videos yet. Videos rendered from the mix studio show up here."
+      "empty": "No mix videos yet. Videos rendered from the mix studio show up here.",
+      "making": {
+        "title": "What works better",
+        "syncing": "Matching TikTok results…",
+        "better": "So far \"{best}\" does better than \"{other}\".",
+        "close": "Results are about the same. No clear winner yet.",
+        "tooFew": "Too little data to judge: each way needs at least {min} videos with ad data.",
+        "few": "Too little data",
+        "empty": "Nothing yet. Videos mixed from image-to-video shots will show up here.",
+        "postViews": "{views} views · {orders} orders",
+        "postsFound": "Found {count} videos on TikTok.",
+        "ambiguous": "{count} TikTok videos look like more than one of yours. Please link them manually.",
+        "noShopVideos": "The shop video list is empty, so hand-uploaded videos cannot be recognised. Sync your shop in Creator Center first.",
+        "dim": {
+          "cut": "Cut",
+          "videoModel": "Video model",
+          "move": "Movement"
+        },
+        "col": {
+          "rendered": "Videos",
+          "posted": "Posted",
+          "views": "Avg. views",
+          "orders": "Orders",
+          "measured": "With ad data"
+        },
+        "cut": {
+          "one_take": "One take",
+          "same_scene": "Cuts in one scene",
+          "multi_scene": "Different scenes"
+        },
+        "move": {
+          "gentle": "Slight movement",
+          "touch": "Hand touches jewelry",
+          "held": "Held in hand",
+          "angle": "Another angle",
+          "template": "Follows a template"
+        }
+      }
     },
     "mix": {
       "useInsights": "Learn from ad results (more share for winning formulas and openers)",
@@ -3968,7 +4007,11 @@
       "builtin": {
         "jewelry_cuts": {
           "name": "Jewelry quick cuts",
-          "desc": "Opens on the ear, close-ups on ordinary backgrounds, a cut every 1.5-2 s, music only, no voiceover or effects. Made for many Live Photo clips of one item."
+          "desc": "Each video uses shots of one person in one place, a cut every 2.5-3.5 s; with too few shots it becomes a single take. Music only, no voiceover or effects. Made for many Live Photo clips of one item."
+        },
+        "one_take": {
+          "name": "Single take",
+          "desc": "One clip becomes one finished video: no cuts, no zoom, music and one small line of text. Best for hand-held close-ups."
         },
         "problem_solution": {
           "name": "Problem → solution",

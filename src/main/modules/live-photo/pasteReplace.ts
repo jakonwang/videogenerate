@@ -826,7 +826,7 @@ const MAX_SCENE_DRIFT = 18
  * 比较融合前后（同一块正方形）商品以外的画面：商品形状往外扩一大圈的地方不算（那里本来就会有阴影、反光变化），
  * 其余像素的平均差。缩到 256 再比，快也不受细小纹理影响。
  */
-async function measureSceneDrift(input: { before: string | Buffer; after: Buffer; productMask: Buffer }) {
+export async function measureSceneDrift(input: { before: string | Buffer; after: Buffer; productMask: Buffer }) {
   const size = 256
   const a = await sharp(input.before).resize(size, size, { fit: 'fill' }).removeAlpha().raw().toBuffer()
   const b = await sharp(input.after).resize(size, size, { fit: 'fill' }).removeAlpha().raw().toBuffer()

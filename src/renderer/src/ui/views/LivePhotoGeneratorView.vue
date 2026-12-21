@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ut } from '@/lib/uiText'
+import { LIVE_PHOTO_SHOT_KEYS, resolveShotGroupKind } from '../../../../shared/livePhotoShots'
 import { askConfirm, notify } from '@/lib/askUser'
 import SubtitleStudioDialog, { type SubtitleDialogSubmit } from '@/ui/components/subtitle/SubtitleStudioDialog.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
@@ -396,6 +397,11 @@ const qualityOptions = computed(() => [
 ] as const)
 
 const selectedProduct = computed(() => products.value.find((item) => item.id === selectedProductId.value) || null)
+/** 一张场景图出 4 个同人同景的镜头，做完能直接混剪；只有首饰、换商品时能选 */
+const shotGroupAvailable = computed(() => !styleReference.value && swapProduct.value && Boolean(resolveShotGroupKind(selectedProduct.value?.type)))
+const shotGroupOn = ref(false)
+const shotGroupActive = computed(() => shotGroupAvailable.value && shotGroupOn.value)
+const newTaskCount = computed(() => referenceImagePaths.value.length * (shotGroupActive.value ? LIVE_PHOTO_SHOT_KEYS.length : 1))
 const selectedProductPoseRedrawn = computed(() => isPoseRedrawnProductType(selectedProduct.value?.type))
 const cutoutCandidates = computed(() => {
   const product = selectedProduct.value
@@ -803,11 +809,12 @@ async function toggleMixExcluded(item: LivePhotoItem) {
   }
 }
 
-/** 勾选的成片拿去批量混剪：按商品同步进素材池（后台切镜识别），跳到混剪工作台并选好「首饰爆款剪法」 */
+/** 勾选的成片拿去批量混剪：按商品同步进素材池（后台切镜识别），跳到混剪工作台。每个款只勾了一条就选「一镜到底」，否则选「首饰爆款剪法」 */
 async function sendSelectedToMix() {
   const byProduct = new Map<string, number>()
   for (const item of mixableSelectedItems.value) byProduct.set(itemProductId(item), (byProduct.get(itemProductId(item)) ?? 0) + 1)
   if (!byProduct.size) return
+  const refs = mixableSelectedItems.value.map((item) => item.id).join(',')
   mixMovingBusy.value = true
   try {
     for (const productId of byProduct.keys()) {
@@ -815,7 +822,7 @@ async function sendSelectedToMix() {
       await window.api.mixPool.process(productId)
     }
     const products = [...byProduct.keys()]
-    await router.push({ path: '/production/mix', query: { productId: products[0], products: products.join(','), formula: 'builtin:jewelry_cuts', from: 'livePhoto' } })
+    await router.push({ path: '/production/mix', query: { productId: products[0], products: products.join(','), formula: [...byProduct.values()].every((n) => n === 1) ? 'builtin:one_take' : 'builtin:jewelry_cuts', refs, from: 'livePhoto' } })
   } catch (error: any) {
     errorText.value = error?.message ?? String(error)
   } finally {
@@ -1363,10 +1370,12 @@ async function createReferenceItem() {
     const videoChoiceSnapshot = videoChoicePayload()
     const placementModeSnapshot = placementMode.value
     const swapProductSnapshot = swapProduct.value
+    const shotGroupSnapshot = shotGroupActive.value
+    const newTaskCountSnapshot = existingPaths.length * (shotGroupSnapshot ? LIVE_PHOTO_SHOT_KEYS.length : 1)
     const cutoutSourceSnapshot = selectedCutoutSource.value
     notice.value =
-      existingPaths.length > 1
-        ? `${uiText.value.referenceCreatedPrefix} ${existingPaths.length} ${uiText.value.referenceCreatedSuffix}`
+      newTaskCountSnapshot > 1
+        ? `${uiText.value.referenceCreatedPrefix} ${newTaskCountSnapshot} ${uiText.value.referenceCreatedSuffix}`
         : t('livePhoto.messages.referenceCreated')
     referenceImagePaths.value = []
     referenceMissingPaths.value = []
@@ -1392,6 +1401,7 @@ async function createReferenceItem() {
         placementMode: placementModeSnapshot,
         cutoutSourcePath: swapProductSnapshot ? cutoutSourceSnapshot || undefined : undefined,
         swapProduct: swapProductSnapshot,
+        shotGroup: shotGroupSnapshot || undefined,
       })
       const createdItems = (Array.isArray(created) ? created : [created]).filter(Boolean) as LivePhotoItem[]
       mergeLivePhotoItems(createdItems)
@@ -1972,6 +1982,16 @@ watch(
                 <button type="button" :class="{ 'is-on': swapProduct }" @click="setSwapProduct(true)">{{ ut('k_ce16528979e9') }}</button>
               </div>
             </div>
+            <div v-if="shotGroupAvailable" class="lp-field" data-testid="live-photo-shot-group">
+              <div class="lp-field__label">
+                <span>{{ ut('k_shot_group_label') }}</span>
+                <small>{{ shotGroupOn ? ut('k_shot_group_on_note') : ut('k_shot_group_off_note') }}</small>
+              </div>
+              <div class="lp-seg" role="group" :aria-label="ut('k_shot_group_label')">
+                <button type="button" :class="{ 'is-on': !shotGroupOn }" @click="shotGroupOn = false">{{ ut('k_shot_group_off') }}</button>
+                <button type="button" :class="{ 'is-on': shotGroupOn }" data-testid="live-photo-shot-group-on" @click="shotGroupOn = true">{{ ut('k_shot_group_on') }}</button>
+              </div>
+            </div>
             <div v-if="!styleReference && swapProduct" class="lp-field" data-testid="live-photo-placement-mode">
               <div class="lp-field__label">
                 <span>{{ ut('k_ea69e69bf7ca') }}</span>
@@ -2080,7 +2100,7 @@ watch(
               <button class="vg-btn vg-btn--primary vg-btn--lg" data-testid="live-photo-create-reference" type="button" :disabled="creatingReference || (styleReference ? !styleProductIds.length : !referenceImagePaths.length || !selectedProductId || !selectedProductReadyForLivePhoto)" @click="createReferenceItem">
                 <LoaderCircle v-if="creatingReference" :size="16" class="vg-spin" />
                 <Sparkles v-else :size="16" />
-                {{ creatingReference ? t('livePhoto.actions.creating') : styleReference ? ut('k_c21e5e25db9a', [styleProductIds.length]) : `${uiText.createTaskPrefix} (${referenceImagePaths.length || 0})` }}
+                {{ creatingReference ? t('livePhoto.actions.creating') : styleReference ? ut('k_c21e5e25db9a', [styleProductIds.length]) : `${uiText.createTaskPrefix} (${newTaskCount})` }}
               </button>
             </footer>
           </article>

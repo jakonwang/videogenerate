@@ -43,14 +43,14 @@ export function livePhotoProductBox(item: Pick<LivePhotoItem, 'placement' | 'rep
  * 首饰整块（一对耳环两只都在）留在画面里，四周留余量；首饰放在画面中间稍偏下，上面多留点耳朵。
  * 不需要拉近就返回 null。
  */
-export function computeCloseUpBox(box: NormalizedBox, imageWidth: number, imageHeight: number, aspect = 9 / 16): CloseUpBox | null {
+export function computeCloseUpBox(box: NormalizedBox, imageWidth: number, imageHeight: number, aspect = 9 / 16, maxZoom = CLOSE_UP_MAX_ZOOM): CloseUpBox | null {
   if (!(imageWidth > 0 && imageHeight > 0) || !(box.width > 0 && box.height > 0)) return null
   // 图里能放下的最大 9:16 框，拉近倍数相对它算
   const baseWidth = Math.min(imageWidth, imageHeight * aspect)
   const baseHeight = baseWidth / aspect
   const productWidth = box.width * imageWidth
   const productHeight = box.height * imageHeight
-  let zoom = Math.min(CLOSE_UP_MAX_ZOOM, (CLOSE_UP_TARGET_WIDTH * baseWidth) / productWidth)
+  let zoom = Math.min(maxZoom, (CLOSE_UP_TARGET_WIDTH * baseWidth) / productWidth)
   // 商品整块要留在画面里：宽留 1.6 倍、高留 1.5 倍
   zoom = Math.min(zoom, baseWidth / (productWidth * 1.6), baseHeight / (productHeight * 1.5))
   if (!(zoom >= CLOSE_UP_MIN_ZOOM)) return null

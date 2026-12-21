@@ -91,6 +91,8 @@ export function registerMixStudioIpc(ipcMain: IpcMain) {
     mixStudioService.markSent(Array.isArray(links) ? links.map((x) => ({ entryId: id(x.entryId), publishTaskId: id(x.publishTaskId) })) : []),
   )
   ipcMain.handle('mixStudio:insights', async (_e, productId?: string) => mixStudioService.insights(productId ? id(productId) : undefined))
+  mixStudioService.startAutoRefresh()
+  ipcMain.handle('mixStudio:refreshIfStale', async () => mixStudioService.refreshIfStale())
   ipcMain.handle('mixStudio:refreshPerformance', async () => mixStudioService.refreshPerformance())
   ipcMain.handle('mixStudio:listCreatives', async () => mixStudioService.listCreatives())
   ipcMain.handle('mixStudio:linkCreative', async (_e, payload: { entryId: string; creativeId: string | null }) =>

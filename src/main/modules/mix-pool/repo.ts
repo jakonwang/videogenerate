@@ -81,6 +81,17 @@ export const mixPoolRepo = {
     })
   },
 
+  patchSources(patches: Array<{ id: string; patch: Partial<PoolSource> }>) {
+    return mutate((db) => {
+      const byId = new Map(db.sources.map((s) => [s.id, s]))
+      const now = Date.now()
+      for (const { id, patch } of patches) {
+        const src = byId.get(id)
+        if (src) Object.assign(src, patch, { updatedAt: now })
+      }
+    })
+  },
+
   /** Replaces all clips of a source (re-split) and marks it ready. */
   replaceSourceClips(sourceId: string, clips: PoolClip[], sourcePatch: Partial<PoolSource>) {
     return mutate((db) => {

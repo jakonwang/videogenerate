@@ -41,6 +41,8 @@ export type SegmentPlan = {
 export type VideoPlan = {
   totalDurationSec: number
   segments: SegmentPlan[]
+  /** 成片帧率，默认 30 */
+  fps?: number
   /** TTS 生成后若配音比画面长，按比例延长各段（不超过源文件），避免配音被截断 */
   fitToVoice?: boolean
   /** 全局手动调色（基础值，叠加在色彩微扰之前） */
@@ -69,7 +71,8 @@ export type VideoPlan = {
     enabled: boolean
     fontName: string
     fontSize: number
-    preset: 'yellow_box' | 'white_shadow'
+    /** plain_white：朴素小白字、细黑边、没有动画（一镜到底用） */
+    preset: 'yellow_box' | 'white_shadow' | 'plain_white'
     marginV: number
     ttsMarginV: number
     /** 固定画面标题的位置（不做自动选位），比如首饰近景把一行价格放到下方，别压住耳朵 */

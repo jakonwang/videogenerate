@@ -1570,7 +1570,7 @@ const api = {
     updatePromptVersion: (payload: { id: string; name: string; prompt: string; kind?: 'image' | 'video' }) => ipcRenderer.invoke('plugin:livePhoto:updatePromptVersion', payload),
     activatePromptVersion: (payload: { id: string; kind?: 'image' | 'video' }) => ipcRenderer.invoke('plugin:livePhoto:activatePromptVersion', payload),
     rollbackPromptVersion: (payload: { id: string; kind?: 'image' | 'video' }) => ipcRenderer.invoke('plugin:livePhoto:rollbackPromptVersion', payload),
-    enqueueReference: (payload: { referenceImagePath?: string; referenceImagePaths?: string[]; productId: string; motionTemplate?: 'push_in' | 'push_out' | 'ambient_sway'; videoModelId?: string; videoDurationSec?: number; videoResolution?: string; videoZoomPercent?: number; videoCloseUp?: boolean; placementMode?: 'auto' | 'confirm'; cutoutSourcePath?: string; swapProduct?: boolean }) =>
+    enqueueReference: (payload: { referenceImagePath?: string; referenceImagePaths?: string[]; productId: string; motionTemplate?: 'push_in' | 'push_out' | 'ambient_sway'; videoModelId?: string; videoDurationSec?: number; videoResolution?: string; videoZoomPercent?: number; videoCloseUp?: boolean; placementMode?: 'auto' | 'confirm'; cutoutSourcePath?: string; swapProduct?: boolean; shotGroup?: boolean }) =>
       ipcRenderer.invoke('plugin:livePhoto:enqueueReference', payload),
     startReference: (payload: { ids: string[]; motionTemplate?: 'push_in' | 'push_out' | 'ambient_sway' }) =>
       ipcRenderer.invoke('plugin:livePhoto:startReference', payload),
@@ -1578,7 +1578,7 @@ const api = {
       ipcRenderer.invoke('plugin:livePhoto:enqueueClone', payload),
     startClone: (payload: { ids: string[]; motionTemplate?: 'push_in' | 'push_out' | 'ambient_sway' }) =>
       ipcRenderer.invoke('plugin:livePhoto:startClone', payload),
-    createFromReference: (payload: { referenceImagePath?: string; referenceImagePaths?: string[]; productId: string; motionTemplate?: 'push_in' | 'push_out' | 'ambient_sway'; videoModelId?: string; videoDurationSec?: number; videoResolution?: string; videoZoomPercent?: number; videoCloseUp?: boolean; placementMode?: 'auto' | 'confirm'; cutoutSourcePath?: string; swapProduct?: boolean }) =>
+    createFromReference: (payload: { referenceImagePath?: string; referenceImagePaths?: string[]; productId: string; motionTemplate?: 'push_in' | 'push_out' | 'ambient_sway'; videoModelId?: string; videoDurationSec?: number; videoResolution?: string; videoZoomPercent?: number; videoCloseUp?: boolean; placementMode?: 'auto' | 'confirm'; cutoutSourcePath?: string; swapProduct?: boolean; shotGroup?: boolean }) =>
       ipcRenderer.invoke('plugin:livePhoto:createFromReference', payload),
     createFromStyleReference: (payload: { styleReferenceId: string; productIds: string[]; videoModelId?: string; videoDurationSec?: number; videoResolution?: string; videoZoomPercent?: number; videoCloseUp?: boolean }) =>
       ipcRenderer.invoke('plugin:livePhoto:createFromStyleReference', payload),
@@ -1849,6 +1849,7 @@ const api = {
     markSent: (links: Array<{ entryId: string; publishTaskId: string }>) => ipcRenderer.invoke('mixStudio:markSent', links) as Promise<void>,
     insights: (productId?: string) => ipcRenderer.invoke('mixStudio:insights', productId) as Promise<import('../shared/mixInsights').MixInsights>,
     refreshPerformance: () => ipcRenderer.invoke('mixStudio:refreshPerformance') as Promise<import('../shared/mixInsights').MixRefreshResult>,
+    refreshIfStale: () => ipcRenderer.invoke('mixStudio:refreshIfStale') as Promise<import('../shared/mixInsights').MixRefreshResult | null>,
     listCreatives: () => ipcRenderer.invoke('mixStudio:listCreatives') as Promise<import('../shared/mixInsights').MixCreativeOption[]>,
     linkCreative: (payload: { entryId: string; creativeId: string | null }) =>
       ipcRenderer.invoke('mixStudio:linkCreative', payload) as Promise<import('../shared/mixInsights').MixLedgerEntry | null>,

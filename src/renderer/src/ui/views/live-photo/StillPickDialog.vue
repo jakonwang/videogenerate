@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ut } from '@/lib/uiText'
 import { computed, ref, watch } from 'vue'
+import { askConfirm } from '@/lib/askUser'
 import { Check, Images, Maximize, RefreshCcw, X, ZoomIn } from 'lucide-vue-next'
 
 /**
@@ -8,12 +9,14 @@ import { Check, Images, Maximize, RefreshCcw, X, ZoomIn } from 'lucide-vue-next'
  * 看图模型分不清这几张的好坏（2026-11-28 实测和人的判断只对上 1/12），所以交给人挑。
  * 默认放大看商品附近：商品在整张图里往往只有几十个像素。
  */
-type Candidate = { index: number; path: string }
+type Candidate = { index: number; path: string; /** 和真实照片 / 商品图比款式的结果，只提醒不拦 */ check?: { same: boolean; reason: string } }
 type StillData = {
   referenceImagePath: string
   region: { x: number; y: number; width: number; height: number } | null
   candidates: Candidate[]
   pickedIndex: number | null
+  /** 只有图生视频会给：false = 这个款没传真实照片 */
+  hasRealPhoto?: boolean
 }
 
 /** 不传就是图生视频的任务；tk创意室 / Muse创意室传自己的接口 */
@@ -82,8 +85,12 @@ const imageStyle = computed(() => {
   } as Record<string, string>
 })
 
+const checked = computed(() => Boolean(data.value?.candidates.some((c) => c.check)))
+
 async function confirm() {
   if (selected.value === null || busy.value) return
+  const check = data.value?.candidates.find((c) => c.index === selected.value)?.check
+  if (check && !check.same && !(await askConfirm(ut('k_still_check_text', [check.reason]), { title: ut('k_still_check_title'), ok: ut('k_still_check_ok') }))) return
   busy.value = true
   try {
     const item = await api().pick(selected.value)
@@ -133,6 +140,7 @@ async function regenerate() {
 
       <div class="vg-dialog__body">
 
+      <p v-if="checked && data?.hasRealPhoto === false" class="spd__note" data-testid="still-no-real-photo">{{ ut('k_still_no_real') }}</p>
       <p v-if="loadError" class="spd__error">{{ loadError }}</p>
       <div v-if="!data && !loadError" class="spd__loading">{{ ut('k_fcabadb2a772') }}</div>
 
@@ -159,6 +167,7 @@ async function regenerate() {
             <span v-if="selected === candidate.index" class="spd__check"><Check :size="14" /></span>
           </div>
           <span class="spd__label">{{ ut('k_35ba01c9083e', [order + 1]) }}</span>
+          <span v-if="candidate.check && !candidate.check.same" class="spd__warn" data-testid="still-check-warn"><span class="km-tag warning">{{ ut('k_still_check_tag') }}</span>{{ candidate.check.reason }}</span>
         </button>
       </div>
       </div>
@@ -183,9 +192,11 @@ async function regenerate() {
 .spd__tip { display: flex; gap: 6px; align-items: center; margin: 0; font-size: 13px; color: var(--theme-text-secondary); }
 .spd__tip svg { flex-shrink: 0; color: var(--km-brand-text); }
 .spd__error { margin: 0; padding: 10px 12px; border-radius: 8px; background: color-mix(in srgb, var(--vg-amber) 12%, transparent); color: var(--vg-amber); font-size: 13px; }
+.spd__note { margin: 0 0 12px; font-size: 13px; color: var(--km-text-secondary); }
+.spd__warn { display: grid; gap: 4px; justify-items: center; font-size: 12px; color: var(--km-text-secondary); text-align: center; }
 .spd__loading { padding: 40px; text-align: center; color: var(--theme-text-muted); font-size: 13px; }
 .spd__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
-.spd__cell { display: grid; gap: 6px; margin: 0; min-width: 0; }
+.spd__cell { display: grid; align-content: start; gap: 6px; margin: 0; min-width: 0; }
 .spd__frame { position: relative; overflow: hidden; aspect-ratio: 1 / 1; border-radius: 8px; background: var(--theme-panel-soft); }
 .spd__frame img { pointer-events: none; user-select: none; }
 .spd__cell figcaption, .spd__label { font-size: 12px; color: var(--theme-text-muted); text-align: center; }

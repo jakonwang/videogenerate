@@ -5,7 +5,7 @@
  */
 import type { ClipRole } from './mixPool'
 
-export type MixAngle = 'problem_solution' | 'result_first' | 'unboxing' | 'comparison' | 'gift' | 'three_reasons' | 'jewelry_cuts' | 'custom'
+export type MixAngle = 'problem_solution' | 'result_first' | 'unboxing' | 'comparison' | 'gift' | 'three_reasons' | 'jewelry_cuts' | 'one_take' | 'custom'
 
 export type FormulaBeat = {
   role: ClipRole
@@ -26,6 +26,10 @@ export type MixFormula = {
   beats: FormulaBeat[]
   /** No voiceover: music + an optional one-line caption; the cut is sized to `targetSec` instead of speech. */
   silent?: boolean
+  /** 一条片子只用同一组（同一个人、同一个地方）的镜头；凑不够就一镜到底，不拿别组的来凑 */
+  sameScene?: boolean
+  /** 一条视频出一条成片，从头到尾不切、不推近；每条视频只用一次 */
+  oneTake?: boolean
   targetSec?: { min: number; max: number }
   source: 'builtin' | 'reference' | 'custom'
   referenceVideoPath?: string
@@ -111,8 +115,10 @@ export type MixJobInput = {
   musicPaths?: string[]
   /** 0-1, default 0.6. */
   musicVolume?: number
-  /** One short line on screen (price / name) for silent formulas; empty = no text. */
+  /** Short on-screen lines for silent formulas, one per row: each video takes the next row. Empty = no text. */
   caption?: string
+  /** 一镜到底只用这几条视频（图生视频 id）：从图生视频里勾选过来的 */
+  sourceRefs?: string[]
 }
 
 export type MixDraftShot = {
@@ -160,6 +166,11 @@ export type MixPreviewResult = {
   }
 }
 
+/** 画面上的一行字：每行一句，几条视频轮着用 */
+export function captionLines(caption?: string) {
+  return String(caption || '').split(/\r?\n/).map((x) => x.replace(/\s+/g, ' ').trim().slice(0, 60)).filter(Boolean)
+}
+
 const now = 0
 const beat = (role: ClipRole, min: number, max: number, extra: Partial<FormulaBeat> = {}): FormulaBeat => ({
   role,
@@ -171,22 +182,35 @@ const beat = (role: ClipRole, min: number, max: number, extra: Partial<FormulaBe
 export const BUILTIN_FORMULAS: MixFormula[] = [
   {
     // From the seller's best GMV Max jewelry videos: worn on the ear first, close-ups, ordinary backgrounds,
-    // a cut every 1.5-2 s, music only, no effects. Made for many short Live Photo clips of one product.
+    // music only, no effects. The winners look filmed in one go: one person, one place, unhurried cuts (about 3 s).
     id: 'builtin:jewelry_cuts',
     name: '首饰爆款剪法',
     angle: 'jewelry_cuts',
-    description: '戴在耳上开头，近景、普通背景，每 1.5～2 秒切一次，配音乐，不加口播和特效。',
+    description: '一条片子只用同一个人、同一个地方的镜头，每 2.5～3.5 秒切一次；镜头不够就一镜到底。配音乐，不加口播和特效。',
     source: 'builtin',
     silent: true,
-    targetSec: { min: 9.5, max: 12 },
+    sameScene: true,
     beats: [
-      beat('wear', 1.5, 2, { altRoles: ['hook', 'detail'] }),
-      beat('detail', 1.4, 1.9, { altRoles: ['wear', 'demo'] }),
-      beat('demo', 1.5, 2, { altRoles: ['unboxing', 'detail', 'wear'] }),
-      beat('wear', 1.5, 2, { altRoles: ['demo', 'detail'] }),
-      beat('unboxing', 1.5, 2, { optional: true, altRoles: ['demo', 'detail', 'wear'] }),
-      beat('wear', 1.5, 2, { altRoles: ['detail', 'demo'] }),
+      beat('wear', 2.5, 3.2, { altRoles: ['hook', 'detail', 'demo', 'unboxing', 'cta'] }),
+      beat('detail', 2.5, 3.5, { altRoles: ['demo', 'wear', 'hook', 'unboxing', 'cta'] }),
+      beat('demo', 2.5, 3.5, { optional: true, altRoles: ['unboxing', 'detail', 'hook', 'wear', 'cta'] }),
+      beat('wear', 2.5, 3.5, { optional: true, altRoles: ['cta', 'detail', 'demo', 'hook', 'unboxing'] }),
     ],
+    createdAt: now,
+    updatedAt: now,
+  },
+  {
+    // 照着卖出 1,151 单、投产比 4.01 的那条 AI 视频：手拿近景 8 秒，不切不推近，手指轻轻转一下首饰，
+    // 配音乐，一行小白字从头放到尾，写的是感受，不是价格。
+    id: 'builtin:one_take',
+    name: '一镜到底',
+    angle: 'one_take',
+    description: '一条视频直接出一条成片，不切镜头、不推近，配音乐和一行小字。',
+    source: 'builtin',
+    silent: true,
+    sameScene: true,
+    oneTake: true,
+    beats: [beat('detail', 6, 8, { altRoles: ['demo', 'wear', 'hook', 'unboxing', 'cta'] })],
     createdAt: now,
     updatedAt: now,
   },

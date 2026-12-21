@@ -228,7 +228,7 @@ export async function previewDrafts(input: PreviewInput, product: ProductOption,
   const { seq } = allocateFormulas(chosen, Math.min(WEB_MAX_COUNT, input.count), null)
   const drafts: MixDraft[] = []
   seq.forEach((formula, i) => {
-    const planned = planDraftShots({ pool: planner, formula, usage, allowAi: input.allowAiClips, bias: input.winner ? { pinHookClipId: input.winner.hookClipId } : undefined })
+    const planned = planDraftShots({ pool: planner, formula, usage, allowAi: input.allowAiClips || Boolean(formula.silent), bias: input.winner ? { pinHookClipId: input.winner.hookClipId } : undefined })
     if (!planned) {
       warnings.push(`第 ${i + 1} 条：素材不足，无法按「${formula.name}」拼出视频`)
       return
@@ -238,13 +238,16 @@ export async function previewDrafts(input: PreviewInput, product: ProductOption,
   })
   if (!drafts.length) throw new Error('素材池镜头不足，没有生成任何方案')
 
+  // 无口播的剪法（首饰爆款剪法）不写文案，也不为了配音去补别人的镜头
+  const silentIds = new Set(chosen.filter((f) => f.silent).map((f) => f.id))
+  const spoken = drafts.filter((d) => !silentIds.has(d.formulaId))
   const scriptProduct = { name: product.name, type: product.type }
   let scriptModel: string | undefined
-  if (input.mode === 'ai') {
+  if (input.mode === 'ai' && spoken.length) {
     const formulaById = new Map(chosen.map((f) => [f.id, f]))
-    const styles = input.winner?.hookStyle ? drafts.map(() => input.winner!.hookStyle!) : pickHookStyles(drafts.length, null)
-    for (let i = 0; i < drafts.length; i += SCRIPT_BATCH) {
-      const batch = drafts.slice(i, i + SCRIPT_BATCH)
+    const styles = input.winner?.hookStyle ? spoken.map(() => input.winner!.hookStyle!) : pickHookStyles(spoken.length, null)
+    for (let i = 0; i < spoken.length; i += SCRIPT_BATCH) {
+      const batch = spoken.slice(i, i + SCRIPT_BATCH)
       try {
         const built = buildScriptPrompt({
           product: scriptProduct,
@@ -265,12 +268,12 @@ export async function previewDrafts(input: PreviewInput, product: ProductOption,
       }
     }
   }
-  drafts.forEach((draft, i) => {
+  spoken.forEach((draft, i) => {
     if (draft.voiceover) return
     const script = scriptFromPools({ product: scriptProduct, index: i, hookLines: input.hookLines, bodyLines: input.bodyLines, ctaLines: input.ctaLines, language: input.language })
     if (script) Object.assign(draft, { title: script.title, voiceover: script.voiceover, hookStyle: script.hookStyle, scriptSource: 'pool' as const })
   })
-  for (const draft of drafts) {
+  for (const draft of spoken) {
     if (!draft.voiceover) {
       draft.warnings.push('没有配音文案，只会输出画面 + 标题')
       continue

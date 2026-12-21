@@ -57,6 +57,7 @@ export async function renderVideo(opts: RenderOptions) {
     return out
   }
 
+  const fps = plan.fps ?? 30
   const aspectMode = plan.aspectUnifyMode ?? 'contain_pad'
   // 原声静音：硬保证（即使素材带音轨也不会进入 concat/xfade 音频链）
   const sourceMuted = (plan.audio?.source ?? 'keep') === 'mute'
@@ -153,7 +154,7 @@ export async function renderVideo(opts: RenderOptions) {
     // 速度：setpts=PTS/speed（speed>1 更快）；保证起点为 0
     const speedPts = speed !== 1 ? `,setpts=(PTS-STARTPTS)/${speed}` : ',setpts=PTS-STARTPTS'
     vFilters.push(
-      `[${i}:v:0]${unify},${zoomScale},${crop}${colorFilter}${hflipFilter},fps=30,format=yuv420p,setsar=1${speedPts}[v${i}]`,
+      `[${i}:v:0]${unify},${zoomScale},${crop}${colorFilter}${hflipFilter},fps=${fps},format=yuv420p,setsar=1${speedPts}[v${i}]`,
     )
     // 若静音原声：无论输入有没有音轨，都用 anullsrc（确保不会听到素材自带音乐/环境声）
     if (sourceMuted) {
@@ -214,7 +215,7 @@ export async function renderVideo(opts: RenderOptions) {
         const xL = `xfl${i}`
         const xR = `xfr${i}`
         chains.push(
-          `[${outV}]settb=1/30[${xL}];[v${i}]settb=1/30[${xR}];[${xL}][${xR}]xfade=transition=${tr}:duration=${safeD}:offset=${offset}[vxf${i}]`,
+          `[${outV}]settb=1/${fps}[${xL}];[v${i}]settb=1/${fps}[${xR}];[${xL}][${xR}]xfade=transition=${tr}:duration=${safeD}:offset=${offset}[vxf${i}]`,
         )
         chains.push(`[${outA}][a${i}]acrossfade=d=${safeD}:c1=tri:c2=tri[axf${i}]`)
         outV = `vxf${i}`
@@ -370,7 +371,7 @@ export async function renderVideo(opts: RenderOptions) {
     '-fps_mode',
     'cfr',
     '-r',
-    '30',
+    String(fps),
     '-c:v',
     e.codec,
     ...e.args,

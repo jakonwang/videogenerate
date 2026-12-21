@@ -14,7 +14,7 @@ import {
 
 export type TtsSubtitlePart = { part: string; start: number; end: number } // ms
 
-export type AssStylePreset = 'yellow_box' | 'white_shadow'
+export type AssStylePreset = 'yellow_box' | 'white_shadow' | 'plain_white'
 export type AssTitlePlacement = 'top' | 'middle' | 'bottom'
 export type AssTtsPlacement = 'bottom' | 'top'
 
@@ -147,6 +147,10 @@ function styleLineTitle(input: AssRenderOptions) {
     const box = '&H0000D7FF'
     const shadow = '&H80000000'
     return `Style: YellowCaptionTop,${font},${size},${primary},${primary},${box},${shadow},0,0,0,0,100,100,0,0,3,10,2,${alignment},20,20,${marginV},1`
+  }
+  // 朴素小白字：像在 TikTok 里随手打的一行，细黑边，不加粗不斜体、没有动画
+  if (input.preset === 'plain_white') {
+    return `Style: PlainCaption,${input.fontName || ASS_DEFAULT_FONT_FAMILY},${size},&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,2.5,0,${alignment},60,60,${marginV},1`
   }
   // 白字网感：MainContent，Bold=1 Italic=1，暖深灰描边 Outline=3（默认模板 Noto 族名映射为 Nunito + Bold Italic woff2）
   const font = resolveWhiteShadowDisplayFont(input.fontName || '')
@@ -288,9 +292,9 @@ export function buildAss(opts: AssRenderOptions) {
   const events: string[] = []
 
   const styleTop =
-    opts.preset === 'white_shadow' ? ASS_STYLE_MAIN_CONTENT : 'YellowCaptionTop'
+    opts.preset === 'white_shadow' ? ASS_STYLE_MAIN_CONTENT : opts.preset === 'plain_white' ? 'PlainCaption' : 'YellowCaptionTop'
   const styleBottom =
-    opts.preset === 'white_shadow' ? ASS_STYLE_MAIN_CONTENT_BOTTOM : 'YellowCaptionBottom'
+    opts.preset === 'yellow_box' ? 'YellowCaptionBottom' : ASS_STYLE_MAIN_CONTENT_BOTTOM
 
   if (hasStatic) {
     const st = opts.staticTitle!

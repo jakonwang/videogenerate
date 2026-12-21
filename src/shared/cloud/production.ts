@@ -33,6 +33,10 @@ export type SyncPoolSource = {
   error?: string
   clipCount: number
   durationSec?: number
+  /** 同一个人、同一个地方的镜头分在一组 */
+  sceneGroup?: string
+  matchVerified?: boolean
+  goodUntilSec?: number
   /** 原视频在云端的副本（云端简版成片要用；太大的不上传） */
   fileId?: string
 }

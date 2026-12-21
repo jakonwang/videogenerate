@@ -85,6 +85,7 @@ type Product = {
   images?: ProductImageAsset[]
   coverImagePath?: string
   livePhotoReferenceImagePath?: string
+  realPhotoPaths?: string[]
   remark?: string
   analysisBoardPath?: string
   analysisBoardStatus?: 'idle' | 'processing' | 'done' | 'failed'
@@ -500,6 +501,30 @@ async function uploadImages() {
   }
 }
 
+const MAX_REAL_PHOTOS = 6
+const realPhotos = computed(() => selected.value?.realPhotoPaths ?? [])
+
+async function saveRealPhotos(paths: string[]) {
+  if (!selected.value) return
+  try {
+    await saveProductPatch({ realPhotoPaths: paths })
+    await refresh()
+  } catch (error: any) {
+    feedbackTone.value = 'error'
+    feedback.value = String(error?.message ?? error)
+  }
+}
+
+async function addRealPhotos() {
+  const pickFiles = (window as any).__VG_TEST_pickFiles ?? window.api.pickFiles
+  const paths = (await pickFiles({
+    title: ut('k_real_photo_title'),
+    multiple: true,
+    filters: [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'webp', 'bmp'] }],
+  })) as string[]
+  if (paths?.length) await saveRealPhotos([...realPhotos.value, ...paths].slice(0, MAX_REAL_PHOTOS))
+}
+
 async function setCover(imageId: string) {
   if (!selected.value) return
   const nextImages = (selected.value.images ?? []).map((item) => ({
@@ -813,6 +838,26 @@ watch(productId, () => {
             </div>
           </article>
 
+          <article class="vg-card" data-testid="product-real-photos">
+            <div class="vg-card__head"><span class="vg-card__title"><ImageIcon :size="16" /> {{ ut('k_real_photo_title') }}</span></div>
+            <p class="pd-real__hint">{{ ut('k_real_photo_hint') }}</p>
+            <div class="pd-images">
+              <article v-for="(path, index) in realPhotos" :key="path" class="pd-image">
+                <button class="pd-image__media" type="button" @click="openPreview(path, ut('k_real_photo_title'))">
+                  <img :src="thumbnailUrl(path, 320)" alt="" loading="lazy" decoding="async" />
+                </button>
+                <div class="pd-image__actions pd-real__actions">
+                  <button class="vg-icon-btn vg-icon-btn--sm vg-icon-btn--danger" type="button" :title="ut('k_real_photo_remove')" :aria-label="ut('k_real_photo_remove')" @click="saveRealPhotos(realPhotos.filter((_, i) => i !== index))"><Trash2 :size="14" /></button>
+                </div>
+              </article>
+              <button v-if="realPhotos.length < MAX_REAL_PHOTOS" class="pd-upload" type="button" data-testid="product-add-real-photo" @click="addRealPhotos">
+                <Plus :size="26" />
+                <strong>{{ ut('k_real_photo_add') }}</strong>
+                <span>{{ ut('k_real_photo_add_hint') }}</span>
+              </button>
+            </div>
+          </article>
+
           <article class="vg-card">
             <div class="vg-card__head"><span class="vg-card__title"><Workflow :size="16" /> {{ tr('autoUi.k_83056258dd36') }}</span></div>
             <ol class="pd-flow">
@@ -1005,6 +1050,8 @@ watch(productId, () => {
 .pd-image__badges { position: absolute; top: 6px; left: 6px; display: flex; flex-wrap: wrap; gap: 4px; }
 .pd-image__badges .vg-pill { height: 20px; font-size: 12px; }
 .pd-image__actions { display: flex; align-items: center; gap: 4px; padding: 6px; }
+.pd-real__hint { margin: 0 0 12px; font-size: 13px; color: var(--km-text-secondary); }
+.pd-real__actions { justify-content: flex-end; }
 .pd-image__actions .vg-btn { flex: 1; padding: 0 4px; }
 .pd-upload { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 190px; padding: 12px; border: 1px dashed var(--theme-border-control); border-radius: var(--vg-radius-sm); background: transparent; color: var(--theme-text-muted); cursor: pointer; transition: border-color .15s, color .15s, background .15s; }
 .pd-upload:hover { border-color: var(--vg-accent); color: var(--km-brand-text); background: var(--vg-accent-soft); }

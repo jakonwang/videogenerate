@@ -17,6 +17,9 @@ import { livePhotoRepo } from './repo'
 import { livePhotoPromptVersionService } from './promptVersions'
 import { normalizeLivePhotoScenePaths } from './sceneInput'
 import { normalizeLivePhotoReplacementRegion } from './replacementRegion'
+import { toWorkingBox } from './workingScene'
+import { ensureShotScene } from './shotGroup'
+import { LIVE_PHOTO_SHOT_KEYS, resolveShotGroupKind } from '../../../shared/livePhotoShots'
 import { LIVE_PHOTO_DEFAULT_RETRY_LIMIT, resolveLivePhotoImageRetryFailure, resolveLivePhotoRetryLimit, resolveLivePhotoStage, resolveLivePhotoStageRetryCount } from './retryPolicy'
 import type { CreateCloneShotLivePhotosInput, CreateReferenceLivePhotoInput, ExportLivePhotoItemsInput, ExportLivePhotoItemsResult, LivePhotoItem, LivePhotoMotionTemplate, LivePhotoProductSnapshot, LivePhotoGenerationAttempt, LivePhotoQualityReport, RetryLivePhotoItemInput } from './types'
 import type { BatchSubtitleTitleRenderMode } from '../../../shared/web-api/types'
@@ -35,6 +38,7 @@ import { submitLivePhotoVideoTask } from './stillTasks'
 import { materializeItem, classifyLivePhotoQualityFailures, restoreCompletedMaterializedItem, canResumeLivePhotoAutoFlow, resolveLivePhotoFailureStage, isLivePhotoImageValidationFailure, shouldForceTerminalLivePhotoFailure, resolveLivePhotoRemoteRetryDelayMs, pickCloneShotMedia, clearMaterializedArtifactsForVideoRetry, clearMaterializedArtifactsForImageRetry, shouldUpgradeFailedItemToTerminal } from './retryMaterialize'
 export type { ExternalReferenceImagePreparationState } from './videoPrompts'
 export { prepareReferenceImageForExternalWorkflow, resolvePasteStillCount } from './videoPrompts'
+import { listProductRealPhotos } from './videoPrompts'
 export { buildReferenceReplacementPrompt, buildLivePhotoCategorySpecificPromptRules, buildReferenceReplacementNegativePrompt, isFullSceneLivePhotoStill } from './replacementPrompts'
 export { TransientDownloadError } from './artifactPaths'
 export type { LivePhotoModelCall } from './locateCache'
@@ -216,6 +220,19 @@ async function finalizeReferenceItem(input: {
     }
   }
 
+  const group = input.item.shotGroup
+  if (group && !group.drawn) {
+    // 一组镜头：排到自己时才画这个镜头的场景图，重启、重试都接着来
+    const path = await ensureShotScene({ credentials, scenePath: group.scenePath, productType: input.product.type, dir: join(livePhotoRoot(`group-${group.id}`), 'shots'), key: group.key })
+    input.item = await livePhotoRepo.upsert({
+      ...appendLivePhotoLogs(input.item, [buildLivePhotoLog(`[live-photo] 同一组的镜头图画好了：${group.key}`, 'success')]),
+      referenceImagePath: path,
+      shotGroup: { ...group, drawn: true },
+      updatedAt: now(),
+    })
+    input.referenceImagePath = path
+  }
+
   if (!input.item.replacementRegion || !input.item.sceneInteraction) {
     input.item = await livePhotoRepo.upsert({
       ...appendLivePhotoLogs(input.item, [buildLivePhotoLog('[live-photo] stage locate_product started')]),
@@ -280,7 +297,7 @@ async function finalizeReferenceItem(input: {
   const existingStill = String(input.item.generatedStillPath || '').trim()
   if (!generated && input.item.replaceMode === 'paste' && !(existingStill && existsSync(existingStill))) {
     generated = {
-      stillPath: await runPasteReplacement({ item: input.item, product: input.product, referenceImagePath: input.referenceImagePath, credentials }),
+      stillPath: await runPasteReplacement({ item: input.item, product: input.product, referenceImagePath: input.referenceImagePath, credentials, nearFirst: !input.item.styleReference?.id }),
       productReferenceImagePaths: input.product.imagePaths,
     }
     input.item = (await livePhotoRepo.get(input.item.id)) || input.item
@@ -1018,7 +1035,15 @@ async function createReferenceProcessingItems(input: CreateReferenceLivePhotoInp
   const retryLimit = await getConfiguredLivePhotoRetryLimit()
   await productImageMaterialsService.markMaterialsUsedByLocalImagePaths(referenceImagePaths)
   const created: LivePhotoItem[] = []
-  for (const referenceImagePath of referenceImagePaths) {
+  const grouped = Boolean(input.shotGroup) && !template && !keepOriginal
+  if (grouped && !resolveShotGroupKind(product.type)) throw new Error('只有耳环、项链、戒指、手链能一次出一组镜头')
+  if (grouped && !canUsePasteReplace(credentials)) throw new Error('一次出一组镜头要先登录，并且配好 GRS.AI')
+  const plans = referenceImagePaths.flatMap((referenceImagePath): Array<{ referenceImagePath: string; shotGroup?: LivePhotoItem['shotGroup'] }> => {
+    if (!grouped) return [{ referenceImagePath }]
+    const id = randomUUID()
+    return LIVE_PHOTO_SHOT_KEYS.map((key) => ({ referenceImagePath, shotGroup: { id, key, scenePath: referenceImagePath, ...(key === 'main' ? { drawn: true } : {}) } }))
+  })
+  for (const { referenceImagePath, shotGroup } of plans) {
     const timestamp = now()
     // 不换图不出图片请求，也就没有图片提示词
     const imagePromptPreview = keepOriginal
@@ -1036,6 +1061,7 @@ async function createReferenceProcessingItems(input: CreateReferenceLivePhotoInp
       productSnapshot: product,
       referenceImagePath,
       styleReference,
+      ...(shotGroup ? { shotGroup } : {}),
       ...videoChoice,
       // 不换图：参考图直接生成视频；贴真实商品：能抠图（已登录）且有 GRS.AI 时默认用；否则走原来的 AI 直接画
       ...(keepOriginal
@@ -1188,6 +1214,18 @@ function startCloneCompletionBatch(input: {
       enqueueLivePhotoAutoFlow(item, input.motionTemplate, 'clone_batch_start')
     })
   }, 0)
+}
+
+/** 先拉近再换商品的任务：擦除图、候选图都是拉近后的画面，商品框也要换算过去 */
+function workingSceneOf(item: LivePhotoItem) {
+  const working = item.workingScene
+  return working && working.regionRevision === item.replacementRegion?.revision && existsSync(working.path) ? working : undefined
+}
+
+function workingRegionOf(item: LivePhotoItem) {
+  const region = normalizeLivePhotoReplacementRegion(item.replacementRegion)
+  const working = workingSceneOf(item)
+  return region && working ? { ...region, ...toWorkingBox(region, working.crop) } : region
 }
 
 export const livePhotoService = {
@@ -1370,7 +1408,7 @@ export const livePhotoService = {
 
   async enqueueReferenceItems(input: CreateReferenceLivePhotoInput) {
     const queued = await createReferenceProcessingItems(input)
-    return queued.referenceImagePaths.length === 1 ? queued.created[0] : queued.created
+    return queued.created.length === 1 ? queued.created[0] : queued.created
   },
 
   async startReferenceItems(input: { ids: string[]; motionTemplate?: LivePhotoMotionTemplate }) {
@@ -1412,7 +1450,7 @@ export const livePhotoService = {
   async createFromReference(input: CreateReferenceLivePhotoInput) {
     const queued = await createReferenceProcessingItems(input)
     startReferenceCompletionBatch(queued)
-    return queued.referenceImagePaths.length === 1 ? queued.created[0] : queued.created
+    return queued.created.length === 1 ? queued.created[0] : queued.created
   },
 
   /** 同款批量：one item per product, all copying the same reference clip. */
@@ -1909,7 +1947,7 @@ export const livePhotoService = {
     const existing = await livePhotoRepo.get(String(input?.id || '').trim())
     if (!existing) throw new Error('任务不存在')
     if (existing.replaceMode !== 'paste') throw new Error('这个任务不是「贴真实商品」方式生成的，不能调整摆放')
-    const region = normalizeLivePhotoReplacementRegion(existing.replacementRegion)
+    const region = workingRegionOf(existing)
     const erased = String(existing.erasedScenePath || '').trim()
     const cutoutPath = String(existing.productCutoutPath || '').trim()
     if (!region || !erased || !existsSync(erased) || !cutoutPath || !existsSync(cutoutPath)) {
@@ -1956,11 +1994,13 @@ export const livePhotoService = {
   async getStillCandidates(input: { id: string }) {
     const existing = await livePhotoRepo.get(String(input?.id || '').trim())
     if (!existing) throw new Error('任务不存在')
-    const candidates = (existing.stillCandidates || []).map((candidate, index) => ({ index, path: candidate.path, ok: Boolean(candidate.path && existsSync(candidate.path)) }))
+    const candidates = (existing.stillCandidates || []).map((candidate, index) => ({ index, path: candidate.path, check: candidate.check, ok: Boolean(candidate.path && existsSync(candidate.path)) }))
     return {
-      referenceImagePath: resolveLivePhotoReferenceImagePath(existing) || '',
-      region: normalizeLivePhotoReplacementRegion(existing.replacementRegion) || null,
-      candidates: candidates.filter((candidate) => candidate.ok).map(({ index, path }) => ({ index, path })),
+      // 拉近过的给拉近后的图，和候选图才对得上位置
+      referenceImagePath: workingSceneOf(existing)?.path || resolveLivePhotoReferenceImagePath(existing) || '',
+      region: workingRegionOf(existing) || null,
+      hasRealPhoto: (await listProductRealPhotos(existing.productId)).length > 0,
+      candidates: candidates.filter((candidate) => candidate.ok).map(({ index, path, check }) => ({ index, path, check })),
       pickedIndex: typeof existing.pickedStillIndex === 'number' ? existing.pickedStillIndex : null,
     }
   },

@@ -1,3 +1,4 @@
+import type { LivePhotoShotKey } from '../../../shared/livePhotoShots'
 export type LivePhotoSourceType = 'reference_replace' | 'clone_shot'
 export type LivePhotoPackagingStatus = 'draft' | 'processing' | 'completed' | 'failed'
 export type LivePhotoMotionTemplate = 'push_in' | 'push_out' | 'ambient_sway'
@@ -293,7 +294,7 @@ export type LivePhotoItem = {
   /** 「不像原款」：首饰在视频里变了款，不拿去混剪（批量混剪素材池两边同步） */
   mixExcluded?: boolean
   /** 软件自动和原图比对的结果（只比一次）；mixExcluded 写成 false 表示用户手动恢复过，不再自动停用 */
-  mixCheck?: { same: boolean; confidence: number; reason: string; checkedAt: number }
+  mixCheck?: { same: boolean; confidence: number; reason: string; checkedAt: number; /** 变款时，前面多少秒还是对的 */ goodUntilSec?: number }
   /** 已经做好的尾帧，重试时直接复用 */
   videoLastFramePath?: string
   promptVersionId?: string
@@ -314,13 +315,17 @@ export type LivePhotoItem = {
   /** 擦图前看过：参考图里原商品朝哪边、多大，能不能贴真实商品（见 checkReferenceSuitability） */
   productViewCheck?: LivePhotoProductViewCheck
   productCutoutPath?: string
+  /** 先拉近再换商品：裁近放大后的场景图，擦除、摆放、融合都在它上面做（见 workingScene.ts） */
+  workingScene?: LivePhotoWorkingScene
+  /** 和别的任务是一组（同一张场景图、同一个人同一个地方）；drawn = 这个镜头的场景图已经画好 */
+  shotGroup?: { id: string; key: LivePhotoShotKey; scenePath: string; drawn?: boolean }
   erasedScenePath?: string
   erasedRegionRevision?: number
   placement?: LivePhotoProductPlacement
   /** 停在「待确认摆放」：等用户在「调整摆放」里确认 */
   awaitingPlacement?: boolean
   /** 融合一次出的几张图（见 integratePlacedProduct），用户挑一张再做视频 */
-  stillCandidates?: Array<{ path: string; drift?: number }>
+  stillCandidates?: Array<{ path: string; drift?: number; check?: LivePhotoStillCheck }>
   /** 用户挑的那张（stillCandidates 的下标） */
   pickedStillIndex?: number
   /** 停在「待挑图」：等用户在几张融合图里挑一张 */
@@ -336,6 +341,21 @@ export type LivePhotoItem = {
   error?: string
   createdAt: number
   updatedAt: number
+}
+
+/** 出图后和真实照片 / 商品图比款式的结果；没比过就没有 */
+export type LivePhotoStillCheck = { same: boolean; reason: string }
+
+export type LivePhotoWorkingScene = {
+  path: string
+  /** 比原图拉近了几倍 */
+  zoom: number
+  /** 按哪一版商品框裁的；框改了要重裁 */
+  regionRevision: number
+  /** 裁的是原图的哪一块（占原图的比例） */
+  crop: { x: number; y: number; width: number; height: number }
+  /** 商品在这张图里约多宽（像素） */
+  productPx: number
 }
 
 export type LivePhotoItemSummary = Omit<
@@ -364,6 +384,8 @@ export type CreateReferenceLivePhotoInput = {
   cutoutSourcePath?: string
   /** false = 不换图：参考图里已经是自己的商品，直接拿参考图生成视频（和 Muse 的「不换图」一样）；默认换 */
   swapProduct?: boolean
+  /** 每张场景图出一组 4 个镜头（只有首饰、换商品时有效） */
+  shotGroup?: boolean
 }
 
 export type CreateCloneShotLivePhotosInput = {

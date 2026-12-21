@@ -53,6 +53,12 @@ export type PoolSource = {
   refImagePath?: string
   /** 软件和原图比对认为变了款时的原因（一句话） */
   mismatchReason?: string
+  /** 后半段变了款：只能用到这一秒 */
+  goodUntilSec?: number
+  /** 软件拿整条视频和原图比对过，确认是同一款（没比过 = undefined） */
+  matchVerified?: boolean
+  /** 同一组 = 看起来是同一个人、同一个地方、一次拍的；没分过组就各算各的 */
+  sceneGroup?: string
   clipCount: number
   createdAt: number
   updatedAt: number
@@ -150,6 +156,25 @@ export type MixPoolProgress = {
   done: number
   total: number
   message?: string
+}
+
+/** 图生视频多在后半段变款：剪进多镜头成片时只用前面这一段 */
+const LIVE_HEAD_RATIO = 0.55
+const LIVE_HEAD_MIN_SEC = 3.2
+export function liveHeadSec(durationSec: number) {
+  return Math.min(durationSec, Math.max(LIVE_HEAD_MIN_SEC, durationSec * LIVE_HEAD_RATIO))
+}
+
+const BAD_ISSUE = /出画|变形|畸变|扭曲|融化|重影|水印|非本商品|多余(的)?手指|手指(异常|变形)|其他(款式)?(的)?(耳|首|饰)/
+const TAIL_ISSUE = /末帧|尾帧|结尾|最后/
+
+/**
+ * AI 镜头里一眼穿帮的问题（变形、重影、水印、耳朵上还有别的首饰）：返回那句问题，没有就是 null。
+ * 只查 AI 镜头；手动指定过用途的镜头算用户看过，不拦。`headOnly`：只用前半段时，只出现在末尾的问题不算。
+ */
+export function blockingClipIssue(clip: Pick<PoolClip, 'origin' | 'tags' | 'roleOverride'>, headOnly = false): string | null {
+  if (clip.origin !== 'ai' || clip.roleOverride) return null
+  return (clip.tags?.issues ?? []).find((x) => BAD_ISSUE.test(x) && !(headOnly && TAIL_ISSUE.test(x))) ?? null
 }
 
 export function effectiveClipRole(clip: Pick<PoolClip, 'roleOverride' | 'tags'>): ClipRole | null {

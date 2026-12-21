@@ -4,6 +4,7 @@
  * 不传视频时用 ffmpeg 现场生成 3 段示例视频。
  */
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -116,6 +117,59 @@ async function main() {
   const remake = await mixStudioService.preview({ ...input, count: 3, winnerOf: 't1' })
   assert.ok(remake.drafts.every((d) => d.formulaId === 'builtin:result_first'))
   assert.ok(remake.drafts.every((d) => d.shots[0]!.clipId === hookClip.id), 'winner opener pinned')
+  // ---- 按 TikTok 视频编号对成绩 ----
+  const pm = req('../src/main/modules/mix-studio/postMatch') as typeof import('../src/main/modules/mix-studio/postMatch')
+  const { makingVerdict } = req('../src/shared/mixInsights') as typeof import('../src/shared/mixInsights')
+  const { getFfmpegExecutable } = req('../src/main/lib/binariesPath') as typeof import('../src/main/lib/binariesPath')
+  const idAt = (ms: number, n = 1) => String((BigInt(Math.floor(ms / 1000)) << 32n) + BigInt(n))
+  const at = Date.now() + 3_600_000
+  assert.ok(Math.abs(pm.postedAtOf(idAt(at))! - at) < 1000)
+  assert.equal(pm.videoIdFromLink('https://www.tiktok.com/@a/video/7720994458564709650?x=1'), '7720994458564709650')
+  assert.equal(pm.videoIdFromLink('https://vm.tiktok.com/abc'), undefined)
+  const shopVideo = (itemId: string, coverFile?: string, views = 100) => ({ itemId, title: 'xinh', creatorHandle: 'shop', productIds: ['P'], views, orders: 2, gmv: 1, syncedAt: 1, coverFile })
+  const pub = (id: string, ms: number, extra = {}) => ({ id, state: 'published', productId: 'P', scheduleAt: new Date(ms).toISOString(), ...extra })
+  assert.deepEqual(pm.fillPublishVideoIds([pub('a', at)], [shopVideo(idAt(at + 60_000))]), [{ id: 'a', tiktokVideoId: idAt(at + 60_000) }])
+  assert.equal(pm.fillPublishVideoIds([pub('a', at)], [shopVideo(idAt(at + 60_000)), shopVideo(idAt(at + 90_000))]).length, 0, '两条都像就不写')
+  assert.equal(pm.fillPublishVideoIds([pub('a', at), pub('b', at)], [shopVideo(idAt(at))]).length, 0, '两条记录抢一个视频就不写')
+  assert.equal(pm.fillPublishVideoIds([pub('a', at, { productId: 'Q' })], [shopVideo(idAt(at))]).length, 0, '商品不同不写')
+
+  // 手动传的（文案只有 xinh）：封面是第二条成片第 1 秒的画面
+  const cover = join(process.env.VIDEOGENERATE_DATA_DIR!, 'cover.png')
+  // 彩条边缘太硬，缩小后和真实画面不是一回事；用颜色自然过渡的画面
+  const soft = ['0x203040:c1=0xe0a070', '0xf0e0d0:c1=0x305020'].map((colors, i) => {
+    const file = join(process.env.VIDEOGENERATE_DATA_DIR!, `soft${i}.mp4`)
+    const made = spawnSync(getFfmpegExecutable(), ['-v', 'error', '-y', '-f', 'lavfi', '-i', `gradients=s=720x1280:r=30:d=3:n=2:c0=${colors}:x0=0:y0=${i * 1279}:x1=719:y1=${1279 - i * 1279}:speed=0.00001`, '-pix_fmt', 'yuv420p', file])
+    assert.equal(made.status, 0, String(made.stderr))
+    return file
+  })
+  const shot = spawnSync(getFfmpegExecutable(), ['-v', 'error', '-y', '-ss', '1', '-i', soft[1]!, '-frames:v', '1', '-vf', 'crop=iw:iw*4/3,scale=120:160', cover])
+  assert.equal(shot.status, 0, String(shot.stderr))
+  const base = { ...(await ins.mixLedger.get('t4'))!, link: undefined, performance: undefined, linkLocked: undefined }
+  const e1 = { ...base, id: 'e1', outPath: soft[0]! }
+  const e2 = { ...base, id: 'e2', outPath: soft[1]! }
+  const byCover = await pm.matchPosts([e1, e2], [], [shopVideo(idAt(at), cover)])
+  assert.deepEqual(byCover.rows.map((r) => [r.entryId, r.post.matchedBy, r.post.views]), [['e2', 'cover', 100]])
+  const tooEarly = await pm.matchPosts([e2], [], [shopVideo(idAt(base.renderedAt - 86_400_000), cover)])
+  assert.equal(tooEarly.rows.length, 0, '出片前就发了的不是它')
+  const twins = await pm.matchPosts([e2, { ...e2, id: 'e3' }], [], [shopVideo(idAt(at), cover)])
+  assert.deepEqual([twins.rows.length, twins.ambiguous], [0, 1], '两条成片画面一样就不猜')
+  const byRecord = await pm.matchPosts([e1], [{ id: 'x', sourceRef: 'mix:e1', tiktokVideoId: idAt(at, 9) }], [])
+  assert.deepEqual(byRecord.rows.map((r) => [r.entryId, r.post.itemId, r.post.matchedBy]), [['e1', idAt(at, 9), 'record']])
+
+  // 有编号就按编号连，不看文案；知道编号但还没进 GMV MAX 的，不拿文案乱配
+  const c9 = { ...creatives[1]!, creativeId: idAt(at, 9), name: 'xinh' }
+  const linked = ins.proposeLinks([{ ...e1, title: '', posts: byRecord.rows.map((r) => r.post) }], [c9], [])
+  assert.deepEqual(linked.map((l) => [l.entryId, l.byId]), [['e1', true]])
+  assert.equal(ins.proposeLinks([{ ...e1, title: creatives[4]!.name, posts: byRecord.rows.map((r) => r.post) }], [creatives[4]!], []).length, 0)
+
+  // ---- 做法比较：数据不够不下结论 ----
+  const made = (n: number, cut: 'one_take' | 'multi_scene', grade: 'A' | 'C') =>
+    Array.from({ length: n }, (_, i) => ({ ...base, id: `${cut}${i}`, making: { cut, sceneGroups: ['g'], videoModels: ['m'], moves: ['touch' as const] }, performance: { grade, orders: 1, syncedAt: 1 } }))
+  const few = ins.buildInsights([...made(3, 'one_take', 'A'), ...made(6, 'multi_scene', 'C')])
+  assert.equal(makingVerdict(few.makings.cut), null)
+  const many = ins.buildInsights([...made(6, 'one_take', 'A'), ...made(6, 'multi_scene', 'C')])
+  assert.equal(makingVerdict(many.makings.cut)?.best.key, 'one_take')
+  assert.equal(many.makings.move[0]!.orders, 12)
   console.log('OK')
   process.exit(0)
 }

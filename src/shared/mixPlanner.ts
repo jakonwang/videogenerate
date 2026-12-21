@@ -1,7 +1,7 @@
 /**
  * 混剪方案规划（电脑端混剪工作台和网页版生产中心共用）：按公式节拍从素材池挑镜头。纯逻辑，不读写文件。
  */
-import { effectiveClipRole, type ClipRole, type PoolClip, type PoolSource } from './mixPool'
+import { blockingClipIssue, effectiveClipRole, liveHeadSec, type ClipRole, type PoolClip, type PoolSource } from './mixPool'
 import type { FormulaBeat, MixDraft, MixDraftShot, MixFormula } from './mixFormula'
 
 const MIN_SHOT_SEC = 0.6
@@ -34,13 +34,24 @@ function usable(pool: PlannerPool, allowAi: boolean) {
       effectiveClipRole(c) &&
       c.durationSec >= MIN_SHOT_SEC &&
       (c.tags?.quality ?? 50) >= MIN_QUALITY &&
+      !blockingClipIssue(c, isLive(pool, c)) &&
       // Showing a different product than the one being sold kills trust (and breaks TikTok Shop rules);
       // a manual role assignment is the user's explicit override.
       (c.tags?.matchesProduct !== false || Boolean(c.roleOverride)),
   )
   const real = base.filter((c) => c.origin !== 'ai')
   // AI shots are a fallback: only used when allowed, or when the pool has no real footage at all.
-  return allowAi || !real.length ? base : real
+  return (allowAi || !real.length ? base : real).flatMap((c) => liveHead(pool, c))
+}
+
+const isLive = (pool: PlannerPool, clip: PoolClip) => pool.sourceById.get(clip.sourceId)?.kind === 'live_photo'
+
+/** 图生视频只留前半段（后半段容易变款）；模型自己切出来的后半段镜头整个不要 */
+function liveHead(pool: PlannerPool, clip: PoolClip): PoolClip[] {
+  if (!isLive(pool, clip)) return [clip]
+  const end = Math.min(clip.endSec, pool.sourceById.get(clip.sourceId)?.goodUntilSec ?? Infinity, liveHeadSec(Number(pool.sourceById.get(clip.sourceId)?.durationSec || clip.endSec)))
+  if (end - clip.startSec < MIN_SHOT_SEC) return []
+  return [{ ...clip, endSec: r3(end), durationSec: r3(end - clip.startSec) }]
 }
 
 function roleTier(clip: PoolClip, beat: FormulaBeat): number {
@@ -130,7 +141,10 @@ function planOnce(pool: PlannerPool, formula: MixFormula, usage: BatchUsage, all
     for (const c of candidates) {
       if (used.has(c.id)) continue
       const prev = shots.length ? pool.clips.find((x) => x.id === shots[shots.length - 1]!.clipId) : undefined
-      const s = scoreClip(c, beat, shots.length === 0 ? 0 : i || 1, usage, jitter, bias, prev?.sourceId)
+      let s = scoreClip(c, beat, shots.length === 0 ? 0 : i || 1, usage, jitter, bias, prev?.sourceId)
+      // 配口播的套路不强制同组，但 AI 镜头优先接同一个人、同一个地方的
+      const group = pool.sourceById.get(c.sourceId)?.sceneGroup
+      if (prev && c.origin === 'ai' && group && group === pool.sourceById.get(prev.sourceId)?.sceneGroup) s += 25
       if (s > bestScore) {
         bestScore = s
         best = c
@@ -151,13 +165,66 @@ function planOnce(pool: PlannerPool, formula: MixFormula, usage: BatchUsage, all
   return { shots, warnings }
 }
 
-export function planDraftShots(input: {
-  pool: PlannerPool
-  formula: MixFormula
-  usage: BatchUsage
-  allowAi: boolean
-  bias?: PlannerBias
-}): { shots: MixDraftShot[]; warnings: string[] } | null {
+type PlanInput = { pool: PlannerPool; formula: MixFormula; usage: BatchUsage; allowAi: boolean; bias?: PlannerBias }
+
+/** 一镜到底最短 / 最长几秒 */
+const ONE_TAKE_SEC = { min: 4, max: 8 }
+
+const sceneOf = (pool: PlannerPool, clip: PoolClip) => pool.sourceById.get(clip.sourceId)?.sceneGroup || clip.sourceId
+
+/**
+ * 同一个人、同一个地方：一条片子只从一组里挑镜头。先每组剪一条，再出没用过的一镜到底，
+ * 然后才给镜头多的组换组合再剪；都用完就返回 null，不出重复的、也不跨组凑。
+ */
+function planSameScene(input: PlanInput): { shots: MixDraftShot[]; warnings: string[] } | null {
+  const { pool, formula, usage, bias } = input
+  const groups = new Map<string, PoolClip[]>()
+  for (const c of usable(pool, input.allowAi)) groups.set(sceneOf(pool, c), [...(groups.get(sceneOf(pool, c)) ?? []), c])
+  const pin = bias?.pinHookClipId
+  const cutsOf = (list: PoolClip[]) => usage.signatures.filter((sig) => sig.length > 1 && list.some((c) => sig.includes(c.id))).length
+  const hasPin = (list: PoolClip[]) => Number(Boolean(pin) && list.some((c) => c.id === pin))
+
+  const cut = (fresh: boolean) => {
+    const options = [...groups.values()]
+      .filter((list) => list.length >= 2 && (fresh ? cutsOf(list) === 0 : cutsOf(list) < Math.ceil(list.length / 2)))
+      .sort((a, b) => hasPin(b) - hasPin(a) || cutsOf(a) - cutsOf(b) || b.length - a.length)
+    for (const list of options) {
+      const scoped: PlannerPool = { clips: list, sourceById: pool.sourceById }
+      // 开场镜头不在这一组就不强求，不能为了它跨组
+      const scopedBias = hasPin(list) ? bias : { hookWeights: bias?.hookWeights }
+      for (let tries = 0; tries < 5; tries++) {
+        const attempt = planOnce(scoped, formula, usage, true, 12 + tries * 20, scopedBias)
+        const sig = attempt.shots.map((s) => s.clipId)
+        if (sig.length >= 2 && !usage.signatures.some((prev) => jaccard(prev, sig) === 1)) return { shots: attempt.shots, warnings: [] }
+      }
+    }
+    return null
+  }
+
+  const oneTake = (fresh: boolean) => {
+    const heads = new Set([...groups.values()].flat().map((c) => c.id))
+    const options = pool.clips
+      .map((c) => {
+        const good = pool.sourceById.get(c.sourceId)?.goodUntilSec
+        return good && good < c.endSec ? { ...c, endSec: r3(good), durationSec: r3(good - c.startSec) } : c
+      })
+      .filter((c) => heads.has(c.id) && c.durationSec >= ONE_TAKE_SEC.min && !blockingClipIssue(c))
+      .filter((c) => !usage.signatures.some((sig) => (fresh ? sig.includes(c.id) : sig.length === 1 && sig[0] === c.id)))
+      .map((c) => ({ c, s: scoreClip(c, { ...formula.beats[0]!, altRoles: FILLER_ROLES.concat('hook', 'unboxing', 'cta') }, 0, usage, 8, bias) + (c.id === pin ? 1000 : 0) }))
+      .sort((a, b) => b.s - a.s)
+    const best = options[0]?.c
+    if (!best) return null
+    const shot = toShot(best, { role: effectiveClipRole(best) ?? 'wear', durationSec: { min: ONE_TAKE_SEC.max, max: ONE_TAKE_SEC.max } }, pool.sourceById, true)
+    const src = pool.sourceById.get(best.sourceId)
+    return { shots: [shot], warnings: src?.kind === 'live_photo' && !src.matchVerified && !src.goodUntilSec ? ['一镜到底用了整条视频，还没和原图比对过，出片前看一眼首饰有没有变样'] : [] }
+  }
+
+  if (formula.oneTake) return oneTake(true) ?? oneTake(false)
+  return cut(true) ?? oneTake(true) ?? cut(false) ?? oneTake(false)
+}
+
+export function planDraftShots(input: PlanInput): { shots: MixDraftShot[]; warnings: string[] } | null {
+  if (input.formula.sameScene) return planSameScene(input)
   let attempt = planOnce(input.pool, input.formula, input.usage, input.allowAi, 12, input.bias)
   // Re-roll with more randomness when this cut is too close to one already in the batch.
   for (let tries = 0; tries < 4; tries++) {

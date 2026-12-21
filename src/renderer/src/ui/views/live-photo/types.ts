@@ -74,6 +74,8 @@ export type LivePhotoItem = {
   videoResolution?: string
   /** 提交视频时拉近了几倍（没拉近就没有） */
   videoCloseUpZoom?: number
+  /** 一张场景图出的一组镜头里的哪一个 */
+  shotGroup?: { id: string; key: 'main' | 'touch' | 'held' | 'angle' }
   /** 「不像原款」：不拿去混剪 */
   mixExcluded?: boolean
   /** 软件自动和原图比对的结果（只比一次）；mixExcluded 写成 false 表示用户手动恢复过，不再自动停用 */

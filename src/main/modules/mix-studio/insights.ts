@@ -5,6 +5,7 @@ import { readJsonFile, writeJsonFile } from '../../lib/storeJson'
 import type { VideoTask } from '../tasks/types'
 import { generateThumbnailJpg } from '../media/thumbnail'
 import { mixPoolRepo, normalizePathKey } from '../mix-pool/repo'
+import { describeMaking } from './making'
 import {
   GRADE_SCORE,
   SCORE_PRIOR,
@@ -13,7 +14,10 @@ import {
   type MixCreativeOption,
   type MixInsights,
   type MixLedgerEntry,
+  type MixLedgerMaking,
   type MixLedgerPerformance,
+  type MixLedgerPost,
+  type MixMakingDim,
   type MixRefreshResult,
   type MixScoreRow,
 } from '../../../shared/mixInsights'
@@ -42,7 +46,7 @@ export type CreativeVideoLike = {
     playDepth?: string
   }
 }
-export type PublishTaskLike = { id: string; sourceVideoPath?: string; sourceRef?: string; videoTitle?: string; description?: string; state?: string }
+export type PublishTaskLike = { id: string; sourceVideoPath?: string; sourceRef?: string; videoTitle?: string; description?: string; state?: string; tiktokVideoId?: string; geelarkShareLink?: string; scheduleAt?: string; productId?: string }
 
 const filePath = () => join(getAppPaths().dbDir, 'mix-ledger.json')
 
@@ -136,9 +140,22 @@ export function proposeLinks(entries: MixLedgerEntry[], creatives: CreativeVideo
       publishTasks.filter((t) => t.sourceRef === `mix:${e.id}` || (t.sourceVideoPath && normalizePathKey(t.sourceVideoPath) === key)),
     )
   }
+  // 编号对上的不用猜。同一条发了几个号，取花费最多的那条
+  const byIdOut: Array<{ entryId: string; creative: CreativeVideoLike; confidence: number; byId?: boolean }> = []
+  const spendOf = (c: CreativeVideoLike) => num(c.performance.spend) ?? 0
+  for (const e of entries) {
+    if (e.link || e.linkLocked || !e.posts?.length) continue
+    const ids = new Set(e.posts.map((p) => p.itemId))
+    const creative = creatives.filter((c) => ids.has(c.creativeId) && !taken.has(c.creativeId)).sort((a, b) => spendOf(b) - spendOf(a))[0]
+    if (!creative) continue
+    taken.add(creative.creativeId)
+    byIdOut.push({ entryId: e.id, creative, confidence: 1, byId: true })
+  }
+  const idLinked = new Set(byIdOut.map((x) => x.entryId))
   const candidates: Array<{ entryId: string; creative: CreativeVideoLike; confidence: number }> = []
   for (const e of entries) {
-    if (e.link || e.linkLocked) continue
+    // 已经知道是哪条 TikTok 视频了，就等它进 GMV MAX，不再拿文案去猜别的
+    if (e.link || e.linkLocked || idLinked.has(e.id) || e.posts?.length) continue
     const pubTexts = (pubByEntry.get(e.id) ?? []).flatMap((t) => [t.videoTitle, t.description]).filter((x): x is string => Boolean(x))
     const ownTexts = [e.title, e.voiceover.split(/(?<=[.!?。！？])\s*/)[0] ?? ''].filter(Boolean)
     for (const c of creatives) {
@@ -153,7 +170,7 @@ export function proposeLinks(entries: MixLedgerEntry[], creatives: CreativeVideo
   }
   candidates.sort((a, b) => b.confidence - a.confidence)
   const usedEntries = new Set<string>()
-  const out: Array<{ entryId: string; creative: CreativeVideoLike; confidence: number }> = []
+  const out = [...byIdOut]
   for (const cand of candidates) {
     if (usedEntries.has(cand.entryId) || taken.has(cand.creative.creativeId)) continue
     usedEntries.add(cand.entryId)
@@ -171,6 +188,16 @@ export function videoScore(p: MixLedgerPerformance) {
   if ((p.spend ?? 0) > 0 && p.roi !== undefined) s += Math.max(-0.1, Math.min(0.1, (p.roi - 2) * 0.03))
   if (p.cvr !== undefined) s += Math.max(-0.05, Math.min(0.05, (p.cvr - 0.02) * 1.5))
   return Math.max(0, Math.min(1, s))
+}
+
+const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0)
+/** 店铺视频列表和 GMV MAX 记的是同一条视频的单，取大的，不相加 */
+function entryOrders(e: MixLedgerEntry) {
+  return Math.max(sum((e.posts ?? []).map((p) => p.orders ?? 0)), e.performance?.orders ?? 0)
+}
+function avgViews(entries: MixLedgerEntry[]) {
+  const views = entries.flatMap((e) => e.posts ?? []).map((p) => p.views).filter((v): v is number => v !== undefined)
+  return views.length ? sum(views) / views.length : undefined
 }
 
 function rollup(groups: Map<string, { label: string; thumb?: string; entries: MixLedgerEntry[] }>): MixScoreRow[] {
@@ -196,6 +223,9 @@ function rollup(groups: Map<string, { label: string; thumb?: string; entries: Mi
       avgCtr: avg((p) => p.ctr),
       avgCvr: avg((p) => p.cvr),
       avgRoi: avg((p) => ((p.spend ?? 0) > 0 ? p.roi : undefined)),
+      posted: g.entries.filter((e) => e.posts?.length || e.link).length,
+      avgViews: avgViews(g.entries),
+      orders: g.entries.reduce((sum, e) => sum + entryOrders(e), 0),
       thumbnailPath: g.thumb,
     })
   }
@@ -213,7 +243,14 @@ export function buildInsights(entries: MixLedgerEntry[], productId?: string): Mi
     if (!m.has(key)) m.set(key, init())
     m.get(key)!.entries.push(e)
   }
+  const makings: Record<MixMakingDim, Map<string, { label: string; entries: MixLedgerEntry[] }>> = { cut: new Map(), videoModel: new Map(), move: new Map() }
   for (const e of scoped) {
+    if (e.making) {
+      const m = e.making
+      add(makings.cut, m.cut, () => ({ label: m.cut, entries: [] }), e)
+      for (const id of m.videoModels) add(makings.videoModel, id, () => ({ label: id, entries: [] }), e)
+      for (const move of m.moves) add(makings.move, move, () => ({ label: move, entries: [] }), e)
+    }
     add(byFormula, e.formulaId, () => ({ label: e.formulaName, entries: [] }), e)
     if (e.hookStyle) add(byStyle, e.hookStyle, () => ({ label: e.hookStyle!, entries: [] }), e)
     add(byHook, e.hookClipId, () => ({ label: e.title || e.hookClipId.slice(0, 8), thumb: e.hookThumbnailPath, entries: [] }), e)
@@ -222,11 +259,12 @@ export function buildInsights(entries: MixLedgerEntry[], productId?: string): Mi
     productId,
     totals: {
       rendered: scoped.length,
-      published: scoped.filter((e) => e.publishTaskIds?.length).length,
+      published: scoped.filter((e) => e.publishTaskIds?.length || e.posts?.length || e.link).length,
       linked: scoped.filter((e) => e.link).length,
       measured: scoped.filter((e) => e.performance).length,
       winners: scoped.filter((e) => e.performance && (e.performance.grade === 'S' || e.performance.grade === 'A')).length,
     },
+    makings: { cut: rollup(makings.cut), videoModel: rollup(makings.videoModel), move: rollup(makings.move) },
     formulas: rollup(byFormula),
     hookStyles: rollup(byStyle),
     hookClips: rollup(byHook).filter((r) => r.measured > 0),
@@ -273,6 +311,7 @@ export const mixLedger = {
     }
     if (!exists) return null
     const posterPath = (await generateThumbnailJpg({ filePath: task.outPath, atSec: 0.5, width: 480, height: 852 }).catch(() => null)) ?? undefined
+    const making = legacy ? undefined : await describeMaking(mix.clipIds, mix.formulaId).catch(() => undefined)
     return mutate((db) => {
       const prev = db.entries.find((e) => e.id === task.id)
       const entry: MixLedgerEntry = {
@@ -294,10 +333,39 @@ export const mixLedger = {
         language: mix.language,
         legacy: legacy || undefined,
         posterPath,
+        making: making ?? prev?.making,
         hidden: undefined,
       }
       db.entries = [entry, ...db.entries.filter((e) => e.id !== task.id)]
       return entry
+    })
+  },
+
+  /** 补上出片时没记的做法（旧记录） */
+  fillMaking(rows: Array<{ id: string; making: MixLedgerMaking }>) {
+    if (!rows.length) return Promise.resolve()
+    return mutate((db) => {
+      const byId = new Map(rows.map((r) => [r.id, r.making]))
+      for (const e of db.entries) if (!e.making && byId.has(e.id)) e.making = byId.get(e.id)
+    })
+  },
+
+  /** 记下在 TikTok 上找到的视频：新的加进去，已有的更新播放和成交 */
+  recordPosts(rows: Array<{ entryId: string; post: MixLedgerPost }>) {
+    return mutate((db) => {
+      let found = 0
+      const byId = new Map(db.entries.map((e) => [e.id, e]))
+      for (const { entryId, post } of rows) {
+        const e = byId.get(entryId)
+        if (!e) continue
+        const prev = e.posts?.find((p) => p.itemId === post.itemId)
+        if (prev) Object.assign(prev, post, { matchedBy: prev.matchedBy })
+        else {
+          e.posts = [...(e.posts ?? []), post]
+          found++
+        }
+      }
+      return found
     })
   },
 
@@ -323,6 +391,7 @@ export const mixLedger = {
       if (!e) return null
       if (creative) {
         // A creative belongs to one video: drop it from any other entry first.
+        for (const other of db.entries) if (other.id !== entryId && other.posts) other.posts = other.posts.filter((p) => p.itemId !== creative.creativeId)
         for (const other of db.entries) if (other.id !== entryId && other.link?.creativeId === creative.creativeId) {
           other.link = undefined
           other.performance = undefined
@@ -339,8 +408,10 @@ export const mixLedger = {
         e.performance = creative.performance.available ? toPerformance(creative) : undefined
         e.linkLocked = false
       } else {
+        const wrong = e.link?.creativeId
         e.link = undefined
         e.performance = undefined
+        e.posts = e.posts?.filter((p) => p.itemId !== wrong)
         e.linkLocked = true
       }
       return e
@@ -378,6 +449,7 @@ export const mixLedger = {
           externalUrl: p.creative.externalUrl,
           method: 'auto',
           confidence: Math.round(p.confidence * 100) / 100,
+          byId: p.byId || undefined,
           linkedAt: Date.now(),
         }
         if (p.creative.performance.available) e.performance = toPerformance(p.creative)

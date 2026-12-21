@@ -2608,11 +2608,11 @@
   "production": {
     "mixInsights": {
       "title": "Hiệu quả video ghép",
-      "desc": "Liên kết từng video ghép với creative GMV Max, chấm điểm công thức, kiểu hook và cảnh mở đầu theo chuyển đổi thật để lô sau dùng nhiều phương án thắng hơn.",
+      "desc": "Xem cách làm nào tốt hơn: mỗi video cắt thế nào, dùng mô hình nào, chuyển động gì. Sau khi đăng TikTok, kết quả tự khớp và lần sau sẽ dùng nhiều hơn cách làm tốt.",
       "back": "Quay lại xưởng ghép",
       "allProducts": "Tất cả sản phẩm",
-      "refresh": "Đồng bộ dữ liệu GMV Max",
-      "how": "Quy trình: xuất video → gửi sang trung tâm đăng (kèm mã liên kết) → chạy quảng cáo TikTok → quay lại đây đồng bộ. Hệ thống tự liên kết theo tiêu đề bài đăng và thời lượng, hoặc liên kết thủ công. Mỗi kết quả mới chỉ thay đổi điểm một chút để tránh lệch vì may mắn.",
+      "refresh": "Cập nhật kết quả",
+      "how": "Video đã đăng được khớp tự động: đăng từ \"Đăng video\" thì khớp theo mã video; tự tải lên thì so hình ảnh với ảnh bìa video của shop. Video chưa khớp có thể liên kết thủ công. Khi mở phần mềm, cứ 3 giờ khớp một lần.",
       "totals": {
         "rendered": "Đã xuất",
         "published": "Đã gửi đăng",
@@ -2635,14 +2635,16 @@
         "grade": "Hạng"
       },
       "noData": "Chưa có",
-      "emptyBoard": "Chưa có dữ liệu quảng cáo. Đăng, chạy QC rồi bấm \"Đồng bộ dữ liệu GMV Max\".",
+      "emptyBoard": "Chưa có dữ liệu quảng cáo. Sẽ tự cập nhật sau khi chạy.",
       "videos": "Video ghép ({count})",
       "publishAll": "Gửi tất cả video chưa đăng ({count})",
       "status": {
         "rendered": "Chưa đăng",
         "published": "Đã gửi đăng",
         "linkedAuto": "Tự liên kết",
-        "linkedManual": "Liên kết tay"
+        "linkedManual": "Liên kết tay",
+        "linkedId": "Đã khớp kết quả",
+        "posted": "Đã đăng, chờ dữ liệu quảng cáo"
       },
       "remake": "Làm lại video thắng",
       "publish": "Gửi sang trung tâm đăng",
@@ -2655,9 +2657,46 @@
       "alreadyLinked": "đang liên kết video khác; chọn sẽ chuyển sang video này",
       "noCreatives": "Không có creative để liên kết. Hãy đồng bộ trong plugin GMV Max trước.",
       "noGmvMax": "GMV Max chưa có dữ liệu creative (cần ủy quyền cửa hàng và tạo chiến dịch trong plugin GMV Max)",
-      "refreshed": "Đọc {creatives} creative, liên kết mới {linked}, cập nhật {updated}",
+      "refreshed": "Đọc {creatives} nội dung quảng cáo; nhận ra {posts} video đã đăng TikTok, khớp mới {linked}, cập nhật {updated}.",
       "published": "Đã tạo {count} bản nháp đăng; chọn tài khoản và sản phẩm ở trung tâm đăng",
-      "empty": "Chưa có video ghép. Video xuất từ xưởng ghép sẽ hiện ở đây."
+      "empty": "Chưa có video ghép. Video xuất từ xưởng ghép sẽ hiện ở đây.",
+      "making": {
+        "title": "Cách làm nào tốt hơn",
+        "syncing": "Đang khớp kết quả TikTok…",
+        "better": "Hiện tại \"{best}\" tốt hơn \"{other}\".",
+        "close": "Kết quả gần như nhau, chưa phân biệt được.",
+        "tooFew": "Dữ liệu còn ít, chưa nên kết luận: mỗi cách cần ít nhất {min} video có dữ liệu quảng cáo.",
+        "few": "Ít dữ liệu",
+        "empty": "Chưa có gì. Video ghép từ cảnh ảnh thành video sẽ hiện ở đây.",
+        "postViews": "{views} lượt xem · {orders} đơn",
+        "postsFound": "Nhận ra {count} video đã đăng TikTok.",
+        "ambiguous": "Có {count} video TikTok giống nhiều video của bạn, hãy liên kết thủ công.",
+        "noShopVideos": "Danh sách video của shop trống nên không nhận ra video tự tải lên. Hãy đồng bộ shop trong Trung tâm nhà sáng tạo.",
+        "dim": {
+          "cut": "Cách cắt",
+          "videoModel": "Mô hình video",
+          "move": "Chuyển động"
+        },
+        "col": {
+          "rendered": "Video",
+          "posted": "Đã đăng",
+          "views": "Lượt xem TB",
+          "orders": "Đơn",
+          "measured": "Có dữ liệu QC"
+        },
+        "cut": {
+          "one_take": "Quay một mạch",
+          "same_scene": "Cắt trong một cảnh",
+          "multi_scene": "Ghép nhiều cảnh"
+        },
+        "move": {
+          "gentle": "Chuyển động nhẹ",
+          "touch": "Tay chạm trang sức",
+          "held": "Cầm trên tay",
+          "angle": "Đổi góc",
+          "template": "Theo mẫu"
+        }
+      }
     },
     "mix": {
       "useInsights": "Học từ dữ liệu quảng cáo (ưu tiên công thức và mở đầu hiệu quả)",
@@ -2737,7 +2776,11 @@
       "builtin": {
         "jewelry_cuts": {
           "name": "Cắt nhanh trang sức",
-          "desc": "Mở đầu bằng cảnh đeo trên tai, cận cảnh, nền bình thường, 1,5-2 giây cắt một lần, chỉ có nhạc, không lồng tiếng, không hiệu ứng."
+          "desc": "Mỗi video chỉ dùng cảnh của cùng một người, cùng một nơi, 2,5-3,5 giây cắt một lần; thiếu cảnh thì quay một mạch. Chỉ có nhạc, không lồng tiếng, không hiệu ứng."
+        },
+        "one_take": {
+          "name": "Quay một mạch",
+          "desc": "Một clip thành một video hoàn chỉnh: không cắt, không phóng to, có nhạc và một dòng chữ nhỏ. Hợp với cảnh cận cầm trên tay."
         },
         "problem_solution": {
           "name": "Vấn đề → giải pháp",

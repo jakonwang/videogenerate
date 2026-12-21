@@ -26,6 +26,8 @@ import { generateGptShotFrameImage, generateScopedGptShotFrameImage } from '../c
 import { type LivePhotoImageProviderAdapter, submitLivePhotoImageGeneration } from './imageGenerationAdapter'
 import { toPublicUrlViaQiniu } from '../clone/qiniu'
 import { normalizeLivePhotoReplacementRegion } from './replacementRegion'
+import { checkStillsAgainstProduct } from './productCheck'
+import { cleanSceneJewelry, createWorkingScene, toWorkingBox } from './workingScene'
 
 export const LIVE_PHOTO_REFERENCE_STILL_TIMEOUT_MS = 10 * 60 * 1000
 
@@ -618,6 +620,12 @@ export async function collectLivePhotoProductViews(item: LivePhotoItem, product:
   return paths.slice(0, 10)
 }
 
+/** 用户给这个款上传的真实照片（手机拍的），款式以它为准 */
+export async function listProductRealPhotos(productId?: string) {
+  const stored = productId ? (await productsRepo.list().catch(() => [])).find((entry) => entry.id === productId) : undefined
+  return (stored?.realPhotoPaths || []).filter((path) => path && existsSync(path))
+}
+
 /** 抠图用的商品图：任务里选的那张 > 商品主图 > 第一张商品图 */
 export function resolveLivePhotoCutoutSourcePath(item: LivePhotoItem, product: LivePhotoProductSnapshot) {
   const candidates = [item.cutoutSourcePath, product.coverImagePath, ...(product.imagePaths || [])]
@@ -630,7 +638,7 @@ export function resolveLivePhotoCutoutSourcePath(item: LivePhotoItem, product: L
 
 /** 擦除 + 抠图（贴真实商品的前两步），做过的不重做；框改过（revision 变了）就重新擦、摆放回到默认 */
 /** 外部流程（tk创意室 / Muse创意室）跑贴真实商品时不进图生视频的任务库：用自己的保存方式和目录 */
-export type PasteReplacementStore = { save?: (item: LivePhotoItem) => Promise<LivePhotoItem>; root?: string; /** 不按设置，固定出几张 */ stillCount?: number }
+export type PasteReplacementStore = { save?: (item: LivePhotoItem) => Promise<LivePhotoItem>; root?: string; /** 不按设置，固定出几张 */ stillCount?: number; /** 图生视频：先拉近、清掉画面里所有首饰再换商品，出图后比款式 */ nearFirst?: boolean }
 
 /** 贴真实商品一次出几张图让用户挑（图生视频设置里改，tk创意室 / Muse创意室共用），默认 3 */
 export async function resolvePasteStillCount() {
@@ -670,23 +678,38 @@ export async function preparePasteReplacementInputs(input: {
   if (item.productViewCheck && Number(item.productViewCheck.sizePx) < MIN_PRODUCT_SIZE_PX) {
     throw new Error(`[reference_unsuitable] ${item.productViewCheck.reason || '这张参考图不适合贴真实商品，请换一张商品正面朝镜头的参考图'}`)
   }
+  const workingFor = (current: LivePhotoItem) =>
+    current.workingScene?.regionRevision === region.revision && existsSync(current.workingScene.path) ? current.workingScene : undefined
   const erasedReady = Boolean(item.erasedScenePath && existsSync(item.erasedScenePath) && item.erasedRegionRevision === region.revision)
   if (!erasedReady) {
     item = await save({
       ...appendLivePhotoLogs(item, [buildLivePhotoLog('[live-photo] 贴真实商品：擦掉参考图里的旧商品')]),
       updatedAt: now(),
     })
-    const erased = await eraseRegionProduct({
+    // 框改过：旧的工作图作废；以前擦好的老任务没有工作图，继续用原图，不重做
+    const working = input.nearFirst && item.videoCloseUp !== false
+      ? workingFor(item) ?? (await createWorkingScene({ scenePath: input.referenceImagePath, region, outputDir: join(root, 'paste') }).catch(() => null)) ?? undefined
+      : undefined
+    const eraseInput = {
       credentials: input.credentials,
-      scenePath: input.referenceImagePath,
-      region,
+      scenePath: working?.path ?? input.referenceImagePath,
+      region: working ? { ...region, ...toWorkingBox(region, working.crop) } : region,
       outputPath: join(root, 'paste', `erased-r${region.revision}-${now()}.png`),
-    })
+    }
+    let cleanNote = ''
+    const erased = input.nearFirst
+      ? await cleanSceneJewelry(eraseInput).catch(async (error) => {
+          cleanNote = `（整张清理没成，只擦了要换的那件：${String((error as Error)?.message || error).slice(0, 80)}）`
+          return await eraseRegionProduct(eraseInput)
+        })
+      : await eraseRegionProduct(eraseInput)
     item = await save({
       ...appendLivePhotoLogs(item, [
         buildLivePhotoModelCallLog({ step: 'image_generation', provider: 'grsai', model: erased.model, endpoint: '/v1/api/generate', cached: false }),
-        buildLivePhotoLog('[live-photo] 旧商品已擦掉', 'success'),
+        ...(working ? [buildLivePhotoLog(`[live-photo] 先拉近 ${working.zoom} 倍再换商品，商品约 ${working.productPx} 像素宽`)] : []),
+        buildLivePhotoLog(`[live-photo] ${input.nearFirst ? '画面里原来的首饰都已清掉' : '旧商品已擦掉'}${cleanNote}`, 'success'),
       ]),
+      workingScene: working,
       erasedScenePath: erased.path,
       erasedRegionRevision: region.revision,
       // 框变了：之前的摆放作废，回到默认
@@ -742,15 +765,17 @@ export async function preparePasteReplacementInputs(input: {
       updatedAt: now(),
     })
   }
+  const working = workingFor(item)
+  const workRegion = working ? { ...region, ...toWorkingBox(region, working.crop) } : region
   const scene = await readImageSize(String(item.erasedScenePath))
   const cutout = await readImageSize(String(item.productCutoutPath))
-  const defaultPlacement = defaultProductPlacement({ region, sceneWidth: scene.width, sceneHeight: scene.height, cutoutWidth: cutout.width, cutoutHeight: cutout.height, foreshortened: item.productViewCheck?.view === 'flat' })
+  const defaultPlacement = defaultProductPlacement({ region: workRegion, sceneWidth: scene.width, sceneHeight: scene.height, cutoutWidth: cutout.width, cutoutHeight: cutout.height, foreshortened: item.productViewCheck?.view === 'flat' })
   let placement = normalizeProductPlacement(item.placement)
   if (!placement) {
     placement = defaultPlacement
     item = await save({ ...item, placement, updatedAt: now() })
   }
-  return { item, region, cutoutSourcePath, scene, cutout, placement, defaultPlacement }
+  return { item, region: workRegion, scenePath: working?.path ?? input.referenceImagePath, cutoutSourcePath, scene, cutout, placement, defaultPlacement }
 }
 
 /**
@@ -788,13 +813,14 @@ export async function runPasteReplacement(input: {
     ...appendLivePhotoLogs(item, [buildLivePhotoLog(`[live-photo] 商品已按摆放贴好，开始融合（一次出 ${count} 张）`)]),
     updatedAt: now(),
   })
-  // 款式依据：抠图用的那张 + 其它角度（商品图、六视图正面 / 3/4 正面），最多 3 张
-  const views = [prepared.cutoutSourcePath, ...(await collectLivePhotoProductViews(item, input.product))]
+  // 款式依据：抠图用的那张 + 手机拍的真实照片 + 其它角度（商品图、六视图正面 / 3/4 正面），最多 3 张
+  const realPhotos = await listProductRealPhotos(item.productId)
+  const views = [prepared.cutoutSourcePath, ...realPhotos, ...(await collectLivePhotoProductViews(item, input.product))]
     .filter((path, index, all) => path && all.indexOf(path) === index)
     .slice(0, 3)
   const integrated = await integratePlacedProduct({
     credentials: input.credentials,
-    referenceScenePath: input.referenceImagePath,
+    referenceScenePath: prepared.scenePath,
     guidePath,
     erasedScenePath: String(item.erasedScenePath),
     productMaskPath: guide.maskPath,
@@ -811,12 +837,27 @@ export async function runPasteReplacement(input: {
     // （2026-12-08 测评集：这 4 种场景 0/3 → 3/3；大小照旧商品画，没有一张判成尺寸不对）
     reposeWithGuide: false,
   })
+  // 做视频前先比一次款式：不对的图标出来，别花钱做成视频。比不了（没有看图模型）就照旧让人看
+  const checks = input.nearFirst
+    ? await checkStillsAgainstProduct({
+        credentials: input.credentials,
+        productPaths: realPhotos.length ? realPhotos : views,
+        stillPaths: integrated.candidates.map((candidate) => candidate.path),
+        region: prepared.region,
+        workDir: join(root, 'paste'),
+      }).catch((error) => {
+        console.warn('[live-photo] product check failed', String((error as Error)?.message || error).slice(0, 200))
+        return []
+      })
+    : []
+  const different = checks.filter((check) => check && !check.same).length
   await save({
     ...appendLivePhotoLogs(item, [
+      ...(checks.some(Boolean) ? [buildLivePhotoLog(`[live-photo] 和${realPhotos.length ? '真实照片' : '商品图'}比过款式：${different ? `${different} 张可能不对` : '都对得上'}`)] : []),
       buildLivePhotoModelCallLog({ step: 'image_generation', provider: 'grsai', model: integrated.model, endpoint: '/v1/api/generate', cached: false }),
       buildLivePhotoLog(`[live-photo] 融合出了 ${integrated.candidates.length} 张图${integrated.failed ? `（${integrated.failed} 张失败）` : ''}，等你挑一张`, 'success'),
     ]),
-    stillCandidates: integrated.candidates,
+    stillCandidates: integrated.candidates.map((candidate, index) => (checks[index] ? { ...candidate, check: checks[index] } : candidate)),
     pickedStillIndex: undefined,
     awaitingPlacement: false,
     updatedAt: now(),

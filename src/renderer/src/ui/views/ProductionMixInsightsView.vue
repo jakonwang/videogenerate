@@ -17,7 +17,8 @@ import {
   X,
 } from 'lucide-vue-next'
 import ProductPickField from '../components/ProductPickField.vue'
-import type { MixCreativeOption, MixInsights, MixLedgerEntry, MixScoreRow } from '../../../../shared/mixInsights'
+import { MAKING_MIN_MEASURED, makingVerdict, type MixCreativeOption, type MixInsights, type MixLedgerEntry, type MixMakingDim, type MixRefreshResult, type MixScoreRow } from '../../../../shared/mixInsights'
+import { findVideoModelSpec, videoModelDisplayName } from '../../../../shared/videoModels'
 
 type Product = { id: string; name: string; coverImagePath?: string; imageUrl?: string }
 
@@ -34,14 +35,47 @@ const notice = ref<{ tone: 'accent' | 'danger' | 'warning'; text: string } | nul
 const linkFor = ref<MixLedgerEntry | null>(null)
 const creatives = ref<MixCreativeOption[]>([])
 const creativeQuery = ref('')
+const syncing = ref(false)
+const dim = ref<MixMakingDim>('cut')
+const DIMS: MixMakingDim[] = ['cut', 'videoModel', 'move']
 
 const totals = computed(() => insights.value?.totals)
 const productName = computed(() => new Map(products.value.map((p) => [p.id, p.name])))
-const unpublished = computed(() => entries.value.filter((e) => !e.publishTaskIds?.length))
+const unpublished = computed(() => entries.value.filter((e) => !e.publishTaskIds?.length && !e.posts?.length && !e.link))
 const filteredCreatives = computed(() => {
   const q = creativeQuery.value.trim().toLowerCase()
   return creatives.value.filter((c) => !q || c.name.toLowerCase().includes(q) || c.creativeId.includes(q))
 })
+
+const makingRows = computed(() => insights.value?.makings?.[dim.value] ?? [])
+const verdict = computed(() => makingVerdict(makingRows.value))
+const verdictText = computed(() =>
+  verdict.value
+    ? t('production.mixInsights.making.better', { best: makingLabel(dim.value, verdict.value.best.key), other: makingLabel(dim.value, verdict.value.other.key) })
+    : t(makingRows.value.filter((r) => r.measured >= MAKING_MIN_MEASURED).length > 1 ? 'production.mixInsights.making.close' : 'production.mixInsights.making.tooFew', { min: MAKING_MIN_MEASURED }),
+)
+
+function makingLabel(d: MixMakingDim, key: string) {
+  if (d !== 'videoModel') return t(`production.mixInsights.making.${d}.${key}`)
+  const spec = findVideoModelSpec(key)
+  // 平台名对复盘没用，只留模型名
+  return spec ? videoModelDisplayName(spec).split(' · ')[0]! : key
+}
+/** 这条是怎么做的，一行说完 */
+function makingLine(e: MixLedgerEntry) {
+  if (!e.making) return ''
+  return [makingLabel('cut', e.making.cut), ...e.making.videoModels.map((m) => makingLabel('videoModel', m)), ...e.making.moves.map((m) => makingLabel('move', m))].join(' · ')
+}
+function views(v?: number) {
+  return v === undefined ? '—' : Math.round(v).toLocaleString()
+}
+function postLine(e: MixLedgerEntry) {
+  const posts = e.posts ?? []
+  if (!posts.length) return ''
+  const seen = posts.filter((p) => p.views !== undefined)
+  const who = [...new Set(posts.map((p) => p.handle).filter(Boolean))].map((h) => `@${h}`).join('、')
+  return [who, seen.length ? t('production.mixInsights.making.postViews', { views: views(seen.reduce((a, p) => a + p.views!, 0)), orders: seen.reduce((a, p) => a + (p.orders ?? 0), 0) }) : ''].filter(Boolean).join(' · ')
+}
 
 function fileUrl(filePath?: string) {
   return filePath ? `vg://file?path=${encodeURIComponent(filePath)}` : ''
@@ -59,7 +93,8 @@ function shareLabel(row: MixScoreRow) {
   return row.measured ? `×${row.weight.toFixed(2)}` : t('production.mixInsights.noData')
 }
 function statusOf(e: MixLedgerEntry) {
-  if (e.link) return e.link.method === 'manual' ? 'linkedManual' : 'linkedAuto'
+  if (e.link) return e.link.method === 'manual' ? 'linkedManual' : e.link.byId ? 'linkedId' : 'linkedAuto'
+  if (e.posts?.length) return 'posted'
   if (e.publishTaskIds?.length) return 'published'
   return 'rendered'
 }
@@ -89,16 +124,39 @@ async function run(key: string, fn: () => Promise<void>) {
   }
 }
 
+function resultText(r: MixRefreshResult) {
+  const parts = [t('production.mixInsights.refreshed', { creatives: r.creatives, linked: r.newlyLinked, updated: r.updated, posts: r.postsFound })]
+  if (r.ambiguous) parts.push(t('production.mixInsights.making.ambiguous', { count: r.ambiguous }))
+  if (!r.shopVideos) parts.push(t('production.mixInsights.making.noShopVideos'))
+  return parts.join(' ')
+}
+
 function refresh() {
   return run('refresh', async () => {
     const r = await window.api.mixStudio.refreshPerformance()
     if (!r.gmvMaxAvailable || !r.creatives) {
-      flash(r.message ? `${t('production.mixInsights.noGmvMax')} (${r.message})` : t('production.mixInsights.noGmvMax'), 'warning')
+      const text = r.message ? `${t('production.mixInsights.noGmvMax')} (${r.message})` : t('production.mixInsights.noGmvMax')
+      flash(r.postsFound ? `${t('production.mixInsights.making.postsFound', { count: r.postsFound })} ${text}` : text, 'warning')
     } else {
-      flash(t('production.mixInsights.refreshed', { creatives: r.creatives, linked: r.newlyLinked, updated: r.updated }))
+      flash(resultText(r), r.shopVideos ? 'accent' : 'warning')
     }
     await load()
   })
+}
+
+/** 打开页面时在后台对一次，不挡操作；失败了还有上面的按钮 */
+async function refreshQuietly() {
+  syncing.value = true
+  try {
+    const r = await window.api.mixStudio.refreshIfStale()
+    if (!r) return
+    await load()
+    if (r.newlyLinked || r.postsFound) flash(resultText(r))
+  } catch (e) {
+    console.warn('[mix-insights] auto refresh failed', e)
+  } finally {
+    syncing.value = false
+  }
 }
 
 function publish(ids: string[]) {
@@ -148,6 +206,7 @@ onMounted(async () => {
   const wanted = String(route.query.productId || '')
   productId.value = products.value.some((p) => p.id === wanted) ? wanted : ''
   await load()
+  void refreshQuietly()
 })
 </script>
 
@@ -184,7 +243,54 @@ onMounted(async () => {
       </div>
     </section>
 
-    <p class="vg-muted mi__how">{{ t('production.mixInsights.how') }}</p>
+    <p class="vg-muted mi__how">
+      <template v-if="syncing"><Loader :size="13" class="vg-spin" /> {{ t('production.mixInsights.making.syncing') }}</template>
+      <template v-else>{{ t('production.mixInsights.how') }}</template>
+    </p>
+
+    <section class="vg-card">
+      <div class="vg-card__head">
+        <span class="vg-card__title"><Trophy :size="16" /> {{ t('production.mixInsights.making.title') }}</span>
+        <div class="vg-seg vg-seg--sm" role="tablist">
+          <button v-for="d in DIMS" :key="d" type="button" role="tab" class="vg-seg__btn" :aria-selected="dim === d" :class="{ 'is-active': dim === d }" @click="dim = d">{{ t(`production.mixInsights.making.dim.${d}`) }}</button>
+        </div>
+      </div>
+      <template v-if="makingRows.length">
+        <p class="mi__verdict" :class="{ 'vg-muted': !verdict }">{{ verdictText }}</p>
+        <div class="vg-table-wrap">
+          <table class="vg-table vg-table--compact mi__making">
+            <thead>
+              <tr>
+                <th>{{ t('production.mixInsights.making.dim.' + dim) }}</th>
+                <th>{{ t('production.mixInsights.making.col.rendered') }}</th>
+                <th>{{ t('production.mixInsights.making.col.posted') }}</th>
+                <th>{{ t('production.mixInsights.making.col.views') }}</th>
+                <th>{{ t('production.mixInsights.making.col.orders') }}</th>
+                <th>{{ t('production.mixInsights.making.col.measured') }}</th>
+                <th>ROI</th>
+                <th>{{ t('production.mixInsights.col.score') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="row in makingRows" :key="row.key">
+                <td class="mi__name" :title="makingLabel(dim, row.key)">{{ makingLabel(dim, row.key) }}</td>
+                <td class="vg-num">{{ row.rendered }}</td>
+                <td class="vg-num">{{ row.posted }}</td>
+                <td class="vg-num">{{ views(row.avgViews) }}</td>
+                <td class="vg-num">{{ row.orders }}</td>
+                <td class="vg-num">{{ row.measured }}</td>
+                <td class="vg-num">{{ fixed(row.avgRoi) }}</td>
+                <td class="vg-num">
+                  <template v-if="row.measured >= MAKING_MIN_MEASURED">{{ Math.round(row.score * 100) }}</template>
+                  <span v-else class="km-tag neutral">{{ t('production.mixInsights.making.few') }}</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </template>
+      <div v-else class="vg-empty"><p>{{ t('production.mixInsights.making.empty') }}</p></div>
+    </section>
 
     <div class="mi__boards">
       <section v-for="board in (['formulas', 'hookStyles'] as const)" :key="board" class="vg-card">
@@ -264,16 +370,18 @@ onMounted(async () => {
                   <div class="mi-video__text">
                     <strong class="vg-ellipsis" :title="e.title">{{ e.title || '—' }}</strong>
                     <small class="vg-muted vg-ellipsis">
-                      {{ e.formulaName }} · {{ shortStyle(e.hookStyle) }}<template v-if="!productId"> · {{ productName.get(e.productId) ?? '' }}</template>
+                      {{ e.formulaName }}<template v-if="e.hookStyle"> · {{ shortStyle(e.hookStyle) }}</template><template v-if="!productId"> · {{ productName.get(e.productId) ?? '' }}</template>
                     </small>
-                    <small v-if="e.link" class="vg-muted vg-ellipsis" :title="e.link.creativeName">↳ {{ e.link.creativeName }}</small>
+                    <small v-if="makingLine(e)" class="vg-muted vg-ellipsis" :title="makingLine(e)">{{ makingLine(e) }}</small>
+                    <small v-if="postLine(e)" class="vg-muted vg-ellipsis" :title="postLine(e)">{{ postLine(e) }}</small>
+                    <small v-else-if="e.link" class="vg-muted vg-ellipsis" :title="e.link.creativeName">↳ {{ e.link.creativeName }}</small>
                   </div>
                 </div>
               </td>
               <td>
-                <span class="vg-pill vg-pill--dot" :class="e.link ? 'vg-pill--green' : e.publishTaskIds?.length ? 'vg-pill--blue' : ''">
+                <span class="vg-pill vg-pill--dot" :class="e.link ? 'vg-pill--green' : e.publishTaskIds?.length || e.posts?.length ? 'vg-pill--blue' : ''">
                   {{ t(`production.mixInsights.status.${statusOf(e)}`) }}
-                  <template v-if="e.link?.method === 'auto' && e.link.confidence">{{ Math.round(e.link.confidence * 100) }}%</template>
+                  <template v-if="e.link?.method === 'auto' && !e.link.byId && e.link.confidence">{{ Math.round(e.link.confidence * 100) }}%</template>
                 </span>
               </td>
               <td>
@@ -293,7 +401,7 @@ onMounted(async () => {
                   >
                     <Repeat :size="13" /> {{ t('production.mixInsights.remake') }}
                   </button>
-                  <button v-if="!e.publishTaskIds?.length" class="vg-icon-btn vg-icon-btn--sm" type="button" :title="t('production.mixInsights.publish')" :disabled="busy !== ''" @click="publish([e.id])">
+                  <button v-if="!e.publishTaskIds?.length && !e.posts?.length" class="vg-icon-btn vg-icon-btn--sm" type="button" :title="t('production.mixInsights.publish')" :disabled="busy !== ''" @click="publish([e.id])">
                     <Send :size="14" />
                   </button>
                   <button v-if="e.link" class="vg-icon-btn vg-icon-btn--sm" type="button" :title="t('production.mixInsights.unlink')" @click="link(null, e)">
@@ -337,10 +445,11 @@ onMounted(async () => {
               @click="link(c.creativeId)"
             >
               <span class="vg-pill vg-pill--solid" :class="gradeClass(c.grade)">{{ c.grade }}</span>
+              <img v-if="c.coverPath" class="mi-video__thumb" :src="fileUrl(c.coverPath)" alt="" loading="lazy" />
               <span class="vg-list__main">
                 <span class="vg-list__title vg-ellipsis">{{ c.name }}</span>
                 <span class="vg-list__sub vg-num">
-                  {{ c.creativeId }}<template v-if="c.durationSeconds"> · {{ c.durationSeconds.toFixed(1) }}s</template>
+                  <template v-if="c.postedAt">{{ new Date(c.postedAt).toLocaleString() }} · </template>{{ c.creativeId }}<template v-if="c.durationSeconds"> · {{ c.durationSeconds.toFixed(1) }}s</template>
                   <template v-if="c.linkedTo"> · {{ t('production.mixInsights.alreadyLinked') }}</template>
                 </span>
               </span>
@@ -356,8 +465,12 @@ onMounted(async () => {
 <style scoped>
 .mi { width: min(1408px, 100%); margin: 0 auto; }
 .mi__product { width: min(280px, 100%); }
+.mi .vg-page-head__actions { flex-wrap: nowrap; }
 .mi__stats { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .mi__how { margin: 0; font-size: 12px; }
+.mi__how svg { vertical-align: -2px; }
+.mi__verdict { margin: 0 0 10px; font-size: 14px; }
+.mi__making th:not(:first-child), .mi__making td:not(:first-child) { text-align: right; }
 .mi__boards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
 .mi__name { max-width: 220px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mi__score { min-width: 90px; }
