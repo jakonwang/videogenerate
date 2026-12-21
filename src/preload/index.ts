@@ -1654,6 +1654,8 @@ const api = {
       motionTemplate?: 'push_in' | 'push_out' | 'ambient_sway'
       replacementRegion?: { x: number; y: number; width: number; height: number }
       retryMode?: 'auto' | 'manual_once'
+      forceImageStage?: boolean
+      videoOnly?: boolean
       videoModelId?: string
       videoDurationSec?: number
       videoResolution?: string

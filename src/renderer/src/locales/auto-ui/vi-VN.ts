@@ -3973,5 +3973,12 @@ export const autoUiViVN = {
   "k_1d908a97c014": "Đang xuất {p0} video; lỗi: {p1}",
   "k_db7ec39afa15": "Không tạo được video nào: {p0}",
   "k_f5d0610ec1ee": "Bỏ qua xem trước: tạo theo cài đặt hiện tại và xuất từng mẫu",
-  "k_2d1fddc69c4f": "{p0} mẫu × {p1} video, xuất ngay"
+  "k_2d1fddc69c4f": "{p0} mẫu × {p1} video, xuất ngay",
+  "k_f7ce6053a62f": "Lần trước dùng {p0}, có thể đổi mô hình khác để thử lại",
+  "k_3524856519f0": "Tác vụ này chưa lưu mô hình, hãy chọn một mô hình để tạo lại",
+  "k_a9bd806cffa4": "Làm lại phần nào",
+  "k_70b5406221ff": "Chỉ làm lại video",
+  "k_0bf346c2edb5": "Làm lại cả ảnh và video",
+  "k_8bd40b2be743": "Giữ ảnh hiện tại, chỉ tạo lại video bằng mô hình mới",
+  "k_6b1bae618066": "Tạo lại cả ảnh, sẽ tốn thêm điểm cho một lần tạo ảnh"
 } as const

@@ -3973,5 +3973,12 @@ export const autoUiEnUS = {
   "k_1d908a97c014": "Rendering {p0} videos; failed: {p1}",
   "k_db7ec39afa15": "Nothing was generated: {p0}",
   "k_f5d0610ec1ee": "Skip review: generate with current settings and render each product",
-  "k_2d1fddc69c4f": "{p0} products × {p1}, render now"
+  "k_2d1fddc69c4f": "{p0} products × {p1}, render now",
+  "k_f7ce6053a62f": "Last time used {p0}. You can switch to another model and try again.",
+  "k_3524856519f0": "This task has no saved model. Pick one to regenerate.",
+  "k_a9bd806cffa4": "What to redo",
+  "k_70b5406221ff": "Video only",
+  "k_0bf346c2edb5": "Image and video",
+  "k_8bd40b2be743": "Keep the current image and make the video again with the new model.",
+  "k_6b1bae618066": "The image is made again too, which costs one more image generation."
 } as const

@@ -390,6 +390,8 @@ export type RetryLivePhotoItemInput = {
   retryMode?: 'auto' | 'manual_once'
   /** 一定从出图那步重做（例如改了商品摆放），不只重做视频 */
   forceImageStage?: boolean
+  /** 只重做视频：首帧图还在就保留它，即使换了模型或图片提示词版本变了 */
+  videoOnly?: boolean
   /** 重试时换模型 / 时长（不传 = 沿用任务原来的） */
   videoModelId?: string
   videoDurationSec?: number

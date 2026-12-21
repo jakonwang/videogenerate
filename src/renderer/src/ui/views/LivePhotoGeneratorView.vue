@@ -17,6 +17,7 @@ import LivePhotoTaskCard, { type LivePhotoCardAction, type LivePhotoCardCaps } f
 import LivePhotoTaskDetail from './live-photo/LivePhotoTaskDetail.vue'
 import ProductPlacementDialog from './live-photo/ProductPlacementDialog.vue'
 import StillPickDialog from './live-photo/StillPickDialog.vue'
+import RegenerateVideoDialog, { type RegenerateVideoChoice } from './live-photo/RegenerateVideoDialog.vue'
 import ChPager from './creator-hub/ChPager.vue'
 // The page brings its own stylesheets so the web version (which reuses this page) gets them too.
 import type { LivePhotoItem, LivePhotoQualityReport } from './live-photo/types'
@@ -306,6 +307,9 @@ const replacementRegionDialogOpen = ref(false)
 /** 贴真实商品：正在「调整摆放」的任务 */
 const placementDialogItem = ref<LivePhotoItem | null>(null)
 const stillPickDialogItem = ref<LivePhotoItem | null>(null)
+/** 「重新生成」时选模型的弹窗（任务有图才弹；没图直接从头重做） */
+const regenerateDialogItem = ref<LivePhotoItem | null>(null)
+const regenerateBusy = ref(false)
 const placementMode = ref<'auto' | 'confirm'>(readPlacementMode())
 function setPlacementMode(value: 'auto' | 'confirm') {
   placementMode.value = value
@@ -826,6 +830,11 @@ function onTaskAction(item: LivePhotoItem, action: LivePhotoCardAction) {
     case 'details': return openTaskDetail(item)
     case 'play': return openVideoDialog(item)
     case 'retry':
+      if (item.generatedStillPath && videoModels.value.length) {
+        regenerateDialogItem.value = item
+        return
+      }
+      return void retryItem(item)
     case 'retryImage': return void retryItem(item)
     case 'continueVideo': return void continueWithVideo(item)
     case 'region': return void openReplacementRegionEditor(item)
@@ -1635,6 +1644,33 @@ async function retryItem(item: LivePhotoItem) {
   }
 }
 
+/** 弹窗里选好模型后重新生成：默认只重做视频，保留现在的图 */
+async function regenerateWithChoice(item: LivePhotoItem, choice: RegenerateVideoChoice) {
+  regenerateBusy.value = true
+  errorText.value = ''
+  notice.value = ''
+  try {
+    await window.api.livePhoto.retry({
+      id: item.id,
+      motionTemplate: livePhotoSettings.value.referenceMotionTemplate,
+      retryMode: 'manual_once',
+      videoOnly: choice.scope === 'video' ? true : undefined,
+      forceImageStage: choice.scope === 'all' ? true : undefined,
+      videoModelId: choice.videoModelId,
+      videoDurationSec: choice.videoDurationSec,
+      videoResolution: choice.videoResolution,
+    })
+    regenerateDialogItem.value = null
+    closeTaskDetail()
+    notice.value = item.packagingStatus === 'failed' ? t('livePhoto.messages.retried') : t('livePhoto.messages.regenerated')
+    await loadAll()
+  } catch (error: any) {
+    errorText.value = error?.message ?? String(error)
+  } finally {
+    regenerateBusy.value = false
+  }
+}
+
 async function retryFailedItems() {
   const targets = retryableFailedLibraryItems.value
   if (!targets.length) return
@@ -2350,6 +2386,16 @@ watch(
       :preview-src="previewSrc"
       @close="placementDialogItem = null"
       @confirmed="onPlacementConfirmed"
+    />
+    <RegenerateVideoDialog
+      v-if="regenerateDialogItem"
+      :item="regenerateDialogItem"
+      :models="videoModels"
+      :groups="videoModelGroups"
+      :fallback-model-id="selectedVideoModelId"
+      :busy="regenerateBusy"
+      @close="regenerateDialogItem = null"
+      @confirm="(choice) => regenerateDialogItem && regenerateWithChoice(regenerateDialogItem, choice)"
     />
     <StillPickDialog
       v-if="stillPickDialogItem"

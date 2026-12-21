@@ -1720,12 +1720,13 @@ export const livePhotoService = {
     const videoStageCandidate = Boolean(
       !manualReplacementRegion &&
       !input.forceImageStage &&
-      persistedStage === 'video' &&
       preservedStillPath &&
       existsSync(preservedStillPath) &&
-      (String(existing.videoTaskId || '').trim() ||
-        String(existing.motionVideoPath || '').trim() ||
-        ensureAutoFlowStatus(existing).currentStage === 'video_generation'),
+      (input.videoOnly ||
+        (persistedStage === 'video' &&
+          (String(existing.videoTaskId || '').trim() ||
+            String(existing.motionVideoPath || '').trim() ||
+            ensureAutoFlowStatus(existing).currentStage === 'video_generation'))),
     )
     const promptChanged = Boolean(
       String(existing.promptHash || '').trim() &&
@@ -1739,7 +1740,8 @@ export const livePhotoService = {
         buildLivePhotoLog('[live-photo] 首帧图已不在，重试改为从生成图片开始重做', 'error'),
       ].slice(-200)
     }
-    const canRetryFromVideoStage = videoStageCandidate && !promptChanged
+    // 用户点了「只重做视频」：图片提示词版本变了也保留现在的图
+    const canRetryFromVideoStage = videoStageCandidate && (Boolean(input.videoOnly) || !promptChanged)
     const credentials = await cloneRepo.getCredentials()
     const refreshedProductSnapshot =
       existing.productId && (existing.sourceType === 'reference_replace' || existing.sourceType === 'clone_shot')

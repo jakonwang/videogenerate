@@ -30,6 +30,7 @@ async function main() {
     throw new Error(`Timed out waiting for live photo completion ${id}: ${JSON.stringify(latest, null, 2)}`)
   }
 
+  let imageGenCount = 0
   livePhotoService.setTestDependencies({
     runFfmpeg: async (input: { args: string[] }) => {
       const outPath = String(input.args[input.args.length - 1] || '').trim()
@@ -37,6 +38,7 @@ async function main() {
       await writeFile(outPath, `mock:${path.basename(outPath)}`, 'utf-8')
     },
     generateGptShotFrameImage: async (input: { outDir: string; filePrefix?: string }) => {
+      imageGenCount += 1
       const outputFilePath = path.join(input.outDir, `${input.filePrefix || 'reference_replace'}.png`)
       await mkdir(path.dirname(outputFilePath), { recursive: true })
       // 真实图片：尾帧要用 sharp 放大首帧
@@ -191,6 +193,24 @@ async function main() {
     assert.ok(completed.videoLastFramePath && /zoom30/.test(completed.videoLastFramePath), 'closing frame is the first frame zoomed 30%')
     assert.ok(existsSync(String(completed.videoLastFramePath)))
     assert.ok(existsSync(String(completed.motionVideoPath || '')))
+
+    // 「重新生成」换模型、只重做视频：保留现在的图，不再出图，视频按新模型提交
+    const imagesBefore = imageGenCount
+    const stillBefore = completed.generatedStillPath
+    await livePhotoService.retry({ id: created.id, retryMode: 'manual_once', videoOnly: true, videoModelId: 'gaorui:omni_flash_8s', videoDurationSec: 8, videoResolution: '720p' })
+    const regenerated = await waitForItemCompleted(created.id)
+    assert.equal(imageGenCount, imagesBefore, 'video-only regenerate does not make the image again')
+    assert.equal(regenerated.generatedStillPath, stillBefore)
+    assert.equal(regenerated.videoModelId, 'gaorui:omni_flash_8s')
+    assert.equal(videoPostCount, 2)
+    assert.equal(capturedVideoBody.model, 'omni_flash_8s')
+
+    // 选「图和视频都重做」：会重新出图
+    await livePhotoService.retry({ id: created.id, retryMode: 'manual_once', forceImageStage: true, videoModelId: 'gaorui:veo_3_1-fl' })
+    const redone = await waitForItemCompleted(created.id)
+    assert.ok(imageGenCount > imagesBefore, 'full regenerate makes the image again')
+    assert.equal(redone.videoModelId, 'gaorui:veo_3_1-fl')
+    assert.equal(capturedVideoBody.model, 'veo_3_1-fl')
 
     // 被后台关掉的模型：建任务时直接报错
     const current = await cloneRepo.getCredentials()
