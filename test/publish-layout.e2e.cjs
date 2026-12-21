@@ -28,6 +28,8 @@ async function main() {
         productId: i % 4 ? '172900000000' : '', productTitle: i % 4 ? 'Pearl drop earrings with zircon' : '', state: i === 5 ? 'failed' : 'draft', createdAt: Date.now() - i * 1000, updatedAt: Date.now() - i * 1000,
         ...(i === 2 ? { variant: { status: 'failed', error: 'x' } } : {}), ...(i === 3 ? { localize: { status: 'failed', error: 'x', language: 'vi' } } : {}),
       }))
+      Object.assign(tasks[0], { localProductId: 'style-a' }); Object.assign(tasks[4], { localProductId: 'style-a' })
+      stub('products:list', async () => [{ id: 'style-a', name: '蝴蝶结耳环', type: 'earring' }])
       stub('plugin:tiktokPublisher:credentialStatus', async () => ({ configured: true, masked: 'test...stub' }))
       stub('plugin:tiktokPublisher:connections', async () => [{ uid: 'acc-main', name: '主号 @pearl.shop' }])
       stub('plugin:tiktokPublisher:productsPage', async () => ({ items: [{ id: '172900000000', title: 'Pearl drop earrings with zircon' }] }))
@@ -38,6 +40,21 @@ async function main() {
     await page.waitForLoadState('domcontentloaded')
     await page.evaluate(() => { window.location.hash = '#/publish' })
     const rows = page.locator('.pub-table__body .pub-row')
+    await rows.nth(11).waitFor()
+    // 按商品筛选：弹窗选商品，再改回全部
+    const productFilter = page.locator('.pub-filters__product')
+    await productFilter.locator('button').click()
+    await page.locator('.product-dialog__card', { hasText: 'Pearl drop earrings' }).click()
+    await page.waitForFunction(() => document.querySelectorAll('.pub-table__body .pub-row').length === 9)
+    await productFilter.locator('button').click()
+    await page.locator('[data-testid="product-dialog-all"]').click()
+    await rows.nth(11).waitFor()
+    // 从成片库送来的视频还没选店铺商品，也能按款式筛出来
+    await productFilter.locator('button').click()
+    await page.locator('.product-dialog__card', { hasText: '蝴蝶结耳环' }).click()
+    await page.waitForFunction(() => document.querySelectorAll('.pub-table__body .pub-row').length === 2)
+    await productFilter.locator('button').click()
+    await page.locator('[data-testid="product-dialog-all"]').click()
     await rows.nth(11).waitFor()
     for (const i of [1, 2, 3]) await rows.nth(i).locator('input[type=checkbox]').check()
     for (const [width, height, want] of SIZES) {

@@ -21,6 +21,7 @@ import {
 import PrPageHead from '../../views/product-research/PrPageHead.vue'
 import { vFloatMenu } from '../../views/product-research/floatMenu'
 import SourcingCostBar from '../../views/product-research/sourcing/SourcingCostBar.vue'
+import ProductPickField from '../ProductPickField.vue'
 import RadarSearchView from './radar/RadarSearchView.vue'
 import RadarTrendsView from './radar/RadarTrendsView.vue'
 import { useRadarClone } from './radar/useRadarClone'
@@ -252,10 +253,7 @@ onBeforeUnmount(() => unsubscribe?.())
             <strong>{{ radarAuthorName(video) }}</strong>
             <p class="cr__desc">{{ video.desc || ut('k_c384e312ba48') }}</p>
             <small class="vg-muted">{{ ut('k_f227ec39fbce', [radarMetricLabel(video), formatCount(radarMetricValue(video)), formatCount(video.baseline)]) }}<template v-if="radarMetricLabel(video) === '播放'"> {{ ut('k_a3425662e056', [formatCount(video.likes)]) }}</template> · {{ age(video.createdAt) }}</small>
-            <select v-if="!video.isImage" :value="productFor[video.id] || ''" class="vg-select vg-select--sm cr__product" @change="productFor[video.id] = ($event.target as HTMLSelectElement).value">
-              <option value="">{{ ut('k_69e1e656945a') }}</option>
-              <option v-for="product in products" :key="product.id" :value="product.id">{{ product.name }}</option>
-            </select>
+            <ProductPickField v-if="!video.isImage" class="cr__product" small :model-value="productFor[video.id] || ''" :products="products" :all-label="ut('k_69e1e656945a')" @change="productFor[video.id] = $event" />
             <div class="cr__actions">
               <button v-if="!video.isImage" type="button" class="vg-btn vg-btn--xs vg-btn--primary" :disabled="Boolean(busy)" :data-testid="`radar-clone-${video.id}`" @click="cloneBreakout(video)">
                 <Loader2 v-if="busy === `clone:${video.id}`" :size="12" class="cr__spin" /><Wand2 v-else :size="12" />{{ ut('k_e08b1ee2a889') }}

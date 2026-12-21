@@ -45,6 +45,12 @@ export const mixPoolRepo = {
     }
   },
 
+  async listAll() {
+    await chain.catch(() => undefined)
+    const { sources, clips } = await load()
+    return { sources, clips }
+  },
+
   async getClips(ids: string[]) {
     const want = new Set(ids)
     const db = await load()

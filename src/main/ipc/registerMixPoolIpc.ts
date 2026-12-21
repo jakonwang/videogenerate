@@ -83,6 +83,13 @@ export function registerMixStudioIpc(ipcMain: IpcMain) {
     mixStudioService.enqueue(payload.input, Array.isArray(payload?.drafts) ? payload.drafts : []),
   )
   ipcMain.handle('mixStudio:ledger', async (_e, productId?: string) => mixStudioService.ledger(productId ? id(productId) : undefined))
+  ipcMain.handle('mixStudio:library', async () => mixStudioService.library())
+  ipcMain.handle('mixStudio:removeFromLibrary', async (_e, payload: { entryIds: string[]; deleteFiles?: boolean }) =>
+    mixStudioService.removeFromLibrary(Array.isArray(payload?.entryIds) ? payload.entryIds.map(id) : [], payload?.deleteFiles === true),
+  )
+  ipcMain.handle('mixStudio:markSent', async (_e, links: Array<{ entryId: string; publishTaskId: string }>) =>
+    mixStudioService.markSent(Array.isArray(links) ? links.map((x) => ({ entryId: id(x.entryId), publishTaskId: id(x.publishTaskId) })) : []),
+  )
   ipcMain.handle('mixStudio:insights', async (_e, productId?: string) => mixStudioService.insights(productId ? id(productId) : undefined))
   ipcMain.handle('mixStudio:refreshPerformance', async () => mixStudioService.refreshPerformance())
   ipcMain.handle('mixStudio:listCreatives', async () => mixStudioService.listCreatives())

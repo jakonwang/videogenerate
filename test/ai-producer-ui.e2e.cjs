@@ -31,13 +31,13 @@ async function main() {
 
     // Workbench
     await page.waitForSelector('[data-testid="home-view"]')
-    await page.waitForSelector('[data-testid="home-brief"] .vg-list__item', { timeout: 20000 })
-    assert.equal(await page.locator('[data-testid^="home-line-"]').count(), 3)
+    await page.waitForSelector('[data-testid="home-brief"] .home-brief__list li', { timeout: 20000 })
+    assert.equal(await page.locator('[data-testid="home-quick-generate"], [data-testid="home-new-task"]').count(), 2)
     await page.screenshot({ path: join(shots, '01-home.png') })
 
     // Sidebar: new IA with inbox
     const sidebar = await page.locator('[data-testid="app-sidebar"]').innerText()
-    for (const label of ['工作台', '审核收件箱', '复刻', 'tk创意室', '图生视频', '视频发布', '经营数据', '我的款式']) {
+    for (const label of ['工作总览', 'AI 店长', '素材管理', '智能出片', '批量混剪', '视频发布', '经营数据', '我的款式']) {
       assert.ok(sidebar.includes(label), `sidebar has ${label}`)
     }
 
@@ -73,6 +73,10 @@ async function main() {
     await page.locator('[data-testid="ai-tab-recipes"]').click()
     await page.locator('[data-testid="ai-recipe-product-content-pack"]').click()
     await page.waitForSelector('[data-testid="ai-recipe-submit"]')
+    // 选商品：弹窗里点一下就填好
+    await page.locator('.ai-recipe-form .ppf button').first().click()
+    await page.locator('.product-dialog__card', { hasText: '珍珠耳环 Pearl' }).click()
+    assert.match(await page.locator('.ai-recipe-form .ppf').first().innerText(), /珍珠耳环/)
     await page.screenshot({ path: join(shots, '05-recipe-form.png') })
     await page.locator('[data-testid="ai-panel-close"]').click()
 

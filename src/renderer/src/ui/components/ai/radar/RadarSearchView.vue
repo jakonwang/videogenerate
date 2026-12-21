@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ut } from '@/lib/uiText'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import ProductPickField from '../../ProductPickField.vue'
 import { ExternalLink, Flame, Loader2, Plus, Search, Wand2 } from 'lucide-vue-next'
 import { formatCount, radarAuthorName, radarMetricLabel, radarMetricValue, videoUrl, type RadarVideo } from '../../../../../../shared/competitorRadar'
 import { CONTENT_SEARCH_PLATFORMS, type ContentRange, type ContentSearchPlatform } from '../../../../../../shared/contentRadar'
@@ -138,10 +139,7 @@ onMounted(() => {
             <span v-if="radarMetricLabel(video) === '播放' && video.likes">{{ ut('k_c6a60856d274', [formatCount(video.likes)]) }}</span>
             <span v-if="video.createdAt">{{ age(video.createdAt) }}</span>
           </div>
-          <select v-if="!video.isImage" :value="productFor[video.id] || ''" class="vg-select vg-select--sm" @change="productFor[video.id] = ($event.target as HTMLSelectElement).value">
-            <option value="">{{ ut('k_69e1e656945a') }}</option>
-            <option v-for="product in products" :key="product.id" :value="product.id">{{ product.name }}</option>
-          </select>
+          <ProductPickField v-if="!video.isImage" small :model-value="productFor[video.id] || ''" :products="products" :all-label="ut('k_69e1e656945a')" @change="productFor[video.id] = $event" />
           <div class="cr-card__acts">
             <button v-if="!video.isImage" type="button" class="vg-btn vg-btn--xs vg-btn--primary" :disabled="Boolean(busy)" :data-testid="`radar-search-clone-${video.id}`" @click="clone(video)">
               <Loader2 v-if="busy === `clone:${video.id}`" :size="12" class="cr-spin" /><Wand2 v-else :size="12" />{{ ut('k_e08b1ee2a889') }}

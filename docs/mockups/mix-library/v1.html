@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-app-theme="dark-teal">
+<head>
+<meta charset="utf-8">
+<title>混剪成片库 效果图 v1</title>
+<link rel="stylesheet" href="../../../src/renderer/src/design-system/ui-kit.css">
+<link rel="stylesheet" href="../../../src/renderer/src/design-system/km-tokens.css">
+<link rel="stylesheet" href="../../../src/renderer/src/design-system/km-components.css">
+<script src="icons.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:20px 0;background:var(--km-canvas);color:var(--km-text);font:14px/1.55 var(--km-font);-webkit-font-smoothing:antialiased}
+i[data-i]{display:inline-flex;width:16px;height:16px;flex:none}i[data-i] svg{width:100%;height:100%}
+i.s{width:14px;height:14px}i.l{width:22px;height:22px}
+.num{font-variant-numeric:tabular-nums}.sp{flex:1}.mu{color:var(--km-muted)}
+.screen{width:1480px;height:920px;margin:0 auto 40px;display:grid;grid-template-columns:200px 1fr;grid-template-rows:48px 1fr;border:1px solid var(--km-border);overflow:hidden;position:relative;background:var(--km-canvas)}
+.top{grid-column:1/3;display:flex;align-items:center;gap:22px;padding:0 18px;background:var(--km-nav);border-bottom:1px solid var(--km-line)}
+.logo{width:182px;display:flex;align-items:center;gap:8px;font-weight:800;font-size:14px}
+.logo span{width:18px;height:18px;background:var(--km-brand);clip-path:polygon(0 0,100% 50%,0 100%,30% 50%)}
+.top nav{display:flex;gap:26px;color:var(--km-muted);height:100%}
+.top nav a{display:flex;align-items:center;position:relative}
+.top nav a.on{color:var(--km-text);font-weight:700}
+.top nav a.on::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--km-brand)}
+.side{background:var(--km-nav);border-right:1px solid var(--km-line);padding:14px 10px;display:flex;flex-direction:column;gap:2px}
+.side small{color:var(--km-muted);font-size:12px;padding:12px 10px 4px}
+.side a{display:flex;align-items:center;gap:12px;height:40px;padding:0 10px;border-radius:8px;color:var(--km-body)}
+.side a.on{background:var(--km-selected);color:var(--km-text);font-weight:700}
+main{overflow:hidden;padding:20px 24px;display:flex;flex-direction:column;gap:16px}
+.ph{display:flex;align-items:center;gap:12px}.ph>i{color:var(--km-brand)}
+.ph h1{margin:0;font-size:24px;line-height:32px;display:flex;align-items:center;gap:10px}.ph p{margin:2px 0 0;color:var(--km-muted);font-size:13px}
+.r{margin-left:auto;display:flex;gap:10px}
+.card{background:var(--km-panel);border:1px solid var(--km-border);border-radius:12px}
+.pick{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 10px;border:1px solid var(--km-control);border-radius:8px;font-weight:600;min-width:200px}
+.pick .cv{margin-left:auto;color:var(--km-muted)}
+.tb{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--km-line)}
+.fl{display:flex;gap:4px}
+.fl span{height:34px;padding:0 12px;display:inline-flex;align-items:center;gap:8px;border-radius:8px;color:var(--km-body)}
+.fl span.on{background:var(--km-selected);color:var(--km-brand-text);font-weight:700}
+.fl em{font-style:normal;font-size:12px;color:var(--km-muted)}.fl .on em{color:inherit}
+.sel{display:flex;align-items:center;gap:10px;padding:10px 18px;background:var(--km-selected);border-bottom:1px solid var(--km-line)}
+.ck{width:20px;height:20px;border-radius:6px;border:1.5px solid var(--km-control);background:var(--km-canvas);display:inline-flex;align-items:center;justify-content:center;flex:none}
+.ck.on{background:var(--km-brand);border-color:var(--km-brand);color:var(--km-ink)}
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;padding:16px 18px}
+.v{border:1px solid var(--km-border);border-radius:12px;overflow:hidden;background:var(--km-raised)}
+.v.on{border-color:var(--km-brand)}
+.th{position:relative;height:216px;overflow:hidden}
+.th img{width:100%;height:100%;object-fit:cover;display:block}
+.th .ck{position:absolute;left:8px;top:8px}
+.th .du{position:absolute;right:8px;bottom:8px;padding:0 6px;border-radius:6px;background:var(--km-canvas);font-size:12px;line-height:20px}
+.th .gr{position:absolute;right:8px;top:8px}
+.pl{position:absolute;left:8px;bottom:8px;width:32px;height:32px;border-radius:50%;background:var(--km-canvas);opacity:.88;display:flex;align-items:center;justify-content:center}
+.bo{padding:10px 12px 10px}
+.bo b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.bo small{display:block;color:var(--km-muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bo div{display:flex;align-items:center;margin-top:7px;color:var(--km-muted)}
+.st{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:6px;font-size:12px;font-weight:600;background:var(--km-neutral-bg);color:var(--km-neutral);white-space:nowrap}
+.st.in{background:var(--km-info-bg);color:var(--km-info)}.st.ok{background:var(--km-success-bg);color:var(--km-success)}.st.wa{background:var(--km-warning-bg);color:var(--km-warning)}
+.pg{display:flex;align-items:center;gap:8px;padding:0 18px 14px;color:var(--km-muted);font-size:13px}
+.mask{position:absolute;inset:0;background:var(--km-canvas);opacity:.78}
+.dlg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:880px;background:var(--km-panel);border:1px solid var(--km-border);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+.dh{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--km-line)}.dh>i:first-child{color:var(--km-brand)}
+.dh h2{margin:0;font-size:18px}.dh p{margin:0;color:var(--km-muted);font-size:13px}
+.df{display:flex;align-items:center;gap:10px;padding:14px 20px;border-top:1px solid var(--km-line)}
+.play{position:relative;border-radius:12px;overflow:hidden;background:var(--km-canvas)}
+.play img{width:100%;height:100%;object-fit:cover;display:block}
+.zero u::after{display:none}
+.bar{position:absolute;left:0;right:0;bottom:0;padding:10px 12px;background:var(--km-canvas);opacity:.92;display:flex;align-items:center;gap:10px;font-size:12px}
+.bar u{flex:1;height:4px;border-radius:4px;background:var(--km-control);position:relative}.bar u::after{content:"";position:absolute;inset:0 62% 0 0;background:var(--km-brand);border-radius:4px}
+dl{margin:0;display:grid;grid-template-columns:76px 1fr;gap:10px 12px}dt{color:var(--km-muted)}dd{margin:0}
+.kp{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.kp div{border:1px solid var(--km-border);border-radius:8px;padding:9px 12px}.kp small{display:block;color:var(--km-muted);font-size:12px}.kp b{font-size:17px}
+.shots{display:flex;gap:8px}.shots figure{margin:0;width:62px;font-size:12px;color:var(--km-muted);text-align:center}.shots img{width:62px;height:84px;object-fit:cover;border-radius:8px;display:block}
+h3{margin:0 0 8px;font-size:14px}
+.rw{display:grid;grid-template-columns:28px 44px 1fr 130px 110px;gap:12px;align-items:center;padding:8px 20px;border-bottom:1px solid var(--km-line)}
+.rw.on{background:var(--km-selected)}.rw img{width:44px;height:56px;object-fit:cover;border-radius:8px;display:block}
+.rw small{display:block;color:var(--km-muted);font-size:12px}
+.note{position:absolute;z-index:6;background:var(--km-warning);color:var(--km-ink);font-size:12.5px;font-weight:700;padding:3px 9px;border-radius:6px;white-space:nowrap}
+.met{display:flex;gap:14px;align-items:center;padding:16px 20px}.met i{color:var(--km-brand)}.met small{color:var(--km-muted);display:block}.met b{font-size:18px}
+.log{font:12.5px/1.6 Consolas,monospace;color:var(--km-body)}.log p{margin:0;padding:8px 0;border-bottom:1px dashed var(--km-line)}
+.pt{display:grid;grid-template-columns:90px 1fr 130px 120px;gap:12px;padding:16px 20px;border-bottom:1px solid var(--km-line);color:var(--km-body)}
+</style>
+</head>
+<body>
+<script>
+const I=(n,c='')=>`<i data-i="${n}" class="${c}"></i>`, IMG=n=>`../live-photo-mix/img/${n}.jpg`
+const btn=(t,i,c='',x='')=>`<button class="vg-btn ${c}" ${x}>${i?I(i,'s'):''}${t}</button>`
+const side=on=>`<aside class="side"><a>${I('house')}工作总览</a><a>${I('bot')}AI 店长</a><small>店铺经营</small><a>${I('store')}店铺管理</a><a>${I('box')}商品管理</a><a>${I('chart-column')}经营数据</a><small>选品找款</small><a>${I('search')}数据选品</a><a>${I('folder-open')}我的款式</a><small>制作视频</small><a>${I('images')}素材管理</a><a>${I('wand-sparkles')}拆图换景</a><a>${I('clapperboard')}智能出片</a><a class="${on==='mix'?'on':''}">${I('scissors')}批量混剪</a><a class="${on==='pub'?'on':''}">${I('send')}视频发布</a></aside>`
+const top_=on=>`<div class="top"><div class="logo"><span></span>KLIPMILL</div><nav>${on?['总览','混剪工作台','素材池','成片库','模板库','任务'].map(t=>`<a class="${t===on?'on':''}">${t}</a>`).join(''):''}</nav></div>`
+const V=[['V976ba27e','蝴蝶结耳环 每天都能戴','蝴蝶结耳环','首饰爆款剪法','0:14','今天 14:32','n','',1],['R3','小小一对 很显气质','蝴蝶结耳环','首饰爆款剪法','0:13','今天 14:31','n','',1],['K2','度假也能戴的耳环','蝴蝶结耳环','首饰爆款剪法','0:15','今天 14:31','n','',1],['O0','不夸张 刚刚好','A-291','首饰爆款剪法','0:12','今天 11:06','s',''],['R19','送礼盒装好的一对','A-291','开箱 + 痛点','0:18','今天 11:05','s',''],['V666d71f2','近看细节 很精致','A-291','首饰爆款剪法','0:14','昨天 20:18','p','S'],['O4','上班通勤 配什么都好看','蝴蝶结耳环','痛点钩子','0:21','昨天 20:17','p','A'],['V4b8eaf30','长发也能看见的小亮点','蝴蝶结耳环','首饰爆款剪法','0:13','昨天 20:16','p','B'],['Kc3','拿在手上看看大小','A-291','旧版模板混剪','0:16','12-19','p',''],['O2','戴上就不想摘','A-291','首饰爆款剪法','0:14','12-19','n',''],['Kc0','换个角度看','蝴蝶结耳环','首饰爆款剪法','0:12','12-19','n',''],['V1cf7e790','黑发配银色','蝴蝶结耳环','痛点钩子','0:19','12-18','p','C']]
+const ST={n:['','未发布'],s:['in','已送去发布'],p:['ok','已发布']},st=k=>`<span class="st ${ST[k][0]}">${ST[k][1]}</span>`
+const gr=g=>g?`<span class="st gr ${g==='S'||g==='A'?'ok':g==='B'?'in':''}">${g} 级</span>`:''
+const lib=`${top_('成片库')}${side('mix')}<main>
+<div class="ph">${I('film','l')}<div><h1>成片库</h1><p>混剪做好的视频都在这里，点开就能看，勾选后送去发布。</p></div><div class="r">${btn('效果复盘','chart-column')}<span class="pick">${I('layout-grid')}全部商品${I('chevron-down','s cv')}</span></div></div>
+<section class="card"><div class="tb"><div class="fl"><span class="on">全部 <em>42</em></span><span>未发布 <em>18</em></span><span>已送去发布 <em>6</em></span><span>已发布 <em>18</em></span></div><span class="sp"></span><span class="pick" style="min-width:140px;font-weight:400">全部剪法${I('chevron-down','s cv')}</span><span class="pick" style="min-width:120px;font-weight:400">最新在前${I('chevron-down','s cv')}</span></div>
+<div class="sel"><span class="ck"></span><span>已选 <b>3</b> 条</span><span class="mu">取消选择</span><span class="sp"></span>${btn('移除','trash-2')}${btn('送去发布 (3)','send','vg-btn--primary')}</div>
+<div class="grid">${V.map(v=>`<article class="v ${v[8]?'on':''}"><div class="th"><img src="${IMG(v[0])}"><span class="ck ${v[8]?'on':''}">${v[8]?I('check','s'):''}</span>${gr(v[7])}<span class="pl">${I('play')}</span><span class="du num">${v[4]}</span></div><div class="bo"><b>${v[1]}</b><small>${v[2]} · ${v[3]}</small><div>${st(v[6])}<span class="sp"></span>${I('ellipsis')}</div></div></article>`).join('')}</div>
+<div class="pg"><span>共 42 条</span><span class="sp"></span>${btn('','chevron-left','vg-btn--sm')}<span class="num">1 / 4</span>${btn('','chevron-right','vg-btn--sm')}</div></section></main>`
+const dlg=`<div class="mask"></div><div class="dlg"><div class="dh">${I('film','l')}<div><h2>近看细节 很精致</h2><p>A-291 · 首饰爆款剪法 · 昨天 20:18</p></div><span class="sp"></span>${I('x','l')}</div>
+<div style="display:grid;grid-template-columns:320px 1fr;gap:24px;padding:20px"><div class="play" style="height:568px"><img src="${IMG('V666d71f2')}"><div class="bar">${I('pause')}<span class="num">0:05</span><u></u><span class="num">0:14</span>${I('volume-2')}${I('maximize')}</div></div>
+<div style="display:flex;flex-direction:column;gap:20px"><div style="display:flex;gap:8px">${st('p')}<span class="st ok">${I('trophy','s')}S 级</span></div>
+<div><h3>投放效果</h3><div class="kp"><div><small>ROI</small><b class="num">4.20</b></div><div><small>订单</small><b class="num">36</b></div><div><small>点击率</small><b class="num">3.8%</b></div><div><small>转化率</small><b class="num">2.6%</b></div></div></div>
+<div><h3>视频信息</h3><dl><dt>发布标题</dt><dd>近看细节 很精致</dd><dt>商品</dt><dd>A-291</dd><dt>声音</dt><dd>配乐，没有口播</dd><dt>文件</dt><dd class="mu">A-291_首饰爆款剪法_1797830872403.mp4</dd></dl></div>
+<div><h3>用到的镜头</h3><div class="shots">${[['V666d71f2','戴在耳上'],['R3','拿在手上'],['R19','盒子'],['O0','换个角度'],['V8a905daf','戴在耳上']].map(s=>`<figure><img src="${IMG(s[0])}">${s[1]}</figure>`).join('')}</div></div></div></div>
+<div class="df">${btn('移除','trash-2')}${btn('打开文件位置','folder-open')}<span class="sp"></span>${btn('照这条再做一批','wand-sparkles')}${btn('再发一次','send','vg-btn--primary')}</div></div>`
+const P=[V[0],V[1],V[2],V[9],V[10],V[6]]
+const pub=`${top_('')}${side('pub')}<main><div class="ph">${I('send','l')}<div><h1>视频发布</h1><p>选好视频和商品，发到 TikTok 账号。</p></div><div class="r">${btn('矩阵账号','users')}${btn('音乐库','headphones')}${btn('从素材库选视频','folder-open','','id="pickbtn"')}${btn('发图文','images')}${btn('导入本地视频','file-up','vg-btn--primary')}</div></div>
+<section class="card"><div class="tb"><div class="fl"><span class="on">全部 <em>24</em></span><span>草稿 <em>9</em></span><span>发布中 <em>1</em></span><span>已发布 <em>14</em></span></div></div>${Array(7).fill(`<div class="pt"><span>视频</span><span>蝴蝶结耳环</span><span>草稿</span><span class="num">12-20</span></div>`).join('')}</section></main>
+<div class="mask"></div><div class="dlg"><div class="dh">${I('folder-open','l')}<div><h2>从素材库选视频</h2><p>选中的视频会加入发布列表，商品和标题自动带上。</p></div><span class="sp"></span>${I('x','l')}</div>
+<div class="tb" style="padding:12px 20px"><div class="fl"><span>复刻 <em>12</em></span><span>图生视频 <em>38</em></span><span class="on" id="mixtab">混剪 <em>18</em></span><span>创意室 <em>7</em></span></div><span class="sp"></span><span class="pick" style="min-width:180px">${I('layout-grid')}全部商品${I('chevron-down','s cv')}</span></div>
+<div class="rw mu" style="padding:9px 20px"><span class="ck"></span><span></span><span>视频</span><span>剪法</span><span>做好时间</span></div>
+${P.slice(0,5).map((v,i)=>`<div class="rw ${i<2?'on':''}"><span class="ck ${i<2?'on':''}">${i<2?I('check','s'):''}</span><img src="${IMG(v[0])}"><div><b>${v[1]}</b><small>${v[2]} · <span class="num">${v[4]}</span></small></div><span class="mu">${v[3]}</span><span class="mu num">${v[5]}</span></div>`).join('')}
+<div class="df"><span class="mu">共 18 条没发布的，已选 <b style="color:var(--km-text)">2</b> 条</span><span class="sp"></span>${btn('取消','')}${btn('加入发布 (2)','check','vg-btn--primary')}</div></div>`
+const task=`${top_('任务')}${side('mix')}<main><div class="ph">${I('arrow-left','l')}<div><h1>近看细节 很精致 <span class="st ok">已完成</span></h1><p>A-291 · 首饰爆款剪法 · 任务 b3ba4ad6</p></div><div class="r">${btn('返回任务列表','')}</div></div>
+<div style="display:grid;grid-template-columns:400px 1fr;gap:16px"><section class="card" style="padding:16px"><div class="play" style="height:654px"><img src="${IMG('V976ba27e')}"><div class="bar zero">${I('play')}<span class="num">0:00</span><u></u><span class="num">0:14</span>${I('volume-2')}${I('maximize')}</div></div></section>
+<div style="display:flex;flex-direction:column;gap:16px"><section class="card" style="padding:20px"><h3 style="font-size:16px">视频做好了，下一步</h3><p class="mu" style="margin:0 0 14px">已经自动存进成片库，随时可以拿去发布。</p><div style="display:flex;gap:10px" id="next">${btn('去发布','send','vg-btn--primary')}${btn('在成片库查看','film')}${btn('打开文件位置','folder-open')}</div></section>
+<section class="card" style="display:grid;grid-template-columns:repeat(3,1fr)"><div class="met">${I('clock','l')}<div><small>时长</small><b class="num">0:14</b></div></div><div class="met">${I('layers','l')}<div><small>用了几个镜头</small><b class="num">7</b></div></div><div class="met">${I('volume-2','l')}<div><small>声音</small><b>没有口播</b></div></div></section>
+<section class="card" style="padding:18px 20px"><h3>视频信息</h3><dl><dt>发布标题</dt><dd>近看细节 很精致</dd><dt>商品</dt><dd>A-291</dd><dt>文件</dt><dd class="mu">E:\\VideoGenerate\\…\\exports\\A-291_首饰爆款剪法_1797830872403_7ff1a3df.mp4</dd></dl></section>
+<section class="card" style="padding:14px 20px;display:flex;align-items:center;gap:10px">${I('scroll-text')}<b>运行日志</b><span class="mu">3 条，出问题时再看</span><span class="sp"></span>${btn('打开报告','','vg-btn--sm')}${I('chevron-down')}</section></div></div></main>`
+document.body.innerHTML=[lib,lib+dlg,pub,task].map(h=>`<div class="screen">${h}</div>`).join('');paintIcons()
+</script>
+</body>
+</html>

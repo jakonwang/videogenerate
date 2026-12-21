@@ -5,7 +5,8 @@ import { AlertCircle, Sparkles, Tv, X } from 'lucide-vue-next'
 import type { ProductResearchLiveTestRecord } from '../../../../../shared/productResearch'
 import type { ProductRow } from './useSchemeWorkspace'
 import PrThumb from './PrThumb.vue'
-import { CONCLUSIONS, formatPercent, ratio } from './productResearchUtils'
+import ProductPickField from '../../components/ProductPickField.vue'
+import { CONCLUSIONS, formatPercent, imageSrc, ratio } from './productResearchUtils'
 
 type Draft = Omit<ProductResearchLiveTestRecord, 'id' | 'schemeId' | 'updatedAt'> & { id?: string }
 
@@ -51,6 +52,9 @@ watch(() => form.resultId, (resultId) => {
   })
 })
 
+/** 款式编号写进名称，按编号也能搜到 */
+const pickProducts = computed(() => props.products.map((item) => ({ id: item.id, name: `${props.codes?.get(item.id) ? `${props.codes.get(item.id)} · ` : ''}${item.title}`, coverImagePath: imageSrc(item) })))
+const recordedNote = (item: { id: string }) => (item.id !== props.record?.resultId && props.records.some((r) => r.resultId === item.id) ? ut('k_10056b176ef6') : '')
 const product = computed(() => props.products.find((item) => item.id === form.resultId))
 const ctr = computed(() => ratio(form.clicks, form.views))
 const cvr = computed(() => ratio(form.orders, form.clicks))
@@ -105,10 +109,7 @@ function save() {
             <label>{{ ut('k_a7536ee06256') }}<span class="prd-req">*</span></label>
             <div class="lt-product">
               <PrThumb :result="product" />
-              <select v-model="form.resultId" class="prd-select lt-product__select" :disabled="Boolean(record)">
-                <option value="">{{ ut('k_78f10592dfd7') }}</option>
-                <option v-for="item in products" :key="item.id" :value="item.id">{{ codes?.get(item.id) ? `${codes.get(item.id)} · ` : '' }}{{ item.title }}{{ records.some((r) => r.resultId === item.id) && item.id !== record?.resultId ? ut('k_10056b176ef6') : '' }}</option>
-              </select>
+              <ProductPickField v-model="form.resultId" class="lt-product__select" :products="pickProducts" :note="recordedNote" :placeholder="ut('k_78f10592dfd7')" :disabled="Boolean(record)" />
             </div>
           </div>
           <div class="prd-form-grid prd-form-grid--3">

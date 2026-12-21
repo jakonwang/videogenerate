@@ -16,9 +16,10 @@ import {
   Unlink,
   X,
 } from 'lucide-vue-next'
+import ProductPickField from '../components/ProductPickField.vue'
 import type { MixCreativeOption, MixInsights, MixLedgerEntry, MixScoreRow } from '../../../../shared/mixInsights'
 
-type Product = { id: string; name: string }
+type Product = { id: string; name: string; coverImagePath?: string; imageUrl?: string }
 
 const route = useRoute()
 const router = useRouter()
@@ -161,10 +162,7 @@ onMounted(async () => {
         <p>{{ t('production.mixInsights.desc') }}</p>
       </div>
       <div class="vg-page-head__actions">
-        <select v-model="productId" class="vg-select mi__product" :aria-label="t('production.pool.product')">
-          <option value="">{{ t('production.mixInsights.allProducts') }}</option>
-          <option v-for="p in products" :key="p.id" :value="p.id">{{ p.name }}</option>
-        </select>
+        <ProductPickField v-model="productId" class="mi__product" :products="products" :all-label="t('production.mixInsights.allProducts')" :aria-label="t('production.pool.product')" />
         <button class="vg-btn vg-btn--primary" type="button" :disabled="busy !== ''" @click="refresh">
           <Loader v-if="busy === 'refresh'" :size="15" class="vg-spin" /><RefreshCw v-else :size="15" />
           {{ t('production.mixInsights.refresh') }}
@@ -357,7 +355,7 @@ onMounted(async () => {
 
 <style scoped>
 .mi { width: min(1408px, 100%); margin: 0 auto; }
-.mi__product { min-width: 200px; }
+.mi__product { width: min(280px, 100%); }
 .mi__stats { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .mi__how { margin: 0; font-size: 12px; }
 .mi__boards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }

@@ -138,6 +138,18 @@ async function main() {
     // The scheme workspace picks the result up (2s polling) and lists it.
     await page.locator('.prd-product__name', { hasText: 'Live Product' }).first().waitFor({ state: 'visible', timeout: 10_000 })
 
+    // 6b. 直播测试：先加入候选，再在弹窗里选款式。
+    await page.locator('.prd-stepper__item').nth(1).click()
+    await page.locator('tr', { hasText: 'Live Product' }).getByRole('button', { name: '加入候选' }).first().click()
+    await page.locator('.prd-stepper__item').nth(3).click()
+    await page.getByRole('button', { name: '新增测试记录' }).first().click()
+    await page.locator('.lt-product__select button').click()
+    await page.locator('.product-dialog__card', { hasText: 'Live Product' }).click()
+    assert.match(await page.locator('.lt-product__select').innerText(), /Live Product/)
+    await page.locator('.prd-backdrop:has(.lt-product) .prd-dialog__head .prd-icon-btn').first().click()
+    await page.locator('.prd-stepper__item').first().click()
+    await page.locator('.prd-product__name', { hasText: 'Live Product' }).first().waitFor({ state: 'visible' })
+
     // 7. Removing results.
     assert.equal(await page.evaluate(({ id, resultId }) => window.api.productResearch.removeResult(resultId, id), { id: scheme.id, resultId: liveResults[0].id }), true)
     await page.waitForFunction((id) => window.api.productResearch.snapshot(id).then((snapshot) => snapshot.results.length === 0), scheme.id)

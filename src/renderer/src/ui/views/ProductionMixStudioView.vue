@@ -9,14 +9,12 @@ import {
   BarChart3,
   Bot,
   Check,
-  ChevronDown,
   Clapperboard,
   FileVideo,
   FolderOpen,
   Layers,
   Loader,
   Music,
-  Package,
   Repeat,
   Rocket,
   Sparkles,
@@ -24,7 +22,7 @@ import {
   Wand2,
   X,
 } from 'lucide-vue-next'
-import ProductSelectDialog from '../components/ProductSelectDialog.vue'
+import ProductPickField from '../components/ProductPickField.vue'
 import type { MixPoolOverview } from '../../../../shared/mixPool'
 import type { MixLedgerEntry } from '../../../../shared/mixInsights'
 import {
@@ -94,14 +92,11 @@ const STARTER_LINES: Record<'vi-VN' | 'zh-CN' | 'en-US', { hooks: string[]; bodi
 const products = ref<Product[]>([])
 const templates = ref<Template[]>([])
 const formulas = ref<MixFormula[]>([])
-const productPickerOpen = ref(false)
-const selectedProduct = computed(() => products.value.find((p) => p.id === form.productId))
-function productCover(p?: Product) {
-  const v = String(p?.coverImagePath || p?.imageUrl || '').trim()
-  if (!v) return ''
-  return /^(https?:|data:|blob:|vg:)/i.test(v) ? v : `vg://file?path=${encodeURIComponent(v)}`
-}
 const pool = ref<(MixPoolOverview & { running?: boolean }) | null>(null)
+/** 选商品时有镜头的排前面，并写明有几个镜头 */
+const clipCounts = computed(() => pool.value?.productClipCounts ?? {})
+const sortedProducts = computed(() => products.value.slice().sort((a, b) => (clipCounts.value[b.id] ?? 0) - (clipCounts.value[a.id] ?? 0)))
+const productNote = (p: { id: string }) => (clipCounts.value[p.id] ? ut('k_309e49080cde', [clipCounts.value[p.id]!]) : ut('k_58f1f4d506b4'))
 /** 从图生视频带过来的几个款（按款分开混剪） */
 const batchProductIds = ref<string[]>([])
 const drafts = ref<MixDraft[]>([])
@@ -438,14 +433,7 @@ onMounted(async () => {
       <div class="vg-form-grid mix__grid">
         <div class="vg-field">
           <label for="mx-product">{{ t('production.create.product') }}<span class="vg-req">*</span></label>
-          <button id="mx-product" class="vg-select mix-product" data-testid="mix-product-pick" type="button" :disabled="!products.length" :title="selectedProduct?.name" @click="productPickerOpen = true">
-            <span class="mix-product__thumb">
-              <img v-if="productCover(selectedProduct)" :src="productCover(selectedProduct)" alt="" />
-              <Package v-else :size="14" />
-            </span>
-            <span class="mix-product__name" :class="{ 'is-empty': !selectedProduct }">{{ selectedProduct?.name || t(products.length ? 'production.mix.validation.product' : 'production.pool.noProducts') }}</span>
-            <ChevronDown :size="15" class="mix-product__chev" />
-          </button>
+          <ProductPickField v-model="form.productId" input-id="mx-product" data-testid="mix-product-pick" :products="sortedProducts" :note="productNote" :placeholder="t(products.length ? 'production.mix.validation.product' : 'production.pool.noProducts')" :disabled="!products.length" />
           <span v-if="poolStats" class="vg-field__hint">
             {{ t('production.mix.poolLine', { clips: poolStats.clipCount, tagged: poolStats.taggedCount, real: poolStats.realCount, ai: poolStats.aiCount }) }}
             <template v-if="poolStats.livePhoto"> · {{ poolStats.livePhoto.mismatched ? ut('k_cc71acea0c4a', [poolStats.livePhoto.sources - poolStats.livePhoto.mismatched, poolStats.livePhoto.mismatched]) : ut('k_dcbd670b2a0a', [poolStats.livePhoto.sources]) }}</template>
@@ -675,14 +663,6 @@ onMounted(async () => {
         </article>
       </div>
     </section>
-
-    <ProductSelectDialog
-      :open="productPickerOpen"
-      :products="products"
-      :selected-id="form.productId"
-      @close="productPickerOpen = false"
-      @select="form.productId = $event"
-    />
   </div>
 </template>
 
@@ -703,12 +683,6 @@ onMounted(async () => {
 .mix__notice { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
 .mix__notice span { flex: 1; }
 .mix__refname { width: 180px; }
-.mix-product { display: flex; align-items: center; gap: 8px; width: 100%; padding-left: 6px; text-align: left; background-image: none; cursor: pointer; }
-.mix-product__thumb { display: grid; place-items: center; width: 24px; height: 24px; flex-shrink: 0; overflow: hidden; border-radius: var(--km-radius-sm); background: var(--km-panel); color: var(--km-muted); }
-.mix-product__thumb img { width: 100%; height: 100%; object-fit: cover; }
-.mix-product__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mix-product__name.is-empty { color: var(--km-muted); }
-.mix-product__chev { flex-shrink: 0; color: var(--km-muted); }
 .mix__music { flex-wrap: nowrap; }
 .mix__music .vg-btn { flex: 1; }
 .mix__locked { opacity: 0.5; pointer-events: none; }

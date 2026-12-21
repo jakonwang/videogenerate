@@ -11,6 +11,7 @@ import { taskQueue } from '../tasks/queue'
 import { cloneService } from '../clone/service'
 import { buildTemplateFinishing, type SegmentPlan, type VideoPlan } from '../random/engine'
 import { mixPoolService, usablePoolClips } from '../mix-pool/service'
+import { mixPoolRepo, normalizePathKey } from '../mix-pool/repo'
 import { effectiveModel, resolveVisionTarget } from '../mix-pool/tagger'
 import type { Product } from '../products/types'
 import {
@@ -33,11 +34,11 @@ import { formulaRepo } from './formulas'
 import { allocateFormulas, commitUsage, createBatchUsage, fitDraftToDuration, newDraft, planDraftShots, totalOf, type PlannerPool } from './planner'
 import { pickHookStyles, scriptFromPools, writeScriptsWithAi } from './scriptWriter'
 import { creativeOptions, mixLedger, type CreativeVideoLike, type MixLearnedWeights, type PublishTaskLike } from './insights'
-import type { MixCreativeOption, MixRefreshResult } from '../../../shared/mixInsights'
+import type { MixCreativeOption, MixLedgerEntry, MixLibraryItem, MixRefreshResult } from '../../../shared/mixInsights'
 
 // Every finished mix render goes into the ledger so its TikTok results can be traced back later.
 taskQueue.onEvent((evt) => {
-  if (evt.type === 'task:update' && evt.task.mix && evt.task.status === 'done') void mixLedger.recordRender(evt.task).catch(() => undefined)
+  if (evt.type === 'task:update' && evt.task.status === 'done') void mixLedger.recordRender(evt.task).catch(() => undefined)
 })
 
 async function readCreatives(): Promise<{ creatives: CreativeVideoLike[]; available: boolean; message?: string }> {
@@ -65,6 +66,26 @@ async function readPublishTasks(): Promise<PublishTaskLike[]> {
   } catch {
     return []
   }
+}
+
+/** 每条成片发到哪一步；waiting = 发布列表里还有没发完的任务要用这个文件 */
+function publishStates(entries: MixLedgerEntry[], tasks: PublishTaskLike[]) {
+  const byRef = new Map<string, PublishTaskLike[]>()
+  const put = (key: string, task: PublishTaskLike) => {
+    const list = byRef.get(key)
+    if (list) list.push(task)
+    else byRef.set(key, [task])
+  }
+  for (const task of tasks) {
+    if (task.sourceRef?.startsWith('mix:')) put(task.sourceRef, task)
+    if (task.sourceVideoPath) put(`path:${normalizePathKey(task.sourceVideoPath)}`, task)
+  }
+  return new Map(entries.map((e) => {
+    const mine = [...(byRef.get(`mix:${e.id}`) ?? []), ...(byRef.get(`path:${normalizePathKey(e.outPath)}`) ?? [])].filter((x) => x.state !== 'cancelled')
+    const published = Boolean(e.link) || mine.some((x) => x.state === 'published')
+    const state: MixLibraryItem['publishState'] = published ? 'published' : mine.length ? 'sent' : 'none'
+    return [e.id, { state, waiting: mine.some((x) => x.state !== 'published') }] as const
+  }))
 }
 
 const SCRIPT_BATCH = 4
@@ -142,6 +163,8 @@ async function loadFormulas(ids: string[]): Promise<MixFormula[]> {
 }
 
 async function loadPool(productId: string): Promise<PlannerPool> {
+  // 空商品 = 素材池的「全部商品」，混剪不能把不同商品的镜头剪到一起
+  if (!productId) throw new Error('请先选择商品')
   const overview = await mixPoolService.overview(productId)
   const clips = usablePoolClips(overview.sources, overview.clips).filter((c) => effectiveClipRole(c))
   if (clips.length < 3) throw new Error('素材池里已识别的镜头少于 3 个，请先到「混剪素材池」同步素材并完成切镜识别')
@@ -269,7 +292,46 @@ export const mixStudioService = {
     }
   },
 
-  ledger: (productId?: string) => mixLedger.list(productId),
+  ledger: async (productId?: string) => (await mixLedger.list(productId)).filter((e) => !e.legacy),
+
+  /** 成片库：文件还在的成片，带上发布状态和用到的镜头 */
+  async library(): Promise<MixLibraryItem[]> {
+    const [entries, publishTasks] = await Promise.all([mixLedger.list(), readPublishTasks()])
+    const shown = entries.filter((e) => !e.hidden && existsSync(e.outPath))
+    const states = publishStates(shown, publishTasks)
+    const clips = new Map((await mixPoolRepo.getClips([...new Set(shown.flatMap((e) => e.clipIds))])).map((c) => [c.id, c]))
+    return shown.map((e) => ({
+      ...e,
+      publishState: states.get(e.id)!.state,
+      shots: e.clipIds.flatMap((id) => {
+        const c = clips.get(id)
+        return c ? [{ thumbnailPath: c.thumbnailPath, role: effectiveClipRole(c) ?? undefined }] : []
+      }),
+    }))
+  },
+
+  /** 从成片库拿掉；deleteFiles 时视频放进回收站。还等着发布的不动，免得发布时找不到文件 */
+  async removeFromLibrary(entryIds: string[], deleteFiles: boolean) {
+    const wanted = new Set(entryIds)
+    const entries = (await mixLedger.list()).filter((e) => wanted.has(e.id))
+    const states = deleteFiles ? publishStates(entries, await readPublishTasks()) : null
+    const removable = entries.filter((e) => !states?.get(e.id)!.waiting)
+    const done: string[] = []
+    try {
+      for (const e of removable) {
+        if (deleteFiles && existsSync(e.outPath)) {
+          const { shell } = await import('electron')
+          await shell.trashItem(e.outPath)
+        }
+        done.push(e.id)
+      }
+    } finally {
+      await mixLedger.hide(done)
+    }
+    return { removed: done.length, kept: entries.length - removable.length }
+  },
+
+  markSent: (links: Array<{ entryId: string; publishTaskId: string }>) => mixLedger.addPublishTasks(links),
   insights: (productId?: string) => mixLedger.insights(productId),
   removeLedgerEntry: (id: string) => mixLedger.remove(id),
 
@@ -328,6 +390,10 @@ export const mixStudioService = {
       if (!probeCache.has(fp)) probeCache.set(fp, await probeMedia(fp))
       return probeCache.get(fp)!
     }
+
+    // 款式要对得上：别的商品的镜头不能剪进这条视频
+    const usedClips = await mixPoolRepo.getClips([...new Set(drafts.flatMap((d) => (Array.isArray(d.shots) ? d.shots.map((x) => x.clipId) : [])))])
+    if (usedClips.some((c) => c.productId !== input.productId)) throw new Error('有镜头不是这个商品的，请重新生成方案再出片')
 
     const silentFormulaIds = new Set((await formulaRepo.list()).filter((f) => f.silent).map((f) => f.id))
     let enqueued = 0

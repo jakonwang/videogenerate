@@ -82,6 +82,7 @@ async function main() {
     })
     await page.evaluate(async () => { await window.api.clone.setModelCredentials({ tikhubApiKey: 'test-tikhub-key' }) })
 
+    await page.evaluate(() => window.api.products.upsert({ name: '测试珍珠款', type: 'earring' }))
     await page.evaluate(() => { window.location.hash = '#/product-research' })
     await page.locator('[data-testid="pr-tab-radar"]').click()
     const panel = page.locator('[data-testid="competitor-radar"]')
@@ -104,6 +105,18 @@ async function main() {
     assert.deepEqual([...new Set(calls.map((call) => call.path))].sort(), ['/api/v1/tiktok/app/v3/fetch_user_post_videos', '/api/v1/tiktok/web/fetch_user_profile'])
     assert.match(await panel.locator('[data-testid="radar-competitor-pearl.studio"]').innerText(), /48K 粉/)
     await page.screenshot({ path: join(shots, '01-radar.png') })
+
+    // 选对应商品：弹窗选，选完显示商品名，也能改回不选
+    const pick = async (scope) => {
+      await scope.locator('.ppf button').click()
+      await page.locator('.product-dialog__panel input').fill('测试珍珠')
+      await page.locator('.product-dialog__card', { hasText: '测试珍珠款' }).click()
+      assert.match(await scope.locator('.ppf').innerText(), /测试珍珠款/)
+      await scope.locator('.ppf button').click()
+      await page.locator('[data-testid="product-dialog-all"]').click()
+      assert.doesNotMatch(await scope.locator('.ppf').innerText(), /测试珍珠款/)
+    }
+    await pick(card)
 
     await card.getByRole('button', { name: '忽略' }).click()
     await page.waitForFunction(() => document.querySelectorAll('[data-testid^="radar-breakout-"]').length === 1)
@@ -128,6 +141,7 @@ async function main() {
     const first = panel.locator('[data-testid="radar-search-item"]').first()
     assert.match(await first.innerText(), /@ngoctrai\.house[\s\S]*播放 3\.1M/)
     await panel.locator('[data-testid="radar-search-spent"]', { hasText: '¥0.10' }).waitFor()
+    await pick(first)
     await first.getByRole('button', { name: '盯这个号' }).click()
     await first.getByRole('button', { name: '已在雷达' }).waitFor()
     await page.screenshot({ path: join(shots, '03-radar-search.png') })

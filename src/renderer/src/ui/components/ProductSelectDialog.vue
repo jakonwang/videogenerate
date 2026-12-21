@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { ut } from '@/lib/uiText'
 import { computed, ref, watch } from 'vue'
-import { Check, Package, Search, X } from 'lucide-vue-next'
+import { thumbnailUrl } from '@/lib/localMedia'
+import { Check, LayoutGrid, Package, Search, X } from 'lucide-vue-next'
 
-type ProductOption = {
+export type ProductOption = {
   id: string
   name: string
   coverImagePath?: string
@@ -24,6 +25,10 @@ const props = defineProps<{
   selectedIds?: string[]
   /** Optional per-product reason it can't be picked, shown on the card. */
   disabledReason?: (product: ProductOption) => string
+  /** 单选时多一张「全部商品 / 不绑定」卡片，选中返回 '' */
+  allLabel?: string
+  /** 名称下面的一行小字，代替 ID */
+  note?: (product: ProductOption) => string
 }>()
 
 const emit = defineEmits<{
@@ -48,6 +53,12 @@ const filteredProducts = computed(() => {
   return props.products.filter((product) => `${product.name} ${product.id}`.toLowerCase().includes(keyword))
 })
 
+const showAll = computed(() => Boolean(props.allLabel) && !props.multiple && !query.value.trim())
+function selectAll() {
+  emit('select', '')
+  emit('close')
+}
+
 const picked = ref<string[]>([])
 
 watch(() => props.open, (open) => {
@@ -67,13 +78,6 @@ function blockedReason(product: ProductOption) {
 function confirmMany() {
   emit('selectMany', [...picked.value])
   emit('close')
-}
-
-function previewSrc(path?: string) {
-  const value = String(path || '').trim()
-  if (!value) return ''
-  if (/^(https?:|data:|blob:|vg:)/i.test(value)) return value
-  return `vg://file?path=${encodeURIComponent(value)}`
 }
 
 function productImage(product: ProductOption) {
@@ -113,7 +117,14 @@ function selectProduct(id: string) {
         </label>
         <span>{{ filteredProducts.length }} {{ labels.count }}</span>
       </div>
-      <div v-if="filteredProducts.length" class="product-dialog__grid">
+      <div v-if="filteredProducts.length || showAll" class="product-dialog__grid">
+        <button v-if="showAll" type="button" class="product-dialog__card" :class="{ selected: !selectedId }" data-testid="product-dialog-all" @click="selectAll">
+          <div class="product-dialog__cover">
+            <LayoutGrid class="h-6 w-6" />
+            <span v-if="!selectedId" class="product-dialog__selected"><Check class="h-3 w-3" />{{ labels.selected }}</span>
+          </div>
+          <div class="product-dialog__copy"><strong>{{ allLabel }}</strong></div>
+        </button>
         <button
           v-for="product in filteredProducts"
           :key="product.id"
@@ -124,13 +135,14 @@ function selectProduct(id: string) {
           @click="selectProduct(product.id)"
         >
           <div class="product-dialog__cover">
-            <img v-if="productImage(product)" :src="previewSrc(productImage(product))" alt="product cover" />
+            <img v-if="productImage(product)" :src="thumbnailUrl(productImage(product), 260)" alt="" loading="lazy" decoding="async" />
             <Package v-else class="h-6 w-6" />
             <span v-if="isSelected(product.id)" class="product-dialog__selected"><Check class="h-3 w-3" />{{ labels.selected }}</span>
           </div>
           <div class="product-dialog__copy">
             <strong>{{ product.name }}</strong>
             <small v-if="blockedReason(product)" class="product-dialog__blocked">{{ blockedReason(product) }}</small>
+            <small v-else-if="note">{{ note(product) }}</small>
             <small v-else>ID: {{ product.id }}</small>
           </div>
         </button>

@@ -3,6 +3,7 @@ import { stat } from 'node:fs/promises'
 import { getAppPaths } from '../../lib/paths'
 import { readJsonFile, writeJsonFile } from '../../lib/storeJson'
 import type { VideoTask } from '../tasks/types'
+import { generateThumbnailJpg } from '../media/thumbnail'
 import { mixPoolRepo, normalizePathKey } from '../mix-pool/repo'
 import {
   GRADE_SCORE,
@@ -202,7 +203,8 @@ function rollup(groups: Map<string, { label: string; thumb?: string; entries: Mi
 }
 
 export function buildInsights(entries: MixLedgerEntry[], productId?: string): MixInsights {
-  const scoped = productId ? entries.filter((e) => e.productId === productId) : entries
+  const mixed = entries.filter((e) => !e.legacy)
+  const scoped = productId ? mixed.filter((e) => e.productId === productId) : mixed
   const byFormula = new Map<string, { label: string; entries: MixLedgerEntry[] }>()
   const byStyle = new Map<string, { label: string; entries: MixLedgerEntry[] }>()
   const byHook = new Map<string, { label: string; thumb?: string; entries: MixLedgerEntry[] }>()
@@ -254,11 +256,12 @@ export const mixLedger = {
 
   /** Called when a mix render task finishes. Idempotent per task id. */
   async recordRender(task: VideoTask) {
-    if (!task.mix || task.status !== 'done') return null
-    const mix = task.mix
+    if (task.status !== 'done' || !task.outPath) return null
+    const legacy = !task.mix
+    const mix = task.mix ?? { mode: 'auto' as const, formulaId: '', formulaName: '', hookClipId: '', clipIds: [], title: '', voiceover: '', hookStyle: undefined, language: '' }
     let hookThumb: string | undefined
     try {
-      hookThumb = (await mixPoolRepo.getClips([mix.hookClipId]))[0]?.thumbnailPath
+      if (mix.hookClipId) hookThumb = (await mixPoolRepo.getClips([mix.hookClipId]))[0]?.thumbnailPath
     } catch {
       hookThumb = undefined
     }
@@ -269,6 +272,7 @@ export const mixLedger = {
       exists = false
     }
     if (!exists) return null
+    const posterPath = (await generateThumbnailJpg({ filePath: task.outPath, atSec: 0.5, width: 480, height: 852 }).catch(() => null)) ?? undefined
     return mutate((db) => {
       const prev = db.entries.find((e) => e.id === task.id)
       const entry: MixLedgerEntry = {
@@ -288,9 +292,19 @@ export const mixLedger = {
         voiceover: mix.voiceover,
         hookStyle: mix.hookStyle,
         language: mix.language,
+        legacy: legacy || undefined,
+        posterPath,
+        hidden: undefined,
       }
       db.entries = [entry, ...db.entries.filter((e) => e.id !== task.id)]
       return entry
+    })
+  },
+
+  hide(entryIds: string[]) {
+    const ids = new Set(entryIds)
+    return mutate((db) => {
+      for (const e of db.entries) if (ids.has(e.id)) e.hidden = true
     })
   },
 

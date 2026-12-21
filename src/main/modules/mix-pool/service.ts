@@ -177,7 +177,8 @@ function buildOverview(productId: string, sources: PoolSource[], clips: PoolClip
       realCount: usable.filter((c) => c.origin === 'real').length,
       aiCount: usable.filter((c) => c.origin === 'ai').length,
       byRole,
-      missingRoles: tagged.length ? CORE_CLIP_ROLES.filter((r) => !byRole.find((x) => x.role === r)?.count) : [],
+      // 镜头缺口是对单个商品说的，看全部商品时不算
+      missingRoles: productId && tagged.length ? CORE_CLIP_ROLES.filter((r) => !byRole.find((x) => x.role === r)?.count) : [],
       mismatchCount: usable.filter((c) => c.tags?.matchesProduct === false && !c.roleOverride).length,
       livePhoto: liveSources.length ? { sources: liveSources.length, mismatched: liveSources.filter((s) => s.mismatch).length } : undefined,
     },
@@ -307,6 +308,29 @@ function runExclusive(productId: string, job: () => Promise<void>) {
   return p
 }
 
+async function processProduct(productId: string) {
+  await splitPending(productId)
+  await tagUntagged(productId, {})
+  await checkLivePhotoMatches(productId)
+}
+
+/** 「全部商品」里点处理：有待处理素材的商品一个接一个做，某个商品出错（例如商品已删除）不影响后面的 */
+let processingAll: Promise<void> | null = null
+async function processAllPending() {
+  const { sources, clips } = await mixPoolRepo.listAll()
+  const ids = new Set([
+    ...sources.filter((s) => s.status === 'pending').map((s) => s.productId),
+    ...clips.filter((c) => c.tagStatus === 'untagged').map((c) => c.productId),
+  ])
+  for (const productId of ids) {
+    try {
+      await runExclusive(productId, () => processProduct(productId))
+    } catch {
+      /* 继续下一个商品 */
+    }
+  }
+}
+
 async function ensureStuckReset() {
   stuckReset ??= mixPoolRepo.resetStuck().catch(() => undefined)
   await stuckReset
@@ -317,10 +341,15 @@ export const mixPoolService = {
     progressListener = fn
   },
 
+  /** productId 传 '' = 全部商品 */
   async overview(productId: string): Promise<MixPoolOverview> {
     await ensureStuckReset()
-    const { sources, clips } = await mixPoolRepo.listByProduct(productId)
-    return buildOverview(productId, await withLivePhotoState(sources), clips)
+    const all = await mixPoolRepo.listAll()
+    const sources = await withLivePhotoState(all.sources)
+    const productClipCounts: Record<string, number> = {}
+    for (const clip of usablePoolClips(sources, all.clips)) productClipCounts[clip.productId] = (productClipCounts[clip.productId] ?? 0) + 1
+    const mine = <T extends { productId: string }>(list: T[]) => (productId ? list.filter((x) => x.productId === productId) : list)
+    return { ...buildOverview(productId, mine(sources), mine(all.clips)), productClipCounts }
   },
 
   /**
@@ -338,7 +367,7 @@ export const mixPoolService = {
   },
 
   isRunning(productId: string) {
-    return running.has(productId)
+    return productId ? running.has(productId) : running.size > 0 || Boolean(processingAll)
   },
 
   /** Pulls in product footage + AI clone outputs not yet in the pool. */
@@ -359,11 +388,14 @@ export const mixPoolService = {
 
   /** Splits every pending source, then tags every untagged shot. Runs in background; progress via listener. */
   process(productId: string) {
-    void runExclusive(productId, async () => {
-      await splitPending(productId)
-      await tagUntagged(productId, {})
-      await checkLivePhotoMatches(productId)
-    })
+    if (!productId) {
+      processingAll ??= processAllPending().finally(() => {
+        processingAll = null
+        emit({ productId: '', phase: 'done', done: 0, total: 0 })
+      })
+      return { started: true }
+    }
+    void runExclusive(productId, () => processProduct(productId))
     return { started: true }
   },
 

@@ -1842,6 +1842,10 @@ const api = {
     enqueue: (payload: { input: import('../shared/mixFormula').MixJobInput; drafts: import('../shared/mixFormula').MixDraft[] }) =>
       ipcRenderer.invoke('mixStudio:enqueue', payload) as Promise<{ enqueued: number; skipped: number }>,
     ledger: (productId?: string) => ipcRenderer.invoke('mixStudio:ledger', productId) as Promise<import('../shared/mixInsights').MixLedgerEntry[]>,
+    library: () => ipcRenderer.invoke('mixStudio:library') as Promise<import('../shared/mixInsights').MixLibraryItem[]>,
+    removeFromLibrary: (payload: { entryIds: string[]; deleteFiles?: boolean }) =>
+      ipcRenderer.invoke('mixStudio:removeFromLibrary', payload) as Promise<{ removed: number; kept: number }>,
+    markSent: (links: Array<{ entryId: string; publishTaskId: string }>) => ipcRenderer.invoke('mixStudio:markSent', links) as Promise<void>,
     insights: (productId?: string) => ipcRenderer.invoke('mixStudio:insights', productId) as Promise<import('../shared/mixInsights').MixInsights>,
     refreshPerformance: () => ipcRenderer.invoke('mixStudio:refreshPerformance') as Promise<import('../shared/mixInsights').MixRefreshResult>,
     listCreatives: () => ipcRenderer.invoke('mixStudio:listCreatives') as Promise<import('../shared/mixInsights').MixCreativeOption[]>,

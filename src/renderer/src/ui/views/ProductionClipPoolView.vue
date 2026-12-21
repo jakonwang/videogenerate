@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { askConfirm } from '@/lib/askUser'
 import { ut } from '@/lib/uiText'
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import {
@@ -21,6 +21,9 @@ import {
   Undo2,
   X,
 } from 'lucide-vue-next'
+import ProductPickField from '../components/ProductPickField.vue'
+import ProductSelectDialog from '../components/ProductSelectDialog.vue'
+import ChPager from './creator-hub/ChPager.vue'
 import {
   CLIP_ROLES,
   effectiveClipRole,
@@ -32,7 +35,7 @@ import {
   type PoolSource,
 } from '../../../../shared/mixPool'
 
-type Product = { id: string; name: string }
+type Product = { id: string; name: string; coverImagePath?: string; imageUrl?: string }
 type Overview = MixPoolOverview & { running: boolean }
 type RoleFilter = 'all' | 'untagged' | ClipRole
 type OriginFilter = 'all' | 'real' | 'ai' | 'livePhoto'
@@ -43,6 +46,7 @@ const router = useRouter()
 const { t } = useI18n()
 
 const products = ref<Product[]>([])
+/** '' = 全部商品（默认） */
 const productId = ref('')
 const overview = ref<Overview | null>(null)
 const progress = ref<MixPoolProgress | null>(null)
@@ -91,6 +95,37 @@ const visibleClips = computed(() => {
   return list
 })
 
+const clipPage = ref(1)
+const clipPageSize = ref(48)
+const pagedClips = computed(() => visibleClips.value.slice((clipPage.value - 1) * clipPageSize.value, clipPage.value * clipPageSize.value))
+const sourcePage = ref(1)
+const sourcePageSize = ref(20)
+const pagedSources = computed(() => sources.value.slice((sourcePage.value - 1) * sourcePageSize.value, sourcePage.value * sourcePageSize.value))
+watch([roleFilter, originFilter, sortKey, showDisabled, productId], () => (clipPage.value = 1))
+watch(productId, () => (sourcePage.value = 1))
+
+const clipCounts = computed(() => overview.value?.productClipCounts ?? {})
+/** 有镜头的商品排前面 */
+const sortedProducts = computed(() => products.value.slice().sort((a, b) => (clipCounts.value[b.id] ?? 0) - (clipCounts.value[a.id] ?? 0)))
+const productNames = computed(() => new Map(products.value.map((p) => [p.id, p.name])))
+const productNote = (p: { id: string }) => (clipCounts.value[p.id] ? ut('k_309e49080cde', [clipCounts.value[p.id]!]) : ut('k_58f1f4d506b4'))
+const productName = (id: string) => productNames.value.get(id) ?? ut('k_14a393b94e99')
+
+/** 同步、导入要落到某个商品上：看全部商品时先选一个再做 */
+const pendingAction = ref<(() => Promise<void>) | null>(null)
+function withProduct(action: () => Promise<void>) {
+  if (productId.value) void action()
+  else pendingAction.value = action
+}
+async function onActionProduct(id: string) {
+  const action = pendingAction.value
+  pendingAction.value = null
+  if (!id || !action) return
+  productId.value = id
+  await nextTick()
+  await action()
+}
+
 const progressPercent = computed(() => {
   const p = progress.value
   if (!p || !p.total) return 0
@@ -118,11 +153,15 @@ function flash(text: string, tone: 'accent' | 'danger' = 'accent') {
 }
 
 async function loadOverview() {
-  if (!productId.value) {
-    overview.value = null
+  const id = productId.value
+  const next = await window.api.mixPool.overview(id)
+  if (id !== productId.value) return
+  // 网页版连着旧版电脑端：还不支持看全部，退回第一个商品
+  if (!id && !next.productClipCounts && products.value[0]) {
+    productId.value = products.value[0].id
     return
   }
-  overview.value = await window.api.mixPool.overview(productId.value)
+  overview.value = next
 }
 
 async function run<T>(fn: () => Promise<T>): Promise<T | undefined> {
@@ -163,8 +202,10 @@ async function startProcess() {
 }
 
 async function retag(clipIds?: string[]) {
-  progress.value = { productId: productId.value, phase: 'tag', done: 0, total: 0 }
-  await run(() => window.api.mixPool.retag({ productId: productId.value, clipIds }))
+  const target = productId.value || overview.value?.clips.find((c) => c.id === clipIds?.[0])?.productId || ''
+  if (!target) return
+  progress.value = { productId: target, phase: 'tag', done: 0, total: 0 }
+  await run(() => window.api.mixPool.retag({ productId: target, clipIds }))
 }
 
 function patchLocal(clip: PoolClip | null) {
@@ -200,8 +241,8 @@ async function setSourceOrigin(source: PoolSource, origin: ClipOrigin) {
 }
 
 async function resplit(source: PoolSource) {
-  progress.value = { productId: productId.value, phase: 'split', done: 0, total: 0 }
-  await run(() => window.api.mixPool.resplitSource({ productId: productId.value, sourceId: source.id }))
+  progress.value = { productId: source.productId, phase: 'split', done: 0, total: 0 }
+  await run(() => window.api.mixPool.resplitSource({ productId: source.productId, sourceId: source.id }))
   await loadOverview()
 }
 
@@ -241,19 +282,22 @@ function scheduleReload() {
 watch(productId, async (id) => {
   progress.value = null
   roleFilter.value = 'all'
-  if (id && route.query.productId !== id) void router.replace({ query: { ...route.query, productId: id } })
+  if (String(route.query.productId || '') !== id) void router.replace({ query: { ...route.query, productId: id || undefined } })
   await loadOverview()
 })
 
 onMounted(async () => {
   offProgress = window.api.mixPool.onProgress((p) => {
-    if (p.productId !== productId.value) return
+    if (productId.value && p.productId !== productId.value) return
     progress.value = p.phase === 'done' ? null : p
     scheduleReload()
   })
   products.value = ((await window.api.products.list()) as Product[]) ?? []
   const wanted = String(route.query.productId || '')
-  productId.value = products.value.find((p) => p.id === wanted)?.id ?? products.value[0]?.id ?? ''
+  // 默认看全部商品；从混剪工作台带着商品进来就只看那个商品
+  const start = products.value.find((p) => p.id === wanted)?.id ?? ''
+  if (start) productId.value = start
+  else await loadOverview()
 })
 
 onBeforeUnmount(() => {
@@ -271,29 +315,26 @@ onBeforeUnmount(() => {
         <p>{{ t('production.pool.desc') }}</p>
       </div>
       <div class="vg-page-head__actions">
-        <select v-model="productId" class="vg-select pool__product" :aria-label="t('production.pool.product')">
-          <option v-if="!products.length" value="">{{ t('production.pool.noProducts') }}</option>
-          <option v-for="item in products" :key="item.id" :value="item.id">{{ item.name }}</option>
-        </select>
+        <ProductPickField v-model="productId" class="pool__product" data-testid="pool-product-pick" :products="sortedProducts" :all-label="ut('k_4b2301945ea3')" :note="productNote" :aria-label="t('production.pool.product')" />
       </div>
     </header>
 
     <section class="vg-card pool__actions">
       <div class="vg-toolbar">
-        <button class="vg-btn" type="button" :disabled="!productId || busy || running" @click="syncLinked">
+        <button class="vg-btn" type="button" :disabled="!products.length || busy || running" data-testid="pool-sync" @click="withProduct(syncLinked)">
           <RefreshCw :size="15" /> {{ t('production.pool.sync') }}
         </button>
-        <button class="vg-btn" type="button" :disabled="!productId || busy" @click="importFiles('real')">
+        <button class="vg-btn" type="button" :disabled="!products.length || busy" @click="withProduct(() => importFiles('real'))">
           <Camera :size="15" /> {{ t('production.pool.importReal') }}
         </button>
-        <button class="vg-btn" type="button" :disabled="!productId || busy" @click="importFiles('ai')">
+        <button class="vg-btn" type="button" :disabled="!products.length || busy" @click="withProduct(() => importFiles('ai'))">
           <Bot :size="15" /> {{ t('production.pool.importAi') }}
         </button>
         <span class="vg-toolbar__spacer" />
-        <button class="vg-btn vg-btn--ghost" type="button" :disabled="!stats?.clipCount || busy || running" @click="retag()">
+        <button v-if="productId" class="vg-btn vg-btn--ghost" type="button" :disabled="!stats?.clipCount || busy || running" @click="retag()">
           <ScanSearch :size="15" /> {{ t('production.pool.retagAll') }}
         </button>
-        <button class="vg-btn vg-btn--primary" type="button" :disabled="!productId || busy || running || !pendingCount" @click="startProcess">
+        <button class="vg-btn vg-btn--primary" type="button" :disabled="busy || running || !pendingCount" @click="startProcess">
           <Loader v-if="running" :size="15" class="vg-spin" /><Sparkles v-else :size="15" />
           {{ running ? t('production.pool.processing') : t('production.pool.process', { count: pendingCount }) }}
         </button>
@@ -386,7 +427,7 @@ onBeforeUnmount(() => {
       </div>
 
       <div v-if="visibleClips.length" class="pool__grid">
-        <article v-for="clip in visibleClips" :key="clip.id" class="pool-clip" :class="{ 'is-disabled': isOff(clip) }">
+        <article v-for="clip in pagedClips" :key="clip.id" class="pool-clip" :class="{ 'is-disabled': isOff(clip) }">
           <button class="vg-media pool-clip__media" type="button" :title="t('production.pool.preview')" @click="openPreview(clip)">
             <img :src="fileUrl(clip.thumbnailPath)" alt="" loading="lazy" />
             <span class="vg-media__badge vg-row pool-clip__badges">
@@ -401,6 +442,7 @@ onBeforeUnmount(() => {
             </span>
           </button>
           <div class="pool-clip__body">
+            <button v-if="!productId" class="pool-clip__product" type="button" :title="`${productName(clip.productId)} · ${ut('k_8ce72220c650')}`" :disabled="!productNames.has(clip.productId)" @click="productId = clip.productId">{{ productName(clip.productId) }}</button>
             <div class="vg-row pool-clip__head">
               <span class="vg-pill vg-pill--accent">{{ roleLabel(effectiveClipRole(clip)) }}</span>
               <span v-if="clip.tags?.matchesProduct === false" class="vg-pill vg-pill--solid vg-pill--solid-red" :title="t('production.pool.mismatch.hint')">
@@ -454,7 +496,8 @@ onBeforeUnmount(() => {
           </div>
         </article>
       </div>
-      <div v-else class="vg-empty">
+      <ChPager v-if="visibleClips.length > 24" v-model:page="clipPage" v-model:page-size="clipPageSize" class="pool__pager" :total="visibleClips.length" :page-sizes="[24, 48, 96]" />
+      <div v-if="!visibleClips.length" class="vg-empty">
         <span class="vg-empty__icon"><Film :size="24" /></span>
         <p>{{ overview?.clips.length ? t('production.pool.emptyFiltered') : t('production.pool.empty') }}</p>
       </div>
@@ -469,6 +512,7 @@ onBeforeUnmount(() => {
           <thead>
             <tr>
               <th>{{ t('production.pool.sources.file') }}</th>
+              <th v-if="!productId">{{ t('production.create.product') }}</th>
               <th>{{ t('production.pool.sources.kind') }}</th>
               <th>{{ t('production.pool.sources.origin') }}</th>
               <th>{{ t('production.pool.sources.status') }}</th>
@@ -477,11 +521,12 @@ onBeforeUnmount(() => {
             </tr>
           </thead>
           <tbody>
-            <tr v-for="s in sources" :key="s.id">
+            <tr v-for="s in pagedSources" :key="s.id">
               <td class="pool__file" :title="s.filePath">
                 <span class="vg-ellipsis">{{ s.fileName }}</span>
                 <small v-if="s.durationSec" class="vg-muted vg-num">{{ secs(s.durationSec) }}</small>
               </td>
+              <td v-if="!productId" class="pool__file" :title="productName(s.productId)"><span class="vg-ellipsis">{{ productName(s.productId) }}</span></td>
               <td>{{ t(`production.pool.sourceKind.${s.kind}`) }}<small v-if="s.kind === 'product_asset' && s.ref" class="vg-muted"> · {{ s.ref }}</small></td>
               <td>
                 <select class="vg-select vg-select--sm" :value="s.origin" @change="setSourceOrigin(s, ($event.target as HTMLSelectElement).value as ClipOrigin)">
@@ -514,11 +559,14 @@ onBeforeUnmount(() => {
           </tbody>
         </table>
       </div>
-      <div v-else class="vg-empty">
+      <ChPager v-if="sources.length > 20" v-model:page="sourcePage" v-model:page-size="sourcePageSize" class="pool__pager" :total="sources.length" />
+      <div v-if="!sources.length" class="vg-empty">
         <span class="vg-empty__icon"><FolderInput :size="24" /></span>
         <p>{{ t('production.pool.sources.empty') }}</p>
       </div>
     </section>
+
+    <ProductSelectDialog :open="Boolean(pendingAction)" :products="sortedProducts" :note="productNote" @close="pendingAction = null" @select="onActionProduct" />
 
     <div v-if="previewClip" class="vg-backdrop" @click.self="previewClip = null">
       <div class="vg-dialog pool__dialog" :class="{ 'pool__dialog--cmp': isLivePhotoClip(previewClip) && clipSource(previewClip)?.refImagePath }" role="dialog" aria-modal="true">
@@ -576,7 +624,10 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .pool { width: min(1408px, 100%); margin: 0 auto; }
-.pool__product { min-width: 220px; }
+.pool__product { width: min(320px, 100%); }
+.pool__pager { margin-top: 12px; }
+.pool-clip__product { padding: 0; border: 0; background: none; color: var(--km-muted); font-size: 12px; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.pool-clip__product:hover:not(:disabled) { color: var(--km-brand-text); }
 .pool__actions { display: flex; flex-direction: column; gap: 10px; }
 .pool__hint { font-size: 12px; margin: 0; }
 .pool__progress { display: flex; flex-direction: column; gap: 6px; font-size: 12px; }

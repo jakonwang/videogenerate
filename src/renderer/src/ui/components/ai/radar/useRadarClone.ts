@@ -8,12 +8,12 @@ import { formatCount, radarAuthorName, radarMetricLabel, radarMetricValue, type 
  */
 export function useRadarClone() {
   const ai = useAiProducerStore()
-  const products = ref<Array<{ id: string; name: string }>>([])
+  const products = ref<Array<{ id: string; name: string; coverImagePath?: string }>>([])
   const productFor = ref<Record<string, string>>({})
 
   async function loadProducts() {
     try {
-      products.value = ((await window.api.products.list()) as Array<{ id: string; name: string }>).map((item) => ({ id: item.id, name: item.name }))
+      products.value = ((await window.api.products.list()) as Array<{ id: string; name: string; coverImagePath?: string }>).map((item) => ({ id: item.id, name: item.name, coverImagePath: item.coverImagePath }))
     } catch {
       /* 商品列表可选 */
     }

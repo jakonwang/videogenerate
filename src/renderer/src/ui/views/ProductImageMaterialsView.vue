@@ -32,6 +32,7 @@ import {
   Wand2,
   X,
 } from 'lucide-vue-next'
+import ProductPickField from '../components/ProductPickField.vue'
 import VideoPreviewModal from '../components/VideoPreviewModal.vue'
 import CategorySelect from '../components/product/CategorySelect.vue'
 import { productCategoryLabel, productCategoryOptions } from '../../../../shared/productCategories'
@@ -89,6 +90,7 @@ type ProductItem = {
   id: string
   name: string
   type: string
+  coverImagePath?: string
 }
 
 type ParserVideoItem = {
@@ -1615,16 +1617,16 @@ onUnmounted(() => {
               >
                 <Check v-if="item.usageStatus === 'used'" :size="13" :stroke-width="2.4" /><i v-else />{{ item.usageStatus === 'used' ? copy.used : copy.unused }}
               </button>
-              <select
-                class="vg-select vg-select--sm pm-tile__bind"
+              <ProductPickField
+                class="pm-tile__bind"
                 :class="{ 'is-bound': !!item.boundProductId }"
-                :title="copy.bindProduct"
-                :value="item.boundProductId || ''"
-                @change="bindProduct(item.id, String(($event.target as HTMLSelectElement).value || ''))"
-              >
-                <option value="">{{ copy.bindProduct }} · {{ copy.unbound }}</option>
-                <option v-for="product in products" :key="product.id" :value="product.id">{{ product.name }} ({{ product.type }})</option>
-              </select>
+                small
+                :model-value="item.boundProductId || ''"
+                :products="products"
+                :all-label="copy.unbound"
+                :aria-label="copy.bindProduct"
+                @change="bindProduct(item.id, $event)"
+              />
             </div>
           </MaterialTile>
         </div>

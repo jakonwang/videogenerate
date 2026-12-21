@@ -2,9 +2,10 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import ProductPickField from '../components/ProductPickField.vue'
 import { ArrowLeft, ClipboardList, FolderOpen, Loader, Rocket, Settings2 } from 'lucide-vue-next'
 
-type Product = { id: string; name: string }
+type Product = { id: string; name: string; coverImagePath?: string; imageUrl?: string }
 type Template = { id: string; name: string }
 
 const router = useRouter()
@@ -101,10 +102,7 @@ onMounted(refresh)
         <div class="vg-form-grid">
           <div class="vg-field">
             <label for="pc-product">{{ t('production.create.product') }}<span class="vg-req">*</span></label>
-            <select id="pc-product" v-model="form.productId" class="vg-select">
-              <option value="" disabled>{{ t(products.length ? 'production.mix.validation.product' : 'production.pool.noProducts') }}</option>
-              <option v-for="item in products" :key="item.id" :value="item.id">{{ item.name }}</option>
-            </select>
+            <ProductPickField v-model="form.productId" input-id="pc-product" :products="products" :placeholder="t(products.length ? 'production.mix.validation.product' : 'production.pool.noProducts')" :disabled="!products.length" />
           </div>
           <div class="vg-field">
             <label for="pc-template">{{ t('production.create.template') }}<span class="vg-req">*</span></label>

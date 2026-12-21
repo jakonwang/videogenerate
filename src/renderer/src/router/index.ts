@@ -73,6 +73,11 @@ const router = createRouter({
           component: () => import("@/ui/views/ProductionClipPoolView.vue"),
         },
         {
+          path: "production/library",
+          name: "production-library",
+          component: () => import("@/ui/views/ProductionMixLibraryView.vue"),
+        },
+        {
           path: "production/tasks",
           name: "production-tasks",
           component: () => import("@/ui/views/TasksView.vue"),

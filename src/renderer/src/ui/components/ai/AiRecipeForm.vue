@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ArrowLeft, FolderOpen, Images, Sparkles, X } from 'lucide-vue-next'
+import { ArrowLeft, FolderOpen, Images, Package, Sparkles, X } from 'lucide-vue-next'
 import { defaultRecipeValues, recipeMissingFields, type Recipe, type RecipeBuild, type RecipeValues } from '@/lib/aiRecipes'
 import { openAssetLibraryPicker } from '@/lib/assetLibraryPicker'
 import { thumbnailUrl } from '@/lib/localMedia'
+import { ut } from '@/lib/uiText'
+import ProductPickField from '../ProductPickField.vue'
+import ProductSelectDialog from '../ProductSelectDialog.vue'
 
 const props = defineProps<{ recipe: Recipe; preset?: RecipeValues }>()
 const emit = defineEmits<{ (e: 'submit', build: RecipeBuild): void; (e: 'back'): void }>()
@@ -14,6 +17,9 @@ const values = ref<RecipeValues>(defaultRecipeValues(props.recipe, props.preset 
 const products = ref<Array<{ id: string; name: string; coverImagePath?: string }>>([])
 const schemes = ref<Array<{ id: string; name: string; status: string }>>([])
 const touched = ref(false)
+/** 正在选多个商品的字段 */
+const pickingField = ref('')
+const productName = (id: string) => products.value.find((item) => item.id === id)?.name || ut('k_14a393b94e99')
 
 const visibleFields = computed(() => props.recipe.fields.filter((field) => !field.when || values.value[field.when.key] === field.when.equals))
 const missing = computed(() => recipeMissingFields(props.recipe, values.value))
@@ -85,20 +91,13 @@ function submit() {
     <div v-for="field in visibleFields" :key="field.key" class="vg-field">
       <span class="vg-field__label">{{ t(field.labelKey) }}<span v-if="field.required" class="vg-req">*</span></span>
 
-      <select v-if="field.type === 'product'" v-model="values[field.key]" class="vg-select">
-        <option value="">{{ t('ai.fields.selectProduct') }}</option>
-        <option v-for="product in products" :key="product.id" :value="product.id">{{ product.name }}</option>
-      </select>
+      <ProductPickField v-if="field.type === 'product'" v-model="values[field.key]" :products="products" :all-label="field.required ? undefined : t('ai.fields.selectProduct')" :placeholder="t('ai.fields.selectProduct')" />
 
       <div v-else-if="field.type === 'products'" class="ai-recipe-form__chips">
-        <button
-          v-for="product in products"
-          :key="product.id"
-          type="button"
-          class="vg-chip ai-recipe-form__chip"
-          :class="{ 'is-on': (values[field.key] || []).includes(product.id) }"
-          @click="toggleProduct(field.key, product.id)"
-        >{{ product.name }}</button>
+        <button v-if="products.length" type="button" class="vg-btn vg-btn--sm" data-testid="ai-recipe-pick-products" @click="pickingField = field.key">
+          <Package :size="14" />{{ (values[field.key] || []).length ? ut('k_3fcc688e6820', [values[field.key].length]) : t('ai.fields.selectProduct') }}
+        </button>
+        <button v-for="id in values[field.key] || []" :key="id" type="button" class="vg-chip ai-recipe-form__chip is-on" @click="toggleProduct(field.key, id)">{{ productName(id) }}<X :size="12" /></button>
         <span v-if="!products.length" class="vg-muted">{{ t('ai.fields.noProducts') }}</span>
       </div>
 
@@ -147,6 +146,9 @@ function submit() {
 
     <p class="ai-recipe-form__note">{{ t('ai.recipes.approvalNote') }}</p>
     <button type="submit" class="vg-btn vg-btn--primary vg-btn--block" data-testid="ai-recipe-submit"><Sparkles :size="15" /> {{ t('ai.recipes.makePlan') }}</button>
+    <Teleport to="body">
+      <ProductSelectDialog :open="Boolean(pickingField)" :products="products" multiple :selected-ids="values[pickingField] || []" @close="pickingField = ''" @select-many="values[pickingField] = $event" />
+    </Teleport>
   </form>
 </template>
 

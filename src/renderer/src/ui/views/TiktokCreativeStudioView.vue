@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ut } from '@/lib/uiText'
 import { askConfirm } from "@/lib/askUser";
+import ProductPickField from '@/ui/components/ProductPickField.vue'
 import SubtitleStudioDialog, { type SubtitleDialogSubmit } from '@/ui/components/subtitle/SubtitleStudioDialog.vue'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
@@ -313,6 +314,39 @@ function publisherRowProduct(item: any) {
   const rawImage = known?.image || shop?.coverImagePath || shop?.imageUrl || shop?.image || shop?.cover_url || shop?.image_url || "";
   return { id, title, code, image: rawImage ? previewSrc(rawImage) : "" };
 }
+/** 店铺商品 → 本地款式（同一个款有的任务只记了店铺商品，也归到一起） */
+const publisherShopToLocal = computed(() => {
+  const known = new Set(products.value.map((product) => String(product.id)));
+  const map = new Map<string, string>();
+  for (const item of publisherTasks.value)
+    if (item.productId && known.has(String(item.localProductId))) map.set(String(item.productId), String(item.localProductId));
+  return map;
+});
+function publisherTaskProductKey(item: any) {
+  const local = String(item?.localProductId || "");
+  if (local && products.value.some((product) => String(product.id) === local)) return local;
+  const shop = String(item?.productId || "");
+  return publisherShopToLocal.value.get(shop) || shop;
+}
+/** 筛选里只列发布列表用到的款式，多的排前面 */
+const publisherFilterProducts = computed(() => {
+  const found = new Map<string, { id: string; name: string; coverImagePath: string; count: number }>();
+  for (const item of publisherTasks.value) {
+    const id = publisherTaskProductKey(item);
+    if (!id) continue;
+    const row = found.get(id);
+    if (row) {
+      row.count += 1;
+      continue;
+    }
+    const local = products.value.find((product) => String(product.id) === id);
+    const shop = local ? null : publisherRowProduct(item);
+    found.set(id, { id, name: local?.name || shop?.title || id, coverImagePath: local?.coverImagePath || shop?.image || "", count: 1 });
+  }
+  return [...found.values()].sort((a, b) => b.count - a.count);
+});
+const publisherFilterProductNote = (item: { id: string }) =>
+  ut('k_2a23e842e5d2', [publisherFilterProducts.value.find((row) => row.id === item.id)?.count || 0]);
 function publisherRowProductTip(item: any) {
   const product = publisherRowProduct(item);
   if (!product) return "";
@@ -330,7 +364,7 @@ const publisherPrecheckEnabled = ref(false);
 const publisherPickerOpen = ref(false);
 const publisherPickerProduct = ref("");
 const publisherPickerSelected = ref<string[]>([]);
-const publisherPickerSource = ref<"clone" | "live-photo" | "creative" | "muse">("clone");
+const publisherPickerSource = ref<"clone" | "live-photo" | "mix" | "creative" | "muse">("clone");
 const publisherMuseItems = ref<any[]>([]);
 async function loadPublisherMuseVideos() {
   try {
@@ -338,6 +372,15 @@ async function loadPublisherMuseVideos() {
     publisherMuseItems.value = (queue?.jobs || []).filter((job: any) => job.status === "completed" && job.result);
   } catch {
     publisherMuseItems.value = [];
+  }
+}
+/** 混剪成片库里的视频 */
+const publisherMixItems = ref<any[]>([]);
+async function loadPublisherMixVideos() {
+  try {
+    publisherMixItems.value = (await window.api.mixStudio?.library?.()) || [];
+  } catch {
+    publisherMixItems.value = [];
   }
 }
 const publisherLivePhotoItems = ref<any[]>([]);
@@ -749,7 +792,7 @@ const publisherPublishedPaths = computed(
         .map((item) => String(item.sourceVideoPath || "").toLowerCase()),
     ),
 );
-type PublisherPickerSource = "clone" | "live-photo" | "creative" | "muse";
+type PublisherPickerSource = "clone" | "live-photo" | "mix" | "creative" | "muse";
 function buildPublisherSourceItems(source: PublisherPickerSource) {
   if (source === "creative") {
     return publisherPickerItems.value.map(({ task, shot }) => ({
@@ -773,6 +816,25 @@ function buildPublisherSourceItems(source: PublisherPickerSource) {
       sourceRef: `muse:${job.id}`,
       createdAt: job.createdAt,
     }));
+  }
+  if (source === "mix") {
+    return publisherMixItems.value
+      .filter((item) => item.publishState !== "published")
+      .map((item) => {
+        const productName = products.value.find((product) => String(product.id) === item.productId)?.name || ut('k_14a393b94e99');
+        const videoTitle = String(item.title || "").replace(/\s+/g, " ").trim().slice(0, 150);
+        return {
+          key: `mix:${item.id}`,
+          title: videoTitle ? `${productName} · ${videoTitle}` : productName,
+          filePath: item.outPath,
+          posterPath: item.posterPath || item.hookThumbnailPath || "",
+          productId: item.productId || "",
+          sourceRef: `mix:${item.id}`,
+          videoTitle,
+          mixId: item.id,
+          createdAt: item.renderedAt,
+        };
+      });
   }
   if (source === "live-photo") {
     return publisherLivePhotoItems.value.map((item) => ({
@@ -822,6 +884,7 @@ const publisherPickerSourceTabs = computed(() =>
     [
       { key: "clone", label: ut('k_c91a9677bb7d') },
       { key: "live-photo", label: ut('k_7a36e3422a72') },
+      { key: "mix", label: ut('k_2caef64b2789') },
       { key: "creative", label: ut('k_b4cc9406a5de') },
       { key: "muse", label: ut('k_2a547ae4e5ea') },
     ] as { key: PublisherPickerSource; label: string }[]
@@ -979,7 +1042,7 @@ const filteredPublisherTasks = computed(() =>
       return false;
     if (
       publisherAppliedFilters.product !== "all" &&
-      item.productId !== publisherAppliedFilters.product
+      publisherTaskProductKey(item) !== publisherAppliedFilters.product
     )
       return false;
     if (publisherAppliedFilters.date) {
@@ -2468,7 +2531,7 @@ async function pickPublisherVideos() {
   publisherPickerSource.value = "clone";
   publisherPickerPage.value = 1;
   publisherPickerOpen.value = true;
-  await Promise.all([loadPublisherLivePhotos(), loadPublisherCloneVideos(), loadPublisherMuseVideos()]);
+  await Promise.all([loadPublisherLivePhotos(), loadPublisherCloneVideos(), loadPublisherMuseVideos(), loadPublisherMixVideos()]);
 }
 async function loadPublisherCloneVideos() {
   publisherPickerLoading.value = true;
@@ -2567,8 +2630,11 @@ async function confirmPublisherPicker() {
       // 每条都带上来源商品，视频发布才知道是哪个款；Muse 还记着来源视频，发布后能标记已发
       const created: any[] = (await Promise.all(picked.map((item) => window.api.tiktokPublisher.createDraftsFromPaths({
         paths: [item.filePath],
-        defaults: { ...defaults, localProductId: item.productId || undefined, ...(item.sourceRef ? { sourceRef: item.sourceRef } : {}) },
+        defaults: { ...defaults, localProductId: item.productId || undefined, ...(item.sourceRef ? { sourceRef: item.sourceRef } : {}), ...(item.videoTitle ? { videoTitle: item.videoTitle } : {}) },
       })))).flat();
+      // 成片库和效果复盘记下「已送去发布」
+      const mixLinks = picked.flatMap((item, index) => (item.mixId && created[index] ? [{ entryId: item.mixId, publishTaskId: created[index].id }] : []));
+      if (mixLinks.length) await window.api.mixStudio.markSent(mixLinks).catch(() => undefined);
       publisherTasks.value = [...publisherTasks.value, ...created];
       publisherRowSelection.value = created.map((item: any) => item.id);
       publisherPickerOpen.value = false;
@@ -3401,7 +3467,7 @@ onBeforeUnmount(() => {
             <Headphones :size="15" />{{ ut('k_7f0ce475d821') }}<span v-if="publisherFavoriteMusic.length" class="vg-count">{{ publisherFavoriteMusic.length }}</span>
           </button>
           <button class="vg-btn" type="button" @click="pickPublisherVideos">
-            <FolderOpen :size="15" />{{ ut('k_f94d4eba3cbe') }}
+            <FolderOpen :size="15" />{{ ut('k_c3f59e7efdf6') }}
           </button>
           <button class="vg-btn" type="button" data-testid="photo-post-open" @click="openPhotoPost()">
             <Images :size="15" />{{ ut('k_photo_new') }}
@@ -3451,10 +3517,15 @@ onBeforeUnmount(() => {
               <option value="all">{{ ut('k_9c6d5589eddf') }}</option>
               <option v-for="account in publisherConnections" :key="account.uid" :value="account.uid">{{ account.name || account.uid }}</option>
             </select>
-            <select v-model="publisherFilterProduct" class="vg-select vg-select--sm" @change="applyPublisherFilters">
-              <option value="all">{{ ut('k_4b2301945ea3') }}</option>
-              <option v-for="product in publisherProducts" :key="product.id" :value="product.id">{{ product.title || product.name }}</option>
-            </select>
+            <ProductPickField
+              class="pub-filters__product"
+              small
+              :model-value="publisherFilterProduct === 'all' ? '' : publisherFilterProduct"
+              :products="publisherFilterProducts"
+              :note="publisherFilterProductNote"
+              :all-label="ut('k_4b2301945ea3')"
+              @change="(id) => { publisherFilterProduct = id || 'all'; applyPublisherFilters() }"
+            />
             <select v-model="publisherFilterStatus" class="vg-select vg-select--sm" @change="applyPublisherFilters">
               <option value="all">{{ ut('k_1a4c26d92d7d') }}</option>
               <option value="pending">{{ ut('k_0654678dec5f') }}</option>
@@ -3612,7 +3683,7 @@ onBeforeUnmount(() => {
                   <button type="button" class="vg-btn vg-btn--sm" @click="resetPublisherFilters(); setPublisherOverviewFilter('all')"><RefreshCcw :size="13" />{{ ut('k_ed2172fd7894') }}</button>
                 </div>
                 <div v-else class="vg-row">
-                  <button type="button" class="vg-btn vg-btn--sm" @click="pickPublisherVideos"><FolderOpen :size="14" />{{ ut('k_f94d4eba3cbe') }}</button>
+                  <button type="button" class="vg-btn vg-btn--sm" @click="pickPublisherVideos"><FolderOpen :size="14" />{{ ut('k_c3f59e7efdf6') }}</button>
                   <button type="button" class="vg-btn vg-btn--sm" @click="uploadPublisherVideos"><FileUp :size="14" />{{ ut('k_159fa1cf0b11') }}</button>
                 </div>
               </div>

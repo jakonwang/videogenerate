@@ -54,8 +54,20 @@ export type MixLedgerEntry = {
   publishTaskIds?: string[]
   /** User asked to never auto-link this video again. */
   linkLocked?: boolean
+  /** 旧版模板混剪做的：只进成片库，不参与剪法打分 */
+  legacy?: boolean
+  /** 成片自己的封面 */
+  posterPath?: string
+  /** 从成片库移除：记录留着给效果复盘用 */
+  hidden?: boolean
   link?: MixLedgerLink
   performance?: MixLedgerPerformance
+}
+
+/** 成片库里的一条 */
+export type MixLibraryItem = MixLedgerEntry & {
+  publishState: 'none' | 'sent' | 'published'
+  shots: Array<{ thumbnailPath?: string; role?: string }>
 }
 
 export type MixScoreRow = {

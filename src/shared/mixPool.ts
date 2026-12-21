@@ -122,7 +122,10 @@ export type MixPoolRoleStat = {
 }
 
 export type MixPoolOverview = {
+  /** '' = 全部商品 */
   productId: string
+  /** 每个商品有几个可用镜头：选商品时显示，有镜头的排前面 */
+  productClipCounts?: Record<string, number>
   sources: PoolSource[]
   clips: PoolClip[]
   stats: {

@@ -209,6 +209,7 @@ export const router = createRouter({
     { path: '/shops/:shopKey', component: () => import('./views/web/WebShops.vue').then((m) => m.default as Component), props: { detail: true }, meta: { tabs: false }, beforeEnter: () => (desktopPages ? true : '/business?tab=shops') },
     { path: '/sales', component: () => import('./views/web/WebSales.vue').then((m) => m.default as Component), meta: { tabs: false }, beforeEnter: () => (desktopPages ? true : '/business?tab=shops') },
     { path: '/production/pool', ...productionPage(() => import('@desktop-views/ProductionClipPoolView.vue'), () => import('./views/production/ProductionPool.vue')), meta: { tabs: false } },
+    { path: '/production/library', ...productionPage(() => import('@desktop-views/ProductionMixLibraryView.vue'), () => import('./views/production/ProductionTasks.vue')), meta: { tabs: false } },
     { path: '/production/mix', ...productionPage(() => import('@desktop-views/ProductionMixStudioView.vue'), () => import('./views/production/ProductionMix.vue')), meta: { tabs: false } },
     { path: '/production/tasks', ...productionPage(() => import('@desktop-views/TasksView.vue'), () => import('./views/production/ProductionTasks.vue')), meta: { tabs: false } },
     // Web: the desktop 模板库 page itself; templates live in the server engine and sync with the computer (lib/desktopApi/templates).

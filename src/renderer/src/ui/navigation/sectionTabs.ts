@@ -56,6 +56,7 @@ export const SECTION_GROUPS: SectionGroup[] = [
       { key: 'overview', to: '/production', labelKey: 'ai.nav.tabs.overview', zh: '总览', icon: LayoutDashboard, match: exact('/production') },
       { key: 'mix', to: '/production/mix', labelKey: 'ai.nav.tabs.mix', zh: '混剪工作台', icon: Film, match: under('/production/mix', '/production/create') },
       { key: 'pool', to: '/production/pool', labelKey: 'ai.nav.tabs.pool', zh: '素材池', icon: Layers, match: under('/production/pool') },
+      { key: 'mixLibrary', to: '/production/library', labelKey: 'ai.nav.tabs.mixLibrary', zh: '成片库', icon: Clapperboard, match: under('/production/library') },
       { key: 'templates', to: '/templates', labelKey: 'ai.nav.tabs.templates', zh: '模板库', icon: LayoutTemplate, match: under('/templates') },
       { key: 'tasks', to: '/production/tasks', labelKey: 'ai.nav.tabs.tasks', zh: '任务', icon: ListVideo, match: under('/production/tasks') },
     ],
