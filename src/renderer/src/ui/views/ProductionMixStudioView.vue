@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { askConfirm } from '@/lib/askUser'
+import { askConfirm, notify } from '@/lib/askUser'
 import { ut } from '@/lib/uiText'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -97,7 +97,9 @@ const batchProductIds = ref<string[]>([])
 const drafts = ref<MixDraft[]>([])
 const previewWarnings = ref<string[]>([])
 const scriptModel = ref('')
-const busy = ref<'' | 'preview' | 'enqueue' | 'reference'>('')
+const busy = ref<'' | 'preview' | 'enqueue' | 'reference' | 'batch'>('')
+/** 几个款一起出：做到第几个款 */
+const batchProgress = ref('')
 const notice = ref<{ tone: 'accent' | 'danger'; text: string } | null>(null)
 const referenceName = ref('')
 const learned = ref<MixPreviewResult['learned'] | null>(null)
@@ -246,6 +248,41 @@ async function generate() {
     flash(String(e?.message ?? e), 'danger')
   } finally {
     busy.value = ''
+  }
+}
+
+/**
+ * 从图生视频带来的几个款一起出：每个款按同样的设置生成方案后直接渲染（素材池还在切镜识别的先等它做完）。
+ * 不逐条审方案，适合「首饰爆款剪法」这种无口播的套路。
+ */
+async function renderAllProducts() {
+  notice.value = null
+  if (!form.outDir.trim()) return flash(t('production.mix.validation.outDir'), 'danger')
+  if (!form.formulaIds.length) return flash(t('production.mix.validation.formula'), 'danger')
+  busy.value = 'batch'
+  let enqueued = 0
+  const failed: string[] = []
+  try {
+    for (const [i, p] of batchProducts.value.entries()) {
+      batchProgress.value = ut('k_f8e7c76fa371', [i + 1, batchProducts.value.length, p.name])
+      for (let n = 0; n < 240 && (await window.api.mixPool.overview(p.id)).running; n++) await new Promise((r) => setTimeout(r, 2000))
+      try {
+        const input = { ...buildInput(), productId: p.id, winnerOf: undefined }
+        const res = await window.api.mixStudio.preview(input)
+        const out = await window.api.mixStudio.enqueue(JSON.parse(JSON.stringify({ input, drafts: res.drafts })))
+        enqueued += out.enqueued
+        if (!out.enqueued) failed.push(p.name)
+      } catch (e: any) {
+        failed.push(`${p.name}（${String(e?.message ?? e).slice(0, 60)}）`)
+      }
+    }
+    if (enqueued) {
+      if (failed.length) notify(ut('k_1d908a97c014', [enqueued, failed.join('、')]), 'warning')
+      void router.push('/production/tasks')
+    } else flash(ut('k_db7ec39afa15', [failed.join('、')]), 'danger')
+  } finally {
+    busy.value = ''
+    batchProgress.value = ''
   }
 }
 
@@ -544,8 +581,20 @@ onMounted(async () => {
         <label class="vg-row mix__check"><input v-model="form.useInsights" type="checkbox" /> {{ t('production.mix.useInsights') }}</label>
       </div>
       <div class="vg-row mix__go">
-        <span class="vg-muted">{{ t('production.mix.summary', { count: form.count, formulas: selectedFormulas.length }) }}</span>
+        <span class="vg-muted">{{ batchProgress || t('production.mix.summary', { count: form.count, formulas: selectedFormulas.length }) }}</span>
         <span class="vg-toolbar__spacer" />
+        <button
+          v-if="batchProducts.length > 1"
+          class="vg-btn vg-btn--lg"
+          type="button"
+          data-testid="mix-batch-render"
+          :disabled="busy !== ''"
+          :title="ut('k_f5d0610ec1ee')"
+          @click="renderAllProducts"
+        >
+          <Loader v-if="busy === 'batch'" :size="16" class="vg-spin" /><Rocket v-else :size="16" />
+          {{ ut('k_2d1fddc69c4f', [batchProducts.length, form.count]) }}
+        </button>
         <button class="vg-btn vg-btn--primary vg-btn--lg" type="button" :disabled="busy !== '' || !poolReady" @click="generate">
           <Loader v-if="busy === 'preview'" :size="16" class="vg-spin" /><Sparkles v-else :size="16" />
           {{ busy === 'preview' ? t('production.mix.generating') : t('production.mix.generate') }}

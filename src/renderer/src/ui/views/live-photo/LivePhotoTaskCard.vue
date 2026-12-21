@@ -170,7 +170,7 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
         <input :data-testid="`live-photo-select-${item.id}`" type="checkbox" :checked="selected" @change="run('select')" />
       </label>
       <span class="lpc__badges">
-        <span v-if="caps.canMix && item.mixExcluded" class="lpc__badge lpc__badge--off" :title="ut('k_04238ba49f74')">{{ ut('k_a3e5c2a6e885') }}</span>
+        <span v-if="caps.canMix && item.mixExcluded" class="lpc__badge lpc__badge--off" :title="item.mixCheck && !item.mixCheck.same ? ut('k_bf03e3fc2fea', [item.mixCheck.reason]) : ut('k_04238ba49f74')">{{ ut('k_a3e5c2a6e885') }}</span>
         <span v-if="caps.hasSubtitle" class="lpc__badge">{{ t('lpTask.detail.withSubtitle') }}</span>
       </span>
     </div>

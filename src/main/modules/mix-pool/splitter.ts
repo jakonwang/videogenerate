@@ -12,6 +12,8 @@ const MAX_CLIP_SEC = 4.5
 /** Shorter than this is a flash frame / transition residue, merged into its neighbour. */
 const MIN_CLIP_SEC = 0.7
 const MAX_CLIPS_PER_SOURCE = 60
+/** Image-to-video results are 5-10 s single takes. */
+const LIVE_PHOTO_SINGLE_TAKE_SEC = 12
 
 const round3 = (n: number) => Math.round(n * 1000) / 1000
 
@@ -62,7 +64,10 @@ export async function splitSourceIntoClips(source: PoolSource): Promise<{ clips:
   if (!(duration > 0)) throw new Error('无法读取视频时长')
 
   const cuts = duration > MAX_CLIP_SEC ? await detectSceneCuts(source.filePath) : []
-  const ranges = planClipRanges(duration, cuts)
+  // A Live Photo video is normally one continuous take: keep it whole, so one edit never uses two slices of it
+  // (the planner takes a 1.5-2 s slice of the shot anyway). If the model cut to another shot, split at the cut.
+  const singleTake = source.kind === 'live_photo' && duration <= LIVE_PHOTO_SINGLE_TAKE_SEC && !cuts.length
+  const ranges = singleTake ? [{ startSec: 0, endSec: round3(duration) }] : planClipRanges(duration, cuts)
   if (!ranges.length) throw new Error('视频过短，无法切出镜头')
 
   const dir = mixPoolFramesDir(source.productId, source.id)

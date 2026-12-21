@@ -73,6 +73,8 @@ export type LivePhotoItem = {
   videoCloseUpZoom?: number
   /** 「不像原款」：不拿去混剪 */
   mixExcluded?: boolean
+  /** 软件自动和原图比对的结果（只比一次）；mixExcluded 写成 false 表示用户手动恢复过，不再自动停用 */
+  mixCheck?: { same: boolean; confidence: number; reason: string; checkedAt: number }
   videoTaskBaseUrl?: string
   videoTaskEndpointStyle?: string
   subtitleOverlay?: {

@@ -65,6 +65,25 @@ async function main() {
   // 图坏了不挡视频
   assert.deepEqual(await prepareLivePhotoVideoFirstFrame({ item, stillPath: join(root, 'missing.jpg') }), { path: join(root, 'missing.jpg') })
 
+  // 走软件真正的「出视频」提交（没配平台 = 本地模拟出片）：发出去的首帧是拉近后的图，任务记下拉近倍数；同款模板不裁
+  const { livePhotoRepo } = await import('../src/main/modules/live-photo/repo')
+  const { submitLivePhotoVideoTask } = await import('../src/main/modules/live-photo/stillTasks')
+  const template: any = { id: 'tpl', name: 'tpl', prompt: 'p' }
+  const sentImage = async (it: any) => {
+    await livePhotoRepo.upsert({ ...it })
+    await submitLivePhotoVideoTask({ item: it, stillPath: still, template })
+    return (await livePhotoRepo.get(it.id))?.videoPromptSent?.referenceImagePaths?.[0]
+  }
+  const submitItem: any = { ...item, id: 'lp-closeup-submit', sourceType: 'reference_replace', packagingStatus: 'pending', createdAt: 1, updatedAt: 1 }
+  const sent = await sentImage(submitItem)
+  assert.ok(sent && sent !== still, `first frame sent is the close-up, not the far still (${sent})`)
+  assert.ok(submitItem.videoCloseUpZoom > 2, 'zoom recorded on the task')
+  const sentMeta = await sharp(sent).metadata()
+  assert.deepEqual([sentMeta.width, sentMeta.height], [1080, 1920])
+  const styled: any = { ...submitItem, id: 'lp-closeup-style', videoCloseUpZoom: undefined, styleReference: { id: 'ref1' } }
+  assert.equal(await sentImage(styled), still, '同款模板不裁')
+  assert.equal(styled.videoCloseUpZoom, undefined)
+
   // 任务选择：只记「不拉近」，没选模型也记
   const credentials: any = {}
   assert.equal(resolveLivePhotoVideoChoice(credentials, {}).videoCloseUp, undefined)

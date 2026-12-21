@@ -298,7 +298,9 @@ class TaskQueue {
         }
 
         if (shouldWriteAss) {
-          const autoPlacementEnabled = Boolean((t.plan.assStyle as any)?.autoPlacement ?? true)
+          const fixedTitlePlacement = t.plan.assStyle?.titlePlacement
+          if (fixedTitlePlacement) autoTitlePlacement = fixedTitlePlacement
+          const autoPlacementEnabled = !fixedTitlePlacement && Boolean((t.plan.assStyle as any)?.autoPlacement ?? true)
           if (hasTitle && autoPlacementEnabled) {
             try {
               const picked = await suggestSubtitlePlacement({

@@ -792,7 +792,7 @@ function cardCaps(item: LivePhotoItem): LivePhotoCardCaps {
 async function toggleMixExcluded(item: LivePhotoItem) {
   try {
     const res = await window.api.mixPool.setLivePhotoMismatch({ itemId: item.id, mismatch: !item.mixExcluded })
-    items.value = items.value.map((entry) => (entry.id === item.id ? { ...entry, mixExcluded: res.mixExcluded || undefined } : entry))
+    items.value = items.value.map((entry) => (entry.id === item.id ? { ...entry, mixExcluded: res.mixExcluded } : entry))
     notice.value = res.mixExcluded ? ut('k_56935a36bbd3') : ut('k_1899f5515c34')
   } catch (error: any) {
     errorText.value = error?.message ?? String(error)

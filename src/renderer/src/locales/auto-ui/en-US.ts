@@ -3967,5 +3967,11 @@ export const autoUiEnUS = {
   "k_ffb217ae79d6": ", skip the {p0} item",
   "k_ffbbdd5dc998": "{p0} items selected",
   "k_ffd7160d3728": "Select all search terms",
-  "k_ffe630cac3c9": "Key metrics"
+  "k_ffe630cac3c9": "Key metrics",
+  "k_bf03e3fc2fea": "Auto check: {p0}",
+  "k_f8e7c76fa371": "Product {p0}/{p1}: {p2}",
+  "k_1d908a97c014": "Rendering {p0} videos; failed: {p1}",
+  "k_db7ec39afa15": "Nothing was generated: {p0}",
+  "k_f5d0610ec1ee": "Skip review: generate with current settings and render each product",
+  "k_2d1fddc69c4f": "{p0} products × {p1}, render now"
 } as const

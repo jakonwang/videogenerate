@@ -72,6 +72,8 @@ export type VideoPlan = {
     preset: 'yellow_box' | 'white_shadow'
     marginV: number
     ttsMarginV: number
+    /** 固定画面标题的位置（不做自动选位），比如首饰近景把一行价格放到下方，别压住耳朵 */
+    titlePlacement?: 'top' | 'middle' | 'bottom'
   } | null
   // 主配音（可能来自 TTS 生成的 mp3）
   voice?: { filePath: string; volume: number; keepOriginal: boolean } | null

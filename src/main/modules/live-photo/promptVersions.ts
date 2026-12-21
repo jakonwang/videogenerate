@@ -259,9 +259,10 @@ export const GENTLE_LIVE_PHOTO_VIDEO_PROMPT_ID = 'live-photo-video-gentle-push-i
  * 真人实拍感：按 GMV MAX 出单视频的共性写的（首饰戴着 / 手拿着，镜头不动，只有一个慢动作）。
  * 不写「闪光」「宝石切面」这类词：没有钻的款式会被画成满钻。搭配 MiniMax H3、尾帧放大选 0。
  * 首饰要占画面宽 12% 以上：同一段提示词，远景图实测 5 条全部变款，裁近后保住。
+ * 要写明「不推近、不拉远」：不写的话 5 条里有 2 条会自己往前推。别加 [Static shot] 这类方括号指令，实测会切到别的镜头。
  */
 export const REAL_LIFE_LIVE_PHOTO_VIDEO_PROMPT = [
-  'Real phone video of the exact jewelry in this photo, filmed by an ordinary person in one single continuous take. The phone is locked in place: the framing, the distance and the background stay exactly as in the photo from start to finish.',
+  'Real phone video of the exact jewelry in this photo, filmed by an ordinary person in one single continuous take with no cuts. The phone is locked in place: the framing, the distance and the background stay exactly as in the photo from start to finish. The camera never zooms in, pushes in, moves closer or pulls back: the ear, the hand and the jewelry keep the same size in the picture in the first and the last second.',
   '',
   'There is only one small movement, and it fills the whole clip: one single slow glide in one direction, as smooth as silk, at the same gentle speed from the first second to the last, without any pause, repeat or sudden change:',
   '- Jewelry worn by a person: her head turns only a few degrees, so the jewelry is seen from a slightly different angle and always stays in full view. Her ear stays at the same place in the picture, her body stays still, and her hair keeps the same length and style. A hand that is already near the ear stays in its place, relaxed and still.',

@@ -66,10 +66,36 @@ async function main() {
     } as any)
   }
 
+  // 自动比对：假模型说第 2 条变了款（把握 0.9），第 3 条拿不准（0.5，不停用），其余一致
+  const { __setLivePhotoCompareForTest } = await import('../src/main/modules/mix-pool/service')
+  let compared = 0
+  __setLivePhotoCompareForTest(async (source, clips) => {
+    compared += 1
+    assert.ok(source.refImagePath && clips.length, 'compares video frames against the still')
+    if (source.ref === ids[1]) return { same: false, confidence: 0.9, reason: '扣圈变成满钻' }
+    if (source.ref === ids[2]) return { same: false, confidence: 0.5, reason: '看不清' }
+    return { same: true, confidence: 0.9, reason: '一致' }
+  })
   const sync = await mixPoolService.syncLinked(product.id)
   assert.equal(sync.scan.live_photo, videos.length, 'every Live Photo video goes into the pool')
   mixPoolService.process(product.id)
   for (let i = 0; i < 600 && mixPoolService.isRunning(product.id); i++) await new Promise((r) => setTimeout(r, 500))
+
+  assert.equal(compared, videos.length, 'every Live Photo video compared once')
+  assert.equal((await livePhotoRepo.get(ids[1]!))?.mixExcluded, true, 'clear change → auto 不像原款')
+  assert.equal((await livePhotoRepo.get(ids[2]!))?.mixExcluded, undefined, 'unsure → left for a person')
+  assert.equal((await mixPoolService.overview(product.id)).sources.find((s) => s.ref === ids[1])!.mismatchReason, '扣圈变成满钻')
+  // 一条视频不再切成两段
+  const ov0 = await mixPoolService.overview(product.id)
+  const { clips: allClips } = await (await import('../src/main/modules/mix-pool/repo')).mixPoolRepo.listByProduct(product.id)
+  for (const s of ov0.sources) assert.equal(allClips.filter((c) => c.sourceId === s.id).length, 1, 'a Live Photo video stays one shot')
+  // 用户手动恢复后，再处理素材池也不会被自动停用、也不重复比对
+  await mixPoolService.setLivePhotoMismatch(ids[1]!, false)
+  mixPoolService.process(product.id)
+  for (let i = 0; i < 600 && mixPoolService.isRunning(product.id); i++) await new Promise((r) => setTimeout(r, 500))
+  assert.equal(compared, videos.length, 'compared only once')
+  assert.equal((await livePhotoRepo.get(ids[1]!))?.mixExcluded, false)
+  __setLivePhotoCompareForTest(null)
 
   // 「不像原款」：记在图生视频上，素材池读出来，镜头不进混剪
   const bad = await mixPoolService.setLivePhotoMismatch(ids[0]!, true)

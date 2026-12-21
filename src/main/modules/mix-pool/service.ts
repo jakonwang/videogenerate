@@ -20,6 +20,7 @@ import {
 } from '../../../shared/mixPool'
 import { mixPoolFramesDir, mixPoolRepo } from './repo'
 import { splitSourceIntoClips } from './splitter'
+import { compareWithReference, shouldAutoExclude, type MatchVerdict } from './matchCheck'
 import { effectiveModel, heuristicTags, productReferenceImage, resolveVisionTarget, tagClipBatchWithAi, TAG_BATCH_SIZE } from './tagger'
 
 const VIDEO_EXT = /\.(mp4|mov|m4v|webm|mkv)$/i
@@ -124,7 +125,7 @@ async function collectLinkedSources(product: Product): Promise<{ sources: PoolSo
  */
 async function withLivePhotoState(sources: PoolSource[]): Promise<PoolSource[]> {
   if (!sources.some((s) => s.kind === 'live_photo')) return sources
-  let byId = new Map<string, { mixExcluded?: boolean; generatedStillPath?: string }>()
+  let byId = new Map<string, { mixExcluded?: boolean; generatedStillPath?: string; mixCheck?: { same: boolean; reason: string } }>()
   try {
     const { livePhotoRepo } = await import('../live-photo/repo')
     byId = new Map((await livePhotoRepo.list()).map((item) => [item.id, item]))
@@ -135,7 +136,14 @@ async function withLivePhotoState(sources: PoolSource[]): Promise<PoolSource[]> 
     if (s.kind !== 'live_photo') return s
     const item = s.ref ? byId.get(s.ref) : undefined
     const still = String(item?.generatedStillPath || '').trim()
-    return { ...s, mismatch: Boolean(item?.mixExcluded), refImagePath: still && existsSync(still) ? still : undefined }
+    const check = item?.mixCheck
+    return {
+      ...s,
+      mismatch: Boolean(item?.mixExcluded),
+      refImagePath: still && existsSync(still) ? still : undefined,
+      // 软件比对说变了款：停用时显示原因；用户手动恢复后也留着原因，方便再看
+      mismatchReason: check && !check.same ? check.reason : undefined,
+    }
   })
 }
 
@@ -239,6 +247,51 @@ async function tagUntagged(productId: string, opts: { clipIds?: string[]; force?
   }
 }
 
+/**
+ * 图生视频和原图自动比对（每条只比一次）：明显变款的自动标「不像原款」。
+ * 没有看图模型就跳过，留给人在素材池里看。用户手动恢复过（mixExcluded === false）的不再改。
+ */
+let compareOverride: ((source: PoolSource, clips: PoolClip[]) => Promise<MatchVerdict | null>) | null = null
+/** 测试用：换掉看图模型 */
+export function __setLivePhotoCompareForTest(fn: typeof compareOverride) {
+  compareOverride = fn
+}
+
+async function checkLivePhotoMatches(productId: string) {
+  const { sources, clips } = await mixPoolRepo.listByProduct(productId)
+  const live = (await withLivePhotoState(sources)).filter((s) => s.kind === 'live_photo' && s.ref && s.refImagePath && s.status === 'ready')
+  if (!live.length) return
+  let target = null
+  try {
+    target = resolveVisionTarget(await cloneService.getModelCredentials())
+  } catch {
+    target = null
+  }
+  const compare = compareOverride ?? (target ? (s: PoolSource, c: PoolClip[]) => compareWithReference(target!, s, c) : null)
+  if (!compare) return
+  const { livePhotoRepo } = await import('../live-photo/repo')
+  const todo = []
+  for (const s of live) {
+    const item = await livePhotoRepo.get(s.ref!)
+    if (item && !item.mixCheck) todo.push({ source: s, item })
+  }
+  let done = 0
+  for (const { source, item } of todo) {
+    emit({ productId, phase: 'tag', done, total: todo.length, message: '和原图比对' })
+    try {
+      const verdict = await compare(source, clips.filter((c) => c.sourceId === source.id))
+      if (verdict) {
+        const fresh = (await livePhotoRepo.get(item.id)) ?? item
+        const exclude = shouldAutoExclude(verdict) && fresh.mixExcluded !== false
+        await livePhotoRepo.upsert({ ...fresh, mixCheck: { ...verdict, checkedAt: Date.now() }, ...(exclude ? { mixExcluded: true } : {}) })
+      }
+    } catch {
+      // 比对失败不影响混剪，下次处理素材池再试
+    }
+    done += 1
+  }
+}
+
 function runExclusive(productId: string, job: () => Promise<void>) {
   const existing = running.get(productId)
   if (existing) return existing
@@ -278,7 +331,8 @@ export const mixPoolService = {
     const { livePhotoRepo } = await import('../live-photo/repo')
     const item = await livePhotoRepo.get(String(itemId || ''))
     if (!item) throw new Error('找不到这条图生视频')
-    const next = { ...item, mixExcluded: mismatch ? true : undefined }
+    // 恢复写成 false：用户看过认为没问题，软件比对不再自动停用它
+    const next = { ...item, mixExcluded: mismatch }
     await livePhotoRepo.upsert(next)
     return { id: item.id, mixExcluded: Boolean(next.mixExcluded) }
   },
@@ -308,6 +362,7 @@ export const mixPoolService = {
     void runExclusive(productId, async () => {
       await splitPending(productId)
       await tagUntagged(productId, {})
+      await checkLivePhotoMatches(productId)
     })
     return { started: true }
   },

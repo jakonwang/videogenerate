@@ -3967,5 +3967,11 @@ export const autoUiViVN = {
   "k_ffb217ae79d6": ", bỏ qua mục {p0}",
   "k_ffbbdd5dc998": "Đã chọn {p0} mục",
   "k_ffd7160d3728": "Chọn tất cả từ khóa",
-  "k_ffe630cac3c9": "Chỉ số chính"
+  "k_ffe630cac3c9": "Chỉ số chính",
+  "k_bf03e3fc2fea": "Phần mềm so sánh: {p0}",
+  "k_f8e7c76fa371": "Đang làm mẫu {p0}/{p1}: {p2}",
+  "k_1d908a97c014": "Đang xuất {p0} video; lỗi: {p1}",
+  "k_db7ec39afa15": "Không tạo được video nào: {p0}",
+  "k_f5d0610ec1ee": "Bỏ qua xem trước: tạo theo cài đặt hiện tại và xuất từng mẫu",
+  "k_2d1fddc69c4f": "{p0} mẫu × {p1} video, xuất ngay"
 } as const

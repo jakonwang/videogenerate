@@ -51,6 +51,8 @@ export type PoolSource = {
   mismatch?: boolean
   /** live_photo only: the still the video was made from, shown next to the shots for comparison. */
   refImagePath?: string
+  /** 软件和原图比对认为变了款时的原因（一句话） */
+  mismatchReason?: string
   clipCount: number
   createdAt: number
   updatedAt: number

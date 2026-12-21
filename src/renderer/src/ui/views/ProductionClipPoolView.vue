@@ -66,6 +66,8 @@ const pendingCount = computed(
 /** 图生视频的片段：来源视频被标了「不像原款」就和停用一样，不进混剪 */
 const clipSource = (clip: PoolClip) => sourceById.value.get(clip.sourceId)
 const isLivePhotoClip = (clip: PoolClip) => clipSource(clip)?.kind === 'live_photo'
+/** 只有图生视频的款用「首饰爆款剪法」，不需要钩子、口播类镜头，不提示镜头缺口 */
+const onlyLivePhoto = computed(() => sources.value.length > 0 && sources.value.every((s) => s.kind === 'live_photo'))
 const isOff = (clip: PoolClip) => Boolean(clip.disabled || clipSource(clip)?.mismatch)
 
 const roleCounts = computed(() => {
@@ -331,7 +333,7 @@ onBeforeUnmount(() => {
       <span>{{ t('production.pool.mismatch.notice', { count: stats.mismatchCount }) }}</span>
     </div>
 
-    <div v-if="stats?.missingRoles?.length" class="vg-notice vg-notice--warning pool__gap">
+    <div v-if="stats?.missingRoles?.length && !onlyLivePhoto" class="vg-notice vg-notice--warning pool__gap">
       <AlertTriangle :size="16" />
       <span>
         <strong>{{ t('production.pool.missing.title') }}</strong>
@@ -372,7 +374,7 @@ onBeforeUnmount(() => {
           v-for="r in CLIP_ROLES"
           :key="r"
           class="vg-seg__btn"
-          :class="{ 'is-active': roleFilter === r, 'is-missing': stats?.missingRoles.includes(r) }"
+          :class="{ 'is-active': roleFilter === r, 'is-missing': !onlyLivePhoto && stats?.missingRoles.includes(r) }"
           type="button"
           @click="roleFilter = r"
         >
@@ -404,7 +406,7 @@ onBeforeUnmount(() => {
               <span v-if="clip.tags?.matchesProduct === false" class="vg-pill vg-pill--solid vg-pill--solid-red" :title="t('production.pool.mismatch.hint')">
                 {{ t('production.pool.mismatch.badge') }}
               </span>
-              <span v-if="clipSource(clip)?.mismatch" class="vg-pill" :title="ut('k_04e039c6a80c')">{{ ut('k_37179ca8bb87') }}</span>
+              <span v-if="clipSource(clip)?.mismatch" class="vg-pill" :title="clipSource(clip)?.mismatchReason ? ut('k_bf03e3fc2fea', [clipSource(clip)!.mismatchReason!]) : ut('k_04e039c6a80c')">{{ ut('k_37179ca8bb87') }}</span>
               <span v-if="clip.roleOverride" class="vg-muted pool-clip__tiny">{{ t('production.pool.clip.manual') }}</span>
               <span v-else-if="clip.tagProvider === 'heuristic'" class="vg-muted pool-clip__tiny">{{ t('production.pool.clip.heuristic') }}</span>
             </div>
@@ -543,6 +545,9 @@ onBeforeUnmount(() => {
               </figure>
             </div>
             <div class="vg-row pool__cmp-actions">
+              <span v-if="clipSource(previewClip)?.mismatchReason" class="pool__cmp-reason" data-testid="pool-mismatch-reason">
+                <ScanSearch :size="13" />{{ ut('k_bf03e3fc2fea', [clipSource(previewClip)!.mismatchReason!]) }}
+              </span>
               <span class="vg-toolbar__spacer" />
               <button class="vg-btn vg-btn--sm vg-btn--ghost" type="button" @click="previewClip = null">{{ t('production.pool.close') }}</button>
               <button class="vg-btn vg-btn--sm" :class="clipSource(previewClip)?.mismatch ? '' : 'vg-btn--primary'" type="button" :disabled="busy" @click="toggleLivePhotoMismatch(previewClip)">
@@ -592,6 +597,7 @@ onBeforeUnmount(() => {
 .pool__cmp img, .pool__cmp video { width: 100%; height: 56vh; object-fit: contain; border-radius: var(--km-radius-md); background: #000; display: block; }
 .pool__cmp figcaption { position: absolute; left: 8px; top: 8px; padding: 1px 7px; border-radius: var(--km-radius-sm); background: rgb(0 0 0 / .6); color: #fff; font-size: 12px; }
 .pool__cmp-actions { margin-top: 12px; gap: 8px; }
+.pool__cmp-reason { display: inline-flex; align-items: center; gap: 6px; font-size: var(--km-font-12, 12px); color: var(--km-warning); }
 .pool__video { width: 100%; max-height: 62vh; border-radius: var(--vg-radius-sm); background: #000; display: block; margin-bottom: 10px; }
 
 .pool-clip { display: flex; flex-direction: column; border: 1px solid var(--theme-border); border-radius: var(--vg-radius); background: var(--theme-panel); overflow: hidden; min-width: 0; }

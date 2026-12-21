@@ -68,6 +68,9 @@ async function readPublishTasks(): Promise<PublishTaskLike[]> {
 }
 
 const SCRIPT_BATCH = 4
+/** Silent jewelry cut: the caption line sits low (above TikTok's caption + cart area) and reads at a glance. */
+const SILENT_CAPTION_FONT_SIZE = 92
+const SILENT_CAPTION_MARGIN_V = 420
 const MAX_COUNT = 50
 
 /**
@@ -326,9 +329,11 @@ export const mixStudioService = {
       return probeCache.get(fp)!
     }
 
+    const silentFormulaIds = new Set((await formulaRepo.list()).filter((f) => f.silent).map((f) => f.id))
     let enqueued = 0
     let skipped = 0
     for (const d of drafts) {
+      const silent = silentFormulaIds.has(d.formulaId)
       if (!Array.isArray(d.shots) || d.shots.length < 2) {
         skipped++
         continue
@@ -389,6 +394,8 @@ export const mixStudioService = {
           preset: finishing.assStyle?.preset ?? 'yellow_box',
           marginV: finishing.assStyle?.marginV ?? ASS_DEFAULT_TITLE_MARGIN_V,
           ttsMarginV: finishing.assStyle?.ttsMarginV ?? ASS_DEFAULT_TTS_MARGIN_V,
+          // 首饰近景：一行价格放在下方、字大一点，不压住耳朵和首饰，也躲开 TikTok 底部的文案和购物车
+          ...(silent && !finishing.assStyle ? { fontSize: SILENT_CAPTION_FONT_SIZE, marginV: SILENT_CAPTION_MARGIN_V, titlePlacement: 'bottom' as const } : {}),
         },
         titleOverlay: title ? { text: wrapTitle(title) } : null,
         tts: voiceover

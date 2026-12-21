@@ -51,7 +51,7 @@ function mimeOf(path: string) {
 /** Providers take models offline for maintenance (GRS.AI: "该模型维护中"); these errors mean "try another model". */
 function isModelUnavailable(status: number, text: string) {
   return (
-    /维护中|maintenance|no available channel|channel not found|model[_\s-]*not[_\s-]*found|does not exist|not supported|unsupported model|无可用渠道|模型不存在/i.test(text) &&
+    /维护中|已下架|maintenance|please try again|no available channel|channel not found|model[_\s-]*not[_\s-]*found|does not exist|not supported|unsupported model|无可用渠道|模型不存在/i.test(text) &&
     [400, 403, 404, 429, 500, 502, 503].includes(status)
   )
 }
@@ -78,7 +78,7 @@ export function effectiveModel(target: VisionTarget) {
 
 class ModelUnavailableError extends Error {}
 
-const MAX_MODEL_ATTEMPTS = 8
+const MAX_MODEL_ATTEMPTS = 12
 const NON_CHAT_MODEL = /image|embed|tts|whisper|dall|veo|sora|video|audio|speech|rerank|moderation|seedance|kling|midjourney/i
 const liveModelLists = new Map<string, Promise<string[]>>()
 
