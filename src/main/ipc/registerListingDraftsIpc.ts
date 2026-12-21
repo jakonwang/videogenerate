@@ -7,6 +7,7 @@ export function registerListingDraftsIpc(ipcMain: IpcMain) {
   ipcMain.handle('listingDrafts:settings', async () => await listingDraftsService.settings())
   ipcMain.handle('listingDrafts:create', async (_e, input) => await listingDraftsService.create(input))
   ipcMain.handle('listingDrafts:update', async (_e, input) => await listingDraftsService.update(input))
+  ipcMain.handle('listingDrafts:addImages', async (_e, input) => await listingDraftsService.addImages(input))
   ipcMain.handle('listingDrafts:reprice', async (_e, input) => await listingDraftsService.reprice(input))
   ipcMain.handle('listingDrafts:retry', async (_e, input) => await listingDraftsService.retry(input))
   ipcMain.handle('listingDrafts:remove', async (_e, id: string) => await listingDraftsService.remove(id))

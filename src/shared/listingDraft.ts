@@ -113,6 +113,8 @@ export type ListingDraft = {
   detailImages: string[]
   /** 品牌模板出的图（主图、备用首图、详情长图） */
   brandImages?: string[]
+  /** 自己从电脑上传的图（从主图去掉后还能再点回来） */
+  uploadImages?: string[]
   skuProps: ListingSkuProp[]
   skus: ListingSku[]
   /** 不分规格：只上一个 SKU（用第一个勾选的规格的价格、库存、编码）；没设过时只有一个 SKU 就当不分规格 */

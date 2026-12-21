@@ -1020,6 +1020,7 @@ const api = {
     settings: () => ipcRenderer.invoke('listingDrafts:settings') as Promise<{ options: ListingOptions; publishGapMinutes: [number, number] }>,
     create: (input: { links: string; options?: Partial<ListingOptions> }) => ipcRenderer.invoke('listingDrafts:create', input) as Promise<{ drafts: ListingDraftView[]; skipped: string[] }>,
     update: (input: { id: string; patch: ListingDraftPatch }) => ipcRenderer.invoke('listingDrafts:update', input) as Promise<ListingDraftView | null>,
+    addImages: (input: { id: string; paths: string[]; target?: 'main' | 'description' }) => ipcRenderer.invoke('listingDrafts:addImages', input) as Promise<{ draft: ListingDraftView | null; added: number; failed: string[] }>,
     reprice: (input: { id: string; pricing: Partial<ListingOptions['pricing']> }) => ipcRenderer.invoke('listingDrafts:reprice', input) as Promise<ListingDraftView | null>,
     retry: (input: { id: string; stage: ListingStage; watermarkTemplateId?: string }) => ipcRenderer.invoke('listingDrafts:retry', input) as Promise<ListingDraftView | null>,
     remove: (id: string) => ipcRenderer.invoke('listingDrafts:remove', id) as Promise<{ ok: true }>,

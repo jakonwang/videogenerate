@@ -2,7 +2,7 @@
 import { askConfirm } from '@/lib/askUser'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { AlertTriangle, ArrowLeft, ArrowRight, Check, DollarSign, ExternalLink, FileText, Grid3x3, Image as ImageIcon, Layers, LoaderCircle, Plus, RefreshCw, Search, Send, Smartphone, Sparkles, Stamp, Trash2, Truck, Type, X, ZoomIn } from 'lucide-vue-next'
+import { AlertTriangle, ArrowLeft, ArrowRight, Check, DollarSign, ExternalLink, FileText, Grid3x3, Image as ImageIcon, ImagePlus, Layers, LoaderCircle, Plus, RefreshCw, Search, Send, Smartphone, Sparkles, Stamp, Trash2, Truck, Type, X, ZoomIn } from 'lucide-vue-next'
 import { thumbnailUrl } from '@/lib/localMedia'
 import ListingImageViewer from './ListingImageViewer.vue'
 import {
@@ -63,7 +63,7 @@ const viewImages = (images: string[], index: number, title: string) => { if (ima
 const swapPool = computed(() => {
   const used = new Set((draft.value?.images || []).map((image) => image.original))
   const sku = (draft.value?.skuProps || []).flatMap((prop) => prop.values.map((value) => value.image || '')).filter(Boolean)
-  return Array.from(new Set([...(draft.value?.brandImages || []).filter((path) => !descImages.value.includes(path)), ...(draft.value?.sourceImages || []), ...sku])).filter((path) => !used.has(path))
+  return Array.from(new Set([...(draft.value?.brandImages || []).filter((path) => !descImages.value.includes(path)), ...(draft.value?.uploadImages || []).filter((path) => !descImages.value.includes(path)), ...(draft.value?.sourceImages || []), ...sku])).filter((path) => !used.has(path))
 })
 const SECTIONS = [
   { key: 'title', icon: Type },
@@ -198,8 +198,34 @@ function removeImage(index: number) {
 }
 function addImage(path: string) {
   if (!local.value || local.value.images.length >= LISTING_MAX_IMAGES) return
-  local.value.images.push({ path, original: path, origin: local.value.brandImages?.includes(path) ? 'template' : local.value.sourceImages.includes(path) ? '1688' : 'sku' } as ListingImage)
+  local.value.images.push({ path, original: path, origin: local.value.brandImages?.includes(path) ? 'template' : local.value.uploadImages?.includes(path) ? 'upload' : local.value.sourceImages.includes(path) ? '1688' : 'sku' } as ListingImage)
   touch()
+}
+// 从电脑上传（按钮选、直接拖进来都行）
+const uploading = ref(false)
+const dragging = ref(false)
+const uploadNote = ref('')
+watch(() => props.draftId, () => (uploadNote.value = ''))
+async function uploadImages(paths: string[], target: 'main' | 'description') {
+  const id = local.value?.id
+  if (!id || !paths.length || uploading.value || running.value) return
+  uploading.value = true
+  uploadNote.value = ''
+  await act(async () => {
+    const result = await window.api.listingDrafts.addImages({ id, paths, target })
+    if (result.failed.length) uploadNote.value = k('uploadFailed', { count: result.failed.length, names: result.failed.slice(0, 3).join('、') })
+    // 传的过程中换到别的商品了，就不拿回来盖掉现在这个
+    return local.value?.id === id ? result.draft : null
+  })
+  uploading.value = false
+}
+async function pickUploads(target: 'main' | 'description') {
+  const paths = (await window.api.pickFiles({ title: k('uploadImages'), filters: [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'webp'] }], multiple: true })) as string[]
+  await uploadImages(paths || [], target)
+}
+function dropUploads(event: DragEvent, target: 'main' | 'description') {
+  dragging.value = false
+  void uploadImages(Array.from(event.dataTransfer?.files || []).map((file) => window.api.getPathForFile(file)).filter(Boolean), target)
 }
 // 不分规格（没设过时只有一个 SKU 就是不分规格）
 const single = computed(() => (draft.value ? listingSingleSku(draft.value) : false))
@@ -220,6 +246,7 @@ const descPool = computed(() => {
   return [
     { group: k('descGroupMain'), paths: main },
     { group: k('descGroupBrand'), paths: (value.brandImages || []).filter((path) => !main.includes(path)) },
+    { group: k('descGroupUpload'), paths: (value.uploadImages || []).filter((path) => !main.includes(path)) },
     { group: k('descGroupSource'), paths: source },
     { group: k('descGroupDetail'), paths: value.detailImages },
   ].filter((entry) => entry.paths.length)
@@ -433,7 +460,7 @@ onUnmounted(() => {
           </div>
 
           <!-- 主图 -->
-          <div v-show="section === 'images'" class="led__sec">
+          <div v-show="section === 'images'" class="led__sec" @dragover.prevent="dragging = true" @dragleave.self="dragging = false" @drop.prevent="(event) => dropUploads(event, 'main')">
             <div class="led__sec-head"><h4>{{ k('section.images') }}</h4><small>{{ k('imagesHint', { count: draft.images.length, max: LISTING_MAX_IMAGES }) }}</small>
               <select class="vg-select vg-select--sm led__wm" :value="draft.options.watermarkTemplateId" :disabled="running" @change="retry('images', ($event.target as HTMLSelectElement).value)">
                 <option value="">{{ k('noWatermark') }}</option>
@@ -451,7 +478,12 @@ onUnmounted(() => {
                   <button type="button" :aria-label="k('moveRight')" :disabled="index === draft.images.length - 1" @click="moveImage(index, 1)"><ArrowRight :size="12" /></button>
                 </span>
               </div>
+              <button v-if="draft.images.length < LISTING_MAX_IMAGES" type="button" class="led__upload" :class="{ 'is-over': dragging }" :disabled="uploading || running" data-testid="listing-upload" @click="pickUploads('main')">
+                <LoaderCircle v-if="uploading" :size="20" class="vg-spin" /><ImagePlus v-else :size="20" />
+                <span>{{ uploading ? k('uploading') : k('uploadImages') }}</span>
+              </button>
             </div>
+            <p class="led__muted">{{ uploadNote || k('uploadHint') }}</p>
             <div v-if="swapPool.length" class="led__pool">
               <span>{{ k('sourcePool') }}</span>
               <span v-for="(path, index) in swapPool" :key="path" class="led__pool-cell"><button type="button" class="led__pool-img" :disabled="draft.images.length >= LISTING_MAX_IMAGES" :title="k('addImage')" @click="addImage(path)"><img :src="thumbnailUrl(path, 96)" alt="" /><Plus :size="12" /></button><button type="button" class="led__pool-zoom" :aria-label="k('viewImage')" :title="k('viewImage')" @click="viewImages(swapPool, index, k('sourcePool'))"><ZoomIn :size="11" /></button></span>
@@ -505,6 +537,7 @@ onUnmounted(() => {
             <div class="led__desc-imgs" data-testid="listing-desc-images">
               <div class="led__desc-head">
                 <b>{{ k('descImages') }}</b><small>{{ descImages.length }}/{{ LISTING_MAX_DESCRIPTION_IMAGES }} · {{ k('descImagesHint') }}</small>
+                <button type="button" class="vg-btn vg-btn--sm" :disabled="!descRoom || uploading || running" data-testid="listing-desc-upload" @click="pickUploads('description')"><ImagePlus :size="13" />{{ uploading ? k('uploading') : k('uploadImages') }}</button>
                 <button type="button" class="vg-btn vg-btn--sm" :disabled="!descRoom" data-testid="listing-desc-pick" @click="openDescPicker"><ImageIcon :size="13" />{{ descPickerOpen ? k('descPickClose') : k('descPick') }}</button>
               </div>
               <div v-if="descImages.length" class="led__imgs led__imgs--desc">
@@ -692,6 +725,9 @@ onUnmounted(() => {
 .led__field--short { max-width: 240px; }
 .led__imgs { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
 .led__img { position: relative; aspect-ratio: 1; overflow: hidden; border: 1px solid var(--theme-border); border-radius: 8px; background: #fff; }
+.led__upload { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; aspect-ratio: 1; padding: 6px; border: 1.5px dashed var(--km-border-control, var(--theme-border-control)); border-radius: 8px; background: var(--theme-input); color: var(--km-brand-text); font: inherit; font-size: 12px; cursor: pointer; }
+.led__upload:hover:not(:disabled), .led__upload.is-over { border-color: var(--km-brand); }
+.led__upload:disabled { opacity: .6; cursor: default; }
 .led__img img { width: 100%; height: 100%; object-fit: cover; }
 .led__badge { position: absolute; top: 4px; left: 4px; padding: 0 6px; border-radius: 6px; background: var(--theme-accent); color: var(--theme-on-accent-strong); font-size: 12px; font-weight: 600; }
 .led__badge--wm { top: auto; bottom: 4px; display: inline-flex; gap: 3px; align-items: center; background: rgba(3, 12, 15, .75); color: var(--theme-control-selected-text); }

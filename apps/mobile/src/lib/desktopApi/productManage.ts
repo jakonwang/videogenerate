@@ -21,6 +21,7 @@ type Codes = DesktopApi['productCodes']
 type Edits = DesktopApi['storeEdits']
 type Brand = DesktopApi['brandTemplates']
 type Launch = DesktopApi['productLaunch']
+type Listing = DesktopApi['listingDrafts']
 
 const onDesktop = <T>(ns: string, method: string, args: unknown[]) => cloud.relay.call<T>(ns, method, args)
 
@@ -134,6 +135,10 @@ const brandTemplates = {
   },
 } satisfies Partial<Brand>
 
+const listingDrafts = {
+  addImages: async (input: Parameters<Listing['addImages']>[0]) => onDesktop<Awaited<ReturnType<Listing['addImages']>>>('listingDrafts', 'addImages', [await uploadDropped(input)]),
+} satisfies Partial<Listing>
+
 /* ------------------------------------------------------------------ 上新任务：服务器上的和电脑上的 */
 
 type Job = NonNullable<Awaited<ReturnType<Launch['get']>>>
@@ -187,7 +192,7 @@ export default {
   storeProducts: forPart('storeProducts', storeProducts),
   storeEdits: forPart('storeEdits', storeEdits),
   brandTemplates: forPart('brandTemplates', brandTemplates),
-  listingDrafts: proxyFor('listingDrafts'),
+  listingDrafts: forPart('listingDrafts', listingDrafts),
   productCodes: productCodesPart(),
   productWatermark: proxyFor('productWatermark'),
 }

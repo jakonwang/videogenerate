@@ -185,6 +185,7 @@ export function setListingDraftsTestDependencies(next: Partial<Deps>) {
   deps = { ...defaultDeps, ...next }
 }
 
+const MAX_UPLOAD_IMAGES = 60
 const draftDir = (id: string) => join(getAppPaths().dataDir, 'listing-drafts', id)
 
 /* ------------------------------------------------------------------ 每一段 */
@@ -586,6 +587,42 @@ export const listingDraftsService = {
     return withStatus(draft)
   },
 
+  /** 自己上传图片：复制进草稿自己的目录，再放进主图或详情图；放不下的留在备选图里 */
+  async addImages(input: { id: string; paths: string[]; target?: 'main' | 'description' }) {
+    const current = (await store.read()).drafts.find((entry) => entry.id === input?.id)
+    if (!current) throw new Error('这个商品已经不在了，刷新后再试')
+    const room = MAX_UPLOAD_IMAGES - (current.uploadImages?.length || 0)
+    if (room <= 0) throw new Error(`一个商品最多上传 ${MAX_UPLOAD_IMAGES} 张图`)
+    const sharp = (await import('sharp')).default
+    const dir = join(draftDir(input.id), 'uploads')
+    await mkdir(dir, { recursive: true })
+    const added: string[] = []
+    const failed: string[] = []
+    for (const path of (Array.isArray(input.paths) ? input.paths : []).map(text).filter(Boolean)) {
+      const name = path.split(/[\\/]/).pop() || path
+      try {
+        if (added.length >= room) throw new Error('太多了')
+        const ext = extname(path).toLowerCase()
+        if (!IMAGE_MIME[ext]) throw new Error('不是图片')
+        const target = join(dir, `${randomUUID()}${ext}`)
+        const data = await readFile(path)
+        // 打不开的图现在就说，别等到发布时才失败
+        await sharp(data).stats()
+        await writeFile(target, data)
+        added.push(target)
+      } catch {
+        failed.push(name)
+      }
+    }
+    if (!added.length) throw new Error(failed.length ? `图片打不开：${failed.slice(0, 3).join('、')}。请换成 JPG、PNG 或 WEBP 图片` : '没有选图片')
+    await patchDraft(input.id, (draft) => {
+      draft.uploadImages = [...(draft.uploadImages || []), ...added]
+      if (input.target === 'description') draft.descriptionImages = [...(draft.descriptionImages || []), ...added].slice(0, LISTING_MAX_DESCRIPTION_IMAGES)
+      else draft.images = [...draft.images, ...added.map((path) => ({ path, original: path, origin: 'upload' as const }))].slice(0, LISTING_MAX_IMAGES)
+    })
+    return { draft: await listingDraftsService.get(input.id), added: added.length, failed }
+  },
+
   async update(input: { id: string; patch: ListingDraftPatch }) {
     const patch = input?.patch || {}
     let found = false
@@ -596,13 +633,13 @@ export const listingDraftsService = {
       if (patch.code !== undefined) draft.code = text(patch.code).slice(0, 40) || undefined
       if (patch.brand !== undefined) draft.brand = text(patch.brand).slice(0, 80) || undefined
       if (Array.isArray(patch.images)) {
-        const known = new Set([...draft.sourceImages, ...(draft.brandImages || []), ...draft.images.map((image) => image.original), ...draft.images.map((image) => image.path), ...draft.skuProps.flatMap((prop) => prop.values.map((value) => value.image || ''))])
+        const known = new Set([...draft.sourceImages, ...(draft.uploadImages || []), ...(draft.brandImages || []), ...draft.images.map((image) => image.original), ...draft.images.map((image) => image.path), ...draft.skuProps.flatMap((prop) => prop.values.map((value) => value.image || ''))])
         draft.images = patch.images.filter((image) => image && known.has(image.original) && (known.has(image.path) || image.path === image.original)).slice(0, LISTING_MAX_IMAGES)
       }
       if (typeof patch.singleSku === 'boolean') draft.singleSku = patch.singleSku
       if (Array.isArray(patch.descriptionImages)) {
         // 只认这个草稿自己的图
-        const own = new Set([...draft.images.map((image) => image.path), ...draft.images.map((image) => image.original), ...draft.sourceImages, ...draft.detailImages, ...(draft.brandImages || [])])
+        const own = new Set([...draft.images.map((image) => image.path), ...draft.images.map((image) => image.original), ...draft.sourceImages, ...draft.detailImages, ...(draft.brandImages || []), ...(draft.uploadImages || [])])
         draft.descriptionImages = Array.from(new Set(patch.descriptionImages.filter((path) => typeof path === 'string' && own.has(path)))).slice(0, LISTING_MAX_DESCRIPTION_IMAGES)
       }
       if (Array.isArray(patch.skus)) {
