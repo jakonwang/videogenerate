@@ -60,6 +60,8 @@
     "image_quality": "Imej yang dijana gagal semakan",
     "image": "Perkhidmatan imej tidak tersedia buat sementara",
     "video": "Penjanaan video gagal",
+    "video_unexplained": "Platform video gagal, tiada sebab",
+    "video_timeout": "Platform video terlalu lambat, tamat masa",
     "timeout": "Tamat masa semasa menunggu",
     "other": "Berlaku ralat"
   },

@@ -60,6 +60,8 @@
     "image_quality": "Ảnh tạo ra không qua kiểm tra",
     "image": "Dịch vụ ảnh tạm thời không khả dụng",
     "video": "Tạo video thất bại",
+    "video_unexplained": "Nền tảng video lỗi, không rõ lý do",
+    "video_timeout": "Nền tảng video quá chậm, hết giờ",
     "timeout": "Hết thời gian chờ",
     "other": "Đã xảy ra lỗi"
   },

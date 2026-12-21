@@ -12,7 +12,7 @@ export type LpStepKey = (typeof LP_STEPS)[number]
 export type LpPhase = 'queued' | LpStepKey | 'done'
 export type LpStepState = 'done' | 'active' | 'failed' | 'todo'
 export type LpState = 'running' | 'waiting' | 'paused' | 'retrying' | 'failed' | 'done' | 'draft'
-export type LpFailureKind = 'locate' | 'region' | 'reference' | 'image_quality' | 'image' | 'video' | 'timeout' | 'other'
+export type LpFailureKind = 'locate' | 'region' | 'reference' | 'image_quality' | 'image' | 'video' | 'video_unexplained' | 'video_timeout' | 'timeout' | 'other'
 export type LpNext = 'auto' | 'retry' | 'region' | 'resume' | 'play' | 'decide' | 'none'
 
 export type LpModelCall = { step: string; provider: string; model: string; endpoint: string; cached: boolean; at: number }
@@ -70,7 +70,12 @@ function failureKind(item: LivePhotoItem, reason: string): LpFailureKind {
   if (reason.includes('[replacement_region_required]')) return 'region'
   if (reason.includes('[reference_unsuitable]')) return 'reference'
   if (reason.includes('[image_validation_failed]')) return 'image_quality'
-  if (item.autoFlowStatus?.failedStage === 'video' || /video/i.test(String(item.workflow?.currentStep || '')) && !reason.includes('[retryable_remote]')) return 'video'
+  if (item.autoFlowStatus?.failedStage === 'video' || /video/i.test(String(item.workflow?.currentStep || '')) && !reason.includes('[retryable_remote]')) {
+    // 平台排队太久自己判超时：不是图或商品的问题，过一阵再试就行
+    if (/超时|分钟未完成|timed out|timeout/i.test(reason)) return 'video_timeout'
+    // 平台只回一句「Task failed」：说清楚是平台没给原因，不让用户以为软件藏着
+    return /(^|\.\s*)(task failed|平台返回失败)\.?$/i.test(cleanReason(reason)) ? 'video_unexplained' : 'video'
+  }
   if (reason.includes('[retryable_timeout]') || /timed out|timeout/i.test(reason)) return 'timeout'
   if (reason.includes('[retryable_remote]')) return 'image'
   return 'other'

@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import { existsSync } from 'node:fs'
+import { stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import sharp from 'sharp'
 import { ensureDir, livePhotoRoot, locateLivePhotoReplacementRegion } from './locateCache'
@@ -99,5 +100,43 @@ export async function prepareLivePhotoVideoFirstFrame(input: { item: LivePhotoIt
   } catch {
     // 裁失败不挡视频：用原图照常提交
     return { path: stillPath }
+  }
+}
+
+/** 发给视频平台的图：最大 1080x1920，超过这个大小就压成 JPG */
+const UPLOAD_MAX_WIDTH = 1080
+const UPLOAD_MAX_HEIGHT = 1920
+const UPLOAD_MAX_BYTES = 1.5 * 1024 * 1024
+
+/**
+ * 发给视频平台前把图压小（12-21 实测）：近景重构图存的是 2160x3840 的 PNG（10～15MB），
+ * MiniMax H3 收下任务后 14 次全部失败，只回「Task failed」；3MB 以内的没有这样失败过（平台满 15 分钟判超时是另一回事，和图大小无关）。
+ * 只压发出去的这一份，任务里的图片不动；本来就小的原样返回。
+ */
+export async function shrinkLivePhotoVideoFrame(input: { itemId: string; framePath: string }): Promise<string> {
+  const framePath = String(input.framePath || '').trim()
+  if (!framePath || !existsSync(framePath)) return framePath
+  try {
+    const [info, meta] = await Promise.all([stat(framePath), sharp(framePath).metadata()])
+    const width = Number(meta.width) || 0
+    const height = Number(meta.height) || 0
+    if (info.size <= UPLOAD_MAX_BYTES && width <= UPLOAD_MAX_WIDTH && height <= UPLOAD_MAX_HEIGHT) return framePath
+    const outputDir = join(livePhotoRoot(input.itemId), 'video-input')
+    const key = createHash('sha1').update(`${framePath}|${info.size}|${info.mtimeMs}`).digest('hex').slice(0, 16)
+    const outputPath = join(outputDir, `frame_${key}.jpg`)
+    if (!existsSync(outputPath)) {
+      await ensureDir(outputDir)
+      await sharp(framePath)
+        .rotate()
+        .resize(UPLOAD_MAX_WIDTH, UPLOAD_MAX_HEIGHT, { fit: 'inside', withoutEnlargement: true, kernel: 'lanczos3' })
+        .flatten({ background: '#ffffff' })
+        .jpeg({ quality: 95 })
+        .toFile(outputPath)
+    }
+    return outputPath
+  } catch (error) {
+    // 压缩失败不挡视频，但要留痕：大图很可能被平台判失败
+    console.warn('[live-photo] shrink video frame failed', String((error as Error)?.message || error).slice(0, 200))
+    return framePath
   }
 }

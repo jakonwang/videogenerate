@@ -1,4 +1,4 @@
-import { prepareLivePhotoVideoFirstFrame } from './videoCloseUp'
+import { prepareLivePhotoVideoFirstFrame, shrinkLivePhotoVideoFrame } from './videoCloseUp'
 import { getLivePhotoVisualMissingChecks, livePhotoDeps, livePhotoRoot, ensureDir } from './locateCache'
 import type { LivePhotoItem, LivePhotoProductSnapshot, LivePhotoMotionTemplate } from './types'
 import { cloneRepo } from '../clone/repo'
@@ -179,6 +179,8 @@ export async function submitLivePhotoVideoTask(input: {
     input.item.videoCloseUpZoom = near > 1 || closeUp.zoom ? Math.round(near * (closeUp.zoom ?? 1) * 10) / 10 : undefined
     input = { ...input, stillPath: closeUp.path }
   }
+  // 图太大视频平台会直接判失败（只回「Task failed」），所有平台都先压到 1080x1920 以内
+  input = { ...input, stillPath: await shrinkLivePhotoVideoFrame({ itemId: input.item.id, framePath: input.stillPath }) }
   if (livePhotoDeps.generateShotVideoByProviderChain !== generateShotVideoByProviderChain) {
     const outputPath = await generateAiMotionVideoFromStill({
       item: input.item,
@@ -205,7 +207,8 @@ export async function submitLivePhotoVideoTask(input: {
   if (catalogSpec) {
     await recordLivePhotoVideoPromptSent({ item: input.item, shot, stillPath: input.stillPath, provider: CATALOG_VIDEO_PROVIDER, model: catalogSpec.id })
     const firstFrameUrl = await toPublicUrlViaQiniu(credentials, input.stillPath, 'cloud-video-input/live-photo-first-frame')
-    const lastFramePath = catalogSpec.lastFrame ? await resolveLivePhotoClosingFrame({ item: input.item, stillPath: input.stillPath }) : undefined
+    const closingPath = catalogSpec.lastFrame ? await resolveLivePhotoClosingFrame({ item: input.item, stillPath: input.stillPath }) : undefined
+    const lastFramePath = closingPath ? await shrinkLivePhotoVideoFrame({ itemId: input.item.id, framePath: closingPath }) : undefined
     const lastFrameUrl = lastFramePath ? await toPublicUrlViaQiniu(credentials, lastFramePath, 'cloud-video-input/live-photo-last-frame') : undefined
     const created = await submitCatalogVideoTask({
       credentials,

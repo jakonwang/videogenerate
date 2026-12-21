@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp } from 'node:fs/promises'
+import { mkdir, mkdtemp, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import sharp from 'sharp'
@@ -9,7 +9,7 @@ async function main() {
   process.env.VIDEOGENERATE_USER_DATA_DIR = root
   process.env.VIDEOGENERATE_DATA_DIR = join(root, 'data')
   await mkdir(join(root, 'data', 'db'), { recursive: true })
-  const { computeCloseUpBox, livePhotoProductBox, prepareLivePhotoVideoFirstFrame, CLOSE_UP_MAX_ZOOM } = await import('../src/main/modules/live-photo/videoCloseUp')
+  const { computeCloseUpBox, livePhotoProductBox, prepareLivePhotoVideoFirstFrame, shrinkLivePhotoVideoFrame, CLOSE_UP_MAX_ZOOM } = await import('../src/main/modules/live-photo/videoCloseUp')
   const { resolveLivePhotoVideoChoice } = await import('../src/main/modules/live-photo/videoPrompts')
   const W = 1080
   const H = 1920
@@ -83,6 +83,19 @@ async function main() {
   const styled: any = { ...submitItem, id: 'lp-closeup-style', videoCloseUpZoom: undefined, styleReference: { id: 'ref1' } }
   assert.equal(await sentImage(styled), still, '同款模板不裁')
   assert.equal(styled.videoCloseUpZoom, undefined)
+
+  // 近景重构图存的是 2160x3840 的大 PNG，发给平台前必须压小（10MB 以上平台全部判失败）；小图原样发
+  const bigStill = join(root, 'big.png')
+  await sharp({ create: { width: 2160, height: 3840, channels: 3, background: '#888', noise: { type: 'gaussian', mean: 128, sigma: 20 } } }).png().toFile(bigStill)
+  assert.ok((await stat(bigStill)).size > 10e6)
+  const big: any = { ...submitItem, id: 'lp-closeup-big', videoCloseUp: false }
+  await livePhotoRepo.upsert({ ...big })
+  await submitLivePhotoVideoTask({ item: big, stillPath: bigStill, template })
+  const bigSent = String((await livePhotoRepo.get(big.id))?.videoPromptSent?.referenceImagePaths?.[0])
+  const bigMeta = await sharp(bigSent).metadata()
+  assert.deepEqual([bigMeta.format, bigMeta.width, bigMeta.height], ['jpeg', 1080, 1920])
+  assert.ok((await stat(bigSent)).size < 3e6, 'frame sent to the platform is small')
+  assert.equal(await shrinkLivePhotoVideoFrame({ itemId: 'x', framePath: still }), still)
 
   // 任务选择：只记「不拉近」，没选模型也记
   const credentials: any = {}

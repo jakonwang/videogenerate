@@ -60,6 +60,8 @@
     "image_quality": "生成的图片没通过检查",
     "image": "图片服务暂时不可用",
     "video": "视频生成失败",
+    "video_unexplained": "视频平台生成失败，没给原因",
+    "video_timeout": "视频平台太慢，超时了",
     "timeout": "等待超时",
     "other": "任务出错了"
   },

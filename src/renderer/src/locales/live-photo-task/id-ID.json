@@ -60,6 +60,8 @@
     "image_quality": "Gambar yang dibuat tidak lolos pemeriksaan",
     "image": "Layanan gambar sedang tidak tersedia",
     "video": "Pembuatan video gagal",
+    "video_unexplained": "Platform video gagal, tanpa alasan",
+    "video_timeout": "Platform video terlalu lambat, waktu habis",
     "timeout": "Waktu tunggu habis",
     "other": "Terjadi kesalahan"
   },

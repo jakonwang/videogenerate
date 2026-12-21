@@ -60,6 +60,8 @@
     "image_quality": "The generated image failed the check",
     "image": "The image service is temporarily unavailable",
     "video": "Video generation failed",
+    "video_unexplained": "Video platform failed, no reason given",
+    "video_timeout": "Video platform too slow, timed out",
     "timeout": "Timed out while waiting",
     "other": "Something went wrong"
   },
