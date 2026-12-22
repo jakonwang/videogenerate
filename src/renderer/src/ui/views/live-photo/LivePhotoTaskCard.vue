@@ -74,6 +74,14 @@ const tone = computed(() => {
 })
 const pasteSteps = computed(() => (props.item.packagingStatus === 'completed' ? null : pasteReplaceSteps(props.item)))
 const stateText = computed(() => (props.item.awaitingStillPick ? ut('k_506de8d2ad88') : props.item.awaitingPlacement ? ut('k_f56725dc37b8') : text.stateLabel(p.value)))
+/** 软件看过，发现视频有明显问题（拿不准的不提醒；用户点「恢复」后也不再提醒） */
+const checkProblem = computed(() => {
+  const check = props.item.mixCheck
+  if (props.item.packagingStatus !== 'completed' || props.item.mixExcluded === false || !check || check.same) return ''
+  if (props.item.mixExcluded) return ut('k_lp_video_check_bad', [check.reason])
+  // 后半段才坏：混剪会自动只用前面，直接发布的要剪掉后面
+  return check.confidence >= 0.7 && check.goodUntilSec ? ut('k_lp_video_check_tail', [Math.floor(check.goodUntilSec * 10) / 10, check.reason]) : ''
+})
 const line = computed(() => {
   const progress = p.value
   if (props.item.awaitingStillPick) return ut('k_74bfabe29694', [props.item.stillCandidates?.length || 0])
@@ -86,6 +94,7 @@ const line = computed(() => {
     const waited = progress.startedAt ? t('lpTask.waited', { d: text.duration(now.value - progress.startedAt) }) : ''
     return [text.shortLabel(progress), waited].filter(Boolean).join(' · ')
   }
+  if (checkProblem.value) return checkProblem.value
   if (progress.state === 'done') return props.time
   return text.stateLabel(progress)
 })
@@ -189,8 +198,8 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
       <ol v-if="pasteSteps" class="lpc__paste" :aria-label="ut('k_07afca88796d')">
         <li v-for="step in pasteSteps" :key="step.label" :class="`is-${step.state}`">{{ step.label }}</li>
       </ol>
-      <p class="lpc__line" :class="{ 'is-err': p.failure && p.state === 'failed', 'is-warn': p.failure && p.state !== 'failed' }" :title="p.failure?.detail || line">
-        <AlertTriangle v-if="p.failure" :size="12" /><Clock3 v-else :size="12" />
+      <p class="lpc__line" :class="{ 'is-err': p.failure && p.state === 'failed', 'is-warn': checkProblem || (p.failure && p.state !== 'failed') }" :title="p.failure?.detail || line">
+        <AlertTriangle v-if="p.failure || checkProblem" :size="12" /><Clock3 v-else :size="12" />
         <span>{{ line }}</span>
       </p>
     </div>

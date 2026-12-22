@@ -4042,6 +4042,8 @@ export const autoUiZhCN = {
   "k_real_photo_add": "添加照片",
   "k_real_photo_add_hint": "最多 6 张，可不填",
   "k_real_photo_remove": "移除这张照片",
+  "k_lp_video_check_bad": "建议别用：{p0}",
+  "k_lp_video_check_tail": "只有前 {p0} 秒能用：{p1}",
   "k_shot_group_label": "一次出几个镜头",
   "k_shot_group_off": "只出这一张",
   "k_shot_group_on": "出一组 4 个镜头",

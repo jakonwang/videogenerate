@@ -55,6 +55,8 @@ const interaction = (at: number) => ({ mode: 'worn', confidence: 0.9, revision: 
 const locateCall = (at: number) => log('[live-photo] model call: step=locate_product provider=grsai model=gpt-5.6-sol endpoint=/v1/chat/completions', at)
 const imageCall = (at: number) => log('[live-photo] model call: step=image_generation provider=grsai model=gpt-image-2 endpoint=/v1/draw/completions', at)
 
+const pickDone = (item: any) => Object.fromEntries(['generatedStillPath', 'motionVideoPath', 'previewVideoPath', 'posterPath', 'workflow', 'autoFlowStatus'].map((key) => [key, item[key]]))
+
 async function main() {
   await mkdir(fixtures, { recursive: true })
   await cloneRepo.setCredentials({
@@ -182,6 +184,13 @@ async function main() {
       updatedAt: now - 50 * min,
     },
   ]
+  // 7–8. Done, but the automatic check found the video unusable / only its first seconds usable.
+  const done = items[items.length - 1]!
+  const checked = (id: string, title: string, extra: object) => ({ ...done, ...base(id, title, now - 61 * min, refRing), packagingStatus: 'completed', ...extra, updatedAt: now - 51 * min }) as typeof done
+  items.push(
+    checked('lp-check-bad', 'E-34', { ...pickDone(done), mixExcluded: true, mixCheck: { same: false, confidence: 0.95, reason: '耳环变成了戒指', goodUntilSec: 0, checkedAt: now } }),
+    checked('lp-check-tail', 'E-35', { ...pickDone(done), mixCheck: { same: false, glitch: true, confidence: 0.9, reason: '两只耳朵重影', goodUntilSec: 3.95, checkedAt: now } }),
+  )
   for (const item of items) await livePhotoRepo.upsert(item)
   console.log(`seeded ${items.length} live photo tasks`)
 }

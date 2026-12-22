@@ -35,6 +35,7 @@ import { pollLivePhotoVideoTask, runPasteReplacement, pollReferenceReplacementSt
 import { livePhotoAutoFlowQueue, livePhotoVideoQueue, scheduleLivePhotoTimer, drainLivePhotoAutoFlowForTests, clearLivePhotoPendingTimers } from './autoFlowQueue'
 import { ExternalReferenceImagePreparationState } from './videoPrompts'
 import { submitLivePhotoVideoTask } from './stillTasks'
+import { queueFinishedVideoCheck } from './finishedVideoCheck'
 import { materializeItem, classifyLivePhotoQualityFailures, restoreCompletedMaterializedItem, canResumeLivePhotoAutoFlow, resolveLivePhotoFailureStage, isLivePhotoImageValidationFailure, shouldForceTerminalLivePhotoFailure, resolveLivePhotoRemoteRetryDelayMs, pickCloneShotMedia, clearMaterializedArtifactsForVideoRetry, clearMaterializedArtifactsForImageRetry, shouldUpgradeFailedItemToTerminal } from './retryMaterialize'
 export type { ExternalReferenceImagePreparationState } from './videoPrompts'
 export { prepareReferenceImageForExternalWorkflow, resolvePasteStillCount } from './videoPrompts'
@@ -899,7 +900,7 @@ function enqueueLivePhotoAutoFlow(
         queueSize: queue.size,
         queuePending: queue.pending,
       })
-      await runLivePhotoItemAutoFlow(safeItemId, motionTemplate)
+      queueFinishedVideoCheck(await runLivePhotoItemAutoFlow(safeItemId, motionTemplate))
     })
     .catch(async (error: any) => {
       if (error instanceof LivePhotoAutoFlowHandledError) {
@@ -1817,6 +1818,9 @@ export const livePhotoService = {
       replacementRegion: manualReplacementRegion || existing.replacementRegion,
       packagingStatus: 'processing',
       error: undefined,
+      // 重做的是新视频：上一条的检查结果和「不像原款」不能带过来
+      mixCheck: undefined,
+      mixExcluded: undefined,
       livePhotoImagePath: undefined,
       livePhotoVideoPath: undefined,
       previewVideoPath: undefined,

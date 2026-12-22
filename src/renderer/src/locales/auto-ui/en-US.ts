@@ -4042,6 +4042,8 @@ export const autoUiEnUS = {
   "k_real_photo_add": "Add photos",
   "k_real_photo_add_hint": "Up to 6, optional",
   "k_real_photo_remove": "Remove this photo",
+  "k_lp_video_check_bad": "Better not use: {p0}",
+  "k_lp_video_check_tail": "Only the first {p0}s is usable: {p1}",
   "k_shot_group_label": "Shots per scene",
   "k_shot_group_off": "Just this one",
   "k_shot_group_on": "A set of 4 shots",

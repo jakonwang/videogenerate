@@ -4042,6 +4042,8 @@ export const autoUiViVN = {
   "k_real_photo_add": "Thêm ảnh",
   "k_real_photo_add_hint": "Tối đa 6 ảnh, không bắt buộc",
   "k_real_photo_remove": "Xóa ảnh này",
+  "k_lp_video_check_bad": "Không nên dùng: {p0}",
+  "k_lp_video_check_tail": "Chỉ dùng được {p0} giây đầu: {p1}",
   "k_shot_group_label": "Số cảnh quay mỗi ảnh",
   "k_shot_group_off": "Chỉ ảnh này",
   "k_shot_group_on": "Một bộ 4 cảnh",

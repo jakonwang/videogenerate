@@ -1,4 +1,6 @@
 {
+  "k_lp_video_check_bad": "Sebaiknya jangan dipakai: {p0}",
+  "k_lp_video_check_tail": "Hanya {p0} detik pertama yang bisa dipakai: {p1}",
   "k_0009f81b767d": "Edit akun",
   "k_001646c3c0a0": "Konfigurasi video jadi saat ini yang dapat digunakan ulang telah diimpor.",
   "k_003e7f8e23fa": "Produk telah dibuat.",

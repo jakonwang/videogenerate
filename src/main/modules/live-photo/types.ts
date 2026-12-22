@@ -294,7 +294,7 @@ export type LivePhotoItem = {
   /** 「不像原款」：首饰在视频里变了款，不拿去混剪（批量混剪素材池两边同步） */
   mixExcluded?: boolean
   /** 软件自动和原图比对的结果（只比一次）；mixExcluded 写成 false 表示用户手动恢复过，不再自动停用 */
-  mixCheck?: { same: boolean; confidence: number; reason: string; checkedAt: number; /** 变款时，前面多少秒还是对的 */ goodUntilSec?: number }
+  mixCheck?: { same: boolean; confidence: number; reason: string; checkedAt: number; /** 变款时，前面多少秒还是对的 */ goodUntilSec?: number; /** 首饰没变，是画面坏了（重影、露脸、手变形） */ glitch?: true }
   /** 已经做好的尾帧，重试时直接复用 */
   videoLastFramePath?: string
   promptVersionId?: string

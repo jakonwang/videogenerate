@@ -29,12 +29,20 @@ const SHOTS: Record<JewelryKind, Record<Exclude<LivePhotoShotKey, 'main'>, strin
   },
 }
 
+/**
+ * 手拿着的首饰不能让它转：写「转几度」模型会转一大圈，把图里看不到的那一面编出来
+ * （2026-12-22 看了 18 条，5 条变成戒指、镶钻或多出链子）。只让整只手带着它轻轻晃一点，始终同一面朝镜头。
+ * 这版最差的 3 张图保住 2 张；再加「一直捏在指尖、不戴到手指上」并删掉通用提示词里的「转几度」，3 张都没保住，别再往文字上加。
+ */
+const heldStill = (what: string) =>
+  `the raised hand drifts very slightly, as any hand held up in the air does, and the ${what} moves with it as one piece. The fingers do not roll, turn, tilt or re-grip the ${what}: the same side faces the phone in every frame, exactly as in the photo, and its back and inner side never come into view`
+
 /** 每个镜头只做一个真实的小动作，写进视频提示词 */
 const MOTIONS: Record<JewelryKind, Record<LivePhotoShotKey, string>> = {
   ear: {
     main: 'her head turns a few degrees, slowly, once; no hand comes in',
     touch: 'the fingertips already at the ear lobe brush along its edge a tiny distance, once; they never cover or move the earring',
-    held: 'the fingers holding the earring roll it a few degrees, once, so its side comes into view; the hand stays where it is',
+    held: heldStill('earring'),
     angle: 'she tilts her head a little to the side, slowly, once; no hand comes in',
   },
   neck: {
@@ -46,7 +54,7 @@ const MOTIONS: Record<JewelryKind, Record<LivePhotoShotKey, string>> = {
   hand: {
     main: 'the hand turns a few degrees, slowly, once',
     touch: 'the fingertip already next to the jewelry strokes the skin a tiny distance, once; it never covers the jewelry',
-    held: 'the fingers holding the jewelry roll it a few degrees, once; the hand stays where it is',
+    held: heldStill('jewelry'),
     angle: 'the wrist turns a few degrees, slowly, once',
   },
 }

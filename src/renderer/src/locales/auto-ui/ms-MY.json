@@ -1,4 +1,6 @@
 {
+  "k_lp_video_check_bad": "Sebaiknya jangan guna: {p0}",
+  "k_lp_video_check_tail": "Hanya {p0} saat pertama boleh diguna: {p1}",
   "k_0009f81b767d": "Edit akaun",
   "k_001646c3c0a0": "Konfigurasi boleh guna semula video akhir semasa telah diimport.",
   "k_003e7f8e23fa": "Produk telah dicipta.",

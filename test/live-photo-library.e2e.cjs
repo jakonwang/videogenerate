@@ -78,6 +78,10 @@ async function main() {
     assert.match(await cardText('lp-failed', /没能识别参考图里商品的位置/), /没能识别参考图里商品的位置/)
     assert.match(await cardText('lp-failed', /重试/), /重试/)
     assert.match(await cardText('lp-decide', /用这张图生成视频/), /用这张图生成视频/)
+    // 自动检查发现的问题直接写在卡片上
+    assert.match(await cardText('lp-check-bad', /建议别用/), /建议别用：耳环变成了戒指/)
+    assert.match(await cardText('lp-check-tail', /只有前/), /只有前 3\.9 秒能用：两只耳朵重影/)
+    assert.doesNotMatch(await cardText('lp-done', /\S/), /建议别用|只有前/)
     await card('lp-done').locator('.lpc__play').waitFor({ state: 'visible' })
     for (const id of ['lp-locating', 'lp-waiting', 'lp-failed', 'lp-done']) {
       assert.doesNotMatch(await cardText(id, /\S/), /taskId|remote_pending|locate_failed|\[|gpt-/, `technical text on card ${id}`)
