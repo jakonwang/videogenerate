@@ -252,6 +252,7 @@
     "mine": "我的模板",
     "templateGone": "已删除的模板",
     "template": {
+      "worn": "真人佩戴",
       "burgundy": "酒红丝缎",
       "velvet": "深咖丝绒",
       "stone": "晨光石台",
@@ -259,6 +260,7 @@
       "sage": "墨绿静物"
     },
     "templateFor": {
+      "worn": "实拍感近景，深色底，首选；不放礼盒",
       "burgundy": "送礼、节日，颜色最抢眼",
       "velvet": "银色款、镶石款",
       "stone": "金色款、日常款",

@@ -160,9 +160,34 @@ export function brandTextPlace(box: BrandBox | undefined, zoom: boolean): 'top' 
   return (box.y + box.h - area.y) / area.size <= 0.855 ? 'bottom' : 'none'
 }
 
+/** 真人首图：角落里一个小品牌字，优先左上、右上，挑更暗更平整（背景，不是脸）又不碰商品的角；上面不干净（项链链子）才放下面，都碰到就不放 */
+async function cornerMark(base: Buffer, kit: BrandKit, box?: BrandBox): Promise<{ layers: Layer[]; svg: string }> {
+  const [width, height, edge] = [190, 44, 48]
+  const spots = await Promise.all([edge, MAIN - edge - height].flatMap((top) => [edge, MAIN - edge - width].map((left) => ({ left, top }))).map(async ({ left, top }) => {
+    const { channels } = await sharp(await sharp(base).extract({ left: left - 12, top: top - 12, width: width + 24, height: height + 24 }).png().toBuffer()).stats()
+    const hit = Boolean(box && box.y * MAIN < top + height + 12 && (box.y + box.h) * MAIN > top - 12 && box.x * MAIN < left + width + 12 && (box.x + box.w) * MAIN > left - 12)
+    return { left, top, hit, noise: channels.slice(0, 3).reduce((sum, channel) => sum + channel.stdev, 0) + (top > edge ? 60 : 0), luma: channels[0].mean * 0.299 + channels[1].mean * 0.587 + channels[2].mean * 0.114 }
+  }))
+  const spot = spots.filter((entry) => !entry.hit).sort((a, b) => a.noise + a.luma - b.noise - b.luma)[0]
+  if (!spot) return { layers: [], svg: '' }
+  const color = spot.luma < 165 ? '#fdf3e7' : INK
+  if (kit.wordmarkPath && existsSync(kit.wordmarkPath)) {
+    const mark = await tintedWordmark(kit.wordmarkPath, color, width, height)
+    return { layers: [{ input: mark.data, left: spot.left + (spot.left > MAIN / 2 ? width - mark.info.width : 0), top: spot.top }], svg: '' }
+  }
+  const right = spot.left > MAIN / 2
+  return { layers: [], svg: await text(kit.brandName, { x: right ? MAIN - edge : edge, y: spot.top + 32, size: 34, fill: color, align: right ? 'right' : 'left', tracking: 0.2, maxWidth: width }) }
+}
+
 /** 主图：底图 + 品牌字 + 一行款名。字用深色还是浅色看放字那一块的实际亮度 */
-export async function renderBrandMain(input: { basePath: string; output: string; kit: BrandKit; name: string; box?: BrandBox; zoom: boolean; narrow?: boolean; plain?: boolean }) {
+export async function renderBrandMain(input: { basePath: string; output: string; kit: BrandKit; name: string; box?: BrandBox; zoom: boolean; narrow?: boolean; plain?: boolean; corner?: boolean }) {
   const base = await cropped(input.basePath, MAIN, MAIN, input.zoom ? input.box : undefined)
+  if (input.corner) {
+    const crop = brandCrop(input.zoom ? input.box : undefined)
+    const box = input.box && { x: (input.box.x - crop.x) / crop.size, y: (input.box.y - crop.y) / crop.size, w: input.box.w / crop.size, h: input.box.h / crop.size }
+    const mark = await cornerMark(base, input.kit, box)
+    return await save(sharp(base), [...(mark.svg ? [{ input: svg(MAIN, MAIN, mark.svg), left: 0, top: 0 }] : []), ...mark.layers], input.output)
+  }
   const place = brandTextPlace(input.box, input.zoom)
   if (input.plain || place === 'none') return await save(sharp(base), [], input.output)
   const { channels } = await sharp(await sharp(base).extract({ left: 250, top: place === 'top' ? 50 : MAIN - 210, width: 700, height: 210 }).png().toBuffer()).stats()

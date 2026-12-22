@@ -27,11 +27,22 @@ export type BrandTemplate = {
   mood: string
   /** 自己做的模板：场景底图，出图时一起给 AI 参考 */
   scenePath?: string
+  /** 首图是真人佩戴近景，不是台面静物；品牌字只在角落放小字，不放礼盒 */
+  worn?: boolean
   createdAt: number
 }
 
 const builtin = (id: string, scene: string, mood: string): BrandTemplate => ({ id, builtin: true, scene, mood, createdAt: 0 })
 export const BUILTIN_BRAND_TEMPLATES: BrandTemplate[] = [
+  // 2026-12-22 按店里 166 个商品 60 天的点击率定的：前 28 名首图全是真人佩戴近景、深灰底，没有相框和大字
+  {
+    ...builtin(
+      'worn',
+      'dark and moody. The product rests on deep charcoal matte velvet with very soft broad folds, background falling into near-black shadow. One crisp narrow light from upper left makes the metal and stones flash, real contact shadows.',
+      'a plain blue-grey wall softly out of focus, soft diffused cool-neutral window light',
+    ),
+    worn: true,
+  },
   builtin(
     'burgundy',
     'saturated jewel-tone luxury. The product rests on rich deep plum-burgundy silk satin with a few large sculptural folds framing it and a smooth flat area under it. Crisp directional light, strong color contrast between the dark silk and the bright product, sparkling clear stones, real contact shadows.',
@@ -58,6 +69,7 @@ export const BUILTIN_BRAND_TEMPLATES: BrandTemplate[] = [
     'deep muted sage-green plain backdrop, warm directional light with faint leaf shadows',
   ),
 ]
+export const isWornTemplate = (id: string) => BUILTIN_BRAND_TEMPLATES.some((template) => template.id === id && template.worn)
 
 export type BrandKit = {
   brandName: string
@@ -105,8 +117,10 @@ export type BrandShotState = {
   box?: BrandBox
   /** 贴的真实商品（首图、细节图），不是 AI 画的 */
   real?: boolean
-  /** 佩戴 / 手持图比对没过自动重画了几次 */
+  /** 真人图比对没过自动重画了几次 */
   tries?: number
+  /** 自动重画时：上一张哪里不对，写进提示词 */
+  fix?: string
 }
 
 /** 佩戴 / 手持图比对没过，最多自动重画几次 */
@@ -249,8 +263,34 @@ const HOLD: Record<BrandCategory, string> = {
   other: 'held naturally in an adult woman\'s hands, shown at its true size',
 }
 
-export function buildBrandImagePrompt(input: { shot: BrandShot; template: BrandTemplate; category: BrandCategory; subject: string; sizeMm?: number; refCount: number; giftBox?: boolean }) {
+/** 真人首图：每类首饰一种拍法 */
+const WORN_COVER: Record<BrandCategory, string> = {
+  earring: 'Very tight side view against a plain blue-grey wall: the ear alone is about 45% of the frame height, only ear, jaw corner and upper neck are in the frame, cheek cropped at the edge, eye and mouth outside the frame, long dark silky hair tucked behind the ear, a white or dark collar at the bottom edge. She wears one earring on the lobe, and in the foreground beside it her thumb and index finger hold the matching second earring up to the camera, sharp and only slightly larger because it is closer. Exactly these two pieces are visible.',
+  necklace: 'Close-up of collarbones and lower neck, the frame cut just below the lips, black straight-neck top, dark hair falling over one shoulder, dim charcoal background with one soft beam of side light making the pendant glitter. The pendant sits in the centre, framing is tight so every stone is readable; two fingertips lightly lift the chain at one side.',
+  bracelet: 'Close-up of one slender wrist filling the frame, dark charcoal knit sleeve pushed back, dark blurred background, no face visible. The bracelet wraps the wrist with its decorated section facing the camera across the middle of the frame, large and sharp; the fingertips of the other hand gently hold its end.',
+  ring: 'Close-up of one slender hand wearing the ring on the ring finger, fingers relaxed and slightly curled over the edge of a black knit sleeve, very dark background, one soft beam of sunlight hitting the ring so its stones flash. The band goes straight around the finger; the ring is in the centre and framing is tight.',
+  other: 'The product is worn or held in one slender hand exactly the way it is meant to be used, in the centre and shot close, dark charcoal knit sleeve, dark blurred background.',
+}
+
+function buildWornCoverPrompt(input: { category: BrandCategory; subject: string; sizeMm?: number; refCount: number }) {
+  const { category } = input
+  return [
+    'Square photo that looks like a real candid close-up taken by a friend with a good phone camera, not a studio advertisement.',
+    `Reference image${input.refCount > 1 ? `s 1-${input.refCount} show` : ' 1 shows'} the product.`,
+    `Subject: ${input.subject || 'the product in the reference image'}.`,
+    `${KEEP} Keep the number of chain strands and layers. Ignore any person, hand and photo frame in the reference.`,
+    WORN_COVER[category],
+    'The model is an original anonymous young adult Asian woman in her early twenties, eyes never visible, fair luminous clean skin with real texture and a faint natural blush, not plastic; a few soft wispy hair strands. Hands are anatomically correct, slender, with long almond nails in glossy milky pink.',
+    'Soft diffused cool-neutral light, slightly shallow depth of field, moody muted tones, strong contrast between the bright jewelry and the dark surroundings. The jewelry is the sharpest and brightest thing in the photo, with small crisp sparkles on the stones.',
+    productSizeRule({ kind: category, place: category === 'other' ? 'hand' : 'worn', mm: input.sizeMm, text: input.subject }),
+    'The top left corner is calm and dark. No frame, no border, no collage.',
+  ].filter(Boolean).join('\n')
+}
+
+export function buildBrandImagePrompt(input: { shot: BrandShot; template: BrandTemplate; category: BrandCategory; subject: string; sizeMm?: number; refCount: number; giftBox?: boolean; fix?: string }): string {
   const { shot, template, category } = input
+  if (input.fix) return `${buildBrandImagePrompt({ ...input, fix: undefined })}\nA previous attempt was rejected for this mistake, do not repeat it: ${input.fix}`
+  if (shot === 'cover' && template.worn) return buildWornCoverPrompt(input)
   const gift = Boolean(input.giftBox && shot === 'cover')
   // 图片顺序：商品参考图 → 场景底图 → 礼盒
   const refs = [`Reference image${input.refCount > 1 ? `s 1-${input.refCount} show` : ' 1 shows'} the product.`]
@@ -335,7 +375,7 @@ export function buildBrandCheckPrompt(keys: string[], size?: { category: BrandCa
     refs === 1 ? 'Image 1 is the real product.' : `Images 1-${refs} are photos of the same real product from different angles; together they show every part of it.`,
     'The following images are new photos that must show the SAME product:',
     ...keys.map((key, index) => `Image ${index + refs + 1}: "${key}"`),
-    `For each new photo compare motif shapes, petal/leaf/stone counts, order of parts, chains, dangles, metal color and proportions with ${refs === 1 ? 'image 1' : 'the real product photos'}. A part counts as correct if it appears in ANY of the real product photos. Ignore background, light, camera angle and parts hidden from view. Also flag broken hands, a broken or unclosed chain, a ring whose band does not go straight across and around the finger, extra products, or any visible text.`,
+    `For each new photo compare motif shapes, petal/leaf/stone counts, order of parts, chains, number of chain strands, dangles, metal color and proportions with ${refs === 1 ? 'image 1' : 'the real product photos'}. A part counts as correct if it appears in ANY of the real product photos. Ignore background, light, camera angle and parts hidden from view. Also flag broken hands, a broken or unclosed chain, a ring whose band does not go straight across and around the finger, extra products, or any visible text.${size?.category === 'earring' ? ' Earrings are sold as a pair: one worn and one held in the fingers is correct.' : ''}`,
     rule ? `Where an ear, neck, wrist or hand is visible, also check the size. ${rule} Set "same" to false with the note "商品画得太大" only if it is drawn more than 1.6 times that size.` : '',
     'Reply with one JSON object only, keyed by the quoted names:',
     '{"<name>":{"same":true|false,"note":"if false: the problem in Simplified Chinese, under 25 characters, else empty","box":[ymin,xmin,ymax,xmax]}}',

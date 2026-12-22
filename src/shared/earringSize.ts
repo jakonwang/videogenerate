@@ -12,7 +12,7 @@ export const earringTooBig = (drawnMm: number, targetMm: number) => drawnMm > ta
 
 export const EARRING_MEASURE_PROMPT = [
   'Measure this photo. Give points as [y, x] on a 0-1000 scale of the image height and width. Mark points exactly on the visible edges.',
-  '"earring": the two ends of ONE earring along its longest direction, from the very top of the hoop, stud or hook to the lowest tip of the drop, as [[y,x],[y,x]]. If several are visible choose the one seen most completely.',
+  '"earring": the two ends of ONE earring along its longest direction, from the very top of the hoop, stud or hook to the lowest tip of the drop, as [[y,x],[y,x]]. If one is worn in a visible ear, always measure that one, never one held closer to the camera; otherwise choose the one seen most completely.',
   '"ear": the top and the bottom edge of the human ear wearing it (top of the helix, bottom of the lobe), or null if the whole ear is not visible.',
   '"fingers": for EACH of the index, middle and ring finger that is visible (give all three when three are visible; not the thumb or little finger), the two opposite edges straight across the finger, perpendicular to the direction it points, at its middle segment, as [[[y,x],[y,x]],...]. Empty if no finger is visible.',
   'Reply with one JSON object only: {"earring":[[y,x],[y,x]]|null,"ear":[[y,x],[y,x]]|null,"fingers":[[[y,x],[y,x]]]}',

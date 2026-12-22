@@ -252,6 +252,7 @@
     "mine": "Mẫu của tôi",
     "templateGone": "Mẫu đã xóa",
     "template": {
+      "worn": "Đeo thật",
       "burgundy": "Lụa đỏ rượu",
       "velvet": "Nhung nâu đậm",
       "stone": "Đá nắng sớm",
@@ -259,6 +260,7 @@
       "sage": "Xanh rêu tĩnh lặng"
     },
     "templateFor": {
+      "worn": "Cận cảnh nền tối, nên chọn trước; không kèm hộp quà",
       "burgundy": "Quà tặng, lễ tết, màu nổi nhất",
       "velvet": "Mẫu ánh bạc, đính đá",
       "stone": "Mẫu ánh vàng, đeo hằng ngày",

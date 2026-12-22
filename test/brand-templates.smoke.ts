@@ -6,7 +6,7 @@ import path from 'node:path'
 import sharp from 'sharp'
 import { configureAppPathRuntime } from '../src/main/lib/paths'
 import { brandTextPlace } from '../src/main/modules/brand-templates/render'
-import { BUILTIN_BRAND_TEMPLATES, brandCrop, brandImagesPerProduct, buildBrandImagePrompt, buildBrandShots, mergeLiveDescription, mergeLiveImages, normalizeBrandCopy, parseBrandAnalysis, parseBrandCheck, parsePolicy } from '../src/shared/brandTemplates'
+import { BUILTIN_BRAND_TEMPLATES, brandCrop, brandImagesPerProduct, buildBrandImagePrompt, buildBrandShots, isWornTemplate, mergeLiveDescription, mergeLiveImages, normalizeBrandCopy, parseBrandAnalysis, parseBrandCheck, parsePolicy } from '../src/shared/brandTemplates'
 
 // 品牌字不能压住商品：伸到顶部放底部，上下都满就不放
 assert.equal(brandTextPlace(undefined, true), 'top')
@@ -28,7 +28,15 @@ async function main() {
   assert.equal(brandImagesPerProduct(2, ['cover', 'wear', 'macro']), 4)
   assert.equal(brandImagesPerProduct(0, ['cover']), 0)
 
-  const template = BUILTIN_BRAND_TEMPLATES[0]
+  // 真人首图：有自己的拍法，不带礼盒；重画时带上上一张的问题
+  const wornTemplate = BUILTIN_BRAND_TEMPLATES[0]
+  assert.ok(wornTemplate.worn && isWornTemplate(wornTemplate.id) && !isWornTemplate('burgundy'))
+  const wornCover = buildBrandImagePrompt({ shot: 'cover', template: wornTemplate, category: 'earring', subject: 's', refCount: 2, giftBox: true, fix: '少一条链' })
+  assert.ok(/second earring/.test(wornCover) && !/gift box/.test(wornCover) && wornCover.endsWith('少一条链'))
+  assert.ok(!/brand name/.test(wornCover), 'no space reserved for a big brand name')
+  assert.ok(/worn on the slim wrist/.test(buildBrandImagePrompt({ shot: 'wear', template: wornTemplate, category: 'bracelet', subject: 's', refCount: 1 })), 'other shots stay as they were')
+
+  const template = BUILTIN_BRAND_TEMPLATES.find((entry) => entry.id === 'burgundy')!
   const cover = buildBrandImagePrompt({ shot: 'cover', template, category: 'necklace', subject: 's', refCount: 2 })
   assert.ok(cover.includes('bottom right corner is calm') && !cover.includes('gift box shown') && !cover.includes('brand gift box'), 'no gift box unless asked')
   const gift = buildBrandImagePrompt({ shot: 'cover', template: { ...template, scenePath: 'x.png' }, category: 'necklace', subject: 's', refCount: 2, giftBox: true })
@@ -169,6 +177,29 @@ async function main() {
     await service.remove([one.id])
     assert.equal((await service.state()).items.length, 1)
     assert.ok(!existsSync(path.dirname(path.dirname(swapped.outputs[0].path))), 'files removed with the product')
+
+    // 真人首图：不走抠图贴图；比对没过自动重画，重画带上原因
+    let bad = 1
+    const wornPrompts: string[] = []
+    setBrandTemplatesTestDependencies({
+      credentials: async () => ({}),
+      canPaste: async () => { throw new Error('真人首图不该抠图') },
+      chat: async ({ prompt }) => ({ content: /Image 1 is the real product/.test(prompt) ? JSON.stringify({ 'cover:worn': bad-- > 0 ? { same: false, note: '链子少一层' } : { same: true, box: [400, 300, 700, 700] } }) : JSON.stringify(ANALYSIS) }),
+      image: async ({ prompt, outputPath }) => {
+        wornPrompts.push(prompt)
+        await mkdir(path.dirname(outputPath), { recursive: true })
+        await sharp({ create: { width: 1024, height: 1024, channels: 3, background: '#333333' } }).png().toFile(outputPath)
+      },
+    })
+    const [wornItem] = await service.create({ items: [{ imagePaths: [photo], name: '真人' }], templateIds: ['worn'], shots: ['cover'] })
+    await service.idle()
+    const wornDone = (await service.state()).items.find((item) => item.id === wornItem.id)!
+    assert.deepEqual([wornDone.shots['cover:worn'].check, wornDone.shots['cover:worn'].tries, wornPrompts.length], ['ok', 1, 2])
+    assert.ok(wornPrompts[1].endsWith('链子少一层'))
+    const region = async (left: number, top: number, width: number, height: number) => (await sharp(await sharp(wornDone.outputs[0].path).extract({ left, top, width, height }).png().toBuffer()).stats()).channels[1].max
+    assert.ok((await region(48, 48, 190, 44)) > 200, 'small brand mark in the corner')
+    assert.ok((await region(300, 0, 600, 400)) < 80, 'no big brand name on the cover')
+    await service.remove([wornItem.id])
 
     // ---- 在售商品：读 → 出图 → 备份 → 提交 → 审核 → 恢复
     type Shelf = { name: string; images: ReturnType<typeof pic>[]; description: string; price: string; status: number; audit: number }

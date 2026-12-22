@@ -252,6 +252,7 @@
     "mine": "My template",
     "templateGone": "Deleted template",
     "template": {
+      "worn": "Worn close-up",
       "burgundy": "Burgundy satin",
       "velvet": "Mocha velvet",
       "stone": "Morning stone",
@@ -259,6 +260,7 @@
       "sage": "Sage still life"
     },
     "templateFor": {
+      "worn": "Candid look on dark tones, first choice; no gift box",
       "burgundy": "Gifts and holidays, strongest color",
       "velvet": "Silver and stone pieces",
       "stone": "Gold and everyday pieces",

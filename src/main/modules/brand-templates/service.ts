@@ -29,6 +29,7 @@ import {
   buildBrandShots,
   buildPolicyPrompt,
   emptyBrandKit,
+  isWornTemplate,
   mergeLiveDescription,
   mergeLiveImages,
   normalizeBrandCopy,
@@ -190,10 +191,11 @@ async function shoot(itemId: string, key: string) {
     const refs = item.refs.filter((path) => existsSync(path)).slice(0, BRAND_MAX_REFS)
     if (!refs.length) throw new Error('商品参考图不见了，请重新添加商品')
     const scenePath = template.scenePath && existsSync(template.scenePath) ? template.scenePath : undefined
-    const giftBox = item.giftBox && state.shot === 'cover' && db.kit.giftBoxPath && existsSync(db.kit.giftBoxPath) ? db.kit.giftBoxPath : ''
+    const wornCover = state.shot === 'cover' && Boolean(template.worn)
+    const giftBox = item.giftBox && state.shot === 'cover' && !wornCover && db.kit.giftBoxPath && existsSync(db.kit.giftBoxPath) ? db.kit.giftBoxPath : ''
     const output = join(itemDir(item.id), 'base', `${key.replace(/[^\w-]+/g, '-')}-${randomUUID().slice(0, 8)}.png`)
     // 首图、细节图贴真实商品（AI 整个重画会把链子画断、钻数画错）；贴不了再让 AI 画
-    if ((state.shot === 'cover' && !giftBox) || state.shot === 'macro') {
+    if ((state.shot === 'cover' && !giftBox && !wornCover) || state.shot === 'macro') {
       const real = await shootReal(item, state.shot, template, output).catch((error) => {
         console.warn('[brand-templates] real product paste failed, drawing instead', messageOf(error, ''))
         return null
@@ -207,14 +209,14 @@ async function shoot(itemId: string, key: string) {
     }
     const result = (await deps.image({
       credentials: await deps.credentials(),
-      prompt: buildBrandImagePrompt({ shot: state.shot, template: { ...template, scenePath }, category: item.category, subject: item.subject, sizeMm: item.sizeMm, refCount: refs.length, giftBox: Boolean(giftBox) }),
+      prompt: buildBrandImagePrompt({ shot: state.shot, template: { ...template, scenePath }, category: item.category, subject: item.subject, sizeMm: item.sizeMm, refCount: refs.length, giftBox: Boolean(giftBox), fix: state.fix }),
       imagePaths: [...refs, ...(scenePath ? [scenePath] : []), ...(giftBox ? [giftBox] : [])],
       aspectRatio: '1:1',
       outputPath: output,
       uploadKeyPrefix: 'grsai-input/brand-templates',
     })) as { model?: string; own?: boolean } | undefined
     // 看得到耳朵或手才量得出大小
-    if (item.category === 'earring' && (state.shot === 'wear' || state.shot === 'hold')) {
+    if (item.category === 'earring' && (state.shot === 'wear' || state.shot === 'hold' || wornCover)) {
       await deps.size({ credentials: await deps.credentials(), imagePath: output, productImagePath: refs[0], targetMm: realSizeMm({ kind: 'earring', mm: item.sizeMm, text: item.subject }) })
     }
     await patchItem(item.id, (entry) => {
@@ -340,9 +342,11 @@ async function composeNow(itemId: string) {
   try {
     for (const [key, state] of done) {
       // 礼盒在角落里，放大会把它裁掉
-      const zoom = state.shot === 'cover' ? !(item.giftBox && kit.giftBoxPath) : state.shot === 'wear'
+      const corner = state.shot === 'cover' && isWornTemplate(state.templateId)
+      // 真人首图模型总拍得太远：耳环、项链按商品位置裁近，手机小图里才看得清
+      const zoom = corner ? item.category === 'earring' || item.category === 'necklace' : state.shot === 'cover' ? !(item.giftBox && kit.giftBoxPath) : state.shot === 'wear'
       // 项链细节图：链子和链上的小坠子总会穿过顶部，放字会压到商品，所以不放
-      outputs.push({ key, kind: 'main', path: await renderBrandMain({ basePath: state.path!, output: file(key), kit, name: copy.name, box: state.box, zoom, narrow: item.category === 'necklace', plain: item.category === 'necklace' && state.shot === 'macro' }) })
+      outputs.push({ key, kind: 'main', path: await renderBrandMain({ basePath: state.path!, output: file(key), kit, name: copy.name, box: state.box, zoom, corner, narrow: item.category === 'necklace', plain: item.category === 'necklace' && state.shot === 'macro' }) })
     }
     const cover = of('cover') || done[0][1]
     const mood = of('wear') || cover
@@ -399,15 +403,15 @@ async function runItem(id: string) {
   item = await readItem(id)
   if (!item) return
   await check(item)
-  // 佩戴 / 手持只能 AI 画：比对没过就自动重画，最多 BRAND_AUTO_RETRY 次；重画失败留着上一张
+  // 佩戴 / 手持 / 真人首图只能 AI 画：比对没过就自动重画，最多 BRAND_AUTO_RETRY 次；重画失败留着上一张
   for (let round = 0; round < BRAND_AUTO_RETRY; round += 1) {
     item = await readItem(id)
     if (!item) return
-    const redo = Object.entries(item.shots).filter(([, state]) => (state.shot === 'wear' || state.shot === 'hold') && state.status === 'done' && state.check === 'warn' && (state.tries || 0) < BRAND_AUTO_RETRY)
+    const redo = Object.entries(item.shots).filter(([, state]) => (state.shot === 'wear' || state.shot === 'hold' || (state.shot === 'cover' && isWornTemplate(state.templateId))) && state.status === 'done' && state.check === 'warn' && (state.tries || 0) < BRAND_AUTO_RETRY)
     if (!redo.length) break
     await Promise.all(redo.map(async ([key, before]) => {
       await patchItem(id, (entry) => {
-        if (entry.shots[key]?.path === before.path) entry.shots[key] = { shot: before.shot, templateId: before.templateId, status: 'pending', tries: (before.tries || 0) + 1 }
+        if (entry.shots[key]?.path === before.path) entry.shots[key] = { shot: before.shot, templateId: before.templateId, status: 'pending', tries: (before.tries || 0) + 1, ...(before.note ? { fix: before.note } : {}) }
       })
       await shoot(id, key)
       await patchItem(id, (entry) => {

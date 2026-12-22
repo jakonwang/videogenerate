@@ -17,7 +17,7 @@ assert.doesNotMatch(productSizeRule({ kind: 'ring', place: 'alone' }), /RING FIT
 assert.match(productSizeRule({ kind: 'ring', place: 'hand', mm: 12 }), /about 12 mm across/)
 assert.equal(productSizeRule({ kind: 'other', place: 'any' }), '')
 
-const template = BUILTIN_BRAND_TEMPLATES[0]
+const template = BUILTIN_BRAND_TEMPLATES.find((entry) => entry.id === 'burgundy')!
 const prompt = (shot: 'cover' | 'wear' | 'hold') => buildBrandImagePrompt({ shot, template, category: 'earring', subject: 'hoop with a suspended cross', sizeMm: 38, refCount: 1 })
 assert.match(prompt('wear'), /38 mm.*61% of the ear height/)
 assert.match(prompt('hold'), /2\.4 finger widths/)
