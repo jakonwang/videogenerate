@@ -1,4 +1,6 @@
 import { shotMotionLine } from './shotGroup'
+import { buildHitVideoPrompt, type HitShotKey } from '../../../shared/hitVideo'
+import type { LivePhotoShotKey } from '../../../shared/livePhotoShots'
 import type { LivePhotoRequestPreview, LivePhotoItem, LivePhotoProductSnapshot, LivePhotoMotionTemplate, LivePhotoSceneInteraction, LivePhotoPromptVersion } from './types'
 import type { ModelCredentials, AiProviderName, ShotSpec } from '../clone/types'
 import { hasStrictImageEditProviderCredential } from '../clone/gptImage'
@@ -113,6 +115,9 @@ export function buildLivePhotoVideoPrompts(input: {
   item: LivePhotoItem
 }) {
   if (input.item.styleReference) return buildStyleReferenceLivePhotoVideoPrompts({ item: input.item, styleReference: input.item.styleReference })
+  if (input.item.replaceMode === 'hit' && input.item.shotGroup) {
+    return { positivePrompt: buildHitVideoPrompt(input.item.shotGroup.key as HitShotKey, input.item.hitShot?.facts), negativePrompt: MOVING_LIVE_PHOTO_NEGATIVE_PROMPT, moving: true }
+  }
   const normalizedAnalysis = normalizeLivePhotoProductAnalysis(input.item.productSnapshot?.productAnalysis)
   const categorySpecificRules = input.item.productSnapshot
     ? buildLivePhotoCategorySpecificPromptRules(input.item.productSnapshot, 'video')
@@ -145,7 +150,7 @@ export function buildLivePhotoVideoPrompts(input: {
   const template = livePhotoPromptVersionService.getActive('video').prompt
   const filled = fillLivePhotoVideoPrompt(template, productRules)
   // 一组镜头：每个镜头只做自己那一个小动作
-  const motion = input.item.shotGroup ? shotMotionLine(input.item.productSnapshot?.type, input.item.shotGroup.key) : ''
+  const motion = input.item.shotGroup ? shotMotionLine(input.item.productSnapshot?.type, input.item.shotGroup.key as LivePhotoShotKey) : ''
   const positivePrompt = motion ? `${filled}\n\n${motion}` : filled
   if (motion || !isStillLivePhotoVideoPrompt(template)) return { positivePrompt, negativePrompt: MOVING_LIVE_PHOTO_NEGATIVE_PROMPT, moving: true }
   const negativePrompt = [

@@ -21,7 +21,7 @@ export async function describeMaking(clipIds: string[], formulaId: string): Prom
     const model = item.videoModelId || item.videoPromptSent?.model || item.videoTaskModel
     if (model) videoModels.add(model)
     const shot = item.shotGroup?.key
-    moves.add(shot && shot !== 'main' ? shot : item.styleReference ? 'template' : 'gentle')
+    moves.add(shot === 'box' ? 'held' : shot === 'puton' ? 'touch' : shot && shot !== 'main' ? shot : item.styleReference ? 'template' : 'gentle')
   }
   const oneTake = formulaId === 'builtin:one_take' || clipIds.length === 1
   return {

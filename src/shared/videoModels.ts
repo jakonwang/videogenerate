@@ -90,6 +90,8 @@ export const VIDEO_MODEL_CATALOG: VideoModelSpec[] = [
   spec({ platform: 'xibapi', model: 'veo_3_1-fast-fl', label: 'Veo 3.1 Fast', family: 'Veo', format: 'xib-videos', lastFrame: true, durations: [8], defaultDuration: 8, aspectRatios: ['9:16', '16:9'], resolutions: ['720p'], defaultResolution: '720p', xib: { size: true } }),
   spec({ platform: 'xibapi', model: 'veo_3_1-lite-fl', label: 'Veo 3.1 Lite', family: 'Veo', format: 'xib-videos', lastFrame: true, durations: [8], defaultDuration: 8, aspectRatios: ['9:16', '16:9'], resolutions: ['720p'], defaultResolution: '720p', xib: { size: true } }),
   spec({ platform: 'xibapi', model: 'veo_3_1-lite-hd-fl', label: 'Veo 3.1 Lite 1080p', family: 'Veo', format: 'xib-videos', lastFrame: true, durations: [8], defaultDuration: 8, aspectRatios: ['9:16', '16:9'], resolutions: ['1080p'], defaultResolution: '1080p', xib: { size: true } }),
+  // 不带时长后缀的 omni_flash 可以选 3–15 秒，爆款复刻一镜到底要用（2026-12-22 实测 6 / 8 / 12 秒都正常）
+  spec({ platform: 'xibapi', model: 'omni_flash', label: 'Omni Flash 3–15 秒', family: 'Omni', format: 'xib-videos', lastFrame: true, durations: range(3, 15), defaultDuration: 6, aspectRatios: ['9:16', '16:9'], resolutions: ['720p'], defaultResolution: '720p', xib: { seconds: true, firstLastFlag: true } }),
   spec({ platform: 'xibapi', model: 'omni_flash-10s-fl', label: 'Omni 1.1 10 秒', family: 'Omni', format: 'xib-videos', lastFrame: true, durations: [10], defaultDuration: 10, aspectRatios: ['9:16', '16:9'], resolutions: ['720p'], defaultResolution: '720p', xib: { size: true } }),
   spec({ platform: 'xibapi', model: 'omni_1_2_flash-10s-fl', label: 'Omni 1.2 10 秒', family: 'Omni', format: 'xib-videos', lastFrame: true, durations: [10], defaultDuration: 10, aspectRatios: ['9:16', '16:9'], resolutions: ['720p'], defaultResolution: '720p', xib: { size: true } }),
   spec({ platform: 'xibapi', model: 'seedance-2.0', label: 'Seedance 2.0', family: 'Seedance', format: 'xib-videos', lastFrame: true, durations: range(4, 15), defaultDuration: 5, aspectRatios: RATIOS_6, resolutions: ['480p'], defaultResolution: '480p', xib: { seconds: true, firstLastFlag: true }, note: '小扳手只支持 480p；2026-11-26 实测时平台提示该模型维护中' }),
@@ -125,6 +127,7 @@ const VIDEO_MODEL_SERIES: Record<string, [series: string, variant: string]> = {
   'gaorui:omni_flash_10s': ['Omni Flash', '10 秒'],
   'gaorui:omni_flash-1.2': ['Omni Flash', '1.2'],
   'xibapi:omni_flash-10s-fl': ['Omni Flash', '1.1'],
+  'xibapi:omni_flash': ['Omni Flash', '3–15 秒'],
   'xibapi:omni_1_2_flash-10s-fl': ['Omni Flash', '1.2'],
   'gaorui:grok-imagine-video-1.5': ['Grok Imagine', '1.5'],
   'gaorui:wan3.0': ['Wan 3.0', '标准'],

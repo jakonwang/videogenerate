@@ -60,7 +60,7 @@ const menuOpen = ref(false)
 const p = computed(() => livePhotoProgress(props.item))
 const title = computed(() => props.item.sourceShotLabel || props.item.productSnapshot?.name || props.item.id)
 const sub = computed(() => {
-  const kind = t(`lpTask.detail.kind.${props.item.sourceType}`)
+  const kind = props.item.replaceMode === 'hit' ? ut('k_hit_method_hit') : t(`lpTask.detail.kind.${props.item.sourceType}`)
   const name = props.item.sourceType === 'clone_shot' ? props.item.sourceProjectTitle : props.item.productSnapshot?.name
   return name && name !== title.value ? `${kind} · ${name}` : kind
 })
@@ -73,7 +73,7 @@ const tone = computed(() => {
   return ''
 })
 const pasteSteps = computed(() => (props.item.packagingStatus === 'completed' ? null : pasteReplaceSteps(props.item)))
-const stateText = computed(() => (props.item.awaitingStillPick ? ut('k_506de8d2ad88') : props.item.awaitingPlacement ? ut('k_f56725dc37b8') : text.stateLabel(p.value)))
+const stateText = computed(() => (props.item.heldForNextBatch ? ut('k_held_state') : props.item.waitingShot ? ut('k_hit_waiting_state') : props.item.awaitingStillPick ? ut('k_506de8d2ad88') : props.item.awaitingPlacement ? ut('k_f56725dc37b8') : text.stateLabel(p.value)))
 /** 软件看过，发现视频有明显问题（拿不准的不提醒；用户点「恢复」后也不再提醒） */
 const checkProblem = computed(() => {
   const check = props.item.mixCheck
@@ -84,6 +84,7 @@ const checkProblem = computed(() => {
 })
 const line = computed(() => {
   const progress = p.value
+  if (props.item.waitingShot) return ut('k_hit_waiting_line')
   if (props.item.awaitingStillPick) return ut('k_74bfabe29694', [props.item.stillCandidates?.length || 0])
   if (props.item.awaitingPlacement) return ut('k_91c981054433')
   if (progress.failure) {
@@ -95,6 +96,7 @@ const line = computed(() => {
     return [text.shortLabel(progress), waited].filter(Boolean).join(' · ')
   }
   if (checkProblem.value) return checkProblem.value
+  if (progress.state === 'done' && props.item.hitCut) return ut('k_hit_cut_done')
   if (progress.state === 'done') return props.time
   return text.stateLabel(progress)
 })
@@ -117,6 +119,7 @@ const primary = computed<Array<{ action: LivePhotoCardAction; label: string; ico
       { action: 'reveal', label: t('lpTask.action.reveal'), icon: FolderOpen },
     ]
   }
+  if (props.item.waitingShot) return []
   if (progress.next === 'region' && props.caps.canRegion) return [{ action: 'region', label: t('lpTask.action.region'), icon: ScanLine, strong: true }]
   if (progress.state === 'paused') return [{ action: 'resume', label: t('lpTask.action.resume'), icon: Play, strong: true }]
   if (progress.state === 'failed') return [{ action: 'retry', label: t('lpTask.action.retry'), icon: RefreshCcw, strong: true }]

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ut } from '@/lib/uiText'
 import { LIVE_PHOTO_SHOT_KEYS, resolveShotGroupKind } from '../../../../shared/livePhotoShots'
+import { estimateLivePhotoImages, livePhotoBatchEnd, LIVE_PHOTO_BATCH_SIZE, LIVE_PHOTO_IMAGE_CONFIRM } from '../../../../shared/livePhotoBatch'
 import { askConfirm, notify } from '@/lib/askUser'
 import SubtitleStudioDialog, { type SubtitleDialogSubmit } from '@/ui/components/subtitle/SubtitleStudioDialog.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
@@ -17,6 +18,7 @@ import RuntimeLogDialog from '../components/RuntimeLogDialog.vue'
 import LivePhotoTaskCard, { type LivePhotoCardAction, type LivePhotoCardCaps } from './live-photo/LivePhotoTaskCard.vue'
 import LivePhotoTaskDetail from './live-photo/LivePhotoTaskDetail.vue'
 import ProductPlacementDialog from './live-photo/ProductPlacementDialog.vue'
+import HitVideoForm from './live-photo/HitVideoForm.vue'
 import StillPickDialog from './live-photo/StillPickDialog.vue'
 import RegenerateVideoDialog, { type RegenerateVideoChoice } from './live-photo/RegenerateVideoDialog.vue'
 import ChPager from './creator-hub/ChPager.vue'
@@ -264,7 +266,7 @@ const libraryPageBase = ref(LIBRARY_PAGE_SIZES[0]!)
 const libraryGrid = ref<HTMLElement | null>(null)
 const libraryTotal = ref(0)
 const libraryTotalPages = ref(1)
-const libraryStats = ref({ total: 0, running: 0, failed: 0, paused: 0 })
+const libraryStats = ref({ total: 0, running: 0, failed: 0, paused: 0, held: 0 })
 const libraryViewMode = ref<'grid' | 'list'>('grid')
 const { pageSize: libraryPageSize, sizes: libraryPageSizes } = useFullRowPaging({ grid: libraryGrid, page: libraryPage, base: libraryPageBase, choices: LIBRARY_PAGE_SIZES, active: () => libraryViewMode.value === 'grid' })
 const products = ref<Product[]>([])
@@ -322,6 +324,15 @@ function setPlacementMode(value: 'auto' | 'confirm') {
 }
 /** 商品换图：true = 换成所选商品（默认）；false = 不换图，参考图直接生成视频（和 Muse 一样，记在本机） */
 const swapProduct = ref<boolean>(readSwapProduct())
+/** 爆款拍法：不用参考图，选好商品直接出一条剪好的成片 */
+const hitMode = ref(false)
+function onHitCreated(created: unknown[], count: number) {
+  mergeLivePhotoItems(created as LivePhotoItem[])
+  notice.value = ut('k_hit_created', [count])
+  errorText.value = ''
+  activeTab.value = 'library'
+  void refreshLibraryItems()
+}
 function setSwapProduct(value: boolean) {
   swapProduct.value = value
   try {
@@ -376,7 +387,7 @@ const livePhotoSettings = ref<LivePhotoSettings>({
   qualityPassThreshold: 0.88,
   qualityRetryFloor: 0.65,
   retryLimit: 2,
-  pasteStillCount: 3,
+  pasteStillCount: 1,
   updatedAt: 0,
 })
 
@@ -402,6 +413,37 @@ const shotGroupAvailable = computed(() => !styleReference.value && swapProduct.v
 const shotGroupOn = ref(false)
 const shotGroupActive = computed(() => shotGroupAvailable.value && shotGroupOn.value)
 const newTaskCount = computed(() => referenceImagePaths.value.length * (shotGroupActive.value ? LIVE_PHOTO_SHOT_KEYS.length : 1))
+/** 这次提交要做几条、预计出几张图（按钮旁边写着，太多就再问一次） */
+const planTaskCount = computed(() => (styleReference.value ? styleProductIds.value.length : newTaskCount.value))
+const planShotsPerGroup = computed(() => (!styleReference.value && shotGroupActive.value ? LIVE_PHOTO_SHOT_KEYS.length : 1))
+function planImages(tasks: number) {
+  return estimateLivePhotoImages({
+    tasks,
+    stillCount: Number(livePhotoSettings.value.pasteStillCount) || 1,
+    swapProduct: Boolean(styleReference.value) || swapProduct.value,
+    shotsPerGroup: planShotsPerGroup.value,
+  })
+}
+const planImageCount = computed(() => planImages(planTaskCount.value))
+/** 先做几条：同款批量不分批；一组镜头不拆开 */
+const planFirstBatch = computed(() => {
+  if (styleReference.value) return planTaskCount.value
+  const shots = planShotsPerGroup.value
+  return livePhotoBatchEnd(Array.from({ length: planTaskCount.value }, (_, index) => index), (index) => (shots > 1 ? String(Math.floor(index / shots)) : undefined))
+})
+const planText = computed(() => {
+  if (!planTaskCount.value) return ''
+  const total = ut('k_plan_images', [planImageCount.value])
+  return planFirstBatch.value < planTaskCount.value ? `${total}${ut('k_plan_batch', [planFirstBatch.value])}` : total
+})
+async function confirmPlan() {
+  if (planImageCount.value <= LIVE_PHOTO_IMAGE_CONFIRM) return true
+  const rest = planTaskCount.value - planFirstBatch.value
+  const text = rest > 0
+    ? ut('k_plan_confirm_batch', [planTaskCount.value, planImageCount.value, planFirstBatch.value, planImages(planFirstBatch.value), rest])
+    : ut('k_plan_confirm', [planTaskCount.value, planImageCount.value])
+  return askConfirm(text, { title: ut('k_plan_confirm_title'), ok: rest > 0 ? ut('k_plan_confirm_ok', [planFirstBatch.value]) : ut('k_plan_confirm_ok_all') })
+}
 const selectedProductPoseRedrawn = computed(() => isPoseRedrawnProductType(selectedProduct.value?.type))
 const cutoutCandidates = computed(() => {
   const product = selectedProduct.value
@@ -481,7 +523,8 @@ const failedLibraryItems = computed(() =>
       item.autoFlowStatus?.status === 'failed_terminal',
   ),
 )
-const pausedLibraryItems = computed(() => items.value.filter((item) => Boolean(item.autoFlowStatus?.paused)))
+// 等下一批的、等挑图的有自己的按钮，不算在「恢复已暂停」里
+const pausedLibraryItems = computed(() => items.value.filter((item) => Boolean(item.autoFlowStatus?.paused) && !item.heldForNextBatch && !item.awaitingStillPick && !item.waitingShot))
 const retryableFailedLibraryItems = computed(() =>
   failedLibraryItems.value.filter(
     (item) => item.autoFlowStatus?.status === 'failed_retryable' || item.autoFlowStatus?.status === 'failed_terminal',
@@ -790,7 +833,7 @@ function cardCaps(item: LivePhotoItem): LivePhotoCardCaps {
     // 耳环、戒指不看摆放（按原商品姿态重画）：只有升级前就在等确认的旧任务还给入口，确认一下就能接着跑
     canPlacement: item.replaceMode === 'paste' && item.sourceType === 'reference_replace' && (Boolean(item.awaitingPlacement) || (item.packagingStatus !== 'processing' && !isPoseRedrawnProductType(item.productSnapshot?.type))),
     // 出过候选图就能挑（做完视频后也能换一张重做，5.0.181 图中图的任务靠这个救回来）
-    canPickStill: item.replaceMode === 'paste' && Boolean(item.stillCandidates?.length) && (Boolean(item.awaitingStillPick) || item.packagingStatus !== 'processing'),
+    canPickStill: (item.replaceMode === 'paste' || (item.replaceMode === 'hit' && item.shotGroup?.key !== 'puton')) && Boolean(item.stillCandidates?.length) && (Boolean(item.awaitingStillPick) || item.packagingStatus !== 'processing'),
     canRetryImage: canRetryImageOnce(item),
     canContinueVideo: canContinueWithVideo(item),
     subtitleBusy: subtitleDialogBusy.value,
@@ -933,7 +976,7 @@ async function saveLivePhotoSettings(closeRetrySettings = false) {
       qualityPassThreshold: livePhotoSettings.value.qualityPassThreshold,
       qualityRetryFloor: livePhotoSettings.value.qualityRetryFloor,
       retryLimit: livePhotoSettings.value.retryLimit,
-      pasteStillCount: Math.max(1, Math.min(6, Math.floor(Number(livePhotoSettings.value.pasteStillCount) || 3))),
+      pasteStillCount: Math.max(1, Math.min(6, Math.floor(Number(livePhotoSettings.value.pasteStillCount) || 1))),
       updatedAt: livePhotoSettings.value.updatedAt,
     }
     const next = await window.api.livePhoto.saveSettings(settingsSnapshot)
@@ -1121,7 +1164,7 @@ async function refreshLibraryItems(force = false) {
         pageSize: number
         total: number
         totalPages: number
-        stats?: { total?: number; running?: number; failed?: number; paused?: number }
+        stats?: { total?: number; running?: number; failed?: number; paused?: number; held?: number }
       }>,
       4000,
     )
@@ -1137,6 +1180,7 @@ async function refreshLibraryItems(force = false) {
       running: Math.max(0, Number(nextPage?.stats?.running || 0) || 0),
       failed: Math.max(0, Number(nextPage?.stats?.failed || 0) || 0),
       paused: Math.max(0, Number(nextPage?.stats?.paused || 0) || 0),
+      held: Math.max(0, Number(nextPage?.stats?.held || 0) || 0),
     }
   } catch (error: any) {
     errorText.value = error?.message ?? String(error)
@@ -1340,13 +1384,15 @@ async function createStyleReferenceItems() {
 }
 
 async function createReferenceItem() {
-  if (styleReference.value) return createStyleReferenceItems()
+  if (creatingReference.value) return
+  if (styleReference.value) return (await confirmPlan()) ? createStyleReferenceItems() : undefined
   if (!referenceImagePaths.value.length || !selectedProductId.value) return
   if (!selectedProductReadyForLivePhoto.value) {
     errorText.value = t('autoUi.k_df905e7370e1')
     notice.value = ''
     return
   }
+  if (!(await confirmPlan())) return
   creatingReference.value = true
   errorText.value = ''
   notice.value = ''
@@ -1402,11 +1448,12 @@ async function createReferenceItem() {
         cutoutSourcePath: swapProductSnapshot ? cutoutSourceSnapshot || undefined : undefined,
         swapProduct: swapProductSnapshot,
         shotGroup: shotGroupSnapshot || undefined,
+        holdRest: true,
       })
       const createdItems = (Array.isArray(created) ? created : [created]).filter(Boolean) as LivePhotoItem[]
       mergeLivePhotoItems(createdItems)
       await window.api.livePhoto.startReference({
-        ids: createdItems.map((item) => item.id),
+        ids: createdItems.filter((item) => !item.heldForNextBatch).map((item) => item.id),
         motionTemplate: livePhotoSettings.value.referenceMotionTemplate,
       })
     })()
@@ -1716,6 +1763,24 @@ async function pauseRunningItems() {
   }
 }
 
+const nextBatchBusy = ref(false)
+/** 批量提交时先放着的：看过前一批效果，再做下一批 */
+async function startNextBatch() {
+  if (nextBatchBusy.value) return
+  nextBatchBusy.value = true
+  errorText.value = ''
+  notice.value = ''
+  try {
+    const result = await window.api.livePhoto.startReference({ nextBatch: true, motionTemplate: livePhotoSettings.value.referenceMotionTemplate })
+    notice.value = ut('k_next_batch_started', [result?.queued ?? 0])
+    await refreshLibraryItems(true)
+  } catch (error: any) {
+    errorText.value = error?.message ?? String(error)
+  } finally {
+    nextBatchBusy.value = false
+  }
+}
+
 async function resumePausedItems() {
   const targets = pausedLibraryItems.value
   if (!targets.length) return
@@ -1891,11 +1956,30 @@ watch(
             <header class="lp-card__head">
               <span class="lp-num">1</span>
               <div class="lp-card__title">
-                <h2>{{ uiText.referenceTitle }}</h2>
-                <p>{{ uiText.referenceNote }}</p>
+                <h2>{{ hitMode ? ut('k_hit_method_hit') : uiText.referenceTitle }}</h2>
+                <p>{{ hitMode ? ut('k_hit_method_note') : uiText.referenceNote }}</p>
               </div>
             </header>
 
+            <div class="lp-field" data-testid="live-photo-method">
+              <div class="lp-field__label"><span>{{ ut('k_hit_method') }}</span><small>{{ hitMode ? ut('k_hit_method_note') : ut('k_hit_method_ref_note') }}</small></div>
+              <div class="lp-seg" role="group" :aria-label="ut('k_hit_method')">
+                <button type="button" :class="{ 'is-on': !hitMode }" @click="hitMode = false">{{ ut('k_hit_method_ref') }}</button>
+                <button type="button" :class="{ 'is-on': hitMode }" data-testid="live-photo-hit-mode" @click="hitMode = true">{{ ut('k_hit_method_hit') }}</button>
+              </div>
+            </div>
+
+            <HitVideoForm
+              v-if="hitMode"
+              :product="selectedProduct"
+              :preview-src="previewSrc"
+              :model-ids="videoModels.map((model) => model.id)"
+              :models-loaded="!loading"
+              @pick-product="productPickerOpen = true"
+              @created="onHitCreated"
+              @failed="errorText = $event"
+            />
+            <template v-else>
             <div class="lp-field">
               <StyleReferenceCard v-model="styleReference" bare :uses-last-frame="Boolean(selectedVideoModel?.lastFrame)" />
             </div>
@@ -2097,16 +2181,33 @@ watch(
 
             <footer class="lp-card__foot">
               <span class="lp-safe"><ShieldCheck :size="14" />{{ !styleReference && !swapProduct ? ut('k_6841df2aeebc') : uiText.referenceSafe }}</span>
+              <span v-if="planImageCount" class="lp-plan" data-testid="live-photo-plan">{{ planText }}</span>
               <button class="vg-btn vg-btn--primary vg-btn--lg" data-testid="live-photo-create-reference" type="button" :disabled="creatingReference || (styleReference ? !styleProductIds.length : !referenceImagePaths.length || !selectedProductId || !selectedProductReadyForLivePhoto)" @click="createReferenceItem">
                 <LoaderCircle v-if="creatingReference" :size="16" class="vg-spin" />
                 <Sparkles v-else :size="16" />
                 {{ creatingReference ? t('livePhoto.actions.creating') : styleReference ? ut('k_c21e5e25db9a', [styleProductIds.length]) : `${uiText.createTaskPrefix} (${newTaskCount})` }}
               </button>
             </footer>
+            </template>
           </article>
         </div>
 
-        <div class="lp-col">
+        <div v-if="hitMode" class="lp-col">
+          <article class="lp-card">
+            <header class="lp-card__head">
+              <span class="lp-num">2</span>
+              <div class="lp-card__title">
+                <h2>{{ ut('k_hit_cut_title') }}</h2>
+                <p>{{ ut('k_hit_cut_note') }}</p>
+              </div>
+            </header>
+            <ol class="lp-rules">
+              <li v-for="n in 4" :key="n"><span>{{ n }}</span>{{ ut(`k_hit_cut_${n}`) }}</li>
+            </ol>
+            <footer class="lp-card__foot"><span class="lp-safe">{{ ut('k_hit_cut_where') }}</span></footer>
+          </article>
+        </div>
+        <div v-else class="lp-col">
           <article class="lp-card">
             <header class="lp-card__head">
               <span class="lp-num">2</span>
@@ -2182,8 +2283,11 @@ watch(
         </header>
 
         <!-- 批量操作：选中了，或有失败 / 暂停 / 运行中的任务时才出现 -->
-        <div v-if="selectedLibraryIds.length || retryableFailedLibraryItems.length || pausedLibraryItems.length || runningLibraryItems.length" class="lp-selbar" :class="{ 'is-live': selectedLibraryIds.length }">
+        <div v-if="libraryStats.held || selectedLibraryIds.length || retryableFailedLibraryItems.length || pausedLibraryItems.length || runningLibraryItems.length" class="lp-selbar" :class="{ 'is-live': selectedLibraryIds.length }">
           <span v-if="selectedLibraryIds.length">{{ t('livePhoto.workspace.selected') }} <b class="vg-num">{{ selectedLibraryIds.length }}</b></span>
+          <button v-if="libraryStats.held" class="vg-btn vg-btn--sm" data-testid="live-photo-next-batch" type="button" :disabled="nextBatchBusy" :title="ut('k_next_batch_hint')" @click="startNextBatch">
+            <LoaderCircle v-if="nextBatchBusy" :size="13" class="vg-spin" /><Play v-else :size="13" />{{ ut('k_next_batch', [Math.min(LIVE_PHOTO_BATCH_SIZE, libraryStats.held), libraryStats.held]) }}
+          </button>
           <button v-if="retryableFailedLibraryItems.length" class="vg-btn vg-btn--sm vg-btn--ghost" type="button" @click="retryFailedItems">
             <RefreshCcw :size="13" />{{ t('livePhoto.workspace.retryFailed') }} ({{ retryableFailedLibraryItems.length }})
           </button>

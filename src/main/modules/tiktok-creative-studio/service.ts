@@ -1301,9 +1301,9 @@ export const tiktokCreativeStudioService = {
     return await updateStillChoice(input, (state) => pickExternalReferenceStill(state, Math.floor(Number(input.index))), `[tiktok-creative] 挑了第 ${Math.floor(Number(input.index)) + 1} 张图，开始做视频`)
   },
 
-  /** 「都不行，重新生成」：重新融合几张（摆放、抠图保留） */
+  /** 「再出 1 张」：已有的留着，只补一张（摆放、抠图保留） */
   async regenerateStills(input: { id: string; shotId: string }) {
-    return await updateStillChoice(input, (state) => resetExternalReferenceStills(state), '[tiktok-creative] 几张图都不行，重新生成')
+    return await updateStillChoice(input, (state) => resetExternalReferenceStills(state), '[tiktok-creative] 不满意，再补一张图')
   },
 
   async continueWithVideo(input: { id: string; shotId: string }) {

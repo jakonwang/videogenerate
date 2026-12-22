@@ -2,14 +2,15 @@
 import { ut } from '@/lib/uiText'
 import { computed, ref, watch } from 'vue'
 import { askConfirm } from '@/lib/askUser'
-import { Check, Images, Maximize, RefreshCcw, X, ZoomIn } from 'lucide-vue-next'
+import { Check, Images, Maximize, ImagePlus, X, ZoomIn } from 'lucide-vue-next'
 
 /**
  * 「挑图」：贴真实商品融合一次出几张图（主进程 integratePlacedProduct），用户挑一张再做视频。
  * 看图模型分不清这几张的好坏（2026-11-28 实测和人的判断只对上 1/12），所以交给人挑。
  * 默认放大看商品附近：商品在整张图里往往只有几十个像素。
  */
-type Candidate = { index: number; path: string; /** 和真实照片 / 商品图比款式的结果，只提醒不拦 */ check?: { same: boolean; reason: string } }
+type Region = { x: number; y: number; width: number; height: number }
+type Candidate = { index: number; path: string; /** 和真实照片 / 商品图比款式的结果，只提醒不拦 */ check?: { same: boolean; reason: string }; /** 爆款拍法：每张图里耳环的位置都不一样 */ region?: Region }
 type StillData = {
   referenceImagePath: string
   region: { x: number; y: number; width: number; height: number } | null
@@ -17,6 +18,8 @@ type StillData = {
   pickedIndex: number | null
   /** 只有图生视频会给：false = 这个款没传真实照片 */
   hasRealPhoto?: boolean
+  /** 爆款拍法：没有参考图，左边放的是商品图；检查的是款式和大小 */
+  hit?: boolean
 }
 
 /** 不传就是图生视频的任务；tk创意室 / Muse创意室传自己的接口 */
@@ -48,12 +51,13 @@ async function load() {
   try {
     const result = await api().load()
     if (!result?.candidates?.length) {
-      loadError.value = ut('k_fb6c30a59c21')
+      loadError.value = ut('k_still_gone')
       data.value = result
       return
     }
     data.value = result
-    selected.value = result.pickedIndex ?? null
+    // 只有一张时直接选中，点一下就能做视频
+    selected.value = result.pickedIndex ?? (result.candidates.length === 1 ? result.candidates[0].index : null)
   } catch (error: any) {
     loadError.value = error?.message ?? String(error)
   }
@@ -66,10 +70,12 @@ function onReferenceLoad(event: Event) {
 }
 
 /** 每格的显示方式：放大时只显示商品附近的一块正方形；看全图时整张缩进去 */
-const imageStyle = computed(() => {
-  const n = natural.value
-  const r = data.value?.region
-  if (!zoomed.value || !n || !r) return { position: 'absolute', inset: '0', width: '100%', height: '100%', objectFit: 'contain' } as Record<string, string>
+const WHOLE = { position: 'absolute', inset: '0', width: '100%', height: '100%', objectFit: 'contain' } as Record<string, string>
+const imageStyle = computed(() => styleFor(natural.value, data.value?.region))
+/** 爆款拍法的图都是 9:16 */
+const candidateStyle = (candidate: Candidate) => (data.value?.hit ? styleFor({ w: 9, h: 16 }, candidate.region) : imageStyle.value)
+function styleFor(n: { w: number; h: number } | null, r?: Region | null) {
+  if (!zoomed.value || !n || !r) return WHOLE
   const short = Math.min(n.w, n.h)
   const side = Math.min(short, Math.max(Math.max(r.width * n.w, r.height * n.h) * 3, short * 0.3))
   const vx = Math.min(n.w - side, Math.max(0, (r.x + r.width / 2) * n.w - side / 2))
@@ -83,14 +89,14 @@ const imageStyle = computed(() => {
     top: `${(-vy / side) * 100}%`,
     objectFit: 'fill',
   } as Record<string, string>
-})
+}
 
 const checked = computed(() => Boolean(data.value?.candidates.some((c) => c.check)))
 
 async function confirm() {
   if (selected.value === null || busy.value) return
   const check = data.value?.candidates.find((c) => c.index === selected.value)?.check
-  if (check && !check.same && !(await askConfirm(ut('k_still_check_text', [check.reason]), { title: ut('k_still_check_title'), ok: ut('k_still_check_ok') }))) return
+  if (check && !check.same && !(await askConfirm(ut('k_still_check_text', [check.reason]), { title: data.value?.hit ? ut('k_hit_check_title') : ut('k_still_check_title'), ok: ut('k_still_check_ok') }))) return
   busy.value = true
   try {
     const item = await api().pick(selected.value)
@@ -131,7 +137,7 @@ async function regenerate() {
       </header>
 
       <div class="spd__bar">
-        <p class="spd__tip"><Images :size="14" />{{ ut('k_a644d22c042d') }}</p>
+        <p class="spd__tip"><Images :size="14" />{{ data?.candidates.length === 1 ? ut('k_still_single_tip') : ut('k_a644d22c042d') }}</p>
         <div class="vg-seg vg-seg--sm" role="group" :aria-label="ut('k_c209d0fdf4d9')">
           <button type="button" class="vg-seg__btn" :class="{ 'is-active': zoomed }" @click="zoomed = true"><ZoomIn :size="13" />{{ ut('k_880e28f9e3a9') }}</button>
           <button type="button" class="vg-seg__btn" :class="{ 'is-active': !zoomed }" @click="zoomed = false"><Maximize :size="13" />{{ ut('k_6920d9f80750') }}</button>
@@ -149,7 +155,7 @@ async function regenerate() {
           <div class="spd__frame">
             <img :src="previewSrc(data.referenceImagePath)" :style="imageStyle" alt="" draggable="false" @load="onReferenceLoad" />
           </div>
-          <figcaption>{{ ut('k_cd0f3ad8ddd8') }}</figcaption>
+          <figcaption>{{ data.hit ? ut('k_hit_product_image') : ut('k_cd0f3ad8ddd8') }}</figcaption>
         </figure>
         <button
           v-for="(candidate, order) in data.candidates"
@@ -163,17 +169,17 @@ async function regenerate() {
           @dblclick="selected = candidate.index; confirm()"
         >
           <div class="spd__frame">
-            <img :src="previewSrc(candidate.path)" :style="imageStyle" alt="" draggable="false" />
+            <img :src="previewSrc(candidate.path)" :style="candidateStyle(candidate)" alt="" draggable="false" />
             <span v-if="selected === candidate.index" class="spd__check"><Check :size="14" /></span>
           </div>
           <span class="spd__label">{{ ut('k_35ba01c9083e', [order + 1]) }}</span>
-          <span v-if="candidate.check && !candidate.check.same" class="spd__warn" data-testid="still-check-warn"><span class="km-tag warning">{{ ut('k_still_check_tag') }}</span>{{ candidate.check.reason }}</span>
+          <span v-if="candidate.check && !candidate.check.same" class="spd__warn" data-testid="still-check-warn"><span class="km-tag warning">{{ data.hit ? ut('k_hit_check_tag') : ut('k_still_check_tag') }}</span>{{ candidate.check.reason }}</span>
         </button>
       </div>
       </div>
 
       <footer class="vg-dialog__foot">
-        <button class="vg-btn vg-btn--ghost" type="button" :disabled="busy" data-testid="live-photo-still-regenerate" @click="regenerate"><RefreshCcw :size="14" />{{ ut('k_1bfabafd45d0') }}</button>
+        <button class="vg-btn vg-btn--ghost" type="button" :disabled="busy" data-testid="live-photo-still-regenerate" @click="regenerate"><ImagePlus :size="14" />{{ ut('k_still_one_more') }}</button>
         <div class="vg-dialog__foot-actions">
           <button class="vg-btn" type="button" :disabled="busy" @click="emit('close')">{{ ut('k_4d0b4688c787') }}</button>
           <button class="vg-btn vg-btn--primary" type="button" data-testid="live-photo-still-confirm" :disabled="busy || selected === null" @click="confirm">

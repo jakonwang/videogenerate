@@ -1,4 +1,5 @@
-import type { LivePhotoShotKey } from '../../../shared/livePhotoShots'
+import type { HitBox, HitCaption, HitProductFacts, HitWho } from '../../../shared/hitVideo'
+import type { LivePhotoGroupKey } from '../../../shared/livePhotoShots'
 export type LivePhotoSourceType = 'reference_replace' | 'clone_shot'
 export type LivePhotoPackagingStatus = 'draft' | 'processing' | 'completed' | 'failed'
 export type LivePhotoMotionTemplate = 'push_in' | 'push_out' | 'ambient_sway'
@@ -96,7 +97,21 @@ export type LivePhotoProductPlacement = {
 }
 
 /** 商品替换方式：paste = 贴真实商品再让 AI 融合（新任务默认）；none = 不换图，参考图直接当首帧生成视频；不填 = 原来的 AI 直接画（旧任务） */
-export type LivePhotoReplaceMode = 'paste' | 'none'
+/** hit = 爆款拍法：不用参考图，照商品图画首帧（见 hitVideo.ts） */
+export type LivePhotoReplaceMode = 'paste' | 'none' | 'hit'
+
+export type LivePhotoHitShot = {
+  who: HitWho
+  /** 用第几个人物和场景 */
+  look: number
+  /** 一只耳环真实多高（毫米）；没填就按款式估，第一次出图后记下来 */
+  sizeMm?: number
+  caption: HitCaption
+  facts?: HitProductFacts
+  captions?: [string, string]
+  /** 耳环在首帧图里的位置 */
+  region?: HitBox
+}
 export type LivePhotoPlacementMode = 'auto' | 'confirm'
 
 export type LivePhotoSceneInteractionMode = 'worn' | 'held' | 'placed' | 'hanging' | 'attached' | 'none' | 'unknown'
@@ -318,16 +333,26 @@ export type LivePhotoItem = {
   /** 先拉近再换商品：裁近放大后的场景图，擦除、摆放、融合都在它上面做（见 workingScene.ts） */
   workingScene?: LivePhotoWorkingScene
   /** 和别的任务是一组（同一张场景图、同一个人同一个地方）；drawn = 这个镜头的场景图已经画好 */
-  shotGroup?: { id: string; key: LivePhotoShotKey; scenePath: string; drawn?: boolean }
+  shotGroup?: { id: string; key: LivePhotoGroupKey; scenePath: string; drawn?: boolean }
   erasedScenePath?: string
   erasedRegionRevision?: number
   placement?: LivePhotoProductPlacement
   /** 停在「待确认摆放」：等用户在「调整摆放」里确认 */
   awaitingPlacement?: boolean
   /** 融合一次出的几张图（见 integratePlacedProduct），用户挑一张再做视频 */
-  stillCandidates?: Array<{ path: string; drift?: number; check?: LivePhotoStillCheck }>
+  stillCandidates?: Array<{ path: string; drift?: number; check?: LivePhotoStillCheck; region?: HitBox }>
+  /** 爆款拍法的设置；只有 replaceMode = hit 才有 */
+  hitShot?: LivePhotoHitShot
+  /** 爆款拍法：在等同组的耳朵图定下来 */
+  waitingShot?: boolean
+  /** 爆款拍法：三段剪好的成片（记在「碰耳朵」那条上） */
+  hitCut?: { path: string; signature: string; createdAt: number }
   /** 用户挑的那张（stillCandidates 的下标） */
   pickedStillIndex?: number
+  /** 用户要再补一张：下次出图只加 1 张，已有的留着 */
+  moreStills?: boolean
+  /** 批量提交时排在后面的，先不做，等用户点「再做下一批」 */
+  heldForNextBatch?: boolean
   /** 停在「待挑图」：等用户在几张融合图里挑一张 */
   awaitingStillPick?: boolean
   sceneInteraction?: LivePhotoSceneInteraction
@@ -386,6 +411,17 @@ export type CreateReferenceLivePhotoInput = {
   swapProduct?: boolean
   /** 每张场景图出一组 4 个镜头（只有首饰、换商品时有效） */
   shotGroup?: boolean
+  /** 条数多时只先做一批，其余暂停等用户继续 */
+  holdRest?: boolean
+}
+
+/** 爆款拍法：每条成片建 3 个任务 */
+export type CreateHitLivePhotosInput = {
+  productId: string
+  who: HitWho
+  count: number
+  sizeMm?: number
+  caption?: HitCaption
 }
 
 export type CreateCloneShotLivePhotosInput = {
@@ -444,6 +480,8 @@ export type LivePhotoSettings = {
   retryLimit?: number
   /** 贴真实商品一次出几张图让用户挑（1–6，默认 3） */
   pasteStillCount?: number
+  /** 没有这个标记的旧设置存的是以前的默认 3 张，不是用户挑的 */
+  pasteStillCountChosen?: boolean
   updatedAt: number
 }
 

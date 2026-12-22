@@ -140,6 +140,8 @@ async function main() {
     await productsRepo.upsert({ id: product.id, name: product.name, type: product.type } as any)
     assert.equal((await productsRepo.list())[0]!.realPhotoPaths?.length, 1, '改别的资料时真实照片还在')
 
+    // 默认只出 1 张：这里要比几张的款式检查，出 3 张
+    await livePhotoService.saveSettings({ pasteStillCount: 3 })
     const created: any = await livePhotoService.createFromReference({ referenceImagePath: refImage, productId: product.id, motionTemplate: 'push_in', videoModelId: 'gaorui:veo_3_1-fl', videoZoomPercent: 0} as any)
     const picking: any = await waitFor('awaiting still pick', async () => {
       const item: any = await livePhotoService.get(created.id)

@@ -536,8 +536,8 @@ function wearingInstructions(productType?: string) {
   return ['It is held, worn, or placed at that spot exactly like the original item was: keep the same kind of contact with fingers, body, or surface.']
 }
 
-/** 一次出几张让用户挑（2026-11-28 实验：6 条里每条 3 张中都有用户认可的一张；看图模型挑不准，所以交给人挑） */
-export const PASTE_STILL_CANDIDATES = 3
+/** 默认先出 1 张给用户看，不满意再一张张补（2026-12-22：批量 229 条每条 3 张，一天出了 1000 多张图，大多没用上） */
+export const PASTE_STILL_CANDIDATES = 1
 
 function interactionInstruction(interactionMode?: string, productType?: string) {
   const mode = String(interactionMode || '')

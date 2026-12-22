@@ -226,13 +226,14 @@ export function createMuseImages(options: {
       }
     },
 
-    /** 挑了一张（regenerate=true 时是「都不行，重新生成」）：改出图状态后重新换图 */
+    /** 挑了一张（regenerate=true 时是「再出 1 张」）：改出图状态后重新换图 */
     async pickStill(input: { id: string; index?: number; regenerate?: boolean }) {
       const job = await options.get(input.id)
       if (job.status !== 'image_review' || !job.image?.awaitingPick) throw new Error('这个任务现在不用挑图')
       const state = { ...(job.image.state || {}) }
       if (input.regenerate) {
-        Object.assign(state, { stillCandidates: undefined, pickedStillIndex: undefined, generatedStillPath: undefined, qualityReport: undefined })
+        // 已有的留着，只补一张
+        Object.assign(state, { moreStills: true, pickedStillIndex: undefined, generatedStillPath: undefined, qualityReport: undefined })
       } else {
         const index = Math.floor(Number(input.index))
         if (!listStills(state).some((candidate) => candidate.index === index)) throw new Error('这张图已经不在了，请重新生成')

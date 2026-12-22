@@ -127,6 +127,8 @@ async function main() {
     } as any)
 
     // 1) 生成前让我确认：擦完、抠完停下来
+    assert.equal((await livePhotoService.getSettings()).pasteStillCount, 1, 'one still by default')
+    await livePhotoService.saveSettings({ pasteStillCount: 3 })
     const created: any = await livePhotoService.createFromReference({
       referenceImagePath: refImage,
       productId: product.id,
@@ -223,9 +225,9 @@ async function main() {
     await waitFor('auto regenerated', async () => {
       const item: any = await livePhotoService.get(auto.id)
       if (item?.packagingStatus === 'failed') throw new Error(`failed: ${item.error}`)
-      return item?.awaitingStillPick && item.stillCandidates?.[0]?.path !== autoPicking.stillCandidates[0].path ? item : null
+      return item?.awaitingStillPick && item.stillCandidates?.length === autoPicking.stillCandidates.length + 1 && item.stillCandidates[0].path === autoPicking.stillCandidates[0].path && !item.moreStills ? item : null
     })
-    assert.equal(generateBodies.length, 11, 'regenerate makes three new stills, erase reused')
+    assert.equal(generateBodies.length, 9, 'one more: adds a single still, erase reused')
     await livePhotoService.pickStill({ id: auto.id, index: 0 })
     await waitFor('auto completed', async () => {
       const item: any = await livePhotoService.get(auto.id)
@@ -233,7 +235,7 @@ async function main() {
       return item?.packagingStatus === 'completed' ? item : null
     })
     assert.equal(cutoutCalls, 1, 'same product image is cut out only once')
-    assert.equal(generateBodies.length, 11)
+    assert.equal(generateBodies.length, 9)
 
     // 5b) 耳环：选了「生成前让我确认」也不等摆放，融合按原商品姿态重画、不给贴好的图
     {
@@ -382,11 +384,38 @@ async function main() {
       assert.equal(picked.preparedImagePath, first.state.stillCandidates![1].path, 'uses the picked still as is (full scene)')
       const regenerated = await run(resetExternalReferenceStills(picked.state))
       assert.equal(regenerated.awaitingStillPick, true)
-      assert.equal(generateBodies.length - callsBefore, 5, 'regenerate: no new erase, two new integrations')
+      assert.equal(generateBodies.length - callsBefore, 4, 'one more: no new erase, a single new integration')
+      assert.equal(listExternalReferenceStills(regenerated.state).length, 3, 'earlier stills are kept')
       const closing = await run(undefined, true)
       assert.ok(closing.preparedImagePath && existsSync(closing.preparedImagePath), 'closing frame: takes the first one without waiting')
       assert.equal(listExternalReferenceStills(closing.state).length, 1, 'closing frame only makes one')
-      await livePhotoService.saveSettings({ pasteStillCount: 3 })
+    }
+
+    // 10) 条数多先做一批：后面的先放着、不出图，点「再做下一批」才开始
+    {
+      const { livePhotoBatchEnd, estimateLivePhotoImages } = await import('../src/shared/livePhotoBatch')
+      assert.equal(livePhotoBatchEnd(Array.from({ length: 30 }, (_, i) => i), () => undefined), 30)
+      assert.equal(livePhotoBatchEnd(Array.from({ length: 80 }, (_, i) => i), (i) => String(Math.floor(i / 4))), 32, 'a shot group is never split')
+      assert.equal(estimateLivePhotoImages({ tasks: 229, stillCount: 1, swapProduct: true }), 458)
+      assert.equal(estimateLivePhotoImages({ tasks: 8, stillCount: 1, swapProduct: true, shotsPerGroup: 4 }), 22)
+      assert.equal(estimateLivePhotoImages({ tasks: 8, stillCount: 3, swapProduct: false }), 0)
+      const { copyFileSync } = await import('node:fs')
+      const refs = Array.from({ length: 32 }, (_, i) => {
+        const file = path.join(root, `batch-${i}.png`)
+        copyFileSync(refImage, file)
+        return file
+      })
+      const callsBefore = generateBodies.length
+      const created: any = await livePhotoService.enqueueReferenceItems({ referenceImagePaths: refs, productId: product.id, holdRest: true } as any)
+      assert.equal(created.length, 32)
+      assert.deepEqual(created.map((item: any) => Boolean(item.heldForNextBatch)), refs.map((_, i) => i >= 30))
+      const held = created.slice(30)
+      await livePhotoService.startReferenceItems({ ids: held.map((item: any) => item.id) })
+      assert.equal(((await livePhotoService.listSummaries({})) as any).stats.held, 2)
+      assert.equal(generateBodies.length, callsBefore, 'held tasks do not cost anything')
+      assert.equal((await livePhotoService.startReferenceItems({ nextBatch: true })).queued, 2)
+      for (const item of held) await waitFor('held task runs', async () => ((await livePhotoService.get(item.id)) as any)?.awaitingStillPick || null)
+      assert.equal(((await livePhotoService.listSummaries({})) as any).stats.held, 0)
     }
 
     console.log('live photo paste replace smoke test passed')

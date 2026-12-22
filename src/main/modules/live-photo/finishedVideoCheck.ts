@@ -3,6 +3,7 @@ import PQueue from 'p-queue'
 import { cloneRepo } from '../clone/repo'
 import { compareWithReference, shouldAutoExclude, type MatchVerdict } from '../mix-pool/matchCheck'
 import { resolveVisionTarget } from '../mix-pool/tagger'
+import { queueHitCut } from './hitVideo'
 import { livePhotoRepo } from './repo'
 import { resolveShotGroupKind } from '../../../shared/livePhotoShots'
 import type { LivePhotoItem } from './types'
@@ -13,7 +14,8 @@ import type { LivePhotoItem } from './types'
  * 在后台慢慢看，不挡出片；没看成的（没有看图模型、超时）留给混剪时再比。
  */
 const queue = new PQueue({ concurrency: 2 })
-const waiting = new Set<string>()
+/** 正在看的任务 → 它是哪一组的（爆款拍法要整组看完才剪） */
+const waiting = new Map<string, string>()
 
 type Compare = (item: LivePhotoItem) => Promise<MatchVerdict | null>
 let compareOverride: Compare | null = null
@@ -44,9 +46,15 @@ async function compareFinishedVideo(item: LivePhotoItem): Promise<MatchVerdict |
 
 const finishedAt = (item: LivePhotoItem) => Number(item.autoFlowStatus?.lastCompletedAt) || 0
 
+function cutWhenGroupChecked(item: LivePhotoItem) {
+  if (item.shotGroup && ![...waiting.values()].includes(item.shotGroup.id)) queueHitCut(item)
+}
+
 export function queueFinishedVideoCheck(item: LivePhotoItem | null | undefined) {
+  // 爆款拍法：看完款式再剪，坏的不剪进去
+  if (item?.packagingStatus === 'completed' && !needsFinishedVideoCheck(item)) cutWhenGroupChecked(item)
   if (!needsFinishedVideoCheck(item) || waiting.has(item.id)) return
-  waiting.add(item.id)
+  waiting.set(item.id, String(item.shotGroup?.id || ''))
   void queue
     .add(async () => {
       const before = await livePhotoRepo.get(item.id)
@@ -59,7 +67,10 @@ export function queueFinishedVideoCheck(item: LivePhotoItem | null | undefined) 
       await livePhotoRepo.upsert({ ...fresh, mixCheck: { ...verdict, checkedAt: Date.now() }, ...(shouldAutoExclude(verdict) ? { mixExcluded: true } : {}) })
     })
     .catch((error) => console.warn('[live-photo] finished video check failed', String((error as Error)?.message || error).slice(0, 200)))
-    .finally(() => waiting.delete(item.id))
+    .finally(() => {
+      waiting.delete(item.id)
+      cutWhenGroupChecked(item)
+    })
 }
 
 /** 测试收尾用：等看完再删临时文件（抽帧时视频是占着的），最多等 5 秒 */

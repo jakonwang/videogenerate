@@ -406,6 +406,8 @@ export const mixPoolService = {
     // 恢复写成 false：用户看过认为没问题，软件比对不再自动停用它
     const next = { ...item, mixExcluded: mismatch }
     await livePhotoRepo.upsert(next)
+    // 爆款拍法：恢复了这段，三段凑齐就补剪
+    if (!mismatch) (await import('../live-photo/hitVideo')).queueHitCut(next)
     return { id: item.id, mixExcluded: Boolean(next.mixExcluded) }
   },
 

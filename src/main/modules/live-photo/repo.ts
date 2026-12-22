@@ -45,7 +45,7 @@ function defaultSettings(): LivePhotoSettings {
     qualityPassThreshold: 0.88,
     qualityRetryFloor: 0.65,
     retryLimit: 2,
-    pasteStillCount: 3,
+    pasteStillCount: 1,
     updatedAt: Date.now(),
   }
 }
@@ -211,7 +211,10 @@ export const livePhotoRepo = {
 
   async getSettings(): Promise<LivePhotoSettings> {
     await ensureLivePhotoSqliteReady()
-    return readLivePhotoSettingsFromSqlite() || defaultSettings()
+    const saved = readLivePhotoSettingsFromSqlite()
+    if (!saved) return defaultSettings()
+    // 以前保存任何设置都会顺带存下默认的 3 张：现在默认先出 1 张，这种不当成用户的选择
+    return !saved.pasteStillCountChosen && saved.pasteStillCount === 3 ? { ...saved, pasteStillCount: 1 } : saved
   },
 
   async saveSettings(input: Partial<LivePhotoSettings>): Promise<LivePhotoSettings> {
@@ -235,7 +238,8 @@ export const livePhotoRepo = {
       qualityPassThreshold: Math.max(0.5, Math.min(1, Number(input.qualityPassThreshold ?? current.qualityPassThreshold ?? 0.88))),
       qualityRetryFloor: Math.max(0, Math.min(0.95, Number(input.qualityRetryFloor ?? current.qualityRetryFloor ?? 0.65))),
       retryLimit: Math.max(0, Math.min(20, Math.floor(Number(input.retryLimit ?? current.retryLimit ?? 2) || 0))),
-      pasteStillCount: Math.max(1, Math.min(6, Math.floor(Number(input.pasteStillCount ?? current.pasteStillCount ?? 3) || 3))),
+      pasteStillCount: Math.max(1, Math.min(6, Math.floor(Number(input.pasteStillCount ?? current.pasteStillCount ?? 1) || 1))),
+      pasteStillCountChosen: true,
       updatedAt: Date.now(),
     }
     await ensureLivePhotoSqliteReady()

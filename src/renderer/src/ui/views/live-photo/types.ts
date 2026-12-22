@@ -15,7 +15,7 @@ export type LivePhotoItem = {
   }
   referenceImagePath?: string
   /** 贴真实商品（见主进程 live-photo/pasteReplace.ts） */
-  replaceMode?: 'paste' | 'none'
+  replaceMode?: 'paste' | 'none' | 'hit'
   placementMode?: 'auto' | 'confirm'
   erasedScenePath?: string
   productCutoutPath?: string
@@ -25,6 +25,8 @@ export type LivePhotoItem = {
   stillCandidates?: Array<{ path: string; drift?: number }>
   pickedStillIndex?: number
   awaitingStillPick?: boolean
+  /** 批量提交时排在后面，等「再做下一批」 */
+  heldForNextBatch?: boolean
   packagingStatus: 'draft' | 'processing' | 'completed' | 'failed'
   generatedStillPath?: string
   motionVideoPath?: string
@@ -75,7 +77,11 @@ export type LivePhotoItem = {
   /** 提交视频时拉近了几倍（没拉近就没有） */
   videoCloseUpZoom?: number
   /** 一张场景图出的一组镜头里的哪一个 */
-  shotGroup?: { id: string; key: 'main' | 'touch' | 'held' | 'angle' }
+  shotGroup?: { id: string; key: 'main' | 'touch' | 'held' | 'angle' | 'box' | 'puton' }
+  /** 爆款拍法：在等同组的耳朵图定下来 */
+  waitingShot?: boolean
+  /** 爆款拍法：三段剪好的成片（记在「碰耳朵」那条上） */
+  hitCut?: { path: string; createdAt: number }
   /** 「不像原款」：不拿去混剪 */
   mixExcluded?: boolean
   /** 软件自动和原图比对的结果（只比一次）；mixExcluded 写成 false 表示用户手动恢复过，不再自动停用 */

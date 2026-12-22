@@ -640,7 +640,7 @@ export function resolveLivePhotoCutoutSourcePath(item: LivePhotoItem, product: L
 /** 外部流程（tk创意室 / Muse创意室）跑贴真实商品时不进图生视频的任务库：用自己的保存方式和目录 */
 export type PasteReplacementStore = { save?: (item: LivePhotoItem) => Promise<LivePhotoItem>; root?: string; /** 不按设置，固定出几张 */ stillCount?: number; /** 图生视频：先拉近、清掉画面里所有首饰再换商品，出图后比款式 */ nearFirst?: boolean }
 
-/** 贴真实商品一次出几张图让用户挑（图生视频设置里改，tk创意室 / Muse创意室共用），默认 3 */
+/** 贴真实商品一次出几张图让用户挑（图生视频设置里改，tk创意室 / Muse创意室共用），默认 1 */
 export async function resolvePasteStillCount() {
   const settings = await livePhotoRepo.getSettings().catch(() => undefined)
   const value = Math.floor(Number(settings?.pasteStillCount))
@@ -799,7 +799,7 @@ export async function runPasteReplacement(input: {
   const candidates = (item.stillCandidates || []).filter((candidate) => candidate.path && existsSync(candidate.path))
   const picked = typeof item.pickedStillIndex === 'number' ? item.stillCandidates?.[item.pickedStillIndex] : undefined
   if (picked?.path && existsSync(picked.path)) return picked.path
-  if (candidates.length) throw new Error('[awaiting_still_pick] 等你挑一张图')
+  if (candidates.length && !item.moreStills) throw new Error('[awaiting_still_pick] 等你挑一张图')
   const root = input.root ?? livePhotoRoot(item.id)
   const guidePath = join(root, 'paste', `guide-${now()}.png`)
   const guide = await renderPlacementGuide({
@@ -808,7 +808,8 @@ export async function runPasteReplacement(input: {
     placement: prepared.placement,
     outputPath: guidePath,
   })
-  const count = input.stillCount ?? (await resolvePasteStillCount())
+  // 补一张：已有的留着，挑图时一起比
+  const count = candidates.length ? 1 : input.stillCount ?? (await resolvePasteStillCount())
   item = await save({
     ...appendLivePhotoLogs(item, [buildLivePhotoLog(`[live-photo] 商品已按摆放贴好，开始融合（一次出 ${count} 张）`)]),
     updatedAt: now(),
@@ -857,7 +858,11 @@ export async function runPasteReplacement(input: {
       buildLivePhotoModelCallLog({ step: 'image_generation', provider: 'grsai', model: integrated.model, endpoint: '/v1/api/generate', cached: false }),
       buildLivePhotoLog(`[live-photo] 融合出了 ${integrated.candidates.length} 张图${integrated.failed ? `（${integrated.failed} 张失败）` : ''}，等你挑一张`, 'success'),
     ]),
-    stillCandidates: integrated.candidates.map((candidate, index) => (checks[index] ? { ...candidate, check: checks[index] } : candidate)),
+    stillCandidates: [
+      ...candidates,
+      ...integrated.candidates.map((candidate, index) => (checks[index] ? { ...candidate, check: checks[index] } : candidate)),
+    ],
+    moreStills: undefined,
     pickedStillIndex: undefined,
     awaitingPlacement: false,
     updatedAt: now(),
@@ -895,11 +900,12 @@ export type ExternalReferenceImagePreparationState = {
   placement?: LivePhotoItem['placement']
   stillCandidates?: LivePhotoItem['stillCandidates']
   pickedStillIndex?: number
+  moreStills?: boolean
 }
 
 export const EXTERNAL_PASTE_STATE_KEYS = [
   'replaceMode', 'productViewCheck', 'erasedScenePath', 'erasedRegionRevision', 'cutoutSourcePath', 'cutoutSourceChosenBy',
-  'cutoutPickVersion', 'cutoutPair', 'productCutoutPath', 'placement', 'stillCandidates', 'pickedStillIndex',
+  'cutoutPickVersion', 'cutoutPair', 'productCutoutPath', 'placement', 'stillCandidates', 'pickedStillIndex', 'moreStills',
 ] as const
 
 export async function prepareReferenceImageForExternalWorkflow(input: {
