@@ -7,7 +7,7 @@ import path from 'node:path'
 import ffmpegPath from 'ffmpeg-static'
 import sharp from 'sharp'
 import { configureAppPathRuntime } from '../src/main/lib/paths'
-import { HIT_CAPTION_FALLBACK, HIT_CAPTIONS, hitCloseCrop, hitCutPlan, parseHitCaptions, parseHitFacts, parseHitLocation } from '../src/shared/hitVideo'
+import { buildHitVideoPrompt, HIT_CAPTION_FALLBACK, HIT_CAPTIONS, hitCloseCrop, regionInCrop, hitCutPlan, parseHitCaptions, parseHitFacts, parseHitLocation } from '../src/shared/hitVideo'
 
 /**
  * 爆款拍法：每条 3 段、只画两张图、比款式没过先重画再停下来等人挑、「戴上」等耳朵图、三段看完才剪、标了变款不剪。
@@ -19,6 +19,11 @@ function shared() {
   const box = parseHitLocation('box', '{"earrings":[[500,400,560,440],[500,500,560,540]],"tray":[450,250,700,750]}', 9 / 16)!
   assert.equal(box.count, 2)
   assert.ok(Math.abs(box.drawnMm! - (0.06 / (0.5 * (9 / 16))) * 60) < 0.01)
+  // 盒子斜拿：有前沿两个角就按那条边算，标得离谱就退回外框
+  const slanted = parseHitLocation('box', '{"earrings":[[500,400,560,440],[500,500,560,540]],"tray":[450,250,700,750],"front":[[700,300],[700,700]]}', 9 / 16)!
+  assert.ok(Math.abs(slanted.drawnMm! - (0.06 / (0.4 * (9 / 16))) * 60) < 0.01)
+  const wrong = parseHitLocation('box', '{"earrings":[[500,400,560,440],[500,500,560,540]],"tray":[450,250,700,750],"front":[[700,300],[700,320]]}', 9 / 16)!
+  assert.equal(wrong.drawnMm, box.drawnMm)
   assert.equal(parseHitLocation('touch', '{"earring":null}', 9 / 16), null)
   const total = (plan: ReturnType<typeof hitCutPlan>) => plan!.reduce((sum, part) => sum + part.length, 0)
   assert.equal(total(hitCutPlan()), 10.75)
@@ -26,11 +31,15 @@ function shared() {
   assert.equal(hitCutPlan({ touch: 1 }), null)
   for (const region of [undefined, { x: 0.95, y: 0.95, width: 0.03, height: 0.03 }, { x: 0, y: 0, width: 0.03, height: 0.03 }]) {
     const crop = hitCloseCrop(1080, 1920, region)
+    if (region?.x === 0) assert.ok(Object.values(regionInCrop(region, 1080, 1920, { left: 0, top: 0, width: 540, height: 960 })).every((n, i) => Math.abs(n - [0, 0, 0.06, 0.06][i]!) < 1e-9))
     assert.ok(crop.left >= 0 && crop.top >= 0 && crop.left + crop.width <= 1080 && crop.top + crop.height <= 1920)
   }
   assert.equal(parseHitCaptions('{"line1":"ok có","line2":""}'), null)
   for (const lines of Object.values(HIT_CAPTION_FALLBACK)) assert.deepEqual(parseHitCaptions(JSON.stringify({ line1: lines[0], line2: lines[1] })), lines)
   assert.ok(HIT_CAPTIONS.includes('none'))
+  const facts = { design: 'hoop with a star', dark: false, hangs: true }
+  assert.match(buildHitVideoPrompt('touch', facts), /UPPER part of the ear/, '带坠的手不碰耳垂')
+  assert.match(buildHitVideoPrompt('touch', { ...facts, hangs: false }), /flicks the ear lobe/)
 }
 
 async function main() {
@@ -70,15 +79,16 @@ async function main() {
   const drawn: string[] = []
   let touchOk = [false, true]
   /** 第二张款式比过了，但素圈上多一块黑 */
-  const blackPatch = [false, true]
+  let blackOn = false
   hit.__setHitVideoDepsForTest({
     draw: async ({ prompt, outputPath }) => {
+      if (!/jewelry box \(about/.test(prompt)) blackOn = drawn.filter((k) => k === 'touch').length === 1
       drawn.push(/jewelry box \(about/.test(prompt) ? 'box' : 'touch')
       await sharp({ create: { width: 540, height: 960, channels: 3, background: '#c89a80' } }).composite([{ input: await sharp({ create: { width: 12, height: 20, channels: 3, background: '#101010' } }).png().toBuffer(), left: 322, top: 402 }]).png().toFile(outputPath)
     },
     ask: async (_c, prompt) => {
       if (prompt.includes('"hangs"')) return '{"design":"small silver hoop with one bow","dark":false,"darkCount":0,"hangs":false}'
-      if (prompt.includes('solid black')) return blackPatch.shift() ? '{"dark":[{"part":"hoop","box":[450,450,550,550]}]}' : '{"dark":[{"part":"guess","box":[10,10,60,60]}]}'
+      if (prompt.includes('solid black')) return blackOn && !prompt.includes('jewelry box') ? '{"dark":[{"part":"hoop","box":[450,450,550,550]}]}' : '{"dark":[{"part":"guess","box":[10,10,60,60]}]}'
       if (prompt.includes('"earrings"')) return '{"earrings":[[500,400,545,430],[500,500,545,530]],"tray":[450,250,700,750]}'
       if (prompt.includes('"ear"')) return '{"earring":[420,600,440,615],"ear":[340,580,440,660]}'
       if (prompt.includes('line1')) return '{"line1":"Ủa sao xinh vậy ta: 100%","line2":"Nhỏ mà \'cưng\' ghê"}'
@@ -86,7 +96,6 @@ async function main() {
     },
     check: async ({ stillPaths }) => stillPaths.map((p) => (path.basename(p).startsWith('touch') ? { same: touchOk.shift() ?? true, reason: '圈上多了一块黑色' } : { same: true, reason: '一致' })) as any,
     targetMm: async () => 14,
-    fixSize: async () => ({ drawnMm: 14, fixed: false, tooBig: false }),
   })
 
   const posts: any[] = []
@@ -183,6 +192,12 @@ async function main() {
     await mixPoolService.setLivePhotoMismatch(boxId, false)
     ledger = await waitFor('second cut', async () => { const list = await mixLedger.list(product.id); return list.length === 2 && list })
     await hit.waitHitCutsForTest()
+    // 浅色内衬上数黑块：两颗黑星 + 一块黑反光 = 3，细小的自然反光不算
+    const { countDarkBlobs } = await import('../src/main/modules/live-photo/hitVideo')
+    const dot = (left: number, top: number, size: number) => ({ input: { create: { width: size, height: size, channels: 3 as const, background: '#101010' } }, left, top })
+    const tray = path.join(root, 'tray.png')
+    await sharp({ create: { width: 800, height: 800, channels: 3, background: '#e8e0d0' } }).composite([dot(200, 300, 60), dot(500, 300, 60), dot(505, 420, 50), dot(300, 500, 35)]).png().toFile(tray)
+    assert.equal(await countDarkBlobs(tray, { x: 0.2, y: 0.3, width: 0.6, height: 0.4 }), 3)
     console.log('live photo hit video smoke test passed')
   } finally {
     await checks.waitFinishedVideoChecksForTest()

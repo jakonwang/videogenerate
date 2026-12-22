@@ -10,6 +10,9 @@ const FINGER_MM = 16
 /** 大两成以上、并且差出 2.5 毫米才改：量本身有一成左右误差，别为一点点重出图 */
 export const earringTooBig = (drawnMm: number, targetMm: number) => drawnMm > targetMm * 1.2 && drawnMm - targetMm > 2.5
 
+/** 戴着要紧致：耳圈贴着耳垂，不往下垂着晃 */
+export const EARRING_SNUG_LINE = 'Fit: snug and dainty. The piercing is in the middle of the ear lobe. A hoop is a tiny huggie that hugs the lobe closely: its inside nearly touches the lower edge of the lobe, with no visible gap between hoop and skin, and it does not hang loose below the lobe. A charm hangs right under the lobe on a very short link.'
+
 export const EARRING_MEASURE_PROMPT = [
   'Measure this photo. Give points as [y, x] on a 0-1000 scale of the image height and width. Mark points exactly on the visible edges.',
   '"earring": the two ends of ONE earring along its longest direction, from the very top of the hoop, stud or hook to the lowest tip of the drop, as [[y,x],[y,x]]. If one is worn in a visible ear, always measure that one, never one held closer to the camera; otherwise choose the one seen most completely.',

@@ -1,4 +1,6 @@
-import { copyFile, rm, stat } from 'node:fs/promises'
+import { copyFile, mkdtemp, rm, stat, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import type { ModelCredentials } from './types'
 import { EARRING_MEASURE_PROMPT, EARRING_STYLE_PROMPT, earringShrinkPrompt, earringTooBig, parseEarringMm, parseEarringStyleMm } from '../../../shared/earringSize'
 import { hasSizeHint, realSizeMm, sizeKindOf } from '../../../shared/productSize'
@@ -8,7 +10,23 @@ const RATIOS = ['1:1', '3:4', '4:3', '4:5', '5:4', '2:3', '3:2', '9:16', '16:9']
 
 const defaultDeps = {
   chat: async (input: { credentials: ModelCredentials; system?: string; prompt: string; images?: Array<{ mimeType: string; base64: string }>; timeoutMs?: number }): Promise<{ content: string }> =>
-    (await import('./unifiedChat')).generateChatCompletion(input),
+    (await import('./unifiedChat')).generateChatCompletion(input).catch(async (error) => {
+      // 平台常临时维护某个看图模型：换备用模型再问，别因此不量大小（2026-12-22 A-34 没改小就是这样）
+      const { callVision, resolveVisionTarget } = await import('../mix-pool/tagger')
+      const target = resolveVisionTarget(input.credentials)
+      if (!target) throw error
+      const dir = await mkdtemp(join(tmpdir(), 'earring-size-'))
+      try {
+        const paths = await Promise.all((input.images ?? []).map(async (image, index) => {
+          const path = join(dir, `${index}.jpg`)
+          await writeFile(path, Buffer.from(image.base64, 'base64'))
+          return path
+        }))
+        return { content: await callVision(target, input.system ?? '', [{ text: input.prompt }, ...paths.map((imagePath) => ({ imagePath }))], input.timeoutMs) }
+      } finally {
+        await rm(dir, { recursive: true, force: true }).catch(() => undefined)
+      }
+    }),
   edit: async (input: { credentials: ModelCredentials; prompt: string; imagePaths: string[]; aspectRatio: string; outputPath: string; uploadKeyPrefix: string }): Promise<unknown> =>
     (await import('../live-photo/pasteReplace')).generateWithGrs(input),
 }
@@ -49,7 +67,7 @@ export async function earringTargetMm(input: { credentials: ModelCredentials; pr
  * 量不出来、改图失败、改坏了都保留原图，绝不让出图失败。
  */
 export async function keepEarringSize(
-  input: { credentials: ModelCredentials; imagePath: string; productImagePath: string; targetMm?: number },
+  input: { credentials: ModelCredentials; imagePath: string; productImagePath: string; targetMm?: number; },
   deps: EarringSizeDeps = defaultDeps,
 ): Promise<{ drawnMm?: number; fixed: boolean; tooBig: boolean }> {
   const { credentials, imagePath, productImagePath, targetMm } = input

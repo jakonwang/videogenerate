@@ -8,7 +8,7 @@ import { LIVE_PHOTO_IMAGE_CONFIRM } from '../../../../../shared/livePhotoBatch'
 import { resolveShotGroupKind } from '../../../../../shared/livePhotoShots'
 
 /** 爆款拍法：只选商品，不用参考图。每条成片 3 段视频，做完自动剪好放进混剪成片库 */
-type FormProduct = { id: string; name: string; type: string; coverImagePath?: string; realSizeMm?: number }
+type FormProduct = { id: string; name: string; type: string; coverImagePath?: string; realSizeMm?: number; realPhotoPaths?: string[] }
 const props = defineProps<{ product: FormProduct | null; previewSrc: (path?: string) => string; modelIds: string[]; modelsLoaded: boolean }>()
 const emit = defineEmits<{ pickProduct: []; created: [items: unknown[], count: number]; failed: [message: string] }>()
 
@@ -35,6 +35,14 @@ watch([who, caption], () => {
 })
 // 量过一次就记在商品上，换商品时带出来
 watch(() => props.product?.id, () => { sizeText.value = props.product?.realSizeMm ? String(props.product.realSizeMm) : '' }, { immediate: true })
+
+/** 商品图太小（店铺缩略图常见 300×300）：AI 看不清款式只能猜，提醒补图，不拦 */
+const coverSize = ref('')
+watch(() => props.product?.coverImagePath, () => { coverSize.value = '' })
+function onCoverLoad(event: Event) {
+  const img = event.target as HTMLImageElement
+  coverSize.value = Math.min(img.naturalWidth, img.naturalHeight) < 500 && !props.product?.realPhotoPaths?.length ? `${img.naturalWidth}×${img.naturalHeight}` : ''
+}
 
 const sizeMm = computed(() => (String(sizeText.value).trim() ? Number(sizeText.value) : undefined))
 const sizeBad = computed(() => sizeMm.value !== undefined && !(sizeMm.value >= 3 && sizeMm.value <= 110))
@@ -65,10 +73,11 @@ async function create() {
   <div class="lp-field">
     <div class="lp-field__label"><span>{{ ut('k_hit_product') }}</span></div>
     <button class="lp-product__pick" data-testid="hit-product-select" type="button" @click="emit('pickProduct')">
-      <span class="lp-product__thumb"><img v-if="product?.coverImagePath" :src="previewSrc(product.coverImagePath)" alt="" /><Package v-else :size="16" /></span>
+      <span class="lp-product__thumb"><img v-if="product?.coverImagePath" :src="previewSrc(product.coverImagePath)" alt="" @load="onCoverLoad" /><Package v-else :size="16" /></span>
       <span class="lp-product__name"><strong>{{ product?.name || ut('k_hit_pick_product') }}</strong></span>
       <ChevronDown :size="15" class="lp-product__chev" />
     </button>
+    <p v-if="coverSize" class="lp-hit-problem" data-testid="hit-small-image"><AlertTriangle :size="14" />{{ ut('k_hit_small_image', [coverSize]) }}</p>
   </div>
 
   <div class="lp-field">

@@ -1,15 +1,15 @@
 import { randomInt } from 'node:crypto'
 import { existsSync } from 'node:fs'
-import { copyFile, mkdir, readFile, rename, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import sharp from 'sharp'
 import {
-  buildHitCaptionPrompt, buildHitStillPrompt, HIT_CAPTION_FALLBACK, HIT_DARK_PROMPT, HIT_FACTS_PROMPT, HIT_SHOT_KEYS, hitCloseCrop, hitCutPlan, hitLocatePrompt, parseHitCaptions, parseHitDark, parseHitFacts, parseHitLocation,
+  buildHitCaptionPrompt, buildHitStillPrompt, HIT_CAPTION_FALLBACK, HIT_FACTS_PROMPT, HIT_SHOT_KEYS, hitCloseCrop, regionInCrop, hitCutPlan, hitDarkPrompt, hitLocatePrompt, parseHitCaptions, parseHitDark, parseHitFacts, parseHitLocation,
   type HitBox, type HitCaption, type HitProductFacts, type HitShotKey, type HitWho,
 } from '../../../shared/hitVideo'
 import { getAppPaths } from '../../lib/paths'
 import { resolveSubtitleRenderFont } from '../../lib/fontResolve'
-import { earringTargetMm, keepEarringSize } from '../clone/earringSizeFix'
+import { earringTargetMm } from '../clone/earringSizeFix'
 import { cloneRepo } from '../clone/repo'
 import type { ModelCredentials } from '../clone/types'
 import { probeMedia } from '../ffmpeg/probe'
@@ -18,7 +18,10 @@ import { callVision, resolveVisionTarget } from '../mix-pool/tagger'
 import { appendLivePhotoLogs, buildLivePhotoLog, livePhotoRoot } from './locateCache'
 import { generateWithGrs } from './pasteReplace'
 import { checkStillsAgainstProduct } from './productCheck'
+import { drawHitSizeGuide } from './hitSizeGuide'
 import { livePhotoRepo } from './repo'
+import { shrinkInPlace } from './shrinkInPlace'
+import { fairSkin } from './skinTone'
 import type { LivePhotoItem, LivePhotoProductSnapshot, LivePhotoStillCheck } from './types'
 import { listProductRealPhotos } from './videoPrompts'
 
@@ -36,7 +39,6 @@ const defaultDeps = {
   },
   check: checkStillsAgainstProduct,
   targetMm: earringTargetMm,
-  fixSize: keepEarringSize,
 }
 let deps = defaultDeps
 /** 测试用：换掉出图和看图 */
@@ -71,8 +73,16 @@ async function groupPlan(item: LivePhotoItem, credentials: ModelCredentials, ref
   const running = planning.get(id)
   if (running) return await running
   const job = (async () => {
-    const facts = parseHitFacts(await deps.ask(credentials, HIT_FACTS_PROMPT, refs).catch(() => ''))
-    const mm = item.hitShot?.sizeMm || (await deps.targetMm({ credentials, productImagePath: refs[0], category: 'earring', text: facts?.design })) || 12
+    // 没有款式说明就画，光面星星会画成满钻：接口没回话就多问两次
+    let facts: HitProductFacts | null = null
+    for (let i = 0; i < 3 && !facts; i += 1) facts = parseHitFacts(await deps.ask(credentials, HIT_FACTS_PROMPT, refs).catch(() => ''))
+    // 店里都是小巧款，按款式估的常见毫米数做出来还是显大（2026-12-22 用户看样片说不够紧致）：估的再收一成多，用户自己填的照填
+    const guess = async () => {
+      const usual = (await deps.targetMm({ credentials, productImagePath: refs[0], category: 'earring', text: facts?.design })) || 12
+      // 小坠、普通坠看图分不稳（同一款一次 18 一次 22）：都按 15 封顶；真的长款、大圈才放大
+      return Math.max(6, Math.round(usual >= 30 ? usual * 0.85 : Math.min(15, usual * 0.85)))
+    }
+    const mm = item.hitShot?.sizeMm || (await guess())
     const plan: GroupPlan = { facts: facts ?? { design: '', dark: false, hangs: false }, mm }
     // 没看成的不存，下一段再看
     if (facts) {
@@ -87,49 +97,92 @@ async function groupPlan(item: LivePhotoItem, credentials: ModelCredentials, ref
 
 const clampRegion = (box: HitBox) => ({ x: box.x, y: box.y, width: Math.max(0.01, box.width), height: Math.max(0.01, box.height) })
 
-async function locate(credentials: ModelCredentials, key: 'touch' | 'box', path: string) {
+export async function locate(credentials: ModelCredentials, key: 'touch' | 'box', path: string) {
   const { width = 9, height = 16 } = await sharp(path).metadata()
-  return parseHitLocation(key, await deps.ask(credentials, hitLocatePrompt(key), [path]).catch(() => ''), width / height)
+  // 看图接口常临时没回话：再问一次，别让好图停下来等人
+  const once = async () => parseHitLocation(key, await deps.ask(credentials, hitLocatePrompt(key), [path]).catch(() => ''), width / height)
+  return (await once()) ?? (await once()) ?? (await once())
 }
 
-/** 耳环在整张图里太小，量不准也改不动：裁出耳朵那一块量、改小，再羽化贴回去 */
-async function fixWornSize(input: { credentials: ModelCredentials; path: string; productPath: string; mm: number; region: HitBox; ear?: HitBox; workDir: string }) {
+const middle = (values: number[]) => values.sort((a, b) => a - b)[(values.length - 1) >> 1]
+
+/**
+ * 量耳环多少毫米，偏大就由程序原地收小到位。整张图里耳环太小量不准：裁出耳朵（或首饰盒）那一块，同时量三次取中间值。
+ * 返回收小后的毫米数；没量成返回 undefined
+ */
+export async function fitSize(input: { key: 'touch' | 'box'; credentials: ModelCredentials; path: string; mm: number; region: HitBox; ear?: HitBox; workDir: string }) {
   const { width: W = 0, height: H = 0 } = await sharp(input.path).metadata()
   const focus = input.ear ?? input.region
-  const side = Math.round(Math.min(W, H, Math.max(focus.width * W, focus.height * H) * (input.ear ? 1.7 : 6)))
+  // 盒子要整个下半部都在里面，才量得出盒宽
+  const side = Math.round(Math.min(W, H, Math.max(focus.width * W, focus.height * H) * (input.key === 'box' ? 9 : input.ear ? 1.9 : 6)))
   const left = Math.round(Math.max(0, Math.min(W - side, (focus.x + focus.width / 2) * W - side / 2)))
   const top = Math.round(Math.max(0, Math.min(H - side, (focus.y + focus.height / 2) * H - side / 2)))
   const crop = join(input.workDir, `size-${Date.now()}.png`)
   await sharp(input.path).extract({ left, top, width: side, height: side }).png().toFile(crop)
-  const result = await deps.fixSize({ credentials: input.credentials, imagePath: crop, productImagePath: input.productPath, targetMm: input.mm })
-  if (result.fixed) {
-    const edge = Math.max(6, Math.round(side * 0.04))
-    const alpha = await sharp({ create: { width: side - edge * 2, height: side - edge * 2, channels: 3, background: '#ffffff' } })
-      .extend({ top: edge, bottom: edge, left: edge, right: edge, background: '#000000' })
-      .blur(edge / 3)
-      .extractChannel(0)
-      .toBuffer({ resolveWithObject: true })
-    const patch = await sharp(await sharp(crop).resize(side, side).removeAlpha().toBuffer())
-      .joinChannel(alpha.data, { raw: { width: side, height: side, channels: 1 } })
-      .png()
-      .toBuffer()
-    const merged = `${input.path}.sized.png`
-    await sharp(input.path).composite([{ input: patch, left, top }]).png().toFile(merged)
-    await rename(merged, input.path)
+  const expected = input.key === 'box' ? 2 : 1
+  const seen = (await Promise.all([0, 1, 2].map(() => locate(input.credentials, input.key, crop)))).filter((one) => one?.drawnMm && one.earrings.length === expected).map((one) => one!)
+  await rm(crop, { force: true })
+  if (!seen.length) return undefined
+  const drawnMm = middle(seen.map((one) => one.drawnMm!))
+  if (drawnMm <= input.mm * 1.06) return drawnMm
+  // 最多收到一半：再小说明图本来就画得离谱，重画
+  const scale = Math.max(0.5, input.mm / drawnMm)
+  const boxes = Array.from({ length: expected }, (_, i) => {
+    const pick = (read: (box: HitBox) => number) => middle(seen.map((one) => read(one.earrings[i])))
+    const [x0, y0, x1, y1] = [pick((b) => b.x), pick((b) => b.y), pick((b) => b.x + b.width), pick((b) => b.y + b.height)]
+    return { x: (left + x0 * side) / W, y: (top + y0 * side) / H, width: ((x1 - x0) * side) / W, height: ((y1 - y0) * side) / H }
+  })
+  await shrinkInPlace(input.path, boxes, scale)
+  console.log('[live-photo] hit earring size', { key: input.key, targetMm: input.mm, before: Math.round(drawnMm), after: Math.round(drawnMm * scale) })
+  return drawnMm * scale
+}
+
+/** 浅色内衬上数大块的黑（和最大那块比，不到一半的是亮面金属的自然反光、缝隙，真货也有）。看图模型时看见时看不见，程序数得稳 */
+export async function countDarkBlobs(path: string, region: HitBox) {
+  const { width: W = 0, height: H = 0 } = await sharp(path).metadata()
+  const left = Math.min(W - 2, Math.max(0, Math.round(region.x * W)))
+  const top = Math.min(H - 2, Math.max(0, Math.round(region.y * H)))
+  const width = Math.max(2, Math.min(W - left, Math.round(region.width * W)))
+  const height = Math.max(2, Math.min(H - top, Math.round(region.height * H)))
+  const { data, info } = await sharp(path).extract({ left, top, width, height }).resize(640, 640, { fit: 'inside' }).greyscale().raw().toBuffer({ resolveWithObject: true })
+  const w = info.width
+  const seen = new Uint8Array(data.length)
+  const areas: number[] = []
+  for (let start = 0; start < data.length; start += 1) {
+    if (seen[start] || data[start] >= 60) continue
+    const stack = [start]
+    seen[start] = 1
+    let area = 0
+    while (stack.length) {
+      const at = stack.pop()!
+      const x = at % w
+      area += 1
+      for (const next of [x > 0 ? at - 1 : -1, x < w - 1 ? at + 1 : -1, at - w, at + w]) {
+        if (next < 0 || next >= data.length || seen[next] || data[next] >= 60) continue
+        seen[next] = 1
+        stack.push(next)
+      }
+    }
+    areas.push(area)
   }
-  return result
+  const floor = Math.max(150, Math.max(0, ...areas) * 0.5)
+  return areas.filter((area) => area >= floor).length
 }
 
 /** 耳环上比商品多出几块实心黑；没看成返回 0（款式那一步还会比） */
-async function extraDarkPatches(input: { credentials: ModelCredentials; path: string; region: HitBox; expected: number; workDir: string }) {
+async function extraDarkPatches(input: { credentials: ModelCredentials; key: 'touch' | 'box'; path: string; region: HitBox; expected: number; workDir: string }) {
   const { width: W = 0, height: H = 0 } = await sharp(input.path).metadata()
   const { region } = input
-  const side = Math.round(Math.min(W, H, Math.max(region.width * W, region.height * H) * 1.7))
+  // 商品带黑色时盒子用浅色内衬，直接数
+  if (input.key === 'box' && input.expected) return Math.max(0, (await countDarkBlobs(input.path, region)) - input.expected)
+  const side = Math.round(Math.min(W, H, Math.max(region.width * W, region.height * H) * (input.key === 'touch' ? 1.7 : 1.25)))
   const left = Math.round(Math.max(0, Math.min(W - side, (region.x + region.width / 2) * W - side / 2)))
   const top = Math.round(Math.max(0, Math.min(H - side, (region.y + region.height / 2) * H - side / 2)))
   const crop = join(input.workDir, `dark-${Date.now()}.jpg`)
   await sharp(input.path).extract({ left, top, width: side, height: side }).resize(768, 768).jpeg({ quality: 92 }).toFile(crop)
-  const boxes = parseHitDark(await deps.ask(input.credentials, HIT_DARK_PROMPT, [crop]).catch(() => '')) ?? []
+  // 问一次会漏（2026-12-22 盒子图两次里认出一次），没有误报过：问两次，取圈得多的
+  const answers = await Promise.all([0, 1].map(async () => parseHitDark(await deps.ask(input.credentials, hitDarkPrompt(input.key), [crop]).catch(() => '')) ?? []))
+  const boxes = answers[0].length >= answers[1].length ? answers[0] : answers[1]
   // 圈出来的地方要真的有黑像素才算
   const real = await Promise.all(boxes.map(async (box) => {
     const pixels = await sharp(crop)
@@ -147,31 +200,30 @@ async function drawChecked(input: { item: LivePhotoItem; credentials: ModelCrede
   const dir = groupDir(input.item.shotGroup!.id)
   await mkdir(dir, { recursive: true })
   const path = join(dir, `${key}-${input.index + 1}-${Date.now()}.png`)
-  const draw = () => deps.draw({ credentials, prompt: buildHitStillPrompt({ key, who: hit.who, look: hit.look, mm: plan.mm, facts: plan.facts }), imagePaths: refs, outputPath: path })
-  // 出图平台偶尔自己报「generate failed」：再试一次；第二次还不行才算失败
+  const guide = join(dir, `size-guide-${key}.jpg`)
+  await drawHitSizeGuide({ key, mm: plan.mm, hangs: plan.facts.hangs, outputPath: guide })
+  const draw = () => deps.draw({ credentials, prompt: buildHitStillPrompt({ key, who: hit.who, look: hit.look, mm: plan.mm, facts: plan.facts }), imagePaths: [...refs, guide], outputPath: path })
+  // 出图平台偶尔自己报「generate failed」，或把普通的耳朵图误判成违规：再试一次；第二次还不行才算失败
   await draw().catch(async (error) => {
-    if (!/generate failed|timeout|超时|fetch failed|ECONN|50\d/i.test(String(error?.message || error))) throw error
+    if (!/generate failed|违规|timeout|超时|fetch failed|ECONN|50\d/i.test(String(error?.message || error))) throw error
     await draw()
   })
-  let found = await locate(credentials, key, path)
+  // 皮肤校成白里透粉；校不成就用原图，不影响后面
+  await fairSkin(path, hit.who).catch((error) => console.warn('[live-photo] hit skin tone skipped', String((error as Error)?.message || error).slice(0, 200)))
+  const found = await locate(credentials, key, path)
   let sizeIssue = ''
   if (!found) sizeIssue = '没认出耳环在哪，款式和大小没比成，请你看一眼'
-  else if (key === 'touch') {
-    const size = await fixWornSize({ credentials, path, productPath: refs[0], mm: plan.mm, region: found.region, ear: found.ear, workDir: dir })
-    if (size.fixed) found = (await locate(credentials, key, path)) ?? found
-    // 专门量大小的接口没回话：用刚认出的耳环和耳朵高度算（耳朵约 62 毫米高）
-    if (!size.drawnMm && found.ear) {
-      size.drawnMm = (found.region.height / found.ear.height) * 62
-      size.tooBig = size.drawnMm > plan.mm * 1.4
-    }
-    sizeIssue = size.tooBig ? `耳环偏大：看着约 ${Math.round(size.drawnMm!)} 毫米，应该约 ${plan.mm} 毫米` : size.drawnMm ? '' : '大小没量成，看一眼耳环是不是偏大'
-  } else if (found.count && found.count !== 2) sizeIssue = `盒子里认出 ${found.count} 只耳环，应该是一对`
-  else if (!found.drawnMm) sizeIssue = '大小没量成，看一眼耳环是不是偏大'
-  else if (found.drawnMm > plan.mm * 1.4) sizeIssue = `耳环偏大：看着约 ${Math.round(found.drawnMm)} 毫米，应该约 ${plan.mm} 毫米`
+  else if (key === 'box' && found.count !== 2) sizeIssue = `盒子里认出 ${found.count} 只耳环，应该是一对`
+  else {
+    const drawnMm = await fitSize({ key, credentials, path, mm: plan.mm, region: found.region, ear: found.ear, workDir: dir })
+    if (!drawnMm) sizeIssue = '大小没量成，看一眼耳环是不是偏大'
+    else if (drawnMm > plan.mm * 1.1) sizeIssue = `耳环偏大：看着约 ${Math.round(drawnMm)} 毫米，应该约 ${plan.mm} 毫米`
+  }
   const region = found ? clampRegion(found.region) : undefined
-  const design = region ? (await deps.check({ credentials, productPaths: refs, stillPaths: [path], region, workDir: join(dir, 'check') }).catch(() => []))[0] : undefined
-  const darkIssue = key === 'touch' && region && plan.facts.darkCount !== undefined &&
-    (await extraDarkPatches({ credentials, path, region, expected: plan.facts.darkCount, workDir: dir })) > 0 ? '耳环上多了一块黑色，商品没有' : ''
+  const compare = async () => region ? (await deps.check({ credentials, productPaths: refs, stillPaths: [path], region, workDir: join(dir, 'check') }).catch(() => []))[0] : undefined
+  const design = (await compare()) ?? (await compare())
+  const darkIssue = region && plan.facts.darkCount !== undefined &&
+    (await extraDarkPatches({ credentials, key, path, region, expected: plan.facts.darkCount * (key === 'box' ? 2 : 1), workDir: dir })) > 0 ? '耳环上多了一块黑色，商品没有' : ''
   const reasons = [design && !design.same ? design.reason : '', darkIssue, design || !region ? '' : '款式没比成，请对照商品图看一眼', sizeIssue].filter(Boolean)
   const check: LivePhotoStillCheck = { same: !reasons.length, reason: reasons.join('；') || '一致' }
   // 看图接口没回话、没比成：重画也没用，直接交给人看
@@ -199,9 +251,10 @@ export async function prepareHitStill(input: { item: LivePhotoItem; product: Liv
     if (!source || !existsSync(source)) throw new Error('[waiting_shot] 等同组的耳朵图')
     const { width = 0, height = 0 } = await sharp(source).metadata()
     const stillPath = join(outDir, `hit-puton-${Date.now()}.png`)
-    await sharp(source).extract(hitCloseCrop(width, height, ear.hitShot?.region)).resize(1080, 1920, { fit: 'cover' }).png().toFile(stillPath)
+    const crop = hitCloseCrop(width, height, ear.hitShot?.region)
+    await sharp(source).extract(crop).resize(1080, 1920, { fit: 'cover' }).png().toFile(stillPath)
     // 款式说明、毫米数跟耳朵那条走，视频提示词要用
-    return { item: { ...item, hitShot: { ...item.hitShot!, facts: ear.hitShot?.facts, sizeMm: ear.hitShot?.sizeMm } }, stillPath }
+    return { item: { ...item, hitShot: { ...item.hitShot!, facts: ear.hitShot?.facts, sizeMm: ear.hitShot?.sizeMm, region: ear.hitShot?.region && regionInCrop(ear.hitShot.region, width, height, crop), videoRedone: undefined } }, stillPath }
   }
   const picked = typeof item.pickedStillIndex === 'number' ? item.stillCandidates?.[item.pickedStillIndex] : undefined
   let candidates = (item.stillCandidates || []).filter((candidate) => candidate.path && existsSync(candidate.path))
@@ -229,8 +282,14 @@ export async function prepareHitStill(input: { item: LivePhotoItem; product: Liv
   }
   if (!chosen) throw new Error('[awaiting_still_pick] 图没通过检查，等你挑')
   const stillPath = join(outDir, `hit-${key}-${Date.now()}.png`)
-  await copyFile(chosen.path, stillPath)
-  item = { ...item, hitShot: { ...item.hitShot!, region: chosen.region } }
+  let region = chosen.region
+  if (key === 'touch' && region) {
+    const { width = 0, height = 0 } = await sharp(chosen.path).metadata()
+    const crop = hitCloseCrop(width, height, region)
+    await sharp(chosen.path).extract(crop).resize(1080, 1920, { fit: 'cover' }).png().toFile(stillPath)
+    region = regionInCrop(region, width, height, crop)
+  } else await copyFile(chosen.path, stillPath)
+  item = { ...item, hitShot: { ...item.hitShot!, region, videoRedone: undefined } }
   return { item, stillPath }
 }
 

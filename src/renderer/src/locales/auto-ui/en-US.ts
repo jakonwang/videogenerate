@@ -4094,6 +4094,7 @@ export const autoUiEnUS = {
   "k_hit_waiting_state": "Waiting for ear image",
   "k_hit_waiting_line": "Continues once the ear image of this set is ready",
   "k_hit_cut_done": "Joined into one video in the mix library",
+  "k_hit_small_image": "The product image is small ({p0}), so details may be wrong. Add a clear close-up in My Products first",
   "k_hit_product_image": "Product image",
   "k_hit_check_tag": "Did not pass",
   "k_hit_check_title": "This image did not pass the check",

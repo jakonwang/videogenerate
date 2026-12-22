@@ -111,6 +111,8 @@ export type LivePhotoHitShot = {
   captions?: [string, string]
   /** 耳环在首帧图里的位置 */
   region?: HitBox
+  /** 这段视频变款、已经自动重做过一次 */
+  videoRedone?: boolean
 }
 export type LivePhotoPlacementMode = 'auto' | 'confirm'
 

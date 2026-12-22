@@ -4094,6 +4094,7 @@ export const autoUiViVN = {
   "k_hit_waiting_state": "Chờ ảnh tai",
   "k_hit_waiting_line": "Sẽ tự làm tiếp khi ảnh tai cùng bộ đã xong",
   "k_hit_cut_done": "Đã ghép thành một video trong thư viện",
+  "k_hit_small_image": "Ảnh sản phẩm nhỏ ({p0}), chi tiết có thể sai. Hãy thêm ảnh cận cảnh rõ nét trước",
   "k_hit_product_image": "Ảnh sản phẩm",
   "k_hit_check_tag": "Chưa đạt",
   "k_hit_check_title": "Ảnh này chưa đạt kiểm tra",

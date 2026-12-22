@@ -51,6 +51,7 @@
   "k_hit_waiting_state": "Menunggu gambar telinga",
   "k_hit_waiting_line": "Bersambung automatik apabila gambar telinga siap",
   "k_hit_cut_done": "Sudah digabung dalam pustaka",
+  "k_hit_small_image": "Gambar produk kecil ({p0}), butiran mungkin salah. Tambah gambar dekat yang jelas dahulu",
   "k_hit_product_image": "Gambar produk",
   "k_hit_check_tag": "Tidak lulus",
   "k_hit_check_title": "Gambar ini tidak lulus semakan",

@@ -51,6 +51,7 @@
   "k_hit_waiting_state": "귀 이미지 대기",
   "k_hit_waiting_line": "같은 세트의 귀 이미지가 정해지면 자동으로 이어져요",
   "k_hit_cut_done": "한 편으로 합쳐 라이브러리에 저장됨",
+  "k_hit_small_image": "상품 이미지가 작아({p0}) 세부가 틀릴 수 있어요. 먼저 선명한 근접 사진을 추가하세요",
   "k_hit_product_image": "상품 이미지",
   "k_hit_check_tag": "통과 못함",
   "k_hit_check_title": "이 이미지는 검사를 통과하지 못했어요",
