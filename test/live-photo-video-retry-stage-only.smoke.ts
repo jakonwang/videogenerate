@@ -351,7 +351,7 @@ async function main() {
     globalThis.fetch = originalFetch
     console.log('live photo video retry stage-only smoke test passed')
   } finally {
-    livePhotoService.resetTestDependencies()
+    await livePhotoService.resetTestDependencies()
     livePhotoSqliteModule.closeLivePhotoSqlite()
     cloneSqliteModule.closeCloneSqlite()
     delete process.env.VIDEOGENERATE_DATA_DIR

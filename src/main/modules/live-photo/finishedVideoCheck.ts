@@ -62,4 +62,5 @@ export function queueFinishedVideoCheck(item: LivePhotoItem | null | undefined) 
     .finally(() => waiting.delete(item.id))
 }
 
-export const waitFinishedVideoChecksForTest = () => queue.onIdle()
+/** 测试收尾用：等看完再删临时文件（抽帧时视频是占着的），最多等 5 秒 */
+export const waitFinishedVideoChecksForTest = () => Promise.race([queue.onIdle(), new Promise<void>((resolve) => setTimeout(resolve, 5_000))])

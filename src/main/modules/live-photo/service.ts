@@ -35,7 +35,7 @@ import { pollLivePhotoVideoTask, runPasteReplacement, pollReferenceReplacementSt
 import { livePhotoAutoFlowQueue, livePhotoVideoQueue, scheduleLivePhotoTimer, drainLivePhotoAutoFlowForTests, clearLivePhotoPendingTimers } from './autoFlowQueue'
 import { ExternalReferenceImagePreparationState } from './videoPrompts'
 import { submitLivePhotoVideoTask } from './stillTasks'
-import { queueFinishedVideoCheck } from './finishedVideoCheck'
+import { queueFinishedVideoCheck, waitFinishedVideoChecksForTest } from './finishedVideoCheck'
 import { materializeItem, classifyLivePhotoQualityFailures, restoreCompletedMaterializedItem, canResumeLivePhotoAutoFlow, resolveLivePhotoFailureStage, isLivePhotoImageValidationFailure, shouldForceTerminalLivePhotoFailure, resolveLivePhotoRemoteRetryDelayMs, pickCloneShotMedia, clearMaterializedArtifactsForVideoRetry, clearMaterializedArtifactsForImageRetry, shouldUpgradeFailedItemToTerminal } from './retryMaterialize'
 export type { ExternalReferenceImagePreparationState } from './videoPrompts'
 export { prepareReferenceImageForExternalWorkflow, resolvePasteStillCount } from './videoPrompts'
@@ -1243,6 +1243,7 @@ export const livePhotoService = {
 
   async resetTestDependencies() {
     await drainLivePhotoAutoFlowForTests()
+    await waitFinishedVideoChecksForTest()
     livePhotoDeps.runFfmpeg = runFfmpeg
     livePhotoDeps.generateGptShotFrameImage = generateGptShotFrameImage
     livePhotoDeps.generateShotVideoByProviderChain = generateShotVideoByProviderChain

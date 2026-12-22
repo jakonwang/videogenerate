@@ -62,7 +62,8 @@ async function grabCheckFrames(source: CheckSource, workDir: string, zoomed: boo
   if (!(duration > 0.5)) return []
   await mkdir(workDir, { recursive: true })
   const last = duration - 0.12
-  return await Promise.all(
+  // 有一张抽不出来也要等其余的都结束：还在抽的会占着视频文件，用户这时重做就删不掉旧视频
+  const results = await Promise.allSettled(
     Array.from({ length: CHECK_FRAMES }, async (_, i) => {
       const sec = Math.round((0.1 + ((last - 0.1) * i) / (CHECK_FRAMES - 1)) * 100) / 100
       const path = join(workDir, `check_${i + 1}.jpg`)
@@ -70,6 +71,9 @@ async function grabCheckFrames(source: CheckSource, workDir: string, zoomed: boo
       return { path, sec }
     }),
   )
+  const failed = results.find((result) => result.status === 'rejected')
+  if (failed) throw (failed as PromiseRejectedResult).reason
+  return results.map((result) => (result as PromiseFulfilledResult<{ path: string; sec: number }>).value)
 }
 
 async function shrinkRef(path: string, outputPath: string) {
