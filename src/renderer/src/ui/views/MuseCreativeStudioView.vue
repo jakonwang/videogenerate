@@ -391,7 +391,10 @@ async function exportVideos(jobs: MuseJob[]) {
 
 const play = (job: MuseJob) => { if (job.result) playingId.value = job.id }
 const reveal = (job: MuseJob) => job.result && window.api.shell.showItemInFolder(job.subtitleVideoPath || job.result.videoPath)
-const cover = (job: MuseJob) => job.subtitleCoverPath || job.posterPath || job.preparedImagePath || job.imagePath
+/** 打不开的封面往后换一张，最后用商品图 */
+const broken = ref(new Set<string>())
+const markBroken = (path: string) => { broken.value = new Set(broken.value).add(path) }
+const cover = (job: MuseJob) => [job.subtitleCoverPath, job.posterPath, job.preparedImagePath, job.imagePath, products.value.find((item) => item.id === job.productId)?.coverImagePath].find((path) => path && !broken.value.has(path)) || ''
 
 let timer: ReturnType<typeof setInterval> | undefined
 onMounted(() => {
@@ -624,7 +627,8 @@ onBeforeUnmount(() => clearInterval(timer))
             <label v-if="view === 'list'" class="ts-check"><input type="checkbox" :checked="selectedIds.includes(job.id)" :aria-label="m('选择')" @change="toggleSelected(job.id)" /></label>
             <div :class="{ 'ts-item__media': view === 'grid' }">
               <button :class="view === 'grid' ? 'ts-item__preview' : 'ts-row__thumb'" type="button" :disabled="!job.result" :aria-label="job.result ? m('播放') : m('参考图')" @click="play(job)">
-                <img :src="previewSrc(cover(job), view === 'grid' ? 480 : 160)" alt="" loading="lazy" decoding="async" />
+                <img v-if="cover(job)" :src="previewSrc(cover(job), view === 'grid' ? 480 : 160)" alt="" loading="lazy" decoding="async" @error="markBroken(cover(job))" />
+                <FileImage v-else :size="view === 'grid' ? 22 : 16" />
                 <span v-if="view === 'grid' && job.result" class="ts-item__play"><Play :size="16" /></span>
               </button>
               <label v-if="view === 'grid'" class="ts-check ts-item__check"><input type="checkbox" :checked="selectedIds.includes(job.id)" :aria-label="m('选择')" @change="toggleSelected(job.id)" /></label>

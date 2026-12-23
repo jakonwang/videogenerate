@@ -16,6 +16,15 @@ import { selectGmvMaxCampaignCandidate, selectGmvMaxCampaignCandidates } from '.
 import { evaluateGmvMaxDecision, resolveGmvMaxDecisionRules } from './decisionEngine'
 import { buildGmvMaxRoiUnlockExperiment, evaluateGmvMaxRoiUnlockExperiment } from './experimentEngine'
 import { assertGmvMaxRemoteCampaignState, matchesGmvMaxRemoteCampaignState, parseGmvMaxRemoteCampaignState } from './executionState'
+import { applyConservativeOverride, blocksNewSuggestion, buildCampaignUpdateArgs, type GmvMaxApproveOverride } from './changeSafety'
+import { pickCampaignSuggestion, suggestionFromDiagnosis } from './diagnosisSuggestion'
+import { shiftDate } from './diagnosis'
+import { growthSuggestion, PAUSE_BELOW, remoteModifiedAt, shortOfStock, surelyLosing } from './growthSuggestion'
+import { type BreakEvenBook, listProductSpecs, loadBreakEvenBook } from './settlementBreakEven'
+import { readLiveBoard } from './liveBoard'
+import { buildStatusUpdateCalls, isExplicitRejection, isParameterRejection } from './statusUpdateTool'
+import { creativeActionState, creativeIdsOf, needsCreativeCheck, sameCreatives } from './creativeReconcile'
+import { hasNextGmvMaxPage } from './reportContract'
 import { buildGmvMaxCreativeBatchUpdateArgs, buildGmvMaxCreativeUpdateArgs, buildGmvMaxCreativeVerificationRequest, verifyGmvMaxCreativeDelivery } from './creativeContract'
 import { buildGmvMaxSessionToolCall, enrichGmvMaxSessionActionIdentity, isGmvMaxSessionInputRejection, isUnsupportedGmvMaxSessionAction, refreshGmvMaxCreativeBoostSchedule, verifyGmvMaxSessionState } from './sessionContract'
 import { assertGmvMaxPortfolioEvidenceFresh } from './portfolioFreshness'
@@ -27,7 +36,7 @@ import { isGmvMaxSopTaskApplicable } from './resolutions'
 import { GMV_MAX_SERVER_URL, type GmvMaxAccountBinding, type GmvMaxAuditRecord, type GmvMaxConnection, type GmvMaxCreativeMetric, type GmvMaxPolicy, type GmvMaxPolicyPreset, type GmvMaxRecommendation, type GmvMaxActionType, type GmvMaxCostInput, type GmvMaxListEntry, type GmvMaxNotificationConfig, type GmvMaxProductCost, type GmvMaxRuleGroup, type GmvMaxStoreCost, type GmvMaxPortfolioPlan, type GmvMaxSchedulerState, type GmvMaxSopInstance, type GmvMaxSopIntervention, type GmvMaxEvidenceAttachment, type GmvMaxSopAutomationRun, type GmvMaxSopTrack, type GmvMaxSupplementalMetric, type GmvMaxSyncAction, type GmvMaxSyncProgress, type GmvMaxWinnerDna, type GmvMaxDecisionAction, type GmvMaxDecisionRuleConfig, type GmvMaxSopTask, type GmvMaxCoachDecision, type GmvMaxCoachRun, type GmvMaxProductProfile } from './types'
 import { buildGmvMaxCommandCenter } from './commandCenter'
 
-import { buildV2Workspace, readV2Settings, recordV2Change, saveV2Settings, undoV2Change } from './v2Workspace'
+import { buildV2Workspace, listV2Changes, readV2Settings, recordV2Change, saveV2Settings, undoV2Change } from './v2Workspace'
 import { findArray, text, unwrap, hash, numberText, zonedDateParts, completedReportRange, sessionSnapshotsFromRows, isoDate, creativeTargetsForAction, summarizeResponse, findDeepField, remoteCampaignBudget, completedReportRangeForBindings, saveConnectionState, connectionById, isGmvMaxAuthExpired, activeConnection, refreshConnectionDiscovery, recordConnectionFailure, compactExpiredRealtimeSamples, matchingSessionId } from './responseParsing'
 import { policyFor, profitDataSnapshot, dashboardDateRange, latestExecutedAt, syncBindings, expireUnsupportedSessionRecommendations, productPage, syncCampaignsForBinding, syncMetricsForBinding, syncProductsForBinding, syncCreativeAssetsForBinding, syncCreativeMetricsForBinding, syncSessionsForBinding, compatibilityAudit, cancelSopInterventionForRecommendation } from './bindingSync'
 import { selectUniqueGmvMaxActiveBindings } from './bindingSync'
@@ -81,14 +90,36 @@ async function sendGmvMaxNotification(eventType: string, message: string) {
   gmvMaxRepo.saveNotification({ ...record, status: 'failed', error: 'Feishu notifications are unavailable because the integration was removed.' })
 }
 
-function hasPendingChange(campaignId: string) {
-  return gmvMaxRepo.listRecommendations().some((item) => item.campaignId === campaignId
-    && ['pending', 'approved', 'executing', 'failed'].includes(item.status))
+let breakEvenCache: { key: string; at: number; book: BreakEvenBook } | null = null
+/** 真实保本线读一遍要一两秒，提醒查得勤：半小时读一次，成本改过马上重读 */
+function cachedBreakEvenBook(now = Date.now()) {
+  const today = zonedDateParts(gmvMaxRepo.listBindings().find((item) => item.active)?.timezone, now).date
+  const productCosts = gmvMaxRepo.listProductCosts()
+  const storeCosts = gmvMaxRepo.listStoreCosts()
+  const key = `${today}|${[...productCosts, ...storeCosts].reduce((last, item) => Math.max(last, Number(item.updatedAt) || 0), 0)}`
+  if (breakEvenCache?.key !== key || now - breakEvenCache.at > 30 * 60_000) breakEvenCache = { key, at: now, book: loadBreakEvenBook({ today, productCosts, storeCosts }) }
+  return breakEvenCache.book
 }
+
+/** 近 7 个整天每款占多少成交，合成整个计划的保本线用 */
+function weekShares(endDate: string, ids: string[]) {
+  const shares = new Map<string, Array<{ productId: string; revenue: number }>>()
+  for (const row of gmvMaxRepo.listCreativeProfitTotals(shiftDate(endDate, -6), endDate, ids)) if (row.itemGroupId) shares.set(row.campaignId, [...(shares.get(row.campaignId) || []), { productId: row.itemGroupId, revenue: row.revenue }])
+  return shares
+}
+
+function hasPendingChange(campaignId: string, now = Date.now()) {
+  // 过期没处理的、早就失败的不算：以前一条几个月前的旧建议就让这个计划再也出不来新建议
+  return gmvMaxRepo.listCampaignRecommendations(campaignId).some((item) => blocksNewSuggestion(item, now))
+}
+
+/** 写完回读，TikTok 可能慢几秒才显示新值：没对上就隔一会儿再读，最多多读两次 */
+const VERIFY_RETRY_MS = [2_000, 5_000]
 
 function dailyBudgetChangePercent(binding: GmvMaxAccountBinding, campaignId: string, now = Date.now()) {
   const localDate = zonedDateParts(binding.timezone, now).date
-  return gmvMaxRepo.listAudits()
+  // 只数今天的，不用每个计划都把全部操作记录读一遍
+  return gmvMaxRepo.listAuditsRange(now - 2 * 86_400_000, now + 86_400_000)
     .filter((item) => item.bindingId === binding.id
       && item.campaignId === campaignId
       && ['campaign_gmv_max_update', 'budget', 'roi'].includes(item.action)
@@ -154,7 +185,7 @@ export function shouldReleaseGmvMaxActionLock(
       : 0
   return timeout > 0
     && ['executed', 'failed'].includes(recommendation.status)
-    && now - recommendation.createdAt >= timeout
+    && now - (recommendation.executedAt || recommendation.createdAt) >= timeout
 }
 
 function releaseStaleActionLock(
@@ -164,7 +195,8 @@ function releaseStaleActionLock(
   now = Date.now(),
 ) {
   if (!shouldReleaseGmvMaxActionLock(actionType, recommendation, now)) return false
-  if (recommendation && !recommendation.platformStateVerified && recommendation.status !== 'rejected') {
+  // TikTok 已经收下的不改成失败：等同步到素材状态再核对（reconcileCreativeActions）
+  if (recommendation && !recommendation.platformStateVerified && !['rejected', 'executed'].includes(recommendation.status)) {
     gmvMaxRepo.saveRecommendation({
       ...recommendation,
       status: 'failed',
@@ -204,6 +236,8 @@ async function executeRecommendation(item: GmvMaxRecommendation) {
     const linkedRecommendation = gmvMaxRepo.listRecommendations()
       .find((entry) => entry.idempotencyKey === persistedLock?.idempotencyKey)
     if (releaseStaleActionLock(actionType, linkedRecommendation, item.campaignId)) persistedLock = null
+    // 上一条 TikTok 已经收下、动的又不是同一批素材：不用等它核对完
+    else if (actionType === 'creative' && linkedRecommendation?.status === 'executed' && !sameCreatives(linkedRecommendation.actionPayload, item.actionPayload)) persistedLock = null
   }
   if (actionLocks.has(lockKey) || (persistedLock && (actionType === 'creative' || actionType === 'session' || persistedLock.expiresAt > Date.now()) && persistedLock.idempotencyKey !== item.idempotencyKey)) {
     throw new Error(`GMV_MAX_ACTION_PENDING_VERIFICATION:${actionType}`)
@@ -266,14 +300,20 @@ async function executeRecommendation(item: GmvMaxRecommendation) {
         expectedOperationStatus: text(current.rollbackPayload?.operationStatus, campaign.operationStatus),
         phase: 'before',
       })
+      // 计划已经关了，TikTok 不让改素材：写之前就说清楚
+      if (actionType === 'creative' && beforeState.operationStatus && /DISABLE|DELETE/.test(beforeState.operationStatus)) throw new Error('GMV_MAX_CAMPAIGN_NOT_ENABLED')
       let tool = 'campaign_gmv_max_update'
-      let args: Record<string, unknown> = {
-        advertiser_id: binding.advertiserId, campaign_id: campaign.id,
-        budget: Number(current.proposedBudget), roas_bid: Number(current.proposedRoasBid),
-      }
+      let statusCalls: ReturnType<typeof buildStatusUpdateCalls> = []
+      let args: Record<string, unknown> = actionType === 'budget' || actionType === 'roi'
+        ? buildCampaignUpdateArgs({
+          advertiserId: binding.advertiserId, campaignId: campaign.id,
+          currentBudget: current.currentBudget, proposedBudget: current.proposedBudget,
+          currentRoasBid: current.currentRoasBid, proposedRoasBid: current.proposedRoasBid,
+        })
+        : {}
       if (actionType === 'status') {
-        tool = 'campaign_status_update'
-        args = { advertiser_id: binding.advertiserId, campaign_ids: [campaign.id], operation_status: current.actionPayload?.operationStatus }
+        statusCalls = buildStatusUpdateCalls({ toolSchemas: runtime.toolSchemas, advertiserId: binding.advertiserId, campaignId: campaign.id, operationStatus: current.actionPayload?.operationStatus })
+        ;({ tool, args } = statusCalls[0]!)
       } else if (actionType === 'creative') {
         tool = 'gmv_max_creative_update'
         const targets = creativeTargetsForAction(campaign, current.actionPayload)
@@ -291,6 +331,7 @@ async function executeRecommendation(item: GmvMaxRecommendation) {
         args = sessionCall.args
       }
       let update: Awaited<ReturnType<typeof gmvMaxMcpClient.call>>
+      let writeError: unknown
       let rotationResponseSummary: Record<string, unknown> | undefined
       if (actionType === 'creative' && text(current.actionPayload?.operation).toUpperCase() === 'ROTATE') {
         writeAttempted = true
@@ -311,21 +352,38 @@ async function executeRecommendation(item: GmvMaxRecommendation) {
         rotationResponseSummary = { operation: 'ROTATE', add: addSummary, remove: removeSummary, requestId: removeSummary.requestId || addSummary.requestId }
       } else {
         writeAttempted = true
-        update = await gmvMaxMcpClient.call(binding.connectionId, tool, args)
+        try {
+          update = await gmvMaxMcpClient.call(binding.connectionId, tool, args)
+        } catch (error) {
+          if (statusCalls[1] && isParameterRejection(error)) {
+            update = await gmvMaxMcpClient.call(binding.connectionId, statusCalls[1].tool, statusCalls[1].args)
+          } else if (['budget', 'roi', 'status'].includes(actionType) && !isExplicitRejection(error)) {
+            // 超时、断线：说不准 TikTok 收没收到，先读回来看，对上了就算成
+            writeError = error
+            update = { data: {}, raw: undefined } as unknown as Awaited<ReturnType<typeof gmvMaxMcpClient.call>>
+          } else throw error
+        }
       }
-      const after = await gmvMaxMcpClient.call(binding.connectionId, 'campaign_gmv_max_info_get', {
+      const readBack = () => gmvMaxMcpClient.call(binding.connectionId, 'campaign_gmv_max_info_get', {
         advertiser_id: binding.advertiserId,
         campaign_id: campaign.id,
       })
-      const afterState = parseGmvMaxRemoteCampaignState(after.data)
-      assertGmvMaxRemoteCampaignState({
+      const expectedAfter = {
         actionType,
-        actual: afterState,
         expectedBudget: current.proposedBudget,
         expectedRoasBid: current.proposedRoasBid,
         expectedOperationStatus: text(current.actionPayload?.operationStatus),
-        phase: 'after',
-      })
+        phase: 'after' as const,
+      }
+      let after = await readBack()
+      for (const delay of VERIFY_RETRY_MS) {
+        if (matchesGmvMaxRemoteCampaignState({ ...expectedAfter, actual: parseGmvMaxRemoteCampaignState(after.data) })) break
+        await new Promise((resolve) => setTimeout(resolve, delay))
+        after = await readBack()
+      }
+      const afterState = parseGmvMaxRemoteCampaignState(after.data)
+      if (writeError && !matchesGmvMaxRemoteCampaignState({ ...expectedAfter, actual: afterState })) throw writeError
+      assertGmvMaxRemoteCampaignState({ ...expectedAfter, actual: afterState })
       const completedAt = Date.now()
       if (actionType === 'budget' || actionType === 'roi' || actionType === 'status') {
         gmvMaxRepo.saveCampaign({
@@ -1855,6 +1913,7 @@ export const gmvMaxService = {
       binding,
       policy,
       profitGuard,
+      settlementBreakEven: cachedBreakEvenBook().forCampaign(campaign, weekShares(completedReportRange('UTC', 1).endDate, [campaign.id]).get(campaign.id) || []).roi,
       learning,
       pacing,
       dailyMetrics: (profitData.dailyMetricsByCampaign.get(campaign.id) || []).slice(-14),
@@ -1898,6 +1957,10 @@ export const gmvMaxService = {
 
   async getProductCost(input: { storeId: string; campaignId: string; productId: string }) {
     return gmvMaxRepo.resolveProductCost(text(input.storeId), text(input.campaignId), text(input.productId))
+  },
+
+  async getProductSpecs(input: { productId: string }) {
+    return listProductSpecs(text(input?.productId))
   },
 
   async exportProductCosts(input?: { storeId?: string; campaignId?: string; search?: string }) {
@@ -2036,14 +2099,20 @@ export const gmvMaxService = {
   },
 
   /** V2: one diagnosis per campaign, the daily checklist and the account summary. */
-  async getV2Workspace(input?: { storeId?: string }) {
+  async getV2Workspace(input?: { storeId?: string; now?: number }) {
     const campaigns = gmvMaxRepo.listCampaigns().filter((campaign) => !input?.storeId || input.storeId === 'all' || campaign.storeId === input.storeId)
-    const now = Date.now()
+    const now = input?.now || Date.now()
     const range = { startDate: new Date(now - 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10), endDate: new Date(now).toISOString().slice(0, 10) }
     const ids = campaigns.map((campaign) => campaign.id)
     // Pre-aggregated creative metrics, as on the campaign page: the raw 30-day rows took seconds to load.
     const data = campaigns.length ? profitDataSnapshot(range, ids, { creativeMetrics: aggregatedCreativeMetricsForProfit(range, ids) }) : undefined
+    const book = campaigns.length ? cachedBreakEvenBook() : undefined
+    const shares = campaigns.length ? weekShares(completedReportRange('UTC', 1, now).endDate, ids) : undefined
     return buildV2Workspace({
+      settledMarginFor: (campaign) => {
+        const line = book?.forCampaign(campaign, shares?.get(campaign.id) || []).roi
+        return line ? 1 / line : null
+      },
       storeId: input?.storeId,
       now,
       productMarginFor: (campaign) => {
@@ -2132,6 +2201,7 @@ export const gmvMaxService = {
     }
     invalidateAdCoverage()
     if (!successfulScopes && firstError) throw firstError
+    await this.settlePendingActions()
     const analyzedAt = Date.now()
     const campaigns = gmvMaxRepo.listCampaigns()
     const activeBindings = gmvMaxRepo.listBindings().filter((item) => item.active)
@@ -2228,7 +2298,52 @@ export const gmvMaxService = {
     if (compacted.samplesRemoved > 0) {
       console.info('[GMV MAX] compacted expired realtime samples', compacted)
     }
+    await this.settlePendingActions()
     return await this.runRealtimeProtection()
+  },
+
+  /** 发出去还没核对上的：先拿本地同步的素材状态对，剩下的再去 TikTok 读一次。只读，不会改投放 */
+  async settlePendingActions(now = Date.now()) {
+    const settled = this.reconcileCreativeActions(now)
+    await this.verifyPendingActions(now).catch((error) => console.warn('[GMV MAX] 核对上次改动失败', error instanceof Error ? error.message : error))
+    return settled
+  },
+
+  reconcileCreativeActions(now = Date.now()) {
+    let settled = 0
+    let audits: GmvMaxAuditRecord[] | undefined
+    const locks = new Map(gmvMaxRepo.listActionLocks().filter((item) => item.actionType === 'creative').map((item) => [item.idempotencyKey, item]))
+    const campaigns = new Map(gmvMaxRepo.listCampaigns().map((item) => [item.id, item]))
+    for (const item of gmvMaxRepo.listRecommendations().filter(needsCreativeCheck)) {
+      // 失败的没有执行时间，更新时间又会被后来的核对改掉：按操作记录里真正发出去的时间算
+      const audit = (audits ??= gmvMaxRepo.listAudits()).find((entry) => entry.recommendationId === item.id)
+      const writtenAt = item.executedAt || audit?.createdAt || item.updatedAt
+      const products = Array.isArray(item.actionPayload?.spuIds) ? item.actionPayload.spuIds.map((value) => text(value)).filter(Boolean) : []
+      const rows = gmvMaxRepo.listCreativeStatusRows(item.campaignId, creativeIdsOf(item.actionPayload), products, shiftDate(isoDate(writtenAt), -30))
+      const campaign = campaigns.get(item.campaignId)
+      const state = creativeActionState(item, writtenAt, rows, {
+        now, campaignOff: /DISABLE|DELETE/i.test(campaign?.operationStatus || ''),
+        campaignDays: gmvMaxRepo.listMetricsRange(isoDate(writtenAt), isoDate(now), [item.campaignId]).filter((day) => Number(day.cost) > 0).map((day) => day.statDate),
+      })
+      if (state === 'unknown') continue
+      if (state === 'missed') {
+        const message = text(item.actionPayload?.operation).toUpperCase() === 'REMOVE' ? '停止发出去了，但这条素材之后还在花钱，没停掉' : '恢复发出去了，但这条素材还在排除名单里，没恢复'
+        // 已经写着原因的失败（TikTok 拒绝之类）不改
+        if (item.status === 'failed' && item.lastError && !/Platform verification|stabilize/i.test(item.lastError)) continue
+        // 已经核对清楚是没成，不再挡同计划的新建议
+        gmvMaxRepo.saveRecommendation({ ...item, status: 'failed', platformStateVerified: true, retryAllowed: true, lastError: message, executedAt: writtenAt, updatedAt: now })
+        if (audit) gmvMaxRepo.saveAudit({ ...audit, status: 'failed', error: message, completedAt: now })
+        if (locks.has(item.idempotencyKey)) gmvMaxRepo.removeActionLock(item.campaignId, 'creative')
+        continue
+      }
+      gmvMaxRepo.saveRecommendation({ ...item, status: 'executed', platformStateVerified: true, retryAllowed: false, lastError: undefined, executedAt: writtenAt, updatedAt: now })
+      // 操作记录一起改成成功，不然那边还写着失败 / 进行中
+      if (audit) gmvMaxRepo.saveAudit({ ...audit, status: 'succeeded', responseSummary: { ...(audit.responseSummary || {}), recoveredByVerification: true, ...(state === 'idle' ? { verifiedBy: 'no_spend' } : {}) }, error: undefined, completedAt: now })
+      startSopInterventionObservation(item.id, writtenAt)
+      if (locks.has(item.idempotencyKey)) gmvMaxRepo.removeActionLock(item.campaignId, 'creative')
+      settled += 1
+    }
+    return settled
   },
 
   async runRealtimeProtection(now = Date.now()) {
@@ -2334,15 +2449,21 @@ export const gmvMaxService = {
           const targets = creativeTargetsForAction(campaign, recommendation.actionPayload)
           const fallbackRange = completedReportRange(binding.timezone, 2, now)
           const currentLocalDate = zonedDateParts(binding.timezone, now).date
-          const report = await gmvMaxMcpClient.call(binding.connectionId, 'gmv_max_report_get', buildGmvMaxCreativeVerificationRequest({
-            advertiserId: binding.advertiserId,
-            storeId: binding.storeId,
-            campaign,
-            targets,
-            startDate: fallbackRange.endDate,
-            endDate: currentLocalDate,
-          }))
-          const rows = findArray(report.data, ['list', 'rows', 'report_list'])
+          const rows: Record<string, any>[] = []
+          for (let page = 1; page <= 10; page += 1) {
+            const report = await gmvMaxMcpClient.call(binding.connectionId, 'gmv_max_report_get', buildGmvMaxCreativeVerificationRequest({
+              advertiserId: binding.advertiserId,
+              storeId: binding.storeId,
+              campaign,
+              targets,
+              startDate: fallbackRange.endDate,
+              endDate: currentLocalDate,
+              page,
+            }))
+            const list = findArray(report.data, ['list', 'rows', 'report_list'])
+            rows.push(...list)
+            if (!hasNextGmvMaxPage(report.data, page, 1000, list.length)) break
+          }
           const verification = verifyGmvMaxCreativeDelivery({ campaign, targets, rows, storeId: binding.storeId, now })
           if (verification.state === 'confirmed') {
             const verifiedAt = Date.now()
@@ -2352,9 +2473,15 @@ export const gmvMaxService = {
             gmvMaxRepo.removeActionLock(lock.campaignId, lock.actionType)
             continue
           }
-          if (verification.state === 'pending' && now - recommendation.createdAt < 2 * 60 * 60_000) {
+          // 刚停完那会儿 TikTok 的报表还是旧状态，两小时内都再等等
+          if (now - (recommendation.executedAt || recommendation.createdAt) < 2 * 60 * 60_000) {
             gmvMaxRepo.saveActionLock({ ...lock, expiresAt: now + 10 * 60_000, updatedAt: now })
             if (audit) gmvMaxRepo.saveAudit({ ...audit, responseSummary: { ...(audit.responseSummary || {}), deliveryVerification: verification } })
+            continue
+          }
+          if (verification.state === 'pending' && recommendation.status === 'executed') {
+            // 报表里还查不到这条素材：不算失败，等下次同步再对
+            gmvMaxRepo.removeActionLock(lock.campaignId, lock.actionType)
             continue
           }
           const message = verification.state === 'pending' ? 'TikTok creative delivery status did not stabilize within two hours.' : verification.reason
@@ -2410,7 +2537,7 @@ export const gmvMaxService = {
     }
   },
 
-  async runOptimization(now = Date.now(), force = false, campaignId?: string, scope: 'all' | 'creative' = 'all') {
+  async runOptimization(now = Date.now(), force = false, campaignId?: string, scope: 'all' | 'creative' = 'all', suggestOnly = false) {
     const campaigns = gmvMaxRepo.listCampaigns()
     if (campaignId && !campaigns.some((item) => item.id === campaignId)) throw new Error('GMV MAX campaign does not exist.')
     const scopedBindingIds = campaignId
@@ -2430,6 +2557,13 @@ export const gmvMaxService = {
     const calibrations = strategyCalibrations(now)
     const existing = new Set(gmvMaxRepo.listRecommendations().map((item) => item.id))
     const created: GmvMaxRecommendation[] = []
+    // 给店长出建议时，把「今天要处理」的诊断也变成可执行的建议（目标 ROI、加预算、停计划）
+    const diagnoses = suggestOnly && scope === 'all'
+      ? new Map((await this.getV2Workspace({ now })).diagnoses.map((item) => [item.campaignId, item]))
+      : undefined
+    const book = diagnoses ? loadBreakEvenBook({ today: zonedDateParts(bindings[0]!.timezone, now).date, productCosts: gmvMaxRepo.listProductCosts(), storeCosts: gmvMaxRepo.listStoreCosts() }) : undefined
+    const history = suggestOnly ? gmvMaxRepo.listRecommendations() : []
+    const manualChanges = suggestOnly ? listV2Changes() : []
     let successfulBindings = 0
     let firstError: unknown
     for (const binding of bindings) {
@@ -2438,6 +2572,8 @@ export const gmvMaxService = {
       gmvMaxRepo.saveOptimizationRun({ id: runId, bindingId: binding.id, localDate, status: 'started', createdAt: now })
       try {
         for (const campaign of dueCampaigns.filter((item) => item.bindingId === binding.id)) {
+          // 每算完一个计划让一下：排队的页面读取、批准不用等全部算完
+          if (suggestOnly) await new Promise((resolve) => setImmediate(resolve))
           const policy = { ...defaultGmvMaxPolicy(campaign.id), ...policies.find((item) => item.campaignId === campaign.id) }
           const profitGuard = profitGuardFor(campaign, policy, profitData)
           const lifecycle = analyzeGmvMaxLifecycle({
@@ -2453,17 +2589,17 @@ export const gmvMaxService = {
           gmvMaxRepo.saveLearningSnapshot(lifecycle)
           if (!profitGuard.complete) {
             const alertId = hash(campaign.id, 'profit_guard', localDate)
-            if (!gmvMaxRepo.listAudits().some((item) => item.id === alertId)) {
+            if (!gmvMaxRepo.hasAudit(alertId)) {
               gmvMaxRepo.saveAudit({
                 id: alertId, connectionId: binding.connectionId, bindingId: binding.id, campaignId: campaign.id,
                 action: 'profit_guard', status: 'failed', requestSummary: { effectiveRoiFloor: profitGuard.effectiveRoiFloor },
                 error: profitGuard.reason || 'Profit guard is incomplete.', createdAt: now, completedAt: now,
               })
-              void sendGmvMaxNotification('profit_guard', `GMV MAX profit automation is blocked for ${campaign.name}: ${profitGuard.reason || 'cost data is incomplete'}`)
+              if (!suggestOnly) void sendGmvMaxNotification('profit_guard', `GMV MAX profit automation is blocked for ${campaign.name}: ${profitGuard.reason || 'cost data is incomplete'}`)
             }
           }
-          const pendingChange = hasPendingChange(campaign.id)
-          const recommendation = evaluateGmvMaxCampaign({
+          const pendingChange = hasPendingChange(campaign.id, now)
+          const fromRules = evaluateGmvMaxCampaign({
             campaign,
             policy,
             metrics: profitData.dailyMetricsByCampaign.get(campaign.id) || [],
@@ -2477,8 +2613,49 @@ export const gmvMaxService = {
             calibrations: calibrations.filter((item) => item.campaignId === campaign.id),
             productInsights: advanced.productInsights.filter((item) => item.campaignId === campaign.id),
           })
+          const diagnosis = pendingChange ? undefined : diagnoses?.get(campaign.id)
+          let growth: GmvMaxRecommendation | null = null
+          let settlement: ReturnType<NonNullable<typeof book>['forCampaign']> | undefined
+          if (book && !pendingChange) {
+            const own = history.filter((item) => item.campaignId === campaign.id)
+            const weekStart = shiftDate(localDate, -7)
+            const shares = new Map<string, number>()
+            for (const item of profitData.creativeMetricsByCampaign.get(campaign.id) || []) {
+              if (item.itemGroupId && item.statDate.slice(0, 10) >= weekStart && item.statDate.slice(0, 10) < localDate) shares.set(item.itemGroupId, (shares.get(item.itemGroupId) || 0) + Number(item.grossRevenue || 0))
+            }
+            const changes = [remoteModifiedAt(campaign.raw as Record<string, any> | undefined),
+              ...manualChanges.filter((item) => item.campaignId === campaign.id).map((item) => item.at),
+              ...own.filter((item) => ['budget', 'roi', 'status'].includes(item.actionType || 'budget') && (item.status === 'executed' || item.writeAttempted)).map((item) => item.executedAt || item.updatedAt)]
+            settlement = book.forCampaign(campaign, [...shares].map(([productId, revenue]) => ({ productId, revenue })))
+            growth = growthSuggestion({
+              campaign, policy, profitGuard, today: localDate, now, history: own,
+              breakEven: settlement,
+              shortStock: shortOfStock([...shares].map(([productId, revenue]) => ({ productId, revenue })), book.stockDays),
+              fallbackBreakEven: profitGuard.complete ? Number(profitGuard.breakEvenRoi) : undefined,
+              localDate: (at) => zonedDateParts(binding.timezone, at).date,
+              lastChangeAt: Math.max(0, ...changes.filter(Number.isFinite)),
+              days: (profitData.dailyMetricsByCampaign.get(campaign.id) || [])
+                .filter((item) => zonedDateParts(binding.timezone, item.syncedAt).date > item.statDate.slice(0, 10))
+                .map((item) => ({ date: item.statDate.slice(0, 10), cost: Number(item.cost || 0), revenue: Number(item.grossRevenue || 0), orders: Number(item.orders || 0), utilization: Number(item.budgetUtilization || 0) })),
+            })
+          }
+          // 放量只认按结算算的真实保本线（growthSuggestion）；诊断和老规则只留收紧的
+          const tighten = (item: GmvMaxRecommendation | null) => {
+            if (item?.kind !== 'scale_down') return null
+            const line = settlement?.roi
+            if (!line) return item
+            // 按结算算还没亏，就不用收紧；只差一点的不劝停计划
+            return Number(item.evidence.averageRoi) >= line * (item.actionType === 'status' ? PAUSE_BELOW : 1) ? null : { ...item, evidence: { ...item.evidence, settlementBreakEven: line.toFixed(4), settlementCoverage: Number(settlement!.coverage.toFixed(4)) } }
+          }
+          const recommendation = suggestOnly
+            ? growth || pickCampaignSuggestion(tighten(fromRules), tighten(diagnosis ? suggestionFromDiagnosis({
+              campaign, diagnosis, policy, profitGuard, now,
+              startDate: shiftDate(localDate, -7), endDate: shiftDate(localDate, -1),
+            }) : null))
+            : fromRules
           const creativeMetrics = profitData.creativeMetricsByCampaign.get(campaign.id) || []
-          const rotationPlans = evaluateGmvMaxCreativeRotationPlan({
+          // 换素材 / 加素材挑的替补是店里最新的一条，没核对是不是同一款商品：给店长的建议里不出这种
+          const rotationPlans = suggestOnly ? [] : evaluateGmvMaxCreativeRotationPlan({
             campaign, policy, profitGuard, lifecycle,
             insights: advanced.insights.filter((item) => item.campaignId === campaign.id),
             assets: gmvMaxRepo.listCreativeAssetsForScope({ storeIds: [campaign.storeId], campaignIds: [campaign.id] }),
@@ -2489,7 +2666,16 @@ export const gmvMaxService = {
             campaign, policy, profitGuard,
             metrics: creativeMetrics,
             listEntries: gmvMaxRepo.listListEntriesForScope([campaign.storeId], [campaign.id]), now,
-          }).filter((item) => !rotatingIds.has(text(item.actionPayload?.creativeId)))
+          }).filter((item) => !rotatingIds.has(text(item.actionPayload?.creativeId))).flatMap((item) => {
+            const line = settlement?.roi
+            if (!suggestOnly || !line) return [item]
+            // 只看两天容易冤枉好视频：近 7 天按结算算还在赚的不劝停
+            const week = creativeMetrics.filter((row) => row.creativeId === text(item.actionPayload?.creativeId) && row.itemGroupId === (item.actionPayload?.spuIds as string[] | undefined)?.[0] && row.statDate.slice(0, 10) >= shiftDate(localDate, -7) && row.statDate.slice(0, 10) < localDate)
+            const spent = week.reduce((total, row) => total + (Number(row.cost) || 0), 0)
+            const roi7 = spent > 0 ? week.reduce((total, row) => total + (Number(row.grossRevenue) || 0), 0) / spent : 0
+            if (roi7 >= line && !/exclusion list/i.test(item.reason)) return []
+            return [{ ...item, evidence: { ...item.evidence, settlementBreakEven: line.toFixed(4) } }]
+          })
           const creativeCandidates = [...rotationPlans, ...creativeGuards, evaluateGmvMaxSessionGuard({
             campaign,
             policy,
@@ -2499,9 +2685,12 @@ export const gmvMaxService = {
             sessions: gmvMaxRepo.listSessions().filter((item) => item.campaignId === campaign.id),
             now,
           })]
+          // 同一条素材三天内提过、或者停了还没核对完的，不再提一遍
+          const recentCreative = suggestOnly ? history.filter((item) => item.campaignId === campaign.id && item.actionType === 'creative'
+            && (now - item.createdAt < 3 * 86_400_000 && ['pending', 'approved', 'executing'].includes(item.status) || needsCreativeCheck(item) && now - (item.executedAt || item.updatedAt) < 3 * 86_400_000)) : []
           const candidates = (scope === 'creative' ? creativeCandidates : [recommendation, ...creativeCandidates])
             .filter((item): item is GmvMaxRecommendation => Boolean(item))
-            .filter((item) => !existing.has(item.id))
+            .filter((item) => !existing.has(item.id) && !(item.actionType === 'creative' && recentCreative.some((old) => sameCreatives(old.actionPayload, item.actionPayload))))
           const selectedCandidates = selectGmvMaxCampaignCandidates(candidates)
           if (!selectedCandidates.length) continue
           const enrichedCandidates = selectedCandidates.map((candidate) => enrichRecommendationBusinessImpact(candidate, profitGuard))
@@ -2511,7 +2700,7 @@ export const gmvMaxService = {
             created.push(enriched)
           }
           const primary = selectGmvMaxCampaignCandidate(enrichedCandidates)
-          if (primary?.autoExecutable && !pendingChange && !this.schedulerState.emergencyStopped) await executeRecommendation(primary)
+          if (!suggestOnly && primary?.autoExecutable && !pendingChange && !this.schedulerState.emergencyStopped) await executeRecommendation(primary)
         }
         gmvMaxRepo.saveOptimizationRun({ id: runId, bindingId: binding.id, localDate, status: 'succeeded', createdAt: now, completedAt: Date.now() })
         successfulBindings += 1
@@ -2521,13 +2710,29 @@ export const gmvMaxService = {
         firstError ||= error
       }
     }
-    for (const plan of (scope === 'creative' ? [] : advanced.plans).filter((item) => item.autoExecutable && item.donorCampaignId && item.receiverCampaignId)) {
+    for (const plan of (scope === 'creative' || suggestOnly ? [] : advanced.plans).filter((item) => item.autoExecutable && item.donorCampaignId && item.receiverCampaignId)) {
       if (this.schedulerState.emergencyStopped) break
       if (hasPendingChange(plan.donorCampaignId!) || hasPendingChange(plan.receiverCampaignId!)) continue
       await executePortfolioPlan(plan)
     }
     if (!successfulBindings && firstError) throw firstError
     return created
+  },
+
+  /** 直播看板（经营数据 → 直播）：只读，在后台线程里算 */
+  getLiveBoard(input?: { days?: number }) {
+    return readLiveBoard(input)
+  },
+
+  /** AI 店长每天用：只算建议、存成待处理，绝不自动改投放（改不改由店长的权限和你决定） */
+  async suggestDaily(now = Date.now()) {
+    this.reconcileCreativeActions(now)
+    // 以前重复提的「停已经排除的素材」作废，别占着列表
+    for (const item of gmvMaxRepo.listRecommendations()) {
+      if (item.status === 'pending' && item.actionType === 'creative' && /campaign exclusion list/i.test(item.reason || '')) gmvMaxRepo.saveRecommendation({ ...item, status: 'expired', updatedAt: now })
+    }
+    const created = await this.runOptimization(now, true, undefined, 'all', true)
+    return { created: created.length }
   },
 
   hasConnectedConnection() {
@@ -2927,9 +3132,10 @@ export const gmvMaxService = {
     // Only the alert window and these campaigns: loading every creative metric ever stored took seconds.
     const profitData = profitDataSnapshot(range, ids, { creativeMetrics: aggregatedCreativeMetricsForProfit(range, ids) })
     const pacing = new Map(pacingDiagnostics(campaigns).map((item) => [item.campaignId, item]))
-    const totals = new Map<string, { cost: number; revenue: number }>()
+    const totals = new Map<string, { cost: number; revenue: number; orders: number }>()
     for (const metric of gmvMaxRepo.listMetricsRange(range.startDate, range.endDate, ids)) {
-      const current = totals.get(metric.campaignId) || { cost: 0, revenue: 0 }
+      const current = totals.get(metric.campaignId) || { cost: 0, revenue: 0, orders: 0 }
+      current.orders += Number(metric.orders) || 0
       current.cost += Number(metric.cost) || 0
       current.revenue += Number(metric.grossRevenue) || 0
       totals.set(metric.campaignId, current)
@@ -2940,16 +3146,30 @@ export const gmvMaxService = {
     }
     const storeMargins = readV2Settings().storeMargins
     const day = new Date().toISOString().slice(0, 10)
-    const alerts: Array<{ key: string; kind: 'roi_below_floor' | 'budget_overspend' | 'creative_fatigue'; severity: 'critical' | 'warning'; campaignId: string; campaignName: string; storeId: string; value: string; threshold?: string }> = []
+    // 近 7 天：3 天里单太少时再看一眼，免得几单的波动也喊亏钱；也用来算每款占多少
+    const weekStart = shiftDate(range.endDate, -6)
+    const week = new Map<string, { cost: number; revenue: number }>()
+    for (const metric of gmvMaxRepo.listMetricsRange(weekStart, range.endDate, ids)) {
+      const current = week.get(metric.campaignId) || { cost: 0, revenue: 0 }
+      current.cost += Number(metric.cost) || 0
+      current.revenue += Number(metric.grossRevenue) || 0
+      week.set(metric.campaignId, current)
+    }
+    const shares = weekShares(range.endDate, ids)
+    const book = cachedBreakEvenBook()
+    const alerts: Array<{ key: string; kind: 'roi_below_floor' | 'budget_overspend' | 'creative_fatigue'; severity: 'critical' | 'warning'; campaignId: string; campaignName: string; storeId: string; value: string; threshold?: string; thresholdGuess?: boolean }> = []
     for (const campaign of campaigns) {
       const base = { campaignId: campaign.id, campaignName: campaign.name, storeId: campaign.storeId }
       // Break-even ROI: full product costs when complete, otherwise 1 / the store's gross margin from the quick setup.
       const guard = profitGuardFor(campaign, policyFor(campaign.id), profitData)
       const margin = storeMargins[campaign.storeId]
-      const floor = guard.complete ? Number(guard.effectiveRoiFloor) || 0 : margin && margin > 0 ? 1 / margin : 0
+      // Say "losing money" only below the true break-even; effectiveRoiFloor carries an extra safety margin.
+      // 和店长卡片用同一条线：按平台真正结算的钱算的优先，算不出才用填的费率估。
+      const real = book.forCampaign(campaign, shares.get(campaign.id) || []).roi
+      const floor = real || (guard.complete ? Number(guard.breakEvenRoi) || 0 : margin && margin > 0 ? 1 / margin : 0)
       const total = totals.get(campaign.id)
-      if (floor > 0 && total && total.cost > 0 && total.revenue / total.cost < floor) {
-        alerts.push({ ...base, key: hash('roi_below_floor', campaign.id, day), kind: 'roi_below_floor', severity: 'critical', value: (total.revenue / total.cost).toFixed(2), threshold: floor.toFixed(2) })
+      if (total && surelyLosing(floor, total, week.get(campaign.id))) {
+        alerts.push({ ...base, key: hash('roi_below_floor', campaign.id, day), kind: 'roi_below_floor', severity: 'critical', value: (total.revenue / total.cost).toFixed(2), threshold: floor.toFixed(2), ...(real ? {} : { thresholdGuess: true }) })
       }
       const pace = pacing.get(campaign.id)
       if (pace?.dataStable && pace.state === 'overspend') {
@@ -3064,7 +3284,8 @@ export const gmvMaxService = {
     return { total: results.length, succeeded: results.filter((item) => item.status === 'succeeded').length, failed: results.filter((item) => item.status === 'failed').length, items: results }
   },
 
-  async approveRecommendation(id: string) {
+  /** override：执行时把幅度压小（只能比建议更保守，放大会直接报错、不会碰 TikTok） */
+  async approveRecommendation(id: string, override?: GmvMaxApproveOverride) {
     const item = gmvMaxRepo.getRecommendation(id)
     if (!item) throw new Error('GMV MAX recommendation does not exist.')
     if (item.actionType === 'session' && isUnsupportedGmvMaxSessionAction(item.actionPayload)) {
@@ -3080,7 +3301,7 @@ export const gmvMaxService = {
       && campaign
       ? refreshGmvMaxCreativeBoostSchedule({ campaign, actionPayload: item.actionPayload || {}, now })
       : item.actionPayload
-    const approved = gmvMaxRepo.saveRecommendation(promoteGmvMaxRecommendationToLive({ ...item, actionPayload }, now))
+    const approved = gmvMaxRepo.saveRecommendation(promoteGmvMaxRecommendationToLive(applyConservativeOverride({ ...item, actionPayload }, override), now))
     return await executeRecommendation(approved)
   },
 

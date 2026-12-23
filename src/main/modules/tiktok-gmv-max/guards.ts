@@ -228,14 +228,19 @@ export function evaluateGmvMaxCreativeGuard(input: {
     const creativeId = values[0].creativeId
     const itemGroupId = values[0].itemGroupId
     if (input.campaign.campaignType === 'PRODUCT' && !itemGroupId) continue
-    const listMode = input.listEntries
+    const listEntry = input.listEntries
       .filter((entry) => entry.entityType === 'creative' && entry.entityId === creativeId)
-      .sort((left, right) => right.updatedAt - left.updatedAt)[0]?.mode
+      .sort((left, right) => right.updatedAt - left.updatedAt)[0]
+    const listMode = listEntry?.mode
+    const deniedAt = Number(listEntry?.updatedAt) || 0
     if (listMode === 'allow') continue
     const denied = listMode === 'deny'
     const complete = [...values].sort((a, b) => a.statDate.localeCompare(b.statDate)).slice(-2)
     if (!complete.length || (!denied && complete.length < 2)) continue
-    if (denied && complete.every((item) => String(item.status || '').toUpperCase() === 'EXCLUDED')) continue
+    // 已经停掉的不用再停；在排除名单里的，这几天还在花钱才提（刚加进去两天内的看最近几天有没有花过）
+    if (String(complete.at(-1)!.status || '').toUpperCase() === 'EXCLUDED') continue
+    const spendSince = Math.max(now - 4 * 86_400_000, now - deniedAt > 2 * 86_400_000 ? deniedAt : 0)
+    if (denied && !values.some((item) => gmvMaxDecimal.parse(item.cost) > 0n && Date.parse(`${item.statDate.slice(0, 10)}T00:00:00Z`) > spendSince)) continue
     const cost = complete.reduce((sum, item) => sum + gmvMaxDecimal.parse(item.cost), 0n)
     const orders = complete.reduce((sum, item) => sum + gmvMaxDecimal.parse(item.orders), 0n)
     const revenue = complete.reduce((sum, item) => sum + gmvMaxDecimal.parse(item.grossRevenue), 0n)
@@ -250,7 +255,7 @@ export function evaluateGmvMaxCreativeGuard(input: {
       kind: 'scale_down', actionType: 'creative', status: 'pending', risk: 'medium', preset: input.policy.preset,
       currentBudget: input.campaign.budget, proposedBudget: input.campaign.budget,
       currentRoasBid: input.campaign.roasBid, proposedRoasBid: input.campaign.roasBid,
-      reason: denied ? 'Creative is on the campaign exclusion list.' : orders === 0n ? 'Creative exhausted its test budget with zero orders for two complete days.' : 'Creative ROI remained below 70 percent of the profit floor after at least three orders.',
+      reason: denied ? 'Creative is on the exclusion list but has not stopped yet.' : orders === 0n ? 'Creative exhausted its test budget with zero orders for two complete days.' : 'Creative ROI remained below 70 percent of the profit floor after at least three orders.',
       evidence: { startDate: complete[0].statDate, endDate: complete.at(-1)!.statDate, metricIds: complete.map((item) => item.id), consecutiveDays: complete.length, totalOrders: gmvMaxDecimal.format(orders, 0), averageRoi: gmvMaxDecimal.format(roi, 4), averageBudgetUtilization: '0', targetRoi: input.profitGuard.effectiveRoiFloor, dataFreshness: 'complete' },
       profitGuard: input.profitGuard,
       actionPayload: { creativeId, operation: 'REMOVE', ...(itemGroupId ? { spuIds: [itemGroupId] } : {}) },

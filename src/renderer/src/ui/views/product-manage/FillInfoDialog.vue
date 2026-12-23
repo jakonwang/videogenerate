@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageQueue from '../../components/PageQueue.vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { AlertTriangle, Check, ClipboardCheck, LoaderCircle, X } from 'lucide-vue-next'
@@ -91,7 +92,7 @@ async function go(count: number) {
         <div class="fid__cols">
           <form class="fid__form" @submit.prevent>
             <div v-if="choicesError" class="vg-notice vg-notice--danger" role="alert"><span>{{ choicesError }}</span><button type="button" class="vg-btn vg-btn--xs" @click="loadChoices">{{ k('fill.again') }}</button></div>
-            <p v-else-if="!choices && ready.length" class="fid__loading"><LoaderCircle :size="14" class="vg-spin" />{{ k('fill.loading') }}</p>
+            <p v-else-if="!choices && ready.length" class="fid__loading"><LoaderCircle :size="14" class="vg-spin" /><PageQueue name="store-read" @cancel="emit('close')">{{ k('fill.loading') }}</PageQueue></p>
             <div v-else-if="choices?.used.length" class="fid__used">
               <small>{{ k('fill.used') }}</small>
               <button v-for="item in choices.used.slice(0, 3)" :key="JSON.stringify(item.values)" type="button" :class="{ 'is-on': isUsed(item.values) }" @click="values = { ...item.values }"><span>{{ labelOf(item.values.origin) }} · {{ item.values.company }} · {{ item.values.address }}</span><em>{{ k('fill.usedCount', { count: countText(item.count, locale) }) }}</em></button>

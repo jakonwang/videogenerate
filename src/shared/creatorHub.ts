@@ -269,6 +269,8 @@ export type CreatorHubOrder = {
   standardRate?: number
   adsRate?: number
   currency?: string
+  /** 编号是按文本读的，一位不差；没有这个标记的旧单，编号末几位被四舍五入过 */
+  exactIds?: true
   syncedAt: number
 }
 
@@ -287,6 +289,8 @@ export type CreatorHubCreatorProfile = {
   levelManual?: 'A' | 'B' | 'C'
   repeat?: boolean
   repeatAt?: number
+  /** 谁放进复投名单的；没写的是以前规则放的 */
+  repeatBy?: 'user' | 'rule'
 }
 
 export type CreatorHubTier = 'A' | 'B' | 'C' | 'D'
@@ -411,7 +415,7 @@ export type CreatorHubDiscoverQuery = {
   pages?: number
 }
 
-export type CreatorHubDiscoverResult = { fetched: number; added: number; updated: number; pages: number; hasMore: boolean }
+export type CreatorHubDiscoverResult = { fetched: number; added: number; updated: number; pages: number; hasMore: boolean; /** 没读完的原因；已读到的都存下了 */ stopped?: string }
 
 export type CreatorHubTopVideo = { itemId: string; title: string; plays: number; likes: number; comments: number; postedAt?: number; products: string[] }
 

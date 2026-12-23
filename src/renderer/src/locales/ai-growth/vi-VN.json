@@ -1,0 +1,263 @@
+{
+  "loading": "Đang tính…",
+  "offline": "Máy tính đang tắt. Hãy mở KLIPMILL trên máy tính.",
+  "empty": "Chưa có dữ liệu shop. Hãy đồng bộ ở Bán hàng & Tồn kho.",
+  "goSync": "Đi đồng bộ",
+  "stale": "Hơn 3 ngày chưa đồng bộ, số có thể thấp hơn: {shops}",
+  "save": "Lưu",
+  "cancel": "Hủy",
+  "all": "Xem tất cả {count}",
+  "less": "Thu gọn",
+  "product": "Sản phẩm",
+  "unknown": "chưa tính được",
+  "goal": {
+    "title": "Còn cách mục tiêu bao xa",
+    "edit": "Sửa mục tiêu",
+    "first": "Mốc 1",
+    "second": "Mốc 2",
+    "left": "Còn {left} nữa tới {step}",
+    "reached": "Đã đạt cả hai mốc",
+    "vsPrev": "so với 30 ngày trước đó",
+    "gmvHint": "Doanh số trên Seller Center, gồm cả đơn bị hủy sau đó",
+    "kindsHint": "Tính theo đơn, đã trừ đơn hủy và chưa thanh toán nên thấp hơn tổng ở trên",
+    "partial": "Mới có dữ liệu {days} ngày",
+    "from": "Doanh số đến từ đâu",
+    "kinds": "Nhóm hàng",
+    "units": "Số món 30 ngày",
+    "amount": "Doanh số 30 ngày",
+    "share": "Tỷ lệ"
+  },
+  "channel": {
+    "affiliateVideo": "Video nhà sáng tạo",
+    "affiliateLive": "Live nhà sáng tạo",
+    "sellerLive": "Live của shop",
+    "card": "Thẻ sản phẩm",
+    "sellerVideo": "Video của shop",
+    "rest": "Khác"
+  },
+  "kind": {
+    "earring": "Bông tai",
+    "necklace": "Dây chuyền",
+    "bracelet": "Lắc tay",
+    "anklet": "Lắc chân",
+    "ring": "Nhẫn",
+    "mix": "Hàng trộn bán live",
+    "phone": "Dây, phụ kiện điện thoại",
+    "other": "Khác",
+    "phone_strap": "Dây treo điện thoại",
+    "phone_case": "Ốp điện thoại"
+  },
+  "pattern": {
+    "star": "Ngôi sao",
+    "butterfly": "Bướm",
+    "flower": "Hoa",
+    "clover": "Cỏ bốn lá",
+    "tassel": "Tua rua",
+    "pearl": "Ngọc trai",
+    "bow": "Nơ",
+    "heart": "Trái tim"
+  },
+  "restock": {
+    "lead": "Số ngày hàng về",
+    "check": "Đây là tồn kho trên sàn. Hãy đếm hàng thật trước khi đặt.",
+    "skipped": "Bỏ qua {count} link gộp nhiều mẫu vì không biết bán mẫu nào.",
+    "counted": "đã kiểm",
+    "copy": "Sao chép cho nhà cung cấp",
+    "copied": "Đã sao chép",
+    "copyFailed": "Chưa sao chép được, hãy thử lại",
+    "orderHead": "Đơn nhập hàng ({date}), vui lòng giao trong {days} ngày:",
+    "orderLine": "{name} × {count} món"
+  },
+  "cost": {
+    "title": "Chưa nhập giá vốn",
+    "kinds": "{kinds}: đã bán nhưng chưa nhập giá vốn, chưa biết lời hay lỗ.",
+    "units": "Số món 30 ngày",
+    "amount": "Doanh số 30 ngày",
+    "fill": "Nhập",
+    "none": "Hàng đang bán đều đã có giá vốn"
+  },
+  "candidate": {
+    "title": "Mẫu mới tuần này, có nhập không",
+    "meta": "Đổi mỗi thứ Hai",
+    "name": "{kind} {pattern}",
+    "price": "Giá tham khảo",
+    "find": "Tìm nguồn hàng",
+    "none": "Tuần này chưa có mẫu phù hợp. Hãy tìm nguồn hoặc xem đối thủ.",
+    "why": {
+      "gap": "Bông tai cùng họa tiết bán {units} món trong 30 ngày{codes}, shop chưa có {kind} cùng họa tiết (xét theo từ trong tiêu đề).",
+      "rival": "Phân tích shop đối thủ ({shop}): {why}",
+      "radar": "Một video của {shop} bùng nổ, lượt xem gấp {times} lần bình thường.",
+      "research": "Mẫu trong kế hoạch chọn hàng \"{shop}\"."
+    },
+    "care": {
+      "clover": "Tránh kiểu cỏ bốn lá viền hạt của hãng lớn, sẽ vi phạm bản quyền."
+    },
+    "yes": "Có",
+    "no": "Không",
+    "undo": "Hoàn tác",
+    "link": "Xem nguồn",
+    "cost": "Giá nhập",
+    "left": "Còn lại mỗi món",
+    "leftHint": "Tính theo giá bán thật của nhóm này trong shop, đã trừ giá nhập, phí vận chuyển về, phí sàn và hoa hồng. Chưa trừ quảng cáo.",
+    "sales": "Lượt bán nguồn",
+    "refs": "Video tham khảo",
+    "refsUnit": "{count} video",
+    "added": "Đã thêm vào kế hoạch chọn hàng",
+    "skipped": "Không gợi ý mẫu tương tự nữa",
+    "go": "Mở",
+    "unsure": "Tiêu đề không rõ họa tiết, hãy xem ảnh để biết shop đã có chưa",
+    "match": "Giống mẫu bán chạy {score} điểm",
+    "gapUnits": "Shop chưa có {kind} họa tiết này, bông tai cùng họa tiết bán {units} món trong 30 ngày",
+    "growth": {
+      "item": "Lượt bán {change} so với lần trước",
+      "pattern": "Bông tai cùng họa tiết của shop {change} so với 7 ngày trước đó",
+      "up": "tăng {value}",
+      "down": "giảm {value}"
+    },
+    "search": {
+      "title": "Tự tìm nguồn hàng",
+      "ali": "1688 (trừ điểm)",
+      "feigua": "Feigua (cần đăng nhập)",
+      "perWeek": "Tối đa mỗi tuần",
+      "times": "{count} lần",
+      "used": "Tuần này đã tìm {used} lần",
+      "running": "Đang tìm",
+      "desktopOnly": "Chỉ bật được trên máy tính"
+    }
+  },
+  "main": {
+    "title": "Mẫu chủ lực",
+    "meta": "Tối đa 2 mẫu mỗi nhóm",
+    "pick": "Nhập hoặc chọn mã",
+    "add": "Đặt làm chủ lực",
+    "remove": "Bỏ chủ lực",
+    "none": "Chưa có mẫu chủ lực, hãy chọn một mẫu.",
+    "gate": {
+      "trial": "Thử",
+      "push": "Đẩy",
+      "scale": "Tăng tốc"
+    },
+    "rule": {
+      "trial": "Ít nhất 2/10 video có đơn và 2% lượt nhấp mua",
+      "push": "30 video và ROI quảng cáo vượt hòa vốn",
+      "scale": "7 ngày liền, mỗi ngày ít nhất 10 đơn"
+    },
+    "verdict": {
+      "go": "Đạt",
+      "wait": "Đang chạy",
+      "swap": "Nên đổi mẫu",
+      "cost": "Thiếu giá vốn",
+      "done": "Qua cả ba",
+      "nodata": "Chưa bắt đầu"
+    },
+    "facts": "{videos} video, {sold} có đơn; ROI {roi}, hòa vốn {line}; đơn mỗi ngày 7 ngày qua: {orders}",
+    "say": {
+      "trial": {
+        "nodata": "Chưa có video quảng cáo, hãy quay 10 video để thử.",
+        "wait": "Quay thêm {left} video để xem, hiện {sold} video có đơn.",
+        "waitAds": "Đủ video, chờ số lượt nhấp quảng cáo.",
+        "swap": "10 video đầu chỉ {sold} có đơn, {rate} lượt nhấp mua. Nên đổi mẫu."
+      },
+      "push": {
+        "wait": "Qua vòng thử, thêm {left} video nữa.",
+        "waitAds": "Đủ video, chạy thử quảng cáo mới biết có lời.",
+        "cost": "Chưa có giá vốn nên không tính được hòa vốn, hãy nhập trước.",
+        "swap": "ROI {roi} thấp hơn hòa vốn {line}. Dừng thêm video, đổi mẫu."
+      },
+      "scale": {
+        "wait": "Qua hai vòng, {days}/7 ngày đạt 10 đơn.",
+        "done": "Ngày nào cũng có đơn ổn định, nên mời thêm nhà sáng tạo và trữ hàng."
+      }
+    }
+  },
+  "review": {
+    "next": "Tuần tới:"
+  },
+  "supply": {
+    "tabs": {
+      "label": "Xem",
+      "ads": "Chiến lược quảng cáo",
+      "restock": "Danh sách nhập hàng",
+      "fresh": "Danh sách hàng mới"
+    },
+    "moved": "Danh sách nhập hàng đã chuyển sang tab Sản phẩm, kèm số tiền cần và lãi lỗ",
+    "open": "Mở danh sách nhập hàng",
+    "title": "Danh sách nhập hàng",
+    "target": "Đủ bán thêm mấy ngày sau khi hàng về",
+    "rule": "Nên nhập = bán trung bình ngày trong 7 ngày × (số ngày hàng về + số ngày đủ bán sau khi về) − tồn kho",
+    "export": "Xuất Excel",
+    "file": "Danh sách nhập hàng",
+    "noCost": "Thiếu giá nhập",
+    "state": {
+      "buy": "Cần nhập",
+      "check": "Đếm hàng trước",
+      "unsure": "Chưa chắc",
+      "loss": "Đang lỗ, không nên nhập"
+    },
+    "stateHint": {
+      "buy": "Mẫu có lãi và sắp hết trước khi hàng về được xếp trước. Chỉ là gợi ý, phần mềm không đặt hàng.",
+      "check": "Số trên hệ thống có vẻ đủ nhưng chưa tin được. Hãy đếm hàng thật rồi mới quyết định.",
+      "unsure": "Mẫu mới hoặc bán quá ít, số tính ra chưa chính xác, đừng đặt theo.",
+      "loss": "Theo tiền quyết toán thật, 30 ngày qua trừ quảng cáo vẫn lỗ rõ, tạm đừng nhập."
+    },
+    "total": "Tiền hàng của các mẫu có giá nhập khoảng {amount}, chưa gồm phí vận chuyển.",
+    "totalMissing": "{count} mẫu thiếu giá nhập, chưa tính vào.",
+    "flag": {
+      "new": "Mẫu mới, bán chưa đến hai tuần",
+      "few": "30 ngày qua bán quá ít",
+      "burst": "7 ngày qua chủ yếu bán trong một ngày",
+      "links": "Nhiều liên kết báo tồn riêng; nếu là cùng một lô thì chỉ có {stock} cái, đủ bán {days} ngày",
+      "gap": "Tính từ lần kiểm kho còn {stock} cái, hệ thống ghi {backend} cái",
+      "never": "Bán nhiều nhưng chưa từng kiểm kho",
+      "part": "Chỉ thiếu các phân loại sau (cả mẫu bán {units} cái trong 7 ngày), phân loại đã ngừng bán thì không cần nhập",
+      "loss": "30 ngày qua lỗ khoảng {amount}"
+    },
+    "none": "Không có mẫu nào",
+    "noAds": "Chưa đọc được dữ liệu quảng cáo nên chưa đánh giá lãi lỗ",
+    "profitHint": "Doanh số 30 ngày × biên lợi nhuận thật − tiền quảng cáo; có dấu ≈ là ước tính theo giá vốn đã điền, thường cao hơn thực tế",
+    "col": {
+      "code": "Mã hàng",
+      "title": "Sản phẩm",
+      "state": "Kết luận",
+      "reason": "Ghi chú",
+      "shops": "Cửa hàng",
+      "units7": "Bán trong 7 ngày",
+      "units30": "Bán trong 30 ngày",
+      "daily": "Bán mỗi ngày",
+      "stock": "Tồn kho",
+      "daysLeft": "Còn bán mấy ngày",
+      "suggest": "Nên nhập (cái)",
+      "variants": "Phân loại",
+      "unitCost": "Giá nhập mỗi cái",
+      "money": "Cần khoảng bao nhiêu tiền",
+      "profit30": "Lãi khoảng 30 ngày",
+      "currency": "Tiền tệ",
+      "real": "Số thực tế (tự điền)",
+      "kind": "Loại hàng",
+      "price": "Giá bán thực tế",
+      "left": "Còn lại mỗi cái",
+      "link": "Liên kết nguồn hàng",
+      "amount30": "Doanh số 30 ngày"
+    },
+    "fresh": {
+      "title": "Mẫu mới đáng lên",
+      "file": "Danh sách hàng mới",
+      "library": "Đã có thông tin, chưa đăng bán",
+      "like": "Cùng họa tiết {pattern} với mẫu bán chạy {code} ({kind}, 30 ngày bán {units} cái)",
+      "kindSells": "Cửa hàng bán {units} {kind} trong 30 ngày",
+      "video": "Video cùng loại cao nhất {views} lượt xem, {orders} đơn",
+      "videoSame": "Video cùng họa tiết cao nhất {views} lượt xem, {orders} đơn",
+      "sales": "Nguồn hàng đã bán {sales}",
+      "idea": "Mới có hướng",
+      "none": "Chưa có mẫu nào đáng tin, hãy chọn nguồn hàng trước",
+      "dropped": "Còn {count} mẫu thiếu giá nhập, chưa tính được lãi nên không liệt kê"
+    },
+    "gap": {
+      "title": "Bán chạy nhưng chưa có thông tin",
+      "none": "Kho sản phẩm chưa có mẫu nào thuộc loại này",
+      "noCode": "Liên kết không ghi mã hàng, không rõ là mẫu nào",
+      "noRecord": "Có mã hàng nhưng kho sản phẩm chưa có thông tin",
+      "links": "{count} liên kết"
+    }
+  }
+}

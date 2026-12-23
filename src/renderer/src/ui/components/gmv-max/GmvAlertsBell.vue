@@ -15,6 +15,7 @@ export type GmvAlert = {
   campaignName: string
   value: string
   threshold?: string
+  thresholdGuess?: boolean
 }
 
 defineProps<{ alerts: GmvAlert[]; desktopEnabled: boolean }>()
@@ -27,7 +28,7 @@ const percent = (value?: string) => `${Math.round((Number(value) || 0) * 100)}%`
 function detail(alert: GmvAlert) {
   if (alert.kind === 'budget_overspend') return t('gmvV2.alerts.budget_overspend.detail', { spent: percent(alert.value), expected: percent(alert.threshold) })
   if (alert.kind === 'creative_fatigue') return t('gmvV2.alerts.creative_fatigue.detail', { count: alert.value })
-  return t('gmvV2.alerts.roi_below_floor.detail', { roi: alert.value, floor: alert.threshold })
+  return t('gmvV2.alerts.roi_below_floor.detail', { roi: alert.value, floor: `${alert.thresholdGuess ? '≈' : ''}${alert.threshold}` })
 }
 function choose(alert: GmvAlert) {
   open.value = false

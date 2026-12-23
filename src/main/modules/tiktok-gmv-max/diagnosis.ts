@@ -102,11 +102,15 @@ export type DiagnosisInput = {
   maxDelivery: boolean
   /** Complete days, oldest first, excluding today. */
   days: DiagnosisDay[]
+  /** Store-local date of today (YYYY-MM-DD); the 7-day window ends the day before. Defaults to the UTC date of `now`. */
+  todayDate?: string
   today?: { cost: number; grossRevenue: number; orders: number; asOf: number }
   changes: DiagnosisChange[]
   creatives?: CreativeStatusCounts
   /** Margin from complete product costs (0–1); overrides the store default. */
   productMargin?: number | null
+  /** 按平台结算算的真实利润率（0–1），有就用它 */
+  settledMargin?: number | null
   currency?: string
   now: number
 }
@@ -146,7 +150,7 @@ export type CampaignDiagnosis = {
     aov: number | null
     profit: number | null
   }
-  marginSource: 'product' | 'store' | 'missing'
+  marginSource: 'settlement' | 'product' | 'store' | 'missing'
   learning: { active: boolean; daysLeft: number; since?: number; changeKind?: DiagnosisChange['kind'] }
   protection: {
     /** Today so far meets the ROI-protection condition. */
@@ -165,6 +169,11 @@ const DAY_MS = 24 * 60 * 60 * 1000
 function round(value: number, digits = 2) {
   const factor = 10 ** digits
   return Math.round(value * factor) / factor
+}
+
+/** YYYY-MM-DD shifted by whole calendar days. */
+export function shiftDate(date: string, days: number) {
+  return new Date(Date.parse(`${date.slice(0, 10)}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10)
 }
 
 function sum(days: DiagnosisDay[], pick: (day: DiagnosisDay) => number) {
@@ -193,7 +202,10 @@ export function estimateRoiProtectionCredit(day: { cost: number; grossRevenue: n
 }
 
 export function diagnoseCampaign(input: DiagnosisInput, settings: DiagnosisSettings = DEFAULT_DIAGNOSIS_SETTINGS): CampaignDiagnosis {
-  const window = input.days.slice(-7)
+  // 按日历取近 7 天。不能取「最后 7 条」：停了很久的系列，最后 7 条是几个月前的数
+  const todayDate = input.todayDate || new Date(input.now).toISOString().slice(0, 10)
+  const windowStart = shiftDate(todayDate, -7)
+  const window = input.days.filter((day) => day.date.slice(0, 10) >= windowStart && day.date.slice(0, 10) < todayDate)
   const cost = sum(window, (day) => day.cost)
   const netCost = sum(window, (day) => (day.netCost ?? day.cost))
   const gmv = sum(window, (day) => day.grossRevenue)
@@ -203,15 +215,17 @@ export function diagnoseCampaign(input: DiagnosisInput, settings: DiagnosisSetti
   const actualRoi = cost > 0 ? gmv / cost : null
   const aov = orders > 0 ? gmv / orders : null
 
-  const margin = input.productMargin && input.productMargin > 0 ? input.productMargin : settings.defaultMargin && settings.defaultMargin > 0 ? settings.defaultMargin : null
-  const marginSource: CampaignDiagnosis['marginSource'] = input.productMargin && input.productMargin > 0 ? 'product' : margin ? 'store' : 'missing'
+  const settled = input.settledMargin && input.settledMargin > 0 ? input.settledMargin : null
+  const margin = settled ? settled : input.productMargin && input.productMargin > 0 ? input.productMargin : settings.defaultMargin && settings.defaultMargin > 0 ? settings.defaultMargin : null
+  const marginSource: CampaignDiagnosis['marginSource'] = settled ? 'settlement' : input.productMargin && input.productMargin > 0 ? 'product' : margin ? 'store' : 'missing'
   const breakEven = margin ? 1 / margin : null
   const recommendedTarget = breakEven ? breakEven * (1 + settings.safetyMargin) : null
   const target = input.maxDelivery ? null : input.targetRoi > 0 ? input.targetRoi : null
   const profit = margin !== null ? gmv * margin - netCost : null
 
   // ROI protection
-  const yesterday = input.days.at(-1)
+  const yesterdayDate = shiftDate(todayDate, -1)
+  const yesterday = input.days.find((day) => day.date.slice(0, 10) === yesterdayDate)
   const yesterdayCredit = yesterday && !input.maxDelivery ? estimateRoiProtectionCredit({ ...yesterday, targetRoi: yesterday.targetRoi || target || undefined }) : 0
   const todayRoi = input.today && input.today.cost > 0 ? input.today.grossRevenue / input.today.cost : null
   const eligibleToday = Boolean(!input.maxDelivery && target && input.today && input.today.orders > 20 && todayRoi !== null && todayRoi < target * 0.9)
@@ -280,6 +294,10 @@ export function diagnoseCampaign(input: DiagnosisInput, settings: DiagnosisSetti
   // 1. Blocked
   // 暂停是自己关的，不算被卡住；单独归一类，不进今日待办
   if (!enabled) {
+    return make({ code: 'paused', severity: 'info', reasonKey: 'paused', action: { kind: 'none', timing: 'none' }, lessonId: 'blockers' })
+  }
+  // 平台上还挂着「开启」，但近 7 天连一行报表都没有：早就不跑了，不算「花不出去」
+  if (input.days.length && !window.length && !input.today?.cost) {
     return make({ code: 'paused', severity: 'info', reasonKey: 'paused', action: { kind: 'none', timing: 'none' }, lessonId: 'blockers' })
   }
   if (!input.days.length || (cost === 0 && !input.today?.cost)) {

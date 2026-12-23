@@ -12,7 +12,7 @@ import ChOutreachSettings from './ChOutreachSettings.vue'
  * 发邀约（三步：选商品 → 写内容 → 确认）和发私信（一步）共用这个弹窗。
  * 提交后在后台排队慢慢发，弹窗可以直接关。
  */
-const props = defineProps<{ kind: OutreachKind | null; shop: CreatorHubShop | null; rows: CreatorHubPoolRow[]; templates: CreatorHubMessageTemplate[]; /** 打开时预先填好的话（比如要授权码） */ preset?: string }>()
+const props = defineProps<{ kind: OutreachKind | null; shop: CreatorHubShop | null; rows: CreatorHubPoolRow[]; templates: CreatorHubMessageTemplate[]; /** 打开时预先填好的话（比如要授权码） */ preset?: string; /** 话里的 {video} 按人换成是哪条视频 */ videoNames?: Record<string, string> }>()
 const emit = defineEmits<{ close: []; created: [task: OutreachTaskRow] }>()
 const { t } = useI18n()
 const api = window.api.tiktokCreatorHub
@@ -189,7 +189,14 @@ async function insertVar(key: string) {
 const VARS = computed(() => (isInvite.value ? ['shop', 'product', 'commission'] : ['name', 'handle', 'shop']))
 
 const sample = computed(() => props.rows[0])
-const preview = computed(() => fillMessage(message.value, {
+/** 每个人的话里写清楚是哪条视频 */
+const withVideo = (text: string, creatorId: string) => text.replace(/\{video\}/g, () => props.videoNames?.[creatorId] || '')
+const videoTexts = () => {
+  if (!props.videoNames || !message.value.includes('{video}')) return undefined
+  const all = [message.value, ...chosenVariants.value]
+  return Object.fromEntries(creators().map((item, index) => [item.creatorId, withVideo(all[index % all.length]!, item.creatorId)]))
+}
+const preview = computed(() => fillMessage(withVideo(message.value, creators()[0]?.creatorId || ''), {
   name: isInvite.value ? undefined : sample.value?.nickname || sample.value?.handle,
   handle: isInvite.value ? undefined : sample.value?.handle,
   shop: props.shop?.name,
@@ -305,6 +312,7 @@ async function start() {
       name: name.value,
       message: message.value,
       variants: chosenVariants.value,
+      texts: videoTexts(),
       products: isInvite.value ? products.value : products.value.slice(0, 1),
       endAt: isInvite.value ? endAt : undefined,
       freeSample: isInvite.value ? freeSample.value : undefined,

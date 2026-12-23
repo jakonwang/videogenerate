@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { oldClonePath } from '@/ui/navigation/sectionTabs'
 import { askText, notify } from '@/lib/askUser'
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -1468,7 +1469,7 @@ function handleStoryboardErrorAction() {
     return
   }
   if (selectedStoryboardErrorAction.value === 'go-identity-grid' || selectedShotVideoErrorAction.value === 'go-identity-grid') {
-    visibleStageKey.value = 'identity-grid'
+    selectStage('identity-grid')
   }
 }
 
@@ -3114,7 +3115,7 @@ onMounted(async () => {
   await refreshModels()
   const projectId = routeProjectId.value
   if (!projectId) {
-    void router.replace('/clone')
+    void router.replace(oldClonePath())
     return
   }
   try {
@@ -3163,7 +3164,7 @@ onMounted(async () => {
               `[clone-debug] storyboard-grid:timer-auto-retry ${JSON.stringify({
                 projectId: current.value.id,
                 retryableFailedCount: autoRetryableFailedStoryboardFrames.value.length,
-                failedCount: storyboardState.failed,
+                failedCount: storyboardFrameStateSignature.value.failed,
               })}`,
               'info',
             )
@@ -3489,8 +3490,8 @@ onUnmounted(() => {
         @open-advanced="viewModeOverride = 'advanced'"
         @reveal-output="revealFinalOutput"
         @open-output="openFinalOutput"
-        @new-task="router.push('/clone')"
-        @back="router.push('/clone')"
+        @new-task="router.push(oldClonePath())"
+        @back="router.push(oldClonePath())"
       />
       <div v-else class="main-column vg-scope cw">
         <div v-if="current?.id" class="cw-modebar" data-testid="clone-advanced-bar">
@@ -4199,7 +4200,7 @@ onUnmounted(() => {
                       @error="onShotAlternativeError"
                     />
                     <button class="vg-btn vg-btn--sm" type="button" :disabled="loading || !canContinueSyncShot(selectedShotOutput)" @click="selectedShotOutput && syncFailedShotVideo(selectedShotOutput.shotId)"><Search :size="13" />{{ tr('autoUi.k_0f80598c1ffa') }}</button>
-                    <button v-if="canRepairShotTaskId(selectedShotOutput)" class="vg-btn vg-btn--sm" type="button" :disabled="loading || !current?.id" @click="refreshRemoteStatus">{{ tr('autoUi.k_c669d0d0cdfc') }}</button>
+                    <button v-if="canRepairShotTaskId(selectedShotOutput)" class="vg-btn vg-btn--sm" type="button" :disabled="loading || !current?.id" @click="refreshRemoteStatus()">{{ tr('autoUi.k_c669d0d0cdfc') }}</button>
                   </div>
                 </div>
                 <CloneStateCard v-else class="empty-state section-empty" :title="tr('autoUi.k_52198bfdbee3')" :description="tr('autoUi.k_fcdc361d35ed')" />

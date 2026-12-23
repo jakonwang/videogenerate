@@ -1,0 +1,154 @@
+<script setup lang="ts">
+import { computed, shallowRef, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useRoute, useRouter } from 'vue-router'
+import { ChevronDown, Clapperboard, PauseCircle } from 'lucide-vue-next'
+import { AI_SPEND_USES, CREDITS_PER_YUAN, type AiSpendSummary } from '../../../../../shared/aiSpend'
+import type { SpendRange } from '../../../../../shared/spendLedger'
+import { useSpendText } from './spendText'
+import type { useAiManager } from './useAiManager'
+
+/** 总览 · 今天出片：做到第几条；停下来时说清原因；展开看每款 */
+const props = defineProps<{ manager: ReturnType<typeof useAiManager> }>()
+const { t } = useI18n()
+const router = useRouter()
+const route = useRoute()
+const { state } = props.manager
+const view = computed(() => (state.value?.settings.production?.enabled ? state.value.production : undefined))
+const rows = computed(() => (view.value?.rows || []).filter((row) => row.target > 0 || row.started > 0 || row.failed > 0 || row.needSize))
+/** 发出去、花够钱看得出好坏的 */
+const results = computed(() => (view.value?.results || []).slice(0, 12))
+/** 还有能做的款；一款都不能做、也没开始过，就直说 */
+const open = computed(() => (view.value?.rows || []).some((row) => !row.skip))
+const none = computed(() => Boolean(view.value && !view.value.started && !open.value))
+const finished = computed(() => Boolean(view.value && view.value.target > 0 && !view.value.running && (view.value.done >= view.value.target)))
+const hold = computed(() => (finished.value ? undefined : view.value?.hold))
+/** 进度条只在进行中显示：做完了，或停下来手上也没有在做的，就不放 */
+const moving = computed(() => Boolean(view.value && view.value.target > 0 && !finished.value && (view.value.running > 0 || (!hold.value && open.value))))
+const percent = computed(() => (view.value?.target ? Math.min(100, Math.round((view.value.done / view.value.target) * 100)) : 0))
+const line = computed(() => {
+  const now = view.value!
+  if (none.value) return t('aiManager.production.todayNone')
+  const parts = [t('aiManager.production.today', { done: now.done, target: now.target })]
+  parts.push(t('aiManager.production.todayStarted', { count: now.started }))
+  if (finished.value) parts.push(t('aiManager.production.todayFinished'))
+  else if (now.running) parts.push(t('aiManager.production.todayRunning', { count: now.running }))
+  if (now.failed) parts.push(t('aiManager.production.todayFailed', { count: now.failed }))
+  if (now.publishCapacity) parts.push(t('aiManager.production.todayCan', { count: now.publishCapacity }))
+  return parts.join(t('aiManager.production.comma'))
+})
+const resumeText = computed(() => {
+  const at = hold.value?.resumeAt
+  if (!at) return ''
+  const date = new Date(at)
+  const sameDay = date.toDateString() === new Date().toDateString()
+  return t('aiManager.production.resumeAt', { time: date.toLocaleString([], { ...(sameDay ? {} : { month: 'numeric', day: 'numeric' }), hour: '2-digit', minute: '2-digit' }) })
+})
+
+/** 出图和对话花了多少；旧版电脑没有这个接口、读不到时不显示 */
+const spend = shallowRef<AiSpendSummary | null>(null)
+const spentToday = shallowRef<SpendRange>()
+const { money, total } = useSpendText()
+let spendAt = 0
+watch(view, async (now) => {
+  if (!now || Date.now() - spendAt < 60_000) return
+  spendAt = Date.now()
+  spend.value = (await window.api.contentHub.aiManagerSpend?.().catch(() => null)) ?? null
+  // 有账本的写全部花费（带做视频的），点开看明细
+  spentToday.value = spend.value ? (await window.api.contentHub.aiManagerSpendLedger?.().catch(() => null))?.ranges.today : undefined
+}, { immediate: true })
+const num = (value: number) => Math.round(value).toLocaleString()
+const yuan = (credits: number) => (credits / CREDITS_PER_YUAN).toFixed(2)
+const spendLine = computed(() => {
+  if (!spend.value) return ''
+  if (spentToday.value) {
+    const { total: sum, perGood, good } = spentToday.value
+    return [t('aiManager.ledger.todayLine', { money: total(sum) }), ...(perGood === undefined ? [] : [t('aiManager.ledger.perGood', { money: money(perGood), count: good })])].join(t('aiManager.production.comma'))
+  }
+  const { since, today } = spend.value
+  if (!since) return t('aiManager.production.spend.none')
+  const priced = AI_SPEND_USES.reduce((sum, use) => sum + today.uses[use].count, 0) - today.unpriced
+  // 只有不知道价钱的，不能写成花了 0
+  if (!priced) return today.unpriced ? t('aiManager.production.spend.unpriced', { count: today.unpriced }) : t('aiManager.production.spend.zero')
+  const parts = [t('aiManager.production.spend.today', { credits: num(today.credits), yuan: yuan(today.credits) })]
+  if (today.perClip !== undefined) parts.push(t('aiManager.production.spend.perClip', { credits: num(today.perClip) }))
+  if (new Date(since).toDateString() === new Date().toDateString()) parts.push(t('aiManager.production.spend.since', { time: new Date(since).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }))
+  return parts.join(t('aiManager.production.comma'))
+})
+const spendRows = computed(() => (spend.value?.since ? AI_SPEND_USES.map((use) => ({ use, today: spend.value!.today.uses[use], week: spend.value!.week.uses[use] })) : []))
+</script>
+
+<template>
+  <details v-if="view" class="vg-card aim-today" data-testid="ai-manager-production-today">
+    <summary>
+      <Clapperboard :size="16" />
+      <b data-testid="ai-manager-production-line">{{ line }}</b>
+      <span v-if="moving" class="vg-progress" role="progressbar" :aria-valuenow="percent" aria-valuemin="0" aria-valuemax="100" data-testid="ai-manager-production-progress"><span class="vg-progress__bar"><i class="vg-progress__fill" :style="{ width: `${percent}%` }"></i></span></span>
+      <button v-if="spendLine && spentToday" type="button" class="vg-link aim-today__spend" data-testid="ai-manager-production-spend" @click.prevent="router.replace({ query: { ...route.query, tab: 'spend' } })">{{ spendLine }}</button>
+      <span v-else-if="spendLine" class="aim-today__spend" data-testid="ai-manager-production-spend">{{ spendLine }}</span>
+      <span v-if="rows.length || results.length || spendRows.length" class="aim-today__more">{{ t('aiManager.production.byProduct') }} <ChevronDown :size="14" /></span>
+      <span v-if="hold" class="aim-today__hold" data-testid="ai-manager-production-hold">
+        <PauseCircle :size="14" /><span>{{ hold.reason }}<template v-if="resumeText"> · {{ resumeText }}</template></span>
+        <button v-if="view.toReview && (hold.kind === 'review_backlog' || hold.kind === 'publish_backlog')" type="button" class="vg-btn vg-btn--sm" @click.prevent="router.push('/inbox')">{{ t('aiManager.production.goReview') }}</button>
+      </span>
+    </summary>
+    <div v-if="rows.length || results.length || spendRows.length" class="aim-today__table">
+      <table v-if="spend && spendRows.length" class="vg-table vg-table--compact" data-testid="ai-manager-production-spend-uses">
+        <thead><tr><th>{{ t('aiManager.production.spend.title') }}</th><th class="aim-today__sold">{{ t('aiManager.production.spend.colToday') }}</th><th class="aim-today__sold">{{ t('aiManager.production.spend.colWeek') }}</th></tr></thead>
+        <tbody>
+          <tr v-for="row in spendRows" :key="row.use">
+            <td>{{ t(`aiManager.production.spend.uses.${row.use}`) }}</td>
+            <td v-for="(part, index) in [row.today, row.week]" :key="index" class="aim-today__sold">{{ num(part.credits) }}<small>{{ t('aiManager.production.spend.times', { count: num(part.count) }) }}</small></td>
+          </tr>
+          <tr>
+            <td>{{ t('aiManager.production.spend.total') }}<small>{{ t('aiManager.production.spend.note') }}</small></td>
+            <td v-for="(part, index) in [spend.today, spend.week]" :key="index" class="aim-today__sold">{{ num(part.credits) }}<small>{{ t('aiManager.production.spend.yuan', { yuan: yuan(part.credits) }) }}</small><small v-if="part.perClip !== undefined">{{ t('aiManager.production.spend.perClip', { credits: num(part.perClip) }) }}</small><small v-if="part.unpriced">{{ t('aiManager.production.spend.unpriced', { count: num(part.unpriced) }) }}</small><small v-if="part.own">{{ t('aiManager.production.spend.own', { count: num(part.own) }) }}</small></td>
+          </tr>
+        </tbody>
+      </table>
+      <table v-if="rows.length" class="vg-table vg-table--compact">
+        <thead><tr><th>{{ t('aiManager.production.col.product') }}</th><th class="num">{{ t('aiManager.production.col.target') }}</th><th class="num">{{ t('aiManager.production.col.started') }}</th><th class="num">{{ t('aiManager.production.col.done') }}</th><th class="num">{{ t('aiManager.production.col.failed') }}</th></tr></thead>
+        <tbody>
+          <tr v-for="row in rows" :key="row.productId">
+            <td>{{ row.name || row.productId }}<small v-if="row.skip && row.skip !== 'need_size'">{{ t(`aiManager.production.skip.${row.skip}`) }}</small><small v-else-if="row.photoSmall">{{ t('aiManager.production.photoSmall') }}</small><small v-if="row.needSize"><button type="button" class="vg-link" data-testid="ai-manager-production-need-size" @click="router.push(`/products/${row.productId}?fill=size`)">{{ t('aiManager.production.needSize') }}</button></small></td>
+            <td class="num">{{ row.target }}</td><td class="num">{{ row.started }}</td><td class="num">{{ row.done }}</td><td class="num" :class="{ 'is-bad': row.failed }">{{ row.failed }}</td>
+          </tr>
+        </tbody>
+      </table>
+      <table v-if="results.length" class="vg-table vg-table--compact" data-testid="ai-manager-production-results">
+        <thead><tr><th>{{ t('aiManager.production.results') }}</th><th></th><th></th></tr></thead>
+        <tbody>
+          <tr v-for="item in results" :key="`${item.dim}|${item.key}`">
+            <td>{{ item.label }}<small>{{ t(`aiManager.production.dims.${item.dim}`) }}</small></td>
+            <td class="aim-today__sold">{{ t('aiManager.production.resultLine', { orders: item.orders, roi: item.roi }) }}</td>
+            <td><span class="vg-pill" :class="item.verdict === 'good' ? 'vg-pill--green' : 'vg-pill--amber'">{{ t(`aiManager.production.${item.verdict}`) }}</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </details>
+</template>
+
+<style scoped>
+.aim-today { padding: 0; }
+.aim-today summary { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 12px 16px; font-size: 13px; color: var(--km-body); list-style: none; cursor: pointer; }
+.aim-today summary::-webkit-details-marker { display: none; }
+.aim-today summary > svg { flex: none; color: var(--km-brand-text); }
+.aim-today summary b { font-weight: 600; color: var(--km-text); font-variant-numeric: tabular-nums; }
+.aim-today .vg-progress { flex: 1; max-width: 320px; }
+.aim-today .vg-progress > .vg-progress__bar { width: auto; }
+.aim-today__spend { font-size: 12px; color: var(--km-muted); font-variant-numeric: tabular-nums; }
+.aim-today__more { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; font-size: 12px; color: var(--km-muted); }
+.aim-today__more svg { transition: transform var(--km-fast) var(--km-ease); }
+.aim-today[open] .aim-today__more svg { transform: rotate(180deg); }
+.aim-today__hold { display: flex; flex-basis: 100%; align-items: center; gap: 8px; color: var(--km-warning); }
+.aim-today__hold svg { flex: none; }
+.aim-today__hold span { min-width: 0; overflow-wrap: anywhere; }
+.aim-today__table { max-height: 360px; overflow: auto; border-top: 1px solid var(--km-line); }
+.aim-today__table :is(th, td):first-child { padding-left: 16px; }
+.aim-today__table :is(th, td):last-child { padding-right: 16px; }
+.aim-today__table td small { display: block; font-size: 12px; color: var(--km-muted); }
+.aim-today__table .num { width: 88px; }
+.aim-today__sold { text-align: right; font-variant-numeric: tabular-nums; }
+.aim-today__table .is-bad { color: var(--km-danger); }
+</style>

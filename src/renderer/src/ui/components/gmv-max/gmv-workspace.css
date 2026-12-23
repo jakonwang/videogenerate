@@ -5776,7 +5776,7 @@
 :root .gmv-drawer-section input:not([type="checkbox"]),
 :root .gmv-drawer-section select {
   width: 100%;
-  min-height: 38px;
+  height: var(--km-control-md);
   padding: 0 10px;
   border: 1px solid var(--theme-border-control);
   border-radius: 4px;
@@ -5788,6 +5788,19 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
+}
+:root .gmv-drawer .gmv-button {
+  height: var(--km-control-md);
+  min-height: 0;
+}
+/* 两列标题一行两行不齐时，输入框还是一样高、底边对齐 */
+:root .gmv-sku-card .gmv-two-col label {
+  align-content: space-between;
+}
+:root .gmv-drawer-section select {
+  appearance: none;
+  padding-right: 30px;
+  text-overflow: ellipsis;
 }
 :root .gmv-summary-strip {
   display: grid;
@@ -6390,6 +6403,9 @@
   border-color: var(--theme-border-control, var(--theme-border-control)) !important;
   background: var(--theme-input, var(--theme-panel)) !important;
   color: var(--theme-text, var(--theme-text)) !important;
+}
+:root .gmv-drawer-section select {
+  background: var(--km-chevron) right 9px center / 14px no-repeat var(--theme-input, var(--theme-panel)) !important;
 }
 :root .gmv-segments {
   border-color: var(--theme-border-control, var(--theme-border-control)) !important;

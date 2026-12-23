@@ -69,6 +69,8 @@ async function main() {
 
   const generateBodies: any[] = []
   let videoPosts = 0
+  /** 平台收下了，但进度一直查不到 */
+  let lostAfterSubmit = false
   /** 有值时出图接口一直不回：模拟前面的任务正在擦图、融合 */
   let imageHold: Promise<void> | null = null
   const originalFetch = globalThis.fetch
@@ -86,6 +88,7 @@ async function main() {
       return new Response(JSON.stringify({ id: `task-${generateBodies.length}`, status: 'running' }), { status: 200 })
     }
     if (url.startsWith('https://grsaiapi.com/v1/api/result?id=')) {
+      if (lostAfterSubmit) throw new TypeError('fetch failed')
       const id = new URL(url).searchParams.get('id')
       return new Response(JSON.stringify({ data: { id, status: 'succeeded', results: [{ url: `https://cdn.example.com/gen/${id}.png` }] } }), { status: 200 })
     }
@@ -125,6 +128,28 @@ async function main() {
       canonicalSourcePath: productImage,
       canonicalSourceStatus: 'done',
     } as any)
+
+    // 0) 平台收下以后断网：可能已经扣过点，不自动再买，停下来让人看
+    lostAfterSubmit = true
+    paste.setGrsTimingForTest({ timeoutMs: 300, pollMs: 20 })
+    const paid: any = await livePhotoService.createFromReference({ referenceImagePath: refImage, productId: product.id, motionTemplate: 'push_in', videoModelId: 'gaorui:veo_3_1-fl', videoZoomPercent: 0, placementMode: 'confirm' } as any)
+    const stopped: any = await waitFor('paid still stops', async () => {
+      const item: any = await livePhotoService.get(paid.id)
+      return item?.autoFlowStatus?.status === 'failed_terminal' ? item : null
+    })
+    await new Promise((resolve) => setTimeout(resolve, 1500))
+    assert.equal(generateBodies.length, 1, '只买一次：' + stopped.error)
+    lostAfterSubmit = false
+    // 手动重试：那张其实做好了，直接拿来用，不再买
+    await livePhotoService.retry({ id: paid.id, motionTemplate: 'push_in' })
+    await waitFor('retry uses the paid image', async () => {
+      const item: any = await livePhotoService.get(paid.id)
+      return item?.awaitingPlacement && existsSync(item.erasedScenePath) ? item : null
+    })
+    assert.equal(generateBodies.length, 1, '重试没有重新买')
+    generateBodies.length = 0
+    // 同一个商品抠过一次就复用，下面不会再抠
+    paste.setGrsTimingForTest({ timeoutMs: 6 * 60 * 1000, pollMs: 4000 })
 
     // 1) 生成前让我确认：擦完、抠完停下来
     assert.equal((await livePhotoService.getSettings()).pasteStillCount, 1, 'one still by default')

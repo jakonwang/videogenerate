@@ -621,8 +621,8 @@ export async function syncSessionsForBinding(binding: GmvMaxAccountBinding, camp
 }
 
 export function latestExecutedAt(campaignId: string) {
-  return gmvMaxRepo.listRecommendations()
-    .filter((item) => item.campaignId === campaignId && item.status === 'executed')
+  return gmvMaxRepo.listCampaignRecommendations(campaignId)
+    .filter((item) => item.status === 'executed')
     .reduce((latest, item) => Math.max(latest, Number(item.executedAt || 0)), 0) || undefined
 }
 

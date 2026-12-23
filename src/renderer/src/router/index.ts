@@ -38,6 +38,11 @@ const router = createRouter({
           component: () => import("@/ui/views/InsightsView.vue"),
         },
         {
+          path: "insights-live",
+          name: "insights-live",
+          component: () => import("@/ui/views/LiveBoardView.vue"),
+        },
+        {
           path: "product-research",
           name: "product-research",
           component: () => import("@/ui/views/ProductResearchView.vue"),
@@ -100,6 +105,11 @@ const router = createRouter({
         {
           path: "clone",
           name: "clone",
+          component: () => import("@/ui/views/viral-shoot/ViralCloneView.vue"),
+        },
+        {
+          path: "clone-old",
+          name: "clone-old",
           component: () => import("@/ui/views/CloneTaskListView.vue"),
         },
         {

@@ -154,6 +154,7 @@
   .vg-switch__track::after { content: ''; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: var(--km-knob); box-shadow: 0 1px 2px rgba(0, 0, 0, .2); transition: transform .2s; }
   .vg-switch.is-on .vg-switch__track { background: var(--km-brand); }
   .vg-switch.is-on .vg-switch__track::after { transform: translateX(16px); background: var(--km-ink); }
+  button.vg-switch:disabled { cursor: not-allowed; opacity: .4; }
   .vg-switch small { color: var(--theme-text-muted); }
 
   /* ===== Pills / chips ===== */
@@ -171,6 +172,12 @@
   .vg-pill--solid-amber { background: var(--theme-solid-amber); color: #fff; }
   .vg-pill--solid-red { background: var(--theme-solid-red); color: #fff; }
   .vg-chip { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: var(--km-radius-sm); font-size: 12px; font-weight: 500; color: var(--km-neutral); background: var(--km-neutral-bg); border: 0; white-space: nowrap; }
+  /* 可点选的 chip：先占好 1px 描边位，选中时不跳；选中和筛选项同一套（浅绿底 + 品牌描边 + 品牌字），is-active / is-on 都认 */
+  button.vg-chip { border: 1px solid transparent; cursor: pointer; transition: background var(--km-fast) var(--km-ease), border-color var(--km-fast) var(--km-ease), color var(--km-fast) var(--km-ease); }
+  button.vg-chip:hover:not(:disabled) { color: var(--km-text); }
+  button.vg-chip:disabled { cursor: not-allowed; }
+  button.vg-chip:focus-visible { outline: 2px solid var(--km-focus); outline-offset: 2px; }
+  button.vg-chip:is(.is-active, .is-on), button.vg-chip:is(.is-active, .is-on):hover:not(:disabled) { background: var(--km-selected); border-color: var(--km-brand); color: var(--km-brand-text); font-weight: 600; }
   /* 计数：最小宽 20、高 20；默认中性，业务状态由 --red/--amber 等修饰；超过 99 由页面显示 99+ */
   .vg-count { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: var(--km-radius-pill); font-size: 12px; font-weight: 600; background: var(--km-neutral-bg); color: var(--km-body); font-variant-numeric: tabular-nums; }
 

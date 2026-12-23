@@ -1,4 +1,5 @@
 import { BrowserWindow, type WebContents } from 'electron'
+import { API_ONLY, loadWithin, openHiddenPage, touchHiddenPage, type HiddenSlot } from '../../lib/hiddenPages'
 import { partitionFor } from '../tiktok-creator-hub/browser'
 import { NEEDS_VERIFY, sellerPace } from './sellerPace'
 
@@ -44,6 +45,9 @@ export function isLoginUrl(url: string) {
   }
 }
 
+/** 一个网页发这么多次请求就换个新的 */
+const PAGE_REQUESTS = 200
+
 function wait(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
@@ -53,12 +57,79 @@ export class SellerSession {
   private window: BrowserWindow | null = null
   private currentPath = ''
   private recovering: Promise<void> | null = null
+  private slot: HiddenSlot | null = null
+  private opening: Promise<BrowserWindow> | null = null
+  private renewing: Promise<void> | null = null
+  private inflight = 0
+  private drained: (() => void) | null = null
+  private closed = false
 
   /** extraPaths：别的模块（一键上新发布）自己声明要用的接口，这里的只读清单不变 */
   constructor(
     private readonly target: SellerTarget,
     private readonly extraPaths: readonly string[] = [],
+    /** 只读的长同步：每次请求都是独立的，网页太大或别的事在排队时，可以在两次请求之间关掉重开 */
+    private readonly longRead = false,
   ) {}
+
+  /** 等位置、开窗口；同时要的只开一个 */
+  private async ensureWindow(): Promise<BrowserWindow> {
+    if (this.window && !this.window.isDestroyed()) return this.window
+    this.opening ??= (async () => {
+      const { window, slot } = await openHiddenPage('seller-center', () => new BrowserWindow({
+        show: false,
+        width: 1366,
+        height: 900,
+        webPreferences: { partition: partitionFor(this.target.shopKey), contextIsolation: true, nodeIntegration: false, sandbox: true },
+      }), { block: API_ONLY, maxSteps: PAGE_REQUESTS, owner: `seller:${this.target.shopKey}` })
+      if (this.closed) {
+        window.destroy()
+        slot.release()
+        throw new Error('SELLER_WINDOW_CLOSED')
+      }
+      window.webContents.setUserAgent(USER_AGENT)
+      window.webContents.setAudioMuted(true)
+      this.window = window
+      this.slot = slot
+      return window
+    })().finally(() => { this.opening = null })
+    return this.opening
+  }
+
+  private dropWindow() {
+    if (this.window && !this.window.isDestroyed()) this.window.destroy()
+    this.slot?.release()
+    this.window = null
+    this.slot = null
+  }
+
+  /**
+   * 两步之间叫一下：网页太大、用得够多，或别的事排队等了一阵，就关掉重开。
+   * 有请求还没回来时先等它们回来，新的请求排在重开后面。
+   */
+  async between() {
+    if (this.renewing) return await this.renewing
+    if (this.closed || this.opening || this.recovering || !this.currentPath || !this.slot) return
+    const lost = !this.window || this.window.isDestroyed()
+    if (!lost && !this.slot.tired() && !this.slot.wanted()) return
+    this.renewing = (async () => {
+      if (this.inflight) await new Promise<void>((resolve) => { this.drained = resolve })
+      if (this.closed) throw new Error('SELLER_WINDOW_CLOSED')
+      this.dropWindow()
+      await this.open(this.currentPath)
+    })().finally(() => { this.renewing = null })
+    await this.renewing
+  }
+
+  /** 先放着不用：别的事要用网页时会调用 onEvict 关掉；太大了就直接关 */
+  rest(onEvict: () => boolean) {
+    if (this.slot?.tired()) onEvict()
+    else this.slot?.idle(onEvict)
+  }
+
+  wake() {
+    this.slot?.busy()
+  }
 
   get contents(): WebContents {
     if (!this.window || this.window.isDestroyed()) throw new Error('SELLER_WINDOW_CLOSED')
@@ -67,21 +138,14 @@ export class SellerSession {
 
   async open(path: string) {
     this.currentPath = path
-    if (!this.window || this.window.isDestroyed()) {
-      this.window = new BrowserWindow({
-        show: false,
-        width: 1366,
-        height: 900,
-        webPreferences: { partition: partitionFor(this.target.shopKey), contextIsolation: true, nodeIntegration: false, sandbox: true },
-      })
-      this.window.webContents.setUserAgent(USER_AGENT)
-      this.window.webContents.setAudioMuted(true)
-    }
+    const window = await this.ensureWindow()
     const url = `${sellerOrigin(this.target.region)}${path}${path.includes('?') ? '&' : '?'}shop_region=${encodeURIComponent(this.target.region.toUpperCase())}`
-    await this.window.loadURL(url).catch(() => undefined)
+    touchHiddenPage(window.webContents)
+    await loadWithin(window, url)
     // The page installs its request-signing SDK on load; give it a moment before calling APIs.
     await wait(2500)
-    const landed = this.window.webContents.getURL()
+    if (window.isDestroyed()) throw new Error('SELLER_WINDOW_CLOSED')
+    const landed = window.webContents.getURL()
     if (isLoginUrl(landed)) throw new Error('SELLER_LOGIN_REQUIRED')
   }
 
@@ -92,6 +156,21 @@ export class SellerSession {
   async api(input: { method: 'GET' | 'POST' | 'PUT'; path: string; query?: Record<string, string>; body?: unknown; headers?: Record<string, string>; timeoutMs?: number }) {
     if (!ALLOWED_PATHS.includes(input.path) && !this.extraPaths.includes(input.path)) throw new Error('SELLER_API_PATH_NOT_ALLOWED')
     await sellerPace.wait(this.target.shopKey, input.path)
+    if (this.longRead) await this.between()
+    // 同时发的另一个请求正在让网页重开：等它开好
+    while (this.renewing) await this.renewing
+    this.inflight += 1
+    this.slot?.step()
+    try {
+      return await this.request(input)
+    } finally {
+      this.inflight -= 1
+      if (!this.inflight) { this.drained?.(); this.drained = null }
+    }
+  }
+
+  private async request(input: { method: 'GET' | 'POST' | 'PUT'; path: string; query?: Record<string, string>; body?: unknown; headers?: Record<string, string>; timeoutMs?: number }) {
+    touchHiddenPage(this.contents)
     const query = new URLSearchParams({ locale: 'vi-VN', language: 'vi-VN', aid: '4068', app_name: 'i18n_ecom_shop', device_platform: 'web', ...(input.query || {}) })
     const request = {
       method: input.method,
@@ -151,8 +230,8 @@ export class SellerSession {
   }
 
   close() {
-    if (this.window && !this.window.isDestroyed()) this.window.destroy()
-    this.window = null
+    this.closed = true
+    this.dropWindow()
   }
 }
 

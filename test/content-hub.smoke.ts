@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, rm, stat, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
-import { configureAppPathRuntime } from '../src/main/lib/paths'
+import { configureAppPathRuntime, getAppPaths } from '../src/main/lib/paths'
 
 async function waitForRun(service: any, runId: string, expected: string[], timeoutMs = 15000) {
   const startedAt = Date.now()
@@ -227,6 +227,23 @@ async function main() {
     assert.ok((await brandMemoryStore.read()).feedback.some((item) => item.ref === 'livephoto:lp-1' && item.decision === 'approved'))
     await reviewInbox.reopen('livephoto:lp-1')
     assert.equal((await reviewInbox.counts()).pending, 1)
+
+    // 没有新片时，打开收件箱、数一下都不写盘；批量时没点开看过的要记下来，撤回就清掉
+    const reviewFile = path.join(getAppPaths().dbDir, 'content-review.json')
+    const written = (await stat(reviewFile)).mtimeMs
+    await new Promise((resolve) => setTimeout(resolve, 30))
+    await reviewInbox.sync(); await reviewInbox.list(); await reviewInbox.counts()
+    assert.equal((await stat(reviewFile)).mtimeMs, written, 'nothing new, nothing written')
+    const blind = await reviewInbox.decide({ ref: 'livephoto:lp-1', decision: 'approved', unseen: true })
+    assert.equal(blind.review.unseen, true)
+    assert.equal(blind.review.archivedAssetId, decided.review.archivedAssetId, 'approving again does not archive twice')
+    contentIndex.invalidate()
+    assert.deepEqual([(await reviewInbox.counts()).approved, (await reviewInbox.counts()).pending], [1, 0])
+    await reviewInbox.reopen('livephoto:lp-1')
+    assert.equal((await reviewInbox.records()).find((item) => item.ref === 'livephoto:lp-1')?.unseen, undefined)
+    await reviewInbox.decide({ ref: 'livephoto:lp-1', decision: 'approved' })
+    assert.equal((await reviewInbox.records()).find((item) => item.ref === 'livephoto:lp-1')?.unseen, undefined)
+    await reviewInbox.reopen('livephoto:lp-1')
 
     // 12. 成品删掉后，审核收件箱的数字跟着少，和列表一致。
     await livePhotoRepo.remove('lp-1')

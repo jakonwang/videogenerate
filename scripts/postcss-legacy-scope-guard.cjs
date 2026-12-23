@@ -24,7 +24,7 @@ const GUARD = ':not(:where(.vg-scope, .vg-scope *))'
 const STATE_CLASSES = new Set([
   'active', 'is-active', 'selected', 'is-selected', 'checked', 'is-checked', 'disabled', 'is-disabled',
   'open', 'is-open', 'current', 'is-current', 'on', 'is-on', 'done', 'is-done', 'error', 'is-error',
-  'success', 'is-success', 'loading', 'is-loading', 'running', 'is-running', 'danger', 'primary',
+  'success', 'is-success', 'loading', 'is-loading', 'running', 'is-running', 'danger', 'warning', 'info', 'primary',
 ])
 
 function splitTop(text, isDelimiter) {

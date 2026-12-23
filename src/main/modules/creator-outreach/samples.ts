@@ -78,7 +78,12 @@ export async function reviewBatch(page: OutreachPage, applyIds: string[], action
     if (id) failedIds.set(id, String(item?.reason || item?.fail_reason || item?.message || item?.code || 'failed').slice(0, 120))
   }
   await pause(1500)
-  const after = await readPending(page, shopId)
+  // 已经提交成功了：核对时读不出来也不能当没提交，不然会重复提交
+  const after = await readPending(page, shopId).catch(() => pause(3000).then(() => readPending(page, shopId))).catch((error) => {
+    console.warn('[outreach] sample submitted, check failed', { message: String((error as Error)?.message || error).slice(0, 160) })
+    return null
+  })
+  if (!after) return { done: [], queued: applyIds.filter((id) => !failedIds.has(id)), failed: [...failedIds].map(([applyId, why]) => ({ applyId, reason: why })), after: [] }
   // 待审列表里还会留着刚通过的（状态 11 = 已通过、平台在生成样品单），只有还是 10 的才算没生效
   const still = new Set(after.filter((row) => row.status === 10).map((row) => row.applyId))
   const result: ReviewResult & { after: typeof after } = { done: [], queued: [], failed: [], after: after.filter((row) => row.status === 10) }

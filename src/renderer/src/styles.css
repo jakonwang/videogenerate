@@ -9859,16 +9859,6 @@ html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .tikto
 }
 
 /* Page-specific monochrome contrast fixes for the supplied workbench screens. */
-html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .tiktok-page.publish-mode .publisher-single-icon {
-  border-color: var(--mono-line-strong) !important;
-  background: var(--mono-soft) !important;
-  color: var(--theme-text) !important;
-}
-
-html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .tiktok-page.publish-mode .publisher-single-icon svg {
-  color: var(--theme-text) !important;
-  stroke: currentColor !important;
-}
 
 html:is([data-app-theme='light-teal'], [data-app-theme='mono']) body #app .models-library-page :is(.models-library-card.active, .models-library-card.is-checked) {
   background: #ffffff !important;

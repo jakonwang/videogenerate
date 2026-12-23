@@ -440,6 +440,7 @@
     "syncedPartly": "「{name}」を同期しましたが、次の部分が失敗しました：{stages}。後で再試行できます。",
     "profileSaved": "保存しました",
     "discovered": "検索完了：クリエイター {fetched} 人を取得、新規 {added}、更新 {updated}",
+    "discoveredPartly": "途中で止まりました。読み込んだ分は保存済み：クリエイター {fetched} 人、新規 {added}、更新 {updated}。",
     "poolRemoved": "プールからクリエイター {count} 人を削除しました",
     "handlesCopied": "クリエイターのハンドル {count} 件をコピーしました。管理画面の一括招待に貼り付けてください。",
     "contactsFetched": "{checked} 人を読み取り：Zalo {withZalo}、電話 {withPhone}、メール {withEmail}、管理画面に連絡先あり {onBackend}、失敗 {failed}",
@@ -993,6 +994,7 @@
       "OUTREACH_MESSAGE_PHONE": "Phone numbers are not allowed; the platform rejects them.",
       "OUTREACH_MESSAGE_EMAIL": "Emails are not allowed; the platform rejects them.",
       "OUTREACH_REWRITE_FAILED": "The AI rewrite didn't work. Try again or edit it yourself.",
+      "OUTREACH_INVITE_UNSURE": "招待はすでに送信された可能性がありますが、確認できませんでした。再送する前に、プラットフォームのターゲット招待を確認してください。",
       "OUTREACH_GROUP_NONE": "No ongoing invitation groups to work on. Sync with the platform first.",
       "OUTREACH_GROUP_NOTHING": "Nothing to change.",
       "OUTREACH_GROUP_OP_INVALID": "Unknown action.",
@@ -1008,6 +1010,10 @@
       "API_NO_GROUP": "The group no longer exists on the platform; it may have ended.",
       "API_NOT_APPLIED": "The platform reported no error, but a re-read shows the change was not applied. Try again later.",
       "API_NOT_CREATED": "The platform reported success but the new group cannot be found; it may have been blocked (for example the same product was already offered to these creators).",
+      "OUTREACH_VERIFY": "スライド認証を求められたため止めました。クリエイターセンターで店舗画面を開き、認証してからもう一度お試しください",
+      "OUTREACH_PAGE_TIMEOUT": "プラットフォームのページが開かず、実行していません。後でもう一度お試しください",
+      "OUTREACH_PAGE_CLOSED": "プラットフォームのページが開かず、実行していません。後でもう一度お試しください",
+      "OUTREACH_BAD_JSON": "プラットフォームのページが開かず、実行していません。後でもう一度お試しください",
       "OUTREACH_SAMPLE_NOTHING": "The selected requests were already handled or are no longer pending"
     },
     "created": "Started: {count} creators queued",
@@ -1017,6 +1023,7 @@
       "hours": "about {h} h {m} min"
     },
     "dmError": {
+      "UNSURE": "送信済みの可能性があります。チャットを確認してください（再送しません）",
       "NO_CHAT_BUTTON": "No chat button on the creator page",
       "NO_EDITOR": "The chat box didn't open",
       "NO_SEND_BUTTON": "No Send button found",
@@ -1611,6 +1618,7 @@
     },
     "errors": {
       "INBOX_NO_CONVERSATION": "Conversation not found on the chat page. Refresh and try again",
+      "INBOX_COVERED": "プラットフォームのポップアップがチャット画面を覆っています。管理画面を開いて閉じてから、もう一度お試しください",
       "INBOX_WRONG_CHAT": "The chat page opened a different creator, so nothing was sent. Please try again",
       "INBOX_NO_EDITOR": "No message box on the chat page. This chat may not accept replies",
       "INBOX_LIMIT": "The platform is not allowing messages to this creator right now",
@@ -1618,6 +1626,14 @@
       "INBOX_FAILED": "Could not read the chat page. Try again later",
       "INBOX_SUGGEST_FAILED": "AI did not return a suggestion. Try again",
       "INBOX_TRANSLATE_FAILED": "Translation failed. Try again",
+      "INBOX_NOT_CHECKED": "チャットを読み取れなかったため、送信していません",
+      "INBOX_NEW_MESSAGE": "相手から新しいメッセージが届きました。読み直してから返信してください",
+      "INBOX_ALREADY_REPLIED": "すでに返信済みです",
+      "INBOX_SEND_UNSURE": "送信を押しましたが、メッセージの表示を確認できません。送信済みの可能性があるため、先にチャットを確認し、すぐに再送しないでください",
+      "INBOX_NEEDS_OWNER": "あなたの判断が必要な内容があるため、返信はお任せします",
+      "INBOX_NO_SEND_BUTTON": "メッセージは送信されていません。受信箱から返信してください",
+      "INBOX_TYPE_FAILED": "メッセージは送信されていません。受信箱から返信してください",
+      "INBOX_NOT_SENT": "メッセージは送信されていません。受信箱から返信してください",
       "INBOX_BAD_CATEGORY": "Unknown type"
     }
   },
@@ -1703,6 +1719,20 @@
     "repeatRemoved": "Removed {count} from the repeat list",
     "listAdded": "Added {count} to the list",
     "openBook": "Creator ledger",
+    "repeatOut": {
+      "tag": "条件を満たしていません",
+      "unsureTag": "計算できません",
+      "noVideo": "サンプル {n} 点が期限切れで動画未投稿",
+      "loss": "原価を引くと赤字です",
+      "roi": "純利益がサンプル原価の {n} 倍しかありません（{need} 倍必要）",
+      "gmv": "直近30日の売上が基準に届いていません",
+      "unsure": "原価が未入力のため正確に計算できません",
+      "notice": "{n} 人が条件を満たしていません。外すかどうかはあなたが決めます",
+      "pick": "この人たちを選択",
+      "remove": "再依頼リストから外す",
+      "title": "再依頼リスト",
+      "total": "全 {total} 人"
+    },
     "filter": {
       "hint": "The list updates itself every day",
       "name": "List name",

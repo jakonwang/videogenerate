@@ -149,6 +149,17 @@ async function main() {
           { status: 200, headers: { 'Content-Type': 'application/json' } },
         )
       }
+      if (url === 'https://gaorui.cc/v1/videos/old-failed-task-id') {
+        return new Response(JSON.stringify({ id: 'old-failed-task-id', status: 'failed', error: { message: 'x' } }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+      }
+      if (url === 'https://gaorui.cc/v1/videos/late-task-id') {
+        return new Response(JSON.stringify({ id: 'late-task-id', status: 'succeeded', output_url: 'https://cdn.example.com/live-photo-retried.mp4' }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+      }
+      if (url === 'https://gaorui.cc/v1/videos/dead-link-id') {
+        return new Response(JSON.stringify({ id: 'dead-link-id', status: 'succeeded', output_url: 'https://cdn.example.com/dead.mp4' }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+      }
+      if (url === 'https://cdn.example.com/dead.mp4') return new Response('', { status: 410 })
+      if (url === 'https://gaorui.cc/v1/videos/wrong-key-id') return new Response('{"error":"bad key"}', { status: 401 })
       if (url === 'https://cdn.example.com/live-photo-retried.mp4') {
         return new Response(Buffer.from('remote-retried-video'), {
           status: 200,
@@ -236,6 +247,42 @@ async function main() {
         ),
     )
     assert.doesNotMatch(String(retriedCompleted.error || ''), /\[retry_limit\]/)
+
+    // 上次那条其实在平台上做好了：手动重试直接拿来用，不再交一条
+    const late = await livePhotoRepo.upsert({ ...failedTerminal, videoTaskId: 'late-task-id', updatedAt: Date.now() } as any)
+    const kept = await livePhotoService.retry({ id: late.id, motionTemplate: 'push_out' })
+    assert.equal(kept.videoTaskId, 'late-task-id')
+    assert.equal((await waitForItemCompleted(late.id, 15000)).packagingStatus, 'completed')
+    assert.equal(submittedVideoTaskIds.length, 2)
+
+    // 做好了但地址失效、提示词变了、模型变了、超过一天：重新交，不拿旧的
+    const sent = completed.videoPromptSent!
+    assert.ok(sent?.prompt && sent.sentAt)
+    let expected = 2
+    for (const [name, change] of [
+      ['地址失效', { videoTaskId: 'dead-link-id' }],
+      ['提示词变了', { videoPromptSent: { ...sent, prompt: `${sent.prompt} old`, sentAt: Date.now() + 1000 } }],
+      ['模型变了', { videoPromptSent: { ...sent, model: 'old-model', sentAt: Date.now() + 1000 } }],
+      ['超过一天', { videoPromptSent: { ...sent, sentAt: Date.now() - 2 * 86_400_000 } }],
+    ] as Array<[string, Record<string, unknown>]>) {
+      const { videoPromptSent: _old, ...rest } = failedTerminal as any
+      const stale = await livePhotoRepo.upsert({ ...rest, id: `stale-${expected}`, videoPromptSent: sent, videoTaskId: 'late-task-id', ...change, updatedAt: Date.now() } as any)
+      const redone = await livePhotoService.retry({ id: stale.id, motionTemplate: 'push_out' })
+      assert.equal(String(redone.videoTaskId || ''), '', name)
+      await waitForItemCompleted(stale.id, 15000)
+      expected += 1
+      assert.equal(submittedVideoTaskIds.length, expected, name)
+    }
+    // 都没变：接着用
+    const same = await livePhotoRepo.upsert({ ...failedTerminal, id: 'same', videoTaskId: 'late-task-id', updatedAt: Date.now() } as any)
+    assert.equal((await livePhotoService.retry({ id: same.id })).videoTaskId, 'late-task-id')
+    await waitForItemCompleted(same.id, 15000)
+    assert.equal(submittedVideoTaskIds.length, expected)
+    // 密钥不对：直接报错，任务号留着
+    const locked = await livePhotoRepo.upsert({ ...failedTerminal, id: 'locked', videoTaskId: 'wrong-key-id', updatedAt: Date.now() } as any)
+    await assert.rejects(livePhotoService.retry({ id: locked.id }), /密钥不对/)
+    assert.equal((await livePhotoRepo.get(locked.id))!.videoTaskId, 'wrong-key-id')
+    assert.equal(submittedVideoTaskIds.length, expected)
 
     globalThis.fetch = originalFetch
     console.log('live photo retry-limit manual retry resubmits video smoke test passed')

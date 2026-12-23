@@ -81,7 +81,7 @@ async function main() {
       evidence: { consecutiveDays: 3, averageRoi: '1.2', totalOrders: '4' },
       profitGuard: { breakEvenRoi: '2' },
     } as any, true)
-    assert.deepEqual(evidence.metrics, [{ label: '近 3 天 ROI', value: '1.2', tone: 'bad' }, { label: '保本 ROI', value: '2' }, { label: '出单', value: '4' }])
+    assert.deepEqual(evidence.metrics, [{ label: '近 3 天 ROI', value: '1.2', tone: 'bad' }, { label: '保本 ROI（估算）', value: '2' }, { label: '出单', value: '4' }])
     assert.deepEqual(evidence.impact, { label: '预计每天少亏', value: '96', tone: 'good' }, '(560 − 800) × (1.2 ÷ 2 − 1)')
     assert.equal(evidence.confidence, 3)
 
@@ -111,6 +111,7 @@ async function main() {
       productNames: async () => new Map([['A', '珍珠耳环']]),
       productDaily: () => [row('A', 2000, 6000)],
       creativeDaily: () => [],
+      ownVideos: async () => null,
       productImages: (ids) => new Map(ids.map((id) => [id, { name: '', imageUrl: `https://img/${id}.jpg` }])),
       localProducts: async () => new Map(),
       reviewPending: async () => 3,
@@ -162,7 +163,7 @@ async function main() {
   }
 }
 
-main().catch((error) => {
+main().then(() => process.exit(0)).catch((error) => {
   console.error(error)
   process.exit(1)
 })

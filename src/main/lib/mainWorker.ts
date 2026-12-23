@@ -12,5 +12,5 @@ export function createMainWorker(name: string, options: WorkerOptions = {}) {
   const built = join(getMainRuntimeDir(), `${name}.js`)
   const source = join(__dirname, '..', 'workers', `${name}.ts`)
   if (existsSync(built) || !existsSync(source)) return new Worker(built, options)
-  return new Worker(`require('tsx/cjs'); require(${JSON.stringify(source)})`, { ...options, eval: true })
+  return new Worker(`require('tsx/cjs'); require('tsx/esm/api').register(); require(${JSON.stringify(source)})`, { ...options, eval: true })
 }

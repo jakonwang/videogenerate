@@ -3,6 +3,7 @@ import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/
 import { UnauthorizedError } from '@modelcontextprotocol/sdk/client/auth.js'
 import { GmvMaxOAuthProvider } from './oauth'
 import { gmvMaxAuthStore } from './authStore'
+import { STATUS_TOOL_NEW } from './statusUpdateTool'
 import {
   GMV_MAX_ALL_TOOLS,
   GMV_MAX_CAPABILITY_TOOLS,
@@ -76,7 +77,7 @@ async function createRuntime(connectionId: string, interactive: boolean): Promis
   const missingTools = GMV_MAX_ALL_TOOLS.filter((name) => !names.has(name))
   const capabilities = Object.fromEntries(Object.entries(GMV_MAX_CAPABILITY_TOOLS).map(([capability, tools]) => [
     capability,
-    tools.every((name) => names.has(name)),
+    tools.every((name) => names.has(name)) || (capability === 'status_write' && names.has(STATUS_TOOL_NEW)),
   ])) as Record<GmvMaxCapability, boolean>
   const toolSchemas = Object.fromEntries(listed.tools.map((tool) => [tool.name, tool.inputSchema]))
   const secrets = await gmvMaxAuthStore.read(connectionId)

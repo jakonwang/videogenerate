@@ -1,3 +1,4 @@
+import { chatPlatformOf, GRSAI_CHEAP_MODELS, noteChatSpend } from './chatModels'
 import { cleanAiText, extractModelMessageContent } from './aiResponse'
 import { resolveApifoxHubCredentials } from './apifoxProfile'
 import { tryOwnChat } from './ownAiRoute'
@@ -144,8 +145,8 @@ async function generateGrsChatCompletion(input: {
   timeoutMs?: number
 }) {
   const host = String(input.credentials.grsaiHost || 'https://grsaiapi.com').trim().replace(/\/+$/, '') || 'https://grsaiapi.com'
-  const model = String(input.model || input.credentials.grsaiAnalysisModel || 'gemini-3.1-pro').trim() || 'gemini-3.1-pro'
-  const { res, text } = await postChatWithBusyRetry({
+  let model = String(input.model || input.credentials.grsaiAnalysisModel || 'gemini-3.1-pro').trim() || 'gemini-3.1-pro'
+  const ask = async (model: string) => await postChatWithBusyRetry({
     url: `${host}/v1/chat/completions`,
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${String(input.credentials.grsaiApiKey || '').trim()}` },
     body: {
@@ -170,6 +171,15 @@ async function generateGrsChatCompletion(input: {
     timeoutMs: input.timeoutMs,
     label: GRS_LABEL,
   })
+  let { res, text } = await ask(model)
+  // 平台说这个模型在维护：换便宜的接着做，不让整个功能停掉
+  for (const next of GRSAI_CHEAP_MODELS) {
+    if (res.ok || !/维护中|已下架|模型不存在|does not exist/.test(text)) break
+    if (next === model) continue
+    model = next
+    ;({ res, text } = await ask(model))
+  }
+  if (res.ok) noteChatSpend(model, input.system || 'chat', text, input.images.length)
   if (!res.ok) {
     if (isUpstreamBusy(res.status, text)) {
       throw new Error(`AI 服务现在太忙（模型 ${model}，HTTP ${res.status}），已自动重试 ${busyRetryDelaysMs.length} 次仍未成功，请过一两分钟再试。上游说明：${upstreamErrorMessage(text)}`)
@@ -337,6 +347,7 @@ export async function generateChatCompletion(input: {
       throw new Error(`${HUB_LABEL} AI 请求失败（模型 ${model}，HTTP ${res.status}）：${upstreamErrorMessage(text)}`)
     }
 
+    noteChatSpend(model, input.system || 'chat', text, images.length, chatPlatformOf(url))
     return {
       provider: 'apifox_hub',
       model,

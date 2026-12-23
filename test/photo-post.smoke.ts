@@ -6,7 +6,8 @@ import sharp from 'sharp'
 import { configureAppPathRuntime } from '../src/main/lib/paths'
 import { geelarkAccountUid } from '../src/shared/geelark'
 import { normalizePhotoFields, photoLikelyBlocked, photoPostProblem } from '../src/shared/photoPost'
-import { expandMatrixItems, friendlyPublishError } from '../src/shared/publishMatrix'
+import { expandMatrixItems } from '../src/shared/publishMatrix'
+import { resolvePublishError } from '../src/shared/publishErrors'
 
 async function main() {
   const root = await mkdtemp(path.join(os.tmpdir(), 'vg-photo-post-'))
@@ -85,7 +86,7 @@ async function main() {
 
     // 分发：图文轮流分号，视频照旧每号一条
     assert.deepEqual(expandMatrixItems(['p1', 'v1', 'p2'], ['x', 'y'], ['p1', 'p2']).map((item) => item.key).sort(), ['p1:x', 'p2:y', 'v1:x', 'v1:y'])
-    assert.equal(friendlyPublishError('图文至少要 2 张图'), '图文至少要 2 张图')
+    assert.deepEqual(resolvePublishError({ message: '图文至少要 2 张图' }), { code: 'photo_min', params: { n: 2 } })
     console.log('photo-post smoke passed')
   } finally {
     await rm(root, { recursive: true, force: true }).catch(() => undefined)

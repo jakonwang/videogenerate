@@ -201,6 +201,14 @@ export function computeShotVideoSubmissionFingerprint(input: {
   })
 }
 
+/** 这几个提交时的写法，任一个和当初一样就是同一份要求；没记过当初交的是什么，也算变了（不能拿回旧画面） */
+export function shotVideoRequestChanged(input: { project: CloneProject; shot: ShotSpec; output: Partial<CloneShotVideoOutput>; firstFramePath: string; lastFramePaths: string[]; model: string }) {
+  const sent = String(input.output.submissionFingerprint || '').trim()
+  if (!sent || !input.firstFramePath) return true
+  return ![input.firstFramePath, ...input.lastFramePaths].some((lastFramePath) => (['video_image_to_video', 'video_start_end_to_video'] as const).some((requestCapability) =>
+    computeShotVideoSubmissionFingerprint({ project: input.project, shot: input.shot, firstFramePath: input.firstFramePath, lastFramePath, provider: 'apifox_hub', model: input.model, requestCapability }) === sent))
+}
+
 export function isShotVideoSubmissionLocked(
   output: Partial<CloneShotVideoOutput> | undefined,
   fingerprint?: string,

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // 导入指定达人：粘贴账号 / 主页链接 / 达人 ID，或拖进 Excel / CSV；在平台上逐个核对，再存进名单或直接去邀约。只读，不发任何东西。
+import PageQueue from '../../components/PageQueue.vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { AlertCircle, AlertTriangle, ClipboardPaste, RefreshCw, Send, Store, Swords, Upload, X } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
@@ -163,7 +164,7 @@ function gmvText(row: CreatorHubPoolCreator) {
             </div>
             <div v-if="progress.invalid.length" class="co-tip"><AlertCircle :size="13" />{{ t('creatorHub.find.import.invalid', { count: progress.invalid.length, sample: progress.invalid.slice(0, 3).join('、') }) }}</div>
             <div v-if="running" class="cf-progress">
-              <div class="cf-progress__row"><b>{{ t('creatorHub.find.import.checking', { checked: progress.checked, total: progress.total }) }}</b></div>
+              <div class="cf-progress__row"><b><PageQueue name="market-import" :cancel="false">{{ t('creatorHub.find.import.checking', { checked: progress.checked, total: progress.total }) }}</PageQueue></b></div>
               <div class="cf-progress__bar"><u :style="{ width: `${Math.round((progress.checked / Math.max(1, progress.total)) * 100)}%` }" /></div>
             </div>
             <div class="cf-mini">

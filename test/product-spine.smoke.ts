@@ -146,6 +146,11 @@ async function main() {
     assert.equal(verdictFor({ spend: 100, revenue: 400, orders: 3 }, 2), 'winner')
     assert.deepEqual(proposeContentLinks({ refs: new Set(['clone:p1']), publishTasks: published, creatives: [{ creativeId: 'x', name: '上耳特写' }], linked: {}, locked: ['clone:p1'] }), [])
 
+    // 视频编号优先：文案对不上也能认出，编号对不上就不拿文案猜
+    const exact = (tiktokVideoId: string) => proposeContentLinks({ refs: new Set(['clone:p1']), publishTasks: [{ state: 'published', sourceRef: 'clone:p1', videoTitle: '上耳特写', tiktokVideoId }], creatives: [{ creativeId: 'x', name: '上耳特写' }, { creativeId: 'y', name: '别的' }], linked: {}, locked: [] })
+    assert.deepEqual(exact('y').map((row) => [row.creativeId, row.confidence]), [['y', 1]])
+    assert.deepEqual(exact('z'), [])
+
     // 15. Winner and fatigue signals carry the creative id so the page can point at the local video.
     assert.equal(spine.signals.find((entry) => entry.key === 'ads_winner')!.params.creativeId, 'cr-a')
     assert.equal(spine.signals.find((entry) => entry.key === 'ads_fatigue')!.params.creativeId, 'cr-b')

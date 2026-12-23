@@ -15,6 +15,7 @@ function mustKeep(candidate: ManagerCandidate) {
 }
 
 function tagOf(candidate: ManagerCandidate): AiManagerHighlightTag {
+  if (candidate.key.startsWith('new_styles:')) return 'info'
   if (candidate.tool === 'reminder' || candidate.tool === 'ads_stop_loss') return 'loss'
   if (candidate.tool === 'ads_scale_up') return 'winner'
   if (candidate.tool === 'publish_drafts') return 'publish'
@@ -66,6 +67,7 @@ export async function planDay(input: {
     '优先级：先止损，再补疲劳素材、放大赚钱的，再发布；离月目标越远越要放大爆款，利润低的不要放大。',
     '老板最近拒绝过的同类事少提。lessons 是每周复盘记住的经验，排计划时照着做。',
     'kind 为 clone_video 是「照同品类的爆款视频从头复刻一条」：只在商品素材疲劳或卖得好要补素材、又有对得上的爆款参考时才有；一条要几十分钟、花点数，同一个商品 variants（照自己的素材出变体）能解决的优先 variants，clone_video 一天挑一两条就够。',
+    'kind 以 creator_ 开头的是达人的事（审样品、催视频、要授权码、清理邀约组、发邀约、回消息）：投放成交大部分来自达人视频，都要选上，快到期的样品排前面。',
     'month.adSource 为 none 表示本月投放数据还没同步到（dataThrough 是最新日期），不要据此说成交为 0，要提醒先同步数据。',
     'month.plan 是目标拆解：status 为 behind 时优先放大爆款、补素材、上新，ahead 时不必加预算；gapPct 是落后的百分比。month.profit 是贡献利润，coverage 低说明很多商品没填成本。',
     'month.adIssue 不为空时（auth_expired 授权过期 / stale 数据停了 / missing_stores 有店没同步、合计不含这些店，不要说成下滑），简报第一句必须先说这件事和该怎么做；判断用 month.recent（最近 7 天）。',
@@ -89,7 +91,9 @@ export async function planDay(input: {
   }
   // 止损和提醒不能被漏掉：没选上的按原顺序放到最前面
   const kept = candidates.filter((item) => mustKeep(item) && !picked.includes(item))
-  const picks = [...kept, ...picked]
+  // 达人的事是程序按规则算好的（样品到期就作废）：AI 可以排先后，不能丢；Claude 派的活也一样
+  const creators = candidates.filter((item) => (item.area === 'creators' || item.fromClaude) && !picked.includes(item))
+  const picks = [...kept, ...picked, ...creators]
   const summary = String(parsed?.summary || '').trim().slice(0, 400)
   const highlights = (Array.isArray(parsed?.highlights) ? parsed.highlights : [])
     .map((item: any) => ({ tag: TAGS.includes(item?.tag) ? item.tag : 'info', text: String(item?.text || '').trim().slice(0, 160) }))

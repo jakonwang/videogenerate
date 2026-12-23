@@ -22,6 +22,7 @@
     "shopDaily": "상점 일별 지표 읽는 중 {detail}",
     "health": "상점 상태 확인 중",
     "finance": "정산 읽는 중 {detail}",
+    "settlementGap": "{date} 정산 내역 채우는 중",
     "productImages": "상품 이미지 읽는 중 {detail}"
   },
   "noShop": "아직 상점이 없습니다. \"상점 추가\"를 클릭하고 셀러 센터에서 내보낸 로그인 쿠키를 붙여넣으세요.",

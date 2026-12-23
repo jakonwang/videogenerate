@@ -580,5 +580,43 @@
       "detail": "Detail",
       "ok": "OK"
     }
+  },
+  "afterSales": {
+    "title": "Pembatalan dan retur",
+    "open": "Lihat retur",
+    "cancel": "Tingkat pembatalan",
+    "cancelNote": "Platform tidak memberi alasan pembatalan; mungkin termasuk pesanan yang batal sebelum dibayar dan tidak bisa dipisahkan",
+    "return": "Tingkat tidak dibayar (retur, refund, ditolak)",
+    "orders": "{value} pesanan, dibuat {from}–{to}",
+    "rise": "15 hari terakhir naik {value} poin dari 15 hari sebelumnya",
+    "channelTitle": "Saluran",
+    "channel": {
+      "live": "Live kreator",
+      "video": "Video kreator",
+      "showcase": "Etalase kreator",
+      "ownLive": "Live sendiri (dipesan saat live)",
+      "own": "Akun sendiri, kartu produk"
+    },
+    "none": "Tidak ada produk yang jelas di atas rata-rata toko.",
+    "issues": "Produk yang perlu ditangani",
+    "rate": "Tingkat",
+    "average": "Rata-rata toko",
+    "check": "Periksa dulu",
+    "kind": {
+      "cancel": "Banyak dibatalkan",
+      "return": "Banyak diretur"
+    },
+    "advice": {
+      "price": "{high} pesanan seharga {highPrice} ke atas dibatalkan, tetapi hanya {low} untuk {lowPrice} ke bawah: pastikan harga flash sale aktif dulu, baru sematkan tautan",
+      "ownLive": "{part} pesanan batal dibuat saat live sendiri: cek harga yang disebut sama dengan di tautan, dan sematkan setelah harga flash sale aktif",
+      "ownLiveTalk": "Terpusat di live sendiri ({rate}): cek ukuran dan warna yang disebut sesuai produk",
+      "spec": "Terpusat di varian \"{spec}\" ({rate}): cek foto, warna, dan stoknya",
+      "shop": "\"{shop}\" menjual model yang sama hanya {rate}: bandingkan foto, judul, harga, dan kecepatan kirim",
+      "live": "Terpusat di live kreator ({rate}): cek ukuran, warna, dan harga yang disebut sesuai produk",
+      "video": "Terpusat di video kreator ({rate}): cek model dan ukuran di video sesuai produk",
+      "quality": "Kebanyakan diretur setelah diterima: bandingkan warna dan ukuran foto dengan barang asli, tulis ukuran mm, lalu cek kemasan dan kualitas",
+      "unclear": "Belum jelas ditolak atau diretur setelah diterima: lihat alasan retur produk ini di Seller Center",
+      "stock": "Cek stok dan kecepatan kirim dulu, lalu harga dan promo"
+    }
   }
 }

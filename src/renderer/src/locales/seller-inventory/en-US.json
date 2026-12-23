@@ -22,6 +22,7 @@
     "shopDaily": "Reading daily shop metrics {detail}",
     "health": "Checking shop health",
     "finance": "Reading settlements {detail}",
+    "settlementGap": "Filling in settlements from {date}",
     "productImages": "Reading product images {detail}"
   },
   "noShop": "No shops yet. Click \"Add shop\" and paste the login cookies exported from Seller Center.",

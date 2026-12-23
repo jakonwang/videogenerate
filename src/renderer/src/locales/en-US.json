@@ -1,4 +1,8 @@
 {
+  "pageQueue": {
+    "ahead": "{n} ahead of you, your turn is coming up",
+    "cancel": "Cancel"
+  },
   "uiHint": {
     "prev": "Previous page",
     "next": "Next page",
@@ -1411,6 +1415,8 @@
     "subtitle": "Configure each sellable SKU. Blank SKU costs inherit product defaults, then store defaults.",
     "add": "Add SKU",
     "remove": "Remove SKU",
+    "choose": "Choose a SKU",
+    "unlinked": "{name} (not matched, choose again)",
     "name": "SKU Name",
     "price": "Actual Selling Price After Discount",
     "actualPrice": "Actual price after discount",
@@ -3620,6 +3626,21 @@
     }
   },
   "productLibrary": {
+    "realSize": {
+      "title": "Real size",
+      "auto": "Blank = estimated from the photo",
+      "save": "Save",
+      "bad": "That size looks wrong. Please measure again",
+      "how": {
+        "earring": "Measure one earring from top to bottom",
+        "necklace": "Measure the longest side of the pendant, without the chain",
+        "bracelet": "Measure the largest decoration, without the chain",
+        "anklet": "Measure the largest decoration, without the chain",
+        "ring": "Measure the widest part of the ring's top, without the band",
+        "phone_strap": "Measure the largest charm, without the beads",
+        "other": "Measure the longest side of the product"
+      }
+    },
     "sheet": {
       "menu": "Style codes",
       "import": "Import code sheet",

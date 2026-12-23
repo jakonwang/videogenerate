@@ -1,6 +1,6 @@
 import { access, mkdir, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
-import { spawn } from 'node:child_process'
+import { spawnMedia } from '../ffmpeg/pool'
 import { getFfmpegExecutable, getFfprobeExecutable } from '../../lib/binariesPath'
 import type { ShotSpec } from './types'
 import { detectFreezeEdges, measureClipColor, resolveColorMatchFilters, resolveRetimeFactor } from './continuity'
@@ -163,7 +163,7 @@ const HIGHLIGHT_RISK_PATTERNS = [
 async function run(args: string[]) {
   const ffmpeg = getFfmpegExecutable()
   await new Promise<void>((resolve, reject) => {
-    const c = spawn(ffmpeg, args, { windowsHide: true })
+    const c = spawnMedia(ffmpeg, args, { windowsHide: true })
     c.on('error', reject)
     c.on('close', (code) => (code === 0 ? resolve() : reject(new Error(`ffmpeg failed: ${code}`))))
   })
@@ -175,7 +175,7 @@ async function probeDurationSec(src: string) {
     const args = ['-v', 'error', '-show_entries', 'format=duration', '-of', 'default=noprint_wrappers=1:nokey=1', src]
     let stdout = ''
     let stderr = ''
-    const c = spawn(ffprobe, args, { windowsHide: true })
+    const c = spawnMedia(ffprobe, args, { windowsHide: true })
     c.stdout.on('data', (chunk) => {
       stdout += String(chunk)
     })
@@ -223,7 +223,7 @@ async function probeHasAudioStream(src: string) {
     ]
     let stdout = ''
     let stderr = ''
-    const c = spawn(ffprobe, args, { windowsHide: true })
+    const c = spawnMedia(ffprobe, args, { windowsHide: true })
     c.stdout.on('data', (chunk) => {
       stdout += String(chunk)
     })
@@ -1782,7 +1782,7 @@ async function concatWithRhythmTransitions(input: {
   )
 
   await new Promise<void>((resolve, reject) => {
-    const child = spawn(ffmpeg, args, { windowsHide: true })
+    const child = spawnMedia(ffmpeg, args, { windowsHide: true })
     let stderr = ''
     child.stderr.on('data', (chunk) => {
       stderr += String(chunk)

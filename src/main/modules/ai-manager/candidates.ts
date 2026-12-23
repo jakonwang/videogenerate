@@ -10,6 +10,7 @@ import type { AutopilotProposal } from '../../../shared/autopilot'
 import { AUTOPILOT_PRIORITY } from '../../../shared/autopilot'
 import type { AiManagerArea, AiManagerChange, AiManagerChatReply, AiManagerEvidence, AiManagerLaunchMarket, AiManagerPerson, AiManagerProfit, AiManagerSettings, AiManagerToolKey } from '../../../shared/aiManager'
 import type { CreatorPayload } from './creators'
+import { GROWTH_KIND_ZH, type GrowthCandidate } from '../../../shared/aiManagerGrowth'
 import type { GmvMaxCampaign, GmvMaxRecommendation } from '../tiktok-gmv-max/types'
 import { BUILTIN_PRODUCT_CATEGORIES, normalizeProductCategory, productCategoryLabel } from '../../../shared/productCategories'
 
@@ -18,7 +19,7 @@ const GMV_FRESH_MS = 3 * 86_400_000
 
 export type CandidatePayload =
   | { type: 'autopilot'; proposal: AutopilotProposal }
-  | { type: 'gmv'; recommendationId: string; reversible: boolean }
+  | { type: 'gmv'; recommendationId: string; reversible: boolean; /** 改预算 / 目标 ROI / 停计划：自动做之前要过 adGuard；停素材不走它 */ guarded?: boolean; /** 店长自动放量时压小后的值 */ override?: { budget?: number; roasBid?: number } }
   | { type: 'launch'; resultId: string; imagePath: string; name: string; price: string; markets: AiManagerLaunchMarket[] }
   | { type: 'publish'; taskIds: string[]; accounts: Array<{ uid: string; name?: string }> }
   | { type: 'reminder' }
@@ -40,8 +41,14 @@ export type ManagerCandidate = {
   route?: string
   /** 小的先做 */
   priority: number
+  /** 投放建议牵涉多少钱（只用来比大小，挑最该做的几条） */
+  weight?: number
   /** 不管权限怎么设都要你批准（例如 GMV MAX 的影子建议） */
   forceApprove?: boolean
+  /** Claude 派的活：排计划时不能丢 */
+  fromClaude?: boolean
+  /** 编号每天会变的事，隔天靠它认出是同一件 */
+  topic?: string
   payload: CandidatePayload
   /** 依据、预计影响、把握（程序算的） */
   evidence?: AiManagerEvidence
@@ -82,7 +89,8 @@ export function candidatesFromAutopilot(proposals: AutopilotProposal[]): Array<O
     } else {
       out.push({
         key, tool: 'variants', area: 'content', title: proposal.title, reason: proposal.reason, priority, guard: '亏钱的商品不补；同一条素材 3 天内不重复', undoable: false, payload: { type: 'autopilot', proposal },
-        evidence: { metrics: [], confidence: GENERATION_KINDS.has(proposal.kind) ? 3 : 2, cost: '花 1 次生成' },
+        ...(proposal.needsApproval ? { forceApprove: true } : {}),
+        evidence: { metrics: [], confidence: GENERATION_KINDS.has(proposal.kind) ? 3 : 2, cost: '耳环按爆款拍法出整条（约 8 张图、7 条视频），其他花 1 次生成' },
         product: proposal.productId ? { kind: 'local', id: proposal.productId, name: proposal.productName } : undefined,
       })
     }
@@ -106,9 +114,15 @@ function changeOf(rec: GmvMaxRecommendation): AiManagerChange | undefined {
   return undefined
 }
 
+/** 有按结算算的真实保本 ROI 就用它，没有才用软件估的 */
+const breakEvenOf = (rec: GmvMaxRecommendation) => num(rec.evidence?.settlementBreakEven) || num(rec.profitGuard?.breakEvenRoi)
+
+const guessMark = (rec: GmvMaxRecommendation) => (num(rec.evidence?.settlementBreakEven) ? '' : '（估算）')
+
 function verbOf(rec: GmvMaxRecommendation, stopLoss: boolean) {
+  if (rec.actionPayload?.revertOf) return rec.actionType === 'roi' ? '目标 ROI 改回去' : '日预算改回去'
   if (rec.actionType === 'status') return '暂停计划'
-  if (rec.actionType === 'creative') return stopLoss ? '换掉疲劳素材' : '调整素材'
+  if (rec.actionType === 'creative') return !stopLoss ? '调整素材' : num(rec.evidence?.totalOrders) > 0 ? '停掉亏钱的素材' : '停掉不出单的素材'
   if (rec.actionType === 'roi') return stopLoss ? '提高目标 ROI' : '降低目标 ROI 放量'
   return stopLoss ? '降低日预算' : '提高日预算'
 }
@@ -123,15 +137,22 @@ export function candidatesFromGmv(input: { recommendations: GmvMaxRecommendation
     if (rec.status !== 'pending' || rec.actionType === 'session') continue
     if (input.now - num(rec.createdAt) > GMV_FRESH_MS) continue
     const stopLoss = isStopLoss(rec)
+    // 换素材 / 加素材：替补没核对是不是同一款商品，不交给店长
+    if (rec.actionType === 'creative' && ['ADD', 'ROTATE'].includes(String(rec.actionPayload?.operation || '').toUpperCase())) continue
+    // 已经在排除名单里的素材不用再停一次
+    if (rec.actionType === 'creative' && /campaign exclusion list/i.test(rec.reason || '')) continue
+    // 还在赚钱的计划不算止损（只是没到你定的目标 ROI）
+    const breakEven = breakEvenOf(rec)
+    if (stopLoss && rec.actionType !== 'creative' && breakEven > 0 && num(rec.evidence?.averageRoi) >= breakEven) continue
     const tool: AiManagerToolKey = stopLoss ? 'ads_stop_loss' : 'ads_scale_up'
     const name = names.get(rec.campaignId) || rec.campaignId
     const title = `${verbOf(rec, stopLoss)}「${name}」`
     const e = rec.evidence || ({} as GmvMaxRecommendation['evidence'])
     const parts = [
       e.consecutiveDays ? `近 ${e.consecutiveDays} 天平均 ROI ${fmt(e.averageRoi)}` : '',
-      e.targetRoi ? `目标 ROI ${fmt(e.targetRoi)}` : '',
-      rec.profitGuard?.breakEvenRoi && num(rec.profitGuard.breakEvenRoi) > 0 ? `保本 ROI ${fmt(rec.profitGuard.breakEvenRoi)}` : '',
-      e.averageBudgetUtilization ? `预算用了 ${fmt(num(e.averageBudgetUtilization) * (num(e.averageBudgetUtilization) <= 1.5 ? 100 : 1), 0)}%` : '',
+      e.targetRoi && rec.actionType !== 'creative' ? `目标 ROI ${fmt(e.targetRoi)}` : '',
+      breakEven > 0 ? `保本 ROI ${fmt(breakEven)}${guessMark(rec)}` : '',
+      e.averageBudgetUtilization && rec.actionType !== 'creative' ? `预算用了 ${fmt(num(e.averageBudgetUtilization) * (num(e.averageBudgetUtilization) <= 1.5 ? 100 : 1), 0)}%` : '',
       e.totalOrders ? `出单 ${fmt(e.totalOrders, 0)}` : '',
     ].filter(Boolean)
     const reason = `${parts.join('，') || 'GMV MAX 按近几天数据给出的建议'}。`
@@ -140,7 +161,9 @@ export function candidatesFromGmv(input: { recommendations: GmvMaxRecommendation
     const key = `gmv:${rec.id}`
     // 利润护栏：利润率算得出来、又低于你设的底线，就不建议加预算
     if (!stopLoss && rec.profitGuard?.complete) {
-      const margin = num(rec.profitGuard.contributionMarginRate) * 100
+      // 软件估的利润率偏高，有真实保本线就用低的那个
+      const real = num(rec.evidence?.settlementBreakEven)
+      const margin = Math.min(num(rec.profitGuard.contributionMarginRate), real > 0 ? 1 / real : Infinity) * 100
       if (margin > 0 && margin < input.settings.goals.minMarginPct) {
         blocked.push({ key, tool, title, change, reason: `利润率 ${fmt(margin, 1)}%，低于你设的底线 ${input.settings.goals.minMarginPct}%，不建议加预算` })
         continue
@@ -152,10 +175,13 @@ export function candidatesFromGmv(input: { recommendations: GmvMaxRecommendation
       guard: 'GMV MAX 改之前、改之后都会核对 TikTok 的实际状态',
       undoable: Boolean(rec.reversible && rec.rollbackPayload),
       route: ADS_ROUTE,
-      forceApprove: Boolean(rec.shadow),
-      payload: { type: 'gmv', recommendationId: rec.id, reversible: Boolean(rec.reversible && rec.rollbackPayload) },
+      // 改预算、目标 ROI、停计划由 adGuard 逐条核对后决定能不能自己做
+      forceApprove: rec.actionType === 'creative' && Boolean(rec.shadow),
+      weight: Math.abs(num(rec.projectedNetProfitDelta)) || num(rec.currentBudget) * num(e.averageBudgetUtilization),
+      payload: { type: 'gmv', recommendationId: rec.id, reversible: Boolean(rec.reversible && rec.rollbackPayload), guarded: rec.actionType !== 'creative' },
       evidence,
       campaignId: rec.campaignId,
+      topic: ['gmv', tool, rec.campaignId, rec.actionType, rec.actionType === 'creative' ? JSON.stringify(rec.actionPayload || {}) : ''].join(':'),
     })
   }
   return { candidates, blocked }
@@ -165,10 +191,10 @@ export function candidatesFromGmv(input: { recommendations: GmvMaxRecommendation
 export function gmvEvidence(rec: GmvMaxRecommendation, stopLoss: boolean, currency = ''): AiManagerEvidence {
   const e = rec.evidence || ({} as GmvMaxRecommendation['evidence'])
   const roi = num(e.averageRoi)
-  const breakEven = num(rec.profitGuard?.breakEvenRoi)
+  const breakEven = breakEvenOf(rec)
   const metrics: AiManagerEvidence['metrics'] = []
   if (roi > 0) metrics.push({ label: e.consecutiveDays ? `近 ${e.consecutiveDays} 天 ROI` : '近几天 ROI', value: fmt(roi), tone: breakEven > 0 ? (roi < breakEven ? 'bad' : 'good') : undefined })
-  if (breakEven > 0) metrics.push({ label: '保本 ROI', value: fmt(breakEven) })
+  if (breakEven > 0) metrics.push({ label: `保本 ROI${guessMark(rec)}`, value: fmt(breakEven) })
   if (num(e.totalOrders) > 0) metrics.push({ label: '出单', value: fmt(e.totalOrders, 0) })
   let impact: AiManagerEvidence['impact']
   const from = num(rec.currentBudget)
@@ -184,6 +210,35 @@ export function gmvEvidence(rec: GmvMaxRecommendation, stopLoss: boolean, curren
 }
 
 /** 合并、去掉你最近拒绝过的、排好序、编上短号 */
+/** 投放建议一天可能有几十条：按每日上限只留最该做的（止损看花得多的，加预算看赚得多的） */
+export function topAdCandidates(list: Array<Omit<ManagerCandidate, 'id'>>, settings: AiManagerSettings) {
+  const worth = (item: Omit<ManagerCandidate, 'id'>) => item.weight || 0
+  return (['ads_stop_loss', 'ads_scale_up'] as const).flatMap((tool) =>
+    list.filter((item) => item.tool === tool).sort((a, b) => worth(b) - worth(a)).slice(0, Math.max(1, settings.limits[tool])))
+}
+
+/** 同一类提醒（投放在亏钱、没填成本）合成一条，不再一个商品一张卡 */
+export function mergeReminders(list: Array<Omit<ManagerCandidate, 'id'>>): Array<Omit<ManagerCandidate, 'id'>> {
+  const GROUPS = [
+    { prefix: 'autopilot:stop_loss:', title: (n: number) => `${n} 个商品投放在亏钱`, route: ADS_ROUTE },
+    { prefix: 'cost:', title: (n: number) => `${n} 个商品没填成本，算不出利润`, route: `${COST_ROUTE}?tab=profit` },
+  ]
+  let out = list
+  for (const group of GROUPS) {
+    const same = out.filter((item) => item.tool === 'reminder' && item.key.startsWith(group.prefix))
+    if (same.length < 2) continue
+    const names = [...new Set(same.map((item) => item.product?.name || item.title))]
+    const first = same[0]!
+    const merged: Omit<ManagerCandidate, 'id'> = {
+      ...first, key: `${group.prefix}all`, title: group.title(same.length), route: group.route, product: undefined, evidence: undefined,
+      reason: same.map((item) => `${item.title}：${item.reason}`).join('\n').slice(0, 900) || names.join('、'),
+      priority: Math.min(...same.map((item) => item.priority)),
+    }
+    out = out.flatMap((item) => (item === first ? [merged] : same.includes(item) ? [] : [item]))
+  }
+  return out
+}
+
 export function finalizeCandidates(list: Array<Omit<ManagerCandidate, 'id'>>, skippedKeys: Set<string>): ManagerCandidate[] {
   const seen = new Set<string>()
   return list
@@ -274,6 +329,20 @@ export function candidatesFromMissingCost(profit: AiManagerProfit | null, curren
     evidence: { metrics: [{ label: profit.window === 'month' ? '本月花费' : '近 7 天花费', value: `${money(item.cost)} ${currency}`.trim(), tone: 'bad' as const }], confidence: 4 as const },
     product: { kind: 'tiktok' as const, id: item.productId, name: item.name },
   }))
+}
+
+/** 每周一条：这几款新的要不要进。只提醒，在「冲第一」里点要 / 不要，不下单 */
+export function candidatesFromNewStyles(weekly: { week: string; waiting: GrowthCandidate[] } | null): Array<Omit<ManagerCandidate, 'id'>> {
+  if (!weekly?.waiting.length) return []
+  const names = weekly.waiting.map((item) => {
+    const profit = item.goods ? (item.goods.profit ? `，每件约剩 ${Math.round(item.goods.profit.rate * 100)}%` : '，毛利还算不出') : ''
+    return `${GROWTH_KIND_ZH[item.kind]}「${(item.title || item.keyword).slice(0, 16)}」${profit}`
+  })
+  return [{
+    key: `new_styles:${weekly.week}`, tool: 'reminder', area: 'content', title: `这周 ${weekly.waiting.length} 个新款，要不要进`,
+    reason: `${names.join('；')}。点「要」会放进选品方案，不会替你下单。`,
+    priority: 0.8, undoable: false, route: '/ai-manager?tab=growth', payload: { type: 'reminder' },
+  }]
 }
 
 /* ------------------------------------------------------------------ 复刻爆款：素材不够 + 有同品类爆款参考 → 照它复刻一条 */
@@ -377,7 +446,7 @@ export function candidatesFromCloneRefs(input: {
       undoable: false,
       route: '/clone',
       payload: { type: 'clone', productId: need.productId, productName: need.productName, reference: { id: ref.id, source: ref.source, title: ref.title, videoPath: ref.videoPath, radarVideoId: ref.radarVideoId } },
-      evidence: { metrics: [{ label: '参考', value: ref.source === 'library' ? '自己出过单的成片' : '竞品爆款' }], confidence: ref.source === 'library' ? 3 : 2, cost: '花 1 次生成，约几十分钟' },
+      evidence: { metrics: [{ label: '参考', value: ref.source === 'library' ? '自己出过单的成片' : '竞品爆款' }], confidence: ref.source === 'library' ? 3 : 2, cost: '耳环约 8 张图、7 条视频，其他花 1 次生成；约几十分钟' },
       product: { kind: 'local', id: need.productId, name: need.productName },
     })
   }

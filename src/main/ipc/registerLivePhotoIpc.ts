@@ -6,7 +6,7 @@ export function registerLivePhotoIpc(ipcMain: IpcMain) {
   ipcMain.handle('plugin:livePhoto:list', async () => await livePhotoService.list())
   ipcMain.handle(
     'plugin:livePhoto:listSummaries',
-    async (_e, payload?: { page?: number; pageSize?: number; filter?: 'all' | 'failed' | 'running' | 'paused' | 'success_not_exported' | 'success_exported' | 'success_not_subtitled' }) =>
+    async (_e, payload?: { page?: number; pageSize?: number; filter?: 'all' | 'needs_you' | 'failed' | 'running' | 'paused' | 'success_not_exported' | 'success_exported' | 'success_not_subtitled' }) =>
       await livePhotoService.listSummaries(payload),
   )
   ipcMain.handle('plugin:livePhoto:get', async (_e, id: string) => await livePhotoService.get(id))

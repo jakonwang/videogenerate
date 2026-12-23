@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { oldClonePath } from '@/ui/navigation/sectionTabs'
 import { ut } from '@/lib/uiText'
 import { askConfirm, askText } from '@/lib/askUser'
 import { thumbnailUrl } from '@/lib/localMedia'
@@ -794,7 +795,7 @@ async function openCloneWithModel(item: ModelIdentityLibraryItem) {
     } catch {}
   }
   closeActionMenu()
-  void router.push('/clone')
+  void router.push(oldClonePath())
 }
 
 async function loadCredentials() {

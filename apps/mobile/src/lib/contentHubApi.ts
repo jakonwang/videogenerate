@@ -22,6 +22,9 @@ import { approve, reject, type GenerationItem } from './generate'
 import { cloud } from './session'
 import { cachedFileLink, resolveFileLinks } from './fileLinks'
 import { getRecord, listRecords, newId, saveRecord, syncState } from './sync'
+import { inApproveAll } from '@shared/managerBulk'
+import { normalizeGrowthSettings } from '@shared/aiManagerGrowth'
+import { REMOTE_CLOSE_ONLY, closeOnlyRemote, remoteRefused, type AiManagerSettings } from '@shared/aiManager'
 import { AI_MANAGER_DIGEST_ID, offlineState, type AiManagerDecision, type AiManagerDecisionKind, type AiManagerDigest } from '@shared/cloud/aiManagerSync'
 import { watch } from 'vue'
 import { radarWeb } from './radarWeb'
@@ -220,19 +223,32 @@ export function installContentHubApi() {
     // 手机上审样品、回消息：电脑在线直接做，不在线排队（电脑上线后执行）
     aiManagerCreatorSample: managerCall(relay, 'aiManagerCreatorSample', (input) => { const item = (input || {}) as { shopId: string; applyId: string; action: 'approve' | 'reject' }; return queueManagerDecision('creatorSample', { title: item.action === 'reject' ? '拒绝样品申请' : '通过样品申请', creator: { shopId: item.shopId, applyId: item.applyId, action: item.action } }) }),
     aiManagerCreatorReply: managerCall(relay, 'aiManagerCreatorReply', (input) => { const item = (input || {}) as { shopId: string; conversationId: string; text: string; zh?: string }; return queueManagerDecision('creatorReply', { title: '回复达人', creator: { shopId: item.shopId, conversationId: item.conversationId, text: item.text, zh: item.zh } }) }),
-    aiManagerApproveAll: managerCall(relay, 'aiManagerApproveAll', async () => {
+    aiManagerApproveAll: managerCall(relay, 'aiManagerApproveAll', async (ids) => {
       // 记下点的时候看到的那几条：电脑上线后只批准这些
       const state = await managerOfflineState()
-      const targets = (state?.pending || []).filter((item) => item.status === 'pending' && !item.queued).map((item) => item.id)
+      const targets = (state?.pending || []).filter((item) => inApproveAll(item) && (!Array.isArray(ids) || ids.includes(item.id))).map((item) => item.id)
       return queueManagerDecision('approveAll', { targets })
     }),
     aiManagerSkip: managerCall(relay, 'aiManagerSkip', (id) => queueManagerDecision('skip', { target: String(id) })),
     aiManagerUndo: managerCall(relay, 'aiManagerUndo', (id) => queueManagerDecision('undo', { target: String(id) })),
-    aiManagerSaveSettings: managerCall(relay, 'aiManagerSaveSettings', (patch) => queueManagerDecision('saveSettings', { patch: (patch || {}) as AiManagerDecision['patch'] })),
+    aiManagerSaveSettings: managerCall(relay, 'aiManagerSaveSettings', async (input) => {
+      // 只能在电脑上打开的开关不排队，当场说清楚（电脑执行时还会再拦一遍）
+      const patch = (input || {}) as Partial<AiManagerSettings>
+      const kept = closeOnlyRemote(patch, (await managerOfflineState())?.settings)
+      if (remoteRefused(patch, kept)) throw new Error(REMOTE_CLOSE_ONLY)
+      return queueManagerDecision('saveSettings', { patch: kept })
+    }),
     aiManagerAcknowledgeAlert: managerCall(relay, 'aiManagerAcknowledgeAlert', (id) => queueManagerDecision('acknowledgeAlert', { target: String(id) })),
     aiManagerDismissTip: managerCall(relay, 'aiManagerDismissTip', (tool) => queueManagerDecision('dismissTip', { target: String(tool) })),
     aiManagerResumeTool: managerCall(relay, 'aiManagerResumeTool', (tool) => queueManagerDecision('resumeTool', { target: String(tool) })),
+    aiManagerCancelPost: managerCall(relay, 'aiManagerCancelPost', async () => { throw new Error(OFFLINE_ONLY_DESKTOP) }),
     aiManagerReview: managerCall(relay, 'aiManagerReview', async () => { throw new Error(OFFLINE_ONLY_DESKTOP) }),
+    aiManagerGrowth: managerCall(relay, 'aiManagerGrowth', async () => ({ empty: true, offline: true, settings: normalizeGrowthSettings() })),
+    aiManagerSupply: managerCall(relay, 'aiManagerSupply', async () => ({ empty: true, offline: true })),
+    aiManagerGrowthSave: managerCall(relay, 'aiManagerGrowthSave', async () => { throw new Error(OFFLINE_ONLY_DESKTOP) }),
+    // 花了多少只记在电脑上：不在线就不显示
+    aiManagerSpend: managerCall(relay, 'aiManagerSpend', async () => null),
+    aiManagerSpendLedger: managerCall(relay, 'aiManagerSpendLedger', async () => null),
     aiManagerAsk: managerCall(relay, 'aiManagerAsk', async () => { throw new Error(OFFLINE_ONLY_DESKTOP) }),
     aiManagerClearChat: managerCall(relay, 'aiManagerClearChat', async () => { throw new Error(OFFLINE_ONLY_DESKTOP) }),
     // 选品「竞品雷达」：电脑开着时盯账号交给电脑（它有作品基线、每 6 小时自动查）；
@@ -261,7 +277,7 @@ export function installContentHubApi() {
         .sort((a, b) => (b.review.decidedAt || b.updatedAt) - (a.review.decidedAt || a.updatedAt))
     },
     async reviewCounts() {
-      const counts = { pending: 0, approved: 0, redo: 0, discarded: 0 }
+      const counts = { pending: 0, approved: 0, daily: 0, redo: 0, discarded: 0 }
       for (const r of Object.values((await snapshot()).reviews)) counts[r.decision] += 1
       return counts
     },

@@ -10,6 +10,9 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { AddressInfo } from 'node:net'
+import { managerLineText } from '../apps/mobile/src/lib/managerText'
+import { hideContacts } from '../src/main/modules/ai-manager/claudeSkills/growthOpsDeps'
+import words from '../src/renderer/src/locales/ai-manager/zh-CN.json'
 
 const root = mkdtempSync(join(tmpdir(), 'vg-ai-manager-cloud-'))
 process.env.VIDEOGENERATE_DATA_DIR = join(root, 'desktop')
@@ -17,13 +20,62 @@ process.env.VIDEOGENERATE_USER_DATA_DIR = join(root, 'desktop-user')
 
 const HOUR = 3_600_000
 
+/** 手机、网页：新开关只能关，额度不能放宽；摘要不带达人联系方式、不超限 */
+function remoteRules(shared: any, normalize: any, closeOnly: any, refused: any) {
+  const opened = normalize({ enabled: true, alwaysOn: true, claudeDesk: true, claudeDirect: true, claudeGroups: { ads: true }, production: { enabled: true, perDay: 20 }, autoPublish: { mode: 'approved', perDay: 5, accounts: [{ uid: 'a', name: 'A' }, { uid: 'b', name: 'B' }] }, caps: { creators: { kinds: { comeback: { auto: true, perShop: 3 } } } } })
+  const closed = normalize({ enabled: true })
+  for (const patch of [
+    { alwaysOn: true }, { claudeDesk: true }, { claudeDirect: true }, { claudeGroups: { ads: true } }, { production: { enabled: true } }, { production: { perDay: 200 } },
+    { autoPublish: { mode: 'approved' } }, { autoPublish: { mode: 'bogus' } }, { autoPublish: { accounts: [{ uid: 'x', name: 'X' }] } }, { autoPublish: { perDay: 200 } }, { autoPublish: { since: 0 } },
+    { caps: { ads: { maxDailySpend: 9 } } }, { caps: { creators: { messagesPerDay: 50, kinds: { comeback: { auto: true, perShop: 20 } } } } },
+  ]) {
+    const kept = closeOnly(patch, closed)
+    assert.deepEqual(kept, {}, JSON.stringify(patch))
+    assert.equal(refused(patch, kept), true, '要告诉用户没存')
+  }
+  assert.equal(refused({}, {}), false)
+  assert.deepEqual(closeOnly({ autoPublish: { mode: 'checked', perDay: 3, accounts: [{ uid: 'b' }, { uid: 'x' }] } }, opened), { autoPublish: { accounts: [{ uid: 'b', name: 'B' }], perDay: 3 } }, '只收往紧里改的')
+  const off = [{ alwaysOn: false }, { claudeGroups: { ads: false } }, { production: { enabled: false } }, { autoPublish: { mode: 'off' } }, { caps: { creators: { kinds: { comeback: { auto: false } } } } }]
+  const stateOf = (settings: any, extra: any = {}) => ({ settings, pending: [], alerts: [], actions: [], chat: [], recentDecided: [], ...extra })
+  const queue = off.map((patch, index) => ({ id: `q${index}`, data: { kind: 'saveSettings', patch, decidedAt: 1000 + index } }))
+  const after = shared.offlineState({ ...stateOf(opened), at: 1, dailyRanOn: '' }, queue, 2000).settings
+  assert.deepEqual([after.alwaysOn, after.claudeGroups.ads, after.production.enabled, after.autoPublish.mode, after.caps.creators.kinds.comeback.auto], [false, false, false, 'off', false], '关都能关')
+  assert.deepEqual([after.production.perDay, after.autoPublish.accounts.length, after.caps.creators.kinds.comeback.perShop, after.caps.ads.cooldownDays], [20, 2, 3, 3], '别的不动')
+  // 老版本电脑的摘要没有这些设置
+  const { caps: _caps, production: _production, autoPublish: _publish, claudeGroups: _groups, ...older } = opened
+  assert.equal(shared.offlineState({ ...stateOf(older), at: 1, dailyRanOn: '' }, queue, 2000).settings.caps, undefined)
+
+  // 手机上「要你处理的」：认得的说人话，以后新加的种类不露编码
+  assert.match(managerLineText({ key: 'selfDiskStop', values: { left: 3, canClean: 2 } }, words), /硬盘只剩 3 GB/)
+  assert.match(managerLineText({ key: 'needSize', links: [{ text: 'A-291', route: '/x' }] }, words), /真实尺寸.*A-291/)
+  assert.match(managerLineText({ problem: { key: 'login', count: 2, tool: 'creator_reply' } }, words), /有 2 件没做成/)
+  for (const line of [{ key: 'brandNew' }, { problem: { key: 'x', count: 1, tool: 'brand_new' } }]) assert.doesNotMatch(managerLineText(line as any, words), /brand|digest|undefined/i)
+  assert.equal(managerLineText('出片先停着', words), '出片先停着')
+
+  const chat = { id: 'c', handle: 'amy', avatar: `https://x/${'a'.repeat(300)}`, them: '地址：12 Nguyen Trai, 0912 345 678', asking: '寄到 0912345678', reply: '好的 0900000000', at: 1 }
+  const creators = { at: 1, shops: [{ shopId: 's', samples: [], inbox: [{ conversationId: 'c', lastText: '0912345678', lastAt: 1 }] }] }
+  const hidden = shared.buildAiManagerDigest(stateOf(opened, { pending: [{ id: 'p', status: 'pending', chats: [chat] }], creators, claudeWork: [{ id: 'w', at: 1, group: 'store', status: 'done', message: '给 0912345678 回了' }] }), { at: 1, dailyRanOn: '', hide: hideContacts })
+  assert.ok(!/345 ?678|Nguyen/.test(JSON.stringify(hidden)), '达人的电话、地址不上云')
+  assert.equal(hidden.pending[0].chats[0].reply, chat.reply, '要发出去的回复一字不改')
+
+  const text = '字'.repeat(400)
+  const huge = shared.buildAiManagerDigest(stateOf(opened, {
+    pending: Array.from({ length: 40 }, (_, i) => ({ id: `p${i}`, status: 'pending', title: text, people: Array.from({ length: 40 }, (_x, j) => ({ id: `${j}`, handle: `h${j}`, avatar: chat.avatar })) })),
+    production: { rows: Array.from({ length: 300 }, () => ({ name: text })), results: Array.from({ length: 100 }, () => ({ label: text })) },
+    autoPublish: { posts: Array.from({ length: 30 }, () => ({ title: text })) },
+    insights: { products: Array.from({ length: 300 }, () => ({ name: text })) },
+  }), { at: 1, dailyRanOn: '' })
+  assert.ok(Buffer.byteLength(JSON.stringify(huge)) < 256 * 1024, '新字段再多也不超过单条上限')
+  assert.ok(huge.pending.length >= 10, '要你批的最后才砍')
+}
+
 async function main() {
   const { createCloudApp } = await import('../services/cloud/src/app')
   const { createCloudClient } = await import('../src/shared/cloud/client')
   const sync = await import('../src/main/modules/cloud-sync/service')
   const { SYNC_COLLECTIONS } = await import('../src/shared/cloud/sync')
   const shared = await import('../src/shared/cloud/aiManagerSync')
-  const { normalizeAiManagerSettings } = await import('../src/shared/aiManager')
+  const { closeOnlyRemote, normalizeAiManagerSettings, remoteRefused } = await import('../src/shared/aiManager')
 
   // ---- 共享逻辑：闹钟什么时候响（越南时间，时区偏移 -420）
   const vn = (y: number, mo: number, d: number, h: number, mi = 0) => Date.UTC(y, mo - 1, d, h, mi) - 7 * HOUR
@@ -90,9 +142,9 @@ async function main() {
     const managerState = () => ({
       settings,
       stats: { month: '2026-12', adGmv: 100, adCost: 25, roi: 4, adSource: 'campaign', dataThrough: '2026-12-02', currency: 'VND', recent: null, adIssue: null, monthElapsed: 0.1, tasksThisMonth: 1, autoToday: { variants: 0, publish_drafts: 0, ads_stop_loss: 0, ads_scale_up: 0 } },
-      latestRun: null, runsToday: [],
+      latestRun: { id: 'r', brief: { summary: '今天先稳住', highlights: [], by: 'claude' } }, runsToday: [],
       pending: [
-        { id: 'p1', runId: 'r', key: 'k1', tool: 'ads_stop_loss', area: 'ads', title: '降低日预算「袖套」', reason: 'ROI 1.1', waitReason: 'needs_approval', undoable: true, status: applied.some((d) => d.target === 'p1') ? 'done' : 'pending', createdAt: now, expiresAt: now + 40 * HOUR },
+        { id: 'p1', runId: 'r', key: 'k1', tool: 'ads_stop_loss', area: 'ads', title: '降低日预算「袖套」', reason: 'ROI 1.1', waitReason: 'needs_approval', undoable: true, claude: { verdict: 'hold', why: '昨天刚换过图，再看一天' }, status: applied.some((d) => d.target === 'p1') ? 'done' : 'pending', createdAt: now, expiresAt: now + 40 * HOUR },
         { id: 'p2', runId: 'r', key: 'k2', tool: 'variants', area: 'content', title: '补素材「枕套」', reason: '素材不够', waitReason: 'suggest_mode', undoable: false, status: 'pending', createdAt: now, expiresAt: now + 40 * HOUR },
       ],
       recentDecided: [], actions: [], running: false,
@@ -119,6 +171,8 @@ async function main() {
     const digestChange = (await phone.sync.pull(0, [SYNC_COLLECTIONS.aiManagerDigest])).changes[0]!
     const digest = digestChange.data as any
     assert.equal(digest.pending.length, 2)
+    assert.deepEqual(digest.pending[0].claude, { verdict: 'hold', why: '昨天刚换过图，再看一天' }, 'Claude 的意见跟着摘要上云')
+    assert.equal(digest.latestRun.brief.by, 'claude')
     assert.equal(digest.dailyRanOn, '2026-12-02')
     assert.equal(digest.alarm, undefined, '没打开闹钟不带飞书地址')
     assert.equal('running' in digest, false)
@@ -129,7 +183,7 @@ async function main() {
     const t0 = Date.now()
     const decisions = [
       { id: 'd1', data: { kind: 'approve', target: 'p1', decidedAt: t0 - 3000 } },
-      { id: 'd2', data: { kind: 'saveSettings', patch: { mode: 'auto' }, decidedAt: t0 - 2000 } },
+      { id: 'd2', data: { kind: 'saveSettings', patch: { mode: 'auto', claudeDesk: true }, decidedAt: t0 - 2000 } },
       { id: 'd3', data: { kind: 'acknowledgeAlert', target: 'a1', decidedAt: t0 - 1000 } },
       { id: 'd4', data: { kind: 'skip', target: 'boom', decidedAt: t0 - 500 } },
       { id: 'd5', data: { kind: 'approve', target: 'p2', decidedAt: t0 - 49 * HOUR } },
@@ -138,6 +192,15 @@ async function main() {
     assert.equal(offline.offline.queued, 4, '超过 48 小时的不算')
     assert.equal(offline.offline.since, digest.at)
     assert.equal(offline.settings.mode, 'auto', '排队的设置先显示出来')
+    assert.equal(digest.settings.claudeDesk, false)
+    remoteRules(shared, normalizeAiManagerSettings, closeOnlyRemote, remoteRefused)
+    assert.equal(offline.settings.claudeDesk, false, '网页上打不开 Claude 值班，排队时也不显示已打开')
+    assert.equal(offline.pending.find((item) => item.id === 'p1')!.claude?.verdict, 'hold')
+    // 老版本电脑上报的摘要没有 claude / claudeDesk：照样能拼出状态
+    const { claudeDesk: _desk, ...oldSettings } = digest.settings
+    const old = shared.offlineState({ ...digest, settings: oldSettings, pending: digest.pending.map(({ claude: _claude, ...item }: any) => item) }, [], t0)
+    assert.equal(old.pending[0]!.claude, undefined)
+    assert.equal(Boolean(old.settings.claudeDesk), false)
     assert.equal(offline.pending.find((item) => item.id === 'p1')!.queued, 'approve')
     assert.equal(offline.pending.find((item) => item.id === 'p2')!.queued, undefined)
     assert.equal(offline.alerts.length, 0, '排队的「知道了」先隐藏')

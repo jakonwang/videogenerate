@@ -27,7 +27,8 @@ export const shortCount = (value: number | null | undefined, locale: string) =>
   value === null || value === undefined ? '—' : value >= 10_000 ? format(value, locale, { notation: 'compact', maximumFractionDigits: 1 }) : format(value, locale)
 
 export const picturesOf = (product: StoreProductRow): StoreImage[] => (product.images.length ? product.images : product.image ? [product.image] : [])
-export const messageOf = (cause: unknown) => String((cause as Error)?.message || cause).replace(/^Error invoking remote method '[^']+': (\w*Error: )?/, '')
+/** 排队时自己点的取消不算出错：返回空 */
+export const messageOf = (cause: unknown) => { const text = String((cause as Error)?.message || cause).replace(/^Error invoking remote method '[^']+': (\w*Error: )?/, ''); return text.includes('PAGE_QUEUE_CANCELLED') ? '' : text }
 /** 长列表里的图用背景图：行是循环用的，换内容时不会先闪出上一个商品的图，地址失效也不会有破图标 */
 export const backdrop = (image: StoreImage | string | undefined) => {
   const url = typeof image === 'string' ? image : image?.thumb

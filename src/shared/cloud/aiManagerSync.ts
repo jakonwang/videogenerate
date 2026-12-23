@@ -9,7 +9,8 @@
  *
  * 电脑端、网页 / 手机、云端共用这一份。
  */
-import type { AiManagerApproveOptions, AiManagerSettings, AiManagerState } from '../aiManager'
+import { closeOnlyRemote, type AiManagerApproveOptions, type AiManagerProposal, type AiManagerSettings, type AiManagerState } from '../aiManager'
+import { mergeCreatorCaps } from '../aiManagerCaps'
 
 export const AI_MANAGER_DIGEST_ID = 'current'
 export const AI_MANAGER_ALARM_ID = 'current'
@@ -66,14 +67,26 @@ export type AiManagerOffline = { since: number; queued: number }
 const MAX_DIGEST_BYTES = 200 * 1024
 const utf8Bytes = (value: unknown) => new TextEncoder().encode(JSON.stringify(value)).length
 
+/** 把文字里的电话、地址、站外账号盖掉（电脑端上传时给） */
+type HideContacts = (text?: string) => string | undefined
+/** 达人自己写的电话、地址、站外账号不上云；店长写的回复不动（改了会照着发出去） */
+const privateChats = (item: AiManagerProposal, hide: HideContacts): AiManagerProposal => (item.chats?.length
+  ? { ...item, chats: item.chats.map((chat) => ({ ...chat, them: hide(chat.them) || '', themZh: hide(chat.themZh), asking: hide(chat.asking) })) }
+  : item)
+const dropAvatars = (item: AiManagerProposal): AiManagerProposal => ({ ...item, people: item.people?.map((entry) => ({ ...entry, avatar: undefined })), chats: item.chats?.map((entry) => ({ ...entry, avatar: undefined })) })
+
 /** 电脑端：把店长状态整理成摘要（去掉过程字段，控制大小） */
-export function buildAiManagerDigest(state: AiManagerState, extra: { at: number; dailyRanOn: string; alarm?: AiManagerAlarmConfig }): AiManagerDigest {
+export function buildAiManagerDigest(state: AiManagerState, extra: { at: number; dailyRanOn: string; alarm?: AiManagerAlarmConfig; hide?: HideContacts }): AiManagerDigest {
+  const hide = extra.hide || ((text) => text)
   const { running: _running, asking: _asking, ...rest } = state
   const digest: AiManagerDigest = {
     ...rest,
     actions: rest.actions.slice(0, 60),
     chat: rest.chat.slice(-20),
-    recentDecided: rest.recentDecided.slice(0, 30),
+    pending: rest.pending.map((item) => privateChats(item, hide)),
+    recentDecided: rest.recentDecided.slice(0, 30).map((item) => privateChats(item, hide)),
+    ...(rest.claudeWork ? { claudeWork: rest.claudeWork.slice(0, 20).map((item) => ({ ...item, message: hide(item.message) || '' })) } : {}),
+    ...(rest.creators ? { creators: { ...rest.creators, shops: rest.creators.shops.map((shop) => ({ ...shop, inbox: shop.inbox.map((item) => ({ ...item, lastText: hide(item.lastText) || '', lastZh: hide(item.lastZh) })) })) } } : {}),
     at: extra.at,
     dailyRanOn: extra.dailyRanOn,
     ...(extra.alarm ? { alarm: extra.alarm } : {}),
@@ -84,12 +97,20 @@ export function buildAiManagerDigest(state: AiManagerState, extra: { at: number;
     () => (digest.actions.length > 10 ? ((digest.actions = digest.actions.slice(0, Math.max(10, Math.floor(digest.actions.length / 2)))), true) : false),
     () => (digest.recentDecided.length ? ((digest.recentDecided = []), true) : false),
     () => (digest.actions.length ? ((digest.actions = []), true) : false),
+    // 看看就好的明细先少带，要你批的、要你处理的最后才动
+    () => ((digest.production?.rows.length || 0) + (digest.production?.results.length || 0) > 40 ? ((digest.production = { ...digest.production!, rows: digest.production!.rows.slice(0, 20), results: digest.production!.results.slice(0, 20) }), true) : false),
+    () => ((digest.autoPublish?.posts.length || 0) > 10 ? ((digest.autoPublish = { ...digest.autoPublish!, posts: digest.autoPublish!.posts.slice(0, 10) }), true) : false),
+    () => (digest.insights ? ((digest.insights = undefined), true) : false),
+    () => (digest.pending.some((item) => [...(item.people || []), ...(item.chats || [])].some((entry) => entry.avatar)) ? ((digest.pending = digest.pending.map(dropAvatars)), true) : false),
     () => (digest.pending.length > 20 ? ((digest.pending = digest.pending.slice(0, 20)), true) : false),
     () => (digest.latestReview ? ((digest.latestReview = null), true) : false),
     // 达人日报里给手机审样品、回消息的列表：先砍一半，再不带
     () => (digest.creators?.shops.some((shop) => shop.samples.length > 5 || shop.inbox.length > 5)
       ? ((digest.creators = { ...digest.creators, shops: digest.creators.shops.map((shop) => ({ ...shop, samples: shop.samples.slice(0, Math.ceil(shop.samples.length / 2)), inbox: shop.inbox.slice(0, Math.ceil(shop.inbox.length / 2)) })) }), true)
       : false),
+    () => (digest.profitReview || digest.claudeWork?.length ? ((digest.profitReview = null), (digest.claudeWork = []), true) : false),
+    () => (digest.production ? ((digest.production = undefined), true) : false),
+    () => (digest.pending.length ? ((digest.pending = digest.pending.slice(0, Math.floor(digest.pending.length / 2))), true) : false),
   ]
   while (utf8Bytes(digest) > MAX_DIGEST_BYTES) {
     if (!shrink.some((step) => step())) break
@@ -137,7 +158,8 @@ export function offlineState(digest: AiManagerDigest, decisions: Array<{ id: str
   }
 }
 
-function mergeSettings(current: AiManagerSettings, patch: Partial<AiManagerSettings>): AiManagerSettings {
+function mergeSettings(current: AiManagerSettings, change: Partial<AiManagerSettings>): AiManagerSettings {
+  const patch = closeOnlyRemote(change, current)
   return {
     ...current,
     ...patch,
@@ -146,6 +168,11 @@ function mergeSettings(current: AiManagerSettings, patch: Partial<AiManagerSetti
     limits: { ...current.limits, ...(patch.limits || {}) },
     goals: { ...current.goals, ...(patch.goals || {}) },
     creators: { ...current.creators, ...(patch.creators || {}) },
+    claudeGroups: { ...current.claudeGroups, ...(patch.claudeGroups || {}) },
+    // 老版本电脑上报的摘要里没有这几项
+    autoPublish: patch.autoPublish ? { ...current.autoPublish, ...patch.autoPublish } : current.autoPublish,
+    production: patch.production ? { ...current.production, ...patch.production } : current.production,
+    caps: patch.caps && current.caps?.creators?.kinds ? { ...current.caps, creators: mergeCreatorCaps(current.caps.creators, patch.caps.creators) } : current.caps,
   }
 }
 

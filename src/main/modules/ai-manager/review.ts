@@ -6,9 +6,12 @@
  * 对话：只回答问题，不做任何事；回答依据店长手里的数据（目标、本月数、简报、待批准、做过的事、经验）。
  */
 import { extractJsonObjectText } from '../clone/aiResponse'
-import type { AiManagerAction, AiManagerChatMessage, AiManagerReview, AiManagerSettings, AiManagerState } from '../../../shared/aiManager'
+import { aiManagerDayKey, type AiManagerAction, type AiManagerChatMessage, type AiManagerDigestLine, type AiManagerProposal, type AiManagerReview, type AiManagerSettings, type AiManagerState } from '../../../shared/aiManager'
+import type { Brake, DailyProfit } from './brakes'
 import type { CompleteFn } from './brain'
-import { toolLabel } from './watch'
+import { shiftDay } from './insights'
+import { hideVideoIds, videoWork } from '../../../shared/managerProblem'
+import { chatOf, failureAlerts, replyChats, toolLabel } from './watch'
 
 export type ReviewInput = {
   week: string
@@ -35,6 +38,7 @@ export function reviewNumbers(input: ReviewInput): AiManagerReview['numbers'] {
     adCost: input.ads.cost,
     prevAdGmv: input.ads.prevGmv,
     prevAdCost: input.ads.prevCost,
+    currency: input.ads.currency,
   }
 }
 
@@ -101,6 +105,7 @@ export async function answerQuestion(input: { question: string; history: AiManag
     mode: state.settings.mode,
     month: { adGmv: Math.round(state.stats.adGmv), adCost: Math.round(state.stats.adCost), roi: Number(state.stats.roi.toFixed(2)), currency: state.stats.currency, dataThrough: state.stats.dataThrough, dataIssue: state.stats.adIssue, last7Days: state.stats.recent, tasksThisMonth: state.stats.tasksThisMonth },
     todayBrief: state.latestRun?.brief,
+    todayProduction: state.settings.production.enabled ? state.production && { done: state.production.done, running: state.production.running, failed: state.production.failed, target: state.production.target, stoppedBecause: state.production.hold?.reason } : undefined,
     pending: state.pending.filter((item) => item.status === 'pending').map((item) => ({ what: item.title, why: item.reason, waiting: item.waitReason })),
     recentActions: state.actions.slice(0, 25).map((item) => ({ at: new Date(item.at).toISOString().slice(0, 16), what: item.title, by: item.by, status: item.status, result: item.result })),
     alerts: state.alerts.map((item) => `${item.title}：${item.detail}`),
@@ -115,4 +120,99 @@ export async function answerQuestion(input: { question: string; history: AiManag
   const text = String(await complete({ system, prompt })).trim()
   if (!text) throw new Error('店长没有回答')
   return text.slice(0, 2000)
+}
+
+/* ------------------------------------------------------------------ 每日简报的三段 */
+
+export type DailyDigest = Record<'done' | 'profit' | 'todo', AiManagerDigestLine[]>
+
+const DIGEST_MAX = 3
+const amountText = (value: number, currency: string) => `${Math.round(value).toLocaleString('en-US')}${currency ? ` ${currency}` : ''}`
+/** 最多 3 条；还有更多就在最后一条后面说一声 */
+function digestList(items: AiManagerDigestLine[], empty: string, max = DIGEST_MAX): AiManagerDigestLine[] {
+  const all = [...new Map(items.filter(Boolean).map((item) => [JSON.stringify(item), item])).values()]
+  if (!all.length) return [empty]
+  const shown = all.slice(0, max)
+  const last = shown[max - 1]
+  if (last && all.length > max) shown[max - 1] = { ...(typeof last === 'string' ? { text: last } : last), more: all.length - max }
+  return shown
+}
+
+/** 今天做的事：没做成的和「要注意」同一套合并、后来做成了就不算；回消息合成一句 */
+function doneLines(today: AiManagerAction[], all: AiManagerAction[], now: number, productOf?: (key: string) => string | undefined): AiManagerDigestLine[] {
+  const work = (item: AiManagerAction): Exclude<AiManagerDigestLine, string> => {
+    const chats = item.tool === 'creator_reply' && item.key ? new Set(replyChats(item.key)).size : 0
+    return chats ? { key: 'reply', values: { count: chats } } : videoWork(item, productOf) || { text: hideVideoIds(item.title) }
+  }
+  const failed = failureAlerts(today, now, all).map((alert): AiManagerDigestLine => {
+    const first = today.find((item) => item.id === alert.items![0])!
+    const count = alert.items!.length
+    return count > 1 ? { problem: alert.problem || { key: '', count, tool: first.tool } } : { lead: 'failed', ...work(first) }
+  })
+  const answered = new Set<string>()
+  const rest: AiManagerDigestLine[] = []
+  let replyAt = -1
+  for (const item of [...today].sort((a, b) => b.at - a.at)) {
+    if (item.status === 'failed') continue
+    if (item.status === 'running' || item.status === 'undone') { rest.push({ lead: item.status, ...work(item) }); continue }
+    const chats = item.tool === 'creator_reply' && item.key ? replyChats(item.key) : []
+    if (!chats.length) { rest.push(work(item)); continue }
+    const unsent = new Set((item.unsent || []).map(chatOf))
+    for (const id of chats) if (!unsent.has(id)) answered.add(id)
+    if (replyAt < 0) replyAt = rest.length
+  }
+  if (answered.size) rest.splice(replyAt, 0, { key: 'replied', values: { count: answered.size } })
+  return [...failed, ...rest]
+}
+
+/** 「今天做了什么 / 利润怎样 / 要你处理什么」：每段最多 3 条，没有就说没有。全是程序拼的，不调大模型 */
+export function dailyDigest(input: {
+  today: string
+  /** 今天做的事按时间新的在前；别的日子的会自动去掉 */
+  actions: AiManagerAction[]
+  /** 全部做过的事（含每天出片），看没做成的后来好了没有；不给就只看 actions */
+  allActions?: AiManagerAction[]
+  now: number
+  /** 这件事是给哪一款做的（款号）；标题里只有视频编号时用 */
+  productOf?: (key: string) => string | undefined
+  /** dailyProfitSeries 的结果，最好带近 14 天 */
+  dailyProfit: DailyProfit[]
+  /** 「今天出片 12/50」：每天出片合成一句，不一条条列 */
+  production?: string
+  productionHold?: string
+  /** 填上真实大小才能接着出片的款 */
+  needSize?: Array<{ productId: string; name: string }>
+  /** 退货、取消明显高的款：点了去看是哪个规格、哪个渠道 */
+  afterSales?: Array<{ text: string; route: string }>
+  currency: string
+  brakes: Brake[]
+  /** 断网、掉登录、硬盘满这类：每件都列出来，不收进「还有几条」 */
+  needs?: AiManagerDigestLine[]
+  pending: Array<Pick<AiManagerProposal, 'title' | 'status'> & { key?: string }>
+}): DailyDigest {
+  const today = input.actions.filter((item) => aiManagerDayKey(item.at) === input.today && item.by !== 'blocked')
+  const done = doneLines(today, input.allActions || input.actions, input.now, input.productOf)
+
+  const past = input.dailyProfit.filter((item) => item.day < input.today).sort((a, b) => a.day.localeCompare(b.day))
+  const known = past.filter((item): item is { day: string; profit: number } => item.profit !== null)
+  const last = known[known.length - 1]
+  const profit: string[] = []
+  if (last) {
+    const yesterday = shiftDay(input.today, -1)
+    const name = last.day === yesterday ? '昨天' : `${last.day.slice(5).replace('-', '/')}（最近有数的一天）`
+    const before = past.find((item) => item.day === shiftDay(last.day, -1))?.profit
+    const change = before == null ? '' : last.profit === before ? '，和前一天一样' : `，比前一天${last.profit > before ? '多' : '少'} ${amountText(Math.abs(last.profit - before), input.currency)}`
+    profit.push(`${name}${last.profit < 0 ? '亏' : '赚'} ${amountText(Math.abs(last.profit), input.currency)}${change}`)
+    const week = known.filter((item) => item.day > shiftDay(last.day, -7))
+    if (week.length > 1) profit.push(`最近 7 天${week.length < 7 ? `有数的 ${week.length} 天` : ''}一共${week.reduce((sum, item) => sum + item.profit, 0) < 0 ? '亏' : '赚'} ${amountText(Math.abs(week.reduce((sum, item) => sum + item.profit, 0)), input.currency)}`)
+  }
+
+  const waiting = input.pending.filter((item) => item.status === 'pending')
+  const needs = input.needs || []
+  const todo: AiManagerDigestLine[] = [...needs, ...(input.productionHold ? [`出片先停着：${input.productionHold}`] : []), ...(input.needSize?.length ? [{ key: 'needSize', links: input.needSize.map((item) => ({ text: item.name || item.productId, route: `/products/${item.productId}?fill=size` })) }] : []), ...(input.afterSales?.length ? [{ key: 'afterSales', links: input.afterSales }] : []), ...input.brakes.map((item) => `${item.reason}${item.needsUser ? '，看过后点「恢复」' : ''}`), ...waiting.map((item): AiManagerDigestLine => ({ lead: 'waiting', ...(videoWork(item, input.productOf) || { text: hideVideoIds(item.title) }) }))]
+  return {
+    done: digestList([input.production || '', ...done], '今天还没做什么'),
+    profit: digestList(profit, '利润还算不出来：投放数据没到，或商品没填成本'),
+    todo: digestList(todo, '没有要你处理的', needs.length + DIGEST_MAX),
+  }
 }

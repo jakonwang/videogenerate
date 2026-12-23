@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // 快速选前 N 个：按当前筛选在后台一页页读平台，边读边排除，够数就停。关掉弹窗也继续读，读完自动选中。
+import PageQueue from '../../components/PageQueue.vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { AlertTriangle, Ban, Clock, Filter, Globe, History, ShieldAlert, X, Zap } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
@@ -142,7 +143,7 @@ onBeforeUnmount(stopPolling)
           <div v-if="progress" class="cf-progress" :class="{ 'is-failed': progress.status === 'failed' }" data-testid="creator-hub-quick-pick-progress">
             <div class="cf-progress__row">
               <span>
-                <b>{{ running ? t('creatorHub.find.pick.reading', { pages: progress.pages }) : t(`creatorHub.find.pick.status.${progress.status}`) }}</b>
+                <b><PageQueue v-if="running" name="market-pick" :cancel="false">{{ t('creatorHub.find.pick.reading', { pages: progress.pages }) }}</PageQueue><template v-else>{{ t(`creatorHub.find.pick.status.${progress.status}`) }}</template></b>
                 <template v-if="running && progress.waiting"> · {{ t('creatorHub.find.pick.waiting') }}</template>
                 <template v-if="running && (progress.batch || 1) > 1"> · {{ t('creatorHub.find.pick.batch', { batch: progress.batch, batches: progress.batches }) }}</template>
                 · {{ t('creatorHub.find.pick.progress', { picked: formatCount(progress.picked), excluded: formatCount(progress.excluded) }) }}

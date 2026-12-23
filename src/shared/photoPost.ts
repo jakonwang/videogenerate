@@ -70,29 +70,34 @@ export function photoLikelyBlocked(
   return names.includes('publish_shoppable_video') && !names.some((name) => /photo/i.test(name) && name !== 'publish_content_photo')
 }
 
-/** 还差什么不能发；空 = 可以发 */
-export function photoPostProblem(task: PhotoPostFields): string {
+export type PhotoPostIssue = { code: 'account' | 'product' | 'photo_min' | 'photo_max' | 'photo_title' | 'photo_platform' | 'photo_one_product' | 'photo_each_max' | 'photo_each_missing' | 'photo_products_max'; params?: { n: number }; message: string }
+
+/** 还差什么不能发（代码给界面按语言显示，message 是中文原句）；null = 可以发 */
+export function photoPostIssue(task: PhotoPostFields): PhotoPostIssue | null {
+  const issue = (code: PhotoPostIssue['code'], message: string, n?: number): PhotoPostIssue => ({ code, message, ...(n === undefined ? {} : { params: { n } }) })
   const count = task.photoPaths?.length || 0
   const products = task.photoProducts || []
   const picked = products.filter(Boolean)
-  if (!task.connectionUid) return '没选发布账号'
-  if (count < PHOTO_MIN) return `图文至少要 ${PHOTO_MIN} 张图`
-  if (count > PHOTO_MAX) return `图文最多 ${PHOTO_MAX} 张图`
-  if (!`${task.videoTitle || ''}${task.description || ''}`.trim()) return '还没写标题'
+  if (!task.connectionUid) return issue('account', '没选发布账号')
+  if (count < PHOTO_MIN) return issue('photo_min', `图文至少要 ${PHOTO_MIN} 张图`, PHOTO_MIN)
+  if (count > PHOTO_MAX) return issue('photo_max', `图文最多 ${PHOTO_MAX} 张图`, PHOTO_MAX)
+  if (!`${task.videoTitle || ''}${task.description || ''}`.trim()) return issue('photo_title', '还没写标题')
   if (isGeelarkAccount(task.connectionUid)) {
-    if (parseGeelarkAccountUid(task.connectionUid)?.platform !== 'tiktok') return '图文只能发到 TikTok 账号'
-    if (task.photoMode === 'each' || picked.length > 1) return '云手机发图文只能挂 1 个商品'
-    return ''
+    if (parseGeelarkAccountUid(task.connectionUid)?.platform !== 'tiktok') return issue('photo_platform', '图文只能发到 TikTok 账号')
+    if (task.photoMode === 'each' || picked.length > 1) return issue('photo_one_product', '云手机发图文只能挂 1 个商品')
+    return null
   }
   if (task.photoMode === 'each') {
-    if (count > PHOTO_EACH_MAX) return `一图一商品最多 ${PHOTO_EACH_MAX} 张图`
-    if (picked.length < count) return `还有 ${count - picked.length} 张图没选商品`
-    return ''
+    if (count > PHOTO_EACH_MAX) return issue('photo_each_max', `一图一商品最多 ${PHOTO_EACH_MAX} 张图`, PHOTO_EACH_MAX)
+    if (picked.length < count) return issue('photo_each_missing', `还有 ${count - picked.length} 张图没选商品`, count - picked.length)
+    return null
   }
-  if (!picked.length) return '还没关联商品'
-  if (picked.length > PHOTO_PRODUCTS_MAX) return `一条图文最多挂 ${PHOTO_PRODUCTS_MAX} 个商品`
-  return ''
+  if (!picked.length) return issue('product', '还没关联商品')
+  if (picked.length > PHOTO_PRODUCTS_MAX) return issue('photo_products_max', `一条图文最多挂 ${PHOTO_PRODUCTS_MAX} 个商品`, PHOTO_PRODUCTS_MAX)
+  return null
 }
+/** 还差什么不能发的中文原句；空 = 可以发 */
+export const photoPostProblem = (task: PhotoPostFields): string => photoPostIssue(task)?.message || ''
 
 /** TikTok 图文只有一段文案：标题 + 描述 */
 export function photoCaption(task: PhotoPostFields) {

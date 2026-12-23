@@ -1,4 +1,4 @@
-import { SHOP_CURRENCY_METRICS, type ShopMetricKey } from '../../../../../shared/sellerInventory'
+import { SHOP_CURRENCY_METRICS, type ShopMetricKey, type SiSyncProgress } from '../../../../../shared/sellerInventory'
 
 const CURRENCY: Record<string, string> = { VN: '₫', TH: '฿', MY: 'RM', PH: '₱', ID: 'Rp', SG: 'S$', US: '$', GB: '£' }
 
@@ -58,4 +58,10 @@ export function fmtChange(value: number | undefined) {
   if (value === undefined || !Number.isFinite(value)) return ''
   const pct = Math.round(value * 1000) / 10
   return `${pct > 0 ? '+' : ''}${pct}%`
+}
+
+/** 正在同步的店做到哪一步了 */
+export function syncStageText(job: Pick<SiSyncProgress, 'stage' | 'detail' | 'gapDate'>, t: (key: string, params: Record<string, string>) => string, locale: string) {
+  if (job.gapDate) return t('sellerInv.stage.settlementGap', { date: new Intl.DateTimeFormat(locale, { month: 'long', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${job.gapDate}T00:00:00Z`)) })
+  return t(`sellerInv.stage.${job.stage || 'account'}`, { detail: job.detail || '' })
 }

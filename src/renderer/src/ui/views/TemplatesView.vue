@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { oldClonePath } from '@/ui/navigation/sectionTabs'
 import { askConfirm, askText, notify } from '@/lib/askUser'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, toRaw, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -558,7 +559,7 @@ function selectTemplate(id: string) {
 
 function openCloneWithTemplate(tpl: Template) {
   void router.push({
-    path: '/clone',
+    path: oldClonePath(),
     query: {
       templateId: tpl.id,
       fromTemplate: tpl.id,

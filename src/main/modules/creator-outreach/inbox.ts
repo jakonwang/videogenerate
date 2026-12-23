@@ -14,7 +14,7 @@ import {
   fillReply,
   inboxView,
   isCategory,
-  pickAutoReplies,
+  pickAutoReplies, replyNeedsOwner, unansweredTexts,
   ruleCategory,
   type InboxAutoCategory,
   type InboxAutoSettings,
@@ -28,12 +28,14 @@ import {
   type InboxSummary,
   type InboxThread,
 } from '../../../shared/creatorInbox'
+import { REPLY_CHECK_PROMPT, agreedToFilm, replyPrompt, replySystemPrompt, replyTimeline, type ReplyFacts } from '../../../shared/creatorReply'
 import type { CreatorHubShop } from '../../../shared/creatorHub'
 import { creatorHubRepo } from '../tiktok-creator-hub/repo'
 import { ledgerService } from '../tiktok-creator-hub/ledger'
 import { shopTarget } from '../tiktok-creator-hub/service'
 import type { ShopTarget } from '../tiktok-creator-hub/browser'
-import { inboxPages, type InboxPageHandle, type InboxRawConversation, type InboxRawMessage } from './inboxPage'
+import { inBackground, promotePage } from '../../lib/pageAsk'
+import { inboxPages, isSystemNote, type InboxPageHandle, type InboxRawConversation, type InboxRawMessage, type ReplyCheck } from './inboxPage'
 import { inboxRepo, outreachRepo } from './repo'
 
 const LIST_MAX = 120
@@ -109,7 +111,8 @@ type SyncState = { at: number; unreply?: number }
 /* ------------------------------------------------------------ 读平台 → 本地 */
 
 function merge(shop: CreatorHubShop, raw: InboxRawConversation, old: InboxConversation | undefined, now: number): InboxConversation {
-  const last = raw.last
+  // 平台的系统提示不是他说的话：不算新消息，也不盖掉他最后那句
+  const last = isSystemNote(raw.last) ? undefined : raw.last
   const fromCreator = last && !last.fromMe
   const creatorAt = fromCreator ? last.at : old?.creatorAt
   const newInbound = Boolean(fromCreator && last.at && last.at !== old?.creatorAt)
@@ -122,8 +125,8 @@ function merge(shop: CreatorHubShop, raw: InboxRawConversation, old: InboxConver
     avatar: raw.avatar || old?.avatar,
     locale: raw.locale || old?.locale,
     lastText: last?.text ?? old?.lastText ?? '',
-    lastAt: last?.at || old?.lastAt || 0,
-    lastFromMe: Boolean(last?.fromMe),
+    lastAt: last?.at || old?.lastAt || raw.last?.at || 0,
+    lastFromMe: Boolean(last ? last.fromMe : old?.lastFromMe),
     unread: raw.unread,
     unreply: raw.unreply,
     category: old?.category,
@@ -216,13 +219,42 @@ function creatorFacts(shopId: string, creatorId: string) {
   }
 }
 
+/** 回他之前要知道的：我们发过什么、要过哪条视频的授权码、样品到哪一步 */
+function replyFacts(shop: CreatorHubShop, creatorId: string): ReplyFacts {
+  const now = deps.now()
+  const base = creatorFacts(shop.id, creatorId)
+  const asked = creatorId ? ledgerService.sparkList(shop.id).filter((item) => item.creatorId === creatorId).sort((a, b) => b.requestedAt - a.requestedAt).slice(0, 5) : []
+  const videos = asked.length ? new Map(creatorHubRepo.listVideos(shop.id).map((video) => [video.id, video])) : new Map()
+  return {
+    shopName: shop.name,
+    utcOffset: regionOffset(shop.region),
+    now,
+    sent: outreachRepo.sentTo(shop.id, creatorId, now - 60 * 86_400_000),
+    codes: asked.map((item) => {
+      const video = videos.get(item.videoId)
+      return { title: video?.title || '', postedAt: video?.postedAt, product: video?.productTitles?.[0], status: item.status === 'got' ? 'got' as const : 'requested' as const, requestedAt: item.requestedAt }
+    }),
+    samples: creatorHubRepo.listSamples(shop.id).filter((item) => item.creatorId === creatorId).slice(0, 5).map((item) => ({ product: item.productTitle, stage: item.stage, at: item.createdAt })),
+    product: base.product,
+    commission: base.commission,
+  }
+}
+
 const running = new Map<string, Promise<InboxPage>>()
 
 async function refreshShop(shop: CreatorHubShop, options: { auto: boolean }): Promise<InboxPage> {
   const now = deps.now()
   let result: { rows: InboxRawConversation[]; unreply?: number }
   try {
-    result = await deps.use(shopTarget(shop), (page) => page.list(LIST_MAX))
+    // 读的时候有用户在等（要回复、要打开聊天）：先让，排到后面再读一遍；让过 3 次就一口气读完
+    const seen = new Map<string, InboxRawConversation>()
+    for (let turn = 1; ; turn += 1) {
+      const part = await deps.use(shopTarget(shop), (page) => page.list(LIST_MAX, turn <= 3))
+      for (const row of part.rows) seen.set(row.conversationId, row)
+      if (part.stopped) continue
+      result = { rows: [...seen.values()], unreply: part.unreply }
+      break
+    }
   } catch (error) {
     if (String((error as Error)?.message).includes('LOGIN_EXPIRED')) deps.markLogin(shop.id)
     throw error
@@ -238,7 +270,7 @@ async function refreshShop(shop: CreatorHubShop, options: { auto: boolean }): Pr
   for (const row of rows) if (!row.lastFromMe && row.lastText) ledgerService.sparkFromMessage(shop.id, row.creatorId, row.lastText, row.lastAt)
   outreachRepo.saveShopValue(syncKey, shop.id, { at: now, unreply: result.unreply } satisfies SyncState)
   if (fresh.length) push({ shopId: shop.id, fresh: fresh.slice(0, 20).map((row) => ({ conversationId: row.conversationId, handle: row.handle, text: row.lastZh || row.lastText, category: row.category })) })
-  if (options.auto) await autoReply(shop, settings).catch((error) => console.warn('[inbox] auto reply stopped', (error as Error)?.message))
+  if (options.auto) await inBackground(() => autoReply(shop, settings)).catch((error) => console.warn('[inbox] auto reply stopped', (error as Error)?.message))
   return list({ shopId: shop.id })
 }
 
@@ -246,9 +278,13 @@ async function autoReply(shop: CreatorHubShop, settings: InboxAutoSettings) {
   if (!settings.enabled) return
   if (!windowState(settings.window, deps.now(), regionOffset(shop.region)).open) return
   const day = dayStart(deps.now())
-  const picks = pickAutoReplies(inboxRepo.conversations(shop.id, 300), settings, outreachRepo.usedToday(shop.id, 'inboxAuto', day))
+  // 砍价、投诉、退款、要更高佣金这类留给人回
+  const rows = inboxRepo.conversations(shop.id, 300).filter((row) => row.unreply && !row.lastFromMe && row.category && !replyNeedsOwner(row, unansweredTexts(inboxRepo.messages(shop.id, row.conversationId))))
+  const picks = pickAutoReplies(rows, settings, outreachRepo.usedToday(shop.id, 'inboxAuto', day))
   for (const [index, pick] of picks.entries()) {
     const row = pick.conversation
+    // 我们请他拍、他答应了：你来安排，不套模板
+    if (agreedToFilm(replyTimeline(inboxRepo.messages(shop.id, row.conversationId), outreachRepo.sentTo(shop.id, row.creatorId, deps.now() - 60 * 86_400_000), { fromMe: row.lastFromMe, text: row.lastText, at: row.lastAt }))) continue
     const facts = creatorFacts(shop.id, row.creatorId)
     let template = settings.rules[pick.category].text
     // 想要样品但还没申请：换成「去申请」的说法
@@ -257,7 +293,13 @@ async function autoReply(shop: CreatorHubShop, settings: InboxAutoSettings) {
     if ((/\{commission\}/.test(template) && facts.commission == null) || (/\{product\}/.test(template) && !facts.product)) continue
     const zh = fillReply(template, { name: row.nickname || row.handle, commission: facts.commission, product: facts.product, shop: shop.name })
     const text = await toCreatorLang(zh, langOf(row, shop))
-    await sendReply(shop, row, text, 'auto', zh)
+    try {
+      await sendReply(shop, row, text, 'auto', zh, row.creatorAt || row.lastAt)
+    } catch (error) {
+      // 对方刚又说了话、你已经回过、或对不上是不是他：这位先不回，接着看下一位
+      if (/INBOX_(NEW_MESSAGE|ALREADY_REPLIED|NOT_CHECKED|WRONG_CHAT)/.test(String((error as Error)?.message))) continue
+      throw error
+    }
     const fresh = inboxRepo.conversation(shop.id, row.conversationId)
     if (fresh) inboxRepo.saveConversations([{ ...fresh, autoReplied: [...new Set([...(fresh.autoReplied || []), pick.category as InboxCategory])], autoRepliedAt: deps.now() }])
     outreachRepo.addUsed(shop.id, 'inboxAuto', day, 1)
@@ -265,13 +307,16 @@ async function autoReply(shop: CreatorHubShop, settings: InboxAutoSettings) {
   }
 }
 
-async function sendReply(shop: CreatorHubShop, row: InboxConversation, text: string, by: 'app' | 'auto', zh?: string) {
+async function sendReply(shop: CreatorHubShop, row: InboxConversation, text: string, by: 'app' | 'auto', zh?: string, seenAt?: number, check?: ReplyCheck) {
+  let unconfirmed: boolean | undefined
   const value = text.trim().slice(0, INBOX_TEXT_MAX)
   if (!value) throw new Error('OUTREACH_MESSAGE_EMPTY')
   try {
-    await deps.use(shopTarget(shop), (page) => page.reply(row.conversationId, row.handle, value))
+    unconfirmed = (await deps.use(shopTarget(shop), (page) => page.reply(row.conversationId, row.handle, value, seenAt, check, row.creatorAt)))?.unconfirmed
   } catch (error) {
     if (String((error as Error)?.message).includes('LOGIN_EXPIRED')) deps.markLogin(shop.id)
+    // 点了发送才出的错，多半已经发出去了：记成联系过，别的私信今天就不再打扰
+    if (String((error as Error)?.message).includes('INBOX_SEND_UNSURE') && row.creatorId) outreachRepo.markMessaged(shop.id, row.creatorId, deps.now())
     throw error
   }
   const at = deps.now()
@@ -280,6 +325,7 @@ async function sendReply(shop: CreatorHubShop, row: InboxConversation, text: str
   inboxRepo.saveConversations([{ ...fresh, lastText: value, lastAt: at, lastFromMe: true, unreply: false, unread: 0, updatedAt: at }])
   // 记一下联系过（选达人时「本店 N 天内联系过」会排除）
   if (row.creatorId) outreachRepo.markMessaged(shop.id, row.creatorId, at)
+  return { unconfirmed }
 }
 
 function autoSettings(shopId: string): InboxAutoSettings {
@@ -334,6 +380,8 @@ export const inboxService = {
     const shop = requireShop(shopId)
     if (!outreachRepo.shopValue<boolean>('inboxSeen', shop.id)) outreachRepo.saveShopValue('inboxSeen', shop.id, true)
     let job = running.get(shop.id)
+    // 后台正好也在读这个店：你点了刷新就提到前面
+    if (job) promotePage(`inbox:${shop.id}`)
     if (!job) {
       job = refreshShop(shop, { auto: true }).finally(() => running.delete(shop.id))
       running.set(shop.id, job)
@@ -375,34 +423,60 @@ export const inboxService = {
     return { conversation: fresh, messages: rows, fresh: true }
   },
 
-  /** AI 按分类和上下文写一条建议回复（中文 + 达人的语言） */
-  async suggest(payload: { shopId: string; conversationId: string }): Promise<InboxSuggestion> {
+  /**
+   * 写一条建议回复（中文 + 达人的语言）：先看完整聊天和我们发过的私信，弄清他在问什么再答；
+   * 写完核对一遍，没答到点子上就重写一次，还不行就标「要你看」。
+   * fresh：先从平台读一遍聊天（会标已读）；读不到就用本地的，但不算有把握。
+   */
+  async suggest(payload: { shopId: string; conversationId: string; fresh?: boolean }): Promise<InboxSuggestion> {
     const shop = requireShop(payload.shopId)
-    const conversation = inboxRepo.conversation(shop.id, String(payload.conversationId || ''))
+    const id = String(payload.conversationId || '')
+    let conversation = inboxRepo.conversation(shop.id, id)
     if (!conversation) throw new Error('INBOX_NO_CONVERSATION')
+    let complete = !payload.fresh
+    if (payload.fresh) {
+      try {
+        complete = (await inboxService.thread({ shopId: shop.id, conversationId: id })).messages.length > 0
+        conversation = inboxRepo.conversation(shop.id, id) || conversation
+      } catch (error) {
+        if (/VERIFY|LOGIN_EXPIRED/.test(String((error as Error)?.message))) throw error
+        console.warn('[inbox] read chat before reply failed', (error as Error)?.message)
+      }
+    }
     const lang = langOf(conversation, shop)
-    const history = inboxRepo.messages(shop.id, conversation.conversationId).slice(-12)
-    const facts = creatorFacts(shop.id, conversation.creatorId)
-    const lines = history.length
-      ? history.map((row) => `${row.fromMe ? 'Seller' : 'Creator'}: ${row.text.slice(0, 400).replace(/\s+/g, ' ')}`)
-      : [`${conversation.lastFromMe ? 'Seller' : 'Creator'}: ${conversation.lastText}`]
-    const system = [
-      `You are the friendly affiliate manager of the TikTok Shop "${shop.name}". Write ONE short reply (1-3 sentences) to the creator's latest message.`,
-      'Never invent prices, commission rates, links or promises that are not in the facts. Never ask to move the chat to another app.',
-      'If the creator wants a sample and has a pending application, say we will review it soon (do not say it is approved). If they want a sample but have no application, tell them to tap "Request sample" in the invitation.',
-      'If the creator tries to move the chat off TikTok or is a middleman, politely decline.',
-      `Reply with JSON only: {"zh":"<the reply in simplified Chinese>","text":"<the same reply in natural ${LANGS[lang] || 'English'}>"}`,
-    ].join('\n')
-    const prompt = [
-      `Facts: category=${conversation.category || 'other'}; pending sample applications=${facts.pending.map((item) => item.title).join(' | ') || 'none'}; product=${facts.product || 'unknown'}; commission=${facts.commission != null ? `${facts.commission}%` : 'unknown'}.`,
-      'Chat (oldest first):',
-      ...lines,
-    ].join('\n')
-    const value = jsonOf<{ zh?: string; text?: string }>(await deps.ai(system, prompt), '{')
-    const zh = String(value?.zh || '').trim()
-    const text = String(value?.text || '').trim()
-    if (!zh || !text) throw new Error('INBOX_SUGGEST_FAILED')
-    return { category: conversation.category || 'other', zh: zh.slice(0, INBOX_TEXT_MAX), text: text.slice(0, INBOX_TEXT_MAX), lang }
+    const history = inboxRepo.messages(shop.id, id)
+    const facts = replyFacts(shop, conversation.creatorId)
+    const timeline = replyTimeline(history, facts.sent, { fromMe: conversation.lastFromMe, text: conversation.lastText, at: conversation.lastAt })
+    const seenAt = Math.max(0, ...timeline.filter((row) => !row.fromMe).map((row) => row.at)) || undefined
+    const system = replySystemPrompt(shop.name, LANGS[lang] || 'English')
+    const prompt = replyPrompt(facts, timeline)
+    type Draft = { about?: string; asking?: string; sure?: boolean; zh?: string; text?: string }
+    const write = async (extra = '') => {
+      const value = jsonOf<Draft>(await deps.ai(system, prompt + extra), '{')
+      const zh = String(value?.zh || '').trim()
+      const text = String(value?.text || '').trim()
+      if (!zh || !text) throw new Error('INBOX_SUGGEST_FAILED')
+      return { ...value, zh, text }
+    }
+    const review = async (draft: Draft) => {
+      try { return jsonOf<{ ok?: boolean; problem?: string }>(await deps.ai(REPLY_CHECK_PROMPT, `${prompt}\n\nReply to check:\n${draft.text}`), '{') } catch { return undefined }
+    }
+    let draft = await write()
+    let checked = await review(draft)
+    if (checked?.ok === false) {
+      draft = await write(`\n\nYour previous draft: ${draft.text}\nProblem with it: ${String(checked.problem || 'it does not answer the question').slice(0, 300)}\nWrite a better one.`)
+      checked = await review(draft)
+    }
+    return {
+      category: conversation.category || 'other',
+      zh: draft.zh.slice(0, INBOX_TEXT_MAX),
+      text: draft.text.slice(0, INBOX_TEXT_MAX),
+      lang,
+      asking: String(draft.asking || '').trim().slice(0, 80) || undefined,
+      about: String(draft.about || '').trim().slice(0, 120) || undefined,
+      sure: complete && draft.sure === true && checked?.ok === true,
+      seenAt,
+    }
   },
 
   /** 用户用中文写的回复 → 达人的语言（发之前给用户看一眼） */
@@ -421,6 +495,14 @@ export const inboxService = {
     if (!conversation) throw new Error('INBOX_NO_CONVERSATION')
     await sendReply(shop, conversation, String(payload.text || ''), 'app', payload.zh ? String(payload.zh).slice(0, INBOX_TEXT_MAX) : undefined)
     return inboxService.thread({ shopId: shop.id, conversationId: conversation.conversationId, local: true })
+  },
+
+  /** Claude 直接办事用：对方在 seenAt 之后又说过话就不发；没看到发出去的气泡会说一声 */
+  async sendChecked(payload: { shopId: string; conversationId: string; text: string; zh?: string; seenAt: number; check?: ReplyCheck }) {
+    const shop = requireShop(payload.shopId)
+    const conversation = inboxRepo.conversation(shop.id, payload.conversationId)
+    if (!conversation) throw new Error('INBOX_NO_CONVERSATION')
+    return sendReply(shop, conversation, payload.text, 'app', payload.zh, payload.seenAt, payload.check)
   },
 
   setCategory(payload: { shopId: string; conversationId: string; category: InboxCategory }) {

@@ -77,6 +77,8 @@ export type OutreachTask = {
   message: string
   /** 让 AI 改写的几种说法；有就轮流发 */
   variants?: string[]
+  /** 私信：每位达人各发各的话（按达人编号），没写的用 message */
+  texts?: Record<string, string>
   products?: OutreachProduct[]
   /** 邀约有效期到什么时候（毫秒） */
   endAt?: number
@@ -133,6 +135,12 @@ export type OutreachItem = {
   productTitle?: string
   /** 平台说在排队审批（稍后生效） */
   sampleQueued?: boolean
+  /** 提交到一半软件关了：接着办之前先看平台上还在不在待审；邀约先看平台上建没建好 */
+  recheck?: boolean
+  /** 邀约：上次要建的组叫什么（往已有的组里加人就没有） */
+  inviteName?: string
+  /** 续期：这个组要续到哪天。重跑按这个核对，不会再往后多续一次 */
+  renewTo?: number
   at: number
 }
 
@@ -206,6 +214,7 @@ export type OutreachStartInput = OutreachPlanInput & {
   name: string
   message: string
   variants?: string[]
+  texts?: Record<string, string>
   products?: OutreachProduct[]
   endAt?: number
   freeSample?: boolean
@@ -606,7 +615,7 @@ export function fillMessage(body: string, vars: { name?: string; handle?: string
   const commission = vars.commission != null && Number.isFinite(vars.commission) ? `${vars.commission}%` : undefined
   const filled = renderTemplate(body, { name: vars.name || vars.handle, handle: vars.handle, shop: vars.shop, product: vars.product ? shortProductName(vars.product) : undefined, commission, followers: vars.followers })
   // 没值的变量别原样发出去
-  return filled.replace(/\{(name|handle|shop|product|commission|followers)\}/g, '').replace(/[ \t]{2,}/g, ' ').trim()
+  return filled.replace(/\{(name|handle|shop|product|commission|followers|video)\}/g, '').replace(/[ \t]{2,}/g, ' ').trim()
 }
 
 /** 第几个达人用哪种说法 */

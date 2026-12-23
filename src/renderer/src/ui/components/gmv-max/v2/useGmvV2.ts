@@ -30,7 +30,7 @@ export type V2Diagnosis = {
   lessonId: string
   lines: { breakEvenRoi: number | null; recommendedTargetRoi: number | null; targetRoi: number | null; actualRoi7d: number | null }
   window: { days: number; cost: number; netCost: number; grossRevenue: number; orders: number; avgUtilization: number; aov: number | null; profit: number | null }
-  marginSource: 'product' | 'store' | 'missing'
+  marginSource: 'settlement' | 'product' | 'store' | 'missing'
   learning: { active: boolean; daysLeft: number; since?: number; changeKind?: string }
   protection: { eligibleToday: boolean; yesterdayCredit: number; note?: 'protected_today_wait' | 'raise_voids_today' }
   impactPerDay: number
@@ -203,12 +203,17 @@ export function useGmvV2Text() {
     return value === null || value === undefined || !Number.isFinite(value) ? '-' : value.toFixed(2)
   }
 
+  /** 按平台结算算出来的直接写；结算单不够、按填的成本估的，前面加 ≈ */
+  function breakEvenText(item: V2Diagnosis) {
+    return `${item.marginSource !== 'settlement' && item.lines.breakEvenRoi ? '≈' : ''}${roi(item.lines.breakEvenRoi)}`
+  }
+
   function headline(item: V2Diagnosis) {
     return t(`gmvV2.codes.${item.code}.title`)
   }
 
   function reason(item: V2Diagnosis) {
-    return t(`gmvV2.reasons.${item.reasonKey}`, { ...item.params, roi: roi(item.lines.actualRoi7d), target: roi(item.lines.targetRoi), breakEven: roi(item.lines.breakEvenRoi) })
+    return t(`gmvV2.reasons.${item.reasonKey}`, { ...item.params, roi: roi(item.lines.actualRoi7d), target: roi(item.lines.targetRoi), breakEven: breakEvenText(item) })
   }
 
   function actionText(item: V2Diagnosis, currency?: string) {
@@ -268,7 +273,7 @@ export function useGmvV2Text() {
     return list.map((entry) => rt(entry as never, { name: item.campaignName, to: fmt(item.action.to), from: fmt(item.action.from) }))
   }
 
-  return { t, money, percent, roi, headline, reason, actionText, timingText, changeKindFor, friendlyError, stepsFor }
+  return { t, money, percent, roi, breakEvenText, headline, reason, actionText, timingText, changeKindFor, friendlyError, stepsFor }
 }
 
 /** Opens the GMV MAX pages of TikTok Ads Manager in the system browser. */

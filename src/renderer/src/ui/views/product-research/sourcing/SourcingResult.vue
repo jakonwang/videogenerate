@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageQueue from '../../../components/PageQueue.vue'
 import { ut } from '@/lib/uiText'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
@@ -132,7 +133,9 @@ const counts = computed(() => ({
   rejected: items.value.filter((item) => item.rejected).length,
 }))
 
-function toggle(list: typeof categories, value: string) {
+/** 模板里 ref 会自动取值，直接传 ref 进来拿到的是数组，所以按名字找 */
+function toggle(kind: 'categories' | 'factories', value: string) {
+  const list = kind === 'categories' ? categories : factories
   list.value = list.value.includes(value) ? list.value.filter((item) => item !== value) : [...list.value, value]
 }
 function resetFilters() {
@@ -228,7 +231,7 @@ async function cancel() {
   await load()
 }
 function openLink(url?: string) {
-  if (url) void window.api.openExternal(url)
+  if (url) void window.api.shell.openExternal(url)
 }
 
 const progress = computed(() => {
@@ -284,7 +287,7 @@ onBeforeUnmount(() => {
     <div v-if="running || run.status !== 'done' || run.error || noImageCount" class="sp-progress" :class="{ 'is-error': run.status === 'failed' }" data-testid="sp-progress">
       <Loader2 v-if="running" :size="16" class="prd-spin" /><AlertCircle v-else :size="16" />
       <span v-if="!running && run.status === 'done' && !run.error && noImageCount" data-testid="sp-noimage-note">{{ ut('k_7ab88884ecd8', [noImageCount]) }}</span>
-      <span v-else>{{ run.stageText }}<template v-if="run.error">：{{ run.error }}</template></span>
+      <span v-else><PageQueue :name="`sourcing:${runId}`" :cancel="false">{{ run.stageText }}</PageQueue><template v-if="run.error">：{{ run.error }}</template></span>
       <div v-if="running" class="sp-progress__bar"><i :style="{ width: `${progress}%` }" /></div>
       <span v-else style="flex: 1" />
       <button v-if="running" class="prd-btn prd-btn--outline prd-btn--sm" @click="cancel"><Square :size="12" />{{ ut('k_a17f70a8d3d6') }}</button>
@@ -306,7 +309,7 @@ onBeforeUnmount(() => {
           <div class="sp-filter__grp">
             <div class="sp-label"><b>{{ ut('k_435c5259e4df') }}</b>{{ ut('k_f238cb86defb') }}</div>
             <button class="sp-fl" :class="{ 'is-on': !categories.length }" @click="categories = []"><span>{{ ut('k_778fc8f99453') }}</span><em>{{ scoredItems.length }}</em></button>
-            <button v-for="[name, count] in categoryCounts" :key="name" class="sp-fl" :class="{ 'is-on': categories.includes(name) }" @click="toggle(categories, name)"><span>{{ name }}</span><em>{{ count }}</em></button>
+            <button v-for="[name, count] in categoryCounts" :key="name" class="sp-fl" :class="{ 'is-on': categories.includes(name) }" @click="toggle('categories', name)"><span>{{ name }}</span><em>{{ count }}</em></button>
           </div>
           <div class="sp-filter__grp">
             <div class="sp-label"><b>{{ ut('k_2f58566ce0e3') }}</b>{{ minScore ? `≥ ${minScore}` : ut('k_09c4fc252cfb') }}</div>
@@ -321,7 +324,7 @@ onBeforeUnmount(() => {
           </div>
           <div v-if="factoryCounts.length" class="sp-filter__grp">
             <div class="sp-label"><b>{{ ut('k_e1987177db97') }}</b></div>
-            <button v-for="[name, count] in factoryCounts" :key="name" class="sp-fl" :class="{ 'is-on': factories.includes(name) }" :title="name" @click="toggle(factories, name)"><span>{{ name }}</span><em>{{ count }}</em></button>
+            <button v-for="[name, count] in factoryCounts" :key="name" class="sp-fl" :class="{ 'is-on': factories.includes(name) }" :title="name" @click="toggle('factories', name)"><span>{{ name }}</span><em>{{ count }}</em></button>
           </div>
         </div>
       </aside>

@@ -341,6 +341,7 @@
     "product": "Produk",
     "target": "Target ROI {value}",
     "marginMissing": "Margin belum diatur, jadi laba tidak bisa dinilai. Atur di Akademi.",
+    "marginEstimate": "Titik impas diperkirakan dari pengaturan biaya; akan diganti angka asli setelah cukup pesanan diselesaikan.",
     "marginStore": "Diperkirakan dengan margin default toko; lengkapi biaya produk agar lebih akurat.",
     "kv": {
       "gmv": "Pendapatan 7h",

@@ -7,9 +7,10 @@ import { resolveStoryboardFrameSource, resolveNextRoundPromptDirectives, applyNe
 import { createCloneGenerationQueue, enqueueCloneShotJob } from './cloud-queue'
 import { summarizeVideoDispatchCounts, computeGenerationQueueRuntimeSummary } from './videoGenerationQueueSummary'
 import { resolveShotVideoOutput, syncSegmentVideoOutput, runVideoTaskPoolJob, refreshGenerationQueueRuntime, syncShotVideoOutput, getReadonlyProjectWithRuntime, assertShotEligibleForAi, assertShotHasScriptPrompt, patchShotRuntimeState, patchQueueJobStatus, mergeProductRefsIntoShot, hasProductLock, assertCloudMotionVideo, sortCloneShotsForBatch, isCloudGeneratedShot } from './shotRuntime'
-import { resolveEffectiveVideoTaskId, isActiveShotVideoRemoteStatus, computeShotVideoSubmissionFingerprint, isShotVideoSubmissionLocked, buildShotVideoCreatingLockReason, classifyShotVideoFailure, hasReachedShotVideoRetryLimit, videoPollingTimeoutMessage, sanitizeVideoTaskId } from './shotVideoState'
+import { resolveEffectiveVideoTaskId, isActiveShotVideoRemoteStatus, computeShotVideoSubmissionFingerprint, shotVideoRequestChanged, isShotVideoSubmissionLocked, buildShotVideoCreatingLockReason, classifyShotVideoFailure, hasReachedShotVideoRetryLimit, videoPollingTimeoutMessage, sanitizeVideoTaskId } from './shotVideoState'
 import { videoProviderModel, isImageTaskMapping, videoProviderLabel, videoProviderChain, isLocalMockTestMode, hasCloudVideoKey } from './providerHelpers'
 import { promptConsistencyService } from './prompt-consistency/service'
+import { existsSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { getAppPaths } from '../../lib/paths'
 import { mkdir } from 'node:fs/promises'
@@ -21,7 +22,8 @@ import { productionQualityCheckShot } from './quality'
 import type { ShotSpec, CloneQualityMode, CloneProductType, CloneProject, AiProviderName, ShotVariant, ConsistencyMode, CloneBlueprint } from './types'
 import { matchLocalAssetsForShot, qualityCheckShot, ensureProjectAssetBankProduct, segmentKeyByPurpose, upsertAssetToProduct } from './assetMatching'
 import { computePromptHash, computeCloudClipHash, getCachedCloudClipResult, setCachedPromptResult, setCachedCloudClipResult } from './cache'
-import { recoverTaskById as recoverAi666TaskById } from './unifiedVideo'
+import { queryAsyncTask, recoverTaskById as recoverAi666TaskById } from './unifiedVideo'
+import { askOnce, isBadKey, OPEN_TASK_MS, resultLinkDead } from './paidTask'
 import { resolveApifoxHubCredentials } from './apifoxProfile'
 import { storyboardBatchVideoGenerationKey, storyboardBatchVideoGenerationInFlight, scheduleRemoteStoryboardVideoReconcile, inferProjectRenderHintsFromStoryboardFrames, summarizeShotVideoQueue, ensureProjectContinuityPlan, clearInvalidVideoTaskMapping, isCompletedVideoShotStatus, checkLocalTaskStatus, isDownloadReadyShotStatus, downloadCompletedSegmentTask, pollExistingSegmentTask, SHOT_VIDEO_SUBMISSION_LOCK_MS, ensureAi666SegmentVideoTask, ensureShotVideoState, reconcileRemoteStoryboardVideosInternal, isMissingCloneProjectError, hasPendingRemoteStoryboardVideoWork, isBackgroundAutoRunRecoverable, scheduleStartupCloneAutoFlowRecovery, reorderProjectCollections, resetFinalComposeArtifacts, canReuseShotVideo, saveSegmentDone } from './service'
 import { resolveCloneShotClosingFrame, toCloneShotClosingFrameMarker } from './shotClosingFrame'
@@ -1028,6 +1030,29 @@ export const cloneShotVideoMethods = {
     ensureCloneFlowState(project)
     const shot = project.blueprint.shots.find((item) => item.id === input.shotId)
     if (!shot) throw new Error('鍒嗛暅涓嶅瓨鍦?')
+    // 上次交的视频还没拿到：首帧、要求、模型都没变，平台那边也还算数，才接着用它；否则重新出
+    const output = resolveShotVideoOutput(project, shot)
+    const taskId = resolveEffectiveVideoTaskId(output.taskId, shot.generatedTaskId)
+    const knownFailed = /^(failed|failure|error|cancell?ed)$/i.test(String(output.remoteStatus || '').trim())
+    const credentials = await cloneRepo.getCredentials()
+    // 几个镜头合成一条拍的，看带头那个镜头当初交的是什么
+    const lead = (shot.longTake && project.blueprint.shots.find((item) => item.id === shot.longTake!.leaderShotId)) || shot
+    const frame = resolveStoryboardFrameSource(lead)
+    const unchanged = () => !shotVideoRequestChanged({
+      project, shot: lead, output, firstFramePath: frame, model: videoProviderModel(credentials),
+      lastFramePaths: project.blueprint!.shots.map(resolveStoryboardFrameSource).filter(Boolean),
+    }) && !(existsSync(frame) && statSync(frame).mtimeMs > Number(output.submissionStartedAt || 0)) && Date.now() - Number(output.submissionStartedAt || 0) < OPEN_TASK_MS
+    if (taskId && !knownFailed && !String(output.videoPath || output.localPath || shot.generatedClipPath || '').trim() && unchanged()) {
+      const alive = await askOnce(() => queryAsyncTask({ credentials, taskId, baseUrl: output.baseUrl, endpointStyle: output.endpointStyle, model: output.model }))
+        .then(async (found) => !found || (found.status !== 'failed' && !(await resultLinkDead(found.outputUrls[0]))), (error) => {
+          if (isBadKey(error)) throw error
+          return false
+        })
+      if (alive) {
+        console.log('[clone-debug] regenerate-shot-video:reuse-remote-task', { projectId: project.id, shotId: shot.id, taskId })
+        return await this.syncShotVideoTask(input)
+      }
+    }
     const ensured = await ensureShotVideoState(project.id, shot.id, 'force_regenerate')
     const latest = await getReadonlyProjectWithRuntime(ensured || project)
     const latestShot = latest.blueprint?.shots.find((item) => item.id === shot.id) || shot

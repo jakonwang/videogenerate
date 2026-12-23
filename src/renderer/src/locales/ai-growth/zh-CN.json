@@ -1,0 +1,263 @@
+{
+  "loading": "正在算…",
+  "offline": "电脑不在线，打开电脑上的 KLIPMILL 再看",
+  "empty": "还没有店铺数据，先到「销售与库存」同步一次",
+  "goSync": "去同步",
+  "stale": "这些店超过 3 天没同步，数字可能偏少：{shops}",
+  "save": "保存",
+  "cancel": "取消",
+  "all": "看全部 {count} 个",
+  "less": "收起",
+  "product": "商品",
+  "unknown": "还算不出",
+  "goal": {
+    "title": "离目标还差多少",
+    "edit": "改目标",
+    "first": "第一台阶",
+    "second": "第二台阶",
+    "left": "离{step}还差 {left}",
+    "reached": "两个台阶都到了",
+    "vsPrev": "比再往前 30 天",
+    "gmvHint": "卖家后台的成交，后来取消的单也在里面",
+    "kindsHint": "按订单算，已去掉取消和未付款，所以比上面的总成交少",
+    "partial": "只有 {days} 天的数据",
+    "from": "成交从哪来",
+    "kinds": "品类",
+    "units": "30 天件数",
+    "amount": "30 天成交",
+    "share": "占比"
+  },
+  "channel": {
+    "affiliateVideo": "达人视频",
+    "affiliateLive": "达人直播",
+    "sellerLive": "自己直播",
+    "card": "商品卡",
+    "sellerVideo": "自己的视频",
+    "rest": "其他"
+  },
+  "kind": {
+    "earring": "耳环",
+    "necklace": "项链",
+    "bracelet": "手链",
+    "anklet": "脚链",
+    "ring": "戒指",
+    "mix": "直播混卖",
+    "phone": "手机挂绳和配件",
+    "other": "其他",
+    "phone_strap": "手机挂绳",
+    "phone_case": "手机壳"
+  },
+  "pattern": {
+    "star": "星星",
+    "butterfly": "蝴蝶",
+    "flower": "花朵",
+    "clover": "四叶草",
+    "tassel": "流苏",
+    "pearl": "珍珠",
+    "bow": "蝴蝶结",
+    "heart": "心形"
+  },
+  "restock": {
+    "lead": "到货天数",
+    "check": "这是后台库存，不等于实物。下单前先对一下实物",
+    "skipped": "{count} 个直播混卖、多款合一的链接看不出卖的是哪款，没算进来",
+    "counted": "盘点过",
+    "copy": "复制给供应商",
+    "copied": "已复制",
+    "copyFailed": "没复制上，请再点一次",
+    "orderHead": "补货单（{date}），请在 {days} 天内到货：",
+    "orderLine": "{name} × {count} 件"
+  },
+  "cost": {
+    "title": "没填成本的款",
+    "kinds": "{kinds}：卖了货，一款成本都没填，赚没赚还算不出",
+    "units": "30 天件数",
+    "amount": "30 天成交",
+    "fill": "去填",
+    "none": "在卖的款都填了成本"
+  },
+  "candidate": {
+    "title": "本周新款，要不要进",
+    "meta": "每周一换一批",
+    "name": "{pattern}{kind}",
+    "price": "参考售价",
+    "find": "去找货源",
+    "none": "这周还没有合适的，先去挑货源或看竞品",
+    "why": {
+      "gap": "同图案的耳环 30 天卖了 {units} 件{codes}，店里没有能卖的同图案{kind}（按标题里的词判断）",
+      "rival": "竞店分析（{shop}）：{why}",
+      "radar": "{shop} 有条视频爆了，播放是平时的 {times} 倍",
+      "research": "选品方案「{shop}」里的候选款"
+    },
+    "care": {
+      "clover": "别做成大牌那种珠边四叶草，会侵权"
+    },
+    "yes": "要",
+    "no": "不要",
+    "undo": "撤回",
+    "link": "看货源",
+    "cost": "进价",
+    "left": "每件约剩",
+    "leftHint": "按你店里这个品类的实际售价估，扣了进价、头程、平台费和达人佣金，没扣广告费",
+    "sales": "货源销量",
+    "refs": "参考视频",
+    "refsUnit": "{count} 条",
+    "added": "已放进选品方案",
+    "skipped": "以后不推相似的",
+    "go": "去看",
+    "unsure": "标题看不出图案，先看图确认店里有没有",
+    "match": "和爆款相似 {score} 分",
+    "gapUnits": "店里没有这个图案的{kind}，同图案耳环 30 天卖了 {units} 件",
+    "growth": {
+      "item": "这款销量比上次{change}",
+      "pattern": "店里同图案的耳环近 7 天比前 7 天{change}",
+      "up": "多 {value}",
+      "down": "少 {value}"
+    },
+    "search": {
+      "title": "自动搜新货源",
+      "ali": "1688（扣点数）",
+      "feigua": "飞瓜（要先登录）",
+      "perWeek": "每周最多",
+      "times": "{count} 次",
+      "used": "这周搜过 {used} 次",
+      "running": "正在搜",
+      "desktopOnly": "只能在电脑上打开"
+    }
+  },
+  "main": {
+    "title": "主推款",
+    "meta": "每个品类最多 2 款",
+    "pick": "输入或选款号",
+    "add": "标成主推",
+    "remove": "取消主推",
+    "none": "还没有主推款，先选一款",
+    "gate": {
+      "trial": "试",
+      "push": "推",
+      "scale": "放"
+    },
+    "rule": {
+      "trial": "10 条视频里至少 2 条出单，点进来的人至少 2% 买",
+      "push": "30 条视频，广告 ROI 过保本线",
+      "scale": "连续 7 天每天至少 10 单"
+    },
+    "verdict": {
+      "go": "过关",
+      "wait": "进行中",
+      "swap": "该换款",
+      "cost": "缺成本",
+      "done": "三关都过",
+      "nodata": "还没开始"
+    },
+    "facts": "视频 {videos} 条，{sold} 条出过单；广告 ROI {roi}，保本 {line}；近 7 天每天 {orders} 单",
+    "say": {
+      "trial": {
+        "nodata": "投放里还没有这款的视频，先拍 10 条试",
+        "wait": "再拍 {left} 条看结果，现在 {sold} 条出单",
+        "waitAds": "视频够了，等投放的点击数出来再看",
+        "swap": "前 10 条只有 {sold} 条出单、点进来 {rate} 会买，没过第一关，换一款"
+      },
+      "push": {
+        "wait": "第一关过了，再加 {left} 条视频",
+        "waitAds": "视频够了，投一点广告才看得出赚不赚",
+        "cost": "没填成本，算不出保本线，先把成本填上",
+        "swap": "广告 ROI {roi} 低于保本 {line}，别再加视频，换一款"
+      },
+      "scale": {
+        "wait": "前两关过了，近 7 天有 {days} 天到了 10 单",
+        "done": "每天都稳定出单，可以多请达人、多备货"
+      }
+    }
+  },
+  "review": {
+    "next": "下周："
+  },
+  "supply": {
+    "tabs": {
+      "label": "看什么",
+      "ads": "投放策略",
+      "restock": "补货清单",
+      "fresh": "上新清单"
+    },
+    "moved": "补货清单搬到了「商品」页，和要花多少钱、赚不赚放在一起",
+    "open": "去看补货清单",
+    "title": "补货清单",
+    "target": "到货后再够卖几天",
+    "rule": "建议补 = 近 7 天日均 ×（到货天数 + 到货后再够卖几天）− 库存",
+    "export": "导出 Excel",
+    "file": "补货清单",
+    "noCost": "缺进价",
+    "state": {
+      "buy": "要补",
+      "check": "先数实物",
+      "unsure": "看不准",
+      "loss": "亏钱，不建议补"
+    },
+    "stateHint": {
+      "buy": "等不到货就会断、又赚钱的排在前面。只是建议，软件不会下单。",
+      "check": "后台看着够卖，但库存数靠不住。先数一下实物，再决定补不补。",
+      "unsure": "新款或卖得太少，算出来的数不准，先别按它下单。",
+      "loss": "按真实结算，近 30 天扣掉广告费还亏得明显，先别补。"
+    },
+    "total": "填了进价的货款约 {amount}，不含运费。",
+    "totalMissing": "{count} 款缺进价，没算进来。",
+    "flag": {
+      "new": "新款，卖了不到两周",
+      "few": "近 30 天卖得太少",
+      "burst": "近 7 天多半是某一天卖的",
+      "links": "几个链接各报各的库存；如果是同一堆货，只有 {stock} 件，够卖 {days} 天",
+      "gap": "按盘点推算剩 {stock} 件，后台写着 {backend} 件",
+      "never": "卖得多，但从没盘点过",
+      "part": "只缺下面几个规格（整款 7 天卖 {units} 件），停卖的规格就别补",
+      "loss": "近 30 天约亏 {amount}"
+    },
+    "none": "这一类没有",
+    "noAds": "投放数据没读到，赚没赚先不判断",
+    "profitHint": "近 30 天成交 × 真实毛利率 − 广告费；带 ≈ 的是按填的成本估的，多半偏高",
+    "col": {
+      "code": "款号",
+      "title": "商品",
+      "state": "结论",
+      "reason": "说明",
+      "shops": "店铺",
+      "units7": "近 7 天卖出",
+      "units30": "近 30 天卖出",
+      "daily": "日均卖出",
+      "stock": "库存",
+      "daysLeft": "还能卖几天",
+      "suggest": "建议补（件）",
+      "variants": "规格",
+      "unitCost": "单件进价",
+      "money": "大概要多少钱",
+      "profit30": "近 30 天大概赚",
+      "currency": "币种",
+      "real": "实物数（自己填）",
+      "kind": "品类",
+      "price": "实际售价",
+      "left": "每件约剩",
+      "link": "货源链接",
+      "amount30": "近 30 天成交"
+    },
+    "fresh": {
+      "title": "值得上的新款",
+      "file": "上新清单",
+      "library": "资料已经建好，还没上架",
+      "like": "和卖得好的 {code}（{kind}，30 天 {units} 件）同是{pattern}图案",
+      "kindSells": "店里{kind} 30 天卖了 {units} 件",
+      "video": "同品类视频最高 {views} 播放、出 {orders} 单",
+      "videoSame": "同图案视频最高 {views} 播放、出 {orders} 单",
+      "sales": "货源销量 {sales}",
+      "idea": "只有方向",
+      "none": "还没有靠得住的，先去挑货源",
+      "dropped": "另有 {count} 款没有进价，算不出赚不赚，没列"
+    },
+    "gap": {
+      "title": "卖得好，却没建资料",
+      "none": "商品库里这个品类一个都没有",
+      "noCode": "链接没写款号，分不清是哪款",
+      "noRecord": "有款号，商品库里没建资料",
+      "links": "{count} 个链接"
+    }
+  }
+}

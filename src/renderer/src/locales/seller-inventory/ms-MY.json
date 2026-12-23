@@ -22,6 +22,7 @@
     "shopDaily": "Membaca metrik harian kedai {detail}",
     "health": "Menyemak kesihatan kedai",
     "finance": "Membaca penyelesaian {detail}",
+    "settlementGap": "Melengkapkan penyelesaian bagi {date}",
     "productImages": "Membaca imej produk {detail}"
   },
   "noShop": "Belum ada kedai. Klik \"Tambah kedai\" dan tampal cookie log masuk yang dieksport daripada Seller Center.",

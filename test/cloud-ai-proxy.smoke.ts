@@ -87,6 +87,7 @@ const upstream = http.createServer((req, res) => {
       const status = taskStatus.get(id) ?? 'failed'
       return json(200, { code: 0, data: { id, status, results: status === 'succeeded' ? [{ url: 'https://cdn.example.com/g.mp4' }] : [], failure_reason: status === 'failed' ? 'nsfw' : '' } })
     }
+    if (p === '/ve/api/log/token') return json(200, { success: true, data: [] })
     if (p === '/grs/client/grsai/getCredits') return json(200, { code: 0, data: { credits: 999999 } })
     // TikHub
     if (req.method === 'GET' && p === '/api/v1/tiktok/app/v3/fetch_one_video_by_share_url') return json(200, { code: 200, data: { aweme_id: '123' } })
@@ -266,7 +267,14 @@ async function main() {
   assert.equal(res.status, 403)
   assert.match((await res.json()).error.message, /暂不支持/)
   assert.equal((await post('grsai', '/client/grsai/getCredits', {})).status, 403)
+  assert.equal((await proxy('ai666', '/api/log/token')).status, 403, '平台用量记录里有所有客户的，客户看不到')
+  assert.equal((await proxy('ai666', '/api/usage/token/')).status, 403)
+  for (const path of ['/api/%6cog/token', '/api/%75ser/self', '/api/%256cog/token', '/v1/videos/%zz']) assert.equal((await proxy('ai666', path)).status, 403, path)
   assert.equal(seen.length, before, '被拒的请求不会到平台')
+  app.db.prepare("UPDATE users SET role = 'super_admin' WHERE account = ?").run('alice@example.com')
+  assert.equal((await proxy('ai666', '/api/log/token')).status, 200, '店主自己可以对账')
+  assert.equal((await proxy('ai666', '/api/log/self')).status, 403)
+  app.db.prepare("UPDATE users SET role = 'user' WHERE account = ?").run('alice@example.com')
   assert.equal(await balance(), 86)
   console.log('  ✓ 未识别的提交接口与查后台余额的接口被拒')
 
@@ -389,6 +397,10 @@ async function main() {
   assert.deepEqual(extractModelCandidates('/v1/videos', 'application/json', Buffer.from('{"model":"cheap","model_name":"kling-v2-master"}')), ['cheap', 'kling-v2-master'])
   const multipart = Buffer.from('--b\r\nContent-Disposition: form-data; name=model\r\n\r\ngpt-image-1\r\n--b--\r\n', 'latin1')
   assert.deepEqual(extractModelCandidates('/v1/chat/completions', 'multipart/form-data; boundary=b', multipart), ['gpt-image-1'])
+  for (const path of ['/api/%6cog/token', '/api/%6Cog/token', '/api/l%6fg/token', '/api/%75ser/self', '/%61pi/log/token', '/api/%256cog/token', '/v1/videos/%', '/v1/videos/%zz', '/v1/videos/%ff', '/v1/videos/task%31', '/api/%2e/log/token', '/api//user/self', '/api/user', '/api/token/']) assert.equal(c('GET', path).kind, 'blocked', path)
+  assert.equal(c('GET', '/api/log/token').kind, 'owner')
+  for (const id of ['task:1/2', 'a b', '任务', 'a+b=c', 'x@y,z', 'task_Ab-9.~']) assert.equal(c('GET', `/v1/videos/${encodeURIComponent(id)}`).kind, 'free', id)
+  assert.deepEqual(c('POST', `/v1beta/models/${encodeURIComponent('gemini-2.5-flash:free')}:generateContent`, 'gemini-2.5-flash:free'), { kind: 'free', metered: 'chat' })
   assert.deepEqual(c('DELETE', '/v1/videos/abc'), { kind: 'unknown' })
   assert.deepEqual(c('GET', '/api/v1/tiktok/app/v3/fetch_one_video_by_share_url', '', 'tikhub'), { kind: 'free', metered: 'tikhub' })
   assert.deepEqual(c('GET', '/api/v1/xiaohongshu/app_v2/get_video_note_detail', '', 'tikhub'), { kind: 'free', metered: 'tikhub' })

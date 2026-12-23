@@ -82,6 +82,7 @@ import {
   type FeishuRecord,
   type FeishuTable,
 } from './feishu'
+import { pageAsk } from '../../lib/pageAsk'
 import { downloadImage, excelImage, runPool, saveThumbnail } from './images'
 
 /** 从货源读出来的一行 */
@@ -844,7 +845,7 @@ class SourcingPickService {
         const knownKeys = new Set(items.map((item) => item.rowKey))
         let read: { label: string; rows: RawRow[]; gaps?: SourcingReadGaps }
         try {
-          read = await this.readSourceRows(run.source, meter, {
+          read = await pageAsk(`sourcing:${runId}`, () => this.readSourceRows(run.source, meter, {
             stopped,
             onProgress: ({ rows, entry, entries }) => {
               const fresh = refill ? rows.filter((row) => !knownKeys.has(row.rowKey)).length : rows.length
@@ -852,7 +853,7 @@ class SourcingPickService {
               const cost = meter.value.fen ? ` · 数据费 ¥${(meter.value.fen / 100).toFixed(2)}` : ''
               run.stageText = refill ? `${stageBase} · ${where}已读 ${rows.length} 款，新货 ${fresh} 款${cost}` : `${stageBase} · ${where}已读 ${rows.length} 款${cost}`
             },
-          })
+          }), { user: false, stop: stopped })
         } finally {
           run.dataCost = addDataCost(run.dataCost || emptyDataCost(), meter.value)
         }

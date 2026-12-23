@@ -4,6 +4,7 @@ import { basename, extname, isAbsolute, join, relative, resolve } from 'node:pat
 import { getAppPaths } from '../../lib/paths'
 import { readJsonFile, writeJsonFile } from '../../lib/storeJson'
 import { normalizeProductCode } from '../../../shared/productCode'
+import { markProductCover, productCoverPath } from '../../../shared/productCover'
 import { templatesRepo } from '../templates/repo'
 import type { MediaAsset, Product, ProductImageAsset, ProductType, SegmentKey } from './types'
 
@@ -146,12 +147,7 @@ function migrateLegacyAssetsToImages(product: Product): ProductImageAsset[] {
 }
 
 function resolveCoverImagePath(product: Product, images: ProductImageAsset[]) {
-  const explicit = String((product as any).coverImagePath || '').trim()
-  if (explicit) return explicit
-  const cover = images.find((item) => item.isCover && String(item.filePath || '').trim())
-  if (cover) return String(cover.filePath || '').trim()
-  const first = String(images[0]?.filePath || '').trim()
-  return first || undefined
+  return productCoverPath({ coverImagePath: product.coverImagePath, images }) || undefined
 }
 
 function resolveLivePhotoReferenceImagePath(product: Product, images: ProductImageAsset[]) {
@@ -168,20 +164,16 @@ function resolveNextCoverImagePath(
   prev: Product,
   payload: Partial<Product>,
   images: ProductImageAsset[],
+  pathMap: Map<string, string>,
 ) {
-  if (Object.prototype.hasOwnProperty.call(payload, 'images')) {
-    const explicit = String((payload as any).coverImagePath || '').trim()
-    if (explicit) return explicit
-    const cover = images.find((item) => item.isCover && String(item.filePath || '').trim())
-    if (cover) return String(cover.filePath || '').trim()
-    const first = String(images[0]?.filePath || '').trim()
-    return first || undefined
+  // 图片刚复制进商品库，换了路径：先换成新路径再看在不在列表里
+  const coverOf = (path: unknown) => {
+    const saved = String(path || '').trim()
+    return productCoverPath({ coverImagePath: pathMap.get(saved) || saved, images }) || undefined
   }
-  if (Object.prototype.hasOwnProperty.call(payload, 'coverImagePath')) {
-    const explicit = String((payload as any).coverImagePath || '').trim()
-    return explicit || undefined
-  }
-  return prev.coverImagePath
+  if (Object.prototype.hasOwnProperty.call(payload, 'images')) return coverOf(payload.coverImagePath)
+  if (Object.prototype.hasOwnProperty.call(payload, 'coverImagePath')) return payload.coverImagePath ? coverOf(payload.coverImagePath) : undefined
+  return coverOf(prev.coverImagePath)
 }
 
 export const productsRepo = {
@@ -299,6 +291,7 @@ export const productsRepo = {
           : undefined
       ;(p as any).images = migrateLegacyAssetsToImages(p as Product)
       ;(p as any).coverImagePath = resolveCoverImagePath(p as Product, (p as any).images)
+      ;(p as any).images = markProductCover((p as any).images, (p as any).coverImagePath)
       ;(p as any).livePhotoReferenceImagePath = resolveLivePhotoReferenceImagePath(p as Product, (p as any).images)
       ;(p as any).remark = typeof (p as any).remark === 'string' ? (p as any).remark : ''
     }
@@ -319,7 +312,7 @@ export const productsRepo = {
         const nextImages = preparedImages.images
         const nextCoverImagePath = await materializeReferencedPath(
           prev.id,
-          resolveNextCoverImagePath(prev, payload, nextImages),
+          resolveNextCoverImagePath(prev, payload, nextImages, preparedImages.pathMap),
           'cover',
           preparedImages.pathMap,
         )
@@ -335,10 +328,11 @@ export const productsRepo = {
           ...prev,
           ...payload,
           assets: payload.assets ?? prev.assets,
-          images: nextImages,
+          images: markProductCover(nextImages, nextCoverImagePath),
           coverImagePath: nextCoverImagePath,
           livePhotoReferenceImagePath: nextLivePhotoReferenceImagePath,
           realPhotoPaths: hasOwn('realPhotoPaths') ? await materializeRealPhotos(prev.id, payload.realPhotoPaths) : prev.realPhotoPaths,
+          realSizeUpdatedAt: hasOwn('realSizeUpdatedAt') ? payload.realSizeUpdatedAt : hasOwn('realSizeMm') && payload.realSizeMm !== prev.realSizeMm ? ts : prev.realSizeUpdatedAt,
           remark: hasOwn('remark') ? payload.remark : prev.remark,
           code: hasOwn('code') && payload.code !== undefined ? normalizeProductCode(payload.code) || undefined : prev.code,
           hotType: hasOwn('hotType') && payload.hotType !== undefined ? String(payload.hotType).trim().slice(0, 12) || undefined : prev.hotType,
@@ -414,7 +408,7 @@ export const productsRepo = {
       name: payload.name,
       type: payload.type,
       assets: payload.assets ?? (emptyAssets() as any),
-      images: createdImages,
+      images: markProductCover(createdImages, createdCoverImagePath),
       coverImagePath: createdCoverImagePath,
       livePhotoReferenceImagePath: createdLivePhotoReferenceImagePath,
       ...(payload.realPhotoPaths?.length ? { realPhotoPaths: await materializeRealPhotos(createdId, payload.realPhotoPaths) } : {}),
@@ -454,7 +448,8 @@ export const productsRepo = {
       const preparedImages = await materializeProductImages(product.id, rawImages)
       const nextCoverImagePath = await materializeReferencedPath(
         product.id,
-        resolveCoverImagePath(product, preparedImages.images),
+        // 这里只搬图片；封面对不上的读取时会按标记认，不在启动时改库
+        product.coverImagePath || resolveCoverImagePath(product, preparedImages.images),
         'cover',
         preparedImages.pathMap,
       )

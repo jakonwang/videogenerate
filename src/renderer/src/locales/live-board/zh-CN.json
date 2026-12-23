@@ -1,0 +1,78 @@
+{
+  "tab": "直播",
+  "title": "直播看板",
+  "range": "{from} 到 {to}",
+  "days": "近 {count} 天",
+  "refresh": "刷新",
+  "empty": "还没有直播订单，先到「达人」同步一次",
+  "goSync": "去同步",
+  "unclear": "还分不清",
+  "unknown": "还算不出",
+  "none": "这段时间没有直播订单",
+  "versus": "比前 {days} 天 {change}",
+  "units": "{count} 件",
+  "ownCancel": "自己直播的取消率还分不清",
+  "gmvHint": "下单金额，后来取消的也在里面",
+  "alerts": "要留意",
+  "all": "看全部 {count} 个",
+  "less": "收起",
+  "styles": "今天直播该推哪几款",
+  "stylesNote": "按达人直播卖的算；自己直播卖了哪些款还分不清",
+  "marginHint": "每卖 100 块，扣掉进价、平台费、佣金和取消后剩多少，没扣广告费",
+  "rooms": "哪个号卖得多",
+  "card": {
+    "creator": "达人直播成交",
+    "own": "自己直播成交",
+    "cancel": "达人直播取消率",
+    "ads": "直播广告花费"
+  },
+  "kind": {
+    "cancel": "取消变多",
+    "silent": "停播"
+  },
+  "alert": {
+    "silent": "{creator}（{shop}）{days} 天没播了，之前一周能卖约 {money}",
+    "cancel": "{shop}「{style}」{source}近 7 天 {orders} 单取消了 {cancelled} 单（{rate}），之前是 {before}",
+    "cancelNew": "{shop}「{style}」{source}近 7 天 {orders} 单取消了 {cancelled} 单（{rate}）"
+  },
+  "source": {
+    "creator": "达人直播",
+    "mixed": "自己直播或商品卡"
+  },
+  "who": {
+    "creator": "达人",
+    "own": "自己"
+  },
+  "advice": {
+    "push": "主推",
+    "unknownProfit": "没填进价",
+    "noStock": "库存不够",
+    "cancelHigh": "取消太多",
+    "noProfit": "不赚钱",
+    "watch": "单量少，先看着",
+    "few": "卖得少"
+  },
+  "col": {
+    "style": "款式",
+    "advice": "建议",
+    "gmv": "成交",
+    "units": "件数",
+    "cancel": "取消率",
+    "stock": "库存",
+    "margin": "能剩多少",
+    "room": "直播号",
+    "shop": "店铺",
+    "orders": "单数",
+    "top": "卖得最多的款",
+    "spend": "广告花费",
+    "last": "最近一场"
+  },
+  "clue": {
+    "creator": "取消集中在 {name}：{rate}，其他直播 {rest}",
+    "shop": "取消集中在 {name}：{rate}，其他店 {rest}",
+    "variant": "取消集中在规格「{name}」：{rate}，其他规格 {rest}",
+    "day": "取消集中在 {name}：{rate}，其他日子 {rest}",
+    "bulk": "一次买 {name} 件以上的取消 {rate}，其他 {rest}",
+    "none": "看不出集中在哪，去订单后台看取消原因"
+  }
+}

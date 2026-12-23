@@ -494,9 +494,9 @@ const bitCount = (value: number) => {
  * 两千款要比上百万次，逐字符比会把软件卡住两三秒。
  */
 type PackedHash = { high: number; low: number } | null
-const packHash = (hash?: string): PackedHash =>
+export const packHash = (hash?: string): PackedHash =>
   hash && /^[0-9a-f]{16}$/i.test(hash) ? { high: parseInt(hash.slice(0, 8), 16) | 0, low: parseInt(hash.slice(8), 16) | 0 } : null
-const packedDistance = (a: { high: number; low: number }, b: { high: number; low: number }) => bitCount(a.high ^ b.high) + bitCount(a.low ^ b.low)
+export const packedDistance = (a: { high: number; low: number }, b: { high: number; low: number }) => bitCount(a.high ^ b.high) + bitCount(a.low ^ b.low)
 
 /** 两张图差几位以内算同一张图（不同厂家/不同价格挂的同款） */
 export const SAME_IMAGE_DISTANCE = 5

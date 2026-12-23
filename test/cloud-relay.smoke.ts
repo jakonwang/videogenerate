@@ -50,6 +50,9 @@ async function main() {
     for (const method of ['listAccountSummaries', 'listJobs', 'createJobs', 'approveImages', 'redoImage', 'getStillCandidates', 'pickStill', 'regenerateStills']) assert.equal(relayAllows('museCreative', method), true, method)
 
     // 商品管理: windows / file dialogs never open on the computer from the web; files go through the cloud instead.
+    // 店长：读和收紧的能转，复刻（花钱）和没登记的不能
+    for (const method of ['aiManagerCancelPost', 'aiManagerGrowth', 'aiManagerGrowthSave', 'aiManagerSpend']) assert.equal(relayAllows('contentHub', method), true, method)
+    for (const [ns, method] of [['viralShoot', 'create'], ['viralShoot', 'start'], ['contentHub', 'aiManagerClaudeDo'], ['ownAi', 'setClaude']]) assert.equal(relayAllows(ns!, method!), false, `${ns}.${method}`)
     for (const [ns, method] of [['storeProducts', 'openEditor'], ['storeEdits', 'exportSheet'], ['storeEdits', 'importSheet'], ['brandTemplates', 'export'], ['productCodes', 'importPreview'], ['productCodes', 'export'], ['productWatermark', 'apply'], ['products', 'remove']]) assert.equal(relayAllows(ns!, method!), false, `${ns}.${method}`)
     for (const [ns, method] of [['storeProducts', 'list'], ['storeEdits', 'exportSheetFile'], ['storeEdits', 'changeSkus'], ['brandTemplates', 'exportFiles'], ['listingDrafts', 'publish'], ['productCodes', 'board'], ['productWatermark', 'listTemplates'], ['products', 'cloudIdOf']]) assert.equal(relayAllows(ns!, method!), true, `${ns}.${method}`)
 
@@ -77,7 +80,9 @@ async function main() {
     worker.registerRelayHandlerForTest('plugin:tiktokCreatorHub:openBackend', async () => ({ url: 'x' }))
     worker.setRelayClientSource(async () => desktop.relay)
     worker.startRelayWorker()
-    await new Promise((resolve) => setTimeout(resolve, 300))
+    // 机器忙时 300 毫秒不一定连得上：最多等 10 秒，还不在线才算错
+    const onlineBy = Date.now() + 10_000
+    while (!(await web.relay.status()).online && Date.now() < onlineBy) await new Promise((resolve) => setTimeout(resolve, 100))
     assert.equal((await web.relay.status()).online, true)
 
     const started = Date.now()

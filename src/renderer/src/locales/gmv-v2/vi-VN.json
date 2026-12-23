@@ -132,7 +132,7 @@
     "target": "Mục tiêu",
     "actual": "Thực tế (7 ngày)",
     "unknown": "chưa đặt biên lợi nhuận",
-    "maxDelivery": "Max delivery"
+    "maxDelivery": "Phân phối tối đa"
   },
   "lesson": {
     "why": "Vì sao",
@@ -154,7 +154,7 @@
         "8 giờ tối: xử lý tư liệu bị chặn, thêm video mới"
       ],
       "sourceType": "experience",
-      "sourceName": "TikTok: Max delivery best practices",
+      "sourceName": "TikTok chính thức: cách dùng Max Delivery hiệu quả",
       "url": "https://ads.tiktok.com/help/article/best-practices-for-max-delivery-optimization"
     },
     "break_even": {
@@ -180,7 +180,7 @@
         "Sau 3 ngày đánh giá bằng dữ liệu 7 ngày"
       ],
       "sourceType": "official",
-      "sourceName": "TikTok: Best practices for LIVE GMV Max",
+      "sourceName": "TikTok chính thức: cách dùng LIVE GMV Max hiệu quả",
       "url": "https://ads.tiktok.com/help/article/best-practices-for-live-gmv-max"
     },
     "underspend_roi": {
@@ -194,7 +194,7 @@
         "Đã ở mức sàn mà vẫn không tiêu được thì vấn đề là tư liệu hoặc ưu đãi"
       ],
       "sourceType": "official",
-      "sourceName": "TikTok: Best practices for LIVE GMV Max",
+      "sourceName": "TikTok chính thức: cách dùng LIVE GMV Max hiệu quả",
       "url": "https://ads.tiktok.com/help/article/best-practices-for-live-gmv-max"
     },
     "scale_budget": {
@@ -207,7 +207,7 @@
         "Ngừng tăng khi ROI xuống dưới mục tiêu"
       ],
       "sourceType": "official",
-      "sourceName": "TikTok: Max delivery best practices",
+      "sourceName": "TikTok chính thức: cách dùng Max Delivery hiệu quả",
       "url": "https://ads.tiktok.com/help/article/best-practices-for-max-delivery-optimization"
     },
     "roi_protection": {
@@ -220,7 +220,7 @@
         "Trong TikTok, rê chuột vào nhãn \"ROI protected\" và chọn View history (lưu 60 ngày)"
       ],
       "sourceType": "official",
-      "sourceName": "TikTok: About ROI protection",
+      "sourceName": "TikTok chính thức: Giới thiệu về bảo vệ ROI",
       "url": "https://ads.tiktok.com/help/article/about-roi-protection-for-gmv-max-campaigns?lang=en"
     },
     "creative_supply": {
@@ -234,7 +234,7 @@
         "Dùng Accelerate testing hoặc Creative Boost khi cần"
       ],
       "sourceType": "official",
-      "sourceName": "TikTok: Improve creative exploration in Product GMV Max",
+      "sourceName": "TikTok chính thức: Tăng khám phá tư liệu cho Product GMV Max",
       "url": "https://ads.tiktok.com/resources/help/article/how-to-improve-creative-exploration-in-product-gmv-max"
     },
     "blockers": {
@@ -248,7 +248,7 @@
         "Thay hoặc khiếu nại video bị từ chối; khôi phục video bị loại nhầm"
       ],
       "sourceType": "official",
-      "sourceName": "TikTok: Metrics in GMV Max reports",
+      "sourceName": "TikTok chính thức: Chỉ số báo cáo GMV Max (trạng thái tư liệu)",
       "url": "https://business-api.tiktok.com/portal/docs/metrics-in-gmv-max-campaign-reports/v1.3"
     },
     "max_delivery": {
@@ -261,7 +261,7 @@
         "ROI dưới hòa vốn: chuyển về ROI mục tiêu"
       ],
       "sourceType": "official",
-      "sourceName": "TikTok: About Max delivery",
+      "sourceName": "TikTok chính thức: Giới thiệu về Max delivery",
       "url": "https://ads.tiktok.com/help/article/about-max-delivery-optimization-for-gmv-max?lang=en"
     },
     "seven_day_rolling": {
@@ -341,6 +341,7 @@
     "product": "Sản phẩm",
     "target": "ROI mục tiêu {value}",
     "marginMissing": "Chưa nhập biên lợi nhuận nên chưa đánh giá lãi lỗ. Nhập trong Học viện.",
+    "marginEstimate": "Hòa vốn được ước tính theo chi phí đã nhập; sẽ đổi sang số thật khi đủ đơn quyết toán.",
     "marginStore": "Ước tính theo biên lợi nhuận mặc định của cửa hàng.",
     "kv": {
       "gmv": "Doanh thu 7 ngày",

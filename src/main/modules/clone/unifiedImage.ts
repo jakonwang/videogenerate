@@ -7,6 +7,8 @@ import { getCapabilityPlatformLabel } from '../../../shared/platformSettings'
 import { resolveApifoxHubCredentials, resolveApifoxHubProfile } from './apifoxProfile'
 import { toPublicUrlViaQiniu } from './qiniu'
 import type { ModelCredentials, UnifiedCapability } from './types'
+import { noteImageSpend } from './spendLog'
+import { askOnce, markPaid, refusedByPlatform, submitFailure, submitPaid, submitWithoutId } from './paidTask'
 import { withUsageCharge } from './usageMeter'
 
 function providerLabel(credentials: ModelCredentials) {
@@ -73,8 +75,6 @@ async function fetchWithRetry(input: {
   retries?: number
   timeoutMs?: number
   baseDelayMs?: number
-  /** 超时也重试；出图慢时重试只会从头再等，可关掉 */
-  retryOnTimeout?: boolean
 }) {
   const retries = Math.max(0, Number(input.retries ?? 2))
   const baseDelayMs = Math.max(300, Number(input.baseDelayMs ?? 1200))
@@ -84,7 +84,6 @@ async function fetchWithRetry(input: {
       return await fetchWithTimeout(input.url, input.init, input.timeoutMs)
     } catch (error) {
       lastError = error
-      if (input.retryOnTimeout === false && /^request timeout after/.test(String((error as any)?.message ?? ''))) break
       if (attempt >= retries || !isRetryableFetchError(error)) break
       console.warn('[clone-debug] unified-image-fetch-retry', {
         label: input.label,
@@ -225,9 +224,9 @@ async function generateImageUnmetered(input: {
   uploadFileNames?: string[]
   /** 图片编辑的出图尺寸，默认 1024x1536 */
   size?: string
-  /** 图片编辑单次请求最长等多久；设了就不再因超时重试，默认 120 秒、超时重试 2 次 */
+  /** 图片编辑单次请求最长等多久，默认 120 秒；超时可能已经扣点，不重发 */
   editTimeoutMs?: number
-}) {
+}, accepted: (taskId?: string) => void = () => {}) {
   const cfg = resolveApifoxHubCredentials(input.credentials, 'image')!
   const root = baseUrl(input.credentials)
   const key = apiKey(input.credentials)
@@ -250,7 +249,7 @@ async function generateImageUnmetered(input: {
 
   if (cfg.imageProvider === 'midjourney') {
     const url = `${root}/mj/submit/imagine`
-    const res = await fetch(url, {
+    const { res, text } = await submitPaid(() => fetch(url, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${key}`,
@@ -263,22 +262,22 @@ async function generateImageUnmetered(input: {
         negative_prompt: String(input.negativePrompt || '').trim() || undefined,
         base64Array: [],
       }),
-    })
-    const text = await res.text()
+    }))
     let json: any = null
     try {
       json = text ? JSON.parse(text) : null
     } catch {
       json = { raw: text }
     }
-    if (!res.ok) throw new Error(`${HUB_LABEL} 图片请求失败 HTTP ${res.status}: ${text.slice(0, 500)}`)
+    if (!res.ok) throw submitFailure(`${HUB_LABEL} 图片请求失败 HTTP ${res.status}: ${text.slice(0, 500)}`, res.status, text)
     const taskId = String(json?.result ?? json?.id ?? json?.task_id ?? '').trim()
-    if (!taskId) throw new Error(`Midjourney 任务创建成功但缺少 task id: ${text.slice(0, 400)}`)
+    if (!taskId) throw submitWithoutId(`Midjourney 任务创建成功但缺少 task id: ${text.slice(0, 400)}`, json)
+    accepted(taskId)
     const started = Date.now()
     const pollMs = cfg.defaultPollIntervalMs || 2000
     const timeoutMs = cfg.defaultTimeoutMs || 600000
     while (Date.now() - started < timeoutMs) {
-      const taskJson = await fetchTaskJson(`${root}/mj/task/${encodeURIComponent(taskId)}/fetch`, key)
+      const taskJson = await askOnce(() => fetchTaskJson(`${root}/mj/task/${encodeURIComponent(taskId)}/fetch`, key))
       const status = String(taskJson?.status ?? taskJson?.data?.status ?? '').toUpperCase()
       const outUrl = String(taskJson?.imageUrl ?? taskJson?.data?.imageUrl ?? '').trim() || pickAtlasOutputUrl(taskJson)
       if (status === 'SUCCESS' && outUrl) {
@@ -293,7 +292,7 @@ async function generateImageUnmetered(input: {
         }
       }
       if (status === 'FAILURE') {
-        throw new Error(String(taskJson?.failReason ?? taskJson?.data?.failReason ?? 'Midjourney 图片生成失败'))
+        throw refusedByPlatform(String(taskJson?.failReason ?? taskJson?.data?.failReason ?? 'Midjourney 图片生成失败'))
       }
       await new Promise((resolve) => setTimeout(resolve, pollMs))
     }
@@ -319,37 +318,31 @@ async function generateImageUnmetered(input: {
       uploadFileNames: input.uploadFileNames,
       size: input.size,
     })
-    const res = await fetchWithRetry({
-      url,
-      label: 'hub-image-edit',
-      timeoutMs: input.editTimeoutMs ?? 120_000,
-      retryOnTimeout: input.editTimeoutMs === undefined,
-      retries: 2,
-      init: {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${key}`,
-          'x-api-key': key,
-          Accept: 'application/json',
-        },
-        body: form,
+    const { res, text } = await submitPaid(() => fetchWithTimeout(url, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${key}`,
+        'x-api-key': key,
+        Accept: 'application/json',
       },
-    })
-    const text = await res.text()
+      body: form,
+    }, input.editTimeoutMs ?? 120_000), 2)
     let json: any = null
     try {
       json = text ? JSON.parse(text) : null
     } catch {
       json = { raw: text }
     }
-    if (!res.ok) throw new Error(`${HUB_LABEL} 图片请求失败 HTTP ${res.status}: ${text.slice(0, 500)}`)
+    if (!res.ok) throw submitFailure(`${HUB_LABEL} 图片请求失败 HTTP ${res.status}: ${text.slice(0, 500)}`, res.status, text)
     const outUrl = pickAtlasOutputUrl(json) || json?.data?.[0]?.url || json?.imageUrl
     const outBase64 = pickBase64Output(json)
     const taskId = String(json?.data?.id ?? json?.id ?? json?.task_id ?? json?.taskId ?? '').trim()
     if (!outUrl && taskId) {
+      accepted(taskId)
       throw new Error(`${HUB_LABEL} 图片任务返回了 taskId 但没有可下载链接: ${text.slice(0, 400)}`)
     }
-    if (!outUrl && !outBase64) throw new Error(`${HUB_LABEL} 图片结果为空: ${text.slice(0, 400)}`)
+    if (!outUrl && !outBase64) throw submitWithoutId(`${HUB_LABEL} 图片结果为空: ${text.slice(0, 400)}`, json)
+    accepted(taskId || undefined)
     return {
       provider: 'apifox_hub',
       model,
@@ -393,7 +386,7 @@ async function generateImageUnmetered(input: {
     }
   }
 
-  const res = await fetch(url, {
+  const { res, text } = await submitPaid(() => fetch(url, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${key}`,
@@ -402,27 +395,27 @@ async function generateImageUnmetered(input: {
       'Content-Type': 'application/json',
     },
     body: JSON.stringify(body),
-  })
-  const text = await res.text()
+  }))
   let json: any = null
   try {
     json = text ? JSON.parse(text) : null
   } catch {
     json = { raw: text }
   }
-  if (!res.ok) throw new Error(`${HUB_LABEL} 图片请求失败 HTTP ${res.status}: ${text.slice(0, 500)}`)
+  if (!res.ok) throw submitFailure(`${HUB_LABEL} 图片请求失败 HTTP ${res.status}: ${text.slice(0, 500)}`, res.status, text)
 
   let outUrl = pickAtlasOutputUrl(json) || json?.data?.[0]?.url || json?.imageUrl
   let outBase64 = pickBase64Output(json)
   const taskId = String(json?.data?.id ?? json?.id ?? json?.task_id ?? json?.taskId ?? '').trim()
 
   if (!outUrl && !outBase64 && cfg.imageEndpointStyle === 'official_rest') {
-    if (!taskId) throw new Error(`${HUB_LABEL} 图片任务缺少 task id: ${text.slice(0, 400)}`)
+    if (!taskId) throw submitWithoutId(`${HUB_LABEL} 图片任务缺少 task id: ${text.slice(0, 400)}`, json)
+    accepted(taskId)
     const started = Date.now()
     const pollMs = cfg.defaultPollIntervalMs || 2000
     const timeoutMs = cfg.defaultTimeoutMs || 600000
     while (Date.now() - started < timeoutMs) {
-      const taskJson = await fetchTaskJson(`${officialRestBaseUrl(root)}/model/prediction/${encodeURIComponent(taskId)}`, key)
+      const taskJson = await askOnce(() => fetchTaskJson(`${officialRestBaseUrl(root)}/model/prediction/${encodeURIComponent(taskId)}`, key))
       outUrl =
         String(taskJson?.data?.outputs?.[0] ?? taskJson?.data?.output ?? taskJson?.output ?? taskJson?.imageUrl ?? '').trim() ||
         pickAtlasOutputUrl(taskJson)
@@ -433,13 +426,14 @@ async function generateImageUnmetered(input: {
         break
       }
       if (status === 'failed') {
-        throw new Error(String(taskJson?.data?.error ?? taskJson?.error ?? taskJson?.message ?? `${HUB_LABEL} 图片生成失败`))
+        throw refusedByPlatform(String(taskJson?.data?.error ?? taskJson?.error ?? taskJson?.message ?? `${HUB_LABEL} 图片生成失败`))
       }
       await new Promise((resolve) => setTimeout(resolve, pollMs))
     }
   }
 
-  if (!outUrl && !outBase64) throw new Error(`${HUB_LABEL} 图片结果为空: ${text.slice(0, 400)}`)
+  if (!outUrl && !outBase64) throw submitWithoutId(`${HUB_LABEL} 图片结果为空: ${text.slice(0, 400)}`, json)
+  accepted(taskId || undefined)
   return {
     provider: 'apifox_hub',
     model,
@@ -457,5 +451,11 @@ async function generateImageUnmetered(input: {
 export async function generateImage(input: Parameters<typeof generateImageUnmetered>[0]) {
   const cfg = resolveApifoxHubCredentials(input.credentials, 'image')
   const model = String((input.capability === 'image_edit' ? cfg?.imageEditModel || cfg?.imageModel : cfg?.imageModel) || '').trim()
-  return await withUsageCharge({ capability: 'image', platform: resolveApifoxHubProfile(input.credentials, 'image'), model }, () => generateImageUnmetered(input))
+  const platform = resolveApifoxHubProfile(input.credentials, 'image')
+  const made = await withUsageCharge({ capability: 'image', platform, model }, async () => {
+    let paid: { taskId?: string } | undefined
+    return await generateImageUnmetered(input, (taskId) => { paid = { taskId } }).catch((error) => { throw paid ? markPaid(error, paid.taskId) : error })
+  })
+  noteImageSpend(made.model, input.filePrefix, platform, made.taskId)
+  return made
 }

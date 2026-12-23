@@ -1,3 +1,4 @@
+import { chatPlatformOf, noteChatSpend } from './chatModels'
 import { tryOwnChat, type OwnChatInput } from './ownAiRoute'
 
 type ChatPart = { type?: string; text?: string; image_url?: { url?: string } }
@@ -47,5 +48,18 @@ export async function fetchChat(url: string, init: { headers: Record<string, str
       headers: { 'Content-Type': 'application/json' },
     })
   }
-  return await fetch(url, { method: 'POST', headers: init.headers, body: init.body, ...(init.timeoutMs ? { signal: AbortSignal.timeout(init.timeoutMs) } : {}) })
+  const res = await fetch(url, { method: 'POST', headers: init.headers, body: init.body, ...(init.timeoutMs ? { signal: AbortSignal.timeout(init.timeoutMs) } : {}) })
+  if (res.ok) noteReply(res, init.body, input, chatPlatformOf(url))
+  return res
+}
+
+/** 记账用一份副本读，原来的返回照常给调用的地方 */
+function noteReply(res: Response, body: string, input: OwnChatInput | null, platform: string) {
+  try {
+    const model = String(JSON.parse(body).model || '')
+    const images = input ? input.images.length : body.split('"image_url":{').length - 1
+    void res.clone().text().then((raw) => noteChatSpend(model, input?.system || 'chat', raw, images, platform)).catch(() => undefined)
+  } catch {
+    // 记不上不影响干活
+  }
 }

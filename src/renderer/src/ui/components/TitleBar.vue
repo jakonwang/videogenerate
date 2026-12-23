@@ -126,17 +126,21 @@ async function close() {
 
 .vg-titlebar__actions {
   display: flex;
-  min-width: 0;
+  /* 不会缩到比按钮还窄，按钮就不会压到窗口按钮上 */
+  min-width: min-content;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
   padding-right: 10px;
   -webkit-app-region: no-drag;
 }
 .vg-titlebar__status { margin-right: 6px; }
 .vg-titlebar__icon { width: 15px; height: 15px; }
 
+.vg-titlebar__actions > .vg-btn { flex-shrink: 0; }
+
 .vg-titlebar__window {
   display: flex;
+  flex-shrink: 0;
   align-self: stretch;
   border-left: 1px solid var(--theme-divider);
   -webkit-app-region: no-drag;

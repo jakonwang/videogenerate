@@ -192,9 +192,9 @@ export default defineComponent({
                     <dt>{{ t("gmvMaxCampaignWorkspace.breakEvenRoi") }}</dt>
                     <dd>
                       {{
-                        formatRoi(
-                          campaignWorkspace.profitGuard.breakEvenRoi,
-                        )
+                        campaignWorkspace.settlementBreakEven
+                          ? formatRoi(campaignWorkspace.settlementBreakEven)
+                          : `${Number(campaignWorkspace.profitGuard.breakEvenRoi) > 0 ? "≈" : ""}${formatRoi(campaignWorkspace.profitGuard.breakEvenRoi)}`
                       }}
                     </dd>
                   </div>
@@ -1077,7 +1077,29 @@ export default defineComponent({
             <div class="gmv-two-col">
               <label
                 ><span>{{ t("gmvMaxSku.name") }}</span
-                ><input v-model="variant.name"
+                ><select
+                  v-if="productSpecs.length"
+                  :value="variant.skuId || ''"
+                  data-testid="gmv-product-sku-select"
+                  @change="pickVariantSpec(variant, inputText($event))"
+                >
+                  <option v-if="!variant.skuId" value="" disabled>
+                    {{ variant.name ? t("gmvMaxSku.unlinked", { name: variant.name }) : t("gmvMaxSku.choose") }}
+                  </option>
+                  <option
+                    v-else-if="!productSpecs.some((item) => item.skuId === variant.skuId)"
+                    :value="variant.skuId"
+                  >
+                    {{ variant.name }}
+                  </option>
+                  <option
+                    v-for="spec in variantSpecs(variant)"
+                    :key="spec.skuId"
+                    :value="spec.skuId"
+                  >
+                    {{ spec.name || spec.sellerSku || spec.skuId }}
+                  </option></select
+                ><input v-else v-model="variant.name"
               /></label>
               <label
                 ><span

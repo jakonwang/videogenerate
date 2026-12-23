@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { askConfirm } from '@/lib/askUser'
-import { symbolOfCurrency } from './shops/shopFormat'
+import { symbolOfCurrency, syncStageText } from './shops/shopFormat'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import {
   AlertTriangle,
   ArrowDownRight,
@@ -55,7 +55,8 @@ const tab = ref<Tab>('overview')
 const days = ref(30)
 const shopKey = ref('')
 const filter = ref<Filter>('all')
-const keyword = ref('')
+/** 从别处跳来看某个款：?q=款号或商品名 */
+const keyword = ref(String(useRoute().query.q || ''))
 const dailyMetric = ref<'units' | 'amount'>('units')
 const { loading, run } = usePageLoader()
 const mappingLoader = usePageLoader()
@@ -224,7 +225,7 @@ function flash(text: string) {
 
 function stageText(job: SiSyncProgress | undefined) {
   if (!job?.stage) return t('sellerInv.syncing')
-  return `${shopName(job.shopKey)} · ${t(`sellerInv.stage.${job.stage}`, { detail: job.detail || '' })}`
+  return `${shopName(job.shopKey)} · ${syncStageText(job, t, locale.value)}`
 }
 
 async function loadDashboard() {

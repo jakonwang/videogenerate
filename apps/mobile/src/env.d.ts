@@ -57,6 +57,11 @@ declare module 'fontkit' {
   export default fontkit
 }
 
+declare module '@desktop-src/locales/ai-manager/zh-CN.json' {
+  const words: Record<string, unknown>
+  export default words
+}
+
 declare module '@desktop-src/lib/pageCache' {
   export function clearPageCache(): void
 }

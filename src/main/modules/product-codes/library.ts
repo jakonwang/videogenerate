@@ -16,8 +16,9 @@ const pending = new Map<string, { file: string; rows: SheetRow[]; inShop: Map<st
 
 /** 商品类型看店铺标题（越南语 / 中文 / 英文），看不出来就是通用 */
 export function typeFromTitle(title: string): ProductType {
-  const text = title.toLowerCase()
+  const text = title.normalize('NFC').toLowerCase()
   if (/bông tai|khuyên tai|耳|earring/.test(text)) return 'earring'
+  if (/lắc chân|vòng chân|脚链|anklet/.test(text)) return 'anklet'
   if (/dây chuyền|vòng cổ|项链|necklace/.test(text)) return 'necklace'
   if (/nhẫn|戒指|\bring\b/.test(text)) return 'ring'
   if (/vòng tay|lắc tay|手链|手镯|bracelet/.test(text)) return 'bracelet'

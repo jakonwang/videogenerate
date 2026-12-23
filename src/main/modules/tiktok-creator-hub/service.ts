@@ -24,10 +24,11 @@ import type {
 import { CREATOR_HUB_CONTACT_STATUSES, CREATOR_HUB_MARKET_CATEGORIES, CREATOR_HUB_SYNC_STAGES } from '../../../shared/creatorHub'
 import { buildCrm, buildOverview, linkVideosToSamples } from '../../../shared/creatorHubAnalytics'
 import { buildPool } from '../../../shared/creatorHubDiscovery'
-import { DISCOVER_MAX_PAGES, discoverBody, parseCategoryTree, discoverLabel, parseDiscoverPage, parseProfile, profileBody, type DiscoverCursor } from './discoverParser'
+import { DISCOVER_MAX_PAGES, discoverBody, parseCategoryTree, discoverLabel, parseDiscoverPage, parseProfile, profileBody } from './discoverParser'
 import { applyContactInput, DEFAULT_TEMPLATES, mergeBioContact } from '../../../shared/creatorHubContacts'
 import { analyticsWindow, creatorListBody, orderListBody, parseCreatorPage, parseOrderPage, parseVideoPage, videoListBody } from './analyticsParser'
 import { clearShopSession, closeBackend, onBackendFound, openBackend, pageApi, replaceCookies, setKnownBackend, withAffiliatePage, withKeptPage, type ShopTarget } from './browser'
+import { readDiscoverPages } from './discoverRun'
 import { parseCookieEditorJson } from './cookies'
 import { costKey, creatorStats, summarize } from '../../../shared/creatorHubFulfillment'
 import { creatorHubRepo, type StoredShop } from './repo'
@@ -267,16 +268,22 @@ export const creatorHubService = {
     creatorHubRepo.saveSyncJob(job)
     const query: Record<string, string> = { shop_region: shop.region }
     if (shop.shopId) query.oec_seller_id = shop.shopId
-    const pause = () => new Promise((resolve) => setTimeout(resolve, PAGE_DELAY_MS))
+    /** 现在用着的网页；两页之间有用户在等就让位，回来接着读下一页（页码、游标都还在） */
+    let live!: Electron.WebContents
+    let advance: () => Promise<Electron.WebContents> = async () => live
+    const pause = async () => {
+      await new Promise((resolve) => setTimeout(resolve, PAGE_DELAY_MS))
+      live = await advance()
+    }
     const begin = (stage: CreatorHubSyncStage) => { update({ stage, pages: 0, rows: 0, total: undefined }); creatorHubRepo.saveSyncJob(job) }
     const step = (rows: number, total?: number) => { update({ pages: job.pages + 1, rows: job.rows + rows, total: total ?? job.total }); creatorHubRepo.saveSyncJob(job) }
     const COMPASS = '/api/v1/oec/affiliate/compass/transaction/detail_list/get'
 
-    const runners: Record<CreatorHubSyncStage, (contents: Electron.WebContents) => Promise<number>> = {
-      samples: async (contents) => {
+    const runners: Record<CreatorHubSyncStage, () => Promise<number>> = {
+      samples: async () => {
         let saved = 0
         for (let page = 1; page <= MAX_PAGES; page += 1) {
-          const json = await pageApi(contents, {
+          const json = await pageApi(live, {
             method: 'POST',
             path: '/api/v1/affiliate/sample/group/list',
             query,
@@ -292,11 +299,11 @@ export const creatorHubService = {
         }
         return saved
       },
-      creators: async (contents) => {
+      creators: async () => {
         const window = analyticsWindow(settings.analyticsWindowDays, shop.region)
         const rows: CreatorHubCreatorPerf[] = []
         for (let page = 1; page <= MAX_PAGES; page += 1) {
-          const json = await pageApi(contents, { method: 'POST', path: COMPASS, query, body: creatorListBody(window, shop.region, page, PAGE_SIZE) })
+          const json = await pageApi(live, { method: 'POST', path: COMPASS, query, body: creatorListBody(window, shop.region, page, PAGE_SIZE) })
           const parsed = parseCreatorPage(json, id, window)
           rows.push(...parsed.rows)
           step(parsed.rows.length, parsed.total)
@@ -306,11 +313,11 @@ export const creatorHubService = {
         creatorHubRepo.replaceCreatorPerf(id, rows)
         return rows.length
       },
-      videos: async (contents) => {
+      videos: async () => {
         const window = analyticsWindow(settings.analyticsWindowDays, shop.region)
         const rows: CreatorHubVideo[] = []
         for (let page = 1; page <= MAX_PAGES; page += 1) {
-          const json = await pageApi(contents, { method: 'POST', path: COMPASS, query, body: videoListBody(window, shop.region, page, PAGE_SIZE) })
+          const json = await pageApi(live, { method: 'POST', path: COMPASS, query, body: videoListBody(window, shop.region, page, PAGE_SIZE) })
           const parsed = parseVideoPage(json, id, window)
           rows.push(...parsed.rows)
           step(parsed.rows.length, parsed.total)
@@ -321,14 +328,14 @@ export const creatorHubService = {
         prefetchCovers(rows.map((row) => row.cover))
         return rows.length
       },
-      orders: async (contents) => {
+      orders: async () => {
         const end = Date.now()
         const window = { start: end - settings.orderWindowDays * 86_400_000, end }
         let cursor: string | undefined
         let saved = 0
         const seen = new Set<string>()
         for (let page = 1; page <= MAX_ORDER_PAGES; page += 1) {
-          const json = await pageApi(contents, { method: 'POST', path: '/api/oec/pay/statement/order/seller/orders/list', query, body: orderListBody(window, cursor) })
+          const json = await pageApi(live, { method: 'POST', path: '/api/oec/pay/statement/order/seller/orders/list', query, body: orderListBody(window, cursor) })
           const parsed = parseOrderPage(json, id)
           const fresh = parsed.rows.filter((row) => !seen.has(row.id))
           fresh.forEach((row) => seen.add(row.id))
@@ -345,11 +352,14 @@ export const creatorHubService = {
     }
 
     try {
-      await withAffiliatePage(target(shop), 'affiliate/sample/sample-request', async (contents) => {
-        for (const stage of stages) {
+      await withAffiliatePage(target(shop), 'affiliate/sample/sample-request', async (first, next) => {
+        live = first
+        advance = next
+        for (const [index, stage] of stages.entries()) {
           begin(stage)
           try {
-            const saved = await runners[stage](contents)
+            if (index) live = await next()
+            const saved = await runners[stage]()
             job.stageRows = { ...job.stageRows, [stage]: saved }
           } catch (error) {
             const message = error instanceof Error ? error.message : String(error)
@@ -358,7 +368,7 @@ export const creatorHubService = {
             job.stageErrors = { ...job.stageErrors, [stage]: message }
           }
           creatorHubRepo.saveSyncJob(job)
-          await pause()
+          await new Promise((resolve) => setTimeout(resolve, PAGE_DELAY_MS))
         }
       })
       const failedStages = Object.keys(job.stageErrors || {}) as CreatorHubSyncStage[]
@@ -538,29 +548,24 @@ export const creatorHubService = {
     try {
       const params: Record<string, string> = { shop_region: shop.region }
       if (shop.shopId) params.oec_seller_id = shop.shopId
-      const result = await withAffiliatePage(target(shop), 'affiliate/creator', async (contents) => {
-        const seen = new Map<string, CreatorHubPoolCreator>()
-        let cursor: DiscoverCursor | undefined = { page: 0 }
-        let fetchedPages = 0
-        let hasMore = false
+      const result = await withAffiliatePage(target(shop), 'affiliate/creator', async (first, next) => {
+        let contents = first
         // 类目要按「一级 + 二级」成对传：先读一次平台类目树
         const tree = query.categoryIds?.length
           ? parseCategoryTree(await pageApi(contents, { method: 'POST', path: '/api/v1/oec/affiliate/creator/marketplace/option', query: params, body: { option_req_params_list: [{ option_type: 2 }] } }).catch(() => null))
           : undefined
-        for (let index = 0; index < pages && cursor; index += 1) {
-          if (index > 0) await new Promise((resolve) => setTimeout(resolve, 1200 + Math.round(Math.random() * 800)))
-          const json = await pageApi(contents, { method: 'POST', path: '/api/v1/oec/affiliate/creator/marketplace/find', query: params, body: discoverBody(query, cursor, tree) })
-          const parsed = parseDiscoverPage(json, shop.id)
-          fetchedPages += 1
-          parsed.rows.forEach((row) => seen.set(row.id, row))
-          hasMore = parsed.hasMore
-          cursor = parsed.rows.length ? parsed.cursor : undefined
-        }
-        const rows = [...seen.values()]
-        const saved = rows.length ? creatorHubRepo.upsertPool(rows, label) : { added: 0, updated: 0 }
-        return { fetched: rows.length, ...saved, pages: fetchedPages, hasMore }
+        return await readDiscoverPages({
+          pages,
+          save: (rows) => creatorHubRepo.upsertPool(rows, label),
+          read: async (cursor, index) => {
+            if (index > 0) await new Promise((resolve) => setTimeout(resolve, 1200 + Math.round(Math.random() * 800)))
+            if (index > 0) contents = await next()
+            return parseDiscoverPage(await pageApi(contents, { method: 'POST', path: '/api/v1/oec/affiliate/creator/marketplace/find', query: params, body: discoverBody(query, cursor, tree) }), shop.id)
+          },
+        })
       })
-      creatorHubRepo.saveShop({ ...requireShop(shop.id), loginState: 'valid', lastVerifiedAt: Date.now(), updatedAt: Date.now() })
+      if (result.stopped?.includes('LOGIN_EXPIRED')) await markLogin(requireShop(shop.id), 'expired')
+      else creatorHubRepo.saveShop({ ...requireShop(shop.id), loginState: 'valid', lastVerifiedAt: Date.now(), updatedAt: Date.now() })
       return result
     } catch (error) {
       if (String((error as Error)?.message).includes('LOGIN_EXPIRED')) await markLogin(requireShop(shop.id), 'expired')
@@ -598,9 +603,11 @@ export const creatorHubService = {
     try {
       const params: Record<string, string> = { shop_region: shop.region }
       if (shop.shopId) params.oec_seller_id = shop.shopId
-      await withAffiliatePage(target(shop), 'affiliate/creator', async (contents) => {
+      await withAffiliatePage(target(shop), 'affiliate/creator', async (first, next) => {
+        let contents = first
         for (const [index, creator] of creators.entries()) {
           if (index > 0) await new Promise((resolve) => setTimeout(resolve, 1500 + Math.round(Math.random() * 1000)))
+          if (index > 0) contents = await next()
           try {
             const parsed = parseProfile(await pageApi(contents, { method: 'POST', path: '/api/v1/oec/affiliate/creator/marketplace/profile', query: params, body: profileBody(creator.creatorId) }))
             const id = `${shop.id}:${creator.creatorId}`

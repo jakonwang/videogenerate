@@ -5,13 +5,15 @@ import { useRouter } from 'vue-router'
 import { AlertTriangle, ArrowRight, Bot, CheckCheck, Loader2, Play, Rocket, Sparkles } from 'lucide-vue-next'
 import { aiManagerDayKey } from '../../../../../shared/aiManager'
 import { useAiProducerStore } from '@/stores/aiProducer'
+import ApproveAllDialog from '../../views/ai-manager/ApproveAllDialog.vue'
 import { adDataNote, formatMoney, useAiManager } from '../../views/ai-manager/useAiManager'
 
 /** 首页「AI 店长」卡片：开关和进度、今日简报、等你批准的事。代替原来的「每日自动驾驶」面板。 */
 const { t } = useI18n()
 const router = useRouter()
 const ai = useAiProducerStore()
-const { state, busy, error, pendingOnly, run, approveAll, save } = useAiManager()
+const manager = useAiManager()
+const { state, busy, error, pendingOnly, approvable, run, approveAll, save } = manager
 
 const settings = computed(() => state.value?.settings)
 const stats = computed(() => state.value?.stats)
@@ -109,12 +111,13 @@ const openManager = (tab?: string) => router.push({ path: '/ai-manager', query: 
         <span v-for="[key, count] in areaCounts" :key="key" class="vg-pill" :class="chipTone[key]">{{ t(`aiManager.chip.${key}`) }} {{ count }}</span>
       </div>
       <div class="aim-card__actions">
-        <button type="button" class="vg-btn vg-btn--sm vg-btn--primary" :disabled="!pendingOnly.length || Boolean(busy)" data-testid="ai-manager-approve-all" @click="approveAll">
-          <Loader2 v-if="busy === 'all'" :size="13" class="vg-spin" /><CheckCheck v-else :size="13" /> {{ t('aiManager.approveAll') }}
+        <button type="button" class="vg-btn vg-btn--sm vg-btn--primary" :disabled="!approvable.length || Boolean(busy)" data-testid="ai-manager-approve-all" @click="approveAll">
+          <Loader2 v-if="busy === 'all'" :size="13" class="vg-spin" /><CheckCheck v-else :size="13" /> {{ t('aiManager.approveAllCount', { count: approvable.length }) }}
         </button>
         <button type="button" class="vg-btn vg-btn--sm" :disabled="!pendingOnly.length" @click="openManager('approvals')">{{ t('aiManager.card.review') }}</button>
       </div>
     </div>
+    <ApproveAllDialog :manager="manager" />
   </section>
 </template>
 

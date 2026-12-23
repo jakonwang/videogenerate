@@ -39,6 +39,12 @@ function firstUrl(value: unknown): string | undefined {
   return undefined
 }
 
+/** 主图的原图地址。thumb_url_list 是 300×300 的缩略图，只够列表显示 */
+function largeUrl(value: unknown): string | undefined {
+  const image = (Array.isArray(value) ? value[0] : value) as Json | undefined
+  return image && typeof image === 'object' ? firstUrl(image.url_list) : undefined
+}
+
 export class SellerApiError extends Error {
   constructor(public readonly code: string, message: string) {
     super(message)
@@ -96,6 +102,7 @@ export function toPlatformSku(shopKey: string, product: Json, sku: Json, now: nu
     skuName: skuName(sku),
     sellerSku: text(sku.seller_sku),
     image: firstUrl(product.image) || firstUrl(product.images),
+    imageLarge: largeUrl(product.image) || largeUrl(product.images),
     price: money(sku.base_price?.sale_price) || undefined,
     stockTotal: stock.total,
     stockAvailable: stock.available,

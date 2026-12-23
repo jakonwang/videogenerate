@@ -1,4 +1,5 @@
 /** 图文缺图时按商品出「手机随拍」图：后台出图 → 量大小 → 对照原图检查 → 不合格重做一次，还不行就不给用户看。规则在 src/shared/photoShots.ts。 */
+import { isMaybePaid } from '../clone/paidTask'
 import { randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { mkdir, rm } from 'node:fs/promises'
@@ -37,7 +38,7 @@ type ChatImage = { mimeType: string; base64: string }
 export type PhotoShotDeps = {
   credentials: () => Promise<any>
   chat: (input: { credentials: any; system?: string; prompt: string; images?: ChatImage[]; timeoutMs?: number }) => Promise<unknown>
-  image: (input: { credentials: any; prompt: string; imagePaths: string[]; aspectRatio: string; outputPath: string; uploadKeyPrefix: string }) => Promise<unknown>
+  image: (input: { credentials: any; prompt: string; imagePaths: string[]; aspectRatio: string; outputPath: string; uploadKeyPrefix: string; resumeKey?: string }) => Promise<unknown>
   size: (input: { credentials: any; imagePath: string; productImagePath: string; category: string; mm?: number; text: string }) => Promise<unknown>
   /** 商品的实拍图（不含 AI 出的）和已知资料 */
   product: (id: string) => Promise<{ name: string; facts: string; images: string[] } | null>
@@ -153,7 +154,8 @@ async function inspect(shot: PhotoShot, look: Look, path: string) {
 }
 
 async function generate(input: Parameters<PhotoShotDeps['image']>[0]) {
-  const hiccup = (error: unknown) => PLATFORM_HICCUP.test(messageOf(error)) && !OUT_OF_POINTS.test(messageOf(error))
+  // 可能已经扣过点了的不自动再买一张
+  const hiccup = (error: unknown) => !isMaybePaid(error) && PLATFORM_HICCUP.test(messageOf(error)) && !OUT_OF_POINTS.test(messageOf(error))
   try {
     await deps.image(input)
   } catch (error) {
@@ -191,6 +193,8 @@ async function shoot(shot: PhotoShot) {
         aspectRatio: PHOTO_SHOT_RATIO,
         outputPath: output,
         uploadKeyPrefix: 'grsai-input/photo-shots',
+        // 重做时要求里会带上次没通过的原因，字不一样了，还是同一张：按这张图和场景认
+        resumeKey: ['photo-shot', shot.id, shot.scene, style.look].join('|'),
       })
       if (look.category === 'earring') await deps.size({ credentials, imagePath: output, productImagePath: look.refs[0]!, category: look.category, mm: look.sizeMm, text: look.subject })
       const verdict = await inspect(shot, look, output)

@@ -31,6 +31,8 @@ export type TitleLayoutStyle = {
   offsetXRatio?: number | null
   /** 第二行起（手动换行后）的字号比例：1 = 和第一行一样大，默认 0.68（小字副标题） */
   secondaryScale?: number
+  /** 折成两行时尽量一样长，末行不少于 2 个词（默认不开：一行塞满再换行） */
+  balanceLines?: boolean
 }
 
 /** 加粗用的同色描边宽度（素材字体只有常规体）：常规 0，粗体约字号的 5%~9% */
@@ -109,6 +111,32 @@ export function wrapTitleText(text: string, fontSize: number, maxWidth: number, 
   return lines.length ? lines : [String(text || '').trim()].filter(Boolean)
 }
 
+/** 越南语一个词常是两个音节，中间也有空格：短句里常见的这些尽量不从中间断开 */
+const KEEP_TOGETHER = new Set(['lấp lánh', 'dịu dàng', 'nhẹ nhàng', 'cuốn hút', 'nổi bật', 'tinh tế', 'cá tính', 'xinh xắn', 'nhỏ xinh', 'lung linh', 'đung đưa', 'điểm nhấn', 'hôm nay', 'mỗi ngày', 'ngày mới', 'ngày thường', 'cả ngày', 'hằng ngày', 'một chút', 'thêm chút', 'ngôi sao', 'vì sao', 'bên tai', 'đôi tai', 'khuyên tai', 'bông tai', 'chiếc nơ', 'cánh bướm', 'gương mặt', 'phong cách', 'chuyển động', 'ánh sáng', 'mặt trăng', 'hoàn hảo'])
+
+/** 按空格分词，把本来要折成两行的字幕分匀：末行不少于 2 个词，表情跟着前面的词走，优先断在标点后。分不了就照原来的折 */
+export function balanceTitleLines(text: string, lines: string[], fontSize: number, maxWidth: number, measure: MeasureTitleText): string[] {
+  const plain = text.trim().replace(/\s+/g, ' ')
+  // 断在词中间的（中文、泰文、超长单词）没有空格可挑，不动
+  if (lines.length !== 2 || lines.join(' ').replace(/\s+/g, ' ') !== plain) return lines
+  const words = plain.split(' ').reduce<string[]>((all, word) => {
+    if (all.length && !/[\p{L}\p{N}]/u.test(word)) all[all.length - 1] += ` ${word}`
+    else all.push(word)
+    return all
+  }, [])
+  const bare = (word: string) => word.toLowerCase().normalize('NFC').replace(/[^\p{L}\p{N}]/gu, '')
+  let best: { lines: string[]; cost: number } | undefined
+  for (let at = 1; at <= words.length - 2; at += 1) {
+    const pair = [words.slice(0, at).join(' '), words.slice(at).join(' ')]
+    const [top, bottom] = pair.map((line) => measure(line, fontSize))
+    if (Math.max(top, bottom) > maxWidth) continue
+    const pause = /[,.!?;:…，。！？]$/u.test(words[at - 1]!)
+    const cost = Math.abs(top - bottom) - (pause ? maxWidth * 0.25 : 0) + (!pause && KEEP_TOGETHER.has(`${bare(words[at - 1]!)} ${bare(words[at]!)}`) ? maxWidth * 0.35 : 0)
+    if (!best || cost < best.cost) best = { lines: pair, cost }
+  }
+  return best?.lines ?? lines
+}
+
 /** 字号、留白等按成片的规则换算成像素 */
 export function titleMetrics(style: TitleLayoutStyle) {
   const mainSize = Math.max(18, Math.min(160, Math.round(Number(style.fontSize) || 64)))
@@ -125,7 +153,8 @@ function wrapAll(title: string, style: TitleLayoutStyle, mainSize: number, wrapW
   const secondarySize = Math.max(16, Math.round(mainSize * secondaryScale))
   return splitTitleParagraphs(title, style.lineMode).flatMap((paragraph) => {
     const fontSize = paragraph.secondary ? secondarySize : mainSize
-    return wrapTitleText(paragraph.text, fontSize, wrapWidth, measure).map((text) => ({ text, secondary: paragraph.secondary, fontSize }))
+    const wrapped = wrapTitleText(paragraph.text, fontSize, wrapWidth, measure)
+    return (style.balanceLines ? balanceTitleLines(paragraph.text, wrapped, fontSize, wrapWidth, measure) : wrapped).map((text) => ({ text, secondary: paragraph.secondary, fontSize }))
   })
 }
 

@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process'
+import { spawnMedia } from '../ffmpeg/pool'
 
 import { getFfmpegExecutable } from '../../lib/binariesPath'
 
@@ -186,7 +186,7 @@ async function extractGrayFrame(input: {
       env.LANG = env.LANG || 'C.UTF-8'
     }
 
-    const child = spawn(ffmpegPath, args, { windowsHide: true, env })
+    const child = spawnMedia(ffmpegPath, args, { windowsHide: true, env })
     const chunks: Buffer[] = []
     let aborted = false
     const onAbort = () => {

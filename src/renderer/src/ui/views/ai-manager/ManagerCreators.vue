@@ -5,6 +5,7 @@ import { useRouter } from 'vue-router'
 import { ArrowRight, MessageCircle, Package, RefreshCw, Trophy, TrendingUp, Users, Video } from 'lucide-vue-next'
 import type { AiManagerArea, AiManagerCreatorShop } from '../../../../../shared/aiManager'
 import ApprovalRow from './ApprovalRow.vue'
+import RepeatOutCard from './RepeatOutCard.vue'
 import { imgSrc, type useAiManager } from './useAiManager'
 
 /** 达人日报：昨天达人带来的成交、新出单的达人、待审样品、超期没发视频、新回复；店长说 + 今天该做的 3 件事。
@@ -13,12 +14,17 @@ const props = defineProps<{ manager: ReturnType<typeof useAiManager>; compact?: 
 const emit = defineEmits<{ tab: [key: 'approvals' | 'settings'] }>()
 const { t } = useI18n()
 const router = useRouter()
-const { state, busy, approve, skip } = props.manager
+const { state, busy, approve, skip, load } = props.manager
 
 const shops = computed(() => state.value?.creators?.shops || [])
 const shopId = ref('')
 watch(shops, (list) => { if (!list.some((item) => item.shopId === shopId.value)) shopId.value = list[0]?.shopId || '' }, { immediate: true })
 const shop = computed<AiManagerCreatorShop | undefined>(() => shops.value.find((item) => item.shopId === shopId.value))
+const effect = computed(() => shop.value?.effect)
+const effectTables = computed(() => (effect.value ? [
+  { key: 'byTalk', rows: effect.value.talks.map((row) => ({ ...row, name: t(`aiManager.creators.effect.${row.key}`) })) },
+  { key: 'byStyle', rows: effect.value.styles.map((row) => ({ ...row, name: row.label || row.key })) },
+] : []))
 const pending = computed(() => (state.value?.pending || []).filter((item) => item.area === 'creators' && (!shop.value || item.key.includes(`:${shop.value.shopId}`))))
 
 const money = (value: number, currency: string) => {
@@ -134,6 +140,24 @@ const areaOff = computed(() => state.value && !state.value.settings.areas['creat
       </div>
     </div>
 
+    <div v-if="!compact && !areaOff && effect" class="aim-card aim-cr__effect" data-testid="ai-manager-creator-effect">
+      <div class="aim-card__hd"><h3><Video :size="18" /> {{ t('aiManager.creators.effect.title') }}</h3><span class="aim-card__meta">{{ t('aiManager.creators.effect.meta', { days: effect.days }) }}</span></div>
+      <p class="vg-num">{{ t('aiManager.creators.effect.samples', { total: effect.samples.total, posted: effect.samples.posted, sold: effect.samples.sold }) }}</p>
+      <div class="aim-cr__tables">
+        <div v-for="table in effectTables" :key="table.key" class="vg-table-wrap">
+          <table class="vg-table vg-table--compact">
+            <thead><tr><th>{{ t(`aiManager.creators.effect.${table.key}`) }}</th><th v-for="col in ['sent', 'posted', 'sold', 'orders', 'rate']" :key="col" class="num">{{ t(`aiManager.creators.effect.${col}`) }}</th></tr></thead>
+            <tbody>
+              <tr v-for="row in table.rows" :key="row.key"><td class="aim-cr__name" :title="row.name">{{ row.name }}</td><td class="num">{{ row.total }}</td><td class="num">{{ row.posted }}</td><td class="num">{{ row.sold }}</td><td class="num">{{ row.orders }}</td><td class="num">{{ row.rate == null ? t('aiManager.creators.effect.unknown') : `${Math.round(row.rate * 100)}%` }}</td></tr>
+              <tr v-if="!table.rows.length"><td colspan="6" class="vg-muted">{{ t('aiManager.creators.effect.none') }}</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <RepeatOutCard v-if="!compact && !areaOff && shop?.repeat?.out.length" :key="shop.shopId" :repeat="shop.repeat" @changed="load" />
+
     <div v-if="!compact && pending.length" class="aim-card aim-cr__list">
       <div class="aim-card__hd"><h3>{{ t('aiManager.creators.pendingTitle') }} <i class="aim-count">{{ pending.length }}</i></h3></div>
       <ApprovalRow v-for="item in pending" :key="item.id" :item="item" :busy="busy" @approve="(options) => approve(item.id, options)" @skip="skip(item.id)" />
@@ -150,7 +174,7 @@ const areaOff = computed(() => state.value && !state.value.settings.areas['creat
 .aim-cr__shop { font-size: 13px; }
 .aim-cr__warn { display: flex; align-items: center; gap: 8px; margin: 0 18px 10px; font-size: 13px; }
 .aim-cr__warn span { flex: 1; }
-.aim-cr__k5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; padding: 0 18px; }
+.aim-cr__k5 { display: grid; grid-template-columns: minmax(0, 1.6fr) repeat(4, minmax(0, 1fr)); gap: 10px; padding: 12px 18px 0; }
 .aim-cr__k5 > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 11px 12px; border: 1px solid var(--theme-divider); border-radius: 8px; background: var(--theme-panel-soft); }
 .aim-cr__k5 > div.is-hot { border-color: color-mix(in srgb, var(--vg-accent) 35%, transparent); background: color-mix(in srgb, var(--vg-accent) 7%, var(--theme-panel)); }
 .aim-cr__k5 small { display: flex; align-items: center; gap: 5px; overflow: hidden; font-size: 12px; color: var(--theme-text-muted); white-space: nowrap; text-overflow: ellipsis; }
@@ -179,8 +203,13 @@ const areaOff = computed(() => state.value && !state.value.settings.areas['creat
 .aim-cr__av img { width: 100%; height: 100%; object-fit: cover; }
 .aim-cr__more { display: inline-flex; align-items: center; gap: 4px; margin: 8px 16px 14px; font-size: 13px; }
 .aim-cr__list { padding-bottom: 4px; }
+.aim-cr__effect > p { margin: 8px 18px 12px; font-size: 13px; color: var(--km-body); }
+.aim-cr__tables { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; padding: 0 18px 16px; }
+.aim-cr__name { max-width: 180px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+@media (max-width: 1400px) { .aim-cr__k5 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .aim-cr__tables { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 1200px) {
   .aim-cr__grid { grid-template-columns: minmax(0, 1fr); }
   .aim-cr__k5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .aim-cr__tables { grid-template-columns: minmax(0, 1fr); }
 }
 </style>

@@ -2,9 +2,11 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { AlertTriangle, ArrowRight, Bell, Check, Film, Loader2, RotateCcw, Send, ShieldCheck, ShoppingBag, TrendingDown, TrendingUp, Upload, X } from 'lucide-vue-next'
+import { AlertTriangle, ArrowRight, Check, Loader2, RotateCcw, ShieldCheck, X } from 'lucide-vue-next'
 import type { AiManagerProposal } from '../../../../../shared/aiManager'
-import { imgSrc, proposalRoute, readableIds } from './useAiManager'
+import { AI_MANAGER_TOOL_ICONS } from './toolIcons'
+import WaitNote from './WaitNote.vue'
+import { imgSrc, proposalRoute, readableIds, problemText } from './useAiManager'
 
 /** 一条待批准：商品图、做什么、为什么、依据数字、预计影响、把握、能不能撤销 */
 const props = defineProps<{ item: AiManagerProposal; busy: string; compact?: boolean }>()
@@ -12,11 +14,13 @@ const emit = defineEmits<{ approve: []; skip: [] }>()
 const { t } = useI18n()
 const router = useRouter()
 
-const icon = computed(() => ({ variants: Film, publish_drafts: Send, ads_stop_loss: TrendingDown, ads_scale_up: TrendingUp, launch_product: ShoppingBag, publish_submit: Upload, clone_video: Film, reminder: Bell }[props.item.tool]))
-const TAG: Record<string, string> = { ads: 'aim-tag--gray', content: 'aim-tag--gray', publish: 'aim-tag--gray', launch: 'aim-tag--gray' }
+const icon = computed(() => AI_MANAGER_TOOL_ICONS[props.item.tool])
+const TAG: Record<string, string> = { ads: 'aim-tag--gray', content: 'aim-tag--gray', publish: 'aim-tag--gray', launch: 'aim-tag--gray', creators: 'aim-tag--gray' }
 const tagClass = computed(() => (props.item.tool === 'reminder' ? 'aim-tag--blue' : TAG[props.item.area]))
 const tagText = computed(() => (props.item.tool === 'reminder' ? t('aiManager.chip.reminder') : t(`aiManager.area.${props.item.area}`)))
-const urgentWait = computed(() => props.item.waitReason.startsWith('over') || props.item.waitReason === 'paused_after_errors')
+const urgentWait = computed(() => props.item.waitReason.startsWith('over') || ['paused_after_errors', 'braked', 'ads_data_gap'].includes(props.item.waitReason))
+/** 停下来的具体原因，直接写在卡片上 */
+const waitNote = computed(() => (urgentWait.value && props.item.status === 'pending' ? readableIds(props.item.waitNote, t) : ''))
 const showWait = computed(() => props.item.tool !== 'reminder' && (urgentWait.value || !props.compact))
 const locked = computed(() => Boolean(props.busy))
 const isRunning = computed(() => props.item.status === 'running' || props.busy === props.item.id)
@@ -36,6 +40,7 @@ const confidence = computed(() => props.item.evidence?.confidence || 0)
         <span class="aim-tag" :class="tagClass">{{ tagText }}</span>
         <span v-if="showWait" class="vg-pill" :class="{ 'vg-pill--amber': urgentWait }">{{ t(`aiManager.wait.${item.waitReason}`) }}</span>
       </h5>
+      <WaitNote v-if="waitNote" :text="waitNote" />
       <p class="aim-prop__why">{{ readableIds(item.reason, t) }}</p>
       <div v-if="!compact && (item.evidence?.metrics.length || item.evidence?.impact || item.change)" class="aim-prop__ev">
         <span v-for="(metric, index) in item.evidence?.metrics || []" :key="index" class="aim-chip">{{ metric.label }} <b :class="metric.tone ? `is-${metric.tone}` : ''">{{ metric.value }}</b></span>
@@ -43,7 +48,8 @@ const confidence = computed(() => props.item.evidence?.confidence || 0)
         <span v-if="item.evidence?.impact" class="aim-chip aim-prop__impact">{{ item.evidence.impact.label }} <b :class="item.evidence.impact.tone ? `is-${item.evidence.impact.tone}` : ''">{{ item.evidence.impact.value }}</b></span>
       </div>
       <p v-if="!compact && item.guard" class="aim-prop__guard"><ShieldCheck :size="13" /> {{ item.guard }}</p>
-      <p v-if="item.status === 'failed'" class="aim-prop__error"><AlertTriangle :size="13" /> {{ item.error }}</p>
+      <p v-if="item.status === 'failed'" class="aim-prop__error"><AlertTriangle :size="13" /> {{ problemText(item.error, t) }}</p>
+      <p v-if="item.claude" class="aim-prop__claude" :title="item.claude.why" data-testid="ai-manager-claude-note"><span class="vg-pill" :class="item.claude.verdict === 'hold' ? 'vg-pill--amber' : 'vg-pill--violet'">{{ t(`aiManager.claude.${item.claude.verdict}`) }}</span> {{ item.claude.why }}</p>
       <div class="aim-prop__ft">
         <span v-if="item.queued" class="vg-pill vg-pill--amber" :data-testid="`ai-manager-queued-${item.tool}`">{{ t(item.queued === 'skip' ? 'aiManager.prop.queuedSkip' : 'aiManager.prop.queuedApprove') }}</span>
         <template v-else-if="item.status === 'pending' || item.status === 'failed'">
@@ -60,7 +66,7 @@ const confidence = computed(() => props.item.evidence?.confidence || 0)
           </template>
         </template>
         <span v-else-if="item.status === 'running'" class="vg-muted aim-prop__state"><Loader2 :size="12" class="vg-spin" /> {{ t('aiManager.prop.doing') }}</span>
-        <span v-else class="vg-pill" :class="item.status === 'done' ? 'vg-pill--green' : ''">{{ t(`aiManager.status.${item.status}`) }}</span>
+        <span v-else class="vg-pill" :class="item.status === 'done' ? 'vg-pill--green' : ''">{{ item.doneToday ? t('aiManager.bulk.doneToday') : t(`aiManager.status.${item.status}`) }}</span>
         <span v-if="!compact" class="aim-prop__meta">
           <template v-if="confidence">{{ t('aiManager.prop.confidence') }} <span class="aim-conf"><i v-for="n in 4" :key="n" :class="{ 'is-on': n <= confidence }"></i></span></template>
           <template v-if="item.tool !== 'reminder'"><span v-if="confidence" class="aim-prop__dot">·</span>{{ item.undoable ? t('aiManager.prop.undoable') : t('aiManager.prop.notUndoable') }}</template>
@@ -90,6 +96,7 @@ const confidence = computed(() => props.item.evidence?.confidence || 0)
 .aim-prop__impact { border-color: color-mix(in srgb, var(--vg-accent) 35%, transparent); }
 .aim-prop__guard { display: flex; align-items: center; gap: 5px; margin: 0; color: var(--theme-text-muted); font-size: 12px; }
 .aim-prop__guard svg { flex: none; color: var(--km-brand-text); }
+.aim-prop__claude { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin: 0; font-size: 13px; line-height: 24px; color: var(--km-muted); }
 .aim-prop__error { display: flex; align-items: center; gap: 5px; margin: 0; color: var(--vg-red); font-size: 12px; }
 .aim-prop__ft { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; }
 .aim-prop__meta { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-left: auto; font-size: 12px; color: var(--theme-text-muted); }

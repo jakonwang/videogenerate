@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { ut } from '@/lib/uiText'
+import { localizeLanguageName, publishMessageText } from '@/lib/publishErrorText'
 import { computed, ref, watch } from "vue";
 import { Check, Languages, LoaderCircle, X } from "lucide-vue-next";
-import { LOCALIZE_LANGUAGES, LOCALIZE_LANGUAGE_CODES, type LocalizeLanguage } from "../../../../../shared/localize";
+import { LOCALIZE_LANGUAGE_CODES, type LocalizeLanguage } from "../../../../../shared/localize";
 
 const props = defineProps<{ open: boolean; taskIds: string[] }>();
 const emit = defineEmits<{ (e: "close"): void; (e: "done", result: { tasks: any[]; languages: LocalizeLanguage[] }): void }>();
@@ -41,7 +42,7 @@ async function confirm() {
     emit("done", { tasks: result.tasks, languages: [...picked.value] });
     emit("close");
   } catch (e: any) {
-    error.value = String(e?.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, "");
+    error.value = publishMessageText(e);
   } finally {
     busy.value = false;
   }
@@ -76,7 +77,7 @@ async function confirm() {
               @click="toggle(code)"
             >
               <span class="pld__check"><Check v-if="picked.includes(code)" :size="12" /></span>
-              {{ LOCALIZE_LANGUAGES[code].label }}
+              {{ localizeLanguageName(code) }}
             </button>
           </div>
         </section>

@@ -1,8 +1,10 @@
 import { gmvMaxRepo } from '../tiktok-gmv-max/sqlite'
 import { captionSimilarity } from '../mix-studio/insights'
+import { postedAtOf } from '../mix-studio/postMatch'
 import { contentIndex } from './contentIndex'
 import { performanceLinkStore } from './stores'
-import { blendedMargin, profitOf, readProductMargins, type ProductMargin } from './productMargin'
+import { blendedMargin, hasGuess, profitOf, readProductMargins, type ProductMargin } from './productMargin'
+import { savedMarginsExpired } from '../tiktok-gmv-max/settlementBreakEven'
 import type { ContentItem, ContentLine, ContentPerformance, ContentPerformanceLink, ContentRef, PerformanceVerdict, ProductPerformance } from './types'
 
 /**
@@ -13,6 +15,7 @@ import type { ContentItem, ContentLine, ContentPerformance, ContentPerformanceLi
 
 export const PERFORMANCE_WINDOW_DAYS = 30
 const AUTO_LINK_MIN_SIMILARITY = 0.6
+const CAPTION_WINDOW_MS = 5 * 60_000
 const WINNER_MIN_ORDERS = 3
 const WINNER_ROI_LIFT = 1.3
 const WEAK_ROI_DROP = 0.7
@@ -28,6 +31,8 @@ export type PublishTaskLike = {
   videoTitle?: string
   description?: string
   state?: string
+  tiktokVideoId?: string
+  scheduleAt?: string
 }
 
 type CreativeTotals = { creativeId: string; name: string; productId: string; spend: number; revenue: number; orders: number }
@@ -88,9 +93,19 @@ export function proposeContentLinks(input: {
     if (task.state !== 'published') continue
     const ref = publishSourceRef(task)
     if (!ref || !input.refs.has(ref) || input.linked[ref] || locked.has(ref)) continue
+    // 知道 TikTok 视频编号就按编号对（投放素材编号是同一个），文案只当备用
+    if (task.tiktokVideoId) {
+      const exact = input.creatives.find((creative) => creative.creativeId === task.tiktokVideoId)
+      if (exact && !takenCreatives.has(exact.creativeId)) candidates.push({ ref, creativeId: exact.creativeId, creativeName: exact.name, confidence: 1.01 })
+      continue
+    }
+    const due = Date.parse(text(task.scheduleAt))
     const captions = [task.videoTitle, task.description].map(text).filter(Boolean)
     for (const creative of input.creatives) {
       if (takenCreatives.has(creative.creativeId) || !creative.name) continue
+      // 好多条用同一句文案：视频编号里带着发布时间，和排的时间对不上的不是这条
+      const posted = postedAtOf(creative.creativeId)
+      if (due && posted && Math.abs(posted - due) > CAPTION_WINDOW_MS) continue
       const similarity = Math.max(0, ...captions.map((caption) => captionSimilarity(caption, creative.name)))
       if (similarity >= AUTO_LINK_MIN_SIMILARITY) candidates.push({ ref, creativeId: creative.creativeId, creativeName: creative.name, confidence: round(similarity) })
     }
@@ -102,7 +117,7 @@ export function proposeContentLinks(input: {
     if (usedRefs.has(candidate.ref) || takenCreatives.has(candidate.creativeId)) continue
     usedRefs.add(candidate.ref)
     takenCreatives.add(candidate.creativeId)
-    out.push(candidate)
+    out.push({ ...candidate, confidence: Math.min(1, candidate.confidence) })
   }
   return out
 }
@@ -184,13 +199,15 @@ export const contentPerformance = {
       lines.set(item.line, row)
     }
 
-    const productMargin = blendedMargin(creatives.map((creative) => ({ productId: creative.productId, revenue: creative.revenue })), margins)
+    const sold = creatives.map((creative) => ({ productId: creative.productId, revenue: creative.revenue }))
+    const productMargin = blendedMargin(sold, margins)
       ?? (input.tiktokProductIds.length === 1 ? margins.get(input.tiktokProductIds[0]!)?.marginRate ?? null : null)
     const publishedRefs = new Set(input.publishTasks.filter((task) => task.state === 'published').map(publishSourceRef).filter((ref) => refs.has(ref)))
     return {
       windowDays: PERFORMANCE_WINDOW_DAYS,
       productRoi: round(productRoi),
-      ...(productMargin !== null ? { marginRate: round(productMargin, 4), breakEvenRoi: round(1 / productMargin), profit: profitOf({ revenue, spend, marginRate: productMargin }) } : {}),
+      ...(!input.margins && savedMarginsExpired() ? { marginStale: true } : {}),
+      ...(productMargin !== null ? { marginRate: round(productMargin, 4), breakEvenRoi: round(1 / productMargin), breakEvenGuess: hasGuess(sold.length ? sold : input.tiktokProductIds.map((productId) => ({ productId, revenue: 0 })), margins), profit: profitOf({ revenue, spend, marginRate: productMargin }) } : {}),
       byRef,
       byLine: [...lines.values()]
         .map((row) => ({ ...row, spend: round(row.spend), revenue: round(row.revenue), roi: row.spend > 0 ? round(row.revenue / row.spend) : 0 }))

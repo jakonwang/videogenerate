@@ -9,6 +9,7 @@ import {
   buildDailyChecklist,
   countCreativeStatuses,
   diagnoseCampaign,
+  shiftDate,
   summarizeAccount,
   type CampaignDiagnosis,
   type DiagnosisChange,
@@ -144,6 +145,8 @@ export function buildV2Workspace(input: {
   now?: number
   /** Margin from complete product costs for a campaign (0–1), or null. */
   productMarginFor: (campaign: GmvMaxCampaign) => number | null
+  /** 按平台结算算的真实利润率（0–1）；算不出是 null */
+  settledMarginFor?: (campaign: GmvMaxCampaign) => number | null
 }) {
   const now = input.now || Date.now()
   const settings = readV2Settings()
@@ -212,7 +215,9 @@ export function buildV2Workspace(input: {
     const raw = campaign.raw as Record<string, any> | undefined
     const bidType = String(raw?.bid_type || raw?.campaign?.bid_type || '').toUpperCase()
     const margin = settings.storeMargins[campaign.storeId] ?? null
-    const series = days.slice(-14).map((day) => ({ date: day.date, cost: day.cost, grossRevenue: day.grossRevenue, roi: day.cost > 0 ? Math.round((day.grossRevenue / day.cost) * 100) / 100 : null, targetRoi: day.targetRoi ?? null }))
+    // 走势图也按日历取近 14 天，停掉的旧系列不混进来
+    const seriesStart = shiftDate(today, -14)
+    const series = days.filter((day) => day.date.slice(0, 10) >= seriesStart).map((day) => ({ date: day.date, cost: day.cost, grossRevenue: day.grossRevenue, roi: day.cost > 0 ? Math.round((day.grossRevenue / day.cost) * 100) / 100 : null, targetRoi: day.targetRoi ?? null }))
     diagnoses.push(withSeries(series, diagnoseCampaign({
       campaignId: campaign.id,
       campaignName: campaign.name,
@@ -222,6 +227,7 @@ export function buildV2Workspace(input: {
       targetRoi: num(campaign.roasBid),
       maxDelivery: bidType === 'NO_BID' || (!num(campaign.roasBid) && bidType !== 'CUSTOM'),
       days,
+      todayDate: today,
       today: todaySample ? {
         cost: num(todaySample.cumulativeCost || todaySample.cost),
         grossRevenue: num(todaySample.cumulativeGrossRevenue || todaySample.grossRevenue),
@@ -231,6 +237,7 @@ export function buildV2Workspace(input: {
       changes,
       creatives,
       productMargin: input.productMarginFor(campaign),
+      settledMargin: input.settledMarginFor?.(campaign),
       currency: binding?.currency,
       now,
     }, { ...settings.thresholds, defaultMargin: margin }), { storeId: campaign.storeId, product: productFor(campaign.id) }))

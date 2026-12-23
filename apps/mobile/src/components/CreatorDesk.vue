@@ -60,6 +60,12 @@ async function act(key: string, run: () => Promise<unknown>) {
 const approve = (item: AiManagerProposal) => act(item.id, () => api()!.aiManagerApprove(item.id))
 const skip = (item: AiManagerProposal) => act(`skip:${item.id}`, () => api()!.aiManagerSkip(item.id))
 
+/** Claude 值班的意见（老版本电脑上报的没有这一项）；审样品、回消息的弹层里也要在按钮前看到 */
+const claudeText = (note: NonNullable<AiManagerProposal['claude']>) => (note.verdict === 'hold' ? 'Claude：先别做' : 'Claude：可以做')
+const claudeFor = (tool: string) => approvals.value.find((item) => item.tool === tool && item.claude && item.shopName === shop.value?.shopName)?.claude
+const sampleClaude = computed(() => claudeFor('creator_samples'))
+const replyClaude = computed(() => claudeFor('creator_reply'))
+
 /* 审样品：一个一个看 */
 const reviewing = ref(false)
 const reviewIndex = ref(0)
@@ -78,6 +84,9 @@ function decideSample(action: 'approve' | 'reject') {
     return result
   })
 }
+
+/** 点开看过私信的待批准事项 */
+const shown = ref(new Set<string>())
 
 /* 回消息 */
 const chat = ref<AiManagerInboxItem | null>(null)
@@ -119,16 +128,23 @@ const TOOL_ICON: Record<string, string> = { creator_samples: '样', creator_invi
 
     <div v-if="approvals.length" class="m-card cd__card">
       <div class="cd__hd"><Bot :size="15" />店长等你批准<small>{{ approvals.length }} 条</small></div>
-      <div v-for="item in approvals" :key="item.id" class="cd__item">
+      <div v-for="item in approvals" :key="item.id" class="cd__item" :class="{ 'has-claude': item.claude }">
         <span class="cd__pic">{{ TOOL_ICON[item.tool] || '达' }}</span>
         <div><b>{{ item.title }}</b><small>{{ item.reason }}</small></div>
+        <p v-if="item.claude" class="cd__claude" :class="{ hold: item.claude.verdict === 'hold' }" data-testid="mobile-claude-note"><b>{{ claudeText(item.claude) }}</b>{{ item.claude.why }}</p>
         <span v-if="item.queued" class="cd__queued"><Clock :size="12" />排队中</span>
         <span v-else-if="item.status === 'running'" class="cd__queued"><LoaderCircle :size="12" class="spin" />在做</span>
         <span v-else-if="item.tool === 'creator_samples' && shop?.samples.length" class="cd__btns"><button type="button" class="m-btn m-btn--sm m-btn--primary" @click="reviewing = true; reviewIndex = 0">看</button></span>
+        <span v-else-if="item.tool !== 'creator_reply' && (item.chats?.length || item.people?.length) && !shown.has(item.id)" class="cd__btns"><button type="button" class="m-btn m-btn--sm m-btn--primary" @click="shown = new Set([...shown, item.id])">看</button></span>
         <span v-else class="cd__btns">
           <button type="button" class="m-btn m-btn--sm" :disabled="!!busy" @click="skip(item)">不要</button>
           <button type="button" class="m-btn m-btn--sm m-btn--primary" :disabled="!!busy" @click="approve(item)">同意</button>
         </span>
+        <!-- 店长写好的私信、挑好的达人：看过再同意 -->
+        <div v-if="shown.has(item.id)" class="cd__drafts">
+          <div v-for="draft in item.chats" :key="draft.id"><b>@{{ draft.handle }}</b><small>{{ draft.them }}</small><p>{{ draft.reply }}</p><small v-if="draft.replyZh">中文：{{ draft.replyZh }}</small></div>
+          <template v-if="!item.chats?.length"><div v-for="person in item.people" :key="person.id"><b>@{{ person.handle }}</b><small>{{ [person.sub, person.note].filter(Boolean).join(' · ') }}</small></div></template>
+        </div>
       </div>
     </div>
 
@@ -167,6 +183,7 @@ const TOOL_ICON: Record<string, string> = { creator_samples: '样', creator_invi
           <div>待审还剩<b>{{ sample.expireAt ? left(sample.expireAt) : '—' }}</b></div>
         </div>
         <div class="cd__why" :class="sample.verdict"><CircleAlert :size="14" />店长{{ sample.verdict === 'approve' ? '建议通过' : sample.verdict === 'reject' ? '建议拒绝' : '没把握' }}：{{ sample.why }}</div>
+        <p v-if="sampleClaude" class="cd__claude" :class="{ hold: sampleClaude.verdict === 'hold' }"><b>{{ claudeText(sampleClaude) }}</b>{{ sampleClaude.why }}</p>
         <div class="cd__two">
           <button type="button" class="m-btn m-btn--danger" :disabled="!!busy" @click="decideSample('reject')"><X :size="16" />拒绝</button>
           <button type="button" class="m-btn m-btn--primary" :disabled="!!busy" @click="decideSample('approve')"><Check :size="16" />通过</button>
@@ -184,6 +201,7 @@ const TOOL_ICON: Record<string, string> = { creator_samples: '样', creator_invi
         <label class="cd__label">{{ replyDraft ? '店长写的回复 · 可以改' : '你的回复' }}</label>
         <textarea v-model="replyText" class="m-input cd__ta" rows="4" placeholder="写回复…"></textarea>
         <small v-if="replyDraft && replyText === replyDraft.reply && replyDraft.replyZh" class="cd__zh">中文：{{ replyDraft.replyZh }}</small>
+        <p v-if="replyClaude" class="cd__claude" :class="{ hold: replyClaude.verdict === 'hold' }"><b>{{ claudeText(replyClaude) }}</b>{{ replyClaude.why }}</p>
         <button type="button" class="m-btn m-btn--primary cd__send" :disabled="!!busy || !replyText.trim()" @click="sendReply">发送</button>
         <p class="cd__next">要看整段聊天，在电脑上打开达人中心收件箱</p>
       </div>
@@ -211,6 +229,17 @@ const TOOL_ICON: Record<string, string> = { creator_samples: '样', creator_invi
 .cd__item small { display: -webkit-box; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: 12px; color: var(--theme-text-muted); }
 .cd__pic { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: color-mix(in srgb, var(--m-accent) 15%, transparent); color: var(--m-accent); font-size: 13px; font-weight: 800; }
 .cd__btns { display: flex; gap: 6px; }
+/* 有 Claude 意见时：意见占一整行，按钮排在它下面 */
+.cd__item.has-claude > div:nth-child(2) { grid-column: 2 / -1; }
+.cd__item.has-claude > .cd__btns, .cd__item.has-claude > .cd__queued { grid-column: 1 / -1; justify-self: end; }
+.cd__claude { grid-column: 1 / -1; margin: 0; padding: 8px 10px; border-radius: var(--km-radius-sm); background: var(--km-ai-bg); color: var(--theme-text); font-size: 12.5px; line-height: 1.5; overflow-wrap: anywhere; }
+.cd__claude b { display: inline; margin-right: 6px; font-size: inherit; white-space: nowrap; color: var(--km-ai); }
+.cd__claude.hold { background: var(--km-warning-bg); }
+.cd__claude.hold b { color: var(--km-warning); }
+.cd__drafts { grid-column: 1 / -1; display: grid; gap: 8px; }
+.cd__drafts > div { padding: 10px 12px; border: 1px solid var(--theme-border); border-radius: 10px; }
+.cd__drafts small { -webkit-line-clamp: 4; }
+.cd__drafts p { margin: 6px 0; font-size: 13px; line-height: 1.5; }
 .cd__queued { display: inline-flex; align-items: center; gap: 3px; font-size: 11.5px; color: var(--m-amber); }
 .cd__row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 14px 12px; border: 0; background: none; color: var(--theme-text-muted); font-size: 12.5px; text-align: left; }
 .cd__row b { flex: none; margin-left: auto; color: var(--m-accent); }

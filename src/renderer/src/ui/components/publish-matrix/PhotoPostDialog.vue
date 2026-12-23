@@ -3,6 +3,7 @@
 import { computed, ref, watch } from "vue";
 import { Check, ChevronLeft, ChevronRight, FolderOpen, Gem, Images, Info, LoaderCircle, Package, Plus, Search, X } from "lucide-vue-next";
 import { ut } from "@/lib/uiText";
+import { publishIssueText, publishMessageText } from "@/lib/publishErrorText";
 import { openAssetLibraryPicker } from "@/lib/assetLibraryPicker";
 import ProductPhotoPicker from "./ProductPhotoPicker.vue";
 import PhotoZoom from "./PhotoZoom.vue";
@@ -10,7 +11,7 @@ import { photoCheckText } from "./photoCheckText";
 import type { PhotoCheck, PhotoProductRow } from "../../../../../shared/photoPicks";
 import { previewSrc, toPublisherDateTimeInput } from "../../views/TiktokCreativeStudioView.helpers";
 import { isGeelarkAccount, parseGeelarkAccountUid } from "../../../../../shared/geelark";
-import { PHOTO_EACH_MAX, PHOTO_MAX, PHOTO_PRODUCTS_MAX, photoPostProblem, type PhotoMode, type PhotoProduct } from "../../../../../shared/photoPost";
+import { PHOTO_EACH_MAX, PHOTO_MAX, PHOTO_PRODUCTS_MAX, photoPostIssue, type PhotoMode, type PhotoProduct } from "../../../../../shared/photoPost";
 
 /** from = 从哪个款带出来的，换账号后据此重新挂商品 */
 type Photo = { key: number; path: string; product: PhotoProduct | null; from?: PhotoProductRow };
@@ -236,8 +237,8 @@ const payload = computed(() => ({
   scheduleAt: schedule.value ? new Date(schedule.value).toISOString() : undefined,
   aiGenerated: aiGenerated.value,
 }));
-const problem = computed(() => photoPostProblem(payload.value));
-const message = (e: unknown) => String((e as Error)?.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, "");
+const problem = computed(() => { const issue = photoPostIssue(payload.value); return issue ? publishIssueText(issue) : ""; });
+const message = publishMessageText;
 async function save() {
   busy.value = true;
   error.value = "";

@@ -2,6 +2,7 @@
 // 纯函数，主进程算好给界面；单测在 test/creator-ledger.smoke.ts。
 import type { CreatorHubCrmRow, CreatorHubOrder, CreatorHubProductCost, CreatorHubSample, CreatorHubSettings, CreatorHubVideo } from './creatorHub'
 import { classifySample, costKey, isShipped, sampleCost } from './creatorHubFulfillment'
+import { messageProblem } from './creatorOutreach'
 
 const DAY = 86_400_000
 
@@ -21,9 +22,14 @@ export type LedgerMark = {
   /** 在复投名单里 */
   repeat?: boolean
   repeatAt?: number
+  /** 你手动放进来的（user）不提示「不再够条件」 */
+  repeatBy?: 'user' | 'rule'
   blocked?: boolean
   tags?: string[]
 }
+
+/** 在复投名单里、但现在不够条件了。unsure：成本没填全，算不准，不建议移出 */
+export type LedgerRepeatOut = { kind: 'noVideo' | 'loss' | 'roi' | 'gmv' | 'unsure'; /** 几份样品没发视频 / 净赚是样品成本的几倍 */ value?: number; /** 要几倍 */ need?: number }
 
 export type LedgerProduct = {
   productId: string
@@ -72,6 +78,7 @@ export type LedgerRow = {
   levelAt?: number
   levelManual?: LedgerLevel
   repeat: boolean
+  repeatOut?: LedgerRepeatOut
   blocked: boolean
   /** 规则说该拉黑了（只提示） */
   blockHint: boolean
@@ -134,6 +141,21 @@ export function ruleLevel(row: Pick<LedgerRow, 'gmv30' | 'roi' | 'videos' | 'ord
   return { level, repeat, blockHint }
 }
 
+/** 名单里的人按现在的规则还够不够条件；够就返回空。只提示，不自动移出 */
+export function repeatOutOf(row: Pick<LedgerRow, 'gmv30' | 'roi' | 'net' | 'orders' | 'noVideo' | 'costMissing'>, rules: LevelRules, sampleCostMissing = false): LedgerRepeatOut | undefined {
+  // 「升 A」规则关着：没有标准可比
+  if (!rules.upA.on) return undefined
+  const late = rules.downC.on && row.noVideo >= rules.downC.noVideo
+  if (!late && row.orders > 0 && row.gmv30 >= rules.upA.gmv30) return undefined
+  if (row.costMissing || sampleCostMissing) return { kind: 'unsure' }
+  if (late) return { kind: 'noVideo', value: row.noVideo }
+  if (row.orders > 0 && (row.roi ?? 0) >= rules.upA.roi) return undefined
+  if (row.net < 0) return { kind: 'loss' }
+  // 往下取一位小数：4.97 不写成「5 倍，没到 5 倍」
+  if (row.roi != null) return { kind: 'roi', value: Math.floor(row.roi * 10) / 10, need: rules.upA.roi }
+  return { kind: 'gmv' }
+}
+
 /* ------------------------------------------------------------ 一本账 */
 
 export type LedgerInput = {
@@ -152,7 +174,7 @@ export type LedgerInput = {
   now: number
 }
 
-type Acc = { row: LedgerRow; products: Map<string, LedgerProduct>; events: LedgerEvent[]; done: number; firstVideo?: number; firstOrder?: number; firstShip?: number; firstApply?: number }
+type Acc = { row: LedgerRow; products: Map<string, LedgerProduct>; events: LedgerEvent[]; done: number; sampleCostMissing?: boolean; firstVideo?: number; firstOrder?: number; firstShip?: number; firstApply?: number }
 
 const orderCommission = (order: CreatorHubOrder) => order.actualCommission ?? order.estCommission ?? 0
 const orderQty = (order: CreatorHubOrder) => Math.max(0, order.quantity - (order.refundQuantity || 0) - (order.returnQuantity || 0))
@@ -218,7 +240,9 @@ export function buildLedger(input: LedgerInput): { rows: LedgerRow[]; detail: (k
     const item = product(acc, sample.productId, sample.productTitle, sample.skuImage)
     if (sample.commissionRate != null) item.commissionRate = sample.commissionRate
     if (!isShipped(sample)) continue
-    const cost = sampleCost(sample, costs) ?? 0
+    const known = sampleCost(sample, costs)
+    if (known == null) acc.sampleCostMissing = true
+    const cost = known ?? 0
     acc.row.samplesShipped += 1
     acc.row.sampleCost += cost
     item.samples += 1
@@ -292,6 +316,7 @@ export function buildLedger(input: LedgerInput): { rows: LedgerRow[]; detail: (k
     row.level = row.levelManual || ruled.level
     row.repeat = row.repeat || ruled.repeat
     row.blockHint = ruled.blockHint && !row.blocked
+    if (row.repeat && !row.blocked && input.local[row.key]?.repeatBy !== 'user') row.repeatOut = repeatOutOf(row, input.rules, acc.sampleCostMissing)
     if (input.local[row.key]?.repeatAt) acc.events.push({ kind: 'repeat', at: input.local[row.key].repeatAt! })
     // 阶段：从最远的一步往回看
     const steps: Array<[LedgerStage, number | undefined, boolean]> = [
@@ -481,6 +506,21 @@ export function worthAds(videos: CreatorHubVideo[], now: number) {
 }
 
 /** 默认的要码私信（发给达人，按店铺地区用当地话；越南用越南语，其他用英语） */
-export const SPARK_REQUEST_MESSAGE = 'Video của bạn bán rất tốt! Shop muốn chạy quảng cáo cho video này, bạn có thể tạo mã ủy quyền (Spark Ads code) trong TikTok và gửi cho shop được không? Cảm ơn bạn nhiều ❤️'
-export const SPARK_REQUEST_MESSAGE_EN = 'Your video is selling really well! We would love to run Spark Ads on it. Could you generate a Spark Ads authorization code in TikTok and send it to us? Thank you so much ❤️'
-export const sparkMessageFor = (region?: string) => (String(region || '').toUpperCase() === 'VN' ? SPARK_REQUEST_MESSAGE : SPARK_REQUEST_MESSAGE_EN)
+/** {video} 换成是哪条视频：不写清楚，达人会反问「要哪个视频」；步骤按 TikTok 官方帮助页 */
+export const SPARK_REQUEST_MESSAGE = 'Video {video} của bạn bán rất tốt! Shop muốn chạy quảng cáo cho video này. Bạn mở video đó → bấm dấu ba chấm (⋯) → Cài đặt quảng cáo → bật Ủy quyền quảng cáo → Tạo mã, rồi sao chép mã gửi vào đây giúp shop nhé. Cảm ơn bạn nhiều ❤️'
+export const SPARK_REQUEST_MESSAGE_EN = 'Your video {video} is selling really well! We would love to run ads on it. Could you open that video → tap the three dots (⋯) → Ad settings → turn on Ad authorization → Generate code, then copy the code and send it here? Thank you so much ❤️'
+const isVn = (region?: string) => String(region || '').toUpperCase() === 'VN'
+/** 达人一眼能认出来的说法：发布日期 + 标题；标题里有链接、长串数字的不带（平台会拒） */
+export function sparkVideoLabel(video: { title?: string; postedAt?: number }, region?: string, utcOffset = 7) {
+  const caption = String(video.title || '').replace(/[{}"“”]/g, '').replace(/\s+/g, ' ').trim()
+  const short = [...caption].length > 60 ? `${[...caption].slice(0, 60).join('').trim()}…` : caption
+  const usable = short && !messageProblem(short, 200) ? `"${short}"` : ''
+  const date = video.postedAt ? new Date(video.postedAt + utcOffset * 3_600_000) : undefined
+  const day = date ? `${isVn(region) ? 'đăng ngày' : 'posted on'} ${isVn(region) ? `${date.getUTCDate()}/${date.getUTCMonth() + 1}` : `${date.toLocaleString('en-US', { month: 'short', timeZone: 'UTC' })} ${date.getUTCDate()}`}` : ''
+  return [usable, day && usable ? `(${day})` : day].filter(Boolean).join(' ')
+}
+/** 不带 video 时留着 {video}，由发送的地方按人换 */
+export const sparkMessageFor = (region?: string, video?: { title?: string; postedAt?: number }, utcOffset = 7) => {
+  const message = isVn(region) ? SPARK_REQUEST_MESSAGE : SPARK_REQUEST_MESSAGE_EN
+  return video ? message.replace('{video}', () => sparkVideoLabel(video, region, utcOffset)).replace(/ {2,}/g, ' ') : message
+}

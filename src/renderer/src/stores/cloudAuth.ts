@@ -7,6 +7,7 @@ export type CloudLicenseStatus = Awaited<ReturnType<typeof window.api.cloud.getS
 /** 路由 → 功能模块。套餐 features 不包含时，进入该页面会被引导到会员页 */
 const ROUTE_FEATURES: Array<{ prefix: string; feature: CloudFeature }> = [
   { prefix: '/clone', feature: 'clone' },
+  { prefix: '/clone-old', feature: 'clone' },
   { prefix: '/production', feature: 'production' },
   { prefix: '/models', feature: 'models' },
   { prefix: '/asset-library', feature: 'asset-library' },

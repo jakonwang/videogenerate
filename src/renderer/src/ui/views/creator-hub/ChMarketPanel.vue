@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // 达人广场：直接翻平台（和平台「Find creators」同一个接口），翻到哪页读哪页；「不发给」规则在主进程里先排除掉。
+import PageQueue from '../../components/PageQueue.vue'
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { AlertTriangle, Bookmark, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Download, Eye, FolderPlus, Info, MessageSquare, RefreshCw, Search, Send, Trash2, UserSearch, Zap } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
@@ -356,7 +357,7 @@ const exportFileName = computed(() => `${t('creatorHub.find.src.market')}_${prop
             {{ t('creatorHub.find.keptPre') }}<b class="vg-num">{{ formatCount(result.kept) }}</b>{{ t('creatorHub.find.keptPost') }}<template v-if="result.excluded">，{{ t('creatorHub.find.excludedPre') }}<b class="vg-num cf-warn">{{ formatCount(result.excluded) }}</b>{{ t('creatorHub.find.excludedPost') }}</template>
           </span>
           <span v-if="result?.splits" class="vg-muted cf-split" data-testid="creator-hub-market-split"><Info :size="13" />{{ t('creatorHub.find.splitNote', { n: result.splits + 1 }) }}</span>
-          <span v-else-if="loading">{{ t('creatorHub.find.loading') }}</span>
+          <span v-if="loading"><PageQueue name="market" :cancel="Boolean(result)">{{ result?.splits ? '' : t('creatorHub.find.loading') }}</PageQueue></span>
           <div class="cf-reshead__rt">
             <span>{{ t('creatorHub.find.sortBy') }}</span>
             <span class="cf-chips"><button v-for="item in SORTS" :key="item" type="button" class="cf-chip" :class="{ 'is-on': (applied.sort || 'gmv') === item }" :disabled="loading" @click="setSort(item)">{{ t(`creatorHub.find.sort.${item}`) }}</button></span>
@@ -364,7 +365,7 @@ const exportFileName = computed(() => `${t('creatorHub.find.src.market')}_${prop
         </div>
 
         <div v-if="error" class="vg-notice vg-notice--danger cf-alert" role="alert"><AlertTriangle :size="16" /><span>{{ error }}</span><em><button v-if="needsVerify" class="vg-btn vg-btn--sm vg-btn--primary" @click="openVerify">{{ t('creatorHub.find.verify') }}</button><button class="vg-btn vg-btn--sm vg-btn--outline" @click="load(page)">{{ t('creatorHub.find.retry') }}</button></em></div>
-        <div v-if="loading && !result" class="cf-loading"><RefreshCw :size="16" class="vg-spin" />{{ t('creatorHub.find.loading') }}</div>
+        <div v-if="loading && !result" class="cf-loading"><RefreshCw :size="16" class="vg-spin" /><PageQueue name="market">{{ t('creatorHub.find.loading') }}</PageQueue></div>
         <div v-else-if="result && !rows.length && !loading" class="vg-empty">
           <span class="vg-empty__icon"><UserSearch :size="26" /></span>
           <h3>{{ t('creatorHub.find.emptyTitle') }}</h3>

@@ -31,6 +31,7 @@ function ask(id: string) {
 
 <script setup lang="ts">
 import { watch } from 'vue'
+import { ImageIcon } from 'lucide-vue-next'
 import { localMediaUrl, thumbnailUrl } from '@/lib/localMedia'
 
 const props = defineProps<{ fileId?: string; alt?: string; width?: number; fill?: boolean }>()
@@ -40,12 +41,14 @@ watch(() => props.fileId, (id) => id && ask(id), { immediate: true })
 <template>
   <span class="swap-img" :class="{ 'is-fill': fill }">
     <img v-if="fileId && paths[fileId]" :src="width ? thumbnailUrl(paths[fileId], width) : localMediaUrl(paths[fileId])" :alt="alt || ''" loading="lazy" decoding="async" draggable="false" />
+    <ImageIcon v-else class="swap-img__none" :size="20" />
   </span>
 </template>
 
 <style scoped>
-.swap-img { display: block; width: 100%; aspect-ratio: 3 / 4; overflow: hidden; background: var(--gs-well, var(--theme-panel-soft)); }
+.swap-img { position: relative; display: block; width: 100%; aspect-ratio: 3 / 4; overflow: hidden; background: var(--gs-well, var(--theme-panel-soft)); }
 .swap-img img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.swap-img__none { position: absolute; inset: 0; margin: auto; color: var(--km-muted); }
 .swap-img.is-fill { height: 100%; aspect-ratio: auto; }
 .swap-img.is-fill img { object-fit: contain; }
 </style>

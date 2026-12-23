@@ -1,4 +1,8 @@
 {
+  "pageQueue": {
+    "ahead": "Còn {n} việc đang chạy trước, sắp đến lượt bạn",
+    "cancel": "Hủy"
+  },
   "uiHint": {
     "prev": "Trang trước",
     "next": "Trang sau",
@@ -14,7 +18,7 @@
     "addImage": "Thêm ảnh",
     "select": "Chọn"
   },
-  "gmvMaxTaskEditCost": "Sua chi phi",
+  "gmvMaxTaskEditCost": "Sửa giá vốn",
   "gmvMaxTaskUi": {
     "pages": {
       "sop": {
@@ -62,7 +66,7 @@
     "notSynced": "Chưa đồng bộ",
     "scope": "Phạm vi hiện tại",
     "updatedAt": "Thời gian cập nhật dữ liệu",
-    "filters": "Bo loc",
+    "filters": "Bộ lọc",
     "catalogDetails": "Chi tiết danh mục dữ liệu",
     "catalogSummary": "{products} sản phẩm, {videos} tư liệu",
     "summary": {
@@ -72,14 +76,14 @@
       "costBlocked": "Bị chặn do thiếu chi phí",
       "testBudgetMissing": "Thiếu ngân sách thử nghiệm",
       "fatiguedCreative": "Tư liệu bão hòa",
-      "costIncomplete": "Chi phi chua day du",
-      "costComplete": "Chi phi day du",
-      "storeDefaults": "Mac dinh cua hang",
+      "costIncomplete": "Giá vốn chưa đầy đủ",
+      "costComplete": "Giá vốn đầy đủ",
+      "storeDefaults": "Giá vốn mặc định của shop",
       "observing": "Cần theo dõi",
       "normal": "Hoạt động bình thường",
-      "pending": "Cho duyet",
-      "executed": "Da thuc thi",
-      "failed": "That bai"
+      "pending": "Chờ duyệt",
+      "executed": "Đã thực hiện",
+      "failed": "Thất bại"
     },
     "hints": {
       "productRisk": "Sản phẩm rủi ro hoặc bị chặn do chi phí",
@@ -88,23 +92,23 @@
       "completeProfit": "Cần hoàn tất mô hình lợi nhuận trước",
       "testUnavailable": "Không thể bắt đầu thử nghiệm tư liệu",
       "replaceCreative": "Cần thay thế hoặc giảm lưu lượng",
-      "automationBlocked": "Tu dong hoa va danh gia loi nhuan bi chan",
-      "profitReady": "Da co the danh gia loi nhuan",
-      "costFallback": "Gia tri du phong cho chi phi san pham",
+      "automationBlocked": "Chưa thể tự động hóa và đánh giá lợi nhuận",
+      "profitReady": "Đã đủ điều kiện đánh giá lợi nhuận",
+      "costFallback": "Dùng khi sản phẩm chưa có giá vốn riêng",
       "pacingRisk": "Chi tiêu vượt tiến độ hoặc dữ liệu không ổn định",
       "underspend": "Tiêu ngân sách chưa đủ",
       "noIntervention": "Hiện không cần can thiệp",
-      "awaitingApproval": "Dang cho phe duyet",
-      "observingResult": "Dang theo doi ket qua",
-      "reviewRetry": "Can kiem tra hoac thu lai"
+      "awaitingApproval": "Đang chờ bạn duyệt",
+      "observingResult": "Đang theo dõi kết quả",
+      "reviewRetry": "Cần kiểm tra hoặc thử lại"
     },
     "details": {
-      "health": "Xem suc khoe chi tiet",
-      "healthHint": "Binh thuong, vuot chi, thieu chi va on dinh",
+      "health": "Xem tình trạng chi tiết",
+      "healthHint": "Bình thường, vượt chi, tiêu chưa đủ và độ ổn định dữ liệu",
       "metricFilters": "Bộ lọc chỉ số nâng cao",
       "metricFiltersHint": "Lọc theo trạng thái, chi phí, đơn hàng, ROI và mức dùng ngân sách",
-      "growthStages": "Xem giai doan tang truong",
-      "growthStagesHint": "Xem phan bo tu khoi dong den bi chan",
+      "growthStages": "Xem chi tiết giai đoạn tăng trưởng",
+      "growthStagesHint": "Xem sản phẩm đang ở giai đoạn nào, từ khởi động đến ổn định, suy giảm và bị chặn",
       "productFilters": "Lọc sản phẩm",
       "productFiltersHint": "Lọc theo chiến dịch, trạng thái sản phẩm, trạng thái lưu lượng và chỉ số",
       "actionFilters": "Lọc hành động phê duyệt",
@@ -118,19 +122,19 @@
     }
   },
   "gmvMaxSimpleNav": {
-    "primaryLabel": "Dieu huong GMV MAX",
-    "secondaryLabel": "Khong gian hien tai",
-    "today": "Hom nay",
-    "todayTitle": "Khong gian hom nay",
-    "todaySubtitle": "Xu ly van de quan trong nhat, hoan thanh viec hom nay, sau do mo chi tiet van hanh.",
-    "catalog": "San pham va noi dung",
-    "products": "San pham",
-    "approvals": "Phe duyet",
-    "settings": "Cai dat va kiem tra",
+    "primaryLabel": "Điều hướng GMV MAX",
+    "secondaryLabel": "Không gian hiện tại",
+    "today": "Hôm nay",
+    "todayTitle": "Việc hôm nay",
+    "todaySubtitle": "Xử lý việc quan trọng nhất trước, làm xong việc hôm nay rồi mới xem số liệu đầy đủ.",
+    "catalog": "Sản phẩm và tư liệu",
+    "products": "Sản phẩm",
+    "approvals": "Phê duyệt",
+    "settings": "Cài đặt và lịch sử",
     "filters": "Bộ lọc",
-    "queueKicker": "Trong tam hom nay",
-    "queueTitle": "Viec can lam hom nay",
-    "queueSubtitle": "Xu ly van de theo uu tien va chi mo chi tiet khi can bang chung.",
+    "queueKicker": "Trọng tâm hôm nay",
+    "queueTitle": "Hôm nay làm những việc này trước",
+    "queueSubtitle": "Xử lý theo thứ tự ưu tiên, cần căn cứ thì mở chi tiết.",
     "fullWorkspace": "Mở bảng vận hành đầy đủ",
     "fullWorkspaceHint": "Chi phí, tư liệu, dữ liệu bổ sung và lịch sử chẩn đoán đều nằm ở đây."
   },
@@ -185,7 +189,7 @@
     }
   },
   "gmvMaxSyncProgress": {
-    "eyebrow": "DUONG ONG DU LIEU AN TOAN",
+    "eyebrow": "LUỒNG DỮ LIỆU AN TOÀN",
     "dataTitle": "Đang đồng bộ dữ liệu quảng cáo",
     "catalogTitle": "Đang đồng bộ sản phẩm và tư liệu",
     "preparing": "Đang thiết lập kết nối an toàn và kiểm tra phạm vi đồng bộ",
@@ -217,15 +221,15 @@
     "items": "quyết định"
   },
   "gmvMaxCockpit": {
-    "scope": "Pham vi hien tai",
+    "scope": "Phạm vi hiện tại",
     "lifecycle": "Vòng đời vận hành",
-    "running": "Dang chay",
-    "paused": "Tam dung",
-    "closed": "Da dong",
-    "exception": "Bat thuong",
+    "running": "Đang chạy",
+    "paused": "Tạm dừng",
+    "closed": "Đã đóng",
+    "exception": "Bất thường",
     "freshness": "Độ mới của dữ liệu",
-    "fresh": "Du lieu moi",
-    "needsSync": "Can dong bo"
+    "fresh": "Dữ liệu mới",
+    "needsSync": "Cần đồng bộ"
   },
   "gmvMaxDetailDrawer": {
     "title": "Chi tiết đối tượng vận hành",
@@ -272,29 +276,29 @@
     "requestId": "Mã yêu cầu TikTok"
   },
   "gmvMaxDecision": {
-    "navigation": "Trung tam quyet dinh",
-    "title": "Trung tam van hanh GMV Max",
-    "subtitle": "He thong doc du lieu, phan loai san pham, tao tac vu hang ngay va theo doi thi nghiem da phe duyet.",
+    "navigation": "Trung tâm vận hành thông minh",
+    "title": "Trung tâm vận hành GMV Max",
+    "subtitle": "Hệ thống đọc dữ liệu, nhận diện tình trạng sản phẩm, đưa ra việc hôm nay và theo dõi kết quả sau khi bạn duyệt.",
     "productDecisions": "Hàng đợi quyết định sản phẩm",
     "productDecisionsHint": "Xem trạng thái sản phẩm, ngưỡng lợi nhuận, tốc độ chi và thao tác đề xuất theo mức rủi ro.",
-    "product": "San pham",
-    "products": "san pham",
-    "statusLabel": "Phan loai",
+    "product": "Sản phẩm",
+    "products": "sản phẩm",
+    "statusLabel": "Phân loại",
     "health": "Điểm sức khỏe",
-    "roiSet": "ROI thuc te / muc tieu / hoa von / bien",
-    "velocity": "Toc do / su dung ngan sach",
-    "todayAction": "Hanh dong hom nay",
-    "activeExperiments": "Thi nghiem dang chay",
-    "writeBlocked": "chi chan doan",
+    "roiSet": "ROI thực tế / mục tiêu / hòa vốn / cận biên",
+    "velocity": "Tốc độ / mức dùng ngân sách",
+    "todayAction": "Việc hôm nay",
+    "activeExperiments": "Thử nghiệm đang chạy",
+    "writeBlocked": "chỉ chẩn đoán",
     "viewReason": "Xem lý do",
     "diagnosisOnly": "Hiện chỉ chẩn đoán",
     "empty": "Quyết định sản phẩm sẽ hiển thị sau khi đồng bộ và tính lại.",
     "priority": {
-      "p0": "P0 Xu ly ngay",
+      "p0": "P0 Xử lý ngay",
       "p0Hint": "Cần xác nhận thử nghiệm lợi nhuận hoặc tăng trưởng",
-      "p1": "P1 Toi uu hom nay",
+      "p1": "P1 Tối ưu hôm nay",
       "p1Hint": "Vấn đề về tư liệu, chuyển đổi hoặc lưu lượng",
-      "p2": "P2 Theo doi",
+      "p2": "P2 Theo dõi",
       "p2Hint": "Sản phẩm khỏe và ứng viên mở rộng"
     },
     "status": {
@@ -481,7 +485,13 @@
     "resumed": "Đã khôi phục các thao tác ghi thật lên quảng cáo.",
     "lastSuccess": "Lần chạy thành công gần nhất",
     "failures": "Lỗi liên tiếp",
-    "recoveryTasks": "Tác vụ chờ khôi phục"
+    "recoveryTasks": "Tác vụ chờ khôi phục",
+    "estimatedSource": "Ước tính theo mô hình giá vốn",
+    "protectedSpend": "Chi phí dưới ngưỡng bảo vệ lợi nhuận",
+    "profitPriority": "Sắp theo mức ảnh hưởng lợi nhuận ước tính",
+    "today": "Việc cần làm hôm nay",
+    "todaySubtitle": "Ưu tiên gợi ý ảnh hưởng lợi nhuận nhiều nhất và có đủ số liệu.",
+    "batchApprove": "Duyệt mục đã chọn"
   },
   "gmvMaxIssueResolutions": {
     "severity": {
@@ -506,7 +516,7 @@
     "evidenceSource": "Nguồn bằng chứng",
     "solution": "Cách giải quyết",
     "allIssues": "Tất cả vấn đề",
-    "externalEyebrow": "THAO TAC SELLER CENTER",
+    "externalEyebrow": "THAO TÁC TRONG SELLER CENTER",
     "openSellerCenter": "Mở Seller Center",
     "copyChecklist": "Sao chép danh sách thao tác",
     "checklistCopied": "Đã sao chép danh sách thao tác.",
@@ -514,11 +524,11 @@
     "actualValue": "Giá trị cài đặt thực tế",
     "evidenceNote": "Bằng chứng hoàn thành",
     "evidencePlaceholder": "Ghi vị trí thay đổi, giá trị trước và sau, kết quả xác nhận",
-    "screenshotRef": "Anh hoac ma ban ghi",
-    "screenshotOptional": "Tuy chon, duong dan cuc bo hoac ma ban ghi",
-    "observationStarts": "Sau khi gui, cac bien khac bi khoa trong ba ngay phan phoi.",
-    "recordAndObserve": "Ghi nhan va theo doi",
-    "externalRecorded": "Da ghi thao tac ben ngoai va bat dau theo doi.",
+    "screenshotRef": "Ảnh chụp hoặc mã bản ghi",
+    "screenshotOptional": "Không bắt buộc, đường dẫn tệp trên máy hoặc mã bản ghi",
+    "observationStarts": "Sau khi gửi, giữ nguyên các yếu tố khác và theo dõi ba ngày chạy hợp lệ.",
+    "recordAndObserve": "Ghi lại và bắt đầu theo dõi",
+    "externalRecorded": "Đã ghi thao tác bên ngoài, bắt đầu theo dõi ba ngày.",
     "executionFailed": "Nền tảng thực thi thất bại",
     "failureUnknown": "Không có thông báo lỗi cụ thể được trả về.",
     "verifyBeforeRetry": "Nền tảng có thể đã nhận lệnh ghi. Hãy kiểm tra trạng thái thực tế trước, không thử lại ngay.",
@@ -780,8 +790,8 @@
   },
   "gmvMaxSopUi": {
     "identifierCopied": "Đã sao chép mã sản phẩm.",
-    "creativeLabel": "Noi dung",
-    "notIdentified": "Chua nhan dien",
+    "creativeLabel": "Tư liệu",
+    "notIdentified": "Chưa nhận diện",
     "noActiveDelivery": "Chưa có phân phối hiệu lực",
     "currentObject": "Đối tượng hiện tại",
     "campaignLabel": "Thuộc chiến dịch",
@@ -819,7 +829,7 @@
     "dataObject": "Đối tượng dữ liệu",
     "dataDate": "Ngày dữ liệu",
     "batchTools": "Công cụ hàng loạt",
-    "dnaHint": "S chien thang, A tiep tuc, B can xac minh, C ung vien loai.",
+    "dnaHint": "S tốt nhất, A tiếp tục, B cần kiểm chứng, C nên loại.",
     "grades": {
       "s": "Xuất sắc",
       "a": "Có thể tiếp tục",
@@ -841,9 +851,9 @@
   "nav": {
     "home": "Trang chủ",
     "productResearch": "Chọn sản phẩm",
-    "products": "San xuat",
+    "products": "Sản xuất",
     "templates": "Mẫu",
-    "tasks": "Tac vu",
+    "tasks": "Tác vụ",
     "clone": "Tái tạo",
     "models": "Người mẫu",
     "productLibrary": "Sản phẩm",
@@ -851,7 +861,7 @@
     "assets": "Tư liệu",
     "liveSlicer": "Cắt video",
     "publish": "Đăng bài",
-    "plugins": "Plugin",
+    "plugins": "Tiện ích",
     "settings": "Cài đặt"
   },
   "common": {
@@ -860,8 +870,8 @@
     "close": "Đóng",
     "save": "Lưu",
     "language": "Ngôn ngữ giao diện",
-    "starting": "Dang khoi dong...",
-    "startGenerate": "Bat dau tao",
+    "starting": "Đang khởi động...",
+    "startGenerate": "Bắt đầu tạo",
     "remove": "Xóa",
     "refresh": "Làm mới",
     "all": "Tất cả"
@@ -871,190 +881,192 @@
     "video": "Video"
   },
   "auth": {
-    "title": "Kich hoat ban quyen",
-    "subtitle": "Nhap ma ban quyen de tiep tuc su dung KLIPMILL",
-    "machineId": "Ma may",
-    "licenseKey": "Ma ban quyen",
-    "licensePlaceholder": "Nhap ma ban quyen",
-    "loading": "Dang tai...",
-    "copy": "Sao chep",
-    "copied": "Da sao chep",
-    "copyFailed": "Sao chep that bai. Vui long sao chep ma may thu cong.",
-    "keyRequired": "Vui long nhap ma ban quyen",
-    "verifyFailed": "Xac thuc ban quyen that bai",
-    "activating": "Dang kich hoat...",
-    "activate": "Kich hoat ngay"
+    "title": "Kích hoạt bản quyền",
+    "subtitle": "Nhập mã bản quyền để tiếp tục dùng KLIPMILL",
+    "machineId": "Mã máy",
+    "licenseKey": "Mã bản quyền",
+    "licensePlaceholder": "Nhập mã bản quyền",
+    "loading": "Đang tải...",
+    "copy": "Sao chép",
+    "copied": "Đã sao chép",
+    "copyFailed": "Sao chép lỗi, vui lòng tự sao chép mã máy",
+    "keyRequired": "Vui lòng nhập mã bản quyền",
+    "verifyFailed": "Xác thực bản quyền thất bại",
+    "activating": "Đang kích hoạt...",
+    "activate": "Kích hoạt ngay"
   },
   "shell": {
-    "help": "Tro giup",
-    "helpTitle": "Huong dan",
-    "helpDesc": "Chon mot module de vao nhanh quy trinh tuong ung.",
-    "project": "Du an",
-    "edit": "Chinh sua",
-    "view": "Xem",
-    "export": "Xuat",
-    "openCloud": "Mo tai nguyen dam may",
-    "quickExport": "Xuat nhanh",
+    "help": "Trợ giúp",
+    "helpTitle": "Hướng dẫn sử dụng",
+    "helpDesc": "Chọn một mục để vào nhanh quy trình tương ứng.",
+    "project": "Dự án",
+    "edit": "Chỉnh sửa",
+    "view": "Hiển thị",
+    "export": "Xuất",
+    "openCloud": "Mở tư liệu đám mây",
+    "quickExport": "Xuất nhanh",
     "localMode": "Chế độ cục bộ",
-    "helpModels": "Quan ly danh tinh nguoi mau va tai nguyen tham chieu co the tai su dung.",
-    "helpProducts": "Quan ly hinh anh, thong tin va nguon chuan cua san pham.",
-    "helpClone": "Gan nguoi mau va san pham de tao kich ban, storyboard va video.",
-    "helpProduction": "Tao tac vu san xuat va xem ket qua thuc thi.",
-    "helpSlicer": "Cat video livestream dai va sap xep tai nguyen tai su dung."
+    "helpModels": "Quản lý người mẫu và ảnh tham khảo dùng lại được.",
+    "helpProducts": "Quản lý ảnh, thông tin và nguồn chuẩn của sản phẩm.",
+    "helpClone": "Gắn người mẫu và sản phẩm để tạo kịch bản, ảnh phân cảnh và video.",
+    "helpProduction": "Tạo tác vụ sản xuất và xem kết quả.",
+    "helpSlicer": "Cắt video livestream dài và sắp xếp tư liệu dùng lại.",
+    "copy": "Sao chép phiên bản",
+    "rollback": "Quay lại phiên bản này"
   },
   "cloneWorkflow": {
-    "uploadReference": "Tai video viral",
-    "analyzeScript": "Phan tich script viral",
-    "breakdownShots": "Tach script theo canh",
-    "generateVariants": "Tao bien the va cham diem",
-    "generateStoryboards": "Tao loat storyboard",
-    "generateVideoShots": "Tao Top 3 video shot",
-    "exportFinal": "Ghep va xuat video",
-    "currentAction": "Hanh dong hien tai",
-    "advanced": "Cai dat nang cao",
-    "retryFailed": "Thu lai muc loi",
-    "onlyMissing": "Chi bo sung muc thieu",
-    "costConfirmTitle": "Xac nhan chi phi AI video",
-    "costConfirmDesc": "Lan nay co the tao nhieu phuong an video va tang chi phi AI. Nen giu Top 3 truoc.",
-    "disabledReason": "Vui long hoan thanh buoc truoc",
+    "uploadReference": "Tải lên video bán chạy",
+    "analyzeScript": "Phân tích kịch bản bán chạy",
+    "breakdownShots": "Tách kịch bản theo cảnh",
+    "generateVariants": "Tạo biến thể kịch bản (mặc định giữ kịch bản gốc)",
+    "generateStoryboards": "Tạo ảnh phân cảnh hàng loạt",
+    "generateVideoShots": "Tạo 3 video phân cảnh hàng đầu",
+    "exportFinal": "Ghép và xuất video",
+    "currentAction": "Bước hiện tại",
+    "advanced": "Cài đặt nâng cao",
+    "retryFailed": "Thử lại mục lỗi",
+    "onlyMissing": "Chỉ bổ sung mục thiếu",
+    "costConfirmTitle": "Xác nhận chi phí video AI",
+    "costConfirmDesc": "Lần này có thể tạo nhiều phương án video nên tốn chi phí AI hơn. Nên giữ 3 bản hàng đầu trước.",
+    "disabledReason": "Hãy hoàn thành bước trước",
     "steps": {
-      "uploadAnalyze": "Tai va phan tich viral",
-      "modelProduct": "Dong nhat model va san pham",
-      "storyboardVideo": "Storyboard va tao video hang loat",
-      "exportFinal": "Xuat ban cuoi"
+      "uploadAnalyze": "Tải lên và phân tích video bán chạy",
+      "modelProduct": "Đồng nhất người mẫu và sản phẩm",
+      "storyboardVideo": "Tạo phân cảnh và video hàng loạt",
+      "exportFinal": "Xuất video"
     },
     "actions": {
-      "uploadAnalyze": "Tai va phan tich viral (3 kich ban)",
-      "generateConsistency": "Tao tai nguyen dong nhat model/san pham",
-      "batchStoryboardVideo": "Tao storyboard hang loat va Top 3 video",
-      "exportFinal": "Ghep va xuat video"
+      "uploadAnalyze": "Tải lên và phân tích video bán chạy (tạo 3 kịch bản)",
+      "generateConsistency": "Tạo tư liệu đồng nhất người mẫu và sản phẩm",
+      "batchStoryboardVideo": "Tạo phân cảnh hàng loạt và 3 video hàng đầu",
+      "exportFinal": "Ghép và xuất video"
     },
     "status": {
-      "running": "Dang chay",
-      "failed": "That bai",
-      "done": "Hoan tat",
-      "current": "Hien tai",
-      "pending": "Cho xu ly"
+      "running": "Đang chạy",
+      "failed": "Thất bại",
+      "done": "Đã xong",
+      "current": "Hiện tại",
+      "pending": "Chờ xử lý"
     }
   },
   "tplx": {
     "pageSub": "Biến video bán chạy thành mẫu dựng tái sử dụng: cấu trúc cảnh, nhịp, chuyển động máy, chuyển cảnh và lời thoại.",
     "aiImport": "AI nhận diện video",
     "newBlank": "Mẫu mới",
-    "presets": "Apply style preset",
+    "presets": "Áp dụng phong cách có sẵn",
     "search": "Tìm mẫu",
-    "sourceAi": "AI import",
-    "sourceClone": "Clone blueprint",
-    "sourceManual": "Manual",
-    "segCount": "{n} segments",
-    "newNamePh": "New template name",
-    "create": "Create",
-    "cancel": "Cancel",
-    "emptyList": "No matching templates.",
-    "emptyTitle": "Start from a winning video",
-    "emptyDesc": "Import a video and AI detects the cuts, what each segment does, camera motion and transitions, then builds a template ready for batch mixing.",
-    "step1": "Pick a reference video",
-    "step2": "AI breaks down shots and pacing",
-    "step3": "Review and save as template",
-    "saving": "Saving…",
-    "saved": "Saved automatically",
+    "sourceAi": "AI nhận diện",
+    "sourceClone": "Từ video sao chép",
+    "sourceManual": "Tạo thủ công",
+    "segCount": "{n} đoạn",
+    "newNamePh": "Tên mẫu mới",
+    "create": "Tạo",
+    "cancel": "Hủy",
+    "emptyList": "Không có mẫu phù hợp.",
+    "emptyTitle": "Bắt đầu từ một video bán chạy",
+    "emptyDesc": "Sau khi nhập video, AI nhận diện điểm cắt, vai trò từng đoạn, chuyển động máy và chuyển cảnh, rồi tạo mẫu dùng ngay để ghép hàng loạt.",
+    "step1": "Chọn video tham khảo",
+    "step2": "AI tách cảnh và nhịp",
+    "step3": "Xem lại rồi lưu thành mẫu",
+    "saving": "Đang lưu…",
+    "saved": "Đã tự động lưu",
     "useForMix": "Dùng để trộn hàng loạt",
-    "duplicate": "Duplicate",
-    "copySuffix": "copy",
-    "delete": "Delete",
-    "kpiDuration": "Output length",
-    "kpiSegments": "Segments",
-    "kpiAvgShot": "Avg per segment",
-    "kpiTransition": "Transitions",
-    "hardcut": "Hard cut",
-    "transitionCount": "{n} types",
+    "duplicate": "Nhân bản",
+    "copySuffix": "bản sao",
+    "delete": "Xóa",
+    "kpiDuration": "Độ dài video",
+    "kpiSegments": "Số đoạn",
+    "kpiAvgShot": "Trung bình mỗi đoạn",
+    "kpiTransition": "Chuyển cảnh",
+    "hardcut": "Cắt thẳng",
+    "transitionCount": "{n} kiểu",
     "timeline": "Dòng thời gian cảnh",
-    "timelineHint": "Width follows each segment's average length. Drag to reorder, click to edit on the right.",
-    "addSegPh": "New segment, e.g. proof / cta",
-    "addSeg": "Add segment",
+    "timelineHint": "Độ rộng theo thời lượng trung bình mỗi đoạn; kéo để đổi thứ tự, bấm để sửa ở bên phải.",
+    "addSegPh": "Đoạn mới, ví dụ proof / cta",
+    "addSeg": "Thêm đoạn",
     "refTitle": "Phân tích video tham chiếu",
-    "refMeta": "{name} · {dur}s · {n} shots",
-    "aiSummary": "AI read",
-    "sellingLogic": "Selling logic",
-    "hookLine": "Hook",
-    "ctaLine": "Call to action",
-    "shotVoice": "Voice",
-    "shotCaption": "Caption",
+    "refMeta": "{name} · {dur}s · {n} cảnh",
+    "aiSummary": "AI phân tích",
+    "sellingLogic": "Lý lẽ bán hàng",
+    "hookLine": "Hook mở đầu",
+    "ctaLine": "Kêu gọi cuối video",
+    "shotVoice": "Lời thoại",
+    "shotCaption": "Phụ đề",
     "editorTitle": "Quy tắc mẫu",
-    "editorDesc": "Assembly, audio, subtitle and visual output rules for the whole video. Changes save automatically.",
+    "editorDesc": "Quy tắc ghép, âm thanh, phụ đề và xuất hình cho cả video; sửa xong tự lưu.",
     "segPanel": "Thiết lập đoạn",
-    "segPanelHint": "Pick a segment on the timeline to adjust it.",
-    "segDur": "Duration range (s)",
-    "segZoom": "Zoom",
-    "segMoveX": "Horizontal pan",
-    "segMoveY": "Vertical pan",
-    "segMotion": "Motion",
-    "moveUp": "Earlier",
-    "moveDown": "Later",
-    "removeSeg": "Delete segment",
-    "rulesTitle": "Rules overview",
-    "ruleSkip": "Skip intro",
-    "ruleShuffle": "Order",
-    "ruleAudio": "Original audio",
-    "ruleTts": "AI voice",
-    "ruleTitle": "On-screen title",
-    "ruleSubtitle": "Subtitles",
-    "ruleBgm": "Music",
-    "on": "On",
-    "off": "Off",
-    "keep": "Keep",
-    "mute": "Mute",
-    "fixedOrder": "Fixed",
-    "shuffleKeep": "Shuffled (first {n} locked)",
-    "bgmCount": "{n} tracks",
+    "segPanelHint": "Bấm một đoạn trên dòng thời gian để chỉnh.",
+    "segDur": "Khoảng thời lượng (giây)",
+    "segZoom": "Thu phóng",
+    "segMoveX": "Dịch ngang",
+    "segMoveY": "Dịch dọc",
+    "segMotion": "Mức chuyển động",
+    "moveUp": "Lên trước",
+    "moveDown": "Ra sau",
+    "removeSeg": "Xóa đoạn này",
+    "rulesTitle": "Tổng quan quy tắc",
+    "ruleSkip": "Bỏ đoạn mở đầu",
+    "ruleShuffle": "Thứ tự đoạn",
+    "ruleAudio": "Âm thanh gốc",
+    "ruleTts": "Giọng đọc AI",
+    "ruleTitle": "Tiêu đề trên hình",
+    "ruleSubtitle": "Phụ đề",
+    "ruleBgm": "Nhạc nền",
+    "on": "Bật",
+    "off": "Tắt",
+    "keep": "Giữ",
+    "mute": "Tắt tiếng",
+    "fixedOrder": "Cố định",
+    "shuffleKeep": "Ngẫu nhiên (giữ {n} đoạn đầu)",
+    "bgmCount": "{n} bài",
     "motion": {
-      "static": "Static",
-      "zoom_in": "Push in",
-      "zoom_out": "Pull out",
-      "pan_left": "Pan left",
-      "pan_right": "Pan right",
-      "shake": "Handheld",
-      "fast_cut": "Fast cut"
+      "static": "Đứng yên",
+      "zoom_in": "Tiến gần",
+      "zoom_out": "Lùi xa",
+      "pan_left": "Lia trái",
+      "pan_right": "Lia phải",
+      "shake": "Rung nhẹ",
+      "fast_cut": "Cắt nhanh"
     },
     "seg": {
-      "hook": "Hook",
-      "pain": "Pain point",
-      "show": "Product show",
-      "detail": "Detail",
-      "scene": "In use",
-      "proof": "Proof",
-      "offer": "Offer",
-      "cta": "CTA"
+      "hook": "Hook mở đầu",
+      "pain": "Nỗi đau",
+      "show": "Giới thiệu sản phẩm",
+      "detail": "Cận chi tiết",
+      "scene": "Cảnh sử dụng",
+      "proof": "Bằng chứng tin cậy",
+      "offer": "Ưu đãi giá",
+      "cta": "Kêu gọi mua"
     },
     "importTitle": "Dùng AI tạo mẫu từ video",
-    "importDesc": "Pick a winning or reference video. AI extracts the shot structure, pacing, camera motion and copy. This uses AI points.",
+    "importDesc": "Chọn một video bán chạy hoặc video tham khảo, AI sẽ tách cảnh, nhịp, chuyển động máy và lời văn. Việc này tốn điểm AI.",
     "pickVideo": "Chọn video",
-    "pickHint": "mp4 / mov / mkv / webm, ideally under 60 seconds",
-    "folderTitle": "Analyze a folder's pacing (no AI)",
-    "folderDesc": "Only measures length and cut frequency across videos and builds a pacing template.",
-    "folderRun": "Analyze folder",
-    "analyzing": "Analyzing {name}",
-    "stageCut": "Detecting cuts",
-    "stageFrames": "Extracting keyframes",
-    "stageAi": "AI reading each segment and its copy",
-    "stageBuild": "Converting to template settings",
-    "elapsed": "{s}s elapsed",
-    "reviewName": "Template name",
-    "reviewDur": "Video length",
-    "reviewShots": "Shots",
-    "reviewSegs": "Segments",
-    "reviewRatio": "Aspect",
-    "keepVoice": "Keep detected voiceover",
-    "keepVoiceHint": "Stored in the voice copy pool; voiceover stays off",
-    "keepCaption": "Keep detected captions",
-    "keepCaptionHint": "Stored in the title pool; hidden by default",
-    "scriptWarn": "AI copy analysis failed, structure was built from visual pacing only: {msg}",
-    "reselect": "Choose another video",
+    "pickHint": "Hỗ trợ mp4 / mov / mkv / webm, nên dùng video ngắn dưới 60 giây",
+    "folderTitle": "Phân tích nhịp theo thư mục (không dùng AI)",
+    "folderDesc": "Chỉ thống kê thời lượng và tần suất cắt cảnh của một loạt video, rồi tạo mẫu nhịp.",
+    "folderRun": "Phân tích thư mục",
+    "analyzing": "Đang nhận diện {name}",
+    "stageCut": "Tìm điểm cắt cảnh",
+    "stageFrames": "Lấy khung hình chính",
+    "stageAi": "AI nhận diện vai trò và lời văn từng đoạn",
+    "stageBuild": "Đổi thành thông số mẫu",
+    "elapsed": "Đã chạy {s} giây",
+    "reviewName": "Tên mẫu",
+    "reviewDur": "Độ dài video",
+    "reviewShots": "Số cảnh",
+    "reviewSegs": "Số đoạn mẫu",
+    "reviewRatio": "Tỷ lệ khung",
+    "keepVoice": "Lưu lời thoại nhận diện được",
+    "keepVoiceHint": "Lưu vào kho lời thoại, mặc định không bật giọng đọc",
+    "keepCaption": "Lưu chữ trên hình nhận diện được",
+    "keepCaptionHint": "Lưu vào kho tiêu đề, mặc định không hiển thị",
+    "scriptWarn": "AI chưa đọc được lời văn, đã tạo cấu trúc theo nhịp hình: {msg}",
+    "reselect": "Chọn video khác",
     "saveTpl": "Lưu thành mẫu",
-    "failed": "Analysis failed",
-    "retry": "Retry",
-    "notSupported": "Video analysis is only available in the desktop app.",
-    "shotsTitle": "Detected shots"
+    "failed": "Nhận diện lỗi",
+    "retry": "Thử lại",
+    "notSupported": "Ở đây chưa hỗ trợ nhận diện video, hãy dùng bản máy tính.",
+    "shotsTitle": "Các cảnh nhận diện được"
   },
   "tpl": {
     "defaultName": "Mẫu mặc định",
@@ -1067,16 +1079,16 @@
     "segDup": "Tên phân đoạn này đã tồn tại.",
     "minTwoSeg": "Mẫu phải giữ lại ít nhất hai phân đoạn.",
     "segDur": "Thời lượng {min}-{max} giây",
-    "navLibrary": "Thu vien mau",
-    "navStudio": "Phong bien tap",
-    "navSubtitlePresets": "Mau phu de",
-    "navVoiceLibrary": "Thu vien giong doc",
-    "sidebarTitle": "Khong gian mau",
-    "pageSub": "Chinh sua mau, phu de, giong doc va cau truc",
-    "wsHintStudio": "Chinh sua cau truc va tham so chinh cua mau hien tai tai day.",
-    "wsHintLibrary": "Xem va tai su dung cac mau trong thu vien.",
-    "wsHintSubtitle": "Quan ly kieu phu de, bo cuc va font chu.",
-    "wsHintVoice": "Cau hinh giong doc, toc do, cao do va mix am thanh.",
+    "navLibrary": "Thư viện mẫu",
+    "navStudio": "Chỉnh sửa mẫu",
+    "navSubtitlePresets": "Mẫu phụ đề",
+    "navVoiceLibrary": "Giọng đọc",
+    "sidebarTitle": "Khu làm việc mẫu",
+    "pageSub": "Chỉnh sửa mẫu, phụ đề, giọng đọc và cấu trúc",
+    "wsHintStudio": "Chỉnh các thông số chính và cấu trúc của mẫu hiện tại tại đây.",
+    "wsHintLibrary": "Xem, chọn và dùng lại mẫu trong thư viện.",
+    "wsHintSubtitle": "Quản lý kiểu phụ đề, bố cục và phông chữ.",
+    "wsHintVoice": "Cài đặt giọng đọc, tốc độ, cao độ và trộn âm.",
     "presetNaturalTitle": "Bán hàng tự nhiên",
     "presetNaturalDesc": "Nhịp độ ổn định, phù hợp với video giới thiệu sản phẩm thông thường.",
     "presetFastTitle": "Chuyển đổi nhịp nhanh",
@@ -1095,11 +1107,11 @@
     "overlayGroupTitlePh": "Nhập nội dung tiêu đề"
   },
   "titleBar": {
-    "ready": "San sang",
-    "refreshStatus": "Lam moi trang thai",
-    "lastRefresh": "Lan lam moi cuoi",
-    "localWorkspace": "Khong gian lam viec cuc bo",
-    "taskCenter": "Trung tam tac vu",
+    "ready": "Sẵn sàng",
+    "refreshStatus": "Làm mới trạng thái",
+    "lastRefresh": "Lần làm mới trước",
+    "localWorkspace": "Khu làm việc trên máy",
+    "taskCenter": "Trung tâm tác vụ",
     "openDataDirectory": "Mở thư mục dữ liệu",
     "minimize": "Thu nhỏ",
     "maximize": "Phóng to",
@@ -1108,7 +1120,7 @@
   },
   "settings": {
     "hero": {
-      "kicker": "Cai dat / Trung tam dieu khien",
+      "kicker": "Cài đặt / Trung tâm điều khiển",
       "title": "Cài đặt",
       "subtitle": "Cấu hình giao diện, API mô hình AI, AI nhà sản xuất và lưu trữ."
     },
@@ -1117,9 +1129,9 @@
       "subtitle": "Thay đổi có hiệu lực ngay và được giữ lại ở lần khởi động sau.",
       "themes": {
         "darkTeal": "Xanh ngọc tối",
-        "softMint": "Bac ha diu",
-        "warmPaper": "Giay am",
-        "clearSky": "Troi trong",
+        "softMint": "Bạc hà dịu mắt",
+        "warmPaper": "Giấy ấm cổ điển",
+        "clearSky": "Trời trong",
         "lightTeal": "Xanh lá và trắng",
         "lightBlue": "Xanh dương tối giản",
         "lightViolet": "Tím thanh lịch",
@@ -1128,110 +1140,110 @@
       }
     },
     "access": {
-      "title": "Cai dat Key cuc bo",
-      "subtitle": "Ung dung dung Key cuc bo thay cho quy trinh dang nhap.",
-      "localMode": "Che do cuc bo",
+      "title": "Cài đặt Key trên máy",
+      "subtitle": "Ứng dụng không còn bước đăng nhập, tạm giữ mục nhập Key ở đây.",
+      "localMode": "Chế độ trên máy",
       "keyLabel": "Access Key",
-      "placeholder": "Nhap Key",
-      "save": "Luu",
-      "configured": "Da cau hinh",
-      "notConfigured": "Chua cau hinh",
+      "placeholder": "Nhập Key",
+      "save": "Lưu",
+      "configured": "Đã cài đặt",
+      "notConfigured": "Chưa cài đặt",
       "savedLocally": "Đã lưu Key trên máy này.",
       "cleared": "Đã xóa Key.",
-      "futureHint": "Hien tai chi luu cau hinh cuc bo va de san diem ket noi xac thuc sau nay."
+      "futureHint": "Hiện chỉ lưu cài đặt trên máy, sau này có thể kết nối dịch vụ xác thực ở đây."
     },
     "hermesManagement": {
-      "title": "Quan ly Hermes",
-      "subtitle": "Quan ly runtime, mo hinh, ky nang, kenh, bo nho va ban sao luu trong KLIPMILL.",
+      "title": "Quản lý Hermes",
+      "subtitle": "Quản lý môi trường chạy, mô hình, kỹ năng, kênh, bộ nhớ và sao lưu ngay trong ứng dụng.",
       "tabs": {
-        "runtime": "Runtime",
-        "models": "Mo hinh",
-        "skills": "Ky nang",
-        "channels": "Kenh",
-        "memory": "Bo nho",
-        "backups": "Sao luu",
-        "diagnostics": "Chan doan"
+        "runtime": "Môi trường chạy",
+        "models": "Mô hình",
+        "skills": "Kỹ năng",
+        "channels": "Kênh tin nhắn",
+        "memory": "Bộ nhớ",
+        "backups": "Sao lưu",
+        "diagnostics": "Chẩn đoán"
       },
       "states": {
-        "missing": "Chua cai dat",
-        "installing": "Dang cai dat",
-        "updating": "Dang cap nhat",
-        "repairing": "Dang sua",
-        "update_available": "Co ban cap nhat",
-        "stopped": "Da dung",
-        "starting": "Dang khoi dong",
-        "ready": "San sang",
-        "repair_required": "Can sua",
-        "error": "Loi"
+        "missing": "Chưa cài đặt",
+        "installing": "Đang cài đặt",
+        "updating": "Đang cập nhật",
+        "repairing": "Đang sửa",
+        "update_available": "Có bản cập nhật",
+        "stopped": "Đã dừng",
+        "starting": "Đang khởi động",
+        "ready": "Sẵn sàng",
+        "repair_required": "Cần sửa",
+        "error": "Lỗi"
       },
       "runtime": {
-        "installed": "Phien ban hien tai",
-        "target": "Phien ban tuong thich",
-        "dashboard": "Dich vu phien",
-        "gateway": "Cong tin nhan",
-        "install": "Cai dat",
-        "update": "Cap nhat",
-        "repair": "Sua",
-        "start": "Khoi dong",
-        "stop": "Dung",
-        "restart": "Khoi dong lai",
-        "startGateway": "Khoi dong cong",
-        "stopGateway": "Dung cong"
+        "installed": "Phiên bản hiện tại",
+        "target": "Phiên bản tương thích",
+        "dashboard": "Dịch vụ phiên",
+        "gateway": "Cổng tin nhắn",
+        "install": "Cài đặt",
+        "update": "Cập nhật",
+        "repair": "Sửa nhanh",
+        "start": "Khởi động",
+        "stop": "Dừng",
+        "restart": "Khởi động lại",
+        "startGateway": "Khởi động cổng",
+        "stopGateway": "Dừng cổng"
       },
       "models": {
-        "provider": "Nha cung cap",
-        "model": "Mo hinh",
-        "apiKey": "API key",
-        "keepKey": "De trong de giu key hien tai",
-        "useApp": "Dung mo hinh cua ung dung"
+        "provider": "Nhà cung cấp mô hình",
+        "model": "Mô hình",
+        "apiKey": "Khóa API",
+        "keepKey": "Để trống để giữ khóa hiện tại",
+        "useApp": "Dùng mô hình của ứng dụng"
       },
       "skills": {
-        "search": "Tim nguon hoac ten ky nang",
-        "updateAll": "Cap nhat tat ca",
-        "install": "Cai dat",
-        "auditUnknown": "Khong ro",
-        "confirmInstall": "Nguon: {source}\nKiem tra bao mat: {verdict}\n\nCai dat ky nang ben thu ba nay?",
-        "confirmUninstall": "Go ky nang {name}?"
+        "search": "Tìm nguồn hoặc tên kỹ năng",
+        "updateAll": "Cập nhật tất cả",
+        "install": "Cài đặt",
+        "auditUnknown": "Không rõ",
+        "confirmInstall": "Nguồn: {source}\nKiểm tra bảo mật: {verdict}\n\nCài đặt kỹ năng của bên thứ ba này?",
+        "confirmUninstall": "Gỡ kỹ năng {name}?"
       },
       "channels": {
-        "enabled": "Bat kenh nay",
-        "configured": "Da cau hinh; de trong de giu lai",
-        "scan": "Ghep doi QR",
-        "qr": "Ma QR ghep doi",
-        "pairingHint": "Quet bang ung dung tuong ung. Trang thai tu dong cap nhat.",
+        "enabled": "Bật kênh này",
+        "configured": "Đã cài đặt, để trống để giữ nguyên",
+        "scan": "Quét mã ghép nối",
+        "qr": "Mã QR ghép nối",
+        "pairingHint": "Hãy quét bằng ứng dụng tương ứng. Trạng thái ghép nối tự cập nhật.",
         "pairing": {
-          "waiting": "Cho quet",
-          "scanned": "Da quet; cho xac nhan",
-          "connected": "Ghep doi hoan tat",
-          "expired": "Ma QR da het han"
+          "waiting": "Chờ quét",
+          "scanned": "Đã quét, chờ xác nhận",
+          "connected": "Đã ghép nối",
+          "expired": "Mã QR đã hết hạn"
         }
       },
       "memory": {
-        "description": "Hien thi trang thai bo nho cua ho so rieng. Cap nhat runtime khong ghi de du lieu nay."
+        "description": "Đây là trạng thái bộ nhớ của hồ sơ riêng. Nâng cấp không ghi đè dữ liệu này."
       },
       "backups": {
-        "description": "Ban sao luu chi chua du lieu ho so va khong thay ma runtime.",
-        "create": "Tao sao luu",
-        "empty": "Chua co sao luu"
+        "description": "Bản sao lưu chỉ chứa dữ liệu hồ sơ riêng, không thay mã chương trình.",
+        "create": "Sao lưu ngay",
+        "empty": "Chưa có bản sao lưu"
       },
       "diagnostics": {
-        "description": "Ket qua chan doan da an khoa, token va bien moi truong day du."
+        "description": "Kết quả chẩn đoán đã ẩn thông tin nhạy cảm, không chứa khóa, token hay biến môi trường đầy đủ."
       },
-      "running": "Dang chay",
-      "stopped": "Da dung",
-      "save": "Luu",
-      "test": "Kiem tra",
-      "search": "Tim",
-      "refresh": "Lam moi",
-      "connect": "Ket noi",
-      "disconnect": "Ngat ket noi",
-      "enable": "Bat",
-      "disable": "Tat",
-      "uninstall": "Go",
-      "cancel": "Huy ghep doi",
-      "actionComplete": "Thao tac hoan tat.",
-      "unknownError": "Thao tac that bai. Thu lai.",
-      "restartRequired": "Dich vu may tinh chua duoc cap nhat. Hay thoat hoan toan va khoi dong lai KLIPMILL."
+      "running": "Đang chạy",
+      "stopped": "Đã dừng",
+      "save": "Lưu",
+      "test": "Kiểm tra kết nối",
+      "search": "Tìm",
+      "refresh": "Làm mới",
+      "connect": "Kết nối",
+      "disconnect": "Ngắt kết nối",
+      "enable": "Bật",
+      "disable": "Tắt",
+      "uninstall": "Gỡ",
+      "cancel": "Hủy ghép nối",
+      "actionComplete": "Đã thực hiện xong.",
+      "unknownError": "Thao tác thất bại, lát nữa thử lại.",
+      "restartRequired": "Dịch vụ trên máy chưa được cập nhật. Hãy thoát hẳn rồi mở lại KLIPMILL."
     },
     "actions": {
       "checkUpdates": "Kiểm tra cập nhật",
@@ -1262,28 +1274,28 @@
         "desc": "Chọn mô hình video, hình ảnh và hội thoại"
       },
       "hermesRuntime": {
-        "label": "Runtime va mo hinh",
-        "desc": "Cai dat, khoi dong, sua va cap quyen mo hinh"
+        "label": "Môi trường chạy và mô hình",
+        "desc": "Cài đặt, khởi động, sửa lỗi và cấp quyền mô hình"
       },
       "hermesSkills": {
-        "label": "Ky nang",
-        "desc": "Tim, cai dat, kiem tra va bat ky nang"
+        "label": "Kỹ năng",
+        "desc": "Tìm, cài đặt, kiểm tra và bật tắt kỹ năng"
       },
       "hermesChannels": {
-        "label": "Kenh tin nhan",
-        "desc": "Feishu, WeCom va WeChat ca nhan"
+        "label": "Kênh tin nhắn",
+        "desc": "Feishu, WeCom và WeChat cá nhân"
       },
       "hermesData": {
-        "label": "Bo nho va bao tri",
-        "desc": "Bo nho, sao luu va chan doan"
+        "label": "Bộ nhớ và bảo trì",
+        "desc": "Bộ nhớ, sao lưu và chẩn đoán"
       },
       "storageManagement": {
         "label": "Quản lý lưu trữ",
         "desc": "Xem dung lượng và dọn bộ nhớ đệm, tệp kết quả, dữ liệu chạy"
       },
       "hermes": {
-        "label": "Hermes",
-        "desc": "Tich hop Live Photo cho Feishu va WeCom"
+        "label": "Kết nối Hermes",
+        "desc": "Cài đặt tạo video từ ảnh qua Feishu và WeCom"
       },
       "qiniu": {
         "label": "Lưu trữ đám mây Qiniu",
@@ -1391,7 +1403,7 @@
       },
       "cards": {
         "kling": {
-          "desc": "Dung cho thong tin xac thuc AtlasCloud va Kling."
+          "desc": "Thông tin xác thực cho AtlasCloud và Kling."
         },
         "grsai": {
           "desc": "Thông tin xác thực video, hình ảnh và hội thoại của GRS.AI."
@@ -1403,7 +1415,7 @@
           "desc": "Nền tảng video XIBAPI (5208.ai)."
         },
         "replicate": {
-          "desc": "Dung cho quy trinh hinh anh clone cuc bo."
+          "desc": "Dùng cho quy trình ảnh sao chép trên máy."
         }
       }
     },
@@ -1413,13 +1425,13 @@
       "fields": {
         "primaryPlatform": "Nền tảng chính",
         "primaryModel": "Mô hình chính",
-        "fallbackPlatform": "Nen tang du phong",
-        "fallbackModel": "Mo hinh du phong",
+        "fallbackPlatform": "Nền tảng dự phòng",
+        "fallbackModel": "Mô hình dự phòng",
         "imageQuality": "Chất lượng hình ảnh"
       },
       "placeholders": {
         "videoPrimaryModel": "Ví dụ: veo_3_1-fast",
-        "videoFallbackModel": "Su dung khi duong chinh that bai",
+        "videoFallbackModel": "Dùng khi đường chính bị lỗi",
         "imagePrimaryModel": "Ví dụ: gpt-image-2",
         "chatPrimaryModel": "Ví dụ: gemini-3.1-pro"
       },
@@ -1442,37 +1454,37 @@
       }
     },
     "hermes": {
-      "title": "Tich Hop Hermes",
-      "subtitle": "Cau hinh thong tin Feishu va WeCom cho viec nhan anh Live Photo va gui tra ket qua.",
+      "title": "Cài đặt kết nối Hermes",
+      "subtitle": "Nhập thông tin Feishu và WeCom để nhận ảnh và gửi lại video đã tạo.",
       "global": {
-        "title": "Toan Cuc",
-        "desc": "Bat tich hop Hermes Live Photo va luu dia chi callback webhook tai day.",
+        "title": "Chung",
+        "desc": "Bật kết nối Hermes để tạo video từ ảnh và lưu địa chỉ gốc cho webhook.",
         "fields": {
-          "enabled": "Bat Hermes Live Photo",
-          "callbackBaseUrl": "Dia chi callback co so"
+          "enabled": "Bật Hermes tạo video từ ảnh",
+          "callbackBaseUrl": "Địa chỉ gốc callback"
         }
       },
       "feishu": {
-        "desc": "Dung de tai anh su kien chinh thuc tu Feishu va gui lai video da tao.",
+        "desc": "Dùng để tải ảnh từ sự kiện chính thức của Feishu và gửi lại video đã tạo.",
         "fields": {
-          "enabled": "Bat Feishu",
-          "appId": "App ID",
-          "appSecret": "App Secret",
+          "enabled": "Bật Feishu",
+          "appId": "ID ứng dụng",
+          "appSecret": "Secret ứng dụng",
           "tenantAccessToken": "Tenant Access Token",
-          "receiveIdType": "Loai Receive ID mac dinh",
-          "defaultReceiveId": "Receive ID mac dinh"
+          "receiveIdType": "Loại ID nhận mặc định",
+          "defaultReceiveId": "ID nhận mặc định"
         }
       },
       "wecom": {
         "title": "WeCom",
-        "desc": "Dung de tai anh su kien chinh thuc tu WeCom va gui lai video da tao.",
+        "desc": "Dùng để tải ảnh từ sự kiện chính thức của WeCom và gửi lại video đã tạo.",
         "fields": {
-          "enabled": "Bat WeCom",
-          "corpId": "Corp ID",
-          "corpSecret": "Corp Secret",
+          "enabled": "Bật WeCom",
+          "corpId": "ID doanh nghiệp",
+          "corpSecret": "Secret doanh nghiệp",
           "accessToken": "Access Token",
-          "agentId": "Agent ID",
-          "defaultToUser": "ToUser mac dinh"
+          "agentId": "Agent ID ứng dụng",
+          "defaultToUser": "Người nhận mặc định"
         }
       }
     },
@@ -1507,7 +1519,7 @@
         },
         "status": {
           "title": "Trạng thái",
-          "waiting": "Dang cho luu",
+          "waiting": "Chờ lưu",
           "processing": "Đang xử lý",
           "ready": "Có thể thao tác"
         }
@@ -1535,7 +1547,7 @@
     },
     "common": {
       "show": "Hiển thị",
-      "hide": "An",
+      "hide": "Ẩn",
       "notSet": "Chưa đặt"
     }
   },
@@ -1544,10 +1556,10 @@
       "title": "Tạo video phân cảnh",
       "description": "Tạo và thử lại từng cảnh.",
       "primaryAction": "Tiếp tục tạo các video phân cảnh còn lại",
-      "listTab": "Danh sach canh",
-      "settingsTab": "Cai dat tao",
-      "retryFailed": "Thu lai canh loi",
-      "refreshStatus": "Lam moi trang thai",
+      "listTab": "Danh sách cảnh",
+      "settingsTab": "Cài đặt tạo",
+      "retryFailed": "Thử lại cảnh lỗi",
+      "refreshStatus": "Làm mới trạng thái",
       "filters": {
         "all": "Tất cả",
         "ready": "Đã hoàn thành",
@@ -1555,7 +1567,7 @@
         "pending": "Chờ hoàn thành"
       },
       "stats": {
-        "ordered": "Tao theo thu tu",
+        "ordered": "Tạo theo thứ tự",
         "failedPending": "Cảnh lỗi cần kiểm tra"
       },
       "columns": {
@@ -1568,10 +1580,10 @@
         "actions": "Thao tác"
       },
       "noFrame": "Chưa có phân cảnh",
-      "actionPreview": "Xem truoc",
-      "actionRegenerate": "Tao lai",
-      "actionRetryQuery": "Truy van lai",
-      "previewTag": "Xem truoc truc tiep",
+      "actionPreview": "Xem trước",
+      "actionRegenerate": "Tạo lại",
+      "actionRetryQuery": "Truy vấn tiếp",
+      "previewTag": "Xem trước trực tiếp",
       "previewTitle": "Khung xem trước",
       "emptyPreviewTitle": "Chưa có cảnh để xem trước",
       "emptyPreviewDescription": "Hãy chọn cảnh bên trái hoặc chờ tạo video xong.",
@@ -1581,121 +1593,121 @@
       "noScript": "Cảnh này chưa có nội dung kịch bản",
       "motionLabel": "Chuyển động máy quay",
       "productRoleLabel": "Vai trò sản phẩm",
-      "referenceFrame": "Khung tham chieu",
-      "noReferenceFrame": "Chua co khung tham chieu",
+      "referenceFrame": "Khung tham khảo",
+      "noReferenceFrame": "Chưa có khung tham khảo",
       "modelLabel": "Mô hình",
       "taskIdLabel": "ID tác vụ"
     }
   },
   "plugins": {
     "hero": {
-      "eyebrow": "Trung tam plugin",
-      "marketTitle": "Cho plugin",
-      "installedTitle": "Plugin da cai",
-      "marketDesc": "Kham pha cong cu mo rong quy trinh clone, san xuat, xuat va dang bai.",
-      "installedDesc": "Quan ly cac cong cu da cai va mo nhanh workspace tuong ung."
+      "eyebrow": "Trung tâm tiện ích",
+      "marketTitle": "Chợ tiện ích",
+      "installedTitle": "Tiện ích của tôi",
+      "marketDesc": "Tìm công cụ mở rộng cho việc sao chép video, sản xuất, xuất và đăng bài.",
+      "installedDesc": "Quản lý công cụ đã cài và mở nhanh khu làm việc tương ứng."
     },
     "tabs": {
-      "market": "Cho plugin",
-      "installed": "Da cai"
+      "market": "Chợ tiện ích",
+      "installed": "Đã cài"
     },
-    "searchPlaceholder": "Tim plugin...",
+    "searchPlaceholder": "Tìm tiện ích...",
     "status": {
-      "notInstalled": "Chua cai dat",
-      "enabled": "Da bat",
-      "disabled": "Da tat"
+      "notInstalled": "Chưa cài đặt",
+      "enabled": "Đã bật",
+      "disabled": "Đã tắt"
     },
     "categories": {
-      "livePhoto": "Live Photo",
-      "creativeStudio": "Creative Studio",
-      "publishing": "Dang bai",
-      "inventoryAnalysis": "Phan tich ton kho",
-      "creatorManagement": "Quan ly nha sang tao",
-      "download": "Tai xuong",
-      "videoProcessing": "Xu ly video",
-      "advertisingOptimization": "Toi uu quang cao",
-      "listing": "Dang san pham"
+      "livePhoto": "Ảnh thành video",
+      "creativeStudio": "Video sáng tạo",
+      "publishing": "Đăng bài",
+      "inventoryAnalysis": "Phân tích tồn kho",
+      "creatorManagement": "Quản lý nhà sáng tạo",
+      "download": "Tải xuống",
+      "videoProcessing": "Xử lý video",
+      "advertisingOptimization": "Tối ưu quảng cáo",
+      "listing": "Đăng sản phẩm"
     },
     "actions": {
-      "openWorkspace": "Mo workspace",
-      "install": "Cai dat",
-      "enable": "Bat",
-      "use": "Su dung",
-      "installPlugin": "Cai dat plugin",
-      "enablePlugin": "Bat plugin",
-      "disable": "Tat",
-      "uninstall": "Go cai dat"
+      "openWorkspace": "Mở khu làm việc",
+      "install": "Cài đặt",
+      "enable": "Bật",
+      "use": "Sử dụng",
+      "installPlugin": "Cài tiện ích",
+      "enablePlugin": "Bật tiện ích",
+      "disable": "Tắt",
+      "uninstall": "Gỡ cài đặt"
     },
     "messages": {
-      "installed": "Da cai dat plugin.",
-      "enabled": "Da bat plugin.",
-      "disabled": "Da tat plugin.",
-      "uninstalled": "Da go cai dat plugin.",
-      "markedInstalledLocal": "Da danh dau plugin la da cai dat tren may.",
-      "markedEnabledLocal": "Da danh dau plugin la da bat tren may.",
-      "markedDisabledLocal": "Da danh dau plugin la da tat tren may.",
-      "removedLocal": "Da xoa plugin khoi trang thai desktop cuc bo."
+      "installed": "Đã cài tiện ích.",
+      "enabled": "Đã bật tiện ích.",
+      "disabled": "Đã tắt tiện ích.",
+      "uninstalled": "Đã gỡ tiện ích.",
+      "markedInstalledLocal": "Đã đánh dấu là đã cài trên máy.",
+      "markedEnabledLocal": "Đã đánh dấu là đã bật trên máy.",
+      "markedDisabledLocal": "Đã đánh dấu là đã tắt trên máy.",
+      "removedLocal": "Đã gỡ tiện ích này khỏi máy."
     },
     "errors": {
-      "installFirst": "Vui long cai dat plugin truoc.",
-      "enableFirst": "Vui long bat plugin truoc."
+      "installFirst": "Hãy cài tiện ích này trước.",
+      "enableFirst": "Hãy bật tiện ích này trước."
     },
     "empty": {
-      "title": "Chua co plugin nao duoc cai dat.",
-      "desc": "Hay cai dat plugin tu cho plugin truoc, sau do quay lai day de su dung.",
-      "backToMarket": "Quay lai cho plugin"
+      "title": "Chưa có tiện ích nào được cài.",
+      "desc": "Hãy cài tiện ích từ chợ tiện ích trước rồi quay lại đây.",
+      "backToMarket": "Về chợ tiện ích"
     },
     "catalog": {
       "product-watermark": {
-        "name": "Dong dau thuong hieu san pham",
-        "description": "Cat giua anh san pham thanh hinh vuong va ap dung watermark thuong hieu trong suot co the tai su dung."
+        "name": "Đóng dấu thương hiệu lên ảnh",
+        "description": "Cắt giữa ảnh sản phẩm thành hình vuông và đóng dấu thương hiệu trong suốt hàng loạt."
       },
       "product-replacement": {
-        "name": "Thay the san pham",
-        "description": "Thay san pham hang loat trong anh boi canh bang anh tham chieu va prompt co phien ban."
+        "name": "Thay sản phẩm",
+        "description": "Chọn sản phẩm rồi thay hàng loạt trong ảnh bối cảnh, có quản lý phiên bản câu lệnh."
       },
       "product-image-materials": {
-        "name": "Tach anh doi canh",
-        "description": "Cat video thanh tai nguyen anh co the tai su dung, ho tro tai len Qiniu va theo doi trang thai."
+        "name": "Tách ảnh đổi cảnh",
+        "description": "Tách video thành ảnh, đổi cảnh cho ảnh sản phẩm, tất cả nằm chung trong thư viện ảnh."
       },
       "live-photo-generator": {
-        "name": "Live Photo",
-        "description": "Tao Live Photo tu anh tham chieu san pham, kem xem truoc va xuat."
+        "name": "Ảnh thành video",
+        "description": "Tạo video từ ảnh sản phẩm, có xem trước và xuất."
       },
       "tiktok-creative-studio": {
         "name": "TikTok Creative Studio",
-        "description": "Doc canh sao chep va prompt, sau do chay lo video sang tao trong khong gian rieng."
+        "description": "Đọc cảnh và câu lệnh từ video sao chép, chạy loạt video sáng tạo trong khu làm việc riêng."
       },
       "video-parser-download": {
-        "name": "Phan tich va tai video",
-        "description": "Phan tich lien ket chia se video ngan, tai va quan ly video nguon."
+        "name": "Lấy và tải video",
+        "description": "Đọc link chia sẻ video ngắn, tải về và quản lý video nguồn."
       },
       "video-batch-watermark": {
-        "name": "Dong dau video hang loat",
-        "description": "Cau hinh thong so dong dau va xu ly nhieu video."
+        "name": "Đóng dấu video hàng loạt",
+        "description": "Cài đặt dấu mờ và xử lý nhiều video cùng lúc."
       },
       "video-batch-subtitle": {
-        "name": "Phu de video hang loat",
-        "description": "Nhan dien, dinh dang, gan va xuat phu de video."
+        "name": "Phụ đề video hàng loạt",
+        "description": "Nhận diện phụ đề, chỉnh kiểu, gắn vào video và xuất."
       },
       "tiktok-gmv-max-optimizer": {
-        "name": "Toi uu TikTok GMV MAX",
-        "description": "Xem xet va thuc thi cac de xuat ngan sach va ROI muc tieu GMV MAX co bao ve thong qua TikTok for Business MCP."
+        "name": "Tối ưu TikTok GMV MAX",
+        "description": "Xem và thực hiện gợi ý ngân sách, ROI mục tiêu GMV MAX có bảo vệ qua TikTok for Business MCP."
       },
       "tiktok-creator-hub": {
-        "name": "Quan ly nha sang tao",
-        "description": "Quan ly nha sang tao nhieu cua hang: yeu cau mau, ty le hoan thanh va chi phi mau theo tung nha sang tao, dong bo chi doc tu TikTok Shop Affiliate."
+        "name": "Quản lý nhà sáng tạo",
+        "description": "Quản lý nhà sáng tạo cho nhiều shop: yêu cầu mẫu, tỷ lệ thực hiện và giá vốn mẫu của từng người, chỉ đọc từ TikTok Shop Affiliate."
       },
       "tiktok-listing-helper": {
-        "name": "Tro ly dang san pham TikTok",
-        "description": "Tao anh, tieu de va mo ta dang san pham TikTok tu anh chup san pham, va xuat mau Excel hang loat."
+        "name": "Trợ lý đăng sản phẩm TikTok",
+        "description": "Tải ảnh chụp thật lên để tạo ảnh, tiêu đề, mô tả đăng TikTok và xuất mẫu Excel hàng loạt."
       }
     },
     "detail": {
-      "eyebrow": "Chi tiet plugin",
-      "status": "Trang thai",
-      "category": "Danh muc",
-      "path": "Duong dan"
+      "eyebrow": "Chi tiết tiện ích",
+      "status": "Trạng thái",
+      "category": "Danh mục",
+      "path": "Đường dẫn"
     }
   },
   "productReplacement": {
@@ -1703,7 +1715,7 @@
     "close": "Đóng",
     "promptDirty": "Cần lưu phiên bản để áp dụng thay đổi",
     "noFiltered": "Không có bản ghi phù hợp",
-    "backToPlugins": "Quay lại trung tâm plugin",
+    "backToPlugins": "Quay lại trung tâm tiện ích",
     "eyebrow": "Chỉnh sửa ảnh hàng loạt",
     "title": "Thay thế sản phẩm",
     "description": "Dùng ảnh tham chiếu để thay sản phẩm hàng loạt trong ảnh bối cảnh, giữ nguyên môi trường và bố cục gốc.",
@@ -1724,7 +1736,7 @@
     "uploadScenes": "Tải ảnh lên",
     "fromLibrary": "Chọn từ thư viện tư liệu",
     "remove": "Xóa",
-    "prompt": "Prompt",
+    "prompt": "Câu lệnh",
     "manageVersions": "Quản lý phiên bản",
     "activeVersion": "Phiên bản prompt hiện tại",
     "active": "Đang dùng",
@@ -1795,12 +1807,12 @@
       "newTemplate": "Thêm mẫu",
       "dropTemplate": "Thả mẫu trong suốt 1:1 vào đây",
       "templateRules": "Hỗ trợ PNG / WebP, phải là hình vuông và có kênh trong suốt",
-      "imageCount": "{count} anh",
+      "imageCount": "{count} ảnh",
       "selected": "Đã chọn {selected} / {total}",
       "dropImages": "Thả ảnh sản phẩm vào đây",
       "supportedImages": "Hỗ trợ JPG, PNG, WebP; ảnh sẽ được cắt vuông từ chính giữa",
       "queue": "Hàng đợi xử lý",
-      "squareOutput": "Hinh vuong",
+      "squareOutput": "Hình vuông",
       "outputFolder": "Thư mục xuất",
       "format": "Định dạng đầu ra",
       "crop": "Cắt ảnh",
@@ -1817,7 +1829,7 @@
       "outputFolder": "Chưa chọn thư mục"
     },
     "actions": {
-      "back": "Quay lại chợ plugin",
+      "back": "Quay lại chợ tiện ích",
       "rename": "Đổi tên",
       "delete": "Xóa mẫu",
       "chooseTemplate": "Chọn ảnh mẫu",
@@ -1860,8 +1872,8 @@
   },
   "livePhoto": {
     "hero": {
-      "back": "Quay lai plugin",
-      "eyebrow": "Plugin Live Photo",
+      "back": "Về tiện ích",
+      "eyebrow": "Tiện ích ảnh thành video",
       "title": "Tạo Live Photo sẵn sàng xuất từ ảnh tham chiếu sản phẩm.",
       "desc": "Tạo cặp ảnh động có thể xem trước, kiểm tra khóa prompt, xuất gói tư liệu chuẩn Apple và mở kết quả trên máy.",
       "refresh": "Làm mới",
@@ -1873,10 +1885,10 @@
     },
     "reference": {
       "title": "Thay thế theo ảnh tham chiếu",
-      "lock": "Chi thay san pham",
+      "lock": "Chỉ thay sản phẩm, giữ nguyên phần còn lại",
       "referenceImage": "Ảnh tham chiếu",
-      "referencePlaceholder": "Chon anh nguoi mau hoac san pham that",
-      "pick": "Chon",
+      "referencePlaceholder": "Chọn ảnh người mẫu hoặc ảnh sản phẩm thật",
+      "pick": "Chọn",
       "product": "Sản phẩm"
     },
     "rules": {
@@ -1897,13 +1909,13 @@
       "preview": "Xem trước",
       "metadata": "Siêu dữ liệu",
       "reveal": "Mở thư mục",
-      "retry": "Thu lai",
+      "retry": "Thử lại",
       "regenerate": "Tạo lại",
-      "remove": "Xoa"
+      "remove": "Xóa"
     },
     "actions": {
       "creating": "Đang tạo...",
-      "createLivePhoto": "Tao Live Photo",
+      "createLivePhoto": "Tạo video từ ảnh",
       "exporting": "Đang xuất...",
       "exportSelected": "Xuất mục đã chọn"
     },
@@ -1914,9 +1926,9 @@
       "draft": "Bản nháp"
     },
     "metadata": {
-      "videoTagged": "Video da gan the",
-      "videoFallback": "Video du phong",
-      "pending": "Dang cho"
+      "videoTagged": "Đã ghi thông tin video",
+      "videoFallback": "Thông tin video dùng chế độ dự phòng",
+      "pending": "Chờ tạo thông tin"
     },
     "pickers": {
       "referenceImageTitle": "Chọn ảnh tham chiếu",
@@ -1946,13 +1958,13 @@
       "perPage": "Mỗi trang",
       "referenceQueuedSuffix": "ảnh đang chờ tạo tác vụ, có thể thêm ảnh tham chiếu.",
       "pendingTasks": "Tác vụ chờ tạo",
-      "referenceTaskList": "Danh Sach Tac Vu Tham Chieu",
+      "referenceTaskList": "Danh sách tác vụ ảnh tham khảo",
       "missingImage": "Ảnh không còn tồn tại",
       "createTaskPrefix": "Tạo tác vụ Live Photo",
       "referenceSafe": "Hệ thống sẽ đọc dữ liệu tham chiếu sản phẩm, tạo ảnh thay thế rồi tạo video và Live Photo.",
       "outputTitle": "Mô tả đầu ra",
       "outputDesc": "Tác vụ ảnh tham chiếu sẽ tạo ảnh thay thế, video xem trước và Live Photo; khi xong có thể xuất chung trong thư viện tư liệu.",
-      "previewStats": "Xem Truoc Va Thong Ke",
+      "previewStats": "Xem trước và thống kê",
       "settingsTitle": "Cài đặt tạo",
       "standardPackage": "Gói Live Photo chuẩn Apple",
       "recommended": "Đề xuất",
@@ -1967,12 +1979,12 @@
       "runtimeLogTitle": "Nhật ký chạy",
       "primaryImage": "Ảnh chính Live Photo",
       "primaryImageRequired": "Sản phẩm này chưa có ảnh chính Live Photo nên không thể tạo tác vụ thay thế từ ảnh tham chiếu.",
-      "qualityGateTitle": "Phien ban prompt",
-      "qualityGateDesc": "Tac vu dung phien ban dang kich hoat va tao video sau khi thay anh xong.",
-      "passRate": "Ty Le Dat",
-      "averageScore": "Diem Trung Binh",
-      "retryCount": "So Lan Thu Lai",
-      "cacheHits": "Trung Bo Nho Dem",
+      "qualityGateTitle": "Phiên bản câu lệnh",
+      "qualityGateDesc": "Tác vụ chờ chạy dùng phiên bản đang bật, thay ảnh xong thì chuyển sang tạo video.",
+      "passRate": "Tỷ lệ đạt",
+      "averageScore": "Điểm trung bình",
+      "retryCount": "Số lần thử lại",
+      "cacheHits": "Lấy từ bộ nhớ đệm",
       "promptVersion": "Phiên bản prompt",
       "activeVersion": "Đang kích hoạt",
       "versionName": "Tên phiên bản",
@@ -1982,12 +1994,12 @@
       "activateVersion": "Kích hoạt phiên bản",
       "productRulesHint": "{slot} sẽ được thay bằng đặc điểm sản phẩm. Lưu và bật xong, áp dụng từ video tiếp theo.",
       "rollbackVersion": "Tạo bản khôi phục",
-      "motionStrategy": "Chien Luoc Chuyen Dong",
-      "motionStrategyDesc": "Cai dat nay duoc luu va dung cho tac vu tham chieu, thu lai va khoi phuc.",
-      "referenceMotion": "Chuyen Dong Anh Tham Chieu",
-      "exportSettingsDesc": "Cai dat xuat duoc luu va ap dung cho do phan giai, toc do khung hinh va nen.",
+      "motionStrategy": "Cách chuyển động",
+      "motionStrategyDesc": "Cài đặt này được lưu lại và dùng cho tác vụ ảnh tham khảo, thử lại và chạy tiếp.",
+      "referenceMotion": "Chuyển động mặc định của ảnh tham khảo",
+      "exportSettingsDesc": "Cài đặt xuất được lưu lại và dùng cho độ phân giải, tốc độ khung hình và mức nén khi xuất.",
       "saving": "Đang lưu...",
-      "saveSettings": "Luu Cai Dat Live Photo",
+      "saveSettings": "Lưu cài đặt",
       "running": "Đang chạy",
       "paused": "Tạm dừng",
       "successNotExported": "Thành công, chưa xuất",
@@ -1996,7 +2008,7 @@
       "viewMode": "Chế độ xem",
       "gridView": "Dạng lưới",
       "listView": "Dạng danh sách",
-      "clearFiltered": "Bo Chon Ket Qua Loc",
+      "clearFiltered": "Bỏ chọn kết quả lọc",
       "selectFiltered": "Chọn kết quả đang lọc",
       "retryFailed": "Thử lại mục lỗi",
       "resumePaused": "Tiếp tục mục tạm dừng",
@@ -2014,8 +2026,8 @@
       "retryRangeHint": "Nhập từ 0 đến 20. Áp dụng cho tác vụ ảnh mới và tác vụ thử lại thủ công.",
       "retrySave": "Lưu cài đặt",
       "retrySettingsSaved": "Đã lưu cài đặt thử lại",
-      "continueWithVideo": "Bo qua kiem tra anh va tiep tuc tao video",
-      "continueWithVideoShort": "Tiep tuc tao video",
+      "continueWithVideo": "Bỏ qua duyệt ảnh, tiếp tục tạo video",
+      "continueWithVideoShort": "Tiếp tục tạo video",
       "continueWithVideoStarted": "Đã bỏ qua duyệt ảnh, đang tạo video",
       "revertSubtitles": "Khôi phục phụ đề gốc",
       "materialUsed": "Đã dùng",
@@ -2024,11 +2036,13 @@
       "materialFilterEmpty": "Không có ảnh trong mục này.",
       "materialPickerDesc": "Chọn ảnh đổi cảnh đã tạo làm ảnh tham chiếu cho các lần tạo tiếp theo",
       "materialPickerSelected": "Đã chọn",
-      "materialPickerPageCount": "Tong {total} · trang nay {page}",
+      "materialPickerPageCount": "Tổng {total} ảnh · trang này {page}",
       "materialPickerSelectPage": "Chọn cả trang",
       "materialPickerUsedHint": "Ảnh được thêm sẽ được đánh dấu “Đã dùng”",
       "materialPickerEmptySelection": "Bấm vào ảnh để chọn",
-      "materialPickerRemove": "Xóa"
+      "materialPickerRemove": "Xóa",
+      "qualityChecker": "Tự tìm vị trí sản phẩm",
+      "qualityCheckerDesc": "Bật thì AI tìm vị trí sản phẩm trong ảnh tham khảo; tắt thì thay ở vùng giữa ảnh. Việc thay ảnh không kiểm tra chất lượng."
     }
   },
   "tiktokCreative": {
@@ -2054,7 +2068,8 @@
       "derivedOnly": "Chỉ có thể chọn ảnh đổi cảnh để bảo đảm tư liệu nguồn tuân thủ quy định.",
       "empty": "Chưa có ảnh đổi cảnh dùng được.",
       "filterAll": "Tất cả",
-      "filterLabel": "Trạng thái tư liệu"
+      "filterLabel": "Trạng thái tư liệu",
+      "selected": "mục đã chọn"
     },
     "revertSubtitles": "Khôi phục phụ đề gốc",
     "account": {
@@ -2067,7 +2082,10 @@
       "priority": "Mức ưu tiên",
       "ready": "Dùng được cho tác vụ",
       "noMatch": "Không có tài khoản phù hợp",
-      "page": "mục/trang"
+      "page": "mục/trang",
+      "cookieInfo": "Thông tin Cookie",
+      "statusLabel": "Trạng thái",
+      "actions": "Thao tác"
     },
     "generationMode": {
       "label": "Chế độ tạo",
@@ -2083,63 +2101,63 @@
     }
   },
   "billing": {
-    "title": "Hoi vien va vi",
-    "desc": "Quan ly hoi vien, so du tinh toan, don hang va lich su tru diem. Thanh toan hien tai la che do mo phong cuc bo.",
-    "refresh": "Lam moi du lieu",
-    "currentAccount": "Tai khoan hien tai",
-    "currentPlan": "Goi hoi vien",
-    "balance": "So du tinh toan",
-    "notActive": "Chua kich hoat",
-    "days": "{count} ngay",
-    "creditCount": "{count} diem",
-    "paying": "Dang thanh toan...",
-    "subscribe": "Kich hoat",
-    "recharging": "Dang nap...",
-    "recharge": "Nap diem",
+    "title": "Hội viên và ví",
+    "desc": "Quản lý hội viên, số dư điểm, đơn hàng và lịch sử trừ điểm. Hiện dùng thanh toán mô phỏng trên máy.",
+    "refresh": "Làm mới dữ liệu",
+    "currentAccount": "Tài khoản hiện tại",
+    "currentPlan": "Gói hội viên",
+    "balance": "Số dư điểm",
+    "notActive": "Chưa kích hoạt",
+    "days": "{count} ngày",
+    "creditCount": "{count} điểm",
+    "paying": "Đang thanh toán...",
+    "subscribe": "Kích hoạt ngay",
+    "recharging": "Đang nạp...",
+    "recharge": "Nạp ngay",
     "plans": {
-      "title": "Goi hoi vien",
-      "desc": "Mua thanh cong se kich hoat goi va cong diem hang thang.",
-      "credits": "Tang {count} diem moi ky"
+      "title": "Gói hội viên",
+      "desc": "Mua xong tự kích hoạt và tặng điểm hằng tháng.",
+      "credits": "Tặng {count} điểm mỗi kỳ"
     },
     "packs": {
-      "title": "Goi diem tinh toan",
-      "desc": "Bo sung diem cho thao tac tao co chi phi cao.",
-      "light": "Phu hop thu nghiem nhe",
-      "regular": "Phu hop san xuat thong thuong",
-      "batch": "Phu hop xu ly hang loat"
+      "title": "Nạp gói điểm",
+      "desc": "Nạp thêm điểm theo gói, dùng cho các thao tác tạo tốn nhiều chi phí.",
+      "light": "Hợp để dùng thử nhẹ",
+      "regular": "Hợp để sản xuất thường xuyên",
+      "batch": "Hợp để chạy hàng loạt nhiều lần"
     },
     "order": {
-      "title": "Don hang",
-      "desc": "Moi truong nay dung callback thanh toan mo phong.",
-      "type": "Loai don",
-      "amount": "So tien",
-      "status": "Trang thai",
-      "time": "Thoi gian",
-      "subscription": "Don hoi vien",
-      "compute": "Don goi diem",
-      "empty": "Chua co don hang"
+      "title": "Lịch sử đơn hàng",
+      "desc": "Bản dùng thử này mô phỏng kết quả thanh toán.",
+      "type": "Loại đơn",
+      "amount": "Số tiền",
+      "status": "Trạng thái",
+      "time": "Thời gian",
+      "subscription": "Đơn hội viên",
+      "compute": "Đơn gói điểm",
+      "empty": "Chưa có đơn hàng"
     },
     "transactions": {
-      "title": "Lich su diem",
-      "desc": "Cac lan nap va tru diem gan day.",
-      "empty": "Chua co giao dich"
+      "title": "Lịch sử điểm",
+      "desc": "Các lần nạp và trừ điểm gần đây.",
+      "empty": "Chưa có giao dịch"
     },
     "notes": {
-      "title": "Ghi chu trang thai",
-      "membership": "Hoi vien cung cap quyen tinh nang va diem co ban. Goi diem bo sung cho phan vuot muc.",
-      "payment": "Thanh toan hien tai duoc mo phong cuc bo va co the thay bang callback that."
+      "title": "Giải thích",
+      "membership": "Hội viên mở quyền dùng tính năng và có điểm cơ bản; gói điểm bù phần dùng vượt.",
+      "payment": "Hiện thanh toán đang mô phỏng trên máy, có thể thay bằng thanh toán thật."
     },
     "messages": {
-      "subscribed": "Da kich hoat hoi vien va cong diem.",
-      "recharged": "Da nap diem tinh toan."
+      "subscribed": "Đã kích hoạt hội viên và cộng điểm.",
+      "recharged": "Đã nạp gói điểm."
     }
   },
   "cloneTasks": {
     "title": "Sao chép video bán chạy",
     "desc": "Sao chép video tham chiếu và tạo video thành phẩm có thể quản lý theo dự án.",
     "selectedCount": "Đã chọn {count} tác vụ",
-    "materialCount": "{images} anh / {videos} video",
-    "allMaterials": "Tat ca tai nguyen",
+    "materialCount": "{images} ảnh / {videos} video",
+    "allMaterials": "Tất cả tư liệu",
     "stats": {
       "all": "Tất cả tác vụ",
       "allDesc": "Tổng số tác vụ",
@@ -2182,14 +2200,14 @@
     },
     "actions": {
       "exporting": "Đang xuất...",
-      "batchExport": "Xuat hang loat",
+      "batchExport": "Xuất hàng loạt",
       "creating": "Đang tạo...",
       "create": "Tạo tác vụ",
       "deleting": "Đang xóa...",
-      "batchDelete": "Xoa hang loat",
-      "exportFinals": "Xuat video cuoi",
-      "moveToGroup": "Chuyen vao nhom",
-      "batchSubtitle": "Them phu de hang loat",
+      "batchDelete": "Xóa hàng loạt",
+      "exportFinals": "Xuất video hàng loạt",
+      "moveToGroup": "Chuyển vào nhóm",
+      "batchSubtitle": "Thêm phụ đề hàng loạt",
       "more": "Thao tác khác",
       "rename": "Đổi tên",
       "delete": "Xóa",
@@ -2204,7 +2222,7 @@
       "oldest": "Cũ nhất"
     },
     "columns": {
-      "preview": "Xem truoc",
+      "preview": "Xem trước",
       "task": "Thông tin tác vụ",
       "stage": "Giai đoạn",
       "materials": "Tư liệu",
@@ -2241,7 +2259,7 @@
       "images": "{count} ảnh",
       "copyId": "Sao chép ID",
       "meta": "Thông tin bản ghi",
-      "selectHint": "Chon mot nguoi mau de xem chi tiet",
+      "selectHint": "Chọn một người mẫu để xem chi tiết",
       "updated": "Cập nhật lúc {time}"
     },
     "title": "Thư viện người mẫu",
@@ -2251,11 +2269,11 @@
     "itemCount": "{count}",
     "perPage": "{count} mục/trang",
     "modelsUnit": "người mẫu",
-    "availableSummary": "Dang hien thi ban ghi nguoi mau that",
+    "availableSummary": "Đang hiển thị người mẫu thật",
     "searchPlaceholder": "Tìm tên hoặc thẻ người mẫu",
     "selectedCount": "Đã chọn {count}",
-    "pageSelected": "Da chon ca trang",
-    "selecting": "Dang chon nhieu",
+    "pageSelected": "Đã chọn cả trang",
+    "selecting": "Đang chọn nhiều",
     "unselectPage": "Bỏ chọn cả trang",
     "selectPage": "Chọn cả trang",
     "deleting": "Đang xóa",
@@ -2272,9 +2290,9 @@
     },
     "filters": {
       "allStatuses": "Tất cả trạng thái",
-      "allAges": "Tat ca do tuoi",
-      "allTags": "Tat ca the",
-      "language": "Ngon ngu"
+      "allAges": "Mọi độ tuổi",
+      "allTags": "Tất cả nhãn",
+      "language": "Ngôn ngữ hỗ trợ"
     },
     "status": {
       "ready": "Sẵn sàng",
@@ -2314,10 +2332,10 @@
       "general": "Đời sống"
     },
     "defaults": {
-      "mood": "Chua dat cam xuc",
-      "scene": "Chua dat boi canh",
-      "skin": "Chua dat mau da",
-      "gender": "Chua dat gioi tinh"
+      "mood": "Chưa đặt thần thái",
+      "scene": "Chưa đặt bối cảnh",
+      "skin": "Chưa đặt màu da",
+      "gender": "Chưa đặt giới tính"
     },
     "actions": {
       "assign": "Đặt làm người mẫu của dự án",
@@ -2330,15 +2348,15 @@
       "openCover": "Mở ảnh bìa"
     },
     "details": {
-      "tab": "Thong tin nguoi mau",
-      "basic": "Thong tin co ban",
+      "tab": "Thông tin người mẫu",
+      "basic": "Thông tin cơ bản",
       "id": "ID người mẫu",
       "createdAt": "Thời gian tạo",
-      "updatedAt": "Ngay cap nhat",
-      "generationStatus": "Trang thai tao",
-      "tags": "The",
+      "updatedAt": "Cập nhật lúc",
+      "generationStatus": "Trạng thái tạo",
+      "tags": "Nhãn",
       "description": "Giới thiệu",
-      "preview": "Xem truoc"
+      "preview": "Xem trước tác phẩm"
     },
     "messages": {
       "idCopied": "Đã sao chép ID người mẫu",
@@ -2350,7 +2368,7 @@
       "desc": "Đặt định hướng người mẫu và tải lên một ảnh tham chiếu.",
       "basic": "Cài đặt cơ bản",
       "basicDesc": "Chọn hướng chính trước, sau đó bổ sung chi tiết và ảnh người mẫu tham chiếu.",
-      "profile": "Ho so nguoi mau",
+      "profile": "Thiết lập người mẫu",
       "summary": "Tóm tắt thiết lập hiện tại",
       "summaryHint": "Cập nhật tức thì theo lựa chọn bên trái",
       "batchCount": "Số lượng tạo hàng loạt",
@@ -2361,9 +2379,9 @@
       "upload": "Tải ảnh người mẫu tham chiếu lên",
       "previewHint": "Ảnh người mẫu tham chiếu sẽ hiển thị tại đây sau khi tải lên",
       "currentTask": "Tác vụ người mẫu hiện tại",
-      "promptTitle": "Xem prompt",
+      "promptTitle": "Xem câu lệnh",
       "promptDesc": "Hiển thị prompt chính thực tế gửi đến mô hình khi tạo người mẫu",
-      "viewPrompt": "Xem prompt",
+      "viewPrompt": "Xem câu lệnh",
       "copyPrompt": "Sao chép prompt",
       "unsetGender": "Chưa đặt giới tính",
       "unsetMarket": "Chưa đặt thị trường",
@@ -2389,6 +2407,21 @@
     }
   },
   "productLibrary": {
+    "realSize": {
+      "title": "Kích thước thật",
+      "auto": "Để trống thì ước lượng theo ảnh",
+      "save": "Lưu",
+      "bad": "Số này có vẻ không đúng, hãy đo lại",
+      "how": {
+        "earring": "Đo một chiếc bông tai từ trên xuống dưới",
+        "necklace": "Đo cạnh dài nhất của mặt dây, không tính dây",
+        "bracelet": "Đo chi tiết trang trí lớn nhất, không tính dây",
+        "anklet": "Đo chi tiết trang trí lớn nhất, không tính dây",
+        "ring": "Đo chỗ rộng nhất của mặt nhẫn, không tính vòng nhẫn",
+        "phone_strap": "Đo charm lớn nhất, không tính chuỗi hạt",
+        "other": "Đo cạnh dài nhất của sản phẩm"
+      }
+    },
     "sheet": {
       "menu": "Mã mẫu",
       "import": "Nhập bảng mã",
@@ -2493,16 +2526,16 @@
     "create": "Tạo sản phẩm",
     "unnamed": "Sản phẩm chưa đặt tên",
     "confirmDelete": "Xóa sản phẩm “{name}”?",
-    "statusLabel": "Trang thai",
+    "statusLabel": "Trạng thái",
     "allTypes": "Tất cả loại",
-    "allStatuses": "Tat ca trang thai",
-    "filter": "Loc",
+    "allStatuses": "Tất cả trạng thái",
+    "filter": "Lọc",
     "searchPlaceholder": "Tìm theo tên sản phẩm, ID, loại hoặc trạng thái",
-    "analysisSummary": "Tom tat phan tich san pham",
-    "analysisEmpty": "Anh chuan va anh nhieu goc chua san sang. Tom tat Product DNA se hien sau khi tao mo hinh.",
-    "imageCount": "{count} anh",
+    "analysisSummary": "Tóm tắt phân tích sản phẩm",
+    "analysisEmpty": "Chưa tạo ảnh chuẩn và ảnh nhiều góc. Tóm tắt Product DNA sẽ hiện sau khi dựng xong sản phẩm.",
+    "imageCount": "{count} ảnh",
     "openDetail": "Xem chi tiết",
-    "continue": "Tiep tuc",
+    "continue": "Tiếp tục",
     "moreActions": "Thao tác khác",
     "delete": "Xóa sản phẩm",
     "previous": "Trang trước",
@@ -2523,16 +2556,16 @@
       "close": "Đóng"
     },
     "types": {
-      "phone_case": "Op dien thoai",
-      "earring": "Bong tai",
-      "necklace": "Day chuyen",
-      "ring": "Nhan",
-      "bracelet": "Vong tay",
-      "clothes": "Quan ao",
-      "bag": "Tui",
-      "shoes": "Giay",
-      "toy": "Do choi",
-      "general": "San pham chung"
+      "phone_case": "Ốp điện thoại",
+      "earring": "Bông tai",
+      "necklace": "Dây chuyền",
+      "ring": "Nhẫn",
+      "bracelet": "Vòng tay",
+      "clothes": "Quần áo",
+      "bag": "Túi",
+      "shoes": "Giày",
+      "toy": "Đồ chơi",
+      "general": "Sản phẩm chung"
     },
     "status": {
       "pending": "Chờ xử lý",
@@ -2545,13 +2578,13 @@
       "pending": "Chờ tạo DNA"
     },
     "stats": {
-      "total": "Tong san pham",
-      "allProducts": "Tat ca san pham",
-      "pendingDesc": "Dang cho hoac dang xu ly",
-      "doneDesc": "Da tao xong",
-      "failedDesc": "Tao loi hoac khong co anh",
-      "recent": "Cap nhat gan day",
-      "recentDesc": "Da sua trong 7 ngay"
+      "total": "Tổng sản phẩm",
+      "allProducts": "Tất cả sản phẩm",
+      "pendingDesc": "Đang chờ hoặc đang xử lý",
+      "doneDesc": "Đã tạo xong",
+      "failedDesc": "Tạo lỗi hoặc không có ảnh",
+      "recent": "Cập nhật gần đây",
+      "recentDesc": "Đã sửa trong 7 ngày"
     },
     "sort": {
       "updated": "Cập nhật gần đây",
@@ -2594,16 +2627,16 @@
     }
   },
   "pluginPlaceholder": {
-    "back": "Quay lai plugin cua toi",
-    "title": "Khong gian plugin",
-    "description": "Plugin da co loi vao, nhung chuc nang thuc thi chua kha dung.",
-    "status": "Trang thai",
-    "enabled": "Da bat",
-    "disabled": "Da tat",
-    "unknown": "Khong ro",
-    "route": "Duong dan",
-    "notes": "Ghi chu",
-    "notesFallback": "Hien chi co loi vao khong gian lam viec."
+    "back": "Về tiện ích của tôi",
+    "title": "Khu làm việc tiện ích",
+    "description": "Tiện ích đã có lối vào nhưng chưa mở phần chạy thật.",
+    "status": "Trạng thái",
+    "enabled": "Đã bật",
+    "disabled": "Đã tắt",
+    "unknown": "Không rõ",
+    "route": "Đường dẫn",
+    "notes": "Ghi chú",
+    "notesFallback": "Hiện mới chỉ có lối vào."
   },
   "production": {
     "mixInsights": {
@@ -2655,8 +2688,8 @@
       "linkTitle": "Liên kết creative GMV Max",
       "searchCreative": "Tìm theo tên hoặc ID creative",
       "alreadyLinked": "đang liên kết video khác; chọn sẽ chuyển sang video này",
-      "noCreatives": "Không có creative để liên kết. Hãy đồng bộ trong plugin GMV Max trước.",
-      "noGmvMax": "GMV Max chưa có dữ liệu creative (cần ủy quyền cửa hàng và tạo chiến dịch trong plugin GMV Max)",
+      "noCreatives": "Không có creative để liên kết. Hãy đồng bộ trong tiện ích GMV Max trước.",
+      "noGmvMax": "GMV Max chưa có dữ liệu creative (cần ủy quyền cửa hàng và tạo chiến dịch trong tiện ích GMV Max)",
       "refreshed": "Đọc {creatives} nội dung quảng cáo; nhận ra {posts} video đã đăng TikTok, khớp mới {linked}, cập nhật {updated}.",
       "published": "Đã tạo {count} bản nháp đăng; chọn tài khoản và sản phẩm ở trung tâm đăng",
       "empty": "Chưa có video ghép. Video xuất từ xưởng ghép sẽ hiện ở đây.",
@@ -2900,7 +2933,7 @@
       "sourceKind": {
         "creative_studio": "TikTok Creative Studio",
         "muse_studio": "Muse Creative",
-        "live_photo": "Live Photo",
+        "live_photo": "Ảnh thành video",
         "product_asset": "Tư liệu sản phẩm",
         "clone_output": "Video nhân bản AI",
         "import": "Đã nhập"
@@ -2919,22 +2952,22 @@
       }
     },
     "tabs": {
-      "ariaLabel": "Dieu huong san xuat",
+      "ariaLabel": "Điều hướng sản xuất",
       "products": {
-        "label": "Thu vien san pham",
-        "desc": "Chon san pham, sau do quan ly anh va nguon san pham chuan."
+        "label": "Mẫu của tôi",
+        "desc": "Chọn sản phẩm trước, rồi vào chi tiết để quản lý ảnh và nguồn chuẩn."
       },
       "templates": {
-        "label": "Trung tam mau",
-        "desc": "Quan ly cau truc mau, phu de, am thanh va quy tac dau ra."
+        "label": "Trung tâm mẫu",
+        "desc": "Quản lý cấu trúc mẫu, phụ đề, âm thanh và quy tắc xuất hình."
       },
       "tasks": {
-        "label": "Trung tam tac vu",
-        "desc": "Xem tien do san xuat, loi va ket qua xuat."
+        "label": "Trung tâm tác vụ",
+        "desc": "Xem tiến độ, lý do lỗi và kết quả xuất."
       }
     },
     "home": {
-      "kicker": "San xuat",
+      "kicker": "Sản xuất",
       "title": "Trộn video hàng loạt",
       "desc": "Cắt ghép video hàng loạt từ tư liệu sản phẩm và mẫu, quản lý tác vụ và mẫu tại một nơi.",
       "taskCount": "{count} tác vụ",
@@ -2958,8 +2991,8 @@
         },
         "create": {
           "title": "Tạo tác vụ",
-          "desc": "Tao tac vu san xuat tu san pham va mau.",
-          "metric": "Mo trang tao"
+          "desc": "Tạo tác vụ sản xuất mới từ sản phẩm và mẫu.",
+          "metric": "Mở trang tạo"
         },
         "tasks": {
           "title": "Danh sách tác vụ",
@@ -2976,17 +3009,17 @@
         "empty": "Chưa có tác vụ. Hãy vào trang tạo tác vụ trước."
       },
       "scope": {
-        "title": "Pham vi mo-dun",
-        "desc": "San xuat quan ly tac vu va mau. San pham duoc quan ly trong thu vien san pham.",
-        "productionTitle": "San xuat",
-        "productionDesc": "Trang chu, tao tac vu, danh sach, chi tiet va cau hinh mau.",
-        "productsTitle": "Thu vien san pham",
-        "productsDesc": "Du lieu, hinh anh, anh bia va bo nho nguon san pham chuan."
+        "title": "Phạm vi mục này",
+        "desc": "Mục Sản xuất quản lý tác vụ và mẫu; sản phẩm được quản lý ở \"Mẫu của tôi\".",
+        "productionTitle": "Sản xuất",
+        "productionDesc": "Trang chủ, tạo tác vụ, danh sách, chi tiết và cài đặt mẫu.",
+        "productsTitle": "Mẫu của tôi",
+        "productsDesc": "Thông tin, ảnh, ảnh bìa và nguồn chuẩn của sản phẩm."
       },
-      "refreshing": "Dang lam moi tom tat san xuat..."
+      "refreshing": "Đang làm mới tóm tắt sản xuất..."
     },
     "create": {
-      "kicker": "San xuat / Tao tac vu",
+      "kicker": "Sản xuất / Tạo tác vụ",
       "title": "Tạo tác vụ cắt ghép",
       "desc": "Tạo tác vụ tại đây, xem nhật ký và xử lý lỗi trong chi tiết tác vụ.",
       "noProduct": "Chưa chọn sản phẩm",
@@ -3006,7 +3039,7 @@
       "failed": "Không thể tạo tác vụ"
     },
     "tasks": {
-      "kicker": "San xuat / Danh sach tac vu",
+      "kicker": "Sản xuất / Danh sách tác vụ",
       "title": "Tác vụ trộn video",
       "desc": "Xem thông tin, lọc trạng thái và mở chi tiết tác vụ.",
       "create": "Tạo tác vụ",
@@ -3038,7 +3071,7 @@
       }
     },
     "detail": {
-      "kicker": "San xuat / Chi tiet tac vu",
+      "kicker": "Sản xuất / Chi tiết tác vụ",
       "taskTitle": "Tác vụ {id}",
       "notFound": "Không tìm thấy tác vụ",
       "desc": "Xem nhật ký, nguyên nhân lỗi, tệp đầu ra và báo cáo.",
@@ -3103,7 +3136,7 @@
       "speed": "Tốc độ phát"
     },
     "timeline": {
-      "title": "Timeline",
+      "title": "Dòng thời gian",
       "energy": "Âm lượng",
       "scene": "Chuyển cảnh",
       "clip": "Đoạn",
@@ -3155,7 +3188,7 @@
       "resolution": "Độ phân giải",
       "fps": "Tốc độ khung hình",
       "size": "Dung lượng",
-      "codec": "Codec",
+      "codec": "Mã hóa",
       "noAudio": "không có âm thanh",
       "noAudioHint": "Video không có âm thanh dùng được nên chỉ nhận diện theo chuyển cảnh. Nên dùng độ dài cố định hoặc đánh dấu thủ công."
     },
@@ -3235,110 +3268,110 @@
   },
   "agentOs": {
     "businessCommandCatalog": {
-      "scopeLabel": "Nhom lenh",
+      "scopeLabel": "Nhóm lệnh",
       "scopes": {
-        "recommended": "De xuat",
-        "business": "Chuc nang",
-        "skill": "Ky nang",
+        "recommended": "Đề xuất",
+        "business": "Chức năng",
+        "skill": "Kỹ năng",
         "workspace": "Trang",
-        "management": "Cai dat"
+        "management": "Cài đặt"
       },
       "categories": {
-        "product": "Quan ly san pham",
-        "material": "Tai nguyen san pham",
-        "sourceVideo": "Video nguon",
-        "clone": "Sao chep video",
-        "livePhoto": "Live Photo",
-        "subtitle": "Phu de va cat video",
-        "listing": "Dang san pham",
+        "product": "Quản lý sản phẩm",
+        "material": "Tư liệu sản phẩm",
+        "sourceVideo": "Video nguồn",
+        "clone": "Sao chép video",
+        "livePhoto": "Ảnh thành video",
+        "subtitle": "Phụ đề và cắt video",
+        "listing": "Đăng sản phẩm",
         "creative": "Creative Studio",
-        "modelIdentity": "Ho so nguoi mau",
-        "template": "Mau san xuat",
-        "production": "Tac vu san xuat",
-        "publishing": "Dang video",
-        "artifact": "Ket qua"
+        "modelIdentity": "Hồ sơ người mẫu",
+        "template": "Mẫu sản xuất",
+        "production": "Tác vụ sản xuất",
+        "publishing": "Đăng video",
+        "artifact": "Kết quả"
       },
       "descriptions": {
-        "read": "Doc du lieu va trang thai hien tai trong ung dung",
-        "write": "Tao hoac cap nhat du lieu nghiep vu trong ung dung",
-        "dangerous": "Thao tac nay thay doi, xoa hoac dang du lieu va can xac nhan"
+        "read": "Xem dữ liệu và trạng thái thật trong ứng dụng",
+        "write": "Tạo hoặc cập nhật dữ liệu bằng chức năng của ứng dụng",
+        "dangerous": "Thao tác này sửa, xóa hoặc đăng dữ liệu, phải xác nhận trước khi chạy"
       },
       "prompts": {
-        "read": "Hay thuc hien \"{action}\". Doc du lieu hien tai trong ung dung truoc va hoi toi neu chua ro doi tuong.",
-        "write": "Hay thuc hien \"{action}\". Kiem tra du lieu va tham so can thiet, hien thi ke hoach va hoi toi neu thieu thong tin.",
-        "dangerous": "Hay chuan bi thuc hien \"{action}\". Kiem tra doi tuong, anh huong va trang thai hien tai, liet ke thay doi cu the va cho toi xac nhan ro rang truoc khi tao anh huong khong the dao nguoc hoac ben ngoai."
+        "read": "Hãy thực hiện \"{action}\". Ưu tiên đọc dữ liệu thật trong ứng dụng; nếu chưa rõ đối tượng thì hỏi tôi trước.",
+        "write": "Hãy thực hiện \"{action}\". Kiểm tra dữ liệu và thông số cần thiết, đưa kế hoạch ra trước; thiếu thông tin thì hỏi tôi.",
+        "dangerous": "Hãy chuẩn bị thực hiện \"{action}\". Kiểm tra đối tượng, phạm vi ảnh hưởng và trạng thái hiện tại, liệt kê thao tác cụ thể và chờ tôi xác nhận rõ ràng; trước khi xác nhận không được làm gì không thể hoàn tác hoặc ảnh hưởng ra bên ngoài."
       }
     },
     "hermesUx": {
-      "searchSessions": "Tim phien",
-      "noSessionMatches": "Khong co phien phu hop",
-      "queueTitle": "Tin nhan dang cho",
-      "queueCount": "{count} tin dang cho",
-      "queueAttachmentCount": "{count} tep dinh kem",
-      "queuePlaceholder": "Them tin nhan de gui sau khi tac vu hien tai hoan tat",
-      "queueHint": "Nut gui them vao hang doi; nut ben canh huong dan tac vu hien tai",
-      "addToQueue": "Them vao hang doi",
-      "dropFiles": "Tha tep de dinh kem",
-      "attachmentOnly": "Da them {count} tep dinh kem",
-      "attachmentLimit": "Co the dinh kem toi da {count} tep",
-      "attachmentRejected": "Mot so tep khong ton tai, khong hop le, hoac lon hon 2 GB va da bi bo qua",
-      "activeSubagents": "{count} nhan vien phu dang chay",
-      "stopSubagent": "Dung nhan vien phu",
-      "pauseDelegation": "Tam dung tao nhan vien phu moi",
-      "resumeDelegation": "Cho phep tao nhan vien phu moi",
-      "backgroundTask": "Tac vu nen",
-      "backgroundRunning": "Dang chay nen",
-      "backgroundCompleted": "Tac vu nen da hoan tat",
-      "backgroundFailed": "Tac vu nen that bai",
-      "stopBackground": "Dung tac vu nen",
-      "browserActivity": "Hoat dong trinh duyet",
-      "browserConnected": "Trinh duyet da ket noi",
-      "browserDisconnected": "Trinh duyet chua ket noi",
-      "connectBrowser": "Ket noi trinh duyet",
-      "disconnectBrowser": "Ngat ket noi trinh duyet",
-      "needsInput": "Dang cho ban nhap thong tin"
+      "searchSessions": "Tìm phiên",
+      "noSessionMatches": "Không có phiên phù hợp",
+      "queueTitle": "Tin nhắn chờ gửi",
+      "queueCount": "{count} tin đang chờ",
+      "queueAttachmentCount": "{count} tệp đính kèm",
+      "queuePlaceholder": "Nhập thêm tin nhắn, gửi rồi sẽ chờ tác vụ hiện tại xong",
+      "queueHint": "Nút gửi đưa tin vào hàng đợi; nút bên cạnh hướng dẫn ngay tác vụ hiện tại",
+      "addToQueue": "Thêm vào hàng đợi",
+      "dropFiles": "Thả tệp để thêm",
+      "attachmentOnly": "Đã thêm {count} tệp đính kèm",
+      "attachmentLimit": "Mỗi lần thêm tối đa {count} tệp",
+      "attachmentRejected": "Đã bỏ qua một số tệp không tồn tại, không hợp lệ hoặc lớn hơn 2 GB",
+      "activeSubagents": "{count} trợ lý phụ đang chạy",
+      "stopSubagent": "Dừng trợ lý phụ",
+      "pauseDelegation": "Tạm dừng tạo trợ lý phụ mới",
+      "resumeDelegation": "Cho phép tạo trợ lý phụ mới",
+      "backgroundTask": "Tác vụ nền",
+      "backgroundRunning": "Đang chạy nền",
+      "backgroundCompleted": "Tác vụ nền đã xong",
+      "backgroundFailed": "Tác vụ nền thất bại",
+      "stopBackground": "Dừng tác vụ nền",
+      "browserActivity": "Hoạt động trình duyệt",
+      "browserConnected": "Trình duyệt đã kết nối",
+      "browserDisconnected": "Trình duyệt chưa kết nối",
+      "connectBrowser": "Kết nối trình duyệt",
+      "disconnectBrowser": "Ngắt kết nối trình duyệt",
+      "needsInput": "Đang chờ bạn nhập hoặc xác nhận"
     },
     "common": {
-      "loading": "Dang tai",
-      "remove": "Xoa",
-      "close": "Dong",
-      "cancel": "Huy",
-      "save": "Luu",
-      "dismiss": "Bo qua",
-      "unknownError": "Thao tac that bai. Hay thu lai."
+      "loading": "Đang tải",
+      "remove": "Xóa",
+      "close": "Đóng",
+      "cancel": "Hủy",
+      "save": "Lưu",
+      "dismiss": "Bỏ qua",
+      "unknownError": "Thao tác thất bại, hãy thử lại"
     },
     "conversations": {
-      "title": "Phien lam viec",
-      "subtitle": "Cong viec va lich su",
-      "new": "Tao phien lam viec",
-      "empty": "Chua co phien lam viec"
+      "title": "Phiên làm việc",
+      "subtitle": "Công việc và lịch sử",
+      "new": "Tạo phiên làm việc",
+      "empty": "Chưa có phiên làm việc"
     },
     "idle": {
-      "title": "Hom nay ban muon nhan vien hoan thanh viec gi?",
-      "subtitle": "Mo ta ket qua va them tep tham chieu. Nhan vien tong quan se lap ke hoach, dieu phoi chuyen gia va xin phe duyet truoc khi chay."
+      "title": "Hôm nay bạn muốn nhân viên làm gì?",
+      "subtitle": "Mô tả mục tiêu và thêm tệp tham khảo. Quản lý sẽ lập kế hoạch, giao việc cho nhân viên và xin bạn xác nhận trước khi chạy."
     },
     "composer": {
-      "placeholder": "Mo ta ket qua day du, vi du kiem tra san pham, tao ba video va them phu de...",
-      "followup": "Bo sung thong tin hoac tao lan chay moi...",
-      "attach": "Them anh, video hoac tep",
-      "send": "Gui",
-      "hint": "Enter de gui, Shift + Enter de xuong dong",
-      "mediaFiles": "Tep cong viec"
+      "placeholder": "Mô tả đầy đủ mục tiêu, ví dụ: kiểm tra tư liệu sản phẩm, sao chép 3 video và tạo phụ đề...",
+      "followup": "Bổ sung mục tiêu hoặc tạo lần chạy mới...",
+      "attach": "Thêm ảnh, video hoặc tệp",
+      "send": "Gửi",
+      "hint": "Enter để gửi, Shift + Enter để xuống dòng",
+      "mediaFiles": "Tệp công việc"
     },
     "shortcuts": {
-      "video": "Tao video san pham",
-      "material": "Chuan bi tai nguyen",
-      "publish": "Chuan bi dang",
-      "videoPrompt": "Kiem tra san pham va video tham chieu, tao ba video san pham va them phu de.",
-      "materialPrompt": "Kiem tra san pham va chuan bi cac video dinh kem thanh tai nguyen co the tai su dung.",
-      "publishPrompt": "Kiem tra cac video hoan chinh va chuan bi ke hoach dang da duoc phe duyet."
+      "video": "Tạo video sản phẩm",
+      "material": "Sắp xếp tư liệu",
+      "publish": "Chuẩn bị đăng",
+      "videoPrompt": "Kiểm tra sản phẩm và video tham khảo hiện tại, tạo 3 video sản phẩm và thêm phụ đề.",
+      "materialPrompt": "Kiểm tra thông tin sản phẩm và sắp xếp các video tôi thêm thành tư liệu dùng lại được.",
+      "publishPrompt": "Kiểm tra các video đã xong và chuẩn bị kế hoạch đăng cho tài khoản đã được duyệt."
     },
     "message": {
-      "you": "Ban",
-      "thinking": "Dang hieu muc tieu va kiem tra nang luc co san...",
-      "planReady": "Ke hoach da san sang. Phe duyet de bat dau lan chay #{run}.",
-      "completed": "Lan chay #{run} da hoan thanh voi {count} ket qua.",
-      "failed": "Lan chay #{run} that bai: {error}"
+      "you": "Bạn",
+      "thinking": "Đang tìm hiểu mục tiêu và kiểm tra khả năng có sẵn...",
+      "planReady": "Kế hoạch đã sẵn sàng. Xác nhận để bắt đầu lần chạy #{run}.",
+      "completed": "Lần chạy #{run} đã xong, có {count} kết quả.",
+      "failed": "Lần chạy #{run} thất bại: {error}"
     },
     "reply": {
       "greeting": "Xin chào. Hãy cho tôi biết bạn muốn tạo, kiểm tra, đăng hay tìm nội dung nào.",
@@ -3356,535 +3389,535 @@
       "source_artifact": "Hãy đính kèm tệp kết quả hoặc yêu cầu tìm kết quả hiện có trước khi xuất."
     },
     "run": {
-      "workspace": "Khong gian nhan vien",
-      "approve": "Phe duyet",
-      "reject": "Tu choi",
-      "pause": "Tam dung",
-      "resume": "Tiep tuc",
-      "cancel": "Huy"
+      "workspace": "Khu làm việc nhân viên AI",
+      "approve": "Duyệt chạy",
+      "reject": "Từ chối",
+      "pause": "Tạm dừng",
+      "resume": "Tiếp tục",
+      "cancel": "Hủy lần chạy"
     },
     "runHistory": {
-      "title": "Lich su lan chay",
-      "subtitle": "{count} lan chay nghiep vu trong phien nay",
-      "button": "Lan chay",
-      "open": "Xem lich su lan chay",
-      "close": "Dong lich su lan chay",
-      "filterLabel": "Loc trang thai lan chay",
+      "title": "Lịch sử chạy",
+      "subtitle": "{count} lần chạy trong phiên này",
+      "button": "Lịch sử chạy",
+      "open": "Xem lịch sử chạy",
+      "close": "Đóng lịch sử chạy",
+      "filterLabel": "Lọc trạng thái chạy",
       "filters": {
-        "all": "Tat ca",
-        "active": "Dang xu ly",
-        "completed": "Hoan thanh",
-        "failed": "Can xu ly"
+        "all": "Tất cả",
+        "active": "Đang chạy",
+        "completed": "Đã xong",
+        "failed": "Có lỗi"
       },
-      "noSummary": "Chua co tom tat ke hoach",
-      "artifacts": "{count} ket qua",
-      "warnings": "{count} canh bao",
-      "empty": "Khong co lan chay phu hop bo loc"
+      "noSummary": "Chưa có tóm tắt kế hoạch",
+      "artifacts": "{count} kết quả",
+      "warnings": "{count} cảnh báo",
+      "empty": "Không có lần chạy phù hợp bộ lọc"
     },
     "plan": {
-      "title": "Ke hoach thuc thi",
-      "version": "Phien ban {version}"
+      "title": "Kế hoạch thực hiện",
+      "version": "Phiên bản {version}"
     },
     "timeline": {
-      "title": "Dong su kien",
-      "subtitle": "Lich su co the khoi phuc",
-      "empty": "Dang cho su kien",
-      "showAll": "Xem tat ca {count}",
-      "showRecent": "Chi xem gan day"
+      "title": "Dòng sự kiện",
+      "subtitle": "Lịch sử chạy có thể khôi phục",
+      "empty": "Đang chờ sự kiện",
+      "showAll": "Xem tất cả {count}",
+      "showRecent": "Chỉ xem gần đây"
     },
     "artifacts": {
-      "title": "Ket qua",
-      "count": "{count} ket qua",
-      "empty": "Ket qua se xuat hien tai day",
-      "productReportName": "Kiem tra san pham: {name}"
+      "title": "Kết quả",
+      "count": "{count} kết quả",
+      "empty": "Kết quả sẽ hiện ở đây sau khi chạy",
+      "productReportName": "Kiểm tra sản phẩm: {name}"
     },
     "artifactActions": {
-      "preview": "Xem truoc ket qua",
-      "open": "Mo ket qua",
-      "reveal": "Hien trong thu muc",
-      "saveAs": "Luu ket qua thanh"
+      "preview": "Xem trước kết quả",
+      "open": "Mở kết quả",
+      "reveal": "Hiện trong thư mục",
+      "saveAs": "Lưu kết quả thành"
     },
     "artifactKind": {
-      "image": "Anh",
+      "image": "Ảnh",
       "video": "Video",
-      "subtitle": "Phu de",
-      "thumbnail": "Anh bia",
-      "report": "Bao cao",
-      "publish_receipt": "Bien nhan dang",
-      "manifest": "Danh sach",
-      "project": "Du an"
+      "subtitle": "Phụ đề",
+      "thumbnail": "Ảnh bìa",
+      "report": "Báo cáo",
+      "publish_receipt": "Biên nhận đăng",
+      "manifest": "Danh sách",
+      "project": "Dự án"
     },
     "employees": {
-      "title": "Nhan vien",
-      "active": "{count} dang hoat dong",
-      "create": "Tao nhan vien rieng",
-      "namePlaceholder": "Ten nhan vien",
-      "builtIn": "Co san",
-      "custom": "Tuy chinh",
-      "enable": "Bat nhan vien",
-      "disable": "Tat nhan vien",
-      "duplicate": "Nhan ban",
-      "details": "Xem va cau hinh nhan vien",
-      "archive": "Luu tru"
+      "title": "Nhân viên",
+      "active": "{count} đang làm việc",
+      "create": "Tạo nhân viên riêng",
+      "namePlaceholder": "Tên nhân viên",
+      "builtIn": "Có sẵn",
+      "custom": "Tự tạo",
+      "enable": "Bật nhân viên",
+      "disable": "Tắt nhân viên",
+      "duplicate": "Nhân bản nhân viên",
+      "details": "Xem và cài đặt nhân viên",
+      "archive": "Lưu trữ nhân viên"
     },
     "employeeEditor": {
-      "createTitle": "Tao nhan vien rieng",
-      "editTitle": "Cau hinh nhan vien",
-      "subtitle": "Cau hinh trach nhiem va quy tac nghiep vu",
-      "template": "Mau nhan vien",
-      "name": "Ten nhan vien",
-      "color": "Mau nhan dien",
-      "description": "Mo ta vai tro",
-      "capabilities": "Nang luc nghiep vu duoc phep",
-      "plannerPolicy": "Quy tac lap ke hoach",
-      "reviewerPolicy": "Quy tac kiem tra",
-      "defaultContext": "Ngu canh mac dinh",
-      "contextHint": "Dung doi tuong JSON cho du an, so luong, ngan sach va cac gia tri mac dinh.",
-      "contextObjectError": "Ngu canh mac dinh phai la doi tuong JSON",
-      "builtInHint": "Danh tinh co san la co dinh. Co the dieu chinh nang luc va quy tac."
+      "createTitle": "Tạo nhân viên riêng",
+      "editTitle": "Cài đặt nhân viên",
+      "subtitle": "Chỉ cài đặt nhiệm vụ và quy tắc, không đụng đến công cụ bên dưới",
+      "template": "Mẫu nhân viên",
+      "name": "Tên nhân viên",
+      "color": "Màu nhận diện",
+      "description": "Mô tả nhiệm vụ",
+      "capabilities": "Việc được phép làm",
+      "plannerPolicy": "Quy tắc lập kế hoạch",
+      "reviewerPolicy": "Quy tắc kiểm tra",
+      "defaultContext": "Ngữ cảnh mặc định",
+      "contextHint": "Dùng đối tượng JSON để lưu giá trị mặc định như dự án, số lượng, ngân sách. Khóa bí mật không được đưa vào lần chạy.",
+      "contextObjectError": "Ngữ cảnh mặc định phải là đối tượng JSON",
+      "builtInHint": "Danh tính nhân viên có sẵn là cố định, có thể chỉnh khả năng và quy tắc làm việc."
     },
     "hermes": {
-      "sessions": "Phien Hermes",
-      "untitled": "Phien chua dat ten",
-      "noMessages": "Chua co tin nhan",
-      "fullCapability": "Ky nang, bo nho, cong cu, nhan vien phu va quy trinh",
-      "defaultModel": "Mo hinh mac dinh",
-      "fork": "Tao nhanh phien",
-      "branch": "Nhanh phien",
-      "stop": "Dung",
-      "repair": "Sua va khoi dong lai",
-      "diagnostics": "Chan doan he thong",
-      "runtimeHint": "Khong gian lam viec can Hermes de hoat dong.",
-      "idleTitle": "Nhan vien AI can xu ly cong viec gi?",
-      "idleSubtitle": "Dat cau hoi hoac giao mot quy trinh day du. Hermes co the suy luan, dung ky nang va bo nho, giao viec va goi cac nang luc duoc phep.",
-      "sessionUnavailable": "Khong the tao phien Hermes.",
-      "generationFailed": "Hermes khong the hoan thanh phan hoi.",
-      "modelAuthenticationRequired": "Hermes dang chay, nhung xac thuc mo hinh khong hop le hoac chua duoc cau hinh. Hay cap nhat trong cai dat mo hinh cua khong gian nay.",
+      "sessions": "Phiên Hermes",
+      "untitled": "Phiên chưa đặt tên",
+      "noMessages": "Chưa có tin nhắn",
+      "fullCapability": "Kỹ năng, bộ nhớ, công cụ, nhân viên phụ và quy trình",
+      "defaultModel": "Mô hình mặc định",
+      "fork": "Tạo nhánh phiên",
+      "branch": "Nhánh phiên",
+      "stop": "Dừng",
+      "repair": "Sửa và khởi động lại",
+      "diagnostics": "Chẩn đoán",
+      "runtimeHint": "Khu làm việc cần kết nối Hermes mới dùng được.",
+      "idleTitle": "Bạn cần nhân viên AI làm việc gì?",
+      "idleSubtitle": "Bạn có thể hỏi trực tiếp hoặc giao cả một việc. Hermes sẽ suy luận, dùng kỹ năng và bộ nhớ, giao việc cho nhân viên phụ và dùng các khả năng đã được duyệt.",
+      "sessionUnavailable": "Không thể tạo phiên Hermes.",
+      "generationFailed": "Hermes chưa trả lời xong được lần này.",
+      "modelAuthenticationRequired": "Hermes vẫn chạy bình thường nhưng xác thực mô hình không hợp lệ hoặc chưa cài đặt. Hãy cập nhật trong cài đặt mô hình của khu làm việc này.",
       "modelSettings": {
-        "title": "Cai dat mo hinh",
-        "subtitle": "Cau hinh Hermes ngay trong KLIPMILL",
-        "provider": "Nha cung cap",
-        "customProvider": "Diem cuoi tuong thich tuy chinh",
-        "endpoint": "Dia chi dich vu",
-        "model": "Mo hinh",
-        "apiKey": "Khoa API",
-        "authenticated": "Da cau hinh xac thuc",
-        "authenticationRequired": "Can cau hinh xac thuc",
-        "localSecret": "Thong tin xac thuc chi duoc luu trong ho so Hermes cuc bo.",
-        "enterKey": "Nhap khoa API",
-        "keepExistingKey": "De trong de giu khoa hien tai",
-        "keyRequired": "Can nhap khoa API truoc khi luu.",
-        "oauthUnavailable": "Dich vu nay can quy trinh OAuth tuong tac. Hay chon dich vu dung khoa API hoac diem cuoi tuy chinh.",
-        "save": "Luu va ap dung",
-        "saved": "Da luu va ap dung cai dat mo hinh.",
-        "test": "Kiem tra ket noi",
-        "testing": "Dang kiem tra",
-        "testPassed": "Hermes da hoan thanh kiem tra ket noi.",
-        "disconnect": "Ngat xac thuc",
-        "disconnected": "Da xoa thong tin xac thuc."
+        "title": "Cài đặt mô hình",
+        "subtitle": "Cài đặt dịch vụ suy luận cho Hermes ngay trong KLIPMILL",
+        "provider": "Nhà cung cấp mô hình",
+        "customProvider": "Endpoint tương thích tự chọn",
+        "endpoint": "Địa chỉ dịch vụ",
+        "model": "Mô hình",
+        "apiKey": "Khóa API",
+        "authenticated": "Đã cài đặt xác thực",
+        "authenticationRequired": "Cần cài đặt xác thực",
+        "localSecret": "Thông tin xác thực chỉ lưu trong hồ sơ Hermes videogenerate trên máy này.",
+        "enterKey": "Nhập khóa API",
+        "keepExistingKey": "Để trống để giữ khóa hiện tại",
+        "keyRequired": "Cần nhập khóa API trước khi lưu.",
+        "oauthUnavailable": "Dịch vụ này cần cấp quyền tương tác. Ở bản này hãy chọn dịch vụ dùng khóa API hoặc endpoint tự chọn.",
+        "save": "Lưu và áp dụng",
+        "saved": "Đã lưu và áp dụng cài đặt mô hình.",
+        "test": "Kiểm tra kết nối",
+        "testing": "Đang kiểm tra",
+        "testPassed": "Hermes đã kiểm tra kết nối xong.",
+        "disconnect": "Ngắt xác thực",
+        "disconnected": "Đã xóa thông tin xác thực."
       },
-      "reasoning": "Qua trinh suy luan",
-      "regenerate": "Tao lai phan hoi",
-      "steerPlaceholder": "Huong dan nhan vien dang chay ma khong ngat tac vu",
-      "steerHint": "Tin nhan nay huong dan tac vu hien tai",
-      "clarificationTitle": "Can them thong tin",
-      "approvalTitle": "Can phe duyet thao tac",
-      "approvalDetail": "Kiem tra thao tac nay truoc khi tiep tuc.",
-      "sudoTitle": "Can quyen quan tri",
-      "sudoDetail": "Nhap thong tin quan tri de tiep tuc.",
-      "secretTitle": "Can thong tin bi mat",
-      "secretDetail": "Nhap thong tin duoc yeu cau. Noi dung nay khong duoc luu trong lich su.",
-      "deny": "Tu choi",
-      "allowOnce": "Cho phep mot lan",
-      "allowSession": "Cho phep trong phien",
-      "respond": "Gui",
-      "activity": "Hoat dong truc tiep",
-      "activityHint": "Cong cu, tac vu nen va nhan vien phu",
-      "toolRunning": "Cong cu dang chay",
-      "toolComplete": "Cong cu da hoan thanh",
-      "subagent": "Hoat dong nhan vien phu",
-      "backgroundComplete": "Tac vu nen da hoan thanh",
-      "statusUpdate": "Cap nhat trang thai",
+      "reasoning": "Quá trình suy luận",
+      "regenerate": "Tạo lại câu trả lời",
+      "steerPlaceholder": "Hướng dẫn nhân viên đang làm mà không ngắt tác vụ",
+      "steerHint": "Tin này sẽ hướng dẫn tác vụ hiện tại",
+      "clarificationTitle": "Cần bổ sung thông tin",
+      "approvalTitle": "Cần duyệt thao tác",
+      "approvalDetail": "Hãy xác nhận thao tác này rồi tiếp tục.",
+      "sudoTitle": "Cần quyền quản trị",
+      "sudoDetail": "Nhập thông tin quản trị để tiếp tục.",
+      "secretTitle": "Cần khóa bí mật",
+      "secretDetail": "Nhập khóa cần thiết. Khóa không được lưu vào lịch sử trò chuyện.",
+      "deny": "Từ chối",
+      "allowOnce": "Chỉ cho phép lần này",
+      "allowSession": "Cho phép trong phiên này",
+      "respond": "Gửi",
+      "activity": "Hoạt động trực tiếp",
+      "activityHint": "Công cụ, tác vụ nền và nhân viên phụ",
+      "toolRunning": "Công cụ đang chạy",
+      "toolComplete": "Công cụ đã xong",
+      "subagent": "Hoạt động nhân viên phụ",
+      "backgroundComplete": "Tác vụ nền đã xong",
+      "statusUpdate": "Cập nhật trạng thái",
       "runtime": {
-        "stopped": "Hermes da dung",
-        "starting": "Dang khoi dong Hermes",
-        "ready": "Hermes da san sang",
-        "error": "Hermes can xu ly"
+        "stopped": "Hermes đã dừng",
+        "starting": "Đang khởi động Hermes",
+        "ready": "Hermes đã sẵn sàng",
+        "error": "Hermes cần xử lý"
       }
     },
     "sessionActions": {
-      "manage": "Quan ly phien",
-      "rename": "Doi ten",
-      "delete": "Xoa",
-      "renameTitle": "Doi ten phien",
-      "deleteTitle": "Xoa phien",
-      "name": "Ten phien",
-      "deleteConfirm": "Thao tac nay se xoa vinh vien phien va lich su tro chuyen. Khong the hoan tac."
+      "manage": "Quản lý phiên",
+      "rename": "Đổi tên",
+      "delete": "Xóa",
+      "renameTitle": "Đổi tên phiên",
+      "deleteTitle": "Xóa phiên",
+      "name": "Tên phiên",
+      "deleteConfirm": "Thao tác này xóa vĩnh viễn phiên và lịch sử trò chuyện, không khôi phục được."
     },
     "review": {
-      "title": "Ket qua kiem tra",
-      "subtitle": "Nghiem thu xac dinh va ket qua thuc thi",
-      "passed": "Tat ca kiem tra da dat",
-      "pending": "Dang cho thuc thi va kiem tra",
-      "needsAttention": "Can xu ly thu cong",
-      "deterministic": "He thong kiem tra trang thai, ket qua, canh bao va ly do that bai."
+      "title": "Kết quả kiểm tra",
+      "subtitle": "Nghiệm thu và kết quả thực hiện",
+      "passed": "Tất cả đều đạt",
+      "pending": "Chờ thực hiện và kiểm tra",
+      "needsAttention": "Cần xử lý thủ công",
+      "deterministic": "Hệ thống kiểm tra trạng thái từng bước, số kết quả, cảnh báo và lý do lỗi."
     },
     "execution": {
-      "status": "Trang thai",
-      "duration": "Thoi gian",
-      "attempts": "Lan thuc thi",
-      "artifacts": "Ket qua",
-      "warnings": "Canh bao",
-      "cost": "Chi phi",
-      "noCost": "Khong co chi phi do luong",
-      "pendingDuration": "Chua bat dau",
-      "seconds": "{count} giay",
-      "minutes": "{count} phut",
-      "minutesSeconds": "{minutes} phut {seconds} giay",
-      "repairs": "Tu sua {count} lan",
-      "attemptCount": "{count} lan thuc thi",
-      "attemptVersion": "Lan {attempt}, phien ban nang luc {version}",
-      "approved": "Da phe duyet",
-      "rejected": "Da tu choi",
-      "approvalMeta": "Phien ban {version} / {channel} / {time}"
+      "status": "Trạng thái chạy",
+      "duration": "Thời gian chạy",
+      "attempts": "Số lần chạy",
+      "artifacts": "Kết quả",
+      "warnings": "Cảnh báo",
+      "cost": "Chi phí",
+      "noCost": "Không phát sinh chi phí",
+      "pendingDuration": "Chưa bắt đầu",
+      "seconds": "{count} giây",
+      "minutes": "{count} phút",
+      "minutesSeconds": "{minutes} phút {seconds} giây",
+      "repairs": "Tự sửa {count} lần",
+      "attemptCount": "{count} lần chạy",
+      "attemptVersion": "Lần {attempt}, phiên bản khả năng {version}",
+      "approved": "Đã duyệt",
+      "rejected": "Đã từ chối",
+      "approvalMeta": "Phiên bản {version} / {channel} / {time}"
     },
     "recovery": {
-      "action": "Yeu cau Hermes chan doan va khoi phuc",
-      "hint": "Doi chieu tac vu ben ngoai truoc khi tiep tuc hoac tao lan chay moi.",
-      "prompt": "Chan doan va khoi phuc an toan lan chay #{shortId}, ma lan chay {runId}. Truoc tien dung nang luc chi doc de kiem tra lan chay, cac lan thuc thi, ket qua va trang thai tac vu ben ngoai. Khong tu dong gui lai thao tac dang, tao, ghi de hoac xoa. Uu tien tai su dung ket qua va tac vu hien co. Neu can tao lan chay moi hoac thao tac co tac dung phu, hay giai thich va yeu cau phe duyet truoc."
+      "action": "Nhờ Hermes chẩn đoán và khôi phục an toàn",
+      "hint": "Kiểm tra trạng thái tác vụ bên ngoài trước, rồi mới chạy tiếp hoặc tạo lần chạy mới.",
+      "prompt": "Hãy chẩn đoán và khôi phục an toàn lần chạy #{shortId}, mã lần chạy {runId}. Trước tiên phải dùng khả năng chỉ đọc để xem lần chạy, các lần thực hiện, kết quả và trạng thái tác vụ bên ngoài. Không được gửi lại bừa các thao tác đăng, tạo, ghi đè hoặc xóa. Ưu tiên dùng lại kết quả và tác vụ bên ngoài đã có; nếu bắt buộc phải tạo lần chạy mới hoặc làm thao tác có ảnh hưởng, hãy giải thích lý do và xin duyệt trước."
     },
     "employee": {
-      "supervisor": "Nhan vien tong quan",
-      "material": "Nhan vien tai nguyen",
-      "video": "Nhan vien video",
-      "package": "Nhan vien dong goi",
-      "publish": "Nhan vien dang bai",
-      "unknown": "Nhan vien AI"
+      "supervisor": "Quản lý chung",
+      "material": "Nhân viên tư liệu",
+      "video": "Nhân viên sao chép video",
+      "package": "Nhân viên đóng gói",
+      "publish": "Nhân viên đăng bài",
+      "unknown": "Nhân viên AI"
     },
     "employeeDescription": {
-      "supervisor": "Lap ke hoach, dieu phoi chuyen gia va tong hop ket qua.",
-      "material": "Kiem tra san pham va chuan bi tai nguyen tai su dung.",
-      "video": "Tao video va live photo tu tai lieu da duyet.",
-      "package": "Tao phu de va chuan bi ket qua ban giao.",
-      "publish": "Gui tac vu dang bai den tai khoan da duyet."
+      "supervisor": "Chia nhỏ mục tiêu, điều phối nhân viên chuyên môn và tổng hợp kết quả.",
+      "material": "Kiểm tra thông tin sản phẩm và sắp xếp tư liệu dùng lại được.",
+      "video": "Tạo video sản phẩm và video từ ảnh theo nội dung tham khảo.",
+      "package": "Tạo phụ đề và sắp xếp kết quả bàn giao.",
+      "publish": "Gửi tác vụ đăng đến các tài khoản đã được duyệt."
     },
     "intent": {
-      "ProductInspect": "Kiem tra san pham",
-      "MaterialPrepare": "Chuan bi tai nguyen",
-      "CommerceVideoCreate": "Tao video san pham",
-      "LivePhotoCreate": "Tao live photo",
-      "SubtitleGenerate": "Tao goi phu de",
-      "VideoPublish": "Dang video",
-      "ArtifactInspect": "Xem ket qua hien co",
-      "ArtifactExport": "Xuat ket qua"
+      "ProductInspect": "Kiểm tra thông tin sản phẩm",
+      "MaterialPrepare": "Sắp xếp tư liệu sản xuất",
+      "CommerceVideoCreate": "Tạo video sản phẩm",
+      "LivePhotoCreate": "Tạo video từ ảnh",
+      "SubtitleGenerate": "Tạo phụ đề",
+      "VideoPublish": "Đăng video",
+      "ArtifactInspect": "Xem kết quả đã có",
+      "ArtifactExport": "Xuất kết quả"
     },
     "status": {
-      "draft": "Ban nhap",
-      "planning": "Dang lap ke hoach",
-      "waiting_approval": "Cho phe duyet",
-      "running": "Dang chay",
-      "paused": "Da tam dung",
-      "reviewing": "Dang kiem tra",
-      "completed": "Hoan thanh",
-      "failed": "That bai",
-      "cancelled": "Da huy",
-      "pending": "Dang cho",
-      "ready": "San sang",
-      "blocked": "Bi chan",
-      "skipped": "Da bo qua"
+      "draft": "Bản nháp",
+      "planning": "Đang lập kế hoạch",
+      "waiting_approval": "Chờ duyệt",
+      "running": "Đang chạy",
+      "paused": "Đã tạm dừng",
+      "reviewing": "Đang kiểm tra",
+      "completed": "Đã xong",
+      "failed": "Thất bại",
+      "cancelled": "Đã hủy",
+      "pending": "Đang chờ",
+      "ready": "Sẵn sàng",
+      "blocked": "Bị chặn",
+      "skipped": "Đã bỏ qua"
     },
     "event": {
-      "run_planning": "Bat dau lap ke hoach",
-      "run_waiting_approval": "Ke hoach cho phe duyet",
-      "run_approved": "Da phe duyet",
-      "run_rejected": "Da tu choi",
-      "run_resumed": "Da tiep tuc",
-      "run_paused": "Da tam dung",
-      "run_reviewing": "Bat dau kiem tra",
-      "run_completed": "Da hoan thanh",
-      "run_failed": "Lan chay that bai",
-      "run_cancelled": "Da huy",
-      "run_recovery_blocked": "Da tam dung de khoi phuc",
-      "step_started": "Nhan vien bat dau buoc",
-      "step_reviewing": "Bat dau kiem tra buoc",
-      "step_completed": "Buoc da hoan thanh",
-      "step_failed": "Buoc that bai",
-      "artifact_created": "Da ghi nhan ket qua"
+      "run_planning": "Đang lập kế hoạch",
+      "run_waiting_approval": "Kế hoạch chờ duyệt",
+      "run_approved": "Đã duyệt lần chạy",
+      "run_rejected": "Đã từ chối lần chạy",
+      "run_resumed": "Đã chạy tiếp",
+      "run_paused": "Đã tạm dừng",
+      "run_reviewing": "Bắt đầu kiểm tra",
+      "run_completed": "Đã chạy xong",
+      "run_failed": "Lần chạy thất bại",
+      "run_cancelled": "Đã hủy lần chạy",
+      "run_recovery_blocked": "Đã tạm dừng, chờ khôi phục",
+      "step_started": "Nhân viên bắt đầu bước",
+      "step_reviewing": "Bắt đầu kiểm tra bước",
+      "step_completed": "Bước đã xong",
+      "step_failed": "Bước thất bại",
+      "artifact_created": "Đã ghi nhận kết quả mới"
     },
     "hermesTools": {
-      "artifact_export": "Xuat ket qua",
-      "artifact_list": "Xem ket qua",
-      "clone_final_compose": "Ghep video cuoi",
-      "clone_final_export": "Xuat video cuoi",
-      "clone_project_delete": "Xoa du an sao chep",
-      "clone_project_list": "Xem du an sao chep",
-      "clone_project_sync": "Dong bo du an sao chep",
-      "clone_project_update": "Cap nhat du an sao chep",
-      "clone_queue_pause": "Tam dung hang doi sao chep",
-      "clone_queue_resume": "Tiep tuc hang doi sao chep",
-      "clone_shot_download": "Tai canh sao chep",
-      "clone_shot_retry": "Thu lai canh sao chep",
-      "clone_subtitle_generate": "Them phu de sao chep",
-      "clone_subtitle_revert": "Go phu de sao chep",
-      "clone_template_convert": "Chuyen mau san xuat",
-      "clone_template_save": "Luu mau sao chep",
-      "listing_delete": "Xoa danh sach san pham",
-      "listing_export": "Xuat san pham",
-      "listing_export_config_get": "Xem cau hinh xuat san pham",
-      "listing_export_config_save": "Luu cau hinh xuat san pham",
-      "listing_generate": "Tao noi dung san pham",
-      "listing_list": "Xem danh sach san pham",
-      "listing_save": "Luu danh sach san pham",
-      "live_photo_create": "Tao Live Photo",
-      "live_photo_delete": "Xoa Live Photo",
-      "live_photo_export": "Xuat Live Photo",
-      "live_photo_list": "Xem Live Photo",
-      "live_photo_pause": "Tam dung Live Photo",
-      "live_photo_resume": "Tiep tuc Live Photo",
-      "live_photo_retry": "Thu lai Live Photo",
-      "live_photo_subtitle_generate": "Them tieu de Live Photo",
-      "live_photo_subtitle_revert": "Go tieu de Live Photo",
-      "material_batch_retry": "Thu lai lo tai nguyen",
-      "material_bind_product": "Gan tai nguyen vao san pham",
-      "material_delete": "Xoa tai nguyen",
-      "material_export": "Xuat tai nguyen",
-      "material_list": "Xem tai nguyen",
-      "material_prepare": "Chuan bi tai nguyen",
-      "material_usage_update": "Cap nhat trang thai tai nguyen",
-      "material_variants_create": "Tao bien the tai nguyen",
-      "model_identity_assign": "Gan ho so nguoi mau",
-      "model_identity_delete": "Xoa ho so nguoi mau",
-      "model_identity_generate": "Tao ho so nguoi mau",
-      "model_identity_list": "Xem ho so nguoi mau",
-      "model_identity_rename": "Doi ten ho so nguoi mau",
-      "product_analyze": "Phan tich lai san pham",
-      "product_delete": "Xoa san pham",
-      "product_inspect": "Kiem tra san pham",
-      "product_list": "Xem san pham",
-      "product_save": "Luu san pham",
-      "production_batch_create": "Tao lo san xuat",
-      "production_queue_control": "Dieu khien hang doi san xuat",
-      "production_task_list": "Xem tac vu san xuat",
-      "publisher_list": "Xem tai khoan va tac vu dang",
-      "run_get": "Xem trang thai lan chay",
-      "source_video_delete": "Xoa video nguon",
-      "source_video_import": "Nhap video nguon",
-      "source_video_list": "Xem video nguon",
-      "source_video_retry": "Thu lai video nguon",
-      "subtitle_generate": "Tao video phu de",
-      "template_delete": "Xoa mau san xuat",
-      "template_duplicate": "Sao chep mau san xuat",
-      "template_list": "Xem mau san xuat",
-      "template_save": "Luu mau san xuat",
-      "tiktok_creative_create": "Tao tac vu sang tao TikTok",
-      "tiktok_creative_delete": "Xoa tac vu sang tao TikTok",
-      "tiktok_creative_list": "Xem tac vu sang tao TikTok",
-      "tiktok_creative_next_start": "Bat dau canh sang tao TikTok tiep theo",
-      "tiktok_creative_shot_complete": "Hoan tat canh sang tao TikTok",
-      "tiktok_creative_shot_fail": "Ghi nhan loi sang tao TikTok",
-      "tiktok_creative_shot_start": "Bat dau canh sang tao TikTok",
-      "video_clone": "Tao video san pham",
-      "video_publish": "Dang video",
-      "workspace_catalog": "Xem khu vuc ung dung",
-      "workspace_open": "Mo khu vuc ung dung"
+      "artifact_export": "Xuất kết quả",
+      "artifact_list": "Xem kết quả",
+      "clone_final_compose": "Ghép video sao chép",
+      "clone_final_export": "Xuất video sao chép",
+      "clone_project_delete": "Xóa dự án sao chép",
+      "clone_project_list": "Xem dự án sao chép",
+      "clone_project_sync": "Đồng bộ dự án sao chép",
+      "clone_project_update": "Cập nhật dự án sao chép",
+      "clone_queue_pause": "Tạm dừng hàng đợi sao chép",
+      "clone_queue_resume": "Tiếp tục hàng đợi sao chép",
+      "clone_shot_download": "Tải cảnh sao chép",
+      "clone_shot_retry": "Thử lại cảnh sao chép",
+      "clone_subtitle_generate": "Thêm phụ đề video sao chép",
+      "clone_subtitle_revert": "Gỡ phụ đề video sao chép",
+      "clone_template_convert": "Chuyển thành mẫu sản xuất",
+      "clone_template_save": "Lưu mẫu sao chép",
+      "listing_delete": "Xóa bài đăng sản phẩm",
+      "listing_export": "Xuất bài đăng sản phẩm",
+      "listing_export_config_get": "Xem cài đặt xuất bài đăng",
+      "listing_export_config_save": "Lưu cài đặt xuất bài đăng",
+      "listing_generate": "Tạo bài đăng sản phẩm",
+      "listing_list": "Xem bài đăng sản phẩm",
+      "listing_save": "Lưu bài đăng sản phẩm",
+      "live_photo_create": "Tạo video từ ảnh",
+      "live_photo_delete": "Xóa video từ ảnh",
+      "live_photo_export": "Xuất video từ ảnh",
+      "live_photo_list": "Xem video từ ảnh",
+      "live_photo_pause": "Tạm dừng video từ ảnh",
+      "live_photo_resume": "Tiếp tục video từ ảnh",
+      "live_photo_retry": "Thử lại video từ ảnh",
+      "live_photo_subtitle_generate": "Thêm phụ đề video từ ảnh",
+      "live_photo_subtitle_revert": "Gỡ phụ đề video từ ảnh",
+      "material_batch_retry": "Thử lại lô tư liệu",
+      "material_bind_product": "Gắn tư liệu vào sản phẩm",
+      "material_delete": "Xóa tư liệu",
+      "material_export": "Xuất tư liệu",
+      "material_list": "Xem tư liệu",
+      "material_prepare": "Sắp xếp tư liệu sản xuất",
+      "material_usage_update": "Cập nhật trạng thái tư liệu",
+      "material_variants_create": "Tạo biến thể tư liệu",
+      "model_identity_assign": "Gắn hồ sơ người mẫu",
+      "model_identity_delete": "Xóa hồ sơ người mẫu",
+      "model_identity_generate": "Tạo hồ sơ người mẫu",
+      "model_identity_list": "Xem hồ sơ người mẫu",
+      "model_identity_rename": "Đổi tên hồ sơ người mẫu",
+      "product_analyze": "Phân tích lại sản phẩm",
+      "product_delete": "Xóa sản phẩm",
+      "product_inspect": "Kiểm tra thông tin sản phẩm",
+      "product_list": "Xem sản phẩm",
+      "product_save": "Lưu thông tin sản phẩm",
+      "production_batch_create": "Tạo lô sản xuất",
+      "production_queue_control": "Điều khiển hàng đợi sản xuất",
+      "production_task_list": "Xem tác vụ sản xuất",
+      "publisher_list": "Xem tài khoản và tác vụ đăng",
+      "run_get": "Xem trạng thái lần chạy",
+      "source_video_delete": "Xóa video nguồn",
+      "source_video_import": "Nhập video nguồn",
+      "source_video_list": "Xem video nguồn",
+      "source_video_retry": "Thử lại video nguồn",
+      "subtitle_generate": "Tạo video có phụ đề",
+      "template_delete": "Xóa mẫu sản xuất",
+      "template_duplicate": "Sao chép mẫu sản xuất",
+      "template_list": "Xem mẫu sản xuất",
+      "template_save": "Lưu mẫu sản xuất",
+      "tiktok_creative_create": "Tạo tác vụ sáng tạo TikTok",
+      "tiktok_creative_delete": "Xóa tác vụ sáng tạo TikTok",
+      "tiktok_creative_list": "Xem tác vụ sáng tạo TikTok",
+      "tiktok_creative_next_start": "Bắt đầu cảnh sáng tạo TikTok tiếp theo",
+      "tiktok_creative_shot_complete": "Hoàn tất cảnh sáng tạo TikTok",
+      "tiktok_creative_shot_fail": "Ghi lại lỗi sáng tạo TikTok",
+      "tiktok_creative_shot_start": "Bắt đầu cảnh sáng tạo TikTok",
+      "video_clone": "Tạo video sản phẩm",
+      "video_publish": "Đăng video",
+      "workspace_catalog": "Xem khu vực ứng dụng",
+      "workspace_open": "Mở khu vực ứng dụng"
     },
     "hermesPublisherTools": {
-      "publisher_account_delete": "Xoa tai khoan dang",
-      "publisher_account_save": "Luu tai khoan dang",
-      "publisher_candidate_list": "Xem video san sang dang",
-      "publisher_cloud_phone_list": "Xem dien thoai dam may",
-      "publisher_config_get": "Xem trang thai ket noi dang",
-      "publisher_music_delete": "Xoa mau nhac dang",
-      "publisher_music_list": "Xem mau nhac dang",
-      "publisher_music_save": "Luu mau nhac dang",
-      "publisher_task_get": "Xem tac vu dang",
-      "publisher_task_sync": "Dong bo tac vu dang",
-      "video_slice": "Cat video dai"
+      "publisher_account_delete": "Xóa tài khoản đăng",
+      "publisher_account_save": "Lưu tài khoản đăng",
+      "publisher_candidate_list": "Xem video chờ đăng",
+      "publisher_cloud_phone_list": "Xem điện thoại đám mây",
+      "publisher_config_get": "Xem trạng thái kết nối đăng bài",
+      "publisher_music_delete": "Xóa nhạc đăng bài đã lưu",
+      "publisher_music_list": "Xem nhạc đăng bài đã lưu",
+      "publisher_music_save": "Lưu nhạc đăng bài",
+      "publisher_task_get": "Xem tác vụ đăng",
+      "publisher_task_sync": "Đồng bộ tác vụ đăng",
+      "video_slice": "Cắt video dài"
     },
     "hermesTaskTools": {
-      "production_task_cancel": "Huy tac vu san xuat",
-      "production_task_remove": "Xoa tac vu san xuat",
-      "production_task_retry": "Thu lai tac vu san xuat"
+      "production_task_cancel": "Hủy tác vụ sản xuất",
+      "production_task_remove": "Xóa tác vụ sản xuất",
+      "production_task_retry": "Thử lại tác vụ sản xuất"
     },
     "hermesActivityActions": {
-      "details": "Xem chi tiet thuc thi",
-      "input": "Dau vao",
-      "output": "Ket qua",
-      "changes": "Thay doi tep"
+      "details": "Xem chi tiết thực hiện",
+      "input": "Thông số đầu vào",
+      "output": "Kết quả",
+      "changes": "Thay đổi tệp"
     },
     "hermesMessageActions": {
-      "copyMessage": "Sao chep tin nhan",
-      "copyCode": "Sao chep ma",
-      "copied": "Da sao chep",
-      "openLink": "Mo lien ket trong trinh duyet",
-      "openAttachment": "Mo tep dinh kem",
-      "editMessage": "Chinh sua tin nhan",
-      "editingTitle": "Dang chinh sua tin nhan truoc",
-      "editingHint": "Gui se thay the tin nhan nay va tao lai noi dung phia sau",
-      "editingSubmitHint": "Gui de thay the tin nhan va tiep tuc tu day",
-      "cancelEdit": "Huy chinh sua"
+      "copyMessage": "Sao chép tin nhắn",
+      "copyCode": "Sao chép mã",
+      "copied": "Đã sao chép",
+      "openLink": "Mở link trong trình duyệt",
+      "openAttachment": "Mở tệp đính kèm",
+      "editMessage": "Sửa tin nhắn",
+      "editingTitle": "Đang sửa tin nhắn trước đó",
+      "editingHint": "Gửi xong sẽ thay tin này và tạo lại nội dung phía sau",
+      "editingSubmitHint": "Gửi để thay tin này và tiếp tục từ đây",
+      "cancelEdit": "Hủy sửa"
     },
     "commandCatalog": {
-      "search": "Tim quy trinh, quan ly Hermes, ky nang va chuc nang ung dung",
-      "managementGroup": "Hermes va cai dat ung dung",
+      "search": "Tìm quy trình, quản lý Hermes, kỹ năng và chức năng ứng dụng",
+      "managementGroup": "Cài đặt Hermes và ứng dụng",
       "management": {
-        "runtime": "Quan ly Hermes va mo hinh",
-        "skills": "Quan ly ky nang Hermes",
-        "channels": "Quan ly kenh tin nhan",
-        "data": "Quan ly bo nho, sao luu va chan doan",
-        "platforms": "Cau hinh API va khoa",
-        "capabilities": "Cau hinh nang luc mac dinh",
-        "appearance": "Doi giao dien ung dung"
+        "runtime": "Quản lý môi trường chạy và mô hình Hermes",
+        "skills": "Quản lý kỹ năng Hermes",
+        "channels": "Quản lý kênh tin nhắn",
+        "data": "Quản lý bộ nhớ, sao lưu và chẩn đoán",
+        "platforms": "Cài đặt API và khóa",
+        "capabilities": "Cài đặt khả năng và mô hình mặc định",
+        "appearance": "Đổi giao diện ứng dụng"
       },
       "managementDescriptions": {
-        "runtime": "Cai dat, khoi dong, sua Hermes va chon mo hinh mac dinh",
-        "skills": "Tim, cai dat, cap nhat, bat tat va kiem tra ky nang",
-        "channels": "Cau hinh ket noi Feishu, WeCom va Weixin",
-        "data": "Xem bo nho, tao sao luu va chan doan loi",
-        "platforms": "Quan ly ket noi API video, hinh anh va tro chuyen",
-        "capabilities": "Chon trien khai mac dinh cho video, hinh anh va tro chuyen",
-        "appearance": "Chon giao dien toi, sang va tu dong"
+        "runtime": "Cài đặt, khởi động, sửa Hermes và chọn mô hình mặc định",
+        "skills": "Tìm, cài đặt, nâng cấp, bật tắt và kiểm tra kỹ năng",
+        "channels": "Cài đặt kết nối Feishu, WeCom và WeChat cá nhân",
+        "data": "Xem bộ nhớ, tạo bản sao lưu và chẩn đoán lỗi",
+        "platforms": "Quản lý kết nối API video, hình ảnh và trò chuyện",
+        "capabilities": "Chọn dịch vụ mặc định cho video, hình ảnh và trò chuyện",
+        "appearance": "Chọn giao diện tối, sáng hoặc tự động"
       },
       "workspaces": {
         "models": {
-          "label": "Thu vien nguoi mau",
-          "description": "Quan ly danh tinh va tai nguyen tham chieu"
+          "label": "Thư viện người mẫu",
+          "description": "Quản lý người mẫu và ảnh tham khảo"
         },
         "products": {
-          "label": "Thu vien san pham",
-          "description": "Quan ly san pham va tai nguyen tham chieu"
+          "label": "Mẫu của tôi",
+          "description": "Quản lý sản phẩm và ảnh tham khảo sản phẩm"
         },
         "clone-projects": {
-          "label": "Du an sao chep",
-          "description": "Xem va quan ly du an video thuong mai"
+          "label": "Dự án sao chép",
+          "description": "Xem và quản lý dự án sao chép video bán hàng"
         },
         "production": {
-          "label": "Trung tam san xuat",
-          "description": "Tao lo tac vu va xem tong quan san xuat"
+          "label": "Trung tâm sản xuất",
+          "description": "Tạo tác vụ hàng loạt và xem tổng quan sản xuất"
         },
         "production-tasks": {
-          "label": "Tac vu san xuat",
-          "description": "Xem tien do, loi va ket qua"
+          "label": "Tác vụ sản xuất",
+          "description": "Xem tiến độ, lý do lỗi và kết quả"
         },
         "templates": {
-          "label": "Thu vien mau",
-          "description": "Quan ly mau san xuat, am thanh, hinh anh va phu de"
+          "label": "Thư viện mẫu",
+          "description": "Quản lý mẫu sản xuất, âm thanh, hình ảnh và phụ đề"
         },
         "live-slicer": {
-          "label": "Cat video dai",
-          "description": "Cat va xu ly nguon video dai"
+          "label": "Cắt video dài",
+          "description": "Cắt và xử lý video dài"
         },
         "plugins": {
-          "label": "Trung tam plugin",
-          "description": "Xem plugin da cai va co san"
+          "label": "Trung tâm tiện ích",
+          "description": "Xem tiện ích đã cài và có thể dùng"
         },
         "live-photo": {
-          "label": "Live Photo",
-          "description": "Tao, kiem tra va xuat Live Photo"
+          "label": "Ảnh thành video",
+          "description": "Tạo, kiểm tra và xuất video từ ảnh"
         },
         "product-materials": {
-          "label": "Tach anh doi canh",
-          "description": "Chuan bi va quan ly tai nguyen co the tai su dung"
+          "label": "Tách ảnh đổi cảnh",
+          "description": "Tách video thành ảnh, đổi cảnh cho ảnh sản phẩm"
         },
         "tiktok-creative": {
           "label": "TikTok Creative Studio",
-          "description": "Tao canh video sang tao TikTok"
+          "description": "Tạo cảnh video sáng tạo TikTok"
         },
         "tiktok-listing": {
-          "label": "Tro ly dang TikTok",
-          "description": "Tao va xuat noi dung dang san pham"
+          "label": "Trợ lý đăng TikTok",
+          "description": "Tạo và xuất nội dung đăng sản phẩm"
         },
         "video-downloads": {
-          "label": "Tai video",
-          "description": "Tai va quan ly video nguon"
+          "label": "Tải video",
+          "description": "Tải và quản lý video nguồn"
         },
         "video-subtitles": {
-          "label": "Phu de video",
-          "description": "Tao, kiem tra va dong goi phu de"
+          "label": "Phụ đề video",
+          "description": "Tạo, kiểm tra và đóng gói phụ đề"
         },
         "publisher": {
-          "label": "Tai khoan dang",
-          "description": "Quan ly tai khoan va diem dang"
+          "label": "Tài khoản đăng",
+          "description": "Quản lý tài khoản và lối vào đăng bài"
         },
         "publish-center": {
-          "label": "Trung tam dang",
-          "description": "Chuan bi va gui tac vu da duyet"
+          "label": "Đăng video",
+          "description": "Chuẩn bị và gửi tác vụ đăng đã duyệt"
         },
         "settings": {
-          "label": "Tat ca cai dat",
-          "description": "Quan ly giao dien, API, Hermes va luu tru"
+          "label": "Tất cả cài đặt",
+          "description": "Quản lý giao diện, API, Hermes và lưu trữ"
         }
       }
     },
     "commandCenter": {
-      "title": "Trung tam lenh",
-      "search": "Tim quy trinh, ky nang va trang ung dung",
-      "loadingSkills": "Dang tai ky nang Hermes",
-      "empty": "Khong co lenh phu hop",
-      "navigate": "Di chuyen",
-      "select": "Chon",
-      "skillDescription": "Ky nang Hermes da cai dat",
-      "skillPrompt": "Dung ky nang {name} cho tac vu nay: ",
+      "title": "Trung tâm lệnh",
+      "search": "Tìm quy trình, kỹ năng và trang ứng dụng",
+      "loadingSkills": "Đang tải kỹ năng Hermes",
+      "empty": "Không có lệnh phù hợp",
+      "navigate": "Di chuyển",
+      "select": "Chọn",
+      "skillDescription": "Kỹ năng Hermes đã cài",
+      "skillPrompt": "Dùng kỹ năng {name} để làm việc sau: ",
       "groups": {
-        "workflow": "Quy trinh",
-        "skill": "Ky nang Hermes",
-        "workspace": "Trang ung dung"
+        "workflow": "Quy trình",
+        "skill": "Kỹ năng Hermes",
+        "workspace": "Trang ứng dụng"
       },
       "commands": {
-        "video": "Tao video thuong mai",
-        "material": "Chuan bi tai nguyen san pham",
-        "livePhoto": "Tao Live Photo",
-        "subtitle": "Tao phu de",
-        "publish": "Dang video da duyet",
-        "production": "Kiem tra san xuat",
-        "research": "Nghien cuu tren web",
-        "delegate": "Giao tac vu phuc tap",
-        "products": "Mo thu vien san pham",
-        "clone": "Mo du an sao chep",
-        "productionCenter": "Mo trung tam san xuat",
-        "settings": "Mo cai dat"
+        "video": "Tạo video bán hàng",
+        "material": "Chuẩn bị tư liệu sản phẩm",
+        "livePhoto": "Tạo video từ ảnh",
+        "subtitle": "Tạo phụ đề video",
+        "publish": "Đăng video đã duyệt",
+        "production": "Xem trạng thái sản xuất",
+        "research": "Tìm hiểu bằng trình duyệt",
+        "delegate": "Giao việc phức tạp",
+        "products": "Mở Mẫu của tôi",
+        "clone": "Mở dự án sao chép",
+        "productionCenter": "Mở trung tâm sản xuất",
+        "settings": "Mở cài đặt"
       },
       "descriptions": {
-        "video": "Lap ke hoach va tao video san pham",
-        "material": "Kiem tra san pham va chuan bi tai nguyen hinh anh",
-        "livePhoto": "Tao chuyen dong tu anh tham chieu san pham",
-        "subtitle": "Tao va dong goi phu de cho video cuc bo",
-        "publish": "Chuan bi quy trinh dang bai can phe duyet",
-        "production": "Tom tat tac vu dang chay, loi va hoan tat",
-        "research": "Dung trinh duyet da ket noi de so sanh thong tin moi",
-        "delegate": "Chia tac vu cho cac nhan vien phu Hermes",
-        "products": "Xem san pham va tai nguyen tham chieu",
-        "clone": "Xem va quan ly du an video",
-        "productionCenter": "Xem tac vu san xuat va ket qua",
-        "settings": "Quan ly Hermes, mo hinh, ky nang, kenh va giao dien"
+        "video": "Lập kế hoạch và tạo video sản phẩm hoàn chỉnh",
+        "material": "Kiểm tra sản phẩm và chuẩn bị hình ảnh dùng lại được",
+        "livePhoto": "Tạo video động từ ảnh sản phẩm tham khảo",
+        "subtitle": "Tạo và đóng gói phụ đề cho video trên máy",
+        "publish": "Chuẩn bị quy trình đăng cần duyệt",
+        "production": "Tổng hợp tác vụ sản xuất đang chạy, lỗi và đã xong",
+        "research": "Dùng trình duyệt đã kết nối để tìm và so sánh thông tin mới nhất",
+        "delegate": "Chia việc phức tạp cho các trợ lý phụ Hermes",
+        "products": "Xem sản phẩm và ảnh tham khảo",
+        "clone": "Xem và quản lý dự án video bán hàng",
+        "productionCenter": "Xem tác vụ sản xuất và kết quả",
+        "settings": "Quản lý Hermes, mô hình, kỹ năng, kênh và giao diện"
       },
       "prompts": {
-        "livePhoto": "Tao Live Photo tu anh tham chieu san pham da chon. Xac nhan so luong va chuyen dong truoc khi chay.",
-        "subtitle": "Tao phu de cho video dinh kem hoac da chon, kiem tra thoi gian va chuan bi ket qua xuat.",
-        "production": "Kiem tra hang doi san xuat va tom tat tac vu dang chay, loi, diem chan va ket qua hoan tat.",
-        "research": "Nghien cuu chu de nay bang trinh duyet da ket noi, so sanh nguon dang tin cay va cung cap trich dan: ",
-        "delegate": "Chia tac vu nay thanh cac phan co the chay song song, giao cho nhan vien phu khi phu hop, kiem tra ket qua va tra ve mot cau tra loi thong nhat: "
+        "livePhoto": "Tạo video từ ảnh sản phẩm tham khảo đã chọn. Xác nhận số lượng và yêu cầu chuyển động trước khi chạy.",
+        "subtitle": "Tạo phụ đề cho video đã đính kèm hoặc đã chọn, kiểm tra mốc thời gian và chuẩn bị kết quả để xuất.",
+        "production": "Kiểm tra hàng đợi sản xuất hiện tại, tổng hợp tác vụ đang chạy, lỗi, bị chặn và kết quả đã xong.",
+        "research": "Dùng trình duyệt đã kết nối tìm hiểu chủ đề sau, so sánh nguồn đáng tin cậy và ghi rõ nguồn: ",
+        "delegate": "Chia việc sau thành các phần chạy song song, giao cho trợ lý phụ khi phù hợp, kiểm tra kết quả và trả lời gộp: "
       }
     },
     "hermesModelActions": {
-      "useApplicationModel": "Dung mo hinh hien tai cua ung dung",
-      "applicationModelApplied": "Mo hinh da xac minh cua ung dung dang duoc Hermes su dung.",
-      "fixNow": "Sua ngay"
+      "useApplicationModel": "Dùng mô hình hiện tại của ứng dụng",
+      "applicationModelApplied": "Mô hình đã kiểm tra của ứng dụng đang được Hermes sử dụng.",
+      "fixNow": "Sửa ngay"
     }
   },
   "gmvMaxV2": {
     "navigation": {
-      "overview": "Tong quan",
-      "operations": "Van hanh",
-      "products": "San pham",
-      "campaigns": "Chien dich",
-      "creatives": "Noi dung",
-      "profit": "Loi nhuan",
-      "decisions": "Quyet dinh AI",
-      "pending": "Can xu ly",
-      "strategies": "Chien luoc tu dong",
-      "growth": "Tang truong",
-      "audit": "Kiem toan",
+      "overview": "Tổng quan",
+      "operations": "Vận hành",
+      "products": "Sản phẩm",
+      "campaigns": "Chiến dịch",
+      "creatives": "Tư liệu",
+      "profit": "Lợi nhuận",
+      "decisions": "Quyết định AI",
+      "pending": "Cần xử lý",
+      "strategies": "Chiến lược tự động",
+      "growth": "Tăng trưởng",
+      "audit": "Lịch sử",
       "settings": "Cài đặt",
       "help": "Trợ giúp"
     },
@@ -3893,16 +3926,16 @@
       "spend": "Chi phí",
       "actualRoi": "ROI thực tế",
       "estimatedProfit": "Lợi nhuận ước tính",
-      "completeDataHint": "Dua tren ngay phan phoi day du",
-      "completeRows": "dong du lieu day du",
-      "profitBoundaryHint": "Danh gia cung nguong loi nhuan",
+      "completeDataHint": "Dựa trên các ngày chạy trọn vẹn",
+      "completeRows": "dòng dữ liệu đầy đủ",
+      "profitBoundaryHint": "Đánh giá cùng ngưỡng lợi nhuận",
       "estimatedHint": "Ước tính theo mô hình, không đảm bảo lợi nhuận",
       "risk": "Rủi ro kinh doanh",
-      "riskHint": "Chi phi rui ro {spend}",
+      "riskHint": "Chi phí rủi ro {spend}",
       "opportunity": "Cơ hội mở rộng",
-      "opportunityHint": "Xep hang bang bang chung quy tac",
-      "today": "Lam truoc hom nay",
-      "totalHint": "Tong cong {total} de xuat",
+      "opportunityHint": "Đã xếp theo số liệu của quy tắc",
+      "today": "Làm trước hôm nay",
+      "totalHint": "Tổng {total} gợi ý",
       "topActions": "Ưu tiên xử lý hôm nay",
       "topActionsHint": "Xếp thứ tự theo tác động, trạng thái thực thi, độ mới của dữ liệu và trạng thái phê duyệt"
     },
@@ -3996,7 +4029,8 @@
       "live_cold_start_task": "Tác vụ khởi động nguội LIVE có bảo vệ đã sẵn sàng.",
       "live_growth_task": "Tác vụ tối ưu tăng trưởng LIVE đã sẵn sàng.",
       "live_steady_task": "Đánh giá vận hành ổn định cho LIVE đã sẵn sàng."
-    }
+    },
+    "superseded": "Đã được quyết định mới thay thế"
   },
   "gmvMaxSopAutomation": {
     "enable": "Bật SOP tự động",
@@ -4055,7 +4089,11 @@
       "automation": "Tự động thực thi có bảo vệ",
       "time": "Thời gian",
       "action": "Thao tác",
-      "requestId": "Mã yêu cầu TikTok"
+      "requestId": "Mã yêu cầu TikTok",
+      "accountStore": "Tài khoản quảng cáo / shop",
+      "updated": "Cập nhật lúc",
+      "utilization": "Mức dùng ngân sách",
+      "promotionAutomation": "Tự động chạy dịp khuyến mãi"
     },
     "actions": {
       "connect": "Kết nối TikTok",
@@ -4089,7 +4127,10 @@
       "scale_up": "Mở rộng"
     },
     "metrics": {
-      "campaigns": "Chiến dịch"
+      "campaigns": "Chiến dịch",
+      "connections": "Hồ sơ đã kết nối",
+      "pending": "Chờ duyệt",
+      "automatic": "Chiến dịch tự động"
     },
     "connection": {
       "title": "Kết nối TikTok",
@@ -4124,12 +4165,33 @@
       "rejected": "Đã từ chối đề xuất.",
       "policySaved": "Đã lưu chiến lược chiến dịch."
     },
-    "compatibilityError": "Thiếu công cụ MCP bắt buộc, đã tắt thao tác ghi: {tools}"
+    "compatibilityError": "Thiếu công cụ MCP bắt buộc, đã tắt thao tác ghi: {tools}",
+    "title": "Công cụ tối ưu TikTok GMV MAX",
+    "subtitle": "Quản lý chiến dịch, gợi ý tối ưu có bảo vệ và lịch sử thay đổi đầy đủ.",
+    "tabs": {
+      "overview": "Tổng quan",
+      "campaigns": "Chiến dịch",
+      "recommendations": "Gợi ý tối ưu",
+      "policies": "Chiến lược",
+      "audit": "Kết nối và lịch sử"
+    },
+    "campaigns": {
+      "title": "Chiến dịch GMV MAX",
+      "subtitle": "Xem quảng cáo sản phẩm và LIVE của các tài khoản, shop đã cấp quyền."
+    },
+    "policies": {
+      "title": "Chiến lược từng chiến dịch",
+      "subtitle": "Bật tự động riêng cho từng chiến dịch."
+    }
   },
   "gmvMaxSopOnboarding": {
     "managed": "Chiến dịch đã tiếp quản",
     "autoStarted": "Tự động khởi động",
-    "waitingData": "Đang chờ dữ liệu đơn hàng"
+    "waitingData": "Đang chờ dữ liệu đơn hàng",
+    "sources": {
+      "manual": "Khởi động thủ công",
+      "automatic": "Tự động tiếp nhận"
+    }
   },
   "gmvMaxMatureLabels": {
     "lastReport": "Ngày báo cáo gần nhất",
@@ -4206,7 +4268,8 @@
       "refresh_offer_or_creative": "Chỉ chọn một biến để sửa: giá bán hoặc tư liệu.",
       "prepare_second_generation_creatives": "Tạo tư liệu thế hệ hai theo tỷ lệ 25% Winner cũ, 55% biến thể Winner và 20% tư liệu mới.",
       "keep_current_settings": "Giữ cài đặt hiện tại và tiếp tục theo dõi, không điều chỉnh nhiều biến cùng lúc."
-    }
+    },
+    "protectedWinners": "Winner được bảo vệ"
   },
   "gmvMaxCreativeExperiment": {
     "states": {
@@ -4295,7 +4358,18 @@
       "below_profit_floor": "ROI thấp hơn ngưỡng lợi nhuận",
       "performance_stable": "Hiệu quả ổn định",
       "product_protected": "Sản phẩm được danh sách trắng bảo vệ"
-    }
+    },
+    "title": "Phòng thử nghiệm sản phẩm mới",
+    "subtitle": "Kiểm chứng riêng lợi nhuận, tư liệu và phân bổ lưu lượng trước khi mở rộng chiến dịch.",
+    "products": "sản phẩm đã phân tích",
+    "scaleReady": "Có thể mở rộng",
+    "scaleReadyHint": "Lợi nhuận, đơn hàng và tư liệu đều đạt",
+    "testing": "Đang thử",
+    "testingHint": "Đang tích lũy số liệu sản phẩm và tư liệu",
+    "atRisk": "Sản phẩm rủi ro",
+    "atRiskHint": "Giảm lãng phí trước khi thêm lưu lượng",
+    "costBlocked": "Vướng giá vốn",
+    "costBlockedHint": "Nhập đủ số liệu lợi nhuận mới tự động hóa được"
   },
   "gmvMaxSop": {
     "empty": "Chưa khởi động SOP",
@@ -4333,7 +4407,11 @@
     },
     "actions": {
       "template": "Mẫu CSV",
-      "retry": "Thử lại"
+      "retry": "Thử lại",
+      "start": "Bắt đầu SOP",
+      "pause": "Tạm dừng",
+      "resume": "Tiếp tục",
+      "completeTask": "Hoàn thành việc"
     },
     "messages": {
       "started": "Đã bắt đầu chu kỳ vận hành SOP.",
@@ -4362,7 +4440,10 @@
       "netRoi": "ROI ròng"
     },
     "tasks": {
-      "empty": "Chưa tạo tác vụ vận hành trong ngày."
+      "empty": "Chưa tạo tác vụ vận hành trong ngày.",
+      "title": "Lịch vận hành mỗi ngày",
+      "subtitle": "Một nhịp làm việc thống nhất, từ số liệu buổi sáng đến tổng kết buổi tối.",
+      "external": "Cần tự làm trong Seller Center"
     },
     "taskKinds": {
       "data_review": "09:00 Dữ liệu kinh doanh",
@@ -4438,6 +4519,42 @@
         "title": "Duyệt quyết định SOP tự động",
         "description": "Hệ thống chỉ chuyển sang giai đoạn tiếp theo khi hoàn thành tác vụ bằng chứng hiện tại."
       }
+    },
+    "tab": "SOP 30 ngày",
+    "title": "SOP vận hành GMV MAX 30 ngày",
+    "subtitle": "Gộp khởi động, mở rộng, nguồn tư liệu, livestream và số liệu lợi nhuận vào quy trình vận hành mỗi ngày.",
+    "profitFloor": "Ngưỡng ROI bảo vệ lợi nhuận",
+    "completeDays": "Ngày đủ dữ liệu",
+    "profitableDays": "Số ngày có lãi liên tiếp",
+    "liveScore": "Điểm chuyển đổi LIVE",
+    "blockedTitle": "Chưa thể sang giai đoạn sau, đang chờ đủ dữ liệu",
+    "dna": {
+      "title": "Winner DNA và bàn giao biến thể",
+      "subtitle": "Winner sẽ tạo bản nháp ở chế độ thủ công để dùng lại, không gửi lệnh tạo video tính phí.",
+      "creative": "Tư liệu",
+      "grade": "Hạng",
+      "draft": "Bản nháp video",
+      "empty": "Khi có tư liệu đạt Winner, Winner DNA sẽ được tạo.",
+      "status": {
+        "pending": "Đang chuẩn bị",
+        "created": "Bản nháp đã sẵn sàng",
+        "failed": "Tạo nháp lỗi"
+      }
+    },
+    "blockers": {
+      "profit_model_incomplete": "Hãy nhập đủ giá vốn và số liệu lợi nhuận",
+      "target_roi_missing": "Hãy đặt ROI mục tiêu hợp lệ",
+      "creative_supply_below_target": "Nguồn tư liệu thấp hơn mục tiêu",
+      "complete_days_below_target": "Số ngày đủ dữ liệu chưa đạt mục tiêu",
+      "orders_below_target": "Số đơn chưa đạt mục tiêu",
+      "roi_below_profit_floor": "ROI thấp hơn ngưỡng bảo vệ lợi nhuận",
+      "net_profit_negative": "Lợi nhuận ròng ước tính đang âm",
+      "winner_missing": "Chưa có tư liệu Winner được kiểm chứng",
+      "three_profitable_days_required": "Cần ba ngày có lãi liên tiếp",
+      "seven_profitable_days_required": "Cần bảy ngày có lãi liên tiếp",
+      "campaign_binding_missing": "Thiếu chiến dịch đã đồng bộ hoặc thiếu liên kết",
+      "campaign_disabled": "Chiến dịch đã tắt",
+      "delivery_data_stale": "Dữ liệu quảng cáo đã hơn hai ngày trọn vẹn chưa cập nhật"
     }
   },
   "gmvMaxLearning": {
@@ -4491,7 +4608,18 @@
       "hold_efficiency": "Giữ hiệu quả lợi nhuận",
       "recover_efficiency": "Khôi phục hiệu quả phân phối",
       "complete_costs": "Hoàn thiện mô hình chi phí"
-    }
+    },
+    "tab": "Tăng trưởng",
+    "title": "Thử sản phẩm mới và học cách mở rộng",
+    "subtitle": "Dựa vào lợi nhuận trọn ngày, tốc độ chi tiêu, đơn hàng và tư liệu để xác định mỗi chiến dịch đang ở giai đoạn nào, từ khởi động đến mở rộng ổn định.",
+    "analyze": "Phân tích giai đoạn tăng trưởng",
+    "coverage": "Độ phủ học",
+    "readyToScale": "Chiến dịch có thể mở rộng",
+    "profitAndPacingPassed": "Lợi nhuận và tốc độ đều đạt ngưỡng",
+    "creativeGap": "Thiếu tư liệu",
+    "needsWinner": "Chiến dịch còn cần kiểm chứng tư liệu tốt",
+    "riskQueue": "Danh sách cần hồi phục",
+    "recoveryFirst": "Hồi phục hiệu quả trước rồi mới mở rộng"
   },
   "gmvMaxBacktest": {
     "scaleUp": "Mở rộng",
@@ -4582,6 +4710,49 @@
       "pending": "Chờ duyệt",
       "executed": "Đã thực thi",
       "failed": "Thất bại"
+    },
+    "clearFilters": "Xóa bộ lọc",
+    "connectedLive": "MCP đã kết nối",
+    "total": "tổng cộng",
+    "protected": "Được bảo vệ",
+    "pilots": "chiến dịch thí điểm",
+    "costCoverage": "Độ phủ giá vốn",
+    "assets": "Video tư liệu",
+    "metricRows": "dòng chỉ số",
+    "automation": "Tự động hóa",
+    "boundCampaigns": "chiến dịch đã liên kết",
+    "createRule": "Tạo nhóm quy tắc",
+    "allow": "Thêm vào danh sách cho phép",
+    "deny": "Thêm vào danh sách chặn",
+    "lists": "Danh sách bảo vệ",
+    "entries": "mục",
+    "averageUtilization": "Mức dùng ngân sách trung bình",
+    "completeRows": "dòng dữ liệu trọn ngày",
+    "previousCompleteDays": "Ngày chạy đã hoàn tất",
+    "creativeOfficialSubtitle": "Tổng hợp hiệu quả video và nhà sáng tạo theo ngày trọn vẹn, rồi mới tối ưu bằng thao tác có thể khôi phục.",
+    "creators": "Nhà sáng tạo",
+    "creatorProduct": "Nhà sáng tạo / sản phẩm",
+    "authorization": "Ủy quyền",
+    "authorizedPosts": "Video có dữ liệu",
+    "zeroOrderWaste": "Chi mà không ra đơn",
+    "performanceLabel": {
+      "waste": "Chi mà không ra đơn",
+      "winner": "Hiệu quả tốt",
+      "testing": "Đang thử",
+      "watch": "Theo dõi"
+    },
+    "play6s": "Tỷ lệ xem 6 giây",
+    "performance": "Hiệu quả tư liệu",
+    "source": {
+      "all": "Tất cả nguồn",
+      "owned": "Tự làm",
+      "affiliate": "Tiếp thị liên kết",
+      "product_card": "Thẻ sản phẩm"
+    },
+    "flow": {
+      "fast": "Nhanh",
+      "stable": "Ổn định",
+      "slow": "Chậm"
     }
   },
   "gmvMaxCreativesSimple": {
@@ -4608,7 +4779,9 @@
       "play6s": "Tỷ lệ xem 6 giây",
       "id": "ID video",
       "copy": "Sao chép",
-      "copied": "Đã sao chép"
+      "copied": "Đã sao chép",
+      "score": "Điểm chất lượng",
+      "roiTrend": "Thay đổi ROI"
     },
     "productBadge": "Sản phẩm",
     "segments": {
@@ -4626,7 +4799,27 @@
     "todo": {
       "generate": "Tạo đề xuất",
       "generating": "Đang tạo…",
-      "setupHint": "{costs} chiến dịch chưa nhập chi phí, {budgets} chiến dịch chưa đặt ngân sách thử nghiệm; bổ sung đủ thì đề xuất mới chính xác."
+      "setupHint": "{costs} chiến dịch chưa nhập chi phí, {budgets} chiến dịch chưa đặt ngân sách thử nghiệm; bổ sung đủ thì đề xuất mới chính xác.",
+      "pendingText": "gợi ý chờ bạn xác nhận",
+      "noPendingText": "Hiện chưa có gợi ý cần xác nhận",
+      "replaceText": "Xem video nào hết lượt xem, cần thay",
+      "setupText": "Chưa nhập đủ giá vốn và ngân sách thử, gợi ý có thể chưa chuẩn",
+      "setupUnknown": "Đồng bộ dữ liệu rồi kiểm tra cài đặt",
+      "suggestions": "Gợi ý chờ bạn xác nhận",
+      "count": "{count} mục",
+      "review": "Xem và xác nhận",
+      "hide": "Thu gọn",
+      "suggestionsHint": "Gợi ý thay, tăng tốc hoặc dừng video dựa trên dữ liệu; bạn xác nhận mới thực hiện.",
+      "replace": "Video cần thay",
+      "view": "Xem",
+      "replaceHint": "Video đã hết lượt xem, hoặc tiêu hết ngân sách thử mà chưa ra đơn.",
+      "setupMissing": "Còn cài đặt chưa xong",
+      "setupDone": "Đã cài đặt xong",
+      "setupSteps": "Còn {count} bước",
+      "ready": "Đánh giá được bình thường",
+      "setup": "Đi cài đặt",
+      "viewSetup": "Xem cài đặt",
+      "setupDoneHint": "Gợi ý được tính theo giá vốn và ngân sách thử bạn đã nhập."
     },
     "suggestions": {
       "title": "Đề xuất chờ bạn xác nhận",
@@ -4644,10 +4837,17 @@
       "ignore": "Bỏ qua",
       "keep": "Luôn chạy",
       "stop": "Dừng chạy",
-      "remove": "Xóa khỏi danh sách"
+      "remove": "Xóa khỏi danh sách",
+      "keepHint": "Từ nay sẽ không bị tự động dừng",
+      "stopHint": "Dừng chạy video này và tạo gợi ý dừng chờ xác nhận"
     },
     "tabs": {
-      "label": "Xem theo trạng thái"
+      "label": "Xem theo trạng thái",
+      "testing": "Đang thử",
+      "all": "Tất cả",
+      "good": "Chạy tốt",
+      "replace": "Cần thay",
+      "waste": "Không ra đơn"
     },
     "source": "Nguồn video",
     "sources": {
@@ -4726,6 +4926,14 @@
       "creators": "Hiệu quả nhà sáng tạo",
       "lists": "Danh sách luôn chạy / dừng chạy",
       "history": "Toàn bộ lịch sử đề xuất"
+    },
+    "states": {
+      "testing": "Đang thử",
+      "good": "Chạy tốt",
+      "replace": "Cần thay",
+      "waste": "Không ra đơn",
+      "needsCost": "Chưa đánh giá",
+      "needsCostHint": "Nhập đủ giá vốn mới biết video này tốt hay không"
     }
   },
   "gmvMaxRecovery": {
@@ -4756,7 +4964,15 @@
       "productive": "Tư liệu hiệu quả",
       "fatigued": "Tư liệu bão hòa",
       "waste": "Nhóm cắt lỗ"
-    }
+    },
+    "protectedCampaigns": "Chiến dịch được bảo vệ lợi nhuận",
+    "automatedCampaigns": "Chiến dịch tự động",
+    "suggestions": "Gợi ý",
+    "pending": "chờ xử lý",
+    "roiProtection": "Bảo vệ ROI",
+    "enhancements": "Tính năng nâng cao đang bật",
+    "boostReady": "Sẵn sàng tăng tốc tư liệu",
+    "baseline": "Tối ưu cơ bản"
   },
   "gmvMaxIntelligence": {
     "confidence": "Độ tin cậy",
@@ -4793,7 +5009,11 @@
       "projected_profit_not_positive": "Lợi nhuận tăng thêm ước tính không dương",
       "portfolio_permission_required": "Cần bật quyền ngân sách cho cả hai chiến dịch và thoát chế độ khuyến mãi",
       "no_compatible_pair": "Chưa có cặp cấp và nhận ngân sách phù hợp"
-    }
+    },
+    "transferReady": "Vốn có thể chuyển",
+    "protectedCapital": "vốn được bảo vệ",
+    "fatigued": "Tư liệu bão hòa",
+    "roiTrend": "Xu hướng ROI"
   },
   "gmvMaxRecommendationUi": {
     "suggestion": "Đề xuất của hệ thống",
@@ -4830,7 +5050,9 @@
       "zeroOrderReduce": "Chi phí đã gấp 1,5 lần CPA mục tiêu nhưng vẫn chưa có đơn hàng, nên giảm ngân sách.",
       "restoreAction": "Đây là thao tác khôi phục lần điều chỉnh phân phối trước đó.",
       "fallback": "Hệ thống tạo đề xuất này từ dữ liệu phân phối hiện tại, hãy mở chi tiết để xem căn cứ."
-    }
+    },
+    "simulation": "Chỉ mô phỏng",
+    "simulationHint": "Chỉ ghi lại gợi ý, không sửa quảng cáo thật."
   },
   "gmvMaxCurrency": {
     "sourceCurrency": "Tiền tệ gốc của tài khoản",
@@ -4847,7 +5069,10 @@
     "cnyUnit": "Nhân dân tệ",
     "storeScope": "Cửa hàng áp dụng",
     "legacyScope": "Quy tắc tiền tệ gốc phiên bản cũ",
-    "inputConversionHint": "Nhập bằng nhân dân tệ, khi lưu sẽ quy đổi sang tiền tệ gốc của tài khoản"
+    "inputConversionHint": "Nhập bằng nhân dân tệ, khi lưu sẽ quy đổi sang tiền tệ gốc của tài khoản",
+    "display": "Hiển thị bằng CNY",
+    "cnyRateHint": "Tự đồng bộ tỷ giá 1 đơn vị tiền gốc sang CNY",
+    "updatedAt": "Tỷ giá cập nhật lúc"
   },
   "gmvMaxCatalog": {
     "sync": "Đồng bộ sản phẩm và tư liệu",
@@ -4858,7 +5083,8 @@
     "lastSync": "Lần đồng bộ danh mục gần nhất",
     "synced": "Đã đồng bộ danh mục sản phẩm và tư liệu",
     "syncedAt": "Đồng bộ lúc",
-    "notSynced": "Chưa đồng bộ"
+    "notSynced": "Chưa đồng bộ",
+    "status": "Trạng thái danh mục"
   },
   "gmvMaxData": {
     "startDate": "Ngày bắt đầu",
@@ -4875,7 +5101,8 @@
     "previous": "Trang trước",
     "next": "Trang sau",
     "loadingPage": "Đang tải dữ liệu trang...",
-    "pageSummary": "Trang {current} / {total}, tổng {count} mục"
+    "pageSummary": "Trang {current} / {total}, tổng {count} mục",
+    "endDate": "Ngày kết thúc"
   },
   "gmvMaxPacing": {
     "actualExpected": "Thực tế / Dự kiến",
@@ -4890,6 +5117,21 @@
       "overspend": "Chi phí trong ngày vượt xa tiến độ, cần kiểm tra chi lãng phí và ngưỡng lợi nhuận.",
       "underspend": "Phân phối thấp hơn dự kiến, dữ liệu trong ngày không dùng để tự động mở rộng.",
       "unstable": "Chưa có đủ hai mẫu cập nhật tăng dần theo múi giờ tài khoản."
+    },
+    "allStates": "Tất cả trạng thái tốc độ",
+    "window": "Khung 6 giờ",
+    "windowProgress": "đã xong",
+    "signal": "Đánh giá trực tiếp",
+    "samplesConfirmed": "mẫu đã xác nhận",
+    "signalState": {
+      "insufficient_data": "Thiếu dữ liệu",
+      "stale_data": "Dữ liệu đã cũ",
+      "single_point_anomaly": "Bất thường một điểm, tiếp tục theo dõi",
+      "normal": "Bình thường",
+      "under_delivery": "Phân phối thấp hơn dự kiến",
+      "over_delivery": "Phân phối cao hơn dự kiến",
+      "roi_decay": "ROI đang giảm",
+      "recovering": "Đang hồi phục"
     }
   },
   "gmvMaxCampaignWorkspace": {
@@ -4938,7 +5180,10 @@
       "targetCpa": "CPA mục tiêu",
       "pilot": "Chiến dịch thí điểm",
       "store": "Cửa hàng",
-      "productId": "Mã sản phẩm"
+      "productId": "Mã sản phẩm",
+      "creative": "Tư liệu",
+      "spend": "Chi phí",
+      "price": "Giá bán"
     },
     "shadow": "Chạy mô phỏng",
     "actions": {
@@ -4948,7 +5193,9 @@
       "export": "Xuất CSV"
     },
     "profit": {
-      "title": "Mô hình lợi nhuận"
+      "title": "Mô hình lợi nhuận",
+      "subtitle": "Giá vốn mặc định của shop và giá vốn riêng từng sản phẩm cùng quyết định ngưỡng ROI bảo vệ.",
+      "productOverride": "Giá vốn riêng từng sản phẩm"
     },
     "cost": {
       "purchaseCost": "Chi phí nhập hàng",
@@ -4962,6 +5209,28 @@
     },
     "empty": {
       "creatives": "Chưa đồng bộ dữ liệu hiệu quả tư liệu."
+    },
+    "tabs": {
+      "creatives": "Tư liệu",
+      "profit": "Lợi nhuận",
+      "actions": "Thao tác"
+    },
+    "permissions": {
+      "budget": "Thao tác ngân sách",
+      "roi": "Thao tác ROI",
+      "creative": "Thao tác tư liệu",
+      "status": "Thao tác tạm dừng",
+      "session": "Phiên tăng tốc"
+    },
+    "creatives": {
+      "title": "Hiệu quả tư liệu",
+      "subtitle": "Xem hiệu quả video tự làm, tiếp thị liên kết và thẻ sản phẩm theo ngày trọn vẹn."
+    },
+    "notifications": {
+      "title": "Thông báo Feishu",
+      "enabled": "Bật Feishu",
+      "target": "ID người nhận",
+      "daily": "Tổng kết mỗi ngày"
     }
   },
   "gmvMaxCreativeOutcome": {
@@ -4983,6 +5252,8 @@
     "subtitle": "Hãy thiết lập từng phân loại đang bán. Chi phí để trống sẽ lần lượt dùng giá trị mặc định của sản phẩm rồi của cửa hàng.",
     "add": "Thêm phân loại",
     "remove": "Xóa phân loại",
+    "choose": "Chọn phân loại",
+    "unlinked": "{name} (chưa khớp, hãy chọn lại)",
     "name": "Tên phân loại",
     "price": "Giá bán thực tế sau giảm",
     "actualPrice": "Giá bán thực tế sau giảm",
@@ -4992,7 +5263,8 @@
     "empty": "Chưa thiết lập chi tiết phân loại, việc tính lợi nhuận đa phân loại vẫn bị chặn.",
     "worstCase": "Lợi nhuận dùng giá bán thực tế sau giảm của từng phân loại. Do nền tảng không trả về cơ cấu doanh số theo phân loại, ngưỡng ROI bảo vệ dùng phân loại đã thiết lập có lợi nhuận thấp nhất.",
     "inherited": "Giá trị trống sẽ dùng mặc định của sản phẩm hoặc cửa hàng.",
-    "saved": "Đã lưu giá bán sau giảm và mô hình chi phí của sản phẩm."
+    "saved": "Đã lưu giá bán sau giảm và mô hình chi phí của sản phẩm.",
+    "catalogRange": "Khoảng giá trên sàn"
   },
   "gmvMaxCostData": {
     "campaignOverrides": "Chi phí sản phẩm theo chiến dịch",
@@ -5007,7 +5279,16 @@
     "price": "Giá bán",
     "inventory": "Tồn kho",
     "skuCount": "Số SKU",
-    "uncategorized": "Chưa phân loại"
+    "uncategorized": "Chưa phân loại",
+    "allScopes": "Tất cả phạm vi giá vốn",
+    "allCompleteness": "Tất cả trạng thái giá vốn",
+    "complete": "Đã có giá vốn",
+    "incomplete": "Thiếu giá vốn",
+    "completeness": "Trạng thái giá vốn",
+    "completeCount": "Đã có giá vốn",
+    "incompleteCount": "Cần nhập giá vốn",
+    "search": "Tìm tên hoặc ID sản phẩm",
+    "inheritedCurrency": "Theo tiền tệ của tài khoản quảng cáo"
   },
   "gmvMaxCampaignLinks": {
     "creatives": "Xem tư liệu của chiến dịch này",
@@ -5050,7 +5331,8 @@
   },
   "gmvMaxCreativeOptimize": {
     "completed": "Đã tối ưu tư liệu, tạo {count} đề xuất bổ sung, tăng tốc, luân chuyển hoặc loại trừ.",
-    "exclusionQueued": "Đã thêm tư liệu vào danh sách loại trừ và tạo đề xuất loại trừ chờ duyệt."
+    "exclusionQueued": "Đã thêm tư liệu vào danh sách loại trừ và tạo đề xuất loại trừ chờ duyệt.",
+    "action": "Tối ưu tư liệu"
   },
   "appNavigation": {
     "collapse": "Thu gọn menu chính",
@@ -5074,7 +5356,13 @@
     "label": "Độ phủ lợi nhuận"
   },
   "gmvMaxProfit": {
-    "netProfit": "Lợi nhuận ròng ước tính"
+    "netProfit": "Lợi nhuận ròng ước tính",
+    "coverage": "Độ phủ lợi nhuận",
+    "capitalEfficiency": "Hiệu quả vốn",
+    "atRiskSpend": "Chi phí rủi ro",
+    "testSpend": "Chi phí thử sản phẩm mới",
+    "scaleReady": "Chiến dịch có thể mở rộng",
+    "empty": "Nhập đủ giá vốn và đồng bộ dữ liệu trọn ngày để xem tổng hợp lợi nhuận."
   },
   "gmvMaxProductData": {
     "allStates": "Tất cả trạng thái sản phẩm",
@@ -5097,6 +5385,22 @@
     "signals": {
       "strategy_feedback_positive": "Thao tác trước đây đã mang lại cải thiện",
       "strategy_feedback_negative": "Thao tác trước đây cần điều chỉnh"
-    }
+    },
+    "actionLearning": "Tỷ lệ thao tác thành công"
+  },
+  "gmvMaxCampaignMetrics": {
+    "period": "Dữ liệu đầy đủ trong khoảng ngày đã chọn",
+    "realtime": "Hôm nay (trực tiếp)"
+  },
+  "gmvMaxCoverage": {
+    "exchange": "Tỷ lệ có tỷ giá hợp lệ"
+  },
+  "gmvMaxCreativeBlockers": {
+    "summary": "{costs} chiến dịch chưa đủ giá vốn, {budgets} chiến dịch chưa đặt ngân sách thử tư liệu. Hiện chỉ đưa ra gợi ý thận trọng, kiểm chứng được.",
+    "configure": "Nhập giá vốn và quy tắc"
+  },
+  "gmvMaxNavigation": {
+    "collapse": "Thu gọn menu",
+    "expand": "Mở rộng menu"
   }
 }

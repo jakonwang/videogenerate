@@ -52,6 +52,7 @@
 
 /* selection bar */
 .pub-selbar { display: flex; align-items: center; gap: 6px; margin: 0 12px 8px; padding: 4px 4px 4px 12px; border: 1px solid var(--vg-accent-line); border-radius: var(--vg-radius); background: var(--vg-accent-soft); flex: none; flex-wrap: wrap; }
+.pub-selbar > .vg-btn--primary { margin-left: auto; }
 .pub-selbar__count { font-size: 12px; color: var(--theme-text-secondary); white-space: nowrap; }
 .pub-selbar__count b { color: var(--km-brand-text); font-size: 13px; font-variant-numeric: tabular-nums; }
 .pub-selbar__sep { width: 1px; height: 16px; margin: 0 4px; background: var(--vg-accent-line); }
@@ -114,9 +115,12 @@ button.pub-video__poster:focus-visible .pub-video__play { opacity: 1; }
 .pub-link__title { color: var(--theme-text-secondary); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pub-links__music { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; color: var(--theme-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+.pub-links__music span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.pub-links__music svg { flex-shrink: 0; }
+
 .pub-time { font-size: 12px; color: var(--theme-text-secondary); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .pub-time.is-now { color: var(--theme-text-muted); }
-.pub-state { cursor: pointer; font-family: inherit; }
+.pub-state { max-width: 100%; height: auto; min-height: 22px; padding-block: 2px; cursor: pointer; font-family: inherit; text-align: left; white-space: normal; }
 .pub-state:hover { filter: brightness(1.15); }
 
 .pub-empty { height: 100%; min-height: 280px; }
@@ -197,7 +201,7 @@ button.pub-video__poster:focus-visible .pub-video__play { opacity: 1; }
 /* 列表区窄的时候压缩各列，编辑和删除按钮始终看得到 */
 .pub-main { container: pub-main / inline-size; }
 @container pub-main (max-width: 880px) {
-  .pub-row { grid-template-columns: 36px minmax(150px, 1.5fr) minmax(84px, 1fr) minmax(112px, 1.1fr) 84px 92px 60px; gap: 8px; }
+  .pub-row { grid-template-columns: 36px minmax(150px, 1.5fr) minmax(84px, 1fr) minmax(112px, 1.1fr) 84px 104px 60px; gap: 8px; }
   .pub-time { white-space: normal; }
   .pub-selbar { gap: 2px; }
 }
@@ -207,8 +211,11 @@ button.pub-video__poster:focus-visible .pub-video__play { opacity: 1; }
 @media (max-width: 1100px) {
   .pub-head { flex-wrap: wrap; }
   .pub-head__actions { margin-left: 0; flex-wrap: wrap; }
-  .pub-body { grid-template-columns: minmax(0, 1fr); overflow-y: auto; }
+  /* 窄窗口上下排：批量编辑按内容完整显示，整块一起滚动，不许被列表挤扁 */
+  .pub-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(520px, 1fr) max-content; overflow-y: auto; }
   .pub-main { min-height: 520px; }
+  .pub-editor { overflow: visible; }
+  .pub-editor__body { overflow: visible; }
 }
 
 /* 视频发布：视频预览里的款号和店铺商品 */
@@ -232,3 +239,4 @@ button.pub-video__poster:focus-visible .pub-video__play { opacity: 1; }
 .pub-preview__use { display: inline-flex; flex-shrink: 0; align-items: center; gap: 4px; height: 28px; padding: 0 10px; border: 1px solid var(--theme-border-control); border-radius: 8px; background: var(--theme-control); color: var(--theme-text-secondary); font-size: 12px; font-weight: 600; cursor: pointer; }
 .pub-preview__use:not(:disabled):hover { border-color: var(--theme-accent); color: var(--km-brand-text); }
 .pub-preview__use:disabled { opacity: .5; cursor: default; }
+.pub-links__music.is-missing { color: var(--km-warning); }

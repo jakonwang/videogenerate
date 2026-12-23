@@ -86,14 +86,14 @@ function target(item: ShopHealth['indicators'][number]) {
 .health__status.is-ok { color: var(--vg-green, #16a34a); }
 .health__status.is-warn { color: var(--vg-amber); }
 .health__empty { margin: 0; font-size: 12px; }
-.health__todos { display: grid; grid-template-columns: repeat(5, 1fr); border: 1px solid var(--theme-border); border-radius: 8px; overflow: hidden; }
-.health__todo { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border: 0; border-left: 1px solid var(--theme-divider); background: transparent; color: inherit; font: inherit; text-align: left; min-width: 0; }
+.health__todos { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border: 1px solid var(--theme-border); border-radius: 8px; overflow: hidden; }
+.health__todo { display: grid; grid-row: span 3; grid-template-rows: subgrid; align-items: start; row-gap: 3px; padding: 10px 12px; border: 0; border-left: 1px solid var(--theme-divider); background: transparent; color: inherit; font: inherit; text-align: left; min-width: 0; }
 .health__todo:first-child { border-left: 0; }
 button.health__todo { cursor: pointer; transition: background .15s; }
 button.health__todo:hover { background: var(--theme-panel-soft); }
-.health__todo-label { display: inline-flex; align-items: center; gap: 2px; font-size: 12px; color: var(--theme-text-muted); white-space: nowrap; }
-.health__todo-label svg { opacity: 0; transition: opacity .15s; }
-button.health__todo:hover .health__todo-label svg { opacity: 1; }
+.health__todo-label { display: inline-flex; align-items: flex-start; font-size: 12px; line-height: 1.35; color: var(--theme-text-muted); }
+.health__todo-label svg { flex: none; width: 0; margin-top: 2px; opacity: 0; transition: opacity .15s; }
+button.health__todo:hover .health__todo-label svg { width: 11px; opacity: 1; }
 .health__todo strong { font-size: 20px; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .health__todo strong.is-zero { color: var(--theme-text-muted); font-weight: 500; }
 .health__todo strong.is-bad { color: var(--vg-red); }

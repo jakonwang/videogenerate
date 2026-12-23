@@ -63,6 +63,8 @@ export type AutopilotProposal = {
   /** plan：交给 AI 制片人执行；route：提醒，打开某个页面自己处理 */
   action: { type: 'plan'; source: 'project' | 'creative' | 'approved'; projectId?: string } | { type: 'route'; route: string }
   status: AutopilotProposalStatus
+  /** 自动模式也要你点头 */
+  needsApproval?: true
   /** 自动模式下由系统批准 */
   auto?: boolean
   runId?: string

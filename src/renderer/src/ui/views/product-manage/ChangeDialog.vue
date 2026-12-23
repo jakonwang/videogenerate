@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageQueue from '../../components/PageQueue.vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { AlertTriangle, ArrowRight, Check, ChevronDown, CircleArrowDown, CircleArrowUp, Package, Tag, Trash2, X } from 'lucide-vue-next'
@@ -182,7 +183,8 @@ async function go(count: number) {
           </form>
 
           <div class="cd__goods">
-            <h3>{{ !plan ? '' : ready.length ? k('ready', { count: countText(ready.length, locale) }) : k(`none.${kind}`) }}</h3>
+            <h3 v-if="!plan"><PageQueue name="store-read" @cancel="emit('close')" /></h3>
+            <h3 v-else>{{ ready.length ? k('ready', { count: countText(ready.length, locale) }) : k(`none.${kind}`) }}</h3>
             <ul v-if="ready.length" data-testid="change-list">
               <li v-for="item in rows" :key="item.row.id">
                 <div class="cd__row">

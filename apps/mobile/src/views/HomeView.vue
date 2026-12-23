@@ -8,6 +8,7 @@ import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { ChevronRight, Plus } from 'lucide-vue-next'
 import CloudImage from '@/components/CloudImage.vue'
+import ManagerTodo from '@/components/ManagerTodo.vue'
 import SyncStatus from '@/components/SyncStatus.vue'
 import { coverOf, relativeTime, useModels, useProducts } from '@/lib/library'
 import { MODULES, PHASE_LABEL, type MobileModule } from '@/lib/modules'
@@ -79,6 +80,8 @@ function open(module: MobileModule) {
         </button>
       </div>
     </section>
+
+    <ManagerTodo />
 
     <section class="m-section">
       <div class="quick">

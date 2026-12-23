@@ -3,6 +3,7 @@
  * AI 看图（挑参考图、写款名和越南语短文案、翻译参数）→ 按模板出首图 / 佩戴 / 手持 / 细节 → 和参考图比对 → 程序排版成整套图 → 人检查后放进上架草稿或导出。
  * 两个商品同时做；改字、换参数只重新排版，不再出图。
  */
+import { isMaybePaid } from '../clone/paidTask'
 import { randomUUID } from 'node:crypto'
 import { constants, existsSync } from 'node:fs'
 import { copyFile, mkdir, mkdtemp, rm } from 'node:fs/promises'
@@ -197,6 +198,7 @@ async function shoot(itemId: string, key: string) {
     // 首图、细节图贴真实商品（AI 整个重画会把链子画断、钻数画错）；贴不了再让 AI 画
     if ((state.shot === 'cover' && !giftBox && !wornCover) || state.shot === 'macro') {
       const real = await shootReal(item, state.shot, template, output).catch((error) => {
+        if (isMaybePaid(error)) throw error
         console.warn('[brand-templates] real product paste failed, drawing instead', messageOf(error, ''))
         return null
       })

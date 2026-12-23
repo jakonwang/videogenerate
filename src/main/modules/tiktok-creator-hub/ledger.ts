@@ -25,6 +25,7 @@ import {
 import { creatorHubRepo } from './repo'
 
 const DAY = 86_400_000
+const breathe = () => new Promise<void>((resolve) => setImmediate(resolve))
 const dayOf = (at: number) => new Date(at).toISOString().slice(0, 10)
 
 export type LedgerListInfo = { id: string; name: string; count: number; added: number; filter?: LedgerFilter; manual?: boolean }
@@ -58,7 +59,7 @@ const snapKey = (shopId: string) => `ledgerSnap:${shopId || 'all'}`
 const SPARK_KEY = 'sparkCodes'
 
 function localMarks(profiles: CreatorHubCreatorProfile[]): Record<string, LedgerMark> {
-  return Object.fromEntries(profiles.map((p) => [p.id, { level: p.level, levelPrev: p.levelPrev, levelAt: p.levelAt, levelManual: p.levelManual, repeat: p.repeat, repeatAt: p.repeatAt, blocked: p.blocked, tags: p.tags }]))
+  return Object.fromEntries(profiles.map((p) => [p.id, { level: p.level, levelPrev: p.levelPrev, levelAt: p.levelAt, levelManual: p.levelManual, repeat: p.repeat, repeatAt: p.repeatAt, repeatBy: p.repeatBy, blocked: p.blocked, tags: p.tags }]))
 }
 
 function profileOf(profiles: Map<string, CreatorHubCreatorProfile>, row: { key: string; shopId: string; creatorId: string }): CreatorHubCreatorProfile {
@@ -67,14 +68,18 @@ function profileOf(profiles: Map<string, CreatorHubCreatorProfile>, row: { key: 
 
 async function computeShop(shopId: string, now: number, rulesOverride?: LevelRules) {
   const settings = creatorHubRepo.getSettings()
-  const profiles = creatorHubRepo.listProfiles(shopId)
+  // 订单和达人库最大：先分段读完，再一次读其余的，免得读到一半别处改了对不上
+  const orders = await creatorHubRepo.readOrders(shopId, now - Math.max(settings.orderWindowDays, 30) * DAY)
+  const pool = await creatorHubRepo.readPool(shopId)
+  await breathe()
   const crm = crmLoader ? crmLoader(shopId) : []
-  const pool = creatorHubRepo.listPool(shopId)
+  await breathe()
+  const profiles = creatorHubRepo.listProfiles(shopId)
   const rules = rulesOverride || ledgerService.rules(shopId)
   const built = buildLedger({
     crm,
     samples: creatorHubRepo.listSamples(shopId),
-    orders: creatorHubRepo.listOrders(shopId, now - Math.max(settings.orderWindowDays, 30) * DAY),
+    orders,
     costs: creatorHubRepo.listCosts(shopId),
     videos: creatorHubRepo.listVideos(shopId),
     marks: marksLoader ? await marksLoader(shopId) : {},
@@ -103,7 +108,9 @@ async function compute(shopId: string | undefined, now: number, rulesOverride?: 
 }
 
 /** 规则算出的等级变了、或者规则把人放进复投名单：记到达人资料上（谁升谁降、什么时候） */
-function persistLevels(rows: LedgerRow[], profiles: CreatorHubCreatorProfile[], now: number) {
+function persistLevels(rows: LedgerRow[], profiles: CreatorHubCreatorProfile[], now: number, before: CreatorHubCreatorProfile[]) {
+  // 算的时候在名单里、现在不在：是你刚移出的，别又放回去
+  const removed = new Set(before.filter((p) => p.repeat).map((p) => p.id))
   const byId = new Map(profiles.map((p) => [p.id, p]))
   const stored = localMarks(profiles)
   const changed = new Map(levelChanges(rows, stored).map((change) => [change.key, change]))
@@ -111,14 +118,14 @@ function persistLevels(rows: LedgerRow[], profiles: CreatorHubCreatorProfile[], 
     const current = byId.get(row.key)
     const change = changed.get(row.key)
     const needLevel = !row.levelManual && (change || (!current?.level && row.stage !== 'todo'))
-    const needRepeat = row.repeat && !current?.repeat
+    const needRepeat = row.repeat && !current?.repeat && !removed.has(row.key)
     if (!needLevel && !needRepeat) continue
     const next = { ...profileOf(byId, row), updatedAt: now }
     if (needLevel) {
       next.level = row.level
       if (change) { next.levelPrev = change.from; next.levelAt = now; row.levelPrev = change.from; row.levelAt = now }
     }
-    if (needRepeat) { next.repeat = true; next.repeatAt = now }
+    if (needRepeat) { next.repeat = true; next.repeatAt = now; next.repeatBy = 'rule' }
     creatorHubRepo.saveProfile(next)
   }
 }
@@ -154,7 +161,8 @@ export const ledgerService = {
   async list(shopId?: string): Promise<LedgerPage> {
     const now = Date.now()
     const { rows, crm, pool, profiles, rules } = await compute(shopId, now)
-    persistLevels(rows, profiles, now)
+    // 算的过程会让出：存之前重新读一遍资料，不盖掉你刚改的
+    persistLevels(rows, creatorHubRepo.listProfiles(shopId), now, profiles)
     const members: Record<string, string[]> = {}
     for (const row of pool) for (const id of row.lists || []) (members[id] ||= []).push(row.id)
     const keys: Record<string, string[]> = {}
@@ -207,8 +215,9 @@ export const ledgerService = {
       const creatorId = rest.join(':')
       if (!shopId || !creatorId) continue
       const current = profileOf(profiles, { key, shopId, creatorId })
-      if (Boolean(current.repeat) === payload.repeat) continue
-      creatorHubRepo.saveProfile({ ...current, repeat: payload.repeat, repeatAt: payload.repeat ? now : undefined, updatedAt: now })
+      // 规则放进来的人你又手动加一次：算你要留的，以后不提示移出
+      if (Boolean(current.repeat) === payload.repeat && (!payload.repeat || current.repeatBy === 'user')) continue
+      creatorHubRepo.saveProfile({ ...current, repeat: payload.repeat, repeatAt: payload.repeat ? (current.repeat && current.repeatAt) || now : undefined, repeatBy: payload.repeat ? 'user' : undefined, updatedAt: now })
       changed += 1
     }
     return { changed }

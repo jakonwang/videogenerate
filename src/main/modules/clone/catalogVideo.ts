@@ -17,6 +17,8 @@ import {
   type VideoTaskSnapshot,
 } from '../../../shared/videoModels'
 import type { ModelCredentials } from './types'
+import { noteVideoEnd, noteVideoSpend } from './spendLog'
+import { askOnce, carryPaid, refusedByPlatform, submitFailure, submitPaid, submitWithoutId, badKeyError } from './paidTask'
 import { withUsageCharge } from './usageMeter'
 
 /** 任务记录里 videoTaskProvider 用这个值，查询时就知道走清单 */
@@ -129,22 +131,24 @@ async function submitUnmetered(input: { credentials: ModelCredentials; spec: Vid
   const params = resolveVideoParams(spec, input.params)
   if (spec.urlOnly && /^data:/i.test(params.firstFrameUrl)) throw new Error(`${spec.label} 只能传公网图片地址，不能传 base64`)
   const request = buildVideoSubmitRequest(spec, params)
-  const res = await fetch(`${access.baseUrl}${request.path}`, {
+  const { res, text } = await submitPaid(() => fetch(`${access.baseUrl}${request.path}`, {
     method: 'POST',
     headers: authHeaders(access.apiKey),
     body: JSON.stringify(request.body),
     // MiniMax 这类模型提交本身就慢，高瑞建议创建超时 ≥ 120 秒
     signal: AbortSignal.timeout(input.timeoutMs ?? 180_000),
-  })
-  const { text, json } = await readJson(res)
+  }))
+  const { json } = await readJson(new Response(text))
   if (!res.ok) {
     const failed = json && typeof json === 'object' && typeof json.status === 'string' ? parseVideoTaskResponse(json) : null
-    if (failed?.status === 'failed') throw new Error(`${spec.label} 生成失败：${failed.error}`)
-    throw platformError(spec, res.status, text, json)
+    if (failed?.status === 'failed') throw refusedByPlatform(`${spec.label} 生成失败：${failed.error}`)
+    const error = platformError(spec, res.status, text, json)
+    throw carryPaid(error, submitFailure('', res.status, text))
   }
   const snapshot = parseVideoTaskResponse(json)
-  if (snapshot.status === 'failed') throw new Error(`${spec.label} 生成失败：${snapshot.error}`)
-  if (!snapshot.taskId && !snapshot.url) throw new Error(`${spec.label} 返回里没有任务 id：${text.slice(0, 300)}`)
+  if (snapshot.status === 'failed') throw refusedByPlatform(`${spec.label} 生成失败：${snapshot.error}`)
+  if (!snapshot.taskId && !snapshot.url) throw submitWithoutId(`${spec.label} 返回里没有任务 id：${text.slice(0, 300)}`, json)
+  noteVideoSpend({ platform: spec.platform, model: spec.model, seconds: params.durationSec, resolution: params.resolution, taskId: snapshot.taskId, raw: json })
   return { spec, taskId: snapshot.taskId, snapshot, request }
 }
 
@@ -154,29 +158,39 @@ export async function submitCatalogVideoTask(input: { credentials: ModelCredenti
 }
 
 /** 查一次任务状态。传 modelId（任务记录里的 videoTaskModel） */
-export async function queryCatalogVideoTask(input: { credentials: ModelCredentials; modelId: string; taskId: string }): Promise<VideoTaskSnapshot> {
+export async function queryCatalogVideoTask(input: { credentials: ModelCredentials; modelId: string; taskId: string }): Promise<VideoTaskSnapshot & { /** 没连上平台，不知道做到哪了 */ offline?: true }> {
   const spec = findVideoModelSpec(input.modelId)
   if (!spec) throw new Error(`没有这个视频模型：${input.modelId}`)
   const access = resolveCatalogPlatformAccess(input.credentials, spec.platform)
   if (!access) throw new Error(`没有配置 ${VIDEO_CATALOG_PLATFORM_LABELS[spec.platform]} 的接口 Key`)
-  const res = await fetch(`${access.baseUrl}${buildVideoQueryPath(spec, input.taskId)}`, {
-    method: 'GET',
-    headers: authHeaders(access.apiKey),
-    signal: AbortSignal.timeout(60_000),
+  // 断网、超时、读到一半断了：任务还在平台上，下次再查
+  const answer = await askOnce(async () => {
+    const res = await fetch(`${access.baseUrl}${buildVideoQueryPath(spec, input.taskId)}`, {
+      method: 'GET',
+      headers: authHeaders(access.apiKey),
+      signal: AbortSignal.timeout(60_000),
+    })
+    return { res, ...(await readJson(res)) }
   })
-  const { text, json } = await readJson(res)
+  if (!answer) return { taskId: input.taskId, status: 'running', offline: true }
+  const { res, text, json } = answer
+  const ended = (snapshot: VideoTaskSnapshot) => {
+    if (snapshot.status !== 'running') noteVideoEnd({ platform: spec.platform, model: spec.model, taskId: input.taskId, failed: snapshot.status === 'failed', raw: json })
+    return snapshot
+  }
   if (res.status === 404 || (spec.format === 'grsai-generate' && res.status === 400 && /not.?found|不存在/i.test(text))) {
     return { taskId: input.taskId, status: 'failed', error: '平台已查不到这个任务（可能已过期），请重新生成' }
   }
   // GRS 失败 / 违规时 HTTP 400 也带着 status
   if (!res.ok && json && typeof json === 'object' && typeof json.status === 'string') {
     const snapshot = parseVideoTaskResponse(json)
-    if (snapshot.status === 'failed') return snapshot
+    if (snapshot.status === 'failed') return ended(snapshot)
   }
   if (!res.ok) {
     // 5xx / 429 当作暂时查不到，下次再查
     if (res.status >= 500 || res.status === 429) return { taskId: input.taskId, status: 'running' }
+    if (res.status === 401 || res.status === 403) throw badKeyError(input.taskId)
     throw platformError(spec, res.status, text, json)
   }
-  return parseVideoTaskResponse(json)
+  return ended(parseVideoTaskResponse(json))
 }

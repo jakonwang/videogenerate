@@ -13,13 +13,16 @@ import { transferSceneTone } from './colorTransfer'
 import { harmonizePlacedProduct, type HarmonizeReport } from './productHarmonize'
 import { createHash } from 'node:crypto'
 import { existsSync } from 'node:fs'
-import { mkdir, readFile, rename, unlink } from 'node:fs/promises'
+import { mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { getAppPaths } from '../../lib/paths'
 import type { ModelCredentials } from '../clone/types'
 import { toPublicUrlViaQiniu } from '../clone/qiniu'
 import { withUsageCharge } from '../clone/usageMeter'
 import { saveOwnImage } from '../clone/ownImageFile'
+import { noteImageSpend } from '../clone/spendLog'
+import { closeTask, imageRequestKey, keepOpenTask, releaseTask, takeOpenTask } from '../clone/paidResume'
+import { carryPaid, isMaybePaid, markPaid, refusedByPlatform, submitFailure, submitPaid, submitWithoutId, badKeyError, isLinkGone, isLinkGoneError, linkGone } from '../clone/paidTask'
 import type { LivePhotoProductPlacement, LivePhotoProductViewCheck, LivePhotoProductViewKind, LivePhotoReplacementRegion } from './types'
 import { compositeLivePhotoReplacementCrop, nearestImageAspectRatio, prepareLivePhotoReplacementCrop } from './replacementRegion'
 import { extractJsonObjectText, extractModelMessageContent } from '../clone/aiResponse'
@@ -436,7 +439,32 @@ export async function generateWithGrs(input: {
   uploadKeyPrefix: string
   /** 自己账号出的图不合用，这次直接走平台 */
   platformOnly?: boolean
+  /** 认出「还是上次那张」用的；不传就看要求、比例、参考图是不是都一样 */
+  resumeKey?: string
+  /** 平台一收下就告诉调用的地方：关了软件也能按任务号回查 */
+  onTask?: (task: { taskId: string; model: string }) => Promise<void>
 }): Promise<{ model: string; own?: boolean }> {
+  const taskKey = await imageRequestKey(['grs', input.resumeKey ?? input.prompt, input.resumeKey ? '' : input.aspectRatio], input.resumeKey ? [] : input.imagePaths)
+  // 上次平台收下了、没等到图的：先接着等那张，平台说没做成或没有了才重新出
+  for (let open = await takeOpenTask(taskKey); open; open = await takeOpenTask(taskKey)) {
+    console.log('[grs-image] 接着查上次那张', open.taskId)
+    const { taskId } = open
+    const first = await readGrsTask(input.credentials, taskId).catch((error) => {
+      releaseTask(taskId)
+      throw error
+    })
+    if (first.missing) {
+      await closeTask(open.taskId)
+      continue
+    }
+    await input.onTask?.({ taskId, model: open.model }).catch(() => undefined)
+    try {
+      return await waitForGrsImage({ ...input, taskId: open.taskId, model: open.model, snapshot: first.snapshot })
+    } catch (error) {
+      if (isMaybePaid(error) && !isLinkGoneError(error)) throw error
+      console.warn('[grs-image] 上次那张没做成，重新出', open.taskId, (error as Error).message)
+    }
+  }
   const own = input.platformOnly ? null : await saveOwnImage(input)
   if (own) return { model: own.model, own: true }
   const key = String(input.credentials.grsaiApiKey || '').trim()
@@ -448,30 +476,133 @@ export async function generateWithGrs(input: {
   const created = await withUsageCharge({ capability: 'image', platform: 'grsai', model }, async () => {
     const body: Record<string, unknown> = { model, prompt: input.prompt, ...(urls.length ? { images: urls } : {}), aspectRatio: input.aspectRatio, replyType: 'async' }
     if (/banana/i.test(model)) body.imageSize = '2K'
-    const res = await fetch(`${host}/v1/api/generate`, { method: 'POST', headers, body: JSON.stringify(body) })
-    const json: any = await res.json().catch(() => ({}))
-    if (!res.ok || !(json?.id || json?.data?.id)) throw new Error(`出图提交失败 HTTP ${res.status}: ${String(json?.error || json?.msg || '').slice(0, 200)}`)
-    return json?.data ?? json
+    const { res, text } = await submitPaid(() => fetch(`${host}/v1/api/generate`, { method: 'POST', headers, body: JSON.stringify(body) }))
+    let json: any = {}
+    try { json = JSON.parse(text) } catch { /* 不是 JSON：按没有任务号处理 */ }
+    const failure = `出图提交失败 HTTP ${res.status}: ${String(json?.error || json?.msg || '').slice(0, 200)}`
+    if (!res.ok) throw submitFailure(failure, res.status, text)
+    if (!(json?.id || json?.data?.id)) throw submitWithoutId(failure, json)
+    return json?.data?.id ? json.data : json
   })
-  const deadline = Date.now() + 6 * 60 * 1000
-  let snapshot: any = created
-  while (!snapshot?.results?.[0]?.url) {
-    const status = String(snapshot?.status || '').toLowerCase()
-    if (status === 'failed' || status === 'violation') {
-      throw new Error(status === 'violation' ? '出图被平台判定内容违规，请换一张参考图' : `出图失败：${String(snapshot?.error || '').slice(0, 200)}`)
+  // 平台已经收下：后面再出错都带上任务号，不能当成没提交重新买
+  const taskId = String(created.id)
+  await keepOpenTask(taskKey, { taskId, model })
+  await input.onTask?.({ taskId, model }).catch((error) => console.warn('[grs-image] 任务号没记进任务', taskId, String((error as Error)?.message || error).slice(0, 200)))
+  return await waitForGrsImage({ ...input, taskId, model, snapshot: created })
+}
+
+/** 等一个已经收下的任务，把图存下来。没等到就留着任务号 */
+async function waitForGrsImage(input: { credentials: ModelCredentials; outputPath: string; uploadKeyPrefix: string; taskId: string; model: string; snapshot: any }): Promise<{ model: string }> {
+  const { taskId, model } = input
+  try {
+    const deadline = Date.now() + timing.timeoutMs
+    let snapshot = input.snapshot
+    for (;;) {
+      const url = finishedUrl(snapshot)
+      if (url) {
+        await saveGrsImage({ url, outputPath: input.outputPath, model, purpose: input.uploadKeyPrefix, taskId })
+        await closeTask(taskId)
+        return { model }
+      }
+      if (Date.now() > deadline) throw new Error('出图超时（6 分钟没有结果），请稍后重试')
+      await new Promise((resolve) => setTimeout(resolve, timing.pollMs))
+      snapshot = (await readGrsTask(input.credentials, taskId)).snapshot
     }
-    if (Date.now() > deadline) throw new Error('出图超时（6 分钟没有结果），请稍后重试')
-    await new Promise((resolve) => setTimeout(resolve, 4000))
-    const res = await fetch(`${host}/v1/api/result?id=${encodeURIComponent(String(created.id))}`, { headers })
-    const json: any = await res.json().catch(() => ({}))
-    snapshot = json?.data ?? json
+  } catch (error) {
+    const failure = markPaid(error, isLinkGoneError(error) ? undefined : taskId)
+    if (isMaybePaid(failure) && !isLinkGoneError(failure)) releaseTask(taskId)
+    else await closeTask(taskId)
+    throw failure
   }
-  const res = await fetch(String(snapshot.results[0].url))
-  if (!res.ok) throw new Error(`出图下载失败 HTTP ${res.status}`)
+}
+
+let timing = { timeoutMs: 6 * 60 * 1000, pollMs: 4000, downloadWaitsMs: [2000, 6000, 15_000] }
+/** 测试用：不真的等 */
+export function setGrsTimingForTest(next: Partial<typeof timing>) { timing = { ...timing, ...next } }
+
+/** 有结果返回图片地址，还在做返回空；平台说没做成就抛错（会退点，可以重做） */
+function finishedUrl(snapshot: any): string {
+  const status = String(snapshot?.status || '').toLowerCase()
+  if (status === 'violation') throw refusedByPlatform('出图被平台判定内容违规，请换一张参考图')
+  if (status === 'failed') throw refusedByPlatform(`出图失败：${String(snapshot?.error || '').slice(0, 200)}`)
+  return String(snapshot?.results?.[0]?.url || '')
+}
+
+/** 查一次任务。断网、超时、5xx、读到的不是 JSON 都当成「这次没查到」（snapshot 是 null），任务还在平台上；密钥不对直接抛错 */
+async function readGrsTask(credentials: ModelCredentials, taskId: string): Promise<{ snapshot: any; missing: boolean; /** 根本没连上平台 */ offline?: boolean }> {
+  let res: Response
+  try {
+    res = await fetch(`${grsHost(credentials)}/v1/api/result?id=${encodeURIComponent(taskId)}`, {
+      headers: { Authorization: `Bearer ${String(credentials.grsaiApiKey || '').trim()}`, 'Content-Type': 'application/json' },
+      signal: AbortSignal.timeout(30_000),
+    })
+  } catch (error) {
+    console.warn('[grs-image] 查进度没连上，稍后再查', taskId, String((error as Error)?.message || error).slice(0, 200))
+    return { snapshot: null, missing: false, offline: true }
+  }
+  if (res.status === 401 || res.status === 403) throw badKeyError(taskId)
+  try {
+    const text = await res.text()
+    if (res.status >= 500 || res.status === 429) return { snapshot: null, missing: false }
+    const json: any = JSON.parse(text)
+    // 没做成、违规时 HTTP 400 也带着 status
+    return { snapshot: json?.data ?? json, missing: res.status === 404 || (res.status === 400 && /not.?found|不存在/i.test(text)) }
+  } catch (error) {
+    console.warn('[grs-image] 查进度没成，稍后再查', taskId, String((error as Error)?.message || error).slice(0, 200))
+    return { snapshot: null, missing: false }
+  }
+}
+
+/** 图已经出好：下载失败就用同一个地址再下几次，不重新出图 */
+async function saveGrsImage(input: { url: string; outputPath: string; model: string; purpose: string; taskId: string }) {
+  noteImageSpend(input.model, input.purpose, 'grsai', input.taskId)
   await ensureSharp()
   await mkdir(dirname(input.outputPath), { recursive: true })
-  await sharp(Buffer.from(await res.arrayBuffer())).png().toFile(input.outputPath)
-  return { model }
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      const res = await fetch(input.url, { signal: AbortSignal.timeout(120_000) })
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      const png = await sharp(Buffer.from(await res.arrayBuffer())).png().toBuffer()
+      await writeFile(input.outputPath, png)
+      return
+    } catch (error) {
+      const wait = timing.downloadWaitsMs[attempt]
+      if (wait === undefined && isLinkGone(error)) throw linkGone('图')
+      if (wait === undefined) throw new Error(`出图下载失败 ${String((error as Error)?.message || error).slice(0, 200)}`)
+      await new Promise((resolve) => setTimeout(resolve, wait))
+    }
+  }
+}
+
+/**
+ * 按任务号回查一次（不花钱）。出图抛了带 maybePaid 的错误时，先调它，再决定要不要重新出：
+ * done = 图已存到 outputPath；running = 还在做或这会儿查不到，过一会儿再查；
+ * failed = 平台说没做成（会退点，可以重做）；missing = 平台已经没有这个任务，或者图的地址失效了（paid：钱花过，不退）。
+ * 图出好了却下载不下来、密钥不对会抛错（同样带 maybePaid）。
+ */
+export async function recheckGrsImage(input: { credentials: ModelCredentials; taskId: string; outputPath: string; uploadKeyPrefix: string; /** 提交时用的模型；不传按现在设置的 */ model?: string }): Promise<{ status: 'done' | 'running' | 'failed' | 'missing'; model: string; error?: string; paid?: boolean; offline?: boolean }> {
+  const model = input.model || resolvePasteReplaceImageModel(input.credentials)
+  const { snapshot, missing, offline } = await readGrsTask(input.credentials, input.taskId)
+  let url = ''
+  try {
+    url = finishedUrl(snapshot)
+  } catch (error) {
+    await closeTask(input.taskId)
+    return { status: 'failed', model, error: (error as Error).message }
+  }
+  if (!url && missing) await closeTask(input.taskId)
+  if (!url) return { status: missing ? 'missing' : 'running', model, ...(offline ? { offline } : {}) }
+  try {
+    await saveGrsImage({ url, outputPath: input.outputPath, model, purpose: input.uploadKeyPrefix, taskId: input.taskId })
+  } catch (error) {
+    if (isLinkGoneError(error)) {
+      await closeTask(input.taskId)
+      return { status: 'missing', model, error: (error as Error).message, paid: true }
+    }
+    throw markPaid(error, input.taskId)
+  }
+  await closeTask(input.taskId)
+  return { status: 'done', model }
 }
 
 /* ------------------------------------------------------------------ 擦除 / 融合 / 贴回 */
@@ -686,6 +817,7 @@ export async function integratePlacedProduct(input: {
   // AI 偶尔会回一张完全不同的图（换了人、换了背景），贴回去是一块方补丁：这种重画一次，还不行就不给用户看
   const results = await Promise.all(Array.from({ length: count }, async (_, index) => {
     let lastError = ''
+    let failure: unknown
     // 自己账号那张不合用不占平台的两次机会
     let attempts = 2
     let platformOnly = false
@@ -720,21 +852,28 @@ export async function integratePlacedProduct(input: {
         if (drift > MAX_SCENE_DRIFT) {
           console.warn('[live-photo] integrate candidate changed the scene, retrying', index + 1, attempt, drift)
           lastError = `AI 把整块画面改掉了（变化 ${drift}）`
+          failure = undefined
           continue
         }
         const placed = await sharp(erased).composite([{ input: aiCrop, left: crop.left, top: crop.top }]).removeAlpha().png().toBuffer()
         const overlay = await sharp(placed).joinChannel(softMask, { raw: { width: W, height: H, channels: 1 } }).png().toBuffer()
         await sharp(erased).composite([{ input: overlay, left: 0, top: 0 }]).png().toFile(outPath)
-        return { path: outPath, drift, error: '' }
+        return { path: outPath, drift, error: '', failure: undefined }
       } catch (error) {
         console.warn('[live-photo] integrate candidate failed', index + 1, attempt, (error as Error)?.message || error)
         lastError = String((error as Error)?.message || error)
+        failure = error
+        // 可能已经扣过点了：不自动再买一张
+        if (isMaybePaid(error)) break
       }
     }
-    return { path: '', drift: 0, error: lastError }
+    return { path: '', drift: 0, error: lastError, failure }
   }))
   const candidates = results.filter((r) => r.path).map(({ path, drift }) => ({ path, drift }))
-  if (!candidates.length) throw new Error(results[0]?.error || '融合失败，请重试')
+  if (!candidates.length) {
+    const paid = results.find((item) => isMaybePaid(item.failure))
+    throw carryPaid(new Error((paid ?? results[0])?.error || '融合失败，请重试'), paid?.failure)
+  }
   return { candidates, model, failed: results.length - candidates.length, harmonize }
 }
 

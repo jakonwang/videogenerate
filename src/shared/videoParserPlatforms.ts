@@ -97,6 +97,8 @@ export type ParsedVideo = {
   videoId: string
   title: string
   author: string
+  /** 作者账号（TikTok 才有），昵称会改、会重名 */
+  authorHandle?: string
   coverUrl: string
   /** 视频文件地址（画面和声音分开时是画面） */
   downloadUrl: string
@@ -198,6 +200,7 @@ function pickStreams(input: unknown): { video: string; audio?: string } | null {
 
 const TITLE_PATHS = ['data.aweme_detail.desc', 'data.aweme_details.0.desc', 'data.desc', 'data.title', 'data.data.title', 'data.note.title', 'data.items.0.title', 'data.caption.text', 'data.items.0.caption.text', 'data.video_title', 'data.data.desc', 'data.info.title', 'data.photo.caption']
 const AUTHOR_PATHS = ['data.aweme_detail.author.nickname', 'data.aweme_details.0.author.nickname', 'data.author.nickname', 'data.author.name', 'data.user.nickname', 'data.user.username', 'data.items.0.user.username', 'data.owner.name', 'data.data.owner.name', 'data.note.user.nickname', 'data.author_name', 'data.channel.name', 'data.photo.userName']
+const HANDLE_PATHS = ['data.aweme_detail.author.unique_id', 'data.aweme_details.0.author.unique_id', 'data.author.unique_id']
 const COVER_PATHS = ['data.aweme_detail.video.origin_cover.url_list.0', 'data.aweme_detail.video.cover.url_list.0', 'data.aweme_details.0.video.cover.url_list.0', 'data.cover', 'data.data.pic', 'data.pic', 'data.image_versions2.candidates.0.url', 'data.items.0.image_versions2.candidates.0.url', 'data.thumbnail', 'data.photo.coverUrl']
 const ID_PATHS = ['data.aweme_detail.aweme_id', 'data.aweme_details.0.aweme_id', 'data.aweme_id', 'data.note_id', 'data.id', 'data.data.bvid', 'data.bvid', 'data.video_id', 'data.code', 'data.items.0.code', 'data.photo.id', 'data.pk']
 
@@ -244,7 +247,8 @@ export function normalizeParsedVideo(platform: ParsePlatform, payload: unknown, 
   // 抖音 / TikTok 保持原来的写法（不带前缀），和已有记录去重
   const fallbackId = sourceUrl ? `url:${sourceUrl.replace(/[?#].*$/, '').replace(/\/+$/, '')}` : ''
   const videoId = rawId ? (platform === 'tiktok' || platform === 'douyin' ? rawId : `${platform}:${rawId}`) : fallbackId
-  return { platform, videoId, title, author, coverUrl, downloadUrl, audioUrl, downloadHeaders: spec.downloadHeaders }
+  const authorHandle = platform === 'tiktok' ? first(payload, HANDLE_PATHS) : ''
+  return { platform, videoId, title, author, ...(authorHandle ? { authorHandle } : {}), coverUrl, downloadUrl, audioUrl, downloadHeaders: spec.downloadHeaders }
 }
 
 /* ------------------------------------------------------------------ 调用 TikHub */

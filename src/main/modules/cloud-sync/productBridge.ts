@@ -13,7 +13,7 @@ import type { Product } from '../products/types'
 
 export type ProductFileKey = 'analysisBoardPath' | 'canonicalSourcePath'
 
-type Group = { at: (p: Partial<Product>) => number; keys: Array<keyof Product>; file?: ProductFileKey }
+type Group = { at: (p: Partial<Product>) => number; keys: Array<keyof Product>; file?: ProductFileKey; /** 用户手填的：只带自己，不带零散设置 */ alone?: true }
 
 export const PRODUCT_DESKTOP_GROUPS: Group[] = [
   {
@@ -27,6 +27,8 @@ export const PRODUCT_DESKTOP_GROUPS: Group[] = [
     file: 'canonicalSourcePath',
   },
   { at: (p) => Number(p.productAnalysis?.updatedAt || 0), keys: ['productAnalysis'] },
+  // 以前填的没记时间：算最早的，对方没填时才用
+  { at: (p) => Number(p.realSizeUpdatedAt || (p.realSizeMm ? 1 : 0)), keys: ['realSizeMm', 'realSizeUpdatedAt'], alone: true },
 ]
 
 /** 跟着最新一组走的零散设置 */
@@ -63,7 +65,7 @@ export function mergeProductDesktopFields(
   for (const group of PRODUCT_DESKTOP_GROUPS) {
     const theirs = group.at(remote)
     if (!theirs || theirs <= group.at(existing ?? {})) continue
-    newest = true
+    newest ||= !group.alone
     for (const key of group.keys) (out as Record<string, unknown>)[key] = remote[key]
     if (group.file) out[group.file] = files[group.file]
   }

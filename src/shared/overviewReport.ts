@@ -334,11 +334,11 @@ export function computeOverview(input: OverviewInput): OverviewReport {
         level: p.daysLeft !== undefined && Number(p.daysLeft) <= 1 ? 'error' : 'warning',
         area: 'product',
         title: p.daysLeft === undefined ? `「${name}」主力素材疲劳` : Number(p.daysLeft) === 0 ? `「${name}」主力素材已跌破${p.floorKind === 'break_even' ? '保本线' : '平均线'}` : `「${name}」主力素材约 ${p.daysLeft} 天后撑不住`,
-        detail: `「${p.name}」占 ${p.share}% 花费，ROI 从 ${p.previousRoi} 掉到 ${p.recentRoi}${p.daysLeft === undefined ? '' : `，${p.floorKind === 'break_even' ? '保本' : '平均线'} ROI ${p.floor}`}。照它补一批变体顶上。`,
+        detail: `「${p.name}」占 ${p.share}% 花费，ROI 从 ${p.previousRoi} 掉到 ${p.recentRoi}${p.daysLeft === undefined ? '' : `，${p.floorKind === 'break_even' ? '保本' : '平均线'} ROI ${p.guess ? '≈' : ''}${p.floor}`}。照它补一批变体顶上。`,
         route,
         aiPrompt: `商品「${name}」的主力素材「${p.name}」开始疲劳${p.daysLeft !== undefined ? `，预计 ${p.daysLeft} 天后跌破底线` : ''}，照着它的结构补一批变体顶上，做完送审`,
       })
-      else if (signal.key === 'ads_unprofitable') push({ id: `product.${product.productId}.loss`, kind: 'problem', level: 'error', area: 'product', title: `「${name}」投放在亏钱`, detail: `ROI ${p.roi}，低于保本 ROI ${p.breakEvenRoi}。`, route: OVERVIEW_ROUTES.ads })
+      else if (signal.key === 'ads_unprofitable') push({ id: `product.${product.productId}.loss`, kind: 'problem', level: 'error', area: 'product', title: `「${name}」投放在亏钱`, detail: `ROI ${p.roi}，低于保本 ROI ${p.breakEvenRoi}${p.guess ? '（估算，结算单还不够）' : ''}。`, route: OVERVIEW_ROUTES.ads })
       else if (signal.key === 'ads_need_creatives') push({ id: `product.${product.productId}.few`, kind: 'todo', level: 'info', area: 'product', title: `「${name}」在投素材太少`, detail: `只有 ${p.active} 条在跑，建议至少 ${p.target} 条。`, route, aiPrompt: `给商品「${name}」补几条投放素材` })
     }
   }

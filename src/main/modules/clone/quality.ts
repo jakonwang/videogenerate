@@ -1,5 +1,5 @@
 import { stat } from 'node:fs/promises'
-import { spawn } from 'node:child_process'
+import { spawnMedia } from '../ffmpeg/pool'
 import { getFfmpegExecutable } from '../../lib/binariesPath'
 import { probeMedia } from '../ffmpeg/probe'
 import type { ProductionQualityCheckResult, ShotSpec } from './types'
@@ -13,7 +13,7 @@ export async function detectFreezeRatio(filePath: string, durationSec: number) {
   const ffmpeg = getFfmpegExecutable()
   return await new Promise<number>((resolve) => {
     const args = ['-hide_banner', '-i', filePath, '-vf', 'freezedetect=n=-55dB:d=0.8', '-an', '-f', 'null', '-']
-    const child = spawn(ffmpeg, args, { windowsHide: true })
+    const child = spawnMedia(ffmpeg, args, { windowsHide: true })
     let stderr = ''
     child.stderr.on('data', (c: Buffer) => (stderr += c.toString('utf8')))
     child.on('error', () => resolve(0))
@@ -29,7 +29,7 @@ export async function detectBlackFrameRatio(filePath: string) {
   const ffmpeg = getFfmpegExecutable()
   return await new Promise<number>((resolve) => {
     const args = ['-hide_banner', '-i', filePath, '-vf', 'blackdetect=d=0.1:pix_th=0.10', '-an', '-f', 'null', '-']
-    const child = spawn(ffmpeg, args, { windowsHide: true })
+    const child = spawnMedia(ffmpeg, args, { windowsHide: true })
     let stderr = ''
     child.stderr.on('data', (c: Buffer) => (stderr += c.toString('utf8')))
     child.on('error', () => resolve(0))

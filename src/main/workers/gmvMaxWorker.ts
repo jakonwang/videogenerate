@@ -1,4 +1,5 @@
 import { parentPort, workerData } from 'node:worker_threads'
+import { createIdleGc } from '../lib/idleGc'
 import { configureAppPathRuntime } from '../lib/paths'
 import { configureGmvMaxAuthRuntime } from '../modules/tiktok-gmv-max/authStore'
 import { configureGmvMaxHost, type GmvMaxHostAction } from '../modules/tiktok-gmv-max/hostBridge'
@@ -36,6 +37,9 @@ configureGmvMaxHost({
   getModelCredentials: () => hostCall('getModelCredentials'),
 })
 
+let dropReads = () => undefined as void
+const idle = createIdleGc(() => dropReads())
+
 parentPort?.on('message', async (message: Request | AuthResponse) => {
   if ('authRequestId' in message) {
     const request = authPending.get(message.authRequestId)
@@ -46,7 +50,15 @@ parentPort?.on('message', async (message: Request | AuthResponse) => {
     return
   }
 
+  idle.begin()
   try {
+    if (message.method.startsWith('manager:')) {
+      const { managerReads } = await import('../modules/ai-manager/heavyReads')
+      const read = managerReads[message.method]
+      if (!read) throw new Error(`Unsupported GMV MAX worker method: ${message.method}`)
+      parentPort?.postMessage({ id: message.id, result: read(message.args?.[0]) })
+      return
+    }
     const { gmvMaxService } = await import('../modules/tiktok-gmv-max/service')
     if (message.method === 'prepareIndexes') {
       // 打开投放库时就会补上缺的索引（见 sqlite.ts）
@@ -56,6 +68,12 @@ parentPort?.on('message', async (message: Request | AuthResponse) => {
       const { pacingDiagnostics } = await import('../modules/tiktok-gmv-max/profitPacing')
       try { pacingDiagnostics(gmvMaxRepo.listCampaigns()) } catch { /* 真正打开看板时会再算并报错 */ }
       try { gmvMaxRepo.pruneStaleRecords() } catch { /* 正好有别的写入就下次启动再清 */ }
+      return
+    }
+    if (message.method === 'getMixCreatives') {
+      // 混剪只要素材成绩：整份工作台有 20 多 MB，别搬去主线程
+      const { creativeVideos, instances } = await gmvMaxService.getSopWorkspace()
+      parentPort?.postMessage({ id: message.id, result: { creativeVideos, instances: instances.length } })
       return
     }
     const service = gmvMaxService as unknown as Record<string, (...args: any[]) => any>
@@ -68,12 +86,15 @@ parentPort?.on('message', async (message: Request | AuthResponse) => {
       parentPort?.postMessage({ id: message.id, result })
       return
     }
-    const { cachedGmvRead, isCachedGmvRead } = await import('../modules/tiktok-gmv-max/readCache')
+    const { cachedGmvRead, dropStaleGmvReads, isCachedGmvRead } = await import('../modules/tiktok-gmv-max/readCache')
+    dropReads = dropStaleGmvReads
     const result = isCachedGmvRead(message.method)
       ? await cachedGmvRead(message.method, args, () => method.apply(service, args))
       : await method.apply(service, args)
     parentPort?.postMessage({ id: message.id, result })
   } catch (error) {
     parentPort?.postMessage({ id: message.id, error: error instanceof Error ? error.message : String(error) })
+  } finally {
+    idle.end()
   }
 })

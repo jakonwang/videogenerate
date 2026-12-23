@@ -30,7 +30,7 @@ import { CODE_ORDER, CODE_STATUS, emptyWorkspace, openTikTokAdsManager, useGmvV2
 
 /** `simple` = beginner mode: fewer, plain-language columns and click-by-click steps. */
 const props = defineProps<{ storeId: string; loading: boolean; initialCode?: DiagnosisCode | ''; simple?: boolean }>()
-const { t, money, percent, roi, headline, reason, actionText, timingText, changeKindFor, friendlyError, stepsFor } = useGmvV2Text()
+const { t, money, percent, roi, breakEvenText, headline, reason, actionText, timingText, changeKindFor, friendlyError, stepsFor } = useGmvV2Text()
 
 const STATUS_ICON: Record<DiagnosisCode, any> = {
   losing: XOctagon,
@@ -209,8 +209,8 @@ onMounted(load)
               <span v-if="!simple" class="is-num">{{ money(item.window.grossRevenue, currency) }}</span>
               <span class="is-num camp__roi">
                 <span class="camp__roi-value"><i :class="`gvt-${roiTone(item)}`"></i>{{ roi(item.lines.actualRoi7d) }}</span>
-                <small v-if="simple">{{ item.lines.breakEvenRoi ? t('gmvV2.simple.campaigns.roiVs', { breakEven: roi(item.lines.breakEvenRoi) }) : t('gmvV2.simple.kpi.roiNoMargin') }}</small>
-                <small v-else>{{ t('gmvV2.dash.roiVs', { target: roi(item.lines.targetRoi), breakEven: roi(item.lines.breakEvenRoi) }) }}</small>
+                <small v-if="simple">{{ item.lines.breakEvenRoi ? t('gmvV2.simple.campaigns.roiVs', { breakEven: breakEvenText(item) }) : t('gmvV2.simple.kpi.roiNoMargin') }}</small>
+                <small v-else>{{ t('gmvV2.dash.roiVs', { target: roi(item.lines.targetRoi), breakEven: breakEvenText(item) }) }}</small>
               </span>
               <span v-if="!simple" class="camp__util">
                 <span class="camp__util-bar"><i :style="{ width: `${Math.min(100, Math.max(2, item.window.avgUtilization * 100))}%` }"></i></span>
@@ -234,6 +234,7 @@ onMounted(load)
                 <p v-if="item.protection.note" class="camp__protect"><ShieldCheck :size="13" /> {{ t(`gmvV2.protection.${item.protection.note}`) }}</p>
                 <p v-if="item.marginSource === 'missing'" class="camp__note">{{ t('gmvV2.campaigns.marginMissing') }}</p>
                 <p v-else-if="item.marginSource === 'store'" class="camp__note">{{ t('gmvV2.campaigns.marginStore') }}</p>
+                <p v-else-if="item.marginSource === 'product'" class="camp__note">{{ t('gmvV2.campaigns.marginEstimate') }}</p>
                 <dl class="camp__kv">
                   <div><dt>{{ t('gmvV2.campaigns.kv.orders') }}</dt><dd>{{ item.window.orders }}</dd></div>
                   <div><dt>{{ t('gmvV2.campaigns.kv.aov') }}</dt><dd>{{ money(item.window.aov, currency) }}</dd></div>

@@ -7,6 +7,7 @@ import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { AlertTriangle, ArrowDownWideNarrow, ArrowUpNarrowWide, Captions, CheckCircle2, CirclePlay, ChevronDown, ChevronLeft, ChevronRight, Clock3, Copy, Download, ExternalLink, FileText, FileVideo, FolderInput, FolderOpen, Hand, Image as ImageIcon, Layers, LayoutGrid, List, LoaderCircle, MoreHorizontal, Pencil, Play, Plus, Search, Sparkles, Trash2, Video, Wand2, X } from 'lucide-vue-next'
 import RuntimeLogDialog from '../components/RuntimeLogDialog.vue'
+import { ut } from '@/lib/uiText'
 
 type CloneProjectSummary = {
   id: string
@@ -1158,6 +1159,9 @@ function handlePointerDown(event: Event) {
   if (!target?.closest('.clone-list-page-size-wrap')) pageSizeMenuOpen.value = false
 }
 
+/** 电脑端的「爆款复刻」是新拍法，这里是旧版；网页没有新拍法，这里就是复刻 */
+const isOldTool = Boolean(window.api.viralShoot)
+
 function startTask(mode: 'auto' | 'manual') {
   createMenuOpen.value = false
   void createTask(mode)
@@ -1219,7 +1223,7 @@ onBeforeUnmount(() => {
     <header class="ctl-head">
       <div class="ctl-head__icon"><Copy :size="22" /></div>
       <div class="ctl-head__text">
-        <h1>{{ t('cloneTasks.title') }}</h1>
+        <h1>{{ isOldTool ? ut('k_vs_old') : t('cloneTasks.title') }}</h1>
         <p>{{ t('cloneTasks.desc') }}</p>
       </div>
       <div class="ctl-head__actions">
@@ -1233,7 +1237,7 @@ onBeforeUnmount(() => {
           </button>
           <div v-if="createMenuOpen" class="ctl-create__menu" role="menu">
             <div class="ctl-create__title">{{ t('cloneUi.createTitle') }}</div>
-            <button type="button" class="ctl-create__option" role="menuitem" @click="startTask('auto')">
+            <button type="button" class="ctl-create__option" role="menuitem" data-testid="clone-create-auto" @click="startTask('auto')">
               <span class="ctl-create__icon is-auto"><Sparkles :size="18" /></span>
               <span class="ctl-create__copy"><strong>{{ t('cloneTasks.runMode.auto') }}</strong><small>{{ t('cloneUi.autoDesc') }}</small></span>
             </button>
@@ -1662,7 +1666,7 @@ onBeforeUnmount(() => {
 .ctl-page { display: flex; flex-direction: column; gap: 14px; min-height: 100%; padding: 16px 20px 80px; }
 
 /* ---------- head ---------- */
-.ctl-head { position: relative; isolation: isolate; display: flex; align-items: center; gap: 13px; }
+.ctl-head { position: relative; z-index: 30; isolation: isolate; display: flex; align-items: center; gap: 13px; }
 @media (max-width: 1100px) { html[data-app-theme='dark-teal'] .ctl-head::before { display: none; } }
 .ctl-head__icon { display: grid; place-items: center; width: 44px; height: 44px; flex-shrink: 0; border: 1px solid color-mix(in srgb, var(--vg-accent) 30%, transparent); border-radius: 12px; background: var(--km-panel); color: color-mix(in srgb, var(--vg-accent) 80%, #fff); }
 .ctl-head__icon svg { width: 20px; height: 20px; stroke-width: 1.7; }

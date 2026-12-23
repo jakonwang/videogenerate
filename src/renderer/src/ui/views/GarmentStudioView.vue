@@ -472,7 +472,8 @@ watch(pane, (name) => { if (LIBRARY_PANES[name]) void router.replace(LIBRARY_PAN
 .garment__use { position: sticky; bottom: -18px; display: flex; gap: 16px; align-items: center; justify-content: flex-end; margin: 24px -18px -18px; padding: 14px 18px; border-top: 1px solid var(--gs-line); background: var(--gs-panel); }
 .garment__batches { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 28px 20px; }
 .tile { min-width: 0; padding: 0; border: 0; background: none; color: var(--theme-text); text-align: left; cursor: pointer; }
-.tile__cover { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; overflow: hidden; border-radius: 8px; background: var(--gs-well); transition: opacity .15s; }
+.tile__cover { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 2px; aspect-ratio: 9 / 4; overflow: hidden; border-radius: 8px; background: var(--gs-well); transition: opacity .15s; }
+.tile__cover :deep(.swap-img) { height: 100%; min-height: 0; aspect-ratio: auto; }
 .tile:hover .tile__cover { opacity: .85; }
 .tile strong { display: block; margin-top: 10px; overflow: hidden; font-size: 14px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
 .tile small { color: var(--theme-text-muted); font-size: 12px; }

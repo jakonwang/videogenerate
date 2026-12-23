@@ -580,5 +580,43 @@
       "detail": "Butiran",
       "ok": "OK"
     }
+  },
+  "afterSales": {
+    "title": "Pembatalan dan pemulangan",
+    "open": "Lihat pemulangan",
+    "cancel": "Kadar pembatalan",
+    "cancelNote": "Platform tidak memberi sebab pembatalan; mungkin termasuk pesanan yang dibatalkan sebelum bayaran dan tidak dapat diasingkan",
+    "return": "Kadar tidak dibayar (pulang, bayaran balik, ditolak)",
+    "orders": "{value} pesanan, dibuat {from}–{to}",
+    "rise": "15 hari terakhir naik {value} mata berbanding 15 hari sebelumnya",
+    "channelTitle": "Saluran",
+    "channel": {
+      "live": "Live pencipta",
+      "video": "Video pencipta",
+      "showcase": "Pameran pencipta",
+      "ownLive": "Live sendiri (dipesan semasa live)",
+      "own": "Akaun sendiri, kad produk"
+    },
+    "none": "Tiada produk yang jelas melebihi purata kedai.",
+    "issues": "Produk perlu dikendalikan",
+    "rate": "Kadar",
+    "average": "Purata kedai",
+    "check": "Semak dahulu",
+    "kind": {
+      "cancel": "Banyak dibatalkan",
+      "return": "Banyak dipulangkan"
+    },
+    "advice": {
+      "price": "{high} pesanan berharga {highPrice} ke atas dibatalkan, tetapi hanya {low} bagi {lowPrice} ke bawah: pastikan harga jualan kilat aktif dahulu, baru semat pautan",
+      "ownLive": "{part} pesanan yang dibatalkan dibuat semasa live sendiri: semak harga yang disebut sama dengan pautan, dan semat selepas harga jualan kilat aktif",
+      "ownLiveTalk": "Tertumpu pada live sendiri ({rate}): semak saiz dan warna yang disebut sepadan dengan produk",
+      "spec": "Tertumpu pada pilihan \"{spec}\" ({rate}): semak foto, warna dan stoknya",
+      "shop": "\"{shop}\" menjual gaya sama hanya {rate}: bandingkan foto, tajuk, harga dan kelajuan penghantaran",
+      "live": "Tertumpu pada live pencipta ({rate}): semak saiz, warna dan harga yang disebut sepadan dengan produk",
+      "video": "Tertumpu pada video pencipta ({rate}): semak gaya dan saiz dalam video sepadan dengan produk",
+      "quality": "Kebanyakannya dipulangkan selepas diterima: bandingkan warna dan saiz foto dengan barang sebenar, tulis saiz mm, kemudian semak pembungkusan dan kualiti",
+      "unclear": "Tidak pasti ditolak atau dipulangkan selepas diterima: lihat sebab pemulangan produk ini di Seller Center",
+      "stock": "Semak stok dan kelajuan penghantaran dahulu, kemudian harga dan promosi"
+    }
   }
 }

@@ -4,6 +4,7 @@
  *   → 原声压低或去掉 → 模糊原字幕区域 → 压上新字幕。标题和描述也一起本地化。
  * 原片没人说话时只翻译标题和描述，视频不动。
  */
+import { publishError } from '../../../shared/publishErrors'
 import { randomUUID, createHash } from 'node:crypto'
 import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { basename, extname, join } from 'node:path'
@@ -32,7 +33,7 @@ import {
   type SourceCue,
 } from '../../../shared/localize'
 
-const LOCKED_STATES: CreatokPublishTask['state'][] = ['published', 'queued', 'scheduled', 'publishing', 'result_unknown']
+const LOCKED_STATES: CreatokPublishTask['state'][] = ['published', 'uploading', 'queued', 'scheduled', 'publishing', 'result_unknown']
 
 type Deps = {
   transcribe: (audioPath: string) => Promise<SourceCue[]>
@@ -366,6 +367,6 @@ export const publishLocalizeService = {
 
 export function assertLocalizeReady(task: CreatokPublishTask) {
   if (!task.localize) return
-  if (task.localize.status === 'pending' || task.localize.status === 'rendering') throw new Error('这条的外语版还在生成中，生成完再提交')
-  if (task.localize.status === 'failed') throw new Error(`外语版生成失败：${task.localize.error || '未知原因'}。可以点「重新生成外语版」`)
+  if (task.localize.status === 'pending' || task.localize.status === 'rendering') throw publishError('localize_pending', '这条的外语版还在生成中，生成完再提交')
+  if (task.localize.status === 'failed') throw publishError('localize_failed', `外语版生成失败：${task.localize.error || '未知原因'}。可以点「重新生成外语版」`)
 }

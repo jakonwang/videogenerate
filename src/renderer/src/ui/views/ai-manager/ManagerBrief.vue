@@ -29,7 +29,7 @@ const dateTime = (at?: number) => (at ? new Date(at).toLocaleString([], { month:
   <div class="aim-card aim-card--glow aim-brief" data-testid="ai-manager-brief">
     <div class="aim-card__hd">
       <h3><Sun :size="20" /> {{ t('aiManager.brief.title') }}</h3>
-      <span v-if="latest" class="aim-card__right">{{ dateTime(latest.finishedAt || latest.startedAt) }} · {{ t(latest.usedAi ? 'aiManager.brief.byAi' : 'aiManager.brief.byRule') }}</span>
+      <span v-if="latest" class="aim-card__right">{{ dateTime(latest.finishedAt || latest.startedAt) }} · {{ t(latest.brief?.by === 'claude' ? 'aiManager.brief.byClaude' : latest.usedAi ? 'aiManager.brief.byAi' : 'aiManager.brief.byRule') }}</span>
     </div>
     <div class="aim-card__bd">
       <div class="aim-brief__top" :class="{ 'has-health': health }">

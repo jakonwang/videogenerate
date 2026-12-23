@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageQueue from '../../components/PageQueue.vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Check, LoaderCircle, RefreshCcw, Search, Trash2, X } from 'lucide-vue-next'
@@ -90,7 +91,7 @@ async function go() {
               </button>
             </li>
           </ul>
-          <p v-else class="rm__empty"><LoaderCircle v-if="loading" :size="16" class="vg-spin" /><template v-else-if="!shop">{{ k('pickShop') }}</template><template v-else-if="rows">{{ rows.length ? t('listing.goods.noMatch') : k('none') }}</template></p>
+          <p v-else class="rm__empty"><template v-if="loading"><LoaderCircle :size="16" class="vg-spin" /><PageQueue name="store-read" /></template><template v-else-if="!shop">{{ k('pickShop') }}</template><template v-else-if="rows">{{ rows.length ? t('listing.goods.noMatch') : k('none') }}</template></p>
         </div>
       </div>
 

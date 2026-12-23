@@ -1,5 +1,5 @@
-import { LOCALIZE_LANGUAGES } from '../../../../shared/localize'
-import { friendlyPublishError } from '../../../../shared/publishMatrix'
+import { ut } from '@/lib/uiText'
+import { localizeVersionText, publishErrorLine, publishErrorRaw } from '@/lib/publishErrorText'
 
 export type Account = {
   id: string;
@@ -154,23 +154,17 @@ export const publisherProductsPageSize = 20;
 
 export const publisherPickerPageSize = 12;
 
-export const LOCALIZE_STAGE_LABEL: Record<string, string> = { recognizing: "识别原片语音", translating: "AI 改写成当地说法", voicing: "配音", rendering: "合成视频" };
-
 export function publisherLocalizeLabel(item: any) {
   const info = item?.localize;
   if (!info) return "";
-  const name = `${LOCALIZE_LANGUAGES[info.language as keyof typeof LOCALIZE_LANGUAGES]?.label || info.language}版`;
-  if (info.status === "pending") return `${name} · 排队中`;
-  if (info.status === "rendering") return `${name} · ${LOCALIZE_STAGE_LABEL[info.stage] || "生成中"}`;
-  if (info.status === "failed") return `${name} · 生成失败`;
-  return info.noSpeech ? `${name} · 原片没人说话，只翻译了文案` : name;
+  return localizeVersionText(info);
 }
 
 export const libraryPageSize = 12;
 
 export const regionCorners = ["nw", "ne", "sw", "se"] as const;
 
-export const libraryFilterOptions = ["all", "running", "failed", "paused", "success_not_exported", "success_exported", "success_not_subtitled"] as const;
+export const libraryFilterOptions = ["all", "needs_you", "running", "failed", "paused", "success_not_exported", "success_exported", "success_not_subtitled"] as const;
 
 export function previewSrc(path?: string, thumbWidth?: number) {
   const value = String(path || "").trim();
@@ -234,9 +228,9 @@ export function toPublisherDateTimeInput(value?: string | number) {
 }
 
 export function formatPublisherSchedule(value?: string | number) {
-  if (!value) return "立即发布";
+  if (!value) return ut('k_pub_now');
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "立即发布";
+  if (Number.isNaN(date.getTime())) return ut('k_pub_now');
   return date
     .toLocaleString("zh-CN", {
       year: "numeric",
@@ -250,13 +244,13 @@ export function formatPublisherSchedule(value?: string | number) {
 }
 
 export function publisherStateLabel(state?: string) {
-  if (state === "published") return "已发布";
-  if (state === "draft") return "草稿";
-  if (state === "failed") return "发布失败";
-  if (state === "result_unknown") return "结果未知";
-  if (state === "scheduled") return "已排期";
-  if (state === "prechecking" || state === "uploading" || state === "queued" || state === "publishing") return "发布中";
-  return "待发布";
+  if (state === "published") return ut('k_176a2eb4eb17');
+  if (state === "draft") return ut('k_0f436818c0b4');
+  if (state === "failed") return ut('k_pub_state_failed');
+  if (state === "result_unknown") return ut('k_pub_state_unknown');
+  if (state === "scheduled") return ut('k_pub_state_scheduled');
+  if (state === "prechecking" || state === "uploading" || state === "queued" || state === "publishing") return ut('k_pub_state_publishing');
+  return ut('k_0654678dec5f');
 }
 
 export function publisherStateTone(state?: string) {
@@ -268,31 +262,22 @@ export function publisherStateTone(state?: string) {
 }
 
 export function publisherErrorText(item: any) {
-  const error = item?.error;
-  if (!error) return "";
-  return [
-    error.message,
-    error.reason,
-    error.stage,
-    error.request_id || error.requestId
-      ? `request_id: ${error.request_id || error.requestId}`
-      : "",
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  if (item?.variant?.status === "failed") return publishErrorRaw({ code: "variant_failed", message: item.variant.error });
+  if (item?.localize?.status === "failed") return publishErrorRaw({ code: "localize_failed", message: item.localize.error });
+  return publishErrorRaw(item?.error);
 }
 
 export function publisherFriendlyError(item: any) {
-  if (item?.variant?.status === "failed") return friendlyPublishError(`变体 ${item.variant.error || ""}`);
-  if (item?.localize?.status === "failed") return friendlyPublishError(`外语版 ${item.localize.error || ""}`);
-  return item?.error ? friendlyPublishError(item.error.message) : "";
+  if (item?.variant?.status === "failed") return publishErrorLine({ code: "variant_failed" });
+  if (item?.localize?.status === "failed") return publishErrorLine({ code: "localize_failed" });
+  return publishErrorLine(item?.error);
 }
 
 export function publisherVariantLabel(item: any) {
   const status = item?.variant?.status;
-  if (status === "pending") return "等待生成变体";
-  if (status === "rendering") return "正在生成变体";
-  if (status === "failed") return "变体生成失败";
+  if (status === "pending") return ut('k_pub_variant_pending');
+  if (status === "rendering") return ut('k_pub_variant_rendering');
+  if (status === "failed") return ut('k_pub_variant_failed');
   return "";
 }
 
@@ -326,6 +311,7 @@ export function statusTone(shot: Shot) {
 }
 
 export function shotStateClass(shot: Shot) {
+  if (shot.status === 'requires_manual') return 'ts-state--warn';
   const tone = statusTone(shot);
   return tone === "status-completed" ? "ts-state--ok" : tone === "status-failed" ? "ts-state--err" : tone === "status-paused" ? "ts-state--warn" : "ts-state--run";
 }

@@ -52,6 +52,7 @@ async function main() {
       gmv: () => ({ recommendations, campaigns: [{ id: 'cmp1', name: '冰丝防晒袖套 · 越南' } as any] }),
       adTotals: () => ({ gmv: 1800, cost: 600, adSource: 'campaign' as const, dataThrough: adDataThrough, currency: 'VND', recent: null, adIssue: null }),
       adConnection: () => adConnection,
+      evaluateAds: async () => undefined,
       syncAds: async () => { syncCalls += 1; if (syncFails) throw new Error('TikTok 超时'); const y = new Date(now - DAY); adDataThrough = `${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, '0')}-${String(y.getDate()).padStart(2, '0')}` },
       startVariant: async (p) => {
         calls.variants.push(String(p.creativeId))

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ut } from '@/lib/uiText'
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import {
   AlertTriangle,
   Captions,
@@ -34,6 +34,8 @@ export type LivePhotoCardAction =
 
 export type LivePhotoCardCaps = {
   thumb: string
+  /** 没有画面时用商品图垫着 */
+  productThumb?: string
   hasVideo: boolean
   hasSubtitle: boolean
   hasAppliedSubtitle: boolean
@@ -56,6 +58,9 @@ const text = useProgressText()
 const { t } = text
 const now = useNow()
 const menuOpen = ref(false)
+const broken = ref<string[]>([])
+const thumb = computed(() => [props.caps.thumb, props.caps.productThumb].find((src) => src && !broken.value.includes(src)) || '')
+watch(() => props.caps.thumb, () => { broken.value = [] })
 
 const p = computed(() => livePhotoProgress(props.item))
 const title = computed(() => props.item.sourceShotLabel || props.item.productSnapshot?.name || props.item.id)
@@ -66,6 +71,8 @@ const sub = computed(() => {
 })
 const tone = computed(() => {
   const state = p.value.state
+  // 等你动手的和「在做」分开颜色
+  if (props.item.awaitingStillPick || props.item.awaitingPlacement) return 'is-warn'
   if (state === 'done') return 'is-ok'
   if (state === 'failed') return 'is-err'
   if (state === 'retrying' || state === 'paused') return 'is-warn'
@@ -174,7 +181,7 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
   <article class="lpc" :class="[tone, { 'is-on': selected, 'is-list': list, 'is-mix-off': caps.canMix && item.mixExcluded }]" :data-testid="`live-photo-item-${item.id}`">
     <div class="lpc__media">
       <button class="lpc__thumb" type="button" :aria-label="caps.hasVideo ? t('lpTask.action.play') : t('lpTask.action.details')" @click="run(caps.hasVideo ? 'play' : 'details')">
-        <img v-if="caps.thumb" :src="caps.thumb" alt="" loading="lazy" decoding="async" />
+        <img v-if="thumb" :src="thumb" alt="" loading="lazy" decoding="async" @error="broken.push(thumb)" />
         <FileImage v-else :size="22" />
         <span v-if="caps.hasVideo" class="lpc__play" aria-hidden="true"><Play :size="16" /></span>
       </button>
@@ -207,7 +214,7 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
       </p>
     </div>
 
-    <footer class="lpc__foot">
+    <footer class="lpc__foot" :class="{ 'is-tight': primary.length > 1 && primary[0]?.strong }">
       <button
         v-for="btn in primary"
         :key="btn.action"
@@ -246,7 +253,7 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
 .lpc__media { position: relative; border-radius: 12px 12px 0 0; overflow: hidden; }
 .lpc__thumb { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 4 / 5; padding: 0; border: 0; background: var(--theme-panel-soft); color: var(--theme-text-muted); cursor: pointer; }
 .lpc__thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.lpc__play { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: rgb(6 15 18 / .72); color: var(--km-text); transition: background var(--km-fast) var(--km-ease); }
+.lpc__play { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: color-mix(in srgb, var(--km-panel) 82%, transparent); color: var(--km-text); transition: background var(--km-fast) var(--km-ease); }
 .lpc__thumb:hover .lpc__play { background: var(--km-brand); color: var(--km-ink); }
 .lpc__check { position: absolute; top: 8px; left: 8px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; background: rgba(0, 0, 0, .45); cursor: pointer; }
 .lpc__badges { position: absolute; top: 8px; right: 8px; display: flex; gap: 4px; }
@@ -289,6 +296,11 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
 .lpc__line.is-warn, .lpc__line.is-warn svg { color: var(--km-warning); }
 
 .lpc__foot { display: flex; align-items: center; gap: 4px; padding: 8px 10px; border-top: 1px solid var(--km-line); }
+.lpc:not(.is-list) .lpc__foot { flex-wrap: wrap; }
+/* 两个都是带字的操作：去掉图标，免得把「更多」挤出卡片 */
+.lpc:not(.is-list) .lpc__foot.is-tight > .vg-btn svg, .lpc:not(.is-list) .lpc__foot.is-tight > .lpc__spacer { display: none; }
+.lpc:not(.is-list) .lpc__foot.is-tight > .vg-btn { padding: 0 8px; }
+.lpc:not(.is-list) .lpc__foot.is-tight > .vg-menu-wrap { margin-left: auto; }
 .lpc__spacer { flex: 1; }
 .lpc__menu { min-width: 170px; }
 .lpc__menu-sep { height: 1px; margin: 4px 2px; background: var(--km-line); }
@@ -310,6 +322,11 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
 .lpc.is-list .lpc__steps { grid-area: steps; margin: 0; align-self: end; }
 .lpc.is-list .lpc__paste { grid-area: paste; align-self: start; }
 .lpc.is-list .lpc__line { grid-area: time; }
-.lpc.is-list .lpc__foot { grid-area: foot; justify-content: flex-end; padding: 0; border: 0; }
+.lpc.is-list .lpc__foot { grid-area: foot; flex-wrap: wrap; justify-content: flex-end; padding: 0; border: 0; }
 .lpc.is-list .lpc__spacer { display: none; }
+@media (max-width: 1320px) {
+  .lpc.is-list .lpc__head { flex-wrap: wrap; gap: 4px 8px; }
+  .lpc.is-list .lpc__head h3 { max-width: 100%; }
+  .lpc.is-list .lpc__foot > .vg-btn svg { display: none; }
+}
 </style>

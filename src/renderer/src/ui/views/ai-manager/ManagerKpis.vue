@@ -72,7 +72,7 @@ const hours = computed(() => Math.round(((insights.value?.savedMinutes || 0) / 6
       <div v-else class="aim-kpi__body">
         <span class="aim-kpi__lb"><BarChart3 :size="20" class="aim-kpi__ic" />{{ t('aiManager.stats.roi') }}</span>
         <span class="aim-kpi__v vg-num">{{ roi ? roi.toFixed(2) : '—' }}</span>
-        <span class="aim-kpi__sub">{{ t('aiManager.kpi.noCost') }}</span>
+        <span class="aim-kpi__sub">{{ stats.profitStale ? `${t('aiManager.stats.profit')} · ${t('aiManager.creators.effect.unknown')}` : t('aiManager.kpi.noCost') }}</span>
       </div>
     </div>
 
@@ -106,7 +106,7 @@ const hours = computed(() => Math.round(((insights.value?.savedMinutes || 0) / 6
 .aim-kpi__ic { flex: none; color: var(--tone); }
 .aim-kpi__body { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .aim-kpi__lb { display: flex; align-items: center; gap: 10px; padding-right: 64px; font-size: 14px; font-weight: 500; color: var(--stat-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.aim-kpi__v { display: flex; align-items: baseline; gap: 6px; font-size: clamp(24px, 2vw, 32px); font-weight: 650; line-height: 1.2; color: var(--stat-text); white-space: nowrap; }
+.aim-kpi__v { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; font-size: clamp(24px, 2vw, 32px); font-weight: 650; line-height: 1.2; color: var(--stat-text); white-space: nowrap; }
 .aim-kpi__v.is-down { color: var(--stat-down); }
 .aim-kpi__v small { font-size: 16px; font-weight: 500; color: var(--stat-muted); }
 .aim-kpi .aim-bar { max-width: 220px; height: 6px; margin: 2px 0; background: var(--stat-track); }

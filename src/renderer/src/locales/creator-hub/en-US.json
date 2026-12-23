@@ -440,6 +440,7 @@
     "syncedPartly": "\"{name}\" synced, but these parts failed: {stages}. You can retry later.",
     "profileSaved": "Saved",
     "discovered": "Search finished: {fetched} creators found, {added} new, {updated} updated",
+    "discoveredPartly": "Stopped early. Saved what was read: {fetched} creators, {added} new, {updated} updated.",
     "poolRemoved": "Removed {count} creators from the pool",
     "handlesCopied": "Copied {count} creator handles. Paste them into the backend batch invite.",
     "contactsFetched": "Read {checked}: Zalo {withZalo}, phone {withPhone}, email {withEmail}, contact on backend {onBackend}, failed {failed}",
@@ -993,6 +994,7 @@
       "OUTREACH_MESSAGE_PHONE": "Phone numbers are not allowed; the platform rejects them.",
       "OUTREACH_MESSAGE_EMAIL": "Emails are not allowed; the platform rejects them.",
       "OUTREACH_REWRITE_FAILED": "The AI rewrite didn't work. Try again or edit it yourself.",
+      "OUTREACH_INVITE_UNSURE": "The invitation may already have been sent, but we could not confirm it. Check targeted invitations on the platform before sending again.",
       "OUTREACH_GROUP_NONE": "No ongoing invitation groups to work on. Sync with the platform first.",
       "OUTREACH_GROUP_NOTHING": "Nothing to change.",
       "OUTREACH_GROUP_OP_INVALID": "Unknown action.",
@@ -1008,6 +1010,10 @@
       "API_NO_GROUP": "The group no longer exists on the platform; it may have ended.",
       "API_NOT_APPLIED": "The platform reported no error, but a re-read shows the change was not applied. Try again later.",
       "API_NOT_CREATED": "The platform reported success but the new group cannot be found; it may have been blocked (for example the same product was already offered to these creators).",
+      "OUTREACH_VERIFY": "The platform wants a slider check, so work stopped. Open the shop page in Creator Center, slide it, then try again",
+      "OUTREACH_PAGE_TIMEOUT": "The platform page did not open, so nothing was done. Try again later",
+      "OUTREACH_PAGE_CLOSED": "The platform page did not open, so nothing was done. Try again later",
+      "OUTREACH_BAD_JSON": "The platform page did not open, so nothing was done. Try again later",
       "OUTREACH_SAMPLE_NOTHING": "The selected requests were already handled or are no longer pending"
     },
     "created": "Started: {count} creators queued",
@@ -1017,6 +1023,7 @@
       "hours": "about {h} h {m} min"
     },
     "dmError": {
+      "UNSURE": "May already have been sent. Check the chat; it won't be resent",
       "NO_CHAT_BUTTON": "No chat button on the creator page",
       "NO_EDITOR": "The chat box didn't open",
       "NO_SEND_BUTTON": "No Send button found",
@@ -1611,6 +1618,7 @@
     },
     "errors": {
       "INBOX_NO_CONVERSATION": "Conversation not found on the chat page. Refresh and try again",
+      "INBOX_COVERED": "A platform pop-up is covering the chat page. Open the backend, close it, then try again",
       "INBOX_WRONG_CHAT": "The chat page opened a different creator, so nothing was sent. Please try again",
       "INBOX_NO_EDITOR": "No message box on the chat page. This chat may not accept replies",
       "INBOX_LIMIT": "The platform is not allowing messages to this creator right now",
@@ -1618,6 +1626,14 @@
       "INBOX_FAILED": "Could not read the chat page. Try again later",
       "INBOX_SUGGEST_FAILED": "AI did not return a suggestion. Try again",
       "INBOX_TRANSLATE_FAILED": "Translation failed. Try again",
+      "INBOX_NOT_CHECKED": "The chat could not be read, so nothing was sent",
+      "INBOX_NEW_MESSAGE": "They sent a new message, so read it again before replying",
+      "INBOX_ALREADY_REPLIED": "Already replied",
+      "INBOX_SEND_UNSURE": "Send was clicked but the message never showed up, so it may already be sent. Check the chat first and do not resend right away",
+      "INBOX_NEEDS_OWNER": "The chat has something you need to decide, so the reply is left to you",
+      "INBOX_NO_SEND_BUTTON": "The message was not sent. Please reply from the inbox",
+      "INBOX_TYPE_FAILED": "The message was not sent. Please reply from the inbox",
+      "INBOX_NOT_SENT": "The message was not sent. Please reply from the inbox",
       "INBOX_BAD_CATEGORY": "Unknown type"
     }
   },
@@ -1703,6 +1719,20 @@
     "repeatRemoved": "Removed {count} from the repeat list",
     "listAdded": "Added {count} to the list",
     "openBook": "Creator ledger",
+    "repeatOut": {
+      "tag": "No longer qualifies",
+      "unsureTag": "Can’t tell",
+      "noVideo": "{n} samples overdue without a video",
+      "loss": "Losing money after costs",
+      "roi": "Net profit is only {n}× sample cost, needs {need}×",
+      "gmv": "Sales in the last 30 days are below the bar",
+      "unsure": "Costs are incomplete, so this can’t be calculated",
+      "notice": "{n} creators no longer qualify. You decide whether to remove them",
+      "pick": "Select them",
+      "remove": "Remove from repeat list",
+      "title": "Repeat list",
+      "total": "{total} creators"
+    },
     "filter": {
       "hint": "The list updates itself every day",
       "name": "List name",

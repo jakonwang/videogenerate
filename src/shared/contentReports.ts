@@ -8,7 +8,7 @@ export type ReportStatus = 'running' | 'failed' | 'ready' | 'draft'
 export type ReportLevel = 'ok' | 'warning' | 'error'
 
 export type ReportItem = { ref: string; line: ReportLine; productId?: string; productName?: string; status: ReportStatus; error?: string; route: string; sourceRef?: string; updatedAt: number }
-export type ReportReview = { ref: string; line: ReportLine; decision: 'pending' | 'approved' | 'redo' | 'discarded'; decidedAt?: number }
+export type ReportReview = { ref: string; line: ReportLine; decision: 'pending' | 'approved' | 'daily' | 'redo' | 'discarded'; decidedAt?: number }
 export type ReportFeedback = { decision: string; reason?: string; createdAt: number }
 
 export type LineStats = { line: ReportLine; produced: number; approved: number; redo: number; discarded: number; published: number; approvalRate: number; daily?: number[] }

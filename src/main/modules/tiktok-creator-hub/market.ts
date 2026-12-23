@@ -26,6 +26,7 @@ import {
   type CreatorHubPickProgress,
 } from '../../../shared/creatorHubFind'
 import type { OutreachMark } from '../../../shared/creatorOutreach'
+import { cancelPageAsk, inBackground, isQueueCancelled } from '../../lib/pageAsk'
 import { pageApi, withKeptPage, type ShopTarget } from './browser'
 import type { WebContents } from 'electron'
 import { marketBody, parseCategoryTree, parseDiscoverPage, parseProfile, profileBody, type CategoryTree, type DiscoverCursor } from './discoverParser'
@@ -288,11 +289,11 @@ export function createMarket(deps: MarketDeps) {
       // 后台预读下一页，翻页几乎不用等
       if (!chainDone(chain) && view.kept.length < want + MARKET_PAGE_SIZE && !prefetching.has(chain.key)) {
         prefetching.add(chain.key)
-        void (async () => {
+        void inBackground(async () => {
           try {
             for (let reads = 0; reads < PAGE_READS && !chainDone(chain) && split(chain.rows, marks, rules).kept.length < want + MARKET_PAGE_SIZE; reads += 1) await readChain(chain)
           } catch { /* 预读失败不打扰用户，真翻页时会再读 */ } finally { prefetching.delete(chain.key) }
-        })()
+        })
       }
       return result
     },
@@ -336,7 +337,7 @@ export function createMarket(deps: MarketDeps) {
         } catch (error) {
           // 读到一半失败：已经读到的人也给出来
           state.rows = view.kept.slice(0, target)
-          Object.assign(state, { picked: state.rows.length, status: 'failed', error: String((error as Error)?.message || error), finishedAt: Date.now() })
+          Object.assign(state, isQueueCancelled(error) ? { picked: state.rows.length, status: 'stopped', finishedAt: Date.now() } : { picked: state.rows.length, status: 'failed', error: String((error as Error)?.message || error), finishedAt: Date.now() })
         }
       })()
       const { rows: _rows, stop: _stop, ...progress } = job
@@ -352,7 +353,9 @@ export function createMarket(deps: MarketDeps) {
 
     stopPick(shopId: string) {
       const job = picks.get(shopId)
-      if (job?.status === 'running') job.stop = true
+      if (job?.status !== 'running') return
+      job.stop = true
+      cancelPageAsk('market-pick')
     },
 
     /** 选好的人（读完或停下后拿一次） */
@@ -395,6 +398,8 @@ export function createMarket(deps: MarketDeps) {
               else if (seen.has(row.id)) job.duplicates += 1
               else { seen.add(row.id); job.found.push(row) }
             } catch (error) {
+              // 排队时点了停下：这个人还没查，不算没找到
+              if (isQueueCancelled(error)) { job.stop = true; break }
               if (String((error as Error)?.message).includes('LOGIN_EXPIRED')) { await deps.onLoginExpired(shop.id); throw error }
               job.missed.push({ raw: token.raw, reason: 'failed' })
             }
@@ -418,7 +423,9 @@ export function createMarket(deps: MarketDeps) {
 
     stopImport(shopId: string) {
       const job = imports.get(shopId)
-      if (job?.status === 'running') job.stop = true
+      if (job?.status !== 'running') return
+      job.stop = true
+      cancelPageAsk('market-import')
     },
 
     /** 导入结果交出去后清掉 */

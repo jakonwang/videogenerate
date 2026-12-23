@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { basename } from 'node:path'
 import { templatesRepo } from '../templates/repo'
 import { getFfmpegExecutable } from '../../lib/binariesPath'
-import { spawn } from 'node:child_process'
+import { spawnMedia } from '../ffmpeg/pool'
 import { probeMedia } from '../ffmpeg/probe'
 import { productionQualityCheckShot } from './quality'
 
@@ -259,7 +259,7 @@ export async function detectBlackFrameRatio(filePath: string): Promise<number> {
       return resolve(0)
     }
     const args = ['-hide_banner', '-i', filePath, '-vf', 'blackdetect=d=0.08:pic_th=0.98', '-an', '-f', 'null', '-']
-    const child = spawn(exe, args, { windowsHide: true })
+    const child = spawnMedia(exe, args, { windowsHide: true })
     let stderr = ''
     child.stderr.on('data', (c: Buffer) => {
       stderr += c.toString('utf8')
@@ -320,7 +320,7 @@ export async function detectFreezeRatio(filePath: string, durationSec: number): 
       return resolve(0)
     }
     const args = ['-hide_banner', '-i', filePath, '-vf', 'freezedetect=n=-55dB:d=0.8', '-an', '-f', 'null', '-']
-    const child = spawn(exe, args, { windowsHide: true })
+    const child = spawnMedia(exe, args, { windowsHide: true })
     let stderr = ''
     child.stderr.on('data', (c: Buffer) => {
       stderr += c.toString('utf8')

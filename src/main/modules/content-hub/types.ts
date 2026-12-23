@@ -67,6 +67,10 @@ export type ProductPerformance = {
   /** 商品成本齐全时才有：毛利率、保本 ROI、近 N 天总利润 */
   marginRate?: number
   breakEvenRoi?: number
+  /** 结算单还不够，保本 ROI 是按填的成本估的 */
+  breakEvenGuess?: boolean
+  /** 保本线超过 3 天没重算，利润还算不出（不是没填成本） */
+  marginStale?: boolean
   profit?: number
   byRef: Record<ContentRef, ContentPerformance>
   byLine: Array<{ line: ContentLine; measured: number; winners: number; spend: number; revenue: number; orders: number; roi: number }>
@@ -111,7 +115,8 @@ export type LineageEdge = {
   createdAt: number
 }
 
-export type ReviewDecision = 'pending' | 'approved' | 'redo' | 'discarded'
+/** daily：不能带货，但画面干净，只当日常发（不挂车）；不算通过，也不算打回 */
+export type ReviewDecision = 'pending' | 'approved' | 'daily' | 'redo' | 'discarded'
 
 export type ReviewRecord = {
   ref: ContentRef
@@ -123,9 +128,25 @@ export type ReviewRecord = {
   archivedAssetId?: string
   firstSeenAt: number
   decidedAt?: number
+  /** 不是用户自己点的 */
+  by?: 'auto'
+  /** 批量通过时你没点开看过的：照样算你通过，但不计入合格率 */
+  unseen?: true
+  /** 自动发布时特意留给用户抽看的 */
+  spotCheck?: boolean
+  /** Claude 看过画面的意见；ok 为 false 时不会自动通过，look 是拿不准、要人看一眼；stamp 是当时那个文件的时间 */
+  claude?: { ok: boolean; look?: true; why: string; at: number; stamp?: string }
+  /** 审的是哪个文件（clipStamp）；以前审的没有 */
+  stamp?: string
+  /** 重做以前的结论：合格率、打回原因照样要算 */
+  past?: Array<Pick<ReviewRecord, 'decision' | 'decidedAt' | 'by' | 'unseen' | 'reason' | 'note' | 'claude'>>
 }
 
-export type ReviewItem = ContentItem & { review: ReviewRecord }
+export type ReviewItem = ContentItem & {
+  review: ReviewRecord
+  /** 商品图：成片没有封面时垫着，只给界面看 */
+  productCover?: string
+}
 
 export const REDO_REASONS = [
   'product_mismatch',

@@ -132,6 +132,26 @@ assert.notEqual(noMargin.code, 'losing')
 assert.equal(estimateRoiProtectionCredit({ cost: 60, grossRevenue: 300, orders: 30, targetRoi: 7.5 }), 15.56)
 assert.equal(estimateRoiProtectionCredit({ cost: 60, grossRevenue: 300, orders: 20, targetRoi: 7.5 }), 0, 'needs more than 20 orders')
 
+// 近 7 天按日历算：停了很久的系列不能把几个月前的最后 7 条算进来
+const oldDays = days(20, {}).map((day) => ({ ...day, date: new Date(Date.parse(day.date) - 60 * DAY).toISOString().slice(0, 10), grossRevenue: 100, orders: 30 }))
+for (const operationStatus of ['DISABLE', 'ENABLE']) {
+  const stale = diagnoseCampaign(input({ days: oldDays, operationStatus }), settings)
+  assert.equal(stale.code, 'paused', '没有近期报表的系列不进待办')
+  assert.equal(stale.window.cost, 0)
+  assert.equal(stale.window.days, 0)
+  assert.equal(stale.lines.actualRoi7d, null)
+  assert.equal(stale.protection.yesterdayCredit, 0, '旧的最后一天不是昨天')
+  const total = summarizeAccount([healthy, stale])
+  assert.equal(total.cost7d, 700)
+  assert.equal(total.profit7d, healthy.window.profit)
+}
+// 停了 3 天：只算窗口里的 4 天
+assert.equal(diagnoseCampaign(input({ days: days(14, {}).slice(0, -3) }), settings).window.cost, 400)
+// 重新跑起来、今天已有花费的，不当成停掉
+assert.notEqual(diagnoseCampaign(input({ days: oldDays, today: { cost: 50, grossRevenue: 100, orders: 1, asOf: now } }), settings).code, 'paused')
+// 店铺当地日期比 UTC 早一天开始时，以店铺日期为准
+assert.equal(diagnoseCampaign(input({ todayDate: '2026-11-16' }), settings).window.days, 6)
+
 // Checklist ordering: blockers, losing, scale, under-spend; learning/healthy excluded
 const list = buildDailyChecklist([healthy, scale, losing, under, learning, noSpend])
 assert.deepEqual(list.map((item) => item.code).slice(0, 2), ['blocked', 'losing'])

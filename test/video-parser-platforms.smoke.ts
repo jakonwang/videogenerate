@@ -116,16 +116,25 @@ async function main() {
   process.env.VIDEOGENERATE_DATA_DIR = join(root, 'data')
   const { cloneRepo } = await import('../src/main/modules/clone/repo')
   await cloneRepo.setCredentials({ ...(await cloneRepo.getCredentials()), tikhubApiKey: 'test-key' } as never)
-  const { videoParserDownloadService, waitForVideoParserQueue } = await import('../src/main/modules/video-parser-download/service')
+  const { findDownloadedVideo, videoParserDownloadService, waitForVideoParserQueue, setVideoParserRetryForTest } = await import('../src/main/modules/video-parser-download/service')
   const ffmpegPath = String(require('ffmpeg-static'))
   const { execFileSync } = await import('node:child_process')
   const sample = join(root, 'sample.mp4')
   execFileSync(ffmpegPath, ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=red:s=320x240:d=1', '-f', 'lavfi', '-i', 'sine=d=1', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', sample])
   const sampleBytes = await readFile(sample)
   const merged: string[] = []
+  let blips = 0
+  let tried = 0
+  let expired = 0
+  let parses = 0
+  setVideoParserRetryForTest([1, 1])
   videoParserDownloadService.setTestDependencies({
     fetchImpl: (async (url: string) => {
       const u = String(url)
+      tried += 1
+      if (blips > 0) { blips -= 1; throw new TypeError('fetch failed') }
+      if (u.includes('api.tikhub.io')) parses += 1
+      else if (expired > 0) { expired -= 1; return { ok: false, status: 403 } as never }
       if (u.includes('api.tikhub.io')) {
         const body = u.includes('bilibili')
           ? { data: { bvid: 'BVt', title: 'B 站', dash: { video: [{ baseUrl: 'https://b.example/v.m4s', codecs: 'avc1', width: 320, height: 240 }], audio: [{ baseUrl: 'https://b.example/a.m4s', codecs: 'mp4a.40.2' }] } } }
@@ -155,6 +164,37 @@ async function main() {
   assert.equal(again.items[0]!.id, tt.id, 'already downloaded link is reused')
   items = await videoParserDownloadService.listItems('u')
   assert.equal(items.length, 2)
+  // 网断了一下自动再试；一直断就说清楚，只试 3 次
+  blips = 2
+  const flaky = (await videoParserDownloadService.importShareUrls({ userId: 'u2', shareUrls: ['https://vt.tiktok.com/ZSflaky/'] })).items[0]!
+  await waitForVideoParserQueue()
+  assert.equal((await videoParserDownloadService.listItems('u2')).find((item) => item.id === flaky.id)!.status, 'completed')
+  blips = 99
+  tried = 0
+  await videoParserDownloadService.importShareUrls({ userId: 'u3', shareUrls: ['https://vt.tiktok.com/ZSdown/'] })
+  await waitForVideoParserQueue()
+  const down = (await videoParserDownloadService.listItems('u3'))[0]!
+  assert.equal(down.status, 'failed')
+  assert.match(down.error!, /网络断断续续/)
+  assert.equal(tried, 3)
+  blips = 0
+  // 视频地址过期：重新解析一次；还是不行就停
+  expired = 1
+  parses = 0
+  await videoParserDownloadService.importShareUrls({ userId: 'u4', shareUrls: ['https://vt.tiktok.com/ZSexpired/'] })
+  await waitForVideoParserQueue()
+  const renewed = (await videoParserDownloadService.listItems('u4'))[0]!
+  assert.equal(renewed.status, 'completed')
+  assert.equal(parses, 2)
+  assert.equal((await findDownloadedVideo('u4', renewed.videoId))?.id, renewed.id)
+  assert.equal(await findDownloadedVideo('u4', '1'), null)
+  expired = 99
+  parses = 0
+  await videoParserDownloadService.importShareUrls({ userId: 'u5', shareUrls: ['https://vt.tiktok.com/ZSgone/'] })
+  await waitForVideoParserQueue()
+  assert.match((await videoParserDownloadService.listItems('u5'))[0]!.error!, /HTTP 403/)
+  assert.equal(parses, 2)
+  expired = 0
   console.log('✓ desktop service: background download, dedupe, split-stream merge')
   console.log('video parser platforms smoke test passed')
 }

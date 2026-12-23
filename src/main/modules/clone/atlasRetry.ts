@@ -1,6 +1,8 @@
 import { basename, resolve } from 'node:path'
 import { readFile, stat, writeFile } from 'node:fs/promises'
 
+import { carryPaid, submitFailure, submitPaid } from './paidTask'
+
 type AnyJson = Record<string, any>
 
 type RetryOptions = {
@@ -149,18 +151,21 @@ export function pickAtlasOutputUrl(json: any): string {
 }
 
 export async function postAtlasJson(url: string, key: string, body: AnyJson, label = 'AtlasCloud POST') {
-  return atlasFetchWithRetry(async () => {
-    const res = await fetch(url, {
+  // 只有提交出图 / 出视频用它：每次都花钱，说不准交没交上去的不重发
+  try {
+    const { res, text } = await submitPaid(() => fetch(url, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${key}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify(body),
-    })
-    const { json } = await parseAtlasResponse(res, label)
-    return json
-  }, { label })
+    }), 3)
+    if (!res.ok) throw submitFailure(`${res.status} ${text || res.statusText}`, res.status, text)
+    return parseJsonSafely(text)
+  } catch (error) {
+    throw carryPaid(new Error(`${label} 失败: ${String((error as Error)?.message ?? error)}`), error)
+  }
 }
 
 export async function getAtlasJson(url: string, key: string, label = 'AtlasCloud GET') {

@@ -242,6 +242,8 @@ export type BatchSubtitleStyleConfig = {
   offsetXRatio?: number | null
   /** 第二行起的字号比例（1 = 和第一行一样大，默认 0.68） */
   secondaryScale?: number
+  /** 折成两行时尽量一样长，末行不少于 2 个词 */
+  balanceLines?: boolean
 }
 
 export type BatchSubtitleTitleConfig = {

@@ -17,6 +17,8 @@
  * 状态存在 shots/<shotId>/real-product/state.json：中断后续跑接着用（擦好的图、抠图、出好的图都不重做），
  * 「参考帧里没商品」这类结论也记下来，重试时不再重复花钱定位。
  */
+import { openTaskScope } from './paidResume'
+import { isMaybePaid, markPaid } from './paidTask'
 import { fetchChat } from './ownChatFetch'
 import { existsSync } from 'node:fs'
 import { copyFile, mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises'
@@ -310,6 +312,8 @@ export function resetPreparationForFreshStill(state?: ExternalReferenceImagePrep
 
 /** 贴真实商品整体最长等多久（擦除 + 抠图 + 融合，和图生视频参考图出图超时一致） */
 export const REAL_PRODUCT_FRAME_TIMEOUT_MS = 10 * 60 * 1000
+/** 到点了图还在平台上：再等这么久，等它给个结果（单张图自己最多等 6 分钟，还要下载） */
+const REAL_PRODUCT_PAID_WAIT_MS = 8 * 60 * 1000
 const REAL_PRODUCT_FRAME_POLL_MS = 8 * 1000
 
 export type RealProductFrameResult =
@@ -323,7 +327,9 @@ type PrepareResult = Awaited<ReturnType<PrepareReferenceImage>>
  *   - 跑完把它的中间产物落盘，下次出这一镜直接接着用（出好的图不再重出）
  *   - 下次出这一镜时它还没跑完，就先等它，不在同一个目录再起一份
  */
-const realProductPrepareInFlight = new Map<string, Promise<unknown>>()
+/** openTasks = 这份贴图还在平台上的任务号 */
+type InFlightPrepare = Promise<unknown> & { openTasks: Set<string> }
+const realProductPrepareInFlight = new Map<string, InFlightPrepare>()
 
 function preparationStateFromError(error: unknown): ExternalReferenceImagePreparationState | undefined {
   const state = (error as { preparationState?: ExternalReferenceImagePreparationState } | null)?.preparationState
@@ -374,6 +380,8 @@ export async function generateRealProductFrame(input: {
   /** 重新出图：保留擦除 / 抠图，融合重来 */
   fresh?: boolean
   timeoutMs?: number
+  /** 到点时图还在平台上，再等多久 */
+  paidWaitMs?: number
   pollIntervalMs?: number
   /** 底图（不传 = 原视频截图）。露脸镜头先 AI 换成选定模特，再在那张图上贴真实商品 */
   baseImagePath?: string
@@ -395,6 +403,8 @@ export async function generateRealProductFrame(input: {
     console.log('[clone-debug] real-product-frame:wait-previous', { projectId, shotId })
     const settled = await withDeadline(orphan.then(() => true, () => true), Math.max(1, deadline - Date.now())).catch(() => false)
     if (!settled) {
+      const [taskId] = orphan.openTasks
+      if (taskId) throw markPaid(new Error('上一次贴图的图还在平台上，先不重做，过几分钟再试'), taskId)
       return { ok: false, reason: 'paste_failed', message: realProductFrameSkipMessage('paste_failed', '上一次贴图还没跑完') }
     }
   }
@@ -433,7 +443,8 @@ export async function generateRealProductFrame(input: {
     for (;;) {
       const remaining = deadline - Date.now()
       if (remaining <= 0) throw new Error(`贴真实商品超时（${Math.round(timeoutMs / 1000)} 秒）`)
-      const running = realProductFrameDeps.prepareReferenceImage({
+      const openTasks = new Set<string>()
+      const running = openTaskScope.run(openTasks, () => realProductFrameDeps.prepareReferenceImage({
         workflowId: `clone-${projectId}-${shotId}`,
         referenceImagePath: eligibility.referenceImagePath,
         productId: eligibility.productId,
@@ -441,7 +452,7 @@ export async function generateRealProductFrame(input: {
         state: preparation,
         // 不停下来等人挑：一次只出 1 张直接用（AI 店长 / 自动流程没人挑）
         autoPickStill: true,
-      })
+      }))
       let timedOut = false
       const persistIfOrphan = async (orphanPreparation?: ExternalReferenceImagePreparationState) => {
         if (!timedOut) return
@@ -455,18 +466,24 @@ export async function generateRealProductFrame(input: {
         }).catch(() => undefined)
       }
       // 落盘做完才算这一份贴图结束（下一轮等的是这个）
-      const tracked = running
+      const tracked: InFlightPrepare = Object.assign(running
         .then(
           (done) => persistIfOrphan(done.state),
           (error) => persistIfOrphan(preparationStateFromError(error)),
         )
         .finally(() => {
           if (realProductPrepareInFlight.get(inFlightKey) === tracked) realProductPrepareInFlight.delete(inFlightKey)
-        })
+        }), { openTasks })
       realProductPrepareInFlight.set(inFlightKey, tracked)
       let result: PrepareResult
       try {
-        result = await withDeadline(running, remaining)
+        result = await withDeadline(running, remaining).catch(async (error) => {
+          if (!(error instanceof RealProductFrameTimeoutError) || !openTasks.size) throw error
+          // 图还在平台上：先等它的结果，确认没做成才换 AI 合成
+          return await withDeadline(running, input.paidWaitMs ?? REAL_PRODUCT_PAID_WAIT_MS).catch((late) => {
+            throw late instanceof RealProductFrameTimeoutError && openTasks.size ? markPaid(late, [...openTasks][0]) : late
+          })
+        })
       } catch (error) {
         if (error instanceof RealProductFrameTimeoutError) timedOut = true
         throw error
@@ -505,6 +522,8 @@ export async function generateRealProductFrame(input: {
       updatedAt: now(),
     }
     await writeRealProductFrameState(state).catch(() => undefined)
+    // 可能已经扣过点了：不接着用 AI 合成再买一张
+    if (isMaybePaid(error)) throw error
     console.warn('[clone-debug] real-product-frame:fallback', { projectId, shotId, reason: classified.reason, error: String((error as Error)?.message ?? error) })
     return { ok: false, reason: classified.reason, message: classified.message, state }
   }

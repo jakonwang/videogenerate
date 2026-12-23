@@ -1,0 +1,78 @@
+{
+  "tab": "Siaran langsung",
+  "title": "Papan siaran langsung",
+  "range": "{from} hingga {to}",
+  "days": "{count} hari lepas",
+  "refresh": "Muat semula",
+  "empty": "Belum ada pesanan siaran langsung, segerakkan dahulu di Pencipta",
+  "goSync": "Pergi segerak",
+  "unclear": "Belum dapat dibezakan",
+  "unknown": "Belum dapat dikira",
+  "none": "Tiada pesanan siaran langsung dalam tempoh ini",
+  "versus": "{change} berbanding {days} hari sebelumnya",
+  "units": "{count} unit",
+  "ownCancel": "Kadar batal siaran sendiri belum dapat dibezakan",
+  "gmvHint": "Nilai pesanan, termasuk yang dibatalkan kemudian",
+  "alerts": "Perlu perhatian",
+  "all": "Lihat semua {count}",
+  "less": "Kurangkan",
+  "styles": "Gaya untuk ditonjolkan hari ini",
+  "stylesNote": "Berdasarkan siaran pencipta; gaya yang dijual dalam siaran sendiri belum dapat dibezakan",
+  "marginHint": "Baki daripada setiap 100 jualan selepas kos, yuran platform, komisen dan pembatalan, sebelum iklan",
+  "rooms": "Akaun mana paling laris",
+  "card": {
+    "creator": "Jualan siaran pencipta",
+    "own": "Jualan siaran sendiri",
+    "cancel": "Kadar batal siaran pencipta",
+    "ads": "Belanja iklan siaran"
+  },
+  "kind": {
+    "cancel": "Batal meningkat",
+    "silent": "Berhenti siaran"
+  },
+  "alert": {
+    "silent": "{creator} ({shop}) sudah {days} hari tidak bersiaran; dahulu menjual kira-kira {money} seminggu",
+    "cancel": "{shop} \"{style}\" {source}: {cancelled} daripada {orders} pesanan dibatalkan dalam 7 hari ({rate}), sebelum ini {before}",
+    "cancelNew": "{shop} \"{style}\" {source}: {cancelled} daripada {orders} pesanan dibatalkan dalam 7 hari ({rate})"
+  },
+  "source": {
+    "creator": "siaran pencipta",
+    "mixed": "siaran sendiri atau kad produk"
+  },
+  "who": {
+    "creator": "Pencipta",
+    "own": "Sendiri"
+  },
+  "advice": {
+    "push": "Tonjolkan",
+    "unknownProfit": "Kos belum diisi",
+    "noStock": "Stok tidak cukup",
+    "cancelHigh": "Terlalu banyak batal",
+    "noProfit": "Tiada untung",
+    "watch": "Pesanan masih sedikit, pantau dahulu",
+    "few": "Jualan sedikit"
+  },
+  "col": {
+    "style": "Gaya",
+    "advice": "Cadangan",
+    "gmv": "Jualan",
+    "units": "Unit",
+    "cancel": "Kadar batal",
+    "stock": "Stok",
+    "margin": "Baki",
+    "room": "Akaun",
+    "shop": "Kedai",
+    "orders": "Pesanan",
+    "top": "Gaya terlaris",
+    "spend": "Belanja iklan",
+    "last": "Siaran terakhir"
+  },
+  "clue": {
+    "creator": "Batal tertumpu di {name}: {rate}, siaran lain {rest}",
+    "shop": "Batal tertumpu di {name}: {rate}, kedai lain {rest}",
+    "variant": "Batal tertumpu pada varian \"{name}\": {rate}, varian lain {rest}",
+    "day": "Batal tertumpu pada {name}: {rate}, hari lain {rest}",
+    "bulk": "Pesanan {name} unit ke atas batal {rate}, lain {rest}",
+    "none": "Tiada corak jelas, semak sebab batal di halaman pesanan"
+  }
+}

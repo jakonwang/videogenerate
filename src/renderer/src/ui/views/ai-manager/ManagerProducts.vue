@@ -74,7 +74,7 @@ const roiText = (value: number) => (value ? value.toFixed(2) : '—')
                 <td><span class="aim-pill-quad" :class="`aim-pill-quad--${item.quadrant}`">{{ t(`aiManager.products.quad.${item.quadrant}`) }}</span></td>
                 <td class="is-right vg-num">
                   <b :class="item.breakEvenRoi ? (item.roi >= item.breakEvenRoi ? 'is-up' : 'is-down') : ''">{{ roiText(item.roi) }}</b>
-                  <small v-if="item.breakEvenRoi" class="aim-products__be">{{ t('aiManager.products.be', { roi: item.breakEvenRoi.toFixed(2) }) }}</small>
+                  <small v-if="item.breakEvenRoi" class="aim-products__be" :title="item.breakEvenGuess ? t('ai.perf.guessNote') : undefined">{{ t('aiManager.products.be', { roi: `${item.breakEvenGuess ? '≈' : ''}${item.breakEvenRoi.toFixed(2)}` }) }}</small>
                 </td>
                 <td class="is-right vg-num">{{ formatMoney(item.spend) }}</td>
                 <td v-if="!compact" class="is-right vg-num">{{ formatMoney(item.revenue) }}</td>

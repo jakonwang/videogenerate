@@ -1,0 +1,263 @@
+{
+  "loading": "Working it out…",
+  "offline": "Your computer is offline. Open KLIPMILL on it to see this.",
+  "empty": "No shop data yet. Sync once in Sales & Inventory.",
+  "goSync": "Go sync",
+  "stale": "Not synced for over 3 days, numbers may be low: {shops}",
+  "save": "Save",
+  "cancel": "Cancel",
+  "all": "See all {count}",
+  "less": "Show less",
+  "product": "Product",
+  "unknown": "not known yet",
+  "goal": {
+    "title": "How far to the goal",
+    "edit": "Edit goals",
+    "first": "Step 1",
+    "second": "Step 2",
+    "left": "{left} to go to {step}",
+    "reached": "Both steps reached",
+    "vsPrev": "vs the 30 days before",
+    "gmvHint": "Seller Center sales, including orders cancelled later",
+    "kindsHint": "From orders, without cancelled and unpaid ones, so it is lower than the total above",
+    "partial": "Only {days} days of data",
+    "from": "Where sales come from",
+    "kinds": "Category",
+    "units": "Units, 30 days",
+    "amount": "Sales, 30 days",
+    "share": "Share"
+  },
+  "channel": {
+    "affiliateVideo": "Creator videos",
+    "affiliateLive": "Creator live",
+    "sellerLive": "Own live",
+    "card": "Product cards",
+    "sellerVideo": "Own videos",
+    "rest": "Other"
+  },
+  "kind": {
+    "earring": "Earrings",
+    "necklace": "Necklaces",
+    "bracelet": "Bracelets",
+    "anklet": "Anklets",
+    "ring": "Rings",
+    "mix": "Mixed live listings",
+    "phone": "Phone straps & accessories",
+    "other": "Other",
+    "phone_strap": "Phone straps",
+    "phone_case": "Phone cases"
+  },
+  "pattern": {
+    "star": "Star",
+    "butterfly": "Butterfly",
+    "flower": "Flower",
+    "clover": "Clover",
+    "tassel": "Tassel",
+    "pearl": "Pearl",
+    "bow": "Bow",
+    "heart": "Heart"
+  },
+  "restock": {
+    "lead": "Days to arrive",
+    "check": "This is the platform stock count. Check the real goods before ordering.",
+    "skipped": "{count} mixed listings are left out: we can't tell which item was sold.",
+    "counted": "counted",
+    "copy": "Copy for supplier",
+    "copied": "Copied",
+    "copyFailed": "Could not copy. Try again.",
+    "orderHead": "Restock order ({date}), please deliver within {days} days:",
+    "orderLine": "{name} × {count} pcs"
+  },
+  "cost": {
+    "title": "Missing costs",
+    "kinds": "{kinds}: sold, but no cost filled in, so profit is unknown.",
+    "units": "Units, 30 days",
+    "amount": "Sales, 30 days",
+    "fill": "Fill in",
+    "none": "Every selling item has a cost"
+  },
+  "candidate": {
+    "title": "New items this week: stock them?",
+    "meta": "New list every Monday",
+    "name": "{pattern} {kind}",
+    "price": "Price guide",
+    "find": "Find suppliers",
+    "none": "Nothing suitable this week. Try sourcing or check rivals.",
+    "why": {
+      "gap": "Earrings with this pattern sold {units} in 30 days{codes}, but the shop has no {kind} to match (judged by title words).",
+      "rival": "Rival shop analysis ({shop}): {why}",
+      "radar": "A video by {shop} took off with {times}× their usual views.",
+      "research": "A candidate in your plan \"{shop}\"."
+    },
+    "care": {
+      "clover": "Avoid the beaded-edge clover of the big brand: it infringes."
+    },
+    "yes": "Yes",
+    "no": "No",
+    "undo": "Undo",
+    "link": "See supplier",
+    "cost": "Cost",
+    "left": "Left per item",
+    "leftHint": "Based on your real selling price in this category, after cost, shipping in, platform fees and creator commission. Ads not included.",
+    "sales": "Supplier sales",
+    "refs": "Reference videos",
+    "refsUnit": "{count}",
+    "added": "Added to your sourcing plan",
+    "skipped": "Similar items won't come up again",
+    "go": "Open",
+    "unsure": "Pattern unclear from the title. Check the photo against your shop.",
+    "match": "{score} points similar to hits",
+    "gapUnits": "The shop has no {kind} in this pattern; matching earrings sold {units} in 30 days",
+    "growth": {
+      "item": "Sales {change} since last check",
+      "pattern": "Your earrings in this pattern: {change} vs the 7 days before",
+      "up": "up {value}",
+      "down": "down {value}"
+    },
+    "search": {
+      "title": "Auto-search suppliers",
+      "ali": "1688 (uses points)",
+      "feigua": "Feigua (login needed)",
+      "perWeek": "Weekly limit",
+      "times": "{count}×",
+      "used": "{used} searches this week",
+      "running": "Searching",
+      "desktopOnly": "Can only be turned on from the computer"
+    }
+  },
+  "main": {
+    "title": "Main items",
+    "meta": "Up to 2 per category",
+    "pick": "Type or pick a code",
+    "add": "Set as main",
+    "remove": "Remove",
+    "none": "No main items yet. Pick one.",
+    "gate": {
+      "trial": "Test",
+      "push": "Push",
+      "scale": "Scale"
+    },
+    "rule": {
+      "trial": "At least 2 of 10 videos sell, and 2% of clicks buy",
+      "push": "30 videos and ad ROI above break-even",
+      "scale": "At least 10 orders a day for 7 days"
+    },
+    "verdict": {
+      "go": "Passed",
+      "wait": "In progress",
+      "swap": "Swap it",
+      "cost": "Cost missing",
+      "done": "All passed",
+      "nodata": "Not started"
+    },
+    "facts": "{videos} videos, {sold} with orders; ad ROI {roi}, break-even {line}; orders per day, last 7 days: {orders}",
+    "say": {
+      "trial": {
+        "nodata": "No ad videos for this yet. Make 10 to test.",
+        "wait": "{left} more videos to judge. {sold} have sold so far.",
+        "waitAds": "Enough videos. Waiting for ad clicks.",
+        "swap": "Only {sold} of the first 10 sold and {rate} of clicks bought. Swap it."
+      },
+      "push": {
+        "wait": "Passed the test. Add {left} more videos.",
+        "waitAds": "Enough videos. Run some ads to see if it pays.",
+        "cost": "No cost, so no break-even. Fill in the cost first.",
+        "swap": "Ad ROI {roi} is below break-even {line}. Stop adding videos and swap it."
+      },
+      "scale": {
+        "wait": "Two gates passed. {days} of the last 7 days reached 10 orders.",
+        "done": "Steady orders every day. Bring in more creators and stock up."
+      }
+    }
+  },
+  "review": {
+    "next": "Next week:"
+  },
+  "supply": {
+    "tabs": {
+      "label": "View",
+      "ads": "Ad strategy",
+      "restock": "Restock list",
+      "fresh": "New product list"
+    },
+    "moved": "The restock list is now on the Products tab, next to its cost and profit",
+    "open": "Open restock list",
+    "title": "Restock list",
+    "target": "Days of stock after arrival",
+    "rule": "Suggested = daily sales over 7 days × (days to arrive + days of stock after arrival) − stock",
+    "export": "Export Excel",
+    "file": "Restock list",
+    "noCost": "No cost price",
+    "state": {
+      "buy": "Restock",
+      "check": "Count first",
+      "unsure": "Not sure",
+      "loss": "Losing money, don't restock"
+    },
+    "stateHint": {
+      "buy": "Profitable items that will sell out before new stock arrives come first. Suggestions only: nothing is ordered.",
+      "check": "The seller center shows enough, but the number may be wrong. Count the real stock before you decide.",
+      "unsure": "New or slow items. The numbers aren't reliable yet, so don't order from them.",
+      "loss": "Clear loss over the last 30 days after settlement and ads. Don't restock for now."
+    },
+    "total": "About {amount} for items with a cost price, shipping not included.",
+    "totalMissing": "{count} items have no cost price and aren't counted.",
+    "flag": {
+      "new": "New, on sale for under two weeks",
+      "few": "Too few sales in 30 days",
+      "burst": "Most 7-day sales came from one day",
+      "links": "Several listings each report stock; if it's the same pile, there are only {stock}, enough for {days} days",
+      "gap": "Your count leaves {stock}, the seller center says {backend}",
+      "never": "Sells a lot but was never counted",
+      "part": "Only the variants below are short (the whole style sold {units} in 7 days). Skip any you no longer sell",
+      "loss": "Lost about {amount} in 30 days"
+    },
+    "none": "Nothing here",
+    "noAds": "Ad data couldn't be read, so profit isn't judged",
+    "profitHint": "30-day sales × real margin − ad spend. ≈ means estimated from the costs you entered, usually too high",
+    "col": {
+      "code": "Style code",
+      "title": "Product",
+      "state": "Result",
+      "reason": "Notes",
+      "shops": "Shops",
+      "units7": "Sold in 7 days",
+      "units30": "Sold in 30 days",
+      "daily": "Sold per day",
+      "stock": "Stock",
+      "daysLeft": "Days left",
+      "suggest": "Suggested qty",
+      "variants": "Variants",
+      "unitCost": "Unit cost",
+      "money": "Estimated cost",
+      "profit30": "30-day profit (est.)",
+      "currency": "Currency",
+      "real": "Real count (fill in)",
+      "kind": "Category",
+      "price": "Actual price",
+      "left": "Left per item",
+      "link": "Supplier link",
+      "amount30": "30-day sales"
+    },
+    "fresh": {
+      "title": "New products worth listing",
+      "file": "New product list",
+      "library": "Product info is ready but not listed yet",
+      "like": "Same {pattern} pattern as best seller {code} ({kind}, {units} sold in 30 days)",
+      "kindSells": "Your shop sold {units} {kind} in 30 days",
+      "video": "Top video in this category: {views} views, {orders} orders",
+      "videoSame": "Top video with this pattern: {views} views, {orders} orders",
+      "sales": "Supplier sales {sales}",
+      "idea": "Idea only",
+      "none": "Nothing reliable yet. Pick some suppliers first",
+      "dropped": "{count} more have no cost price, so profit is unknown and they aren't listed"
+    },
+    "gap": {
+      "title": "Selling well, but no product info",
+      "none": "No product of this category in your library",
+      "noCode": "Listings have no style code, so the style is unknown",
+      "noRecord": "Has a style code but isn't in your library",
+      "links": "{count} listings"
+    }
+  }
+}

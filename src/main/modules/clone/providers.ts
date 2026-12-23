@@ -4,7 +4,9 @@ import { basename, extname, join } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { runFfmpeg } from '../ffmpeg/runner'
 import { resolveApifoxHubCredentials } from './apifoxProfile'
+import { askOnce, carryPaid, isMaybePaid, isRefusal, markPaid, refusedByPlatform, submitFailure, submitPaid, submitWithoutId, VIDEO_PAID_HINT } from './paidTask'
 import { createGrsVideoTask, isPublicHttpUrl, waitGrsResult } from './grsai'
+import { noteVideoEnd, noteVideoSpend } from './spendLog'
 import { toPublicUrlViaQiniu } from './qiniu'
 import { downloadAtlasToFile, getAtlasJson, pickAtlasOutputUrl, postAtlasJson } from './atlasRetry'
 import { generateVideo as generateApifoxVideo } from './unifiedVideo'
@@ -376,15 +378,14 @@ async function toDataUriOrUrl(absPathOrUrl: string, kind: 'image' | 'video') {
 }
 
 async function postJson(url: string, key: string, body: AnyJson) {
-  const res = await fetch(url, {
+  const { res, text } = await submitPaid(() => fetch(url, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${key}`,
       'Content-Type': 'application/json',
     },
     body: JSON.stringify(body),
-  })
-  const text = await res.text().catch(() => '')
+  }))
   let json: any = null
   try {
     json = text ? JSON.parse(text) : null
@@ -552,6 +553,7 @@ async function createSeedanceTask(input: {
   const json = await postJson(`${input.host}/api/v1/jobs/createTask`, input.key, body)
   const taskId = pickTaskId(json)
   if (!taskId) throw new Error(`Seedance task id missing: ${JSON.stringify(json)}`)
+  noteVideoSpend({ platform: 'seedance', model: body.model, seconds: Number(body.inputs.duration) || undefined, resolution: '720p', taskId, raw: json })
   return { taskId, model: body.model }
 }
 
@@ -583,7 +585,8 @@ async function createAtlasReferenceSeedanceTask(input: {
     'AtlasCloud ?? Seedance Reference-to-Video ??',
   )
   const taskId = pickTaskId(json)
-  if (!taskId) throw new Error(`AtlasCloud Seedance reference video task id missing: ${JSON.stringify(json)}`)
+  if (!taskId) throw submitWithoutId(`AtlasCloud Seedance reference video task id missing: ${JSON.stringify(json)}`, json)
+  noteVideoSpend({ platform: 'atlascloud', model: body.model, seconds: body.duration, resolution: '720p', taskId, raw: json })
   return { taskId, model: body.model }
 }
 
@@ -628,7 +631,8 @@ async function createArkSeedanceTask(input: {
   }
   const json = await postJson(`${input.host}/api/v3/contents/generations/tasks`, input.key, body)
   const taskId = pickTaskId(json)
-  if (!taskId) throw new Error(`Ark Seedance task id missing: ${JSON.stringify(json)}`)
+  if (!taskId) throw submitWithoutId(`Ark Seedance task id missing: ${JSON.stringify(json)}`, json)
+  noteVideoSpend({ platform: 'ark', model: body.model, seconds: Number(body.duration) || undefined, taskId, raw: json })
   return { taskId, model: body.model }
 }
 
@@ -654,10 +658,10 @@ async function waitSeedanceOutput(key: string, host: string, taskId: string, tim
         const outputUrl = pickAtlasOutputUrl(json)
         if ((status === 'success' || status === 'succeeded' || status === 'completed' || status === 'done') && outputUrl) return { outputUrl, task: json }
         if (outputUrl && !status) return { outputUrl, task: json }
-        if (isTerminalFailureStatus(status)) return Promise.reject(new Error(pickError(json) || JSON.stringify(json)))
+        if (isTerminalFailureStatus(status)) return Promise.reject(refusedByPlatform(pickError(json) || JSON.stringify(json)))
       } catch (e: any) {
         lastErr = String(e?.message ?? e)
-        if (lastErr && !/404|not found/i.test(lastErr)) throw e
+        if (isRefusal(e) || (lastErr && !/404|not found/i.test(lastErr))) throw e
       }
     }
     await new Promise((r) => setTimeout(r, 2000))
@@ -693,22 +697,23 @@ async function createKlingTask(input: {
   }
   const json = await postAtlasJson(`${input.host}/api/v1/model/generateVideo`, input.key, body, 'AtlasCloud video generation')
   const taskId = pickTaskId(json)
-  if (!taskId) throw new Error(`AtlasCloud video task id missing: ${JSON.stringify(json)}`)
+  if (!taskId) throw submitWithoutId(`AtlasCloud video task id missing: ${JSON.stringify(json)}`, json)
+  noteVideoSpend({ platform: 'atlascloud', model, seconds: body.duration, resolution: '720p', taskId, raw: json })
   return { taskId, model }
 }
 
 async function waitKlingOutput(key: string, host: string, taskId: string, timeoutMs = 10 * 60 * 1000) {
   const start = Date.now()
   while (Date.now() - start < timeoutMs) {
-    const json = await getAtlasJson(
+    const json = await askOnce(() => getAtlasJson(
       `${host}/api/v1/model/prediction/${encodeURIComponent(taskId)}`,
       key,
       `AtlasCloud 查询视频任务 ${taskId}`,
-    )
+    ))
     const status = pickStatus(json)
     const outputUrl = pickAtlasOutputUrl(json)
     if ((status === 'success' || status === 'succeeded' || status === 'completed' || status === 'done') && outputUrl) return { outputUrl, task: json }
-    if (status === 'fail' || status === 'failed' || status === 'error') throw new Error(pickError(json) || JSON.stringify(json))
+    if (status === 'fail' || status === 'failed' || status === 'error') throw refusedByPlatform(pickError(json) || JSON.stringify(json))
     await new Promise((r) => setTimeout(r, 2000))
   }
   throw new Error('AtlasCloud video task timeout')
@@ -933,6 +938,8 @@ export async function generateShotVideoByProviderChain(input: {
   for (const provider of chain) {
     const key = keyByProvider(provider, input.credentials)
     if (!key) continue
+    // 平台收下以后的任务号：后面再出错都不换一家重新买
+    let acceptedId = ''
     try {
       const stamp = Date.now()
       const out = join(input.outDir, `shot_video_${provider}_${input.shot.id}_${stamp}.mp4`)
@@ -948,6 +955,7 @@ export async function generateShotVideoByProviderChain(input: {
           startFrameUrl: startFrameDataUrl,
           endFrameUrl: endFrameDataUrl,
         })
+        acceptedId = created.taskId
         const done = await waitSeedanceOutput(key, host, created.taskId)
         await downloadAtlasToFile(done.outputUrl, rawOut, 'Seedance 视频下载')
         await normalizeCloudClipForShot({ src: rawOut, out, shot: input.shot })
@@ -961,13 +969,15 @@ export async function generateShotVideoByProviderChain(input: {
           firstFrameUrl: await publicUrlForCloudFrame(input.credentials, input.startFramePath, 'grsai-first-frame'),
           lastFrameUrl: input.endFramePath ? await publicUrlForCloudFrame(input.credentials, input.endFramePath, 'grsai-last-frame') : undefined,
         })
+        acceptedId = created.taskId
         let outputUrl = created.directUrl || ''
         if (!outputUrl && created.taskId) {
           try {
             outputUrl = (await waitGrsResult(input.credentials, created.taskId)).outputUrl
           } catch (error: any) {
+            if (!isMaybePaid(error)) throw error
             const reason = String(error?.message ?? error ?? '').trim() || 'unknown error'
-            throw new Error(`[remote_pending] GRS.AI 视频任务已提交，等待结果查询失败。taskId=${created.taskId} reason=${reason}`)
+            throw carryPaid(new Error(`[remote_pending] GRS.AI 视频任务已提交，等待结果查询失败。taskId=${created.taskId} reason=${reason}`), error)
           }
         }
         if (!outputUrl) throw new Error(`GRS.AI 视频任务没有返回输出 URL: ${JSON.stringify(created.raw)}`)
@@ -1015,11 +1025,13 @@ export async function generateShotVideoByProviderChain(input: {
         startFrameUrl,
         endFrameUrl,
       })
+      acceptedId = created.taskId
       const done = await waitKlingOutput(key, host, created.taskId)
       await downloadAtlasToFile(done.outputUrl, rawOut, 'AtlasCloud 视频下载')
       await normalizeCloudClipForShot({ src: rawOut, out, shot: input.shot })
       return { provider, outputFilePath: out, remoteTaskId: created.taskId, model: created.model }
     } catch (e: any) {
+      if (acceptedId && isRefusal(e)) noteVideoEnd({ platform: provider, model: pickModel(input.credentials, provider), taskId: acceptedId, failed: true })
       const msg = String(e?.message ?? e)
       const currentModel = pickModel(input.credentials, provider)
       const atlasParamHint = msg.match(/currently not supported|use case|Gemini|400/i)
@@ -1028,6 +1040,8 @@ export async function generateShotVideoByProviderChain(input: {
           ? '。请确认首帧和尾帧已生成，并且七牛外链域名可公网访问。'
           : ''
       errs.push(`${provider}: ${msg}${atlasParamHint}`)
+      const failure = acceptedId ? markPaid(e, acceptedId) : e
+      if (isMaybePaid(failure)) throw carryPaid(new Error(`${errs.join(' | ')}${VIDEO_PAID_HINT}`), failure)
     }
   }
 

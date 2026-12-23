@@ -13,6 +13,7 @@ import {
   type LiveRoom,
   type LiveSyncState,
 } from '../../../shared/liveAccounts'
+import { pageFlow } from '../../lib/hiddenPages'
 import { getAppPaths } from '../../lib/paths'
 import { readJsonFile, writeJsonFile } from '../../lib/storeJson'
 import { parseCookieEditorJson } from '../tiktok-creator-hub/cookies'
@@ -84,8 +85,10 @@ async function readCreator(session: LiveSessionLike) {
 async function withSession<T>(accountId: string, task: (session: LiveSessionLike) => Promise<T>) {
   const session = await deps.session(accountId)
   try {
-    await session.open()
-    return await task(session)
+    return await pageFlow(async () => {
+      await session.open()
+      return await task(session)
+    })
   } finally {
     session.close()
   }
@@ -98,6 +101,11 @@ let timer: ReturnType<typeof setInterval> | null = null
 export const liveAccountsService = {
   async list() {
     return (await load()).accounts.map((item) => ({ ...item }))
+  },
+
+  /** 每场几点到几点、挂过哪些商品：认自己直播时下的单用 */
+  async roomTimes() {
+    return (await load()).rooms.map((room) => ({ startAt: room.startAt, endAt: room.endAt, productIds: room.products.map((item) => String(item.productId)) }))
   },
 
   getProgress(): LiveSyncState[] {

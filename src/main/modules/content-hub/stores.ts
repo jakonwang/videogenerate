@@ -23,11 +23,19 @@ function dbFile(name: string) {
 export function createJsonStore<T>(fileName: string, empty: () => T, normalize: (value: T) => T = (value) => value) {
   let queue: Promise<unknown> = Promise.resolve()
   let cached: T | null = null
+  let loading: Promise<T> | null = null
   const path = () => dbFile(fileName)
+  /** 几处同时第一次读，只读一遍、拿到同一份：各读各的会把刚写进去的盖掉 */
   async function load(): Promise<T> {
     if (cached) return cached
-    cached = normalize(await readJsonFile<T>(path(), empty()))
-    return cached
+    if (loading) return loading
+    const mine = readJsonFile<T>(path(), empty()).then((value) => {
+      const data = normalize(value)
+      if (loading === mine) cached = data
+      return data
+    }).finally(() => { if (loading === mine) loading = null })
+    loading = mine
+    return mine
   }
   return {
     async read(): Promise<T> {
@@ -46,6 +54,7 @@ export function createJsonStore<T>(fileName: string, empty: () => T, normalize: 
     },
     resetCache() {
       cached = null
+      loading = null
     },
   }
 }

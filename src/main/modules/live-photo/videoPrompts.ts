@@ -16,6 +16,8 @@ import { randomUUID } from 'node:crypto'
 import { downloadUrlToFile, isTransientDownloadFailure, withTimeout } from './artifactPaths'
 import { queryGrsTask, createGrsImageTask } from '../clone/grsai'
 import { saveOwnImage } from '../clone/ownImageFile'
+import { noteImageSpend } from '../clone/spendLog'
+import { isMaybePaid, markPaid } from '../clone/paidTask'
 import { syncRemoteTaskResult } from '../clone/unifiedVideo'
 import { productsRepo } from '../products/repo'
 import { canUsePasteReplace, renderPlacementGuide, integratePlacedProduct, shouldReposeSmallProduct, checkReferenceSuitability, MIN_PRODUCT_SIZE_PX, eraseRegionProduct, pickProductViewByAngle, resolveCutoutPair, ensureProductCutout, readImageSize, defaultProductPlacement, normalizeProductPlacement, PASTE_STILL_CANDIDATES, splitAnalysisBoard, pasteUsableBoardViews } from './pasteReplace'
@@ -464,9 +466,10 @@ export async function submitReferenceReplacementStillTask(input: {
           urls,
         })
         if (created.directUrl) {
+          noteImageSpend(created.model, 'live-photo', 'grsai', created.taskId || undefined)
           // 平台直接给了图：下载这张就行，别再生成一次（会多扣一次费）
           const stillPath = join(stillDir, `reference_replace_${Date.now()}_${randomUUID()}.png`)
-          await downloadUrlToFile({ url: created.directUrl, filePath: stillPath })
+          await downloadUrlToFile({ url: created.directUrl, filePath: stillPath }).catch((error) => { throw markPaid(error, created.taskId || undefined) })
           return {
             mode: 'direct' as const,
             stillPath,
@@ -569,6 +572,8 @@ export async function pollReferenceReplacementStillTask(input: {
     await ensureDir(input.outputDir)
     const outputPath = join(input.outputDir, `reference_replace_${Date.now()}_${randomUUID()}.png`)
     await downloadUrlToFile({ url: snapshot.outputUrl, filePath: outputPath })
+    // 下载好才记：下载失败会再来查一次，不能记两笔
+    noteImageSpend(String(input.item.imageTaskModel || ''), 'live-photo', 'grsai', taskId)
     return { synced: true as const, outputPath, raw: snapshot.raw }
   }
   if (String(input.item.imageTaskProvider || '').trim() === 'apifox_hub') {
@@ -699,6 +704,7 @@ export async function preparePasteReplacementInputs(input: {
     let cleanNote = ''
     const erased = input.nearFirst
       ? await cleanSceneJewelry(eraseInput).catch(async (error) => {
+          if (isMaybePaid(error)) throw error
           cleanNote = `（整张清理没成，只擦了要换的那件：${String((error as Error)?.message || error).slice(0, 80)}）`
           return await eraseRegionProduct(eraseInput)
         })

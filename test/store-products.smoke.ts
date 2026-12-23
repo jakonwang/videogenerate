@@ -178,6 +178,16 @@ async function testService() {
   await service.setCode({ ids: ['tiktok:a:r1'], code: '' })
   assert.equal((await service.get(['tiktok:a:r1']))[0].conflict, true, '取消绑定后回到自动识别')
 
+  // 多规格：标题和规格写的不是同一个款，只提醒，归款不变
+  {
+    const { identify } = await import('../src/main/modules/store-products/service')
+    const sku = (skuId: string, code: string) => ({ skuId, code, name: '', stock: 1 })
+    const multi = { shopKey: 'a', title: 'Cỏ Bốn Lá A-1005', skus: [sku('1', 'A-1000'), sku('2', 'A-1000')] }
+    const found = identify(multi, new Map(), new Set())
+    assert.deepEqual([found.codes.map((entry) => entry.code), found.via, found.conflict], [['A-1000'], 'sellerSku', 'A-1005\nA-1000'])
+    assert.equal(identify(multi, new Map([['a:1', 'A-1005'], ['a:2', 'A-1005']]), new Set()).conflict, '', '确认过就不再问')
+  }
+
   await service.dismiss({ id: 'tiktok:a:n2', code: 'A-152' })
   await service.dismiss({ key: queue.items.find((entry) => entry.kind === 'duplicate')!.key })
   queue = await service.identity()

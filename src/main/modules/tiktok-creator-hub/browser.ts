@@ -1,4 +1,6 @@
+import { parseBigIdJson } from '../../../shared/bigId'
 import { BrowserWindow, session, type WebContents } from 'electron'
+import { API_ONLY, loadWithin, openHiddenPage, pageFlow, pageTurn, touchHiddenPage, type HiddenSlot } from '../../lib/hiddenPages'
 import type { ElectronCookieDetails } from './cookies'
 import { backendOf, backendUrl, isAffiliatePage, otherBackend, type Backend, type ShopTarget } from './backend'
 export { backendOf, isAffiliatePage, otherBackend, sellerOrigin, type Backend, type ShopTarget } from './backend'
@@ -75,14 +77,35 @@ export async function clearShopSession(id: string) {
   await session.fromPartition(partitionFor(id)).clearStorageData().catch(() => undefined)
 }
 
-/** Opens a hidden window on the shop's affiliate page, runs `task`, then closes it. */
-export async function withAffiliatePage<T>(target: ShopTarget, path: string, task: (contents: WebContents) => Promise<T>): Promise<T> {
-  const window = new BrowserWindow({
+/**
+ * Opens a hidden window on the shop's affiliate page, runs `task`, then closes it.
+ * next：长任务在两步之间叫一下，网页太大或别的事在排队就关掉重开，返回接着用的网页。
+ */
+export function withAffiliatePage<T>(target: ShopTarget, path: string, task: (contents: WebContents, next: () => Promise<WebContents>) => Promise<T>): Promise<T> {
+  return pageFlow(async () => {
+    let page = await openAffiliate(target, path)
+    try {
+      return await task(page.window.webContents, async () => {
+        if (!page.window.isDestroyed() && !page.slot.tired() && !page.slot.wanted()) return page.window.webContents
+        if (!page.window.isDestroyed()) page.window.destroy()
+        page.slot.release()
+        page = await openAffiliate(target, path)
+        return page.window.webContents
+      })
+    } finally {
+      if (!page.window.isDestroyed()) page.window.destroy()
+      page.slot.release()
+    }
+  })
+}
+
+async function openAffiliate(target: ShopTarget, path: string) {
+  const { window, slot } = await openHiddenPage('creator-hub', () => new BrowserWindow({
     show: false,
     width: 1280,
     height: 860,
     webPreferences: { partition: partitionFor(target.id), contextIsolation: true, nodeIntegration: false, sandbox: true },
-  })
+  }), { block: API_ONLY })
   window.webContents.setUserAgent(USER_AGENT)
   window.webContents.setAudioMuted(true)
   try {
@@ -90,43 +113,47 @@ export async function withAffiliatePage<T>(target: ShopTarget, path: string, tas
     let landed = ''
     const first = backendFor(target)
     for (const backend of [first, otherBackend(first)]) {
-      await window.loadURL(affiliateUrl(target, path, backend)).catch(() => undefined)
+      await loadWithin(window, affiliateUrl(target, path, backend))
+      if (window.isDestroyed()) throw new Error('CREATOR_HUB_PAGE_CLOSED')
       // Let the page's own request SDK initialise before issuing API calls.
       await new Promise((resolve) => setTimeout(resolve, 1500))
       const finalUrl = window.webContents.getURL()
       landed = (() => { try { const url = new URL(finalUrl); return `${url.host}${url.pathname}` } catch { return finalUrl || 'blank' } })()
       console.log('[creator-hub] page loaded', { requested: path, backend, landed })
-      if (rememberBackend(target, finalUrl)) return await task(window.webContents)
+      if (rememberBackend(target, finalUrl)) return { window, slot }
     }
     throw new Error(`CREATOR_HUB_LOGIN_EXPIRED:redirect ${landed}`)
-  } finally {
+  } catch (error) {
     if (!window.isDestroyed()) window.destroy()
+    slot.release()
+    throw error
   }
 }
 
 /**
  * 常驻的隐藏后台页（每个店一个）：达人广场翻页、快速选人、导入时一直用它，不用每次重开（开一次要好几秒）。
- * 同一个店的任务排队一个个跑；3 分钟没用就关掉。
+ * 同一个店的任务排队一个个跑；90 秒没用、或别的事要用网页时就关掉（总闸门见 lib/hiddenPages）。
  */
-type KeptPage = { window: BrowserWindow; idle?: ReturnType<typeof setTimeout> }
+type KeptPage = { window: BrowserWindow; slot: HiddenSlot }
 const keptPages = new Map<string, KeptPage>()
-const keptQueues = new Map<string, Promise<unknown>>()
-const KEPT_IDLE_MS = 3 * 60_000
+const keptOwner = (id: string) => `kept:${id}`
+/** 用这么多次就换个新网页 */
+const KEPT_USES = 60
 
 function closeKept(id: string) {
   const kept = keptPages.get(id)
   keptPages.delete(id)
-  if (kept?.idle) clearTimeout(kept.idle)
   if (kept && !kept.window.isDestroyed()) kept.window.destroy()
+  kept?.slot.release()
 }
 
-async function openKept(target: ShopTarget): Promise<BrowserWindow> {
-  const window = new BrowserWindow({
+async function openKept(target: ShopTarget): Promise<KeptPage> {
+  const { window, slot } = await openHiddenPage('creator-hub-kept', () => new BrowserWindow({
     show: false,
     width: 1280,
     height: 860,
     webPreferences: { partition: partitionFor(target.id), contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false },
-  })
+  }), { block: API_ONLY, maxSteps: KEPT_USES, owner: keptOwner(target.id) })
   window.webContents.setUserAgent(USER_AGENT)
   window.webContents.setAudioMuted(true)
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
@@ -150,7 +177,7 @@ async function openKept(target: ShopTarget): Promise<BrowserWindow> {
     console.log('[creator-hub] kept page opened', { backend, ms: Date.now() - startedAt, url: window.webContents.getURL().split('?')[0] })
     const finalUrl = window.webContents.getURL()
     landed = (() => { try { const url = new URL(finalUrl); return `${url.host}${url.pathname}` } catch { return finalUrl || 'blank' } })()
-    if (rememberBackend(target, finalUrl)) return window
+    if (rememberBackend(target, finalUrl)) return { window, slot }
   }
   window.destroy()
   throw new Error(`CREATOR_HUB_LOGIN_EXPIRED:redirect ${landed}`)
@@ -158,10 +185,10 @@ async function openKept(target: ShopTarget): Promise<BrowserWindow> {
 
 async function runKept<T>(target: ShopTarget, task: (contents: WebContents) => Promise<T>): Promise<T> {
   let kept = keptPages.get(target.id)
-  if (kept?.idle) clearTimeout(kept.idle)
+  kept?.slot.busy()
   if (!kept || kept.window.isDestroyed()) {
-    const window = await openKept(target)
-    kept = { window }
+    kept = await openKept(target)
+    const { window } = kept
     keptPages.set(target.id, kept)
     window.on('closed', () => { if (keptPages.get(target.id)?.window === window) keptPages.delete(target.id) })
   }
@@ -173,16 +200,14 @@ async function runKept<T>(target: ShopTarget, task: (contents: WebContents) => P
     throw error
   } finally {
     const still = keptPages.get(target.id)
-    if (still) still.idle = setTimeout(() => closeKept(target.id), KEPT_IDLE_MS)
+    still?.slot.step()
+    if (still?.slot.tired()) closeKept(target.id)
+    else still?.slot.idle(() => closeKept(target.id))
   }
 }
 
 export function withKeptPage<T>(target: ShopTarget, task: (contents: WebContents) => Promise<T>): Promise<T> {
-  const previous = keptQueues.get(target.id) || Promise.resolve()
-  const run = previous.catch(() => undefined).then(() => runKept(target, task))
-  keptQueues.set(target.id, run)
-  void run.catch(() => undefined).finally(() => { if (keptQueues.get(target.id) === run) keptQueues.delete(target.id) })
-  return run
+  return pageTurn(keptOwner(target.id), () => pageFlow(() => runKept(target, task)))
 }
 
 export function closeKeptPages() {
@@ -195,6 +220,7 @@ export function closeKeptPages() {
  */
 export async function pageApi(contents: WebContents, input: { method: 'GET' | 'POST'; path: string; query?: Record<string, string>; body?: unknown }) {
   if (!/^\/api\/(v1\/(affiliate|oec\/affiliate)|oec\/pay\/statement\/order\/seller)\//.test(input.path)) throw new Error('CREATOR_HUB_API_PATH_NOT_ALLOWED')
+  touchHiddenPage(contents)
   const query = new URLSearchParams({ user_language: 'vi-VN', aid: '4331', app_name: 'i18n_ecom_alliance', device_platform: 'web', ...(input.query || {}) })
   const request = { method: input.method, url: `${input.path}?${query.toString()}`, body: input.body == null ? null : JSON.stringify(input.body) }
   const script = `new Promise((resolve) => {
@@ -216,7 +242,7 @@ export async function pageApi(contents: WebContents, input: { method: 'GET' | 'P
   if (result.status === 401 || result.status === 403) throw new Error(`CREATOR_HUB_LOGIN_EXPIRED:http ${result.status}`)
   if (result.status !== 200) throw new Error(`CREATOR_HUB_API_HTTP_${result.status}`)
   try {
-    return JSON.parse(result.text)
+    return parseBigIdJson(result.text)
   } catch {
     throw new Error('CREATOR_HUB_API_BAD_JSON')
   }

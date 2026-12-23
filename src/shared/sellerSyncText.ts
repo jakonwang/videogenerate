@@ -95,7 +95,7 @@ export function syncErrorKind(raw: unknown) {
   if (/SELLER_ACCOUNT_NOT_FOUND/.test(text)) return 'account'
   if (/SELLER_API_HTTP_(0|-1)\b|timeout|timed out|net::|network|Failed to fetch|aborted/i.test(text)) return 'network'
   if (/HTTP_429/.test(text)) return 'busy'
-  if (/HTTP_5\d\d/.test(text)) return 'server'
+  if (/HTTP_5\d\d|code=98001001\b|internal error/i.test(text)) return 'server'
   if (/BAD_JSON/.test(text)) return 'badData'
   if (/WINDOW_CLOSED/.test(text)) return 'window'
   if (/SYNC_RUNNING/.test(text)) return 'running'
@@ -108,6 +108,12 @@ export function friendlySyncError(raw: unknown, locale: string) {
   return TEXT[lang(locale)][syncErrorKind(raw)]
 }
 
+const PROFIT_UNTIL: Record<Lang, string> = {
+  zh: '利润先按 {date} 为止的结算单算，下次同步会自动再读',
+  en: 'profit uses settlements up to {date} for now, and the next sync will try again',
+  vi: 'lợi nhuận tạm tính theo quyết toán đến {date}, lần đồng bộ sau sẽ tự thử lại',
+}
+
 /** A step that failed while the rest of the sync succeeded. */
 export function friendlyStageError(stage: SiSyncStage, raw: unknown, locale: string, short = false) {
   const l = lang(locale)
@@ -115,7 +121,8 @@ export function friendlyStageError(stage: SiSyncStage, raw: unknown, locale: str
   const reason = { network: { zh: '网络不稳定', en: 'unstable network', vi: 'mạng không ổn định' }, busy: { zh: '后台繁忙', en: 'TikTok busy', vi: 'TikTok bận' }, server: { zh: '后台出错', en: 'TikTok error', vi: 'lỗi TikTok' }, verify: { zh: '要先拖滑块验证', en: 'slider check needed', vi: 'cần kéo thanh trượt xác minh' } }[kind as 'network']?.[l]
     ?? { zh: '后台暂时没返回', en: 'TikTok did not answer', vi: 'TikTok chưa trả lời' }[l]
   if (short) return fill(TEXT[l].partialShort, { stage: STAGE[l][stage] })
-  return fill(TEXT[l].partial, { stage: STAGE[l][stage], reason, impact: IMPACT[l][stage] || '' })
+  const until = stage === 'finance' ? String((raw as Error)?.message ?? raw ?? '').match(/until=(\d{4}-\d{2}-\d{2})/)?.[1] : undefined
+  return fill(TEXT[l].partial, { stage: STAGE[l][stage], reason, impact: until ? fill(PROFIT_UNTIL[l], { date: until }) : IMPACT[l][stage] || '' })
 }
 
 /** "Updated 5 minutes ago", or a warning once data is older than `staleHours`. */

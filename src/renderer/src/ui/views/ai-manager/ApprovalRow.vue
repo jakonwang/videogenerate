@@ -2,9 +2,11 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { AlertTriangle, ArrowRight, Bell, Check, Film, KeyRound, Layers, Loader2, MessageSquareReply, PackageCheck, RotateCcw, Send, ShoppingBag, TrendingDown, TrendingUp, Upload, UserRoundPlus, Video, WandSparkles } from 'lucide-vue-next'
+import { AlertTriangle, ArrowRight, Check, Loader2, RotateCcw, WandSparkles } from 'lucide-vue-next'
 import type { AiManagerApproveOptions, AiManagerProposal } from '../../../../../shared/aiManager'
-import { imgSrc, proposalRoute, readableIds } from './useAiManager'
+import { AI_MANAGER_TOOL_ICONS } from './toolIcons'
+import WaitNote from './WaitNote.vue'
+import { imgSrc, problemText, proposalRoute, readableIds } from './useAiManager'
 
 /** 待批准页的一行：图 | 做什么 + 为什么 | 依据 | 按钮。列宽固定，所有行对齐 */
 const props = defineProps<{ item: AiManagerProposal; busy: string }>()
@@ -13,7 +15,7 @@ const { t } = useI18n()
 const router = useRouter()
 
 const isReminder = computed(() => props.item.tool === 'reminder')
-const icon = computed(() => ({ variants: Film, publish_drafts: Send, ads_stop_loss: TrendingDown, ads_scale_up: TrendingUp, launch_product: ShoppingBag, publish_submit: Upload, clone_video: Film, reminder: Bell, creator_samples: PackageCheck, creator_invite: UserRoundPlus, creator_groups: Layers, creator_nudge: Video, creator_reply: MessageSquareReply, creator_spark: KeyRound }[props.item.tool]))
+const icon = computed(() => AI_MANAGER_TOOL_ICONS[props.item.tool])
 /** 分类只是说明，用灰色；要你补东西的提醒用黄色，失败用红色（只有要动手的才用强烈颜色） */
 const TAG: Record<string, string> = { ads: 'aim-tag--gray', content: 'aim-tag--gray', publish: 'aim-tag--gray', launch: 'aim-tag--gray', creators: 'aim-tag--gray' }
 const isCreator = computed(() => props.item.area === 'creators')
@@ -45,7 +47,9 @@ const initial = (handle: string) => (handle || '?').replace(/^@/, '').slice(0, 1
 const fullTitle = computed(() => readableIds(props.item.title, t))
 const title = computed(() => fullTitle.value.replace(/^照\s*「[^」]*」\s*/, '') || fullTitle.value)
 const reason = computed(() => readableIds(props.item.reason, t))
-const urgentWait = computed(() => props.item.waitReason.startsWith('over') || props.item.waitReason === 'paused_after_errors')
+const urgentWait = computed(() => props.item.waitReason.startsWith('over') || ['paused_after_errors', 'braked', 'ads_data_gap'].includes(props.item.waitReason))
+/** 停下来的具体原因，直接写在卡片上 */
+const waitNote = computed(() => (urgentWait.value && props.item.status === 'pending' ? readableIds(props.item.waitNote, t) : ''))
 const locked = computed(() => Boolean(props.busy))
 const isRunning = computed(() => props.item.status === 'running' || props.busy === props.item.id)
 const imageFailed = ref(false)
@@ -62,8 +66,10 @@ const metrics = computed(() => (props.item.evidence?.metrics || []).slice(0, 2))
 
     <div class="aim-row__what">
       <b :title="fullTitle"><span class="aim-tag" :class="tagClass">{{ tagText }}</span><span class="aim-row__title">{{ title }}</span><span v-if="urgentWait" class="vg-pill vg-pill--amber">{{ t(`aiManager.wait.${item.waitReason}`) }}</span></b>
+      <WaitNote v-if="waitNote" :text="waitNote" />
       <p :title="reason">{{ reason }}</p>
-      <p v-if="item.status === 'failed'" class="aim-row__error"><AlertTriangle :size="12" /> {{ item.error }}</p>
+      <p v-if="item.claude" class="aim-row__claude" :title="item.claude.why" data-testid="ai-manager-claude-note"><span class="vg-pill" :class="item.claude.verdict === 'hold' ? 'vg-pill--amber' : 'vg-pill--violet'">{{ t(`aiManager.claude.${item.claude.verdict}`) }}</span> {{ item.claude.why }}</p>
+      <p v-if="item.status === 'failed'" class="aim-row__error"><AlertTriangle :size="12" /> {{ problemText(item.error, t) }}</p>
     </div>
 
     <div class="aim-row__ev vg-num">
@@ -114,12 +120,14 @@ const metrics = computed(() => (props.item.evidence?.metrics || []).slice(0, 2))
   <!-- 回消息：达人说的 + 店长写的回复（可以改） -->
   <div v-for="chat in chats" :key="chat.id" class="aim-row__chat" :class="{ 'is-off': excluded.has(chat.id) }" data-testid="ai-manager-chat">
     <div>
-      <small><span class="aim-row__av is-sm"><img v-if="avOk(chat.avatar)" :src="imgSrc(chat.avatar!)" alt="" loading="lazy" referrerpolicy="no-referrer" @error="avFail(chat.avatar)" /><template v-else>{{ initial(chat.handle) }}</template></span>@{{ chat.handle }} · {{ ago(chat.at) }}</small>
+      <small><span class="aim-row__av is-sm"><img v-if="avOk(chat.avatar)" :src="imgSrc(chat.avatar!)" alt="" loading="lazy" referrerpolicy="no-referrer" @error="avFail(chat.avatar)" /><template v-else>{{ initial(chat.handle) }}</template></span>@{{ chat.handle }}<template v-if="item.tool === 'creator_reply'"> · {{ ago(chat.at) }}</template></small>
+      <span v-if="chat.agreed" class="km-tag success aim-row__agreed" data-testid="ai-manager-agreed">{{ t('aiManager.creators.agreed') }}</span>
       <span>{{ chat.them }}</span>
       <small v-if="chat.themZh">{{ t('aiManager.creators.zh') }}{{ chat.themZh }}</small>
+      <small v-if="chat.asking" data-testid="ai-manager-asking">{{ t('aiManager.creators.asking') }}{{ chat.asking }}</small>
     </div>
     <div class="is-me">
-      <small><WandSparkles :size="12" />{{ t('aiManager.creators.managerReply') }}<button v-if="item.status === 'pending'" type="button" class="aim-row__list" @click="toggle(chat.id)">{{ excluded.has(chat.id) ? t('aiManager.creators.addBack') : t('aiManager.creators.dontSend') }}</button></small>
+      <small><WandSparkles :size="12" />{{ t(item.tool === 'creator_reply' ? 'aiManager.creators.managerReply' : 'aiManager.creators.managerMessage') }}<button v-if="item.status === 'pending'" type="button" class="aim-row__list" @click="toggle(chat.id)">{{ excluded.has(chat.id) ? t('aiManager.creators.addBack') : t('aiManager.creators.dontSend') }}</button></small>
       <textarea v-if="item.status === 'pending' && !excluded.has(chat.id)" class="vg-input" rows="2" :value="textOf(chat.id, chat.reply)" @input="texts = { ...texts, [chat.id]: ($event.target as HTMLTextAreaElement).value }"></textarea>
       <span v-else>{{ chat.reply }}</span>
       <small v-if="chat.replyZh && textOf(chat.id, chat.reply) === chat.reply">{{ t('aiManager.creators.zh') }}{{ chat.replyZh }}</small>
@@ -128,6 +136,7 @@ const metrics = computed(() => (props.item.evidence?.metrics || []).slice(0, 2))
 </template>
 
 <style scoped>
+.aim-row__agreed { align-self: flex-start; }
 .aim-row__list { padding: 0; border: 0; background: none; font-size: 12px; color: var(--km-brand-text); cursor: pointer; }
 .aim-row__people { margin: -4px 18px 12px 86px; overflow: hidden; border: 1px solid var(--theme-divider); border-radius: 8px; }
 .aim-row__people > div { display: grid; grid-template-columns: 28px minmax(0, 1fr) minmax(0, 180px) auto; align-items: center; gap: 12px; padding: 7px 12px; border-bottom: 1px solid var(--theme-divider); font-size: 13px; color: var(--theme-text-muted); }
@@ -159,6 +168,7 @@ const metrics = computed(() => (props.item.evidence?.metrics || []).slice(0, 2))
 .aim-row__what .aim-tag { flex: none; }
 .aim-row__what .vg-pill { flex: none; }
 .aim-row__what p { margin: 3px 0 0; overflow: hidden; font-size: 13px; color: var(--theme-text-muted); white-space: nowrap; text-overflow: ellipsis; }
+.aim-row__what .aim-row__claude { display: block; white-space: normal; }
 .aim-row__what .aim-row__error { display: flex; align-items: center; gap: 4px; color: var(--vg-red); }
 .aim-row__ev { display: flex; flex-direction: column; gap: 3px; min-width: 0; font-size: 13px; color: var(--theme-text-muted); }
 .aim-row__ev span { display: flex; justify-content: space-between; gap: 10px; white-space: nowrap; }

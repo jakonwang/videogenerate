@@ -84,7 +84,7 @@
     "orders": "Đơn",
     "sessions": "Phiên",
     "code": "Mã",
-    "ctr": "CTR",
+    "ctr": "Tỷ lệ nhấp",
     "cvr": "Tỷ lệ mua",
     "product": "Sản phẩm",
     "why": "Lý do",
@@ -114,12 +114,12 @@
       "sales": "Đã bán",
       "soldRooms": "Phiên có đơn",
       "exposures": "Hiển thị",
-      "ctr": "CTR",
+      "ctr": "Tỷ lệ nhấp",
       "carts": "Thêm giỏ",
       "cartRate": "Tỷ lệ giỏ",
       "cartToOrder": "Giỏ thành đơn",
       "cvr": "Tỷ lệ đơn",
-      "gpm": "GPM"
+      "gpm": "Doanh thu/1.000 lượt hiển thị"
     },
     "colHint": {
       "gmv": "Doanh số livestream",
@@ -381,7 +381,7 @@
       "cartRate": "Tỷ lệ thêm giỏ",
       "buyers": "Người mua",
       "clickToPay": "Tỷ lệ nhấp → mua",
-      "gmv": "GMV"
+      "gmv": "Doanh số"
     },
     "funnelTitle": "Phễu chuyển đổi",
     "stepRate": {
@@ -402,7 +402,7 @@
       "cartRate": "Thêm giỏ",
       "clickToPay": "Nhấp→mua",
       "buyers": "Người mua",
-      "gmv": "GMV",
+      "gmv": "Doanh số",
       "trend": "Xu hướng xem",
       "stock": "Tồn kho",
       "date": "Ngày"
@@ -551,7 +551,7 @@
       "total": "Tất cả mẫu",
       "tier": {
         "all": "Tất cả",
-        "hot": "Hot",
+        "hot": "Bán chạy",
         "moving": "Có đơn",
         "potential": "Tiềm năng",
         "slow": "Chậm bán"
@@ -579,6 +579,44 @@
       },
       "detail": "Chi tiết",
       "ok": "Ổn"
+    }
+  },
+  "afterSales": {
+    "title": "Hủy đơn và trả hàng",
+    "open": "Xem đơn trả hàng",
+    "cancel": "Tỷ lệ hủy đơn",
+    "cancelNote": "Nền tảng không cho biết lý do hủy; có thể gồm cả đơn hủy khi chưa thanh toán, không tách ra được",
+    "return": "Tỷ lệ không thu được tiền (trả hàng, hoàn tiền, từ chối nhận)",
+    "orders": "{value} đơn, đặt từ {from}–{to}",
+    "rise": "15 ngày sau cao hơn 15 ngày trước {value} điểm",
+    "channelTitle": "Kênh",
+    "channel": {
+      "live": "Livestream nhà sáng tạo",
+      "video": "Video nhà sáng tạo",
+      "showcase": "Tủ đồ nhà sáng tạo",
+      "ownLive": "Live của shop (đặt lúc đang live)",
+      "own": "Tài khoản của shop, thẻ sản phẩm"
+    },
+    "none": "Không có mẫu nào cao hơn hẳn mức trung bình của shop.",
+    "issues": "Mẫu cần xử lý",
+    "rate": "Tỷ lệ",
+    "average": "Trung bình shop",
+    "check": "Kiểm tra trước",
+    "kind": {
+      "cancel": "Hủy nhiều",
+      "return": "Trả nhiều"
+    },
+    "advice": {
+      "price": "Từ {highPrice} trở lên đã hủy {high} đơn, từ {lowPrice} trở xuống chỉ hủy {low} đơn: để giá flash sale có hiệu lực rồi mới ghim link",
+      "ownLive": "{part} đơn hủy được đặt lúc shop đang live: xem giá nói trên live có khớp giá trên link không, chờ giá flash sale có hiệu lực rồi mới ghim link",
+      "ownLiveTalk": "Tập trung ở live của shop ({rate}): xem kích thước và màu nói trên live có khớp sản phẩm không",
+      "spec": "Tập trung ở phân loại \"{spec}\" ({rate}): kiểm tra ảnh, màu và tồn kho của phân loại này",
+      "shop": "\"{shop}\" bán cùng mẫu chỉ {rate}: so sánh ảnh, tiêu đề, giá và tốc độ giao",
+      "live": "Tập trung ở livestream ({rate}): xem kích thước, màu và giá nói trên live có khớp sản phẩm không",
+      "video": "Tập trung ở video ({rate}): xem mẫu và kích thước trong video có khớp sản phẩm không",
+      "quality": "Phần lớn trả sau khi nhận: so màu và kích thước ảnh với hàng thật, ghi rõ kích thước mm, rồi kiểm tra đóng gói và chất lượng",
+      "unclear": "Chưa rõ là từ chối nhận hay trả sau khi nhận: xem lý do trả hàng của mẫu này ở Seller Center",
+      "stock": "Kiểm tra tồn kho và tốc độ giao trước, rồi đến giá và khuyến mãi"
     }
   }
 }

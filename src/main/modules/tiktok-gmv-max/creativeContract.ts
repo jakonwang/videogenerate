@@ -113,7 +113,8 @@ export function buildGmvMaxCreativeVerificationRequest(input: {
   endDate: string
   page?: number
 }) {
-  const base = buildGmvMaxCreativeReportRequest({
+  // 报表接口不认 item_ids 这个筛选（会回 40002），按计划 + 商品取回来再自己挑
+  return buildGmvMaxCreativeReportRequest({
     advertiserId: input.advertiserId,
     storeId: input.storeId,
     campaignIds: [input.campaign.id],
@@ -123,13 +124,6 @@ export function buildGmvMaxCreativeVerificationRequest(input: {
     endDate: input.endDate,
     page: input.page || 1,
   })
-  return {
-    ...base,
-    filtering: {
-      ...base.filtering,
-      item_ids: [...new Set(input.targets.map((item) => item.itemId))],
-    },
-  }
 }
 
 export type GmvMaxCreativeVerification = {
@@ -152,9 +146,11 @@ export function verifyGmvMaxCreativeDelivery(input: {
   let pending = false
   let diverged = false
   for (const target of input.targets) {
-    const matching = metrics.filter((metric) => metric.campaignId === input.campaign.id
+    const reported = metrics.filter((metric) => metric.campaignId === input.campaign.id
       && valueText(metric.itemId) === target.itemId
       && (!target.spuIds.length || target.spuIds.includes(valueText(metric.itemGroupId))))
+    // 昨天的状态是改之前的，只看每个商品最新一天的
+    const matching = reported.filter((metric) => !reported.some((other) => valueText(other.itemGroupId) === valueText(metric.itemGroupId) && other.statDate > metric.statDate))
     const key = `${target.operation}:${target.itemId}`
     const targetStatuses = [...new Set(matching.map((metric) => valueText(metric.status).toUpperCase()).filter(Boolean))]
     statuses[key] = targetStatuses

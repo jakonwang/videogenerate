@@ -440,6 +440,7 @@
     "syncedPartly": "ซิงค์ \"{name}\" แล้ว แต่ส่วนเหล่านี้ล้มเหลว: {stages} ลองใหม่ภายหลังได้",
     "profileSaved": "บันทึกแล้ว",
     "discovered": "ค้นหาเสร็จสิ้น: พบครีเอเตอร์ {fetched} คน ใหม่ {added} อัปเดต {updated}",
+    "discoveredPartly": "อ่านไม่ครบ บันทึกส่วนที่อ่านแล้วไว้: ครีเอเตอร์ {fetched} คน ใหม่ {added} อัปเดต {updated}",
     "poolRemoved": "นำครีเอเตอร์ {count} คนออกจากพูลแล้ว",
     "handlesCopied": "คัดลอกแฮนเดิลครีเอเตอร์ {count} รายการแล้ว วางในการเชิญแบบกลุ่มที่หลังร้านได้",
     "contactsFetched": "อ่านแล้ว {checked}: Zalo {withZalo} โทรศัพท์ {withPhone} อีเมล {withEmail} ติดต่อในหลังร้าน {onBackend} ล้มเหลว {failed}",
@@ -993,6 +994,7 @@
       "OUTREACH_MESSAGE_PHONE": "Phone numbers are not allowed; the platform rejects them.",
       "OUTREACH_MESSAGE_EMAIL": "Emails are not allowed; the platform rejects them.",
       "OUTREACH_REWRITE_FAILED": "The AI rewrite didn't work. Try again or edit it yourself.",
+      "OUTREACH_INVITE_UNSURE": "คำเชิญอาจส่งไปแล้ว แต่ยังยืนยันไม่ได้ โปรดดูคำเชิญแบบเจาะจงบนแพลตฟอร์มก่อน อย่าเพิ่งส่งซ้ำ",
       "OUTREACH_GROUP_NONE": "No ongoing invitation groups to work on. Sync with the platform first.",
       "OUTREACH_GROUP_NOTHING": "Nothing to change.",
       "OUTREACH_GROUP_OP_INVALID": "Unknown action.",
@@ -1008,6 +1010,10 @@
       "API_NO_GROUP": "The group no longer exists on the platform; it may have ended.",
       "API_NOT_APPLIED": "The platform reported no error, but a re-read shows the change was not applied. Try again later.",
       "API_NOT_CREATED": "The platform reported success but the new group cannot be found; it may have been blocked (for example the same product was already offered to these creators).",
+      "OUTREACH_VERIFY": "แพลตฟอร์มให้เลื่อนแถบยืนยัน จึงหยุดไว้ เปิดหน้าร้านในศูนย์ครีเอเตอร์ เลื่อนให้เสร็จแล้วลองใหม่",
+      "OUTREACH_PAGE_TIMEOUT": "เปิดหน้าแพลตฟอร์มไม่ได้ จึงยังไม่ได้ทำ ลองใหม่ภายหลัง",
+      "OUTREACH_PAGE_CLOSED": "เปิดหน้าแพลตฟอร์มไม่ได้ จึงยังไม่ได้ทำ ลองใหม่ภายหลัง",
+      "OUTREACH_BAD_JSON": "เปิดหน้าแพลตฟอร์มไม่ได้ จึงยังไม่ได้ทำ ลองใหม่ภายหลัง",
       "OUTREACH_SAMPLE_NOTHING": "The selected requests were already handled or are no longer pending"
     },
     "created": "Started: {count} creators queued",
@@ -1017,6 +1023,7 @@
       "hours": "about {h} h {m} min"
     },
     "dmError": {
+      "UNSURE": "อาจส่งไปแล้ว โปรดดูในแชต จะไม่ส่งซ้ำ",
       "NO_CHAT_BUTTON": "No chat button on the creator page",
       "NO_EDITOR": "The chat box didn't open",
       "NO_SEND_BUTTON": "No Send button found",
@@ -1611,6 +1618,7 @@
     },
     "errors": {
       "INBOX_NO_CONVERSATION": "Conversation not found on the chat page. Refresh and try again",
+      "INBOX_COVERED": "ป๊อปอัปของแพลตฟอร์มบังหน้าแชตอยู่ เปิดหลังบ้าน ปิดป๊อปอัป แล้วลองใหม่",
       "INBOX_WRONG_CHAT": "The chat page opened a different creator, so nothing was sent. Please try again",
       "INBOX_NO_EDITOR": "No message box on the chat page. This chat may not accept replies",
       "INBOX_LIMIT": "The platform is not allowing messages to this creator right now",
@@ -1618,6 +1626,14 @@
       "INBOX_FAILED": "Could not read the chat page. Try again later",
       "INBOX_SUGGEST_FAILED": "AI did not return a suggestion. Try again",
       "INBOX_TRANSLATE_FAILED": "Translation failed. Try again",
+      "INBOX_NOT_CHECKED": "อ่านแชตไม่ได้ จึงยังไม่ส่ง",
+      "INBOX_NEW_MESSAGE": "อีกฝ่ายส่งข้อความใหม่มา ต้องอ่านอีกครั้งก่อนตอบ",
+      "INBOX_ALREADY_REPLIED": "ตอบไปแล้ว",
+      "INBOX_SEND_UNSURE": "กดส่งแล้วแต่ไม่เห็นข้อความขึ้น อาจส่งไปแล้ว ดูในแชตก่อน อย่าเพิ่งส่งซ้ำ",
+      "INBOX_NEEDS_OWNER": "ในแชตมีเรื่องที่คุณต้องตัดสินใจ จึงให้คุณตอบเอง",
+      "INBOX_NO_SEND_BUTTON": "ข้อความยังไม่ถูกส่ง กรุณาตอบในกล่องข้อความ",
+      "INBOX_TYPE_FAILED": "ข้อความยังไม่ถูกส่ง กรุณาตอบในกล่องข้อความ",
+      "INBOX_NOT_SENT": "ข้อความยังไม่ถูกส่ง กรุณาตอบในกล่องข้อความ",
       "INBOX_BAD_CATEGORY": "Unknown type"
     }
   },
@@ -1703,6 +1719,20 @@
     "repeatRemoved": "Removed {count} from the repeat list",
     "listAdded": "Added {count} to the list",
     "openBook": "Creator ledger",
+    "repeatOut": {
+      "tag": "ไม่ผ่านเงื่อนไขแล้ว",
+      "unsureTag": "คำนวณไม่ได้",
+      "noVideo": "ตัวอย่าง {n} ชิ้นเกินกำหนดและยังไม่ลงวิดีโอ",
+      "loss": "หักต้นทุนแล้วขาดทุน",
+      "roi": "กำไรสุทธิเพียง {n} เท่าของค่าตัวอย่าง ต้องได้ {need} เท่า",
+      "gmv": "ยอดขาย 30 วันล่าสุดยังไม่ถึงเกณฑ์",
+      "unsure": "กรอกต้นทุนไม่ครบ จึงคำนวณไม่ได้แน่ชัด",
+      "notice": "{n} คนไม่ผ่านเงื่อนไขแล้ว คุณเป็นคนตัดสินใจว่าจะนำออกหรือไม่",
+      "pick": "เลือกคนเหล่านี้",
+      "remove": "นำออกจากรายชื่อร่วมงานซ้ำ",
+      "title": "รายชื่อร่วมงานซ้ำ",
+      "total": "ทั้งหมด {total} คน"
+    },
     "filter": {
       "hint": "The list updates itself every day",
       "name": "List name",

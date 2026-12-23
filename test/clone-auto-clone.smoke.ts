@@ -96,6 +96,13 @@ async function main() {
     assert.equal(autoRunCalls.length, 2)
     assert.deepEqual(retried.shotReports.filter((item) => item.retried).map((item) => item.shotId), ['s2'])
 
+    // 有镜头可能已经扣过点：不整轮重跑
+    autoRunCalls.length = 0
+    behaviors = [(project: any) => { failVideo(project); project.shotVideoOutputs[1].error = 'fetch failed（这条视频可能已经扣过点了，不自动重做）' }, finish]
+    const unsure = await auto.runAutoClone({ referenceVideoPath: '/ref/hit6.mp4', productId: 'prodA', pollIntervalMs: 1000 })
+    assert.deepEqual([unsure.status, autoRunCalls.length], ['failed', 1])
+    assert.match(unsure.error!, /可能已经扣过点/)
+
     // 两轮都没成：记失败，错误说哪一步、为什么
     autoRunCalls.length = 0
     behaviors = [failVideo, failVideo]

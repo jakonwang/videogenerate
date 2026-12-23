@@ -13,6 +13,9 @@ import sellerInv from '../seller-inventory/vi-VN.json'
 import shops from '../shops/vi-VN.json'
 import lpTask from '../live-photo-task/vi-VN.json'
 import aiManager from '../ai-manager/vi-VN.json'
+import aiGrowth from '../ai-growth/vi-VN.json'
+import liveBoard from '../live-board/vi-VN.json'
 import listing from '../listing/vi-VN.json'
+import publishErr from '../publish-errors/vi-VN.json'
 
-export default { ...base, listing, aiManager, gmvMaxHelp, creatorHub, cloud, cloneUi, autoUi, ai, gmvV2, gmvProfit, bsx, sellerInv, shops, lpTask }
+export default { ...base, publishErr, listing, aiManager, aiGrowth, gmvMaxHelp, creatorHub, cloud, cloneUi, autoUi, ai, gmvV2, gmvProfit, bsx, sellerInv, shops, lpTask, liveBoard }

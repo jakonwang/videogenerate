@@ -9,6 +9,8 @@ import type { ListingDraftPatch } from '../main/modules/listing-drafts/service'
 import type { LaunchCreateInput, LaunchDetailCopy, LaunchJob, LaunchJobStatus, LaunchMarket, LaunchStage, LaunchVideoEngine } from '../shared/productLaunch'
 import type { LaunchPublishPlan, LaunchPublishSettingsView } from '../shared/productLaunchPublish'
 import type { OwnAiClaudePatch, OwnAiStatus } from '../shared/ownAi'
+import type { ChatApprovalApi } from '../shared/chatApproval'
+import type { ViralClipOutcome, ViralShootJob } from '../shared/viralShoot'
 import type { SceneSwapBatch, SceneSwapCreateInput, SceneSwapInfo, SceneSwapScene, SwapModel } from '../shared/sceneSwap'
 import type { MatrixAccountSettings } from '../shared/publishMatrix'
 import type { PublishProfitReport } from '../shared/publishProfit'
@@ -1100,6 +1102,15 @@ const api = {
     export: (ids: string[]) => ipcRenderer.invoke('brandTemplates:export', ids) as Promise<{ count: number }>,
     remove: (ids: string[]) => ipcRenderer.invoke('brandTemplates:remove', ids) as Promise<{ ok: true }>,
   },
+  /** 手机审核（飞书机器人）：只在电脑上有，网页版没有这一组 */
+  chatApproval: {
+    status: () => ipcRenderer.invoke('chatApproval:status'),
+    saveSettings: (patch) => ipcRenderer.invoke('chatApproval:saveSettings', patch),
+    connect: (input) => ipcRenderer.invoke('chatApproval:connect', input),
+    startPairing: () => ipcRenderer.invoke('chatApproval:startPairing'),
+    sendTest: () => ipcRenderer.invoke('chatApproval:sendTest'),
+    disconnect: () => ipcRenderer.invoke('chatApproval:disconnect'),
+  } as ChatApprovalApi,
   /** 用自己的 AI 账号优先生成：只有内部版注册了这些接口，客户版调用会报错（界面据此隐藏） */
   ownAi: {
     status: (refresh?: boolean) => ipcRenderer.invoke('ownAi:status', refresh) as Promise<OwnAiStatus>,
@@ -1108,6 +1119,18 @@ const api = {
     setClaude: (patch: OwnAiClaudePatch) => ipcRenderer.invoke('ownAi:setClaude', patch) as Promise<OwnAiStatus>,
   },
   /** AI 修图 · 批量换景 */
+  viralShoot: {
+    list: () => ipcRenderer.invoke('viralShoot:list') as Promise<ViralShootJob[]>,
+    create: (input: { referencePath: string; productId: string; musicPath?: string }) => ipcRenderer.invoke('viralShoot:create', input) as Promise<ViralShootJob>,
+    start: (id: string, input?: { captions?: string[] }) => ipcRenderer.invoke('viralShoot:start', id, input) as Promise<ViralShootJob>,
+    retry: (id: string) => ipcRenderer.invoke('viralShoot:retry', id) as Promise<ViralShootJob>,
+    reanalyze: (id: string) => ipcRenderer.invoke('viralShoot:reanalyze', id) as Promise<ViralShootJob>,
+    keep: (id: string) => ipcRenderer.invoke('viralShoot:keep', id) as Promise<void>,
+    outcomes: () => ipcRenderer.invoke('viralShoot:outcomes') as Promise<Record<string, ViralClipOutcome>>,
+    costs: () => ipcRenderer.invoke('viralShoot:costs') as Promise<Record<string, { yuan: number; unpriced: number; est: boolean }> | null>,
+    stop: (id: string) => ipcRenderer.invoke('viralShoot:stop', id) as Promise<ViralShootJob>,
+    remove: (id: string) => ipcRenderer.invoke('viralShoot:remove', id) as Promise<void>,
+  },
   sceneSwap: {
     pick: (kind: 'files' | 'folder') => ipcRenderer.invoke('sceneSwap:pick', kind) as Promise<Array<{ path: string; name: string }>>,
     expandPaths: (paths: string[]) => ipcRenderer.invoke('sceneSwap:expandPaths', paths) as Promise<Array<{ path: string; name: string }>>,
@@ -1163,6 +1186,7 @@ const api = {
     getDashboard: (payload?: { days?: number; shopKey?: string }) => ipcRenderer.invoke('plugin:sellerInventory:getDashboard', payload) as Promise<SiDashboard>,
     getShopsOverview: () => ipcRenderer.invoke('plugin:sellerInventory:getShopsOverview') as Promise<ShopsOverview>,
     getShopReport: (payload: { shopKey: string; days?: number }) => ipcRenderer.invoke('plugin:sellerInventory:getShopReport', payload) as Promise<ShopReport>,
+    getAfterSales: (payload: { shopKey: string }) => ipcRenderer.invoke('plugin:sellerInventory:getAfterSales', payload) as Promise<import('../shared/afterSales').AfterSalesView | null>,
     getProductCards: (payload?: { days?: number; shopKey?: string }) => ipcRenderer.invoke('plugin:sellerInventory:getProductCards', payload) as Promise<PcOverview>,
     generateReport: () => ipcRenderer.invoke('plugin:sellerInventory:generateReport') as Promise<MorningReport>,
     listReports: () => ipcRenderer.invoke('plugin:sellerInventory:listReports') as Promise<MorningReport[]>,
@@ -1281,7 +1305,7 @@ const api = {
     samplesNudge: (input: { shopId: string; applyIds: string[]; message?: string }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:samplesNudge', input) as Promise<OutreachTaskRow[]>,
     samplesEffect: (shopId?: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:samplesEffect', shopId) as Promise<import('../shared/creatorSamples').SampleEffectPage>,
     inboxList: (query: import('../shared/creatorInbox').InboxQuery) => ipcRenderer.invoke('plugin:tiktokCreatorHub:inboxList', query) as Promise<import('../shared/creatorInbox').InboxPage>,
-    inboxRefresh: (shopId: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:inboxRefresh', shopId) as Promise<import('../shared/creatorInbox').InboxPage>,
+    inboxRefresh: (shopId: string, quiet?: boolean) => ipcRenderer.invoke('plugin:tiktokCreatorHub:inboxRefresh', shopId, quiet) as Promise<import('../shared/creatorInbox').InboxPage>,
     inboxThread: (payload: { shopId: string; conversationId: string; local?: boolean }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:inboxThread', payload) as Promise<import('../shared/creatorInbox').InboxThread>,
     inboxSuggest: (payload: { shopId: string; conversationId: string }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:inboxSuggest', payload) as Promise<import('../shared/creatorInbox').InboxSuggestion>,
     inboxTranslate: (payload: { shopId: string; conversationId: string; text: string }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:inboxTranslate', payload) as Promise<{ lang: string; text: string }>,
@@ -1314,6 +1338,7 @@ const api = {
     },
   },
   tiktokGmvMax: {
+    getLiveBoard: (payload?: { days?: number }) => ipcRenderer.invoke('plugin:tiktokGmvMax:getLiveBoard', payload) as Promise<import('../shared/liveBoard').LiveBoard | null>,
     getV2Workspace: (payload?: { storeId?: string }) => ipcRenderer.invoke('plugin:tiktokGmvMax:getV2Workspace', payload),
     saveV2Settings: (payload: { storeId?: string; marginPercent?: number | null; thresholds?: Record<string, number> }) => ipcRenderer.invoke('plugin:tiktokGmvMax:saveV2Settings', payload),
     recordV2Change: (payload: { campaignId: string; kind: 'roi' | 'budget' | 'products' | 'status' | 'other'; from?: number; to?: number; note?: string }) => ipcRenderer.invoke('plugin:tiktokGmvMax:recordV2Change', payload),
@@ -1325,6 +1350,7 @@ const api = {
     getProductPage: (payload?: { page?: number; pageSize?: number; startDate?: string; endDate?: string; storeId?: string; campaignId?: string; state?: string; allocationState?: string; search?: string; minSpend?: number; minOrders?: number; minRoi?: number; minScore?: number; sortBy?: string; sortDirection?: 'asc' | 'desc' }) => ipcRenderer.invoke('plugin:tiktokGmvMax:getProductPage', payload),
     getProductCostPage: (payload?: { page?: number; pageSize?: number; storeId?: string; campaignId?: string; scope?: string; completeness?: string; search?: string; sortBy?: string; sortDirection?: 'asc' | 'desc'; startDate?: string; endDate?: string }) => ipcRenderer.invoke('plugin:tiktokGmvMax:getProductCostPage', payload),
     getProductCost: (payload: { storeId: string; campaignId: string; productId: string }) => ipcRenderer.invoke('plugin:tiktokGmvMax:getProductCost', payload),
+    getProductSpecs: (payload: { productId: string }) => ipcRenderer.invoke('plugin:tiktokGmvMax:getProductSpecs', payload) as Promise<Array<{ skuId: string; name: string; sellerSku: string }>>,
     exportProductCosts: (payload?: { storeId?: string; campaignId?: string; search?: string }) => ipcRenderer.invoke('plugin:tiktokGmvMax:exportProductCosts', payload),
     importProductCosts: (payload: { csv: string; storeId?: string; campaignId?: string }) => ipcRenderer.invoke('plugin:tiktokGmvMax:importProductCosts', payload),
     getListEntryPage: (payload?: { page?: number; pageSize?: number; storeId?: string; campaignId?: string; mode?: string; entityType?: string; search?: string }) => ipcRenderer.invoke('plugin:tiktokGmvMax:getListEntryPage', payload),
@@ -1509,6 +1535,7 @@ const api = {
     connections: () => ipcRenderer.invoke('plugin:tiktokPublisher:connections'),
     products: (connection?: string) => ipcRenderer.invoke('plugin:tiktokPublisher:products', connection),
     productsPage: (connection?: string, options?: { pageSize?: number; pageToken?: string; query?: string; includeTotal?: boolean }) => ipcRenderer.invoke('plugin:tiktokPublisher:productsPage', connection, options),
+    trendingMusic: (connection: string) => ipcRenderer.invoke('plugin:tiktokPublisher:trendingMusic', connection),
     music: (query: string, connection?: string) => ipcRenderer.invoke('plugin:tiktokPublisher:music', query, connection),
     listTasks: () => ipcRenderer.invoke('plugin:tiktokPublisher:listTasks'),
     removeTask: (id: string) => ipcRenderer.invoke('plugin:tiktokPublisher:removeTask', id),
@@ -1528,6 +1555,8 @@ const api = {
     savePhotoShotStyle: (style: Partial<import('../shared/photoShots').PhotoShotStyle>) => ipcRenderer.invoke('plugin:tiktokPublisher:savePhotoShotStyle', style) as Promise<import('../shared/photoShots').PhotoShotStyle>,
     savePhotoPost: (payload: Record<string, unknown> & { photoPaths: string[] }) => ipcRenderer.invoke('plugin:tiktokPublisher:savePhotoPost', payload),
     precheck: (ids: string[]) => ipcRenderer.invoke('plugin:tiktokPublisher:precheck', ids),
+    submitCheck: (payload: import('../shared/publishCheck').PublishCheckInput) => ipcRenderer.invoke('plugin:tiktokPublisher:submitCheck', payload) as Promise<import('../shared/publishCheck').PublishCheck>,
+    submitRelease: (ids: string[]) => ipcRenderer.invoke('plugin:tiktokPublisher:submitRelease', ids) as Promise<boolean>,
     submit: (ids: string[]) => ipcRenderer.invoke('plugin:tiktokPublisher:submit', ids),
     refresh: () => ipcRenderer.invoke('plugin:tiktokPublisher:refresh'),
     matrixAccounts: () => ipcRenderer.invoke('plugin:tiktokPublisher:matrixAccounts') as Promise<MatrixAccountSettings[]>,
@@ -1549,7 +1578,7 @@ const api = {
   },
   livePhoto: {
     list: () => ipcRenderer.invoke('plugin:livePhoto:list'),
-    listSummaries: (payload?: { page?: number; pageSize?: number; filter?: 'all' | 'failed' | 'running' | 'paused' | 'success_not_exported' | 'success_exported' | 'success_not_subtitled' }) => ipcRenderer.invoke('plugin:livePhoto:listSummaries', payload),
+    listSummaries: (payload?: { page?: number; pageSize?: number; filter?: 'all' | 'needs_you' | 'failed' | 'running' | 'paused' | 'success_not_exported' | 'success_exported' | 'success_not_subtitled' }) => ipcRenderer.invoke('plugin:livePhoto:listSummaries', payload),
     get: (id: string) => ipcRenderer.invoke('plugin:livePhoto:get', id),
     getSettings: () => ipcRenderer.invoke('plugin:livePhoto:getSettings'),
     /** 图生视频可选模型（后台打开 + 平台有 Key）和默认模型 */
@@ -1778,13 +1807,25 @@ const api = {
     aiManagerApprove: (id: string, options?: import('../shared/aiManager').AiManagerApproveOptions) => ipcRenderer.invoke('contentHub:aiManagerApprove', id, options) as Promise<import('../shared/aiManager').AiManagerProposal>,
     aiManagerCreatorSample: (input: { shopId: string; applyId: string; action: 'approve' | 'reject' }) => ipcRenderer.invoke('contentHub:aiManagerCreatorSample', input) as Promise<boolean | { queued: true }>,
     aiManagerCreatorReply: (input: { shopId: string; conversationId: string; text: string; zh?: string }) => ipcRenderer.invoke('contentHub:aiManagerCreatorReply', input) as Promise<boolean | { queued: true }>,
-    aiManagerApproveAll: () => ipcRenderer.invoke('contentHub:aiManagerApproveAll') as Promise<{ ok: number; failed: number }>,
+    aiManagerApproveAll: (ids?: string[]) => ipcRenderer.invoke('contentHub:aiManagerApproveAll', ids) as Promise<{ ok: number; failed: number; repeated?: number }>,
     aiManagerSkip: (id: string) => ipcRenderer.invoke('contentHub:aiManagerSkip', id) as Promise<import('../shared/aiManager').AiManagerProposal>,
     aiManagerUndo: (actionId: string) => ipcRenderer.invoke('contentHub:aiManagerUndo', actionId) as Promise<import('../shared/aiManager').AiManagerAction>,
     aiManagerDismissTip: (tool: string) => ipcRenderer.invoke('contentHub:aiManagerDismissTip', tool) as Promise<boolean>,
     aiManagerAcknowledgeAlert: (id: string) => ipcRenderer.invoke('contentHub:aiManagerAcknowledgeAlert', id) as Promise<boolean>,
+    aiManagerReleasePost: (ref: string) => ipcRenderer.invoke('contentHub:aiManagerReleasePost', ref) as Promise<boolean>,
+    aiManagerCancelPost: (ref: string) => ipcRenderer.invoke('contentHub:aiManagerCancelPost', ref) as Promise<boolean>,
     aiManagerResumeTool: (tool: string) => ipcRenderer.invoke('contentHub:aiManagerResumeTool', tool) as Promise<boolean>,
     aiManagerReview: () => ipcRenderer.invoke('contentHub:aiManagerReview') as Promise<boolean>,
+    aiManagerGrowth: () => ipcRenderer.invoke('contentHub:aiManagerGrowth') as Promise<import('../shared/aiManagerGrowth').GrowthResult>,
+    aiManagerSupply: () => ipcRenderer.invoke('contentHub:aiManagerSupply') as Promise<import('../shared/aiManagerSupply').SupplyResult>,
+    aiManagerGrowthSave: (patch: import('../shared/aiManagerGrowth').GrowthPatch) => ipcRenderer.invoke('contentHub:aiManagerGrowthSave', patch) as Promise<import('../shared/aiManagerGrowth').GrowthResult>,
+    aiManagerSpend: () => ipcRenderer.invoke('contentHub:aiManagerSpend') as Promise<import('../shared/aiSpend').AiSpendSummary | null>,
+    aiManagerSpendLedger: () => ipcRenderer.invoke('contentHub:aiManagerSpendLedger') as Promise<import('../shared/spendLedger').SpendLedger | null>,
+    aiManagerSpendPrice: (input: { platform: string; model: string; unit?: string; yuan: number | null }) => ipcRenderer.invoke('contentHub:aiManagerSpendPrice', input) as Promise<void>,
+    aiManagerSpendRate: (input: { platform: string; rate: number }) => ipcRenderer.invoke('contentHub:aiManagerSpendRate', input) as Promise<void>,
+    aiManagerSpendFill: () => ipcRenderer.invoke('contentHub:aiManagerSpendFill') as Promise<number>,
+    aiManagerSpendCheck: () => ipcRenderer.invoke('contentHub:aiManagerSpendCheck') as Promise<boolean>,
+    aiManagerSpendExport: (lang?: string) => ipcRenderer.invoke('contentHub:aiManagerSpendExport', lang) as Promise<{ path: string } | null>,
     aiManagerAsk: (question: string) => ipcRenderer.invoke('contentHub:aiManagerAsk', question) as Promise<import('../shared/aiManager').AiManagerState>,
     aiManagerClearChat: () => ipcRenderer.invoke('contentHub:aiManagerClearChat') as Promise<boolean>,
     aiManagerSaveSettings: (settings: Partial<import('../shared/aiManager').AiManagerSettings>) => ipcRenderer.invoke('contentHub:aiManagerSaveSettings', settings) as Promise<import('../shared/aiManager').AiManagerSettings>,
@@ -1795,7 +1836,7 @@ const api = {
       ipcRenderer.invoke('contentHub:downloadCreativeVideo', creativeId) as Promise<{ creativeId: string; shareUrl: string; creatorHandle?: string; status: 'completed' | 'processing' | 'failed'; localVideoPath?: string; thumbnailPath?: string; title?: string; author?: string; error?: string }>,
     listReviews: (payload?: { decision?: string; line?: string; productId?: string }) => ipcRenderer.invoke('contentHub:listReviews', payload),
     reviewCounts: () => ipcRenderer.invoke('contentHub:reviewCounts'),
-    decideReview: (payload: { ref: string; decision: 'approved' | 'redo' | 'discarded'; reason?: string; note?: string }) => ipcRenderer.invoke('contentHub:decideReview', payload),
+    decideReview: (payload: { ref: string; decision: 'approved' | 'daily' | 'redo' | 'discarded'; reason?: string; note?: string }) => ipcRenderer.invoke('contentHub:decideReview', payload),
     reopenReview: (ref: string) => ipcRenderer.invoke('contentHub:reopenReview', ref),
     lineageFor: (ref: string) => ipcRenderer.invoke('contentHub:lineageFor', ref),
     getBrandMemory: () => ipcRenderer.invoke('contentHub:getBrandMemory'),
@@ -1814,7 +1855,7 @@ const api = {
     testFeishuPush: (payload?: { webhookUrl?: string; secret?: string }) => ipcRenderer.invoke('contentHub:testFeishuPush', payload),
     pushLatestBrief: (kind: 'daily' | 'weekly') => ipcRenderer.invoke('contentHub:pushLatestBrief', kind),
     importProductFromLink: (payload: { url: string; name?: string; type?: string }) => ipcRenderer.invoke('contentHub:importProductFromLink', payload),
-    onChanged: (callback: (payload: { kind: string; counts?: { pending: number; approved: number; redo: number; discarded: number } }) => void) => {
+    onChanged: (callback: (payload: { kind: string; counts?: { pending: number; approved: number; daily: number; redo: number; discarded: number } }) => void) => {
       const handler = (_event: unknown, payload: any) => callback(payload)
       ipcRenderer.on('contentHub:changed', handler)
       return () => {
@@ -1956,6 +1997,15 @@ const api = {
         ipcRenderer.off('cloud:statusChanged', listener)
       }
     },
+  },
+  /** 用户点的事排队等后台网页时：前面还有几件（0 = 不用等了），可以取消 */
+  pageQueue: {
+    onChange: (handler: (state: { key: string; ahead: number }) => void) => {
+      const listener = (_event: unknown, state: { key: string; ahead: number }) => handler(state)
+      ipcRenderer.on('hiddenPages:queue', listener)
+      return () => { ipcRenderer.off('hiddenPages:queue', listener) }
+    },
+    cancel: (key: string) => ipcRenderer.invoke('hiddenPages:cancel', key) as Promise<number>,
   },
 }
 

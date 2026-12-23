@@ -2,6 +2,7 @@
  * AI 店长六期（达人）：设置、按人数算的每天上限、手机排队后列表去掉、摘要瘦身、日报文字、店铺当地时间。
  * 运行：npx tsx test/ai-manager-creators.smoke.ts
  */
+import { replyNeedsOwner } from '../src/shared/creatorInbox'
 import assert from 'node:assert/strict'
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -71,10 +72,138 @@ async function main() {
   assert.match(text, /待审样品 3 份，2 份要你看/)
   assert.match(text, /5 人超期没发视频，今天可以催 3 人/)
 
+  // ---- 审样品：24 小时内到期的最先，其余出单多的在前
+  const row = (id: string, hours?: number) => ({ sample: { creatorId: id }, expireAt: hours == null ? undefined : at + hours * HOUR })
+  const book = new Map([['big', { orders: 90, gmv30: 1 }], ['mid', { orders: 9, gmv30: 1 }]])
+  assert.deepEqual(creators.sortSampleRows([row('none', 30), row('mid', 100), row('big', 150), row('late', 20), row('mid2', 25), row('soon', 2), row('gone', -5)], book, at).map((item) => item.sample.creatorId), ['soon', 'late', 'big', 'mid', 'mid2', 'none', 'gone'])
+  // 复投名单里不再够条件的排后面；算不准的不动；快到期的照样最先
+  const weak = new Map<string, any>([['a', { orders: 90, gmv30: 9, repeatOut: { kind: 'roi' } }], ['b', { orders: 50, gmv30: 1, repeatOut: { kind: 'unsure' } }], ['c', { orders: 5, gmv30: 1 }], ['d', { orders: 1, gmv30: 1, repeatOut: { kind: 'loss' } }]])
+  assert.deepEqual(creators.sortSampleRows([row('a', 100), row('b', 100), row('c', 100), row('d', 3)], weak, at).map((item) => item.sample.creatorId), ['d', 'b', 'c', 'a'])
+  // 两次收样不发视频：你自己的规则判通过、出过单、A 级，也建议拒绝
+  const ledgerRow = (extra: object) => ({ noVideo: 0, samplesShipped: 3, gmv: 0, level: 'A', ...extra }) as unknown as Parameters<typeof creators.sampleAdvice>[1]
+  const pass = { verdict: 'approve' as const, reasons: [] }
+  assert.equal(creators.sampleAdvice(pass, ledgerRow({ noVideo: 2, gmv: 9e6 })).advice, 'reject')
+  assert.equal(creators.sampleAdvice(pass, ledgerRow({ noVideo: 1 })).advice, 'approve')
+  assert.equal(creators.sampleAdvice(pass, ledgerRow({ level: 'C' })).advice, 'skip')
+
+  // ---- 照出单达人的样子找新人
+  const seller = (n: number, followers: number, orders = 50) => ({ creatorId: `c${n}`, handle: `H${n}`, followers, orders })
+  const sellers = [seller(1, 200), seller(2, 2000), seller(3, 3000), seller(4, 4000), seller(5, 6000), seller(6, 900_000), seller(7, 50, 19)]
+  const categories = new Map([['c1', ['Fashion Accessories', 'Shoes']], ['c2', ['Fashion Accessories']], ['c3', ['Fashion Accessories', 'Health']]])
+  const like = creators.lookalikeOf({ sellers, categories, ownHandles: new Set() })!
+  assert.deepEqual(like.query, { categoryIds: ['605248'], followersMin: 2000, followersMax: 6000, sort: 'units' })
+  assert.equal(like.from, 6)
+  assert.match(like.text, /粉丝 2\.0K～6\.0K、做过 Fashion Accessories 类目/)
+  assert.equal(creators.lookalikeOf({ sellers, categories: new Map(), ownHandles: new Set() })!.query.categoryIds, undefined, '不知道类目就不乱填')
+  assert.equal(creators.lookalikeOf({ sellers: sellers.slice(0, 4), categories, ownHandles: new Set() }), null, '不到 5 位不提')
+  assert.equal(creators.lookalikeOf({ sellers: sellers.slice(0, 5), categories, ownHandles: new Set(['h1']) }), null, '自己的号不算')
+
+  // ---- 执行用存下来的条件，不看现在的模板；没有条件也没模板就不做
+  const { creatorHubService } = await import('../src/main/modules/tiktok-creator-hub/service')
+  const { creatorOutreachService } = await import('../src/main/modules/creator-outreach/service')
+  const asked: Array<{ query: object; count: number }> = []
+  const created: any[] = []
+  const hub = creatorHubService as any
+  const outreach = creatorOutreachService as any
+  hub.marketPickProgress = () => (asked.length ? { status: 'done' } : null)
+  hub.marketPickStart = (input: any) => { asked.push(input) }
+  hub.marketPickResult = () => [{ creatorId: '9', handle: 'h9', nickname: 'N9' }]
+  outreach.products = async () => ({ rows: [{ productId: 'p1', title: 'P', sold: 1 }], last: [] })
+  outreach.create = (input: any) => { created.push(input); return { counts: { queued: input.creators.length } } }
+  const withTemplate = { ...defaults.creators, template: { name: 'mine', query: { followersMin: 1 } } }
+  const invite = await creators.executeCreator({ type: 'creator', op: 'invite', shopId: 's1', count: 3, query: like.query }, {}, withTemplate)
+  await invite.background!()
+  assert.deepEqual(asked[0]!.query, { ...like.query, shopId: 's1' })
+  assert.equal(created[0].kind, 'invite')
+  asked.length = 0
+  await (await creators.executeCreator({ type: 'creator', op: 'invite', shopId: 's1', count: 3 }, {}, withTemplate)).background!()
+  assert.deepEqual(asked[0]!.query, { followersMin: 1, shopId: 's1' }, '有模板的照旧')
+  await assert.rejects(creators.executeCreator({ type: 'creator', op: 'invite', shopId: 's1', count: 3 }, {}, defaults.creators), /还没选挑人用的筛选模板/)
+  // 找会卖项链的：搜索词、类目换成首饰，只带项链去邀约；没有在售的就不发
+  asked.length = 0
+  await assert.rejects((await creators.executeCreator({ type: 'creator', op: 'invite', shopId: 's1', count: 3, goods: 'necklace' }, {}, withTemplate)).background!(), /没有在售的项链/)
+  outreach.products = async () => ({ rows: [{ productId: 'p1', title: 'Bông tai', sold: 9 }, { productId: 'p2', title: 'Dây chuyền sao', sold: 1 }], last: [] })
+  await (await creators.executeCreator({ type: 'creator', op: 'invite', shopId: 's1', count: 3, goods: 'necklace' }, {}, withTemplate)).background!()
+  assert.deepEqual(asked.at(-1)!.query, { followersMin: 1, keyword: 'necklace', categoryIds: ['605248', '953224'], shopId: 's1' })
+  assert.deepEqual(created.at(-1).products.map((item: any) => item.productId), ['p2'])
+  assert.equal(creators.goodsQuery('bracelet', 'VN').keyword, 'vòng tay')
+  assert.deepEqual([shared.normalizeAiManagerSettings({ creators: { inviteGoods: 'necklace' } }).creators.inviteGoods, shared.normalizeAiManagerSettings({ creators: { inviteGoods: 'x' } }).creators.inviteGoods], ['necklace', undefined])
+  // 新款私信走同一条路，只是任务名不同
+  const people = [{ creatorId: '1', handle: 'a', nickname: 'A', text: 'x1' }, { creatorId: '2', handle: 'b', nickname: 'B', text: 'x2' }]
+  await creators.executeCreator({ type: 'creator', op: 'comeback', shopId: 's1', creators: people, task: '请达人拍新款' }, { exclude: ['1'], texts: { '2': 'sửa' } })
+  assert.match(created.at(-1).name, /请达人拍新款/)
+  assert.deepEqual(created.at(-1).texts, { '2': 'sửa' })
+  await creators.executeCreator({ type: 'creator', op: 'comeback', shopId: 's1', creators: people })
+  assert.match(created.at(-1).name, /请达人再拍/)
+  assert.equal(created.at(-1).window, undefined, '你点同意的马上发')
+  await creators.executeCreator({ type: 'creator', op: 'comeback', shopId: 's1', creators: people, auto: true })
+  assert.deepEqual(created.at(-1).window, { from: '09:00', to: '21:00' }, '店长自己发的只在白天')
+  const real = outreach.create
+  outreach.create = () => ({ id: 't', counts: { queued: 1, running: 1, done: 0, failed: 0, skipped: 0, stopped: 0 } })
+  assert.equal((await creators.executeCreator({ type: 'creator', op: 'comeback', shopId: 's1', creators: people })).size, 2, '第一条马上就开始发，也要算进人数')
+  outreach.create = real
+  let nudged: any
+  outreach.samplesNudge = (input: any) => { nudged = input; return [{ id: 't', counts: { queued: 1, running: 0, done: 0 } }] }
+  await creators.executeCreator({ type: 'creator', op: 'nudge', shopId: 's1', applyIds: ['a'], auto: true })
+  assert.deepEqual(nudged.window, { from: '09:00', to: '21:00' }, '自己催视频也只在白天')
+
+  // 从看店开始走一遍：没模板时按出单达人提邀约，设成自动也先给你看；有模板的不变
+  const { creatorHubRepo } = await import('../src/main/modules/tiktok-creator-hub/repo')
+  const now = Date.now()
+  creatorHubRepo.saveShop({ id: 's1', name: 'S', region: 'VN', shopId: '1', loginState: 'valid', lastSyncAt: now - HOUR, createdAt: now, updatedAt: now })
+  creatorHubRepo.replaceCreatorPerf('s1', sellers.map((item) => ({ id: `s1:${item.creatorId}`, shopId: 's1', creatorId: item.creatorId, creatorHandle: item.handle, creatorNickname: item.handle, followers: item.followers, metrics: { orders: item.orders }, window: { start: 0, end: now }, syncedAt: now })) as any)
+  const invites = async (creatorSettings: object) => (await creators.creatorCandidates({ settings: { ...defaults, permissions: { ...defaults.permissions, creator_invite: 'auto' }, creators: { ...defaults.creators, ...creatorSettings } }, now, recentKeys: new Set(), useAi: false })).filter((item) => item.tool === 'creator_invite')
+  const [auto] = await invites({})
+  assert.equal(auto!.forceApprove, true)
+  assert.match(auto!.reason, /近 30 天出单最多的 6 位达人.*粉丝 2\.0K～6\.0K/)
+  assert.deepEqual(auto!.payload, { type: 'creator', op: 'invite', shopId: 's1', count: 40, query: { followersMin: 2000, followersMax: 6000, sort: 'units' } })
+  const [chosen] = await invites({ template: withTemplate.template })
+  assert.deepEqual([chosen!.forceApprove, chosen!.title, 'query' in chosen!.payload], [undefined, '给 40 位新达人发邀约', false])
+  creatorHubRepo.replaceCreatorPerf('s1', [])
+  assert.equal((await invites({})).length, 0)
+
+  // 新款请老达人拍：从店铺商品、视频里挑，设成自动也先给你看
+  const { storeProductsRepo } = await import('../src/main/modules/store-products/repo')
+  storeProductsRepo.replaceShop({ platform: 'tiktok', shopKey: 's1', now, products: [{ productId: 'n1', title: '#01 Bông tai mới, đẹp', status: 'live', stock: 9, skus: [], createdAt: now - 5 * 24 * HOUR }] } as any)
+  creatorHubRepo.replaceVideos('s1', [{ id: 's1:v1', shopId: 's1', itemId: 'v1', title: '', postedAt: now - 48 * HOUR, creatorId: '77', creatorHandle: 'active', creatorNickname: 'An', followers: 2000, productIds: ['old'], productTitles: ['Khuyên tai cũ'], gmv: 100, orders: 25, syncedAt: now }] as any)
+  const nudges = async (recentKeys: string[] = []) => (await creators.creatorCandidates({ settings: { ...defaults, permissions: { ...defaults.permissions, creator_nudge: 'auto' } }, now, recentKeys: new Set(recentKeys), useAi: false })).filter((item) => item.key.startsWith('creators:newstyle:'))
+  const [style] = await nudges()
+  assert.match(style!.key, /^creators:newstyle:s1:\d{4}-\d{2}-\d{2}$/)
+  assert.deepEqual([style!.forceApprove, style!.size, (style!.payload as any).op, (style!.payload as any).task], [true, 1, 'comeback', '请达人拍新款'])
+  assert.match((style!.payload as any).creators[0].text, /An.*mẫu mới Bông tai mới,/)
+  assert.equal((await nudges([style!.key])).length, 0, '今天做过就不再提')
+
+  // ---- 回消息：砍价、投诉、退款、要更高佣金、特殊要求留给你
+  const message = (lastText: string, extra: object = {}) => ({ category: 'commission', categoryBy: 'ai', classifiedAt: 5, creatorAt: 5, lastText, ...extra }) as Parameters<typeof replyNeedsOwner>[0]
+  for (const text of ['Hoa hồng bao nhiêu vậy shop?', 'Dạ em cảm ơn shop', 'Cho mình xin mẫu miễn phí nhé', 'What is the commission?', 'Mình đã nhận hàng rồi ạ', 'Mong shop đồng ý duyệt mẫu cho em']) assert.equal(replyNeedsOwner(message(text)), false, text)
+  for (const text of [
+    'Shop giảm giá thêm cho mình được không', 'Can you give a discount?', 'Mình muốn khiếu nại', 'Hàng bị hỏng rồi shop', 'Cho mình hoàn tiền', 'I want a refund',
+    'Shop tăng hoa hồng cho mình nhé', 'Hoa hồng thấp quá', 'Cho mình 20% được không', 'Can I get a higher commission?', 'Mình nhận booking, phí 500k', 'Do you offer paid collab? my fee is 50', '佣金能高一点吗', '可以便宜点吗',
+  ]) assert.equal(replyNeedsOwner(message(text)), true, text)
+  assert.equal(replyNeedsOwner(message('ok', { lastZh: '我要退款' })), true, '翻译里看得出来也算')
+  assert.equal(replyNeedsOwner(message('ok'), ['Shop hoàn tiền cho mình']), true, '前面没回的几句也要看')
+  for (const extra of [{ category: 'other' }, { category: 'no' }, { category: 'offsite' }, { category: undefined }, { categoryBy: 'rule' }, { classifiedAt: 4 }]) assert.equal(replyNeedsOwner(message('ok', extra)), true, JSON.stringify(extra))
+  // 分成两件：要你定的那件一直等你批准
+  const conversations = [message('Dạ ok shop', { conversationId: 'v1', creatorId: '1', handle: 'a', category: 'yes' }), message('Hoàn tiền cho mình', { conversationId: 'v2', creatorId: '2', handle: 'b', category: 'yes' }), message('Dạ được ạ', { conversationId: 'v3', creatorId: '3', handle: 'c', category: 'yes' })].map((item) => ({ ...item, unreply: true, lastFromMe: false, lastAt: at, creatorAt: at, classifiedAt: at }))
+  const askedToFilm = new Set<string>()
+  const fake = {
+    inbox: { inboxService: { autoSettings: () => ({ enabled: false }), suggest: async (query: { conversationId: string }) => ({ text: 'ok', zh: '好', asking: '问样品', sure: query.conversationId !== 'v3' }) } },
+    outreachRepo: { inboxRepo: { conversations: () => conversations, messages: () => [] }, outreachRepo: { sentTo: (_shop: string, id: string) => (askedToFilm.has(id) ? [{ kind: 'message', at: at - HOUR, text: 'Dạo này bạn có muốn quay thêm video cho shop không?' }] : []) } },
+  } as unknown as Parameters<typeof creators.replyCandidate>[0]
+  const replies = await creators.replyCandidate(fake, { id: 's1', name: 'S' } as Parameters<typeof creators.replyCandidate>[1], at + HOUR, new Map(), 10)
+  assert.deepEqual(replies.map((item) => [item.chats!.map((chat) => chat.id).join(), Boolean(item.forceApprove), item.size]), [['v1', false, 1], ['v2,v3', true, 2]])
+  assert.equal(replies[0].chats![0].asking, '问样品')
+  // 我们请他拍、他回「Dạ ok shop」：说清是答应拍了，放到要你定的那件
+  askedToFilm.add('1')
+  const agreed = await creators.replyCandidate(fake, { id: 's1', name: 'S' } as Parameters<typeof creators.replyCandidate>[1], at + HOUR, new Map(), 10)
+  assert.deepEqual(agreed.map((item) => [item.title, Boolean(item.forceApprove)]), [['3 位达人的消息要你来定，其中 1 位答应拍视频了', true]])
+  assert.deepEqual(agreed[0].chats!.map((chat) => Boolean(chat.agreed)), [true, false, false])
+
   console.log('ai-manager creators smoke ok')
 }
 
-main().catch((error) => {
+// 达人中心有后台定时器，跑完直接退出
+main().then(() => process.exit(0), (error) => {
   console.error(error)
   process.exit(1)
 })

@@ -1,11 +1,13 @@
-import { tryOwnChat } from '../clone/ownAiRoute'
-import { mkdir, readFile } from 'node:fs/promises'
+import { hasOwnAiRoute, tryOwnChat } from '../clone/ownAiRoute'
+import { visionBudget } from '../../lib/byteBudget'
+import { mkdir, readFile, stat } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { dirname, extname, join } from 'node:path'
 import { getAppPaths } from '../../lib/paths'
 import { runFfmpeg } from '../ffmpeg/runner'
 import { resolveApifoxHubCredentials } from '../clone/apifoxProfile'
+import { chatPlatformOf, GRSAI_CHEAP_MODELS, isModelUnavailable, isPriceyModel, noteChatSpend } from '../clone/chatModels'
 import { extractJsonObjectText, extractModelMessageContent } from '../clone/aiResponse'
 import type { ModelCredentials } from '../clone/types'
 import type { Product } from '../products/types'
@@ -18,7 +20,7 @@ export type VisionPart = { text: string } | { imagePath: string }
 
 export type VisionTarget =
   | { kind: 'hub'; style: 'openai_chat' | 'anthropic_native' | 'gemini_native'; baseUrl: string; apiKey: string; model: string }
-  | { kind: 'grsai'; baseUrl: string; apiKey: string; model: string }
+  | { kind: 'grsai'; baseUrl: string; apiKey: string; model: string; /** 这个模型不行时先换谁 */ backup?: string }
 
 export function resolveVisionTarget(credentials: ModelCredentials | null | undefined): VisionTarget | null {
   if (!credentials) return null
@@ -48,32 +50,36 @@ function mimeOf(path: string) {
   return ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : 'image/jpeg'
 }
 
-/** Providers take models offline for maintenance (GRS.AI: "该模型维护中"); these errors mean "try another model". */
-function isModelUnavailable(status: number, text: string) {
-  return (
-    /维护中|已下架|maintenance|please try again|no available channel|channel not found|model[_\s-]*not[_\s-]*found|does not exist|not supported|unsupported model|无可用渠道|模型不存在/i.test(text) &&
-    [400, 403, 404, 429, 500, 502, 503].includes(status)
-  )
+/** Vision-capable fallbacks per model family, tried in order after the configured model. */
+function fallbackModels(target: VisionTarget) {
+  if (target.kind === 'grsai') return [...new Set([target.model, ...(target.backup ? [target.backup] : []), ...GRSAI_CHEAP_MODELS])]
+  const list = target.model.toLowerCase().includes('gpt') ? ['gpt-4.1-mini', 'gemini-2.5-flash', 'gemini-2.5-pro'] : ['gemini-2.5-flash', 'gemini-2.5-pro', 'gpt-4.1-mini']
+  return [...new Set([target.model, ...list])]
 }
 
-/** Vision-capable fallbacks per model family, tried in order after the configured model. */
-function fallbackModels(configured: string) {
-  const m = configured.toLowerCase()
-  const list = m.includes('gpt')
-    ? ['gpt-4.1-mini', 'gemini-2.5-pro', 'gemini-2.5-flash']
-    : m.includes('claude')
-      ? ['gemini-2.5-pro', 'gemini-2.5-flash', 'gpt-4.1-mini']
-      : ['gemini-2.5-pro', 'gemini-2.5-flash', 'gpt-4.1-mini']
-  return [configured, ...list].filter((x, i, a) => x && a.indexOf(x) === i)
+/**
+ * 数特征、数几只这类单张检查的第二意见，换一个模型看。
+ * 12-23 用今天的真片子比过：gemini-3.8-flash 在这类题上 5 条不合格全抓到、没误拦，但常报错，报错就问回主模型。
+ */
+export function secondVisionTarget(target: VisionTarget): VisionTarget {
+  if (target.kind === 'grsai') {
+    const main = effectiveModel(target)
+    return main === SECOND_MODEL ? { ...target, model: 'gemini-3-flash' } : { ...target, model: SECOND_MODEL, backup: main }
+  }
+  return { ...target, model: /gemini/i.test(target.model) ? 'gpt-4.1-mini' : 'gemini-2.5-flash' }
 }
+const SECOND_MODEL = 'gemini-3.8-flash'
 
 /** Once a fallback works, later calls in this run start with it instead of re-hitting the dead model. */
-const workingModel = new Map<string, string>()
-const targetKey = (t: VisionTarget) => `${t.kind}|${t.baseUrl}|${t.model}`
+const workingModel = new Map<string, { model: string; until: number }>()
+/** 顶上的模型用半小时，再回去试用户选的那个 */
+const FALLBACK_MS = 30 * 60_000
+const targetKey = (t: VisionTarget) => `${t.kind}|${t.baseUrl}|${t.model}|${('backup' in t && t.backup) || ''}`
 
 /** The model calls for `target` actually go to (differs from target.model after a fallback). */
 export function effectiveModel(target: VisionTarget) {
-  return workingModel.get(targetKey(target)) ?? target.model
+  const working = workingModel.get(targetKey(target))
+  return working && working.until > Date.now() ? working.model : target.model
 }
 
 class ModelUnavailableError extends Error {}
@@ -93,7 +99,7 @@ function listLiveChatModels(target: VisionTarget): Promise<string[]> {
         const res = await fetch(`${target.baseUrl}/v1/models`, { headers: { Authorization: `Bearer ${target.apiKey}` } })
         if (!res.ok) return []
         const ids: string[] = ((await res.json())?.data ?? []).map((m: any) => String(m?.id || '')).filter(Boolean)
-        return ids.filter((id) => /gpt|gemini|claude|qwen|doubao|glm|deepseek/i.test(id) && !NON_CHAT_MODEL.test(id)).sort((a, b) => b.localeCompare(a, undefined, { numeric: true }))
+        return ids.filter((id) => /gpt|gemini|claude|qwen|doubao|glm|deepseek/i.test(id) && !NON_CHAT_MODEL.test(id) && !isPriceyModel(id)).sort((a, b) => b.localeCompare(a, undefined, { numeric: true }))
       } catch {
         return []
       }
@@ -103,9 +109,15 @@ function listLiveChatModels(target: VisionTarget): Promise<string[]> {
   return p
 }
 
+/** 几十张图同时问时排队放行，别一起读进内存；每次请求的限时从轮到它才开始算 */
 export async function callVision(target: VisionTarget, system: string, parts: VisionPart[], timeoutMs = 120_000): Promise<string> {
+  const sizes = await Promise.all(parts.map((part) => ('imagePath' in part ? stat(part.imagePath).then((info) => info.size, () => 0) : 0)))
+  return visionBudget.run(sizes.reduce((sum, size) => sum + size, 0), () => askVision(target, system, parts, timeoutMs))
+}
+
+async function askVision(target: VisionTarget, system: string, parts: VisionPart[], timeoutMs: number): Promise<string> {
   // 内部版打开了「用自己的账号」：先用它，没成照常走下面选的平台
-  const own = await tryOwnChat({
+  const own = hasOwnAiRoute() && await tryOwnChat({
     system,
     prompt: parts.flatMap((part, index) => ('text' in part && !(index > 0 && parts[index + 1] && 'imagePath' in parts[index + 1]) ? [part.text] : [])).join('\n\n'),
     images: await Promise.all(
@@ -119,7 +131,7 @@ export async function callVision(target: VisionTarget, system: string, parts: Vi
   })
   if (own) return own.content
   const key = targetKey(target)
-  const sticky = workingModel.get(key)
+  const sticky = effectiveModel(target)
   const tried: string[] = []
   let lastError: unknown
   const attempt = async (model: string) => {
@@ -127,7 +139,7 @@ export async function callVision(target: VisionTarget, system: string, parts: Vi
     tried.push(model)
     try {
       const out = await callVisionOnce({ ...target, model }, system, parts, timeoutMs)
-      if (model !== target.model) workingModel.set(key, model)
+      if (model !== target.model && sticky !== model) workingModel.set(key, { model, until: Date.now() + FALLBACK_MS })
       return out
     } catch (e) {
       lastError = e
@@ -136,8 +148,8 @@ export async function callVision(target: VisionTarget, system: string, parts: Vi
     }
   }
   // 1) the model that worked last time, the configured one, then same-family defaults;
-  // 2) whatever the provider currently lists (providers rotate models in and out of maintenance).
-  for (const model of [...(sticky ? [sticky] : []), ...fallbackModels(target.model)]) {
+  // 2) whatever the provider currently lists, never the pricey ones.
+  for (const model of [sticky, ...fallbackModels(target)]) {
     const out = await attempt(model)
     if (out !== undefined) return out
   }
@@ -208,6 +220,7 @@ async function callVisionOnce(target: VisionTarget, system: string, parts: Visio
       const msg = `视觉模型 ${target.model} 请求失败 HTTP ${res.status}: ${text.slice(0, 300)}`
       throw isModelUnavailable(res.status, text) ? new ModelUnavailableError(msg) : new Error(msg)
     }
+    noteChatSpend(target.model, system, text, images.filter(Boolean).length, target.kind === 'grsai' ? 'grsai' : chatPlatformOf(url))
     if (target.kind === 'hub' && target.style === 'gemini_native') {
       const json = JSON.parse(text)
       return String(json?.candidates?.[0]?.content?.parts?.map((x: any) => x?.text || '').join('\n') || '')

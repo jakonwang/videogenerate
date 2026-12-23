@@ -46,7 +46,7 @@ export type CreativeVideoLike = {
     playDepth?: string
   }
 }
-export type PublishTaskLike = { id: string; sourceVideoPath?: string; sourceRef?: string; videoTitle?: string; description?: string; state?: string; tiktokVideoId?: string; geelarkShareLink?: string; scheduleAt?: string; productId?: string }
+export type PublishTaskLike = { id: string; sourceVideoPath?: string; sourceRef?: string; videoTitle?: string; description?: string; state?: string; tiktokVideoId?: string; geelarkShareLink?: string; scheduleAt?: string; productId?: string; connectionName?: string }
 
 const filePath = () => join(getAppPaths().dbDir, 'mix-ledger.json')
 

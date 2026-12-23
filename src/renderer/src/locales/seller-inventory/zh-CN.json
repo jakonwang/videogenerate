@@ -22,6 +22,7 @@
     "shopDaily": "读取店铺每日数据 {detail}",
     "health": "检查店铺健康",
     "finance": "读取结算 {detail}",
+    "settlementGap": "正在补 {date} 的结算单",
     "productImages": "补齐商品图片 {detail}"
   },
   "noShop": "还没有店铺。点「添加店铺」，粘贴从商家后台导出的登录 Cookie。",

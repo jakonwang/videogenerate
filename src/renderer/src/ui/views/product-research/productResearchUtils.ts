@@ -265,6 +265,26 @@ export function downloadCsv(fileName: string, headers: string[], rows: unknown[]
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
+/** 导出真正的 .xlsx，可以有几张表；外面来的字按文字存，不会被 Excel 当公式算 */
+export async function downloadXlsx(fileName: string, sheets: Array<{ name: string; head: string[]; rows: unknown[][] }>) {
+  const XLSX = await import('xlsx')
+  const book = XLSX.utils.book_new()
+  sheets.forEach((item, index) => {
+    const sheet = XLSX.utils.aoa_to_sheet([item.head, ...item.rows])
+    sheet['!cols'] = item.head.map((head, column) => ({ wch: Math.min(50, Math.max(String(head).length * 2, ...item.rows.map((row) => String(row[column] ?? '').length)) + 2) }))
+    // 表名最长 31 个字，不许有这几个符号
+    XLSX.utils.book_append_sheet(book, sheet, item.name.replace(/[\\/?*[\]:]/g, ' ').slice(0, 28) || `Sheet${index + 1}`, true)
+  })
+  const url = URL.createObjectURL(new Blob([XLSX.write(book, { type: 'array', bookType: 'xlsx', compression: true })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `${fileName}.xlsx`
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
 export function safeFileName(value: string) {
   return value.replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 60) || 'export'
 }

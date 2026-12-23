@@ -1,4 +1,5 @@
 import { parentPort, workerData } from 'node:worker_threads'
+import { createIdleGc } from '../lib/idleGc'
 import { readFile } from 'node:fs/promises'
 
 type SqliteDatabase = {
@@ -47,6 +48,7 @@ type Request = {
 const database = openDatabase(String(workerData.databasePath))
 database.exec('PRAGMA journal_mode = WAL')
 database.exec('PRAGMA synchronous = NORMAL')
+database.exec('PRAGMA cache_size = -4000')
 database.exec(`
   CREATE TABLE IF NOT EXISTS background_records (
     namespace TEXT NOT NULL,
@@ -135,11 +137,15 @@ function execute(request: Request) {
   throw new Error(`Unsupported background record action: ${request.action}`)
 }
 
+const idle = createIdleGc()
 parentPort?.on('message', async (request: Request) => {
+  idle.begin()
   try {
     parentPort?.postMessage({ id: request.id, result: await execute(request) })
   } catch (error) {
     parentPort?.postMessage({ id: request.id, error: error instanceof Error ? error.message : String(error) })
+  } finally {
+    idle.end()
   }
 })
 

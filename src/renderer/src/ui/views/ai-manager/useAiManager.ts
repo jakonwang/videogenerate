@@ -1,6 +1,8 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { recallPage, rememberPage } from '@/lib/pageCache'
-import type { AiManagerApproveOptions, AiManagerSettings, AiManagerState, AiManagerStats } from '../../../../../shared/aiManager'
+import type { AiManagerAlert, AiManagerApproveOptions, AiManagerDigestLine, AiManagerSettings, AiManagerState, AiManagerStats } from '../../../../../shared/aiManager'
+import { problemKey } from '../../../../../shared/managerProblem'
+import { inApproveAll, soloNotes } from '../../../../../shared/managerBulk'
 
 /**
  * AI 店长的数据：读状态、店长在看或有事在跑时每 6 秒刷新一次，其他页面改了（批准、跑完）也会收到通知刷新。
@@ -23,6 +25,11 @@ export function useAiManager() {
 
   const clean = (cause: unknown) => String((cause as Error)?.message || cause).replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
   const pendingOnly = computed(() => (state.value?.pending || []).filter((item) => item.status === 'pending'))
+  /** 「全部同意」真正会批的（和后台 approveAll 同一口径，提醒也算）；其余的要单独点，按原因分 */
+  const approvable = computed(() => pendingOnly.value.filter(inApproveAll))
+  const heldNotes = computed(() => soloNotes(pendingOnly.value))
+  /** 正在确认的清单：点的时候看到的那几条，之后刷新出来的不算 */
+  const confirming = ref<AiManagerState['pending'] | null>(null)
   const busyWork = computed(() => Boolean(state.value?.running || state.value?.asking || state.value?.pending.some((item) => item.status === 'running') || state.value?.actions.some((item) => item.status === 'running')))
 
   async function load() {
@@ -60,7 +67,13 @@ export function useAiManager() {
   const api = () => window.api.contentHub
   const run = () => act('run', async () => { state.value = await api().aiManagerRun() })
   const approve = (id: string, options?: AiManagerApproveOptions) => act(id, () => api().aiManagerApprove(id, options && plain(options)))
-  const approveAll = () => act('all', () => api().aiManagerApproveAll())
+  const approveAll = () => { if (approvable.value.length && !busy.value) confirming.value = approvable.value }
+  const closeConfirm = () => { confirming.value = null }
+  const confirmAll = () => {
+    const ids = (confirming.value || []).map((item) => item.id)
+    confirming.value = null
+    return ids.length ? act('all', () => api().aiManagerApproveAll(ids)) : undefined
+  }
   const skip = (id: string) => act(id, () => api().aiManagerSkip(id))
   const undo = (actionId: string) => act(actionId, () => api().aiManagerUndo(actionId))
   async function save(patch: Partial<AiManagerSettings>) {
@@ -72,6 +85,8 @@ export function useAiManager() {
   }
   const acknowledge = (id: string) => act(`alert:${id}`, () => api().aiManagerAcknowledgeAlert(id))
   const resumeTool = (tool: string) => act(`resume:${tool}`, () => api().aiManagerResumeTool(tool))
+  const cancelPost = (ref: string) => act(`post:${ref}`, () => api().aiManagerCancelPost(ref))
+  const releasePost = (ref: string) => act(`post:${ref}`, () => api().aiManagerReleasePost(ref))
   const review = () => act('review', () => api().aiManagerReview())
   const ask = (question: string) => act('ask', async () => { state.value = await api().aiManagerAsk(question) })
   const clearChat = () => act('clearChat', () => api().aiManagerClearChat())
@@ -89,7 +104,7 @@ export function useAiManager() {
     unsubscribe?.()
   })
 
-  return { state, loading, busy, error, saved, pendingOnly, load, run, approve, approveAll, skip, undo, save, acknowledge, resumeTool, review, ask, clearChat, dismissTip }
+  return { state, loading, busy, error, saved, pendingOnly, approvable, heldNotes, confirming, closeConfirm, confirmAll, load, run, approve, approveAll, skip, undo, save, acknowledge, resumeTool, cancelPost, releasePost, review, ask, clearChat, dismissTip }
 }
 
 export const AREA_TONE: Record<string, string> = { content: 'vg-pill--accent', publish: 'vg-pill--violet', ads: 'vg-pill--blue', launch: 'vg-pill--green' }
@@ -167,6 +182,27 @@ export function imgSrc(path?: string) {
   if (!value) return ''
   if (/^(https?:|data:|blob:|vg:)/i.test(value)) return value
   return `vg://file?path=${encodeURIComponent(value)}`
+}
+
+/** 没做成的原因：认得的按当前语言显示，认不得的原样 */
+export function problemText(text: string | undefined, t: (key: string, values?: Record<string, unknown>) => string) {
+  const key = problemKey(text)
+  return key ? t(`aiManager.problem.${key}`) : readableIds(text, t)
+}
+
+type Translate = (key: string, values?: Record<string, unknown>) => string
+/** 几件同样原因没做成的，合成一句 */
+export function problemTitle(problem: NonNullable<AiManagerAlert['problem']>, t: Translate) {
+  return problem.key === 'videoOffline' ? t('aiManager.alerts.videos', { count: problem.count }) : t('aiManager.alerts.failed', { count: problem.count, tool: t(`aiManager.tool.${problem.tool}.label`) })
+}
+
+/** 总览三段里的一行（重启后先摆上的旧内容是纯文字） */
+export function digestText(line: AiManagerDigestLine, t: Translate) {
+  if (typeof line === 'string') return readableIds(line, t)
+  let what = line.problem ? problemTitle(line.problem, t) : line.key ? t(`aiManager.digest.work.${line.key}`, line.values) : line.text || ''
+  if (line.links) what += line.links.map((item) => item.text).join('、')
+  if (line.lead) what = t(`aiManager.digest.lead.${line.lead}`, { what })
+  return line.more ? t('aiManager.digest.more', { what, count: line.more }) : what
 }
 
 /** 没有名字的投放素材只有一长串数字 id：换成「尾号 6132 的视频」这种人看得懂的说法 */

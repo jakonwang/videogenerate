@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process'
+import { spawnMedia } from './pool'
 import { getFfmpegExecutable } from '../../lib/binariesPath'
 
 export type EncoderPick =
@@ -40,7 +40,7 @@ function probeHwEncoder(codec: 'h264_nvenc' | 'h264_qsv'): Promise<boolean> {
 
   const pending = new Promise<boolean>((resolve) => {
     let stderr = ''
-    const child = spawn(
+    const child = spawnMedia(
       exe,
       [
         '-hide_banner',
@@ -100,7 +100,7 @@ async function listEncoders(): Promise<Set<string>> {
     const exe = ffmpegExe()
     if (!exe) return resolve(new Set())
 
-    const child = spawn(exe as string, ['-hide_banner', '-encoders'], { windowsHide: true })
+    const child = spawnMedia(exe as string, ['-hide_banner', '-encoders'], { windowsHide: true })
     const out: string[] = []
     child.stdout.on('data', (c: Buffer) => out.push(...splitLines(c)))
     child.stderr.on('data', (c: Buffer) => out.push(...splitLines(c)))

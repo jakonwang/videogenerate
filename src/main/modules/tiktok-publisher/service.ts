@@ -19,6 +19,9 @@ import { geelarkPublisher } from './geelark'
 import { isPhotoPermissionError, isPhotoPost, normalizePhotoFields } from '../../../shared/photoPost'
 import { photoPicksService } from './photoPicks'
 import { assertPhotoReady, toCreatokPhotoEnvelope, withPreparedPhotos } from './photo'
+import { isShowcaseRefusal } from './showcase'
+import { publishError, publishErrorCode } from '../../../shared/publishErrors'
+import { canPostDaily, DAILY_CHANNEL_MESSAGE, dailyPost } from '../../../shared/dailyPost'
 import { filterKnownProducts, isGeelarkAccount } from '../../../shared/geelark'
 
 /** 图文：改了单个商品（列表里直接换商品）要同步到商品列表；挂多个商品或一图一商品的只能在图文窗口里改 */
@@ -139,7 +142,9 @@ function normalizeMusic(item: any) {
     ...(play ? { play_url: play } : {}),
   }
 }
-async function getKey() { const data = await readJsonFile<{ value?: string }>(credentialPath(), {}); return data.value ? decryptRuntimeString(data.value) : null }
+let testClient: { key: string; client: ReturnType<typeof createCreatokClient> } | null = null
+export function setPublisherTestClient(client: Partial<ReturnType<typeof createCreatokClient>> | null) { testClient = client ? { key: 'test', client: client as ReturnType<typeof createCreatokClient> } : null }
+async function getKey() { if (testClient) return testClient.key; const data = await readJsonFile<{ value?: string }>(credentialPath(), {}); return data.value ? decryptRuntimeString(data.value) : null }
 function findVideoAsset(value: any): any {
   if (!value || typeof value !== 'object') return null
   const objectKey = value.object_key || value.objectKey || value.asset_key || value.assetKey || value.key
@@ -166,8 +171,8 @@ const SCHEDULE_SUBMIT_BUFFER_MS = 45_000
 function assertScheduleLead(scheduleAt: string | undefined, leadMs: number) {
   if (!scheduleAt) return
   const scheduleTime = Date.parse(scheduleAt)
-  if (!Number.isFinite(scheduleTime) || scheduleTime <= Date.now()) throw new Error('定时发布时间已过，请把发布时间改到至少 2 分钟后再提交')
-  if (scheduleTime - Date.now() < leadMs) throw new Error('定时发布时间距现在不足 1 分钟，TikTok 不接受，请把发布时间改到至少 2 分钟后再提交')
+  if (!Number.isFinite(scheduleTime) || scheduleTime <= Date.now()) throw publishError('schedule', '定时发布时间已过，请把发布时间改到至少 2 分钟后再提交')
+  if (scheduleTime - Date.now() < leadMs) throw publishError('schedule', '定时发布时间距现在不足 1 分钟，TikTok 不接受，请把发布时间改到至少 2 分钟后再提交')
 }
 function selectedMusic(task: CreatokPublishTask) {
   if (!task.music?.id) return undefined
@@ -219,20 +224,25 @@ function responseStatus(response: any, job: any) {
   return response?.status || response?.data?.status || job?.state || job?.status || response?.data?.job?.state || response?.data?.job?.status
 }
 /** 图文走 CreatOK：逐张上传成素材 → 提交。和视频不同，状态照实记（定时的是「已排期」，不是「已发布」）。 */
+/** 不挂车的只有云手机能发；带货授权的号直接说清楚，不去猜平台的字段 */
+function assertDailyChannel(task: CreatokPublishTask) {
+  if (task.noCart && !isPhotoPost(task) && !canPostDaily(task.connectionUid)) throw publishError('no_cart_channel', DAILY_CHANNEL_MESSAGE)
+}
+
 async function submitCreatokPhoto(client: ReturnType<typeof createCreatokClient>, task: CreatokPublishTask): Promise<CreatokPublishTask> {
   assertPhotoReady(task)
   // 图多上传慢，先多留点时间，免得传完才发现过点
   assertScheduleLead(task.scheduleAt, SCHEDULE_MIN_LEAD_MS + SCHEDULE_SUBMIT_BUFFER_MS)
   const keys = await withPreparedPhotos(task, async (path, index) => {
     const key = findVideoAsset(await client.imageAsset(path))?.object_key
-    if (!key) throw new Error(`第 ${index + 1} 张图上传后没有拿到 object_key`)
+    if (!key) throw publishError('photo_upload', `第 ${index + 1} 张图上传后没有拿到 object_key`, { n: index + 1 })
     return String(key)
   })
   assertScheduleLead(task.scheduleAt, SCHEDULE_MIN_LEAD_MS + 5_000)
   const response = await client.submit(JSON.stringify(toCreatokPhotoEnvelope(task, keys, selectedMusic(task))), task.operationId)
   const job = response?.data?.job || response?.job || {}
   const jobId = job.job_id || job.jobId || response?.data?.job_id || response?.job_id
-  if (!jobId) throw Object.assign(new Error('CreatOK submit returned no job_id'), { metadata: { message: 'CreatOK 没有返回任务编号，请先到 CreatOK 看看发出去没有', result_unknown: true } })
+  if (!jobId) throw Object.assign(publishError('maybe_sent', 'CreatOK submit returned no job_id'), { metadata: { message: 'CreatOK 没有返回任务编号，请先到 CreatOK 看看发出去没有', result_unknown: true } })
   return await creatokPublisherRepo.upsert({ ...task, assetId: keys[0], remoteJobId: String(jobId), ...photoJobPatch(response, job, 'queued'), updatedAt: Date.now() })
 }
 function photoJobPatch(response: any, job: any, fallback: CreatokPublishTask['state']): Pick<CreatokPublishTask, 'state' | 'error'> {
@@ -245,28 +255,52 @@ function photoJobPatch(response: any, job: any, fallback: CreatokPublishTask['st
 function errorDetails(error: any, fallback = 'CreatOK publish failed') {
   const metadata = error?.metadata && typeof error.metadata === 'object' ? error.metadata : {}
   const message = String(metadata.message || error?.message || fallback)
+  const wrapped = isPhotoPermissionError({ reason: metadata.reason, message })
+    ? { code: 'photo_permission' as const, message: '这个账号没有开通 TikTok 的「图文挂商品」权限，所以没发出去。图片和商品都没问题，换一个有权限的账号再发就行。' }
+    : isShowcaseRefusal({ message })
+    ? { code: 'showcase' as const, message: `这个号的橱窗里没有这款商品，所以没发出去。先在 TikTok 把它加进这个号的橱窗，再重新提交。（${message}）` }
+    : /product link title contains offensive language/i.test(message)
+    ? { code: 'link_title' as const, message: `商品链接文字被 TikTok 判为含违规词，请在「批量编辑 → 关联商品 → 商品链接文字」里改写后重新提交。（${message}）` }
+    : null
   return {
-    message: isPhotoPermissionError({ reason: metadata.reason, message })
-      ? '这个账号没有开通 TikTok 的「图文挂商品」权限，所以没发出去。图片和商品都没问题，换一个有权限的账号再发就行。'
-      : /product link title contains offensive language/i.test(message)
-      ? `商品链接文字被 TikTok 判为含违规词，请在「批量编辑 → 关联商品 → 商品链接文字」里改写后重新提交。（${message}）`
-      : message,
+    ...(wrapped ? { ...wrapped, detail: message } : { message, ...publishErrorCode(error) }),
     reason: metadata.reason,
     stage: metadata.stage,
     requestId: metadata.request_id || metadata.requestId,
     resultUnknown: metadata.result_unknown ?? metadata.resultUnknown,
+    ...(metadata.job_id ? { jobId: String(metadata.job_id) } : {}),
   }
 }
+/** 平台明说没收的：说了结果是确定的，或是认得的几种拒绝。超时、断线、没带说法的都不算 */
+function refusedClearly(error: any) {
+  const metadata = error?.metadata && typeof error.metadata === 'object' ? error.metadata : {}
+  const message = String(metadata.message || error?.message || '')
+  if (metadata.job_id || metadata.result_unknown === true) return false
+  return metadata.result_unknown === false || isShowcaseRefusal({ message }) || isPhotoPermissionError({ reason: metadata.reason, message }) || /product link title contains offensive language/i.test(message)
+}
+/** 提交出错时分清楚：没交出去的（能再发）、说不准的（不能再发，免得发两条） */
+export function submitFailure(error: any, handed: boolean, before?: CreatokPublishTask['error']): Pick<CreatokPublishTask, 'state' | 'error'> & { remoteJobId?: string } {
+  const details = errorDetails(error)
+  if (handed && !refusedClearly(error)) return { state: 'result_unknown', error: { ...details, resultUnknown: true }, ...(details.jobId ? { remoteJobId: details.jobId } : {}) }
+  // 上一次失败说不准的，这次没交出去也不能证明上次没发
+  const clean = !before || before.notSent || isShowcaseRefusal(before)
+  return { state: details.resultUnknown ? 'result_unknown' : 'failed', error: { ...details, ...(clean && !details.resultUnknown ? { notSent: true as const } : {}) } }
+}
+/** 记住哪个文件哪天发在哪个号，以后同一个文件不重复发；记不下来不影响这次发布 */
+async function rememberSent(tasks: CreatokPublishTask[]) {
+  try { await (await import('../ai-manager/manualPublish')).manualPublish.sent(tasks) } catch (error: any) { console.warn('[tiktok-publisher] sent file not remembered', error?.message || error) }
+}
+
 export const creatokPublisherService = {
   async credentialStatus() { const key = await getKey(); return { configured: Boolean(key), masked: key ? `${key.slice(0, 4)}...${key.slice(-4)}` : '' } },
   async saveCredential(apiKey: string) { if (!isRuntimeEncryptionAvailable()) throw new Error('Secure storage is unavailable'); const value = encryptRuntimeString(String(apiKey || '').trim()); if (!value) throw new Error('Secure storage is unavailable'); await writeJsonFile(credentialPath(), { value }); return this.credentialStatus() },
   async clearCredential() { await writeJsonFile(credentialPath(), {}); return { configured: false, masked: '' } },
-  async testCredential() { const key = await getKey(); if (!key) throw new Error('Creatok API key is not configured'); return await createCreatokClient(key).doctor() },
+  async testCredential() { const key = await getKey(); if (!key) throw publishError('api_key', 'Creatok API key is not configured'); return await createCreatokClient(key).doctor() },
   /** 发布账号：CreatOK 授权的 TikTok 号 + GeeLark 云手机（每个开启的平台一个）。任一边能用就返回。 */
   async connections() {
     const key = await getKey()
     const geelarkOn = (await geelarkPublisher.status()).configured
-    if (!key && !geelarkOn) throw new Error('Creatok API key is not configured')
+    if (!key && !geelarkOn) throw publishError('api_key', 'Creatok API key is not configured')
     const [creatok, geelark] = await Promise.allSettled([key ? this.creatokConnections(key) : Promise.resolve([]), geelarkPublisher.connections()])
     if (creatok.status === 'rejected' && (!geelarkOn || geelark.status === 'rejected')) throw creatok.reason
     if (geelark.status === 'rejected') {
@@ -306,7 +340,7 @@ export const creatokPublisherService = {
       return { items, nextPageToken: undefined, totalCount: items.length }
     }
     const key = await getKey()
-    if (!key) throw new Error('Creatok API key is not configured')
+    if (!key) throw publishError('api_key', 'Creatok API key is not configured')
     if (!connection) return { items: [], nextPageToken: undefined, totalCount: 0 }
     const result = await createCreatokClient(key).products(connection, options)
     const items = listFrom(result, 'products', 'items').map(normalizeProduct).filter((item: any) => item.id)
@@ -316,7 +350,23 @@ export const creatokPublisherService = {
     return { items, nextPageToken: nextPageToken ? String(nextPageToken) : undefined, ...(totalCount === undefined ? {} : { totalCount }) }
   },
   async products(connection?: string) { return (await this.productsPage(connection, { pageSize: 100 })).items },
-  async music(query: string, connection?: string) { if (isGeelarkAccount(connection)) return []; const key = await getKey(); if (!key) throw new Error('Creatok API key is not configured'); if (!connection) return []; const result = await createCreatokClient(key).music(query, connection); return listFrom(result, 'music', 'items', 'results', 'music_items', 'musicItems', 'music_results', 'musicResults').map(normalizeMusic).filter((item: any) => item.id) },
+  async music(query: string, connection?: string) { if (isGeelarkAccount(connection)) return []; const key = await getKey(); if (!key) throw publishError('api_key', 'Creatok API key is not configured'); if (!connection) return []; const result = await createCreatokClient(key).music(query, connection); return listFrom(result, 'music', 'items', 'results', 'music_items', 'musicItems', 'music_results', 'musicResults').map(normalizeMusic).filter((item: any) => item.id) },
+  /** 当地爆款视频正在用的音乐，播放高的在前 */
+  async trendingMusic(connection: string) {
+    if (!connection || isGeelarkAccount(connection)) return []
+    const { hitMusic } = await import('../content-hub/hitMusic')
+    const { ready, later } = await hitMusic.warm('VN', connection, 4)
+    if (!ready.length && later) throw new Error('TikTok 音乐库这会儿查不了，过 20 分钟再点一次')
+    return ready
+  },
+  /** 一页 CreatOK 发布记录（只读）；没填密钥返回 null */
+  async jobHistory(connection: string, options: { page: number; createdAfterMs: number; createdBeforeMs: number }) {
+    const key = await getKey()
+    if (!key) return null
+    const data = payload(await createCreatokClient(key).jobs(connection, options)) as { tasks?: unknown; has_more?: unknown }
+    if (!Array.isArray(data.tasks)) throw new Error('CreatOK 没有返回发布记录')
+    return { rows: data.tasks as import('./postCheck').CreatokJobRow[], more: data.has_more === true }
+  },
   /** GeeLark 任务：查云端状态（等待/执行中/完成/失败） */
   async refreshGeelark() {
     const tasks = (await creatokPublisherRepo.list()).filter((task) => isGeelarkAccount(task.connectionUid) && task.remoteJobId && ['scheduled', 'publishing', 'queued'].includes(task.state))
@@ -336,11 +386,12 @@ export const creatokPublisherService = {
     const normalizedId = String(id || '').trim()
     if (!normalizedId) throw new Error('Publisher task id is required')
     const task = await creatokPublisherRepo.get(normalizedId)
+    if (task?.state === 'uploading') throw new Error('这条正在交给平台，等它交完再删')
     const removed = await creatokPublisherRepo.remove(normalizedId)
     if (removed) await publishMatrixService.cleanupTaskFiles(task)
     return { removed }
   },
-  async updateTask(id: string, patch: Partial<CreatokPublishTask>) { const task = await creatokPublisherRepo.get(id); if (!task || ['published', 'queued', 'scheduled', 'publishing'].includes(task.state)) throw new Error('Only draft or failed tasks can be edited'); if (isPhotoPost(task)) return creatokPublisherRepo.upsert({ ...mergePhotoPatch(task, patch), updatedAt: Date.now() }); return creatokPublisherRepo.upsert({ ...task, ...patch, updatedAt: Date.now() }) },
+  async updateTask(id: string, patch: Partial<CreatokPublishTask>) { const task = await creatokPublisherRepo.get(id); if (!task || ['published', 'uploading', 'queued', 'scheduled', 'publishing'].includes(task.state)) throw new Error('Only draft or failed tasks can be edited'); if (isPhotoPost(task)) return creatokPublisherRepo.upsert({ ...mergePhotoPatch(task, patch), updatedAt: Date.now() }); /* 你给日常的片子关联了商品，就是要挂车 */ return creatokPublisherRepo.upsert({ ...task, ...(patch.productId ? { noCart: undefined } : {}), ...patch, updatedAt: Date.now() }) },
   /** 新建或修改一条图文；没填完也能先存草稿，提交时再检查 */
   async savePhotoPost(input: Partial<CreatokPublishTask> & { photoPaths: string[] }) {
     const { id, kind: _kind, photoPaths, photoMode, photoProducts, connectionUid, connectionName, videoTitle, description, scheduleAt, aiGenerated, localProductId, sourceRef, music } = input
@@ -356,7 +407,7 @@ export const creatokPublisherService = {
   },
   async createDrafts(input: { items: Array<{ taskId: string; shotId: string }>; defaults?: Partial<CreatokPublishTask> }) { const created: CreatokPublishTask[] = []; for (const item of input.items) { const task = await tiktokCreativeStudioRepo.get(item.taskId); const shot = task?.shots.find((s) => s.shotId === item.shotId); const source = shot?.subtitleVideoPath || shot?.resultVideoPath; if (!task || !shot || shot.status !== 'completed' || !source || !existsSync(source)) throw new Error(`Video is not ready: ${item.shotId}`); const keys = newOperationKeys(); created.push({ id: randomUUID(), sourceTaskId: task.id, sourceShotId: shot.shotId, sourceVideoPath: source, posterPath: shot.posterPath, localProductId: task.productId || undefined, operationId: keys.operationId, idempotencyKey: keys.idempotencyKey, state: 'draft', createdAt: Date.now(), updatedAt: Date.now(), ...input.defaults }) } const saved = await creatokPublisherRepo.upsertMany(created); queuePosterGeneration(saved); return saved },
   async createDraftsFromPaths(input: { paths: string[]; defaults?: Partial<CreatokPublishTask> }) { const created: CreatokPublishTask[] = []; for (const source of input.paths || []) { if (!existsSync(source)) throw new Error(`Video is not available: ${source}`); const keys = newOperationKeys(); created.push({ id: randomUUID(), sourceVideoPath: source, operationId: keys.operationId, idempotencyKey: keys.idempotencyKey, state: 'draft', createdAt: Date.now(), updatedAt: Date.now(), ...input.defaults }) } const saved = await creatokPublisherRepo.upsertMany(created); queuePosterGeneration(saved); return saved },
-  async precheck(ids: string[]) { const key = await getKey(); const result = []; for (const id of ids) { const task = await creatokPublisherRepo.get(id); if (!task || task.state === 'published') continue; const next = { ...task, state: 'prechecking' as const, updatedAt: Date.now() }; await creatokPublisherRepo.upsert(next); try { assertVariantReady(task); assertLocalizeReady(task); if (isPhotoPost(task)) { assertPhotoReady(task); if (!key && !isGeelarkAccount(task.connectionUid)) throw new Error('Creatok API key is not configured') } else if (!task.sourceVideoPath || !existsSync(task.sourceVideoPath)) throw new Error('Video source is not available'); if (!task.connectionUid) throw new Error('TikTok account is not selected'); if (isGeelarkAccount(task.connectionUid)) { geelarkPublisher.validate(task) } else if (!isPhotoPost(task)) { if (!key) throw new Error('Creatok API key is not configured'); if (!task.productId) throw new Error('TikTok Shop product is not selected'); if (!buildProductLinkTitle(task)) throw new Error('TikTok Shop product title is required'); if (!task.videoTitle?.trim()) throw new Error('Video title is required') } assertScheduleLead(task.scheduleAt, 2 * SCHEDULE_MIN_LEAD_MS); result.push(await creatokPublisherRepo.upsert({ ...next, state: 'ready', precheck: { ok: true }, updatedAt: Date.now() })) } catch (error: any) { result.push(await creatokPublisherRepo.upsert({ ...next, state: 'failed', error: { message: error.message, ...(error.metadata || {}) }, updatedAt: Date.now() })) } } return result },
-  async submit(ids: string[]) { const key = await getKey(); const client = key ? createCreatokClient(key) : null; const result = []; for (const id of ids) { const task = await creatokPublisherRepo.get(String(id)); if (!task || ['published', 'queued', 'scheduled', 'publishing', 'result_unknown'].includes(task.state)) continue; const submitTask = { ...task }; if (submitTask.state === 'failed' || submitTask.state === 'cancelled') { const keys = newOperationKeys(); Object.assign(submitTask, keys, { remoteJobId: undefined, assetId: undefined, preparedVideo: undefined, error: undefined, updatedAt: Date.now() }); await creatokPublisherRepo.upsert(submitTask) } try { assertVariantReady(submitTask); assertLocalizeReady(submitTask); if (isGeelarkAccount(submitTask.connectionUid)) { result.push(await creatokPublisherRepo.upsert({ ...submitTask, ...(await geelarkPublisher.submit(submitTask)), updatedAt: Date.now() })); continue } if (!client) throw new Error('Creatok API key is not configured'); if (isPhotoPost(submitTask)) { result.push(await submitCreatokPhoto(client, submitTask)); continue } if (!buildProductLinkTitle(submitTask)) throw new Error('TikTok Shop product title is required'); assertScheduleLead(submitTask.scheduleAt, SCHEDULE_MIN_LEAD_MS + SCHEDULE_SUBMIT_BUFFER_MS); const uploaded = await client.asset(submitTask.sourceVideoPath); const asset = await normalizeVideoAsset(uploaded, submitTask.sourceVideoPath); if (!asset) throw new Error('CreatOK asset upload did not return a usable object_key'); const prepared = submitTask.connectionUid ? await client.prepareVideo(submitTask.connectionUid, JSON.stringify(asset), submitTask.operationId) : undefined; assertScheduleLead(submitTask.scheduleAt, SCHEDULE_MIN_LEAD_MS + 5_000); const response = await client.submit(JSON.stringify(toCreatokEnvelope(submitTask, prepared)), submitTask.operationId); const job = response?.data?.job || response?.job || {}; const jobId = response?.job_id || response?.jobId || response?.id || response?.task_id || response?.data?.job_id || response?.data?.jobId || response?.data?.id || response?.data?.task_id || job.job_id || job.jobId; if (!jobId) throw new Error('CreatOK submit returned no job_id'); const remoteState = String(responseStatus(response, job) || '').toLowerCase(); if (remoteState === 'failed' || remoteState === 'cancelled' || remoteState === 'canceled') { const details = errorDetails({ message: job.fail_reason || job.reason || response?.message, metadata: { ...(response?.error || {}), request_id: response?.request_id, reason: job.reason || response?.error?.reason, stage: job.stage || response?.error?.stage, result_unknown: job.result_unknown || response?.error?.result_unknown } }); result.push(await creatokPublisherRepo.upsert({ ...submitTask, assetId: asset.object_key, preparedVideo: prepared, remoteJobId: String(jobId), state: details.resultUnknown ? 'result_unknown' : 'failed', error: details, updatedAt: Date.now() })); continue } result.push(await creatokPublisherRepo.upsert({ ...submitTask, assetId: asset.object_key, preparedVideo: prepared, remoteJobId: String(jobId), state: 'published', updatedAt: Date.now() })) } catch (error: any) { const details = errorDetails(error); console.error('[tiktok-publisher] submit failed', { taskId: submitTask.id, operationId: submitTask.operationId, remoteJobId: submitTask.remoteJobId, error: details }); result.push(await creatokPublisherRepo.upsert({ ...submitTask, state: details.resultUnknown ? 'result_unknown' : 'failed', error: details, updatedAt: Date.now() })) } } await photoPicksService.sync(result); return result },
+  async precheck(ids: string[]) { const key = await getKey(); const result = []; for (const id of ids) { const task = await creatokPublisherRepo.get(id); if (!task || ['published', 'uploading', 'result_unknown'].includes(task.state)) continue; const next = { ...task, state: 'prechecking' as const, updatedAt: Date.now() }; await creatokPublisherRepo.upsert(next); try { assertVariantReady(task); assertLocalizeReady(task); if (isPhotoPost(task)) { assertPhotoReady(task); if (!key && !isGeelarkAccount(task.connectionUid)) throw publishError('api_key', 'Creatok API key is not configured') } else if (!task.sourceVideoPath || !existsSync(task.sourceVideoPath)) throw publishError('video_missing', 'Video source is not available'); if (!task.connectionUid) throw publishError('account', 'TikTok account is not selected'); assertDailyChannel(task); if (isGeelarkAccount(task.connectionUid)) { geelarkPublisher.validate(task) } else if (!isPhotoPost(task)) { if (!key) throw publishError('api_key', 'Creatok API key is not configured'); if (!task.productId) throw publishError('product', 'TikTok Shop product is not selected'); if (!buildProductLinkTitle(task)) throw publishError('product', 'TikTok Shop product title is required'); if (!task.videoTitle?.trim()) throw publishError('title', 'Video title is required') } assertScheduleLead(task.scheduleAt, 2 * SCHEDULE_MIN_LEAD_MS); result.push(await creatokPublisherRepo.upsert({ ...next, state: 'ready', precheck: { ok: true }, updatedAt: Date.now() })) } catch (error: any) { result.push(await creatokPublisherRepo.upsert({ ...next, state: 'failed', error: { message: error.message, ...(error.metadata || {}), ...publishErrorCode(error) }, updatedAt: Date.now() })) } } return result },
+  async submit(ids: string[]) { const key = await getKey(); const creatok = key ? testClient?.client ?? createCreatokClient(key) : null; let handed = false; let hand = async () => {}; /* 真要交之前先记下「正在交」：中途软件被关，下次打开不会再交一次 */ const client = creatok && { ...creatok, submit: async (...args: Parameters<typeof creatok.submit>) => { await hand(); return creatok.submit(...args) } }; const result = []; for (const id of ids) { const task = await creatokPublisherRepo.get(String(id)); if (!task || ['published', 'uploading', 'queued', 'scheduled', 'publishing', 'result_unknown'].includes(task.state)) continue; handed = false; const submitTask = dailyPost({ ...task }); hand = async () => { await creatokPublisherRepo.upsert({ ...submitTask, state: 'uploading', updatedAt: Date.now() }); handed = true }; if (submitTask.state === 'failed' || submitTask.state === 'cancelled') { const keys = newOperationKeys(); Object.assign(submitTask, keys, { remoteJobId: undefined, assetId: undefined, preparedVideo: undefined, error: undefined, updatedAt: Date.now() }); await creatokPublisherRepo.upsert(submitTask) } try { assertVariantReady(submitTask); assertLocalizeReady(submitTask); assertDailyChannel(submitTask); if (isGeelarkAccount(submitTask.connectionUid)) { result.push(await creatokPublisherRepo.upsert({ ...submitTask, ...(await geelarkPublisher.submit(submitTask, hand)), updatedAt: Date.now() })); continue } if (!client) throw publishError('api_key', 'Creatok API key is not configured'); if (isPhotoPost(submitTask)) { result.push(await submitCreatokPhoto(client, submitTask)); continue } if (!buildProductLinkTitle(submitTask)) throw publishError('product', 'TikTok Shop product title is required'); assertScheduleLead(submitTask.scheduleAt, SCHEDULE_MIN_LEAD_MS + SCHEDULE_SUBMIT_BUFFER_MS); const uploaded = await client.asset(submitTask.sourceVideoPath); const asset = await normalizeVideoAsset(uploaded, submitTask.sourceVideoPath); if (!asset) throw publishError('upload', 'CreatOK asset upload did not return a usable object_key'); const prepared = submitTask.connectionUid ? await client.prepareVideo(submitTask.connectionUid, JSON.stringify(asset), submitTask.operationId) : undefined; assertScheduleLead(submitTask.scheduleAt, SCHEDULE_MIN_LEAD_MS + 5_000); const response = await client.submit(JSON.stringify(toCreatokEnvelope(submitTask, prepared)), submitTask.operationId); const job = response?.data?.job || response?.job || {}; const jobId = response?.job_id || response?.jobId || response?.id || response?.task_id || response?.data?.job_id || response?.data?.jobId || response?.data?.id || response?.data?.task_id || job.job_id || job.jobId; if (!jobId) throw publishError('maybe_sent', 'CreatOK submit returned no job_id'); const remoteState = String(responseStatus(response, job) || '').toLowerCase(); if (remoteState === 'failed' || remoteState === 'cancelled' || remoteState === 'canceled') { const details = errorDetails({ message: job.fail_reason || job.reason || response?.message, metadata: { ...(response?.error || {}), request_id: response?.request_id, reason: job.reason || response?.error?.reason, stage: job.stage || response?.error?.stage, result_unknown: job.result_unknown || response?.error?.result_unknown } }); result.push(await creatokPublisherRepo.upsert({ ...submitTask, assetId: asset.object_key, preparedVideo: prepared, remoteJobId: String(jobId), state: details.resultUnknown ? 'result_unknown' : 'failed', error: details, updatedAt: Date.now() })); continue } result.push(await creatokPublisherRepo.upsert({ ...submitTask, assetId: asset.object_key, preparedVideo: prepared, remoteJobId: String(jobId), state: 'published', updatedAt: Date.now() })) } catch (error: any) { const failure = submitFailure(error, handed, task.error); const details = failure.error; console.error('[tiktok-publisher] submit failed', { taskId: submitTask.id, operationId: submitTask.operationId, remoteJobId: submitTask.remoteJobId, error: details }); result.push(await creatokPublisherRepo.upsert({ ...submitTask, ...failure, updatedAt: Date.now() })) } } await photoPicksService.sync(result); await rememberSent(result); return result },
   async refresh() { await this.refreshGeelark(); const key = await getKey(); if (!key) { const tasks = await linkTaskProducts(await creatokPublisherRepo.list()); await photoPicksService.sync(tasks); queuePosterGeneration(tasks); return tasks } const client = createCreatokClient(key); const tasks = await creatokPublisherRepo.list(); queuePosterGeneration(tasks); publishMatrixService.resumePending(tasks); publishLocalizeService.resumePending(tasks); for (const task of tasks) if (task.remoteJobId && !isGeelarkAccount(task.connectionUid) && !['published', 'failed', 'cancelled', 'result_unknown'].includes(task.state)) { try { const response = await client.status(task.remoteJobId, task.operationId); const job = response?.data?.job || response?.job || {}; if (isPhotoPost(task)) { await creatokPublisherRepo.upsert({ ...task, ...photoJobPatch(response, job, task.state), updatedAt: Date.now() }); continue } const remote = String(responseStatus(response, job) || '').toLowerCase(); const state = ['queued', 'pending', 'created', 'scheduled', 'processing', 'running', 'publishing'].includes(remote) ? 'published' : resolvePublishState(remote, task.state); const error = state === 'failed' || state === 'cancelled' ? errorDetails({ message: job.fail_reason || job.reason || response?.message, metadata: { ...(response?.error || {}), request_id: response?.request_id, reason: job.reason || response?.error?.reason, stage: job.stage || response?.error?.stage, result_unknown: job.result_unknown || response?.error?.result_unknown } }) : state === 'published' ? undefined : task.error; await creatokPublisherRepo.upsert({ ...task, state, error, updatedAt: Date.now() }) } catch (error: any) { if (isPhotoPost(task)) { console.warn('[tiktok-publisher] photo status unavailable', { taskId: task.id, message: error?.message }); continue /* 查不到状态不等于没发出去，标成失败会让人重发 */ } const details = errorDetails(error, 'Unable to refresh CreatOK publish status'); console.error('[tiktok-publisher] refresh failed', { taskId: task.id, operationId: task.operationId, remoteJobId: task.remoteJobId, error: details }); await creatokPublisherRepo.upsert({ ...task, state: 'failed', error: details, updatedAt: Date.now() }) } } const latest = await creatokPublisherRepo.list(); await photoPicksService.sync(latest); return linkTaskProducts(latest) },
 }

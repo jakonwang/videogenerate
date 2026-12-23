@@ -141,6 +141,8 @@ function togglePage() {
   else paged.value.forEach((row) => next.add(row.key))
   selected.value = next
 }
+/** 复投名单里不再够条件的（成本没填全、算不准的不建议移出） */
+const weakRows = computed(() => (active.value === 'repeat' ? filtered.value.filter((row) => row.repeatOut && row.repeatOut.kind !== 'unsure') : []))
 const selectedRows = computed(() => [...selected.value].map((key) => byKey.value.get(key)).filter(Boolean) as LedgerRow[])
 const oneShop = computed(() => new Set(selectedRows.value.map((row) => row.shopId)).size === 1)
 
@@ -166,6 +168,10 @@ async function addRepeat(list: LedgerRow[], repeat = true) {
   } catch (error) {
     emit('notify', creatorHubError(error, t), 'error')
   }
+}
+async function removeRepeat() {
+  await addRepeat(selectedRows.value, false)
+  selected.value = new Set()
 }
 async function addToList(listId: string) {
   if (!listId) return
@@ -298,6 +304,10 @@ const shopNames = computed(() => new Map(props.shops.map((shop) => [shop.id, sho
             <div><small>{{ t('creatorHub.ledger.stat.roi') }}</small><b class="is-good">{{ totals.roi != null ? t('creatorHub.ledger.times', { n: totals.roi.toFixed(1) }) : '-' }}</b></div>
           </div>
 
+          <div v-if="weakRows.length" class="vg-notice vg-notice--warning cl-weak">
+            <span>{{ t('creatorHub.ledger.repeatOut.notice', { n: weakRows.length }) }}</span>
+            <button class="vg-btn vg-btn--sm" data-testid="creator-hub-repeat-pick" @click="selected = new Set(weakRows.map((row) => row.key))">{{ t('creatorHub.ledger.repeatOut.pick') }}</button>
+          </div>
           <div v-if="!members.length" class="vg-empty cl-empty">
             <span class="vg-empty__icon"><Users :size="24" /></span>
             <h3>{{ t('creatorHub.ledger.emptyTitle') }}</h3>
@@ -331,6 +341,7 @@ const shopNames = computed(() => new Map(props.shops.map((shop) => [shop.id, sho
                       <span class="vg-list__main">
                         <span class="vg-list__title">{{ row.nickname || row.handle }}<Ban v-if="row.blocked" :size="12" class="ch-ban" /></span>
                         <span class="vg-list__sub">@{{ row.handle }} · {{ t('creatorHub.samples.followers', { count: formatCount(row.followers) }) }}</span>
+                        <span v-if="active === 'repeat' && row.repeatOut" class="cl-out" data-testid="creator-hub-repeat-out"><span class="km-tag" :class="row.repeatOut.kind === 'unsure' ? 'neutral' : 'warning'">{{ t(`creatorHub.ledger.repeatOut.${row.repeatOut.kind === 'unsure' ? 'unsureTag' : 'tag'}`) }}</span><small>{{ t(`creatorHub.ledger.repeatOut.${row.repeatOut.kind}`, { n: row.repeatOut.value, need: row.repeatOut.need }) }}</small></span>
                       </span>
                     </button>
                   </td>
@@ -363,7 +374,8 @@ const shopNames = computed(() => new Map(props.shops.map((shop) => [shop.id, sho
               <b>{{ t('creatorHub.outreach.bar.selected', { count: selected.size }) }}</b>
               <button class="vg-btn vg-btn--sm vg-btn--primary" :disabled="!oneShop" @click="send('invite', selectedRows)"><Send :size="14" />{{ t('creatorHub.ledger.invite') }}</button>
               <button class="vg-btn vg-btn--sm" :disabled="!oneShop" @click="send('message', selectedRows)"><MessageCircle :size="14" />{{ t('creatorHub.ledger.message') }}</button>
-              <button class="vg-btn vg-btn--sm" @click="addRepeat(selectedRows)"><Crown :size="14" />{{ t('creatorHub.ledger.addRepeat') }}</button>
+              <button v-if="active === 'repeat'" class="vg-btn vg-btn--sm" data-testid="creator-hub-repeat-remove" @click="removeRepeat"><X :size="14" />{{ t('creatorHub.ledger.repeatOut.remove') }}</button>
+              <button v-else class="vg-btn vg-btn--sm" @click="addRepeat(selectedRows)"><Crown :size="14" />{{ t('creatorHub.ledger.addRepeat') }}</button>
               <select v-if="manualLists.length" class="vg-select vg-select--sm" :value="''" @change="addToList(($event.target as HTMLSelectElement).value)">
                 <option value="">{{ t('creatorHub.ledger.addToList') }}</option>
                 <option v-for="list in manualLists" :key="list.id" :value="list.id">{{ list.name }}</option>

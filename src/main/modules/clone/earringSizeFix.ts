@@ -62,6 +62,10 @@ export async function earringTargetMm(input: { credentials: ModelCredentials; pr
   return realSizeMm({ kind: 'earring', text: input.text })
 }
 
+/** 别的首饰怎么量、怎么改小；不传就是耳环 */
+export type PieceSizing = { measurePrompt: string; parse: (reply: string, aspect: number) => number | undefined; shrinkPrompt: (drawnMm: number, targetMm: number) => string; tooBig: (drawnMm: number, targetMm: number) => boolean }
+const EARRING_SIZING: PieceSizing = { measurePrompt: EARRING_MEASURE_PROMPT, parse: parseEarringMm, shrinkPrompt: earringShrinkPrompt, tooBig: earringTooBig }
+
 /**
  * 量一张新出的图，耳环画得偏大就原地改小（最多改两次）。
  * 量不出来、改图失败、改坏了都保留原图，绝不让出图失败。
@@ -69,6 +73,7 @@ export async function earringTargetMm(input: { credentials: ModelCredentials; pr
 export async function keepEarringSize(
   input: { credentials: ModelCredentials; imagePath: string; productImagePath: string; targetMm?: number; },
   deps: EarringSizeDeps = defaultDeps,
+  sizing: PieceSizing = EARRING_SIZING,
 ): Promise<{ drawnMm?: number; fixed: boolean; tooBig: boolean }> {
   const { credentials, imagePath, productImagePath, targetMm } = input
   let drawnMm: number | undefined
@@ -82,10 +87,10 @@ export async function keepEarringSize(
     if (!width || !height) return { fixed, tooBig: false }
     const aspect = width / height
     const aspectRatio = RATIOS.map((ratio) => ({ ratio, gap: Math.abs(Math.log(ratio.split(':').map(Number).reduce((w, h) => w / h) / aspect)) })).sort((a, b) => a.gap - b.gap)[0]
-    const measure = async (path: string) => parseEarringMm(await ask(deps, credentials, path, EARRING_MEASURE_PROMPT), aspect)
+    const measure = async (path: string) => sizing.parse(await ask(deps, credentials, path, sizing.measurePrompt), aspect)
     drawnMm = await measure(imagePath)
-    for (let round = 0; round < MAX_FIXES && drawnMm && earringTooBig(drawnMm, targetMm) && aspectRatio.gap < 0.04; round += 1) {
-      await deps.edit({ credentials, prompt: earringShrinkPrompt(drawnMm, targetMm), imagePaths: [imagePath, productImagePath], aspectRatio: aspectRatio.ratio, outputPath: edited, uploadKeyPrefix: 'grsai-input/earring-size' })
+    for (let round = 0; round < MAX_FIXES && drawnMm && sizing.tooBig(drawnMm, targetMm) && aspectRatio.gap < 0.04; round += 1) {
+      await deps.edit({ credentials, prompt: sizing.shrinkPrompt(drawnMm, targetMm), imagePaths: [imagePath, productImagePath], aspectRatio: aspectRatio.ratio, outputPath: edited, uploadKeyPrefix: 'grsai-input/earring-size' })
       const after = await measure(edited)
       console.log('[earring-size]', { targetMm, before: Math.round(drawnMm), after: after && Math.round(after) })
       // 没变小、或缩得快看不见了：不用这张

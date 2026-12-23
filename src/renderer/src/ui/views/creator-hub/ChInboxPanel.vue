@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // 收件箱（第四期）：左边所有达人会话（AI 分好类），中间对话（越南语下面带中文），右边达人资料和待办。
 // 这页开着时每分钟从平台拉一次新消息；回复用中文写，发之前翻成达人的语言给你看一眼再发。
+import PageQueue from '../../components/PageQueue.vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Archive, ArchiveRestore, Bot, Check, ExternalLink, Inbox, Languages, Loader2, RefreshCw, Search, Send, Settings2, ShieldAlert, Sparkles, Tag, Wand2, X } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
@@ -42,7 +43,7 @@ async function refresh(quiet = false) {
   syncing.value = true
   if (!quiet) syncError.value = ''
   try {
-    await api.inboxRefresh(shop.value.id)
+    await api.inboxRefresh(shop.value.id, quiet)
     syncError.value = ''
     await loadList()
     if (current.value) {
@@ -204,7 +205,7 @@ async function send() {
     emit('notify', t('creatorHub.inbox.sent', { handle: value.conversation.handle }), 'success')
     scrollDown()
     void loadList()
-  } catch (error) { emit('notify', creatorHubError(error, t), 'error') } finally { sending.value = false }
+  } catch (error) { const text = creatorHubError(error, t); if (text) emit('notify', text, 'error') } finally { sending.value = false }
 }
 const langName = (code?: string) => (code ? t(`creatorHub.inbox.lang.${code}`, code) : '')
 
@@ -298,7 +299,8 @@ onBeforeUnmount(() => {
       <span class="ci-live" :class="{ 'is-err': syncError }">
         <span class="ci-dot" />
         <template v-if="syncError">{{ syncError }}</template>
-        <template v-else>{{ syncing ? t('creatorHub.inbox.syncing') : syncedText }}</template>
+        <PageQueue v-else-if="syncing" name="inbox-list">{{ t('creatorHub.inbox.syncing') }}</PageQueue>
+        <template v-else>{{ syncedText }}</template>
       </span>
       <span v-if="page?.platformUnreply" class="vg-muted ci-plat">{{ t('creatorHub.inbox.platformUnreply', { n: formatCount(page.platformUnreply) }) }}</span>
       <span style="flex: 1" />
@@ -363,7 +365,7 @@ onBeforeUnmount(() => {
           </div>
           <div v-if="current.category === 'offsite' && !current.lastFromMe" class="ci-warn"><ShieldAlert :size="14" />{{ t('creatorHub.inbox.offsiteWarn') }}</div>
           <div ref="threadBox" class="co-msgs ci-msgs">
-            <span v-if="threadBusy" class="co-sys"><Loader2 :size="12" class="ci-spin" />{{ t('creatorHub.inbox.loadingThread') }}</span>
+            <span v-if="threadBusy" class="co-sys"><Loader2 :size="12" class="ci-spin" /><PageQueue name="inbox-thread">{{ t('creatorHub.inbox.loadingThread') }}</PageQueue></span>
             <span v-if="threadError" class="co-sys ci-err">{{ threadError }}</span>
             <span v-if="!messages.length && !threadBusy && !threadError" class="co-sys">{{ t('creatorHub.inbox.noMessages') }}</span>
             <div v-for="message in messages" :key="message.messageId" class="ci-bub" :class="{ 'is-me': message.fromMe }">
@@ -391,7 +393,7 @@ onBeforeUnmount(() => {
             <div class="ci-ft">
               <button class="ci-qk" :disabled="suggesting" data-testid="creator-inbox-suggest" @click="suggest"><Loader2 v-if="suggesting" :size="13" class="ci-spin" /><Sparkles v-else :size="13" />{{ t('creatorHub.inbox.suggest') }}</button>
               <span class="ci-ft__r">
-                <span class="ci-lang"><Languages :size="13" />{{ t('creatorHub.inbox.zhTo', { lang: langName(preview?.lang || current.locale || 'vi') }) }}</span>
+                <span class="ci-lang"><PageQueue name="inbox-send"><Languages :size="13" />{{ t('creatorHub.inbox.zhTo', { lang: langName(preview?.lang || current.locale || 'vi') }) }}</PageQueue></span>
                 <template v-if="confirmSend && preview">
                   <button class="vg-btn vg-btn--sm vg-btn--ghost" :disabled="sending" @click="confirmSend = false">{{ t('creatorHub.inbox.edit') }}</button>
                   <button class="vg-btn vg-btn--sm vg-btn--primary" :disabled="sending" data-testid="creator-inbox-send" @click="send"><Loader2 v-if="sending" :size="13" class="ci-spin" /><Send v-else :size="13" />{{ t('creatorHub.inbox.confirmSend') }}</button>

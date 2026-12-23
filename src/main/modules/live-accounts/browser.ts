@@ -1,4 +1,5 @@
 import { BrowserWindow } from 'electron'
+import { API_ONLY, loadWithin, openHiddenPage, touchHiddenPage, type HiddenSlot } from '../../lib/hiddenPages'
 import { partitionFor } from '../tiktok-creator-hub/browser'
 
 /** 主播工作台的登录和只读接口。每个直播账号一个独立的登录分区。 */
@@ -38,16 +39,20 @@ export interface LiveSessionLike {
 
 export class LiveSession implements LiveSessionLike {
   private window: BrowserWindow | null = null
+  private slot: HiddenSlot | null = null
   constructor(private readonly accountId: string) {}
 
   async open() {
-    this.window = new BrowserWindow({ show: false, width: 1366, height: 900, webPreferences: { partition: partitionFor(this.accountId), contextIsolation: true, nodeIntegration: false, sandbox: true } })
+    const opened = await openHiddenPage('live-account', () => new BrowserWindow({ show: false, width: 1366, height: 900, webPreferences: { partition: partitionFor(this.accountId), contextIsolation: true, nodeIntegration: false, sandbox: true } }), { block: API_ONLY })
+    this.window = opened.window
+    this.slot = opened.slot
     this.window.webContents.setUserAgent(USER_AGENT)
     this.window.webContents.setAudioMuted(true)
     this.window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
-    await this.window.loadURL(`${ORIGIN}${HOME}`).catch(() => undefined)
+    await loadWithin(this.window, `${ORIGIN}${HOME}`)
     // 没登录时页面加载后才跳走，等它定下来
     await wait(4000)
+    if (!this.window || this.window.isDestroyed()) throw new Error('LIVE_WINDOW_CLOSED')
     if (!isStreamerPage(this.window.webContents.getURL())) throw new Error('LIVE_LOGIN_REQUIRED')
   }
 
@@ -55,6 +60,7 @@ export class LiveSession implements LiveSessionLike {
     if (!(Object.values(LIVE_PATHS) as string[]).includes(path)) throw new Error('LIVE_API_PATH_NOT_ALLOWED')
     const contents = this.window && !this.window.isDestroyed() ? this.window.webContents : null
     if (!contents) throw new Error('LIVE_WINDOW_CLOSED')
+    touchHiddenPage(contents)
     const request = { url: `${path}?${new URLSearchParams(QUERY[path] || DEFAULT_QUERY)}`, body: JSON.stringify(body) }
     const script = `(async () => {
       const req = ${JSON.stringify(request)};
@@ -82,7 +88,9 @@ export class LiveSession implements LiveSessionLike {
 
   close() {
     if (this.window && !this.window.isDestroyed()) this.window.destroy()
+    this.slot?.release()
     this.window = null
+    this.slot = null
   }
 }
 

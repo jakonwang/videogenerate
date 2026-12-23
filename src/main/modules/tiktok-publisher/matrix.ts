@@ -3,6 +3,7 @@
  * 每个号一条任务、错峰排好时间、各自一个不重复的版本；变体在后台慢慢生成，生成完才能提交。
  * 提交和定时仍走 CreatOK（schedule.at），所以电脑不用一直开着等到发布时间。
  */
+import { publishError } from '../../../shared/publishErrors'
 import { randomUUID } from 'node:crypto'
 import { join, resolve, sep } from 'node:path'
 import { unlink } from 'node:fs/promises'
@@ -26,7 +27,7 @@ import {
 const settingsPath = () => join(getAppPaths().dbDir, 'publish-matrix-accounts.json')
 const variantDir = () => resolve(getAppPaths().dataDir, 'publish-variants')
 const localizedDir = () => resolve(getAppPaths().dataDir, 'publish-localized')
-const LOCKED_STATES: CreatokPublishTask['state'][] = ['published', 'queued', 'scheduled', 'publishing', 'result_unknown']
+const LOCKED_STATES: CreatokPublishTask['state'][] = ['published', 'uploading', 'queued', 'scheduled', 'publishing', 'result_unknown']
 
 type Deps = {
   ai?: (input: { system: string; prompt: string }) => Promise<string>
@@ -283,6 +284,6 @@ export const publishMatrixService = {
 /** 提交 / 检查前调用：变体没好不能发。 */
 export function assertVariantReady(task: CreatokPublishTask) {
   if (!task.variant) return
-  if (task.variant.status === 'pending' || task.variant.status === 'rendering') throw new Error('这条的变体视频还在生成中，生成完再提交')
-  if (task.variant.status === 'failed') throw new Error(`变体视频生成失败：${task.variant.error || '未知原因'}。可以重新生成变体，或改用原片`)
+  if (task.variant.status === 'pending' || task.variant.status === 'rendering') throw publishError('variant_pending', '这条的变体视频还在生成中，生成完再提交')
+  if (task.variant.status === 'failed') throw publishError('variant_failed', `变体视频生成失败：${task.variant.error || '未知原因'}。可以重新生成变体，或改用原片`)
 }

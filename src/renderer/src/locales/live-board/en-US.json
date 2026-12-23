@@ -1,0 +1,78 @@
+{
+  "tab": "Live",
+  "title": "Live board",
+  "range": "{from} to {to}",
+  "days": "Last {count} days",
+  "refresh": "Refresh",
+  "empty": "No live orders yet. Sync once in Creators first.",
+  "goSync": "Go sync",
+  "unclear": "Can't tell yet",
+  "unknown": "Not available yet",
+  "none": "No live orders in this period",
+  "versus": "{change} vs previous {days} days",
+  "units": "{count} items",
+  "ownCancel": "Cancel rate of your own lives can't be told apart yet",
+  "gmvHint": "Order value, including orders cancelled later",
+  "alerts": "Needs attention",
+  "all": "Show all {count}",
+  "less": "Show less",
+  "styles": "What to push in today's lives",
+  "stylesNote": "Based on creator lives; styles sold in your own lives can't be told apart yet",
+  "marginHint": "What is left of every 100 sold after cost, platform fees, commission and cancellations, before ads",
+  "rooms": "Which account sells most",
+  "card": {
+    "creator": "Creator live sales",
+    "own": "Own live sales",
+    "cancel": "Creator live cancel rate",
+    "ads": "Live ad spend"
+  },
+  "kind": {
+    "cancel": "More cancellations",
+    "silent": "Stopped"
+  },
+  "alert": {
+    "silent": "{creator} ({shop}) has not gone live for {days} days; it used to sell about {money} a week",
+    "cancel": "{shop} \"{style}\" {source}: {cancelled} of {orders} orders cancelled in 7 days ({rate}), {before} before",
+    "cancelNew": "{shop} \"{style}\" {source}: {cancelled} of {orders} orders cancelled in 7 days ({rate})"
+  },
+  "source": {
+    "creator": "creator live",
+    "mixed": "own live or product card"
+  },
+  "who": {
+    "creator": "Creator",
+    "own": "Own"
+  },
+  "advice": {
+    "push": "Push",
+    "unknownProfit": "Cost missing",
+    "noStock": "Low stock",
+    "cancelHigh": "Too many cancels",
+    "noProfit": "No profit",
+    "watch": "Few orders, keep watching",
+    "few": "Few sales"
+  },
+  "col": {
+    "style": "Style",
+    "advice": "Advice",
+    "gmv": "Sales",
+    "units": "Items",
+    "cancel": "Cancel rate",
+    "stock": "Stock",
+    "margin": "Left over",
+    "room": "Account",
+    "shop": "Shop",
+    "orders": "Orders",
+    "top": "Best seller",
+    "spend": "Ad spend",
+    "last": "Last live"
+  },
+  "clue": {
+    "creator": "Cancels cluster at {name}: {rate}, other lives {rest}",
+    "shop": "Cancels cluster at {name}: {rate}, other shops {rest}",
+    "variant": "Cancels cluster on \"{name}\": {rate}, other variants {rest}",
+    "day": "Cancels cluster on {name}: {rate}, other days {rest}",
+    "bulk": "Orders of {name}+ items: {rate} cancelled, others {rest}",
+    "none": "No clear pattern. Check cancel reasons in the order page."
+  }
+}

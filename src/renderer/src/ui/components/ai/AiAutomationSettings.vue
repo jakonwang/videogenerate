@@ -3,6 +3,7 @@ import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { Activity, AlarmClock, CheckCircle2, AlertTriangle, XCircle, RefreshCcw, Save, Send } from 'lucide-vue-next'
+import PhoneApprovalCard from '../settings/PhoneApprovalCard.vue'
 
 type Health = { checkedAt: number; level: string; items: Array<{ key: string; level: 'ok' | 'warning' | 'error'; title: string; detail: string; route?: string }> }
 
@@ -160,6 +161,8 @@ onMounted(load)
         <span v-if="saveError" class="vg-pill vg-pill--red">{{ saveError }}</span>
       </div>
     </section>
+
+    <PhoneApprovalCard />
   </div>
 </template>
 

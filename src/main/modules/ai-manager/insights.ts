@@ -50,7 +50,7 @@ export function productBoard(input: {
   /** 最近 7 天（截止到数据最新那天）每个商品每天的数 */
   rows: ProductDay[]
   days: string[]
-  margins: Map<string, { marginRate: number }>
+  margins: Map<string, { marginRate: number; guess?: boolean }>
   names: Map<string, string>
   images: Map<string, { name: string; imageUrl: string }>
   /** 商品 → 待批准的事 */
@@ -97,6 +97,7 @@ export function productBoard(input: {
       orders: item.orders,
       creatives: item.creatives,
       breakEvenRoi: breakEvenRoi ? Number(breakEvenRoi.toFixed(2)) : null,
+      ...(input.margins.get(productId)?.guess ? { breakEvenGuess: true } : {}),
       trend: input.days.map((day) => Math.round(item.trend.get(day) || 0)),
       plan: pending || DEFAULT_PLAN[quadrant],
       planFromProposal: Boolean(pending),

@@ -292,6 +292,28 @@ async function main() {
   await cloneService.generateGptShotFramesInternal({ cloneProjectId: project.id, shotId: 'shot_1', which: 'start', forceRegenerate: true } as any).catch(() => undefined)
   assert.equal(pasteCalledWhenDisabled, false)
 
+  // ---- 等太久：图还在平台上就接着等它，等到了用真实商品；一直没结果报「可能扣过点」，不换 AI 合成；平台没在做才换
+  const { openTaskScope } = await import('../src/main/modules/clone/paidResume')
+  const { isMaybePaid } = await import('../src/main/modules/clone/paidTask')
+  const slow = (id: string) => ({ ...baseShot, id, storyboardReferenceMode: 'scene_fit' })
+  const frame = (id: string) => realFrame.generateRealProductFrame({ project: baseProject, shot: slow(id) as any, credentials: { grsaiApiKey: 'k' } as any, outDir, filePrefix: 'x', timeoutMs: 1000, paidWaitMs: 800 })
+  const after = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+  deps.prepareReferenceImage = async (input) => {
+    openTaskScope.getStore()!.add('p1')
+    await after(1300)
+    openTaskScope.getStore()!.delete('p1')
+    return { pending: false, preparedImagePath: files.pasted, state: { ...input.state, generatedStillPath: files.pasted } } as any
+  }
+  assert.equal((await frame('slow_1')).ok, true)
+  deps.prepareReferenceImage = async () => { openTaskScope.getStore()!.add('p2'); await after(4000); throw new Error('late') }
+  const stuck: any = await frame('slow_2').catch((error) => error)
+  assert.deepEqual([isMaybePaid(stuck), stuck.taskId], [true, 'p2'])
+  const again: any = await frame('slow_2').catch((error) => error)
+  assert.deepEqual([isMaybePaid(again), again.taskId], [true, 'p2'], '马上再点：上一张还在平台上，也不换 AI 合成')
+  deps.prepareReferenceImage = async () => { await after(1500); throw new Error('late') }
+  assert.equal((await frame('slow_3')).ok, false)
+  await after(3000)
+
   Object.assign(deps, originalDeps)
   console.log('clone real product frame smoke test passed')
 }

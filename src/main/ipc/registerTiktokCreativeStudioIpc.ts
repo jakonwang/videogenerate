@@ -8,6 +8,7 @@ import { publishMatrixService } from '../modules/tiktok-publisher/matrix'
 import { publishLocalizeService } from '../modules/tiktok-publisher/localize'
 import { geelarkPublisher } from '../modules/tiktok-publisher/geelark'
 import { creatokPublisherRepo } from '../modules/tiktok-publisher/repo'
+import { manualPublish } from '../modules/ai-manager/manualPublish'
 import { publishProfitReport } from '../modules/content-hub/publishProfit'
 
 export function registerTiktokCreativeStudioIpc(ipcMain: IpcMain, getWindow: () => BrowserWindow | null = () => null) {
@@ -61,6 +62,7 @@ export function registerTiktokCreativeStudioIpc(ipcMain: IpcMain, getWindow: () 
   ipcMain.handle('plugin:tiktokPublisher:connections', async () => await creatokPublisherService.connections())
   ipcMain.handle('plugin:tiktokPublisher:products', async (_e, connection?: string) => await creatokPublisherService.products(connection))
   ipcMain.handle('plugin:tiktokPublisher:productsPage', async (_e, connection?: string, options?: { pageSize?: number; pageToken?: string; query?: string; includeTotal?: boolean }) => await creatokPublisherService.productsPage(connection, options))
+  ipcMain.handle('plugin:tiktokPublisher:trendingMusic', async (_e, connection: string) => await creatokPublisherService.trendingMusic(connection))
   ipcMain.handle('plugin:tiktokPublisher:music', async (_e, query: string, connection?: string) => await creatokPublisherService.music(query, connection))
   ipcMain.handle('plugin:tiktokPublisher:listTasks', async () => await creatokPublisherService.listTasks())
   ipcMain.handle('plugin:tiktokPublisher:removeTask', async (_e, id: string) => await creatokPublisherService.removeTask(id))
@@ -80,6 +82,8 @@ export function registerTiktokCreativeStudioIpc(ipcMain: IpcMain, getWindow: () 
   ipcMain.handle('plugin:tiktokPublisher:savePhotoShotStyle', async (_e, style) => await photoShotsService.saveStyle(style || {}))
   ipcMain.handle('plugin:tiktokPublisher:savePhotoPost', async (_e, payload) => await creatokPublisherService.savePhotoPost(payload))
   ipcMain.handle('plugin:tiktokPublisher:precheck', async (_e, ids: string[]) => await creatokPublisherService.precheck(ids))
+  ipcMain.handle('plugin:tiktokPublisher:submitCheck', async (_e, payload) => await manualPublish.check(payload))
+  ipcMain.handle('plugin:tiktokPublisher:submitRelease', async (_e, ids: string[]) => await manualPublish.release(ids))
   ipcMain.handle('plugin:tiktokPublisher:submit', async (_e, ids: string[]) => await creatokPublisherService.submit(ids))
   ipcMain.handle('plugin:tiktokPublisher:refresh', async () => await creatokPublisherService.refresh())
   ipcMain.handle('plugin:tiktokPublisher:matrixAccounts', async () => await publishMatrixService.accounts())

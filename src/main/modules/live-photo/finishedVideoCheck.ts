@@ -1,8 +1,9 @@
 import { existsSync } from 'node:fs'
 import PQueue from 'p-queue'
 import { cloneRepo } from '../clone/repo'
+import { withSpendOwner } from '../clone/spendLog'
 import { runFfmpeg } from '../ffmpeg/runner'
-import { compareWithReference, shouldAutoExclude, type MatchVerdict } from '../mix-pool/matchCheck'
+import { compareWithReference, matchKindOf, shouldAutoExclude, type MatchVerdict } from '../mix-pool/matchCheck'
 import { resolveVisionTarget } from '../mix-pool/tagger'
 import { checkHitClip } from './hitClipCheck'
 import { queueHitCut } from './hitVideo'
@@ -104,6 +105,9 @@ async function compareByVision(item: LivePhotoItem): Promise<MatchVerdict | null
     { id: `live-${item.id}`, productId: String(item.productId || 'live-photo'), filePath: item.motionVideoPath!, durationSec: Number(item.videoDurationSec) || 6, refImagePath: item.generatedStillPath },
     undefined,
     Boolean(item.videoCloseUpZoom),
+    undefined,
+    undefined,
+    matchKindOf(item.productSnapshot),
   )
 }
 
@@ -124,7 +128,7 @@ export function queueFinishedVideoCheck(item: LivePhotoItem | null | undefined) 
       if (!needsFinishedVideoCheck(before)) return
       const compare = compareOverride ?? compareFinishedVideo
       // 看图接口偶尔超时：再看一次，别让没看过的视频直接剪进成片
-      const verdict = await compare(before).catch(() => compare(before)).catch(() => compare(before))
+      const verdict = await withSpendOwner({ job: `livephoto:${before.id}`, product: before.productId }, () => compare(before).catch(() => compare(before)).catch(() => compare(before)))
       if (!verdict) return
       // 看的这一两分钟里用户可能重做了视频、自己标过，或混剪已经比过：以新的为准
       const fresh = await livePhotoRepo.get(item.id)

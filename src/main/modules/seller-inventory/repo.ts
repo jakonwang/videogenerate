@@ -149,6 +149,8 @@ function db() {
   dataVersion += 1
   database.exec('PRAGMA journal_mode = WAL;')
   database.exec('PRAGMA synchronous = NORMAL;')
+  // 每个连接默认能占 16MB 缓存，好几个库加起来不少
+  database.exec('PRAGMA cache_size = -4000;')
   database.exec(schema)
   return database
 }
@@ -240,11 +242,12 @@ export const sellerInventoryRepo = {
   },
 
   /** Order-based daily rows for one shop from `fromDate` on. Unpaid lines are left out; cancelled ones only count as cancelled units. */
-  dailyFromOrders(shopKey: string, fromDate: string): SiDailyRow[] {
+  /** `beforeDate`：只读到这天之前，几天一段地读时用 */
+  dailyFromOrders(shopKey: string, fromDate: string, beforeDate = '9999-12-31'): SiDailyRow[] {
     const rows = db().prepare(`
       SELECT sku_id, MAX(seller_sku) AS seller_sku, date, status, SUM(quantity) AS units, SUM(amount) AS amount, COUNT(DISTINCT order_id) AS orders
-      FROM si_order_lines WHERE shop_key = ? AND date >= ? GROUP BY sku_id, date, status
-    `).all(shopKey, fromDate) as Array<{ sku_id: string; seller_sku: string; date: string; status: number; units: number; amount: number; orders: number }>
+      FROM si_order_lines WHERE shop_key = ? AND date >= ? AND date < ? GROUP BY sku_id, date, status
+    `).all(shopKey, fromDate, beforeDate) as Array<{ sku_id: string; seller_sku: string; date: string; status: number; units: number; amount: number; orders: number }>
     const merged = new Map<string, SiDailyRow>()
     for (const row of rows) {
       const key = `${row.sku_id}|${row.date}`
@@ -346,6 +349,17 @@ export const sellerInventoryRepo = {
     transaction(() => {
       for (const record of records) insert.run(record.id, record.shopKey, 'settled', record.placedDate, record.settledAt ?? null, JSON.stringify(record))
     })
+  },
+
+  /** 存着的已结算单最新到什么时候 */
+  latestSettledAt(shopKey: string): number {
+    return Number((db().prepare("SELECT MAX(settled_at) AS at FROM si_settlements WHERE shop_key = ? AND status = 'settled'").get(shopKey) as { at: number | null } | undefined)?.at) || 0
+  },
+
+  /** 已结算单每个到账时间有几条 */
+  settledTimes(shopKey: string): Array<{ at: number; count: number }> {
+    const rows = db().prepare("SELECT settled_at AS at, COUNT(*) AS count FROM si_settlements WHERE shop_key = ? AND status = 'settled' AND settled_at IS NOT NULL GROUP BY settled_at").all(shopKey) as Array<{ at: number; count: number }>
+    return rows.map((row) => ({ at: Number(row.at), count: Number(row.count) }))
   },
 
   knownSettlementIds(ids: string[]) {

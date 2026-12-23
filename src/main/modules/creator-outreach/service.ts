@@ -64,14 +64,14 @@ import {
   windowState,
   shortProductName,
 } from '../../../shared/creatorOutreach'
-import type { CreatorHubShop } from '../../../shared/creatorHub'
+import type { CreatorHubOrder, CreatorHubShop } from '../../../shared/creatorHub'
 import { creatorHubRepo } from '../tiktok-creator-hub/repo'
 import { cachedPlatformQuota, creatorHubService, shopTarget } from '../tiktok-creator-hub/service'
 import { openBackend, type ShopTarget } from '../tiktok-creator-hub/browser'
 import { outreachPages, type OutreachPage } from './affiliatePage'
 import { fillRoom, inviteBatch, roomLeft } from './invite'
 import { changeProducts, cleanGroup, endGroup, fetchGroups, groupDetail, renewGroup } from './groups'
-import { outreachRepo } from './repo'
+import { DM_UNSURE, INVITE_UNSURE, inboxRepo, outreachRepo, type StoredOutreachItem } from './repo'
 import { platformAutoApproval, readPending, reviewBatch } from './samples'
 import {
   SAMPLE_BATCH_MAX,
@@ -111,7 +111,8 @@ type Deps = {
   random: () => number
   shops: () => CreatorHubShop[]
   page: (target: ShopTarget) => Promise<OutreachPage>
-  release: (id: string) => void
+  /** 拿一次 page，做完就要 release 一次（同一个 page） */
+  release: (id: string, page: OutreachPage) => void
   drop: (id: string) => void
   markLogin: (id: string) => void
 }
@@ -121,7 +122,7 @@ let deps: Deps = {
   random: () => Math.random(),
   shops: () => creatorHubRepo.listShops(),
   page: (target) => outreachPages.get(target),
-  release: (id) => outreachPages.release(id),
+  release: (id, page) => outreachPages.release(id, page),
   drop: (id) => outreachPages.drop(id),
   markLogin: (id) => {
     const shop = creatorHubRepo.getShop(id)
@@ -211,105 +212,132 @@ function kick() {
 
 type Outcome = 'ok' | 'failed' | 'stop'
 
+/** 正在发私信的达人：几个店同时发时，同一个人只让一个店发 */
+const messaging = new Set<string>()
+/** 轮到这位时再看一遍：几个店一起算一天最多 1 条；排队期间对方找过我们、还没回的，先回话不群发 */
+function messageSkip(shopId: string, item: OutreachItem, now: number): OutreachItem['skip'] {
+  if (messaging.has(item.creatorId) || now - outreachRepo.lastMessaged(item.creatorId) < 86_400_000) return 'messaged'
+  const waiting = inboxRepo.conversations(shopId, 500).some((row) => row.creatorId === item.creatorId && row.unreply && !row.lastFromMe && (row.creatorAt || 0) > item.at)
+  return waiting ? 'talked' : undefined
+}
+
 async function runShop(shopId: string) {
   let fails = 0
-  try {
-    for (;;) {
-      const settings = outreachRepo.getSettings()
-      const running = outreachRepo.activeTasks().filter((task) => task.shopId === shopId && task.status === 'running')
-      // 没有要发的了就收尾（不然今天额度用完时，它会一直挂着「发送中」）
-      for (const task of running) if (!outreachRepo.nextItems(task.id, 1).length) save(task, { status: 'done', note: undefined, finishedAt: deps.now() })
-      const tasks = running.filter((task) => outreachRepo.nextItems(task.id, 1).length)
-      if (!tasks.length) return
-      const shop = shopOf(shopId)
-      if (!shop) {
-        for (const task of tasks) save(task, { status: 'paused', note: 'shopMissing' })
-        return
-      }
-      // 定时段：不在时段里的任务先不发，等到点
-      const offset = regionOffset(shop.region)
-      const states = new Map(tasks.map((item) => [item.id, windowState(item.window, deps.now(), offset)]))
-      const open = tasks.filter((item) => states.get(item.id)?.open)
-      for (const item of tasks) {
-        const state = states.get(item.id)
-        if (state?.open) {
-          if (item.note === 'window') save(item, { note: undefined })
-        } else {
-          if (item.note !== 'window') save(item, { note: 'window' })
-          nextAt.set(item.id, state?.nextAt || deps.now() + 3_600_000)
-        }
-      }
-      if (!open.length) {
-        const next = Math.min(...tasks.map((item) => states.get(item.id)?.nextAt || deps.now() + 3_600_000))
-        // 最多睡 1 小时就醒一次（改了时段、电脑睡眠后时间跳了都能跟上）
-        await wait(shopId, Math.min(3_600_000, next - deps.now()))
-        continue
-      }
-      for (const item of open) nextAt.delete(item.id)
-      const task = open.find((item) => leftToday(shopId, item.kind, settings) > 0)
-      if (!task) {
-        // 今天的量用完了：明天 0 点过 1 分钟接着发
-        for (const item of open) if (item.note !== 'dailyLimit') save(item, { note: 'dailyLimit' })
-        const tomorrow = dayStart(deps.now()) + 86_400_000 + 60_000
-        for (const item of open) nextAt.set(item.id, tomorrow)
-        await wait(shopId, tomorrow - deps.now())
-        for (const item of open) nextAt.delete(item.id)
-        continue
-      }
-      const left = leftToday(shopId, task.kind, settings)
-      const room = task.fill ? fillRoom(task.groups) || 1 : roomLeft(task.groups) || INVITE_GROUP_MAX
-      const limit = task.kind === 'invite' ? Math.min(settings.inviteBatch, room, left) : task.kind === 'samples' ? SAMPLE_BATCH_MAX : 1
-      let items = outreachRepo.nextItems(task.id, limit)
-      // 审样品：一次只做同一种操作（同一个拒绝原因）
-      if (task.kind === 'samples' && items.length) {
-        const first = items[0]
-        const end = items.findIndex((item) => item.sampleAction !== first.sampleAction || item.rejectReason !== first.rejectReason)
-        if (end > 0) items = items.slice(0, end)
-      }
-      if (!items.length) {
-        save(task, { status: 'done', note: undefined, finishedAt: deps.now() })
-        continue
-      }
-      const outcome = await sendOne(shop, task, items)
-      if (outcome === 'stop') return
-      fails = outcome === 'failed' ? fails + 1 : 0
-      if (fails >= MAX_FAILS) {
-        const fresh = outreachRepo.getTask(task.id)
-        if (fresh) save(fresh, { status: 'paused', note: 'failures' })
-        fails = 0
-        deps.drop(shopId)
-        continue
-      }
-      // 还有要发的：歇一会儿
-      if (outreachRepo.nextItems(task.id, 1).length || tasks.length > 1) {
-        // 管理邀约组是读 + 改，每个组之间歇 3–7 秒就够
-        const gap = task.kind === 'groups' || task.kind === 'samples' ? 3 + deps.random() * 4 : (task.kind === 'invite' ? settings.inviteGapSeconds : settings.messageGapSeconds) + deps.random() * settings.jitterSeconds
-        const at = deps.now() + Math.round(gap * 1000)
-        nextAt.set(task.id, at)
-        changed(task)
-        await wait(shopId, at - deps.now())
-        nextAt.delete(task.id)
+  for (;;) {
+    const settings = outreachRepo.getSettings()
+    const running = outreachRepo.activeTasks().filter((task) => task.shopId === shopId && task.status === 'running')
+    // 没有要发的了就收尾（不然今天额度用完时，它会一直挂着「发送中」）
+    for (const task of running) if (!outreachRepo.nextItems(task.id, 1).length) save(task, { status: 'done', note: undefined, finishedAt: deps.now() })
+    const tasks = running.filter((task) => outreachRepo.nextItems(task.id, 1).length)
+    if (!tasks.length) return
+    const shop = shopOf(shopId)
+    if (!shop) {
+      for (const task of tasks) save(task, { status: 'paused', note: 'shopMissing' })
+      return
+    }
+    // 定时段：不在时段里的任务先不发，等到点
+    const offset = regionOffset(shop.region)
+    const states = new Map(tasks.map((item) => [item.id, windowState(item.window, deps.now(), offset)]))
+    const open = tasks.filter((item) => states.get(item.id)?.open)
+    for (const item of tasks) {
+      const state = states.get(item.id)
+      if (state?.open) {
+        if (item.note === 'window') save(item, { note: undefined })
+      } else {
+        if (item.note !== 'window') save(item, { note: 'window' })
+        nextAt.set(item.id, state?.nextAt || deps.now() + 3_600_000)
       }
     }
-  } finally {
-    deps.release(shopId)
+    if (!open.length) {
+      const next = Math.min(...tasks.map((item) => states.get(item.id)?.nextAt || deps.now() + 3_600_000))
+      // 最多睡 1 小时就醒一次（改了时段、电脑睡眠后时间跳了都能跟上）
+      await wait(shopId, Math.min(3_600_000, next - deps.now()))
+      continue
+    }
+    for (const item of open) nextAt.delete(item.id)
+    const task = open.find((item) => leftToday(shopId, item.kind, settings) > 0)
+    if (!task) {
+      // 今天的量用完了：明天 0 点过 1 分钟接着发
+      for (const item of open) if (item.note !== 'dailyLimit') save(item, { note: 'dailyLimit' })
+      const tomorrow = dayStart(deps.now()) + 86_400_000 + 60_000
+      for (const item of open) nextAt.set(item.id, tomorrow)
+      await wait(shopId, tomorrow - deps.now())
+      for (const item of open) nextAt.delete(item.id)
+      continue
+    }
+    const left = leftToday(shopId, task.kind, settings)
+    const room = task.fill ? fillRoom(task.groups) || 1 : roomLeft(task.groups) || INVITE_GROUP_MAX
+    const limit = task.kind === 'invite' ? Math.min(settings.inviteBatch, room, left) : task.kind === 'samples' ? SAMPLE_BATCH_MAX : 1
+    let items = outreachRepo.nextItems(task.id, limit)
+    // 审样品：一次只做同一种操作（同一个拒绝原因）
+    if (task.kind === 'samples' && items.length) {
+      const first = items[0]
+      const end = items.findIndex((item) => item.sampleAction !== first.sampleAction || item.rejectReason !== first.rejectReason)
+      if (end > 0) items = items.slice(0, end)
+    }
+    // 邀约：上次断在半路的那批单独核对，不和没发过的混在一起
+    if (task.kind === 'invite' && items.length) {
+      const first = items[0]!
+      const end = items.findIndex((item) => Boolean(item.recheck) !== Boolean(first.recheck) || item.inviteName !== first.inviteName)
+      if (end > 0) items = items.slice(0, end)
+    }
+    if (!items.length) {
+      save(task, { status: 'done', note: undefined, finishedAt: deps.now() })
+      continue
+    }
+    const outcome = await sendOne(shop, task, items)
+    if (outcome === 'stop') return
+    fails = outcome === 'failed' ? fails + 1 : 0
+    if (fails >= MAX_FAILS) {
+      const fresh = outreachRepo.getTask(task.id)
+      if (fresh) save(fresh, { status: 'paused', note: 'failures' })
+      fails = 0
+      deps.drop(shopId)
+      continue
+    }
+    // 还有要发的：歇一会儿
+    if (outreachRepo.nextItems(task.id, 1).length || tasks.length > 1) {
+      // 管理邀约组是读 + 改，每个组之间歇 3–7 秒就够
+      const gap = task.kind === 'groups' || task.kind === 'samples' ? 3 + deps.random() * 4 : (task.kind === 'invite' ? settings.inviteGapSeconds : settings.messageGapSeconds) + deps.random() * settings.jitterSeconds
+      const at = deps.now() + Math.round(gap * 1000)
+      nextAt.set(task.id, at)
+      changed(task)
+      await wait(shopId, at - deps.now())
+      nextAt.delete(task.id)
+    }
   }
 }
 
 async function sendOne(shop: CreatorHubShop, task: OutreachTask, items: OutreachItem[]): Promise<Outcome> {
   const now = deps.now()
+  const person = task.kind === 'message' ? items[0]!.creatorId : ''
+  if (person) {
+    const skip = messageSkip(shop.id, items[0]!, now)
+    if (skip) {
+      outreachRepo.saveItems([{ ...items[0]!, status: 'skipped', skip, at: now }])
+      changed(task)
+      return 'ok'
+    }
+    messaging.add(person)
+  }
   outreachRepo.saveItems(items.map((item) => ({ ...item, status: 'running', at: now })))
   changed(task)
+  // 邀约、续期提交前先把要核对的东西记进库：软件被关、出错重来都靠它
+  const remember = (patch: Partial<OutreachItem>) => {
+    items = items.map((item) => ({ ...item, ...patch }))
+    outreachRepo.saveItems(items.map((item) => ({ ...item, status: 'running', at: now })))
+  }
+  let held: OutreachPage | undefined
   try {
-    const page = await deps.page(target(shop))
+    const page = held = await deps.page(target(shop))
     if (task.kind === 'invite') {
       const groupsBefore = task.groups?.length || 0
       const counts = outreachRepo.counts([task.id]).get(task.id) || emptyCounts()
       const total = groupCount(counts.queued + counts.running + counts.done)
       const message = fillMessage(variantFor(task.message, task.variants, groupsBefore), { shop: shop.name, product: task.products?.[0]?.title, commission: task.products?.[0]?.commission })
-      const result = await inviteBatch(page, task, items, message, total)
+      const result = await inviteBatch(page, task, items, message, total, (inviteName) => remember({ recheck: true, inviteName }))
       const at = deps.now()
-      outreachRepo.saveItems(items.map((item) => ({ ...item, status: 'done', groupId: result.groupId, at, error: undefined })))
+      outreachRepo.saveItems(items.map((item) => ({ ...item, status: 'done', groupId: result.groupId, at, error: undefined, recheck: undefined, inviteName: undefined })))
       outreachRepo.markInvited(shop.id, items.map((item) => item.creatorId), at)
       outreachRepo.addUsed(shop.id, 'invite', dayStart(at), items.length)
       const fresh = outreachRepo.getTask(task.id)
@@ -320,7 +348,7 @@ async function sendOne(shop: CreatorHubShop, task: OutreachTask, items: Outreach
       if (outcome === 'failed') return 'failed'
     } else if (task.kind === 'groups') {
       const item = items[0]
-      const result = await runGroupOp(page, shop, task, item.creatorId)
+      const result = await runGroupOp(page, shop, task, item.creatorId, { at: item.renewTo, save: (renewTo) => remember({ renewTo }) })
       outreachRepo.saveItems([{ ...item, status: 'done', result, at: deps.now(), error: undefined }])
       applyGroupResult(shop.id, item.creatorId, task.op, result)
       const fresh = outreachRepo.getTask(task.id)
@@ -328,10 +356,10 @@ async function sendOne(shop: CreatorHubShop, task: OutreachTask, items: Outreach
     } else {
       const item = items[0]
       const index = outreachRepo.items(task.id).findIndex((row) => row.id === item.id)
-      const text = fillMessage(variantFor(task.message, task.variants, Math.max(0, index)), { name: item.nickname, handle: item.handle, shop: shop.name, product: task.products?.[0]?.title, commission: task.products?.[0]?.commission })
-      await page.sendMessage(item.creatorId, text, item.handle)
+      const text = fillMessage(task.texts?.[item.creatorId] || variantFor(task.message, task.variants, Math.max(0, index)), { name: item.nickname, handle: item.handle, shop: shop.name, product: task.products?.[0]?.title, commission: task.products?.[0]?.commission })
+      const unconfirmed = (await page.sendMessage(item.creatorId, text, item.handle))?.unconfirmed
       const at = deps.now()
-      outreachRepo.saveItems([{ ...item, status: 'done', text, at, error: undefined }])
+      outreachRepo.saveItems([{ ...item, status: 'done', text, at, error: undefined, unconfirmed: unconfirmed || undefined } as StoredOutreachItem])
       outreachRepo.markMessaged(shop.id, item.creatorId, at)
       outreachRepo.addUsed(shop.id, 'message', dayStart(at), 1)
       const fresh = outreachRepo.getTask(task.id)
@@ -340,7 +368,34 @@ async function sendOne(shop: CreatorHubShop, task: OutreachTask, items: Outreach
     return 'ok'
   } catch (error) {
     const message = String((error as Error)?.message || error)
-    const back = () => outreachRepo.saveItems(items.map((item) => ({ ...item, status: 'queued' })))
+    // 样品可能已经提交了：放回队列时记一笔，接着办之前先看平台上还在不在待审
+    const recheck = task.kind === 'samples' ? { recheck: true } : {}
+    const back = () => outreachRepo.saveItems(items.map((item) => ({ ...item, status: 'queued', ...recheck })))
+    if (message.includes(INVITE_UNSURE)) {
+      // 组可能已经建好了：不重发，按邀约过记数，留给用户到平台上看
+      const at = deps.now()
+      outreachRepo.saveItems(items.map((item) => ({ ...item, status: 'failed', error: INVITE_UNSURE, at })))
+      outreachRepo.markInvited(shop.id, items.map((item) => item.creatorId), at)
+      outreachRepo.addUsed(shop.id, 'invite', dayStart(at), items.length)
+      console.warn('[outreach] invite may have been sent', { taskId: task.id, message: message.slice(0, 200) })
+      changed(task)
+      return 'failed'
+    }
+    if (message.includes(DM_UNSURE)) {
+      // 点过发送才出的错：可能已经发出去了，不放回队列、不重发，按发过记数
+      const at = deps.now()
+      outreachRepo.saveItems(items.map((item) => ({ ...item, status: 'failed', error: DM_UNSURE, at })))
+      for (const item of items) outreachRepo.markMessaged(shop.id, item.creatorId, at)
+      outreachRepo.addUsed(shop.id, 'message', dayStart(at), items.length)
+      console.warn('[outreach] message may have been sent', { taskId: task.id, message: message.slice(0, 200) })
+      changed(task)
+      const login = message.includes('LOGIN_EXPIRED')
+      deps.drop(shop.id)
+      if (!login && !message.includes('VERIFY')) return 'failed'
+      if (login) deps.markLogin(shop.id)
+      for (const row of outreachRepo.activeTasks().filter((row) => row.shopId === shop.id && row.status === 'running')) save(row, login ? { status: 'paused', note: 'login' } : { status: 'verify', note: 'verify' })
+      return 'stop'
+    }
     if (message.includes('OUTREACH_VERIFY')) {
       back()
       deps.drop(shop.id)
@@ -371,10 +426,14 @@ async function sendOne(shop: CreatorHubShop, task: OutreachTask, items: Outreach
     }
     if (/OUTREACH_PAGE_|OUTREACH_HTTP_(0|-1)\b|destroyed/i.test(message)) deps.drop(shop.id)
     const limit = message.includes('OUTREACH_DM_LIMIT')
-    outreachRepo.saveItems(items.map((item) => ({ ...item, status: limit ? 'skipped' : 'failed', skip: limit ? 'messageLimit' : undefined, error: limit ? undefined : message.slice(0, 200), at: deps.now() })))
+    outreachRepo.saveItems(items.map((item) => ({ ...item, ...recheck, status: limit ? 'skipped' : 'failed', skip: limit ? 'messageLimit' : undefined, error: limit ? undefined : message.slice(0, 200), at: deps.now() })))
     console.warn('[outreach] send failed', { taskId: task.id, kind: task.kind, message: message.slice(0, 200) })
     changed(task)
     return limit ? 'ok' : 'failed'
+  } finally {
+    if (person) messaging.delete(person)
+    // 这一批发完、核对完才放手：下一批要等一会儿，中间网页可以让给别的事或关掉
+    if (held) deps.release(shop.id, held)
   }
 }
 
@@ -404,12 +463,12 @@ function protectedCreators(shopId: string) {
   return ids
 }
 
-async function runGroupOp(page: OutreachPage, shop: CreatorHubShop, task: OutreachTask, groupId: string): Promise<OutreachGroupResult> {
+async function runGroupOp(page: OutreachPage, shop: CreatorHubShop, task: OutreachTask, groupId: string, renewTarget: { at?: number; save: (endAt: number) => void }): Promise<OutreachGroupResult> {
   const options = task.opOptions || {}
   const now = deps.now()
   if (task.op === 'clean') return cleanGroup(page, groupId, options, protectedCreators(shop.id), now)
   if (task.op === 'products') return changeProducts(page, groupId, options)
-  if (task.op === 'renew') return renewGroup(page, groupId, options, now)
+  if (task.op === 'renew') return renewGroup(page, groupId, options, now, renewTarget)
   if (task.op === 'end') {
     await endGroup(page, await groupDetail(page, groupId))
     return { ended: true }
@@ -477,7 +536,7 @@ async function acceptedIn(shop: CreatorHubShop, task: OutreachTask) {
       await new Promise((resolve) => setTimeout(resolve, 800))
     }
   } finally {
-    if (!busyShops.has(shop.id)) deps.release(shop.id)
+    deps.release(shop.id, page)
   }
   return accepted
 }
@@ -596,6 +655,14 @@ function sampleChanged(shopId: string) {
 
 /** 审一批：成功的改本地状态，待审列表顺便刷新 */
 async function runSampleBatch(page: OutreachPage, shop: CreatorHubShop, task: OutreachTask, items: OutreachItem[]): Promise<Outcome> {
+  // 上次提交到一半软件关了：先看平台上还在不在待审，已经审过的不再提交
+  if (items.some((item) => item.recheck)) {
+    const open = new Set((await readPending(page, shop.id)).filter((row) => row.status === 10).map((row) => row.applyId))
+    const gone = items.filter((item) => item.recheck && !open.has(String(item.applyId)))
+    if (gone.length) outreachRepo.saveItems(gone.map((item) => ({ ...item, status: 'done' as const, recheck: undefined, at: deps.now(), error: undefined })))
+    items = items.filter((item) => !gone.includes(item)).map((item) => ({ ...item, recheck: undefined }))
+    if (!items.length) { sampleChanged(shop.id); return 'ok' }
+  }
   const first = items[0]
   const action = first.sampleAction === 'reject' ? 'reject' : 'approve'
   const reason = (SAMPLE_REJECT_REASONS as readonly number[]).includes(Number(first.rejectReason)) ? (Number(first.rejectReason) as SampleRejectReason) : undefined
@@ -629,8 +696,7 @@ function sampleNudge(shopId: string): SampleNudge {
 }
 
 /** 待审申请 + 规则判断（审核页、自动审核共用） */
-function reviewRows(shopId?: string, override?: SampleRules): SampleReviewRow[] {
-  const samples = creatorHubRepo.listSamples(shopId)
+function reviewRows(shopId?: string, override?: SampleRules, samples = creatorHubRepo.listSamples(shopId)): SampleReviewRow[] {
   const settings = creatorHubRepo.getSettings()
   const costs = new Map(creatorHubRepo.listCosts(shopId).map((item) => [item.id, item]))
   const blocked = new Map<string, Set<string>>()
@@ -723,7 +789,7 @@ async function refreshPending(shop: CreatorHubShop) {
     sampleChanged(shop.id)
     return rows.filter((row) => row.status === 10).length
   } finally {
-    if (!busyShops.has(shop.id)) deps.release(shop.id)
+    deps.release(shop.id, page)
   }
 }
 
@@ -754,12 +820,12 @@ function autoNudgeShop(shop: CreatorHubShop) {
   sampleNudgeStart(shop, shipRows(shop.id).filter((row) => row.sample.stage === 'awaiting_content' && !row.overdue && row.nextNudgeAt != null && row.nextNudgeAt <= deps.now()), nudge, 'nudge')
 }
 
-function shipRows(shopId?: string): SampleShipRow[] {
+function shipRows(shopId?: string, samples = creatorHubRepo.listSamples(shopId)): SampleShipRow[] {
   const settings = creatorHubRepo.getSettings()
   const marks = new Map(outreachRepo.nudges(shopId).map((mark) => [`${mark.shopId}:${mark.applyId}`, mark]))
   const nudges = new Map<string, SampleNudge>()
   const now = deps.now()
-  return creatorHubRepo.listSamples(shopId)
+  return samples
     .filter((sample) => sample.stage === 'ready_to_ship' || sample.stage === 'shipped' || sample.stage === 'awaiting_content' || (sample.stage === 'completed' && now - sample.createdAt < 90 * DAY))
     .map((sample) => {
       let nudge = nudges.get(sample.shopId)
@@ -782,7 +848,7 @@ function shipRows(shopId?: string): SampleShipRow[] {
 }
 
 /** 给这些样品的达人发催视频私信：按商品（话术里的 {product}）分成几个私信任务 */
-function sampleNudgeStart(shop: CreatorHubShop, rows: SampleShipRow[], nudge: SampleNudge, auto?: OutreachTask['auto'], message?: string) {
+function sampleNudgeStart(shop: CreatorHubShop, rows: SampleShipRow[], nudge: SampleNudge, auto?: OutreachTask['auto'], message?: string, window?: OutreachTask['window'], texts: Record<string, string> = {}) {
   const byRound = new Map<string, SampleShipRow[]>()
   for (const row of rows) {
     const round = message ? 0 : Math.min(1, row.nudges)
@@ -802,8 +868,10 @@ function sampleNudgeStart(shop: CreatorHubShop, rows: SampleShipRow[], nudge: Sa
         kind: 'message',
         creators: list.map((row) => ({ creatorId: row.sample.creatorId, handle: row.sample.creatorHandle, nickname: row.sample.creatorNickname, avatar: row.sample.creatorAvatar })),
         message: message || nudge.messages[round] || nudge.messages[0],
+        texts: Object.fromEntries(list.flatMap((row) => (texts[row.sample.applyId] ? [[row.sample.creatorId, texts[row.sample.applyId]]] : []))),
         products: [{ productId: product.productId, title: product.productTitle, commission: product.commissionRate != null ? Math.round(product.commissionRate * 1000) / 10 : 10 }],
         name: shortProductName(product.productTitle || product.productId, 40),
+        window,
       } as OutreachStartInput)
       const fresh = outreachRepo.getTask(task.id)
       if (fresh && auto) outreachRepo.saveTask({ ...fresh, auto })
@@ -882,11 +950,24 @@ function cleanProducts(list: OutreachProduct[] | undefined): OutreachProduct[] {
   }).slice(0, INVITE_PRODUCT_MAX)
 }
 
+/** 能不能发要看的记录；私信几个店一起看：别的店一天内刚私信过的也跳过 */
+function marksFor(shopId: string, kind: OutreachKind) {
+  const marks = new Map(outreachRepo.marks(shopId).map((mark) => [mark.creatorId, mark] as [string, OutreachMark]))
+  if (kind !== 'message') return marks
+  const now = deps.now()
+  for (const other of outreachRepo.marks()) {
+    if (other.shopId === shopId || !other.messagedAt || now - other.messagedAt >= DAY) continue
+    const own = marks.get(other.creatorId)
+    if ((own?.messagedAt || 0) < other.messagedAt) marks.set(other.creatorId, { ...(own || { shopId, creatorId: other.creatorId, messages: 0 }), messagedAt: other.messagedAt })
+  }
+  return marks
+}
+
 function plan(input: OutreachPlanInput) {
   const shop = requireShop(input.shopId)
   const kind: OutreachKind = input.kind === 'message' ? 'message' : 'invite'
   const settings = outreachRepo.getSettings()
-  const marks = new Map(outreachRepo.marks(shop.id).map((mark) => [mark.creatorId, mark]))
+  const marks = marksFor(shop.id, kind)
   // 自己设的每天上限和平台额度，取小的（平台额度读不到就只看自己的）
   const platform = cachedPlatformQuota(shop.id)
   const left = Math.max(0, Math.min(leftToday(shop.id, kind, settings), platformCap(kind, platform, settings.inviteBatch)) - outreachRepo.queuedCount(shop.id, kind))
@@ -894,6 +975,8 @@ function plan(input: OutreachPlanInput) {
   const result = planOutreach({ kind, creators, marks, busy: outreachRepo.busyCreators(shop.id, kind), leftToday: left, settings, now: deps.now() })
   return { shop, kind, settings, creators, left, platform, ...result }
 }
+
+const breathe = () => new Promise<void>((resolve) => setImmediate(resolve))
 
 export const creatorOutreachService = {
   /** 软件启动：上次正发着的放回队列，接着发 */
@@ -951,6 +1034,11 @@ export const creatorOutreachService = {
     const problem = messageProblem(message, kind === 'invite' ? INVITE_MESSAGE_MAX : MESSAGE_MAX)
     if (problem) throw new Error(`OUTREACH_MESSAGE_${problem.toUpperCase()}`)
     const variants = (Array.isArray(input.variants) ? input.variants : []).map((item) => String(item || '').trim()).filter((item) => item && !messageProblem(item, kind === 'invite' ? INVITE_MESSAGE_MAX : MESSAGE_MAX)).slice(0, 5)
+    const texts = kind === 'message' ? Object.entries(input.texts || {}).map(([id, value]) => [id, String(value || '').trim()] as const).filter(([, value]) => value) : []
+    for (const [, value] of texts) {
+      const bad = messageProblem(value, MESSAGE_MAX)
+      if (bad) throw new Error(`OUTREACH_MESSAGE_${bad.toUpperCase()}`)
+    }
     const products = cleanProducts(input.products)
     if (kind === 'invite' && !products.length) throw new Error('OUTREACH_PRODUCT_REQUIRED')
     const now = deps.now()
@@ -965,6 +1053,7 @@ export const creatorOutreachService = {
       name,
       message,
       variants: variants.length ? variants : undefined,
+      texts: texts.length ? Object.fromEntries(texts) : undefined,
       products: products.length ? products : undefined,
       endAt: kind === 'invite' ? endAt : undefined,
       freeSample: kind === 'invite' ? input.freeSample !== false : undefined,
@@ -979,7 +1068,7 @@ export const creatorOutreachService = {
     const readyIds = new Set(result.ready.map((item) => item.creatorId))
     const skippedIds = new Map<string, OutreachItem['skip']>()
     // 把跳过的人也记下来，任务详情里能看到为什么
-    const marks = new Map(outreachRepo.marks(shop.id).map((mark) => [mark.creatorId, mark] as [string, OutreachMark]))
+    const marks = marksFor(shop.id, kind)
     const busy = outreachRepo.busyCreators(shop.id, kind)
     for (const creator of result.creators) {
       if (!/^\d+$/.test(creator.creatorId) || readyIds.has(creator.creatorId) || skippedIds.has(creator.creatorId)) continue
@@ -1031,7 +1120,8 @@ export const creatorOutreachService = {
   },
   retryFailed(id: string) {
     const task = requireTask(id)
-    const failed = outreachRepo.itemsWith(id, ['failed', 'stopped'])
+    // 「可能已经发出去」的不重发
+    const failed = outreachRepo.itemsWith(id, ['failed', 'stopped']).filter((item) => !item.error?.includes(DM_UNSURE) && !item.error?.includes(INVITE_UNSURE))
     if (!failed.length) return row(task)
     outreachRepo.saveItems(failed.map((item) => ({ ...item, status: 'queued' as const, error: undefined })))
     save(task, { status: 'running', note: undefined, finishedAt: undefined })
@@ -1091,7 +1181,9 @@ export const creatorOutreachService = {
   },
 
   /** 邀约之后：多少人申请了样品、发了视频、出了单 */
-  funnel(shopId?: string): OutreachFunnel {
+  async funnel(shopId?: string, orders?: CreatorHubOrder[]): Promise<OutreachFunnel> {
+    // 整店订单分段读，中间让出，不卡界面
+    const sales = orders || await creatorHubRepo.readOrders(shopId)
     const invites = outreachRepo.doneInvites(shopId)
     const firstInvite = new Map<string, number>()
     for (const item of invites) {
@@ -1105,9 +1197,12 @@ export const creatorOutreachService = {
     const sampled = new Set<string>()
     const posted = new Set<string>()
     const sold = new Map<string, number>()
+    await breathe()
     for (const sample of creatorHubRepo.listSamples(shopId)) if (after(sample.shopId, sample.creatorId, sample.createdAt)) sampled.add(`${sample.shopId}:${sample.creatorId}`)
+    await breathe()
     for (const video of creatorHubRepo.listVideos(shopId)) if (after(video.shopId, video.creatorId, video.postedAt)) posted.add(`${video.shopId}:${video.creatorId}`)
-    for (const order of creatorHubRepo.listOrders(shopId)) {
+    await breathe()
+    for (const order of sales) {
       const key = `${order.shopId}:${order.creatorId}`
       if (after(order.shopId, order.creatorId, order.createdAt)) sold.set(key, (sold.get(key) || 0) + order.amount)
     }
@@ -1141,7 +1236,9 @@ export const creatorOutreachService = {
 
   /** 第五期「效果」：每次邀约算到利润，再比较话术 / 佣金 / 商品 */
   async effect(shopId?: string): Promise<OutreachFunnel> {
-    const base = creatorOutreachService.funnel(shopId)
+    const orders = await creatorHubRepo.readOrders(shopId)
+    const base = await creatorOutreachService.funnel(shopId, orders)
+    await breathe()
     const tasks = new Map(outreachRepo.listTasks(shopId, 200).map((task) => [task.id, task]))
     const invites = outreachRepo.doneInvites(shopId)
     const byTask = new Map<string, string[]>()
@@ -1182,6 +1279,7 @@ export const creatorOutreachService = {
     // 商品：被邀约的人里，拿到这个商品样品的有几个、后来卖出了这个商品的有几个
     const invited = new Set(invites.map((item) => `${item.shopId}:${item.creatorId}`))
     const shipped = new Map<string, { title: string; who: Set<string> }>()
+    await breathe()
     for (const sample of creatorHubRepo.listSamples(shopId)) {
       const key = `${sample.shopId}:${sample.creatorId}`
       if (!invited.has(key) || !isShipped(sample)) continue
@@ -1190,7 +1288,8 @@ export const creatorOutreachService = {
       shipped.set(sample.productId, entry)
     }
     const soldBy = new Map<string, Set<string>>()
-    for (const order of creatorHubRepo.listOrders(shopId)) if (order.productId) {
+    await breathe()
+    for (const order of orders) if (order.productId) {
       const set = soldBy.get(order.productId) || new Set<string>()
       set.add(`${order.shopId}:${order.creatorId}`)
       soldBy.set(order.productId, set)
@@ -1287,9 +1386,10 @@ export const creatorOutreachService = {
     syncErrors.delete(shop.id)
     groupChanged(shop.id)
     void (async () => {
+      let page: OutreachPage | undefined
       try {
         void creatorHubService.platformQuota(shop.id, true).then(() => groupChanged(shop.id)).catch(() => undefined)
-        const page = await deps.page(target(shop))
+        page = await deps.page(target(shop))
         const now = deps.now()
         const result = await fetchGroups(page, shop.id, outreachRepo.ourGroupIds(shop.id), now)
         outreachRepo.replaceGroups(shop.id, result.rows, { ongoingTotal: result.ongoingTotal, endedTotal: result.endedTotal, at: now })
@@ -1300,7 +1400,7 @@ export const creatorOutreachService = {
         if (/OUTREACH_VERIFY|LOGIN_EXPIRED|OUTREACH_PAGE_/.test(message)) deps.drop(shop.id)
       } finally {
         syncing.delete(shop.id)
-        if (!busyShops.has(shop.id)) deps.release(shop.id)
+        if (page) deps.release(shop.id, page)
         groupChanged(shop.id)
       }
     })()
@@ -1408,19 +1508,21 @@ export const creatorOutreachService = {
 
   /** 审核页：待审申请、建议、待办数字 */
   samplesReview(shopId?: string): SampleReviewPage {
-    const rows = reviewRows(shopId)
+    // 几处都要看全部样品：只读一遍
+    const samples = creatorHubRepo.listSamples(shopId)
+    const rows = reviewRows(shopId, undefined, samples)
     const now = deps.now()
     const counts = { pending: rows.length, approve: 0, reject: 0, review: 0, expiring: 0 }
     for (const row of rows) {
       counts[row.verdict] += 1
       if (row.expireAt && row.expireAt > now && row.expireAt - now < SAMPLE_EXPIRING_MS) counts.expiring += 1
     }
-    const ship = shipRows(shopId)
+    const ship = shipRows(shopId, samples)
     const toShip = ship.filter((row) => row.sample.stage === 'ready_to_ship')
     const awaiting = ship.filter((row) => row.sample.stage === 'awaiting_content')
     const costs = new Map(creatorHubRepo.listCosts(shopId).map((item) => [item.id, item]))
     const missing = new Set<string>()
-    for (const sample of creatorHubRepo.listSamples(shopId)) {
+    for (const sample of samples) {
       if (sample.stage === 'cancelled' || sample.stage === 'unknown') continue
       if (sampleCost(sample, costs) == null) missing.add(costKey(sample.shopId, sample.productId))
     }
@@ -1504,8 +1606,8 @@ export const creatorOutreachService = {
     if (nudge.enabled) setTimeout(() => { void checkSamples() }, 60_000).unref?.()
     return nudge
   },
-  /** 手动催：选中的样品，发一条（默认用催视频第一句） */
-  samplesNudge(input: { shopId: string; applyIds: string[]; message?: string }) {
+  /** 手动催：选中的样品，发一条（默认用催视频第一句）；texts 按申请编号各写各的 */
+  samplesNudge(input: { shopId: string; applyIds: string[]; message?: string; texts?: Record<string, string>; window?: OutreachTask['window'] }) {
     const shop = requireShop(input.shopId)
     const ids = new Set((input.applyIds || []).map(String))
     const rows = shipRows(shop.id).filter((row) => ids.has(row.sample.applyId))
@@ -1515,7 +1617,7 @@ export const creatorOutreachService = {
       const problem = messageProblem(message, MESSAGE_MAX)
       if (problem) throw new Error(`OUTREACH_MESSAGE_${problem.toUpperCase()}`)
     }
-    const tasks = sampleNudgeStart(shop, rows, sampleNudge(shop.id), undefined, message || sampleNudge(shop.id).messages[0])
+    const tasks = sampleNudgeStart(shop, rows, sampleNudge(shop.id), undefined, message || sampleNudge(shop.id).messages[0], input.window, input.texts)
     if (!tasks.length) throw new Error('OUTREACH_NOBODY_LEFT')
     return tasks
   },

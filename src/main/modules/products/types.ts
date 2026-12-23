@@ -59,6 +59,8 @@ export type Product = {
   realPhotoPaths?: string[]
   /** 真实大小（毫米）：耳环 = 单只从上到下，用户量的 */
   realSizeMm?: number
+  /** 上面这个数什么时候改的：电脑和网页都能改，同步时以后改的为准 */
+  realSizeUpdatedAt?: number
   remark?: string
   /** 款号（统一写法，如 A-152）：和选品、店铺商品、订单、库存关联，见 src/shared/productCode.ts */
   code?: string

@@ -21,7 +21,7 @@ import {
 import { mixPoolFramesDir, mixPoolRepo } from './repo'
 import { splitSourceIntoClips } from './splitter'
 import { groupScenes } from './sceneGroup'
-import { MIN_GOOD_SEC, compareWithReference, shouldAutoExclude, type MatchVerdict } from './matchCheck'
+import { MIN_GOOD_SEC, compareWithReference, matchKindOf, shouldAutoExclude, type MatchVerdict } from './matchCheck'
 import { effectiveModel, heuristicTags, productReferenceImage, resolveVisionTarget, tagClipBatchWithAi, TAG_BATCH_SIZE } from './tagger'
 
 const VIDEO_EXT = /\.(mp4|mov|m4v|webm|mkv)$/i
@@ -273,10 +273,12 @@ async function checkLivePhotoMatches(productId: string) {
   } catch {
     target = null
   }
-  const compare = compareOverride ?? (target ? (s: PoolSource) => compareWithReference(target!, s, realPhoto, zoomedIds.has(s.ref!)) : null)
+  const compare = compareOverride ?? (target ? (s: PoolSource) => compareWithReference(target!, s, realPhoto, zoomedIds.has(s.ref!), undefined, undefined, kind) : null)
   if (!compare) return
   const { livePhotoRepo } = await import('../live-photo/repo')
-  const realPhoto = (await getProduct(productId).catch(() => null))?.realPhotoPaths?.find((path) => existsSync(path))
+  const product = await getProduct(productId).catch(() => null)
+  const kind = matchKindOf(product)
+  const realPhoto = product?.realPhotoPaths?.find((path) => existsSync(path))
   const todo = []
   const zoomedIds = new Set<string>()
   for (const s of live) {

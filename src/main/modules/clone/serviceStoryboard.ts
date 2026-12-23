@@ -30,6 +30,7 @@ import { computePromptHash, computeImagePromptHash, getCachedFrameResult, setCac
 import { buildCloneNegativePrompt } from './prompt'
 import { randomUUID } from 'node:crypto'
 import type { AiProviderName, ShotSpec } from './types'
+import { isMaybePaid, PAID_HINT } from './paidTask'
 import { AUTO_CLONE_IMAGE_RETRY_LIMIT, clearShotStoryboardArtifacts } from './service'
 import type { GenerateGptShotFramesInput } from './service'
 
@@ -179,7 +180,7 @@ export const cloneStoryboardMethods = {
         lastError = error
         const latest = await cloneRepo.getProject(input.cloneProjectId)
         if (latest?.blueprint) {
-          const message = String(error?.message ?? error ?? '')
+          const message = `${String(error?.message ?? error ?? '')}${isMaybePaid(error) ? PAID_HINT : ''}`
           replaceProjectShot(latest, input.shotId, {
             retryCount: attempt + 1,
             gptFrameStatus: 'failed',
@@ -202,7 +203,7 @@ export const cloneStoryboardMethods = {
           }
           await cloneRepo.upsertProject(latest)
         }
-        if (attempt >= AUTO_CLONE_IMAGE_RETRY_LIMIT) break
+        if (isMaybePaid(error) || attempt >= AUTO_CLONE_IMAGE_RETRY_LIMIT) break
       }
     }
     throw lastError

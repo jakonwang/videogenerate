@@ -85,6 +85,11 @@ const num = (value: string, min: number, max: number) => Math.min(max, Math.max(
           <option v-for="item in templates" :key="item.name" :value="item.name">{{ item.name }}</option>
         </select>
       </label>
+      <label class="aim-cs__field">{{ t('aiManager.creators.goods') }}
+        <select class="vg-select vg-select--sm" :value="creators.inviteGoods || ''" data-testid="ai-manager-creator-goods" @change="patch({ inviteGoods: (($event.target as HTMLSelectElement).value || undefined) as AiManagerCreatorSettings['inviteGoods'] })">
+          <option v-for="item in ['', 'necklace', 'bracelet']" :key="item" :value="item">{{ t(`aiManager.creators.goodsName.${item || 'any'}`) }}</option>
+        </select>
+      </label>
       <label class="aim-cs__field">{{ t('aiManager.creators.products') }}
         <select class="vg-select vg-select--sm" :value="creators.productCount" @change="patch({ productCount: Number(($event.target as HTMLSelectElement).value) })">
           <option v-for="n in [1, 2, 3, 5, 8, 10]" :key="n" :value="n">{{ t('aiManager.creators.topProducts', { n }) }}</option>
@@ -113,6 +118,7 @@ const num = (value: string, min: number, max: number) => Math.min(max, Math.max(
 .aim-cs { display: flex; flex-direction: column; padding: 12px 16px; }
 .aim-cs .aim-set__row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--theme-divider); font-size: 13px; color: var(--theme-text); }
 .aim-cs .aim-set__row:last-child { border-bottom: 0; }
+.aim-cs .aim-set__row > .vg-select { flex: none; }
 .aim-cs .aim-set__row small { display: block; font-size: 12px; color: var(--theme-text-muted); }
 .aim-cs .aim-set__later { margin: 10px 0 2px; font-size: 12px; }
 .aim-cs h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 14px; font-weight: 700; color: var(--theme-text); }

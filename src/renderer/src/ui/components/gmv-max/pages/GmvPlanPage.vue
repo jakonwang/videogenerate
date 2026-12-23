@@ -399,7 +399,7 @@ export default defineComponent({
                   }}</strong
                   ><em
                     >{{ formatRoi(item.decision.targetRoi) }} /
-                    {{ formatRoi(item.decision.breakEvenRoi) }}</em
+                    {{ Number(item.decision.breakEvenRoi) > 0 ? "≈" : "" }}{{ formatRoi(item.decision.breakEvenRoi) }}</em
                   ></span
                 >
                 <span
@@ -842,7 +842,7 @@ export default defineComponent({
                   ><strong>{{
                     formatRoi(selectedCoachProfile.currentRoi)
                   }}</strong
-                  ><em>{{
+                  ><em>{{ Number(selectedCoachProfile.breakEvenRoi) > 0 ? "≈" : "" }}{{
                     formatRoi(selectedCoachProfile.breakEvenRoi)
                   }}</em></span
                 >

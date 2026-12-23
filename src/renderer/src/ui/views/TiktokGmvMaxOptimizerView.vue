@@ -103,6 +103,7 @@ import {
   TrendingDown,
 } from "lucide-vue-next";
 import { TabId, readUiMode, SIMPLE_TABS, SyncProgressState, createLatestRequestCoordinator, Dashboard, Policy, StoreCost, ProductCost, RuleGroup, ListEntry, SopWorkspace, CommandCenter, ProductInsight, SopVideoGrade, SopVideoSort, SopIssueResolution, EvidenceAttachment, SopTrack, DrawerState, CampaignWorkspace, readCompare, CampaignDataPage, CreativePage, ListEntryPage, ProductPage, ProductCostPage, ActionPage, OutcomePage, AuditPage, AUTH_EXPIRED_PATTERN, metricNumber, CoachDecision, DecisionSnapshot, SopInstance, isDecisionCampaignEnabled, decisionLifecycle, CockpitTodayPlanItem, DECISION_PAGE_SIZE, SopCreativeVideo, SopPhase, formatRoi, Campaign, LearningSnapshot, LifecycleStage, DailyMetric, CreativeInsight, CreativePerformance, CostFields, moneyCostFields, rateCostFields, ProductVariant, optionalMetricNumber, Recommendation, RECOMMENDATION_REASON_KEYS, formatEvidenceDate, decimalInput, inputText, Backtest, PortfolioPlan, StoreProfitSummary, SopAutomationRun, SopTask, sopExternalTaskCode, sopAutomationTaskCategory, SopIntervention, SOP_SELECTION_STORAGE_KEY, CommandCenterAction, creativeVideoSource, MatureBaseline, syncProgressCeiling, SyncActionId, plainRuleGroupPayload, FILTER_STORAGE_KEY, CreativeMetric, auditViews, calibrationStateClass, campaignIdentityCode, campaignRoiTone, clearProductImage, compactCampaignName, creativeVideoAvailable, exportSupplementalTemplate, flowDateLabel, hideBrokenSopImage, hideBrokenSopVideoCover, pacingStates, pacingTone, percentInputValue, productStateClass, setPercentField, shortSopIdentifier, sopVideoPlayable, statusClass, DATE_RANGE_TABS, campaignWorkspaceTabs, openSellerCenter, evidencePreview, sopPickerOperationTone, sopPickerStatusTone } from './TiktokGmvMaxOptimizerView.helpers'
+import { linkSpecs, type ProductSpec } from '../../../../shared/productSpecs'
 import { recallPage, rememberPage } from "@/lib/pageCache";
 import GmvCreativeVideoPreview from "../components/gmv-max/overlays/GmvCreativeVideoPreview.vue";
 import GmvProductImagePreview from "../components/gmv-max/overlays/GmvProductImagePreview.vue";
@@ -2733,9 +2734,8 @@ watch(
 async function openProfitIssueEditor(issue: SopIssueResolution) {
   const storeId =
     selectedSop.value?.storeId ||
-    dashboard.value.bindings.find(
-      (item) => item.campaignId === issue.campaignId,
-    )?.storeId ||
+    dashboard.value.campaigns.find((item) => item.id === issue.campaignId)
+      ?.storeId ||
     "";
   const productId = issue.productId || "";
   const campaignId = issue.campaignId || "";
@@ -4440,6 +4440,38 @@ function addProductVariant() {
   });
 }
 
+/** 这个商品在店铺里的规格：进价要挂在规格编号上才算得进真实保本线 */
+const productSpecs = ref<ProductSpec[]>([]);
+watch(
+  () => [drawer.value.kind, productDraft.value, productDraft.value.productId],
+  () => void loadProductSpecs(),
+);
+async function loadProductSpecs() {
+  const draft = productDraft.value;
+  const productId = String(draft.productId || "").trim();
+  productSpecs.value = [];
+  if (drawer.value.kind !== "product" || !productId) return;
+  let specs: ProductSpec[] = [];
+  try {
+    specs = (await window.api.tiktokGmvMax.getProductSpecs({ productId })) || [];
+  } catch {
+    // 读不到就还是手动填名字
+  }
+  if (productDraft.value !== draft || String(draft.productId || "").trim() !== productId) return;
+  productSpecs.value = specs;
+  draft.variants = linkSpecs(draft.variants || [], specs);
+}
+
+function variantSpecs(variant: ProductVariant) {
+  const used = new Set((productDraft.value.variants || []).filter((item) => item !== variant).map((item) => item.skuId));
+  return productSpecs.value.filter((item) => !used.has(item.skuId));
+}
+
+function pickVariantSpec(variant: ProductVariant, skuId: string) {
+  const spec = productSpecs.value.find((item) => item.skuId === skuId);
+  if (spec) Object.assign(variant, { skuId: spec.skuId, name: spec.name, sellerSku: spec.sellerSku });
+}
+
 function removeProductVariant(index: number) {
   productDraft.value.variants?.splice(index, 1);
 }
@@ -5386,6 +5418,9 @@ provide(GMV_WORKSPACE_KEY, {
   productHasMultipleSkus,
   productHasCatalogRange,
   removeProductVariant,
+  productSpecs,
+  variantSpecs,
+  pickVariantSpec,
   ruleDraft,
   savePolicy,
   saveProductDraft,

@@ -1,9 +1,11 @@
+import { carryPaid, isMaybePaid, PAID_HINT, VIDEO_PAID_HINT } from './paidTask'
 import { fetchChat } from './ownChatFetch'
-import { spawn } from 'node:child_process'
+import { spawnMedia } from '../ffmpeg/pool'
 import { randomUUID } from 'node:crypto'
 import { copyFile, mkdir, readdir, readFile, rm, stat } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
 import PQueue from 'p-queue'
+import { ownCloneSpend } from './spendTag'
 import { getFfmpegExecutable } from '../../lib/binariesPath'
 import { getAppPaths } from '../../lib/paths'
 import { cloneRepo } from './repo'
@@ -1043,7 +1045,7 @@ async function cropStoryboardGridBatch(input: {
         `crop=${cellWidth}:${cellHeight}:${x}:${y},scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920`,
         outPath,
       ]
-      const child = spawn(exe, args, { windowsHide: true })
+      const child = spawnMedia(exe, args, { windowsHide: true })
       let stderr = ''
       child.stderr.on('data', (c: Buffer) => {
         stderr += c.toString('utf8')
@@ -3592,6 +3594,7 @@ export async function ensureAi666SegmentVideoTask(input: {
         error: String(error?.message ?? error ?? '').trim() || undefined,
       })
       await cloneRepo.upsertProject(latestProject)
+      if (isMaybePaid(error)) throw carryPaid(new Error(`${String(error?.message ?? error)}${VIDEO_PAID_HINT}`), error)
       throw error
     }
     if (created.directOutputUrl) {
@@ -4061,6 +4064,11 @@ export const cloneService = {
         .filter((shot) => !String(shot.gptFirstFramePath || shot.generatedFirstFramePath || '').trim())
         .map((shot) => shot.id)
       let lastReasons = new Map<string, string>()
+      // 可能已经扣过点的不再补，只报原因
+      const paidShotIds = projectBlueprintShots((await cloneRepo.getProject(project.id)) || project)
+        .filter((shot) => missingShotIds.includes(shot.id) && String(shot.gptFrameError || shot.error || '').includes(PAID_HINT))
+        .map((shot) => shot.id)
+      missingShotIds = missingShotIds.filter((id) => !paidShotIds.includes(id))
       for (let attempt = 1; attempt <= AUTO_CLONE_IMAGE_RETRY_LIMIT && missingShotIds.length; attempt += 1) {
         try {
           const frames = await generateProjectFramesAuto({ projectId: project.id, onlyMissing: true, shotIds: missingShotIds })
@@ -4079,7 +4087,10 @@ export const cloneService = {
           rebuildProjectStoryboardFrames(latest)
           project = await cloneRepo.upsertProject(latest)
         }
+        for (const id of missingShotIds) if (lastReasons.get(id)?.includes(PAID_HINT)) paidShotIds.push(id)
+        missingShotIds = missingShotIds.filter((id) => !paidShotIds.includes(id))
       }
+      missingShotIds = [...paidShotIds, ...missingShotIds]
       const finalShots = projectBlueprintShots((await cloneRepo.getProject(project.id)) || project)
       for (const shotId of missingShotIds) {
         const shot = finalShots.find((item) => item.id === shotId)
@@ -4095,7 +4106,7 @@ export const cloneService = {
       const hasFrame = Boolean(String(shot.gptFirstFramePath || shot.generatedFirstFramePath || '').trim())
       if (hasFrame) continue
       let latestFrameError = String(shot.gptFrameError || shot.error || '分镜图片生成失败').trim()
-      for (let attempt = 1; attempt <= AUTO_CLONE_IMAGE_RETRY_LIMIT; attempt += 1) {
+      for (let attempt = 1; attempt <= AUTO_CLONE_IMAGE_RETRY_LIMIT && !latestFrameError.includes(PAID_HINT); attempt += 1) {
         try {
           const retryProject = await this.generateGptShotFrames({
             cloneProjectId: project.id,
@@ -4117,7 +4128,7 @@ export const cloneService = {
             break
           }
         } catch (error: any) {
-          latestFrameError = String(error?.message ?? error ?? '分镜图片生成失败')
+          latestFrameError = `${String(error?.message ?? error ?? '分镜图片生成失败')}${isMaybePaid(error) ? PAID_HINT : ''}`
           const latest = (await cloneRepo.getProject(project.id)) || project
           replaceProjectShot(latest, shot.id, {
             retryCount: attempt,
@@ -5080,3 +5091,6 @@ export const __cloneServiceInternals = {
   SHOT_VIDEO_SUBMISSION_LOCK_MS,
   SHOT_VIDEO_MISSING_TASK_GRACE_MS,
 }
+
+// 后台自己跑的也记到是哪条片花的
+ownCloneSpend(cloneService)

@@ -14,7 +14,7 @@ import { analysisProductRefs } from './productSnapshot'
 import { storyboardPrimaryProductRefs } from './storyboardReferences'
 import { probeMedia } from '../ffmpeg/probe'
 import { getFfmpegExecutable } from '../../lib/binariesPath'
-import { spawn } from 'node:child_process'
+import { spawnMedia } from '../ffmpeg/pool'
 import { createShotVideoOrchestrator } from './shotVideoOrchestrator'
 
 export const shotVideoOrchestrator = createShotVideoOrchestrator()
@@ -540,7 +540,7 @@ export async function assertCloudMotionVideo(filePath: string) {
       return
     }
     const args = ['-hide_banner', '-i', filePath, '-vf', 'freezedetect=n=-55dB:d=0.8', '-an', '-f', 'null', '-']
-    const child = spawn(exe, args, { windowsHide: true })
+    const child = spawnMedia(exe, args, { windowsHide: true })
     let stderr = ''
     child.stderr.on('data', (c: Buffer) => {
       stderr += c.toString('utf8')

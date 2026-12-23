@@ -404,6 +404,8 @@ watch(tab, (value) => {
 })
 
 onMounted(() => {
+  // 从别的页面（AI 店长「去找货源」）带着词过来的
+  if (hasSourcing && sourcingIntent.value && Date.now() - sourcingIntent.value.at < 60_000) tab.value = 'sourcing'
   void refreshAll()
   document.addEventListener('click', onDocumentClick)
   let tick = 0

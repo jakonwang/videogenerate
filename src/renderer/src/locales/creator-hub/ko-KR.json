@@ -440,6 +440,7 @@
     "syncedPartly": "\"{name}\" 동기화는 완료되었지만 다음 항목이 실패했습니다: {stages}. 나중에 다시 시도하세요.",
     "profileSaved": "저장됨",
     "discovered": "검색 완료: 크리에이터 {fetched}명 발견, 신규 {added}명, 업데이트 {updated}명",
+    "discoveredPartly": "끝까지 읽지 못했어요. 읽은 내용은 저장됨: 크리에이터 {fetched}명, 신규 {added}명, 업데이트 {updated}명.",
     "poolRemoved": "풀에서 크리에이터 {count}명을 제거했습니다",
     "handlesCopied": "크리에이터 핸들 {count}개를 복사했습니다. 백엔드 일괄 초대에 붙여넣으세요.",
     "contactsFetched": "{checked}명 조회: Zalo {withZalo}, 전화 {withPhone}, 이메일 {withEmail}, 백엔드 연락처 {onBackend}, 실패 {failed}",
@@ -993,6 +994,7 @@
       "OUTREACH_MESSAGE_PHONE": "Phone numbers are not allowed; the platform rejects them.",
       "OUTREACH_MESSAGE_EMAIL": "Emails are not allowed; the platform rejects them.",
       "OUTREACH_REWRITE_FAILED": "The AI rewrite didn't work. Try again or edit it yourself.",
+      "OUTREACH_INVITE_UNSURE": "초대가 이미 발송되었을 수 있지만 확인하지 못했습니다. 다시 보내기 전에 플랫폼의 타깃 초대를 먼저 확인하세요.",
       "OUTREACH_GROUP_NONE": "No ongoing invitation groups to work on. Sync with the platform first.",
       "OUTREACH_GROUP_NOTHING": "Nothing to change.",
       "OUTREACH_GROUP_OP_INVALID": "Unknown action.",
@@ -1008,6 +1010,10 @@
       "API_NO_GROUP": "The group no longer exists on the platform; it may have ended.",
       "API_NOT_APPLIED": "The platform reported no error, but a re-read shows the change was not applied. Try again later.",
       "API_NOT_CREATED": "The platform reported success but the new group cannot be found; it may have been blocked (for example the same product was already offered to these creators).",
+      "OUTREACH_VERIFY": "플랫폼이 슬라이드 인증을 요구해 멈췄습니다. 크리에이터 센터에서 매장 페이지를 열어 인증한 뒤 다시 시도하세요",
+      "OUTREACH_PAGE_TIMEOUT": "플랫폼 페이지가 열리지 않아 진행하지 않았습니다. 나중에 다시 시도하세요",
+      "OUTREACH_PAGE_CLOSED": "플랫폼 페이지가 열리지 않아 진행하지 않았습니다. 나중에 다시 시도하세요",
+      "OUTREACH_BAD_JSON": "플랫폼 페이지가 열리지 않아 진행하지 않았습니다. 나중에 다시 시도하세요",
       "OUTREACH_SAMPLE_NOTHING": "The selected requests were already handled or are no longer pending"
     },
     "created": "Started: {count} creators queued",
@@ -1017,6 +1023,7 @@
       "hours": "about {h} h {m} min"
     },
     "dmError": {
+      "UNSURE": "이미 전송되었을 수 있습니다. 채팅을 확인하세요 (다시 보내지 않음)",
       "NO_CHAT_BUTTON": "No chat button on the creator page",
       "NO_EDITOR": "The chat box didn't open",
       "NO_SEND_BUTTON": "No Send button found",
@@ -1611,6 +1618,7 @@
     },
     "errors": {
       "INBOX_NO_CONVERSATION": "Conversation not found on the chat page. Refresh and try again",
+      "INBOX_COVERED": "플랫폼 팝업이 채팅 화면을 가리고 있습니다. 관리 화면을 열어 팝업을 닫은 뒤 다시 시도하세요",
       "INBOX_WRONG_CHAT": "The chat page opened a different creator, so nothing was sent. Please try again",
       "INBOX_NO_EDITOR": "No message box on the chat page. This chat may not accept replies",
       "INBOX_LIMIT": "The platform is not allowing messages to this creator right now",
@@ -1618,6 +1626,14 @@
       "INBOX_FAILED": "Could not read the chat page. Try again later",
       "INBOX_SUGGEST_FAILED": "AI did not return a suggestion. Try again",
       "INBOX_TRANSLATE_FAILED": "Translation failed. Try again",
+      "INBOX_NOT_CHECKED": "채팅을 읽지 못해 보내지 않았습니다",
+      "INBOX_NEW_MESSAGE": "상대가 새 메시지를 보냈습니다. 다시 읽고 답장하세요",
+      "INBOX_ALREADY_REPLIED": "이미 답장했습니다",
+      "INBOX_SEND_UNSURE": "보내기를 눌렀지만 메시지가 보이지 않습니다. 이미 전송됐을 수 있으니 먼저 채팅을 확인하고 바로 다시 보내지 마세요",
+      "INBOX_NEEDS_OWNER": "직접 결정할 내용이 있어 답장을 맡겨 두었습니다",
+      "INBOX_NO_SEND_BUTTON": "메시지가 전송되지 않았습니다. 받은편지함에서 답장하세요",
+      "INBOX_TYPE_FAILED": "메시지가 전송되지 않았습니다. 받은편지함에서 답장하세요",
+      "INBOX_NOT_SENT": "메시지가 전송되지 않았습니다. 받은편지함에서 답장하세요",
       "INBOX_BAD_CATEGORY": "Unknown type"
     }
   },
@@ -1703,6 +1719,20 @@
     "repeatRemoved": "Removed {count} from the repeat list",
     "listAdded": "Added {count} to the list",
     "openBook": "Creator ledger",
+    "repeatOut": {
+      "tag": "조건 미달",
+      "unsureTag": "계산 불가",
+      "noVideo": "샘플 {n}개가 기한이 지났는데 영상이 없습니다",
+      "loss": "비용을 빼면 적자입니다",
+      "roi": "순이익이 샘플 비용의 {n}배뿐입니다. {need}배가 필요합니다",
+      "gmv": "최근 30일 매출이 기준에 못 미칩니다",
+      "unsure": "비용이 다 입력되지 않아 정확히 계산할 수 없습니다",
+      "notice": "{n}명이 더 이상 조건에 맞지 않습니다. 제외 여부는 직접 결정하세요",
+      "pick": "이 사람들 선택",
+      "remove": "재협업 명단에서 제외",
+      "title": "재협업 명단",
+      "total": "총 {total}명"
+    },
     "filter": {
       "hint": "The list updates itself every day",
       "name": "List name",

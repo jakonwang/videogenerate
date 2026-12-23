@@ -85,6 +85,7 @@ function normalizeItem(item?: Partial<VideoParserDownloadItem> | null): VideoPar
     platform: item.platform || detectPlatform(shareUrl)?.platform || 'tiktok',
     title: String(item.title || '').trim() || undefined,
     author: String(item.author || '').trim() || undefined,
+    authorHandle: String(item.authorHandle || '').trim() || undefined,
     coverUrl: String(item.coverUrl || '').trim() || undefined,
     downloadUrl: String(item.downloadUrl || '').trim() || undefined,
     localVideoPath: String(item.localVideoPath || '').trim() || undefined,
@@ -129,12 +130,33 @@ async function ensurePlayableVideo(filePath?: string) {
   }
 }
 
-async function downloadBinaryFile(url: string, targetPath: string, headers?: Record<string, string>) {
-  const response = await deps.fetchImpl(url, headers ? { headers } : undefined)
-  if (!response.ok) {
-    throw new Error(`视频下载失败（HTTP ${response.status}），链接可能已过期，请重试`)
+/** 网断了一下（DNS、连接被重置）就隔一会儿再试；平台明确拒绝的不重试 */
+let networkRetryMs = [2_000, 6_000, 15_000]
+export function setVideoParserRetryForTest(delays: number[]) { networkRetryMs = delays }
+const NETWORK_BLIP = /fetch failed|network|terminated|socket|ECONN|ENOTFOUND|EAI_AGAIN|ETIMEDOUT/i
+async function withNetworkRetry<T>(work: () => Promise<T>): Promise<T> {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return await work()
+    } catch (error) {
+      const message = String((error as Error)?.message || error)
+      const wait = networkRetryMs[attempt]
+      if (!NETWORK_BLIP.test(message)) throw error
+      if (wait === undefined) throw new Error('网络断断续续，试了几次都没连上下载接口，请稍后再试')
+      await new Promise((resolve) => setTimeout(resolve, wait))
+    }
   }
-  const arrayBuffer = await response.arrayBuffer()
+}
+
+/** 视频地址过期了（解析出来的地址只管一阵子）：重新解析一次能换到新的 */
+const EXPIRED_LINK = /HTTP (401|403|404|410)）/
+
+async function downloadBinaryFile(url: string, targetPath: string, headers?: Record<string, string>) {
+  const arrayBuffer = await withNetworkRetry(async () => {
+    const response = await deps.fetchImpl(url, headers ? { headers } : undefined)
+    if (!response.ok) throw new Error(`视频下载失败（HTTP ${response.status}），链接可能已过期，请重试`)
+    return response.arrayBuffer()
+  })
   await mkdir(dirname(targetPath), { recursive: true })
   await writeFile(targetPath, Buffer.from(arrayBuffer))
 }
@@ -173,19 +195,19 @@ async function parseLink(shareText: string): Promise<ParsedVideo> {
   const credentials = await cloneRepo.getCredentials()
   const apiKey = String(credentials.tikhubApiKey || '').trim()
   if (!apiKey) throw new Error('还没有填写 TikHub 密钥，请先到设置里填写')
-  return await parseShareLink({ text: shareText, apiKey, baseUrl: tikhubApiBase(), fetch: deps.fetchImpl as unknown as TikhubFetch })
+  return await withNetworkRetry(() => parseShareLink({ text: shareText, apiKey, baseUrl: tikhubApiBase(), fetch: deps.fetchImpl as unknown as TikhubFetch }))
 }
 
 /** 解析 + 下载一条（在后台队列里跑）：做完把记录改成完成或失败 */
 async function downloadOne(input: { userId: string; shareText: string; existing: VideoParserDownloadItem }) {
   let item = input.existing
   try {
-    const parsed = await parseLink(input.shareText)
+    let parsed = await parseLink(input.shareText)
     // 同一个视频已经下载好：复用文件，删掉这条重复的占位记录
     const duplicate = await videoParserDownloadRepo.getItemByVideoId(input.userId, parsed.videoId)
     if (duplicate && duplicate.id !== item.id && duplicate.status === 'completed' && (await ensureReadable(duplicate.localVideoPath)) && (await ensurePlayableVideo(duplicate.localVideoPath))) {
       await videoParserDownloadRepo.removeItem(input.userId, item.id).catch(() => undefined)
-      return await videoParserDownloadRepo.upsertItem({ ...duplicate, title: parsed.title || duplicate.title, author: parsed.author || duplicate.author, coverUrl: parsed.coverUrl || duplicate.coverUrl, error: undefined })
+      return await videoParserDownloadRepo.upsertItem({ ...duplicate, title: parsed.title || duplicate.title, author: parsed.author || duplicate.author, authorHandle: parsed.authorHandle || duplicate.authorHandle, coverUrl: parsed.coverUrl || duplicate.coverUrl, error: undefined })
     }
     item = await videoParserDownloadRepo.upsertItem({
       ...item,
@@ -193,6 +215,7 @@ async function downloadOne(input: { userId: string; shareText: string; existing:
       videoId: parsed.videoId || item.videoId,
       title: parsed.title || item.title,
       author: parsed.author || item.author,
+      authorHandle: parsed.authorHandle || item.authorHandle,
       coverUrl: parsed.coverUrl || item.coverUrl,
       downloadUrl: parsed.downloadUrl,
       status: 'processing',
@@ -202,15 +225,25 @@ async function downloadOne(input: { userId: string; shareText: string; existing:
     const itemDir = itemRoot(item.id)
     await mkdir(itemDir, { recursive: true })
     const localVideoPath = join(itemDir, `${titlePart}.mp4`)
-    if (parsed.audioUrl) {
-      const videoPart = join(itemDir, 'video-part.mp4')
-      const audioPart = join(itemDir, 'audio-part.m4a')
-      await downloadBinaryFile(parsed.downloadUrl, videoPart, parsed.downloadHeaders)
-      await downloadBinaryFile(parsed.audioUrl, audioPart, parsed.downloadHeaders)
-      await deps.mergeAudioVideo(videoPart, audioPart, localVideoPath)
-      await Promise.all([rm(videoPart, { force: true }), rm(audioPart, { force: true })]).catch(() => undefined)
-    } else {
-      await downloadBinaryFile(parsed.downloadUrl, localVideoPath, parsed.downloadHeaders)
+    const fetchFile = async () => {
+      if (parsed.audioUrl) {
+        const videoPart = join(itemDir, 'video-part.mp4')
+        const audioPart = join(itemDir, 'audio-part.m4a')
+        await downloadBinaryFile(parsed.downloadUrl, videoPart, parsed.downloadHeaders)
+        await downloadBinaryFile(parsed.audioUrl, audioPart, parsed.downloadHeaders)
+        await deps.mergeAudioVideo(videoPart, audioPart, localVideoPath)
+        await Promise.all([rm(videoPart, { force: true }), rm(audioPart, { force: true })]).catch(() => undefined)
+      } else {
+        await downloadBinaryFile(parsed.downloadUrl, localVideoPath, parsed.downloadHeaders)
+      }
+    }
+    try {
+      await fetchFile()
+    } catch (error) {
+      if (!EXPIRED_LINK.test(String((error as Error)?.message || error))) throw error
+      parsed = await parseLink(input.shareText)
+      item = { ...item, downloadUrl: parsed.downloadUrl }
+      await fetchFile()
     }
     if (!(await ensurePlayableVideo(localVideoPath))) {
       await rm(localVideoPath, { force: true }).catch(() => undefined)
@@ -261,6 +294,14 @@ export async function waitForVideoParserItem(input: { userId: string; item: Vide
     if (latest.status !== 'processing' || Date.now() >= deadline) return latest
     await new Promise((resolve) => setTimeout(resolve, input.pollMs ?? 1000))
   }
+}
+
+/** 这条视频以前下载过、文件还在也能播放：直接用，不联网。链接里的账号写法不一样也认得 */
+export async function findDownloadedVideo(userId: string, videoId: string) {
+  for (const item of await videoParserDownloadRepo.listItems(userId)) {
+    if (item.videoId === videoId && item.status === 'completed' && (await ensurePlayableVideo(item.localVideoPath))) return item
+  }
+  return null
 }
 
 /** 测试用：等后台队列清空 */

@@ -36,11 +36,13 @@ async function main() {
       await window.api.products.upsert({ name: '帆布包 Tote', type: 'bag' })
     })
 
-    // One click on "new task" lands on the simple page, no run-mode menu in between.
-    await page.evaluate(() => { window.location.hash = '#/clone' })
+    // The older clone tool lands on the simple page.
+    await page.evaluate(() => { window.location.hash = '#/clone-old' })
     await page.waitForSelector('[data-testid="clone-create-task"]')
     assert.equal(await page.locator('[data-testid="clone-open-prompt-manager"]').count(), 0, 'no prompt entry on the task list')
-    await page.locator('[data-testid="clone-create-task"]').click()
+    // The main button now opens the "refilm" dialog; the older flow lives in the menu next to it.
+    await page.locator('[data-testid="clone-create-task-more"]').click()
+    await page.locator('[data-testid="clone-create-auto"]').click()
     const panel = page.locator('[data-testid="clone-simple-panel"]')
     await panel.waitFor()
     assert.equal(await panel.getAttribute('data-state'), 'setup')
@@ -97,7 +99,7 @@ async function main() {
       return res.project.id
     })
     // Go through the task list like a user would; the project page is mounted fresh for each task.
-    await page.evaluate(() => { window.location.hash = '#/clone' })
+    await page.evaluate(() => { window.location.hash = '#/clone-old' })
     await page.waitForSelector('[data-testid="clone-create-task"]')
     await page.evaluate((id) => { window.location.hash = `#/clone/${id}` }, manualId)
     await page.waitForSelector('[data-testid="clone-advanced-bar"]')

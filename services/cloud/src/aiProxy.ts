@@ -32,6 +32,8 @@ export type ProxyDecision =
   | { kind: 'free'; metered?: 'chat' | 'tikhub' }
   | { kind: 'charge'; capability: BillingCapability; track: boolean }
   | { kind: 'blocked'; reason: string }
+  /** 平台账号的用量记录（所有客户的都在里面）：只给超级管理员看 */
+  | { kind: 'owner' }
   | { kind: 'unknown' }
 
 const MAX_PROXY_BODY_BYTES = 64 * 1024 * 1024
@@ -70,7 +72,22 @@ const FREE_POST: RegExp[] = [
 /** 对话类接口：按模型判断是不是在生成图片 / 视频 */
 const CHAT_LIKE: RegExp[] = [/\/v1\/chat\/completions$/, /\/v1\/messages$/, /\/v1\/responses$/, /\/v1beta\/models\/[^/]+:(stream)?generatecontent$/]
 /** 会暴露后台账户信息的接口 */
-const BLOCKED: RegExp[] = [/\/client\/grsai\/getcredits$/, /\/dashboard\//, /\/api\/user\//, /\/api\/token\//]
+const OWNER_ONLY = /\/api\/+(log|usage)(\/|$)/
+const BLOCKED: RegExp[] = [/\/client\/grsai\/getcredits$/, /\/dashboard(\/|$)/, /\/api\/(user|token)(\/|$)/]
+
+/**
+ * 平台按解码后的路径认接口，这里也要按解码后的判断。
+ * 正常程序不会去编码字母数字，也不会编码两次：出现就是想绕过判断，返回 undefined 拒绝。
+ */
+function plainPath(path: string): string | undefined {
+  if (/%(3[0-9]|[46][1-9a-f]|[57][0-9a]|25|[01][0-9a-f]|7f)/i.test(path)) return undefined
+  try {
+    const plain = decodeURIComponent(path).toLowerCase().replace(/\/{2,}/g, '/').replace(/\/+$/, '')
+    return /(^|\/)\.\.?(\/|$)/.test(plain) ? undefined : plain
+  } catch {
+    return undefined
+  }
+}
 
 export function classifyProxyRequest(input: {
   platform: AiProxyPlatform
@@ -80,7 +97,8 @@ export function classifyProxyRequest(input: {
   isVideoModel?: (model: string) => boolean
   isImageModel?: (model: string) => boolean
 }): ProxyDecision {
-  const path = input.path.toLowerCase().replace(/\/+$/, '')
+  const path = plainPath(input.path)
+  if (path === undefined) return { kind: 'blocked', reason: '路径不合法' }
   if (BLOCKED.some((re) => re.test(path))) return { kind: 'blocked', reason: '这个接口不对客户端开放' }
   // TikHub 用平台的账户：只放行视频解析用到的接口（账户信息、其它付费接口一律不开放）
   if (input.platform === 'tikhub') {
@@ -89,6 +107,7 @@ export function classifyProxyRequest(input: {
     return allowed ? { kind: 'free', metered: 'tikhub' } : { kind: 'blocked', reason: '这个接口不对客户端开放' }
   }
   const method = input.method.toUpperCase()
+  if (OWNER_ONLY.test(path)) return method === 'GET' && /^\/api\/log\/token$/.test(path) ? { kind: 'owner' } : { kind: 'blocked', reason: '这个接口不对客户端开放' }
   if (method === 'GET' || method === 'HEAD') return { kind: 'free' }
   if (method !== 'POST') return { kind: 'unknown' }
   if (/\/v1\/(audio\/transcriptions|embeddings)$/.test(path)) return { kind: 'free', metered: 'chat' }
@@ -328,6 +347,8 @@ export function createAiProxy(deps: {
   /** 校验代理令牌，失败抛 CloudError */
   verifyToken: (token: string) => ProxyIdentity
   billing: BillingService
+  /** 看平台用量记录用：不传 = 谁都不行 */
+  isOwner?: (userId: string) => boolean
   fetchImpl?: typeof fetch
   now: () => number
   maxBodyBytes?: number
@@ -508,6 +529,7 @@ export function createAiProxy(deps: {
         isImageModel: knownModel('image'),
       })
       if (decision.kind === 'blocked') throw new CloudError('FORBIDDEN', decision.reason, 403)
+      if (decision.kind === 'owner' && !deps.isOwner?.(identity.userId)) throw new CloudError('FORBIDDEN', '这个接口不对客户端开放', 403)
       if (decision.kind === 'unknown') {
         console.warn('[ai-proxy] 未识别的接口，已拒绝', platform, method, rest, model)
         throw new CloudError('FORBIDDEN', `云端暂不支持这个接口（${method} ${rest}），请联系客服`, 403, { platform, method, path: rest })
@@ -520,8 +542,8 @@ export function createAiProxy(deps: {
       })
       const init: RequestInit = { method, headers, body: body.length ? new Uint8Array(body) : undefined, signal: abort.signal, redirect: 'manual' }
 
-      if (decision.kind === 'free') {
-        if (decision.metered) countMetered(identity.userId, decision.metered)
+      if (decision.kind === 'free' || decision.kind === 'owner') {
+        if (decision.kind === 'free' && decision.metered) countMetered(identity.userId, decision.metered)
         const pending = findPendingTask(identity.userId, platform, `${url.pathname}${url.search} ${body.length && body.length < 64 * 1024 ? body.toString('utf8') : ''}`)
         const upstreamRes = await doFetch(target, init)
         if (!pending) {

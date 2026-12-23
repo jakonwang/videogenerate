@@ -1,4 +1,8 @@
 {
+  "pageQueue": {
+    "ahead": "Masih ada {n} tugas di depan, sebentar lagi giliran Anda",
+    "cancel": "Batal"
+  },
   "uiHint": {
     "prev": "Halaman sebelumnya",
     "next": "Halaman berikutnya",
@@ -1956,6 +1960,8 @@
     "subtitle": "Atur setiap SKU yang dijual. Biaya SKU kosong mewarisi default produk, lalu default toko.",
     "add": "Tambah SKU",
     "remove": "Hapus SKU",
+    "choose": "Pilih SKU",
+    "unlinked": "{name} (belum cocok, pilih lagi)",
     "name": "Nama SKU",
     "price": "Harga Jual Aktual Setelah Diskon",
     "actualPrice": "Harga aktual setelah diskon",
@@ -3489,6 +3495,21 @@
     }
   },
   "productLibrary": {
+    "realSize": {
+      "title": "Ukuran asli",
+      "auto": "Kosong = diperkirakan dari foto",
+      "save": "Simpan",
+      "bad": "Angka ini sepertinya salah, coba ukur lagi",
+      "how": {
+        "earring": "Ukur satu anting dari atas ke bawah",
+        "necklace": "Ukur sisi terpanjang liontin, tanpa rantai",
+        "bracelet": "Ukur hiasan terbesar, tanpa rantai",
+        "anklet": "Ukur hiasan terbesar, tanpa rantai",
+        "ring": "Ukur bagian terlebar hiasan cincin, tanpa lingkarannya",
+        "phone_strap": "Ukur charm terbesar, tanpa manik-manik",
+        "other": "Ukur sisi terpanjang produk"
+      }
+    },
     "sheet": {
       "menu": "Kode gaya",
       "import": "Impor sheet kode",

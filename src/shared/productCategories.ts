@@ -2,7 +2,7 @@
  * 商品分类（商品库、图生图、上架助手，三端共用）：常用分类 + 用户自己填的分类。
  * 常用分类存英文 key（各处提示词按 key 认），自己填的直接存文字。
  */
-export const BUILTIN_PRODUCT_CATEGORIES = ['phone_case', 'earring', 'necklace', 'ring', 'bracelet', 'clothes', 'bag', 'shoes', 'toy', 'general'] as const
+export const BUILTIN_PRODUCT_CATEGORIES = ['phone_case', 'earring', 'necklace', 'ring', 'bracelet', 'anklet', 'clothes', 'bag', 'shoes', 'toy', 'general'] as const
 export type BuiltinProductCategory = (typeof BUILTIN_PRODUCT_CATEGORIES)[number]
 /** 保留常用分类的代码提示，同时允许任意文字 */
 export type ProductCategory = BuiltinProductCategory | (string & {})
@@ -10,9 +10,9 @@ export type ProductCategory = BuiltinProductCategory | (string & {})
 export const MAX_PRODUCT_CATEGORY_LENGTH = 30
 
 const LABELS: Record<'zh-CN' | 'en-US' | 'vi-VN', Record<BuiltinProductCategory, string>> = {
-  'zh-CN': { phone_case: '手机壳', earring: '耳饰', necklace: '项链', ring: '戒指', bracelet: '手链', clothes: '服装', bag: '包袋', shoes: '鞋子', toy: '玩具', general: '通用' },
-  'en-US': { phone_case: 'Phone case', earring: 'Earrings', necklace: 'Necklace', ring: 'Ring', bracelet: 'Bracelet', clothes: 'Clothing', bag: 'Bag', shoes: 'Shoes', toy: 'Toy', general: 'General' },
-  'vi-VN': { phone_case: 'Ốp điện thoại', earring: 'Bông tai', necklace: 'Dây chuyền', ring: 'Nhẫn', bracelet: 'Vòng tay', clothes: 'Quần áo', bag: 'Túi', shoes: 'Giày', toy: 'Đồ chơi', general: 'Chung' },
+  'zh-CN': { phone_case: '手机壳', earring: '耳饰', necklace: '项链', ring: '戒指', bracelet: '手链', anklet: '脚链', clothes: '服装', bag: '包袋', shoes: '鞋子', toy: '玩具', general: '通用' },
+  'en-US': { phone_case: 'Phone case', earring: 'Earrings', necklace: 'Necklace', ring: 'Ring', bracelet: 'Bracelet', anklet: 'Anklet', clothes: 'Clothing', bag: 'Bag', shoes: 'Shoes', toy: 'Toy', general: 'General' },
+  'vi-VN': { phone_case: 'Ốp điện thoại', earring: 'Bông tai', necklace: 'Dây chuyền', ring: 'Nhẫn', bracelet: 'Vòng tay', anklet: 'Lắc chân', clothes: 'Quần áo', bag: 'Túi', shoes: 'Giày', toy: 'Đồ chơi', general: 'Chung' },
 }
 
 export const isBuiltinProductCategory = (value: unknown): value is BuiltinProductCategory => BUILTIN_PRODUCT_CATEGORIES.includes(value as BuiltinProductCategory)

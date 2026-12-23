@@ -1,5 +1,5 @@
 /**
- * 每个店一个常驻的隐藏后台页：邀约和私信都在里面做，发完 3 分钟没事再关。
+ * 每个店一个常驻的隐藏后台页：邀约和私信都在里面做，发完一会儿没事就关（总闸门见 lib/hiddenPages）。
  * 开一次要好几秒，一个个达人重开会很慢，也更容易被平台盯上。
  *
  * - 请求从页面里发（带页面自己的登录和签名），只放行邀约用的几个接口
@@ -7,9 +7,11 @@
  * - 私信只能让页面自己发：平台的聊天连接每一帧都有签名，不能自己拼
  */
 import { BrowserWindow, type WebContents } from 'electron'
+import { MEDIA_ONLY, openHiddenPage, touchHiddenPage, type HiddenSlot } from '../../lib/hiddenPages'
 import { USER_AGENT, affiliateUrl, backendFor, isAffiliatePage, otherBackend, partitionFor, rememberBackend, type Backend, type ShopTarget } from '../tiktok-creator-hub/browser'
 
-const IDLE_MS = 3 * 60_000
+/** 发这么多次就换个新网页（每发一条私信都要重新载入，越开越大） */
+const PAGE_USES = 15
 const SCRIPT_TIMEOUT_MS = 30_000
 const LOAD_TIMEOUT_MS = 45_000
 
@@ -32,8 +34,9 @@ const OUTREACH_PATHS = new Set([
 
 export type OutreachPage = {
   api: (path: string, body: unknown, method?: 'GET' | 'POST') => Promise<any>
-  sendMessage: (creatorId: string, text: string, handle?: string) => Promise<void>
+  sendMessage: (creatorId: string, text: string, handle?: string) => Promise<void | { unconfirmed?: boolean }>
   close: () => void
+  slot?: HiddenSlot
 }
 
 export const VERIFY_SHOWN = `[...document.querySelectorAll('#captcha_container, .captcha_verify_container, .secsdk-captcha-drag-icon')].some((box) => box.offsetWidth > 0)`
@@ -41,6 +44,7 @@ export const VERIFY_SHOWN = `[...document.querySelectorAll('#captcha_container, 
 /** 页面里跑一段脚本，最多等 30 秒（executeJavaScript 偶尔会一直不回来） */
 export async function run<T>(contents: WebContents, script: string, timeoutMs = SCRIPT_TIMEOUT_MS): Promise<T> {
   if (contents.isDestroyed()) throw new Error('OUTREACH_PAGE_CLOSED')
+  touchHiddenPage(contents)
   let timer: ReturnType<typeof setTimeout> | undefined
   try {
     return await Promise.race([
@@ -93,7 +97,7 @@ async function load(window: BrowserWindow, target: ShopTarget, path: string) {
 async function create(target: ShopTarget): Promise<OutreachPage> {
   // 聊天组件只有在窗口真的在画的时候才会选中会话，完全隐藏的窗口不行；
   // 所以放到屏幕外、全透明、不进任务栏、不抢焦点地「显示」出来，用户看不到
-  const window = new BrowserWindow({
+  const { window, slot } = await openHiddenPage('outreach', () => new BrowserWindow({
     show: false,
     x: -32000,
     y: -32000,
@@ -103,7 +107,7 @@ async function create(target: ShopTarget): Promise<OutreachPage> {
     focusable: false,
     frame: false,
     webPreferences: { partition: partitionFor(target.id), contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false },
-  })
+  }), { block: MEDIA_ONLY, maxSteps: PAGE_USES })
   window.webContents.setUserAgent(USER_AGENT)
   window.webContents.setAudioMuted(true)
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
@@ -178,14 +182,24 @@ async function create(target: ShopTarget): Promise<OutreachPage> {
 
   async function sendMessage(creatorId: string, text: string, handle = '') {
     if (!/^\d+$/.test(creatorId)) throw new Error('CREATOR_HUB_CREATOR_REQUIRED')
+    // 不知道账号就核对不了选中的是不是他：不发
+    if (!handle.replace(/^@/, '').trim()) throw new Error('OUTREACH_DM_WRONG_CHAT')
     await load(window, target, `affiliate/creator/detail?cid=${creatorId}`)
     // 聊天组件刚加载时，第一次点只会打开会话列表、不会选中这个达人；没出输入框就再点一次（最多 3 次）
+    let reloaded = false
     for (let attempt = 1; ; attempt += 1) {
       await closeOverlays(attempt === 1)
       const button = await step<{ ok: boolean; reason?: string; x: number; y: number }>(FIND_CHAT)
       await click(button)
       const opened = await run<{ ok: boolean; reason?: string }>(contents, `(${OPEN_EDITOR})(${attempt < 3 ? 8000 : 20000}, ${JSON.stringify(handle)})`, 40_000)
       if (opened.ok) break
+      // 选中的是别人：重新打开这位达人的页面再找一次，还不对就不发
+      if (opened.reason === 'WRONG_CHAT' && !reloaded) {
+        reloaded = true
+        attempt = 0
+        await load(window, target, `affiliate/creator/detail?cid=${creatorId}`)
+        continue
+      }
       if (opened.reason !== 'NO_EDITOR' || attempt >= 3) throw new Error(opened.reason === 'VERIFY' ? 'OUTREACH_VERIFY' : `OUTREACH_DM_${opened.reason || 'FAILED'}`)
       await new Promise((resolve) => setTimeout(resolve, 1500))
     }
@@ -193,19 +207,39 @@ async function create(target: ShopTarget): Promise<OutreachPage> {
     await step(CLEAR_EDITOR)
     await contents.insertText(text)
     const send = await step<{ ok: boolean; reason?: string; x: number; y: number }>(`(${FIND_SEND})(${JSON.stringify(text)})`)
+    // 打字这几秒里选中的人变了：清掉，不发
+    if (await run<string>(contents, SELECTED_HANDLE) !== handle.replace(/^@/, '').trim().toLowerCase()) {
+      await step(CLEAR_EDITOR).catch(() => undefined)
+      throw new Error('OUTREACH_DM_WRONG_CHAT')
+    }
     await click(send)
-    await step(`(${CONFIRM_SENT})(${JSON.stringify(text)})`)
+    try {
+      const done = await step<{ ok: boolean; reason?: string; unconfirmed?: boolean }>(`(${CONFIRM_SENT})(${JSON.stringify(text)})`)
+      return { unconfirmed: done.unconfirmed }
+    } catch (error) {
+      throw afterClickError(error, 'OUTREACH_DM_UNSURE')
+    }
   }
 
   return {
     api,
     sendMessage,
+    slot,
     close: () => {
       if (window.isDestroyed()) return
       try { if (contents.debugger.isAttached()) contents.debugger.detach() } catch { /* 已断开 */ }
       window.destroy()
     },
   }
+}
+
+/**
+ * 点了「发送」以后才出的错（弹滑块、页面断了、超时）：可能已经发出去了，不能当没发再发一遍。
+ * 只有话还留在输入框里（NOT_SENT）才确定没发。
+ */
+export function afterClickError(error: unknown, code: string): Error {
+  const message = String((error as Error)?.message || error)
+  return /_NOT_SENT\b/.test(message) ? new Error(message) : new Error(`${code}:${message.slice(0, 120)}`)
 }
 
 export const PAGE_HELPERS = `
@@ -271,6 +305,14 @@ const FIND_CHAT = `(async () => {
   await sleep(300); // 滚动停稳后再量位置
   if (covered()) return { ok: false, reason: 'COVERED' };
   return { ok: true, ...center(button) };
+})()`
+
+/** 页面里：聊天抽屉现在选中的是哪个账号 */
+const SELECTED_HANDLE = `(() => {
+  ${PAGE_HELPERS}
+  const card = [...document.querySelectorAll('[class*="contactCard"][class*="selected"], [class*="contactCard"][aria-selected="true"]')].find(visible);
+  const name = card && card.querySelector('[class*="uname"]');
+  return name ? textOf(name).replace(/^@/, '').toLowerCase() : '';
 })()`
 
 /** 页面里：等聊天抽屉的输入框出来，把光标放进去 */
@@ -393,39 +435,58 @@ export const CONFIRM_SENT = `async (text) => {
 
 /* ------------------------------------------------------------ 每店一个，闲了就关 */
 
-type Entry = { page: Promise<OutreachPage>; timer?: ReturnType<typeof setTimeout> }
-const entries = new Map<string, Entry>()
+type Entry = { page: Promise<OutreachPage>; users: number }
 
-export const outreachPages = {
-  /** 拿这个店的后台页（没有就开一个） */
-  get(target: ShopTarget): Promise<OutreachPage> {
-    let entry = entries.get(target.id)
-    if (!entry) {
-      entry = { page: create(target) }
-      entries.set(target.id, entry)
-      const current = entry
-      current.page.catch(() => { if (entries.get(target.id) === current) entries.delete(target.id) })
-    }
-    clearTimeout(entry.timer)
-    return entry.page
-  },
-  /** 这次用完了：3 分钟没人用就关 */
-  release(id: string) {
-    const entry = entries.get(id)
-    if (!entry) return
-    clearTimeout(entry.timer)
-    entry.timer = setTimeout(() => outreachPages.drop(id), IDLE_MS)
-    entry.timer.unref?.()
-  },
-  /** 页面坏了、要验证或登录过期：直接关，下次重开 */
-  drop(id: string) {
-    const entry = entries.get(id)
-    if (!entry) return
-    clearTimeout(entry.timer)
-    entries.delete(id)
-    void entry.page.then((page) => page.close()).catch(() => undefined)
-  },
-  closeAll() {
-    for (const id of [...entries.keys()]) outreachPages.drop(id)
-  },
+/** open：怎么开网页（测试换成假的） */
+export function createOutreachPages(open: (target: ShopTarget) => Promise<OutreachPage>) {
+  const entries = new Map<string, Entry>()
+
+  const outreachPages = {
+    /** 拿这个店的后台页（没有就排队开一个）。每拿一次，做完都要 release 一次 */
+    async get(target: ShopTarget): Promise<OutreachPage> {
+      let entry = entries.get(target.id)
+      if (!entry) {
+        entry = { page: open(target), users: 0 }
+        entries.set(target.id, entry)
+        const current = entry
+        current.page.catch(() => { if (entries.get(target.id) === current) entries.delete(target.id) })
+      }
+      entry.users += 1
+      const page = await entry.page
+      // 网页卡死被总闸门关掉了：重新开
+      if (page.slot?.gone()) {
+        if (entries.get(target.id) === entry) entries.delete(target.id)
+        return outreachPages.get(target)
+      }
+      page.slot?.busy()
+      return page
+    },
+    /** 这一步做完了：没有别人在用就闲着等下一步，用得够多或内存太大就关掉，下次开新的 */
+    release(id: string, page: OutreachPage) {
+      const entry = entries.get(id)
+      if (!entry) return
+      void entry.page.then((mine) => {
+        // 页面中途坏了换过新的：旧的那次不算在新页面上
+        if (mine !== page || entries.get(id) !== entry) return
+        entry.users = Math.max(0, entry.users - 1)
+        page.slot?.step()
+        if (entry.users) return
+        if (page.slot?.tired()) outreachPages.drop(id)
+        else page.slot?.idle(() => { if (entry.users) return false; outreachPages.drop(id); page.close(); return true })
+      }).catch(() => undefined)
+    },
+    /** 页面坏了、要验证或登录过期：直接关，下次重开 */
+    drop(id: string) {
+      const entry = entries.get(id)
+      if (!entry) return
+      entries.delete(id)
+      void entry.page.then((page) => page.close()).catch(() => undefined)
+    },
+    closeAll() {
+      for (const id of [...entries.keys()]) outreachPages.drop(id)
+    },
+  }
+  return outreachPages
 }
+
+export const outreachPages = createOutreachPages(create)

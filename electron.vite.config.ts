@@ -35,6 +35,11 @@ export default defineConfig(({ command }) => {
           backgroundRecordStoreWorker: resolve(__dirname, 'src/main/workers/backgroundRecordStoreWorker.ts'),
           gmvMaxWorker: resolve(__dirname, 'src/main/workers/gmvMaxWorker.ts'),
         },
+        output: {
+          // GMV 后台线程记花费时会用到这几块；不单独成块的话会被并进 index.js，线程一加载就要 electron
+          manualChunks: (id: string) =>
+            /[\\/]src[\\/](shared[\\/](aiSpend|spend\w*|videoModels)|main[\\/]modules[\\/]content-hub[\\/]stores)\.ts$/.test(id) ? 'spendBase' : undefined,
+        },
         // 这些包依赖自身 __dirname 计算二进制路径；打包进 main bundle 会导致路径错误（ENOENT）
         external: [
           'ffmpeg-static',

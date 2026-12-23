@@ -341,6 +341,7 @@
     "product": "Produk",
     "target": "Sasaran ROI {value}",
     "marginMissing": "Margin belum ditetapkan, jadi untung tidak dapat dinilai. Tetapkannya dalam Akademi.",
+    "marginEstimate": "Pulang modal dianggarkan daripada tetapan kos; ia bertukar kepada angka sebenar apabila cukup pesanan diselesaikan.",
     "marginStore": "Dianggarkan dengan margin lalai kedai; lengkapkan kos produk untuk ketepatan.",
     "kv": {
       "gmv": "Hasil 7h",

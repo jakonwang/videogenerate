@@ -7,7 +7,7 @@
  * continuous runs into one longer generation ("long take"), and pins each generation's end frame to
  * the next piece's start frame ("relay") so the joins line up.
  */
-import { spawn } from 'node:child_process'
+import { spawnMedia } from '../ffmpeg/pool'
 import { getFfmpegExecutable } from '../../lib/binariesPath'
 import type { ClipColorStats } from '../../../shared/cloud/cloneContinuity'
 
@@ -26,9 +26,10 @@ function runFfmpegCapture(args: string[], timeoutMs = 20_000): Promise<{ code: n
       resolve({ code: -1, stderr: '' })
       return
     }
-    const child = spawn(ffmpeg, args, { windowsHide: true })
+    const child = spawnMedia(ffmpeg, args, { windowsHide: true })
     let stderr = ''
-    const timer = setTimeout(() => child.kill(), timeoutMs)
+    let timer: NodeJS.Timeout | undefined
+    child.on('spawn', () => { timer = setTimeout(() => child.kill(), timeoutMs) })
     child.stderr.on('data', (chunk: Buffer) => {
       if (stderr.length < 400_000) stderr += chunk.toString('utf8')
     })

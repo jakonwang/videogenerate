@@ -3,7 +3,7 @@
  * 只读店铺：这里不会改店铺里的任何东西。数据由「店铺管理」的同步写进来（seller-inventory/service.ts）。
  */
 import { shiftDate, zonedDate, type SiShop } from '../../../shared/sellerInventory'
-import { codePrefixes, isValidProductCode, matchStoreSku, nextCodes, normalizeProductCode } from '../../../shared/productCode'
+import { codePrefixes, isValidProductCode, matchStoreSku, multiSkuConflict, nextCodes, normalizeProductCode } from '../../../shared/productCode'
 import { platformOf } from '../../../shared/shopPlatform'
 import {
   foldText,
@@ -124,6 +124,8 @@ export function identify(product: Pick<StoreProduct, 'shopKey' | 'title' | 'skus
       if (sku.price !== undefined) link.price = Math.min(link.price ?? sku.price, sku.price)
     } else own.set(hit.code, { code: hit.code, price: sku.price, stock: sku.stock })
   }
+  const mixed = multiSkuConflict({ title: product.title, skus: product.skus.map((sku) => ({ sellerSku: sku.code, manual: mappings.get(`${product.shopKey}:${sku.skuId}`) })), known: codes })
+  if (mixed) conflict ||= `${mixed.title}\n${mixed.sellerSku}`
   return { codes: [...own.values()], via, conflict }
 }
 

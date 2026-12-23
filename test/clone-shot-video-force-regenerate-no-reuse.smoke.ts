@@ -67,10 +67,31 @@ async function main() {
   assert.ok(threw)
   assert.equal(String(latest?.shotVideoOutputs?.[0]?.videoPath || ''), '')
   assert.equal(String(latest?.shotVideoOutputs?.[0]?.status || ''), 'failed_terminal')
+
+  // 平台说没做成：重新出，旧任务号不留（还在做就接着等的，见 clone-shot-video-stale-frame）
+  const hub = { enabled: true, baseUrl: 'http://hub.test', apiKey: 'fake', videoProvider: 'gaorui', videoEndpointStyle: 'openai_video', imageToVideoModel: 'veo_3_1-fl', referenceVideoModel: 'veo_3_1-fl' }
+  await cloneRepo.setCredentials({ videoProviderPrimary: 'apifox_hub', videoApifoxHubProfile: 'gaorui', apifoxHubProfile: 'gaorui', gaoruiHub: hub } as any)
+  let answer = 'running'
+  const posts: string[] = []
+  globalThis.fetch = (async (url: any, init?: any) => {
+    if (init?.method === 'POST') posts.push(String(url))
+    return new Response(JSON.stringify({ id: 'late_task', status: answer }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+  }) as any
+  const pending = async (id: string) => await cloneRepo.upsertProject({
+    ...project,
+    id,
+    blueprint: { shots: [{ id: 'shot_1', index: 0, status: 'failed', generatedTaskId: 'late_task' }] },
+    shotVideoOutputs: [{ shotId: 'shot_1', segmentId: 'shot_1', index: 0, status: 'failed_retryable', taskId: 'late_task', provider: 'gaorui', baseUrl: 'http://hub.test', endpointStyle: 'openai_video', updatedAt: Date.now() }],
+  } as any)
+  answer = 'failed'
+  await pending('late-failed')
+  await cloneService.regenerateShotVideo({ cloneProjectId: 'late-failed', shotId: 'shot_1' } as any).catch(() => undefined)
+  const dropped = (await cloneRepo.getProject('late-failed'))?.shotVideoOutputs?.[0]
+  assert.notEqual(String(dropped?.taskId || ''), 'late_task')
   console.log('clone shot video force regenerate no reuse smoke test passed')
 }
 
-main().catch((error) => {
+main().then(() => process.exit(0)).catch((error) => {
   console.error(error)
   process.exit(1)
 })

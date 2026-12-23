@@ -265,6 +265,7 @@ export function parseOrderPage(payload: any, shopId: string, syncedAt = Date.now
       standardRate: rate(commission.standard_cos_ratio),
       adsRate: rate(commission.shop_ads_cos_ratio),
       currency: sku.sale_price?.currency ? String(sku.sale_price.currency) : undefined,
+      exactIds: true,
       syncedAt,
     })
   }

@@ -323,6 +323,8 @@ function getDatabase() {
   database = new DatabaseSync(join(dbDir, 'tiktok-gmv-max.sqlite'))
   database.exec('PRAGMA journal_mode = WAL;')
   database.exec('PRAGMA synchronous = NORMAL;')
+  // 每个连接默认能占 16MB 缓存，好几个库加起来不少
+  database.exec('PRAGMA cache_size = -4000;')
   database.exec(schema)
   migrateCreativeRatesToRatios(database)
   migrateCreativeMetricQueryColumns(database)
@@ -494,6 +496,10 @@ export const gmvMaxRepo = {
   },
   savePolicy(item: GmvMaxPolicy) { upsert('gmv_policies', ['campaign_id', 'updated_at'], [item.campaignId, item.updatedAt], item); return item },
   listRecommendations: () => list<GmvMaxRecommendation>('gmv_recommendations'),
+  /** 只读一个计划的建议（有索引），别为一个计划把全部建议读一遍 */
+  listCampaignRecommendations(campaignId: string) {
+    return getDatabase().prepare('SELECT payload FROM gmv_recommendations WHERE campaign_id = ? ORDER BY updated_at DESC').all(campaignId).map((row: any) => JSON.parse(String(row.payload)) as GmvMaxRecommendation)
+  },
   listRecommendationsRange(startAt: number, endAt: number) {
     return getDatabase().prepare("SELECT payload FROM gmv_recommendations WHERE CAST(json_extract(payload, '$.createdAt') AS INTEGER) >= ? AND CAST(json_extract(payload, '$.createdAt') AS INTEGER) <= ? ORDER BY updated_at DESC").all(startAt, endAt).map((row: any) => JSON.parse(String(row.payload)) as GmvMaxRecommendation)
   },
@@ -511,6 +517,9 @@ export const gmvMaxRepo = {
   getRecommendation(id: string) { const row = getDatabase().prepare('SELECT payload FROM gmv_recommendations WHERE id = ?').get(id) as any; return row ? JSON.parse(String(row.payload)) as GmvMaxRecommendation : null },
   saveRecommendation(item: GmvMaxRecommendation) { upsert('gmv_recommendations', ['id', 'campaign_id', 'status', 'updated_at'], [item.id, item.campaignId, item.status, item.updatedAt], item); return item },
   listAudits: () => list<GmvMaxAuditRecord>('gmv_audits', 'created_at DESC'),
+  hasAudit(id: string) {
+    return Boolean(getDatabase().prepare('SELECT 1 FROM gmv_audits WHERE id = ?').get(id))
+  },
   listAuditsRange(startAt: number, endAt: number) {
     return getDatabase().prepare('SELECT payload FROM gmv_audits WHERE created_at >= ? AND created_at <= ? ORDER BY created_at DESC').all(startAt, endAt).map((row: any) => JSON.parse(String(row.payload)) as GmvMaxAuditRecord)
   },
@@ -752,6 +761,23 @@ export const gmvMaxRepo = {
       GROUP BY campaign_id, creative_id, item_group_id, stat_day`)
       .all(...f.params, ...f.params, startDate, endDate, ...ids) as Array<{ campaignId: string; creativeId: string; productId: string; statDay: string; cost: number; grossRevenue: number; orders: number; creativeName: string }>
   },
+  /** 指定的计划、指定的素材每天的数（按利润复盘用）；同一素材同一天按最大值 */
+  creativeDailyFor(input: { campaignIds: string[]; creativeIds: string[] }, startDate: string, endDate: string) {
+    const f = adMoney().storeFactorSql()
+    const out = new Map<string, { campaignId: string; creativeId: string; productId: string; statDay: string; cost: number; revenue: number }>()
+    for (const [column, all] of [['campaign_id', input.campaignIds], ['creative_id', input.creativeIds]] as const) {
+      for (let i = 0; i < all.length; i += 400) {
+        const ids = all.slice(i, i + 400)
+        const rows = getDatabase().prepare(`SELECT campaign_id AS campaignId, creative_id AS creativeId, item_group_id AS productId, stat_day AS statDay,
+            MAX(cost * ${f.expr}) AS cost, MAX(gross_revenue * ${f.expr}) AS revenue
+          FROM gmv_creative_metrics WHERE ${column} IN (${ids.map(() => '?').join(', ')}) AND stat_day >= ? AND stat_day <= ? AND item_group_id <> ''
+          GROUP BY campaign_id, creative_id, item_group_id, stat_day`)
+          .all(...f.params, ...f.params, ...ids, startDate, endDate) as Array<{ campaignId: string; creativeId: string; productId: string; statDay: string; cost: number; revenue: number }>
+        for (const row of rows) out.set([row.campaignId, row.creativeId, row.productId, row.statDay].join('|'), { campaignId: String(row.campaignId), creativeId: String(row.creativeId), productId: String(row.productId), statDay: String(row.statDay), cost: Number(row.cost) || 0, revenue: Number(row.revenue) || 0 })
+      }
+    }
+    return [...out.values()]
+  },
   /** 币种传空不筛。每个商品的花费、成交和有花费的视频素材数（不算商品图卡）；同一素材同一天按最大值，和上面一致 */
   listProductAdTotals(startDate: string, endDate: string, currency: string) {
     const f = adMoney().storeFactorSql()
@@ -787,6 +813,22 @@ export const gmvMaxRepo = {
       .all(...f.params, ...f.params, startDate, endDate) as Array<{ creativeId: string; productId: string; statDay: string; cost: number; revenue: number; ctr: number; creativeName: string }>)
       .map((row) => ({ creativeId: String(row.creativeId), productId: String(row.productId || ''), statDay: String(row.statDay), cost: Number(row.cost) || 0, revenue: Number(row.revenue) || 0, ctr: Number(row.ctr) || 0, creativeName: String(row.creativeName || '') }))
   },
+  /** 指定几条视频到现在一共花了多少、卖了多少（同一素材同一天按最大值） */
+  creativeTotalsByIds(creativeIds: string[]) {
+    const ids = [...new Set(creativeIds.map((id) => String(id || '').trim()).filter(Boolean))]
+    const f = adMoney().storeFactorSql()
+    const out: Array<{ creativeId: string; spend: number; revenue: number; orders: number }> = []
+    for (let i = 0; i < ids.length; i += 400) {
+      const chunk = ids.slice(i, i + 400)
+      const rows = getDatabase().prepare(`SELECT creativeId, SUM(cost) AS spend, SUM(revenue) AS revenue, SUM(orders) AS orders FROM (
+          SELECT creative_id AS creativeId, MAX(cost * ${f.expr}) AS cost, MAX(gross_revenue * ${f.expr}) AS revenue, MAX(orders) AS orders
+          FROM gmv_creative_metrics WHERE creative_id IN (${chunk.map(() => '?').join(', ')})
+          GROUP BY campaign_id, creative_id, item_group_id, stat_day) GROUP BY creativeId`)
+        .all(...f.params, ...f.params, ...chunk) as Array<{ creativeId: string; spend: number; revenue: number; orders: number }>
+      out.push(...rows.map((row) => ({ creativeId: String(row.creativeId), spend: Number(row.spend) || 0, revenue: Number(row.revenue) || 0, orders: Number(row.orders) || 0 })))
+    }
+    return out
+  },
   /** 商品图和名字（成本表里同步来的），不分店铺 */
   productImagesByIds(productIds: string[]) {
     const ids = [...new Set(productIds.map((id) => String(id || '').trim()).filter(Boolean))]
@@ -802,6 +844,13 @@ export const gmvMaxRepo = {
     if (!ids.length) return []
     return getDatabase().prepare(`SELECT campaign_id AS campaignId, COALESCE(${CREATIVE_ITEM_SQL}, creative_id) AS itemKey, stat_date AS statDate, ${CREATIVE_STATUS_SQL} AS status FROM gmv_creative_metrics WHERE stat_day >= ? AND stat_day <= ? AND +campaign_id IN (${ids.map(() => '?').join(', ')})`)
       .all(startDate, endDate, ...ids) as Array<{ campaignId: string; itemKey: string; statDate: string; status: string | null }>
+  },
+  /** 核对停素材成没成用：只读指定几条素材最近的状态 */
+  listCreativeStatusRows(campaignId: string, creativeIds: string[], productIds: string[], since: string) {
+    if (!creativeIds.length) return []
+    const scope = productIds.length ? ` AND item_group_id IN (${productIds.map(() => '?').join(', ')})` : ''
+    return getDatabase().prepare(`SELECT campaign_id AS campaignId, creative_id AS itemKey, item_group_id AS product, stat_date AS statDate, synced_at AS syncedAt, cost, ${CREATIVE_STATUS_SQL} AS status FROM gmv_creative_metrics WHERE campaign_id = ? AND creative_id IN (${creativeIds.map(() => '?').join(', ')}) AND stat_day >= ?${scope}`)
+      .all(campaignId, ...creativeIds, since, ...productIds) as Array<{ campaignId: string; itemKey: string; product: string; statDate: string; syncedAt: number; cost: number; status: string | null }>
   },
   /** 算毛利用的素材汇总：每个计划、每个商品一行，只有花费、成交、出单（不读 payload） */
   listCreativeProfitTotals(startDate: string, endDate: string, campaignIds: string[]) {

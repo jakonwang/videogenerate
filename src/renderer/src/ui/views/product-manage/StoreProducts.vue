@@ -5,6 +5,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ArrowDown, ArrowUp, Check, ChevronDown, ClipboardCheck, Ellipsis, ExternalLink, FileDown, FileUp, GitCompareArrows, ImagePlus, LayoutGrid, List, LoaderCircle, Plus, RefreshCcw, Rows3, Search, Store, Trash2, X } from 'lucide-vue-next'
 import { SHOP_PLATFORMS } from '../../../../../shared/shopPlatform'
 import { STORE_FILTERS, STORE_SORTS, type StoreCounts, type StoreFilter, type StoreProductRow, type StoreQuery, type StoreShop, type StoreSort, type StyleCell, type StyleListRow } from '../../../../../shared/storeProducts'
+import { syncStageText } from '../shops/shopFormat'
 import { freshnessText, friendlyStageError, friendlySyncError } from '../../../../../shared/sellerSyncText'
 import { useSyncWatcher } from '../shops/useSyncWatcher'
 import type { ChangeKind } from '../../../../../shared/storeEdits'
@@ -121,7 +122,7 @@ const { syncing, running, started, markLoaded } = useSyncWatcher({
     void loadPending()
   },
 })
-const syncText = computed(() => running.value.map((item) => t(`sellerInv.stage.${item.stage || 'account'}`, { detail: item.detail || '' })).join(' · '))
+const syncText = computed(() => running.value.map((item) => syncStageText(item, t, locale.value)).join(' · '))
 async function syncNow() {
   error.value = ''
   try {
@@ -132,7 +133,7 @@ async function syncNow() {
 const freshness = computed(() => {
   const rows = shops.value.filter((shop) => !shopKey.value || shop.shopKey === shopKey.value)
   const oldest = rows.length ? Math.min(...rows.map((shop) => shop.lastSyncAt || 0)) : 0
-  return oldest ? freshnessText(oldest, now.value, locale.value) : ''
+  return oldest ? freshnessText(oldest, now.value, locale.value).text : ''
 })
 
 let noticeTimer: ReturnType<typeof setTimeout> | undefined

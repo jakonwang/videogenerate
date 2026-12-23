@@ -5,7 +5,10 @@ import { existsSync } from 'node:fs'
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { basename, extname, join } from 'node:path'
 import { runFfmpeg } from '../ffmpeg/runner'
-import { createGrsImageTask, isPublicHttpUrl, requireGrsKey, waitGrsResult } from './grsai'
+import { createGrsImageTask, isPublicHttpUrl, requireGrsKey, queryGrsTask, waitGrsResult } from './grsai'
+import { noteImageSpend } from './spendLog'
+import { closeTask, imageRequestKey, keepOpenTask, releaseTask, takeOpenTask } from './paidResume'
+import { askOnce, carryPaid, isMaybePaid, markPaid, refusedByPlatform, submitFailure, submitPaid, submitWithoutId, isBadKey, isLinkGone, isLinkGoneError, linkGone } from './paidTask'
 import { toPublicUrlViaQiniu } from './qiniu'
 import { downloadAtlasToBuffer, getAtlasJson, pickAtlasOutputUrl, postAtlasJson, uploadAtlasMedia } from './atlasRetry'
 import { resolveApifoxHubCredentials } from './apifoxProfile'
@@ -363,7 +366,7 @@ async function finalizeImageOutput(input: {
 
 async function postJsonImage(input: GenerateImageInput) {
   const key = requireOpenAiKey(input.credentials)
-  const res = await fetch(OPENAI_IMAGE_URL, {
+  const { res, text } = await submitPaid(() => fetch(OPENAI_IMAGE_URL, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${key}`,
@@ -376,8 +379,7 @@ async function postJsonImage(input: GenerateImageInput) {
       size: String(input.outputSize || '1024x1536'),
       n: 1,
     }),
-  })
-  const text = await res.text()
+  }))
   let data: any = null
   try {
     data = JSON.parse(text)
@@ -386,8 +388,9 @@ async function postJsonImage(input: GenerateImageInput) {
   }
   if (!res.ok) {
     const message = data?.error?.message || text || res.statusText
-    throw new Error(`OpenAI image generation failed: HTTP ${res.status} ${message}`)
+    throw submitFailure(`OpenAI image generation failed: HTTP ${res.status} ${message}`, res.status, text)
   }
+  noteImageSpend(imageModel(input.credentials), input.filePrefix, 'openai')
   const rawPath = await saveOpenAiImageResult(data, input.outDir, input.filePrefix)
   return await finalizeImageOutput({
     rawPath,
@@ -412,12 +415,11 @@ async function postEditImage(input: GenerateImageInput) {
     const uploadFileName = String(uploadFileNames[index] || '').trim() || basename(ref)
     form.append('image[]', new Blob([buf], { type: mimeByPath(ref) }), uploadFileName)
   }
-  const res = await fetch(OPENAI_IMAGE_EDIT_URL, {
+  const { res, text } = await submitPaid(() => fetch(OPENAI_IMAGE_EDIT_URL, {
     method: 'POST',
     headers: { Authorization: `Bearer ${key}` },
     body: form,
-  })
-  const text = await res.text()
+  }))
   let data: any = null
   try {
     data = JSON.parse(text)
@@ -426,8 +428,9 @@ async function postEditImage(input: GenerateImageInput) {
   }
   if (!res.ok) {
     const message = data?.error?.message || text || res.statusText
-    throw new Error(`OpenAI image edit failed: HTTP ${res.status} ${message}`)
+    throw submitFailure(`OpenAI image edit failed: HTTP ${res.status} ${message}`, res.status, text)
   }
+  noteImageSpend(imageModel(input.credentials), input.filePrefix, 'openai')
   const rawPath = await saveOpenAiImageResult(data, input.outDir, input.filePrefix)
   return await finalizeImageOutput({
     rawPath,
@@ -440,12 +443,12 @@ async function postEditImage(input: GenerateImageInput) {
 async function waitKlingImageOutput(key: string, host: string, taskId: string, timeoutMs = 10 * 60 * 1000) {
   const start = Date.now()
   while (Date.now() - start < timeoutMs) {
-    const json = await getAtlasJson(`${host}/api/v1/model/prediction/${encodeURIComponent(taskId)}`, key, `AtlasCloud 查询图片任务 ${taskId}`)
+    const json = await askOnce(() => getAtlasJson(`${host}/api/v1/model/prediction/${encodeURIComponent(taskId)}`, key, `AtlasCloud 查询图片任务 ${taskId}`))
     const status = pickStatus(json)
     const outputUrl = pickAtlasOutputUrl(json)
     if ((status === 'success' || status === 'succeeded' || status === 'completed' || status === 'done') && outputUrl) return outputUrl
     if (outputUrl && !status) return outputUrl
-    if (status === 'fail' || status === 'failed' || status === 'error') throw new Error(pickError(json) || JSON.stringify(json))
+    if (status === 'fail' || status === 'failed' || status === 'error') throw refusedByPlatform(pickError(json) || JSON.stringify(json))
     await new Promise((r) => setTimeout(r, 3000))
   }
   throw new Error('Kling image task timeout')
@@ -470,9 +473,12 @@ async function postKlingImage(input: GenerateImageInput) {
   }
   const json = await postAtlasJson(`${host}/api/v1/model/generateImage`, key, body, 'AtlasCloud 提交图片任务')
   const directUrl = pickAtlasOutputUrl(json)
-  const outputUrl = directUrl || (pickTaskId(json) ? await waitKlingImageOutput(key, host, pickTaskId(json)) : '')
-  if (!outputUrl) throw new Error(`AtlasCloud image response missing output URL or prediction id: ${JSON.stringify(json)}`)
-  const rawPath = await saveImageUrl(outputUrl, input.outDir, input.filePrefix)
+  const taskId = pickTaskId(json)
+  const paid = (error: unknown) => { throw markPaid(error, taskId || undefined) }
+  const outputUrl = directUrl || (taskId ? await waitKlingImageOutput(key, host, taskId).catch(paid) : '')
+  if (!outputUrl) throw submitWithoutId(`AtlasCloud image response missing output URL or prediction id: ${JSON.stringify(json)}`, json)
+  noteImageSpend(body.model, input.filePrefix, 'atlascloud', taskId || undefined)
+  const rawPath = await saveImageUrl(outputUrl, input.outDir, input.filePrefix).catch(paid)
   return await finalizeImageOutput({
     rawPath,
     outDir: input.outDir,
@@ -483,6 +489,26 @@ async function postKlingImage(input: GenerateImageInput) {
 
 async function postGrsImage(input: GenerateImageInput) {
   requireGrsKey(input.credentials)
+  const taskKey = await imageRequestKey(['draw', input.prompt, input.negativePrompt, input.outputSize], (input.imagePaths ?? []).map((path) => String(path || '').trim()).filter(Boolean))
+  // 上次平台收下了、没等到图的：先接着等那张，平台说没做成或没有了才重新出
+  for (let open = await takeOpenTask(taskKey); open; open = await takeOpenTask(taskKey)) {
+    try {
+      await queryGrsTask(input.credentials, open.taskId)
+    } catch (error) {
+      if (isBadKey(error)) {
+        releaseTask(open.taskId)
+        throw markPaid(error, open.taskId)
+      }
+      // 平台明确说查不了这个编号
+      await closeTask(open.taskId)
+      continue
+    }
+    try {
+      return await finishGrsImage(input, { taskId: open.taskId, model: open.model })
+    } catch (error) {
+      if (isMaybePaid(error) && !isLinkGoneError(error)) throw error
+    }
+  }
   const urls = await ensureGrsPublicRefsWithRoles({
     credentials: input.credentials,
     paths: input.imagePaths,
@@ -495,23 +521,42 @@ async function postGrsImage(input: GenerateImageInput) {
     aspectRatio: inferAspectRatioFromOutputSize(input.outputSize),
     urls,
   })
+  if (created.taskId) await keepOpenTask(taskKey, { taskId: created.taskId, model: created.model })
+  return await finishGrsImage(input, created)
+}
+
+/** 等到图并存下来；没等到就留着任务号 */
+async function finishGrsImage(input: GenerateImageInput, created: { taskId: string; model: string; directUrl?: string }) {
+  try {
+    const rawPath = await fetchGrsImage(input, created)
+    if (created.taskId) await closeTask(created.taskId)
+    return await finalizeImageOutput({
+      rawPath,
+      outDir: input.outDir,
+      filePrefix: input.filePrefix,
+      normalizeOutput: input.normalizeOutput,
+    })
+  } catch (error) {
+    if (created.taskId && isMaybePaid(error) && !isLinkGoneError(error)) releaseTask(created.taskId)
+    else if (created.taskId) await closeTask(created.taskId)
+    throw error
+  }
+}
+
+async function fetchGrsImage(input: GenerateImageInput, created: { taskId: string; model: string; directUrl?: string }) {
   let outputUrl = created.directUrl || ''
   if (!outputUrl && created.taskId) {
     try {
       outputUrl = (await waitGrsResult(input.credentials, created.taskId)).outputUrl
     } catch (error: any) {
+      // 平台明说没做成的不是「还在等」，可以重做
+      if (!isMaybePaid(error) || isBadKey(error)) throw error
       const reason = String(error?.message ?? error ?? '').trim() || 'unknown error'
-      throw new Error(`[remote_pending] GRS.AI 图片任务已提交，等待结果查询失败。taskId=${created.taskId} reason=${reason}`)
+      throw carryPaid(new Error(`[remote_pending] GRS.AI 图片任务已提交，等待结果查询失败。taskId=${created.taskId} reason=${reason}`), error)
     }
   }
-  if (!outputUrl) throw new Error(`GRS.AI 图片任务没有返回输出 URL: ${JSON.stringify(created.raw)}`)
-  const rawPath = await saveImageUrl(outputUrl, input.outDir, input.filePrefix)
-  return await finalizeImageOutput({
-    rawPath,
-    outDir: input.outDir,
-    filePrefix: input.filePrefix,
-    normalizeOutput: input.normalizeOutput,
-  })
+  noteImageSpend(created.model, input.filePrefix, 'grsai', created.taskId || undefined)
+  return await saveImageUrl(outputUrl, input.outDir, input.filePrefix).catch((error) => { throw isLinkGone(error) ? linkGone('图') : markPaid(error, created.taskId || undefined) })
 }
 
 /** 内部版打开了「用自己的账号」：先用它出图；返回 null 就照常走平台 */
@@ -560,8 +605,8 @@ async function generateProviderImage(input: GenerateImageInput) {
       const text = String(error?.message ?? error ?? '').trim() || 'unknown error'
       errors.push(`${provider}: ${text}`)
       const isLast = index >= providers.length - 1
-      if (!isRetryableImageProviderError(error) || isLast) {
-        throw new Error(errors.join(' | '))
+      if (isMaybePaid(error) || !isRetryableImageProviderError(error) || isLast) {
+        throw carryPaid(new Error(errors.join(' | ')), error)
       }
     }
   }
@@ -618,8 +663,8 @@ async function generateProviderImageWithScope(
       const text = String(error?.message ?? error ?? '').trim() || 'unknown error'
       errors.push(String(provider) + ': ' + text)
       const isLast = index >= providers.length - 1
-      if (!isRetryableImageProviderError(error) || isLast) {
-        throw new Error(errors.join(' | '))
+      if (isMaybePaid(error) || !isRetryableImageProviderError(error) || isLast) {
+        throw carryPaid(new Error(errors.join(' | ')), error)
       }
     }
   }

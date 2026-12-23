@@ -13,5 +13,8 @@ import sellerInv from '../seller-inventory/id-ID.json'
 import shops from '../shops/id-ID.json'
 import lpTask from '../live-photo-task/id-ID.json'
 import aiManager from '../ai-manager/id-ID.json'
+import liveBoard from '../live-board/id-ID.json'
+import aiGrowth from '../ai-growth/id-ID.json'
+import publishErr from '../publish-errors/id-ID.json'
 
-export default { ...base, aiManager, gmvMaxHelp, creatorHub, cloud, cloneUi, autoUi, ai, gmvV2, gmvProfit, bsx, sellerInv, shops, lpTask }
+export default { ...base, publishErr, aiManager, liveBoard, aiGrowth, gmvMaxHelp, creatorHub, cloud, cloneUi, autoUi, ai, gmvV2, gmvProfit, bsx, sellerInv, shops, lpTask }

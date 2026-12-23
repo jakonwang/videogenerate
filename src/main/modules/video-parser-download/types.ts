@@ -12,6 +12,8 @@ export type VideoParserDownloadItem = {
   platform: VideoParserPlatform
   title?: string
   author?: string
+  /** 作者账号（TikTok） */
+  authorHandle?: string
   coverUrl?: string
   downloadUrl?: string
   localVideoPath?: string

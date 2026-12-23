@@ -10,8 +10,27 @@ type WorkerResponse = { id?: number; result?: unknown; error?: string; type?: st
 
 let worker: Worker | null = null
 let sequence = 0
-let progressListener: ((progress: GmvMaxSyncProgress) => void) | null = null
+/** 每种同步各听各的：目录同步的进度不会当成投放数据的 */
+const progressListeners = new Map<string, (progress: GmvMaxSyncProgress) => void>()
 const pending = new Map<number, { resolve: (value: any) => void; reject: (error: Error) => void }>()
+
+/**
+ * 闲够 3 分钟就关掉这个线程，要用时再开（多等一秒左右）。
+ * 读过一次看板、教练就占一两百 MB，线程不关这些内存不会还给系统；数据都在库里，关了不丢。
+ */
+let idleMs = 3 * 60_000
+let idleTimer: NodeJS.Timeout | undefined
+function restWhenIdle() {
+  clearTimeout(idleTimer)
+  if (pending.size || !worker) return
+  idleTimer = setTimeout(() => {
+    const current = worker
+    if (!current || pending.size) return
+    worker = null
+    void current.terminate()
+  }, idleMs)
+  idleTimer.unref()
+}
 
 async function handleAuthRequest(current: Worker, message: WorkerResponse) {
   const authRequestId = Number(message.authRequestId)
@@ -63,24 +82,27 @@ function getWorker() {
       return
     }
     if (message.type === 'progress' && message.progress) {
-      progressListener?.(message.progress)
+      progressListeners.get(message.progress.action)?.(message.progress)
       return
     }
     if (typeof message.id !== 'number') return
     const request = pending.get(message.id)
     if (!request) return
     pending.delete(message.id)
+    restWhenIdle()
     if (message.error) request.reject(new Error(message.error))
     else request.resolve(message.result)
   })
   current.on('error', (error) => {
+    if (worker !== current) return
     const reason = error instanceof Error ? error : new Error(String(error))
     for (const request of pending.values()) request.reject(reason)
     pending.clear()
     if (worker === current) worker = null
   })
   current.on('exit', (code) => {
-    if (code !== 0) {
+    // 闲着被关掉的：新开的线程可能已经在干活，别把它的活当成失败
+    if (code !== 0 && (worker === current || !worker)) {
       const error = new Error(`GMV MAX worker exited with code ${code}.`)
       for (const request of pending.values()) request.reject(error)
       pending.clear()
@@ -92,15 +114,20 @@ function getWorker() {
 
 function call<T>(method: string, args: unknown[] = []) {
   const id = ++sequence
+  clearTimeout(idleTimer)
   return new Promise<T>((resolve, reject) => {
     pending.set(id, { resolve, reject })
     getWorker().postMessage({ id, method, args })
   })
 }
 
+export const setGmvWorkerIdleForTest = (ms: number) => void (idleMs = ms)
+
 export const gmvMaxWorkerClient = {
+  running: () => Boolean(worker),
   call,
   startSyncJob(input: { action: 'data' | 'catalog' }, emit: (progress: GmvMaxSyncProgress) => void) {
+    if (progressListeners.has(input.action)) return Promise.reject(new Error('A GMV MAX synchronization job is already running.'))
     let resolveStarted: (progress: GmvMaxSyncProgress) => void
     let rejectStarted: (error: Error) => void
     const started = new Promise<GmvMaxSyncProgress>((resolve, reject) => {
@@ -108,21 +135,24 @@ export const gmvMaxWorkerClient = {
       rejectStarted = reject
     })
     let didStart = false
-    progressListener = (progress) => {
+    progressListeners.set(input.action, (progress) => {
       emit(progress)
       if (!didStart) {
         didStart = true
         resolveStarted(progress)
       }
-    }
-    void call('runSyncJob', [input]).catch((error) => {
+    })
+    void call('runSyncJob', [input]).then(() => {
+      if (!didStart) rejectStarted(new Error('GMV MAX synchronization finished without progress.'))
+    }).catch((error) => {
       if (!didStart) rejectStarted(error instanceof Error ? error : new Error(String(error)))
     }).finally(() => {
-      progressListener = null
+      progressListeners.delete(input.action)
     })
     return started
   },
   async close() {
+    clearTimeout(idleTimer)
     const current = worker
     worker = null
     if (current) await current.terminate()

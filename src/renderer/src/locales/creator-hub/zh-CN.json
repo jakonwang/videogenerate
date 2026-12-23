@@ -440,6 +440,7 @@
     "syncedPartly": "「{name}」同步完成，但以下部分失败：{stages}。可以稍后重试。",
     "profileSaved": "已保存",
     "discovered": "搜索完成：找到 {fetched} 位达人，新增 {added}，更新 {updated}",
+    "discoveredPartly": "没读完，已读到的都存下了：{fetched} 位达人，新增 {added}，更新 {updated}。",
     "poolRemoved": "已从达人池移除 {count} 位达人",
     "handlesCopied": "已复制 {count} 个达人账号，可粘贴到后台批量邀约",
     "contactsFetched": "已读取 {checked} 位：Zalo {withZalo}、电话 {withPhone}、邮箱 {withEmail}，后台有联系方式 {onBackend}，失败 {failed}",
@@ -993,6 +994,7 @@
       "OUTREACH_MESSAGE_PHONE": "内容里不能放电话号码，平台会拒。",
       "OUTREACH_MESSAGE_EMAIL": "内容里不能放邮箱，平台会拒。",
       "OUTREACH_REWRITE_FAILED": "AI 改写没成功，再试一次或自己改。",
+      "OUTREACH_INVITE_UNSURE": "邀约可能已经发出去了，平台上没核对清楚；先去平台的定向邀约里看一眼，别直接重发",
       "OUTREACH_GROUP_NONE": "没有可以操作的进行中邀约组，先同步一下平台。",
       "OUTREACH_GROUP_NOTHING": "没有要改的内容。",
       "OUTREACH_GROUP_OP_INVALID": "不认识这个操作。",
@@ -1008,6 +1010,10 @@
       "API_NO_GROUP": "平台上找不到这个组了，可能已结束。",
       "API_NOT_APPLIED": "平台没报错，但重读发现没改成，稍后再试。",
       "API_NOT_CREATED": "平台说建好了，但找不到新组，可能被平台拦下了（例如同一商品已经邀约过这些人）。",
+      "OUTREACH_VERIFY": "平台要拖滑块验证，已经停下；去达人中心打开店铺后台，拖完再试",
+      "OUTREACH_PAGE_TIMEOUT": "平台页面没打开，没有做；晚点再试",
+      "OUTREACH_PAGE_CLOSED": "平台页面没打开，没有做；晚点再试",
+      "OUTREACH_BAD_JSON": "平台页面没打开，没有做；晚点再试",
       "OUTREACH_SAMPLE_NOTHING": "选中的申请都已经处理过或不在待审里了"
     },
     "created": "已开始：{count} 人排队发送",
@@ -1017,6 +1023,7 @@
       "hours": "约 {h} 小时 {m} 分"
     },
     "dmError": {
+      "UNSURE": "可能已经发出去了，去聊天里看一眼，不会重发",
       "NO_CHAT_BUTTON": "达人页上没找到聊天按钮",
       "NO_EDITOR": "聊天框没打开",
       "NO_SEND_BUTTON": "没找到发送按钮",
@@ -1611,6 +1618,7 @@
     },
     "errors": {
       "INBOX_NO_CONVERSATION": "在聊天页找不到这个会话，点「立即刷新」再试",
+      "INBOX_COVERED": "聊天页被平台的弹窗盖住了，点「去后台看」关掉弹窗再试",
       "INBOX_WRONG_CHAT": "聊天页打开的不是这个达人，已停下没发，请再试一次",
       "INBOX_NO_EDITOR": "聊天页没有输入框，可能这个会话不能回复",
       "INBOX_LIMIT": "平台暂时不让给这个达人发消息（可能达到上限）",
@@ -1618,6 +1626,14 @@
       "INBOX_FAILED": "读取聊天页失败，稍后再试",
       "INBOX_SUGGEST_FAILED": "AI 没写出建议回复，再点一次试试",
       "INBOX_TRANSLATE_FAILED": "翻译失败，再点一次试试",
+      "INBOX_NOT_CHECKED": "没读到聊天，不敢发",
+      "INBOX_NEW_MESSAGE": "对方又发了新消息，要重新看过再回",
+      "INBOX_ALREADY_REPLIED": "已经回过了",
+      "INBOX_SEND_UNSURE": "点了发送，但没看到消息出现，可能已经发出去了；先去聊天里看一眼，别直接重发",
+      "INBOX_NEEDS_OWNER": "聊天里有要你定的事，留给你回",
+      "INBOX_NO_SEND_BUTTON": "消息没有发出去，你去收件箱里回",
+      "INBOX_TYPE_FAILED": "消息没有发出去，你去收件箱里回",
+      "INBOX_NOT_SENT": "消息没有发出去，你去收件箱里回",
       "INBOX_BAD_CATEGORY": "类别不对"
     }
   },
@@ -1703,6 +1719,20 @@
     "repeatRemoved": "已从复投名单移出 {count} 人",
     "listAdded": "已加进名单 {count} 人",
     "openBook": "看一本账",
+    "repeatOut": {
+      "tag": "不再够条件",
+      "unsureTag": "算不准",
+      "noVideo": "{n} 份样品到期没发视频",
+      "loss": "扣掉成本后是亏的",
+      "roi": "净赚只有样品成本的 {n} 倍，要 {need} 倍",
+      "gmv": "近 30 天成交没到标准",
+      "unsure": "成本没填全，算不准",
+      "notice": "{n} 位不再够条件，移不移出你定",
+      "pick": "选中这些人",
+      "remove": "移出复投名单",
+      "title": "复投名单",
+      "total": "共 {total} 人"
+    },
     "filter": {
       "hint": "名单会按条件每天自动更新",
       "name": "名单名字",

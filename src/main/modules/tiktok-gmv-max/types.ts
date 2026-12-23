@@ -1311,6 +1311,9 @@ export type GmvMaxRecommendationEvidence = {
   recommendedBudget?: string
   recommendedRoasBid?: string
   dataFreshness: 'complete' | 'preliminary'
+  /** 结算口径的真实保本 ROI，和算得出的成交占比（0～1） */
+  settlementBreakEven?: string
+  settlementCoverage?: number
 }
 
 export type GmvMaxRecommendation = {

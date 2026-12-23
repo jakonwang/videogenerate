@@ -42,4 +42,14 @@ assert.deepEqual(mergeProductDesktopFields(other, productDesktopFields(stale), {
 // Clients without AI results (phone, old web) change nothing.
 assert.deepEqual(mergeProductDesktopFields(local, undefined, {}), {})
 
+// 真实大小：两边都能改，以后改的为准；清空也算改；以前填的没时间，只补对方没有的
+const size = (realSizeMm?: number, realSizeUpdatedAt?: number) => ({ realSizeMm, realSizeUpdatedAt }) as Partial<Product>
+const sizeFrom = (mine: Partial<Product>, theirs: Partial<Product>) => ({ ...mine, ...mergeProductDesktopFields(mine, productDesktopFields(theirs as Product), {}) }).realSizeMm
+assert.equal(sizeFrom(size(), size(18)), 18)
+assert.equal(sizeFrom(size(12), size(18)), 12)
+assert.equal(sizeFrom(size(12, 100), size(18, 200)), 18)
+assert.equal(sizeFrom(size(12, 300), size(18, 200)), 12)
+assert.equal(sizeFrom(size(12, 100), size(undefined, 200)), undefined)
+assert.deepEqual(mergeProductDesktopFields(size(12, 100), { ...productDesktopFields(size(18, 200) as Product), storyboardTemplateType: 'x' }, {}), { realSizeMm: 18, realSizeUpdatedAt: 200 })
+
 console.log('product-bridge-merge smoke ok')

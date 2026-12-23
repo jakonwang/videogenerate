@@ -6,6 +6,12 @@
  * 直接做 / 等批准 / 拦下。护栏全在代码里，大模型只能在候选里挑，不能自己编动作。
  */
 
+import type { AiManagerProfitReview } from './aiManagerReview'
+import type { AiManagerOwnLearning } from './ownLearning'
+import { AI_MANAGER_CAPS_DEFAULTS, CREATOR_PICK_KINDS, normalizeAiManagerCaps, type AiManagerCaps } from './aiManagerCaps'
+import { DAILY_PRODUCTION_DEFAULTS, normalizeDailyProduction, type DailyProductionSettings, type DailyProductionView } from './dailyProduction'
+import { AUTO_PUBLISH_DEFAULTS, normalizeAutoPublish, tightenAutoPublish, type AutoPublishSettings, type AutoPublishView } from './autoPublish'
+
 export type AiManagerMode = 'suggest' | 'auto'
 export type AiManagerPermission = 'auto' | 'approve' | 'off'
 export type AiManagerArea = 'content' | 'publish' | 'ads' | 'launch' | 'creators'
@@ -70,6 +76,13 @@ export type AiManagerGoals = {
   direction: string
 }
 
+/** Claude 直接办事的分组：出片、审成片、发布、商品、店铺、投放、达人 */
+export const CLAUDE_GROUPS = ['make', 'review', 'publish', 'product', 'store', 'ads', 'creators'] as const
+export type ClaudeGroup = (typeof CLAUDE_GROUPS)[number]
+/** Claude 最近动手办的一件事 */
+export type AiManagerClaudeWork = { id: string; at: number; group: ClaudeGroup; status: 'running' | 'done' | 'partial' | 'failed' | 'interrupted'; message: string }
+const claudeGroups = (on: (group: ClaudeGroup) => boolean) => Object.fromEntries(CLAUDE_GROUPS.map((group) => [group, on(group)])) as Record<ClaudeGroup, boolean>
+
 export type AiManagerSettings = {
   enabled: boolean
   mode: AiManagerMode
@@ -91,11 +104,25 @@ export type AiManagerSettings = {
   launchMarkets: AiManagerLaunchMarket[]
   /** 电脑没开时让云端推飞书提醒（要把飞书机器人地址存到云端账号，所以默认关） */
   offlineAlarm: boolean
+  /** 全天守店：开机自动打开、不休眠、意外退出自动重开（只对装着软件的电脑起作用，默认关） */
+  alwaysOn: boolean
+  /** Claude 值班：每小时给用户自己的 Claude 写一份数据，读回它的派活单（默认关） */
+  claudeDesk: boolean
+  /** Claude 直接办事：你点头后，照 Claude 写的指令批样品、回消息、同步投放、填成本（默认关，只能在这台电脑上打开） */
+  claudeDirect: boolean
+  /** 直接办事里要单独打开的几组（默认全关，只能在这台电脑上打开；总开关一关就全关） */
+  claudeGroups: Record<ClaudeGroup, boolean>
   areas: Record<AiManagerArea, boolean>
+  /** 审核通过的成片自动排时间发出去（默认关） */
+  autoPublish: AutoPublishSettings
+  /** 每天出片：一天总共做几条，平均分给各个款（默认关，只能在这台电脑上改） */
+  production: DailyProductionSettings
   /** 六期：达人（同步时间、发邀约用什么、日报推不推飞书） */
   creators: AiManagerCreatorSettings
   permissions: Record<AiManagerToolKey, AiManagerPermission>
   limits: Record<AiManagerToolKey, number>
+  /** 自动做的额度：超出的一律等你批（只能在这台电脑上改） */
+  caps: AiManagerCaps
   goals: AiManagerGoals
 }
 
@@ -112,12 +139,19 @@ export const AI_MANAGER_DEFAULTS: AiManagerSettings = {
   alertDesktop: true,
   alertFeishu: true,
   offlineAlarm: false,
+  alwaysOn: false,
+  claudeDesk: false,
+  claudeDirect: false,
+  claudeGroups: claudeGroups(() => false),
+  autoPublish: AUTO_PUBLISH_DEFAULTS,
+  production: DAILY_PRODUCTION_DEFAULTS,
   // 上新会生成图片、文案、视频（花点数），默认关，你在设置里打开
   areas: { content: true, publish: true, ads: true, launch: false, creators: true },
   creators: AI_MANAGER_CREATOR_DEFAULTS,
   launchMarkets: ['VN'],
   permissions: Object.fromEntries(AI_MANAGER_TOOLS.map((tool) => [tool.key, tool.defaultPermission])) as Record<AiManagerToolKey, AiManagerPermission>,
   limits: Object.fromEntries(AI_MANAGER_TOOLS.map((tool) => [tool.key, tool.defaultLimit])) as Record<AiManagerToolKey, number>,
+  caps: AI_MANAGER_CAPS_DEFAULTS,
   goals: { monthlyGmv: 0, monthlyProfit: 0, minMarginPct: 20, monthlyTaskCap: 60, direction: '' },
 }
 
@@ -139,6 +173,8 @@ export type AiManagerCreatorSettings = {
   /** 佣金 %，免费样品 */
   commission: number
   freeSample: boolean
+  /** 找会卖什么的新达人；不填 = 不限 */
+  inviteGoods?: 'necklace' | 'bracelet'
   /** 达人日报推到飞书群（默认关） */
   feishuDaily: boolean
 }
@@ -158,6 +194,7 @@ function normalizeCreatorSettings(input: any): AiManagerCreatorSettings {
     productCount: int(src.productCount, base.productCount, 1, 10),
     commission: Math.min(80, Math.max(1, Math.round(Number(src.commission) || base.commission))),
     freeSample: src.freeSample !== false,
+    inviteGoods: src.inviteGoods === 'necklace' || src.inviteGoods === 'bracelet' ? src.inviteGoods : undefined,
     feishuDaily: src.feishuDaily === true,
   }
 }
@@ -166,6 +203,31 @@ const int = (value: unknown, fallback: number, min: number, max: number) => {
   const n = Math.round(Number(value))
   return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback
 }
+
+export const REMOTE_CLOSE_ONLY = '这项只能在电脑上打开或调大，手机和网页上只能关'
+/**
+ * 手机、网页改设置：会自己动手、花钱、对外发东西的新开关只能关，不能开；自动做的额度、每天出片的条数只能在电脑上改。
+ * 返回收下的那部分（只有改动过的项，存的时候和现在的合并）。
+ */
+export function closeOnlyRemote(patch: Partial<AiManagerSettings> | null | undefined, current?: Partial<AiManagerSettings>): Partial<AiManagerSettings> {
+  const { alwaysOn, claudeDesk, claudeDirect, claudeGroups: groups, autoPublish, production, caps, ...rest } = patch || {}
+  const closed = CLAUDE_GROUPS.filter((group) => groups?.[group] === false)
+  const kinds = CREATOR_PICK_KINDS.filter((kind) => caps?.creators?.kinds?.[kind]?.auto === false)
+  const scoutOff = (caps?.creators as { scoutSearch?: boolean } | undefined)?.scoutSearch === false
+  const publish = tightenAutoPublish(autoPublish, normalizeAutoPublish(current?.autoPublish))
+  return {
+    ...rest,
+    ...(alwaysOn === false ? { alwaysOn } : {}),
+    ...(claudeDesk === false ? { claudeDesk } : {}),
+    ...(claudeDirect === false ? { claudeDirect } : {}),
+    ...(closed.length ? { claudeGroups: Object.fromEntries(closed.map((group) => [group, false])) as Record<ClaudeGroup, boolean> } : {}),
+    ...(publish ? { autoPublish: publish as AutoPublishSettings } : {}),
+    ...(production?.enabled === false ? { production: { enabled: false } as DailyProductionSettings } : {}),
+    ...(kinds.length || scoutOff ? { caps: { creators: { ...(kinds.length ? { kinds: Object.fromEntries(kinds.map((kind) => [kind, { auto: false }])) } : {}), ...(scoutOff ? { scoutSearch: false } : {}) } } as unknown as AiManagerCaps } : {}),
+  }
+}
+/** 有改动、但一项都不能收：要告诉用户，不能当作存好了 */
+export const remoteRefused = (patch: object | null | undefined, kept: object) => Object.keys(patch || {}).length > 0 && !Object.keys(kept).length
 
 export function normalizeAiManagerSettings(input: any = {}): AiManagerSettings {
   const src = input && typeof input === 'object' ? input : {}
@@ -192,6 +254,12 @@ export function normalizeAiManagerSettings(input: any = {}): AiManagerSettings {
     alertDesktop: src.alertDesktop !== false,
     alertFeishu: src.alertFeishu !== false,
     offlineAlarm: src.offlineAlarm === true,
+    alwaysOn: src.alwaysOn === true,
+    claudeDesk: src.claudeDesk === true,
+    claudeDirect: src.claudeDesk === true && src.claudeDirect === true,
+    claudeGroups: claudeGroups((group) => src.claudeDesk === true && src.claudeDirect === true && src.claudeGroups?.[group] === true),
+    autoPublish: normalizeAutoPublish(src.autoPublish),
+    production: normalizeDailyProduction(src.production),
     launchMarkets: (() => {
       const list = (Array.isArray(src.launchMarkets) ? src.launchMarkets : []).filter((item: unknown) => (AI_MANAGER_LAUNCH_MARKETS as readonly string[]).includes(String(item)))
       return list.length ? [...new Set(list)] as AiManagerLaunchMarket[] : [...base.launchMarkets]
@@ -200,18 +268,19 @@ export function normalizeAiManagerSettings(input: any = {}): AiManagerSettings {
     creators: normalizeCreatorSettings(src.creators),
     permissions,
     limits,
+    caps: normalizeAiManagerCaps(src.caps),
     goals: {
       monthlyGmv: Math.max(0, Math.min(1e10, Number(goals.monthlyGmv) || 0)),
       monthlyProfit: Math.max(0, Math.min(1e10, Number(goals.monthlyProfit) || 0)),
       minMarginPct: int(goals.minMarginPct, base.goals.minMarginPct, 0, 90),
-      monthlyTaskCap: int(goals.monthlyTaskCap, base.goals.monthlyTaskCap, 0, 1000),
+      monthlyTaskCap: int(goals.monthlyTaskCap, base.goals.monthlyTaskCap, 0, 10_000),
       direction: String(goals.direction || '').slice(0, 300),
     },
   }
 }
 
 export type AiManagerHighlightTag = 'loss' | 'winner' | 'content' | 'publish' | 'info'
-export type AiManagerBrief = { summary: string; highlights: Array<{ tag: AiManagerHighlightTag; text: string }> }
+export type AiManagerBrief = { summary: string; highlights: Array<{ tag: AiManagerHighlightTag; text: string }>; by?: 'claude' }
 
 export type AiManagerRun = {
   id: string
@@ -268,7 +337,11 @@ export type AiManagerProposal = {
   /** 受什么护栏限制（给人看的） */
   guard?: string
   /** 为什么没有自动做：模式是只建议 / 权限是等批准 / 超出上限 */
-  waitReason: 'suggest_mode' | 'needs_approval' | 'over_limit' | 'over_monthly_cap' | 'reminder' | 'paused_after_errors'
+  waitReason: 'suggest_mode' | 'needs_approval' | 'over_limit' | 'over_monthly_cap' | 'reminder' | 'paused_after_errors' | 'ads_data_gap' | 'braked' | 'over_cap'
+  /** 为什么没自己做，一句话（刹车、超出额度时有） */
+  waitNote?: string
+  /** 批准时你单独去掉的人：以后不自动发给他 */
+  excluded?: string[]
   undoable: boolean
   route?: string
   status: AiManagerProposalStatus
@@ -288,10 +361,18 @@ export type AiManagerProposal = {
   /** 达人：回消息（达人说了什么、店长写的回复，同意时可以改字） */
   chats?: AiManagerChatReply[]
   shopName?: string
+  /** 批了会动到多少（确认清单用）；不跟着「全部同意」走的原因；批的时候发现今天已经照这条做过 */
+  scopes?: import('./managerBulk').ManagerScope[]
+  solo?: import('./managerBulk').ManagerSolo
+  doneToday?: true
+  /** Claude 看过这条的意见；hold = 先别自动做 */
+  claude?: { verdict: 'do' | 'hold'; why: string }
+  /** 说的是哪件事：编号每天会变的（投放建议按数据重算），靠它认出是同一件 */
+  topic?: string
 }
 
 export type AiManagerPerson = { id: string; handle: string; nickname?: string; avatar?: string; sub?: string; note?: string; advice?: 'approve' | 'reject' | 'skip' }
-export type AiManagerChatReply = { id: string; handle: string; avatar?: string; them: string; themZh?: string; reply: string; replyZh?: string; at: number }
+export type AiManagerChatReply = { id: string; handle: string; avatar?: string; them: string; themZh?: string; /** 我们请他拍视频，他答应了 */ agreed?: boolean; /** 他真正问什么（结合上下文） */ asking?: string; reply: string; replyZh?: string; at: number }
 /** 同意时的调整：去掉哪些人、回复改成什么 */
 export type AiManagerApproveOptions = { exclude?: string[]; texts?: Record<string, string> }
 
@@ -324,10 +405,21 @@ export type AiManagerAction = {
   outcome?: AiManagerOutcome
   /** 达人：这件事涉及多少人 / 份 / 条（每天上限按这个算） */
   size?: number
+  /** 出片：哪一款照哪条片做的，同一天不重复开 */
+  work?: string
+  /** 投放放量：一天最多可能多花多少（和每天花费上限比） */
+  extraSpend?: number
+  /** 达人：建了哪些达人中心任务、当场确认发成功几条 */
+  taskIds?: string[]
+  delivered?: number
+  /** 达人回消息：没发出去的几条（会话@时间），下次留给你 */
+  unsent?: string[]
 }
 
 export type AiManagerStats = {
   month: string
+  /** 真实保本线超过 3 天没重算：利润还算不出（不是没填成本） */
+  profitStale?: boolean
   /** 本月投放 GMV / 花费（GMV MAX，按店铺币种直接相加） */
   adGmv: number
   adCost: number
@@ -393,6 +485,8 @@ export type AiManagerProductRow = {
   creatives: number
   /** 保本 ROI（填了成本才有） */
   breakEvenRoi: number | null
+  /** 结算单还不够，保本 ROI 是按填的成本估的 */
+  breakEvenGuess?: boolean
   /** 7 天每天的成交额 */
   trend: number[]
   /** 店长对它的打算：有待批准的就写那件事，没有就按分类给默认打法 */
@@ -437,6 +531,36 @@ export type AiManagerOutcomeSummary = {
   items: Array<{ actionId: string; title: string; at: number; by: 'auto' | 'approved'; expected?: string; outcome: AiManagerOutcome }>
 }
 
+/** 自己发的视频是怎么做出来的 */
+export type AiManagerOwnVideoLine = 'viral' | 'clone' | 'livephoto' | 'creative' | 'mix' | 'upload'
+export type AiManagerOwnVideo = {
+  videoId: string
+  line: AiManagerOwnVideoLine
+  title: string
+  productId: string
+  productName: string
+  postedAt: number
+  spend: number
+  revenue: number
+  orders: number
+  roi: number
+  /** winner 卖得好；weak 花够了还不行；early 花得还少，看不出来 */
+  verdict: 'winner' | 'weak' | 'early'
+}
+export type AiManagerOwnVideos = {
+  days: number
+  posted: number
+  /** 认出了 TikTok 视频编号的 */
+  identified: number
+  /** 投放里花过钱的 */
+  measured: number
+  sold: number
+  lines: Array<{ line: AiManagerOwnVideoLine; posted: number; measured: number; sold: number; winners: number; spend: number; revenue: number; orders: number }>
+  videos: AiManagerOwnVideo[]
+  /** 哪种拍法卖得好、哪种别再用、为什么被打回 */
+  learning?: AiManagerOwnLearning
+}
+
 export type AiManagerInsights = {
   at: number
   health: AiManagerHealth
@@ -445,6 +569,7 @@ export type AiManagerInsights = {
   pipeline: { generating: number; toReview: number; toPublish: number; live: number; fatigued: number; replaced: number }
   creatives: AiManagerCreativeRow[]
   outcomes: AiManagerOutcomeSummary
+  ownVideos?: AiManagerOwnVideos | null
   /** 本月店长做成的事（自动 + 你批准的） */
   doneThisMonth: number
   /** 估算省下的时间（分钟）：每件事按人工大概要花的时间算 */
@@ -479,6 +604,8 @@ export type AiManagerDelegationTip = { tool: AiManagerToolKey; approvals: number
 
 /** 每小时巡检发现的异常（同一件事一天只提醒一次） */
 export type AiManagerAlertKind = 'ads_loss' | 'ads_overspend' | 'creative_fatigue' | 'data_stale' | 'auth_expired' | 'action_failed' | 'tool_paused' | 'approval_expiring'
+  /** 断网、掉登录、硬盘快满、错过发布、软件反复出错：总览「要你处理的」里有，不在「要注意」里重复 */
+  | 'self_run' | 'orders_waiting'
 export type AiManagerAlert = {
   id: string
   key: string
@@ -489,7 +616,21 @@ export type AiManagerAlert = {
   detail: string
   route?: string
   acknowledgedAt?: number
+  /** 合并成一条的提醒里都有谁（投放计划名、没做成的事）；出现新的才再提醒 */
+  items?: string[]
+  /** 没做成的事：几件、为什么（shared/managerProblem.ts 的 key，界面按它翻译） */
+  problem?: { key: string; count: number; tool: AiManagerToolKey }
+  /** 没发货提醒：今天已经按「超过 24 小时」提醒过，不再为同一件事响第二次 */
+  escalated?: true
+  /** 没发货提醒：发完了，软件自己收起来的（不是你点的「知道了」） */
+  settled?: true
 }
+
+/** 总览三段里的一行：能翻译的给 key（aiManager.digest.work.*）或 problem，其余是原文；more：后面还有几条没列 */
+export type AiManagerDigestLine = string | { lead?: 'failed' | 'running' | 'undone' | 'waiting'; text?: string; key?: string; values?: Record<string, string | number>; problem?: AiManagerAlert['problem']; more?: number; /** 接在后面、点了能去处理的 */ links?: Array<{ text: string; route: string }> }
+
+/** 最近一次自动同步投放数据：成没成、连着失败几次、投放建议算到哪天 */
+export type AiManagerAdSync = { at: number; status: 'done' | 'failed'; error?: string; fails: number; evaluatedThrough?: string }
 
 /** 一次每小时巡检：纯程序，不花点数 */
 export type AiManagerCheck = { at: number; found: number; alerts: number }
@@ -510,7 +651,9 @@ export type AiManagerReview = {
   /** 记住的经验：以后每天排计划都会参考 */
   lessons: string[]
   nextWeek: string[]
-  numbers: { done: number; approved: number; skipped: number; failed: number; blocked: number; adGmv: number; adCost: number; prevAdGmv: number; prevAdCost: number }
+  numbers: { done: number; approved: number; skipped: number; failed: number; blocked: number; adGmv: number; adCost: number; prevAdGmv: number; prevAdCost: number; currency?: string }
+  /** 离「冲第一」的目标差多少、差在哪、下周做什么（程序算的） */
+  growth?: import('./aiManagerGrowth').GrowthReview
 }
 
 export type AiManagerChatMessage = { id: string; role: 'user' | 'manager'; text: string; at: number; error?: boolean }
@@ -543,6 +686,41 @@ export type AiManagerState = {
   insights?: AiManagerInsights
   /** 六期：达人日报（没有接入达人中心的店就没有） */
   creators?: AiManagerCreatorReport
+  /** 自动发布：合格率和排好的片子（老版本电脑上报的摘要里没有） */
+  autoPublish?: AutoPublishView
+  production?: DailyProductionView
+  /** Claude 直接办事最近办的（新的在前） */
+  claudeWork?: AiManagerClaudeWork[]
+  /** 今天最该改的（最多 3 件）；没有问题、或老版本电脑上报的摘要里没有 */
+  topFixes?: { currency: string; items: AiManagerTopFix[] }
+  /** 正踩着的刹车；needsUser 的要你点恢复 */
+  brakes?: AiManagerBrakeView[]
+  /** 今天做了什么 / 利润怎样 / 要你处理什么 */
+  digest?: { done: AiManagerDigestLine[]; profit: AiManagerDigestLine[]; todo: AiManagerDigestLine[] }
+  /** 每周按利润复盘每类动作 */
+  profitReview?: AiManagerProfitReview | null
+}
+
+export type AiManagerBrakeView = { key: string; reason: string; needsUser: boolean; canResume: boolean }
+
+/** 今天最该改的一件事：只有类型和数字，文字在界面里翻译（aiManager.topFixes.*） */
+export type AiManagerTopFixKind = 'missing_cost' | 'stock_out' | 'stock_low' | 'slow_dispatch' | 'bad_reviews' | 'low_ctr' | 'high_return' | 'high_cancel'
+export type AiManagerTopFix = {
+  id: string
+  kind: AiManagerTopFixKind
+  /** 款号、商品名或店名 */
+  subject: string
+  /** 哪几个店在卖（店铺自己的问题为空，subject 就是店名） */
+  shops: string[]
+  imageUrl?: string
+  /** 用哪句话说明问题、句子里的数字 */
+  text: 'cost' | 'out' | 'low' | 'outSome' | 'lowSome' | 'late' | 'fast' | 'urgent' | 'reviews' | 'ctr' | 'returned' | 'cancelled'
+  params: Record<string, number>
+  /** 影响的金额：近 7 天成交 / 相关订单金额 / 估计一周少卖 */
+  amount: number
+  amountKind: 'sold' | 'orders' | 'lost'
+  /** 去处理的页面 */
+  route: string
 }
 
 /* ------------------------------------------------------------------ 六期：达人日报（全是程序算，不花点数） */
@@ -552,6 +730,12 @@ export type AiManagerCreatorTodo = { text: string; sub: string; proposalKey?: st
 /** 手机上审样品、回消息用（电脑没开时也能看） */
 export type AiManagerSampleItem = { applyId: string; creatorId: string; handle: string; nickname?: string; avatar?: string; followers: number; level?: 'A' | 'B' | 'C'; productTitle: string; productImage?: string; cost?: number; appliedAt: number; expireAt?: number; shipped: number; videos: number; gmv: number; verdict: 'approve' | 'reject' | 'review'; why: string }
 export type AiManagerInboxItem = { conversationId: string; creatorId: string; handle: string; nickname?: string; avatar?: string; level?: 'A' | 'B' | 'C'; gmv: number; lastText: string; lastZh?: string; lastAt: number }
+/** rate：发出满 7 天的人里多少发了视频；不到 10 个是 null（还算不出） */
+export type AiManagerEffectCount = { total: number; posted: number; sold: number; orders: number; rate: number | null }
+/** key：话术是 comeback / newstyle / trynew / nudge / spark / follow / invite / other；款是款号或商品编号 */
+export type AiManagerEffectRow = AiManagerEffectCount & { key: string; label?: string }
+export type AiManagerCreatorEffect = { days: number; samples: AiManagerEffectCount; styles: AiManagerEffectRow[]; talks: AiManagerEffectRow[] }
+
 export type AiManagerCreatorShop = {
   shopId: string
   shopName: string
@@ -570,6 +754,12 @@ export type AiManagerCreatorShop = {
   replies: number
   repliesWaiting: number
   quota?: { used: number; limit: number }
+  /** 店长自己发的达人私信：发了几条、确认成功几条 */
+  autoSent?: { yesterday: { sent: number; ok: number }; today: { sent: number; ok: number } }
+  /** 近 30 天批的样品、发的私信和邀约，后来多少人发了视频、出了单 */
+  effect?: AiManagerCreatorEffect
+  /** 复投名单：一共几人，哪些人不再够条件（只提示，移不移出你定） */
+  repeat?: { total: number; out: Array<{ key: string; handle: string; nickname: string; out: import('./creatorLedger').LedgerRepeatOut }> }
   sync: { at?: number; state: 'ok' | 'expired' | 'failed' | 'off' | 'never'; error?: string }
   /** 店长说（程序拼的一段话） */
   summary: string

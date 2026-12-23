@@ -212,7 +212,8 @@ async function main() {
   const creativeVerificationRequest = buildGmvMaxCreativeVerificationRequest({
     advertiserId: 'advertiser-1', storeId: 'store-1', campaign: candidateCampaign, targets: [creativeTarget], startDate: '2026-07-26', endDate: '2026-07-27',
   })
-  assert.deepEqual(creativeVerificationRequest.filtering.item_ids, ['video-1'])
+  // 报表接口不认 item_ids（回 40002），不能再带
+  assert.equal('item_ids' in creativeVerificationRequest.filtering, false)
   const creativeStatusRow = (status: string) => ({
     dimensions: { campaign_id: candidateCampaign.id, item_group_id: 'product-1', item_id: 'video-1', stat_time_day: '2026-07-27' },
     metrics: { creative_delivery_status: status, cost: '1', orders: '0', gross_revenue: '0', roi: '0' },

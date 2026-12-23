@@ -2,15 +2,21 @@ import { geelarkWarmup } from '../tiktok-publisher/geelarkWarmup'
 import { competitorRadar } from './competitorRadar'
 import { radarAuthorName, radarMetricLabel } from '../../../shared/competitorRadar'
 import { aiManager, invalidateCreatorReport } from '../ai-manager/service'
+import { autoPublish } from '../ai-manager/autoPublish'
+import { claudeDesk } from '../ai-manager/claudeDesk'
+import { claudeDo, claudeDoReadOnly } from '../ai-manager/claudeDo'
 import { creatorReportText, creatorSyncTick } from '../ai-manager/creators'
+import { selfRun } from '../ai-manager/selfRun'
 import { buildAlertCard } from '../ai-manager/watch'
 import { join } from 'node:path'
 import { Notification } from 'electron'
 import { getAppPaths } from '../../lib/paths'
+import { applyAlwaysOn } from '../../lib/alwaysOn'
 import { readJsonFile, writeJsonFile } from '../../lib/storeJson'
 import { agentOsService } from '../agent-os/service'
 import { importProductFromLink } from '../agent-os/contentHubCapabilities'
 import { briefs } from './briefs'
+import { productsRepo } from '../products/repo'
 import { contentIndex } from './contentIndex'
 import { downloadCreativeVideo } from './creativeVideo'
 import { runHealthCheck, getHealthReport } from './healthCheck'
@@ -75,8 +81,10 @@ async function pushBrief(settings: AutomationSettings, brief: Awaited<ReturnType
 type ChangeListener = (payload: { kind: string; counts?: Awaited<ReturnType<typeof reviewInbox.counts>> }) => void
 const listeners = new Set<ChangeListener>()
 let schedulerTimer: NodeJS.Timeout | null = null
+let claudeTimer: ReturnType<typeof setInterval> | null = null
 let syncTimer: NodeJS.Timeout | null = null
 let initialized = false
+let firstRound: NodeJS.Timeout | null = null
 
 function showNotification(title: string, body: string) {
   if (!Notification.isSupported()) return
@@ -154,8 +162,119 @@ async function runCreatorSync() {
   }
 }
 
+/** 店长关着就不用守店；手机、网页上改的设置也在每 10 分钟这一轮生效 */
+async function syncAlwaysOn() {
+  try {
+    const settings = await aiManager.settings()
+    applyAlwaysOn(settings.enabled && settings.alwaysOn)
+  } catch (error) {
+    console.warn('[content-hub] always-on failed', error)
+  }
+}
+
+let postIdsAt = 0
+let publishing = false
+/** 收派活单和自动发布单独走：到点前只有十几分钟能提交，不能等看店 */
+async function publishRound() {
+  if (publishing) return
+  publishing = true
+  try {
+    // Claude 的派活单要先收：它说有问题的片子、先别做的事，下面自动发布和看店时才来得及拦
+    try {
+      const manager = await aiManager.settings()
+      if (manager.enabled && manager.claudeDesk && await claudeDesk.takeOrders()) await emitChange('aiManager')
+    } catch (error) {
+      console.warn('[content-hub] claude orders failed', error)
+    }
+    // 自动发布：默认关，在店长设置里打开才动
+    try {
+      const manager = await aiManager.settings()
+      if (manager.enabled && manager.areas.publish) {
+        const sent = await autoPublish.tick(manager.autoPublish, manager.launchMarkets[0] || 'VN', manager.claudeDesk)
+        if (sent.failed) notify('AI 店长', `有 ${sent.failed} 条视频没发出去，打开 AI 店长设置看原因`)
+        if (sent.failed || sent.published) await emitChange('aiManager')
+      }
+    } catch (error) {
+      console.warn('[content-hub] auto publish failed', error)
+    }
+  } finally {
+    publishing = false
+  }
+}
+
+/** 每天出片：要下载参考视频，可能几分钟，单独走，不挡别的定时任务 */
+async function productionRound() {
+  try {
+    if (await aiManager.produce()) await emitChange('aiManager')
+  } catch (error) {
+    console.warn('[content-hub] daily production failed', error)
+  }
+}
+
+/** Claude 直接办事：几秒看一眼有没有新指令，平时只查一下文件时间 */
+async function claudeDoRound() {
+  try {
+    const record = await claudeDo.tick(async () => {
+      const manager = await aiManager.settings()
+      return manager.enabled && manager.claudeDesk && manager.claudeDirect
+    }, async (group) => group !== 'read' && (await aiManager.settings()).claudeGroups[group])
+    // 只看不动的不打扰你
+    if (!record || record.results.every((item) => claudeDoReadOnly(item.do))) return
+    notify('AI 店长', `Claude 办完了：${record.results.map((item) => item.message).join('；')}`.slice(0, 200))
+    await emitChange('aiManager')
+  } catch (error) {
+    console.warn('[content-hub] claude do failed', error)
+  }
+}
+
+let tickingAt = 0
+/** 上一轮还没做完就等下一轮（卡住超过 1 小时的不等） */
 async function runScheduledAutomations() {
+  void productionRound()
+  void postCheckRound()
+  void sourceRound()
+  await publishRound()
+  if (Date.now() - tickingAt < 3_600_000) return
+  const mine = tickingAt = Date.now()
+  try { await scheduledRound() } finally { if (tickingAt === mine) tickingAt = 0 }
+}
+
+/** 自动发布开着时：后台慢慢查参考视频是谁发的，下一轮排发布就用得上 */
+async function sourceRound() {
+  try {
+    const manager = await aiManager.settings()
+    if (!manager.enabled || !manager.areas.publish || manager.autoPublish.mode === 'off') return
+    const { warmSources } = await import('../ai-manager/publishGuard')
+    await warmSources(async () => (await import('../tiktok-publisher/repo')).creatokPublisherRepo.list())
+  } catch (error) {
+    console.warn('[content-hub] reference sources failed', error)
+  }
+}
+
+let checkingPosts = false
+/** 发出去的到点后核对：真发了没有、视频编号是多少；一天还没对上提醒一次 */
+async function postCheckRound() {
+  if (checkingPosts) return
+  checkingPosts = true
+  try {
+    const { found, failed, overdue } = await (await import('../tiktok-publisher/postCheck')).postCheck.run()
+    if (failed) notify('视频发布', `有 ${failed} 条视频平台收下了，但没发出去，打开「视频发布」看原因`)
+    if (overdue) notify('视频发布', `有 ${overdue} 条视频到点一天了，还没在 TikTok 上对上，去账号里看一眼`)
+    if (found || failed || overdue) await emitChange('aiManager')
+  } catch (error) {
+    console.warn('[content-hub] post check failed', error)
+  } finally {
+    checkingPosts = false
+  }
+}
+
+async function scheduledRound() {
+  await syncAlwaysOn()
   void runCreatorSync()
+  if (Date.now() - postIdsAt > 3 * 3_600_000) {
+    postIdsAt = Date.now()
+    void import('../mix-studio/service').then(({ mixStudioService }) => mixStudioService.fillPostIds()).catch((error) => console.warn('[content-hub] post ids', (error as Error)?.message || error))
+  }
   const settings = await readSettings()
   const now = new Date()
   try {
@@ -208,6 +327,8 @@ async function runScheduledAutomations() {
       await sendManagerAlerts(settings, fresh)
       await emitChange('aiManager')
     }
+    // 巡检到点的这一次，顺手把放开了的达人小事做掉
+    if (fresh && await aiManager.creatorsHourly()) await emitChange('aiManager')
   } catch (error) {
     console.warn('[content-hub] ai manager hourly check failed', error)
   }
@@ -244,12 +365,34 @@ async function runScheduledAutomations() {
   } catch (error) {
     console.warn('[content-hub] competitor radar failed', error)
   }
+  // 要拼图、可能慢，放最后，不耽误巡检和复盘
+  // Claude 值班：收了单、今天的看店又没用上，就照着再看一遍；然后更新给它看的数据
+  try {
+    const manager = await aiManager.settings()
+    if (manager.enabled && manager.claudeDesk) {
+      const before = await aiManager.state()
+      if (!before.running && await claudeDesk.needsRun()) {
+        await aiManager.run('manual')
+        notify('AI 店长', 'Claude 看过店了，打开 AI 店长看它的安排')
+        await emitChange('aiManager')
+      }
+      const latest = await aiManager.state()
+      await claudeDesk.writePack(latest)
+      await aiManager.writeHealth(latest)
+    }
+  } catch (error) {
+    console.warn('[content-hub] claude desk failed', error)
+  }
 }
 
 export const contentHubService = {
   init() {
     if (initialized) return
     initialized = true
+    // 先认出没开的这段错过了哪些发布，再开始排
+    void selfRun.start().catch((error) => console.warn('[content-hub] self run', error))
+    // 一打开就守着，不等第一轮发布做完
+    void syncAlwaysOn()
     agentOsService.subscribe((events) => {
       for (const event of events) {
         if (event.type === 'agent.run.completed' || event.type === 'agent.run.failed') {
@@ -271,12 +414,18 @@ export const contentHubService = {
       }).catch(() => undefined)
     }, 90_000)
     schedulerTimer = setInterval(() => void runScheduledAutomations(), 10 * 60_000)
-    setTimeout(() => void runScheduledAutomations(), 20_000)
+    firstRound = setTimeout(() => void runScheduledAutomations(), 20_000)
+    void claudeDo.recover().catch((error) => console.warn('[content-hub] claude do recover', error)).finally(() => { if (initialized) claudeTimer = setInterval(() => void claudeDoRound(), 3000) })
   },
 
   stop() {
+    selfRun.stop()
     if (syncTimer) clearInterval(syncTimer)
     if (schedulerTimer) clearInterval(schedulerTimer)
+    if (claudeTimer) clearInterval(claudeTimer)
+    if (firstRound) clearTimeout(firstRound)
+    firstRound = null
+    claudeTimer = null
     syncTimer = null
     schedulerTimer = null
   },
@@ -342,7 +491,10 @@ export const contentHubService = {
 
   // ---------- review inbox
   async listReviews(filter?: { decision?: ReviewDecision | 'all'; line?: ContentLine; productId?: string }) {
-    return await reviewInbox.list(filter)
+    const covers = new Map((await productsRepo.list().catch(() => [])).map((item) => [item.id, item.coverImagePath]))
+    const items = (await reviewInbox.list(filter)).map((item) => ({ ...item, productCover: (item.productId && covers.get(item.productId)) || undefined }))
+    // 关了 Claude 值班就不显示它的意见
+    return (await aiManager.settings()).claudeDesk ? items : items.map((item) => ({ ...item, review: { ...item.review, claude: undefined } }))
   },
   async reviewCounts() {
     return await reviewInbox.counts()
@@ -429,8 +581,8 @@ export const contentHubService = {
     await emitChange('aiManager')
     return true
   },
-  async aiManagerApproveAll() {
-    const result = await aiManager.approveAll()
+  async aiManagerApproveAll(ids?: string[]) {
+    const result = await aiManager.approveAll(ids)
     await emitChange('aiManager')
     return result
   },
@@ -458,6 +610,17 @@ export const contentHubService = {
     await emitChange('aiManager')
     return result
   },
+  async aiManagerCancelPost(ref: string) {
+    const result = await autoPublish.cancel(ref)
+    await emitChange('aiManager')
+    return result
+  },
+  /** 人点的「照样发」 */
+  async aiManagerReleasePost(ref: string) {
+    const result = await autoPublish.release(ref)
+    await emitChange('aiManager')
+    return result
+  },
   async aiManagerResumeTool(tool: string) {
     const result = await aiManager.resumeTool(tool as import('../../../shared/aiManager').AiManagerToolKey)
     await emitChange('aiManager')
@@ -482,6 +645,9 @@ export const contentHubService = {
   },
   async aiManagerSaveSettings(input: Partial<import('../../../shared/aiManager').AiManagerSettings>) {
     const result = await aiManager.saveSettings(input || {})
+    // 一打开、一调大就开工，不用等下一轮
+    if (input?.production) void productionRound()
+    await syncAlwaysOn()
     await emitChange('aiManager')
     return result
   },

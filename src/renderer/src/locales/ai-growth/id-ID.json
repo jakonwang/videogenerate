@@ -1,0 +1,263 @@
+{
+  "loading": "Sedang menghitung…",
+  "offline": "Komputer sedang offline. Buka KLIPMILL di komputer.",
+  "empty": "Belum ada data toko. Sinkronkan dulu di Penjualan & Stok.",
+  "goSync": "Sinkronkan",
+  "stale": "Belum sinkron lebih dari 3 hari, angka bisa kurang: {shops}",
+  "save": "Simpan",
+  "cancel": "Batal",
+  "all": "Lihat semua {count}",
+  "less": "Ringkas",
+  "product": "Produk",
+  "unknown": "belum bisa dihitung",
+  "goal": {
+    "title": "Seberapa jauh dari target",
+    "edit": "Ubah target",
+    "first": "Tahap 1",
+    "second": "Tahap 2",
+    "left": "Kurang {left} ke {step}",
+    "reached": "Kedua tahap tercapai",
+    "vsPrev": "vs 30 hari sebelumnya",
+    "gmvHint": "Penjualan di Seller Center, termasuk pesanan yang kemudian batal",
+    "kindsHint": "Dihitung dari pesanan, tanpa yang batal dan belum dibayar, jadi lebih kecil dari total di atas",
+    "partial": "Baru ada data {days} hari",
+    "from": "Asal penjualan",
+    "kinds": "Kategori",
+    "units": "Unit 30 hari",
+    "amount": "Penjualan 30 hari",
+    "share": "Porsi"
+  },
+  "channel": {
+    "affiliateVideo": "Video kreator",
+    "affiliateLive": "Live kreator",
+    "sellerLive": "Live sendiri",
+    "card": "Kartu produk",
+    "sellerVideo": "Video sendiri",
+    "rest": "Lainnya"
+  },
+  "kind": {
+    "earring": "Anting",
+    "necklace": "Kalung",
+    "bracelet": "Gelang",
+    "anklet": "Gelang kaki",
+    "ring": "Cincin",
+    "mix": "Campuran live",
+    "phone": "Tali & aksesori HP",
+    "other": "Lainnya",
+    "phone_strap": "Tali ponsel",
+    "phone_case": "Casing ponsel"
+  },
+  "pattern": {
+    "star": "Bintang",
+    "butterfly": "Kupu-kupu",
+    "flower": "Bunga",
+    "clover": "Semanggi",
+    "tassel": "Rumbai",
+    "pearl": "Mutiara",
+    "bow": "Pita",
+    "heart": "Hati"
+  },
+  "restock": {
+    "lead": "Hari sampai",
+    "check": "Ini stok di platform. Cek barang asli sebelum pesan.",
+    "skipped": "{count} tautan campuran tidak dihitung karena modelnya tidak diketahui.",
+    "counted": "sudah dihitung",
+    "copy": "Salin untuk pemasok",
+    "copied": "Tersalin",
+    "copyFailed": "Belum tersalin, coba lagi",
+    "orderHead": "Daftar restok ({date}), mohon tiba dalam {days} hari:",
+    "orderLine": "{name} × {count} pcs"
+  },
+  "cost": {
+    "title": "Belum isi modal",
+    "kinds": "{kinds}: sudah terjual tapi modal kosong, untung belum diketahui.",
+    "units": "Unit 30 hari",
+    "amount": "Penjualan 30 hari",
+    "fill": "Isi",
+    "none": "Semua produk sudah ada modal"
+  },
+  "candidate": {
+    "title": "Produk baru minggu ini, mau stok?",
+    "meta": "Berganti tiap Senin",
+    "name": "{kind} {pattern}",
+    "price": "Harga acuan",
+    "find": "Cari pemasok",
+    "none": "Belum ada yang cocok minggu ini. Coba cari pemasok atau lihat pesaing.",
+    "why": {
+      "gap": "Anting motif ini terjual {units} dalam 30 hari{codes}, tapi belum ada {kind} yang senada (dari kata di judul).",
+      "rival": "Analisis toko pesaing ({shop}): {why}",
+      "radar": "Video {shop} meledak, tayangan {times}× biasanya.",
+      "research": "Kandidat dalam rencana \"{shop}\"."
+    },
+    "care": {
+      "clover": "Hindari semanggi tepi manik ala merek besar, bisa melanggar hak."
+    },
+    "yes": "Ya",
+    "no": "Tidak",
+    "undo": "Batalkan",
+    "link": "Lihat pemasok",
+    "cost": "Harga modal",
+    "left": "Sisa per item",
+    "leftHint": "Dihitung dari harga jual asli kategori ini di toko, setelah modal, ongkir masuk, biaya platform, dan komisi. Iklan belum dihitung.",
+    "sales": "Penjualan pemasok",
+    "refs": "Video referensi",
+    "refsUnit": "{count} video",
+    "added": "Masuk ke rencana produk",
+    "skipped": "Produk serupa tidak akan muncul lagi",
+    "go": "Buka",
+    "unsure": "Motif tidak jelas dari judul, cek fotonya dulu",
+    "match": "Mirip produk laris {score} poin",
+    "gapUnits": "Toko belum punya {kind} motif ini, anting motif sama terjual {units} dalam 30 hari",
+    "growth": {
+      "item": "Penjualan {change} sejak cek terakhir",
+      "pattern": "Anting motif ini di toko {change} dibanding 7 hari sebelumnya",
+      "up": "naik {value}",
+      "down": "turun {value}"
+    },
+    "search": {
+      "title": "Cari pemasok otomatis",
+      "ali": "1688 (pakai poin)",
+      "feigua": "Feigua (perlu login)",
+      "perWeek": "Maksimal per minggu",
+      "times": "{count} kali",
+      "used": "Minggu ini sudah {used} kali",
+      "running": "Sedang mencari",
+      "desktopOnly": "Hanya bisa dinyalakan di komputer"
+    }
+  },
+  "main": {
+    "title": "Produk andalan",
+    "meta": "Maks. 2 per kategori",
+    "pick": "Ketik atau pilih kode",
+    "add": "Jadikan andalan",
+    "remove": "Hapus",
+    "none": "Belum ada produk andalan. Pilih satu.",
+    "gate": {
+      "trial": "Uji",
+      "push": "Dorong",
+      "scale": "Perbesar"
+    },
+    "rule": {
+      "trial": "Minimal 2 dari 10 video terjual dan 2% klik membeli",
+      "push": "30 video dan ROI iklan di atas titik impas",
+      "scale": "Minimal 10 pesanan per hari selama 7 hari"
+    },
+    "verdict": {
+      "go": "Lolos",
+      "wait": "Berjalan",
+      "swap": "Ganti produk",
+      "cost": "Modal kosong",
+      "done": "Lolos semua",
+      "nodata": "Belum mulai"
+    },
+    "facts": "{videos} video, {sold} terjual; ROI {roi}, impas {line}; pesanan per hari 7 hari: {orders}",
+    "say": {
+      "trial": {
+        "nodata": "Belum ada video iklan. Buat 10 untuk uji.",
+        "wait": "{left} video lagi untuk menilai. Sudah {sold} terjual.",
+        "waitAds": "Video cukup, menunggu klik iklan.",
+        "swap": "Dari 10 pertama hanya {sold} terjual, {rate} klik membeli. Ganti produk."
+      },
+      "push": {
+        "wait": "Lolos uji. Tambah {left} video lagi.",
+        "waitAds": "Video cukup. Coba iklan untuk lihat untungnya.",
+        "cost": "Modal kosong, titik impas tak bisa dihitung. Isi dulu.",
+        "swap": "ROI {roi} di bawah impas {line}. Stop tambah video, ganti produk."
+      },
+      "scale": {
+        "wait": "Dua tahap lolos. {days} dari 7 hari mencapai 10 pesanan.",
+        "done": "Pesanan stabil tiap hari. Tambah kreator dan stok."
+      }
+    }
+  },
+  "review": {
+    "next": "Minggu depan:"
+  },
+  "supply": {
+    "tabs": {
+      "label": "Lihat",
+      "ads": "Strategi iklan",
+      "restock": "Daftar restok",
+      "fresh": "Daftar produk baru"
+    },
+    "moved": "Daftar restok pindah ke tab Produk, bersama biaya dan untungnya",
+    "open": "Buka daftar restok",
+    "title": "Daftar restok",
+    "target": "Cukup untuk berapa hari setelah tiba",
+    "rule": "Saran = rata-rata harian 7 hari × (hari sampai tiba + hari cukup setelah tiba) − stok",
+    "export": "Ekspor Excel",
+    "file": "Daftar restok",
+    "noCost": "Belum ada harga beli",
+    "state": {
+      "buy": "Perlu restok",
+      "check": "Hitung dulu",
+      "unsure": "Belum pasti",
+      "loss": "Rugi, jangan restok"
+    },
+    "stateHint": {
+      "buy": "Produk untung yang akan habis sebelum barang tiba ada di atas. Hanya saran, aplikasi tidak memesan.",
+      "check": "Angka di sistem terlihat cukup, tetapi belum bisa dipercaya. Hitung stok asli dulu.",
+      "unsure": "Produk baru atau jarang terjual. Angkanya belum akurat, jangan dijadikan dasar pesanan.",
+      "loss": "Menurut penyelesaian asli, 30 hari terakhir rugi jelas setelah iklan. Jangan restok dulu."
+    },
+    "total": "Biaya barang yang punya harga beli sekitar {amount}, belum termasuk ongkir.",
+    "totalMissing": "{count} produk belum ada harga beli dan tidak dihitung.",
+    "flag": {
+      "new": "Produk baru, dijual kurang dari dua minggu",
+      "few": "Terlalu sedikit terjual dalam 30 hari",
+      "burst": "Penjualan 7 hari kebanyakan dari satu hari",
+      "links": "Beberapa tautan melaporkan stok sendiri; jika barangnya sama, hanya ada {stock}, cukup {days} hari",
+      "gap": "Menurut hitungan Anda sisa {stock}, di sistem tertulis {backend}",
+      "never": "Laris tetapi belum pernah dihitung",
+      "part": "Hanya varian berikut yang kurang (semua varian terjual {units} dalam 7 hari). Lewati yang tidak dijual lagi",
+      "loss": "Rugi sekitar {amount} dalam 30 hari"
+    },
+    "none": "Tidak ada",
+    "noAds": "Data iklan tidak terbaca, jadi untung rugi belum dinilai",
+    "profitHint": "Penjualan 30 hari × margin asli − biaya iklan; tanda ≈ berarti perkiraan dari biaya yang diisi, biasanya terlalu tinggi",
+    "col": {
+      "code": "Kode model",
+      "title": "Produk",
+      "state": "Hasil",
+      "reason": "Catatan",
+      "shops": "Toko",
+      "units7": "Terjual 7 hari",
+      "units30": "Terjual 30 hari",
+      "daily": "Terjual per hari",
+      "stock": "Stok",
+      "daysLeft": "Sisa hari",
+      "suggest": "Saran jumlah",
+      "variants": "Varian",
+      "unitCost": "Harga beli satuan",
+      "money": "Perkiraan biaya",
+      "profit30": "Perkiraan untung 30 hari",
+      "currency": "Mata uang",
+      "real": "Jumlah asli (isi sendiri)",
+      "kind": "Kategori",
+      "price": "Harga jual asli",
+      "left": "Sisa per item",
+      "link": "Tautan pemasok",
+      "amount30": "Penjualan 30 hari"
+    },
+    "fresh": {
+      "title": "Produk baru yang layak dijual",
+      "file": "Daftar produk baru",
+      "library": "Info sudah siap, belum dipajang",
+      "like": "Motif {pattern} sama dengan produk laris {code} ({kind}, {units} terjual dalam 30 hari)",
+      "kindSells": "Toko menjual {units} {kind} dalam 30 hari",
+      "video": "Video teratas kategori ini: {views} tayangan, {orders} pesanan",
+      "videoSame": "Video teratas motif ini: {views} tayangan, {orders} pesanan",
+      "sales": "Penjualan pemasok {sales}",
+      "idea": "Baru ide",
+      "none": "Belum ada yang bisa dipercaya, pilih pemasok dulu",
+      "dropped": "{count} lagi belum ada harga beli, untungnya tidak diketahui, jadi tidak ditampilkan"
+    },
+    "gap": {
+      "title": "Laris, tetapi belum ada data produk",
+      "none": "Belum ada produk kategori ini di pustaka",
+      "noCode": "Tautan tanpa kode model, jadi tidak jelas modelnya",
+      "noRecord": "Ada kode model, tetapi belum ada di pustaka",
+      "links": "{count} tautan"
+    }
+  }
+}

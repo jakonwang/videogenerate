@@ -175,7 +175,7 @@ export function matchStore(store: StoreData, known: ReadonlySet<string>): Matche
         link.skuCount += 1
         link.stock += Math.max(0, sku.stockAvailable)
       } else {
-        own.set(hit.code, { shopKey: sku.shopKey, shopName, productId: sku.productId, title: sku.productName, image: sku.image, skuCount: 1, shared: false, price: sku.price, stock: Math.max(0, sku.stockAvailable), via: hit.via })
+        own.set(hit.code, { shopKey: sku.shopKey, shopName, productId: sku.productId, title: sku.productName, image: sku.image, imageLarge: sku.imageLarge, skuCount: 1, shared: false, price: sku.price, stock: Math.max(0, sku.stockAvailable), via: hit.via })
       }
     }
     if (!own.size) {
@@ -396,7 +396,9 @@ export const productCodesService = {
     const link = links.find((item) => !item.shared) || links[0]
     if (!link) throw new Error('PRODUCT_CODE_NOT_LISTED')
     const { typeFromTitle, saveWithImage } = await import('./library')
-    const data = link.image ? await deps.fetchImage(link.image).catch(() => undefined) : undefined
+    // 先存原图；原图下不来才用缩略图，之后会自动补换（clearImages.ts）
+    let data: Buffer | undefined
+    for (const url of [link.imageLarge, link.image]) if (url && !data) data = await deps.fetchImage(url).catch(() => undefined)
     const saved = await saveWithImage({ name: key, code: await this.prepare(key), type: typeFromTitle(link.title), remark: link.title, ...(hotType ? { hotType } : {}) }, data)
     await remember([key])
     return { productId: saved.id, created: true, image: Boolean(data) }

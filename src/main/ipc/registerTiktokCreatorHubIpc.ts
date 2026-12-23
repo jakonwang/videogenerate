@@ -1,6 +1,7 @@
 import type { BrowserWindow, IpcMain } from 'electron'
 import { creatorOutreachService } from '../modules/creator-outreach/service'
 import { inboxService } from '../modules/creator-outreach/inbox'
+import { cancelPageAsk, pageAsk } from '../lib/pageAsk'
 import type { CreatorHubSyncStage } from '../../shared/creatorHub'
 import { creatorHubService } from '../modules/tiktok-creator-hub/service'
 import { cnyRatesFor } from '../modules/money/rates'
@@ -32,18 +33,18 @@ export function registerTiktokCreatorHubIpc(ipcMain: IpcMain, getWindow: () => B
   ipcMain.handle('plugin:tiktokCreatorHub:getSettings', () => creatorHubService.getSettings())
   ipcMain.handle('plugin:tiktokCreatorHub:saveSettings', (_e, payload) => creatorHubService.saveSettings(payload))
   ipcMain.handle('plugin:tiktokCreatorHub:getFulfillment', async (_e, shopId?: string) => withLocalAvatars(await creatorHubService.getFulfillment(shopId)))
-  ipcMain.handle('plugin:tiktokCreatorHub:discoverCreators', async (_e, payload) => withLocalAvatars(await creatorHubService.discoverCreators(payload)))
+  ipcMain.handle('plugin:tiktokCreatorHub:discoverCreators', async (_e, payload) => withLocalAvatars(await pageAsk('market-discover', () => creatorHubService.discoverCreators(payload))))
   // 第一期「找人」
-  ipcMain.handle('plugin:tiktokCreatorHub:marketBrowse', async (_e, payload) => withLocalAvatars(await creatorHubService.marketBrowse(payload)))
-  ipcMain.handle('plugin:tiktokCreatorHub:marketPickStart', (_e, payload) => creatorHubService.marketPickStart(payload))
+  ipcMain.handle('plugin:tiktokCreatorHub:marketBrowse', async (_e, payload) => { cancelPageAsk('market'); return withLocalAvatars(await pageAsk('market', () => creatorHubService.marketBrowse(payload))) })
+  ipcMain.handle('plugin:tiktokCreatorHub:marketPickStart', (_e, payload) => pageAsk('market-pick', () => creatorHubService.marketPickStart(payload)))
   ipcMain.handle('plugin:tiktokCreatorHub:marketPickProgress', (_e, shopId: string) => creatorHubService.marketPickProgress(shopId))
   ipcMain.handle('plugin:tiktokCreatorHub:marketWarm', (_e, shopId: string) => creatorHubService.marketWarm(shopId))
   ipcMain.handle('plugin:tiktokCreatorHub:marketPickStop', (_e, shopId: string) => creatorHubService.marketPickStop(shopId))
   ipcMain.handle('plugin:tiktokCreatorHub:marketPickResult', (_e, shopId: string) => withLocalAvatars(creatorHubService.marketPickResult(shopId)))
-  ipcMain.handle('plugin:tiktokCreatorHub:importStart', (_e, payload: { shopId: string; text: string }) => creatorHubService.importStart(payload))
+  ipcMain.handle('plugin:tiktokCreatorHub:importStart', (_e, payload: { shopId: string; text: string }) => pageAsk('market-import', () => creatorHubService.importStart(payload)))
   ipcMain.handle('plugin:tiktokCreatorHub:importProgress', (_e, shopId: string) => withLocalAvatars(creatorHubService.importProgress(shopId)))
   ipcMain.handle('plugin:tiktokCreatorHub:importStop', (_e, shopId: string) => creatorHubService.importStop(shopId))
-  ipcMain.handle('plugin:tiktokCreatorHub:platformQuota', (_e, payload: { shopId: string; fresh?: boolean }) => creatorHubService.platformQuota(payload.shopId, payload.fresh))
+  ipcMain.handle('plugin:tiktokCreatorHub:platformQuota', (_e, payload: { shopId: string; fresh?: boolean }) => pageAsk('market-quota', () => creatorHubService.platformQuota(payload.shopId, payload.fresh)))
   ipcMain.handle('plugin:tiktokCreatorHub:competitorCreators', () => creatorHubService.competitorCreators())
   ipcMain.handle('plugin:tiktokCreatorHub:importFileText', (_e, payload: { name: string; data: Uint8Array }) => creatorHubService.importFileText(payload))
   ipcMain.handle('plugin:tiktokCreatorHub:saveToLibrary', (_e, payload) => creatorHubService.saveToLibrary(payload))
@@ -57,7 +58,7 @@ export function registerTiktokCreatorHubIpc(ipcMain: IpcMain, getWindow: () => B
   ipcMain.handle('plugin:tiktokCreatorHub:listPool', async (_e, shopId?: string) => withLocalAvatars(await creatorHubService.listPool(shopId)))
   ipcMain.handle('plugin:tiktokCreatorHub:setPoolStar', (_e, payload: { ids: string[]; starred: boolean }) => creatorHubService.setPoolStar(payload))
   ipcMain.handle('plugin:tiktokCreatorHub:removePool', (_e, ids: string[]) => creatorHubService.removePool(ids))
-  ipcMain.handle('plugin:tiktokCreatorHub:fetchContacts', (_e, payload) => creatorHubService.fetchContacts(payload))
+  ipcMain.handle('plugin:tiktokCreatorHub:fetchContacts', (_e, payload) => pageAsk('market-discover', () => creatorHubService.fetchContacts(payload)))
   ipcMain.handle('plugin:tiktokCreatorHub:saveContact', (_e, payload) => creatorHubService.saveContact(payload))
   ipcMain.handle('plugin:tiktokCreatorHub:logContact', (_e, payload) => creatorHubService.logContact(payload))
   ipcMain.handle('plugin:tiktokCreatorHub:listTemplates', () => creatorHubService.listTemplates())
@@ -107,11 +108,15 @@ export function registerTiktokCreatorHubIpc(ipcMain: IpcMain, getWindow: () => B
   ipcMain.handle('plugin:tiktokCreatorHub:samplesEffect', (_e, shopId?: string) => withLocalAvatars(creatorOutreachService.samplesEffect(shopId)))
   // 收件箱（第四期）
   ipcMain.handle('plugin:tiktokCreatorHub:inboxList', (_e, query) => withLocalAvatars(inboxService.list(query)))
-  ipcMain.handle('plugin:tiktokCreatorHub:inboxRefresh', async (_e, shopId: string) => withLocalAvatars(await inboxService.refresh(shopId)))
-  ipcMain.handle('plugin:tiktokCreatorHub:inboxThread', async (_e, payload) => withLocalAvatars(await inboxService.thread(payload)))
+  ipcMain.handle('plugin:tiktokCreatorHub:inboxRefresh', async (_e, shopId: string, quiet?: boolean) => withLocalAvatars(await (quiet ? inboxService.refresh(shopId) : pageAsk('inbox-list', () => inboxService.refresh(shopId)))))
+  ipcMain.handle('plugin:tiktokCreatorHub:inboxThread', async (_e, payload) => {
+    // 又点开了另一个聊天：前一个还在排队的就不读了
+    if (!payload?.local) cancelPageAsk('inbox-thread')
+    return withLocalAvatars(await pageAsk('inbox-thread', () => inboxService.thread(payload)))
+  })
   ipcMain.handle('plugin:tiktokCreatorHub:inboxSuggest', (_e, payload) => inboxService.suggest(payload))
   ipcMain.handle('plugin:tiktokCreatorHub:inboxTranslate', (_e, payload) => inboxService.translate(payload))
-  ipcMain.handle('plugin:tiktokCreatorHub:inboxSend', async (_e, payload) => withLocalAvatars(await inboxService.send(payload)))
+  ipcMain.handle('plugin:tiktokCreatorHub:inboxSend', async (_e, payload) => withLocalAvatars(await pageAsk('inbox-send', () => inboxService.send(payload))))
   ipcMain.handle('plugin:tiktokCreatorHub:inboxSetCategory', (_e, payload) => withLocalAvatars(inboxService.setCategory(payload)))
   ipcMain.handle('plugin:tiktokCreatorHub:inboxArchive', (_e, payload) => withLocalAvatars(inboxService.archive(payload)))
   ipcMain.handle('plugin:tiktokCreatorHub:inboxAutoSettings', (_e, shopId: string) => inboxService.autoSettings(shopId))
@@ -123,7 +128,12 @@ export function registerTiktokCreatorHubIpc(ipcMain: IpcMain, getWindow: () => B
   ipcMain.handle('plugin:tiktokCreatorHub:levelRules', (_e, shopId: string) => ledgerService.rules(shopId))
   ipcMain.handle('plugin:tiktokCreatorHub:saveLevelRules', (_e, payload) => ledgerService.saveRules(payload))
   ipcMain.handle('plugin:tiktokCreatorHub:previewLevelRules', async (_e, payload) => { const out = await ledgerService.previewRules(payload); return { ...out, up: withLocalAvatars(out.up), down: withLocalAvatars(out.down), block: withLocalAvatars(out.block) } })
-  ipcMain.handle('plugin:tiktokCreatorHub:setRepeat', (_e, payload) => ledgerService.setRepeat(payload))
+  ipcMain.handle('plugin:tiktokCreatorHub:setRepeat', async (_e, payload) => {
+    const out = ledgerService.setRepeat(payload)
+    // 店长「达人」页的名单也跟着变
+    ;(await import('../modules/ai-manager/service')).invalidateCreatorReport()
+    return out
+  })
   ipcMain.handle('plugin:tiktokCreatorHub:setLevel', (_e, payload) => ledgerService.setLevel(payload))
   ipcMain.handle('plugin:tiktokCreatorHub:saveFilterList', (_e, payload) => ledgerService.saveFilterList(payload))
   ipcMain.handle('plugin:tiktokCreatorHub:sparkList', (_e, shopId?: string) => ({ records: ledgerService.sparkList(shopId), worth: ledgerService.worth(shopId) }))

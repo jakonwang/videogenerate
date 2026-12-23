@@ -85,7 +85,12 @@ function stateLabel(s: MixLibraryItem['publishState']) {
 }
 const stateTone = (s: MixLibraryItem['publishState']) => (s === 'published' ? 'success' : s === 'sent' ? 'info' : 'neutral')
 const gradeTone = (g: string) => (g === 'S' || g === 'A' ? 'success' : g === 'B' ? 'info' : 'neutral')
-const cover = (e: MixLibraryItem) => e.posterPath || e.hookThumbnailPath || ''
+/** 打不开的封面 */
+const broken = ref(new Set<string>())
+const markBroken = (path: string) => { broken.value = new Set(broken.value).add(path) }
+const cover = (e: MixLibraryItem) => [e.posterPath, e.hookThumbnailPath].find((path) => path && !broken.value.has(path)) || ''
+/** 卡片上没有成片封面就用商品图，不留一块黑 */
+const cardCover = (e: MixLibraryItem) => cover(e) || [productCover(e)].find((path) => path && !broken.value.has(path)) || ''
 const roleLabel = (role?: string) => (role ? t(`production.pool.roles.${role}`) : t('production.pool.clip.untagged'))
 function duration(sec?: number) {
   const s = Math.max(0, Math.round(sec ?? 0))
@@ -253,7 +258,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
         <article v-for="e in paged" :key="e.id" class="mcard" :class="{ 'is-on': selected.includes(e.id) }" data-testid="mix-library-card">
           <div class="mcard__media">
             <button class="mcard__open" type="button" :aria-label="titleOf(e)" @click="open(e)">
-              <img v-if="cover(e)" :src="thumbnailUrl(cover(e), 240)" alt="" loading="lazy" />
+              <img v-if="cardCover(e)" :src="thumbnailUrl(cardCover(e), 240)" alt="" loading="lazy" @error="markBroken(cardCover(e))" />
               <Film v-else :size="26" />
               <span class="mcard__play"><Play :size="15" /></span>
               <span v-if="e.durationSec" class="mcard__time vg-num">{{ duration(e.durationSec) }}</span>
@@ -383,7 +388,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 .mcard { overflow: hidden; border: 1px solid var(--km-border); border-radius: var(--km-radius-lg); background: var(--km-raised); }
 .mcard.is-on { border-color: var(--km-brand); }
 .mcard__media { position: relative; }
-.mcard__open { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 4 / 5; padding: 0; border: 0; background: var(--km-canvas); color: var(--km-muted); cursor: pointer; }
+.mcard__open { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 4 / 5; padding: 0; border: 0; background: var(--km-panel); color: var(--km-muted); cursor: pointer; }
 .mcard__open img { width: 100%; height: 100%; object-fit: cover; }
 .mcard__play { position: absolute; left: 8px; bottom: 8px; display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; background: var(--km-overlay); color: var(--km-text); }
 .mcard__open:hover .mcard__play, .mcard__open:focus-visible .mcard__play { background: var(--km-brand); color: var(--km-ink); }

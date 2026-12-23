@@ -49,7 +49,7 @@ const submit = () => save({ goals: { ...form, monthlyGmv: Number(form.monthlyGmv
       </label>
       <label class="vg-field">
         <span class="vg-field__label">{{ t('aiManager.goals.tasks') }}</span>
-        <span class="aim-goals__unit"><input id="aim-goal-tasks" v-model.number="form.monthlyTaskCap" class="vg-input" type="number" min="0" max="1000" inputmode="numeric" /><b>{{ t('aiManager.goals.tasksUnit') }}</b></span>
+        <span class="aim-goals__unit"><input id="aim-goal-tasks" v-model.number="form.monthlyTaskCap" class="vg-input" type="number" min="0" max="10000" inputmode="numeric" /><b>{{ t('aiManager.goals.tasksUnit') }}</b></span>
         <span class="vg-field__hint">{{ t('aiManager.goals.tasksHint') }}</span>
       </label>
       <label class="vg-field">

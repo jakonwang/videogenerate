@@ -1,3 +1,4 @@
+import { tagSpend } from '../clone/spendTag'
 import type { IpcMain, IpcMainInvokeEvent } from 'electron'
 import { CloudClientError } from '../../../shared/cloud/client'
 import { relayAllows, relayChannel, type RelayCall, type RelayNamespace, type RelayResult, parseCloudFileRef } from '../../../shared/cloud/relay'
@@ -33,8 +34,9 @@ export function recordIpcHandlers(ipc: IpcMain): IpcMain {
 export function recordAllIpcHandlers(ipc: IpcMain) {
   const original = ipc.handle.bind(ipc)
   ipc.handle = ((channel: string, handler: Handler) => {
-    handlers.set(channel, handler)
-    return original(channel, handler as any)
+    const tagged = tagSpend(channel, handler as any) as Handler
+    handlers.set(channel, tagged)
+    return original(channel, tagged as any)
   }) as IpcMain['handle']
 }
 

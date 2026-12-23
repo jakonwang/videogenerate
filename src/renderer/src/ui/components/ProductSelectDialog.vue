@@ -29,6 +29,9 @@ const props = defineProps<{
   allLabel?: string
   /** 名称下面的一行小字，代替 ID */
   note?: (product: ProductOption) => string
+  /** 标题下的说明、底栏的已选说明；不传用默认的（每个商品生成一条视频） */
+  description?: string
+  countText?: (count: number) => string
 }>()
 
 const emit = defineEmits<{
@@ -104,7 +107,7 @@ function selectProduct(id: string) {
           <span class="vg-dialog__title-icon"><Package /></span>
           <div>
             <h2 id="product-dialog-title">{{ labels.title }}</h2>
-            <p>{{ labels.description }}</p>
+            <p>{{ description || labels.description }}</p>
           </div>
         </div>
         <button type="button" class="vg-icon-btn" :aria-label="ut('k_6c14bd7f6f9e')" @click="emit('close')"><X :size="20" /></button>
@@ -150,7 +153,7 @@ function selectProduct(id: string) {
       <div v-else class="product-dialog__empty"><Package class="h-7 w-7" /><span>{{ labels.empty }}</span></div>
       </div>
       <footer class="vg-dialog__foot">
-        <span v-if="multiple">{{ ut('k_5c10da0fc5cb', [picked.length]) }}</span>
+        <span v-if="multiple">{{ countText ? countText(picked.length) : ut('k_5c10da0fc5cb', [picked.length]) }}</span>
         <span v-else>{{ ut('k_246eaee7e96c') }}</span>
         <div class="vg-dialog__foot-actions">
           <button v-if="multiple && picked.length" type="button" class="vg-btn" @click="picked = []">{{ ut('k_84fcd70d4280') }}</button>

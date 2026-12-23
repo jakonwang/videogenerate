@@ -1,8 +1,11 @@
+import { registerSpendIpc } from './registerSpendIpc'
 import { competitorRadar } from '../modules/content-hub/competitorRadar'
 import { autopilot } from '../modules/content-hub/autopilot'
 import { creativeGenes } from '../modules/content-hub/creativeGenes'
 import type { BrowserWindow, IpcMain } from 'electron'
+import { REMOTE_CLOSE_ONLY, closeOnlyRemote, remoteRefused, type AiManagerSettings } from '../../shared/aiManager'
 import { contentHubService } from '../modules/content-hub/service'
+import { registerRelayHandler } from '../modules/cloud-sync/relayWorker'
 
 const EVENT_CHANNEL = 'contentHub:changed'
 
@@ -41,16 +44,36 @@ export function registerContentHubIpc(ipcMain: IpcMain, getWindow: () => Browser
   ipcMain.handle('contentHub:aiManagerApprove', async (_event, id: string, options?: unknown) => await contentHubService.aiManagerApprove(String(id || ''), cleanApproveOptions(options)))
   ipcMain.handle('contentHub:aiManagerCreatorSample', async (_event, input: { shopId?: string; applyId?: string; action?: string }) => await contentHubService.aiManagerCreatorDecision({ kind: 'creatorSample', decidedAt: Date.now(), creator: { shopId: String(input?.shopId || ''), applyId: String(input?.applyId || ''), action: input?.action === 'reject' ? 'reject' : 'approve' } }))
   ipcMain.handle('contentHub:aiManagerCreatorReply', async (_event, input: { shopId?: string; conversationId?: string; text?: string; zh?: string }) => await contentHubService.aiManagerCreatorDecision({ kind: 'creatorReply', decidedAt: Date.now(), creator: { shopId: String(input?.shopId || ''), conversationId: String(input?.conversationId || ''), text: String(input?.text || '').slice(0, 2000), zh: input?.zh ? String(input.zh).slice(0, 2000) : undefined } }))
-  ipcMain.handle('contentHub:aiManagerApproveAll', async () => await contentHubService.aiManagerApproveAll())
+  ipcMain.handle('contentHub:aiManagerApproveAll', async (_event, ids?: unknown) => await contentHubService.aiManagerApproveAll(Array.isArray(ids) ? ids.map(String) : undefined))
   ipcMain.handle('contentHub:aiManagerSkip', async (_event, id: string) => await contentHubService.aiManagerSkip(String(id || '')))
   ipcMain.handle('contentHub:aiManagerUndo', async (_event, id: string) => await contentHubService.aiManagerUndo(String(id || '')))
   ipcMain.handle('contentHub:aiManagerDismissTip', async (_event, tool: string) => await contentHubService.aiManagerDismissTip(String(tool || '')))
   ipcMain.handle('contentHub:aiManagerAcknowledgeAlert', async (_event, id: string) => await contentHubService.aiManagerAcknowledgeAlert(String(id || '')))
+  ipcMain.handle('contentHub:aiManagerCancelPost', async (_event, ref: string) => await contentHubService.aiManagerCancelPost(String(ref || '')))
+  // 只在这台电脑上点，不开放给网页、手机和 Claude
+  ipcMain.handle('contentHub:aiManagerReleasePost', async (_event, ref: string) => await contentHubService.aiManagerReleasePost(String(ref || '')))
   ipcMain.handle('contentHub:aiManagerResumeTool', async (_event, tool: string) => await contentHubService.aiManagerResumeTool(String(tool || '')))
   ipcMain.handle('contentHub:aiManagerReview', async () => await contentHubService.aiManagerReview())
+  ipcMain.handle('contentHub:aiManagerGrowth', async () => await (await import('../modules/ai-manager/growth/service')).growth.view())
+  // 补货清单、选品上新清单：只读
+  ipcMain.handle('contentHub:aiManagerSupply', async () => await (await import('../modules/ai-manager/growth/supplyService')).supplyView())
+  ipcMain.handle('contentHub:aiManagerGrowthSave', async (_event, patch) => await (await import('../modules/ai-manager/growth/service')).growth.save(patch || {}))
+  // 网页、手机：每周自动搜货源只能关，不能开
+  registerRelayHandler('contentHub:aiManagerGrowthSave', async (_event, patch) => await (await import('../modules/ai-manager/growth/service')).growth.saveRemote((patch || {}) as import('../../shared/aiManagerGrowth').GrowthPatch))
+  ipcMain.handle('contentHub:aiManagerSpend', async () => await (await import('../modules/ai-manager/spend')).aiSpendSummary())
+  ipcMain.handle('contentHub:aiManagerSpendLedger', async () => await (await import('../modules/ai-manager/spendLedger')).spendLedger())
+  registerSpendIpc(ipcMain)
   ipcMain.handle('contentHub:aiManagerAsk', async (_event, question: string) => await contentHubService.aiManagerAsk(String(question || '')))
   ipcMain.handle('contentHub:aiManagerClearChat', async () => await contentHubService.aiManagerClearChat())
   ipcMain.handle('contentHub:aiManagerSaveSettings', async (_event, settings) => await contentHubService.aiManagerSaveSettings(settings || {}))
+  // 网页、手机实时转过来的设置：会自己动手、花钱的新开关只能关；自动做的额度、每天出片只能在电脑上改
+  registerRelayHandler('contentHub:aiManagerSaveSettings', async (_event, settings) => {
+    const patch = (settings || {}) as Partial<AiManagerSettings>
+    const { aiManager } = await import('../modules/ai-manager/service')
+    const kept = closeOnlyRemote(patch, await aiManager.settings())
+    if (remoteRefused(patch, kept)) throw new Error(REMOTE_CLOSE_ONLY)
+    return await contentHubService.aiManagerSaveSettings(kept)
+  })
   ipcMain.handle('contentHub:creativeGenes', async (_event, productId: string) => await creativeGenes.report(String(productId || '')))
   ipcMain.handle('contentHub:analyzeCreativeGenes', async (_event, productId: string) => await creativeGenes.analyze(String(productId || '')))
   ipcMain.handle('contentHub:downloadCreativeVideo', async (_event, creativeId: string) => await contentHubService.downloadCreativeVideo(creativeId))

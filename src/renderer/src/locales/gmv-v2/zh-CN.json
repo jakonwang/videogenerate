@@ -341,6 +341,7 @@
     "product": "商品",
     "target": "目标 ROI {value}",
     "marginMissing": "还没填毛利率，暂时无法判断是否亏钱。去「投放学院」填写。",
+    "marginEstimate": "保本是按成本设置估的，等结算单够了会换成真实的。",
     "marginStore": "按店铺默认毛利率估算；补齐商品成本后会更准。",
     "kv": {
       "gmv": "7 天成交额",

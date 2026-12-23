@@ -4,12 +4,17 @@ import { extname, join } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { runFfmpeg } from '../ffmpeg/runner'
 import { cloneRepo } from '../clone/repo'
+import { withSpendOwner } from '../clone/spendLog'
+import { askOnce, isBadKey, isMaybePaid, OPEN_TASK_MS, resultLinkDead } from '../clone/paidTask'
+import { openTaskAt } from '../clone/paidResume'
 import { styleReferenceService } from '../style-reference/service'
 import { analyzeProductStructureWithGrs } from '../clone/aiScriptAnalyzer'
 import { generateGptShotFrameImage } from '../clone/gptImage'
 import { generateShotVideoByProviderChain } from '../clone/providers'
 import { canUsePasteReplace, defaultProductPlacement, normalizeProductPlacement, readImageSize } from './pasteReplace'
-import { listAvailableCatalogVideoModels } from '../clone/catalogVideo'
+import { CATALOG_VIDEO_PROVIDER, listAvailableCatalogVideoModels, queryCatalogVideoTask } from '../clone/catalogVideo'
+import { queryGrsTask } from '../clone/grsai'
+import { queryAsyncTask } from '../clone/unifiedVideo'
 import { createBatchSubtitleJob, runBatchSubtitleJob } from '../web-platform/batchSubtitle'
 import { webPlatformRepo } from '../web-platform/repo'
 import { productImageMaterialsService } from '../product-image-materials/service'
@@ -21,6 +26,7 @@ import { toWorkingBox } from './workingScene'
 import { ensureShotScene } from './shotGroup'
 import { hitSibling, nextHitLook, prepareHitStill } from './hitVideo'
 import { HIT_CAPTIONS, HIT_CLIP_SEC, HIT_MAX_COUNT, HIT_SHOT_KEYS, HIT_VIDEO_MODEL_ID } from '../../../shared/hitVideo'
+import { livePhotoNeedsYou } from '../../../shared/needsYou'
 import { cleanSizeMm } from '../../../shared/productSize'
 import { productsRepo } from '../products/repo'
 import { LIVE_PHOTO_SHOT_KEYS, resolveShotGroupKind, type LivePhotoShotKey } from '../../../shared/livePhotoShots'
@@ -35,7 +41,7 @@ import { isTransientDownloadFailure, ensureAutoFlowStatus, patchWorkflow, safeNa
 import { inferLivePhotoReplacementStrategy, validateGeneratedStillWithPipeline } from './validation'
 import { buildLivePhotoRetryGuidance, finalizeGeneratedLivePhotoReplacement } from './replacementPrompts'
 import { buildReferenceReplacementNegativePrompt } from './replacementPrompts'
-import { resolveLivePhotoReferenceImagePath, buildVideoRequestPreview, ensureLivePhotoStrictImageEditProvider, buildReferenceReplacementImagePromptPreview, syncLivePhotoPromptVersionToPendingItems, resolveLivePhotoImagePreview, resolveLivePhotoVideoPreview, ensureVideoCoverImage } from './previews'
+import { resolveLivePhotoReferenceImagePath, resolveLivePhotoVideoModel, buildVideoRequestPreview, ensureLivePhotoStrictImageEditProvider, buildReferenceReplacementImagePromptPreview, syncLivePhotoPromptVersionToPendingItems, resolveLivePhotoImagePreview, resolveLivePhotoVideoPreview, ensureVideoCoverImage } from './previews'
 import { pollLivePhotoVideoTask, runPasteReplacement, pollReferenceReplacementStillTask, submitReferenceReplacementStillTask, LIVE_PHOTO_REFERENCE_STILL_TIMEOUT_MS, buildProductSnapshot, resolveLivePhotoVideoChoice, pickCatalogVideoModelSafe } from './videoPrompts'
 import { livePhotoAutoFlowQueue, livePhotoVideoQueue, scheduleLivePhotoTimer, drainLivePhotoAutoFlowForTests, clearLivePhotoPendingTimers } from './autoFlowQueue'
 import { ExternalReferenceImagePreparationState } from './videoPrompts'
@@ -793,7 +799,8 @@ async function runLivePhotoItemAutoFlow(
       : canAutoRetryImage
         ? imageRetryDecision.nextRetryCount
         : Math.min(retryLimit, stageRetryCount + 1)
-    const terminalByStage = shouldForceTerminalLivePhotoFailure(currentStage, reason)
+    // 图可能已经扣过点了：停下来让人看，不自动再买
+    const terminalByStage = isMaybePaid(error) || shouldForceTerminalLivePhotoFailure(currentStage, reason)
     const terminal = manualImageAttempt || terminalByStage || (imageValidationFailure ? !canAutoRetryImage : nextRetryCount >= retryLimit)
     if (reason.includes('[remote_pending]')) {
       const remoteTaskId = extractTaskIdFromText(reason)
@@ -839,7 +846,7 @@ async function runLivePhotoItemAutoFlow(
         buildLivePhotoLog(
           terminal
             ? terminalByStage
-              ? '[live-photo] video generation failed and was marked terminal'
+              ? (isMaybePaid(error) ? '[live-photo] 图可能已经扣过点了，不自动重做' : '[live-photo] video generation failed and was marked terminal')
               : `[live-photo] retry limit reached: ${retryLimit}`
             : `[live-photo] marked retryable failure: retry ${nextRetryCount}/${retryLimit}`,
           terminal ? 'error' : 'info',
@@ -950,7 +957,7 @@ function enqueueLivePhotoAutoFlow(
         queueSize: queue.size,
         queuePending: queue.pending,
       })
-      queueFinishedVideoCheck(await runLivePhotoItemAutoFlow(safeItemId, motionTemplate))
+      await withSpendOwner({ job: `livephoto:${safeItemId}`, product: item.productId }, async () => queueFinishedVideoCheck(await runLivePhotoItemAutoFlow(safeItemId, motionTemplate)))
     })
     .catch(async (error: any) => {
       if (error instanceof LivePhotoAutoFlowHandledError) {
@@ -1012,7 +1019,7 @@ function enqueueLivePhotoAutoFlow(
         : canAutoRetryImage
           ? imageRetryDecision.nextRetryCount
           : Math.min(retryLimit, stageRetryCount + 1)
-      const terminal = manualImageAttempt || shouldForceTerminalLivePhotoFailure(currentStage, reason) ||
+      const terminal = manualImageAttempt || isMaybePaid(error) || shouldForceTerminalLivePhotoFailure(currentStage, reason) ||
         (imageValidationFailure ? !canAutoRetryImage : nextRetryCount >= retryLimit)
       await livePhotoRepo.upsert({
         ...appendLivePhotoLogs(latest, [
@@ -1057,6 +1064,52 @@ function enqueueLivePhotoAutoFlow(
       })
       ticket.rerun?.()
     })
+}
+
+/** 交上次那条视频以后，首帧、提示词、模型有没有变过：变了就不能拿旧的回来用 */
+function videoRequestChanged(item: LivePhotoItem, product: LivePhotoProductSnapshot | undefined, template: LivePhotoMotionTemplate, credentials: Awaited<ReturnType<typeof cloneRepo.getCredentials>>) {
+  const sent = item.videoPromptSent
+  // 首帧一换，任务号当场就清掉了，这里不用再比
+  if (!sent?.prompt) return false
+  const still = String(item.generatedStillPath || '').trim()
+  const preview = buildVideoRequestPreview({ item, product, template, startFramePath: still, credentials })
+  if (preview.prompt !== sent.prompt) return true
+  if (sent.provider === CATALOG_VIDEO_PROVIDER || item.videoModelId) return sent.model !== item.videoModelId
+  return preview.provider !== sent.provider || (resolveLivePhotoVideoModel(credentials, preview.provider as Parameters<typeof resolveLivePhotoVideoModel>[1]) || '') !== (sent.model || '')
+}
+
+/** 上次交的视频平台那边还算数（做好了、还在做、这会儿查不到）：重试接着用它；平台说没做成、没有了、地址失效、超过一天才重新出。密钥不对直接报错 */
+async function videoStillOnPlatform(item: LivePhotoItem, credentials: Awaited<ReturnType<typeof cloneRepo.getCredentials>>) {
+  const taskId = String(item.videoTaskId || '').trim()
+  if (!taskId) return false
+  if (Date.now() - Number(item.videoPromptSent?.sentAt || item.createdAt) > OPEN_TASK_MS) return false
+  const provider = String(item.videoTaskProvider || '').trim()
+  try {
+    const found = await askOnce<{ status: string; url?: string; outputUrl?: string; outputUrls?: string[] }>(() => provider === CATALOG_VIDEO_PROVIDER
+      ? queryCatalogVideoTask({ credentials, modelId: String(item.videoTaskModel || ''), taskId })
+      : provider === 'grsai'
+        ? queryGrsTask(credentials, taskId)
+        : queryAsyncTask({ credentials, taskId, baseUrl: item.videoTaskBaseUrl, endpointStyle: item.videoTaskEndpointStyle, model: item.videoTaskModel }))
+    if (!found) return true
+    return !/^(failed|error|cancell?ed)$/.test(found.status) && !(await resultLinkDead(found.url || found.outputUrl || found.outputUrls?.[0]))
+  } catch (error) {
+    if (isBadKey(error)) throw error
+    return false
+  }
+}
+
+async function imageStillOnPlatform(item: LivePhotoItem, credentials: Awaited<ReturnType<typeof cloneRepo.getCredentials>>) {
+  const taskId = String(item.imageTaskId || '').trim()
+  // 别的平台没有按编号查图的接口
+  if (!taskId || String(item.imageTaskProvider || '').trim() !== 'grsai') return false
+  if (Date.now() - Number((await openTaskAt(taskId)) ?? item.createdAt) > OPEN_TASK_MS) return false
+  try {
+    const found = await queryGrsTask(credentials, taskId)
+    return !/^(failed|error|cancell?ed)$/.test(found.status) && !(await resultLinkDead(found.outputUrl))
+  } catch (error) {
+    if (isBadKey(error)) throw error
+    return false
+  }
 }
 
 async function createReferenceProcessingItems(input: CreateReferenceLivePhotoInput) {
@@ -1322,10 +1375,10 @@ export const livePhotoService = {
     return items.map((item) => hydrateLivePhotoArtifactPaths(item))
   },
 
-  async listSummaries(input?: { page?: number; pageSize?: number; filter?: 'all' | 'failed' | 'running' | 'paused' | 'success_not_exported' | 'success_exported' | 'success_not_subtitled' }) {
+  async listSummaries(input?: { page?: number; pageSize?: number; filter?: 'all' | 'needs_you' | 'failed' | 'running' | 'paused' | 'success_not_exported' | 'success_exported' | 'success_not_subtitled' }) {
     const page = Math.max(1, Number(input?.page || 1) || 1)
     const pageSize = Math.max(1, Math.min(200, Number(input?.pageSize || 24) || 24))
-    const filter = ['failed', 'running', 'paused', 'success_not_exported', 'success_exported', 'success_not_subtitled'].includes(String(input?.filter)) ? input?.filter as string : 'all'
+    const filter = ['needs_you', 'failed', 'running', 'paused', 'success_not_exported', 'success_exported', 'success_not_subtitled'].includes(String(input?.filter)) ? input?.filter as string : 'all'
     const allItems = await livePhotoRepo.list()
     const isFailed = (item: LivePhotoItem) =>
       item.packagingStatus === 'failed' ||
@@ -1340,9 +1393,12 @@ export const livePhotoService = {
       failed: allItems.filter(isFailed).length,
       paused: allItems.filter(isPaused).length,
       held: allItems.filter((item) => item.heldForNextBatch).length,
+      needsYou: allItems.filter(livePhotoNeedsYou).length,
     }
     const items =
-      filter === 'failed'
+      filter === 'needs_you'
+        ? allItems.filter(livePhotoNeedsYou)
+        : filter === 'failed'
         ? allItems.filter(isFailed)
         : filter === 'running'
           ? allItems.filter(isRunning)
@@ -1974,7 +2030,8 @@ export const livePhotoService = {
       // 上次是远端已出片、只是下载失败（例如文件服务器 504）：保留远端任务，重试只重新下载，不重新生成扣费
       const keepRemoteVideoTask =
         Boolean(String(existing.videoTaskId || '').trim()) &&
-        isTransientDownloadFailure(existing.error || ensureAutoFlowStatus(existing).lastError)
+        !videoRequestChanged(existing, refreshedProductSnapshot, input.motionTemplate || (existing.sourceType === 'reference_replace' ? 'push_in' : 'ambient_sway'), credentials) &&
+        (await videoStillOnPlatform(existing, credentials))
       if (!keepRemoteVideoTask) {
         processingItem.videoTaskId = undefined
         processingItem.videoTaskProvider = undefined
@@ -2014,11 +2071,15 @@ export const livePhotoService = {
       processingItem.generatedStillPath = undefined
       processingItem.originalMotionVideoPath = undefined
       processingItem.motionVideoPath = undefined
-      processingItem.imageTaskId = undefined
-      processingItem.imageTaskProvider = undefined
-      processingItem.imageTaskModel = undefined
-      processingItem.imageTaskBaseUrl = undefined
-      processingItem.imageTaskEndpointStyle = undefined
+      // 图还在平台上、要求也没变：接着等那张，不重新买
+      const keepRemoteImageTask = !manualReplacementRegion && !input.forceImageStage && !promptChanged && (await imageStillOnPlatform(existing, credentials))
+      if (!keepRemoteImageTask) {
+        processingItem.imageTaskId = undefined
+        processingItem.imageTaskProvider = undefined
+        processingItem.imageTaskModel = undefined
+        processingItem.imageTaskBaseUrl = undefined
+        processingItem.imageTaskEndpointStyle = undefined
+      }
       processingItem.videoTaskId = undefined
       processingItem.videoTaskProvider = undefined
       processingItem.videoTaskModel = undefined

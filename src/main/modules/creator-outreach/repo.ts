@@ -72,6 +72,8 @@ function db() {
   database = new DatabaseSync(path)
   database.exec('PRAGMA journal_mode = WAL;')
   database.exec('PRAGMA synchronous = NORMAL;')
+  // 每个连接默认能占 16MB 缓存，好几个库加起来不少
+  database.exec('PRAGMA cache_size = -4000;')
   database.exec(schema)
   return database
 }
@@ -87,6 +89,13 @@ function transaction(work: () => void) {
     throw error
   }
 }
+
+/** 点了发送以后才出的错、或发到一半软件关了：可能已经发出去，永远不自动重发 */
+export const DM_UNSURE = 'OUTREACH_DM_UNSURE'
+/** 邀约组可能已经建好了、平台上又核对不清楚：不重发，留给用户看 */
+export const INVITE_UNSURE = 'OUTREACH_INVITE_UNSURE'
+/** 发出去了但没看到气泡：不算「确实发成功」（店长放开自动之前要看这个） */
+export type StoredOutreachItem = OutreachItem & { unconfirmed?: boolean }
 
 const parse = <T>(raw: unknown): T => JSON.parse(String((raw as { payload: string }).payload)) as T
 
@@ -138,6 +147,16 @@ export const outreachRepo = {
   itemsWith(taskId: string, statuses: OutreachItemStatus[]): OutreachItem[] {
     return db().prepare(`SELECT payload FROM co_items WHERE task_id = ? AND status IN (${statuses.map(() => '?').join(',')}) ORDER BY seq`).all(taskId, ...statuses).map((raw) => parse<OutreachItem>(raw))
   },
+  /** 最近给这个达人发成功的私信、邀约（最多 5 条，旧的在前） */
+  sentTo(shopId: string, creatorId: string, since: number): Array<{ kind: 'message' | 'invite'; text: string; at: number }> {
+    if (!creatorId) return []
+    const rows = db().prepare("SELECT i.payload AS payload, t.payload AS task FROM co_items i JOIN co_tasks t ON t.id = i.task_id WHERE i.shop_id = ? AND i.creator_id = ? AND i.status = 'done' AND t.kind IN ('message', 'invite')").all(shopId, creatorId) as Array<{ payload: string; task: string }>
+    return rows.map((row) => {
+      const item = JSON.parse(row.payload) as OutreachItem
+      const task = JSON.parse(row.task) as OutreachTask
+      return { kind: task.kind as 'message' | 'invite', text: item.text || task.message || '', at: item.at || 0 }
+    }).filter((item) => item.text && item.at >= since).sort((a, b) => a.at - b.at).slice(-5)
+  },
   counts(taskIds: string[]): Map<string, OutreachCounts> {
     const out = new Map<string, OutreachCounts>()
     if (!taskIds.length) return out
@@ -158,11 +177,17 @@ export const outreachRepo = {
     const row = db().prepare("SELECT COUNT(*) AS n FROM co_items i JOIN co_tasks t ON t.id = i.task_id WHERE i.shop_id = ? AND t.kind = ? AND t.status IN ('running', 'verify', 'paused') AND i.status IN ('queued', 'running')").get(shopId, kind) as { n: number }
     return Number(row?.n) || 0
   },
-  /** 上次关软件时正发着的达人，放回队列 */
+  /** 上次关软件时正发着的达人，放回队列；邀约、样品标上「先核对」。私信分不清发没发出去：不重发，记成「可能已发出」并算联系过 */
   requeueRunning() {
-    const rows = db().prepare("SELECT payload FROM co_items WHERE status = 'running'").all().map((raw) => parse<OutreachItem>(raw))
-    if (rows.length) outreachRepo.saveItems(rows.map((item) => ({ ...item, status: 'queued' as const })))
-    return rows.length
+    const rows = db().prepare("SELECT i.payload AS payload, t.kind AS kind FROM co_items i LEFT JOIN co_tasks t ON t.id = i.task_id WHERE i.status = 'running'").all().map((raw) => ({ item: parse<OutreachItem>(raw), dm: (raw as { kind?: string }).kind === 'message', invite: (raw as { kind?: string }).kind === 'invite' }))
+    if (rows.length) outreachRepo.saveItems(rows.map(({ item, dm, invite }) => (dm ? { ...item, status: 'failed' as const, error: DM_UNSURE } : { ...item, status: 'queued' as const, recheck: item.applyId || invite ? true : undefined })))
+    for (const { item, dm } of rows) if (dm) outreachRepo.markMessaged(item.shopId, item.creatorId, item.at)
+    return rows.filter((row) => !row.dm).length
+  },
+  /** 每位达人最近一次被私信是什么时候（所有店一起看） */
+  lastMessaged(creatorId: string): number {
+    const row = db().prepare('SELECT MAX(messaged_at) AS at FROM co_marks WHERE creator_id = ?').get(creatorId) as { at: number | null } | undefined
+    return Number(row?.at) || 0
   },
   /** 所有店（或一个店）里，每个任务的达人：效果页用 */
   doneInvites(shopId?: string): Array<OutreachItem & { kind: OutreachKind }> {

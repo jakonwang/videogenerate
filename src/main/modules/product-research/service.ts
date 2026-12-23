@@ -623,21 +623,25 @@ class ProductResearchService {
    * 入选款都进候选并标为确定保留，后面接测款、上新。返回方案 id。
    */
   async importSourcingPicks(input: {
+    /** 加进这个已有的方案；没给或方案已删就新建 */
+    schemeId?: string
     name: string
     need: string
     items: Array<{ id: string; title: string; priceText: string; priceValue?: number; shopName: string; productUrl?: string; imagePath?: string; rank: number; category: string; sellingPoint: string }>
   }): Promise<string> {
     await this.ensureLoaded()
     const ts = Date.now()
-    const scheme: ProductResearchScheme = {
+    const existing = input.schemeId ? this.state.schemes.find((item) => item.id === input.schemeId) : undefined
+    const scheme: ProductResearchScheme = existing || {
       id: randomUUID(), name: input.name.slice(0, 60), need: input.need, market: '', status: 'active', sopStage: 3,
       keywordCount: 0, resultCount: 0, candidateCount: 0, createdAt: ts, updatedAt: ts,
     }
-    this.state.schemes.push(scheme)
+    if (!existing) this.state.schemes.push(scheme)
     const taskId = `sourcing-${scheme.id}`
     const results: ProductResearchResult[] = []
     for (const item of input.items) {
       const id = `${item.id}-${scheme.id.slice(0, 8)}`
+      if (existing && this.state.results.some((result) => result.id === id)) continue
       let imagePath: string | undefined
       if (item.imagePath) {
         try {
@@ -655,16 +659,21 @@ class ProductResearchService {
       })
     }
     this.state.results.push(...results)
+    const old = existing ? this.state.schemeStates[scheme.id] : undefined
+    const edits = results.map((result) => {
+      const item = input.items.find((entry) => `${entry.id}-${scheme.id.slice(0, 8)}` === result.id)!
+      return { resultId: result.id, kept: true, category: item.category, targetPrice: result.priceText, sellingPoint: item.sellingPoint }
+    })
     this.state.schemeStates[scheme.id] = {
-      keywords: [],
-      candidateIds: results.map((item) => item.id),
-      productEdits: results.map((result, index) => ({
-        resultId: result.id, kept: true, category: input.items[index].category, targetPrice: result.priceText, sellingPoint: input.items[index].sellingPoint,
-      })),
-      liveTestRecords: [],
+      ...old,
+      keywords: old?.keywords || [],
+      candidateIds: [...(old?.candidateIds || []), ...results.map((item) => item.id)],
+      productEdits: [...(old?.productEdits || []), ...edits],
+      liveTestRecords: old?.liveTestRecords || [],
     }
-    scheme.resultCount = results.length
-    scheme.candidateCount = results.length
+    scheme.resultCount = this.state.results.filter((item) => item.schemeId === scheme.id).length
+    scheme.candidateCount = this.state.schemeStates[scheme.id]!.candidateIds.length
+    scheme.updatedAt = ts
     await this.persist()
     return scheme.id
   }

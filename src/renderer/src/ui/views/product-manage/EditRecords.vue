@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageQueue from '../../components/PageQueue.vue'
 import { askConfirm } from '@/lib/askUser'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -122,7 +123,7 @@ const openGoods = (row: EditRecordRow) => void router.push({ query: { item: row.
   <div class="rec" data-testid="edit-records">
     <div v-if="batches?.length" class="rec__bar">
       <small>{{ k('hint') }}</small>
-      <button v-if="reviewing" type="button" class="vg-btn vg-btn--sm" :disabled="Boolean(busy)" data-testid="rec-check" @click="check"><LoaderCircle v-if="busy === 'check'" :size="14" class="vg-spin" /><RefreshCcw v-else :size="14" />{{ busy === 'check' ? k('checking') : k('check') }}</button>
+      <button v-if="reviewing" type="button" class="vg-btn vg-btn--sm" :disabled="Boolean(busy)" data-testid="rec-check" @click="check"><LoaderCircle v-if="busy === 'check'" :size="14" class="vg-spin" /><RefreshCcw v-else :size="14" /><PageQueue v-if="busy === 'check'" name="store-read" :cancel="false">{{ k('checking') }}</PageQueue><template v-else>{{ k('check') }}</template></button>
     </div>
     <div v-if="error" class="vg-notice vg-notice--danger" role="alert"><span>{{ error }}</span></div>
     <div v-if="notice" class="vg-notice vg-notice--accent" role="status"><span>{{ notice }}</span></div>
@@ -137,7 +138,7 @@ const openGoods = (row: EditRecordRow) => void router.push({ query: { item: row.
       <header>
         <span v-if="!pairOf(batch)" class="rec__fan"><img v-for="row in fan(batch)" :key="row.id" :src="row.thumb" alt="" loading="lazy" @error="hideBroken" /><i v-if="!fan(batch).length"><History :size="18" /></i></span>
         <span class="rec__name"><b>{{ titleOf(batch) }}</b><small>{{ timeOf(batch.at) }}<template v-if="batch.shopNames.length">，{{ whereOf(batch) }}</template><template v-if="batch.rows.length === 1 && batch.rows[0].skus">，{{ changeOf(batch.rows[0], batch) }}</template><template v-if="valuesText(batch)">，{{ k('filled') }}{{ valuesText(batch) }}</template></small></span>
-        <span class="vg-pill" :class="summary(batch).tone" data-testid="rec-status">{{ summary(batch).text }}</span>
+        <span class="vg-pill" :class="summary(batch).tone" data-testid="rec-status"><PageQueue v-if="working(batch) && !batch.counts.running && batch.kind !== 'images'" name="store-edit" :cancel="false">{{ summary(batch).text }}</PageQueue><template v-else>{{ summary(batch).text }}</template></span>
         <button v-if="working(batch) && batch.kind !== 'images'" type="button" class="vg-btn vg-btn--sm" :disabled="Boolean(busy) || !batch.counts.queued" data-testid="rec-stop" @click="stop(batch)"><Square :size="12" />{{ k('stop') }}</button>
         <button v-else-if="stuck(batch) && batch.kind !== 'images'" type="button" class="vg-btn vg-btn--sm" :disabled="Boolean(busy)" data-testid="rec-retry" @click="retry(batch)"><RotateCcw :size="13" />{{ batch.counts.failed ? k('retry') : k('continue') }}</button>
         <button v-if="batch.canRestore && !working(batch)" type="button" class="vg-btn vg-btn--sm" :disabled="Boolean(busy)" data-testid="rec-restore" @click="restore(batch)"><LoaderCircle v-if="busy === `restore:${batch.id}:`" :size="13" class="vg-spin" /><Undo2 v-else :size="13" />{{ k(`restore.${nameOf(batch)}`) }}</button>

@@ -43,6 +43,10 @@
 .cl-table tr.is-picked td { background: color-mix(in srgb, var(--vg-accent) 6%, transparent); }
 .cl-table td.num sup { color: var(--vg-amber); margin-left: 1px; }
 .cl-person { border: 0; background: transparent; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.cl-out { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+.cl-out small { font-size: 12px; color: var(--km-muted); }
+.cl-weak { align-items: center; margin: 0 18px 12px; }
+.cl-weak span { flex: 1; }
 .cl-person:hover .vg-list__title { color: var(--km-brand-text); }
 .cl-roi { font-weight: 700; }
 .cl-roi.is-good { color: var(--km-brand-text); }

@@ -76,6 +76,18 @@ export function matchStoreSku(input: { title: string; sellerSku: string; singleS
   return {}
 }
 
+/**
+ * 多规格商品：标题写着一个款号，所有规格却都写着另一个。只用来提醒，不改变归到哪个款。
+ * 规格里有几个不同款号的是正常的组合商品，不报；手工绑定过的规格不看。
+ */
+export function multiSkuConflict(input: { title: string; skus: Array<{ sellerSku: string; manual?: string }>; known?: ReadonlySet<string> }): CodeMatch['conflict'] {
+  const title = codeFromTitle(input.title, input.known)
+  if (!title || input.skus.length < 2) return undefined
+  const codes = new Set(input.skus.filter((sku) => !sku.manual && isValidProductCode(sku.sellerSku)).map((sku) => normalizeProductCode(sku.sellerSku)))
+  const [only] = codes
+  return codes.size === 1 && only !== title ? { title, sellerSku: only! } : undefined
+}
+
 const NUMBERED = /^([\p{L}]{1,6}-?)(\d{1,6})$/u
 
 /** A-152 → { prefix: 'A-', number: 152 } */
@@ -132,6 +144,8 @@ export type ProductCodeLink = {
   productId: string
   title: string
   image?: string
+  /** 同一张图的原图，存进商品库用它 */
+  imageLarge?: string
   /** 这个款在该商品里的规格数 */
   skuCount: number
   /** 商品里还有别的款（浏览、点击只有商品级） */

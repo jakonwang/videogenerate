@@ -1,5 +1,5 @@
 import { creatorHubRepo } from '../tiktok-creator-hub/repo'
-import { videoParserDownloadService, waitForVideoParserItem } from '../video-parser-download/service'
+import { findDownloadedVideo, videoParserDownloadService, waitForVideoParserItem } from '../video-parser-download/service'
 import type { VideoParserDownloadItem } from '../video-parser-download/types'
 
 /**
@@ -42,17 +42,24 @@ type Deps = {
   importShareUrls: typeof videoParserDownloadService.importShareUrls
   waitForItem: typeof waitForVideoParserItem
   handleFor: (postId: string) => string
+  downloaded: (creativeId: string) => Promise<VideoParserDownloadItem | null>
 }
 
 const defaultDeps: Deps = {
   importShareUrls: (input) => videoParserDownloadService.importShareUrls(input),
   waitForItem: (input) => waitForVideoParserItem(input),
   handleFor: (postId) => creatorHandleForPost(postId),
+  downloaded: (creativeId) => findDownloadedVideo(USER_ID, creativeId),
 }
 let deps = defaultDeps
 
 export function setCreativeVideoTestDependencies(overrides: Partial<Deps> | null) {
   deps = overrides ? { ...defaultDeps, ...overrides } : defaultDeps
+}
+
+/** 本机已经有这条视频就给出文件位置，不联网 */
+export async function localCreativeVideo(creativeId: string) {
+  return (await deps.downloaded(creativeId).catch(() => null))?.localVideoPath
 }
 
 /** Download an ad creative's video (reused when it was downloaded before) and wait for the file. */
@@ -62,6 +69,8 @@ export async function downloadCreativeVideo(input: { creativeId: string; timeout
   const handle = String(input.handle || '').trim().replace(/^@/, '') || deps.handleFor(creativeId)
   const shareUrl = creativePostUrl(creativeId, handle)
   const base = { creativeId, shareUrl, ...(handle ? { creatorHandle: handle } : {}) }
+  const have = await deps.downloaded(creativeId).catch(() => null)
+  if (have) return { ...base, status: 'completed', localVideoPath: have.localVideoPath, thumbnailPath: have.thumbnailPath, title: have.title, author: have.author }
   const imported = await deps.importShareUrls({ userId: USER_ID, shareUrls: [shareUrl] })
   const started = imported.items[0]
   if (!started) return { ...base, status: 'failed', error: imported.errors[0]?.message || '下载接口没有接收这条链接' }

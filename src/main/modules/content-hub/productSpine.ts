@@ -4,7 +4,8 @@ import { gmvMaxRepo } from '../tiktok-gmv-max/sqlite'
 import { adMoney } from '../tiktok-gmv-max/adCurrency'
 import { creatorHubRepo } from '../tiktok-creator-hub/repo'
 import type { PublishTaskLike } from './performance'
-import { blendedMargin, computeProductMargins, profitOf, readMarginSources, type ProductMargin } from './productMargin'
+import { readSavedMargins, savedMarginsExpired } from '../tiktok-gmv-max/settlementBreakEven'
+import { blendedMargin, computeProductMargins, hasGuess, profitOf, readMarginSources, withSettledMargins, type ProductMargin } from './productMargin'
 
 /**
  * Product spine: joins a library product to its TikTok Shop product ids so ads (GMV Max)
@@ -47,6 +48,8 @@ export type SpineAds = {
   topCreatives: SpineCreative[]
   /** 商品在 GMV MAX 填了成本才有：保本 ROI 和近 N 天利润（成交额 × 毛利率 − 花费） */
   breakEvenRoi?: number
+  /** 结算单还不够，保本 ROI 是按填的成本估的 */
+  breakEvenGuess?: boolean
   profit?: number
   /** 金额的币种（店铺同一个币种是当地币种，混了是换算后的 CNY） */
   currency?: string
@@ -79,6 +82,8 @@ export type SpineSignal = {
   /** What the signal asks the user to do next. */
   action: 'bind' | 'make_content' | 'make_variant' | 'replenish' | 'open_ads' | 'open_creators'
   params: Record<string, string | number>
+  /** 只因为保本线换成结算口径才冒出来的：自动做之前要你点头 */
+  needsApproval?: true
 }
 
 export type ChannelProduct = { id: string; title: string; imageUrl?: string; sources: Array<'ads' | 'creators' | 'publish'> }
@@ -197,7 +202,7 @@ export function createSpineReads(options: { bulk?: boolean } = {}): SpineReads {
     samples: once(() => safely(() => creatorHubRepo.listSamples(), [])),
     videos: once(() => safely(() => creatorHubRepo.listVideos(), [])),
     channelProducts: once(() => listChannelProducts(reads)),
-    margins: (productIds) => (productIds.length ? computeProductMargins({ productIds, ...costs() }) : new Map()),
+    margins: (productIds) => (productIds.length ? withSettledMargins(productIds, computeProductMargins({ productIds, ...costs() }), readSavedMargins()) : new Map()),
     adRows: options.bulk ? bulkAdRows() : (productIds, from, to) => gmvMaxRepo.listCreativeDailyForProducts(productIds, from, to),
     codeLinks: once(async () => {
       try {
@@ -228,9 +233,10 @@ export function withProfit(
   if (!ads) return ads
   const revenueByProduct = new Map<string, number>()
   for (const row of rows) revenueByProduct.set(text(row.productId), (revenueByProduct.get(text(row.productId)) || 0) + (Number(row.grossRevenue) || 0))
-  const margin = blendedMargin([...revenueByProduct].map(([productId, revenue]) => ({ productId, revenue })), margins)
+  const sold = [...revenueByProduct].map(([productId, revenue]) => ({ productId, revenue }))
+  const margin = blendedMargin(sold, margins)
   if (margin === null || margin <= 0) return ads
-  return { ...ads, breakEvenRoi: round(1 / margin), profit: profitOf({ revenue: ads.revenue, spend: ads.spend, marginRate: margin }) }
+  return { ...ads, breakEvenRoi: round(1 / margin), ...(hasGuess(sold, margins) ? { breakEvenGuess: true } : {}), profit: profitOf({ revenue: ads.revenue, spend: ads.spend, marginRate: margin }) }
 }
 
 const RUNWAY_DAYS = 7
@@ -371,6 +377,7 @@ export function buildSignals(input: { tiktokProductIds: string[]; hasChannelData
           ...(item.daysLeft !== undefined ? { daysLeft: item.daysLeft } : {}),
           floor: round(input.breakEvenRoi && input.breakEvenRoi > 0 ? input.breakEvenRoi : ads.roi * FATIGUE_ROI_DROP),
           floorKind: input.breakEvenRoi && input.breakEvenRoi > 0 ? 'break_even' : 'average',
+          ...(ads.breakEvenGuess ? { guess: 1 } : {}),
         },
       })
     }
@@ -381,7 +388,7 @@ export function buildSignals(input: { tiktokProductIds: string[]; hasChannelData
       signals.push({ key: 'ads_need_creatives', level: 'warning', action: 'make_content', params: { active: ads.activeCreativeCount, target: MIN_ACTIVE_CREATIVES } })
     }
     if (input.breakEvenRoi && input.breakEvenRoi > 0 && ads.roi < input.breakEvenRoi) {
-      signals.push({ key: 'ads_unprofitable', level: 'warning', action: 'open_ads', params: { roi: ads.roi, breakEvenRoi: round(input.breakEvenRoi) } })
+      signals.push({ key: 'ads_unprofitable', level: 'warning', action: 'open_ads', params: { roi: ads.roi, breakEvenRoi: round(input.breakEvenRoi), ...(ads.breakEvenGuess ? { guess: 1 } : {}) } })
     }
   }
   if (creators) {
@@ -394,6 +401,13 @@ export function buildSignals(input: { tiktokProductIds: string[]; hasChannelData
     }
   }
   return signals
+}
+
+/** 会让软件自己去做视频的信号：按原来的成本估算不会出的，标上「要你点头」，换保本线不会让自动出片变多 */
+export function flagNewContentSignals(signals: SpineSignal[], byEstimate: SpineSignal[]): SpineSignal[] {
+  const wasLosing = byEstimate.some((item) => item.key === 'ads_unprofitable')
+  const known = new Set(byEstimate.map((item) => `${item.key}:${item.params.creativeId || ''}`))
+  return signals.map((item) => (['ads_fatigue', 'ads_winner', 'ads_need_creatives'].includes(item.key) && (wasLosing || !known.has(`${item.key}:${item.params.creativeId || ''}`)) ? { ...item, needsApproval: true as const } : item))
 }
 
 function readCreators(ids: Set<string>, reads: SpineReads): SpineCreators | null {
@@ -456,17 +470,24 @@ export const productSpine = {
       ? safely(() => reads.adRows(tiktokProductIds, dayKey(SPINE_ADS_WINDOW_DAYS - 1, now), dayKey(0, now)), [])
       : []
     const margins = tiktokProductIds.length ? reads.margins(tiktokProductIds) : new Map<string, ProductMargin>()
-    const margin = blendedMargin(adRows.map((row) => ({ productId: text(row.productId), revenue: Number(row.grossRevenue) || 0 })), margins)
-    const ads = tiktokProductIds.length ? withProfit(summarizeAds(adRows, now, margin && margin > 0 ? 1 / margin : undefined), adRows, margins) : null
+    const adsBy = (rates: Map<string, ProductMargin>) => {
+      const margin = blendedMargin(adRows.map((row) => ({ productId: text(row.productId), revenue: Number(row.grossRevenue) || 0 })), rates)
+      return tiktokProductIds.length ? withProfit(summarizeAds(adRows, now, margin && margin > 0 ? 1 / margin : undefined), adRows, rates) : null
+    }
+    const ads = adsBy(margins)
+    // 按原来的成本估算再看一遍，只用来认出哪些信号是换了保本线才有的
+    const estimates = new Map([...margins].filter(([, item]) => item.estimateRate).map(([id, item]) => [id, { marginRate: item.estimateRate!, breakEvenRoi: 1 / item.estimateRate! }]))
+    const signalsOf = (value: SpineAds | null) => buildSignals({ tiktokProductIds, hasChannelData: channelProducts.length > 0, ads: value, creators, breakEvenRoi: value?.breakEvenRoi })
     const creators = tiktokProductIds.length ? readCreators(idSet, reads) : null
     return {
       boundIds,
       inferredIds,
       tiktokProductIds,
       channelProducts,
-      ads,
+      // 保本线超过 3 天没重算：提醒照旧把关，但保本 ROI 和利润不显示
+      ads: ads && savedMarginsExpired() ? { ...ads, breakEvenRoi: undefined, breakEvenGuess: undefined, profit: undefined } : ads,
       creators,
-      signals: buildSignals({ tiktokProductIds, hasChannelData: channelProducts.length > 0, ads, creators, breakEvenRoi: ads?.breakEvenRoi }),
+      signals: ads && [...margins.values()].some((item) => !item.guess) ? flagNewContentSignals(signalsOf(ads), signalsOf(adsBy(estimates))) : signalsOf(ads),
     }
   },
 

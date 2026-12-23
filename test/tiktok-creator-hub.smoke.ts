@@ -9,6 +9,7 @@ import { analyticsWindow, creatorListBody, orderListBody, parseCreatorPage, pars
 import { buildCrm, buildOverview, creatorScore, linkVideosToSamples, orderSummary, tierOf } from '../src/shared/creatorHubAnalytics'
 import { readdir } from 'node:fs/promises'
 import { discoverBody, parseCategoryTree, marketBody, parseDiscoverPage, parseProfile, profileBody } from '../src/main/modules/tiktok-creator-hub/discoverParser'
+import { readDiscoverPages } from '../src/main/modules/tiktok-creator-hub/discoverRun'
 import { creatorSheetContent, creatorTokensFromFile } from '../src/main/modules/tiktok-creator-hub/creatorSheet'
 import { creatorsFromCaptures } from '../src/main/modules/tiktok-creator-hub/competitor'
 import * as XLSX from 'xlsx'
@@ -20,6 +21,34 @@ import { backendOf, backendUrl, otherBackend, sellerOrigin } from '../src/main/m
 
 const DAY = 86_400_000
 const NOW = Date.UTC(2026, 10, 15)
+
+/** 找达人：读一页存一页；让位后重开失败也不丢前面读到的 */
+async function testDiscoverPages() {
+  const row = (id: string) => ({ id }) as any
+  const pages = [[row('a'), row('b')], [row('b'), row('c')], [row('d')]]
+  const run = async (failAt: number, message = '', count = 3) => {
+    const stored: string[] = []
+    const result = await readDiscoverPages({
+      pages: count,
+      save: (rows) => { stored.push(...rows.map((item) => item.id)); return { added: rows.length, updated: 0 } },
+      read: async (cursor, index) => {
+        assert.equal(cursor.page, index)
+        if (index === failAt) throw new Error(message)
+        return { rows: pages[index], hasMore: index < 2, cursor: index < 2 ? { page: index + 1 } : undefined } as any
+      },
+    })
+    return { stored, result }
+  }
+  const full = await run(-1)
+  assert.deepEqual(full.stored, ['a', 'b', 'c', 'd'])
+  assert.deepEqual(full.result, { fetched: 4, added: 4, updated: 0, pages: 3, hasMore: false, stopped: undefined })
+  for (const message of ['CREATOR_HUB_LOGIN_EXPIRED:redirect x', 'CREATOR_HUB_PAGE_CLOSED', 'PAGE_QUEUE_CANCELLED']) {
+    const part = await run(2, message)
+    assert.deepEqual(part.stored, ['a', 'b', 'c'])
+    assert.deepEqual(part.result, { fetched: 3, added: 3, updated: 0, pages: 2, hasMore: true, stopped: message })
+    await assert.rejects(run(0, message), new RegExp(message.split(':')[0]))
+  }
+}
 
 function testCookies() {
   const future = NOW / 1000 + 30 * 86400
@@ -413,6 +442,7 @@ function testContacts() {
 }
 
 async function run() {
+  await testDiscoverPages()
   testCookies()
   testDiscovery()
   testContacts()

@@ -80,9 +80,9 @@ export function proposalFromSignal(input: { product: { id: string; name: string 
     if (/^\d{8,25}$/.test(creativeId)) return { type: 'plan', source: 'creative' }
     return null
   }
-  const base = { productId: product.id, productName: product.name, ...(creativeId ? { creativeId } : {}) }
+  const base = { productId: product.id, productName: product.name, ...(creativeId ? { creativeId } : {}), ...(signal.needsApproval ? { needsApproval: true as const } : {}) }
   if (signal.key === 'ads_unprofitable') {
-    return { ...base, kind: 'stop_loss', title: `「${product.name}」投放在亏钱`, reason: `近 14 天 ROI ${p.roi}，低于保本 ROI ${p.breakEvenRoi}。建议到 GMV MAX 降预算或停掉不出单的素材（自动驾驶不会替你改投放）。`, action: { type: 'route', route: ADS_ROUTE } }
+    return { ...base, kind: 'stop_loss', title: `「${product.name}」投放在亏钱`, reason: `近 14 天 ROI ${p.roi}，低于保本 ROI ${p.breakEvenRoi}${p.guess ? '（估算，结算单还不够）' : ''}。建议到 GMV MAX 降预算或停掉不出单的素材（自动驾驶不会替你改投放）。`, action: { type: 'route', route: ADS_ROUTE } }
   }
   if (signal.key === 'ads_fatigue') {
     const action = variantAction()
@@ -125,7 +125,11 @@ function topCreative(productIds: string[], now: number): { creativeId: string; n
 }
 
 async function approvedUnpublishedCount() {
-  const records = Object.values((await reviewStore.read()).records)
+  const { autoPublishTakes } = await import('../ai-manager/autoPublish')
+  const { aiManager } = await import('../ai-manager/service')
+  const manager = await aiManager.settings()
+  // 自动发布会接手的不建草稿：草稿没选账号，自动发布看到已经有任务就跳过，片子就卡住了
+  const records = Object.values((await reviewStore.read()).records).filter((record) => !(manager.enabled && manager.areas.publish && autoPublishTakes(manager.autoPublish, record)))
   const approved = new Set(records.filter((record) => record.decision === 'approved' && record.line !== 'livephoto').map((record) => record.ref))
   for (const task of await readPublishTasks()) approved.delete(publishSourceRef(task))
   return approved.size
@@ -162,6 +166,7 @@ export async function generateProposals(now = deps.now(), history: AutopilotDay[
           kind: 'more_content', productId: product.id, productName: product.name, creativeId: top.creativeId,
           title: `给「${product.name}」补几条投放素材`,
           reason: `近 3 天在投素材只有 ${needsMore.params.active} 条，少于 ${needsMore.params.target} 条，素材不够轮换。照花费最高的「${top.name}」做变体。`,
+          ...(needsMore.needsApproval ? { needsApproval: true as const } : {}),
           action: projectId ? { type: 'plan', source: 'project', projectId } : { type: 'plan', source: 'creative' },
         })
       }
@@ -278,7 +283,7 @@ export const autopilot = {
       return next
     })
     if (options.auto && db.settings.mode === 'auto') {
-      for (const proposal of day.proposals.filter((item) => item.status === 'pending' && isPlanProposal(item))) {
+      for (const proposal of day.proposals.filter((item) => item.status === 'pending' && isPlanProposal(item) && !item.needsApproval)) {
         try {
           await this.approve(proposal.id, { auto: true })
         } catch {

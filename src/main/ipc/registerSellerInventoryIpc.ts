@@ -1,5 +1,6 @@
 import type { IpcMain } from 'electron'
 import { sellerInventoryService } from '../modules/seller-inventory/service'
+import { afterSalesView } from '../modules/seller-inventory/afterSales'
 
 export function registerSellerInventoryIpc(ipcMain: IpcMain) {
   // Daily morning report (desktop notification + Feishu), see sellerInventoryService.runScheduledReport.
@@ -8,6 +9,7 @@ export function registerSellerInventoryIpc(ipcMain: IpcMain) {
   ipcMain.handle('plugin:sellerInventory:getDashboard', async (_event, payload) => sellerInventoryService.getDashboard(payload))
   ipcMain.handle('plugin:sellerInventory:getShopsOverview', async () => await sellerInventoryService.loadShopsOverview())
   ipcMain.handle('plugin:sellerInventory:getShopReport', async (_event, payload) => sellerInventoryService.getShopReport(payload))
+  ipcMain.handle('plugin:sellerInventory:getAfterSales', async (_event, payload: { shopKey: string }) => await afterSalesView(String(payload?.shopKey || '')))
   ipcMain.handle('plugin:sellerInventory:getProductCards', async (_event, payload) => sellerInventoryService.getProductCards(payload))
   ipcMain.handle('plugin:sellerInventory:generateReport', async () => await sellerInventoryService.generateReport())
   ipcMain.handle('plugin:sellerInventory:listReports', async () => sellerInventoryService.listReports())

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageQueue from '../../components/PageQueue.vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { AlertTriangle, Check, ChevronDown, FileText, Images, LoaderCircle, RotateCcw, Sparkles, Square, Undo2, X } from 'lucide-vue-next'
@@ -158,7 +159,7 @@ async function go(count: number) {
           </form>
 
           <div class="cd__goods">
-            <h3>{{ !plan ? '' : !ready.length ? k('none') : reading ? k('reading', { done: readCount, total: ready.length }) : t('listing.goods.change.ready', { count: countText(ready.length, locale) }) }}</h3>
+            <h3>{{ !plan ? '' : !ready.length ? k('none') : reading ? '' : t('listing.goods.change.ready', { count: countText(ready.length, locale) }) }}<PageQueue v-if="plan && ready.length && reading" name="store-read" @cancel="emit('close')">{{ k('reading', { done: readCount, total: ready.length }) }}</PageQueue></h3>
             <ul v-if="ready.length" data-testid="detail-list">
               <li v-for="item in rows" :key="item.row.id" class="td__item">
                 <img v-if="item.row.thumb" :src="item.row.thumb" alt="" loading="lazy" @error="hideBroken" />

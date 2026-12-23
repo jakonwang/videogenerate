@@ -2,7 +2,7 @@
 import { ut } from '@/lib/uiText'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import {
-  ArrowDownUp, Check, CheckSquare, Clock3, Copy, ExternalLink, Heart, Keyboard, Library, Link2,
+  ArrowDownUp, Check, CheckSquare, Clock3, Copy, ExternalLink, Flame, Heart, Keyboard, Library, Link2,
   LoaderCircle, Music2, Pause, Play, Repeat, Search, Shuffle, SkipBack, SkipForward, Square,
   Trash2, Volume2, VolumeX, Wand2, X,
 } from "lucide-vue-next";
@@ -155,6 +155,23 @@ async function search(text?: string) {
     searched.value = q;
     history.value = [q, ...history.value.filter((h) => h !== q)].slice(0, 8);
     writeJson(HISTORY_KEY, history.value);
+  } catch (e: any) {
+    error.value = e?.message || String(e);
+  } finally {
+    searching.value = false;
+  }
+}
+/** 所选账号当地正在热门的，按热度排 */
+async function showTrending() {
+  if (!props.connection) { error.value = ut('k_de4dc0dc4a5b'); return; }
+  searching.value = true;
+  error.value = "";
+  tab.value = "search";
+  try {
+    results.value = (await window.api.tiktokPublisher.trendingMusic(props.connection)) || [];
+    searched.value = ut('k_music_trending');
+    sortKey.value = "recent";
+    if (!results.value.length) error.value = ut('k_music_trending_empty');
   } catch (e: any) {
     error.value = e?.message || String(e);
   } finally {
@@ -417,10 +434,11 @@ watch(tab, (t) => { if (t === "search" && sortKey.value === "recent") sortKey.va
           <LoaderCircle v-if="searching" :size="15" class="vg-spin" /><Search v-else :size="15" />{{ ut('k_f04090805c6e') }}
         </button>
       </div>
-      <div v-if="history.length" class="mlib__history">
-        <Clock3 :size="13" />
+      <div class="mlib__history">
+        <button type="button" class="mlib__chip mlib__chip--hot" :disabled="searching" @click="showTrending"><Flame :size="13" />{{ ut('k_music_trending') }}</button>
+        <Clock3 v-if="history.length" :size="13" />
         <button v-for="h in history" :key="h" type="button" class="mlib__chip" @click="search(h)">{{ h }}</button>
-        <button type="button" class="mlib__chip-clear" @click="clearHistory">{{ ut('k_7b15e5e8e7bd') }}</button>
+        <button v-if="history.length" type="button" class="mlib__chip-clear" @click="clearHistory">{{ ut('k_7b15e5e8e7bd') }}</button>
       </div>
 
       <!-- 标签 + 工具 -->
@@ -606,6 +624,7 @@ kbd { display: inline-flex; align-items: center; height: 18px; padding: 0 5px; b
 
 .mlib__history { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 0 20px 8px; color: var(--theme-text-muted); }
 .mlib__chip { height: 24px; max-width: 180px; padding: 0 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: 1px solid var(--theme-border); border-radius: 999px; background: var(--theme-panel-soft); color: var(--theme-text-secondary); font-size: 12px; cursor: pointer; }
+.mlib__chip--hot { display: inline-flex; align-items: center; gap: 4px; color: var(--km-brand-text); }
 .mlib__chip:hover { border-color: var(--vg-accent-line); color: var(--km-brand-text); }
 .mlib__chip-clear { border: 0; background: none; color: var(--theme-text-muted); font-size: 12px; cursor: pointer; }
 .mlib__chip-clear:hover { color: var(--vg-red); }

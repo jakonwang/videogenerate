@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { WifiOff, Bot, AlertCircle, Check, CheckCheck, ChevronRight, Crosshair, LayoutGrid, ListChecks, Loader2, Package, Pause, Play, Settings2, Sparkles, Target, Users, Workflow } from 'lucide-vue-next'
+import { WifiOff, Bot, AlertCircle, Check, CheckCheck, ChevronRight, Crosshair, LayoutGrid, ListChecks, Loader2, Package, Pause, Play, Settings2, Sparkles, Target, Trophy, Users, Wallet, Workflow } from 'lucide-vue-next'
 import { useAiManager } from './ai-manager/useAiManager'
 import './ai-manager/aim.css'
 import ProposalCard from './ai-manager/ProposalCard.vue'
@@ -14,33 +14,50 @@ import ManagerAlerts from './ai-manager/ManagerAlerts.vue'
 import ManagerReview from './ai-manager/ManagerReview.vue'
 import ManagerChat from './ai-manager/ManagerChat.vue'
 import ManagerKpis from './ai-manager/ManagerKpis.vue'
+import ManagerTopFixes from './ai-manager/ManagerTopFixes.vue'
+import ManagerDigest from './ai-manager/ManagerDigest.vue'
+import ManagerProductionToday from './ai-manager/ManagerProductionToday.vue'
+import ApproveAllDialog from './ai-manager/ApproveAllDialog.vue'
 import ManagerBrief from './ai-manager/ManagerBrief.vue'
 import ManagerProducts from './ai-manager/ManagerProducts.vue'
+import ManagerSupply from './ai-manager/ManagerSupply.vue'
 import ManagerCreatives from './ai-manager/ManagerCreatives.vue'
 import ManagerOutcomes from './ai-manager/ManagerOutcomes.vue'
+import ManagerOwnVideos from './ai-manager/ManagerOwnVideos.vue'
 import ManagerCreators from './ai-manager/ManagerCreators.vue'
+import ManagerGrowth from './ai-manager/ManagerGrowth.vue'
+import ManagerSpend from './ai-manager/ManagerSpend.vue'
 
 /** AI 店长页：总览 / 待批准 / 商品 / 素材 / 达人 / 决策效果 / 做过的事 / 目标 / 设置 */
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const manager = useAiManager()
-const { state, busy, error, saved, pendingOnly, run, approveAll, save } = manager
+const { state, busy, error, saved, pendingOnly, approvable, heldNotes, run, approveAll, save } = manager
 
-type Tab = 'overview' | 'approvals' | 'products' | 'creatives' | 'creators' | 'outcomes' | 'log' | 'goals' | 'settings'
+type Tab = 'overview' | 'growth' | 'approvals' | 'products' | 'creatives' | 'creators' | 'outcomes' | 'spend' | 'log' | 'goals' | 'settings'
 const TABS: Array<{ key: Tab; icon: unknown }> = [
   { key: 'overview', icon: LayoutGrid },
+  { key: 'growth', icon: Trophy },
   { key: 'approvals', icon: CheckCheck },
   { key: 'products', icon: Package },
   { key: 'creatives', icon: Workflow },
   { key: 'creators', icon: Users },
   { key: 'outcomes', icon: Crosshair },
+  { key: 'spend', icon: Wallet },
   { key: 'log', icon: ListChecks },
   { key: 'goals', icon: Target },
   { key: 'settings', icon: Settings2 },
 ]
 const tab = computed<Tab>(() => (TABS.some((item) => item.key === route.query.tab) ? (route.query.tab as Tab) : 'overview'))
+// 客户走云端扣点数：没有花费账本，不放这个页签
+const hasSpend = ref(false)
+void window.api.contentHub.aiManagerSpend?.().then((spend) => { hasSpend.value = Boolean(spend) }, () => undefined)
+const tabs = computed(() => TABS.filter((item) => item.key !== 'spend' || hasSpend.value || tab.value === 'spend'))
 const setTab = (key: Tab) => router.replace({ query: { ...route.query, tab: key } })
+/** 商品页里再分三样：投放策略、补货清单、上新清单 */
+const LISTS = ['ads', 'restock', 'fresh'] as const
+const list = computed(() => LISTS.find((item) => item === route.query.list) || 'ads')
 
 const settings = computed(() => state.value?.settings)
 const stats = computed(() => state.value?.stats)
@@ -76,7 +93,7 @@ const dateTime = (at?: number) => (at ? new Date(at).toLocaleString([], { month:
     </header>
 
     <nav class="aim__tabs" role="tablist" :aria-label="t('aiManager.title')">
-      <button v-for="item in TABS" :key="item.key" type="button" role="tab" class="aim__tab" :class="{ 'is-active': tab === item.key }" :aria-selected="tab === item.key" :data-testid="`ai-manager-tab-${item.key}`" @click="setTab(item.key)">
+      <button v-for="item in tabs" :key="item.key" type="button" role="tab" class="aim__tab" :class="{ 'is-active': tab === item.key }" :aria-selected="tab === item.key" :data-testid="`ai-manager-tab-${item.key}`" @click="setTab(item.key)">
         <component :is="item.icon" :size="15" />{{ t(`aiManager.tabs.${item.key}`) }}
         <i v-if="item.key === 'approvals' && pendingOnly.length" class="aim-count">{{ pendingOnly.length }}</i>
       </button>
@@ -91,6 +108,8 @@ const dateTime = (at?: number) => (at ? new Date(at).toLocaleString([], { month:
     <template v-if="state && settings && stats">
       <!-- 总览 -->
       <section v-if="tab === 'overview'" class="aim__overview">
+        <ManagerDigest :manager="manager" />
+        <ManagerProductionToday :manager="manager" />
         <ManagerAlerts :manager="manager" />
         <div v-for="tip in state.delegationTips" :key="tip.tool" class="vg-notice vg-notice--accent aim__tip" :data-testid="`ai-manager-tip-${tip.tool}`">
           <Sparkles :size="15" />
@@ -100,13 +119,15 @@ const dateTime = (at?: number) => (at ? new Date(at).toLocaleString([], { month:
         </div>
 
         <ManagerKpis :manager="manager" />
+        <ManagerTopFixes :manager="manager" />
 
         <div class="aim__row">
           <ManagerBrief :manager="manager" />
           <div class="aim-card aim__waiting">
             <div class="aim-card__hd">
               <h3><CheckCheck :size="18" /> {{ t('aiManager.card.waiting') }} <i v-if="pendingOnly.length" class="aim-count">{{ pendingOnly.length }}</i></h3>
-              <button type="button" class="vg-btn vg-btn--sm vg-btn--primary aim-card__right" :disabled="!pendingOnly.length || Boolean(busy)" @click="approveAll"><CheckCheck :size="14" /> {{ t('aiManager.approveAll') }}</button>
+              <button type="button" class="vg-btn vg-btn--sm vg-btn--primary aim-card__right" :disabled="!approvable.length || Boolean(busy)" data-testid="ai-manager-overview-all" @click="approveAll"><CheckCheck :size="14" /> {{ t('aiManager.approveAllCount', { count: approvable.length }) }}</button>
+              <div v-if="heldNotes.length" class="aim__held" data-testid="ai-manager-held-note"><p v-for="note in heldNotes" :key="note.key">{{ t(`aiManager.bulk.solo.${note.key}`, { count: note.count }) }}</p></div>
             </div>
             <div class="aim-card__bd">
               <div v-if="pendingOnly.length" class="aim__mini">
@@ -133,11 +154,22 @@ const dateTime = (at?: number) => (at ? new Date(at).toLocaleString([], { month:
         <ManagerCreatives :manager="manager" compact />
       </section>
 
+      <ManagerGrowth v-else-if="tab === 'growth'" />
       <ManagerApprovals v-else-if="tab === 'approvals'" :manager="manager" />
-      <ManagerProducts v-else-if="tab === 'products'" :manager="manager" />
+      <section v-else-if="tab === 'products'" class="aim__stack">
+        <div class="vg-seg" role="group" :aria-label="t('aiGrowth.supply.tabs.label')">
+          <button v-for="item in LISTS" :key="item" type="button" class="vg-seg__btn" :class="{ 'is-active': list === item }" :aria-pressed="list === item" :data-testid="`ai-manager-products-${item}`" @click="router.replace({ query: { ...route.query, list: item } })">{{ t(`aiGrowth.supply.tabs.${item}`) }}</button>
+        </div>
+        <ManagerProducts v-if="list === 'ads'" :manager="manager" />
+        <ManagerSupply v-else :key="list" :mode="list" />
+      </section>
       <ManagerCreatives v-else-if="tab === 'creatives'" :manager="manager" />
       <ManagerCreators v-else-if="tab === 'creators'" :manager="manager" @tab="setTab" />
-      <ManagerOutcomes v-else-if="tab === 'outcomes'" :manager="manager" />
+      <section v-else-if="tab === 'outcomes'" class="aim__stack">
+        <ManagerOwnVideos :manager="manager" />
+        <ManagerOutcomes :manager="manager" />
+      </section>
+      <ManagerSpend v-else-if="tab === 'spend'" />
       <ManagerLog v-else-if="tab === 'log'" :manager="manager" />
       <ManagerGoals v-else-if="tab === 'goals'" :manager="manager" />
       <ManagerSettings v-else :manager="manager" />
@@ -148,6 +180,7 @@ const dateTime = (at?: number) => (at ? new Date(at).toLocaleString([], { month:
         <div v-if="saved" class="vg-scope vg-toast" :class="saved.ok ? 'vg-toast--success' : 'vg-toast--error'" role="status" data-testid="ai-manager-saved"><component :is="saved.ok ? Check : AlertCircle" :size="15" /> {{ saved.ok ? t('aiManager.settings.saved') : t('aiManager.settings.saveFailed', { reason: saved.text }) }}</div>
       </Transition>
     </Teleport>
+    <ApproveAllDialog :manager="manager" />
   </main>
 </template>
 
@@ -159,14 +192,20 @@ const dateTime = (at?: number) => (at ? new Date(at).toLocaleString([], { month:
 .aim__offline { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 .aim__tabs { display: flex; gap: 26px; border-bottom: 1px solid var(--theme-divider); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
 .aim__tabs::-webkit-scrollbar { display: none; }
+@media (max-width: 1360px) { .aim__tabs { gap: 18px; } }
+@media (max-width: 1100px) { .aim__tabs { gap: 13px; } }
 .aim__tab { position: relative; display: inline-flex; align-items: center; gap: 7px; height: 42px; padding: 0; border: 0; background: none; color: var(--theme-text-muted); font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; }
 .aim__tab:hover { color: var(--theme-text); }
 .aim__tab.is-active { color: var(--theme-text); font-weight: 700; }
 .aim__tab.is-active::after { content: ''; position: absolute; inset: auto 0 -1px; height: 2px; border-radius: 2px; background: var(--vg-accent); box-shadow: none; }
 .aim__overview { display: flex; flex-direction: column; gap: 16px; }
 .aim__row { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 16px; align-items: stretch; }
+.aim__stack { display: grid; gap: 16px; }
+.aim__stack > .vg-seg { justify-self: start; }
 .aim__mini { display: flex; flex-direction: column; gap: 10px; }
 .aim__more { display: inline-flex; align-self: flex-start; align-items: center; gap: 2px; font-size: 13px; }
+.aim__held p { margin: 0; }
+.aim__held { flex-basis: 100%; margin: 0; text-align: right; font-size: var(--km-size-caption); line-height: 1.5; color: var(--km-muted); }
 .aim__note { margin: 0; font-size: 13px; }
 .aim__wait { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; }
 @media (max-width: 1180px) { .aim__row { grid-template-columns: minmax(0, 1fr); } }

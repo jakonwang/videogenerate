@@ -1,6 +1,6 @@
 import { mkdir } from 'node:fs/promises'
 import { dirname } from 'node:path'
-import { spawn } from 'node:child_process'
+import { spawnMedia } from '../ffmpeg/pool'
 import { getFfmpegExecutable } from '../../lib/binariesPath'
 import { existsSync } from 'node:fs'
 
@@ -37,7 +37,7 @@ export async function generateImageFromPrompt(input: {
           '1',
           input.outPath,
         ]
-    const c = spawn(ffmpeg, args, { windowsHide: true })
+    const c = spawnMedia(ffmpeg, args, { windowsHide: true })
     c.on('error', reject)
     c.on('close', (code) => (code === 0 ? resolve() : reject(new Error(`generate image failed: ${code}`))))
   })
@@ -67,7 +67,7 @@ export async function generateVideoFromFrames(input: {
       '-map', '[v]', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-movflags', '+faststart',
       input.outPath,
     ]
-    const c = spawn(ffmpeg, args, { windowsHide: true })
+    const c = spawnMedia(ffmpeg, args, { windowsHide: true })
     c.on('error', reject)
     c.on('close', (code) => (code === 0 ? resolve() : reject(new Error(`generate video failed: ${code}`))))
   })
@@ -92,7 +92,7 @@ export async function generateVideoFromImage(input: {
       '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-movflags', '+faststart',
       input.outPath,
     ]
-    const c = spawn(ffmpeg, args, { windowsHide: true })
+    const c = spawnMedia(ffmpeg, args, { windowsHide: true })
     c.on('error', reject)
     c.on('close', (code) => (code === 0 ? resolve() : reject(new Error(`image2video failed: ${code}`))))
   })

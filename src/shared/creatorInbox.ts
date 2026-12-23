@@ -83,7 +83,19 @@ export type InboxThread = {
   fresh: boolean
 }
 
-export type InboxSuggestion = { category: InboxCategory; zh: string; text: string; lang: string }
+export type InboxSuggestion = {
+  category: InboxCategory
+  zh: string
+  text: string
+  lang: string
+  /** 他真正问什么、在回我们哪句话（中文） */
+  asking?: string
+  about?: string
+  /** 资料里有答案，也核对过答到点子上；false = 要你看 */
+  sure: boolean
+  /** 写的时候看到的最后一条达人消息的时间 */
+  seenAt?: number
+}
 
 export type InboxAutoRule = { on: boolean; text: string }
 export type InboxAutoSettings = {
@@ -229,4 +241,31 @@ export function inboxView(rows: InboxConversation[], query: InboxQuery): InboxPa
   }
   out.sort((a, b) => b.lastAt - a.lastAt)
   return { rows: out.slice(0, Math.max(1, Math.min(1000, query.limit || 300))), counts, categories }
+}
+
+/** 砍价、投诉、退款退货、要更高佣金、要付费合作这类话（越南语先去掉声调再比） */
+const OWNER_WORDS = [
+  /\b(mac ca|giam gia|giam them|re hon|bot (cho|gia|di|them|chut)|discount|cheaper|(lower|best|better) price)\b|便宜|砍价|降价|打折|折扣|优惠/,
+  /\b(khieu nai|that vong|buc minh|lua dao|to cao|scam|fraud|complain|disappoint|terrible)|投诉|举报|骗|失望|差评/,
+  /\b(hoan (tien|hang|lai)|tra (hang|lai)|doi (tra|hang)|den bu|boi thuong|bi (hong|vo|loi|gay|thieu)|hang loi|chua nhan duoc)\b|\b(refund|return|compensat|broken|damaged|defective|not received)|退款|退货|换货|赔|坏了|没收到/,
+  /\d\s*%|\b(tang|cao|nang|them|thap)\b.{0,20}\b(hoa hong|hh|commission)\b|\b(hoa hong|hh|commission|rate)\b.{0,30}\b(tang|cao|nang|them|thap|it qua|high|more|increase|raise|low|better)|\b(higher|more|increase|raise|better|low)\b.{0,20}\b(commission|rate)\b|(高|加|涨|提|低|多).{0,6}佣金|佣金.{0,8}(高|加|涨|提|低|多)/,
+  /\b(booking|bao gia|(?<!mien )phi|cat ?xe|thanh toan|tra (tien|cong)|fees?|paid|payment|salary|doc quyen|exclusive|hop dong|contract)\b|付费|报价|费用|付款|合同|独家|坑位/,
+]
+const foldWords = (text: string) => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').normalize('NFC')
+
+/**
+ * 这条要不要留给你回。只有分类清楚（要样品、问佣金多少、说好的）、话里又没有上面那些内容的才算常见问题；
+ * 拒绝、拉去站外、分不清的，一律留给你。
+ */
+export function replyNeedsOwner(row: Pick<InboxConversation, 'category' | 'categoryBy' | 'classifiedAt' | 'creatorAt' | 'lastText' | 'lastZh'>, unanswered: string[] = []): boolean {
+  if (!row.category || !(INBOX_AUTO_CATEGORIES as readonly string[]).includes(row.category)) return true
+  // 只按关键词分的可能不准；分完又来了新消息的要重新看
+  if ((row.categoryBy !== 'ai' && row.categoryBy !== 'user') || row.classifiedAt !== row.creatorAt) return true
+  const text = foldWords([row.lastText, row.lastZh || '', ...unanswered].join('\n'))
+  return OWNER_WORDS.some((test) => test.test(text))
+}
+
+/** 上次回他之后，他说的每一句（带翻译） */
+export function unansweredTexts(history: Array<{ fromMe: boolean; text: string; zh?: string }>) {
+  return history.slice(history.map((item) => item.fromMe).lastIndexOf(true) + 1).flatMap((item) => [item.text, item.zh || ''])
 }

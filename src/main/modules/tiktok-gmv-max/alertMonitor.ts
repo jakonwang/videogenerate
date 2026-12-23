@@ -6,7 +6,7 @@ import { gmvMaxWorkerClient } from './workerClient'
  * alerts not announced yet (ROI under break-even, budget burning too fast, tired creatives) and shows them as
  * system notifications. Turning alerts off in GMV MAX settings stops new ones.
  */
-type Alert = { key: string; kind: 'roi_below_floor' | 'budget_overspend' | 'creative_fatigue'; campaignName: string; value: string; threshold?: string }
+type Alert = { key: string; kind: 'roi_below_floor' | 'budget_overspend' | 'creative_fatigue'; campaignName: string; value: string; threshold?: string; thresholdGuess?: boolean }
 
 const FIRST_CHECK_MS = 60_000
 const INTERVAL_MS = 15 * 60_000
@@ -62,7 +62,7 @@ async function check() {
     if (!alerts.length) return
     const text = copy()
     for (const alert of alerts.slice(0, MAX_SINGLE)) {
-      const [title, body] = text[alert.kind](alert)
+      const [title, body] = text[alert.kind](alert.thresholdGuess ? { ...alert, threshold: `≈${alert.threshold}` } : alert)
       show(title, body)
     }
     if (alerts.length > MAX_SINGLE) show(...(text.summary(alerts.length - MAX_SINGLE) as [string, string]))

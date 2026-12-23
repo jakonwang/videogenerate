@@ -1,4 +1,5 @@
 import { BrowserWindow, type WebContents } from 'electron'
+import { MEDIA_ONLY, openHiddenPage, pageFlow, pageTurn, type HiddenSlot } from '../../lib/hiddenPages'
 import { evaluate, load, sleep, USER_AGENT } from './pageWindow'
 import type { PageLoginStatus } from '../../../shared/sourcingPick'
 import type { PageResult, PlatformRow } from './platforms'
@@ -24,8 +25,8 @@ const MIRROR = (process.env.KLIPMILL_FEIGUA_MIRROR || 'http://sdy.73le.com').rep
 const CHANNELS = (process.env.KLIPMILL_FEIGUA_CHANNELS || '179,198,175').split(',').map((id) => id.trim()).filter(Boolean)
 export const FEIGUA_PAGE_SIZE = 50
 const SORT_BY_SALES = '100'
-/** 读完一段时间没再用就关掉隐藏窗口 */
-const IDLE_CLOSE_MS = 90_000
+/** 读完一页先留这么久再让位：重开要重新搜一次，会多用账号的次数 */
+const KEEP_MS = 20_000
 
 export class FeiguaLoginError extends Error {}
 
@@ -121,21 +122,19 @@ let lastStatus: PageLoginStatus = { loggedIn: false, checkedAt: 0 }
 export const feiguaStatus = () => lastStatus
 
 /** 一个关键词一个隐藏窗口，读完一段时间没用就关 */
-type Session = { window: BrowserWindow; keyword: string; ready: boolean; idle?: ReturnType<typeof setTimeout> }
+type Session = { window: BrowserWindow; slot: HiddenSlot; keyword: string; ready: boolean }
 let session: Session | null = null
-/** 同一时间只让一个读取在页面上操作 */
-let queue: Promise<unknown> = Promise.resolve()
 
 function closeSession() {
   if (!session) return
-  if (session.idle) clearTimeout(session.idle)
   if (!session.window.isDestroyed()) session.window.destroy()
+  session.slot.release()
   session = null
 }
 
-function touch(current: Session) {
-  if (current.idle) clearTimeout(current.idle)
-  current.idle = setTimeout(() => { if (session === current) closeSession() }, IDLE_CLOSE_MS)
+/** 这一页读完了：没人用就关 */
+function rest(current: Session) {
+  current.slot.idle(() => { if (session === current) closeSession() }, KEEP_MS)
 }
 
 async function waitState(contents: WebContents, check: (state: PageState) => boolean, timeoutMs: number, stop?: () => boolean): Promise<PageState | undefined> {
@@ -197,12 +196,12 @@ async function readPage(keyword: string, page: number, stop?: () => boolean): Pr
   if (!process.versions.electron) throw new Error('飞瓜搜索要用你电脑上登录的飞瓜，请在电脑端读取')
   if (session && session.keyword !== keyword) closeSession()
   if (!session || session.window.isDestroyed()) {
-    const window = createWindow(false)
+    const { window, slot } = await openHiddenPage('feigua', () => createWindow(false), { block: MEDIA_ONLY })
     await window.loadURL('about:blank').catch(() => undefined)
-    session = { window, keyword, ready: false }
+    session = { window, slot, keyword, ready: false }
   }
   const current = session
-  touch(current)
+  current.slot.busy()
   const contents = current.window.webContents
   try {
     let state = await pageState(contents)
@@ -233,15 +232,14 @@ async function readPage(keyword: string, page: number, stop?: () => boolean): Pr
     current.ready = false
     throw error
   } finally {
-    touch(current)
+    rest(current)
   }
 }
 
 /** 读一页飞瓜搜索结果（第 page 页，每页 FEIGUA_PAGE_SIZE 款，按 30 天销量从高到低） */
 export function fetchFeiguaPage(keyword: string, page: number, stop?: () => boolean): Promise<PageResult> {
-  const task = queue.then(() => readPage(keyword.trim(), page, stop))
-  queue = task.catch(() => undefined)
-  return task
+  // 排队时点了停下马上返回（见 pageAsk 的 stop）
+  return pageTurn('feigua', () => pageFlow(() => readPage(keyword.trim(), page, stop)))
 }
 
 /** 抖音原图：飞瓜图片地址里 $$dyurl= 后面就是 */
@@ -276,7 +274,7 @@ let visible: BrowserWindow | null = null
 /** 隐藏打开入口站首页看有没有登录（不搜索，不占次数） */
 export async function checkFeiguaLogin(): Promise<PageLoginStatus> {
   if (!process.versions.electron) return { loggedIn: false, checkedAt: Date.now(), error: '飞瓜搜索要在电脑端用' }
-  const window = createWindow(false)
+  const { window, slot } = await openHiddenPage('feigua-login', () => createWindow(false), { block: MEDIA_ONLY })
   try {
     await window.loadURL('about:blank').catch(() => undefined)
     await load(window, `${FEIGUA_PORTAL}/web/index`)
@@ -302,6 +300,7 @@ export async function checkFeiguaLogin(): Promise<PageLoginStatus> {
     lastStatus = { loggedIn: false, checkedAt: Date.now(), error: error instanceof Error ? error.message : String(error) }
   } finally {
     if (!window.isDestroyed()) window.destroy()
+    slot.release()
   }
   return lastStatus
 }

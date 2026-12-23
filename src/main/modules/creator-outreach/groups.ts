@@ -107,10 +107,15 @@ export async function changeProducts(page: OutreachPage, groupId: string, option
 
 /** 续期：直接把这个组的到期时间往后推（从原到期时间和现在里晚的那个算起）。
  * 不另建新组：同一商品已经邀约过的人，平台不让再进新组（12-18 真试 create 回 conflict_list）。 */
-export async function renewGroup(page: OutreachPage, groupId: string, options: OutreachGroupOpOptions, now: number): Promise<OutreachGroupResult> {
+export async function renewGroup(page: OutreachPage, groupId: string, options: OutreachGroupOpOptions, now: number, target?: { at?: number; save: (endAt: number) => void }): Promise<OutreachGroupResult> {
   const invitation = await groupDetail(page, groupId)
   const days = Math.min(90, Math.max(7, Number(options.days) || 30))
-  const endAt = Math.max(Number(invitation.end_time) || 0, now) + days * 86_400_000
+  const current = Number(invitation.end_time) || 0
+  // 上次续到一半断了：平台上已经到目标日就不再续；没到就还续到那一天
+  const before = target?.at && target.at > now ? target.at : 0
+  if (before && current >= before - 86_400_000) return { endAt: current }
+  const endAt = before || Math.max(current, now) + days * 86_400_000
+  target?.save(endAt)
   await saveGroup(page, groupUpdateBody(invitation, { endAt }))
   // 再读一遍：平台没报错但到期时间没变的，算失败
   const after = Number((await groupDetail(page, groupId)).end_time) || 0

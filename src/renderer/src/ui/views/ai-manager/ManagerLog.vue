@@ -2,10 +2,12 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { ArrowRight, CheckCircle2, ChevronRight, Film, Hourglass, ListChecks, Loader2, Send, ShoppingBag, TrendingDown, TrendingUp, Undo2, Upload, XCircle } from 'lucide-vue-next'
+import { ArrowRight, CheckCircle2, ChevronRight, Hourglass, ListChecks, Loader2, Undo2, XCircle } from 'lucide-vue-next'
 import { aiManagerDayKey, type AiManagerAction } from '../../../../../shared/aiManager'
 import { useAiProducerStore } from '@/stores/aiProducer'
-import { readableIds, type useAiManager } from './useAiManager'
+import { AI_MANAGER_TOOL_ICONS } from './toolIcons'
+import ManagerClaudeWork from './ManagerClaudeWork.vue'
+import { problemText, readableIds, type useAiManager } from './useAiManager'
 
 /** 做过的事：左边按天分组、一行一件；右边这段时间的汇总（谁定的、结果、7 天核对、还能撤销的） */
 const props = defineProps<{ manager: ReturnType<typeof useAiManager> }>()
@@ -28,11 +30,11 @@ const actions = computed(() => state.value?.actions || [])
 const list = computed(() => actions.value.filter((item) => match(item, filter.value)))
 const count = (key: Filter) => actions.value.filter((item) => match(item, key)).length
 
-const ICON = { variants: Film, clone_video: Film, publish_drafts: Send, publish_submit: Upload, ads_stop_loss: TrendingDown, ads_scale_up: TrendingUp, launch_product: ShoppingBag }
 const canUndo = (item: AiManagerAction) => Boolean(item.undo && !item.undoneAt && item.status === 'done' && item.undo.until > Date.now())
 const watching = (item: AiManagerAction) => !item.outcome && Boolean(item.target) && item.status === 'done' && item.by !== 'blocked'
 const time = (at: number) => new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 /** 标题里「照「某条视频」」和原因重复，行里只留要做的事 */
+const resultOf = (item: AiManagerAction) => (item.status === 'failed' ? problemText(item.result, t) : readableIds(item.result, t))
 const shortTitle = (item: AiManagerAction) => {
   const full = readableIds(item.title, t)
   return full.replace(/^照\s*「[^」]*」\s*/, '') || full
@@ -87,7 +89,7 @@ function openRun(item: AiManagerAction) {
           <div class="aim-log__band"><i></i>{{ day.label }} · {{ t('aiManager.log.count', { count: day.items.length }) }}</div>
           <div v-for="item in day.items" :key="item.id" class="aim-log__row" :class="[`is-${item.by}`, `is-${item.status}`]">
             <time class="vg-num">{{ time(item.at) }}</time>
-            <span class="aim-log__icon"><component :is="ICON[item.tool] || ListChecks" :size="17" /></span>
+            <span class="aim-log__icon"><component :is="AI_MANAGER_TOOL_ICONS[item.tool] || ListChecks" :size="17" /></span>
             <div class="aim-log__what">
               <b :title="readableIds(item.title, t)">{{ shortTitle(item) }}</b>
               <p :title="readableIds(item.reason, t)">
@@ -103,7 +105,7 @@ function openRun(item: AiManagerAction) {
               <small v-if="item.outcome" class="vg-num" :class="item.outcome.verdict === 'hit' ? 'is-up' : 'is-down'">
                 <CheckCircle2 v-if="item.outcome.verdict === 'hit'" :size="12" /><XCircle v-else :size="12" />{{ t('aiManager.log.checked', { text: item.outcome.text }) }}
               </small>
-              <small v-else-if="item.result && item.by !== 'blocked'" :title="readableIds(item.result, t)">{{ readableIds(item.result, t) }}</small>
+              <small v-else-if="item.result && item.by !== 'blocked'" :title="resultOf(item)">{{ resultOf(item) }}</small>
               <small v-else-if="watching(item)"><Hourglass :size="12" />{{ t('aiManager.log.watching') }}</small>
             </div>
             <div class="aim-log__ops">
@@ -135,6 +137,8 @@ function openRun(item: AiManagerAction) {
           </template>
         </dl>
       </div>
+
+      <ManagerClaudeWork :manager="manager" />
 
       <div class="aim-card">
         <div class="aim-log__side-hd">{{ t('aiManager.log.result') }}</div>

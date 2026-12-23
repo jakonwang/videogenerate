@@ -420,7 +420,7 @@ const reviewSubmitBinding: AgentCapabilityBinding = {
       if (scope.size) {
         for (const item of await reviewInbox.list({ decision: 'pending' })) {
           if (!scope.has(item.ref) && !scope.has(item.projectRef)) continue
-          await reviewInbox.decide({ ref: item.ref, decision: 'approved', note: '全自动流水线自动通过', learn: false })
+          await reviewInbox.decide({ ref: item.ref, decision: 'approved', note: '全自动流水线自动通过', learn: false, by: 'auto' })
           approvedRefs.push(item.ref)
         }
       }
@@ -624,8 +624,13 @@ const publishDraftBinding: AgentCapabilityBinding = {
     } else if (productId || input.useApproved !== false) {
       const approved = await reviewInbox.list({ decision: 'approved', productId: productId || undefined })
       const published = new Set((await contentIndex.list({ line: 'publish' })).map((item) => item.sourceRef).filter(Boolean))
+      // 自动发布会接手的留给它排，这里再建草稿它就跳过了
+      const { autoPublishTakes } = await import('../ai-manager/autoPublish')
+      const { aiManager } = await import('../ai-manager/service')
+      const manager = await aiManager.settings()
+      const taken = (item: (typeof approved)[number]) => manager.enabled && manager.areas.publish && autoPublishTakes(manager.autoPublish, item)
       sources = approved
-        .filter((item) => item.mediaPath && VIDEO_EXT.test(item.mediaPath) && item.line !== 'livephoto' && !published.has(item.ref))
+        .filter((item) => !taken(item) && item.mediaPath && VIDEO_EXT.test(item.mediaPath) && item.line !== 'livephoto' && !published.has(item.ref))
         .slice(0, Math.max(1, Math.min(50, Number(input.quantity || 20) || 20)))
         .map((item) => ({ path: item.mediaPath!, ref: item.ref, productId: item.productId, title: item.productName || item.title, posterPath: item.previewPath }))
     }

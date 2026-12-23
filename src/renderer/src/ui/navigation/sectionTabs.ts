@@ -1,5 +1,5 @@
 import type { Component } from 'vue'
-import { BarChart3, Boxes, Building2, Clapperboard, Film, FolderOpen, Layers, LayoutDashboard, CopyPlus, Images, LayoutTemplate, ListVideo, PlaySquare, Scissors, Sparkles, UserRound, Users, Wand2 } from 'lucide-vue-next'
+import { BarChart3, Boxes, Building2, Clapperboard, Film, FolderOpen, History, Layers, LayoutDashboard, CopyPlus, Images, LayoutTemplate, ListVideo, PlaySquare, Radio, Scissors, Sparkles, UserRound, Users, Wand2 } from 'lucide-vue-next'
 
 /**
  * 侧边栏的合并入口：一个入口下的几个页面在页面上方用标签切换（菜单更短，功能都还在、地址不变）。
@@ -34,7 +34,7 @@ const under = (...prefixes: string[]) => (path: string) => prefixes.some((p) => 
 
 export const SECTION_GROUPS: SectionGroup[] = [
   {
-    // AI 出片：复刻 / tk创意室 / 图生视频（复刻项目里面有自己的步骤条，不显示这些标签）
+    // AI 出片：复刻 / tk创意室 / 图生视频 / 旧版复刻（复刻项目里面有自己的步骤条，不显示这些标签）
     key: 'aiVideo',
     labelKey: 'ai.nav.aiVideo',
     zh: '智能出片',
@@ -44,6 +44,7 @@ export const SECTION_GROUPS: SectionGroup[] = [
       { key: 'creative', to: '/plugins/tiktok-creative-studio', labelKey: 'ai.nav.tabs.creative', zh: 'tk创意室', icon: Wand2, match: under('/plugins/tiktok-creative-studio', '/creative') },
       { key: 'muse', to: '/plugins/muse-creative-studio', labelKey: 'ai.nav.tabs.muse', zh: 'Muse创意室', icon: Sparkles, match: under('/plugins/muse-creative-studio'), desktopOnly: true },
       { key: 'livePhoto', to: '/plugins/live-photo-generator', labelKey: 'ai.nav.tabs.livePhoto', zh: '图生视频', icon: PlaySquare, match: under('/plugins/live-photo-generator', '/image-to-video') },
+      { key: 'cloneOld', to: '/clone-old', labelKey: 'ai.nav.tabs.cloneOld', zh: '旧版复刻', icon: History, match: exact('/clone-old'), desktopOnly: true },
     ],
   },
   {
@@ -97,7 +98,7 @@ export const SECTION_GROUPS: SectionGroup[] = [
     ],
   },
   {
-    // 经营数据：总览 / GMV MAX
+    // 经营数据：总览 / GMV MAX / 直播
     key: 'insights',
     labelKey: 'ai.nav.insights',
     zh: '经营数据',
@@ -105,9 +106,13 @@ export const SECTION_GROUPS: SectionGroup[] = [
     tabs: [
       { key: 'insights', to: '/insights', labelKey: 'ai.nav.tabs.overview', zh: '总览', icon: LayoutDashboard, match: under('/insights') },
       { key: 'gmv', to: '/plugins/tiktok-gmv-max-optimizer', labelKey: 'ai.nav.tabs.gmv', zh: 'GMV MAX', icon: BarChart3, match: under('/plugins/tiktok-gmv-max-optimizer', '/gmv') },
+      { key: 'live', to: '/insights-live', labelKey: 'liveBoard.tab', zh: '直播', icon: Radio, match: exact('/insights-live'), desktopOnly: true },
     ],
   },
 ]
+
+/** 旧版复刻的任务列表：电脑端单独一页；网页没有新拍法，/clone 就是它 */
+export const oldClonePath = () => (window.api.viralShoot ? '/clone-old' : '/clone')
 
 export function sectionForPath(path: string): { group: SectionGroup; tab: SectionTab } | null {
   for (const group of SECTION_GROUPS) {

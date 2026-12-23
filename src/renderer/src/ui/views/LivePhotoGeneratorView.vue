@@ -266,19 +266,20 @@ const libraryPageBase = ref(LIBRARY_PAGE_SIZES[0]!)
 const libraryGrid = ref<HTMLElement | null>(null)
 const libraryTotal = ref(0)
 const libraryTotalPages = ref(1)
-const libraryStats = ref({ total: 0, running: 0, failed: 0, paused: 0, held: 0 })
+const libraryStats = ref({ total: 0, running: 0, failed: 0, paused: 0, held: 0, needsYou: 0 })
 const libraryViewMode = ref<'grid' | 'list'>('grid')
 const { pageSize: libraryPageSize, sizes: libraryPageSizes } = useFullRowPaging({ grid: libraryGrid, page: libraryPage, base: libraryPageBase, choices: LIBRARY_PAGE_SIZES, active: () => libraryViewMode.value === 'grid' })
 const products = ref<Product[]>([])
 const productImageMaterials = ref<ProductImageMaterialOption[]>([])
-const libraryFilter = ref<'all' | 'failed' | 'running' | 'paused' | 'success_not_exported' | 'success_exported' | 'success_not_subtitled'>('all')
-function setLibraryFilter(value: string) { if (['all', 'failed', 'running', 'paused', 'success_not_exported', 'success_exported', 'success_not_subtitled'].includes(value)) libraryFilter.value = value as typeof libraryFilter.value }
-/** 只有总数和三种进行状态有统计，其余筛选不显示数字 */
+const libraryFilter = ref<'all' | 'needs_you' | 'failed' | 'running' | 'paused' | 'success_not_exported' | 'success_exported' | 'success_not_subtitled'>('all')
+function setLibraryFilter(value: string) { if (['all', 'needs_you', 'failed', 'running', 'paused', 'success_not_exported', 'success_exported', 'success_not_subtitled'].includes(value)) libraryFilter.value = value as typeof libraryFilter.value }
+/** 只有总数、需要你处理和三种进行状态有统计，其余筛选不显示数字 */
 function libraryFilterCount(key: string): number | null {
-  return key === 'all' ? libraryStats.value.total : key === 'running' ? libraryStats.value.running : key === 'failed' ? libraryStats.value.failed : key === 'paused' ? libraryStats.value.paused : null
+  return key === 'all' ? libraryStats.value.total : key === 'needs_you' ? libraryStats.value.needsYou : key === 'running' ? libraryStats.value.running : key === 'failed' ? libraryStats.value.failed : key === 'paused' ? libraryStats.value.paused : null
 }
 const libraryStatusFilters = computed(() => [
   { key: 'all', label: t('common.all') },
+  ...(libraryStats.value.needsYou ? [{ key: 'needs_you', label: ut('k_needs_you') }] : []),
   { key: 'running', label: t('livePhoto.workspace.running') },
   { key: 'failed', label: t('livePhoto.status.failed') },
   { key: 'paused', label: t('livePhoto.workspace.paused') },
@@ -825,6 +826,7 @@ const subtitlePresets = computed<Array<{
 function cardCaps(item: LivePhotoItem): LivePhotoCardCaps {
   return {
     thumb: previewSrc(livePhotoThumbnailPath(item)),
+    productThumb: previewSrc(item.productSnapshot?.coverImagePath),
     hasVideo: Boolean(livePhotoDisplayVideoPath(item)),
     hasSubtitle: itemHasSubtitle(item),
     hasAppliedSubtitle: itemHasAppliedSubtitle(item),
@@ -1164,7 +1166,7 @@ async function refreshLibraryItems(force = false) {
         pageSize: number
         total: number
         totalPages: number
-        stats?: { total?: number; running?: number; failed?: number; paused?: number; held?: number }
+        stats?: { total?: number; running?: number; failed?: number; paused?: number; held?: number; needsYou?: number }
       }>,
       4000,
     )
@@ -1181,6 +1183,12 @@ async function refreshLibraryItems(force = false) {
       failed: Math.max(0, Number(nextPage?.stats?.failed || 0) || 0),
       paused: Math.max(0, Number(nextPage?.stats?.paused || 0) || 0),
       held: Math.max(0, Number(nextPage?.stats?.held || 0) || 0),
+      needsYou: Math.max(0, Number(nextPage?.stats?.needsYou || 0) || 0),
+    }
+    // 都处理完了：这个筛选会收起，回到「全部」
+    if (libraryFilter.value === 'needs_you' && !libraryStats.value.needsYou) {
+      lastLibraryRefreshAt = 0
+      libraryFilter.value = 'all'
     }
   } catch (error: any) {
     errorText.value = error?.message ?? String(error)

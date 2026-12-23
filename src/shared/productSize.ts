@@ -2,37 +2,65 @@
  * 首饰真实大小。只写“合理大小”没用，模型会照着微距参考图把商品画得很大；
  * 写明毫米数和占耳朵、手指的比例才管用（实测小耳圈从占耳高 26% 降到 19%）。
  */
-export type SizeKind = 'earring' | 'necklace' | 'bracelet' | 'ring' | 'other'
+export type SizeKind = 'earring' | 'necklace' | 'bracelet' | 'anklet' | 'ring' | 'other'
+/** 能量大小的：手机挂绳只有爆款拍法用 */
+export type MeasuredKind = SizeKind | 'phone_strap'
 export type SizePlace = 'worn' | 'hand' | 'alone' | 'any'
 
-/** 耳环=单只从上到下；项链=吊坠；手链=装饰部分的宽；戒指=戒面（没有毫米数就按它和戒圈的比例） */
-const TYPICAL: Record<'earring' | 'necklace' | 'bracelet', number> = { earring: 12, necklace: 16, bracelet: 14 }
-const MAX: Record<SizeKind, number> = { earring: 110, necklace: 80, bracelet: 45, ring: 35, other: 2000 }
+/** 耳环=单只从上到下；项链=吊坠；手链、脚链=装饰部分的宽；戒指=戒面（没有毫米数就按它和戒圈的比例） */
+const TYPICAL: Record<'earring' | 'necklace' | 'bracelet' | 'anklet', number> = { earring: 12, necklace: 16, bracelet: 14, anklet: 10 }
+const MAX: Record<MeasuredKind, number> = { earring: 110, necklace: 80, bracelet: 45, anklet: 45, ring: 35, phone_strap: 80, other: 2000 }
 const PART: Record<SizeKind, string> = {
   earring: 'one earring, top to bottom as worn,',
   necklace: 'the pendant (not the chain)',
   bracelet: 'the largest decorative motif',
+  anklet: 'the largest decorative motif',
   ring: 'the ornament on top of the ring',
   other: 'the product at its longest side',
 }
 
+/** 前面写着常用分类的（「分类 名称」）先听分类的 */
+const LEADING: Array<[RegExp, SizeKind]> = [
+  [/^earrings?(?![a-z_])/, 'earring'], [/^necklaces?(?![a-z_])/, 'necklace'], [/^bracelets?(?![a-z_])/, 'bracelet'], [/^anklets?(?![a-z_])/, 'anklet'],
+  [/^rings?(?![a-z_])(?! light)/, 'ring'], [/^(phone_case|clothes|bag|shoes|toy)(?![a-z_])/, 'other'],
+]
+/** 名字里写明是哪种首饰的，按先后认；脚链要排在手链前面 */
+const NAMED: Array<[RegExp, SizeKind]> = [
+  [/(^|[^a-z])ear(ring|cuff|stud|drop|clip)|(bông|khuyên|hoa|khoen|kẹp) tai|耳(?!机)/, 'earring'],
+  [/anklet|lắc chân|vòng (cổ |đeo )?chân|脚链|脚镯|足链/, 'anklet'],
+  [/necklace|dây chuyền|vòng cổ(?! tay)|项链|吊坠/, 'necklace'],
+  [/bracelet|bangle|vòng (cổ |đeo )?tay|lắc tay|手链|手镯/, 'bracelet'],
+  [/锁骨链|颈链/, 'necklace'],
+  [/nhẫn|戒指/, 'ring'],
+]
+/** 发饰、钥匙扣、手机支架、补光灯、宠物项圈：名字里顺带提到首饰也不算 */
+const ACCESSORY = /hair[\s_-]*(ring|clip|pin|tie|band|claw|bow|accessor)|hairband|key[\s_-]*(ring|chain|holder|fob)|发[夹圈饰箍绳]|钥匙[扣圈链]|móc khóa|kẹp tóc|cài tóc|buộc tóc|băng đô|ring[\s_-]*(light|lamp|holder|stand|box)|phone[\s_-]*ring|pendant[\s_-]*(light|lamp)|首饰盒|支架|vòng cổ (cho )?chó|vòng cổ cho mèo/
+/** 名字开头就是盒子、包、手机壳的（去掉括号里的赠品和编号再看）：「Hộp đựng vòng cổ」不是项链 */
+const CONTAINER = /^[^\p{L}]*(general\s+)?[^\p{L}]*(hộp|túi|ốp)(?!\p{L})/u
+export const notJewelryTitle = (text: string) => ACCESSORY.test(text) || CONTAINER.test(text.replace(/\([^)]*\)|\[[^\]]*\]|【[^】]*】/g, ' '))
+
 export function sizeKindOf(value: unknown): SizeKind {
-  const text = String(value || '').toLowerCase()
-  if (/hair|key|发夹|发圈|钥匙/.test(text)) return 'other'
-  if (/(^|[^a-z])ear(?!bud|phone|plug)|耳(?!机)/.test(text)) return 'earring'
-  if (/necklace|pendant|项链/.test(text)) return 'necklace'
-  if (/bracelet|bangle|手链|手镯/.test(text)) return 'bracelet'
+  const text = String(value || '').normalize('NFC').toLowerCase().trim()
+  const leading = LEADING.find(([test]) => test.test(text))
+  if (leading) return leading[1]
+  if (notJewelryTitle(text)) return 'other'
+  const named = NAMED.find(([test]) => test.test(text))
+  if (named) return named[1]
+  // 下面这些词单独出现说不准：带 hair、key 的不算首饰
+  if (/(^|[^a-z])hair|(^|[^a-z])keys?([^a-z]|$)|钥匙/.test(text)) return 'other'
+  if (/(^|[^a-z])ears?([^a-z]|$)/.test(text)) return 'earring'
+  if (/pendant/.test(text)) return 'necklace'
   if (/(^|[^a-z])rings?([^a-z]|$)|戒/.test(text)) return 'ring'
   return 'other'
 }
 
-export function cleanSizeMm(kind: SizeKind, value: unknown) {
+export function cleanSizeMm(kind: MeasuredKind, value: unknown) {
   const mm = Number(value)
   return Number.isFinite(mm) && mm >= 3 && mm <= MAX[kind] ? Math.round(mm) : undefined
 }
 
 /** 从“approximately 14-18 mm tall”这类描述里取最大的一段，区间取中间；超出这类商品可能范围的（多半是链长）不要 */
-export function parseSizeMm(kind: SizeKind, text: string) {
+export function parseSizeMm(kind: MeasuredKind, text: string) {
   let best: number | undefined
   for (const match of String(text || '').matchAll(/(\d+(?:\.\d+)?)(?:\s*(?:-|–|—|~|to|至|到)\s*(\d+(?:\.\d+)?))?\s*(mm\b|millimet|毫米|cm\b|centimet|厘米)/gi)) {
     const scale = /^(cm|centi|厘)/i.test(match[3]) ? 10 : 1
@@ -63,12 +91,12 @@ function typicalEarringMm(value: string) {
 }
 
 /** 没有任何毫米数时按款式给一个常见大小 */
-function typicalMm(kind: SizeKind, text: string) {
-  if (kind === 'other' || kind === 'ring') return undefined
+function typicalMm(kind: MeasuredKind, text: string) {
+  if (kind === 'other' || kind === 'ring' || kind === 'phone_strap') return undefined
   return kind === 'earring' ? typicalEarringMm(text.toLowerCase()) : TYPICAL[kind]
 }
 
-export function realSizeMm(input: { kind: SizeKind; mm?: number; text?: string }) {
+export function realSizeMm(input: { kind: MeasuredKind; mm?: number; text?: string }) {
   const text = String(input.text || '')
   return cleanSizeMm(input.kind, input.mm) ?? parseSizeMm(input.kind, text) ?? typicalMm(input.kind, text)
 }
@@ -82,10 +110,12 @@ export function cautiousSizeMm(kind: SizeKind, value: unknown, stated: boolean, 
   return kind === 'earring' && mm && !stated ? Math.min(mm, typicalEarringMm(text.toLowerCase())) : mm
 }
 
-const BODY: Record<'earring' | 'necklace' | 'bracelet', { worn: (mm: number) => string }> = {
+const BODY: Record<'earring' | 'necklace' | 'bracelet' | 'anklet', { worn: (mm: number) => string }> = {
   earring: { worn: (mm) => `an adult ear is about 62 mm tall, so one earring is only about ${Math.round((mm / 62) * 100)}% of the ear height` },
   necklace: { worn: (mm) => `an adult woman's neck is about 110 mm wide, so the pendant is only about ${Math.round((mm / 110) * 100)}% of the neck width` },
   bracelet: { worn: (mm) => `an adult woman's wrist is about 52 mm wide, so the motif is only about ${Math.round((mm / 52) * 100)}% of the wrist width` },
+  // 踝骨上方，待实测
+  anklet: { worn: (mm) => `an adult woman's ankle is about 60 mm wide, so the motif is only about ${Math.round((mm / 60) * 100)}% of the ankle width` },
 }
 
 /** 戒指最容易画错的是戴法：戒圈顺着手指斜放、留空隙、滑到手背上 */

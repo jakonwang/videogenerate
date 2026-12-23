@@ -3,9 +3,14 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { Bell, ChevronDown, Clock3, Film, LayoutGrid, Play, Send, ShieldCheck, ShoppingBag, TrendingUp, Users } from 'lucide-vue-next'
-import { AI_MANAGER_LAUNCH_MARKETS, AI_MANAGER_TOOLS, type AiManagerLaunchMarket, type AiManagerArea, type AiManagerPermission, type AiManagerToolKey } from '../../../../../shared/aiManager'
+import { AI_MANAGER_LAUNCH_MARKETS, AI_MANAGER_TOOLS, type AiManagerLaunchMarket, type AiManagerArea, type AiManagerPermission, type AiManagerSettings, type AiManagerToolKey } from '../../../../../shared/aiManager'
 import type { useAiManager } from './useAiManager'
+import ManagerCaps from './ManagerCaps.vue'
+import ManagerClaudeGroups from './ManagerClaudeGroups.vue'
+import ManagerProduction from './ManagerProduction.vue'
+import ManagerAutoPublish from './ManagerAutoPublish.vue'
 import ManagerCreatorSettings from './ManagerCreatorSettings.vue'
+import ManagerCreatorAuto from './ManagerCreatorAuto.vue'
 
 /** 设置：默认只露出按区域的开关和运行时间；每件事的权限和上限收在「高级设置」 */
 const props = defineProps<{ manager: ReturnType<typeof useAiManager> }>()
@@ -15,6 +20,8 @@ const router = useRouter()
 const pausedList = computed(() => Object.entries(state.value?.paused || {}) as Array<[AiManagerToolKey, { until: number; reason: string }]>)
 const untilText = (at: number) => new Date(at).toLocaleString([], { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })
 
+/** 网页、手机上这几项只能关，不能开（规则：shared/aiManager 的 closeOnlyRemote） */
+const locked = !/Electron/i.test(navigator.userAgent)
 const settings = computed(() => state.value!.settings)
 const AREAS: Array<{ key: AiManagerArea; icon: unknown }> = [
   { key: 'launch', icon: ShoppingBag },
@@ -24,14 +31,15 @@ const AREAS: Array<{ key: AiManagerArea; icon: unknown }> = [
   { key: 'creators', icon: Users },
 ]
 const PERMISSIONS: AiManagerPermission[] = ['auto', 'approve', 'off']
-const setArea = (area: AiManagerArea, on: boolean) => save({ areas: { ...settings.value.areas, [area]: on } })
-const setPermission = (tool: AiManagerToolKey, mode: AiManagerPermission) => save({ permissions: { ...settings.value.permissions, [tool]: mode } })
+// 只传改动的那一项：连着点几下时，不会拿旧值把前一下盖掉
+const setArea = (area: AiManagerArea, on: boolean) => save({ areas: { [area]: on } as AiManagerSettings['areas'] })
+const setPermission = (tool: AiManagerToolKey, mode: AiManagerPermission) => save({ permissions: { [tool]: mode } as AiManagerSettings['permissions'] })
 function toggleMarket(market: AiManagerLaunchMarket) {
   const current = settings.value.launchMarkets
   const next = current.includes(market) ? current.filter((item) => item !== market) : [...current, market]
   if (next.length) void save({ launchMarkets: next })
 }
-const setLimit = (tool: AiManagerToolKey, value: string) => save({ limits: { ...settings.value.limits, [tool]: Number(value) || 0 } })
+const setLimit = (tool: AiManagerToolKey, value: string) => save({ limits: { [tool]: Number(value) || 0 } as AiManagerSettings['limits'] })
 </script>
 
 <template>
@@ -53,6 +61,19 @@ const setLimit = (tool: AiManagerToolKey, value: string) => save({ limits: { ...
 
       <div class="vg-card aim-set__card">
         <h3><Clock3 :size="16" /> {{ t('aiManager.settings.when') }}</h3>
+        <div class="aim-set__row">
+          <div>{{ t('aiManager.settings.alwaysOn') }}<small>{{ t('aiManager.settings.alwaysOnDesc') }}</small></div>
+          <button type="button" class="vg-switch" :class="{ 'is-on': settings.alwaysOn }" :aria-label="t('aiManager.settings.alwaysOn')" :disabled="locked && !settings.alwaysOn" data-testid="ai-manager-always-on" @click="save({ alwaysOn: !settings.alwaysOn })"><span class="vg-switch__track"></span></button>
+        </div>
+        <div class="aim-set__row">
+          <div>{{ t('aiManager.claude.title') }}<small>{{ t('aiManager.claude.desc') }}</small></div>
+          <button type="button" class="vg-switch" :class="{ 'is-on': settings.claudeDesk }" :aria-label="t('aiManager.claude.title')" :disabled="locked && !settings.claudeDesk" data-testid="ai-manager-claude-desk" @click="save({ claudeDesk: !settings.claudeDesk })"><span class="vg-switch__track"></span></button>
+        </div>
+        <div v-if="settings.claudeDesk" class="aim-set__row">
+          <div>{{ t('aiManager.claude.directTitle') }}<small>{{ t('aiManager.claude.directDesc') }}</small></div>
+          <button type="button" class="vg-switch" :class="{ 'is-on': settings.claudeDirect }" :aria-label="t('aiManager.claude.directTitle')" :disabled="locked && !settings.claudeDirect" data-testid="ai-manager-claude-direct" @click="save({ claudeDirect: !settings.claudeDirect })"><span class="vg-switch__track"></span></button>
+        </div>
+        <ManagerClaudeGroups v-if="settings.claudeDesk && settings.claudeDirect" :manager="manager" />
         <div class="aim-set__row">
           <div>{{ t('aiManager.settings.daily') }}<small>{{ t('aiManager.settings.dailyDesc') }}</small></div>
           <select class="vg-select vg-select--sm" :value="settings.hour" :aria-label="t('aiManager.settings.daily')" @change="save({ hour: Number(($event.target as HTMLSelectElement).value) })">
@@ -106,6 +127,10 @@ const setLimit = (tool: AiManagerToolKey, value: string) => save({ limits: { ...
         </template>
       </div>
 
+      <ManagerCaps v-if="settings.caps" :manager="manager" />
+      <ManagerProduction v-if="settings.production" :manager="manager" />
+      <ManagerAutoPublish v-if="settings.areas.publish" :manager="manager" />
+      <ManagerCreatorAuto v-if="settings.areas.creators && settings.caps?.creators.kinds" :manager="manager" />
       <ManagerCreatorSettings v-if="settings.areas.creators" :manager="manager" />
     </div>
 
@@ -163,7 +188,6 @@ const setLimit = (tool: AiManagerToolKey, value: string) => save({ limits: { ...
 .aim-set__table td b { display: block; color: var(--theme-text); }
 .aim-set__table td small { display: block; font-size: 12px; color: var(--theme-text-muted); }
 .aim-set__markets { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 10px 0 0; font-size: 12px; }
-.aim-set__markets .vg-chip.is-active { border-color: color-mix(in srgb, var(--vg-accent) 55%, transparent); background: var(--vg-accent-soft); color: var(--theme-control-selected-text, var(--vg-accent)); }
 .aim-set__pair { display: inline-flex; gap: 6px; }
 .aim-set__paused div { color: var(--vg-amber, #f59e0b); }
 .aim-set__row .vg-link { font-size: 12px; }

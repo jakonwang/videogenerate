@@ -3,7 +3,7 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { configureAppPathRuntime } from '../src/main/lib/paths'
-import { codeFromTitle, codePrefixes, isValidProductCode, matchStoreSku, nextCodes, normalizeProductCode } from '../src/shared/productCode'
+import { codeFromTitle, codePrefixes, isValidProductCode, matchStoreSku, multiSkuConflict, nextCodes, normalizeProductCode } from '../src/shared/productCode'
 
 async function main() {
   // 写法统一
@@ -29,6 +29,10 @@ async function main() {
   assert.equal(matchStoreSku({ ...single, title: 'no code here', sellerSku: 'd-15' }).code, 'D-15')
   assert.equal(matchStoreSku({ ...single, title: 'no code here', sellerSku: '59' }).code, undefined)
   assert.equal(matchStoreSku({ singleSku: false, title: 'X A-1', sellerSku: 'A-2' }).code, 'A-2')
+  const clover = (...codes: string[]) => ({ title: 'Cỏ Bốn Lá A-1005', skus: codes.map((sellerSku) => ({ sellerSku })) })
+  assert.deepEqual(multiSkuConflict(clover('A-1000', 'a-1000')), { title: 'A-1005', sellerSku: 'A-1000' }, '多规格也要提醒')
+  for (const codes of [['A-1005', 'A-1005'], ['A-1000', 'A-1001'], ['A-1005', 'A-1000'], ['59', ''], ['A-1000']]) assert.equal(multiSkuConflict(clover(...codes)), undefined, `不报：${codes}`)
+  assert.equal(multiSkuConflict({ title: 'X A-1', skus: [{ sellerSku: 'A-2', manual: 'A-2' }, { sellerSku: 'A-2', manual: 'A-2' }] }), undefined, '你确认过的不再问')
 
   // 编号
   assert.deepEqual(nextCodes('a-152', 2, ['A-9', 'A-152', 'A-154', 'B-3']), ['A-153', 'A-155'])

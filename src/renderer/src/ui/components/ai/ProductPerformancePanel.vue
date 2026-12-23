@@ -12,6 +12,8 @@ export type ProductPerformance = {
   productRoi: number
   marginRate?: number
   breakEvenRoi?: number
+  breakEvenGuess?: boolean
+  marginStale?: boolean
   profit?: number
   measuredCount: number
   publishedUnlinkedCount: number
@@ -45,7 +47,7 @@ function roiTone(roi: number) {
 const hasCost = computed(() => props.performance.marginRate !== undefined)
 /** 利润：+12 / -5；没成本显示「未填成本」 */
 function profitText(value?: number) {
-  if (value === undefined) return t('ai.perf.missingCost')
+  if (value === undefined) return t(props.performance.marginStale ? 'aiManager.creators.effect.unknown' : 'ai.perf.missingCost')
   return `${value < 0 ? '-' : '+'}${number(Math.abs(value))}`
 }
 function profitTone(value?: number) {
@@ -101,9 +103,10 @@ function unlink(item: PerformanceItem) {
       <span class="vg-muted pp__hint">{{ t('ai.perf.hint', { days: performance.windowDays, roi: number(performance.productRoi) }) }}</span>
     </div>
     <p v-if="hasCost" class="pp__profit" :class="{ 'pp__profit--bad': (performance.profit ?? 0) < 0 }" data-testid="product-performance-profit">
-      {{ t('ai.perf.profitHint', { margin: number((performance.marginRate || 0) * 100), breakEven: number(performance.breakEvenRoi || 0), days: performance.windowDays, profit: profitText(performance.profit) }) }}
+      {{ t('ai.perf.profitHint', { margin: number((performance.marginRate || 0) * 100), breakEven: `${performance.breakEvenGuess ? '≈' : ''}${number(performance.breakEvenRoi || 0)}`, days: performance.windowDays, profit: profitText(performance.profit) }) }}
+      <small v-if="performance.breakEvenGuess" class="vg-muted" data-testid="product-performance-guess">{{ t('ai.perf.guessNote') }}</small>
     </p>
-    <p v-else-if="linked.length || creatives.length" class="vg-muted pp__note pp__note--top" data-testid="product-performance-nocost">{{ t('ai.perf.noCost') }}</p>
+    <p v-else-if="linked.length || creatives.length" class="vg-muted pp__note pp__note--top" data-testid="product-performance-nocost">{{ performance.marginStale ? t('aiManager.creators.effect.unknown') : t('ai.perf.noCost') }}</p>
 
     <div v-if="linked.length" class="vg-table-wrap">
       <table class="vg-table vg-table--compact">

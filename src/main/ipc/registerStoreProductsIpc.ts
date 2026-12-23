@@ -1,3 +1,4 @@
+import { pageAsk } from '../lib/pageAsk'
 import type { IpcMain } from 'electron'
 import { storeProductsService as service } from '../modules/store-products/service'
 
@@ -11,7 +12,7 @@ export function registerStoreProductsIpc(ipcMain: IpcMain) {
   ipcMain.handle('storeProducts:get', async (_event, ids) => await service.get(ids))
   ipcMain.handle('storeProducts:byProductIds', async (_event, ids) => await service.byProductIds(ids))
   ipcMain.handle('storeProducts:style', async (_event, code: string) => await service.style(code))
-  ipcMain.handle('storeProducts:loadImages', async (_event, id: string) => await service.loadImages(String(id || '')))
+  ipcMain.handle('storeProducts:loadImages', async (_event, id: string) => await pageAsk('store-images', () => service.loadImages(String(id || ''))))
   ipcMain.handle('storeProducts:preloadImages', async (_event, ids) => await service.preloadImages(ids))
   ipcMain.handle('storeProducts:openEditor', async (_event, id: string) => await service.openEditor(String(id || '')))
   ipcMain.handle('storeProducts:setCode', async (_event, input) => await service.setCode(input))

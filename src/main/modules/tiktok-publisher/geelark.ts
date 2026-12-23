@@ -3,6 +3,7 @@
  * 鉴权：有 Access Token 用 Bearer；否则 appId + traceId + ts + nonce + API Key 做 SHA256 签名。
  */
 import { isPhotoPost, photoProductLinks } from '../../../shared/photoPost'
+import { publishError } from '../../../shared/publishErrors'
 import { assertPhotoReady, withPreparedPhotos } from './photo'
 import { createHash, randomUUID } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
@@ -62,13 +63,17 @@ async function call<T>(config: GeelarkConfig, path: string, body: unknown): Prom
   const traceId = randomUUID().replace(/-/g, '').toUpperCase()
   const response = await fetch(`${config.baseUrl}${path}`, { method: 'POST', headers: geelarkAuthHeaders(config, traceId), body: JSON.stringify(body ?? {}) })
   const payload = (await response.json().catch(() => ({}))) as { code?: number; msg?: string; data?: T }
-  if (!response.ok || Number(payload.code ?? -1) !== 0) throw new Error(`GeeLark：${payload.msg || `请求失败（${response.status}）`}`)
+  if (!response.ok || Number(payload.code ?? -1) !== 0) {
+    // 平台回了错误码 = 明确没收；5xx 或没读到内容的说不准
+    const refused = response.status < 500 && typeof payload.code === 'number' && payload.code !== 0
+    throw Object.assign(new Error(`GeeLark：${payload.msg || `请求失败（${response.status}）`}`), refused ? { metadata: { result_unknown: false } } : {})
+  }
   return payload.data as T
 }
 
 async function requireConfig() {
   const config = await readConfig()
-  if (!isConfigured(config)) throw new Error('还没有连接 GeeLark，先在「视频发布」右上角填好 GeeLark 密钥')
+  if (!isConfigured(config)) throw publishError('geelark_key', '还没有连接 GeeLark，先在「视频发布」右上角填好 GeeLark 密钥')
   return config
 }
 
@@ -94,7 +99,7 @@ async function uploadFile(config: GeelarkConfig, filePath: string) {
   const fileType = extname(filePath).replace(/^\./, '').toLowerCase() || 'mp4'
   const { uploadUrl, resourceUrl } = await call<{ uploadUrl: string; resourceUrl: string }>(config, '/open/v1/upload/getUrl', { fileType })
   const response = await fetch(uploadUrl, { method: 'PUT', body: await readFile(filePath) })
-  if (!response.ok) throw new Error(`GeeLark：文件上传失败（${response.status}）`)
+  if (!response.ok) throw publishError('upload', `GeeLark：文件上传失败（${response.status}）`)
   return resourceUrl
 }
 
@@ -105,7 +110,7 @@ function caption(task: CreatokPublishTask) {
 
 export function buildGeelarkPublishRequest(task: CreatokPublishTask, videoUrl: string, now = Date.now()): { path: string; body: Record<string, unknown> } {
   const target = parseGeelarkAccountUid(task.connectionUid)
-  if (!target) throw new Error('不是 GeeLark 云手机账号')
+  if (!target) throw publishError('account', '不是 GeeLark 云手机账号')
   const scheduleAt = Math.floor((task.scheduleAt ? Math.max(Date.parse(task.scheduleAt), now) : now) / 1000)
   const name = `KLIPMILL ${GEELARK_PLATFORMS[target.platform].short}`.slice(0, 128)
   if (target.platform === 'tiktok') {
@@ -120,7 +125,7 @@ export function buildGeelarkPublishRequest(task: CreatokPublishTask, videoUrl: s
           video: videoUrl,
           videoDesc: caption(task).slice(0, 4000),
           // 手填的商品 ID 没有真实商品名：只传 ID，商品链接文字留给 TikTok 默认
-          ...(task.productId ? { productId: task.productId, ...(task.productLinkTitle || (task.productTitle && !isManualProductTitle(task.productTitle)) ? { productTitle: task.productLinkTitle || task.productTitle } : {}) } : {}),
+          ...(task.productId && !task.noCart ? { productId: task.productId, ...(task.productLinkTitle || (task.productTitle && !isManualProductTitle(task.productTitle)) ? { productTitle: task.productLinkTitle || task.productTitle } : {}) } : {}),
           markAI: Boolean(task.aiGenerated),
           needShareLink: true,
         }],
@@ -139,7 +144,7 @@ export function buildGeelarkPublishRequest(task: CreatokPublishTask, videoUrl: s
 /** 图文：taskType 3，只能挂一个商品；图集标题最多 90 字，放不下就并进描述 */
 export function buildGeelarkPhotoRequest(task: CreatokPublishTask, imageUrls: string[], now = Date.now()): { path: string; body: Record<string, unknown> } {
   const target = parseGeelarkAccountUid(task.connectionUid)
-  if (target?.platform !== 'tiktok') throw new Error('图文只能发到 TikTok 账号')
+  if (target?.platform !== 'tiktok') throw publishError('photo_platform', '图文只能发到 TikTok 账号')
   const title = String(task.videoTitle || '').trim()
   const product = task.photoProducts?.find(Boolean)
   const link = product ? photoProductLinks({ photoProducts: [product] })[0] : undefined
@@ -220,20 +225,22 @@ export const geelarkPublisher = {
   validate(task: CreatokPublishTask) {
     if (isPhotoPost(task)) return assertPhotoReady(task)
     const target = parseGeelarkAccountUid(task.connectionUid)
-    if (!target) throw new Error('TikTok account is not selected')
-    if (target.platform === 'youtube' && !String(task.videoTitle || task.description || '').trim()) throw new Error('Video title is required')
-    if (target.platform !== 'youtube' && !caption(task)) throw new Error('Video title is required')
+    if (!target) throw publishError('account', 'TikTok account is not selected')
+    if (target.platform === 'youtube' && !String(task.videoTitle || task.description || '').trim()) throw publishError('title', 'Video title is required')
+    if (target.platform !== 'youtube' && !caption(task)) throw publishError('title', 'Video title is required')
   },
 
-  async submit(task: CreatokPublishTask): Promise<Partial<CreatokPublishTask>> {
+  /** onHand：文件传完、真要建任务之前叫一声 */
+  async submit(task: CreatokPublishTask, onHand?: () => Promise<unknown>): Promise<Partial<CreatokPublishTask>> {
     const config = await requireConfig()
     this.validate(task)
     const photo = isPhotoPost(task)
     const urls = photo ? await withPreparedPhotos(task, (path) => uploadFile(config, path)) : [await uploadFile(config, task.sourceVideoPath)]
     const request = photo ? buildGeelarkPhotoRequest(task, urls) : buildGeelarkPublishRequest(task, urls[0])
+    await onHand?.()
     const data = await call<{ taskIds?: string[]; taskId?: string }>(config, request.path, request.body)
     const remoteJobId = String(data?.taskId || data?.taskIds?.[0] || '').trim()
-    if (!remoteJobId) throw new Error('GeeLark 没有返回任务 ID')
+    if (!remoteJobId) throw publishError('maybe_sent', 'GeeLark 没有返回任务 ID')
     return { remoteJobId, assetId: urls[0], state: 'scheduled', error: undefined }
   },
 

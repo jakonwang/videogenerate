@@ -440,6 +440,7 @@
     "syncedPartly": "\"{name}\" disegerakkan, tetapi bahagian ini gagal: {stages}. Anda boleh cuba lagi nanti.",
     "profileSaved": "Disimpan",
     "discovered": "Carian selesai: {fetched} pencipta ditemui, {added} baharu, {updated} dikemas kini",
+    "discoveredPartly": "Belum habis dibaca, yang sudah dibaca telah disimpan: {fetched} pencipta, {added} baharu, {updated} dikemas kini.",
     "poolRemoved": "{count} pencipta dialih keluar daripada kumpulan",
     "handlesCopied": "{count} nama pengguna pencipta disalin. Tampalkannya ke jemputan pukal di backend.",
     "contactsFetched": "Dibaca {checked}: Zalo {withZalo}, telefon {withPhone}, e-mel {withEmail}, hubungan di backend {onBackend}, gagal {failed}",
@@ -993,6 +994,7 @@
       "OUTREACH_MESSAGE_PHONE": "Phone numbers are not allowed; the platform rejects them.",
       "OUTREACH_MESSAGE_EMAIL": "Emails are not allowed; the platform rejects them.",
       "OUTREACH_REWRITE_FAILED": "The AI rewrite didn't work. Try again or edit it yourself.",
+      "OUTREACH_INVITE_UNSURE": "Jemputan mungkin sudah dihantar tetapi belum dapat disahkan. Semak jemputan bersasar di platform dahulu, jangan terus hantar semula.",
       "OUTREACH_GROUP_NONE": "No ongoing invitation groups to work on. Sync with the platform first.",
       "OUTREACH_GROUP_NOTHING": "Nothing to change.",
       "OUTREACH_GROUP_OP_INVALID": "Unknown action.",
@@ -1008,6 +1010,10 @@
       "API_NO_GROUP": "The group no longer exists on the platform; it may have ended.",
       "API_NOT_APPLIED": "The platform reported no error, but a re-read shows the change was not applied. Try again later.",
       "API_NOT_CREATED": "The platform reported success but the new group cannot be found; it may have been blocked (for example the same product was already offered to these creators).",
+      "OUTREACH_VERIFY": "Platform meminta pengesahan gelangsar, jadi dihentikan. Buka halaman kedai di Pusat Pencipta, gelangsarkan, kemudian cuba lagi",
+      "OUTREACH_PAGE_TIMEOUT": "Halaman platform tidak dapat dibuka, jadi belum dilakukan. Cuba lagi nanti",
+      "OUTREACH_PAGE_CLOSED": "Halaman platform tidak dapat dibuka, jadi belum dilakukan. Cuba lagi nanti",
+      "OUTREACH_BAD_JSON": "Halaman platform tidak dapat dibuka, jadi belum dilakukan. Cuba lagi nanti",
       "OUTREACH_SAMPLE_NOTHING": "The selected requests were already handled or are no longer pending"
     },
     "created": "Started: {count} creators queued",
@@ -1017,6 +1023,7 @@
       "hours": "about {h} h {m} min"
     },
     "dmError": {
+      "UNSURE": "Mungkin sudah dihantar. Semak sembang; tidak akan dihantar semula",
       "NO_CHAT_BUTTON": "No chat button on the creator page",
       "NO_EDITOR": "The chat box didn't open",
       "NO_SEND_BUTTON": "No Send button found",
@@ -1611,6 +1618,7 @@
     },
     "errors": {
       "INBOX_NO_CONVERSATION": "Conversation not found on the chat page. Refresh and try again",
+      "INBOX_COVERED": "Tetingkap timbul platform menutupi halaman sembang. Buka backend, tutup tetingkap itu, kemudian cuba lagi",
       "INBOX_WRONG_CHAT": "The chat page opened a different creator, so nothing was sent. Please try again",
       "INBOX_NO_EDITOR": "No message box on the chat page. This chat may not accept replies",
       "INBOX_LIMIT": "The platform is not allowing messages to this creator right now",
@@ -1618,6 +1626,14 @@
       "INBOX_FAILED": "Could not read the chat page. Try again later",
       "INBOX_SUGGEST_FAILED": "AI did not return a suggestion. Try again",
       "INBOX_TRANSLATE_FAILED": "Translation failed. Try again",
+      "INBOX_NOT_CHECKED": "Sembang tidak dapat dibaca, jadi belum dihantar",
+      "INBOX_NEW_MESSAGE": "Mereka menghantar mesej baharu, baca semula sebelum membalas",
+      "INBOX_ALREADY_REPLIED": "Sudah dibalas",
+      "INBOX_SEND_UNSURE": "Butang hantar sudah diklik tetapi mesej tidak kelihatan, mungkin sudah dihantar. Semak sembang dahulu, jangan terus hantar semula",
+      "INBOX_NEEDS_OWNER": "Ada perkara dalam sembang yang perlu anda putuskan, jadi balasan diserahkan kepada anda",
+      "INBOX_NO_SEND_BUTTON": "Mesej belum dihantar, sila balas dari peti masuk",
+      "INBOX_TYPE_FAILED": "Mesej belum dihantar, sila balas dari peti masuk",
+      "INBOX_NOT_SENT": "Mesej belum dihantar, sila balas dari peti masuk",
       "INBOX_BAD_CATEGORY": "Unknown type"
     }
   },
@@ -1703,6 +1719,20 @@
     "repeatRemoved": "Removed {count} from the repeat list",
     "listAdded": "Added {count} to the list",
     "openBook": "Creator ledger",
+    "repeatOut": {
+      "tag": "Tidak lagi layak",
+      "unsureTag": "Belum dapat dikira",
+      "noVideo": "{n} sampel lewat tempoh tanpa video",
+      "loss": "Rugi selepas ditolak kos",
+      "roi": "Untung bersih hanya {n}× kos sampel, perlu {need}×",
+      "gmv": "Jualan 30 hari lepas belum mencapai standard",
+      "unsure": "Kos belum lengkap, jadi tidak dapat dikira dengan tepat",
+      "notice": "{n} orang tidak lagi layak. Anda yang tentukan sama ada mahu mengeluarkannya",
+      "pick": "Pilih mereka",
+      "remove": "Keluarkan daripada senarai kerjasama semula",
+      "title": "Senarai kerjasama semula",
+      "total": "Jumlah {total} orang"
+    },
     "filter": {
       "hint": "The list updates itself every day",
       "name": "List name",

@@ -19,7 +19,7 @@ const { t } = useI18n()
 async function onRestart() {
   emit('restart')
   if (props.downloadUrl) {
-    await window.api.openExternal(props.downloadUrl).catch(() => undefined)
+    await window.api.shell.openExternal(props.downloadUrl).catch(() => undefined)
     return
   }
   try {

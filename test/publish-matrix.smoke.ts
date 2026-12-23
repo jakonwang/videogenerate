@@ -3,7 +3,8 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { configureAppPathRuntime } from '../src/main/lib/paths'
-import { expandMatrixItems, friendlyPublishError, normalizeMatrixAccount, planMatrixSchedule } from '../src/shared/publishMatrix'
+import { resolvePublishError } from '../src/shared/publishErrors'
+import { expandMatrixItems, normalizeMatrixAccount, planMatrixSchedule } from '../src/shared/publishMatrix'
 import { buildVariantVideoArgs, captionVariants, parseCaptionVariants, ruleCaptionVariant, videoVariantParams } from '../src/main/modules/tiktok-publisher/variants'
 
 const MIN = 60_000
@@ -86,8 +87,8 @@ async function variantTests() {
   const aiDown = await captionVariants(source, 1, async () => { throw new Error('offline') })
   assert.equal(aiDown.length, 1)
 
-  assert.match(friendlyPublishError('TikTok Shop product is not selected'), /关联商品/)
-  assert.match(friendlyPublishError('这条的变体视频还在生成中，生成完再提交'), /变体/)
+  assert.equal(resolvePublishError({ message: 'TikTok Shop product is not selected' })?.code, 'product')
+  assert.equal(resolvePublishError({ message: '这条的变体视频还在生成中，生成完再提交' })?.code, 'variant_pending')
 }
 
 async function distributeTests() {

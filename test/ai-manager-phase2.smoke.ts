@@ -47,7 +47,8 @@ async function main() {
 
     // 关着的时候不巡检
     assert.equal(await aiManager.runHourly(now), null)
-    await aiManager.saveSettings({ enabled: true, useAi: true })
+    // 连续失败 3 次的熔断单独测；默认 2 次就踩的刹车在 ai-manager-full-auto 里测
+    await aiManager.saveSettings({ enabled: true, useAi: true, caps: { brakes: { failures: 3 } } as any })
 
     // 1. 巡检：GMV MAX 告警变成提醒，同一件事只提醒一次；一小时内不重复巡检
     gmvAlerts = [{ key: 'k1', kind: 'roi_below_floor', severity: 'critical', campaignName: '袖套 · 越南', value: '1.10', threshold: '1.60' }]
@@ -86,9 +87,12 @@ async function main() {
     now += HOUR
     fresh = await aiManager.runHourly(now)
     assert.ok(fresh!.some((item) => item.kind === 'tool_paused'))
-    assert.equal(fresh!.filter((item) => item.kind === 'action_failed').length, 3)
+    const failedAlerts = fresh!.filter((item) => item.kind === 'action_failed')
+    assert.equal(failedAlerts.length, 1, '同一个原因合成一条')
+    assert.match(failedAlerts[0]!.title, /有 3 件没做成/)
     await aiManager.resumeTool('variants')
     assert.equal((await aiManager.state()).paused.variants, undefined)
+    assert.ok(!(await aiManager.state()).alerts.some((item) => item.kind === 'tool_paused'), '解除以后不再占着要注意')
 
     // 3. 待批准快过期（剩不到 6 小时）要提醒
     now += 43 * HOUR

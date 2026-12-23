@@ -8,7 +8,7 @@
  * 开关：project.policy.shotVideoTuning.qualityCheck / maxQualityRetries（见 shotVideoTuning.ts）。
  * 视觉模型调用走 generateChatCompletion（对话类请求，后台计费表里没有这一项，不单独扣点）。
  */
-import { spawn } from 'node:child_process'
+import { spawnMedia } from '../ffmpeg/pool'
 import { existsSync } from 'node:fs'
 import { mkdir, readFile, stat } from 'node:fs/promises'
 import { extname, join } from 'node:path'
@@ -72,9 +72,10 @@ function runFfmpeg(args: string[], timeoutMs = 30_000) {
       resolve({ code: -1, stderr: '找不到 ffmpeg' })
       return
     }
-    const child = spawn(ffmpeg, args, { windowsHide: true })
+    const child = spawnMedia(ffmpeg, args, { windowsHide: true })
     let stderr = ''
-    const timer = setTimeout(() => child.kill(), timeoutMs)
+    let timer: NodeJS.Timeout | undefined
+    child.on('spawn', () => { timer = setTimeout(() => child.kill(), timeoutMs) })
     child.stderr.on('data', (chunk: Buffer) => {
       if (stderr.length < 100_000) stderr += chunk.toString('utf8')
     })

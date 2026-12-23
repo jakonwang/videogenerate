@@ -20,6 +20,7 @@ import { generateWithGrs } from './pasteReplace'
 import { checkStillsAgainstProduct } from './productCheck'
 import { drawHitSizeGuide } from './hitSizeGuide'
 import { livePhotoRepo } from './repo'
+import { isMaybePaid } from '../clone/paidTask'
 import { shrinkInPlace } from './shrinkInPlace'
 import { fairSkin } from './skinTone'
 import type { LivePhotoItem, LivePhotoProductSnapshot, LivePhotoStillCheck } from './types'
@@ -205,6 +206,8 @@ async function drawChecked(input: { item: LivePhotoItem; credentials: ModelCrede
   const draw = () => deps.draw({ credentials, prompt: buildHitStillPrompt({ key, who: hit.who, look: hit.look, mm: plan.mm, facts: plan.facts }), imagePaths: [...refs, guide], outputPath: path })
   // 出图平台偶尔自己报「generate failed」，或把普通的耳朵图误判成违规：再试一次；第二次还不行才算失败
   await draw().catch(async (error) => {
+    // 可能已经扣过点了：不自动再买一张
+    if (isMaybePaid(error)) throw error
     if (!/generate failed|违规|timeout|超时|fetch failed|ECONN|50\d/i.test(String(error?.message || error))) throw error
     await draw()
   })

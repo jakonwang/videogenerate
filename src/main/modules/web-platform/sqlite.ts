@@ -138,6 +138,8 @@ function getDatabase() {
   db = new DatabaseSync(webPlatformSqlitePath())
   db.exec('PRAGMA journal_mode = WAL;')
   db.exec('PRAGMA synchronous = NORMAL;')
+  // 每个连接默认能占 16MB 缓存，好几个库加起来不少
+  db.exec('PRAGMA cache_size = -4000;')
   return db
 }
 

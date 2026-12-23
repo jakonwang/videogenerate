@@ -1,4 +1,8 @@
 {
+  "pageQueue": {
+    "ahead": "Masih ada {n} tugas di hadapan, sebentar lagi giliran anda",
+    "cancel": "Batal"
+  },
   "uiHint": {
     "prev": "Halaman sebelumnya",
     "next": "Halaman seterusnya",
@@ -1956,6 +1960,8 @@
     "subtitle": "Konfigurasikan setiap SKU yang boleh dijual. Kos SKU kosong mewarisi lalai produk, kemudian lalai kedai.",
     "add": "Tambah SKU",
     "remove": "Buang SKU",
+    "choose": "Pilih SKU",
+    "unlinked": "{name} (tidak sepadan, pilih semula)",
     "name": "Nama SKU",
     "price": "Harga Jualan Sebenar Selepas Diskaun",
     "actualPrice": "Harga sebenar selepas diskaun",
@@ -3489,6 +3495,21 @@
     }
   },
   "productLibrary": {
+    "realSize": {
+      "title": "Saiz sebenar",
+      "auto": "Kosong = dianggar daripada foto",
+      "save": "Simpan",
+      "bad": "Nombor ini nampak salah, sila ukur semula",
+      "how": {
+        "earring": "Ukur sebelah anting-anting dari atas ke bawah",
+        "necklace": "Ukur sisi terpanjang loket, tanpa rantai",
+        "bracelet": "Ukur hiasan terbesar, tanpa rantai",
+        "anklet": "Ukur hiasan terbesar, tanpa rantai",
+        "ring": "Ukur bahagian terlebar hiasan cincin, tanpa gelangnya",
+        "phone_strap": "Ukur charm terbesar, tanpa manik",
+        "other": "Ukur sisi terpanjang produk"
+      }
+    },
     "sheet": {
       "menu": "Kod gaya",
       "import": "Import helaian kod",

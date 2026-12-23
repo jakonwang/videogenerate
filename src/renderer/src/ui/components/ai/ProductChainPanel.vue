@@ -117,6 +117,10 @@ async function saveBind() {
 
 /** 衰退素材有「还能撑几天」时换一句更具体的提示 */
 function signalText(signal: Signal) {
+  const text = signalLine(signal)
+  return signal.params.guess && (signal.key === 'ads_unprofitable' || signal.params.daysLeft !== undefined) ? `${text} ${t('ai.perf.guessNote')}` : text
+}
+function signalLine(signal: Signal) {
   if (signal.key === 'ads_fatigue' && signal.params.daysLeft !== undefined) {
     const floorName = t(`ai.spine.floor.${signal.params.floorKind === 'break_even' ? 'break_even' : 'average'}`)
     return Number(signal.params.daysLeft) === 0

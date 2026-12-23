@@ -153,10 +153,21 @@ async function testEngine() {
     const dm = service.create({ shopId: shop.id, kind: 'message', creators: creators(3, 300), name: '', message: 'Chào {name}!', variants: ['Hello {name}'] })
     await settle(() => service.list().find((item) => item.id === dm.id)?.status === 'done')
     const dmDetail = service.detail(dm.id)
+    assert.deepEqual([dm.counts.queued, dm.counts.running], [2, 1], '建好时第一条已经在发：人数要两个加起来')
     assert.equal(dmDetail.task.counts.skipped, 1)
     assert.equal(dmDetail.task.counts.done, 2)
     assert.deepEqual(sent.map((item) => item.text), ['Hello N301', 'Chào N302!'], 'variants rotate and names are filled')
     assert.equal(outreachRepo.marks(shop.id).find((mark) => mark.creatorId === '1301')?.messages, 1)
+
+    // 每位达人各发各的话：前面有人被跳过也不会串
+    now += DAY
+    const own = creators(3, 350)
+    outreachRepo.markMessaged(shop.id, own[0]!.creatorId, now - 1000)
+    const before = sent.length
+    const each = service.create({ shopId: shop.id, kind: 'message', creators: own, name: '', message: 'x', texts: Object.fromEntries(own.map((item) => [item.creatorId, `Riêng ${item.creatorId} {name}`])) })
+    await settle(() => service.list().find((item) => item.id === each.id)?.status === 'done')
+    assert.deepEqual(sent.slice(before).map((item) => item.text), own.slice(1).map((item) => `Riêng ${item.creatorId} ${item.nickname}`))
+    assert.throws(() => service.create({ shopId: shop.id, kind: 'message', creators: creators(1, 380), name: '', message: 'x', texts: { '1380': 'xem https://a.vn' } }), /OUTREACH_MESSAGE_LINK/)
 
     // 连着失败 3 次就暂停；重发失败的会重新排队
     dmFail = 'OUTREACH_DM_NO_CHAT_BUTTON'
@@ -174,6 +185,38 @@ async function testEngine() {
     const retried = service.detail(failing.id).task
     assert.equal(retried.counts.done, 3)
     assert.equal(retried.counts.skipped, 1, 'over the 5-a-day DM limit')
+
+    // 点了发送才弹滑块：可能已经发出去，不放回队列、不重发，按联系过算
+    now += DAY
+    const sends = sent.length
+    dmFail = 'OUTREACH_DM_UNSURE:OUTREACH_VERIFY'
+    const unsure = service.create({ shopId: shop.id, kind: 'message', creators: creators(2, 600), name: '', message: 'Chào {name}!' })
+    await settle(() => service.list().find((item) => item.id === unsure.id)?.status === 'verify')
+    assert.deepEqual(service.detail(unsure.id).items.map((item) => [item.status, item.error]), [['failed', 'OUTREACH_DM_UNSURE'], ['queued', undefined]])
+    service.verified(shop.id)
+    await settle(() => service.list().find((item) => item.id === unsure.id)?.status === 'done')
+    service.retryFailed(unsure.id)
+    assert.equal(service.detail(unsure.id).items[0]!.status, 'failed', '点「重发失败的」也不重发这位')
+    assert.equal(sent.length, sends + 1)
+    assert.ok(outreachRepo.marks(shop.id).some((mark) => mark.creatorId === '1600' && mark.messagedAt === now))
+
+    // 私信发到一半软件关了：不重发
+    const cut = { ...outreachRepo.getTask(unsure.id)!, id: 'cut-dm', status: 'paused' as const }
+    outreachRepo.saveTask(cut)
+    outreachRepo.addItems([{ ...service.detail(unsure.id).items[1]!, id: 'cut-1', taskId: cut.id, creatorId: '1650', status: 'running', at: now }])
+    assert.equal(outreachRepo.requeueRunning(), 0)
+    assert.deepEqual(outreachRepo.items(cut.id).map((item) => [item.status, item.error]), [['failed', 'OUTREACH_DM_UNSURE']])
+    assert.equal(outreachRepo.lastMessaged('1650'), now)
+
+    // 几个店一起看：别的店今天私信过的，这个店不发；排队期间被别的店发过、或对方找过我们的，轮到时跳过
+    outreachRepo.markMessaged('shop-b', '1660', now - 1000)
+    assert.equal(service.plan({ shopId: shop.id, kind: 'message', creators: creators(1, 660) }).skipped.messaged, 1)
+    const late = service.create({ shopId: shop.id, kind: 'message', creators: creators(3, 670), name: '', message: 'Chào {name}!' })
+    outreachRepo.markMessaged('shop-b', '1671', now)
+    inboxRepo.saveConversations([{ shopId: shop.id, conversationId: '9', creatorId: '1672', handle: 'h', lastText: 'shop ơi', lastAt: now + 1, creatorAt: now + 1, lastFromMe: false, unread: 1, unreply: true, updatedAt: now }])
+    await settle(() => service.list().find((item) => item.id === late.id)?.status === 'done')
+    assert.deepEqual(service.detail(late.id).items.map((item) => item.skip || item.status), ['done', 'messaged', 'talked'])
+    now += DAY
 
     // 暂停、停止
     const stopping = service.create({ shopId: shop.id, kind: 'invite', creators: creators(2, 500), name: 'C', message: 'hi', products: [{ productId: '9', title: '', commission: 10 }], endAt: now + 30 * DAY })
@@ -370,6 +413,25 @@ async function testGroupsEngine() {
     assert.equal(service.detail(renew.id).items[0].result?.endAt, Math.max(endBefore, now) + 30 * DAY)
     assert.equal(service.groupsList({ shopId: shop.id, tab: 'ongoing', q: 'g901' }).rows[0].endAt, Math.max(endBefore, now) + 30 * DAY)
     assert.equal(calls.filter((call) => call.path.endsWith('/invitation_group/create')).length, 0, 'renew never creates a group')
+
+    // 续期断在半路：目标日先存进任务，重跑按那天核对，不会多续一次
+    const target = Number(groups.get('901').end_time) + 30 * DAY
+    const updates = () => calls.filter((call) => call.path.endsWith('/invitation_group/update')).length
+    const renewAgain = async (id: string, renewTo: number) => {
+      const task = { ...outreachRepo.getTask(renew.id)!, id, status: 'paused' as const }
+      outreachRepo.saveTask(task)
+      outreachRepo.addItems([{ ...outreachRepo.items(renew.id)[0]!, id: `${id}-1`, taskId: id, status: 'running', renewTo, result: undefined }])
+      outreachRepo.requeueRunning()
+      service.resume(id)
+      await settle(() => service.detail(id).task.status === 'done')
+      return service.detail(id).items[0]!
+    }
+    const cutUpdates = updates()
+    assert.equal((await renewAgain('renew-cut', target)).status, 'done')
+    assert.equal(Number(groups.get('901').end_time), target, '上次没续成：还是续到原来那天')
+    assert.equal((await renewAgain('renew-cut2', target)).result?.endAt, target)
+    assert.deepEqual([Number(groups.get('901').end_time), updates()], [target, cutUpdates + 1], '上次其实续成了：不再续')
+    groups.get('901').end_time = String(target - 30 * DAY)
 
     // 补满：903 还能放 2 个
     const fillPlan = service.fillPlan({ shopId: shop.id, groupIds: ['903'], creators: creators(5, 700) })
@@ -577,11 +639,41 @@ async function testSamplesEngine() {
     // 手动催
     assert.throws(() => service.samplesNudge({ shopId: shop.id, applyIds: ['z1'], message: 'Hi {name}, {product}?' }), /NOBODY_LEFT/, 'messaged today')
     now += 2 * DAY
-    const manual = service.samplesNudge({ shopId: shop.id, applyIds: ['z1'], message: 'Hi {name}, {product}?' })
+    const manual = service.samplesNudge({ shopId: shop.id, applyIds: ['z1'], message: 'Hi {name}, {product}?', window: { from: '00:00', to: '23:59' } })
+    assert.deepEqual(service.detail(manual[0].id).task.window, { from: '00:00', to: '23:59' })
     await settle(() => service.detail(manual[0].id).task.status === 'done')
     assert.equal(sent[sent.length - 1].text, 'Hi Lan, Dây chuyền nữ nơ bướm?')
     assert.equal(service.samplesShip(shop.id).rows.find((row) => row.sample.applyId === 'z1')?.nudges, 2)
     assert.throws(() => service.samplesNudge({ shopId: shop.id, applyIds: ['nope'] }), /OUTREACH_SAMPLE_NOTHING/)
+
+    // 提交成功、核对时读不出来：算已提交（待核对），不放回队列重发
+    service.saveSamplesRules(shop.id, { enabled: false })
+    for (const id of ['r1', 'r2', 'r3']) pending.set(id, apply(id, `95${id[1]}`, 5000))
+    await service.samplesRefresh(shop.id)
+    const submits = () => calls.filter((call: any) => call.path.endsWith('/group/action') && call.body.apply_ids.some((id: string) => /^r/.test(id))).map((call: any) => call.body.apply_ids.join())
+    const normal = page.api
+    let broken = false
+    page.api = async (path, body: any, method) => {
+      if (broken && path.endsWith('/group/list')) throw new Error('OUTREACH_VERIFY')
+      const result = await normal(path, body, method)
+      if (path.endsWith('/group/action')) broken = true
+      return result
+    }
+    const unread = service.samplesStart({ shopId: shop.id, items: [{ applyId: 'r1', action: 'approve' }] })
+    await settle(() => service.detail(unread.id).task.status === 'done')
+    assert.deepEqual(service.detail(unread.id).items.map((item) => [item.status, item.sampleQueued]), [['done', true]])
+    page.api = normal
+    // 提交完、记结果前软件关了：r2 平台上已经通过，重启后不再提交；r3 没提交过，接着办
+    const crash = { ...outreachRepo.getTask(unread.id)!, id: 'crash-1', status: 'paused' as const }
+    outreachRepo.saveTask(crash)
+    const half = outreachRepo.items(unread.id)[0]!
+    outreachRepo.addItems(['r2', 'r3'].map((applyId) => ({ ...half, id: `half-${applyId}`, taskId: crash.id, applyId, sampleQueued: undefined, status: 'running' as const })))
+    pending.get('r2').apply_deatil.apply_info.curr_status = 11
+    assert.equal(outreachRepo.requeueRunning(), 2)
+    service.resume(crash.id)
+    await settle(() => service.detail(crash.id).task.status === 'done')
+    assert.deepEqual(service.detail(crash.id).items.map((item) => item.status), ['done', 'done'])
+    assert.deepEqual(submits(), ['r1', 'r3'])
     // 样品效果
     assert.ok(Array.isArray(service.samplesEffect(shop.id).rows))
   } finally {
@@ -621,13 +713,23 @@ function testInboxHelpers() {
   assert.ok(view.rows.every((row) => row.category === 'sample' && !row.archived))
 }
 
+import { threadMoved } from '../src/main/modules/creator-outreach/inboxPage'
 async function testInboxEngine() {
+  // 发之前在聊天里再核对：最新一条还是你看过的那条才发
+  const said = (at: number, fromMe = false) => ({ id: String(at), text: 'x', at, fromMe, card: false })
+  assert.equal(threadMoved([said(5, true), said(10)], 10), null)
+  assert.equal(threadMoved([said(10), said(11)], 10), 'INBOX_NEW_MESSAGE')
+  assert.equal(threadMoved([said(10), said(11, true)], 10), 'INBOX_ALREADY_REPLIED')
+  assert.equal(threadMoved([], 10), 'INBOX_NOT_CHECKED')
   const inboxShop = { id: 'shop-in', name: 'Inbox Shop', region: 'VN', shopId: '99', loginState: 'valid', backend: 'seller' } as CreatorHubShop
   let raw = [
     { conversationId: '101', creatorId: 'c101', handle: 'alpha', locale: 'vi', unread: 1, unreply: true, last: { id: 'm1', text: 'Cho em xin mẫu với ạ', at: 1000, fromMe: false, card: false } },
     { conversationId: '102', creatorId: 'c102', handle: 'beta', locale: 'vi', unread: 0, unreply: false, last: { id: 'm2', text: 'Hello', at: 900, fromMe: true, card: false } },
   ]
   const sent: Array<{ id: string; handle: string; text: string }> = []
+  let wrong = ''
+  const checks: Array<{ ok: boolean; problem?: string }> = []
+  const writes: string[] = []
   const pushed: unknown[] = []
   const off = inboxService.onChanged((payload) => pushed.push(payload))
   setInboxDepsForTest({
@@ -638,12 +740,14 @@ async function testInboxEngine() {
     use: async (_target, work) => work({
       list: async () => ({ rows: raw, unreply: 7 }),
       thread: async (id: string) => [{ id: 'm0', text: 'Plan card', at: 800, fromMe: true, card: true }, { id: 'm1', text: 'Cho em xin mẫu với ạ', at: 1000, fromMe: false, card: false }].filter(() => id === '101'),
-      reply: async (id: string, handle: string, text: string) => { sent.push({ id, handle, text }) },
+      reply: async (id: string, handle: string, text: string) => { if (id === wrong) throw new Error('INBOX_WRONG_CHAT'); sent.push({ id, handle, text }) },
       close: () => undefined,
     } as never),
     ai: async (system: string, prompt: string) => {
       if (system.includes('sort replies')) return JSON.stringify(prompt.split('\n').map((_line, i) => ({ i, category: 'sample', zh: '能给我样品吗', reason: '要样品' })))
       if (system.includes('numbered chat message')) return JSON.stringify(['能给我样品吗'])
+      if (system.includes('You check a reply')) return JSON.stringify(checks.shift() ?? { ok: true })
+      if (system.includes('You answer TikTok creators')) { writes.push(prompt); return '{"about":"样品","asking":"要样品","sure":true,"zh":"好的，马上审核","text":"Vâng, mình duyệt ngay"}' }
       if (system.includes('Reply with JSON only')) return '{"zh":"好的，马上审核","text":"Vâng, mình duyệt ngay"}'
       return `VI:${prompt}`
     },
@@ -668,6 +772,14 @@ async function testInboxEngine() {
   const suggestion = await inboxService.suggest({ shopId: inboxShop.id, conversationId: '101' })
   assert.equal(suggestion.lang, 'vi')
   assert.ok(suggestion.text.includes('duyệt'))
+  assert.equal(suggestion.sure, true)
+  assert.equal(writes.length, 1)
+  // 没答到点子上：带着问题重写一次；还不行就要你看
+  checks.push({ ok: false, problem: 'WRONG' }, { ok: true })
+  assert.equal((await inboxService.suggest({ shopId: inboxShop.id, conversationId: '101', fresh: true })).sure, true)
+  assert.ok(writes[2].includes('WRONG'))
+  checks.push({ ok: false }, { ok: false })
+  assert.equal((await inboxService.suggest({ shopId: inboxShop.id, conversationId: '101' })).sure, false)
   // 打开自动回复：达人发了新消息 → 回 1 次，再读不重复回
   inboxService.saveAutoSettings(inboxShop.id, { enabled: true, window: null as never })
   raw = [{ ...raw[0], unread: 2, last: { id: 'm3', text: 'Gửi mẫu cho em nhé', at: 2000, fromMe: false, card: false } }, raw[1]]
@@ -688,7 +800,109 @@ async function testInboxEngine() {
   assert.equal(sent.length, 2)
   const summary = inboxService.summary(inboxShop.id)
   assert.equal(summary[0].unreply, 1)
+  // 有一位核对不上是不是他：跳过他，后面的照样回
+  wrong = '103'
+  raw = ['103', '104'].map((id, index) => ({ conversationId: id, creatorId: `c${id}`, handle: `h${id}`, locale: 'vi', unread: 1, unreply: true, last: { id: `n${id}`, text: 'Gửi mẫu cho em nhé', at: 4000 + index, fromMe: false, card: false } }))
+  await inboxService.refresh(inboxShop.id)
+  assert.deepEqual(sent.slice(2).map((item) => item.id), ['104'])
   off()
+}
+
+/** 发邀约做到一半软件被关：重启后先到平台上核对，不重复建组 */
+async function testInviteRecovery() {
+  type Group = { id: string; name: string; people: string[] }
+  let platform: Group[] = []
+  let writes: string[] = []
+  let broken: '' | 'search' | 'detail' | 'afterCreate' = ''
+  const page: OutreachPage = {
+    async api(path, body: any) {
+      if (path.endsWith('/quota/connection/check')) return { code: 0, data: { is_pass: true } }
+      if (path.endsWith('/invitation_group/create')) {
+        writes.push('create')
+        platform.push({ id: String(700 + platform.length), name: body.invitation_group.name, people: body.invitation_group.creator_id_list.map((row: any) => row.base_info.creator_oec_id) })
+        if (broken === 'afterCreate') throw new Error('OUTREACH_HTTP_-1')
+        return { code: 0, data: {} }
+      }
+      if (path.endsWith('/invitation_group/creators_add')) { writes.push('add'); platform.find((row) => row.id === body.group_id)!.people.push(...body.creator_ids); return { code: 0, data: { success_cnt: body.creator_ids.length } } }
+      if (path.endsWith('/invitation_group/search')) return broken === 'search' ? { code: 1, message: 'busy' } : { code: 0, data: { invitation_list: platform.filter((row) => row.name.includes(body.search_params.query_items[0].key)).map((row) => ({ id: row.id, name: row.name, creator_cnt: row.people.length })) } }
+      if (path.endsWith('/invitation_group/detail')) return { code: 0, data: { invitation: { id: body.invitation_group_id, creator_id_list: broken === 'detail' ? [] : platform.find((row) => row.id === body.invitation_group_id)!.people.map((id) => ({ base_info: { creator_oec_id: id } })) } } }
+      throw new Error(`unexpected ${path}`)
+    },
+    async sendMessage() { throw new Error('unexpected') },
+    close() {},
+  }
+  now += 100 * DAY
+  setOutreachDepsForTest({ now: () => now, random: () => 0, shops: () => [shop], page: async () => page, release: () => undefined, drop: () => undefined, markLogin: () => undefined })
+  service.saveSettings({ inviteBatch: 3, dailyInvites: 1000 })
+  const realSetTimeout = global.setTimeout
+  ;(global as any).setTimeout = ((fn: () => void, ms?: number) => realSetTimeout(fn, Math.min(Number(ms) || 0, 5))) as typeof setTimeout
+  try {
+    let from = 2000
+    /** 一批 3 人停在「正在发」，像软件被关掉那样；group 是任务里已有的组 */
+    const crashed = (id: string, name: string, extra: { groups?: Array<{ id: string; name: string; count: number }>; inviteName?: string } = {}) => {
+      const people = creators(3, (from += 10))
+      outreachRepo.saveTask({ id, shopId: shop.id, kind: 'invite', name, message: 'hi', products: [{ productId: '9', title: '', commission: 10 }], endAt: now + 30 * DAY, status: 'paused', groups: extra.groups, createdAt: now, updatedAt: now })
+      outreachRepo.addItems(people.map((item, index) => ({ id: `${id}-${index}`, taskId: id, shopId: shop.id, creatorId: item.creatorId, handle: item.handle, nickname: item.nickname, status: 'running' as const, inviteName: extra.inviteName, at: now })))
+      return people.map((item) => item.creatorId)
+    }
+    const run = async (id: string) => {
+      writes = []
+      assert.equal(outreachRepo.requeueRunning(), 3)
+      assert.ok(outreachRepo.items(id).every((item) => item.recheck))
+      service.resume(id)
+      await settle(() => !outreachRepo.items(id).some((item) => item.status === 'queued' || item.status === 'running'))
+      await settle(() => service.detail(id).task.status === 'done')
+      return { statuses: [...new Set(outreachRepo.items(id).map((item) => item.status))], groups: outreachRepo.getTask(id)!.groups, items: outreachRepo.items(id) }
+    }
+
+    // 组其实建好了：认下，不再建
+    platform = [{ id: '1', name: 'R1', people: crashed('r1', 'R1') }]
+    let result = await run('r1')
+    assert.deepEqual([writes, result.statuses, result.groups], [[], ['done'], [{ id: '1', name: 'R1', count: 3 }]])
+    assert.ok(result.items.every((item) => item.groupId === '1' && !item.recheck))
+
+    // 确实没建：接着建，只建一次；同名的老组里没有这批人，不能冒认
+    platform = [{ id: '2', name: 'R2', people: ['99'] }]
+    crashed('r2', 'R2')
+    result = await run('r2')
+    assert.deepEqual([writes, result.statuses], [['create'], ['done']])
+
+    // 往已有的组里加人断了：已经在里面就不再加，没在就加
+    const inside = crashed('r3', 'R3', { groups: [{ id: '3', name: 'R3', count: 1 }] })
+    platform = [{ id: '3', name: 'R3', people: ['98', ...inside] }]
+    result = await run('r3')
+    assert.deepEqual([writes, result.groups], [[], [{ id: '3', name: 'R3', count: 4 }]])
+    crashed('r4', 'R4', { groups: [{ id: '4', name: 'R4', count: 1 }] })
+    platform = [{ id: '4', name: 'R4', people: ['97'] }]
+    await run('r4')
+    assert.deepEqual(writes, ['add'])
+
+    // 搜不清楚：标「不确定」，不建组，「重发失败的」也不重发
+    for (const [id, how] of [['r5', 'search'], ['r6', 'detail']] as const) {
+      platform = [{ id: '5', name: id, people: crashed(id, id) }]
+      broken = how
+      result = await run(id)
+      assert.deepEqual([writes, result.statuses, result.items[0]!.error], [[], ['failed'], 'OUTREACH_INVITE_UNSURE'])
+      broken = ''
+      service.retryFailed(id)
+      assert.ok(outreachRepo.items(id).every((item) => item.status === 'failed'))
+    }
+
+    // 没关软件，建组时网络断了：组名先记下来，点「重发失败的」先核对
+    platform = []
+    writes = []
+    broken = 'afterCreate'
+    const live = service.create({ shopId: shop.id, kind: 'invite', creators: creators(3, 3000), name: 'R7', message: 'hi', products: [{ productId: '9', title: '', commission: 10 }], endAt: now + 30 * DAY })
+    await settle(() => outreachRepo.items(live.id).every((item) => item.status === 'failed'))
+    assert.ok(outreachRepo.items(live.id).every((item) => item.recheck && item.inviteName === 'R7'))
+    broken = ''
+    await settle(() => service.detail(live.id).task.status === 'done')
+    service.retryFailed(live.id)
+    await settle(() => outreachRepo.items(live.id).every((item) => item.status === 'done'))
+    assert.deepEqual(writes, ['create'])
+  } finally {
+    ;(global as any).setTimeout = realSetTimeout
+  }
 }
 
 async function main() {
@@ -702,6 +916,7 @@ async function main() {
     await testGroupsEngine()
     testSampleHelpers()
     await testSamplesEngine()
+    await testInviteRecovery()
     testInboxHelpers()
     await testInboxEngine()
     console.log('creator-outreach smoke ok')

@@ -11,7 +11,7 @@ import { imgSrc, proposalRoute, readableIds, type useAiManager } from './useAiMa
 const props = defineProps<{ manager: ReturnType<typeof useAiManager> }>()
 const { t } = useI18n()
 const router = useRouter()
-const { state, busy, approveAll, approve, skip } = props.manager
+const { state, busy, approvable, heldNotes, approveAll, approve, skip } = props.manager
 
 type Filter = 'all' | 'launch' | 'content' | 'publish' | 'ads' | 'creators' | 'reminder' | 'over'
 const filter = ref<Filter>('all')
@@ -59,7 +59,6 @@ const ackAllCost = async () => {
 }
 
 /* 右侧汇总 */
-const pendingCount = computed(() => open.value.filter((item) => item.status === 'pending').length)
 const toApprove = computed(() => open.value.filter((item) => !isReminder(item) && item.status === 'pending'))
 const reminderCount = computed(() => open.value.filter(isReminder).length)
 const undoableCount = computed(() => toApprove.value.filter((item) => item.undoable).length)
@@ -142,9 +141,10 @@ const decided = computed(() => (state.value?.recentDecided || []).slice(0, 6))
           <template v-if="stats && taskCap"><dt>{{ t('aiManager.stats.tasks') }}</dt><dd>{{ stats.tasksThisMonth }} / {{ taskCap }}</dd></template>
           <dt>{{ t('aiManager.approvals.undoable') }}</dt><dd>{{ t('aiManager.approvals.groupCount', { count: undoableCount }) }}</dd>
         </dl>
-        <button type="button" class="vg-btn vg-btn--primary aim-ap__all" :disabled="!pendingCount || Boolean(busy)" data-testid="ai-manager-approvals-all" @click="approveAll">
-          <Loader2 v-if="busy === 'all'" :size="14" class="vg-spin" /><CheckCheck v-else :size="14" /> {{ t('aiManager.approveAllCount', { count: pendingCount }) }}
+        <button type="button" class="vg-btn vg-btn--primary aim-ap__all" :disabled="!approvable.length || Boolean(busy)" data-testid="ai-manager-approvals-all" @click="approveAll">
+          <Loader2 v-if="busy === 'all'" :size="14" class="vg-spin" /><CheckCheck v-else :size="14" /> {{ t('aiManager.approveAllCount', { count: approvable.length }) }}
         </button>
+        <div v-if="heldNotes.length" class="aim-ap__held" data-testid="ai-manager-held-note"><p v-for="note in heldNotes" :key="note.key">{{ t(`aiManager.bulk.solo.${note.key}`, { count: note.count }) }}</p></div>
       </div>
 
       <div v-if="rules.length" class="aim-card">
@@ -159,7 +159,7 @@ const decided = computed(() => (state.value?.recentDecided || []).slice(0, 6))
         <div class="aim-ap__decided">
           <div v-for="item in decided" :key="item.id">
             <span :title="readableIds(item.title, t)">{{ readableIds(item.title, t) }}</span>
-            <span class="vg-pill" :class="{ 'vg-pill--green': item.status === 'done' }">{{ t(`aiManager.status.${item.status}`) }}</span>
+            <span class="vg-pill" :class="{ 'vg-pill--green': item.status === 'done' }">{{ item.doneToday ? t('aiManager.bulk.doneToday') : t(`aiManager.status.${item.status}`) }}</span>
           </div>
         </div>
       </div>
@@ -215,6 +215,8 @@ const decided = computed(() => (state.value?.recentDecided || []).slice(0, 6))
 .aim-ap__kv dt { color: var(--theme-text-muted); }
 .aim-ap__kv dd { margin: 0; text-align: right; font-weight: 700; color: var(--theme-text); }
 .aim-ap__all { width: 100%; }
+.aim-ap__held { margin: 8px 0 0; font-size: var(--km-size-caption); line-height: 1.5; color: var(--km-muted); }
+.aim-ap__held p { margin: 0; }
 .aim-ap__side-hd { display: flex; align-items: center; gap: 8px; padding: 14px 18px; border-bottom: 1px solid var(--theme-divider); font-size: 14px; font-weight: 800; color: var(--theme-text); }
 .aim-ap__side-hd svg { color: var(--km-brand-text); }
 .aim-ap__rules { margin: 0; padding: 8px 18px 14px; list-style: none; }

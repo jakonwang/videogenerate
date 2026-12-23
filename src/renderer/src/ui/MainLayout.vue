@@ -32,7 +32,7 @@ import AssetLibraryPickerHost from "./components/AssetLibraryPickerHost.vue";
 import AiProducerPanel from "./components/ai/AiProducerPanel.vue";
 import AiCommandBar from "./components/ai/AiCommandBar.vue";
 import AiNotices from "./components/ai/AiNotices.vue";
-import { lastSectionTab, sectionActive, sectionForPath, sectionGroup, type SectionGroup } from "./navigation/sectionTabs";
+import { lastSectionTab, oldClonePath, sectionActive, sectionForPath, sectionGroup, type SectionGroup } from "./navigation/sectionTabs";
 import { useAiProducerStore } from "@/stores/aiProducer";
 import { useCloneTopbarStore } from "@/stores/cloneTopbar";
 import { useDesignInspectorStore } from "@/stores/designInspector";
@@ -269,7 +269,7 @@ onBeforeUnmount(() => {
         <template v-if="showCloneWorkflowTopbar" #topbar>
           <div class="app-topbar-shell has-clone-workflow">
             <nav class="vg-scope cwf" aria-label="clone workflow">
-              <button type="button" class="cwf-back" :title="t('cloneUi.backToList')" @click="router.push('/clone')">
+              <button type="button" class="cwf-back" :title="t('cloneUi.backToList')" @click="router.push(oldClonePath())">
                 <ArrowLeft class="cwf-back__icon" />
                 <span>{{ t("cloneUi.backToList") }}</span>
               </button>

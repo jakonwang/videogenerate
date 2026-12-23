@@ -681,6 +681,8 @@ export type AuditPage = {
 };
 
 export type CampaignWorkspace = {
+  /** 按平台结算算的真实保本 ROI；算不出是 null */
+  settlementBreakEven?: number | null;
   campaign: Campaign;
   binding: Binding | null;
   policy: Policy;

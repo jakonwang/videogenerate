@@ -1,4 +1,5 @@
 import { BrowserWindow, type WebContents } from 'electron'
+import { MEDIA_ONLY, openHiddenPage, pageFlow, touchHiddenPage } from '../../lib/hiddenPages'
 import {
   BATTLE_PRODUCT_APIS,
   candidatesFromSearch,
@@ -77,8 +78,17 @@ async function watchResponses(contents: WebContents, onResponse: (seen: Seen) =>
   await dbg.sendCommand('Network.enable')
 }
 
-async function withHiddenPage<T>(url: string, onResponse: (seen: Seen) => void, task: (contents: WebContents) => Promise<T>): Promise<T> {
-  const window = createWindow(false)
+/** next(url)：两步之间叫一下。有用户在等就关掉让位，轮到了再开 url，返回新网页；不用让就返回 null */
+type NextPage = (url: string) => Promise<WebContents | null>
+
+function withHiddenPage<T>(url: string, onResponse: (seen: Seen) => void, task: (contents: WebContents, next: NextPage) => Promise<T>): Promise<T> {
+  return pageFlow(() => hiddenPage(url, onResponse, task))
+}
+
+async function openWatched(url: string, onResponse: (seen: Seen) => void) {
+  // 板块要滚到了才加载、还可能要过验证：图片不拦，只拦视频
+  const page = await openHiddenPage('fastmoss', () => createWindow(false), { block: MEDIA_ONLY })
+  const { window } = page
   debug('window created')
   try {
     // 调试通道要等页面进程起来才能用，先开一个空白页
@@ -88,9 +98,29 @@ async function withHiddenPage<T>(url: string, onResponse: (seen: Seen) => void, 
     // 页面有长连接时 loadURL 迟迟不结束，最多等 20 秒就往下走
     await Promise.race([window.loadURL(url).catch(() => undefined), sleep(20_000)])
     debug('loaded', window.webContents.getURL())
-    return await task(window.webContents)
-  } finally {
+    return page
+  } catch (error) {
     if (!window.isDestroyed()) window.destroy()
+    page.slot.release()
+    throw error
+  }
+}
+
+async function hiddenPage<T>(url: string, onResponse: (seen: Seen) => void, task: (contents: WebContents, next: NextPage) => Promise<T>): Promise<T> {
+  let page = await openWatched(url, onResponse)
+  const close = () => {
+    if (!page.window.isDestroyed()) page.window.destroy()
+    page.slot.release()
+  }
+  try {
+    return await task(page.window.webContents, async (nextUrl) => {
+      if (!page.slot.tired() && !page.slot.wanted()) return null
+      close()
+      page = await openWatched(nextUrl, onResponse)
+      return page.window.webContents
+    })
+  } finally {
+    close()
   }
 }
 
@@ -234,7 +264,7 @@ const PAGE_HELPERS = `(() => {
   return true;
 })()`
 
-const inPage = (contents: WebContents, code: string) => contents.executeJavaScript(`${PAGE_HELPERS} && ${code}`, true).catch((error) => { debug('page error', String(error)); return undefined })
+const inPage = (contents: WebContents, code: string) => (touchHiddenPage(contents), contents).executeJavaScript(`${PAGE_HELPERS} && ${code}`, true).catch((error) => { debug('page error', String(error)); return undefined })
 
 /** 在页面的日期框里打字（和人手打一样，走键盘事件），第 index 个日期框 */
 async function typeDate(contents: WebContents, index: number, text: string) {
@@ -265,7 +295,8 @@ export async function captureFastmossShop(sellerId: string, options: CaptureOpti
   const list = () => [...captures.values()]
   // 中途登录失效也要停下：后面的接口都会被拒，接着读只会空跑
   const stopped = () => Boolean(options.cancelled?.()) || verify || (guest && !options.allowGuest)
-  await withHiddenPage(`${ORIGIN}/zh/shop-marketing/detail/${encodeURIComponent(sellerId)}`, (seen) => {
+  const shopUrl = `${ORIGIN}/zh/shop-marketing/detail/${encodeURIComponent(sellerId)}`
+  await withHiddenPage(shopUrl, (seen) => {
     if (loginFlag(seen) === false) guest = true
     const parsed = parseCaptureUrl(seen.url)
     if (!parsed) return
@@ -276,7 +307,8 @@ export async function captureFastmossShop(sellerId: string, options: CaptureOpti
     } else if (parsed.sellerId && parsed.sellerId !== sellerId) return
     if (verdict === 'denied') denied.add(parsed.name)
     else if (verdict === 'ok') captures.set(captureKey(parsed.name, parsed.params), { name: parsed.name, params: parsed.params, data: (seen.body as { data?: unknown }).data })
-  }, async (contents) => {
+  }, async (first, next) => {
+    let contents = first
     options.onStage?.('正在打开店铺页')
     await waitFor(() => captures.has(captureKey('base', {})) || guest || verify, 20_000, options.cancelled)
     if (guest && !options.allowGuest) throw new FastmossLoginError('FastMoss 登录已失效，请重新登录')
@@ -307,11 +339,22 @@ export async function captureFastmossShop(sellerId: string, options: CaptureOpti
     const listedAt = (factsFromCaptures(list())?.listedAt || '').slice(0, 10)
     const ends = historyEndDates(listedAt, /^\d{4}-\d{2}-\d{2}$/.test(lastDay) ? lastDay : new Date(Date.now() - 86_400_000).toISOString().slice(0, 10))
     // 开始日期只填一次（收录那天），之后只往前挪结束日期，每挪一次页面自己读一段 181 天
+    let blank = true
     for (const [index, end] of ends.entries()) {
       if (stopped()) return
-      // 第一次要把开始、结束都填上页面才会去读
-      const typed = index === 0 ? (await typeDate(contents, 0, listedAt)) && (await typeDate(contents, 1, end)) : await typeDate(contents, 1, end)
+      // 有用户在等：让位，回来重新打开店铺页，从这一段接着读（前面读到的都留着）
+      const moved = await next(shopUrl)
+      if (moved) {
+        contents = moved
+        blank = true
+        // 等日期框出来
+        for (let i = 0; i < 40 && !(await inPage(contents, 'window.__km.dateValue(1)')) && !stopped(); i += 1) await sleep(500)
+        if (stopped()) return
+      }
+      // 刚打开的页面要把开始、结束都填上才会去读
+      const typed = blank ? (await typeDate(contents, 0, listedAt)) && (await typeDate(contents, 1, end)) : await typeDate(contents, 1, end)
       if (!typed) break
+      blank = false
       const got = await waitFor(() => captures.has(captureKey('recentData', { start_date: listedAt, end_date: end })), 12_000, stopped)
       debug('history', listedAt, end, got)
       if (!got && index > 0) break
@@ -323,7 +366,10 @@ export async function captureFastmossShop(sellerId: string, options: CaptureOpti
       if (stopped()) return
       options.onStage?.(`正在读第 ${index + 1} / ${ids.length} 个爆款`)
       wantedProducts.add(id)
-      await Promise.race([contents.loadURL(`${ORIGIN}/zh/e-commerce/detail/${id}`).catch(() => undefined), sleep(20_000)])
+      const productUrl = `${ORIGIN}/zh/e-commerce/detail/${id}`
+      const moved = await next(productUrl)
+      if (moved) contents = moved
+      else await Promise.race([contents.loadURL(productUrl).catch(() => undefined), sleep(20_000)])
       await waitFor(() => list().some((item) => item.name === 'product.overview' && item.params.product_id === id), 15_000, stopped)
       await inPage(contents, 'window.__km.scrollAll()')
       await sleep(1800)

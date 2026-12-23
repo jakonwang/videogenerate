@@ -1,6 +1,8 @@
 import './lib/ipcGuardBootstrap'
 import { app, BrowserWindow, ipcMain, dialog, protocol, Menu, Tray, nativeImage, screen, crashReporter } from 'electron'
+import { execFile } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
+import { freemem } from 'node:os'
 import { basename, join } from 'node:path'
 import { createReadStream, existsSync } from 'node:fs'
 import { mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
@@ -8,6 +10,8 @@ import { Readable } from 'node:stream'
 import { monitorEventLoopDelay, performance } from 'node:perf_hooks'
 import { ensureAppDirs, getAppPaths } from './lib/paths'
 import { getRecentSlowIpc } from './lib/ipcTiming'
+import sharp from 'sharp'
+import { mediaStats } from './modules/ffmpeg/pool'
 import { canThumbnail, getThumbnail, normalizeThumbnailWidth } from './lib/mediaThumbnails'
 import { backgroundRecordStore } from './lib/backgroundRecordStore'
 import { gmvMaxWorkerClient } from './modules/tiktok-gmv-max/workerClient'
@@ -55,8 +59,10 @@ import { registerAssetLibraryIpc } from './ipc/registerAssetLibraryIpc'
 import { registerMixPoolIpc, registerMixStudioIpc } from './ipc/registerMixPoolIpc'
 import { registerProductReplacementIpc } from './ipc/registerProductReplacementIpc'
 import { registerSceneSwapIpc } from './ipc/registerSceneSwapIpc'
+import { registerViralShootIpc } from './ipc/registerViralShootIpc'
 import { registerProductLaunchIpc } from './ipc/registerProductLaunchIpc'
 import { registerListingDraftsIpc } from './ipc/registerListingDraftsIpc'
+import { registerHiddenPagesIpc } from './ipc/registerHiddenPagesIpc'
 import { registerStoreEditsIpc } from './ipc/registerStoreEditsIpc'
 import { registerStoreProductsIpc } from './ipc/registerStoreProductsIpc'
 import { registerBrandTemplatesIpc } from './ipc/registerBrandTemplatesIpc'
@@ -84,6 +90,7 @@ import { museCreativeStudioService } from './modules/muse-creative-studio/servic
 import { livePhotoRepo } from './modules/live-photo/repo'
 import { videoParserDownloadService } from './modules/video-parser-download/service'
 import { extractLegacyCapabilityPlatform, mapPlatformToStoredProvider, normalizeCapabilityProfileState } from '../shared/platformSettings'
+import { pauseHeartbeat, stopAlwaysOn } from './lib/alwaysOn'
 import { gmvMaxScheduler } from './modules/tiktok-gmv-max/scheduler'
 import { gmvMaxMcpClient } from './modules/tiktok-gmv-max/mcpClient'
 import { closeGmvMaxSqlite } from './modules/tiktok-gmv-max/sqlite'
@@ -107,6 +114,10 @@ function writeEarlyDiagnostic(event: string, error: unknown) {
 process.on('uncaughtException', (error) => writeEarlyDiagnostic('uncaughtException', error))
 process.on('unhandledRejection', (reason) => writeEarlyDiagnostic('unhandledRejection', reason))
 
+// 图片处理默认按核数开线程，十几张一起处理时峰值高很多，速度却一样
+sharp.concurrency(Math.min(4, sharp.concurrency()))
+sharp.cache({ memory: 20, files: 0, items: 50 })
+
 let mainWindow: BrowserWindow | null = null
 let restoreConsoleBridge: (() => void) | null = null
 let appTray: Tray | null = null
@@ -122,6 +133,7 @@ let lastEventLoopWarningAt = 0
 
 function startEventLoopMonitoring() {
   if (eventLoopMonitorTimer) return
+  startMemoryWatch()
   eventLoopDelay.enable()
   eventLoopMonitorTimer = setInterval(() => {
     const maxDelayMs = eventLoopDelay.max / 1_000_000
@@ -169,6 +181,53 @@ async function pruneDiagnostics(diagnosticsDir: string) {
   for (const name of stale) await rm(join(diagnosticsDir, name), { force: true }).catch(() => undefined)
 }
 
+/** 正在跑的 ffmpeg 一共占多少，只算自己开的；没有就不查 */
+async function readFfmpegMb(pids: number[]) {
+  if (!pids.length || process.platform !== 'win32') return 0
+  const text = await new Promise<string>((done) => execFile('tasklist', ['/FI', 'IMAGENAME eq ffmpeg.exe', '/FO', 'CSV', '/NH'], { windowsHide: true, timeout: 10_000 }, (_error, stdout) => done(String(stdout || ''))))
+  const own = new Set(pids.map(String))
+  const kb = text.split('\n').map((line) => line.split('","')).filter((cells) => own.has(cells[1] || '')).reduce((sum, cells) => sum + Number((cells[4] || '').replace(/\D/g, '')), 0)
+  return Math.round(kb / 1024)
+}
+
+/** 内存都去哪了：主进程、所有自家进程、ffmpeg、隐藏网页 */
+async function readMemoryUse() {
+  const metrics = app.getAppMetrics()
+  const mb = (kb = 0) => Math.round(kb / 1024)
+  const memory = process.memoryUsage()
+  const { pids, ...media } = mediaStats()
+  const ffmpegMb = await readFfmpegMb(pids)
+  const appMb = mb(metrics.reduce((sum, item) => sum + (item.memory.privateBytes || 0), 0))
+  return {
+    mainPrivateMb: mb(metrics.find((item) => item.type === 'Browser')?.memory.privateBytes),
+    heapUsedMb: mb(memory.heapUsed / 1024),
+    heapTotalMb: mb(memory.heapTotal / 1024),
+    externalMb: mb(memory.external / 1024),
+    appMb,
+    media,
+    ffmpegMb,
+    totalMb: appMb + ffmpegMb,
+    hiddenWindows: BrowserWindow.getAllWindows().filter((item) => item !== mainWindow && !item.isDestroyed() && !item.isVisible()).length,
+    freeMb: mb(freemem() / 1024),
+  }
+}
+
+/** 合计超过 4GB 记一条，最多十分钟一条 */
+const HIGH_MEMORY_MB = 4096
+let memoryTimer: NodeJS.Timeout | null = null
+let lastHighMemoryAt = 0
+function startMemoryWatch() {
+  memoryTimer ??= setInterval(() => {
+    if (Date.now() - lastHighMemoryAt < 600_000) return
+    void readMemoryUse().then((memory) => {
+      if (memory.totalMb < HIGH_MEMORY_MB) return
+      lastHighMemoryAt = Date.now()
+      return persistRendererDiagnostic('high-memory')
+    }).catch(() => undefined)
+  }, 60_000)
+  memoryTimer.unref()
+}
+
 async function persistRendererDiagnostic(event: string, details: Record<string, unknown> = {}) {
   try {
     const diagnosticsDir = join(getAppPaths().dataDir, 'diagnostics')
@@ -182,7 +241,7 @@ async function persistRendererDiagnostic(event: string, details: Record<string, 
       privateBytesKb: metric.memory.privateBytes,
     }))
     const recordedAt = new Date().toISOString()
-    const payload = JSON.stringify({ recordedAt, event, details, metrics }, null, 2)
+    const payload = JSON.stringify({ recordedAt, event, details, memory: await readMemoryUse(), metrics }, null, 2)
     await Promise.all([
       writeFile(join(diagnosticsDir, 'renderer-latest.json'), payload, 'utf8'),
       writeFile(
@@ -881,19 +940,27 @@ function wireIpc() {
   registerAssetLibraryIpc(ipcMain)
   registerProductReplacementIpc(ipcMain)
   registerSceneSwapIpc(ipcMain)
+  registerViralShootIpc(ipcMain)
   registerProductLaunchIpc(ipcMain)
   registerListingDraftsIpc(ipcMain)
   registerStoreProductsIpc(ipcMain)
   registerStoreEditsIpc(ipcMain)
+  registerHiddenPagesIpc(ipcMain)
   registerBrandTemplatesIpc(ipcMain)
   registerProductResearchIpc(ipcMain)
   registerSourcingPickIpc(ipcMain)
   registerShopBattleIpc(ipcMain)
   registerCloudSyncIpc(ipcMain)
+  // 花费账本：更新公开价目、和平台用量记录对账（只读）
+  void import('./modules/clone/spendRecords').then(({ startSpendChecks }) => startSpendChecks()).catch((error) => console.error('[spend] 启动失败', error))
   // 「用自己的 AI 账号」：ChatGPT 订阅正式版也有；Claude 套餐只在内部版（见 own-ai/service.ts）
   void import('./ipc/registerOwnAiIpc')
     .then(({ registerOwnAiIpc }) => registerOwnAiIpc(ipcMain))
     .catch((error) => console.error('[own-ai] 启动失败', error))
+  // 手机审核（飞书机器人）：默认关，绑定好才往外发
+  void import('./ipc/registerChatApprovalIpc')
+    .then(({ registerChatApprovalIpc }) => registerChatApprovalIpc(ipcMain))
+    .catch((error) => console.error('[chat-approval] 启动失败', error))
   void productReplacementService.recoverOnStartup()
 }
 
@@ -973,8 +1040,9 @@ app.whenReady().then(async () => {
         await videoParserDownloadService.initialize()
         await productImageMaterialsService.initialize()
         await ensureWebApiServer()
-        await cloneService.resumePendingRemoteStoryboardVideosOnStartup()
-        await livePhotoService.resumePendingTasksOnStartup()
+        // 一个接不上，不能连累后面的
+        await cloneService.resumePendingRemoteStoryboardVideosOnStartup().catch((error) => console.error('[clone] startup resume failed', error))
+        await livePhotoService.resumePendingTasksOnStartup().catch((error) => console.error('[live-photo] startup resume failed', error))
         try {
           const resumedTiktokTasks = await tiktokCreativeStudioService.resumePending()
           markStartupStage('tiktok-creative-auto-resume-complete', resumedTiktokTasks)
@@ -1012,6 +1080,7 @@ app.on('window-all-closed', () => {
 app.on('before-quit', (event) => {
   const museJobs = museCreativeStudioService.activeJobs()
   if (museJobs > 0) {
+    pauseHeartbeat(true)
     const choice = dialog.showMessageBoxSync({
       type: 'warning',
       buttons: ['继续等待', '仍要退出'],
@@ -1021,6 +1090,7 @@ app.on('before-quit', (event) => {
       message: `Muse 创意室还有 ${museJobs} 条任务在运行`,
       detail: '现在退出可能找不回正在生成的视频，额度也可能已经扣除。',
     })
+    pauseHeartbeat(false)
     if (choice === 0) {
       event.preventDefault()
       isAppQuitting = false
@@ -1028,6 +1098,7 @@ app.on('before-quit', (event) => {
     }
   }
   isAppQuitting = true
+  stopAlwaysOn()
   stopEventLoopMonitoring()
   void closeTiktokOfficialBrowser()
   void closeMuseBrowsers()

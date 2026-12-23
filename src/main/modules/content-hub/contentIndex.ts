@@ -177,6 +177,36 @@ async function museItems(names: Map<string, string>): Promise<ContentItem[]> {
   }
 }
 
+/** 爆款拍法的成片：算复刻这条线，审核、归档、发布都和复刻一样 */
+async function viralItems(names: Map<string, string>): Promise<ContentItem[]> {
+  try {
+    const { viralShootService } = await import('../viral-shoot/service')
+    return (await viralShootService.list()).map((job): ContentItem => {
+      const mediaPath = job.status === 'done' || job.status === 'review' ? firstExisting(job.finalPath) : ''
+      const name = names.get(job.productId) || job.productName
+      return {
+        ref: `viral:${job.id}`,
+        line: 'clone',
+        projectRef: `viral:${job.id}`,
+        productId: job.productId,
+        productName: name,
+        title: `${name} · 爆款拍法`,
+        status: mediaPath ? 'ready' : job.status === 'failed' ? 'failed' : job.status === 'ready' || job.status === 'stopped' ? 'draft' : 'running',
+        stage: { card: '参考分析', images: '出图', videos: '分镜视频', compose: '成片合成', check: '成片检查' }[job.step as string],
+        error: job.status === 'failed' ? job.error : job.problems?.join('；') || undefined,
+        mediaPath: mediaPath || undefined,
+        mediaType: 'video',
+        previewPath: firstExisting(...Object.values(job.images).map((image) => image.path)) || undefined,
+        route: '/clone',
+        createdAt: job.createdAt,
+        updatedAt: job.updatedAt,
+      }
+    })
+  } catch {
+    return []
+  }
+}
+
 function productionItems(names: Map<string, string>): ContentItem[] {
   let tasks: any[] = []
   try {
@@ -257,6 +287,7 @@ export const contentIndex = {
     const names = await productNameMap()
     const groups = await Promise.all([
       cloneItems(names),
+      viralItems(names),
       creativeItems(names),
       museItems(names),
       livePhotoItems(names),

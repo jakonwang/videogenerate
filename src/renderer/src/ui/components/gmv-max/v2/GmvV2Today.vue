@@ -68,7 +68,7 @@ function cnyHint(value: number | null | undefined) {
 }
 const emit = defineEmits<{ (e: 'open-campaigns', code?: DiagnosisCode): void; (e: 'sync'): void; (e: 'connect'): void }>()
 
-const { t, money, roi, percent, headline, reason, actionText, timingText, changeKindFor, friendlyError, stepsFor: stepsForCurrency } = useGmvV2Text()
+const { t, money, roi, breakEvenText, percent, headline, reason, actionText, timingText, changeKindFor, friendlyError, stepsFor: stepsForCurrency } = useGmvV2Text()
 const stepsFor = (item: V2Diagnosis) => stepsForCurrency(item, currency.value)
 const ai = useAiProducerStore()
 const workspace = ref<V2Workspace>(emptyWorkspace())
@@ -523,7 +523,7 @@ onMounted(load)
                 <dl class="dash-kv">
                   <div><dt>{{ t('gmvV2.lines.actual') }}</dt><dd>{{ roi(item.lines.actualRoi7d) }}</dd></div>
                   <div><dt>{{ t('gmvV2.lines.target') }}</dt><dd>{{ roi(item.lines.targetRoi) }}</dd></div>
-                  <div><dt>{{ t('gmvV2.lines.breakEven') }}</dt><dd>{{ roi(item.lines.breakEvenRoi) }}</dd></div>
+                  <div><dt>{{ t('gmvV2.lines.breakEven') }}</dt><dd>{{ breakEvenText(item) }}</dd></div>
                   <div><dt>{{ t('gmvV2.campaigns.cols.utilization') }}</dt><dd>{{ percent(item.window.avgUtilization) }}</dd></div>
                   <div><dt>{{ t('gmvV2.campaigns.cols.spend') }}</dt><dd>{{ money(item.window.cost, currency) }}</dd></div>
                 </dl>

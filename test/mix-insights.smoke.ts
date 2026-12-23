@@ -131,7 +131,19 @@ async function main() {
   assert.deepEqual(pm.fillPublishVideoIds([pub('a', at)], [shopVideo(idAt(at + 60_000))]), [{ id: 'a', tiktokVideoId: idAt(at + 60_000) }])
   assert.equal(pm.fillPublishVideoIds([pub('a', at)], [shopVideo(idAt(at + 60_000)), shopVideo(idAt(at + 90_000))]).length, 0, '两条都像就不写')
   assert.equal(pm.fillPublishVideoIds([pub('a', at), pub('b', at)], [shopVideo(idAt(at))]).length, 0, '两条记录抢一个视频就不写')
+  const ad = (ms: number, n = 7n) => ({ itemId: String((BigInt(Math.floor(ms / 1000)) << 32n) + n), productId: String(pub('a', at).productId) })
+  assert.deepEqual(pm.fillPublishVideoIds([pub('a', at)], [], [ad(at + 4_000), ad(at + 240_000)]), [{ id: 'a', tiktokVideoId: ad(at + 4_000).itemId }], '投放里有、差几秒的认；旁边 4 分钟那条是别的号发的')
+  assert.equal(pm.fillPublishVideoIds([pub('a', at)], [], [ad(at + 120_000)]).length, 0, '只在投放里、差两分钟的不认')
+  assert.equal(pm.fillPublishVideoIds([pub('a', at)], [], [ad(at + 22_000)]).length, 0, '差 20 多秒的是别人刚好发了同款')
+  assert.equal(pm.fillPublishVideoIds([pub('a', at)], [], [ad(at + 4_000), ad(at + 9_000)]).length, 0, '两条都像就不写')
+  assert.equal(pm.fillPublishVideoIds([pub('a', at)], [shopVideo(idAt(at + 60_000))], [ad(at + 120_000)]).length, 0, '旁边还有一条说不清是谁的，也不写')
   assert.equal(pm.fillPublishVideoIds([pub('a', at, { productId: 'Q' })], [shopVideo(idAt(at))]).length, 0, '商品不同不写')
+  // 两条都像时：先看是哪个号发的，再看文案；还分不清就不写
+  const by = (n: number, creatorHandle: string, title = 'xinh') => ({ ...shopVideo(idAt(at + 2_000, n)), creatorHandle, title })
+  assert.deepEqual(pm.fillPublishVideoIds([pub('a', at, { connectionName: 'mine' }), pub('b', at, { connectionName: 'other' })], [by(1, 'mine'), by(2, 'other')]).map((r) => [r.id, r.tiktokVideoId]), [['a', idAt(at + 2_000, 1)], ['b', idAt(at + 2_000, 2)]])
+  assert.equal(pm.fillPublishVideoIds([pub('a', at, { connectionName: 'mine' })], [by(1, 'other'), { ...by(2, 'mine'), productIds: ['Z'] }]).length, 0, '别的号发的不认')
+  assert.equal(pm.fillPublishVideoIds([pub('a', at, { videoTitle: 'hoa' })], [by(1, 'mine', 'hoa'), by(2, 'mine', 'nơ')])[0]?.tiktokVideoId, idAt(at + 2_000, 1))
+  assert.equal(pm.fillPublishVideoIds([pub('a', at, { videoTitle: 'hoa' })], [by(1, 'mine', 'hoa'), by(2, 'mine', 'hoa')]).length, 0)
 
   // 手动传的（文案只有 xinh）：封面是第二条成片第 1 秒的画面
   const cover = join(process.env.VIDEOGENERATE_DATA_DIR!, 'cover.png')

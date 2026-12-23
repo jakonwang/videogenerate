@@ -30,6 +30,9 @@ import { shopPlatform } from '../shop-platforms'
 import { storeProductsRepo } from '../store-products/repo'
 import { openSellerCenter, SellerSession } from './browser'
 import { NEEDS_VERIFY, sellerPace } from './sellerPace'
+import type { SiSettlement } from '../../../shared/shopProfit'
+import { fillSettlementGaps, GAP_PAGE } from './settlementGaps'
+import { createSettlementReader, settlementsBusy } from './settlementReader'
 import { parseCompassPage, parseOrderPage, parseProductCardPage, productCardBody, parseSellerId, parseSettlementPage, parseShopHealth, parseShopStatsMulti, shopStatsBodyMulti } from './parser'
 import { buildProfitDays, learnFeeRate, profitTotals, type GmvStoreOption, type ShopAdLink, type ShopProfit } from '../../../shared/shopProfit'
 import { gmvAds } from './gmvAds'
@@ -48,6 +51,8 @@ const MAX_COMPASS_DAYS_PER_SYNC = 120
 const PRODUCT_CARD_PAGE_SIZE = 100
 /** Recent orders are re-read on every sync so later cancellations are picked up. */
 const ORDER_REFRESH_DAYS = 3
+/** Once a day the whole last week is re-read: doing it every hour would double the order requests of a busy shop. */
+const ORDER_WEEK_DAYS = 7
 const API_DELAY_MS = 150
 /** Seller-center calls run this many at a time per shop (measured: 8 in parallel take about as long as 1). */
 const CONCURRENCY = 4
@@ -145,7 +150,7 @@ async function defaultDeliver(report: MorningReport, settings: ReportSettings): 
 let deps: Dependencies = {
   now: () => Date.now(),
   listShops: () => creatorHubRepo.listShops().map((shop) => ({ id: shop.id, name: shop.name, region: shop.region, loginState: shop.loginState, timezone: shop.timezone, shopId: shop.shopId })),
-  createSession: (target) => new SellerSession(target),
+  createSession: (target) => new SellerSession(target, [], true),
   delay: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   markLogin: (shopKey, state) => {
     const shop = creatorHubRepo.getShop(shopKey)
@@ -262,6 +267,8 @@ async function syncProducts(session: Pick<SellerSession, 'api'>, shop: ShopRecor
   repo.upsertPlatformSkus(skus)
   repo.prunePlatformSkus(shop.id, new Set(skus.map((sku) => sku.id)))
   storeProductsRepo.replaceShop({ platform, shopKey: shop.id, products, now, keepDrafts: partial })
+  // 商品库里以前存的 300×300 小图，拿到原图地址就在后台换掉；不耽误同步
+  void import('../product-codes/clearImages').then(({ clearLibraryImages }) => clearLibraryImages()).catch((error) => console.warn('[seller-inventory] 小图没换成', String((error as Error)?.message || error).slice(0, 200)))
   state.productCount = products.filter((product) => product.status !== 'draft').length
   state.skuCount = skus.length
 }
@@ -293,9 +300,9 @@ async function syncOrders(session: Pick<SellerSession, 'api'>, shop: ShopRecord,
   const timeZone = tzOf(shop)
   const today = zonedDate(deps.now(), timeZone)
   const initialFrom = shiftDate(today, -(Math.max(1, settings.orderWindowDays) - 1))
-  // Continue from where the last sync stopped, re-reading the last week for status changes.
+  // Continue from where the last sync stopped, re-reading the last 3 days (once a day the last week) for status changes.
   const lastCovered = state.ordersSyncedTo ? zonedDate(state.ordersSyncedTo, timeZone) : undefined
-  const from = lastCovered ? shiftDate(lastCovered, -ORDER_REFRESH_DAYS) : initialFrom
+  const from = lastCovered ? shiftDate(lastCovered, -(state.ordersWeekReadOn === today ? ORDER_REFRESH_DAYS : ORDER_WEEK_DAYS)) : initialFrom
   const fromMs = dayStartMs(from, timeZone)
   let lines = 0
   const startedAt = deps.now()
@@ -322,6 +329,7 @@ async function syncOrders(session: Pick<SellerSession, 'api'>, shop: ShopRecord,
   // Coverage is continuous from the first synced day: later syncs always overlap the previous one.
   if (!state.ordersFrom) state.ordersFrom = from
   state.ordersSyncedTo = startedAt
+  state.ordersWeekReadOn = today
 }
 
 async function syncCompass(session: Pick<SellerSession, 'api'>, shop: ShopRecord, state: SiShopState, settings: SiSettings, report: (detail: string) => void) {
@@ -433,26 +441,89 @@ const REGION_CURRENCY: Record<string, string> = { VN: 'VND', TH: 'THB', MY: 'MYR
 const SETTLEMENT_PAGE = 200
 const MAX_PENDING_PAGES = 30
 const MAX_SETTLED_PAGES = 12
+/** 几个店同时在读，每个店少开几路 */
+const SETTLEMENT_CONCURRENCY = 2
 
 /** Settlements: every pending record (they change), and settled ones until we reach what we already have. */
-async function syncFinance(session: Pick<SellerSession, 'api'>, shop: ShopRecord, state: SiShopState, report: (detail: string) => void) {
+async function syncFinance(session: Pick<SellerSession, 'api'>, shop: ShopRecord, state: SiShopState, report: (detail: string) => void, reportGap: (date: string) => void) {
   const timeZone = tzOf(shop)
-  const base = { ...sellerQuery(state, shop), no_need_sku_record: 'true', pagination_type: '1', terminal_type: '1', statement_version: '0', need_total_amount: 'false', size: String(SETTLEMENT_PAGE) }
-  const fetchPending = async (page: number) => parseSettlementPage(await session.api({ method: 'GET', path: '/api/v1/pay/statement/order/list', query: { ...base, from: String(page * SETTLEMENT_PAGE), page_type: '10', settlement_status: '1' } }), shop.id, 'pending', timeZone)
+  const base = { ...sellerQuery(state, shop), no_need_sku_record: 'true', pagination_type: '1', terminal_type: '1', statement_version: '0', need_total_amount: 'false' }
+  const reader = createSettlementReader(deps.delay)
+  const read = (status: 'pending' | 'settled', query: Record<string, string>) => {
+    return reader(async (from, size) => parseSettlementPage(await session.api({ method: 'GET', path: '/api/v1/pay/statement/order/list', query: { ...base, ...query, from: String(from), size: String(size) } }), shop.id, status, timeZone))
+  }
+  const pages = (range: ReturnType<typeof read>) => (page: number) => range(page * SETTLEMENT_PAGE, SETTLEMENT_PAGE)
+  const readSettled = read('settled', { page_type: '6', settlement_status: '2' })
+  const withUntil = (error: unknown) => {
+    const settledAt = repo.latestSettledAt(shop.id)
+    const message = error instanceof Error ? error.message : String(error)
+    // 带上现在用的是哪天为止的结算单，提醒里要说（见 sellerSyncText）
+    return settledAt ? new Error(`${message} | until=${zonedDate(settledAt, timeZone)}`) : error
+  }
+  // 待结算和已结算各读各的：一边读不到，另一边照样更新。没读全就不动以前存的
+  let pendingCount = 0
+  let problem: unknown
+  try {
+    pendingCount = await syncPendingSettlements(shop, pages(read('pending', { page_type: '10', settlement_status: '1' })), report)
+  } catch (error) {
+    // 登录过期、断网这些，接着读也是白读
+    if (!settlementsBusy(error)) throw error
+    problem = error
+  }
+  try {
+    await syncSettledSettlements(pages(readSettled), pendingCount, report)
+  } catch (error) {
+    problem ??= error
+  }
+  if (problem) throw withUntil(problem)
+
+  // 最新的都读到了，再补以前漏掉的
+  try {
+    await fillSettlementGaps({
+      state,
+      today: zonedDate(deps.now(), timeZone),
+      dayOf: (settledAt) => zonedDate(settledAt, timeZone),
+      countByDay: () => {
+        const days = new Map<string, number>()
+        for (const { at, count } of repo.settledTimes(shop.id)) days.set(zonedDate(at, timeZone), (days.get(zonedDate(at, timeZone)) || 0) + count)
+        return days
+      },
+      read: (from) => readSettled(from, GAP_PAGE),
+      save: (records) => repo.upsertSettled(records),
+      saveState: () => void repo.saveShopState(state),
+      report: reportGap,
+      pause: () => deps.delay(API_DELAY_MS),
+    })
+  } catch (error) {
+    // 要登录、要拖滑块：照常停下来说。平台忙、断网：最新的已经有了，下次同步接着补
+    if (/SELLER_LOGIN_REQUIRED/.test(String((error as Error)?.message)) || String((error as Error)?.message).includes(NEEDS_VERIFY)) throw withUntil(error)
+    console.warn('[seller-inventory] 漏掉的结算单这次没补完，下次接着补', { shopKey: shop.id, message: String((error as Error)?.message || error) })
+  }
+}
+
+type ReadSettlementPage = (page: number) => Promise<{ records: SiSettlement[]; count: number; total: number }>
+
+async function syncPendingSettlements(shop: ShopRecord, fetchPending: ReadSettlementPage, report: (detail: string) => void) {
   const first = await fetchPending(0)
   const pageCount = Math.min(MAX_PENDING_PAGES, Math.max(1, Math.ceil((first.total || first.count) / SETTLEMENT_PAGE)))
-  const rest = await pool(Array.from({ length: pageCount - 1 }, (_, index) => index + 1), CONCURRENCY, fetchPending)
+  const rest = await pool(Array.from({ length: pageCount - 1 }, (_, index) => index + 1), SETTLEMENT_CONCURRENCY, fetchPending)
   const pending = [first, ...rest].flatMap((page) => page.records)
   report(`${pending.length}`)
   repo.replacePendingSettlements(shop.id, pending)
-  // Settled, newest first, a batch of pages at a time; stop once a batch is mostly records we already have.
-  const fetchSettled = async (page: number) => parseSettlementPage(await session.api({ method: 'GET', path: '/api/v1/pay/statement/order/list', query: { ...base, from: String(page * SETTLEMENT_PAGE), page_type: '6', settlement_status: '2' } }), shop.id, 'settled', timeZone)
-  for (let page = 0; page < MAX_SETTLED_PAGES; page += CONCURRENCY) {
-    const batch = await pool(Array.from({ length: Math.min(CONCURRENCY, MAX_SETTLED_PAGES - page) }, (_, index) => page + index), CONCURRENCY, fetchSettled)
+  return pending.length
+}
+
+/** Settled, newest first, a batch of pages at a time; stop once a batch is mostly records we already have. */
+async function syncSettledSettlements(fetchSettled: ReadSettlementPage, pendingCount: number, report: (detail: string) => void) {
+  // 先读第一页看总共多少：小店不去要根本没有的后几页
+  const first = await fetchSettled(0)
+  const pages = Math.min(MAX_SETTLED_PAGES, first.total ? Math.ceil(first.total / SETTLEMENT_PAGE) : MAX_SETTLED_PAGES)
+  for (let page = 0; page < pages; page += CONCURRENCY) {
+    const batch = await pool(Array.from({ length: Math.min(CONCURRENCY, pages - page) }, (_, index) => page + index), SETTLEMENT_CONCURRENCY, async (index) => (index ? await fetchSettled(index) : first))
     const records = batch.flatMap((parsed) => parsed.records)
     const known = repo.knownSettlementIds(records.map((record) => record.id))
     repo.upsertSettled(records)
-    report(`${pending.length} + ${Math.min(MAX_SETTLED_PAGES, page + CONCURRENCY) * SETTLEMENT_PAGE}`)
+    report(`${pendingCount} + ${Math.min(pages, page + CONCURRENCY) * SETTLEMENT_PAGE}`)
     if (batch.some((parsed) => parsed.count < SETTLEMENT_PAGE) || known.size >= records.length * 0.9) break
   }
 }
@@ -1118,7 +1189,7 @@ export const sellerInventoryService = {
       await step('compass', '/compass/product-analysis', () => syncCompass(session, shop, state, settings, report('compass')))
       await step('productCard', '/compass/single-product-card', () => syncProductCards(session, shop, state, settings, report('productCard')))
       // Settlements are the slowest and only feed profit, so they come last.
-      await step('finance', null, () => syncFinance(session, shop, state, report('finance')))
+      await step('finance', null, () => syncFinance(session, shop, state, report('finance'), (date) => { job.gapDate = date }).finally(() => { job.gapDate = undefined }))
       await step('productImages', null, () => syncProductImages(session, shop, state, automatic, report('productImages')))
       state.stageErrors = Object.keys(stageErrors).length ? stageErrors : undefined
       state.lastSyncAt = deps.now()

@@ -8,6 +8,7 @@
 import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import sharp from 'sharp'
+import { pageFlow } from '../../lib/hiddenPages'
 import { SellerSession } from '../seller-inventory/browser'
 import { LISTING_MAX_DESCRIPTION_IMAGES, type ListingAttribute, type ListingCategoryOption } from '../../../shared/listingDraft'
 import type { ListingPublisher, ListingShop } from './service'
@@ -33,8 +34,10 @@ type Shop = Pick<ListingShop, 'shopKey' | 'region'>
 export async function withSession<T>(shop: Shop, work: (session: SellerSession) => Promise<T>, paths: readonly string[] = PUBLISH_PATHS) {
   const session = new SellerSession({ shopKey: shop.shopKey, region: shop.region }, paths)
   try {
-    await session.open(CREATE_PAGE)
-    return await work(session)
+    return await pageFlow(async () => {
+      await session.open(CREATE_PAGE)
+      return await work(session)
+    })
   } catch (error) {
     if (text((error as Error)?.message) === 'SELLER_LOGIN_REQUIRED') throw new Error('这个店铺的商家后台登录过期了，先到「店铺管理」重新登录')
     throw error

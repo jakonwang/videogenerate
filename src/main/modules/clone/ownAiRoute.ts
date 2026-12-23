@@ -1,4 +1,5 @@
 import type { OwnAiReason, OwnAiSourceId } from '../../../shared/ownAi'
+import { noteOwnUse } from './spendLog'
 
 /**
  * 「先用自己的 AI 账号」挂钩：对话 / 出图先问这里，拿到 null 就照常走平台。
@@ -50,14 +51,21 @@ async function attempt<T>(run: () => Promise<T | null>): Promise<T | null> {
   }
 }
 
+/** 没开自己的账号就不用先把图片读进内存 */
+export const hasOwnAiRoute = () => Boolean(route)
+
 export async function tryOwnChat(input: OwnChatInput) {
   const current = route
   // 只认图片；视频等其它附件照旧走平台
   if (!current || input.images.some((image) => !image.mimeType.startsWith('image/'))) return null
-  return await attempt(() => current.chat(input))
+  const own = await attempt(() => current.chat(input))
+  if (own) noteOwnUse(input.images.length ? 'vision' : 'chat', own.model)
+  return own
 }
 
 export async function tryOwnImage(input: OwnImageInput) {
   const current = route
-  return current ? await attempt(() => current.image(input)) : null
+  const own = current ? await attempt(() => current.image(input)) : null
+  if (own) noteOwnUse('image', own.model)
+  return own
 }

@@ -2,7 +2,7 @@ import { access, copyFile, mkdir, rm, stat, writeFile } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
 import { basename, dirname, extname, join } from 'node:path'
 import { constants as fsConstants } from 'node:fs'
-import { spawn } from 'node:child_process'
+import { spawnMedia } from '../ffmpeg/pool'
 import { runFfmpeg } from '../ffmpeg/runner'
 import { probeMedia } from '../ffmpeg/probe'
 import { generateThumbnailJpg } from '../media/thumbnail'
@@ -244,7 +244,7 @@ async function detectSceneCuts(videoPath: string): Promise<number[]> {
 
   return await new Promise<number[]>((resolve) => {
     const args = ['-hide_banner', '-loglevel', 'info', '-i', videoPath, '-an', '-filter:v', "select='gt(scene,0.33)',showinfo", '-f', 'null', '-']
-    const child = spawn(ffmpeg, args, { windowsHide: true })
+    const child = spawnMedia(ffmpeg, args, { windowsHide: true })
     let stderr = ''
     child.stderr.on('data', (chunk: Buffer) => {
       stderr += chunk.toString('utf8')

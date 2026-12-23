@@ -67,6 +67,8 @@ export function createMuseImages(options: {
     ticking = true
     try {
       const { jobs, paused } = await options.queue()
+      // 读队列的时候被关掉了：剩下的归下一次启动
+      if (stopped) return
       const swapping = jobs.filter((job) => job.status === 'swapping').sort((a, b) => a.createdAt - b.createdAt || (a.order ?? 0) - (b.order ?? 0))
       for (const job of swapping) {
         if (active.size >= MAX_ACTIVE) break
@@ -92,7 +94,7 @@ export function createMuseImages(options: {
   async function step(id: string) {
     const job = await options.get(id)
     const runId = job.image?.runId
-    if (job.status !== 'swapping' || !job.image || !runId) return
+    if (stopped || job.status !== 'swapping' || !job.image || !runId) return
     const { image } = job
     // Style reference with a closing frame: the opening frame is swapped first, then this one.
     const closing = Boolean(job.preparedImagePath && job.lastFrameSourcePath)
@@ -118,7 +120,13 @@ export function createMuseImages(options: {
       }), error, 'error')
       if (moved && toQueue) options.onQueued()
     }
-    if (!image.waiting) await finish((current) => ({ image: { ...current.image!, submitting: true } }), `提交${label}`)
+    // 提交前一刻被取消或重做了：不再花钱
+    if (!image.waiting && !(await finish((current) => ({ image: { ...current.image!, submitting: true } }), `提交${label}`))) return
+    if (stopped) {
+      // 关软件时还没交出去：改回没交，下次不用问用户「是不是扣过费」
+      if (!image.waiting) await finish((current) => ({ image: { ...current.image!, submitting: false } }))
+      return
+    }
     try {
       const result = await options.prepare({
         workflowId: `${id}-${runId.slice(0, 8)}${closing ? '-last' : ''}`,

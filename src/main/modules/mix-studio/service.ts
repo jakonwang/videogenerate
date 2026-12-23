@@ -48,7 +48,7 @@ async function readCreatives(): Promise<{ creatives: CreativeVideoLike[]; availa
   try {
     // 交给 GMV MAX 后台线程算：在主进程里算会读几十万行素材日报，卡住整个软件
     const { gmvMaxWorkerClient } = await import('../tiktok-gmv-max/workerClient')
-    const ws = await gmvMaxWorkerClient.call<Awaited<ReturnType<typeof import('../tiktok-gmv-max/service').gmvMaxService.getSopWorkspace>>>('getSopWorkspace')
+    const ws = await gmvMaxWorkerClient.call<{ creativeVideos: Awaited<ReturnType<typeof import('../tiktok-gmv-max/service').gmvMaxService.getSopWorkspace>>['creativeVideos']; instances: number }>('getMixCreatives')
     // The same creative can appear under several SOP instances; keep the copy with the most data.
     const best = new Map<string, CreativeVideoLike & { samples: number }>()
     for (const c of ws.creativeVideos ?? []) {
@@ -56,7 +56,7 @@ async function readCreatives(): Promise<{ creatives: CreativeVideoLike[]; availa
       const prev = best.get(c.creativeId)
       if (!prev || samples > prev.samples) best.set(c.creativeId, { ...c, samples })
     }
-    return { creatives: [...best.values()], available: (ws.instances ?? []).length > 0 }
+    return { creatives: [...best.values()], available: ws.instances > 0 }
   } catch (e: any) {
     return { creatives: [], available: false, message: String(e?.message ?? e).slice(0, 200) }
   }
@@ -118,6 +118,23 @@ async function runRefresh(): Promise<MixRefreshResult> {
     shopVideos: shopVideos.length,
     gmvMaxAvailable: creatives.length > 0 || available,
     message,
+  }
+}
+
+/** 近 90 天还没编号的发布记录：这些商品投放过哪些视频 */
+async function readAdPosts(tasks: PublishTaskLike[]) {
+  try {
+    const since = Date.now() - 90 * 86_400_000
+    const open = tasks.filter((t) => t.state === 'published' && !t.tiktokVideoId && t.productId && Date.parse(String(t.scheduleAt || '')) > since)
+    if (!open.length) return []
+    const { gmvMaxRepo } = await import('../tiktok-gmv-max/sqlite')
+    const day = (at: number) => new Date(at).toISOString().slice(0, 10)
+    const from = Math.min(...open.map((t) => Date.parse(t.scheduleAt!))) - 86_400_000
+    const seen = new Map(gmvMaxRepo.listCreativeDailyForProducts([...new Set(open.map((t) => String(t.productId)))], day(from), day(Date.now() + 86_400_000)).map((row) => [`${row.creativeId}|${row.productId}`, { itemId: String(row.creativeId), productId: String(row.productId) }]))
+    return [...seen.values()]
+  } catch (error) {
+    console.warn('[mix-studio] ad posts unavailable', (error as Error)?.message || error)
+    return []
   }
 }
 
@@ -430,6 +447,16 @@ export const mixStudioService = {
       lastRefreshAt = Date.now()
     })
     return refreshing
+  },
+
+  /** 给发出去的视频补 TikTok 编号，不管有没有混剪；店长要靠它对成绩 */
+  async fillPostIds() {
+    const { creatorHubRepo } = await import('../tiktok-creator-hub/repo')
+    const videos = creatorHubRepo.listVideos().map((v) => ({ ...v, productIds: v.productIds.map(String) }))
+    const tasks = await readPublishTasks()
+    const filled = fillPublishVideoIds(tasks, videos, await readAdPosts(tasks))
+    if (filled.length) await savePublishVideoIds(filled)
+    return filled.length
   },
 
   /** 打开复盘页时用：半小时内对过就不再对 */

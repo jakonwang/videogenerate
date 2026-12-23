@@ -580,5 +580,43 @@
       "detail": "Details",
       "ok": "OK"
     }
+  },
+  "afterSales": {
+    "title": "Cancellations and returns",
+    "open": "View returns",
+    "cancel": "Cancellation rate",
+    "cancelNote": "The platform gives no cancellation reason. This may include orders cancelled before payment; they cannot be told apart.",
+    "return": "Unpaid rate (returned, refunded, refused)",
+    "orders": "{value} orders placed {from}–{to}",
+    "rise": "Up {value} points in the last 15 days vs the 15 before",
+    "channelTitle": "Channel",
+    "channel": {
+      "live": "Creator live",
+      "video": "Creator video",
+      "showcase": "Creator showcase",
+      "ownLive": "Own live (ordered while on air)",
+      "own": "Own accounts, product card"
+    },
+    "none": "No product stands clearly above the shop average.",
+    "issues": "Products to fix",
+    "rate": "Rate",
+    "average": "Shop average",
+    "check": "Check first",
+    "kind": {
+      "cancel": "High cancellations",
+      "return": "High returns"
+    },
+    "advice": {
+      "price": "{high} orders at {highPrice} or more were cancelled, but only {low} at {lowPrice} or less: make sure the flash price is active before you pin the link",
+      "ownLive": "{part} cancelled orders were placed during your own lives: check that the price said on air matches the link, and pin it only after the flash price is active",
+      "ownLiveTalk": "Mostly your own lives ({rate}): check that the size and color said on air match the product",
+      "spec": "Mostly the \"{spec}\" option ({rate}): check its photo, color and stock",
+      "shop": "\"{shop}\" sells the same style at only {rate}: compare photos, titles, prices and shipping speed",
+      "live": "Mostly creator lives ({rate}): check that the size, color and price said on air match the product",
+      "video": "Mostly creator videos ({rate}): check that the style and size shown match the product",
+      "quality": "Mostly returned after delivery: compare photo color and size with the real item, state the size in mm, then spot-check packing and quality",
+      "unclear": "Cannot tell refused from returned: check the return reasons for this product in Seller Center",
+      "stock": "Check stock and shipping speed first, then price and promotions"
+    }
   }
 }

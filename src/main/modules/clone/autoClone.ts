@@ -14,6 +14,7 @@
 import { existsSync } from 'node:fs'
 import { createJsonStore } from '../content-hub/stores'
 import { projectBlueprintShots } from './autoRunWorkflow'
+import { hasPaidHint } from './paidTask'
 import type { CloneProject } from './types'
 
 export type AutoCloneQuality = 'passed' | 'warning' | 'failed' | 'unchecked' | 'pending' | 'missing'
@@ -348,6 +349,12 @@ async function drive(job: AutoCloneJob, options: { variantCount?: number; pollIn
     // 失败了还有次数：把没出成的镜头记下来，再跑一轮（自动流程只补没出的，已经出好的不重画）
     if (settled.kind === 'failed' && job.attempts <= job.maxRetries && deps.now() < job.deadline) {
       const project = await deps.getProject(job.projectId)
+      // 有镜头说不准平台收没收下：整轮重跑会再买一遍，停下来让人决定
+      if (project && [...(project.shotVideoOutputs ?? []), ...(project.blueprint?.shots ?? [])].some((item: any) => hasPaidHint(item.error) || hasPaidHint(item.gptFrameError))) {
+        job.status = 'failed'
+        job.error = `${settled.error}。有镜头可能已经扣过点了，没有自动重跑，请打开项目看一眼再重做`
+        break
+      }
       job.retriedShotIds = [...new Set([...job.retriedShotIds, ...unfinishedShotIds(project)])]
       console.warn('[auto-clone] 这一轮没跑成，自动重跑一次', { projectId: job.projectId, attempt: job.attempts, error: settled.error })
       continue

@@ -590,7 +590,8 @@ async function publishAiManagerDigest(session: Session, state: SyncStateFile) {
   let digest
   try {
     const current = await source.state()
-    digest = buildAiManagerDigest(current, { at: Date.now(), dailyRanOn: await source.dailyRanOn(), alarm: await source.alarm(current.settings).catch(() => undefined) })
+    const { hideContacts } = await import('../ai-manager/claudeSkills/growthOpsDeps')
+    digest = buildAiManagerDigest(current, { hide: hideContacts, at: Date.now(), dailyRanOn: await source.dailyRanOn(), alarm: await source.alarm(current.settings).catch(() => undefined) })
   } catch {
     return
   }

@@ -4,6 +4,8 @@ import { join } from 'node:path'
 import { downloadAtlasToFile, getAtlasJson, pickAtlasOutputUrl } from './atlasRetry'
 import { resolveApifoxHubCredentials, resolveApifoxHubProfile } from './apifoxProfile'
 import type { ModelCredentials, UnifiedCapability } from './types'
+import { noteVideoEnd, noteVideoSpend } from './spendLog'
+import { markPaid, refusedByPlatform, submitFailure, submitPaid, submitWithoutId } from './paidTask'
 import { withUsageCharge, type UsageCharge } from './usageMeter'
 import { buildVideoSubmitRequest, findVideoModelSpec, resolveVideoParams } from '../../../shared/videoModels'
 import { snapRequestedVideoDurationSec } from '../../../shared/cloud/cloneContinuity'
@@ -645,7 +647,7 @@ function isHtmlShellResponse(json: any) {
 
 function isTransientQueryError(error: unknown) {
   const message = String((error as any)?.message ?? error ?? '')
-  return /502|503|504|bad gateway|gateway time-?out|temporarily unavailable|upstream connect error|fetch failed|ECONNRESET|ETIMEDOUT|socket hang up|network/i.test(message)
+  return /502|503|504|bad gateway|gateway time-?out|temporarily unavailable|upstream connect error|fetch failed|ECONNRESET|ETIMEDOUT|socket hang up|network|terminated|timeout|timed out|\b(?:408|425|429|5\d\d)\b/i.test(message)
 }
 
 function pickTaskErrorMessage(json: any) {
@@ -838,7 +840,10 @@ export async function queryAsyncTask(input: {
     }
   }
 
-  if (bestResult) return bestResult
+  if (bestResult) {
+    if (bestResult.status === 'failed') noteVideoEnd({ platform: resolveApifoxHubProfile(input.credentials, 'video'), model: primaryModel, taskId: rawTaskId, failed: true, raw: bestResult.raw })
+    return bestResult
+  }
 
   if (lastMissingMessage) {
     return {
@@ -1185,15 +1190,14 @@ async function createVideoTaskUnmetered(input: {
       fallbackCandidates: modelCandidates,
     })
 
-    const res = await fetch(url, {
+    const { res, text } = await submitPaid(() => fetch(url, {
       method: 'POST',
       headers: {
         ...buildAuthHeaders(key),
         'Content-Type': 'application/json',
       },
       body: JSON.stringify(body),
-    })
-    const text = await res.text()
+    }))
     let json: any = null
     try {
       json = text ? JSON.parse(text) : null
@@ -1211,7 +1215,7 @@ async function createVideoTaskUnmetered(input: {
         })
         continue
       }
-      throw new Error(`${providerName} 视频请求失败 HTTP ${res.status}: ${text.slice(0, 500)}`)
+      throw submitFailure(`${providerName} 视频请求失败 HTTP ${res.status}: ${text.slice(0, 500)}`, res.status, text)
     }
     const directOutputUrl = pickOutputUrl(json)
     const taskId = pickTaskId(json)
@@ -1233,6 +1237,7 @@ async function createVideoTaskUnmetered(input: {
         response: json,
       })
     }
+    if (taskId || directOutputUrl) noteVideoSpend({ platform: resolveApifoxHubProfile(input.credentials, 'video'), model, seconds: durationSec, taskId: taskId || undefined, raw: json })
     return {
       provider: 'apifox_hub',
       model,
@@ -1261,7 +1266,7 @@ async function generateVideoUnmetered(input: {
   xibapiSize?: XibapiVideoSize
   motionStrength?: number
   enhancePrompt?: boolean
-}) {
+}, accepted: (taskId?: string) => void = () => {}) {
   const cfg = resolveApifoxHubCredentials(input.credentials, 'video')!
   const providerName = providerLabel(input.credentials)
   const root = baseUrl(input.credentials)
@@ -1485,25 +1490,26 @@ async function generateVideoUnmetered(input: {
     ).body
   }
 
-  const res = await fetch(url, {
+  const { res, text } = await submitPaid(() => fetch(url, {
     method: 'POST',
     headers: {
       ...buildAuthHeaders(key),
       'Content-Type': 'application/json',
     },
     body: JSON.stringify(body),
-  })
-  const text = await res.text()
+  }))
   let json: any = null
   try {
     json = text ? JSON.parse(text) : null
   } catch {
     json = { raw: text }
   }
-  if (!res.ok) throw new Error(`${providerName} 视频请求失败 HTTP ${res.status}: ${text.slice(0, 500)}`)
+  if (!res.ok) throw submitFailure(`${providerName} 视频请求失败 HTTP ${res.status}: ${text.slice(0, 500)}`, res.status, text)
 
   const directOutputUrl = pickOutputUrl(json)
   const taskId = pickTaskId(json)
+  if (taskId || directOutputUrl) noteVideoSpend({ platform: resolveApifoxHubProfile(input.credentials, 'video'), model, seconds: durationSec, taskId: taskId || undefined, raw: json })
+  if (taskId || directOutputUrl) accepted(taskId || undefined)
   if (!taskId && directOutputUrl) {
     await mkdir(input.outDir, { recursive: true })
     const out = join(input.outDir, `hub_video_${Date.now()}_${randomUUID()}.mp4`)
@@ -1518,7 +1524,7 @@ async function generateVideoUnmetered(input: {
       raw: json,
     }
   }
-  if (!taskId) throw new Error(`${providerName} 视频任务缺少 id: ${text.slice(0, 500)}`)
+  if (!taskId) throw submitWithoutId(`${providerName} 视频任务缺少 id: ${text.slice(0, 500)}`, json)
 
   const started = Date.now()
   const timeoutMs = Math.max(Number(cfg.defaultTimeoutMs || 0), 600000)
@@ -1542,7 +1548,7 @@ async function generateVideoUnmetered(input: {
       }
       throw error
     }
-    if (task.status === 'failed') throw new Error(task.errorMessage || `${providerName} 视频任务失败: ${taskId}`)
+    if (task.status === 'failed') throw refusedByPlatform(task.errorMessage || `${providerName} 视频任务失败: ${taskId}`)
     if (task.status === 'succeeded' && task.outputUrls[0]) {
       await mkdir(input.outDir, { recursive: true })
       const out = join(input.outDir, `hub_video_${Date.now()}_${randomUUID()}.mp4`)
@@ -1602,5 +1608,8 @@ export async function createVideoTask(input: Parameters<typeof createVideoTaskUn
 
 /** 生成视频并下载到本地：开始前冻结点数，失败退回 */
 export async function generateVideo(input: Parameters<typeof generateVideoUnmetered>[0]) {
-  return await withUsageCharge(videoUsageCharge(input.credentials, input.capability), () => generateVideoUnmetered(input))
+  return await withUsageCharge(videoUsageCharge(input.credentials, input.capability), async () => {
+    let paid: { taskId?: string } | undefined
+    return await generateVideoUnmetered(input, (taskId) => { paid = { taskId } }).catch((error) => { throw paid ? markPaid(error, paid.taskId) : error })
+  })
 }

@@ -229,6 +229,7 @@ async function testServiceSync() {
   assert.equal(overview.total.todayGmv, 22000)
   assert.equal(overview.cards[0].spark.length, 14)
   assert.equal(state.sellerId, 'S1')
+  assert.equal(state.ordersWeekReadOn, TODAY, 'the last week of orders is re-read once a day')
   assert.equal(state.ordersFrom, shiftDate(TODAY, -(SI_DEFAULT_SETTINGS.orderWindowDays - 1)))
   assert.equal(state.skuCount, 3, 'multi-SKU products are expanded')
 

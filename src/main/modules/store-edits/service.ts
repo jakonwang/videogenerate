@@ -67,6 +67,7 @@ import { compareSheet, SHEET_MAX, type SheetApply, type SheetKind, type SheetLan
 import type { StoreProductRow } from '../../../shared/storeProducts'
 import { shopPlatform, type PlatformContext } from '../shop-platforms'
 import type { PlatformDetail } from '../shop-platforms/types'
+import { cancelPageAsk, inBackground, isQueueCancelled, promotePage } from '../../lib/pageAsk'
 import { withShopLock } from '../shop-platforms/shopLock'
 import { storeProductsRepo } from '../store-products/repo'
 import { changeDetail, changeShelf, changeSkus, changeTitle, copyProduct, hasDetail, isLogin, noAnswer, removeProduct, stopsShop, type ChangeRun } from './changes'
@@ -260,11 +261,16 @@ async function runShop(shopKey: string) {
           if (!first) await deps.sleep(PAUSE[editKindOf(row)] * (1 + Math.random()))
           first = false
           if (repo.get(id)?.status === 'stopped') continue
-          const running = update(row, { status: 'running' })
           try {
+            // 上一个商品已经改完、核对完：网页太大或别的事在等，就在这里关掉重开
+            await (session as { between?: () => Promise<void> }).between?.()
+            // 等的时候可能点了「停下」
+            if (repo.get(id)?.status === 'stopped') continue
+            const running = update(repo.get(id) || row, { status: 'running' })
             await withShopLock(shopKey, () => changeOne(running, contextOf(shop, session)))
             misses = 0
           } catch (error) {
+            if (isQueueCancelled(error)) throw error
             if (stopsShop(error)) { update(repo.get(id)!, { status: 'queued' }); throw error }
             console.warn('[store-edits] 没改成', editKindOf(row), row.productId, text((error as Error)?.message), text((error as { detail?: string })?.detail))
             update(repo.get(id)!, { status: 'failed', error: reasonOf(error) })
@@ -277,6 +283,8 @@ async function runShop(shopKey: string) {
         }
       })
     } catch (error) {
+      // 排队时点了停下：点停的已经标好了，后来又加的接着排
+      if (isQueueCancelled(error)) continue
       console.warn('[store-edits] 这个店停下来了', shopKey, text((error as Error)?.message))
       stopped = reasonOf(error)
     }
@@ -289,7 +297,7 @@ async function runShop(shopKey: string) {
 
 function kick() {
   for (const shopKey of new Set(repo.byStatus(['queued', 'running']).map((row) => row.shopKey))) {
-    if (busyShops.has(shopKey)) continue
+    if (busyShops.has(shopKey)) { promotePage(`seller:${shopKey}`); continue }
     const work = runShop(shopKey)
       .catch((error) => console.error('[store-edits] 队列出错', error))
       .finally(() => {
@@ -720,6 +728,8 @@ export const storeEditsService = {
   stop(batchId: string) {
     const rows = repo.batch(String(batchId)).filter((row) => row.status === 'queued')
     for (const row of rows) update(row, { status: 'stopped' })
+    // 都停了：还在排队等网页的也不用等了
+    if (!repo.byStatus(['queued', 'running']).length) cancelPageAsk('store-edit')
     return { count: rows.length }
   },
 

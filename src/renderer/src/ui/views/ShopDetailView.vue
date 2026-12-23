@@ -10,8 +10,9 @@ import { useSyncWatcher } from './shops/useSyncWatcher'
 import ShopTrendChart from './shops/ShopTrendChart.vue'
 import ShopFindings from './shops/ShopFindings.vue'
 import ShopHealthCard from './shops/ShopHealthCard.vue'
+import ShopAfterSalesCard from './shops/ShopAfterSalesCard.vue'
 import ShopProfitCard from './shops/ShopProfitCard.vue'
-import { change, fmtChange, fmtMetric, fmtMoney, fmtNumber, fmtPercent } from './shops/shopFormat'
+import { change, fmtChange, fmtMetric, fmtMoney, fmtNumber, fmtPercent, syncStageText } from './shops/shopFormat'
 
 /** One shop's business day by day: KPIs, trend, funnel, where GMV comes from, products. */
 const { t, locale } = useI18n()
@@ -168,7 +169,7 @@ onBeforeUnmount(() => clearInterval(clock))
       </div>
     </header>
 
-    <div v-if="running" class="vg-notice vg-notice--accent"><LoaderCircle :size="15" class="vg-spin" /><span>{{ t(`sellerInv.stage.${running.stage || 'account'}`, { detail: running.detail || '' }) }}</span></div>
+    <div v-if="running" class="vg-notice vg-notice--accent"><LoaderCircle :size="15" class="vg-spin" /><span>{{ syncStageText(running, t, locale) }}</span></div>
     <div v-if="doneText" class="vg-notice vg-notice--accent"><CheckCircle2 :size="15" /><span>{{ doneText }}</span></div>
     <div v-if="errorText" class="vg-notice vg-notice--danger"><AlertTriangle :size="15" /><span>{{ errorText }}</span></div>
     <div v-if="!syncing && (report?.shop.state.lastSyncError || stageProblems.length)" class="vg-notice vg-notice--warning shop-detail__status" data-testid="shop-detail-sync-error">
@@ -203,6 +204,8 @@ onBeforeUnmount(() => clearInterval(clock))
         </section>
         <ShopHealthCard :health="report.health" @open="(path) => api.openSellerCenter(shopKey, path)" />
       </div>
+
+      <ShopAfterSalesCard :shop-key="shopKey" :stamp="report.shop.state.lastSyncAt" @open="(path) => api.openSellerCenter(shopKey, path)" />
 
       <section class="vg-card shop-detail__perf">
         <header class="shop-detail__card-head">
@@ -401,6 +404,7 @@ onBeforeUnmount(() => clearInterval(clock))
 .calendar__cell b { align-self: flex-end; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--theme-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .calendar__cell:not(.empty):hover { outline: 1px solid var(--vg-accent); }
 .shop-detail__table { border: 0; border-radius: 0; max-height: 420px; }
+[data-testid="shop-daily-table"] td:first-child { white-space: nowrap; }
 .shop-detail__small { font-size: 12px; flex: 1; }
 .sku-cell { display: flex; align-items: center; gap: 8px; min-width: 220px; max-width: 360px; }
 .sku-cell__thumb { overflow: hidden; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }

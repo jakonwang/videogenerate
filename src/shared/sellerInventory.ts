@@ -39,7 +39,10 @@ export type SiPlatformSku = {
   productName: string
   skuName: string
   sellerSku: string
+  /** 列表用的缩略图（300×300） */
   image?: string
+  /** 同一张图的原图 */
+  imageLarge?: string
   price?: number
   stockTotal: number
   stockAvailable: number
@@ -137,12 +140,18 @@ export type SiShopState = {
   /** First shop-local date fully covered by synced orders. */
   ordersFrom?: string
   ordersSyncedTo?: number
+  /** 哪天已经把最近一周的订单重读过一遍（每天一次） */
+  ordersWeekReadOn?: string
   lastSyncAt?: number
   lastSyncError?: string
   /** Steps that failed in the last sync while the rest succeeded (e.g. settlements). */
   stageErrors?: Partial<Record<SiSyncStage, string>>
   productCount?: number
   skuCount?: number
+  /** 正在补哪天到账的结算单：从比它新的条数再往后 skip 条接着读；aligned = 已经找到那天的开头 */
+  settlementGap?: { date: string; skip: number; aligned?: boolean; stuck?: number }
+  /** 已经翻过一遍的到账日，条数再少也不再读；unreachable = 平台翻不到那么靠后 */
+  settlementChecked?: Record<string, 'done' | 'unreachable'>
 }
 
 export type SiShop = {
@@ -247,6 +256,8 @@ export type SiSyncProgress = {
   status: 'running' | 'done' | 'failed'
   stage?: SiSyncStage
   detail?: string
+  /** 正在补哪天的结算单 */
+  gapDate?: string
   startedAt: number
   finishedAt?: number
   error?: string

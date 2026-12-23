@@ -1,6 +1,6 @@
 import { basename, join } from 'node:path'
 import { mkdir } from 'node:fs/promises'
-import { spawn } from 'node:child_process'
+import { spawnMedia } from '../ffmpeg/pool'
 import { probeMedia } from '../ffmpeg/probe'
 import { getFfmpegExecutable } from '../../lib/binariesPath'
 import type {
@@ -68,7 +68,7 @@ export async function detectSceneCuts(filePath: string): Promise<number[]> {
   }
   return await new Promise<number[]>((resolve) => {
     const args = ['-hide_banner', '-loglevel', 'info', '-i', filePath, '-an', '-filter:v', "select='gt(scene,0.33)',showinfo", '-f', 'null', '-']
-    const child = spawn(ffmpeg, args, { windowsHide: true })
+    const child = spawnMedia(ffmpeg, args, { windowsHide: true })
     let stderr = ''
     child.stderr.on('data', (c: Buffer) => (stderr += c.toString('utf8')))
     child.on('error', () => resolve([]))
@@ -293,7 +293,7 @@ async function makeShotThumbnail(input: {
       '3',
       input.outPath,
     ]
-    const child = spawn(ffmpeg, args, { windowsHide: true })
+    const child = spawnMedia(ffmpeg, args, { windowsHide: true })
     child.on('error', reject)
     child.on('close', (code) => (code === 0 ? resolve() : reject(new Error(`ffmpeg thumb failed: ${code}`))))
   })

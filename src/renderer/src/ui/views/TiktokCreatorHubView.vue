@@ -21,7 +21,7 @@ import type {
   CreatorHubVideo,
 } from '../../../../shared/creatorHub'
 import { CREATOR_HUB_DEFAULT_SETTINGS } from '../../../../shared/creatorHub'
-import type { OutreachKind, OutreachMark, OutreachTaskRow } from '../../../../shared/creatorOutreach'
+import { regionOffset, type OutreachKind, type OutreachMark, type OutreachTaskRow } from '../../../../shared/creatorOutreach'
 import type { InboxSummary } from '../../../../shared/creatorInbox'
 import ChInviteDialog from './creator-hub/ChInviteDialog.vue'
 import ChOutreachPanel from './creator-hub/ChOutreachPanel.vue'
@@ -43,7 +43,7 @@ import { creatorHubError, loadMoneyRates, type CreatorDetailTarget, type DetailS
 import './creator-hub/creator-hub.css'
 import './creator-hub/creator-outreach.css'
 import './creator-hub/creator-ledger.css'
-import { sparkMessageFor, type LedgerRow } from '../../../../shared/creatorLedger'
+import { sparkMessageFor, sparkVideoLabel, type LedgerRow } from '../../../../shared/creatorLedger'
 
 type Tab = 'overview' | 'discover' | 'outreach' | 'fulfillment' | 'samples' | 'videos' | 'creators' | 'orders' | 'costs' | 'shops'
 type SamplePreset = { stage?: string; fulfillment?: string; token: number } | null
@@ -100,7 +100,7 @@ const toast = ref<{ id: number; text: string; tone: 'info' | 'success' | 'error'
 let toastTimer: ReturnType<typeof setTimeout> | null = null
 let pollTimer: ReturnType<typeof setInterval> | null = null
 const marks = ref<Record<string, OutreachMark>>({})
-const outreachDialog = ref<{ kind: OutreachKind; shop: CreatorHubShop; rows: CreatorHubPoolRow[]; preset?: string; spark?: Array<{ videoId: string; creatorId: string }> } | null>(null)
+const outreachDialog = ref<{ kind: OutreachKind; shop: CreatorHubShop; rows: CreatorHubPoolRow[]; preset?: string; videoNames?: Record<string, string>; spark?: Array<{ videoId: string; creatorId: string }> } | null>(null)
 const sparkTick = ref(0)
 const outreachTick = ref(0)
 let stopOutreachEvents: (() => void) | null = null
@@ -145,7 +145,8 @@ function notify(text: string, tone: 'info' | 'success' | 'error' = 'info') {
   toastTimer = setTimeout(() => { toast.value = null }, 3600)
 }
 function fail(error: unknown) {
-  notify(creatorHubError(error, t), 'error')
+  const text = creatorHubError(error, t)
+  if (text) notify(text, 'error')
 }
 
 async function loadShops() {
@@ -318,8 +319,11 @@ async function discover(query: Omit<CreatorHubDiscoverQuery, 'shopId'>) {
   searching.value = true
   try {
     const result = await api.discoverCreators({ ...query, shopId: shop.id })
-    notify(t('creatorHub.messages.discovered', { fetched: result.fetched, added: result.added, updated: result.updated }), 'success')
+    const counts = { fetched: result.fetched, added: result.added, updated: result.updated }
+    if (result.stopped) notify([t('creatorHub.messages.discoveredPartly', counts), creatorHubError(result.stopped, t)].filter(Boolean).join(' '), 'error')
+    else notify(t('creatorHub.messages.discovered', counts), 'success')
     poolRows.value = await api.listPool(shopFilter.value)
+    if (result.stopped) await loadShops().catch(() => undefined)
   } catch (error) {
     fail(error)
     await loadShops().catch(() => undefined)
@@ -402,11 +406,17 @@ function onOutreachCreated(task: OutreachTaskRow) {
   tab.value = 'outreach'
 }
 /** 视频分析里「要授权码」：打开私信弹窗，话先填好（自己可以改） */
-function openSpark(rows: CreatorHubPoolRow[], videos: Array<{ videoId: string; creatorId: string }>) {
+function openSpark(rows: CreatorHubPoolRow[], asked: Array<{ videoId: string; creatorId: string }>) {
   const shop = shops.value.find((item) => item.id === rows[0]?.shopId)
   if (!shop || !rows.length) return
   if (!templates.value.length) void loadTemplates()
-  outreachDialog.value = { kind: 'message', shop, rows, preset: sparkMessageFor(shop.region), spark: videos }
+  // 话里的 {video} 按人换成是哪条视频；同一个人几条的话都写上
+  const videoNames: Record<string, string> = {}
+  for (const item of asked) {
+    const video = videos.value.find((row) => row.id === item.videoId)
+    if (video) videoNames[item.creatorId] = [videoNames[item.creatorId], sparkVideoLabel(video, shop.region, regionOffset(shop.region))].filter(Boolean).join(', ')
+  }
+  outreachDialog.value = { kind: 'message', shop, rows, preset: sparkMessageFor(shop.region), videoNames, spark: asked }
 }
 async function loadTemplates() {
   try { templates.value = await api.listTemplates() } catch (error) { fail(error) }
@@ -664,6 +674,7 @@ onBeforeUnmount(() => {
       :rows="outreachDialog?.rows || []"
       :templates="templates"
       :preset="outreachDialog?.preset"
+      :video-names="outreachDialog?.videoNames"
       @close="outreachDialog = null"
       @created="onOutreachCreated"
     />

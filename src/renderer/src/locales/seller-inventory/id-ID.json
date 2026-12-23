@@ -22,6 +22,7 @@
     "shopDaily": "Membaca metrik harian toko {detail}",
     "health": "Memeriksa kesehatan toko",
     "finance": "Membaca penyelesaian dana {detail}",
+    "settlementGap": "Melengkapi penyelesaian dana tanggal {date}",
     "productImages": "Membaca gambar produk {detail}"
   },
   "noShop": "Belum ada toko. Klik \"Tambah toko\" lalu tempel cookie login yang diekspor dari Seller Center.",

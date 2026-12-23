@@ -114,6 +114,7 @@ function createOverlayCacheKey(selectedTitle: string, styleConfig: BatchSubtitle
       shiftYPx: styleConfig.shiftYPx,
       offsetXRatio: styleConfig.offsetXRatio,
       secondaryScale: styleConfig.secondaryScale,
+      balanceLines: styleConfig.balanceLines,
     },
   })
   return createHash('sha1').update(payload).digest('hex')

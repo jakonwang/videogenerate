@@ -1,6 +1,5 @@
-import { execFile } from 'node:child_process'
 import { stat } from 'node:fs/promises'
-import { getFfmpegExecutable } from '../../lib/binariesPath'
+import { runFfmpegFrames } from '../ffmpeg/runner'
 
 /**
  * 认封面：自己传到 TikTok 的视频没有发布记录，文案又常常只有「xinh」，只能看画面。
@@ -74,17 +73,17 @@ export async function videoSignatures(file: string, seconds = 8): Promise<CoverS
   const key = `${info.size}:${info.mtimeMs}`
   const hit = videoCache.get(file)
   if (hit?.key === key) return hit.frames
-  const raw = await new Promise<Buffer>((resolve) => {
-    execFile(
-      getFfmpegExecutable(),
-      ['-v', 'error', '-t', String(seconds), '-i', file, '-an', '-vf', `fps=4,crop='min(iw,ih*3/4)':'min(ih,iw*4/3)',scale=${W}:${H}:flags=area,format=rgb24`, '-f', 'rawvideo', '-'],
-      { encoding: 'buffer', maxBuffer: 8 * 1024 * 1024, windowsHide: true, timeout: 60_000 },
-      (error, stdout) => resolve(error ? Buffer.alloc(0) : stdout),
-    )
-  })
   const frames: CoverSignature[] = []
-  for (let i = 0; i + SIZE <= raw.length; i += SIZE) frames.push(toSignature(raw.subarray(i, i + SIZE)))
+  const done = await runFfmpegFrames({
+    frameBytes: SIZE,
+    timeoutMs: 60_000,
+    onFrame: (frame) => void frames.push(toSignature(frame)),
+    args: ['-v', 'error', '-t', String(seconds), '-i', file, '-an', '-vf', `fps=4,crop='min(iw,ih*3/4)':'min(ih,iw*4/3)',scale=${W}:${H}:flags=area,format=rgb24`, '-f', 'rawvideo', '-'],
+  }).then(() => true, () => false)
+  if (!done) return []
   if (frames.length) videoCache.set(file, { key, frames })
+  // 一条约 0.3MB，留最近 300 条
+  if (videoCache.size > 300) videoCache.delete(videoCache.keys().next().value as string)
   return frames
 }
 

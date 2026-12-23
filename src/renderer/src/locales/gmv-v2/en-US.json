@@ -341,6 +341,7 @@
     "product": "Product",
     "target": "Target ROI {value}",
     "marginMissing": "Margin not set yet, so profit can't be judged. Set it in Academy.",
+    "marginEstimate": "Break-even is estimated from your cost settings; it switches to the real figure once enough orders are settled.",
     "marginStore": "Estimated with the store default margin; complete product costs for accuracy.",
     "kv": {
       "gmv": "7d revenue",

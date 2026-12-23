@@ -96,7 +96,7 @@ export function planMatrixSchedule(input: {
   items: MatrixScheduleItem[]
   accounts: MatrixAccountSettings[]
   /** 这些号已经排上 / 已发的时间，用来算当天额度和间隔 */
-  existing?: Array<{ uid: string; at: number }>
+  existing?: Array<{ uid: string; at: number; /** 只算间隔，不占当天条数（日常发） */ free?: boolean }>
   startAt: number
   /** 每条往后随机抖动的最大分钟数 */
   jitterMinutes?: number
@@ -107,6 +107,7 @@ export function planMatrixSchedule(input: {
   const byUid = new Map(input.accounts.map((a) => [a.uid, normalizeMatrixAccount(a.uid, a)]))
   const order = [...new Set(input.items.map((item) => item.uid))]
   const taken = new Map<string, number[]>()
+  const free = new Set((input.existing || []).filter((entry) => entry.free).map((entry) => `${entry.uid}|${entry.at}`))
   for (const entry of input.existing || []) {
     if (!Number.isFinite(entry.at)) continue
     const list = taken.get(entry.uid) || []
@@ -132,7 +133,7 @@ export function planMatrixSchedule(input: {
       if (t < open) { t = open + stagger; continue }
       if (t >= close) { t = atHour(t, 0) + DAY + account.activeStartHour * 60 * MINUTE + stagger; continue }
       const today = dayKey(t)
-      if (list.filter((at) => dayKey(at) === today).length >= account.dailyLimit) {
+      if (list.filter((at) => dayKey(at) === today && !free.has(`${item.uid}|${at}`)).length >= account.dailyLimit) {
         t = atHour(t, 0) + DAY + account.activeStartHour * 60 * MINUTE + stagger
         continue
       }
@@ -168,25 +169,4 @@ export function expandMatrixItems(sourceIds: string[], uids: string[], onceIds: 
     uids.forEach((uid, index) => items.push({ key: `${sourceId}:${uid}`, uid, sourceId, variantIndex: index }))
   }
   return items
-}
-
-/** 发布失败原因翻成大白话 + 下一步怎么做。 */
-export function friendlyPublishError(message?: string): string {
-  const text = String(message || '')
-  const rules: Array<[RegExp, string]> = [
-    [/外语版/, '这条的外语版没生成成功，选中它点「重新生成外语版」。如果是识别不到语音或 AI 没配置，先检查设置里的 AI 对话平台。'],
-    [/variant|变体/i, '这条的变体视频没生成成功，可以点「重新生成变体」或关掉变体直接发原片。'],
-    [/图文|一图一商品|张图|^还没关联商品|^还没写标题|^没选发布账号/, text],
-    [/permission|not eligible/i, `这个号没有这项发布权限，或者权限被限制了。图文挂车平台只开放给部分账号，可以换个号或改发视频。（${text}）`],
-    [/api key is not configured/i, '还没连接 CreatOK，先点右上角「去连接」填好密钥。'],
-    [/account is not selected|connection/i, '没选发布账号，或者账号授权失效了。先给这条选账号；还不行就到 CreatOK 重新授权这个号。'],
-    [/product is not selected|product title is required/i, '还没关联商品。选中这条，在右边「关联商品」里选一个。'],
-    [/offensive language/i, '商品链接文字被 TikTok 判为违规词，在「关联商品 → 商品链接文字」里换个说法。'],
-    [/定时发布时间|schedule/i, '发布时间太近或已经过了，改到 2 分钟以后再提交。'],
-    [/video source is not available|not available/i, '找不到视频文件，可能被移动或删除了。重新导入这个视频。'],
-    [/timeout|timed out|ECONN|network|fetch failed/i, '网络不稳定，稍后点「重试失败的」再发一次。'],
-    [/rate limit|too many/i, '提交太频繁被限流了，等几分钟再重试。'],
-  ]
-  for (const [pattern, hint] of rules) if (pattern.test(text)) return hint
-  return text ? `发布失败：${text}` : '发布失败，原因未知，可以先重试一次。'
 }

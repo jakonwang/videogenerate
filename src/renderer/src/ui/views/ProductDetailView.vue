@@ -32,7 +32,9 @@ import ProductSpacePanel from '../components/ai/ProductSpacePanel.vue'
 import ProductStyleStats from '../components/product/ProductStyleStats.vue'
 import CategorySelect from '../components/product/CategorySelect.vue'
 import { productCategoryLabel } from '../../../../shared/productCategories'
+import { withNewCover, withoutImage } from '../../../../shared/productCover'
 import ProductCodeCard from '../components/product/ProductCodeCard.vue'
+import ProductRealSizeCard from '../components/product/ProductRealSizeCard.vue'
 import { useAiProducerStore } from '@/stores/aiProducer'
 import VideoPreviewModal from '../components/VideoPreviewModal.vue'
 
@@ -82,6 +84,7 @@ type Product = {
   type: ProductType
   code?: string
   hotType?: string
+  realSizeMm?: number
   images?: ProductImageAsset[]
   coverImagePath?: string
   livePhotoReferenceImagePath?: string
@@ -109,7 +112,9 @@ const route = useRoute()
 const router = useRouter()
 const { t: tr, locale } = useI18n()
 const aiProducer = useAiProducerStore()
-const spaceTab = ref<'space' | 'profile'>('space')
+// 从「没写真实大小」的提醒点过来：直接打开资料页，停在填大小的地方
+const fillSize = computed(() => route.query.fill === 'size')
+const spaceTab = ref<'space' | 'profile'>(fillSize.value ? 'profile' : 'space')
 
 function openAiPack() {
   if (!selected.value) return
@@ -139,7 +144,7 @@ const usedTypes = computed(() => list.value.map((item) => item.type))
 
 const productId = computed(() => String(route.params.productId || '').trim())
 const selected = computed(() => list.value.find((item) => item.id === productId.value) ?? null)
-const selectedImages = computed(() => (selected.value?.images ?? []).slice(0, 1))
+const selectedImages = computed(() => selected.value?.images ?? [])
 const hasImages = computed(() => selectedImages.value.length > 0)
 const livePhotoReferenceImagePath = computed(() => String(selected.value?.livePhotoReferenceImagePath || '').trim())
 const canonicalSourcePath = computed(() => String(selected.value?.canonicalSourcePath || '').trim())
@@ -234,22 +239,6 @@ const actionStatusText = computed(() => {
 
 function toFileUrl(filePath: string) {
   return `vg://file?path=${encodeURIComponent(filePath)}`
-}
-
-function isImagePath(filePath?: string) {
-  return /\.(png|jpe?g|webp|bmp|gif)$/i.test(String(filePath || '').trim())
-}
-
-function resolveProductCoverPath(product: Product | null | undefined) {
-  if (!product) return ''
-  const explicit = String(product.coverImagePath || '').trim()
-  if (explicit) return explicit
-  const coverFromImages = String(
-    product.images?.find((item) => item.isCover)?.filePath || product.images?.[0]?.filePath || '',
-  ).trim()
-  if (coverFromImages) return coverFromImages
-  const legacy = Object.values(product.assets ?? {}).flatMap((items) => items ?? [])
-  return String(legacy.find((item) => isImagePath(item?.filePath))?.filePath || '').trim()
 }
 
 function canonicalStatusLabel(status?: Product['canonicalSourceStatus']) {
@@ -451,48 +440,35 @@ async function uploadImages() {
     if (!paths.length) return
 
     const current = toPlainProduct(selected.value)
-    const nextImages: ProductImageAsset[] = []
-    for (const filePath of paths) {
-      let fileSize = 0
-      let width: number | undefined
-      let height: number | undefined
-      try {
-        const info = await window.api.media.getInfo(filePath)
-        fileSize = Number(info.fileSize ?? 0)
-        width = typeof info.width === 'number' ? info.width : undefined
-        height = typeof info.height === 'number' ? info.height : undefined
-      } catch {
-        // ignore local probe failure
-      }
-      nextImages.push({
-        id: crypto.randomUUID(),
-        productId: current.id,
-        filePath,
-        fileName: filePath.split(/[/\\]/).pop() ?? filePath,
-        fileSize,
-        width,
-        height,
-        thumbnailPath: filePath,
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-        isCover: false,
-      })
+    const filePath = paths[0]!
+    let fileSize = 0
+    let width: number | undefined
+    let height: number | undefined
+    try {
+      const info = await window.api.media.getInfo(filePath)
+      fileSize = Number(info.fileSize ?? 0)
+      width = typeof info.width === 'number' ? info.width : undefined
+      height = typeof info.height === 'number' ? info.height : undefined
+    } catch {
+      // ignore local probe failure
     }
-
-    const merged = nextImages.slice(0, 1).map((item, index) => ({
-      ...item,
-      isCover: index === 0,
-    }))
-
-    await window.api.products.upsert({
-      ...current,
-      images: merged,
-      coverImagePath: resolveProductCoverPath({ ...current, images: merged }) || merged[0]?.filePath || '',
-      livePhotoReferenceImagePath: merged[0]?.filePath || '',
-    })
+    const added: ProductImageAsset = {
+      id: crypto.randomUUID(),
+      productId: current.id,
+      filePath,
+      fileName: filePath.split(/[/\\]/).pop() ?? filePath,
+      fileSize,
+      width,
+      height,
+      thumbnailPath: filePath,
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+      isCover: true,
+    }
+    await window.api.products.upsert({ ...current, ...withNewCover(current, added) })
     await refresh()
     feedbackTone.value = 'success'
-    feedback.value = tr('autoUi.k_ce0fd017d226', { p0: nextImages.length })
+    feedback.value = tr('autoUi.k_ce0fd017d226', { p0: 1 })
   } catch (error: any) {
     feedbackTone.value = 'error'
     feedback.value = String(error?.message ?? error ?? tr('autoUi.k_1d0e79b2f6d0'))
@@ -551,15 +527,10 @@ async function setCover(imageId: string) {
 
 async function removeImage(imageId: string) {
   if (!selected.value) return
-  const nextImages: ProductImageAsset[] = []
   try {
     feedback.value = ''
     feedbackTone.value = 'info'
-    await saveProductPatch({
-      images: nextImages,
-      coverImagePath: '',
-      livePhotoReferenceImagePath: '',
-    })
+    await saveProductPatch(withoutImage(toPlainProduct(selected.value), imageId))
     feedbackTone.value = 'success'
     feedback.value = tr('autoUi.k_b5d5bf6cbedf')
   } catch (error: any) {
@@ -570,6 +541,10 @@ async function removeImage(imageId: string) {
 
 async function saveCode(code: string) {
   await saveProductPatch({ code })
+}
+
+async function saveRealSize(realSizeMm?: number) {
+  await saveProductPatch({ realSizeMm })
 }
 
 async function saveHotType(value: string) {
@@ -964,6 +939,8 @@ watch(productId, () => {
           </article>
 
           <ProductCodeCard :code="selected.code" :hot-type="selected.hotType" :save="saveCode" :save-hot-type="saveHotType" />
+
+          <ProductRealSizeCard :product="selected" :save="saveRealSize" :focus="fillSize" />
 
           <article class="vg-card">
             <div class="vg-card__head"><span class="vg-card__title"><NotebookPen :size="16" /> {{ tr('autoUi.k_5b4af310d47c') }}</span></div>

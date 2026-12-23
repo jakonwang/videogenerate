@@ -8,9 +8,54 @@ import { createMuseAccounts } from '../src/main/modules/muse-creative-studio/acc
 import { MuseGenerateError } from '../src/main/modules/muse-creative-studio/generate'
 import type { MusePrepareImage } from '../src/main/modules/muse-creative-studio/images'
 import { MUSE_TEXTS, translateMuse } from '../src/renderer/src/locales/muse/dictionary'
+import { createMuseImages } from '../src/main/modules/muse-creative-studio/images'
 import { createMuseService } from '../src/main/modules/muse-creative-studio/service'
 
+/** 读队列、读任务时故意卡住：卡住期间被关掉或被取消的，都不能再去查、去提交 */
+async function racesCheck() {
+  const gate = () => { let open: () => void = () => undefined; const wait = new Promise<void>((resolve) => { open = resolve }); return { wait, open } }
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 60))
+  const run = async (when: 'stop in queue' | 'stop in get' | 'cancel before submit' | 'normal', waiting: boolean) => {
+    const job: any = { id: 'j', status: 'swapping', createdAt: 1, imagePath: 'x', productId: 'p', image: { runId: 'run-0001', prompt: '', retryCount: 0, retryLimit: 0, waiting, state: waiting ? { imageTaskId: 't' } : undefined } }
+    let prepared = 0
+    let gets = 0
+    const inQueue = gate()
+    const inGet = gate()
+    const images = createMuseImages({
+      queue: async () => { const jobs = [{ ...job }]; if (when === 'stop in queue') await inQueue.wait; return { jobs, paused: false } as any },
+      get: async () => {
+        const copy = { ...job, image: { ...job.image } }
+        gets += 1
+        if (gets === 1) await (when === 'stop in get' || when === 'cancel before submit' ? inGet.wait : undefined)
+        return copy
+      },
+      patch: async (_id, apply) => void Object.assign(job, apply(job)),
+      root: () => 'x',
+      prepare: async () => { prepared += 1; return { pending: true, state: {} } },
+      onQueued: () => undefined,
+      timing: { tickMs: 5, pollMs: 60_000 },
+    })
+    images.start()
+    await settle()
+    if (when.startsWith('stop')) images.stop()
+    if (when === 'cancel before submit') Object.assign(job, { status: 'cancelled', image: { ...job.image, runId: 'run-0002' } })
+    inQueue.open()
+    inGet.open()
+    await settle()
+    images.stop()
+    return prepared
+  }
+  assert.equal(await run('normal', true), 1)
+  assert.equal(await run('normal', false), 1)
+  for (const waiting of [true, false]) {
+    assert.equal(await run('stop in queue', waiting), 0, '关掉以后不再查、不再提交')
+    assert.equal(await run('stop in get', waiting), 0, '关掉以后不再查、不再提交')
+  }
+  assert.equal(await run('cancel before submit', false), 0, '取消了就不花钱')
+}
+
 async function main() {
+  await racesCheck()
   // Every text used by the Muse pages exists in all languages.
   const dir = join(__dirname, '../src/renderer/src/ui')
   const pages = [...(await readdir(join(dir, 'components/muse'))).map((name) => join(dir, 'components/muse', name)), join(dir, 'views/MuseCreativeStudioView.vue')]

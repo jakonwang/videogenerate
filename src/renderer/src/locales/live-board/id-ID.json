@@ -1,0 +1,78 @@
+{
+  "tab": "Live",
+  "title": "Papan live",
+  "range": "{from} sampai {to}",
+  "days": "{count} hari terakhir",
+  "refresh": "Segarkan",
+  "empty": "Belum ada pesanan live, sinkronkan dulu di Kreator",
+  "goSync": "Sinkronkan",
+  "unclear": "Belum bisa dibedakan",
+  "unknown": "Belum bisa dihitung",
+  "none": "Tidak ada pesanan live di periode ini",
+  "versus": "{change} dibanding {days} hari sebelumnya",
+  "units": "{count} item",
+  "ownCancel": "Tingkat batal live sendiri belum bisa dibedakan",
+  "gmvHint": "Nilai pesanan, termasuk yang dibatalkan kemudian",
+  "alerts": "Perlu diperhatikan",
+  "all": "Lihat semua {count}",
+  "less": "Ringkas",
+  "styles": "Model yang perlu didorong hari ini",
+  "stylesNote": "Dihitung dari live kreator; model yang terjual di live sendiri belum bisa dibedakan",
+  "marginHint": "Sisa dari setiap 100 penjualan setelah modal, biaya platform, komisi, dan pembatalan, belum dipotong iklan",
+  "rooms": "Akun mana yang paling laku",
+  "card": {
+    "creator": "Penjualan live kreator",
+    "own": "Penjualan live sendiri",
+    "cancel": "Tingkat batal live kreator",
+    "ads": "Biaya iklan live"
+  },
+  "kind": {
+    "cancel": "Batal naik",
+    "silent": "Berhenti live"
+  },
+  "alert": {
+    "silent": "{creator} ({shop}) sudah {days} hari tidak live; sebelumnya menjual sekitar {money} per minggu",
+    "cancel": "{shop} \"{style}\" {source}: {cancelled} dari {orders} pesanan batal dalam 7 hari ({rate}), sebelumnya {before}",
+    "cancelNew": "{shop} \"{style}\" {source}: {cancelled} dari {orders} pesanan batal dalam 7 hari ({rate})"
+  },
+  "source": {
+    "creator": "live kreator",
+    "mixed": "live sendiri atau kartu produk"
+  },
+  "who": {
+    "creator": "Kreator",
+    "own": "Sendiri"
+  },
+  "advice": {
+    "push": "Dorong",
+    "unknownProfit": "Modal belum diisi",
+    "noStock": "Stok kurang",
+    "cancelHigh": "Terlalu banyak batal",
+    "noProfit": "Tidak untung",
+    "watch": "Pesanan masih sedikit, pantau dulu",
+    "few": "Penjualan sedikit"
+  },
+  "col": {
+    "style": "Model",
+    "advice": "Saran",
+    "gmv": "Penjualan",
+    "units": "Item",
+    "cancel": "Tingkat batal",
+    "stock": "Stok",
+    "margin": "Sisa",
+    "room": "Akun",
+    "shop": "Toko",
+    "orders": "Pesanan",
+    "top": "Model terlaris",
+    "spend": "Biaya iklan",
+    "last": "Live terakhir"
+  },
+  "clue": {
+    "creator": "Batal terkumpul di {name}: {rate}, live lain {rest}",
+    "shop": "Batal terkumpul di {name}: {rate}, toko lain {rest}",
+    "variant": "Batal terkumpul di varian \"{name}\": {rate}, varian lain {rest}",
+    "day": "Batal terkumpul pada {name}: {rate}, hari lain {rest}",
+    "bulk": "Pesanan {name} item ke atas batal {rate}, lainnya {rest}",
+    "none": "Belum terlihat polanya, cek alasan batal di halaman pesanan"
+  }
+}

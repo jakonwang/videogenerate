@@ -2,6 +2,7 @@ import { BrowserWindow, session as electronSession, type WebContents } from 'ele
 import type { PageLoginStatus } from '../../../shared/sourcingPick'
 import { parseChanmamaCookies } from './chanmamaCookies'
 import { chanmamaRow, type ChanmamaPageRow } from './chanmamaRow'
+import { MEDIA_ONLY, openHiddenPage, pageFlow, pageTurn, type HiddenSlot } from '../../lib/hiddenPages'
 import { evaluate, load, sleep, USER_AGENT } from './pageWindow'
 import type { PageResult, PlatformRow } from './platforms'
 
@@ -23,7 +24,8 @@ const BASE = (process.env.KLIPMILL_CHANMAMA_BASE || 'https://www.chanmama.com').
 const COOKIE_HOST = new URL(BASE).hostname.replace(/^www\./, '')
 export const CHANMAMA_PAGE_SIZE = 50
 const MAX_PAGES = 100
-const IDLE_CLOSE_MS = 90_000
+/** 读完一页先留这么久再让位：重开要重新搜一次，会多用账号的次数 */
+const KEEP_MS = 20_000
 /** 次数用完、没权限这类提示：直接停，不再重试 */
 const LIMIT_WORDS = /次数|上限|权限|升级|登录|过期|到期|频繁|验证/
 
@@ -147,20 +149,19 @@ const VERIFY_TEXT = '蝉妈妈要做安全验证：请点「登录蝉妈妈」�
 const LOGIN_TEXT = '蝉妈妈没登录或登录过期：请点「登录蝉妈妈」，或者「粘贴 Cookie」'
 
 /** 一个隐藏窗口，同一时间只让一个读取在页面上操作；读完一段时间没用就关 */
-type Session = { window: BrowserWindow; keyword: string; idle?: ReturnType<typeof setTimeout> }
+type Session = { window: BrowserWindow; slot: HiddenSlot; keyword: string }
 let current: Session | null = null
-let queue: Promise<unknown> = Promise.resolve()
 
 function closeSession() {
   if (!current) return
-  if (current.idle) clearTimeout(current.idle)
   if (!current.window.isDestroyed()) current.window.destroy()
+  current.slot.release()
   current = null
 }
 
-function touch(target: Session) {
-  if (target.idle) clearTimeout(target.idle)
-  target.idle = setTimeout(() => { if (current === target) closeSession() }, IDLE_CLOSE_MS)
+/** 这一页读完了：没人用就关 */
+function rest(target: Session) {
+  target.slot.idle(() => { if (current === target) closeSession() }, KEEP_MS)
 }
 
 async function waitState(contents: WebContents, check: (state: PageState) => boolean, timeoutMs: number, stop?: () => boolean): Promise<PageState> {
@@ -191,9 +192,9 @@ async function waitState(contents: WebContents, check: (state: PageState) => boo
 async function readPage(keyword: string, page: number, stop?: () => boolean): Promise<PageResult> {
   if (!process.versions.electron) throw new Error('蝉妈妈搜索要用你电脑上登录的蝉妈妈，请在电脑端读取')
   if (stop?.()) throw new Error('CANCELLED')
-  if (!current || current.window.isDestroyed()) current = { window: createWindow(false), keyword: '' }
+  if (!current || current.window.isDestroyed()) current = { ...(await openHiddenPage('chanmama', () => createWindow(false), { block: MEDIA_ONLY })), keyword: '' }
   const active = current
-  touch(active)
+  active.slot.busy()
   const contents = active.window.webContents
   /** 页面用这些条件搜完了（formData 是最近一次搜索的条件，搜的时候 loading 一直是 true） */
   const settled = (want: Partial<Pick<PageState, 'page' | 'day' | 'sort'>>) => (state: PageState) =>
@@ -257,15 +258,14 @@ async function readPage(keyword: string, page: number, stop?: () => boolean): Pr
     active.keyword = ''
     throw error
   } finally {
-    touch(active)
+    rest(active)
   }
 }
 
 /** 读一页蝉妈妈搜索结果（每页 50 款，按近 30 天销量从高到低） */
 export function fetchChanmamaPage(keyword: string, page: number, stop?: () => boolean): Promise<PageResult> {
-  const task = queue.then(() => readPage(keyword.trim(), page, stop))
-  queue = task.catch(() => undefined)
-  return task
+  // 排队时点了停下马上返回（见 pageAsk 的 stop）
+  return pageTurn('chanmama', () => pageFlow(() => readPage(keyword.trim(), page, stop)))
 }
 
 // ===== 登录 =====
@@ -281,7 +281,7 @@ const toStatus = (state: PageState): PageLoginStatus => ({
 /** 隐藏打开商品库页，看有没有登录 */
 export async function checkChanmamaLogin(): Promise<PageLoginStatus> {
   if (!process.versions.electron) return { loggedIn: false, checkedAt: Date.now(), error: '蝉妈妈搜索要在电脑端用' }
-  const window = createWindow(false)
+  const { window, slot } = await openHiddenPage('chanmama-login', () => createWindow(false), { block: MEDIA_ONLY })
   try {
     await load(window, searchUrl())
     const deadline = Date.now() + OPEN_WAIT_MS
@@ -304,6 +304,7 @@ export async function checkChanmamaLogin(): Promise<PageLoginStatus> {
     lastStatus = { loggedIn: false, checkedAt: Date.now(), error: error instanceof Error ? error.message : String(error) }
   } finally {
     if (!window.isDestroyed()) window.destroy()
+    slot.release()
   }
   return lastStatus
 }

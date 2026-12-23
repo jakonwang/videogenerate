@@ -38,7 +38,7 @@ async function main() {
   setPhotoShotDepsForTest({
     credentials: async () => ({}),
     product: async (id) => (id === 'p1' ? { name: 'Pearl', facts: '', images: [real] } : { name: 'Empty', facts: '', images: [] }),
-    image: async (input) => { made.push(input); await hold; const broken = breaks.shift(); if (broken) throw new Error(broken); if (input.prompt.includes('平台坏了')) throw new Error('余额不足'); await copyFile(real, input.outputPath) },
+    image: async (input) => { made.push(input); await hold; const broken = breaks.shift(); if (broken) throw Object.assign(new Error(broken.replace('[扣过点]', '')), broken.includes('[扣过点]') ? { maybePaid: true, taskId: 't1' } : {}); if (input.prompt.includes('平台坏了')) throw new Error('余额不足'); await copyFile(real, input.outputPath) },
     size: async () => undefined,
     chat: async (input) => {
       if (input.prompt.includes('You prepare one product')) { looks += 1; return { content: JSON.stringify({ refs: [1], category: 'earring', subject: 'pearl bow earring', name: 'x', sizeMm: { value: 20, stated: true } }) } }
@@ -133,6 +133,8 @@ async function main() {
     assert.deepEqual(await tryWith('出图提交失败 HTTP 502: bad gateway'), { tries: 2, status: 'done', note: undefined })
     assert.deepEqual(await tryWith(broken, broken), { tries: 2, status: 'failed', note: '平台连着两次没出成，过几分钟再点「重做」' })
     for (const note of ['出图被平台判定内容违规，请换一张参考图', '出图超时（6 分钟没有结果），请稍后重试', '出图提交失败 HTTP 402: 点数不足']) assert.deepEqual(await tryWith(note), { tries: 1, status: 'failed', note })
+    // 平台收下以后才出的错：可能扣过点了，不自动再买一张
+    assert.deepEqual(await tryWith('[扣过点]出图下载失败 fetch failed'), { tries: 1, status: 'failed', note: '出图下载失败 fetch failed' })
     // 多个款一起出：没实拍图的跳过；能停掉排队的；点数用完后面的一起停
     await assert.rejects(photoShotsService.startBatch({ productIds: [], kinds: ['wear'], each: 1 }), /先勾选/)
     await assert.rejects(photoShotsService.startBatch({ productIds: Array.from({ length: 31 }, (_, i) => `x${i}`), kinds: ['wear'], each: 1 }), /最多选 30/)

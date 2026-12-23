@@ -3,6 +3,7 @@ import { normalizeProductType, now, isImageFilePath } from './serviceUtils'
 import { resolveShotPromptProductType } from './storyboardReferences'
 import { buildFinalShotVideoPositivePrompt, detectProductMode } from './prompt'
 import { normalizeStoredProductAnalysis, buildBoundProductSnapshotText, buildProjectProductAnalysisText, computeProductReferenceSignature } from './productText'
+import { productCoverPath } from '../../../shared/productCover'
 import type { Product, ProductCanonicalSourceDiagnostic } from '../products/types'
 import { productsRepo } from '../products/repo'
 import { productAnalysisBoardPromptVersionService } from '../products/promptVersions'
@@ -284,7 +285,9 @@ export function collectCloneProductImageRefs(product: Product): string[] {
     : []
   const legacyRefs = Object.values(product.assets ?? {})
     .flatMap((assets) => (assets ?? []).map((asset) => String(asset?.filePath || '').trim()))
-  const refs = [...imageRefs, ...legacyRefs].filter((filePath) => filePath && isImageFilePath(filePath))
+  // 多角度图只照第一张画：有多张时封面排第一
+  const cover = productCoverPath(product)
+  const refs = [...(imageRefs.includes(cover) ? [cover] : []), ...imageRefs, ...legacyRefs].filter((filePath) => filePath && isImageFilePath(filePath))
   return Array.from(new Set(refs))
 }
 

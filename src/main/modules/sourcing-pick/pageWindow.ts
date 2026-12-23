@@ -1,4 +1,5 @@
 import type { BrowserWindow, WebContents } from 'electron'
+import { touchHiddenPage } from '../../lib/hiddenPages'
 
 // 「读用户自己登录的网页」类货源（飞瓜、蝉妈妈）共用的小工具
 
@@ -12,6 +13,7 @@ export const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(r
  */
 export async function evaluate<T>(contents: WebContents, code: string, timeoutMs = 5000): Promise<T | undefined> {
   if (contents.isDestroyed()) return undefined
+  touchHiddenPage(contents)
   try {
     const frame = contents.mainFrame
     return (await Promise.race([frame.executeJavaScript(code, true), sleep(timeoutMs).then(() => { throw new Error('页面脚本超时') })])) as T

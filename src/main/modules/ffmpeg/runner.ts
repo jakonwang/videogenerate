@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process'
+import { spawnMedia } from './pool'
 import { getFfmpegExecutable } from '../../lib/binariesPath'
 
 export type FfmpegRunOptions = {
@@ -6,6 +6,8 @@ export type FfmpegRunOptions = {
   onStdout?: (line: string) => void
   onStderr?: (line: string) => void
   signal?: AbortSignal
+  /** 从真正启动算起，排队不算 */
+  timeoutMs?: number
 }
 
 function splitLines(chunk: Buffer) {
@@ -35,6 +37,45 @@ function buildFfmpegError(code: number | null, stderrTail: string[], stdoutTail:
   return new Error(`ffmpeg 退出码: ${code}\n${tail ? `--- ffmpeg tail ---\n${tail}` : ''}`.trim())
 }
 
+/**
+ * 输出原始画面（-f rawvideo -）时用：来一帧算一帧，不把整段画面放进内存。
+ * frame 会反复用同一块内存，回调里要留着的得自己拷一份。
+ */
+export function runFfmpegFrames(opts: { args: string[]; frameBytes: number; onFrame: (frame: Buffer) => void; timeoutMs?: number }): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const child = spawnMedia(getFfmpegExecutable(), opts.args, { windowsHide: true })
+    const frame = Buffer.allocUnsafe(opts.frameBytes)
+    const stderrTail: string[] = []
+    let filled = 0
+    let failure: unknown
+    let timer: NodeJS.Timeout | undefined
+    if (opts.timeoutMs) child.on('spawn', () => { timer = setTimeout(() => { failure ??= new Error('ffmpeg 超时'); child.kill('SIGKILL') }, opts.timeoutMs) })
+    child.stdout.on('data', (chunk) => {
+      for (let at = 0; at < chunk.length && !failure;) {
+        const size = Math.min(chunk.length - at, frame.length - filled)
+        chunk.copy(frame, filled, at, at + size)
+        at += size
+        filled += size
+        if (filled < frame.length) continue
+        filled = 0
+        try {
+          opts.onFrame(frame)
+        } catch (error) {
+          failure = error
+          child.kill('SIGKILL')
+        }
+      }
+    })
+    child.stderr.on('data', (chunk) => { stderrTail.push(...splitLines(chunk)); stderrTail.splice(0, stderrTail.length - 80) })
+    child.on('error', (error) => { clearTimeout(timer); reject(error) })
+    child.on('close', (code) => {
+      clearTimeout(timer)
+      if (failure || code !== 0) reject(failure ?? buildFfmpegError(code, stderrTail, []))
+      else resolve()
+    })
+  })
+}
+
 export function runFfmpeg(opts: FfmpegRunOptions): Promise<void> {
   let ffmpegPath: string
   try {
@@ -50,8 +91,11 @@ export function runFfmpeg(opts: FfmpegRunOptions): Promise<void> {
       env.LANG = env.LANG || 'C.UTF-8'
     }
 
-    const child = spawn(ffmpegPath as string, opts.args, { windowsHide: true, env })
+    const child = spawnMedia(ffmpegPath as string, opts.args, { windowsHide: true, env })
     let aborted = false
+    let expired = false
+    let timer: NodeJS.Timeout | undefined
+    if (opts.timeoutMs) child.on('spawn', () => { timer = setTimeout(() => { expired = true; child.kill('SIGKILL') }, opts.timeoutMs) })
     const stderrTail: string[] = []
     const stdoutTail: string[] = []
     const tailLimit = 80
@@ -86,11 +130,16 @@ export function runFfmpeg(opts: FfmpegRunOptions): Promise<void> {
       }),
     )
 
-    child.on('error', reject)
+    child.on('error', (error) => { clearTimeout(timer); reject(error) })
     child.on('close', (code) => {
+      clearTimeout(timer)
       if (opts.signal) opts.signal.removeEventListener('abort', onAbort)
       if (aborted) {
         reject(new Error('ffmpeg 已中止'))
+        return
+      }
+      if (expired) {
+        reject(new Error('ffmpeg 超时'))
         return
       }
       if (code === 0) {

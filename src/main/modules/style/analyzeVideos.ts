@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process'
+import { spawnMedia } from '../ffmpeg/pool'
 import { isAbsolute, resolve } from 'node:path'
 import { getFfmpegExecutable } from '../../lib/binariesPath'
 import { collectVideoFilesFromDropRoots } from '../../lib/collectVideoFiles'
@@ -108,20 +108,15 @@ async function estimateCutsPer10s(filePath: string, durationSec: number): Promis
       'null',
       '-',
     ]
-    const child = spawn(ffmpegExe, args, { windowsHide: true })
+    const child = spawnMedia(ffmpegExe, args, { windowsHide: true })
     let stderr = ''
     child.stderr.on('data', (chunk: Buffer) => {
       stderr += chunk.toString('utf8')
     })
     child.on('error', () => resolveCut(null))
 
-    const timer = setTimeout(() => {
-      try {
-        child.kill()
-      } catch {
-        // ignore
-      }
-    }, 12_000)
+    let timer: NodeJS.Timeout | undefined
+    child.on('spawn', () => { timer = setTimeout(() => child.kill(), 12_000) })
 
     child.on('close', () => {
       clearTimeout(timer)

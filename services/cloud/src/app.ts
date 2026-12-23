@@ -119,6 +119,7 @@ export function createCloudApp(overrides: Partial<CloudConfig> = {}, options: { 
     readManagedSettings: service.readManagedSettings,
     verifyToken: service.verifyAiProxyToken,
     billing: service.billing,
+    isOwner: (userId) => repo.getUserById(userId)?.role === 'super_admin',
     fetchImpl: options.fetchImpl,
     now: options.now ?? Date.now,
     tikhubBaseUrl: config.tikhubBaseUrl,

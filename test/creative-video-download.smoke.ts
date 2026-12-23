@@ -23,6 +23,7 @@ async function main() {
   const imported: string[][] = []
   setCreativeVideoTestDependencies({
     handleFor: () => 'vanixink',
+    downloaded: async () => null,
     importShareUrls: (async ({ shareUrls }: { shareUrls: string[] }) => {
       imported.push(shareUrls)
       return { ok: true, items: [item({ shareUrl: shareUrls[0] })], errors: [] }
@@ -42,6 +43,7 @@ async function main() {
   // 下载失败：返回失败原因，不给文件路径
   setCreativeVideoTestDependencies({
     handleFor: () => '',
+    downloaded: async () => null,
     importShareUrls: (async ({ shareUrls }: { shareUrls: string[] }) => ({ ok: true, items: [item({ shareUrl: shareUrls[0] })], errors: [] })) as never,
     waitForItem: (async (input: { item: VideoParserDownloadItem }) => item({ ...input.item, status: 'failed', error: '视频已删除' })) as never,
   })
@@ -51,6 +53,14 @@ async function main() {
   assert.equal(failed.error, '视频已删除')
   assert.equal(failed.shareUrl, `https://www.tiktok.com/@/video/${ID}`)
   console.log('✓ a failed download reports why')
+
+  // 以前下载过：直接用本机的，不联网
+  setCreativeVideoTestDependencies({
+    handleFor: () => 'renamed',
+    downloaded: async (id) => item({ videoId: id, status: 'completed', localVideoPath: 'D:/dl/have.mp4' }),
+    importShareUrls: (async () => { throw new Error('不该联网') }) as never,
+  })
+  assert.equal((await downloadCreativeVideo({ creativeId: ID })).localVideoPath, 'D:/dl/have.mp4')
 
   // 不是 TikTok 视频 ID：直接说明
   await assert.rejects(downloadCreativeVideo({ creativeId: 'abc' }), /没有 TikTok 视频 ID/)

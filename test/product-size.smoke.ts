@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import { buildBrandCheckPrompt, buildBrandImagePrompt, BUILTIN_BRAND_TEMPLATES, parseBrandAnalysis } from '../src/shared/brandTemplates'
+import { kindOfTitle } from '../src/shared/dailyProduction'
+import { shootKindOf, viralKindOf } from '../src/shared/viralKinds'
 import { cleanSizeMm, parseSizeMm, productSizeRule, sizeKindOf } from '../src/shared/productSize'
 import { buildTiktokListingImagePrompt } from '../src/shared/tiktokListingPrompts'
 
@@ -10,6 +12,27 @@ assert.equal(parseSizeMm('necklace', 'Pendant approximately 14-18 mm; approximat
 assert.equal(parseSizeMm('earring', 'Small stud'), undefined)
 assert.equal(cleanSizeMm('earring', 500), undefined)
 assert.deepEqual(['earrings', 'ring', 'phone_case', 'necklace', 'wearable', 'hair_ring', '耳环', 'earphone'].map(sizeKindOf), ['earring', 'ring', 'other', 'necklace', 'other', 'other', 'earring', 'other'])
+// 真实店铺标题里容易认错的
+const titles: Array<[string, string | null]> = [
+  ['(39k)Ốp Lưng Điện Thoại Hình Túi Xách, dây chuyền', null], ['Hộp quà tặng có nơ, hộp đựng vòng cổ, hộp trang sức', null], ['Móc khóa handmade hình nhẫn', null],
+  ['LED ring light stand', null], ['Magnetic phone ring holder', null], ['key ring', null], ['Tai nghe Bluetooth', null], ['vòng cổ cho chó', null],
+  ['Kẹp tai không cần xỏ lỗ S925', 'earring'], ['Bông Tai Khoen Nữ Mặt Dây Ngôi Sao', 'earring'], ['khoen tai bạc', 'earring'], ['[Tặng hộp quà] Dây Chuyền Nữ Đính Đá', 'necklace'], ['vòng đeo tay nữ', 'bracelet'], ['vòng cổ chân bạc', 'anklet'],
+]
+for (const [name, kind] of titles) { assert.equal(viralKindOf({ type: 'general', name }), kind, name); assert.equal(kindOfTitle(name), kind, name) }
+// 手机挂绳不是首饰，但认得出；手机壳、支架、礼盒都不是，送挂绳的手机壳也不是
+const goods: Array<[string, string]> = [
+  ['Dây đeo điện thoại DIY sáng tạo', 'phone_strap'], ['(99k)Móc Khóa Dây Treo Điện Thoại, Túi Xách Đính Hạt Lấp Lánh', 'phone_strap'], ['手机挂绳 串珠手链款', 'phone_strap'], ['Beaded phone charm strap', 'phone_strap'],
+  ['Ốp lưng điện thoại kèm dây đeo điện thoại', 'other'], ['手机壳带手机挂绳', 'other'], ['Phone case with bracelet strap', 'other'], ['Giá Đỡ Điện Thoại Từ Tính', 'other'], ['Hộp quà tặng có nơ, hộp đựng vòng cổ', 'other'], ['Áo mưa', 'other'],
+]
+for (const [name, kind] of goods) {
+  assert.equal(viralKindOf({ type: 'general', name }), null, `${name} 不是首饰`)
+  assert.equal(shootKindOf({ type: 'general', name }), kind, name)
+  assert.equal(kindOfTitle(name), kind === 'other' ? null : kind, name)
+}
+assert.equal(shootKindOf({ type: 'phone_case', name: 'Dây đeo điện thoại' }), 'other', '分类选好了听分类的')
+assert.equal(shootKindOf({ type: 'earring', name: '手机挂绳' }), 'earring')
+assert.equal(shootKindOf({ name: 'Vòng tay kèm dây đeo điện thoại' }), 'bracelet', '先说的是手链')
+assert.equal(viralKindOf({ type: 'ring', name: 'Light luxury zircon' }), 'ring', '分类选好了听分类的'); assert.equal(viralKindOf({ type: 'phone_case', name: 'Ốp vòng tay' }), null)
 assert.match(productSizeRule({ kind: 'earring', place: 'worn', text: 'Small huggie size' }), /about 12 mm\..*19% of the ear height/)
 assert.match(productSizeRule({ kind: 'earring', place: 'hand', mm: 12 }), /0\.8 finger widths/)
 assert.match(productSizeRule({ kind: 'ring', place: 'worn' }), /right angle.*relative to the band/)

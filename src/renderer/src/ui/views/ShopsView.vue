@@ -13,7 +13,7 @@ import ProductCardsPanel from './shops/ProductCardsPanel.vue'
 import StyleBoardPanel from './shops/StyleBoardPanel.vue'
 import { findingText } from '../../../../shared/shopReportText'
 import ShopReportDialog from './shops/ShopReportDialog.vue'
-import { change, fmtChange, fmtMoney, fmtMoneyIn, fmtNumber, fmtPercent } from './shops/shopFormat'
+import { change, fmtChange, fmtMoney, fmtMoneyIn, fmtNumber, fmtPercent, syncStageText } from './shops/shopFormat'
 import ShopGoodsLine from './product-manage/ShopGoodsLine.vue'
 import type { StoreShop } from '../../../../shared/storeProducts'
 import { useSyncWatcher } from './shops/useSyncWatcher'
@@ -54,7 +54,7 @@ const clock = setInterval(() => { now.value = Date.now() }, 30_000)
 /** Shops sync side by side, so every running shop gets its own status. */
 const runningText = computed(() => progress.value
   .filter((item) => item.status === 'running')
-  .map((item) => `${overview.value?.cards.find((card) => card.shop.shopKey === item.shopKey)?.shop.name || ''} ${t(`sellerInv.stage.${item.stage || 'account'}`, { detail: item.detail || '' })}`.trim())
+  .map((item) => `${overview.value?.cards.find((card) => card.shop.shopKey === item.shopKey)?.shop.name || ''} ${syncStageText(item, t, locale.value)}`.trim())
   .join(' · '))
 
 const api = window.api.sellerInventory

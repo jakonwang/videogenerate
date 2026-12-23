@@ -1,0 +1,78 @@
+{
+  "tab": "ライブ",
+  "title": "ライブボード",
+  "range": "{from} 〜 {to}",
+  "days": "直近 {count} 日",
+  "refresh": "更新",
+  "empty": "ライブ注文がまだありません。先に「クリエイター」で同期してください",
+  "goSync": "同期へ",
+  "unclear": "まだ区別できません",
+  "unknown": "まだ計算できません",
+  "none": "この期間のライブ注文はありません",
+  "versus": "前の {days} 日比 {change}",
+  "units": "{count} 点",
+  "ownCancel": "自社ライブのキャンセル率はまだ区別できません",
+  "gmvHint": "注文金額（後でキャンセルされた分も含む）",
+  "alerts": "注意",
+  "all": "すべて表示 {count}",
+  "less": "折りたたむ",
+  "styles": "今日のライブで推す商品",
+  "stylesNote": "クリエイターライブの売上で計算。自社ライブで売れた商品はまだ区別できません",
+  "marginHint": "100 売るごとに、仕入れ・手数料・報酬・キャンセルを引いて残る額（広告費は引いていません）",
+  "rooms": "どのアカウントが売れているか",
+  "card": {
+    "creator": "クリエイターライブ売上",
+    "own": "自社ライブ売上",
+    "cancel": "クリエイターライブのキャンセル率",
+    "ads": "ライブ広告費"
+  },
+  "kind": {
+    "cancel": "キャンセル増",
+    "silent": "配信停止"
+  },
+  "alert": {
+    "silent": "{creator}（{shop}）は {days} 日配信していません。以前は週に約 {money} 売れていました",
+    "cancel": "{shop}「{style}」{source}：7 日間で {orders} 件中 {cancelled} 件キャンセル（{rate}）、以前は {before}",
+    "cancelNew": "{shop}「{style}」{source}：7 日間で {orders} 件中 {cancelled} 件キャンセル（{rate}）"
+  },
+  "source": {
+    "creator": "クリエイターライブ",
+    "mixed": "自社ライブまたは商品カード"
+  },
+  "who": {
+    "creator": "クリエイター",
+    "own": "自社"
+  },
+  "advice": {
+    "push": "推す",
+    "unknownProfit": "仕入れ値なし",
+    "noStock": "在庫不足",
+    "cancelHigh": "キャンセル多い",
+    "noProfit": "利益なし",
+    "watch": "注文が少ないため様子見",
+    "few": "販売少"
+  },
+  "col": {
+    "style": "商品",
+    "advice": "提案",
+    "gmv": "売上",
+    "units": "点数",
+    "cancel": "キャンセル率",
+    "stock": "在庫",
+    "margin": "残る割合",
+    "room": "アカウント",
+    "shop": "ショップ",
+    "orders": "注文",
+    "top": "一番売れた商品",
+    "spend": "広告費",
+    "last": "最終配信"
+  },
+  "clue": {
+    "creator": "キャンセルは {name} に集中：{rate}、他の配信 {rest}",
+    "shop": "キャンセルは {name} に集中：{rate}、他の店 {rest}",
+    "variant": "キャンセルは「{name}」に集中：{rate}、他の種類 {rest}",
+    "day": "キャンセルは {name} に集中：{rate}、他の日 {rest}",
+    "bulk": "{name}点以上の注文は {rate} がキャンセル、他は {rest}",
+    "none": "偏りは見えません。注文画面で理由を確認してください"
+  }
+}

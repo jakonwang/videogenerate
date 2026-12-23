@@ -112,6 +112,13 @@ export function createCreatokClient(apiKey: string, runner: Runner = runCreatokC
     prepareVideo: (connection: string, assetJson: string, operationId: string) => call(['publish', 'video', 'prepare', '--connection', connection, '--json', assetJson, '--operation-id', operationId]),
     precheck: (payload: string, operationId: string) => call(['publish', 'job', 'submit', '--json', payload, '--operation-id', operationId]),
     submit: (payload: string, operationId: string) => call(['publish', 'job', 'submit', '--json', payload, '--operation-id', operationId]),
+    /** 发布记录（只读）：每条带真实状态和 TikTok 视频编号 */
+    jobs: (connection: string, options: { page: number; createdAfterMs: number; createdBeforeMs: number }) => call([
+      'publish', 'job', 'list', '--connection', connection, '--kind', 'tiktok_shop_video',
+      '--page', String(options.page), '--page-size', '100',
+      '--created-after-ms', String(Math.floor(options.createdAfterMs)), '--created-before-ms', String(Math.ceil(options.createdBeforeMs)),
+      '--operation-id', operation(),
+    ]),
     status: (jobId: string, operationId?: string) => call(['publish', 'job', 'get', jobId, ...(operationId ? ['--operation-id', operationId] : [])]),
   }
 }

@@ -4,7 +4,8 @@ import { mkdir, mkdtemp, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import sharp from 'sharp'
 import { getAppPaths } from '../../lib/paths'
-import { photoCaption, photoPostProblem, photoProductLinks } from '../../../shared/photoPost'
+import { photoCaption, photoPostIssue, photoProductLinks } from '../../../shared/photoPost'
+import { publishError } from '../../../shared/publishErrors'
 import type { CreatokPublishTask } from './types'
 
 const MIN_RATIO = 9 / 16
@@ -12,10 +13,10 @@ const MAX_RATIO = 16 / 9
 const MAX_EDGE = 1920
 
 export function assertPhotoReady(task: CreatokPublishTask) {
-  const problem = photoPostProblem(task)
-  if (problem) throw new Error(problem)
+  const problem = photoPostIssue(task)
+  if (problem) throw publishError(problem.code, problem.message, problem.params)
   const missing = (task.photoPaths || []).findIndex((path) => !existsSync(path))
-  if (missing >= 0) throw new Error(`第 ${missing + 1} 张图找不到了，可能被移动或删除，请换一张`)
+  if (missing >= 0) throw publishError('photo_missing', `第 ${missing + 1} 张图找不到了，可能被移动或删除，请换一张`, { n: missing + 1 })
 }
 
 /** TikTok 只收 9:16～16:9、10MB 以内：统一转成 JPEG，太高或太宽的补上虚化底，不裁商品 */

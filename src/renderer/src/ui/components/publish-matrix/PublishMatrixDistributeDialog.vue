@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ut } from '@/lib/uiText'
+import { publishMessageText } from '@/lib/publishErrorText'
 import { computed, ref, watch } from "vue";
 import { AlertTriangle, Check, Info, LoaderCircle, Network, Settings, X } from "lucide-vue-next";
 import {
@@ -116,7 +117,7 @@ async function confirm() {
     emit("done", result);
     emit("close");
   } catch (e: any) {
-    error.value = String(e?.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, "");
+    error.value = publishMessageText(e);
   } finally {
     busy.value = false;
   }

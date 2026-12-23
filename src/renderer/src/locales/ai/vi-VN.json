@@ -38,7 +38,7 @@
     "groupCreate": "Sáng tạo",
     "groupAssets": "Tài sản",
     "creativeStudio": "TikTok Creative Studio",
-    "livePhoto": "Live Photo",
+    "livePhoto": "Ảnh thành video",
     "production": "Trộn hàng loạt",
     "publish": "Đăng video",
     "insights": "Số liệu",
@@ -57,6 +57,7 @@
       "creative": "TK Creative",
       "muse": "Muse Creative",
       "livePhoto": "Ảnh thành video",
+      "cloneOld": "Bản sao chép cũ",
       "mix": "Bàn ghép video",
       "pool": "Kho cảnh quay",
       "mixLibrary": "Kho video",
@@ -81,7 +82,7 @@
     "muse": "Muse Creative",
     "clone": "Nhân bản",
     "creative": "Creative Studio",
-    "livephoto": "Live Photo",
+    "livephoto": "Ảnh thành video",
     "production": "Trộn hàng loạt",
     "publish": "Đăng"
   },
@@ -308,14 +309,18 @@
     "tabs": {
       "pending": "Chờ duyệt",
       "approved": "Đã duyệt",
+      "daily": "Đăng hằng ngày",
       "redo": "Làm lại",
       "discarded": "Đã bỏ"
     },
     "decided": {
-      "approved": "Đã duyệt và lưu vào thư mục tư liệu \"AI 成片\"",
+      "approved": "Đã duyệt, đã lưu vào thư viện mục \"Video AI\"",
+      "daily": "Đã chuyển sang đăng hằng ngày, không gắn sản phẩm",
       "redo": "Đã đánh dấu làm lại, lý do đã vào bộ nhớ thương hiệu",
       "discarded": "Đã bỏ"
     },
+    "daily": "Chỉ đăng hằng ngày",
+    "dailyHint": "Dành cho video sạch nhưng mẫu không khớp: đăng không gắn sản phẩm để nuôi tài khoản. Không chọn video biến dạng, nhấp nháy hoặc thừa ngón tay",
     "allLines": "Tất cả dây chuyền",
     "approve": "Duyệt",
     "redo": "Làm lại",
@@ -342,7 +347,27 @@
     "emptyPending": "Không có gì cần duyệt",
     "empty": "Chưa có nội dung",
     "emptyHint": "Để AI chạy một công thức, kết quả sẽ tự xuất hiện ở đây.",
-    "startRecipe": "Làm trọn bộ nội dung"
+    "startRecipe": "Làm trọn bộ nội dung",
+    "pick": "Chọn",
+    "pickGood": "Chọn {count} video không có lỗi",
+    "picked": "Đã chọn {count}",
+    "failedCheck": "Không đạt kiểm tra",
+    "noProduct": "Chưa gắn sản phẩm",
+    "bulk": {
+      "approvedTitle": "Duyệt {count} video này?",
+      "dailyTitle": "Chỉ đăng hằng ngày {count} video này?",
+      "dailyHint": "Không gắn sản phẩm và không tính vào tỷ lệ duyệt. Chỉ đăng khi đã bật \"Đăng hằng ngày\" trong Tự động đăng.",
+      "dailyDone": "Đã chuyển {count} video sang đăng hằng ngày",
+      "discardedTitle": "Bỏ {count} video này?",
+      "hasProblem": "{count} video không đạt kiểm tra hoặc bị cảnh báo.",
+      "unseen": "Bạn chưa mở xem {count} video.",
+      "approvedHint": "Nếu bật tự động đăng, video đã duyệt sẽ tự được xếp lịch và đăng. Có thể hoàn tác trước khi video được đăng.",
+      "discardedHint": "Video đã bỏ sẽ không được đăng. Có thể hoàn tác.",
+      "approvedDone": "Đã duyệt {count} video",
+      "redoDone": "Đã đánh dấu làm lại {count} video",
+      "discardedDone": "Đã bỏ {count} video",
+      "failed": "{count} video không thành công: {reason}"
+    }
   },
   "redo": {
     "product_mismatch": "Sản phẩm không giống",
@@ -392,7 +417,7 @@
     "refKind": {
       "clone": "Nhân bản",
       "creative": "Creative Studio",
-      "livephoto": "Live Photo",
+      "livephoto": "Ảnh thành video",
       "product": "Sản phẩm",
       "asset": "Tư liệu",
       "publish": "Đăng",
@@ -514,6 +539,7 @@
     "clonePlanPrompt": "Với sản phẩm \"{product}\", nội dung quảng cáo \"{name}\" ({author}) bán tốt nhất. Tôi đã tải video gốc (đính kèm). Hãy làm {count} biến thể theo cấu trúc của nó, dùng sản phẩm này.",
     "clonePlanSummary": "Làm lại nội dung quảng cáo \"{name}\" ×{count} → duyệt",
     "profitHint": "Biên lợi nhuận {margin}% · ROI hòa vốn {breakEven} · lợi nhuận {days} ngày {profit}",
+    "guessNote": "ROI hòa vốn là ước tính: chưa đủ đơn đã quyết toán nên tính theo chi phí đã nhập. Mức thật thường cao hơn.",
     "noCost": "Nhập chi phí sản phẩm trong GMV MAX để xem từng nội dung lãi hay lỗ.",
     "losing": "Có doanh thu nhưng lỗ",
     "missingCost": "Chưa nhập chi phí"
@@ -605,7 +631,7 @@
         "desc": "Thay sản phẩm vào ảnh cảnh và tạo video ngắn bằng tài khoản sáng tạo TikTok"
       },
       "livephoto": {
-        "title": "Live Photo",
+        "title": "Ảnh thành video",
         "desc": "Thay sản phẩm vào ảnh cảnh và tạo ảnh chuyển động trên điện thoại"
       }
     },
@@ -622,7 +648,7 @@
       "materials": "Tách ảnh đổi cảnh",
       "production": "Trộn hàng loạt",
       "creators": "Nhà sáng tạo",
-      "gmv": "GMV MAX",
+      "gmv": "Công cụ tối ưu GMV MAX",
       "inventory": "Tồn kho",
       "all": "Tất cả công cụ"
     },
@@ -836,7 +862,7 @@
       "more": "Chi tiết khác",
       "moreHint": "Gợi ý AI, lý do làm lại, đăng bài và báo cáo tuần",
       "times": "gấp {value}",
-      "perContent": "{value} / video"
+      "perContent": "{value} đơn/video"
     }
   },
   "tools": {
@@ -1211,7 +1237,7 @@
       "街拍": "Đường phố",
       "室内": "Trong nhà",
       "户外": "Ngoài trời",
-      "棚拍": "Studio",
+      "棚拍": "Chụp studio",
       "我的场景": "Của tôi"
     },
     "product": "Ảnh sản phẩm",
@@ -1308,6 +1334,59 @@
     "sumProduct": "{images} ảnh",
     "needProduct": "Hãy tải ảnh sản phẩm mới trước.",
     "againProduct": "Đổi sản phẩm khác"
+  },
+  "phoneApproval": {
+    "title": "Duyệt trên điện thoại (Feishu)",
+    "intro": "Video và việc cần bạn đồng ý sẽ được gửi tới Feishu để bạn xem và duyệt ngay trên điện thoại.",
+    "openConsole": "Mở trang nhà phát triển Feishu",
+    "stepsTitle": "Cách tạo ứng dụng (6 bước, chỉ làm một lần)",
+    "steps": {
+      "1": "Tạo một ứng dụng nội bộ cho doanh nghiệp",
+      "2": "Thêm tính năng Bot cho ứng dụng",
+      "3": "Bật các quyền: {scopes}",
+      "4": "Nhập App ID và App Secret vào đây rồi bấm Kết nối",
+      "5": "Quay lại Feishu, chọn kết nối dài cho cả sự kiện và callback; thêm sự kiện nhận tin nhắn ({event}) và callback thao tác trên thẻ ({callback})",
+      "6": "Phát hành phiên bản"
+    },
+    "appId": "App ID",
+    "appSecret": "App Secret",
+    "secretKept": "Đã lưu, để trống nếu không đổi",
+    "connect": "Kết nối",
+    "connecting": "Đang kết nối Feishu…",
+    "linkFailed": "Không kết nối được Feishu, hãy kiểm tra App ID và App Secret",
+    "offline": "Chưa kết nối được Feishu nên tạm thời không gửi được tin",
+    "paused": "Đã tắt, không gửi gì tới điện thoại",
+    "bound": "Đã liên kết, bạn có thể duyệt trên điện thoại",
+    "boundAs": "Đã liên kết với {name}, bạn có thể duyệt trên điện thoại",
+    "lastError": "Lỗi gần nhất: {error}",
+    "pairHint": "Hãy làm xong bước 5 và 6 bên dưới trong Feishu, sau đó mở bot trong Feishu và gửi mã ghép nối này cho bot.",
+    "codeLeft": "Còn {time}",
+    "newCode": "Tạo mã mới",
+    "getCode": "Lấy mã ghép nối",
+    "back": "Quay lại",
+    "kindsTitle": "Gửi những gì tới điện thoại",
+    "kinds": {
+      "review": "Duyệt video",
+      "manager": "Việc của quản lý",
+      "creators": "Nhà sáng tạo",
+      "ads": "Quảng cáo",
+      "agentRun": "Kế hoạch sản xuất",
+      "notice": "Nhắc nhở"
+    },
+    "sendTest": "Gửi tin thử",
+    "testSent": "Đã gửi, hãy xem Feishu",
+    "waiting": "{count} mục đang chờ bạn",
+    "advanced": "Nâng cao",
+    "quiet": "Giờ không làm phiền",
+    "quietFrom": "Từ giờ",
+    "quietTo": "Đến giờ",
+    "quietHint": "Trong khung giờ này sẽ không gửi, trừ việc gấp và việc sắp hết hạn. Chọn hai giờ giống nhau để tắt.",
+    "rebind": "Liên kết lại",
+    "disconnect": "Ngắt và xóa",
+    "disconnectConfirm": "Thao tác này hủy liên kết và xóa khóa trên máy tính này. Các tin cũ trên điện thoại sẽ hết hiệu lực. Tiếp tục?",
+    "noteComputer": "Máy tính phải bật và phần mềm phải đang chạy thì điện thoại mới nhận và duyệt được.",
+    "notePrivacy": "Video và tin nhắn sẽ đi qua máy chủ của Feishu.",
+    "noteOneComputer": "Mỗi ứng dụng chỉ kết nối trên một máy tính; kết nối hai máy sẽ bị sót tin."
   },
   "launch": {
     "title": "Lên hàng một chạm",

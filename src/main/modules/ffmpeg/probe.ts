@@ -1,4 +1,5 @@
-import { spawn } from 'node:child_process'
+import { statSync } from 'node:fs'
+import { spawnMedia } from './pool'
 import { getFfprobeExecutable } from '../../lib/binariesPath'
 
 export type ProbeResult = {
@@ -38,7 +39,10 @@ function splitLines(chunk: Buffer) {
 }
 
 export function probeMedia(filePath: string): Promise<ProbeResult> {
-  const existing = cache.get(filePath)
+  // 同一路径重新生成过（重做成片）就要重新量，不能用旧片长
+  let cacheKey = filePath
+  try { const info = statSync(filePath); cacheKey = `${filePath}|${info.mtimeMs}|${info.size}` } catch { /* 读不到就照旧按路径 */ }
+  const existing = cache.get(cacheKey)
   if (existing) return existing
 
   const p = new Promise<ProbeResult>((resolve, reject) => {
@@ -60,7 +64,7 @@ export function probeMedia(filePath: string): Promise<ProbeResult> {
       filePath,
     ]
 
-    const child = spawn(exe as string, args, { windowsHide: true })
+    const child = spawnMedia(exe as string, args, { windowsHide: true })
     const out: string[] = []
     const err: string[] = []
     child.stdout.on('data', (c: Buffer) => out.push(...splitLines(c)))
@@ -119,7 +123,8 @@ export function probeMedia(filePath: string): Promise<ProbeResult> {
     })
   })
 
-  cache.set(filePath, p)
+  cache.set(cacheKey, p)
+  if (cache.size > 2000) cache.delete(cache.keys().next().value as string)
   return p
 }
 

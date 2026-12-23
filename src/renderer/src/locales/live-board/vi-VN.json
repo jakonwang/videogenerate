@@ -1,0 +1,78 @@
+{
+  "tab": "Livestream",
+  "title": "Bảng livestream",
+  "range": "{from} đến {to}",
+  "days": "{count} ngày qua",
+  "refresh": "Làm mới",
+  "empty": "Chưa có đơn livestream, hãy đồng bộ ở mục Nhà sáng tạo trước",
+  "goSync": "Đi đồng bộ",
+  "unclear": "Chưa phân biệt được",
+  "unknown": "Chưa tính được",
+  "none": "Không có đơn livestream trong thời gian này",
+  "versus": "{change} so với {days} ngày trước",
+  "units": "{count} sản phẩm",
+  "ownCancel": "Chưa phân biệt được tỷ lệ hủy của live tự làm",
+  "gmvHint": "Giá trị đặt hàng, gồm cả đơn bị hủy sau đó",
+  "alerts": "Cần chú ý",
+  "all": "Xem tất cả {count}",
+  "less": "Thu gọn",
+  "styles": "Hôm nay nên đẩy mẫu nào khi live",
+  "stylesNote": "Tính theo live của nhà sáng tạo; mẫu bán trong live tự làm chưa phân biệt được",
+  "marginHint": "Mỗi 100 bán ra còn lại bao nhiêu sau giá vốn, phí sàn, hoa hồng và hủy đơn, chưa trừ quảng cáo",
+  "rooms": "Tài khoản nào bán tốt",
+  "card": {
+    "creator": "Doanh số live nhà sáng tạo",
+    "own": "Doanh số live tự làm",
+    "cancel": "Tỷ lệ hủy live nhà sáng tạo",
+    "ads": "Chi phí quảng cáo live"
+  },
+  "kind": {
+    "cancel": "Hủy nhiều hơn",
+    "silent": "Ngừng live"
+  },
+  "alert": {
+    "silent": "{creator} ({shop}) đã {days} ngày không live, trước đó bán khoảng {money} mỗi tuần",
+    "cancel": "{shop} \"{style}\" {source}: 7 ngày qua hủy {cancelled}/{orders} đơn ({rate}), trước đó {before}",
+    "cancelNew": "{shop} \"{style}\" {source}: 7 ngày qua hủy {cancelled}/{orders} đơn ({rate})"
+  },
+  "source": {
+    "creator": "live nhà sáng tạo",
+    "mixed": "live tự làm hoặc thẻ sản phẩm"
+  },
+  "who": {
+    "creator": "Nhà sáng tạo",
+    "own": "Tự làm"
+  },
+  "advice": {
+    "push": "Nên đẩy",
+    "unknownProfit": "Chưa nhập giá vốn",
+    "noStock": "Thiếu hàng",
+    "cancelHigh": "Hủy quá nhiều",
+    "noProfit": "Không lãi",
+    "watch": "Ít đơn, cứ theo dõi thêm",
+    "few": "Bán ít"
+  },
+  "col": {
+    "style": "Mẫu",
+    "advice": "Gợi ý",
+    "gmv": "Doanh số",
+    "units": "Số lượng",
+    "cancel": "Tỷ lệ hủy",
+    "stock": "Tồn kho",
+    "margin": "Còn lại",
+    "room": "Tài khoản",
+    "shop": "Cửa hàng",
+    "orders": "Số đơn",
+    "top": "Mẫu bán chạy nhất",
+    "spend": "Chi quảng cáo",
+    "last": "Lần live gần nhất"
+  },
+  "clue": {
+    "creator": "Hủy tập trung ở {name}: {rate}, live khác {rest}",
+    "shop": "Hủy tập trung ở {name}: {rate}, shop khác {rest}",
+    "variant": "Hủy tập trung ở phân loại \"{name}\": {rate}, loại khác {rest}",
+    "day": "Hủy tập trung ngày {name}: {rate}, ngày khác {rest}",
+    "bulk": "Đơn từ {name} món trở lên hủy {rate}, đơn khác {rest}",
+    "none": "Chưa thấy điểm chung, hãy xem lý do hủy ở trang đơn hàng"
+  }
+}
