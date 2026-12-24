@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { existsSync, readdirSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
 import { mkdir, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { getAppPaths } from '../../lib/paths'
@@ -18,11 +18,17 @@ const queue: Array<{ url: string; file: string; kind: Kind }> = []
 const queued = new Set<string>()
 let running = 0
 let known: Set<string> | null = null
+let knownAt = 0
+/** 每分钟重新看一眼文件夹（缓存被清掉也能发现），不用每张图都去查一次硬盘 */
+const KNOWN_MS = 60_000
+/** 原地址 → 文件名、过期时间：几千张头像每次刷新都重算会卡 */
+const parsed = new Map<string, { name: string; expires: number } | null>()
 
 const dir = () => join(getAppPaths().cacheDir, 'creator-avatars')
 
 function cachedNames() {
-  if (!known) {
+  if (!known || Date.now() - knownAt > KNOWN_MS) {
+    knownAt = Date.now()
     try { known = new Set(readdirSync(dir())) } catch { known = new Set() }
   }
   return known
@@ -34,9 +40,18 @@ function fileNameOf(url: URL, kind: Kind = 'avatar') {
   return `${kind === 'cover' ? 'c-' : ''}${createHash('sha1').update(host + url.pathname).digest('hex').slice(0, 24)}.webp`
 }
 
-function expired(url: URL) {
-  const expires = Number(url.searchParams.get('x-expires') || 0)
-  return expires > 0 && expires * 1000 < Date.now()
+function parseImage(value: string, kind: Kind) {
+  const key = `${kind}:${value}`
+  let hit = parsed.get(key)
+  if (hit === undefined) {
+    try {
+      const url = new URL(value)
+      hit = { name: fileNameOf(url, kind), expires: Number(url.searchParams.get('x-expires') || 0) * 1000 }
+    } catch { hit = null }
+    if (parsed.size > 20_000) parsed.clear()
+    parsed.set(key, hit)
+  }
+  return hit
 }
 
 async function pump() {
@@ -69,15 +84,19 @@ async function pump() {
   }
 }
 
-/** 有本机缓存就返回本机地址；没有且原地址还有效，就排队下载，这次先用原地址 */
+/**
+ * 有本机缓存就返回本机地址；没有且原地址还有效，就排队下载，这次先用原地址。
+ * 已经过期又没存下来的返回空：反正打不开，界面直接显示占位，不会先空着再闪一下。
+ */
 export function localAvatar(value: string, kind: Kind = 'avatar'): string {
   if (!/^https?:\/\//i.test(value)) return value
-  let url: URL
-  try { url = new URL(value) } catch { return value }
-  const name = fileNameOf(url, kind)
-  const file = join(dir(), name)
-  if (cachedNames().has(name) && existsSync(file)) return `vg://file?path=${encodeURIComponent(file)}`
-  if (!expired(url) && !queued.has(value)) {
+  const image = parseImage(value, kind)
+  if (!image) return value
+  const file = join(dir(), image.name)
+  if (cachedNames().has(image.name)) return `vg://file?path=${encodeURIComponent(file)}`
+  if (image.expires > 0 && image.expires < Date.now()) return ''
+  if (wantedOnly) { wantedOnly.add(value); return value }
+  if (!queued.has(value)) {
     queued.add(value)
     queue.push({ url: value, file, kind })
     void pump()
@@ -94,6 +113,11 @@ export function cachedCoverFile(value: string | undefined): string | undefined {
     return undefined
   }
 }
+
+/** 后台线程里不下载，只记下要哪些，交回主线程排队 */
+let wantedOnly: Set<string> | null = null
+export function collectWantedAvatars() { wantedOnly = new Set() }
+export function takeWantedAvatars() { const urls = [...(wantedOnly || [])]; wantedOnly?.clear(); return urls }
 
 const AVATAR_KEY = /avatar/i
 const COVER_KEY = /^cover$/

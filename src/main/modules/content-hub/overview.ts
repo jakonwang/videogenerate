@@ -8,6 +8,7 @@ import { gmvMaxRepo } from '../tiktok-gmv-max/sqlite'
 import { readAdCoverage } from '../tiktok-gmv-max/coverage'
 import { adMoney, prepareAdMoney } from '../tiktok-gmv-max/adCurrency'
 import { creatorHubRepo } from '../tiktok-creator-hub/repo'
+import { sampleCostList } from '../tiktok-creator-hub/sampleCosts'
 import { buildOverview as buildCreatorOverview } from '../../../shared/creatorHubAnalytics'
 import {
   computeOverview,
@@ -131,18 +132,21 @@ export function readAdsInput(rangeDays: number, now: number): OverviewAdsInput |
   }
 }
 
-export function readCreatorsInput(now: number): OverviewCreatorsInput | null {
+export async function readCreatorsInput(now: number): Promise<OverviewCreatorsInput | null> {
   const shops = creatorHubRepo.listShops()
   if (!shops.length) return null
   const settings = creatorHubRepo.getSettings()
   const money = shopMoneyPlan(shops)
+  const samples = creatorHubRepo.listSamples()
   const { totals } = buildCreatorOverview({
     money: { currency: money.currency, factor: money.shopFactor },
     shopIds: shops.map((shop) => shop.id),
     perf: creatorHubRepo.listCreatorPerf(),
-    samples: creatorHubRepo.listSamples(),
-    costs: creatorHubRepo.listCosts(),
-    orders: creatorHubRepo.listOrders(undefined, now - settings.orderWindowDays * DAY),
+    samples,
+    // 和达人管理总览同一份成本（别处填过的进价也算），两边「缺成本」是同一个数
+    costs: sampleCostList(undefined, samples),
+    // 订单只影响寄样漏斗的「已出单」，下面不返回它：不用读几万单，也不用等订单索引
+    orders: [],
     settings,
     now,
   })

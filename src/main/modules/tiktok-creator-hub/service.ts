@@ -6,6 +6,9 @@ import type {
   CreatorHubContactInput,
   CreatorHubFetchContactsResult,
   CreatorHubMessageTemplate,
+  CreatorHubOrdersPage,
+  CreatorHubOrdersQuery,
+  CreatorHubPoolRow,
   CreatorHubCreatorDetail,
   CreatorHubCreatorPerf,
   CreatorHubCreatorProfile,
@@ -27,15 +30,19 @@ import { buildPool } from '../../../shared/creatorHubDiscovery'
 import { DISCOVER_MAX_PAGES, discoverBody, parseCategoryTree, discoverLabel, parseDiscoverPage, parseProfile, profileBody } from './discoverParser'
 import { applyContactInput, DEFAULT_TEMPLATES, mergeBioContact } from '../../../shared/creatorHubContacts'
 import { analyticsWindow, creatorListBody, orderListBody, parseCreatorPage, parseOrderPage, parseVideoPage, videoListBody } from './analyticsParser'
-import { clearShopSession, closeBackend, onBackendFound, openBackend, pageApi, replaceCookies, setKnownBackend, withAffiliatePage, withKeptPage, type ShopTarget } from './browser'
-import { readDiscoverPages } from './discoverRun'
+import { clearShopSession, closeBackend, onBackendFound, openBackend, pageApi, replaceCookies, restoreCookies, setKnownBackend, snapshotCookies, withAffiliatePage, withKeptPage, type ShopTarget } from './browser'
+import { compassLastPage, readDiscoverPages } from './discoverRun'
+import { readAllOrders } from './syncOrders'
+import { importIntoShop, type CookieImportDeps } from './cookieImport'
 import { parseCookieEditorJson } from './cookies'
 import { costKey, creatorStats, summarize } from '../../../shared/creatorHubFulfillment'
+import { sampleCostList } from './sampleCosts'
 import { creatorHubRepo, type StoredShop } from './repo'
 import { parseSamplePage } from './sampleParser'
 import { shopMoneyPlan } from '../money/rates'
 import { createMarket } from './market'
-import { setLedgerLoaders } from './ledger'
+import { crmRows } from './ledgerSources'
+import { creatorMoneyService } from './moneyReport'
 import { creatorSheetContent, creatorTokensFromFile } from './creatorSheet'
 import { listCompetitorCreators } from './competitor'
 import { parsePlatformQuota, type OutreachPlatformQuota } from '../../../shared/creatorOutreach'
@@ -44,7 +51,8 @@ import type { OutreachMark } from '../../../shared/creatorOutreach'
 
 const PAGE_SIZE = 50
 const MAX_PAGES = 200
-const MAX_ORDER_PAGES = 400
+/** 订单一页 50 单；够 90 天、每天约 1000 单 */
+const MAX_ORDER_PAGES = 1800
 const PAGE_DELAY_MS = 1000
 
 const progress = new Map<string, CreatorHubSyncProgress>()
@@ -54,6 +62,20 @@ let interruptedChecked = false
 function publicShop(shop: StoredShop): CreatorHubShop {
   const { cookieEncrypted: _secret, ...rest } = shop
   return rest
+}
+
+const cookieDeps = {
+  apply: replaceCookies,
+  snapshot: snapshotCookies,
+  restore: restoreCookies,
+  clear: clearShopSession,
+  account: (id: string, region: string) => withAffiliatePage({ id, region }, 'affiliate/platform/homepage', readAccount),
+  encrypt,
+}
+let cookieRun = cookieDeps
+/** 测试用：换成假的分区和核对函数，不连平台；不传就还原 */
+export function setCookieImportDepsForTest(next?: Partial<Omit<typeof cookieDeps, keyof CookieImportDeps<unknown>>> & Partial<CookieImportDeps<any>>) {
+  cookieRun = next ? { ...cookieDeps, ...next } : cookieDeps
 }
 
 function encrypt(value: string) {
@@ -80,6 +102,12 @@ function requireShop(id: string) {
   const shop = creatorHubRepo.getShop(id)
   if (!shop) throw new Error('CREATOR_HUB_SHOP_NOT_FOUND')
   return shop
+}
+
+/** 两个店重名时，后加的带上店铺 ID 末 4 位，列表里才分得清 */
+function freeShopName(name: string, shopId: string, ownId: string) {
+  const taken = creatorHubRepo.listShops().some((item) => item.id !== ownId && item.name.toLowerCase() === name.toLowerCase())
+  return taken ? `${name} (${shopId.slice(-4)})` : name
 }
 
 function ensureStartup() {
@@ -121,31 +149,20 @@ async function outreachMarks(shopId?: string): Promise<Record<string, OutreachMa
 const quotaCache = new Map<string, OutreachPlatformQuota>()
 export const cachedPlatformQuota = (shopId: string) => quotaCache.get(shopId) || null
 
-const decorateCache = new Map<string, { at: number; crm: ReturnType<typeof creatorHubService.listCrm>; profiles: ReturnType<typeof creatorHubRepo.listProfiles>; samples: ReturnType<typeof creatorHubRepo.listSamples>; contacts: ReturnType<typeof creatorHubRepo.listContacts>; library: Map<string, CreatorHubPoolCreator> }>()
+const decorateCache = new Map<string, { at: number; crm: ReturnType<typeof creatorHubService.listCrm>; profiles: ReturnType<typeof creatorHubRepo.listProfiles>; samples: ReturnType<typeof creatorHubRepo.listSamples>; contacts: ReturnType<typeof creatorHubRepo.listContacts> }>()
 function decorate(shopId: string, rows: CreatorHubPoolCreator[]) {
   let ctx = decorateCache.get(shopId)
   if (!ctx || Date.now() - ctx.at > 30_000) {
-    ctx = { at: Date.now(), crm: creatorHubService.listCrm(shopId), profiles: creatorHubRepo.listProfiles(shopId), samples: creatorHubRepo.listSamples(shopId), contacts: creatorHubRepo.listContacts(shopId), library: new Map(creatorHubRepo.listPool(shopId).map((row) => [row.id, row])) }
+    ctx = { at: Date.now(), crm: creatorHubService.listCrm(shopId), profiles: creatorHubRepo.listProfiles(shopId), samples: creatorHubRepo.listSamples(shopId), contacts: creatorHubRepo.listContacts(shopId) }
     decorateCache.set(shopId, ctx)
   }
-  const library = ctx.library
   // 达人库里存过的人带上本地的收藏 / 名单
+  const library = new Map(creatorHubRepo.poolByIds(rows.map((row) => row.id)).map((row) => [row.id, row]))
   const merged = rows.map((row) => { const saved = library.get(row.id); return saved ? { ...row, starred: saved.starred, sources: saved.sources, lists: saved.lists } : row })
   return buildPool({ pool: merged, crm: ctx.crm, profiles: ctx.profiles, samples: ctx.samples, contacts: ctx.contacts })
 }
 
-/** 一本账要用的：CRM、邀约私信记录、回复过的人（收件箱里达人发过话，或联系记录标了回复） */
-setLedgerLoaders({
-  crm: (shopId) => creatorHubService.listCrm(shopId),
-  marks: (shopId) => outreachMarks(shopId),
-  replied: async (shopId) => {
-    const out = new Set(creatorHubRepo.listContacts(shopId).filter((item) => item.status === 'replied' || item.status === 'agreed').map((item) => item.id))
-    const { inboxRepo } = await import('../creator-outreach/repo')
-    const shops = shopId ? [shopId] : creatorHubRepo.listShops().map((shop) => shop.id)
-    for (const id of shops) for (const conv of inboxRepo.conversations(id)) if (conv.creatorId && (!conv.lastFromMe || conv.unreply)) out.add(`${id}:${conv.creatorId}`)
-    return out
-  },
-})
+const STARTED_AT = Date.now()
 
 const market = createMarket({
   shop: (id) => requireShop(id),
@@ -171,47 +188,54 @@ export const creatorHubService = {
     const parsed = parseCookieEditorJson(input.cookieJson)
     if (!parsed.hasSession) throw new Error('CREATOR_HUB_COOKIE_NO_SESSION')
     const existing = input.shopId ? requireShop(input.shopId) : undefined
-    const stagingId = existing?.id || randomUUID()
-    await replaceCookies(stagingId, parsed.cookies)
-    let account: Awaited<ReturnType<typeof readAccount>>
-    try {
-      account = await withAffiliatePage({ id: stagingId, region: existing?.region || 'VN' }, 'affiliate/platform/homepage', readAccount)
-    } catch (error) {
-      if (!existing) await clearShopSession(stagingId)
-      else await markLogin(existing, 'expired')
-      throw error
-    }
-    if (existing?.shopId && existing.shopId !== account.shopId) {
-      throw new Error(`CREATOR_HUB_COOKIE_SHOP_MISMATCH:${account.name || account.shopId}`)
-    }
-    const duplicate = !existing ? creatorHubRepo.findShopByShopId(account.shopId) : undefined
-    if (duplicate) {
-      // Same shop imported again: move the fresh cookies onto the existing record.
-      await replaceCookies(duplicate.id, parsed.cookies)
-      await clearShopSession(stagingId)
-    }
-    const base = existing || duplicate
-    const now = Date.now()
-    const shop: StoredShop = {
-      id: base?.id || stagingId,
-      name: input.name?.trim() || account.name || base?.name || account.shopId,
-      region: account.region || base?.region || 'VN',
-      shopId: account.shopId,
-      shopCode: account.shopCode,
-      sellerName: account.sellerName,
-      timezone: account.timezone,
-      loginState: 'valid',
-      cookieImportedAt: now,
-      cookieExpiresAt: parsed.expiresAt,
-      lastVerifiedAt: now,
-      lastSyncAt: base?.lastSyncAt,
-      lastSyncError: undefined,
-      createdAt: base?.createdAt || now,
-      updatedAt: now,
-      cookieEncrypted: encrypt(input.cookieJson),
-    }
-    creatorHubRepo.saveShop(shop)
-    return { shop: publicShop(shop), merged: Boolean(duplicate), cookies: parsed.cookies.length, skipped: parsed.skipped }
+    // 加密用不了就早点说，别等换完登录才发现存不下
+    const cookieEncrypted = cookieRun.encrypt(input.cookieJson)
+    let duplicate = false
+    const shop = await importIntoShop(cookieRun, {
+      stagingId: randomUUID(),
+      cookies: parsed.cookies,
+      verify: async (stagingId) => {
+        const account = { ...(await cookieRun.account(stagingId, existing?.region || 'VN')), stagingId }
+        if (existing?.shopId && existing.shopId !== account.shopId) throw new Error(`CREATOR_HUB_COOKIE_SHOP_MISMATCH:${account.name || account.shopId}`)
+        return account
+      },
+      decide: (account) => {
+        // 核对的这几秒里店可能被删了
+        if (existing) return requireShop(existing.id)
+        const found = creatorHubRepo.findShopByShopId(account.shopId)
+        duplicate = Boolean(found)
+        return found
+      },
+      save: (account, target) => {
+        // 店铺记录可能刚改过（改名、同步写了结果），用最新的
+        const base = target && requireShop(target.id)
+        const now = Date.now()
+        const id = base?.id || account.stagingId
+        const next: StoredShop = {
+          id,
+          // 自己改过的名字留着，别被后台的名字盖掉
+          name: freeShopName(input.name?.trim().slice(0, 80) || base?.name || account.name || account.shopId, account.shopId, id),
+          region: account.region || base?.region || 'VN',
+          shopId: account.shopId,
+          shopCode: account.shopCode,
+          sellerName: account.sellerName,
+          timezone: account.timezone,
+          backend: base?.backend,
+          loginState: 'valid',
+          cookieImportedAt: now,
+          cookieExpiresAt: parsed.expiresAt,
+          lastVerifiedAt: now,
+          lastSyncAt: base?.lastSyncAt,
+          lastSyncError: undefined,
+          createdAt: base?.createdAt || now,
+          updatedAt: now,
+          cookieEncrypted,
+        }
+        creatorHubRepo.saveShop(next)
+        return next
+      },
+    })
+    return { shop: publicShop(shop), merged: duplicate, cookies: parsed.cookies.length, skipped: parsed.skipped }
   },
 
   async verifyShop(id: string) {
@@ -230,6 +254,7 @@ export const creatorHubService = {
     const shop = requireShop(id)
     const trimmed = String(name || '').trim().slice(0, 80)
     if (!trimmed) throw new Error('CREATOR_HUB_SHOP_NAME_REQUIRED')
+    if (creatorHubRepo.listShops().some((item) => item.id !== id && item.name.toLowerCase() === trimmed.toLowerCase())) throw new Error('CREATOR_HUB_SHOP_NAME_TAKEN')
     return publicShop(creatorHubRepo.saveShop({ ...shop, name: trimmed, updatedAt: Date.now() }))
   },
 
@@ -277,6 +302,8 @@ export const creatorHubService = {
     }
     const begin = (stage: CreatorHubSyncStage) => { update({ stage, pages: 0, rows: 0, total: undefined }); creatorHubRepo.saveSyncJob(job) }
     const step = (rows: number, total?: number) => { update({ pages: job.pages + 1, rows: job.rows + rows, total: total ?? job.total }); creatorHubRepo.saveSyncJob(job) }
+    /** 读到上限还没读完的项目：已读到的照存，但要让用户知道没读全 */
+    const cut: Partial<Record<CreatorHubSyncStage, string>> = {}
     const COMPASS = '/api/v1/oec/affiliate/compass/transaction/detail_list/get'
 
     const runners: Record<CreatorHubSyncStage, () => Promise<number>> = {
@@ -301,53 +328,50 @@ export const creatorHubService = {
       },
       creators: async () => {
         const window = analyticsWindow(settings.analyticsWindowDays, shop.region)
-        const rows: CreatorHubCreatorPerf[] = []
+        const rows = new Map<string, CreatorHubCreatorPerf>()
         for (let page = 1; page <= MAX_PAGES; page += 1) {
           const json = await pageApi(live, { method: 'POST', path: COMPASS, query, body: creatorListBody(window, shop.region, page, PAGE_SIZE) })
           const parsed = parseCreatorPage(json, id, window)
-          rows.push(...parsed.rows)
-          step(parsed.rows.length, parsed.total)
-          if (!parsed.rows.length || (parsed.total != null && rows.length >= parsed.total) || parsed.rows.length < PAGE_SIZE) break
-          await pause()
+          const before = rows.size
+          for (const row of parsed.rows) if (!rows.has(row.id)) rows.set(row.id, row)
+          step(rows.size - before, parsed.total)
+          if (compassLastPage({ page, pageSize: PAGE_SIZE, got: parsed.rows.length, fresh: rows.size - before, total: parsed.total })) break
+          if (page === MAX_PAGES) cut.creators = String(rows.size)
+          else await pause()
         }
-        creatorHubRepo.replaceCreatorPerf(id, rows)
-        return rows.length
+        creatorHubRepo.replaceCreatorPerf(id, [...rows.values()])
+        return rows.size
       },
       videos: async () => {
         const window = analyticsWindow(settings.analyticsWindowDays, shop.region)
-        const rows: CreatorHubVideo[] = []
+        const rows = new Map<string, CreatorHubVideo>()
         for (let page = 1; page <= MAX_PAGES; page += 1) {
           const json = await pageApi(live, { method: 'POST', path: COMPASS, query, body: videoListBody(window, shop.region, page, PAGE_SIZE) })
           const parsed = parseVideoPage(json, id, window)
-          rows.push(...parsed.rows)
-          step(parsed.rows.length, parsed.total)
-          if (!parsed.rows.length || (parsed.total != null && rows.length >= parsed.total) || parsed.rows.length < PAGE_SIZE) break
-          await pause()
+          const before = rows.size
+          for (const row of parsed.rows) if (!rows.has(row.id)) rows.set(row.id, row)
+          step(rows.size - before, parsed.total)
+          if (compassLastPage({ page, pageSize: PAGE_SIZE, got: parsed.rows.length, fresh: rows.size - before, total: parsed.total })) break
+          if (page === MAX_PAGES) cut.videos = String(rows.size)
+          else await pause()
         }
-        creatorHubRepo.replaceVideos(id, rows)
-        prefetchCovers(rows.map((row) => row.cover))
-        return rows.length
+        creatorHubRepo.replaceVideos(id, [...rows.values()])
+        prefetchCovers([...rows.values()].map((row) => row.cover))
+        return rows.size
       },
       orders: async () => {
         const end = Date.now()
         const window = { start: end - settings.orderWindowDays * 86_400_000, end }
-        let cursor: string | undefined
-        let saved = 0
-        const seen = new Set<string>()
-        for (let page = 1; page <= MAX_ORDER_PAGES; page += 1) {
-          const json = await pageApi(live, { method: 'POST', path: '/api/oec/pay/statement/order/seller/orders/list', query, body: orderListBody(window, cursor) })
-          const parsed = parseOrderPage(json, id)
-          const fresh = parsed.rows.filter((row) => !seen.has(row.id))
-          fresh.forEach((row) => seen.add(row.id))
-          if (fresh.length) creatorHubRepo.upsertOrders(fresh)
-          saved += fresh.length
-          step(fresh.length, parsed.total)
-          // Stop on the last page, or when the cursor stops moving (guards against an endless loop).
-          if (!parsed.hasMore || !parsed.cursor || parsed.cursor === cursor || !fresh.length) break
-          cursor = parsed.cursor
-          await pause()
-        }
-        return saved
+        const result = await readAllOrders({
+          fetch: async (cursor) => parseOrderPage(await pageApi(live, { method: 'POST', path: '/api/oec/pay/statement/order/seller/orders/list', query, body: orderListBody(window, cursor) }), id),
+          save: (rows) => creatorHubRepo.upsertOrders(rows),
+          step,
+          pause,
+          wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+          maxPages: MAX_ORDER_PAGES,
+        })
+        if (result.cut) cut.orders = String(result.saved)
+        return result.saved
       },
     }
 
@@ -361,6 +385,7 @@ export const creatorHubService = {
             if (index) live = await next()
             const saved = await runners[stage]()
             job.stageRows = { ...job.stageRows, [stage]: saved }
+            if (cut[stage]) job.stageErrors = { ...job.stageErrors, [stage]: `CREATOR_HUB_SYNC_TRUNCATED:${cut[stage]}` }
           } catch (error) {
             const message = error instanceof Error ? error.message : String(error)
             if (message.includes('LOGIN_EXPIRED')) throw error
@@ -372,7 +397,7 @@ export const creatorHubService = {
         }
       })
       const failedStages = Object.keys(job.stageErrors || {}) as CreatorHubSyncStage[]
-      const allFailed = failedStages.length === stages.length
+      const allFailed = failedStages.length === stages.length && !Object.keys(cut).length
       update({ status: allFailed ? 'failed' : 'completed', finishedAt: Date.now(), error: allFailed ? job.stageErrors?.[failedStages[0]] : undefined })
       creatorHubRepo.saveSyncJob(job)
       creatorHubRepo.saveShop({
@@ -419,6 +444,11 @@ export const creatorHubService = {
     return creatorHubRepo.updateSampleLocal(payload.id, payload)
   },
 
+  /** 样品算账用的成本（别处填过的进价也算上），「样品成本」页编辑的是 listCosts */
+  sampleCosts(shopId?: string) {
+    return sampleCostList(shopId)
+  },
+
   listCosts(shopId?: string) {
     return creatorHubRepo.listCosts(shopId)
   },
@@ -428,7 +458,11 @@ export const creatorHubService = {
     const productId = String(payload.productId || '').trim()
     if (!productId) throw new Error('CREATOR_HUB_PRODUCT_REQUIRED')
     const unitCost = Number(payload.unitCost)
-    const shippingCost = Number(payload.shippingCost || 0)
+    // 运费没填就是不知道：以前填过的留着，没填过的标出来，不当成 0
+    const before = creatorHubRepo.listCosts(payload.shopId).find((item) => item.id === costKey(payload.shopId, productId, String(payload.skuId || '').trim() || undefined))
+    const given = payload.shippingCost != null
+    const shippingCost = Number(given ? payload.shippingCost : before?.shippingCost || 0)
+    const shippingUnknown = !given && (!before || Boolean(before.shippingUnknown)) ? true : undefined
     if (!Number.isFinite(unitCost) || unitCost < 0 || !Number.isFinite(shippingCost) || shippingCost < 0) throw new Error('CREATOR_HUB_COST_INVALID')
     const skuId = String(payload.skuId || '').trim() || undefined
     const cost: CreatorHubProductCost = {
@@ -439,6 +473,7 @@ export const creatorHubService = {
       productTitle: payload.productTitle?.trim() || undefined,
       unitCost,
       shippingCost,
+      shippingUnknown,
       updatedAt: Date.now(),
     }
     return creatorHubRepo.saveCost(cost)
@@ -468,26 +503,46 @@ export const creatorHubService = {
   },
 
   /** Videos in the analytics window, each flagged with the sample it came from (if any). */
+  /** 视频分析列表：同 listVideos，去掉页面用不到的字段，分段做不卡界面 */
+  async videoRows(shopId?: string) {
+    const pause = () => new Promise<void>((resolve) => setImmediate(resolve))
+    const videos = creatorHubRepo.listVideos(shopId)
+    await pause()
+    const samples = creatorHubRepo.listSamples(shopId)
+    await pause()
+    const links = linkVideosToSamples(videos, samples)
+    await pause()
+    return videos.map(({ productImpressions: _a, productClicks: _b, refundedItems: _c, refundedGmv: _d, shares: _e, comments: _f, likes: _g, aov: _h, itemsSold: _i, productIds: _j, syncedAt: _k, ...video }) => ({ ...video, sampleId: links.get(video.id) }))
+  },
   listVideos(shopId?: string) {
     const videos = creatorHubRepo.listVideos(shopId)
     const links = linkVideosToSamples(videos, creatorHubRepo.listSamples(shopId))
     return videos.map((video) => ({ ...video, sampleId: links.get(video.id) }))
   },
 
-  listOrders(shopId?: string) {
-    const settings = creatorHubRepo.getSettings()
-    return creatorHubRepo.listOrders(shopId, Date.now() - settings.orderWindowDays * 86_400_000)
+  /** 联盟订单页：筛选、搜索、合计、分页都在数据库里做 */
+  async ordersPage(input: CreatorHubOrdersQuery): Promise<CreatorHubOrdersPage> {
+    const since = Date.now() - creatorHubRepo.getSettings().orderWindowDays * 86_400_000
+    const filter = { shopId: input.shopId || undefined, since, q: input.q, content: input.content, state: input.state }
+    const pageSize = Math.min(200, Math.max(1, Math.round(Number(input.pageSize) || 20)))
+    const totals = await creatorHubRepo.orderTotals(filter)
+    const empty = !totals.length && !(await creatorHubRepo.hasOrders(filter.shopId, since))
+    const byCreator = input.view === 'creators'
+    const all = byCreator ? await creatorHubRepo.orderCreators(filter) : []
+    const total = byCreator ? all.length : totals.reduce((sum, row) => sum + row.orders, 0)
+    const page = Math.min(Math.max(1, Math.ceil(total / pageSize)), Math.max(1, Math.round(Number(input.page) || 1)))
+    const offset = (page - 1) * pageSize
+    return { empty, page, total, totals, orders: byCreator || !total ? [] : await creatorHubRepo.orderPage(filter, pageSize, offset), creators: all.slice(offset, offset + pageSize) }
   },
 
-  listCrm(shopId?: string) {
-    return buildCrm({
-      perf: creatorHubRepo.listCreatorPerf(shopId),
-      samples: creatorHubRepo.listSamples(shopId),
-      costs: creatorHubRepo.listCosts(shopId),
-      profiles: creatorHubRepo.listProfiles(shopId),
-      settings: creatorHubRepo.getSettings(),
-    })
+  /** 全部订单（量大）；页面请用 ordersPage */
+  listOrders(shopId?: string) {
+    const settings = creatorHubRepo.getSettings()
+    // 分小段读，中间让出
+    return creatorHubRepo.readOrders(shopId, Date.now() - settings.orderWindowDays * 86_400_000)
   },
+
+  listCrm: (shopId?: string) => crmRows(shopId),
 
   saveProfile(payload: { shopId: string; creatorId: string; tags?: string[]; note?: string; blocked?: boolean }) {
     requireShop(payload.shopId)
@@ -509,18 +564,26 @@ export const creatorHubService = {
     return creatorHubRepo.saveProfile(profile)
   },
 
-  getOverview(shopId?: string) {
+  async getOverview(shopId?: string) {
     const settings = creatorHubRepo.getSettings()
     const allShops = creatorHubRepo.listShops()
     const shopIds = shopId ? [shopId] : allShops.map((shop) => shop.id)
     const money = shopMoneyPlan(allShops.filter((shop) => shopIds.includes(shop.id)))
+    const samples = creatorHubRepo.listSamples(shopId)
+    // 只查寄过样的达人带成了什么，不用把几万单都读出来
+    const orders = await creatorMoneyService.soldPairs(shopId, Date.now() - settings.orderWindowDays * 86_400_000, samples.map((sample) => sample.creatorId))
+    const perf = creatorHubRepo.listCreatorPerf(shopId)
+    // 分段算，中间让一下界面
+    await new Promise<void>((resolve) => setImmediate(resolve))
+    const costs = sampleCostList(shopId, samples)
+    await new Promise<void>((resolve) => setImmediate(resolve))
     return buildOverview({
       money: { currency: money.currency, factor: money.shopFactor },
       shopIds,
-      perf: creatorHubRepo.listCreatorPerf(shopId),
-      samples: creatorHubRepo.listSamples(shopId),
-      costs: creatorHubRepo.listCosts(shopId),
-      orders: creatorHubRepo.listOrders(shopId, Date.now() - settings.orderWindowDays * 86_400_000),
+      perf,
+      samples,
+      costs,
+      orders,
       settings,
     })
   },
@@ -528,7 +591,8 @@ export const creatorHubService = {
   /** Per-creator fulfilment table plus totals for one shop (or all shops). */
   getFulfillment(shopId?: string) {
     const settings = creatorHubRepo.getSettings()
-    const stats = creatorStats(creatorHubRepo.listSamples(shopId), creatorHubRepo.listCosts(shopId), settings)
+    const samples = creatorHubRepo.listSamples(shopId)
+    const stats = creatorStats(samples, sampleCostList(shopId, samples), settings)
     return { settings, creators: stats, summary: summarize(stats) }
   },
 
@@ -584,6 +648,34 @@ export const creatorHubService = {
       samples: creatorHubRepo.listSamples(shopId),
       contacts: creatorHubRepo.listContacts(shopId),
     })
+  },
+
+  /**
+   * 和 listPool 同样的行、同样的打分，给列表用：分段读不卡界面，并去掉列表用不到的大字段
+   * （热门视频占了一半多）；要看热门视频等完整资料用 getCreatorDetail。
+   */
+  async poolRows(shopId?: string): Promise<CreatorHubPoolRow[]> {
+    // 分几段做，中间让一下，别把软件卡住
+    const pause = () => new Promise<void>((resolve) => setImmediate(resolve))
+    const pool = await creatorHubRepo.readPool(shopId)
+    await pause()
+    const samples = creatorHubRepo.listSamples(shopId)
+    await pause()
+    const perf = creatorHubRepo.listCreatorPerf(shopId)
+    const costs = sampleCostList(shopId)
+    await pause()
+    const profiles = creatorHubRepo.listProfiles(shopId)
+    const crm = buildCrm({ perf, samples, costs, profiles, settings: creatorHubRepo.getSettings() })
+    await pause()
+    const rows = buildPool({ pool, crm, profiles, samples, contacts: creatorHubRepo.listContacts(shopId) })
+    await pause()
+    return rows.map(({ videoGmv: _a, liveGmv: _b, medianViews: _c, liveAvgViewers: _d, videoGpmMin: _e, videoGpmMax: _f, firstSeenAt: _g, region: _h, ...row }) => ({ ...row, medianViews: 0, liveAvgViewers: 0, firstSeenAt: 0, topVideos: [] }))
+  },
+  /** 页签上的人数、用过的标签：不用为了一个数字读整个达人库 */
+  poolSummary(shopId?: string) {
+    void creatorHubRepo.warmOrderIndex().catch((error) => console.warn('[creator-hub] 订单索引没建成', error instanceof Error ? error.message : error))
+    // stamp 没变 = 达人库和上次读的一样，界面不用再读一遍（样品会随时间变逾期，所以最多认 10 分钟）
+    return { stamp: `${STARTED_AT}|${creatorHubRepo.changeStamp()}|${Math.floor(Date.now() / 600_000)}`, total: creatorHubRepo.poolCount(shopId), tags: [...new Set(creatorHubRepo.listProfiles(shopId).flatMap((row) => row.tags || []))].sort() }
   },
 
   // ===== Creator contacts (Zalo outreach; nothing is sent from here) =====
@@ -762,8 +854,7 @@ export const creatorHubService = {
   },
 
   listLists(shopId?: string): CreatorHubListSummary[] {
-    const counts = new Map<string, number>()
-    for (const row of creatorHubRepo.listPool(shopId)) for (const id of row.lists || []) counts.set(id, (counts.get(id) || 0) + 1)
+    const counts = creatorHubRepo.listCounts(shopId)
     return creatorHubRepo.listLists().map((list) => ({ ...list, count: counts.get(list.id) || 0 }))
   },
   createList(name: string): CreatorHubList {
@@ -791,7 +882,7 @@ export const creatorHubService = {
     const replied = new Set(creatorHubRepo.listContacts(shopId).filter((item) => item.status === 'replied' || item.status === 'agreed').map((item) => item.id))
     const rows = buildMyCreators(creatorHubService.listCrm(shopId), marks, replied)
     // 只被邀约 / 私信过的人：从达人库补上名字和头像；再补上联系方式、类目、受众（「有联系方式」分组和找相似用）
-    const pool = new Map(creatorHubRepo.listPool(shopId).map((row) => [row.id, row]))
+    const pool = new Map(creatorHubRepo.poolByIds(rows.map((row) => row.key)).map((row) => [row.id, row]))
     const contacts = new Map(creatorHubRepo.listContacts(shopId).map((item) => [item.id, item]))
     return rows.map((row) => {
       const known = pool.get(row.key)
@@ -807,6 +898,7 @@ export const creatorHubService = {
   },
 
   /** 导出达人（表头和内容由界面按当前语言准备好），弹框让用户选保存位置 */
+  listContacts() { return creatorHubRepo.listContacts() },
   async exportCreators(input: CreatorHubExportInput) {
     const { dialog, BrowserWindow } = await import('electron')
     const ext = input.format === 'csv' ? 'csv' : 'xlsx'
@@ -822,18 +914,22 @@ export const creatorHubService = {
   },
 
   /** Everything known about one creator in one shop: pool data, CRM row, samples, videos and orders. */
-  getCreatorDetail(payload: { shopId: string; creatorId?: string; handle?: string }): CreatorHubCreatorDetail {
+  async getCreatorDetail(payload: { shopId: string; creatorId?: string; handle?: string }): Promise<CreatorHubCreatorDetail> {
     const shopId = requireShop(payload.shopId).id
     const creatorId = String(payload.creatorId || '').trim()
     const handle = String(payload.handle || '').trim().toLowerCase()
     if (!creatorId && !handle) throw new Error('CREATOR_HUB_CREATOR_REQUIRED')
     const matches = (row: { creatorId: string; creatorHandle?: string; handle?: string }) =>
       (creatorId && row.creatorId === creatorId) || (handle && String(row.creatorHandle ?? row.handle ?? '').toLowerCase() === handle)
-    const pool = creatorHubService.listPool(shopId).find((row) => matches(row))
-    const crm = creatorHubService.listCrm(shopId).find((row) => matches(row))
-    const samples = creatorHubRepo.listSamples(shopId).filter((row) => matches(row) || (pool && row.creatorHandle.toLowerCase() === pool.handle.toLowerCase()))
+    // 只读这一个人：达人库按编号（没有就按账号）找，订单在索引里直接合计
+    const saved = (creatorId && creatorHubRepo.getPoolCreator(`${shopId}:${creatorId}`)) || (handle && creatorHubRepo.poolByHandle(shopId, handle)) || undefined
+    const orders = await creatorHubRepo.creatorOrderTotals(shopId, [creatorId, saved?.creatorId || ''], handle)
+    const crmRows = creatorHubService.listCrm(shopId)
+    const allSamples = creatorHubRepo.listSamples(shopId)
+    const pool = saved && buildPool({ pool: [saved], crm: crmRows, profiles: creatorHubRepo.listProfiles(shopId), samples: allSamples, contacts: creatorHubRepo.listContacts(shopId) })[0]
+    const crm = crmRows.find((row) => matches(row))
+    const samples = allSamples.filter((row) => matches(row) || (pool && row.creatorHandle.toLowerCase() === pool.handle.toLowerCase()))
     const videos = creatorHubRepo.listVideos(shopId).filter((row) => matches(row) || (pool && (row.creatorId === pool.creatorId || row.creatorHandle.toLowerCase() === pool.handle.toLowerCase())))
-    const orders = creatorHubRepo.listOrders(shopId).filter((row) => matches(row) || (pool && row.creatorId === pool.creatorId))
     const contact = creatorHubRepo.listContacts(shopId).find((row) => matches(row) || (pool && row.creatorId === pool.creatorId))
     return {
       pool,
@@ -841,13 +937,7 @@ export const creatorHubService = {
       contact,
       samples,
       videos,
-      orders: {
-        count: orders.length,
-        amount: orders.reduce((sum, order) => sum + order.amount, 0),
-        commission: orders.reduce((sum, order) => sum + (order.actualCommission ?? order.estCommission), 0),
-        refunded: orders.filter((order) => order.refundQuantity > 0 || order.returnQuantity > 0).length,
-        lastAt: orders.reduce<number | undefined>((latest, order) => (latest == null || order.createdAt > latest ? order.createdAt : latest), undefined),
-      },
+      orders,
     }
   },
 }

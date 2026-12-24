@@ -701,6 +701,8 @@
     "products": "带哪些商品",
     "topProducts": "卖得最好的 {n} 个",
     "commission": "佣金",
+    "adsCommission": "广告佣金",
+    "adsCommissionHint": "广告佣金：达人的视频被投广告后带来的单，按这个比例付给达人。自动邀约按这里填，手动邀约也先带出这个数，发之前能改。",
     "freeSample": "免费样品",
     "message": "邀约话术",
     "messagePlaceholder": "留空用内置邀约话术",

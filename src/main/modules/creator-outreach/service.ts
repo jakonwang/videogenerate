@@ -100,8 +100,12 @@ import {
   type SampleShipRow,
 } from '../../../shared/creatorSamples'
 import { classifySample, creatorStats, costKey, isShipped, sampleCost, sampleDeadline } from '../../../shared/creatorHubFulfillment'
+import { sampleCostList } from '../tiktok-creator-hub/sampleCosts'
 import { ledgerService } from '../tiktok-creator-hub/ledger'
 import type { LedgerRow } from '../../../shared/creatorLedger'
+import { isDeadOrder, keptRatio } from '../../../shared/creatorMoney'
+import { planDisplayCurrency, regionCurrency } from '../../../shared/displayCurrency'
+import { readUnitCosts } from '../money/unitCosts'
 
 const MAX_SHOPS = 3
 const MAX_FAILS = 3
@@ -116,6 +120,8 @@ type Deps = {
   release: (id: string, page: OutreachPage) => void
   drop: (id: string) => void
   markLogin: (id: string) => void
+  /** AI 店长「设置 → 达人」里预设的广告佣金 */
+  presetAdsCommission: () => Promise<number>
 }
 
 let deps: Deps = {
@@ -129,6 +135,7 @@ let deps: Deps = {
     const shop = creatorHubRepo.getShop(id)
     if (shop) creatorHubRepo.saveShop({ ...shop, loginState: 'expired', lastVerifiedAt: Date.now(), updatedAt: Date.now() })
   },
+  presetAdsCommission: async () => (await (await import('../ai-manager/service')).aiManager.settings()).creators.adsCommission,
 }
 
 export function setOutreachDepsForTest(next: Partial<Deps>) {
@@ -291,7 +298,7 @@ async function runShop(shopId: string) {
     fails = outcome === 'failed' ? fails + 1 : 0
     if (fails >= MAX_FAILS) {
       const fresh = outreachRepo.getTask(task.id)
-      if (fresh) save(fresh, { status: 'paused', note: 'failures' })
+      if (fresh?.status === 'running') save(fresh, { status: 'paused', note: 'failures' })
       fails = 0
       deps.drop(shopId)
       continue
@@ -372,7 +379,8 @@ async function sendOne(shop: CreatorHubShop, task: OutreachTask, items: Outreach
     const message = String((error as Error)?.message || error)
     // 样品可能已经提交了：放回队列时记一笔，接着办之前先看平台上还在不在待审
     const recheck = task.kind === 'samples' ? { recheck: true } : {}
-    const back = () => outreachRepo.saveItems(items.map((item) => ({ ...item, status: 'queued', ...recheck })))
+    // 做到一半你点了停止：不放回队列，不然会一直挂着「排队」
+    const back = () => outreachRepo.saveItems(items.map((item) => ({ ...item, status: outreachRepo.getTask(task.id)?.status === 'stopped' ? 'stopped' as const : 'queued' as const, ...recheck })))
     // 不归这台发、确认不了：放回队列，歇一会儿再看
     if (error instanceof OffDutyError) { back(); return 'ok' }
     if (message.includes(INVITE_UNSURE)) {
@@ -413,6 +421,14 @@ async function sendOne(shop: CreatorHubShop, task: OutreachTask, items: Outreach
       deps.markLogin(shop.id)
       for (const item of outreachRepo.activeTasks().filter((row) => row.shopId === shop.id && row.status === 'running')) save(item, { status: 'paused', note: 'login' })
       return 'stop'
+    }
+    if (!held) {
+      // 平台网页都没打开（断网、太慢）：什么都没发，放回队列，这些人不算失败；连着 3 次才停下
+      back()
+      deps.drop(shop.id)
+      console.warn('[outreach] page not opened', { taskId: task.id, message: message.slice(0, 200) })
+      changed(task)
+      return 'failed'
     }
     if (message.includes('OUTREACH_API:FILL_FULL')) {
       // 补满：组都满了，剩下的人不发了
@@ -700,9 +716,9 @@ function sampleNudge(shopId: string): SampleNudge {
 }
 
 /** 待审申请 + 规则判断（审核页、自动审核共用） */
-function reviewRows(shopId?: string, override?: SampleRules, samples = creatorHubRepo.listSamples(shopId)): SampleReviewRow[] {
+function reviewRows(shopId?: string, override?: SampleRules, samples = creatorHubRepo.listSamples(shopId), costList = sampleCostList(shopId, samples)): SampleReviewRow[] {
   const settings = creatorHubRepo.getSettings()
-  const costs = new Map(creatorHubRepo.listCosts(shopId).map((item) => [item.id, item]))
+  const costs = new Map(costList.map((item) => [item.id, item]))
   const blocked = new Map<string, Set<string>>()
   const levelC = new Map<string, Set<string>>()
   for (const profile of creatorHubRepo.listProfiles(shopId)) {
@@ -738,6 +754,12 @@ function reviewRows(shopId?: string, override?: SampleRules, samples = creatorHu
 
 function approvedToday(shopId: string) {
   return outreachRepo.usedToday(shopId, 'sampleApprove', dayStart(deps.now()))
+}
+
+/** 今天按规则还能通过几个（正在排队通过的也占名额） */
+function approveRoom(shopId: string, rules: SampleRules) {
+  if (rules.dailyMax == null) return Infinity
+  return Math.max(0, rules.dailyMax - approvedToday(shopId) - [...outreachRepo.busyApplies(shopId).values()].filter((action) => action === 'approve').length)
 }
 
 function startSampleTask(shop: CreatorHubShop, input: SampleReviewStartInput, auto?: OutreachTask['auto']): OutreachTaskRow {
@@ -806,7 +828,7 @@ async function autoReviewShop(shop: CreatorHubShop) {
   autoChecked.set(shop.id, deps.now())
   if (platformAuto.get(shop.id)?.value) return // 后台自己的自动审核开着：两边别同时审
   const rows = reviewRows(shop.id).filter((row) => !row.queued)
-  let room = rules.dailyMax == null ? Infinity : Math.max(0, rules.dailyMax - approvedToday(shop.id) - [...outreachRepo.busyApplies(shop.id).values()].filter((action) => action === 'approve').length)
+  let room = approveRoom(shop.id, rules)
   const items: SampleReviewStartInput['items'] = []
   for (const row of rows) {
     if (row.verdict === 'approve' && rules.onPass === 'approve' && room > 0) {
@@ -841,11 +863,11 @@ function shipRows(shopId?: string, samples = creatorHubRepo.listSamples(shopId))
         sample,
         shipBy: sample.stage === 'ready_to_ship' ? (sample.stageSince || sample.createdAt) + 7 * DAY : undefined,
         arrivedAt: arrived,
-        deadline: sample.fulfillmentExpireAt || sampleDeadline(sample, settings),
+        deadline: !sample.fulfillmentExpireAt && (sample.stage === 'shipped' || sample.stage === 'ready_to_ship') ? undefined : sampleDeadline(sample, settings),
         nudges: mark?.count || 0,
         lastNudgeAt: mark?.lastAt,
         nextNudgeAt: arrived != null && sample.stage === 'awaiting_content' ? nextNudgeAt(arrived, nudge, mark) : undefined,
-        overdue: sample.stage !== 'completed' && (sample.platformOverdue || state === 'overdue'),
+        overdue: state === 'overdue' || (sample.stage === 'awaiting_content' && sample.platformOverdue),
       }
     })
     .sort((a, b) => (a.shipBy ?? a.arrivedAt ?? a.sample.createdAt) - (b.shipBy ?? b.arrivedAt ?? b.sample.createdAt))
@@ -853,6 +875,7 @@ function shipRows(shopId?: string, samples = creatorHubRepo.listSamples(shopId))
 
 /** 给这些样品的达人发催视频私信：按商品（话术里的 {product}）分成几个私信任务 */
 function sampleNudgeStart(shop: CreatorHubShop, rows: SampleShipRow[], nudge: SampleNudge, auto?: OutreachTask['auto'], message?: string, window?: OutreachTask['window'], texts: Record<string, string> = {}) {
+  let problem: unknown
   const byRound = new Map<string, SampleShipRow[]>()
   for (const row of rows) {
     const round = message ? 0 : Math.min(1, row.nudges)
@@ -873,7 +896,7 @@ function sampleNudgeStart(shop: CreatorHubShop, rows: SampleShipRow[], nudge: Sa
         creators: list.map((row) => ({ creatorId: row.sample.creatorId, handle: row.sample.creatorHandle, nickname: row.sample.creatorNickname, avatar: row.sample.creatorAvatar })),
         message: message || nudge.messages[round] || nudge.messages[0],
         texts: Object.fromEntries(list.flatMap((row) => (texts[row.sample.applyId] ? [[row.sample.creatorId, texts[row.sample.applyId]]] : []))),
-        products: [{ productId: product.productId, title: product.productTitle, commission: product.commissionRate != null ? Math.round(product.commissionRate * 1000) / 10 : 10 }],
+        products: [{ productId: product.productId, title: product.productTitle, commission: product.commissionRate != null ? Math.min(80, Math.max(1, Math.round(product.commissionRate * 1000) / 10)) : 10 }],
         name: shortProductName(product.productTitle || product.productId, 40),
         window,
       } as OutreachStartInput)
@@ -885,10 +908,14 @@ function sampleNudgeStart(shop: CreatorHubShop, rows: SampleShipRow[], nudge: Sa
       started.push(task)
     } catch (error) {
       // 都被跳过（今天私信过、已到 5 条）就算了，下次再看
-      if (!String((error as Error)?.message || '').includes('OUTREACH_NOBODY_LEFT')) console.warn('[outreach] nudge failed', { shopId: shop.id, message: (error as Error)?.message })
+      if (String((error as Error)?.message || '').includes('OUTREACH_NOBODY_LEFT')) continue
+      problem ||= error
+      console.warn('[outreach] nudge failed', { shopId: shop.id, message: (error as Error)?.message })
     }
   }
   if (started.length) sampleChanged(shop.id)
+  // 手动催一个都没建成、又不是「都催过了」：把真正的原因告诉人
+  if (!started.length && problem && !auto) throw problem
   return started
 }
 
@@ -950,7 +977,9 @@ function cleanProducts(list: OutreachProduct[] | undefined): OutreachProduct[] {
     seen.add(productId)
     const commission = Math.round(Number(item?.commission) * 10) / 10
     if (!Number.isFinite(commission) || commission < 1 || commission > 80) throw new Error('OUTREACH_COMMISSION_INVALID')
-    return [{ productId, title: String(item?.title || '').slice(0, 200), thumb: item?.thumb ? String(item.thumb).slice(0, 500) : undefined, price: Number.isFinite(Number(item?.price)) ? Number(item.price) : undefined, currency: item?.currency ? String(item.currency).slice(0, 8) : undefined, commission }]
+    const adsCommission = item?.adsCommission == null ? undefined : Math.round(Number(item.adsCommission) * 10) / 10
+    if (adsCommission !== undefined && !(adsCommission >= 1 && adsCommission <= 80)) throw new Error('OUTREACH_COMMISSION_INVALID')
+    return [{ productId, title: String(item?.title || '').slice(0, 200), thumb: item?.thumb ? String(item.thumb).slice(0, 500) : undefined, price: Number.isFinite(Number(item?.price)) ? Number(item.price) : undefined, currency: item?.currency ? String(item.currency).slice(0, 8) : undefined, commission, ...(adsCommission !== undefined ? { adsCommission } : {}) }]
   }).slice(0, INVITE_PRODUCT_MAX)
 }
 
@@ -981,6 +1010,11 @@ function plan(input: OutreachPlanInput) {
 }
 
 const breathe = () => new Promise<void>((resolve) => setImmediate(resolve))
+const shopCurrency = (shopId: string) => regionCurrency(shopOf(shopId)?.region)
+const moneyPlan = (rows: Array<{ shopId: string }>) => planDisplayCurrency([...new Set(rows.map((row) => row.shopId))].map(shopCurrency))
+/** 花在这位达人身上的钱 */
+const spendOf = (row: LedgerRow) => row.invest
+const effects = new Map<string, { stamp: string; at: number; value: Promise<OutreachFunnel> }>()
 
 export const creatorOutreachService = {
   /** 软件启动：上次正发着的放回队列，接着发 */
@@ -1126,7 +1160,7 @@ export const creatorOutreachService = {
     const task = requireTask(id)
     // 「可能已经发出去」的不重发
     const failed = outreachRepo.itemsWith(id, ['failed', 'stopped']).filter((item) => !item.error?.includes(DM_UNSURE) && !item.error?.includes(INVITE_UNSURE))
-    if (!failed.length) return row(task)
+    if (!failed.length) throw new Error('OUTREACH_RETRY_NONE')
     outreachRepo.saveItems(failed.map((item) => ({ ...item, status: 'queued' as const, error: undefined })))
     save(task, { status: 'running', note: undefined, finishedAt: undefined })
     kick()
@@ -1208,18 +1242,23 @@ export const creatorOutreachService = {
     await breathe()
     for (const order of sales) {
       const key = `${order.shopId}:${order.creatorId}`
-      if (after(order.shopId, order.creatorId, order.createdAt)) sold.set(key, (sold.get(key) || 0) + order.amount)
+      // 取消、退掉的不算出单
+      const kept = keptRatio(order)
+      if (kept > 0 && after(order.shopId, order.creatorId, order.createdAt)) sold.set(key, (sold.get(key) || 0) + order.amount * kept)
     }
     const tasks = outreachRepo.listTasks(shopId, 100).filter((task) => task.kind === 'invite')
     const byTask = new Map<string, string[]>()
     for (const item of invites) byTask.set(item.taskId, [...(byTask.get(item.taskId) || []), `${item.shopId}:${item.creatorId}`])
+    const money = moneyPlan(invites)
     return {
       invited: invites.length,
       creators: firstInvite.size,
       sampled: sampled.size,
       posted: posted.size,
       sold: sold.size,
-      gmv: [...sold.values()].reduce((sum, value) => sum + value, 0),
+      // 几个店币种不一样时换成人民币再加
+      gmv: [...sold].reduce((sum, [key, value]) => sum + value * money.factor(shopCurrency(key.slice(0, key.indexOf(':')))), 0),
+      currency: money.currency || undefined,
       batches: tasks.filter((task) => byTask.has(task.id)).map((task) => {
         const keys = byTask.get(task.id) || []
         return {
@@ -1238,8 +1277,23 @@ export const creatorOutreachService = {
     }
   },
 
-  /** 第五期「效果」：每次邀约算到利润，再比较话术 / 佣金 / 商品 */
-  async effect(shopId?: string): Promise<OutreachFunnel> {
+  /** 第五期「效果」：数据没变就给上次算好的；同时点几次只算一遍 */
+  effect(shopId?: string): Promise<OutreachFunnel> {
+    const key = shopId || ''
+    let costs = ''
+    try { costs = readUnitCosts().version } catch { /* 进价读不到就只看达人库变没变 */ }
+    const stamp = `${creatorHubRepo.changeStamp()}|${outreachRepo.inviteStamp()}|${costs}`
+    const old = effects.get(key)
+    // 结算单和广告花费也会变、日子也在往前走：最多用 10 分钟
+    if (old && old.stamp === stamp && Date.now() - old.at < 10 * 60_000) return old.value
+    const entry = { stamp, at: Date.now(), value: creatorOutreachService.computeEffect(shopId) }
+    effects.set(key, entry)
+    entry.value.catch(() => { if (effects.get(key) === entry) effects.delete(key) })
+    return entry.value
+  },
+
+  /** 每次邀约算到利润，再比较话术 / 佣金 / 商品 */
+  async computeEffect(shopId?: string): Promise<OutreachFunnel> {
     const orders = await creatorHubRepo.readOrders(shopId)
     const base = await creatorOutreachService.funnel(shopId, orders)
     await breathe()
@@ -1248,6 +1302,7 @@ export const creatorOutreachService = {
     const byTask = new Map<string, string[]>()
     for (const item of invites) byTask.set(item.taskId, [...(byTask.get(item.taskId) || []), `${item.shopId}:${item.creatorId}`])
     const ledger = new Map((await ledgerService.rowsFor(shopId)).map((row) => [row.key, row]))
+    const money = moneyPlan(invites)
     const snippet = (text: string) => text.replace(/\s+/g, ' ').trim().slice(0, 40)
     for (const batch of base.batches) {
       const task = tasks.get(batch.taskId)
@@ -1258,12 +1313,15 @@ export const creatorOutreachService = {
       batch.groups = task?.groups?.length
       batch.sampleCost = rows.reduce((sum, row) => sum + row.sampleCost, 0)
       batch.commissionPaid = rows.reduce((sum, row) => sum + row.commission, 0)
+      // 总投入：样品 + 佣金 + 广告；每投入 1 块收回几块。有一位成本没填全就不给倍数
+      batch.spend = rows.reduce((sum, row) => sum + spendOf(row), 0)
       batch.net = rows.reduce((sum, row) => sum + row.net, 0)
-      batch.roi = batch.sampleCost > 0 ? batch.net / batch.sampleCost : undefined
+      batch.costMissing = rows.some((row) => row.costMissing)
+      batch.roi = batch.spend > 0 && !batch.costMissing ? (batch.net + batch.spend) / batch.spend : undefined
     }
     // 话术：同一段开头的邀约合在一起比申请样品率
     const messages = new Map<string, { text: string; invited: number; sampled: number }>()
-    const commissions = new Map<number, { commission: number; invited: number; sampled: number; net: number; cost: number }>()
+    const commissions = new Map<number, { commission: number; invited: number; sampled: number; net: number; cost: number; missing: boolean }>()
     for (const batch of base.batches) {
       if (batch.message) {
         const entry = messages.get(batch.message) || { text: batch.message, invited: 0, sampled: 0 }
@@ -1272,11 +1330,13 @@ export const creatorOutreachService = {
         messages.set(batch.message, entry)
       }
       if (batch.commission != null) {
-        const entry = commissions.get(batch.commission) || { commission: batch.commission, invited: 0, sampled: 0, net: 0, cost: 0 }
+        const entry = commissions.get(batch.commission) || { commission: batch.commission, invited: 0, sampled: 0, net: 0, cost: 0, missing: false }
         entry.invited += batch.invited
         entry.sampled += batch.sampled
-        entry.net += batch.net || 0
-        entry.cost += batch.sampleCost || 0
+        const factor = money.factor(shopCurrency(batch.shopId || ''))
+        entry.net += (batch.net || 0) * factor
+        entry.cost += (batch.spend || 0) * factor
+        entry.missing ||= Boolean(batch.costMissing)
         commissions.set(batch.commission, entry)
       }
     }
@@ -1293,14 +1353,14 @@ export const creatorOutreachService = {
     }
     const soldBy = new Map<string, Set<string>>()
     await breathe()
-    for (const order of orders) if (order.productId) {
+    for (const order of orders) if (order.productId && !isDeadOrder(order)) {
       const set = soldBy.get(order.productId) || new Set<string>()
       set.add(`${order.shopId}:${order.creatorId}`)
       soldBy.set(order.productId, set)
     }
     base.compare = {
       messages: [...messages.values()].filter((item) => item.invited >= 10).map((item) => ({ ...item, rate: item.sampled / item.invited })).sort((a, b) => b.rate - a.rate).slice(0, 3),
-      commissions: [...commissions.values()].filter((item) => item.invited >= 10).map((item) => ({ commission: item.commission, invited: item.invited, sampled: item.sampled, rate: item.sampled / item.invited, roi: item.cost > 0 ? item.net / item.cost : undefined })).sort((a, b) => a.commission - b.commission).slice(0, 4),
+      commissions: [...commissions.values()].filter((item) => item.invited >= 10).map((item) => ({ commission: item.commission, invited: item.invited, sampled: item.sampled, rate: item.sampled / item.invited, roi: item.cost > 0 && !item.missing ? (item.net + item.cost) / item.cost : undefined })).sort((a, b) => a.commission - b.commission).slice(0, 4),
       products: [...shipped.entries()].filter(([, item]) => item.who.size >= 3).map(([productId, item]) => {
         const sold = [...item.who].filter((key) => soldBy.get(productId)?.has(key)).length
         return { productId, title: item.title, shipped: item.who.size, sold, rate: sold / item.who.size }
@@ -1314,10 +1374,13 @@ export const creatorOutreachService = {
     const shop = requireShop(payload.shopId)
     const { storeProductsRepo } = await import('../store-products/repo')
     const page = storeProductsRepo.query({ shopKey: shop.id, filter: 'live', q: String(payload.q || '').trim() || undefined, sort: 'sold', limit: 60 }, [shop.id])
+    const adsCommission = await deps.presetAdsCommission()
     return {
       total: page.total,
       rows: page.rows.map((item) => ({ productId: item.productId, title: item.title, thumb: item.image?.thumb, price: item.priceMin, currency: item.currency, stock: item.stock, sold: item.sold })),
-      last: outreachRepo.lastProducts(shop.id),
+      // 广告佣金一律先带出预设的数，发之前还能改
+      last: outreachRepo.lastProducts(shop.id).map((item) => ({ ...item, adsCommission })),
+      adsCommission,
     }
   },
 
@@ -1514,7 +1577,8 @@ export const creatorOutreachService = {
   samplesReview(shopId?: string): SampleReviewPage {
     // 几处都要看全部样品：只读一遍
     const samples = creatorHubRepo.listSamples(shopId)
-    const rows = reviewRows(shopId, undefined, samples)
+    const costList = sampleCostList(shopId, samples)
+    const rows = reviewRows(shopId, undefined, samples, costList)
     const now = deps.now()
     const counts = { pending: rows.length, approve: 0, reject: 0, review: 0, expiring: 0 }
     for (const row of rows) {
@@ -1524,10 +1588,11 @@ export const creatorOutreachService = {
     const ship = shipRows(shopId, samples)
     const toShip = ship.filter((row) => row.sample.stage === 'ready_to_ship')
     const awaiting = ship.filter((row) => row.sample.stage === 'awaiting_content')
-    const costs = new Map(creatorHubRepo.listCosts(shopId).map((item) => [item.id, item]))
+    const costs = new Map(costList.map((item) => [item.id, item]))
     const missing = new Set<string>()
     for (const sample of samples) {
-      if (sample.stage === 'cancelled' || sample.stage === 'unknown') continue
+      // 和总览同一口径：寄出过的才要成本
+      if (!isShipped(sample)) continue
       if (sampleCost(sample, costs) == null) missing.add(costKey(sample.shopId, sample.productId))
     }
     return {
@@ -1565,7 +1630,7 @@ export const creatorOutreachService = {
     const shop = requireShop(shopId)
     const rules = cleanSampleRules({ ...input, enabled: true }, sampleRules(shop.id))
     const rows = reviewRows(shop.id, rules).filter((row) => !row.queued)
-    let room = rules.dailyMax == null ? Infinity : Math.max(0, rules.dailyMax - approvedToday(shop.id))
+    let room = approveRoom(shop.id, rules)
     const result = { approve: 0, reject: 0, keep: 0, reasons: {} as Record<string, number> }
     for (const row of rows) {
       if (row.verdict === 'approve' && rules.onPass === 'approve' && room > 0) { result.approve += 1; room -= 1; continue }
@@ -1627,8 +1692,11 @@ export const creatorOutreachService = {
   },
 
   /** 样品效果：每个达人一笔账 */
-  samplesEffect(shopId?: string): SampleEffectPage {
-    return buildSampleEffect(creatorHubService.listCrm(shopId))
+  async samplesEffect(shopId?: string): Promise<SampleEffectPage> {
+    // 赚没赚用「达人投入和回报」同一本账，两边数字一样
+    const { creatorMoneyService } = await import('../tiktok-creator-hub/moneyReport')
+    const [crm, money] = await Promise.all([creatorHubService.listCrm(shopId), creatorMoneyService.map({ shopId, days: 90 })])
+    return buildSampleEffect(crm, money.rows)
   },
 
   /** 关软件前：页面都关掉（排队的下次接着发） */

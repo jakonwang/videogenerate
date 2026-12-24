@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { askConfirm } from '@/lib/askUser'
 // 「选达人」：三个来源一键切换——达人广场（平台实时）｜我的达人（和本店有过往来的）｜达人库（自己存的名单、导入的）
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
+import { recallPage, usePageLoader } from '@/lib/pageCache'
+import { parseRows } from './creatorHubRows'
 import { ClipboardPaste, Database, Globe, List, Pencil, Plus, Star, Trash2, UserRoundCheck } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import type { CreatorHubPoolCreator, CreatorHubPoolRow, CreatorHubShop } from '../../../../../shared/creatorHub'
@@ -13,19 +15,22 @@ import ChImportDialog from './ChImportDialog.vue'
 import ChMarketPanel from './ChMarketPanel.vue'
 import ChMyCreatorsPanel from './ChMyCreatorsPanel.vue'
 import ChSaveListDialog from './ChSaveListDialog.vue'
-import { creatorHubError, formatCount } from './creatorHubFormat'
+import { creatorHubError, formatCount, type CreatorDetailTarget } from './creatorHubFormat'
 import './creator-find.css'
 
 type Source = 'market' | 'my' | 'library'
-type DetailTarget = { shopId: string; creatorId: string; handle?: string; nickname?: string; avatar?: string }
+type DetailTarget = CreatorDetailTarget
 
-const props = defineProps<{ poolRows: CreatorHubPoolRow[]; shops: CreatorHubShop[]; showShop: boolean; selectedShop: CreatorHubShop | null; searching: boolean; fetchingContacts: boolean; marks?: Record<string, OutreachMark>; shopFilter?: string; tick?: number }>()
+const props = defineProps<{ poolRows: CreatorHubPoolRow[]; poolTotal: number; poolLoading?: boolean; shops: CreatorHubShop[]; showShop: boolean; selectedShop: CreatorHubShop | null; searching: boolean; fetchingContacts: boolean; marks?: Record<string, OutreachMark>; shopFilter?: string; tick?: number }>()
 const emit = defineEmits<{
   invite: [rows: CreatorHubPoolRow[]]
   message: [rows: CreatorHubPoolRow[]]
   detail: [target: DetailTarget]
   notify: [text: string, tone: 'success' | 'error' | 'info']
   reloadPool: []
+  /** 名单成员变了：只改这几行 */
+  poolLists: [ids: string[], listId: string, member: boolean]
+  source: [value: Source]
   search: [query: Record<string, unknown>]
   fetchContacts: [rows: CreatorHubPoolRow[]]
   zalo: [row: CreatorHubPoolRow]
@@ -40,17 +45,25 @@ const SOURCE_KEY = 'creatorHub.findSource'
 const source = ref<Source>(((): Source => { const value = localStorage.getItem(SOURCE_KEY); return value === 'my' || value === 'library' ? value : 'market' })())
 const marketPreset = ref<{ seq: number; from: string; query: Partial<CreatorHubMarketQuery> } | null>(null)
 watch(source, (value) => {
+  emit('source', value)
   try { localStorage.setItem(SOURCE_KEY, value) } catch { /* ignore */ }
   // 找相似的条件只用一次：离开达人广场再回来，恢复自己存的筛选
   if (value !== 'market') marketPreset.value = null
-})
+}, { immediate: true })
 
 // ===== 我的达人 =====
-const myRows = ref<CreatorHubMyRow[]>([])
+const myRows = shallowRef<CreatorHubMyRow[]>([])
+const myLoader = usePageLoader()
 const myLoading = ref(false)
+let myShown = ''
 async function loadMy() {
-  myLoading.value = true
-  try { myRows.value = await api.listMyCreators(props.shopFilter) } catch (err) { emit('notify', creatorHubError(err, t), 'error') } finally { myLoading.value = false }
+  const shopId = props.shopFilter
+  const key = `creator:my:${shopId || ''}`
+  // 换到没看过的店：先清掉上一个店的人
+  if (myShown !== key) { if (recallPage(key) === undefined) myRows.value = []; myLoading.value = true }
+  try {
+    await myLoader.run(key, async () => parseRows<CreatorHubMyRow>(await api.listMyCreatorsText(shopId)), (rows) => { myRows.value = rows; myShown = key; myLoading.value = false })
+  } catch (err) { emit('notify', creatorHubError(err, t), 'error') } finally { if (!myLoader.loading.value) myLoading.value = false }
 }
 
 // ===== 达人库名单 =====
@@ -61,12 +74,15 @@ const creating = ref(false)
 const renaming = ref('')
 const renameText = ref('')
 const importOpen = ref(false)
-const toListIds = ref<string[]>([])
-const exportRows = ref<{ selected: CreatorHubPoolRow[]; all: CreatorHubPoolRow[] } | null>(null)
+const toListIds = shallowRef<string[]>([])
+const exportRows = shallowRef<{ selected: CreatorHubPoolRow[]; all: CreatorHubPoolRow[] } | null>(null)
 
 async function loadLists() {
   try {
-    lists.value = await api.listLists(props.shopFilter)
+    const shopId = props.shopFilter
+    const rows = await api.listLists(shopId)
+    if (shopId !== props.shopFilter) return
+    lists.value = rows
     if (!['all', 'starred'].includes(activeList.value) && !lists.value.some((item) => item.id === activeList.value)) activeList.value = 'all'
   } catch (err) { emit('notify', creatorHubError(err, t), 'error') }
 }
@@ -100,7 +116,7 @@ async function removeList(item: CreatorHubListSummary) {
   try { await api.removeList(item.id); await loadLists(); emit('reloadPool') } catch (err) { emit('notify', creatorHubError(err, t), 'error') }
 }
 async function addToList(payload: { listId?: string; newListName?: string }) {
-  const ids = toListIds.value
+  const ids = [...toListIds.value]
   if (!ids.length) return
   try {
     let listId = payload.listId
@@ -108,19 +124,20 @@ async function addToList(payload: { listId?: string; newListName?: string }) {
     if (listId) {
       const result = await api.setListMembers({ ids, listId, member: true })
       emit('notify', t('creatorHub.find.lists.added', { count: result.changed }), 'success')
+      emit('poolLists', ids, listId, true)
     }
     toListIds.value = []
     await loadLists()
-    emit('reloadPool')
   } catch (err) { emit('notify', creatorHubError(err, t), 'error') }
 }
 async function unlist(ids: string[]) {
   if (!ids.length || ['all', 'starred'].includes(activeList.value)) return
+  const listId = activeList.value
   try {
-    const result = await api.setListMembers({ ids, listId: activeList.value, member: false })
+    const result = await api.setListMembers({ ids: [...ids], listId, member: false })
     emit('notify', t('creatorHub.find.lists.removed', { count: result.changed }), 'success')
+    emit('poolLists', [...ids], listId, false)
     await loadLists()
-    emit('reloadPool')
   } catch (err) { emit('notify', creatorHubError(err, t), 'error') }
 }
 /** 找相似：切到达人广场，带上这个达人的类目、粉丝段、受众性别 */
@@ -144,11 +161,24 @@ function onImported(payload: { listId?: string; rows: CreatorHubPoolCreator[]; i
   }
 }
 
-watch(() => [source.value, props.shopFilter, props.tick] as const, ([value]) => {
+watch(() => [source.value, props.shopFilter] as const, ([value]) => {
   if (value === 'my') void loadMy()
   if (value === 'library') void loadLists()
 }, { immediate: true })
-watch(() => props.poolRows, () => { if (source.value === 'library') void loadLists() })
+// 群发时一直有新进展：我的达人最多 5 秒更新一次；名单不受群发影响，不用重读
+let tickTimer: ReturnType<typeof setTimeout> | undefined
+watch(() => props.tick, () => {
+  if (source.value === 'my') tickTimer ||= setTimeout(() => { tickTimer = undefined; if (source.value === 'my') void loadMy() }, 5_000)
+})
+onBeforeUnmount(() => clearTimeout(tickTimer))
+// 达人库整张换过（导入、搜索、同步后）：名单人数也更新
+let listsTimer: ReturnType<typeof setTimeout> | undefined
+watch(() => props.poolRows, () => {
+  if (source.value !== 'library') return
+  clearTimeout(listsTimer)
+  listsTimer = setTimeout(() => void loadLists(), 300)
+})
+onBeforeUnmount(() => clearTimeout(listsTimer))
 
 function poolDetail(row: CreatorHubPoolRow) {
   emit('detail', { shopId: row.shopId, creatorId: row.creatorId, handle: row.handle, nickname: row.nickname, avatar: row.avatar })
@@ -169,7 +199,7 @@ const libExportName = computed(() => `${t('creatorHub.find.src.library')}_${acti
         <UserRoundCheck :size="20" /><span><b>{{ t('creatorHub.find.src.my') }}</b><small>{{ t('creatorHub.find.src.myDesc') }}</small></span><span class="cf-src__n vg-num">{{ myRows.length ? formatCount(myRows.length) : '' }}</span>
       </button>
       <button type="button" class="cf-src__item" :class="{ 'is-on': source === 'library' }" role="tab" :aria-selected="source === 'library'" data-testid="creator-hub-src-library" @click="source = 'library'">
-        <Database :size="20" /><span><b>{{ t('creatorHub.find.src.library') }}</b><small>{{ t('creatorHub.find.src.libraryDesc') }}</small></span><span class="cf-src__n vg-num">{{ formatCount(poolRows.length) }}</span>
+        <Database :size="20" /><span><b>{{ t('creatorHub.find.src.library') }}</b><small>{{ t('creatorHub.find.src.libraryDesc') }}</small></span><span class="cf-src__n vg-num">{{ formatCount(poolTotal) }}</span>
       </button>
     </div>
 
@@ -205,7 +235,7 @@ const libExportName = computed(() => `${t('creatorHub.find.src.library')}_${acti
           <input v-model="newListName" class="vg-input" maxlength="40" :placeholder="t('creatorHub.find.lists.namePlaceholder')" @keydown.enter="createList" />
           <button class="vg-btn vg-btn--sm vg-btn--primary" :disabled="!newListName.trim()" @click="createList">{{ t('creatorHub.actions.save') }}</button>
         </div>
-        <button type="button" class="cf-lists__it" :class="{ 'is-on': activeList === 'all' }" @click="activeList = 'all'"><List :size="15" /><span>{{ t('creatorHub.find.lists.all') }}</span><em>{{ formatCount(poolRows.length) }}</em></button>
+        <button type="button" class="cf-lists__it" :class="{ 'is-on': activeList === 'all' }" @click="activeList = 'all'"><List :size="15" /><span>{{ t('creatorHub.find.lists.all') }}</span><em>{{ formatCount(poolTotal) }}</em></button>
         <div class="cf-lists__g">{{ t('creatorHub.find.lists.mine') }}</div>
         <button type="button" class="cf-lists__it" :class="{ 'is-on': activeList === 'starred' }" @click="activeList = 'starred'"><Star :size="15" /><span>{{ t('creatorHub.find.lists.starred') }}</span><em>{{ formatCount(starredCount) }}</em></button>
         <template v-for="item in lists" :key="item.id">
@@ -227,6 +257,7 @@ const libExportName = computed(() => `${t('creatorHub.find.src.library')}_${acti
       </aside>
       <ChDiscoverPanel
         :rows="libraryRows"
+        :loading="poolLoading"
         :shops="shops"
         :show-shop="showShop"
         :selected-shop="selectedShop"

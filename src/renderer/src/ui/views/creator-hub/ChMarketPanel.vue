@@ -11,7 +11,7 @@ import { zaloNumber } from '../../../../../shared/creatorHubContacts'
 import { OUTREACH_TASK_MAX, type OutreachMark } from '../../../../../shared/creatorOutreach'
 import { pageItems } from '../product-research/productResearchUtils'
 import { brokenAvatars } from './brokenAvatars'
-import { creatorHubError, formatCount, formatMoney, formatMoneyShort, formatPercent, shopMoney } from './creatorHubFormat'
+import { initialOf, creatorHubError, formatCount, formatMoney, formatMoneyShort, formatPercent, shopMoney } from './creatorHubFormat'
 import ChQuickPickDialog from './ChQuickPickDialog.vue'
 import ChExportDialog from './ChExportDialog.vue'
 import ChSaveListDialog from './ChSaveListDialog.vue'
@@ -395,7 +395,7 @@ const exportFileName = computed(() => `${t('creatorHub.find.src.market')}_${prop
                 <td>
                   <button class="ch-person ch-person-btn" type="button" @click="emit('detail', row)">
                     <img v-if="row.avatar && !brokenAvatars.has(row.avatar)" class="vg-avatar" :src="row.avatar" alt="" referrerpolicy="no-referrer" @error="brokenAvatars.add(row.avatar)" />
-                    <span v-else class="vg-avatar">{{ (row.nickname || row.handle || '?').slice(0, 1) }}</span>
+                    <span v-else class="vg-avatar">{{ initialOf(row.nickname || row.handle) }}</span>
                     <span class="vg-list__main">
                       <span class="vg-list__title">{{ row.nickname || row.handle }}</span>
                       <span class="vg-list__sub">@{{ row.handle }}<template v-if="row.level"> · Lv.{{ row.level }}</template></span>
@@ -453,7 +453,7 @@ const exportFileName = computed(() => `${t('creatorHub.find.src.market')}_${prop
         <span v-if="selected.size" class="co-bar__stack">
           <template v-for="row in selectedRows.slice(0, 4)" :key="row.id">
             <img v-if="row.avatar && !brokenAvatars.has(row.avatar)" class="vg-avatar" :src="row.avatar" alt="" referrerpolicy="no-referrer" />
-            <span v-else class="vg-avatar">{{ (row.nickname || row.handle || '?').slice(0, 1) }}</span>
+            <span v-else class="vg-avatar">{{ initialOf(row.nickname || row.handle) }}</span>
           </template>
         </span>
         <span class="co-bar__count">{{ t('creatorHub.outreach.bar.selected', { count: selected.size }) }}</span>

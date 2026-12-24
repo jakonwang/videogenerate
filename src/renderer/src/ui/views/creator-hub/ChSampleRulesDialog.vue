@@ -2,6 +2,7 @@
 // 自动审核规则：勾上的条件都满足才算「符合」。下面实时算「按这套规则，现在的待审会怎样」。
 import { computed, reactive, ref, watch } from 'vue'
 import { AlertTriangle, Bot, Info, RefreshCw, Store, X } from 'lucide-vue-next'
+import { useChDialog } from './useChDialog'
 import { useI18n } from 'vue-i18n'
 import type { CreatorHubShop } from '../../../../../shared/creatorHub'
 import { DEFAULT_SAMPLE_RULES, type SampleRules } from '../../../../../shared/creatorSamples'
@@ -18,6 +19,8 @@ const NUM_KEYS: NumKey[] = ['followersMin', 'gmvMin', 'platformRateMin', 'noVide
 const FALLBACK: Record<NumKey, number> = { followersMin: 1500, gmvMin: 1_000_000, platformRateMin: 70, noVideoMax: 2, dailyMax: 20, costManualAbove: 150_000 }
 
 const form = reactive({ on: {} as Record<NumKey, boolean>, value: {} as Record<NumKey, number>, skipBlocked: true, onPass: 'approve' as SampleRules['onPass'], onFail: 'keep' as SampleRules['onFail'] })
+/** 勾上了却没填数字（或填了负数）的条件 */
+const badKeys = computed(() => NUM_KEYS.filter((key) => form.on[key] && (String(form.value[key] ?? '').trim() === '' || !(Number(form.value[key]) >= 0))))
 const preview = ref<{ approve: number; reject: number; keep: number; reasons: Record<string, number> } | null>(null)
 const busy = ref(false)
 const error = ref('')
@@ -51,11 +54,11 @@ function payload(enabled: boolean): Partial<SampleRules> {
 let seq = 0
 let timer: ReturnType<typeof setTimeout> | null = null
 async function refresh() {
-  if (!props.shop || !props.open) return
+  if (!props.shop || !props.open || badKeys.value.length) return
   const id = ++seq
   try {
     const value = await api.samplesRulesPreview(props.shop.id, payload(true))
-    if (id === seq) preview.value = value
+    if (id === seq) { preview.value = value; error.value = '' }
   } catch (err) { if (id === seq) error.value = creatorHubError(err, t) }
 }
 watch(form, () => {
@@ -66,7 +69,7 @@ watch(form, () => {
 const reasonList = computed(() => Object.entries(preview.value?.reasons || {}).map(([code, n]) => `${t(`creatorHub.samples.rules.why.${code}`)} ${n}`).join('、'))
 
 async function save(enabled: boolean) {
-  if (!props.shop || busy.value) return
+  if (!props.shop || busy.value || (enabled && badKeys.value.length)) return
   busy.value = true
   error.value = ''
   try {
@@ -74,18 +77,20 @@ async function save(enabled: boolean) {
     emit('saved', enabled)
   } catch (err) { error.value = creatorHubError(err, t) } finally { busy.value = false }
 }
+
+const { dialogEl, requestClose } = useChDialog({ close: () => emit('close'), busy: () => busy.value, content: () => form })
 </script>
 
 <template>
   <Teleport to="body">
-    <div v-if="open && shop" class="vg-scope vg-backdrop" @click.self="!busy && emit('close')">
-      <div class="vg-dialog co-dlg co-dlg--narrow cg-dlg cs-dlg" role="dialog" aria-modal="true" data-testid="creator-hub-sample-rules-dialog">
+    <div v-if="open && shop" class="vg-scope vg-backdrop" @click.self="requestClose">
+      <div ref="dialogEl" tabindex="-1" class="vg-dialog co-dlg co-dlg--narrow cg-dlg cs-dlg" role="dialog" aria-modal="true" data-testid="creator-hub-sample-rules-dialog">
         <div class="vg-dialog__head">
           <div class="vg-dialog__title">
             <span class="vg-dialog__title-icon"><Bot :size="19" /></span>
             <div><h2>{{ t('creatorHub.samples.rules.title') }}</h2><span class="co-who"><Store :size="13" />{{ shop.name }}</span></div>
           </div>
-          <button class="vg-icon-btn" :disabled="busy" :aria-label="t('creatorHub.actions.close')" @click="emit('close')"><X :size="16" /></button>
+          <button class="vg-icon-btn" :disabled="busy" :aria-label="t('creatorHub.actions.close')" @click="requestClose"><X :size="16" /></button>
         </div>
         <div class="vg-dialog__body">
           <div class="cs-sect">
@@ -93,14 +98,14 @@ async function save(enabled: boolean) {
             <label v-for="key in (['followersMin', 'gmvMin', 'platformRateMin', 'noVideoMax'] as const)" :key="key" class="cs-rule" :class="{ 'is-off': !form.on[key] }">
               <input v-model="form.on[key]" type="checkbox" />
               <span>{{ t(`creatorHub.samples.rules.${key}.pre`, { cur: currency }) }}</span>
-              <input v-model.number="form.value[key]" class="vg-input vg-input--sm vg-num" type="number" min="0" :disabled="!form.on[key]" />
+              <input v-model.number="form.value[key]" class="vg-input vg-input--sm vg-num" :class="{ 'vg-input--error': badKeys.includes(key) }" type="number" min="0" :disabled="!form.on[key]" />
               <span>{{ t(`creatorHub.samples.rules.${key}.post`, { cur: currency }) }}</span>
             </label>
             <label class="cs-rule" :class="{ 'is-off': !form.skipBlocked }"><input v-model="form.skipBlocked" type="checkbox" /><span>{{ t('creatorHub.samples.rules.skipBlocked') }}</span></label>
             <label v-for="key in (['dailyMax', 'costManualAbove'] as const)" :key="key" class="cs-rule" :class="{ 'is-off': !form.on[key] }">
               <input v-model="form.on[key]" type="checkbox" />
               <span>{{ t(`creatorHub.samples.rules.${key}.pre`, { cur: currency }) }}</span>
-              <input v-model.number="form.value[key]" class="vg-input vg-input--sm vg-num" type="number" min="0" :disabled="!form.on[key]" />
+              <input v-model.number="form.value[key]" class="vg-input vg-input--sm vg-num" :class="{ 'vg-input--error': badKeys.includes(key) }" type="number" min="0" :disabled="!form.on[key]" />
               <span>{{ t(`creatorHub.samples.rules.${key}.post`, { cur: currency }) }}</span>
             </label>
           </div>
@@ -127,14 +132,15 @@ async function save(enabled: boolean) {
             <span v-else>…</span>
           </div>
           <div class="vg-notice" :class="platformAuto ? 'vg-notice--warning' : ''"><AlertTriangle v-if="platformAuto" :size="16" /><Info v-else :size="16" /><span>{{ platformAuto ? t('creatorHub.samples.rules.platformOn') : platformAuto === false ? t('creatorHub.samples.rules.platformOff') : t('creatorHub.samples.rules.platformUnknown') }}</span></div>
+          <div v-if="badKeys.length" class="vg-notice vg-notice--warning"><Info :size="16" /><span>{{ t('creatorHub.samples.rules.needNumber') }}</span></div>
           <div v-if="error" class="vg-notice vg-notice--danger"><Info :size="16" /><span>{{ error }}</span></div>
         </div>
         <div class="vg-dialog__foot">
           <span class="co-tip"><Info :size="13" />{{ t('creatorHub.samples.rules.footTip') }}</span>
           <div class="vg-dialog__foot-actions">
             <button v-if="rules?.enabled" class="vg-btn vg-btn--outline" :disabled="busy" data-testid="creator-hub-sample-rules-off" @click="save(false)">{{ t('creatorHub.samples.rules.turnOff') }}</button>
-            <button v-else class="vg-btn vg-btn--outline" :disabled="busy" @click="emit('close')">{{ t('creatorHub.actions.cancel') }}</button>
-            <button class="vg-btn vg-btn--primary" :disabled="busy" data-testid="creator-hub-sample-rules-save" @click="save(true)"><RefreshCw v-if="busy" :size="14" class="vg-spin" /><Bot v-else :size="14" />{{ rules?.enabled ? t('creatorHub.samples.rules.save') : t('creatorHub.samples.rules.saveOn') }}</button>
+            <button v-else class="vg-btn vg-btn--outline" :disabled="busy" @click="requestClose">{{ t('creatorHub.actions.cancel') }}</button>
+            <button class="vg-btn vg-btn--primary" :disabled="busy || badKeys.length > 0" data-testid="creator-hub-sample-rules-save" @click="save(true)"><RefreshCw v-if="busy" :size="14" class="vg-spin" /><Bot v-else :size="14" />{{ rules?.enabled ? t('creatorHub.samples.rules.save') : t('creatorHub.samples.rules.saveOn') }}</button>
           </div>
         </div>
       </div>

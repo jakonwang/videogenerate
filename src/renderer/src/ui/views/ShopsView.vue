@@ -12,6 +12,7 @@ import LiveSessionsPanel from './shops/LiveSessionsPanel.vue'
 import ProductCardsPanel from './shops/ProductCardsPanel.vue'
 import StyleBoardPanel from './shops/StyleBoardPanel.vue'
 import { findingText } from '../../../../shared/shopReportText'
+import RealProfitPanel from './shops/RealProfitPanel.vue'
 import ShopReportDialog from './shops/ShopReportDialog.vue'
 import { change, fmtChange, fmtMoney, fmtMoneyIn, fmtNumber, fmtPercent, syncStageText } from './shops/shopFormat'
 import ShopGoodsLine from './product-manage/ShopGoodsLine.vue'
@@ -49,6 +50,8 @@ const { loading, run } = usePageLoader()
 const errorText = ref('')
 const notice = ref<{ tone: 'accent' | 'warning' | 'danger'; text: string } | null>(null)
 const reportOpen = ref(false)
+/** 数据有更新时让盈利那块跟着重算 */
+const profitStamp = ref(0)
 const now = ref(Date.now())
 const clock = setInterval(() => { now.value = Date.now() }, 30_000)
 /** Shops sync side by side, so every running shop gets its own status. */
@@ -148,6 +151,7 @@ async function load() {
   try {
     if (!await run('shops:overview', () => api.getShopsOverview(), (value) => { overview.value = value })) return
     void loadGoods()
+    profitStamp.value += 1
     errorText.value = ''
     void markLoaded()
   } catch (error) {
@@ -246,6 +250,8 @@ onBeforeUnmount(() => clearInterval(clock))
           </div>
         </section>
 
+        <RealProfitPanel :stamp="profitStamp" />
+
         <section class="shops-view__grid">
           <button v-for="card in overview.cards" :key="card.shop.shopKey" type="button" class="vg-card shop-biz" :data-testid="`shop-biz-${card.shop.shopKey}`" @click="router.push(`/shops/${encodeURIComponent(card.shop.shopKey)}`)">
             <header class="shop-biz__head">
@@ -286,7 +292,8 @@ onBeforeUnmount(() => clearInterval(clock))
                 <dt>{{ t('shops.metric.profit7') }}</dt>
                 <dd :class="{ 'is-neg': (card.profit7 ?? 0) < 0 }">
                   {{ card.profit7 === undefined ? '—' : money(card.profit7, true, card.shop.region) }}
-                  <span v-if="card.margin7 !== undefined" class="shop-biz__margin">{{ fmtPercent(card.margin7, locale, 0) }}</span>
+                  <span v-if="card.profitPartial" class="shop-biz__margin is-partial" :title="t('shops.real.incompleteHint')">{{ t('shops.real.incomplete') }}</span>
+                  <span v-else-if="card.margin7 !== undefined" class="shop-biz__margin">{{ fmtPercent(card.margin7, locale, 0) }}</span>
                 </dd>
               </div>
             </dl>
@@ -371,6 +378,7 @@ onBeforeUnmount(() => clearInterval(clock))
 .shop-biz__facts dd.is-neg { color: var(--vg-red); }
 .shop-biz__facts .shops-chg, .shop-biz__margin { font-size: 12px; }
 .shop-biz__margin { font-weight: 500; color: var(--theme-text-muted); }
+.shop-biz__margin.is-partial { color: var(--km-warning); }
 .shop-biz__foot { display: flex; flex-direction: column; gap: 6px; margin: 0 -18px; padding: 10px 18px; border-top: 1px solid var(--theme-divider); background: color-mix(in srgb, var(--theme-panel-soft) 60%, transparent); }
 .shop-biz__issue { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 13px; color: var(--theme-text-secondary); }
 .shop-biz__issue > .vg-ellipsis { flex: 1; min-width: 0; }

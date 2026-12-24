@@ -4,10 +4,12 @@ import { AlertTriangle, ArrowDownRight, ArrowUpRight, Clapperboard, ClipboardChe
 import { useI18n } from 'vue-i18n'
 import type { CreatorHubOverview, CreatorHubShop, CreatorHubShopOverview } from '../../../../../shared/creatorHub'
 import { INBOX_CATEGORIES, type InboxSummary } from '../../../../../shared/creatorInbox'
-import { formatCount, formatDate, formatDateTime, formatMoney, formatPercent, rateTone, regionMoney } from './creatorHubFormat'
+import ChIndexHint from './ChIndexHint.vue'
+import ChMoneySection from './ChMoneySection.vue'
+import { formatCount, formatDate, formatDateTime, formatMoney, formatMoneyShort, formatPercent, rateTone, regionMoney } from './creatorHubFormat'
 
-const props = defineProps<{ overview: CreatorHubOverview | null; shops: CreatorHubShop[]; showShops: boolean; inbox?: InboxSummary[] }>()
-const emit = defineEmits<{ go: [target: 'samples-review' | 'samples-overdue' | 'costs' | 'shops' | 'fulfillment' | 'inbox'] }>()
+const props = defineProps<{ overview: CreatorHubOverview | null; shops: CreatorHubShop[]; showShops: boolean; inbox?: InboxSummary[]; shopId?: string }>()
+const emit = defineEmits<{ go: [target: 'samples-review' | 'samples-overdue' | 'costs' | 'shops' | 'fulfillment' | 'inbox']; saved: []; notify: [text: string, tone: 'success' | 'error' | 'info'] }>()
 const { t } = useI18n()
 
 const totals = computed(() => props.overview?.totals)
@@ -36,14 +38,16 @@ function change(current?: number, previous?: number) {
   return (current - previous) / previous
 }
 
+/** 上亿的盾写全会被截断：卡片上缩写，鼠标停上去看全数 */
+const brief = (value: number) => (Math.abs(value) >= 1e7 ? formatMoneyShort(value, totalCurrency.value) : formatMoney(value, totalCurrency.value))
 const kpis = computed(() => {
   const value = totals.value
   if (!value) return []
   return [
-    { key: 'gmv', icon: TrendingUp, tone: '', label: t('creatorHub.overview.gmv'), value: formatMoney(value.gmv, totalCurrency.value), delta: change(value.gmv, value.previousGmv) },
-    { key: 'commission', icon: Coins, tone: 'violet', label: t('creatorHub.overview.commission'), value: formatMoney(value.commission, totalCurrency.value), delta: change(value.commission, value.previousCommission) },
+    { key: 'gmv', icon: TrendingUp, tone: '', label: t('creatorHub.overview.gmv'), value: brief(value.gmv), title: formatMoney(value.gmv, totalCurrency.value), delta: change(value.gmv, value.previousGmv) },
+    { key: 'commission', icon: Coins, tone: 'violet', label: t('creatorHub.overview.commission'), value: brief(value.commission), title: formatMoney(value.commission, totalCurrency.value), delta: change(value.commission, value.previousCommission) },
     { key: 'orders', icon: ShoppingBag, tone: 'blue', label: t('creatorHub.overview.orders'), value: formatCount(value.orders), delta: change(value.orders, value.previousOrders) },
-    { key: 'refunds', icon: Wallet, tone: 'red', label: t('creatorHub.overview.refunds'), value: formatMoney(value.refundedGmv, totalCurrency.value), delta: undefined },
+    { key: 'refunds', icon: Wallet, tone: 'red', label: t('creatorHub.overview.refunds'), value: brief(value.refundedGmv), title: formatMoney(value.refundedGmv, totalCurrency.value), delta: undefined },
     { key: 'videos', icon: Clapperboard, tone: 'blue', label: t('creatorHub.overview.content'), value: `${formatCount(value.videos)} / ${formatCount(value.lives)}`, delta: undefined },
     { key: 'creators', icon: Users, tone: 'amber', label: t('creatorHub.overview.creators'), value: `${formatCount(value.creatorsWithSales)} / ${formatCount(value.creatorsPosting)}`, delta: undefined },
   ]
@@ -76,23 +80,26 @@ function shopRow(item: CreatorHubShopOverview) {
       <button class="vg-btn vg-btn--primary" @click="emit('go', 'shops')">{{ t('creatorHub.shops.add') }}</button>
     </div>
     <template v-else>
+      <ChIndexHint :waiting="!overview" />
       <div class="vg-row ch-window-line">
         <span class="vg-muted" v-if="hasAnalytics">{{ t('creatorHub.overview.window', { start: formatDate(totals?.window?.start), end: formatDate((totals?.window?.end || 0) - 1) }) }}</span>
         <span class="vg-muted" v-else>{{ t('creatorHub.overview.noAnalytics') }}</span>
       </div>
 
-      <div class="vg-stats">
+      <div class="vg-stats cm-kpis">
         <div v-for="item in kpis" :key="item.key" class="vg-stat">
           <span class="vg-stat__icon" :class="item.tone && `vg-stat__icon--${item.tone}`"><component :is="item.icon" :size="17" /></span>
           <div class="vg-stat__body">
             <span class="vg-stat__label">{{ item.label }}</span>
-            <span class="vg-stat__value">{{ item.value }}</span>
+            <span class="vg-stat__value" :title="item.title || item.value">{{ item.value }}</span>
             <span v-if="item.delta != null" class="ch-delta" :class="item.delta >= 0 ? 'is-up' : 'is-down'">
               <ArrowUpRight v-if="item.delta >= 0" :size="12" /><ArrowDownRight v-else :size="12" />{{ formatPercent(Math.abs(item.delta)) }}
             </span>
           </div>
         </div>
       </div>
+
+      <ChMoneySection :shops="shops" :shop-id="shopId" :tick="overview" @saved="emit('saved')" @notify="(text, tone) => emit('notify', text, tone)" />
 
       <div class="ch-overview-grid">
         <section class="vg-card">

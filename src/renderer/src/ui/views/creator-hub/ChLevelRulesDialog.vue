@@ -3,11 +3,12 @@
 // 只改本地等级和复投名单；降到 C 的人申请样品时改成要人看；拉黑只提示、不自动拉黑。
 import { computed, reactive, ref, watch } from 'vue'
 import { ArrowDown, ArrowUp, Ban, Clock, Crown, Info, X } from 'lucide-vue-next'
+import { useChDialog } from './useChDialog'
 import { useI18n } from 'vue-i18n'
 import type { CreatorHubShop } from '../../../../../shared/creatorHub'
 import { LEVEL_RULES_DEFAULT, type LevelPreview, type LevelRules } from '../../../../../shared/creatorLedger'
 import { brokenAvatars } from './brokenAvatars'
-import { creatorHubError, formatMoneyShort, shopMoney } from './creatorHubFormat'
+import { initialOf, creatorHubError, formatMoneyShort, shopMoney } from './creatorHubFormat'
 
 const props = defineProps<{ open: boolean; shopId?: string; shops: CreatorHubShop[] }>()
 const emit = defineEmits<{ close: []; saved: []; notify: [text: string, tone: 'success' | 'error' | 'info'] }>()
@@ -56,15 +57,17 @@ const names = (list: LevelPreview['up']) => {
 }
 const money = (value: number) => formatMoneyShort(value, currency.value)
 const gmvInput = computed({ get: () => rules.upA.gmv30, set: (value: number) => { rules.upA.gmv30 = Math.max(0, Number(value) || 0) } })
+
+const { dialogEl, requestClose } = useChDialog({ close: () => emit('close'), busy: () => busy.value, content: () => rules })
 </script>
 
 <template>
   <Teleport to="body">
-    <div v-if="open" class="vg-scope vg-backdrop" @click.self="emit('close')">
-      <div class="vg-dialog cl-rules" role="dialog" aria-modal="true" data-testid="creator-hub-level-rules">
+    <div v-if="open" class="vg-scope vg-backdrop" @click.self="requestClose">
+      <div ref="dialogEl" tabindex="-1" class="vg-dialog cl-rules" role="dialog" aria-modal="true" data-testid="creator-hub-level-rules">
         <div class="vg-dialog__head">
           <div class="vg-dialog__title"><span class="vg-dialog__title-icon"><Crown :size="18" /></span><div><h2>{{ t('creatorHub.ledger.view.rules') }}</h2><span class="co-who">{{ shopName }}</span></div></div>
-          <button class="vg-icon-btn" :aria-label="t('creatorHub.actions.close')" @click="emit('close')"><X :size="16" /></button>
+          <button class="vg-icon-btn" :aria-label="t('creatorHub.actions.close')" @click="requestClose"><X :size="16" /></button>
         </div>
         <div class="vg-dialog__body cl-rules__body">
           <div class="cl-rule" :class="{ 'is-off': !rules.upA.on }">
@@ -112,7 +115,7 @@ const gmvInput = computed({ get: () => rules.upA.gmv30, set: (value: number) => 
             <div class="cl-pv is-up">
               <h4><ArrowUp :size="13" />{{ t('creatorHub.ledger.rules.pvUp') }}</h4>
               <div v-if="preview.up.length" class="cl-pv__who">
-                <span class="cl-pv__faces"><template v-for="item in preview.up.slice(0, 3)" :key="item.key"><img v-if="item.avatar && !brokenAvatars.has(item.avatar)" :src="item.avatar" alt="" referrerpolicy="no-referrer" @error="brokenAvatars.add(item.avatar)" /><i v-else>{{ (item.nickname || item.handle).slice(0, 1) }}</i></template><i v-if="preview.up.length > 3">+{{ preview.up.length - 3 }}</i></span>
+                <span class="cl-pv__faces"><template v-for="item in preview.up.slice(0, 3)" :key="item.key"><img v-if="item.avatar && !brokenAvatars.has(item.avatar)" :src="item.avatar" alt="" referrerpolicy="no-referrer" @error="brokenAvatars.add(item.avatar)" /><i v-else>{{ initialOf(item.nickname || item.handle) }}</i></template><i v-if="preview.up.length > 3">+{{ preview.up.length - 3 }}</i></span>
                 <span><b>{{ names(preview.up) }}</b><small>{{ preview.up.slice(0, 2).map((item) => `${money(item.gmv30)}${item.roi != null ? ` / ${item.roi.toFixed(1)}×` : ''}`).join('；') }}</small></span>
               </div>
               <p v-else class="vg-muted">{{ t('creatorHub.ledger.rules.nobody') }}</p>
@@ -120,7 +123,7 @@ const gmvInput = computed({ get: () => rules.upA.gmv30, set: (value: number) => 
             <div class="cl-pv is-down">
               <h4><ArrowDown :size="13" />{{ t('creatorHub.ledger.rules.pvDown') }}</h4>
               <div v-if="preview.down.length" class="cl-pv__who">
-                <span class="cl-pv__faces"><template v-for="item in preview.down.slice(0, 3)" :key="item.key"><img v-if="item.avatar && !brokenAvatars.has(item.avatar)" :src="item.avatar" alt="" referrerpolicy="no-referrer" @error="brokenAvatars.add(item.avatar)" /><i v-else>{{ (item.nickname || item.handle).slice(0, 1) }}</i></template><i v-if="preview.down.length > 3">+{{ preview.down.length - 3 }}</i></span>
+                <span class="cl-pv__faces"><template v-for="item in preview.down.slice(0, 3)" :key="item.key"><img v-if="item.avatar && !brokenAvatars.has(item.avatar)" :src="item.avatar" alt="" referrerpolicy="no-referrer" @error="brokenAvatars.add(item.avatar)" /><i v-else>{{ initialOf(item.nickname || item.handle) }}</i></template><i v-if="preview.down.length > 3">+{{ preview.down.length - 3 }}</i></span>
                 <span><b>{{ names(preview.down) }}</b><small>{{ t('creatorHub.ledger.rules.downWhy') }}</small></span>
               </div>
               <p v-else class="vg-muted">{{ t('creatorHub.ledger.rules.nobody') }}</p>
@@ -130,7 +133,7 @@ const gmvInput = computed({ get: () => rules.upA.gmv30, set: (value: number) => 
         <div class="vg-dialog__foot">
           <span class="vg-muted cl-book__note"><Info :size="14" />{{ t('creatorHub.ledger.rules.note') }}</span>
           <div class="vg-dialog__foot-actions">
-            <button class="vg-btn" @click="emit('close')">{{ t('creatorHub.actions.cancel') }}</button>
+            <button class="vg-btn" @click="requestClose">{{ t('creatorHub.actions.cancel') }}</button>
             <button class="vg-btn vg-btn--primary" :disabled="busy" data-testid="creator-hub-level-rules-save" @click="save"><Crown :size="14" />{{ t('creatorHub.ledger.rules.save') }}</button>
           </div>
         </div>

@@ -355,19 +355,22 @@ export function parseSettlementPage(json: unknown, shopKey: string, status: SiSe
   const rows: Json[] = Array.isArray(data.order_records) ? data.order_records : []
   const records: SiSettlement[] = []
   for (const row of rows) {
-    const id = text(row.statement_detail_id) || text(row.reference_id)
-    const placedAt = num(row.placed_time)
-    if (!id || !placedAt) continue
     const settledAt = num(row.settlement_time) || undefined
+    // 扣款这类记录可能没有下单时间：按结算时间记，别丢
+    const placedAt = num(row.placed_time) || settledAt
+    const orderId = text(row.trade_order_id)
+    const id = text(row.statement_detail_id) || text(row.reference_id) || (placedAt ? `${orderId}:${text(row.trade_type)}:${placedAt}:${money(row.settlement_amount)}` : '')
+    if (!id || !placedAt) continue
     records.push({
       id,
       shopKey,
-      orderId: text(row.trade_order_id),
+      orderId,
       placedAt,
       placedDate: zonedDate(placedAt, timeZone),
       settledAt: status === 'settled' ? settledAt : undefined,
       status,
-      tradeType: Math.trunc(num(row.trade_type)) || 1,
+      // 没写类型又没有订单号的不当订单，记成 0（没见过的类型），界面会提示
+      tradeType: Math.trunc(num(row.trade_type)) || (orderId ? 1 : 0),
       revenue: money(row.earning_amount),
       fees: money(row.fees),
       settlement: money(row.settlement_amount),

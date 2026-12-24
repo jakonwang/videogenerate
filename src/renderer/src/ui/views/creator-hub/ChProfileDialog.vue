@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import { UserCog, X } from 'lucide-vue-next'
+import { useChDialog } from './useChDialog'
 import { useI18n } from 'vue-i18n'
 import type { CreatorHubCrmRow } from '../../../../../shared/creatorHub'
 
@@ -27,12 +28,14 @@ function addTag(tag: string) {
 function save() {
   emit('save', { tags: tagsText.value.split(/[,，]/).map((item) => item.trim()).filter(Boolean), note: note.value, blocked: blocked.value })
 }
+
+const { dialogEl, requestClose } = useChDialog({ close: () => emit('close'), busy: () => props.busy, content: () => [tagsText.value, note.value, blocked.value] })
 </script>
 
 <template>
   <Teleport to="body">
-    <div v-if="row" class="vg-scope vg-backdrop" @click.self="!busy && emit('close')">
-      <div class="vg-dialog" role="dialog" aria-modal="true" data-testid="creator-hub-profile-dialog">
+    <div v-if="row" class="vg-scope vg-backdrop" @click.self="requestClose">
+      <div ref="dialogEl" tabindex="-1" class="vg-dialog" role="dialog" aria-modal="true" data-testid="creator-hub-profile-dialog">
         <div class="vg-dialog__head">
           <div class="vg-dialog__title">
             <span class="vg-dialog__title-icon"><UserCog :size="19" /></span>
@@ -41,7 +44,7 @@ function save() {
               <p>@{{ row.creatorHandle }}</p>
             </div>
           </div>
-          <button class="vg-icon-btn" :disabled="busy" :aria-label="t('creatorHub.actions.close')" @click="emit('close')"><X :size="16" /></button>
+          <button class="vg-icon-btn" :disabled="busy" :aria-label="t('creatorHub.actions.close')" @click="requestClose"><X :size="16" /></button>
         </div>
         <div class="vg-dialog__body">
           <div class="vg-field">
@@ -61,7 +64,7 @@ function save() {
         </div>
         <div class="vg-dialog__foot">
           <div class="vg-dialog__foot-actions">
-            <button class="vg-btn vg-btn--outline" :disabled="busy" @click="emit('close')">{{ t('creatorHub.actions.cancel') }}</button>
+            <button class="vg-btn vg-btn--outline" :disabled="busy" @click="requestClose">{{ t('creatorHub.actions.cancel') }}</button>
             <button class="vg-btn vg-btn--primary" :disabled="busy" data-testid="creator-hub-profile-save" @click="save">{{ t('creatorHub.actions.save') }}</button>
           </div>
         </div>

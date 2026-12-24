@@ -1,17 +1,19 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from 'vue'
-import { ClipboardPaste, Clapperboard, Clock, Copy, ExternalLink, Eye, Info, KeyRound, Package, Search, ShoppingBag, TrendingUp, Timer, Zap } from 'lucide-vue-next'
+import { computed, reactive, ref, shallowRef, watch } from 'vue'
+import { recallPage, usePageLoader } from '@/lib/pageCache'
+import { ClipboardPaste, Clapperboard, Clock, Copy, ExternalLink, Eye, Info, KeyRound, Package, RefreshCw, Search, ShoppingBag, TrendingUp, Timer, Zap } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import type { CreatorHubPoolRow, CreatorHubShop, CreatorHubVideo } from '../../../../../shared/creatorHub'
 import type { SparkRecord } from '../../../../../shared/creatorLedger'
 import { brokenAvatars } from './brokenAvatars'
 import ChPager from './ChPager.vue'
-import { creatorHubError, formatCount, formatDate, formatMoney, formatPercent, shopMoney, sumMoney } from './creatorHubFormat'
+import { isLongValue, creatorHubError, formatCount, formatDate, formatMoney, formatPercent, shopMoney, sumMoney } from './creatorHubFormat'
+import { useRowBatches } from './creatorHubRows'
 
 type VideoRow = CreatorHubVideo & { sampleId?: string }
 type SortKey = 'gmv' | 'orders' | 'views' | 'gpm' | 'finishRate' | 'postedAt' | 'commission'
 
-const props = defineProps<{ videos: VideoRow[]; shops: CreatorHubShop[]; showShop: boolean; shopId?: string; sparkTick?: number }>()
+const props = defineProps<{ videos: VideoRow[]; loading?: boolean; shops: CreatorHubShop[]; showShop: boolean; shopId?: string; sparkTick?: number }>()
 const emit = defineEmits<{ spark: [rows: CreatorHubPoolRow[], videos: Array<{ videoId: string; creatorId: string }>]; notify: [text: string, tone: 'success' | 'error' | 'info'] }>()
 const { t } = useI18n()
 const api = window.api.tiktokCreatorHub
@@ -19,18 +21,26 @@ const api = window.api.tiktokCreatorHub
 /* ---------------- 授权码（Spark Code）：值得投的视频一键私信达人要码，达人在私信里回了码会自动认出来 */
 type SparkView = 'all' | 'worth' | 'requested' | 'got'
 const sparkView = ref<SparkView>('all')
-const sparks = ref<Map<string, SparkRecord>>(new Map())
-const worth = ref<Set<string>>(new Set())
+const sparks = shallowRef<Map<string, SparkRecord>>(new Map())
+const worth = shallowRef<Set<string>>(new Set())
 const picked = ref<Set<string>>(new Set())
+const sparkLoader = usePageLoader()
+let sparkShown = ''
 async function loadSpark() {
+  const shopId = props.shopId
+  const key = `creator:spark:${shopId || ''}`
+  if (sparkShown && sparkShown !== key && recallPage(key) === undefined) { sparks.value = new Map(); worth.value = new Set() }
   try {
-    const out = await api.sparkList(props.shopId)
-    sparks.value = new Map(out.records.map((item) => [item.videoId, item]))
-    worth.value = new Set(out.worth)
+    await sparkLoader.run(key, () => api.sparkList(shopId), (out) => {
+      sparks.value = new Map(out.records.map((item) => [item.videoId, item]))
+      worth.value = new Set(out.worth)
+      sparkShown = key
+    })
   } catch { /* 没有记录 */ }
 }
-onMounted(loadSpark)
-watch(() => [props.shopId, props.sparkTick], loadSpark)
+watch([() => props.shopId, () => props.sparkTick], () => void loadSpark(), { immediate: true })
+// 换店后，上一个店勾选的视频不算了
+watch(() => props.shopId, () => { picked.value = new Set(); page.value = 1 })
 const sparkCounts = computed(() => ({
   worth: props.videos.filter((video) => worth.value.has(video.id)).length,
   requested: props.videos.filter((video) => sparks.value.get(video.id)?.status === 'requested').length,
@@ -98,6 +108,7 @@ const filtered = computed(() => {
   return list.sort((a, b) => value(b) - value(a))
 })
 const paged = computed(() => filtered.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value))
+const drawn = useRowBatches(() => paged.value)
 watch([filters, sortKey, sparkView], () => { page.value = 1 })
 
 const summary = computed(() => {
@@ -130,12 +141,12 @@ function openVideo(video: VideoRow) {
 
 <template>
   <div class="vg-stack" data-testid="creator-hub-videos">
-    <div class="vg-stats">
+    <div class="vg-stats ch-stats">
       <div class="vg-stat"><span class="vg-stat__icon vg-stat__icon--blue"><Clapperboard :size="17" /></span><div class="vg-stat__body"><span class="vg-stat__label">{{ t('creatorHub.videos.count') }}</span><span class="vg-stat__value">{{ formatCount(summary.videos) }}</span></div></div>
-      <div class="vg-stat"><span class="vg-stat__icon"><TrendingUp :size="17" /></span><div class="vg-stat__body"><span class="vg-stat__label">{{ t('creatorHub.videos.gmv') }}</span><span class="vg-stat__value">{{ formatMoney(summary.money.value, summary.money.currency) }}</span></div></div>
+      <div class="vg-stat"><span class="vg-stat__icon"><TrendingUp :size="17" /></span><div class="vg-stat__body"><span class="vg-stat__label">{{ t('creatorHub.videos.gmv') }}</span><span class="vg-stat__value" :class="{ 'is-long': isLongValue(formatMoney(summary.money.value, summary.money.currency)) }">{{ formatMoney(summary.money.value, summary.money.currency) }}</span></div></div>
       <div class="vg-stat"><span class="vg-stat__icon vg-stat__icon--blue"><ShoppingBag :size="17" /></span><div class="vg-stat__body"><span class="vg-stat__label">{{ t('creatorHub.videos.orders') }}</span><span class="vg-stat__value">{{ formatCount(summary.orders) }}</span></div></div>
       <div class="vg-stat"><span class="vg-stat__icon vg-stat__icon--amber"><Eye :size="17" /></span><div class="vg-stat__body"><span class="vg-stat__label">{{ t('creatorHub.videos.views') }}</span><span class="vg-stat__value">{{ formatCount(summary.views) }}</span></div></div>
-      <div class="vg-stat"><span class="vg-stat__icon vg-stat__icon--violet"><Timer :size="17" /></span><div class="vg-stat__body"><span class="vg-stat__label">{{ t('creatorHub.videos.gpmFinish') }}</span><span class="vg-stat__value">{{ formatMoney(summary.gpm, summary.money.currency) }}<small>{{ formatPercent(summary.finishRate) }}</small></span></div></div>
+      <div class="vg-stat"><span class="vg-stat__icon vg-stat__icon--violet"><Timer :size="17" /></span><div class="vg-stat__body"><span class="vg-stat__label">{{ t('creatorHub.videos.gpmFinish') }}</span><span class="vg-stat__value" :class="{ 'is-long': isLongValue(formatMoney(summary.gpm, summary.money.currency)) }">{{ formatMoney(summary.gpm, summary.money.currency) }}<small>{{ formatPercent(summary.finishRate) }}</small></span></div></div>
       <div class="vg-stat"><span class="vg-stat__icon"><Package :size="17" /></span><div class="vg-stat__body"><span class="vg-stat__label">{{ t('creatorHub.videos.sampleVideos') }}</span><span class="vg-stat__value">{{ formatCount(summary.sampleVideos) }}<small>{{ formatMoney(summary.sampleMoney.value, summary.sampleMoney.currency) }}</small></span></div></div>
     </div>
 
@@ -167,7 +178,8 @@ function openVideo(video: VideoRow) {
     </div>
 
     <section class="vg-card vg-card--flush">
-      <div v-if="!videos.length" class="vg-empty">
+      <div v-if="!videos.length && loading" class="cf-loading"><RefreshCw :size="16" class="vg-spin" />{{ t('creatorHub.common.loading') }}</div>
+      <div v-else-if="!videos.length" class="vg-empty">
         <span class="vg-empty__icon"><Clapperboard :size="26" /></span>
         <h3>{{ t('creatorHub.videos.emptyTitle') }}</h3>
         <p>{{ t('creatorHub.videos.emptyDesc') }}</p>
@@ -193,7 +205,7 @@ function openVideo(video: VideoRow) {
               </tr>
             </thead>
             <tbody>
-              <tr v-for="video in paged" :key="video.id">
+              <tr v-for="video in drawn" :key="video.id">
                 <td><input type="checkbox" :checked="picked.has(video.id)" :disabled="!video.creatorId" @change="togglePick(video.id)" /></td>
                 <td>
                   <div class="ch-person ch-video">
@@ -239,7 +251,7 @@ function openVideo(video: VideoRow) {
                   <button class="vg-icon-btn" :title="t('creatorHub.videos.open')" @click="openVideo(video)"><ExternalLink :size="15" /></button>
                 </td>
               </tr>
-              <tr v-if="!paged.length"><td :colspan="showShop ? 14 : 13" class="vg-table__empty">{{ t('creatorHub.samples.noMatch') }}</td></tr>
+              <tr v-if="!paged.length"><td :colspan="showShop ? 13 : 12" class="vg-table__empty">{{ t('creatorHub.samples.noMatch') }}</td></tr>
             </tbody>
           </table>
         </div>

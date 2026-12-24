@@ -2,18 +2,19 @@
 import { computed, ref, watch } from 'vue'
 import { brokenAvatars } from './brokenAvatars'
 import { Contact, ExternalLink, MessageCircle, Package, RefreshCw, Star, UserSearch, X } from 'lucide-vue-next'
+import { useChDialog } from './useChDialog'
 import { useI18n } from 'vue-i18n'
 import type { CreatorHubContactStatus, CreatorHubCreatorDetail, CreatorHubShop } from '../../../../../shared/creatorHub'
 import { CREATOR_HUB_CONTACT_STATUSES } from '../../../../../shared/creatorHub'
 import { normalizeVnPhone } from '../../../../../shared/creatorHubContacts'
 import { POOL_WEIGHTS } from '../../../../../shared/creatorHubDiscovery'
-import { formatCount, formatDate, formatDateTime, formatMoney, formatPercent, rateTone, shopMoney, stageTone, type CreatorDetailTarget, type DetailSavePayload } from './creatorHubFormat'
+import { initialOf, formatCount, formatDate, formatDateTime, formatMoney, formatPercent, rateTone, shopMoney, stageTone, type CreatorDetailTarget, type DetailSavePayload } from './creatorHubFormat'
 
 const props = defineProps<{ target: CreatorDetailTarget | null; detail: CreatorHubCreatorDetail | null; loading: boolean; busy: boolean; knownTags: string[]; shopName?: string; shops?: CreatorHubShop[] }>()
 // 这个达人所在店的币种
 const currency = computed(() => shopMoney(props.shops || [], props.target?.shopId))
 const money = (value: number) => formatMoney(value, currency.value)
-const emit = defineEmits<{ close: []; save: [payload: DetailSavePayload]; star: [id: string, starred: boolean]; zalo: []; openBackend: [] }>()
+const emit = defineEmits<{ close: []; save: [payload: DetailSavePayload]; star: [id: string, starred: boolean]; zalo: [typed: { zalo?: string; phone?: string }]; openBackend: [] }>()
 const { t } = useI18n()
 
 const tagsText = ref('')
@@ -27,14 +28,37 @@ const crm = computed(() => props.detail?.crm)
 const tier = computed(() => pool.value?.tier || crm.value?.tier)
 const score = computed(() => pool.value?.score ?? crm.value?.score)
 
+const snapshot = () => JSON.stringify([tagsText.value, note.value, blocked.value, contactForm.value])
+let baseline = ''
+let saved = ''
+let shownKey = ''
+watch(() => props.target, (target) => { if (!target) shownKey = '' })
 watch(() => props.detail, (detail) => {
   if (!detail) return
+  // 加星、发 Zalo 之后会重读一次：正在填还没保存的内容不能被冲掉
+  const key = `${props.target?.shopId}:${props.target?.creatorId}`
+  const now = snapshot()
+  if (key === shownKey && now !== baseline && now !== saved) return
+  shownKey = key
   tagsText.value = (detail.pool?.tags || detail.crm?.tags || []).join(', ')
   note.value = detail.pool?.note ?? detail.crm?.note ?? ''
   blocked.value = detail.pool?.blocked ?? detail.crm?.blocked ?? false
   contactForm.value = { zalo: detail.contact?.zalo || '', phone: detail.contact?.phone || '', email: detail.contact?.email || '', status: detail.contact?.status || 'none' }
+  baseline = snapshot()
+  saved = ''
 }, { immediate: true })
 
+/** 近 90 天净赚：和「达人投入和回报」同一本账 */
+const account = ref<{ net: number; complete: boolean } | null>(null)
+watch(() => props.target && `${props.target.shopId}:${props.target.creatorId}`, async (id) => {
+  account.value = null
+  const shopId = props.target?.shopId
+  if (!id || !shopId) return
+  try {
+    const map = await window.api.tiktokCreatorHub.creatorMoneyMap({ shopId, days: 90 })
+    if (props.target && `${props.target.shopId}:${props.target.creatorId}` === id) account.value = map.rows[id] || null
+  } catch { /* 算不出就显示 - */ }
+}, { immediate: true })
 const platformStats = computed(() => {
   const row = pool.value
   if (!row) return []
@@ -64,7 +88,7 @@ const historyStats = computed(() => {
     { key: 'gmv', label: t('creatorHub.overview.gmv'), value: money(row?.gmv || 0) },
     { key: 'orders', label: t('creatorHub.detail.orders'), value: `${detail.orders.count} / ${money(detail.orders.amount)}` },
     { key: 'commission', label: t('creatorHub.overview.commission'), value: money(detail.orders.commission) },
-    { key: 'roi', label: t('creatorHub.crm.colRoi'), value: row?.sampleRoi != null ? `${row.sampleRoi.toFixed(1)}x` : '-' },
+    { key: 'net', label: t('creatorHub.samples.effect.colNet90'), value: !account.value ? '-' : account.value.complete ? money(account.value.net) : t('creatorHub.samples.effect.incomplete'), tone: account.value?.complete && account.value.net < 0 ? 'red' : undefined },
   ]
 })
 
@@ -82,20 +106,23 @@ function addTag(tag: string) {
   tagsText.value = tags.join(', ')
 }
 function save() {
+  saved = snapshot()
   emit('save', { tags: tagsText.value.split(/[,，]/).map((item) => item.trim()).filter(Boolean), note: note.value, blocked: blocked.value, contact: { ...contactForm.value } })
 }
 const hasMarketId = computed(() => /^\d+$/.test(props.target?.creatorId || ''))
 const zaloReady = computed(() => Boolean(normalizeVnPhone(contactForm.value.zalo) || normalizeVnPhone(contactForm.value.phone)))
+
+const { dialogEl, requestClose } = useChDialog({ close: () => emit('close'), busy: () => props.busy, dirty: () => Boolean(shownKey) && snapshot() !== baseline })
 </script>
 
 <template>
   <Teleport to="body">
-    <div v-if="target" class="vg-scope vg-backdrop" @click.self="!busy && emit('close')">
-      <div class="vg-dialog vg-dialog--xl ch-detail" role="dialog" aria-modal="true" data-testid="creator-hub-detail-dialog">
+    <div v-if="target" class="vg-scope vg-backdrop" @click.self="requestClose">
+      <div ref="dialogEl" tabindex="-1" class="vg-dialog vg-dialog--xl ch-detail" role="dialog" aria-modal="true" data-testid="creator-hub-detail-dialog">
         <div class="vg-dialog__head">
           <div class="vg-dialog__title">
             <img v-if="target.avatar && !brokenAvatars.has(target.avatar)" class="vg-avatar ch-detail__avatar" :src="target.avatar" alt="" referrerpolicy="no-referrer" @error="brokenAvatars.add(target.avatar)" />
-            <span v-else class="vg-avatar ch-detail__avatar">{{ (target.nickname || target.handle || '?').slice(0, 1) }}</span>
+            <span v-else class="vg-avatar ch-detail__avatar">{{ initialOf(target.nickname || target.handle) }}</span>
             <div>
               <h2>{{ target.nickname || target.handle }}</h2>
               <p>
@@ -112,7 +139,7 @@ const zaloReady = computed(() => Boolean(normalizeVnPhone(contactForm.value.zalo
           <div class="vg-row">
             <button v-if="pool" class="vg-btn vg-btn--sm" :class="pool.starred ? 'vg-btn--soft' : 'vg-btn--outline'" @click="emit('star', pool.id, !pool.starred)"><Star :size="13" />{{ pool.starred ? t('creatorHub.discover.unstar') : t('creatorHub.discover.star') }}</button>
             <button class="vg-btn vg-btn--sm vg-btn--outline" @click="openProfile"><ExternalLink :size="13" />{{ t('creatorHub.detail.openProfile') }}</button>
-            <button class="vg-icon-btn" :disabled="busy" :aria-label="t('creatorHub.actions.close')" @click="emit('close')"><X :size="16" /></button>
+            <button class="vg-icon-btn" :disabled="busy" :aria-label="t('creatorHub.actions.close')" @click="requestClose"><X :size="16" /></button>
           </div>
         </div>
 
@@ -199,7 +226,7 @@ const zaloReady = computed(() => Boolean(normalizeVnPhone(contactForm.value.zalo
             <section class="ch-detail__section ch-detail__section--contact" data-testid="creator-hub-detail-contact">
               <h3 class="ch-detail__title"><Contact :size="15" />{{ t('creatorHub.contact.title') }}</h3>
               <div class="vg-row">
-                <button class="vg-btn vg-btn--sm vg-btn--primary" :disabled="!zaloReady" data-testid="creator-hub-detail-zalo" @click="emit('zalo')"><MessageCircle :size="13" />{{ t('creatorHub.contact.zaloAction') }}</button>
+                <button class="vg-btn vg-btn--sm vg-btn--primary" :disabled="!zaloReady" data-testid="creator-hub-detail-zalo" @click="emit('zalo', { zalo: contactForm.zalo, phone: contactForm.phone })"><MessageCircle :size="13" />{{ t('creatorHub.contact.zaloAction') }}</button>
                 <button class="vg-btn vg-btn--sm vg-btn--outline" :disabled="!hasMarketId" @click="emit('openBackend')"><ExternalLink :size="13" />{{ t('creatorHub.contact.openBackend') }}</button>
                 <span v-if="contact?.contactInfoAvailable" class="vg-pill vg-pill--blue">{{ t('creatorHub.contact.onBackend') }}</span>
               </div>
@@ -256,7 +283,7 @@ const zaloReady = computed(() => Boolean(normalizeVnPhone(contactForm.value.zalo
 
         <div class="vg-dialog__foot">
           <div class="vg-dialog__foot-actions">
-            <button class="vg-btn vg-btn--outline" :disabled="busy" @click="emit('close')">{{ t('creatorHub.actions.close') }}</button>
+            <button class="vg-btn vg-btn--outline" :disabled="busy" @click="requestClose">{{ t('creatorHub.actions.close') }}</button>
             <button class="vg-btn vg-btn--primary" :disabled="busy || !detail" data-testid="creator-hub-detail-save" @click="save">{{ t('creatorHub.actions.save') }}</button>
           </div>
         </div>

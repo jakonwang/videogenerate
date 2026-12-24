@@ -105,7 +105,7 @@ const hasSection = computed(() => Boolean(digest.value?.[tab.value]))
         <div class="kpis">
           <div class="kpi"><small>今日 GMV</small><strong>{{ shop.today ? money(shop.today.gmv) : '—' }}</strong><small v-if="shop.yesterdayGmv !== undefined">昨日 {{ money(shop.yesterdayGmv) }}<template v-if="shop.gmvChangeDay !== undefined"> · 比上周同日 {{ pctText(shop.gmvChangeDay) }}</template></small></div>
           <div class="kpi"><small>近 7 天 GMV</small><strong>{{ money(shop.gmv7) }}</strong><small v-if="shop.gmvChange7 !== undefined" :class="shop.gmvChange7 >= 0 ? 'good' : 'bad'">{{ pctText(shop.gmvChange7) }}</small></div>
-          <div v-if="shop.profit7 !== undefined" class="kpi"><small>近 7 天利润</small><strong :class="shop.profit7 >= 0 ? 'good' : 'bad'">{{ money(shop.profit7) }}</strong><small v-if="shop.margin7 !== undefined">利润率 {{ pctText(shop.margin7).replace('+', '') }}</small></div>
+          <div v-if="shop.profit7 !== undefined" class="kpi"><small>近 7 天利润</small><strong :class="shop.profit7 >= 0 ? 'good' : 'bad'">{{ money(shop.profit7) }}</strong><small v-if="shop.profitPartial">不完整，有商品没填进价</small><small v-else-if="shop.margin7 !== undefined">利润率 {{ pctText(shop.margin7).replace('+', '') }}</small></div>
           <div v-if="shop.today" class="kpi"><small>今日订单 / 访客</small><strong>{{ shop.today.orders }} / {{ shop.today.visitors }}</strong><small>转化 {{ (shop.today.conversion * 100).toFixed(2) }}%</small></div>
         </div>
         <ul class="shop__findings">

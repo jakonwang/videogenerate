@@ -2,6 +2,7 @@
 // 存进达人库：放进已有名单、新建名单，或只存进「全部」
 import { ref, watch } from 'vue'
 import { FolderPlus, X } from 'lucide-vue-next'
+import { useChDialog } from './useChDialog'
 import { useI18n } from 'vue-i18n'
 import type { CreatorHubListSummary } from '../../../../../shared/creatorHubFind'
 
@@ -33,18 +34,20 @@ function save() {
   else emit('save', {})
   setTimeout(() => { busy.value = false }, 1500)
 }
+
+const { dialogEl, requestClose } = useChDialog({ close: () => emit('close'), busy: () => busy.value, content: () => (pick.value === '__new' ? name.value : '') })
 </script>
 
 <template>
   <Teleport to="body">
-    <div v-if="open" class="vg-scope vg-backdrop" @click.self="emit('close')">
-      <div class="vg-dialog cf-dlg vg-dialog--sm" role="dialog" aria-modal="true" style="max-width: 480px" data-testid="creator-hub-save-list-dialog">
+    <div v-if="open" class="vg-scope vg-backdrop" @click.self="requestClose">
+      <div ref="dialogEl" tabindex="-1" class="vg-dialog cf-dlg vg-dialog--sm" role="dialog" aria-modal="true" style="max-width: 480px" data-testid="creator-hub-save-list-dialog">
         <div class="vg-dialog__head">
           <div class="vg-dialog__title">
             <span class="vg-dialog__title-icon"><FolderPlus :size="19" /></span>
             <div><h2>{{ t('creatorHub.find.saveLibrary') }}</h2><span class="co-who">{{ t('creatorHub.outreach.bar.selected', { count }) }}</span></div>
           </div>
-          <button class="vg-icon-btn" :aria-label="t('creatorHub.actions.close')" @click="emit('close')"><X :size="16" /></button>
+          <button class="vg-icon-btn" :aria-label="t('creatorHub.actions.close')" @click="requestClose"><X :size="16" /></button>
         </div>
         <div class="vg-dialog__body">
           <div class="cf-row">
@@ -63,7 +66,7 @@ function save() {
         <div class="vg-dialog__foot">
           <span />
           <div class="vg-dialog__foot-actions">
-            <button class="vg-btn" @click="emit('close')">{{ t('creatorHub.actions.cancel') }}</button>
+            <button class="vg-btn" @click="requestClose">{{ t('creatorHub.actions.cancel') }}</button>
             <button class="vg-btn vg-btn--primary" :disabled="busy" data-testid="creator-hub-save-list-confirm" @click="save"><FolderPlus :size="14" />{{ t('creatorHub.actions.save') }}</button>
           </div>
         </div>

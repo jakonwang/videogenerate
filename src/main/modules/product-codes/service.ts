@@ -54,7 +54,7 @@ const defaultDeps: Deps = {
     const shops = sellerInventoryService.listShops()
     const feeRates = new Map<string, number>()
     for (const shop of shops) {
-      const rate = sellerInventoryService.getShopProfit({ shopKey: shop.shopKey, days: 30 }).feeRate
+      const rate = sellerInventoryService.feeRate(shop.shopKey)
       if (rate !== undefined) feeRates.set(shop.shopKey, rate)
     }
     // 币种规则：店铺同一个币种用当地币种，混了币种（看板里已经换算好）用人民币

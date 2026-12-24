@@ -25,6 +25,8 @@ const metric = ref<ShopMetricKey>('gmv')
 const report = ref<ShopReport | null>(null)
 const { loading, run } = usePageLoader()
 const errorText = ref('')
+/** 数据有更新时让利润卡跟着重算 */
+const profitStamp = ref(0)
 const doneText = ref('')
 const now = ref(Date.now())
 const clock = setInterval(() => { now.value = Date.now() }, 30_000)
@@ -134,6 +136,7 @@ async function load() {
   try {
     if (!await run(`shops:report:${query.shopKey}:${query.days}`, () => api.getShopReport(query), (value) => { report.value = value })) return
     errorText.value = ''
+    profitStamp.value += 1
     void markLoaded()
   } catch (error) {
     errorText.value = friendlySyncError(error, locale.value)
@@ -229,7 +232,7 @@ onBeforeUnmount(() => clearInterval(clock))
         <ShopTrendChart :points="trendPoints" :previous="trendPrevious" :format="(v: number) => fmt(metric, v)" />
       </section>
 
-      <ShopProfitCard :shop-key="shopKey" :days="days" :region="region" />
+      <ShopProfitCard :shop-key="shopKey" :days="days" :region="region" :stamp="profitStamp" />
 
       <div class="shop-detail__two">
         <section class="vg-card" data-testid="shop-funnel">

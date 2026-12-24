@@ -22,6 +22,11 @@ import {
   type LevelRules,
   type SparkRecord,
 } from '../../../shared/creatorLedger'
+import { cleanMoneyDays, moneyWindow, type MoneyDays } from '../../../shared/creatorMoney'
+import { withLocalAvatars } from './avatarCache'
+import { offload } from './hubWorker'
+import { crmRows, outreachMarks, repliedCreators } from './ledgerSources'
+import { shopFacts } from './moneyFacts'
 import { creatorHubRepo } from './repo'
 
 const DAY = 86_400_000
@@ -30,6 +35,7 @@ const dayOf = (at: number) => new Date(at).toISOString().slice(0, 10)
 
 export type LedgerListInfo = { id: string; name: string; count: number; added: number; filter?: LedgerFilter; manual?: boolean }
 export type LedgerPage = {
+  days: MoneyDays
   rows: LedgerRow[]
   /** 自动名单：每个名单今天新进来的人数 */
   smart: Array<{ id: LedgerSmartList; count: number; added: number }>
@@ -45,15 +51,6 @@ export type LedgerPage = {
 
 type Snap = { day: string; lists: Record<string, string[]>; prev?: Record<string, string[]> }
 
-let crmLoader: ((shopId?: string) => CreatorHubCrmRow[]) | null = null
-let marksLoader: ((shopId?: string) => Promise<Record<string, { invitedAt?: number; messagedAt?: number }>>) | null = null
-let repliedLoader: ((shopId?: string) => Promise<Set<string>>) | null = null
-export function setLedgerLoaders(input: { crm: typeof crmLoader; marks: typeof marksLoader; replied: typeof repliedLoader }) {
-  crmLoader = input.crm
-  marksLoader = input.marks
-  repliedLoader = input.replied
-}
-
 const rulesKey = (shopId: string) => `levelRules:${shopId}`
 const snapKey = (shopId: string) => `ledgerSnap:${shopId || 'all'}`
 const SPARK_KEY = 'sparkCodes'
@@ -66,25 +63,25 @@ function profileOf(profiles: Map<string, CreatorHubCreatorProfile>, row: { key: 
   return profiles.get(row.key) || { id: row.key, shopId: row.shopId, creatorId: row.creatorId, tags: [], blocked: false, updatedAt: Date.now() }
 }
 
-async function computeShop(shopId: string, now: number, rulesOverride?: LevelRules) {
+async function computeShop(shopId: string, days: number, now: number, rulesOverride?: LevelRules) {
   const settings = creatorHubRepo.getSettings()
-  // 订单和达人库最大：先分段读完，再一次读其余的，免得读到一半别处改了对不上
-  const orders = await creatorHubRepo.readOrders(shopId, now - Math.max(settings.orderWindowDays, 30) * DAY)
+  // 底账和达人库最大：先分段读完，再一次读其余的，免得读到一半别处改了对不上
+  const money = await shopFacts(shopId)
   const pool = await creatorHubRepo.readPool(shopId)
   await breathe()
-  const crm = crmLoader ? crmLoader(shopId) : []
+  const crm = crmRows(shopId)
   await breathe()
   const profiles = creatorHubRepo.listProfiles(shopId)
   const rules = rulesOverride || ledgerService.rules(shopId)
   const built = buildLedger({
     crm,
     samples: creatorHubRepo.listSamples(shopId),
-    orders,
-    costs: creatorHubRepo.listCosts(shopId),
+    money: money.facts,
+    range: moneyWindow(days, now, money.coveredFrom, money.shop.timezone).range,
     videos: creatorHubRepo.listVideos(shopId),
-    marks: marksLoader ? await marksLoader(shopId) : {},
+    marks: outreachMarks(shopId),
     local: localMarks(profiles),
-    replied: repliedLoader ? await repliedLoader(shopId) : new Set(),
+    replied: repliedCreators(shopId),
     extra: pool.filter((row) => row.starred || row.lists?.length).map((row) => ({ key: row.id, shopId: row.shopId, creatorId: row.creatorId, handle: row.handle, nickname: row.nickname, avatar: row.avatar, followers: row.followers })),
     settings,
     rules,
@@ -94,9 +91,10 @@ async function computeShop(shopId: string, now: number, rulesOverride?: LevelRul
 }
 
 /** 一个店或全部店（全部店时每个店用自己的规则，免得两种看法下等级来回变） */
-async function compute(shopId: string | undefined, now: number, rulesOverride?: LevelRules) {
+async function compute(shopId: string | undefined, days: number, now: number, rulesOverride?: LevelRules) {
   const ids = shopId ? [shopId] : creatorHubRepo.listShops().map((shop) => shop.id)
-  const parts = await Promise.all(ids.map((id) => computeShop(id, now, rulesOverride)))
+  const parts: Array<Awaited<ReturnType<typeof computeShop>>> = []
+  for (const id of ids) { parts.push(await computeShop(id, days, now, rulesOverride)); await breathe() }
   return {
     rows: parts.flatMap((part) => part.built.rows).sort((a, b) => b.net - a.net || b.gmv - a.gmv),
     detail: (key: string) => parts.map((part) => part.built.detail(key)).find(Boolean),
@@ -108,26 +106,29 @@ async function compute(shopId: string | undefined, now: number, rulesOverride?: 
 }
 
 /** 规则算出的等级变了、或者规则把人放进复投名单：记到达人资料上（谁升谁降、什么时候） */
-function persistLevels(rows: LedgerRow[], profiles: CreatorHubCreatorProfile[], now: number, before: CreatorHubCreatorProfile[]) {
+async function persistLevels(rows: LedgerRow[], shopId: string | undefined, now: number, before: CreatorHubCreatorProfile[]) {
   // 算的时候在名单里、现在不在：是你刚移出的，别又放回去
   const removed = new Set(before.filter((p) => p.repeat).map((p) => p.id))
-  const byId = new Map(profiles.map((p) => [p.id, p]))
-  const stored = localMarks(profiles)
-  const changed = new Map(levelChanges(rows, stored).map((change) => [change.key, change]))
-  for (const row of rows) {
-    const current = byId.get(row.key)
-    const change = changed.get(row.key)
-    const needLevel = !row.levelManual && (change || (!current?.level && row.stage !== 'todo'))
-    const needRepeat = row.repeat && !current?.repeat && !removed.has(row.key)
-    if (!needLevel && !needRepeat) continue
-    const next = { ...profileOf(byId, row), updatedAt: now }
+  const byKey = new Map(rows.map((row) => [row.key, row]))
+  const plan = (row: LedgerRow, current?: CreatorHubCreatorProfile) => {
+    const change = levelChanges([row], current ? localMarks([current]) : {})[0]
+    return { change, needLevel: !row.levelManual && !current?.levelManual && Boolean(change || (!current?.level && row.stage !== 'todo')), needRepeat: row.repeat && !current?.repeat && !removed.has(row.key) }
+  }
+  // 算的过程会让出：先挑出要改的，存的时候再各自现读一遍，不盖掉你刚改的
+  const now0 = new Map(creatorHubRepo.listProfiles(shopId).map((p) => [p.id, p]))
+  const due = rows.filter((row) => { const { needLevel, needRepeat } = plan(row, now0.get(row.key)); return needLevel || needRepeat }).map((row) => row.key)
+  await creatorHubRepo.updateProfiles(due, (key, current) => {
+    const row = byKey.get(key)!
+    const { change, needLevel, needRepeat } = plan(row, current)
+    if (!needLevel && !needRepeat) return undefined
+    const next = { ...profileOf(new Map(current ? [[key, current]] : []), row), updatedAt: now }
     if (needLevel) {
       next.level = row.level
       if (change) { next.levelPrev = change.from; next.levelAt = now; row.levelPrev = change.from; row.levelAt = now }
     }
     if (needRepeat) { next.repeat = true; next.repeatAt = now; next.repeatBy = 'rule' }
-    creatorHubRepo.saveProfile(next)
-  }
+    return next
+  })
 }
 
 /** 名单快照：每天第一次打开时把昨天的名单存下来，算「今天新进来几个」 */
@@ -148,6 +149,35 @@ function snapshot(shopId: string | undefined, lists: Record<string, string[]>, n
 
 const filterLists = () => creatorHubRepo.listLists() as Array<CreatorHubList & { filter?: LedgerFilter }>
 
+async function listNow(shopId?: string, wantDays?: number): Promise<LedgerPage> {
+  const now = Date.now()
+  const days = cleanMoneyDays(wantDays)
+  const { rows, crm, pool, profiles, rules } = await compute(shopId, days, now)
+  await persistLevels(rows, shopId, now, profiles)
+  const members: Record<string, string[]> = {}
+  for (const row of pool) for (const id of row.lists || []) (members[id] ||= []).push(row.id)
+  const keys: Record<string, string[]> = {}
+  for (const id of LEDGER_SMART_LISTS) keys[id] = rows.filter((row) => inSmartList(row, id)).map((row) => row.key)
+  const lists: LedgerListInfo[] = filterLists().map((list) => {
+    const filter = list.filter
+    const ids = filter ? rows.filter((row) => !row.blocked && matchFilter(row, filter)).map((row) => row.key) : members[list.id] || []
+    keys[list.id] = ids
+    return { id: list.id, name: list.name, count: ids.length, added: 0, filter, manual: !filter }
+  })
+  const added = snapshot(shopId, keys, now)
+  for (const list of lists) list.added = added(list.id)
+  return {
+    days,
+    rows,
+    smart: LEDGER_SMART_LISTS.map((id) => ({ id, count: keys[id].length, added: added(id) })),
+    lists,
+    members,
+    rules,
+    tiers: Object.fromEntries(crm.map((row) => [row.key, row.tier])),
+    updatedAt: now,
+  }
+}
+
 export const ledgerService = {
   rules(shopId: string): LevelRules {
     return cleanLevelRules(creatorHubRepo.getKv<LevelRules>(rulesKey(shopId)) || creatorHubRepo.getKv<LevelRules>(rulesKey('')))
@@ -158,51 +188,29 @@ export const ledgerService = {
     return rules
   },
 
-  async list(shopId?: string): Promise<LedgerPage> {
-    const now = Date.now()
-    const { rows, crm, pool, profiles, rules } = await compute(shopId, now)
-    // 算的过程会让出：存之前重新读一遍资料，不盖掉你刚改的
-    persistLevels(rows, creatorHubRepo.listProfiles(shopId), now, profiles)
-    const members: Record<string, string[]> = {}
-    for (const row of pool) for (const id of row.lists || []) (members[id] ||= []).push(row.id)
-    const keys: Record<string, string[]> = {}
-    for (const id of LEDGER_SMART_LISTS) keys[id] = rows.filter((row) => inSmartList(row, id)).map((row) => row.key)
-    const lists: LedgerListInfo[] = filterLists().map((list) => {
-      const filter = list.filter
-      const ids = filter ? rows.filter((row) => !row.blocked && matchFilter(row, filter)).map((row) => row.key) : members[list.id] || []
-      keys[list.id] = ids
-      return { id: list.id, name: list.name, count: ids.length, added: 0, filter, manual: !filter }
-    })
-    const added = snapshot(shopId, keys, now)
-    for (const list of lists) list.added = added(list.id)
-    return {
-      rows,
-      smart: LEDGER_SMART_LISTS.map((id) => ({ id, count: keys[id].length, added: added(id) })),
-      lists,
-      members,
-      rules,
-      tiers: Object.fromEntries(crm.map((row) => [row.key, row.tier])),
-      updatedAt: now,
-    }
-  },
+  list: (shopId?: string, days?: number): Promise<LedgerPage> => offload('ledger.list', [shopId, days], () => listNow(shopId, days)),
+  /** 给界面的：名单有几千行，在线程里就换好本机头像、打包成字节，主线程原样转交 */
+  listPacked: (shopId?: string, days?: number): Promise<Uint8Array> => offload('ledger.listPacked', [shopId, days], async () => {
+    const page = await listNow(shopId, days)
+    // 自己单独一块内存，才能整块移交
+    return new Uint8Array(new TextEncoder().encode(JSON.stringify({ ...page, rows: withLocalAvatars(page.rows) })))
+  }),
 
-  /** 别的模块要用（邀约效果）：只算不写 */
-  async rowsFor(shopId?: string): Promise<LedgerRow[]> {
-    return (await compute(shopId, Date.now())).rows
-  },
+  /** 别的模块要用（邀约效果、AI 店长）：只算不写。钱按近 90 天，样品寄出去要过一阵才出单 */
+  rowsFor: (shopId?: string): Promise<LedgerRow[]> => offload('ledger.rowsFor', [shopId], async () => (await compute(shopId, 90, Date.now())).rows),
 
-  async detail(payload: { shopId?: string; key: string }): Promise<LedgerDetail | null> {
-    const { detail } = await compute(payload.shopId || payload.key.split(':')[0], Date.now())
+  detail: (payload: { shopId?: string; key: string; days?: number }): Promise<LedgerDetail | null> => offload('ledger.detail', [payload], async () => {
+    const { detail } = await compute(payload.key.split(':')[0], cleanMoneyDays(payload.days), Date.now())
     return detail(payload.key) || null
-  },
+  }),
 
-  async previewRules(payload: { shopId?: string; rules: Partial<LevelRules> }) {
+  previewRules: (payload: { shopId?: string; rules: Partial<LevelRules> }) => offload('ledger.previewRules', [payload], async () => {
     const now = Date.now()
-    const { rows, crm } = await compute(payload.shopId, now)
+    const { rows, crm } = await compute(payload.shopId, 30, now)
     const result = previewRules(rows, Object.fromEntries(crm.map((row) => [row.key, row.tier])), cleanLevelRules(payload.rules), now)
-    const brief = (row: LedgerRow) => ({ key: row.key, handle: row.handle, nickname: row.nickname, avatar: row.avatar, gmv30: row.gmv30, roi: row.roi, noVideo: row.noVideo })
+    const brief = (row: LedgerRow) => ({ key: row.key, handle: row.handle, nickname: row.nickname, avatar: row.avatar, gmv30: row.gmv30, roi: row.sampleBack, noVideo: row.noVideo })
     return { counts: result.counts, up: result.up.map(brief), down: result.down.map(brief), block: result.block.map(brief) }
-  },
+  }),
 
   /** 加进 / 移出复投名单（手动） */
   setRepeat(payload: { keys: string[]; repeat: boolean }) {

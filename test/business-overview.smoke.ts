@@ -177,7 +177,7 @@ async function main() {
     configureAppPathRuntime({ dataDir: root, userDataDir: root })
     const { readAdsInput, readCreatorsInput } = await import('../src/main/modules/content-hub/overview')
     assert.equal(readAdsInput(7, now), null)
-    assert.equal(readCreatorsInput(now), null)
+    assert.equal(await readCreatorsInput(now), null)
   } finally {
     await rm(root, { recursive: true, force: true }).catch(() => undefined)
   }

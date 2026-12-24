@@ -4,7 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { configureAppPathRuntime } from '../src/main/lib/paths'
 import { buildDashboard, classifyTag, ledgerStock, shiftDate, suggestCode, zonedDate, SI_DEFAULT_SETTINGS, type SiStockMove } from '../src/shared/sellerInventory'
-import { parseCompassPage, parseOrderPage, parseProductPage, parseProductSkus, parseSellerId, toPlatformSku } from '../src/main/modules/seller-inventory/parser'
+import { parseCompassPage, parseOrderPage, parseProductPage, parseProductSkus, parseSellerId, parseSettlementPage, toPlatformSku } from '../src/main/modules/seller-inventory/parser'
 import { sellerInventoryRepo } from '../src/main/modules/seller-inventory/repo'
 import { dayStartMs, sellerInventoryService, setSellerInventoryDependenciesForTest } from '../src/main/modules/seller-inventory/service'
 import { gmvAds } from '../src/main/modules/seller-inventory/gmvAds'
@@ -70,6 +70,13 @@ function testParsers() {
   assert.equal(sku?.image, 'https://img/p1')
   assert.equal(parseProductSkus({ code: 0, data: { 0: { id: 'a' }, 1: { id: 'b' } } }).length, 2, 'index-keyed SKU object')
 
+  // 结算里的扣款没有订单号、可能没有下单时间：照样留下，没写类型的不能当成订单
+  const money = parseSettlementPage({ code: 0, data: { order_records: [
+    { statement_detail_id: 'x1', trade_type: 9, settlement_time: String(NOW), settlement_amount: { amount: '-500' } },
+    { trade_order_id: '', settlement_time: String(NOW), settlement_amount: { amount: '-7' } },
+    { statement_detail_id: 'x3', trade_order_id: 'o1', placed_time: String(NOW), settlement_amount: { amount: '70' } },
+  ] } }, 'shop', 'settled', TZ).records
+  assert.deepEqual(money.map((item) => [item.tradeType, item.settlement, item.placedDate]), [[9, -500, TODAY], [0, -7, TODAY], [1, 70, TODAY]])
   const parsed = parseOrderPage({ code: 0, data: { main_orders: [order('o1', TODAY, [{ skuId: 's1', seller: 'A-1', qty: 2, amount: 78400 }, { skuId: 's2', seller: '', qty: 1, amount: 100, status: 140 }])], search_next_cursor: 'c2', search_next_has_more: true } }, 'shop', TZ)
   assert.equal(parsed.lines.length, 2)
   assert.equal(parsed.lines[0].date, TODAY)
@@ -191,19 +198,18 @@ async function testServiceSync() {
   for (const [id, campaign, date, cost] of [['m1', 'c1', TODAY, 1000], ['m2', 'c2', TODAY, 500], ['m3', 'c1', '2026-11-21', 300]] as const) gmvDb.prepare('INSERT INTO gmv_metrics VALUES (?, ?, ?, ?, ?)').run(id, campaign, date, 1, JSON.stringify({ storeId: 'S1', cost: String(cost) }))
   gmvDb.close()
   gmvAds.close() // GMV Max was just set up: look for its database again now
-  const profit = sellerInventoryService.getShopProfit({ shopKey: 'shopA', days: 7 })
-  assert.equal(profit.feeRate, 0.3)
-  assert.equal(profit.adLink?.storeId, 'S1', 'the GMV Max store with the seller id is linked automatically')
-  const todayProfit = profit.days.find((day) => day.date === TODAY)!
-  assert.equal(todayProfit.gmv, 22000)
-  assert.ok(Math.abs(todayProfit.fees - 6600) < 1e-6)
-  assert.equal(todayProfit.cogs, 3 * 2, 'today 3 units of A-1 at cost 2')
-  assert.equal(todayProfit.adSpend, 1500, 'all campaigns of the store add up')
-  assert.ok(Math.abs(todayProfit.profit - (15400 - 6 - 1500)) < 1e-6)
-  assert.deepEqual(profit.missingCost, [], 'A-1 has a cost; unmapped SKUs are not asked for one')
-  assert.equal(profit.pending.count, 30)
+  assert.equal(sellerInventoryService.feeRate('shopA'), 0.3)
+  assert.deepEqual([sellerInventoryService.getAdLink({ shopKey: 'shopA' }).adLink?.storeId, sellerInventoryService.getAdLink({ shopKey: 'shopA' }).automatic], ['S1', true], 'the GMV Max store with the seller id is linked automatically')
+  // 真实盈利在后台线程里算
+  const profit = await sellerInventoryService.getRealProfit({ period: '7d' })
+  assert.equal(profit.range.end, '2026-11-21', '只算完整的天')
+  assert.equal(profit.total.ads, 300)
+  assert.equal(profit.total.adsMissingDays.length, 6, '没有广告数据的那几天要说出来')
+  assert.equal(profit.total.incomplete, true)
+  const one = await sellerInventoryService.getRealProfit({ period: 7, shopKey: 'shopA' })
+  assert.equal(one.total.profit, profit.total.profit, '单店和合计是同一份账')
   sellerInventoryService.setAdLink({ shopKey: 'shopA', storeId: 'S1', rate: 2 })
-  assert.equal(sellerInventoryService.getShopProfit({ shopKey: 'shopA', days: 7 }).days.find((day) => day.date === TODAY)?.adSpend, 3000, 'exchange rate applies')
+  assert.equal((await sellerInventoryService.getRealProfit({ period: '7d' })).total.ads, 600, 'exchange rate applies')
   assert.throws(() => sellerInventoryService.setAdLink({ shopKey: 'shopA', storeId: 'nope' }), /AD_STORE_NOT_FOUND/)
   const overview = sellerInventoryService.getShopsOverview()
   const phone = sellerInventoryService.businessDigest()
@@ -258,7 +264,11 @@ async function testServiceSync() {
   assert.equal(a1After?.stock, 35)
   assert.ok(dashboard.items.some((item) => item.key === 'B-7-M' && item.mapped && item.units7 === 2))
 
-  assert.ok(sellerInventoryService.getShopProfit({ shopKey: 'shopA', days: 7 }).missingCost.some((item) => item.code === 'B-7-M'), 'once mapped, a selling code without a cost is listed')
+  const todo = (await sellerInventoryService.getRealProfit({ period: '30d' })).todo
+  assert.ok(todo.some((item) => item.code === 'B-7-M'), 'once mapped, a selling code without a cost is listed')
+  assert.deepEqual(await sellerInventoryService.saveMissingCost({ shopKey: 'shopA', code: 'B-7-M', cost: 5 }), { savedTo: 'sku' })
+  assert.ok(!(await sellerInventoryService.getRealProfit({ period: '30d' })).todo.some((item) => item.code === 'B-7-M'), '填完马上重算')
+  await assert.rejects(sellerInventoryService.saveMissingCost({ shopKey: 'shopA', code: 'B-7-M', cost: 0 }), /COST_INVALID/)
   const mappings = sellerInventoryService.listMappings()
   assert.equal(mappings.find((row) => row.skuKey === 'shopA:s2')?.mappedCode, 'B-7-M')
 

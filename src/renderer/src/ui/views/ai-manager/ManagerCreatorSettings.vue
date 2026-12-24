@@ -98,6 +98,9 @@ const num = (value: string, min: number, max: number) => Math.min(max, Math.max(
       <label class="aim-cs__field">{{ t('aiManager.creators.commission') }}
         <span class="aim-cs__pct"><input class="vg-input vg-input--sm" type="number" min="1" max="80" :value="creators.commission" @change="patch({ commission: num(($event.target as HTMLInputElement).value, 1, 80) })" />%</span>
       </label>
+      <label class="aim-cs__field">{{ t('aiManager.creators.adsCommission') }}
+        <span class="aim-cs__pct"><input class="vg-input vg-input--sm" type="number" min="1" max="80" :value="creators.adsCommission" data-testid="ai-manager-creator-ads-commission" @change="patch({ adsCommission: num(($event.target as HTMLInputElement).value, 1, 80) })" />%</span>
+      </label>
       <label class="aim-cs__field">{{ t('aiManager.creators.freeSample') }}
         <button type="button" class="vg-switch" :class="{ 'is-on': creators.freeSample }" :aria-label="t('aiManager.creators.freeSample')" @click="patch({ freeSample: !creators.freeSample })"><span class="vg-switch__track"></span></button>
       </label>
@@ -105,6 +108,7 @@ const num = (value: string, min: number, max: number) => Math.min(max, Math.max(
         <textarea class="vg-input" rows="2" :value="creators.message" :placeholder="t('aiManager.creators.messagePlaceholder')" @change="patch({ message: ($event.target as HTMLTextAreaElement).value.slice(0, 500) })"></textarea>
       </label>
     </div>
+    <p class="vg-muted aim-set__later">{{ t('aiManager.creators.adsCommissionHint') }}</p>
     <p class="vg-muted aim-set__later">{{ t('aiManager.creators.templateHint') }}</p>
 
     <div class="aim-set__row">

@@ -2,14 +2,17 @@
 // 导出达人：勾选的人或全部筛选结果，字段自己勾，Excel / CSV。
 import { computed, ref, watch } from 'vue'
 import { Download, Info, X } from 'lucide-vue-next'
+import { useChDialog } from './useChDialog'
 import { useI18n } from 'vue-i18n'
-import type { CreatorHubPoolRow, CreatorHubShop } from '../../../../../shared/creatorHub'
+import type { CreatorHubContact, CreatorHubPoolRow, CreatorHubShop } from '../../../../../shared/creatorHub'
 import { CREATOR_HUB_EXPORT_DEFAULT, CREATOR_HUB_EXPORT_FIELDS, type CreatorHubExportField, type CreatorHubMyRow } from '../../../../../shared/creatorHubFind'
 import { zaloNumber } from '../../../../../shared/creatorHubContacts'
 import type { OutreachMark } from '../../../../../shared/creatorOutreach'
-import { creatorHubError, formatCount, formatDate, formatPercent, shopMoney } from './creatorHubFormat'
+import { creatorHubError, formatCount, formatDate, formatPercent, moneyPlanOf } from './creatorHubFormat'
 
 type AnyRow = CreatorHubPoolRow | CreatorHubMyRow
+/** 「我的达人」的行里不带联系方式，打开时读一遍 */
+const contacts = ref<Map<string, CreatorHubContact>>(new Map())
 const props = defineProps<{ open: boolean; rows: AnyRow[]; allRows: AnyRow[]; shops: CreatorHubShop[]; marks?: Record<string, OutreachMark>; source: string; fileName: string }>()
 const emit = defineEmits<{ close: []; notify: [text: string, tone: 'success' | 'error' | 'info'] }>()
 const { t } = useI18n()
@@ -60,17 +63,20 @@ function relation(row: AnyRow) {
   if (mark?.messagedAt) parts.push(`${t('creatorHub.find.export.rel.messaged')} ${formatDate(mark.messagedAt)}`)
   return parts.join('；') || t('creatorHub.find.never')
 }
-function cell(row: AnyRow, field: CreatorHubExportField): string | number {
+function cell(row: AnyRow, field: CreatorHubExportField, rate: number): string | number {
   const my = isMy(row)
   const handle = my ? row.creatorHandle : row.handle
   const nickname = my ? row.creatorNickname : row.nickname
-  const contact = my ? undefined : row.contact
+  const contact = my ? contacts.value.get(`${row.shopId}:${row.creatorId}`) : row.contact
   switch (field) {
-    case 'name': return `${nickname || handle} (@${handle})`
+    case 'name': return handle ? `${nickname || handle} (@${handle})` : nickname || row.creatorId
     case 'link': return handle ? `https://www.tiktok.com/@${handle}` : ''
     case 'followers': return row.followers || 0
     case 'categories': return my ? '' : row.categories.join(' / ')
-    case 'gmv': return my ? row.gmv : row.gmv ?? row.gmvRange ?? ''
+    case 'gmv': {
+      const gmv = row.gmv
+      return gmv != null ? Math.round(gmv * rate * 100) / 100 : (!my && row.gmvRange) || ''
+    }
     case 'units': return my ? row.orders : row.unitsSold
     case 'avgViews': return my ? '' : row.avgViews
     case 'audience': return my || !row.topGender ? '' : `${row.topGender.key}${row.topGender.share != null ? ` ${formatPercent(row.topGender.share, 0)}` : ''}${row.topAges[0] ? ` · ${row.topAges[0]}` : ''}`
@@ -90,27 +96,34 @@ async function run() {
   const chosen = CREATOR_HUB_EXPORT_FIELDS.filter((field) => fields.value.has(field))
   try { localStorage.setItem(FIELDS_KEY, JSON.stringify(chosen)) } catch { /* ignore */ }
   try {
-    const currency = shopMoney(props.shops, target.value[0]?.shopId)
-    const header = chosen.map((field) => (field === 'gmv' ? `${t('creatorHub.find.export.fields.gmv')} (${currency})` : t(`creatorHub.find.export.fields.${field}`)))
-    const result = await api.exportCreators({ fileName: props.fileName, format: format.value, header, rows: target.value.map((row) => chosen.map((field) => cell(row, field))) })
+    if (target.value.some(isMy) && ['zalo', 'phone', 'email'].some((field) => chosen.includes(field as CreatorHubExportField))) {
+      contacts.value = new Map((await api.listContacts()).map((item) => [item.id, item]))
+    }
+    // 几个店币种不一样时统一换成人民币，表头写的币种才对得上每一行
+    const plan = moneyPlanOf(target.value.map((row) => row.shopId), props.shops)
+    const allMy = target.value.every(isMy)
+    const header = chosen.map((field) => (field === 'gmv' ? `${t('creatorHub.find.export.fields.gmv')} (${plan.currency})` : field === 'units' && allMy ? t('creatorHub.find.export.fields.orders') : t(`creatorHub.find.export.fields.${field}`)))
+    const result = await api.exportCreators({ fileName: props.fileName, format: format.value, header, rows: target.value.map((row) => chosen.map((field) => cell(row, field, plan.factor(row.shopId)))) })
     if (result.saved) {
       emit('notify', t('creatorHub.find.export.done', { count: result.count }), 'success')
       emit('close')
     }
   } catch (err) { emit('notify', creatorHubError(err, t), 'error') } finally { busy.value = false }
 }
+
+const { dialogEl, requestClose } = useChDialog({ close: () => emit('close'), busy: () => busy.value })
 </script>
 
 <template>
   <Teleport to="body">
-    <div v-if="open" class="vg-scope vg-backdrop" @click.self="!busy && emit('close')">
-      <div class="vg-dialog cf-dlg ch-page" role="dialog" aria-modal="true" data-testid="creator-hub-export-dialog">
+    <div v-if="open" class="vg-scope vg-backdrop" @click.self="requestClose">
+      <div ref="dialogEl" tabindex="-1" class="vg-dialog cf-dlg ch-page" role="dialog" aria-modal="true" data-testid="creator-hub-export-dialog">
         <div class="vg-dialog__head">
           <div class="vg-dialog__title">
             <span class="vg-dialog__title-icon"><Download :size="19" /></span>
             <div><h2>{{ t('creatorHub.find.export.title') }}</h2><span class="co-who">{{ source }}</span></div>
           </div>
-          <button class="vg-icon-btn" :disabled="busy" :aria-label="t('creatorHub.actions.close')" @click="emit('close')"><X :size="16" /></button>
+          <button class="vg-icon-btn" :disabled="busy" :aria-label="t('creatorHub.actions.close')" @click="requestClose"><X :size="16" /></button>
         </div>
         <div class="vg-dialog__body">
           <div class="co-label"><b>{{ t('creatorHub.find.export.who') }}</b></div>
@@ -131,7 +144,7 @@ async function run() {
         <div class="vg-dialog__foot">
           <span class="co-tip"><Info :size="13" />{{ t('creatorHub.find.export.contactNote') }}</span>
           <div class="vg-dialog__foot-actions">
-            <button class="vg-btn" :disabled="busy" @click="emit('close')">{{ t('creatorHub.actions.cancel') }}</button>
+            <button class="vg-btn" :disabled="busy" @click="requestClose">{{ t('creatorHub.actions.cancel') }}</button>
             <button class="vg-btn vg-btn--primary" :disabled="busy || !target.length || !fields.size" data-testid="creator-hub-export-run" @click="run"><Download :size="14" />{{ t('creatorHub.find.export.run', { count: formatCount(target.length) }) }}</button>
           </div>
         </div>

@@ -3,11 +3,12 @@
 import PageQueue from '../../components/PageQueue.vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { AlertCircle, AlertTriangle, ClipboardPaste, RefreshCw, Send, Store, Swords, Upload, X } from 'lucide-vue-next'
+import { useChDialog } from './useChDialog'
 import { useI18n } from 'vue-i18n'
 import type { CreatorHubPoolCreator, CreatorHubShop } from '../../../../../shared/creatorHub'
 import { parseCreatorTokens, type CreatorHubCompetitorShop, type CreatorHubImportProgress, type CreatorHubListSummary } from '../../../../../shared/creatorHubFind'
 import { brokenAvatars } from './brokenAvatars'
-import { creatorHubError, formatCount, formatMoneyShort, shopMoney } from './creatorHubFormat'
+import { initialOf, creatorHubError, formatCount, formatMoneyShort, shopMoney } from './creatorHubFormat'
 
 const props = defineProps<{ open: boolean; shop: CreatorHubShop | null; shops: CreatorHubShop[] }>()
 const emit = defineEmits<{ close: []; notify: [text: string, tone: 'success' | 'error' | 'info']; saved: [payload: { listId?: string; rows: CreatorHubPoolCreator[]; invite: boolean }] }>()
@@ -27,6 +28,9 @@ let timer: ReturnType<typeof setInterval> | null = null
 /** 输入框里的示例（只是示例数据，不用翻译） */
 const EXAMPLE = '@ngoctram.rv\nhttps://www.tiktok.com/@thao.phukien\n@minhchau.daily, @linhbongtai\n7494012993756366668'
 
+/** 一次最多核对 300 个，多出来的存完后留在输入框里接着核对 */
+const rest = ref<string[]>([])
+const checking = ref(false)
 const parsed = computed(() => parseCreatorTokens(text.value))
 
 /** 竞品达人：竞店分析（FastMoss）里给对手带货的人，点一下把账号填进来，名单名也改成「竞品·店名」 */
@@ -92,12 +96,14 @@ function stopPolling() { if (timer) clearInterval(timer); timer = null }
 onBeforeUnmount(stopPolling)
 
 async function check() {
-  if (!props.shop || !parsed.value.tokens.length) return
+  if (!props.shop || !parsed.value.tokens.length || checking.value) return
   error.value = ''
+  checking.value = true
+  rest.value = parsed.value.tokens.slice(300).map((item) => item.raw)
   try {
     progress.value = await api.importStart({ shopId: props.shop.id, text: text.value })
     startPolling()
-  } catch (err) { error.value = creatorHubError(err, t) }
+  } catch (err) { error.value = creatorHubError(err, t) } finally { checking.value = false }
 }
 async function stop() { if (props.shop) await api.importStop(props.shop.id).catch(() => undefined) }
 function again() { progress.value = null; error.value = '' }
@@ -118,24 +124,29 @@ async function save(invite: boolean) {
     emit('notify', t('creatorHub.find.savedToLibrary', { added: result.added, updated: result.updated }), 'success')
     emit('saved', { listId: result.listId, rows, invite })
     progress.value = null
-    text.value = ''
+    text.value = rest.value.join('\n')
+    if (rest.value.length) emit('notify', t('creatorHub.find.import.restLeft', { n: rest.value.length }), 'info')
+    rest.value = []
   } catch (err) { emit('notify', creatorHubError(err, t), 'error') } finally { saving.value = false }
 }
 function gmvText(row: CreatorHubPoolCreator) {
   return row.gmv != null ? formatMoneyShort(row.gmv, currency.value) : row.gmvRange || '—'
 }
+
+// 粘贴的名单关了也留着，不用问
+const { dialogEl, requestClose } = useChDialog({ close: () => emit('close'), busy: () => running.value || saving.value })
 </script>
 
 <template>
   <Teleport to="body">
-    <div v-if="open && shop" class="vg-scope vg-backdrop" @click.self="!running && emit('close')">
-      <div class="vg-dialog cf-dlg cf-dlg--wide ch-page" role="dialog" aria-modal="true" data-testid="creator-hub-import-dialog">
+    <div v-if="open && shop" class="vg-scope vg-backdrop" @click.self="requestClose">
+      <div ref="dialogEl" tabindex="-1" class="vg-dialog cf-dlg cf-dlg--wide ch-page" role="dialog" aria-modal="true" data-testid="creator-hub-import-dialog">
         <div class="vg-dialog__head">
           <div class="vg-dialog__title">
             <span class="vg-dialog__title-icon"><ClipboardPaste :size="19" /></span>
             <div><h2>{{ t('creatorHub.find.import.title') }}</h2><span class="co-who"><Store :size="13" />{{ shop.name }}</span></div>
           </div>
-          <button class="vg-icon-btn" :aria-label="t('creatorHub.actions.close')" @click="emit('close')"><X :size="16" /></button>
+          <button class="vg-icon-btn" :disabled="saving" :aria-label="t('creatorHub.actions.close')" @click="emit('close')"><X :size="16" /></button>
         </div>
         <div class="vg-dialog__body">
           <template v-if="!progress">
@@ -144,7 +155,7 @@ function gmvText(row: CreatorHubPoolCreator) {
               <span class="cf-comp__label"><Swords :size="13" />{{ t('creatorHub.find.import.competitor') }}</span>
               <button v-for="item in competitors" :key="item.sellerId" type="button" class="cf-chip" :title="t('creatorHub.find.import.competitorTip', { count: item.creators.length })" @click="useCompetitor(item)">{{ item.name }} <em>{{ item.creators.length }}</em></button>
             </div>
-            <textarea v-model="text" class="vg-input cf-ta" :placeholder="EXAMPLE" data-testid="creator-hub-import-text" />
+            <textarea v-model="text" autofocus class="vg-input cf-ta" :placeholder="EXAMPLE" data-testid="creator-hub-import-text" />
             <button type="button" class="cf-drop" :class="{ 'is-over': over }" @click="fileInput?.click()" @dragover.prevent="over = true" @dragleave="over = false" @drop.prevent="onDrop">
               <Upload :size="22" /><span><b>{{ t('creatorHub.find.import.drop') }}</b>{{ t('creatorHub.find.import.dropHint') }}</span>
             </button>
@@ -174,7 +185,7 @@ function gmvText(row: CreatorHubPoolCreator) {
                   <tr v-for="row in progress.found" :key="row.id">
                     <td><span class="ch-person">
                       <img v-if="row.avatar && !brokenAvatars.has(row.avatar)" class="vg-avatar" :src="row.avatar" alt="" referrerpolicy="no-referrer" @error="brokenAvatars.add(row.avatar)" />
-                      <span v-else class="vg-avatar">{{ (row.nickname || row.handle || '?').slice(0, 1) }}</span>
+                      <span v-else class="vg-avatar">{{ initialOf(row.nickname || row.handle) }}</span>
                       <span class="vg-list__main"><span class="vg-list__title">{{ row.nickname || row.handle }}</span><span class="vg-list__sub">@{{ row.handle }}</span></span>
                     </span></td>
                     <td class="num">{{ formatCount(row.followers) }}</td>
@@ -205,8 +216,8 @@ function gmvText(row: CreatorHubPoolCreator) {
           <span class="co-tip"><AlertCircle :size="13" />{{ t('creatorHub.find.import.safe') }}</span>
           <div class="vg-dialog__foot-actions">
             <template v-if="!progress">
-              <button class="vg-btn" @click="emit('close')">{{ t('creatorHub.actions.cancel') }}</button>
-              <button class="vg-btn vg-btn--primary" :disabled="!parsed.tokens.length" data-testid="creator-hub-import-check" @click="check"><RefreshCw :size="14" />{{ t('creatorHub.find.import.check', { count: Math.min(300, parsed.tokens.length) }) }}</button>
+              <button class="vg-btn" @click="requestClose">{{ t('creatorHub.actions.cancel') }}</button>
+              <button class="vg-btn vg-btn--primary" :disabled="!parsed.tokens.length || checking" data-testid="creator-hub-import-check" @click="check"><RefreshCw :size="14" />{{ t('creatorHub.find.import.check', { count: Math.min(300, parsed.tokens.length) }) }}</button>
             </template>
             <button v-else-if="running" class="vg-btn" @click="stop">{{ t('creatorHub.find.pick.stop') }}</button>
             <template v-else>

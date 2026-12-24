@@ -3,13 +3,15 @@ import path from 'node:path'
 import { readFile } from 'node:fs/promises'
 import { parseCookieEditorJson } from '../src/main/modules/tiktok-creator-hub/cookies'
 import { parseSamplePage, stageOf } from '../src/main/modules/tiktok-creator-hub/sampleParser'
-import { classifySample, creatorStats, sampleCost, sampleDeadline, summarize } from '../src/shared/creatorHubFulfillment'
+import { classifySample, creatorStats, sampleCost, sampleCostParts, sampleDeadline, summarize } from '../src/shared/creatorHubFulfillment'
 import type { CreatorHubCreatorPerf, CreatorHubOrder, CreatorHubProductCost, CreatorHubSample, CreatorHubVideo } from '../src/shared/creatorHub'
 import { analyticsWindow, creatorListBody, orderListBody, parseCreatorPage, parseOrderPage, parseVideoPage, videoListBody } from '../src/main/modules/tiktok-creator-hub/analyticsParser'
 import { buildCrm, buildOverview, creatorScore, linkVideosToSamples, orderSummary, tierOf } from '../src/shared/creatorHubAnalytics'
 import { readdir } from 'node:fs/promises'
 import { discoverBody, parseCategoryTree, marketBody, parseDiscoverPage, parseProfile, profileBody } from '../src/main/modules/tiktok-creator-hub/discoverParser'
 import { readDiscoverPages } from '../src/main/modules/tiktok-creator-hub/discoverRun'
+import { buildSampleCosts } from '../src/main/modules/tiktok-creator-hub/sampleCosts'
+import { templateFromMessage } from '../src/shared/creatorHubContacts'
 import { creatorSheetContent, creatorTokensFromFile } from '../src/main/modules/tiktok-creator-hub/creatorSheet'
 import { creatorsFromCaptures } from '../src/main/modules/tiktok-creator-hub/competitor'
 import * as XLSX from 'xlsx'
@@ -125,6 +127,16 @@ function sample(partial: Partial<CreatorHubSample>): CreatorHubSample {
   }
 }
 
+function testTemplates() {
+  const vars = { name: 'An', handle: 'an.shop', shop: 'LUMÉE' }
+  const body = 'Chào {name}, Anh Anh thấy kênh @{handle} hợp {shop}'
+  const text = 'Chào An, Anh Anh thấy kênh @an.shop hợp LUMÉE'
+  assert.equal(templateFromMessage(text, vars, body), body, 'unchanged: the original template')
+  assert.equal(templateFromMessage(`${text}!`, vars, body), `${body}!`, 'whole words only: "Anh" survives')
+  assert.equal(templateFromMessage('Hi A', { name: 'A' }), 'Hi A', 'one letter is never swapped')
+  assert.equal(templateFromMessage('Hi lan @lan', { name: 'lan', handle: 'lan' }), 'Hi {name} @{handle}')
+}
+
 function testFulfillment() {
   const settings = CREATOR_HUB_DEFAULT_SETTINGS // 30 + 7 days
   assert.equal(sampleDeadline(sample({ createdAt: NOW }), settings), NOW + 37 * DAY)
@@ -133,12 +145,30 @@ function testFulfillment() {
     sample({ creatorId: 'C1', stage: 'completed', status: 100, createdAt: NOW - 60 * DAY }), // fulfilled
     sample({ creatorId: 'C1', stage: 'awaiting_content', createdAt: NOW - 40 * DAY }), // overdue (40 > 37)
     sample({ creatorId: 'C1', stage: 'awaiting_content', createdAt: NOW - 10 * DAY }), // pending
-    sample({ creatorId: 'C1', stage: 'cancelled', status: 53, hasSampleOrder: true, createdAt: NOW - 50 * DAY }), // shipped then closed without content -> overdue
+    sample({ creatorId: 'C1', stage: 'cancelled', status: 53, hasSampleOrder: true, createdAt: NOW - 50 * DAY, fulfillmentExpireAt: NOW - 12 * DAY }), // shipped then closed without content -> overdue
     sample({ creatorId: 'C1', stage: 'cancelled', status: 52, hasSampleOrder: false, createdAt: NOW - 50 * DAY }), // rejected -> excluded
     sample({ creatorId: 'C1', stage: 'pending_review', status: 10, hasSampleOrder: false }), // not shipped
     sample({ creatorId: 'C2', stage: 'awaiting_content', createdAt: NOW - 5 * DAY, productId: 'P2' }), // pending only
   ]
   assert.deepEqual(samples.map((item) => classifySample(item, settings, NOW)), ['fulfilled', 'overdue', 'pending', 'overdue', 'excluded', 'not_shipped', 'pending'])
+
+  // 平台给的截止日优先；还在路上、没送到就取消、没寄出的都不算超期
+  assert.equal(sampleDeadline(sample({ fulfillmentExpireAt: 123 }), settings), 123)
+  assert.equal(classifySample(sample({ stage: 'shipped', status: 30, createdAt: NOW - 60 * DAY }), settings, NOW), 'pending', 'still in transit')
+  assert.equal(classifySample(sample({ stage: 'cancelled', status: 55, createdAt: NOW - 60 * DAY }), settings, NOW), 'excluded', 'cancelled before delivery')
+  assert.equal(classifySample(sample({ stage: 'ready_to_ship', status: 20, createdAt: NOW - 60 * DAY }), settings, NOW), 'not_shipped')
+
+  // 别处填过进价：货值补上、运费标「没填」；都没有的还是没成本，绝不当 0
+  const book = { costOf: (key: any) => (key.productId === 'P9' ? { cost: 20000, source: 'ads' } : undefined) } as any
+  const filled = buildSampleCosts([], [sample({ productId: 'P9' }), sample({ productId: 'P8' })], book)
+  const filledMap = new Map(filled.map((c) => [c.id, c]))
+  assert.deepEqual(sampleCostParts(sample({ productId: 'P9' }), filledMap), { goods: 20000, shipping: undefined, total: 20000 })
+  assert.equal(sampleCost(sample({ productId: 'P8' }), filledMap), undefined)
+  const half = buildSampleCosts([{ id: 'shop-1:P9:*', shopId: 'shop-1', productId: 'P9', unitCost: 1, shippingCost: 0, shippingUnknown: true, updatedAt: NOW }], [sample({ productId: 'P9' })], book)
+  assert.equal(half.find((c) => c.skuId === 'S1')?.shippingUnknown, true, 'unknown shipping stays unknown')
+  // 有一份没填成本：不给倍数
+  const mixed = buildCrm({ perf: [], samples: [sample({ productId: 'P9', stage: 'completed', status: 100 }), sample({ productId: 'P8', stage: 'completed', status: 100 })], costs: filled, profiles: [], settings, now: NOW })[0]
+  assert.deepEqual([mixed.sampleCost, mixed.sampleCostMissing, mixed.sampleRoi], [20000, 1, undefined])
 
   const costs: CreatorHubProductCost[] = [{ id: 'shop-1:P1:*', shopId: 'shop-1', productId: 'P1', unitCost: 30000, shippingCost: 15000, updatedAt: NOW }]
   assert.equal(sampleCost(samples[0], new Map(costs.map((c) => [c.id, c]))), 45000)
@@ -447,6 +477,7 @@ async function run() {
   testDiscovery()
   testContacts()
   testSampleParser()
+  testTemplates()
   testFulfillment()
   testAnalyticsParsers()
   testAnalytics()
@@ -514,6 +545,17 @@ async function run() {
       assert.deepEqual(parseCreatorTokens(text).tokens.map((item) => item.value), ['ngoctram.rv', 'thao.phukien'], name)
     }
     assert.throws(() => creatorTokensFromFile('a.xlsx', new Uint8Array()), /IMPORT_FILE_BAD/)
+    const read = (name: string, data: Uint8Array) => parseCreatorTokens(creatorTokensFromFile(name, data)).tokens.map((item) => item.value)
+    const wb = (...sheets: unknown[][][]) => { const b = XLSX.utils.book_new(); sheets.forEach((rows, i) => XLSX.utils.book_append_sheet(b, XLSX.utils.aoa_to_sheet(rows), `S${i}`)); return new Uint8Array(XLSX.write(b, { type: 'buffer', bookType: 'xlsx' })) }
+    assert.deepEqual(read('u16.csv', new Uint8Array(Buffer.from('\uFEFFTên\tTài khoản\nLan\t@lan.vn\n', 'utf16le'))), ['lan.vn'], 'Excel Unicode text')
+    assert.deepEqual(read('two.xlsx', wb([['Ghi chú'], ['abc']], [['Link'], ['@second.sheet']])), ['second.sheet'], 'second sheet')
+    assert.deepEqual(read('own.xlsx', wb([['名字和账号', '粉丝'], ['Ngọc (@ngoc.vn)', 100]])), ['ngoc.vn'], 'our own export without the link column')
+    assert.equal(read('big.csv', new TextEncoder().encode('id\n' + Array.from({ length: 8000 }, (_, i) => `@u${i}`).join('\n'))).length, 8000)
+    assert.deepEqual(read('id.csv', new TextEncoder().encode('id\n7494012993756366668')), ['7494012993756366668'])
+    assert.throws(() => creatorTokensFromFile('id.xlsx', wb([['id'], [Number('7494012993756366668')]])), /IMPORT_FILE_ID_ROUNDED/)
+    assert.throws(() => creatorTokensFromFile('id.csv', new TextEncoder().encode('id\n7.49401E+18')), /IMPORT_FILE_ID_ROUNDED/)
+    const formula = creatorSheetContent({ fileName: 'x', header: ['a', 'b'], rows: [['=HYPERLINK("x")', -5]], format: 'csv' }).data.toString('utf8')
+    assert.ok(formula.includes("'=HYPERLINK") && formula.includes(',-5'), 'text cannot become a formula, numbers stay')
     assert.throws(() => creatorTokensFromFile('a.csv', new TextEncoder().encode('a,b\n1,2')), /IMPORT_FILE_NO_COLUMN/)
     // 找相似：同类目（按名字对上平台类目 ID）、粉丝一半到两倍、受众六成以上同一性别才加性别
     const like = similarQuery({ followers: 86_400, categories: ['Jewelry Accessories & Derivatives', '不认识的类目'], topGender: { key: 'Female', share: 0.82 } })

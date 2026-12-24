@@ -5,7 +5,7 @@ import { ArrowDownUp, Ban, Eye, Pencil, Search, Users } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import type { CreatorHubCrmRow, CreatorHubShop, CreatorHubTier } from '../../../../../shared/creatorHub'
 import ChPager from './ChPager.vue'
-import { formatCount, formatMoney, formatPercent, rateTone, shopMoney } from './creatorHubFormat'
+import { initialOf, formatCount, formatMoney, formatPercent, rateTone, shopMoney } from './creatorHubFormat'
 
 type SortKey = 'score' | 'gmv' | 'commission' | 'samplesShipped' | 'fulfillmentRate' | 'sampleRoi'
 
@@ -111,7 +111,7 @@ defineExpose({ allTags })
                 <td>
                   <div class="ch-person">
                     <img v-if="row.creatorAvatar && !brokenAvatars.has(row.creatorAvatar)" class="vg-avatar" :src="row.creatorAvatar" alt="" referrerpolicy="no-referrer" @error="brokenAvatars.add(row.creatorAvatar)" />
-                    <span v-else class="vg-avatar">{{ (row.creatorNickname || row.creatorHandle || '?').slice(0, 1) }}</span>
+                    <span v-else class="vg-avatar">{{ initialOf(row.creatorNickname || row.creatorHandle) }}</span>
                     <div class="vg-list__main">
                       <span class="vg-list__title">{{ row.creatorNickname || row.creatorHandle }}<Ban v-if="row.blocked" :size="12" class="ch-ban" /></span>
                       <span class="vg-list__sub">@{{ row.creatorHandle }} · {{ t('creatorHub.samples.followers', { count: formatCount(row.followers) }) }}</span>

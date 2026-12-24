@@ -161,3 +161,10 @@
   .ch-page .ch-search { width: 100%; }
   .ch-page .ch-shop-switch .vg-select { min-width: 0; }
 }
+
+/* 越南盾动辄十几位：卡片不能太窄，长金额小一号 */
+.ch-page .ch-stats { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+.ch-page .ch-stats .vg-stat { padding-inline: 12px; gap: 8px; }
+html[data-app-theme] body #app .ch-page .ch-stats .vg-stat__value.is-long { font-size: 16px; line-height: 27px; }
+.ch-page .ch-name { display: flex; align-items: center; }
+.ch-page .ch-name svg { flex-shrink: 0; }

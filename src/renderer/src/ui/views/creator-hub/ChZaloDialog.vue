@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { Copy, ExternalLink, Info, MessageCircle, Save, Trash2, X } from 'lucide-vue-next'
+import { useChDialog } from './useChDialog'
 import { useI18n } from 'vue-i18n'
 import type { CreatorHubContact, CreatorHubMessageTemplate } from '../../../../../shared/creatorHub'
-import { normalizeVnPhone, renderTemplate, zaloLink, zaloNumber } from '../../../../../shared/creatorHubContacts'
+import { normalizeVnPhone, renderTemplate, templateFromMessage, zaloLink, zaloNumber } from '../../../../../shared/creatorHubContacts'
 import { formatCount, formatDateTime, type CreatorDetailTarget } from './creatorHubFormat'
 
 const props = defineProps<{
@@ -27,6 +28,8 @@ const number = ref('')
 const templateId = ref('')
 const message = ref('')
 const templateName = ref('')
+/** 模板原文，或已经复制走、存成模板的那份：和它一样就不算没保存 */
+let kept = ''
 const copyFailed = ref(false)
 
 const normalized = computed(() => normalizeVnPhone(number.value))
@@ -38,6 +41,7 @@ function pickTemplate(id: string) {
   const template = props.templates.find((item) => item.id === id)
   message.value = template ? renderTemplate(template.body, vars.value) : ''
   templateName.value = template?.name || ''
+  kept = message.value
   try { localStorage.setItem(TEMPLATE_KEY, id) } catch { /* storage unavailable */ }
 }
 
@@ -57,6 +61,7 @@ async function copyMessage() {
   try {
     await navigator.clipboard.writeText(message.value)
     copyFailed.value = false
+    kept = message.value
     return true
   } catch {
     copyFailed.value = true
@@ -74,17 +79,18 @@ async function send() {
   emit('sent', { zalo: phone !== zaloNumber(props.contact) ? phone : undefined })
 }
 function saveAsTemplate(update: boolean) {
-  // Store the template with placeholders: swap the creator's own values back for {name} / {handle} / {shop}.
-  let body = message.value
-  for (const [key, value] of Object.entries(vars.value)) if (value) body = body.split(String(value)).join(`{${key}}`)
+  const body = templateFromMessage(message.value, vars.value, currentTemplate.value?.body)
+  kept = message.value
   emit('saveTemplate', { id: update ? currentTemplate.value?.id : undefined, name: templateName.value.trim() || t('creatorHub.zalo.newTemplate'), body })
 }
+
+const { dialogEl, requestClose } = useChDialog({ close: () => emit('close'), busy: () => props.busy, dirty: () => Boolean(props.target) && (message.value !== kept || number.value !== (zaloNumber(props.contact) || '')) })
 </script>
 
 <template>
   <Teleport to="body">
-    <div v-if="target" class="vg-scope vg-backdrop" @click.self="!busy && emit('close')">
-      <div class="vg-dialog vg-dialog--wide ch-zalo" role="dialog" aria-modal="true" data-testid="creator-hub-zalo-dialog">
+    <div v-if="target" class="vg-scope vg-backdrop" @click.self="requestClose">
+      <div ref="dialogEl" tabindex="-1" class="vg-dialog vg-dialog--wide ch-zalo" role="dialog" aria-modal="true" data-testid="creator-hub-zalo-dialog">
         <div class="vg-dialog__head">
           <div class="vg-dialog__title">
             <span class="vg-dialog__title-icon"><MessageCircle :size="19" /></span>
@@ -93,7 +99,7 @@ function saveAsTemplate(update: boolean) {
               <p>@{{ target.handle }}<template v-if="contact?.lastContactAt"> · {{ t('creatorHub.zalo.lastContact', { time: formatDateTime(contact.lastContactAt) }) }}</template></p>
             </div>
           </div>
-          <button class="vg-icon-btn" :disabled="busy" :aria-label="t('creatorHub.actions.close')" @click="emit('close')"><X :size="16" /></button>
+          <button class="vg-icon-btn" :disabled="busy" :aria-label="t('creatorHub.actions.close')" @click="requestClose"><X :size="16" /></button>
         </div>
         <div class="vg-dialog__body">
           <div class="vg-field">
@@ -130,7 +136,7 @@ function saveAsTemplate(update: boolean) {
         <div class="vg-dialog__foot">
           <button class="vg-btn vg-btn--outline" :disabled="busy || !message.trim()" @click="copyOnly"><Copy :size="14" />{{ t('creatorHub.zalo.copyOnly') }}</button>
           <div class="vg-dialog__foot-actions">
-            <button class="vg-btn vg-btn--outline" :disabled="busy" @click="emit('close')">{{ t('creatorHub.actions.cancel') }}</button>
+            <button class="vg-btn vg-btn--outline" :disabled="busy" @click="requestClose">{{ t('creatorHub.actions.cancel') }}</button>
             <button class="vg-btn vg-btn--primary" :disabled="busy || !normalized || !message.trim()" data-testid="creator-hub-zalo-send" @click="send"><ExternalLink :size="14" />{{ t('creatorHub.zalo.send') }}</button>
           </div>
         </div>

@@ -54,6 +54,26 @@ export function renderTemplate(body: string, vars: Record<string, string | numbe
   return String(body || '').replace(/\{(\w+)\}/g, (whole, key: string) => (vars[key] != null && vars[key] !== '' ? String(vars[key]) : whole))
 }
 
+/**
+ * 把发给某个人的消息存回模板：这个人的昵称 / 账号 / 店名换回 {name} {handle} {shop}。
+ * 没改过正文就原样用旧模板；只换完整的词（昵称是「An」不会把「Anh」也换掉）。
+ */
+export function templateFromMessage(message: string, vars: Record<string, string | number | undefined>, original?: string) {
+  if (original != null && message === renderTemplate(original, vars)) return original
+  const pairs = Object.entries(vars)
+    .map(([key, value]) => ({ key, value: String(value ?? '').trim() }))
+    .filter((item) => item.value.length >= (/^[\d.,]+$/.test(item.value) ? 4 : 2))
+    .sort((a, b) => b.value.length - a.value.length)
+  const escape = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const swap = (body: string, pattern: string, to: string) => body.split(/(\{\w+\})/).map((part, index) => (index % 2 ? part : part.replace(new RegExp(pattern, 'gu'), to))).join('')
+  const handle = pairs.find((item) => item.key === 'handle')
+  let body = message
+  // 「@账号」一定是账号，先换；昵称和账号一样时才不会换错
+  if (handle) body = swap(body, `@${escape(handle.value)}(?![\\p{L}\\p{N}_])`, '@{handle}')
+  for (const { key, value } of pairs) body = swap(body, `(?<![\\p{L}\\p{N}_])${escape(value)}(?![\\p{L}\\p{N}_])`, `{${key}}`)
+  return body
+}
+
 export const DEFAULT_TEMPLATES: Array<Pick<CreatorHubMessageTemplate, 'id' | 'name' | 'body'>> = [
   {
     id: 'default-invite',

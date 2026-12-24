@@ -231,7 +231,7 @@ async function sendInvites(command: any, context: ClaudeSkillContext) {
     if (hits.length !== 1) wrong.push(`${want}：${hits.length ? '对上了好几个商品，写商品编号' : '在售商品里没找到，写商品编号试试'}`)
     else if (!((hits[0]!.stock ?? 0) > 0)) wrong.push(`${want}：没货或查不到库存`)
     else if (products.some((item) => item.productId === hits[0]!.productId)) wrong.push(`${want}：写重复了`)
-    else products.push({ productId: hits[0]!.productId, title: hits[0]!.title, thumb: hits[0]!.thumb, price: hits[0]!.price, currency: hits[0]!.currency, commission: Number(row.commission) })
+    else products.push({ productId: hits[0]!.productId, title: hits[0]!.title, thumb: hits[0]!.thumb, price: hits[0]!.price, currency: hits[0]!.currency, commission: Number(row.commission), adsCommission: own.adsCommission })
   }
   const left = Math.max(0, snapshot.settings.limits.creator_invite - autoUsedToday(await deps.withDelivery(snapshot.actions, now), now, shop.id, 'creator_invite', 'invite').tool)
   if (people.length > left) wrong.push(`今天只还能邀约 ${left} 位`)
@@ -255,7 +255,7 @@ export const creatorSkills: ClaudeSkill[] = [
     run: sendMessages,
   },
   {
-    do: 'invite', group: 'creators', about: '给名单里的达人发定向邀约。商品写编号或款号，佣金不能超过店长设置里的；freeSample 不写就是不送样品',
+    do: 'invite', group: 'creators', about: '给名单里的达人发定向邀约。商品写编号或款号，佣金不能超过店长设置里的，广告佣金自动按店长设置填；freeSample 不写就是不送样品',
     example: { do: 'invite', shop: 'LUMÉE JEWELRY', handles: ['amy', 'bob'], text: 'Chào bạn! Shop mời bạn hợp tác nhé.', products: [{ product: 'A-291', commission: 15 }], freeSample: false }, max: INVITE_ONCE, count: (command) => list(command.handles).length,
     check: (command) => {
       const handles = list(command.handles)

@@ -2,6 +2,9 @@
 // 平台正在把联盟中心（affiliate.tiktok.com）并进卖家中心（seller-xx.tiktok.com/affiliate/...），
 // 两边是同一套页面和接口（/api/v1/oec/affiliate/...），登录也是同一个。
 
+/** 打不开网页的原因是不是网络（断网、代理坏了）。页面自己跳走也会报 ERR_ABORTED，不算 */
+export const isOffline = (error: unknown) => /ERR_(INTERNET|PROXY|TUNNEL|NAME_|CONNECTION|NETWORK|TIMED_OUT|ADDRESS|SOCKS|EMPTY_RESPONSE|DNS|SSL)/.test(String((error as Error)?.message || error))
+
 export type Backend = 'affiliate' | 'seller'
 export type ShopTarget = { id: string; region: string; shopId?: string }
 

@@ -38,3 +38,11 @@ export async function readDiscoverPages(input: {
   }
   return result
 }
+
+/**
+ * 数据罗盘的列表（达人数据、视频）读完了没有。平台偶尔会在中间某页少给一两行，
+ * 所以「这页没满」不算读完：没有新的行了，或者已经翻过平台给的总数，才停。
+ */
+export function compassLastPage(input: { page: number; pageSize: number; got: number; fresh: number; total?: number }) {
+  return !input.fresh || (input.total != null && input.page * input.pageSize >= input.total && input.got < input.pageSize)
+}

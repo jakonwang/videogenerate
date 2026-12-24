@@ -701,6 +701,8 @@
     "products": "Produk yang disertakan",
     "topProducts": "{n} produk terlaris",
     "commission": "Komisi",
+    "adsCommission": "Komisi iklan",
+    "adsCommissionHint": "Komisi iklan: persentase yang dibayarkan ke kreator untuk pesanan dari iklan yang memakai video mereka. Undangan otomatis memakai angka ini; undangan manual juga langsung terisi angka ini dan bisa diubah sebelum dikirim.",
     "freeSample": "Sampel gratis",
     "message": "Pesan undangan",
     "messagePlaceholder": "Kosongkan untuk memakai pesan bawaan",

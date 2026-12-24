@@ -109,7 +109,7 @@ async function main() {
   await mkdir(path.join(dataDir, 'db'), { recursive: true })
   seed(path.join(dataDir, 'db', 'tiktok-creator-hub.sqlite'))
 
-  const electronApp = await electron.launch({ args: [process.env.VG_E2E_MAIN || '.'], cwd: root, env: { ...process.env, VIDEOGENERATE_USER_DATA_DIR: userData, VIDEOGENERATE_DATA_DIR: dataDir } })
+  const electronApp = await electron.launch({ args: [process.env.VG_E2E_MAIN || '.'], cwd: root, env: { ...process.env, VG_LICENSE_MODE: 'off', VIDEOGENERATE_USER_DATA_DIR: userData, VIDEOGENERATE_DATA_DIR: dataDir } })
   const page = await electronApp.firstWindow()
   page.setDefaultTimeout(30_000)
   const pageErrors = []
@@ -119,7 +119,7 @@ async function main() {
   try {
     await page.waitForLoadState('domcontentloaded')
     await page.setViewportSize({ width: 1440, height: 900 })
-    await page.evaluate(() => { localStorage.setItem('creatorHub.tab', 'overview'); localStorage.setItem('creatorHub.currentShop', 'all'); window.location.hash = '#/plugins/tiktok-creator-hub' })
+    await page.evaluate(() => { localStorage.setItem('creatorHub.tab', 'overview'); localStorage.setItem('creatorHub.currentShop', 'all'); localStorage.setItem('creatorHub.findSource', 'library'); window.location.hash = '#/plugins/tiktok-creator-hub' })
     await page.locator('[data-testid="creator-hub-page"]').waitFor({ state: 'visible' })
 
     // Overview: GMV 1.2M (vs 950k), funnel and to-dos.
@@ -142,27 +142,28 @@ async function main() {
     await videos.locator('label.vg-switch').first().click()
     await page.screenshot({ path: path.join(artifacts, 'videos-dark-teal.png') })
 
-    // Creators CRM: tag + block a creator through the profile dialog.
+    // Creators (the ledger): tag a creator through the profile dialog.
     await page.locator('[data-testid="creator-hub-tab-creators"]').click()
-    const crm = page.locator('[data-testid="creator-hub-crm"]')
-    await crm.waitFor({ state: 'visible' })
-    assert.ok(await crm.locator('tbody tr').count() >= 3)
-    await crm.locator('tbody tr', { hasText: 'Bob' }).locator('[data-testid="creator-hub-crm-edit"]').click()
+    const ledger = page.locator('[data-testid="creator-hub-ledger"]')
+    await ledger.waitFor({ state: 'visible' })
+    await ledger.locator('tbody tr', { hasText: 'Bob' }).first().waitFor()
+    await ledger.locator('tbody tr', { hasText: 'Bob' }).first().locator('button:has(svg.lucide-pencil)').click()
     const profile = page.locator('[data-testid="creator-hub-profile-dialog"]')
     await profile.waitFor({ state: 'visible' })
     await profile.locator('input').first().fill('vip, repeat')
     await profile.locator('textarea').fill('Prefers Zalo')
     await profile.locator('[data-testid="creator-hub-profile-save"]').click()
     await profile.waitFor({ state: 'detached' })
-    await page.waitForFunction(() => document.querySelector('[data-testid="creator-hub-crm"]')?.textContent?.includes('Prefers Zalo'))
+    const bob = await page.evaluate(async () => (await window.api.tiktokCreatorHub.listCrm()).find((row) => row.creatorHandle === 'bob'))
+    assert.deepEqual([bob.tags, bob.note], [['vip', 'repeat'], 'Prefers Zalo'])
     await page.screenshot({ path: path.join(artifacts, 'creators-dark-teal.png') })
 
     // Discover: pool hides creators invited in 90 days by default; Alice carries our sample history.
     await page.locator('[data-testid="creator-hub-tab-discover"]').click()
     const discover = page.locator('[data-testid="creator-hub-discover"]')
     await discover.waitFor({ state: 'visible' })
+    await discover.locator('tbody tr', { hasText: 'Alice' }).waitFor()
     assert.equal(await discover.locator('tbody tr').count(), 2, 'invited creator hidden by default')
-    assert.equal(await discover.locator('[data-testid="creator-hub-discover-search"]').isDisabled(), true, 'search needs a single shop')
     await discover.locator('button.ch-tog', { hasText: /90/ }).click()
     assert.equal(await discover.locator('tbody tr').count(), 3)
     assert.match(await discover.locator('tbody tr').first().innerText(), /Alice/, 'highest score first')
@@ -180,6 +181,20 @@ async function main() {
     await detail.waitFor({ state: 'detached' })
     await discover.locator('tbody tr', { hasText: 'New Star' }).locator('button[title]').first().click()
     await page.waitForFunction(() => [...document.querySelectorAll('[data-testid="creator-hub-discover"] tbody tr')].some((tr) => tr.textContent.includes('New Star') && tr.querySelector('.ch-star')))
+
+    // Put a creator into a new list: the count, the list filter and the row update without re-reading the whole library.
+    await discover.locator('tbody tr', { hasText: 'New Star' }).locator('input[type="checkbox"]').check()
+    await discover.locator('button:has(svg.lucide-folder-plus)').click()
+    await page.locator('[data-testid="creator-hub-save-list-dialog"] input.vg-input').fill('E2E list')
+    await page.locator('[data-testid="creator-hub-save-list-confirm"]').click()
+    await page.locator('[data-testid="creator-hub-save-list-dialog"]').waitFor({ state: 'detached' })
+    const list = page.locator('[data-testid="creator-hub-lists"] .cf-lists__it', { hasText: 'E2E list' })
+    await list.waitFor()
+    assert.match(await list.innerText(), /1/)
+    await list.click()
+    assert.equal(await discover.locator('tbody tr').count(), 1)
+    await page.locator('[data-testid="creator-hub-lists"] .cf-lists__it').first().click()
+    await discover.locator('tbody tr', { hasText: 'New Star' }).locator('input[type="checkbox"]').uncheck()
 
     // Contacts: Alice has a Zalo number from her bio, New Star only shared contact info on the backend.
     assert.match(await discover.locator('tbody tr', { hasText: 'New Star' }).innerText(), /后台有联系方式|Contact on backend|quan tri/)
@@ -214,10 +229,20 @@ async function main() {
     await page.locator('[data-testid="creator-hub-tab-orders"]').click()
     const orders = page.locator('[data-testid="creator-hub-orders"]')
     await orders.waitFor({ state: 'visible' })
+    await orders.locator('tbody tr').nth(2).waitFor()
     assert.equal(await orders.locator('tbody tr').count(), 3)
     assert.match(await orders.locator('.vg-stats').innerText(), /350\.000/)
+    await orders.locator('.vg-search input').fill('BOB')
+    await page.waitForFunction(() => document.querySelectorAll('[data-testid="creator-hub-orders"] tbody tr').length === 1)
+    assert.match(await orders.locator('.vg-stats').innerText(), /50\.000/, 'totals follow the filter')
+    await orders.locator('.vg-search input').fill('')
+    await page.waitForFunction(() => document.querySelectorAll('[data-testid="creator-hub-orders"] tbody tr').length === 3)
+    await orders.locator('select').nth(1).selectOption('refunded')
+    await page.waitForFunction(() => document.querySelectorAll('[data-testid="creator-hub-orders"] tbody tr').length === 1)
+    await orders.locator('select').nth(1).selectOption('all')
+    await page.waitForFunction(() => document.querySelectorAll('[data-testid="creator-hub-orders"] tbody tr').length === 3)
     await orders.locator('.vg-seg__btn').nth(1).click()
-    assert.equal(await orders.locator('tbody tr').count(), 2)
+    await page.waitForFunction(() => document.querySelectorAll('[data-testid="creator-hub-orders"] tbody tr').length === 2)
     await page.screenshot({ path: path.join(artifacts, 'orders-dark-teal.png') })
 
     await page.locator('[data-testid="creator-hub-tab-fulfillment"]').click()
@@ -233,7 +258,8 @@ async function main() {
 
     // Samples tab: 6 samples, filter overdue -> 1.
     await page.locator('[data-testid="creator-hub-tab-samples"]').click()
-    const samples = page.locator('[data-testid="creator-hub-samples"]')
+    await page.locator('[data-testid="creator-hub-samples-sub-records"]').click()
+    const samples = page.locator('[data-testid="creator-hub-sample-records"]')
     await samples.waitFor({ state: 'visible' })
     assert.equal(await samples.locator('tbody tr').count(), 6)
     await samples.locator('select').nth(1).selectOption('overdue')
@@ -274,8 +300,30 @@ async function main() {
     await dialog.locator('[data-testid="creator-hub-cookie-submit"]').click()
     await page.waitForFunction(() => /Cookie|cookie/.test(document.querySelector('[data-testid="creator-hub-cookie-dialog"] .vg-notice--danger')?.textContent || '') && !/CREATOR_HUB_/.test(document.querySelector('[data-testid="creator-hub-cookie-dialog"] .vg-notice--danger')?.textContent || ''))
     await page.screenshot({ path: path.join(artifacts, 'cookie-dialog-dark-teal.png') })
+    // Esc 和关闭按钮一样：组词时不关；填过内容先问一句，取消后内容还在；关掉后焦点回到原来的按钮
+    const ask = page.locator('[data-testid="ask-dialog"]')
+    const pasted = await dialog.locator('textarea').inputValue()
+    await dialog.locator('textarea').focus()
+    await page.evaluate(() => document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true, isComposing: true })))
+    await page.waitForTimeout(200)
+    assert.equal(await ask.count(), 0, 'Esc while composing is left to the input method')
     await page.keyboard.press('Escape')
-    await dialog.locator('button', { hasText: /取消|Cancel|Huy/ }).click()
+    await ask.waitFor({ state: 'visible' })
+    assert.doesNotMatch(await ask.innerText(), /creatorHub\./, 'the question is translated')
+    await page.keyboard.press('Escape')
+    await ask.waitFor({ state: 'detached' })
+    assert.equal(await dialog.locator('textarea').inputValue(), pasted, 'cancelling keeps what was typed')
+    await dialog.locator('.vg-dialog__head .vg-icon-btn').click()
+    await ask.locator('button[type="submit"]').click()
+    await dialog.waitFor({ state: 'detached' })
+    await page.waitForFunction(() => document.activeElement?.getAttribute('data-testid') === 'creator-hub-add-shop')
+    // 没填内容：直接关
+    await page.keyboard.press('Enter')
+    await dialog.waitFor({ state: 'visible' })
+    await page.waitForFunction(() => document.activeElement?.id === 'ch-cookie-json')
+    await page.keyboard.press('Escape')
+    await dialog.waitFor({ state: 'detached' })
+    assert.equal(await ask.count(), 0)
 
     // Themes: the page must follow the theme tokens.
     for (const theme of ['light-teal', 'mono', 'dark-teal']) {

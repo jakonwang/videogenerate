@@ -9,7 +9,9 @@ import { OUTREACH_TASK_MAX, type OutreachMark } from '../../../../../shared/crea
 import { brokenAvatars } from './brokenAvatars'
 import ChPager from './ChPager.vue'
 import ChExportDialog from './ChExportDialog.vue'
-import { formatCount, formatDate, formatMoney, shopMoney } from './creatorHubFormat'
+import { initialOf, formatCount, formatDate, formatMoney, formatMoneyShort, shopMoney } from './creatorHubFormat'
+import type { CreatorMoneyMap } from '../../../../../shared/creatorMoney'
+import { useMoneyDays } from './creatorMoneyDays'
 
 const props = defineProps<{ rows: CreatorHubMyRow[]; shops: CreatorHubShop[]; showShop: boolean; marks?: Record<string, OutreachMark>; loading?: boolean }>()
 const emit = defineEmits<{
@@ -71,6 +73,19 @@ function outreach(kind: 'invite' | 'message', list = selectedRows.value) {
   else emit('message', rows)
 }
 const money = (row: CreatorHubMyRow, value: number) => formatMoney(value, shopMoney(props.shops, row.shopId))
+const moneyShort = (row: CreatorHubMyRow, value: number) => formatMoneyShort(value, shopMoney(props.shops, row.shopId))
+// 成交和净赚用达人库、总览同一份账（同一个天数）
+const days = useMoneyDays()
+const book = ref<CreatorMoneyMap | null>(null)
+let bookSeq = 0
+watch([() => props.rows, days], async () => {
+  const mine = ++bookSeq
+  try {
+    const value = await window.api.tiktokCreatorHub.creatorMoneyMap({ days: days.value })
+    if (mine === bookSeq) book.value = value
+  } catch { /* 账算不出来时这两列留空，名单照样能用 */ }
+}, { immediate: true })
+const moneyOf = (row: CreatorHubMyRow) => book.value?.rows[`${row.shopId}:${row.creatorId}`]
 const STEPS = [
   { key: 'invited', icon: Send },
   { key: 'sample', icon: Package },
@@ -116,8 +131,8 @@ const exportName = computed(() => `${t('creatorHub.find.src.my')}_${new Date().t
                 <th>{{ t('creatorHub.find.my.journey') }}</th>
                 <th class="num">{{ t('creatorHub.find.my.samples') }}</th>
                 <th class="num">{{ t('creatorHub.find.my.videos') }}</th>
-                <th class="num">{{ t('creatorHub.find.my.gmv') }}</th>
-                <th class="num">{{ t('creatorHub.find.my.roi') }}</th>
+                <th class="num">{{ t('creatorHub.money.gmvDays', { n: book?.days || days }) }}</th>
+                <th class="num">{{ t('creatorHub.money.netDays', { n: book?.days || days }) }}</th>
                 <th>{{ t('creatorHub.find.my.lastAt') }}</th>
                 <th>{{ t('creatorHub.find.my.tags') }}</th>
                 <th />
@@ -129,7 +144,7 @@ const exportName = computed(() => `${t('creatorHub.find.src.my')}_${new Date().t
                 <td>
                   <button class="ch-person ch-person-btn" type="button" @click="emit('detail', row)">
                     <img v-if="row.creatorAvatar && !brokenAvatars.has(row.creatorAvatar)" class="vg-avatar" :src="row.creatorAvatar" alt="" referrerpolicy="no-referrer" @error="brokenAvatars.add(row.creatorAvatar)" />
-                    <span v-else class="vg-avatar">{{ (row.creatorNickname || row.creatorHandle || '?').slice(0, 1) }}</span>
+                    <span v-else class="vg-avatar">{{ initialOf(row.creatorNickname || row.creatorHandle) }}</span>
                     <span class="vg-list__main">
                       <span class="vg-list__title">{{ row.creatorNickname || row.creatorHandle || row.creatorId }}</span>
                       <span class="vg-list__sub"><template v-if="row.creatorHandle">@{{ row.creatorHandle }}</template><template v-if="row.followers"> · {{ t('creatorHub.find.my.fans', { count: formatCount(row.followers) }) }}</template></span>
@@ -147,8 +162,8 @@ const exportName = computed(() => `${t('creatorHub.find.src.my')}_${new Date().t
                 </td>
                 <td class="num">{{ row.samplesShipped }}</td>
                 <td class="num">{{ row.videos + row.lives }}</td>
-                <td class="num" :class="{ 'cf-good': row.gmv > 0 }">{{ row.gmv > 0 ? money(row, row.gmv) : '—' }}</td>
-                <td class="num" :class="{ 'cf-good': (row.sampleRoi || 0) >= 1 }" :style="row.sampleRoi === 0 ? { color: 'var(--vg-red)' } : {}">{{ row.sampleRoi != null ? `${row.sampleRoi.toFixed(1)}×` : '—' }}</td>
+                <td class="num">{{ moneyOf(row)?.gmv ? money(row, moneyOf(row)!.gmv) : '—' }}</td>
+                <td class="num" :class="{ 'cm-loss': (moneyOf(row)?.net || 0) < 0 }" :title="moneyOf(row) ? money(row, moneyOf(row)!.net) : ''">{{ !moneyOf(row)?.net ? '—' : moneyOf(row)!.complete || moneyOf(row)!.net < 0 ? moneyShort(row, moneyOf(row)!.net) : t('creatorHub.money.atMost', { money: moneyShort(row, moneyOf(row)!.net) }) }}</td>
                 <td class="ch-nowrap">
                   <span v-if="row.waitingVideo" class="vg-pill vg-pill--amber">{{ t('creatorHub.find.my.waitingVideo') }}</span>
                   <span v-else class="vg-muted">{{ lastText(row) }}</span>

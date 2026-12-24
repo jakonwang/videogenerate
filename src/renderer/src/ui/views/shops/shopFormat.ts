@@ -24,7 +24,7 @@ export function fmtMoney(value: number | undefined, locale: string, region?: str
   if (value === undefined || !Number.isFinite(value)) return '—'
   const text = compact && Math.abs(value) >= 10_000
     ? new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }).format(value)
-    : new Intl.NumberFormat(locale, { maximumFractionDigits: value >= 1000 ? 0 : 2 }).format(value)
+    : new Intl.NumberFormat(locale, { maximumFractionDigits: Math.abs(value) >= 1000 ? 0 : 2 }).format(value)
   return `${text}${currencyOf(region)}`
 }
 
@@ -33,8 +33,14 @@ export function fmtMoneyIn(value: number | undefined, locale: string, currency?:
   if (value === undefined || !Number.isFinite(value)) return '—'
   const text = compact && Math.abs(value) >= 10_000
     ? new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }).format(value)
-    : new Intl.NumberFormat(locale, { maximumFractionDigits: value >= 1000 ? 0 : 2 }).format(value)
+    : new Intl.NumberFormat(locale, { maximumFractionDigits: Math.abs(value) >= 1000 ? 0 : 2 }).format(value)
   return `${text}${symbolOfCurrency(currency)}`
+}
+
+/** 算账用的缩写：留 4 位有效数字，1.9亿 这种差几千万看不出来 */
+export function fmtMoneyShort(value: number | undefined, locale: string, currency?: string) {
+  if (value === undefined || !Number.isFinite(value) || Math.abs(value) < 10_000) return fmtMoneyIn(value, locale, currency)
+  return `${new Intl.NumberFormat(locale, { notation: 'compact', maximumSignificantDigits: 4 }).format(value)}${symbolOfCurrency(currency)}`
 }
 
 export function fmtPercent(value: number | undefined, locale: string, digits = 1) {

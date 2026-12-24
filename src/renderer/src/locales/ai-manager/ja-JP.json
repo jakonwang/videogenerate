@@ -701,6 +701,8 @@
     "products": "紹介する商品",
     "topProducts": "売れ筋上位 {n} 点",
     "commission": "コミッション",
+    "adsCommission": "広告コミッション",
+    "adsCommissionHint": "広告コミッション：クリエイターの動画を使った広告経由の注文に対して、この率でクリエイターに支払います。自動招待ではこの率を使い、手動招待でも最初からこの率が入ります。送信前に変更できます。",
     "freeSample": "無料サンプル",
     "message": "招待メッセージ",
     "messagePlaceholder": "空欄なら内蔵の招待文を使います",

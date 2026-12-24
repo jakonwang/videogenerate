@@ -127,6 +127,8 @@ export type BusinessShops = {
     gmvChange7?: number
     profit7?: number
     margin7?: number
+    /** 有没填的进价：盈利不是全的 */
+    profitPartial?: boolean
     healthFailing: number
     urgentShip: number
     findings: Array<{ level: 'error' | 'warning' | 'growth' | 'ok'; text: string; action?: string }>

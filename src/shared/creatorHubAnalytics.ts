@@ -13,6 +13,7 @@ import type {
   CreatorHubVideo,
 } from './creatorHub'
 import { creatorStats, isShipped, classifySample } from './creatorHubFulfillment'
+import { isDeadOrder } from './creatorMoney'
 
 function creatorKey(shopId: string, creatorId: string, handle?: string) {
   return `${shopId}:${creatorId || handle || ''}`
@@ -110,6 +111,7 @@ export function buildCrm(input: {
     row.overdue = stat.overdue
     row.fulfillmentRate = stat.fulfillmentRate
     row.sampleCost = stat.sampleCost
+    row.sampleCostMissing = stat.missingCost
     row.lastAppliedAt = stat.lastAppliedAt
   }
   for (const profile of input.profiles) {
@@ -133,7 +135,8 @@ export function buildCrm(input: {
     sellers.forEach((row, index) => ranks.set(row.key, sellers.length === 1 ? 1 : (index + 1) / sellers.length))
   }
   for (const row of rows.values()) {
-    row.sampleRoi = row.sampleCost > 0 ? row.gmv / row.sampleCost : undefined
+    // 有样品没填成本就不算倍数：少算了成本，倍数会虚高
+    row.sampleRoi = row.sampleCost > 0 && !row.sampleCostMissing ? row.gmv / row.sampleCost : undefined
     row.score = creatorScore({ fulfillmentRate: row.fulfillmentRate, gmvRank: ranks.get(row.key), posts: row.videos + row.lives, refundRate: row.refundRate })
     row.tier = tierOf(row.score)
   }
@@ -152,7 +155,7 @@ export function buildOverview(input: {
   perf: CreatorHubCreatorPerf[]
   samples: CreatorHubSample[]
   costs: CreatorHubProductCost[]
-  orders: CreatorHubOrder[]
+  orders: Array<Pick<CreatorHubOrder, 'shopId' | 'creatorId' | 'productId'> & Partial<Pick<CreatorHubOrder, 'settlementStatus' | 'actualCommissionBase'>>>
   settings: CreatorHubSettings
   now?: number
   /** 多个店铺加总时金额的换算（店铺币种不一样就换成人民币）；不给就原样相加 */
@@ -189,7 +192,7 @@ export function buildOverview(input: {
   }
 
   // Creator + product pairs that produced affiliate orders, to close the sample funnel.
-  const sold = new Set(input.orders.filter((order) => order.productId).map((order) => `${order.shopId}:${order.creatorId}:${order.productId}`))
+  const sold = new Set(input.orders.filter((order) => order.productId && !isDeadOrder({ settlementStatus: order.settlementStatus ?? 0, actualCommissionBase: order.actualCommissionBase })).map((order) => `${order.shopId}:${order.creatorId}:${order.productId}`))
   const costKeys = new Set(input.costs.map((cost) => `${cost.shopId}:${cost.productId}`))
   const missingCost = new Map<string, Set<string>>()
   for (const sample of input.samples) {

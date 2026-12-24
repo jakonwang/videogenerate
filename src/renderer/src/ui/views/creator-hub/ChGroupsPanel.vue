@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { askConfirm } from '@/lib/askUser'
 // 「邀约与消息」→ 邀约组：平台上这个店的定向邀约组（软件建的 + 后台手动建的），看接受情况，批量清理 / 补满 / 改商品 / 续期 / 结束。
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { AlertTriangle, CalendarClock, ChevronLeft, ChevronRight, CircleX, Eraser, Gauge, Layers, ListPlus, MessageSquare, Package, RefreshCw, Repeat, Search } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import type { CreatorHubShop } from '../../../../../shared/creatorHub'
 import { GROUP_ENDING_DAYS, INVITE_GROUP_MAX, type OutreachGroupPage, type OutreachGroupScope, type OutreachGroupSummary, type OutreachGroupTab, type OutreachPlatformGroup, type OutreachTaskRow } from '../../../../../shared/creatorOutreach'
 import { creatorHubError, formatCount, formatDate, formatDateTime, formatPercent } from './creatorHubFormat'
+import { brokenAvatars } from './brokenAvatars'
 import ChGroupCleanDialog from './ChGroupCleanDialog.vue'
 import ChGroupFillDialog from './ChGroupFillDialog.vue'
 import ChGroupProductsDialog from './ChGroupProductsDialog.vue'
@@ -20,6 +21,9 @@ const DAY = 86_400_000
 /** 邀约组是按店的：顶部选了「全部店铺」时在这里再选一个 */
 const pickedShop = ref('')
 const shop = computed(() => props.shops.find((item) => item.id === (props.shopId || pickedShop.value)) || props.shops[0] || null)
+
+// 下拉框要写着现在看的是哪个店，不能空着
+watch(() => props.shops, (list) => { if (!list.some((item) => item.id === pickedShop.value)) pickedShop.value = list[0]?.id || '' }, { immediate: true })
 
 const summary = ref<OutreachGroupSummary | null>(null)
 const page = ref<OutreachGroupPage | null>(null)
@@ -51,27 +55,47 @@ const ongoingCount = computed(() => (summary.value ? summary.value.counts.ongoin
 const ongoingTight = computed(() => ongoingCount.value >= (summary.value?.ongoingLimit || 1000) * 0.4)
 const neverSynced = computed(() => summary.value && !summary.value.syncedAt && !summary.value.syncing)
 
+/** 换了店、换了筛选、翻了页：先发后回的旧结果不能盖住现在这页 */
+let pageSeq = 0
 async function loadSummary() {
-  if (!shop.value) return
-  summary.value = await api.groupsSummary(shop.value.id)
+  const id = shop.value?.id
+  if (!id) return
+  const value = await api.groupsSummary(id)
+  if (shop.value?.id === id) summary.value = value
 }
 async function loadPage() {
   if (!shop.value) return
-  page.value = await api.groupsList({ shopId: shop.value.id, tab: tab.value, source: source.value, acceptedOnly: acceptedOnly.value, notFull: notFull.value, q: query.value.trim() || undefined, page: pageNo.value, pageSize: 50 })
-  pageNo.value = page.value.page
+  const mine = ++pageSeq
+  const value = await api.groupsList({ shopId: shop.value.id, tab: tab.value, source: source.value, acceptedOnly: acceptedOnly.value, notFull: notFull.value, q: query.value.trim() || undefined, page: pageNo.value, pageSize: 50 })
+  if (mine !== pageSeq) return
+  page.value = value
+  pageNo.value = value.page
+  // 选中的组换成最新的（人数、商品可能刚变）
+  if (selected.value.size) {
+    const next = new Map(selected.value)
+    for (const row of value.rows) if (next.has(row.id)) next.set(row.id, row)
+    selected.value = next
+  }
 }
+const showPage = () => loadPage().catch((error) => emit('notify', creatorHubError(error, t), 'error'))
 async function load() {
   try { await Promise.all([loadSummary(), loadPage()]) } catch (error) { emit('notify', creatorHubError(error, t), 'error') }
 }
 async function sync() {
-  if (!shop.value || summary.value?.syncing) return
-  try { summary.value = await api.groupsSync(shop.value.id) } catch (error) { emit('notify', creatorHubError(error, t), 'error') }
+  const id = shop.value?.id
+  if (!id || summary.value?.syncing) return
+  try {
+    const value = await api.groupsSync(id)
+    if (shop.value?.id === id) summary.value = value
+  } catch (error) { emit('notify', creatorHubError(error, t), 'error') }
 }
 /** 商品小图：用店里在卖的商品（选邀约商品那份） */
 async function loadThumbs() {
-  if (!shop.value) return
+  const id = shop.value?.id
+  if (!id) return
   try {
-    const result = await api.outreachProducts({ shopId: shop.value.id })
+    const result = await api.outreachProducts({ shopId: id })
+    if (shop.value?.id !== id) return
     const map: Record<string, string> = {}
     for (const item of [...result.rows, ...result.last]) if (item.thumb) map[item.productId] = item.thumb
     thumbs.value = map
@@ -81,25 +105,30 @@ async function loadThumbs() {
 watch(() => shop.value?.id, async (id) => {
   selected.value = new Map()
   pageNo.value = 1
+  summary.value = null
+  page.value = null
+  thumbs.value = {}
+  dialog.value = null
   if (!id) return
   await load()
+  if (shop.value?.id !== id) return
   void loadThumbs()
   // 第一次打开这个店：自动同步一次
-  if (summary.value && !summary.value.syncedAt && !summary.value.syncing) void sync()
+  if (neverSynced.value) void sync()
 }, { immediate: true })
-watch([tab, source, acceptedOnly, notFull], () => { pageNo.value = 1; selected.value = new Map(); void loadPage() })
+watch([tab, source, acceptedOnly, notFull], () => { pageNo.value = 1; selected.value = new Map(); void showPage() })
 watch(query, () => {
   if (searchTimer) clearTimeout(searchTimer)
-  searchTimer = setTimeout(() => { pageNo.value = 1; void loadPage() }, 300)
+  searchTimer = setTimeout(() => { pageNo.value = 1; void showPage() }, 300)
 })
 // 后台推送（同步好了、任务改了组）
 watch(() => props.tick, () => { void load() })
-onMounted(() => undefined)
+onBeforeUnmount(() => { if (searchTimer) clearTimeout(searchTimer) })
 
 function go(target: number) {
   if (target < 1 || target > pages.value) return
   pageNo.value = target
-  void loadPage()
+  void showPage()
 }
 function toggle(row: OutreachPlatformGroup) {
   const next = new Map(selected.value)
@@ -235,6 +264,7 @@ async function openVerify() {
           <h3>{{ summary?.syncing ? t('creatorHub.outreach.groups.syncing') : t('creatorHub.outreach.groups.neverSynced') }}</h3>
           <p>{{ t('creatorHub.outreach.groups.syncHint') }}</p>
         </div>
+        <div v-else-if="!page" class="vg-empty"><RefreshCw :size="20" class="vg-spin" /></div>
         <div v-else-if="!rows.length" class="vg-empty"><span class="vg-empty__icon"><Layers :size="24" /></span><h3>{{ t('creatorHub.outreach.groups.empty') }}</h3></div>
         <div v-else class="ch-table-scroll">
           <table class="vg-table vg-table--compact cg-table">
@@ -262,7 +292,7 @@ async function openVerify() {
                 <td>
                   <div class="cg-thumbs">
                     <template v-for="product in row.products.slice(0, 3)" :key="product.productId">
-                      <img v-if="thumbs[product.productId]" :src="thumbs[product.productId]" alt="" referrerpolicy="no-referrer" />
+                      <img v-if="thumbs[product.productId] && !brokenAvatars.has(thumbs[product.productId])" :src="thumbs[product.productId]" alt="" referrerpolicy="no-referrer" @error="brokenAvatars.add(thumbs[product.productId])" />
                       <span v-else class="cg-thumb"><Package :size="13" /></span>
                     </template>
                     <em v-if="row.products.length > 3">+{{ row.products.length - 3 }}</em>

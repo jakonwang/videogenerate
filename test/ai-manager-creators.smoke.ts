@@ -28,6 +28,9 @@ async function main() {
   const odd = shared.normalizeAiManagerSettings({ creators: { syncHour: 30, commission: 500, productCount: 0, offShops: ['a', 'a', 2], template: { name: 'x' } } })
   assert.equal(odd.creators.syncHour, 23)
   assert.equal(odd.creators.commission, 80)
+  // 广告佣金：老设置里没有就是 3，普通佣金不变
+  const adsOf = (input: object) => { const { commission, adsCommission } = shared.normalizeAiManagerSettings({ creators: { commission: 12, ...input } }).creators; return [commission, adsCommission] }
+  assert.deepEqual([{}, { adsCommission: 5 }, { adsCommission: 500 }, { adsCommission: -4 }].map(adsOf), [[12, 3], [12, 5], [12, 80], [12, 1]])
   assert.equal(odd.creators.productCount, 1)
   assert.deepEqual(odd.creators.offShops, ['a', '2'])
   assert.equal(odd.creators.template, undefined, '模板没有筛选条件就不要')
@@ -110,11 +113,13 @@ async function main() {
   hub.marketPickResult = () => [{ creatorId: '9', handle: 'h9', nickname: 'N9' }]
   outreach.products = async () => ({ rows: [{ productId: 'p1', title: 'P', sold: 1 }], last: [] })
   outreach.create = (input: any) => { created.push(input); return { counts: { queued: input.creators.length } } }
-  const withTemplate = { ...defaults.creators, template: { name: 'mine', query: { followersMin: 1 } } }
+  const withTemplate = { ...defaults.creators, adsCommission: 5, template: { name: 'mine', query: { followersMin: 1 } } }
   const invite = await creators.executeCreator({ type: 'creator', op: 'invite', shopId: 's1', count: 3, query: like.query }, {}, withTemplate)
   await invite.background!()
   assert.deepEqual(asked[0]!.query, { ...like.query, shopId: 's1' })
   assert.equal(created[0].kind, 'invite')
+  const rates = () => created.at(-1).products.map((item: any) => [item.productId, item.commission, item.adsCommission])
+  assert.deepEqual(rates(), [['p1', 15, 5]], '商品带设置里的佣金和广告佣金')
   asked.length = 0
   await (await creators.executeCreator({ type: 'creator', op: 'invite', shopId: 's1', count: 3 }, {}, withTemplate)).background!()
   assert.deepEqual(asked[0]!.query, { followersMin: 1, shopId: 's1' }, '有模板的照旧')
@@ -128,6 +133,16 @@ async function main() {
   assert.deepEqual(created.at(-1).products.map((item: any) => item.productId), ['p2'])
   assert.equal(creators.goodsQuery('bracelet', 'VN').keyword, 'vòng tay')
   assert.deepEqual([shared.normalizeAiManagerSettings({ creators: { inviteGoods: 'necklace' } }).creators.inviteGoods, shared.normalizeAiManagerSettings({ creators: { inviteGoods: 'x' } }).creators.inviteGoods], ['necklace', undefined])
+  // 没有在售商品、用上次的：也换成设置里的
+  outreach.products = async () => ({ rows: [], last: [{ productId: 'p3', title: 'P', commission: 8 }] })
+  await (await creators.executeCreator({ type: 'creator', op: 'invite', shopId: 's1', count: 3 }, {}, withTemplate)).background!()
+  assert.deepEqual(rates(), [['p3', 15, 5]])
+  // 指定了人和商品的：提案里有广告佣金照提案，以前存着没批的旧提案批准时补上
+  const make = outreach.create
+  outreach.create = (input: any) => ({ id: 't', ...make(input), counts: { queued: input.creators.length, running: 0, done: 0 } })
+  await creators.executeCreator({ type: 'creator', op: 'invite', shopId: 's1', count: 1, creators: [{ creatorId: '1', handle: 'a', nickname: 'A' }], products: [{ productId: 'p1', title: 'P', commission: 10 }, { productId: 'p2', title: 'P', commission: 10, adsCommission: 2 }] }, {}, withTemplate)
+  outreach.create = make
+  assert.deepEqual(rates(), [['p1', 10, 5], ['p2', 10, 2]])
   // 新款私信走同一条路，只是任务名不同
   const people = [{ creatorId: '1', handle: 'a', nickname: 'A', text: 'x1' }, { creatorId: '2', handle: 'b', nickname: 'B', text: 'x2' }]
   await creators.executeCreator({ type: 'creator', op: 'comeback', shopId: 's1', creators: people, task: '请达人拍新款' }, { exclude: ['1'], texts: { '2': 'sửa' } })

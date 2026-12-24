@@ -3,6 +3,7 @@
 import PageQueue from '../../components/PageQueue.vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { AlertTriangle, Ban, Clock, Filter, Globe, History, ShieldAlert, X, Zap } from 'lucide-vue-next'
+import { useChDialog } from './useChDialog'
 import { useI18n } from 'vue-i18n'
 import type { CreatorHubPoolRow, CreatorHubShop } from '../../../../../shared/creatorHub'
 import { MARKET_PICK_MAX, type CreatorHubExclusions, type CreatorHubMarketQuery, type CreatorHubMarketSort, type CreatorHubPickProgress } from '../../../../../shared/creatorHubFind'
@@ -62,6 +63,8 @@ async function poll() {
   if (!shop) return
   try {
     const value = await api.marketPickProgress(shop.id)
+    // 等的时候换了店：这个店的人不能进到另一个店的选中里
+    if (props.shop?.id !== shop.id) return
     progress.value = value
     if (value && value.status !== 'running') {
       stopPolling()
@@ -70,7 +73,7 @@ async function poll() {
         needsVerify.value = value.error.includes('MARKET_VERIFY')
       }
       const rows = await api.marketPickResult(shop.id)
-      if (rows.length) emit('picked', rows)
+      if (rows.length && props.shop?.id === shop.id) emit('picked', rows)
     }
   } catch (err) { error.value = creatorHubError(err, t); stopPolling() }
 }
@@ -89,7 +92,7 @@ async function start() {
   error.value = ''
   needsVerify.value = false
   try {
-    progress.value = await api.marketPickStart({ query: { ...props.query, sort: sort.value }, rules: { ...props.rules }, count: Math.max(1, Math.min(MARKET_PICK_MAX, Math.round(count.value || 0))) })
+    progress.value = await api.marketPickStart({ query: { ...JSON.parse(JSON.stringify(props.query)), sort: sort.value }, rules: { ...props.rules }, count: Math.max(1, Math.min(MARKET_PICK_MAX, Math.round(count.value || 0))) })
     startPolling()
   } catch (err) { error.value = creatorHubError(err, t) }
 }
@@ -109,12 +112,14 @@ watch(() => props.open, async (open) => {
 })
 // 关掉弹窗也继续问进度（读完要自动选中）
 onBeforeUnmount(stopPolling)
+
+const { dialogEl, requestClose } = useChDialog({ close: () => emit('close') })
 </script>
 
 <template>
   <Teleport to="body">
-    <div v-if="open && shop" class="vg-scope vg-backdrop" @click.self="emit('close')">
-      <div class="vg-dialog cf-dlg ch-page" role="dialog" aria-modal="true" data-testid="creator-hub-quick-pick-dialog">
+    <div v-if="open && shop" class="vg-scope vg-backdrop" @click.self="requestClose">
+      <div ref="dialogEl" tabindex="-1" class="vg-dialog cf-dlg ch-page" role="dialog" aria-modal="true" data-testid="creator-hub-quick-pick-dialog">
         <div class="vg-dialog__head">
           <div class="vg-dialog__title">
             <span class="vg-dialog__title-icon"><Zap :size="19" /></span>
@@ -123,7 +128,7 @@ onBeforeUnmount(stopPolling)
               <span class="co-who"><Globe :size="13" />{{ t('creatorHub.find.src.market') }}<template v-if="template"> · {{ t('creatorHub.find.tpl') }}「{{ template }}」</template></span>
             </div>
           </div>
-          <button class="vg-icon-btn" :aria-label="t('creatorHub.actions.close')" @click="emit('close')"><X :size="16" /></button>
+          <button class="vg-icon-btn" :aria-label="t('creatorHub.actions.close')" @click="requestClose"><X :size="16" /></button>
         </div>
         <div class="vg-dialog__body">
           <div class="co-label"><b>{{ t('creatorHub.find.pick.howMany') }}</b></div>
@@ -159,7 +164,7 @@ onBeforeUnmount(stopPolling)
           <span class="co-tip"><Clock :size="13" />{{ t('creatorHub.find.pick.closeNote') }}</span>
           <div class="vg-dialog__foot-actions">
             <button v-if="running" class="vg-btn" @click="stop">{{ t('creatorHub.find.pick.stop') }}</button>
-            <button v-else-if="finished" class="vg-btn" @click="emit('close')">{{ t('creatorHub.actions.close') }}</button>
+            <button v-else-if="finished" class="vg-btn" @click="requestClose">{{ t('creatorHub.actions.close') }}</button>
             <button class="vg-btn vg-btn--primary" :disabled="running || !count" data-testid="creator-hub-quick-pick-start" @click="start"><Zap :size="14" />{{ running ? t('creatorHub.find.pick.running') : t('creatorHub.find.pick.start', { count: formatCount(Math.min(MARKET_PICK_MAX, count || 0)) }) }}</button>
           </div>
         </div>

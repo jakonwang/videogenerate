@@ -2,6 +2,7 @@
 // 补满：往没满 50 人的组里加人（只往已有组里加，不建新组）。人从达人广场模板快速挑、达人库名单或我的达人里来。
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { AlertTriangle, BookmarkCheck, Globe, Info, ListPlus, RefreshCw, Store, UserMinus, Users, X } from 'lucide-vue-next'
+import { useChDialog } from './useChDialog'
 import { useI18n } from 'vue-i18n'
 import type { CreatorHubShop } from '../../../../../shared/creatorHub'
 import { CREATOR_HUB_DEFAULT_EXCLUSIONS, type CreatorHubExclusions, type CreatorHubListSummary, type CreatorHubMarketQuery, type CreatorHubPickProgress } from '../../../../../shared/creatorHubFind'
@@ -29,6 +30,7 @@ const error = ref('')
 const needsVerify = ref(false)
 let timer: ReturnType<typeof setInterval> | null = null
 let seq = 0
+let loadSeq = 0
 
 function readJson<T>(key: string, fallback: T): T {
   try { const value = JSON.parse(localStorage.getItem(key) || 'null'); return value && typeof value === 'object' ? value as T : fallback } catch { return fallback }
@@ -48,7 +50,8 @@ function toQuery(form: Record<string, unknown>, shopId: string): CreatorHubMarke
     if (typeof value === 'number' && !(value > 0)) continue
     query[key] = typeof value === 'string' ? value.trim() : value
   }
-  return query as CreatorHubMarketQuery
+  // 模板里的数组是响应式的，先转成普通数据才能传给主进程
+  return JSON.parse(JSON.stringify(query)) as CreatorHubMarketQuery
 }
 
 /** 发给主进程前去掉响应式代理（不然 IPC 报 could not be cloned） */
@@ -65,23 +68,28 @@ async function refreshPlan() {
 async function loadSource() {
   const shop = props.shop
   if (!shop) return
+  // 来回切来源时，先点的那次后回来，不能盖住现在选的人
+  const mine = ++loadSeq
   error.value = ''
   loading.value = true
   try {
     if (source.value === 'list') {
       if (!lists.value.length) lists.value = (await api.listLists(shop.id)).filter((item) => item.count > 0)
       if (!listId.value && lists.value[0]) listId.value = lists.value[0].id
-      const pool = listId.value ? await api.listPool(shop.id) : []
+      const wanted = listId.value
+      const pool = wanted ? await api.poolRows(shop.id) : []
+      if (mine !== loadSeq) return
       creators.value = pool.filter((row) => row.lists?.includes(listId.value)).map((row) => ({ creatorId: row.creatorId, handle: row.handle, nickname: row.nickname, avatar: row.avatar, invitedIn90d: row.invitedIn90d, collaborated: row.collaborated, blocked: row.blocked || row.blockedByShop }))
     } else if (source.value === 'mine') {
       // 我的达人本来就合作过：是有意再邀，不按「合作过」跳过
-      const mine = await api.listMyCreators(shop.id)
-      creators.value = mine.filter((row) => row.shopId === shop.id).map((row) => ({ creatorId: row.creatorId, handle: row.creatorHandle, nickname: row.creatorNickname, avatar: row.creatorAvatar }))
+      const people = await api.listMyCreators(shop.id)
+      if (mine !== loadSeq) return
+      creators.value = people.filter((row) => row.shopId === shop.id).map((row) => ({ creatorId: row.creatorId, handle: row.creatorHandle, nickname: row.creatorNickname, avatar: row.creatorAvatar }))
     } else {
       creators.value = []
     }
     await refreshPlan()
-  } catch (err) { error.value = creatorHubError(err, t) } finally { loading.value = false }
+  } catch (err) { if (mine === loadSeq) error.value = creatorHubError(err, t) } finally { if (mine === loadSeq) loading.value = false }
 }
 
 watch(() => props.open, async (open) => {
@@ -159,18 +167,20 @@ async function start() {
     emit('started', task)
   } catch (err) { error.value = creatorHubError(err, t) } finally { busy.value = false }
 }
+
+const { dialogEl, requestClose } = useChDialog({ close: () => emit('close'), busy: () => busy.value, content: () => (source.value === 'market' ? creators.value.map((item) => item.creatorId) : []) })
 </script>
 
 <template>
   <Teleport to="body">
-    <div v-if="open && shop" class="vg-scope vg-backdrop" @click.self="!busy && emit('close')">
-      <div class="vg-dialog co-dlg co-dlg--narrow cg-dlg" role="dialog" aria-modal="true" data-testid="creator-outreach-fill-dialog">
+    <div v-if="open && shop" class="vg-scope vg-backdrop" @click.self="requestClose">
+      <div ref="dialogEl" tabindex="-1" class="vg-dialog co-dlg co-dlg--narrow cg-dlg" role="dialog" aria-modal="true" data-testid="creator-outreach-fill-dialog">
         <div class="vg-dialog__head">
           <div class="vg-dialog__title">
             <span class="vg-dialog__title-icon"><ListPlus :size="19" /></span>
             <div><h2>{{ t('creatorHub.outreach.groups.fillTitle') }}</h2><span class="co-who"><Store :size="13" />{{ shop.name }} · {{ t('creatorHub.outreach.groups.fillWho', { groups: formatCount(fill?.groups.length ?? picked.length), room: formatCount(room) }) }}</span></div>
           </div>
-          <button class="vg-icon-btn" :disabled="busy" :aria-label="t('creatorHub.actions.close')" @click="emit('close')"><X :size="16" /></button>
+          <button class="vg-icon-btn" :disabled="busy" :aria-label="t('creatorHub.actions.close')" @click="requestClose"><X :size="16" /></button>
         </div>
         <div class="vg-dialog__body">
           <div class="co-label"><b>{{ t('creatorHub.outreach.groups.fillFrom') }}</b></div>
@@ -219,7 +229,7 @@ async function start() {
         <div class="vg-dialog__foot">
           <span class="co-tip"><Info :size="13" />{{ t('creatorHub.outreach.invite.background') }}</span>
           <div class="vg-dialog__foot-actions">
-            <button class="vg-btn vg-btn--outline" :disabled="busy" @click="emit('close')">{{ t('creatorHub.actions.cancel') }}</button>
+            <button class="vg-btn vg-btn--outline" :disabled="busy" @click="requestClose">{{ t('creatorHub.actions.cancel') }}</button>
             <button class="vg-btn vg-btn--primary" :disabled="busy || picking || !fill?.ready" data-testid="creator-outreach-fill-start" @click="start"><RefreshCw v-if="busy" :size="14" class="vg-spin" /><ListPlus v-else :size="14" />{{ t('creatorHub.outreach.groups.fillStart', { n: formatCount(fill?.ready || 0) }) }}</button>
           </div>
         </div>

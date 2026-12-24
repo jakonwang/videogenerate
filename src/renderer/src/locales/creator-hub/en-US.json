@@ -21,7 +21,8 @@
     "close": "Close",
     "more": "More",
     "refresh": "Refresh",
-    "save": "Save"
+    "save": "Save",
+    "retry": "Retry"
   },
   "login": {
     "none": "Not verified",
@@ -67,7 +68,7 @@
     "rename": "Rename",
     "remove": "Delete shop",
     "removeTitle": "Delete shop",
-    "removeConfirm": "Deleting \"{name}\" also deletes its login cookies, synced samples and entered costs. This cannot be undone.",
+    "removeConfirm": "Deleting \"{name}\" removes its login, samples, creator library, tags and notes, contacts, videos, orders and results from this app. This cannot be undone. Sales & Inventory shares the same login and will need it again. Nothing changes on TikTok.",
     "backend": {
       "affiliate": "Via Affiliate Center",
       "seller": "Via Seller Center"
@@ -100,7 +101,7 @@
     "readonlyHint": "Read-only. Approve and ship samples in the backend.",
     "emptyTitle": "No sample data yet",
     "emptyDesc": "Add a shop under Shops and click Sync data.",
-    "noMatch": "No matching records",
+    "noMatch": "Nothing matches",
     "colCreator": "Creator",
     "colProduct": "Product",
     "colShop": "Shop",
@@ -116,7 +117,7 @@
     "daysOver": "{days} days overdue",
     "editCost": "Edit this sample's cost (empty uses the product default)",
     "costPlaceholder": "Empty = default",
-    "noCost": "Not set",
+    "noCost": "No cost set",
     "override": "Custom",
     "sub": {
       "review": "Review",
@@ -288,7 +289,8 @@
       "footTip": "Runs every 30 minutes while the app is open. Turn off any time.",
       "turnOff": "Turn off",
       "save": "Save",
-      "saveOn": "Save and turn on"
+      "saveOn": "Save and turn on",
+      "needNumber": "Enter a number (0 or more) for every ticked rule, or untick it"
     },
     "ship": {
       "stage": {
@@ -319,7 +321,8 @@
       "dayN": "day {n}",
       "nudged": "{n}x, {date}",
       "nudgeOne": "Remind",
-      "nudgeN": "Message {n}"
+      "nudgeN": "Message {n}",
+      "deadlineOnArrival": "Starts on delivery"
     },
     "nudge": {
       "savedOn": "Auto reminders are on",
@@ -344,9 +347,9 @@
       "creators": "to {n} creators",
       "cost": "Sample cost {cost}",
       "fulfilled": "Posted a video",
-      "gmv": "GMV from samples",
+      "gmv": "Sales in 90 days",
       "roi": "Sample ROI {n}x",
-      "roiNone": "Add sample costs to see ROI",
+      "roiNone": "Fill in product costs to see profit",
       "wasted": "Wasted",
       "people": "creators",
       "wastedHint": "No video or no sales, cost {cost}",
@@ -361,7 +364,7 @@
       "empty": "No creators with samples yet",
       "colShipped": "Samples",
       "colVideos": "Videos",
-      "colGmv": "GMV",
+      "colGmv": "90-day sales",
       "colRoi": "Sample ROI",
       "colAdvice": "Advice",
       "times": "{n}x",
@@ -374,11 +377,22 @@
       "noteNoSale": "posted, no sales",
       "noteNoSaleYet": "posted, no sales yet",
       "toList": "Add to list",
-      "ruleNote": "Send again: posted, sold, and sample ROI at least 5x. Stop sending: 2 or more samples without a video, or 3 or more videos without a sale. Costs come from the Sample cost page.",
+      "ruleNote": "Send again: posted, sold, and made a profit (if costs are missing, sales of at least 5x the sample cost). Stop sending: 2 or more samples without a video, or 3 or more videos without a sale. Profit uses the same books as the Overview.",
       "noCostYet": "No sample costs yet",
       "videosN": " ({n})",
-      "wastedHintNoCost": "No video or no sales"
-    }
+      "wastedHintNoCost": "No video or no sales",
+      "colNet": "90-day profit",
+      "colNet90": "90-day profit",
+      "net": "Profit {n}",
+      "netUnsure": "{n} left out, costs missing",
+      "back": "{n}x return",
+      "backHint": "What each 1 spent on samples, shipping, commission and ads brought back",
+      "incomplete": "Costs missing"
+    },
+    "retry": "Retry",
+    "noShipping": "Shipping not set",
+    "costMissingN": "{n} without a cost",
+    "costMissingHint": "{n} have no cost and are not in the total above."
   },
   "fulfillment": {
     "overallRate": "Overall fulfillment",
@@ -388,7 +402,7 @@
     "overdue": "Overdue",
     "pending": "In window",
     "sampleCost": "Total sample cost",
-    "rule": "Rule: a shipped sample is fulfilled once the creator posts a related video or LIVE. Deadline = application date + {buffer} days shipping + {window} days to post. Rate = fulfilled / (fulfilled + overdue); samples still in the window are not counted.",
+    "rule": "How it works: a shipped sample is fulfilled once the creator posts a related video or LIVE. The deadline comes from the platform; if there is none, it is estimated as application date + {buffer} days shipping + {window} days to post. Rate = fulfilled / (fulfilled + overdue). Samples not yet due, in transit, or cancelled before delivery are not counted.",
     "windowDays": "Posting window (days)",
     "bufferDays": "Shipping buffer (days)",
     "search": "Search creators",
@@ -402,8 +416,8 @@
     "colCost": "Sample cost",
     "colLastApplied": "Last applied",
     "notDue": "Not due",
-    "missingCost": "{count} without cost",
-    "missingCostHint": "These samples' products have no cost yet and are left out of the total"
+    "missingCost": "{count} without a cost",
+    "missingCostHint": "These products have no cost yet and are not in the total"
   },
   "costs": {
     "search": "Search product name or ID",
@@ -419,7 +433,8 @@
     "unitPlaceholder": "e.g. 30000",
     "clear": "Clear cost",
     "pickShopTitle": "Choose a shop first",
-    "pickShopDesc": "Sample costs are entered per shop. Switch to a shop at the top right."
+    "pickShopDesc": "Sample costs are entered per shop. Switch to a shop at the top right.",
+    "knownElsewhere": "Using {cost} entered elsewhere"
   },
   "pager": {
     "total": "{count} records",
@@ -584,7 +599,7 @@
     "COOKIE_NO_SESSION": "The cookies contain no login. Make sure you were signed in to the Affiliate Center before exporting.",
     "COOKIE_SET_FAILED": "Could not apply the cookies. Export them again and retry.",
     "COOKIE_SHOP_MISMATCH": "These cookies belong to another shop ({detail}). Update that shop instead.",
-    "LOGIN_EXPIRED": "The login expired or the cookies are invalid. Sign in again in Chrome and export again. ({detail})",
+    "LOGIN_EXPIRED": "This shop's login has expired. Update its cookie under Shops and try again.",
     "SECURE_STORAGE_UNAVAILABLE": "System secure storage is unavailable, so cookies cannot be saved safely.",
     "SHOP_NOT_FOUND": "Shop not found. It may have been deleted.",
     "SYNC_RUNNING": "This shop is already syncing.",
@@ -607,7 +622,19 @@
     "LIBRARY_NOTHING": "The selection expired; search again before saving",
     "LIST_NAME_REQUIRED": "Enter a list name",
     "MARKET_BUSY": "The platform says too many requests; try again in a few minutes",
-    "MARKET_VERIFY": "TikTok wants a slider check: click Verify, finish it in the backend window, then Retry"
+    "MARKET_VERIFY": "TikTok wants a slider check: click Verify, finish it in the backend window, then Retry",
+    "SHOP_NAME_TAKEN": "Another shop already uses this name. Choose a different one.",
+    "IMPORT_FILE_ID_ROUNDED": "Excel turned the creator IDs into numbers and lost their last digits. Set that column to Text and enter them again, or use handles or profile links.",
+    "OFFLINE": "No connection. Check your network (or proxy) and try again.",
+    "TIMEOUT": "It took too long to respond. Please try again.",
+    "PLATFORM": "TikTok couldn't complete this. Try again in a few minutes (code {code}).",
+    "PLATFORM_PLAIN": "TikTok couldn't complete this. Try again in a few minutes.",
+    "UNKNOWN": "That didn't work. Try again; if it keeps failing, restart the app.",
+    "AI_NOT_READY": "AI isn't available yet. Sign in and try again, or check the AI setup in Settings.",
+    "AI_TIMEOUT": "The AI took too long to answer. Try again.",
+    "SAMPLE_NOT_FOUND": "This sample record wasn't found. Sync and check again.",
+    "SPARK_UNKNOWN": "This authorization code record is gone. Refresh and check again.",
+    "SYNC_TRUNCATED": "Too much data: only {detail} rows were read. Use a shorter date range and sync again"
   },
   "sync": {
     "stage": {
@@ -827,6 +854,7 @@
       "searchProduct": "Search product name or ID",
       "noProducts": "No live products recorded for this shop yet. Load the shop's products in Product Manager first.",
       "commission": "Commission",
+      "adsCommission": "Ads commission",
       "add": "Add",
       "added": "Added",
       "remove": "Remove",
@@ -960,7 +988,7 @@
       "empty": "No invitations yet",
       "hint": "Counts samples, videos and orders after the invitation (sync the shop first)",
       "cmpMessage": "Message test (sample request rate)",
-      "cmpCommission": "Commission test (payback per sample)",
+      "cmpCommission": "By commission (back per 1 spent)",
       "cmpProduct": "Products that sell best",
       "msgLabel": "Message {n}",
       "msgAdvice": "The best one does {times}x better than the next, use it from now on",
@@ -971,15 +999,17 @@
       "commissionNote": "Higher commission gets more requests, watch the net",
       "shipToSold": "sample -> sale {rate}",
       "productWorst": "{title}: {shipped} samples, {sold} sold",
-      "netHint": "Net uses these creators ledger in this shop (sales - product cost - samples - commission)",
+      "netHint": "From these creators' ledger in this shop. Total spent = samples + commission + ads; above 1 back per 1 spent is a profit",
       "colMessage": "Message / commission",
       "colFlow": "Sent -> sample -> video -> sale",
-      "colCost": "Samples + commission",
+      "colCost": "Total spent",
       "colNet": "Net",
-      "colRoi": "Payback",
+      "colRoi": "Back per 1 spent",
       "sent": "sent",
       "nProducts": "{n} products",
-      "nGroups": "{n} groups"
+      "nGroups": "{n} groups",
+      "incomplete": "Costs missing",
+      "incompleteHint": "Some products have no cost, so net profit is only an upper limit. Fill in the costs to get the return."
     },
     "errors": {
       "OUTREACH_TASK_NOT_FOUND": "Task not found; it may have been deleted.",
@@ -1014,7 +1044,10 @@
       "OUTREACH_PAGE_TIMEOUT": "The platform page did not open, so nothing was done. Try again later",
       "OUTREACH_PAGE_CLOSED": "The platform page did not open, so nothing was done. Try again later",
       "OUTREACH_BAD_JSON": "The platform page did not open, so nothing was done. Try again later",
-      "OUTREACH_SAMPLE_NOTHING": "The selected requests were already handled or are no longer pending"
+      "OUTREACH_SAMPLE_NOTHING": "The selected requests were already handled or are no longer pending",
+      "OUTREACH_PAGE_OFFLINE": "No connection, so TikTok didn't open. Try again once you're online.",
+      "API_QUOTA": "Today's invitation quota is used up. Continue tomorrow.",
+      "OUTREACH_RETRY_NONE": "These may already have been sent, so they won't be resent automatically. Check on TikTok first."
     },
     "created": "Started: {count} creators queued",
     "duration": {
@@ -1077,7 +1110,8 @@
       "weekdays": "Weekdays only",
       "start": "Schedule - {count} creators",
       "startsAt": "Starts {time}",
-      "scheduled": "Daily window"
+      "scheduled": "Daily window",
+      "startsAtLocal": "Starts {time} (shop time)"
     },
     "groups": {
       "noShop": "No shop yet. Log in under Shops first.",
@@ -1206,6 +1240,7 @@
       "fillNote": "Only adds to existing groups, never creates new ones. Fills one group before the next.",
       "fillStart": "Add {n} creators",
       "productsTitle": "Change group products",
+      "adsNote": "Ads {value}%",
       "pmode": {
         "add": "Add products",
         "remove": "Remove products",
@@ -1373,7 +1408,8 @@
         "relation": "History with shop",
         "sources": "Source",
         "tags": "Tags & notes",
-        "score": "Score"
+        "score": "Score",
+        "orders": "Orders"
       },
       "rel": {
         "samples": "{count} samples",
@@ -1423,7 +1459,7 @@
       "dropHint": "The handle / link / ID column is found automatically",
       "recognized": "{count} recognized, {dup} duplicates removed",
       "invalid": "{count} not recognized ({sample})",
-      "max300": "Up to 300 per check",
+      "max300": "Up to 300 per check; the rest stay in the box for the next round",
       "check": "Check {count} on the platform",
       "checking": "Checking {checked} / {total}",
       "sum": {
@@ -1448,7 +1484,8 @@
       "safe": "Importing only saves a list; nothing is sent",
       "again": "Paste again",
       "saveOnly": "Save to library",
-      "saveInvite": "Save and invite"
+      "saveInvite": "Save and invite",
+      "restLeft": "{n} not checked yet; they are still in the import box"
     },
     "my": {
       "search": "Search creators",
@@ -1465,8 +1502,6 @@
       "journey": "Journey",
       "samples": "Samples",
       "videos": "Videos",
-      "gmv": "GMV driven",
-      "roi": "Sample ROI",
       "lastAt": "Last contact",
       "tags": "Tags",
       "steps": {
@@ -1655,7 +1690,7 @@
     "smart": {
       "sold30": "Sold in last 30 days",
       "repeat": "Repeat list",
-      "roi3": "Samples paid back (3x+)",
+      "roi3": "Samples paid off (profit ≥ 3× samples)",
       "noVideo": "Sample, no video",
       "repliedNoDeal": "Replied, no deal",
       "bigNoSale": "Big but no sales"
@@ -1663,7 +1698,7 @@
     "smartRule": {
       "sold30": "Sales in last 30 days > 0",
       "repeat": "Reached A or added by you",
-      "roi3": "Net / sample cost >= 3",
+      "roi3": "90-day profit (before ad spend) ÷ sample cost ≥ 3",
       "noVideo": "Sample due, no video",
       "repliedNoDeal": "Replied to DMs, no sample",
       "bigNoSale": "10K+ followers, posted, no sales"
@@ -1673,10 +1708,8 @@
     "todayNew": "{n} new today",
     "stat": {
       "gmv": "Sales they brought",
-      "sampleCost": "Sample cost",
-      "commission": "Commission paid",
-      "net": "Net after costs, samples, commission",
-      "roi": "Average payback"
+      "cost": "Product cost and platform fees",
+      "invest": "Total spend (samples, commission, ads)"
     },
     "times": "{n}x",
     "pcs": "{n}",
@@ -1689,7 +1722,6 @@
       "commission": "Commission",
       "gmv": "Sales",
       "net": "Net",
-      "roi": "Payback",
       "level": "Level"
     },
     "stage": {
@@ -1705,9 +1737,9 @@
     "down": "Down",
     "levelManual": "Level set by you; rules will not change it",
     "blockHintTip": "Rule hint: took samples several times without videos, consider blocking (never automatic)",
-    "costMissing": "Some sold products have no cost, so net is too high",
-    "costMissingCount": "{n} creators have products without cost",
-    "netRule": "Net uses the costs on the Sample cost page; products without cost only subtract samples and commission",
+    "costMissing": "Some costs are missing, so real profit is lower",
+    "costMissingCount": "{n} creators have missing costs",
+    "netRule": "Net profit = sales − product cost − platform fees − samples − commission − ads, same figures as Overview",
     "emptyTitle": "Nobody in this list yet",
     "emptyDesc": "After syncing the shop, it is worked out from samples, videos and orders",
     "invite": "Invite",
@@ -1739,13 +1771,13 @@
       "namePh": "e.g. A-level earring creators",
       "any": "Any",
       "gmvMin": "Sales at least",
-      "roiMin": "Payback at least (x)",
+      "roiMin": "Back per 1 spent, at least",
       "followersMin": "Followers at least",
       "preview": "{n} creators match now",
       "needName": "Give the list a name first",
       "levelIs": "Level {level}",
       "gmvAtLeast": "Sales >= {value}",
-      "roiAtLeast": "Payback >= {value}x",
+      "roiAtLeast": "Back per 1 ≥ {value}",
       "followersAtLeast": "Followers >= {value}"
     },
     "board": {
@@ -1768,7 +1800,7 @@
       "lateVideo": "{n} samples due, no video",
       "videos": "{n} videos",
       "noOrder": "No sales yet",
-      "roi": "Payback {n}x",
+      "roi": "{n} back per 1",
       "level": "Level {level}",
       "stuck": {
         "staleInvite": "{n} invited 14+ days without accepting",
@@ -1803,21 +1835,17 @@
     "dialog": {
       "none": "No records for this creator",
       "gmv": "Sales",
-      "productCost": "Product cost",
       "sampleCost": "Sample cost",
       "commission": "Commission",
-      "net": "Net",
-      "roi": "Payback",
       "someMissing": "Some products have no cost",
       "avgRate": "avg {rate}",
-      "roiHint": "Each 1 spent on samples earned {n}",
       "product": "Product",
       "videos": "Videos",
       "orders": "Orders",
       "rate": "Commission {rate}",
       "noVideoYet": "sample, no video",
       "advice": "Advice",
-      "costNote": "Product cost uses the costs on the Sample cost page",
+      "costNote": "Same figures as Overview and the creator list; ads count only when matched to this creator’s videos",
       "profile": "Creator profile",
       "inviteNew": "Invite to new products",
       "inRepeat": "In repeat list",
@@ -1826,13 +1854,14 @@
       "levelFixed": "Set to {level}",
       "levelSet": "Set to level {level}; rules will not change it",
       "levelAuto": "Back to automatic level",
-      "moved": "Recently {from} to {to}"
+      "moved": "Recently {from} to {to}",
+      "range": "{start} to {end}"
     },
     "rules": {
       "allShops": "All shops (used by shops without their own rules)",
       "upA1": "Sales in 30 days >=",
-      "upA2": "or payback >=",
-      "upA3": "x ->",
+      "upA2": "or 90-day profit is at least",
+      "upA3": "× the sample cost →",
       "upA4": "level A, add to repeat list",
       "upAHint": "Sales in shop currency: {money} (must have sold)",
       "atLeastB1": "Posted a video and sold ->",
@@ -1845,8 +1874,8 @@
       "decay1": "Level A creators with",
       "decay2": "days without sales ->",
       "decay3": "level B",
-      "todayUp": "{n} go up today",
-      "todayDown": "{n} go down today",
+      "todayUp": "{n} people match",
+      "todayDown": "{n} people match",
       "todayBlock": "{n} waiting for you today",
       "pvUp": "Up to A today (repeat list)",
       "pvDown": "Down to C today",
@@ -1856,7 +1885,9 @@
       "note": "Applied with the latest data each time you open the library; levels you set yourself are kept",
       "save": "Save and turn on",
       "saved": "Level rules saved"
-    }
+    },
+    "samplesAll": "{n} samples sent in total",
+    "samplesIn": "incl. {n} samples"
   },
   "spark": {
     "col": "Spark code",
@@ -1881,5 +1912,120 @@
     "pickedVideos": "{n} videos selected",
     "requestPicked": "Ask {n} creators for codes",
     "howItWorks": "Opens a message with the text ready (Vietnamese for VN shops); when a creator replies with a code, the inbox picks it up"
+  },
+  "common": {
+    "loading": "Loading…",
+    "loadFailed": "Could not load",
+    "retry": "Retry"
+  },
+  "money": {
+    "title": "Creator spend and return",
+    "days": "{n} days",
+    "retry": "Retry",
+    "gmv": "Sales after refunds",
+    "invest": "Total spend",
+    "investTitle": "What you spent",
+    "investSub": "Samples + commission + ads",
+    "backTitle": "What came back",
+    "back": "Left after costs",
+    "net": "Net profit",
+    "netMost": "Net profit at most",
+    "netSub": "Left after costs − total spend",
+    "roi": "Back per 1 spent",
+    "roiSub": "Above 1 means profit",
+    "roiWait": "Fill in the missing costs first",
+    "roiNoInvest": "Nothing spent in this period",
+    "partial": "Incomplete",
+    "atMost": "≤ {money}",
+    "rule": "Back per 1 spent = money left (sales − product cost − platform fees) ÷ total spend (samples + commission + ads). Above 1 is profit, below 1 is loss.",
+    "vsPrevious": "Compared with the previous period",
+    "ordersCount": "{n} orders",
+    "sampleGoods": "Sample goods",
+    "sampleShipping": "Sample shipping",
+    "commission": "Standard commission",
+    "adsCommission": "Ads commission",
+    "adSpend": "Ad spend",
+    "adSpendSub": "On creators’ videos",
+    "samplesCount": "{n} samples",
+    "samplesMissing": "{n} samples, {m} without cost",
+    "shippingMissing": "{n} without shipping cost",
+    "lost": "{money} cancelled or refunded, already removed",
+    "productCost": "Product cost",
+    "costMissing": "{rate} of sales has no cost and is not counted",
+    "fee": "Platform fees",
+    "feeEst": "{money} is estimated",
+    "feeSub": "From settled statements",
+    "lackCost": "Cost missing",
+    "warn": {
+      "noOrders": "{shop}: no orders synced yet, so it is not counted",
+      "short": "{shop}: orders start on {date}, so spend and return both start there",
+      "gap": "{shop}: orders for {n} days are incomplete, real sales are higher",
+      "noFee": "{shop}: no settlements yet, platform fees cannot be estimated",
+      "noAds": "{shop}: no ad data, so ad spend is not included. If you ran ads, the real profit is lower than shown"
+    },
+    "notesOpen": "How these numbers work",
+    "notesClose": "Hide details",
+    "note": {
+      "window": "Full days in the shop’s local time, up to yesterday: orders by order date, samples by ship date, ads by spend date.",
+      "fee": "Platform fees include service fees, shipping, return losses and shop vouchers, not creator commission. Unsettled orders are estimated until they settle.",
+      "ads": "{shop}: only {used} of ad spend matched to creators’ videos is counted. The shop spent {total} in total; the other {rest} went to your own videos, product cards or unknown videos and is not included.",
+      "converted": "Shops use different currencies, so totals are in CNY.",
+      "noPrevious": "{shop} has too few earlier orders, so totals cannot be compared. Pick a single shop to see its change.",
+      "previousGap": "The previous period is missing orders for {n} days, so growth looks a bit higher than it is.",
+      "platform": "“Creator GMV” at the top comes from the platform before cancellations and refunds, so it is higher than sales here."
+    },
+    "missing": {
+      "title": "{n} products have no cost, so profit is not accurate",
+      "desc": "Affects {money} of sales, biggest first. Numbers update as soon as you save.",
+      "gmv": "Sales {money}",
+      "samples": "{n} samples sent",
+      "unit": "Unit cost",
+      "ship": "Sample shipping",
+      "optional": "Optional",
+      "more": "Show {n} more",
+      "less": "Show less"
+    },
+    "costSaved": "Cost saved, numbers updated",
+    "by": {
+      "creator": "By creator",
+      "product": "By product",
+      "shop": "By shop"
+    },
+    "only": {
+      "all": "All",
+      "earn": "Making money",
+      "lose": "Losing money",
+      "unsure": "Cost missing"
+    },
+    "search": {
+      "creator": "Search creators",
+      "product": "Search products"
+    },
+    "creatorsLine": "{n} active creators, {lose} losing money",
+    "empty": "Nothing matches in this period",
+    "col": {
+      "creator": "Creator",
+      "product": "Product",
+      "shop": "Shop",
+      "gmv": "Sales",
+      "cost": "Goods + fees",
+      "sample": "Samples",
+      "commissionAll": "Commission",
+      "adSpend": "Ads",
+      "invest": "Total spend",
+      "net": "Net profit",
+      "roi": "Back per 1"
+    },
+    "gmvDays": "Sales, {n} days",
+    "netDays": "Net profit, {n} days",
+    "indexing": "Organizing orders. The first time takes about ten seconds or more and shows up by itself; other pages work as usual.",
+    "indexingCount": "({done} / {total})",
+    "counting": "Calculating. The first time takes a few seconds…",
+    "adSpendNone": "No ad data"
+  },
+  "discard": {
+    "title": "Unsaved changes",
+    "text": "If you close now, what you entered will be lost.",
+    "ok": "Close without saving"
   }
 }

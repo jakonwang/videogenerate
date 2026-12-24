@@ -34,13 +34,18 @@ import type { SiSettlement } from '../../../shared/shopProfit'
 import { fillSettlementGaps, GAP_PAGE } from './settlementGaps'
 import { createSettlementReader, settlementsBusy } from './settlementReader'
 import { parseCompassPage, parseOrderPage, parseProductCardPage, productCardBody, parseSellerId, parseSettlementPage, parseShopHealth, parseShopStatsMulti, shopStatsBodyMulti } from './parser'
-import { buildProfitDays, learnFeeRate, profitTotals, type GmvStoreOption, type ShopAdLink, type ShopProfit } from '../../../shared/shopProfit'
+import { learnFeeRate, type GmvStoreOption, type ShopAdLink, type ShopAdSetting } from '../../../shared/shopProfit'
+import type { RealProfitView } from '../../../shared/realProfit'
+import { cleanPeriod, loadRealProfit, profitSignalVersion, savedProfitSignal, saveProfitSignals, type ProfitShop } from './realProfit'
 import { gmvAds } from './gmvAds'
 import { analyzeShop, type MorningReport, type ReportSettings, type ShopAnalysis } from '../../../shared/shopAnalysis'
 import { actionText, buildReportCard, findingText, reportNotification } from '../../../shared/shopReportText'
 import type { BusinessShops } from '../../../shared/cloud/selling'
 import { sellerInventoryRepo as repo, tableVersion } from './repo'
 import { shopMoneyPlan } from '../money/rates'
+import { normalizeCurrency, regionCurrency } from '../../../shared/displayCurrency'
+import { costKey } from '../../../shared/creatorHubFulfillment'
+import type { GmvMaxProductCost } from '../tiktok-gmv-max/types'
 import { addTotals, classifyProduct, emptyTotals, PC_NEW_DAYS, PC_VERDICTS, ratesOf, type PcDay, type PcOverview, type PcProduct, type PcRestock, type PcTotals } from '../../../shared/productCards'
 
 const DEFAULT_TZ = 'Asia/Ho_Chi_Minh'
@@ -110,6 +115,8 @@ type Dependencies = {
   markLogin: (shopKey: string, state: 'valid' | 'expired') => void
   /** Desktop notification and Feishu delivery for the morning report (shared app settings). */
   deliver: (report: MorningReport, settings: ReportSettings) => Promise<MorningReport['delivered']>
+  /** 投放库由投放的后台线程写 */
+  saveAdProductCost: (item: GmvMaxProductCost) => Promise<unknown>
 }
 
 async function defaultDeliver(report: MorningReport, settings: ReportSettings): Promise<MorningReport['delivered']> {
@@ -157,6 +164,7 @@ let deps: Dependencies = {
     if (shop) creatorHubRepo.saveShop({ ...shop, loginState: state, lastVerifiedAt: Date.now(), updatedAt: Date.now() })
   },
   deliver: defaultDeliver,
+  saveAdProductCost: async (item) => await (await import('../tiktok-gmv-max/workerClient')).gmvMaxWorkerClient.call('saveProductCost', [item]),
 }
 
 export function setSellerInventoryDependenciesForTest(next: Partial<Dependencies>) {
@@ -178,7 +186,7 @@ let viewCacheKey = ''
 /** `tables`：这个结果只看哪几张表，别的表写了不用重算 */
 function cached<T>(key: string, compute: () => T, tables = VIEW_TABLES): T {
   const shops = deps.listShops().map((shop) => `${shop.id},${shop.name},${shop.region},${shop.loginState},${shop.timezone}`).join(';')
-  const current = `${repo.epoch()}|${zonedDate(deps.now(), DEFAULT_TZ)}|${Math.floor(deps.now() / VIEW_CACHE_MS)}|${shops}`
+  const current = `${repo.epoch()}|${zonedDate(deps.now(), DEFAULT_TZ)}|${Math.floor(deps.now() / VIEW_CACHE_MS)}|${profitSignalVersion()}|${shops}`
   if (current !== viewCacheKey) {
     viewCache.clear()
     viewCacheKey = current
@@ -437,7 +445,6 @@ const CURRENCY_SYMBOL: Record<string, string> = { VN: '₫', TH: '฿', MY: 'RM'
 function currencySymbol(region: string) {
   return CURRENCY_SYMBOL[String(region || '').toUpperCase()] || ''
 }
-const REGION_CURRENCY: Record<string, string> = { VN: 'VND', TH: 'THB', MY: 'MYR', PH: 'PHP', ID: 'IDR', SG: 'SGD', US: 'USD', GB: 'GBP' }
 const SETTLEMENT_PAGE = 200
 const MAX_PENDING_PAGES = 30
 const MAX_SETTLED_PAGES = 12
@@ -528,30 +535,6 @@ async function syncSettledSettlements(fetchSettled: ReadSettlementPage, pendingC
   }
 }
 
-/** Units sold per unified code per date for one shop, from the same daily rows as 销售与库存. */
-function unitsByCodeForShop(shop: ShopRecord, today: string) {
-  return cached(`units|${shop.id}|${today}`, () => computeUnitsByCode(shop, today), ['si_order_lines', 'si_compass', 'si_settings', 'si_mappings', 'si_platform_skus', 'si_shop_state'])
-}
-
-function computeUnitsByCode(shop: ShopRecord, today: string) {
-  const settings = repo.getSettings()
-  const resolve = makeCodeResolver(repo.listMappings())
-  const sellerSkuById = new Map(repo.listPlatformSkus([shop.id]).map((sku) => [sku.id, sku.sellerSku]))
-  const units = new Map<string, Map<string, number>>()
-  for (const row of dailyRows([shop], today, settings)) {
-    const { key, mapped } = resolve(row.shopKey, row.skuId, row.sellerSku || sellerSkuById.get(`${row.shopKey}:${row.skuId}`) || '')
-    if (!mapped || !row.units) continue
-    const perDate = units.get(key) || new Map<string, number>()
-    perDate.set(row.date, (perDate.get(row.date) || 0) + row.units)
-    units.set(key, perDate)
-  }
-  return units
-}
-
-function costMap() {
-  return new Map(repo.listSkuSettings().filter((item) => typeof item.cost === 'number' && item.cost >= 0).map((item) => [item.code, item.cost as number]))
-}
-
 /** Suggests the GMV Max store of a shop: same id as the seller account or shop, or the same name. */
 function suggestStore(shop: ShopRecord, stores: GmvStoreOption[]) {
   const state = repo.getShopState(shop.id)
@@ -562,6 +545,17 @@ function suggestStore(shop: ShopRecord, stores: GmvStoreOption[]) {
   const byName = stores.filter((store) => store.storeName.trim().toLowerCase() === name)
   return byName.length === 1 ? byName[0] : undefined
 }
+
+/** 用户选过就用选的；没选过的按店铺编号自动对上 */
+function profitShop(shop: ShopRecord, stores: GmvStoreOption[]): ProfitShop {
+  const link = repo.getAdLink(shop.id)
+  const store = link ? stores.find((item) => item.storeId === link.storeId) : suggestStore(shop, stores)
+  // rate 1 是「同币种」的默认值，币种不一样时不能当汇率用
+  const sameCurrency = !store?.currency || store.currency === regionCurrency(shop.region)
+  return { shopKey: shop.id, name: shop.name, region: shop.region, timezone: tzOf(shop), store, rate: link && (sameCurrency || link.rate !== 1) ? link.rate : undefined }
+}
+
+let profitFailedAt = 0
 
 async function syncHealth(session: Pick<SellerSession, 'api'>, shop: ShopRecord, state: SiShopState) {
   const query = sellerQuery(state, shop)
@@ -577,22 +571,43 @@ async function syncHealth(session: Pick<SellerSession, 'api'>, shop: ShopRecord,
 function dailyRows(shops: ShopRecord[], today: string, settings: SiSettings): SiDailyRow[] {
   const money = shopMoneyPlan(shops)
   return shops.flatMap((shop) => {
-    const rows = cached(`daily|${shop.id}|${today}|${settings.historyDays}|${repo.getShopState(shop.id).ordersFrom || ''}`, () => shopDailyRows(shop, today, settings), ['si_order_lines', 'si_compass'])
+    const rows = cached(dailyKey(shop, today, settings), () => dailyParts(shop, today, settings).flatMap((read) => read()), DAILY_TABLES)
     const factor = money.shopFactor(shop.id)
     return factor === 1 ? rows : rows.map((row) => ({ ...row, amount: row.amount * factor }))
   })
 }
 
-function shopDailyRows(shop: ShopRecord, today: string, settings: SiSettings) {
-  const rows: SiDailyRow[] = []
+const DAILY_TABLES = ['si_order_lines', 'si_compass']
+const dailyKey = (shop: ShopRecord, today: string, settings: SiSettings) => `daily|${shop.id}|${today}|${settings.historyDays}|${repo.getShopState(shop.id).ordersFrom || ''}`
+/** 一次读几天的订单：一家店几万行，一口气读完主线程会顿一下 */
+const DAILY_STEP = 4
+
+/** 每天每个 SKU 的销量，分成几段读；按天汇总的，分段和一次读完结果一样 */
+function dailyParts(shop: ShopRecord, today: string, settings: SiSettings): Array<() => SiDailyRow[]> {
   const historyStart = shiftDate(today, -(Math.max(7, settings.historyDays) - 1))
-  {
-    const state = repo.getShopState(shop.id)
-    const ordersFrom = state.ordersFrom || shiftDate(today, 1)
-    rows.push(...repo.dailyFromCompass(shop.id, historyStart, ordersFrom))
-    if (state.ordersFrom) rows.push(...repo.dailyFromOrders(shop.id, ordersFrom > historyStart ? ordersFrom : historyStart))
+  const { ordersFrom } = repo.getShopState(shop.id)
+  const parts = [() => repo.dailyFromCompass(shop.id, historyStart, ordersFrom || shiftDate(today, 1))]
+  if (!ordersFrom) return parts
+  for (let from = ordersFrom > historyStart ? ordersFrom : historyStart; ; from = shiftDate(from, DAILY_STEP)) {
+    const next = shiftDate(from, DAILY_STEP)
+    const start = from
+    if (next > today) { parts.push(() => repo.dailyFromOrders(shop.id, start)); return parts }
+    parts.push(() => repo.dailyFromOrders(shop.id, start, next))
   }
-  return rows
+}
+
+/** 先一段一段读好放进缓存，中间让出主线程；读的时候数据变了就不用这份 */
+async function warmDaily(shop: ShopRecord, today: string) {
+  const settings = repo.getSettings()
+  const key = dailyKey(shop, today, settings)
+  const version = tableVersion(...DAILY_TABLES)
+  if (viewCache.get(key)?.version === version) return
+  const rows: SiDailyRow[] = []
+  for (const read of dailyParts(shop, today, settings)) {
+    await breathe()
+    rows.push(...read())
+  }
+  if (tableVersion(...DAILY_TABLES) === version) cached(key, () => rows, DAILY_TABLES)
 }
 
 function unitsByDateForCode(code: string, today: string) {
@@ -836,6 +851,7 @@ export const sellerInventoryService = {
           alerts,
           profit7: profit?.profit7,
           margin7: profit?.margin7,
+          profitPartial: profit?.partial || undefined,
           topFinding: analysis.findings.find((item) => item.level === 'error' || item.level === 'warning') || analysis.findings.find((item) => item.level === 'growth'),
         }
       })
@@ -860,13 +876,18 @@ export const sellerInventoryService = {
    * 算好的每一块都进缓存，最后拼总览时不用再算。
    */
   async loadShopsOverview(): Promise<ShopsOverview> {
+    // 盈利在后台线程算，和看板同时进行。昨天的已经有了就不等，算出新数页面自己会再刷新一次
+    const profit = this.refreshProfitSignals()
+    const known = deps.listShops().every((shop) => this.profitSignal(shop.id))
+    await repo.warmPlatformSkus(breathe)
+    const today = zonedDate(deps.now(), businessTimeZone(deps.listShops()))
     for (const shop of deps.listShops()) {
+      await warmDaily(shop, today)
       await breathe()
       this.getDashboard({ shopKey: shop.id, days: 30 })
-      await breathe()
-      this.profitSignal(shop.id)
     }
-    await breathe()
+    if (known) await breathe()
+    else await profit
     return this.getShopsOverview()
   },
 
@@ -917,67 +938,75 @@ export const sellerInventoryService = {
     })
   },
 
-  /** Last 7 full days of profit, for analysis and cards. */
+  /** 近 7 天真实盈利，给店铺卡片、分析、早报、手机同步读；还没算到昨天就先没有，后台去算 */
   profitSignal(shopKey: string) {
-    const profit = this.getShopProfit({ shopKey, days: 8 })
-    const full = profit.days.filter((day) => day.date < profit.end)
-    const totals = profitTotals(full)
-    if (profit.feeRate === undefined || !totals.gmv) return undefined
-    return { profit7: totals.profit, margin7: totals.margin, adShare7: totals.gmv ? totals.adSpend / totals.gmv : undefined, costCoverage: totals.costCoverage }
+    const signal = savedProfitSignal(shopKey, zonedDate(deps.now(), businessTimeZone(deps.listShops())))
+    if (!signal) void this.refreshProfitSignals()
+    return signal
   },
 
-  /** Daily profit of one shop: payout after platform fees − product cost − ad spend. */
-  getShopProfit(input: { shopKey: string; days?: number }): ShopProfit {
-    return cached(`profit|${input?.shopKey}|${input?.days || 30}`, () => {
-      const record = requireShop(String(input?.shopKey || ''))
-      const span = Math.min(365, Math.max(1, Math.trunc(Number(input?.days) || 30)))
-      const today = zonedDate(deps.now(), tzOf(record))
-      const start = shiftDate(today, -(span - 1))
-      const prevStart = shiftDate(start, -span)
-      const settlements = repo.listSettlements(record.id, shiftDate(today, -45))
-      const fee = learnFeeRate(settlements)
-      const units = unitsByCodeForShop(record, today)
-      const costs = costMap()
-      const stores = gmvAds.listStores()
-      let link = repo.getAdLink(record.id)
-      if (!link) {
-        const suggested = suggestStore(record, stores)
-        // Auto-link only when no exchange rate is needed; otherwise the page asks for the rate.
-        if (suggested && (!suggested.currency || suggested.currency === REGION_CURRENCY[record.region.toUpperCase()])) link = { shopKey: record.id, storeId: suggested.storeId, rate: 1, adCurrency: suggested.currency, updatedAt: deps.now() }
-      }
-      const adSpend = link ? gmvAds.dailySpend(link.storeId, prevStart, today) : new Map<string, number>()
-      const shopDays = repo.listShopDays(record.id, prevStart, today)
-      const build = (from: string, to: string) => buildProfitDays({ start: from, end: to, shopDays, unitsByCode: units, costs, adSpend, adRate: link?.rate ?? 1, feeRate: fee.rate })
-      const days = build(start, today)
-      const previous = build(prevStart, shiftDate(start, -1))
-      const dashboard = this.getDashboard({ shopKey: record.id, days: Math.min(span, 90) })
-      const missingCost = dashboard.items
-        .filter((item) => item.mapped && !costs.has(item.key) && item.units30 > 0)
-        .sort((a, b) => b.amount30 - a.amount30)
-        .slice(0, 30)
-        .map((item) => ({ code: item.key, name: item.name, units: item.units30, amount: item.amount30 }))
-      const pending = settlements.filter((item) => item.status === 'pending')
-      const settledSince = shiftDate(today, -6)
-      // 几万条结算一条条换算日期很慢：换成「那天零点」的时间直接比
-      const settledFrom = dayStartMs(settledSince, tzOf(record))
-      const settled = settlements.filter((item) => item.status === 'settled' && item.settledAt && item.settledAt >= settledFrom)
-      const suggested = suggestStore(record, stores)
-      return {
-        shopKey: record.id,
-        start,
-        end: today,
-        feeRate: fee.rate,
-        feeSample: fee.sample,
-        days,
-        totals: profitTotals(days.filter((day) => day.date < today)),
-        previousTotals: profitTotals(previous.filter((day) => day.date < shiftDate(start, -1))),
-        missingCost,
-        adLink: link,
-        adStores: stores.map((store) => ({ ...store, suggested: store.storeId === suggested?.storeId })),
-        pending: { count: pending.length, settlement: pending.reduce((total, item) => total + item.settlement, 0) },
-        settledRecent: { count: settled.length, settlement: settled.reduce((total, item) => total + item.settlement, 0), since: settledSince },
-      }
-    })
+  /** 重算近 7 天的真实盈利并存下来；算不出来不影响别的数 */
+  async refreshProfitSignals() {
+    if (!deps.listShops().length || (profitFailedAt && deps.now() - profitFailedAt < 60_000)) return
+    try {
+      await this.getRealProfit({ period: '7d' })
+      profitFailedAt = 0
+    } catch (error) {
+      profitFailedAt = deps.now()
+      console.warn('[seller-inventory] real profit unavailable', error instanceof Error ? error.message : error)
+    }
+  },
+
+  /** 真实盈利：所有店合计 + 每家店；给了 shopKey 就只看那一家（同一份账切出来的，和合计对得上） */
+  async getRealProfit(input?: { period?: unknown; shopKey?: string }): Promise<RealProfitView> {
+    if (input?.shopKey) requireShop(input.shopKey)
+    const stores = gmvAds.listStores()
+    const period = cleanPeriod(input?.period)
+    const shops = deps.listShops().map((shop) => profitShop(shop, stores))
+    const view = await loadRealProfit({ shops, stores, period, now: deps.now(), only: input?.shopKey })
+    if (period === '7d' && !input?.shopKey) saveProfitSignals(view)
+    return view
+  },
+
+  /** 从真实盈利里填缺的进价：有款号的填到款号（各店共用），没有的填到投放的商品成本，投放没有这个商品就填到达人中心的商品成本 */
+  async saveMissingCost(input: { shopKey: string; code?: string; productId?: string; name?: string; cost: number }) {
+    const record = requireShop(String(input?.shopKey || ''))
+    const cost = Number(input?.cost)
+    if (!Number.isFinite(cost) || cost <= 0) throw new Error('SHOP_PROFIT_COST_INVALID')
+    const code = normalizeCode(input.code)
+    if (code && !code.startsWith('#')) {
+      this.saveSkuSettings({ code, cost })
+      return { savedTo: 'sku' as const }
+    }
+    const productId = String(input.productId || '')
+    if (!productId) throw new Error('SHOP_PROFIT_PRODUCT_UNKNOWN')
+    const store = profitShop(record, gmvAds.listStores()).store
+    const current = store ? gmvAds.productCost(store.storeId, productId) : undefined
+    // 投放按广告账户的币种记；和店铺币种一样才能直接填进去
+    if (current && normalizeCurrency(current.currency || store!.currency || regionCurrency(record.region)) === regionCurrency(record.region)) {
+      await deps.saveAdProductCost({ ...current, purchaseCost: String(cost) })
+      return { savedTo: 'ads' as const }
+    }
+    creatorHubRepo.saveCost({ ...(creatorHubRepo.listCosts(record.id).find((item) => item.id === costKey(record.id, productId)) || { shippingCost: 0, shippingUnknown: true }), id: costKey(record.id, productId), shopId: record.id, productId, productTitle: String(input.name || '').trim() || undefined, unitCost: cost, updatedAt: deps.now() })
+    return { savedTo: 'creator' as const }
+  },
+
+  /** 平台扣费占成交的比例（只从结算单学）；结算太少就没有 */
+  feeRate(shopKey: string) {
+    return cached(`feeRate|${shopKey}`, () => {
+      const record = requireShop(shopKey)
+      return learnFeeRate(repo.listSettlements(record.id, shiftDate(zonedDate(deps.now(), tzOf(record)), -45))).rate
+    }, ['si_settlements'])
+  },
+
+  /** 这家店的广告费算哪个投放店 */
+  getAdLink(input: { shopKey: string }): ShopAdSetting {
+    const record = requireShop(String(input?.shopKey || ''))
+    const stores = gmvAds.listStores()
+    const suggested = suggestStore(record, stores)
+    const saved = repo.getAdLink(record.id)
+    const link = saved || (suggested ? { shopKey: record.id, storeId: suggested.storeId, rate: 1, adCurrency: suggested.currency, updatedAt: 0 } : undefined)
+    return { adLink: link, automatic: !saved, adStores: stores.map((store) => ({ ...store, suggested: store.storeId === suggested?.storeId })) }
   },
 
   setAdLink(input: { shopKey: string; storeId?: string; rate?: number }) {
@@ -1016,6 +1045,7 @@ export const sellerInventoryService = {
             gmvChange7: card.gmvPrev7 ? (card.gmv7 - card.gmvPrev7) / card.gmvPrev7 : undefined,
             profit7: card.profit7,
             margin7: card.margin7,
+            profitPartial: card.profitPartial,
             healthFailing: card.alerts.find((alert) => alert.kind === 'health')?.value || 0,
             urgentShip: card.alerts.find((alert) => alert.kind === 'urgentShip')?.value || 0,
             findings: analysis.findings.slice(0, 6).map((finding) => ({ level: finding.level, text: findingText(finding, 'zh-CN'), action: actionText(finding, 'zh-CN') || undefined })),
@@ -1029,6 +1059,7 @@ export const sellerInventoryService = {
   async generateReport(input?: { deliver?: boolean }): Promise<MorningReport> {
     const shops = deps.listShops()
     const settings = repo.getReportSettings()
+    await this.refreshProfitSignals()
     const report: MorningReport = {
       id: randomUUID(),
       date: zonedDate(deps.now(), businessTimeZone(shops)),
@@ -1083,7 +1114,7 @@ export const sellerInventoryService = {
 
   /** Changes whenever synced or edited data changes; pages reload only when it moved. */
   dataVersion() {
-    return repo.version()
+    return repo.version() + profitSignalVersion()
   },
 
   /**
@@ -1269,13 +1300,15 @@ export const sellerInventoryService = {
     const days = (value: unknown) => (value === '' || value == null || !Number.isFinite(Number(value)) ? undefined : Math.min(365, Math.max(0, Math.trunc(Number(value)))))
     const pick = <T>(key: keyof typeof input, parse: (value: unknown) => T | undefined, fallback: T | undefined) => (key in (input || {}) ? parse(input[key]) : fallback)
     const cost = (value: unknown) => (value === '' || value == null || !Number.isFinite(Number(value)) || Number(value) < 0 ? undefined : Number(value))
+    const nextCost = pick('cost', cost, current?.cost)
     return repo.saveSkuSettings({
       code,
       name: pick('name', (value) => String(value || '').trim().slice(0, 120) || undefined, current?.name),
       leadDays: pick('leadDays', days, current?.leadDays),
       safetyDays: pick('safetyDays', days, current?.safetyDays),
-      cost: pick('cost', cost, current?.cost),
+      cost: nextCost,
       updatedAt: deps.now(),
+      costUpdatedAt: nextCost === current?.cost ? current?.costUpdatedAt ?? current?.updatedAt : deps.now(),
     })
   },
 

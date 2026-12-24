@@ -1,9 +1,11 @@
 // Per-creator sample fulfilment (pure, unit tested).
 //
 // Definition agreed with the user (docs/creator-management-plan.md):
-//  - a sample counts once it was shipped (platform sample order exists, or it reached shipped / awaiting content / completed);
+//  - a sample counts once it was shipped (it reached shipped / awaiting content / completed, or it was closed after arriving);
 //  - it is fulfilled when the creator posted content (platform status "completed");
-//  - deadline = application time + logistics buffer + fulfilment window (TikTok exposes no delivery time);
+//  - deadline = the one the platform gives (it starts counting when the sample arrives); without it, application time + logistics buffer + window;
+//  - closed before arriving (sample order, but the platform never started the countdown) does not count: the creator got nothing;
+//  - still on the way without a platform deadline is pending, however long the parcel takes;
 //  - shipped samples past the deadline without content are overdue;
 //  - fulfilment rate = fulfilled / (fulfilled + overdue). Samples still inside the window are "pending".
 import type {
@@ -16,17 +18,23 @@ import type {
 
 const DAY = 86_400_000
 
-export function sampleDeadline(sample: Pick<CreatorHubSample, 'createdAt'>, settings: CreatorHubSettings) {
-  return sample.createdAt + (settings.logisticsBufferDays + settings.fulfillmentWindowDays) * DAY
+export function sampleDeadline(sample: Pick<CreatorHubSample, 'createdAt' | 'fulfillmentExpireAt'>, settings: CreatorHubSettings) {
+  return sample.fulfillmentExpireAt || sample.createdAt + (settings.logisticsBufferDays + settings.fulfillmentWindowDays) * DAY
 }
 
-export function isShipped(sample: Pick<CreatorHubSample, 'stage' | 'hasSampleOrder'>) {
+export function isShipped(sample: Pick<CreatorHubSample, 'stage' | 'hasSampleOrder' | 'fulfillmentExpireAt'>) {
+  // 取消的：平台给过交视频截止日 = 送到过；没给过 = 半路取消，达人没拿到
+  if (sample.stage === 'cancelled') return sample.hasSampleOrder && Boolean(sample.fulfillmentExpireAt)
+  // 刚通过就会有样品单，还没发货不算
+  if (sample.stage === 'ready_to_ship' || sample.stage === 'pending_review') return false
   return sample.hasSampleOrder || sample.stage === 'shipped' || sample.stage === 'awaiting_content' || sample.stage === 'completed'
 }
 
 export function classifySample(sample: CreatorHubSample, settings: CreatorHubSettings, now = Date.now()): CreatorHubSampleFulfillment {
   if (sample.stage === 'completed') return 'fulfilled'
   if (!isShipped(sample)) return sample.stage === 'cancelled' ? 'excluded' : 'not_shipped'
+  // 还在路上：交视频的倒计时没开始
+  if (sample.stage === 'shipped' && !sample.fulfillmentExpireAt) return 'pending'
   return sampleDeadline(sample, settings) <= now ? 'overdue' : 'pending'
 }
 
@@ -34,10 +42,16 @@ export function costKey(shopId: string, productId: string, skuId?: string) {
   return `${shopId}:${productId}:${skuId || '*'}`
 }
 
-export function sampleCost(sample: CreatorHubSample, costs: Map<string, CreatorHubProductCost>) {
-  if (sample.costOverride != null) return sample.costOverride
+/** 一份样品花了多少：货值和寄样运费分开；运费没填过是 undefined。都没填返回 undefined，绝不当 0 */
+export function sampleCostParts(sample: Pick<CreatorHubSample, 'shopId' | 'productId' | 'skuId' | 'costOverride'>, costs: Map<string, CreatorHubProductCost>): { goods: number; shipping?: number; total: number } | undefined {
+  if (sample.costOverride != null) return { goods: sample.costOverride, total: sample.costOverride }
   const cost = costs.get(costKey(sample.shopId, sample.productId, sample.skuId)) || costs.get(costKey(sample.shopId, sample.productId))
-  return cost ? cost.unitCost + cost.shippingCost : undefined
+  if (!cost) return undefined
+  return { goods: cost.unitCost, shipping: cost.shippingUnknown ? undefined : cost.shippingCost, total: cost.unitCost + cost.shippingCost }
+}
+
+export function sampleCost(sample: CreatorHubSample, costs: Map<string, CreatorHubProductCost>) {
+  return sampleCostParts(sample, costs)?.total
 }
 
 export function creatorStats(samples: CreatorHubSample[], costList: CreatorHubProductCost[], settings: CreatorHubSettings, now = Date.now()): CreatorHubCreatorStat[] {

@@ -2,6 +2,7 @@
 // 自动回复设置（默认关）：按类别开关 + 中文模板（发的时候自动翻成达人的语言）；拒绝 / 拉去站外 / 其他永远不自动回。
 import { reactive, ref, watch } from 'vue'
 import { Bot, Info, RefreshCw, ShieldCheck, Store, X } from 'lucide-vue-next'
+import { useChDialog } from './useChDialog'
 import { useI18n } from 'vue-i18n'
 import type { CreatorHubShop } from '../../../../../shared/creatorHub'
 import { INBOX_AUTO_CATEGORIES, INBOX_AUTO_DEFAULT, type InboxAutoCategory, type InboxAutoSettings } from '../../../../../shared/creatorInbox'
@@ -46,7 +47,8 @@ async function save() {
   try {
     const saved = await api.saveInboxAutoSettings(props.shop.id, {
       enabled: form.enabled,
-      rules: form.rules,
+      // 响应式对象直接传会报「could not be cloned」，先转成普通数据
+      rules: JSON.parse(JSON.stringify(form.rules)),
       dailyMax: form.dailyMax,
       window: form.useWindow ? { from: form.from, to: form.to } : (null as unknown as undefined),
       archiveRejected: form.archiveRejected,
@@ -59,12 +61,14 @@ async function save() {
     busy.value = false
   }
 }
+
+const { dialogEl, requestClose } = useChDialog({ close: () => emit('close'), busy: () => busy.value, content: () => form })
 </script>
 
 <template>
   <Teleport to="body">
-    <div v-if="open" class="vg-scope vg-backdrop" @click.self="!busy && emit('close')">
-      <div class="vg-dialog co-dlg cg-dlg cs-dlg ci-dlg" role="dialog" aria-modal="true" data-testid="creator-inbox-auto-dialog">
+    <div v-if="open" class="vg-scope vg-backdrop" @click.self="requestClose">
+      <div ref="dialogEl" tabindex="-1" class="vg-dialog co-dlg cg-dlg cs-dlg ci-dlg" role="dialog" aria-modal="true" data-testid="creator-inbox-auto-dialog">
         <div class="vg-dialog__head">
           <div class="vg-dialog__title">
             <span class="vg-dialog__title-icon"><Bot :size="19" /></span>
@@ -74,7 +78,7 @@ async function save() {
             </div>
           </div>
           <label class="ci-switch" :class="{ 'is-on': form.enabled }"><input v-model="form.enabled" type="checkbox" data-testid="creator-inbox-auto-enabled" /><span />{{ form.enabled ? t('creatorHub.inbox.auto.isOn') : t('creatorHub.inbox.auto.isOff') }}</label>
-          <button class="vg-icon-btn" :disabled="busy" :aria-label="t('creatorHub.actions.close')" @click="emit('close')"><X :size="16" /></button>
+          <button class="vg-icon-btn" :disabled="busy" :aria-label="t('creatorHub.actions.close')" @click="requestClose"><X :size="16" /></button>
         </div>
 
         <div class="vg-dialog__body">
@@ -104,7 +108,7 @@ async function save() {
         <div class="vg-dialog__foot">
           <span class="co-tip"><Info :size="13" />{{ t('creatorHub.inbox.auto.foot') }}</span>
           <div class="vg-dialog__foot-actions">
-            <button class="vg-btn vg-btn--outline" :disabled="busy" @click="emit('close')">{{ t('creatorHub.actions.cancel') }}</button>
+            <button class="vg-btn vg-btn--outline" :disabled="busy" @click="requestClose">{{ t('creatorHub.actions.cancel') }}</button>
             <button class="vg-btn vg-btn--primary" :disabled="busy" data-testid="creator-inbox-auto-save" @click="save"><RefreshCw v-if="busy" :size="14" class="vg-spin" /><Bot v-else :size="14" />{{ t('creatorHub.inbox.auto.save') }}</button>
           </div>
         </div>

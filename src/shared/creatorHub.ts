@@ -86,6 +86,10 @@ export type CreatorHubProductCost = {
   unitCost: number
   shippingCost: number
   updatedAt: number
+  /** 算样品账时补出来的行：货值来自哪里（投放 / 达人中心 / 款号进价） */
+  source?: 'creator' | 'sku' | 'ads'
+  /** 寄样运费没填过（shippingCost 记 0，但不是真的不要钱） */
+  shippingUnknown?: boolean
 }
 
 export type CreatorHubSettings = {
@@ -274,6 +278,22 @@ export type CreatorHubOrder = {
   syncedAt: number
 }
 
+/* 联盟订单页：主进程按页给，界面只拿当前页和合计 */
+export type CreatorHubOrdersQuery = { shopId?: string; view: 'orders' | 'creators'; q?: string; content?: string; state?: string; page: number; pageSize: number }
+export type CreatorHubOrderTotals = { shopId: string; orders: number; amount: number; estCommission: number; actualCommission: number; adsCommission: number; refunded: number; settled: number }
+export type CreatorHubOrderCreator = { key: string; shopId: string; handle: string; nickname: string; orders: number; amount: number; commission: number; refunded: number; video: number; live: number }
+export type CreatorHubOrdersPage = {
+  /** 统计范围里一单都没有（和筛选无关） */
+  empty: boolean
+  page: number
+  /** 当前视图的总行数（订单数或达人数） */
+  total: number
+  /** 筛选后的合计，按店分开 */
+  totals: CreatorHubOrderTotals[]
+  orders: CreatorHubOrder[]
+  creators: CreatorHubOrderCreator[]
+}
+
 export type CreatorHubCreatorProfile = {
   id: string // `${shopId}:${creatorId}`
   shopId: string
@@ -315,6 +335,8 @@ export type CreatorHubCrmRow = {
   overdue: number
   fulfillmentRate?: number
   sampleCost: number
+  /** 有几份寄出的样品没填成本（没算进 sampleCost） */
+  sampleCostMissing?: number
   /** GMV in the window per unit of sample cost. */
   sampleRoi?: number
   score: number

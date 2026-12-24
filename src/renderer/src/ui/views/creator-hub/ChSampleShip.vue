@@ -1,14 +1,16 @@
 <script setup lang="ts">
 // 发货与催视频：通过后的样品按阶段放一起；到货没发视频的可以私信催，也能打开自动催。
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { AlarmClock, ExternalLink, MessageSquare, Search, Truck } from 'lucide-vue-next'
+import { AlarmClock, AlertTriangle, ExternalLink, MessageSquare, RefreshCw, Search, Truck } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
+import { usePageLoader } from '@/lib/pageCache'
 import type { CreatorHubShop } from '../../../../../shared/creatorHub'
 import type { SampleShipPage, SampleShipRow } from '../../../../../shared/creatorSamples'
 import { brokenAvatars } from './brokenAvatars'
 import ChPager from './ChPager.vue'
+import ChSkuThumb from './ChSkuThumb.vue'
 import ChSampleNudgeDialog from './ChSampleNudgeDialog.vue'
-import { creatorHubError, formatCount, formatDate } from './creatorHubFormat'
+import { initialOf, creatorHubError, formatCount, formatDate } from './creatorHubFormat'
 
 type Tone = 'success' | 'error' | 'info'
 type Stage = 'toShip' | 'shipped' | 'awaiting' | 'posted' | 'overdue'
@@ -28,13 +30,17 @@ const picked = ref(new Set<string>())
 const dialog = ref<'auto' | SampleShipRow[] | null>(null)
 const now = ref(Date.now())
 
-let seq = 0
+const { run } = usePageLoader()
+const failed = ref('')
 async function load() {
-  const id = ++seq
+  const shopId = props.shopId
+  failed.value = ''
   try {
-    const value = await api.samplesShip(props.shopId)
-    if (id === seq) { page.value = value; now.value = Date.now() }
-  } catch (err) { emit('notify', creatorHubError(err, t), 'error') }
+    await run(`creator:samplesShip:${shopId || ''}`, () => api.samplesShip(shopId), (value) => { page.value = value; now.value = Date.now() })
+  } catch (err) {
+    failed.value = creatorHubError(err, t)
+    if (page.value) emit('notify', failed.value, 'error')
+  }
 }
 let timer: ReturnType<typeof setTimeout> | null = null
 watch(() => props.shopId, () => { page.value = null; picked.value = new Set(); void load() }, { immediate: true })
@@ -78,6 +84,9 @@ const pickedRows = computed(() => rows.value.filter((row) => picked.value.has(ro
 
 const dayN = (ts?: number) => (ts ? Math.max(1, Math.floor((now.value - ts) / DAY) + 1) : 0)
 function deadlineText(row: SampleShipRow) {
+  // 交了视频就没有截止了；还在路上的，平台要等送到才开始倒计时
+  if (row.sample.stage === 'completed') return '–'
+  if (row.deadline == null) return t('creatorHub.samples.ship.deadlineOnArrival')
   const days = Math.ceil((row.deadline - now.value) / DAY)
   return days >= 0 ? t('creatorHub.samples.daysLeft', { days }) : t('creatorHub.samples.daysOver', { days: -days })
 }
@@ -122,20 +131,25 @@ function onSaved(enabled: boolean) {
 
     <div v-if="stage === 'toShip' && filtered.length" class="co-pace cs-inline-note"><Truck :size="15" /><span>{{ t('creatorHub.samples.ship.toShipNote') }}</span></div>
 
-    <div v-if="!filtered.length" class="vg-empty">
+    <div v-if="failed && !page" class="vg-empty" role="alert">
+      <span class="vg-empty__icon"><AlertTriangle :size="26" /></span>
+      <h3>{{ failed }}</h3>
+      <button class="vg-btn vg-btn--sm vg-btn--outline" @click="load"><RefreshCw :size="13" />{{ t('creatorHub.samples.retry') }}</button>
+    </div>
+    <div v-else-if="!filtered.length" class="vg-empty">
       <span class="vg-empty__icon"><Truck :size="26" /></span>
-      <h3>{{ page ? t(`creatorHub.samples.ship.empty.${stage}`) : t('creatorHub.samples.review.loading') }}</h3>
+      <h3>{{ page ? (query.trim() ? t('creatorHub.samples.noMatch') : t(`creatorHub.samples.ship.empty.${stage}`)) : t('creatorHub.samples.review.loading') }}</h3>
     </div>
     <template v-else>
       <div class="ch-table-scroll">
-        <table class="vg-table vg-table--compact cs-table">
+        <table class="cs-sticky vg-table vg-table--compact cs-table">
           <thead>
             <tr>
               <th class="cs-check"><input v-if="nudgeable.length" type="checkbox" :checked="allPicked" :aria-label="t('creatorHub.samples.review.pickAll')" @change="toggleAll" /></th>
               <th>{{ t('creatorHub.samples.colCreator') }}</th>
               <th>{{ t('creatorHub.samples.colProduct') }}</th>
               <th v-if="showShop">{{ t('creatorHub.samples.colShop') }}</th>
-              <th>{{ stage === 'toShip' ? t('creatorHub.samples.ship.colShipBy') : t('creatorHub.samples.ship.colArrived') }}</th>
+              <th>{{ stage === 'toShip' ? t('creatorHub.samples.ship.colShipBy') : stage === 'awaiting' || stage === 'overdue' ? t('creatorHub.samples.ship.colArrived') : t('creatorHub.samples.colApplied') }}</th>
               <th>{{ t('creatorHub.samples.colDeadline') }}</th>
               <th>{{ t('creatorHub.samples.ship.colNudged') }}</th>
               <th>{{ t('creatorHub.samples.ship.colNext') }}</th>
@@ -148,13 +162,13 @@ function onSaved(enabled: boolean) {
               <td>
                 <div class="ch-person">
                   <img v-if="row.sample.creatorAvatar && !brokenAvatars.has(row.sample.creatorAvatar)" class="vg-avatar" :src="row.sample.creatorAvatar" alt="" referrerpolicy="no-referrer" @error="brokenAvatars.add(row.sample.creatorAvatar)" />
-                  <span v-else class="vg-avatar">{{ (row.sample.creatorNickname || row.sample.creatorHandle || '?').slice(0, 1) }}</span>
+                  <span v-else class="vg-avatar">{{ initialOf(row.sample.creatorNickname || row.sample.creatorHandle) }}</span>
                   <div class="vg-list__main"><span class="vg-list__title">{{ row.sample.creatorNickname || row.sample.creatorHandle }}</span><span class="vg-list__sub">@{{ row.sample.creatorHandle }} · {{ t('creatorHub.samples.followers', { count: formatCount(row.sample.followers || 0) }) }}</span></div>
                 </div>
               </td>
               <td>
                 <div class="ch-person">
-                  <img v-if="row.sample.skuImage" class="vg-thumb vg-thumb--sm" :src="row.sample.skuImage" alt="" referrerpolicy="no-referrer" />
+                  <ChSkuThumb :src="row.sample.skuImage" />
                   <div class="vg-list__main ch-product"><span class="vg-list__title" :title="row.sample.productTitle">{{ row.sample.productTitle || row.sample.productId }}</span><span class="vg-list__sub">{{ row.sample.skuDesc || row.sample.skuId }}</span></div>
                 </div>
               </td>

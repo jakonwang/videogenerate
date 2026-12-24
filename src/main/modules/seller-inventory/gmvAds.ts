@@ -2,9 +2,10 @@ import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { getAppPaths } from '../../lib/paths'
 import type { GmvStoreOption } from '../../../shared/shopProfit'
+import type { GmvMaxProductCost } from '../tiktok-gmv-max/types'
 
 /**
- * Read-only view of the GMV Max database: which ad stores exist and how much each spent per day.
+ * Read-only view of the GMV Max database: which ad stores exist and what each product costs.
  * Opened separately and read-only, so it never interferes with the GMV Max module's own writes.
  */
 
@@ -72,22 +73,15 @@ export const gmvAds = {
     }
   },
 
-  /** Ad spend per day (ad account currency) for one store, summed over all its campaigns. */
-  dailySpend(storeId: string, from: string, to: string) {
+  /** 投放里这个商品的成本条目（按店共用的那条，不是某个计划单独的） */
+  productCost(storeId: string, productId: string): GmvMaxProductCost | undefined {
     const database = db()
-    const spend = new Map<string, number>()
-    if (!database || !storeId) return spend
+    if (!database || !storeId || !productId) return undefined
     try {
-      const rows = database.prepare(`
-        SELECT substr(stat_date, 1, 10) AS day, SUM(CAST(json_extract(payload, '$.cost') AS REAL)) AS cost
-        FROM gmv_metrics
-        WHERE json_extract(payload, '$.storeId') = ? AND substr(stat_date, 1, 10) >= ? AND substr(stat_date, 1, 10) <= ?
-        GROUP BY day
-      `).all(storeId, from, to) as Array<{ day: string; cost: number }>
-      for (const row of rows) spend.set(row.day, Number(row.cost) || 0)
+      const rows = database.prepare('SELECT payload FROM gmv_product_costs WHERE store_id = ? AND product_id = ? ORDER BY updated_at DESC').all(storeId, productId) as Array<{ payload: string }>
+      return rows.map((row) => JSON.parse(String(row.payload)) as GmvMaxProductCost).find((item) => !item.campaignId)
     } catch {
-      // A GMV Max schema change must not break the shop page; it just shows no ad spend.
+      return undefined
     }
-    return spend
   },
 }

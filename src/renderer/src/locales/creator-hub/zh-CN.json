@@ -21,7 +21,8 @@
     "close": "关闭",
     "more": "更多",
     "refresh": "刷新",
-    "save": "保存"
+    "save": "保存",
+    "retry": "重试"
   },
   "login": {
     "none": "未验证",
@@ -67,7 +68,7 @@
     "rename": "重命名",
     "remove": "删除店铺",
     "removeTitle": "删除店铺",
-    "removeConfirm": "删除「{name}」会同时删除它的登录 Cookie、已同步的样品和录入的成本，且无法恢复。",
+    "removeConfirm": "删除「{name}」会清掉软件里它的登录、样品、达人库、标签备注、联系方式、视频、订单和成绩，找不回来；「销售与库存」用的是同一份登录，也要重新加。TikTok 后台的数据不受影响。",
     "backend": {
       "affiliate": "走联盟中心",
       "seller": "走卖家中心"
@@ -100,7 +101,7 @@
     "readonlyHint": "只读展示，审批和发货请在后台操作",
     "emptyTitle": "还没有样品数据",
     "emptyDesc": "在「店铺」里添加店铺并点击「同步数据」。",
-    "noMatch": "没有符合条件的记录",
+    "noMatch": "没有符合条件的",
     "colCreator": "达人",
     "colProduct": "商品",
     "colShop": "店铺",
@@ -116,7 +117,7 @@
     "daysOver": "超期 {days} 天",
     "editCost": "修改这条样品的成本（留空则用商品默认成本）",
     "costPlaceholder": "留空用默认",
-    "noCost": "未录入",
+    "noCost": "没填成本",
     "override": "单独",
     "sub": {
       "review": "审核",
@@ -135,7 +136,7 @@
       "awaiting": "到货没发视频",
       "awaitingLate": "超过 7 天的 {n} 个，可以私信催",
       "awaitingHint": "到货后可以私信催",
-      "cost": "样品成本没录",
+      "cost": "样品没填成本",
       "products": "个商品",
       "costHint": "点这里去「样品成本」补上"
     },
@@ -288,7 +289,8 @@
       "footTip": "软件开着才会自动审（每 30 分钟一次），随时可以关",
       "turnOff": "关闭自动审核",
       "save": "保存",
-      "saveOn": "保存并打开"
+      "saveOn": "保存并打开",
+      "needNumber": "勾上的条件要填数字（不小于 0），不用的把勾去掉"
     },
     "ship": {
       "stage": {
@@ -319,7 +321,8 @@
       "dayN": "第 {n} 天",
       "nudged": "{n} 次 · {date}",
       "nudgeOne": "催一下",
-      "nudgeN": "私信催 {n} 人"
+      "nudgeN": "私信催 {n} 人",
+      "deadlineOnArrival": "到货后开始算"
     },
     "nudge": {
       "savedOn": "自动催视频已打开",
@@ -344,9 +347,9 @@
       "creators": "个 · {n} 位达人",
       "cost": "样品成本 {cost}",
       "fulfilled": "发了视频",
-      "gmv": "样品带来的 GMV",
+      "gmv": "近 90 天带来的成交",
       "roi": "样品 ROI {n} 倍",
-      "roiNone": "录了样品成本才能算 ROI",
+      "roiNone": "把商品成本填全才算得出赚没赚",
       "wasted": "白送的",
       "people": "位达人",
       "wastedHint": "领了没发、或发了没卖 · 成本 {cost}",
@@ -361,7 +364,7 @@
       "empty": "还没有寄样的达人",
       "colShipped": "寄样",
       "colVideos": "发视频",
-      "colGmv": "带来 GMV",
+      "colGmv": "90 天成交",
       "colRoi": "样品 ROI",
       "colAdvice": "建议",
       "times": "{n} 倍",
@@ -374,11 +377,22 @@
       "noteNoSale": "发了没卖",
       "noteNoSaleYet": "发了还没卖",
       "toList": "放进名单",
-      "ruleNote": "值得再寄：发过视频、出过单、样品 ROI 至少 5 倍；别再寄：领了 2 次以上都没发，或发了 3 次以上一单没出。样品成本用「样品成本」页录的。",
+      "ruleNote": "值得再寄：发过视频、出过单，而且算下来是赚的（成本没填全时，看成交够不够样品成本的 5 倍）；别再寄：领了 2 次以上都没发，或发了 3 次以上一单没出。净赚和总览的「达人投入和回报」是同一本账。",
       "noCostYet": "样品成本还没录",
       "videosN": " · {n} 个",
-      "wastedHintNoCost": "领了没发、或发了没卖"
-    }
+      "wastedHintNoCost": "领了没发、或发了没卖",
+      "colNet": "90 天净赚",
+      "colNet90": "近 90 天净赚",
+      "net": "净赚 {n}",
+      "netUnsure": "{n} 位成本没填全，没算",
+      "back": "回报 {n} 倍",
+      "backHint": "每投入 1 块（样品、运费、佣金、广告）收回几块",
+      "incomplete": "成本没填全"
+    },
+    "retry": "重试",
+    "noShipping": "运费没填",
+    "costMissingN": "{n} 个没填成本",
+    "costMissingHint": "有 {n} 个没填成本，没算进上面的合计。"
   },
   "fulfillment": {
     "overallRate": "整体履约率",
@@ -388,7 +402,7 @@
     "overdue": "超期未履约",
     "pending": "履约期内",
     "sampleCost": "样品成本合计",
-    "rule": "口径：样品发出后，达人发布了关联视频或直播即算履约。截止日 = 申请时间 + {buffer} 天物流 + {window} 天履约期。履约率 = 已履约 ÷（已履约 + 超期未履约），履约期内的样品不计入。",
+    "rule": "怎么算：样品寄出后，达人发了相关视频或直播就算履约。截止日按平台给的；平台没给的，按 申请时间 + {buffer} 天物流 + {window} 天履约期 估。履约率 = 已履约 ÷（已履约 + 超期未履约）；还没到期、还在路上、没送到就取消的都不算。",
     "windowDays": "履约期（天）",
     "bufferDays": "物流缓冲（天）",
     "search": "搜索达人",
@@ -402,8 +416,8 @@
     "colCost": "样品成本",
     "colLastApplied": "最近申请",
     "notDue": "未到期",
-    "missingCost": "{count} 条未录成本",
-    "missingCostHint": "这些样品的商品还没有录入成本，未计入合计"
+    "missingCost": "{count} 个没填成本",
+    "missingCostHint": "这些样品的商品还没填成本，没算进合计"
   },
   "costs": {
     "search": "搜索商品名称或 ID",
@@ -419,7 +433,8 @@
     "unitPlaceholder": "例如 30000",
     "clear": "清除成本",
     "pickShopTitle": "请先选择一个店铺",
-    "pickShopDesc": "样品成本按店铺分别录入。请在右上角切换到具体店铺。"
+    "pickShopDesc": "样品成本按店铺分别录入。请在右上角切换到具体店铺。",
+    "knownElsewhere": "别处填过 {cost}，已经在用"
   },
   "pager": {
     "total": "共 {count} 条",
@@ -584,7 +599,7 @@
     "COOKIE_NO_SESSION": "Cookie 里没有登录信息，请确认导出前已登录联盟中心。",
     "COOKIE_SET_FAILED": "Cookie 写入失败，请重新导出后再试。",
     "COOKIE_SHOP_MISMATCH": "这份 Cookie 属于另一个店铺（{detail}），请在对应店铺上更新。",
-    "LOGIN_EXPIRED": "登录已失效或 Cookie 无效，请在 Chrome 重新登录后再导出。（{detail}）",
+    "LOGIN_EXPIRED": "这个店的登录过期了，到「店铺」里更新 Cookie 再试。",
     "SECURE_STORAGE_UNAVAILABLE": "系统加密存储不可用，无法安全保存 Cookie。",
     "SHOP_NOT_FOUND": "店铺不存在，可能已被删除。",
     "SYNC_RUNNING": "这个店铺正在同步，请稍候。",
@@ -607,7 +622,19 @@
     "LIBRARY_NOTHING": "选中的人已经过期了，请重新搜索后再存",
     "LIST_NAME_REQUIRED": "请填名单名字",
     "MARKET_BUSY": "平台说请求太频繁了，过几分钟再试（已经读到的人不会丢）",
-    "MARKET_VERIFY": "TikTok 要求拖一下滑块验证：点「去验证」在打开的后台里拖完，再点「重试」"
+    "MARKET_VERIFY": "TikTok 要求拖一下滑块验证：点「去验证」在打开的后台里拖完，再点「重试」",
+    "SHOP_NAME_TAKEN": "已经有同名的店铺了，换个名字。",
+    "IMPORT_FILE_ID_ROUNDED": "表格里的达人 ID 被 Excel 当成数字，后几位已经变成 0，不能用。请把那一列设成「文本」再填一次，或者改用账号、主页链接。",
+    "OFFLINE": "连不上网，检查一下网络（或代理）再试。",
+    "TIMEOUT": "等太久没反应，请再试一次。",
+    "PLATFORM": "平台没办成，过几分钟再试（代码 {code}）。",
+    "PLATFORM_PLAIN": "平台没办成，过几分钟再试。",
+    "UNKNOWN": "没办成，请再试一次；还不行就重启软件。",
+    "AI_NOT_READY": "AI 暂时用不了：登录账号后再试，或到「设置」里看看 AI 有没有配好。",
+    "AI_TIMEOUT": "AI 想太久了没回，再点一次试试。",
+    "SAMPLE_NOT_FOUND": "找不到这条样品记录，先同步一次再看。",
+    "SPARK_UNKNOWN": "这条授权码记录找不到了，刷新一下再看。",
+    "SYNC_TRUNCATED": "数据太多，这次只读了 {detail} 条，没读全。把统计天数调小一点再同步"
   },
   "sync": {
     "stage": {
@@ -827,6 +854,7 @@
       "searchProduct": "搜商品名或 ID",
       "noProducts": "店里还没有在售商品记录。先到「商品管理」读一次店铺商品。",
       "commission": "佣金",
+      "adsCommission": "广告佣金",
       "add": "添加",
       "added": "已添加",
       "remove": "移除",
@@ -960,7 +988,7 @@
       "empty": "还没有邀约记录",
       "hint": "按邀约之后的样品、视频、订单算（需要先在「店铺」里同步数据）",
       "cmpMessage": "话术比较（申请样品率）",
-      "cmpCommission": "佣金比较（每 1 块样品赚回）",
+      "cmpCommission": "佣金比较（每花 1 块收回几块）",
       "cmpProduct": "最容易出单的商品",
       "msgLabel": "话术 {n}",
       "msgAdvice": "最好的比第二的高 {times} 倍，建议以后都用它",
@@ -971,15 +999,17 @@
       "commissionNote": "佣金高申请多，但要看最后净赚",
       "shipToSold": "寄样 → 出单 {rate}",
       "productWorst": "{title} 寄了 {shipped} 个样只出单 {sold} 人",
-      "netHint": "净赚按这批人在本店的一本账算（成交 − 商品成本 − 样品 − 佣金）",
+      "netHint": "按这批人在本店的一本账算；总投入 = 样品 + 佣金 + 广告，每花 1 块收回超过 1 块才是赚",
       "colMessage": "话术 / 佣金",
       "colFlow": "发出 → 样品 → 视频 → 出单",
-      "colCost": "样品 + 佣金",
+      "colCost": "总投入",
       "colNet": "净赚",
-      "colRoi": "回本",
+      "colRoi": "每花 1 块收回",
       "sent": "发出",
       "nProducts": "{n} 个商品",
-      "nGroups": "邀约组 {n} 个"
+      "nGroups": "邀约组 {n} 个",
+      "incomplete": "成本没填全",
+      "incompleteHint": "有商品没填成本，净赚只是「最多赚这么多」；补上成本才能算回报"
     },
     "errors": {
       "OUTREACH_TASK_NOT_FOUND": "任务不存在，可能已被删除。",
@@ -1014,7 +1044,10 @@
       "OUTREACH_PAGE_TIMEOUT": "平台页面没打开，没有做；晚点再试",
       "OUTREACH_PAGE_CLOSED": "平台页面没打开，没有做；晚点再试",
       "OUTREACH_BAD_JSON": "平台页面没打开，没有做；晚点再试",
-      "OUTREACH_SAMPLE_NOTHING": "选中的申请都已经处理过或不在待审里了"
+      "OUTREACH_SAMPLE_NOTHING": "选中的申请都已经处理过或不在待审里了",
+      "OUTREACH_PAGE_OFFLINE": "连不上网，平台页面没打开；网络好了再试。",
+      "API_QUOTA": "平台今天的邀约额度用完了，明天再发。",
+      "OUTREACH_RETRY_NONE": "这几个可能已经发出去了，不自动重发；先去平台上看一眼。"
     },
     "created": "已开始：{count} 人排队发送",
     "duration": {
@@ -1077,7 +1110,8 @@
       "weekdays": "只在周一到周五",
       "start": "定时发送 · {count} 人",
       "startsAt": "{time} 开始",
-      "scheduled": "每天定时发"
+      "scheduled": "每天定时发",
+      "startsAtLocal": "店铺当地 {time} 开始"
     },
     "groups": {
       "noShop": "还没有店铺，先在「店铺」里登录。",
@@ -1206,6 +1240,7 @@
       "fillNote": "只往已有的组里加人，不建新组；按顺序先把一个组加满再加下一个。",
       "fillStart": "加 {n} 人进组",
       "productsTitle": "改邀约组的商品",
+      "adsNote": "广告 {value}%",
       "pmode": {
         "add": "加商品",
         "remove": "去掉商品",
@@ -1373,7 +1408,8 @@
         "relation": "和本店的往来",
         "sources": "来源",
         "tags": "标签和备注",
-        "score": "综合评分"
+        "score": "综合评分",
+        "orders": "订单数"
       },
       "rel": {
         "samples": "寄样 {count} 次",
@@ -1423,7 +1459,7 @@
       "dropHint": "自动找「账号 / 链接 / ID」那一列",
       "recognized": "识别到 {count} 个，去掉重复 {dup} 个",
       "invalid": "{count} 个认不出（{sample}）",
-      "max300": "一次最多核对 300 个",
+      "max300": "一次最多核对 300 个，剩下的会留在输入框里接着核对",
       "check": "去平台核对 {count} 个",
       "checking": "正在核对第 {checked} / {total} 个",
       "sum": {
@@ -1448,7 +1484,8 @@
       "safe": "导入只是存名单，不会发任何东西",
       "again": "重新粘贴",
       "saveOnly": "只存进达人库",
-      "saveInvite": "存好并去邀约"
+      "saveInvite": "存好并去邀约",
+      "restLeft": "还有 {n} 个没核对，留在「导入指定达人」的输入框里了"
     },
     "my": {
       "search": "搜达人",
@@ -1465,8 +1502,6 @@
       "journey": "往来",
       "samples": "样品",
       "videos": "视频",
-      "gmv": "带来 GMV",
-      "roi": "样品 ROI",
       "lastAt": "最后往来",
       "tags": "标签",
       "steps": {
@@ -1655,7 +1690,7 @@
     "smart": {
       "sold30": "近 30 天出过单",
       "repeat": "复投名单",
-      "roi3": "样品回本（回本 ≥ 3 倍）",
+      "roi3": "样品回本（净赚 ≥ 样品的 3 倍）",
       "noVideo": "寄样没发视频",
       "repliedNoDeal": "回复了没合作",
       "bigNoSale": "粉丝多不出单"
@@ -1663,7 +1698,7 @@
     "smartRule": {
       "sold30": "近 30 天成交 > 0",
       "repeat": "升到 A 或你手动加的",
-      "roi3": "净赚 ÷ 样品成本 ≥ 3",
+      "roi3": "近 90 天净赚（不含广告花费）÷ 样品成本 ≥ 3",
       "noVideo": "样品到期没发视频",
       "repliedNoDeal": "私信回过话，没申请样品",
       "bigNoSale": "粉丝 ≥ 1 万、发过视频、没出单"
@@ -1673,10 +1708,8 @@
     "todayNew": "今天新进 {n} 人",
     "stat": {
       "gmv": "这些人带来的成交",
-      "sampleCost": "样品成本",
-      "commission": "付出佣金",
-      "net": "净赚（扣商品成本、样品、佣金）",
-      "roi": "平均回本"
+      "cost": "商品成本和平台扣费",
+      "invest": "总投入（样品、佣金、广告）"
     },
     "times": "{n} 倍",
     "pcs": "{n} 个",
@@ -1689,7 +1722,6 @@
       "commission": "佣金",
       "gmv": "带来成交",
       "net": "净赚",
-      "roi": "回本",
       "level": "等级"
     },
     "stage": {
@@ -1705,9 +1737,9 @@
     "down": "降",
     "levelManual": "你手动定的等级，规则不会改",
     "blockHintTip": "规则提示：拿样多次没发视频，可以考虑拉黑（不会自动拉黑）",
-    "costMissing": "有订单的商品没填成本，净赚偏高",
-    "costMissingCount": "{n} 人有商品没填成本",
-    "netRule": "净赚按「样品成本」页填的成本算，没填成本的商品只扣样品和佣金",
+    "costMissing": "成本没填全，真实净赚比这个少",
+    "costMissingCount": "{n} 人的成本没填全",
+    "netRule": "净赚 = 成交 − 商品成本 − 平台扣费 − 样品 − 佣金 − 广告，和总览是同一份账",
     "emptyTitle": "这个名单里还没有人",
     "emptyDesc": "同步店铺数据后，会按样品、视频、订单自动算出来",
     "invite": "发邀约",
@@ -1739,13 +1771,13 @@
       "namePh": "比如：A 级耳环达人",
       "any": "不限",
       "gmvMin": "带来成交至少",
-      "roiMin": "回本至少（倍）",
+      "roiMin": "每投入 1 块至少收回",
       "followersMin": "粉丝至少",
       "preview": "现在符合条件的有 {n} 人",
       "needName": "先给名单起个名字",
       "levelIs": "{level} 级",
       "gmvAtLeast": "成交 ≥ {value}",
-      "roiAtLeast": "回本 ≥ {value} 倍",
+      "roiAtLeast": "每投 1 块收回 ≥ {value}",
       "followersAtLeast": "粉丝 ≥ {value}"
     },
     "board": {
@@ -1768,7 +1800,7 @@
       "lateVideo": "{n} 个样品到期没发视频",
       "videos": "{n} 个视频",
       "noOrder": "还没出单",
-      "roi": "回本 {n}×",
+      "roi": "投 1 收回 {n}",
       "level": "{level} 级",
       "stuck": {
         "staleInvite": "{n} 人邀约超 14 天没接受",
@@ -1803,21 +1835,17 @@
     "dialog": {
       "none": "没找到这个达人的记录",
       "gmv": "带来成交",
-      "productCost": "商品成本",
       "sampleCost": "样品成本",
       "commission": "佣金",
-      "net": "净赚",
-      "roi": "回本",
       "someMissing": "有商品没填成本",
       "avgRate": "平均 {rate}",
-      "roiHint": "样品每 1 块赚 {n} 块",
       "product": "商品",
       "videos": "视频",
       "orders": "订单",
       "rate": "佣金 {rate}",
       "noVideoYet": "寄了没发视频",
       "advice": "建议",
-      "costNote": "商品成本按「样品成本」页填的成本价算",
+      "costNote": "和总览、达人库是同一份账；广告只算能按视频对上这位达人的",
       "profile": "看达人资料",
       "inviteNew": "邀约新品",
       "inRepeat": "已在复投名单",
@@ -1826,13 +1854,14 @@
       "levelFixed": "定为 {level} 级",
       "levelSet": "已定为 {level} 级，规则不会改它",
       "levelAuto": "已交回给规则自动定",
-      "moved": "最近从 {from} 到 {to}"
+      "moved": "最近从 {from} 到 {to}",
+      "range": "{start} 到 {end} 的账"
     },
     "rules": {
       "allShops": "全部店铺（没单独设规则的店都用这套）",
       "upA1": "近 30 天成交 ≥",
-      "upA2": "或 回本 ≥",
-      "upA3": "倍 →",
+      "upA2": "或 近 90 天净赚是样品成本的",
+      "upA3": "倍以上 →",
       "upA4": "升到 A，进复投名单",
       "upAHint": "成交按店铺币种：{money}（要出过单）",
       "atLeastB1": "发过视频而且出过单 →",
@@ -1845,8 +1874,8 @@
       "decay1": "A 级达人",
       "decay2": "天没出单 →",
       "decay3": "降到 B",
-      "todayUp": "今天会升 {n} 人",
-      "todayDown": "今天会降 {n} 人",
+      "todayUp": "符合的有 {n} 人",
+      "todayDown": "符合的有 {n} 人",
       "todayBlock": "今天有 {n} 人等你确认",
       "pvUp": "今天升到 A（进复投名单）",
       "pvDown": "今天降到 C",
@@ -1856,7 +1885,9 @@
       "note": "每次打开达人库按最新数据调一次；你手动定的等级不会被规则改回去",
       "save": "保存并开启",
       "saved": "升降级规则已保存"
-    }
+    },
+    "samplesAll": "一共寄过 {n} 份",
+    "samplesIn": "含 {n} 个样品"
   },
   "spark": {
     "col": "授权码",
@@ -1881,5 +1912,120 @@
     "pickedVideos": "已选 {n} 个视频",
     "requestPicked": "给这 {n} 位达人要授权码",
     "howItWorks": "会打开私信，话已经写好（越南店用越南语）；达人在私信里回了码，收件箱会自动认出来填上"
+  },
+  "common": {
+    "loading": "正在加载…",
+    "loadFailed": "没加载出来",
+    "retry": "重试"
+  },
+  "money": {
+    "title": "达人投入和回报",
+    "days": "近 {n} 天",
+    "retry": "重试",
+    "gmv": "成交（扣掉退款）",
+    "invest": "总投入",
+    "investTitle": "花出去的",
+    "investSub": "样品 + 佣金 + 广告",
+    "backTitle": "收回来的",
+    "back": "剩下的钱",
+    "net": "净赚",
+    "netMost": "净赚最多",
+    "netSub": "剩下的钱 − 总投入",
+    "roi": "每投入 1 块收回",
+    "roiSub": "超过 1 才是赚",
+    "roiWait": "进价补齐才能算",
+    "roiNoInvest": "这段时间没花钱",
+    "partial": "不完整",
+    "atMost": "最多 {money}",
+    "rule": "每投入 1 块收回几块 = 剩下的钱（成交 − 商品成本 − 平台扣费）÷ 总投入（样品 + 佣金 + 广告）。超过 1 就是赚，不到 1 就是亏。",
+    "vsPrevious": "和上一个同样长的时间比",
+    "ordersCount": "{n} 单",
+    "sampleGoods": "样品货值",
+    "sampleShipping": "样品运费",
+    "commission": "普通佣金",
+    "adsCommission": "广告佣金",
+    "adSpend": "广告花费",
+    "adSpendSub": "投在达人视频上的",
+    "samplesCount": "{n} 份",
+    "samplesMissing": "{n} 份，其中 {m} 份没填进价",
+    "shippingMissing": "{n} 份没填运费",
+    "lost": "取消和退掉的 {money} 已扣",
+    "productCost": "商品成本",
+    "costMissing": "{rate} 的成交没填进价，没算进来",
+    "fee": "平台扣费",
+    "feeEst": "其中 {money} 是估的",
+    "feeSub": "按真实结算单",
+    "lackCost": "成本没填全",
+    "warn": {
+      "noOrders": "{shop}：还没有同步到订单，这个店没算进来",
+      "short": "{shop}：最早只有 {date} 的订单，投入和回报都从这天算起",
+      "gap": "{shop}：有 {n} 天的订单没同步全，真实成交比这里多",
+      "noFee": "{shop}：还没有结算单，平台扣费估不出来",
+      "noAds": "{shop}：没有投放数据，广告花费没算进来。投过广告的话，真实净赚比这里少"
+    },
+    "notesOpen": "这些数怎么算的",
+    "notesClose": "收起说明",
+    "note": {
+      "window": "时间按店铺当地整天算，到昨天为止：订单按下单那天，样品按寄出那天，广告按花钱那天。",
+      "fee": "平台扣费包括手续费、运费、退货损失和店铺优惠券，不含达人佣金。没结算的先估，结算后自动换成真实数。",
+      "ads": "{shop}：广告花费只算能按视频对上达人的 {used}。这段时间全店广告一共花了 {total}，剩下的 {rest} 是自己的视频、商品卡或认不出是谁的，没算在这里。",
+      "converted": "几个店币种不一样，合计换成人民币。",
+      "noPrevious": "{shop} 上一期的订单不够，合计没法和上一期比；单选一家店可以看那家的涨跌。",
+      "previousGap": "上一期有 {n} 天的订单没同步全，涨幅会比真实的大一点。",
+      "platform": "最上面的「达人带货 GMV」是平台给的数，没扣取消和退款，所以比这里的成交大。"
+    },
+    "missing": {
+      "title": "还有 {n} 个商品没填成本，净赚不准",
+      "desc": "影响成交 {money}，影响大的排前面。填完马上重新算。",
+      "gmv": "成交 {money}",
+      "samples": "寄样 {n} 份",
+      "unit": "进价",
+      "ship": "寄样运费",
+      "optional": "可不填",
+      "more": "再看 {n} 个",
+      "less": "收起"
+    },
+    "costSaved": "成本已保存，账已重新算",
+    "by": {
+      "creator": "按达人",
+      "product": "按商品",
+      "shop": "按店铺"
+    },
+    "only": {
+      "all": "全部",
+      "earn": "在赚钱",
+      "lose": "在亏钱",
+      "unsure": "成本没填全"
+    },
+    "search": {
+      "creator": "搜达人",
+      "product": "搜商品"
+    },
+    "creatorsLine": "{n} 个达人有往来，{lose} 个在亏",
+    "empty": "这段时间没有符合的记录",
+    "col": {
+      "creator": "达人",
+      "product": "商品",
+      "shop": "店铺",
+      "gmv": "成交",
+      "cost": "商品和扣费",
+      "sample": "样品",
+      "commissionAll": "佣金",
+      "adSpend": "广告",
+      "invest": "总投入",
+      "net": "净赚",
+      "roi": "每投 1 块收回"
+    },
+    "gmvDays": "近 {n} 天成交",
+    "netDays": "近 {n} 天净赚",
+    "indexing": "正在整理订单，第一次要十几秒，弄好会自动显示；别的页面照常能用。",
+    "indexingCount": "（{done} / {total} 单）",
+    "counting": "正在算账，第一次要几秒…",
+    "adSpendNone": "没有投放数据"
+  },
+  "discard": {
+    "title": "内容还没保存",
+    "text": "关掉后，刚才填的内容就没了。",
+    "ok": "不保存，关闭"
   }
 }

@@ -5,7 +5,7 @@ import { AlertTriangle, ArrowDownUp, CheckCircle2, Clock3, Info, Package, Percen
 import { useI18n } from 'vue-i18n'
 import type { CreatorHubCreatorStat, CreatorHubFulfillmentReport, CreatorHubSettings, CreatorHubShop } from '../../../../../shared/creatorHub'
 import ChPager from './ChPager.vue'
-import { formatCount, formatDate, formatMoney, formatPercent, rateTone, shopMoney, sumMoney } from './creatorHubFormat'
+import { initialOf, formatCount, formatDate, formatMoney, formatMoneyShort, formatPercent, rateTone, shopMoney, sumMoney } from './creatorHubFormat'
 
 const props = defineProps<{ report: CreatorHubFulfillmentReport | null; shops: CreatorHubShop[]; showShop: boolean; savingSettings: boolean }>()
 const emit = defineEmits<{ saveSettings: [settings: Partial<CreatorHubSettings>] }>()
@@ -24,7 +24,10 @@ const shopNames = computed(() => new Map(props.shops.map((item) => [item.id, ite
 const summary = computed(() => props.report?.summary)
 // 样品成本合计：店铺同一个币种用当地币种，混了币种换成人民币
 const sampleCost = computed(() => sumMoney(props.report?.creators || [], (item) => item.sampleCost, (item) => item.shopId, props.shops))
-const settingsDirty = computed(() => Boolean(props.report) && (draft.fulfillmentWindowDays !== props.report!.settings.fulfillmentWindowDays || draft.logisticsBufferDays !== props.report!.settings.logisticsBufferDays))
+/** 还有几份寄出的样品没填成本（没算进合计） */
+const missingCost = computed(() => (props.report?.creators || []).reduce((sum, item) => sum + item.missingCost, 0))
+const validDays = computed(() => Number.isInteger(draft.fulfillmentWindowDays) && draft.fulfillmentWindowDays >= 1 && draft.fulfillmentWindowDays <= 365 && Number.isInteger(draft.logisticsBufferDays) && draft.logisticsBufferDays >= 0 && draft.logisticsBufferDays <= 60)
+const settingsDirty = computed(() => Boolean(props.report) && validDays.value && (draft.fulfillmentWindowDays !== props.report!.settings.fulfillmentWindowDays || draft.logisticsBufferDays !== props.report!.settings.logisticsBufferDays))
 
 const filtered = computed(() => {
   const q = filters.q.trim().toLowerCase()
@@ -57,7 +60,7 @@ function saveSettings() {
       <div class="vg-stat"><span class="vg-stat__icon"><CheckCircle2 :size="17" /></span><div class="vg-stat__body"><span class="vg-stat__label">{{ t('creatorHub.fulfillment.fulfilled') }}</span><span class="vg-stat__value">{{ formatCount(summary?.fulfilled || 0) }}</span></div></div>
       <div class="vg-stat"><span class="vg-stat__icon vg-stat__icon--red"><AlertTriangle :size="17" /></span><div class="vg-stat__body"><span class="vg-stat__label">{{ t('creatorHub.fulfillment.overdue') }}</span><span class="vg-stat__value">{{ formatCount(summary?.overdue || 0) }}</span></div></div>
       <div class="vg-stat"><span class="vg-stat__icon vg-stat__icon--amber"><Clock3 :size="17" /></span><div class="vg-stat__body"><span class="vg-stat__label">{{ t('creatorHub.fulfillment.pending') }}</span><span class="vg-stat__value">{{ formatCount(summary?.pending || 0) }}</span></div></div>
-      <div class="vg-stat"><span class="vg-stat__icon vg-stat__icon--violet"><Wallet :size="17" /></span><div class="vg-stat__body"><span class="vg-stat__label">{{ t('creatorHub.fulfillment.sampleCost') }}</span><span class="vg-stat__value">{{ formatMoney(sampleCost.value, sampleCost.currency) }}</span></div></div>
+      <div class="vg-stat"><span class="vg-stat__icon vg-stat__icon--violet"><Wallet :size="17" /></span><div class="vg-stat__body"><span class="vg-stat__label">{{ t('creatorHub.fulfillment.sampleCost') }}</span><span class="vg-stat__value" :title="formatMoney(sampleCost.value, sampleCost.currency)">{{ summary?.shipped && missingCost >= summary.shipped ? t('creatorHub.samples.noCost') : formatMoneyShort(sampleCost.value, sampleCost.currency) }}</span><small v-if="missingCost" class="vg-muted" :title="t('creatorHub.fulfillment.missingCostHint')">{{ t('creatorHub.fulfillment.missingCost', { count: missingCost }) }}</small></div></div>
     </div>
 
     <section class="vg-card">
@@ -84,8 +87,8 @@ function saveSettings() {
     <section class="vg-card vg-card--flush">
       <div v-if="!report?.creators.length" class="vg-empty">
         <span class="vg-empty__icon"><Users :size="26" /></span>
-        <h3>{{ t('creatorHub.fulfillment.emptyTitle') }}</h3>
-        <p>{{ t('creatorHub.samples.emptyDesc') }}</p>
+        <h3>{{ report ? t('creatorHub.fulfillment.emptyTitle') : t('creatorHub.samples.review.loading') }}</h3>
+        <p v-if="report">{{ t('creatorHub.samples.emptyDesc') }}</p>
       </div>
       <template v-else>
         <div class="ch-table-scroll">
@@ -109,7 +112,7 @@ function saveSettings() {
                 <td>
                   <div class="ch-person">
                     <img v-if="item.creatorAvatar && !brokenAvatars.has(item.creatorAvatar)" class="vg-avatar" :src="item.creatorAvatar" alt="" referrerpolicy="no-referrer" @error="brokenAvatars.add(item.creatorAvatar)" />
-                    <span v-else class="vg-avatar">{{ (item.creatorNickname || item.creatorHandle || '?').slice(0, 1) }}</span>
+                    <span v-else class="vg-avatar">{{ initialOf(item.creatorNickname || item.creatorHandle) }}</span>
                     <div class="vg-list__main">
                       <span class="vg-list__title">{{ item.creatorNickname || item.creatorHandle }}</span>
                       <span class="vg-list__sub">@{{ item.creatorHandle }} · {{ t('creatorHub.samples.followers', { count: formatCount(item.followers) }) }}</span>
@@ -127,8 +130,9 @@ function saveSettings() {
                 <td class="num"><span :class="{ 'ch-error-line': item.overdue > 0 }">{{ item.overdue }}</span></td>
                 <td class="num">{{ item.pending }}</td>
                 <td class="num ch-nowrap">
-                  {{ formatMoney(item.sampleCost, shopMoney(shops, item.shopId)) }}
-                  <small v-if="item.missingCost" class="vg-chip" :title="t('creatorHub.fulfillment.missingCostHint')">{{ t('creatorHub.fulfillment.missingCost', { count: item.missingCost }) }}</small>
+                  <template v-if="!item.shipped">–</template>
+                  <template v-else-if="item.missingCost < item.shipped">{{ formatMoney(item.sampleCost, shopMoney(shops, item.shopId)) }}</template>
+                  <small v-if="item.missingCost" class="vg-chip cs-missing" :title="t('creatorHub.fulfillment.missingCostHint')">{{ t('creatorHub.fulfillment.missingCost', { count: item.missingCost }) }}</small>
                 </td>
                 <td class="vg-num ch-nowrap">{{ formatDate(item.lastAppliedAt) }}</td>
               </tr>

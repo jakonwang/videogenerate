@@ -52,6 +52,7 @@ import { registerTiktokGmvMaxIpc } from './ipc/registerTiktokGmvMaxIpc'
 import { registerLiveAccountsIpc } from './ipc/registerLiveAccountsIpc'
 import { registerSellerInventoryIpc } from './ipc/registerSellerInventoryIpc'
 import { registerTiktokCreatorHubIpc } from './ipc/registerTiktokCreatorHubIpc'
+import { closeHubWorker } from './modules/tiktok-creator-hub/hubWorker'
 import { closeCreatorHubDb } from './modules/tiktok-creator-hub/repo'
 import { creatorOutreachService } from './modules/creator-outreach/service'
 import { registerProductWatermarkIpc } from './ipc/registerProductWatermarkIpc'
@@ -1130,6 +1131,7 @@ app.on('before-quit', (event) => {
   void backgroundRecordStore.close()
   void gmvMaxWorkerClient.close()
   creatorOutreachService.shutdown()
+  void closeHubWorker()
   closeCreatorHubDb()
   void gmvMaxMcpClient.closeAll().finally(() => closeGmvMaxSqlite())
 })

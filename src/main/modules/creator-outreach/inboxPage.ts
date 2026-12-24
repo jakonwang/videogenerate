@@ -11,6 +11,7 @@ import { BrowserWindow } from 'electron'
 import { MEDIA_ONLY, openHiddenPage, pageFlow, pageTurn, userWaiting, type HiddenSlot } from '../../lib/hiddenPages'
 import { USER_AGENT, partitionFor, type ShopTarget } from '../tiktok-creator-hub/browser'
 import { CLEAR_EDITOR, CONFIRM_SENT, FIND_SEND, PAGE_HELPERS, VERIFY_SHOWN, afterClickError, run } from './affiliatePage'
+import { isOffline } from '../tiktok-creator-hub/backend'
 
 /** 读、回这么多次就换个新网页 */
 const PAGE_USES = 40
@@ -342,12 +343,15 @@ async function create(target: ShopTarget): Promise<Made> {
 
   async function load() {
     let timer: ReturnType<typeof setTimeout> | undefined
+    let offline = false
     await Promise.race([
-      window.loadURL(imUrl(target)).catch(() => undefined),
+      window.loadURL(imUrl(target)).catch((error) => { offline = isOffline(error) }),
       new Promise((resolve) => { timer = setTimeout(resolve, LOAD_TIMEOUT_MS) }),
     ])
     clearTimeout(timer)
     if (window.isDestroyed()) throw new Error('OUTREACH_PAGE_CLOSED')
+    // 网断了不是登录失效
+    if (offline) throw new Error('OUTREACH_PAGE_OFFLINE')
     const url = contents.getURL()
     if (!/\/seller\/im/.test(url)) {
       if (!url || url === 'about:blank') throw new Error('OUTREACH_PAGE_TIMEOUT')

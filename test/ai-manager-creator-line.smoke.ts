@@ -122,7 +122,7 @@ async function main() {
   const made: any[] = []
   ;(creatorOutreachService as any).create = (input: any) => { made.push(input); return { id: 't1', counts: { queued: input.creators.length, running: 0, done: 0 } } }
   const done = await creators.executeCreator(found.payload, { exclude: ['100'] }, settings.creators)
-  assert.deepEqual([made[0].kind, made[0].creators.length, made[0].products[0].productId, done.size, done.background], ["invite", 8, "900", 8, undefined])
+  assert.deepEqual([made[0].kind, made[0].creators.length, made[0].products[0].productId, made[0].products[0].adsCommission, done.size, done.background], ["invite", 8, "900", 3, 8, undefined])
 
   /* ---- 催视频带上同款好片；你改过的字照你的发，走原来的私信任务 */
   creatorHubRepo.replaceVideos('s1', [{ ...video({ productIds: ['901'] }), id: 's1:v', shopId: 's1', creatorId: '50', creatorNickname: 'B', followers: 1, gmv: 9, syncedAt: real }] as any)

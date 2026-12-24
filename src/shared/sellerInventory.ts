@@ -116,6 +116,8 @@ export type SiSkuSettings = {
   leadDays?: number
   safetyDays?: number
   updatedAt: number
+  /** 进价最后改的时间（只改补货天数不算） */
+  costUpdatedAt?: number
 }
 
 export type SiSettings = {
@@ -209,6 +211,8 @@ export type ShopCard = {
   alerts: Array<{ kind: 'login' | 'syncFailed' | 'gmvDrop' | 'stock' | 'noData' | 'health' | 'urgentShip'; value?: number }>
   profit7?: number
   margin7?: number
+  /** 有没填的进价或缺的广告费：真实盈利不是全的 */
+  profitPartial?: boolean
   /** The most important analysis finding, shown on the card. */
   topFinding?: import('./shopAnalysis').Finding
 }

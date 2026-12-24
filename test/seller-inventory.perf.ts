@@ -66,7 +66,6 @@ async function main() {
       if (typeof original[name] !== 'function') continue
       ;(repo as unknown as Record<string, unknown>)[name] = (...args: unknown[]) => { const start = performance.now(); try { return original[name](...args) } finally { spent.set(name, (spent.get(name) || 0) + performance.now() - start) } }
     }
-    piece('profit shop A (8d)', () => sellerInventoryService.getShopProfit({ shopKey: 'shop-A', days: 8 }))
     console.log('   repo time in profit:', [...spent.entries()].sort((x, y) => y[1] - x[1]).slice(0, 6).map(([k, v]) => `${k} ${Math.round(v)}ms`).join(', '))
     Object.assign(repo, original)
     piece('profitSignal shop A', () => sellerInventoryService.profitSignal('shop-A'))
@@ -79,7 +78,6 @@ async function main() {
     ['getDashboard (all shops)', () => sellerInventoryService.getDashboard({ days: 30 })],
     ['getShopsOverview', () => sellerInventoryService.getShopsOverview()],
     ['getShopReport (30 days)', () => sellerInventoryService.getShopReport({ shopKey: 'shop-A', days: 30 })],
-    ['getShopProfit (30 days)', () => sellerInventoryService.getShopProfit({ shopKey: 'shop-A', days: 30 })],
     ['listMappings', () => sellerInventoryService.listMappings()],
     ['businessDigest (phone)', () => sellerInventoryService.businessDigest()],
   ]

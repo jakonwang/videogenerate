@@ -18,7 +18,7 @@ async function main() {
   const errors = []
   let app
   try {
-    app = await electron.launch({ args: ['.'], cwd: join(__dirname, '..'), env: { ...process.env, VG_LICENSE_MODE: 'off', VIDEOGENERATE_USER_DATA_DIR: root, VIDEOGENERATE_DATA_DIR: dataDir } })
+    app = await electron.launch({ args: [process.env.VG_E2E_MAIN || '.'], cwd: join(__dirname, '..'), env: { ...process.env, VG_LICENSE_MODE: 'off', VIDEOGENERATE_USER_DATA_DIR: root, VIDEOGENERATE_DATA_DIR: dataDir } })
     const page = await app.firstWindow()
     page.on('pageerror', (error) => errors.push(String(error)))
     await page.setViewportSize({ width: 1480, height: 920 }).catch(() => undefined)
@@ -104,8 +104,8 @@ async function main() {
     await page.screenshot({ path: join(shots, 'auto-publish.png') })
     const card = page.locator('[data-testid="ai-manager-creator-settings"]')
     await card.waitFor({ timeout: 60_000 })
-    await card.locator('input[type="number"]').fill('18')
-    await card.locator('input[type="number"]').blur()
+    await card.locator('input[type="number"]').first().fill('18')
+    await card.locator('input[type="number"]').first().blur()
     await page.locator('[data-testid="ai-manager-saved"].vg-toast--success').waitFor({ timeout: 10_000 })
     await card.locator('textarea').scrollIntoViewIfNeeded()
     await page.screenshot({ path: join(shots, 'saved.png') })

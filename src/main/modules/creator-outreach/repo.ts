@@ -179,8 +179,8 @@ export const outreachRepo = {
   },
   /** 上次关软件时正发着的达人，放回队列；邀约、样品标上「先核对」。私信分不清发没发出去：不重发，记成「可能已发出」并算联系过 */
   requeueRunning() {
-    const rows = db().prepare("SELECT i.payload AS payload, t.kind AS kind FROM co_items i LEFT JOIN co_tasks t ON t.id = i.task_id WHERE i.status = 'running'").all().map((raw) => ({ item: parse<OutreachItem>(raw), dm: (raw as { kind?: string }).kind === 'message', invite: (raw as { kind?: string }).kind === 'invite' }))
-    if (rows.length) outreachRepo.saveItems(rows.map(({ item, dm, invite }) => (dm ? { ...item, status: 'failed' as const, error: DM_UNSURE } : { ...item, status: 'queued' as const, recheck: item.applyId || invite ? true : undefined })))
+    const rows = db().prepare("SELECT i.payload AS payload, t.kind AS kind, t.status AS task FROM co_items i LEFT JOIN co_tasks t ON t.id = i.task_id WHERE i.status = 'running'").all().map((raw) => ({ item: parse<OutreachItem>(raw), dm: (raw as { kind?: string }).kind === 'message', invite: (raw as { kind?: string }).kind === 'invite', stopped: (raw as { task?: string }).task === 'stopped' }))
+    if (rows.length) outreachRepo.saveItems(rows.map(({ item, dm, invite, stopped }) => (dm ? { ...item, status: 'failed' as const, error: DM_UNSURE } : { ...item, status: stopped ? 'stopped' as const : 'queued' as const, recheck: item.applyId || invite ? true : undefined })))
     for (const { item, dm } of rows) if (dm) outreachRepo.markMessaged(item.shopId, item.creatorId, item.at)
     return rows.filter((row) => !row.dm).length
   },
@@ -195,6 +195,12 @@ export const outreachRepo = {
       ? db().prepare("SELECT i.payload FROM co_items i JOIN co_tasks t ON t.id = i.task_id WHERE t.kind = 'invite' AND i.status = 'done' AND i.shop_id = ?").all(shopId)
       : db().prepare("SELECT i.payload FROM co_items i JOIN co_tasks t ON t.id = i.task_id WHERE t.kind = 'invite' AND i.status = 'done'").all()
     return rows.map((raw) => ({ ...parse<OutreachItem>(raw), kind: 'invite' as const }))
+  },
+
+  /** 邀约效果用到的记录变没变：没变就能接着用上次算好的 */
+  inviteStamp(): string {
+    const row = db().prepare("SELECT (SELECT COUNT(*) || ':' || COALESCE(SUM(length(payload)), 0) || ':' || COALESCE(MAX(created_at), 0) FROM co_tasks WHERE kind = 'invite') || '/' || (SELECT COUNT(*) || ':' || COALESCE(MAX(i.rowid), 0) FROM co_items i JOIN co_tasks t ON t.id = i.task_id WHERE t.kind = 'invite' AND i.status = 'done') AS v").get() as { v: string }
+    return row.v
   },
 
   marks(shopId?: string): OutreachMark[] {

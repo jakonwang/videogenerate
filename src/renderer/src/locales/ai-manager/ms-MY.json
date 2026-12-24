@@ -701,6 +701,8 @@
     "products": "Produk yang disertakan",
     "topProducts": "{n} produk paling laris",
     "commission": "Komisen",
+    "adsCommission": "Komisen iklan",
+    "adsCommissionHint": "Komisen iklan: kadar yang dibayar kepada pencipta bagi pesanan daripada iklan yang menggunakan video mereka. Jemputan automatik menggunakan kadar ini; jemputan manual juga diisi dengan kadar ini dahulu dan boleh diubah sebelum dihantar.",
     "freeSample": "Sampel percuma",
     "message": "Mesej jemputan",
     "messagePlaceholder": "Biarkan kosong untuk guna mesej sedia ada",

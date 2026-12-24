@@ -3,7 +3,7 @@ import { analyzeShop, decomposeGmv, indicatorPasses, type ShopHealth } from '../
 import { buildReportCard, findingText, reportNotification } from '../src/shared/shopReportText'
 import { shiftDate, type SiCodeSummary, type SiShopDay } from '../src/shared/sellerInventory'
 import { parseShopHealth } from '../src/main/modules/seller-inventory/parser'
-import { buildProfitDays, learnFeeRate, profitTotals } from '../src/shared/shopProfit'
+import { learnFeeRate } from '../src/shared/shopProfit'
 import { freshnessText, friendlyStageError, friendlySyncError, syncErrorKind } from '../src/shared/sellerSyncText'
 
 const TODAY = '2026-11-22'
@@ -98,11 +98,6 @@ function testProfit() {
   const fee = learnFeeRate(Array.from({ length: 25 }, (_, index) => ({ id: String(index), shopKey: 's', orderId: '', placedAt: 1, placedDate: TODAY, status: 'pending' as const, tradeType: 1, revenue: 200, fees: -50, settlement: 150, shipping: 0 })))
   assert.equal(fee.rate, 0.25)
   assert.equal(learnFeeRate([]).rate, undefined, 'too few orders: no fee rate')
-  const days = buildProfitDays({ start: '2026-11-20', end: '2026-11-21', shopDays: [day('2026-11-20', 1000, 100, 10), day('2026-11-21', 2000, 100, 10)], unitsByCode: new Map([['A', new Map([['2026-11-20', 4], ['2026-11-21', 2]])], ['B', new Map([['2026-11-21', 2]])]]), costs: new Map([['A', 50]]), adSpend: new Map([['2026-11-21', 10]]), adRate: 25, feeRate: 0.25 })
-  assert.deepEqual(days.map((item) => item.profit), [1000 * 0.75 - 200, 2000 * 0.75 - 100 - 250])
-  const totals = profitTotals(days)
-  assert.equal(totals.costCoverage, 6 / 8, 'B has no cost: coverage shows it')
-  assert.equal(totals.margin, totals.profit / 3000)
   const negative = analyzeShop({ shopKey: 's', today: TODAY, days: [], skus: [], profit: { profit7: -500, margin7: -0.1, adShare7: 0.3, costCoverage: 0.9 } })
   assert.equal(negative.findings[0].key, 'profitNegative')
   assert.equal(negative.findings[0].action, 'adCost')

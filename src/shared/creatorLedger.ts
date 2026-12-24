@@ -1,7 +1,8 @@
-// 达人一本账（第五期）：每个达人带来多少成交、花了多少（商品成本 / 样品 / 佣金）、净赚多少、走到哪一步、该升还是该降。
+// 达人一本账（第五期）：每个达人带来多少成交、花了多少、净赚多少、走到哪一步、该升还是该降。钱怎么算见 creatorMoney.ts，总览和这里是同一套。
 // 纯函数，主进程算好给界面；单测在 test/creator-ledger.smoke.ts。
-import type { CreatorHubCrmRow, CreatorHubOrder, CreatorHubProductCost, CreatorHubSample, CreatorHubSettings, CreatorHubVideo } from './creatorHub'
-import { classifySample, costKey, isShipped, sampleCost } from './creatorHubFulfillment'
+import type { CreatorHubCrmRow, CreatorHubSample, CreatorHubSettings, CreatorHubVideo } from './creatorHub'
+import { classifySample, isShipped } from './creatorHubFulfillment'
+import { blankMoney, sumMoneys, tallyMoney, type Money, type MoneyFacts, type MoneyRange } from './creatorMoney'
 import { messageProblem } from './creatorOutreach'
 
 const DAY = 86_400_000
@@ -42,10 +43,14 @@ export type LedgerProduct = {
   orders: number
   gmv: number
   productCost: number
+  fee: number
   commission: number
+  adSpend: number
   net: number
-  /** 净赚 / 样品成本 */
+  /** 每投入 1 块收回几块（毛利 ÷ 总投入） */
   roi?: number
+  /** 成本没填全：net 只是「最多赚」 */
+  costMissing: boolean
 }
 
 export type LedgerRow = {
@@ -62,15 +67,34 @@ export type LedgerRow = {
   samplesShipped: number
   /** 到期没发视频的样品数 */
   noVideo: number
+  /** 下面这些钱都只算所选时间段（见 MoneyRange），和总览同一个口径 */
+  samples: number
   sampleCost: number
+  /** 普通佣金 + 广告佣金 */
   commission: number
   gmv: number
-  gmv30: number
   productCost: number
-  /** 有订单的商品没填成本（净赚偏高） */
+  /** 平台扣费（不含达人佣金） */
+  fee: number
+  adSpend: number
+  /** 毛利 = 成交 − 商品成本 − 平台扣费 */
+  back: number
+  /** 总投入 = 样品 + 佣金 + 广告 */
+  invest: number
+  /** 成本没填全：net 只是「最多赚这么多」，roi 不给 */
   costMissing: boolean
   net: number
+  /** 每投入 1 块收回几块（毛利 ÷ 总投入），大于 1 才是赚 */
   roi?: number
+  /** 近 30 天成交（评等级用，不随所选时间段变） */
+  gmv30: number
+  /** 近 90 天净赚是样品成本的几倍（评等级用，不含广告花费）；没寄过样或成本没填全就没有 */
+  sampleBack?: number
+  /** 近 90 天的账有成本没填，算不准 */
+  ruleUnsure?: boolean
+  /** 近 90 天净赚，不含广告花费 */
+  ruleNet: number
+  /** 一共出过几单（有数据以来） */
   orders: number
   videos: number
   level: LedgerLevel
@@ -94,7 +118,7 @@ export type LedgerRow = {
 
 export type LedgerEvent = { kind: 'invite' | 'apply' | 'ship' | 'video' | 'order' | 'repeat'; at: number; value?: number; text?: string }
 export type LedgerNext = 'inviteNew' | 'nudgeVideo' | 'tryOther' | 'drop' | 'followUp' | 'invite'
-export type LedgerDetail = { row: LedgerRow; products: LedgerProduct[]; timeline: LedgerEvent[]; next: LedgerNext; currency?: string }
+export type LedgerDetail = { row: LedgerRow; money: Money; range: MoneyRange; products: LedgerProduct[]; timeline: LedgerEvent[]; next: LedgerNext; currency?: string }
 
 /* ------------------------------------------------------------ 升降级规则 */
 
@@ -129,30 +153,30 @@ export function cleanLevelRules(input?: Partial<LevelRules> | null): LevelRules 
   }
 }
 
-/** 规则算出来的等级；起点是原来的达人分（A/B 不变，C/D 算 C） */
-export function ruleLevel(row: Pick<LedgerRow, 'gmv30' | 'roi' | 'videos' | 'orders' | 'noVideo' | 'lastOrderAt'>, base: CreatorHubCrmRow['tier'], rules: LevelRules, now: number) {
-  let level: LedgerLevel = base === 'A' ? 'A' : base === 'B' ? 'B' : 'C'
+/** 规则算出来的等级；起点是原来的达人分（A/B 不变，C/D 算 C）。stored = 上次存下的等级：成本没填全、算不准时，原来是 A 的先不动 */
+export function ruleLevel(row: Pick<LedgerRow, 'gmv30' | 'sampleBack' | 'ruleUnsure' | 'videos' | 'orders' | 'noVideo' | 'lastOrderAt'>, base: CreatorHubCrmRow['tier'], rules: LevelRules, now: number, stored?: LedgerLevel) {
+  let level: LedgerLevel = base === 'A' || (stored === 'A' && row.ruleUnsure && row.orders > 0) ? 'A' : base === 'B' ? 'B' : 'C'
   let repeat = false
   if (rules.decayA.on && level === 'A' && (!row.lastOrderAt || now - row.lastOrderAt > rules.decayA.days * DAY)) level = 'B'
   if (rules.atLeastB.on && row.videos > 0 && row.orders > 0 && level === 'C') level = 'B'
-  if (rules.upA.on && row.orders > 0 && (row.gmv30 >= rules.upA.gmv30 || (row.roi ?? 0) >= rules.upA.roi)) { level = 'A'; repeat = true }
+  if (rules.upA.on && row.orders > 0 && (row.gmv30 >= rules.upA.gmv30 || (row.sampleBack ?? -Infinity) >= rules.upA.roi)) { level = 'A'; repeat = true }
   if (rules.downC.on && row.noVideo >= rules.downC.noVideo) { level = 'C'; repeat = false }
   const blockHint = rules.blockHint.on && row.noVideo >= rules.blockHint.noVideo
   return { level, repeat, blockHint }
 }
 
 /** 名单里的人按现在的规则还够不够条件；够就返回空。只提示，不自动移出 */
-export function repeatOutOf(row: Pick<LedgerRow, 'gmv30' | 'roi' | 'net' | 'orders' | 'noVideo' | 'costMissing'>, rules: LevelRules, sampleCostMissing = false): LedgerRepeatOut | undefined {
+export function repeatOutOf(row: Pick<LedgerRow, 'gmv30' | 'sampleBack' | 'ruleNet' | 'ruleUnsure' | 'orders' | 'noVideo'>, rules: LevelRules): LedgerRepeatOut | undefined {
   // 「升 A」规则关着：没有标准可比
   if (!rules.upA.on) return undefined
   const late = rules.downC.on && row.noVideo >= rules.downC.noVideo
   if (!late && row.orders > 0 && row.gmv30 >= rules.upA.gmv30) return undefined
-  if (row.costMissing || sampleCostMissing) return { kind: 'unsure' }
+  if (row.ruleUnsure) return { kind: 'unsure' }
   if (late) return { kind: 'noVideo', value: row.noVideo }
-  if (row.orders > 0 && (row.roi ?? 0) >= rules.upA.roi) return undefined
-  if (row.net < 0) return { kind: 'loss' }
+  if (row.orders > 0 && (row.sampleBack ?? -Infinity) >= rules.upA.roi) return undefined
+  if (row.ruleNet < 0) return { kind: 'loss' }
   // 往下取一位小数：4.97 不写成「5 倍，没到 5 倍」
-  if (row.roi != null) return { kind: 'roi', value: Math.floor(row.roi * 10) / 10, need: rules.upA.roi }
+  if (row.sampleBack != null) return { kind: 'roi', value: Math.floor(row.sampleBack * 10) / 10, need: rules.upA.roi }
   return { kind: 'gmv' }
 }
 
@@ -161,8 +185,10 @@ export function repeatOutOf(row: Pick<LedgerRow, 'gmv30' | 'roi' | 'net' | 'orde
 export type LedgerInput = {
   crm: CreatorHubCrmRow[]
   samples: CreatorHubSample[]
-  orders: CreatorHubOrder[]
-  costs: CreatorHubProductCost[]
+  /** 订单、样品、广告的底账（近半年） */
+  money: MoneyFacts
+  /** 名单和账本显示哪段时间的钱 */
+  range: MoneyRange
   videos: CreatorHubVideo[]
   marks: Record<string, { invitedAt?: number; messagedAt?: number }>
   local: Record<string, LedgerMark>
@@ -174,19 +200,18 @@ export type LedgerInput = {
   now: number
 }
 
-type Acc = { row: LedgerRow; products: Map<string, LedgerProduct>; events: LedgerEvent[]; done: number; sampleCostMissing?: boolean; firstVideo?: number; firstOrder?: number; firstShip?: number; firstApply?: number }
+type Acc = { row: LedgerRow; products: Map<string, LedgerProduct>; events: LedgerEvent[]; done: number; firstVideo?: number; firstOrder?: number; firstShip?: number; firstApply?: number }
 
-const orderCommission = (order: CreatorHubOrder) => order.actualCommission ?? order.estCommission ?? 0
-const orderQty = (order: CreatorHubOrder) => Math.max(0, order.quantity - (order.refundQuantity || 0) - (order.returnQuantity || 0))
+/** 评等级看近 90 天：样品寄出去要过一阵才出单，只看 30 天会冤枉人 */
+const RULE_DAYS = 90
+const moneyFields = (m: Money) => ({
+  samples: m.samples, sampleCost: m.sampleGoods + m.sampleShipping, commission: m.commission + m.adsCommission, gmv: m.gmv, productCost: m.productCost, fee: m.fee, adSpend: m.adSpend, back: m.back, invest: m.invest, costMissing: !m.complete, net: m.net, roi: m.roi,
+})
 
 /** 算全部达人的一本账；detail 给某个人的按商品拆开和时间线 */
 export function buildLedger(input: LedgerInput): { rows: LedgerRow[]; detail: (key: string) => LedgerDetail | undefined } {
-  const costs = new Map(input.costs.map((item) => [item.id, item]))
-  const unitCost = (shopId: string, productId?: string, skuId?: string) => {
-    if (!productId) return undefined
-    const cost = costs.get(costKey(shopId, productId, skuId)) || costs.get(costKey(shopId, productId))
-    return cost ? cost.unitCost + cost.shippingCost : undefined
-  }
+  const inRange = tallyMoney(input.money, input.range, 'creator')
+  const forRules = tallyMoney({ ...input.money, ads: [] }, { start: input.now - RULE_DAYS * DAY, end: Infinity }, 'creator')
   const accs = new Map<string, Acc>()
   const byHandle = new Map<string, string>()
   const blank = (key: string, base: { shopId: string; creatorId: string; handle: string; nickname: string; avatar?: string; followers: number }): Acc => {
@@ -194,7 +219,7 @@ export function buildLedger(input: LedgerInput): { rows: LedgerRow[]; detail: (k
     return {
       row: {
         key, shopId: base.shopId, creatorId: base.creatorId, handle: base.handle, nickname: base.nickname, avatar: base.avatar, followers: base.followers,
-        stage: 'todo', applied: 0, samplesShipped: 0, noVideo: 0, sampleCost: 0, commission: 0, gmv: 0, gmv30: 0, productCost: 0, costMissing: false, net: 0, orders: 0, videos: 0,
+        stage: 'todo', applied: 0, samplesShipped: 0, noVideo: 0, ...moneyFields(blankMoney()), gmv30: 0, ruleNet: 0, orders: 0, videos: 0,
         level: 'C', levelPrev: local.levelPrev, levelAt: local.levelAt, levelManual: local.levelManual, repeat: Boolean(local.repeat), blocked: Boolean(local.blocked), blockHint: false,
         replied: input.replied.has(key), tags: local.tags || [],
       },
@@ -209,10 +234,6 @@ export function buildLedger(input: LedgerInput): { rows: LedgerRow[]; detail: (k
     acc.row.blocked = acc.row.blocked || crm.blocked
     acc.row.tags = crm.tags.length ? crm.tags : acc.row.tags
     acc.row.videos = crm.videos + crm.lives
-    // 没有订单明细时，用达人表现里的成交和佣金
-    acc.row.gmv = crm.gmv
-    acc.row.commission = crm.commission
-    acc.row.orders = crm.orders
     accs.set(crm.key, acc)
     tiers.set(crm.key, crm.tier)
     if (crm.creatorHandle) byHandle.set(`${crm.shopId}:${crm.creatorHandle.toLowerCase()}`, crm.key)
@@ -221,13 +242,30 @@ export function buildLedger(input: LedgerInput): { rows: LedgerRow[]; detail: (k
   const product = (acc: Acc, productId: string, title?: string, thumb?: string) => {
     let item = acc.products.get(productId)
     if (!item) {
-      item = { productId, title: title || productId, thumb, samples: 0, sampleCost: 0, videos: 0, orders: 0, gmv: 0, productCost: 0, commission: 0, net: 0 }
+      item = { productId, title: title || productId, thumb, samples: 0, sampleCost: 0, videos: 0, orders: 0, gmv: 0, productCost: 0, fee: 0, commission: 0, adSpend: 0, net: 0, costMissing: false }
       acc.products.set(productId, item)
     }
     if (!item.thumb && thumb) item.thumb = thumb
     if ((!item.title || item.title === productId) && title) item.title = title
     return item
   }
+
+  // 出过单、但达人表现和样品里都没有的人也要有一行，不然合计和总览对不上
+  for (const line of input.money.lines) {
+    const key = `${line.shopId}:${line.creatorId}`
+    if (accs.has(key)) continue
+    accs.set(key, blank(key, { shopId: line.shopId, creatorId: line.creatorId, handle: line.handle, nickname: line.nickname || line.handle, followers: 0 }))
+    if (line.handle && !byHandle.has(`${line.shopId}:${line.handle.toLowerCase()}`)) byHandle.set(`${line.shopId}:${line.handle.toLowerCase()}`, key)
+  }
+  // 只在他的视频上花过广告、别的都没有的人也要有一行
+  const videoOf = new Map(input.videos.map((video) => [`${video.shopId}:${video.creatorId}`, video]))
+  for (const ad of input.money.ads) {
+    const key = `${ad.shopId}:${ad.creatorId}`
+    if (!ad.cost || accs.has(key)) continue
+    const video = videoOf.get(key)
+    accs.set(key, blank(key, { shopId: ad.shopId, creatorId: ad.creatorId, handle: video?.creatorHandle || ad.creatorId, nickname: video?.creatorNickname || video?.creatorHandle || ad.creatorId, avatar: video?.creatorAvatar, followers: video?.followers || 0 }))
+  }
+  const sent = new Map(input.money.samples.map((sample) => [sample.id, sample]))
 
   // 样品
   for (const sample of input.samples) {
@@ -240,14 +278,10 @@ export function buildLedger(input: LedgerInput): { rows: LedgerRow[]; detail: (k
     const item = product(acc, sample.productId, sample.productTitle, sample.skuImage)
     if (sample.commissionRate != null) item.commissionRate = sample.commissionRate
     if (!isShipped(sample)) continue
-    const known = sampleCost(sample, costs)
-    if (known == null) acc.sampleCostMissing = true
-    const cost = known ?? 0
+    const known = sent.get(sample.id)
+    const cost = (known?.goods ?? 0) + (known?.shipping ?? 0)
     acc.row.samplesShipped += 1
-    acc.row.sampleCost += cost
-    item.samples += 1
-    item.sampleCost += cost
-    const shippedAt = sample.stageSince && sample.stage !== 'shipped' ? sample.stageSince : sample.createdAt
+    const shippedAt = known?.at ?? sample.createdAt
     acc.firstShip = Math.min(acc.firstShip ?? Infinity, shippedAt)
     acc.events.push({ kind: 'ship', at: shippedAt, value: cost, text: sample.productTitle })
     if (classifySample(sample, input.settings, input.now) === 'overdue') acc.row.noVideo += 1
@@ -262,61 +296,56 @@ export function buildLedger(input: LedgerInput): { rows: LedgerRow[]; detail: (k
     acc.events.push({ kind: 'video', at: video.postedAt, text: video.title })
     video.productIds.forEach((id, i) => { product(acc, id, video.productTitles[i]).videos += 1 })
   }
-  // 订单：有明细就按明细重算成交 / 佣金 / 商品成本
-  const fromOrders = new Set<string>()
-  for (const order of input.orders) {
-    const acc = find(order.shopId, order.creatorId, order.creatorHandle)
-    if (!acc) continue
-    if (!fromOrders.has(acc.row.key)) {
-      fromOrders.add(acc.row.key)
-      acc.row.gmv = 0
-      acc.row.commission = 0
-      acc.row.orders = 0
-    }
-    const qty = orderQty(order)
-    const amount = order.unitPrice * qty
-    const commission = orderCommission(order)
-    const cost = unitCost(order.shopId, order.productId, order.skuId)
-    if (cost == null && qty > 0) acc.row.costMissing = true
-    acc.row.gmv += amount
-    acc.row.commission += commission
+  // 订单
+  for (const line of input.money.lines) {
+    if (!(line.gmv > 0)) continue
+    const acc = accs.get(`${line.shopId}:${line.creatorId}`)!
     acc.row.orders += 1
-    acc.row.productCost += (cost ?? 0) * qty
-    if (input.now - order.createdAt <= 30 * DAY) acc.row.gmv30 += amount
-    acc.row.lastOrderAt = Math.max(acc.row.lastOrderAt || 0, order.createdAt)
-    acc.firstOrder = Math.min(acc.firstOrder ?? Infinity, order.createdAt)
-    acc.events.push({ kind: 'order', at: order.createdAt, value: amount, text: order.productTitle })
-    const item = product(acc, order.productId || order.skuId, order.productTitle)
-    item.orders += 1
-    item.gmv += amount
-    item.commission += commission
-    item.productCost += (cost ?? 0) * qty
-    if (order.standardRate != null && item.commissionRate == null) item.commissionRate = order.standardRate
+    if (input.now - line.at <= 30 * DAY) acc.row.gmv30 += line.gmv
+    acc.row.lastOrderAt = Math.max(acc.row.lastOrderAt || 0, line.at)
+    acc.firstOrder = Math.min(acc.firstOrder ?? Infinity, line.at)
+    acc.events.push({ kind: 'order', at: line.at, value: line.gmv, text: line.title })
   }
   // 名单里还没往来的人
   for (const extra of input.extra || []) if (!accs.has(extra.key)) accs.set(extra.key, blank(extra.key, extra))
 
   const rows: LedgerRow[] = []
+  const noOrders = !input.money.lines.length
+  const perf = new Map(noOrders ? input.crm.map((row) => [row.key, row]) : [])
   for (const acc of accs.values()) {
     const row = acc.row
+    Object.assign(row, moneyFields(inRange.get(row.key) || blankMoney()))
+    const ruled90 = forRules.get(row.key)
+    if (ruled90) {
+      const spent = ruled90.sampleGoods + ruled90.sampleShipping
+      row.ruleNet = ruled90.netNoAds
+      // 平台扣费估不出来（这个店没同步过结算）不算「没填成本」：规则照旧能用
+      row.ruleUnsure = ruled90.missingGmv > 0 || ruled90.missingSamples > 0 || ruled90.missingShipping > 0
+      row.sampleBack = !row.ruleUnsure && spent > 0 ? ruled90.netNoAds / spent : undefined
+    }
+    // 整个店一单订单明细都没同步到：先用达人表现里的成交和佣金顶着，标成算不准
+    const shown = perf.get(row.key)
+    if (shown && shown.gmv > 0) {
+      row.gmv = shown.gmv
+      row.commission = shown.commission
+      row.orders = shown.orders
+      if (input.settings.analyticsWindowDays <= 31) row.gmv30 = shown.gmv
+      row.back = row.gmv
+      row.invest = row.sampleCost + row.commission
+      row.net = row.ruleNet = row.back - row.invest
+      row.costMissing = row.ruleUnsure = true
+      row.roi = row.sampleBack = undefined
+    }
     const mark = input.marks[row.key]
     row.invitedAt = mark?.invitedAt || mark?.messagedAt
     if (row.invitedAt) acc.events.push({ kind: 'invite', at: row.invitedAt })
-    // 没订单明细但有达人表现：近 30 天成交按表现算（表现窗口默认 28 天）
-    if (!fromOrders.has(row.key) && row.gmv > 0 && input.settings.analyticsWindowDays <= 31) row.gmv30 = row.gmv
     // 交过视频的样品至少算这么多个视频
     row.videos = Math.max(row.videos, acc.done)
-    row.net = row.gmv - row.productCost - row.sampleCost - row.commission
-    row.roi = row.sampleCost > 0 ? row.net / row.sampleCost : undefined
-    for (const item of acc.products.values()) {
-      item.net = item.gmv - item.productCost - item.sampleCost - item.commission
-      item.roi = item.sampleCost > 0 ? item.net / item.sampleCost : undefined
-    }
-    const ruled = ruleLevel(row, tiers.get(row.key) || 'C', input.rules, input.now)
+    const ruled = ruleLevel(row, tiers.get(row.key) || 'C', input.rules, input.now, input.local[row.key]?.level)
     row.level = row.levelManual || ruled.level
     row.repeat = row.repeat || ruled.repeat
     row.blockHint = ruled.blockHint && !row.blocked
-    if (row.repeat && !row.blocked && input.local[row.key]?.repeatBy !== 'user') row.repeatOut = repeatOutOf(row, input.rules, acc.sampleCostMissing)
+    if (row.repeat && !row.blocked && input.local[row.key]?.repeatBy !== 'user') row.repeatOut = repeatOutOf(row, input.rules)
     if (input.local[row.key]?.repeatAt) acc.events.push({ kind: 'repeat', at: input.local[row.key].repeatAt! })
     // 阶段：从最远的一步往回看
     const steps: Array<[LedgerStage, number | undefined, boolean]> = [
@@ -341,11 +370,21 @@ export function buildLedger(input: LedgerInput): { rows: LedgerRow[]; detail: (k
     detail(key: string) {
       const acc = accs.get(key)
       if (!acc) return undefined
-      const products = [...acc.products.values()].filter((item) => item.samples || item.orders || item.videos).sort((a, b) => b.net - a.net)
+      // 按商品拆：同一段时间的同一批账，加起来就是上面的合计
+      const own = (row: { shopId: string; creatorId: string }) => `${row.shopId}:${row.creatorId}` === key
+      const facts: MoneyFacts = { lines: input.money.lines.filter(own), samples: input.money.samples.filter(own), ads: input.money.ads.filter(own) }
+      const names = new Map([...facts.lines, ...facts.samples].filter((row) => row.title).map((row) => [row.productId, row.title]))
+      const split = tallyMoney(facts, input.range, 'product')
+      for (const [id, m] of split) {
+        const productId = id.slice(acc.row.shopId.length + 1)
+        Object.assign(product(acc, productId, names.get(productId)), moneyFields(m), { orders: m.orders })
+      }
+      const products = [...acc.products.values()].filter((item) => item.samples || item.orders || item.videos || item.adSpend || item.fee).sort((a, b) => b.net - a.net)
+      const money = sumMoneys([...split.values()].map((item) => ({ money: item })))
       // 时间线：每种事情只留第一次（邀约、申请、寄样、视频、第一单、进复投）
       const seen = new Set<string>()
       const timeline = acc.events.filter((event) => (seen.has(event.kind) ? false : (seen.add(event.kind), true)))
-      return { row: acc.row, products, timeline, next: nextStep(acc.row) }
+      return { row: acc.row, money, range: input.range, products, timeline, next: nextStep(acc.row) }
     },
   }
 }
@@ -358,7 +397,7 @@ export function nextStep(row: LedgerRow): LedgerNext {
   if (row.stage === 'posted') return 'tryOther'
   if (row.stage === 'invited' || row.stage === 'applied') return 'followUp'
   if (row.stage === 'todo') return 'invite'
-  return row.net > 0 ? 'inviteNew' : 'tryOther'
+  return row.ruleNet > 0 ? 'inviteNew' : 'tryOther'
 }
 
 /* ------------------------------------------------------------ 名单 */
@@ -373,7 +412,7 @@ export function inSmartList(row: LedgerRow, list: LedgerSmartList) {
   if (row.blocked) return false
   if (list === 'sold30') return row.gmv30 > 0
   if (list === 'repeat') return row.repeat
-  if (list === 'roi3') return (row.roi ?? 0) >= 3
+  if (list === 'roi3') return (row.sampleBack ?? 0) >= 3
   if (list === 'noVideo') return row.samplesShipped > 0 && row.videos === 0 && row.noVideo > 0
   if (list === 'repliedNoDeal') return row.replied && row.applied === 0 && row.orders === 0
   return row.followers >= 10_000 && row.videos > 0 && row.orders === 0
@@ -390,18 +429,16 @@ export function matchFilter(row: LedgerRow, filter: LedgerFilter) {
   return true
 }
 
-export type LedgerTotals = { creators: number; gmv: number; sampleCost: number; commission: number; productCost: number; net: number; roi?: number; costMissing: number }
-export function ledgerTotals(rows: LedgerRow[]): LedgerTotals {
-  const t: LedgerTotals = { creators: rows.length, gmv: 0, sampleCost: 0, commission: 0, productCost: 0, net: 0, costMissing: 0 }
+/** 名单合计：币种不一样时 factor 换成同一个币种再加 */
+export type LedgerTotals = { creators: number; gmv: number; productCost: number; fee: number; sampleCost: number; commission: number; adSpend: number; invest: number; back: number; net: number; roi?: number; costMissing: number }
+export function ledgerTotals(rows: LedgerRow[], factor: (row: LedgerRow) => number = () => 1): LedgerTotals {
+  const t: LedgerTotals = { creators: rows.length, gmv: 0, productCost: 0, fee: 0, sampleCost: 0, commission: 0, adSpend: 0, invest: 0, back: 0, net: 0, costMissing: 0 }
   for (const row of rows) {
-    t.gmv += row.gmv
-    t.sampleCost += row.sampleCost
-    t.commission += row.commission
-    t.productCost += row.productCost
-    t.net += row.net
+    const f = factor(row)
+    for (const key of ['gmv', 'productCost', 'fee', 'sampleCost', 'commission', 'adSpend', 'invest', 'back', 'net'] as const) t[key] += row[key] * f
     if (row.costMissing) t.costMissing += 1
   }
-  t.roi = t.sampleCost > 0 ? t.net / t.sampleCost : undefined
+  t.roi = !t.costMissing && t.invest > 0 ? t.back / t.invest : undefined
   return t
 }
 
@@ -469,7 +506,7 @@ export function previewRules(rows: LedgerRow[], tiers: Record<string, CreatorHub
   for (const row of rows) {
     if (row.levelManual || row.blocked) continue
     const base = tiers[row.key] || 'C'
-    const next = ruleLevel(row, base, rules, now)
+    const next = ruleLevel(row, base, rules, now, row.level)
     if (next.level === 'A' && row.level !== 'A') up.push(row)
     if (next.level === 'C' && row.level !== 'C') down.push(row)
     if (next.blockHint) block.push(row)

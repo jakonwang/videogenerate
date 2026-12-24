@@ -26,7 +26,6 @@ import { storageCleanupConfirmation, type StorageCategoryId } from '../shared/st
 import type { CreatorHubContact, CreatorHubContactChannel, CreatorHubContactInput, CreatorHubFetchContactsResult, CreatorHubMessageTemplate, CreatorHubCreatorDetail,CreatorHubDiscoverQuery, CreatorHubDiscoverResult, CreatorHubPoolRow, CreatorHubCreatorProfile, CreatorHubCrmRow,CreatorHubFulfillmentReport, CreatorHubImportCookiesInput, CreatorHubOrder, CreatorHubOverview, CreatorHubProductCost, CreatorHubSample, CreatorHubSettings, CreatorHubShop, CreatorHubSyncJob, CreatorHubSyncProgress, CreatorHubSyncStage, CreatorHubVideo } from '../shared/creatorHub'
 import type { CreatorHubExclusions, CreatorHubExportInput, CreatorHubImportProgress, CreatorHubList, CreatorHubListSummary, CreatorHubMarketPage, CreatorHubMarketQuery, CreatorHubMyRow, CreatorHubPickProgress, CreatorHubCompetitorShop } from '../shared/creatorHubFind'
 import type { MorningReport, ReportSettings } from '../shared/shopAnalysis'
-import type { ShopProfit } from '../shared/shopProfit'
 import type { CodeImportPreview, CodeStatsDetail, CodeStatsOverview } from '../shared/productCodeStats'
 import type { LiveAccount, LiveOverview, LiveSyncState } from '../shared/liveAccounts'
 import type { ProductCodeLink, ProductCodeOverview } from '../shared/productCode'
@@ -1194,7 +1193,9 @@ const api = {
     listReports: () => ipcRenderer.invoke('plugin:sellerInventory:listReports') as Promise<MorningReport[]>,
     getReportSettings: () => ipcRenderer.invoke('plugin:sellerInventory:getReportSettings') as Promise<ReportSettings>,
     saveReportSettings: (payload: Partial<ReportSettings>) => ipcRenderer.invoke('plugin:sellerInventory:saveReportSettings', payload) as Promise<ReportSettings>,
-    getShopProfit: (payload: { shopKey: string; days?: number }) => ipcRenderer.invoke('plugin:sellerInventory:getShopProfit', payload) as Promise<ShopProfit>,
+    getRealProfit: (payload: { period: import('../shared/realProfit').ProfitPeriod | number; shopKey?: string }) => ipcRenderer.invoke('plugin:sellerInventory:getRealProfit', payload) as Promise<import('../shared/realProfit').RealProfitView>,
+    saveMissingCost: (payload: { shopKey: string; code?: string; productId?: string; name?: string; cost: number }) => ipcRenderer.invoke('plugin:sellerInventory:saveMissingCost', payload) as Promise<{ savedTo: 'sku' | 'ads' | 'creator' }>,
+    getAdLink: (payload: { shopKey: string }) => ipcRenderer.invoke('plugin:sellerInventory:getAdLink', payload) as Promise<import('../shared/shopProfit').ShopAdSetting>,
     setAdLink: (payload: { shopKey: string; storeId?: string; rate?: number }) => ipcRenderer.invoke('plugin:sellerInventory:setAdLink', payload) as Promise<{ ok: true }>,
     dataVersion: () => ipcRenderer.invoke('plugin:sellerInventory:dataVersion') as Promise<number>,
     getProgress: () => ipcRenderer.invoke('plugin:sellerInventory:getProgress') as Promise<SiSyncProgress[]>,
@@ -1220,7 +1221,15 @@ const api = {
     syncSamples: (id: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:syncSamples', id) as Promise<CreatorHubSyncJob>,
     syncShop: (payload: { id: string; stages?: CreatorHubSyncStage[] }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:syncShop', payload) as Promise<CreatorHubSyncJob>,
     listVideos: (shopId?: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:listVideos', shopId) as Promise<Array<CreatorHubVideo & { sampleId?: string }>>,
+    listVideosText: (shopId?: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:listVideosText', shopId) as Promise<string[]>,
     listOrders: (shopId?: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:listOrders', shopId) as Promise<CreatorHubOrder[]>,
+    /** 联盟订单一页（筛选和合计在主进程做） */
+    ordersPage: (query: import('../shared/creatorHub').CreatorHubOrdersQuery) => ipcRenderer.invoke('plugin:tiktokCreatorHub:ordersPage', query) as Promise<import('../shared/creatorHub').CreatorHubOrdersPage>,
+    /** 达人库列表：同 listPool，去掉列表用不到的大字段（没有热门视频） */
+    poolRows: (shopId?: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:poolRows', shopId) as Promise<CreatorHubPoolRow[]>,
+    /** 同 poolRows，切成几段文字传（parseRows 拼回来）：几千行对象逐个复制过来会卡界面半秒，文字不会 */
+    poolRowsText: (shopId?: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:poolRowsText', shopId) as Promise<string[]>,
+    poolSummary: (shopId?: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:poolSummary', shopId) as Promise<{ stamp?: string; total: number; tags: string[] }>,
     listCrm: (shopId?: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:listCrm', shopId) as Promise<CreatorHubCrmRow[]>,
     saveProfile: (payload: { shopId: string; creatorId: string; tags?: string[]; note?: string; blocked?: boolean }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:saveProfile', payload) as Promise<CreatorHubCreatorProfile>,
     getOverview: (shopId?: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:getOverview', shopId) as Promise<CreatorHubOverview>,
@@ -1231,6 +1240,7 @@ const api = {
     listSamples: (shopId?: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:listSamples', shopId) as Promise<CreatorHubSample[]>,
     updateSample: (payload: { id: string; costOverride?: number | null; note?: string | null }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:updateSample', payload) as Promise<CreatorHubSample>,
     listCosts: (shopId?: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:listCosts', shopId) as Promise<CreatorHubProductCost[]>,
+    sampleCosts: (shopId?: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:sampleCosts', shopId) as Promise<CreatorHubProductCost[]>,
     saveCost: (payload: { shopId: string; productId: string; skuId?: string; productTitle?: string; unitCost: number; shippingCost?: number }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:saveCost', payload) as Promise<CreatorHubProductCost>,
     removeCost: (id: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:removeCost', id) as Promise<{ ok: true }>,
     getSettings: () => ipcRenderer.invoke('plugin:tiktokCreatorHub:getSettings') as Promise<CreatorHubSettings>,
@@ -1257,6 +1267,8 @@ const api = {
     removeList: (id: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:removeList', id) as Promise<void>,
     setListMembers: (payload: { ids: string[]; listId: string; member: boolean }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:setListMembers', payload) as Promise<{ changed: number }>,
     listMyCreators: (shopId?: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:listMyCreators', shopId) as Promise<CreatorHubMyRow[]>,
+    listMyCreatorsText: (shopId?: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:listMyCreatorsText', shopId) as Promise<string[]>,
+    listContacts: () => ipcRenderer.invoke('plugin:tiktokCreatorHub:listContacts') as Promise<import('../shared/creatorHub').CreatorHubContact[]>,
     exportCreators: (input: CreatorHubExportInput) => ipcRenderer.invoke('plugin:tiktokCreatorHub:exportCreators', input) as Promise<{ saved: boolean; path?: string; count?: number }>,
     listPool: (shopId?: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:listPool', shopId) as Promise<CreatorHubPoolRow[]>,
     setPoolStar: (payload: { ids: string[]; starred: boolean }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:setPoolStar', payload) as Promise<{ ok: true; count: number }>,
@@ -1317,8 +1329,12 @@ const api = {
     inboxAutoSettings: (shopId: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:inboxAutoSettings', shopId) as Promise<import('../shared/creatorInbox').InboxAutoSettings & { usedToday: number }>,
     saveInboxAutoSettings: (shopId: string, input: Partial<import('../shared/creatorInbox').InboxAutoSettings>) => ipcRenderer.invoke('plugin:tiktokCreatorHub:saveInboxAutoSettings', shopId, input) as Promise<import('../shared/creatorInbox').InboxAutoSettings & { usedToday: number }>,
     inboxSummary: (shopId?: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:inboxSummary', shopId) as Promise<import('../shared/creatorInbox').InboxSummary[]>,
-    ledgerList: (shopId?: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:ledgerList', shopId) as Promise<import('../main/modules/tiktok-creator-hub/ledger').LedgerPage>,
-    ledgerDetail: (payload: { shopId?: string; key: string }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:ledgerDetail', payload) as Promise<import('../shared/creatorLedger').LedgerDetail | null>,
+    creatorMoney: (payload: { shopId?: string; days?: number }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:creatorMoney', payload) as Promise<import('../shared/creatorMoney').CreatorMoneyReport>,
+    creatorMoneyRows: (payload: import('../shared/creatorMoney').CreatorMoneyQuery) => ipcRenderer.invoke('plugin:tiktokCreatorHub:creatorMoneyRows', payload) as Promise<import('../shared/creatorMoney').CreatorMoneyPage>,
+    creatorMoneyMap: (payload: { shopId?: string; days?: number }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:creatorMoneyMap', payload) as Promise<import('../shared/creatorMoney').CreatorMoneyMap>,
+    ledgerList: (shopId?: string, days?: number) => ipcRenderer.invoke('plugin:tiktokCreatorHub:ledgerListPacked', shopId, days).then((bytes: Uint8Array) => JSON.parse(new TextDecoder().decode(bytes))) as Promise<import('../main/modules/tiktok-creator-hub/ledger').LedgerPage>,
+    orderIndexProgress: () => ipcRenderer.invoke('plugin:tiktokCreatorHub:orderIndexProgress') as Promise<{ done: number; total: number } | null>,
+    ledgerDetail: (payload: { shopId?: string; key: string; days?: number }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:ledgerDetail', payload) as Promise<import('../shared/creatorLedger').LedgerDetail | null>,
     levelRules: (shopId: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:levelRules', shopId) as Promise<import('../shared/creatorLedger').LevelRules>,
     saveLevelRules: (payload: { shopId: string; rules: Partial<import('../shared/creatorLedger').LevelRules> }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:saveLevelRules', payload) as Promise<import('../shared/creatorLedger').LevelRules>,
     previewLevelRules: (payload: { shopId?: string; rules: Partial<import('../shared/creatorLedger').LevelRules> }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:previewLevelRules', payload) as Promise<import('../shared/creatorLedger').LevelPreview>,

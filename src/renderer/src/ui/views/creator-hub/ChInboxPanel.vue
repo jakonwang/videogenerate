@@ -11,7 +11,7 @@ import type { SampleReason, SampleReviewPage, SampleReviewRow } from '../../../.
 import { brokenAvatars } from './brokenAvatars'
 import ChInboxAutoDialog from './ChInboxAutoDialog.vue'
 import ChSampleReviewDialog from './ChSampleReviewDialog.vue'
-import { creatorHubError, formatCount, formatDate, formatDateTime, formatMoneyShort, formatPercent, shopMoney } from './creatorHubFormat'
+import { initialOf, creatorHubError, formatCount, formatDate, formatDateTime, formatMoneyShort, formatPercent, shopMoney } from './creatorHubFormat'
 
 const props = defineProps<{ shops: CreatorHubShop[]; shopId?: string; tick: number }>()
 const emit = defineEmits<{ notify: [text: string, tone: 'info' | 'success' | 'error'] }>()
@@ -22,7 +22,7 @@ const POLL_MS = 60_000
 /* ---------------- 店（收件箱一次看一个店） */
 const pickedShop = ref('')
 const shop = computed(() => props.shops.find((item) => item.id === (props.shopId || pickedShop.value)) || props.shops[0] || null)
-watch(() => props.shops, (list) => { if (!pickedShop.value && list[0]) pickedShop.value = list[0].id }, { immediate: true })
+watch(() => props.shops, (list) => { if (!list.some((item) => item.id === pickedShop.value)) pickedShop.value = list[0]?.id || '' }, { immediate: true })
 
 /* ---------------- 会话列表 */
 const page = ref<InboxPage | null>(null)
@@ -30,20 +30,30 @@ const filter = ref<InboxFilter>('all')
 const category = ref<InboxCategory | 'all'>('all')
 const query = ref('')
 const loading = ref(false)
-const syncing = ref(false)
+/** 正在从平台读的店：换到别的店照样能马上读 */
+const syncingShops = ref<Set<string>>(new Set())
+const syncing = computed(() => Boolean(shop.value && syncingShops.value.has(shop.value.id)))
 const syncError = ref('')
 const now = ref(Date.now())
 
+let listSeq = 0
 async function loadList() {
   if (!shop.value) return
-  page.value = await api.inboxList({ shopId: shop.value.id, filter: filter.value, category: category.value, q: query.value, limit: 400 })
+  // 先发后回的旧结果（换了店、换了筛选）不能盖住现在的
+  const mine = ++listSeq
+  try {
+    const value = await api.inboxList({ shopId: shop.value.id, filter: filter.value, category: category.value, q: query.value, limit: 400 })
+    if (mine === listSeq) page.value = value
+  } catch (error) { if (mine === listSeq) emit('notify', creatorHubError(error, t), 'error') }
 }
 async function refresh(quiet = false) {
-  if (!shop.value || syncing.value) return
-  syncing.value = true
+  const id = shop.value?.id
+  if (!id || syncing.value) return
+  syncingShops.value = new Set([...syncingShops.value, id])
   if (!quiet) syncError.value = ''
   try {
-    await api.inboxRefresh(shop.value.id, quiet)
+    await api.inboxRefresh(id, quiet)
+    if (shop.value?.id !== id) return
     syncError.value = ''
     await loadList()
     if (current.value) {
@@ -52,24 +62,14 @@ async function refresh(quiet = false) {
       else if (fresh) current.value = fresh
     }
   } catch (error) {
-    syncError.value = creatorHubError(error, t)
+    if (shop.value?.id === id) syncError.value = creatorHubError(error, t)
   } finally {
-    syncing.value = false
+    syncingShops.value = new Set([...syncingShops.value].filter((item) => item !== id))
   }
 }
 watch([filter, category], () => { void loadList() })
 let queryTimer: ReturnType<typeof setTimeout> | undefined
 watch(query, () => { clearTimeout(queryTimer); queryTimer = setTimeout(() => { void loadList() }, 250) })
-watch(shop, async (value, old) => {
-  if (value?.id === old?.id) return
-  current.value = null
-  messages.value = []
-  loading.value = true
-  try { await loadList() } finally { loading.value = false }
-  void refresh(true)
-  void loadAuto()
-  void loadSamples()
-}, { immediate: true })
 watch(() => props.tick, () => { void loadList() })
 
 const syncedText = computed(() => {
@@ -100,11 +100,15 @@ async function openThread(row: InboxConversation, quiet = false) {
   if (!shop.value) return
   const seq = ++threadSeq
   const switched = current.value?.conversationId !== row.conversationId
+  // 没发出去的草稿按会话留着，切回来还在
+  if (switched && current.value) keepDraft(current.value.conversationId, draft.value)
   current.value = row
   if (switched) {
-    suggestion.value = null
-    draft.value = ''
-    preview.value = null
+    resetReply()
+    draft.value = drafts.get(row.conversationId) || ''
+    catMenu.value = false
+    messages.value = []
+    threadBusy.value = !quiet
     threadError.value = ''
     detail.value = null
     void api.getCreatorDetail({ shopId: row.shopId, creatorId: row.creatorId, handle: row.handle }).then((value) => { if (current.value?.conversationId === row.conversationId) detail.value = value }).catch(() => undefined)
@@ -114,7 +118,7 @@ async function openThread(row: InboxConversation, quiet = false) {
     if (local) messages.value = local.messages
     scrollDown()
   }
-  if (!quiet) threadBusy.value = true
+  if (!quiet) { threadBusy.value = true; threadError.value = '' }
   try {
     const value = await api.inboxThread({ shopId: shop.value.id, conversationId: row.conversationId })
     if (seq !== threadSeq) return
@@ -134,18 +138,22 @@ function scrollDown() {
 }
 
 async function setCategory(value: InboxCategory) {
-  if (!current.value || !shop.value) return
+  const row = current.value
+  if (!row || !shop.value) return
   catMenu.value = false
   try {
-    current.value = await api.inboxSetCategory({ shopId: shop.value.id, conversationId: current.value.conversationId, category: value })
+    const saved = await api.inboxSetCategory({ shopId: shop.value.id, conversationId: row.conversationId, category: value })
+    if (isCurrent(row)) current.value = saved
     await loadList()
   } catch (error) { emit('notify', creatorHubError(error, t), 'error') }
 }
 const catMenu = ref(false)
 async function toggleArchive() {
-  if (!current.value || !shop.value) return
+  const row = current.value
+  if (!row || !shop.value) return
   try {
-    current.value = await api.inboxArchive({ shopId: shop.value.id, conversationId: current.value.conversationId, archived: !current.value.archived })
+    const saved = await api.inboxArchive({ shopId: shop.value.id, conversationId: row.conversationId, archived: !row.archived })
+    if (isCurrent(row)) current.value = saved
     await loadList()
   } catch (error) { emit('notify', creatorHubError(error, t), 'error') }
 }
@@ -167,12 +175,29 @@ const translating = ref(false)
 const sending = ref(false)
 const confirmSend = ref(false)
 
+/** 每个会话没发完的草稿 */
+const drafts = new Map<string, string>()
+function keepDraft(id: string, text: string) {
+  if (text.trim()) drafts.set(id, text)
+  else drafts.delete(id)
+}
+function resetReply() {
+  suggestion.value = null
+  preview.value = null
+  confirmSend.value = false
+  draft.value = ''
+}
+/** 等结果的时候你可能已经点开了别人：结果只给原来那个人 */
+const isCurrent = (row: InboxConversation) => current.value?.conversationId === row.conversationId && shop.value?.id === row.shopId
+
 async function suggest() {
-  if (!current.value || !shop.value) return
+  const row = current.value
+  if (!row || !shop.value) return
   suggesting.value = true
   try {
-    suggestion.value = await api.inboxSuggest({ shopId: shop.value.id, conversationId: current.value.conversationId })
-  } catch (error) { emit('notify', creatorHubError(error, t), 'error') } finally { suggesting.value = false }
+    const value = await api.inboxSuggest({ shopId: shop.value.id, conversationId: row.conversationId })
+    if (isCurrent(row)) suggestion.value = value
+  } catch (error) { if (isCurrent(row)) emit('notify', creatorHubError(error, t), 'error') } finally { suggesting.value = false }
 }
 function useSuggestion() {
   if (!suggestion.value) return
@@ -182,26 +207,35 @@ function useSuggestion() {
 watch(draft, (value) => { if (preview.value && preview.value.zh !== value) { preview.value = null; confirmSend.value = false } })
 
 async function prepare() {
-  if (!current.value || !shop.value || !draft.value.trim()) return
+  const row = current.value
+  const zh = draft.value
+  if (!row || !shop.value || !zh.trim()) return
   if (preview.value && preview.value.zh === draft.value) { confirmSend.value = true; return }
   translating.value = true
   try {
-    const result = await api.inboxTranslate({ shopId: shop.value.id, conversationId: current.value.conversationId, text: draft.value })
-    preview.value = { zh: draft.value, text: result.text, lang: result.lang }
+    const result = await api.inboxTranslate({ shopId: shop.value.id, conversationId: row.conversationId, text: zh })
+    // 翻的时候换了人、或又改了字：这句作废，不能拿去发
+    if (!isCurrent(row) || draft.value !== zh) return
+    preview.value = { zh, text: result.text, lang: result.lang }
     confirmSend.value = true
-  } catch (error) { emit('notify', creatorHubError(error, t), 'error') } finally { translating.value = false }
+  } catch (error) { if (isCurrent(row)) emit('notify', creatorHubError(error, t), 'error') } finally { translating.value = false }
 }
 async function send() {
-  if (!current.value || !shop.value || !preview.value) return
+  const row = current.value
+  const line = preview.value
+  if (!row || !shop.value || !line || sending.value) return
   sending.value = true
   try {
-    const value = await api.inboxSend({ shopId: shop.value.id, conversationId: current.value.conversationId, text: preview.value.text, zh: preview.value.zh })
-    current.value = value.conversation
-    messages.value = value.messages
-    draft.value = ''
-    preview.value = null
-    suggestion.value = null
-    confirmSend.value = false
+    const value = await api.inboxSend({ shopId: shop.value.id, conversationId: row.conversationId, text: line.text, zh: line.zh })
+    if (drafts.get(row.conversationId) === line.zh) drafts.delete(row.conversationId)
+    if (isCurrent(row)) {
+      current.value = value.conversation
+      messages.value = value.messages
+      if (draft.value === line.zh) draft.value = ''
+      preview.value = null
+      suggestion.value = null
+      confirmSend.value = false
+    }
     emit('notify', t('creatorHub.inbox.sent', { handle: value.conversation.handle }), 'success')
     scrollDown()
     void loadList()
@@ -213,8 +247,10 @@ const langName = (code?: string) => (code ? t(`creatorHub.inbox.lang.${code}`, c
 const detail = ref<CreatorHubCreatorDetail | null>(null)
 const samplePage = ref<SampleReviewPage | null>(null)
 async function loadSamples() {
-  if (!shop.value) return
-  samplePage.value = await api.samplesReview(shop.value.id).catch(() => null)
+  const id = shop.value?.id
+  if (!id) return
+  const value = await api.samplesReview(id).catch(() => null)
+  if (shop.value?.id === id) samplePage.value = value
 }
 const pending = computed<SampleReviewRow[]>(() => (current.value ? (samplePage.value?.rows || []).filter((row) => row.sample.creatorId === current.value?.creatorId && !row.queued) : []))
 const sampleDialog = ref<{ approve: SampleReviewRow[]; reject: SampleReviewRow[] } | null>(null)
@@ -264,14 +300,49 @@ const timeline = computed(() => {
 const auto = ref<(InboxAutoSettings & { usedToday: number }) | null>(null)
 const autoOpen = ref(false)
 async function loadAuto() {
-  if (!shop.value) return
-  auto.value = await api.inboxAutoSettings(shop.value.id).catch(() => null)
+  const id = shop.value?.id
+  if (!id) return
+  const value = await api.inboxAutoSettings(id)
+  if (shop.value?.id === id) auto.value = value
+}
+/** 没读到现在的设置就不打开：不然一保存，会用默认值盖掉你原来设的 */
+async function openAuto() {
+  const id = shop.value?.id
+  try {
+    if (!auto.value) await loadAuto()
+    if (auto.value && shop.value?.id === id) autoOpen.value = true
+  } catch (error) { emit('notify', creatorHubError(error, t), 'error') }
 }
 function onAutoSaved(value: InboxAutoSettings & { usedToday: number }) {
   auto.value = value
   autoOpen.value = false
   emit('notify', t('creatorHub.inbox.auto.saved'), 'success')
 }
+
+/* ---------------- 换店：上一个店的东西全清掉，别把话发给另一个店的人。放在最后：立即执行，要等上面的都声明好 */
+watch(shop, async (value, old) => {
+  if (value?.id === old?.id) return
+  threadSeq += 1
+  current.value = null
+  messages.value = []
+  threadBusy.value = false
+  threadError.value = ''
+  syncError.value = ''
+  resetReply()
+  catMenu.value = false
+  sampleDialog.value = null
+  samplePage.value = null
+  auto.value = null
+  page.value = null
+  if (!value) return
+  loading.value = true
+  await loadList()
+  if (shop.value?.id !== value.id) return
+  loading.value = false
+  void refresh(true)
+  void loadAuto().catch(() => undefined)
+  void loadSamples()
+}, { immediate: true })
 
 /* ---------------- 定时拉 */
 let poll: ReturnType<typeof setInterval> | undefined
@@ -305,7 +376,7 @@ onBeforeUnmount(() => {
       <span v-if="page?.platformUnreply" class="vg-muted ci-plat">{{ t('creatorHub.inbox.platformUnreply', { n: formatCount(page.platformUnreply) }) }}</span>
       <span style="flex: 1" />
       <button class="vg-btn vg-btn--sm vg-btn--outline" :disabled="syncing" data-testid="creator-inbox-refresh" @click="refresh()"><RefreshCw :size="13" :class="{ 'ci-spin': syncing }" />{{ t('creatorHub.inbox.refresh') }}</button>
-      <button class="ci-auto" :class="{ 'is-on': auto?.enabled }" data-testid="creator-inbox-auto" @click="autoOpen = true"><span class="ci-dot" /><Bot :size="14" />{{ auto?.enabled ? t('creatorHub.inbox.auto.on', { n: auto.usedToday }) : t('creatorHub.inbox.auto.off') }}<Settings2 :size="13" /></button>
+      <button class="ci-auto" :class="{ 'is-on': auto?.enabled }" data-testid="creator-inbox-auto" @click="openAuto"><span class="ci-dot" /><Bot :size="14" />{{ auto?.enabled ? t('creatorHub.inbox.auto.on', { n: auto.usedToday }) : t('creatorHub.inbox.auto.off') }}<Settings2 :size="13" /></button>
     </div>
 
     <div class="co-inbox ci-grid">
@@ -328,7 +399,7 @@ onBeforeUnmount(() => {
           <button v-for="row in page?.rows || []" :key="row.conversationId" type="button" class="co-conv__item ci-item" :class="{ 'is-on': current?.conversationId === row.conversationId }" :data-testid="`creator-inbox-conv-${row.conversationId}`" @click="openThread(row)">
             <span class="ci-av">
               <img v-if="row.avatar && !brokenAvatars.has(row.avatar)" class="vg-avatar" :src="row.avatar" alt="" referrerpolicy="no-referrer" @error="brokenAvatars.add(row.avatar)" />
-              <span v-else class="vg-avatar">{{ (row.handle || '?').slice(0, 1).toUpperCase() }}</span>
+              <span v-else class="vg-avatar">{{ initialOf(row.handle) }}</span>
               <em v-if="row.unread" class="ci-unread">{{ row.unread > 99 ? '99+' : row.unread }}</em>
             </span>
             <span class="vg-list__main">
@@ -350,7 +421,7 @@ onBeforeUnmount(() => {
         <template v-if="current">
           <div class="co-chat__head">
             <img v-if="current.avatar && !brokenAvatars.has(current.avatar)" class="vg-avatar" :src="current.avatar" alt="" referrerpolicy="no-referrer" />
-            <span v-else class="vg-avatar">{{ (current.handle || '?').slice(0, 1).toUpperCase() }}</span>
+            <span v-else class="vg-avatar">{{ initialOf(current.handle) }}</span>
             <span class="vg-list__main"><span class="vg-list__title">@{{ current.handle }}</span><span class="vg-list__sub">{{ langName(current.locale) ? t('creatorHub.inbox.speaks', { lang: langName(current.locale) }) : '' }}</span></span>
             <span class="ci-headacts">
               <span class="ci-catpick">
@@ -366,7 +437,7 @@ onBeforeUnmount(() => {
           <div v-if="current.category === 'offsite' && !current.lastFromMe" class="ci-warn"><ShieldAlert :size="14" />{{ t('creatorHub.inbox.offsiteWarn') }}</div>
           <div ref="threadBox" class="co-msgs ci-msgs">
             <span v-if="threadBusy" class="co-sys"><Loader2 :size="12" class="ci-spin" /><PageQueue name="inbox-thread">{{ t('creatorHub.inbox.loadingThread') }}</PageQueue></span>
-            <span v-if="threadError" class="co-sys ci-err">{{ threadError }}</span>
+            <span v-if="threadError" class="co-sys ci-err">{{ threadError }}<button class="vg-link" data-testid="creator-inbox-thread-retry" @click="openThread(current)">{{ t('creatorHub.actions.retry') }}</button></span>
             <span v-if="!messages.length && !threadBusy && !threadError" class="co-sys">{{ t('creatorHub.inbox.noMessages') }}</span>
             <div v-for="message in messages" :key="message.messageId" class="ci-bub" :class="{ 'is-me': message.fromMe }">
               <div class="ci-tx" :class="{ 'is-card': message.kind === 'card' }">{{ message.text }}</div>
@@ -411,7 +482,7 @@ onBeforeUnmount(() => {
         <template v-if="current">
           <div class="ci-me">
             <img v-if="current.avatar && !brokenAvatars.has(current.avatar)" class="vg-avatar" :src="current.avatar" alt="" referrerpolicy="no-referrer" />
-            <span v-else class="vg-avatar">{{ (current.handle || '?').slice(0, 1).toUpperCase() }}</span>
+            <span v-else class="vg-avatar">{{ initialOf(current.handle) }}</span>
             <span><b>@{{ current.handle }}</b><small>{{ detail?.pool?.nickname || detail?.crm?.creatorNickname || '' }}</small></span>
           </div>
           <div class="ci-stats">

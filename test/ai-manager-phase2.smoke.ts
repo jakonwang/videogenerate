@@ -13,6 +13,9 @@ async function main() {
   configureAppPathRuntime({ dataDir: root, userDataDir: root })
   try {
     const { aiManager, setAiManagerTestDependencies } = await import('../src/main/modules/ai-manager/service')
+    const { setSelfRunTestDependencies } = await import('../src/main/modules/ai-manager/selfRun')
+    // 别看这台电脑真的还剩多少硬盘：剩得少会多出一条提醒，和这里要测的无关
+    setSelfRunTestDependencies({ freeBytes: async () => 500 * 1024 ** 3 })
 
     // 2026-12-07 is a Monday
     let now = new Date(2026, 11, 7, 7, 0, 0).getTime()

@@ -15,18 +15,18 @@ const DAY = 86_400_000
 
 async function main() {
   const rules = cleanLevelRules()
-  const row = (extra: object = {}) => ({ gmv30: 100_000, roi: 1.89, net: 50_000, orders: 3, noVideo: 0, costMissing: false, ...extra })
+  const row = (extra: object = {}) => ({ gmv30: 100_000, sampleBack: 1.89, ruleNet: 50_000, orders: 3, noVideo: 0, ruleUnsure: false, ...extra })
   assert.deepEqual(repeatOutOf(row(), rules), { kind: 'roi', value: 1.8, need: 5 })
-  assert.deepEqual(repeatOutOf(row({ roi: 4.97 }), rules), { kind: 'roi', value: 4.9, need: 5 }, '不写成 5 倍没到 5 倍')
-  assert.equal(repeatOutOf(row({ roi: 5 }), rules), undefined)
+  assert.deepEqual(repeatOutOf(row({ sampleBack: 4.97 }), rules), { kind: 'roi', value: 4.9, need: 5 }, '不写成 5 倍没到 5 倍')
+  assert.equal(repeatOutOf(row({ sampleBack: 5 }), rules), undefined)
   assert.equal(repeatOutOf(row({ gmv30: 3_000_000 }), rules), undefined)
-  assert.deepEqual(repeatOutOf(row({ net: -1, roi: -0.1 }), rules), { kind: 'loss' })
-  assert.deepEqual(repeatOutOf(row({ roi: undefined }), rules), { kind: 'gmv' })
+  assert.deepEqual(repeatOutOf(row({ ruleNet: -1, sampleBack: -0.1 }), rules), { kind: 'loss' })
+  assert.deepEqual(repeatOutOf(row({ sampleBack: undefined }), rules), { kind: 'gmv' })
   assert.deepEqual(repeatOutOf(row({ gmv30: 9e9, noVideo: 2 }), rules), { kind: 'noVideo', value: 2 })
-  assert.deepEqual(repeatOutOf(row({ costMissing: true }), rules), { kind: 'unsure' })
-  assert.deepEqual(repeatOutOf(row({ costMissing: true, roi: 9 }), rules), { kind: 'unsure' }, '靠算不全的净赚够条件的也算不准')
-  assert.equal(repeatOutOf(row({ costMissing: true, gmv30: 3_000_000 }), rules), undefined, '看成交就够了，和成本没关系')
-  assert.deepEqual(repeatOutOf(row(), rules, true), { kind: 'unsure' }, '样品成本没填')
+  assert.deepEqual(repeatOutOf(row({ ruleUnsure: true }), rules), { kind: 'unsure' })
+  assert.deepEqual(repeatOutOf(row({ ruleUnsure: true, sampleBack: 9 }), rules), { kind: 'unsure' }, '靠算不全的净赚够条件的也算不准')
+  assert.equal(repeatOutOf(row({ ruleUnsure: true, gmv30: 3_000_000 }), rules), undefined, '看成交就够了，和成本没关系')
+
   assert.equal(repeatOutOf(row(), { ...rules, upA: { ...rules.upA, on: false } }), undefined, '没有标准就不提示')
 
   const { creatorHubRepo: repo } = await import('../src/main/modules/tiktok-creator-hub/repo')

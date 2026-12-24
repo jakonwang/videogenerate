@@ -6,6 +6,7 @@
  * - 拒绝原因：1 达人不符合要求，2 商品不可用，3 商品没货，99 其他；拒绝后达人 30 天后能再申请
  * - 申请 7 天不审自动取消（列表里 expired_in 是剩下的毫秒）
  */
+import type { CreatorMoneyMap } from './creatorMoney'
 import type { CreatorHubCrmRow, CreatorHubSample } from './creatorHub'
 
 const DAY = 86_400_000
@@ -240,8 +241,8 @@ export type SampleShipRow = {
   /** 通过后到期要发货（待发货才有） */
   shipBy?: number
   arrivedAt?: number
-  /** 履约截止（平台给的；没有就按设置估） */
-  deadline: number
+  /** 履约截止（平台给的；没有就按设置估）；还在路上、倒计时没开始是 undefined */
+  deadline?: number
   nudges: number
   lastNudgeAt?: number
   nextNudgeAt?: number
@@ -263,11 +264,13 @@ export type SampleAdvice = 'again' | 'stop' | 'wait'
  * 别再寄：领了 2 次以上都没发，或者发了 3 次以上一单没出；
  * 其它：再看看。
  */
-export function sampleAdvice(row: Pick<CreatorHubCrmRow, 'samplesShipped' | 'fulfilled' | 'overdue' | 'gmv' | 'sampleCost' | 'blocked'>): SampleAdvice {
+export function sampleAdvice(row: Pick<CreatorHubCrmRow, 'samplesShipped' | 'fulfilled' | 'overdue' | 'gmv' | 'sampleCost' | 'sampleCostMissing' | 'blocked'>, money?: { net: number; complete: boolean }): SampleAdvice {
   if (row.blocked) return 'stop'
   if (row.overdue >= 2 && row.fulfilled === 0) return 'stop'
   if (row.fulfilled >= 3 && row.gmv <= 0) return 'stop'
-  if (row.fulfilled > 0 && row.gmv > 0 && (row.sampleCost <= 0 || row.gmv / row.sampleCost >= 5)) return 'again'
+  // 账算得清就看是不是真赚；算不清才看成交够不够样品成本的 5 倍
+  if (money?.complete) return row.fulfilled > 0 && row.gmv > 0 && money.net > 0 ? 'again' : 'wait'
+  if (row.fulfilled > 0 && row.gmv > 0 && (row.sampleCost <= 0 || row.sampleCostMissing || row.gmv / row.sampleCost >= 5)) return 'again'
   return 'wait'
 }
 
@@ -281,22 +284,32 @@ export type SampleEffectRow = {
   shipped: number
   fulfilled: number
   overdue: number
+  /** 填过成本的那几份加起来 */
   cost: number
+  /** 有几份没填成本 */
+  costMissing: number
+  /** 近 90 天成交（取消、退掉的不算） */
   gmv: number
+  /** 近 90 天净赚：成交减掉商品进价、平台扣费、佣金、广告、样品；成本没填全就没有 */
+  net?: number
+  /** 每投入 1 块收回几块；成本没填全就没有 */
   roi?: number
   advice: SampleAdvice
 }
 
 export type SampleEffectPage = {
   rows: SampleEffectRow[]
-  summary: { shipped: number; creators: number; cost: number; fulfilled: number; fulfilledRate?: number; gmv: number; roi?: number; wasted: number; wastedCost: number }
+  summary: { shipped: number; creators: number; cost: number; costMissing: number; fulfilled: number; fulfilledRate?: number; gmv: number; wasted: number; wastedCost: number }
   counts: { all: number; again: number; stop: number; wait: number }
 }
 
-export function buildSampleEffect(crm: CreatorHubCrmRow[]): SampleEffectPage {
+export function buildSampleEffect(crm: CreatorHubCrmRow[], money: CreatorMoneyMap['rows'] = {}): SampleEffectPage {
   const rows: SampleEffectRow[] = crm
     .filter((row) => row.samplesShipped > 0)
-    .map((row) => ({
+    .map((row) => {
+      const account = money[`${row.shopId}:${row.creatorId}`]
+      const gmv = account ? account.gmv : row.gmv
+      return {
       creatorId: row.creatorId,
       shopId: row.shopId,
       handle: row.creatorHandle,
@@ -307,14 +320,19 @@ export function buildSampleEffect(crm: CreatorHubCrmRow[]): SampleEffectPage {
       fulfilled: row.fulfilled,
       overdue: row.overdue,
       cost: row.sampleCost,
-      gmv: row.gmv,
-      roi: row.sampleCost > 0 ? row.gmv / row.sampleCost : undefined,
-      advice: sampleAdvice(row),
-    }))
-    .sort((a, b) => (b.roi ?? (b.gmv > 0 ? Infinity : -1)) - (a.roi ?? (a.gmv > 0 ? Infinity : -1)) || b.gmv - a.gmv)
+      costMissing: row.sampleCostMissing || 0,
+      gmv,
+      net: account?.complete ? account.net : undefined,
+      roi: account?.complete ? account.roi : undefined,
+      advice: sampleAdvice({ ...row, gmv }, account),
+      }
+    })
+    // 赚得多的在前，算不清的按成交接着排，亏的在最后
+    .sort((a, b) => Number((b.net ?? 0) >= 0) - Number((a.net ?? 0) >= 0) || (b.net ?? 0) - (a.net ?? 0) || b.gmv - a.gmv)
   const summary = rows.reduce((acc, row) => {
     acc.shipped += row.shipped
     acc.cost += row.cost
+    acc.costMissing += row.costMissing
     acc.fulfilled += row.fulfilled
     acc.gmv += row.gmv
     if (row.advice === 'stop' || (row.fulfilled === 0 && row.overdue > 0)) {
@@ -322,9 +340,8 @@ export function buildSampleEffect(crm: CreatorHubCrmRow[]): SampleEffectPage {
       acc.wastedCost += row.cost
     }
     return acc
-  }, { shipped: 0, creators: rows.length, cost: 0, fulfilled: 0, gmv: 0, wasted: 0, wastedCost: 0 } as SampleEffectPage['summary'])
+  }, { shipped: 0, creators: rows.length, cost: 0, costMissing: 0, fulfilled: 0, gmv: 0, wasted: 0, wastedCost: 0 } as SampleEffectPage['summary'])
   summary.fulfilledRate = summary.shipped ? summary.fulfilled / summary.shipped : undefined
-  summary.roi = summary.cost > 0 ? summary.gmv / summary.cost : undefined
   const counts = { all: rows.length, again: 0, stop: 0, wait: 0 }
   for (const row of rows) counts[row.advice] += 1
   return { rows, summary, counts }

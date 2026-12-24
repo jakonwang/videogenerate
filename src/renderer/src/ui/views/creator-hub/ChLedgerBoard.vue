@@ -5,7 +5,8 @@ import { useI18n } from 'vue-i18n'
 import type { CreatorHubShop } from '../../../../../shared/creatorHub'
 import { ledgerBoard, type LedgerRow, type LedgerStage, type LedgerStuck } from '../../../../../shared/creatorLedger'
 import { brokenAvatars } from './brokenAvatars'
-import { formatCount, formatMoneyShort, shopMoney, sumMoney } from './creatorHubFormat'
+import { initialOf, formatCount, formatMoneyShort, shopMoney, sumMoney } from './creatorHubFormat'
+import { timesText } from './creatorMoneyDays'
 
 const props = defineProps<{ rows: LedgerRow[]; shops: CreatorHubShop[] }>()
 const emit = defineEmits<{ open: [key: string]; stuck: [kind: LedgerStuck, rows: LedgerRow[]]; invite: [rows: LedgerRow[]] }>()
@@ -14,7 +15,7 @@ const { t } = useI18n()
 const DAY = 86_400_000
 const now = Date.now()
 const columns = computed(() => ledgerBoard(props.rows, now))
-const dot: Record<LedgerStage, string> = { todo: '#8b98a5', invited: '#5b9cf5', applied: '#a78bfa', shipped: '#f5b94a', posted: '#2fd0a8', ordered: '#19c39a', longterm: '#7ef0d0' }
+const dot: Record<LedgerStage, string> = { todo: 'var(--km-chart-5)', invited: 'var(--km-chart-2)', applied: 'var(--km-chart-3)', shipped: 'var(--km-chart-4)', posted: 'var(--km-chart-2)', ordered: 'var(--km-chart-1)', longterm: 'var(--km-chart-1)' }
 
 const money = (row: LedgerRow, value: number) => formatMoneyShort(value, shopMoney(props.shops, row.shopId))
 const days = (at?: number) => (at ? Math.max(0, Math.floor((now - at) / DAY)) : 0)
@@ -37,7 +38,7 @@ function line(row: LedgerRow): [string, string] {
     case 'applied': return [t('creatorHub.ledger.board.appliedDays', { n: days(row.stageSince) }), t('creatorHub.ledger.board.waitShip')]
     case 'shipped': return late(row) ? [t('creatorHub.ledger.board.lateVideo', { n: row.noVideo }), ''] : [t('creatorHub.ledger.board.shippedDays', { n: days(row.stageSince) }), '']
     case 'posted': return [t('creatorHub.ledger.board.videos', { n: row.videos }), t('creatorHub.ledger.board.noOrder')]
-    case 'ordered': return [money(row, row.gmv), row.roi != null ? t('creatorHub.ledger.board.roi', { n: row.roi.toFixed(1) }) : '']
+    case 'ordered': return [money(row, row.gmv), row.roi != null ? t('creatorHub.ledger.board.roi', { n: timesText(row.roi) }) : '']
     default: return [t('creatorHub.ledger.board.level', { level: row.level }), money(row, row.gmv30 || row.gmv)]
   }
 }
@@ -61,7 +62,7 @@ function line(row: LedgerRow): [string, string] {
         <button v-for="row in col.top" :key="row.key" class="cl-card" :class="{ 'is-late': late(row), 'is-good': col.stage === 'ordered' || col.stage === 'longterm' }" @click="emit('open', row.key)">
           <span class="cl-card__who">
             <img v-if="row.avatar && !brokenAvatars.has(row.avatar)" class="vg-avatar" :src="row.avatar" alt="" referrerpolicy="no-referrer" @error="brokenAvatars.add(row.avatar)" />
-            <span v-else class="vg-avatar">{{ (row.nickname || row.handle || '?').slice(0, 1) }}</span>
+            <span v-else class="vg-avatar">{{ initialOf(row.nickname || row.handle) }}</span>
             <span><b>{{ row.nickname || row.handle }}</b><small>{{ t('creatorHub.samples.followers', { count: formatCount(row.followers) }) }}</small></span>
           </span>
           <span class="cl-card__line"><span :class="{ 'is-warn': late(row) }">{{ line(row)[0] }}</span><em>{{ line(row)[1] }}</em></span>

@@ -34,6 +34,8 @@ export default defineConfig(({ command }) => {
           index: resolve(__dirname, 'src/main/index.ts'),
           backgroundRecordStoreWorker: resolve(__dirname, 'src/main/workers/backgroundRecordStoreWorker.ts'),
           gmvMaxWorker: resolve(__dirname, 'src/main/workers/gmvMaxWorker.ts'),
+          shopProfitWorker: resolve(__dirname, 'src/main/workers/shopProfitWorker.ts'),
+          creatorHubWorker: resolve(__dirname, 'src/main/workers/creatorHubWorker.ts'),
         },
         output: {
           // GMV 后台线程记花费时会用到这几块；不单独成块的话会被并进 index.js，线程一加载就要 electron

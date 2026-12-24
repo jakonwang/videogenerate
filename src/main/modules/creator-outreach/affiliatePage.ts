@@ -9,6 +9,7 @@
 import { BrowserWindow, type WebContents } from 'electron'
 import { MEDIA_ONLY, openHiddenPage, touchHiddenPage, type HiddenSlot } from '../../lib/hiddenPages'
 import { USER_AGENT, affiliateUrl, backendFor, isAffiliatePage, otherBackend, partitionFor, rememberBackend, type Backend, type ShopTarget } from '../tiktok-creator-hub/browser'
+import { isOffline } from '../tiktok-creator-hub/backend'
 
 /** 发这么多次就换个新网页（每发一条私信都要重新载入，越开越大） */
 const PAGE_USES = 15
@@ -58,12 +59,15 @@ export async function run<T>(contents: WebContents, script: string, timeoutMs = 
 
 async function loadOnce(window: BrowserWindow, target: ShopTarget, path: string, backend: Backend) {
   let timer: ReturnType<typeof setTimeout> | undefined
+  let offline = false
   await Promise.race([
-    window.loadURL(affiliateUrl(target, path, backend)).catch(() => undefined),
+    window.loadURL(affiliateUrl(target, path, backend)).catch((error) => { offline = isOffline(error) }),
     new Promise((resolve) => { timer = setTimeout(resolve, LOAD_TIMEOUT_MS) }),
   ])
   clearTimeout(timer)
   if (window.isDestroyed()) throw new Error('OUTREACH_PAGE_CLOSED')
+  // 网断了不是登录失效：别让用户白白去重新导 Cookie
+  if (offline) throw new Error('OUTREACH_PAGE_OFFLINE')
   // 冷启动时页面可能还没跳到地址（拿到的是空的），再等一会儿，别误判成登录失效
   let url = window.webContents.getURL()
   for (let waited = 0; waited < LOAD_TIMEOUT_MS && (!url || url === 'about:blank' || window.webContents.isLoading()) && !isAffiliatePage(url); waited += 500) {

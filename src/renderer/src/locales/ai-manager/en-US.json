@@ -701,6 +701,8 @@
     "products": "Products",
     "topProducts": "Top {n} sellers",
     "commission": "Commission",
+    "adsCommission": "Ads commission",
+    "adsCommissionHint": "Ads commission: the rate paid to creators on orders that come from ads using their videos. Automatic invitations use this rate; manual invitations start with it, and you can change it before sending.",
     "freeSample": "Free sample",
     "message": "Invite message",
     "messagePlaceholder": "Leave empty to use the built-in message",

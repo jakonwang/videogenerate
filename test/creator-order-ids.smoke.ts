@@ -70,6 +70,39 @@ async function store() {
   assert.deepEqual([...await creatorHubRepo.firstOrderAt('shop')], [[CREATOR, AT - 5000]])
   assert.deepEqual(await creatorHubRepo.readOrders('shop'), creatorHubRepo.listOrders('shop'))
   assert.equal((await creatorHubRepo.readOrders('shop', AT)).length, 2)
+
+  // 订单索引：旧单按真编号能搜到、合计对、名字用最近一单；重复同步和删店都跟着变
+  const page = await creatorHubRepo.orderPage({ shopId: 'shop' }, 10, 0)
+  const byId = (rows: CreatorHubOrder[]) => [...rows].sort((a, b) => (a.id < b.id ? -1 : 1))
+  assert.deepEqual(byId(page), byId(creatorHubRepo.listOrders('shop')))
+  assert.equal((await creatorHubRepo.orderPage({ q: SKU }, 10, 0)).length, 0, 'SKU 不在搜索范围')
+  assert.equal((await creatorHubRepo.orderPage({ q: PRODUCT }, 10, 0)).length, 3, '取整过的旧单按真商品编号也搜得到')
+  creatorHubRepo.upsertOrders([
+    { ...fresh, id: 'shop:A:1', orderId: 'A', exactIds: true, creatorHandle: 'Đá.Quý', creatorNickname: 'Mới', productTitle: 'BÔNG TAI Đẹp_100%', createdAt: AT + 10, amount: 100, estCommission: 10, actualCommission: 7, estAdsCommission: 2, settledAt: AT + 20, contentType: 'live' },
+    { ...fresh, id: 'shop:B:1', orderId: 'B', exactIds: true, creatorHandle: 'old', creatorNickname: 'Cũ', createdAt: AT + 5, amount: 50, estCommission: 5, estAdsCommission: 0, refundQuantity: 1, settledAt: AT + 20 },
+  ] as CreatorHubOrder[])
+  assert.deepEqual((await creatorHubRepo.orderPage({ q: 'bông tai đẹp' }, 10, 0)).map((row) => row.orderId), ['A'], '越南语不分大小写')
+  assert.deepEqual((await creatorHubRepo.orderPage({ q: '_100%' }, 10, 0)).map((row) => row.orderId), ['A'], '百分号、下划线按原字符找')
+  assert.deepEqual((await creatorHubRepo.orderPage({ state: 'settled' }, 10, 0)).map((row) => row.orderId), ['A'], '退过款的不算已结算')
+  assert.deepEqual((await creatorHubRepo.orderTotals({ since: AT + 1 })), [{ shopId: 'shop', orders: 2, amount: 150, estCommission: 15, actualCommission: 7, adsCommission: 2, refunded: 1, settled: 2 }])
+  assert.deepEqual(await creatorHubRepo.orderCreators({ since: AT + 1 }), [{ key: `shop:${CREATOR}`, shopId: 'shop', handle: 'Đá.Quý', nickname: 'Mới', orders: 2, amount: 150, commission: 12, refunded: 1, video: 1, live: 1 }])
+  assert.equal((await creatorHubRepo.creatorOrderTotals('shop', [CREATOR], '')).count, 5)
+  assert.equal((await creatorHubRepo.creatorOrderTotals('shop', [], 'đá.quý')).count, 1)
+  creatorHubRepo.upsertOrders([{ ...fresh, id: 'shop:B:1', orderId: 'B', createdAt: AT + 5, amount: 80, syncedAt: AT + 99 } as CreatorHubOrder])
+  assert.equal((await creatorHubRepo.orderTotals({ since: AT + 1 }))[0]!.amount, 180, '再同步后金额跟着变')
+  assert.equal(await creatorHubRepo.hasOrders('other', 0), false)
+  creatorHubRepo.removeShop('shop')
+  assert.deepEqual(await creatorHubRepo.orderTotals({}), [])
+
+  // 达人 / 视频：中间某页少给一行不能当读完
+  const { compassLastPage } = await import('../src/main/modules/tiktok-creator-hub/discoverRun')
+  const last = (page: number, got: number, freshRows: number, total?: number) => compassLastPage({ page, pageSize: 50, got, fresh: freshRows, total })
+  assert.equal(last(5, 49, 49, 1500), false, '第 5 页只有 49 行、总数 1500：接着读')
+  assert.equal(last(30, 50, 50, 1499), false)
+  assert.equal(last(30, 49, 49, 1499), true)
+  assert.equal(last(2, 30, 30), false, '平台没给总数：读到空页为止')
+  assert.equal(last(3, 0, 0), true)
+  assert.equal(last(9, 50, 0, 9999), true, '翻页不动了就停，不会一直转')
   closeCreatorHubDb()
   sellerInventoryRepo.close()
 }

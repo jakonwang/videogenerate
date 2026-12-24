@@ -546,7 +546,8 @@ export const inboxService = {
       const waiting = rows.filter((row) => row.unreply && !row.lastFromMe)
       const categories = emptyCategoryCounts()
       for (const row of waiting) if (row.category) categories[row.category] += 1
-      const oldest = Math.min(...waiting.map((row) => row.creatorAt || row.lastAt).filter(Boolean))
+      // 「等了多久」只看真在等你的：拉去站外的中介、已经拒绝的不算
+      const oldest = Math.min(...waiting.filter((row) => row.category !== 'offsite' && row.category !== 'no').map((row) => row.creatorAt || row.lastAt).filter(Boolean))
       const sync = outreachRepo.shopValue<SyncState>(syncKey, shop.id)
       return { shopId: shop.id, unread: rows.filter((row) => row.unread > 0).length, unreply: waiting.length, categories, oldestWaitMs: Number.isFinite(oldest) ? now - oldest : undefined, syncedAt: sync?.at }
     }).filter((item) => item.syncedAt)

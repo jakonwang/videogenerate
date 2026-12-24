@@ -1,14 +1,16 @@
 <script setup lang="ts">
-// 达人一本账：带来成交 − 商品成本 − 样品成本 − 佣金 = 净赚；按商品拆开看；和本店往来的时间线；下次怎么做。
+// 达人一本账：成交 − 商品成本 − 平台扣费 − 样品 − 佣金 − 广告 = 净赚；按商品拆开看；和本店往来的时间线；下次怎么做。钱只算所选天数，和总览、名单同一口径。
 import { computed, ref, watch } from 'vue'
 import { ArrowUp, ArrowDown, BookOpen, Crown, Info, MessageCircle, Send, UserRound, X } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
+import { useChDialog } from './useChDialog'
 import type { CreatorHubShop } from '../../../../../shared/creatorHub'
 import type { LedgerDetail, LedgerLevel, LedgerRow } from '../../../../../shared/creatorLedger'
 import { brokenAvatars } from './brokenAvatars'
-import { creatorHubError, formatCount, formatMoneyShort, formatPercent, shopMoney } from './creatorHubFormat'
+import { initialOf, creatorHubError, formatCount, formatDate, formatMoney, formatMoneyShort, formatPercent, shopMoney } from './creatorHubFormat'
+import { timesText, useMoneyDays } from './creatorMoneyDays'
 
-const props = defineProps<{ rowKey: string | null; shopId?: string; shops: CreatorHubShop[] }>()
+const props = defineProps<{ rowKey: string | null; shopId?: string; shops: CreatorHubShop[]; /** 名单重新算过就跟着重读 */ tick?: unknown; /** 总览里打开：只看账，不带邀约私信 */ plain?: boolean }>()
 const emit = defineEmits<{
   close: []
   invite: [row: LedgerRow]
@@ -21,23 +23,31 @@ const emit = defineEmits<{
 const { t } = useI18n()
 const api = window.api.tiktokCreatorHub
 
+const days = useMoneyDays()
 const detail = ref<LedgerDetail | null>(null)
 const loading = ref(false)
+let sequence = 0
 async function load() {
-  if (!props.rowKey) { detail.value = null; return }
+  const mine = ++sequence
+  if (!props.rowKey) { detail.value = null; loading.value = false; return }
+  if (detail.value?.row.key !== props.rowKey) detail.value = null
   loading.value = true
   try {
-    detail.value = await api.ledgerDetail({ shopId: props.shopId, key: props.rowKey })
+    const value = await api.ledgerDetail({ shopId: props.shopId, key: props.rowKey, days: days.value })
+    if (mine === sequence) detail.value = value
   } catch (error) {
-    emit('notify', creatorHubError(error, t), 'error')
+    if (mine === sequence) emit('notify', creatorHubError(error, t), 'error')
   } finally {
-    loading.value = false
+    if (mine === sequence) loading.value = false
   }
 }
 watch(() => props.rowKey, load, { immediate: true })
+watch(() => props.tick, () => { if (props.rowKey) void load() })
 
 const row = computed(() => detail.value?.row || null)
 const money = (value: number) => formatMoneyShort(value, shopMoney(props.shops, row.value?.shopId))
+const full = (value: number) => formatMoney(value, shopMoney(props.shops, row.value?.shopId))
+const sheet = computed(() => detail.value?.money)
 const date = (at: number, full = false) => {
   const d = new Date(at)
   const md = `${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
@@ -67,19 +77,23 @@ async function setLevel(level: LedgerLevel | null) {
 }
 async function toggleRepeat() {
   if (!row.value) return
-  emit('repeat', row.value, !row.value.repeat)
-  setTimeout(load, 400)
+  const on = !row.value.repeat
+  emit('repeat', row.value, on)
+  // 名单会重算再带动这里；总览里打开的没有名单，自己过一会重读
+  if (props.plain) setTimeout(load, 600)
 }
+
+const { dialogEl, requestClose } = useChDialog({ close: () => emit('close') })
 </script>
 
 <template>
   <Teleport to="body">
-    <div v-if="rowKey" class="vg-scope vg-backdrop" @click.self="emit('close')">
-      <div class="vg-dialog cl-book" role="dialog" aria-modal="true" data-testid="creator-hub-ledger-dialog">
+    <div v-if="rowKey" class="vg-scope vg-backdrop" @click.self="requestClose">
+      <div ref="dialogEl" tabindex="-1" class="vg-dialog cl-book" role="dialog" aria-modal="true" data-testid="creator-hub-ledger-dialog">
         <div class="vg-dialog__head">
           <div v-if="row" class="vg-dialog__title cl-book__who">
             <img v-if="row.avatar && !brokenAvatars.has(row.avatar)" class="vg-avatar" :src="row.avatar" alt="" referrerpolicy="no-referrer" @error="brokenAvatars.add(row.avatar)" />
-            <span v-else class="vg-avatar">{{ (row.nickname || row.handle || '?').slice(0, 1) }}</span>
+            <span v-else class="vg-avatar">{{ initialOf(row.nickname || row.handle) }}</span>
             <div>
               <h2>{{ row.nickname || row.handle }}</h2>
               <span class="co-who">@{{ row.handle }} · {{ t('creatorHub.samples.followers', { count: formatCount(row.followers) }) }}<template v-if="shops.length > 1"> · {{ shops.find((shop) => shop.id === row?.shopId)?.name }}</template></span>
@@ -92,23 +106,26 @@ async function toggleRepeat() {
             <span v-if="levelMoved" class="cl-move" :class="levelMoved.up ? 'is-up' : 'is-down'"><component :is="levelMoved.up ? ArrowUp : ArrowDown" :size="12" />{{ t('creatorHub.ledger.dialog.moved', levelMoved) }}</span>
           </div>
           <div v-else class="vg-dialog__title"><span class="vg-dialog__title-icon"><BookOpen :size="18" /></span><h2>{{ t('creatorHub.ledger.openBook') }}</h2></div>
-          <button class="vg-icon-btn" :aria-label="t('creatorHub.actions.close')" @click="emit('close')"><X :size="16" /></button>
+          <button class="vg-icon-btn" :aria-label="t('creatorHub.actions.close')" @click="requestClose"><X :size="16" /></button>
         </div>
 
         <div class="vg-dialog__body cl-book__body">
           <div v-if="!detail" class="vg-empty"><p>{{ loading ? t('creatorHub.ledger.loading') : t('creatorHub.ledger.dialog.none') }}</p></div>
           <template v-else-if="row">
+            <p class="vg-muted cl-book__range">{{ t('creatorHub.ledger.dialog.range', { start: formatDate(detail.range.start), end: formatDate(detail.range.end - 1) }) }}</p>
             <div class="cl-pl">
-              <div><small>{{ t('creatorHub.ledger.dialog.gmv') }}</small><b>{{ money(row.gmv) }}</b></div>
-              <div><small>− {{ t('creatorHub.ledger.dialog.productCost') }}</small><b>{{ money(row.productCost) }}</b><span v-if="row.costMissing" class="is-warn">{{ t('creatorHub.ledger.dialog.someMissing') }}</span></div>
-              <div><small>− {{ t('creatorHub.ledger.dialog.sampleCost') }}</small><b>{{ money(row.sampleCost) }}</b><span>{{ t('creatorHub.ledger.pcsSample', { n: row.samplesShipped }) }}</span></div>
-              <div><small>− {{ t('creatorHub.ledger.dialog.commission') }}</small><b>{{ money(row.commission) }}</b><span v-if="avgRate != null">{{ t('creatorHub.ledger.dialog.avgRate', { rate: formatPercent(avgRate) }) }}</span></div>
-              <div class="is-net"><small>= {{ t('creatorHub.ledger.dialog.net') }}</small><b :class="row.net >= 0 ? 'is-good' : 'is-bad'">{{ money(row.net) }}</b></div>
-              <div><small>{{ t('creatorHub.ledger.dialog.roi') }}</small><b class="is-good">{{ row.roi != null ? t('creatorHub.ledger.times', { n: row.roi.toFixed(1) }) : '-' }}</b><span v-if="row.roi != null">{{ t('creatorHub.ledger.dialog.roiHint', { n: row.roi.toFixed(1) }) }}</span></div>
+              <div><small>{{ t('creatorHub.ledger.dialog.gmv') }}</small><b :title="full(row.gmv)">{{ money(row.gmv) }}</b><span>{{ t('creatorHub.money.ordersCount', { n: formatCount(sheet?.orders || 0) }) }}</span></div>
+              <div><small>− {{ t('creatorHub.money.productCost') }}</small><b :title="full(row.productCost)">{{ sheet?.missingGmv && !row.productCost ? '—' : money(row.productCost) }}</b><span v-if="sheet?.missingGmv" class="is-warn">{{ t('creatorHub.ledger.dialog.someMissing') }}</span></div>
+              <div><small>− {{ t('creatorHub.money.fee') }}</small><b :title="full(row.fee)">{{ money(row.fee) }}</b><span v-if="sheet?.feeEst">{{ t('creatorHub.money.feeEst', { money: money(sheet.feeEst) }) }}</span></div>
+              <div><small>− {{ t('creatorHub.ledger.dialog.sampleCost') }}</small><b :title="full(row.sampleCost)">{{ sheet?.missingSamples && !row.sampleCost ? '—' : money(row.sampleCost) }}</b><span v-if="sheet && sheet.missingSamples + sheet.missingShipping" class="is-warn">{{ t('creatorHub.money.lackCost') }}</span><span v-else>{{ t('creatorHub.ledger.pcsSample', { n: row.samples }) }}</span></div>
+              <div><small>− {{ t('creatorHub.ledger.dialog.commission') }}</small><b :title="full(row.commission)">{{ money(row.commission) }}</b><span v-if="avgRate != null">{{ t('creatorHub.ledger.dialog.avgRate', { rate: formatPercent(avgRate) }) }}</span></div>
+              <div><small>− {{ t('creatorHub.money.adSpend') }}</small><b :title="full(row.adSpend)">{{ money(row.adSpend) }}</b></div>
+              <div class="is-net"><small>= {{ t(row.costMissing ? 'creatorHub.money.netMost' : 'creatorHub.money.net') }}</small><b :class="{ 'is-bad': row.net < 0 }" :title="full(row.net)">{{ money(row.net) }}</b><span v-if="row.costMissing" class="is-warn">{{ t('creatorHub.money.partial') }}</span></div>
+              <div><small>{{ t('creatorHub.money.roi') }}</small><b :class="{ 'is-bad': row.roi != null && row.roi < 1 }">{{ timesText(row.roi) }}</b><span>{{ t(row.costMissing ? 'creatorHub.money.roiWait' : row.invest > 0 ? 'creatorHub.money.roiSub' : 'creatorHub.money.roiNoInvest') }}</span></div>
             </div>
 
             <table v-if="detail.products.length" class="vg-table vg-table--compact cl-prod">
-              <thead><tr><th>{{ t('creatorHub.ledger.dialog.product') }}</th><th class="num">{{ t('creatorHub.ledger.col.samples') }}</th><th class="num">{{ t('creatorHub.ledger.dialog.videos') }}</th><th class="num">{{ t('creatorHub.ledger.dialog.orders') }}</th><th class="num">{{ t('creatorHub.ledger.col.gmv') }}</th><th class="num">{{ t('creatorHub.ledger.col.net') }}</th><th class="num">{{ t('creatorHub.ledger.col.roi') }}</th></tr></thead>
+              <thead><tr><th>{{ t('creatorHub.ledger.dialog.product') }}</th><th class="num">{{ t('creatorHub.ledger.col.samples') }}</th><th class="num">{{ t('creatorHub.ledger.dialog.videos') }}</th><th class="num">{{ t('creatorHub.ledger.dialog.orders') }}</th><th class="num">{{ t('creatorHub.ledger.col.gmv') }}</th><th class="num">{{ t('creatorHub.ledger.col.net') }}</th><th class="num">{{ t('creatorHub.money.col.roi') }}</th></tr></thead>
               <tbody>
                 <tr v-for="item in detail.products" :key="item.productId">
                   <td>
@@ -121,10 +138,11 @@ async function toggleRepeat() {
                   <td class="num">{{ item.videos }}</td>
                   <td class="num">{{ formatCount(item.orders) }}</td>
                   <td class="num">{{ item.gmv ? money(item.gmv) : '–' }}</td>
-                  <td class="num" :class="item.net >= 0 ? 'is-good' : 'is-bad'">{{ money(item.net) }}</td>
+                  <td class="num" :class="{ 'is-bad': item.net < 0 }" :title="full(item.net)">{{ item.costMissing && item.net > 0 ? t('creatorHub.money.atMost', { money: money(item.net) }) : money(item.net) }}</td>
                   <td class="num cl-roi">
-                    <template v-if="item.samples && !item.videos && !item.orders"><b class="is-bad">0</b> <small class="vg-muted">{{ t('creatorHub.ledger.dialog.noVideoYet') }}</small></template>
-                    <template v-else>{{ item.roi != null ? `${item.roi >= 100 ? Math.round(item.roi) : item.roi.toFixed(1)}×` : '-' }}</template>
+                    <template v-if="item.samples && !item.videos && !item.orders"><small class="vg-muted">{{ t('creatorHub.ledger.dialog.noVideoYet') }}</small></template>
+                    <span v-else-if="item.costMissing" class="km-tag neutral">{{ t('creatorHub.money.partial') }}</span>
+                    <template v-else>{{ timesText(item.roi) }}</template>
                   </td>
                 </tr>
               </tbody>
@@ -149,9 +167,9 @@ async function toggleRepeat() {
         <div class="vg-dialog__foot">
           <span class="vg-muted cl-book__note"><Info :size="14" />{{ t('creatorHub.ledger.dialog.costNote') }}</span>
           <div v-if="row" class="vg-dialog__foot-actions">
-            <button class="vg-btn" @click="emit('profile', row)"><UserRound :size="14" />{{ t('creatorHub.ledger.dialog.profile') }}</button>
-            <button class="vg-btn" :disabled="row.blocked" @click="emit('message', row)"><MessageCircle :size="14" />{{ t('creatorHub.ledger.message') }}</button>
-            <button class="vg-btn" :disabled="row.blocked" @click="emit('invite', row)"><Send :size="14" />{{ t('creatorHub.ledger.dialog.inviteNew') }}</button>
+            <button v-if="!plain" class="vg-btn" @click="emit('profile', row)"><UserRound :size="14" />{{ t('creatorHub.ledger.dialog.profile') }}</button>
+            <button v-if="!plain" class="vg-btn" :disabled="row.blocked" @click="emit('message', row)"><MessageCircle :size="14" />{{ t('creatorHub.ledger.message') }}</button>
+            <button v-if="!plain" class="vg-btn" :disabled="row.blocked" @click="emit('invite', row)"><Send :size="14" />{{ t('creatorHub.ledger.dialog.inviteNew') }}</button>
             <button class="vg-btn" :class="{ 'vg-btn--primary': !row.repeat }" data-testid="creator-hub-ledger-repeat" @click="toggleRepeat"><Crown :size="14" />{{ row.repeat ? t('creatorHub.ledger.dialog.inRepeat') : t('creatorHub.ledger.addRepeat') }}</button>
           </div>
         </div>

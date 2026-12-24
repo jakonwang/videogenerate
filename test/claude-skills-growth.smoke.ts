@@ -280,7 +280,9 @@ async function main() {
     const invite = { do: 'invite', shop: 'LUMÉE', handles: ['amy'], text: 'Chào bạn!', products: [{ product: 'A-291', commission: 15 }] }
     result = await run(invite)
     assert.equal(result.status, 'done', result.message)
-    assert.deepEqual([created.products[0].productId, created.products[0].commission, created.freeSample, created.sampleAutoReview, created.creators[0].collaborated], ['99', 15, false, false, true])
+    assert.deepEqual([created.products[0].productId, created.products[0].commission, created.products[0].adsCommission, created.freeSample, created.sampleAutoReview, created.creators[0].collaborated], ['99', 15, 3, false, false, true])
+    settings.creators.adsCommission = 5; await run(invite)
+    assert.deepEqual([created.products[0].commission, created.products[0].adsCommission], [15, 5], '广告佣金按店长设置')
     writes.length = 0
     await denied({ ...invite, products: [{ product: 'A-291', commission: 16 }] }, /超过你设的 15%/)
     await denied({ ...invite, products: [{ product: 'A-2', commission: 5 }] }, /没找到/)

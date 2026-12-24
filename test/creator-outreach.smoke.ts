@@ -58,7 +58,7 @@ function testHelpers() {
   assert.equal(createBody({ name: 'G', message: 'm', endAt: 1, freeSample: true, autoReview: true, products: [], items: [] }).invitation_group.free_sample_rule.is_free_sample_auto_review, true)
   assert.equal(createBody({ name: 'G', message: 'm', endAt: 1, freeSample: false, autoReview: true, products: [], items: [] }).invitation_group.free_sample_rule.is_free_sample_auto_review, false)
   const body = createBody({ name: 'G', message: 'm', endAt: 123, freeSample: true, products: [{ productId: '9', title: '', commission: 15 }], items: [{ creatorId: '55' }] })
-  assert.equal(body.invitation_group.product_list[0].target_commission, 1500, '15% is sent as 1500')
+  assert.deepEqual(body.invitation_group.product_list, [{ product_id: '9', target_commission: 1500 }], '15% is sent as 1500; old tasks without an ads commission do not send one')
   assert.equal(body.invitation_group.end_time, '123')
   assert.equal(body.invitation_group.creator_id_list[0].base_info.creator_oec_id, '55')
   assert.equal(searchBody('G').search_params.query_items[0].key, 'G')
@@ -80,6 +80,8 @@ async function testEngine() {
   let dmFail: string | undefined
   let pageOpens = 0
   let drops = 0
+  let offline = false
+  let loginMarks = 0
   const page: OutreachPage = {
     async api(path, body: any) {
       calls.push({ path, body })
@@ -100,10 +102,11 @@ async function testEngine() {
     now: () => now,
     random: () => 0,
     shops: () => [shop],
-    page: async () => { pageOpens += 1; return page },
+    page: async () => { if (offline) throw new Error('OUTREACH_PAGE_OFFLINE'); pageOpens += 1; return page },
     release: () => undefined,
     drop: () => { drops += 1 },
-    markLogin: () => undefined,
+    markLogin: () => { loginMarks += 1 },
+    presetAdsCommission: async () => 6,
   })
   // 测试里不等：间隔设到最小，假时钟不走真的计时器
   service.saveSettings({ inviteBatch: 10, inviteGapSeconds: 5, messageGapSeconds: 8, jitterSeconds: 0, dailyInvites: 30, dailyMessages: 5 })
@@ -118,7 +121,8 @@ async function testEngine() {
     assert.equal(plan.groups, 1)
     assert.throws(() => service.create({ shopId: shop.id, kind: 'invite', creators: creators(2), name: 'x', message: 'hi', products: [] }), /PRODUCT_REQUIRED/)
     assert.throws(() => service.create({ shopId: shop.id, kind: 'invite', creators: creators(2), name: 'x', message: 'zalo.me/123', products: [{ productId: '9', title: '', commission: 10 }] }), /MESSAGE_LINK/)
-    const task = service.create({ shopId: shop.id, kind: 'invite', creators: [...creators(25), { ...creators(1, 40)[0], collaborated: true }], name: 'Mời 12-17', message: 'Shop {shop} mời bạn, hoa hồng {commission}', products: [{ productId: '9', title: 'Nhẫn', commission: 15 }], endAt: now + 30 * DAY })
+    for (const adsCommission of [0, 81, 'abc' as unknown as number]) assert.throws(() => service.create({ shopId: shop.id, kind: 'invite', creators: creators(2), name: 'x', message: 'hi', products: [{ productId: '9', title: '', commission: 10, adsCommission }] }), /COMMISSION_INVALID/, `ads commission ${adsCommission}`)
+    const task = service.create({ shopId: shop.id, kind: 'invite', creators: [...creators(25), { ...creators(1, 40)[0], collaborated: true }], name: 'Mời 12-17', message: 'Shop {shop} mời bạn, hoa hồng {commission}', products: [{ productId: '9', title: 'Nhẫn', commission: 10, adsCommission: 3 }, { productId: '8', title: 'Vòng', commission: 15, adsCommission: 2.5 }], endAt: now + 30 * DAY })
     assert.equal(task.counts.queued + task.counts.running, 25)
     assert.equal(task.counts.skipped, 1)
     await settle(() => service.list()[0].status === 'done')
@@ -127,10 +131,16 @@ async function testEngine() {
     assert.deepEqual(done.task.groups, [{ id: '555', name: 'Mời 12-17', count: 25 }])
     const creates = calls.filter((call) => call.path.endsWith('/create'))
     assert.equal(creates.length, 1)
-    assert.equal(creates[0].body.invitation_group.message, 'Shop Shop A mời bạn, hoa hồng 15%')
+    assert.equal(creates[0].body.invitation_group.message, 'Shop Shop A mời bạn, hoa hồng 10%')
+    assert.deepEqual(creates[0].body.invitation_group.product_list, [{ product_id: '9', target_commission: 1000, target_ads_commission: 300 }, { product_id: '8', target_commission: 1500, target_ads_commission: 250 }])
     assert.equal(calls.filter((call) => call.path.endsWith('/creators_add')).length, 2)
     assert.equal(outreachRepo.usedToday(shop.id, 'invite', new Date(2026, 11, 17).getTime()), 25)
     assert.ok(pageOpens >= 3, 'the page is taken per batch (kept warm by the pool)')
+
+    // 选商品：广告佣金先带出店长设置里的，上次用的也换成它
+    const picker = await service.products({ shopId: shop.id })
+    assert.equal(picker.adsCommission, 6)
+    assert.deepEqual(picker.last.map((item) => [item.productId, item.commission, item.adsCommission]), [['9', 10, 6], ['8', 15, 6]])
 
     // 同一批人再邀约：都在 90 天内，全部跳过
     assert.equal(service.plan({ shopId: shop.id, kind: 'invite', creators: creators(3) }).ready, 0)
@@ -195,10 +205,38 @@ async function testEngine() {
     assert.deepEqual(service.detail(unsure.id).items.map((item) => [item.status, item.error]), [['failed', 'OUTREACH_DM_UNSURE'], ['queued', undefined]])
     service.verified(shop.id)
     await settle(() => service.list().find((item) => item.id === unsure.id)?.status === 'done')
-    service.retryFailed(unsure.id)
+    assert.throws(() => service.retryFailed(unsure.id), /OUTREACH_RETRY_NONE/, '没有能重发的要说一声，不能点了没反应')
     assert.equal(service.detail(unsure.id).items[0]!.status, 'failed', '点「重发失败的」也不重发这位')
     assert.equal(sent.length, sends + 1)
     assert.ok(outreachRepo.marks(shop.id).some((mark) => mark.creatorId === '1600' && mark.messagedAt === now))
+
+    // 断网：平台网页都没打开，人不算失败、店铺不标成登录过期；连着 3 次停下，点继续接着发
+    now += DAY
+    offline = true
+    const drop = service.create({ shopId: shop.id, kind: 'message', creators: creators(2, 700), name: '', message: 'Chào {name}!' })
+    await settle(() => service.list().find((item) => item.id === drop.id)?.status === 'paused')
+    assert.deepEqual([service.detail(drop.id).task.note, service.detail(drop.id).task.counts.queued, service.detail(drop.id).task.counts.failed], ['failures', 2, 0])
+    assert.equal(loginMarks, 0)
+    offline = false
+    service.resume(drop.id)
+    await settle(() => service.list().find((item) => item.id === drop.id)?.status === 'done')
+    assert.equal(service.detail(drop.id).task.counts.done, 2)
+
+    // 正在发时点了停止、这一个又没发成：不能一直挂着「排队」
+    now += DAY
+    const halt = service.create({ shopId: shop.id, kind: 'message', creators: creators(2, 720), name: '', message: 'Chào {name}!' })
+    page.sendMessage = async () => { service.stop(halt.id); throw new Error('OUTREACH_VERIFY') }
+    await settle(() => service.list().find((item) => item.id === halt.id)?.status === 'stopped' && !outreachRepo.itemsWith(halt.id, ['running']).length)
+    page.sendMessage = originalSend
+    assert.deepEqual([service.detail(halt.id).task.counts.queued, service.detail(halt.id).task.counts.stopped], [0, 2])
+    assert.equal(service.detail(halt.id).task.status, 'stopped')
+
+    // 效果：没变就给上次那份，有新邀约就重算
+    creatorHubRepo.saveShop({ ...shop, createdAt: now, updatedAt: now } as CreatorHubShop)
+    const effect = await service.effect(shop.id)
+    assert.equal(await service.effect(shop.id), effect)
+    creatorHubRepo.saveProfile({ id: `${shop.id}:1`, shopId: shop.id, creatorId: '1', tags: [], blocked: false, updatedAt: now })
+    assert.notEqual(await service.effect(shop.id), effect)
 
     // 私信发到一半软件关了：不重发
     const cut = { ...outreachRepo.getTask(unsure.id)!, id: 'cut-dm', status: 'paused' as const }
@@ -207,6 +245,16 @@ async function testEngine() {
     assert.equal(outreachRepo.requeueRunning(), 0)
     assert.deepEqual(outreachRepo.items(cut.id).map((item) => [item.status, item.error]), [['failed', 'OUTREACH_DM_UNSURE']])
     assert.equal(outreachRepo.lastMessaged('1650'), now)
+
+    // 点过「停止」、正在发的那条还没回来软件就关了：重启后是「已停止」，不挂着「排队」；没停的照旧放回队列
+    for (const [id, status] of [['cut-stopped', 'stopped'], ['cut-paused', 'paused']] as const) {
+      outreachRepo.saveTask({ ...cut, id, kind: 'invite', status })
+      outreachRepo.addItems([{ ...service.detail(unsure.id).items[1]!, id: `${id}-1`, taskId: id, creatorId: '1651', status: 'running', error: undefined, at: now }])
+    }
+    outreachRepo.requeueRunning()
+    assert.equal(outreachRepo.items('cut-stopped')[0]!.status, 'stopped')
+    assert.equal(outreachRepo.items('cut-paused')[0]!.status, 'queued')
+    service.remove('cut-paused')
 
     // 几个店一起看：别的店今天私信过的，这个店不发；排队期间被别的店发过、或对方找过我们的，轮到时跳过
     outreachRepo.markMessaged('shop-b', '1660', now - 1000)
@@ -268,11 +316,11 @@ const invitation = (id: string, creators: Array<[string, boolean]>, extra: Recor
 
 function testPhase2Helpers() {
   // 搜索接口实录的一行
-  const list = parseGroupList({ code: 0, data: { total: 423, invitation_list: [{ id: '77', name: 'A', start_time: String(now - 20 * DAY), end_time: String(now + 3 * DAY), update_time: '1', creator_cnt: 50, creator_added_cnt: 1, creator_posted_cnt: 0, group_status: 1, free_sample_rule: { has_free_sample: true }, product_list: [{ product_id: '9', target_commission: 1500 }], sample_detail: { apply_total: 2, wait_approve_cnt: 1 } }, { id: '78', name: 'B', end_time: String(now - DAY), group_status: 1, creator_cnt: 3 }] } }, 's', new Set(['77']), now)
+  const list = parseGroupList({ code: 0, data: { total: 423, invitation_list: [{ id: '77', name: 'A', start_time: String(now - 20 * DAY), end_time: String(now + 3 * DAY), update_time: '1', creator_cnt: 50, creator_added_cnt: 1, creator_posted_cnt: 0, group_status: 1, free_sample_rule: { has_free_sample: true }, product_list: [{ product_id: '9', target_commission: 1500, target_ads_commission: 300 }, { product_id: '8', target_commission: 1000 }], sample_detail: { apply_total: 2, wait_approve_cnt: 1 } }, { id: '78', name: 'B', end_time: String(now - DAY), group_status: 1, creator_cnt: 3 }] } }, 's', new Set(['77']), now)
   assert.equal(list.total, 423)
   assert.equal(list.rows[0].accepted, 1)
   assert.equal(list.rows[0].ours, true)
-  assert.equal(list.rows[0].products[0].commission, 15)
+  assert.deepEqual(list.rows[0].products.map((item) => [item.commission, item.adsCommission]), [[15, 3], [10, undefined]])
   assert.equal(list.rows[0].sampleApply, 2)
   assert.equal(list.rows[1].status, 'ended', 'past end time counts as ended')
   assert.equal(groupTab(list.rows[0], now), 'ending', 'ends within 7 days')
@@ -295,8 +343,8 @@ function testPhase2Helpers() {
   assert.equal(body.end_time, inv.end_time)
   assert.deepEqual(body.contacts_info, [{ field: 42, value: '0369', country_code: 'VN#84' }])
 
-  const products = [{ productId: '9', commission: 10 }, { productId: '8', commission: 12 }]
-  assert.deepEqual(applyProductChange(products, { addProducts: [{ productId: '7', title: '', commission: 15 }], removeProductIds: ['8'], commissions: { '9': 20 } }), [{ productId: '9', commission: 20 }, { productId: '7', commission: 15 }])
+  const products = [{ productId: '9', commission: 10, adsCommission: 3 }, { productId: '8', commission: 12 }]
+  assert.deepEqual(applyProductChange(products, { addProducts: [{ productId: '7', title: '', commission: 15, adsCommission: 4 }], removeProductIds: ['8'], commissions: { '9': 20 } }), [{ productId: '9', commission: 20, adsCommission: 3 }, { productId: '7', commission: 15, adsCommission: 4 }])
   assert.equal(applyProductChange([{ productId: '9', commission: 10 }], { removeProductIds: ['9'] }), null, 'cannot remove the last product')
 
   // 定时段：越南 GMT+7，2026-12-17 是周四
@@ -398,9 +446,9 @@ async function testGroupsEngine() {
     assert.ok(!service.conversations(shop.id).some((item) => item.creatorId === '901'), 'group tasks are not conversations')
 
     // 改商品：加一个、改佣金
-    const products = service.groupsStart({ shopId: shop.id, op: 'products', scope: { groupIds: ['901'] }, options: { addProducts: [{ productId: '7', title: 'x', commission: 15 }], commissions: { '9': 20 } } })
+    const products = service.groupsStart({ shopId: shop.id, op: 'products', scope: { groupIds: ['901'] }, options: { addProducts: [{ productId: '7', title: 'x', commission: 15, adsCommission: 4 }], commissions: { '9': 20 } } })
     await settle(() => service.detail(products.id).task.status === 'done')
-    assert.deepEqual(groups.get('901').product_list.map((item: any) => [item.product_id, item.target_commission]), [['9', 2000], ['7', 1500]])
+    assert.deepEqual(groups.get('901').product_list.map((item: any) => [item.product_id, item.target_commission, item.target_ads_commission]), [['9', 2000, 300], ['7', 1500, 400]], 'changing the commission keeps the ads commission')
     assert.throws(() => service.groupsStart({ shopId: shop.id, op: 'products', scope: { groupIds: ['901'] }, options: {} }), /NOTHING/)
 
     // 续期：只把到期时间往后推，不建新组、人和商品不变
@@ -524,6 +572,8 @@ function testSampleHelpers() {
   const base = { samplesShipped: 3, fulfilled: 3, overdue: 0, gmv: 1000, sampleCost: 100, blocked: false }
   assert.equal(sampleAdvice(base), 'again')
   assert.equal(sampleAdvice({ ...base, gmv: 300 }), 'wait', 'ROI under 5x')
+  assert.equal(sampleAdvice(base, { net: -1, complete: true }), 'wait', 'sold a lot but lost money after every cost')
+  assert.equal(sampleAdvice({ ...base, gmv: 300 }, { net: 1, complete: true }), 'again', 'really earned')
   assert.equal(sampleAdvice({ ...base, gmv: 0 }), 'stop', 'posted 3 times, sold nothing')
   assert.equal(sampleAdvice({ ...base, fulfilled: 0, overdue: 2, gmv: 0 }), 'stop')
   assert.equal(sampleAdvice({ ...base, sampleCost: 0 }), 'again', 'no cost recorded: sold something is enough')
@@ -675,7 +725,7 @@ async function testSamplesEngine() {
     assert.deepEqual(service.detail(crash.id).items.map((item) => item.status), ['done', 'done'])
     assert.deepEqual(submits(), ['r1', 'r3'])
     // 样品效果
-    assert.ok(Array.isArray(service.samplesEffect(shop.id).rows))
+    assert.ok(Array.isArray((await service.samplesEffect(shop.id)).rows))
   } finally {
     ;(global as any).setTimeout = realSetTimeout
   }
@@ -800,6 +850,12 @@ async function testInboxEngine() {
   assert.equal(sent.length, 2)
   const summary = inboxService.summary(inboxShop.id)
   assert.equal(summary[0].unreply, 1)
+  // 拉去站外的不算「在等你」，数量还照平台的
+  assert.equal(summary[0].oldestWaitMs, 2000)
+  inboxService.setCategory({ shopId: inboxShop.id, conversationId: '101', category: 'offsite' })
+  const spam = inboxService.summary(inboxShop.id)[0]
+  assert.equal(spam.unreply, 1)
+  assert.ok(!spam.oldestWaitMs)
   // 有一位核对不上是不是他：跳过他，后面的照样回
   wrong = '103'
   raw = ['103', '104'].map((id, index) => ({ conversationId: id, creatorId: `c${id}`, handle: `h${id}`, locale: 'vi', unread: 1, unreply: true, last: { id: `n${id}`, text: 'Gửi mẫu cho em nhé', at: 4000 + index, fromMe: false, card: false } }))
@@ -884,7 +940,7 @@ async function testInviteRecovery() {
       result = await run(id)
       assert.deepEqual([writes, result.statuses, result.items[0]!.error], [[], ['failed'], 'OUTREACH_INVITE_UNSURE'])
       broken = ''
-      service.retryFailed(id)
+      assert.throws(() => service.retryFailed(id), /OUTREACH_RETRY_NONE/)
       assert.ok(outreachRepo.items(id).every((item) => item.status === 'failed'))
     }
 

@@ -21,6 +21,14 @@ let loading: Promise<void> | null = null
 const inFlight = new Map<string, Promise<void>>()
 const lastTry = new Map<string, number>()
 
+/** 后台线程用：汇率由主线程给，自己不上网拉、不写文件 */
+let seeded = false
+export function seedCnyRates(rates: Record<string, number>) {
+  seeded = true
+  memory = Object.fromEntries(Object.entries(rates).map(([code, rate]) => [code, { rate, updatedAt: Date.now() }]))
+}
+export const cachedCnyRates = (): Record<string, number> => Object.fromEntries(Object.entries(memory || {}).map(([code, entry]) => [code, entry.rate]))
+
 async function load() {
   if (memory) return
   loading ||= readJsonFile<RateFile>(file(), { rates: {} })
@@ -62,6 +70,7 @@ function refresh(code: string) {
  * wait=true 时等拉完（最多几秒），否则后台拉、这次先用缓存 / 兜底。
  */
 export async function ensureCnyRates(currencies: Iterable<string>, wait = false) {
+  if (seeded) return
   await load()
   const now = Date.now()
   const jobs: Promise<void>[] = []

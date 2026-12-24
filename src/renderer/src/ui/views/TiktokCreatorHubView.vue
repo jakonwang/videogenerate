@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { usePageLoader } from '@/lib/pageCache'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
+import { recallPage, rememberPage, usePageLoader } from '@/lib/pageCache'
 import { AlertCircle, CheckCircle2, Clapperboard, Info, LayoutDashboard, MessageSquareReply, Package, Percent, Receipt, RefreshCw, Send, Store, UserCog, UserSearch, Users, Wallet, X } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import type {
@@ -11,7 +11,6 @@ import type {
   CreatorHubDiscoverQuery,
   CreatorHubPoolRow,
   CreatorHubFulfillmentReport,
-  CreatorHubOrder,
   CreatorHubOverview,
   CreatorHubProductCost,
   CreatorHubSample,
@@ -39,6 +38,7 @@ import ChSamplesPanel from './creator-hub/ChSamplesPanel.vue'
 import ChShopsPanel from './creator-hub/ChShopsPanel.vue'
 import ChVideosPanel from './creator-hub/ChVideosPanel.vue'
 import ChZaloDialog from './creator-hub/ChZaloDialog.vue'
+import { parseRows, warmTableFonts } from './creator-hub/creatorHubRows'
 import { creatorHubError, loadMoneyRates, type CreatorDetailTarget, type DetailSavePayload } from './creator-hub/creatorHubFormat'
 import './creator-hub/creator-hub.css'
 import './creator-hub/creator-outreach.css'
@@ -65,18 +65,25 @@ function store(key: string, value: string) {
 const storedTab = readStored(TAB_KEY, 'overview') as Tab
 const tab = ref<Tab>(TABS.includes(storedTab) ? storedTab : 'overview')
 const currentShop = ref(readStored(SHOP_KEY, ALL))
-const shops = ref<CreatorHubShop[]>([])
-const samples = ref<CreatorHubSample[]>([])
-const costs = ref<CreatorHubProductCost[]>([])
+const shops = ref<CreatorHubShop[]>(recallPage<CreatorHubShop[]>('creator:shops') || [])
+// 几千行的表都是整张换，不用逐行盯着变化（盯着会让筛选、排序慢很多）
+const samples = shallowRef<CreatorHubSample[]>([])
+const costs = shallowRef<CreatorHubProductCost[]>([])
 const report = ref<CreatorHubFulfillmentReport | null>(null)
 const overview = ref<CreatorHubOverview | null>(null)
-const videos = ref<Array<CreatorHubVideo & { sampleId?: string }>>([])
-const crmRows = ref<CreatorHubCrmRow[]>([])
-const orders = ref<CreatorHubOrder[]>([])
+const videos = shallowRef<Array<CreatorHubVideo & { sampleId?: string }>>([])
+const crmRows = shallowRef<CreatorHubCrmRow[]>([])
+/** crmRows 是哪个店的；空 = 要重读 */
+let crmShop = ''
+/** 加一次，联盟订单页就重读一次（同步完、点刷新、改了统计天数） */
+const ordersToken = ref(0)
 const settings = ref<CreatorHubSettings>({ ...CREATOR_HUB_DEFAULT_SETTINGS })
 const progress = ref<Record<string, CreatorHubSyncProgress | null>>({})
 const busy = ref<Record<string, string>>({})
 const loading = ref(true)
+const refreshing = ref(false)
+const pageEl = ref<HTMLElement | null>(null)
+let stopFontWarm: (() => void) | undefined
 const savingSettings = ref(false)
 const savingCost = ref('')
 const samplePreset = ref<SamplePreset>(null)
@@ -85,7 +92,11 @@ const action = ref<{ kind: 'rename' | 'remove'; shop: CreatorHubShop } | null>(n
 const actionBusy = ref(false)
 const profileRow = ref<CreatorHubCrmRow | null>(null)
 const profileBusy = ref(false)
-const poolRows = ref<CreatorHubPoolRow[]>([])
+const poolRows = shallowRef<CreatorHubPoolRow[]>([])
+/** 达人库整张表只在打开「达人库」时才读；平时只要人数和标签 */
+const poolTotal = ref(0)
+const poolTags = ref<string[]>([])
+const findSource = ref(readStored('creatorHub.findSource', 'market'))
 const searching = ref(false)
 const detailTarget = ref<CreatorDetailTarget | null>(null)
 const detail = ref<CreatorHubCreatorDetail | null>(null)
@@ -99,7 +110,7 @@ const zaloBusy = ref(false)
 const toast = ref<{ id: number; text: string; tone: 'info' | 'success' | 'error' } | null>(null)
 let toastTimer: ReturnType<typeof setTimeout> | null = null
 let pollTimer: ReturnType<typeof setInterval> | null = null
-const marks = ref<Record<string, OutreachMark>>({})
+const marks = shallowRef<Record<string, OutreachMark>>({})
 const outreachDialog = ref<{ kind: OutreachKind; shop: CreatorHubShop; rows: CreatorHubPoolRow[]; preset?: string; videoNames?: Record<string, string>; spark?: Array<{ videoId: string; creatorId: string }> } | null>(null)
 const sparkTick = ref(0)
 const outreachTick = ref(0)
@@ -119,11 +130,12 @@ function goInbox(shopId?: string) {
   tab.value = 'outreach'
   replyNotice.value = null
 }
-let marksTimer: ReturnType<typeof setTimeout> | null = null
+let tickTimer: ReturnType<typeof setTimeout> | null = null
+let inboxTimer: ReturnType<typeof setTimeout> | null = null
 
 const tabs = computed(() => [
   { key: 'overview' as Tab, icon: LayoutDashboard, label: t('creatorHub.tabs.overview') },
-  { key: 'discover' as Tab, icon: UserSearch, label: t('creatorHub.tabs.discover'), count: poolRows.value.length },
+  { key: 'discover' as Tab, icon: UserSearch, label: t('creatorHub.tabs.discover'), count: poolTotal.value },
   { key: 'outreach' as Tab, icon: Send, label: t('creatorHub.outreach.tab') },
   { key: 'fulfillment' as Tab, icon: Percent, label: t('creatorHub.tabs.fulfillment') },
   { key: 'samples' as Tab, icon: Package, label: t('creatorHub.tabs.samples'), count: samples.value.length },
@@ -137,7 +149,7 @@ const shopFilter = computed(() => (currentShop.value === ALL ? undefined : curre
 const selectedShop = computed(() => shops.value.find((item) => item.id === currentShop.value) || null)
 const showShopColumn = computed(() => currentShop.value === ALL && shops.value.length > 1)
 const anyRunning = computed(() => Object.values(progress.value).some((item) => item?.status === 'running'))
-const knownTags = computed(() => [...new Set([...crmRows.value, ...poolRows.value].flatMap((row) => row.tags))].sort())
+const knownTags = computed(() => [...new Set([...poolTags.value, ...crmRows.value.flatMap((row) => row.tags)])].sort())
 
 function notify(text: string, tone: 'info' | 'success' | 'error' = 'info') {
   toast.value = { id: Date.now(), text, tone }
@@ -151,30 +163,77 @@ function fail(error: unknown) {
 
 async function loadShops() {
   shops.value = await api.listShops()
+  rememberPage('creator:shops', shops.value.map((item) => ({ ...item })))
   void loadMoneyRates(shops.value)
   if (currentShop.value !== ALL && !shops.value.some((item) => item.id === currentShop.value)) currentShop.value = ALL
 }
 /** Sample-based data is small and shared by several tabs; the heavier lists load with their tab. */
 const dataLoader = usePageLoader()
-const tabLoaders = { overview: usePageLoader(), discover: usePageLoader(), videos: usePageLoader(), creators: usePageLoader(), orders: usePageLoader() }
+const tabLoaders = { overview: usePageLoader(), pool: usePageLoader(), summary: usePageLoader(), videos: usePageLoader() }
+type Block = keyof typeof tabLoaders
+/** 每一块现在屏幕上是哪个店的内容 */
+const shown = reactive<Partial<Record<Block, string>>>({})
+const keyOf = (name: Block) => `creator:${name}:${shopFilter.value || ''}`
+/** 先出上次的内容再更新；换到没看过的店时先清掉上一个店的，别让人看串 */
+async function loadBlock<T>(name: Block, fetch: () => Promise<T>, apply: (value: T) => void, reset: () => void) {
+  const key = keyOf(name)
+  if (shown[name] && shown[name] !== key && recallPage(key) === undefined) { reset(); shown[name] = '' }
+  await tabLoaders[name].run(key, fetch, (value) => { apply(value); shown[name] = key })
+}
+/** 达人库有几千人：没变过就不再整张读 */
+const poolStamps = new Map<string, string>()
+const loadPool = async () => {
+  const shopId = shopFilter.value
+  const key = keyOf('pool')
+  const { stamp } = await api.poolSummary(shopId).catch(() => ({ stamp: undefined }))
+  if (key !== keyOf('pool')) return
+  const kept = stamp && poolStamps.get(key) === stamp ? recallPage<CreatorHubPoolRow[]>(key) : undefined
+  if (!kept) poolStamps.delete(key)
+  await loadBlock('pool', async () => kept || parseRows<CreatorHubPoolRow>(await api.poolRowsText(shopId)), (rows) => { poolRows.value = rows; poolTotal.value = rows.length }, () => { poolRows.value = [] })
+  if (stamp) poolStamps.set(key, stamp)
+}
+const loadPoolSummary = () => {
+  const shopId = shopFilter.value
+  return loadBlock('summary', () => api.poolSummary(shopId), (value) => { poolTotal.value = value.total; poolTags.value = value.tags }, () => undefined)
+}
+/** 收藏、删除、放进名单后只改这几行，不整张重读 */
+function patchPool(change: (rows: CreatorHubPoolRow[]) => CreatorHubPoolRow[]) {
+  // 正在读的那份可能是改之前的：再读一遍
+  if (tabLoaders.pool.loading.value) { void loadPool().catch(fail); return }
+  if (shown.pool !== keyOf('pool')) return
+  poolRows.value = change(poolRows.value)
+  poolTotal.value = poolRows.value.length
+  rememberPage(keyOf('pool'), poolRows.value)
+}
+function onPoolLists(ids: string[], listId: string, member: boolean) {
+  const hit = new Set(ids)
+  patchPool((rows) => rows.map((row) => (!hit.has(row.id) ? row : { ...row, lists: member ? [...new Set([...(row.lists || []), listId])] : (row.lists || []).filter((id) => id !== listId) })))
+}
 async function loadData() {
   const shopId = shopFilter.value
+  crmShop = ''
+  ordersToken.value += 1
   const base = dataLoader.run(`creator:base:${shopId || ''}`, () => Promise.all([api.listSamples(shopId), api.listCosts(shopId), api.getFulfillment(shopId)]), ([sampleRows, costRows, fulfillment]) => {
     samples.value = sampleRows
     costs.value = costRows
     report.value = fulfillment
     settings.value = fulfillment.settings
   })
-  await Promise.all([base, loadTab(tab.value)])
+  await Promise.all([base, loadTab(tab.value), tab.value === 'discover' ? undefined : loadPoolSummary()])
 }
 async function loadTab(value: Tab) {
   const shopId = shopFilter.value
-  const key = `creator:${value}:${shopId || ''}`
-  if (value === 'overview') await tabLoaders.overview.run(key, () => api.getOverview(shopId), (result) => { overview.value = result })
-  else if (value === 'discover') await Promise.all([tabLoaders.discover.run(key, () => api.listPool(shopId), (rows) => { poolRows.value = rows }), loadMarks()])
-  else if (value === 'videos') await tabLoaders.videos.run(key, () => api.listVideos(shopId), (rows) => { videos.value = rows })
-  else if (value === 'creators') await tabLoaders.creators.run(key, () => api.listCrm(shopId), (rows) => { crmRows.value = rows })
-  else if (value === 'orders') await tabLoaders.orders.run(key, () => api.listOrders(shopId), (rows) => { orders.value = rows })
+  if (value === 'overview') await loadBlock('overview', () => api.getOverview(shopId), (result) => { overview.value = result }, () => { overview.value = null })
+  else if (value === 'discover') await Promise.all([loadPoolSummary(), loadMarks(), findSource.value === 'library' ? loadPool() : undefined])
+  else if (value === 'videos') await loadBlock('videos', async () => parseRows<(typeof videos.value)[number]>(await api.listVideosText(shopId)), (rows) => { videos.value = rows }, () => { videos.value = [] })
+}
+/** 页头「刷新」：连同自己读数据的几页一起更新 */
+async function refreshPage() {
+  if (refreshing.value) return
+  refreshing.value = true
+  outreachTick.value += 1
+  sparkTick.value += 1
+  try { await Promise.all([refreshAll(), loadInboxSummary(), ledgerPanel.value?.load()]) } finally { refreshing.value = false }
 }
 async function refreshAll() {
   try {
@@ -188,6 +247,7 @@ async function refreshAll() {
 }
 
 watch(currentShop, (value) => { store(SHOP_KEY, value); void loadData().catch(fail) })
+watch(findSource, (value) => { if (value === 'library' && tab.value === 'discover') void loadPool().catch(fail) })
 watch(tab, (value) => { store(TAB_KEY, value); void loadTab(value).catch(fail) })
 
 async function pollProgress() {
@@ -195,7 +255,9 @@ async function pollProgress() {
   const entries = await Promise.all(ids.map(async (id) => [id, await api.getSyncProgress(id)] as const))
   const wasRunning = anyRunning.value
   progress.value = Object.fromEntries(entries)
-  if (wasRunning && !anyRunning.value) await refreshAll()
+  if (!wasRunning || anyRunning.value) return false
+  await refreshAll()
+  return true
 }
 
 async function withBusy(shop: CreatorHubShop, kind: string, task: () => Promise<void>) {
@@ -214,15 +276,17 @@ function syncShop(shop: CreatorHubShop) {
       const job = await api.syncShop({ id: shop.id })
       const rows = job.stageRows || {}
       const failed = Object.keys(job.stageErrors || {})
+      // 数据太多没读全：说清楚原因和怎么办，不是「失败、稍后重试」
+      const cut = Object.values(job.stageErrors || {}).find((item) => String(item).includes('SYNC_TRUNCATED'))
       notify(
         failed.length
-          ? t('creatorHub.messages.syncedPartly', { name: shop.name, stages: failed.map((stage) => t(`creatorHub.sync.stage.${stage}`)).join(', ') })
+          ? t('creatorHub.messages.syncedPartly', { name: shop.name, stages: failed.map((stage) => t(`creatorHub.sync.stage.${stage}`)).join(', ') }) + (cut ? ` ${creatorHubError(cut, t)}` : '')
           : t('creatorHub.messages.syncedAll', { name: shop.name, samples: rows.samples || 0, creators: rows.creators || 0, videos: rows.videos || 0, orders: rows.orders || 0 }),
         failed.length ? 'error' : 'success',
       )
     } finally {
-      await pollProgress()
-      await refreshAll()
+      // 全部同步完时 pollProgress 会刷新一次；还有别的店在同步，就先把这个店的更新出来
+      if (!(await pollProgress()) && anyRunning.value) await refreshAll()
     }
   })
 }
@@ -268,7 +332,7 @@ async function onImported(payload: { shop: CreatorHubShop; merged: boolean }) {
 async function saveSampleCost(payload: { id: string; costOverride: number | null }) {
   try { await api.updateSample(payload); await loadData() } catch (error) { fail(error) }
 }
-async function saveCost(payload: { shopId: string; productId: string; productTitle?: string; unitCost: number; shippingCost: number }) {
+async function saveCost(payload: { shopId: string; productId: string; productTitle?: string; unitCost: number; shippingCost?: number }) {
   savingCost.value = payload.productId
   try {
     await api.saveCost(payload)
@@ -295,14 +359,20 @@ async function saveProfile(payload: { tags: string[]; note: string; blocked: boo
     await api.saveProfile({ shopId: row.shopId, creatorId: row.creatorId || row.creatorHandle, ...payload })
     profileRow.value = null
     notify(t('creatorHub.messages.profileSaved'), 'success')
-    crmRows.value = await api.listCrm(shopFilter.value)
+    crmShop = ''
+    void loadPoolSummary().catch(() => undefined)
     void ledgerPanel.value?.load()
   } catch (error) { fail(error) } finally { profileBusy.value = false }
 }
 /** 达人库（一本账）里点「编辑」：标签 / 备注 / 拉黑还是用原来的资料弹窗 */
 const ledgerPanel = ref<{ load: () => Promise<void> } | null>(null)
 async function editFromLedger(key: string) {
-  if (!crmRows.value.length) crmRows.value = await api.listCrm(shopFilter.value).catch(() => [])
+  const wanted = currentShop.value
+  if (crmShop !== wanted) {
+    const rows = await api.listCrm(shopFilter.value).catch(() => null)
+    if (wanted !== currentShop.value) return
+    if (rows) { crmRows.value = rows; crmShop = wanted }
+  }
   const found = crmRows.value.find((row) => row.key === key)
   if (found) { profileRow.value = found; return }
   const [shopId, ...rest] = key.split(':')
@@ -322,7 +392,7 @@ async function discover(query: Omit<CreatorHubDiscoverQuery, 'shopId'>) {
     const counts = { fetched: result.fetched, added: result.added, updated: result.updated }
     if (result.stopped) notify([t('creatorHub.messages.discoveredPartly', counts), creatorHubError(result.stopped, t)].filter(Boolean).join(' '), 'error')
     else notify(t('creatorHub.messages.discovered', counts), 'success')
-    poolRows.value = await api.listPool(shopFilter.value)
+    await loadPool()
     if (result.stopped) await loadShops().catch(() => undefined)
   } catch (error) {
     fail(error)
@@ -330,13 +400,14 @@ async function discover(query: Omit<CreatorHubDiscoverQuery, 'shopId'>) {
   } finally { searching.value = false }
 }
 async function reloadPool() {
-  try { poolRows.value = await api.listPool(shopFilter.value) } catch (error) { fail(error) }
+  try { await (findSource.value === 'library' ? loadPool() : loadPoolSummary()) } catch (error) { fail(error) }
 }
 async function starPool(ids: string[], starred: boolean) {
   if (!ids.length) return
   try {
     await api.setPoolStar({ ids, starred })
-    poolRows.value = await api.listPool(shopFilter.value)
+    const hit = new Set(ids)
+    patchPool((rows) => rows.map((row) => (hit.has(row.id) ? { ...row, starred } : row)))
     if (detailTarget.value) await loadDetail()
   } catch (error) { fail(error) }
 }
@@ -345,7 +416,8 @@ async function removePool(ids: string[]) {
   try {
     const result = await api.removePool(ids)
     notify(t('creatorHub.messages.poolRemoved', { count: result.count }), 'success')
-    poolRows.value = await api.listPool(shopFilter.value)
+    const gone = new Set(ids)
+    patchPool((rows) => rows.filter((row) => !gone.has(row.id)))
   } catch (error) { fail(error) }
 }
 async function loadDetail() {
@@ -355,7 +427,7 @@ async function loadDetail() {
   try {
     const value = await api.getCreatorDetail({ shopId: target.shopId, creatorId: target.creatorId, handle: target.handle })
     if (detailTarget.value === target) detail.value = value
-  } catch (error) { fail(error) } finally { detailLoading.value = false }
+  } catch (error) { fail(error) } finally { if (detailTarget.value === target) detailLoading.value = false }
 }
 function openDetail(target: CreatorDetailTarget) {
   detailTarget.value = target
@@ -365,6 +437,7 @@ function openDetail(target: CreatorDetailTarget) {
 function closeDetail() {
   detailTarget.value = null
   detail.value = null
+  detailLoading.value = false
 }
 async function fetchContacts(rows: CreatorHubPoolRow[]) {
   const byShop = new Map<string, CreatorHubPoolRow[]>()
@@ -378,12 +451,14 @@ async function fetchContacts(rows: CreatorHubPoolRow[]) {
       for (const key of Object.keys(total) as Array<keyof typeof total>) total[key] += result[key]
     }
     notify(t('creatorHub.messages.contactsFetched', total), total.failed ? 'error' : 'success')
-    poolRows.value = await api.listPool(shopFilter.value)
+    await loadPool()
   } catch (error) { fail(error) } finally { fetchingContacts.value = false }
 }
 /** 我们发过邀约 / 私信的达人（达人广场「合作情况」用） */
 async function loadMarks() {
+  const wanted = currentShop.value
   const list = await api.outreachMarks(shopFilter.value)
+  if (wanted !== currentShop.value) return
   marks.value = Object.fromEntries(list.map((mark) => [`${mark.shopId}:${mark.creatorId}`, mark]))
 }
 function openOutreach(kind: OutreachKind, rows: CreatorHubPoolRow[]) {
@@ -435,7 +510,7 @@ async function onZaloSent(payload: { zalo?: string }) {
     await api.logContact({ shopId: target.shopId, creatorId: target.creatorId, handle: target.handle, channel: 'zalo' })
     notify(t('creatorHub.messages.zaloOpened'), 'success')
     zaloTarget.value = null
-    if (tab.value === 'discover') poolRows.value = await api.listPool(shopFilter.value)
+    if (tab.value === 'discover') await reloadPool()
     if (detailTarget.value) await loadDetail()
   } catch (error) { fail(error) } finally { zaloBusy.value = false }
 }
@@ -458,9 +533,10 @@ async function openCreatorBackend() {
     if (!result.loggedIn) notify(t('creatorHub.messages.loginExpired', { name: shops.value.find((item) => item.id === target.shopId)?.name || '' }), 'error')
   } catch (error) { fail(error) }
 }
-function zaloFromDetail() {
+/** typed：详情里刚填还没保存的号码，带进弹窗别丢 */
+function zaloFromDetail(typed?: { zalo?: string; phone?: string }) {
   const target = detailTarget.value
-  if (target) openZalo({ ...target, followers: detail.value?.pool?.followers }, detail.value?.contact)
+  if (target) openZalo({ ...target, followers: detail.value?.pool?.followers }, detail.value?.contact || typed ? { ...(detail.value?.contact || {}), ...(typed || {}) } as CreatorHubContact : undefined)
 }
 function shopNameOf(shopId?: string) {
   return shops.value.find((item) => item.id === shopId)?.name || ''
@@ -492,39 +568,48 @@ function goFromOverview(target: 'samples-review' | 'samples-overdue' | 'costs' |
 
 onMounted(() => {
   stopOutreachEvents = api.onOutreachChanged(() => {
-    outreachTick.value += 1
-    // 发出去的人在达人广场上标出来；攒一下再读，别一直读
-    if (tab.value === 'discover' && !marksTimer) marksTimer = setTimeout(() => { marksTimer = null; void loadMarks().catch(() => undefined) }, 2000)
+    // 群发时一秒能来好几次：攒一下再让各页刷新
+    tickTimer ||= setTimeout(() => {
+      tickTimer = null
+      outreachTick.value += 1
+      // 发出去的人在达人广场上标出来
+      if (tab.value === 'discover') void loadMarks().catch(() => undefined)
+    }, 1000)
   })
   stopInboxEvents = api.onInboxChanged((payload) => {
-    void loadInboxSummary()
+    inboxTimer ||= setTimeout(() => { inboxTimer = null; void loadInboxSummary() }, 500)
     // 正在看这个店的消息就不用弹了（列表自己会刷新）
     if (!payload.fresh.length || (tab.value === 'outreach' && localStorage.getItem('creatorHub.outreachSub') === 'inbox')) return
     replyNotice.value = { id: Date.now(), shopId: payload.shopId, handles: payload.fresh.slice(0, 3).map((item) => item.handle), count: payload.fresh.length }
     if (replyTimer) clearTimeout(replyTimer)
     replyTimer = setTimeout(() => { replyNotice.value = null }, 12_000)
   })
+  stopFontWarm = warmTableFonts(() => pageEl.value)
   void loadInboxSummary()
   void refreshAll().then(() => {
     // 提前打开选中店铺的隐藏后台页，点进「选达人 · 达人广场」时第一页能快几秒（只读）
     const shop = selectedShop.value
     if (shop && shop.loginState === 'valid' && tab.value !== 'discover') void api.marketWarm(shop.id).catch(() => undefined)
+    // 上次停在「达人库」的人多半还会点进去：空下来先读好
+    if (findSource.value === 'library' && tab.value !== 'discover') void loadPool().catch(() => undefined)
     return pollProgress()
   })
   pollTimer = setInterval(() => { if (anyRunning.value) void pollProgress().catch(() => undefined) }, 1500)
 })
 onBeforeUnmount(() => {
+  stopFontWarm?.()
   stopOutreachEvents?.()
   stopInboxEvents?.()
   if (replyTimer) clearTimeout(replyTimer)
-  if (marksTimer) clearTimeout(marksTimer)
+  if (tickTimer) clearTimeout(tickTimer)
+  if (inboxTimer) clearTimeout(inboxTimer)
   if (pollTimer) clearInterval(pollTimer)
   if (toastTimer) clearTimeout(toastTimer)
 })
 </script>
 
 <template>
-  <div class="vg-scope vg-page ch-page" data-testid="creator-hub-page">
+  <div ref="pageEl" class="vg-scope vg-page ch-page" data-testid="creator-hub-page">
     <header class="vg-page-head">
       <span class="vg-page-head__icon"><Users :size="20" /></span>
       <div class="vg-page-head__text">
@@ -544,7 +629,7 @@ onBeforeUnmount(() => {
           <template v-if="progress[selectedShop.id]?.status === 'running' && progress[selectedShop.id]?.stage">{{ t(`creatorHub.sync.stage.${progress[selectedShop.id]?.stage}`) }} {{ progress[selectedShop.id]?.rows || 0 }}</template>
           <template v-else>{{ t('creatorHub.shops.sync') }}</template>
         </button>
-        <button class="vg-btn vg-btn--sm vg-btn--outline" :title="t('creatorHub.actions.refresh')" @click="refreshAll"><RefreshCw :size="13" />{{ t('creatorHub.actions.refresh') }}</button>
+        <button class="vg-btn vg-btn--sm vg-btn--outline" :title="t('creatorHub.actions.refresh')" :disabled="refreshing" data-testid="creator-hub-refresh" @click="refreshPage"><RefreshCw :size="13" :class="{ 'vg-spin': refreshing }" />{{ t('creatorHub.actions.refresh') }}</button>
       </div>
     </header>
 
@@ -559,10 +644,12 @@ onBeforeUnmount(() => {
       <button class="vg-link" @click="tab = 'shops'">{{ t('creatorHub.shops.add') }}</button>
     </div>
 
-    <ChOverviewPanel v-if="tab === 'overview'" :inbox="inboxSummary" :overview="overview" :shops="currentShop === ALL ? shops : shops.filter((item) => item.id === currentShop)" :show-shops="showShopColumn" @go="goFromOverview" />
+    <ChOverviewPanel v-if="tab === 'overview'" :shop-id="shopFilter" :inbox="inboxSummary" :overview="overview" :shops="currentShop === ALL ? shops : shops.filter((item) => item.id === currentShop)" :show-shops="showShopColumn" @go="goFromOverview" @saved="loadData().catch(fail)" @notify="notify" />
     <ChFindPanel
       v-else-if="tab === 'discover'"
       :pool-rows="poolRows"
+      :pool-total="poolTotal"
+      :pool-loading="shown.pool !== keyOf('pool')"
       :shops="shops"
       :show-shop="showShopColumn"
       :selected-shop="selectedShop"
@@ -581,6 +668,8 @@ onBeforeUnmount(() => {
       @detail="openDetail"
       @notify="notify"
       @reload-pool="reloadPool"
+      @pool-lists="onPoolLists"
+      @source="(value) => (findSource = value)"
     />
     <ChOutreachPanel v-else-if="tab === 'outreach'" :shops="shops" :shop-id="shopFilter" :show-shop="showShopColumn" :tick="outreachTick" :inbox-token="inboxToken" @notify="notify" @go-discover="tab = 'discover'" />
     <ChFulfillmentPanel v-else-if="tab === 'fulfillment'" :report="report" :shops="shops" :show-shop="showShopColumn" :saving-settings="savingSettings" @save-settings="saveSettings" />
@@ -601,7 +690,7 @@ onBeforeUnmount(() => {
       @go-costs="goFromOverview('costs')"
       @reload="loadData().catch(fail)"
     />
-    <ChVideosPanel v-else-if="tab === 'videos'" :videos="videos" :shops="shops" :show-shop="showShopColumn" :shop-id="shopFilter" :spark-tick="sparkTick" @spark="openSpark" @notify="notify" />
+    <ChVideosPanel v-else-if="tab === 'videos'" :videos="videos" :loading="shown.videos !== keyOf('videos')" :shops="shops" :show-shop="showShopColumn" :shop-id="shopFilter" :spark-tick="sparkTick" @spark="openSpark" @notify="notify" />
     <ChLedgerPanel
       v-else-if="tab === 'creators'"
       ref="ledgerPanel"
@@ -615,7 +704,7 @@ onBeforeUnmount(() => {
       @notify="notify"
       @go="goFromLedger"
     />
-    <ChOrdersPanel v-else-if="tab === 'orders'" :orders="orders" :shops="shops" :show-shop="showShopColumn" :window-days="settings.orderWindowDays" />
+    <ChOrdersPanel v-else-if="tab === 'orders'" :shop-id="shopFilter" :reload-token="ordersToken" :shops="shops" :show-shop="showShopColumn" :window-days="settings.orderWindowDays" />
     <template v-else-if="tab === 'costs'">
       <ChCostsPanel v-if="selectedShop" :shop-id="selectedShop.id" :shops="shops" :samples="samples" :costs="costs" :saving="savingCost" @save="saveCost" @remove="removeCost" />
       <div v-else class="vg-card vg-empty">

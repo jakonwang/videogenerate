@@ -701,6 +701,8 @@
     "products": "Kèm sản phẩm nào",
     "topProducts": "{n} sản phẩm bán chạy nhất",
     "commission": "Hoa hồng",
+    "adsCommission": "Hoa hồng quảng cáo",
+    "adsCommissionHint": "Hoa hồng quảng cáo: khi video của nhà sáng tạo được chạy quảng cáo và ra đơn, họ được trả theo tỷ lệ này. Lời mời tự động dùng mức này; lời mời thủ công cũng điền sẵn mức này và bạn có thể sửa trước khi gửi.",
     "freeSample": "Mẫu miễn phí",
     "message": "Lời nhắn mời",
     "messagePlaceholder": "Để trống sẽ dùng lời mời có sẵn",

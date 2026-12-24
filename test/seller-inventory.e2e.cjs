@@ -37,9 +37,9 @@ async function main() {
     await page.setViewportSize({ width: 1480, height: 960 }).catch(() => undefined)
     await page.waitForLoadState('domcontentloaded')
 
-    // The toolbox lists the new tool.
-    await page.evaluate(() => { window.location.hash = '#/plugins' })
-    await page.locator('[data-testid="toolbox"]').getByText('销售与库存').first().click()
+    // 销售与库存 is a tab at the top of 店铺管理 (it moved out of the toolbox).
+    await page.evaluate(() => { window.location.hash = '#/shops' })
+    await page.locator('header').getByText('销售与库存', { exact: true }).first().click()
     await page.waitForFunction(() => window.location.hash.includes('/plugins/seller-inventory'))
 
     const kpi = page.locator('[data-testid="si-kpi"]')
@@ -137,17 +137,20 @@ async function main() {
     await detailPage.locator('[data-testid="shop-kpis"]').waitFor()
     assert.match(await detailPage.locator('[data-testid="shop-kpis"]').innerText(), /转化率/)
     const profitCard = detailPage.locator('[data-testid="shop-profit"]')
-    await profitCard.getByText('预估利润').waitFor()
-    const profitText = await profitCard.innerText()
-    assert.match(profitText, /费率 33(\.0)?%（来自最近 40 笔结算）/)
-    assert.match(profitText, /ARUA VN/, 'the GMV Max store with the same id is linked automatically')
-    assert.match(profitText, /待结算 40 笔/)
-    assert.match(await profitCard.locator('[data-testid="profit-missing-cost"]').innerText(), /B-21/, 'selling codes without a cost price are asked for one')
+    await profitCard.locator('[data-testid="real-profit-value"]').waitFor()
+    assert.match(await profitCard.innerText(), /真实盈利[\s\S]*还没填进价的商品/)
+    assert.match(await profitCard.locator('[data-testid="profit-ad-store"]').innerText(), /ARUA VN/, 'the GMV Max store with the same id is linked automatically')
+    assert.match(await profitCard.locator('[data-testid="real-missing"]').innerText(), /B-21/, 'selling codes without a cost price are asked for one')
+    // 广告多扣的（税费等）单独一项，点开说清楚怎么来的
+    await profitCard.locator('[data-testid="real-term-adsExtra"]').click()
+    assert.match(await profitCard.locator('[data-testid="real-detail"]').innerText(), /扣款/)
+    await profitCard.locator('[data-testid="real-term-adsExtra"]').click()
     await profitCard.scrollIntoViewIfNeeded()
     await page.screenshot({ path: join(shots, '11-profit.png') })
-    await profitCard.locator('[data-testid="profit-cost-B-21"]').fill('30000')
-    await profitCard.locator('[data-testid="profit-cost-B-21"]').press('Tab')
-    await page.waitForFunction(() => !document.querySelector('[data-testid="profit-cost-B-21"]'))
+    const costBox = '[data-testid="real-cost-code:B-21|VND"]'
+    await profitCard.locator(costBox).fill('30000')
+    await profitCard.locator(costBox).press('Tab')
+    await page.waitForFunction((box) => !document.querySelector(box), costBox)
     // Long lists fold after five; open them all before reading.
     for (const more of await detailPage.locator('[data-testid="shop-analysis"] .findings__more').all()) await more.click()
     const analysisText = await detailPage.locator('[data-testid="shop-analysis"]').innerText()

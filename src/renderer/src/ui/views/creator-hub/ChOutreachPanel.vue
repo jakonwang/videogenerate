@@ -1,15 +1,16 @@
 <script setup lang="ts">
 import { askConfirm } from '@/lib/askUser'
+import { usePageLoader } from '@/lib/pageCache'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { AlarmClock, AlertTriangle, BarChart3, CalendarClock, Eraser, ExternalLink, Inbox, Layers, ListChecks, ListPlus, MessageSquare, MessageSquareText, PackageCheck, Pause, Percent, Play, RotateCcw, Send, Settings2, ShieldAlert, Square, Trash2, Trophy, X } from 'lucide-vue-next'
+import { AlarmClock, AlertTriangle, BarChart3, CalendarClock, Eraser, ExternalLink, Inbox, Layers, ListChecks, ListPlus, Loader2, MessageSquare, MessageSquareText, PackageCheck, Pause, Percent, Play, RotateCcw, Send, Settings2, ShieldAlert, Square, Trash2, Trophy, X } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import type { CreatorHubShop } from '../../../../../shared/creatorHub'
-import type { OutreachFunnel, OutreachItem, OutreachItemStatus, OutreachSettings, OutreachTaskDetail, OutreachTaskRow } from '../../../../../shared/creatorOutreach'
+import { regionOffset, type OutreachFunnel, type OutreachBatchEffect, type OutreachItem, type OutreachItemStatus, type OutreachSettings, type OutreachTaskDetail, type OutreachTaskRow } from '../../../../../shared/creatorOutreach'
 import { brokenAvatars } from './brokenAvatars'
 import ChOutreachSettings from './ChOutreachSettings.vue'
 import ChGroupsPanel from './ChGroupsPanel.vue'
 import ChInboxPanel from './ChInboxPanel.vue'
-import { creatorHubError, formatCount, formatDate, formatDateTime, formatMoney, formatMoneyShort, formatPercent, shopMoney } from './creatorHubFormat'
+import { initialOf, creatorHubError, formatCount, formatDate, formatDateTime, formatMoney, formatMoneyShort, formatPercent, shopMoney } from './creatorHubFormat'
 
 type Sub = 'tasks' | 'groups' | 'inbox' | 'effect'
 const props = defineProps<{ shops: CreatorHubShop[]; shopId?: string; showShop: boolean; tick: number; inboxToken?: number }>()
@@ -25,6 +26,9 @@ watch(() => props.inboxToken, (value) => { if (value) sub.value = 'inbox' }, { i
 
 /* ---------------- 任务 */
 const tasks = ref<OutreachTaskRow[]>([])
+const tasksReady = ref(false)
+const taskLoader = usePageLoader()
+const effectLoader = usePageLoader()
 const openId = ref('')
 const detail = ref<OutreachTaskDetail | null>(null)
 const itemFilter = ref<'all' | OutreachItemStatus>('all')
@@ -43,12 +47,18 @@ const attention = computed(() => tasks.value.filter((task) => task.status === 'v
 const anyWaiting = computed(() => tasks.value.some((task) => task.nextAt))
 
 async function loadTasks() {
-  tasks.value = await api.outreachList(props.shopId)
-  if (openId.value) await loadDetail()
+  const shopId = props.shopId
+  const fresh = await taskLoader.run(`creatorHub.outreachTasks:${shopId || ''}`, () => api.outreachList(shopId), (value) => { tasks.value = value; tasksReady.value = true })
+  if (fresh && openId.value) await loadDetail()
 }
 async function loadDetail() {
-  if (!openId.value) { detail.value = null; return }
-  try { detail.value = await api.outreachDetail(openId.value) } catch { openId.value = ''; detail.value = null }
+  const id = openId.value
+  if (!id) { detail.value = null; return }
+  try {
+    const value = await api.outreachDetail(id)
+    // 点得快时，先点的那个后回来：不要盖住现在打开的
+    if (openId.value === id) detail.value = value
+  } catch { if (openId.value === id) { openId.value = ''; detail.value = null } }
 }
 function openTask(id: string) {
   if (openId.value === id) { openId.value = ''; detail.value = null; return }
@@ -80,8 +90,11 @@ async function verified(shop: CreatorHubShop) {
   try { await api.outreachVerified(shop.id); await loadTasks() } catch (error) { emit('notify', creatorHubError(error, t), 'error') }
 }
 async function toggleSettings() {
-  showSettings.value = !showSettings.value
-  if (showSettings.value && !settings.value) settings.value = await api.outreachSettings()
+  if (showSettings.value) { showSettings.value = false; return }
+  try {
+    if (!settings.value) settings.value = await api.outreachSettings()
+    showSettings.value = true
+  } catch (error) { emit('notify', creatorHubError(error, t), 'error') }
 }
 function onSettingsSaved(value: OutreachSettings) {
   settings.value = value
@@ -138,9 +151,14 @@ function itemResult(item: OutreachItem) {
   if (r.endAt) parts.push(t('creatorHub.outreach.result.extended', { date: formatDate(r.endAt) }))
   return parts.join(' · ')
 }
+/** 时间段是按店铺当地时间定的，几点开始也按当地时间说 */
+function shopTime(at: number, shopId: string) {
+  const offset = regionOffset(props.shops.find((shop) => shop.id === shopId)?.region)
+  return new Date(at + offset * 3_600_000).toISOString().slice(5, 16).replace('T', ' ')
+}
 function nextText(task: OutreachTaskRow) {
   if (!task.nextAt || task.status !== 'running') return '–'
-  if (queuedByWindow(task)) return t('creatorHub.outreach.window.startsAt', { time: formatDateTime(task.nextAt) })
+  if (queuedByWindow(task)) return t('creatorHub.outreach.window.startsAtLocal', { time: shopTime(task.nextAt, task.shopId) })
   const seconds = Math.max(0, Math.round((task.nextAt - now.value) / 1000))
   return seconds > 6 * 3600 ? t('creatorHub.outreach.tasks.nextTomorrow') : t('creatorHub.outreach.tasks.nextIn', { seconds })
 }
@@ -172,9 +190,11 @@ function itemNote(item: OutreachItem) {
 /* ---------------- 效果 */
 const funnel = ref<OutreachFunnel | null>(null)
 async function loadEffect() {
-  funnel.value = await api.outreachFunnel(props.shopId)
+  const shopId = props.shopId
+  await effectLoader.run(`creatorHub.outreachEffect2:${shopId || ''}`, () => api.outreachFunnel(shopId), (value) => { funnel.value = value })
 }
-const money = (value: number) => formatMoney(value, shopMoney(props.shops, props.shopId || props.shops[0]?.id))
+const money = (value: number) => formatMoney(value, funnel.value?.currency || shopMoney(props.shops, props.shopId || props.shops[0]?.id))
+const spend = (batch: OutreachBatchEffect) => batch.spend ?? (batch.sampleCost || 0) + (batch.commissionPaid || 0)
 const rate = (part: number, whole: number) => (whole ? formatPercent(part / whole, 0) : '–')
 const batchMoney = (batch: { shopId?: string }, value: number) => formatMoneyShort(value, shopMoney(props.shops, batch.shopId || props.shopId || props.shops[0]?.id))
 
@@ -186,11 +206,21 @@ async function load() {
   } catch (error) { emit('notify', creatorHubError(error, t), 'error') }
 }
 watch(sub, load)
-watch(() => props.shopId, () => { openId.value = ''; detail.value = null; void load() })
+watch(() => props.shopId, () => {
+  openId.value = ''
+  detail.value = null
+  tasks.value = []
+  tasksReady.value = false
+  funnel.value = null
+  void load()
+  if (sub.value !== 'tasks') void loadTasks().catch(() => undefined)
+})
 // 后台推送：有任务变了
-watch(() => props.tick, () => { if (sub.value === 'tasks') void loadTasks().catch(() => undefined) })
+watch(() => props.tick, () => { void loadTasks().catch(() => undefined) })
 onMounted(() => {
   void load()
+  // 停在别的子页时，「任务」上的提醒数字也要有
+  if (sub.value !== 'tasks') void loadTasks().catch(() => undefined)
   clock = setInterval(() => { if (sub.value === 'tasks' && anyWaiting.value) now.value = Date.now() }, 1000)
 })
 onBeforeUnmount(() => { if (clock) clearInterval(clock) })
@@ -229,7 +259,8 @@ function onGroupTask(task: OutreachTaskRow) {
         </div>
       </div>
 
-      <div v-if="!tasks.length" class="vg-card vg-empty">
+      <div v-if="!tasks.length && !tasksReady" class="vg-card vg-empty"><Loader2 v-if="taskLoader.loading.value" :size="22" class="vg-spin" /><button v-else class="vg-btn vg-btn--sm vg-btn--outline" @click="load">{{ t('creatorHub.actions.retry') }}</button></div>
+      <div v-else-if="!tasks.length" class="vg-card vg-empty">
         <span class="vg-empty__icon"><Send :size="26" /></span>
         <h3>{{ t('creatorHub.outreach.tasks.empty') }}</h3>
         <p>{{ t('creatorHub.outreach.tasks.emptyDesc') }}</p>
@@ -238,11 +269,11 @@ function onGroupTask(task: OutreachTaskRow) {
       <div v-else class="co-taskwrap" :class="{ 'has-drawer': Boolean(detail) }">
         <section class="vg-card vg-card--flush">
           <div class="ch-table-scroll">
-            <table class="vg-table vg-table--compact">
+            <table class="vg-table vg-table--compact co-tasks">
               <thead>
                 <tr>
                   <th>{{ t('creatorHub.outreach.tasks.colName') }}</th>
-                  <th v-if="showShop">{{ t('creatorHub.outreach.tasks.colShop') }}</th>
+                  <th v-if="showShop && !detail">{{ t('creatorHub.outreach.tasks.colShop') }}</th>
                   <th>{{ t('creatorHub.outreach.tasks.colProgress') }}</th>
                   <th>{{ t('creatorHub.outreach.tasks.colStatus') }}</th>
                   <th v-if="!detail">{{ t('creatorHub.outreach.tasks.colNext') }}</th>
@@ -254,10 +285,10 @@ function onGroupTask(task: OutreachTaskRow) {
                   <td>
                     <div class="co-task-name">
                       <b><span class="co-kind" :class="kindClass(task)"><Eraser v-if="task.kind === 'groups'" :size="11" /><PackageCheck v-else-if="task.kind === 'samples'" :size="11" /><ListPlus v-else-if="task.fill" :size="11" /><AlarmClock v-else-if="task.followOf" :size="11" /><Send v-else-if="task.kind === 'invite'" :size="11" /><MessageSquare v-else :size="11" />{{ kindLabel(task) }}</span><span class="vg-ellipsis">{{ task.name }}</span></b>
-                      <small>{{ formatDateTime(task.createdAt) }}<template v-if="task.products?.length"> · {{ task.products.length }} SP · {{ task.products[0].commission }}%</template><template v-if="task.window"> · <CalendarClock :size="11" style="vertical-align: -1px" /> {{ windowText(task) }}</template><template v-if="task.follow"> · <AlarmClock :size="11" style="vertical-align: -1px" /> {{ t('creatorHub.outreach.follow.tag', { days: task.follow.days.join('/') }) }}</template></small>
+                      <small>{{ formatDateTime(task.createdAt) }}<template v-if="showShop && detail"> · {{ task.shopName }}</template><template v-if="task.products?.length"> · {{ t('creatorHub.outreach.effect.nProducts', { n: task.products.length }) }} · {{ task.products[0].commission }}%</template><template v-if="task.window"> · <CalendarClock :size="11" style="vertical-align: -1px" /> {{ windowText(task) }}</template><template v-if="task.follow"> · <AlarmClock :size="11" style="vertical-align: -1px" /> {{ t('creatorHub.outreach.follow.tag', { days: task.follow.days.join('/') }) }}</template></small>
                     </div>
                   </td>
-                  <td v-if="showShop" class="vg-muted">{{ task.shopName }}</td>
+                  <td v-if="showShop && !detail" class="vg-muted">{{ task.shopName }}</td>
                   <td>
                     <div class="co-prog">
                       <div class="vg-progress"><span class="vg-progress__bar"><span class="vg-progress__fill" :class="{ 'vg-progress__fill--fail': task.counts.failed > task.counts.done }" :style="{ width: `${percent(task)}%` }" /></span></div>
@@ -304,7 +335,7 @@ function onGroupTask(task: OutreachTaskRow) {
           <div class="co-dlist">
             <div v-for="item in filteredItems.slice(0, shown)" :key="item.id" class="co-dlist__item">
               <img v-if="item.avatar && !brokenAvatars.has(item.avatar)" class="vg-avatar" :src="item.avatar" alt="" referrerpolicy="no-referrer" @error="brokenAvatars.add(item.avatar)" />
-              <span v-else class="vg-avatar">{{ (item.nickname || item.handle || '?').slice(0, 1) }}</span>
+              <span v-else class="vg-avatar">{{ initialOf(item.nickname || item.handle) }}</span>
               <span class="vg-list__main"><span class="vg-list__title vg-ellipsis">{{ item.nickname || item.handle }}</span><span class="vg-list__sub vg-ellipsis" :title="itemNote(item)"><template v-if="detail.task.kind !== 'groups'">@{{ item.handle }}</template><template v-if="itemNote(item)"><template v-if="detail.task.kind !== 'groups'"> · </template>{{ itemNote(item) }}</template></span></span>
               <span class="vg-pill" :class="itemTone(item)">{{ t(`creatorHub.outreach.itemStatus.${item.status}`) }}</span>
             </div>
@@ -325,7 +356,8 @@ function onGroupTask(task: OutreachTaskRow) {
 
     <!-- 效果 -->
     <template v-else>
-      <div v-if="!funnel || !funnel.invited" class="vg-card vg-empty">
+      <div v-if="!funnel" class="vg-card vg-empty"><Loader2 v-if="effectLoader.loading.value" :size="22" class="vg-spin" /><button v-else class="vg-btn vg-btn--sm vg-btn--outline" @click="load">{{ t('creatorHub.actions.retry') }}</button></div>
+      <div v-else-if="!funnel.invited" class="vg-card vg-empty">
         <span class="vg-empty__icon"><BarChart3 :size="26" /></span>
         <h3>{{ t('creatorHub.outreach.effect.empty') }}</h3>
         <p>{{ t('creatorHub.outreach.effect.hint') }}</p>
@@ -369,12 +401,12 @@ function onGroupTask(task: OutreachTaskRow) {
           <div class="vg-card__head" style="padding: 12px 16px"><span class="vg-card__title">{{ t('creatorHub.outreach.effect.batches') }}</span><span class="vg-muted" style="font-size: 12px">{{ t('creatorHub.outreach.effect.netHint') }}</span></div>
           <div class="ch-table-scroll">
             <table class="vg-table vg-table--compact">
-              <thead><tr><th>{{ t('creatorHub.outreach.effect.colBatch') }}</th><th v-if="showShop">{{ t('creatorHub.outreach.tasks.colShop') }}</th><th>{{ t('creatorHub.outreach.effect.colMessage') }}</th><th class="num">{{ t('creatorHub.outreach.effect.colFlow') }}</th><th class="num">{{ t('creatorHub.outreach.effect.gmv') }}</th><th class="num">{{ t('creatorHub.outreach.effect.colCost') }}</th><th class="num">{{ t('creatorHub.outreach.effect.colNet') }}</th><th class="num">{{ t('creatorHub.outreach.effect.colRoi') }}</th></tr></thead>
+              <thead><tr><th style="min-width: 210px">{{ t('creatorHub.outreach.effect.colBatch') }}</th><th v-if="showShop">{{ t('creatorHub.outreach.tasks.colShop') }}</th><th>{{ t('creatorHub.outreach.effect.colMessage') }}</th><th class="num">{{ t('creatorHub.outreach.effect.colFlow') }}</th><th class="num">{{ t('creatorHub.outreach.effect.gmv') }}</th><th class="num">{{ t('creatorHub.outreach.effect.colCost') }}</th><th class="num">{{ t('creatorHub.outreach.effect.colNet') }}</th><th class="num">{{ t('creatorHub.outreach.effect.colRoi') }}</th></tr></thead>
               <tbody>
                 <tr v-for="batch in funnel.batches" :key="batch.taskId">
                   <td>
                     <div class="ch-person">
-                      <img v-if="batch.products?.[0]?.thumb" class="vg-avatar" style="border-radius: 6px" :src="batch.products[0].thumb" alt="" referrerpolicy="no-referrer" />
+                      <img v-if="batch.products?.[0]?.thumb && !brokenAvatars.has(batch.products[0].thumb)" class="vg-avatar" style="border-radius: 6px" :src="batch.products[0].thumb" alt="" referrerpolicy="no-referrer" @error="brokenAvatars.add(batch.products[0].thumb)" />
                       <div class="co-task-name"><b>{{ batch.name }}</b><small>{{ formatDate(batch.at) }}<template v-if="batch.products?.length"> · {{ t('creatorHub.outreach.effect.nProducts', { n: batch.products.length }) }}</template><template v-if="batch.groups"> · {{ t('creatorHub.outreach.effect.nGroups', { n: batch.groups }) }}</template></small></div>
                     </div>
                   </td>
@@ -389,9 +421,9 @@ function onGroupTask(task: OutreachTaskRow) {
                     </span>
                   </td>
                   <td class="num">{{ batchMoney(batch, batch.gmv) }}</td>
-                  <td class="num">{{ batchMoney(batch, (batch.sampleCost || 0) + (batch.commissionPaid || 0)) }}</td>
-                  <td class="num" :style="{ color: (batch.net || 0) >= 0 ? 'var(--vg-accent)' : 'var(--vg-red)' }">{{ batchMoney(batch, batch.net || 0) }}</td>
-                  <td class="num" style="font-weight: 700" :style="{ color: batch.roi == null ? '' : batch.roi >= 3 ? 'var(--vg-accent)' : batch.roi < 1 ? 'var(--vg-red)' : '' }">{{ batch.roi != null ? `${batch.roi.toFixed(1)}×` : '–' }}</td>
+                  <td class="num">{{ batchMoney(batch, spend(batch)) }}</td>
+                  <td class="num" :style="{ color: (batch.net || 0) < 0 ? 'var(--km-danger)' : '' }">{{ batchMoney(batch, batch.net || 0) }}</td>
+                  <td class="num" style="font-weight: 700" :style="{ color: batch.roi == null ? '' : batch.roi < 1 ? 'var(--km-danger)' : 'var(--km-success)' }"><span v-if="batch.costMissing" class="km-tag km-tag--neutral" :title="t('creatorHub.outreach.effect.incompleteHint')">{{ t('creatorHub.outreach.effect.incomplete') }}</span><template v-else>{{ batch.roi != null ? `${batch.roi.toFixed(1)}×` : '–' }}</template></td>
                 </tr>
               </tbody>
             </table>

@@ -701,6 +701,8 @@
     "products": "함께 보낼 상품",
     "topProducts": "가장 잘 팔리는 상품 {n}개",
     "commission": "수수료",
+    "adsCommission": "광고 커미션",
+    "adsCommissionHint": "광고 커미션: 크리에이터의 영상을 광고로 집행해 발생한 주문에 대해 이 비율로 크리에이터에게 지급합니다. 자동 초대에는 이 비율이 적용되고, 수동 초대에도 이 값이 먼저 채워지며 보내기 전에 수정할 수 있습니다.",
     "freeSample": "무료 샘플",
     "message": "초대 문구",
     "messagePlaceholder": "비워 두면 기본 초대 문구를 씁니다",

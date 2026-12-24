@@ -231,6 +231,21 @@ export const sellerInventoryRepo = {
     return shopKeys ? rows.filter((row) => shopKeys.includes(row.shopKey)) : [...rows]
   },
 
+  /** 先把 SKU 分批读好放进缓存，批与批之间让出主线程；中途写过就算了，用到时再整份读 */
+  async warmPlatformSkus(breathe: () => Promise<void>) {
+    const version = tableVersion('si_platform_skus')
+    if (rowCache.get('platformSkus')?.version === `|${version}`) return
+    const rows: SiPlatformSku[] = []
+    for (let last = 0; ;) {
+      const page = db().prepare('SELECT rowid AS n, payload FROM si_platform_skus WHERE rowid > ? ORDER BY rowid LIMIT 400').all(last) as Array<{ n: number; payload: string }>
+      for (const row of page) rows.push(parse<SiPlatformSku>(row))
+      if (page.length < 400) break
+      last = Number(page[page.length - 1]!.n)
+      await breathe()
+    }
+    if (tableVersion('si_platform_skus') === version) cachedRows('platformSkus', ['si_platform_skus'], () => rows)
+  },
+
   // ===== Orders =====
   upsertOrderLines(rows: SiOrderLine[]) {
     const statement = db().prepare('INSERT OR REPLACE INTO si_order_lines (id, shop_key, order_id, sku_id, seller_sku, date, created_at, quantity, amount, status, payload) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')

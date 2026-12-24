@@ -7,11 +7,12 @@ import type { CreatorHubShop } from '../../../../../shared/creatorHub'
 import { SAMPLE_EXPIRING_MS, type SampleReason, type SampleReviewPage, type SampleReviewRow, type SampleVerdict } from '../../../../../shared/creatorSamples'
 import { brokenAvatars } from './brokenAvatars'
 import ChPager from './ChPager.vue'
+import ChSkuThumb from './ChSkuThumb.vue'
 import ChSampleReviewDialog from './ChSampleReviewDialog.vue'
-import { formatCount, formatDate, formatMoney, formatPercent, shopMoney, sumMoney } from './creatorHubFormat'
+import { initialOf, formatCount, formatDate, formatMoney, formatPercent, shopMoney, sumMoney } from './creatorHubFormat'
 
 type Tone = 'success' | 'error' | 'info'
-const props = defineProps<{ page: SampleReviewPage | null; loading: boolean; shops: CreatorHubShop[]; showShop: boolean; preset?: { expiring: boolean; token: number } | null }>()
+const props = defineProps<{ page: SampleReviewPage | null; loading?: boolean; shops: CreatorHubShop[]; showShop: boolean; preset?: { expiring: boolean; token: number } | null }>()
 const emit = defineEmits<{ notify: [text: string, tone?: Tone]; started: []; changed: []; open: [shopId: string] }>()
 const { t } = useI18n()
 
@@ -97,7 +98,7 @@ const pickedSummary = computed(() => {
   const list = pickedRows.value
   const allApprove = list.length > 0 && list.every((row) => row.verdict === 'approve')
   const cost = sumMoney(list, (row) => row.cost || 0, (row) => row.sample.shopId, props.shops)
-  return { allApprove, cost: list.some((row) => row.cost != null) ? formatMoney(cost.value, cost.currency) : '' }
+  return { allApprove, cost: list.some((row) => row.cost != null) ? formatMoney(cost.value, cost.currency) : '', costMissing: list.filter((row) => row.cost == null).length }
 })
 
 function open(approve: SampleReviewRow[], reject: SampleReviewRow[], keep = 0, title = t('creatorHub.samples.review.dlgTitle')) {
@@ -132,23 +133,23 @@ function onStarted(count: number) {
 
     <div v-if="!rows.length" class="vg-empty">
       <span class="vg-empty__icon"><ClipboardCheck :size="26" /></span>
-      <h3>{{ loading && !page ? t('creatorHub.samples.review.loading') : t('creatorHub.samples.review.emptyTitle') }}</h3>
-      <p>{{ t('creatorHub.samples.review.emptyDesc') }}</p>
+      <h3>{{ !page ? t('creatorHub.samples.review.loading') : t('creatorHub.samples.review.emptyTitle') }}</h3>
+      <p v-if="page">{{ t('creatorHub.samples.review.emptyDesc') }}</p>
     </div>
     <template v-else>
       <div class="ch-table-scroll">
-        <table class="vg-table vg-table--compact cs-table">
+        <table class="cs-sticky vg-table vg-table--compact cs-table">
           <thead>
             <tr>
               <th class="cs-check"><input type="checkbox" :checked="allPicked" :aria-label="t('creatorHub.samples.review.pickAll')" @change="toggleAll" /></th>
               <th>{{ t('creatorHub.samples.colCreator') }}</th>
               <th>{{ t('creatorHub.samples.colProduct') }}</th>
+              <th>{{ t('creatorHub.samples.review.colVerdict') }}</th>
               <th v-if="showShop">{{ t('creatorHub.samples.colShop') }}</th>
               <th>{{ t('creatorHub.samples.review.colApply') }}</th>
               <th class="num">{{ t('creatorHub.samples.review.colFollowers') }}</th>
               <th class="num">{{ t('creatorHub.samples.review.colGmv') }}</th>
               <th class="num">{{ t('creatorHub.samples.colPlatformRate') }}</th>
-              <th>{{ t('creatorHub.samples.review.colVerdict') }}</th>
               <th class="num">{{ t('creatorHub.samples.colCost') }}</th>
               <th>{{ t('creatorHub.samples.colActions') }}</th>
             </tr>
@@ -159,24 +160,19 @@ function onStarted(count: number) {
               <td>
                 <div class="ch-person">
                   <img v-if="row.sample.creatorAvatar && !brokenAvatars.has(row.sample.creatorAvatar)" class="vg-avatar" :src="row.sample.creatorAvatar" alt="" referrerpolicy="no-referrer" @error="brokenAvatars.add(row.sample.creatorAvatar)" />
-                  <span v-else class="vg-avatar">{{ (row.sample.creatorNickname || row.sample.creatorHandle || '?').slice(0, 1) }}</span>
+                  <span v-else class="vg-avatar">{{ initialOf(row.sample.creatorNickname || row.sample.creatorHandle) }}</span>
                   <div class="vg-list__main"><span class="vg-list__title" :title="row.sample.creatorNickname">{{ row.sample.creatorNickname || row.sample.creatorHandle }}</span><span class="vg-list__sub">@{{ row.sample.creatorHandle }}</span></div>
                 </div>
               </td>
               <td>
                 <div class="ch-person">
-                  <img v-if="row.sample.skuImage" class="vg-thumb vg-thumb--sm" :src="row.sample.skuImage" alt="" referrerpolicy="no-referrer" />
+                  <ChSkuThumb :src="row.sample.skuImage" />
                   <div class="vg-list__main ch-product">
                     <span class="vg-list__title" :title="row.sample.productTitle">{{ row.sample.productTitle || row.sample.productId }}</span>
                     <span class="vg-list__sub">{{ row.sample.skuDesc || row.sample.skuId }}<template v-if="row.sample.commissionRate != null"> · {{ t('creatorHub.samples.review.commission', { rate: formatPercent(row.sample.commissionRate, 0) }) }}</template></span>
                   </div>
                 </div>
               </td>
-              <td v-if="showShop" class="vg-muted">{{ shops.find((item) => item.id === row.sample.shopId)?.name || '-' }}</td>
-              <td class="ch-nowrap"><div class="cg-acc"><b class="vg-num">{{ formatDate(row.sample.createdAt).slice(5) }}</b><small :class="isExpiring(row) ? 'cg-amber' : 'vg-muted'">{{ leftText(row) }}</small></div></td>
-              <td class="num vg-num">{{ formatCount(row.sample.followers || 0) }}</td>
-              <td class="num vg-num">{{ row.sample.creatorGmvText || '-' }}</td>
-              <td class="num vg-num">{{ formatPercent(row.sample.platformFulfillmentRate, 0) }}</td>
               <td class="cs-verdict">
                 <span v-if="row.queued" class="vg-pill vg-pill--blue">{{ t(`creatorHub.samples.review.queued.${row.queued}`) }}</span>
                 <template v-else>
@@ -184,6 +180,11 @@ function onStarted(count: number) {
                   <small v-if="row.reasons.length" class="vg-muted" :title="row.reasons.map((reason) => reasonText(row, reason)).join('；')">{{ reasonText(row, row.reasons[0]) }}</small>
                 </template>
               </td>
+              <td v-if="showShop" class="vg-muted">{{ shops.find((item) => item.id === row.sample.shopId)?.name || '-' }}</td>
+              <td class="ch-nowrap"><div class="cg-acc"><b class="vg-num">{{ formatDate(row.sample.createdAt).slice(5) }}</b><small :class="isExpiring(row) ? 'cg-amber' : 'vg-muted'">{{ leftText(row) }}</small></div></td>
+              <td class="num vg-num">{{ formatCount(row.sample.followers || 0) }}</td>
+              <td class="num vg-num">{{ row.sample.creatorGmvText || '-' }}</td>
+              <td class="num vg-num">{{ formatPercent(row.sample.platformFulfillmentRate, 0) }}</td>
               <td class="num vg-num ch-nowrap">{{ row.cost != null ? money(row, row.cost) : t('creatorHub.samples.noCost') }}</td>
               <td class="ch-nowrap">
                 <template v-if="!row.queued">
@@ -200,7 +201,7 @@ function onStarted(count: number) {
       <div class="ch-pager-wrap"><ChPager v-model:page="pageNo" v-model:page-size="pageSize" :total="filtered.length" /></div>
       <div v-if="pickedRows.length" class="cg-actbar" data-testid="creator-hub-sample-actbar">
         <b>{{ t('creatorHub.samples.review.picked', { n: pickedRows.length }) }}</b>
-        <span class="vg-muted"><template v-if="pickedSummary.allApprove">{{ t('creatorHub.samples.review.allApprove') }}</template><template v-if="pickedSummary.cost"><template v-if="pickedSummary.allApprove"> · </template>{{ t('creatorHub.samples.review.costAbout', { cost: pickedSummary.cost }) }}</template></span>
+        <span class="vg-muted"><template v-if="pickedSummary.allApprove">{{ t('creatorHub.samples.review.allApprove') }}</template><template v-if="pickedSummary.cost"><template v-if="pickedSummary.allApprove"> · </template>{{ t('creatorHub.samples.review.costAbout', { cost: pickedSummary.cost }) }}</template><template v-if="pickedSummary.costMissing"><template v-if="pickedSummary.allApprove || pickedSummary.cost"> · </template>{{ t('creatorHub.samples.costMissingN', { n: pickedSummary.costMissing }) }}</template></span>
         <div class="cg-actbar__r">
           <button class="vg-btn vg-btn--sm vg-btn--ghost" @click="picked = new Set()">{{ t('creatorHub.samples.review.clearPick') }}</button>
           <button class="vg-btn vg-btn--sm vg-btn--outline cs-reject" @click="open([], pickedRows, 0)"><X :size="13" />{{ t('creatorHub.samples.review.reject') }}</button>

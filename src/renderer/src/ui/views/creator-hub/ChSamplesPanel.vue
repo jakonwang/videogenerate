@@ -1,8 +1,14 @@
+<script lang="ts">
+/** 总览点过来的跳转只用一次：之后再点「寄样管理」留在上次看的那块 */
+let usedPreset = 0
+</script>
+
 <script setup lang="ts">
 // 寄样管理：顶上一排待办，下面分「审核 / 发货与催视频 / 样品效果 / 全部记录」。
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { AlertTriangle, Bot, Coins, PackageOpen, RefreshCw, Timer, Truck, Video } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
+import { usePageLoader } from '@/lib/pageCache'
 import type { CreatorHubProductCost, CreatorHubSample, CreatorHubSettings, CreatorHubShop } from '../../../../../shared/creatorHub'
 import type { SampleReviewPage } from '../../../../../shared/creatorSamples'
 import ChSampleEffect from './ChSampleEffect.vue'
@@ -36,23 +42,27 @@ const sub = ref<Sub>((['review', 'ship', 'effect', 'records'] as const).find((ke
 watch(sub, (value) => localStorage.setItem(SUB_KEY, value))
 
 const page = ref<SampleReviewPage | null>(null)
-const loading = ref(false)
+const { loading, run } = usePageLoader()
+/** 第一次就没读到时的原因（有旧内容时只弹提示） */
+const failed = ref('')
 const syncing = ref(false)
 const rulesOpen = ref(false)
 /** 发货页里要先选中的阶段（点待办卡片跳过去） */
 const shipPreset = ref<{ stage: string; token: number } | null>(null)
+const recordsPreset = ref<{ stage?: string; fulfillment?: string; token: number } | null>(null)
 const reviewPreset = ref<{ expiring: boolean; token: number } | null>(null)
 const shop = computed(() => props.shops.find((item) => item.id === props.shopId) || null)
 const now = ref(Date.now())
 
-let seq = 0
 async function load() {
-  const id = ++seq
-  loading.value = true
+  const shopId = props.shopId
+  failed.value = ''
   try {
-    const value = await api.samplesReview(props.shopId)
-    if (id === seq) page.value = value
-  } catch (err) { emit('notify', creatorHubError(err, t), 'error') } finally { if (id === seq) loading.value = false }
+    await run(`creator:samplesReview:${shopId || ''}`, () => api.samplesReview(shopId), (value) => { page.value = value })
+  } catch (err) {
+    failed.value = creatorHubError(err, t)
+    if (page.value) emit('notify', failed.value, 'error')
+  }
 }
 // 任务有进展时会连着来很多次，攒一下再读
 let timer: ReturnType<typeof setTimeout> | null = null
@@ -65,10 +75,11 @@ watch(() => [props.tick, props.samples], later)
 onBeforeUnmount(() => { if (timer) clearTimeout(timer) })
 
 watch(() => props.preset?.token, () => {
-  if (!props.preset) return
+  if (!props.preset || props.preset.token === usedPreset) return
+  usedPreset = props.preset.token
   if (props.preset.stage === 'pending_review') sub.value = 'review'
-  else if (props.preset.fulfillment === 'overdue') { sub.value = 'ship'; shipPreset.value = { stage: 'overdue', token: Date.now() } }
-  else sub.value = 'records'
+  // 超期的大多已经被平台关掉，「发货与催视频」里只有还开着的；要在全部记录里看才和总览的数对得上
+  else { recordsPreset.value = { ...props.preset }; sub.value = 'records' }
 }, { immediate: true })
 
 const todo = computed(() => page.value?.todo)
@@ -106,24 +117,24 @@ function onRulesSaved(enabled: boolean) {
     <div class="cg-quota cs-todo">
       <button type="button" class="cg-q cs-todo__card" :class="{ 'is-warn': (todo?.expiring || 0) > 0 }" data-testid="creator-hub-samples-todo-review" @click="go('expiring')">
         <small><Timer :size="13" />{{ t('creatorHub.samples.todo.pending') }}</small>
-        <b class="vg-num">{{ formatCount(todo?.pending || 0) }}<span> {{ t('creatorHub.samples.todo.unit') }}</span></b>
+        <b class="vg-num">{{ todo ? formatCount(todo.pending) : '–' }}<span> {{ t('creatorHub.samples.todo.unit') }}</span></b>
         <p v-if="todo?.expiring" class="cg-amber">{{ t('creatorHub.samples.todo.expiring', { n: todo.expiring }) }}</p>
         <p v-else>{{ t('creatorHub.samples.todo.pendingHint') }}</p>
       </button>
       <button type="button" class="cg-q cs-todo__card" @click="go('toShip')">
         <small><Truck :size="13" />{{ t('creatorHub.samples.todo.toShip') }}</small>
-        <b class="vg-num">{{ formatCount(todo?.toShip || 0) }}<span> {{ t('creatorHub.samples.todo.unit') }}</span></b>
+        <b class="vg-num">{{ todo ? formatCount(todo.toShip) : '–' }}<span> {{ t('creatorHub.samples.todo.unit') }}</span></b>
         <p v-if="todo?.toShipFirst">{{ t('creatorHub.samples.todo.toShipFirst', { days: Math.max(0, daysTo(todo.toShipFirst)) }) }}</p>
         <p v-else>{{ t('creatorHub.samples.todo.toShipHint') }}</p>
       </button>
       <button type="button" class="cg-q cs-todo__card" :class="{ 'is-warn': (todo?.awaitingLate || 0) > 0 }" @click="go('awaiting')">
         <small><Video :size="13" />{{ t('creatorHub.samples.todo.awaiting') }}</small>
-        <b class="vg-num">{{ formatCount(todo?.awaiting || 0) }}<span> {{ t('creatorHub.samples.todo.unit') }}</span></b>
+        <b class="vg-num">{{ todo ? formatCount(todo.awaiting) : '–' }}<span> {{ t('creatorHub.samples.todo.unit') }}</span></b>
         <p :class="{ 'cg-amber': todo?.awaitingLate }">{{ todo?.awaitingLate ? t('creatorHub.samples.todo.awaitingLate', { n: todo.awaitingLate }) : t('creatorHub.samples.todo.awaitingHint') }}</p>
       </button>
       <button type="button" class="cg-q cs-todo__card" @click="go('cost')">
         <small><Coins :size="13" />{{ t('creatorHub.samples.todo.cost') }}</small>
-        <b class="vg-num">{{ formatCount(todo?.missingCost || 0) }}<span> {{ t('creatorHub.samples.todo.products') }}</span></b>
+        <b class="vg-num">{{ todo ? formatCount(todo.missingCost) : '–' }}<span> {{ t('creatorHub.samples.todo.products') }}</span></b>
         <p>{{ t('creatorHub.samples.todo.costHint') }}</p>
       </button>
     </div>
@@ -150,8 +161,15 @@ function onRulesSaved(enabled: boolean) {
 
     <div v-if="shop && page?.platformAuto && rules?.enabled" class="vg-notice vg-notice--warning"><AlertTriangle :size="16" /><span>{{ t('creatorHub.samples.rules.platformOnWarn') }}</span></div>
 
+    <section v-if="sub === 'review' && failed && !page" class="vg-card vg-card--flush">
+      <div class="vg-empty" role="alert">
+        <span class="vg-empty__icon"><AlertTriangle :size="26" /></span>
+        <h3>{{ failed }}</h3>
+        <button class="vg-btn vg-btn--sm vg-btn--outline" @click="load"><RefreshCw :size="13" />{{ t('creatorHub.samples.retry') }}</button>
+      </div>
+    </section>
     <ChSampleReview
-      v-if="sub === 'review'"
+      v-else-if="sub === 'review'"
       :page="page"
       :loading="loading"
       :shops="shops"
@@ -174,7 +192,7 @@ function onRulesSaved(enabled: boolean) {
       @open="(id) => emit('open', id)"
     />
     <ChSampleEffect v-else-if="sub === 'effect'" :shop-id="shopId" :shops="shops" :show-shop="showShop" :tick="tick" @notify="(text, tone) => emit('notify', text, tone)" />
-    <ChSampleRecords v-else :samples="samples" :costs="costs" :settings="settings" :shops="shops" :show-shop="showShop" :preset="preset" @save-cost="(payload) => emit('saveCost', payload)" @open="(id) => emit('open', id)" />
+    <ChSampleRecords v-else :samples="samples" :costs="costs" :settings="settings" :shops="shops" :shop-id="shopId" :show-shop="showShop" :preset="recordsPreset" @save-cost="(payload) => emit('saveCost', payload)" @open="(id) => emit('open', id)" />
 
     <p v-if="sub !== 'records' && page && !samples.length" class="vg-muted cs-hint"><PackageOpen :size="13" /> {{ t('creatorHub.samples.syncFirst') }}</p>
 

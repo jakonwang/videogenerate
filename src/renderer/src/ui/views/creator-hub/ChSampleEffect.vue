@@ -1,14 +1,15 @@
 <script setup lang="ts">
 // 样品效果：每个达人一笔账（寄了几个、成本、发了几个视频、带来多少 GMV、样品 ROI），最后给建议。
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { BarChart3, ListPlus, Package, Search, Trash2, TrendingUp, Video } from 'lucide-vue-next'
+import { AlertTriangle, BarChart3, ListPlus, Package, RefreshCw, Search, Trash2, TrendingUp, Video } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
+import { usePageLoader } from '@/lib/pageCache'
 import type { CreatorHubShop } from '../../../../../shared/creatorHub'
 import type { SampleAdvice, SampleEffectPage } from '../../../../../shared/creatorSamples'
 import { brokenAvatars } from './brokenAvatars'
 import ChPager from './ChPager.vue'
 import ChSaveListDialog from './ChSaveListDialog.vue'
-import { creatorHubError, formatCount, formatMoney, formatMoneyShort, formatPercent, shopMoney, sumMoney } from './creatorHubFormat'
+import { initialOf, creatorHubError, formatCount, formatMoney, formatMoneyShort, formatPercent, shopMoney, sumMoney } from './creatorHubFormat'
 
 type Tone = 'success' | 'error' | 'info'
 const props = defineProps<{ shopId?: string; shops: CreatorHubShop[]; showShop: boolean; tick: number }>()
@@ -24,13 +25,17 @@ const pageSize = ref(20)
 const picked = ref(new Set<string>())
 const listOpen = ref(false)
 
-let seq = 0
+const { run } = usePageLoader()
+const failed = ref('')
 async function load() {
-  const id = ++seq
+  const shopId = props.shopId
+  failed.value = ''
   try {
-    const value = await api.samplesEffect(props.shopId)
-    if (id === seq) page.value = value
-  } catch (err) { emit('notify', creatorHubError(err, t), 'error') }
+    await run(`creator:samplesEffect:${shopId || ''}`, () => api.samplesEffect(shopId), (value) => { page.value = value })
+  } catch (err) {
+    failed.value = creatorHubError(err, t)
+    if (page.value) emit('notify', failed.value, 'error')
+  }
 }
 let timer: ReturnType<typeof setTimeout> | null = null
 watch(() => props.shopId, () => { page.value = null; picked.value = new Set(); void load() }, { immediate: true })
@@ -51,6 +56,12 @@ const total = (pick: (row: SampleEffectPage['rows'][number]) => number) => {
   return formatMoneyShort(sum.value, sum.currency)
 }
 const summary = computed(() => page.value?.summary)
+/** 合计净赚只加账算得清的达人；另外说清还有几位没算进来 */
+const earned = computed(() => {
+  const known = rows.value.filter((row) => row.net != null)
+  const sum = sumMoney(known, (row) => row.net || 0, (row) => row.shopId, props.shops)
+  return { known: known.length, unsure: rows.value.length - known.length, net: sum.value, text: formatMoneyShort(sum.value, sum.currency) }
+})
 const adviceTone: Record<SampleAdvice, string> = { again: 'vg-pill--green', stop: 'vg-pill--red', wait: '' }
 function adviceNote(row: SampleEffectPage['rows'][number]) {
   if (row.advice === 'stop' && row.fulfilled === 0) return t('creatorHub.samples.effect.noteNoVideo', { n: row.shipped })
@@ -96,8 +107,8 @@ async function addToList(payload: { listId?: string; newListName?: string }) {
     <div class="cg-quota">
       <div class="cg-q">
         <small><Package :size="13" />{{ t('creatorHub.samples.effect.shipped') }}</small>
-        <b class="vg-num">{{ formatCount(summary?.shipped || 0) }}<span> {{ t('creatorHub.samples.effect.creators', { n: formatCount(summary?.creators || 0) }) }}</span></b>
-        <p>{{ summary?.cost ? t('creatorHub.samples.effect.cost', { cost: total((row) => row.cost) }) : t('creatorHub.samples.effect.noCostYet') }}</p>
+        <b class="vg-num">{{ summary ? formatCount(summary.shipped) : '–' }}<span> {{ t('creatorHub.samples.effect.creators', { n: formatCount(summary?.creators || 0) }) }}</span></b>
+        <p>{{ summary?.cost ? t('creatorHub.samples.effect.cost', { cost: total((row) => row.cost) }) : t('creatorHub.samples.effect.noCostYet') }}<template v-if="summary?.cost && summary.costMissing"> · {{ t('creatorHub.samples.costMissingN', { n: summary.costMissing }) }}</template></p>
       </div>
       <div class="cg-q">
         <small><Video :size="13" />{{ t('creatorHub.samples.effect.fulfilled') }}</small>
@@ -107,7 +118,7 @@ async function addToList(payload: { listId?: string; newListName?: string }) {
       <div class="cg-q">
         <small><TrendingUp :size="13" />{{ t('creatorHub.samples.effect.gmv') }}</small>
         <b class="vg-num">{{ total((row) => row.gmv) }}</b>
-        <p>{{ summary?.roi != null ? t('creatorHub.samples.effect.roi', { n: summary.roi.toFixed(1) }) : t('creatorHub.samples.effect.roiNone') }}</p>
+        <p v-if="summary"><span :style="earned.known && earned.net < 0 ? { color: 'var(--km-danger)' } : {}">{{ earned.known ? t('creatorHub.samples.effect.net', { n: earned.text }) : t('creatorHub.samples.effect.roiNone') }}</span><template v-if="earned.known && earned.unsure"> · {{ t('creatorHub.samples.effect.netUnsure', { n: earned.unsure }) }}</template></p>
       </div>
       <div class="cg-q" :class="{ 'is-warn': (summary?.wasted || 0) > 0 }">
         <small><Trash2 :size="13" />{{ t('creatorHub.samples.effect.wasted') }}</small>
@@ -126,9 +137,14 @@ async function addToList(payload: { listId?: string; newListName?: string }) {
         <label class="vg-search" style="margin-left: auto; width: 220px"><Search :size="15" /><input v-model="query" class="vg-input" :placeholder="t('creatorHub.samples.effect.search')" /></label>
         <button class="vg-btn vg-btn--sm vg-btn--soft" :disabled="!page?.counts.again" @click="pickAgain"><ListPlus :size="13" />{{ t('creatorHub.samples.effect.saveAgain', { n: page?.counts.again || 0 }) }}</button>
       </div>
-      <div v-if="!filtered.length" class="vg-empty">
+      <div v-if="failed && !page" class="vg-empty" role="alert">
+        <span class="vg-empty__icon"><AlertTriangle :size="26" /></span>
+        <h3>{{ failed }}</h3>
+        <button class="vg-btn vg-btn--sm vg-btn--outline" @click="load"><RefreshCw :size="13" />{{ t('creatorHub.samples.retry') }}</button>
+      </div>
+      <div v-else-if="!filtered.length" class="vg-empty">
         <span class="vg-empty__icon"><BarChart3 :size="26" /></span>
-        <h3>{{ page ? t('creatorHub.samples.effect.empty') : t('creatorHub.samples.review.loading') }}</h3>
+        <h3>{{ page ? (rows.length ? t('creatorHub.samples.noMatch') : t('creatorHub.samples.effect.empty')) : t('creatorHub.samples.review.loading') }}</h3>
       </div>
       <template v-else>
         <div class="ch-table-scroll">
@@ -142,7 +158,7 @@ async function addToList(payload: { listId?: string; newListName?: string }) {
                 <th class="num">{{ t('creatorHub.samples.colCost') }}</th>
                 <th class="num">{{ t('creatorHub.samples.effect.colVideos') }}</th>
                 <th class="num">{{ t('creatorHub.samples.effect.colGmv') }}</th>
-                <th class="num">{{ t('creatorHub.samples.effect.colRoi') }}</th>
+                <th class="num">{{ t('creatorHub.samples.effect.colNet') }}</th>
                 <th>{{ t('creatorHub.samples.effect.colAdvice') }}</th>
               </tr>
             </thead>
@@ -152,16 +168,19 @@ async function addToList(payload: { listId?: string; newListName?: string }) {
                 <td>
                   <div class="ch-person">
                     <img v-if="row.avatar && !brokenAvatars.has(row.avatar)" class="vg-avatar" :src="row.avatar" alt="" referrerpolicy="no-referrer" @error="brokenAvatars.add(row.avatar)" />
-                    <span v-else class="vg-avatar">{{ (row.nickname || row.handle || '?').slice(0, 1) }}</span>
+                    <span v-else class="vg-avatar">{{ initialOf(row.nickname || row.handle) }}</span>
                     <div class="vg-list__main"><span class="vg-list__title">{{ row.nickname || row.handle }}</span><span class="vg-list__sub">@{{ row.handle }} · {{ t('creatorHub.samples.followers', { count: formatCount(row.followers || 0) }) }}</span></div>
                   </div>
                 </td>
                 <td v-if="showShop" class="vg-muted">{{ shops.find((item) => item.id === row.shopId)?.name || '-' }}</td>
                 <td class="num vg-num">{{ row.shipped }}</td>
-                <td class="num vg-num">{{ row.cost ? money(row.shopId, row.cost) : t('creatorHub.samples.noCost') }}</td>
+                <td class="num vg-num">{{ row.costMissing < row.shipped ? money(row.shopId, row.cost) : t('creatorHub.samples.noCost') }}<small v-if="row.costMissing && row.costMissing < row.shipped" class="vg-muted cs-sub">{{ t('creatorHub.samples.costMissingN', { n: row.costMissing }) }}</small></td>
                 <td class="num vg-num">{{ row.fulfilled }}/{{ row.shipped }}</td>
                 <td class="num vg-num">{{ money(row.shopId, row.gmv) }}</td>
-                <td class="num vg-num">{{ row.roi != null ? t('creatorHub.samples.effect.times', { n: row.roi >= 10 ? Math.round(row.roi) : row.roi.toFixed(1) }) : '–' }}</td>
+                <td class="num vg-num" :style="row.net != null && row.net < 0 ? { color: 'var(--km-danger)' } : {}">
+                  <template v-if="row.net != null">{{ money(row.shopId, row.net) }}<small v-if="row.roi != null" class="vg-muted cs-sub" :title="t('creatorHub.samples.effect.backHint')">{{ t('creatorHub.samples.effect.back', { n: row.roi.toFixed(1) }) }}</small></template>
+                  <span v-else class="km-tag km-tag--neutral">{{ t('creatorHub.samples.effect.incomplete') }}</span>
+                </td>
                 <td class="ch-nowrap"><span class="vg-pill" :class="adviceTone[row.advice]">{{ t(`creatorHub.samples.effect.advice.${row.advice}`) }}</span><small v-if="adviceNote(row)" class="vg-muted"> · {{ adviceNote(row) }}</small></td>
               </tr>
             </tbody>

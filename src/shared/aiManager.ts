@@ -126,7 +126,7 @@ export type AiManagerSettings = {
   goals: AiManagerGoals
 }
 
-export const AI_MANAGER_CREATOR_DEFAULTS: AiManagerCreatorSettings = { autoSync: true, syncHour: 8, offShops: [], message: '', productCount: 3, commission: 15, freeSample: true, feishuDaily: false }
+export const AI_MANAGER_CREATOR_DEFAULTS: AiManagerCreatorSettings = { autoSync: true, syncHour: 8, offShops: [], message: '', productCount: 3, commission: 15, adsCommission: 3, freeSample: true, feishuDaily: false }
 export const AI_MANAGER_DEFAULTS: AiManagerSettings = {
   enabled: false,
   mode: 'suggest',
@@ -172,6 +172,8 @@ export type AiManagerCreatorSettings = {
   productCount: number
   /** 佣金 %，免费样品 */
   commission: number
+  /** 广告佣金 %：达人的视频被投广告后带来的单付几个点 */
+  adsCommission: number
   freeSample: boolean
   /** 找会卖什么的新达人；不填 = 不限 */
   inviteGoods?: 'necklace' | 'bracelet'
@@ -193,6 +195,7 @@ function normalizeCreatorSettings(input: any): AiManagerCreatorSettings {
     message: String(src.message || '').slice(0, 500),
     productCount: int(src.productCount, base.productCount, 1, 10),
     commission: Math.min(80, Math.max(1, Math.round(Number(src.commission) || base.commission))),
+    adsCommission: Math.min(80, Math.max(1, Math.round(Number(src.adsCommission) || base.adsCommission))),
     freeSample: src.freeSample !== false,
     inviteGoods: src.inviteGoods === 'necklace' || src.inviteGoods === 'bracelet' ? src.inviteGoods : undefined,
     feishuDaily: src.feishuDaily === true,

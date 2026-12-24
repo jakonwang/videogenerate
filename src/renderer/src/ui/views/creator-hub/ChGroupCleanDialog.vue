@@ -3,6 +3,7 @@ import { askConfirm } from '@/lib/askUser'
 // 一键清理：删掉没接受的人（删空的组结束）/ 只删人 / 整组结束。已接受、申请过样品、发过视频的人永远不删。
 import { computed, ref, watch } from 'vue'
 import { CircleX, Eraser, Info, Package, RefreshCw, Store, Timer, UserCheck, UserX, Video, X } from 'lucide-vue-next'
+import { useChDialog } from './useChDialog'
 import { useI18n } from 'vue-i18n'
 import type { CreatorHubShop } from '../../../../../shared/creatorHub'
 import { GROUP_ENDING_DAYS, type OutreachGroupPreview, type OutreachGroupScope, type OutreachGroupSummary, type OutreachPlatformGroup, type OutreachTaskRow } from '../../../../../shared/creatorOutreach'
@@ -80,18 +81,20 @@ async function start() {
     emit('started', task)
   } catch (err) { error.value = creatorHubError(err, t) } finally { busy.value = false }
 }
+
+const { dialogEl, requestClose } = useChDialog({ close: () => emit('close'), busy: () => busy.value })
 </script>
 
 <template>
   <Teleport to="body">
-    <div v-if="open && shop" class="vg-scope vg-backdrop" @click.self="!busy && emit('close')">
-      <div class="vg-dialog co-dlg co-dlg--narrow cg-dlg" role="dialog" aria-modal="true" data-testid="creator-outreach-clean-dialog">
+    <div v-if="open && shop" class="vg-scope vg-backdrop" @click.self="requestClose">
+      <div ref="dialogEl" tabindex="-1" class="vg-dialog co-dlg co-dlg--narrow cg-dlg" role="dialog" aria-modal="true" data-testid="creator-outreach-clean-dialog">
         <div class="vg-dialog__head">
           <div class="vg-dialog__title">
             <span class="vg-dialog__title-icon"><Eraser :size="19" /></span>
             <div><h2>{{ t('creatorHub.outreach.groups.cleanTitle') }}</h2><span class="co-who"><Store :size="13" />{{ shop.name }}</span></div>
           </div>
-          <button class="vg-icon-btn" :disabled="busy" :aria-label="t('creatorHub.actions.close')" @click="emit('close')"><X :size="16" /></button>
+          <button class="vg-icon-btn" :disabled="busy" :aria-label="t('creatorHub.actions.close')" @click="requestClose"><X :size="16" /></button>
         </div>
         <div class="vg-dialog__body">
           <div class="cg-opts">
@@ -126,7 +129,7 @@ async function start() {
         <div class="vg-dialog__foot">
           <span class="co-tip"><Info :size="13" />{{ t('creatorHub.outreach.groups.checkAfter') }}</span>
           <div class="vg-dialog__foot-actions">
-            <button class="vg-btn vg-btn--outline" :disabled="busy" @click="emit('close')">{{ t('creatorHub.actions.cancel') }}</button>
+            <button class="vg-btn vg-btn--outline" :disabled="busy" @click="requestClose">{{ t('creatorHub.actions.cancel') }}</button>
             <button class="vg-btn vg-btn--primary" :disabled="busy || !preview?.groups" data-testid="creator-outreach-clean-start" @click="start"><RefreshCw v-if="busy" :size="14" class="vg-spin" /><Eraser v-else :size="14" />{{ t('creatorHub.outreach.groups.cleanStart', { n: formatCount(preview?.groups || 0) }) }}</button>
           </div>
         </div>

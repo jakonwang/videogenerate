@@ -24,7 +24,7 @@ function ok(json: any, what: string) {
 const baseInfo = (item: Pick<OutreachItem, 'creatorId'>) => ({ base_info: { creator_id: '', nick_name: '', creator_oec_id: item.creatorId } })
 
 export function productList(products: OutreachProduct[]) {
-  return products.map((product) => ({ product_id: product.productId, target_commission: Math.round(product.commission * 100) }))
+  return products.map((product) => ({ product_id: product.productId, target_commission: Math.round(product.commission * 100), ...(product.adsCommission != null ? { target_ads_commission: Math.round(product.adsCommission * 100) } : {}) }))
 }
 
 /** 新建邀约组要发的内容 */

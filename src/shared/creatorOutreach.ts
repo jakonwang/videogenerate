@@ -30,7 +30,10 @@ const DAY = 86_400_000
 /** 邀约默认话术（越南语；同组的人看到同一段话，所以不放达人名） */
 export const DEFAULT_INVITE_MESSAGE = 'Chào bạn! {shop} mời bạn hợp tác quảng bá sản phẩm với hoa hồng {commission}, shop gửi mẫu miễn phí. Bạn xem lời mời và đăng ký giúp shop nhé, cảm ơn bạn!'
 
-export type OutreachProduct = { productId: string; title: string; thumb?: string; price?: number; currency?: string; /** 百分比，15 = 15% */ commission: number }
+/** 广告佣金没设过时用的数：达人视频被投广告后带来的单，付给达人几个点（百分比） */
+export const DEFAULT_ADS_COMMISSION = 3
+
+export type OutreachProduct = { productId: string; title: string; thumb?: string; price?: number; currency?: string; /** 百分比，15 = 15% */ commission: number; /** 广告佣金，百分比；旧任务里没有 */ adsCommission?: number }
 
 export type OutreachSettings = {
   /** 邀约：每批几个达人（一批 = 一个请求），批间隔几秒，再加 0 到 jitter 秒随机 */
@@ -273,7 +276,7 @@ export type OutreachPlatformGroup = {
   sampleApply: number
   sampleWait: number
   freeSample: boolean
-  products: Array<{ productId: string; commission?: number }>
+  products: Array<{ productId: string; commission?: number; adsCommission?: number }>
   /** 软件建的（任务里记着这个组号） */
   ours: boolean
   syncedAt: number
@@ -335,7 +338,7 @@ export function parseGroupList(json: any, shopId: string, ours: Set<string>, now
       sampleApply: num(item.sample_detail?.apply_total),
       sampleWait: num(item.sample_detail?.wait_approve_cnt),
       freeSample: Boolean(item.free_sample_rule?.has_free_sample),
-      products: (Array.isArray(item.product_list) ? item.product_list : []).filter((product: any) => product?.product_id).map((product: any) => ({ productId: String(product.product_id), commission: product.target_commission != null ? num(product.target_commission) / 100 : undefined })),
+      products: (Array.isArray(item.product_list) ? item.product_list : []).filter((product: any) => product?.product_id).map((product: any) => ({ productId: String(product.product_id), commission: product.target_commission != null ? num(product.target_commission) / 100 : undefined, adsCommission: product.target_ads_commission != null ? num(product.target_ads_commission) / 100 : undefined })),
       ours: ours.has(id),
       syncedAt: now,
     }
@@ -421,7 +424,7 @@ export function applyProductChange(current: Array<{ productId: string; commissio
     const commission = options.commissions?.[item.productId]
     return commission != null ? { ...item, commission } : item
   })
-  for (const product of options.addProducts || []) if (!next.some((item) => item.productId === product.productId)) next.push({ productId: product.productId, commission: product.commission })
+  for (const product of options.addProducts || []) if (!next.some((item) => item.productId === product.productId)) next.push({ productId: product.productId, commission: product.commission, adsCommission: product.adsCommission })
   if (!next.length) return null
   return next.slice(0, GROUP_PRODUCT_MAX)
 }
@@ -528,6 +531,10 @@ export type OutreachBatchEffect = {
   groups?: number
   /** 这批人在本店的一本账：样品成本、佣金、净赚（带来成交 − 商品成本 − 样品 − 佣金）、回本 */
   sampleCost?: number; commissionPaid?: number; net?: number; roi?: number
+  /** 总投入（样品 + 佣金 + 广告） */
+  spend?: number
+  /** 有商品没填成本：净赚只是「最多赚这么多」，不给倍数 */
+  costMissing?: boolean
 }
 export type OutreachCompare = {
   messages: Array<{ text: string; invited: number; sampled: number; rate: number }>
@@ -541,7 +548,7 @@ export type OutreachChange = { taskIds: string[]; shopIds: string[] }
 export type OutreachConversation = { shopId: string; shopName: string; creatorId: string; handle: string; nickname: string; avatar?: string; lastAt: number; invitedAt?: number; messages: Array<{ at: number; text: string; taskName: string }> }
 
 export type OutreachProductOption = { productId: string; title: string; thumb?: string; price?: number; currency?: string; stock: number; sold: number | null }
-export type OutreachProductList = { total: number; rows: OutreachProductOption[]; last: OutreachProduct[] }
+export type OutreachProductList = { total: number; rows: OutreachProductOption[]; last: OutreachProduct[]; /** 店长「设置 → 达人」里预设的广告佣金 */ adsCommission?: number }
 
 /* ------------------------------------------------------------ 小函数 */
 

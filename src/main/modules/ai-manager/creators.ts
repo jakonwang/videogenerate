@@ -671,7 +671,7 @@ async function inviteCandidate(m: Mods, shop: CreatorHubShop, day: string, setti
     size: count,
     evidence: {
       metrics: [
-        { label: '商品 · 佣金', value: `${settings.creators.productCount} 个 · ${settings.creators.commission}%` },
+        { label: '商品 · 佣金', value: `${settings.creators.productCount} 个 · ${settings.creators.commission}%（广告 ${settings.creators.adsCommission}%）` },
         ...(quota && quota.invite.groupsLimit > 0 ? [{ label: '邀约额度', value: `用 1 · 剩 ${quota.invite.groupsLeft}` }] : []),
       ],
       confidence: 2,
@@ -712,7 +712,7 @@ async function scoutCandidates(m: Mods, shop: CreatorHubShop, day: string, setti
       tool: 'creator_invite',
       area: 'creators',
       title: `给主推款 ${target.code}（${name}）请 ${people.length} 位新达人`,
-      reason: `他们最近都带过${name}，按带${name}的视频数、卖出件数、履约和粉丝数挑的；带「${styleName(target.title)}」，佣金 ${settings.creators.commission}%${settings.creators.freeSample ? '，送样品' : ''}`,
+      reason: `他们最近都带过${name}，按带${name}的视频数、卖出件数、履约和粉丝数挑的；带「${styleName(target.title)}」，佣金 ${settings.creators.commission}%，广告佣金 ${settings.creators.adsCommission}%${settings.creators.freeSample ? '，送样品' : ''}`,
       guard: '联系过、合作过、拉黑的都不在里面；发邀约永远要你点头；不想请的可以去掉',
       undoable: false,
       route: `${ROUTE}?tab=outreach`,
@@ -721,7 +721,7 @@ async function scoutCandidates(m: Mods, shop: CreatorHubShop, day: string, setti
       payload: {
         type: 'creator', op: 'invite', shopId: shop.id, count: people.length,
         creators: people.map(({ creatorId, handle, nickname, avatar }) => ({ creatorId, handle, nickname, avatar })),
-        products: [{ productId: target.productId, title: target.title, thumb: target.thumb, commission: settings.creators.commission }],
+        products: [{ productId: target.productId, title: target.title, thumb: target.thumb, commission: settings.creators.commission, adsCommission: settings.creators.adsCommission }],
       },
       people: people.map((item) => ({ id: item.creatorId, handle: item.handle, nickname: item.nickname, avatar: item.avatar, sub: `${compact(item.followers)} 粉 · 卖出 ${compact(item.unitsSold)} 件`, note: `${item.score} 分 · ${item.kindVideos} 条${name}视频 · ${item.fulfillment === undefined ? '没有履约记录' : `履约 ${Math.round(item.fulfillment * 100)}%`}` })),
       shopName: shop.name,
@@ -1014,7 +1014,7 @@ export async function executeCreator(payload: CreatorPayload, options: AiManager
         const creators = payload.creators.filter((item) => !exclude.has(item.creatorId))
         if (!creators.length) throw new Error('都去掉了，没有要发的')
         if (!payload.products?.length) throw new Error('没有要带的商品')
-        const task = svc.create({ shopId: payload.shopId, kind: 'invite', creators, name: name('主推款邀约'), message: settings?.message || DEFAULT_INVITE_MESSAGE, products: payload.products, endAt: Date.now() + 30 * DAY, freeSample: settings?.freeSample })
+        const task = svc.create({ shopId: payload.shopId, kind: 'invite', creators, name: name('主推款邀约'), message: settings?.message || DEFAULT_INVITE_MESSAGE, products: payload.products.map((item) => ({ ...item, adsCommission: item.adsCommission ?? settings?.adsCommission })), endAt: Date.now() + 30 * DAY, freeSample: settings?.freeSample })
         const queued = task.counts.queued + task.counts.running + task.counts.done
         return { taskIds: [task.id], result: `已建邀约任务（${queued} 人${queued < creators.length ? `，另外 ${creators.length - queued} 人联系过或到了上限，没发` : ''}）；在「邀约与消息 → 任务」看进度`, route: taskRoute, size: queued }
       }
@@ -1048,7 +1048,7 @@ export async function executeCreator(payload: CreatorPayload, options: AiManager
             endAt: Date.now() + 30 * DAY,
             freeSample: settings!.freeSample,
           })
-          return `挑到 ${creators.length} 人，已建邀约任务（${products.length} 个商品，佣金 ${settings!.commission}%）`
+          return `挑到 ${creators.length} 人，已建邀约任务（${products.length} 个商品，佣金 ${settings!.commission}%，广告佣金 ${settings!.adsCommission}%）`
         },
       }
     }
@@ -1075,9 +1075,9 @@ async function pickCreators(m: Mods, shopId: string, template: NonNullable<AiMan
 async function inviteProducts(m: Mods, shopId: string, settings: AiManagerCreatorSettings, goods?: InviteGoods): Promise<OutreachProduct[]> {
   const list = await m.outreach.creatorOutreachService.products({ shopId })
   const rows = list.rows.filter((row) => !goods || productKind(row.title) === goods).sort((a, b) => (b.sold || 0) - (a.sold || 0)).slice(0, settings.productCount)
-  if (rows.length) return rows.map((row) => ({ productId: row.productId, title: row.title, thumb: row.thumb, price: row.price, currency: row.currency, commission: settings.commission }))
+  if (rows.length) return rows.map((row) => ({ productId: row.productId, title: row.title, thumb: row.thumb, price: row.price, currency: row.currency, commission: settings.commission, adsCommission: settings.adsCommission }))
   if (goods) return []
-  return list.last.slice(0, settings.productCount).map((item) => ({ ...item, commission: settings.commission }))
+  return list.last.slice(0, settings.productCount).map((item) => ({ ...item, commission: settings.commission, adsCommission: settings.adsCommission }))
 }
 
 /* ------------------------------------------------------------------ 每天自动同步 */

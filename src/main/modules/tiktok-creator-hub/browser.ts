@@ -1,8 +1,8 @@
 import { parseBigIdJson } from '../../../shared/bigId'
-import { BrowserWindow, session, type WebContents } from 'electron'
+import { BrowserWindow, session, type Cookie, type WebContents } from 'electron'
 import { API_ONLY, loadWithin, openHiddenPage, pageFlow, pageTurn, touchHiddenPage, type HiddenSlot } from '../../lib/hiddenPages'
 import type { ElectronCookieDetails } from './cookies'
-import { backendOf, backendUrl, isAffiliatePage, otherBackend, type Backend, type ShopTarget } from './backend'
+import { backendOf, backendUrl, isAffiliatePage, isOffline, otherBackend, type Backend, type ShopTarget } from './backend'
 export { backendOf, isAffiliatePage, otherBackend, sellerOrigin, type Backend, type ShopTarget } from './backend'
 
 export const CREATOR_HUB_PARTITION_PREFIX = 'persist:tiktok-creator-hub-'
@@ -49,15 +49,47 @@ export function affiliateUrl(target: ShopTarget, path = 'affiliate/platform/home
   return backendUrl(target, path, backend)
 }
 
+const cookieHost = (cookie: Cookie) => String(cookie.domain || '').replace(/^\./, '')
+const cookieUrl = (cookie: Cookie) => `https://${cookieHost(cookie)}${cookie.path || '/'}`
+
+/** 这个店现在的登录 Cookie（只在内存里，换登录失败时放回去） */
+export async function snapshotCookies(id: string): Promise<Cookie[]> {
+  const all = await session.fromPartition(partitionFor(id)).cookies.get({})
+  return all.filter((cookie) => COOKIE_DOMAINS.some((item) => cookieHost(cookie) === item || cookieHost(cookie).endsWith(`.${item}`)))
+}
+
+async function removeCookies(id: string) {
+  const ses = session.fromPartition(partitionFor(id))
+  for (const cookie of await snapshotCookies(id)) await ses.cookies.remove(cookieUrl(cookie), cookie.name).catch(() => undefined)
+}
+
+/** 把 snapshotCookies 记下的登录原样放回去 */
+export async function restoreCookies(id: string, cookies: Cookie[]) {
+  closeKept(id)
+  const ses = session.fromPartition(partitionFor(id))
+  await removeCookies(id).catch(() => undefined)
+  let failed = 0
+  for (const cookie of cookies) {
+    await ses.cookies.set({
+      url: cookieUrl(cookie),
+      name: cookie.name,
+      value: cookie.value,
+      domain: cookie.hostOnly ? undefined : cookie.domain,
+      path: cookie.path,
+      secure: cookie.secure,
+      httpOnly: cookie.httpOnly,
+      sameSite: cookie.sameSite,
+      expirationDate: cookie.session ? undefined : cookie.expirationDate,
+    }).catch(() => { failed += 1 })
+  }
+  await ses.cookies.flushStore().catch(() => undefined)
+  console.warn('[creator-hub] previous login restored', { total: cookies.length, failed })
+}
+
 export async function replaceCookies(id: string, cookies: ElectronCookieDetails[]) {
   closeKept(id)
   const ses = session.fromPartition(partitionFor(id))
-  const existing = await ses.cookies.get({})
-  for (const cookie of existing) {
-    const domain = String(cookie.domain || '').replace(/^\./, '')
-    if (!COOKIE_DOMAINS.some((item) => domain === item || domain.endsWith(`.${item}`))) continue
-    await ses.cookies.remove(`https://${domain}${cookie.path || '/'}`, cookie.name).catch(() => undefined)
-  }
+  await removeCookies(id)
   const failedNames: string[] = []
   for (const cookie of cookies) {
     try { await ses.cookies.set(cookie) } catch (error) {
@@ -99,6 +131,23 @@ export function withAffiliatePage<T>(target: ShopTarget, path: string, task: (co
   })
 }
 
+/** 记住主页面是不是因为没网打不开：那不是登录失效，不能让用户白白去重新导 Cookie */
+function watchOffline(window: BrowserWindow) {
+  let last = false
+  let count = 0
+  window.webContents.on('did-fail-load', (_event, code, description, _url, isMainFrame) => {
+    if (!isMainFrame || code === -3 || !isOffline(description)) return
+    if (!last) count += 1
+    last = true
+  })
+  return {
+    begin: () => { last = false },
+    failed: () => last,
+    /** 两个后台都因为没网打不开 */
+    always: () => count >= 2,
+  }
+}
+
 async function openAffiliate(target: ShopTarget, path: string) {
   const { window, slot } = await openHiddenPage('creator-hub', () => new BrowserWindow({
     show: false,
@@ -108,11 +157,13 @@ async function openAffiliate(target: ShopTarget, path: string) {
   }), { block: API_ONLY })
   window.webContents.setUserAgent(USER_AGENT)
   window.webContents.setAudioMuted(true)
+  const net = watchOffline(window)
   try {
     // 先试上次能用的后台，不行再试另一个（联盟中心关了或这个店还没迁过去）
     let landed = ''
     const first = backendFor(target)
     for (const backend of [first, otherBackend(first)]) {
+      net.begin()
       await loadWithin(window, affiliateUrl(target, path, backend))
       if (window.isDestroyed()) throw new Error('CREATOR_HUB_PAGE_CLOSED')
       // Let the page's own request SDK initialise before issuing API calls.
@@ -120,8 +171,9 @@ async function openAffiliate(target: ShopTarget, path: string) {
       const finalUrl = window.webContents.getURL()
       landed = (() => { try { const url = new URL(finalUrl); return `${url.host}${url.pathname}` } catch { return finalUrl || 'blank' } })()
       console.log('[creator-hub] page loaded', { requested: path, backend, landed })
-      if (rememberBackend(target, finalUrl)) return { window, slot }
+      if (!net.failed() && rememberBackend(target, finalUrl)) return { window, slot }
     }
+    if (net.always()) throw new Error('OUTREACH_PAGE_OFFLINE')
     throw new Error(`CREATOR_HUB_LOGIN_EXPIRED:redirect ${landed}`)
   } catch (error) {
     if (!window.isDestroyed()) window.destroy()
@@ -157,9 +209,11 @@ async function openKept(target: ShopTarget): Promise<KeptPage> {
   window.webContents.setUserAgent(USER_AGENT)
   window.webContents.setAudioMuted(true)
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+  const net = watchOffline(window)
   let landed = ''
   const first = backendFor(target)
   for (const backend of [first, otherBackend(first)]) {
+    net.begin()
     // 只要页面骨架好了就能发接口请求，不用等卖家中心整页加载完（整页要 10 秒以上）
     const startedAt = Date.now()
     const ready = new Promise<void>((resolve) => {
@@ -177,9 +231,10 @@ async function openKept(target: ShopTarget): Promise<KeptPage> {
     console.log('[creator-hub] kept page opened', { backend, ms: Date.now() - startedAt, url: window.webContents.getURL().split('?')[0] })
     const finalUrl = window.webContents.getURL()
     landed = (() => { try { const url = new URL(finalUrl); return `${url.host}${url.pathname}` } catch { return finalUrl || 'blank' } })()
-    if (rememberBackend(target, finalUrl)) return { window, slot }
+    if (!net.failed() && rememberBackend(target, finalUrl)) return { window, slot }
   }
   window.destroy()
+  if (net.always()) throw new Error('OUTREACH_PAGE_OFFLINE')
   throw new Error(`CREATOR_HUB_LOGIN_EXPIRED:redirect ${landed}`)
 }
 

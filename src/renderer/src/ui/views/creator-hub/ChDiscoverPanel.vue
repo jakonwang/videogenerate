@@ -8,12 +8,13 @@ import { CREATOR_HUB_GMV_GROUPS, CREATOR_HUB_MARKET_CATEGORIES, CREATOR_HUB_UNIT
 import { zaloNumber } from '../../../../../shared/creatorHubContacts'
 import { OUTREACH_TASK_MAX, type OutreachMark } from '../../../../../shared/creatorOutreach'
 import ChPager from './ChPager.vue'
-import { formatCount, formatDate, formatMoney, formatPercent, rateTone, shopMoney } from './creatorHubFormat'
+import { initialOf, formatCount, formatDate, formatMoney, formatPercent, rateTone, shopMoney } from './creatorHubFormat'
+import { useRowBatches } from './creatorHubRows'
 
 type SortKey = 'score' | 'gmv' | 'followers' | 'avgViews' | 'engagementRate' | 'unitsSold' | 'lastSeenAt'
 type SearchForm = Omit<CreatorHubDiscoverQuery, 'shopId'>
 
-const props = defineProps<{ rows: CreatorHubPoolRow[]; shops: CreatorHubShop[]; showShop: boolean; selectedShop: CreatorHubShop | null; searching: boolean; fetchingContacts: boolean; marks?: Record<string, OutreachMark>; hideSearch?: boolean; listId?: string }>()
+const props = defineProps<{ rows: CreatorHubPoolRow[]; shops: CreatorHubShop[]; showShop: boolean; selectedShop: CreatorHubShop | null; searching: boolean; fetchingContacts: boolean; marks?: Record<string, OutreachMark>; hideSearch?: boolean; listId?: string; loading?: boolean }>()
 const emit = defineEmits<{
   search: [query: SearchForm]
   fetchContacts: [rows: CreatorHubPoolRow[]]
@@ -95,6 +96,7 @@ const filtered = computed(() => {
   return list.sort((a, b) => (value(a) - value(b)) * sort.dir || b.score - a.score)
 })
 const paged = computed(() => filtered.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value))
+const drawn = useRowBatches(() => paged.value)
 const selectedRows = computed(() => props.rows.filter((row) => selected.value.has(row.id)))
 const allOnPageSelected = computed(() => paged.value.length > 0 && paged.value.every((row) => selected.value.has(row.id)))
 watch([filters, sort], () => { page.value = 1 })
@@ -289,7 +291,8 @@ function scoreTitle(row: CreatorHubPoolRow) {
         <button type="button" class="ch-tog" :class="{ 'is-on': filters.collaboratedOnly }" :aria-pressed="filters.collaboratedOnly" @click="filters.collaboratedOnly = !filters.collaboratedOnly">{{ t('creatorHub.discover.collaboratedOnly') }}</button>
       </div>
 
-      <div v-if="!rows.length" class="vg-empty">
+      <div v-if="!rows.length && loading" class="cf-loading"><RefreshCw :size="16" class="vg-spin" />{{ t('creatorHub.common.loading') }}</div>
+      <div v-else-if="!rows.length" class="vg-empty">
         <span class="vg-empty__icon"><UserSearch :size="26" /></span>
         <h3>{{ t('creatorHub.discover.emptyTitle') }}</h3>
         <p>{{ t('creatorHub.discover.emptyDesc') }}</p>
@@ -317,14 +320,14 @@ function scoreTitle(row: CreatorHubPoolRow) {
               </tr>
             </thead>
             <tbody>
-              <tr v-for="row in paged" :key="row.id" :class="{ 'is-selected': selected.has(row.id), 'ch-row-muted': row.blocked || row.blockedByShop }">
+              <tr v-for="row in drawn" :key="row.id" :class="{ 'is-selected': selected.has(row.id), 'ch-row-muted': row.blocked || row.blockedByShop }">
                 <td class="chk"><input type="checkbox" :checked="selected.has(row.id)" :aria-label="row.handle" @change="toggleRow(row.id)" /></td>
                 <td>
                   <button class="ch-person ch-person-btn" type="button" @click="emit('detail', row)">
                     <img v-if="row.avatar && !brokenAvatars.has(row.avatar)" class="vg-avatar" :src="row.avatar" alt="" referrerpolicy="no-referrer" @error="brokenAvatars.add(row.avatar)" />
-                    <span v-else class="vg-avatar">{{ (row.nickname || row.handle || '?').slice(0, 1) }}</span>
+                    <span v-else class="vg-avatar">{{ initialOf(row.nickname || row.handle) }}</span>
                     <span class="vg-list__main">
-                      <span class="vg-list__title">{{ row.nickname || row.handle }}<Star v-if="row.starred" :size="12" class="ch-star" /><Ban v-if="row.blocked || row.blockedByShop" :size="12" class="ch-ban" /></span>
+                      <span class="vg-list__title ch-name">{{ row.nickname || row.handle }}<Star v-if="row.starred" :size="12" class="ch-star" /><Ban v-if="row.blocked || row.blockedByShop" :size="12" class="ch-ban" /></span>
                       <span class="vg-list__sub">@{{ row.handle }}<template v-if="row.level"> · Lv.{{ row.level }}</template></span>
                     </span>
                   </button>
@@ -378,7 +381,7 @@ function scoreTitle(row: CreatorHubPoolRow) {
         <span class="co-bar__stack">
           <template v-for="row in selectedRows.slice(0, 4)" :key="row.id">
             <img v-if="row.avatar && !brokenAvatars.has(row.avatar)" class="vg-avatar" :src="row.avatar" alt="" referrerpolicy="no-referrer" />
-            <span v-else class="vg-avatar">{{ (row.nickname || row.handle || '?').slice(0, 1) }}</span>
+            <span v-else class="vg-avatar">{{ initialOf(row.nickname || row.handle) }}</span>
           </template>
         </span>
         <span class="co-bar__count">{{ t('creatorHub.outreach.bar.selected', { count: selected.size }) }}</span>

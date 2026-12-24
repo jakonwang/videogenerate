@@ -2,6 +2,7 @@
 // 催视频：auto = 自动催设置（到货第几天催、话术）；send = 给选中的人发一条（用私信引擎，节奏和额度跟私信一样）。
 import { computed, reactive, ref, watch } from 'vue'
 import { AlarmClock, Info, MessageSquare, RefreshCw, Send, Store, X } from 'lucide-vue-next'
+import { useChDialog } from './useChDialog'
 import { useI18n } from 'vue-i18n'
 import type { CreatorHubShop } from '../../../../../shared/creatorHub'
 import { fillMessage, messageProblem } from '../../../../../shared/creatorOutreach'
@@ -17,10 +18,15 @@ const form = reactive({ days: [5, 5] as [number, number], messages: ['', ''] as 
 const message = ref('')
 const busy = ref(false)
 const error = ref('')
+/** 已经排上队的店：前一个店成了、后一个店出错，再点时只补没成的 */
+const started = new Set<string>()
+let count = 0
 
 watch(() => props.open, (open) => {
   if (!open) return
   error.value = ''
+  started.clear()
+  count = 0
   const nudge = props.nudge || DEFAULT_SAMPLE_NUDGE
   form.days = [nudge.days[0], nudge.days[1] || 5]
   form.second = nudge.days[1] > 0
@@ -45,9 +51,10 @@ async function send() {
   try {
     const byShop = new Map<string, string[]>()
     for (const row of props.rows) byShop.set(row.sample.shopId, [...(byShop.get(row.sample.shopId) || []), row.sample.applyId])
-    let count = 0
     for (const [shopId, applyIds] of byShop) {
+      if (started.has(shopId)) continue
       const tasks = await api.samplesNudge({ shopId, applyIds, message: message.value })
+      started.add(shopId)
       count += tasks.reduce((sum, task) => sum + task.counts.queued + task.counts.running + task.counts.done, 0)
     }
     emit('sent', count)
@@ -62,12 +69,14 @@ async function save(enabled: boolean) {
     emit('saved', enabled)
   } catch (err) { error.value = creatorHubError(err, t) } finally { busy.value = false }
 }
+
+const { dialogEl, requestClose } = useChDialog({ close: () => emit('close'), busy: () => busy.value, content: () => [form, message.value] })
 </script>
 
 <template>
   <Teleport to="body">
-    <div v-if="open && (mode === 'send' || shop)" class="vg-scope vg-backdrop" @click.self="!busy && emit('close')">
-      <div class="vg-dialog co-dlg co-dlg--narrow cg-dlg cs-dlg" role="dialog" aria-modal="true" data-testid="creator-hub-sample-nudge-dialog">
+    <div v-if="open && (mode === 'send' || shop)" class="vg-scope vg-backdrop" @click.self="requestClose">
+      <div ref="dialogEl" tabindex="-1" class="vg-dialog co-dlg co-dlg--narrow cg-dlg cs-dlg" role="dialog" aria-modal="true" data-testid="creator-hub-sample-nudge-dialog">
         <div class="vg-dialog__head">
           <div class="vg-dialog__title">
             <span class="vg-dialog__title-icon"><AlarmClock v-if="mode === 'auto'" :size="19" /><MessageSquare v-else :size="19" /></span>
@@ -76,7 +85,7 @@ async function save(enabled: boolean) {
               <span class="co-who"><Store :size="13" />{{ mode === 'auto' ? shop?.name : [...new Set(rows.map((row) => shops.find((item) => item.id === row.sample.shopId)?.name))].join('、') }}</span>
             </div>
           </div>
-          <button class="vg-icon-btn" :disabled="busy" :aria-label="t('creatorHub.actions.close')" @click="emit('close')"><X :size="16" /></button>
+          <button class="vg-icon-btn" :disabled="busy" :aria-label="t('creatorHub.actions.close')" @click="requestClose"><X :size="16" /></button>
         </div>
 
         <div v-if="mode === 'auto'" class="vg-dialog__body">
@@ -110,11 +119,11 @@ async function save(enabled: boolean) {
           <div class="vg-dialog__foot-actions">
             <template v-if="mode === 'auto'">
               <button v-if="nudge?.enabled" class="vg-btn vg-btn--outline" :disabled="busy" @click="save(false)">{{ t('creatorHub.samples.nudge.turnOff') }}</button>
-              <button v-else class="vg-btn vg-btn--outline" :disabled="busy" @click="emit('close')">{{ t('creatorHub.actions.cancel') }}</button>
+              <button v-else class="vg-btn vg-btn--outline" :disabled="busy" @click="requestClose">{{ t('creatorHub.actions.cancel') }}</button>
               <button class="vg-btn vg-btn--primary" :disabled="busy || Boolean(autoProblem)" data-testid="creator-hub-sample-nudge-save" @click="save(true)"><RefreshCw v-if="busy" :size="14" class="vg-spin" /><AlarmClock v-else :size="14" />{{ nudge?.enabled ? t('creatorHub.samples.rules.save') : t('creatorHub.samples.rules.saveOn') }}</button>
             </template>
             <template v-else>
-              <button class="vg-btn vg-btn--outline" :disabled="busy" @click="emit('close')">{{ t('creatorHub.actions.cancel') }}</button>
+              <button class="vg-btn vg-btn--outline" :disabled="busy" @click="requestClose">{{ t('creatorHub.actions.cancel') }}</button>
               <button class="vg-btn vg-btn--primary" :disabled="busy || Boolean(sendProblem)" data-testid="creator-hub-sample-nudge-send" @click="send"><RefreshCw v-if="busy" :size="14" class="vg-spin" /><Send v-else :size="14" />{{ t('creatorHub.samples.ship.nudgeN', { n: people }) }}</button>
             </template>
           </div>

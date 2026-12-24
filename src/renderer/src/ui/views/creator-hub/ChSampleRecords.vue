@@ -4,11 +4,12 @@ import { brokenAvatars } from './brokenAvatars'
 import { ExternalLink, Package, Pencil, Search } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import type { CreatorHubProductCost, CreatorHubSample, CreatorHubSettings, CreatorHubShop } from '../../../../../shared/creatorHub'
-import { classifySample, sampleCost, sampleDeadline } from '../../../../../shared/creatorHubFulfillment'
+import { classifySample, sampleCostParts, sampleDeadline } from '../../../../../shared/creatorHubFulfillment'
+import ChSkuThumb from './ChSkuThumb.vue'
 import ChPager from './ChPager.vue'
-import { SAMPLE_STAGES, formatCount, formatDate, formatMoney, formatPercent, fulfillmentTone, shopMoney, stageTone } from './creatorHubFormat'
+import { initialOf, SAMPLE_STAGES, formatCount, formatDate, formatMoney, formatPercent, fulfillmentTone, shopMoney, stageTone } from './creatorHubFormat'
 
-const props = defineProps<{ samples: CreatorHubSample[]; costs: CreatorHubProductCost[]; settings: CreatorHubSettings; shops: CreatorHubShop[]; showShop: boolean; preset?: { stage?: string; fulfillment?: string; token: number } | null }>()
+const props = defineProps<{ samples: CreatorHubSample[]; costs: CreatorHubProductCost[]; settings: CreatorHubSettings; shops: CreatorHubShop[]; shopId?: string; showShop: boolean; preset?: { stage?: string; fulfillment?: string; token: number } | null }>()
 const emit = defineEmits<{ saveCost: [payload: { id: string; costOverride: number | null }]; open: [shopId: string] }>()
 const { t } = useI18n()
 
@@ -19,15 +20,30 @@ const editing = ref('')
 const editValue = ref('')
 const now = Date.now()
 
-const costMap = computed(() => new Map(props.costs.map((item) => [item.id, item])))
+// 算账用的成本（别处填过的进价也算上）；没读到前先用「样品成本」页填的
+const bookCosts = ref<CreatorHubProductCost[] | null>(null)
+let costSeq = 0
+watch(() => [props.shopId, props.costs, props.samples], async () => {
+  const id = ++costSeq
+  try {
+    const value = await window.api.tiktokCreatorHub.sampleCosts(props.shopId)
+    if (id === costSeq) bookCosts.value = value
+  } catch { if (id === costSeq) bookCosts.value = null }
+}, { immediate: true })
+const costMap = computed(() => new Map((bookCosts.value || props.costs).map((item) => [item.id, item])))
 const shopNames = computed(() => new Map(props.shops.map((item) => [item.id, item.name])))
 
-const rows = computed(() => props.samples.map((sample) => ({
-  sample,
-  state: classifySample(sample, props.settings, now),
-  deadline: sampleDeadline(sample, props.settings),
-  cost: sampleCost(sample, costMap.value),
-})))
+const rows = computed(() => props.samples.map((sample) => {
+  const parts = sampleCostParts(sample, costMap.value)
+  return {
+    sample,
+    state: classifySample(sample, props.settings, now),
+    // 还没送到：平台没开始倒计时，估的日子不拿出来吓人
+    deadline: !sample.fulfillmentExpireAt && sample.stage !== 'awaiting_content' && sample.stage !== 'completed' ? undefined : sampleDeadline(sample, props.settings),
+    cost: parts?.total,
+    noShipping: Boolean(parts) && sample.costOverride == null && parts!.shipping == null,
+  }
+}))
 
 const stageCounts = computed(() => {
   const counts: Record<string, number> = { all: rows.value.length }
@@ -99,7 +115,7 @@ function commitEdit(sample: CreatorHubSample) {
       </div>
       <template v-else>
         <div class="ch-table-scroll">
-          <table class="vg-table vg-table--compact">
+          <table class="cs-sticky vg-table vg-table--compact">
             <thead>
               <tr>
                 <th>{{ t('creatorHub.samples.colCreator') }}</th>
@@ -115,11 +131,11 @@ function commitEdit(sample: CreatorHubSample) {
               </tr>
             </thead>
             <tbody>
-              <tr v-for="{ sample, state, deadline, cost } in paged" :key="sample.id">
+              <tr v-for="{ sample, state, deadline, cost, noShipping } in paged" :key="sample.id">
                 <td>
                   <div class="ch-person">
                     <img v-if="sample.creatorAvatar && !brokenAvatars.has(sample.creatorAvatar)" class="vg-avatar" :src="sample.creatorAvatar" alt="" referrerpolicy="no-referrer" @error="brokenAvatars.add(sample.creatorAvatar)" />
-                    <span v-else class="vg-avatar">{{ (sample.creatorNickname || sample.creatorHandle || '?').slice(0, 1) }}</span>
+                    <span v-else class="vg-avatar">{{ initialOf(sample.creatorNickname || sample.creatorHandle) }}</span>
                     <div class="vg-list__main">
                       <span class="vg-list__title" :title="sample.creatorNickname">{{ sample.creatorNickname || sample.creatorHandle }}</span>
                       <span class="vg-list__sub">@{{ sample.creatorHandle }} · {{ t('creatorHub.samples.followers', { count: formatCount(sample.followers) }) }}</span>
@@ -128,7 +144,7 @@ function commitEdit(sample: CreatorHubSample) {
                 </td>
                 <td>
                   <div class="ch-person">
-                    <img v-if="sample.skuImage" class="vg-thumb vg-thumb--sm" :src="sample.skuImage" alt="" referrerpolicy="no-referrer" />
+                    <ChSkuThumb :src="sample.skuImage" />
                     <div class="vg-list__main ch-product">
                       <span class="vg-list__title" :title="sample.productTitle">{{ sample.productTitle || sample.productId }}</span>
                       <span class="vg-list__sub">{{ sample.skuDesc || sample.skuId }}</span>
@@ -139,7 +155,8 @@ function commitEdit(sample: CreatorHubSample) {
                 <td><span class="vg-pill" :class="stageTone(sample.stage) && `vg-pill--${stageTone(sample.stage)}`">{{ t(`creatorHub.stage.${sample.stage}`) }}</span></td>
                 <td class="vg-num ch-nowrap">{{ formatDate(sample.createdAt) }}</td>
                 <td class="vg-num ch-nowrap">
-                  <template v-if="state === 'pending'">{{ t('creatorHub.samples.daysLeft', { days: daysLeft(deadline) }) }}</template>
+                  <template v-if="deadline == null">{{ state === 'pending' ? t('creatorHub.samples.ship.deadlineOnArrival') : '–' }}</template>
+                  <template v-else-if="state === 'pending'">{{ t('creatorHub.samples.daysLeft', { days: daysLeft(deadline) }) }}</template>
                   <template v-else-if="state === 'overdue'"><span class="ch-error-line">{{ t('creatorHub.samples.daysOver', { days: -daysLeft(deadline) }) }}</span></template>
                   <template v-else>{{ formatDate(deadline) }}</template>
                 </td>
@@ -158,6 +175,7 @@ function commitEdit(sample: CreatorHubSample) {
                   />
                   <button v-else class="ch-cost-btn" :title="t('creatorHub.samples.editCost')" @click="startEdit(sample, cost)">
                     <span :class="{ 'vg-muted': cost == null }">{{ cost == null ? t('creatorHub.samples.noCost') : formatMoney(cost, shopMoney(shops, sample.shopId)) }}</span>
+                    <small v-if="noShipping" class="vg-muted">{{ t('creatorHub.samples.noShipping') }}</small>
                     <small v-if="sample.costOverride != null" class="vg-chip">{{ t('creatorHub.samples.override') }}</small>
                     <Pencil :size="12" />
                   </button>

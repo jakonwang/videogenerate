@@ -21,7 +21,8 @@
     "close": "Đóng",
     "more": "Thêm",
     "refresh": "Làm mới",
-    "save": "Lưu"
+    "save": "Lưu",
+    "retry": "Thử lại"
   },
   "login": {
     "none": "Chưa xác minh",
@@ -67,7 +68,7 @@
     "rename": "Đổi tên",
     "remove": "Xóa shop",
     "removeTitle": "Xóa shop",
-    "removeConfirm": "Xóa \"{name}\" sẽ xóa cả Cookie đăng nhập, hàng mẫu đã đồng bộ và chi phí đã nhập. Không thể khôi phục.",
+    "removeConfirm": "Xóa \"{name}\" sẽ xóa khỏi phần mềm: đăng nhập, hàng mẫu, kho nhà sáng tạo, nhãn và ghi chú, liên hệ, video, đơn hàng và kết quả. Không thể khôi phục. \"Bán hàng & tồn kho\" dùng chung đăng nhập nên cũng phải thêm lại. Dữ liệu trên TikTok không bị ảnh hưởng.",
     "backend": {
       "affiliate": "Qua Trung tâm liên kết",
       "seller": "Qua Seller Center"
@@ -100,7 +101,7 @@
     "readonlyHint": "Chỉ đọc. Duyệt và gửi mẫu trong trang quản trị.",
     "emptyTitle": "Chưa có dữ liệu hàng mẫu",
     "emptyDesc": "Thêm shop ở mục \"Shop\" và bấm \"Đồng bộ dữ liệu\".",
-    "noMatch": "Không có bản ghi phù hợp",
+    "noMatch": "Không có kết quả phù hợp",
     "colCreator": "Nhà sáng tạo",
     "colProduct": "Sản phẩm",
     "colShop": "Shop",
@@ -116,7 +117,7 @@
     "daysOver": "Quá hạn {days} ngày",
     "editCost": "Sửa chi phí của mẫu này (để trống sẽ dùng chi phí mặc định của sản phẩm)",
     "costPlaceholder": "Để trống = mặc định",
-    "noCost": "Chưa nhập",
+    "noCost": "Chưa nhập giá vốn",
     "override": "Riêng",
     "sub": {
       "review": "Duyệt mẫu",
@@ -288,7 +289,8 @@
       "footTip": "Chỉ tự duyệt khi mở ứng dụng (30 phút một lần), tắt lúc nào cũng được",
       "turnOff": "Tắt tự động duyệt",
       "save": "Lưu",
-      "saveOn": "Lưu và bật"
+      "saveOn": "Lưu và bật",
+      "needNumber": "Điều kiện đã chọn phải nhập số (từ 0), không dùng thì bỏ chọn"
     },
     "ship": {
       "stage": {
@@ -319,7 +321,8 @@
       "dayN": "ngày {n}",
       "nudged": "{n}x, {date}",
       "nudgeOne": "Nhắc",
-      "nudgeN": "Nhắn nhắc {n} người"
+      "nudgeN": "Nhắn nhắc {n} người",
+      "deadlineOnArrival": "Tính từ khi nhận hàng"
     },
     "nudge": {
       "savedOn": "Đã bật tự động nhắc video",
@@ -344,9 +347,9 @@
       "creators": "mẫu · {n} nhà sáng tạo",
       "cost": "Giá vốn mẫu {cost}",
       "fulfilled": "Đã đăng video",
-      "gmv": "GMV từ mẫu",
+      "gmv": "Doanh số 90 ngày",
       "roi": "ROI mẫu {n} lần",
-      "roiNone": "Nhập giá vốn mẫu mới tính được ROI",
+      "roiNone": "Nhập đủ giá vốn mới tính được lãi",
       "wasted": "Gửi uổng",
       "people": "nhà sáng tạo",
       "wastedHint": "Nhận mà không đăng, hoặc đăng mà không bán được · giá vốn {cost}",
@@ -361,7 +364,7 @@
       "empty": "Chưa có nhà sáng tạo nào nhận mẫu",
       "colShipped": "Gửi mẫu",
       "colVideos": "Video",
-      "colGmv": "GMV mang về",
+      "colGmv": "Doanh số 90 ngày",
       "colRoi": "ROI mẫu",
       "colAdvice": "Gợi ý",
       "times": "{n}x",
@@ -374,11 +377,22 @@
       "noteNoSale": "đăng rồi, không bán được",
       "noteNoSaleYet": "đăng rồi, chưa có đơn",
       "toList": "Thêm vào danh sách",
-      "ruleNote": "Nên gửi tiếp: đã đăng video, có đơn, ROI mẫu từ 5 lần. Đừng gửi nữa: nhận từ 2 lần mà không đăng, hoặc đăng từ 3 lần mà không có đơn. Giá vốn lấy từ trang \"Giá vốn mẫu\".",
+      "ruleNote": "Nên gửi tiếp: đã đăng video, có đơn và tính ra có lãi (nếu thiếu giá vốn thì xem doanh số có đạt 5 lần chi phí mẫu không). Đừng gửi nữa: nhận từ 2 lần mà không đăng, hoặc đăng từ 3 lần mà không có đơn. Tiền lãi dùng chung sổ với trang Tổng quan.",
       "noCostYet": "Chưa nhập giá vốn mẫu",
       "videosN": " ({n})",
-      "wastedHintNoCost": "Nhận mà không đăng, hoặc đăng mà không bán được"
-    }
+      "wastedHintNoCost": "Nhận mà không đăng, hoặc đăng mà không bán được",
+      "colNet": "Lãi 90 ngày",
+      "colNet90": "Lãi 90 ngày",
+      "net": "Lãi {n}",
+      "netUnsure": "{n} người thiếu giá vốn, chưa tính",
+      "back": "Hoàn {n} lần",
+      "backHint": "Mỗi 1 đồng chi cho mẫu, ship, hoa hồng, quảng cáo thu về bao nhiêu",
+      "incomplete": "Thiếu giá vốn"
+    },
+    "retry": "Thử lại",
+    "noShipping": "Chưa nhập phí ship",
+    "costMissingN": "{n} mẫu chưa nhập giá vốn",
+    "costMissingHint": "{n} mẫu chưa nhập giá vốn, chưa tính vào tổng ở trên."
   },
   "fulfillment": {
     "overallRate": "Tỷ lệ thực hiện chung",
@@ -388,7 +402,7 @@
     "overdue": "Quá hạn chưa thực hiện",
     "pending": "Trong thời hạn",
     "sampleCost": "Tổng chi phí mẫu",
-    "rule": "Cách tính: mẫu đã gửi được tính là đã thực hiện khi nhà sáng tạo đăng video hoặc LIVE liên quan. Hạn chót = ngày yêu cầu + {buffer} ngày vận chuyển + {window} ngày để đăng. Tỷ lệ thực hiện = đã thực hiện ÷ (đã thực hiện + quá hạn chưa thực hiện); mẫu còn trong thời hạn không được tính.",
+    "rule": "Cách tính: mẫu đã gửi được tính là hoàn thành khi nhà sáng tạo đăng video hoặc LIVE liên quan. Hạn chót lấy theo nền tảng; nếu không có thì ước tính = ngày yêu cầu + {buffer} ngày vận chuyển + {window} ngày để đăng. Tỷ lệ = hoàn thành ÷ (hoàn thành + quá hạn); mẫu chưa đến hạn, đang giao hoặc bị hủy trước khi giao không được tính.",
     "windowDays": "Thời hạn đăng (ngày)",
     "bufferDays": "Dự phòng vận chuyển (ngày)",
     "search": "Tìm nhà sáng tạo",
@@ -402,8 +416,8 @@
     "colCost": "Chi phí mẫu",
     "colLastApplied": "Yêu cầu gần nhất",
     "notDue": "Chưa đến hạn",
-    "missingCost": "{count} mẫu chưa có chi phí",
-    "missingCostHint": "Sản phẩm của các mẫu này chưa có chi phí nên không được tính vào tổng"
+    "missingCost": "{count} mẫu chưa nhập giá vốn",
+    "missingCostHint": "Các sản phẩm này chưa nhập giá vốn, chưa tính vào tổng"
   },
   "costs": {
     "search": "Tìm tên hoặc ID sản phẩm",
@@ -419,7 +433,8 @@
     "unitPlaceholder": "Ví dụ: 30000",
     "clear": "Xóa chi phí",
     "pickShopTitle": "Hãy chọn một shop trước",
-    "pickShopDesc": "Chi phí mẫu được nhập riêng theo từng shop. Hãy chuyển sang một shop cụ thể ở góc trên bên phải."
+    "pickShopDesc": "Chi phí mẫu được nhập riêng theo từng shop. Hãy chuyển sang một shop cụ thể ở góc trên bên phải.",
+    "knownElsewhere": "Đang dùng {cost} đã nhập ở nơi khác"
   },
   "pager": {
     "total": "Tổng {count} mục",
@@ -584,7 +599,7 @@
     "COOKIE_NO_SESSION": "Cookie không có thông tin đăng nhập. Hãy đăng nhập Trung tâm liên kết trước khi xuất.",
     "COOKIE_SET_FAILED": "Không ghi được Cookie. Hãy xuất lại rồi thử lại.",
     "COOKIE_SHOP_MISMATCH": "Cookie này thuộc shop khác ({detail}). Hãy cập nhật ở đúng shop đó.",
-    "LOGIN_EXPIRED": "Đăng nhập đã hết hạn hoặc Cookie không hợp lệ. Hãy đăng nhập lại trong Chrome rồi xuất lại. ({detail})",
+    "LOGIN_EXPIRED": "Đăng nhập của shop này đã hết hạn. Vào mục Cửa hàng cập nhật Cookie rồi thử lại.",
     "SECURE_STORAGE_UNAVAILABLE": "Kho lưu trữ mã hóa của hệ thống không khả dụng, không thể lưu Cookie an toàn.",
     "SHOP_NOT_FOUND": "Không tìm thấy shop, có thể đã bị xóa.",
     "SYNC_RUNNING": "Shop này đang đồng bộ, vui lòng chờ.",
@@ -607,7 +622,19 @@
     "LIBRARY_NOTHING": "Danh sách đã chọn hết hạn, hãy tìm lại rồi lưu",
     "LIST_NAME_REQUIRED": "Hãy nhập tên danh sách",
     "MARKET_BUSY": "Nền tảng báo thao tác quá nhanh, vài phút nữa thử lại (người đã đọc không bị mất)",
-    "MARKET_VERIFY": "TikTok yêu cầu kéo thanh trượt: bấm \"Đi xác minh\", kéo xong trong trang quản trị rồi bấm \"Thử lại\""
+    "MARKET_VERIFY": "TikTok yêu cầu kéo thanh trượt: bấm \"Đi xác minh\", kéo xong trong trang quản trị rồi bấm \"Thử lại\"",
+    "SHOP_NAME_TAKEN": "Đã có shop trùng tên, hãy đổi tên khác.",
+    "IMPORT_FILE_ID_ROUNDED": "Excel đã đổi ID nhà sáng tạo thành số nên mất các chữ số cuối. Hãy đặt cột đó thành Văn bản rồi nhập lại, hoặc dùng tài khoản / liên kết trang cá nhân.",
+    "OFFLINE": "Không kết nối được mạng. Kiểm tra mạng (hoặc proxy) rồi thử lại.",
+    "TIMEOUT": "Chờ quá lâu không phản hồi. Vui lòng thử lại.",
+    "PLATFORM": "Nền tảng chưa xử lý được, thử lại sau vài phút (mã {code}).",
+    "PLATFORM_PLAIN": "Nền tảng chưa xử lý được, thử lại sau vài phút.",
+    "UNKNOWN": "Chưa thực hiện được. Thử lại; nếu vẫn lỗi hãy khởi động lại phần mềm.",
+    "AI_NOT_READY": "AI chưa dùng được. Đăng nhập rồi thử lại, hoặc kiểm tra phần AI trong Cài đặt.",
+    "AI_TIMEOUT": "AI trả lời quá lâu. Hãy thử lại.",
+    "SAMPLE_NOT_FOUND": "Không tìm thấy bản ghi mẫu này, hãy đồng bộ rồi xem lại.",
+    "SPARK_UNKNOWN": "Không còn bản ghi mã ủy quyền này, hãy làm mới rồi xem lại.",
+    "SYNC_TRUNCATED": "Quá nhiều dữ liệu: chỉ đọc được {detail} dòng. Hãy giảm số ngày thống kê rồi đồng bộ lại"
   },
   "sync": {
     "stage": {
@@ -827,6 +854,7 @@
       "searchProduct": "Tìm tên hoặc ID sản phẩm",
       "noProducts": "Chưa có sản phẩm đang bán. Hãy vào \"Quản lý sản phẩm\" đọc sản phẩm của shop một lần.",
       "commission": "Hoa hồng",
+      "adsCommission": "Hoa hồng quảng cáo",
       "add": "Thêm",
       "added": "Đã thêm",
       "remove": "Bỏ",
@@ -960,7 +988,7 @@
       "empty": "Chưa có lời mời nào",
       "hint": "Tính theo mẫu, video và đơn sau khi mời (cần đồng bộ dữ liệu ở mục \"Shop\" trước)",
       "cmpMessage": "So sánh nội dung mời (tỷ lệ xin mẫu)",
-      "cmpCommission": "So sánh hoa hồng (lãi trên mỗi 1 đồng mẫu)",
+      "cmpCommission": "So sánh hoa hồng (thu về / 1 đồng chi)",
       "cmpProduct": "Sản phẩm dễ ra đơn nhất",
       "msgLabel": "Nội dung {n}",
       "msgAdvice": "Bản tốt nhất cao gấp {times} lần bản thứ hai, nên dùng bản này",
@@ -971,15 +999,17 @@
       "commissionNote": "Hoa hồng cao thì nhiều người xin, nhưng quan trọng là lãi ròng",
       "shipToSold": "Gửi mẫu → ra đơn {rate}",
       "productWorst": "{title} gửi {shipped} mẫu mà chỉ {sold} người ra đơn",
-      "netHint": "Lãi ròng tính theo sổ của shop cho nhóm này (doanh thu − giá vốn − mẫu − hoa hồng)",
+      "netHint": "Tính theo sổ của nhóm này trong shop. Tổng chi = mẫu + hoa hồng + quảng cáo; thu về trên 1 mới là lãi",
       "colMessage": "Nội dung / hoa hồng",
       "colFlow": "Đã gửi → mẫu → video → ra đơn",
-      "colCost": "Mẫu + hoa hồng",
+      "colCost": "Tổng chi",
       "colNet": "Lãi ròng",
-      "colRoi": "Hoàn vốn",
+      "colRoi": "Thu về / 1 đồng chi",
       "sent": "đã gửi",
       "nProducts": "{n} sản phẩm",
-      "nGroups": "{n} nhóm lời mời"
+      "nGroups": "{n} nhóm lời mời",
+      "incomplete": "Thiếu giá vốn",
+      "incompleteHint": "Có sản phẩm chưa nhập giá vốn nên lãi ròng chỉ là mức tối đa. Nhập đủ giá vốn để tính hiệu quả."
     },
     "errors": {
       "OUTREACH_TASK_NOT_FOUND": "Không thấy tác vụ, có thể đã bị xóa.",
@@ -1014,7 +1044,10 @@
       "OUTREACH_PAGE_TIMEOUT": "Trang của nền tảng không mở được nên chưa làm, hãy thử lại sau",
       "OUTREACH_PAGE_CLOSED": "Trang của nền tảng không mở được nên chưa làm, hãy thử lại sau",
       "OUTREACH_BAD_JSON": "Trang của nền tảng không mở được nên chưa làm, hãy thử lại sau",
-      "OUTREACH_SAMPLE_NOTHING": "Các yêu cầu đã chọn đều đã xử lý hoặc không còn chờ duyệt"
+      "OUTREACH_SAMPLE_NOTHING": "Các yêu cầu đã chọn đều đã xử lý hoặc không còn chờ duyệt",
+      "OUTREACH_PAGE_OFFLINE": "Không có mạng nên trang TikTok không mở được. Có mạng rồi thử lại.",
+      "API_QUOTA": "Hạn mức mời hôm nay đã hết, mai gửi tiếp.",
+      "OUTREACH_RETRY_NONE": "Những mục này có thể đã gửi rồi nên không tự gửi lại. Hãy kiểm tra trên nền tảng trước."
     },
     "created": "Đã bắt đầu: {count} người đang xếp hàng gửi",
     "duration": {
@@ -1077,7 +1110,8 @@
       "weekdays": "Chỉ thứ Hai đến thứ Sáu",
       "start": "Hẹn giờ gửi · {count} người",
       "startsAt": "Bắt đầu {time}",
-      "scheduled": "Gửi theo giờ mỗi ngày"
+      "scheduled": "Gửi theo giờ mỗi ngày",
+      "startsAtLocal": "Bắt đầu {time} (giờ của shop)"
     },
     "groups": {
       "noShop": "Chưa có shop, hãy đăng nhập ở mục \"Shop\" trước.",
@@ -1206,6 +1240,7 @@
       "fillNote": "Chỉ thêm người vào nhóm có sẵn, không tạo nhóm mới; đầy nhóm này mới sang nhóm sau.",
       "fillStart": "Thêm {n} người vào nhóm",
       "productsTitle": "Đổi sản phẩm của nhóm lời mời",
+      "adsNote": "Quảng cáo {value}%",
       "pmode": {
         "add": "Thêm sản phẩm",
         "remove": "Bỏ sản phẩm",
@@ -1373,7 +1408,8 @@
         "relation": "Quan hệ với shop",
         "sources": "Nguồn",
         "tags": "Nhãn và ghi chú",
-        "score": "Điểm tổng hợp"
+        "score": "Điểm tổng hợp",
+        "orders": "Số đơn"
       },
       "rel": {
         "samples": "Gửi mẫu {count} lần",
@@ -1423,7 +1459,7 @@
       "dropHint": "Tự tìm cột \"tài khoản / link / ID\"",
       "recognized": "Nhận ra {count}, đã bỏ {dup} trùng",
       "invalid": "{count} mục không nhận ra ({sample})",
-      "max300": "Mỗi lần kiểm tra tối đa 300 người",
+      "max300": "Mỗi lần tối đa 300, phần còn lại giữ trong ô để kiểm tra tiếp",
       "check": "Kiểm tra {count} người",
       "checking": "Đang kiểm tra {checked} / {total}",
       "sum": {
@@ -1448,7 +1484,8 @@
       "safe": "Nhập chỉ là lưu danh sách, không gửi gì cả",
       "again": "Dán lại",
       "saveOnly": "Chỉ lưu vào thư viện",
-      "saveInvite": "Lưu rồi mời"
+      "saveInvite": "Lưu rồi mời",
+      "restLeft": "Còn {n} chưa kiểm tra, vẫn ở trong ô nhập"
     },
     "my": {
       "search": "Tìm nhà sáng tạo",
@@ -1465,8 +1502,6 @@
       "journey": "Qua lại",
       "samples": "Mẫu",
       "videos": "Video",
-      "gmv": "GMV mang về",
-      "roi": "ROI mẫu",
       "lastAt": "Liên hệ gần nhất",
       "tags": "Nhãn",
       "steps": {
@@ -1655,7 +1690,7 @@
     "smart": {
       "sold30": "Có đơn trong 30 ngày",
       "repeat": "Danh sách hợp tác lại",
-      "roi3": "Mẫu đã hoàn vốn (≥ 3 lần)",
+      "roi3": "Mẫu đã hoàn vốn (lãi ≥ 3 lần tiền mẫu)",
       "noVideo": "Gửi mẫu, chưa có video",
       "repliedNoDeal": "Trả lời nhưng chưa hợp tác",
       "bigNoSale": "Đông người theo dõi, không ra đơn"
@@ -1663,7 +1698,7 @@
     "smartRule": {
       "sold30": "Doanh thu 30 ngày > 0",
       "repeat": "Lên hạng A hoặc bạn tự thêm",
-      "roi3": "Lãi ròng ÷ giá vốn mẫu ≥ 3",
+      "roi3": "Lãi 90 ngày (chưa trừ quảng cáo) ÷ chi phí mẫu ≥ 3",
       "noVideo": "Mẫu đến hạn mà chưa có video",
       "repliedNoDeal": "Đã trả lời tin nhắn, chưa xin mẫu",
       "bigNoSale": "≥ 10.000 người theo dõi, đã đăng video, chưa ra đơn"
@@ -1673,10 +1708,8 @@
     "todayNew": "Hôm nay thêm {n} người",
     "stat": {
       "gmv": "Doanh thu họ mang về",
-      "sampleCost": "Giá vốn mẫu",
-      "commission": "Hoa hồng đã trả",
-      "net": "Lãi ròng (trừ giá vốn, mẫu, hoa hồng)",
-      "roi": "Hoàn vốn trung bình"
+      "cost": "Giá vốn và phí sàn",
+      "invest": "Tổng chi (mẫu, hoa hồng, quảng cáo)"
     },
     "times": "{n}x",
     "pcs": "{n}",
@@ -1689,7 +1722,6 @@
       "commission": "Hoa hồng",
       "gmv": "Doanh thu",
       "net": "Lãi ròng",
-      "roi": "Hoàn vốn",
       "level": "Hạng"
     },
     "stage": {
@@ -1705,9 +1737,9 @@
     "down": "Xuống",
     "levelManual": "Hạng bạn tự đặt, quy tắc sẽ không đổi",
     "blockHintTip": "Quy tắc nhắc: nhận mẫu nhiều lần không đăng video, có thể cân nhắc chặn (không tự chặn)",
-    "costMissing": "Có sản phẩm trong đơn chưa nhập giá vốn nên lãi ròng hơi cao",
-    "costMissingCount": "{n} người có sản phẩm chưa nhập giá vốn",
-    "netRule": "Lãi ròng tính theo giá vốn ở trang \"Giá vốn mẫu\"; sản phẩm chưa nhập thì chỉ trừ mẫu và hoa hồng",
+    "costMissing": "Thiếu giá vốn nên lãi thật thấp hơn",
+    "costMissingCount": "{n} người thiếu giá vốn",
+    "netRule": "Lãi ròng = doanh thu − giá vốn − phí sàn − mẫu − hoa hồng − quảng cáo, cùng số với Tổng quan",
     "emptyTitle": "Danh sách này chưa có ai",
     "emptyDesc": "Đồng bộ dữ liệu shop xong sẽ tự tính theo mẫu, video và đơn hàng",
     "invite": "Gửi lời mời",
@@ -1739,13 +1771,13 @@
       "namePh": "Ví dụ: người bán bông tai hạng A",
       "any": "Không giới hạn",
       "gmvMin": "Doanh thu ít nhất",
-      "roiMin": "Hoàn vốn ít nhất (lần)",
+      "roiMin": "Thu về trên 1 đồng chi ít nhất",
       "followersMin": "Người theo dõi ít nhất",
       "preview": "Hiện có {n} người phù hợp",
       "needName": "Hãy đặt tên danh sách trước",
       "levelIs": "Hạng {level}",
       "gmvAtLeast": "Doanh thu ≥ {value}",
-      "roiAtLeast": "Hoàn vốn ≥ {value} lần",
+      "roiAtLeast": "Thu về / 1 chi ≥ {value}",
       "followersAtLeast": "Người theo dõi ≥ {value}"
     },
     "board": {
@@ -1768,7 +1800,7 @@
       "lateVideo": "{n} mẫu đến hạn chưa có video",
       "videos": "{n} video",
       "noOrder": "Chưa ra đơn",
-      "roi": "Hoàn vốn {n}×",
+      "roi": "1 chi thu {n}",
       "level": "Hạng {level}",
       "stuck": {
         "staleInvite": "{n} người mời quá 14 ngày chưa nhận lời",
@@ -1803,21 +1835,17 @@
     "dialog": {
       "none": "Không thấy dữ liệu của nhà sáng tạo này",
       "gmv": "Doanh thu",
-      "productCost": "Giá vốn sản phẩm",
       "sampleCost": "Giá vốn mẫu",
       "commission": "Hoa hồng",
-      "net": "Lãi ròng",
-      "roi": "Hoàn vốn",
       "someMissing": "Có sản phẩm chưa nhập giá vốn",
       "avgRate": "Trung bình {rate}",
-      "roiHint": "Mỗi 1 đồng mẫu lãi {n} đồng",
       "product": "Sản phẩm",
       "videos": "Video",
       "orders": "Đơn hàng",
       "rate": "Hoa hồng {rate}",
       "noVideoYet": "đã gửi, chưa có video",
       "advice": "Gợi ý",
-      "costNote": "Giá vốn sản phẩm lấy từ trang \"Giá vốn mẫu\"",
+      "costNote": "Cùng số với Tổng quan và danh sách; quảng cáo chỉ tính khi khớp video của người này",
       "profile": "Xem hồ sơ",
       "inviteNew": "Mời bán hàng mới",
       "inRepeat": "Đã trong danh sách hợp tác lại",
@@ -1826,13 +1854,14 @@
       "levelFixed": "Đặt hạng {level}",
       "levelSet": "Đã đặt hạng {level}, quy tắc sẽ không đổi",
       "levelAuto": "Đã trả về tự động theo quy tắc",
-      "moved": "Gần đây từ {from} sang {to}"
+      "moved": "Gần đây từ {from} sang {to}",
+      "range": "Từ {start} đến {end}"
     },
     "rules": {
       "allShops": "Tất cả shop (shop nào không đặt riêng thì dùng quy tắc này)",
       "upA1": "Doanh thu 30 ngày ≥",
-      "upA2": "hoặc hoàn vốn ≥",
-      "upA3": "x ->",
+      "upA2": "hoặc lãi 90 ngày gấp",
+      "upA3": "lần chi phí mẫu trở lên →",
       "upA4": "lên hạng A, vào danh sách hợp tác lại",
       "upAHint": "Doanh thu theo tiền tệ của shop: {money} (phải từng ra đơn)",
       "atLeastB1": "Đã đăng video và ra đơn →",
@@ -1845,8 +1874,8 @@
       "decay1": "Nhà sáng tạo hạng A",
       "decay2": "ngày không ra đơn →",
       "decay3": "xuống hạng B",
-      "todayUp": "Hôm nay {n} người lên hạng",
-      "todayDown": "Hôm nay {n} người xuống hạng",
+      "todayUp": "{n} người phù hợp",
+      "todayDown": "{n} người phù hợp",
       "todayBlock": "Hôm nay có {n} người chờ bạn xác nhận",
       "pvUp": "Hôm nay lên hạng A (vào danh sách hợp tác lại)",
       "pvDown": "Hôm nay xuống hạng C",
@@ -1856,7 +1885,9 @@
       "note": "Mỗi lần mở thư viện sẽ xếp lại theo dữ liệu mới nhất; hạng bạn tự đặt sẽ không bị quy tắc đổi lại",
       "save": "Lưu và bật",
       "saved": "Đã lưu quy tắc lên xuống hạng"
-    }
+    },
+    "samplesAll": "Tổng cộng đã gửi {n} mẫu",
+    "samplesIn": "gồm {n} mẫu"
   },
   "spark": {
     "col": "Mã quảng cáo",
@@ -1881,5 +1912,120 @@
     "pickedVideos": "Đã chọn {n} video",
     "requestPicked": "Xin mã của {n} nhà sáng tạo này",
     "howItWorks": "Sẽ mở phần nhắn tin với nội dung viết sẵn (shop Việt Nam dùng tiếng Việt); khi họ gửi mã qua tin nhắn, hộp thư sẽ tự nhận ra và điền vào"
+  },
+  "common": {
+    "loading": "Đang tải…",
+    "loadFailed": "Không tải được",
+    "retry": "Thử lại"
+  },
+  "money": {
+    "title": "Chi và thu từ nhà sáng tạo",
+    "days": "{n} ngày",
+    "retry": "Thử lại",
+    "gmv": "Doanh thu sau hoàn tiền",
+    "invest": "Tổng chi",
+    "investTitle": "Đã chi",
+    "investSub": "Hàng mẫu + hoa hồng + quảng cáo",
+    "backTitle": "Thu về",
+    "back": "Còn lại",
+    "net": "Lãi ròng",
+    "netMost": "Lãi ròng tối đa",
+    "netSub": "Còn lại − tổng chi",
+    "roi": "Thu về trên 1 đồng chi",
+    "roiSub": "Trên 1 mới là lãi",
+    "roiWait": "Điền đủ giá vốn mới tính được",
+    "roiNoInvest": "Không chi gì trong kỳ này",
+    "partial": "Chưa đủ",
+    "atMost": "≤ {money}",
+    "rule": "Thu về trên 1 đồng chi = tiền còn lại (doanh thu − giá vốn − phí sàn) ÷ tổng chi (hàng mẫu + hoa hồng + quảng cáo). Trên 1 là lãi, dưới 1 là lỗ.",
+    "vsPrevious": "So với kỳ trước",
+    "ordersCount": "{n} đơn",
+    "sampleGoods": "Giá trị hàng mẫu",
+    "sampleShipping": "Phí gửi mẫu",
+    "commission": "Hoa hồng thường",
+    "adsCommission": "Hoa hồng quảng cáo",
+    "adSpend": "Chi quảng cáo",
+    "adSpendSub": "Cho video nhà sáng tạo",
+    "samplesCount": "{n} mẫu",
+    "samplesMissing": "{n} mẫu, {m} mẫu thiếu giá vốn",
+    "shippingMissing": "{n} mẫu thiếu phí gửi",
+    "lost": "Đã trừ {money} hủy và hoàn",
+    "productCost": "Giá vốn hàng",
+    "costMissing": "{rate} doanh thu thiếu giá vốn, chưa tính",
+    "fee": "Phí sàn",
+    "feeEst": "{money} là ước tính",
+    "feeSub": "Theo đối soát thật",
+    "lackCost": "Thiếu giá vốn",
+    "warn": {
+      "noOrders": "{shop}: chưa đồng bộ đơn hàng nên chưa tính",
+      "short": "{shop}: đơn hàng chỉ có từ {date}, chi và thu đều tính từ ngày này",
+      "gap": "{shop}: {n} ngày thiếu đơn hàng, doanh thu thật cao hơn",
+      "noFee": "{shop}: chưa có đối soát nên chưa ước tính được phí sàn",
+      "noAds": "{shop}: chưa có dữ liệu quảng cáo nên chưa trừ chi phí quảng cáo. Nếu có chạy quảng cáo, lãi thật sẽ thấp hơn số này"
+    },
+    "notesOpen": "Cách tính các số này",
+    "notesClose": "Ẩn giải thích",
+    "note": {
+      "window": "Tính trọn ngày theo giờ của shop, đến hôm qua: đơn theo ngày đặt, mẫu theo ngày gửi, quảng cáo theo ngày chi.",
+      "fee": "Phí sàn gồm phí dịch vụ, vận chuyển, tổn thất hoàn hàng và voucher shop, không gồm hoa hồng. Đơn chưa đối soát được ước tính, sau đó tự thay bằng số thật.",
+      "ads": "{shop}: chỉ tính {used} quảng cáo khớp được với video của nhà sáng tạo. Cả shop chi {total}; {rest} còn lại là video của shop, thẻ sản phẩm hoặc không rõ của ai, chưa tính ở đây.",
+      "converted": "Các shop dùng tiền tệ khác nhau nên tổng quy ra CNY.",
+      "noPrevious": "{shop} thiếu đơn kỳ trước nên không so sánh được tổng. Chọn từng shop để xem mức tăng giảm.",
+      "previousGap": "Kỳ trước thiếu đơn {n} ngày nên mức tăng hơi cao hơn thật.",
+      "platform": "“GMV” ở trên cùng là số của sàn, chưa trừ hủy và hoàn, nên cao hơn doanh thu ở đây."
+    },
+    "missing": {
+      "title": "{n} sản phẩm thiếu giá vốn nên lãi chưa đúng",
+      "desc": "Ảnh hưởng {money} doanh thu, lớn nhất xếp trước. Lưu xong tính lại ngay.",
+      "gmv": "Doanh thu {money}",
+      "samples": "Gửi {n} mẫu",
+      "unit": "Giá vốn",
+      "ship": "Phí gửi mẫu",
+      "optional": "Không bắt buộc",
+      "more": "Xem thêm {n}",
+      "less": "Thu gọn"
+    },
+    "costSaved": "Đã lưu giá vốn và tính lại",
+    "by": {
+      "creator": "Theo nhà sáng tạo",
+      "product": "Theo sản phẩm",
+      "shop": "Theo shop"
+    },
+    "only": {
+      "all": "Tất cả",
+      "earn": "Đang lãi",
+      "lose": "Đang lỗ",
+      "unsure": "Thiếu giá vốn"
+    },
+    "search": {
+      "creator": "Tìm nhà sáng tạo",
+      "product": "Tìm sản phẩm"
+    },
+    "creatorsLine": "{n} nhà sáng tạo có phát sinh, {lose} đang lỗ",
+    "empty": "Không có dữ liệu phù hợp trong kỳ này",
+    "col": {
+      "creator": "Nhà sáng tạo",
+      "product": "Sản phẩm",
+      "shop": "Shop",
+      "gmv": "Doanh thu",
+      "cost": "Giá vốn + phí",
+      "sample": "Hàng mẫu",
+      "commissionAll": "Hoa hồng",
+      "adSpend": "Quảng cáo",
+      "invest": "Tổng chi",
+      "net": "Lãi ròng",
+      "roi": "Thu về / 1 chi"
+    },
+    "gmvDays": "Doanh thu {n} ngày",
+    "netDays": "Lãi ròng {n} ngày",
+    "indexing": "Đang sắp xếp đơn hàng, lần đầu mất hơn mười giây rồi sẽ tự hiện; các trang khác vẫn dùng bình thường.",
+    "indexingCount": "({done} / {total})",
+    "counting": "Đang tính, lần đầu mất vài giây…",
+    "adSpendNone": "Chưa có dữ liệu quảng cáo"
+  },
+  "discard": {
+    "title": "Nội dung chưa lưu",
+    "text": "Nếu đóng, nội dung vừa nhập sẽ mất.",
+    "ok": "Đóng, không lưu"
   }
 }

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { AlertTriangle, Cookie, FileUp, Loader2, ShieldCheck, X } from 'lucide-vue-next'
+import { useChDialog } from './useChDialog'
 import { useI18n } from 'vue-i18n'
 import type { CreatorHubShop } from '../../../../../shared/creatorHub'
 import { creatorHubError } from './creatorHubFormat'
@@ -30,7 +31,12 @@ watch(() => props.open, (open) => {
 async function pickFile(event: Event) {
   const file = (event.target as HTMLInputElement).files?.[0]
   if (!file) return
-  cookieJson.value = await file.text()
+  error.value = ''
+  try {
+    // 导出的 Cookie 只有几十 KB；选错成大文件会把输入框卡死
+    if (file.size > 2 * 1024 * 1024) throw new Error('CREATOR_HUB_COOKIE_JSON_INVALID')
+    cookieJson.value = await file.text()
+  } catch { error.value = t('creatorHub.errors.COOKIE_JSON_INVALID') }
   ;(event.target as HTMLInputElement).value = ''
 }
 
@@ -48,12 +54,14 @@ async function submit() {
     busy.value = false
   }
 }
+
+const { dialogEl, requestClose } = useChDialog({ close: () => emit('close'), busy: () => busy.value, content: () => [cookieJson.value, name.value] })
 </script>
 
 <template>
   <Teleport to="body">
-    <div v-if="open" class="vg-scope vg-backdrop" @click.self="!busy && emit('close')">
-      <div class="vg-dialog vg-dialog--wide" role="dialog" aria-modal="true" data-testid="creator-hub-cookie-dialog">
+    <div v-if="open" class="vg-scope vg-backdrop" @click.self="requestClose">
+      <div ref="dialogEl" tabindex="-1" class="vg-dialog vg-dialog--wide" role="dialog" aria-modal="true" data-testid="creator-hub-cookie-dialog">
         <div class="vg-dialog__head">
           <div class="vg-dialog__title">
             <span class="vg-dialog__title-icon"><Cookie :size="19" /></span>
@@ -62,7 +70,7 @@ async function submit() {
               <p>{{ t('creatorHub.cookie.subtitle') }}</p>
             </div>
           </div>
-          <button class="vg-icon-btn" :disabled="busy" :aria-label="t('creatorHub.actions.close')" @click="emit('close')"><X :size="16" /></button>
+          <button class="vg-icon-btn" :disabled="busy" :aria-label="t('creatorHub.actions.close')" @click="requestClose"><X :size="16" /></button>
         </div>
         <div class="vg-dialog__body">
           <ol class="ch-steps">
@@ -81,7 +89,7 @@ async function submit() {
               <button class="vg-btn vg-btn--xs vg-btn--outline" type="button" :disabled="busy" @click="fileInput?.click()"><FileUp :size="12" />{{ t('creatorHub.cookie.fromFile') }}</button>
               <input ref="fileInput" type="file" accept=".json,application/json,text/plain" hidden @change="pickFile" />
             </div>
-            <textarea id="ch-cookie-json" v-model="cookieJson" class="vg-textarea ch-cookie-text" rows="8" spellcheck="false" autocomplete="off" :placeholder="t('creatorHub.cookie.jsonPlaceholder')" />
+            <textarea id="ch-cookie-json" autofocus v-model="cookieJson" class="vg-textarea ch-cookie-text" rows="8" spellcheck="false" autocomplete="off" :placeholder="t('creatorHub.cookie.jsonPlaceholder')" />
           </div>
           <div class="vg-notice vg-notice--warning"><ShieldCheck :size="16" /><span>{{ t('creatorHub.cookie.security') }}</span></div>
           <div v-if="error" class="vg-notice vg-notice--danger"><AlertTriangle :size="16" /><span>{{ error }}</span></div>
@@ -89,7 +97,7 @@ async function submit() {
         <div class="vg-dialog__foot">
           <span class="vg-muted">{{ busy ? t('creatorHub.cookie.verifying') : '' }}</span>
           <div class="vg-dialog__foot-actions">
-            <button class="vg-btn vg-btn--outline" :disabled="busy" @click="emit('close')">{{ t('creatorHub.actions.cancel') }}</button>
+            <button class="vg-btn vg-btn--outline" :disabled="busy" @click="requestClose">{{ t('creatorHub.actions.cancel') }}</button>
             <button class="vg-btn vg-btn--primary" :disabled="busy || !cookieJson.trim()" data-testid="creator-hub-cookie-submit" @click="submit">
               <Loader2 v-if="busy" :size="14" class="vg-spin" />{{ t('creatorHub.cookie.submit') }}
             </button>

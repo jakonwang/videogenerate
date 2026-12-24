@@ -112,7 +112,7 @@ let creatorsCache: { at: number; value: any } | null = null
 export const DEFAULT_BUSINESS_SOURCES: BusinessSources = {
   insights: async () => (await import('../content-hub/service')).contentHubService.insights(7),
   creators: async () => {
-    if (!creatorsCache || Date.now() - creatorsCache.at > CREATORS_REFRESH_MS) creatorsCache = { at: Date.now(), value: (await import('../tiktok-creator-hub/service')).creatorHubService.getOverview() }
+    if (!creatorsCache || Date.now() - creatorsCache.at > CREATORS_REFRESH_MS) creatorsCache = { at: Date.now(), value: await (await import('../tiktok-creator-hub/service')).creatorHubService.getOverview() }
     return creatorsCache.value
   },
   creative: async () => (await import('../tiktok-creative-studio/service')).tiktokCreativeStudioService.listSummary() as any,

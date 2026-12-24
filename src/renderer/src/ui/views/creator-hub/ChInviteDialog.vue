@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
 import { AlarmClock, ArrowRight, CalendarClock, CalendarDays, Check, Gauge, Gift, Info, MessageSquare, Package, Plus, RefreshCw, Search, Send, Sparkles, Timer, Trash2, UserCheck, UserMinus, Users, X } from 'lucide-vue-next'
+import { useChDialog } from './useChDialog'
 import { useI18n } from 'vue-i18n'
 import type { CreatorHubMessageTemplate, CreatorHubPoolRow, CreatorHubShop } from '../../../../../shared/creatorHub'
-import { DEFAULT_FOLLOW_DAYS, DEFAULT_FOLLOW_MESSAGES, DEFAULT_INVITE_MESSAGE, FOLLOW_DAY_LIMITS, INVITE_MESSAGE_MAX, MESSAGE_MAX, fillMessage, messageProblem, type OutreachFollow, type OutreachKind, type OutreachWindow, type OutreachPlan, type OutreachProduct, type OutreachProductOption, type OutreachSettings, type OutreachSkip, type OutreachTaskRow } from '../../../../../shared/creatorOutreach'
+import { DEFAULT_ADS_COMMISSION, DEFAULT_FOLLOW_DAYS, DEFAULT_FOLLOW_MESSAGES, DEFAULT_INVITE_MESSAGE, FOLLOW_DAY_LIMITS, INVITE_MESSAGE_MAX, MESSAGE_MAX, fillMessage, messageProblem, type OutreachFollow, type OutreachKind, type OutreachWindow, type OutreachPlan, type OutreachProduct, type OutreachProductOption, type OutreachSettings, type OutreachSkip, type OutreachTaskRow } from '../../../../../shared/creatorOutreach'
 import { brokenAvatars } from './brokenAvatars'
-import { creatorHubError, formatCount, formatDuration, formatMoney, shopMoney } from './creatorHubFormat'
+import { initialOf, creatorHubError, formatCount, formatDuration, formatMoney, shopMoney } from './creatorHubFormat'
 import ChOutreachSettings from './ChOutreachSettings.vue'
 
 /**
@@ -31,10 +32,14 @@ const options = ref<OutreachProductOption[]>([])
 const optionTotal = ref(0)
 const productQuery = ref('')
 const loadingProducts = ref(false)
+/** 店长里预设的广告佣金，新加的商品先带上 */
+const presetAds = ref(DEFAULT_ADS_COMMISSION)
 const endDate = ref('')
 const freeSample = ref(true)
 const autoReview = ref(false)
 let searchTimer: ReturnType<typeof setTimeout> | null = null
+let productSeq = 0
+let planSeq = 0
 
 /* ---------- 内容 */
 const templateId = ref('')
@@ -103,7 +108,7 @@ function dateInput(ts: number) {
 const minDate = dateInput(Date.now() + 86_400_000)
 
 watch(() => props.kind, async (kind) => {
-  if (!kind || !props.shop) return
+  if (!kind || !props.shop) { planSeq += 1; productSeq += 1; return }
   step.value = kind === 'invite' ? 'products' : 'content'
   error.value = ''
   plan.value = null
@@ -140,13 +145,16 @@ async function loadSettings() {
 }
 async function loadProducts(first = false) {
   if (!props.shop) return
+  const mine = ++productSeq
   loadingProducts.value = true
   try {
     const result = await api.outreachProducts({ shopId: props.shop.id, q: productQuery.value.trim() || undefined })
+    if (mine !== productSeq) return
     options.value = result.rows
     optionTotal.value = result.total
-    if (first && !products.value.length) products.value = result.last.slice(0, 50)
-  } catch (err) { error.value = creatorHubError(err, t) } finally { loadingProducts.value = false }
+    presetAds.value = result.adsCommission ?? DEFAULT_ADS_COMMISSION
+    if (first && !products.value.length) products.value = result.last.slice(0, 50).map((item) => ({ ...item, adsCommission: item.adsCommission ?? presetAds.value }))
+  } catch (err) { if (mine === productSeq) error.value = creatorHubError(err, t) } finally { if (mine === productSeq) loadingProducts.value = false }
 }
 watch(productQuery, () => {
   if (searchTimer) clearTimeout(searchTimer)
@@ -157,16 +165,17 @@ const pickedIds = computed(() => new Set(products.value.map((item) => item.produ
 function addProduct(option: OutreachProductOption) {
   if (pickedIds.value.has(option.productId) || products.value.length >= 50) return
   const commission = products.value[products.value.length - 1]?.commission ?? 10
-  products.value = [...products.value, { productId: option.productId, title: option.title, thumb: option.thumb, price: option.price, currency: option.currency, commission }]
+  products.value = [...products.value, { productId: option.productId, title: option.title, thumb: option.thumb, price: option.price, currency: option.currency, commission, adsCommission: presetAds.value }]
 }
 function removeProduct(id: string) {
   products.value = products.value.filter((item) => item.productId !== id)
 }
-function setCommission(id: string, value: string) {
+function setCommission(id: string, key: 'commission' | 'adsCommission', value: string) {
   const number = Number(value)
-  products.value = products.value.map((item) => (item.productId === id ? { ...item, commission: Number.isFinite(number) ? number : item.commission } : item))
+  products.value = products.value.map((item) => (item.productId === id && Number.isFinite(number) ? { ...item, [key]: number } : item))
 }
-const badCommission = computed(() => products.value.some((item) => !(item.commission >= 1 && item.commission <= 80)))
+const badPercent = (value: number | undefined) => !(Number(value) >= 1 && Number(value) <= 80)
+const badCommission = computed(() => products.value.some((item) => badPercent(item.commission) || badPercent(item.adsCommission)))
 
 function pickTemplate(id: string) {
   templateId.value = id
@@ -240,11 +249,19 @@ const canNext = computed(() => {
 function creators() {
   return props.rows.map((row) => ({ creatorId: row.creatorId, handle: row.handle, nickname: row.nickname, avatar: row.avatar, invitedIn90d: row.invitedIn90d, collaborated: row.collaborated, blocked: row.blocked || row.blockedByShop }))
 }
-/** 平台额度：确认页先读一次（5 分钟内用缓存），发送计划会按它封顶 */
+/** 先按本机记录出计划，马上能点；平台额度要联网读（5 分钟内用缓存），回来再按它更新一次 */
 async function refreshPlan() {
   if (!props.shop || !props.kind) return
-  await window.api.tiktokCreatorHub.platformQuota({ shopId: props.shop.id }).catch(() => null)
-  try { plan.value = await api.outreachPlan({ shopId: props.shop.id, kind: props.kind, creators: creators() }) } catch (err) { error.value = creatorHubError(err, t) }
+  const mine = ++planSeq
+  const input = { shopId: props.shop.id, kind: props.kind, creators: creators() }
+  const read = async () => {
+    const value = await api.outreachPlan(input)
+    if (mine === planSeq) plan.value = value
+  }
+  try {
+    await read()
+    void api.platformQuota({ shopId: input.shopId }).then(() => (mine === planSeq ? read() : undefined)).catch(() => undefined)
+  } catch (err) { if (mine === planSeq) error.value = creatorHubError(err, t) }
 }
 async function next() {
   if (!canNext.value) return
@@ -305,7 +322,8 @@ async function start() {
   try {
     const endAt = new Date(`${endDate.value}T23:59:59`).getTime()
     const follow = await buildFollow()
-    const task = await api.outreachCreate({
+    // 界面里的商品是响应式对象，直接传给主进程会报「could not be cloned」，先转成普通数据
+    const task = await api.outreachCreate(JSON.parse(JSON.stringify({
       shopId: props.shop.id,
       kind: props.kind,
       creators: creators(),
@@ -319,19 +337,21 @@ async function start() {
       sampleAutoReview: isInvite.value && freeSample.value ? autoReview.value : undefined,
       follow,
       window: sendWindow(),
-    })
+    })))
     emit('created', task)
   } catch (err) { error.value = creatorHubError(err, t) } finally { busy.value = false }
 }
 function priceText(option: { price?: number; currency?: string }) {
   return option.price != null ? formatMoney(option.price, option.currency || shopMoney(props.shop ? [props.shop] : [], props.shop?.id)) : ''
 }
+
+const { dialogEl, requestClose } = useChDialog({ close: () => emit('close'), busy: () => busy.value, content: () => [products.value, endDate.value, freeSample.value, autoReview.value, name.value, message.value, chosenVariants.value] })
 </script>
 
 <template>
   <Teleport to="body">
-    <div v-if="kind && shop" class="vg-scope vg-backdrop" @click.self="!busy && emit('close')">
-      <div class="vg-dialog co-dlg" :class="{ 'co-dlg--narrow': !isInvite }" role="dialog" aria-modal="true" :data-testid="`creator-outreach-${kind}-dialog`">
+    <div v-if="kind && shop" class="vg-scope vg-backdrop" @click.self="requestClose">
+      <div ref="dialogEl" tabindex="-1" class="vg-dialog co-dlg" :class="{ 'co-dlg--narrow': !isInvite }" role="dialog" aria-modal="true" :data-testid="`creator-outreach-${kind}-dialog`">
         <div class="vg-dialog__head">
           <div class="vg-dialog__title">
             <span class="vg-dialog__title-icon"><Send v-if="isInvite" :size="19" /><Users v-else :size="19" /></span>
@@ -343,7 +363,7 @@ function priceText(option: { price?: number; currency?: string }) {
               </span>
             </div>
           </div>
-          <button class="vg-icon-btn" :disabled="busy" :aria-label="t('creatorHub.actions.close')" @click="emit('close')"><X :size="16" /></button>
+          <button class="vg-icon-btn" :disabled="busy" :aria-label="t('creatorHub.actions.close')" @click="requestClose"><X :size="16" /></button>
         </div>
 
         <div v-if="isInvite" class="co-steps">
@@ -356,7 +376,15 @@ function priceText(option: { price?: number; currency?: string }) {
           <!-- ① 选商品 -->
           <template v-if="step === 'products'">
             <div class="co-label"><Package :size="15" /><b>{{ t('creatorHub.outreach.invite.products') }}</b>{{ t('creatorHub.outreach.invite.productsHint') }}<span class="co-right">{{ t('creatorHub.outreach.invite.picked', { count: products.length }) }}</span></div>
-            <table v-if="products.length" class="vg-table vg-table--compact co-ptable">
+            <table v-if="products.length" class="vg-table vg-table--compact co-ptable co-ptable--pct">
+              <thead>
+                <tr>
+                  <th>{{ t('creatorHub.outreach.invite.products') }}</th>
+                  <th class="num co-ptable__pct">{{ t('creatorHub.outreach.invite.commission') }}</th>
+                  <th class="num co-ptable__pct">{{ t('creatorHub.outreach.invite.adsCommission') }}</th>
+                  <th class="co-ptable__act" />
+                </tr>
+              </thead>
               <tbody>
                 <tr v-for="item in products" :key="item.productId">
                   <td>
@@ -367,8 +395,13 @@ function priceText(option: { price?: number; currency?: string }) {
                     </div>
                   </td>
                   <td class="num">
-                    <label class="co-commission" :class="{ 'vg-input--error': !(item.commission >= 1 && item.commission <= 80) }">
-                      <input type="number" min="1" max="80" step="0.5" :value="item.commission" :aria-label="t('creatorHub.outreach.invite.commission')" @input="setCommission(item.productId, ($event.target as HTMLInputElement).value)" /><span>%</span>
+                    <label class="co-commission" :class="{ 'vg-input--error': badPercent(item.commission) }">
+                      <input type="number" min="1" max="80" step="0.5" :value="item.commission" :aria-label="t('creatorHub.outreach.invite.commission')" @input="setCommission(item.productId, 'commission', ($event.target as HTMLInputElement).value)" /><span>%</span>
+                    </label>
+                  </td>
+                  <td class="num">
+                    <label class="co-commission" :class="{ 'vg-input--error': badPercent(item.adsCommission) }">
+                      <input type="number" min="1" max="80" step="0.5" :value="item.adsCommission" :aria-label="t('creatorHub.outreach.invite.adsCommission')" data-testid="creator-invite-ads-commission" @input="setCommission(item.productId, 'adsCommission', ($event.target as HTMLInputElement).value)" /><span>%</span>
                     </label>
                   </td>
                   <td class="num"><button class="vg-icon-btn" :title="t('creatorHub.outreach.invite.remove')" @click="removeProduct(item.productId)"><Trash2 :size="14" /></button></td>
@@ -439,7 +472,7 @@ function priceText(option: { price?: number; currency?: string }) {
             <div class="vg-stack" style="gap: 8px">
               <span class="co-label">{{ t('creatorHub.outreach.invite.preview') }}</span>
               <div class="co-phone">
-                <div class="co-phone__head"><span class="vg-avatar">{{ (shop.name || '?').slice(0, 1) }}</span>{{ shop.name }}</div>
+                <div class="co-phone__head"><span class="vg-avatar">{{ initialOf(shop.name) }}</span>{{ shop.name }}</div>
                 <div class="co-bubble">{{ preview || '…' }}</div>
                 <div v-if="isInvite && products.length" class="co-inv">
                   <div class="co-inv__t">{{ shop.name }} {{ t('creatorHub.outreach.invite.previewCard') }}<span>{{ products[0].commission }}%</span></div>
@@ -528,7 +561,7 @@ function priceText(option: { price?: number; currency?: string }) {
           <span class="co-tip"><Info :size="13" />{{ t('creatorHub.outreach.invite.background') }}</span>
           <div class="vg-dialog__foot-actions">
             <button v-if="steps.indexOf(step) > 0" class="vg-btn vg-btn--outline" :disabled="busy" @click="back">{{ t('creatorHub.outreach.invite.back') }}</button>
-            <button v-else class="vg-btn vg-btn--outline" :disabled="busy" @click="emit('close')">{{ t('creatorHub.actions.cancel') }}</button>
+            <button v-else class="vg-btn vg-btn--outline" :disabled="busy" @click="requestClose">{{ t('creatorHub.actions.cancel') }}</button>
             <button v-if="step !== 'confirm' && isInvite" class="vg-btn vg-btn--primary" :disabled="!canNext" data-testid="creator-outreach-next" @click="next">{{ t('creatorHub.outreach.invite.next') }}</button>
             <button v-else class="vg-btn vg-btn--primary" :disabled="busy || !plan?.ready || Boolean(problem) || !canStart" data-testid="creator-outreach-start" @click="start">
               <RefreshCw v-if="busy" :size="14" class="vg-spin" /><CalendarClock v-else-if="prefs.scheduled" :size="14" /><Send v-else :size="14" />{{ busy ? t('creatorHub.outreach.invite.starting') : prefs.scheduled ? t('creatorHub.outreach.window.start', { from: prefs.from, count: plan?.ready || 0 }) : isInvite ? t('creatorHub.outreach.invite.start', { count: plan?.ready || 0 }) : t('creatorHub.outreach.message.start', { count: plan?.ready || 0 }) }}
