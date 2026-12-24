@@ -37,6 +37,7 @@ import type { ShopTarget } from '../tiktok-creator-hub/browser'
 import { inBackground, promotePage } from '../../lib/pageAsk'
 import { inboxPages, isSystemNote, type InboxPageHandle, type InboxRawConversation, type InboxRawMessage, type ReplyCheck } from './inboxPage'
 import { inboxRepo, outreachRepo } from './repo'
+import { assertOnDuty } from '../moving/duty'
 
 const LIST_MAX = 120
 const WATCH_MS = 5 * 60_000
@@ -311,6 +312,7 @@ async function sendReply(shop: CreatorHubShop, row: InboxConversation, text: str
   let unconfirmed: boolean | undefined
   const value = text.trim().slice(0, INBOX_TEXT_MAX)
   if (!value) throw new Error('OUTREACH_MESSAGE_EMPTY')
+  await assertOnDuty()
   try {
     unconfirmed = (await deps.use(shopTarget(shop), (page) => page.reply(row.conversationId, row.handle, value, seenAt, check, row.creatorAt)))?.unconfirmed
   } catch (error) {

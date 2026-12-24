@@ -30,7 +30,7 @@ import { buildGmvMaxSessionToolCall, enrichGmvMaxSessionActionIdentity, isGmvMax
 import { assertGmvMaxPortfolioEvidenceFresh } from './portfolioFreshness'
 import { gmvMaxRepo } from './sqlite'
 import { invalidateAdCoverage, readAdCoverage } from './coverage'
-import { gmvMaxHost } from './hostBridge'
+import { assertGmvOnDuty, gmvMaxHost } from './hostBridge'
 import { advanceGmvMaxSopInterventionObservation, buildGmvMaxAutomaticSopInstance, buildGmvMaxDailySopTasks, buildGmvMaxMatureAssessment, buildGmvMaxProductDailyMetrics, buildGmvMaxSopAutomationRunId, buildGmvMaxSopInterventionOutcome, buildGmvMaxSopMetricSummary, classifyGmvMaxCreativeGrade, completeEvidenceBackedGmvMaxSopTasks, countGmvMaxObservedDeliveryDays, detectGmvMaxSopTrack, evaluateGmvMaxSopInstance, GMV_MAX_SOP_AUTOMATION_RETRY_MS, GMV_MAX_WINNER_DRAFT_RETRY_MS, planGmvMaxSopAutomation, selectGmvMaxAutomaticSopProductCandidate, shouldCreateGmvMaxSopRollback, shouldRunGmvMaxSopAutomation, supersedeExpiredGmvMaxSopTasks, supersedeGmvMaxSopAutomationTasks } from './sop'
 import { isGmvMaxSopTaskApplicable } from './resolutions'
 import { GMV_MAX_SERVER_URL, type GmvMaxAccountBinding, type GmvMaxAuditRecord, type GmvMaxConnection, type GmvMaxCreativeMetric, type GmvMaxPolicy, type GmvMaxPolicyPreset, type GmvMaxRecommendation, type GmvMaxActionType, type GmvMaxCostInput, type GmvMaxListEntry, type GmvMaxNotificationConfig, type GmvMaxProductCost, type GmvMaxRuleGroup, type GmvMaxStoreCost, type GmvMaxPortfolioPlan, type GmvMaxSchedulerState, type GmvMaxSopInstance, type GmvMaxSopIntervention, type GmvMaxEvidenceAttachment, type GmvMaxSopAutomationRun, type GmvMaxSopTrack, type GmvMaxSupplementalMetric, type GmvMaxSyncAction, type GmvMaxSyncProgress, type GmvMaxWinnerDna, type GmvMaxDecisionAction, type GmvMaxDecisionRuleConfig, type GmvMaxSopTask, type GmvMaxCoachDecision, type GmvMaxCoachRun, type GmvMaxProductProfile } from './types'
@@ -227,6 +227,7 @@ function writableBinding(bindingId: string) {
 }
 
 async function executeRecommendation(item: GmvMaxRecommendation) {
+  await assertGmvOnDuty()
   if (gmvMaxService.schedulerState.emergencyStopped) throw new Error('GMV MAX write operations are paused by the emergency stop.')
   if (executingRecommendationIds.has(item.id)) return gmvMaxRepo.getRecommendation(item.id) || item
   const actionType = item.actionType || 'budget'
@@ -473,6 +474,7 @@ async function executeRecommendation(item: GmvMaxRecommendation) {
 }
 
 async function executePortfolioPlan(input: GmvMaxPortfolioPlan) {
+  await assertGmvOnDuty()
   if (gmvMaxService.schedulerState.emergencyStopped) throw new Error('GMV MAX write operations are paused by the emergency stop.')
   if (executingPortfolioIds.has(input.id)) return gmvMaxRepo.getPortfolioPlan(input.id) || input
   const current = gmvMaxRepo.getPortfolioPlan(input.id)
@@ -3344,6 +3346,7 @@ export const gmvMaxService = {
     if (!item) throw new Error('GMV MAX portfolio plan does not exist.')
     if (item.status === 'executed') return item
     if (item.status !== 'proposed') throw new Error(`Portfolio plan cannot be approved from status ${item.status}.`)
+    await assertGmvOnDuty()
     const approved = gmvMaxRepo.savePortfolioPlan({ ...item, status: 'approved', updatedAt: Date.now() })
     return await executePortfolioPlan(approved)
   },

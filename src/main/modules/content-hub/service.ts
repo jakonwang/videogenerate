@@ -12,6 +12,7 @@ import { join } from 'node:path'
 import { Notification } from 'electron'
 import { getAppPaths } from '../../lib/paths'
 import { applyAlwaysOn } from '../../lib/alwaysOn'
+import { assertOnDuty } from '../moving/duty'
 import { readJsonFile, writeJsonFile } from '../../lib/storeJson'
 import { agentOsService } from '../agent-os/service'
 import { importProductFromLink } from '../agent-os/contentHubCapabilities'
@@ -190,6 +191,7 @@ async function publishRound() {
     try {
       const manager = await aiManager.settings()
       if (manager.enabled && manager.areas.publish) {
+        await assertOnDuty()
         const sent = await autoPublish.tick(manager.autoPublish, manager.launchMarkets[0] || 'VN', manager.claudeDesk)
         if (sent.failed) notify('AI 店长', `有 ${sent.failed} 条视频没发出去，打开 AI 店长设置看原因`)
         if (sent.failed || sent.published) await emitChange('aiManager')

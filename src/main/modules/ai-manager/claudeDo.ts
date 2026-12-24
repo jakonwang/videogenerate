@@ -14,6 +14,7 @@ import type { AiManagerClaudeWork } from '../../../shared/aiManager'
 import { plainProblem } from '../../../shared/managerProblem'
 import { writeJsonFile } from '../../lib/storeJson'
 import { createJsonStore } from '../content-hub/stores'
+import { assertOnDuty } from '../moving/duty'
 import type { GmvMaxProductCost } from '../tiktok-gmv-max/types'
 import { claudeDeskDir } from './claudeDesk'
 import { claudeSkills } from './claudeSkills'
@@ -413,6 +414,7 @@ export const claudeDo = {
         try {
           // 办到一半你把开关关了：剩下的不做
           if (!await isOn()) throw new Error('开关关掉了，没做')
+          if (!claudeDoReadOnly(command.do)) await assertOnDuty()
           const skill = skillOf(command.do)
           if (skill) {
             const group = await groupFor(skill, command)

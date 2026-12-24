@@ -70,6 +70,15 @@ export default defineConfig(({ command }) => {
       },
     },
     plugins: [vue()],
+    build: {
+      rollupOptions: {
+        input: {
+          index: resolve(__dirname, 'src/renderer/index.html'),
+          // 搬家小窗口：不带主界面，单独一页
+          moving: resolve(__dirname, 'src/renderer/moving.html'),
+        },
+      },
+    },
   },
 }
 })

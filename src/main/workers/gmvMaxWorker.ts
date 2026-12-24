@@ -35,6 +35,7 @@ configureGmvMaxAuthRuntime({
 configureGmvMaxHost({
   createCloneDraft: (input) => hostCall('createCloneDraft', { input }),
   getModelCredentials: () => hostCall('getModelCredentials'),
+  assertOnDuty: () => hostCall('assertOnDuty'),
 })
 
 let dropReads = () => undefined as void

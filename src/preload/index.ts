@@ -10,6 +10,7 @@ import type { LaunchCreateInput, LaunchDetailCopy, LaunchJob, LaunchJobStatus, L
 import type { LaunchPublishPlan, LaunchPublishSettingsView } from '../shared/productLaunchPublish'
 import type { OwnAiClaudePatch, OwnAiStatus } from '../shared/ownAi'
 import type { ChatApprovalApi } from '../shared/chatApproval'
+import type { MovingApi } from '../shared/moving'
 import type { ViralClipOutcome, ViralShootJob } from '../shared/viralShoot'
 import type { SceneSwapBatch, SceneSwapCreateInput, SceneSwapInfo, SceneSwapScene, SwapModel } from '../shared/sceneSwap'
 import type { MatrixAccountSettings } from '../shared/publishMatrix'
@@ -1999,6 +2000,33 @@ const api = {
       }
     },
   },
+  /** 搬家：设置 → 换电脑，以及搬家小窗口（shared/moving.ts） */
+  moving: {
+    pickPackDest: () => ipcRenderer.invoke('moving:pickPackDest'),
+    startPack: (input) => ipcRenderer.invoke('moving:startPack', input),
+    pickPackage: () => ipcRenderer.invoke('moving:pickPackage'),
+    pickTarget: (input) => ipcRenderer.invoke('moving:pickTarget', input),
+    startRestore: (input) => ipcRenderer.invoke('moving:startRestore', input),
+    getView: () => ipcRenderer.invoke('moving:getView'),
+    retryJob: () => ipcRenderer.invoke('moving:retryJob'),
+    cancelJob: () => ipcRenderer.invoke('moving:cancelJob'),
+    takeOver: (input) => ipcRenderer.invoke('moving:takeOver', input),
+    cancelTakeOver: () => ipcRenderer.invoke('moving:cancelTakeOver'),
+    openAnyway: () => ipcRenderer.invoke('moving:openAnyway'),
+    openFolder: (input) => ipcRenderer.invoke('moving:openFolder', input),
+    quit: () => ipcRenderer.invoke('moving:quit'),
+    onView: (handler) => {
+      const listener = (_event: unknown, view: Parameters<typeof handler>[0]) => handler(view)
+      ipcRenderer.on('moving:view', listener)
+      return () => { ipcRenderer.off('moving:view', listener) }
+    },
+    onUiPrefs: (handler) => {
+      const listener = (_event: unknown, request: Parameters<typeof handler>[0]) => handler(request)
+      ipcRenderer.on('moving:uiPrefs', listener)
+      return () => { ipcRenderer.off('moving:uiPrefs', listener) }
+    },
+    sendUiPrefs: (input) => ipcRenderer.invoke('moving:sendUiPrefs', input),
+  } satisfies MovingApi as MovingApi,
   /** 用户点的事排队等后台网页时：前面还有几件（0 = 不用等了），可以取消 */
   pageQueue: {
     onChange: (handler: (state: { key: string; ahead: number }) => void) => {

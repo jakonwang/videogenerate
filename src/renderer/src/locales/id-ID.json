@@ -350,6 +350,10 @@
         "label": "Kemampuan dan Model",
         "desc": "Pilih model video, gambar, dan obrolan"
       },
+      "moving": {
+        "label": "Ganti komputer",
+        "desc": "Pindahkan data toko ke komputer lain"
+      },
       "storageManagement": {
         "label": "Manajemen Penyimpanan",
         "desc": "Periksa dan bersihkan cache, hasil, dan data runtime"
@@ -358,6 +362,40 @@
         "label": "Qiniu Storage",
         "desc": "Pengaturan unggah dan pengiriman aset"
       }
+    },
+    "moving": {
+      "subtitle": "Pindahkan semua data di komputer ini ke komputer lain lalu lanjutkan di sana. Hanya satu komputer yang bekerja pada satu waktu.",
+      "packTitle": "Komputer lama: kemas",
+      "packDesc": "Pilih hard disk eksternal untuk mengemas data toko. Setelah selesai, komputer ini berhenti bekerja.",
+      "packButton": "Kemas data",
+      "restoreTitle": "Komputer baru: pulihkan",
+      "restoreDesc": "Colokkan hard disk, lalu pilih paket dari komputer lama.",
+      "restoreButton": "Pulihkan dari paket",
+      "reading": "Memeriksa ukuran…",
+      "confirmPack": "Konfirmasi pengemasan",
+      "confirmRestore": "Konfirmasi pemulihan",
+      "where": "Simpan ke",
+      "size": "Ukuran",
+      "sizeValue": "{size}, {files} file",
+      "free": "Ruang kosong",
+      "from": "Dari",
+      "packedAt": "Dikemas pada",
+      "target": "Lokasi data",
+      "changeFolder": "Pilih folder lain",
+      "changeTarget": "Ganti lokasi",
+      "notEnough": "Ruang tidak cukup, kurang sekitar {size}",
+      "packStop": "Setelah selesai komputer ini berhenti, agar dua komputer tidak memposting video dan memakai uang bersamaan",
+      "packRestart": "Aplikasi dimulai ulang dan tidak mengerjakan hal lain saat mengemas",
+      "loginStay": "Login tidak ikut dibawa; masuk lagi di komputer baru",
+      "packSafe": "Paket berisi data toko, simpan hard disk dengan aman",
+      "keepOld": "Data yang sudah ada di komputer ini tetap disimpan, tidak dihapus",
+      "restoreRestart": "Aplikasi dimulai ulang dan tidak mengerjakan hal lain saat memulihkan",
+      "relogin": "Masuk lagi ke toko TikTok, iklan, publikasi, dan Feishu",
+      "startPack": "Mulai mengemas",
+      "startRestore": "Mulai memulihkan",
+      "restarting": "Memulai ulang…",
+      "cancel": "Batal",
+      "close": "Tutup"
     },
     "storageManagement": {
       "kicker": "Penyimpanan Lokal",

@@ -54,6 +54,7 @@ async function handleHostRequest(current: Worker, message: WorkerResponse) {
     let result: unknown
     if (message.action === 'createCloneDraft') result = await gmvMaxMainHost.createCloneDraft(message.payload?.input as GmvMaxCloneDraftInput)
     else if (message.action === 'getModelCredentials') result = await gmvMaxMainHost.getModelCredentials()
+    else if (message.action === 'assertOnDuty') result = await gmvMaxMainHost.assertOnDuty()
     else throw new Error(`Unsupported GMV MAX host action: ${message.action}`)
     current.postMessage({ authRequestId, result })
   } catch (error) {

@@ -48,6 +48,8 @@ export function noteSending(id: string, on: boolean) {
   if (beatTimer) beat()
 }
 
+export const sendingCount = () => sending.size
+
 /** 要弹出会停住主进程的确认框之前先说一声，免得被当成卡死；关掉后再恢复 */
 export function pauseHeartbeat(paused: boolean) {
   beatPaused = paused

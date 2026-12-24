@@ -1289,6 +1289,10 @@
         "label": "Bộ nhớ và bảo trì",
         "desc": "Bộ nhớ, sao lưu và chẩn đoán"
       },
+      "moving": {
+        "label": "Đổi máy tính",
+        "desc": "Chuyển dữ liệu cửa hàng sang máy khác"
+      },
       "storageManagement": {
         "label": "Quản lý lưu trữ",
         "desc": "Xem dung lượng và dọn bộ nhớ đệm, tệp kết quả, dữ liệu chạy"
@@ -1301,6 +1305,40 @@
         "label": "Lưu trữ đám mây Qiniu",
         "desc": "Cài đặt tải lên và phân phối tài nguyên"
       }
+    },
+    "moving": {
+      "subtitle": "Chuyển toàn bộ dữ liệu trên máy này sang máy khác để làm tiếp. Mỗi lúc chỉ một máy làm việc.",
+      "packTitle": "Máy cũ: đóng gói",
+      "packDesc": "Chọn ổ cứng di động để đóng gói dữ liệu cửa hàng. Xong thì máy này tạm dừng.",
+      "packButton": "Đóng gói",
+      "restoreTitle": "Máy mới: khôi phục",
+      "restoreDesc": "Cắm ổ cứng, chọn gói đã tạo ở máy cũ để chuyển dữ liệu vào máy này.",
+      "restoreButton": "Khôi phục từ gói",
+      "reading": "Đang xem dung lượng…",
+      "confirmPack": "Xác nhận đóng gói",
+      "confirmRestore": "Xác nhận khôi phục",
+      "where": "Lưu vào",
+      "size": "Dung lượng",
+      "sizeValue": "{size}, {files} tệp",
+      "free": "Còn trống",
+      "from": "Từ máy",
+      "packedAt": "Đóng gói lúc",
+      "target": "Nơi đặt dữ liệu",
+      "changeFolder": "Chọn thư mục khác",
+      "changeTarget": "Đổi vị trí",
+      "notEnough": "Không đủ chỗ, còn thiếu khoảng {size}",
+      "packStop": "Đóng gói xong máy này dừng lại, tránh hai máy cùng đăng video và tiêu tiền",
+      "packRestart": "Phần mềm sẽ khởi động lại và không làm việc khác khi đóng gói",
+      "loginStay": "Không mang theo đăng nhập, sang máy mới phải đăng nhập lại",
+      "packSafe": "Gói chứa dữ liệu cửa hàng, hãy giữ ổ cứng cẩn thận",
+      "keepOld": "Dữ liệu sẵn có trên máy này được giữ lại, không bị xóa",
+      "restoreRestart": "Phần mềm sẽ khởi động lại và không làm việc khác khi khôi phục",
+      "relogin": "Cần đăng nhập lại cửa hàng TikTok, quảng cáo, đăng video và Feishu",
+      "startPack": "Bắt đầu đóng gói",
+      "startRestore": "Bắt đầu khôi phục",
+      "restarting": "Đang khởi động lại…",
+      "cancel": "Hủy",
+      "close": "Đóng"
     },
     "storageManagement": {
       "kicker": "Lưu trữ trên máy",

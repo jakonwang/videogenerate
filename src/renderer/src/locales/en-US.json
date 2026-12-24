@@ -3009,6 +3009,10 @@
         "label": "Memory And Maintenance",
         "desc": "Memory, backups and diagnostics"
       },
+      "moving": {
+        "label": "Change computer",
+        "desc": "Move your shop data to another computer"
+      },
       "storageManagement": {
         "label": "Storage Management",
         "desc": "Inspect and clean caches, artifacts, and runtime data"
@@ -3021,6 +3025,40 @@
         "label": "Qiniu Storage",
         "desc": "Upload and asset delivery settings"
       }
+    },
+    "moving": {
+      "subtitle": "Move everything on this computer to another one and carry on there. Only one computer works at a time.",
+      "packTitle": "Old computer: pack up",
+      "packDesc": "Choose an external drive to pack your shop data into. This computer then stops working.",
+      "packButton": "Pack up",
+      "restoreTitle": "New computer: restore",
+      "restoreDesc": "Plug in the drive and choose the package made on the old computer.",
+      "restoreButton": "Restore from package",
+      "reading": "Checking size…",
+      "confirmPack": "Confirm packing",
+      "confirmRestore": "Confirm restore",
+      "where": "Save to",
+      "size": "Size",
+      "sizeValue": "{size}, {files} files",
+      "free": "Free space",
+      "from": "From",
+      "packedAt": "Packed on",
+      "target": "Data location",
+      "changeFolder": "Choose another folder",
+      "changeTarget": "Change location",
+      "notEnough": "Not enough space, about {size} short",
+      "packStop": "This computer stops afterwards, so two computers never post videos or spend money at once",
+      "packRestart": "The app restarts and does no other work while packing",
+      "loginStay": "Logins are not included; log in again on the new computer",
+      "packSafe": "The package holds your shop data, so keep the drive safe",
+      "keepOld": "Data already on this computer is kept, not deleted",
+      "restoreRestart": "The app restarts and does no other work while restoring",
+      "relogin": "Log in again to TikTok shops, ads, publishing and Feishu",
+      "startPack": "Start packing",
+      "startRestore": "Start restoring",
+      "restarting": "Restarting…",
+      "cancel": "Cancel",
+      "close": "Close"
     },
     "storageManagement": {
       "kicker": "Local Storage",

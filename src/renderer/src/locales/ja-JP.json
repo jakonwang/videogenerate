@@ -350,6 +350,10 @@
         "label": "機能とモデル",
         "desc": "動画・画像・チャットのモデルを選択"
       },
+      "moving": {
+        "label": "パソコンの引っ越し",
+        "desc": "ショップのデータを別のパソコンへ移す"
+      },
       "storageManagement": {
         "label": "ストレージ管理",
         "desc": "キャッシュ、生成物、実行データを確認・削除"
@@ -358,6 +362,40 @@
         "label": "Qiniu Storage",
         "desc": "アップロードと素材配信の設定"
       }
+    },
+    "moving": {
+      "subtitle": "このパソコンのデータをまるごと移して、続きから使えます。動くのは同時に 1 台だけです。",
+      "packTitle": "古いパソコン：まとめる",
+      "packDesc": "外付けドライブを選び、ショップのデータを 1 つにまとめます。終わるとこのパソコンは停止します。",
+      "packButton": "データをまとめる",
+      "restoreTitle": "新しいパソコン：復元する",
+      "restoreDesc": "外付けドライブをつなぎ、古いパソコンで作ったパッケージを選びます。",
+      "restoreButton": "パッケージから復元",
+      "reading": "サイズを確認中…",
+      "confirmPack": "まとめる前の確認",
+      "confirmRestore": "復元前の確認",
+      "where": "保存先",
+      "size": "サイズ",
+      "sizeValue": "{size}、{files} ファイル",
+      "free": "空き容量",
+      "from": "元のパソコン",
+      "packedAt": "作成日時",
+      "target": "データの場所",
+      "changeFolder": "別のフォルダーを選ぶ",
+      "changeTarget": "場所を変える",
+      "notEnough": "空き容量が約 {size} 足りません",
+      "packStop": "終わるとこのパソコンは停止し、2 台が同時に動画を投稿したりお金を使ったりするのを防ぎます",
+      "packRestart": "アプリが再起動し、作業中はほかの処理をしません",
+      "loginStay": "ログイン情報は含まれません。新しいパソコンで再ログインが必要です",
+      "packSafe": "ショップのデータが入るので、ドライブは大切に保管してください",
+      "keepOld": "このパソコンにあるデータは削除されず、そのまま残ります",
+      "restoreRestart": "アプリが再起動し、復元中はほかの処理をしません",
+      "relogin": "TikTok ショップ、広告、投稿、Feishu は再ログインが必要です",
+      "startPack": "まとめる",
+      "startRestore": "復元を始める",
+      "restarting": "再起動中…",
+      "cancel": "キャンセル",
+      "close": "閉じる"
     },
     "storageManagement": {
       "kicker": "ローカルストレージ",

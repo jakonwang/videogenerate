@@ -69,6 +69,7 @@ import { creatorHubRepo } from '../tiktok-creator-hub/repo'
 import { cachedPlatformQuota, creatorHubService, shopTarget } from '../tiktok-creator-hub/service'
 import { openBackend, type ShopTarget } from '../tiktok-creator-hub/browser'
 import { outreachPages, type OutreachPage } from './affiliatePage'
+import { assertOnDuty, OffDutyError } from '../moving/duty'
 import { fillRoom, inviteBatch, roomLeft } from './invite'
 import { changeProducts, cleanGroup, endGroup, fetchGroups, groupDetail, renewGroup } from './groups'
 import { DM_UNSURE, INVITE_UNSURE, inboxRepo, outreachRepo, type StoredOutreachItem } from './repo'
@@ -329,6 +330,7 @@ async function sendOne(shop: CreatorHubShop, task: OutreachTask, items: Outreach
   }
   let held: OutreachPage | undefined
   try {
+    await assertOnDuty()
     const page = held = await deps.page(target(shop))
     if (task.kind === 'invite') {
       const groupsBefore = task.groups?.length || 0
@@ -371,6 +373,8 @@ async function sendOne(shop: CreatorHubShop, task: OutreachTask, items: Outreach
     // 样品可能已经提交了：放回队列时记一笔，接着办之前先看平台上还在不在待审
     const recheck = task.kind === 'samples' ? { recheck: true } : {}
     const back = () => outreachRepo.saveItems(items.map((item) => ({ ...item, status: 'queued', ...recheck })))
+    // 不归这台发、确认不了：放回队列，歇一会儿再看
+    if (error instanceof OffDutyError) { back(); return 'ok' }
     if (message.includes(INVITE_UNSURE)) {
       // 组可能已经建好了：不重发，按邀约过记数，留给用户到平台上看
       const at = deps.now()

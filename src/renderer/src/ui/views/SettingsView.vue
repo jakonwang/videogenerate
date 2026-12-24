@@ -10,6 +10,7 @@ import {
   Eye,
   EyeOff,
   HardDrive,
+  MonitorSmartphone,
   Image as ImageIcon,
   KeyRound,
   MessagesSquare,
@@ -30,6 +31,7 @@ import {
 } from 'lucide-vue-next'
 import { useAppSettingsStore, type AppTheme } from '@/stores/appSettings'
 import StorageManagementPanel from '../components/StorageManagementPanel.vue'
+import MovingPanel from '../components/MovingPanel.vue'
 import BrandMemorySettings from '../components/ai/BrandMemorySettings.vue'
 import AiAutomationSettings from '../components/ai/AiAutomationSettings.vue'
 import { useModelSettings } from '../composables/useModelSettings'
@@ -44,12 +46,15 @@ type SettingsSection =
   | 'platforms'
   | 'capabilities'
   | 'storage-management'
+  | 'moving'
   | 'qiniu'
   | 'brand'
   | 'automation'
   | 'ai-service'
   | 'own-ai'
 
+/** 换电脑只有电脑端有：网页版没有这个接口，整栏不出现 */
+const movingAvailable = Boolean((window.api as Partial<typeof window.api>).moving)
 const settingsSection = ref<SettingsSection>('appearance')
 const settingsNavPanel = ref<HTMLElement | null>(null)
 const { t } = useI18n()
@@ -59,7 +64,7 @@ const appSettings = useAppSettingsStore()
 
 watch(() => route.query.section, (value) => {
   const section = String(Array.isArray(value) ? value[0] : value || '') as SettingsSection
-  if (['appearance', 'platforms', 'capabilities', 'storage-management', 'qiniu', 'brand', 'automation', 'ai-service', 'own-ai'].includes(section)) settingsSection.value = section
+  if (['appearance', 'platforms', 'capabilities', 'storage-management', 'qiniu', 'brand', 'automation', 'ai-service', 'own-ai'].includes(section) || (section === 'moving' && movingAvailable)) settingsSection.value = section
 }, { immediate: true })
 
 function revealActiveSettingsSection() {
@@ -143,14 +148,15 @@ const MANAGED_HIDDEN: readonly string[] = ['platforms', 'capabilities', 'qiniu']
 const OwnAiSettings = defineAsyncComponent(() => import('../components/settings/OwnAiSettings.vue'))
 const ownAiAvailable = ref(false)
 const OWN_AI_ITEM = { key: 'own-ai', labelKey: 'cloud.ownAi.navTitle', descKey: 'cloud.ownAi.navDesc', icon: UserRoundCheck } as const
+const MOVING_ITEM = { key: 'moving', labelKey: 'settings.sections.moving.label', descKey: 'settings.sections.moving.desc', icon: MonitorSmartphone } as const
 const sectionGroups = computed(() =>
   allSectionGroups.map((group) => {
-    const extra = group.key === 'ai' && ownAiAvailable.value ? [OWN_AI_ITEM] : []
+    const extra = group.key === 'ai' && ownAiAvailable.value ? [OWN_AI_ITEM] : group.key === 'storage' && movingAvailable ? [MOVING_ITEM] : []
     if (!managedAi.value) return { ...group, items: [...group.items, ...extra] }
     if (group.key === 'ai') {
       return { ...group, items: [{ key: 'ai-service', labelKey: 'cloud.settings.aiServiceLabel', descKey: 'cloud.settings.aiServiceDesc', icon: Sparkles } as const, ...extra] }
     }
-    return { ...group, items: group.items.filter((item) => !MANAGED_HIDDEN.includes(item.key)) }
+    return { ...group, items: [...group.items.filter((item) => !MANAGED_HIDDEN.includes(item.key)), ...extra] }
   }),
 )
 watch(
@@ -346,6 +352,8 @@ onBeforeUnmount(() => {
 
         <!-- Storage -->
         <StorageManagementPanel v-else-if="settingsSection === 'storage-management'" />
+
+        <MovingPanel v-else-if="settingsSection === 'moving' && movingAvailable" />
 
         <BrandMemorySettings v-else-if="settingsSection === 'brand'" />
 

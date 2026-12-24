@@ -1,5 +1,5 @@
 import './lib/ipcGuardBootstrap'
-import { app, BrowserWindow, ipcMain, dialog, protocol, Menu, Tray, nativeImage, screen, crashReporter } from 'electron'
+import { app, BrowserWindow, ipcMain, dialog, protocol, Menu, Tray, nativeImage, powerMonitor, screen, crashReporter } from 'electron'
 import { execFile } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { freemem } from 'node:os'
@@ -91,6 +91,11 @@ import { livePhotoRepo } from './modules/live-photo/repo'
 import { videoParserDownloadService } from './modules/video-parser-download/service'
 import { extractLegacyCapabilityPlatform, mapPlatformToStoredProvider, normalizeCapabilityProfileState } from '../shared/platformSettings'
 import { pauseHeartbeat, stopAlwaysOn } from './lib/alwaysOn'
+import { registerMovingIpc } from './ipc/registerMovingIpc'
+import { focusMovingWindow, movingBoot } from './modules/moving/boot'
+import { startDutyWatch } from './modules/moving/duty'
+import { applyDataLocation, hasPendingMovingJob } from './modules/moving/location'
+import { isForcedRestart, restartApp } from './modules/moving/restart'
 import { gmvMaxScheduler } from './modules/tiktok-gmv-max/scheduler'
 import { gmvMaxMcpClient } from './modules/tiktok-gmv-max/mcpClient'
 import { closeGmvMaxSqlite } from './modules/tiktok-gmv-max/sqlite'
@@ -315,6 +320,7 @@ function ignoreBrokenPipeOnStdStreams() {
 }
 
 configureWindowsStorageRoot()
+const dataLocation = applyDataLocation()
 ignoreBrokenPipeOnStdStreams()
 if (process.platform === 'win32') {
   const softwareRenderingRequested = process.env.VIDEOGENERATE_SOFTWARE_RENDERING === '1'
@@ -343,7 +349,7 @@ app.on('session-created', (ses) => {
 })
 const hasSingleInstanceLock = app.requestSingleInstanceLock()
 if (!hasSingleInstanceLock) app.quit()
-const { cacheDir: electronCacheDir } = getAppPaths()
+const electronCacheDir = hasPendingMovingJob() ? join(getAppPaths().userData, 'moving-cache') : getAppPaths().cacheDir
 app.commandLine.appendSwitch('disk-cache-dir', electronCacheDir)
 app.commandLine.appendSwitch('disable-gpu-shader-disk-cache')
 
@@ -491,6 +497,7 @@ app.on('activate', () => {
 app.on('second-instance', () => {
   // The first instance may still be initializing its BrowserWindow when the
   // second launch arrives. Defer the reveal instead of dropping the request.
+  if (focusMovingWindow()) return
   pendingWindowReveal = true
   revealMainWindow()
 })
@@ -931,6 +938,7 @@ function wireIpc() {
   void import('./modules/clone/crossLineShots').then(({ startCloneShotBackfillWatcher }) => startCloneShotBackfillWatcher()).catch((error) => console.warn('[clone] shot backfill watcher failed to start', error))
   registerVideoWatermarkIpc(ipcMain, () => mainWindow)
   registerStorageManagementIpc(ipcMain)
+  registerMovingIpc(ipcMain)
   // 网页版的 GMV Max / 达人中心页面通过云端实时转交到这台电脑执行（cloud-sync/relayWorker）
   registerTiktokGmvMaxIpc(recordIpcHandlers(ipcMain))
   registerSellerInventoryIpc(recordIpcHandlers(ipcMain))
@@ -970,14 +978,21 @@ app.whenReady().then(async () => {
   mainUiLocale = normalizeAppLocale(app.getLocale())
   await migrateLegacyWindowsUserData()
   markStartupStage('legacy-storage-migrated')
+  registerCloudLicenseIpc()
+  await initCloudLicense()
+  markStartupStage('cloud-license-ready')
+  if (dataLocation.missing && !hasPendingMovingJob()) {
+    dialog.showErrorBox('找不到数据文件夹', `数据放在这里：${dataLocation.missing}\n\n如果在移动硬盘上，插好后再打开软件。数据没有丢。`)
+    app.quit()
+    return
+  }
+  // 搬家没做完、这台在待命：停在小窗口，下面的服务都不启动
+  if (!(await movingBoot())) return
   await ensureAppDirs()
   markStartupStage('app-directories-ready')
   const crashDumpsDir = join(getAppPaths().dataDir, 'crashDumps')
   await mkdir(crashDumpsDir, { recursive: true })
   app.setPath('crashDumps', crashDumpsDir)
-  registerCloudLicenseIpc()
-  await initCloudLicense()
-  markStartupStage('cloud-license-ready')
   // Keep startup paths ready before renderer IPC requests begin.
   wireIpc()
   void productResearchService.ensureServer().catch((error) => {
@@ -986,6 +1001,9 @@ app.whenReady().then(async () => {
   // 商品库、模特库与手机 App 经云端同步（未登录时自动跳过）
   startCloudSync()
   startRelayWorker()
+  // 搬过家的电脑才看：被另一台接手了就停下，重开进待命
+  const duty = startDutyWatch({ onLost: () => restartApp({ force: true }) })
+  powerMonitor.on('resume', () => void duty.checkNow())
   await wireMediaProtocol()
   createWindow()
   markStartupStage('window-created')
@@ -1079,7 +1097,7 @@ app.on('window-all-closed', () => {
 
 app.on('before-quit', (event) => {
   const museJobs = museCreativeStudioService.activeJobs()
-  if (museJobs > 0) {
+  if (museJobs > 0 && !isForcedRestart()) {
     pauseHeartbeat(true)
     const choice = dialog.showMessageBoxSync({
       type: 'warning',

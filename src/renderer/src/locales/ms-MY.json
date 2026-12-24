@@ -350,6 +350,10 @@
         "label": "Keupayaan dan Model",
         "desc": "Pilih model video, imej dan sembang"
       },
+      "moving": {
+        "label": "Tukar komputer",
+        "desc": "Pindahkan data kedai ke komputer lain"
+      },
       "storageManagement": {
         "label": "Pengurusan Storan",
         "desc": "Semak dan bersihkan cache, hasil dan data masa jalan"
@@ -358,6 +362,40 @@
         "label": "Qiniu Storage",
         "desc": "Tetapan muat naik dan penghantaran aset"
       }
+    },
+    "moving": {
+      "subtitle": "Pindahkan semua data di komputer ini ke komputer lain dan sambung di sana. Hanya satu komputer bekerja pada satu masa.",
+      "packTitle": "Komputer lama: bungkus",
+      "packDesc": "Pilih cakera keras luaran untuk membungkus data kedai. Selepas siap, komputer ini berhenti bekerja.",
+      "packButton": "Bungkus data",
+      "restoreTitle": "Komputer baharu: pulihkan",
+      "restoreDesc": "Sambungkan cakera keras dan pilih pakej daripada komputer lama.",
+      "restoreButton": "Pulihkan daripada pakej",
+      "reading": "Menyemak saiz…",
+      "confirmPack": "Sahkan pembungkusan",
+      "confirmRestore": "Sahkan pemulihan",
+      "where": "Simpan ke",
+      "size": "Saiz",
+      "sizeValue": "{size}, {files} fail",
+      "free": "Ruang kosong",
+      "from": "Daripada",
+      "packedAt": "Dibungkus pada",
+      "target": "Lokasi data",
+      "changeFolder": "Pilih folder lain",
+      "changeTarget": "Tukar lokasi",
+      "notEnough": "Ruang tidak cukup, kurang kira-kira {size}",
+      "packStop": "Selepas siap komputer ini berhenti, supaya dua komputer tidak menyiarkan video dan membelanjakan wang serentak",
+      "packRestart": "Aplikasi dimulakan semula dan tidak membuat kerja lain semasa membungkus",
+      "loginStay": "Log masuk tidak dibawa; log masuk semula di komputer baharu",
+      "packSafe": "Pakej mengandungi data kedai, simpan cakera keras dengan selamat",
+      "keepOld": "Data sedia ada di komputer ini dikekalkan, tidak dipadam",
+      "restoreRestart": "Aplikasi dimulakan semula dan tidak membuat kerja lain semasa memulihkan",
+      "relogin": "Log masuk semula ke kedai TikTok, iklan, penerbitan dan Feishu",
+      "startPack": "Mula membungkus",
+      "startRestore": "Mula memulihkan",
+      "restarting": "Memulakan semula…",
+      "cancel": "Batal",
+      "close": "Tutup"
     },
     "storageManagement": {
       "kicker": "Storan Setempat",

@@ -72,7 +72,7 @@ type PersistedState = {
 }
 
 const REFRESH_INTERVAL_MS = 6 * 60 * 60 * 1000
-const IPC_ALLOW_PREFIXES = ['app:', 'window:', 'cloud:', 'updater:']
+const IPC_ALLOW_PREFIXES = ['app:', 'window:', 'cloud:', 'updater:', 'moving:']
 
 export function getLicenseMode(): LicenseMode {
   const raw = typeof __VG_LICENSE_MODE__ !== 'undefined' ? __VG_LICENSE_MODE__ : 'off'
