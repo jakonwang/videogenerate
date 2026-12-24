@@ -423,6 +423,8 @@ export function buildGmvMaxSopMetricSummary(input: {
   creativeInsights: GmvMaxCreativeInsight[]
   supplementalMetrics: GmvMaxSupplementalMetric[]
   contributionMarginRate: string
+  /** 后台每花 1 块、店铺余额实际扣几块 */
+  adFactor?: number
 }): GmvMaxSopMetricSummary {
   const daily = [...input.dailyMetrics].sort((a, b) => a.statDate.localeCompare(b.statDate))
   const supplemental = preferredSupplementalMetrics(input.supplementalMetrics)
@@ -432,6 +434,7 @@ export function buildGmvMaxSopMetricSummary(input: {
   let netGmv = 0
   let consecutiveProfitableDays = 0
   const marginRate = ratio(number(input.contributionMarginRate))
+  const adFactor = input.adFactor || 1
   for (const metric of daily) {
     const date = metric.statDate.slice(0, 10)
     const fallbackOrders = number(metric.orders)
@@ -441,7 +444,7 @@ export function buildGmvMaxSopMetricSummary(input: {
     const dailyNetGmv = extra?.netGmv !== undefined
       ? number(extra.netGmv)
       : Math.max(0, dailyGmv - number(extra?.refundAmount))
-    const dailyProfit = (dailyNetGmv * marginRate) - dailySpend
+    const dailyProfit = (dailyNetGmv * marginRate) - dailySpend * adFactor
     spend += dailySpend
     gmv += dailyGmv
     orders += extra?.orders !== undefined ? number(extra.orders) : fallbackOrders
@@ -459,7 +462,7 @@ export function buildGmvMaxSopMetricSummary(input: {
   const uniqueInsights = new Map(input.creativeInsights.map((item) => [item.creativeId, item]))
   const winningCreativeCount = [...uniqueInsights.values()].filter((item) => item.state === 'winner').length
   const exploringCount = [...uniqueInsights.values()].filter((item) => item.state === 'new' || item.state === 'testing').length
-  const estimatedNetProfit = (netGmv * marginRate) - spend
+  const estimatedNetProfit = (netGmv * marginRate) - spend * adFactor
 
   return {
     spend: decimal(spend),

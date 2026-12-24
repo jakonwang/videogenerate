@@ -1988,7 +1988,12 @@ function buildProductProfitPreview(
       profitable: false,
     };
   const contributionMarginRate = contribution / price;
-  const breakEvenRoi = price / contribution;
+  // 保本要按店铺余额实际扣掉的广告费算
+  const breakEvenRoi =
+    (price / contribution) *
+    (dashboard.value.storeCosts.find(
+      (item) => item.storeId === productDraft.value.storeId,
+    )?.adFactor || 1);
   const policy = policyMap.value.get(productDraft.value.campaignId || "");
   const protectedRoi =
     breakEvenRoi * (1 + (policy?.profitSafetyMarginPercent ?? 15) / 100);

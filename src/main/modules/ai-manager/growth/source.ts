@@ -176,6 +176,7 @@ export async function loadBreakEvens(source: GrowthSource, productIds: string[])
   const [{ makeUnitCost, productMargins, readCostIdentity }, { sellerInventoryDatabase, sellerInventoryRepo }, { computeProductMargins, readMarginSources }, { normalizeCode }] = await Promise.all([
     import('../../tiktok-gmv-max/settlementBreakEven'), import('../../seller-inventory/repo'), import('../../content-hub/productMargin'), import('../../../../shared/sellerInventory'),
   ])
+  const { adFactorOf } = await import('../../money/adFees')
   const db = sellerInventoryDatabase()
   const costs = readMarginSources()
   const wanted = new Set(productIds)
@@ -185,7 +186,7 @@ export async function loadBreakEvens(source: GrowthSource, productIds: string[])
   const { lines, settlements } = await readSettledRows(source)
   const codeCosts = new Map(sellerInventoryRepo.listSkuSettings().filter((item) => Number(item.cost) > 0).map((item) => [normalizeCode(item.code), Number(item.cost)]))
   const own = costs.productCosts.filter((item) => wanted.has(item.productId))
-  const margins = productMargins({ lines, settlements, unitCost: makeUnitCost({ productCosts: own, storeCosts: costs.storeCosts, codeCosts, storeOfShop, identity: readCostIdentity(db) }) })
+  const margins = productMargins({ lines, settlements, unitCost: makeUnitCost({ productCosts: own, storeCosts: costs.storeCosts, codeCosts, storeOfShop, identity: readCostIdentity(db) }), adFactorOfShop: (key) => adFactorOf(storeOfShop.get(key) || '') })
   const guesses = computeProductMargins({ productIds, productCosts: filledCosts(own), storeCosts: costs.storeCosts })
   const out = new Map<string, { roi: number; guess: boolean }>()
   for (const id of wanted) {

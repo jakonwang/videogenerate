@@ -16,7 +16,7 @@ const sum = (values: number[]) => values.reduce((total, value) => total + value,
 
 export type SupplyMoney = {
   /** 商品 → 真实毛利率（没扣广告费） */
-  margins: Map<string, { marginRate: number; guess?: boolean }>
+  margins: Map<string, { marginRate: number; adFactor?: number; guess?: boolean }>
   /** 商品 → 近 30 天广告费（店铺币种）；没读到是 null */
   ads: Map<string, number> | null
   /** 单件进价（店铺币种） */
@@ -62,12 +62,12 @@ function profitOf(style: GrowthStyle, money: SupplyMoney, unitCost: number | nul
     // 没填进价的，估算会拿店铺默认进价顶上，不能信
     if (!margin || amount <= 0 || (margin.guess && unitCost === null)) continue
     known += amount
-    left += amount * margin.marginRate
+    left += amount * margin.marginRate * (margin.adFactor || 1)
     guess ||= Boolean(margin.guess)
   }
   // 九成成交算得出毛利才算数，和投放的保本线一个口径
   if (!(style.amount30 > 0) || known < style.amount30 * 0.9) return null
-  return { value: (left / known) * style.amount30 - sum([...style.products.keys()].map((id) => money.ads!.get(id) || 0)), guess }
+  return { value: (left / known) * style.amount30 - sum([...style.products.keys()].map((id) => (money.ads!.get(id) || 0) * (money.margins.get(id)?.adFactor || 1))), guess }
 }
 
 /** 每个在卖的款还能卖几天，不管缺不缺 */

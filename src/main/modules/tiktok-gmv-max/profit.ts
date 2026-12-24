@@ -20,6 +20,11 @@ function format(value: bigint) {
   return `${negative ? '-' : ''}${whole}${fraction ? `.${fraction}` : ''}`
 }
 
+const factorOf = (value?: number) => (value && value > 1 ? BigInt(Math.round(value * Number(SCALE))) : SCALE)
+
+/** 后台花费换成店铺余额实际扣掉的钱 */
+export const realAdSpend = (spend: bigint, adFactor?: number) => (spend * factorOf(adFactor)) / SCALE
+
 function validCost(input: GmvMaxCostInput) {
   return COST_FIELDS.every((field) => parse(input[field]) !== null)
 }
@@ -64,6 +69,8 @@ export function calculateGmvMaxProfitGuard(input: {
   sellingPriceSource?: GmvMaxProfitGuard['sellingPriceSource']
   minRoi: string
   safetyMarginPercent?: number
+  /** 后台每花 1 块、店铺余额实际扣几块 */
+  adFactor?: number
   cost: GmvMaxCostInput | null
 }): GmvMaxProfitGuard {
   const price = parse(input.sellingPrice)
@@ -84,7 +91,8 @@ export function calculateGmvMaxProfitGuard(input: {
     return { complete: false, contributionMarginRate: '0', breakEvenRoi: '0', effectiveRoiFloor: format(minRoi), reason: 'Contribution profit is not positive.' }
   }
   const contributionMarginRate = (contribution * SCALE) / price
-  const breakEvenRoi = (price * SCALE) / contribution
+  const adFactor = factorOf(input.adFactor)
+  const breakEvenRoi = (price * adFactor) / contribution
   const safetyMultiplier = SCALE + BigInt(Math.max(0, Math.round(input.safetyMarginPercent ?? 15))) * 100n
   const protectedRoi = (breakEvenRoi * safetyMultiplier) / SCALE
   const effectiveRoiFloor = protectedRoi > minRoi ? protectedRoi : minRoi
@@ -93,6 +101,7 @@ export function calculateGmvMaxProfitGuard(input: {
     sellingPrice: format(price),
     sellingPriceSource: input.sellingPriceSource,
     contributionMarginRate: format(contributionMarginRate),
+    adFactor: Number(format(adFactor)),
     breakEvenRoi: format(breakEvenRoi),
     effectiveRoiFloor: format(effectiveRoiFloor),
   }
@@ -123,6 +132,7 @@ export function calculateGmvMaxConfiguredProductProfitGuard(input: {
       sellingPriceSource: 'product',
       minRoi: input.minRoi,
       safetyMarginPercent: input.safetyMarginPercent,
+      adFactor: input.storeCost?.adFactor,
       cost: resolveGmvMaxCost(variant, product, input.storeCost),
     }))
     const complete = guards.filter((guard) => guard.complete)
@@ -170,6 +180,7 @@ export function calculateGmvMaxConfiguredProductProfitGuard(input: {
       sellingPriceSource: product?.sellingPrice ? 'product' : input.fallbackSellingPriceSource,
       minRoi: input.minRoi,
       safetyMarginPercent: input.safetyMarginPercent,
+      adFactor: input.storeCost?.adFactor,
       cost: resolveGmvMaxCost(product, input.storeCost),
     }),
     ...priceRange,
@@ -261,7 +272,8 @@ export function calculateGmvMaxCampaignProfitGuard(input: {
   if (contributionMarginRate <= 0n) {
     return { complete: false, contributionMarginRate: '0', breakEvenRoi: '0', effectiveRoiFloor: format(parse(input.minRoi) || 0n), ...metadata, reason: 'Weighted contribution profit is not positive.' }
   }
-  const breakEvenRoi = (SCALE * SCALE) / contributionMarginRate
+  const adFactor = factorOf(input.storeCost?.adFactor)
+  const breakEvenRoi = (SCALE * adFactor) / contributionMarginRate
   const safetyMultiplier = SCALE + BigInt(Math.max(0, Math.round(input.safetyMarginPercent ?? 15))) * 100n
   const protectedRoi = (breakEvenRoi * safetyMultiplier) / SCALE
   const minRoi = parse(input.minRoi) || 0n
@@ -271,6 +283,7 @@ export function calculateGmvMaxCampaignProfitGuard(input: {
     sellingPrice: totalOrders > 0n ? format((totalRevenue * SCALE) / totalOrders) : undefined,
     sellingPriceSource: 'observed',
     contributionMarginRate: format(contributionMarginRate),
+    adFactor: Number(format(adFactor)),
     breakEvenRoi: format(breakEvenRoi),
     effectiveRoiFloor: format(effectiveRoiFloor),
     ...metadata,
@@ -292,8 +305,9 @@ export function estimateGmvMaxNetProfit(input: {
   cost: string
   grossRevenue: string
   contributionMarginRate: string
+  adFactor?: number
 }) {
-  const cost = parse(input.cost) || 0n
+  const cost = realAdSpend(parse(input.cost) || 0n, input.adFactor)
   const revenue = parse(input.grossRevenue) || 0n
   const margin = parse(input.contributionMarginRate) || 0n
   return format((revenue * margin) / SCALE - cost)

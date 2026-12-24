@@ -20,6 +20,7 @@ import { applyConservativeOverride, blocksNewSuggestion, buildCampaignUpdateArgs
 import { pickCampaignSuggestion, suggestionFromDiagnosis } from './diagnosisSuggestion'
 import { shiftDate } from './diagnosis'
 import { growthSuggestion, PAUSE_BELOW, remoteModifiedAt, shortOfStock, surelyLosing } from './growthSuggestion'
+import { adFactorOf } from '../money/adFees'
 import { type BreakEvenBook, listProductSpecs, loadBreakEvenBook } from './settlementBreakEven'
 import { readLiveBoard } from './liveBoard'
 import { buildStatusUpdateCalls, isExplicitRejection, isParameterRejection } from './statusUpdateTool'
@@ -874,6 +875,7 @@ async function recalculateSopInternal(_createDrafts: boolean) {
       creativeInsights: campaignInsights,
       supplementalMetrics: supplemental.filter((item) => item.campaignId === campaign.id && (!instance.productId || !item.productId || item.productId === instance.productId)),
       contributionMarginRate: guard.contributionMarginRate,
+      adFactor: guard.adFactor,
     })
     const localDate = zonedDateParts(binding.timezone).date
     const detection = detectGmvMaxSopTrack({ campaignType: instance.campaignType, localDate, startDate: instance.startDate, dailyMetrics, cumulativeOrders: Number(summary.orders) })
@@ -2121,7 +2123,7 @@ export const gmvMaxService = {
         if (!data) return null
         try {
           const guard = profitGuardFor(campaign, policyFor(campaign.id), data)
-          const margin = Number(guard.contributionMarginRate)
+          const margin = Number(guard.contributionMarginRate) / (guard.adFactor || 1)
           return guard.complete && Number.isFinite(margin) && margin > 0 && margin < 1 ? margin : null
         } catch {
           return null
@@ -3168,7 +3170,7 @@ export const gmvMaxService = {
       // Say "losing money" only below the true break-even; effectiveRoiFloor carries an extra safety margin.
       // 和店长卡片用同一条线：按平台真正结算的钱算的优先，算不出才用填的费率估。
       const real = book.forCampaign(campaign, shares.get(campaign.id) || []).roi
-      const floor = real || (guard.complete ? Number(guard.breakEvenRoi) || 0 : margin && margin > 0 ? 1 / margin : 0)
+      const floor = real || (guard.complete ? Number(guard.breakEvenRoi) || 0 : margin && margin > 0 ? adFactorOf(campaign.storeId) / margin : 0)
       const total = totals.get(campaign.id)
       if (total && surelyLosing(floor, total, week.get(campaign.id))) {
         alerts.push({ ...base, key: hash('roi_below_floor', campaign.id, day), kind: 'roi_below_floor', severity: 'critical', value: (total.revenue / total.cost).toFixed(2), threshold: floor.toFixed(2), ...(real ? {} : { thresholdGuess: true }) })

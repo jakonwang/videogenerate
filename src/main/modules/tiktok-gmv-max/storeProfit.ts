@@ -1,4 +1,4 @@
-import { gmvMaxProfitDecimal } from './profit'
+import { gmvMaxProfitDecimal, realAdSpend } from './profit'
 import type {
   GmvMaxCampaign,
   GmvMaxDailyMetric,
@@ -80,7 +80,7 @@ export function buildGmvMaxStoreProfitSummaries(input: {
       orders += campaignOrders
       if (guard?.complete) {
         const margin = gmvMaxProfitDecimal.parse(guard.contributionMarginRate) || 0n
-        estimatedNetProfit += (campaignRevenue * margin) / SCALE - campaignSpend
+        estimatedNetProfit += (campaignRevenue * margin) / SCALE - realAdSpend(campaignSpend, guard.adFactor)
         coveredRevenue += campaignRevenue
         coveredSpend += campaignSpend
         const campaignRoi = ratio(campaignRevenue, campaignSpend)

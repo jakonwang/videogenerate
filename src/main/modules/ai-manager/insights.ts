@@ -218,6 +218,8 @@ export function evaluateOutcome(input: {
   after: RangeTotals
   /** 利润率（填了成本才有） */
   margin: number | null
+  /** 后台每花 1 块、店铺余额实际扣几块；margin 已经除过它 */
+  adFactor?: number
   now: number
   /** 金额的币种（统计页同一规则） */
   currency?: string
@@ -229,7 +231,7 @@ export function evaluateOutcome(input: {
   const roiAfter = after.cost > 0 ? after.revenue / after.cost : 0
   const profitBefore = margin ? before.revenue * margin - before.cost : null
   const profitAfter = margin ? after.revenue * margin - after.cost : null
-  const gained = profitBefore !== null && profitAfter !== null ? Math.round(profitAfter - profitBefore) : null
+  const gained = profitBefore !== null && profitAfter !== null ? Math.round((profitAfter - profitBefore) * (input.adFactor || 1)) : null
   let hit: boolean
   let text: string
   if (input.tool === 'ads_stop_loss') {

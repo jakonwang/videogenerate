@@ -3,13 +3,14 @@
  *
  * 软件原来的保本线按「售价 − 估的费率」算，偏低。这里按 TikTok 真正结算给你的钱算：
  *   每件剩下 = 每件结算 − 进价 − 头程
- *   保本 ROI = 每件实付 ÷ 每件剩下 ÷（1 − 取消占比）
+ *   保本 ROI = 每件实付 ÷ 每件剩下 ÷（1 − 取消占比）× 广告实际扣款倍数（见 money/adFees.ts）
  * 进价只认你填过的（商品 / 规格 / 款号），店铺默认进价不算；缺了就是「算不出」，绝不拿估的数凑。
  * 只读订单库，在投放的后台线程里跑，不占主线程。
  */
 import { existsSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { getAppPaths } from '../../lib/paths'
+import { adFactorOf, refreshAdFactors } from '../money/adFees'
 import { linkSpecs, type ProductSpec } from '../../../shared/productSpecs'
 import { normalizeCode, SI_ORDER_STATUS } from '../../../shared/sellerInventory'
 import { shiftDate } from './diagnosis'
@@ -26,8 +27,11 @@ export const MIN_COVERAGE = 0.9
 export type OrderRow = { shopKey: string; orderId: string; skuId: string; productId: string; sellerSku: string; skuName: string; date: string; quantity: number; amount: number; status: number; affiliate?: boolean }
 export type SettlementRow = { shopKey: string; orderId: string; tradeType: number; settled: boolean; settlement: number }
 
-/** margin：每卖 1 块（含后来取消的）最后剩几毛，已扣进价、头程、平台费、达人佣金、取消；没扣广告费 */
-export type ProductMargin = { productId: string; margin: number | null; settledOrders: number; cancelShare: number; missing?: 'cost' | 'orders' }
+/**
+ * margin：每卖 1 块（含后来取消的）最后剩几毛，已扣进价、头程、平台费、达人佣金、取消；没扣广告费。
+ * 已经除过 adFactor（后台花 1 块、实际扣几块），所以直接和后台花费比就对；要真实金额的再乘回 adFactor。
+ */
+export type ProductMargin = { productId: string; margin: number | null; adFactor?: number; settledOrders: number; cancelShare: number; missing?: 'cost' | 'orders' }
 
 export type CampaignBreakEven = { roi: number | null; coverage: number; missingProducts: string[] }
 
@@ -104,7 +108,7 @@ export function makeUnitCost(input: { productCosts: GmvMaxProductCost[]; storeCo
   }
 }
 
-export function productMargins(input: { lines: OrderRow[]; settlements: SettlementRow[]; unitCost: ReturnType<typeof makeUnitCost> }): Map<string, ProductMargin> {
+export function productMargins(input: { lines: OrderRow[]; settlements: SettlementRow[]; unitCost: ReturnType<typeof makeUnitCost>; /** 这家店铺后台每花 1 块广告费，实际扣几块 */ adFactorOfShop?: (shopKey: string) => number }): Map<string, ProductMargin> {
   const money = new Map<string, number>()
   for (const row of input.settlements) {
     // 1 是订单、2 是调整；提现之类的不算
@@ -114,12 +118,14 @@ export function productMargins(input: { lines: OrderRow[]; settlements: Settleme
   }
   const orders = new Map<string, OrderRow[]>()
   const totals = new Map<string, { all: number; cancelled: number }>()
+  const shopOf = new Map<string, string>()
   for (const line of input.lines) {
     if (!line.productId || line.status === SI_ORDER_STATUS.unpaid || !(line.amount > 0) || !(line.quantity > 0)) continue
     const total = totals.get(line.productId) || { all: 0, cancelled: 0 }
     total.all += line.amount
     if (line.status === SI_ORDER_STATUS.cancelled) total.cancelled += line.amount
     totals.set(line.productId, total)
+    shopOf.set(line.productId, line.shopKey)
     const key = `${line.shopKey}:${line.orderId}`
     const bucket = orders.get(key)
     if (bucket) bucket.push(line)
@@ -148,8 +154,9 @@ export function productMargins(input: { lines: OrderRow[]; settlements: Settleme
     const settledOrders = (sum?.orders || 0) + (sum?.unknown || 0)
     const missing = !sum || settledOrders < MIN_SETTLED_ORDERS ? 'orders' as const
       : sum.orders < MIN_SETTLED_ORDERS || sum.unknown > settledOrders * (1 - MIN_COVERAGE) ? 'cost' as const : undefined
-    const margin = missing || !sum ? null : (sum.settled - sum.cost) / sum.paid * (1 - cancelShare)
-    return [productId, { productId, margin, settledOrders, cancelShare, missing }] as const
+    const adFactor = input.adFactorOfShop?.(shopOf.get(productId)!) || 1
+    const margin = missing || !sum ? null : (sum.settled - sum.cost) / sum.paid * (1 - cancelShare) / adFactor
+    return [productId, { productId, margin, adFactor, settledOrders, cancelShare, missing }] as const
   }))
 }
 
@@ -215,31 +222,38 @@ export function saveMargins(margins: Map<string, ProductMargin>) {
   const path = savedPath()
   try {
     const temp = `${path}.${process.pid}.tmp`
-    writeFileSync(temp, JSON.stringify([...margins.values()].filter((item) => item.margin !== null).map((item) => [item.productId, item.margin])))
+    writeFileSync(temp, JSON.stringify([...margins.values()].filter((item) => item.margin !== null).map((item) => [item.productId, item.margin, item.adFactor || 1])))
     renameSync(temp, path)
   } catch (error) {
     console.warn('[GMV MAX] 真实保本线没存下来', error instanceof Error ? error.message : error)
   }
 }
 
-let savedCache: { key: string; value: Map<string, number> } | null = null
+let savedCache: { key: string; value: Map<string, number>; adFactors: Map<string, number> } | null = null
 const SAVED_DAYS = 3
 const isOld = (mtimeMs: number, now: number) => now - mtimeMs > SAVED_DAYS * 86_400_000
 /** 算好过，但超过 3 天没重算：旧数不能当现在的看，用到的地方显示「还算不出」。从没算过的不算过期 */
 export function savedMarginsExpired(now = Date.now()): boolean {
   try { return isOld(statSync(savedPath()).mtimeMs, now) } catch { return false }
 }
-/** 商品 → 每卖 1 块最后剩几毛（结算口径）。只有算得出的；还没算过、超过 3 天没重算就是空的 */
-export function readSavedMargins(now = Date.now()): Map<string, number> {
+/** 商品 → 每卖 1 块最后剩几毛（结算口径，已折算广告实际扣款）。只有算得出的；还没算过、超过 3 天没重算就是空的 */
+export const readSavedMargins = (now = Date.now()): Map<string, number> => readSavedBook(now)?.value || new Map()
+/** 和上面同一批：商品 → 后台每花 1 块、店铺余额实际扣几块 */
+export const readSavedAdFactors = (now = Date.now()): Map<string, number> => readSavedBook(now)?.adFactors || new Map()
+
+function readSavedBook(now: number) {
   try {
     const path = savedPath()
     const stat = statSync(path)
-    if (isOld(stat.mtimeMs, now)) return new Map()
+    if (isOld(stat.mtimeMs, now)) return null
     const key = `${path}|${stat.mtimeMs}|${stat.size}`
-    if (savedCache?.key !== key) savedCache = { key, value: new Map((JSON.parse(readFileSync(path, 'utf8')) as Array<[string, number]>).filter(([id, margin]) => id && Number.isFinite(margin))) }
-    return savedCache.value
+    if (savedCache?.key !== key) {
+      const rows = (JSON.parse(readFileSync(path, 'utf8')) as Array<[string, number, number?]>).filter(([id, margin]) => id && Number.isFinite(margin))
+      savedCache = { key, value: new Map(rows.map(([id, margin]) => [id, margin])), adFactors: new Map(rows.map(([id, , factor]) => [id, Number(factor) || 1])) }
+    }
+    return savedCache
   } catch {
-    return new Map()
+    return null
   }
 }
 
@@ -276,7 +290,10 @@ export function loadBreakEvenBook(input: { today: string; productCosts: GmvMaxPr
       votes.set(shopKey, vote)
     }
     const storeOfShop = new Map([...votes].map(([shopKey, vote]) => [shopKey, [...vote].sort((a, b) => b[1] - a[1])[0]![0]]))
-    const margins = productMargins({ lines, settlements, unitCost: makeUnitCost({ ...input, codeCosts, storeOfShop, identity: readCostIdentity(db) }) })
+    // 算不出不影响保本线：沿用上次的倍数
+    const gmv = openReadonly('tiktok-gmv-max.sqlite')
+    try { refreshAdFactors({ today: input.today, shop: db, gmv, storeOfShop }) } catch (error) { console.warn('[GMV MAX] 广告实际扣款算不出', error instanceof Error ? error.message : error) } finally { gmv?.close() }
+    const margins = productMargins({ lines, settlements, unitCost: makeUnitCost({ ...input, codeCosts, storeOfShop, identity: readCostIdentity(db) }), adFactorOfShop: (key) => adFactorOf(storeOfShop.get(key) || '') })
     saveMargins(margins)
 
     const sold = new Map<string, number>()

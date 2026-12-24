@@ -198,6 +198,8 @@ export type StoreCost = CostFields & {
   exchangeRateUpdatedAt?: number;
   exchangeRateSource?: string;
   exchangeRateError?: string;
+  /** 后台每花 1 块、店铺余额实际扣几块 */
+  adFactor?: number;
 };
 
 export type ProductVariant = CostFields & {

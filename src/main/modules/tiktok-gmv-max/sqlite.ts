@@ -4,6 +4,7 @@ import { isMainThread } from 'node:worker_threads'
 import { getAppPaths } from '../../lib/paths'
 import { normalizeGmvMaxReportRate } from './reportContract'
 import { adMoney } from './adCurrency'
+import { adFactorOf } from '../money/adFees'
 import type {
   GmvMaxAccountBinding,
   GmvMaxAuditRecord,
@@ -337,6 +338,8 @@ function getDatabase() {
   return database
 }
 
+const withAdFactor = (item: GmvMaxStoreCost): GmvMaxStoreCost => ({ ...item, adFactor: adFactorOf(item.storeId) })
+
 function list<T>(table: string, orderBy = 'updated_at DESC'): T[] {
   return getDatabase().prepare(`SELECT payload FROM ${table} ORDER BY ${orderBy}`).all().map((row: any) => JSON.parse(String(row.payload)))
 }
@@ -529,15 +532,15 @@ export const gmvMaxRepo = {
   saveAudit(item: GmvMaxAuditRecord) { upsert('gmv_audits', ['id', 'campaign_id', 'status', 'created_at'], [item.id, item.campaignId || null, item.status, item.createdAt], item); return item },
   listOptimizationRuns: () => list<GmvMaxOptimizationRun>('gmv_optimization_runs', 'created_at DESC'),
   saveOptimizationRun(item: GmvMaxOptimizationRun) { upsert('gmv_optimization_runs', ['id', 'binding_id', 'local_date', 'status', 'created_at'], [item.id, item.bindingId, item.localDate, item.status, item.createdAt], item); return item },
-  listStoreCosts: () => list<GmvMaxStoreCost>('gmv_store_costs'),
+  listStoreCosts: () => list<GmvMaxStoreCost>('gmv_store_costs').map(withAdFactor),
   listStoreCostsByStoreIds(storeIds: string[]) {
     const uniqueIds = [...new Set(storeIds.filter(Boolean))]
     if (!uniqueIds.length) return [] as GmvMaxStoreCost[]
     return getDatabase().prepare(`SELECT payload FROM gmv_store_costs WHERE store_id IN (${uniqueIds.map(() => '?').join(', ')}) ORDER BY updated_at DESC`)
       .all(...uniqueIds)
-      .map((row: any) => JSON.parse(String(row.payload)) as GmvMaxStoreCost)
+      .map((row: any) => withAdFactor(JSON.parse(String(row.payload)) as GmvMaxStoreCost))
   },
-  saveStoreCost(item: GmvMaxStoreCost) { upsert('gmv_store_costs', ['id', 'store_id', 'updated_at'], [item.id, item.storeId, item.updatedAt], item); return item },
+  saveStoreCost({ adFactor: _read, ...item }: GmvMaxStoreCost) { upsert('gmv_store_costs', ['id', 'store_id', 'updated_at'], [item.id, item.storeId, item.updatedAt], item); return item },
   listProductCosts: () => list<GmvMaxProductCost>('gmv_product_costs'),
   /** Name and image of catalog products, for showing a product picture next to the videos that sell it. */
   listProductImages(storeIds: string[], productIds: string[]) {

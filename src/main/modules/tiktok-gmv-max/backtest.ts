@@ -1,5 +1,6 @@
 import { analyzeGmvMaxLifecycle } from './learning'
 import { evaluateGmvMaxCampaign, gmvMaxDecimal } from './optimizer'
+import { realAdSpend } from './profit'
 import { analyzeGmvMaxProductIntelligence } from './productIntelligence'
 import type {
   GmvMaxCampaign,
@@ -20,10 +21,10 @@ function reportDate(value: string) {
   return match?.[0] || ''
 }
 
-function modeledProfitDelta(currentBudget: string, proposedBudget: string, roi: string, marginRate: string) {
+function modeledProfitDelta(currentBudget: string, proposedBudget: string, roi: string, marginRate: string, adFactor?: number) {
   const current = gmvMaxDecimal.parse(currentBudget)
   const proposed = gmvMaxDecimal.parse(proposedBudget)
-  const profitPerSpend = (gmvMaxDecimal.parse(roi) * gmvMaxDecimal.parse(marginRate)) / SCALE - SCALE
+  const profitPerSpend = (gmvMaxDecimal.parse(roi) * gmvMaxDecimal.parse(marginRate)) / SCALE - realAdSpend(SCALE, adFactor)
   const budgetDelta = proposed - current
   if (budgetDelta > 0n) return profitPerSpend > 0n ? (budgetDelta * profitPerSpend) / SCALE : 0n
   if (budgetDelta < 0n) return profitPerSpend < 0n ? ((-budgetDelta) * (-profitPerSpend)) / SCALE : 0n
@@ -133,6 +134,7 @@ export function replayGmvMaxStrategy(input: {
         recommendation.proposedBudget,
         currentMetric.roi,
         input.profitGuard.contributionMarginRate,
+        input.profitGuard.adFactor,
       )
       projectedProfitDelta += dailyProfitDelta
       simulatedCampaign = {

@@ -842,6 +842,8 @@ export type GmvMaxStoreCost = GmvMaxCostInput & {
   exchangeRateUpdatedAt?: number
   exchangeRateSource?: string
   exchangeRateError?: string
+  /** 后台每花 1 块、店铺余额实际扣几块；读的时候带上，不存库 */
+  adFactor?: number
   updatedAt: number
 }
 
@@ -880,7 +882,10 @@ export type GmvMaxProfitGuard = {
   complete: boolean
   sellingPrice?: string
   sellingPriceSource?: 'product' | 'campaign' | 'observed'
+  /** 扣广告前的毛利率，按售价和成本算；要和花费比时，花费先乘 adFactor */
   contributionMarginRate: string
+  /** 后台每花 1 块、店铺余额实际扣几块；breakEvenRoi 已经算进去了 */
+  adFactor?: number
   breakEvenRoi: string
   effectiveRoiFloor: string
   productCount?: number

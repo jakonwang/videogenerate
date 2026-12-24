@@ -16,7 +16,7 @@ const DELEGATE_WINDOW = 14 * DAY
 /** 利润：rows 是按 TikTok 商品加总的成交额和花费；margins 是有成本的商品的利润率 */
 export function computeProfit(input: {
   rows: Array<{ productId: string; revenue: number; cost: number }>
-  margins: Map<string, { marginRate: number }>
+  margins: Map<string, { marginRate: number; adFactor?: number }>
   names: Map<string, string>
   window: AiManagerProfit['window']
 }): AiManagerProfit | null {
@@ -37,8 +37,10 @@ export function computeProfit(input: {
       if (row.cost > 0) missing.push({ productId: row.productId, name: input.names.get(row.productId) || row.productId, cost: row.cost, revenue: row.revenue })
       continue
     }
-    value += row.revenue * margin.marginRate - row.cost
-    goodsCost += row.revenue * (1 - margin.marginRate)
+    // 毛利率已经除过实际扣款倍数，金额要乘回来
+    const adFactor = margin.adFactor || 1
+    value += (row.revenue * margin.marginRate - row.cost) * adFactor
+    goodsCost += row.revenue * (1 - margin.marginRate * adFactor)
     revenue += row.revenue
     cost += row.cost
   }

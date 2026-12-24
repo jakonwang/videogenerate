@@ -232,6 +232,7 @@ onMounted(load)
                   <li v-for="(step, stepIndex) in stepsFor(item, currency)" :key="stepIndex">{{ step }}</li>
                 </ol>
                 <p v-if="item.protection.note" class="camp__protect"><ShieldCheck :size="13" /> {{ t(`gmvV2.protection.${item.protection.note}`) }}</p>
+                <p v-if="(item.adFactor || 1) > 1 && item.lines.breakEvenRoi" class="camp__note" data-testid="gmv-v2-ad-fee-note">{{ t('gmvV2.campaigns.adFeeNote', { value: percent((item.adFactor || 1) - 1) }) }}</p>
                 <p v-if="item.marginSource === 'missing'" class="camp__note">{{ t('gmvV2.campaigns.marginMissing') }}</p>
                 <p v-else-if="item.marginSource === 'store'" class="camp__note">{{ t('gmvV2.campaigns.marginStore') }}</p>
                 <p v-else-if="item.marginSource === 'product'" class="camp__note">{{ t('gmvV2.campaigns.marginEstimate') }}</p>

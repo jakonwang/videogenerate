@@ -189,7 +189,7 @@ async function margins(command: any) {
       currency: data.source.currency,
       styles: rows.map((style) => {
         const line = noCost.has(style.key) ? undefined : lineOf(style, rates)
-        return { code: style.code || undefined, title: style.title, sold30: style.units30, amount30: Math.round(style.amount30), breakEvenRoi: line ? Number(line.breakEvenRoi.toFixed(2)) : '还算不出', profitShare: line ? `${(line.marginRate * 100).toFixed(1)}%` : undefined, from: line ? (line.guess ? '按填的成本估的，多半偏低' : '按平台结算单算的') : noCost.has(style.key) ? '没填进价' : '成本没填全，或结算单不够' }
+        return { code: style.code || undefined, title: style.title, sold30: style.units30, amount30: Math.round(style.amount30), breakEvenRoi: line ? Number(line.breakEvenRoi.toFixed(2)) : '还算不出', profitShare: line ? `${(line.marginRate * (line.adFactor || 1) * 100).toFixed(1)}%` : undefined, from: line ? (line.guess ? '按填的成本估的，多半偏低' : '按平台结算单算的') : noCost.has(style.key) ? '没填进价' : '成本没填全，或结算单不够' }
       }),
       missingCost: missing.slice(0, MAX_ROWS).map((item) => ({ code: item.code || undefined, title: item.title, sold30: item.units30, amount30: Math.round(item.amount30) })),
       settlementGaps: gaps, notFound: wanted.filter((code) => !styles.some((style) => style.code === code)),

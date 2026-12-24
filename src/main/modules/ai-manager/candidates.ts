@@ -163,7 +163,7 @@ export function candidatesFromGmv(input: { recommendations: GmvMaxRecommendation
     if (!stopLoss && rec.profitGuard?.complete) {
       // 软件估的利润率偏高，有真实保本线就用低的那个
       const real = num(rec.evidence?.settlementBreakEven)
-      const margin = Math.min(num(rec.profitGuard.contributionMarginRate), real > 0 ? 1 / real : Infinity) * 100
+      const margin = Math.min(num(rec.profitGuard.contributionMarginRate), real > 0 ? (rec.profitGuard.adFactor || 1) / real : Infinity) * 100
       if (margin > 0 && margin < input.settings.goals.minMarginPct) {
         blocked.push({ key, tool, title, change, reason: `利润率 ${fmt(margin, 1)}%，低于你设的底线 ${input.settings.goals.minMarginPct}%，不建议加预算` })
         continue

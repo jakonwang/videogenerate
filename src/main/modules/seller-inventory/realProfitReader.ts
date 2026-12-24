@@ -8,6 +8,7 @@ import { isShipped, sampleCostParts } from '../../../shared/creatorHubFulfillmen
 import { orderCommissions } from '../../../shared/creatorMoney'
 import { adFeeRate, computeRealDays, profitRange, sliceRealShop, sumRealDays, type ProfitPeriod, type RealAdFee, type RealAdPay, type RealAds, type RealCommission, type RealCompass, type RealLine, type RealProfitDay, type RealProfitShop, type RealSample, type RealSettlement, type RealShopDays } from '../../../shared/realProfit'
 import { normalizeCode, shiftDate, zonedDate } from '../../../shared/sellerInventory'
+import { dayPartOf, dayStart, readAds, type AdDay } from '../money/adFees'
 import { readUnitCosts, type UnitCostBook } from '../money/unitCosts'
 import { openReadonly, readCostIdentity, type CostIdentity } from '../tiktok-gmv-max/settlementBreakEven'
 import { orderClock } from '../tiktok-creator-hub/moneyFacts'
@@ -26,13 +27,6 @@ const all = <T>(db: Reader | null, sql: string, ...params: unknown[]): T[] => (d
 const has = (db: Reader | null, table: string) => all(db, 'SELECT 1 FROM sqlite_master WHERE type = ? AND name = ?', 'table', table).length > 0
 const stamp = (db: Reader | null, sql: string) => { try { return JSON.stringify(all(db, sql)) } catch { return '' } }
 
-/** 当地某天零点对应的时间 */
-function dayStart(date: string, timeZone: string) {
-  const utc = Date.parse(`${date}T00:00:00Z`)
-  const local = new Date(utc).toLocaleString('sv-SE', { timeZone })
-  return utc - (Date.parse(`${local.replace(' ', 'T')}Z`) - utc)
-}
-
 /** 同一个时区内一批时间换成日期：按小时记着，不用每条都去换算 */
 function dateCache(timeZone: string) {
   const cache = new Map<number, string>()
@@ -42,28 +36,6 @@ function dateCache(timeZone: string) {
     if (date === undefined) cache.set(slot, date = zonedDate(slot * 900_000, timeZone))
     return date
   }
-}
-
-type AdDay = { product: number; live: number; credit: number; syncedAt: number }
-function readAds(db: Reader | null, from: string) {
-  const byStore = new Map<string, Map<string, AdDay>>()
-  if (!has(db, 'gmv_metrics')) return byStore
-  // 两种 GMV Max 都在这张表里：商品和直播。net_cost 去掉了广告券抵的，和店铺余额实际扣款更对得上；旧数据没有这个数就用 cost
-  for (const row of all<{ day: string; storeId: string; live: number; cost: number; net: number; syncedAt: number }>(db, `
-    SELECT substr(stat_date, 1, 10) AS day, json_extract(payload, '$.storeId') AS storeId, json_extract(payload, '$.campaignType') = 'LIVE' AS live,
-      SUM(CAST(json_extract(payload, '$.cost') AS REAL)) AS cost,
-      SUM(CAST(COALESCE(json_extract(payload, '$.raw.metrics.net_cost'), json_extract(payload, '$.cost')) AS REAL)) AS net, MAX(synced_at) AS syncedAt
-    FROM gmv_metrics WHERE substr(stat_date, 1, 10) >= ? GROUP BY 1, 2, 3`, from)) {
-    const store = byStore.get(row.storeId) || new Map<string, AdDay>()
-    const day = store.get(row.day) || { product: 0, live: 0, credit: 0, syncedAt: 0 }
-    if (row.live) day.live += Number(row.net) || 0
-    else day.product += Number(row.net) || 0
-    day.credit += (Number(row.cost) || 0) - (Number(row.net) || 0)
-    day.syncedAt = Math.max(day.syncedAt, Number(row.syncedAt) || 0)
-    store.set(row.day, day)
-    byStore.set(row.storeId, store)
-  }
-  return byStore
 }
 
 type ShopRows = {
@@ -157,7 +129,7 @@ function computeShop(ref: RealProfitShopRef, rows: ShopRows, hub: Reader | null,
     shopAds = new Map([...(ads.get(ref.ads.storeId) || [])].map(([date, day]) => [date, { product: day.product * ref.ads!.rate, live: day.live * ref.ads!.rate, credit: day.credit * ref.ads!.rate, partial: day.syncedAt < dayStart(shiftDate(date, 1), ref.timezone) }]))
   }
 
-  const adFee = shopAds && ads.has(ref.ads!.storeId) ? adFeeRate(adPays, (date) => { const day = shopAds!.get(date); return day && day.product + day.live }, (at) => (at - dayStart(zonedDate(at, ref.timezone), ref.timezone)) / 86_400_000)
+  const adFee = shopAds && ads.has(ref.ads!.storeId) ? adFeeRate(adPays, (date) => { const day = shopAds!.get(date); return day && day.product + day.live }, dayPartOf(ref.timezone))
     // 没有广告数据却有扣款单：说明投过广告，不能写成「没有广告扣款」
     : adPays.length ? { reason: 'gap' as const } : undefined
 

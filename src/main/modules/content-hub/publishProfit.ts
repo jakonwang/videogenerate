@@ -66,7 +66,7 @@ export function buildPublishProfit(input: { tasks: PublishTaskForProfit[]; creat
       revenue: round(creative.revenue),
       orders: creative.orders,
       roi: creative.spend > 0 ? round(creative.revenue / creative.spend) : 0,
-      ...(margin ? { profit: profitOf({ revenue: creative.revenue, spend: creative.spend, marginRate: margin.marginRate }) } : {}),
+      ...(margin ? { profit: profitOf({ revenue: creative.revenue, spend: creative.spend, marginRate: margin.marginRate, adFactor: margin.adFactor }) } : {}),
     }
   }
   const accounts = new Map<string, AccountProfit & { profitSum: number }>()

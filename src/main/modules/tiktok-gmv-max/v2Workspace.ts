@@ -3,6 +3,7 @@
  * from data already synced into the local store, and keeps V2 settings and the manual change log.
  */
 import { randomUUID } from 'node:crypto'
+import { adFactorOf } from '../money/adFees'
 import { gmvMaxRepo } from './sqlite'
 import {
   DEFAULT_DIAGNOSIS_SETTINGS,
@@ -214,7 +215,8 @@ export function buildV2Workspace(input: {
     ]
     const raw = campaign.raw as Record<string, any> | undefined
     const bidType = String(raw?.bid_type || raw?.campaign?.bid_type || '').toUpperCase()
-    const margin = settings.storeMargins[campaign.storeId] ?? null
+    const adFactor = adFactorOf(campaign.storeId)
+    const margin = settings.storeMargins[campaign.storeId] ? settings.storeMargins[campaign.storeId] / adFactor : null
     // 走势图也按日历取近 14 天，停掉的旧系列不混进来
     const seriesStart = shiftDate(today, -14)
     const series = days.filter((day) => day.date.slice(0, 10) >= seriesStart).map((day) => ({ date: day.date, cost: day.cost, grossRevenue: day.grossRevenue, roi: day.cost > 0 ? Math.round((day.grossRevenue / day.cost) * 100) / 100 : null, targetRoi: day.targetRoi ?? null }))
@@ -238,6 +240,7 @@ export function buildV2Workspace(input: {
       creatives,
       productMargin: input.productMarginFor(campaign),
       settledMargin: input.settledMarginFor?.(campaign),
+      adFactor,
       currency: binding?.currency,
       now,
     }, { ...settings.thresholds, defaultMargin: margin }), { storeId: campaign.storeId, product: productFor(campaign.id) }))
@@ -248,6 +251,7 @@ export function buildV2Workspace(input: {
     storeName: binding.storeName,
     currency: binding.currency,
     timezone: binding.timezone,
+    adFactor: adFactorOf(binding.storeId),
     marginPercent: settings.storeMargins[binding.storeId] !== undefined ? Math.round(settings.storeMargins[binding.storeId] * 10_000) / 100 : null,
   }])).values()].filter((store) => !input.storeId || input.storeId === 'all' || store.storeId === input.storeId)
 

@@ -63,7 +63,7 @@ async function main() {
     assert.match(fatigueText, /照它补一批/)
     const profitLine = page.locator('[data-testid="product-performance-profit"]')
     await profitLine.waitFor()
-    assert.match(await profitLine.innerText(), /毛利率 51\.5% · 保本 ROI 1\.94/)
+    assert.match(await profitLine.innerText(), /毛利率 51\.5% · 保本 ROI ≈?1\.94/)
     await page.screenshot({ path: join(shots, '01-product-profit.png'), fullPage: true })
     await profitLine.scrollIntoViewIfNeeded()
     await page.screenshot({ path: join(shots, '02-product-performance.png') })

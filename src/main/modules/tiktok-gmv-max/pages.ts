@@ -5,6 +5,7 @@ import { latestLearningSnapshots, pacingDiagnostics, aggregatedCreativeMetricsFo
 import { text, isoDate } from './responseParsing'
 import { resolveGmvMaxCreativeAsset } from './creativeAssets'
 import { defaultGmvMaxPolicy, gmvMaxDecimal } from './optimizer'
+import { realAdSpend } from './profit'
 import { readAdCoverage } from './coverage'
 import type { GmvMaxAuditRecord, GmvMaxRecommendation, GmvMaxProfitGuard, GmvMaxCampaign, GmvMaxLearningSnapshot } from './types'
 import { analyzeGmvMaxCreativeIntelligence, buildGmvMaxPortfolioPlans } from './intelligence'
@@ -398,7 +399,7 @@ export function enrichRecommendationBusinessImpact(
   const roi = gmvMaxDecimal.parse(item.evidence.averageRoi)
   const margin = gmvMaxDecimal.parse(profitGuard.contributionMarginRate)
   const projectedGmvDelta = (budgetDelta * roi) / scale
-  const profitPerSpend = (roi * margin) / scale - scale
+  const profitPerSpend = (roi * margin) / scale - realAdSpend(scale, profitGuard.adFactor)
   const projectedNetProfitDelta = (budgetDelta * profitPerSpend) / scale
   return {
     ...item,

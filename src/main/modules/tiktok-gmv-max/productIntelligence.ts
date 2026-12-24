@@ -338,7 +338,7 @@ export function analyzeGmvMaxProductIntelligence(input: {
       roiTrendPercent: gmvMaxDecimal.format(roiTrend, 2),
       profitEstimateAvailable,
       estimatedProfit: profitEstimateAvailable
-        ? estimateGmvMaxNetProfit({ cost: gmvMaxDecimal.format(spend), grossRevenue: gmvMaxDecimal.format(revenue), contributionMarginRate: guard.contributionMarginRate })
+        ? estimateGmvMaxNetProfit({ cost: gmvMaxDecimal.format(spend), grossRevenue: gmvMaxDecimal.format(revenue), contributionMarginRate: guard.contributionMarginRate, adFactor: guard.adFactor })
         : '-',
       profitFloor: guard.effectiveRoiFloor,
       spendShare: gmvMaxDecimal.format(spendShare, 4),

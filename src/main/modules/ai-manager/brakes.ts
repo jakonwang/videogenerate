@@ -181,7 +181,7 @@ export function completeThrough(input: { dataThrough: string; today: string; syn
 export function dailyProfitSeries(input: {
   /** 每个商品每天的成交额和花费（productDaily 的结果） */
   rows: Array<{ productId: string; statDay: string; revenue: number; cost: number }>
-  margins: Map<string, { marginRate: number }>
+  margins: Map<string, { marginRate: number; adFactor?: number }>
   /** 投放数据完整到哪天（completeThrough 的结果）；之后的天都是 null */
   through: string
   /** 从哪天到哪天，含两头 */

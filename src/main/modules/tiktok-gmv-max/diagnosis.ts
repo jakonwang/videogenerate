@@ -111,6 +111,8 @@ export type DiagnosisInput = {
   productMargin?: number | null
   /** 按平台结算算的真实利润率（0–1），有就用它 */
   settledMargin?: number | null
+  /** 后台每花 1 块、店铺余额实际扣几块。上面几个毛利率都已经除过它，这里只用来还原利润金额 */
+  adFactor?: number
   currency?: string
   now: number
 }
@@ -150,6 +152,8 @@ export type CampaignDiagnosis = {
     aov: number | null
     profit: number | null
   }
+  /** 后台每花 1 块、店铺余额实际扣几块；盈亏线已经算进去了 */
+  adFactor?: number
   marginSource: 'settlement' | 'product' | 'store' | 'missing'
   learning: { active: boolean; daysLeft: number; since?: number; changeKind?: DiagnosisChange['kind'] }
   protection: {
@@ -221,7 +225,7 @@ export function diagnoseCampaign(input: DiagnosisInput, settings: DiagnosisSetti
   const breakEven = margin ? 1 / margin : null
   const recommendedTarget = breakEven ? breakEven * (1 + settings.safetyMargin) : null
   const target = input.maxDelivery ? null : input.targetRoi > 0 ? input.targetRoi : null
-  const profit = margin !== null ? gmv * margin - netCost : null
+  const profit = margin !== null ? (gmv * margin - netCost) * (input.adFactor || 1) : null
 
   // ROI protection
   const yesterdayDate = shiftDate(todayDate, -1)
@@ -265,6 +269,7 @@ export function diagnoseCampaign(input: DiagnosisInput, settings: DiagnosisSetti
       profit: profit !== null ? round(profit) : null,
     },
     marginSource,
+    adFactor: input.adFactor || 1,
     learning,
     protection: { eligibleToday, yesterdayCredit },
     creatives: input.creatives,

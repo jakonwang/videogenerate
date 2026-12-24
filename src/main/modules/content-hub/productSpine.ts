@@ -4,8 +4,8 @@ import { gmvMaxRepo } from '../tiktok-gmv-max/sqlite'
 import { adMoney } from '../tiktok-gmv-max/adCurrency'
 import { creatorHubRepo } from '../tiktok-creator-hub/repo'
 import type { PublishTaskLike } from './performance'
-import { readSavedMargins, savedMarginsExpired } from '../tiktok-gmv-max/settlementBreakEven'
-import { blendedMargin, computeProductMargins, hasGuess, profitOf, readMarginSources, withSettledMargins, type ProductMargin } from './productMargin'
+import { readSavedAdFactors, readSavedMargins, savedMarginsExpired } from '../tiktok-gmv-max/settlementBreakEven'
+import { blendedAdFactor, blendedMargin, computeProductMargins, hasGuess, profitOf, readMarginSources, withSettledMargins, type ProductMargin } from './productMargin'
 
 /**
  * Product spine: joins a library product to its TikTok Shop product ids so ads (GMV Max)
@@ -202,7 +202,7 @@ export function createSpineReads(options: { bulk?: boolean } = {}): SpineReads {
     samples: once(() => safely(() => creatorHubRepo.listSamples(), [])),
     videos: once(() => safely(() => creatorHubRepo.listVideos(), [])),
     channelProducts: once(() => listChannelProducts(reads)),
-    margins: (productIds) => (productIds.length ? withSettledMargins(productIds, computeProductMargins({ productIds, ...costs() }), readSavedMargins()) : new Map()),
+    margins: (productIds) => (productIds.length ? withSettledMargins(productIds, computeProductMargins({ productIds, ...costs() }), readSavedMargins(), readSavedAdFactors()) : new Map()),
     adRows: options.bulk ? bulkAdRows() : (productIds, from, to) => gmvMaxRepo.listCreativeDailyForProducts(productIds, from, to),
     codeLinks: once(async () => {
       try {
@@ -236,7 +236,7 @@ export function withProfit(
   const sold = [...revenueByProduct].map(([productId, revenue]) => ({ productId, revenue }))
   const margin = blendedMargin(sold, margins)
   if (margin === null || margin <= 0) return ads
-  return { ...ads, breakEvenRoi: round(1 / margin), ...(hasGuess(sold, margins) ? { breakEvenGuess: true } : {}), profit: profitOf({ revenue: ads.revenue, spend: ads.spend, marginRate: margin }) }
+  return { ...ads, breakEvenRoi: round(1 / margin), ...(hasGuess(sold, margins) ? { breakEvenGuess: true } : {}), profit: profitOf({ revenue: ads.revenue, spend: ads.spend, marginRate: margin, adFactor: blendedAdFactor(sold, margins) }) }
 }
 
 const RUNWAY_DAYS = 7

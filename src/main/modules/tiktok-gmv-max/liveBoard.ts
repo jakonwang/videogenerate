@@ -71,7 +71,7 @@ export function readLiveBoard(input: { days?: number } = {}, now = Date.now()): 
       dataFrom: lines.reduce((first, line) => (line.date < first ? line.date : first), through),
       shops: shops.map((shop) => ({ key: shop.id, name: shop.name, currency: regionCurrency(shop.region) })),
       ownDays: ownDays.map((day) => ({ ...day, gmv: Number(day.gmv) || 0 })),
-      margins: new Map([...book.margins].map(([id, item]) => [id, item.margin])),
+      margins: new Map([...book.margins].map(([id, item]) => [id, item.margin === null ? null : item.margin * (item.adFactor || 1)])),
     })
   } finally {
     hub?.close()

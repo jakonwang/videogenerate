@@ -3,7 +3,7 @@ import { captionSimilarity } from '../mix-studio/insights'
 import { postedAtOf } from '../mix-studio/postMatch'
 import { contentIndex } from './contentIndex'
 import { performanceLinkStore } from './stores'
-import { blendedMargin, hasGuess, profitOf, readProductMargins, type ProductMargin } from './productMargin'
+import { blendedAdFactor, blendedMargin, hasGuess, profitOf, readProductMargins, type ProductMargin } from './productMargin'
 import { savedMarginsExpired } from '../tiktok-gmv-max/settlementBreakEven'
 import type { ContentItem, ContentLine, ContentPerformance, ContentPerformanceLink, ContentRef, PerformanceVerdict, ProductPerformance } from './types'
 
@@ -146,7 +146,7 @@ export const contentPerformance = {
     const profitFor = (creative?: CreativeTotals) => {
       if (!creative) return undefined
       const margin = margins.get(creative.productId) || (input.tiktokProductIds.length === 1 ? margins.get(input.tiktokProductIds[0]!) : undefined)
-      return margin ? profitOf({ revenue: creative.revenue, spend: creative.spend, marginRate: margin.marginRate }) : undefined
+      return margin ? profitOf({ revenue: creative.revenue, spend: creative.spend, marginRate: margin.marginRate, adFactor: margin.adFactor }) : undefined
     }
 
     let db = await performanceLinkStore.read()
@@ -202,12 +202,13 @@ export const contentPerformance = {
     const sold = creatives.map((creative) => ({ productId: creative.productId, revenue: creative.revenue }))
     const productMargin = blendedMargin(sold, margins)
       ?? (input.tiktokProductIds.length === 1 ? margins.get(input.tiktokProductIds[0]!)?.marginRate ?? null : null)
+    const adFactor = blendedAdFactor(sold.length ? sold : input.tiktokProductIds.map((productId) => ({ productId, revenue: 0 })), margins)
     const publishedRefs = new Set(input.publishTasks.filter((task) => task.state === 'published').map(publishSourceRef).filter((ref) => refs.has(ref)))
     return {
       windowDays: PERFORMANCE_WINDOW_DAYS,
       productRoi: round(productRoi),
       ...(!input.margins && savedMarginsExpired() ? { marginStale: true } : {}),
-      ...(productMargin !== null ? { marginRate: round(productMargin, 4), breakEvenRoi: round(1 / productMargin), breakEvenGuess: hasGuess(sold.length ? sold : input.tiktokProductIds.map((productId) => ({ productId, revenue: 0 })), margins), profit: profitOf({ revenue, spend, marginRate: productMargin }) } : {}),
+      ...(productMargin !== null ? { marginRate: round(productMargin * adFactor, 4), breakEvenRoi: round(1 / productMargin), breakEvenGuess: hasGuess(sold.length ? sold : input.tiktokProductIds.map((productId) => ({ productId, revenue: 0 })), margins), profit: profitOf({ revenue, spend, marginRate: productMargin, adFactor }) } : {}),
       byRef,
       byLine: [...lines.values()]
         .map((row) => ({ ...row, spend: round(row.spend), revenue: round(row.revenue), roi: row.spend > 0 ? round(row.revenue / row.spend) : 0 }))

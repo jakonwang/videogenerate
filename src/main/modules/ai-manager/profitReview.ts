@@ -40,7 +40,7 @@ export type ProfitReviewInput = {
   creatives: Array<ProfitDay & { creativeId: string }>
   /** 动作 id → 它做出来、发出去的 TikTok 视频编号（videoIdsOf 的结果） */
   videoIds: Map<string, string[]>
-  margins: Map<string, { marginRate: number }>
+  margins: Map<string, { marginRate: number; adFactor?: number }>
   /** 真实保本线太旧：先等数据，不说成没填成本 */
   marginsStale?: boolean
 }

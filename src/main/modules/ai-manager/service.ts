@@ -45,7 +45,7 @@ import { adsDataSteady, ownVideoBoard, type OwnPost } from './ownVideos'
 import { computeGoalPlan, computeProfit, delegationTips } from './plan'
 import { computeHealth, creativeBoard, dueForOutcome, evaluateOutcome, outcomeSummary, productBoard, savedMinutes, type CreativeDay, type ProductDay, type RangeTotals } from './insights'
 import { reviewInbox } from '../content-hub/reviewInbox'
-import { readProductMargins } from '../content-hub/productMargin'
+import { blendedAdFactor, readProductMargins } from '../content-hub/productMargin'
 import { savedMarginsExpired } from '../tiktok-gmv-max/settlementBreakEven'
 import { productCodesService } from '../product-codes/service'
 import { productResearchService } from '../product-research/service'
@@ -269,7 +269,7 @@ type Deps = {
   /** 按 TikTok 商品的成交额和花费、有成本的商品的利润率、商品名（算利润用） */
   profitRows: (from: string, to: string) => Array<{ productId: string; revenue: number; cost: number }>
   /** `guard`：刹车这类把关用，保本线旧了也按估算把着 */
-  margins: (productIds: string[], guard?: boolean) => Map<string, { marginRate: number }>
+  margins: (productIds: string[], guard?: boolean) => Map<string, { marginRate: number; adFactor?: number }>
   marginsStale?: () => boolean
   productNames: () => Promise<Map<string, string>>
   /** 选品方案里标成候选的商品 */
@@ -869,12 +869,14 @@ async function evaluateOutcomes(now: number, dataThrough: string) {
     const day = aiManagerDayKey(action.at)
     const range = (from: string, to: string) => (target.kind === 'campaign' ? deps.campaignRange(target.id, from, to) : deps.productsRange(target.ids, from, to))
     let margin: number | null = null
+    let adFactor = 1
     if (target.kind === 'products') {
       const map = deps.margins(target.ids)
       const rates = target.ids.map((id) => map.get(id)?.marginRate || 0).filter((rate) => rate > 0)
       margin = rates.length ? rates.reduce((sum, rate) => sum + rate, 0) / rates.length : null
+      adFactor = blendedAdFactor(target.ids.map((productId) => ({ productId, revenue: 0 })), map)
     }
-    const outcome = evaluateOutcome({ tool: action.tool, before: range(shiftDay(day, -7), shiftDay(day, -1)), after: range(shiftDay(day, 1), shiftDay(day, 7)), margin, now, currency: adMoney().currency })
+    const outcome = evaluateOutcome({ tool: action.tool, before: range(shiftDay(day, -7), shiftDay(day, -1)), after: range(shiftDay(day, 1), shiftDay(day, 7)), margin, adFactor, now, currency: adMoney().currency })
     if (outcome) results.set(action.id, outcome)
   }
   if (!results.size) return

@@ -1,6 +1,7 @@
+import { adFactorStamp } from '../money/adFees'
 import { gmvDataStamp, gmvMaxRepo } from '../tiktok-gmv-max/sqlite'
 import { calculateGmvMaxConfiguredProductProfitGuard } from '../tiktok-gmv-max/profit'
-import { readSavedMargins, savedMarginsExpired } from '../tiktok-gmv-max/settlementBreakEven'
+import { readSavedAdFactors, readSavedMargins, savedMarginsExpired } from '../tiktok-gmv-max/settlementBreakEven'
 import type { GmvMaxProductCost, GmvMaxStoreCost } from '../tiktok-gmv-max/types'
 
 /**
@@ -11,7 +12,10 @@ import type { GmvMaxProductCost, GmvMaxStoreCost } from '../tiktok-gmv-max/types
  */
 
 export type ProductMargin = {
+  /** 已经除过 adFactor：直接和后台花费比就对。要真实金额用 profitOf，要原本的毛利率乘回 adFactor */
   marginRate: number
+  /** 后台每花 1 块、店铺余额实际扣几块（税费等） */
+  adFactor?: number
   breakEvenRoi: number
   /** 结算单还不够，按填的成本估的 */
   guess?: boolean
@@ -22,14 +26,14 @@ export type ProductMargin = {
 /** 卖一单亏一单的，保本 ROI 当 99：再高也不回本 */
 const MIN_MARGIN = 1 / 99
 
-export function withSettledMargins(productIds: string[], estimates: Map<string, ProductMargin>, settled: Map<string, number>): Map<string, ProductMargin> {
+export function withSettledMargins(productIds: string[], estimates: Map<string, ProductMargin>, settled: Map<string, number>, adFactors?: Map<string, number>): Map<string, ProductMargin> {
   const out = new Map<string, ProductMargin>()
   for (const id of new Set(productIds.map((item) => String(item || '').trim()).filter(Boolean))) {
     const estimate = estimates.get(id)
     const real = settled.get(id)
     if (real !== undefined) {
       const marginRate = Math.max(real, MIN_MARGIN)
-      out.set(id, { marginRate, breakEvenRoi: 1 / marginRate, ...(estimate ? { estimateRate: estimate.marginRate } : {}) })
+      out.set(id, { marginRate, breakEvenRoi: 1 / marginRate, ...(adFactors?.get(id) ? { adFactor: adFactors.get(id) } : {}), ...(estimate ? { estimateRate: estimate.marginRate } : {}) })
     } else if (estimate) out.set(id, { ...estimate, estimateRate: estimate.marginRate, guess: true })
   }
   return out
@@ -66,10 +70,11 @@ export function computeProductMargins(input: { productIds: string[]; productCost
       // 同一个店铺可能有好几条店铺默认成本（每个授权连接一条），和 GMV MAX 成本页一样只认最新那条
       const storeCost = latestStoreCost.get(product.storeId)
       const guard = calculateGmvMaxConfiguredProductProfitGuard({ product, storeCost, minRoi: '0', safetyMarginPercent: 0 })
-      const marginRate = Number(guard.contributionMarginRate)
+      const adFactor = guard.adFactor || 1
+      const marginRate = Number(guard.contributionMarginRate) / adFactor
       const breakEvenRoi = Number(guard.breakEvenRoi)
       if (guard.complete && marginRate > 0 && breakEvenRoi > 0) {
-        out.set(productId, { marginRate, breakEvenRoi })
+        out.set(productId, { marginRate, breakEvenRoi, ...(adFactor > 1 ? { adFactor } : {}) })
         break
       }
     }
@@ -82,7 +87,8 @@ let sourcesCache: { stamp: string; value: MarginSources } | null = null
 
 export function readMarginSources(): MarginSources {
   // 投放库没变就用上次读的（首页、店长、同步都会来读）
-  const stamp = safely(() => gmvDataStamp(), '')
+  const own = safely(() => gmvDataStamp(), '')
+  const stamp = own && `${own}|${adFactorStamp()}`
   if (stamp && sourcesCache?.stamp === stamp) return sourcesCache.value
   const value = {
     productCosts: safely(() => gmvMaxRepo.listProductCosts(), [] as GmvMaxProductCost[]),
@@ -98,11 +104,18 @@ export function readMarginSources(): MarginSources {
  */
 export function readProductMargins(productIds: string[], options: { guard?: boolean } = {}): Map<string, ProductMargin> {
   if (!productIds.length || (!options.guard && savedMarginsExpired())) return new Map()
-  return withSettledMargins(productIds, computeProductMargins({ productIds, ...readMarginSources() }), readSavedMargins())
+  return withSettledMargins(productIds, computeProductMargins({ productIds, ...readMarginSources() }), readSavedMargins(), readSavedAdFactors())
 }
 
-export function profitOf(input: { revenue: number; spend: number; marginRate: number }) {
-  return Math.round((input.revenue * input.marginRate - input.spend) * 100) / 100
+export function profitOf(input: { revenue: number; spend: number; marginRate: number; adFactor?: number }) {
+  return Math.round((input.revenue * input.marginRate - input.spend) * (input.adFactor || 1) * 100) / 100
+}
+
+/** 一组商品合在一起的实际扣款倍数，按成交额加权 */
+export function blendedAdFactor(rows: Array<{ productId: string; revenue: number }>, margins: Map<string, { adFactor?: number }>): number {
+  const total = rows.reduce((sum, row) => sum + row.revenue, 0)
+  if (!(total > 0)) return margins.get(rows[0]?.productId || '')?.adFactor || 1
+  return rows.reduce((sum, row) => sum + row.revenue * (margins.get(row.productId)?.adFactor || 1), 0) / total
 }
 
 /** 一组素材共用一个毛利率时（同一商品），按成交额加权；有商品没填成本就返回 null。 */

@@ -91,7 +91,7 @@ onMounted(load)
         <label v-for="store in workspace.stores" :key="store.storeId" class="vg-field">
           <span class="vg-field__label">{{ store.storeName }}</span>
           <span class="academy__pct"><input v-model="margins[store.storeId]" class="vg-input" type="number" min="1" max="99" /> %</span>
-          <span class="vg-field__hint">{{ margins[store.storeId] ? t('gmvV2.setup.breakEvenPreview', { roi: (100 / Number(margins[store.storeId])).toFixed(2) }) : t('gmvV2.setup.placeholder') }}</span>
+          <span class="vg-field__hint">{{ margins[store.storeId] ? t('gmvV2.setup.breakEvenPreview', { roi: (100 * (store.adFactor || 1) / Number(margins[store.storeId])).toFixed(2) }) : t('gmvV2.setup.placeholder') }}</span>
         </label>
         <p v-if="!workspace.stores.length" class="vg-muted">{{ t('gmvV2.academy.noStores') }}</p>
       </div>

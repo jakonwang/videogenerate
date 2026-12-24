@@ -352,7 +352,7 @@ onMounted(load)
           <input v-model="marginDraft[store.storeId]" class="vg-input" type="number" min="1" max="99" step="1" :placeholder="t('gmvV2.setup.placeholder')" data-testid="gmv-v2-margin-input" />
           <span>%</span>
         </label>
-        <span class="dash-setup__hint">{{ marginDraft[store.storeId] && Number(marginDraft[store.storeId]) > 0 ? t('gmvV2.setup.breakEvenPreview', { roi: (100 / Number(marginDraft[store.storeId])).toFixed(2) }) : '' }}</span>
+        <span class="dash-setup__hint">{{ marginDraft[store.storeId] && Number(marginDraft[store.storeId]) > 0 ? t('gmvV2.setup.breakEvenPreview', { roi: (100 * (store.adFactor || 1) / Number(marginDraft[store.storeId])).toFixed(2) }) : '' }}</span>
         <button type="button" class="vg-btn vg-btn--primary vg-btn--sm" :disabled="savingMargin" data-testid="gmv-v2-margin-save" @click="saveMargin(store.storeId)">{{ t('common.save') }}</button>
         <button type="button" class="vg-link dash-setup__how" @click="lesson = 'break_even'"><BookOpen :size="13" /> {{ t('gmvV2.setup.how') }}</button>
       </div>
@@ -396,7 +396,7 @@ onMounted(load)
                 <span>%</span>
               </label>
               <button type="button" class="vg-btn vg-btn--primary vg-btn--sm" :disabled="savingMargin" data-testid="gmv-v2-margin-save" @click="saveMargin(store.storeId)">{{ t('common.save') }}</button>
-              <small class="sim-start__preview">{{ marginDraft[store.storeId] && Number(marginDraft[store.storeId]) > 0 ? t('gmvV2.simple.start.marginPreview', { roi: (100 / Number(marginDraft[store.storeId])).toFixed(2) }) : t('gmvV2.simple.start.marginExample') }}</small>
+              <small class="sim-start__preview">{{ marginDraft[store.storeId] && Number(marginDraft[store.storeId]) > 0 ? t('gmvV2.simple.start.marginPreview', { roi: (100 * (store.adFactor || 1) / Number(marginDraft[store.storeId])).toFixed(2) }) : t('gmvV2.simple.start.marginExample') }}</small>
             </div>
           </div>
         </li>

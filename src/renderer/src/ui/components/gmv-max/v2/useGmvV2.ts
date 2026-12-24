@@ -31,6 +31,7 @@ export type V2Diagnosis = {
   lines: { breakEvenRoi: number | null; recommendedTargetRoi: number | null; targetRoi: number | null; actualRoi7d: number | null }
   window: { days: number; cost: number; netCost: number; grossRevenue: number; orders: number; avgUtilization: number; aov: number | null; profit: number | null }
   marginSource: 'settlement' | 'product' | 'store' | 'missing'
+  adFactor?: number
   learning: { active: boolean; daysLeft: number; since?: number; changeKind?: string }
   protection: { eligibleToday: boolean; yesterdayCredit: number; note?: 'protected_today_wait' | 'raise_voids_today' }
   impactPerDay: number
@@ -42,7 +43,7 @@ export type V2Workspace = {
   generatedAt: number
   lastSyncedAt: number | null
   currency?: string
-  stores: Array<{ storeId: string; storeName: string; currency?: string; timezone?: string; marginPercent: number | null }>
+  stores: Array<{ storeId: string; storeName: string; currency?: string; timezone?: string; adFactor?: number; marginPercent: number | null }>
   setupNeeded: string[]
   settings: { storeMargins: Record<string, number>; thresholds: Record<string, number>; updatedAt: number }
   summary: {
