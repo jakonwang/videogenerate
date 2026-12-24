@@ -77,6 +77,8 @@ jobs:
             TikTokSans-SemiBold.ttf SourceSerif4-SemiBold.ttf; do
             test -s "$f" || { echo "缺字体：$f"; exit 1; }
           done
+          # 网上下载的泰文字体没有数字和英文，泰国字幕写价格会缺字；必须是仓库里那份
+          cmp NotoSansThai-Regular.ttf fonts/Noto_Sans_Thai/NotoSansThai-Regular.ttf
           ls -la
 
       - name: 构建
